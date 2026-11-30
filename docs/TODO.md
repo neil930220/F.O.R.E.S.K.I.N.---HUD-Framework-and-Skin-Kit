@@ -4,7 +4,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
 ## Released
-**1.0.1 is on Nexus** (2026-11-30, uploaded by the user): FORESKIN (mods/100740), EFT skin (mods/100741), optional file
+**1.0.1 is on Nexus** (2026-11-30, uploaded by the user): FORESKIN (mods/100740), EFT skin "F.O.R.E.S.K.I.N. - Escape From Tarkov Hud" (mods/100741), optional file
 "TTW Weapon Icons" on the FORESKIN page. Zips: `HSF_dev_attic/release/1.0.1/`. Built from `chat/release-1.0.1`
 (= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
 Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
@@ -30,8 +30,9 @@ Git merge does not work in the sandbox (lock files, no unlink): merge file by fi
 1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/todo-1.0.1`.
 2. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file).
 3. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
-4. Prompt roadmap step 2 (Medium), below.
-5. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the shipped DLL).
+4. Rename the EFT mod on Nexus to "F.O.R.E.S.K.I.N. - Escape From Tarkov Hud" (repo texts already use it; the shipped zips keep the old wording until the next release).
+5. Prompt roadmap step 2 (Medium), below.
+6. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the shipped DLL).
 
 ## Prompt roadmap ("more than Dynamic Interaction Prompts")
 Goal: the thing under the crosshair as data any widget can use, so skins can build their own prompt.
@@ -89,7 +90,6 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 
 ## Open questions for the user
 - EFT widgets with `Immersive=0`: always shown on purpose? (affects the EFT page wording)
-- One EFT name everywhere: Nexus mod "FORESKIN EFT skin" vs page title / links "EFT HUD - a F.O.R.E.S.K.I.N. Skin".
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;

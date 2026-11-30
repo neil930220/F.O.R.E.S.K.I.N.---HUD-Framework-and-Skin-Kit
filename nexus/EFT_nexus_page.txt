@@ -1,7 +1,7 @@
 === NEXUS PAGE FOR THE EFT SKIN (paste the parts into the matching Nexus fields) ===
 
 --- Mod name ---
-EFT HUD - a F.O.R.E.S.K.I.N. Skin
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
 
 --- Brief overview (summary, 350 characters max) ---
 An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K.I.N.: health pips, a framed AP bar, a compass with distances, a big ammo count, a floating enemy health bar, hardcore needs and condition - and the game's prompts, messages and subtitles restyled to match. Every part can be moved in game.
