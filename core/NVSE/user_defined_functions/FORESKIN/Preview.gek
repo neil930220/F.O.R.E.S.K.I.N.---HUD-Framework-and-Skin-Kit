@@ -71,14 +71,19 @@ Begin Function {}
 		SetUIFloat (sHSFC + "/y") fHSFY
 		Let iHSFK += 1
 	Loop
-	; the prompt's parts (StockPreview HSF_PvPrK / N / I): the prompt sample's place + [Stock.Prompt] KeyX/Y, NameX/Y,
-	; InfoX/Y, + the drag while EditPv moves one of them (its samples 7..9, _s = 8..10)
+	; the prompt's parts (StockPreview HSF_PvPrK / N / I / S / L / R): the prompt sample's place + [Stock.Prompt] KeyX/Y,
+	; NameX/Y, InfoX/Y; the separator and the info row's two groups from the info row's place + SepX/Y, InfoLeftX/Y,
+	; InfoRightX/Y; + the drag while EditPv moves one of them (its samples 7..12, _s = 8..13)
 	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/x"
 	Let fHSFY := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/y"
-	Let aHSFPv := Ar_List "HSF_PvPrK", "HSF_PvPrN", "HSF_PvPrI"
-	Let aHSFCode := Ar_List "K", "N", "I"
+	Let aHSFPv := Ar_List "HSF_PvPrK", "HSF_PvPrN", "HSF_PvPrI", "HSF_PvPrS", "HSF_PvPrL", "HSF_PvPrR"
+	Let aHSFCode := Ar_List "K", "N", "I", "Sep", "L", "R"
 	Let iHSFK := 0
-	While iHSFK < 3
+	While iHSFK < 6
+		If iHSFK == 3
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrI/x"
+			Let fHSFY := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrI/y"
+		EndIf
 		Let sHSFCh := "HUDMainMenu/_HSF+StkPrm" + aHSFCode[iHSFK]
 		Let fHSFOx := GetUIFloat (sHSFCh + "X")
 		Let fHSFOy := GetUIFloat (sHSFCh + "Y")

@@ -37,6 +37,12 @@ Float fHSFMy
 Float fHSFDs
 Float fHSFDx
 Float fHSFDy
+Float fHSFCx
+Float fHSFS1
+Float fHSFY1
+Float fHSFC0
+Float fHSFC1
+Float fHSFSw
 Int iHSFI
 Int iHSFN
 Int iHSFOk
@@ -270,7 +276,7 @@ Begin Function { sHSFFile, sHSFName }
 			Let iHSFI += 1
 		Loop
 		Let iHSFN := 0
-		While iHSFN < 12
+		While iHSFN < 60
 			If Eval (IsComponentLoaded (sHSFP + "/O" + $iHSFN)) == 1
 				Let iHSFN += 1
 			Else
@@ -296,6 +302,9 @@ Begin Function { sHSFFile, sHSFName }
 			While iHSFI < iHSFN
 				Let fHSFE := iHSFI * fHSFPitch
 				Let fHSFX := fHSFW - fHSFE
+				If fHSFRev == 1
+					Let fHSFX := fHSFE
+				EndIf
 				Let sHSFQ := sHSFP + "/O" + $iHSFI
 				SetUIFloat (sHSFQ + "/_ow") fHSFW
 				SetUIFloat (sHSFQ + "/_of") fHSFE
@@ -357,6 +366,35 @@ Begin Function { sHSFFile, sHSFName }
 		Let fHSFLet := fHSFLet * fHSFSc
 		SetUIFloat (sHSFP + "/width") fHSFW
 		SetUIFloat (sHSFP + "/height") fHSFH
+		; CenterX (empty = the middle) - where the heading sits
+		Let fHSFCx := fHSFW / 2
+		Let sHSFT := GetINIString (sHSFName + ":CenterX") (sHSFFile)
+		If Eval (Sv_Length sHSFT) > 0
+			Let fHSFCx := ToNumber sHSFT
+			Let fHSFCx := fHSFCx * fHSFSc
+		EndIf
+		; the strip picture's three copies (S0..S2): StripY, StripHeight (empty = Height), 360 degrees wide
+		Let fHSFY := GetINIFloat (sHSFName + ":StripY") (sHSFFile)
+		Let fHSFY := fHSFY * fHSFSc
+		Let fHSFE := GetINIFloat (sHSFName + ":StripHeight") (sHSFFile)
+		Let fHSFE := fHSFE * fHSFSc
+		If fHSFE <= 0
+			Let fHSFE := fHSFH
+		EndIf
+		Let fHSFSw := 360 * fHSFPd
+		Let iHSFI := 0
+		While iHSFI < 3
+			Let sHSFQ := sHSFP + "/S" + $iHSFI
+			If Eval (IsComponentLoaded (sHSFQ)) == 1
+				Let fHSFX := fHSFCx + (iHSFI - 1) * fHSFSw
+				SetUIFloat (sHSFQ + "/_pd") fHSFPd
+				SetUIFloat (sHSFQ + "/_ox") fHSFX
+				SetUIFloat (sHSFQ + "/y") fHSFY
+				SetUIFloat (sHSFQ + "/width") fHSFSw
+				SetUIFloat (sHSFQ + "/height") fHSFE
+			EndIf
+			Let iHSFI += 1
+		Loop
 
 		Let sHSFQ := sHSFP + "/Line"
 		If Eval (IsComponentLoaded (sHSFQ)) == 1
@@ -414,13 +452,13 @@ Begin Function { sHSFFile, sHSFName }
 		While iHSFI < 32
 			Let sHSFQ := sHSFP + "/L" + $iHSFI
 			If Eval (IsComponentLoaded (sHSFQ)) == 1
-				Let fHSFX := fHSFW / 2
+				Let fHSFX := fHSFCx
 				SetUIFloat (sHSFQ + "/_pd") fHSFPd
 				SetUIFloat (sHSFQ + "/_ox") fHSFX
 				SetUIFloat (sHSFQ + "/y") fHSFLet
 				Let sHSFQ := sHSFP + "/LS" + $iHSFI
 				If Eval (IsComponentLoaded (sHSFQ)) == 1
-					Let fHSFX := fHSFW / 2 + fHSFSh
+					Let fHSFX := fHSFCx + fHSFSh
 					Let fHSFY := fHSFLet + fHSFSh
 					SetUIFloat (sHSFQ + "/_pd") fHSFPd
 					SetUIFloat (sHSFQ + "/_ox") fHSFX
@@ -429,7 +467,7 @@ Begin Function { sHSFFile, sHSFName }
 				Let fHSFY := fHSFLy + fHSFLw
 				Let sHSFQ := sHSFP + "/K" + $iHSFI
 				If Eval (IsComponentLoaded (sHSFQ)) == 1
-					Let fHSFX := fHSFW / 2 - fHSFTw / 2
+					Let fHSFX := fHSFCx - fHSFTw / 2
 					SetUIFloat (sHSFQ + "/_pd") fHSFPd
 					SetUIFloat (sHSFQ + "/_ox") fHSFX
 					SetUIFloat (sHSFQ + "/y") fHSFY
@@ -438,7 +476,7 @@ Begin Function { sHSFFile, sHSFName }
 				EndIf
 				Let sHSFQ := sHSFP + "/KS" + $iHSFI
 				If Eval (IsComponentLoaded (sHSFQ)) == 1
-					Let fHSFX := fHSFW / 2 - fHSFTw / 2 - fHSFSh
+					Let fHSFX := fHSFCx - fHSFTw / 2 - fHSFSh
 					Let fHSFE := fHSFTw + 2 * fHSFSh
 					Let fHSFG := fHSFTh + 2 * fHSFSh
 					SetUIFloat (sHSFQ + "/_pd") fHSFPd
@@ -466,11 +504,40 @@ Begin Function { sHSFFile, sHSFName }
 		Let fHSFDy := GetINIFloat (sHSFName + ":DistanceY") (sHSFFile)
 		Let fHSFDx := fHSFDx * fHSFSc
 		Let fHSFDy := fHSFDy * fHSFSc
+		; people markers (kind 1): MarkerPeopleSize / MarkerPeopleY (empty = as the others); the part of the picture
+		; centred on the bearing (the game's pictures are drawn in their top left: 0.29 / 0.27 of the width)
+		Let fHSFS1 := fHSFMk
+		Let sHSFT := GetINIString (sHSFName + ":MarkerPeopleSize") (sHSFFile)
+		If Eval (Sv_Length sHSFT) > 0
+			Let fHSFS1 := ToNumber sHSFT
+			Let fHSFS1 := fHSFS1 * fHSFSc
+		EndIf
+		Let fHSFY1 := fHSFMy
+		Let sHSFT := GetINIString (sHSFName + ":MarkerPeopleY") (sHSFFile)
+		If Eval (Sv_Length sHSFT) > 0
+			Let fHSFY1 := ToNumber sHSFT
+			Let fHSFY1 := fHSFY1 * fHSFSc
+		EndIf
+		Let fHSFC0 := 0.5
+		Let fHSFC1 := 0.5
+		Let sHSFT := GetINIString (sHSFName + ":MarkerTextures") (sHSFFile)
+		If Eval sHSFT == "vanilla"
+			Let fHSFC0 := 0.29
+			Let fHSFC1 := 0.27
+		EndIf
+		SetUIFloat (sHSFP + "/_ms0") fHSFMk
+		SetUIFloat (sHSFP + "/_my0") fHSFMy
+		SetUIFloat (sHSFP + "/_mo0") (fHSFCx - fHSFMk * fHSFC0)
+		SetUIFloat (sHSFP + "/_ms1") fHSFS1
+		SetUIFloat (sHSFP + "/_my1") fHSFY1
+		SetUIFloat (sHSFP + "/_mo1") (fHSFCx - fHSFS1 * fHSFC1)
 		Let iHSFI := 0
 		While iHSFI < 48
 			Let sHSFQ := sHSFP + "/M" + $iHSFI
 			If Eval (IsComponentLoaded (sHSFQ)) == 1
-				Let fHSFX := fHSFW / 2 - fHSFMk / 2
+				; back to kind 0; MarkerSlot.gek gives people their own size again on its next pass
+				Let fHSFX := fHSFCx - fHSFMk * fHSFC0
+				SetUIFloat (sHSFQ + "/_p") 0
 				SetUIFloat (sHSFQ + "/_pd") fHSFPd
 				SetUIFloat (sHSFQ + "/_ox") fHSFX
 				SetUIFloat (sHSFQ + "/y") fHSFMy
@@ -478,7 +545,7 @@ Begin Function { sHSFFile, sHSFName }
 				SetUIFloat (sHSFQ + "/height") fHSFMk
 				Let sHSFQ := sHSFP + "/D" + $iHSFI
 				If Eval (IsComponentLoaded (sHSFQ)) == 1
-					Let fHSFX := fHSFW / 2 - fHSFMk / 2 + fHSFDx
+					Let fHSFX := fHSFCx - fHSFMk / 2 + fHSFDx
 					Let fHSFE := fHSFDs * fHSFSc * 1.15
 					Let fHSFY := fHSFMy + fHSFDy
 					Let fHSFG := fHSFDs * fHSFSc / 0.19048

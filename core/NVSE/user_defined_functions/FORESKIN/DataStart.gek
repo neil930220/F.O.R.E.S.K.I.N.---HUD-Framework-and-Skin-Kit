@@ -15,9 +15,9 @@ Begin Function {}
 		PrintC "[FORESKIN] Data.gek did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Data did not compile"
 	EndIf
-	; part 2: one file per source (weapon and armour condition, hardcore needs, DT icons, breath, explosives, weapon icon), each with its own
-	; callback, so one that does not compile leaves the rest alone; <name>Alt.gek is a simpler second way when it exists
-	Let aHSFParts := Ar_List "DxWeapon", "DxArmor", "DxNeeds", "DxDT", "DxBreath", "DxExplosive", "DxWpnIcon"
+	; part 2: one file per source (weapon and armour condition, hardcore needs, DT icons, breath, explosives, the thing
+	; under the crosshair, weapon icon), each with its own callback, so one that does not compile leaves the rest alone; <name>Alt.gek is a simpler second way when it exists
+	Let aHSFParts := Ar_List "DxWeapon", "DxArmor", "DxNeeds", "DxDT", "DxBreath", "DxExplosive", "DxTarget", "DxWpnIcon"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFDataFn := CompileScript ("FORESKIN\" + sHSFName + ".gek")

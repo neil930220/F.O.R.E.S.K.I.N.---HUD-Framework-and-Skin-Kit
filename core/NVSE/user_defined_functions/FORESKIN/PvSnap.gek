@@ -107,11 +107,14 @@ Begin Function { fHSFL, fHSFT, fHSFW, fHSFH, iHSFK, aHSFPv, aHSFBx, aHSFBy, aHSF
 				EndIf
 			Else
 				Let iHSFM := iHSFJ - fHSFCount
-				; not itself, and not the prompt's parts while the whole prompt moves (they move with it)
+				; not itself, not the prompt's parts while the whole prompt moves, not the info row's separator and groups
+				; (10..12) while the info row (9) moves - they move with it
 				Let iHSFOk := 1
 				If iHSFM == iHSFK
 					Let iHSFOk := 0
 				ElseIf iHSFK == 1 && iHSFM >= 7
+					Let iHSFOk := 0
+				ElseIf iHSFK == 9 && iHSFM >= 10
 					Let iHSFOk := 0
 				EndIf
 				If iHSFOk == 1

@@ -22,7 +22,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.0.0"
+#define HSF_EDITOR_VERSION "1.0.1-dev"
 
 // ---------------------------------------------------------------- log
 static FILE *g_log = nullptr;
@@ -1181,6 +1181,8 @@ static const struct { const char *type, *key; bool thickness; } kSizeKeys[] = {
 	{"CompassStrip", "TickSize", true}, {"CompassStrip", "LetterY", false}, {"CompassStrip", "MarkerSize", false},
 	{"CompassStrip", "MarkerY", false}, {"CompassStrip", "DistanceX", false}, {"CompassStrip", "DistanceY", false},
 	{"CompassStrip", "DistanceSize", true}, {"CompassStrip", "DistanceSpacing", false}, {"CompassStrip", "Shadow", true},
+	{"CompassStrip", "CenterX", false}, {"CompassStrip", "StripY", false}, {"CompassStrip", "StripHeight", false},
+	{"CompassStrip", "MarkerPeopleSize", false}, {"CompassStrip", "MarkerPeopleY", false},
 };
 static std::set<int> g_layoutWidgets;
 
@@ -1729,15 +1731,16 @@ static void ApplyStockDrag()
 	double dy = ReadNumber(g_br.exStkDY, 0);
 	RunScript(g_br.scStkDone);
 	int i = (int)who;
-	if (i < 0 || i >= (int)(sizeof(kSecs) / sizeof(kSecs[0])) + 3)
+	if (i < 0 || i >= (int)(sizeof(kSecs) / sizeof(kSecs[0])) + 6)
 	{
 		Log("stock drag: part %d is not known", i);
 		RunScript(g_br.scStkClear);
 		return;
 	}
-	// 7..9 = the prompt's parts (key, name, info): their own offsets inside [Stock.Prompt]
-	static const char *kPartX[] = {"X", "X", "X", "X", "X", "X", "X", "KeyX", "NameX", "InfoX"};
-	static const char *kPartY[] = {"Y", "Y", "Y", "Y", "Y", "Y", "Y", "KeyY", "NameY", "InfoY"};
+	// 7..12 = the prompt's parts (key, name, info row, separator, info left, info right): their own offsets inside
+	// [Stock.Prompt]; the separator and the two info groups are on top of InfoX / InfoY
+	static const char *kPartX[] = {"X", "X", "X", "X", "X", "X", "X", "KeyX", "NameX", "InfoX", "SepX", "InfoLeftX", "InfoRightX"};
+	static const char *kPartY[] = {"Y", "Y", "Y", "Y", "Y", "Y", "Y", "KeyY", "NameY", "InfoY", "SepY", "InfoLeftY", "InfoRightY"};
 	std::string sec = i >= 7 ? "Stock.Prompt" : kSecs[i];
 	std::string kx = kPartX[i], ky = kPartY[i];
 	std::string x = TrimStr(g_skin.Get(sec, kx)), y = TrimStr(g_skin.Get(sec, ky));
@@ -2099,6 +2102,13 @@ static const char *HelpFor(const std::string &key)
 		{"Frame", "Coloured frame inside the outline, in pixels. 0 = none (from 0 to more needs a restart)."},
 		{"Recess", "Dark inner border between the frame and the fill, in pixels."},
 		{"Fov", "How many degrees of view the strip shows."},
+		{"CenterX", "Where the heading sits, in pixels from the left edge. Empty = the middle."},
+		{"StripTexture", "One picture for all 360 degrees (bearing 0 at its left edge), drawn instead of the line, ticks and letters. game:Interface/HUD/glow_hud_comp_direction_strip is the game's own (needs a restart)."},
+		{"StripAtlas", "The game atlas the strip picture is a piece of: Interface\\InterfaceShared.tai for the game's own (needs a restart)."},
+		{"StripY", "Top of the strip picture inside the compass."},
+		{"StripHeight", "Height of the strip picture. Empty = the compass height."},
+		{"MarkerPeopleSize", "Size of the people markers. Empty = Marker size."},
+		{"MarkerPeopleY", "Top of the people markers. Empty = Markers Y."},
 		{"LineWidth", "Thickness of the compass line, in pixels."},
 		{"CapHeight", "Height of the end caps of the compass line."},
 		{"TickSize", "Size of the ticks under the letters, width x height."},
@@ -2994,6 +3004,7 @@ static const struct { const char *type, *key, *label, *def; } kColKeys[] = {
 	{"Text", "Color", "Colour", "255,255,255"},
 	{"Icon", "Color", "Colour", "255,255,255"},
 	{"Rect", "Fill", "Fill", "255,255,255"},
+	{"CompassStrip", "StripColor", "Strip", "255,255,255"},
 	{"CompassStrip", "LineColor", "Line", "255,255,255"},
 	{"CompassStrip", "TickColor", "Ticks", "255,255,255"},
 	{"CompassStrip", "LetterColor", "Letters", "255,255,255"},
@@ -3072,8 +3083,12 @@ static void DrawStock()
 					StockNumber(p.sec, "KeyY", "Key Y", 0, 0.5f, "Move the key line up (-) or down (+).");
 					StockNumber(p.sec, "NameX", "Name X", 0, 0.5f, "Move the name line (the item, door or person) sideways, on top of Move X.");
 					StockNumber(p.sec, "NameY", "Name Y", 0, 0.5f, "Move the name line up (-) or down (+).");
-					StockNumber(p.sec, "InfoX", "Info X", 0, 0.5f, "Move the info lines (VAL / WG, lock level, owner ...) sideways, on top of Move X.");
+					StockNumber(p.sec, "InfoX", "Info X", 0, 0.5f, "Move the info lines (WG / VAL, separator, lock level, owner ...) sideways, on top of Move X.");
 					StockNumber(p.sec, "InfoY", "Info Y", 0, 0.5f, "Move the info lines up (-) or down (+).");
+					StockNumber(p.sec, "InfoLeftX", "Info left X", 0, 0.5f, "Move the left info group (WG and its value) sideways, on top of Info X.");
+					StockNumber(p.sec, "InfoLeftY", "Info left Y", 0, 0.5f, "Move the left info group up (-) or down (+), on top of Info Y.");
+					StockNumber(p.sec, "InfoRightX", "Info right X", 0, 0.5f, "Move the right info group (VAL and its value) sideways, on top of Info X.");
+					StockNumber(p.sec, "InfoRightY", "Info right Y", 0, 0.5f, "Move the right info group up (-) or down (+), on top of Info Y.");
 				}
 			}
 			if (p.text)
@@ -3122,6 +3137,33 @@ static void DrawStock()
 				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
 				if (ImGui::Checkbox("Icons", &icons)) SetKey(p.sec, "Icons", icons ? "1" : "0");
 				if (ImGui::IsItemHovered()) g_help = "The Vault Boy picture and the line beside each message.";
+			}
+			if (IniEquals(p.sec, "Stock.Prompt"))
+			{
+				// the WG / VAL separator line (template info_seperator), StockStyle.gek: SepHide / SepAlpha / SepX / SepY / SepTexture
+				ImGui::TextDisabled("Separator: the line between the info values (WG / VAL).");
+				bool sepHide = TrimStr(g_skin.Get(p.sec, "SepHide")) == "1";
+				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+				if (ImGui::Checkbox("Hide separator", &sepHide)) SetKey(p.sec, "SepHide", sepHide ? "1" : "0");
+				if (ImGui::IsItemHovered()) g_help = "Hide the line between WG and VAL (the info text stays).";
+				if (!sepHide)
+				{
+					std::string a = TrimStr(g_skin.Get(p.sec, "SepAlpha"));
+					int v = a.empty() ? 255 : atoi(a.c_str());
+					Label("Sep. alpha", "");
+					ImGui::SetNextItemWidth(160.0f * g_scale);
+					int nv = v;
+					ImGui::SliderInt("##sepalpha", &nv, 0, 255);
+					if (ImGui::IsItemDeactivatedAfterEdit() && nv != v) SetKey(p.sec, "SepAlpha", std::to_string(nv));
+					if (ImGui::IsItemHovered()) g_help = "How solid the separator is, on top of the prompt's Alpha (0 = invisible).";
+					StockNumber(p.sec, "SepX", "Sep. X", 0, 0.5f, "Move the separator sideways, on top of Info X.");
+					StockNumber(p.sec, "SepY", "Sep. Y", 0, 0.5f, "Move the separator up (-) or down (+), on top of Info Y.");
+					std::string cur = g_skin.Get(p.sec, "SepTexture");
+					Label("Sep. picture", "Texture");
+					std::string tv;
+					if (EditString(std::string(p.sec) + ":SepTexture", cur, ImGui::GetContentRegionAvail().x, tv)) SetKey(p.sec, "SepTexture", tv);
+					if (ImGui::IsItemHovered()) g_help = "Your own separator picture (in the skin folder, lib:name or game:path), drawn at the game's size. Empty = the game's line.";
+				}
 			}
 			if (p.tex)
 			{
@@ -3303,6 +3345,17 @@ static void DrawPage(const WidgetInfo &w)
 	else if (IniEquals(w.type, "CompassStrip"))
 	{
 		KeyField(w, "View angle", "Fov", "90", 0.5f);
+		{
+			std::string wd = g_skin.Get(w.name, "Width");
+			std::string mid = FormatNumber(wd.empty() ? 0.0 : atof(wd.c_str()) / 2.0);
+			KeyField(w, "Centre X", "CenterX", mid.c_str(), 0.1f);
+		}
+		if (!g_skin.Get(w.name, "StripTexture").empty())
+		{
+			KeyField(w, "Strip Y", "StripY", "0", 0.1f);
+			std::string ht = g_skin.Get(w.name, "Height");
+			KeyField(w, "Strip height", "StripHeight", ht.empty() ? "60" : ht.c_str(), 0.1f);
+		}
 		KeyField(w, "Line Y", "LineY", "0", 0.1f);
 		KeyField(w, "Line width", "LineWidth", "0", 0.05f);
 		KeyField(w, "End caps", "CapHeight", "0", 0.05f);
@@ -3310,10 +3363,24 @@ static void DrawPage(const WidgetInfo &w)
 		KeyField(w, "Letters Y", "LetterY", "0", 0.1f);
 		KeyField(w, "Marker size", "MarkerSize", "32", 0.1f);
 		KeyField(w, "Markers Y", "MarkerY", "0", 0.1f);
+		{
+			std::string ms = g_skin.Get(w.name, "MarkerSize"), my = g_skin.Get(w.name, "MarkerY");
+			KeyField(w, "People size", "MarkerPeopleSize", ms.empty() ? "32" : ms.c_str(), 0.1f);
+			KeyField(w, "People Y", "MarkerPeopleY", my.empty() ? "0" : my.c_str(), 0.1f);
+		}
 	}
 
 	if (IniEquals(w.type, "CompassStrip"))
 	{
+		Section("Strip picture");
+		TextureField(w, "Strip", "StripTexture");
+		{
+			std::string cur = g_skin.Get(w.name, "StripAtlas");
+			Label("Strip atlas", "StripAtlas");
+			std::string v;
+			if (EditString(w.name + ":StripAtlas", cur, ImGui::GetContentRegionAvail().x, v)) SetKey(w.name, "StripAtlas", v);
+			HoverHelp("StripAtlas");
+		}
 		Section("Letters");
 		KeyField(w, "Letter size", "LetterSize", "14", 0.1f);
 		FontCombo(w, "Letter font", "LetterFont", "(default) 3");

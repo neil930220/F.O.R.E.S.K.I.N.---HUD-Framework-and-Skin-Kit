@@ -108,7 +108,7 @@ Begin Function {}
 					Let fHSFRel := Player.GetHeadingAngle rHSFRef
 					Let fHSFDist := Player.GetDistance3D rHSFRef
 					Let fHSFDist := fHSFDist / 70
-					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 1 sHSFTq fHSFDist aHSFRels fHSFRel
+					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 1 sHSFTq fHSFDist aHSFRels fHSFRel 0
 					Let iHSFUsed += 1
 					Let iHSFQ += 1
 				EndIf
@@ -131,7 +131,7 @@ Begin Function {}
 				If fHSFDist <= 10000 && fHSFRel >= -90 && fHSFRel <= 90
 					Let iHSFHost := rHSFRef.IsCompassHostile
 					Let fHSFDist := 0 - 1
-					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) iHSFHost 0 sHSFTa fHSFDist aHSFRels fHSFRel
+					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) iHSFHost 0 sHSFTa fHSFDist aHSFRels fHSFRel 1
 					Let iHSFUsed += 1
 				EndIf
 			EndIf
@@ -150,7 +150,7 @@ Begin Function {}
 				Let fHSFDist := Player.GetDistance3D rHSFRef
 				Let fHSFDist := fHSFDist / 70
 				Let iHSFHost := rHSFRef.IsCrimeOrEnemy
-				Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) iHSFHost 0 (sHSFTex + "16.dds") fHSFDist aHSFRels fHSFRel
+				Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) iHSFHost 0 (sHSFTex + "16.dds") fHSFDist aHSFRels fHSFRel 0
 				Let iHSFUsed += 1
 			EndIf
 		EndIf
@@ -175,9 +175,9 @@ Begin Function {}
 				Let fHSFDist := Player.GetDistance3D rHSFRef
 				Let fHSFDist := fHSFDist / 70
 				If iHSFVan == 1
-					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 0 sHSFTd fHSFDist aHSFRels fHSFRel
+					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 0 sHSFTd fHSFDist aHSFRels fHSFRel 0
 				Else
-					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 0 (sHSFTex + $iHSFType + ".dds") fHSFDist aHSFRels fHSFRel
+					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 0 (sHSFTex + $iHSFType + ".dds") fHSFDist aHSFRels fHSFRel 0
 				EndIf
 				Let iHSFUsed += 1
 			EndIf

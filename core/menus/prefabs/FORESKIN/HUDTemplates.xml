@@ -64,7 +64,9 @@
 		<string></string>
 		<alpha> 255 </alpha>
 		<brightness> 255 </brightness>
-		<!-- HSF: a rect; FORESKIN\StockText.xml draws the string (HSF_T) and gives the rect its size -->
+		<!-- HSF: a rect; FORESKIN\StockText.xml draws the string (HSF_T) and gives the rect its size. _hg: the prompt's
+		     info group (1 left / WG, 2 right / VAL), written by StockTick.gek -->
+		<_hg> 0 </_hg>
 		<width> <copy src="child(HSF_T)" trait="width"/> </width>
 		<height> <copy src="child(HSF_T)" trait="height"/> </height>
 		<include src="FORESKIN\StockText.xml"/>
@@ -80,6 +82,7 @@
 		<visible>&false;</visible>
 		<locus> &true; </locus>
 		<string></string>
+		<_hg> 0 </_hg>
 		<brightness> 255 </brightness>
 		<width> <copy src="child(HSF_T)" trait="width"/> </width>
 		<height> <copy src="child(HSF_T)" trait="height"/> </height>
@@ -341,15 +344,60 @@
 </template>
 
 <template name="template_info_seperator">
-	<image name="info_seperator">
+	<!-- HSF: a rect; the game still sets x, y, alpha and visible here. HSF_IS draws the game's line, HSF_ISC the
+	     skin's own picture (SepTexture in [Stock.Prompt]). Both take the prompt's colour and alpha, SepAlpha on top,
+	     and move with the info lines (InfoX / InfoY) plus SepX / SepY. -->
+	<rect name="info_seperator">
 		<filename> Interface\HUD\glow_hud_bottom_info_seperator_divider.dds </filename>
 		<texatlas> Interface\InterfaceShared.tai </texatlas>
 		<width>500</width>
 		<height>136</height>
 		<y>32</y>
-    <zoom>&scale;</zoom>
+		<zoom>&scale;</zoom>
+		<alpha> 255 </alpha>
 		<visible>&false;</visible>
-	</image>
+		<_cu> <copy src="io()" trait="_HSF+StkPrmColOn"/> </_cu>
+		<_pc>
+			<copy src="me()" trait="systemcolor"/>
+			<add>
+				<copy src="parent()" trait="systemcolor"/>
+				<onlyifnot src="me()" trait="systemcolor"/>
+			</add>
+		</_pc>
+		<_a> <copy src="me()" trait="alpha"/> <mul src="io()" trait="_HSF+StkPrmAlpha"/> <mul src="io()" trait="_HSF+StkPrmSepAlpha"/> </_a>
+		<_ox> <copy src="io()" trait="_HSF+StkPrmIX"/> <add src="io()" trait="_HSF+StkPrmSepX"/> </_ox>
+		<_oy> <copy src="io()" trait="_HSF+StkPrmIY"/> <add src="io()" trait="_HSF+StkPrmSepY"/> </_oy>
+		<_on> <copy src="parent()" trait="_HSFHide"/> <eq> 0 </eq> </_on>
+		<image name="HSF_IS">
+			<visible> <copy src="io()" trait="_HSF+StkPrmSepTexOn"/> <eq> 0 </eq> <and src="parent()" trait="_on"/> </visible>
+			<filename> <copy src="parent()" trait="filename"/> </filename>
+			<texatlas> <copy src="parent()" trait="texatlas"/> </texatlas>
+			<width> <copy src="parent()" trait="width"/> </width>
+			<height> <copy src="parent()" trait="height"/> </height>
+			<zoom> <copy src="parent()" trait="zoom"/> </zoom>
+			<x> <copy src="parent()" trait="_ox"/> </x>
+			<y> <copy src="parent()" trait="_oy"/> </y>
+			<systemcolor> <copy src="parent()" trait="_pc"/> <onlyifnot src="parent()" trait="_cu"/> </systemcolor>
+			<red> <copy src="io()" trait="_HSF+StkPrmR"/> </red>
+			<green> <copy src="io()" trait="_HSF+StkPrmG"/> </green>
+			<blue> <copy src="io()" trait="_HSF+StkPrmB"/> </blue>
+			<alpha> <copy src="parent()" trait="_a"/> </alpha>
+		</image>
+		<image name="HSF_ISC">
+			<visible> <copy src="io()" trait="_HSF+StkPrmSepTexOn"/> <and src="parent()" trait="_on"/> </visible>
+			<filename> <copy src="io()" trait="_HSF+StkPrmSepTex"/> </filename>
+			<width> <copy src="parent()" trait="width"/> </width>
+			<height> <copy src="parent()" trait="height"/> </height>
+			<zoom> <copy src="parent()" trait="zoom"/> </zoom>
+			<x> <copy src="parent()" trait="_ox"/> </x>
+			<y> <copy src="parent()" trait="_oy"/> </y>
+			<systemcolor> <copy src="parent()" trait="_pc"/> <onlyifnot src="parent()" trait="_cu"/> </systemcolor>
+			<red> <copy src="io()" trait="_HSF+StkPrmR"/> </red>
+			<green> <copy src="io()" trait="_HSF+StkPrmG"/> </green>
+			<blue> <copy src="io()" trait="_HSF+StkPrmB"/> </blue>
+			<alpha> <copy src="parent()" trait="_a"/> </alpha>
+		</image>
+	</rect>
 </template>
 
 <template name="template_hotkey_selector">
@@ -376,6 +424,8 @@
 </template>
 
 <template name="template_compass_window">
+	<!-- HSF: the game's own compass (HitPoints is FORESKIN's - _HSFHide 1). The game still turns it on, so it is kept
+	     off the screen and transparent; its icons are children and go with it. Skins draw a CompassStrip instead. -->
 	<image name="compass_window">
 		<filename> Interface\HUD\glow_hud_comp_direction_strip.dds </filename>
 		<texatlas> Interface\InterfaceShared.tai </texatlas>
@@ -385,7 +435,8 @@
     <depth>1</depth>
 		<visible>&false;</visible>
 		<zoom> 100 </zoom>
-		<x>20</x>
+		<alpha> 0 </alpha>
+		<x> -5000 </x>
 		<y>65</y>
 	</image>
 </template>

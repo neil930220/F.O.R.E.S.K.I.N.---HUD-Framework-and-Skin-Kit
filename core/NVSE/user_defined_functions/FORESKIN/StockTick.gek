@@ -16,6 +16,12 @@ Float fHSFBx
 Float fHSFBy
 Float fHSFTx
 Float fHSFTy
+Array_Var aHSFLay
+Array_Var aHSFNm
+String_Var sHSFS
+Float fHSFV
+Float fHSFW
+Int iHSFI
 
 Begin Function {}
 
@@ -76,6 +82,89 @@ Begin Function {}
 		EndIf
 		Let iHSFK += 1
 	Loop
-	Sv_Destruct sHSFC, sHSFCh, sHSFSt, sHSFXml
+
+	; the prompt's info row (Info): the game makes two label tiles (justify_left_text:0 / :1, WG and VAL) and two value
+	; tiles (justify_right_text:0 / :1). Tag each pair by x - the left one _hg 1, the right one _hg 2 - so StockText.xml
+	; moves them by [Stock.Prompt] InfoLeftX/Y and InfoRightX/Y. Both tiles at the same x (not laid out yet, or moved
+	; away by another mod such as Dynamic Interaction Prompts) are left alone.
+	Let aHSFC := Ar_List "justify_left_text", "justify_right_text"
+	Let iHSFI := 0
+	While iHSFI < 2
+		Let sHSFC := "HUDMainMenu/Info/" + aHSFC[iHSFI]
+		Let fHSFCx := GetUIFloat (sHSFC + ":0/x")
+		Let fHSFCy := GetUIFloat (sHSFC + ":1/x")
+		If fHSFCx != fHSFCy
+			Let fHSFOx := 1
+			If fHSFCx > fHSFCy
+				Let fHSFOx := 2
+			EndIf
+			Let fHSFV := GetUIFloat (sHSFC + ":0/_hg")
+			If fHSFV != fHSFOx
+				SetUIFloat (sHSFC + ":0/_hg") fHSFOx
+				Let fHSFOy := 3 - fHSFOx
+				SetUIFloat (sHSFC + ":1/_hg") fHSFOy
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	; where the game lays the prompt out (tile x / y inside Info) -> _HSF+PrmLay*, so the editor's prompt sample
+	; (StockPreview.xml) and its drag boxes (EditPv.gek) match the real one. Only when both pairs are laid out.
+	Let fHSFCx := GetUIFloat "HUDMainMenu/Info/justify_left_text:0/x"
+	Let fHSFCy := GetUIFloat "HUDMainMenu/Info/justify_left_text:1/x"
+	Let fHSFLx := GetUIFloat "HUDMainMenu/Info/justify_right_text:0/x"
+	Let fHSFLy := GetUIFloat "HUDMainMenu/Info/justify_right_text:1/x"
+	If fHSFCx != fHSFCy && fHSFLx != fHSFLy
+		If fHSFCx > fHSFCy
+			Let fHSFV := fHSFCx
+			Let fHSFCx := fHSFCy
+			Let fHSFCy := fHSFV
+		EndIf
+		If fHSFLx > fHSFLy
+			Let fHSFV := fHSFLx
+			Let fHSFLx := fHSFLy
+			Let fHSFLy := fHSFV
+		EndIf
+		Let fHSFBx := GetUIFloat "HUDMainMenu/_HSF+PrmLayNx"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/_HSF+PrmLayNy"
+		Let iHSFI := 0
+		While iHSFI < 3
+			Let sHSFC := "HUDMainMenu/Info/justify_center_text:" + $iHSFI
+			Let fHSFV := GetUIFloat (sHSFC + "/y")
+			Let sHSFS := GetUIString (sHSFC + "/string")
+			If Eval fHSFV < 20 && (Sv_Length sHSFS) > 0
+				Let fHSFBx := GetUIFloat (sHSFC + "/x")
+				Let fHSFBy := fHSFV
+				Break
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let fHSFTx := GetUIFloat "HUDMainMenu/Info/info_seperator/x"
+		Let fHSFTy := GetUIFloat "HUDMainMenu/Info/info_seperator/y"
+		; the separator has no x of its own (reads -999): the game draws it at 0
+		If fHSFTx < -900
+			Let fHSFTx := 0
+		EndIf
+		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_left_text:0/y"
+		Let aHSFNm := Ar_List "Nx", "Ny", "Sx", "Sy", "Ll", "Lv", "Rl", "Rv", "Row"
+		Let aHSFLay := Ar_List fHSFBx, fHSFBy, fHSFTx, fHSFTy, fHSFCx, fHSFLx, fHSFCy, fHSFLy, fHSFW
+		Let fHSFOn := 0
+		Let iHSFI := 0
+		While iHSFI < 9
+			Let sHSFS := "HUDMainMenu/_HSF+PrmLay" + aHSFNm[iHSFI]
+			Let fHSFOx := aHSFLay[iHSFI]
+			Let fHSFOy := GetUIFloat (sHSFS)
+			If fHSFOx != fHSFOy
+				SetUIFloat (sHSFS) fHSFOx
+				Let fHSFOn := 1
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PrmLaySeen"
+		If fHSFOn == 1 || fHSFV == 0
+			SetUIFloat "HUDMainMenu/_HSF+PrmLaySeen" 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt layout: name %g,%g sep %g,%g left %g..%g right %g..%g row y %g" fHSFBx fHSFBy fHSFTx fHSFTy fHSFCx fHSFLx fHSFCy fHSFLy fHSFW
+		EndIf
+	EndIf
+	Sv_Destruct sHSFC, sHSFCh, sHSFSt, sHSFXml, sHSFS
 
 End

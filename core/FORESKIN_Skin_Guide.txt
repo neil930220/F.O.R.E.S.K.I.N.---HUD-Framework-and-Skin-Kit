@@ -86,8 +86,9 @@ Bar - a filled bar
 Pips - a row of blocks
   Value=, Count= (1 to 60), PipSize=WxH, Gap=, Color=, LowColor= + LowAt= (colour below that value),
   Shadow=, Reverse=1 (they light from the right end), PipTexture= (a picture for every pip, stretched).
-  Overlay from the right as blocks: OverlayValue=, OverlayColor=, OverlayBlocks=, OverlayMin=,
-  OverlayTexture=.
+  Overlay from the empty end as blocks (the right end, the left end with Reverse=1): OverlayValue=,
+  OverlayColor=, OverlayBlocks= (1 to 60; = Count with OverlayMin= the pip width gives one block per pip),
+  OverlayMin=, OverlayTexture=.
 
 Text
   Text= (the text; {Channel} is replaced by a value, at most two per widget, e.g. {AmmoClip} / {AmmoReserve}),
@@ -95,7 +96,8 @@ Text
   Size= (letter size in pixels) or Zoom= (percent of the font's own size), Align= (Left, Center, Right),
   Color=, Shadow= (pixels).
   Besides number channels, these text sources work in {}: AmmoName, EnemyName, SneakText, XPGain,
-  XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel.
+  XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel, TgtName, TgtAction, TgtKey, TgtLockText.
+  Numbers show without decimals; {Channel:N} shows N decimals (1 to 3), e.g. WG {TgtWeight:1}.
 
 Icon - a picture
   Size=WxH, Texture= (section 7), Color= (tints it; white pictures take the colour fully),
@@ -121,6 +123,15 @@ CompassStrip - a scrolling compass
   MarkerQuestColor=, MarkerTextures= (a folder in your skin with 1.dds to 19.dds - one per map marker
   type, 16 doors, 18 quest targets, 19 people - or the word vanilla for the game's own compass pictures),
   distance under the markers: DistanceSize= (0 = none), DistanceX=, DistanceY=, DistanceSpacing=.
+  CenterX= where the heading sits, pixels from the left (empty = the middle).
+  MarkerPeopleSize=, MarkerPeopleY= size and top of the people markers (empty = MarkerSize / MarkerY).
+  With MarkerTextures=vanilla the middle of each game picture's drawing sits on the bearing.
+  StripTexture= one picture for all 360 degrees, bearing 0 (north) at its left edge, drawn instead of the line,
+  ticks and letters and scrolled with the heading; Fov sets its scale (Width / Fov px per degree). StripAtlas=,
+  StripY=, StripHeight= (empty = Height), StripColor=. The game's own strip:
+    StripTexture=game:Interface/HUD/glow_hud_comp_direction_strip
+    StripAtlas=Interface\InterfaceShared.tai
+  is 1024 px for 360 degrees; Width=345 with Fov=121.29 shows it at the game's size.
 
 
 7. PICTURES
@@ -184,6 +195,10 @@ Keys (all optional; a key that is left out keeps the game's look):
               Prompt only: move its parts on their own, on top of X / Y - the key line (E) Take, Open,
               Talk ...), the name line, and the info lines (VAL / WG, lock level, owner ...). In the
               editor each part has its own sample to drag.
+  InfoLeftX= InfoLeftY= InfoRightX= InfoRightY=
+              Prompt only: the info row's two groups on their own, on top of InfoX / InfoY - left = WG and its
+              value, right = VAL and its value. Each has its own sample in the editor, so has the separator
+              (SepX / SepY below).
   Font=       VUI or 1 to 8 (text parts)
   Size=       like a Text widget, or Zoom= in percent (Crosshair: Zoom only)
   Color=      r,g,b or @Palette. Empty = the game's HUD colour; red warnings stay red.
@@ -191,6 +206,12 @@ Keys (all optional; a key that is left out keeps the game's look):
   Shadow=     pixels (text parts)
   Icons=0     no icons (Messages)
   Texture=    the crosshair's own picture (Crosshair, like an Icon widget)
+  SepHide=1 SepAlpha= SepX= SepY= SepTexture=
+              Prompt only: the line between the info values (WG / VAL). It takes the prompt's Color and
+              Alpha; SepAlpha (0 to 255) is on top. It moves with InfoX / InfoY, SepX / SepY on top.
+              SepTexture = your own picture (like an Icon widget), drawn at the game's size (500 x 136).
+              The editor's prompt sample is laid out like the real prompt once one has been on screen
+              (until then its info row is an estimate).
 A mod that replaces one of these parts (a different prompt, subtitles, notifications, crosshair ...) draws
 its own instead; then these keys do nothing for it.
 
@@ -218,6 +239,32 @@ XP           XPIsActive XPAlpha XPRatio XPLevelUpActive
 Compass      PlayerHeading (degrees)
 Colour       HudR HudG HudB (the game's HUD colour)
 Changes      HPRecent APRecent AmmoRecent RadRecent (seconds since the value last changed)
+Crosshair    what the game's prompt is about (0 while there is no prompt):
+             TgtOn  TgtKind (1 item, 2 container, 3 door, 4 terminal, 5 person or creature, 6 other)
+             TgtIsItem TgtIsActor
+  items      TgtValue TgtWeight (one of them)  TgtVW (value per weight, 999 when weightless)
+             TgtStack (how many lie there)  TgtCount (how many you carry)  TgtOverW (taking it would
+             make you over-encumbered)  TgtSteal (taking it is stealing)
+  locks      TgtLocked TgtLockedOut  TgtLockLevel (0 25 50 75 100, 255 = key only; terminals the same
+             scale against Science)  TgtLockSkill (your Lockpick, or Science for a terminal)
+             TgtCanUnlock (your skill is enough, or you have the key)  TgtHasKey
+  containers TgtItems (kinds of things inside)  TgtEmpty
+  people     TgtHPCur TgtHPMax TgtHPRatio TgtDead
+  places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
+             TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it)
+  text       TgtName TgtAction (Take, Open, Talk ...) TgtKey (E)) TgtLockText (Very Easy ... Key)
+
+
+Example - a line under the game's prompt, gold when the item is worth carrying:
+  [TgtWorth]
+  Widget=Text
+  Anchor=TopLeft
+  X=TgtPromptX
+  Y=TgtPromptY + 128u
+  Text=VAL/WG {TgtVW:1}
+  Align=Center
+  Color=255,214,0 if TgtVW >= 20 else 208,214,220
+  ShowWhen=TgtOn & TgtIsItem & TgtWeight > 0
 
 
 12. LIMITS, AND WHAT NEEDS A RESTART

@@ -4,7 +4,8 @@
      _sk = 1: _sfo/_sf font, _sz zoom, _sco + _sr/_sg/_sb colour, _sa alpha (0..1), _ssh shadow offset. Containers
      without _sk keep the game's look. The container also moves the whole part (StockTick). In the prompt (Info) the
      text moves inside its tile by the container's _pnx / _pny (name line, tile y < 20) or _pix / _piy (info lines,
-     y >= 20); other containers have no such traits (0). -->
+     y >= 20); other containers have no such traits (0). An info line tile tagged _hg 1 (left group, WG) or 2 (right
+     group, VAL) by StockTick.gek also moves by the container's _plx / _ply or _prx / _pry. -->
 <text name="HSF_TS">
 	<visible>
 		<copy src="grandparent()" trait="_HSFHide"/> <eq> 0 </eq>
@@ -74,6 +75,8 @@
 		</mul>
 	</alpha>
 	<_up> <copy src="parent()" trait="y"/> <lt> 20 </lt> </_up>
+	<_gl> <copy src="parent()" trait="_hg"/> <eq> 1 </eq> </_gl>
+	<_gr> <copy src="parent()" trait="_hg"/> <eq> 2 </eq> </_gr>
 	<x>
 		<copy src="grandparent()" trait="_pnx"/>
 		<onlyif src="me()" trait="_up"/>
@@ -81,6 +84,8 @@
 			<copy src="grandparent()" trait="_pix"/>
 			<onlyifnot src="me()" trait="_up"/>
 		</add>
+		<add> <copy src="grandparent()" trait="_plx"/> <onlyif src="me()" trait="_gl"/> </add>
+		<add> <copy src="grandparent()" trait="_prx"/> <onlyif src="me()" trait="_gr"/> </add>
 	</x>
 	<y>
 		<copy src="grandparent()" trait="_pny"/>
@@ -89,6 +94,8 @@
 			<copy src="grandparent()" trait="_piy"/>
 			<onlyifnot src="me()" trait="_up"/>
 		</add>
+		<add> <copy src="grandparent()" trait="_ply"/> <onlyif src="me()" trait="_gl"/> </add>
+		<add> <copy src="grandparent()" trait="_pry"/> <onlyif src="me()" trait="_gr"/> </add>
 	</y>
 	<depth> 2 </depth>
 </text>
