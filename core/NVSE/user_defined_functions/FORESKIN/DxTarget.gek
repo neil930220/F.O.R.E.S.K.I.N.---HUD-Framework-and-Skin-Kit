@@ -36,6 +36,7 @@ Begin Function {}
 	Float fHSFOver
 	Int iHSFType
 	Int iHSFKind
+	Int iHSFReal
 	Int iHSFSeen
 	Int iHSFLen
 	Array_Var aHSFPos
@@ -73,18 +74,26 @@ Begin Function {}
 	Let sHSFLockT := " "
 
 	; the prompt is up: something under the crosshair and the game's key line showing
+	; (a real reference only: water and some other picks give a ref that is not one, and every function on it
+	; writes an error to nvse.log)
+	Let iHSFReal := 0
 	Let rHSFT := GetCrosshairRef
 	If rHSFT
 		If Eval IsFormValid rHSFT
-			Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
-			If fHSFC > 0
-				Let fHSFOn := 1
+			If Eval IsReference rHSFT
+				Let rHSFB := rHSFT.GetBaseObject
+				If Eval IsFormValid rHSFB
+					Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+					If fHSFC > 0
+						Let fHSFOn := 1
+						Let iHSFReal := 1
+					EndIf
+				EndIf
 			EndIf
 		EndIf
 	EndIf
 
-	If fHSFOn == 1
-		Let rHSFB := rHSFT.GetBaseObject
+	If iHSFReal == 1
 		Let iHSFType := GetType rHSFB
 		If iHSFType == 23
 			Let iHSFKind := 4
@@ -204,7 +213,8 @@ Begin Function {}
 	EndIf
 	Let fHSFSx := fHSFSw / 2 / fHSFSc
 	Let fHSFSy := 400 / fHSFSc
-	If fHSFOn == 1
+	; (the editor's sample has no reference: it stays at the middle of the screen)
+	If iHSFReal == 1
 		Let iHSFLen := 0
 		If iHSFKind == 5
 			Let aHSFPos := rHSFT.GetNifBlockTranslation "Bip01 Head" 1
