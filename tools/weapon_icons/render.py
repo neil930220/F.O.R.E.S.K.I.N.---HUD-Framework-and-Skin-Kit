@@ -3,14 +3,14 @@ import struct, sys, os
 import numpy as np
 from PIL import Image, ImageDraw
 from bsa import BSA
-from nif import Nif
+from nif import Nif, SHAPES
 
 SS = 4  # supersampling
 
 def default_skip(name, typ):
     n = name.lower()
     return (n in ('projectilenode', 'shellcasingnode', 'scope', '##sightingnode')
-            or n.startswith('c_') or n.startswith('backpack'))
+            or n.startswith('c_') or (n.startswith('backpack') and typ != 'shape'))
 
 def keep_shape(path, ntris):
     """drop marker sticks / boxes: tiny shapes hanging directly off the root and named after it"""
@@ -22,7 +22,7 @@ def keep_shape(path, ntris):
 def silhouette(nif, axes=(0, 1), skip=default_skip, angle=0.0):
     pts, tris = [], []
     base = 0
-    for path, typ, v, t in nif.walk(skip):
+    for path, typ, v, t in nif.walk(lambda name, typ: skip(name, 'shape' if typ in SHAPES else typ)):
         if not keep_shape(path, len(t)): continue
         pts.append(v if axes == 'thin' else v[:, list(axes)]); tris.append(t + base); base += len(v)
     P = np.vstack(pts); T = np.vstack(tris)

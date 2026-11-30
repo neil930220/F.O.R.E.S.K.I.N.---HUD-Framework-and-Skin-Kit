@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build the two Nexus zips from the repo (never from the game's dev folders).
 
-    python3 tools/package.py 1.0.1      ->  release/FORESKIN-1.0.1.zip, release/FORESKIN-EFT-1.0.1.zip
+    python3 tools/package.py 1.0.1      ->  release/FORESKIN-1.0.1.zip, release/FORESKIN-EFT-1.0.1.zip,
+                                         release/FORESKIN-TTW-Weapon-Icons-1.0.1.zip
 
-The zip roots are the contents of core/ and eft/ (what MO2 installs as a mod).
+The zip roots are the contents of core/, eft/ and ttw/ (what MO2 installs as a mod).
 """
 import os, sys, zipfile
 
@@ -27,3 +28,4 @@ v = sys.argv[1]
 os.makedirs(os.path.join(ROOT, 'release'), exist_ok=True)
 pack(os.path.join(ROOT, 'core'), os.path.join(ROOT, 'release', 'FORESKIN-%s.zip' % v))
 pack(os.path.join(ROOT, 'eft'), os.path.join(ROOT, 'release', 'FORESKIN-EFT-%s.zip' % v))
+pack(os.path.join(ROOT, 'ttw'), os.path.join(ROOT, 'release', 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))

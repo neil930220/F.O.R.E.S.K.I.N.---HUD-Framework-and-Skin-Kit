@@ -106,6 +106,7 @@ Icon - a picture
   Source=WpnIconFlip is the same picture mirrored (muzzle to the right). Use ShowWhen=WpnIsOut & WpnHasIcon.
   Weapon pictures are 252 x 96 (a Size of that shape fits them), white, muzzle to the left. Which one is shown:
     1. textures\FORESKIN\Weapon\Right\<EditorID>.dds  - FORESKIN ships one for every weapon of the game and its DLC
+                                                      (Tale of Two Wastelands weapons: the optional TTW Weapon Icons file)
     2. textures\MUX\Weapon\Right\<EditorID>.dds       - icon packs made for the M.U.X. layout work as they are
     3. textures\FORESKIN\Weapon\Placeholder_Right\<type>.dds - one per weapon type (Pistol, Rifle, Melee1Hand ...)
   The \Left\ folders hold the mirrored pictures (WpnIconFlip). Your own picture for a weapon: put it in the

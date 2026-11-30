@@ -71,6 +71,8 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 - Vanilla skin [WpnIcon] ships Enabled=0 (the dev Vanilla skin.ini has it Enabled=1 for the test - set it back or
   keep the user's choice). EFT skin: [WeaponIcon] above the ammo count, @Bone, enabled (repo + dev).
   Editor: no hover help for Source= (DLL).
+- User tested the icons: works (2026-11-30). TTW icons added as ttw/ (optional file) - untested in game. Before
+  uploading it: check TTW's rules on Fallout 3 derived files; Nexus optional file + page text.
 - Then answer Ashcrow22 on Nexus (asked for MUX-style weapon icons).
 
 ## Known problems / notes

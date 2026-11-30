@@ -914,3 +914,10 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - Unknowns for the first run: does GetEditorID return the EditorID in a normal setup (log line "weapon icon (by
   EditorID) for [|WeapNV9mmPistol|3]" - an empty name means it does not); is FileExists relative to Data (MUX's
   script uses "textures\..." the same way); does the image reload when the io() filename trait changes.
+- First run (2026-11-30 22:5x, user: "look good"): all three CONFIRMED - log shows "weapon icon (by EditorID) for
+  [|WeapNVServiceRifle|6] -> [FORESKIN\Weapon\Right\WeapNVServiceRifle.dds]", TTW weapons fall back to type pictures.
+- TTW: `batch.py --ttw` reads Fallout3/Anchorage/ThePitt/BrokenSteel/PointLookout/Zeta/TaleOfTwoWastelands/YUPTTW.esm
+  and TTW's BSAs from the installed TTW mod folder, writes only EditorIDs FNV + DLC do not have -> ttw/ (145, test*
+  and TeslaChainEffect forms excluded). Backpack rule fixed: only NODES named Backpack* are skipped (the Cryolator's
+  main shape is called Backpack:0). Shipped as a separate optional file because the source is Fallout 3 (TTW users
+  own it) - TTW's own asset rules not checked yet.
