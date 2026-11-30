@@ -88,6 +88,13 @@ Float fHSFC0
 Float fHSFC1
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
+	; built already in this game session: the Loader called this again for the same widget (seen 2026-11-30 with
+	; the strip: 18-19 compasses in one load, cause not found yet). Build it once; log the extra calls.
+	If Eval (IsComponentLoaded ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName)) == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] compass already built - extra call skipped" sHSFName
+		SetFunctionValue 1
+		Return
+	EndIf
 	Let iHSFOk := 1
 	Let iHSFMade := 0
 	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
