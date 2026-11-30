@@ -64,8 +64,8 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [size=4][b]Make it yours[/b][/size]
 Everything can be moved, resized and recoloured in the editor - drag it on the HUD or change it in the panel. Your changes are saved in the skin at once. The damage threshold shield is in the skin but switched off; tick it in the editor to use it.
 
+[size=4][b]The limb figure in the screenshots[/b][/size]
 The Condition Boy style limb figure is [b]not part of this mod[/b] and not made by me. It is Player Limb HUD with a Condition Boy figure, shared here: [url=https://arca.live/b/tullius/66153856]arca.live post[/url]. Get it from there if you want the same look - it works next to F.O.R.E.S.K.I.N.
-Not included in this mod. It is [url=LINK-TO-PLAYER-LIMB-HUD]Player Limb HUD[/url], with the body figure taken from a BodypartsUI.swf file shared on a Korean forum ([url=https://arca.live/b/tullius/66153856]arca.live post[/url]). The SWF is not ready to use: the figure has to be extracted from it and converted into textures for Player Limb HUD.
 
 [size=4][b]Compatibility[/b][/size]
 [list]
