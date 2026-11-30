@@ -29,6 +29,37 @@
 <_HSF+EnemyScreenX> 0 </_HSF+EnemyScreenX>
 <_HSF+EnemyScreenY> 0 </_HSF+EnemyScreenY>
 <_HSF+EnemyDistance> 0 </_HSF+EnemyDistance>
+<_HSF+TgtOn> 0 </_HSF+TgtOn>
+<_HSF+TgtKind> 0 </_HSF+TgtKind>
+<_HSF+TgtIsItem> 0 </_HSF+TgtIsItem>
+<_HSF+TgtIsActor> 0 </_HSF+TgtIsActor>
+<_HSF+TgtValue> 0 </_HSF+TgtValue>
+<_HSF+TgtWeight> 0 </_HSF+TgtWeight>
+<_HSF+TgtVW> 0 </_HSF+TgtVW>
+<_HSF+TgtStack> 0 </_HSF+TgtStack>
+<_HSF+TgtCount> 0 </_HSF+TgtCount>
+<_HSF+TgtOverW> 0 </_HSF+TgtOverW>
+<_HSF+TgtSteal> 0 </_HSF+TgtSteal>
+<_HSF+TgtLocked> 0 </_HSF+TgtLocked>
+<_HSF+TgtLockedOut> 0 </_HSF+TgtLockedOut>
+<_HSF+TgtLockLevel> 0 </_HSF+TgtLockLevel>
+<_HSF+TgtLockSkill> 0 </_HSF+TgtLockSkill>
+<_HSF+TgtCanUnlock> 0 </_HSF+TgtCanUnlock>
+<_HSF+TgtHasKey> 0 </_HSF+TgtHasKey>
+<_HSF+TgtItems> 0 </_HSF+TgtItems>
+<_HSF+TgtEmpty> 0 </_HSF+TgtEmpty>
+<_HSF+TgtHPCur> 0 </_HSF+TgtHPCur>
+<_HSF+TgtHPMax> 0 </_HSF+TgtHPMax>
+<_HSF+TgtHPRatio> 0 </_HSF+TgtHPRatio>
+<_HSF+TgtDead> 0 </_HSF+TgtDead>
+<_HSF+TgtScreenX> 0 </_HSF+TgtScreenX>
+<_HSF+TgtScreenY> 0 </_HSF+TgtScreenY>
+<_HSF+TgtPromptX> 0 </_HSF+TgtPromptX>
+<_HSF+TgtPromptY> 0 </_HSF+TgtPromptY>
+<_HSF+TgtName></_HSF+TgtName>
+<_HSF+TgtAction></_HSF+TgtAction>
+<_HSF+TgtKey></_HSF+TgtKey>
+<_HSF+TgtLockText></_HSF+TgtLockText>
 <_HSF+XPIsActive> 0 </_HSF+XPIsActive>
 <_HSF+XPAlpha> 0 </_HSF+XPAlpha>
 <_HSF+XPRatio> 0 </_HSF+XPRatio>

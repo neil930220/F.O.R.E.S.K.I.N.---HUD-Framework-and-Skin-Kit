@@ -29,6 +29,9 @@ Int iHSFSlot
 Int iHSFMade
 Int iHSFStrA
 Int iHSFStrB
+Int iHSFDecA
+Int iHSFDecB
+Int iHSFTmp
 Float fHSFZoom
 String_Var sHSFSrcA
 String_Var sHSFSrcB
@@ -99,6 +102,31 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
+	; {Channel:N} = N decimals (0 to 3), e.g. {TgtWeight:1}
+	Let iHSFDecA := 0
+	Let iHSFDecB := 0
+	Let iHSFLen := Sv_Find ":" sHSFChanA
+	If iHSFLen > 0
+		Let iHSFTmp := Sv_Length sHSFChanA
+		If iHSFLen < iHSFTmp - 1
+			Let iHSFDecA := ToNumber (sHSFChanA[(iHSFLen + 1):-1])
+		EndIf
+		Let sHSFChanA := sHSFChanA[0:(iHSFLen - 1)]
+	EndIf
+	Let iHSFLen := Sv_Find ":" sHSFChanB
+	If iHSFLen > 0
+		Let iHSFTmp := Sv_Length sHSFChanB
+		If iHSFLen < iHSFTmp - 1
+			Let iHSFDecB := ToNumber (sHSFChanB[(iHSFLen + 1):-1])
+		EndIf
+		Let sHSFChanB := sHSFChanB[0:(iHSFLen - 1)]
+	EndIf
+	If iHSFDecA > 3
+		Let iHSFDecA := 3
+	EndIf
+	If iHSFDecB > 3
+		Let iHSFDecB := 3
+	EndIf
 	Let iHSFStrA := 0
 	Let iHSFStrB := 0
 	Let sHSFSrcA := ""
@@ -160,6 +188,20 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let sHSFSrcB := "HUDMainMenu/RadiationMeter/radiation_text/string"
 	EndIf
 
+	; text channels the framework writes itself (DxTarget): HUDMainMenu/_HSF+<name>
+	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|"
+	If iHSFStrA == 0 && iHSFHoles > 0
+		If Eval (Sv_Find ("|" + sHSFChanA + "|") sHSFText) > -1
+			Let iHSFStrA := 1
+			Let sHSFSrcA := "HUDMainMenu/_HSF+" + sHSFChanA
+		EndIf
+	EndIf
+	If iHSFStrB == 0 && iHSFHoles > 1
+		If Eval (Sv_Find ("|" + sHSFChanB + "|") sHSFText) > -1
+			Let iHSFStrB := 1
+			Let sHSFSrcB := "HUDMainMenu/_HSF+" + sHSFChanB
+		EndIf
+	EndIf
 	If iHSFOk == 1 && iHSFHoles > 0 && iHSFStrA == 0
 		Let fHSFCheck := GetUIFloatAlt ("HUDMainMenu/_HSF+" + sHSFChanA)
 		If fHSFCheck < -900
@@ -250,7 +292,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		If fHSFShadow > 0
 			Let iHSFLen := 1
 		EndIf
-		sHSFXml += Sv_Construct "<_n>%g</_n><_j>%g</_j><_sh>%g</_sh><_sa>.</_sa><_sb>.</_sb><_sc>.</_sc><_ca>.</_ca><_cb>.</_cb><_pa>.</_pa><_pb>.</_pb>" iHSFHoles fHSFJust iHSFLen
+		sHSFXml += Sv_Construct "<_n>%g</_n><_j>%g</_j><_sh>%g</_sh><_da>%g</_da><_db>%g</_db><_sa>.</_sa><_sb>.</_sb><_sc>.</_sc><_ca>.</_ca><_cb>.</_cb><_pa>.</_pa><_pb>.</_pb>" iHSFHoles fHSFJust iHSFLen iHSFDecA iHSFDecB
 		sHSFXml += Sv_Construct "<text name=%qT%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFFontXml (aHSFCol[4]) fHSFJust (aHSFCol[0]) (aHSFCol[1])
 		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><y>0</y><depth>2</depth>%z</text>" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom
 		If fHSFShadow > 0
