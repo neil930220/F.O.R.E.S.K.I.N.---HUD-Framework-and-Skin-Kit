@@ -41,6 +41,10 @@
   under the line) because the skin's compass is 26 px lower than the probe and they would leave the screen.
   Check: strip scrolls the right way and N is north (compare a cardinal with the map), no seam at 360, CenterX,
   people ticks touch the line, hostile red, editor live edit of CenterX / StripY / People size.
+- Second compass on screen (user 21:28): almost surely the game's own compass_window (same 345 box, same scroll,
+  heading also under x 146 - supports CenterX). template_compass_window now x -5000, alpha 0. TEMPORARY probe in
+  StockTick logs "probe game compass: ..." on change - remove it after the check. DxTarget.gek (chat/prompt-target)
+  floods nvse.log with GetBaseObject / GetPos errors on an invalid ref - tell that chat.
 
 ## Known problems
 - Real prompt with DIP off: the "E)" key label is missing. Not changed by the split; maybe Proton/Steam Input makes
