@@ -238,6 +238,11 @@
 		<_pny> <copy src="io()" trait="_HSF+StkPrmNY"/> </_pny>
 		<_pix> <copy src="io()" trait="_HSF+StkPrmIX"/> </_pix>
 		<_piy> <copy src="io()" trait="_HSF+StkPrmIY"/> </_piy>
+		<!-- the info row's two groups on top of InfoX / InfoY ([Stock.Prompt] InfoLeftX/Y = WG, InfoRightX/Y = VAL) -->
+		<_plx> <copy src="io()" trait="_HSF+StkPrmLX"/> </_plx>
+		<_ply> <copy src="io()" trait="_HSF+StkPrmLY"/> </_ply>
+		<_prx> <copy src="io()" trait="_HSF+StkPrmRX"/> </_prx>
+		<_pry> <copy src="io()" trait="_HSF+StkPrmRY"/> </_pry>
 		<id> &noglow_branch; </id>
 		<systemcolor>&hudmain;</systemcolor>
 		<width> 320 </width>

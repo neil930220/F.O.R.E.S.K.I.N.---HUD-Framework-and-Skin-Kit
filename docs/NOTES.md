@@ -854,3 +854,9 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - It is an image, so StockText.xml never moved it: with InfoY -100.5 the WG/VAL text went up and the line stayed.
 - Now a rect + child images (same trick as reticle_center); offsets/alpha/colour from io() channels
   (_HSF+StkPrm*, _HSF+StkPrmSep*) so it works even if the tile is not a direct child of Info. Untested in game.
+- Info row split (2026-11-30, chat/info-separator): from the old probe the Info tiles are
+  justify_center_text:0 [EMPTY] / :1 lock (y 65) / :2 name (y 2), justify_right_text:0 VAL value / :1 WG value,
+  justify_left_text:0 VAL / :1 WG (y 60), info_seperator:0 (no x trait, y 32, 500x136, zoom -1). Their x were all
+  -5000 (DIP), so the real x is unknown - StockTick now logs it ("prompt layout: ..."). The editor sample had the name
+  at y -23 (real: 2) and the info row as one centred string, which is why the user's dragged offsets looked
+  different in game.

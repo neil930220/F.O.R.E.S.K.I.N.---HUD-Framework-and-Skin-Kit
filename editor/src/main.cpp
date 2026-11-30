@@ -1729,15 +1729,16 @@ static void ApplyStockDrag()
 	double dy = ReadNumber(g_br.exStkDY, 0);
 	RunScript(g_br.scStkDone);
 	int i = (int)who;
-	if (i < 0 || i >= (int)(sizeof(kSecs) / sizeof(kSecs[0])) + 3)
+	if (i < 0 || i >= (int)(sizeof(kSecs) / sizeof(kSecs[0])) + 6)
 	{
 		Log("stock drag: part %d is not known", i);
 		RunScript(g_br.scStkClear);
 		return;
 	}
-	// 7..9 = the prompt's parts (key, name, info): their own offsets inside [Stock.Prompt]
-	static const char *kPartX[] = {"X", "X", "X", "X", "X", "X", "X", "KeyX", "NameX", "InfoX"};
-	static const char *kPartY[] = {"Y", "Y", "Y", "Y", "Y", "Y", "Y", "KeyY", "NameY", "InfoY"};
+	// 7..12 = the prompt's parts (key, name, info row, separator, info left, info right): their own offsets inside
+	// [Stock.Prompt]; the separator and the two info groups are on top of InfoX / InfoY
+	static const char *kPartX[] = {"X", "X", "X", "X", "X", "X", "X", "KeyX", "NameX", "InfoX", "SepX", "InfoLeftX", "InfoRightX"};
+	static const char *kPartY[] = {"Y", "Y", "Y", "Y", "Y", "Y", "Y", "KeyY", "NameY", "InfoY", "SepY", "InfoLeftY", "InfoRightY"};
 	std::string sec = i >= 7 ? "Stock.Prompt" : kSecs[i];
 	std::string kx = kPartX[i], ky = kPartY[i];
 	std::string x = TrimStr(g_skin.Get(sec, kx)), y = TrimStr(g_skin.Get(sec, ky));
@@ -3072,8 +3073,12 @@ static void DrawStock()
 					StockNumber(p.sec, "KeyY", "Key Y", 0, 0.5f, "Move the key line up (-) or down (+).");
 					StockNumber(p.sec, "NameX", "Name X", 0, 0.5f, "Move the name line (the item, door or person) sideways, on top of Move X.");
 					StockNumber(p.sec, "NameY", "Name Y", 0, 0.5f, "Move the name line up (-) or down (+).");
-					StockNumber(p.sec, "InfoX", "Info X", 0, 0.5f, "Move the info lines (VAL / WG, lock level, owner ...) sideways, on top of Move X.");
+					StockNumber(p.sec, "InfoX", "Info X", 0, 0.5f, "Move the info lines (WG / VAL, separator, lock level, owner ...) sideways, on top of Move X.");
 					StockNumber(p.sec, "InfoY", "Info Y", 0, 0.5f, "Move the info lines up (-) or down (+).");
+					StockNumber(p.sec, "InfoLeftX", "Info left X", 0, 0.5f, "Move the left info group (WG and its value) sideways, on top of Info X.");
+					StockNumber(p.sec, "InfoLeftY", "Info left Y", 0, 0.5f, "Move the left info group up (-) or down (+), on top of Info Y.");
+					StockNumber(p.sec, "InfoRightX", "Info right X", 0, 0.5f, "Move the right info group (VAL and its value) sideways, on top of Info X.");
+					StockNumber(p.sec, "InfoRightY", "Info right Y", 0, 0.5f, "Move the right info group up (-) or down (+), on top of Info Y.");
 				}
 			}
 			if (p.text)

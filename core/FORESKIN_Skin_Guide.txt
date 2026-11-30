@@ -176,6 +176,10 @@ Keys (all optional; a key that is left out keeps the game's look):
               Prompt only: move its parts on their own, on top of X / Y - the key line (E) Take, Open,
               Talk ...), the name line, and the info lines (VAL / WG, lock level, owner ...). In the
               editor each part has its own sample to drag.
+  InfoLeftX= InfoLeftY= InfoRightX= InfoRightY=
+              Prompt only: the info row's two groups on their own, on top of InfoX / InfoY - left = WG and its
+              value, right = VAL and its value. Each has its own sample in the editor, so has the separator
+              (SepX / SepY below).
   Font=       VUI or 1 to 8 (text parts)
   Size=       like a Text widget, or Zoom= in percent (Crosshair: Zoom only)
   Color=      r,g,b or @Palette. Empty = the game's HUD colour; red warnings stay red.
@@ -187,6 +191,8 @@ Keys (all optional; a key that is left out keeps the game's look):
               Prompt only: the line between the info values (WG / VAL). It takes the prompt's Color and
               Alpha; SepAlpha (0 to 255) is on top. It moves with InfoX / InfoY, SepX / SepY on top.
               SepTexture = your own picture (like an Icon widget), drawn at the game's size (500 x 136).
+              The editor's prompt sample is laid out like the real prompt once one has been on screen
+              (until then its info row is an estimate).
 A mod that replaces one of these parts (a different prompt, subtitles, notifications, crosshair ...) draws
 its own instead; then these keys do nothing for it.
 

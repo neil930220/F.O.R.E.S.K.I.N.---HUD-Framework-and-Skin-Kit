@@ -2,9 +2,12 @@
      same look ([Stock.*]) as the real ones. Preview.gek puts each where the real part is (or its usual place when the
      game or another mod has it off the screen) plus its X / Y. Inside HSF_Root. -->
 <!-- the crosshair prompt, laid out like the game's Info container (320 wide, x = its left edge): the key line on top
-     (a text_box like the real one), the name line (y < 20) and the info line (y >= 20). Each part moves by its own
-     offset: HSF_PvPrK / PvPrN / PvPrI hold where Preview.gek put it (this sample + [Stock.Prompt] KeyX/Y, NameX/Y,
-     InfoX/Y, + a drag), the _p* traits are those minus this sample's place. -->
+     (a text_box like the real one), the name line (y < 20) and the info row (y >= 20): the separator line, the left
+     group (WG label + value) and the right group (VAL label + value). The tiles sit where the game puts the real ones
+     (_HSF+PrmLay*, read by StockTick.gek from the real prompt; estimates until it has been on screen once). Each part
+     moves by its own offset: HSF_PvPrK / N / I / S / L / R hold where Preview.gek put it (this sample + [Stock.Prompt]
+     KeyX/Y, NameX/Y, InfoX/Y, and on top of InfoX/Y SepX/Y, InfoLeftX/Y, InfoRightX/Y, + a drag). _pkx / _pnx / _pix
+     are those minus this sample's place, _psx / _plx / _prx minus the info row's (HSF_PvPrI). -->
 <rect name="HSF_PvPrm">
 	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
 	<locus> &true; </locus>
@@ -30,6 +33,13 @@
 	<_pny> <copy src="sibling(HSF_PvPrN)" trait="y"/> <sub src="me()" trait="y"/> </_pny>
 	<_pix> <copy src="sibling(HSF_PvPrI)" trait="x"/> <sub src="me()" trait="x"/> </_pix>
 	<_piy> <copy src="sibling(HSF_PvPrI)" trait="y"/> <sub src="me()" trait="y"/> </_piy>
+	<_psx> <copy src="sibling(HSF_PvPrS)" trait="x"/> <sub src="sibling(HSF_PvPrI)" trait="x"/> </_psx>
+	<_psy> <copy src="sibling(HSF_PvPrS)" trait="y"/> <sub src="sibling(HSF_PvPrI)" trait="y"/> </_psy>
+	<_plx> <copy src="sibling(HSF_PvPrL)" trait="x"/> <sub src="sibling(HSF_PvPrI)" trait="x"/> </_plx>
+	<_ply> <copy src="sibling(HSF_PvPrL)" trait="y"/> <sub src="sibling(HSF_PvPrI)" trait="y"/> </_ply>
+	<_prx> <copy src="sibling(HSF_PvPrR)" trait="x"/> <sub src="sibling(HSF_PvPrI)" trait="x"/> </_prx>
+	<_pry> <copy src="sibling(HSF_PvPrR)" trait="y"/> <sub src="sibling(HSF_PvPrI)" trait="y"/> </_pry>
+	<_sepa> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkPrmAlpha"/> <mul src="io()" trait="_HSF+StkPrmSepAlpha"/> </_sepa>
 	<rect name="K">
 		<include src="FORESKIN\text_box.xml"/>
 		<justify> &center; </justify>
@@ -53,21 +63,95 @@
 		<alpha> 255 </alpha>
 		<brightness> 255 </brightness>
 		<locus> &true; </locus>
-		<x> 160 </x>
-		<y> -23 </y>
+		<x> <copy src="io()" trait="_HSF+PrmLayNx"/> </x>
+		<y> <copy src="io()" trait="_HSF+PrmLayNy"/> </y>
 		<width> <copy src="child(HSF_T)" trait="width"/> </width>
 		<height> <copy src="child(HSF_T)" trait="height"/> </height>
 		<include src="FORESKIN\StockText.xml"/>
 	</rect>
-	<rect name="I">
-		<justify> &center; </justify>
+	<!-- the info row like the game's: the separator (template info_seperator, or SepTexture), then the label (left
+	     edge) and value (right edge) of each group; _hg 1 / 2 makes StockText.xml add _plx / _prx -->
+	<image name="S">
+		<visible> <copy src="io()" trait="_HSF+StkPrmSepTexOn"/> <eq> 0 </eq> </visible>
+		<filename> Interface\HUD\glow_hud_bottom_info_seperator_divider.dds </filename>
+		<texatlas> Interface\InterfaceShared.tai </texatlas>
+		<width> 500 </width>
+		<height> 136 </height>
+		<zoom> &scale; </zoom>
+		<x> <copy src="io()" trait="_HSF+PrmLaySx"/> <add src="parent()" trait="_pix"/> <add src="parent()" trait="_psx"/> </x>
+		<y> <copy src="io()" trait="_HSF+PrmLaySy"/> <add src="parent()" trait="_piy"/> <add src="parent()" trait="_psy"/> </y>
+		<systemcolor> <copy src="parent()" trait="systemcolor"/> <onlyifnot src="io()" trait="_HSF+StkPrmColOn"/> </systemcolor>
+		<red> <copy src="io()" trait="_HSF+StkPrmR"/> </red>
+		<green> <copy src="io()" trait="_HSF+StkPrmG"/> </green>
+		<blue> <copy src="io()" trait="_HSF+StkPrmB"/> </blue>
+		<alpha> <copy src="parent()" trait="_sepa"/> </alpha>
+	</image>
+	<image name="SC">
+		<visible> <copy src="io()" trait="_HSF+StkPrmSepTexOn"/> </visible>
+		<filename> <copy src="io()" trait="_HSF+StkPrmSepTex"/> </filename>
+		<width> 500 </width>
+		<height> 136 </height>
+		<zoom> &scale; </zoom>
+		<x> <copy src="io()" trait="_HSF+PrmLaySx"/> <add src="parent()" trait="_pix"/> <add src="parent()" trait="_psx"/> </x>
+		<y> <copy src="io()" trait="_HSF+PrmLaySy"/> <add src="parent()" trait="_piy"/> <add src="parent()" trait="_psy"/> </y>
+		<systemcolor> <copy src="parent()" trait="systemcolor"/> <onlyifnot src="io()" trait="_HSF+StkPrmColOn"/> </systemcolor>
+		<red> <copy src="io()" trait="_HSF+StkPrmR"/> </red>
+		<green> <copy src="io()" trait="_HSF+StkPrmG"/> </green>
+		<blue> <copy src="io()" trait="_HSF+StkPrmB"/> </blue>
+		<alpha> <copy src="parent()" trait="_sepa"/> </alpha>
+	</image>
+	<rect name="WL">
+		<justify> &left; </justify>
 		<font> 7 </font>
-		<string>VAL  4      WG  0.75</string>
+		<string>WG</string>
 		<alpha> 255 </alpha>
 		<brightness> 255 </brightness>
 		<locus> &true; </locus>
-		<x> 160 </x>
-		<y> 60 </y>
+		<_hg> 1 </_hg>
+		<x> <copy src="io()" trait="_HSF+PrmLayLl"/> </x>
+		<y> <copy src="io()" trait="_HSF+PrmLayRow"/> </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+	<rect name="WV">
+		<justify> &right; </justify>
+		<font> 7 </font>
+		<string>0.75</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<_hg> 1 </_hg>
+		<x> <copy src="io()" trait="_HSF+PrmLayLv"/> </x>
+		<y> <copy src="io()" trait="_HSF+PrmLayRow"/> </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+	<rect name="VL">
+		<justify> &left; </justify>
+		<font> 7 </font>
+		<string>VAL</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<_hg> 2 </_hg>
+		<x> <copy src="io()" trait="_HSF+PrmLayRl"/> </x>
+		<y> <copy src="io()" trait="_HSF+PrmLayRow"/> </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+	<rect name="VV">
+		<justify> &right; </justify>
+		<font> 7 </font>
+		<string>4</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<_hg> 2 </_hg>
+		<x> <copy src="io()" trait="_HSF+PrmLayRv"/> </x>
+		<y> <copy src="io()" trait="_HSF+PrmLayRow"/> </y>
 		<width> <copy src="child(HSF_T)" trait="width"/> </width>
 		<height> <copy src="child(HSF_T)" trait="height"/> </height>
 		<include src="FORESKIN\StockText.xml"/>
@@ -77,6 +161,9 @@
 <rect name="HSF_PvPrK"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
 <rect name="HSF_PvPrN"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
 <rect name="HSF_PvPrI"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
+<rect name="HSF_PvPrS"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
+<rect name="HSF_PvPrL"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
+<rect name="HSF_PvPrR"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
 
 <rect name="HSF_PvMsg">
 	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>

@@ -21,7 +21,16 @@
   SepX/SepY (on top of InfoX/InfoY - before this the line stayed put when InfoY moved the WG/VAL text), SepTexture;
   colour/alpha follow the prompt. Editor 1.0.1-dev: Stock HUD > Prompt has the separator fields. Check: line
   still drawn with Hide off, follows InfoY in the EFT dev skin (InfoY -100.5), SepHide=1, colour = @Bone,
-  weapons (DAM / WG / VAL, more than one separator?). Editor sample has no separator yet.
+  weapons (DAM / WG / VAL, more than one separator?).
+- Prompt info row split (same branch, UNTESTED): `[Stock.Prompt]` InfoLeftX/Y (WG label+value), InfoRightX/Y (VAL),
+  on top of InfoX/Y. StockTick.gek tags justify_left_text:0/1 and justify_right_text:0/1 with `_hg` 1 / 2 by
+  comparing their x (smaller x = left); StockText.xml adds the container's _plx/_ply or _prx/_pry. StockTick also
+  copies the real layout (name, separator, label/value x, row y) into `_HSF+PrmLay*` and logs "prompt layout: ..."
+  - read that line from FORESKIN.log after the first test and put the numbers in Channels.xml as defaults.
+  Editor sample now = the real layout (name y 2 like the game, not -23; separator image; WG / VAL as 4 tiles);
+  new drag samples "Prompt: info row / separator / info left / info right" (EditPv 7..12, DLL kPartX/Y).
+  Check: log line, groups move alone, sample matches the real prompt, drag + save of each new sample, separator
+  drag box position (guessed: sep y - 25, 40 high).
 
 ## Known problems
 - Real prompt with DIP off: the "E)" key label is missing. Not changed by the split; maybe Proton/Steam Input makes

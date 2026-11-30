@@ -226,6 +226,24 @@
 <_HSF+StkPrmNY> 0 </_HSF+StkPrmNY>
 <_HSF+StkPrmIX> 0 </_HSF+StkPrmIX>
 <_HSF+StkPrmIY> 0 </_HSF+StkPrmIY>
+<_HSF+StkPrmLX> 0 </_HSF+StkPrmLX>
+<_HSF+StkPrmLY> 0 </_HSF+StkPrmLY>
+<_HSF+StkPrmRX> 0 </_HSF+StkPrmRX>
+<_HSF+StkPrmRY> 0 </_HSF+StkPrmRY>
+<!-- where the game lays out the prompt inside Info (its own tile x / y), read by StockTick.gek when it sees the real
+     prompt, used by the editor's prompt sample (StockPreview.xml) and its drag boxes (EditPv.gek). The values here are
+     estimates until the real prompt has been on screen once: Nx/Ny name line (centre), Sx/Sy separator, Ll / Lv the
+     left label (left edge) and value (right edge), Rl / Rv the right ones, Row the info line's y. -->
+<_HSF+PrmLayNx> 160 </_HSF+PrmLayNx>
+<_HSF+PrmLayNy> 2 </_HSF+PrmLayNy>
+<_HSF+PrmLaySx> -90 </_HSF+PrmLaySx>
+<_HSF+PrmLaySy> 32 </_HSF+PrmLaySy>
+<_HSF+PrmLayLl> -73 </_HSF+PrmLayLl>
+<_HSF+PrmLayLv> 130 </_HSF+PrmLayLv>
+<_HSF+PrmLayRl> 182 </_HSF+PrmLayRl>
+<_HSF+PrmLayRv> 401 </_HSF+PrmLayRv>
+<_HSF+PrmLayRow> 60 </_HSF+PrmLayRow>
+<_HSF+PrmLaySeen> 0 </_HSF+PrmLaySeen>
 <_HSF+StkMsgX> 0 </_HSF+StkMsgX>
 <_HSF+StkMsgY> 0 </_HSF+StkMsgY>
 <_HSF+StkQstX> 0 </_HSF+StkQstX>
