@@ -16,10 +16,18 @@
   The user has dragged parts in the EFT dev skin (InfoY -100.5 ...) so the drag + save works; the real prompt
   (with Dynamic Interaction Prompts off) still to check with non-zero offsets.
 
+- Prompt separator (branch chat/info-separator, UNTESTED in game): `template_info_seperator` is now a rect with
+  HSF_IS (game line) / HSF_ISC (SepTexture) children, like the crosshair. `[Stock.Prompt]` SepHide, SepAlpha,
+  SepX/SepY (on top of InfoX/InfoY - before this the line stayed put when InfoY moved the WG/VAL text), SepTexture;
+  colour/alpha follow the prompt. Editor 1.0.1-dev: Stock HUD > Prompt has the separator fields. Check: line
+  still drawn with Hide off, follows InfoY in the EFT dev skin (InfoY -100.5), SepHide=1, colour = @Bone,
+  weapons (DAM / WG / VAL, more than one separator?). Editor sample has no separator yet.
+
 ## Known problems
 - Real prompt with DIP off: the "E)" key label is missing. Not changed by the split; maybe Proton/Steam Input makes
   the game think a controller is connected (`_Has360Controller`) — check the controller button image too.
-- An item icon (bottle) is drawn over the prompt's name line — not from FORESKIN (no image in Info). Find the mod.
+- An item icon (bottle) is drawn over the prompt's name line — not from FORESKIN: it is ySI - Contextual Prompts
+  (enabled in the user's profile).
 - Dynamic Interaction Prompts moves Info and its lines to x -5000; with it on, [Stock.Prompt] does nothing visible.
 
 ## Next release 1.0.1

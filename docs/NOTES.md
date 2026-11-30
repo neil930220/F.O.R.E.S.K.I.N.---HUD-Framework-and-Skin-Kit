@@ -846,3 +846,11 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   are switched off (VisXml: factor = max(1 - _xw, cond)), so they are always shown. Asked the user if intended.
 - Limb figure (Player Limb HUD + Condition Boy figure from arca.live/b/tullius/66153856) is NOT shipped; EFT page + README point to it. EFT zip 8565ece78430909d.
 ## 2026-11-30 preview_r2: quest sample = 4 objectives (1 filled box) stacked by height + QUEST COMPLETED line; EditPv Qst box 620x190. Dev only, release zip not rebuilt (1.0.1 later). Backup fsk/bak_StockPreview_r1.xml
+
+## Prompt WG / VAL separator (2026-11-30)
+- The green T line under the item prompt is the game's own `template_info_seperator`
+  (`Interface\HUD\glow_hud_bottom_info_seperator_divider.dds`, 500 x 136), not Dynamic Interaction Prompts (DIP was
+  off; DIP's Vanilla `Info_Frame.dds` only looks like it). The bottle icon on the name line is ySI - Contextual Prompts.
+- It is an image, so StockText.xml never moved it: with InfoY -100.5 the WG/VAL text went up and the line stayed.
+- Now a rect + child images (same trick as reticle_center); offsets/alpha/colour from io() channels
+  (_HSF+StkPrm*, _HSF+StkPrmSep*) so it works even if the tile is not a direct child of Info. Untested in game.

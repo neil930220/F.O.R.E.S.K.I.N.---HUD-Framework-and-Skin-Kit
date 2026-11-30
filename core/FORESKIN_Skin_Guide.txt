@@ -184,6 +184,10 @@ Keys (all optional; a key that is left out keeps the game's look):
   Shadow=     pixels (text parts)
   Icons=0     no icons (Messages)
   Texture=    the crosshair's own picture (Crosshair, like an Icon widget)
+  SepHide=1 SepAlpha= SepX= SepY= SepTexture=
+              Prompt only: the line between the info values (WG / VAL). It takes the prompt's Color and
+              Alpha; SepAlpha (0 to 255) is on top. It moves with InfoX / InfoY, SepX / SepY on top.
+              SepTexture = your own picture (like an Icon widget), drawn at the game's size (500 x 136).
 A mod that replaces one of these parts (a different prompt, subtitles, notifications, crosshair ...) draws
 its own instead; then these keys do nothing for it.
 

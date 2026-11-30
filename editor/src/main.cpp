@@ -22,7 +22,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.0.0"
+#define HSF_EDITOR_VERSION "1.0.1-dev"
 
 // ---------------------------------------------------------------- log
 static FILE *g_log = nullptr;
@@ -3122,6 +3122,33 @@ static void DrawStock()
 				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
 				if (ImGui::Checkbox("Icons", &icons)) SetKey(p.sec, "Icons", icons ? "1" : "0");
 				if (ImGui::IsItemHovered()) g_help = "The Vault Boy picture and the line beside each message.";
+			}
+			if (IniEquals(p.sec, "Stock.Prompt"))
+			{
+				// the WG / VAL separator line (template info_seperator), StockStyle.gek: SepHide / SepAlpha / SepX / SepY / SepTexture
+				ImGui::TextDisabled("Separator: the line between the info values (WG / VAL).");
+				bool sepHide = TrimStr(g_skin.Get(p.sec, "SepHide")) == "1";
+				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+				if (ImGui::Checkbox("Hide separator", &sepHide)) SetKey(p.sec, "SepHide", sepHide ? "1" : "0");
+				if (ImGui::IsItemHovered()) g_help = "Hide the line between WG and VAL (the info text stays).";
+				if (!sepHide)
+				{
+					std::string a = TrimStr(g_skin.Get(p.sec, "SepAlpha"));
+					int v = a.empty() ? 255 : atoi(a.c_str());
+					Label("Sep. alpha", "");
+					ImGui::SetNextItemWidth(160.0f * g_scale);
+					int nv = v;
+					ImGui::SliderInt("##sepalpha", &nv, 0, 255);
+					if (ImGui::IsItemDeactivatedAfterEdit() && nv != v) SetKey(p.sec, "SepAlpha", std::to_string(nv));
+					if (ImGui::IsItemHovered()) g_help = "How solid the separator is, on top of the prompt's Alpha (0 = invisible).";
+					StockNumber(p.sec, "SepX", "Sep. X", 0, 0.5f, "Move the separator sideways, on top of Info X.");
+					StockNumber(p.sec, "SepY", "Sep. Y", 0, 0.5f, "Move the separator up (-) or down (+), on top of Info Y.");
+					std::string cur = g_skin.Get(p.sec, "SepTexture");
+					Label("Sep. picture", "Texture");
+					std::string tv;
+					if (EditString(std::string(p.sec) + ":SepTexture", cur, ImGui::GetContentRegionAvail().x, tv)) SetKey(p.sec, "SepTexture", tv);
+					if (ImGui::IsItemHovered()) g_help = "Your own separator picture (in the skin folder, lib:name or game:path), drawn at the game's size. Empty = the game's line.";
+				}
 			}
 			if (p.tex)
 			{
