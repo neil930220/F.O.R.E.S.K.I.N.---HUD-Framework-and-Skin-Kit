@@ -86,8 +86,9 @@ Bar - a filled bar
 Pips - a row of blocks
   Value=, Count= (1 to 60), PipSize=WxH, Gap=, Color=, LowColor= + LowAt= (colour below that value),
   Shadow=, Reverse=1 (they light from the right end), PipTexture= (a picture for every pip, stretched).
-  Overlay from the right as blocks: OverlayValue=, OverlayColor=, OverlayBlocks=, OverlayMin=,
-  OverlayTexture=.
+  Overlay from the empty end as blocks (the right end, the left end with Reverse=1): OverlayValue=,
+  OverlayColor=, OverlayBlocks= (1 to 60; = Count with OverlayMin= the pip width gives one block per pip),
+  OverlayMin=, OverlayTexture=.
 
 Text
   Text= (the text; {Channel} is replaced by a value, at most two per widget, e.g. {AmmoClip} / {AmmoReserve}),

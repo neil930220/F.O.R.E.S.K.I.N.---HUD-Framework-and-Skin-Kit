@@ -276,7 +276,7 @@ Begin Function { sHSFFile, sHSFName }
 			Let iHSFI += 1
 		Loop
 		Let iHSFN := 0
-		While iHSFN < 12
+		While iHSFN < 60
 			If Eval (IsComponentLoaded (sHSFP + "/O" + $iHSFN)) == 1
 				Let iHSFN += 1
 			Else
@@ -302,6 +302,9 @@ Begin Function { sHSFFile, sHSFName }
 			While iHSFI < iHSFN
 				Let fHSFE := iHSFI * fHSFPitch
 				Let fHSFX := fHSFW - fHSFE
+				If fHSFRev == 1
+					Let fHSFX := fHSFE
+				EndIf
 				Let sHSFQ := sHSFP + "/O" + $iHSFI
 				SetUIFloat (sHSFQ + "/_ow") fHSFW
 				SetUIFloat (sHSFQ + "/_of") fHSFE
