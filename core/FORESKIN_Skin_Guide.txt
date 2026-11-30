@@ -102,6 +102,15 @@ Text
 Icon - a picture
   Size=WxH, Texture= (section 7), Color= (tints it; white pictures take the colour fully),
   Atlas= (only for a game picture that is a piece of an atlas, see section 7).
+  Source=WpnIcon (instead of Texture): the equipped weapon's picture, changing with the weapon;
+  Source=WpnIconFlip is the same picture mirrored (muzzle to the right). Use ShowWhen=WpnIsOut & WpnHasIcon.
+  Weapon pictures are 252 x 96 (a Size of that shape fits them), white, muzzle to the left. Which one is shown:
+    1. textures\FORESKIN\Weapon\Right\<EditorID>.dds  - FORESKIN ships one for every weapon of the game and its DLC
+                                                      (Tale of Two Wastelands weapons: the optional TTW Weapon Icons file)
+    2. textures\MUX\Weapon\Right\<EditorID>.dds       - icon packs made for the M.U.X. layout work as they are
+    3. textures\FORESKIN\Weapon\Placeholder_Right\<type>.dds - one per weapon type (Pistol, Rifle, Melee1Hand ...)
+  The \Left\ folders hold the mirrored pictures (WpnIconFlip). Your own picture for a weapon: put it in the
+  FORESKIN folder under the weapon's EditorID (a mod that loads later wins).
 
 Rect - a plain block (a plate behind other widgets)
   Size=WxH and Fill= (colour), or FitTo=A,B,C + Padding= : the block fits itself around those widgets
@@ -214,6 +223,7 @@ What the HUD can show. Ratios are 0 to 1.
 
 Player       HPRatio HPCur HPMax  APRatio APCur APMax  APLossRatio (AP lost to the needs of RAD)
 Weapon       WpnIsOut  WpnHasCnd WpnCnd WpnCndRatio
+             WpnHasIcon (1 when there is a picture for the weapon); pictures: WpnIcon WpnIconFlip (Source=)
 Ammo         AmmoClip AmmoReserve AmmoUsesAmmo
 Armour       ArmorHasCnd ArmorCnd ArmorCndRatio  HelmetHasCnd HelmetCnd HelmetCndRatio
 Needs        HcIsActive  HcWater HcFood HcSleep (0 to 1000)  HcWaterRatio HcFoodRatio HcSleepRatio

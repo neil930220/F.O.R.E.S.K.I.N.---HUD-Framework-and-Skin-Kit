@@ -10,7 +10,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 | `chat/prompt-target` | = main | done: info-separator + vanilla-compass + Tgt work, all in main. Deployed. |
 | `chat/info-separator` | 94509b1 | merged into prompt-target (via vanilla-compass) |
 | `chat/vanilla-compass` | bb1b251 | merged into prompt-target |
-| `chat/weapon-icons` | c29f7fe | NOT merged — weapon icons from game meshes, WpnIcon channels, Icon Source= |
+| `chat/weapon-icons` | (see log) | main merged in (2026-11-30 22:4x); NOT merged into main — weapon icons from game meshes, WpnIcon channels, Icon Source=. Untested in game |
 | `chat/preview-tool` | b0833c5 | NOT merged — `tools/preview`: HUD preview in the browser |
 
 Deployed in the dev mods (`HSF_dev_attic/DEPLOYED.txt`): `chat/prompt-target @ 37f999c` (+ skin-only commits).
@@ -62,6 +62,18 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 - Separator: SepHide=1, SepTexture, colour @Bone in EFT; weapons with a DAM row (one separator only — probe found
   info_seperator:0 only, for items).
 - `_HSF+PrmLaySyFix` (-35) was measured at 2560x1440 — check another resolution.
+
+## Weapon icons (chat/weapon-icons) - untested
+- Check in game: FORESKIN.log "data part DxWpnIcon started" (or the Alt), "weapon icon (by EditorID) for
+  [|WeapNV9mmPistol|3] -> [FORESKIN\Weapon\Right\WeapNV9mmPistol.dds]" (empty EditorID = GetEditorID gives nothing;
+  empty path = FileExists not relative to Data), picture changes with the weapon, a mod weapon gets its type picture
+  (or its MUX-pack icon), editor "Show all" sample with no weapon out.
+- Vanilla skin [WpnIcon] ships Enabled=0 (the dev Vanilla skin.ini has it Enabled=1 for the test - set it back or
+  keep the user's choice). EFT skin: [WeaponIcon] above the ammo count, @Bone, enabled (repo + dev).
+  Editor: no hover help for Source= (DLL).
+- User tested the icons: works (2026-11-30). TTW icons added as ttw/ (optional file) - untested in game. Before
+  uploading it: check TTW's rules on Fallout 3 derived files; Nexus optional file + page text.
+- Then answer Ashcrow22 on Nexus (asked for MUX-style weapon icons).
 
 ## Known problems / notes
 - Dynamic Interaction Prompts (now off in profile M) moves Info and its lines to x -5000: [Stock.Prompt] and the

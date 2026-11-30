@@ -893,3 +893,35 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Run 2 (22:54): left end OK, but the boundary tick was lit AND locked (both drawn, mixed). Fix: when OverlayBlocks ==
   Count, pip i's visible also needs NOT (ov*Count > Count-1-i) (same test for both directions), so the pip under a
   shown overlay block is hidden.
+
+# Weapon icons (branch chat/weapon-icons, 2026-11-30; deployed, tested in game - TTW icons not yet)
+- Request from a Nexus user (Ashcrow22): weapon icons like MUX Weapon Icons (Nexus 78102).
+- How MUX does it (read for reference only, nothing copied): textures\MUX\Weapon\{Right,Left}\<EditorID>.dds,
+  252x96, white, alpha 80%, BC2; Right = muzzle left, Left = mirrored; a picture per weapon type when missing.
+  78102's permissions: asset use free, but generative-AI modification and forks need asking - so we only READ
+  that path at run time (compat), never ship or convert their files.
+- Our icons: tools/weapon_icons/ makes them from the game's own meshes, no NifSkope: bsa.py (BSA v104 reader),
+  nif.py (NIF 20.2.0.7 geometry: NiTriShapeData/NiTriStripsData + node transforms; NiAVObject flags are u32 at
+  bsver 34), esm.py (WEAP: EDID, MODL, DNAM anim type, flag 0x80 non-playable). 267 playable weapons of FNV + DLC
+  (12 test/effect forms excluded), 14 type pictures, 14 MB. ~8 s for all.
+- Mesh conventions found: guns barrel +X, up +Y (drop Z). Launchers (anim 9) barrel along Y -> axes (1,0); several
+  launchers still needed flip_x / flip_y (overrides.json). Shapes to skip: direct children of the root named after
+  it with <= 14 triangles (marker sticks, e.g. "Weapon:0" 2x66x2), nodes c_* (proxy boxes), Backpack* (flamer tank).
+  Melee: side view of the flat face (drop the thinnest axis), grip = mesh origin -> lower right, tip upper left,
+  22 degrees. QA: shape IoU against MUX's icons of the same EditorID (local check only): median 0.92 for guns.
+- Run time: DxWpnIcon.gek (own data part) -> channels WpnIcon / WpnIconFlip (string, path under Textures),
+  WpnHasIcon, WpnIconId (change detection "|EditorID|type"). Order: FORESKIN\Weapon\Right\<EditorID>, MUX layout,
+  FORESKIN\Weapon\Placeholder_Right\<GetWeaponType name>. DxWpnIconAlt.gek = type pictures only (if GetEditorID
+  does not compile). Editor preview with no weapon: Placeholder Pistol.
+- Icon widget: Source=WpnIcon|WpnIconFlip -> <filename><copy src="io()" trait="_HSF+WpnIcon"/></filename>,
+  Texture not needed, Atlas ignored. The editor DLL only pushes Texture live when Texture is set, so no DLL change.
+- Unknowns for the first run: does GetEditorID return the EditorID in a normal setup (log line "weapon icon (by
+  EditorID) for [|WeapNV9mmPistol|3]" - an empty name means it does not); is FileExists relative to Data (MUX's
+  script uses "textures\..." the same way); does the image reload when the io() filename trait changes.
+- First run (2026-11-30 22:5x, user: "look good"): all three CONFIRMED - log shows "weapon icon (by EditorID) for
+  [|WeapNVServiceRifle|6] -> [FORESKIN\Weapon\Right\WeapNVServiceRifle.dds]", TTW weapons fall back to type pictures.
+- TTW: `batch.py --ttw` reads Fallout3/Anchorage/ThePitt/BrokenSteel/PointLookout/Zeta/TaleOfTwoWastelands/YUPTTW.esm
+  and TTW's BSAs from the installed TTW mod folder, writes only EditorIDs FNV + DLC do not have -> ttw/ (145, test*
+  and TeslaChainEffect forms excluded). Backpack rule fixed: only NODES named Backpack* are skipped (the Cryolator's
+  main shape is called Backpack:0). Shipped as a separate optional file because the source is Fallout 3 (TTW users
+  own it) - TTW's own asset rules not checked yet.

@@ -123,4 +123,5 @@ CREDITS
 - The xNVSE team - xNVSE
 - carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE
 - Omar Cornut and contributors - Dear ImGui
-- Bethesda and Obsidian - Fallout: New Vegas, and the menu files the HUD skeleton is generated from
+- Bethesda and Obsidian - Fallout: New Vegas, and the menu files the HUD skeleton is generated from;
+  the weapon pictures are silhouettes generated from the game's own weapon models
