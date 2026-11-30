@@ -216,6 +216,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let fHSFPosX := (fHSFCount - 1 - iHSFI) * (fHSFPipW + fHSFGap)
 			EndIf
 			sHSFVis = Sv_Construct "<visible>%z<max>0</max><min>1</min><mul>%g</mul><gt>%g</gt></visible>" sHSFValue fHSFCount iHSFI
+			; one overlay block per pip: a pip under a shown overlay block is hidden (no lit + locked on the same spot)
+			If iHSFHasOv == 1 && fHSFBlocks == fHSFCount
+				sHSFVis = Sv_Construct "<visible>%z<max>0</max><min>1</min><mul>%g</mul><gt>%g</gt>" sHSFValue fHSFCount iHSFI
+				sHSFVis += Sv_Construct "<sub>%z<max>0</max><min>1</min><mul>%g</mul><gt>%g</gt></sub><gt>0</gt></visible>" sHSFOvVal fHSFCount (fHSFCount - 1 - iHSFI)
+			EndIf
 			If fHSFShadow > 0
 				sHSFXml = Sv_Construct "<image name=%qS%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>%z</alpha>" iHSFI sHSFPipTex (aHSFCol[4]) (aHSFCol[3])
 				sHSFXml += Sv_Construct "<x>%g</x><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth>%z</image>" (fHSFPosX + fHSFShadow) fHSFShadow fHSFPipW fHSFPipH sHSFVis
