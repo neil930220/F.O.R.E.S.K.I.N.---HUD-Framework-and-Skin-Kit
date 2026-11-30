@@ -881,3 +881,11 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   line BELOW the WG / VAL row - so the rect change moved the real line up too. Sample now adds
   _HSF+PrmLaySyFix (-35) to match the real one; check at other resolutions.
 - Editor "Show all" shows every Tgt* example row at once (ShowWhen ignored) - they overlap there, not in play.
+
+# 2026-11-30 chat/rad-ap: RAD AP loss on the Vanilla skin
+- Vanilla [AP] (37 reversed tick pips) got the overlay: OverlayValue=APLossRatio, @Alt, OverlayBlocks=37, OverlayMin=8,
+  OverlayTexture=hud_tick_mark -> one red tick per locked tick (any fraction of a tick lights it), at the LEFT end.
+- Pips.gek / Layout.gek: with Reverse=1 the overlay block k sits at x = k*pitch (no width subtraction), i.e. it grows
+  from the left (the empty end). OverlayBlocks cap 12 -> 60 (Pips and Layout). APRatio is already capped by the loss,
+  so at the boundary one tick can be both lit and locked; the overlay (depth 4) wins and shows it red.
+- Deployed only those files + 5 keys merged into the dev skin.ini. NOT yet run in game.

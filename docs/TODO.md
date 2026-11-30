@@ -53,6 +53,7 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 - Second compass bug fixed (compass was built 18 times by the Loader).
 
 ## Deployed but not checked yet
+- chat/rad-ap: Vanilla AP shows ticks locked by RAD hunger/thirst/sleep as red ticks at the left end (Pips overlay with Reverse=1).
 - Tgt rows not seen: NEEDS A KEY / YOU HAVE THE KEY (key-only door), EMPTY (empty container), actor HP
   (TgtHPRatio), TgtScreenX/Y (point above the thing), Tgt widgets in the EFT skin.
 - Vanilla compass details: strip scrolls the right way / N is north, no seam at 360, CenterX 146 under the notch,
