@@ -1,31 +1,37 @@
-# TODO / status (2026-11-30, end of the long prompt chat)
+# TODO / status (2026-11-30, after the 1.0.1 release)
 
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Released
+**1.0.1 is on Nexus** (2026-11-30, uploaded by the user): FORESKIN (mods/100740), EFT skin (mods/100741), optional file
+"TTW Weapon Icons" on the FORESKIN page. Zips: `HSF_dev_attic/release/1.0.1/`. Built from `chat/release-1.0.1`
+(= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
+Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
+
 ## Branches
 | Branch | Tip | State |
 |---|---|---|
-| `main` | = prompt-target | **start new branches here** (fast-forwarded to prompt-target 2026-11-30) |
-| `chat/prompt-target` | = main | done: info-separator + vanilla-compass + Tgt work, all in main. Deployed. |
-| `chat/info-separator` | 94509b1 | merged into prompt-target (via vanilla-compass) |
-| `chat/vanilla-compass` | bb1b251 | merged into prompt-target |
-| `chat/weapon-icons` | (see log) | main merged in (2026-11-30 22:4x); NOT merged into main — weapon icons from game meshes, WpnIcon channels, Icon Source=. Untested in game |
+| `main` | 5f99ab4 | weapon-icons + rad-ap merged. **Behind the release**: fast-forward it (step 1 below) |
+| `chat/todo-1.0.1` | this commit | `chat/release-1.0.1` + this TODO. Fast-forward `main` here, then start new branches from `main` |
+| `chat/release-1.0.1` | f821898 | 1.0.1 as published. In `chat/todo-1.0.1` |
+| `chat/weapon-icons` | c28f101 | merged into main |
+| `chat/rad-ap` | 44d213b | merged into main |
+| `chat/prompt-target`, `chat/vanilla-compass`, `chat/info-separator` | | merged into main |
 | `chat/preview-tool` | b0833c5 | NOT merged — `tools/preview`: HUD preview in the browser |
 
-Deployed in the dev mods (`HSF_dev_attic/DEPLOYED.txt`): `chat/prompt-target @ 37f999c` (+ skin-only commits).
-Git merge does not work in the sandbox (lock files): merge file by file with `git merge-file`, then
-`git commit-tree -p HEAD -p <other>` + `git update-ref` (see the prompt-target merge commits).
+Deployed in the dev mods (`HSF_dev_attic/DEPLOYED.txt`): `main @ 5f99ab4`. The shipped skins now hold the user's
+in-game layouts, so dev and shipped skins should match apart from later drags.
+Git merge does not work in the sandbox (lock files, no unlink): merge file by file with `git merge-file`, then
+`git commit-tree -p HEAD -p <other>` + `git update-ref` (see the prompt-target merge commits). A fast-forward of
+`main` in `FORESKIN-source` also fails here (git must unlink files) - the user runs it in their own terminal.
 
 ## Next steps, in order
-1. ~~Merge `chat/prompt-target` into `main`~~ — done (fast-forward).
-2. Decide with the user: merge `chat/weapon-icons` and `chat/preview-tool` (ask their chats for status first).
-3. **Release 1.0.1** — PACKAGED on `chat/release-1.0.1` (2026-11-30): dev skin layouts taken into core/ and eft/, Boot.gek says 1.0.1, README / EFT README changelog, Nexus texts + upload fields + changelog; zips copied to `HSF_dev_attic/release/1.0.1/`. User uploads by hand. Editor DLL unchanged (still reports "1.0.1-dev"). Nexus: FORESKIN = mods/100740, EFT = mods/100741 (filled in nexus/). Old plan: `python3 tools/package.py 1.0.1` from the merged main; README + Skin Guide changelog;
-   Nexus texts (new: prompt parts, Tgt channels, guide lines, compass strip, separator keys).
-   - Ask: do the user's in-game layout edits in the dev EFT / Vanilla skins go into the shipped skins?
-     (stock parts moved, prompt part offsets, Tgt rows). The repo skins hold the clean versions + Tgt examples.
-   - The EFT dev folder still has old `textures/FORESKIN/Skins/EFT/compass/*` and `ring.dds` (MUX-derived) — the user
-     deletes them; check the uploaded EFT zip has no `compass/` folder.
+1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/todo-1.0.1`.
+2. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file).
+3. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
+4. Prompt roadmap step 2 (Medium), below.
+5. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the shipped DLL).
 
 ## Prompt roadmap ("more than Dynamic Interaction Prompts")
 Goal: the thing under the crosshair as data any widget can use, so skins can build their own prompt.
@@ -63,17 +69,11 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
   info_seperator:0 only, for items).
 - `_HSF+PrmLaySyFix` (-35) was measured at 2560x1440 — check another resolution.
 
-## Weapon icons (chat/weapon-icons) - untested
-- Check in game: FORESKIN.log "data part DxWpnIcon started" (or the Alt), "weapon icon (by EditorID) for
-  [|WeapNV9mmPistol|3] -> [FORESKIN\Weapon\Right\WeapNV9mmPistol.dds]" (empty EditorID = GetEditorID gives nothing;
-  empty path = FileExists not relative to Data), picture changes with the weapon, a mod weapon gets its type picture
-  (or its MUX-pack icon), editor "Show all" sample with no weapon out.
-- Vanilla skin [WpnIcon] ships Enabled=0 (the dev Vanilla skin.ini has it Enabled=1 for the test - set it back or
-  keep the user's choice). EFT skin: [WeaponIcon] above the ammo count, @Bone, enabled (repo + dev).
-  Editor: no hover help for Source= (DLL).
-- User tested the icons: works (2026-11-30). TTW icons added as ttw/ (optional file) - untested in game. Before
-  uploading it: check TTW's rules on Fallout 3 derived files; Nexus optional file + page text.
-- Then answer Ashcrow22 on Nexus (asked for MUX-style weapon icons).
+## Weapon icons (released in 1.0.1)
+- User tested the icons in game: works. Vanilla skin ships [WpnIcon] Enabled=1; EFT skin [WeaponIcon] above the ammo
+  count, @Bone. Editor: no hover help for Source= (DLL).
+- TTW icons (`ttw/`, optional file): not seen in game yet. If not done yet: check TTW's rules on Fallout 3 derived
+  files.
 
 ## Known problems / notes
 - Dynamic Interaction Prompts (now off in profile M) moves Info and its lines to x -5000: [Stock.Prompt] and the
@@ -89,8 +89,7 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 
 ## Open questions for the user
 - EFT widgets with `Immersive=0`: always shown on purpose? (affects the EFT page wording)
-- Player Limb HUD link; fill `LINK-TO-THE-EFT-PAGE`, `LINK-TO-THE-FORESKIN-PAGE`, `LINK-TO-PLAYER-LIMB-HUD`.
-- One EFT name everywhere ("FORESKIN EFT skin" on Nexus vs "EFT HUD - a F.O.R.E.S.K.I.N. Skin").
+- One EFT name everywhere: Nexus mod "FORESKIN EFT skin" vs page title / links "EFT HUD - a F.O.R.E.S.K.I.N. Skin".
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
