@@ -69,7 +69,9 @@
 
 ## Ideas (not started)
 - Prompt beyond DIP:
-  1. DONE on branch chat/prompt-target, deployed, UNTESTED: DxTarget.gek -> Tgt* channels (Skin Guide section 11),
+  1. DONE on branch chat/prompt-target (2026-11-30). Tested in game OK: VAL/WG, CARRYING, TOO HEAVY, LOCK/SKILL
+     colour, OWNED, editor sample separator (PrmLaySyFix). Not seen yet: NEEDS A KEY / YOU HAVE THE KEY, EMPTY,
+     actor HP, TgtScreenX/Y. Was: DxTarget.gek -> Tgt* channels (Skin Guide section 11),
      text channels TgtName/TgtAction/TgtKey/TgtLockText, `{Channel:N}` decimals in Text, TgtScreenX/Y (floating)
      and TgtPromptX/Y (under the game's prompt). Example widgets [TgtWorth] ... [TgtOwned] in both skins
      (rows at TgtPromptY + 128u / 146u / 164u, OWNED at - 76u) — positions still to tune in game.
