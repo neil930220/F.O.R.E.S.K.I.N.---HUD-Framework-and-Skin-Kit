@@ -140,6 +140,10 @@ Begin Function {}
 		Loop
 		Let fHSFTx := GetUIFloat "HUDMainMenu/Info/info_seperator/x"
 		Let fHSFTy := GetUIFloat "HUDMainMenu/Info/info_seperator/y"
+		; the separator has no x of its own (reads -999): the game draws it at 0
+		If fHSFTx < -900
+			Let fHSFTx := 0
+		EndIf
 		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_left_text:0/y"
 		Let aHSFNm := Ar_List "Nx", "Ny", "Sx", "Sy", "Ll", "Lv", "Rl", "Rv", "Row"
 		Let aHSFLay := Ar_List fHSFBx, fHSFBy, fHSFTx, fHSFTy, fHSFCx, fHSFLx, fHSFCy, fHSFLy, fHSFW
