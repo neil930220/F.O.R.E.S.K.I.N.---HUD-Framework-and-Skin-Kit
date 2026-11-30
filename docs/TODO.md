@@ -68,7 +68,9 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
   [|WeapNV9mmPistol|3] -> [FORESKIN\Weapon\Right\WeapNV9mmPistol.dds]" (empty EditorID = GetEditorID gives nothing;
   empty path = FileExists not relative to Data), picture changes with the weapon, a mod weapon gets its type picture
   (or its MUX-pack icon), editor "Show all" sample with no weapon out.
-- Vanilla skin [WpnIcon] ships Enabled=0; EFT skin has none yet (ask where). Editor: no hover help for Source= (DLL).
+- Vanilla skin [WpnIcon] ships Enabled=0 (the dev Vanilla skin.ini has it Enabled=1 for the test - set it back or
+  keep the user's choice). EFT skin: [WeaponIcon] above the ammo count, @Bone, enabled (repo + dev).
+  Editor: no hover help for Source= (DLL).
 - Then answer Ashcrow22 on Nexus (asked for MUX-style weapon icons).
 
 ## Known problems / notes
