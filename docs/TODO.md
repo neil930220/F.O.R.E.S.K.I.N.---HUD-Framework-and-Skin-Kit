@@ -6,8 +6,8 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 ## Branches
 | Branch | Tip | State |
 |---|---|---|
-| `main` | cb75a03 | first import + sgit only — **nothing merged yet** |
-| `chat/prompt-target` | (this file) | **the integration branch**: has info-separator + vanilla-compass + Tgt work. Deployed. |
+| `main` | = prompt-target | **start new branches here** (fast-forwarded to prompt-target 2026-11-30) |
+| `chat/prompt-target` | = main | done: info-separator + vanilla-compass + Tgt work, all in main. Deployed. |
 | `chat/info-separator` | 94509b1 | merged into prompt-target (via vanilla-compass) |
 | `chat/vanilla-compass` | bb1b251 | merged into prompt-target |
 | `chat/weapon-icons` | c29f7fe | NOT merged — weapon icons from game meshes, WpnIcon channels, Icon Source= |
@@ -18,7 +18,7 @@ Git merge does not work in the sandbox (lock files): merge file by file with `gi
 `git commit-tree -p HEAD -p <other>` + `git update-ref` (see the prompt-target merge commits).
 
 ## Next steps, in order
-1. **Merge `chat/prompt-target` into `main`** (user has tested most of it, see below). Then new branches start from main.
+1. ~~Merge `chat/prompt-target` into `main`~~ — done (fast-forward).
 2. Decide with the user: merge `chat/weapon-icons` and `chat/preview-tool` (ask their chats for status first).
 3. **Release 1.0.1**: `python3 tools/package.py 1.0.1` from the merged main; README + Skin Guide changelog;
    Nexus texts (new: prompt parts, Tgt channels, guide lines, compass strip, separator keys).
