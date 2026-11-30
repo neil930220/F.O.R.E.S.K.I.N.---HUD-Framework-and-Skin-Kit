@@ -1,4 +1,4 @@
-EFT - a FORESKIN skin
+EFT - a FORESKIN skin, 1.0.1
 by ImBald
 =====================================================================================================
 
@@ -9,7 +9,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. (and its requirements)
+- F.O.R.E.S.K.I.N. 1.0.1 or newer (and its requirements)
 
 INSTALL
 -------
@@ -32,3 +32,16 @@ has to be extracted from it and converted into textures for Player Limb HUD.
 PERMISSIONS
 -----------
 Change it, build your own skin on it, share it - free. Credit ImBald if you upload it.
+
+CHANGES
+-------
+1.0.1
+- New: a picture of the equipped weapon above the ammo count.
+- New: extra rows under the game's prompt (value per weight, count carried, lock level, key needed,
+  empty, owned).
+- XP bar, level-up notice, sneak text, weapon condition, ammo type and radiation rate moved; the game's
+  prompt, messages, quest updates and subtitles placed anew; the hotkey bar hidden (untick Hide on the
+  editor's Stock HUD page to bring it back).
+
+1.0
+- First release.

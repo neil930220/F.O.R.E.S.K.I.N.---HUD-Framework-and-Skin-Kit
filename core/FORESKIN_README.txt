@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.0
+F.O.R.E.S.K.I.N. 1.0.1
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -125,3 +125,31 @@ CREDITS
 - Omar Cornut and contributors - Dear ImGui
 - Bethesda and Obsidian - Fallout: New Vegas, and the menu files the HUD skeleton is generated from;
   the weapon pictures are silhouettes generated from the game's own weapon models
+
+CHANGES
+-------
+1.0.1
+- New: weapon pictures. An Icon widget with Source=WpnIcon shows the equipped weapon: white silhouettes
+  generated from the game's own models for every Fallout: New Vegas and DLC weapon, a picture per weapon
+  type for the rest. The Vanilla skin shows it left of the weapon box, the EFT skin above the ammo count.
+  Pictures for the Tale of Two Wastelands weapons are an optional file.
+- New: what is under the crosshair as data for skins (Tgt... channels): value, weight, value per weight,
+  how many you carry, over-encumbered if taken, stealing, lock level against your Lockpick / Science, key
+  needed, empty container, an actor's health, and the name / action / key / lock texts. Both skins use
+  them for extra rows under the game's prompt.
+- New: the prompt's info row is split into a left and a right part, and the WG / VAL separator line can be
+  moved, hidden or retextured (SepHide, SepAlpha, SepX, SepY, SepTexture). The editor's prompt sample is
+  laid out like the real prompt.
+- New: compass keys StripTexture (scroll the game's own compass strip), CenterX and the size / height of
+  the people markers. The Vanilla skin now uses the game's strip.
+- New: Pips can show an overlay as blocks (OverlayBlocks). The Vanilla skin shows the AP locked by the
+  needs of RAD as red ticks at the left end of the AP bar.
+- Fixed: the game's own compass could show as a second compass; the compass could be built several times.
+- Fixed: errors in the log when the crosshair pointed at something that is not a reference.
+- Vanilla skin: armour condition bar and weapon picture on, prompt / messages / quest / subtitles placed
+  anew, small position fixes.
+- EFT skin: XP bar, sneak text, weapon condition, ammo type and radiation rate moved; the game's prompt,
+  messages, quest updates and subtitles placed anew; the hotkey bar hidden.
+
+1.0
+- First release.

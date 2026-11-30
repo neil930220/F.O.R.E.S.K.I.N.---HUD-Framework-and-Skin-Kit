@@ -45,6 +45,8 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [*][b]The game's own HUD parts[/b] - crosshair, prompt, messages, quest updates, subtitles, hotkeys, location name, hit indicator - can be restyled and moved by the skin. Mods that replace those parts keep working.
 [*][b]Follows your HUD colour:[/b] skin colours set to HUD follow the game's setting, also when it changes in game - mods that switch the HUD colour between the Capital Wasteland and the Mojave recolour the skin with it.
 [*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour. AP lost to RAD's needs is available too.
+[*][b]Weapon pictures:[/b] the equipped weapon as a silhouette, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
+[*][b]What you look at:[/b] value, weight, value per weight, how many you carry, over-encumbered if taken, stealing, lock level against your skill, key needed, empty container, an actor's health - as data for skins. Both skins show extra rows under the game's prompt.
 [*][b]Uses the game's pictures[/b] when a skin wants them - so texture replacers for the vanilla HUD change those skins as well.
 [/list]
 
@@ -73,6 +75,11 @@ Install with Mod Organizer 2 or Vortex. Load it [b]after Vanilla UI Plus[/b] and
 [*][b]Vanilla[/b] - included
 [*][b]EFT[/b] - an Escape from Tarkov style HUD: [url=LINK-TO-THE-EFT-PAGE]EFT HUD - a F.O.R.E.S.K.I.N. Skin[/url]
 [/list]
+[size=4][b]Optional files[/b][/size]
+[list]
+[*][b]TTW Weapon Icons[/b] - weapon pictures for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own). Only textures; install after FORESKIN. Without it TTW weapons show a picture per weapon type.
+[/list]
+
 Make your own: open the editor, Skins page, "Save a copy", and change the copy. FORESKIN_Skin_Guide.txt (in the download) describes every key. [b]Share your skins freely - no need to ask.[/b]
 
 [size=4][b]Keys[/b][/size]
@@ -89,5 +96,29 @@ Make your own: open the editor, Skins page, "Save a copy", and change the copy. 
 [*]The xNVSE team - xNVSE
 [*]carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE
 [*]Omar Cornut - Dear ImGui (the editor)
-[*]Bethesda and Obsidian - Fallout: New Vegas
+[*]Bethesda and Obsidian - Fallout: New Vegas; the weapon pictures are silhouettes generated from the games' own weapon models
 [/list]
+
+--- Files tab: 1.0.1 uploads ---
+Main file
+  Name:        F.O.R.E.S.K.I.N.
+  Version:     1.0.1
+  File:        FORESKIN-1.0.1.zip
+  Description: The framework, the in-game editor and the Vanilla skin. Requires Vanilla UI Plus, xNVSE, JIP LN NVSE (JohnnyGuitar NVSE for skins with a floating enemy bar).
+  Old 1.0 file: move to Old files.
+
+Optional file
+  Name:        TTW Weapon Icons
+  Version:     1.0.1
+  File:        FORESKIN-TTW-Weapon-Icons-1.0.1.zip
+  Description: Weapon pictures for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own). Only textures - install after FORESKIN. Needs Tale of Two Wastelands.
+
+--- Changelog (Nexus changelog, version 1.0.1) ---
+New: weapon pictures - an Icon widget with Source=WpnIcon shows the equipped weapon; silhouettes from the game's own models for every New Vegas and DLC weapon. TTW weapons: new optional file.
+New: what is under the crosshair as data for skins (Tgt... channels): value, weight, value per weight, count carried, over-encumbered if taken, stealing, lock level vs skill, key needed, empty container, actor health, name / action / key / lock texts. The Vanilla skin shows extra rows under the prompt.
+New: the prompt's info row is split into left and right parts; the WG / VAL separator can be moved, hidden or retextured.
+New: compass keys StripTexture, CenterX and people marker size / height. The Vanilla skin uses the game's own compass strip.
+New: Pips overlay as blocks (OverlayBlocks). Vanilla skin: AP locked by RAD's needs shows as red ticks.
+Fixed: the game's own compass could show as a second compass; the compass could be built several times.
+Fixed: log errors when the crosshair pointed at something that is not a reference.
+Vanilla skin: armour condition bar and weapon picture on; the game's prompt, messages, quest updates and subtitles placed anew.
