@@ -10,6 +10,7 @@ Begin Function {}
 	Float fHSFCount
 	Float fHSFHoles
 	Float fHSFVal
+	Float fHSFDec
 	Float fHSFPv
 	Float fHSFX
 	Float fHSFY
@@ -82,7 +83,16 @@ Begin Function {}
 				Let iHSFLen := Sv_Length sHSFPart
 				If iHSFLen > 1
 					Let fHSFVal := GetUIFloat ("HUDMainMenu/_HSF+" + sHSFPart[1:-1])
-					sHSFOut += Sv_Construct "%.0f" fHSFVal
+					Let fHSFDec := GetUIFloat (sHSFPath + "/_da")
+					If fHSFDec >= 3
+						sHSFOut += Sv_Construct "%.3f" fHSFVal
+					ElseIf fHSFDec >= 2
+						sHSFOut += Sv_Construct "%.2f" fHSFVal
+					ElseIf fHSFDec >= 1
+						sHSFOut += Sv_Construct "%.1f" fHSFVal
+					Else
+						sHSFOut += Sv_Construct "%.0f" fHSFVal
+					EndIf
 				EndIf
 			EndIf
 			Let sHSFPart := GetUIString (sHSFPath + "/_sb")
@@ -128,7 +138,16 @@ Begin Function {}
 					Let iHSFLen := Sv_Length sHSFPart
 					If iHSFLen > 1
 						Let fHSFVal := GetUIFloat ("HUDMainMenu/_HSF+" + sHSFPart[1:-1])
-						sHSFOut += Sv_Construct "%.0f" fHSFVal
+						Let fHSFDec := GetUIFloat (sHSFPath + "/_db")
+						If fHSFDec >= 3
+							sHSFOut += Sv_Construct "%.3f" fHSFVal
+						ElseIf fHSFDec >= 2
+							sHSFOut += Sv_Construct "%.2f" fHSFVal
+						ElseIf fHSFDec >= 1
+							sHSFOut += Sv_Construct "%.1f" fHSFVal
+						Else
+							sHSFOut += Sv_Construct "%.0f" fHSFVal
+						EndIf
 					EndIf
 				EndIf
 				Let sHSFPart := GetUIString (sHSFPath + "/_sc")

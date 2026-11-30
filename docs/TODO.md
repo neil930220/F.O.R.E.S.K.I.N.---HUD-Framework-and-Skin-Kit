@@ -52,9 +52,11 @@
 - One EFT name everywhere ("FORESKIN EFT skin" on Nexus vs "EFT HUD - a F.O.R.E.S.K.I.N. Skin").
 
 ## Ideas (not started)
-- Prompt beyond DIP (proposed, waiting for the user's pick):
-  1. easy: crosshair-target channels for any widget — value/weight ratio, count already carried, lock level vs
-     Lockpick (terminal vs Science), owned/steal warning, overencumbered-if-taken; prompt widget examples per skin.
+- Prompt beyond DIP:
+  1. DONE on branch chat/prompt-target, deployed, UNTESTED: DxTarget.gek -> Tgt* channels (Skin Guide section 11),
+     text channels TgtName/TgtAction/TgtKey/TgtLockText, `{Channel:N}` decimals in Text, TgtScreenX/Y (floating)
+     and TgtPromptX/Y (under the game's prompt). Example widgets [TgtWorth] ... [TgtOwned] in both skins
+     (rows at TgtPromptY + 128u / 146u / 164u, OWNED at - 76u) — positions still to tune in game.
   2. medium: compare with equipped (DAM/DPS, DT; Stewie's Tweaks already shows stats), container loot preview,
      icons per interaction type (own or game art only — not DIP's).
   3. hard: prompt floating over the object (world-to-screen in the DLL).
