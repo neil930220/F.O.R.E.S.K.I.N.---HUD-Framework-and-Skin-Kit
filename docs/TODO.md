@@ -20,7 +20,7 @@ Git merge does not work in the sandbox (lock files): merge file by file with `gi
 ## Next steps, in order
 1. ~~Merge `chat/prompt-target` into `main`~~ — done (fast-forward).
 2. Decide with the user: merge `chat/weapon-icons` and `chat/preview-tool` (ask their chats for status first).
-3. **Release 1.0.1** — PACKAGED on `chat/release-1.0.1` (2026-11-30): dev skin layouts taken into core/ and eft/, Boot.gek says 1.0.1, README / EFT README changelog, Nexus texts + upload fields + changelog; zips copied to `HSF_dev_attic/release/1.0.1/`. User uploads by hand. Editor DLL unchanged (still reports "1.0.1-dev"). Nexus mod IDs not in the repo yet (LINK-TO-... placeholders). Old plan: `python3 tools/package.py 1.0.1` from the merged main; README + Skin Guide changelog;
+3. **Release 1.0.1** — PACKAGED on `chat/release-1.0.1` (2026-11-30): dev skin layouts taken into core/ and eft/, Boot.gek says 1.0.1, README / EFT README changelog, Nexus texts + upload fields + changelog; zips copied to `HSF_dev_attic/release/1.0.1/`. User uploads by hand. Editor DLL unchanged (still reports "1.0.1-dev"). Nexus: FORESKIN = mods/100740, EFT = mods/100741 (filled in nexus/). Old plan: `python3 tools/package.py 1.0.1` from the merged main; README + Skin Guide changelog;
    Nexus texts (new: prompt parts, Tgt channels, guide lines, compass strip, separator keys).
    - Ask: do the user's in-game layout edits in the dev EFT / Vanilla skins go into the shipped skins?
      (stock parts moved, prompt part offsets, Tgt rows). The repo skins hold the clean versions + Tgt examples.

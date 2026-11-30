@@ -73,7 +73,7 @@ Install with Mod Organizer 2 or Vortex. Load it [b]after Vanilla UI Plus[/b] and
 [size=4][b]Skins[/b][/size]
 [list]
 [*][b]Vanilla[/b] - included
-[*][b]EFT[/b] - an Escape from Tarkov style HUD: [url=LINK-TO-THE-EFT-PAGE]EFT HUD - a F.O.R.E.S.K.I.N. Skin[/url]
+[*][b]EFT[/b] - an Escape from Tarkov style HUD: [url=https://www.nexusmods.com/newvegas/mods/100741]EFT HUD - a F.O.R.E.S.K.I.N. Skin[/url]
 [/list]
 [size=4][b]Optional files[/b][/size]
 [list]
