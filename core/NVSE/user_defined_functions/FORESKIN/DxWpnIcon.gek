@@ -1,0 +1,76 @@
+Begin Function {}
+
+	; HSF data layer part 2 - weapon icon. Channels: WpnIcon (muzzle left, for the right side of the screen), WpnIconFlip
+	; (mirrored), WpnHasIcon. Icon widgets show them with Source=WpnIcon / Source=WpnIconFlip.
+	; Order: FORESKIN's own icon by EditorID (textures\FORESKIN\Weapon\Right\<EditorID>.dds), then an icon in the MUX folder
+	; layout (textures\MUX\Weapon\Right\<EditorID>.dds, from any icon pack made for it - only read, nothing of MUX is shipped),
+	; then a picture per weapon type (textures\FORESKIN\Weapon\Placeholder_Right\<type>.dds). DxWpnIconAlt: type pictures only.
+	; Worked out only when the weapon changes.
+	Ref rHSFWpn
+	Int iHSFTyp
+	Float fHSFPv
+	String_Var sHSFId
+	String_Var sHSFPrev
+	String_Var sHSFEd
+	String_Var sHSFPic
+	String_Var sHSFFlip
+	Array_Var aHSFTypes
+
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	Set rHSFWpn to Player.GetEquippedObject 5
+	Let sHSFEd := ""
+	Let sHSFId := "|none"
+	Let iHSFTyp := 0 - 1
+	If rHSFWpn
+		Let iHSFTyp := GetWeaponType rHSFWpn
+		Let sHSFEd := GetEditorID rHSFWpn
+		Let sHSFId := "|" + sHSFEd + "|" + $iHSFTyp
+	ElseIf fHSFPv == 1
+		; editor preview with no weapon out: a sample picture
+		Let sHSFId := "|preview"
+	EndIf
+	Let sHSFPrev := GetUIString "HUDMainMenu/_HSF+WpnIconId"
+	If Eval sHSFPrev != sHSFId
+		SetUIString "HUDMainMenu/_HSF+WpnIconId" (sHSFId)
+		Let sHSFPic := ""
+		Let sHSFFlip := ""
+		If Eval sHSFId == "|preview"
+			Let sHSFPic := "FORESKIN\Weapon\Placeholder_Right\Pistol.dds"
+			Let sHSFFlip := "FORESKIN\Weapon\Placeholder_Left\Pistol.dds"
+		EndIf
+		If Eval (Sv_Length sHSFEd) > 0
+			If FileExists ("textures\FORESKIN\Weapon\Right\" + sHSFEd + ".dds")
+				Let sHSFPic := "FORESKIN\Weapon\Right\" + sHSFEd + ".dds"
+				Let sHSFFlip := "FORESKIN\Weapon\Left\" + sHSFEd + ".dds"
+			ElseIf FileExists ("textures\MUX\Weapon\Right\" + sHSFEd + ".dds")
+				Let sHSFPic := "MUX\Weapon\Right\" + sHSFEd + ".dds"
+				Let sHSFFlip := "MUX\Weapon\Left\" + sHSFEd + ".dds"
+			EndIf
+		EndIf
+		If Eval (Sv_Length sHSFPic) == 0
+			If iHSFTyp >= 0
+				If iHSFTyp <= 13
+					Let aHSFTypes := Ar_List "HandToHand", "Melee1Hand", "Melee2Hand", "Pistol", "PistolEnergy", "Rifle", "RifleAuto", "RifleEnergy", "Handle", "Launcher", "GrenadeThrow", "LandMine", "MineDrop", "Thrown"
+					Let sHSFEd := aHSFTypes[iHSFTyp]
+					If FileExists ("textures\FORESKIN\Weapon\Placeholder_Right\" + sHSFEd + ".dds")
+						Let sHSFPic := "FORESKIN\Weapon\Placeholder_Right\" + sHSFEd + ".dds"
+						Let sHSFFlip := "FORESKIN\Weapon\Placeholder_Left\" + sHSFEd + ".dds"
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		If Eval (Sv_Length sHSFPic) > 0
+			SetUIString "HUDMainMenu/_HSF+WpnIcon" (sHSFPic)
+			SetUIString "HUDMainMenu/_HSF+WpnIconFlip" (sHSFFlip)
+			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 1
+		Else
+			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 0
+		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by EditorID) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic
+	EndIf
+	Sv_Destruct sHSFId, sHSFPrev, sHSFEd, sHSFPic, sHSFFlip
+
+End

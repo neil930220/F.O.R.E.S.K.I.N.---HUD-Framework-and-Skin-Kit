@@ -1,0 +1,111 @@
+"""Just enough of the NIF 20.2.0.7 format (Fallout 3 / New Vegas) to get triangle geometry out."""
+import struct
+import numpy as np
+
+class R:
+    def __init__(self, d, p=0): self.d, self.p = d, p
+    def u8(self): v = self.d[self.p]; self.p += 1; return v
+    def u16(self): v, = struct.unpack_from('<H', self.d, self.p); self.p += 2; return v
+    def u32(self): v, = struct.unpack_from('<I', self.d, self.p); self.p += 4; return v
+    def i32(self): v, = struct.unpack_from('<i', self.d, self.p); self.p += 4; return v
+    def f32(self): v, = struct.unpack_from('<f', self.d, self.p); self.p += 4; return v
+    def fs(self, n): v = np.frombuffer(self.d, '<f4', n, self.p).copy(); self.p += 4 * n; return v
+    def us(self, n): v = np.frombuffer(self.d, '<u2', n, self.p).copy(); self.p += 2 * n; return v
+    def sstr(self): n = self.u8(); s = self.d[self.p:self.p + n]; self.p += n; return s
+    def szstr(self): n = self.u32(); s = self.d[self.p:self.p + n]; self.p += n; return s.decode('cp1252', 'replace')
+
+NODES = {'NiNode', 'BSFadeNode', 'BSValueNode', 'NiBillboardNode', 'BSOrderedNode', 'NiSwitchNode',
+         'NiLODNode', 'BSMultiBoundNode', 'BSBlastNode', 'BSDamageStage', 'BSMasterParticleSystem'}
+SHAPES = {'NiTriShape', 'NiTriStrips', 'BSLODTriShape', 'BSSegmentedTriShape'}
+
+class Nif:
+    def __init__(self, data):
+        r = R(data)
+        nl = data.index(b'\n'); r.p = nl + 1
+        self.version = r.u32(); r.u8()
+        self.user = r.u32(); nblocks = r.u32(); self.bsver = r.u32()
+        r.sstr(); r.sstr(); r.sstr()
+        ntypes = r.u16(); types = [r.szstr() for _ in range(ntypes)]
+        self.types = [types[r.u16() & 0x7FFF] for _ in range(nblocks)]
+        sizes = [r.u32() for _ in range(nblocks)]
+        nstr = r.u32(); r.u32(); self.strings = [r.szstr() for _ in range(nstr)]
+        ngroups = r.u32(); r.p += 4 * ngroups
+        self.offs = []
+        for s in sizes: self.offs.append(r.p); r.p += s
+        self.data, self.sizes = data, sizes
+        self.flags32 = self.bsver > 26
+
+    def s(self, i): return self.strings[i] if 0 <= i < len(self.strings) else ''
+
+    def avobj(self, i):
+        """name, flags, 4x4 local transform, children (for nodes) or data ref (for shapes)"""
+        r = R(self.data, self.offs[i])
+        name = self.s(r.i32()); ne = r.u32(); r.p += 4 * ne; r.i32()
+        flags = r.u32() if self.flags32 else r.u16()
+        t = r.fs(3); rot = r.fs(9).reshape(3, 3); sc = r.f32()
+        np_ = r.u32(); r.p += 4 * np_; r.i32()
+        m = np.eye(4); m[:3, :3] = rot.T * sc if False else rot * sc; m[:3, 3] = t
+        typ = self.types[i]
+        extra = None
+        if typ in NODES:
+            nc = r.u32(); extra = [r.i32() for _ in range(nc)]
+        elif typ in SHAPES:
+            extra = r.i32()
+        return name, flags, m, extra
+
+    def geom(self, i):
+        """vertices (n,3) and triangles (m,3) of a NiTriShapeData / NiTriStripsData block"""
+        r = R(self.data, self.offs[i]); typ = self.types[i]
+        r.i32(); nv = r.u16(); r.u8(); r.u8()
+        hasv = r.u8(); v = r.fs(3 * nv).reshape(-1, 3) if hasv else np.zeros((0, 3))
+        vf = r.u16()
+        if self.bsver > 34: r.u32()
+        hasn = r.u8()
+        if hasn:
+            r.p += 12 * nv
+            if vf & 4096: r.p += 24 * nv
+        r.p += 16
+        if r.u8(): r.p += 16 * nv
+        nuv = (vf & 63) | ((vf & 1) if self.bsver else 0)
+        nuv = 1 if (vf & 1) else 0
+        r.p += 8 * nv * nuv
+        r.u16(); r.i32()
+        nt = r.u16()
+        if typ == 'NiTriShapeData':
+            r.u32()
+            tris = r.us(3 * nt).reshape(-1, 3) if r.u8() else np.zeros((0, 3), int)
+        else:
+            ns = r.u16(); lens = [r.u16() for _ in range(ns)]
+            tris = []
+            if r.u8():
+                for L in lens:
+                    pts = r.us(L)
+                    for k in range(L - 2):
+                        a, b, c = pts[k], pts[k + 1], pts[k + 2]
+                        if a == b or b == c or a == c: continue
+                        tris.append((a, b, c) if k % 2 == 0 else (a, c, b))
+            tris = np.array(tris, int).reshape(-1, 3)
+        return v, tris
+
+    def walk(self, skip=lambda name, typ: False):
+        """yield (path, shape name, world-space vertices, triangles) for every visible shape"""
+        roots = [0]
+        out = []
+        def rec(i, M, path):
+            typ = self.types[i]
+            if typ not in NODES and typ not in SHAPES: return
+            name, flags, m, extra = self.avobj(i)
+            if flags & 1: return  # hidden
+            if skip(name, typ): return
+            W = M @ m
+            p = path + '/' + name
+            if typ in NODES:
+                for c in extra:
+                    if c >= 0: rec(c, W, p)
+            elif extra is not None and extra >= 0:
+                v, t = self.geom(extra)
+                if len(v) and len(t):
+                    vw = (W[:3, :3] @ v.T).T + W[:3, 3]
+                    out.append((p, typ, vw, t))
+        rec(0, np.eye(4), '')
+        return out

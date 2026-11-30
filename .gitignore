@@ -5,3 +5,4 @@ release/
 __pycache__/
 *.bak
 *.orig
+tools/weapon_icons/_work/

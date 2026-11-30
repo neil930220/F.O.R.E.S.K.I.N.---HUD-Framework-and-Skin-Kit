@@ -16,6 +16,12 @@
   The user has dragged parts in the EFT dev skin (InfoY -100.5 ...) so the drag + save works; the real prompt
   (with Dynamic Interaction Prompts off) still to check with non-zero offsets.
 
+- Weapon icons (branch chat/weapon-icons, NOT deployed, UNTESTED): DxWpnIcon.gek, Icon Source=WpnIcon/WpnIconFlip,
+  267 icons + 14 type pictures in core/textures/FORESKIN/Weapon, Vanilla skin [WpnIcon] (Enabled=0). Check in game:
+  log lines "weapon icon (by EditorID)", picture changes when switching weapons, MUX-pack icon used when there is no
+  FORESKIN one, type picture for a mod weapon, editor preview sample. Then: EFT skin placement? reply to Ashcrow22.
+  Editor: no hover help for Source= yet (DLL); the Texture field shows nothing for a Source icon.
+
 ## Known problems
 - Real prompt with DIP off: the "E)" key label is missing. Not changed by the split; maybe Proton/Steam Input makes
   the game think a controller is connected (`_Has360Controller`) — check the controller button image too.

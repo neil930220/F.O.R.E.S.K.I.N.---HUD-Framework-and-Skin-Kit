@@ -14,6 +14,7 @@ Float fHSFH
 Int iHSFOk
 Int iHSFLen
 Int iHSFMade
+Int iHSFSrc
 
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
@@ -40,13 +41,34 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let fHSFH := fHSFH * fHSFScale
 	EndIf
 
+	; Source= : the picture comes from a string channel and changes with it (WpnIcon / WpnIconFlip); Texture is then not used
+	Let iHSFSrc := 0
 	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":Source") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			If Eval sHSFText == "WpnIcon"
+				Let iHSFSrc := 1
+			ElseIf Eval sHSFText == "WpnIconFlip"
+				Let iHSFSrc := 1
+			Else
+				Let iHSFOk := 0
+				PrintC "[FORESKIN] [%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip)" sHSFName sHSFText
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip)" sHSFName sHSFText
+			EndIf
+			If iHSFSrc == 1
+				Let sHSFTex := Sv_Construct "<copy src=%qio()%q trait=%q_HSF+%z%q/>" sHSFText
+			EndIf
+		EndIf
+	EndIf
+
+	If iHSFOk == 1 && iHSFSrc == 0
 		Let sHSFText := GetINIString (sHSFName + ":Texture") (sHSFFile)
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let iHSFOk := 0
-			PrintC "[FORESKIN] [%z] Texture is required" sHSFName
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Texture is required" sHSFName
+			PrintC "[FORESKIN] [%z] Texture (or Source) is required" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Texture (or Source) is required" sHSFName
 		Else
 			; skin folder, lib: or game: (Tex.gek)
 			rHSFRegFn = CompileScript "FORESKIN\Tex.gek"
@@ -79,6 +101,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; Atlas= : the texture is a piece of a game atlas (Interface\InterfaceShared.tai for most game HUD art)
 			Let sHSFText := GetINIString (sHSFName + ":Atlas") (sHSFFile)
 			Let iHSFLen := Sv_Length sHSFText
+			If iHSFSrc == 1
+				Let iHSFLen := 0
+			EndIf
 			If iHSFLen > 0
 				Let iHSFLen := Sv_Length sHSFPiece
 				Let sHSFPiece := sHSFPiece[0:(iHSFLen - 9)]

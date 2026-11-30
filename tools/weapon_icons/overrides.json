@@ -1,0 +1,28 @@
+{
+ "WeapFatman": {
+  "flip_x": true
+ },
+ "NVDLC05WeapFatmanUnique": {
+  "flip_x": true
+ },
+ "WeapTeslaCannon": {
+  "flip_x": true
+ },
+ "NVDLC04WeapRedGlare": {
+  "flip_x": true
+ },
+ "WeapNVTeslaCannonUnique": {
+  "flip_x": true,
+  "flip_y": true
+ },
+ "NVDLC03WeapTeslaCannonUniqueElijah": {
+  "flip_x": true,
+  "flip_y": true
+ },
+ "WeapNVMissileLauncherUnique": {
+  "flip_y": true
+ },
+ "dlc04shovel": {
+  "melee": true
+ }
+}
