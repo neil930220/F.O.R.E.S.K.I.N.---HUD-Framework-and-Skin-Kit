@@ -889,3 +889,7 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   from the left (the empty end). OverlayBlocks cap 12 -> 60 (Pips and Layout). APRatio is already capped by the loss,
   so at the boundary one tick can be both lit and locked; the overlay (depth 4) wins and shows it red.
 - Deployed only those files + 5 keys merged into the dev skin.ini. NOT yet run in game.
+- Run 1 (22:36): red ticks at the right, in 3-tick blocks = an older Pips.gek (main's deploy at 22:32 had put it back).
+  Run 2 (22:54): left end OK, but the boundary tick was lit AND locked (both drawn, mixed). Fix: when OverlayBlocks ==
+  Count, pip i's visible also needs NOT (ov*Count > Count-1-i) (same test for both directions), so the pip under a
+  shown overlay block is hidden.
