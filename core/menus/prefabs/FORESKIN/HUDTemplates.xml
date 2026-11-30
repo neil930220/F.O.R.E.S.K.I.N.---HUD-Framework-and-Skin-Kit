@@ -424,6 +424,8 @@
 </template>
 
 <template name="template_compass_window">
+	<!-- HSF: the game's own compass (HitPoints is FORESKIN's - _HSFHide 1). The game still turns it on, so it is kept
+	     off the screen and transparent; its icons are children and go with it. Skins draw a CompassStrip instead. -->
 	<image name="compass_window">
 		<filename> Interface\HUD\glow_hud_comp_direction_strip.dds </filename>
 		<texatlas> Interface\InterfaceShared.tai </texatlas>
@@ -433,7 +435,8 @@
     <depth>1</depth>
 		<visible>&false;</visible>
 		<zoom> 100 </zoom>
-		<x>20</x>
+		<alpha> 0 </alpha>
+		<x> -5000 </x>
 		<y>65</y>
 	</image>
 </template>

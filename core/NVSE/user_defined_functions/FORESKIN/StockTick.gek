@@ -35,7 +35,7 @@ Begin Function {}
 			Let sHSFXml += Sv_Construct "<_on%g>0</_on%g><_bx%g>0</_bx%g><_by%g>0</_by%g><_lx%g>0</_lx%g><_ly%g>0</_ly%g>" iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK
 			Let iHSFK += 1
 		Loop
-		Let sHSFXml += "</rect>"
+		Let sHSFXml += "<_gc>-1</_gc></rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
 	EndIf
 	Let aHSFC := Ar_List "ReticleCenter", "Info", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location"
@@ -164,6 +164,21 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/_HSF+PrmLaySeen" 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt layout: name %g,%g sep %g,%g left %g..%g right %g..%g row y %g" fHSFBx fHSFBy fHSFTx fHSFTy fHSFCx fHSFLx fHSFCy fHSFLy fHSFW
 		EndIf
+	EndIf
+	; TEMPORARY probe (2026-11-30): the game's own compass showed as a second compass - log where it is when its
+	; visible / x / alpha change (HitPoints/compass_window), to check the template keeps it away
+	Let fHSFCx := GetUIFloat "HUDMainMenu/HitPoints/compass_window/visible"
+	Let fHSFCy := GetUIFloat "HUDMainMenu/HitPoints/compass_window/x"
+	Let fHSFLx := GetUIFloat "HUDMainMenu/HitPoints/compass_window/alpha"
+	Let fHSFV := fHSFCx * 100000 + fHSFCy * 10 + fHSFLx
+	Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_gc"
+	If fHSFV != fHSFW
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_gc" fHSFV
+		Let fHSFLy := GetUIFloat "HUDMainMenu/HitPoints/compass_window/y"
+		Let fHSFTx := GetUIFloat "HUDMainMenu/HitPoints/x"
+		Let fHSFTy := GetUIFloat "HUDMainMenu/HitPoints/y"
+		Let fHSFOn := GetUIFloat "HUDMainMenu/HitPoints/visible"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "probe game compass: HitPoints %g,%g visible %g; compass_window %g,%g visible %g alpha %g" fHSFTx fHSFTy fHSFOn fHSFCy fHSFLy fHSFCx fHSFLx
 	EndIf
 	Sv_Destruct sHSFC, sHSFCh, sHSFSt, sHSFXml, sHSFS
 
