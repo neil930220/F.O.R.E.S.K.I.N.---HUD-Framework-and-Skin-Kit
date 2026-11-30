@@ -44,6 +44,9 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
   switches that delete files, no `git gc`/`prune`, no `git clean`. Ask the user to delete things, or move files to a
   `_to_delete/` folder and tell them.
 - No network. git 2.34 is there. The repo has `core.createObject=rename` and `core.fileMode=false` set for this.
+- **Run git through `sh tools/sgit.sh ...` in the sandbox**, never plain `git`: git removes its `*.lock` files when
+  it ends without writing, the sandbox cannot, and a left-over `index.lock` blocks every later git command (also
+  in the user's terminal). sgit moves left-over locks to `.git/stale-locks/`. The user's own terminal uses plain git.
 - The DLL cannot be built there: build in a cloud shell (below) and bring the DLL back.
 
 ## Working together (several chats at once)
