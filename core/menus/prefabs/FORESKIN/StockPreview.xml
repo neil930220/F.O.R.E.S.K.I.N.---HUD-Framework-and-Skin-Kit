@@ -69,6 +69,8 @@
 		<height> <copy src="child(HSF_T)" trait="height"/> </height>
 		<include src="FORESKIN\StockText.xml"/>
 	</rect>
+	<!-- _HSF+PrmLaySyFix: the game draws its separator picture higher than the same numbers draw it here (measured
+	     2026-11-30 at 2560x1440: 35 HUD units, sample and real prompt side by side, every offset and y equal). -->
 	<!-- the info row like the game's: the separator (template info_seperator, or SepTexture), then the label (left
 	     edge) and value (right edge) of each group; _hg 1 / 2 makes StockText.xml add _plx / _prx -->
 	<image name="S">
@@ -79,7 +81,7 @@
 		<height> 136 </height>
 		<zoom> &scale; </zoom>
 		<x> <copy src="io()" trait="_HSF+PrmLaySx"/> <add src="parent()" trait="_pix"/> <add src="parent()" trait="_psx"/> </x>
-		<y> <copy src="io()" trait="_HSF+PrmLaySy"/> <add src="parent()" trait="_piy"/> <add src="parent()" trait="_psy"/> </y>
+		<y> <copy src="io()" trait="_HSF+PrmLaySy"/> <add src="parent()" trait="_piy"/> <add src="parent()" trait="_psy"/> <add src="io()" trait="_HSF+PrmLaySyFix"/> </y>
 		<systemcolor> <copy src="parent()" trait="systemcolor"/> <onlyifnot src="io()" trait="_HSF+StkPrmColOn"/> </systemcolor>
 		<red> <copy src="io()" trait="_HSF+StkPrmR"/> </red>
 		<green> <copy src="io()" trait="_HSF+StkPrmG"/> </green>
@@ -93,7 +95,7 @@
 		<height> 136 </height>
 		<zoom> &scale; </zoom>
 		<x> <copy src="io()" trait="_HSF+PrmLaySx"/> <add src="parent()" trait="_pix"/> <add src="parent()" trait="_psx"/> </x>
-		<y> <copy src="io()" trait="_HSF+PrmLaySy"/> <add src="parent()" trait="_piy"/> <add src="parent()" trait="_psy"/> </y>
+		<y> <copy src="io()" trait="_HSF+PrmLaySy"/> <add src="parent()" trait="_piy"/> <add src="parent()" trait="_psy"/> <add src="io()" trait="_HSF+PrmLaySyFix"/> </y>
 		<systemcolor> <copy src="parent()" trait="systemcolor"/> <onlyifnot src="io()" trait="_HSF+StkPrmColOn"/> </systemcolor>
 		<red> <copy src="io()" trait="_HSF+StkPrmR"/> </red>
 		<green> <copy src="io()" trait="_HSF+StkPrmG"/> </green>

@@ -871,3 +871,13 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   tick x 4-13 y 4-28). The bracket glow_hud_left_seperatorglow (256x128 in the atlas) has the notch at x ~82.
 - User screenshot of the game (1:1 strip scale): hostile tick red under the notch, touching the line from above;
   quest arrow ~13x22 px, ~20 px under the line, at the left edge.
+
+## Prompt separator: sample vs real (2026-11-30, chat/prompt-target)
+- Probe (SepProbe, dev only, removed): one separator tile only (info_seperator:0, y 32, h 136; :1 / :2 do not exist).
+  Real HSF_IS y 0, sample S y 32, WG rows y 60 / text -22.5 in both - every number equal, yet in game the real line
+  is drawn ~35 HUD units higher than the sample's (screenshot with both on screen, 2560x1440, 1.5 px per unit).
+  Name -> WG distance matched exactly, so only the picture differs. Cause unknown (rect + child image with zoom
+  &scale? the game positioning the tile itself?). The pure vanilla image tile (before the rect change) drew the
+  line BELOW the WG / VAL row - so the rect change moved the real line up too. Sample now adds
+  _HSF+PrmLaySyFix (-35) to match the real one; check at other resolutions.
+- Editor "Show all" shows every Tgt* example row at once (ShowWhen ignored) - they overlap there, not in play.
