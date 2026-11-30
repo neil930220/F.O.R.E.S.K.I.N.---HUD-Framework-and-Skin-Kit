@@ -27,6 +27,22 @@ Git merge does not work in the sandbox (lock files): merge file by file with `gi
    - The EFT dev folder still has old `textures/FORESKIN/Skins/EFT/compass/*` and `ring.dds` (MUX-derived) — the user
      deletes them; check the uploaded EFT zip has no `compass/` folder.
 
+## Prompt roadmap ("more than Dynamic Interaction Prompts")
+Goal: the thing under the crosshair as data any widget can use, so skins can build their own prompt.
+1. **Easy — DONE (mostly tested)**: Tgt* channels (value, weight, value/weight, count carried, over-encumbered if
+   taken, stealing, lock level vs Lockpick / Science, key, container empty, actor HP, name / action / key / lock
+   text) + example prompt widgets in the Vanilla and EFT skins. Left: check the rows not seen yet (see below).
+2. **Medium — NEXT**:
+   - compare with what you have equipped: weapon DAM / DPS, armour DT, better / worse arrows (Stewie's Tweaks already
+     puts some stats on the prompt - do not duplicate);
+   - container loot preview: the first few items inside (name x count) as text channels;
+   - icons per interaction type (take, open, talk, pick lock, hack, sit, sleep, drink ...): the game's own art or
+     pictures we draw - never DIP's textures.
+3. **Hard (now easier)**: a prompt that floats over the object like DIP. TgtScreenX / TgtScreenY already give the
+   point above the thing (JG world-to-screen, like the enemy bar), so a skin can do it with widgets today - no DLL
+   work needed. Left: test it, smooth / clamp it at the screen edges, an example skin layout, and our prompt stepping
+   aside when DIP is installed.
+
 ## Tested in game — OK
 - Editor stock previews: quest list, subtitles + location (restored), hit indicator pulse, hotkey wheel, stock samples
   drag + snap with blue guide lines, guide lines setting (Centre / Thirds / ...).
@@ -64,9 +80,6 @@ Git merge does not work in the sandbox (lock files): merge file by file with `gi
 - One EFT name everywhere ("FORESKIN EFT skin" on Nexus vs "EFT HUD - a F.O.R.E.S.K.I.N. Skin").
 
 ## Ideas (not started)
-- Prompt, next level: compare with the equipped weapon / armour (DAM, DPS, DT — Stewie's Tweaks already shows some
-  stats), container loot preview list, icons per interaction type (game art or our own, never DIP's), a prompt that
-  floats over the object (TgtScreenX/Y already exist — a skin can do it now with widgets).
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
   snap to the thirds / quarters guide lines.
 - Add-on support: Loader looks for `FORESKIN\Widgets\<Type>.gek`, Bar `FillTexture=`, an add-on author guide.
