@@ -77,7 +77,9 @@ Begin Function { fHSFCx, fHSFCy, fHSFGrab, fHSFWas }
 	Let aHSFBw[9] := fHSFW
 	Let aHSFBh[9] := fHSFH + 55 - fHSFY
 	Let aHSFBx[10] := fHSFX
-	Let aHSFBy[10] := fHSFY - 25
+	; (the sample line is drawn _HSF+PrmLaySyFix higher, like the game draws it)
+	Let fHSFH := GetUIFloat "HUDMainMenu/_HSF+PrmLaySyFix"
+	Let aHSFBy[10] := fHSFY - 25 + fHSFH
 	Let aHSFBw[10] := fHSFW
 	Let aHSFBh[10] := 40
 	Let fHSFX := GetUIFloat "HUDMainMenu/_HSF+PrmLayLl"
