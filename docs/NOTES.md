@@ -925,3 +925,16 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   and TeslaChainEffect forms excluded). Backpack rule fixed: only NODES named Backpack* are skipped (the Cryolator's
   main shape is called Backpack:0). Shipped as a separate optional file because the source is Fallout 3 (TTW users
   own it) - TTW's own asset rules not checked yet.
+
+## Prompt types: how Dynamic Interaction Prompts classifies (read 2026-11-30, reference only)
+- DIP `DIP_InteractFilterUDF.gek`: one if/else chain on `GetObjectType` of the ref: 28 door (locked + PlayerHasKey ->
+  key, locked -> bobby pin, IsLoadDoor -> load door, else door); 39 furniture (key text has "Sleep" -> bed, else
+  chair); 27 container (locked -> key / pin, GetAllItemRefs not empty -> loot, else no icon); 23 terminal ("keycard"
+  icon); 21 / 51 activator: name substrings Reloading, Workbench, Chemistry, Radio / Jukebox, Blackjack, Slot,
+  Roulette, Oven / Campfire / Stove, then GetActivatorWaterType -> water, else pointer finger; 42 / 43 actor: key
+  text "Pickpocket", dead + Cannibal perk + sneaking + not HasBeenEaten -> mouth, dead -> loot if items,
+  GetMerchantContainer -> trade, GetCreatureType < 0 or base flag bit 5 -> chat; 35 -> water; GetIsItem -> open hand;
+  22 -> chat. Key text "Read" (checked first) -> book. Icons hidden while IsBlockingOrAiming.
+- Ground water: `GetCrossHairWater && GetIsActivationPromptShown` (DIP_ProcessUDF) - no reference needed.
+- Weak spots: key-line and name matching is English only and breaks on renamed objects.
+- Plan: TODO.md, Prompt roadmap step 2 "Prompt types". Never DIP's textures; write our own code.

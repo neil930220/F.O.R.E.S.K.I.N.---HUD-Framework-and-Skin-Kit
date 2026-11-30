@@ -45,6 +45,27 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
    - container loot preview: the first few items inside (name x count) as text channels;
    - icons per interaction type (take, open, talk, pick lock, hack, sit, sleep, drink ...): the game's own art or
      pictures we draw - never DIP's textures.
+   - **Prompt types (feasibility checked 2026-11-30, not started)** — one finer `TgtPromptType` channel in DxTarget,
+     used by (a) per-type prompt layouts and (b) the per-type icons above. See NOTES.md "Prompt types".
+     - Types: Default / Item / Container / Door / LoadDoor / Locked (key / pick) / Terminal / Person / Merchant /
+       Corpse / Water / Chair / Bed / Book / Workbench / Reloading / Chemistry / Cooking / Radio / Casino / Activator.
+     - Detection (own code, DIP only read as reference): GetType of the base (28 door, 27 container, 39 furniture,
+       23 terminal, 21/51 activator, 42/43 actor, GetIsItem); IsLoadDoor, GetLocked + key, GetNumItems, GetDead,
+       GetMerchantContainer, GetActivatorWaterType; ground water = `GetCrossHairWater && GetIsActivationPromptShown`
+       (today DxTarget drops water: no real ref). Book / Sleep / Pickpocket from the key-line text, workbenches etc.
+       from name keywords -> keep the keyword list in an ini (other languages / renamed objects), not hard-coded.
+     - Layouts: `[Stock.Prompt.<Type>]` holds only the keys that differ from `[Stock.Prompt]` (inherit the rest).
+       StockStyle loads every set into `_HSF+StkPrm<Type>*`; the switch copies the current type's set into
+       `_HSF+StkPrm*` in DxTarget (same frame as the detection, no one-frame jump). XML unchanged. First version:
+       X/Y + part offsets + Sep + Hide + Alpha; font / colour per type later.
+     - Editor (DLL): a box around the prompt sample with a type drop-down (ImGui window at HUD units * H/960, like the
+       snap guides); sample strings per type via SetUIString (Door: Open / Door to Freeside, Water: Drink ...,
+       no WG/VAL where the type has none); numbers + drags save to the selected type's section; inherited keys grey
+       with a reset button.
+     - Probe first: log the game's prompt layout per type (door / terminal lock line is probably not the WG/VAL tile
+       pair; `_HSF+PrmLay*` only updates on item prompts).
+     - Before starting: in the editor sample VAL / WG sit on top of "Sample Item" and their values (0.75 / 4) do not
+       show — ask the user if that is their drag or a bug.
 3. **Hard (now easier)**: a prompt that floats over the object like DIP. TgtScreenX / TgtScreenY already give the
    point above the thing (JG world-to-screen, like the enemy bar), so a skin can do it with widgets today - no DLL
    work needed. Left: test it, smooth / clamp it at the screen edges, an example skin layout, and our prompt stepping
