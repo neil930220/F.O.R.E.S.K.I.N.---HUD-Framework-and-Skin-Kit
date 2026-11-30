@@ -1,0 +1,296 @@
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+Ref rHSFColorFn
+Ref rHSFRegFn
+Ref rHSFFrameFn
+Array_Var aHSFCol
+String_Var sHSFText
+String_Var sHSFRest
+String_Var sHSFSegA
+String_Var sHSFSegB
+String_Var sHSFSegC
+String_Var sHSFChanA
+String_Var sHSFChanB
+String_Var sHSFXml
+String_Var sHSFPath
+Float fHSFFont
+Float fHSFSize
+String_Var sHSFFontXml
+Float fHSFShadow
+Float fHSFJust
+Float fHSFCheck
+Int iHSFOk
+Int iHSFLen
+Int iHSFOpen
+Int iHSFClose
+Int iHSFHoles
+Int iHSFSlot
+Int iHSFMade
+Int iHSFStrA
+Int iHSFStrB
+Float fHSFZoom
+String_Var sHSFSrcA
+String_Var sHSFSrcB
+String_Var sHSFZoom
+
+Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	Let iHSFOk := 1
+	Let iHSFMade := 0
+	Let iHSFHoles := 0
+	Let sHSFSegA := ""
+	Let sHSFSegB := ""
+	Let sHSFSegC := ""
+	Let sHSFChanA := ""
+	Let sHSFChanB := ""
+	rHSFColorFn = CompileScript "FORESKIN\Color.gek"
+	rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
+	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
+
+	Let sHSFRest := GetINIString (sHSFName + ":Text") (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFRest
+	If iHSFLen < 1
+		Let iHSFOk := 0
+		PrintC "[FORESKIN] [%z] Text is required" sHSFName
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Text is required" sHSFName
+	EndIf
+
+	If iHSFOk == 1
+		Let iHSFOpen := Sv_Find "{" sHSFRest
+		Let iHSFClose := Sv_Find "}" sHSFRest
+		If iHSFOpen < 0
+			Let sHSFSegA := sHSFRest
+		ElseIf iHSFClose < iHSFOpen + 2
+			Let iHSFOk := 0
+		Else
+			Let iHSFHoles := 1
+			If iHSFOpen > 0
+				Let sHSFSegA := sHSFRest[0:(iHSFOpen - 1)]
+			EndIf
+			Let sHSFChanA := sHSFRest[(iHSFOpen + 1):(iHSFClose - 1)]
+			If iHSFClose < iHSFLen - 1
+				Let sHSFRest := sHSFRest[(iHSFClose + 1):-1]
+				Let iHSFLen := Sv_Length sHSFRest
+				Let iHSFOpen := Sv_Find "{" sHSFRest
+				Let iHSFClose := Sv_Find "}" sHSFRest
+				If iHSFOpen < 0
+					Let sHSFSegB := sHSFRest
+				ElseIf iHSFClose < iHSFOpen + 2
+					Let iHSFOk := 0
+				Else
+					Let iHSFHoles := 2
+					If iHSFOpen > 0
+						Let sHSFSegB := sHSFRest[0:(iHSFOpen - 1)]
+					EndIf
+					Let sHSFChanB := sHSFRest[(iHSFOpen + 1):(iHSFClose - 1)]
+					If iHSFClose < iHSFLen - 1
+						Let sHSFSegC := sHSFRest[(iHSFClose + 1):-1]
+						If Eval (Sv_Find "{" sHSFSegC) > -1
+							Let iHSFOk := 0
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		If iHSFOk == 0
+			PrintC "[FORESKIN] [%z] Text can hold at most two {Channel} parts" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Text can hold at most two {Channel} parts" sHSFName
+		EndIf
+	EndIf
+
+	Let iHSFStrA := 0
+	Let iHSFStrB := 0
+	Let sHSFSrcA := ""
+	Let sHSFSrcB := ""
+	If Eval sHSFChanA == "AmmoName"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/AmmoTypeLabel/string"
+	ElseIf Eval sHSFChanA == "RadRateText"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/RadiationMeter/radiation_text_value/string"
+	ElseIf Eval sHSFChanA == "EnemyName"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/EnemyHealth/justify_center_text/string"
+	ElseIf Eval sHSFChanA == "XPGain"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/XPMeter/XPAmount/string"
+	ElseIf Eval sHSFChanA == "XPLevel"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/XPMeter/XPLastLevel/string"
+	ElseIf Eval sHSFChanA == "XPNextLevel"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/XPMeter/XPNextLevel/string"
+	ElseIf Eval sHSFChanA == "XPLevelUp"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/XPMeter/XPLevelUp/string"
+	ElseIf Eval sHSFChanA == "SneakText"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/SneakMeter/sneak_nif/string"
+	ElseIf Eval sHSFChanA == "RadRateLabel"
+		Let iHSFStrA := 1
+		Let sHSFSrcA := "HUDMainMenu/RadiationMeter/radiation_text/string"
+	EndIf
+	If Eval sHSFChanB == "AmmoName"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/AmmoTypeLabel/string"
+	ElseIf Eval sHSFChanB == "RadRateText"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/RadiationMeter/radiation_text_value/string"
+	ElseIf Eval sHSFChanB == "EnemyName"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/EnemyHealth/justify_center_text/string"
+	ElseIf Eval sHSFChanB == "XPGain"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/XPMeter/XPAmount/string"
+	ElseIf Eval sHSFChanB == "XPLevel"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/XPMeter/XPLastLevel/string"
+	ElseIf Eval sHSFChanB == "XPNextLevel"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/XPMeter/XPNextLevel/string"
+	ElseIf Eval sHSFChanB == "XPLevelUp"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/XPMeter/XPLevelUp/string"
+	ElseIf Eval sHSFChanB == "SneakText"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/SneakMeter/sneak_nif/string"
+	ElseIf Eval sHSFChanB == "RadRateLabel"
+		Let iHSFStrB := 1
+		Let sHSFSrcB := "HUDMainMenu/RadiationMeter/radiation_text/string"
+	EndIf
+
+	If iHSFOk == 1 && iHSFHoles > 0 && iHSFStrA == 0
+		Let fHSFCheck := GetUIFloatAlt ("HUDMainMenu/_HSF+" + sHSFChanA)
+		If fHSFCheck < -900
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] Text: %z is not a channel" sHSFName sHSFChanA
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Text: %z is not a channel" sHSFName sHSFChanA
+		EndIf
+	EndIf
+	If iHSFOk == 1 && iHSFHoles > 1 && iHSFStrB == 0
+		Let fHSFCheck := GetUIFloatAlt ("HUDMainMenu/_HSF+" + sHSFChanB)
+		If fHSFCheck < -900
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] Text: %z is not a channel" sHSFName sHSFChanB
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Text: %z is not a channel" sHSFName sHSFChanB
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let iHSFSlot := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
+		If iHSFSlot > 31
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] too many Text widgets (32 at most for now)" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] too many Text widgets (32 at most for now)" sHSFName
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen < 1
+			Let sHSFText := "255,255,255"
+		EndIf
+		Let aHSFCol := Call rHSFColorFn sHSFText sHSFFile "c"
+		Let iHSFLen := Ar_Size aHSFCol
+		If iHSFLen != 5
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] colour [%z] cannot be read" sHSFName sHSFText
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] colour [%z] cannot be read" sHSFName sHSFText
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale 0 0
+		Let iHSFLen := Sv_Length sHSFXml
+		If iHSFLen < 1
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFFontXml := "<font>3</font>"
+		Let sHSFText := GetINIString (sHSFName + ":Font") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			If Eval sHSFText == "VUI"
+				sHSFFontXml = Sv_Construct "<font><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></font>"
+			Else
+				Let fHSFFont := ToNumber sHSFText
+				If fHSFFont < 1 || fHSFFont > 30
+					Let fHSFFont := 3
+				EndIf
+				sHSFFontXml = Sv_Construct "<font>%g</font>" fHSFFont
+			EndIf
+		EndIf
+		Let fHSFShadow := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let fHSFShadow := fHSFShadow * fHSFScale
+		Let fHSFJust := 1
+		Let sHSFText := GetINIString (sHSFName + ":Align") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			If Eval (Sv_Find "center" sHSFText) > -1
+				Let fHSFJust := 2
+			EndIf
+			If Eval (Sv_Find "right" sHSFText) > -1
+				Let fHSFJust := 4
+			EndIf
+		EndIf
+		Let sHSFZoom := ""
+		Let fHSFZoom := GetINIFloat (sHSFName + ":Zoom") (sHSFFile)
+		Let fHSFSize := GetINIFloat (sHSFName + ":Size") (sHSFFile)
+		If fHSFSize > 0
+			Let fHSFZoom := fHSFSize * fHSFScale / 0.19048
+		EndIf
+		If fHSFZoom > 0
+			sHSFZoom = Sv_Construct "<zoom>%g</zoom>" fHSFZoom
+		EndIf
+		Let iHSFLen := 0
+		If fHSFShadow > 0
+			Let iHSFLen := 1
+		EndIf
+		sHSFXml += Sv_Construct "<_n>%g</_n><_j>%g</_j><_sh>%g</_sh><_sa>.</_sa><_sb>.</_sb><_sc>.</_sc><_ca>.</_ca><_cb>.</_cb><_pa>.</_pa><_pb>.</_pb>" iHSFHoles fHSFJust iHSFLen
+		sHSFXml += Sv_Construct "<text name=%qT%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFFontXml (aHSFCol[4]) fHSFJust (aHSFCol[0]) (aHSFCol[1])
+		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><y>0</y><depth>2</depth>%z</text>" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom
+		If fHSFShadow > 0
+			sHSFXml += Sv_Construct "<text name=%qS%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue>" sHSFFontXml (aHSFCol[4]) fHSFJust
+			sHSFXml += Sv_Construct "<alpha>%z</alpha><x>%g</x><y>%g</y><depth>1</depth>%z</text>" (aHSFCol[3]) fHSFShadow fHSFShadow sHSFZoom
+		EndIf
+		sHSFXml += Sv_Construct "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+		SetUIString (sHSFPath + "/_sa") ("|" + sHSFSegA)
+		SetUIString (sHSFPath + "/_sb") ("|" + sHSFSegB)
+		SetUIString (sHSFPath + "/_sc") ("|" + sHSFSegC)
+		SetUIString (sHSFPath + "/_ca") ("|" + sHSFChanA)
+		SetUIString (sHSFPath + "/_cb") ("|" + sHSFChanB)
+		If fHSFZoom > 0
+			SetUIFloat (sHSFPath + "/T/zoom") fHSFZoom
+			If fHSFShadow > 0
+				SetUIFloat (sHSFPath + "/S/zoom") fHSFZoom
+			EndIf
+		EndIf
+		SetUIString (sHSFPath + "/_pa") ("|" + sHSFSrcA)
+		SetUIString (sHSFPath + "/_pb") ("|" + sHSFSrcB)
+		SetUIString (sHSFPath + "/T/string") (sHSFSegA)
+		If fHSFShadow > 0
+			SetUIString (sHSFPath + "/S/string") (sHSFSegA)
+		EndIf
+		Call rHSFRegFn sHSFName "T" 1 "c" "12" "Color" "all" "255,255,255"
+		If fHSFShadow > 0
+			Call rHSFRegFn sHSFName "S" 1 "c" "12" "Color" "all" "255,255,255"
+		EndIf
+		SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/_t" + $iHSFSlot) ("|" + sHSFName)
+		Let iHSFSlot += 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn" iHSFSlot
+		Let iHSFMade := 1
+	EndIf
+
+	SetFunctionValue iHSFMade
+	Sv_Destruct sHSFText, sHSFRest, sHSFSegA, sHSFSegB, sHSFSegC, sHSFChanA
+	Sv_Destruct sHSFChanB, sHSFXml, sHSFPath, sHSFSrcA, sHSFSrcB, sHSFZoom
+	Sv_Destruct sHSFFontXml
+
+End

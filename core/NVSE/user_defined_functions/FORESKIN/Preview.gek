@@ -1,0 +1,111 @@
+Array_Var aHSFPv
+Array_Var aHSFC
+Array_Var aHSFCode
+Array_Var aHSFDx
+Array_Var aHSFDy
+String_Var sHSFC
+String_Var sHSFCh
+Int iHSFK
+Float fHSFOn
+Float fHSFW
+Float fHSFX
+Float fHSFY
+Float fHSFOx
+Float fHSFOy
+
+Float fHSFDs
+Float fHSFT
+Begin Function {}
+
+	; HSF Preview (every frame while the editor shows every widget): places the samples of the game's own HUD parts
+	; (StockPreview.xml) where the real part is, or at its usual place (plus its [Stock.*] X / Y) when the game or
+	; another mod has it off the screen. HUD units: 960 = screen height.
+	Let fHSFOn := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFOn != 1
+		Return
+	EndIf
+	Let fHSFOn := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	If fHSFOn != 1
+		Return
+	EndIf
+	Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+	If fHSFW < 100
+		Let fHSFW := 1706
+	EndIf
+	Let aHSFPv := Ar_List "HSF_PvRet", "HSF_PvPrm", "HSF_PvMsg", "HSF_PvQst", "HSF_PvSub", "HSF_PvHk", "HSF_PvLoc", "HSF_PvHit"
+	Let aHSFC := Ar_List "ReticleCenter", "", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location", ""
+	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc", "Hit"
+	Let aHSFDx := Ar_List (fHSFW / 2 - 34.5), (fHSFW / 2 - 160), 25, 45, (fHSFW / 2 - 400), (fHSFW - 371), 45, (fHSFW / 2 - 230)
+	Let aHSFDy := Ar_List 439.5, 560, 40, 200, 610, 483, 728, 390
+	; the one being dragged in the editor (EditPv.gek) moves with the cursor until the DLL saves the move
+	Let fHSFDs := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_s"
+	Let iHSFK := 0
+	While iHSFK < 8
+		Let fHSFX := 0 - 9999
+		Let fHSFY := 0 - 9999
+		Let sHSFC := aHSFC[iHSFK]
+		If Eval (Sv_Length sHSFC) > 0
+			Let fHSFX := GetUIFloat ("HUDMainMenu/" + sHSFC + "/x")
+			Let fHSFY := GetUIFloat ("HUDMainMenu/" + sHSFC + "/y")
+		EndIf
+		If fHSFX < -1000 || fHSFY < -1000
+			; off the screen: the usual place, moved like the real part would be
+			Let fHSFX := aHSFDx[iHSFK]
+			Let fHSFY := aHSFDy[iHSFK]
+			If iHSFK != 7
+				Let sHSFCh := "HUDMainMenu/_HSF+Stk" + aHSFCode[iHSFK]
+				Let fHSFOx := GetUIFloat (sHSFCh + "X")
+				Let fHSFOy := GetUIFloat (sHSFCh + "Y")
+				Let fHSFX += fHSFOx
+				Let fHSFY += fHSFOy
+			EndIf
+		EndIf
+		If fHSFDs == iHSFK + 1
+			Let fHSFOx := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx"
+			Let fHSFOy := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy"
+			Let fHSFX += fHSFOx
+			Let fHSFY += fHSFOy
+		EndIf
+		Let sHSFC := "HUDMainMenu/HSF_Root/" + aHSFPv[iHSFK]
+		SetUIFloat (sHSFC + "/x") fHSFX
+		SetUIFloat (sHSFC + "/y") fHSFY
+		Let iHSFK += 1
+	Loop
+	; the prompt's parts (StockPreview HSF_PvPrK / N / I): the prompt sample's place + [Stock.Prompt] KeyX/Y, NameX/Y,
+	; InfoX/Y, + the drag while EditPv moves one of them (its samples 7..9, _s = 8..10)
+	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/x"
+	Let fHSFY := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/y"
+	Let aHSFPv := Ar_List "HSF_PvPrK", "HSF_PvPrN", "HSF_PvPrI"
+	Let aHSFCode := Ar_List "K", "N", "I"
+	Let iHSFK := 0
+	While iHSFK < 3
+		Let sHSFCh := "HUDMainMenu/_HSF+StkPrm" + aHSFCode[iHSFK]
+		Let fHSFOx := GetUIFloat (sHSFCh + "X")
+		Let fHSFOy := GetUIFloat (sHSFCh + "Y")
+		Let fHSFOx += fHSFX
+		Let fHSFOy += fHSFY
+		If fHSFDs == iHSFK + 8
+			Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx"
+			Let fHSFOx += fHSFT
+			Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy"
+			Let fHSFOy += fHSFT
+		EndIf
+		Let sHSFC := "HUDMainMenu/HSF_Root/" + aHSFPv[iHSFK]
+		SetUIFloat (sHSFC + "/x") fHSFOx
+		SetUIFloat (sHSFC + "/y") fHSFOy
+		Let iHSFK += 1
+	Loop
+	; hit sample: a 1.6 s loop (in 0.1 s, fade out over 0.8 s, then off) like being hit; GetTimePlayed 0 is in ms
+	Let fHSFT := GetTimePlayed 0
+	Let fHSFT := fHSFT - 1600 * (Floor (fHSFT / 1600))
+	If fHSFT < 100
+		Let fHSFT := fHSFT / 100
+	ElseIf fHSFT < 900
+		Let fHSFT := 1 - (fHSFT - 100) / 800
+	Else
+		Let fHSFT := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvHit/_a" fHSFT
+	Sv_Destruct sHSFC, sHSFCh
+
+End

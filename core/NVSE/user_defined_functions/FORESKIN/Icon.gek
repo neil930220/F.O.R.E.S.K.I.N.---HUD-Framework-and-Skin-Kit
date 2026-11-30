@@ -1,0 +1,102 @@
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+Ref rHSFFrameFn
+Ref rHSFLayerFn
+Ref rHSFRegFn
+Array_Var aHSFParts
+String_Var sHSFText
+String_Var sHSFTex
+String_Var sHSFXml
+String_Var sHSFPiece
+Float fHSFW
+Float fHSFH
+Int iHSFOk
+Int iHSFLen
+Int iHSFMade
+
+Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	Let iHSFOk := 1
+	Let iHSFMade := 0
+	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
+	rHSFLayerFn = CompileScript "FORESKIN\Layer.gek"
+	rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
+
+	Let sHSFText := GetINIString (sHSFName + ":Size") (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFText
+	If iHSFLen > 0
+		Let aHSFParts := Sv_Split (sHSFText) "xX"
+		Let iHSFLen := Ar_Size aHSFParts
+	EndIf
+	If iHSFLen != 2
+		Let iHSFOk := 0
+		PrintC "[FORESKIN] [%z] Size must be WIDTHxHEIGHT, got [%z]" sHSFName sHSFText
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Size must be WIDTHxHEIGHT, got [%z]" sHSFName sHSFText
+	Else
+		Let fHSFW := ToNumber (aHSFParts[0])
+		Let fHSFH := ToNumber (aHSFParts[1])
+		Let fHSFW := fHSFW * fHSFScale
+		Let fHSFH := fHSFH * fHSFScale
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":Texture") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen < 1
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] Texture is required" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Texture is required" sHSFName
+		Else
+			; skin folder, lib: or game: (Tex.gek)
+			rHSFRegFn = CompileScript "FORESKIN\Tex.gek"
+			Let sHSFTex := Call rHSFRegFn sHSFText sHSFFile
+			rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
+		Let iHSFLen := Sv_Length sHSFXml
+		If iHSFLen < 1
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen < 1
+			Let sHSFText := "255,255,255"
+		EndIf
+		Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 0
+		Let iHSFLen := Sv_Length sHSFPiece
+		If iHSFLen < 1
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] Color=[%z] cannot be read" sHSFName sHSFText
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Color=[%z] cannot be read" sHSFName sHSFText
+		Else
+			; Atlas= : the texture is a piece of a game atlas (Interface\InterfaceShared.tai for most game HUD art)
+			Let sHSFText := GetINIString (sHSFName + ":Atlas") (sHSFFile)
+			Let iHSFLen := Sv_Length sHSFText
+			If iHSFLen > 0
+				Let iHSFLen := Sv_Length sHSFPiece
+				Let sHSFPiece := sHSFPiece[0:(iHSFLen - 9)]
+				sHSFPiece += Sv_Construct "<texatlas>%z</texatlas></image>" sHSFText
+			EndIf
+			Let sHSFXml := sHSFXml + sHSFPiece + "</rect>"
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+			Call rHSFRegFn sHSFName "Image" 1 "c" "12" "Color" "all" "255,255,255"
+			Let iHSFMade := 1
+		EndIf
+	EndIf
+
+	If iHSFMade == 1
+		rHSFRegFn = CompileScript "FORESKIN\Layout.gek"
+		Call rHSFRegFn sHSFFile sHSFName
+	EndIf
+	SetFunctionValue iHSFMade
+	Sv_Destruct sHSFText, sHSFTex, sHSFXml, sHSFPiece
+
+End

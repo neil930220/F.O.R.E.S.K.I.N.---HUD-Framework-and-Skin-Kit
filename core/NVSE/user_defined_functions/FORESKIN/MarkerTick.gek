@@ -1,0 +1,200 @@
+Begin Function {}
+
+	Array_Var aHSFList
+	Array_Var aHSFSub
+	Array_Var aHSFRels
+	Ref rHSFRef
+	Ref rHSFCell
+	Ref rHSFQuest
+	Ref rHSFWorld
+	Array_Var aHSFObj
+	Int iHSFQo
+	Int iHSFQl
+	Int iHSFK
+	Int iHSFJ
+	Int iHSFM
+	Int iHSFHit
+	Int iHSFObjId
+	Ref rHSFSlotFn
+	String_Var sHSFName
+	String_Var sHSFPath
+	String_Var sHSFTex
+	Float fHSFCount
+	Float fHSFHead
+	Float fHSFRel
+	Float fHSFDist
+	Float fHSFHasD
+	Int iHSFUsed
+	Int iHSFQ
+	Int iHSFI
+	Int iHSFN
+	Int iHSFType
+	Int iHSFHost
+	Int iHSFLen
+	Int iHSFIn
+	Int iHSFVan
+	String_Var sHSFTq
+	String_Var sHSFTa
+	String_Var sHSFTd
+
+	Let sHSFName := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk"
+	Let iHSFLen := Sv_Length sHSFName
+	If iHSFLen < 2
+		Return
+	EndIf
+	Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]
+	Let fHSFCount := GetUIFloat (sHSFPath + "/_mn")
+	If fHSFCount < 1
+		Return
+	EndIf
+	rHSFSlotFn = CompileScript "FORESKIN\MarkerSlot.gek"
+	Let sHSFTex := GetUIString (sHSFPath + "/_mt")
+	Let sHSFTex := sHSFTex[1:-1]
+	; MarkerTextures=vanilla ("@"): the game's pictures - objective, tick for people, landmark for places, no doors
+	Let iHSFVan := 0
+	Let sHSFTq := sHSFTex + "18.dds"
+	Let sHSFTa := sHSFTex + "19.dds"
+	Let sHSFTd := sHSFTex + "16.dds"
+	If Eval sHSFTex == "@"
+		Let iHSFVan := 1
+		Let sHSFTq := "Interface\HUD\glow_hud_compass_objective_marker.dds"
+		Let sHSFTa := "Interface\HUD\glow_hud_tick_mark.dds"
+		Let sHSFTd := "Interface\HUD\glow_hud_compass_landmark.dds"
+	EndIf
+	Let fHSFHead := GetUIFloat "HUDMainMenu/_HSF+PlayerHeading"
+	Let iHSFIn := Player.IsInInterior
+	Let iHSFUsed := 0
+	Let iHSFQ := 0
+	Let aHSFRels := Ar_Construct "array"
+
+	Let rHSFQuest := GetActiveQuest
+	Let iHSFQo := 0
+	Let iHSFQl := 0
+	Let rHSFCell := Player.GetParentCell
+	Let rHSFWorld := Player.GetParentWorldspace
+	If IsFormValid rHSFQuest
+		Let aHSFObj := GetActiveObjectives
+		Let iHSFQo := Ar_Size aHSFObj
+		Let iHSFK := 0
+		While iHSFK < iHSFQo && iHSFUsed < fHSFCount
+			Let iHSFObjId := aHSFObj[iHSFK]
+			Let iHSFK += 1
+			Let aHSFList := GetObjectiveTeleportLinks rHSFQuest iHSFObjId
+			Let iHSFN := Ar_Size aHSFList
+			Let iHSFI := 0
+			While iHSFI < iHSFN && iHSFUsed < fHSFCount
+				Let aHSFSub := aHSFList[iHSFI]
+				Let iHSFI += 1
+				Let iHSFM := Ar_Size aHSFSub
+				Let iHSFQl += iHSFM
+				Let iHSFJ := 0
+				Let iHSFHit := 0
+				While iHSFJ < iHSFM && iHSFHit == 0
+					Let rHSFRef := aHSFSub[iHSFJ]
+					Let iHSFJ += 1
+					If IsFormValid rHSFRef
+						If iHSFIn == 1
+							If Eval (rHSFRef.GetParentCell) == rHSFCell
+								Let iHSFHit := 1
+							EndIf
+						ElseIf rHSFRef.IsInInterior == 0
+							If Eval (rHSFRef.GetParentWorldspace) == rHSFWorld
+								Let iHSFHit := 1
+							EndIf
+						EndIf
+					EndIf
+				Loop
+				If iHSFHit == 1
+					Let fHSFRel := Player.GetHeadingAngle rHSFRef
+					Let fHSFDist := Player.GetDistance3D rHSFRef
+					Let fHSFDist := fHSFDist / 70
+					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 1 sHSFTq fHSFDist aHSFRels fHSFRel
+					Let iHSFUsed += 1
+					Let iHSFQ += 1
+				EndIf
+			Loop
+		Loop
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_qo" iHSFQo
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ql" iHSFQl
+
+	Let aHSFList := GetCompassTargets
+	Let iHSFN := Ar_Size aHSFList
+	Let iHSFI := 0
+	While iHSFI < iHSFN && iHSFUsed < fHSFCount
+		Let rHSFRef := aHSFList[iHSFI]
+		Let iHSFI += 1
+		If IsFormValid rHSFRef
+			If rHSFRef.GetDisabled == 0 && rHSFRef.GetDead == 0 && rHSFRef.IsInInterior == iHSFIn
+				Let fHSFDist := Player.GetDistance3D rHSFRef
+				Let fHSFRel := Player.GetHeadingAngle rHSFRef
+				If fHSFDist <= 10000 && fHSFRel >= -90 && fHSFRel <= 90
+					Let iHSFHost := rHSFRef.IsCompassHostile
+					Let fHSFDist := 0 - 1
+					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) iHSFHost 0 sHSFTa fHSFDist aHSFRels fHSFRel
+					Let iHSFUsed += 1
+				EndIf
+			EndIf
+		EndIf
+	Loop
+
+	Let aHSFList := Player.GetRefsInCell rHSFCell 28 2 0 2100 90
+	Let iHSFN := Ar_Size aHSFList
+	Let iHSFI := 0
+	While iHSFI < iHSFN && iHSFUsed < fHSFCount
+		Let rHSFRef := aHSFList[iHSFI]
+		Let iHSFI += 1
+		If IsFormValid rHSFRef
+			If rHSFRef.GetDisabled == 0 && rHSFRef.GetTeleportDoor && iHSFVan == 0
+				Let fHSFRel := Player.GetHeadingAngle rHSFRef
+				Let fHSFDist := Player.GetDistance3D rHSFRef
+				Let fHSFDist := fHSFDist / 70
+				Let iHSFHost := rHSFRef.IsCrimeOrEnemy
+				Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) iHSFHost 0 (sHSFTex + "16.dds") fHSFDist aHSFRels fHSFRel
+				Let iHSFUsed += 1
+			EndIf
+		EndIf
+	Loop
+
+	Let aHSFList := Player.GetRefsInCell rHSFCell 32 5 0 20000 90
+	Let iHSFN := Ar_Size aHSFList
+	Let iHSFI := 0
+	While iHSFI < iHSFN && iHSFUsed < fHSFCount
+		Let rHSFRef := aHSFList[iHSFI]
+		Let iHSFI += 1
+		If IsFormValid rHSFRef
+			If rHSFRef.GetDisabled == 0 && rHSFRef.IsMapMarker
+				Let iHSFType := 17
+				If rHSFRef.GetMapMarkerVisible == 2
+					Let iHSFType := rHSFRef.GetMapMarkerType
+				EndIf
+				If iHSFType < 1 || iHSFType > 19
+					Let iHSFType := 17
+				EndIf
+				Let fHSFRel := Player.GetHeadingAngle rHSFRef
+				Let fHSFDist := Player.GetDistance3D rHSFRef
+				Let fHSFDist := fHSFDist / 70
+				If iHSFVan == 1
+					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 0 sHSFTd fHSFDist aHSFRels fHSFRel
+				Else
+					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 0 (sHSFTex + $iHSFType + ".dds") fHSFDist aHSFRels fHSFRel
+				EndIf
+				Let iHSFUsed += 1
+			EndIf
+		EndIf
+	Loop
+
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mu" iHSFUsed
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mq" iHSFQ
+	Let fHSFHasD := GetUIFloat (sHSFPath + "/_md")
+	While iHSFUsed < fHSFCount
+		SetUIFloat (sHSFPath + "/M" + $iHSFUsed + "/_v") 0
+		If fHSFHasD > 0
+			SetUIFloat (sHSFPath + "/D" + $iHSFUsed + "/_v") 0
+		EndIf
+		Let iHSFUsed += 1
+	Loop
+
+	Sv_Destruct sHSFName, sHSFPath, sHSFTex, sHSFTq, sHSFTa, sHSFTd
+
+End

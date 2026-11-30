@@ -1,0 +1,480 @@
+<!-- FORESKIN\StockPreview.xml : samples of the game's own HUD parts, drawn while the editor shows every widget, with the
+     same look ([Stock.*]) as the real ones. Preview.gek puts each where the real part is (or its usual place when the
+     game or another mod has it off the screen) plus its X / Y. Inside HSF_Root. -->
+<!-- the crosshair prompt, laid out like the game's Info container (320 wide, x = its left edge): the key line on top
+     (a text_box like the real one), the name line (y < 20) and the info line (y >= 20). Each part moves by its own
+     offset: HSF_PvPrK / PvPrN / PvPrI hold where Preview.gek put it (this sample + [Stock.Prompt] KeyX/Y, NameX/Y,
+     InfoX/Y, + a drag), the _p* traits are those minus this sample's place. -->
+<rect name="HSF_PvPrm">
+	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<width> 320 </width>
+	<height> 80 </height>
+	<systemcolor> &hudmain; </systemcolor>
+	<_sk> 1 </_sk>
+	<_sfo> <copy src="io()" trait="_HSF+StkPrmFontOn"/> </_sfo>
+	<_sf> <copy src="io()" trait="_HSF+StkPrmFont"/> </_sf>
+	<_sz> <copy src="io()" trait="_HSF+StkPrmZoom"/> </_sz>
+	<_sco> <copy src="io()" trait="_HSF+StkPrmColOn"/> </_sco>
+	<_sr> <copy src="io()" trait="_HSF+StkPrmR"/> </_sr>
+	<_sg> <copy src="io()" trait="_HSF+StkPrmG"/> </_sg>
+	<_sb> <copy src="io()" trait="_HSF+StkPrmB"/> </_sb>
+	<_sa> <copy src="io()" trait="_HSF+StkPrmAlpha"/> </_sa>
+	<_ssh> <copy src="io()" trait="_HSF+StkPrmShadow"/> </_ssh>
+	<_sio> <copy src="io()" trait="_HSF+StkPrmIconsOff"/> </_sio>
+	<_pkx> <copy src="sibling(HSF_PvPrK)" trait="x"/> <sub src="me()" trait="x"/> </_pkx>
+	<_pky> <copy src="sibling(HSF_PvPrK)" trait="y"/> <sub src="me()" trait="y"/> </_pky>
+	<_pnx> <copy src="sibling(HSF_PvPrN)" trait="x"/> <sub src="me()" trait="x"/> </_pnx>
+	<_pny> <copy src="sibling(HSF_PvPrN)" trait="y"/> <sub src="me()" trait="y"/> </_pny>
+	<_pix> <copy src="sibling(HSF_PvPrI)" trait="x"/> <sub src="me()" trait="x"/> </_pix>
+	<_piy> <copy src="sibling(HSF_PvPrI)" trait="y"/> <sub src="me()" trait="y"/> </_piy>
+	<rect name="K">
+		<include src="FORESKIN\text_box.xml"/>
+		<justify> &center; </justify>
+		<_glow> &true; </_glow>
+		<visible> &true; </visible>
+		<target> &false; </target>
+		<_box_visible> &false; </_box_visible>
+		<_x> 160 </_x>
+		<_y> -50 </_y>
+		<_verbuf> 10 </_verbuf>
+		<_line_alpha> 255 </_line_alpha>
+		<_xbox_button> &xbuttona; </_xbox_button>
+		<_PCButtonText>E)</_PCButtonText>
+		<_button_placement> &left; </_button_placement>
+		<string>Take</string>
+	</rect>
+	<rect name="N">
+		<justify> &center; </justify>
+		<font> 7 </font>
+		<string>Sample Item</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 160 </x>
+		<y> -23 </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+	<rect name="I">
+		<justify> &center; </justify>
+		<font> 7 </font>
+		<string>VAL  4      WG  0.75</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 160 </x>
+		<y> 60 </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+</rect>
+<!-- where the prompt's parts are (set by Preview.gek, read by the sample above and by the editor's drag) -->
+<rect name="HSF_PvPrK"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
+<rect name="HSF_PvPrN"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
+<rect name="HSF_PvPrI"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
+
+<rect name="HSF_PvMsg">
+	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<systemcolor> &hudmain; </systemcolor>
+	<_sk> 1 </_sk>
+	<_sfo> <copy src="io()" trait="_HSF+StkMsgFontOn"/> </_sfo>
+	<_sf> <copy src="io()" trait="_HSF+StkMsgFont"/> </_sf>
+	<_sz> <copy src="io()" trait="_HSF+StkMsgZoom"/> </_sz>
+	<_sco> <copy src="io()" trait="_HSF+StkMsgColOn"/> </_sco>
+	<_sr> <copy src="io()" trait="_HSF+StkMsgR"/> </_sr>
+	<_sg> <copy src="io()" trait="_HSF+StkMsgG"/> </_sg>
+	<_sb> <copy src="io()" trait="_HSF+StkMsgB"/> </_sb>
+	<_sa> <copy src="io()" trait="_HSF+StkMsgAlpha"/> </_sa>
+	<_ssh> <copy src="io()" trait="_HSF+StkMsgShadow"/> </_ssh>
+	<_sio> <copy src="io()" trait="_HSF+StkMsgIconsOff"/> </_sio>
+	<rect name="I1">
+		<filename> Interface\Icons\Mood\glow_messages_happy.dds </filename>
+		<texatlas> Interface\InterfaceShared.tai </texatlas>
+		<zoom> &scale; </zoom>
+		<width> 160 </width>
+		<height> 160 </height>
+		<x> 0 </x>
+		<y> -25 </y>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<_ik> 1 </_ik>
+		<include src="FORESKIN\StockImage.xml"/>
+	</rect>
+	<rect name="L1">
+		<justify> &left; </justify>
+		<font> 7 </font>
+		<string>Sample message - Stimpak added</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 130 </x>
+		<y> 5 </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+</rect>
+
+<rect name="HSF_PvQst">
+	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<systemcolor> &hudmain; </systemcolor>
+	<_sk> 1 </_sk>
+	<_sfo> <copy src="io()" trait="_HSF+StkQstFontOn"/> </_sfo>
+	<_sf> <copy src="io()" trait="_HSF+StkQstFont"/> </_sf>
+	<_sz> <copy src="io()" trait="_HSF+StkQstZoom"/> </_sz>
+	<_sco> <copy src="io()" trait="_HSF+StkQstColOn"/> </_sco>
+	<_sr> <copy src="io()" trait="_HSF+StkQstR"/> </_sr>
+	<_sg> <copy src="io()" trait="_HSF+StkQstG"/> </_sg>
+	<_sb> <copy src="io()" trait="_HSF+StkQstB"/> </_sb>
+	<_sa> <copy src="io()" trait="_HSF+StkQstAlpha"/> </_sa>
+	<_ssh> <copy src="io()" trait="_HSF+StkQstShadow"/> </_ssh>
+	<_sio> <copy src="io()" trait="_HSF+StkQstIconsOff"/> </_sio>
+	<!-- objectives as the game lists them: a checkbox (filled when done) and a line; each line sits under the one above -->
+	<rect name="C1">
+		<filename> Interface\Shared\Marker\glow_square_filled_small.dds </filename>
+		<texatlas> Interface\InterfaceShared.tai </texatlas>
+		<width> 26 </width>
+		<height> 26 </height>
+		<x> 15 </x>
+		<y> <copy src="sibling(L1)" trait="y"/> <add> -5 </add> </y>
+		<zoom> 100 </zoom>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<include src="FORESKIN\StockImage.xml"/>
+	</rect>
+	<rect name="L1">
+		<justify> &left; </justify>
+		<font> 7 </font>
+		<string>Talk to the sample character</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 40 </x>
+		<y> 40 </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+	<rect name="C2">
+		<filename> Interface\Shared\Marker\glow_square_small.dds </filename>
+		<texatlas> Interface\InterfaceShared.tai </texatlas>
+		<width> 16 </width>
+		<height> 16 </height>
+		<x> 20 </x>
+		<y> <copy src="sibling(L2)" trait="y"/> <add> -6 </add> </y>
+		<zoom> 100 </zoom>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<include src="FORESKIN\StockImage.xml"/>
+	</rect>
+	<rect name="L2">
+		<justify> &left; </justify>
+		<font> 7 </font>
+		<string>Find the sample item in the old water tower</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 40 </x>
+		<y> <copy src="sibling(L1)" trait="y"/> <add src="sibling(L1)" trait="height"/> <add> 4 </add> </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+	<rect name="C3">
+		<filename> Interface\Shared\Marker\glow_square_small.dds </filename>
+		<texatlas> Interface\InterfaceShared.tai </texatlas>
+		<width> 16 </width>
+		<height> 16 </height>
+		<x> 20 </x>
+		<y> <copy src="sibling(L3)" trait="y"/> <add> -6 </add> </y>
+		<zoom> 100 </zoom>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<include src="FORESKIN\StockImage.xml"/>
+	</rect>
+	<rect name="L3">
+		<justify> &left; </justify>
+		<font> 7 </font>
+		<string>(Optional) Sample a much longer objective, to see how far the quest text reaches</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 40 </x>
+		<y> <copy src="sibling(L2)" trait="y"/> <add src="sibling(L2)" trait="height"/> <add> 4 </add> </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+	<rect name="C4">
+		<filename> Interface\Shared\Marker\glow_square_small.dds </filename>
+		<texatlas> Interface\InterfaceShared.tai </texatlas>
+		<width> 16 </width>
+		<height> 16 </height>
+		<x> 20 </x>
+		<y> <copy src="sibling(L4)" trait="y"/> <add> -6 </add> </y>
+		<zoom> 100 </zoom>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<include src="FORESKIN\StockImage.xml"/>
+	</rect>
+	<rect name="L4">
+		<justify> &left; </justify>
+		<font> 7 </font>
+		<string>Return to the sample town</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 40 </x>
+		<y> <copy src="sibling(L3)" trait="y"/> <add src="sibling(L3)" trait="height"/> <add> 4 </add> </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+	<!-- the quest line under them (quest added / completed) -->
+	<rect name="L5">
+		<justify> &left; </justify>
+		<font> 7 </font>
+		<string>QUEST COMPLETED  A SAMPLE QUEST WITH A LONG NAME</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 40 </x>
+		<y> <copy src="sibling(L4)" trait="y"/> <add src="sibling(L4)" trait="height"/> <add> 14 </add> </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+</rect>
+
+<rect name="HSF_PvSub">
+	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<systemcolor> &hudmain; </systemcolor>
+	<_sk> 1 </_sk>
+	<_sfo> <copy src="io()" trait="_HSF+StkSubFontOn"/> </_sfo>
+	<_sf> <copy src="io()" trait="_HSF+StkSubFont"/> </_sf>
+	<_sz> <copy src="io()" trait="_HSF+StkSubZoom"/> </_sz>
+	<_sco> <copy src="io()" trait="_HSF+StkSubColOn"/> </_sco>
+	<_sr> <copy src="io()" trait="_HSF+StkSubR"/> </_sr>
+	<_sg> <copy src="io()" trait="_HSF+StkSubG"/> </_sg>
+	<_sb> <copy src="io()" trait="_HSF+StkSubB"/> </_sb>
+	<_sa> <copy src="io()" trait="_HSF+StkSubAlpha"/> </_sa>
+	<_ssh> <copy src="io()" trait="_HSF+StkSubShadow"/> </_ssh>
+	<_sio> <copy src="io()" trait="_HSF+StkSubIconsOff"/> </_sio>
+	<rect name="L1">
+		<justify> &center; </justify>
+		<font> 7 </font>
+		<wrapwidth> 800 </wrapwidth>
+		<string>Sample subtitle - patrolling the Mojave almost makes you wish for a nuclear winter.</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 400 </x>
+		<y> 0 </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+</rect>
+
+<rect name="HSF_PvLoc">
+	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<systemcolor> &hudmain; </systemcolor>
+	<_sk> 1 </_sk>
+	<_sfo> <copy src="io()" trait="_HSF+StkLocFontOn"/> </_sfo>
+	<_sf> <copy src="io()" trait="_HSF+StkLocFont"/> </_sf>
+	<_sz> <copy src="io()" trait="_HSF+StkLocZoom"/> </_sz>
+	<_sco> <copy src="io()" trait="_HSF+StkLocColOn"/> </_sco>
+	<_sr> <copy src="io()" trait="_HSF+StkLocR"/> </_sr>
+	<_sg> <copy src="io()" trait="_HSF+StkLocG"/> </_sg>
+	<_sb> <copy src="io()" trait="_HSF+StkLocB"/> </_sb>
+	<_sa> <copy src="io()" trait="_HSF+StkLocAlpha"/> </_sa>
+	<_ssh> <copy src="io()" trait="_HSF+StkLocShadow"/> </_ssh>
+	<_sio> <copy src="io()" trait="_HSF+StkLocIconsOff"/> </_sio>
+	<rect name="L1">
+		<justify> &left; </justify>
+		<font> 7 </font>
+		<string>Sample Location</string>
+		<alpha> 255 </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> 0 </x>
+		<y> 42 </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
+</rect>
+
+<!-- hotkeys: the game's own hot-key wheel (HotKeys.xml layout, 320 x 300): seven slots built from HotKey.xml and the
+     ammo-swap icon in the second place; slot 1 shows the selection box like a picked hotkey -->
+<rect name="HSF_PvHk">
+	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<systemcolor> &hudmain; </systemcolor>
+	<rect name="W">
+		<locus> &true; </locus>
+		<width> 320 </width>
+		<height> 300 </height>
+		<_SelectedHotkey> 0 </_SelectedHotkey>
+		<rect name="K0">
+			<include src="FORESKIN\HotKey.xml"/>
+			<_HotKeyNumber> 0 </_HotKeyNumber>
+			<x> 0 </x>
+			<y> 0 </y>
+		</rect>
+		<rect name="K2">
+			<include src="FORESKIN\HotKey.xml"/>
+			<_HotKeyNumber> 2 </_HotKeyNumber>
+			<x> 260 </x>
+			<y> 0 </y>
+		</rect>
+		<rect name="K3">
+			<include src="FORESKIN\HotKey.xml"/>
+			<_HotKeyNumber> 3 </_HotKeyNumber>
+			<x> 0 </x>
+			<y> 120 </y>
+		</rect>
+		<rect name="K4">
+			<include src="FORESKIN\HotKey.xml"/>
+			<_HotKeyNumber> 4 </_HotKeyNumber>
+			<x> 260 </x>
+			<y> 120 </y>
+		</rect>
+		<rect name="K5">
+			<include src="FORESKIN\HotKey.xml"/>
+			<_HotKeyNumber> 5 </_HotKeyNumber>
+			<x> 0 </x>
+			<y> 240 </y>
+		</rect>
+		<rect name="K6">
+			<include src="FORESKIN\HotKey.xml"/>
+			<_HotKeyNumber> 6 </_HotKeyNumber>
+			<x> 130 </x>
+			<y> 240 </y>
+		</rect>
+		<rect name="K7">
+			<include src="FORESKIN\HotKey.xml"/>
+			<_HotKeyNumber> 7 </_HotKeyNumber>
+			<x> 260 </x>
+			<y> 240 </y>
+		</rect>
+		<image name="IM_AmmoSwap">
+			<filename> interface\icons\typeicons\hot_keys_icon_ammoswap.dds </filename>
+			<zoom> &scale; </zoom>
+			<width> 50 </width>
+			<height> 50 </height>
+			<x> 135 </x>
+			<y> 5 </y>
+			<systemcolor> <copy> 1 </copy> <onlyifnot src="io()" trait="_HSF+StkHkColOn"/> </systemcolor>
+			<red> <copy src="io()" trait="_HSF+StkHkR"/> </red>
+			<green> <copy src="io()" trait="_HSF+StkHkG"/> </green>
+			<blue> <copy src="io()" trait="_HSF+StkHkB"/> </blue>
+			<alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkHkAlpha"/> </alpha>
+		</image>
+	</rect>
+</rect>
+
+<rect name="HSF_PvRet">
+	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<systemcolor> &hudmain; </systemcolor>
+	<image name="R">
+		<filename> Interface\HUD\glow_crosshair.dds </filename>
+		<texatlas> Interface\InterfaceShared.tai </texatlas>
+		<width> 64 </width>
+		<height> 64 </height>
+		<zoom> <copy src="io()" trait="_HSF+StkRetZoom"/> </zoom>
+		<x> <copy> 1 </copy> <sub> <copy src="io()" trait="_HSF+StkRetZoom"/> <div> 100 </div> </sub> <mul> 32 </mul> <add> 2 </add> </x>
+		<y> <copy> 1 </copy> <sub> <copy src="io()" trait="_HSF+StkRetZoom"/> <div> 100 </div> </sub> <mul> 32 </mul> <add> 9 </add> </y>
+		<visible> <copy src="io()" trait="_HSF+StkRetTexOn"/> <eq> 0 </eq> </visible>
+		<systemcolor> <copy src="parent()" trait="systemcolor"/> <onlyifnot src="io()" trait="_HSF+StkRetColOn"/> </systemcolor>
+		<red> <copy src="io()" trait="_HSF+StkRetR"/> </red>
+		<green> <copy src="io()" trait="_HSF+StkRetG"/> </green>
+		<blue> <copy src="io()" trait="_HSF+StkRetB"/> </blue>
+		<alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkRetAlpha"/> </alpha>
+	</image>
+	<image name="RC">
+		<filename> <copy src="io()" trait="_HSF+StkRetTex"/> </filename>
+		<width> 64 </width>
+		<height> 64 </height>
+		<zoom> <copy src="io()" trait="_HSF+StkRetZoom"/> </zoom>
+		<x> <copy> 1 </copy> <sub> <copy src="io()" trait="_HSF+StkRetZoom"/> <div> 100 </div> </sub> <mul> 32 </mul> <add> 2 </add> </x>
+		<y> <copy> 1 </copy> <sub> <copy src="io()" trait="_HSF+StkRetZoom"/> <div> 100 </div> </sub> <mul> 32 </mul> <add> 9 </add> </y>
+		<visible> <copy src="io()" trait="_HSF+StkRetTexOn"/> </visible>
+		<systemcolor> <copy src="parent()" trait="systemcolor"/> <onlyifnot src="io()" trait="_HSF+StkRetColOn"/> </systemcolor>
+		<red> <copy src="io()" trait="_HSF+StkRetR"/> </red>
+		<green> <copy src="io()" trait="_HSF+StkRetG"/> </green>
+		<blue> <copy src="io()" trait="_HSF+StkRetB"/> </blue>
+		<alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkRetAlpha"/> </alpha>
+	</image>
+</rect>
+
+<rect name="HSF_PvHit">
+	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<systemcolor> &hudalt; </systemcolor>
+	<!-- _a: 0..1 pulse set by Preview.gek (flash in, fade out, pause) so it looks like getting hit -->
+	<_a> 1 </_a>
+	<image name="H">
+		<filename> Interface\HUD\HitGradientLeft.dds </filename>
+		<width> 30 </width>
+		<height> 180 </height>
+		<x> 0 </x>
+		<y> 0 </y>
+		<brightness> 200 </brightness>
+		<systemcolor> <copy src="parent()" trait="systemcolor"/> <onlyifnot src="io()" trait="_HSF+StkHitColOn"/> </systemcolor>
+		<red> <copy src="io()" trait="_HSF+StkHitR"/> </red>
+		<green> <copy src="io()" trait="_HSF+StkHitG"/> </green>
+		<blue> <copy src="io()" trait="_HSF+StkHitB"/> </blue>
+		<alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkHitAlpha"/> <mul src="parent()" trait="_a"/> </alpha>
+	</image>
+	<text name="L">
+		<string> Hit indicator </string>
+		<x> 0 </x>
+		<y> 186 </y>
+		<font> 1 </font>
+		<zoom> 50 </zoom>
+		<systemcolor> &hudmain; </systemcolor>
+		<alpha> 150 </alpha>
+	</text>
+</rect>
+<!-- drag state of the samples (EditPv.gek): _s = the one being dragged + 1 (0 = none), _gx / _gy = the cursor when it
+     was grabbed, _dx / _dy = the move so far (HUD units, Preview.gek adds it) -->
+<rect name="HSF_PvEd">
+	<visible> 0 </visible>
+	<_s> 0 </_s>
+	<_gx> 0 </_gx>
+	<_gy> 0 </_gy>
+	<_dx> 0 </_dx>
+	<_dy> 0 </_dy>
+	<_bx> 0 </_bx>
+	<_by> 0 </_by>
+</rect>

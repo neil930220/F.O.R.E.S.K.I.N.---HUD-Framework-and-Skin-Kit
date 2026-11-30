@@ -1,0 +1,79 @@
+Begin Function {}
+
+	Ref rHSFFn
+	Int iHSFKey
+	Int iHSFNow
+	Int iHSFShift
+	Float fHSFWas
+	Float fHSFEdit
+	Float fHSFPc
+
+	Set iHSFKey to GetUIFloat "HUDMainMenu/_HSF+SysPeekKey"
+	Set iHSFNow to 0
+	If iHSFKey > 0
+		Set iHSFNow to IsKeyPressed iHSFKey
+	EndIf
+	Set fHSFWas to GetUIFloat "HUDMainMenu/_HSF+SysPeek"
+	If iHSFNow != fHSFWas
+		SetUIFloat "HUDMainMenu/_HSF+SysPeek" iHSFNow
+	EndIf
+
+	; the editor's freeze still on outside edit mode (editing ended some other way): give everything back
+	Set fHSFEdit to GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFEdit != 1
+		Let fHSFPc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pc"
+		If fHSFPc > 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: freeze left on outside edit mode - undone"
+			rHSFFn = CompileScript "FORESKIN\EditEnd.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 0
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pc" 0
+		EndIf
+	EndIf
+
+	Set iHSFKey to GetUIFloat "HUDMainMenu/_HSF+SysReloadKey"
+	If iHSFKey < 1
+		Return
+	EndIf
+	Set iHSFNow to IsKeyPressed iHSFKey
+	Set fHSFWas to GetUIFloat "HUDMainMenu/_HSF+SysKeyHeld"
+	Set fHSFEdit to GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If iHSFNow != fHSFWas
+		SetUIFloat "HUDMainMenu/_HSF+SysKeyHeld" iHSFNow
+		If iHSFNow == 1
+			Set iHSFShift to 0
+			If IsKeyPressed 42 2
+				Set iHSFShift to 1
+			ElseIf IsKeyPressed 54 2
+				Set iHSFShift to 1
+			ElseIf IsKeyPressed 42
+				Set iHSFShift to 1
+			ElseIf IsKeyPressed 54
+				Set iHSFShift to 1
+			EndIf
+			If fHSFEdit == 1
+				rHSFFn = CompileScript "FORESKIN\EditEnd.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn 1
+				EndIf
+				Set fHSFEdit to 0
+			ElseIf iHSFShift == 1
+				rHSFFn = CompileScript "FORESKIN\EditStart.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				Else
+					MessageEx "FORESKIN: EditStart.gek did not compile"
+				EndIf
+				Set fHSFEdit to 0
+			Else
+				Set fHSFWas to GetUIFloat "HUDMainMenu/_HSF+SysHasDLL"
+				If fHSFWas == 1
+					SetUIFloat "HUDMainMenu/_HSF+SysReread" 1
+				Else
+					MessageEx "FORESKIN: the editor DLL is not loaded - restart the game to apply skin.ini"
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+End

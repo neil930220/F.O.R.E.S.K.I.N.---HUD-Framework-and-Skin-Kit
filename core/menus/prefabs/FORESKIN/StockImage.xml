@@ -1,0 +1,47 @@
+<!-- FORESKIN\StockImage.xml : included by stock picture templates that HSF turned into rects (message icon and
+     bracket, quest checkboxes). The game writes filename, x, y, alpha and visible into the rect; HSF_I draws the
+     picture with the look of the part (container = grandparent, see StockText.xml). _ik = 1 on the rect marks an
+     icon that the part's Icons = 0 (_sio = 1 on the container) hides. -->
+<image name="HSF_I">
+	<visible>
+		<copy src="grandparent()" trait="_HSFHide"/> <eq> 0 </eq>
+		<and>
+			<copy src="parent()" trait="_ik"/>
+			<mul src="grandparent()" trait="_sio"/>
+			<eq> 0 </eq>
+		</and>
+	</visible>
+	<filename> <copy src="parent()" trait="filename"/> </filename>
+	<texatlas> <copy src="parent()" trait="texatlas"/> </texatlas>
+	<width> <copy src="parent()" trait="width"/> </width>
+	<height> <copy src="parent()" trait="height"/> </height>
+	<zoom> <copy src="parent()" trait="zoom"/> </zoom>
+	<brightness> <copy src="parent()" trait="brightness"/> </brightness>
+	<_pc>
+		<copy src="parent()" trait="systemcolor"/>
+		<add>
+			<copy src="grandparent()" trait="systemcolor"/>
+			<onlyifnot src="parent()" trait="systemcolor"/>
+		</add>
+	</_pc>
+	<_cu>
+		<copy src="grandparent()" trait="_sco"/>
+		<and> <copy src="me()" trait="_pc"/> <neq> 2 </neq> </and>
+	</_cu>
+	<systemcolor> <copy src="me()" trait="_pc"/> <onlyifnot src="me()" trait="_cu"/> </systemcolor>
+	<red> <copy src="grandparent()" trait="_sr"/> </red>
+	<green> <copy src="grandparent()" trait="_sg"/> </green>
+	<blue> <copy src="grandparent()" trait="_sb"/> </blue>
+	<alpha>
+		<copy src="parent()" trait="alpha"/>
+		<mul>
+			<copy src="grandparent()" trait="_sa"/>
+			<add>
+				<copy> 1 </copy>
+				<onlyifnot src="grandparent()" trait="_sk"/>
+			</add>
+		</mul>
+	</alpha>
+	<x> 0 </x>
+	<y> 0 </y>
+</image>

@@ -1,0 +1,3646 @@
+// HSFEditor - the HSF skin editor as an NVSE plugin with a Dear ImGui window.
+// The HUD itself stays bethXML; this DLL draws the editor and writes skin.ini.
+// Round 2: editable fields, line-preserving writes, undo / revert, HUD drag hand-off, selection sync,
+// keyboard input (game keys blocked while typing), hover help.
+// Round 3: no rebuilds. The HUD is built once per game session; every change that can be shown live is
+// written to traits on the widget tiles (Frame.gek / VisXml.gek), the rest is saved and needs a restart.
+#include <windows.h>
+#include <d3d9.h>
+#include <cstdio>
+#include <cstdarg>
+#include <cstring>
+#include <cmath>
+#include <string>
+#include <vector>
+#include <map>
+#include <set>
+#include <algorithm>
+
+#include "imgui.h"
+#include "imgui_impl_dx9.h"
+#include "nvse_min.h"
+#include "skin.h"
+#include "font_cousine.inc"
+
+#define HSF_EDITOR_VERSION "1.0.0"
+
+// ---------------------------------------------------------------- log
+static FILE *g_log = nullptr;
+
+static void Log(const char *fmt, ...)
+{
+	if (!g_log) return;
+	SYSTEMTIME t;
+	GetLocalTime(&t);
+	fprintf(g_log, "[%02d:%02d:%02d.%03d] ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
+	va_list a;
+	va_start(a, fmt);
+	vfprintf(g_log, fmt, a);
+	va_end(a);
+	fputc('\n', g_log);
+	fflush(g_log);
+}
+
+// ---------------------------------------------------------------- game access (FNV 1.4.0.525)
+static void *Player() { return *(void **)0x11DEA3C; }
+static uint8_t *InterfaceMgr() { return *(uint8_t **)0x11D8A80; }	// cursorX +0x38, cursorY +0x40 (pixels)
+
+static IDirect3DDevice9 *GameDevice()
+{
+	uintptr_t renderer = *(uintptr_t *)0x11F4748;	// NiDX9Renderer
+	if (!renderer) return nullptr;
+	return *(IDirect3DDevice9 **)(renderer + 0x288);
+}
+
+// ---------------------------------------------------------------- state
+static PluginHandle				g_handle = 0;
+static NVSEMessagingInterface	*g_msg = nullptr;
+static NVSEScriptInterface		*g_script = nullptr;
+static std::string				g_root;
+
+struct Bridge
+{
+	void *exEditing = nullptr, *exSel = nullptr, *exDragReq = nullptr, *exDragDX = nullptr, *exDragDY = nullptr, *exDragWho = nullptr;
+	void *scCapOn = nullptr, *scCapOff = nullptr, *scReload = nullptr, *scHasDLL = nullptr, *scDragDone = nullptr;
+	void *scKeysOff = nullptr, *scKeysOn = nullptr;
+	void *scShowAllOn = nullptr, *scShowAllOff = nullptr;
+	void *exHudR = nullptr, *exHudG = nullptr, *exHudB = nullptr;
+	void *exStkReq = nullptr, *exStkWho = nullptr, *exStkDX = nullptr, *exStkDY = nullptr, *scStkDone = nullptr, *scStkClear = nullptr;
+} g_br;
+static bool g_stkDragClear = false;	// a stock sample was dropped: clear its drag offset once StockStyle has run
+
+static bool g_editing = false;
+static bool g_paused = false;	// a game menu is open over the editor (EditTick sets HSFEd/_pm): panel hidden
+static bool g_wantCapture = false;
+static bool g_capSent = false;
+static bool g_wantText = false;
+static bool g_keysOff = false;
+static bool g_applyAll = false;			// push every widget's live traits (F11, Re-read, undo, revert)
+static std::set<int> g_applyWidgets;		// push these widgets and everything inside them
+static bool g_listDirty = false;			// rebuild g_widgets from g_skin - in the main loop, never while drawing
+static bool g_restartDirty = false;
+static bool g_rereadRequested = false;
+static bool g_revertRequested = false;
+static int g_peekKeyPush = -1;
+static bool g_stockPush = false;	// a [Stock.*] key changed: run StockStyle.gek (ProcessLive)
+static bool IsStockSection(const std::string &s) { return s.size() > 6 && _strnicmp(s.c_str(), "Stock.", 6) == 0; }
+static int g_guides = -1;	// [General] Guides: guide lines on the screen while editing (0 off, 2 centre, 3 thirds, 4 quarters, 8 eighths); -1 = not read yet
+static double g_snapPush = -1, g_gridPush = -1;	// Snap / Grid changed on the Settings page: push to HSFEd/_sn, _sg
+static std::string g_switchTo;	// Skins page: switch to this skin folder (done in ProcessLive)
+static std::vector<std::string> g_restart;	// "Widget: Key" changes that only a restart shows
+static unsigned g_loopCount = 0;
+static double g_lastChanSel = -2;
+static bool g_showAll = true;
+static bool g_showAllSent = true;
+static int g_watchSel = -100;
+static void *g_watchExpr = nullptr;
+static double g_selOnScreen = -1;
+static const char *kWatchChans[] = {"WpnIsOut", "StInCombat", "StIsSneaking", "StIsAiming", "StIsInPowerArmor",
+	"HPRecent", "APRecent", "AmmoRecent", "RadRecent", "SysPeek"};
+static const int kWatchCount = sizeof(kWatchChans) / sizeof(kWatchChans[0]);
+static void *g_chanExpr[16];
+static double g_chanVal[16];
+static void *g_valueExpr = nullptr, *g_parentExpr = nullptr, *g_vrExpr = nullptr;
+static double g_valueVal = -999, g_parentVis = -999, g_vrNow = 0;
+
+static bool g_imgui = false;
+static bool g_devObjs = false;
+static float g_scale = 1.0f;
+static LARGE_INTEGER g_freq, g_last;
+static unsigned g_frames = 0;
+static unsigned g_chars = 0, g_keys = 0;
+static bool g_prevKey[256];
+static bool g_resetKeys = true;
+
+static SkinFile					g_skin;
+static std::vector<WidgetInfo>	g_widgets;
+static int						g_sel = -1;
+static std::string				g_skinName;
+static std::string				g_skinError;
+static std::string				g_original;			// skin.ini as it was when the editor opened
+static std::vector<std::vector<IniLine>> g_undo;
+static std::string				g_status;
+static std::string				g_help;
+
+static HWND		g_hwnd = nullptr;
+static WNDPROC	g_origWndProc = nullptr;
+static bool		g_wndUnicode = false;
+
+static const ImVec4 kAmber(0.86f, 0.64f, 0.25f, 1.0f);
+
+// ---------------------------------------------------------------- skin
+static void LoadSkin()
+{
+	std::string hsfIni = g_root + "Data\\Config\\FORESKIN\\FORESKIN.ini";
+	g_skinName = ReadIniValue(hsfIni, "General", "Skin");
+	if (g_skinName.empty()) g_skinName = "Vanilla";
+	std::string path = g_root + "Data\\Config\\FORESKIN\\Skins\\" + g_skinName + "\\skin.ini";
+	g_skinError.clear();
+	if (!g_skin.Load(path))
+	{
+		g_widgets.clear();
+		g_skinError = "Cannot open " + path;
+		Log("skin: cannot open %s", path.c_str());
+		return;
+	}
+	g_skin.BuildWidgets(g_widgets);
+	if (g_sel >= (int)g_widgets.size()) g_sel = -1;
+}
+
+static void CommitChange(const std::string &what)
+{
+	std::string err;
+	if (!g_skin.Save(err))
+	{
+		g_status = err;
+		Log("%s", err.c_str());
+		return;
+	}
+	g_status = what;
+	Log("saved: %s", what.c_str());
+	g_listDirty = true;
+	g_restartDirty = true;
+}
+
+static void QueueColour(const std::string &section, const std::string &key);
+static void QueueLayout(const std::string &section, const std::string &key);
+
+static void QueueSection(const std::string &section)
+{
+	for (int i = 0; i < (int)g_widgets.size(); i++)
+		if (IniEquals(g_widgets[i].name, section))
+		{
+			g_applyWidgets.insert(i);
+			return;
+		}
+}
+
+static void SetKey(const std::string &section, const std::string &key, const std::string &value)
+{
+	if (g_skin.Get(section, key) == value) return;
+	g_undo.push_back(g_skin.lines);
+	if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+	g_skin.Set(section, key, value);
+	CommitChange(section + ": " + key + " = " + value);
+	if (IsStockSection(section)) g_stockPush = true;
+	QueueSection(section);
+	QueueColour(section, key);
+	QueueLayout(section, key);
+}
+
+static void SetKeys(const std::string &section, const std::vector<std::pair<std::string, std::string>> &kv, const std::string &what)
+{
+	bool change = false;
+	for (auto &p : kv)
+		if (g_skin.Get(section, p.first) != p.second) change = true;
+	if (!change) return;
+	g_undo.push_back(g_skin.lines);
+	if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+	for (auto &p : kv)
+		if (g_skin.Get(section, p.first) != p.second) g_skin.Set(section, p.first, p.second);
+	CommitChange(section + ": " + what);
+	if (IsStockSection(section)) g_stockPush = true;
+	QueueSection(section);
+}
+
+static void Undo()
+{
+	if (g_undo.empty()) return;
+	g_skin.lines = g_undo.back();
+	g_undo.pop_back();
+	CommitChange("undo");
+	g_applyAll = true;
+}
+
+static void Revert()
+{
+	if (!g_original.empty()) g_revertRequested = true;
+}
+
+static std::string FormatNumber(double v)
+{
+	char buf[64];
+	if (fabs(v - floor(v + 0.5)) < 0.0001)
+		snprintf(buf, sizeof(buf), "%.0f", floor(v + 0.5));
+	else
+		snprintf(buf, sizeof(buf), "%g", v);
+	return buf;
+}
+
+// ---------------------------------------------------------------- script bridge
+static bool RunScript(void *script)
+{
+	if (!script || !g_script) return false;
+	NVSEElement res = {};
+	return g_script->CallFunction(script, Player(), nullptr, &res, 0);
+}
+
+static double ReadNumber(void *expr, double fallback)
+{
+	if (!expr || !g_script) return fallback;
+	NVSEElement res = {};
+	if (g_script->CallFunction(expr, Player(), nullptr, &res, 0) && res.type == 1) return res.num;
+	return fallback;
+}
+
+static void *Snippet(const char *body)
+{
+	std::string text = std::string("Begin Function {}\n") + body + "\tSetFunctionValue 1\nEnd\n";
+	return g_script->CompileScript(text.c_str());
+}
+
+static void CompileBridge()
+{
+	if (!g_script || !g_script->CompileExpression || !g_script->CompileScript)
+	{
+		Log("NVSE script interface missing - editor cannot see the HUD state");
+		return;
+	}
+	g_br.exEditing = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysIsEditing\"");
+	g_br.exSel = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysEditSel\"");
+	g_br.exDragReq = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysDragReq\"");
+	g_br.exDragDX = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysDragDX\"");
+	g_br.exDragDY = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysDragDY\"");
+	g_br.exDragWho = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysDragWho\"");
+	g_br.scCapOn = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysEdCapture\" 1\n");
+	g_br.scCapOff = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysEdCapture\" 0\n");
+	g_br.scHasDLL = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysHasDLL\" 1\n");
+	for (int i = 0; i < kWatchCount; i++)
+	{
+		std::string e = std::string("GetUIFloat \"HUDMainMenu/_HSF+") + kWatchChans[i] + "\"";
+		g_chanExpr[i] = g_script->CompileExpression(e.c_str());
+	}
+	g_br.scShowAllOn = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysShowAll\" 1\n");
+	g_br.scShowAllOff = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysShowAll\" 0\n");
+	g_br.exHudR = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+HudR\"");
+	g_br.exHudG = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+HudG\"");
+	g_br.exHudB = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+HudB\"");
+	g_br.scDragDone = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysDragReq\" 0\n");
+	g_br.exStkReq = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysStkDragReq\"");
+	g_br.exStkWho = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysStkDragWho\"");
+	g_br.exStkDX = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysStkDragDX\"");
+	g_br.exStkDY = g_script->CompileExpression("GetUIFloat \"HUDMainMenu/_HSF+SysStkDragDY\"");
+	g_br.scStkDone = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysStkDragReq\" 0\n");
+	g_br.scStkClear = Snippet("\tSetUIFloat \"HUDMainMenu/HSF_Root/HSF_PvEd/_dx\" 0\n\tSetUIFloat \"HUDMainMenu/HSF_Root/HSF_PvEd/_dy\" 0\n");
+	g_br.scKeysOff = Snippet(
+		"\tint iHSFK\n"
+		"\tstring_var sHSFL\n"
+		"\tlet sHSFL := \"|\"\n"
+		"\tlet iHSFK := 1\n"
+		"\twhile iHSFK < 221\n"
+		"\t\tif eval (IsKeyDisabled iHSFK) == 0\n"
+		"\t\t\tDisableKey iHSFK 1\n"
+		"\t\t\tlet sHSFL += $iHSFK + \",\"\n"
+		"\t\tendif\n"
+		"\t\tlet iHSFK += 1\n"
+		"\tloop\n"
+		"\tSetUIString \"HUDMainMenu/_HSF+SysKeysOff\" (sHSFL)\n");
+	g_br.scKeysOn = Snippet(
+		"\tint iHSFK\n"
+		"\tstring_var sHSFL\n"
+		"\tstring_var sHSFV\n"
+		"\tarray_var aHSFP\n"
+		"\tarray_var aHSFE\n"
+		"\tlet sHSFL := GetUIString \"HUDMainMenu/_HSF+SysKeysOff\"\n"
+		"\tif eval (Sv_Length sHSFL) > 1\n"
+		"\t\tlet aHSFP := Sv_Split (sHSFL[1:-1]) \",\"\n"
+		"\t\tforeach aHSFE <- aHSFP\n"
+		"\t\t\tlet sHSFV := aHSFE[\"value\"]\n"
+		"\t\t\tif eval (Sv_Length sHSFV) > 0\n"
+		"\t\t\t\tlet iHSFK := ToNumber sHSFV\n"
+		"\t\t\t\tEnableKey iHSFK 1\n"
+		"\t\t\tendif\n"
+		"\t\tloop\n"
+		"\tendif\n"
+		"\tSetUIString \"HUDMainMenu/_HSF+SysKeysOff\" \"|\"\n");
+	Log("bridge: editing %d sel %d drag %d/%d/%d/%d, capture %d/%d, (no reload) %d, dll flag %d, drag done %d, keys %d/%d",
+		g_br.exEditing != nullptr, g_br.exSel != nullptr, g_br.exDragReq != nullptr, g_br.exDragDX != nullptr,
+		g_br.exDragDY != nullptr, g_br.exDragWho != nullptr, g_br.scCapOn != nullptr, g_br.scCapOff != nullptr,
+		g_br.scReload != nullptr, g_br.scHasDLL != nullptr, g_br.scDragDone != nullptr,
+		g_br.scKeysOff != nullptr, g_br.scKeysOn != nullptr);
+}
+
+static void SetKeysBlocked(bool off)
+{
+	if (off == g_keysOff) return;
+	bool ok = RunScript(off ? g_br.scKeysOff : g_br.scKeysOn);
+	g_keysOff = off;
+	Log("game keys %s (%s)", off ? "blocked for typing" : "given back", ok ? "ok" : "script FAILED");
+}
+
+// ---------------------------------------------------------------- live updates (no rebuilds)
+// Destroying injected tiles while the game runs corrupted memory (crash tests 2026-11-29), so the HUD is built
+// once per game session. Options that can change live are traits on each widget's frame tile:
+//   _ax _ay _px _py anchor / pivot, _ux _uy offset (X / Y as plain numbers, _lx _ly = built that way),
+//   _bx _by _bw _bh the parent's box (_hb = built with a parent), _hd hide delay (ms), _xc HoldTick drives it,
+//   _ri its HoldTick slot, and per chain level L (0 = itself, 1 = parent, ...) _xeL enabled, _xoL has a show
+//   rule, _xsL_k show options, _xhL_k hide options, _xfL 'changed' seconds, _xwL custom formula switch.
+// This file computes the same values as Frame.gek / VisXml.gek and writes them with SetUIFloat.
+static std::vector<std::string> SplitTokens(const std::string &s);
+
+static const std::string kSkinTiles = "HUDMainMenu/HSF_Root/HSF_Skin/";
+static SkinFile g_built;
+static std::vector<WidgetInfo> g_builtWidgets;
+static bool g_builtTaken = false;
+static std::map<std::string, void *> g_exprCache;
+
+static void *CachedExpr(const std::string &text)
+{
+	auto it = g_exprCache.find(text);
+	if (it != g_exprCache.end()) return it->second;
+	void *e = (g_script && g_script->CompileExpression) ? g_script->CompileExpression(text.c_str()) : nullptr;
+	if (!e) Log("could not compile: %s", text.c_str());
+	g_exprCache[text] = e;
+	return e;
+}
+
+static double ReadUi(const std::string &path, double fallback = 0)
+{
+	return ReadNumber(CachedExpr("GetUIFloat \"" + path + "\""), fallback);
+}
+
+static bool UiExists(const std::string &path)
+{
+	return ReadNumber(CachedExpr("IsComponentLoaded \"" + path + "\""), 0) > 0.5;
+}
+
+static std::string TilePath(const std::string &widget) { return kSkinTiles + "HSF_" + widget; }
+
+static std::string ScriptNum(double v)
+{
+	char buf[64];
+	snprintf(buf, sizeof(buf), "%.4f", v);
+	std::string t = buf;
+	if (t.find('.') != std::string::npos)
+	{
+		while (!t.empty() && t.back() == '0') t.pop_back();
+		if (!t.empty() && t.back() == '.') t.pop_back();
+	}
+	if (t == "-0") t = "0";
+	return t;
+}
+
+struct LiveBatch
+{
+	std::vector<std::string> lines;
+	void Num(const std::string &path, double v)
+	{
+		// negative literals are avoided in script arguments (the HSF scripts never use them either)
+		if (v < 0)
+			lines.push_back("\tlet fHSFV := 0 - " + ScriptNum(-v) + "\n\tSetUIFloat \"" + path + "\" fHSFV\n");
+		else
+			lines.push_back("\tSetUIFloat \"" + path + "\" " + ScriptNum(v) + "\n");
+	}
+	void Str(const std::string &path, const std::string &v) { lines.push_back("\tSetUIString \"" + path + "\" \"" + v + "\"\n"); }
+	void Msg(const std::string &v) { lines.push_back("\tMessageEx \"" + v + "\"\n"); }
+	bool Run(const char *what)
+	{
+		if (lines.empty()) return true;
+		bool ok = true;
+		size_t i = 0;
+		unsigned parts = 0, bad = 0;
+		while (i < lines.size())
+		{
+			std::string body = "\tfloat fHSFV\n";
+			unsigned n = 0;
+			while (i < lines.size() && n < 60 && body.size() < 5000)
+			{
+				body += lines[i++];
+				n++;
+			}
+			parts++;
+			void *sc = Snippet(body.c_str());
+			if (!sc || !RunScript(sc))
+			{
+				ok = false;
+				bad++;
+				Log("live: part %u of %s failed (%s)", parts, what, sc ? "run" : "compile");
+			}
+		}
+		Log("live: %s - %u values in %u parts%s", what, (unsigned)lines.size(), parts, ok ? "" : ", SOME FAILED");
+		lines.clear();
+		return ok && bad == 0;
+	}
+};
+
+// ---- the same rules as the scripts
+static const char *kShowTok[9] = {"Weapon", "Combat", "Sneak", "Aim", "NotFull", "HPChanged", "APChanged", "AmmoChanged", "RadChanged"};
+static const char *kHideTok[5] = {"PowerArmor", "Aim", "Sneak", "Combat", "Weapon"};
+
+struct VisVals
+{
+	double e = 1, o = 0, f = 3, w = 0;
+	double chg = 0, bel = 0, belT = 0.5, abv = 0, abvT = 1;	// ShowOn "Changes", ShowBelow / ShowAbove (percent)
+	double s[9] = {};
+	double h[5] = {};
+};
+
+static VisVals VisOf(const SkinFile &f, const std::string &name)
+{
+	VisVals v;
+	if (f.Get(name, "Enabled") == "0") v.e = 0;
+	if (f.Get(name, "Immersive") == "0") return v;	// always shown: the conditions stay in the file, switched off
+	bool full = !f.Get(name, "Value").empty();
+	for (auto &t : SplitTokens(f.Get(name, "ShowOn")))
+	{
+		for (int k = 0; k < 9; k++)
+			if (IniEquals(t, kShowTok[k]) && (k != 4 || full))
+			{
+				v.s[k] = 1;
+				v.o = 1;
+			}
+		if (IniEquals(t, "Changes"))
+		{
+			v.chg = 1;
+			v.o = 1;
+		}
+	}
+	if (full)
+	{
+		std::string b = f.Get(name, "ShowBelow"), a = f.Get(name, "ShowAbove");
+		if (!b.empty())
+		{
+			v.bel = 1;
+			v.belT = atof(b.c_str()) / 100.0;
+			v.o = 1;
+		}
+		if (!a.empty())
+		{
+			v.abv = 1;
+			v.abvT = atof(a.c_str()) / 100.0;
+			v.o = 1;
+		}
+	}
+	if (v.belT >= 1) v.belT = 0.999;
+	if (v.abvT >= 1) v.abvT = 0.999;
+	for (auto &t : SplitTokens(f.Get(name, "HideOn")))
+		for (int k = 0; k < 5; k++)
+			if (IniEquals(t, kHideTok[k])) v.h[k] = 1;
+	std::string cf = f.Get(name, "ChangedFor");
+	double c = cf.empty() ? 0 : atof(cf.c_str());
+	v.f = c > 0 ? c : 3;
+	v.w = f.Get(name, "ShowWhen").empty() ? 0 : 1;
+	return v;
+}
+
+static double HideDelayOf(const std::string &name)
+{
+	if (g_skin.Get(name, "Immersive") == "0") return 0;
+	std::string hd = g_skin.Get(name, "HideDelay");
+	double d = hd.empty() ? 0 : atof(hd.c_str());
+	return d > 0 ? d : 0;
+}
+
+static bool HasWord(const std::string &text, const char *word)
+{
+	std::string a = text, b = word;
+	for (auto &ch : a) ch = (char)tolower((unsigned char)ch);
+	for (auto &ch : b) ch = (char)tolower((unsigned char)ch);
+	return a.find(b) != std::string::npos;
+}
+
+// Frame.gek: empty = top left (0,0); otherwise centre unless the text says left/right/top/bottom.
+static void PlaceOf(const std::string &text, double &fx, double &fy)
+{
+	if (text.empty())
+	{
+		fx = fy = 0;
+		return;
+	}
+	fx = fy = 0.5;
+	if (HasWord(text, "left")) fx = 0;
+	if (HasWord(text, "right")) fx = 1;
+	if (HasWord(text, "top")) fy = 0;
+	if (HasWord(text, "bottom")) fy = 1;
+}
+
+static std::vector<int> ChainOf(int i)
+{
+	std::vector<int> c;
+	for (int x = i, hop = 0; x >= 0 && hop < 9; hop++)
+	{
+		c.push_back(x);
+		x = g_widgets[x].parentIndex;
+	}
+	return c;
+}
+
+// Built the same way it is now? (Parent and Widget type cannot change without a restart.)
+static bool SameShape(int i)
+{
+	const WidgetInfo &w = g_widgets[i];
+	if (!UiExists(TilePath(w.name))) return false;
+	if (!g_builtTaken) return true;
+	return IniEquals(g_built.Get(w.name, "Parent"), w.parent) && IniEquals(g_built.Get(w.name, "Widget"), w.type);
+}
+
+struct PosCalc
+{
+	bool done = false;
+	double x = 0, y = 0, w = 0, h = 0, ax = 0, ay = 0, px = 0, py = 0, ux = 0, uy = 0, bx = 0, by = 0, bw = 0, bh = 0;
+	bool lx = false, ly = false, hb = false;
+};
+static std::vector<PosCalc> g_pc;
+static double g_hudScale = 1, g_scrW = 0, g_scrH = 0;
+
+static void BeginPosCalc()
+{
+	g_pc.assign(g_widgets.size(), PosCalc());
+	g_hudScale = ReadUi(kSkinTiles + "_sc", 1);
+	if (g_hudScale <= 0) g_hudScale = 1;
+	g_scrW = ReadUi(kSkinTiles + "_sw", 0);
+	g_scrH = ReadUi(kSkinTiles + "_sv", 0);
+}
+
+static PosCalc &CalcPos(int i)
+{
+	PosCalc &p = g_pc[i];
+	if (p.done) return p;
+	p.done = true;
+	const WidgetInfo &w = g_widgets[i];
+	std::string tp = TilePath(w.name);
+	p.w = ReadUi(tp + "/width");
+	p.h = ReadUi(tp + "/height");
+	p.hb = ReadUi(tp + "/_hb") > 0.5;
+	p.bx = 0;
+	p.by = 0;
+	p.bw = g_scrW;
+	p.bh = g_scrH;
+	if (p.hb && w.parentIndex >= 0)
+	{
+		PosCalc &q = CalcPos(w.parentIndex);
+		p.bx = q.x;
+		p.by = q.y;
+		p.bw = q.w;
+		p.bh = q.h;
+	}
+	PlaceOf(g_skin.Get(w.name, "Anchor"), p.ax, p.ay);
+	std::string piv = g_skin.Get(w.name, "Pivot");
+	if (piv.empty())
+	{
+		p.px = p.ax;
+		p.py = p.ay;
+	}
+	else
+		PlaceOf(piv, p.px, p.py);
+	std::string xs = g_skin.Get(w.name, "X"), ys = g_skin.Get(w.name, "Y");
+	if (xs.empty()) xs = "0";
+	if (ys.empty()) ys = "0";
+	p.lx = IsPlainNumber(xs) && ReadUi(tp + "/_lx") > 0.5;
+	p.ly = IsPlainNumber(ys) && ReadUi(tp + "/_ly") > 0.5;
+	p.ux = atof(xs.c_str()) * g_hudScale;
+	p.uy = atof(ys.c_str()) * g_hudScale;
+	p.x = p.lx ? p.bx + p.bw * p.ax + p.ux - p.w * p.px : ReadUi(tp + "/x");
+	p.y = p.ly ? p.by + p.bh * p.ay + p.uy - p.h * p.py : ReadUi(tp + "/y");
+	return p;
+}
+
+// Rect widgets with FitTo are placed by TextTick (they wrap other widgets), so the editor leaves them alone.
+static bool PlacedByTick(int i) { return !g_skin.Get(g_widgets[i].name, "FitTo").empty(); }
+
+static void PushPos(LiveBatch &b, int i)
+{
+	if (PlacedByTick(i)) return;
+	PosCalc &p = CalcPos(i);
+	std::string tp = TilePath(g_widgets[i].name);
+	b.Num(tp + "/_ax", p.ax);
+	b.Num(tp + "/_ay", p.ay);
+	b.Num(tp + "/_px", p.px);
+	b.Num(tp + "/_py", p.py);
+	if (p.hb)
+	{
+		b.Num(tp + "/_bx", p.bx);
+		b.Num(tp + "/_by", p.by);
+		b.Num(tp + "/_bw", p.bw);
+		b.Num(tp + "/_bh", p.bh);
+	}
+	if (p.lx)
+	{
+		b.Num(tp + "/_ux", p.ux);
+		b.Num(tp + "/x", p.x);
+	}
+	if (p.ly)
+	{
+		b.Num(tp + "/_uy", p.uy);
+		b.Num(tp + "/y", p.y);
+	}
+	b.Num(tp + "/_edx", 0);
+	b.Num(tp + "/_edy", 0);
+}
+
+static void PushVis(LiveBatch &b, int i, int &nextSlot)
+{
+	const WidgetInfo &w = g_widgets[i];
+	std::string tp = TilePath(w.name);
+	std::vector<int> chain = ChainOf(i);
+	bool script = false;
+	for (size_t L = 0; L < chain.size(); L++)
+	{
+		const std::string &name = g_widgets[chain[L]].name;
+		VisVals v = VisOf(g_skin, name);
+		std::string l = std::to_string(L);
+		b.Num(tp + "/_xe" + l, v.e);
+		b.Num(tp + "/_xo" + l, v.o);
+		b.Num(tp + "/_xf" + l, v.f);
+		b.Num(tp + "/_xw" + l, v.w);
+		b.Num(tp + "/_xg" + l, v.chg);
+		b.Num(tp + "/_xb" + l, v.bel);
+		b.Num(tp + "/_xt" + l, v.belT);
+		b.Num(tp + "/_xu" + l, v.abv);
+		b.Num(tp + "/_xv" + l, v.abvT);
+		for (int k = 0; k < 9; k++) b.Num(tp + "/_xs" + l + "_" + std::to_string(k), v.s[k]);
+		for (int k = 0; k < 5; k++) b.Num(tp + "/_xh" + l + "_" + std::to_string(k), v.h[k]);
+		if (HideDelayOf(name) > 0) script = true;
+	}
+	b.Num(tp + "/_hd", HideDelayOf(w.name) * 1000.0);
+	if (script && ReadUi(tp + "/_ri", -1) < 0)
+	{
+		if (nextSlot < 40)
+		{
+			b.Str(kSkinTiles + "HSFReg/_h" + std::to_string(nextSlot), "|" + w.name);
+			b.Num(tp + "/_ri", nextSlot);
+			nextSlot++;
+			b.Num(kSkinTiles + "HSFReg/_hn", nextSlot);
+		}
+		else
+		{
+			script = false;
+			Log("live: %s - all 40 hide-delay slots are used, it hides at once", w.name.c_str());
+		}
+	}
+	b.Num(tp + "/_xc", script ? 1 : 0);
+	if (i < 40)
+	{
+		const char *pre = VisOf(g_skin, w.name).e == 0 ? "!" : IniEquals(w.type, "Rect") ? "~" : "|";
+		b.Str(kSkinTiles + "HSFEd/_w" + std::to_string(i), pre + w.name);
+	}
+}
+
+// ---------------------------------------------------------------- live colours
+// Every coloured tile reads its colour from traits on itself: _<slot>1r .. _<slot>1a (the colour, or the "if"
+// colour of "A if COND else B") and _<slot>2r .. _<slot>2a (the "else" colour). Generated/colours.txt, written
+// while the HUD is built, says which tiles take which skin key: widget|tile|count|slot|which|key|part|default.
+struct ColEntry
+{
+	std::string w, rel, slot, which, key, part, def;
+	int count = 1;
+};
+static std::vector<ColEntry> g_cols;
+static std::set<std::string> g_colKeys;		// "widget|key", lower case
+static std::set<std::string> g_colPal;		// palette names, lower case
+static unsigned g_colLastPush = 0;
+static bool g_pickOpen = false;
+static std::string g_pickId;			// colour picker that is open ("" = none)
+static void FinishPick();
+
+static std::string Lower(std::string s)
+{
+	for (auto &ch : s) ch = (char)tolower((unsigned char)ch);
+	return s;
+}
+
+static std::string TrimStr(const std::string &s)
+{
+	size_t a = 0, b = s.size();
+	while (a < b && isspace((unsigned char)s[a])) a++;
+	while (b > a && isspace((unsigned char)s[b - 1])) b--;
+	return s.substr(a, b - a);
+}
+
+static void LoadColourRegistry()
+{
+	g_cols.clear();
+	std::string text;
+	if (!ReadWholeFile(g_root + "Data\\Config\\FORESKIN\\Generated\\colours.txt", text))
+	{
+		Log("colours: Generated/colours.txt not found - colours change after a restart only");
+		return;
+	}
+	size_t pos = 0;
+	while (pos < text.size())
+	{
+		size_t end = text.find('\n', pos);
+		if (end == std::string::npos) end = text.size();
+		std::string line = TrimStr(text.substr(pos, end - pos));
+		pos = end + 1;
+		if (line.empty() || line[0] == '#') continue;
+		std::vector<std::string> f;
+		size_t a = 0;
+		while (true)
+		{
+			size_t b = line.find('|', a);
+			f.push_back(line.substr(a, b == std::string::npos ? std::string::npos : b - a));
+			if (b == std::string::npos) break;
+			a = b + 1;
+		}
+		if (f.size() < 8) continue;
+		ColEntry e;
+		e.w = f[0];
+		e.rel = f[1];
+		e.count = atoi(f[2].c_str());
+		e.slot = f[3];
+		e.which = f[4];
+		e.key = f[5];
+		e.part = f[6];
+		e.def = f[7] == "-" ? "" : f[7];
+		if (e.count < 1) e.count = 1;
+		g_cols.push_back(e);
+	}
+	Log("colours: %u colour slots registered", (unsigned)g_cols.size());
+}
+
+static bool HasColourKey(const std::string &w, const std::string &key)
+{
+	for (auto &e : g_cols)
+		if (IniEquals(e.w, w) && IniEquals(e.key, key)) return true;
+	return false;
+}
+
+// "A if COND else B" -> x = A, y = B, cond; anything else -> x = y = the text.
+static void SplitIf(const std::string &spec, std::string &x, std::string &y, std::string &cond)
+{
+	std::string l = Lower(spec);
+	size_t i = l.find(" if "), e = l.find(" else ");
+	if (i != std::string::npos && e != std::string::npos && e > i + 4)
+	{
+		x = TrimStr(spec.substr(0, i));
+		cond = TrimStr(spec.substr(i + 4, e - i - 4));
+		y = TrimStr(spec.substr(e + 6));
+	}
+	else
+	{
+		x = y = TrimStr(spec);
+		cond.clear();
+	}
+}
+
+// Bar.gek: a Fill is a gradient when it has '>' inside and no "if".
+static bool IsGradient(const std::string &spec)
+{
+	size_t g = spec.find('>');
+	return g != std::string::npos && g > 0 && g + 1 < spec.size() && Lower(spec).find(" if ") == std::string::npos;
+}
+
+static std::string PartOf(const std::string &spec, const std::string &part)
+{
+	if (part == "all" || !IsGradient(spec)) return spec;
+	size_t g = spec.find('>');
+	return TrimStr(part == "B" ? spec.substr(g + 1) : spec.substr(0, g));
+}
+
+// The game's HUD colour (uHUDColor, read into _HSF+HudR/G/B by DxHud.gek) - for the swatches only.
+static float g_hudRGB[3] = {255, 182, 66};
+
+// Color.gek: "r,g,b[,a]" (0-255, alpha 255 when left out), @PaletteName, or HUD[,a] = the game's HUD colour
+// (live in the HUD: it follows the game's setting, e.g. a TTW wasteland switch). *game says which it was.
+static bool ParseRGBA(const std::string &text, float out[4], int depth = 0, bool *game = nullptr)
+{
+	std::string t = TrimStr(text);
+	if (game) *game = false;
+	if (t.empty()) return false;
+	if (t[0] == '@')
+	{
+		if (depth > 2) return false;
+		std::string v = g_skin.Get("Palette", TrimStr(t.substr(1)));
+		return !v.empty() && ParseRGBA(v, out, depth + 1, game);
+	}
+	if (t.size() >= 3 && IniEquals(t.substr(0, 3), "HUD") && (t.size() == 3 || t[3] == ',' || isspace((unsigned char)t[3])))
+	{
+		std::string rest = TrimStr(t.substr(3));
+		if (!rest.empty() && rest[0] == ',') rest = TrimStr(rest.substr(1));
+		float a = 255.0f;
+		if (!rest.empty())
+		{
+			char *end = nullptr;
+			double v = strtod(rest.c_str(), &end);
+			if (!end || *end) return false;
+			a = (float)v;
+		}
+		for (int k = 0; k < 3; k++) out[k] = g_hudRGB[k];
+		out[3] = a;
+		if (game) *game = true;
+		return true;
+	}
+	std::vector<float> n;
+	std::string cur;
+	auto flush = [&]() -> bool {
+		if (cur.empty()) return true;
+		char *end = nullptr;
+		double v = strtod(cur.c_str(), &end);
+		if (!end || *end) return false;
+		n.push_back((float)v);
+		cur.clear();
+		return true;
+	};
+	for (char ch : t)
+	{
+		if (ch == ',' || isspace((unsigned char)ch))
+		{
+			if (!flush()) return false;
+		}
+		else
+			cur += ch;
+	}
+	if (!flush() || n.size() < 3) return false;
+	for (int k = 0; k < 4; k++) out[k] = k < (int)n.size() ? n[k] : 255.0f;
+	return true;
+}
+
+static std::string EffSpec(const SkinFile &f, const ColEntry &e)
+{
+	std::string s = f.Get(e.w, e.key);
+	return s.empty() ? e.def : s;
+}
+
+// Same structure as when the HUD was built? (A new condition, a gradient where there was none, or a key that
+// was empty and now is not, all need a restart.)
+static bool ColShapeSame(const ColEntry &e)
+{
+	std::string b = EffSpec(g_skin, e);
+	if (!g_builtTaken) return !b.empty();
+	std::string a = EffSpec(g_built, e);
+	if (a.empty() != b.empty()) return false;
+	if (b.empty()) return true;
+	if (e.part == "all" && IsGradient(b) && !IsGradient(a)) return false;
+	std::string xa, ya, ca, xb, yb, cb;
+	SplitIf(PartOf(a, e.part), xa, ya, ca);
+	SplitIf(PartOf(b, e.part), xb, yb, cb);
+	if (!IniEquals(ca, cb)) return false;
+	float t[4];
+	bool gxa = false, gya = false, gxb = false, gyb = false;
+	ParseRGBA(xa, t, 0, &gxa);
+	ParseRGBA(ya, t, 0, &gya);
+	if (!ParseRGBA(xb, t, 0, &gxb) || !ParseRGBA(yb, t, 0, &gyb)) return false;
+	return gxa == gxb && gya == gyb;	// the game's HUD colour is a live link, set when the HUD is built
+}
+
+static bool ColKeyLive(const std::string &w, const std::string &key)
+{
+	bool any = false;
+	for (auto &e : g_cols)
+		if (IniEquals(e.w, w) && IniEquals(e.key, key))
+		{
+			any = true;
+			if (!ColShapeSame(e)) return false;
+		}
+	return any;
+}
+
+static bool PushColour(LiveBatch &b, const ColEntry &e)
+{
+	std::string spec = EffSpec(g_skin, e);
+	if (spec.empty() || !ColShapeSame(e)) return false;
+	std::string x, y, cond;
+	SplitIf(PartOf(spec, e.part), x, y, cond);
+	float c1[4], c2[4];
+	bool g1 = false, g2 = false;
+	if (!ParseRGBA(x, c1, 0, &g1)) return false;
+	if (e.which == "12" && !ParseRGBA(y, c2, 0, &g2)) return false;
+	static const char *cn[4] = {"r", "g", "b", "a"};
+	for (int i = 0; i < e.count; i++)
+	{
+		std::string rel = e.rel;
+		size_t h = rel.find('#');
+		if (h != std::string::npos) rel = rel.substr(0, h) + std::to_string(i) + rel.substr(h + 1);
+		std::string p = TilePath(e.w) + "/" + rel + "/_" + e.slot;
+		for (int k = 0; k < 4; k++)
+		{
+			// r / g / b of the game's HUD colour are links to its channels: only the alpha is a number
+			if (e.which == "12")
+			{
+				if (!(g1 && k < 3)) b.Num(p + "1" + cn[k], c1[k]);
+				if (!(g2 && k < 3)) b.Num(p + "2" + cn[k], c2[k]);
+			}
+			else if (!(g1 && k < 3))
+				b.Num(p + e.which + cn[k], c1[k]);
+		}
+	}
+	return true;
+}
+
+static void QueueColour(const std::string &section, const std::string &key)
+{
+	if (IniEquals(section, "Palette"))
+		g_colPal.insert(Lower(key));
+	else if (HasColourKey(section, key))
+		g_colKeys.insert(Lower(section) + "|" + Lower(key));
+}
+
+static void PushQueuedColours(bool all)
+{
+	if (!all && g_colKeys.empty() && g_colPal.empty()) return;
+	LiveBatch b;
+	unsigned n = 0;
+	for (auto &e : g_cols)
+	{
+		bool want = all || g_colKeys.count(Lower(e.w) + "|" + Lower(e.key)) > 0;
+		if (!want && !g_colPal.empty())
+		{
+			std::string spec = Lower(EffSpec(g_skin, e));
+			for (auto &p : g_colPal)
+				if (spec.find("@" + p) != std::string::npos) want = true;
+		}
+		if (!want || !UiExists(TilePath(e.w))) continue;
+		if (PushColour(b, e)) n++;
+	}
+	g_colKeys.clear();
+	g_colPal.clear();
+	g_colLastPush = g_loopCount;
+	if (n) b.Run(all ? "all colours" : "colours");
+}
+
+// ---------------------------------------------------------------- live fonts, text size, alignment, textures
+// These are plain traits on existing tiles (T / S text tiles, compass letters L# / LS#, Image, Ov, O#), so the
+// editor sets them directly. Same rules as Text.gek / Compass.gek / Tex.gek.
+static std::string g_fontNames[9];
+static std::map<std::string, bool> g_looseTex;
+
+static std::string ReadString(void *expr)
+{
+	if (!expr || !g_script) return std::string();
+	NVSEElement res = {};
+	if (g_script->CallFunction(expr, Player(), nullptr, &res, 0) && res.type == 3 && res.str) return std::string(res.str);
+	return std::string();
+}
+
+// The font files the game loaded (sFontFile_N in Fallout.ini), read once in the main loop.
+static void ReadFontNames()
+{
+	static bool done = false;
+	if (done || !g_script) return;
+	done = true;
+	for (int n = 1; n <= 8; n++)
+	{
+		std::string s = ReadString(CachedExpr("GetStringIniSetting \"sFontFile_" + std::to_string(n) + ":Fonts\""));
+		if (n == 1 && s.empty())
+		{
+			Log("font names: GetStringIniSetting gave nothing - showing the standard names");
+			break;
+		}
+		size_t sl = s.find_last_of("\\/");
+		if (sl != std::string::npos) s = s.substr(sl + 1);
+		if (s.size() > 4 && Lower(s.substr(s.size() - 4)) == ".fnt") s = s.substr(0, s.size() - 4);
+		g_fontNames[n] = s;
+	}
+}
+
+static std::string FontName(int n)
+{
+	static const char *std8[8] = {"Glow_Monofonto_Large", "Monofonto_Large", "Glow_Monofonto_Medium", "Monofonto_VeryLarge02_Dialogs2",
+		"Fixedsys_Comp_uniform_width", "Glow_Monofonto_VL_dialogs", "Baked-in_Monofonto_Large", "Glow_Futura_Caps_Large"};
+	if (n >= 1 && n <= 8) return g_fontNames[n].empty() ? std::string(std8[n - 1]) : g_fontNames[n];
+	return "font " + std::to_string(n);
+}
+
+static int FontOf(const std::string &v)
+{
+	if (IniEquals(TrimStr(v), "VUI"))
+	{
+		double vf = ReadUi(kSkinTiles + "HSFVui/_vf", 0);
+		return vf > 0 ? (int)vf : 3;
+	}
+	int n = atoi(v.c_str());
+	return (n >= 1 && n <= 30) ? n : 3;
+}
+
+static double TextZoomOf(const std::string &w)
+{
+	double sc = ReadUi(kSkinTiles + "_sc", 1);
+	std::string sz = g_skin.Get(w, "Size"), zm = g_skin.Get(w, "Zoom");
+	double size = sz.empty() ? 0 : atof(sz.c_str());
+	if (size > 0) return size * sc / 0.19048;
+	double z = zm.empty() ? 0 : atof(zm.c_str());
+	return z > 0 ? z : -1;
+}
+
+static int JustifyOf(const std::string &align)
+{
+	if (HasWord(align, "right")) return 4;
+	if (HasWord(align, "center")) return 2;
+	return 1;
+}
+
+// Tex.gek: a path inside the skin folder (or lib: for FORESKIN\lib, game: for the game's own textures), .dds added when missing.
+static std::string TexPath(const std::string &spec)
+{
+	std::string s = TrimStr(spec), base = "FORESKIN\\Skins\\" + g_skinName;
+	if (Lower(s).compare(0, 4, "lib:") == 0)
+	{
+		base = "FORESKIN\\lib";
+		s = s.substr(4);
+	}
+	else if (Lower(s).compare(0, 5, "game:") == 0)
+	{
+		base.clear();
+		s = s.substr(5);
+	}
+	std::string cur;
+	for (char ch : s + "/")
+	{
+		if (ch == '/' || ch == '\\')
+		{
+			if (!cur.empty()) base += (base.empty() ? "" : "\\") + cur;
+			cur.clear();
+		}
+		else
+			cur += ch;
+	}
+	if (Lower(base).find(".dds") == std::string::npos) base += ".dds";
+	return base;
+}
+
+static bool TexIsLoose(const std::string &path)
+{
+	auto it = g_looseTex.find(path);
+	if (it != g_looseTex.end()) return it->second;
+	FILE *f = fopen((g_root + "Data\\Textures\\" + path).c_str(), "rb");
+	if (f) fclose(f);
+	g_looseTex[path] = f != nullptr;
+	return f != nullptr;
+}
+
+static void PushLook(LiveBatch &b, int i)
+{
+	const WidgetInfo &w = g_widgets[i];
+	std::string tp = TilePath(w.name);
+	if (IniEquals(w.type, "Text"))
+	{
+		if (!UiExists(tp + "/T")) return;
+		bool hasS = UiExists(tp + "/S");
+		int font = FontOf(g_skin.Get(w.name, "Font"));
+		double z = TextZoomOf(w.name);
+		int j = JustifyOf(g_skin.Get(w.name, "Align"));
+		for (int k = 0; k < (hasS ? 2 : 1); k++)
+		{
+			std::string t = tp + (k ? "/S" : "/T");
+			b.Num(t + "/font", font);
+			if (z > 0) b.Num(t + "/zoom", z);
+			b.Num(t + "/justify", j);
+		}
+		b.Num(tp + "/_j", j);
+		if (hasS)
+		{
+			std::string sh = g_skin.Get(w.name, "Shadow");
+			double d = (sh.empty() ? 0 : atof(sh.c_str())) * ReadUi(kSkinTiles + "_sc", 1);
+			b.Num(tp + "/S/x", d);
+			b.Num(tp + "/S/y", d);
+			b.Num(tp + "/S/visible", d > 0 ? 1 : 0);
+		}
+	}
+	else if (IniEquals(w.type, "CompassStrip"))
+	{
+		std::string ls = g_skin.Get(w.name, "LetterSize");
+		double size = ls.empty() ? 0 : atof(ls.c_str());
+		if (size < 1) size = 14;
+		double z = size * ReadUi(kSkinTiles + "_sc", 1) / 0.19048;
+		int font = 3;
+		std::string lf = g_skin.Get(w.name, "LetterFont");
+		if (!lf.empty()) font = FontOf(lf);
+		for (int k = 0; k < 32 && UiExists(tp + "/L" + std::to_string(k)); k++)
+			for (const char *pre : {"/L", "/LS"})
+			{
+				std::string t = tp + pre + std::to_string(k);
+				if (std::string(pre) == "/LS" && !UiExists(t)) continue;
+				b.Num(t + "/font", font);
+				b.Num(t + "/zoom", z);
+			}
+	}
+	else if (IniEquals(w.type, "Icon"))
+	{
+		std::string tex = g_skin.Get(w.name, "Texture");
+		if (!tex.empty() && UiExists(tp + "/Image")) b.Str(tp + "/Image/filename", TexPath(tex));
+	}
+	else if (IniEquals(w.type, "Bar") || IniEquals(w.type, "Pips"))
+	{
+		std::string tex = g_skin.Get(w.name, "OverlayTexture");
+		std::string path = tex.empty() ? "FORESKIN\\white.dds" : TexPath(tex);
+		if (IniEquals(w.type, "Bar"))
+		{
+			if (UiExists(tp + "/Ov")) b.Str(tp + "/Ov/filename", path);
+		}
+		else
+			for (int k = 0; k < 16 && UiExists(tp + "/O" + std::to_string(k)); k++) b.Str(tp + "/O" + std::to_string(k) + "/filename", path);
+	}
+}
+
+static bool LookKeyLive(const std::string &w, const std::string &k)
+{
+	std::string type = g_skin.Get(w, "Widget"), tp = TilePath(w);
+	if (IniEquals(type, "Text"))
+	{
+		if (IniEquals(k, "Font") || IniEquals(k, "Align")) return UiExists(tp + "/T");
+		if (IniEquals(k, "Size") || IniEquals(k, "Zoom")) return UiExists(tp + "/T") && TextZoomOf(w) > 0;
+		if (IniEquals(k, "Shadow")) return UiExists(tp + "/S");
+	}
+	if (IniEquals(type, "CompassStrip") && (IniEquals(k, "LetterSize") || IniEquals(k, "LetterFont"))) return UiExists(tp + "/L0");
+	if (IniEquals(type, "Icon") && IniEquals(k, "Texture")) return UiExists(tp + "/Image") && !g_skin.Get(w, "Texture").empty();
+	if (IniEquals(type, "Bar") && IniEquals(k, "OverlayTexture")) return UiExists(tp + "/Ov");
+	if (IniEquals(type, "Pips") && IniEquals(k, "OverlayTexture")) return UiExists(tp + "/O0");
+	return false;
+}
+
+// Fades (Frame.gek / FadeTick.gek): _fc channel index, _fi/_fo fade times in ms, _fz on, _di FadeTick slot.
+static double SecondsKey(const std::string &w, const char *key)
+{
+	std::string v = g_skin.Get(w, key);
+	double d = v.empty() ? 0 : atof(v.c_str());
+	return d > 0 ? d : 0;
+}
+
+static void PushFade(LiveBatch &b, int i, int &nextFade)
+{
+	const WidgetInfo &w = g_widgets[i];
+	std::string tp = TilePath(w.name);
+	if (ReadUi(tp + "/_fc", -1) < 0) return;
+	double fi = SecondsKey(w.name, "FadeIn") * 1000.0, fo = SecondsKey(w.name, "FadeOut") * 1000.0;
+	bool on = fi + fo > 0;
+	b.Num(tp + "/_fi", fi);
+	b.Num(tp + "/_fo", fo);
+	if (on && ReadUi(tp + "/_di", -1) < 0)
+	{
+		if (nextFade < 40)
+		{
+			b.Str(kSkinTiles + "HSFReg/_d" + std::to_string(nextFade), "|" + w.name);
+			b.Num(tp + "/_di", nextFade);
+			nextFade++;
+			b.Num(kSkinTiles + "HSFReg/_dn", nextFade);
+		}
+		else
+			on = false;
+	}
+	b.Num(tp + "/_fz", on ? 1 : 0);
+}
+
+// ---------------------------------------------------------------- live sizes (Layout.gek)
+static const struct { const char *type, *key; bool thickness; } kSizeKeys[] = {
+	{"Bar", "Size", false}, {"Bar", "Outline", true}, {"Bar", "Frame", true}, {"Bar", "Recess", true}, {"Bar", "Shadow", true},
+	{"Bar", "OverlayEdge", true}, {"Pips", "PipSize", false}, {"Pips", "Gap", false}, {"Pips", "Shadow", true},
+	{"Pips", "OverlayMin", false}, {"Icon", "Size", false}, {"Rect", "Size", false},
+	{"CompassStrip", "Width", false}, {"CompassStrip", "Height", false}, {"CompassStrip", "Fov", false},
+	{"CompassStrip", "LineY", false}, {"CompassStrip", "LineWidth", true}, {"CompassStrip", "CapHeight", true},
+	{"CompassStrip", "TickSize", true}, {"CompassStrip", "LetterY", false}, {"CompassStrip", "MarkerSize", false},
+	{"CompassStrip", "MarkerY", false}, {"CompassStrip", "DistanceX", false}, {"CompassStrip", "DistanceY", false},
+	{"CompassStrip", "DistanceSize", true}, {"CompassStrip", "DistanceSpacing", false}, {"CompassStrip", "Shadow", true},
+};
+static std::set<int> g_layoutWidgets;
+
+static int SizeKeyIndex(const std::string &type, const std::string &key)
+{
+	for (int i = 0; i < (int)(sizeof(kSizeKeys) / sizeof(kSizeKeys[0])); i++)
+		if (IniEquals(type, kSizeKeys[i].type) && IniEquals(key, kSizeKeys[i].key)) return i;
+	return -1;
+}
+
+// "something" for a thickness: every number in it above 0 (TickSize is WxH)
+static bool HasThickness(const std::string &v)
+{
+	if (v.empty()) return false;
+	bool any = false;
+	std::string cur;
+	for (char ch : v + "x")
+	{
+		if (ch == 'x' || ch == 'X')
+		{
+			if (atof(cur.c_str()) <= 0) return false;
+			any = true;
+			cur.clear();
+		}
+		else
+			cur += ch;
+	}
+	return any;
+}
+
+// A size can change live when the tiles it needs exist: a layer that had thickness 0 when the game started
+// was never made, and FitTo plates size themselves.
+static bool SizeKeyLive(const std::string &w, const std::string &key)
+{
+	std::string type = g_skin.Get(w, "Widget");
+	int k = SizeKeyIndex(type, key);
+	if (k < 0 || !UiExists(TilePath(w))) return false;
+	if (IniEquals(type, "Rect") && !g_skin.Get(w, "FitTo").empty()) return false;
+	if (kSizeKeys[k].thickness && g_builtTaken && HasThickness(g_built.Get(w, key)) != HasThickness(g_skin.Get(w, key))) return false;
+	return true;
+}
+
+static void QueueLayout(const std::string &section, const std::string &key)
+{
+	for (int i = 0; i < (int)g_widgets.size(); i++)
+		if (IniEquals(g_widgets[i].name, section) && SizeKeyIndex(g_widgets[i].type, key) >= 0) g_layoutWidgets.insert(i);
+}
+
+static void RunLayouts(const std::set<int> &which, bool all)
+{
+	std::vector<std::string> calls;
+	for (int i = 0; i < (int)g_widgets.size(); i++)
+	{
+		if (!all && !which.count(i)) continue;
+		const WidgetInfo &w = g_widgets[i];
+		bool sized = false;
+		for (auto &k : kSizeKeys)
+			if (IniEquals(w.type, k.type)) sized = true;
+		if (!sized || !SameShape(i)) continue;
+		calls.push_back("\tCall rHSFL \"HSF/Skins/" + g_skinName + "/skin\" \"" + w.name + "\"\n");
+	}
+	size_t i = 0;
+	unsigned parts = 0;
+	while (i < calls.size())
+	{
+		std::string body = "\tref rHSFL\n\trHSFL = CompileScript \"FORESKIN\\Layout.gek\"\n";
+		for (int n = 0; n < 20 && i < calls.size(); n++) body += calls[i++];
+		void *sc = Snippet(body.c_str());
+		parts++;
+		if (!sc || !RunScript(sc)) Log("layout: a part failed (%s)", sc ? "run" : "compile");
+	}
+	if (!calls.empty()) Log("layout: %u widgets resized in %u parts", (unsigned)calls.size(), parts);
+}
+
+static bool IsLiveKey(const std::string &k)
+{
+	static const char *keys[] = {"X", "Y", "Anchor", "Pivot", "Enabled", "Immersive", "ShowOn", "HideOn", "ChangedFor", "HideDelay", "ShowWhen", "FadeIn", "FadeOut", "ShowBelow", "ShowAbove"};
+	for (auto *x : keys)
+		if (IniEquals(k, x)) return true;
+	return false;
+}
+
+static void ComputeRestart()
+{
+	g_restart.clear();
+	if (!g_builtTaken || !g_skin.loaded) return;
+	std::vector<std::pair<std::string, std::string>> seen;
+	auto add = [&](const SkinFile &f) {
+		for (const IniLine &l : f.lines)
+		{
+			if (l.kind != IniLine::kKey) continue;
+			bool dup = false;
+			for (auto &s : seen)
+				if (IniEquals(s.first, l.section) && IniEquals(s.second, l.key)) dup = true;
+			if (!dup) seen.emplace_back(l.section, l.key);
+		}
+	};
+	add(g_built);
+	add(g_skin);
+	std::vector<std::string> newOnes;
+	for (auto &sk : seen)
+	{
+		std::string a = g_built.Get(sk.first, sk.second), b = g_skin.Get(sk.first, sk.second);
+		if (a == b) continue;
+		bool wasWidget = !g_built.Get(sk.first, "Widget").empty(), isWidget = !g_skin.Get(sk.first, "Widget").empty();
+		if (wasWidget && !isWidget) continue;	// removed: ApplyLive hides it
+		if (isWidget && !wasWidget)
+		{
+			bool dup = false;
+			for (auto &n : newOnes)
+				if (IniEquals(n, sk.first)) dup = true;
+			if (!dup)
+			{
+				newOnes.push_back(sk.first);
+				g_restart.push_back(sk.first + ": new widget");
+			}
+			continue;
+		}
+		bool widget = !g_skin.Get(sk.first, "Widget").empty() && !g_built.Get(sk.first, "Widget").empty();
+		bool live = widget && IsLiveKey(sk.second) && UiExists(TilePath(sk.first));
+		if (live && (IniEquals(sk.second, "X") || IniEquals(sk.second, "Y")))
+		{
+			std::string v = b.empty() ? "0" : b;
+			live = IsPlainNumber(v) && ReadUi(TilePath(sk.first) + (IniEquals(sk.second, "X") ? "/_lx" : "/_ly")) > 0.5;
+		}
+		if (live && IniEquals(sk.second, "ShowWhen")) live = b.empty();
+		if (live && (IniEquals(sk.second, "ShowBelow") || IniEquals(sk.second, "ShowAbove")))
+			live = ReadUi(TilePath(sk.first) + "/_vh") > 0.5;
+		if (!live && widget && HasColourKey(sk.first, sk.second)) live = ColKeyLive(sk.first, sk.second);
+		if (!live && widget && LookKeyLive(sk.first, sk.second)) live = true;
+		if (!live && widget && SizeKeyLive(sk.first, sk.second)) live = true;
+		if (IniEquals(sk.first, "Palette")) live = true;
+		if (IsStockSection(sk.first)) live = true;	// StockStyle.gek applies them while the game runs
+		if (IniEquals(sk.first, "Skin") && (IniEquals(sk.second, "Name") || IniEquals(sk.second, "Author") ||
+			IniEquals(sk.second, "Version") || IniEquals(sk.second, "Api")))
+			live = true;
+		if (!live) g_restart.push_back(sk.first + ": " + sk.second);
+	}
+}
+
+// Push widget i and everything inside it (or every widget).
+static void ApplyLive(const std::set<int> &roots, bool all, const char *what)
+{
+	if (g_widgets.empty()) return;
+	std::vector<char> pick(g_widgets.size(), all ? 1 : 0);
+	for (int r : roots)
+		if (r >= 0 && r < (int)g_widgets.size()) pick[r] = 1;
+	for (size_t i = 0; i < g_widgets.size(); i++)	// parents come before their children in the file
+		if (g_widgets[i].parentIndex >= 0 && pick[g_widgets[i].parentIndex]) pick[i] = 1;
+	BeginPosCalc();
+	LiveBatch b;
+	int nextSlot = (int)ReadUi(kSkinTiles + "HSFReg/_hn", 0);
+	int nextFade = (int)ReadUi(kSkinTiles + "HSFReg/_dn", 0);
+	unsigned n = 0, skipped = 0;
+	for (size_t i = 0; i < g_widgets.size(); i++)
+	{
+		if (!pick[i]) continue;
+		if (!SameShape((int)i))
+		{
+			skipped++;
+			continue;
+		}
+		PushPos(b, (int)i);
+		PushVis(b, (int)i, nextSlot);
+		PushFade(b, (int)i, nextFade);
+		PushLook(b, (int)i);
+		n++;
+	}
+	// widgets the HUD was built with that are gone from skin.ini now: switch them (and what is inside them) off
+	if (all && g_builtTaken)
+	{
+		unsigned hidden = 0;
+		for (size_t k = 0; k < g_builtWidgets.size(); k++)
+		{
+			std::string tp = TilePath(g_builtWidgets[k].name);
+			if (!UiExists(tp)) continue;
+			for (int x = (int)k, L = 0; x >= 0 && L < 9; L++, x = g_builtWidgets[x].parentIndex)
+			{
+				bool gone = true;
+				for (auto &w : g_widgets)
+					if (IniEquals(w.name, g_builtWidgets[x].name) && !w.type.empty()) gone = false;
+				if (gone)
+				{
+					b.Num(tp + "/_xe" + std::to_string(L), 0);
+					hidden++;
+				}
+			}
+		}
+		if (hidden) Log("live: %u removed widgets (or widgets inside them) switched off", hidden);
+	}
+	b.Run(what);
+	if (all) PushQueuedColours(true);
+	Log("live: %u widgets pushed, %u skipped (not built, or Parent / Widget changed - restart)", n, skipped);
+	ComputeRestart();
+	g_watchSel = -100;
+}
+
+// Once per session: what the HUD was built from. Also checks that the C++ placement maths matches the tiles.
+static void TakeBuiltSnapshot()
+{
+	if (g_builtTaken || !g_script) return;
+	if (!UiExists(kSkinTiles + "HSFReg")) return;
+	LoadSkin();
+	if (!g_skin.loaded) return;
+	g_built = g_skin;
+	g_builtWidgets = g_widgets;
+	g_builtTaken = true;
+	LoadColourRegistry();
+	ReadFontNames();
+	Log("built snapshot: skin %s, %u widgets", g_skinName.c_str(), (unsigned)g_widgets.size());
+	BeginPosCalc();
+	unsigned off = 0;
+	for (size_t i = 0; i < g_widgets.size(); i++)
+	{
+		if (!UiExists(TilePath(g_widgets[i].name)) || PlacedByTick((int)i)) continue;
+		PosCalc &p = CalcPos((int)i);
+		double tx = ReadUi(TilePath(g_widgets[i].name) + "/x"), ty = ReadUi(TilePath(g_widgets[i].name) + "/y");
+		if (fabs(tx - p.x) > 0.5 || fabs(ty - p.y) > 0.5)
+		{
+			off++;
+			Log("placement check %s: tile %.1f,%.1f  computed %.1f,%.1f%s", g_widgets[i].name.c_str(), tx, ty, p.x, p.y,
+				(p.lx && p.ly) ? "" : " (formula)");
+		}
+	}
+	Log("placement check: %u of %u widgets differ (formula-placed widgets may differ, that is fine)", off, (unsigned)g_widgets.size());
+}
+
+static void *g_exReread = nullptr, *g_scRereadDone = nullptr;
+
+static void CheckReread()
+{
+	if (!g_script) return;
+	if (!g_exReread)
+	{
+		g_exReread = CachedExpr("GetUIFloat \"HUDMainMenu/_HSF+SysReread\"");
+		g_scRereadDone = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysReread\" 0\n");
+	}
+	if (ReadNumber(g_exReread, 0) < 0.5) return;
+	RunScript(g_scRereadDone);
+	LoadSkin();
+	if (!g_skin.loaded)
+	{
+		LiveBatch m;
+		m.Msg("FORESKIN: cannot open skin.ini");
+		m.Run("message");
+		return;
+	}
+	RunLayouts({}, true);
+	ApplyLive({}, true, "F11 re-read");
+	g_stockPush = true;
+	LiveBatch m;
+	if (g_restart.empty())
+		m.Msg("FORESKIN: skin.ini applied");
+	else
+		m.Msg("FORESKIN: skin.ini applied - " + std::to_string(g_restart.size()) + " changes show after a restart");
+	m.Run("message");
+	for (auto &r : g_restart) Log("needs a restart: %s", r.c_str());
+}
+
+// ---------------------------------------------------------------- skins (list, switch, save a copy)
+// A skin is Data\Config\FORESKIN\Skins\<folder>\skin.ini, its pictures Data\Textures\FORESKIN\Skins\<folder>\.
+// Switching writes [General] Skin= in FORESKIN.ini and applies the new skin.ini live like F11; what cannot change
+// while the game runs (new widgets, counts, HideStock, BaseHeight ...) shows in the restart list.
+static void SetHsfIni(const std::string &key, const std::string &value);
+
+struct SkinEntry
+{
+	std::string folder, name, author, version;
+};
+static std::vector<SkinEntry> g_skinList;
+static bool g_skinListDirty = true;
+static char g_newSkin[48] = "";
+
+static std::string SkinsDir() { return g_root + "Data\\Config\\FORESKIN\\Skins\\"; }
+static std::string SkinTexDir() { return g_root + "Data\\Textures\\FORESKIN\\Skins\\"; }
+
+static bool IsDir(const std::string &p)
+{
+	DWORD a = GetFileAttributesA(p.c_str());
+	return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+static void ListSkins()
+{
+	g_skinListDirty = false;
+	g_skinList.clear();
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA((SkinsDir() + "*").c_str(), &fd);
+	if (h == INVALID_HANDLE_VALUE) return;
+	do
+	{
+		std::string n = fd.cFileName;
+		if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || n == "." || n == "..") continue;
+		std::string ini = SkinsDir() + n + "\\skin.ini";
+		if (GetFileAttributesA(ini.c_str()) == INVALID_FILE_ATTRIBUTES) continue;
+		SkinEntry e;
+		e.folder = n;
+		e.name = ReadIniValue(ini, "Skin", "Name");
+		e.author = ReadIniValue(ini, "Skin", "Author");
+		e.version = ReadIniValue(ini, "Skin", "Version");
+		bool dup = false;
+		for (auto &o : g_skinList)
+			if (IniEquals(o.folder, n)) dup = true;
+		if (!dup) g_skinList.push_back(e);
+	} while (FindNextFileA(h, &fd));
+	FindClose(h);
+	std::sort(g_skinList.begin(), g_skinList.end(), [](const SkinEntry &a, const SkinEntry &b) {
+		return _stricmp(a.folder.c_str(), b.folder.c_str()) < 0;
+	});
+}
+
+// Copies the files of src into dst (and its folders); skin.backup.ini is left behind. Returns files copied, -1 = error.
+static int CopyFolder(const std::string &src, const std::string &dst)
+{
+	if (!IsDir(dst) && !CreateDirectoryA(dst.c_str(), nullptr)) return -1;
+	int n = 0;
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA((src + "\\*").c_str(), &fd);
+	if (h == INVALID_HANDLE_VALUE) return 0;
+	do
+	{
+		std::string f = fd.cFileName;
+		if (f == "." || f == "..") continue;
+		if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+		{
+			int k = CopyFolder(src + "\\" + f, dst + "\\" + f);
+			if (k < 0) n = -1000000;
+			else n += k;
+			continue;
+		}
+		if (IniEquals(f, "skin.backup.ini")) continue;
+		if (CopyFileA((src + "\\" + f).c_str(), (dst + "\\" + f).c_str(), TRUE)) n++;
+		else n = -1000000;
+	} while (FindNextFileA(h, &fd));
+	FindClose(h);
+	return n < 0 ? -1 : n;
+}
+
+static bool ValidSkinFolder(const std::string &n, std::string &why)
+{
+	if (n.empty()) { why = "Type a name first"; return false; }
+	for (char c : n)
+		if (!isalnum((unsigned char)c) && c != '_' && c != '-')
+		{
+			why = "Only English letters, digits, _ and - in a skin name";
+			return false;
+		}
+	for (auto &e : g_skinList)
+		if (IniEquals(e.folder, n))
+		{
+			why = "There is a skin called " + e.folder + " already";
+			return false;
+		}
+	return true;
+}
+
+static void SwitchSkin(const std::string &folder)
+{
+	std::string old = g_skinName;
+	if (!g_pickId.empty()) FinishPick();
+	SetHsfIni("Skin", folder);
+	LoadSkin();
+	if (!g_skin.loaded)
+	{
+		g_status = "Cannot open the skin " + folder + " - staying on " + old;
+		SetHsfIni("Skin", old);
+		LoadSkin();
+		g_applyAll = true;
+		return;
+	}
+	ReadWholeFile(g_skin.path, g_original);	// Revert goes back to the skin as it was when switched to
+	WriteWholeFile(SkinsDir() + folder + "\\skin.backup.ini", g_original);
+	g_undo.clear();
+	LiveBatch b;	// EditStart reads the skin file from here
+	b.Str(kSkinTiles + "HSFEd/_sf", "|HSF/Skins/" + folder + "/skin");
+	b.Run("skin path");
+	RunLayouts({}, true);
+	ApplyLive({}, true, "skin switch");
+	g_restartDirty = false;
+	g_skinListDirty = true;
+	if (g_restart.empty())
+		g_status = "Switched to " + folder;
+	else
+		g_status = "Switched to " + folder + " - " + std::to_string(g_restart.size()) + " changes show after a restart";
+	Log("skin switched: %s -> %s, %u for a restart", old.c_str(), folder.c_str(), (unsigned)g_restart.size());
+	for (auto &r : g_restart) Log("needs a restart: %s", r.c_str());
+}
+
+// A copy of the skin being edited under a new name (skin.ini with [Skin] Name = the new name, and its pictures).
+static bool SaveSkinCopy(const std::string &folder)
+{
+	std::string why;
+	if (!ValidSkinFolder(folder, why))
+	{
+		g_status = why;
+		return false;
+	}
+	std::string cur = g_skinName;
+	if (CopyFolder(SkinsDir() + cur, SkinsDir() + folder) < 0)
+	{
+		g_status = "Cannot copy the skin folder to " + folder;
+		Log("skin copy failed: %s -> %s", cur.c_str(), folder.c_str());
+		return false;
+	}
+	int pics = 0;
+	if (IsDir(SkinTexDir() + cur)) pics = CopyFolder(SkinTexDir() + cur, SkinTexDir() + folder);
+	SkinFile f;
+	std::string err;
+	if (f.Load(SkinsDir() + folder + "\\skin.ini"))
+	{
+		f.Set("Skin", "Name", folder);
+		f.Save(err);
+	}
+	Log("skin copied: %s -> %s (%d pictures)", cur.c_str(), folder.c_str(), pics);
+	g_skinListDirty = true;
+	return true;
+}
+
+static void ProcessLive()
+{
+	if (g_revertRequested)
+	{
+		g_revertRequested = false;
+		if (WriteWholeFile(g_skin.path, g_original))
+		{
+			g_undo.clear();
+			LoadSkin();
+			g_status = "Reverted to how the skin was when the editor opened";
+			Log("reverted");
+			g_applyAll = true;
+		}
+		else
+			g_status = "Cannot write " + g_skin.path;
+	}
+	if (g_rereadRequested)
+	{
+		g_rereadRequested = false;
+		LoadSkin();
+		g_status = "skin.ini read again";
+		g_applyAll = true;
+	}
+	if (g_listDirty)
+	{
+		g_listDirty = false;
+		g_skin.BuildWidgets(g_widgets);
+		if (g_sel >= (int)g_widgets.size()) g_sel = -1;
+	}
+	if (!g_switchTo.empty())
+	{
+		std::string to = g_switchTo;
+		g_switchTo.clear();
+		SwitchSkin(to);
+	}
+	if (g_snapPush >= 0 || g_gridPush >= 0)
+	{
+		LiveBatch b;
+		if (g_snapPush >= 0) b.Num(kSkinTiles + "HSFEd/_sn", g_snapPush);
+		if (g_gridPush >= 0) b.Num(kSkinTiles + "HSFEd/_sg", g_gridPush);
+		b.Run("snap settings");
+		g_snapPush = g_gridPush = -1;
+	}
+	if (g_peekKeyPush >= 0)
+	{
+		LiveBatch b;
+		b.Num("HUDMainMenu/_HSF+SysPeekKey", g_peekKeyPush);
+		b.Run("peek key");
+		g_peekKeyPush = -1;
+	}
+	if (g_applyAll) g_stockPush = true;
+	if (g_applyAll || !g_layoutWidgets.empty())
+	{
+		RunLayouts(g_layoutWidgets, g_applyAll);
+		g_layoutWidgets.clear();
+	}
+	if (g_applyAll || !g_applyWidgets.empty())
+	{
+		ApplyLive(g_applyWidgets, g_applyAll, g_applyAll ? "all widgets" : "changed widget");
+		g_applyAll = false;
+		g_applyWidgets.clear();
+		g_restartDirty = false;
+	}
+	if (!g_pickOpen || g_loopCount - g_colLastPush >= 4) PushQueuedColours(false);
+	if (g_stockPush && (!g_pickOpen || g_loopCount - g_colLastPush >= 4))
+	{
+		// the game's own HUD parts: StockStyle reads skin.ini again (the file is saved on every change)
+		if (g_pickOpen)
+		{
+			std::string err;	// a colour picker is open: its value is not saved yet
+			g_skin.Save(err);
+		}
+		static void *sc = nullptr;
+		if (!sc) sc = Snippet("\tref rHSFS\n\trHSFS = CompileScript \"FORESKIN\\StockStyle.gek\"\n\tif eval IsFormValid rHSFS\n\t\tcall rHSFS\n\tendif\n");
+		if (sc) RunScript(sc);
+		g_stockPush = false;
+		if (g_stkDragClear)
+		{
+			RunScript(g_br.scStkClear);
+			g_stkDragClear = false;
+		}
+	}
+	if (g_restartDirty)
+	{
+		g_restartDirty = false;
+		ComputeRestart();
+	}
+}
+
+static void ApplyHudDrag()
+{
+	double who = ReadNumber(g_br.exDragWho, -1);
+	double dx = ReadNumber(g_br.exDragDX, 0);
+	double dy = ReadNumber(g_br.exDragDY, 0);
+	RunScript(g_br.scDragDone);
+	int i = (int)who;
+	if (i < 0 || i >= (int)g_widgets.size())
+	{
+		Log("drag: widget %d is not in the list", i);
+		g_applyAll = true;
+		return;
+	}
+	const WidgetInfo &w = g_widgets[i];
+	std::string x = g_skin.Get(w.name, "X"), y = g_skin.Get(w.name, "Y");
+	if (x.empty()) x = "0";
+	if (y.empty()) y = "0";
+	if (!IsPlainNumber(x) || !IsPlainNumber(y))
+	{
+		g_status = w.name + " is placed by a formula - edit X / Y here instead";
+		g_applyWidgets.insert(i);
+		return;
+	}
+	g_undo.push_back(g_skin.lines);
+	auto r2 = [](double v) { return floor(v * 100.0 + 0.5) / 100.0; };	// grid drops land on whole numbers
+	g_skin.Set(w.name, "X", FormatNumber(r2(atof(x.c_str()) + dx)));
+	g_skin.Set(w.name, "Y", FormatNumber(r2(atof(y.c_str()) + dy)));
+	g_sel = i;
+	CommitChange(w.name + " moved by " + FormatNumber(dx) + ", " + FormatNumber(dy));
+	g_applyWidgets.insert(i);
+}
+
+// a sample of the game's own HUD parts was dragged in the editor (EditPv.gek): add the move to [Stock.<part>] X / Y
+static void ApplyStockDrag()
+{
+	static const char *kSecs[] = {"Stock.Crosshair", "Stock.Prompt", "Stock.Messages", "Stock.Quest", "Stock.Subtitles", "Stock.Hotkeys", "Stock.Location"};
+	double who = ReadNumber(g_br.exStkWho, -1);
+	double dx = ReadNumber(g_br.exStkDX, 0);
+	double dy = ReadNumber(g_br.exStkDY, 0);
+	RunScript(g_br.scStkDone);
+	int i = (int)who;
+	if (i < 0 || i >= (int)(sizeof(kSecs) / sizeof(kSecs[0])) + 3)
+	{
+		Log("stock drag: part %d is not known", i);
+		RunScript(g_br.scStkClear);
+		return;
+	}
+	// 7..9 = the prompt's parts (key, name, info): their own offsets inside [Stock.Prompt]
+	static const char *kPartX[] = {"X", "X", "X", "X", "X", "X", "X", "KeyX", "NameX", "InfoX"};
+	static const char *kPartY[] = {"Y", "Y", "Y", "Y", "Y", "Y", "Y", "KeyY", "NameY", "InfoY"};
+	std::string sec = i >= 7 ? "Stock.Prompt" : kSecs[i];
+	std::string kx = kPartX[i], ky = kPartY[i];
+	std::string x = TrimStr(g_skin.Get(sec, kx)), y = TrimStr(g_skin.Get(sec, ky));
+	if (x.empty()) x = "0";
+	if (y.empty()) y = "0";
+	if (!IsPlainNumber(x) || !IsPlainNumber(y))
+	{
+		g_status = sec + ": " + kx + " / " + ky + " are not plain numbers - edit them on the Stock HUD page";
+		RunScript(g_br.scStkClear);
+		return;
+	}
+	auto r2 = [](double v) { return floor(v * 100.0 + 0.5) / 100.0; };
+	SetKeys(sec, {{kx, FormatNumber(r2(atof(x.c_str()) + dx))}, {ky, FormatNumber(r2(atof(y.c_str()) + dy))}},
+		"moved by " + FormatNumber(r2(dx)) + ", " + FormatNumber(r2(dy)));
+	g_stockPush = true;
+	g_stkDragClear = true;
+}
+
+static void OnMainLoop()
+{
+	g_loopCount++;
+	if ((g_loopCount % 120) == 1)
+	{
+		if (g_br.exHudR)
+		{
+			g_hudRGB[0] = (float)ReadNumber(g_br.exHudR, 255);
+			g_hudRGB[1] = (float)ReadNumber(g_br.exHudG, 182);
+			g_hudRGB[2] = (float)ReadNumber(g_br.exHudB, 66);
+		}
+		RunScript(g_br.scHasDLL);
+		TakeBuiltSnapshot();
+	}
+	CheckReread();
+	ProcessLive();
+
+	bool editing = ReadNumber(g_br.exEditing, 0) > 0.5;
+	if (editing && !g_editing)
+	{
+		Log("editor opened (typed chars so far %u, key changes %u)", g_chars, g_keys);
+		g_resetKeys = true;
+		LoadSkin();
+		ReadWholeFile(g_skin.path, g_original);
+		g_undo.clear();
+		g_status.clear();
+		g_lastChanSel = -2;
+		g_showAll = true;
+		g_showAllSent = true;
+		g_watchSel = -100;
+		g_restartDirty = true;
+		Log("skin %s: %u lines, %u widgets, %s line breaks", g_skinName.c_str(), (unsigned)g_skin.lines.size(),
+			(unsigned)g_widgets.size(), g_skin.crlf ? "CRLF" : "LF");
+	}
+	else if (!editing && g_editing)
+	{
+		if (!g_pickId.empty()) FinishPick();
+		Log("editor closed");
+	}
+	g_editing = editing;
+	bool paused = g_editing && ReadNumber(CachedExpr("GetUIFloat \"HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pm\""), 0) > 0.5;
+	if (paused != g_paused) Log(paused ? "game menu open - panel hidden" : "game menu closed - panel back");
+	g_paused = paused;
+	if (g_paused)
+	{
+		g_wantCapture = false;
+		g_wantText = false;
+	}
+
+	SetKeysBlocked(g_editing && g_wantText);
+
+	bool cap = g_editing && g_wantCapture;
+	if (cap != g_capSent)
+	{
+		RunScript(cap ? g_br.scCapOn : g_br.scCapOff);
+		g_capSent = cap;
+	}
+	if (!g_editing) return;
+
+	double sel = ReadNumber(g_br.exSel, -1);
+	if (sel != g_lastChanSel)
+	{
+		if (g_lastChanSel != -2 && sel >= 0 && sel < (double)g_widgets.size()) g_sel = (int)sel;
+		g_lastChanSel = sel;
+	}
+	if (ReadNumber(g_br.exDragReq, 0) > 0.5) ApplyHudDrag();
+	if (g_br.exStkReq && ReadNumber(g_br.exStkReq, 0) > 0.5) ApplyStockDrag();
+
+	if (g_showAll != g_showAllSent)
+	{
+		RunScript(g_showAll ? g_br.scShowAllOn : g_br.scShowAllOff);
+		g_showAllSent = g_showAll;
+	}
+	if (g_sel != g_watchSel)
+	{
+		g_watchSel = g_sel;
+		g_watchExpr = g_valueExpr = g_parentExpr = g_vrExpr = nullptr;
+		if (g_sel >= 0 && g_sel < (int)g_widgets.size())
+		{
+			const WidgetInfo &w = g_widgets[g_sel];
+			std::string e = "GetUIFloat \"HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + w.name + "/visible\"";
+			g_watchExpr = g_script->CompileExpression(e.c_str());
+			e = "GetUIFloat \"HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + w.name + "/_vr\"";
+			g_vrExpr = g_script->CompileExpression(e.c_str());
+			if (!w.parent.empty())
+			{
+				e = "GetUIFloat \"HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + w.parent + "/visible\"";
+				g_parentExpr = g_script->CompileExpression(e.c_str());
+			}
+			std::string val = g_skin.Get(w.name, "Value");
+			bool plain = !val.empty();
+			for (char ch : val)
+				if (!isalnum((unsigned char)ch)) plain = false;
+			if (plain)
+			{
+				e = "GetUIFloat \"HUDMainMenu/_HSF+" + val + "\"";
+				g_valueExpr = g_script->CompileExpression(e.c_str());
+			}
+		}
+	}
+	g_selOnScreen = g_watchExpr ? ReadNumber(g_watchExpr, -999) : -999;
+	g_parentVis = g_parentExpr ? ReadNumber(g_parentExpr, -999) : -999;
+	g_valueVal = g_valueExpr ? ReadNumber(g_valueExpr, -999) : -999;
+	g_vrNow = g_vrExpr ? ReadNumber(g_vrExpr, 0) : 0;
+	for (int i = 0; i < kWatchCount; i++) g_chanVal[i] = ReadNumber(g_chanExpr[i], 0);
+
+}
+
+// ---------------------------------------------------------------- window messages (keyboard for ImGui)
+static ImGuiKey MapKey(WPARAM vk)
+{
+	switch (vk)
+	{
+	case VK_TAB: return ImGuiKey_Tab;
+	case VK_LEFT: return ImGuiKey_LeftArrow;
+	case VK_RIGHT: return ImGuiKey_RightArrow;
+	case VK_UP: return ImGuiKey_UpArrow;
+	case VK_DOWN: return ImGuiKey_DownArrow;
+	case VK_HOME: return ImGuiKey_Home;
+	case VK_END: return ImGuiKey_End;
+	case VK_DELETE: return ImGuiKey_Delete;
+	case VK_BACK: return ImGuiKey_Backspace;
+	case VK_RETURN: return ImGuiKey_Enter;
+	case VK_ESCAPE: return ImGuiKey_Escape;
+	case 'A': return ImGuiKey_A;
+	case 'C': return ImGuiKey_C;
+	case 'V': return ImGuiKey_V;
+	case 'X': return ImGuiKey_X;
+	case 'Z': return ImGuiKey_Z;
+	case 'Y': return ImGuiKey_Y;
+	}
+	return ImGuiKey_None;
+}
+
+// The game window gets no key messages (DirectInput keyboard), so the keyboard is polled instead.
+
+static void PollKeyboard(ImGuiIO &io)
+{
+	bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+	bool ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+	bool alt = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+	io.AddKeyEvent(ImGuiMod_Ctrl, ctrl);
+	io.AddKeyEvent(ImGuiMod_Shift, shift);
+	io.AddKeyEvent(ImGuiMod_Alt, alt);
+	BYTE ks[256] = {};
+	if (shift) ks[VK_SHIFT] = 0x80;
+	ks[VK_NUMLOCK] = 0x01;
+	for (int vk = 8; vk < 256; vk++)
+	{
+		if (vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || (vk >= 0xA0 && vk <= 0xA5) || vk == VK_CAPITAL) continue;
+		bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
+		if (g_resetKeys)
+		{
+			g_prevKey[vk] = down;
+			continue;
+		}
+		if (down == g_prevKey[vk]) continue;
+		g_prevKey[vk] = down;
+		g_keys++;
+		ImGuiKey k = MapKey((WPARAM)vk);
+		if (k != ImGuiKey_None) io.AddKeyEvent(k, down);
+		if (down && !ctrl && !alt)
+		{
+			WCHAR buf[4];
+			UINT sc = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+			int n = ToUnicode(vk, sc, ks, buf, 4, 0);
+			for (int i = 0; i < n; i++)
+				if (buf[i] >= 32)
+				{
+					io.AddInputCharacterUTF16(buf[i]);
+					g_chars++;
+				}
+		}
+	}
+	g_resetKeys = false;
+}
+
+static LRESULT CALLBACK HsfWndProc(HWND h, UINT m, WPARAM w, LPARAM l)
+{
+	if (g_editing && g_imgui)
+	{
+		ImGuiIO &io = ImGui::GetIO();
+		switch (m)
+		{
+		case WM_CHAR:
+			if (w >= 32 && w < 0x10000) io.AddInputCharacterUTF16((unsigned short)w);
+			g_chars++;
+			break;
+		case WM_KEYDOWN:
+		case WM_SYSKEYDOWN:
+		case WM_KEYUP:
+		case WM_SYSKEYUP:
+		{
+			bool down = (m == WM_KEYDOWN || m == WM_SYSKEYDOWN);
+			io.AddKeyEvent(ImGuiMod_Ctrl, (GetKeyState(VK_CONTROL) & 0x8000) != 0);
+			io.AddKeyEvent(ImGuiMod_Shift, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
+			io.AddKeyEvent(ImGuiMod_Alt, (GetKeyState(VK_MENU) & 0x8000) != 0);
+			ImGuiKey k = MapKey(w);
+			if (k != ImGuiKey_None) io.AddKeyEvent(k, down);
+			g_keys++;
+			break;
+		}
+		}
+	}
+	return g_wndUnicode ? CallWindowProcW(g_origWndProc, h, m, w, l) : CallWindowProcA(g_origWndProc, h, m, w, l);
+}
+
+static void HookWindow(IDirect3DDevice9 *dev)
+{
+	D3DDEVICE_CREATION_PARAMETERS cp;
+	if (FAILED(dev->GetCreationParameters(&cp)) || !cp.hFocusWindow)
+	{
+		Log("no game window - typing will not work");
+		return;
+	}
+	g_hwnd = cp.hFocusWindow;
+	g_wndUnicode = IsWindowUnicode(g_hwnd) != 0;
+	if (g_wndUnicode)
+		g_origWndProc = (WNDPROC)SetWindowLongPtrW(g_hwnd, GWLP_WNDPROC, (LONG_PTR)&HsfWndProc);
+	else
+		g_origWndProc = (WNDPROC)SetWindowLongPtrA(g_hwnd, GWLP_WNDPROC, (LONG_PTR)&HsfWndProc);
+	Log("window %p hooked (%s)", (void *)g_hwnd, g_wndUnicode ? "unicode" : "ansi");
+}
+
+// ---------------------------------------------------------------- D3D9
+typedef HRESULT(__stdcall *ResetFn)(IDirect3DDevice9 *, D3DPRESENT_PARAMETERS *);
+static ResetFn g_origReset = nullptr;
+
+static HRESULT __stdcall HookReset(IDirect3DDevice9 *dev, D3DPRESENT_PARAMETERS *pp)
+{
+	if (g_devObjs)
+	{
+		ImGui_ImplDX9_InvalidateDeviceObjects();
+		g_devObjs = false;
+		Log("device reset - editor graphics released");
+	}
+	return g_origReset(dev, pp);
+}
+
+static void HookResetVtable(IDirect3DDevice9 *dev)
+{
+	void **vt = *(void ***)dev;
+	DWORD old;
+	if (VirtualProtect(&vt[16], sizeof(void *), PAGE_EXECUTE_READWRITE, &old))
+	{
+		g_origReset = (ResetFn)vt[16];
+		vt[16] = (void *)&HookReset;
+		VirtualProtect(&vt[16], sizeof(void *), old, &old);
+		Log("Reset hooked");
+	}
+	else
+		Log("Reset hook failed (%lu)", GetLastError());
+}
+
+static void ApplyStyle(float s)
+{
+	ImGuiStyle &st = ImGui::GetStyle();
+	ImGui::StyleColorsDark(&st);
+	st.WindowRounding = 4.0f;
+	st.ChildRounding = 3.0f;
+	st.FrameRounding = 3.0f;
+	st.GrabRounding = 3.0f;
+	st.WindowBorderSize = 1.0f;
+	st.ChildBorderSize = 1.0f;
+	st.WindowPadding = ImVec2(10, 10);
+	st.ItemSpacing = ImVec2(8, 5);
+	st.WindowTitleAlign = ImVec2(0.0f, 0.5f);
+	ImVec4 *c = st.Colors;
+	c[ImGuiCol_Text] = ImVec4(0.79f, 0.80f, 0.82f, 1.00f);
+	c[ImGuiCol_TextDisabled] = ImVec4(0.54f, 0.56f, 0.59f, 1.00f);
+	c[ImGuiCol_WindowBg] = ImVec4(0.106f, 0.114f, 0.125f, 0.97f);
+	c[ImGuiCol_ChildBg] = ImVec4(0.090f, 0.095f, 0.105f, 1.00f);
+	c[ImGuiCol_PopupBg] = ImVec4(0.106f, 0.114f, 0.125f, 0.98f);
+	c[ImGuiCol_Border] = ImVec4(0.227f, 0.243f, 0.267f, 1.00f);
+	c[ImGuiCol_Separator] = ImVec4(0.227f, 0.243f, 0.267f, 1.00f);
+	c[ImGuiCol_TitleBg] = ImVec4(0.130f, 0.140f, 0.150f, 1.00f);
+	c[ImGuiCol_TitleBgActive] = ImVec4(0.130f, 0.140f, 0.150f, 1.00f);
+	c[ImGuiCol_FrameBg] = ImVec4(0.140f, 0.150f, 0.170f, 1.00f);
+	c[ImGuiCol_FrameBgHovered] = ImVec4(0.190f, 0.200f, 0.220f, 1.00f);
+	c[ImGuiCol_FrameBgActive] = ImVec4(0.230f, 0.240f, 0.270f, 1.00f);
+	c[ImGuiCol_Button] = ImVec4(0.170f, 0.180f, 0.200f, 1.00f);
+	c[ImGuiCol_ButtonHovered] = ImVec4(0.230f, 0.240f, 0.270f, 1.00f);
+	c[ImGuiCol_ButtonActive] = ImVec4(0.86f, 0.64f, 0.25f, 0.50f);
+	c[ImGuiCol_Header] = ImVec4(0.86f, 0.64f, 0.25f, 0.28f);
+	c[ImGuiCol_HeaderHovered] = ImVec4(0.86f, 0.64f, 0.25f, 0.16f);
+	c[ImGuiCol_HeaderActive] = ImVec4(0.86f, 0.64f, 0.25f, 0.40f);
+	c[ImGuiCol_CheckMark] = kAmber;
+	c[ImGuiCol_SliderGrab] = kAmber;
+	c[ImGuiCol_SliderGrabActive] = kAmber;
+	c[ImGuiCol_TextSelectedBg] = ImVec4(0.86f, 0.64f, 0.25f, 0.35f);
+	c[ImGuiCol_ScrollbarGrab] = ImVec4(0.230f, 0.240f, 0.270f, 1.00f);
+	st.ScaleAllSizes(s);
+}
+
+static void InitImGui(IDirect3DDevice9 *dev, float height)
+{
+	IMGUI_CHECKVERSION();
+	ImGui::CreateContext();
+	ImGuiIO &io = ImGui::GetIO();
+	io.IniFilename = nullptr;
+	io.LogFilename = nullptr;
+	io.MouseDrawCursor = true;
+	io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+	g_scale = height / 1440.0f;
+	if (g_scale < 0.5f) g_scale = 0.5f;
+	if (g_scale > 3.0f) g_scale = 3.0f;
+	ImFontConfig cfg;
+	cfg.FontDataOwnedByAtlas = false;
+	io.Fonts->AddFontFromMemoryTTF((void *)hsf_font_cousine, (int)hsf_font_cousine_len, floorf(17.0f * g_scale), &cfg);
+	ApplyStyle(g_scale);
+	ImGui_ImplDX9_Init(dev);
+	HookResetVtable(dev);
+	QueryPerformanceFrequency(&g_freq);
+	QueryPerformanceCounter(&g_last);
+	g_imgui = true;
+	Log("ImGui %s ready, scale %.2f", IMGUI_VERSION, g_scale);
+}
+
+// ---------------------------------------------------------------- help texts
+static const char *HelpFor(const std::string &key)
+{
+	static const struct { const char *key, *text; } help[] = {
+		{"X", "Horizontal offset in pixels (at the skin's BaseHeight) from the anchor point. Drag, or double-click to type."},
+		{"Y", "Vertical offset in pixels from the anchor point. Negative moves up."},
+		{"Anchor", "Which point of the screen (or of the parent) the widget is placed from."},
+		{"Pivot", "Which point of the widget sits on the anchor. Empty = same as the anchor."},
+		{"Size", "Width x height in pixels. For text: the letter size in pixels."},
+		{"Width", "Width in pixels."},
+		{"Height", "Height in pixels."},
+		{"PipSize", "Size of one pip, width x height in pixels."},
+		{"Count", "Number of pips."},
+		{"Gap", "Distance from one pip to the next, in pixels."},
+		{"Enabled", "0 hides the widget and everything placed inside it."},
+		{"ShowWhen", "Condition with channels, e.g. WpnIsOut & !StIsInPowerArmor. Empty = always."},
+		{"Text", "Shown text. {Channel} is replaced by its value, e.g. {AmmoClip}."},
+		{"Align", "Left, Center or Right."},
+		{"Color", "R,G,B or R,G,B,A (0-255), or a palette name like @Bone."},
+		{"Font", "VUI uses your HUD font; a number picks a game font."},
+		{"Shadow", "Shadow distance in pixels, 0 = none."},
+		{"Outline", "Outer black line around the bar, in pixels. 0 = none (from 0 to more needs a restart)."},
+		{"Frame", "Coloured frame inside the outline, in pixels. 0 = none (from 0 to more needs a restart)."},
+		{"Recess", "Dark inner border between the frame and the fill, in pixels."},
+		{"Fov", "How many degrees of view the strip shows."},
+		{"LineWidth", "Thickness of the compass line, in pixels."},
+		{"CapHeight", "Height of the end caps of the compass line."},
+		{"TickSize", "Size of the ticks under the letters, width x height."},
+		{"LetterSize", "Compass letter size in pixels."},
+		{"LetterFont", "Font of the compass letters: VUI or a game font."},
+		{"Texture", "Picture file inside the skin folder (rad.dds), lib:name for the shared FORESKIN library, or game:path for the game's own textures (game:Interface/HUD/hud_icon_armor)."},
+		{"Atlas", "The game atlas the texture is a piece of, e.g. Interface\\InterfaceShared.tai for most game HUD art (needs a restart)."},
+		{"PipTexture", "Picture for every pip (skin folder, lib: or game:), stretched to the pip size. Empty = plain (needs a restart)."},
+		{"Reverse", "1 = the pips light from the right end, the left ones go out first."},
+		{"OverlayTexture", "Picture for the overlay part, inside the skin folder. Empty = plain."},
+		{"Depth", "Drawing order: higher numbers are drawn on top."},
+		{"Parent", "Widget this one is placed inside; it moves and hides with it."},
+		{"Value", "Channel or formula that fills the bar, 0 to 1."},
+		{"Fill", "Fill colour; A > B makes a gradient from empty to full."},
+		{"Widget", "Kind of widget: Bar, Pips, Text, Icon, Rect, CompassStrip."},
+	};
+	for (auto &h : help)
+		if (IniEquals(key, h.key)) return h.text;
+	return nullptr;
+}
+
+static void HoverHelp(const std::string &key)
+{
+	if (key.empty()) return;
+	if (ImGui::IsItemHovered())
+	{
+		const char *t = HelpFor(key);
+		g_help = t ? t : (key + " - see the skin format guide");
+	}
+}
+
+// ---------------------------------------------------------------- edit helpers
+static std::string	g_activeField;
+static float		g_activeNum = 0;
+static char			g_activeText[1024];
+
+static void Label(const char *text, const std::string &helpKey)
+{
+	ImGui::AlignTextToFramePadding();
+	ImGui::TextDisabled("%s", text);
+	HoverHelp(helpKey);
+	ImGui::SameLine(150.0f * g_scale);
+}
+
+static bool EditNumber(const std::string &id, float model, float speed, float &out, const char *fmt = "%.0f")
+{
+	float v = (g_activeField == id) ? g_activeNum : model;
+	ImGui::SetNextItemWidth(160.0f * g_scale);
+	ImGui::DragFloat(("##" + id).c_str(), &v, speed, 0.0f, 0.0f, fmt);
+	bool commit = false;
+	if (ImGui::IsItemActive())
+	{
+		g_activeField = id;
+		g_activeNum = v;
+	}
+	if (ImGui::IsItemDeactivatedAfterEdit())
+	{
+		out = v;
+		commit = true;
+	}
+	if (!ImGui::IsItemActive() && g_activeField == id) g_activeField.clear();
+	return commit;
+}
+
+static bool EditString(const std::string &id, const std::string &model, float width, std::string &out)
+{
+	char buf[1024];
+	if (g_activeField == id)
+		memcpy(buf, g_activeText, sizeof(buf));
+	else
+	{
+		strncpy(buf, model.c_str(), sizeof(buf) - 1);
+		buf[sizeof(buf) - 1] = 0;
+	}
+	ImGui::SetNextItemWidth(width);
+	ImGui::InputText(("##" + id).c_str(), buf, sizeof(buf));
+	bool commit = false;
+	if (ImGui::IsItemActive())
+	{
+		g_activeField = id;
+		memcpy(g_activeText, buf, sizeof(buf));
+	}
+	if (ImGui::IsItemDeactivatedAfterEdit())
+	{
+		out = buf;
+		commit = true;
+	}
+	if (!ImGui::IsItemActive() && g_activeField == id) g_activeField.clear();
+	return commit;
+}
+
+// One key as a number when it is a plain number, as text otherwise.
+static void KeyField(const WidgetInfo &w, const char *label, const char *key, const char *fallback, float speed = 0.5f)
+{
+	std::string cur = g_skin.Get(w.name, key);
+	Label(label, key);
+	std::string id = w.name + ":" + key;
+	if (cur.empty()) cur = fallback;
+	if (IsPlainNumber(cur))
+	{
+		float v;
+		if (EditNumber(id, (float)atof(cur.c_str()), speed, v)) SetKey(w.name, key, FormatNumber(v));
+	}
+	else
+	{
+		std::string v;
+		if (EditString(id, cur, 260.0f * g_scale, v)) SetKey(w.name, key, v);
+	}
+	HoverHelp(key);
+}
+
+// A "WxH" key as two numbers.
+static void PairField(const WidgetInfo &w, const char *key, const char *labelW, const char *labelH)
+{
+	std::string cur = g_skin.Get(w.name, key);
+	size_t x = cur.find('x');
+	if (cur.empty() || x == std::string::npos)
+	{
+		Label(labelW, key);
+		ImGui::TextDisabled("%s", cur.empty() ? "fits its content" : cur.c_str());
+		return;
+	}
+	float a = (float)atof(cur.substr(0, x).c_str()), b = (float)atof(cur.substr(x + 1).c_str());
+	float v;
+	Label(labelW, key);
+	if (EditNumber(w.name + ":" + key + ":w", a, 0.5f, v) && v >= 1) SetKey(w.name, key, FormatNumber(v) + "x" + FormatNumber(b));
+	HoverHelp(key);
+	Label(labelH, key);
+	if (EditNumber(w.name + ":" + key + ":h", b, 0.5f, v) && v >= 1) SetKey(w.name, key, FormatNumber(a) + "x" + FormatNumber(v));
+	HoverHelp(key);
+}
+
+static void PlaceCombo(const WidgetInfo &w, const char *label, const char *key, const char *emptyName)
+{
+	static const char *places[] = {"TopLeft", "TopCenter", "TopRight", "CenterLeft", "Center", "CenterRight",
+		"BottomLeft", "BottomCenter", "BottomRight"};
+	std::string cur = g_skin.Get(w.name, key);
+	Label(label, key);
+	ImGui::SetNextItemWidth(220.0f * g_scale);
+	std::string shown = cur.empty() ? emptyName : cur;
+	if (ImGui::BeginCombo(("##" + w.name + ":" + key).c_str(), shown.c_str()))
+	{
+		if (ImGui::Selectable(emptyName, cur.empty())) SetKey(w.name, key, "");
+		for (const char *p : places)
+			if (ImGui::Selectable(p, IniEquals(cur, p))) SetKey(w.name, key, p);
+		ImGui::EndCombo();
+	}
+	HoverHelp(key);
+}
+
+static void Section(const char *title)
+{
+	ImGui::Spacing();
+	ImGui::TextColored(kAmber, "%s", title);
+	ImGui::Separator();
+}
+
+// ---------------------------------------------------------------- immersive options
+static const struct { const char *token, *label, *help; } kShowOn[] = {
+	{"Weapon", "weapon is out", "Show while a weapon is drawn."},
+	{"Combat", "in combat", "Show while you are in combat."},
+	{"Sneak", "sneaking", "Show while sneaking."},
+	{"Aim", "aiming", "Show while aiming down the sights."},
+	{"NotFull", "not full", "Show while this widget's Value is below full (uses its Value key)."},
+	{"HPChanged", "HP changed", "Show for a while after your HP changes."},
+	{"APChanged", "AP changed", "Show for a while after your AP changes."},
+	{"AmmoChanged", "ammo changed", "Show for a while after the clip count changes."},
+	{"RadChanged", "rads changed", "Show for a while after your rads change."},
+};
+
+static std::vector<std::string> SplitTokens(const std::string &s)
+{
+	std::vector<std::string> out;
+	std::string cur;
+	for (char ch : s)
+	{
+		if (ch == ',' || ch == ' ' || ch == '\t')
+		{
+			if (!cur.empty()) out.push_back(cur);
+			cur.clear();
+		}
+		else
+			cur += ch;
+	}
+	if (!cur.empty()) out.push_back(cur);
+	return out;
+}
+
+static const struct { const char *token, *label, *help; } kHideOn[] = {
+	{"PowerArmor", "in power armor", "Hide while you wear power armor."},
+	{"Aim", "aiming", "Hide while aiming down the sights."},
+	{"Sneak", "sneaking", "Hide while sneaking."},
+	{"Combat", "in combat", "Hide while in combat."},
+};
+
+static double ChanValue(const char *name)
+{
+	for (int i = 0; i < kWatchCount; i++)
+		if (!strcmp(kWatchChans[i], name)) return g_chanVal[i];
+	return 0;
+}
+
+static bool HasToken(const std::vector<std::string> &toks, const char *t)
+{
+	for (auto &x : toks)
+		if (IniEquals(x, t)) return true;
+	return false;
+}
+
+static bool IsImmersive(const WidgetInfo &w)
+{
+	std::string im = g_skin.Get(w.name, "Immersive");
+	if (im == "0") return false;
+	if (im == "1") return true;
+	std::string hd = g_skin.Get(w.name, "HideDelay");
+	return !g_skin.Get(w.name, "ShowOn").empty() || !g_skin.Get(w.name, "HideOn").empty() ||
+		!g_skin.Get(w.name, "ShowWhen").empty() || (!hd.empty() && atof(hd.c_str()) > 0);
+}
+
+// Is a ShowOn option true right now? -1 = cannot tell.
+static int ShowTokenNow(const WidgetInfo &w, const char *t)
+{
+	std::string cf = g_skin.Get(w.name, "ChangedFor");
+	double keep = cf.empty() ? 3.0 : atof(cf.c_str());
+	if (!strcmp(t, "Weapon")) return ChanValue("WpnIsOut") != 0;
+	if (!strcmp(t, "Combat")) return ChanValue("StInCombat") != 0;
+	if (!strcmp(t, "Sneak")) return ChanValue("StIsSneaking") != 0;
+	if (!strcmp(t, "Aim")) return ChanValue("StIsAiming") != 0;
+	if (!strcmp(t, "NotFull")) return g_valueVal < -900 ? -1 : (g_valueVal < 0.999);
+	if (!strcmp(t, "HPChanged")) return ChanValue("HPRecent") < keep;
+	if (!strcmp(t, "APChanged")) return ChanValue("APRecent") < keep;
+	if (!strcmp(t, "AmmoChanged")) return ChanValue("AmmoRecent") < keep;
+	if (!strcmp(t, "RadChanged")) return ChanValue("RadRecent") < keep;
+	return -1;
+}
+
+static int HideTokenNow(const char *t)
+{
+	if (!strcmp(t, "PowerArmor")) return ChanValue("StIsInPowerArmor") != 0;
+	if (!strcmp(t, "Aim")) return ChanValue("StIsAiming") != 0;
+	if (!strcmp(t, "Sneak")) return ChanValue("StIsSneaking") != 0;
+	if (!strcmp(t, "Combat")) return ChanValue("StInCombat") != 0;
+	if (!strcmp(t, "Weapon")) return ChanValue("WpnIsOut") != 0;
+	return -1;
+}
+
+static void StatusLine(const WidgetInfo &w)
+{
+	const ImVec4 shownCol(0.55f, 0.80f, 0.55f, 1.0f), hiddenCol(0.86f, 0.55f, 0.35f, 1.0f);
+	std::string text;
+	bool shown = false;
+	std::vector<std::string> show = SplitTokens(g_skin.Get(w.name, "ShowOn"));
+	std::vector<std::string> hide = SplitTokens(g_skin.Get(w.name, "HideOn"));
+	if (!w.enabled)
+		text = "hidden - switched off (tick it in the list on the left)";
+	else if (!w.parent.empty() && g_parentVis == 0)
+		text = "hidden - it sits inside " + w.parent + ", which is hidden";
+	else if (!IsImmersive(w))
+	{
+		shown = true;
+		text = "shown - always";
+	}
+	else
+	{
+		for (auto &o : kHideOn)
+			if (HasToken(hide, o.token) && HideTokenNow(o.token) == 1)
+			{
+				text = std::string("hidden - ") + o.label;
+				break;
+			}
+		if (text.empty())
+		{
+			std::string yes, wait;
+			bool any = false;
+			auto note = [&](bool now, const std::string &label) {
+				std::string &dst = now ? yes : wait;
+				if (!dst.empty()) dst += ", ";
+				dst += label;
+			};
+			for (auto &o : kShowOn)
+			{
+				if (!HasToken(show, o.token)) continue;
+				any = true;
+				note(ShowTokenNow(w, o.token) == 1, o.label);
+			}
+			if (HasToken(show, "Changes"))
+			{
+				any = true;
+				note(g_vrNow > 0.5, "it changed");
+			}
+			std::string below = g_skin.Get(w.name, "ShowBelow"), above = g_skin.Get(w.name, "ShowAbove");
+			if (!below.empty() && !g_skin.Get(w.name, "Value").empty())
+			{
+				any = true;
+				double t = atof(below.c_str()) / 100.0;
+				note(g_valueVal > -900 && g_valueVal < (t >= 1 ? 0.999 : t), "below " + below + "%");
+			}
+			if (!above.empty() && !g_skin.Get(w.name, "Value").empty())
+			{
+				any = true;
+				double t = atof(above.c_str()) / 100.0;
+				note(g_valueVal > -900 && g_valueVal >= (t >= 1 ? 0.999 : t), "at or above " + above + "%");
+			}
+			if (!any)
+			{
+				shown = true;
+				text = "shown - no show conditions ticked";
+			}
+			else if (!yes.empty())
+			{
+				shown = true;
+				text = "shown - " + yes;
+			}
+			else if (ChanValue("SysPeek") != 0)
+			{
+				shown = true;
+				text = "shown - peek key held";
+			}
+			else if (!g_showAll && g_selOnScreen > 0)
+			{
+				shown = true;
+				text = "shown - counting down 'Hide after'";
+			}
+			else
+				text = "hidden - waiting for: " + wait;
+		}
+		if (!g_skin.Get(w.name, "ShowWhen").empty()) text += "  (+ custom formula)";
+	}
+	Label("Now", "");
+	ImGui::TextColored(shown ? shownCol : hiddenCol, "%s", text.c_str());
+	if (g_showAll)
+	{
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		ImGui::TextDisabled("(the editor shows everything - untick 'Show all' at the top to see it for real)");
+	}
+}
+
+static void TokenGrid(const WidgetInfo &w, const char *key, const std::vector<std::string> &toks, int count,
+	const char *const *tokens, const char *const *labels, const char *const *helps, bool notFullOk)
+{
+	for (int i = 0; i < count; i++)
+	{
+		if (i % 3 != 0) ImGui::SameLine(150.0f * g_scale + (i % 3) * 170.0f * g_scale);
+		else ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		bool on = HasToken(toks, tokens[i]);
+		bool disabled = !strcmp(tokens[i], "NotFull") && !notFullOk;
+		ImGui::BeginDisabled(disabled);
+		if (ImGui::Checkbox((std::string(labels[i]) + "##" + key + w.name).c_str(), &on))
+		{
+			std::string list;
+			for (auto &t : toks)	// options this grid does not show stay as they are
+			{
+				bool mine = false;
+				for (int k = 0; k < count; k++)
+					if (IniEquals(t, tokens[k])) mine = true;
+				if (mine) continue;
+				if (!list.empty()) list += ",";
+				list += t;
+			}
+			for (int k = 0; k < count; k++)
+			{
+				bool keep = (k == i) ? on : HasToken(toks, tokens[k]);
+				if (!keep) continue;
+				if (!list.empty()) list += ",";
+				list += tokens[k];
+			}
+			SetKey(w.name, key, list);
+		}
+		ImGui::EndDisabled();
+		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			g_help = disabled ? "This widget has no Value key, so 'not full' cannot be used." : helps[i];
+	}
+}
+
+static void DrawVisibility(const WidgetInfo &w)
+{
+	Section("Visibility");
+	bool imm = IsImmersive(w);
+	Label("Show", "");
+	if (ImGui::RadioButton(("always##vm" + w.name).c_str(), !imm) && imm) SetKey(w.name, "Immersive", "0");
+	if (ImGui::IsItemHovered()) g_help = "Always on screen (while the game shows the HUD). The immersion settings are kept for when you switch back.";
+	ImGui::SameLine();
+	if (ImGui::RadioButton(("immersion##vm" + w.name).c_str(), imm) && !imm) SetKey(w.name, "Immersive", "1");
+	if (ImGui::IsItemHovered()) g_help = "Only on screen when the conditions below say so.";
+
+	if (imm)
+	{
+		std::vector<std::string> show = SplitTokens(g_skin.Get(w.name, "ShowOn"));
+		std::vector<std::string> hide = SplitTokens(g_skin.Get(w.name, "HideOn"));
+		const char *st[16], *sl[16], *sh[16];
+		int sn = 0;
+		for (auto &o : kShowOn) { st[sn] = o.token; sl[sn] = o.label; sh[sn] = o.help; sn++; }
+		const char *ht[8], *hl[8], *hh[8];
+		int hn = 0;
+		for (auto &o : kHideOn) { ht[hn] = o.token; hl[hn] = o.label; hh[hn] = o.help; hn++; }
+
+		std::string val = g_skin.Get(w.name, "Value");
+		bool isText = IniEquals(w.type, "Text") && g_skin.Get(w.name, "Text").find('{') != std::string::npos;
+		bool canChange = !val.empty() || isText;
+		float v;
+
+		ImGui::Spacing();
+		ImGui::TextDisabled("Show when any of these is true");
+		if (ImGui::IsItemHovered()) g_help = "Nothing ticked = shown, unless a 'hide when' below is true. The peek key also shows it.";
+
+		// its own value
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		bool chg = HasToken(show, "Changes");
+		ImGui::BeginDisabled(!canChange);
+		if (ImGui::Checkbox(("it changes##chg" + w.name).c_str(), &chg))
+		{
+			std::string list;
+			for (auto &t : show)
+				if (!IniEquals(t, "Changes")) list += (list.empty() ? "" : ",") + t;
+			if (chg) list += (list.empty() ? "" : ",") + std::string("Changes");
+			SetKey(w.name, "ShowOn", list);
+		}
+		ImGui::EndDisabled();
+		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			g_help = canChange ? (isText ? "Show for a while when the text it shows changes." : "Show for a while when its value (" + val + ") changes.")
+							   : "This widget has no Value, so it cannot tell when it changes.";
+		if (canChange)
+		{
+			ImGui::SameLine();
+			ImGui::TextDisabled("for");
+			ImGui::SameLine();
+			std::string cf = g_skin.Get(w.name, "ChangedFor");
+			float x = ImGui::GetCursorPosX();
+			ImGui::SetCursorPosX(x);
+			if (EditNumber(w.name + ":ChangedFor", cf.empty() ? 3.0f : (float)atof(cf.c_str()), 0.05f, v, "%.1f s") && v >= 0)
+				SetKey(w.name, "ChangedFor", FormatNumber(v));
+			if (ImGui::IsItemHovered()) g_help = "How long 'it changes' keeps it shown, in seconds.";
+		}
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		{
+			std::string below = g_skin.Get(w.name, "ShowBelow"), above = g_skin.Get(w.name, "ShowAbove");
+			int mode = !below.empty() ? 1 : !above.empty() ? 2 : 0;
+			const char *modes[] = {"its value is anything", "its value is below", "its value is at least"};
+			ImGui::BeginDisabled(val.empty());
+			ImGui::SetNextItemWidth(200 * g_scale);
+			int m = mode;
+			if (ImGui::Combo(("##thr" + w.name).c_str(), &m, modes, 3) && m != mode)
+			{
+				std::string pct = !below.empty() ? below : !above.empty() ? above : (m == 1 ? "50" : "100");
+				SetKeys(w.name, {{"ShowBelow", m == 1 ? pct : ""}, {"ShowAbove", m == 2 ? pct : ""}}, m == 0 ? "no value rule" : modes[m]);
+			}
+			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+				g_help = val.empty() ? "This widget has no Value. Set one under 'Advanced' (needs a restart)."
+									 : "Show while its value (" + val + ") is below / at least a percentage. 100% = full: 'below 100' = not full.";
+			ImGui::EndDisabled();
+			if (mode != 0)
+			{
+				ImGui::SameLine();
+				std::string &pct = mode == 1 ? below : above;
+				if (EditNumber(w.name + ":thr", (float)atof(pct.c_str()), 0.5f, v, "%.0f %%") && v >= 0)
+					SetKey(w.name, mode == 1 ? "ShowBelow" : "ShowAbove", FormatNumber(v));
+				if (ImGui::IsItemHovered()) g_help = "Percent of full. 100 = full.";
+			}
+		}
+
+		// situations (the first four ShowOn options); the older per-stat options only while a skin uses them
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		ImGui::TextDisabled("or while");
+		TokenGrid(w, "ShowOn", show, 4, st, sl, sh, true);
+		const char *ot[8], *ol[8], *oh[8];
+		int on = 0;
+		for (int k = 4; k < sn; k++)
+			if (HasToken(show, st[k]))
+			{
+				ot[on] = st[k];
+				ol[on] = sl[k];
+				oh[on] = sh[k];
+				on++;
+			}
+		if (on)
+		{
+			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+			ImGui::TextDisabled("older options in this skin (untick to drop them)");
+			TokenGrid(w, "ShowOn", show, on, ot, ol, oh, !val.empty());
+		}
+		ImGui::Spacing();
+		std::string hd = g_skin.Get(w.name, "HideDelay");
+		Label("Hide after", "HideDelay");
+		if (EditNumber(w.name + ":HideDelay", hd.empty() ? 0.0f : (float)atof(hd.c_str()), 0.05f, v, "%.1f s") && v >= 0)
+			SetKey(w.name, "HideDelay", FormatNumber(v));
+		if (ImGui::IsItemHovered()) g_help = "Stay on screen this many seconds after the show conditions stop. 0 = hide at once.";
+		std::string fin = g_skin.Get(w.name, "FadeIn"), fout = g_skin.Get(w.name, "FadeOut");
+		Label("Fade in", "FadeIn");
+		if (EditNumber(w.name + ":FadeIn", fin.empty() ? 0.0f : (float)atof(fin.c_str()), 0.01f, v, "%.2f s") && v >= 0)
+			SetKey(w.name, "FadeIn", FormatNumber(v));
+		if (ImGui::IsItemHovered()) g_help = "Seconds to fade in when it appears. 0 = at once. Everything placed inside it fades with it.";
+		Label("Fade out", "FadeOut");
+		if (EditNumber(w.name + ":FadeOut", fout.empty() ? 0.0f : (float)atof(fout.c_str()), 0.01f, v, "%.2f s") && v >= 0)
+			SetKey(w.name, "FadeOut", FormatNumber(v));
+		if (ImGui::IsItemHovered()) g_help = "Seconds to fade out when it hides (after 'Hide after'). 0 = at once.";
+
+		ImGui::Spacing();
+		ImGui::TextDisabled("Always hide when");
+		TokenGrid(w, "HideOn", hide, hn, ht, hl, hh, true);
+
+		ImGui::Spacing();
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 0.0f);
+		if (!g_skin.Get(w.name, "ShowWhen").empty()) ImGui::SetNextItemOpen(true, ImGuiCond_Once);
+		if (ImGui::TreeNode(("Advanced: custom formula##adv" + w.name).c_str()))
+		{
+			Label("Also only if", "ShowWhen");
+			std::string sw;
+			if (EditString(w.name + ":ShowWhen", g_skin.Get(w.name, "ShowWhen"), ImGui::GetContentRegionAvail().x, sw))
+				SetKey(w.name, "ShowWhen", sw);
+			HoverHelp("ShowWhen");
+			ImGui::TextDisabled("Channels joined with & | ! and comparisons, e.g. AmmoUsesAmmo & !StIsInPowerArmor");
+			Label("Value", "Value");
+			std::string nv;
+			if (EditString(w.name + ":Value", val, ImGui::GetContentRegionAvail().x, nv)) SetKey(w.name, "Value", nv);
+			if (ImGui::IsItemHovered()) g_help = "What this widget shows, 0 to 1 (HPRatio, APRatio, RadRatio, XPRatio, EnemyHPRatio ...). Changing it needs a restart.";
+			ImGui::TreePop();
+		}
+	}
+	ImGui::Spacing();
+	StatusLine(w);
+}
+
+// ---------------------------------------------------------------- settings page (FORESKIN.ini)
+static bool g_waitPeekKey = false;
+static bool g_waitPrev[256];
+
+static std::string HsfIniPath() { return g_root + "Data\\Config\\FORESKIN\\FORESKIN.ini"; }
+
+static std::string KeyName(int dik)
+{
+	if (dik <= 0) return "off";
+	LONG lp = (LONG)((dik & 0x7F) << 16);
+	if (dik & 0x80) lp |= 1 << 24;
+	WCHAR name[64] = {};
+	char out[128];
+	if (GetKeyNameTextW(lp, name, 64) > 0)
+	{
+		WideCharToMultiByte(CP_UTF8, 0, name, -1, out, sizeof(out), nullptr, nullptr);
+		return std::string(out) + " (" + std::to_string(dik) + ")";
+	}
+	return "key " + std::to_string(dik);
+}
+
+static void SetHsfIni(const std::string &key, const std::string &value)
+{
+	SkinFile ini;
+	if (!ini.Load(HsfIniPath()))
+	{
+		g_status = "Cannot open FORESKIN.ini";
+		return;
+	}
+	ini.Set("General", key, value);
+	std::string err;
+	if (!ini.Save(err))
+	{
+		g_status = err;
+		return;
+	}
+	g_status = "FORESKIN.ini: " + key + " = " + value;
+	Log("saved FORESKIN.ini: %s = %s", key.c_str(), value.c_str());
+	if (IniEquals(key, "PeekKey")) g_peekKeyPush = atoi(value.c_str());
+	if (IniEquals(key, "Snap")) g_snapPush = atof(value.c_str());
+	if (IniEquals(key, "Grid")) g_gridPush = atof(value.c_str());
+}
+
+static void DrawSettings()
+{
+	ImGui::TextColored(kAmber, "Settings");
+	ImGui::TextDisabled("Saved in FORESKIN.ini, for every skin");
+	Section("Keys");
+	int peek = atoi(ReadIniValue(HsfIniPath(), "General", "PeekKey").c_str());
+	Label("Peek key", "PeekKey");
+	if (g_waitPeekKey)
+	{
+		ImGui::TextColored(kAmber, "press a key...  (Esc cancels)");
+		for (int vk = 8; vk < 256; vk++)
+		{
+			if (vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || vk == VK_LBUTTON || vk == VK_RBUTTON) continue;
+			bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
+			bool was = g_waitPrev[vk];
+			g_waitPrev[vk] = down;
+			if (!down || was) continue;
+			g_waitPeekKey = false;
+			if (vk == VK_ESCAPE) break;
+			UINT sc = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC_EX);
+			int dik = (int)(sc & 0xFF);
+			if ((sc & 0xFF00) == 0xE000) dik |= 0x80;
+			if (dik > 0) SetHsfIni("PeekKey", std::to_string(dik));
+			break;
+		}
+	}
+	else
+	{
+		ImGui::TextUnformatted(KeyName(peek).c_str());
+		ImGui::SameLine();
+		if (ImGui::Button("Set"))
+		{
+			g_waitPeekKey = true;
+			for (int vk = 0; vk < 256; vk++) g_waitPrev[vk] = (GetAsyncKeyState(vk) & 0x8000) != 0;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Clear")) SetHsfIni("PeekKey", "0");
+	}
+	if (ImGui::IsItemHovered() || g_waitPeekKey) g_help = "Hold this key in game to show every widget that is hidden by its 'show only when' options.";
+	Section("Editor");
+	{
+		bool freeze = ReadIniValue(HsfIniPath(), "General", "EditorFreeze") != "0";
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		if (ImGui::Checkbox("Freeze the player while the editor is open", &freeze)) SetHsfIni("EditorFreeze", freeze ? "1" : "0");
+		if (ImGui::IsItemHovered()) g_help = "No moving, shooting, jumping, Pip-Boy or other mods' hotkeys while you edit (the HUD stays). Takes effect the next time the editor opens.";
+	}
+	{
+		// drag snapping: Snap = distance in screen pixels, Grid = skin pixels, 0 = off (both live)
+		std::string sv = ReadIniValue(HsfIniPath(), "General", "Snap"), gv = ReadIniValue(HsfIniPath(), "General", "Grid");
+		int snap = sv.empty() ? 0 : atoi(sv.c_str()), grid = gv.empty() ? 0 : atoi(gv.c_str());
+		bool on = snap > 0;
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		if (ImGui::Checkbox("Snap to the screen and to other widgets", &on)) SetHsfIni("Snap", on ? "6" : "0");
+		if (ImGui::IsItemHovered()) g_help = "While you drag a widget on the HUD, its edges and centre stick to the screen edges and centre and to other widgets' edges and centres (a line shows where). Hold Ctrl to move freely.";
+		if (on)
+		{
+			Label("Snap distance", "");
+			ImGui::SetNextItemWidth(160.0f * g_scale);
+			int v = snap;
+			if (ImGui::SliderInt("##snapdist", &v, 1, 30, "%d px") && v != snap) SetHsfIni("Snap", std::to_string(v));
+			if (ImGui::IsItemHovered()) g_help = "How close (screen pixels) a widget must come to an edge or centre line before it sticks.";
+		}
+		bool gon = grid > 0;
+		{
+			// guide lines drawn on the screen while the editor is open (the centre ones are also snap lines)
+			static const char *names[] = {"Off", "Centre", "Thirds", "Quarters", "Eighths"};
+			static const int divs[] = {0, 2, 3, 4, 8};
+			if (g_guides < 0)
+			{
+				std::string gs = ReadIniValue(HsfIniPath(), "General", "Guides");
+				g_guides = gs.empty() ? 2 : atoi(gs.c_str());
+			}
+			int cur = 1;
+			for (int i = 0; i < 5; i++)
+				if (divs[i] == g_guides) cur = i;
+			Label("Guide lines", "");
+			ImGui::SetNextItemWidth(160.0f * g_scale);
+			if (ImGui::Combo("##guides", &cur, names, 5) && divs[cur] != g_guides)
+			{
+				g_guides = divs[cur];
+				SetHsfIni("Guides", std::to_string(g_guides));
+			}
+			if (ImGui::IsItemHovered()) g_help = "Lines across the screen while the editor is open, to line things up by eye. The centre lines are also where widgets snap to the middle of the screen.";
+		}
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		if (ImGui::Checkbox("Snap to a grid", &gon)) SetHsfIni("Grid", gon ? "10" : "0");
+		if (ImGui::IsItemHovered()) g_help = "When nothing else is close, a dropped widget's X / Y in skin.ini land on whole steps of this size (skin pixels). Hold Ctrl to move freely.";
+		if (gon)
+		{
+			Label("Grid step", "");
+			ImGui::SetNextItemWidth(160.0f * g_scale);
+			int v = grid;
+			if (ImGui::SliderInt("##gridstep", &v, 1, 100, "%d") && v != grid) SetHsfIni("Grid", std::to_string(v));
+			if (ImGui::IsItemHovered()) g_help = "Grid step in skin pixels (the numbers saved as X / Y).";
+		}
+	}
+	int reload = atoi(ReadIniValue(HsfIniPath(), "General", "ReloadKey").c_str());
+	Label("Editor key", "ReloadKey");
+	ImGui::TextUnformatted(KeyName(reload).c_str());
+	ImGui::TextDisabled("Key = apply skin.ini to the HUD again, Shift + key = this editor. Change it in FORESKIN.ini (needs a restart).");
+}
+
+// ---------------------------------------------------------------- UI
+// ---------------------------------------------------------------- colour fields
+static std::string FormatRGBA(const float c[4])
+{
+	int v[4];
+	for (int k = 0; k < 4; k++)
+	{
+		float x = c[k] < 0 ? 0 : c[k] > 255 ? 255 : c[k];
+		v[k] = (int)(x + 0.5f);
+	}
+	char buf[64];
+	if (v[3] >= 255)
+		snprintf(buf, sizeof(buf), "%d,%d,%d", v[0], v[1], v[2]);
+	else
+		snprintf(buf, sizeof(buf), "%d,%d,%d,%d", v[0], v[1], v[2], v[3]);
+	return buf;
+}
+
+struct ColSpec
+{
+	int kind = 0;	// 0 one colour, 1 gradient "a > b", 2 "a if cond else b"
+	std::string a, b, cond;
+};
+
+static ColSpec ParseSpec(const std::string &spec, bool gradient)
+{
+	ColSpec s;
+	if (gradient && IsGradient(spec))
+	{
+		size_t g = spec.find('>');
+		s.kind = 1;
+		s.a = TrimStr(spec.substr(0, g));
+		s.b = TrimStr(spec.substr(g + 1));
+		return s;
+	}
+	std::string x, y, c;
+	SplitIf(spec, x, y, c);
+	s.a = x;
+	if (!c.empty())
+	{
+		s.kind = 2;
+		s.b = y;
+		s.cond = c;
+	}
+	return s;
+}
+
+static std::string JoinSpec(const ColSpec &s)
+{
+	if (s.kind == 1) return s.a + " > " + s.b;
+	if (s.kind == 2) return s.a + " if " + s.cond + " else " + s.b;
+	return s.a;
+}
+
+static std::string g_pickSection, g_pickKey;
+static std::vector<IniLine> g_pickUndo;
+static bool g_pickChanged = false, g_pickSeen = false;
+
+static void FinishPick()
+{
+	if (g_pickChanged)
+	{
+		CommitChange(g_pickSection + ": " + g_pickKey + " = " + g_skin.Get(g_pickSection, g_pickKey));
+		QueueColour(g_pickSection, g_pickKey);
+	}
+	g_pickId.clear();
+	g_pickChanged = false;
+	g_pickOpen = false;
+}
+
+// While the picker is open the value changes in memory and on the HUD; it is saved when the picker closes.
+static void PickSet(const std::string &section, const std::string &key, const std::string &value)
+{
+	if (g_skin.Get(section, key) == value) return;
+	if (!g_pickChanged)
+	{
+		g_undo.push_back(g_pickUndo);
+		if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+		g_pickChanged = true;
+	}
+	g_skin.Set(section, key, value);
+	QueueColour(section, key);
+	if (IsStockSection(section)) g_stockPush = true;
+}
+
+static ImVec4 ToVec(const float c[4]) { return ImVec4(c[0] / 255.0f, c[1] / 255.0f, c[2] / 255.0f, c[3] / 255.0f); }
+
+static std::vector<std::pair<std::string, std::string>> PaletteEntries()
+{
+	std::vector<std::pair<std::string, std::string>> out;
+	for (const IniLine &l : g_skin.lines)
+		if (l.kind == IniLine::kKey && IniEquals(l.section, "Palette")) out.emplace_back(l.key, l.value);
+	return out;
+}
+
+// One colour key: a swatch per colour in it (two for "A > B" and "A if COND else B"), a picker with the palette,
+// and the raw text for anything the swatches cannot show.
+static void ColourField(const std::string &section, const std::string &key, const char *label, const std::string &def, bool gradient = false)
+{
+	std::string spec = g_skin.Get(section, key);
+	std::string eff = spec.empty() ? def : spec;
+	Label(label, key);
+	ColSpec cs = ParseSpec(eff, gradient);
+	int parts = cs.kind == 0 ? 1 : 2;
+	std::string base = section + ":" + key;
+	ImGui::PushID(base.c_str());
+	for (int p = 0; p < parts; p++)
+	{
+		std::string piece = p == 0 ? cs.a : cs.b;
+		if (p > 0)
+		{
+			ImGui::SameLine();
+			ImGui::TextDisabled(cs.kind == 1 ? "to" : "else");
+			ImGui::SameLine();
+		}
+		float c[4] = {0, 0, 0, 0};
+		bool ok = ParseRGBA(piece, c);
+		std::string pid = base + "#" + std::to_string(p);
+		ImGui::PushID(p);
+		if (ImGui::ColorButton("##sw", ok ? ToVec(c) : ImVec4(0, 0, 0, 0), ImGuiColorEditFlags_AlphaPreviewHalf, ImVec2(36 * g_scale, 0)))
+		{
+			if (!g_pickId.empty() && g_pickId != pid) FinishPick();
+			g_pickId = pid;
+			g_pickSection = section;
+			g_pickKey = key;
+			g_pickUndo = g_skin.lines;
+			g_pickChanged = false;
+			g_pickOpen = true;
+			ImGui::OpenPopup("picker");
+		}
+		if (ImGui::IsItemHovered())
+		{
+			if (ok)
+				g_help = piece + (piece[0] == '@' ? "  =  " + FormatRGBA(c) : std::string()) + "  -  click to pick a colour";
+			else
+				g_help = "'" + piece + "' is not a colour (r,g,b or r,g,b,a, @PaletteName, or HUD for the game's HUD colour)";
+		}
+		if (ImGui::BeginPopup("picker"))
+		{
+			if (g_pickId == pid) g_pickSeen = true;
+			float f[4] = {c[0] / 255.0f, c[1] / 255.0f, c[2] / 255.0f, c[3] / 255.0f};
+			ImGui::TextDisabled("%s: %s", label, piece.c_str());
+			ImGui::SetNextItemWidth(260 * g_scale);
+			if (ImGui::ColorPicker4("##cp", f, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_DisplayRGB |
+				ImGuiColorEditFlags_InputRGB | ImGuiColorEditFlags_NoSidePreview))
+			{
+				float n[4] = {f[0] * 255, f[1] * 255, f[2] * 255, f[3] * 255};
+				std::string now = g_skin.Get(section, key);
+				ColSpec ns = ParseSpec(now.empty() ? def : now, gradient);
+				(p == 0 ? ns.a : ns.b) = FormatRGBA(n);
+				PickSet(section, key, JoinSpec(ns));
+			}
+			ImGui::Separator();
+			if (ImGui::Button("The game's HUD colour"))
+			{
+				std::string now = g_skin.Get(section, key);
+				ColSpec ns = ParseSpec(now.empty() ? def : now, gradient);
+				(p == 0 ? ns.a : ns.b) = c[3] < 254.5f && ok ? "HUD," + FormatNumber(floor(c[3] + 0.5)) : std::string("HUD");
+				PickSet(section, key, JoinSpec(ns));
+			}
+			if (ImGui::IsItemHovered()) g_help = "HUD: follows the colour set in the game (and its changes, e.g. a TTW wasteland switch). From a plain colour to HUD needs a restart.";
+			if (!IniEquals(section, "Palette"))
+			{
+				auto pal = PaletteEntries();
+				if (!pal.empty())
+				{
+					ImGui::Separator();
+					ImGui::TextDisabled("Palette - shared colours");
+					int col = 0;
+					for (auto &e : pal)
+					{
+						float pc[4];
+						if (!ParseRGBA(e.second, pc)) continue;
+						if (col++ % 8) ImGui::SameLine();
+						ImGui::PushID(e.first.c_str());
+						if (ImGui::ColorButton("##pal", ToVec(pc), ImGuiColorEditFlags_AlphaPreviewHalf, ImVec2(24 * g_scale, 24 * g_scale)))
+						{
+							std::string now = g_skin.Get(section, key);
+							ColSpec ns = ParseSpec(now.empty() ? def : now, gradient);
+							(p == 0 ? ns.a : ns.b) = "@" + e.first;
+							PickSet(section, key, JoinSpec(ns));
+						}
+						if (ImGui::IsItemHovered()) ImGui::SetTooltip("@%s  (%s)", e.first.c_str(), e.second.c_str());
+						ImGui::PopID();
+					}
+				}
+			}
+			ImGui::EndPopup();
+		}
+		else if (g_pickId == pid)
+			FinishPick();
+		ImGui::PopID();
+	}
+	ImGui::SameLine();
+	std::string v;
+	if (EditString(base + ":raw", spec, ImGui::GetContentRegionAvail().x, v)) SetKey(section, key, v);
+	if (ImGui::IsItemHovered())
+		g_help = spec.empty() ? "Empty = the default (" + (def.empty() ? std::string("none") : def) + "). Type r,g,b[,a], @Palette, A > B or A if condition else B."
+							  : "r,g,b[,a] 0-255, @PaletteName, A > B (gradient) or A if condition else B.";
+	if (!gradient && IsGradient(eff))
+	{
+		ImGui::Indent(150.0f * g_scale);
+		ImGui::TextColored(kAmber, "Gradients (A > B) only work for a bar's Fill - use one colour here.");
+		ImGui::Unindent(150.0f * g_scale);
+	}
+	if (cs.kind == 2)
+	{
+		ImGui::Indent(150.0f * g_scale);
+		ImGui::TextDisabled("first colour while: %s", cs.cond.c_str());
+		ImGui::Unindent(150.0f * g_scale);
+	}
+	ImGui::PopID();
+}
+
+static const struct { const char *type, *key, *label, *def; } kColKeys[] = {
+	{"Bar", "Fill", "Fill", "255,255,255"},
+	{"Bar", "EmptyColor", "Empty part", ""},
+	{"Bar", "FrameColor", "Frame", "255,255,255"},
+	{"Bar", "FrameLowColor", "Frame when low", ""},
+	{"Bar", "OutlineColor", "Outline", "0,0,0"},
+	{"Bar", "RecessColor", "Recess", "0,0,0"},
+	{"Bar", "OverlayColor", "Overlay", "255,255,255"},
+	{"Pips", "Color", "Colour", "255,255,255"},
+	{"Pips", "LowColor", "When low", ""},
+	{"Pips", "OverlayColor", "Overlay", "255,255,255"},
+	{"Text", "Color", "Colour", "255,255,255"},
+	{"Icon", "Color", "Colour", "255,255,255"},
+	{"Rect", "Fill", "Fill", "255,255,255"},
+	{"CompassStrip", "LineColor", "Line", "255,255,255"},
+	{"CompassStrip", "TickColor", "Ticks", "255,255,255"},
+	{"CompassStrip", "LetterColor", "Letters", "255,255,255"},
+	{"CompassStrip", "MarkerColor", "Markers", ""},
+	{"CompassStrip", "MarkerHostileColor", "Hostile markers", ""},
+	{"CompassStrip", "MarkerQuestColor", "Quest markers", ""},
+};
+
+static void DrawColours(const WidgetInfo &w)
+{
+	bool header = false;
+	for (auto &k : kColKeys)
+	{
+		if (!IniEquals(w.type, k.type)) continue;
+		if (g_skin.Get(w.name, k.key).empty() && !HasColourKey(w.name, k.key)) continue;
+		if (!header)
+		{
+			Section("Colours");
+			header = true;
+		}
+		ColourField(w.name, k.key, k.label, k.def, IniEquals(w.type, "Bar") && IniEquals(k.key, "Fill"));
+	}
+}
+
+// ---------------------------------------------------------------- the game's own HUD parts ([Stock.*])
+// StockStyle.gek turns these keys into channels the HUD templates read, StockTick.gek moves the parts.
+struct StockPart
+{
+	const char *sec, *title, *help;
+	bool text, shadow, icons, tex, pos;
+};
+static const StockPart kStockParts[] = {
+	{"Stock.Crosshair", "Crosshair", "The game's crosshair in the middle of the screen.", false, false, false, true, true},
+	{"Stock.Prompt", "Prompt and item info", "\"E) Take\" and the name, value and weight under the crosshair.", true, true, false, false, true},
+	{"Stock.Messages", "Messages", "The notes at the top left (item added, saving ...).", true, true, true, false, true},
+	{"Stock.Quest", "Quest updates", "Quest added / objective lines (left).", true, true, false, false, true},
+	{"Stock.Subtitles", "Subtitles", "Dialogue subtitles at the bottom.", true, true, false, false, true},
+	{"Stock.Hotkeys", "Hotkeys", "The hotkey bar while a number key is held.", true, false, false, false, true},
+	{"Stock.Location", "Location name", "The name shown when you enter a place.", true, true, false, false, true},
+	{"Stock.HitIndicator", "Hit indicator", "The red arrow at the screen edge when something hits you.", false, false, false, false, false},
+};
+
+static void StockNumber(const char *sec, const char *key, const char *label, float def, float speed, const char *help)
+{
+	std::string cur = g_skin.Get(sec, key);
+	float v = cur.empty() ? def : (float)atof(cur.c_str());
+	Label(label, "");
+	float out;
+	if (EditNumber(std::string(sec) + ":" + key, v, speed, out, "%.1f")) SetKey(sec, key, FormatNumber(out));
+	if (ImGui::IsItemHovered()) g_help = help;
+}
+
+static void DrawStock()
+{
+	ImGui::TextColored(kAmber, "Stock HUD");
+	ImGui::TextDisabled("The game's own HUD parts. A mod that replaces one (prompts, subtitles ...) draws its own instead.");
+	for (const StockPart &p : kStockParts)
+	{
+		ImGui::PushID(p.sec);
+		Section(p.title);
+		ImGui::TextDisabled("%s", p.help);
+		bool hide = TrimStr(g_skin.Get(p.sec, "Hide")) == "1";
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		if (ImGui::Checkbox("Hide", &hide)) SetKey(p.sec, "Hide", hide ? "1" : "0");
+		if (ImGui::IsItemHovered()) g_help = "Hide this part (it still works, it is just not drawn).";
+		if (!hide)
+		{
+			if (p.pos)
+			{
+				StockNumber(p.sec, "X", "Move X", 0, 0.5f, "Move the whole part sideways (pixels at BaseHeight; the game still places it, this is added).");
+				StockNumber(p.sec, "Y", "Move Y", 0, 0.5f, "Move the whole part up (-) or down (+).");
+				if (IniEquals(p.sec, "Stock.Prompt"))
+				{
+					// the prompt's three parts, each moved on its own on top of X / Y
+					StockNumber(p.sec, "KeyX", "Key X", 0, 0.5f, "Move the key line (E) Take, Open, Talk ...) sideways, on top of Move X.");
+					StockNumber(p.sec, "KeyY", "Key Y", 0, 0.5f, "Move the key line up (-) or down (+).");
+					StockNumber(p.sec, "NameX", "Name X", 0, 0.5f, "Move the name line (the item, door or person) sideways, on top of Move X.");
+					StockNumber(p.sec, "NameY", "Name Y", 0, 0.5f, "Move the name line up (-) or down (+).");
+					StockNumber(p.sec, "InfoX", "Info X", 0, 0.5f, "Move the info lines (VAL / WG, lock level, owner ...) sideways, on top of Move X.");
+					StockNumber(p.sec, "InfoY", "Info Y", 0, 0.5f, "Move the info lines up (-) or down (+).");
+				}
+			}
+			if (p.text)
+			{
+				std::string cur = g_skin.Get(p.sec, "Font");
+				bool vui = IniEquals(TrimStr(cur), "VUI");
+				int n = atoi(cur.c_str());
+				Label("Font", "");
+				std::string preview = TrimStr(cur).empty() ? "the game's" : vui ? "VUI - your HUD font" : std::to_string(n) + "  " + FontName(n);
+				ImGui::SetNextItemWidth(320 * g_scale);
+				if (ImGui::BeginCombo("##font", preview.c_str()))
+				{
+					if (ImGui::Selectable("the game's", TrimStr(cur).empty())) SetKey(p.sec, "Font", "");
+					if (ImGui::Selectable("VUI - your HUD font", vui)) SetKey(p.sec, "Font", "VUI");
+					for (int f = 1; f <= 8; f++)
+					{
+						std::string l = std::to_string(f) + "  " + FontName(f);
+						if (ImGui::Selectable(l.c_str(), !vui && n == f)) SetKey(p.sec, "Font", std::to_string(f));
+					}
+					ImGui::EndCombo();
+				}
+				StockNumber(p.sec, "Size", "Size", 0, 0.1f, "Text size like a Text widget's Size (0 = the game's size).");
+			}
+			else if (p.tex)
+				StockNumber(p.sec, "Zoom", "Zoom %", 100, 1.0f, "Size of the crosshair in percent, around its centre.");
+			std::string col = TrimStr(g_skin.Get(p.sec, "Color"));
+			bool own = !col.empty();
+			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+			if (ImGui::Checkbox("Own colour", &own)) SetKey(p.sec, "Color", own ? "255,255,255" : "");
+			if (ImGui::IsItemHovered()) g_help = "Off = the game's HUD colour. On = this colour (warnings in red stay red).";
+			if (own) ColourField(p.sec, "Color", "Colour", "255,255,255");
+			{
+				std::string a = TrimStr(g_skin.Get(p.sec, "Alpha"));
+				int v = a.empty() ? 255 : atoi(a.c_str());
+				Label("Alpha", "");
+				ImGui::SetNextItemWidth(160.0f * g_scale);
+				int nv = v;
+				ImGui::SliderInt("##alpha", &nv, 0, 255);
+				if (ImGui::IsItemDeactivatedAfterEdit() && nv != v) SetKey(p.sec, "Alpha", std::to_string(nv));
+				if (ImGui::IsItemHovered()) g_help = "How solid the part is (0 = invisible, 255 = as the game draws it).";
+			}
+			if (p.shadow) StockNumber(p.sec, "Shadow", "Shadow", 0, 0.1f, "A black copy of the text this many pixels down and right (0 = none).");
+			if (p.icons)
+			{
+				bool icons = TrimStr(g_skin.Get(p.sec, "Icons")) != "0";
+				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+				if (ImGui::Checkbox("Icons", &icons)) SetKey(p.sec, "Icons", icons ? "1" : "0");
+				if (ImGui::IsItemHovered()) g_help = "The Vault Boy picture and the line beside each message.";
+			}
+			if (p.tex)
+			{
+				std::string cur = g_skin.Get(p.sec, "Texture");
+				Label("Picture", "Texture");
+				std::string v;
+				if (EditString(std::string(p.sec) + ":Texture", cur, ImGui::GetContentRegionAvail().x, v)) SetKey(p.sec, "Texture", v);
+				if (ImGui::IsItemHovered()) g_help = "Your own crosshair picture (in the skin folder, lib:name or game:path). Empty = the game's (or Real Reticles').";
+			}
+		}
+		ImGui::PopID();
+	}
+}
+
+static void DrawSkins()
+{
+	if (g_skinListDirty) ListSkins();
+	ImGui::TextColored(kAmber, "Skins");
+	ImGui::TextDisabled("Data\\Config\\FORESKIN\\Skins - the one in use is saved in FORESKIN.ini");
+	Section("Installed");
+	for (size_t i = 0; i < g_skinList.size(); i++)
+	{
+		const SkinEntry &e = g_skinList[i];
+		bool cur = IniEquals(e.folder, g_skinName);
+		ImGui::PushID((int)i);
+		std::string label = e.folder;
+		if (!e.name.empty() && !IniEquals(e.name, e.folder)) label += "  (" + e.name + ")";
+		if (cur) ImGui::TextColored(kAmber, "> %s", label.c_str());
+		else ImGui::Text("  %s", label.c_str());
+		ImGui::SameLine(300.0f * g_scale);
+		std::string who = e.author.empty() ? "" : "by " + e.author;
+		if (!e.version.empty()) who += (who.empty() ? "v" : "  v") + e.version;
+		ImGui::TextDisabled("%s", who.c_str());
+		ImGui::SameLine(520.0f * g_scale);
+		if (cur)
+			ImGui::TextDisabled("in use");
+		else if (ImGui::SmallButton("Use"))
+			g_switchTo = e.folder;
+		if (ImGui::IsItemHovered() && !cur)
+			g_help = "Switch to this skin now: what can change while the game runs changes at once, the rest (new widgets, counts, HideStock, BaseHeight ...) after a restart.";
+		ImGui::PopID();
+	}
+	if (g_skinList.empty()) ImGui::TextDisabled("No skins found");
+	Section("Save a copy");
+	ImGui::TextDisabled("Copies %s (skin.ini and its pictures) under a new name and switches to the copy.", g_skinName.c_str());
+	Label("New name", "");
+	ImGui::SetNextItemWidth(220.0f * g_scale);
+	ImGui::InputText("##newskin", g_newSkin, sizeof(g_newSkin), ImGuiInputTextFlags_CharsNoBlank);
+	if (ImGui::IsItemHovered()) g_help = "English letters, digits, _ and -. With Mod Organizer the new folders go to overwrite; move them into a mod later if you like.";
+	ImGui::SameLine();
+	if (ImGui::Button("Save copy"))
+	{
+		std::string n = g_newSkin;
+		ListSkins();
+		if (SaveSkinCopy(n))
+		{
+			g_switchTo = n;
+			g_newSkin[0] = 0;
+		}
+	}
+	if (ImGui::Button("Look again")) g_skinListDirty = true;
+	if (ImGui::IsItemHovered()) g_help = "Read the Skins folder again (after you add or remove a skin by hand).";
+}
+
+static void DrawPalette()
+{
+	ImGui::TextColored(kAmber, "Palette");
+	ImGui::TextDisabled("Shared colours of this skin. Use @Name in any colour key;");
+	ImGui::TextDisabled("changing one here changes every widget that uses it.");
+	Section("Colours");
+	auto pal = PaletteEntries();
+	if (pal.empty()) ImGui::TextDisabled("No palette colours yet.");
+	for (auto &e : pal) ColourField("Palette", e.first, e.first.c_str(), "");
+	ImGui::Spacing();
+	static char name[48];
+	ImGui::SetNextItemWidth(160 * g_scale);
+	ImGui::InputTextWithHint("##newpal", "new colour name", name, sizeof(name));
+	ImGui::SameLine();
+	bool valid = name[0] != 0;
+	for (const char *q = name; *q; q++)
+		if (!isalnum((unsigned char)*q) && *q != '_') valid = false;
+	ImGui::BeginDisabled(!valid);
+	if (ImGui::Button("Add colour"))
+	{
+		SetKey("Palette", name, "255,255,255");
+		name[0] = 0;
+	}
+	ImGui::EndDisabled();
+	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = "Letters, digits and _ only. It starts white; click its swatch to pick the colour.";
+}
+
+// ---------------------------------------------------------------- font and texture fields
+static void FontCombo(const WidgetInfo &w, const char *label, const char *key, const char *defName)
+{
+	std::string cur = g_skin.Get(w.name, key);
+	Label(label, key);
+	bool vui = IniEquals(TrimStr(cur), "VUI");
+	int n = atoi(cur.c_str());
+	std::string preview = cur.empty() ? std::string(defName) : vui ? "VUI - your HUD font" : std::to_string(n) + "  " + FontName(n);
+	ImGui::SetNextItemWidth(320 * g_scale);
+	if (ImGui::BeginCombo(("##font" + w.name + key).c_str(), preview.c_str()))
+	{
+		if (ImGui::Selectable("VUI - your HUD font", vui)) SetKey(w.name, key, "VUI");
+		for (int f = 1; f <= 8; f++)
+		{
+			std::string l = std::to_string(f) + "  " + FontName(f);
+			if (ImGui::Selectable(l.c_str(), !vui && n == f)) SetKey(w.name, key, std::to_string(f));
+		}
+		ImGui::EndCombo();
+	}
+	HoverHelp(key);
+}
+
+static void TextureField(const WidgetInfo &w, const char *label, const char *key)
+{
+	std::string cur = g_skin.Get(w.name, key);
+	Label(label, key);
+	std::string v;
+	if (EditString(w.name + ":" + key, cur, ImGui::GetContentRegionAvail().x, v)) SetKey(w.name, key, v);
+	HoverHelp(key);
+	if (!cur.empty())
+	{
+		std::string path = TexPath(cur);
+		ImGui::Indent(150.0f * g_scale);
+		if (TexIsLoose(path))
+			ImGui::TextDisabled("Textures\\%s", path.c_str());
+		else
+			ImGui::TextColored(kAmber, "Textures\\%s - not found as a loose file (fine if it is in a BSA)", path.c_str());
+		ImGui::Unindent(150.0f * g_scale);
+	}
+}
+
+static void DrawPage(const WidgetInfo &w)
+{
+	ImGui::TextColored(kAmber, "%s", w.name.c_str());
+	if (w.parent.empty())
+		ImGui::TextDisabled("%s", w.type.c_str());
+	else
+		ImGui::TextDisabled("%s  -  inside %s", w.type.c_str(), w.parent.c_str());
+
+	{
+		std::string mine, pre = w.name + ": ";
+		for (auto &r : g_restart)
+			if (r.compare(0, pre.size(), pre) == 0) mine += (mine.empty() ? "" : ", ") + r.substr(pre.size());
+		if (!mine.empty()) ImGui::TextColored(kAmber, "Needs a game restart to show: %s", mine.c_str());
+	}
+
+	Section("Position");
+	KeyField(w, "X", "X", "0");
+	KeyField(w, "Y", "Y", "0");
+	PlaceCombo(w, "Anchor", "Anchor", w.parent.empty() ? "(screen top left)" : "(parent top left)");
+	PlaceCombo(w, "Pivot", "Pivot", "(same as anchor)");
+
+	Section("Size");
+	if (IniEquals(w.type, "Text"))
+		KeyField(w, "Text size", "Size", "12", 0.1f);
+	else if (IniEquals(w.type, "CompassStrip"))
+	{
+		KeyField(w, "Width", "Width", "252");
+		KeyField(w, "Height", "Height", "60");
+	}
+	else if (IniEquals(w.type, "Pips"))
+	{
+		PairField(w, "PipSize", "Pip width", "Pip height");
+		KeyField(w, "Count", "Count", "10", 0.1f);
+		KeyField(w, "Gap", "Gap", "8", 0.1f);
+	}
+	else
+		PairField(w, "Size", "Width", "Height");
+	if (IniEquals(w.type, "Bar"))
+	{
+		KeyField(w, "Outline", "Outline", "0", 0.05f);
+		KeyField(w, "Frame", "Frame", "0", 0.05f);
+		KeyField(w, "Recess", "Recess", "0", 0.05f);
+		KeyField(w, "Shadow", "Shadow", "0", 0.05f);
+	}
+	else if (IniEquals(w.type, "Pips"))
+		KeyField(w, "Shadow", "Shadow", "0", 0.05f);
+	else if (IniEquals(w.type, "CompassStrip"))
+	{
+		KeyField(w, "View angle", "Fov", "90", 0.5f);
+		KeyField(w, "Line Y", "LineY", "0", 0.1f);
+		KeyField(w, "Line width", "LineWidth", "0", 0.05f);
+		KeyField(w, "End caps", "CapHeight", "0", 0.05f);
+		PairField(w, "TickSize", "Tick width", "Tick height");
+		KeyField(w, "Letters Y", "LetterY", "0", 0.1f);
+		KeyField(w, "Marker size", "MarkerSize", "32", 0.1f);
+		KeyField(w, "Markers Y", "MarkerY", "0", 0.1f);
+	}
+
+	if (IniEquals(w.type, "CompassStrip"))
+	{
+		Section("Letters");
+		KeyField(w, "Letter size", "LetterSize", "14", 0.1f);
+		FontCombo(w, "Letter font", "LetterFont", "(default) 3");
+	}
+	DrawVisibility(w);
+	DrawColours(w);
+	if (IniEquals(w.type, "Icon"))
+	{
+		Section("Texture");
+		TextureField(w, "Texture", "Texture");
+	}
+	else if ((IniEquals(w.type, "Bar") || IniEquals(w.type, "Pips")) && !g_skin.Get(w.name, "OverlayValue").empty())
+	{
+		Section("Texture");
+		TextureField(w, "Overlay texture", "OverlayTexture");
+	}
+
+	if (IniEquals(w.type, "Text"))
+	{
+		Section("Text");
+		Label("Text", "Text");
+		std::string v;
+		if (EditString(w.name + ":Text", g_skin.Get(w.name, "Text"), ImGui::GetContentRegionAvail().x, v))
+			SetKey(w.name, "Text", v);
+		HoverHelp("Text");
+		std::string align = g_skin.Get(w.name, "Align");
+		Label("Align", "Align");
+		const char *opts[] = {"Left", "Center", "Right"};
+		for (int i = 0; i < 3; i++)
+		{
+			if (i) ImGui::SameLine();
+			bool on = IniEquals(align, opts[i]) || (align.empty() && i == 0);
+			if (ImGui::RadioButton((std::string(opts[i]) + "##al" + w.name).c_str(), on) && !on) SetKey(w.name, "Align", opts[i]);
+			HoverHelp("Align");
+		}
+		FontCombo(w, "Font", "Font", "(default) 3");
+		KeyField(w, "Shadow", "Shadow", "0", 0.1f);
+	}
+
+	Section("All keys");
+	for (size_t i = 0; i < w.keys.size(); i++)
+	{
+		const std::string &k = w.keys[i].first;
+		Label(k.c_str(), k);
+		std::string v;
+		if (EditString(w.name + ":all:" + k, g_skin.Get(w.name, k), ImGui::GetContentRegionAvail().x, v))
+			SetKey(w.name, k, v);
+		HoverHelp(k);
+	}
+	static char newKey[64], newVal[256];
+	ImGui::Spacing();
+	ImGui::SetNextItemWidth(140.0f * g_scale);
+	ImGui::InputTextWithHint("##newkey", "new key", newKey, sizeof(newKey));
+	ImGui::SameLine(150.0f * g_scale);
+	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 70.0f * g_scale);
+	ImGui::InputTextWithHint("##newval", "value", newVal, sizeof(newVal));
+	ImGui::SameLine();
+	if (ImGui::Button("Add") && newKey[0])
+	{
+		SetKey(w.name, newKey, newVal);
+		newKey[0] = 0;
+		newVal[0] = 0;
+	}
+}
+
+static void DrawEditor()
+{
+	const float s = g_scale;
+	g_help.clear();
+	ImGui::SetNextWindowPos(ImVec2(24 * s, 24 * s), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(820 * s, 600 * s), ImGuiCond_FirstUseEver);
+	if (!ImGui::Begin("F.O.R.E.S.K.I.N. editor###HSFEditor", nullptr, ImGuiWindowFlags_NoCollapse))
+	{
+		ImGui::End();
+		return;
+	}
+
+	ImGui::TextColored(kAmber, "F.O.R.E.S.K.I.N.");
+	ImGui::SameLine();
+	ImGui::TextDisabled("skin %s  -  %u widgets", g_skinName.c_str(), (unsigned)g_widgets.size());
+	const ImGuiStyle &st = ImGui::GetStyle();
+	float bUndo = ImGui::CalcTextSize("Undo").x + st.FramePadding.x * 2;
+	float bRevert = ImGui::CalcTextSize("Revert").x + st.FramePadding.x * 2;
+	float bReload = ImGui::CalcTextSize("Re-read").x + st.FramePadding.x * 2;
+	float right = bUndo + bRevert + bReload + st.ItemSpacing.x * 2;
+	ImGui::SameLine(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - right);
+	ImGui::BeginDisabled(g_undo.empty());
+	if (ImGui::Button("Undo")) Undo();
+	ImGui::EndDisabled();
+	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = "Take back the last change.";
+	ImGui::SameLine();
+	if (ImGui::Button("Revert")) Revert();
+	if (ImGui::IsItemHovered()) g_help = "Put the whole skin back to how it was when the editor opened.";
+	ImGui::SameLine();
+	if (ImGui::Button("Re-read")) g_rereadRequested = true;
+	if (ImGui::IsItemHovered()) g_help = "Read skin.ini again and show it on the HUD (after editing the file by hand).";
+	ImGui::Checkbox("Show all widgets while editing", &g_showAll);
+	if (ImGui::IsItemHovered()) g_help = "Untick to see the HUD as it really is now - with your 'show only when' and 'Hide after' settings working.";
+	if (!g_restart.empty())
+	{
+		std::string list;
+		for (size_t r = 0; r < g_restart.size() && r < 4; r++) list += (r ? ", " : "") + g_restart[r];
+		if (g_restart.size() > 4) list += ", ...";
+		ImGui::TextColored(kAmber, "Saved, shown after a game restart (%u): %s", (unsigned)g_restart.size(), list.c_str());
+		if (ImGui::IsItemHovered())
+		{
+			std::string all;
+			for (auto &r : g_restart) all += (all.empty() ? "" : ", ") + r;
+			g_help = "The HUD is built once per game session. Size, colours, text, Value, Parent and similar keys are saved now and appear after a restart: " + all;
+		}
+	}
+	ImGui::Separator();
+
+	float footer = ImGui::GetFrameHeightWithSpacing();
+	ImGui::BeginChild("nav", ImVec2(230 * s, -footer), ImGuiChildFlags_Borders);
+	if (ImGui::Selectable("Settings", g_sel == -2)) g_sel = -2;
+	if (ImGui::Selectable("Palette", g_sel == -3)) g_sel = -3;
+	if (ImGui::Selectable("Stock HUD", g_sel == -5)) g_sel = -5;
+	if (ImGui::Selectable("Skins", g_sel == -4))
+	{
+		g_sel = -4;
+		g_skinListDirty = true;
+	}
+	ImGui::Spacing();
+	ImGui::TextDisabled("Widgets");
+	ImGui::Separator();
+	for (int i = 0; i < (int)g_widgets.size(); i++)
+	{
+		const WidgetInfo &w = g_widgets[i];
+		ImGui::PushID(i);
+		if (w.depth > 0) ImGui::Indent(w.depth * 14.0f * s);
+		bool en = w.enabled;
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(1.0f * s, 1.0f * s));
+		if (ImGui::Checkbox("##en", &en)) SetKey(w.name, "Enabled", en ? "1" : "0");
+		ImGui::PopStyleVar();
+		if (ImGui::IsItemHovered()) g_help = en ? "Untick to switch this widget off (it and everything inside it)." : "Tick to switch this widget back on.";
+		ImGui::SameLine();
+		std::string label = w.name;
+		if (!w.enabled) ImGui::PushStyleColor(ImGuiCol_Text, st.Colors[ImGuiCol_TextDisabled]);
+		if (ImGui::Selectable(label.c_str(), g_sel == i)) g_sel = i;
+		if (!w.enabled) ImGui::PopStyleColor();
+		if (w.depth > 0) ImGui::Unindent(w.depth * 14.0f * s);
+		ImGui::PopID();
+	}
+	ImGui::EndChild();
+	ImGui::SameLine();
+
+	ImGui::BeginChild("page", ImVec2(0, -footer), ImGuiChildFlags_Borders);
+	if (!g_skinError.empty())
+		ImGui::TextColored(ImVec4(0.9f, 0.4f, 0.35f, 1.0f), "%s", g_skinError.c_str());
+	else if (g_sel == -2)
+		DrawSettings();
+	else if (g_sel == -3)
+		DrawPalette();
+	else if (g_sel == -4)
+		DrawSkins();
+	else if (g_sel == -5)
+		DrawStock();
+	else if (g_sel < 0 || g_sel >= (int)g_widgets.size())
+		ImGui::TextDisabled("Pick a widget on the left, or click one on the HUD.");
+	else
+		DrawPage(g_widgets[g_sel]);
+	ImGui::EndChild();
+
+	if (!g_pickId.empty() && !g_pickSeen) FinishPick();	// the page changed while a picker was open
+	g_pickSeen = false;
+	if (!g_help.empty())
+		ImGui::TextDisabled("%s", g_help.c_str());
+	else if (!g_status.empty())
+		ImGui::TextColored(kAmber, "%s", g_status.c_str());
+	else
+		ImGui::TextDisabled("Changes are saved and shown at once  -  drag widgets on the HUD too  -  F11 or Esc closes");
+	ImGui::End();
+}
+
+static void OnPresent(int loadingScreen)
+{
+	if (loadingScreen) return;
+	if (g_editing && g_paused)
+	{
+		g_wantCapture = false;
+		g_wantText = false;
+		return;
+	}
+	if (!g_editing)
+	{
+		if (g_devObjs)
+		{
+			ImGui_ImplDX9_InvalidateDeviceObjects();
+			g_devObjs = false;
+		}
+		g_wantCapture = false;
+		g_wantText = false;
+		return;
+	}
+	IDirect3DDevice9 *dev = GameDevice();
+	if (!dev) return;
+
+	IDirect3DSurface9 *bb = nullptr;
+	if (FAILED(dev->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb)) || !bb) return;
+	D3DSURFACE_DESC desc;
+	bb->GetDesc(&desc);
+	if (!g_imgui) InitImGui(dev, (float)desc.Height);
+
+	ImGuiIO &io = ImGui::GetIO();
+	io.DisplaySize = ImVec2((float)desc.Width, (float)desc.Height);
+	LARGE_INTEGER now;
+	QueryPerformanceCounter(&now);
+	float dt = (float)(now.QuadPart - g_last.QuadPart) / (float)g_freq.QuadPart;
+	g_last = now;
+	io.DeltaTime = (dt > 0.0f && dt < 1.0f) ? dt : 1.0f / 60.0f;
+
+	float cx = -1, cy = -1;
+	if (uint8_t *im = InterfaceMgr())
+	{
+		cx = *(float *)(im + 0x38);
+		cy = *(float *)(im + 0x40);
+		io.AddMousePosEvent(cx, cy);
+	}
+	bool lmb = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+	bool rmb = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+	io.AddMouseButtonEvent(0, lmb);
+	io.AddMouseButtonEvent(1, rmb);
+	PollKeyboard(io);
+
+	ImGui_ImplDX9_NewFrame();
+	g_devObjs = true;
+	ImGui::NewFrame();
+	DrawEditor();
+	{
+		// snap guides from EditTick (HUD units, 960 = screen height; below -99998 = none)
+		static void *exGx = nullptr, *exGy = nullptr;
+		if (!exGx) exGx = CachedExpr("GetUIFloat \"HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgx\"");
+		if (!exGy) exGy = CachedExpr("GetUIFloat \"HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgy\"");
+		double gx = ReadNumber(exGx, -99999), gy = ReadNumber(exGy, -99999);
+		float k = (float)desc.Height / 960.0f;
+		ImDrawList *dl = ImGui::GetForegroundDrawList();
+		ImU32 col = IM_COL32(120, 210, 255, 200);
+		// guide lines ([General] Guides = how many parts each side is cut into), under the editor window
+		if (g_guides < 0)
+		{
+			std::string gs = ReadIniValue(HsfIniPath(), "General", "Guides");
+			g_guides = gs.empty() ? 2 : atoi(gs.c_str());
+		}
+		if (g_guides >= 2)
+		{
+			ImDrawList *bl = ImGui::GetBackgroundDrawList();
+			float W = (float)desc.Width, H = (float)desc.Height;
+			for (int i = 1; i < g_guides; i++)
+			{
+				bool mid = i * 2 == g_guides;
+				ImU32 gc = mid ? IM_COL32(255, 255, 255, 110) : IM_COL32(255, 255, 255, 45);
+				float th = (mid ? 1.5f : 1.0f) * g_scale;
+				float x = (float)(int)(W * i / g_guides) + 0.5f, y = (float)(int)(H * i / g_guides) + 0.5f;
+				bl->AddLine(ImVec2(x, 0), ImVec2(x, H), gc, th);
+				bl->AddLine(ImVec2(0, y), ImVec2(W, y), gc, th);
+			}
+		}
+		if (gx > -99998) dl->AddLine(ImVec2((float)gx * k, 0), ImVec2((float)gx * k, (float)desc.Height), col, 1.5f * g_scale);
+		if (gy > -99998) dl->AddLine(ImVec2(0, (float)gy * k), ImVec2((float)desc.Width, (float)gy * k), col, 1.5f * g_scale);
+	}
+	ImGui::EndFrame();
+	ImGui::Render();
+
+	IDirect3DSurface9 *oldRT = nullptr;
+	dev->GetRenderTarget(0, &oldRT);
+	dev->SetRenderTarget(0, bb);
+	HRESULT hr = dev->BeginScene();
+	ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
+	if (SUCCEEDED(hr)) dev->EndScene();
+	if (oldRT)
+	{
+		dev->SetRenderTarget(0, oldRT);
+		oldRT->Release();
+	}
+	bb->Release();
+
+	g_wantCapture = io.WantCaptureMouse;
+	g_wantText = io.WantTextInput;
+	if ((g_frames++ % 600) == 0)
+		Log("frame %u: cursor %.0f,%.0f lmb %d over editor %d typing %d, chars %u key changes %u", g_frames, cx, cy,
+			lmb ? 1 : 0, g_wantCapture ? 1 : 0, g_wantText ? 1 : 0, g_chars, g_keys);
+}
+
+// ---------------------------------------------------------------- NVSE
+static void OnMessage(NVSEMessage *msg)
+{
+	switch (msg->type)
+	{
+	case kMessage_DeferredInit:
+		CompileBridge();
+		break;
+	case kMessage_MainGameLoop:
+		OnMainLoop();
+		break;
+	case kMessage_OnFramePresent:
+		OnPresent(msg->data ? *(int *)msg->data : 0);
+		break;
+	}
+}
+
+extern "C" __declspec(dllexport) bool NVSEPlugin_Query(const NVSEInterface *nvse, PluginInfo *info)
+{
+	info->infoVersion = 1;
+	info->name = "FORESKIN";
+	info->version = 2;
+	return !nvse->isEditor;
+}
+
+extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
+{
+	if (nvse->isEditor) return false;
+	g_handle = nvse->GetPluginHandle();
+	const char *dir = nvse->GetRuntimeDirectory ? nvse->GetRuntimeDirectory() : nullptr;
+	g_root = dir ? dir : "";
+	if (!g_root.empty() && g_root.back() != '\\' && g_root.back() != '/') g_root += '\\';
+	g_log = fopen((g_root + "FORESKIN_editor.log").c_str(), "a");
+	if (g_log) fprintf(g_log, "\n==================== game start ====================\n");
+	Log("HSFEditor %s loading, NVSE %08X, root [%s]", HSF_EDITOR_VERSION, nvse->nvseVersion, g_root.c_str());
+	g_msg = (NVSEMessagingInterface *)nvse->QueryInterface(kInterface_Messaging);
+	g_script = (NVSEScriptInterface *)nvse->QueryInterface(kInterface_Script);
+	if (!g_msg || !g_script)
+	{
+		Log("messaging %p, script %p - cannot run", (void *)g_msg, (void *)g_script);
+		return true;
+	}
+	bool ok = g_msg->RegisterListener(g_handle, "NVSE", OnMessage);
+	Log("listener %s", ok ? "registered" : "FAILED");
+	return true;
+}

@@ -1,0 +1,137 @@
+String_Var sHSFFile
+String_Var sHSFText
+Int iHSFOn
+Int iHSFLen
+Float fHSFNeg
+Ref rHSFFn
+String_Var sHSFList
+Int iHSFC
+Int iHSFD
+Array_Var aHSFDone
+Array_Var aHSFKDone
+String_Var sHSFKeys
+Float fHSFK1
+Float fHSFK2
+Int iHSFK3
+Int iHSFK4
+Int iHSFA
+Array_Var aHSFE
+
+Begin Function {}
+
+	ToggleHUDCursor 1
+	Set iHSFOn to ToggleHUDCursor
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit mode requested - HUD cursor state %g" iHSFOn
+	If iHSFOn != 1
+		MessageEx "FORESKIN: cannot show the cursor here"
+		Return
+	EndIf
+	; freeze the player while editing ([General] EditorFreeze=0 = off). Not DisablePlayerControls: that hides the
+	; whole HUD. The game controls 0..27 (move, attack, activate, aim, jump, POV, Pip-Boy, rest, VATS, hotkeys, grab;
+	; not 25/26 quicksave/quickload) are switched off one by one - only those nothing else had switched off - and
+	; EditEnd gives them back. Other mods' hotkeys read the keyboard themselves, so every key and the extra mouse buttons
+	; are switched off as well, except Esc, the console key, F11/peek key, quicksave/quickload keys and Print Screen.
+	; EditTick (EditKeys) gives keys and the attack button back while a game menu is open.
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pm" 0
+	; drag snapping ([General] Snap = distance in screen pixels, Grid = skin pixels, 0 = off); the editor DLL changes them live
+	Let fHSFNeg := GetINIFloat "General:Snap" "FORESKIN/FORESKIN"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sn" fHSFNeg
+	Let fHSFNeg := GetINIFloat "General:Grid" "FORESKIN/FORESKIN"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sg" fHSFNeg
+	Let fHSFNeg := 0 - 99999
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgx" fHSFNeg
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgy" fHSFNeg
+	Let sHSFText := GetINIString "General:EditorFreeze" "FORESKIN/FORESKIN"
+	If Eval sHSFText != "0"
+		Let sHSFList := "|"
+		Let aHSFDone := Ar_Construct "array"
+		Let iHSFA := 0
+		Let iHSFC := 0
+		While iHSFC < 28
+			If iHSFC == 25 || iHSFC == 26
+			Else
+				Let iHSFD := IsControlDisabled iHSFC
+				If iHSFD == 0
+					DisableControl iHSFC
+					Let sHSFList += $iHSFC + ","
+					Ar_Append aHSFDone iHSFC
+					If iHSFC == 4
+						Let iHSFA := 1
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFC += 1
+		Loop
+		Let sHSFKeys := "|"
+		Let aHSFKDone := Ar_Construct "array"
+		rHSFFn = CompileScript "FORESKIN\EditKeys.gek"
+		If Eval IsFormValid rHSFFn
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: keys not frozen - EditKeys.gek did not compile"
+			Let iHSFC := 999
+		EndIf
+		Let fHSFK1 := GetUIFloat "HUDMainMenu/_HSF+SysReloadKey"
+		Let fHSFK2 := GetUIFloat "HUDMainMenu/_HSF+SysPeekKey"
+		Let iHSFK3 := GetControl 25
+		Let iHSFK4 := GetControl 26
+		If iHSFC != 999
+			Let iHSFC := 1
+		EndIf
+		While iHSFC < 264
+			If iHSFC == 1 || iHSFC == 41 || iHSFC == 183 || iHSFC == 256
+				Let iHSFD := 1
+			ElseIf iHSFC == fHSFK1 || iHSFC == fHSFK2 || iHSFC == iHSFK3 || iHSFC == iHSFK4
+				Let iHSFD := 1
+			ElseIf iHSFC > 237 && iHSFC < 256
+				Let iHSFD := 1
+			Else
+				Let iHSFD := IsKeyDisabled iHSFC
+			EndIf
+			If iHSFD == 0
+				DisableKey iHSFC
+				Let sHSFKeys += $iHSFC + ","
+				Ar_Append aHSFKDone iHSFC
+			EndIf
+			Let iHSFC += 1
+		Loop
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pk" (sHSFKeys)
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pa" iHSFA
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pl" (sHSFList)
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pc" 2
+		; the lists must be readable for EditEnd (a HUD built by an older HSF has no _pl/_pk): if not, undo at once
+		Let sHSFText := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pl"
+		Let sHSFFile := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pk"
+		If Eval sHSFText != sHSFList || sHSFFile != sHSFKeys
+			ForEach aHSFE <- aHSFDone
+				Let iHSFC := aHSFE["value"]
+				EnableControl iHSFC
+			Loop
+			ForEach aHSFE <- aHSFKDone
+				Let iHSFC := aHSFE["value"]
+				EnableKey iHSFC
+			Loop
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pc" 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: freeze skipped - restart the game once"
+		EndIf
+	EndIf
+	Let sHSFFile := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+	Let sHSFFile := sHSFFile[1:-1]
+	Let sHSFText := ReadStringFromFile ("Data/Config/" + sHSFFile + ".ini")
+	Let iHSFLen := Sv_Length sHSFText
+	If iHSFLen > 10 && iHSFLen < 15000
+		WriteStringToFile ("Data/Config/" + sHSFFile + ".backup.ini") 0 "%z" sHSFText
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: backup written, %g characters" iHSFLen
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: NO backup - skin.ini is %g characters" iHSFLen
+	EndIf
+	Set fHSFNeg to 0 - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_es" fHSFNeg
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_eg" 1
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_ec" 0
+	SetUIFloat "HUDMainMenu/_HSF+SysEditSel" fHSFNeg
+	SetUIFloat "HUDMainMenu/_HSF+SysIsEditing" 1
+	SetUIFloat "HUDMainMenu/_HSF+SysShowAll" 1
+	MessageEx "FORESKIN editor: changes are saved at once. F11 or Esc closes it."
+	Sv_Destruct sHSFFile, sHSFText, sHSFList, sHSFKeys
+
+End

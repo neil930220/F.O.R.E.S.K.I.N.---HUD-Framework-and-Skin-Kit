@@ -1,0 +1,60 @@
+String_Var sHSFName
+String_Var sHSFPath
+Float fHSFN
+Float fHSFNow
+Float fHSFG
+Float fHSFV
+Float fHSFP
+Float fHSFR
+Float fHSFT
+Int iHSFI
+Int iHSFLen
+
+; Every frame, for widgets with ShowOn "Changes": _vr = 1 while their value changed less than ChangedFor seconds
+; ago. Bars and pips compare _vv (their Value); texts are marked by TextTick when the shown text changes.
+Begin Function {}
+
+	Let fHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn"
+	If fHSFN < 1
+		Return
+	EndIf
+	Let fHSFNow := GetTimePlayed 0
+	Let iHSFI := 0
+	While iHSFI < fHSFN
+		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_g" + $iHSFI)
+		Let iHSFLen := Sv_Length sHSFName
+		If iHSFLen > 1
+			Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]
+			Let fHSFG := GetUIFloat (sHSFPath + "/_xg0")
+			If fHSFG != 0
+				Let fHSFR := GetUIFloat (sHSFPath + "/_vr")
+				Let fHSFG := GetUIFloat (sHSFPath + "/_vh")
+				If fHSFG == 1
+					Let fHSFV := GetUIFloat (sHSFPath + "/_vv")
+					Let fHSFP := GetUIFloat (sHSFPath + "/_vp")
+					If fHSFV != fHSFP
+						SetUIFloat (sHSFPath + "/_vp") fHSFV
+						If fHSFP != -999
+							SetUIFloat (sHSFPath + "/_vt") fHSFNow
+							If fHSFR == 0
+								SetUIFloat (sHSFPath + "/_vr") 1
+								Let fHSFR := 1
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+				If fHSFR == 1
+					Let fHSFT := GetUIFloat (sHSFPath + "/_vt")
+					Let fHSFG := GetUIFloat (sHSFPath + "/_xf0")
+					Let fHSFG := fHSFG * 1000
+					If fHSFNow - fHSFT > fHSFG
+						SetUIFloat (sHSFPath + "/_vr") 0
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFName, sHSFPath
+
+End

@@ -1,0 +1,50 @@
+Begin Function {}
+
+	; HSF data layer part 2 - one file per source, so one that does not compile here leaves the others working
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFOn
+	Float fHSFWas
+	Float fHSFX
+	Float fHSFY
+	Float fHSFSc
+	Float fHSFW
+	Float fHSFH
+	Float fHSFS
+	Ref rHSFWpn
+
+	; ---- explosive indicator: the game makes explosive_indicator pictures from a template inside
+	; Explosive_positioning_rect and fades them in near live explosives. ExplScreenX / Y in skin pixels (like EnemyScreenX).
+	Let fHSFY := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/explosive_indicator/alpha"
+	Let fHSFX := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/explosive_indicator/visible"
+	Set fHSFOn to 0
+	If fHSFY > 0 && fHSFX > 0
+		Set fHSFOn to 1
+	EndIf
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+ExplIsActive"
+	If fHSFOn == 1
+		Let fHSFX := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/x"
+		Let fHSFY := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/y"
+		Let fHSFW := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/explosive_indicator/x"
+		Let fHSFH := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/explosive_indicator/y"
+		If fHSFWas == 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: explosive indicator on (rect %g,%g picture %g,%g)" fHSFX fHSFY fHSFW fHSFH
+		EndIf
+		Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+		If fHSFSc > 0
+			Let fHSFS := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/explosive_indicator/width"
+			Let fHSFX := (fHSFX + fHSFW + fHSFS / 2) / fHSFSc
+			Let fHSFS := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/explosive_indicator/height"
+			Let fHSFY := (fHSFY + fHSFH + fHSFS / 2) / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+ExplScreenX" fHSFX
+			SetUIFloat "HUDMainMenu/_HSF+ExplScreenY" fHSFY
+		EndIf
+	EndIf
+	If fHSFOn != fHSFWas
+		SetUIFloat "HUDMainMenu/_HSF+ExplIsActive" fHSFOn
+		If fHSFOn == 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: explosive indicator off"
+		EndIf
+	EndIf
+
+End

@@ -1,0 +1,285 @@
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+Ref rHSFTopFn
+Ref rHSFColorFn
+Ref rHSFFrameFn
+Array_Var aHSFParts
+Array_Var aHSFCol
+String_Var sHSFText
+String_Var sHSFValText
+String_Var sHSFValue
+String_Var sHSFLow
+String_Var sHSFXml
+String_Var sHSFPath
+Float fHSFPipW
+Float fHSFPipH
+Float fHSFGap
+Float fHSFCount
+Float fHSFW
+Float fHSFShadow
+Float fHSFPosX
+Int iHSFOk
+Int iHSFLen
+Int iHSFI
+Int iHSFMade
+Int iHSFHasOv
+Ref rHSFTexFn
+Ref rHSFRegFn
+Int iHSFLowSet
+Array_Var aHSFOvCol
+String_Var sHSFOvText
+String_Var sHSFOvVal
+String_Var sHSFOvTex
+String_Var sHSFVis
+String_Var sHSFRaw
+Float fHSFBlocks
+Float fHSFBlockW
+Float fHSFPitch
+Float fHSFOvMin
+Float fHSFOff
+Float fHSFRight
+
+Float fHSFRev
+String_Var sHSFPipTex
+Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	Let iHSFOk := 1
+	Let iHSFMade := 0
+	rHSFTopFn = CompileScript "FORESKIN\ExprTop.gek"
+	rHSFColorFn = CompileScript "FORESKIN\Color.gek"
+	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
+	rHSFTexFn = CompileScript "FORESKIN\Tex.gek"
+	rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
+	Let iHSFLowSet := 0
+	Let iHSFHasOv := 0
+	Let sHSFVis := ""
+	Let sHSFRaw := ""
+	Let sHSFOvVal := ""
+	Let sHSFOvTex := ""
+
+	Let sHSFText := GetINIString (sHSFName + ":PipSize") (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFText
+	If iHSFLen > 0
+		Let aHSFParts := Sv_Split (sHSFText) "xX"
+		Let iHSFLen := Ar_Size aHSFParts
+	EndIf
+	Let fHSFCount := GetINIFloat (sHSFName + ":Count") (sHSFFile)
+	If iHSFLen != 2
+		Let iHSFOk := 0
+		PrintC "[FORESKIN] [%z] PipSize must be WIDTHxHEIGHT, got [%z]" sHSFName sHSFText
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] PipSize must be WIDTHxHEIGHT, got [%z]" sHSFName sHSFText
+	ElseIf fHSFCount < 1 || fHSFCount > 60
+		Let iHSFOk := 0
+		PrintC "[FORESKIN] [%z] Count must be 1 to 60, got %g" sHSFName fHSFCount
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Count must be 1 to 60, got %g" sHSFName fHSFCount
+	Else
+		Let fHSFPipW := ToNumber (aHSFParts[0])
+		Let fHSFPipH := ToNumber (aHSFParts[1])
+		Let fHSFPipW := fHSFPipW * fHSFScale
+		Let fHSFPipH := fHSFPipH * fHSFScale
+		Let fHSFGap := GetINIFloat (sHSFName + ":Gap") (sHSFFile)
+		Let fHSFGap := fHSFGap * fHSFScale
+		Let fHSFShadow := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let fHSFShadow := fHSFShadow * fHSFScale
+		Let fHSFW := fHSFCount * fHSFPipW + (fHSFCount - 1) * fHSFGap
+		; Reverse=1: the pips light from the right end (the last one goes out first at the left)
+		Let fHSFRev := GetINIFloat (sHSFName + ":Reverse") (sHSFFile)
+		; PipTexture= : a picture for each pip (skin folder, lib: or game:), stretched to PipSize
+		Let sHSFPipTex := "FORESKIN\white.dds"
+		Let sHSFText := GetINIString (sHSFName + ":PipTexture") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			Let sHSFPipTex := Call rHSFTexFn sHSFText sHSFFile
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFValText := GetINIString (sHSFName + ":Value") (sHSFFile)
+		Let sHSFValue := ""
+		Let iHSFLen := Sv_Length sHSFValText
+		If iHSFLen > 0
+			Let sHSFValue := Call rHSFTopFn sHSFValText 1
+		EndIf
+		Let iHSFLen := Sv_Length sHSFValue
+		If iHSFLen < 1
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] Value=[%z] cannot be read" sHSFName sHSFValText
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Value=[%z] cannot be read" sHSFName sHSFValText
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen < 1
+			Let sHSFText := "255,255,255"
+		EndIf
+		Let sHSFLow := GetINIString (sHSFName + ":LowColor") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFLow
+		If iHSFLen > 0
+			Let iHSFLowSet := 1
+			Let sHSFText := sHSFLow + " if (" + sHSFValText + ") < "
+			Let sHSFLow := GetINIString (sHSFName + ":LowAt") (sHSFFile)
+			Let iHSFLen := Sv_Length sHSFLow
+			If iHSFLen < 1
+				Let sHSFLow := "0.3"
+			EndIf
+			Let sHSFText := sHSFText + sHSFLow + " else "
+			Let sHSFLow := GetINIString (sHSFName + ":Color") (sHSFFile)
+			Let iHSFLen := Sv_Length sHSFLow
+			If iHSFLen < 1
+				Let sHSFLow := "255,255,255"
+			EndIf
+			Let sHSFText := sHSFText + sHSFLow
+		EndIf
+		Let aHSFCol := Call rHSFColorFn sHSFText sHSFFile "c"
+		Let iHSFLen := Ar_Size aHSFCol
+		If iHSFLen != 5
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] colour [%z] cannot be read" sHSFName sHSFText
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] colour [%z] cannot be read" sHSFName sHSFText
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFOvText := GetINIString (sHSFName + ":OverlayValue") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFOvText
+		If iHSFLen > 0
+			Let sHSFOvVal := Call rHSFTopFn sHSFOvText 1
+			Let iHSFLen := Sv_Length sHSFOvVal
+			If iHSFLen < 1
+				Let iHSFOk := 0
+				PrintC "[FORESKIN] [%z] OverlayValue=[%z] cannot be read" sHSFName sHSFOvText
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] OverlayValue=[%z] cannot be read" sHSFName sHSFOvText
+			Else
+				Let iHSFHasOv := 1
+			EndIf
+		EndIf
+	EndIf
+
+	If iHSFOk == 1 && iHSFHasOv == 1
+		Let sHSFText := GetINIString (sHSFName + ":OverlayColor") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen < 1
+			Let sHSFText := "255,255,255"
+		EndIf
+		Let aHSFOvCol := Call rHSFColorFn sHSFText sHSFFile "o"
+		Let iHSFLen := Ar_Size aHSFOvCol
+		If iHSFLen != 5
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] OverlayColor=[%z] cannot be read" sHSFName sHSFText
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] OverlayColor=[%z] cannot be read" sHSFName sHSFText
+		EndIf
+		Let fHSFBlocks := GetINIFloat (sHSFName + ":OverlayBlocks") (sHSFFile)
+		If fHSFBlocks < 1
+			Let fHSFBlocks := 1
+		EndIf
+		If fHSFBlocks > 12
+			Let fHSFBlocks := 12
+		EndIf
+		Let fHSFBlockW := (fHSFW - (fHSFBlocks - 1) * fHSFGap) / fHSFBlocks
+		Let fHSFPitch := fHSFBlockW + fHSFGap
+		Let fHSFOvMin := GetINIFloat (sHSFName + ":OverlayMin") (sHSFFile)
+		Let fHSFOvMin := fHSFOvMin * fHSFScale
+		If fHSFOvMin < 0.01
+			Let fHSFOvMin := fHSFPipW
+		EndIf
+		If fHSFOvMin > fHSFBlockW
+			Let fHSFOvMin := fHSFBlockW
+		EndIf
+		Let sHSFOvTex := "FORESKIN\white.dds"
+		Let sHSFText := GetINIString (sHSFName + ":OverlayTexture") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			Let sHSFOvTex := Call rHSFTexFn sHSFText sHSFFile
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFPipH
+		Let iHSFLen := Sv_Length sHSFXml
+		If iHSFLen < 1
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		sHSFXml += Sv_Construct "<_v>%z<max>0</max><min>1</min><mul>%g</mul></_v></rect>" sHSFValue fHSFCount
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+		Let iHSFI := 0
+		While iHSFI < fHSFCount
+			Let fHSFPosX := iHSFI * (fHSFPipW + fHSFGap)
+			If fHSFRev == 1
+				Let fHSFPosX := (fHSFCount - 1 - iHSFI) * (fHSFPipW + fHSFGap)
+			EndIf
+			sHSFVis = Sv_Construct "<visible>%z<max>0</max><min>1</min><mul>%g</mul><gt>%g</gt></visible>" sHSFValue fHSFCount iHSFI
+			If fHSFShadow > 0
+				sHSFXml = Sv_Construct "<image name=%qS%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>%z</alpha>" iHSFI sHSFPipTex (aHSFCol[4]) (aHSFCol[3])
+				sHSFXml += Sv_Construct "<x>%g</x><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth>%z</image>" (fHSFPosX + fHSFShadow) fHSFShadow fHSFPipW fHSFPipH sHSFVis
+				InjectUIComponent (sHSFPath) "%z" sHSFXml
+			EndIf
+			sHSFXml = Sv_Construct "<image name=%qP%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" iHSFI sHSFPipTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
+			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>%g</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>2</depth>%z</image>" (aHSFCol[2]) (aHSFCol[3]) fHSFPosX fHSFPipW fHSFPipH sHSFVis
+			InjectUIComponent (sHSFPath) "%z" sHSFXml
+			If iHSFI == 0
+				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first pip: %z" sHSFXml
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let iHSFI := 0
+		If iHSFHasOv != 1
+			Let iHSFI := 99
+		EndIf
+		While iHSFI < fHSFBlocks
+			Let fHSFOff := iHSFI * fHSFPitch
+			Let fHSFRight := fHSFW - fHSFOff
+			sHSFRaw = Sv_Construct "%z<max>0</max><min>1</min><mul src=%qme()%q trait=%q_ow%q/><sub src=%qme()%q trait=%q_of%q/>" sHSFOvVal
+			sHSFVis = Sv_Construct "<_ow>%g</_ow><_of>%g</_of><_om>%g</_om><_ob>%g</_ob><visible>%z<gt>0</gt></visible><width>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></width><height>%g</height><zoom>-1</zoom>" fHSFW fHSFOff fHSFOvMin fHSFBlockW sHSFRaw sHSFRaw fHSFPipH
+			If fHSFShadow > 0
+				sHSFXml = Sv_Construct "<image name=%qOS%g%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>%z<min>200</min></alpha>" iHSFI (aHSFOvCol[4]) (aHSFOvCol[3])
+				sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/><sub>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></sub></x><y>%g</y><depth>3</depth></image>" (fHSFRight + fHSFShadow) sHSFVis sHSFRaw fHSFShadow
+				InjectUIComponent (sHSFPath) "%z" sHSFXml
+			EndIf
+			sHSFXml = Sv_Construct "<image name=%qO%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" iHSFI sHSFOvTex (aHSFOvCol[4]) (aHSFOvCol[0]) (aHSFOvCol[1]) (aHSFOvCol[2]) (aHSFOvCol[3])
+			sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/><sub>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></sub></x><y>0</y><depth>4</depth></image>" fHSFRight sHSFVis sHSFRaw
+			InjectUIComponent (sHSFPath) "%z" sHSFXml
+			If iHSFI == 0
+				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first overlay block: %z" sHSFXml
+			EndIf
+			Let iHSFI += 1
+		Loop
+		If iHSFLowSet == 1
+			Call rHSFRegFn sHSFName "P#" fHSFCount "c" "1" "LowColor" "all" "-"
+			Call rHSFRegFn sHSFName "P#" fHSFCount "c" "2" "Color" "all" "255,255,255"
+		Else
+			Call rHSFRegFn sHSFName "P#" fHSFCount "c" "12" "Color" "all" "255,255,255"
+		EndIf
+		If fHSFShadow > 0
+			If iHSFLowSet == 1
+				Call rHSFRegFn sHSFName "S#" fHSFCount "c" "1" "LowColor" "all" "-"
+				Call rHSFRegFn sHSFName "S#" fHSFCount "c" "2" "Color" "all" "255,255,255"
+			Else
+				Call rHSFRegFn sHSFName "S#" fHSFCount "c" "12" "Color" "all" "255,255,255"
+			EndIf
+		EndIf
+		If iHSFHasOv == 1
+			Call rHSFRegFn sHSFName "O#" fHSFBlocks "o" "12" "OverlayColor" "all" "255,255,255"
+			If fHSFShadow > 0
+				Call rHSFRegFn sHSFName "OS#" fHSFBlocks "o" "12" "OverlayColor" "all" "255,255,255"
+			EndIf
+		EndIf
+		Let iHSFMade := 1
+	EndIf
+
+	If iHSFMade == 1
+		rHSFTexFn = CompileScript "FORESKIN\Layout.gek"
+		Call rHSFTexFn sHSFFile sHSFName
+	EndIf
+	SetFunctionValue iHSFMade
+	Sv_Destruct sHSFText, sHSFValText, sHSFValue, sHSFLow, sHSFXml, sHSFPath
+	Sv_Destruct sHSFOvText, sHSFOvVal, sHSFOvTex, sHSFVis, sHSFRaw, sHSFPipTex
+
+End

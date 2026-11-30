@@ -1,0 +1,280 @@
+String_Var sHSFFile
+String_Var sHSFName
+Int iHSFL
+Ref rHSFTopFn
+String_Var sHSFTr
+String_Var sHSFEx
+String_Var sHSFText
+String_Var sHSFPiece
+String_Var sHSFTok
+String_Var sHSFChan
+Array_Var aHSFToks
+Array_Var aHSFEntry
+Array_Var aHSFS
+Array_Var aHSFH
+Float fHSFOn
+Float fHSFAny
+Float fHSFFor
+Float fHSFV
+Float fHSFW
+Float fHSFQ
+Int iHSFI
+Int iHSFK
+Int iHSFLen
+Int iHSFFull
+Int iHSFImm
+String_Var sHSFVal
+Float fHSFChg
+Float fHSFBel
+Float fHSFBelT
+Float fHSFAbv
+Float fHSFAbvT
+
+; Live visibility for one level of a widget's chain (0 = the widget itself, 1 = its parent, ...).
+; Every option is a trait on the widget's own tile (me() reads stay live), so the editor can change
+; ShowOn / HideOn / Enabled / ChangedFor and switch ShowWhen off without rebuilding anything.
+; Returns "TRAITS#EXPRESSION".
+Begin Function { sHSFFile, sHSFName, iHSFL }
+
+	rHSFTopFn = CompileScript "FORESKIN\ExprTop.gek"
+	Let aHSFS := Ar_Construct "array"
+	Let aHSFH := Ar_Construct "array"
+	Let iHSFI := 0
+	While iHSFI < 9
+		Ar_Append aHSFS 0
+		Let iHSFI += 1
+	Loop
+	Let iHSFI := 0
+	While iHSFI < 5
+		Ar_Append aHSFH 0
+		Let iHSFI += 1
+	Loop
+
+	Let fHSFOn := 1
+	Let sHSFText := GetINIString (sHSFName + ":Enabled") (sHSFFile)
+	If Eval sHSFText == "0"
+		Let fHSFOn := 0
+	EndIf
+
+	; Immersive=0 is "always shown": every condition below is kept in skin.ini but switched off
+	Let iHSFImm := 1
+	Let sHSFText := GetINIString (sHSFName + ":Immersive") (sHSFFile)
+	If Eval sHSFText == "0"
+		Let iHSFImm := 0
+	EndIf
+
+	Let iHSFFull := 0
+	Let sHSFText := GetINIString (sHSFName + ":Value") (sHSFFile)
+	Let sHSFPiece := ""
+	Let sHSFVal := ""
+	Let iHSFLen := Sv_Length sHSFText
+	If iHSFLen > 0
+		Let sHSFTok := "(" + sHSFText + ") < 0.999"
+		Let sHSFPiece := Call rHSFTopFn sHSFTok 1
+		Let sHSFVal := Call rHSFTopFn sHSFText 1
+		Let iHSFLen := Sv_Length sHSFPiece
+		If iHSFLen > 0
+			Let iHSFFull := 1
+		EndIf
+	EndIf
+
+	; ---- the widget's own value: ShowOn "Changes" (ChangeTick / TextTick keep _vr), ShowBelow / ShowAbove (percent)
+	Let fHSFChg := 0
+	Let fHSFBel := 0
+	Let fHSFBelT := 0.5
+	Let fHSFAbv := 0
+	Let fHSFAbvT := 1
+	If iHSFImm == 1 && iHSFFull == 1
+		Let sHSFText := GetINIString (sHSFName + ":ShowBelow") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			Let fHSFBel := 1
+			Let fHSFBelT := ToNumber sHSFText
+			Let fHSFBelT := fHSFBelT / 100
+		EndIf
+		Let sHSFText := GetINIString (sHSFName + ":ShowAbove") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			Let fHSFAbv := 1
+			Let fHSFAbvT := ToNumber sHSFText
+			Let fHSFAbvT := fHSFAbvT / 100
+		EndIf
+	EndIf
+	If fHSFBelT >= 1
+		Let fHSFBelT := 0.999
+	EndIf
+	If fHSFAbvT >= 1
+		Let fHSFAbvT := 0.999
+	EndIf
+
+	Let fHSFAny := 0
+	Let sHSFText := GetINIString (sHSFName + ":ShowOn") (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFText
+	If iHSFLen > 0 && iHSFImm == 1
+		Let aHSFToks := Sv_Split (sHSFText) ", "
+		ForEach aHSFEntry <- aHSFToks
+			Let sHSFTok := aHSFEntry["value"]
+			Let iHSFK := 0 - 1
+			If Eval sHSFTok == "Weapon"
+				Let iHSFK := 0
+			ElseIf Eval sHSFTok == "Combat"
+				Let iHSFK := 1
+			ElseIf Eval sHSFTok == "Sneak"
+				Let iHSFK := 2
+			ElseIf Eval sHSFTok == "Aim"
+				Let iHSFK := 3
+			ElseIf Eval sHSFTok == "NotFull"
+				If iHSFFull == 1
+					Let iHSFK := 4
+				EndIf
+			ElseIf Eval sHSFTok == "HPChanged"
+				Let iHSFK := 5
+			ElseIf Eval sHSFTok == "APChanged"
+				Let iHSFK := 6
+			ElseIf Eval sHSFTok == "AmmoChanged"
+				Let iHSFK := 7
+			ElseIf Eval sHSFTok == "RadChanged"
+				Let iHSFK := 8
+			ElseIf Eval sHSFTok == "Changes"
+				Let fHSFChg := 1
+				Let fHSFAny := 1
+			EndIf
+			If iHSFK >= 0
+				Let aHSFS[iHSFK] := 1
+				Let fHSFAny := 1
+			EndIf
+		Loop
+	EndIf
+
+	Let sHSFText := GetINIString (sHSFName + ":HideOn") (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFText
+	If iHSFLen > 0 && iHSFImm == 1
+		Let aHSFToks := Sv_Split (sHSFText) ", "
+		ForEach aHSFEntry <- aHSFToks
+			Let sHSFTok := aHSFEntry["value"]
+			Let iHSFK := 0 - 1
+			If Eval sHSFTok == "PowerArmor"
+				Let iHSFK := 0
+			ElseIf Eval sHSFTok == "Aim"
+				Let iHSFK := 1
+			ElseIf Eval sHSFTok == "Sneak"
+				Let iHSFK := 2
+			ElseIf Eval sHSFTok == "Combat"
+				Let iHSFK := 3
+			ElseIf Eval sHSFTok == "Weapon"
+				Let iHSFK := 4
+			EndIf
+			If iHSFK >= 0
+				Let aHSFH[iHSFK] := 1
+			EndIf
+		Loop
+	EndIf
+
+	Let fHSFFor := GetINIFloat (sHSFName + ":ChangedFor") (sHSFFile)
+	If fHSFFor <= 0
+		Let fHSFFor := 3
+	EndIf
+
+	Let fHSFW := 0
+	Let fHSFQ := 0
+	Let sHSFChan := ""
+	Let sHSFText := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFText
+	If iHSFLen > 0
+		Let fHSFW := iHSFImm
+		Let sHSFChan := Call rHSFTopFn sHSFText 1
+		Let iHSFLen := Sv_Length sHSFChan
+		If iHSFLen > 0
+			Let fHSFQ := 1
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] ShowWhen=[%z] cannot be read" sHSFName sHSFText
+		EndIf
+	EndIf
+
+	; ---- traits
+	If fHSFBel + fHSFAbv > 0
+		Let fHSFAny := 1
+	EndIf
+	sHSFTr = Sv_Construct "<_xe%g>%g</_xe%g><_xo%g>%g</_xo%g><_xf%g>%g</_xf%g>" iHSFL fHSFOn iHSFL iHSFL fHSFAny iHSFL iHSFL fHSFFor iHSFL
+	sHSFTr += Sv_Construct "<_xw%g>%g</_xw%g><_xq%g>%g</_xq%g>" iHSFL fHSFW iHSFL iHSFL fHSFQ iHSFL
+	sHSFTr += Sv_Construct "<_xg%g>%g</_xg%g><_xb%g>%g</_xb%g><_xt%g>%g</_xt%g><_xu%g>%g</_xu%g><_xv%g>%g</_xv%g>" iHSFL fHSFChg iHSFL iHSFL fHSFBel iHSFL iHSFL fHSFBelT iHSFL iHSFL fHSFAbv iHSFL iHSFL fHSFAbvT iHSFL
+	Let iHSFI := 0
+	While iHSFI < 9
+		Let fHSFV := aHSFS[iHSFI]
+		sHSFTr += Sv_Construct "<_xs%g_%g>%g</_xs%g_%g>" iHSFL iHSFI fHSFV iHSFL iHSFI
+		Let iHSFI += 1
+	Loop
+	Let iHSFI := 0
+	While iHSFI < 5
+		Let fHSFV := aHSFH[iHSFI]
+		sHSFTr += Sv_Construct "<_xh%g_%g>%g</_xh%g_%g>" iHSFL iHSFI fHSFV iHSFL iHSFI
+		Let iHSFI += 1
+	Loop
+
+	; ---- expression: enabled * (no show rule, or any show reason) * (no hide reason) * (custom formula)
+	sHSFEx = Sv_Construct "<copy src=%qme()%q trait=%q_xe%g%q/><mul><copy>1</copy><sub src=%qme()%q trait=%q_xo%g%q/>" iHSFL iHSFL
+	Let iHSFI := 0
+	While iHSFI < 9
+		Let sHSFTok := ""
+		If iHSFI == 0
+			Let sHSFTok := "WpnIsOut"
+		ElseIf iHSFI == 1
+			Let sHSFTok := "StInCombat"
+		ElseIf iHSFI == 2
+			Let sHSFTok := "StIsSneaking"
+		ElseIf iHSFI == 3
+			Let sHSFTok := "StIsAiming"
+		ElseIf iHSFI == 5
+			Let sHSFTok := "HPRecent"
+		ElseIf iHSFI == 6
+			Let sHSFTok := "APRecent"
+		ElseIf iHSFI == 7
+			Let sHSFTok := "AmmoRecent"
+		ElseIf iHSFI == 8
+			Let sHSFTok := "RadRecent"
+		EndIf
+		If iHSFI == 4
+			If iHSFFull == 1
+				sHSFEx += Sv_Construct "<max>%z<mul src=%qme()%q trait=%q_xs%g_4%q/></max>" sHSFPiece iHSFL
+			EndIf
+		ElseIf iHSFI < 4
+			sHSFEx += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+%z%q/><mul src=%qme()%q trait=%q_xs%g_%g%q/></max>" sHSFTok iHSFL iHSFI
+		Else
+			sHSFEx += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+%z%q/><lt src=%qme()%q trait=%q_xf%g%q/><mul src=%qme()%q trait=%q_xs%g_%g%q/></max>" sHSFTok iHSFL iHSFL iHSFI
+		EndIf
+		Let iHSFI += 1
+	Loop
+	If iHSFL == 0
+		sHSFEx += Sv_Construct "<max><copy src=%qme()%q trait=%q_vr%q/><mul src=%qme()%q trait=%q_xg0%q/></max>"
+	EndIf
+	If iHSFFull == 1
+		sHSFEx += Sv_Construct "<max>%z<lt src=%qme()%q trait=%q_xt%g%q/><mul src=%qme()%q trait=%q_xb%g%q/></max>" sHSFVal iHSFL iHSFL
+		sHSFEx += Sv_Construct "<max>%z<lt src=%qme()%q trait=%q_xv%g%q/><sub>1</sub><mul>-1</mul><mul src=%qme()%q trait=%q_xu%g%q/></max>" sHSFVal iHSFL iHSFL
+	EndIf
+	sHSFEx += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysPeek%q/><mul src=%qme()%q trait=%q_xo%g%q/></max></mul><mul><copy>0</copy>" iHSFL
+	Let iHSFI := 0
+	While iHSFI < 5
+		Let sHSFTok := "StIsInPowerArmor"
+		If iHSFI == 1
+			Let sHSFTok := "StIsAiming"
+		ElseIf iHSFI == 2
+			Let sHSFTok := "StIsSneaking"
+		ElseIf iHSFI == 3
+			Let sHSFTok := "StInCombat"
+		ElseIf iHSFI == 4
+			Let sHSFTok := "WpnIsOut"
+		EndIf
+		sHSFEx += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+%z%q/><mul src=%qme()%q trait=%q_xh%g_%g%q/></max>" sHSFTok iHSFL iHSFI
+		Let iHSFI += 1
+	Loop
+	Let sHSFEx += "<sub>1</sub><mul>-1</mul></mul>"
+	If fHSFQ == 1
+		sHSFEx += Sv_Construct "<mul><copy>1</copy><sub src=%qme()%q trait=%q_xw%g%q/><max>%z<neq>0</neq></max></mul>" iHSFL sHSFChan
+	EndIf
+
+	Let sHSFTr += "#"
+	Let sHSFTr += sHSFEx
+	SetFunctionValue sHSFTr
+	Sv_Destruct sHSFTr, sHSFEx, sHSFText, sHSFPiece, sHSFTok, sHSFChan, sHSFVal
+
+End

@@ -1,0 +1,81 @@
+String_Var sHSFC
+String_Var sHSFCh
+String_Var sHSFSt
+String_Var sHSFXml
+Array_Var aHSFC
+Array_Var aHSFCode
+Int iHSFK
+Float fHSFOx
+Float fHSFOy
+Float fHSFOn
+Float fHSFCx
+Float fHSFCy
+Float fHSFLx
+Float fHSFLy
+Float fHSFBx
+Float fHSFBy
+Float fHSFTx
+Float fHSFTy
+
+Begin Function {}
+
+	; HSF StockTick (every frame): moves the game's own HUD parts by the X / Y of their [Stock.*] section
+	; (_HSF+Stk<part>X / Y, HUD units). The game places these containers itself (and moves some away to hide them),
+	; so the place it last gave (_bx/_by) is kept and the offset added to it; a part with no offset is left alone.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFStk") == 0
+		Let sHSFXml := Sv_Construct "<rect name=%qHSFStk%q><visible>0</visible>"
+		Let iHSFK := 0
+		While iHSFK < 7
+			Let sHSFXml += Sv_Construct "<_on%g>0</_on%g><_bx%g>0</_bx%g><_by%g>0</_by%g><_lx%g>0</_lx%g><_ly%g>0</_ly%g>" iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK
+			Let iHSFK += 1
+		Loop
+		Let sHSFXml += "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+	EndIf
+	Let aHSFC := Ar_List "ReticleCenter", "Info", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location"
+	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc"
+	Let iHSFK := 0
+	While iHSFK < 7
+		Let sHSFCh := "HUDMainMenu/_HSF+Stk" + aHSFCode[iHSFK]
+		Let fHSFOx := GetUIFloat (sHSFCh + "X")
+		Let fHSFOy := GetUIFloat (sHSFCh + "Y")
+		Let sHSFSt := "HUDMainMenu/HSF_Root/HSFStk/_"
+		Let fHSFOn := GetUIFloat (sHSFSt + "on" + $iHSFK)
+		If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+			Let sHSFC := "HUDMainMenu/" + aHSFC[iHSFK]
+			Let fHSFCx := GetUIFloat (sHSFC + "/x")
+			Let fHSFCy := GetUIFloat (sHSFC + "/y")
+			Let fHSFLx := GetUIFloat (sHSFSt + "lx" + $iHSFK)
+			Let fHSFLy := GetUIFloat (sHSFSt + "ly" + $iHSFK)
+			Let fHSFBx := GetUIFloat (sHSFSt + "bx" + $iHSFK)
+			Let fHSFBy := GetUIFloat (sHSFSt + "by" + $iHSFK)
+			; not where we put it last (or the first time): the game placed it - that is the new base
+			If fHSFOn == 0 || fHSFCx != fHSFLx
+				Let fHSFBx := fHSFCx
+			EndIf
+			If fHSFOn == 0 || fHSFCy != fHSFLy
+				Let fHSFBy := fHSFCy
+			EndIf
+			Let fHSFTx := fHSFBx + fHSFOx
+			Let fHSFTy := fHSFBy + fHSFOy
+			If fHSFCx != fHSFTx
+				SetUIFloat (sHSFC + "/x") fHSFTx
+			EndIf
+			If fHSFCy != fHSFTy
+				SetUIFloat (sHSFC + "/y") fHSFTy
+			EndIf
+			SetUIFloat (sHSFSt + "bx" + $iHSFK) fHSFBx
+			SetUIFloat (sHSFSt + "by" + $iHSFK) fHSFBy
+			SetUIFloat (sHSFSt + "lx" + $iHSFK) fHSFTx
+			SetUIFloat (sHSFSt + "ly" + $iHSFK) fHSFTy
+			Let fHSFOn := 0
+			If fHSFOx != 0 || fHSFOy != 0
+				Let fHSFOn := 1
+			EndIf
+			SetUIFloat (sHSFSt + "on" + $iHSFK) fHSFOn
+		EndIf
+		Let iHSFK += 1
+	Loop
+	Sv_Destruct sHSFC, sHSFCh, sHSFSt, sHSFXml
+
+End

@@ -1,0 +1,14 @@
+<!--image name="compass_icon"-->
+	<filename>Interface\HUD\glow_hud_compass_objective_marker.dds</filename>
+	<texatlas> Interface\InterfaceShared.tai </texatlas>
+	<clips> &true; </clips>
+	<visible>&true;</visible>
+	<width>40</width>
+	<height>50</height>
+	<x>
+		<copy src="me()" trait="_Heading"/>
+	</x>
+	<_Distance>0</_Distance><!-- set by code, distance to this object in game -->
+	<_Heading>0</_Heading><!-- set by code, heading, in compass pixels of this object.  Based on compass width in pixels -->
+<!--/image-->
+

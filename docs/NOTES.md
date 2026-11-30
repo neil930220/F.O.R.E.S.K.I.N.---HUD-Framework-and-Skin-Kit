@@ -1,0 +1,848 @@
+# HSF step 1 notes (2026-11-29)
+
+Run 1 (skeleton 0.1, before the UI base bridge): game started, save loaded, no crash, 12 samples.
+- VUI+ showed "installation error" on the main menu: VUI+ keeps its settings on the HUD menu root
+  (loaded by its own prefabs\hudtemplates.xml: VUI+\settings.xml, VUI+\paperdoll.xml, <_VUI+>)
+  and every VUI+ menu copies them with sibling(HUDMainMenu). Fix: HSF\UIBase.xml (deployed, untested).
+- Engine keeps writing into hidden rect nodes: HitPoints/meter width 296 of 300, AP meter 240->232.
+- Container `visible` holds the flag bit, not 0/1: HitPoints 2, Radiation 4, Sneak 128, Messages 256,
+  Info 512 (or 1 when the prompt code sets it), Enemy 1 or 8, ActionPoints 1.
+- SUP GetHUDVisibilityFlags (no args) = 131007 = 0x1FFBF (reticle bit 0x40 off in this setup).
+- name:index paths work in GetUIFloat and GetUIString; index order = creation order
+  (ActionPoints/meter:0 has _TotalWidth 300 = AP, meter:1 has 60 = CND).
+- ActionPoints right texts read ARMOR / WEAPN / AMMO: labels come from Stewie's Tweaks (its ini
+  contains WEAPN) - the engine side of this install is patched, so engine nodes are setup-dependent.
+- Info/justify_right_text:0 follows the item under the crosshair ("--", "5", "16", "1").
+- CallAfterSeconds with mode 1 compiled; no sample was taken with a menu open (menu code 0 in all 12).
+- All six .gek files precompiled, including the SUP and GetActiveMenuMode ones.
+- vats_menu.xml includes the standard HUDTemplates.xml, so that file must never be replaced.
+
+Run 2 (with HSF\UIBase.xml), 2026-11-29 03:20:
+- In-game screenshot: no HP, AP, compass or ammo; activation prompt (red "Steal"), location name and
+  Player Limb HUD (other mod) drawn normally. Pip-Boy inventory: VUI+ layout correct, no warning.
+- Sample taken with InventoryMenu open (menu code 1002): container visible = 0 for HP/AP/Enemy/Info/
+  Radiation/Sneak, Messages stays 256; SUP flags unchanged (131007); meter values persist.
+- CallAfterSeconds mode 1 does run while a menu is open.
+- Not seen yet: radiation meter, limb figure, hardcore needs (should be hidden); enemy bar, messages,
+  subtitles (should be stock). The skeleton marker also shows on the main menu and in the Pip-Boy.
+- Design doc updated to rev 60: Appendix C added, section 9 node-name prefix, A.4 same-name paragraph,
+  section 12 checklist (1 ticked, 2 added).
+
+# Step 2 (deployed 2026-11-29 03:35, not yet run)
+- Engine formula (decomp UpdateActorValueMeter): ratio = max(0, current) / permanent, capped at 1,
+  for Health (AV 16) and ActionPoints (AV 12). Data.gek uses GetAV / GetPermAV the same way.
+- Channels live on the HUD menu root (_HSF+...), declared in HSF\Channels.xml; scripts cannot create
+  a trait that does not exist, so every channel must be declared.
+- JIP SetGameMainLoopCallback script 1 delay modeFlag: flag 1 game mode, 2 menu mode, 8 removed on load;
+  re-registering the same script is idempotent.
+- Open questions this run answers: child() on the menu root (experimental _HSF+SysShowHP), texture path
+  with a backslash inside an injected string (filewidth in the log), cost of 1000 data updates.
+
+# Step 2 result (2026-11-29 03:35 run)
+- All 10 .gek files precompiled. api 0.2, widgets injected, data layer started.
+- bench: 1000 data updates = 11 ms (4 AV reads + 6 channel writes each) -> ~0.011 ms per frame.
+- HP 327/327 ratio 1, engine meter 296/300 (37 ticks of 8) - consistent.
+- AP 103.26/135 ratio 0.7649, engine meter 224 = floor(300*0.7649/8)*8 - exact match.
+- child() on the menu root works (_HSF+SysShowHP = 1). Root-level show signals are usable via io().
+- Backslash texture path inside an injected string works (bars drawn). filewidth reads -999 on an
+  injected image, so it cannot be used to detect a missing texture.
+- Screenshots: bars drawn; second screenshot after damage shows HP ~85%, AP ~66%.
+- Not sampled: menu open (hide), HP below max in the log. AP sat at ~76% and drifted down slowly
+  while idle - some mod caps or drains AP in this setup; engine meter agrees, so not our bug.
+- Design doc rev 61: Appendix D added, perf checklist item annotated.
+
+# Step 3 (deployed 2026-11-29 03:50, not yet run)
+- Loader.gek: single file, Bar only. Reads HSF/HSF.ini [General] Skin, then HSF/Skins/<name>/skin.ini.
+  px -> UI units with 960 / BaseHeight (Proportional only; PixelSnap not done).
+  Position: x = screen().width * anchorX + (X*scale - W*pivotX), same for y. Pivot defaults to Anchor.
+  One nested XML string per widget, injected into HUDMainMenu/HSF_Root/HSF_Skin (unloaded + re-created
+  on every load). JIP InjectUIComponent hands the text to the engine's own XML reader (or UIO), so
+  nested tiles are fine.
+- HSF_Root.visible = HitPoints.visible > 0 (decision: framework widgets follow the engine HP group).
+  _HSF+SysShowHUD is the same value as a channel.
+- First use (by me) of: string + in Let, paren-expression args, Sv_Split, ToNumber, Sv_Find, Sv_Length,
+  Sv_Construct with = and +=, GetUIFloatAlt. All are idioms seen in other mods' .gek files in this install.
+- Probes (compile only) in HSF\Probes: p01 params, p02 call with args, p03 slicing, p04 string ==,
+  p05 Sv_ToLower, p06 arrays/stringmap, p07 break/continue, p08 GetNumericINISetting, p09 SetUIStringEx,
+  p10 dynamic paths in GetUIFloat/SetUIFloat/InjectUIComponent.
+- Expected in step3_diag.txt: HP x=40 y=886 size 300 by 10; AP x=40 y=902 size 300 by 6.
+
+# Step 3 result (2026-11-29 ~03:52, three loads in one game session)
+- All 21 .gek files precompiled, including the 10 probes (params, call with args, slicing, string ==,
+  Sv_ToLower, arrays/stringmap, break/continue, GetNumericINISetting, SetUIStringEx, dynamic paths).
+- Load 1: Default skin, 2 widgets, 35 ms. HP x=40 y=886 300x10, AP x=40 y=902 300x6 - as predicted.
+- Load 2: user pasted the EFT example from the design doc: 6 sections rejected with clear messages
+  (Pips/Text unsupported, ShowWhen=RadIsActive not a channel), 0 widgets, no crash, 23 ms.
+- Load 3: X=300 + red Fill edited without restarting: HP x=200, 2 widgets, 14 ms. Hot reload works.
+- Menu open (code 1013): HSF_Root visible=0, SysShowHUD=0, widget reads return -999 while hidden?
+  (GetUIFloat on the skin widgets returned -999 in menu samples and in load 2 where none existed.)
+- Design doc NOT yet updated with step 3.
+
+# Step 4 result (2026-11-29 04:07 run, read 11:05)
+- 26 .gek files precompiled, none failed. Self-test: 22 of 23 correct on the first run.
+- Only failure: round(2.6) gave 2.6 - the engine's <round>0</round> does nothing. Changed to
+  <add>0.5</add><floor>0</floor> (deployed, NOT yet re-run; wrong for negative halves, fine for HUD use).
+- Loader with expressions: 2 widgets, 17 ms. AP x=43.70 = (60 + (1-0.9445)*100) * 0.6667 - correct.
+- HP was at 0.358 in every sample, so the "< 0.3 turns red" colour switch is not confirmed by the log.
+- Design doc still lacks steps 3 and 4.
+
+# Step 5a (deployed 2026-11-29 11:15, not yet run): Pips + palette
+- Frame.gek(file, name, scale, W, H): shared position/visibility opening tag (Bar still has its own copy).
+- Pips.gek: Count, PipSize, Gap, Value, Color, LowColor, LowAt, Shadow. Container holds _v (= value * count)
+  and _r/_g/_b/_a; each pip is its own injection into a dynamic path (first runtime use of
+  InjectUIComponent with an expression path; p10 only proved it compiles). Pip i shows while _v > i.
+- Color.gek takes the skin file and resolves @Name through [Palette].
+- round() retest case added. API 0.5, log step5_diag.txt.
+- Design doc still lacks steps 3, 4, 5a.
+
+# Step 5a result (2026-11-29 11:12 run)
+- 28 .gek precompiled. round(2.6)=3 and round(2.4)+round(0.5)=3 correct. Self-test 24/24.
+- Pips: HP 0.288 -> _v 5.76 -> 6 pips, red (screenshot shows 6 red pips with shadow above the teal AP bar).
+  Dynamic-path InjectUIComponent works at runtime. Loader 22 ms with 20 pips + 20 shadows.
+- Design doc rev 62: Appendix E covers steps 3 to 5a.
+
+# Step 5b (deployed 2026-11-29 11:40, not yet run): Text, Rect, Parent, ammo channels
+- Loader.gek is now a dispatcher: one script per widget type (Bar.gek, Pips.gek, Rect.gek, Text.gek).
+- Frame.gek handles Parent: all widgets stay siblings under HSF_Skin; a child positions itself from
+  sibling(HSF_<parent>) x/y/width/height and copies the parent's visible. Parent must be defined above.
+- Text: up to two {Channel} parts. Segments and channel names are stored as string traits on the widget
+  (_sa _sb _sc _ca _cb, _n = number of holes); HSF_Skin holds the registry (_tn, _t0.._t15).
+  TextTick.gek (main-loop callback every 6 frames, game mode) rebuilds the strings with %.0f.
+  Size key is NOT implemented (Font number only). Align uses justify 1/2/4 (assumed left/center/right).
+- Data.gek adds AmmoClip (GetPlayerCurrentAmmoRounds), AmmoReserve (GetItemCount of GetPlayerCurrentAmmo),
+  AmmoUsesAmmo, WpnIsOut (IsWeaponOut). API 0.6, log step6_diag.txt.
+- First runtime use of: SetUIString with expression path/value, $int in string concatenation,
+  UDF with five parameters.
+
+# Step 5b run 1 (2026-11-29 11:25)
+- 32 .gek precompiled. Rect + Parent work (plate behind HP/AP in the screenshot, AP follows HP).
+  Ammo channels work: clip 20 / reserve 282, clip 0 turns uses=0 when nothing is equipped; ShowWhen works.
+- Text numbers did NOT appear: Ammo=[] AmmoReserve=[/ ]. Only the first static segment was shown.
+  Likely cause (not proven): a custom trait declared empty in XML is not a string trait, so
+  SetUIString/GetUIString on _sa/_ca/_t0 did nothing. Fix deployed, NOT yet run: declare them as ".",
+  store every piece with a leading "|" and strip it when reading. DiagText now logs the registry.
+
+# Step 5b run 2 (2026-11-29 11:30): screenshot shows "20 / 281", white clip count right-aligned, grey reserve,
+shadows present. The empty-trait diagnosis was right. Design doc rev 63 has a 5b paragraph under E.2.
+Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation channels + rad plate
+(FitTo), Text Size, overlay on Pips, PixelSnap, [Slot.*].
+
+# Step 5c (deployed 2026-11-29 11:50, not yet run): framed Bar + gradient, Icon
+- Layer.gek(colour, file, name, texture, x, y, w, h, depth, clips): one image with a colour expression.
+- Bar.gek: Size is the OUTER box. Layers back to front: Shadow, Outline, Frame (FrameLowColor/LowAt),
+  Recess, Empty, then FillBox = rect with clipwindow whose width follows Value; inside it the Fill image
+  and, for "A > B", a second image with lib gradient.dds (alpha ramp) in colour B, both full inner width
+  with clips=1. clipwindow/clips on images is unproven (stock uses them in lists).
+- Icon.gek: Texture relative to textures\HSF\Skins\<skin>\, "lib:" prefix -> textures\HSF\lib\.
+- New textures: lib\gradient.dds (64x4), lib\white.dds, Skins\Default\ring.dds (test icon). API 0.7.
+
+# Step 5c run 1 (2026-11-29 11:43): look is right, fill does not follow AP
+- Screenshot colours exact (frame, recess, gradient 16,44,112 -> 21,101,105, empty). Icon shows.
+- User: AP bar does not move. Diag says FillBox width does change (152.478 -> 152.012).
+- Decomp Tile::FinalPostParse: a tile with clips gets its clip flag (0x80) only when ITS OWN x / y / depth
+  (or image width/height) change. A clipwindow changing size does not re-clip its children.
+- Fix tried: clipped layers get x = parent().width * 0.0001 + x, so the child's x changes whenever the
+  window width changes (shift under 0.1 px). Layer.gek only. Unproven.
+
+# Step 5c run 2 (11:50): x-nudge did not help (nudge XML was in skin.xml, fill still frozen)
+- Conclusion: a clipwindow whose size changes at run time does not re-clip. Do not use it for animated fills.
+- Bar.gek now: FillBox is a plain rect (width = value x inner width). Solid fill = 1 image, gradient = 24
+  white.dds slices G0..G23, slice i at x = i/24 of inner width, width = parent width - x (max 0), depth 1+i,
+  colour = A*(1-t) + B*t built from nested operators. Later slices overlap earlier ones, so no seams.
+  lib/gradient.dds is no longer used by Bar. Deployed 11:5x, not run.
+
+# Step 5c run 3 (11:56): game froze while loading the skin
+- HSF.log stops after "loading skin Default"; skin.xml has only the HP widget. Bar.gek compiled fine.
+- Bar XML with 24 slices in one string was about 19 KB and went through InjectUIComponent "%z" in one go.
+  Earlier bars were under 5 KB. Suspect: format buffer overflow (not proven; could also be the loop).
+- Rule from now: keep any one injected string small (a few KB); inject repeated pieces one by one like Pips.
+- Bar.gek now injects the bar with an empty FillBox, then each slice into .../HSF_<name>/FillBox.
+
+# Step 5c run 4 (12:00): no freeze (one-by-one injection fixed it), fill still frozen on screen
+- Diag: FillBox width follows AP (146.277 -> 146.067; 124.021 earlier). Slices used parent() width.
+- Guess: children reading parent().width are not re-evaluated when the parent's width changes at run time
+  (io() sources do update - step 2 bar). Slices now compute width from the value expression directly.
+- DiagTick now also logs G0/G12/G23 widths.
+
+# Step 5c run 5 (12:04): AP fill moves. User confirmed; diag slices follow AP
+  (ratio 0.666 -> G0 109.16, G12 27.16, G23 0). CONFIRMED RULE: a child expression reading parent()/sibling()
+  width that changes at run time is NOT re-evaluated. Live values must come from io() (channels) directly.
+  Clipwindow is not usable for live fills either. Still unverified: FrameLowColor below 30%, gradient banding.
+
+# Step 5d (deployed 2026-11-29 12:2x, NOT RUN): radiation, overlay, FitTo, text zoom. API 0.8, log step8_diag.txt
+- Channels: RadValue (GetAV RadiationRads), RadRatio (/1000), RadStageId (per 200), RadAlpha / RadIsActive
+  (engine HUDMainMenu/RadiationMeter/radiation_bracket/alpha > 0; unproven under the skeleton).
+- String "channels" RadRateText / RadRateLabel are not io() traits: Text.gek maps the names to the engine
+  nodes radiation_text_value/string and radiation_text/string (stored in _pa/_pb), TextTick reads them.
+- Pips.gek: every pip now carries its own visible/colour expressions (no parent() traits).
+  Overlay: OverlayValue, OverlayColor, OverlayBlocks (1..12), OverlayMin (px, default pip width),
+  OverlayTexture. Block k from the right: raw = v*W - k*pitch, width = clamp(raw, min, blockW),
+  x = W - k*pitch - width, visible = raw > 0. Nodes O<k>, shadows OS<k>. Numbers match MUX Pips20.xml.
+- Frame.gek: visible = own ShowWhen AND every ancestor's ShowWhen, compiled at load time by walking Parent
+  in the INI (max 8 levels). No more sibling().visible.
+- Text.gek: Zoom key (percent, stopgap until Size exists), _j (justify), _sh (has shadow); the shadow string
+  is set by TextTick, not by sibling(T).
+- Rect.gek: FitTo=A,B,C + Padding. Registered in HSF_Skin/HSFReg (_fn, _f0.._f7, max 8). TextTick computes
+  the bounding box by script every 6 frames (Text widgets: T/width, T/height, justify) and sets x/y/size.
+- Tex.gek {text, file}: texture path helper (same rules as Icon). Textures rad.dds + shade.dds copied from
+  the user's MUX EFT skin into textures/HSF/Skins/Default (device only).
+- DiagRad.gek; diag now 40 samples, 5 s apart. Unknowns: text zoom, T/width & T/height meaning, RadAlpha.
+
+# Step 5d run 1 (12:21): Pips.gek and Text.gek failed to precompile: "More args provided than expected"
+  on the Sv_Destruct line. RULE: Sv_Destruct takes at most 10 variables (9 worked, 11 failed) - keep to 6 per line.
+  Good news from the same run: RadAlpha 91.76 / RadIsActive 1 while taking rads, engine strings "+1.4" and "RAD/SEC".
+
+# Step 5d run 2 (12:25): screenshot OK for pips, 4 px amber overlay at 4.3 % rads, rad icon, both strings, plate
+  (x=204 y=900 77.3 by 30.3 units = fits icon + unzoomed text). Loader 79 ms, 8 widgets.
+- Text zoom had NO effect: <zoom>60</zoom> was in the node, text still 52 units wide (font 3 native).
+  Text zoom is a UIO feature (UI Font Scaling), not engine. Why it skips our injected text: unknown.
+  Try 2: <zoom> written last in the node + SetUIFloat T/zoom after injection. Diag logs T/zoom.
+- User: "AP reduce of the hardcore need" missing. Source found: MUX _Script+APRV = GetVariable "fAPEffect"
+  (GetFormFromMod "RAD.esp" "ADD"). In RAD.esp fAPEffect = share of max AP locked by sleep + hunger + thirst.
+  New channel APLossRatio (0 when RAD.esp is absent). Bar.gek: OverlayValue / OverlayColor / OverlayTexture /
+  OverlayEdge (px, black) -> node Ov (+ OvEdge), right-aligned inside the bar, depth 6/7, all read io() directly.
+  EFT values: 96,76,18 + shade.dds + 1 px edge. Deployed 12:4x, not run.
+
+# Step 5d run 3 (12:34): AP loss works. APLossRatio 0.122, Ov width 20.0 units at x 145.98, screenshot shows
+  96,76,18 trough exactly where the fill ends (AP ratio 0.8796 = 1 - 0.122). Matches the MUX look.
+- Text zoom try 2 failed too: T/zoom reads 60, width still 52. Facts: text zoom is UIO "UI Font Scaling";
+  JIP InjectUIComponent jumps to UIO's own UIOInjectComponent when UIO is present; InjectUIXML calls
+  Tile::ReadXML (the engine file reader, the path static menu files take, where zoom is known to work).
+  Fonts 1-8 are stock here (font 3 = Glow_Monofonto_Medium is the smallest), so font choice cannot give 12 px.
+- Try 3: Text widgets with Zoom are written to Data/Config/HSF/Generated/text_<slot>.xml and loaded with
+  InjectUIXML "HUDMainMenu/HSF_Root/HSF_Skin" "Data\Config\HSF\Generated\text_<slot>.xml"; falls back to
+  InjectUIComponent if the node does not appear. Deployed 12:4x, not run.
+
+# Step 5d run 4 (12:41): zoom try 3 failed. text_0.xml / text_1.xml written, InjectUIXML loaded them (no fallback
+  line in HSF.log), node exists, T/zoom = 60, text still 52 units wide and the screenshot shows full-size text.
+  So the injection path is NOT the cause. Remaining differences from the working MUX text: MUX text sits in the
+  menu file loaded at menu creation; uses font from globals; has VUI+ outline include. Stopped here to ask the user.
+- User chose the zoom experiment (12:4x). ZoomTest.gek (HSF.ini [General] ZoomTest=1) injects HSF_Root/HSF_ZoomTest
+  at x 380 y 260 with texts A..G: A zoom 100 reference, B zoom 60 last, C zoom first, D font from globals
+  (_VUI+HudMainFont), E wrapwidth 400, F zoom 150, G string set by script. Control H = text written in
+  Channels.xml (menu file), x 380 y 470, shown when _HSF+SysZoomTest = 1. ZoomDiag logs widths ("zoom widths:").
+  Deployed, not run. Remove ZoomTest + the Channels.xml control afterwards.
+
+# Zoom experiment result (12:47): ALL injected variants zoom correctly (A 100 big, B-E,G small, F 150 bigger).
+  Widths: A=275 B=121 C=128 D=151 E=135 F=237 G=208 static=130 -> the width trait IS the zoomed width.
+  So zoom on the rad text worked from try 1: "RAD/SEC" 52 units = font 3 at 60 %. My earlier reading was wrong.
+  The real mismatch: MUX uses zoom 42 (and the VUI+ HudMainFont), so 60 % lines are too tall for the 13 px pitch.
+  Fix: Default skin Zoom=42. Text.gek back to plain InjectUIComponent (file path removed). Experiment removed
+  (ZoomTest/ZoomDiag deleted, Channels.xml control removed, HSF.ini key removed).
+  ZoomTest.gek / ZoomDiag.gek on the DEVICE cannot be deleted: overwritten with an empty function.
+
+# Step 5d run 5 (12:52): rad plate correct - two lines at zoom 42 no longer overlap, plate fits icon + text.
+  Step 5d DONE. Open: FrameLowColor below 30 % unseen, Font "follow VUI+" option not done, doc Appendix E
+  still lacks 5c/5d, Rule list: Sv_Destruct <= ~10 vars; parent()/sibling() widths not live; width trait of
+  text is the zoomed width; keep injected strings small.
+
+# M1 wrap-up (13:1x): doc Appendix F written (rev 64). Text: Size (px) -> zoom = Size*scale/0.19048
+  (calibrated so Size 12 = MUX zoom 42 at 1440p, VUI font); Font=VUI -> <font> copied from globals
+  _VUI+HudMainFont; string source AmmoName = HUDMainMenu/AmmoTypeLabel/string (engine, may be altered by
+  Stewie). Default skin v1.0: rad text Font=VUI Size=12; ammo from MUX: clip X=-164 Y=-197 Size 34 (zoom 120),
+  reserve +3,+22 Size 20 grey, name +46,+45 Size 16 right. Deployed, not run.
+
+# M1 run (12:59): screenshots OK. Rad plate unchanged with Font=VUI Size=12. Ammo corner: "20 / 281" with
+  "5.56 NATO Match" under it (engine AmmoTypeLabel string works despite Stewie). M1 look reached.
+  Not done for M1: hide in power armor (no channel), Text Outline (Shadow used instead), FrameLowColor unseen.
+
+# M2a (13:1x, deployed, NOT RUN): CompassStrip. API 0.9, log step9_diag.txt.
+- Channel PlayerHeading = Player.GetAngle Z (0..360), written every frame by Data.gek.
+- Compass.gek: rect with clipwindow (static size), Line + caps (+ shadows) via Layer.gek, then per letter
+  (Letters= list, default 8, bearing i*360/n) inject KS<i>, K<i> (ticks) and LS<i>, L<i> (text) one by one.
+  Each node: _d = bearing - heading, _w = _d wrapped to -180..180 with lt/gt*360, x = _w*W/fov + W/2 (- half width).
+  All from io() + me(), nothing from parent() size. clips=1 on every moving node.
+- Keys: Width, Height, Fov, LineY, LineWidth, LineColor, CapHeight, TickSize, TickColor, LetterY, LetterSize
+  (px, same zoom formula as Text Size), LetterFont (VUI), LetterColor, Shadow.
+- EFT values from MUX (units*1.5): strip under AP Y=1 px, W 252, line y 22 h 2 teal 30,118,104, caps 6 px,
+  ticks 2x6 yellow 255,214,0 at line bottom, letters y 32 Size 14 VUI yellow.
+- MUX facts for M2b: markers = ShowOff GetCompassTargets (actors, <10000, heading +-45, icon 19, hostile via
+  IsCompassHostile) + doors GetRefsInCell 28 within 2100 (icon 16, IsCrimeOrEnemy) + map markers type 32 within
+  20000 (GetMapMarkerType or 17). Distance unit = /70. Icons textures EFT\Compass\1..19.dds. Quest markers source: unknown.
+- M2a run 1 (13:08): strip, line, caps, ticks and letter motion correct (heading channel and wrap work).
+  Bug: two-letter labels show only the first letter ("NW" -> "N"); edge letters not cut cleanly.
+  Guess: clips on a CENTER-justified text uses a clip box that does not match the drawn text.
+  Fix try: letters left-justified, x = centre - me().width / 2. Deployed, not run.
+- M2a run 2 (13:13): CONFIRMED. "NW" whole in the centre, edge letters cut in half by the window.
+  RULE: with clips=1 use left-justified text and centre by me().width/2 - centre-justified text is clipped wrongly.
+
+# M2b (13:2x, deployed, NOT RUN): compass markers.
+- Compass.gek: MarkerCount (<=48) slots M0..Mn, image each, own traits _b (world bearing), _c hostile, _q quest,
+  _v visible; x from me() _b and io() heading (same wrap as letters); colour = base + q*(Q-base) + c*(H-base);
+  filename set by script. Keys MarkerCount, MarkerSize, MarkerY, MarkerTextures (folder in the skin's textures),
+  MarkerColor, MarkerHostileColor, MarkerQuestColor (MUX values). Compass rect holds _mn, _mt (texture prefix);
+  HSFReg holds _mk (compass name), _mu (slots used).
+- MarkerTick.gek every 10 frames (game mode): ShowOff GetCompassTargets (<=10000, +-90 deg, icon 19, IsCompassHostile),
+  doors GetRefsInCell 28 depth 2 within 2100 +-90 (16, IsCrimeOrEnemy), map markers 32 depth 5 within 20000 +-90
+  (GetMapMarkerType if GetMapMarkerVisible == 2 else 17). Bearing = heading + GetHeadingAngle. Unused slots _v 0.
+- Textures: EFT Compass 1..19.dds copied to textures/HSF/Skins/Default/compass (device only).
+- M2b run 1 (13:20): WORKS. Screenshot: door icons, a red door (crime/enemy), a red actor icon; used=7.
+  ShowOff GetCompassTargets returns actors under the skeleton; runtime filename change works; me() traits set
+  by script update live. Loader now 130 ms (24 marker slots + compass letters). Open: distance text, quest
+  markers (source unknown), slot count / load time.
+
+# M2c (13:3x, deployed, NOT RUN): quest markers + distance.
+- Quest: xNVSE GetCurrentQuestObjectiveTeleportLinks -> array per target [door..., target]; point at element 0
+  (first door on the path, or the target). Icon 18, _q=1 (gold), placed first so slots never drop them.
+- MarkerSlot.gek {path, slot, bearing, host, quest, file, dist}: writes M<slot> traits/filename and D<slot>
+  text (string "%.0f" of dist/70, "???" over 10000, hidden when dist < 0 = actors). Text nodes D<i> have their
+  own _b/_c/_q/_v and position (no parent()), left-justified, clips=1. Keys DistanceSize (10), DistanceX (27 px
+  from icon left), DistanceY (16 px from MarkerY) - MUX Units text values. Diag: quest markers count, D0 text.
+- M2c run 1 (13:28): distance numbers OK (white, by icons). NO quest marker: quest markers=0 every sample.
+  xNVSE GetCurrentQuestObjectiveTeleportLinks gave nothing (player->GetCurrentQuestObjectiveTargets null?).
+  Try 2: JIP GetActiveQuest + GetActiveObjectives + GetObjectiveTeleportLinks quest id -> [[doors..., target]]
+  (target always appended). Pick the first element in the player's cell (interior) or worldspace (exterior).
+  Diag logs active objectives and path ref counts. Deployed, not run.
+- M2c run 2 (13:34): still no quest marker. Diag: active objectives 0, path refs 0 -> GetActiveQuest invalid or
+  no objective with status&3 == 1. Next: diag prints active quest name/id and open/done objective counts
+  (GetQuestObjectives q 0 / 1). Asked the user whether a quest is set active in the Pip-Boy.
+- M2c run 3 (13:39): WORKS once a quest is set active in the Pip-Boy ("Following in His Footsteps", path of 5
+  refs -> 1 quest marker, gold, distance 11). Earlier runs simply had no active quest. Unknown whether the xNVSE
+  command would also have worked with an active quest - JIP path kept.
+  Cosmetic: when two markers share a bearing their distance numbers overlap ("26" over "497").
+
+# 13:4x (deployed, NOT RUN): distance overlap + power armor.
+- Distance rows: each D<i> has _r; y = MarkerY + DistanceY + _r * DistanceSize*1.15. MarkerTick keeps an array
+  of relative angles of markers that show a distance; MarkerSlot counts earlier ones within _dg degrees
+  (DistanceSpacing px / px-per-degree, default 28 px) and sets _r = that count. Done at tick time from the
+  relative angle, so it does not change while turning between ticks (angles between markers stay the same).
+- Channel StIsInPowerArmor = IsPowerArmor (Player.GetEquippedObject 2) (same test as MUX _MUX+PA, inverted).
+  Default skin: [HP] ShowWhen=!StIsInPowerArmor -> hides HP, AP, compass and rad plate (Parent chain).
+  MUX instead moves the compass to the bottom centre in power armor - not done (single layout per widget).
+- 13:47 / 13:49: distance rows CONFIRMED ("30" above, red "8" one row lower). Power armor CONFIRMED: channel 1,
+  HSF_HP visible 0, whole bottom-left gone, ammo stays. Seen in the PA screenshot: two tiny arrows near the
+  bottom right (x ~2160 px of 2560) - not ours as far as known; unidentified.
+
+# 13:5x: enemy HP bar broken under the skeleton (user: the two tiny arrows are the enemy bar).
+  Cause (same rule as the AP fill): template_meter was a rect + child image HSF_Draw copying parent().width;
+  the engine resizes the meter every frame, the child never follows. Fix in build_skeleton.py: template_meter
+  is the stock image again, plus <visible> parent()._HSFHide == 0 (static, so it is fine). Regenerated
+  HUDTemplates.xml (only that template changed). Risk: if the engine writes the meter's visible itself, the
+  vanilla HP/AP ticks would come back. MeterBackground / brackets are still rects (not drawn).
+- 13:52 CORRECTION: I misread the user. They wanted an EFT-style enemy HP bar, not a fix. Template change
+  REVERTED (HUDTemplates.xml back to the tested rect + HSF_Draw version, redeployed). The parent().width concern
+  for the engine enemy meter remains a theory, unverified. MUX EFT has no custom enemy bar (EnemyHealth is stock).
+  Data source available: JIP GetEnemyHealthTarget -> ref; GetAV Health / GetBaseAV for the ratio.
+
+# 14:xx (deployed, NOT RUN): floating enemy bar, first version (user chose floating).
+- Enemy.gek (every frame, registered in Loader): target = JIP GetEnemyHealthTarget; active = stock
+  HUDMainMenu/EnemyHealth/meter/visible (engine sets trait visible on bracket/meter/text tiles 21-23) and not dead and
+  on screen. Head point = GetNifBlockTranslation "Bip01 Head" 1 (+20 z), else GetPos + GetRadius clamped 40..160
+  (HSFReg/_eh = 1 bone, 2 radius). JG WorldToScreen sx sy sz x y z 2 -> 0..1, y from top; returns 0 off screen.
+  px = sx * HSF_Skin/_sw / HSF_Skin/_sc (new traits: screen() width, scale), y = sy*960/_sc.
+- Channels: EnemyIsActive, EnemyHPRatio, EnemyHPCur, EnemyHPMax, EnemyScreenX, EnemyScreenY, EnemyDistance.
+  Text source {EnemyName} -> HUDMainMenu/EnemyHealth/justify_center_text/string (stock tile is a real text).
+- [Skin] HideStock=EnemyHealth: Loader sets _HSFHide=1, HSF_Draw visible 0, bracket + text alpha 0 and x -9999 (once).
+- Skin 1.3: [EnemyBar] Bar TopLeft, Pivot BottomCenter, X=EnemyScreenX, Y=EnemyScreenY - 6, 110x6; [EnemyName] Text
+  Align=Center at EnemyScreenY - 30. No Parent (sibling reads are not live). Deployed by running the same python patch on
+  the device (python3 exists there); sha256 of all 6 files equal to the mirror.
+- Unknowns: Let array := 0 result when the bone is missing; centre-aligned Text with width 0; alpha/x hide surviving
+  engine writes; one frame of lag; Expr "Channel - 6".
+- 14:13 run 1: NO DISPLAY. HSF.log "Enemy.gek did not compile" (nvse.log gives no reason). Rest worked: stock meter
+  visible toggles 1/0 with the target, name string read ([Jericho], [Megaton Settler]), _sw 1706.67, _sc 0.6667, stock
+  bracket x stayed -9999. Suspect: WorldToScreen has kParamType_ScriptVariable params; NVSE patches the default parser
+  for that type only in the editor (Hooks_Editor.cpp PatchDefaultCommandParser), so "Set x to WorldToScreen ..." cannot
+  compile at run time. Fix try: EnemyA = same call inside Let (NVSE expression parser handles ScriptVariable),
+  EnemyB = JGLegacyWorldToScreen "var" names; Loader takes A, else B, logs which. Enemy.gek is now an empty stub.
+  Probes/e1..e6 isolate each suspect line (precompile result in nvse.log). tools/patch_enemy2.py. Deployed, NOT RUN.
+- 14:18 run 2: WORKS (screenshot: "Jericho" centred above a red bar). Loader took EnemyB. RULE: at run time
+  WorldToScreen (ScriptVariable params) cannot compile in Set NOR in Let (probes e4, e5 failed); JGLegacyWorldToScreen
+  with quoted variable names compiles and writes UDF locals (e6 ok). e1-e3 fine. Diag: ratio 0.9275, head mode 1,
+  bar x/y follow the channel. Centre-aligned Text with width 0 is centred on X. Stock bar stays hidden.
+  Not yet checked by the user: smoothness, non-humanoid offset, bar draining. EnemyA + probes e4/e5 can be dropped.
+- 14:19 user: enemy bar "pretty smooth, ok". Next: XP bar. User chose: top centre, only while XP is gained.
+
+# 14:2x (deployed, NOT RUN): XP bar.
+- Engine (UpdateXPMeter 0x0077c4e0): tiles 44 XPBracket .. 49 XPNextLevel fade alpha 0 -> xpAlpha in 2 s on gain,
+  XPAmount string "+N", XPLastLevel/XPNextLevel "%i", XPPointer x animated between _x_min and _x_max (progress),
+  then all fade out; tile 50 XPLevelUp = level-up notice (alpha 0.5 s in/out, string sLevelUp label).
+- Channels (Data.gek): XPIsActive (bracket visible && alpha > 0), XPAlpha (alpha/255), XPRatio ((pointer x - min) /
+  (max - min), so it animates like the stock pointer), XPLevelUpActive. Text sources XPGain, XPLevel, XPNextLevel, XPLevelUp.
+- HideStock=EnemyHealth,XPMeter: Loader moves HUDMainMenu/XPMeter x to -9999 once.
+- Skin 1.4: [XPBar] TopCenter Y=110 300x7 gold, [XPLevel] left, [XPNext] right, [XPGain] "{XPGain} XP" above right end,
+  [XPLevelUp] own line at Y=126, ShowWhen=XPLevelUpActive. No fade (pop on/off): alpha does not cascade to children
+  in bethXML as far as known (MUX copies alpha into each node), fade would need per-node alpha - later.
+- tools/patch_xp.py applied on both sides, sha256 equal.
+- 14:26 XP bar seen working at top (diag: gain +111, level 11, bar visible). User: move to bottom centre -> skin 1.5: [XPBar] BottomCenter Y=-60, [XPLevelUp] BottomCenter Y=-100 (above the bar). patch_xp_pos.py both sides, sha 799911101e11e03e. NOT RUN.
+- 14:27 user: restyle sneak too.
+# 14:3x (deployed, NOT RUN): sneak indicator.
+- Engine UpdateSneak 0x007732d0: tile 24 sneak_nif text; string = state word (hidden / caution / danger settings),
+  systemcolor (0xFF4) 2 when in combat, combat-search or detected, else 1; alpha fades; user0 = in-combat flag.
+- Channels StIsSneaking (Player.IsSneaking), SneakAlert (sneak_nif systemcolor == 2). Text source SneakText.
+  Caution vs hidden cannot be told apart by number (same systemcolor 1) -> only two colours; nested if not supported.
+- HideStock adds SneakMeter (x -9999). Skin 1.6: [Sneak] Text BottomCenter Y=-96 centred Size 14, red if SneakAlert
+  else bone, ShowWhen=StIsSneaking; [SneakPlate] Rect FitTo=Sneak Padding 4 Fill 0,0,0,90; [XPLevelUp] moved to Y=-124.
+  tools/patch_sneak.py both sides, sha equal.
+- 14:32 screenshot: sneak plate + text work ('[Detected by: Harden Simms.]' - another mod writes that string, shown white, so systemcolor stayed 1 there), XP bar works at bottom but '+11 XP' overlapped the sneak plate. User: XP bar 150%, centred, above sneak. Skin 1.7: XPBar Y=-100 450x10, XPLevel/XPNext X=-+12 Y=-7 Size 18, XPGain Y=-30 Size 18, XPLevelUp Y=-170 Size 24, Sneak Y=-70. patch_xp150.py both sides, sha e770afa525bc3a46. NOT RUN.
+- 14:37 user asked what is left (listed: reticle, Info prompt, messages, subtitles, quest reminder, location, CND,
+  hardcore text, limbs, DT icons, grenade, breath, hotkey wheel; framework: hot reload, fades, outline). Chose hot reload.
+# 14:4x (deployed, NOT RUN): hot reload key.
+- Hotkey.gek (every frame, game mode): IsKeyPressed (channel SysReloadKey), edge via channel SysKeyHeld -> Call Loader,
+  MessageEx "HSF: skin reloaded". Boot reads [General] ReloadKey from HSF.ini (68 = F10, 0 off) and registers it.
+  Loader already ran on every save load (unload + rebuild) and JIP SetGameMainLoopCallback reuses the entry for the same
+  script+ref, so repeated loads do not stack ticks. Reloads skin.ini/HSF.ini only (scripts are precompiled at start).
+  Known gap: a HideStock entry removed from the skin is not un-hidden until restart. tools/patch_reload.py, sha equal.
+  Also still unverified from before: XP 150% layout (skin 1.7).
+- 14:57 user: F10 taken; wants an in-game drag editor (show all widgets, drag, reload on save). 14:59: key = F11.
+# 15:xx (deployed, NOT RUN): F11 + layout edit mode v1.
+- JIP ToggleHUDCursor 1 = cursor in game mode (camera look off, LMB firing off); GetCursorPos X/Y in UI units (top-left
+  origin, by reading SetCursorPos). Main-loop callbacks test the real interface mode, so they keep running.
+- HSF.ini ReloadKey=87. Hotkey.gek: F11 = reload; Shift+F11 = EditStart; F11 while editing = EditEnd 1 (save).
+  EditTick.gek (own callback, returns unless channel SysIsEditing): cursor mode lost (Esc/menu) -> EditEnd 0 (cancel).
+  Hover = smallest registered widget under the cursor -> HSF_EditBox (amber) + HSF_EditName; press (LMB raw/default or
+  Left Alt) selects if INI X and Y hold no letters; drag sets tile x/y directly and accumulates _edx/_edy (units) on the
+  widget. EditEnd 1 writes X/Y = old + delta/scale ("%.0f") with SetINIString into skin.ini, then Loader.
+- Frame.gek: visible = max(chain, io(SysIsEditing)); traits _edx/_edy. Loader: node HSFEd (_wn, _w0.._w39 names of
+  non-Rect widgets, _es, _eg, _eo*, _eb*, _ep*, _ek*, _ec, _sf skin file), EditBox/EditName/EditHint nodes.
+- Unknown: cursor units vs tile units; LMB state readable while JIP disables it; children with Parent do not follow a
+  dragged parent until save (sibling reads not live) - maybe; the game now writes skin.ini -> RE-READ skin.ini FROM THE
+  DEVICE before patching it again. HSF.log gets an "edit:" line every 90 frames.
+- Transfer: SendUserFile tgz -> device_commit_files to /mnt/win-extra2/fallout_nuclear_sunset/game/mods/HSF Framework (dev)/
+  HSF_dev/hsf_update.tgz (real device path, not the /sessions mount) -> tar x to hsfin/up1 -> cat > dst. sha equal.
+- 15:09 run: NO HUD AT ALL. Loader.gek failed to precompile at line 58: Sv_Construct with a string LITERAL as a format argument cannot be parsed (RULE: format args must be variables or numbers). Fixed: Let sHSFName := "HSF\white.dds" then pass the variable. Loader sha 6ba2b074a64d3a7f both sides. All other new scripts (Hotkey, EditStart, EditEnd, EditTick, Frame, Boot) precompiled fine. NOT RUN.
+- 15:13 run: HUD back, edit mode starts (cursor state 1), grab detected (grab 1), Esc cancel works, but hover -1 always: GetCursorPos is in SCREEN PIXELS (seen up to 2368 x 1387 at 2560x1440), tiles are in UI units. Fix: cursor * 960 / GetNumericIniSetting "iSize H:Display" (prefs say 1440). EditTick sha df1cd9f235363cb2 both sides. NOT RUN.
+- 15:22 user: drag WORKS. Wants a full settings UI (same Shift+F11 entry) + MUX-style immersive options.
+  Agreed order (15:28): 1 panel skeleton (list, position/size, shown toggle) -> 2 immersive conditions -> 3 looks -> 4 fades.
+  Reload flash question unanswered -> went with "every change saved + reloaded at once".
+# 15:4x (deployed, NOT RUN): editor panel v1 (step 1).
+- Panel HSF_EditPanel (EditUI.gek, called by Loader): right side, x = screen w - 440, y 70, 420 x 440 units. List rows
+  L0..L23 (x 12, y 30 + 16i), highlight Hi, values V0..V8 (x 180), buttons B0..B7 (-/+ for X, Y, W, H at x 320/362,
+  y 72 + 20r), B8 shown on/off (y 156), B10 revert (x 180 y 380). Helpers EditText.gek, EditBtn.gek.
+- Selection = channel SysEditSel (survives reloads, index into HSFEd/_w list). Loader now lists EVERY section with a
+  Widget key: prefix | normal, ~ Rect (not hoverable), ! Enabled=0 (not built, not counted as skipped).
+- EditClick.gek (panel hit test, own coordinates), EditApply.gek {btn, step, dx, dy}: 0-7 X/Y/W/H -/+ (Text: Size;
+  Compass: Width/Height; Pips: PipSize; else Size WxH), 8 Enabled toggle, 9 drag drop, 10 revert from skin.backup.ini;
+  writes with SetINIString then calls Loader. Shift = step 10. HasAlpha.gek = formula check.
+- Drag now writes on mouse release (no more save-on-F11). EditStart copies skin.ini -> skin.backup.ini with
+  ReadStringFromFile/WriteStringToFile (limit 15000 chars). EditEnd only closes. EditPanel refreshes when PN/_pr == 1.
+- RULES learned this session: Sv_Construct format args must be variables (string literal -> compile failure);
+  GetCursorPos is in screen pixels.
+- RISK: Wine WritePrivateProfileString rewrites skin.ini (comments/blank lines may change) - check the file after the
+  first save. RE-SYNC skin.ini from the device before any future skin patch.
+- 15:48 user: "its crash" (+ asked me to keep replying in Traditional Chinese; my previous reply slipped into English).
+  Two crashes 15:46 / 15:48, each ~1 s after loading a save in Megaton, BEFORE entering the editor. CrashLogger: AI Linear
+  Task Thread 1, eip = 0x41200000 (= 10.0f), ActorMover of a Megaton Settler -> corrupted pointer / heap. Same signature
+  family as crashes earlier today (13:50 eip 0x42000000 in My Megaton House via Stewie EnumReferencesCloseToPoint;
+  13:20 and 12:19 other float-like eips) that the user never reported. Cause NOT identified.
+- 15:5x (deployed, NOT RUN): panel built lazily (EditStart / Loader only while editing) -> load is back to the pre-panel
+  tile set; EnemyA attempt removed (it failed to compile on every load); HSF.ini [Debug] NoEnemy / NoMarkers switches.
+  Loader 9949f0f2897b3b10, EditStart 57a477c4c66698bf, HSF.ini 081f6d09f6fa3add both sides.
+- 15:53 user: "crash again, seem like diff reason". It is the SAME signature (3rd time): AI Linear Task Thread 1,
+  eip 0x41200000, ActorMover of MegatonSettler10REF, identical call addresses 0x008B336A/0x0088AFDE/0x008D3587.
+  This session the user used the editor (Shown toggled on HP and RadLabel many times -> 12 rebuilds in 15 s) and the
+  crash came 1 s after the last rebuild. Crash eips before today look like code addresses; today's are floats
+  (0x3F7FFF58 12:19, 0x42000000 13:50, 0x41200000 x3) -> float written into freed memory is the leading theory, and
+  HSF is the main suspect: tiles destroyed by UnloadUIComponent (Loader on every reload; ExprTest/ExprCase at every
+  boot unloads HSF_T) while something keeps a pointer. Not proven. Asked for a clean A/B: same save with HSF disabled.
+- EditApply now turns the HUD cursor off around the reload (JIP clears activeTile) - EditApply sha 8179f682da7e1f17.
+- Wine WritePrivateProfileString rewrote skin.ini: CRLF, blank lines dropped, new keys appended after the comment
+  lines that belong to the NEXT section. Still valid, ugly. TODO: write skin.ini ourselves. Mirror re-synced from device
+  (RadLabel Enabled=0 set by the user).
+- 16:07 user showed Psycho Engine Fixes dashboard + Vegas Shaders UI (both Dear ImGui in their own NVSE DLLs; Psycho's
+  key is F10 - that is the "other F10 hotkey"). Game ran 16:02-16:05+ with the editor, no crash after the cursor guard.
+- 16:24 DECISION (user): HUD stays bethXML, the editor becomes an ImGui DLL. Hotkey stays Shift+F11 (scripts).
+# 16:3x (deployed, NOT RUN): HSFEditor.dll round 1.
+- Source /home/claude/hsf/editor/{src,imgui (v1.91.9),llvm-mingw-20241217-ucrt (i686 clang)}, build.sh -> build/HSFEditor.dll
+  (exports NVSEPlugin_Query/Load; imports user32, kernel32, ucrt api-ms-win-crt-*). Deployed to mod NVSE/plugins/.
+- No D3D hooking for drawing: xNVSE 6.4.9 sends kMessage_OnFramePresent (24) right before the game's DisplayFrame
+  (0xB6B730); data = int loadingScreen. DLL draws there: own BeginScene/EndScene, RT0 = backbuffer, restores RT.
+  Device = *(NiDX9Renderer@0x11F4748 + 0x288). Reset hooked via device vtable[16] (releases ImGui objects).
+  ImGui objects released whenever the editor is closed.
+- Bridge to scripts via NVSE script interface (kInterface_Script 6): CompileExpression("GetUIFloat
+  \"HUDMainMenu/_HSF+SysIsEditing\"") polled each MainGameLoop (20); CompileScript snippets set channel SysEdCapture
+  (= io.WantCaptureMouse) and run the reload (ToggleHUDCursor 0, Call Loader, ToggleHUDCursor 1). Compiled at
+  DeferredInit (18).
+- Input: mouse = InterfaceManager(0x11D8A80) cursorX +0x38 / cursorY +0x40 (pixels, JIP HUD cursor already on);
+  buttons = GetAsyncKeyState. io.MouseDrawCursor on. Font Cousine 17px * (backbuffer h / 1440). Amber/dark style.
+- UI: top-left window "HSF editor": header (skin, widget count, Reload skin), left widget tree (Parent indent, (off)),
+  right page: Position / Size / Visibility / All keys - READ-ONLY. skin.ini parsed by the DLL itself (SkinFile keeps raw
+  lines for later write-back; handles CRLF/LF/BOM). Log: <game root>\HSFEditor.log.
+- Scripts: XML panel no longer built (EditStart/Loader), EditTick ignores HUD hover/press while SysEdCapture == 1.
+  EditTick deb5054a9add79f8, EditStart 7bcddf477945916f, Loader 6fae6275b8798131, Channels 67e6800128132726, DLL 28098d2f3b6fdce0.
+- 16:40 round 1 WORKS ("seem good enough"). Log: backbuffer 2560x1440, scale 1.00, BeginScene fails at OnFramePresent
+  (already inside a scene) but drawing works; capture channel works (EditTick "in panel 2"); "script call failed" =
+  CallFunction returns false for functions without a return value (harmless). Unexplained crash 16:35 (main thread,
+  unresolved module addresses, NPC "wolfram") in the session before - log was overwritten, so unknown if DLL involved.
+- 16:41 user OK for round 2. skin.ini on the device had user drags (RadIcon/RadLabel/RadValue/Ammo) via the old
+  SetINIString path; mirror re-synced.
+# 16:4x (deployed, NOT RUN): HSFEditor.dll 0.2 (round 2).
+- Editable: X/Y (drag number, text when formula), Anchor/Pivot combos (9 places + default), size per type (Text Size,
+  Compass Width/Height, Pips PipSize w/h + Count + Gap, else Size w/h), Shown checkbox (Enabled), ShowWhen text, Text +
+  Align radios for Text, every key editable in "All keys", add-key row. Commit on deactivate-after-edit -> SkinFile::Set
+  (replace the value in the existing line / insert after the section's last key) -> save whole file (keeps line breaks,
+  comments) -> reload via bridge. Undo stack (line snapshots, 100), Revert = file as read at editor open. Hover help.
+- HUD drag release: EditTick sets SysDragDX/DY (px) / SysDragWho (index) / SysDragReq=1 when SysHasDLL==1 (DLL sets it
+  every 120 loops); DLL applies X/Y += d, clears SysDragReq, saves, reloads. Without the DLL the old EditApply path runs.
+- Selection sync: DLL follows channel SysEditSel (set by EditTick on a HUD press).
+- Keyboard: game window subclassed (GetCreationParameters hFocusWindow), WM_CHAR / key messages -> ImGui. While ImGui
+  wants text, bridge snippet DisableKey(user mask) every key 1..220 not already disabled, list kept in string channel
+  SysKeysOff, given back afterwards (also on close). Reload waits until keys are given back.
+- Log now appends with a "game start" separator. Snippets end with SetFunctionValue 1.
+- Channels added: SysHasDLL, SysDragReq, SysDragDX, SysDragDY, SysDragWho(-1), SysKeysOff("|").
+  DLL f568ef049ec7310c, EditTick 6825c7439aa5a518, Channels 5f6e5ef0e523ff59.
+- 16:48 user named the framework F.O.R.E.S.K.I.N. (Fallout Overlay Rendering Engine & Skin Kit, INI-Native). Proposed:
+  display names now, internal prefixes (HSF) renamed once before the first public release.
+- 16:54 round 2 test: saving WORKS (Enabled toggles, HUD drag "XPBar moved by -8,-3" written by the DLL, file format
+  kept). Typing does NOT work: key messages 0 - the game window gets no WM_KEYDOWN/WM_CHAR (DirectInput keyboard under
+  Proton). Key blocking snippets work ("game keys blocked/given back ok").
+- 0.3 (deployed, NOT RUN): keyboard polled with GetAsyncKeyState each frame (state reset on editor open), ToUnicode
+  for characters (shift, numlock), window hook removed. DLL 14d5e26da4fc3652.
+- State on the device after the test: [Ammo] Enabled=0 (user toggled it last) -> ammo counter + its children hidden.
+- 16:58 typing WORKS (0.3). Saves seen: AP X=0, Compass Y=-2/1. Keys blocked/given back each edit.
+- Crash 16:51:51 (round-2 session, not reported by the user): main thread, eip 0x49445F45 (ASCII "E_DI"), psycho_engine_fixes
+  frames in the stack, NPC "Enclave Captain"; came 2 s after "saved: XPBar moved by -8,-3" (= an HSF reload). Second time a
+  crash follows an HSF rebuild within 1-2 s (15:53 too). Decomp check: Tile::Value::~Value (0xA09330) and ClearActions
+  (0xA09200) DO unlink both directions through the global reaction map 0x11F3358 -> engine-side dangling links from
+  destroyed tiles are unlikely. Cause still unknown; psycho_engine_fixes also in the 12:19 / 13:20 stacks.
+  Idea for later: rebuild only the edited widget instead of the whole HSF_Skin.
+- 17:00 user OK for step 2 (immersive) + display rename.
+# 17:0x (deployed, NOT RUN): immersive HUD (step 2) + editor 0.4.
+- New skin keys per widget: ShowOn=Weapon,Combat,Sneak,Aim,NotFull,HPChanged,APChanged,AmmoChanged,RadChanged (OR'ed,
+  plus SysPeek automatically), ChangedFor (s, default 3), HideDelay (s). ShowWhen stays the hard AND condition.
+- CondXml.gek {file, name}: XML piece = ShowWhen piece + ShowOn piece (built as an expression string and compiled by
+  ExprTop; NotFull = "(<Value>) < 0.999", XChanged = "XRecent < ChangedFor"). Frame.gek uses it for self + ancestors.
+- HideDelay on self or any ancestor -> "script path": traits _vc (own condition, live), _hd (ms), _ht, _ve, _hp ("|parent");
+  visible = me()._ve max editing; name registered in HSFReg _hn/_h0.._h15. HoldTick.gek (every frame): _vc -> _ht = now+_hd;
+  _ve = (_vc or now < _ht) and parent visible. Time = GetTimePlayed 0 (JG, real ms).
+- Data.gek: StInCombat (Player.IsInCombat), StIsAiming (JIP GetPCUsingIronSights), HP/AP/Ammo/Rad Recent (s since change,
+  via XPrev / XAt channels, GetTimePlayed 1). Hotkey.gek: SysPeek = IsKeyPressed SysPeekKey (Loader sets SysPeekKey from
+  HSF.ini General:PeekKey, default 0 = off).
+- Editor 0.4: title F.O.R.E.S.K.I.N.; Visibility: Shown, "Only if" (ShowWhen), ShowOn checkboxes, "changed: keep" and
+  "Hide after" numbers; "Settings" page at the top of the list: peek key Set/Clear (VK -> DIK via MAPVK_VK_TO_VSC_EX,
+  E0 prefix -> |0x80) written to HSF.ini by the DLL, editor key shown.
+- DLL 6d7d346f51bff107, CondXml a0b9d8bf4aa59727, HoldTick 8536908f2fdef126, Frame cb87251eda09e9c6, Loader 4024de32a88ddbd2,
+  Hotkey d7aa26964d0ef510, Data 968ca2f83b547f12, Channels 09f09895d5c751d4, HSF.ini 32b5260e1aa6aa53.
+- 17:35 user: "not working, hp bar". Log 17:28-17:35: HP ShowOn=Weapon,Aim,NotFull, HideDelay=4 set via the editor, then many
+  Enabled toggles, ShowWhen cleared (lost !StIsInPowerArmor) and once "wpnsisout" (not a channel). End state: HP Enabled=0,
+  ShowWhen= (empty), Ammo Enabled=0 -> whole bottom-left + ammo gone. No script compile errors (CondXml, HoldTick ok).
+  Most likely cause of "not working": while the editor is open every widget is forced visible (max SysIsEditing), so ShowOn
+  / HideDelay can never be seen while editing.
+- 0.5 (deployed, NOT RUN): forced visibility now uses channel SysShowAll (EditStart 1 / EditEnd 0); editor checkbox "Show all
+  widgets while editing" (default on) toggles it; Visibility shows "On screen now" (GetUIFloat <widget>/visible compiled per
+  selection; -999 = not built). DLL 19dbabee5b4638b7, Frame 695755772ee98717, EditStart c728fb60cfbb580b,
+  EditEnd 603c6853b8cc5f09, Channels bc37a857490feeaa.
+- 17:45 user (screenshot): visibility section "confusing to set". 17:47: wants only two modes: always show, or immersion
+  (immersion = all the conditions).
+# 17:4x (deployed, NOT RUN): editor 0.6 + CondXml HideOn.
+- Visibility: Show = always / immersion (radio). Immersion = Immersive=1 key or any of ShowOn/HideOn/ShowWhen/HideDelay>0.
+  Switching to always clears ShowOn, HideOn, ShowWhen, HideDelay, Immersive in one undo step (SetKeys).
+  Immersion shows: "Show when any of these is true" (ShowOn grid), "'changed' lasts", "Hide after", "Always hide when"
+  (new key HideOn=PowerArmor,Aim,Sneak,Combat -> CondXml adds "(A | B) == 0"), Advanced tree node = ShowWhen formula.
+- On/off (Enabled) moved to a checkbox in front of each name in the left list.
+- "Now" status line in words: switched off / parent hidden / always / hidden - <hide reason> / shown - <true conditions> /
+  peek / counting down Hide after / hidden - waiting for <ticked>. DLL reads 10 channels each loop while editing plus the
+  selected widget's visible, parent's visible and plain Value channel (compiled per selection, recompiled after reload).
+- DLL 1fc8706af0a04419, CondXml fb3335d7b14de74c.
+- 17:52 crash (0.6 session): main thread, eip 0x62554445 (ASCII-like), stack 0x0087DF01 <- 0x008D468E <- 0x008D44DF <-
+  0x0096F1F3 <- main loop (same family as 13:20), Megaton. 2 s after an editor rebuild (17:52:33 "ShowOn = Weapon").
+  Third time a crash comes 1-2 s after an HSF rebuild (15:53, 16:51, 17:52). Theory: something keeps pointers to destroyed
+  HSF tiles (candidate: UIO text zoom / font scaling list - every HSF text has <zoom>) - unproven.
+  Asked the user for an F11 stress test (30 reloads away from Megaton, then in Megaton, then with Text widgets off).
+  Planned mitigation regardless: editor previews live (tile traits) and rebuilds once when the editor closes.
+- 18:14 user: REPRODUCIBLE - clicking always then immersion (2nd rebuild) crashes. Crash 18:13:54: ui_organizer ->
+  Tile::ReadFile (0xA01B00) -> BuildStorage::~ -> TileTemplate::Clear -> MemoryManager::Deallocate -> AbstractHeap
+  BaseFree/TryAndDefragment = heap already corrupted when the 2nd injection frees its parse storage.
+  Crashes 18:00:59 and 18:08:58 (identical): script command SetBroadcastState (0x5D8220) -> FalloutRadio -> ExtraDataList
+  0x7AF430 - a radio mod script; possibly another victim of the same corruption, possibly unrelated.
+  Float/ASCII EIPs only appear from 2026-11-29 (HSF work day); earlier crash logs have code-like EIPs.
+- THEORY: InterfaceManager keeps raw tile pointers draggedTile +0x4C, activeTileAlt +0xBC, activeTile +0xCC. With JIP's HUD
+  cursor (editor) HSF tiles become active/hovered; a rebuild destroys them; JIP ToggleHUDCursor 0 clears only activeTile;
+  the engine later writes mouseover etc. into the freed tile -> heap corruption.
+- 0.7 (deployed, NOT RUN): DLL nulls those three pointers (logs when non-null) right before each reload. DLL 5d2f3a12d2c4e152.
+  If this holds, the fix also belongs in the script-side reload paths (Hotkey F11 / Loader) for safety.
+- 18:21 user: no crash with 0.7 (13 rebuilds incl. always/immersion x5). BUT the log has no "dropping UI tile pointers"
+  line = all three pointers were already null every time -> the 0.7 change did nothing; the crash is intermittent and still
+  unexplained. Told the user honestly.
+- 18:21 user: AP bar twitches (regen up, drop, regen). Cause: RAD.esp RADMainScript (quest, gamemode) caps current AP at
+  Max*(1 - fAPEffect) with DamageAV every time it runs (same for HP at Max*(1 - rads/1000), rads >980 -> 980, >999 -> 1000);
+  the game regenerates in between -> saw-tooth. Fix (deployed, NOT RUN): Data.gek clamps HPCur/HPRatio and APCur/APRatio to
+  RAD's cap when RAD.esp is loaded. Data ca69858dcccf3655 (tools/patch_radcap.py).
+- 18:26 user: make HP, AP, rad, compass individual. Done in skin.ini (no restart needed, F11): AP / Compass / RadIcon lose
+  Parent, Anchor BottomLeft + Pivot TopLeft at the same screen spot (px @1440: HP top 1356, H 7, W 252; AP X=42 Y=-72;
+  Compass X=42 Y=-62; RadIcon X=299 Y=-86). RadLabel/RadValue/RadPlate stay inside RadIcon (the rad group is one unit).
+  skin.ini sha 53c67de4a61cd3fd both sides (tools/patch_unparent.py). Data.gek RAD cap still needs a restart.
+- 18:32 user relayed another chat's crash analysis (screenshot): 18:13 crash happened with Psycho heap OFF (vanilla heap) ->
+  Psycho only changes where corruption shows; 18:29 crash (Psycho mode 2) eip "bufv"-like garbage; running script at 18:13
+  = nvseRuntimeScript221Compass (Compass.gek injecting). Timeline: crash-free play before HSF files existed (11/29 03:09);
+  since 12:19 crashes 1-2 min after loads. That chat asked the user to run the A/B test (HSF unticked in MO2, same save).
+  Agreed - consistent with my rebuild/tile-destroy theory.
+- Deployed (NOT RUN): Boot skips ExprTest (injects + UnloadUIComponent HSF_T at EVERY boot) and DiagStart (40 samples over
+  ~200 s after load = exactly the crash window) unless [Debug] RunTests=1 / RunDiag=1 (default 0). New switches NoText,
+  NoHold (with existing NoEnemy, NoMarkers). Boot 3bdf95d6fc45f162, Loader d72173c825f8436a, HSF.ini 60bd70359a7669b8.
+  Bisect plan if HSF is guilty: all four No* = 1 -> then switch back one at a time; then Compass Enabled=0 in the editor.
+- 18:38 A/B: without HSF the same save 'seems ok' -> HSF confirmed as the trigger. Next: HSF on with RunTests/RunDiag off (default now).
+- 18:42 HSF on, RunTests=0 RunDiag=0: no crash (~4 min). Suspects: ExprTest (20x inject HSF_T + UnloadUIComponent at every boot, values reading io() channels written just before) or DiagStart (40 CallAfterSeconds samples). Asked for one confirmation run with RunTests=1 only: if it crashes, inject+destroy itself is the mechanism -> the editor/F11 reload (UnloadUIComponent of HSF_Skin) shares it and must be redesigned (no destroy during a session).
+- 18:47 test run: HSF.ini RunTests=1 RunDiag=0 (sha e5ee73b5418a6601). Revert to 0 after.
+- 18:52 RunTests=1 alone -> CRASH ~3 min (load save, fire 40mm grenade). EIP 0x62554445 (ASCII garbage), same signature as 13:20 and 17:52 crashes; edx = deleted 40mm grenade projectile (victim, not cause). Reverted RunTests=0 (sha 60bd70359a7669b8).
+  Conclusion (strong, not proven): inject tile + UnloadUIComponent corrupts the heap. Same path: Loader line 35 (unload HSF_Skin when already loaded) -> runs on F11, every editor change, and every save load after the first in one session (ln_HSF.txt runs Boot on every load).
+  Plan proposed: (1) cleanup dev leftovers + Loader builds once per session (skip unload on later loads) + editor stops auto-reload (save only) as stopgap; (2) live preview: generators emit user traits (_ux/_uy/_uw/_uh/flags) and DLL sets them via SetUIFloat snippets, no rebuild.
+- 19:18 LIVE ROUND 1 deployed (editor 0.8, sha da875873c9b10f16). No UnloadUIComponent at runtime any more:
+  Loader keeps HSF_Skin on later loads (log "skin already built ... kept"); builds Enabled=0 widgets too (_xe0=0);
+  HSFReg 40 slots (loop); HSF_Skin/_sv screen height. Frame.gek 3fe2a20fa6050d2a: traits _ax/_ay/_px/_py/_ux/_uy/_lx/_ly,
+  _hb/_bx/_by/_bw/_bh (parent box read with GetUIFloat at build), x = base + bw*ax + ux - me.width*px; visibility per level
+  from VisXml.gek f686c5f22b116f88 (_xeL _xoL _xfL _xwL _xqL _xsL_k _xhL_k), _vc own, _va own*ancestors, _en enabled chain,
+  visible = _va*(1-_xc) max _ve*_xc max ShowAll*_en; _xc/_ri hold-script switch. HoldTick 81ea13481fd72f25 skips _xc=0.
+  Hotkey 420ba40aeea589fc: F11 -> _HSF+SysReread (new channel, Channels 12078e983dd89111); EditTick c9eab8360cd9e7fb no
+  EditApply fallback. DLL: LiveBatch (SetUIFloat lines, 60/part, negatives via let), CalcPos mirrors Frame maths and sets
+  x/y directly too, PushVis all chain levels, restart list = diff vs snapshot taken when HSFReg first exists, placement
+  check logged once ("placement check: N of M differ"). Size/colours/text/Value/Parent/Widget -> restart.
+  Offline sim tools/sim/vis_sim.py: 23 visibility cases ok. Backups of replaced files: hsfin/bak_live1.
+- 19:31 removed [RadPlate] and [SneakPlate] (and the plate comment) from skin.ini on request (sha 086ddeccc832eb80, before: hsfin/skin_before_plate_removal.ini). Tiles stay until restart (F11 skips sections that no longer exist). Idea: F11 could hide built widgets whose section was removed.
+- 19:40 CLEANUP ROUND deployed: editor 0.8.1 (15863fc8a113a1a5): FitTo rects left to TextTick (no position push, no
+  placement check), F11/Re-read switches off widgets removed from skin.ini (and those inside them) via _xeL=0, restart list
+  ignores removed widgets and lists a new widget once. Scripts: Boot b9184dbfc47326be (no ExprTest/DiagStart, logs to HSF.log),
+  DataStart 847fc777b193bdc6, EditStart 6a09dc8dea1d96f3, EditTick b3e4b3e536758c81 (no XML panel, formula check via _lx/_ly),
+  HSF.ini 2ce766d9ab83c75b (no RunTests/RunDiag). skin.ini tidied by tools/tidy_skin.py (9b164ad721a4603b, keys verified equal,
+  empty keys dropped, comments back above their sections). Retired to fallout_nuclear_sunset/HSF_dev_attic/2026-11-29/:
+  20 dev .gek + Probes/ + ZoomDiag/ZoomTest stubs, overwrite diag txt files, HSF_dev transfer archives. New transfer path:
+  /mnt/win-extra2/fallout_nuclear_sunset/HSF_dev_attic/incoming/. Backups: hsfin/bak_c1.
+- 19:52 COLOUR ROUND (3a) deployed: editor 0.9 (0163d811b7dfe6a2). Color.gek 878d733352ae9cb7 takes a slot and returns
+  4 component exprs reading me() _<slot>1r.._<slot>2a + element 4 = the trait XML (cond*(c1-c2)+c2). Slots: c (layers,
+  pips, text, icon, rect, compass), a/b (bar fill slices), o (overlay). ColReg.gek writes Generated/colours.txt lines
+  widget|tile(# = index)|count|slot|which(12/1/2)|key|part(all/A/B)|default(-). Loader resets the file on build.
+  Not live: compass marker colours (MarkerColor...), shadows keep constant black (alpha follows the colour).
+  DLL: registry loaded at snapshot; PushColour mirrors Color.gek parsing (@Palette, r,g,b[,a], A > B, A if C else B);
+  shape rules (same condition text, gradient not added to a solid fill, empty/non-empty same) else restart list;
+  picker popup (ColorPicker4 + palette swatches) edits in memory, pushes every 4 frames, saves on close (one undo step);
+  Palette page (nav), Colours section per widget. Offline: tools/sim/col_sim.py ok. Backups hsfin/bak_col1.
+- 20:03 FONTS/TEXTURES ROUND (3b) deployed: editor 0.9.1 (006f0e81ef3ceb32), Compass 686df9b955a3eee0 (LetterFont accepts
+  1-30 like Text), Loader ac1a7c226107d010 (HSF_Skin/HSFVui/_vf copies globals _VUI+HudMainFont). DLL PushLook (with every
+  widget push): Text T/S font, zoom (Size*scale/0.19048 or Zoom), justify + frame _j, S x/y/visible from Shadow;
+  compass L#/LS# font+zoom; Icon Image/filename, Bar Ov / Pips O# filename (TexPath = Tex.gek rules). LookKeyLive for the
+  restart list. Font names via GetStringIniSetting sFontFile_N:Fonts (fallback: vanilla names). Gradient swatches only
+  for a bar's Fill (warning elsewhere). UNTESTED in game: runtime font switch, runtime texture switch.
+- 20:15 FADE EXPERIMENT (step 4) deployed: editor 0.9.2 (bc55be87c99fc15c). Channels.xml c5af941fd77ee156: _HSF+Fade0..39 = 1.
+  Loader 2ed90b833feb0262: per widget HSF_Skin/_fk = index, _fx = "|_HSF+Fade<i>,<parent chain>"; HSFReg _dn/_dt/_d0.._d39;
+  FadeTick callback ([Debug] NoFade). Color 938b500ef8fb978f: alpha *= every channel in _fx. Frame 6d169de3903299fd:
+  old visible formula -> _vw; visible = _vw max (Fade>0)*_fz; traits _fc _fz _fi _fo (ms) _di _fx. FadeTick 627544b50dd124e7
+  moves the channel by dt/_fi or dt/_fo (dt capped 100 ms). DLL: FadeIn/FadeOut fields (immersion), PushFade live + slot
+  registration. Known limits: compass markers and the compass tick/letter shadows (KS/LS, constant alpha) do not fade; a
+  child without its own FadeOut vanishes at once while its parent fades out (its _va uses the parent's condition).
+  Idea for that: FadeTick drives every widget's channel (0/1 at once when no fade), children gate on parents' channels.
+- 20:25 GROUP FADE deployed: Frame 4d73117b39ca200c - a widget with a Parent that has a channel gates _va on
+  (io(_HSF+Fade<parent _fc>) > 0) instead of copying the ancestors' conditions, and registers the parent in FadeTick.
+  FadeTick 1d2f5e23418bac34: _fz=0 widgets in the list follow _vw at once (0/1). Compass e0e9c770c2a2f1be: KS/LS shadows,
+  markers and distance text alphas multiply the fade channels. Sim: vis_sim.py all cases ok (children follow the channel).
+- 20:26 BUG: user switched XPBar always -> immersion; "always" cleared ShowWhen=XPIsActive (also how HP lost !StIsInPowerArmor
+  and RadIcon lost RadIsActive earlier). Restored XPBar ShowWhen=XPIsActive in skin.ini (live via F11, piece was built).
+  FIX deployed: editor 0.9.3 (272b0e22cc335861) "always" = Immersive=0 only, "immersion" = Immersive=1, nothing deleted;
+  Advanced custom formula opens by itself when a formula is set. VisXml 0a496a8a040273d1 / Frame cc1dc11aa43c91d7:
+  Immersive=0 switches ShowOn/HideOn/ShowWhen/HideDelay off but keeps them (ShowWhen piece still compiled -> live back).
+- 20:40 VALUE RULES (user idea: most widgets are value/max; "changes", "full", threshold) deployed: editor 0.9.4
+  (197abffe23671451). VisXml dcf01726017ff424: ShowOn token "Changes" (_xg, term me()._vr*_xg0, level 0 only),
+  ShowBelow / ShowAbove = percent of the widget's Value (_xb/_xt, _xu/_xv; 100 -> 0.999), counted in _xo.
+  Frame 5a962e21963f8cd3: _vh/_vv (Value expr)/_vp/_vr/_vt, widgets with a Value or a "{...}" Text registered in
+  HSFReg _g list. ChangeTick 7fb58769b1faa74b (new, [Debug] NoChange): _vv compare -> _vt/_vr, expiry by _xf0 (ChangedFor).
+  TextTick 077d22d2e22af7ce: sets the string only when it changed, marks _vt/_vr. Loader 67dbe22d55b2f096: _gn/_g0..39,
+  ChangeTick callback. Editor: "it changes for N s", "its value is anything / below / at least N %", situations
+  (weapon/combat/sneak/aim), older per-stat options shown only while used; Value field under Advanced (restart).
+  TokenGrid now keeps tokens it does not show. Sim: vis_sim.py all ok incl. Half/Full/Chg/always mode.
+- 20:46 FREEZE WHILE EDITING deployed: editor 0.9.5 (3eee8656703564a0, Settings > Editor checkbox), EditStart 22ee1abda57d7968
+  (DisablePlayerControls 1 1 1 1 1 1 1 unless [General] EditorFreeze=0, HSFEd/_pc=1), EditEnd 708998952324f717
+  (EnablePlayerControls when _pc=1), Loader d826ea245328884e (HSFEd _pc), HSF.ini beb38c207ed1ab2e (EditorFreeze=1).
+  UNTESTED: whether DisablePlayerControls hides any HUD part; EnablePlayerControls re-enables controls a quest had disabled.
+- 20:58 LIVE SIZES deployed: editor 0.9.6 (d70cb9027f614a3b). Layout.gek 910b9c4832611c78 (new) sets all geometry of Bar,
+  Icon, Rect (not FitTo), Pips, CompassStrip from skin.ini; every generator calls it after building (one source of truth).
+  Formulas now read traits: Bar FillBox/G# _iw/_of, Ov/OvEdge _iw/_ix; Pips O#/OS# _ow/_of/_om/_ob/_or; Compass K/KS/L/LS/M/D
+  _pd/_ox (+ D _rh/_oy), frame _dg. Bar efe33eb50143a09b, Pips e9366945bf48c72f, Compass 32173be609591405,
+  Icon d94f20a90682bce0, Rect 3c477d59bd00277d. DLL: kSizeKeys per type, SizeKeyLive (thickness 0 <-> >0 vs built = restart,
+  FitTo rects = restart), RunLayouts snippet (20 calls/part) before position pushes; F11/undo/revert lay out all.
+  Size section got Outline/Frame/Recess/Shadow (bar), Shadow (pips), compass Fov/LineY/LineWidth/CapHeight/TickSize/
+  LetterY/MarkerSize/MarkerY. Pips Count, OverlayBlocks, compass Letters/MarkerCount stay restart-only.
+- 21:10 FREEZE FIX deployed (user: "now at edit mode, no hud display" - DisablePlayerControls hides the whole HUD).
+  EditStart cba81c39e1c94f1b: DisableControl for codes 0..27 except 25/26 (quicksave/quickload), only those not already
+  disabled; list in HSFEd/_pl ("|0,1,..."), _pc=2; reads _pl back and undoes at once if the HUD has no _pl.
+  EditEnd 45f30fdee98878ff: _pc=1 -> EnablePlayerControls (old), _pc=2 -> EnableControl each listed code.
+  EditTick 10214b296746c885: while a game menu is open (MenuMode) gives control 4 (attack = LMB) back (_pm=1), takes it
+  again in game mode (menu clicks need LMB, OBSE note). Loader 3d9a51eb318d854c (HSFEd _pl, _pm), HSF.ini bdaa0b374a94d8b4,
+  editor 0.9.7 61ac1f326709b3c8 (help text only). Backup: HSF_dev_attic/incoming/bak_freeze_r2/before.tar.
+  Deploy note: device_bash cannot overwrite files (tar fails "File exists") - commit each file with device_commit_files.
+  UNTESTED: HUD stays visible; IsKeyPressed 256 2 (raw) still sees LMB with control 4 disabled; MenuMode false under HUD cursor.
+- 21:20 FREEZE r3 (user: "some hotkey still work" = other mods' hotkeys) deployed: EditStart 26a028f532f8c172 also
+  DisableKey 1..263 except Esc(1), console(41), PrtSc(183), LMB(256), 238..255, SysReloadKey, SysPeekKey, GetControl 25/26,
+  and keys already disabled; list HSFEd/_pk, _pa=1 if it disabled control 4. EditKeys b79fdac9abd63e02 (new): 1 = give
+  _pk keys (and control 4 if _pa) back, 0 = take them again. EditTick e093793e58ca92f0: MenuMode edge -> _pm, EditKeys,
+  log "edit: game menu N"; Alt grab reads raw (56 2). EditEnd 7f5b21b19c892a3b: controls list, EditKeys 1, resets
+  _pl/_pk/_pa/_pm/_pc. Loader 536a69569310e18b (_pk, _pa). HSF.ini b3e83141feacb2dd. DLL unchanged (0.9.7).
+  UNTESTED: mods reading raw input can't be stopped; whether IsKeyPressed default flag sees disabled keys.
+- 21:25 FREEZE r4 (user: "a action break the edit, now it cant be open again"). Cause in nvse.log: EditKeys.gek failed to
+  precompile (param iHSFOn not declared) -> EditEnd never gave the keys back -> Shift disabled -> Shift+F11 = reload only.
+  Edit had ended via EditTick (HUD cursor off, "edit mode ended (0)"), no "game menu" line. Fix: EditKeys 9feec05569883da2
+  (Int iHSFOn), EditEnd d6242b4131d3ecfd gives _pk keys back itself, EditStart f2fb6c8a697352ca freezes keys only if
+  EditKeys compiles, Hotkey 1f5bfc7784005827 reads Shift raw (42 2/54 2) and undoes a freeze left on outside edit mode
+  (_pc>0 while SysIsEditing != 1 -> EditEnd 0, log line). Lesson: a UDF's {param} must be declared as a variable.
+  Still unknown: which action turned the HUD cursor off.
+- 21:30 MENUS DURING EDITING (user: the action was "U, backpack mod" - its hotkey works through DisableKey, so it reads
+  raw input; it ended editing by switching the HUD cursor off). Deployed: editor 0.9.8 cb0fbcbe80f66e70 (HSFEd/_pm=1 ->
+  panel hidden, no capture/typing block; log "game menu open - panel hidden"), EditTick bd6e044094232502 (MenuMode 1013 =
+  pause menu -> EditEnd as before (Esc closes); any other MenuMode -> _pm=1, EditKeys 1, Return; menu closed -> _pm=0,
+  EditKeys 0; HUD cursor off in game mode -> ToggleHUDCursor 1, EditEnd only if it stays off; log lines),
+  EditStart 88f33e8fd18b8387 / EditEnd fed26687b6511129 (_pm reset always). Backup of 0.9.7 source: tools/main_0.9.7.cpp.
+  UNTESTED: whether the backpack opens a menu (MenuMode) or only kills the cursor; ToggleHUDCursor 1 right after a menu.
+- 21:27 user: menus during editing "it work, well, could improve that later, not now". Freeze r4 + menu pause confirmed in game.
+  Later: improve the menu-over-editor behaviour (user did not say what yet).
+- 21:40 SNAP + SKINS deployed (user: "多套 skin 切換 and 拖曳對齊", plus grid). editor 0.9.9 98c0247f8ee698fc, EditTick
+  2fb38a2f2492fd3e, EditStart de470e9c9a7f1480, EditEnd 68ee286750827da6, Loader 468ce9c4c3c32666 (HSFEd _sn _sg _sgx _sgy),
+  HSF.ini 3dba2e69faa31135 ([General] Snap=6 screen px, Grid=10 skin px, 0 = off).
+  Snapping (EditTick, drag branch): dragged box = HSF_EditBox (x + _ekx, w/h); targets = screen (0.._sw x 0..960) and every
+  other visible widget not inside it (_hp != dragged); per axis L/R to l/r and C to c (5 pairs), nearest within
+  Snap*960/iSizeH wins; guide lines HSFEd/_sgx/_sgy (HUD units, < -99998 none) drawn by the DLL (foreground, light blue);
+  an axis with no snap goes to the grid: offset (_ux + _edx)/_sc rounded to Grid. Ctrl (29/157 raw) = free. DLL rounds
+  drag results to 2 decimals. Settings page: Snap checkbox + distance 1..30, Grid checkbox + step 1..100 (live push).
+  Skins page (nav "Skins"): lists Data\Config\HSF\Skins\*\skin.ini (Name/Author/Version), "Use" = SwitchSkin (HSF.ini
+  Skin=, LoadSkin, g_original/backup, HSFEd/_sf, RunLayouts + ApplyLive all, restart list; [Skin] Name/Author/Version/Api
+  never restart), "Save copy" = copy config folder (no skin.backup.ini) + textures folder, Name=new, then switch.
+  Backup of 0.9.8 source: tools/main_0.9.8.cpp; EditTick before: tools/EditTick_before_snap.gek.
+  UNTESTED: script cost of snapping per frame (~18 boxes x 10 compares), Floor/Abs in Let, guide position vs HUD,
+  FindFirstFile/CopyFile through MO2 (new skins land in overwrite), switching to a skin with other widgets.
+- 21:42 user: snap + grid + skins "ok, it work" (confirmed in game).
+- 21:55 STOCK GAPS (user: "先補第二類"). Correction told to the user: breath meter (nif, engine sets alpha), explosive
+  indicator (template_explosive_indicator images inside Explosive_positioning_rect; only MUX's text label is commented
+  out) and the enemy DT icon (image) are probably still drawn by the game; truly hidden without HSF widget: weapon CND
+  (in ActionPoints, _HSFHide 1), hardcore needs (HardcoreMode children are rects), the player's DT icon (DDTIcon rect).
+  Deployed: DataExtra.gek cb371c9716a482a2 (new, own callback from DataStart 130f35f0782874ee, so Data.gek is safe):
+  WpnHasCnd/WpnCnd/WpnCndRatio (GetHealth + GetEquippedCurrentHealth 5), HcIsActive (IsHardcore or needs > 0)/HcWater/
+  HcFood/HcSleep (floored)/..Ratio (/1000), DtPlayerActive (DDTIcon or DDTIconAP visible & alpha), DtEnemyActive
+  (DDTIconEnemy), BreathIsActive (BreathMeter alpha > 0)/BreathSec (JIP GetActorDiveBreath)/BreathMax (most seen)/
+  BreathRatio, ExplIsActive/ExplScreenX/Y (first explosive_indicator alpha & visible; (rect + picture x + w/2) / _sc -
+  a guess, logged). Transitions logged ("data: ..."). Channels.xml e1587f84073ee6c1 (+19). Tex.gek 961cfe81ce1eff26 and
+  editor 0.9.10 06cbf6942f85bae4: Texture=game:path (game's own textures). Default skin.ini 23ae106c3fcff6d4 (device
+  version + Version 1.8 + [WeaponCnd] bar, [HcWater]/[HcFood]/[HcSleep] texts, [PlayerDT] icon). Device before:
+  stage/skin_device_before_cat2.ini. The user's copy skin "test" (in overwrite) does not get the new widgets.
+  UNTESTED: everything in DataExtra (compile: GetHealth, GetEquippedCurrentHealth, IsHardcore, GetActorDiveBreath, Floor),
+  DT/breath/explosive engine traits, game: texture through BSA.
+- 22:05 user: "no weapon condition, Hardcore need is 0, all 0". nvse.log: "Failed to precompile ... DataExtra.gek" with no
+  error text; HSF.log "DataExtra did not compile". Bisect deployed: DataExtra fadda5cf4cc7dac4 is now an empty stub;
+  one file per source with its own callback from DataStart 2b2a7eae60f85ff1 (Ar_List loop, CompileScript (expr),
+  <name>Alt.gek when the first does not compile; HSF.log "data part X started / did not compile"):
+  DxWeapon 8560fc31e83b95b8 (GetHealth + GetEquippedCurrentHealth) / DxWeaponAlt e062607d77f89a71 (GetWeaponHealthPerc),
+  DxNeeds 509b8c97576ec336 (IsHardcore) / DxNeedsAlt 76f8603f2c720a23 (needs > 0 only), DxDT 6b84796a7e7f7877,
+  DxBreath 558d1435528b88b7 (GetActorDiveBreath) / DxBreathAlt ef37830a081f26ae (no seconds), DxExplosive f85a3ede02cd1e26.
+  Floor is fine (EditTick grid uses it). Next: read nvse.log "Failed to precompile" lines for Dx* to see the culprit.
+- 22:12 user: "still 0". nvse.log: DxNeeds AND DxNeedsAlt failed (all others compiled; DxWeapon started). Cause: the
+  actor value is spelled SleepDeprevation (sic) in the game (GECK wiki Stats List), not SleepDeprivation. Fixed:
+  DxNeeds 5ba5556b250d9fd4, DxNeedsAlt c4f44ff878331ce4. DxWeapon a8f1608f08fd5068: ratio from GetWeaponHealthPerc / 100
+  when present (GetHealth > 0 still decides "has condition"), logs "data: weapon condition ..." when it changes.
+  If the bar still shows 0: read that log line (base health / current / game percent).
+- 22:20 user: "Hardcore is fixed, cnd still not display, and add armor cnd". Log: weapon data fine ("74 percent, base
+  400, current 297.2, game 74.3"); the bar was skipped at build: "[WeaponCnd] Outline + Frame + Recess leave no room
+  inside Size" (96x4 with Outline 1 + Recess 1). Deployed: skin.ini c3a480d4deec4284 (device version kept: the user set
+  Immersive=0 on WeaponCnd and HcWater, disabled PlayerDT, moved RadIcon/XPGain/XPLevelUp/PlayerDT; WeaponCnd Size 96x7;
+  new [ArmorCnd] "ARM {ArmorCnd}" X=266 and [HelmetCnd] "HLM {HelmetCnd}" X=340 on the hardcore row Y=-118).
+  DxArmor 3aee602e4a5b9b15 (slot 2 body; helmet slot 0 else 10; GetHealth + GetEquippedCurrentHealth; logs on change),
+  DataStart 24ba7c8be8b677f9 (+DxArmor), Channels 1ee8563ebfea1a8e (+Armor*/Helmet*). Text widgets 16 -> 32:
+  Loader aba1f093bc52a264 builds HSF_Skin _t0.._t31 in a loop (was one 482-char literal), Text.gek 86fe77f5220a5ef8.
+  Before: stage/skin_device_before_armor.ini.
+- 22:21 user: weapon CND bar + ARM/HLM "ok, looks good, improve can wait". Category 2 done.
+- 22:35 CATEGORY 3 (user: restyle the 8 stock-drawn parts, EFT look for the Default skin, all at once). Findings: the
+  game positions these containers in code (vanilla XML has no x/y either); MUX restyles Subtitles and the Info prompt by
+  turning template_justify_*_text into rects and including a prefab whose text children copy parent() string and
+  position themselves (sub grandparent() x) - reference only, nothing copied. Step 1 = probe, deployed:
+  StockProbe.gek f5b9d59174215fd2 (TEMPORARY, from DataStart fd45f1770cc88ee2, every 30 frames while SysShowHUD):
+  per container (ReticleCenter, Info, Messages, QuestStages, QuestAdded, Subtitles, Hokeys, Region_Location, root,
+  Info/justify_center_hotrect, QuestReminder) lists name:index children (x, y, w x h, visible, alpha, font, zoom,
+  systemcolor, string) and logs "probe ..." when it changes (60 lines per container at most); tick 40/41 moves each
+  container's x by 1 and logs whether the game puts it back ("probe move ..."). Remove the probe afterwards.
+- 22:50 probe results: containers are placed by the game but not reset every frame (moving x by 1 stays; QuestStages/
+  QuestAdded have no x trait). ReticleCenter is hidden by moving it to -5000. Info sits at -5000 (Dynamic Interaction
+  Prompts moved it). Quest titles are one justify_left_text per letter (x from the widths before). Messages =
+  justify_left_text + message_icon + message_bracket. Region = justify_left_text. No hit_direction_indicator seen under
+  ReticleCenter or the root. The user's list replaces: prompt (Dynamic Interaction Prompts), subtitles (Floating
+  Subtitles NVSE), messages (Smooth Notifications?), hotkeys (Quick Select / Keybind Quick Display, number keys off),
+  grenade indicator (Remove Vanilla Grenade Indicator + 3D Grenade Indicator), crosshair (Real Reticles). User chose
+  to do all 8 anyway (framework feature).
+- 22:55 STOCK HUD r1 deployed (backup HSF_dev_attic/incoming/bak_stock_r1/before.tar; local tools/bak_stock):
+  HUDTemplates 796e4ed67aec4394: justify_left/center/right_text -> rects (locus, width/height = child(HSF_T)) including
+  StockText.xml 7f6fa87b3849545e (HSF_T copies string/justify/wrapwidth/alpha, font/zoom/colour/alpha from the
+  grandparent container's _sk _sfo _sf _sz _sco _sr _sg _sb _sa, alert colour 2 stays; HSF_TS shadow _ssh);
+  message_icon/bracket -> rects with _ik 1 + StockImage.xml ed25dc8166eda5b6 (HSF_I, Icons off via _sio);
+  reticle_center -> rect with HSF_R (game picture) / HSF_RC (Texture) scaled around the centre, io() channels;
+  hit_direction_indicator -> rect with HSF_H (io() colour/alpha). hud_main_menu 22985ec51eb1496e: style traits on Info,
+  Messages, Subtitles, Region_Location, QuestStages, QuestAdded; quest checkboxes -> rects + StockImage.
+  text_box 5192322e81baa75a (button_text / PCShortcutLabel styled from grandparent Info), HotKey c78523d7e370b306
+  (HK_Number / HK_Icon from io() Hk channels). Channels 899ff29099595342 (+85 _HSF+Stk*). StockStyle c896e30861df9bff
+  ([Stock.Crosshair|Prompt|Messages|Quest|Subtitles|Hotkeys|Location|HitIndicator] -> channels; Size like Text,
+  Zoom %, Color r,g,b/@Palette, Alpha, Hide, Shadow, Icons, X/Y, Texture via Tex.gek), run by Loader 0153a0edffc9e2dc
+  and by the editor after [Stock.*] changes. StockTick cccd251c104fed54 (every frame, base/offset per container) from
+  DataStart 4f0fd98226b78bb7 (probe no longer registered; StockProbe 972b892119ee2166 is a stub). Editor 0.9.11
+  221b03b01b168f8d: "Stock HUD" page, [Stock.*] never on the restart list. Default skin c83a5fffbc665b4a v1.9 (EFT look:
+  VUI, bone, shadow 1; messages without icons; crosshair bone 210 zoom 90; hit indicator Danger 220).
+  UNTESTED: everything in-game; risks: engine casting reticle_center / hit indicator to an image tile (now rects),
+  rect width from child text for the per-letter quest title, nested operators in text_box font (rewritten as add blocks).
+- 23:04 user: stock HUD r1 "seems ok"; asked: "make all hud display in editor, give a default value". Deployed 23:20
+  (before: tools/bak_preview): editor preview = SysIsEditing 1 and SysShowAll 1.
+  Sample numbers written by the scripts that own the channels, only when the real source is inactive: Data
+  5dc020d22db1f5f0 (AmmoClip 30 / Reserve 120 when AmmoUsesAmmo 0; XPRatio 0.6 when XPIsActive 0), DxWeapon
+  ca46a86bae768d51 / Alt 2a352c62ef837905 (0.75), DxArmor cdbacf6a93ad121d (armour and helmet 0.75), DxNeeds
+  1b730ca6ff4ec65d / Alt 91573c54eb9bd7be (250 / 120 / 400), DxBreath 1d8a88b2f0b2948a / Alt e67d0bc7e87b812f (0.6, 12 s),
+  EnemyB 6795c3a717c5faa7 (0.65, 65/100, top middle: x = _sw/2/_sc, y = 270/_sc). TextTick c4420273b6cbce58: empty game
+  strings get samples (5.56mm, +12, RADS, Raider, 25, 12, 13, LEVEL UP, [HIDDEN]).
+  Stock samples: StockPreview.xml fc0d536e94f71484 inside HSF_Root (hud_main_menu 5e92d6805f4d2b18): HSF_PvPrm/Msg/Qst/
+  Sub/Loc (style traits like the containers + StockText lines, message icon, quest checkbox), HSF_PvHk (numbers 1-4 from
+  Hk channels), HSF_PvRet (crosshair from Ret channels), HSF_PvHit (HitGradientLeft from Hit channels); visible =
+  SysShowAll and SysIsEditing. Preview.gek 5fdc90a992466e01 (from DataStart b07bab7fe14eee18, every frame while
+  previewing) puts each at its container (on screen) or the usual place + [Stock.*] X/Y: crosshair W/2-34.5,439.5;
+  prompt W/2,520; messages 25,40; quest 45,200; subtitles W/2-400,610; hotkeys W-371,483; location 45,728; hit W/2-230,390.
+  UNTESTED in game.
+- 23:25 user: "make a skin from the vanilla UI xml". The vanilla XML has no positions (the game places HP / AP / compass /
+  enemy health in code from templates), so layout probe 2 first: StockProbe.gek 0fe41890c9be92db (TEMPORARY, from
+  DataStart 6bc24434bde9bf12 every 30 frames): children (x, y, w x h, visible, alpha, font, zoom, string, filename) of
+  HitPoints, ActionPoints, EnemyHealth, SneakMeter, XPMeter, RadiationMeter, root (AmmoTypeLabel, CNDArrows, DDTIcon,
+  HardcoreMode, BreathMeter), HitPoints/compass_window, HardcoreMode; "probe2 ..." lines, 40 per container.
+
+## Round vanilla_r1 (2026-11-29) - Vanilla skin + draggable stock samples (deployed, untested)
+- Skins/Vanilla/skin.ini 9f782da8d543cf8b: BaseHeight 960 (= game HUD units), no HideStock (game draws EnemyHealth/XPMeter/SneakMeter),
+  HSF widgets at probe-2 positions: HP/AP brackets (Icon + Atlas), 37 tick pips (PipTexture hud_tick_mark, AP Reverse=1), labels font 7,
+  CompassStrip amber (approximation), H2O/FOD/SLP/RAD, DT icon, WEAPN/ARMOR 60x20 bars, ammo + ammo type (zoom 75), radiation group (ShowWhen RadAlpha > 8).
+  Palette Hud 255,182,66 (fixed - does not follow the game's HUD colour setting), Alt 255,67,42 (guess).
+  textures/HSF/Skins/Vanilla/compass/1..19.dds copied from Default on device.
+- Framework: Icon uses Tex.gek (game:) + Atlas= key; Pips PipTexture= / Reverse= (Pips + Layout); HUDTemplates meter HSF_Draw copies
+  filename + systemcolor (parent else grandparent) - needed for the native enemy meter.
+- Stock sample drag: EditPv.gek (new) hover/grab/drop with fixed boxes; HSF_PvEd state node in StockPreview.xml; Preview adds _dx/_dy;
+  channels _HSF+SysStkDrag{Req,Who,DX,DY}; DLL 0.9.12 ApplyStockDrag -> SetKeys [Stock.*] X/Y, clears _dx/_dy after StockStyle runs.
+  EditTick 82398fc3d6a5e2d3 calls EditPv when no widget hit / while a sample is dragged. EditEnd resets HSF_PvEd.
+- Probe removed from DataStart (b07bab7fe14eee18); StockProbe.gek stubbed.
+- Device backups: HSF_dev_attic/incoming/bak_vanilla_r1. Local: tools/bak_*_r*, tools/main_0.9.11.cpp.
+- device_commit_files needs the real path /mnt/win-extra2/fallout_nuclear_sunset/... (not the /sessions mount).
+## Round vanilla_r2: user's first look (brackets/atlas OK, ticks OK, AP reverse OK). Changes: WEAPN->CND, Armor rows Enabled=0,
+  LetterSize 13 / LetterY 40, MarkerTextures=vanilla (new: Compass sets _mt "@" + texatlas on markers; MarkerTick uses
+  glow_hud_compass_objective_marker / glow_hud_tick_mark / glow_hud_compass_landmark, no doors), marker colours accept @Palette.
+  User had moved HP/AP Y=-110, needs row Y=-149 X 150/207/260/319 in the editor - kept. Backups HSF_dev_attic/incoming/bak_vanilla_r2.
+## Round hudcolor_r1: colour word HUD / HUD,alpha = the game's HUD colour, live (follows uHUDColor, e.g. TTW wasteland switch).
+  DxHud.gek (new, every 15 frames) reads GetNumericINISetting "uHUDColor:Interface" (0xRRGGBBAA) -> _HSF+HudR/G/B (Channels.xml defaults 255,182,66).
+  Color.gek: a side "HUD" makes its _<slot>1r/g/b traits <copy src=io() trait=_HSF+Hud*>. Compass markers: new formula
+  base*(1-q-c)+Q*q+H*c with io() terms for HUD. DLL 0.9.13: ParseRGBA knows HUD (swatch uses channels), PushColour pushes only
+  alpha for HUD sides, ColShapeSame needs the same HUD-ness, picker button "The game's HUD colour".
+  Vanilla skin v1.2: Hud=HUD, Dim=HUD,46, needs HUD / HUD,130. User's Stock.* drags (Prompt/Subtitles/Messages/Quest) worked and are kept.
+  hudcolor_r2: HUD colour lines applied on the user's final layout (game closed), skin v1.2.
+  hudcolor_r3: Color.gek did not compile - Sv_Destruct with 11 names ('More args provided than expected'): split (26d0d62cc46ba5b0). Keep Sv_Destruct <= 9 names. DxHud OK: log 'game HUD colour 130,232,112'.
+
+## Round rename_r1 (2026-11-30): FORESKIN naming + package split (dev build, untested)
+- Build: /home/claude/fsk/rename.py makes /home/claude/fsk/core (FORESKIN) and /home/claude/fsk/eft (EFT skin) from hsf/mod + device copies.
+  Rules: paths HSF\ / HSF/ -> FORESKIN, HSF.ini/.log -> FORESKIN.ini/.log, "HSF/HSF" -> "FORESKIN/FORESKIN", sHSFFile[10: -> [15:,
+  messages [HSF] / HSF: -> FORESKIN, default skin Vanilla. Internal _HSF+ traits, HSF_* tiles, sHSF vars kept.
+  Not shipped: StockProbe.gek, DataExtra.gek, HSF_dev tools, Vanilla/compass copies, test skin.
+- DLL renamed FORESKIN.dll 1.0.0 (plugin name FORESKIN, log FORESKIN_editor.log in game root, default skin Vanilla).
+  editor src now has FORESKIN paths; old source tools/main_0.9.13_hsfnames.cpp.
+- EFT: Default skin (device copy) -> Skins/EFT, Name=EFT, Author=Bald; textures FORESKIN/Skins/EFT (rad, shade, ring, compass 1-19).
+- Device: new MO2 mods "FORESKIN (dev)" (64 files) and "FORESKIN - EFT (dev)" (23 files); old "HSF Framework (dev)" to be disabled by the user.
+## Round release_r1 (2026-11-30): renamed build tested OK by user (Vanilla 22/0 skipped, EFT 24/0, FORESKIN.dll loaded).
+- SOURCE OF TRUTH NOW: /home/claude/fsk/core (FORESKIN) and /home/claude/fsk/eft; editor src in hsf/editor (FORESKIN paths, 1.0.0).
+- Docs: core/FORESKIN_README.txt, core/FORESKIN_Skin_Guide.txt, core/FORESKIN_imgui_LICENSE.txt, eft/FORESKIN_EFT_README.txt,
+  nexus/FORESKIN_nexus_page.txt (summary, requirements, permission settings, BBCode description).
+- Decisions: VUI+ required (not bundled; ModDB copyleft licence - never ship VUI+ files); signature ImBald; permissions:
+  skins free, FORESKIN modify/reupload with credit + link, no paid. Skin authors ImBald. Boot log says FORESKIN 1.0.
+- Release zips: fsk/release/FORESKIN-1.0.zip (f6b190fcc274b5f7), FORESKIN-EFT-1.0.zip (5d74383e76853ef6), copies in HSF_dev_attic/release.
+  Package Vanilla skin = user's tested layout (Stock.Quest X=-32 Y=-48). Device FORESKIN.ini keeps the user's Skin=EFT.
+- Open: EFT Nexus page text; screenshots; the EFT page link in the FORESKIN description (LINK-TO-THE-EFT-PAGE).
+- EFT assets: compass 1-18 were derived from MUX icons (EFT_HUD/tools/build_skin.py) -> NOT shippable. EFT now MarkerTextures=vanilla;
+  package has only rad.dds + shade.dds (drawn by the user's script; DDS header bytes from VUIE solid.dds = format header only).
+  ring.dds (old test icon) dropped. FORESKIN-EFT-1.0.zip 1d1811907942bfbe. Dev EFT folder still holds the old compass/ring files (unused,
+  device_bash cannot delete) - never build a release from the dev folder.
+- FORESKIN assets used: Dear ImGui (MIT, licence shipped) + game menu XML (Bethesda/Obsidian). Credits text given to the user.
+- EFT Nexus page: fsk/nexus/EFT_nexus_page.txt ("EFT HUD - a F.O.R.E.S.K.I.N. Skin"; credits: inspired by Escape from Tarkov / Battlestate
+  Games, not affiliated, no game assets). FORESKIN description link text matched.
+- OPEN QUESTION: EFT skin has Immersive=0 on Ammo, WeaponCnd, HcWater (+FOD/SLP children), PlayerDT, AP -> their ShowWhen / ShowBelow
+  are switched off (VisXml: factor = max(1 - _xw, cond)), so they are always shown. Asked the user if intended.
+- Limb figure (Player Limb HUD + Condition Boy figure from arca.live/b/tullius/66153856) is NOT shipped; EFT page + README point to it. EFT zip 8565ece78430909d.
+## 2026-11-30 preview_r2: quest sample = 4 objectives (1 filled box) stacked by height + QUEST COMPLETED line; EditPv Qst box 620x190. Dev only, release zip not rebuilt (1.0.1 later). Backup fsk/bak_StockPreview_r1.xml

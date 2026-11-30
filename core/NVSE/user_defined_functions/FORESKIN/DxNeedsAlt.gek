@@ -1,0 +1,72 @@
+Begin Function {}
+
+	; HSF data layer part 2 - one file per source, so one that does not compile here leaves the others working
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFOn
+	Float fHSFWas
+	Float fHSFX
+	Float fHSFY
+	Float fHSFSc
+	Float fHSFW
+	Float fHSFH
+	Float fHSFS
+	Float fHSFPv
+	Ref rHSFWpn
+
+	; ---- hardcore needs (0 .. 1000 each; stages every 200). Active in hardcore mode, or when a mod raises them anyway.
+	Set fHSFX to Player.GetAV Dehydration
+	Set fHSFY to Player.GetAV Hunger
+	Set fHSFS to Player.GetAV SleepDeprevation	; (sic) the game spells it this way
+	; second way (DataStart uses it when DxNeeds.gek does not compile): active while any need is above 0
+	Set fHSFOn to 0
+	If fHSFX + fHSFY + fHSFS > 0
+		Set fHSFOn to 1
+	EndIf
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+HcIsActive"
+	If fHSFOn != fHSFWas
+		SetUIFloat "HUDMainMenu/_HSF+HcIsActive" fHSFOn
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: hardcore needs active %g (water %g, food %g, sleep %g)" fHSFOn fHSFX fHSFY fHSFS
+	EndIf
+	; editor preview: while the editor shows every widget, sample values stand in for data that is not there
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	If fHSFPv == 1 && fHSFOn == 0
+		Set fHSFX to 250
+		Set fHSFY to 120
+		Set fHSFS to 400
+	EndIf
+	If fHSFX < 0
+		Set fHSFX to 0
+	EndIf
+	If fHSFY < 0
+		Set fHSFY to 0
+	EndIf
+	If fHSFS < 0
+		Set fHSFS to 0
+	EndIf
+	Let fHSFCur := Floor fHSFX
+	SetUIFloat "HUDMainMenu/_HSF+HcWater" fHSFCur
+	Let fHSFCur := Floor fHSFY
+	SetUIFloat "HUDMainMenu/_HSF+HcFood" fHSFCur
+	Let fHSFCur := Floor fHSFS
+	SetUIFloat "HUDMainMenu/_HSF+HcSleep" fHSFCur
+	Let fHSFX := fHSFX / 1000
+	If fHSFX > 1
+		Set fHSFX to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcWaterRatio" fHSFX
+	Let fHSFY := fHSFY / 1000
+	If fHSFY > 1
+		Set fHSFY to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcFoodRatio" fHSFY
+	Let fHSFS := fHSFS / 1000
+	If fHSFS > 1
+		Set fHSFS to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcSleepRatio" fHSFS
+
+End

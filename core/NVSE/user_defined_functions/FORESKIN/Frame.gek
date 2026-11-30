@@ -1,0 +1,369 @@
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+Float fHSFW
+Float fHSFH
+Ref rHSFTopFn
+Ref rHSFVisFn
+String_Var sHSFText
+String_Var sHSFNum
+String_Var sHSFXPart
+String_Var sHSFYPart
+String_Var sHSFOut
+String_Var sHSFParent
+String_Var sHSFPPath
+String_Var sHSFAnc
+String_Var sHSFPiece
+String_Var sHSFTraits
+String_Var sHSFVc
+String_Var sHSFVa
+String_Var sHSFEn
+Int iHSFHasParent
+Float fHSFInv
+Float fHSFAx
+Float fHSFAy
+Float fHSFPx
+Float fHSFPy
+Float fHSFUx
+Float fHSFUy
+Int iHSFLx
+Int iHSFLy
+Float fHSFBx
+Float fHSFBy
+Float fHSFBw
+Float fHSFBh
+Float fHSFDepth
+Int iHSFOk
+Int iHSFLen
+Int iHSFHop
+Int iHSFCut
+Float fHSFHold
+Float fHSFT1
+Int iHSFScript
+Int iHSFReg
+Int iHSFRegAt
+Int iHSFFk
+Int iHSFFz
+Int iHSFFadeAt
+Float fHSFFi
+Float fHSFFo
+String_Var sHSFFx
+Int iHSFPc
+Int iHSFUseCh
+Int iHSFVh
+Int iHSFCand
+String_Var sHSFVv
+
+; Frame of every widget. Everything the editor can change while the game runs is a trait on this tile
+; (me() reads are live): _ax/_ay anchor, _px/_py pivot, _ux/_uy offset (when X / Y are plain numbers),
+; _bx.._bh the parent box (widgets with a Parent), visibility flags from VisXml, _hd hide delay, _xc
+; "visibility comes from HoldTick". Nothing here is ever destroyed and rebuilt during a game session.
+Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
+
+	Let sHSFOut := ""
+	Let iHSFOk := 1
+	Let fHSFInv := 1 / fHSFScale
+	rHSFTopFn = CompileScript "FORESKIN\ExprTop.gek"
+	rHSFVisFn = CompileScript "FORESKIN\VisXml.gek"
+
+	Let sHSFParent := GetINIString (sHSFName + ":Parent") (sHSFFile)
+	Let iHSFHasParent := 0
+	Let iHSFLen := Sv_Length sHSFParent
+	If iHSFLen > 0
+		Let iHSFHasParent := IsComponentLoaded ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFParent)
+		If iHSFHasParent != 1
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] Parent=[%z] does not exist above this section" sHSFName sHSFParent
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Parent=[%z] does not exist above this section" sHSFName sHSFParent
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":X") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen < 1
+			Let sHSFText := "0"
+		EndIf
+		Let fHSFUx := ToNumber sHSFText
+		sHSFNum = Sv_Construct "%g" fHSFUx
+		Let iHSFLx := 0
+		If Eval sHSFNum == sHSFText
+			Let iHSFLx := 1
+			Let fHSFUx := fHSFUx * fHSFScale
+			sHSFXPart = Sv_Construct "<add src=%qme()%q trait=%q_ux%q/>"
+		Else
+			Let fHSFUx := 0
+			Let sHSFPiece := Call rHSFTopFn sHSFText fHSFInv
+			Let iHSFLen := Sv_Length sHSFPiece
+			If iHSFLen < 1
+				Let iHSFOk := 0
+				PrintC "[FORESKIN] [%z] X=[%z] cannot be read" sHSFName sHSFText
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] X=[%z] cannot be read" sHSFName sHSFText
+			Else
+				sHSFXPart = Sv_Construct "<add>%z<mul>%g</mul></add>" sHSFPiece fHSFScale
+			EndIf
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":Y") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen < 1
+			Let sHSFText := "0"
+		EndIf
+		Let fHSFUy := ToNumber sHSFText
+		sHSFNum = Sv_Construct "%g" fHSFUy
+		Let iHSFLy := 0
+		If Eval sHSFNum == sHSFText
+			Let iHSFLy := 1
+			Let fHSFUy := fHSFUy * fHSFScale
+			sHSFYPart = Sv_Construct "<add src=%qme()%q trait=%q_uy%q/>"
+		Else
+			Let fHSFUy := 0
+			Let sHSFPiece := Call rHSFTopFn sHSFText fHSFInv
+			Let iHSFLen := Sv_Length sHSFPiece
+			If iHSFLen < 1
+				Let iHSFOk := 0
+				PrintC "[FORESKIN] [%z] Y=[%z] cannot be read" sHSFName sHSFText
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Y=[%z] cannot be read" sHSFName sHSFText
+			Else
+				sHSFYPart = Sv_Construct "<add>%z<mul>%g</mul></add>" sHSFPiece fHSFScale
+			EndIf
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let fHSFAx := 0
+		Let fHSFAy := 0
+		Let sHSFText := GetINIString (sHSFName + ":Anchor") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			Let fHSFAx := 0.5
+			Let fHSFAy := 0.5
+			If Eval (Sv_Find "left" sHSFText) > -1
+				Let fHSFAx := 0
+			EndIf
+			If Eval (Sv_Find "right" sHSFText) > -1
+				Let fHSFAx := 1
+			EndIf
+			If Eval (Sv_Find "top" sHSFText) > -1
+				Let fHSFAy := 0
+			EndIf
+			If Eval (Sv_Find "bottom" sHSFText) > -1
+				Let fHSFAy := 1
+			EndIf
+		EndIf
+		Let fHSFPx := fHSFAx
+		Let fHSFPy := fHSFAy
+		Let sHSFText := GetINIString (sHSFName + ":Pivot") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			Let fHSFPx := 0.5
+			Let fHSFPy := 0.5
+			If Eval (Sv_Find "left" sHSFText) > -1
+				Let fHSFPx := 0
+			EndIf
+			If Eval (Sv_Find "right" sHSFText) > -1
+				Let fHSFPx := 1
+			EndIf
+			If Eval (Sv_Find "top" sHSFText) > -1
+				Let fHSFPy := 0
+			EndIf
+			If Eval (Sv_Find "bottom" sHSFText) > -1
+				Let fHSFPy := 1
+			EndIf
+		EndIf
+		Let fHSFDepth := GetINIFloat (sHSFName + ":Depth") (sHSFFile)
+
+		Let fHSFBx := 0
+		Let fHSFBy := 0
+		Let fHSFBw := 0
+		Let fHSFBh := 0
+		If iHSFHasParent == 1
+			Let sHSFPPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFParent
+			Let fHSFBx := GetUIFloat (sHSFPPath + "/x")
+			Let fHSFBy := GetUIFloat (sHSFPPath + "/y")
+			Let fHSFBw := GetUIFloat (sHSFPPath + "/width")
+			Let fHSFBh := GetUIFloat (sHSFPPath + "/height")
+		EndIf
+
+		; ---- visibility: level 0 = this widget, then every ancestor (max 8)
+		Let iHSFScript := 0
+		Let fHSFHold := GetINIFloat (sHSFName + ":HideDelay") (sHSFFile)
+		Let sHSFNum := GetINIString (sHSFName + ":Immersive") (sHSFFile)
+		If Eval sHSFNum == "0"
+			Let fHSFHold := 0
+		EndIf
+		If fHSFHold > 0
+			Let iHSFScript := 1
+		EndIf
+		Let sHSFPiece := Call rHSFVisFn sHSFFile sHSFName 0
+		Let iHSFCut := Sv_Find "#" sHSFPiece
+		Let sHSFTraits := sHSFPiece[0:(iHSFCut - 1)]
+		Let sHSFVc := sHSFPiece[(iHSFCut + 1):-1]
+		sHSFVa = Sv_Construct "<copy src=%qme()%q trait=%q_vc%q/>"
+		sHSFEn = Sv_Construct "<copy src=%qme()%q trait=%q_xe0%q/>"
+		; A widget inside another follows its parent's fade channel (_HSF+Fade<_fc of the parent>), which FadeTick
+		; keeps at the parent's real visibility (fading included) - so the group shows, hides and fades together.
+		; Only when the parent has no channel are the ancestors' conditions copied in, as before.
+		Let iHSFUseCh := 0
+		If iHSFHasParent == 1
+			Let iHSFPc := GetUIFloat (sHSFPPath + "/_fc")
+			If iHSFPc >= 0
+				Let iHSFUseCh := 1
+				sHSFVa += Sv_Construct "<mul><copy src=%qio()%q trait=%q_HSF+Fade%g%q/><gt>0</gt></mul>" iHSFPc
+				Let iHSFReg := GetUIFloat (sHSFPPath + "/_di")
+				If iHSFReg < 0
+					Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
+					If iHSFReg < 40
+						SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFReg) ("|" + sHSFParent)
+						SetUIFloat (sHSFPPath + "/_di") iHSFReg
+						Let iHSFReg += 1
+						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn" iHSFReg
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		Let sHSFAnc := sHSFParent
+		Let iHSFHop := 1
+		While iHSFHop < 9
+			Let iHSFLen := Sv_Length sHSFAnc
+			If iHSFLen < 1
+				Let iHSFHop := 9
+			Else
+				Let sHSFPiece := Call rHSFVisFn sHSFFile sHSFAnc iHSFHop
+				Let iHSFCut := Sv_Find "#" sHSFPiece
+				Let sHSFTraits += sHSFPiece[0:(iHSFCut - 1)]
+				If iHSFUseCh == 0
+					Let sHSFVa += "<mul>"
+					Let sHSFVa += sHSFPiece[(iHSFCut + 1):-1]
+					Let sHSFVa += "</mul>"
+				EndIf
+				sHSFEn += Sv_Construct "<mul src=%qme()%q trait=%q_xe%g%q/>" iHSFHop
+				Let fHSFT1 := GetINIFloat (sHSFAnc + ":HideDelay") (sHSFFile)
+				Let sHSFNum := GetINIString (sHSFAnc + ":Immersive") (sHSFFile)
+				If Eval sHSFNum == "0"
+					Let fHSFT1 := 0
+				EndIf
+				If fHSFT1 > 0
+					Let iHSFScript := 1
+				EndIf
+				Let sHSFAnc := GetINIString (sHSFAnc + ":Parent") (sHSFFile)
+				Let iHSFHop += 1
+			EndIf
+		Loop
+
+		Let iHSFRegAt := 0 - 1
+		If iHSFScript == 1
+			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn"
+			If iHSFReg < 40
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_h" + $iHSFReg) ("|" + sHSFName)
+				Let iHSFRegAt := iHSFReg
+				Let iHSFReg += 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn" iHSFReg
+			Else
+				Let iHSFScript := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 40 widgets use HideDelay - this one hides at once" sHSFName
+			EndIf
+		EndIf
+		Let fHSFHold := fHSFHold * 1000
+		If fHSFHold < 0
+			Let fHSFHold := 0
+		EndIf
+
+		; ---- own value for "show when it changes": _vv (live), _vp last seen, _vr recently changed, _vt when
+		Let iHSFVh := 0
+		Let sHSFVv := ""
+		Let sHSFNum := GetINIString (sHSFName + ":Value") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFNum
+		If iHSFLen > 0
+			Let sHSFVv := Call rHSFTopFn sHSFNum 1
+			Let iHSFLen := Sv_Length sHSFVv
+			If iHSFLen > 0
+				Let iHSFVh := 1
+			EndIf
+		EndIf
+		Let iHSFCand := iHSFVh
+		Let sHSFNum := GetINIString (sHSFName + ":Text") (sHSFFile)
+		If Eval (Sv_Find "{" sHSFNum) > -1
+			Let iHSFCand := 1
+		EndIf
+		If iHSFCand == 1
+			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn"
+			If iHSFReg < 40
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_g" + $iHSFReg) ("|" + sHSFName)
+				Let iHSFReg += 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn" iHSFReg
+			EndIf
+		EndIf
+
+		; ---- fade: _HSF+Fade<_fc> is this widget's fade channel; FadeTick moves it while _fz is on
+		Let iHSFFk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_fk"
+		Let sHSFFx := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx"
+		Let fHSFFi := GetINIFloat (sHSFName + ":FadeIn") (sHSFFile)
+		Let fHSFFo := GetINIFloat (sHSFName + ":FadeOut") (sHSFFile)
+		Let fHSFFi := fHSFFi * 1000
+		Let fHSFFo := fHSFFo * 1000
+		If fHSFFi < 0
+			Let fHSFFi := 0
+		EndIf
+		If fHSFFo < 0
+			Let fHSFFo := 0
+		EndIf
+		Let iHSFFz := 0
+		If iHSFFk >= 0 && fHSFFi + fHSFFo > 0
+			Let iHSFFz := 1
+		EndIf
+		Let iHSFFadeAt := 0 - 1
+		If iHSFFz == 1
+			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
+			If iHSFReg < 40
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFReg) ("|" + sHSFName)
+				Let iHSFFadeAt := iHSFReg
+				Let iHSFReg += 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn" iHSFReg
+			Else
+				Let iHSFFz := 0
+			EndIf
+		EndIf
+
+		sHSFOut = Sv_Construct "<rect name=%qHSF_%z%q><locus>1</locus><width>%g</width><height>%g</height><depth>%g</depth>" sHSFName fHSFW fHSFH fHSFDepth
+		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy
+		sHSFOut += Sv_Construct "<_hb>%g</_hb><_bx>%g</_bx><_by>%g</_by><_bw>%g</_bw><_bh>%g</_bh>" iHSFHasParent fHSFBx fHSFBy fHSFBw fHSFBh
+		If iHSFHasParent == 1
+			sHSFOut += Sv_Construct "<x><copy src=%qme()%q trait=%q_bw%q/><mul src=%qme()%q trait=%q_ax%q/><add src=%qme()%q trait=%q_bx%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXPart
+			sHSFOut += Sv_Construct "<y><copy src=%qme()%q trait=%q_bh%q/><mul src=%qme()%q trait=%q_ay%q/><add src=%qme()%q trait=%q_by%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
+		Else
+			sHSFOut += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXPart
+			sHSFOut += Sv_Construct "<y><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
+		EndIf
+		Let sHSFOut += sHSFTraits
+		sHSFOut += Sv_Construct "<_hd>%g</_hd><_ht>0</_ht><_ve>1</_ve><_hp>|%z</_hp><_xc>%g</_xc><_ri>%g</_ri><_edx>0</_edx><_edy>0</_edy>" fHSFHold sHSFParent iHSFScript iHSFRegAt
+		sHSFOut += Sv_Construct "<_vh>%g</_vh><_vp>-999</_vp><_vr>0</_vr><_vt>0</_vt>" iHSFVh
+		If iHSFVh == 1
+			Let sHSFOut += "<_vv>"
+			Let sHSFOut += sHSFVv
+			Let sHSFOut += "</_vv>"
+		EndIf
+		Let sHSFOut += "<_vc>"
+		Let sHSFOut += sHSFVc
+		Let sHSFOut += "</_vc><_va>"
+		Let sHSFOut += sHSFVa
+		Let sHSFOut += "</_va><_en>"
+		Let sHSFOut += sHSFEn
+		Let sHSFOut += "</_en>"
+		sHSFOut += Sv_Construct "<_fc>%g</_fc><_fz>%g</_fz><_fi>%g</_fi><_fo>%g</_fo><_di>%g</_di><_fx>%z</_fx>" iHSFFk iHSFFz fHSFFi fHSFFo iHSFFadeAt sHSFFx
+		sHSFOut += Sv_Construct "<_vw><copy src=%qme()%q trait=%q_va%q/><mul><copy>1</copy><sub src=%qme()%q trait=%q_xc%q/></mul><max><copy src=%qme()%q trait=%q_ve%q/><mul src=%qme()%q trait=%q_xc%q/></max>"
+		sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/></max></_vw>"
+		If iHSFFk >= 0
+			sHSFOut += Sv_Construct "<visible><copy src=%qme()%q trait=%q_vw%q/><max><copy src=%qio()%q trait=%q_HSF+Fade%g%q/><gt>0</gt><mul src=%qme()%q trait=%q_fz%q/></max></visible>" iHSFFk
+		Else
+			sHSFOut += Sv_Construct "<visible><copy src=%qme()%q trait=%q_vw%q/></visible>"
+		EndIf
+	EndIf
+
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFText, sHSFNum, sHSFXPart, sHSFYPart, sHSFOut, sHSFParent, sHSFPPath
+	Sv_Destruct sHSFAnc, sHSFPiece, sHSFTraits, sHSFVc, sHSFVa, sHSFEn, sHSFFx, sHSFVv
+
+End

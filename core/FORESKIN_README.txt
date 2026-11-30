@@ -1,0 +1,126 @@
+F.O.R.E.S.K.I.N. 1.0
+Fallout Overlay Rendering Engine & Skin Kit, INI-Native
+by ImBald
+=====================================================================================================
+
+WHAT IT IS
+----------
+A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. The HUD is drawn from a skin: one
+skin.ini file plus its pictures. Skins can be switched, and every part can be moved, resized and
+recoloured in game with the built-in editor. Every change is saved to the skin at once.
+
+Comes with the Vanilla skin: the game's own HUD, rebuilt from the game's menu files with the game's own
+pictures, at the places the game puts them - but now every part can be moved and recoloured.
+
+More skins are separate downloads (for example the EFT skin). A skin is a folder you drop in; making
+your own needs nothing but a text editor or the in-game editor (see FORESKIN_Skin_Guide.txt).
+
+
+REQUIREMENTS
+------------
+- Fallout: New Vegas 1.4.0.525 (Steam or GOG) with xNVSE 6
+    https://www.nexusmods.com/newvegas/mods/67883
+- JIP LN NVSE Plugin
+    https://www.nexusmods.com/newvegas/mods/58277
+- JohnnyGuitar NVSE (used by skins with a floating enemy health bar)
+    https://www.nexusmods.com/newvegas/mods/66927
+- Vanilla UI Plus (VUI+) and its own requirements (UIO ...). VUI+ is not on Nexus - get it from ModDB:
+    https://www.moddb.com/mods/vanilla-ui-plus
+
+
+INSTALL
+-------
+Install with your mod manager (Mod Organizer 2 or Vortex). Load it after Vanilla UI Plus and after any
+mod that ships menus\main\hud_main_menu.xml (FORESKIN replaces that file).
+
+No plugin (.esp), nothing is stored in your saves. Start the game, load a save: the Vanilla skin is in use.
+
+
+USING IT
+--------
+F11              Apply skin.ini to the HUD again (after you edited it by hand).
+Shift + F11      Open the editor. F11 or Esc closes it.
+
+In the editor:
+- Drag any widget with the left mouse button. It snaps to the screen edges and centre and to other
+  widgets; otherwise to a grid. Hold Ctrl to move it freely.
+- "Show all widgets while editing" shows every widget, even those that are hidden right now (no weapon
+  out, no enemy ...) with sample values, plus samples of the game's own HUD parts (prompt, messages,
+  subtitles ...). Those samples can be dragged too.
+- The panel: Settings, Palette (the skin's named colours), Stock HUD (the game's own HUD parts), Skins
+  (switch, or save a copy to start your own), and every widget with all of its keys.
+- Undo, Revert (back to the skin as it was when the editor opened) and Re-read (load skin.ini again).
+- While the editor is open the player is frozen and other mods' hotkeys are off. Esc, the console,
+  quicksave and quickload keep working.
+
+Some changes show at once; a few (a new widget, a different number of pips, the base size ...) need a
+game restart. The editor says which.
+
+Settings: Data\Config\FORESKIN\FORESKIN.ini (the editor's Settings page changes the common ones):
+  Skin          the skin in use (a folder name under Data\Config\FORESKIN\Skins)
+  ReloadKey     the F11 key (DirectX scan code, 87 = F11, 0 = off)
+  PeekKey       hold it to show widgets that are hidden by their own conditions (0 = off)
+  EditorFreeze  1 = freeze the player while the editor is open
+  Snap / Grid   snapping distance (screen pixels) and grid size (skin pixels), 0 = off
+
+
+SKINS
+-----
+A skin is Data\Config\FORESKIN\Skins\<name>\skin.ini, its pictures are in
+Data\Textures\FORESKIN\Skins\<name>\. Install a skin like any mod, then pick it on the editor's Skins page
+(or write its name in FORESKIN.ini, Skin=).
+
+To make your own: open the editor, Skins page, "Save a copy" - then change the copy. Everything a skin can
+do is in FORESKIN_Skin_Guide.txt.
+
+
+COMPATIBILITY
+-------------
+- FORESKIN replaces menus\main\hud_main_menu.xml. It can not be used together with other mods that
+  replace the HUD file (other HUD frameworks and HUD skins, DarNified UI's HUD ...). Menu mods (inventory,
+  Pip-Boy, dialogue ...) are not affected.
+- The game's own HUD parts that a skin does not draw itself stay the game's: crosshair, activation prompt,
+  messages, subtitles, quest updates, hotkeys, location name, hit indicator (and in the Vanilla skin the
+  enemy health bar, the XP meter and the sneak meter). Mods that replace those parts keep working. A skin
+  can restyle and move them ([Stock.*] sections).
+- Tale of Two Wastelands: supported. Skin colours set to HUD follow the game's HUD colour setting - mods
+  that switch the HUD colour between the Capital Wasteland and the Mojave recolour those parts too (the
+  Vanilla skin uses it everywhere).
+- Hardcore needs, armour, helmet and weapon condition, damage threshold, radiation and breath are read
+  from the game. RAD - Radiation (is) Actually Dangerous: the AP lost to its needs is available to skins.
+- Made and tested at 16:9 (2560 x 1440). Other resolutions should work: skins are placed from the screen
+  edges and scaled by the screen height.
+
+
+UNINSTALL
+---------
+Untick or remove it in your mod manager; safe at any time, nothing is in your saves. Your settings and
+skin edits are in Data\Config\FORESKIN (with MO2 partly in overwrite\config\FORESKIN).
+
+
+TROUBLESHOOTING
+---------------
+- Data\Config\FORESKIN\FORESKIN.log (MO2: overwrite\config\FORESKIN\FORESKIN.log): what was loaded, and
+  every widget that was skipped, with the reason.
+- nvse.log (game folder): a FORESKIN script that failed to compile.
+- FORESKIN_editor.log (game folder): the editor.
+- The HUD looks like the plain game and the log says nothing: check that FORESKIN wins the conflict for
+  menus\main\hud_main_menu.xml.
+
+
+PERMISSIONS
+-----------
+- Skins: make them, change them, share them - free, no need to ask. A skin may build on the Vanilla skin.
+- FORESKIN itself: you may modify it, include it or upload a changed version, as long as you credit ImBald
+  and link back to the original page. Not on paid or monetised platforms.
+- The editor uses Dear ImGui (MIT licence), see FORESKIN_imgui_LICENSE.txt.
+
+
+CREDITS
+-------
+- Axonis - Vanilla UI Plus
+- jazzisparis and LuthienAnarion - JIP LN NVSE Plugin
+- The xNVSE team - xNVSE
+- carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE
+- Omar Cornut and contributors - Dear ImGui
+- Bethesda and Obsidian - Fallout: New Vegas, and the menu files the HUD skeleton is generated from

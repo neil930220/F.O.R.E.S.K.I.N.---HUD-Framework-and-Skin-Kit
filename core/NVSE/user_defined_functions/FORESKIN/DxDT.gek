@@ -1,0 +1,46 @@
+Begin Function {}
+
+	; HSF data layer part 2 - one file per source, so one that does not compile here leaves the others working
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFOn
+	Float fHSFWas
+	Float fHSFX
+	Float fHSFY
+	Float fHSFSc
+	Float fHSFW
+	Float fHSFH
+	Float fHSFS
+	Ref rHSFWpn
+
+	; ---- DT icons: the game shows a shield when damage threshold soaks a hit (the player's own one is hidden
+	; by the skeleton, the enemy's one is still the stock picture)
+	Set fHSFOn to 0
+	Let fHSFX := GetUIFloat "HUDMainMenu/DDTIcon/visible"
+	Let fHSFY := GetUIFloat "HUDMainMenu/DDTIcon/alpha"
+	If fHSFX > 0 && fHSFY > 0
+		Set fHSFOn to 1
+	EndIf
+	Let fHSFX := GetUIFloat "HUDMainMenu/DDTIconAP/visible"
+	Let fHSFY := GetUIFloat "HUDMainMenu/DDTIconAP/alpha"
+	If fHSFX > 0 && fHSFY > 0
+		Set fHSFOn to 1
+	EndIf
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+DtPlayerActive"
+	If fHSFOn != fHSFWas
+		SetUIFloat "HUDMainMenu/_HSF+DtPlayerActive" fHSFOn
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: player DT icon %g" fHSFOn
+	EndIf
+	Set fHSFOn to 0
+	Let fHSFX := GetUIFloat "HUDMainMenu/DDTIconEnemy/visible"
+	Let fHSFY := GetUIFloat "HUDMainMenu/DDTIconEnemy/alpha"
+	If fHSFX > 0 && fHSFY > 0
+		Set fHSFOn to 1
+	EndIf
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+DtEnemyActive"
+	If fHSFOn != fHSFWas
+		SetUIFloat "HUDMainMenu/_HSF+DtEnemyActive" fHSFOn
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: enemy DT icon %g (stock picture visible %g alpha %g)" fHSFOn fHSFX fHSFY
+	EndIf
+
+End

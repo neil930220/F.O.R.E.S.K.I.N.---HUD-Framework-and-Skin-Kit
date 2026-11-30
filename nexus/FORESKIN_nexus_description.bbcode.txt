@@ -1,0 +1,63 @@
+[center][size=6][b]F.O.R.E.S.K.I.N.[/b][/size]
+[size=3]Fallout Overlay Rendering Engine & Skin Kit, INI-Native[/size]
+[i]— because your H.U.D. deserves proper coverage.[/i][/center]
+
+[line]
+A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD in a [b]skin[/b]: one skin.ini file plus its pictures. Switch skins, and stretch, shrink, pull back, or recolour every part of the HUD in game - every change is saved to the skin at once.
+
+It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
+
+[size=4][b]Features[/b][/size]
+[list]
+[*][b]Skins are plain INI files.[/b] Bars, pips, text, icons, plates and a scrolling compass, placed from any screen edge, with conditions, fades and formulas. No ESP, no scripting, nothing in your saves - completely painless to remove at any time.
+[*][b]Live in-game editor[/b] (Shift + F11): drag widgets with the mouse (snapping and grid), change every key in a panel, colour pickers, undo, switch skins. Handle your F.O.R.E.S.K.I.N. as gently or aggressively as you like.
+[*][b]See everything while you edit:[/b] pull back the curtain - hidden widgets show with sample values, and samples of the game's own HUD parts can be dragged too.
+[*][b]The game's own HUD parts[/b] - crosshair, prompt, messages, quest updates, subtitles, hotkeys, location name, hit indicator - can be restyled and moved by the skin. Mods that replace those parts keep working.
+[*][b]Follows your HUD colour:[/b] skin colours set to HUD follow the game's setting, also when it changes in game - mods that switch the HUD colour between the Capital Wasteland and the Mojave recolour the skin with it.
+[*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour. AP lost to RAD's needs is available too.
+[*][b]Uses the game's pictures[/b] when a skin wants them - so texture replacers for the vanilla HUD change those skins as well.
+[/list]
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*]Fallout: New Vegas 1.4.0.525 (Steam or GOG) with [url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url]
+[*][url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE Plugin[/url]
+[*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] (skins with a floating enemy bar)
+[*][url=https://www.moddb.com/mods/vanilla-ui-plus]Vanilla UI Plus[/url] and its requirements - [b]not on Nexus, get it from ModDB[/b]
+[/list]
+
+[size=4][b]Installation[/b][/size]
+Install with Mod Organizer 2 or Vortex. Load it [b]after Vanilla UI Plus[/b] and after any other mod that ships menus\main\hud_main_menu.xml. Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
+
+[size=4][b]Compatibility[/b][/size]
+[list]
+[*][b]Not compatible[/b] with other mods that replace the HUD file (menus\main\hud_main_menu.xml): other HUD frameworks and HUD skins. You can't wear two F.O.R.E.S.K.I.N.s at once. Menu mods are not affected.
+[*]Vanilla UI Plus is required - FORESKIN is built on top of it.
+[*]Prompt, subtitle, notification and crosshair replacers: compatible - they keep drawing their part.
+[*]Tale of Two Wastelands: supported.
+[*]Made and tested at 16:9. Skins are placed from the screen edges and scale with the screen height - other aspect ratios should work but are untested.
+[/list]
+
+[size=4][b]Skins[/b][/size]
+[list]
+[*][b]Vanilla[/b] - included
+[*][b]EFT[/b] - an Escape from Tarkov style HUD: [url=LINK-TO-THE-EFT-PAGE]EFT HUD - a F.O.R.E.S.K.I.N. Skin[/url]
+[/list]
+Make your own: open the editor, Skins page, "Save a copy", and change the copy. FORESKIN_Skin_Guide.txt (in the download) describes every key. [b]Share your skins freely - no need to ask.[/b]
+
+[size=4][b]Keys[/b][/size]
+[list]
+[*][b]Shift + F11[/b] - open the editor. F11 or Esc closes it.
+[*][b]F11[/b] - apply skin.ini again after editing it by hand.
+[*]Both keys, and a key to peek at hidden widgets, can be changed in Data\Config\FORESKIN\FORESKIN.ini.
+[/list]
+
+[size=4][b]Credits[/b][/size]
+[list]
+[*]Axonis - Vanilla UI Plus
+[*]jazzisparis and LuthienAnarion - JIP LN NVSE Plugin
+[*]The xNVSE team - xNVSE
+[*]carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE
+[*]Omar Cornut - Dear ImGui (the editor)
+[*]Bethesda and Obsidian - Fallout: New Vegas
+[/list]

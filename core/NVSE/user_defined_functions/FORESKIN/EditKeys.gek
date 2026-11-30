@@ -1,0 +1,39 @@
+String_Var sHSFList
+String_Var sHSFV
+Array_Var aHSFP
+Array_Var aHSFE
+Int iHSFC
+Float fHSFPa
+Int iHSFOn
+
+Begin Function { iHSFOn }
+
+	; HSF EditKeys: switch the keys EditStart froze back on (1) or off again (0). EditTick calls it when a game menu
+	; opens or closes over the editor (menus need the keyboard and the left mouse button), EditEnd when the editor closes.
+	; HSFEd/_pk = "|k,k,..." the keys EditStart switched off, _pa = 1 if EditStart switched off the attack control.
+	Let fHSFPa := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pa"
+	If fHSFPa == 1
+		If iHSFOn == 1
+			EnableControl 4
+		Else
+			DisableControl 4
+		EndIf
+	EndIf
+	Let sHSFList := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pk"
+	If Eval (Sv_Length sHSFList) > 1
+		Let aHSFP := Sv_Split (sHSFList[1:-1]) ","
+		ForEach aHSFE <- aHSFP
+			Let sHSFV := aHSFE["value"]
+			If Eval (Sv_Length sHSFV) > 0
+				Let iHSFC := ToNumber sHSFV
+				If iHSFOn == 1
+					EnableKey iHSFC
+				Else
+					DisableKey iHSFC
+				EndIf
+			EndIf
+		Loop
+	EndIf
+	Sv_Destruct sHSFList, sHSFV
+
+End

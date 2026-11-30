@@ -1,0 +1,317 @@
+Begin Function {}
+
+	String_Var sHSFPre
+	Int iHSFOff
+	Array_Var aHSFSections
+	Array_Var aHSFEntry
+	Ref rHSFWidgetFn
+	Ref rHSFTickFn
+	String_Var sHSFSkin
+	String_Var sHSFFile
+	String_Var sHSFName
+	String_Var sHSFType
+	Float fHSFBase
+	Float fHSFScale
+	Float fHSFT0
+	Float fHSFT1
+	Int iHSFCount
+	Int iHSFMade
+	Int iHSFBad
+	Int iHSFOk
+	Int iHSFLen
+	Int iHSFKeep
+	Int iHSFFk
+	String_Var sHSFFx
+	String_Var sHSFPx
+
+	Let fHSFT0 := GetTimePlayed 0
+
+	Let sHSFSkin := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	Let iHSFLen := Sv_Length sHSFSkin
+	If iHSFLen < 1
+		Let sHSFSkin := "Vanilla"
+	EndIf
+	Let sHSFFile := "FORESKIN/Skins/" + sHSFSkin + "/skin"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "---- loading skin %z ----" sHSFSkin
+
+	; The HUD is built once per game session and never destroyed: destroying injected tiles while the game
+	; runs corrupts memory (crash tests 2026-11-29). Later save loads keep it; the editor and F11 change it live.
+	Let iHSFKeep := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
+	If iHSFKeep == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin already built in this game session - kept as it is (F11 applies the skin.ini keys that can change live, the rest needs a restart)"
+	EndIf
+	If iHSFKeep == 0
+
+	Let fHSFBase := GetINIFloat "Skin:BaseHeight" (sHSFFile)
+	If fHSFBase < 1
+		PrintC "[FORESKIN] skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
+		Sv_Destruct sHSFSkin, sHSFFile
+		Return
+	EndIf
+	Let fHSFScale := 960 / fHSFBase
+
+	; the skin root; _t0.._t31 = the Text widgets whose strings TextTick keeps up to date
+	sHSFType = Sv_Construct "<rect name=%qHSF_Skin%q><locus>1</locus><x>0</x><y>0</y><visible>1</visible><_sw><copy src=%qscreen()%q trait=%qwidth%q/></_sw><_sv><copy src=%qscreen()%q trait=%qheight%q/></_sv><_sc>0</_sc><_fx>.</_fx><_fk>0</_fk><_tn>0</_tn>"
+	Let iHSFLen := 0
+	While iHSFLen < 32
+		sHSFType += Sv_Construct "<_t%g>.</_t%g>" iHSFLen iHSFLen
+		Let iHSFLen += 1
+	Loop
+	sHSFType += Sv_Construct "</rect>"
+	InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFType
+	sHSFType = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>"
+	Let iHSFLen := 0
+	While iHSFLen < 40
+		sHSFType += Sv_Construct "<_h%g>.</_h%g><_d%g>.</_d%g><_g%g>.</_g%g>" iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen
+		Let iHSFLen += 1
+	Loop
+	sHSFType += Sv_Construct "<_mk>.</_mk><_mu>0</_mu><_mq>0</_mq><_qo>0</_qo><_ql>0</_ql><_f0>.</_f0><_f1>.</_f1><_f2>.</_f2><_f3>.</_f3><_f4>.</_f4><_f5>.</_f5><_f6>.</_f6><_f7>.</_f7></rect>"
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
+	; the VUI HUD font number, so the editor can switch a text to "VUI" while the game runs
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFVui%q><visible>0</visible><_vf><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></_vf></rect>"
+	sHSFType = Sv_Construct "<rect name=%qHSFEd%q><visible>0</visible><_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
+	sHSFType += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
+	Let iHSFLen := 0
+	While iHSFLen < 40
+		sHSFType += Sv_Construct "<_w%g>.</_w%g>" iHSFLen iHSFLen
+		Let iHSFLen += 1
+	Loop
+	sHSFType += Sv_Construct "</rect>"
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf" ("|" + sHSFFile)
+	Let sHSFName := "FORESKIN\white.dds"
+	sHSFType = Sv_Construct "<image name=%qHSF_EditBox%q><filename>%z</filename><systemcolor>0</systemcolor><red>255</red><green>196</green><blue>30</blue><alpha>70</alpha>" sHSFName
+	sHSFType += Sv_Construct "<x>0</x><y>0</y><width>10</width><height>10</height><zoom>-1</zoom><depth>60</depth><_on>0</_on>"
+	sHSFType += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy src=%qme()%q trait=%q_on%q/></mul></visible></image>"
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	sHSFType = Sv_Construct "<text name=%qHSF_EditName%q><string></string><font><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></font><justify>1</justify>"
+	sHSFType += Sv_Construct "<systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><x>0</x><y>0</y><depth>61</depth><zoom>42</zoom><_on>0</_on>"
+	sHSFType += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy src=%qme()%q trait=%q_on%q/></mul></visible></text>"
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	sHSFType = Sv_Construct "<text name=%qHSF_EditHint%q><string>FORESKIN EDITOR - drag a widget or use the panel - every change is saved at once - F11 or Esc closes</string><font><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></font>"
+	sHSFType += Sv_Construct "<justify>2</justify><systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><y>60</y><depth>61</depth><zoom>56</zoom>"
+	sHSFType += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div></x><visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/></visible></text>"
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 0 "<!-- generated from skin %z -->" sHSFSkin
+	WriteStringToFile "Data/Config/FORESKIN/Generated/colours.txt" 0 "# colour slots of skin %z for the editor: widget|tile|count|slot|which|key|part|default" sHSFSkin
+
+	Let aHSFSections := GetINISectionNames (sHSFFile)
+	Let iHSFCount := Ar_Size aHSFSections
+	Let iHSFMade := 0
+	Let iHSFBad := 0
+	If iHSFCount > 0
+		ForEach aHSFEntry <- aHSFSections
+			Let sHSFName := aHSFEntry["value"]
+			Let sHSFType := GetINIString (sHSFName + ":Widget") (sHSFFile)
+			Let iHSFLen := Sv_Length sHSFType
+			If iHSFLen > 0
+				Let iHSFOff := 0
+				Let sHSFPre := GetINIString (sHSFName + ":Enabled") (sHSFFile)
+				If Eval sHSFPre == "0"
+					Let iHSFOff := 1
+				EndIf
+				Let sHSFPre := "|"
+				If Eval sHSFType == "Rect"
+					Let sHSFPre := "~"
+				EndIf
+				If iHSFOff == 1
+					Let sHSFPre := "!"
+				EndIf
+				Let iHSFFk := 0 - 1
+				Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+				If iHSFLen < 40
+					Let iHSFFk := iHSFLen
+					SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFLen) (sHSFPre + sHSFName)
+					Let iHSFLen += 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFLen
+				EndIf
+				; fade channel of this widget (_HSF+Fade<index>) and those of its parents: Color.gek multiplies every
+				; alpha by them, FadeTick moves them between 0 and 1.
+				Let sHSFFx := ""
+				If iHSFFk >= 0
+					Let sHSFFx := "_HSF+Fade" + $iHSFFk
+				EndIf
+				Let sHSFPx := GetINIString (sHSFName + ":Parent") (sHSFFile)
+				Let iHSFOk := Sv_Length sHSFPx
+				If iHSFOk > 0
+					Let sHSFPx := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFPx
+					Let iHSFOk := IsComponentLoaded (sHSFPx)
+					If iHSFOk == 1
+						Let sHSFPx := GetUIString (sHSFPx + "/_fx")
+						Let iHSFOk := Sv_Length sHSFPx
+						If iHSFOk > 1
+							Let sHSFFx := sHSFFx + "," + sHSFPx[1:-1]
+						EndIf
+					EndIf
+				EndIf
+				SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" ("|" + sHSFFx)
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_fk" iHSFFk
+				Let iHSFOk := 0
+				Let iHSFLen := 1
+				If Eval sHSFType == "Bar"
+					rHSFWidgetFn = CompileScript "FORESKIN\Bar.gek"
+				ElseIf Eval sHSFType == "Pips"
+					rHSFWidgetFn = CompileScript "FORESKIN\Pips.gek"
+				ElseIf Eval sHSFType == "Rect"
+					rHSFWidgetFn = CompileScript "FORESKIN\Rect.gek"
+				ElseIf Eval sHSFType == "Text"
+					rHSFWidgetFn = CompileScript "FORESKIN\Text.gek"
+				ElseIf Eval sHSFType == "Icon"
+					rHSFWidgetFn = CompileScript "FORESKIN\Icon.gek"
+				ElseIf Eval sHSFType == "CompassStrip"
+					rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
+				Else
+					Let iHSFLen := 0
+					PrintC "[FORESKIN] [%z] Widget=%z is not supported yet" sHSFName sHSFType
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Widget=%z is not supported yet" sHSFName sHSFType
+				EndIf
+				If iHSFLen == 1
+					If Eval IsFormValid rHSFWidgetFn
+						Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFScale
+					Else
+						PrintC "[FORESKIN] the script for Widget=%z did not compile - see nvse.log" sHSFType
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "the script for Widget=%z did not compile" sHSFType
+					EndIf
+				EndIf
+				If iHSFOk == 1
+					Let iHSFMade += 1
+				ElseIf iHSFOff == 0
+					Let iHSFBad += 1
+				EndIf
+			EndIf
+		Loop
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
+
+	EndIf
+
+	Let fHSFT1 := GetINIFloat "General:PeekKey" "FORESKIN/FORESKIN"
+	SetUIFloat "HUDMainMenu/_HSF+SysPeekKey" fHSFT1
+	rHSFTickFn = CompileScript "FORESKIN\HoldTick.gek"
+	Let fHSFT1 := GetINIFloat "Debug:NoHold" "FORESKIN/FORESKIN"
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetGameMainLoopCallback rHSFTickFn 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "hide-delay ticker OFF (Debug NoHold)"
+		Else
+			SetGameMainLoopCallback rHSFTickFn 1 1 1
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "HoldTick.gek did not compile"
+	EndIf
+
+	rHSFTickFn = CompileScript "FORESKIN\FadeTick.gek"
+	Let fHSFT1 := GetINIFloat "Debug:NoFade" "FORESKIN/FORESKIN"
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetGameMainLoopCallback rHSFTickFn 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "fade ticker OFF (Debug NoFade)"
+		Else
+			SetGameMainLoopCallback rHSFTickFn 1 1 1
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "FadeTick.gek did not compile"
+	EndIf
+
+	rHSFTickFn = CompileScript "FORESKIN\ChangeTick.gek"
+	Let fHSFT1 := GetINIFloat "Debug:NoChange" "FORESKIN/FORESKIN"
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetGameMainLoopCallback rHSFTickFn 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "change ticker OFF (Debug NoChange)"
+		Else
+			SetGameMainLoopCallback rHSFTickFn 1 1 1
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ChangeTick.gek did not compile"
+	EndIf
+
+	rHSFTickFn = CompileScript "FORESKIN\TextTick.gek"
+	Let fHSFT1 := GetINIFloat "Debug:NoText" "FORESKIN/FORESKIN"
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetGameMainLoopCallback rHSFTickFn 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "text ticker OFF (Debug NoText)"
+		Else
+			Call rHSFTickFn
+			SetGameMainLoopCallback rHSFTickFn 1 6 1
+		EndIf
+	Else
+		PrintC "[FORESKIN] TextTick.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "TextTick.gek did not compile"
+	EndIf
+
+	rHSFTickFn = CompileScript "FORESKIN\EnemyB.gek"
+	Let fHSFT1 := GetINIFloat "Debug:NoEnemy" "FORESKIN/FORESKIN"
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetGameMainLoopCallback rHSFTickFn 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "enemy tracking OFF (Debug NoEnemy)"
+		Else
+			SetGameMainLoopCallback rHSFTickFn 1 1 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "enemy tracking on"
+		EndIf
+	Else
+		PrintC "[FORESKIN] EnemyB.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "EnemyB.gek did not compile"
+	EndIf
+
+	Let sHSFType := GetINIString "Skin:HideStock" (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFType
+	If iHSFLen > 0
+		If Eval (Sv_Find "EnemyHealth" sHSFType) > -1
+			Let fHSFT1 := 0 - 9999
+			SetUIFloat "HUDMainMenu/EnemyHealth/_HSFHide" 1
+			SetUIFloat "HUDMainMenu/EnemyHealth/meter/HSF_Draw/visible" 0
+			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/alpha" 0
+			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/x" fHSFT1
+			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/alpha" 0
+			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/x" fHSFT1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock EnemyHealth hidden (HideStock)"
+		EndIf
+		If Eval (Sv_Find "XPMeter" sHSFType) > -1
+			Let fHSFT1 := 0 - 9999
+			SetUIFloat "HUDMainMenu/XPMeter/x" fHSFT1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock XPMeter hidden (HideStock)"
+		EndIf
+		If Eval (Sv_Find "SneakMeter" sHSFType) > -1
+			Let fHSFT1 := 0 - 9999
+			SetUIFloat "HUDMainMenu/SneakMeter/x" fHSFT1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock SneakMeter hidden (HideStock)"
+		EndIf
+	EndIf
+
+	rHSFTickFn = CompileScript "FORESKIN\MarkerTick.gek"
+	Let fHSFT1 := GetINIFloat "Debug:NoMarkers" "FORESKIN/FORESKIN"
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetGameMainLoopCallback rHSFTickFn 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "compass markers OFF (Debug NoMarkers)"
+		Else
+			SetGameMainLoopCallback rHSFTickFn 1 10 1
+		EndIf
+	Else
+		PrintC "[FORESKIN] MarkerTick.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "MarkerTick.gek did not compile"
+	EndIf
+
+	; the look of the game's own HUD parts ([Stock.*] in skin.ini)
+	rHSFTickFn = CompileScript "FORESKIN\StockStyle.gek"
+	If Eval IsFormValid rHSFTickFn
+		Call rHSFTickFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StockStyle.gek did not compile - the stock HUD parts keep the game's look"
+	EndIf
+
+	Let fHSFT1 := GetTimePlayed 0
+	Let fHSFT1 := fHSFT1 - fHSFT0
+	If iHSFKeep == 0
+		PrintC "[FORESKIN] skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
+	EndIf
+
+	Sv_Destruct sHSFSkin, sHSFFile, sHSFName, sHSFType
+
+End

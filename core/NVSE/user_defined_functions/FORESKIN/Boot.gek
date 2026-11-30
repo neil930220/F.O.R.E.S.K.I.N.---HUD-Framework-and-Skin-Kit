@@ -1,0 +1,60 @@
+Begin Function {}
+
+	Ref rHSFStage
+	Float fHSFCheck
+	Float fHSFApiMajor
+	Float fHSFApiMinor
+
+	Let fHSFCheck := GetUIFloat "HUDMainMenu/_HSFDiagCount"
+	If fHSFCheck < 0
+		PrintC "[FORESKIN] the framework HUD file is NOT active - another hud_main_menu.xml is winning"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.0 : HUD file NOT active (read %g) ====" fHSFCheck
+		Return
+	EndIf
+
+	Let fHSFApiMajor := GetUIFloat "HUDMainMenu/_HSF+SysApiMajor"
+	Let fHSFApiMinor := GetUIFloat "HUDMainMenu/_HSF+SysApiMinor"
+	PrintC "[FORESKIN] 1.0 active - skin api %g.%g" fHSFApiMajor fHSFApiMinor
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.0 active - skin api %g.%g ====" fHSFApiMajor fHSFApiMinor
+	SetUIFloat "HUDMainMenu/_HSFDiagCount" 0
+	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
+
+	rHSFStage = CompileScript "FORESKIN\DataStart.gek"
+	If Eval IsFormValid rHSFStage
+		Call rHSFStage
+	Else
+		PrintC "[FORESKIN] DataStart.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "DataStart did not compile"
+	EndIf
+
+	rHSFStage = CompileScript "FORESKIN\Loader.gek"
+	If Eval IsFormValid rHSFStage
+		Call rHSFStage
+		SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 1
+	Else
+		PrintC "[FORESKIN] Loader.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Loader did not compile"
+	EndIf
+
+	Let fHSFCheck := GetINIFloat "General:ReloadKey" "FORESKIN/FORESKIN"
+	SetUIFloat "HUDMainMenu/_HSF+SysReloadKey" fHSFCheck
+	SetUIFloat "HUDMainMenu/_HSF+SysKeyHeld" 0
+	SetUIFloat "HUDMainMenu/_HSF+SysIsEditing" 0
+	rHSFStage = CompileScript "FORESKIN\Hotkey.gek"
+	If Eval IsFormValid rHSFStage
+		SetGameMainLoopCallback rHSFStage 1 1 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "reload key = %g (0 = off)" fHSFCheck
+	Else
+		PrintC "[FORESKIN] Hotkey.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Hotkey.gek did not compile"
+	EndIf
+
+	rHSFStage = CompileScript "FORESKIN\EditTick.gek"
+	If Eval IsFormValid rHSFStage
+		SetGameMainLoopCallback rHSFStage 1 1 1
+	Else
+		PrintC "[FORESKIN] EditTick.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "EditTick.gek did not compile"
+	EndIf
+
+End

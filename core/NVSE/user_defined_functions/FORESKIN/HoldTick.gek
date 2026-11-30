@@ -1,0 +1,62 @@
+String_Var sHSFName
+String_Var sHSFPath
+String_Var sHSFPar
+Float fHSFN
+Float fHSFNow
+Float fHSFC
+Float fHSFD
+Float fHSFT
+Float fHSFP
+Float fHSFE
+Int iHSFI
+Int iHSFLen
+
+Begin Function {}
+
+	Let fHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn"
+	If fHSFN < 1
+		Return
+	EndIf
+	Let fHSFNow := GetTimePlayed 0
+	Let iHSFI := 0
+	While iHSFI < fHSFN
+		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_h" + $iHSFI)
+		Let iHSFLen := Sv_Length sHSFName
+		If iHSFLen > 1
+			Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]
+			Let fHSFC := GetUIFloat (sHSFPath + "/_xc")
+		EndIf
+		If iHSFLen > 1 && fHSFC == 1
+			Let fHSFC := GetUIFloat (sHSFPath + "/_vc")
+			Let fHSFE := 0
+			If fHSFC != 0
+				Let fHSFD := GetUIFloat (sHSFPath + "/_hd")
+				Let fHSFT := fHSFNow + fHSFD
+				SetUIFloat (sHSFPath + "/_ht") fHSFT
+				Let fHSFE := 1
+			Else
+				Let fHSFT := GetUIFloat (sHSFPath + "/_ht")
+				If fHSFNow < fHSFT
+					Let fHSFE := 1
+				EndIf
+			EndIf
+			If fHSFE == 1
+				Let sHSFPar := GetUIString (sHSFPath + "/_hp")
+				Let iHSFLen := Sv_Length sHSFPar
+				If iHSFLen > 1
+					Let fHSFP := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFPar[1:-1] + "/visible")
+					If fHSFP == 0
+						Let fHSFE := 0
+					EndIf
+				EndIf
+			EndIf
+			Let fHSFP := GetUIFloat (sHSFPath + "/_ve")
+			If fHSFP != fHSFE
+				SetUIFloat (sHSFPath + "/_ve") fHSFE
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFName, sHSFPath, sHSFPar
+
+End

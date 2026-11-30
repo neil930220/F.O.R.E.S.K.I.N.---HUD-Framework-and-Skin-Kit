@@ -1,0 +1,508 @@
+String_Var sHSFFile
+String_Var sHSFName
+String_Var sHSFType
+String_Var sHSFP
+String_Var sHSFQ
+String_Var sHSFT
+Array_Var aHSFParts
+Float fHSFSc
+Float fHSFW
+Float fHSFH
+Float fHSFO
+Float fHSFF
+Float fHSFR
+Float fHSFSh
+Float fHSFIn
+Float fHSFIw
+Float fHSFIh
+Float fHSFE
+Float fHSFX
+Float fHSFY
+Float fHSFV
+Float fHSFG
+Float fHSFPw
+Float fHSFPh
+Float fHSFBw
+Float fHSFPitch
+Float fHSFMin
+Float fHSFPd
+Float fHSFLy
+Float fHSFLw
+Float fHSFCap
+Float fHSFTw
+Float fHSFTh
+Float fHSFLet
+Float fHSFMk
+Float fHSFMy
+Float fHSFDs
+Float fHSFDx
+Float fHSFDy
+Int iHSFI
+Int iHSFN
+Int iHSFOk
+
+; Sizes of an existing widget, from skin.ini: sets width / height / x / y of its tiles and the traits its
+; formulas read (_iw _of _ix on bars, _ow _of _om _ob _or on pip overlays, _pd _ox _rh _oy on the compass).
+; Called by every generator after it built the widget, and by the editor when a size key changes, so the HUD
+; never has to be rebuilt for a new size. Tiles that do not exist (a layer with thickness 0 when the game
+; started) are skipped - giving those a thickness needs a restart.
+Float fHSFRev
+Begin Function { sHSFFile, sHSFName }
+
+	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+	Let iHSFOk := IsComponentLoaded (sHSFP)
+	If iHSFOk != 1
+		Return
+	EndIf
+	Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+	If fHSFSc <= 0
+		Return
+	EndIf
+	Let sHSFType := GetINIString (sHSFName + ":Widget") (sHSFFile)
+
+	If Eval sHSFType == "Bar" || sHSFType == "Icon" || sHSFType == "Rect"
+		If Eval sHSFType == "Rect"
+			Let sHSFT := GetINIString (sHSFName + ":FitTo") (sHSFFile)
+			If Eval (Sv_Length sHSFT) > 0
+				Return
+			EndIf
+		EndIf
+		Let sHSFT := GetINIString (sHSFName + ":Size") (sHSFFile)
+		Let aHSFParts := Sv_Split (sHSFT) "xX"
+		If Eval (Ar_Size aHSFParts) != 2
+			Return
+		EndIf
+		Let fHSFW := ToNumber (aHSFParts[0])
+		Let fHSFH := ToNumber (aHSFParts[1])
+		Let fHSFW := fHSFW * fHSFSc
+		Let fHSFH := fHSFH * fHSFSc
+		If fHSFW < 0.1 || fHSFH < 0.1
+			Return
+		EndIf
+	EndIf
+
+	; ------------------------------------------------------------ bar
+	If Eval sHSFType == "Bar"
+		Let fHSFO := GetINIFloat (sHSFName + ":Outline") (sHSFFile)
+		Let fHSFF := GetINIFloat (sHSFName + ":Frame") (sHSFFile)
+		Let fHSFR := GetINIFloat (sHSFName + ":Recess") (sHSFFile)
+		Let fHSFSh := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let fHSFO := fHSFO * fHSFSc
+		Let fHSFF := fHSFF * fHSFSc
+		Let fHSFR := fHSFR * fHSFSc
+		Let fHSFSh := fHSFSh * fHSFSc
+		Let fHSFIn := fHSFO + fHSFF + fHSFR
+		Let fHSFIw := fHSFW - 2 * fHSFIn
+		Let fHSFIh := fHSFH - 2 * fHSFIn
+		If fHSFIw < 0.1 || fHSFIh < 0.1
+			Return
+		EndIf
+		SetUIFloat (sHSFP + "/width") fHSFW
+		SetUIFloat (sHSFP + "/height") fHSFH
+
+		Let sHSFQ := sHSFP + "/Shadow"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/x") fHSFSh
+			SetUIFloat (sHSFQ + "/y") fHSFSh
+			SetUIFloat (sHSFQ + "/width") fHSFW
+			SetUIFloat (sHSFQ + "/height") fHSFH
+			Let fHSFV := 0
+			If fHSFSh > 0
+				Let fHSFV := 1
+			EndIf
+			SetUIFloat (sHSFQ + "/visible") fHSFV
+		EndIf
+		Let sHSFQ := sHSFP + "/Outline"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/x") 0
+			SetUIFloat (sHSFQ + "/y") 0
+			SetUIFloat (sHSFQ + "/width") fHSFW
+			SetUIFloat (sHSFQ + "/height") fHSFH
+			Let fHSFV := 0
+			If fHSFO > 0
+				Let fHSFV := 1
+			EndIf
+			SetUIFloat (sHSFQ + "/visible") fHSFV
+		EndIf
+		Let sHSFQ := sHSFP + "/Frame"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			Let fHSFX := fHSFW - 2 * fHSFO
+			Let fHSFY := fHSFH - 2 * fHSFO
+			SetUIFloat (sHSFQ + "/x") fHSFO
+			SetUIFloat (sHSFQ + "/y") fHSFO
+			SetUIFloat (sHSFQ + "/width") fHSFX
+			SetUIFloat (sHSFQ + "/height") fHSFY
+			Let fHSFV := 0
+			If fHSFF > 0
+				Let fHSFV := 1
+			EndIf
+			SetUIFloat (sHSFQ + "/visible") fHSFV
+		EndIf
+		Let sHSFQ := sHSFP + "/Recess"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			Let fHSFG := fHSFO + fHSFF
+			Let fHSFX := fHSFW - 2 * fHSFG
+			Let fHSFY := fHSFH - 2 * fHSFG
+			SetUIFloat (sHSFQ + "/x") fHSFG
+			SetUIFloat (sHSFQ + "/y") fHSFG
+			SetUIFloat (sHSFQ + "/width") fHSFX
+			SetUIFloat (sHSFQ + "/height") fHSFY
+			Let fHSFV := 0
+			If fHSFR > 0
+				Let fHSFV := 1
+			EndIf
+			SetUIFloat (sHSFQ + "/visible") fHSFV
+		EndIf
+		Let sHSFQ := sHSFP + "/Empty"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/x") fHSFIn
+			SetUIFloat (sHSFQ + "/y") fHSFIn
+			SetUIFloat (sHSFQ + "/width") fHSFIw
+			SetUIFloat (sHSFQ + "/height") fHSFIh
+		EndIf
+		Let sHSFQ := sHSFP + "/FillBox"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/_iw") fHSFIw
+			SetUIFloat (sHSFQ + "/x") fHSFIn
+			SetUIFloat (sHSFQ + "/y") fHSFIn
+			SetUIFloat (sHSFQ + "/height") fHSFIh
+			Let iHSFN := 1
+			If Eval (IsComponentLoaded (sHSFQ + "/G1")) == 1
+				Let iHSFN := 24
+			EndIf
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				Let sHSFT := sHSFQ + "/G" + $iHSFI
+				Let fHSFX := fHSFIw * iHSFI / iHSFN
+				SetUIFloat (sHSFT + "/_iw") fHSFIw
+				SetUIFloat (sHSFT + "/_of") fHSFX
+				SetUIFloat (sHSFT + "/x") fHSFX
+				SetUIFloat (sHSFT + "/height") fHSFIh
+				Let iHSFI += 1
+			Loop
+		EndIf
+		Let sHSFQ := sHSFP + "/Ov"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			Let fHSFX := fHSFIn + fHSFIw
+			SetUIFloat (sHSFQ + "/_iw") fHSFIw
+			SetUIFloat (sHSFQ + "/_ix") fHSFX
+			SetUIFloat (sHSFQ + "/y") fHSFIn
+			SetUIFloat (sHSFQ + "/height") fHSFIh
+		EndIf
+		Let sHSFQ := sHSFP + "/OvEdge"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			Let fHSFE := GetINIFloat (sHSFName + ":OverlayEdge") (sHSFFile)
+			Let fHSFE := fHSFE * fHSFSc
+			Let fHSFX := fHSFIn + fHSFIw - fHSFE
+			SetUIFloat (sHSFQ + "/_iw") fHSFIw
+			SetUIFloat (sHSFQ + "/_ix") fHSFX
+			SetUIFloat (sHSFQ + "/y") fHSFIn
+			SetUIFloat (sHSFQ + "/width") fHSFE
+			SetUIFloat (sHSFQ + "/height") fHSFIh
+		EndIf
+
+	; ------------------------------------------------------------ icon / rect
+	ElseIf Eval sHSFType == "Icon" || sHSFType == "Rect"
+		SetUIFloat (sHSFP + "/width") fHSFW
+		SetUIFloat (sHSFP + "/height") fHSFH
+		Let sHSFQ := sHSFP + "/Image"
+		If Eval sHSFType == "Rect"
+			Let sHSFQ := sHSFP + "/Fill"
+		EndIf
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/width") fHSFW
+			SetUIFloat (sHSFQ + "/height") fHSFH
+		EndIf
+
+	; ------------------------------------------------------------ pips
+	ElseIf Eval sHSFType == "Pips"
+		Let sHSFT := GetINIString (sHSFName + ":PipSize") (sHSFFile)
+		Let aHSFParts := Sv_Split (sHSFT) "xX"
+		If Eval (Ar_Size aHSFParts) != 2
+			Return
+		EndIf
+		Let fHSFPw := ToNumber (aHSFParts[0])
+		Let fHSFPh := ToNumber (aHSFParts[1])
+		Let fHSFPw := fHSFPw * fHSFSc
+		Let fHSFPh := fHSFPh * fHSFSc
+		Let fHSFG := GetINIFloat (sHSFName + ":Gap") (sHSFFile)
+		Let fHSFG := fHSFG * fHSFSc
+		Let fHSFSh := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let fHSFSh := fHSFSh * fHSFSc
+		Let fHSFRev := GetINIFloat (sHSFName + ":Reverse") (sHSFFile)
+		Let iHSFN := 0
+		While iHSFN < 60
+			If Eval (IsComponentLoaded (sHSFP + "/P" + $iHSFN)) == 1
+				Let iHSFN += 1
+			Else
+				Let iHSFI := iHSFN
+				Let iHSFN := 99
+			EndIf
+		Loop
+		If iHSFN == 99
+			Let iHSFN := iHSFI
+		EndIf
+		If iHSFN < 1
+			Return
+		EndIf
+		Let fHSFW := iHSFN * fHSFPw + (iHSFN - 1) * fHSFG
+		SetUIFloat (sHSFP + "/width") fHSFW
+		SetUIFloat (sHSFP + "/height") fHSFPh
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let fHSFX := iHSFI * (fHSFPw + fHSFG)
+			If fHSFRev == 1
+				Let fHSFX := (iHSFN - 1 - iHSFI) * (fHSFPw + fHSFG)
+			EndIf
+			Let sHSFQ := sHSFP + "/P" + $iHSFI
+			SetUIFloat (sHSFQ + "/x") fHSFX
+			SetUIFloat (sHSFQ + "/y") 0
+			SetUIFloat (sHSFQ + "/width") fHSFPw
+			SetUIFloat (sHSFQ + "/height") fHSFPh
+			Let sHSFQ := sHSFP + "/S" + $iHSFI
+			If Eval (IsComponentLoaded (sHSFQ)) == 1
+				Let fHSFX := fHSFX + fHSFSh
+				SetUIFloat (sHSFQ + "/x") fHSFX
+				SetUIFloat (sHSFQ + "/y") fHSFSh
+				SetUIFloat (sHSFQ + "/width") fHSFPw
+				SetUIFloat (sHSFQ + "/height") fHSFPh
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let iHSFN := 0
+		While iHSFN < 12
+			If Eval (IsComponentLoaded (sHSFP + "/O" + $iHSFN)) == 1
+				Let iHSFN += 1
+			Else
+				Let iHSFI := iHSFN
+				Let iHSFN := 99
+			EndIf
+		Loop
+		If iHSFN == 99
+			Let iHSFN := iHSFI
+		EndIf
+		If iHSFN > 0
+			Let fHSFBw := (fHSFW - (iHSFN - 1) * fHSFG) / iHSFN
+			Let fHSFPitch := fHSFBw + fHSFG
+			Let fHSFMin := GetINIFloat (sHSFName + ":OverlayMin") (sHSFFile)
+			Let fHSFMin := fHSFMin * fHSFSc
+			If fHSFMin < 0.01
+				Let fHSFMin := fHSFPw
+			EndIf
+			If fHSFMin > fHSFBw
+				Let fHSFMin := fHSFBw
+			EndIf
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				Let fHSFE := iHSFI * fHSFPitch
+				Let fHSFX := fHSFW - fHSFE
+				Let sHSFQ := sHSFP + "/O" + $iHSFI
+				SetUIFloat (sHSFQ + "/_ow") fHSFW
+				SetUIFloat (sHSFQ + "/_of") fHSFE
+				SetUIFloat (sHSFQ + "/_om") fHSFMin
+				SetUIFloat (sHSFQ + "/_ob") fHSFBw
+				SetUIFloat (sHSFQ + "/_or") fHSFX
+				SetUIFloat (sHSFQ + "/height") fHSFPh
+				Let sHSFQ := sHSFP + "/OS" + $iHSFI
+				If Eval (IsComponentLoaded (sHSFQ)) == 1
+					Let fHSFX := fHSFX + fHSFSh
+					SetUIFloat (sHSFQ + "/_ow") fHSFW
+					SetUIFloat (sHSFQ + "/_of") fHSFE
+					SetUIFloat (sHSFQ + "/_om") fHSFMin
+					SetUIFloat (sHSFQ + "/_ob") fHSFBw
+					SetUIFloat (sHSFQ + "/_or") fHSFX
+					SetUIFloat (sHSFQ + "/y") fHSFSh
+					SetUIFloat (sHSFQ + "/height") fHSFPh
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+
+	; ------------------------------------------------------------ compass
+	ElseIf Eval sHSFType == "CompassStrip"
+		Let fHSFW := GetINIFloat (sHSFName + ":Width") (sHSFFile)
+		Let fHSFH := GetINIFloat (sHSFName + ":Height") (sHSFFile)
+		If fHSFW < 1
+			Return
+		EndIf
+		If fHSFH < 1
+			Let fHSFH := 60
+		EndIf
+		Let fHSFW := fHSFW * fHSFSc
+		Let fHSFH := fHSFH * fHSFSc
+		Let fHSFV := GetINIFloat (sHSFName + ":Fov") (sHSFFile)
+		If fHSFV < 10 || fHSFV > 360
+			Let fHSFV := 90
+		EndIf
+		Let fHSFPd := fHSFW / fHSFV
+		Let fHSFLy := GetINIFloat (sHSFName + ":LineY") (sHSFFile)
+		Let fHSFLy := fHSFLy * fHSFSc
+		Let fHSFLw := GetINIFloat (sHSFName + ":LineWidth") (sHSFFile)
+		Let fHSFLw := fHSFLw * fHSFSc
+		Let fHSFCap := GetINIFloat (sHSFName + ":CapHeight") (sHSFFile)
+		Let fHSFCap := fHSFCap * fHSFSc
+		Let fHSFSh := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let fHSFSh := fHSFSh * fHSFSc
+		Let fHSFTw := 0
+		Let fHSFTh := 0
+		Let sHSFT := GetINIString (sHSFName + ":TickSize") (sHSFFile)
+		Let aHSFParts := Sv_Split (sHSFT) "xX"
+		If Eval (Ar_Size aHSFParts) == 2
+			Let fHSFTw := ToNumber (aHSFParts[0])
+			Let fHSFTh := ToNumber (aHSFParts[1])
+			Let fHSFTw := fHSFTw * fHSFSc
+			Let fHSFTh := fHSFTh * fHSFSc
+		EndIf
+		Let fHSFLet := GetINIFloat (sHSFName + ":LetterY") (sHSFFile)
+		Let fHSFLet := fHSFLet * fHSFSc
+		SetUIFloat (sHSFP + "/width") fHSFW
+		SetUIFloat (sHSFP + "/height") fHSFH
+
+		Let sHSFQ := sHSFP + "/Line"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/x") 0
+			SetUIFloat (sHSFQ + "/y") fHSFLy
+			SetUIFloat (sHSFQ + "/width") fHSFW
+			SetUIFloat (sHSFQ + "/height") fHSFLw
+		EndIf
+		Let sHSFQ := sHSFP + "/LineS"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			Let fHSFY := fHSFLy - fHSFSh
+			Let fHSFE := fHSFLw + 2 * fHSFSh
+			SetUIFloat (sHSFQ + "/x") 0
+			SetUIFloat (sHSFQ + "/y") fHSFY
+			SetUIFloat (sHSFQ + "/width") fHSFW
+			SetUIFloat (sHSFQ + "/height") fHSFE
+		EndIf
+		Let fHSFY := fHSFLy - fHSFCap
+		Let fHSFX := fHSFW - fHSFLw
+		Let sHSFQ := sHSFP + "/CapL"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/x") 0
+			SetUIFloat (sHSFQ + "/y") fHSFY
+			SetUIFloat (sHSFQ + "/width") fHSFLw
+			SetUIFloat (sHSFQ + "/height") fHSFCap
+		EndIf
+		Let sHSFQ := sHSFP + "/CapR"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/x") fHSFX
+			SetUIFloat (sHSFQ + "/y") fHSFY
+			SetUIFloat (sHSFQ + "/width") fHSFLw
+			SetUIFloat (sHSFQ + "/height") fHSFCap
+		EndIf
+		Let fHSFY := fHSFLy - fHSFCap - fHSFSh
+		Let fHSFE := fHSFLw + fHSFSh
+		Let fHSFG := fHSFCap + fHSFSh
+		Let sHSFQ := sHSFP + "/CapLS"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			SetUIFloat (sHSFQ + "/x") 0
+			SetUIFloat (sHSFQ + "/y") fHSFY
+			SetUIFloat (sHSFQ + "/width") fHSFE
+			SetUIFloat (sHSFQ + "/height") fHSFG
+		EndIf
+		Let sHSFQ := sHSFP + "/CapRS"
+		If Eval (IsComponentLoaded (sHSFQ)) == 1
+			Let fHSFX := fHSFW - fHSFLw - fHSFSh
+			SetUIFloat (sHSFQ + "/x") fHSFX
+			SetUIFloat (sHSFQ + "/y") fHSFY
+			SetUIFloat (sHSFQ + "/width") fHSFE
+			SetUIFloat (sHSFQ + "/height") fHSFG
+		EndIf
+
+		; ticks and letters, one of each per letter (L0, L1, ...)
+		Let iHSFI := 0
+		While iHSFI < 32
+			Let sHSFQ := sHSFP + "/L" + $iHSFI
+			If Eval (IsComponentLoaded (sHSFQ)) == 1
+				Let fHSFX := fHSFW / 2
+				SetUIFloat (sHSFQ + "/_pd") fHSFPd
+				SetUIFloat (sHSFQ + "/_ox") fHSFX
+				SetUIFloat (sHSFQ + "/y") fHSFLet
+				Let sHSFQ := sHSFP + "/LS" + $iHSFI
+				If Eval (IsComponentLoaded (sHSFQ)) == 1
+					Let fHSFX := fHSFW / 2 + fHSFSh
+					Let fHSFY := fHSFLet + fHSFSh
+					SetUIFloat (sHSFQ + "/_pd") fHSFPd
+					SetUIFloat (sHSFQ + "/_ox") fHSFX
+					SetUIFloat (sHSFQ + "/y") fHSFY
+				EndIf
+				Let fHSFY := fHSFLy + fHSFLw
+				Let sHSFQ := sHSFP + "/K" + $iHSFI
+				If Eval (IsComponentLoaded (sHSFQ)) == 1
+					Let fHSFX := fHSFW / 2 - fHSFTw / 2
+					SetUIFloat (sHSFQ + "/_pd") fHSFPd
+					SetUIFloat (sHSFQ + "/_ox") fHSFX
+					SetUIFloat (sHSFQ + "/y") fHSFY
+					SetUIFloat (sHSFQ + "/width") fHSFTw
+					SetUIFloat (sHSFQ + "/height") fHSFTh
+				EndIf
+				Let sHSFQ := sHSFP + "/KS" + $iHSFI
+				If Eval (IsComponentLoaded (sHSFQ)) == 1
+					Let fHSFX := fHSFW / 2 - fHSFTw / 2 - fHSFSh
+					Let fHSFE := fHSFTw + 2 * fHSFSh
+					Let fHSFG := fHSFTh + 2 * fHSFSh
+					SetUIFloat (sHSFQ + "/_pd") fHSFPd
+					SetUIFloat (sHSFQ + "/_ox") fHSFX
+					SetUIFloat (sHSFQ + "/y") fHSFY
+					SetUIFloat (sHSFQ + "/width") fHSFE
+					SetUIFloat (sHSFQ + "/height") fHSFG
+				EndIf
+				Let iHSFI += 1
+			Else
+				Let iHSFI := 99
+			EndIf
+		Loop
+
+		; map markers (M0, M1, ...) and their distance texts (D0, D1, ...)
+		Let fHSFMk := GetINIFloat (sHSFName + ":MarkerSize") (sHSFFile)
+		If fHSFMk < 1
+			Let fHSFMk := 32
+		EndIf
+		Let fHSFMk := fHSFMk * fHSFSc
+		Let fHSFMy := GetINIFloat (sHSFName + ":MarkerY") (sHSFFile)
+		Let fHSFMy := fHSFMy * fHSFSc
+		Let fHSFDs := GetINIFloat (sHSFName + ":DistanceSize") (sHSFFile)
+		Let fHSFDx := GetINIFloat (sHSFName + ":DistanceX") (sHSFFile)
+		Let fHSFDy := GetINIFloat (sHSFName + ":DistanceY") (sHSFFile)
+		Let fHSFDx := fHSFDx * fHSFSc
+		Let fHSFDy := fHSFDy * fHSFSc
+		Let iHSFI := 0
+		While iHSFI < 48
+			Let sHSFQ := sHSFP + "/M" + $iHSFI
+			If Eval (IsComponentLoaded (sHSFQ)) == 1
+				Let fHSFX := fHSFW / 2 - fHSFMk / 2
+				SetUIFloat (sHSFQ + "/_pd") fHSFPd
+				SetUIFloat (sHSFQ + "/_ox") fHSFX
+				SetUIFloat (sHSFQ + "/y") fHSFMy
+				SetUIFloat (sHSFQ + "/width") fHSFMk
+				SetUIFloat (sHSFQ + "/height") fHSFMk
+				Let sHSFQ := sHSFP + "/D" + $iHSFI
+				If Eval (IsComponentLoaded (sHSFQ)) == 1
+					Let fHSFX := fHSFW / 2 - fHSFMk / 2 + fHSFDx
+					Let fHSFE := fHSFDs * fHSFSc * 1.15
+					Let fHSFY := fHSFMy + fHSFDy
+					Let fHSFG := fHSFDs * fHSFSc / 0.19048
+					SetUIFloat (sHSFQ + "/_pd") fHSFPd
+					SetUIFloat (sHSFQ + "/_ox") fHSFX
+					SetUIFloat (sHSFQ + "/_rh") fHSFE
+					SetUIFloat (sHSFQ + "/_oy") fHSFY
+					If fHSFG > 0
+						SetUIFloat (sHSFQ + "/zoom") fHSFG
+					EndIf
+				EndIf
+				Let iHSFI += 1
+			Else
+				Let iHSFI := 99
+			EndIf
+		Loop
+		Let fHSFX := GetINIFloat (sHSFName + ":DistanceSpacing") (sHSFFile)
+		If fHSFX < 1
+			Let fHSFX := 28
+		EndIf
+		Let fHSFX := fHSFX * fHSFSc / fHSFPd
+		SetUIFloat (sHSFP + "/_dg") fHSFX
+	EndIf
+
+	Sv_Destruct sHSFType, sHSFP, sHSFQ, sHSFT
+
+End

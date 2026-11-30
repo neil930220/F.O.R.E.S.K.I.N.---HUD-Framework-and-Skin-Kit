@@ -1,0 +1,228 @@
+F.O.R.E.S.K.I.N. - Skin Guide (skin format 0.9)
+by ImBald
+=====================================================================================================
+
+A skin is a plain INI file plus its pictures. Everything here can also be done in the in-game editor
+(Shift + F11): it writes the same keys. The editor's "All keys" list shows every key of a widget, and
+hovering a key shows a short help.
+
+  Data\Config\FORESKIN\Skins\<YourSkin>\skin.ini       the skin
+  Data\Textures\FORESKIN\Skins\<YourSkin>\             its pictures (.dds)
+
+Quickest start: editor, Skins page, "Save a copy" of the Vanilla skin, then change the copy.
+
+Share it as a normal mod with those two folders. Your skin needs FORESKIN, nothing else. Skins are free
+to make and share (see the Permissions in FORESKIN_README.txt).
+
+
+1. RULES OF THE FILE
+--------------------
+- Only English letters, digits and symbols.
+- A comment is a line that starts with ; (not at the end of a line).
+- Each widget is a section; the section name is the widget's name and must be unique.
+- A widget with Parent= must come after its parent in the file.
+- Numbers are pixels at the skin's BaseHeight (see [Skin]); they are scaled to the player's screen height.
+
+
+2. [Skin]
+---------
+  Name=       shown on the editor's Skins page
+  Author=
+  Version=
+  Api=0.9     the skin format this file was written for
+  BaseHeight= the screen height (pixels) your numbers are written for. 1440 means "as on a 2560 x 1440
+              screen". 960 is the game's own HUD unit: then every number equals the one in the game's menu
+              files (the Vanilla skin uses it).
+  HideStock=  game HUD parts your skin draws itself, so the game must not: any of
+              EnemyHealth, XPMeter, SneakMeter (comma separated). Empty = the game draws them.
+
+The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, DT icon and condition
+arrows are never drawn by the game - a skin draws what it wants of them with widgets.
+
+
+3. [Palette]
+------------
+Named colours: Bone=208,214,220 - then use @Bone in any colour key. Change the palette and every widget
+that uses it changes.
+
+
+4. COLOURS
+----------
+  255,182,66          r,g,b (0-255)
+  255,182,66,128      r,g,b,alpha
+  @Bone               a palette colour
+  HUD  /  HUD,130     the game's HUD colour (and an alpha). It follows the game's setting while you play,
+                      also when a mod changes it (for example a Tale of Two Wastelands HUD colour switch
+                      between the wastelands). Going from a plain colour to HUD needs a game restart.
+  A if COND else B    two colours and a condition, e.g.  @Danger if HPRatio < 0.3 else @Bone
+  A > B               (Bar Fill only) a gradient from the empty end to the full end
+
+
+5. WIDGETS - KEYS EVERY WIDGET HAS
+----------------------------------
+  Widget=     Bar, Pips, Text, Icon, Rect or CompassStrip
+  Anchor=     the point of the screen (or of the parent) the widget is placed from: TopLeft, Top,
+              TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight. Empty = top left.
+  Pivot=      the point of the widget that sits on the anchor (same names). Empty = same as Anchor.
+  X=, Y=      the offset from the anchor in pixels; negative Y moves up. Can be a formula (section 8).
+  Parent=     another widget: this one is placed inside it, moves with it and hides with it.
+  Depth=      drawing order, higher is on top.
+  Enabled=0   off (it and everything inside it).
+
+Text widgets have no box: X / Y is where the text starts - its left end, centre or right end, by Align.
+
+
+6. WIDGET TYPES
+---------------
+Bar - a filled bar
+  Size=WxH, Value= (formula, 0 to 1), Fill= (colour, A > B gradient, or A if COND else B),
+  EmptyColor=, Outline= + OutlineColor= (outer line), Frame= + FrameColor= (coloured frame),
+  FrameLowColor= + LowAt= (frame colour below that value, e.g. 0.3), Recess= + RecessColor= (dark inner
+  border), Shadow= (pixels).
+  Overlay (a second value shown from the right end, e.g. AP lost to needs): OverlayValue=,
+  OverlayColor=, OverlayTexture=, OverlayEdge= (a line at its edge, pixels).
+  Outline + Frame + Recess take room inside Size; a bar that is too small for them is skipped (log).
+
+Pips - a row of blocks
+  Value=, Count= (1 to 60), PipSize=WxH, Gap=, Color=, LowColor= + LowAt= (colour below that value),
+  Shadow=, Reverse=1 (they light from the right end), PipTexture= (a picture for every pip, stretched).
+  Overlay from the right as blocks: OverlayValue=, OverlayColor=, OverlayBlocks=, OverlayMin=,
+  OverlayTexture=.
+
+Text
+  Text= (the text; {Channel} is replaced by a value, at most two per widget, e.g. {AmmoClip} / {AmmoReserve}),
+  Font= (VUI = the player's Vanilla UI Plus HUD font, or a game font number 1 to 8),
+  Size= (letter size in pixels) or Zoom= (percent of the font's own size), Align= (Left, Center, Right),
+  Color=, Shadow= (pixels).
+  Besides number channels, these text sources work in {}: AmmoName, EnemyName, SneakText, XPGain,
+  XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel.
+
+Icon - a picture
+  Size=WxH, Texture= (section 7), Color= (tints it; white pictures take the colour fully),
+  Atlas= (only for a game picture that is a piece of an atlas, see section 7).
+
+Rect - a plain block (a plate behind other widgets)
+  Size=WxH and Fill= (colour), or FitTo=A,B,C + Padding= : the block fits itself around those widgets
+  every few frames (at most 8 FitTo rects).
+
+CompassStrip - a scrolling compass
+  Width=, Height=, Fov= (degrees shown), Letters= (default N,NE,E,SE,S,SW,W,NW), LetterY=, LetterSize=,
+  LetterFont=, LetterColor=, LineY=, LineWidth=, LineColor=, CapHeight= (end caps), TickSize=WxH,
+  TickColor=, Shadow=,
+  markers: MarkerCount= (up to 48), MarkerSize=, MarkerY=, MarkerColor=, MarkerHostileColor=,
+  MarkerQuestColor=, MarkerTextures= (a folder in your skin with 1.dds to 19.dds - one per map marker
+  type, 16 doors, 18 quest targets, 19 people - or the word vanilla for the game's own compass pictures),
+  distance under the markers: DistanceSize= (0 = none), DistanceX=, DistanceY=, DistanceSpacing=.
+
+
+7. PICTURES
+-----------
+  Texture=rad.dds                        a file in your skin's texture folder (subfolders allowed)
+  Texture=lib:white                      FORESKIN's own library (white, gradient)
+  Texture=game:Interface/HUD/hud_icon_armor      the game's own textures (.dds may be left out)
+
+Many of the game's HUD pictures are pieces of an atlas. For those add the atlas:
+  Texture=game:Interface/HUD/glow_hud_left_seperatorglow
+  Atlas=Interface\InterfaceShared.tai
+Texture replacers for the game's HUD then change your skin too.
+
+Pictures should be white (or light grey) where Color should show; DXT5 / BC3 .dds with alpha works well.
+
+
+8. VALUES, CONDITIONS AND FORMULAS
+----------------------------------
+Value=, ShowWhen=, the condition of a colour, and X= / Y= can use channels (section 11) and:
+  numbers, + - * / ( ), < <= > >= == !=, & (and), | (or), ! (not),
+  min(a,b), max(a,b), abs(), floor(), ceil(), round(),
+  A if COND else B  (for values too)
+Numbers in X / Y are pixels; a number with u (e.g. 480u) is in the game's HUD units (960 = screen height).
+
+  Value=HPRatio
+  ShowWhen=WpnIsOut & !StIsInPowerArmor
+  X=EnemyScreenX
+  Y=EnemyScreenY - 6
+  Color=@Danger if AmmoClip == 0 else 255,255,255
+
+
+9. WHEN A WIDGET SHOWS
+----------------------
+A widget shows while the game shows its own HUD (not in menus, not while scoped, not with the HUD off).
+On top of that:
+  ShowWhen=      a condition (section 8); hidden while it is 0
+  ShowOn=        shown only in these moments (any of, comma separated): Weapon, Combat, Sneak, Aim,
+                 NotFull (its own Value below full), HPChanged, APChanged, AmmoChanged, RadChanged,
+                 Changes (its own value changed)
+  HideOn=        hidden in these: PowerArmor, Aim, Sneak, Combat, Weapon
+  ShowBelow=     shown while its own Value is below this percent; ShowAbove= the same, above
+  ChangedFor=    how many seconds a change counts for the *Changed / Changes moments
+  HideDelay=     seconds it stays after its moment is over (at most 40 widgets use it)
+  FadeIn=, FadeOut=  seconds (at most 40 widgets fade)
+  Immersive=0    always shown: every condition above is kept in the file but switched off. The player can
+                 also hold the PeekKey (FORESKIN.ini) to see every hidden widget for a moment.
+A widget inside a parent also hides with its parent.
+
+
+10. THE GAME'S OWN HUD PARTS - [Stock.*]
+---------------------------------------
+Parts the game keeps drawing can be restyled and moved by the skin (the editor's Stock HUD page, and its
+samples can be dragged while "Show all widgets while editing" is on). Sections:
+  [Stock.Crosshair] [Stock.Prompt] [Stock.Messages] [Stock.Quest] [Stock.Subtitles] [Stock.Hotkeys]
+  [Stock.Location] [Stock.HitIndicator]
+Keys (all optional; a key that is left out keeps the game's look):
+  Hide=1      not drawn (it still works)
+  X=, Y=      move the whole part (pixels at BaseHeight; the game still places it, this is added).
+              Not for HitIndicator.
+  KeyX= KeyY= NameX= NameY= InfoX= InfoY=
+              Prompt only: move its parts on their own, on top of X / Y - the key line (E) Take, Open,
+              Talk ...), the name line, and the info lines (VAL / WG, lock level, owner ...). In the
+              editor each part has its own sample to drag.
+  Font=       VUI or 1 to 8 (text parts)
+  Size=       like a Text widget, or Zoom= in percent (Crosshair: Zoom only)
+  Color=      r,g,b or @Palette. Empty = the game's HUD colour; red warnings stay red.
+  Alpha=      0 to 255
+  Shadow=     pixels (text parts)
+  Icons=0     no icons (Messages)
+  Texture=    the crosshair's own picture (Crosshair, like an Icon widget)
+A mod that replaces one of these parts (a different prompt, subtitles, notifications, crosshair ...) draws
+its own instead; then these keys do nothing for it.
+
+
+11. CHANNELS
+------------
+What the HUD can show. Ratios are 0 to 1.
+
+Player       HPRatio HPCur HPMax  APRatio APCur APMax  APLossRatio (AP lost to the needs of RAD)
+Weapon       WpnIsOut  WpnHasCnd WpnCnd WpnCndRatio
+Ammo         AmmoClip AmmoReserve AmmoUsesAmmo
+Armour       ArmorHasCnd ArmorCnd ArmorCndRatio  HelmetHasCnd HelmetCnd HelmetCndRatio
+Needs        HcIsActive  HcWater HcFood HcSleep (0 to 1000)  HcWaterRatio HcFoodRatio HcSleepRatio
+Radiation    RadValue RadRatio (value / 1000) RadStageId (0 to 5, a stage per 200)
+             RadIsActive RadAlpha (while / how strongly the game shows its rad meter)
+Breath       BreathIsActive BreathSec BreathMax BreathRatio
+DT           DtPlayerActive DtEnemyActive (1 while damage threshold soaks a hit)
+State        StIsSneaking SneakAlert StInCombat StIsAiming StIsInPowerArmor
+Enemy        EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance
+             EnemyScreenX EnemyScreenY (pixels, the point above its head - for floating widgets; such a
+             widget reads them itself, without Parent)
+Explosive    ExplIsActive ExplScreenX ExplScreenY
+XP           XPIsActive XPAlpha XPRatio XPLevelUpActive
+Compass      PlayerHeading (degrees)
+Colour       HudR HudG HudB (the game's HUD colour)
+Changes      HPRecent APRecent AmmoRecent RadRecent (seconds since the value last changed)
+
+
+12. LIMITS, AND WHAT NEEDS A RESTART
+------------------------------------
+- At most 32 Text widgets, 60 pips per Pips widget, 48 compass markers, 8 FitTo rects, 40 fading
+  widgets, 40 widgets with HideDelay.
+- Positions, sizes, colours, texts, fonts, visibility keys and the [Stock.*] sections change at once in
+  the editor (or with F11 after editing the file).
+- A new widget, a changed Widget= / Parent= / Count=, HideStock, BaseHeight, Atlas, PipTexture and the
+  colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
+
+
+13. WHEN SOMETHING DOES NOT SHOW
+--------------------------------
+Data\Config\FORESKIN\FORESKIN.log (MO2: overwrite\config\FORESKIN\) names every widget that was skipped
+and why ("Color=[...] cannot be read", "is not a channel", "Parent ... does not exist above this
+section" ...). Data\Config\FORESKIN\Generated\skin.xml is the HUD that was built from your skin.

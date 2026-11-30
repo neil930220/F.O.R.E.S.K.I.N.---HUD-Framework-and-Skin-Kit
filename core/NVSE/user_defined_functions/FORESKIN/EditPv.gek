@@ -1,0 +1,192 @@
+Ref rHSFFn
+Array_Var aHSFSn
+Float fHSFCx
+Float fHSFCy
+Float fHSFGrab
+Float fHSFWas
+Array_Var aHSFPv
+Array_Var aHSFNm
+Array_Var aHSFBx
+Array_Var aHSFBy
+Array_Var aHSFBw
+Array_Var aHSFBh
+String_Var sHSFP
+String_Var sHSFBest
+Float fHSFS
+Float fHSFOn
+Float fHSFX
+Float fHSFY
+Float fHSFW
+Float fHSFH
+Float fHSFDx
+Float fHSFDy
+Float fHSFSc
+Float fHSFArea
+Float fHSFBest
+Float fHSFHx
+Float fHSFHy
+Float fHSFHw
+Float fHSFHh
+Float fHSFPx
+Float fHSFPy
+Int iHSFK
+Int iHSFHit
+
+Begin Function { fHSFCx, fHSFCy, fHSFGrab, fHSFWas }
+
+	; HSF EditPv (EditTick, while no widget is under the cursor or being dragged): the samples of the game's own HUD
+	; parts (StockPreview.xml) can be picked and dragged like widgets. The drop goes to the DLL, which adds the move to
+	; [Stock.<part>] X / Y. Positions are HUD units (960 = screen height). Returns 1 while a sample is being dragged.
+	Let fHSFS := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_s"
+	Let fHSFOn := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	If fHSFOn != 1
+		If fHSFS > 0
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_s" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy" 0
+		EndIf
+		SetFunctionValue 0
+		Return
+	EndIf
+
+	; the samples that can move (the hit indicator has no X / Y), their names and a box around each (from its origin).
+	; 7..9 are the prompt's parts (key, name, info), each moved on its own; the DLL saves them as KeyX/Y, NameX/Y, InfoX/Y.
+	Let aHSFPv := Ar_List "HSF_PvRet", "HSF_PvPrm", "HSF_PvMsg", "HSF_PvQst", "HSF_PvSub", "HSF_PvHk", "HSF_PvLoc", "HSF_PvPrK", "HSF_PvPrN", "HSF_PvPrI"
+	Let aHSFNm := Ar_List "Stock: Crosshair", "Stock: Prompt", "Stock: Messages", "Stock: Quest", "Stock: Subtitles", "Stock: Hotkeys", "Stock: Location", "Prompt: key", "Prompt: name", "Prompt: info"
+	Let aHSFBx := Ar_List 0, 0, 0, 15, 0, 0, 0, 90, 50, 50
+	Let aHSFBy := Ar_List 5, (0 - 55), (0 - 20), 35, 0, 0, 38, (0 - 52), (0 - 25), 56
+	Let aHSFBw := Ar_List 70, 320, 500, 620, 800, 320, 260, 140, 220, 220
+	Let aHSFBh := Ar_List 70, 145, 120, 190, 40, 300, 36, 30, 22, 26
+
+	If fHSFS > 0
+		Let iHSFK := fHSFS - 1
+		Let fHSFDx := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_gx"
+		Let fHSFDx := fHSFCx - fHSFDx
+		Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_gy"
+		Let fHSFDy := fHSFCy - fHSFDy
+		If fHSFGrab == 1
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_bx"
+			Let fHSFY := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_by"
+			Let fHSFW := aHSFBx[iHSFK]
+			Let fHSFX := fHSFX + fHSFDx + fHSFW
+			Let fHSFH := aHSFBy[iHSFK]
+			Let fHSFY := fHSFY + fHSFDy + fHSFH
+			Let fHSFW := aHSFBw[iHSFK]
+			Let fHSFH := aHSFBh[iHSFK]
+			; snap to the screen, the widgets and the other samples (guide lines like widgets get)
+			rHSFFn = CompileScript "FORESKIN\PvSnap.gek"
+			If Eval IsFormValid rHSFFn
+				Let aHSFSn := Call rHSFFn fHSFX fHSFY fHSFW fHSFH iHSFK aHSFPv aHSFBx aHSFBy aHSFBw aHSFBh
+				Let fHSFSc := aHSFSn[0]
+				Let fHSFDx += fHSFSc
+				Let fHSFX += fHSFSc
+				Let fHSFSc := aHSFSn[1]
+				Let fHSFDy += fHSFSc
+				Let fHSFY += fHSFSc
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx" fHSFDx
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy" fHSFDy
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/x" fHSFX
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/y" fHSFY
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/width" fHSFW
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/height" fHSFH
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/_on" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditName/x" fHSFX
+			Let fHSFY := fHSFY - 12
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditName/y" fHSFY
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditName/_on" 1
+			SetFunctionValue 1
+			Return
+		EndIf
+		; dropped: the DLL adds the move (skin pixels) to [Stock.*] X / Y and clears _dx / _dy. The move is the last one
+		; shown (snapped), not the raw cursor.
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_s" 0
+		Let fHSFDx := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx"
+		Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy"
+		Let fHSFSc := 0 - 99999
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgx" fHSFSc
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgy" fHSFSc
+		Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+		Let fHSFOn := GetUIFloat "HUDMainMenu/_HSF+SysHasDLL"
+		If fHSFDx > 0.2 || fHSFDx < -0.2 || fHSFDy > 0.2 || fHSFDy < -0.2
+			If fHSFSc > 0 && fHSFOn == 1
+				Let fHSFDx := fHSFDx / fHSFSc
+				Let fHSFDy := fHSFDy / fHSFSc
+				SetUIFloat "HUDMainMenu/_HSF+SysStkDragDX" fHSFDx
+				SetUIFloat "HUDMainMenu/_HSF+SysStkDragDY" fHSFDy
+				SetUIFloat "HUDMainMenu/_HSF+SysStkDragWho" iHSFK
+				SetUIFloat "HUDMainMenu/_HSF+SysStkDragReq" 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: stock sample %g dropped, moved %g, %g (skin px)" iHSFK fHSFDx fHSFDy
+			Else
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx" 0
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy" 0
+				MessageEx "FORESKIN: the editor DLL is not loaded - the move is not saved"
+			EndIf
+		Else
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy" 0
+		EndIf
+		SetFunctionValue 0
+		Return
+	EndIf
+
+	; hover: the smallest box under the cursor
+	Let iHSFHit := 0 - 1
+	Let fHSFBest := 99999999
+	Let iHSFK := 0
+	While iHSFK < 10
+		Let sHSFP := "HUDMainMenu/HSF_Root/" + aHSFPv[iHSFK]
+		Let fHSFPx := GetUIFloat (sHSFP + "/x")
+		Let fHSFPy := GetUIFloat (sHSFP + "/y")
+		Let fHSFX := aHSFBx[iHSFK]
+		Let fHSFX := fHSFX + fHSFPx
+		Let fHSFY := aHSFBy[iHSFK]
+		Let fHSFY := fHSFY + fHSFPy
+		Let fHSFW := aHSFBw[iHSFK]
+		Let fHSFH := aHSFBh[iHSFK]
+		If fHSFCx >= fHSFX && fHSFCx <= fHSFX + fHSFW && fHSFCy >= fHSFY && fHSFCy <= fHSFY + fHSFH
+			Let fHSFArea := fHSFW * fHSFH
+			If fHSFArea < fHSFBest
+				Let fHSFBest := fHSFArea
+				Let iHSFHit := iHSFK
+				Let fHSFHx := fHSFX
+				Let fHSFHy := fHSFY
+				Let fHSFHw := fHSFW
+				Let fHSFHh := fHSFH
+				Let fHSFDx := fHSFPx
+				Let fHSFDy := fHSFPy
+			EndIf
+		EndIf
+		Let iHSFK += 1
+	Loop
+	If iHSFHit < 0
+		SetFunctionValue 0
+		Return
+	EndIf
+	Let sHSFBest := aHSFNm[iHSFHit]
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/x" fHSFHx
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/y" fHSFHy
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/width" fHSFHw
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/height" fHSFHh
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/_on" 1
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditName/x" fHSFHx
+	Let fHSFHy := fHSFHy - 12
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditName/y" fHSFHy
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditName/_on" 1
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditName/string" (sHSFBest)
+	If fHSFGrab == 1 && fHSFWas == 0
+		Let fHSFS := iHSFHit + 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_s" fHSFS
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_gx" fHSFCx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_gy" fHSFCy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_bx" fHSFDx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_by" fHSFDy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy" 0
+		SetFunctionValue 1
+		Return
+	EndIf
+	SetFunctionValue 0
+	Sv_Destruct sHSFP, sHSFBest
+
+End

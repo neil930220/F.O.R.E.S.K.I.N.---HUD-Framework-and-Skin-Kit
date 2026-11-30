@@ -1,0 +1,238 @@
+Begin Function {}
+
+	Array_Var aHSFTargets
+	Array_Var aHSFEntry
+	String_Var sHSFName
+	String_Var sHSFPath
+	String_Var sHSFOut
+	String_Var sHSFPart
+	String_Var sHSFSrc
+	Float fHSFCount
+	Float fHSFHoles
+	Float fHSFVal
+	Float fHSFPv
+	Float fHSFX
+	Float fHSFY
+	Float fHSFW
+	Float fHSFH
+	Float fHSFMinX
+	Float fHSFMinY
+	Float fHSFMaxX
+	Float fHSFMaxY
+	Float fHSFPad
+	Int iHSFI
+	Int iHSFLen
+	Int iHSFSeen
+
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	Let fHSFCount := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
+	Let iHSFI := 0
+	While iHSFI < fHSFCount
+		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/_t" + $iHSFI)
+		Let iHSFLen := Sv_Length sHSFName
+		Let fHSFHoles := 0
+		If iHSFLen > 1
+			Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]
+			Let fHSFHoles := GetUIFloat (sHSFPath + "/_n")
+		EndIf
+		If fHSFHoles > 0
+			Let sHSFOut := ""
+			Let sHSFPart := GetUIString (sHSFPath + "/_sa")
+			Let iHSFLen := Sv_Length sHSFPart
+			If iHSFLen > 1
+				Let sHSFOut := sHSFPart[1:-1]
+			EndIf
+			Let sHSFSrc := GetUIString (sHSFPath + "/_pa")
+			Let iHSFLen := Sv_Length sHSFSrc
+			If iHSFLen > 1
+				Let sHSFPart := sHSFSrc[1:-1]
+				Let sHSFSrc := GetUIString (sHSFPart)
+				Let iHSFLen := Sv_Length sHSFSrc
+				If iHSFLen > 0
+					Let sHSFOut += sHSFSrc
+				Else
+					; editor preview: a sample for a game string that is empty right now
+					If fHSFPv == 1
+						If Eval (Sv_Find "AmmoTypeLabel" sHSFPart) > -1
+							Let sHSFOut += "5.56mm"
+						ElseIf Eval (Sv_Find "radiation_text_value" sHSFPart) > -1
+							Let sHSFOut += "+12"
+						ElseIf Eval (Sv_Find "radiation_text" sHSFPart) > -1
+							Let sHSFOut += "RADS"
+						ElseIf Eval (Sv_Find "EnemyHealth" sHSFPart) > -1
+							Let sHSFOut += "Raider"
+						ElseIf Eval (Sv_Find "XPAmount" sHSFPart) > -1
+							Let sHSFOut += "25"
+						ElseIf Eval (Sv_Find "XPLastLevel" sHSFPart) > -1
+							Let sHSFOut += "12"
+						ElseIf Eval (Sv_Find "XPNextLevel" sHSFPart) > -1
+							Let sHSFOut += "13"
+						ElseIf Eval (Sv_Find "XPLevelUp" sHSFPart) > -1
+							Let sHSFOut += "LEVEL UP"
+						ElseIf Eval (Sv_Find "sneak_nif" sHSFPart) > -1
+							Let sHSFOut += "[HIDDEN]"
+						EndIf
+					EndIf
+				EndIf
+			Else
+				Let sHSFPart := GetUIString (sHSFPath + "/_ca")
+				Let iHSFLen := Sv_Length sHSFPart
+				If iHSFLen > 1
+					Let fHSFVal := GetUIFloat ("HUDMainMenu/_HSF+" + sHSFPart[1:-1])
+					sHSFOut += Sv_Construct "%.0f" fHSFVal
+				EndIf
+			EndIf
+			Let sHSFPart := GetUIString (sHSFPath + "/_sb")
+			Let iHSFLen := Sv_Length sHSFPart
+			If iHSFLen > 1
+				Let sHSFOut += sHSFPart[1:-1]
+			EndIf
+			If fHSFHoles > 1
+				Let sHSFSrc := GetUIString (sHSFPath + "/_pb")
+				Let iHSFLen := Sv_Length sHSFSrc
+				If iHSFLen > 1
+					Let sHSFPart := sHSFSrc[1:-1]
+					Let sHSFSrc := GetUIString (sHSFPart)
+					Let iHSFLen := Sv_Length sHSFSrc
+					If iHSFLen > 0
+						Let sHSFOut += sHSFSrc
+					Else
+						; editor preview: a sample for a game string that is empty right now
+						If fHSFPv == 1
+							If Eval (Sv_Find "AmmoTypeLabel" sHSFPart) > -1
+								Let sHSFOut += "5.56mm"
+							ElseIf Eval (Sv_Find "radiation_text_value" sHSFPart) > -1
+								Let sHSFOut += "+12"
+							ElseIf Eval (Sv_Find "radiation_text" sHSFPart) > -1
+								Let sHSFOut += "RADS"
+							ElseIf Eval (Sv_Find "EnemyHealth" sHSFPart) > -1
+								Let sHSFOut += "Raider"
+							ElseIf Eval (Sv_Find "XPAmount" sHSFPart) > -1
+								Let sHSFOut += "25"
+							ElseIf Eval (Sv_Find "XPLastLevel" sHSFPart) > -1
+								Let sHSFOut += "12"
+							ElseIf Eval (Sv_Find "XPNextLevel" sHSFPart) > -1
+								Let sHSFOut += "13"
+							ElseIf Eval (Sv_Find "XPLevelUp" sHSFPart) > -1
+								Let sHSFOut += "LEVEL UP"
+							ElseIf Eval (Sv_Find "sneak_nif" sHSFPart) > -1
+								Let sHSFOut += "[HIDDEN]"
+							EndIf
+						EndIf
+					EndIf
+				Else
+					Let sHSFPart := GetUIString (sHSFPath + "/_cb")
+					Let iHSFLen := Sv_Length sHSFPart
+					If iHSFLen > 1
+						Let fHSFVal := GetUIFloat ("HUDMainMenu/_HSF+" + sHSFPart[1:-1])
+						sHSFOut += Sv_Construct "%.0f" fHSFVal
+					EndIf
+				EndIf
+				Let sHSFPart := GetUIString (sHSFPath + "/_sc")
+				Let iHSFLen := Sv_Length sHSFPart
+				If iHSFLen > 1
+					Let sHSFOut += sHSFPart[1:-1]
+				EndIf
+			EndIf
+			Let sHSFSrc := GetUIString (sHSFPath + "/T/string")
+			If Eval sHSFSrc != sHSFOut
+				SetUIString (sHSFPath + "/T/string") (sHSFOut)
+				Let fHSFVal := GetUIFloat (sHSFPath + "/_sh")
+				If fHSFVal > 0
+					SetUIString (sHSFPath + "/S/string") (sHSFOut)
+				EndIf
+				; "show when it changes": a text changes when what it shows changes (ChangeTick ends it)
+				Let fHSFVal := GetUIFloat (sHSFPath + "/_xg0")
+				If fHSFVal != 0
+					Let fHSFVal := GetTimePlayed 0
+					SetUIFloat (sHSFPath + "/_vt") fHSFVal
+					SetUIFloat (sHSFPath + "/_vr") 1
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+
+	Let fHSFCount := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn"
+	Let iHSFI := 0
+	While iHSFI < fHSFCount
+		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_f" + $iHSFI)
+		Let iHSFLen := Sv_Length sHSFName
+		Let iHSFSeen := 0
+		If iHSFLen > 1
+			Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]
+			Let sHSFPart := GetUIString (sHSFPath + "/_ft")
+			Let iHSFLen := Sv_Length sHSFPart
+			If iHSFLen > 1
+				Let sHSFOut := sHSFPart[1:-1]
+				Let aHSFTargets := Sv_Split (sHSFOut) ", "
+				ForEach aHSFEntry <- aHSFTargets
+					Let sHSFSrc := aHSFEntry["value"]
+					Let sHSFSrc := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFSrc
+					Let fHSFX := GetUIFloat (sHSFSrc + "/x")
+					Let fHSFY := GetUIFloat (sHSFSrc + "/y")
+					Let fHSFW := GetUIFloat (sHSFSrc + "/width")
+					Let fHSFH := GetUIFloat (sHSFSrc + "/height")
+					If fHSFX > -900 && fHSFW < 0.01
+						Let fHSFW := GetUIFloat (sHSFSrc + "/T/width")
+						Let fHSFH := GetUIFloat (sHSFSrc + "/T/height")
+						Let fHSFVal := GetUIFloat (sHSFSrc + "/_j")
+						If fHSFW < 0
+							Let fHSFW := 0
+						EndIf
+						If fHSFH < 0
+							Let fHSFH := 0
+						EndIf
+						If fHSFVal == 4
+							Let fHSFX := fHSFX - fHSFW
+						ElseIf fHSFVal == 2
+							Let fHSFX := fHSFX - fHSFW / 2
+						EndIf
+					EndIf
+					If fHSFX > -900 && fHSFW > 0
+						If iHSFSeen == 0
+							Let fHSFMinX := fHSFX
+							Let fHSFMinY := fHSFY
+							Let fHSFMaxX := fHSFX + fHSFW
+							Let fHSFMaxY := fHSFY + fHSFH
+						Else
+							If fHSFX < fHSFMinX
+								Let fHSFMinX := fHSFX
+							EndIf
+							If fHSFY < fHSFMinY
+								Let fHSFMinY := fHSFY
+							EndIf
+							If fHSFX + fHSFW > fHSFMaxX
+								Let fHSFMaxX := fHSFX + fHSFW
+							EndIf
+							If fHSFY + fHSFH > fHSFMaxY
+								Let fHSFMaxY := fHSFY + fHSFH
+							EndIf
+						EndIf
+						Let iHSFSeen := 1
+					EndIf
+				Loop
+			EndIf
+		EndIf
+		If iHSFSeen == 1
+			Let fHSFPad := GetUIFloat (sHSFPath + "/_fp")
+			Let fHSFX := fHSFMinX - fHSFPad
+			Let fHSFY := fHSFMinY - fHSFPad
+			Let fHSFW := fHSFMaxX - fHSFMinX + 2 * fHSFPad
+			Let fHSFH := fHSFMaxY - fHSFMinY + 2 * fHSFPad
+			SetUIFloat (sHSFPath + "/x") fHSFX
+			SetUIFloat (sHSFPath + "/y") fHSFY
+			SetUIFloat (sHSFPath + "/width") fHSFW
+			SetUIFloat (sHSFPath + "/height") fHSFH
+			SetUIFloat (sHSFPath + "/Fill/width") fHSFW
+			SetUIFloat (sHSFPath + "/Fill/height") fHSFH
+		EndIf
+		Let iHSFI += 1
+	Loop
+
+	Sv_Destruct sHSFName, sHSFPath, sHSFOut, sHSFPart, sHSFSrc
+
+End

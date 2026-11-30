@@ -1,0 +1,60 @@
+Int iHSFSave
+Float fHSFPc
+String_Var sHSFList
+String_Var sHSFV
+Array_Var aHSFP
+Array_Var aHSFE
+Int iHSFC
+
+Begin Function { iHSFSave }
+
+	ToggleHUDCursor 0
+	Let fHSFPc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pc"
+	If fHSFPc == 1
+		; the first version froze the player with DisablePlayerControls
+		EnablePlayerControls
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pc" 0
+	ElseIf fHSFPc == 2
+		Let sHSFList := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pl"
+		If Eval (Sv_Length sHSFList) > 1
+			Let aHSFP := Sv_Split (sHSFList[1:-1]) ","
+			ForEach aHSFE <- aHSFP
+				Let sHSFV := aHSFE["value"]
+				If Eval (Sv_Length sHSFV) > 0
+					Let iHSFC := ToNumber sHSFV
+					EnableControl iHSFC
+				EndIf
+			Loop
+		EndIf
+		Let sHSFList := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pk"
+		If Eval (Sv_Length sHSFList) > 1
+			Let aHSFP := Sv_Split (sHSFList[1:-1]) ","
+			ForEach aHSFE <- aHSFP
+				Let sHSFV := aHSFE["value"]
+				If Eval (Sv_Length sHSFV) > 0
+					Let iHSFC := ToNumber sHSFV
+					EnableKey iHSFC
+				EndIf
+			Loop
+		EndIf
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pl" "|"
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pk" "|"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pa" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pc" 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pm" 0
+	Let fHSFPc := 0 - 99999
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgx" fHSFPc
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgy" fHSFPc
+	SetUIFloat "HUDMainMenu/_HSF+SysIsEditing" 0
+	SetUIFloat "HUDMainMenu/_HSF+SysShowAll" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_s" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dx" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_PvEd/_dy" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditBox/_on" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_EditName/_on" 0
+	MessageEx "FORESKIN: editor closed"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit mode ended (%g)" iHSFSave
+	Sv_Destruct sHSFList, sHSFV
+
+End

@@ -1,0 +1,64 @@
+Begin Function {}
+
+	Ref rHSFDataFn
+	Array_Var aHSFParts
+	Array_Var aHSFE
+	String_Var sHSFName
+
+	rHSFDataFn = CompileScript "FORESKIN\Data.gek"
+	If Eval IsFormValid rHSFDataFn
+		Call rHSFDataFn
+		SetGameMainLoopCallback rHSFDataFn 1 1 1
+		PrintC "[FORESKIN] data layer started"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data layer started - every frame while no menu is open"
+	Else
+		PrintC "[FORESKIN] Data.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Data did not compile"
+	EndIf
+	; part 2: one file per source (weapon and armour condition, hardcore needs, DT icons, breath, explosives), each with its own
+	; callback, so one that does not compile leaves the rest alone; <name>Alt.gek is a simpler second way when it exists
+	Let aHSFParts := Ar_List "DxWeapon", "DxArmor", "DxNeeds", "DxDT", "DxBreath", "DxExplosive"
+	ForEach aHSFE <- aHSFParts
+		Let sHSFName := aHSFE["value"]
+		Let rHSFDataFn := CompileScript ("FORESKIN\" + sHSFName + ".gek")
+		If Eval IsFormValid rHSFDataFn
+			Call rHSFDataFn
+			SetGameMainLoopCallback rHSFDataFn 1 1 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data part %z started" sHSFName
+		Else
+			Let rHSFDataFn := CompileScript ("FORESKIN\" + sHSFName + "Alt.gek")
+			If Eval IsFormValid rHSFDataFn
+				Call rHSFDataFn
+				SetGameMainLoopCallback rHSFDataFn 1 1 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data part %z did not compile - the simpler %zAlt runs instead (see nvse.log)" sHSFName sHSFName
+			Else
+				PrintC "[FORESKIN] %z.gek did not compile - see nvse.log" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data part %z did not compile - its channels stay 0 (see nvse.log)" sHSFName
+			EndIf
+		EndIf
+	Loop
+	Sv_Destruct sHSFName
+	; the game's HUD colour (skin colour HUD), every 15 frames (DxHud.gek)
+	Let rHSFDataFn := CompileScript "FORESKIN\DxHud.gek"
+	If Eval IsFormValid rHSFDataFn
+		SetGameMainLoopCallback rHSFDataFn 1 15 1
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "DxHud did not compile - colour HUD stays amber (see nvse.log)"
+	EndIf
+	; the game's own HUD parts moved by the X / Y of their [Stock.*] section, every frame (StockTick.gek)
+	Let rHSFDataFn := CompileScript "FORESKIN\StockTick.gek"
+	If Eval IsFormValid rHSFDataFn
+		SetGameMainLoopCallback rHSFDataFn 1 1 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock HUD mover started"
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StockTick did not compile - [Stock.*] X / Y do nothing"
+	EndIf
+	; editor preview: samples of the game's own HUD parts while the editor shows every widget (Preview.gek)
+	Let rHSFDataFn := CompileScript "FORESKIN\Preview.gek"
+	If Eval IsFormValid rHSFDataFn
+		SetGameMainLoopCallback rHSFDataFn 1 1 1
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Preview did not compile - no stock HUD samples in the editor"
+	EndIf
+
+End

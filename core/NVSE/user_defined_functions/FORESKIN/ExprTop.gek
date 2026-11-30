@@ -1,0 +1,41 @@
+String_Var sHSFExpr
+Float fHSFUnit
+Ref rHSFExprFn
+String_Var sHSFPartA
+String_Var sHSFPartB
+String_Var sHSFPartC
+String_Var sHSFOut
+Int iHSFIf
+Int iHSFElse
+Int iHSFLenA
+Int iHSFLenB
+Int iHSFLenC
+
+Begin Function { sHSFExpr, fHSFUnit }
+
+	Let sHSFOut := ""
+	rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+	Let iHSFIf := Sv_Find " if " sHSFExpr
+	Let iHSFElse := Sv_Find " else " sHSFExpr
+	If iHSFIf < 0 && iHSFElse < 0
+		Let sHSFOut := Call rHSFExprFn sHSFExpr fHSFUnit
+	ElseIf iHSFIf > 0 && iHSFElse > iHSFIf + 4
+		Let sHSFPartA := sHSFExpr[0:(iHSFIf - 1)]
+		Let sHSFPartC := sHSFExpr[(iHSFIf + 4):(iHSFElse - 1)]
+		Let sHSFPartB := sHSFExpr[(iHSFElse + 6):-1]
+		Let sHSFPartA := Call rHSFExprFn sHSFPartA fHSFUnit
+		Let sHSFPartC := Call rHSFExprFn sHSFPartC 1
+		Let sHSFPartB := Call rHSFExprFn sHSFPartB fHSFUnit
+		Let iHSFLenA := Sv_Length sHSFPartA
+		Let iHSFLenB := Sv_Length sHSFPartB
+		Let iHSFLenC := Sv_Length sHSFPartC
+		If iHSFLenA > 0 && iHSFLenB > 0 && iHSFLenC > 0
+			Let sHSFOut := sHSFPartC + "<neq>0</neq><mul>" + sHSFPartA + "<sub>" + sHSFPartB + "</sub></mul><add>" + sHSFPartB + "</add>"
+		EndIf
+		Sv_Destruct sHSFPartA, sHSFPartB, sHSFPartC
+	EndIf
+
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFOut
+
+End

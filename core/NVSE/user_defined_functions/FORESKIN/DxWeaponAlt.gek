@@ -1,0 +1,52 @@
+Begin Function {}
+
+	; HSF data layer part 2 - one file per source, so one that does not compile here leaves the others working
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFOn
+	Float fHSFWas
+	Float fHSFX
+	Float fHSFY
+	Float fHSFSc
+	Float fHSFW
+	Float fHSFH
+	Float fHSFS
+	Float fHSFPv
+	Ref rHSFWpn
+
+	; ---- weapon condition, second way (DataStart uses it when DxWeapon.gek does not compile): the game's
+	; condition function in percent; a weapon whose condition reads 0 counts as one without condition
+	Set fHSFCur to 0
+	Set fHSFMax to 0
+	Set fHSFOn to 0
+	Set rHSFWpn to Player.GetEquippedObject 5
+	If rHSFWpn
+		Set fHSFCur to Player.GetWeaponHealthPerc
+		If fHSFCur > 0
+			Set fHSFOn to 1
+			Set fHSFMax to 100
+		EndIf
+	EndIf
+	Set fHSFX to 0
+	If fHSFMax > 0
+		Set fHSFX to fHSFCur / fHSFMax
+	EndIf
+	If fHSFX < 0
+		Set fHSFX to 0
+	ElseIf fHSFX > 1
+		Set fHSFX to 1
+	EndIf
+	; editor preview: while the editor shows every widget, sample values stand in for data that is not there
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	If fHSFPv == 1 && fHSFOn == 0
+		Set fHSFX to 0.75
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+WpnHasCnd" fHSFOn
+	SetUIFloat "HUDMainMenu/_HSF+WpnCndRatio" fHSFX
+	Let fHSFX := Floor (fHSFX * 100 + 0.5)
+	SetUIFloat "HUDMainMenu/_HSF+WpnCnd" fHSFX
+
+End

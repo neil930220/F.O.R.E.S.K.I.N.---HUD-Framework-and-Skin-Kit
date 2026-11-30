@@ -1,0 +1,35 @@
+String_Var sHSFColor
+String_Var sHSFFile
+String_Var sHSFLayer
+String_Var sHSFTex
+Float fHSFX
+Float fHSFY
+Float fHSFW
+Float fHSFH
+Float fHSFDepth
+Float fHSFClips
+Ref rHSFColorFn
+Array_Var aHSFCol
+String_Var sHSFOut
+Int iHSFLen
+
+Begin Function { sHSFColor, sHSFFile, sHSFLayer, sHSFTex, fHSFX, fHSFY, fHSFW, fHSFH, fHSFDepth, fHSFClips }
+
+	Let sHSFOut := ""
+	rHSFColorFn = CompileScript "FORESKIN\Color.gek"
+	Let aHSFCol := Call rHSFColorFn sHSFColor sHSFFile "c"
+	Let iHSFLen := Ar_Size aHSFCol
+	If iHSFLen == 5
+		sHSFOut = Sv_Construct "<image name=%q%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFLayer sHSFTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
+		sHSFOut += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>%g</depth>" (aHSFCol[2]) (aHSFCol[3]) fHSFY fHSFW fHSFH fHSFDepth
+		If fHSFClips > 0
+			sHSFOut += Sv_Construct "<clips>1</clips><x><copy src=%qparent()%q trait=%qwidth%q/><mul>0.0001</mul><add>%g</add></x>" fHSFX
+		Else
+			sHSFOut += Sv_Construct "<x>%g</x>" fHSFX
+		EndIf
+		sHSFOut += Sv_Construct "</image>"
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFOut
+
+End

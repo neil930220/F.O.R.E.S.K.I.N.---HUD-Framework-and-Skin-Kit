@@ -1,0 +1,344 @@
+String_Var sHSFExpr
+Float fHSFUnit
+Array_Var aHSFRpn
+Array_Var aHSFOps
+Array_Var aHSFPrec
+Array_Var aHSFStack
+String_Var sHSFCh
+String_Var sHSFTok
+String_Var sHSFA
+String_Var sHSFB
+String_Var sHSFOut
+String_Var sHSFDigits
+String_Var sHSFAlpha
+String_Var sHSFAlnum
+Float fHSFNum
+Float fHSFCheck
+Int iHSFLen
+Int iHSFPos
+Int iHSFStart
+Int iHSFTop
+Int iHSFPrev
+Int iHSFOk
+Int iHSFP
+Int iHSFFind
+Int iHSFKind
+Int iHSFI
+Int iHSFDone
+
+Begin Function { sHSFExpr, fHSFUnit }
+
+	Let sHSFDigits := "0123456789."
+	Let sHSFAlpha := "abcdefghijklmnopqrstuvwxyz_"
+	Let sHSFAlnum := "abcdefghijklmnopqrstuvwxyz_0123456789"
+	Let sHSFOut := ""
+	Let aHSFRpn := Ar_Construct "array"
+	Let aHSFOps := Ar_Construct "array"
+	Let aHSFPrec := Ar_Construct "array"
+	Let aHSFStack := Ar_Construct "array"
+	Let iHSFI := 0
+	While iHSFI < 40
+		Ar_Append aHSFOps "."
+		Ar_Append aHSFPrec 0
+		Ar_Append aHSFStack "."
+		Let iHSFI += 1
+	Loop
+
+	Let iHSFLen := Sv_Length sHSFExpr
+	Let iHSFPos := 0
+	Let iHSFTop := 0
+	Let iHSFPrev := 0
+	Let iHSFOk := 1
+	If iHSFLen < 1
+		Let iHSFOk := 0
+	EndIf
+
+	While iHSFPos < iHSFLen && iHSFOk == 1
+		Let sHSFCh := sHSFExpr[iHSFPos]
+		Let iHSFKind := 0
+		If Eval sHSFCh == " "
+			Let iHSFKind := 1
+			Let iHSFPos += 1
+		ElseIf Eval sHSFCh == "%"
+			Let iHSFKind := 1
+			Let iHSFOk := 0
+		ElseIf Eval sHSFCh == "("
+			Let iHSFKind := 4
+		ElseIf Eval sHSFCh == ")"
+			Let iHSFKind := 5
+		ElseIf Eval sHSFCh == ","
+			Let iHSFKind := 6
+		EndIf
+		If iHSFKind == 0
+			Let iHSFFind := Sv_Find (sHSFCh) sHSFDigits
+			If iHSFFind > -1
+				Let iHSFKind := 2
+			EndIf
+		EndIf
+		If iHSFKind == 0
+			Let iHSFFind := Sv_Find (sHSFCh) sHSFAlpha
+			If iHSFFind > -1
+				Let iHSFKind := 3
+			Else
+				Let iHSFKind := 7
+			EndIf
+		EndIf
+
+		If iHSFKind == 2
+			Let iHSFStart := iHSFPos
+			Let iHSFDone := 0
+			While iHSFPos < iHSFLen && iHSFDone == 0
+				Let sHSFCh := sHSFExpr[iHSFPos]
+				Let iHSFFind := Sv_Find (sHSFCh) sHSFDigits
+				If iHSFFind > -1
+					Let iHSFPos += 1
+				Else
+					Let iHSFDone := 1
+				EndIf
+			Loop
+			Let fHSFNum := ToNumber (sHSFExpr[iHSFStart:(iHSFPos - 1)])
+			Let iHSFStart := iHSFPos
+			Let iHSFDone := 0
+			While iHSFPos < iHSFLen && iHSFDone == 0
+				Let sHSFCh := sHSFExpr[iHSFPos]
+				Let iHSFFind := Sv_Find (sHSFCh) sHSFAlpha
+				If iHSFFind > -1
+					Let iHSFPos += 1
+				Else
+					Let iHSFDone := 1
+				EndIf
+			Loop
+			If iHSFPos > iHSFStart
+				Let sHSFTok := sHSFExpr[iHSFStart:(iHSFPos - 1)]
+				If Eval sHSFTok == "u"
+					Let fHSFNum := fHSFNum * fHSFUnit
+				ElseIf Eval sHSFTok != "px"
+					Let iHSFOk := 0
+				EndIf
+			EndIf
+			Ar_Append aHSFRpn (Sv_Construct "<copy>%g</copy>" fHSFNum)
+			Let iHSFPrev := 1
+		EndIf
+
+		If iHSFKind == 3
+			Let iHSFStart := iHSFPos
+			Let iHSFDone := 0
+			While iHSFPos < iHSFLen && iHSFDone == 0
+				Let sHSFCh := sHSFExpr[iHSFPos]
+				Let iHSFFind := Sv_Find (sHSFCh) sHSFAlnum
+				If iHSFFind > -1
+					Let iHSFPos += 1
+				Else
+					Let iHSFDone := 1
+				EndIf
+			Loop
+			Let sHSFTok := sHSFExpr[iHSFStart:(iHSFPos - 1)]
+			If Eval sHSFTok == "min" || sHSFTok == "max" || sHSFTok == "abs" || sHSFTok == "floor" || sHSFTok == "ceil" || sHSFTok == "round"
+				Let aHSFOps[iHSFTop] := sHSFTok
+				Let aHSFPrec[iHSFTop] := -1
+				Let iHSFTop += 1
+				Let iHSFPrev := 0
+			Else
+				Let fHSFCheck := GetUIFloatAlt ("HUDMainMenu/_HSF+" + sHSFTok)
+				If fHSFCheck < -900
+					Let iHSFOk := 0
+					PrintC "[FORESKIN] %z is not a channel" sHSFTok
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "  %z is not a channel" sHSFTok
+				Else
+					Ar_Append aHSFRpn (Sv_Construct "<copy src=%qio()%q trait=%q_HSF+%z%q/>" sHSFTok)
+					Let iHSFPrev := 1
+				EndIf
+			EndIf
+		EndIf
+
+		If iHSFKind == 4
+			Let aHSFOps[iHSFTop] := "("
+			Let aHSFPrec[iHSFTop] := 0
+			Let iHSFTop += 1
+			Let iHSFPrev := 0
+			Let iHSFPos += 1
+		EndIf
+
+		If iHSFKind == 5 || iHSFKind == 6
+			Let iHSFDone := 0
+			While iHSFTop > 0 && iHSFDone == 0
+				Let sHSFTok := aHSFOps[iHSFTop - 1]
+				If Eval sHSFTok == "("
+					Let iHSFDone := 1
+				Else
+					Ar_Append aHSFRpn sHSFTok
+					Let iHSFTop -= 1
+				EndIf
+			Loop
+			If iHSFTop < 1
+				Let iHSFOk := 0
+			ElseIf iHSFKind == 5
+				Let iHSFTop -= 1
+				Let iHSFPrev := 1
+				If iHSFTop > 0
+					Let iHSFP := aHSFPrec[iHSFTop - 1]
+					If iHSFP == -1
+						Let sHSFTok := aHSFOps[iHSFTop - 1]
+						Ar_Append aHSFRpn sHSFTok
+						Let iHSFTop -= 1
+					EndIf
+				EndIf
+			Else
+				Let iHSFPrev := 0
+			EndIf
+			Let iHSFPos += 1
+		EndIf
+
+		If iHSFKind == 7
+			Let sHSFTok := sHSFCh
+			Let iHSFPos += 1
+			If iHSFPos < iHSFLen
+				Let sHSFA := sHSFExpr[iHSFPos]
+				If Eval sHSFA == "=" && (sHSFCh == "<" || sHSFCh == ">" || sHSFCh == "=" || sHSFCh == "!")
+					Let sHSFTok := sHSFCh + "="
+					Let iHSFPos += 1
+				EndIf
+			EndIf
+			If Eval sHSFTok == "-" && iHSFPrev == 0
+				Let sHSFTok := "~"
+			EndIf
+			Let iHSFP := -9
+			If Eval sHSFTok == "!" || sHSFTok == "~"
+				Let iHSFP := 6
+			ElseIf Eval sHSFTok == "*" || sHSFTok == "/"
+				Let iHSFP := 5
+			ElseIf Eval sHSFTok == "+" || sHSFTok == "-"
+				Let iHSFP := 4
+			ElseIf Eval sHSFTok == "<" || sHSFTok == "<=" || sHSFTok == ">" || sHSFTok == ">=" || sHSFTok == "==" || sHSFTok == "!="
+				Let iHSFP := 3
+			ElseIf Eval sHSFTok == "&"
+				Let iHSFP := 2
+			ElseIf Eval sHSFTok == "|"
+				Let iHSFP := 1
+			EndIf
+			If iHSFP == -9
+				Let iHSFOk := 0
+			ElseIf iHSFP == 6 && iHSFPrev == 1
+				Let iHSFOk := 0
+			Else
+				If iHSFP < 6
+					Let iHSFDone := 0
+					While iHSFTop > 0 && iHSFDone == 0
+						Let iHSFI := aHSFPrec[iHSFTop - 1]
+						If iHSFI >= iHSFP
+							Let sHSFA := aHSFOps[iHSFTop - 1]
+							Ar_Append aHSFRpn sHSFA
+							Let iHSFTop -= 1
+						Else
+							Let iHSFDone := 1
+						EndIf
+					Loop
+				EndIf
+				Let aHSFOps[iHSFTop] := sHSFTok
+				Let aHSFPrec[iHSFTop] := iHSFP
+				Let iHSFTop += 1
+				Let iHSFPrev := 0
+			EndIf
+		EndIf
+
+		If iHSFTop > 38
+			Let iHSFOk := 0
+		EndIf
+	Loop
+
+	While iHSFTop > 0 && iHSFOk == 1
+		Let sHSFTok := aHSFOps[iHSFTop - 1]
+		If Eval sHSFTok == "("
+			Let iHSFOk := 0
+		Else
+			Ar_Append aHSFRpn sHSFTok
+			Let iHSFTop -= 1
+		EndIf
+	Loop
+
+	Let iHSFLen := Ar_Size aHSFRpn
+	Let iHSFTop := 0
+	Let iHSFI := 0
+	While iHSFI < iHSFLen && iHSFOk == 1
+		Let sHSFTok := aHSFRpn[iHSFI]
+		Let sHSFCh := sHSFTok[0]
+		Let iHSFP := Sv_Length sHSFTok
+		If Eval sHSFCh == "<" && iHSFP > 2
+			Let aHSFStack[iHSFTop] := sHSFTok
+			Let iHSFTop += 1
+			If iHSFTop > 38
+				Let iHSFOk := 0
+			EndIf
+		Else
+			Let sHSFB := ""
+			If Eval sHSFTok == "~"
+				Let sHSFB := "<mul>-1</mul>"
+			ElseIf Eval sHSFTok == "!"
+				Let sHSFB := "<eq>0</eq>"
+			ElseIf Eval sHSFTok == "abs"
+				Let sHSFB := "<abs>0</abs>"
+			ElseIf Eval sHSFTok == "floor"
+				Let sHSFB := "<floor>0</floor>"
+			ElseIf Eval sHSFTok == "ceil"
+				Let sHSFB := "<ceil>0</ceil>"
+			ElseIf Eval sHSFTok == "round"
+				Let sHSFB := "<add>0.5</add><floor>0</floor>"
+			EndIf
+			Let iHSFP := Sv_Length sHSFB
+			If iHSFP > 0
+				If iHSFTop < 1
+					Let iHSFOk := 0
+				Else
+					Let sHSFA := aHSFStack[iHSFTop - 1]
+					Let aHSFStack[iHSFTop - 1] := sHSFA + sHSFB
+				EndIf
+			Else
+				Let sHSFB := "add"
+				If Eval sHSFTok == "-"
+					Let sHSFB := "sub"
+				ElseIf Eval sHSFTok == "*"
+					Let sHSFB := "mul"
+				ElseIf Eval sHSFTok == "/"
+					Let sHSFB := "div"
+				ElseIf Eval sHSFTok == "<"
+					Let sHSFB := "lt"
+				ElseIf Eval sHSFTok == "<="
+					Let sHSFB := "lte"
+				ElseIf Eval sHSFTok == ">"
+					Let sHSFB := "gt"
+				ElseIf Eval sHSFTok == ">="
+					Let sHSFB := "gte"
+				ElseIf Eval sHSFTok == "=="
+					Let sHSFB := "eq"
+				ElseIf Eval sHSFTok == "!="
+					Let sHSFB := "neq"
+				ElseIf Eval sHSFTok == "&"
+					Let sHSFB := "and"
+				ElseIf Eval sHSFTok == "|"
+					Let sHSFB := "or"
+				ElseIf Eval sHSFTok == "min"
+					Let sHSFB := "min"
+				ElseIf Eval sHSFTok == "max"
+					Let sHSFB := "max"
+				EndIf
+				If iHSFTop < 2
+					Let iHSFOk := 0
+				Else
+					Let sHSFA := aHSFStack[iHSFTop - 2]
+					Let sHSFCh := aHSFStack[iHSFTop - 1]
+					Let aHSFStack[iHSFTop - 2] := sHSFA + "<" + sHSFB + ">" + sHSFCh + "</" + sHSFB + ">"
+					Let iHSFTop -= 1
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+
+	If iHSFOk == 1 && iHSFTop == 1
+		Let sHSFOut := aHSFStack[0]
+	EndIf
+
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFCh, sHSFTok, sHSFA, sHSFB, sHSFOut, sHSFDigits, sHSFAlpha, sHSFAlnum
+
+End

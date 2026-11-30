@@ -1,0 +1,35 @@
+#!/bin/sh
+# Copy the repo's mod files into the MO2 dev mods, so the game runs this checkout.
+#   tools/deploy.sh                 core/ -> "FORESKIN (dev)", eft/ -> "FORESKIN - EFT (dev)", config/ skipped
+#   tools/deploy.sh --with-config   also config/ (overwrites FORESKIN.ini and skin.ini edits made in game!)
+# Only files that differ are copied; the old copy goes to HSF_dev_attic/incoming/deploy-<time>/ first.
+# Files are never deleted (the Claude sandbox cannot delete): a file removed from the repo stays in the
+# dev folder until you delete it yourself. Prints sha256 (16) of every copied file.
+set -e
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+BASE=$(cd "$REPO/.." && pwd)
+MODS="$BASE/game/mods"
+STAMP=$(date +%Y%m%d-%H%M%S)
+BAK="$BASE/HSF_dev_attic/incoming/deploy-$STAMP"
+CFG=0
+[ "$1" = "--with-config" ] && CFG=1
+n=0
+sync_dir() {
+  src="$1"; dst="$2"
+  [ -d "$dst" ] || { echo "missing dev mod: $dst"; exit 1; }
+  ( cd "$src" && find . -type f ) | sort | while read -r f; do
+    case "$f" in ./config/*) [ $CFG = 1 ] || continue ;; esac
+    if [ -f "$dst/$f" ] && cmp -s "$src/$f" "$dst/$f"; then continue; fi
+    if [ -f "$dst/$f" ]; then mkdir -p "$BAK/$(basename "$dst")/$(dirname "$f")"; cp "$dst/$f" "$BAK/$(basename "$dst")/$f"; fi
+    mkdir -p "$dst/$(dirname "$f")"
+    cp "$src/$f" "$dst/$f"
+    echo "$(sha256sum "$dst/$f" | cut -c1-16) $(basename "$dst")/${f#./}"
+  done
+}
+sync_dir "$REPO/core" "$MODS/FORESKIN (dev)"
+sync_dir "$REPO/eft" "$MODS/FORESKIN - EFT (dev)"
+C=$(cd "$REPO" && git rev-parse --short HEAD 2>/dev/null || echo "?")
+B=$(cd "$REPO" && git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
+D=$(cd "$REPO" && git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)
+echo "$STAMP  $B @ $C$D" >> "$BASE/HSF_dev_attic/DEPLOYED.txt"
+echo "deployed $B @ $C$D (logged in HSF_dev_attic/DEPLOYED.txt)"

@@ -1,0 +1,9 @@
+; FORESKIN (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) - runs every time a save is loaded or a new game starts.
+Ref rHSFBoot
+
+rHSFBoot = CompileScript "FORESKIN\Boot.gek"
+If Eval IsFormValid rHSFBoot
+	CallAfterSeconds 2 rHSFBoot
+Else
+	PrintC "[FORESKIN] could not compile Boot.gek - see nvse.log"
+EndIf

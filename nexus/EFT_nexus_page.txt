@@ -1,0 +1,79 @@
+=== NEXUS PAGE FOR THE EFT SKIN (paste the parts into the matching Nexus fields) ===
+
+--- Mod name ---
+EFT HUD - a F.O.R.E.S.K.I.N. Skin
+
+--- Brief overview (summary, 350 characters max) ---
+An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K.I.N.: health pips, a framed AP bar, a compass with distances, a big ammo count, a floating enemy health bar, hardcore needs and condition - and the game's prompts, messages and subtitles restyled to match. Every part can be moved in game.
+
+--- Category ---
+User Interfaces
+
+--- Requirements (Nexus requirement fields) ---
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "and its requirements"
+           JohnnyGuitar NVSE                   note: "for the floating enemy health bar"
+
+--- Permissions (Nexus permission settings, 2026 layout) ---
+Re-upload:                              Allowed with credit
+Conversion (other games):               Allowed with credit
+Modification:                           Allowed with credit
+Asset use:                              Allowed with credit
+Earning donation points (using assets): Allowed
+Monetisation (third-party):             Not allowed
+AI Modification & Training:             (your call - the default is Ask me)
+Forks/Parallel versions:                Allowed with credit
+Author notes:   Change it, build your own skin on it, share it. Credit ImBald if you upload it.
+
+--- Credits (Nexus Credits field) ---
+The look is inspired by the HUD of Escape from Tarkov by Battlestate Games. No assets from that game are used, and this mod is not affiliated with Battlestate Games. The radiation icon and the shading are drawn for this skin; the compass markers are Fallout: New Vegas's own pictures.
+
+--- Description (BBCode) ---
+[center][size=6][b]EFT HUD[/b][/size]
+[size=3]a skin for [url=LINK-TO-THE-FORESKIN-PAGE]F.O.R.E.S.K.I.N.[/url][/size][/center]
+
+[line]
+An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wastelands: clean, low and out of the way - status in the bottom left, ammo in the bottom right, and the enemy's health floating above their head.
+
+[size=4][b]What it shows[/b][/size]
+[list]
+[*][b]Health[/b] - 20 pips, red below 30 percent. Radiation eats them from the right as amber blocks.
+[*][b]Action points[/b] - a framed blue-to-teal bar; the frame turns red below 30 percent. AP held back by hunger, thirst and sleep (RAD - Radiation (is) Actually Dangerous) shows as a dim yellow trough.
+[*][b]Compass[/b] - under the AP bar: a 90 degree view, yellow letters, places, quest targets and people with their distance. Hostiles in red.
+[*][b]Ammo[/b] - a big clip count with the reserve and the ammo type, bottom right, while a weapon is out. The count turns red when the clip is empty. A thin condition bar under it, red below 25 percent.
+[*][b]Enemy[/b] - a health bar and name floating above the enemy you are fighting.
+[*][b]Radiation[/b] - an icon with the current rads per second, while you take rads.
+[*][b]Hardcore needs[/b] - H2O, FOD and SLP, red from the advanced stage. Armour and helmet condition next to them, red below 25 percent.
+[*][b]XP[/b] - a gold bar with both level numbers and the XP gained, bottom centre, after you earn XP; plus the level-up notice.
+[*][b]Sneak[/b] - the game's own sneak word ([HIDDEN], [CAUTION] ...), red when you are detected or in combat.
+[*][b]The game's own HUD parts[/b] - crosshair, prompt, messages (without the Vault Boy icons), quest updates, subtitles, hotkeys and location name restyled in the same font and colours.
+[/list]
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*][url=LINK-TO-THE-FORESKIN-PAGE]F.O.R.E.S.K.I.N.[/url] and its requirements (Vanilla UI Plus, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
+[/list]
+
+[size=4][b]Installation[/b][/size]
+[list]
+[*]Install with Mod Organizer 2 or Vortex, after F.O.R.E.S.K.I.N.
+[*]In game: [b]Shift + F11[/b] opens the editor - Skins page - [b]Use[/b] next to EFT. (Or write Skin=EFT in Data\Config\FORESKIN\FORESKIN.ini.)
+[*]Restart the game once after switching.
+[/list]
+
+[size=4][b]Make it yours[/b][/size]
+Everything can be moved, resized and recoloured in the editor - drag it on the HUD or change it in the panel. Your changes are saved in the skin at once. The damage threshold shield is in the skin but switched off; tick it in the editor to use it.
+
+[size=4][b]The limb figure in the screenshots[/b][/size]
+Not included in this mod. It is [url=LINK-TO-PLAYER-LIMB-HUD]Player Limb HUD[/url], with the body figure taken from a BodypartsUI.swf file shared on a Korean forum ([url=https://arca.live/b/tullius/66153856]arca.live post[/url]). The SWF is not ready to use: the figure has to be extracted from it and converted into textures for Player Limb HUD.
+
+[size=4][b]Compatibility[/b][/size]
+[list]
+[*]Same as F.O.R.E.S.K.I.N.: not together with other HUD replacers; prompt, subtitle, notification and crosshair replacers keep working.
+[*]Tale of Two Wastelands: supported.
+[*]Made and tested at 2560 x 1440 (16:9).
+[/list]
+
+[size=4][b]Credits[/b][/size]
+[list]
+[*]Inspired by the HUD of Escape from Tarkov (Battlestate Games). Not affiliated with Battlestate Games; no assets from that game are used.
+[/list]

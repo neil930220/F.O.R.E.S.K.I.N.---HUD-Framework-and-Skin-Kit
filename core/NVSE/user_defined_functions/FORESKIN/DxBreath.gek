@@ -1,0 +1,58 @@
+Begin Function {}
+
+	; HSF data layer part 2 - one file per source, so one that does not compile here leaves the others working
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFOn
+	Float fHSFWas
+	Float fHSFX
+	Float fHSFY
+	Float fHSFSc
+	Float fHSFW
+	Float fHSFH
+	Float fHSFS
+	Float fHSFPv
+	Ref rHSFWpn
+
+	; ---- breath: the stock meter's alpha is above 0 while the player is under water (game behaviour);
+	; seconds left from JIP, the most seen while under water counts as full
+	Let fHSFY := GetUIFloat "HUDMainMenu/BreathMeter/alpha"
+	Set fHSFOn to 0
+	If fHSFY > 0
+		Set fHSFOn to 1
+	EndIf
+	Set fHSFCur to Player.GetActorDiveBreath
+	If fHSFCur < 0
+		Set fHSFCur to 0
+	EndIf
+	Let fHSFMax := GetUIFloat "HUDMainMenu/_HSF+BreathMax"
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+BreathIsActive"
+	If fHSFOn != fHSFWas
+		SetUIFloat "HUDMainMenu/_HSF+BreathIsActive" fHSFOn
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: under water %g (stock meter alpha %g, breath %g s, full %g s)" fHSFOn fHSFY fHSFCur fHSFMax
+		If fHSFOn == 1
+			Set fHSFMax to fHSFCur
+		EndIf
+	EndIf
+	If fHSFCur > fHSFMax
+		Set fHSFMax to fHSFCur
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+BreathMax" fHSFMax
+	Let fHSFX := Floor (fHSFCur + 0.5)
+	SetUIFloat "HUDMainMenu/_HSF+BreathSec" fHSFX
+	Set fHSFX to 1
+	If fHSFOn == 1 && fHSFMax > 0
+		Set fHSFX to fHSFCur / fHSFMax
+	EndIf
+	; editor preview: while the editor shows every widget, sample values stand in for data that is not there
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	If fHSFPv == 1 && fHSFOn == 0
+		Set fHSFX to 0.6
+		SetUIFloat "HUDMainMenu/_HSF+BreathSec" 12
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+BreathRatio" fHSFX
+
+End

@@ -1,0 +1,36 @@
+Float fHSFV
+Float fHSFR
+Float fHSFG
+Float fHSFB
+Float fHSFOld
+
+Begin Function {}
+
+	; HSF DxHud (every 15 frames): the game's HUD colour (uHUDColor, 0xRRGGBBAA) into _HSF+HudR / HudG / HudB, so a
+	; skin colour HUD follows the game's setting and anything that changes it (e.g. a TTW wasteland HUD colour switch).
+	Let fHSFV := GetNumericINISetting "uHUDColor:Interface"
+	If fHSFV < 0
+		Let fHSFV := fHSFV + 4294967296
+	EndIf
+	If fHSFV < 256
+		Return
+	EndIf
+	Let fHSFR := Floor (fHSFV / 16777216)
+	Let fHSFV := fHSFV - fHSFR * 16777216
+	Let fHSFG := Floor (fHSFV / 65536)
+	Let fHSFV := fHSFV - fHSFG * 65536
+	Let fHSFB := Floor (fHSFV / 256)
+	Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+HudR"
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+HudG"
+	Let fHSFOld := fHSFOld * 65536 + fHSFV * 256
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+HudB"
+	Let fHSFOld := fHSFOld + fHSFV
+	Let fHSFV := fHSFR * 65536 + fHSFG * 256 + fHSFB
+	If fHSFV != fHSFOld
+		SetUIFloat "HUDMainMenu/_HSF+HudR" fHSFR
+		SetUIFloat "HUDMainMenu/_HSF+HudG" fHSFG
+		SetUIFloat "HUDMainMenu/_HSF+HudB" fHSFB
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "game HUD colour %g,%g,%g" fHSFR fHSFG fHSFB
+	EndIf
+
+End

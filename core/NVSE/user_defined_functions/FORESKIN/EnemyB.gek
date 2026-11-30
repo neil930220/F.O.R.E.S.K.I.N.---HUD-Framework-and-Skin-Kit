@@ -1,0 +1,115 @@
+Begin Function {}
+
+	Ref rHSFTarget
+	Array_Var aHSFPos
+	Float fHSFOn
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFRatio
+	Float fHSFPx
+	Float fHSFPy
+	Float fHSFPz
+	Float fHSFSx
+	Float fHSFSy
+	Float fHSFSz
+	Float fHSFSw
+	Float fHSFSc
+	Float fHSFUp
+	Int iHSFSeen
+	Int iHSFLen
+
+	Set fHSFOn to 0
+	Set fHSFCur to 0
+	Set fHSFMax to 0
+	Set fHSFRatio to 0
+	Set fHSFUp to 0
+	Set rHSFTarget to GetEnemyHealthTarget
+	If rHSFTarget
+		Set fHSFOn to GetUIFloat "HUDMainMenu/EnemyHealth/meter/visible"
+		If rHSFTarget.GetDead
+			Set fHSFOn to 0
+		EndIf
+	EndIf
+
+	If fHSFOn > 0
+		Set fHSFCur to rHSFTarget.GetAV Health
+		Set fHSFMax to rHSFTarget.GetBaseAV Health
+		If fHSFCur < 0
+			Set fHSFCur to 0
+		EndIf
+		If fHSFMax > 0
+			Set fHSFRatio to fHSFCur / fHSFMax
+		EndIf
+		If fHSFRatio > 1
+			Set fHSFRatio to 1
+		EndIf
+
+		Let aHSFPos := rHSFTarget.GetNifBlockTranslation "Bip01 Head" 1
+		Let iHSFLen := Ar_Size aHSFPos
+		If iHSFLen == 3
+			Let fHSFPx := aHSFPos[0]
+			Let fHSFPy := aHSFPos[1]
+			Let fHSFPz := aHSFPos[2]
+			Set fHSFPz to fHSFPz + 20
+			Set fHSFUp to 1
+		Else
+			Set fHSFPx to rHSFTarget.GetPos X
+			Set fHSFPy to rHSFTarget.GetPos Y
+			Set fHSFPz to rHSFTarget.GetPos Z
+			Set fHSFSz to rHSFTarget.GetRadius
+			If fHSFSz < 40
+				Set fHSFSz to 40
+			EndIf
+			If fHSFSz > 160
+				Set fHSFSz to 160
+			EndIf
+			Set fHSFPz to fHSFPz + fHSFSz
+			Set fHSFUp to 2
+		EndIf
+
+		Set fHSFSx to 0
+		Set fHSFSy to 0
+		Set fHSFSz to 0
+		Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+		If iHSFSeen == 1
+			Set fHSFSw to GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+			Set fHSFSc to GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+			If fHSFSc > 0
+				Set fHSFSx to fHSFSx * fHSFSw / fHSFSc
+				Set fHSFSy to fHSFSy * 960 / fHSFSc
+				SetUIFloat "HUDMainMenu/_HSF+EnemyScreenX" fHSFSx
+				SetUIFloat "HUDMainMenu/_HSF+EnemyScreenY" fHSFSy
+			EndIf
+		Else
+			Set fHSFOn to 0
+		EndIf
+		Set fHSFSz to Player.GetDistance rHSFTarget
+		Set fHSFSz to fHSFSz / 70
+		SetUIFloat "HUDMainMenu/_HSF+EnemyDistance" fHSFSz
+	EndIf
+
+	; editor preview: no enemy - a sample one at the top middle of the screen
+	Let fHSFSz := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFSz == 1 && fHSFOn == 0
+		Let fHSFSz := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+		If fHSFSz == 1
+			Set fHSFRatio to 0.65
+			Set fHSFCur to 65
+			Set fHSFMax to 100
+			Set fHSFSw to GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+			Set fHSFSc to GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+			If fHSFSc > 0
+				Set fHSFSx to fHSFSw / 2 / fHSFSc
+				Set fHSFSy to 270 / fHSFSc
+				SetUIFloat "HUDMainMenu/_HSF+EnemyScreenX" fHSFSx
+				SetUIFloat "HUDMainMenu/_HSF+EnemyScreenY" fHSFSy
+			EndIf
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+EnemyIsActive" fHSFOn
+	SetUIFloat "HUDMainMenu/_HSF+EnemyHPRatio" fHSFRatio
+	SetUIFloat "HUDMainMenu/_HSF+EnemyHPCur" fHSFCur
+	SetUIFloat "HUDMainMenu/_HSF+EnemyHPMax" fHSFMax
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_eh" fHSFUp
+
+End

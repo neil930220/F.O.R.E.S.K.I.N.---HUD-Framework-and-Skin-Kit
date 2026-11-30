@@ -1,0 +1,7 @@
+editor/build/
+editor/llvm-mingw-*/
+editor/llvm-mingw.tar.xz
+release/
+__pycache__/
+*.bak
+*.orig

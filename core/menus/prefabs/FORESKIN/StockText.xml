@@ -1,0 +1,94 @@
+<!-- FORESKIN\StockText.xml : included by the justify_left / center / right text templates. The game writes string, x, y,
+     alpha, visible, font and systemcolor into the template tile (now a rect, which draws nothing); HSF_T draws it,
+     with the look of the stock part it sits in. The part's container (grandparent) carries the style when it has
+     _sk = 1: _sfo/_sf font, _sz zoom, _sco + _sr/_sg/_sb colour, _sa alpha (0..1), _ssh shadow offset. Containers
+     without _sk keep the game's look. The container also moves the whole part (StockTick). In the prompt (Info) the
+     text moves inside its tile by the container's _pnx / _pny (name line, tile y < 20) or _pix / _piy (info lines,
+     y >= 20); other containers have no such traits (0). -->
+<text name="HSF_TS">
+	<visible>
+		<copy src="grandparent()" trait="_HSFHide"/> <eq> 0 </eq>
+		<and> <copy src="grandparent()" trait="_ssh"/> <gt> 0 </gt> </and>
+	</visible>
+	<string> <copy src="sibling(HSF_T)" trait="string"/> </string>
+	<justify> <copy src="sibling(HSF_T)" trait="justify"/> </justify>
+	<wrapwidth> <copy src="sibling(HSF_T)" trait="wrapwidth"/> </wrapwidth>
+	<font> <copy src="sibling(HSF_T)" trait="font"/> </font>
+	<zoom> <copy src="sibling(HSF_T)" trait="zoom"/> </zoom>
+	<systemcolor> 0 </systemcolor>
+	<red> 0 </red>
+	<green> 0 </green>
+	<blue> 0 </blue>
+	<alpha> <copy src="sibling(HSF_T)" trait="alpha"/> </alpha>
+	<x> <copy src="sibling(HSF_T)" trait="x"/> <add src="grandparent()" trait="_ssh"/> </x>
+	<y> <copy src="sibling(HSF_T)" trait="y"/> <add src="grandparent()" trait="_ssh"/> </y>
+	<depth> 1 </depth>
+</text>
+<text name="HSF_T">
+	<visible> <copy src="grandparent()" trait="_HSFHide"/> <eq> 0 </eq> </visible>
+	<string> <copy src="parent()" trait="string"/> </string>
+	<justify> <copy src="parent()" trait="justify"/> </justify>
+	<wrapwidth> <copy src="parent()" trait="wrapwidth"/> </wrapwidth>
+	<brightness> <copy src="parent()" trait="brightness"/> </brightness>
+	<font>
+		<copy src="parent()" trait="font"/>
+		<onlyifnot src="grandparent()" trait="_sfo"/>
+		<add>
+			<copy src="grandparent()" trait="_sf"/>
+			<onlyif src="grandparent()" trait="_sfo"/>
+		</add>
+	</font>
+	<zoom>
+		<copy> 100 </copy>
+		<onlyifnot src="grandparent()" trait="_sk"/>
+		<add>
+			<copy src="grandparent()" trait="_sz"/>
+			<onlyif src="grandparent()" trait="_sk"/>
+		</add>
+	</zoom>
+	<!-- the game's colour: the tile's own, else the container's; a custom colour replaces it except the alert
+	     colour 2 (red, e.g. a prompt to steal) -->
+	<_pc>
+		<copy src="parent()" trait="systemcolor"/>
+		<add>
+			<copy src="grandparent()" trait="systemcolor"/>
+			<onlyifnot src="parent()" trait="systemcolor"/>
+		</add>
+	</_pc>
+	<_cu>
+		<copy src="grandparent()" trait="_sco"/>
+		<and> <copy src="me()" trait="_pc"/> <neq> 2 </neq> </and>
+	</_cu>
+	<systemcolor> <copy src="me()" trait="_pc"/> <onlyifnot src="me()" trait="_cu"/> </systemcolor>
+	<red> <copy src="grandparent()" trait="_sr"/> </red>
+	<green> <copy src="grandparent()" trait="_sg"/> </green>
+	<blue> <copy src="grandparent()" trait="_sb"/> </blue>
+	<alpha>
+		<copy src="parent()" trait="alpha"/>
+		<mul>
+			<copy src="grandparent()" trait="_sa"/>
+			<add>
+				<copy> 1 </copy>
+				<onlyifnot src="grandparent()" trait="_sk"/>
+			</add>
+		</mul>
+	</alpha>
+	<_up> <copy src="parent()" trait="y"/> <lt> 20 </lt> </_up>
+	<x>
+		<copy src="grandparent()" trait="_pnx"/>
+		<onlyif src="me()" trait="_up"/>
+		<add>
+			<copy src="grandparent()" trait="_pix"/>
+			<onlyifnot src="me()" trait="_up"/>
+		</add>
+	</x>
+	<y>
+		<copy src="grandparent()" trait="_pny"/>
+		<onlyif src="me()" trait="_up"/>
+		<add>
+			<copy src="grandparent()" trait="_piy"/>
+			<onlyifnot src="me()" trait="_up"/>
+		</add>
+	</y>
+	<depth> 2 </depth>
+</text>

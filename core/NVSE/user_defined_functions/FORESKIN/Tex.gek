@@ -1,0 +1,36 @@
+String_Var sHSFText
+String_Var sHSFFile
+Array_Var aHSFParts
+Array_Var aHSFEntry
+String_Var sHSFTex
+String_Var sHSFPiece
+Int iHSFLen
+
+Begin Function { sHSFText, sHSFFile }
+
+	Let iHSFLen := Sv_Length sHSFFile
+	Let sHSFTex := "FORESKIN\Skins\" + sHSFFile[15:(iHSFLen - 6)]
+	If Eval (Sv_Find "lib:" sHSFText) == 0
+		Let sHSFTex := "FORESKIN\lib"
+		Let sHSFText := sHSFText[4:-1]
+	ElseIf Eval (Sv_Find "game:" sHSFText) == 0
+		; the game's own textures (game:Interface/HUD/hud_icon_armor)
+		Let sHSFTex := ""
+		Let sHSFText := sHSFText[5:-1]
+	EndIf
+	Let aHSFParts := Sv_Split (sHSFText) "/\"
+	ForEach aHSFEntry <- aHSFParts
+		Let sHSFPiece := aHSFEntry["value"]
+		If Eval (Sv_Length sHSFTex) > 0
+			Let sHSFTex := sHSFTex + "\" + sHSFPiece
+		Else
+			Let sHSFTex := sHSFPiece
+		EndIf
+	Loop
+	If Eval (Sv_Find ".dds" sHSFTex) < 0
+		Let sHSFTex := sHSFTex + ".dds"
+	EndIf
+	SetFunctionValue sHSFTex
+	Sv_Destruct sHSFTex, sHSFPiece
+
+End

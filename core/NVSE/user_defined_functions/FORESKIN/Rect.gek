@@ -1,0 +1,119 @@
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+Ref rHSFTopFn
+Ref rHSFColorFn
+Ref rHSFRegFn
+Ref rHSFFrameFn
+Array_Var aHSFParts
+Array_Var aHSFCol
+String_Var sHSFText
+String_Var sHSFValue
+String_Var sHSFXml
+Float fHSFW
+Float fHSFH
+Int iHSFOk
+Int iHSFLen
+Int iHSFMade
+Int iHSFFit
+Int iHSFSlot
+Float fHSFPad
+String_Var sHSFFit
+String_Var sHSFPath
+
+Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	Let iHSFOk := 1
+	Let iHSFMade := 0
+	Let sHSFValue := ""
+	rHSFTopFn = CompileScript "FORESKIN\ExprTop.gek"
+	rHSFColorFn = CompileScript "FORESKIN\Color.gek"
+	rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
+	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
+
+	Let iHSFFit := 0
+	Let fHSFPad := 0
+	Let sHSFFit := GetINIString (sHSFName + ":FitTo") (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFFit
+	If iHSFLen > 0
+		Let iHSFFit := 1
+		Let fHSFW := 0
+		Let fHSFH := 0
+		Let fHSFPad := GetINIFloat (sHSFName + ":Padding") (sHSFFile)
+		Let fHSFPad := fHSFPad * fHSFScale
+		Let iHSFSlot := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn"
+		If iHSFSlot > 7 || iHSFSlot < 0
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] too many Rect widgets with FitTo (8 at most for now)" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] too many Rect widgets with FitTo (8 at most for now)" sHSFName
+		EndIf
+	Else
+		Let sHSFText := GetINIString (sHSFName + ":Size") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			Let aHSFParts := Sv_Split (sHSFText) "xX"
+			Let iHSFLen := Ar_Size aHSFParts
+		EndIf
+		If iHSFLen != 2
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] Size must be WIDTHxHEIGHT, got [%z]" sHSFName sHSFText
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Size must be WIDTHxHEIGHT, got [%z]" sHSFName sHSFText
+		Else
+			Let fHSFW := ToNumber (aHSFParts[0])
+			Let fHSFH := ToNumber (aHSFParts[1])
+			Let fHSFW := fHSFW * fHSFScale
+			Let fHSFH := fHSFH * fHSFScale
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
+		Let iHSFLen := Sv_Length sHSFXml
+		If iHSFLen < 1
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":Fill") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen < 1
+			Let sHSFText := "255,255,255"
+		EndIf
+		Let aHSFCol := Call rHSFColorFn sHSFText sHSFFile "c"
+		Let iHSFLen := Ar_Size aHSFCol
+		If iHSFLen != 5
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] colour [%z] cannot be read" sHSFName sHSFText
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] colour [%z] cannot be read" sHSFName sHSFText
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		If iHSFFit == 1
+			sHSFXml += Sv_Construct "<_ft>.</_ft><_fp>%g</_fp>" fHSFPad
+		EndIf
+		sHSFXml += Sv_Construct "<image name=%qFill%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
+		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha>" (aHSFCol[2]) (aHSFCol[3])
+		sHSFXml += Sv_Construct "<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth></image></rect>" fHSFW fHSFH
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		Call rHSFRegFn sHSFName "Fill" 1 "c" "12" "Fill" "all" "255,255,255"
+		If iHSFFit == 1
+			Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+			SetUIString (sHSFPath + "/_ft") ("|" + sHSFFit)
+			SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_f" + $iHSFSlot) ("|" + sHSFName)
+			Let iHSFSlot += 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn" iHSFSlot
+		EndIf
+		Let iHSFMade := 1
+	EndIf
+
+	If iHSFMade == 1
+		rHSFRegFn = CompileScript "FORESKIN\Layout.gek"
+		Call rHSFRegFn sHSFFile sHSFName
+	EndIf
+	SetFunctionValue iHSFMade
+	Sv_Destruct sHSFText, sHSFValue, sHSFXml, sHSFFit, sHSFPath
+
+End

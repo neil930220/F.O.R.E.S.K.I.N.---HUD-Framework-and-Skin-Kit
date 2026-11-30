@@ -1,0 +1,84 @@
+String_Var sHSFName
+String_Var sHSFPath
+String_Var sHSFCh
+Float fHSFN
+Float fHSFNow
+Float fHSFDt
+Float fHSFF
+Float fHSFW
+Float fHSFT
+Float fHSFZ
+Int iHSFI
+Int iHSFC
+Int iHSFLen
+
+; Every frame: move each fading widget's channel _HSF+Fade<_fc> towards 1 while it wants to be shown (_vw) and
+; towards 0 while it does not. Every coloured tile of the widget (and of what is inside it) multiplies its
+; alpha by that channel; the frame stays visible until the channel reaches 0. Widgets with something inside
+; them are here too even without a fade: their channel jumps to 0 / 1 so the widgets inside can follow it.
+Begin Function {}
+
+	Let fHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
+	If fHSFN < 1
+		Return
+	EndIf
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFDt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dt"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dt" fHSFNow
+	Let fHSFDt := fHSFNow - fHSFDt
+	If fHSFDt < 0 || fHSFDt > 100
+		Let fHSFDt := 16
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < fHSFN
+		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFI)
+		Let iHSFLen := Sv_Length sHSFName
+		If iHSFLen > 1
+			Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]
+			Let iHSFC := GetUIFloat (sHSFPath + "/_fc")
+			If iHSFC >= 0
+				Let sHSFCh := "HUDMainMenu/_HSF+Fade" + $iHSFC
+				Let fHSFF := GetUIFloat (sHSFCh)
+				Let fHSFZ := GetUIFloat (sHSFPath + "/_fz")
+				Let fHSFT := fHSFF
+				If fHSFZ == 0
+					Let fHSFW := GetUIFloat (sHSFPath + "/_vw")
+					Let fHSFT := 0
+					If fHSFW != 0
+						Let fHSFT := 1
+					EndIf
+				Else
+					Let fHSFW := GetUIFloat (sHSFPath + "/_vw")
+					If fHSFW != 0
+						If fHSFF < 1
+							Let fHSFZ := GetUIFloat (sHSFPath + "/_fi")
+							If fHSFZ <= 0
+								Let fHSFT := 1
+							Else
+								Let fHSFT := fHSFF + fHSFDt / fHSFZ
+							EndIf
+						EndIf
+					ElseIf fHSFF > 0
+						Let fHSFZ := GetUIFloat (sHSFPath + "/_fo")
+						If fHSFZ <= 0
+							Let fHSFT := 0
+						Else
+							Let fHSFT := fHSFF - fHSFDt / fHSFZ
+						EndIf
+					EndIf
+				EndIf
+				If fHSFT > 1
+					Let fHSFT := 1
+				ElseIf fHSFT < 0
+					Let fHSFT := 0
+				EndIf
+				If fHSFT != fHSFF
+					SetUIFloat (sHSFCh) fHSFT
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFName, sHSFPath, sHSFCh
+
+End

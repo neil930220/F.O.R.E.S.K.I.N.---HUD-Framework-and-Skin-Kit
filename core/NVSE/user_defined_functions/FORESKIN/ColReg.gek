@@ -1,0 +1,17 @@
+String_Var sHSFW
+String_Var sHSFRel
+Float fHSFCount
+String_Var sHSFSlot
+String_Var sHSFWhich
+String_Var sHSFKey
+String_Var sHSFSel
+String_Var sHSFDef
+
+; One line of Generated/colours.txt for the editor DLL: tiles of widget W (rel path, # = 0 .. count-1) whose
+; colour slot comes from skin key KEY. which: 12 = both colours of "A if COND else B", 1 or 2 = only that one.
+; part: all, A or B (the two sides of a Fill gradient "A > B"). default: used when the key is empty (- = none).
+Begin Function { sHSFW, sHSFRel, fHSFCount, sHSFSlot, sHSFWhich, sHSFKey, sHSFSel, sHSFDef }
+
+	WriteStringToFile "Data/Config/FORESKIN/Generated/colours.txt" 1 "%z|%z|%g|%z|%z|%z|%z|%z" sHSFW sHSFRel fHSFCount sHSFSlot sHSFWhich sHSFKey sHSFSel sHSFDef
+
+End

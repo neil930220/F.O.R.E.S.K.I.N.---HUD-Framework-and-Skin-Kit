@@ -1,0 +1,174 @@
+Float fHSFL
+Float fHSFT
+Float fHSFW
+Float fHSFH
+Int iHSFK
+Array_Var aHSFPv
+Array_Var aHSFBx
+Array_Var aHSFBy
+Array_Var aHSFBw
+Array_Var aHSFBh
+Array_Var aHSFR
+Array_Var aHSFMx
+Array_Var aHSFMy
+Array_Var aHSFOx
+Array_Var aHSFOy
+Float fHSFNs
+String_Var sHSFTn
+String_Var sHSFTp
+String_Var sHSFCh
+Float fHSFSn
+Float fHSFScr
+Float fHSFCount
+Float fHSFBdx
+Float fHSFBdy
+Float fHSFDx
+Float fHSFDy
+Float fHSFGx
+Float fHSFGy
+Float fHSFOx
+Float fHSFOy
+Float fHSFOw
+Float fHSFOh
+Float fHSFJ
+Float fHSFVis
+Float fHSFV
+Float fHSFAb
+Int iHSFJ
+Int iHSFM
+Int iHSFOk
+Int iHSFA
+Int iHSFB
+Int iHSFU
+Int iHSFLen
+Int iHSFFree
+
+Begin Function { fHSFL, fHSFT, fHSFW, fHSFH, iHSFK, aHSFPv, aHSFBx, aHSFBy, aHSFBw, aHSFBh }
+
+	; HSF PvSnap (EditPv, while a sample of the game's own HUD parts is dragged): the same snapping as widgets get in
+	; EditTick. The dragged box (left / right / centre, top / bottom / middle) snaps to the screen, to every widget and
+	; to the other samples; the guide lines go to HSFEd/_sgx / _sgy. Returns [dx, dy] to add (HUD units). Ctrl = free.
+	Let aHSFR := Ar_List 0, 0
+	Let fHSFGx := 0 - 99999
+	Let fHSFGy := 0 - 99999
+	Let fHSFSn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sn"
+	Let fHSFScr := GetNumericIniSetting "iSize H:Display"
+	Let iHSFFree := 0
+	If IsKeyPressed 29 2
+		Let iHSFFree := 1
+	ElseIf IsKeyPressed 157 2
+		Let iHSFFree := 1
+	ElseIf IsKeyPressed 29
+		Let iHSFFree := 1
+	EndIf
+	If fHSFSn > 0 && fHSFScr > 0 && iHSFFree == 0
+		Let fHSFBdx := fHSFSn * 960 / fHSFScr
+		Let fHSFBdy := fHSFBdx
+		Let aHSFMx := Ar_List fHSFL, (fHSFL + fHSFW), (fHSFL + fHSFW / 2)
+		Let aHSFMy := Ar_List fHSFT, (fHSFT + fHSFH), (fHSFT + fHSFH / 2)
+		Let fHSFCount := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+		Let fHSFNs := Ar_Size aHSFPv
+		; the screen (-1), then every widget, then the other samples
+		Let iHSFJ := 0 - 1
+		While iHSFJ < fHSFCount + fHSFNs
+			Let iHSFOk := 0
+			If iHSFJ < 0
+				Let fHSFOx := 0
+				Let fHSFOy := 0
+				Let fHSFOw := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+				Let fHSFOh := 960
+				Let iHSFOk := 1
+			ElseIf iHSFJ < fHSFCount
+				Let sHSFTn := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFJ)
+				Let iHSFLen := Sv_Length sHSFTn
+				If iHSFLen > 1
+					Let sHSFCh := sHSFTn[0]
+					If Eval sHSFCh == "|"
+						Let sHSFTp := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFTn[1:-1]
+						Let fHSFOx := GetUIFloat (sHSFTp + "/x")
+						Let fHSFVis := GetUIFloat (sHSFTp + "/visible")
+						If fHSFOx > -900 && fHSFVis > 0
+							Let fHSFOy := GetUIFloat (sHSFTp + "/y")
+							Let fHSFOw := GetUIFloat (sHSFTp + "/width")
+							Let fHSFOh := GetUIFloat (sHSFTp + "/height")
+							If fHSFOw < 0.01
+								Let fHSFOw := GetUIFloat (sHSFTp + "/T/width")
+								Let fHSFOh := GetUIFloat (sHSFTp + "/T/height")
+								Let fHSFJ := GetUIFloat (sHSFTp + "/_j")
+								If fHSFJ == 4
+									Let fHSFOx := fHSFOx - fHSFOw
+								ElseIf fHSFJ == 2
+									Let fHSFOx := fHSFOx - fHSFOw / 2
+								EndIf
+							EndIf
+							Let iHSFOk := 1
+						EndIf
+					EndIf
+				EndIf
+			Else
+				Let iHSFM := iHSFJ - fHSFCount
+				; not itself, and not the prompt's parts while the whole prompt moves (they move with it)
+				Let iHSFOk := 1
+				If iHSFM == iHSFK
+					Let iHSFOk := 0
+				ElseIf iHSFK == 1 && iHSFM >= 7
+					Let iHSFOk := 0
+				EndIf
+				If iHSFOk == 1
+					Let sHSFTp := "HUDMainMenu/HSF_Root/" + aHSFPv[iHSFM]
+					Let fHSFOx := GetUIFloat (sHSFTp + "/x")
+					Let fHSFOy := GetUIFloat (sHSFTp + "/y")
+					Let fHSFV := aHSFBx[iHSFM]
+					Let fHSFOx += fHSFV
+					Let fHSFV := aHSFBy[iHSFM]
+					Let fHSFOy += fHSFV
+					Let fHSFOw := aHSFBw[iHSFM]
+					Let fHSFOh := aHSFBh[iHSFM]
+					Let iHSFOk := 1
+				EndIf
+			EndIf
+			If iHSFOk == 1
+				Let aHSFOx := Ar_List fHSFOx, (fHSFOx + fHSFOw), (fHSFOx + fHSFOw / 2)
+				Let aHSFOy := Ar_List fHSFOy, (fHSFOy + fHSFOh), (fHSFOy + fHSFOh / 2)
+				; edges to edges, centre to centre
+				Let iHSFA := 0
+				While iHSFA < 3
+					Let iHSFB := 0
+					While iHSFB < 3
+						Let iHSFU := (iHSFA == 2) + (iHSFB == 2)
+						If iHSFU != 1
+							Let fHSFV := aHSFOx[iHSFB] - aHSFMx[iHSFA]
+							Let fHSFAb := Abs fHSFV
+							If fHSFAb < fHSFBdx
+								Let fHSFBdx := fHSFAb
+								Let fHSFDx := fHSFV
+								Let fHSFGx := aHSFOx[iHSFB]
+							EndIf
+							Let fHSFV := aHSFOy[iHSFB] - aHSFMy[iHSFA]
+							Let fHSFAb := Abs fHSFV
+							If fHSFAb < fHSFBdy
+								Let fHSFBdy := fHSFAb
+								Let fHSFDy := fHSFV
+								Let fHSFGy := aHSFOy[iHSFB]
+							EndIf
+						EndIf
+						Let iHSFB += 1
+					Loop
+					Let iHSFA += 1
+				Loop
+			EndIf
+			Let iHSFJ += 1
+		Loop
+		If fHSFGx > -99998
+			Let aHSFR[0] := fHSFDx
+		EndIf
+		If fHSFGy > -99998
+			Let aHSFR[1] := fHSFDy
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgx" fHSFGx
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgy" fHSFGy
+	SetFunctionValue aHSFR
+	Sv_Destruct sHSFTn, sHSFTp, sHSFCh
+
+End

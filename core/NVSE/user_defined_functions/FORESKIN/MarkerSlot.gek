@@ -1,0 +1,61 @@
+String_Var sHSFPath
+Int iHSFSlot
+Float fHSFBear
+Int iHSFHost
+Int iHSFQuest
+String_Var sHSFFile
+Float fHSFDist
+String_Var sHSFSlot
+String_Var sHSFNum
+Float fHSFHasD
+Array_Var aHSFRels
+Float fHSFRel
+Float fHSFGap
+Float fHSFDiff
+Int iHSFRow
+Int iHSFK
+Int iHSFN
+
+Begin Function { sHSFPath, iHSFSlot, fHSFBear, iHSFHost, iHSFQuest, sHSFFile, fHSFDist, aHSFRels, fHSFRel }
+
+	Let sHSFSlot := sHSFPath + "/M" + $iHSFSlot
+	SetUIFloat (sHSFSlot + "/_b") fHSFBear
+	SetUIFloat (sHSFSlot + "/_c") iHSFHost
+	SetUIFloat (sHSFSlot + "/_q") iHSFQuest
+	SetUIString (sHSFSlot + "/filename") (sHSFFile)
+	SetUIFloat (sHSFSlot + "/_v") 1
+	Let fHSFHasD := GetUIFloat (sHSFPath + "/_md")
+	If fHSFHasD > 0
+		Let sHSFSlot := sHSFPath + "/D" + $iHSFSlot
+		If fHSFDist < 0
+			SetUIFloat (sHSFSlot + "/_v") 0
+		Else
+			SetUIFloat (sHSFSlot + "/_b") fHSFBear
+			SetUIFloat (sHSFSlot + "/_c") iHSFHost
+			SetUIFloat (sHSFSlot + "/_q") iHSFQuest
+			Let fHSFGap := GetUIFloat (sHSFPath + "/_dg")
+			Let iHSFRow := 0
+			Let iHSFN := Ar_Size aHSFRels
+			Let iHSFK := 0
+			While iHSFK < iHSFN
+				Let fHSFDiff := aHSFRels[iHSFK]
+				Let fHSFDiff := fHSFDiff - fHSFRel
+				If fHSFDiff < fHSFGap && fHSFDiff > (0 - fHSFGap)
+					Let iHSFRow += 1
+				EndIf
+				Let iHSFK += 1
+			Loop
+			Ar_Append aHSFRels fHSFRel
+			SetUIFloat (sHSFSlot + "/_r") iHSFRow
+			If fHSFDist > 10000
+				SetUIString (sHSFSlot + "/string") "???"
+			Else
+				sHSFNum = Sv_Construct "%.0f" fHSFDist
+				SetUIString (sHSFSlot + "/string") (sHSFNum)
+			EndIf
+			SetUIFloat (sHSFSlot + "/_v") 1
+		EndIf
+	EndIf
+	Sv_Destruct sHSFSlot, sHSFNum
+
+End

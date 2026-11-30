@@ -1,0 +1,195 @@
+String_Var sHSFFile
+String_Var sHSFSec
+String_Var sHSFCh
+String_Var sHSFV
+String_Var sHSFPath
+Array_Var aHSFSec
+Array_Var aHSFCode
+Array_Var aHSFP
+Ref rHSFTexFn
+Int iHSFK
+Int iHSFI
+Float fHSFSc
+Float fHSFOn
+Float fHSFF
+Float fHSFZ
+Float fHSFS
+Float fHSFR
+Float fHSFG
+Float fHSFB
+Float fHSFA
+Float fHSFX
+Float fHSFY
+
+Begin Function {}
+
+	; HSF StockStyle: the look of the game's own HUD parts from the skin's [Stock.Crosshair], [Stock.Prompt],
+	; [Stock.Messages], [Stock.Quest], [Stock.Subtitles], [Stock.Hotkeys], [Stock.Location] and [Stock.HitIndicator]
+	; into the _HSF+Stk* channels the HUD templates read (live: Loader runs it, the editor runs it after a change).
+	; Keys (all optional): Hide=1, X / Y (pixels at BaseHeight, the whole part), Font (VUI or 1..8, empty = the
+	; game's), Size (like a Text widget) or Zoom (percent), Color (r,g,b or @Palette, empty = the game's),
+	; Alpha (0..255), Shadow (pixels, text parts), Icons=0 (Messages), Texture (Crosshair, like an Icon widget),
+	; KeyX / KeyY, NameX / NameY, InfoX / InfoY (Prompt: its parts, on top of X / Y).
+	Let sHSFV := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := "Vanilla"
+	EndIf
+	Let sHSFFile := "FORESKIN/Skins/" + sHSFV + "/skin"
+	Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+	If fHSFSc <= 0
+		Let fHSFS := GetINIFloat "Skin:BaseHeight" (sHSFFile)
+		Let fHSFSc := 1
+		If fHSFS > 0
+			Let fHSFSc := 960 / fHSFS
+		EndIf
+	EndIf
+	rHSFTexFn = CompileScript "FORESKIN\Tex.gek"
+
+	Let aHSFSec := Ar_List "Crosshair", "Prompt", "Messages", "Quest", "Subtitles", "Hotkeys", "Location", "HitIndicator"
+	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc", "Hit"
+	Let iHSFK := 0
+	While iHSFK < 8
+		Let sHSFSec := "Stock." + aHSFSec[iHSFK]
+		Let sHSFCh := "HUDMainMenu/_HSF+Stk" + aHSFCode[iHSFK]
+
+		; font (text parts)
+		If iHSFK != 0 && iHSFK != 7
+			Let fHSFOn := 0
+			Let fHSFF := 7
+			If iHSFK == 5
+				Let fHSFF := 1
+			EndIf
+			Let sHSFV := GetINIString (sHSFSec + ":Font") (sHSFFile)
+			If Eval sHSFV == "VUI"
+				Let fHSFOn := 1
+				Let fHSFF := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFVui/_vf"
+				If fHSFF < 1
+					Let fHSFF := 3
+				EndIf
+			ElseIf Eval (Sv_Length sHSFV) > 0
+				Let fHSFS := ToNumber sHSFV
+				If fHSFS > 0
+					Let fHSFOn := 1
+					Let fHSFF := fHSFS
+				EndIf
+			EndIf
+			SetUIFloat (sHSFCh + "FontOn") fHSFOn
+			SetUIFloat (sHSFCh + "Font") fHSFF
+		EndIf
+
+		; size: Size like a Text widget (not the crosshair), or Zoom in percent
+		If iHSFK != 7
+			Let fHSFZ := 100
+			Let fHSFS := GetINIFloat (sHSFSec + ":Size") (sHSFFile)
+			Let fHSFA := GetINIFloat (sHSFSec + ":Zoom") (sHSFFile)
+			If fHSFS > 0 && iHSFK != 0
+				Let fHSFZ := fHSFS * fHSFSc / 0.19048
+			ElseIf fHSFA > 0
+				Let fHSFZ := fHSFA
+			EndIf
+			SetUIFloat (sHSFCh + "Zoom") fHSFZ
+		EndIf
+
+		; colour
+		Let fHSFOn := 0
+		Let fHSFR := 255
+		Let fHSFG := 255
+		Let fHSFB := 255
+		Let sHSFV := GetINIString (sHSFSec + ":Color") (sHSFFile)
+		If Eval (Sv_Length sHSFV) > 1
+			Let sHSFPath := sHSFV[0]
+			If Eval sHSFPath == "@"
+				Let sHSFV := GetINIString ("Palette:" + sHSFV[1:-1]) (sHSFFile)
+			EndIf
+			Let aHSFP := Sv_Split (sHSFV) ","
+			If Eval (Ar_Size aHSFP) >= 3
+				Let fHSFOn := 1
+				Let fHSFR := ToNumber (aHSFP[0])
+				Let fHSFG := ToNumber (aHSFP[1])
+				Let fHSFB := ToNumber (aHSFP[2])
+			EndIf
+		EndIf
+		SetUIFloat (sHSFCh + "ColOn") fHSFOn
+		SetUIFloat (sHSFCh + "R") fHSFR
+		SetUIFloat (sHSFCh + "G") fHSFG
+		SetUIFloat (sHSFCh + "B") fHSFB
+
+		; alpha; Hide=1 is alpha 0
+		Let fHSFA := 255
+		Let sHSFV := GetINIString (sHSFSec + ":Alpha") (sHSFFile)
+		If Eval (Sv_Length sHSFV) > 0
+			Let fHSFA := ToNumber sHSFV
+		EndIf
+		Let sHSFV := GetINIString (sHSFSec + ":Hide") (sHSFFile)
+		If Eval sHSFV == "1"
+			Let fHSFA := 0
+		EndIf
+		If fHSFA < 0
+			Let fHSFA := 0
+		ElseIf fHSFA > 255
+			Let fHSFA := 255
+		EndIf
+		Let fHSFA := fHSFA / 255
+		SetUIFloat (sHSFCh + "Alpha") fHSFA
+
+		; shadow (text parts with StockText.xml) and message icons
+		If iHSFK == 1 || iHSFK == 2 || iHSFK == 3 || iHSFK == 4 || iHSFK == 6
+			Let fHSFS := GetINIFloat (sHSFSec + ":Shadow") (sHSFFile)
+			Let fHSFS := fHSFS * fHSFSc
+			SetUIFloat (sHSFCh + "Shadow") fHSFS
+		EndIf
+		If iHSFK == 2
+			Let fHSFOn := 0
+			Let sHSFV := GetINIString (sHSFSec + ":Icons") (sHSFFile)
+			If Eval sHSFV == "0"
+				Let fHSFOn := 1
+			EndIf
+			SetUIFloat (sHSFCh + "IconsOff") fHSFOn
+		EndIf
+
+		; the whole part moved by X / Y (StockTick does the moving)
+		If iHSFK != 7
+			Let fHSFX := GetINIFloat (sHSFSec + ":X") (sHSFFile)
+			Let fHSFY := GetINIFloat (sHSFSec + ":Y") (sHSFFile)
+			Let fHSFX := fHSFX * fHSFSc
+			Let fHSFY := fHSFY * fHSFSc
+			SetUIFloat (sHSFCh + "X") fHSFX
+			SetUIFloat (sHSFCh + "Y") fHSFY
+		EndIf
+		; the prompt's three parts, each moved on its own on top of X / Y: KeyX/Y (E) Take), NameX/Y, InfoX/Y (VAL / WG ...)
+		If iHSFK == 1
+			Let aHSFP := Ar_List "Key", "Name", "Info"
+			Let sHSFPath := "KNI"
+			Let iHSFI := 0
+			While iHSFI < 3
+				Let fHSFX := GetINIFloat (sHSFSec + ":" + aHSFP[iHSFI] + "X") (sHSFFile)
+				Let fHSFY := GetINIFloat (sHSFSec + ":" + aHSFP[iHSFI] + "Y") (sHSFFile)
+				Let fHSFX := fHSFX * fHSFSc
+				Let fHSFY := fHSFY * fHSFSc
+				Let sHSFV := sHSFCh + sHSFPath[iHSFI:iHSFI]
+				SetUIFloat (sHSFV + "X") fHSFX
+				SetUIFloat (sHSFV + "Y") fHSFY
+				Let iHSFI += 1
+			Loop
+		EndIf
+
+		; the crosshair's own picture
+		If iHSFK == 0
+			Let fHSFOn := 0
+			Let sHSFV := GetINIString (sHSFSec + ":Texture") (sHSFFile)
+			If Eval (Sv_Length sHSFV) > 0
+				If Eval IsFormValid rHSFTexFn
+					Let sHSFPath := Call rHSFTexFn sHSFV sHSFFile
+					SetUIString "HUDMainMenu/_HSF+StkRetTex" (sHSFPath)
+					Let fHSFOn := 1
+				EndIf
+			EndIf
+			SetUIFloat "HUDMainMenu/_HSF+StkRetTexOn" fHSFOn
+		EndIf
+
+		Let iHSFK += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock HUD parts styled from the [Stock.*] sections of %z" sHSFFile
+	Sv_Destruct sHSFFile, sHSFSec, sHSFCh, sHSFV, sHSFPath
+
+End

@@ -1,0 +1,175 @@
+String_Var sHSFColor
+String_Var sHSFFile
+String_Var sHSFSlot
+String_Var sHSFComp
+String_Var sHSFTr
+String_Var sHSFFade
+String_Var sHSFMul
+String_Var sHSFOne
+Array_Var aHSFFx
+Array_Var aHSFEntry
+Int iHSFF
+String_Var sHSFTok
+Ref rHSFExprFn
+Array_Var aHSFRes
+Array_Var aHSFOne
+Array_Var aHSFTwo
+String_Var sHSFCond
+String_Var sHSFText
+Float fHSFOneV
+Float fHSFTwoV
+Int iHSFIf
+Int iHSFElse
+Int iHSFN
+Int iHSFM
+Int iHSFK
+Int iHSFOk
+
+; Colour of one tile as 4 component expressions + the traits they read (element 4). The two colours of
+; "A if COND else B" live on the tile itself as _<slot>1r.._<slot>1a and _<slot>2r.._<slot>2a, so the editor
+; can change them while the game runs (me() reads are live). A plain colour has both set to the same value.
+Int iHSFG1
+Int iHSFG2
+String_Var sHSFV1
+String_Var sHSFV2
+String_Var sHSFChan
+Begin Function { sHSFColor, sHSFFile, sHSFSlot }
+
+	Let aHSFRes := Ar_Construct "array"
+	Let iHSFOk := 1
+	Let iHSFIf := Sv_Find " if " sHSFColor
+	Let iHSFElse := Sv_Find " else " sHSFColor
+	If iHSFIf < 0 && iHSFElse < 0
+		Let aHSFOne := Sv_Split (sHSFColor) ", "
+		Let aHSFTwo := aHSFOne
+		Let sHSFCond := "<copy>1</copy>"
+	ElseIf iHSFIf > 0 && iHSFElse > iHSFIf + 4
+		Let sHSFText := sHSFColor[0:(iHSFIf - 1)]
+		Let aHSFOne := Sv_Split (sHSFText) ", "
+		Let sHSFText := sHSFColor[(iHSFElse + 6):-1]
+		Let aHSFTwo := Sv_Split (sHSFText) ", "
+		Let sHSFText := sHSFColor[(iHSFIf + 4):(iHSFElse - 1)]
+		rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+		Let sHSFCond := Call rHSFExprFn sHSFText 1
+		Let iHSFN := Sv_Length sHSFCond
+		If iHSFN < 1
+			Let iHSFOk := 0
+		EndIf
+	Else
+		Let iHSFOk := 0
+	EndIf
+
+	If iHSFOk == 1
+		Let iHSFN := Ar_Size aHSFOne
+		If iHSFN > 0
+			Let sHSFTok := aHSFOne[0]
+			Let sHSFText := sHSFTok[0]
+			If Eval sHSFText == "@"
+				Let sHSFText := GetINIString ("Palette:" + sHSFTok[1:-1]) (sHSFFile)
+				Let aHSFOne := Sv_Split (sHSFText) ", "
+			EndIf
+		EndIf
+		Let iHSFM := Ar_Size aHSFTwo
+		If iHSFM > 0
+			Let sHSFTok := aHSFTwo[0]
+			Let sHSFText := sHSFTok[0]
+			If Eval sHSFText == "@"
+				Let sHSFText := GetINIString ("Palette:" + sHSFTok[1:-1]) (sHSFFile)
+				Let aHSFTwo := Sv_Split (sHSFText) ", "
+			EndIf
+		EndIf
+		; HUD or HUD,alpha: the game's HUD colour (it follows the game's setting, e.g. a TTW wasteland switch)
+		Let iHSFG1 := 0
+		Let iHSFG2 := 0
+		Let iHSFN := Ar_Size aHSFOne
+		Let iHSFM := Ar_Size aHSFTwo
+		If iHSFN > 0
+			If Eval (aHSFOne[0]) == "HUD"
+				Let iHSFG1 := 1
+			EndIf
+		EndIf
+		If iHSFM > 0
+			If Eval (aHSFTwo[0]) == "HUD"
+				Let iHSFG2 := 1
+			EndIf
+		EndIf
+		If iHSFN < 1 || iHSFM < 1
+			Let iHSFOk := 0
+		EndIf
+		If iHSFN < 3 && iHSFG1 == 0
+			Let iHSFOk := 0
+		EndIf
+		If iHSFM < 3 && iHSFG2 == 0
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		; fade: the alpha is multiplied by the fade channel of this widget and of its parents (Loader sets _fx)
+		Let sHSFMul := ""
+		Let sHSFFade := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx"
+		Let iHSFF := Sv_Length sHSFFade
+		If iHSFF > 1
+			Let aHSFFx := Sv_Split (sHSFFade[1:-1]) ","
+			ForEach aHSFEntry <- aHSFFx
+				Let sHSFTok := aHSFEntry["value"]
+				Let iHSFF := Sv_Length sHSFTok
+				If iHSFF > 1
+					sHSFMul += Sv_Construct "<mul><copy src=%qio()%q trait=%q%z%q/></mul>" sHSFTok
+				EndIf
+			Loop
+		EndIf
+		Let sHSFTr := ""
+		Let iHSFK := 0
+		While iHSFK < 4
+			Let fHSFOneV := 255
+			Let fHSFTwoV := 255
+			Let sHSFComp := "r"
+			Let sHSFChan := "_HSF+HudR"
+			If iHSFK == 1
+				Let sHSFComp := "g"
+				Let sHSFChan := "_HSF+HudG"
+			ElseIf iHSFK == 2
+				Let sHSFComp := "b"
+				Let sHSFChan := "_HSF+HudB"
+			ElseIf iHSFK == 3
+				Let sHSFComp := "a"
+			EndIf
+			If iHSFG1 == 1
+				If iHSFK == 3 && iHSFN > 1
+					Let fHSFOneV := ToNumber (aHSFOne[1])
+				EndIf
+			ElseIf iHSFK < iHSFN
+				Let fHSFOneV := ToNumber (aHSFOne[iHSFK])
+			EndIf
+			If iHSFG2 == 1
+				If iHSFK == 3 && iHSFM > 1
+					Let fHSFTwoV := ToNumber (aHSFTwo[1])
+				EndIf
+			ElseIf iHSFK < iHSFM
+				Let fHSFTwoV := ToNumber (aHSFTwo[iHSFK])
+			EndIf
+			sHSFV1 = Sv_Construct "%g" fHSFOneV
+			If iHSFG1 == 1 && iHSFK < 3
+				sHSFV1 = Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
+			EndIf
+			sHSFV2 = Sv_Construct "%g" fHSFTwoV
+			If iHSFG2 == 1 && iHSFK < 3
+				sHSFV2 = Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
+			EndIf
+			sHSFOne = Sv_Construct "%z<neq>0</neq><mul><copy src=%qme()%q trait=%q_%z1%z%q/><sub src=%qme()%q trait=%q_%z2%z%q/></mul><add src=%qme()%q trait=%q_%z2%z%q/>" sHSFCond sHSFSlot sHSFComp sHSFSlot sHSFComp sHSFSlot sHSFComp
+			If iHSFK == 3
+				Let sHSFOne += sHSFMul
+			EndIf
+			Ar_Append aHSFRes sHSFOne
+			sHSFTr += Sv_Construct "<_%z1%z>%z</_%z1%z><_%z2%z>%z</_%z2%z>" sHSFSlot sHSFComp sHSFV1 sHSFSlot sHSFComp sHSFSlot sHSFComp sHSFV2 sHSFSlot sHSFComp
+			Let iHSFK += 1
+		Loop
+		Ar_Append aHSFRes sHSFTr
+	EndIf
+
+	SetFunctionValue aHSFRes
+	Sv_Destruct sHSFCond, sHSFText, sHSFTok, sHSFComp, sHSFTr, sHSFFade, sHSFMul, sHSFOne
+	Sv_Destruct sHSFV1, sHSFV2, sHSFChan
+
+End

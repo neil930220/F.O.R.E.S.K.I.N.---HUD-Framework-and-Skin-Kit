@@ -1,0 +1,94 @@
+Begin Function {}
+
+	; HSF data layer part 2: armour condition (body armour in the upper body slot, helmet in the head or hat slot),
+	; current / base health of the equipped item. ArmorHasCnd / HelmetHasCnd are 0 when nothing with condition is worn.
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFOn
+	Float fHSFX
+	Float fHSFWas
+	Int iHSFSlot
+	Float fHSFPv
+	Ref rHSFItem
+
+	; ---- body armour (slot 2)
+	Set fHSFCur to 0
+	Set fHSFMax to 0
+	Set fHSFOn to 0
+	Set rHSFItem to Player.GetEquippedObject 2
+	If rHSFItem
+		Set fHSFMax to GetHealth rHSFItem
+		If fHSFMax > 0
+			Set fHSFOn to 1
+			Set fHSFCur to Player.GetEquippedCurrentHealth 2
+		EndIf
+	EndIf
+	Set fHSFX to 0
+	If fHSFMax > 0
+		Set fHSFX to fHSFCur / fHSFMax
+	EndIf
+	If fHSFX < 0
+		Set fHSFX to 0
+	ElseIf fHSFX > 1
+		Set fHSFX to 1
+	EndIf
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+ArmorHasCnd"
+	If fHSFWas != fHSFOn
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: body armour with condition %g (base health %g, current %g)" fHSFOn fHSFMax fHSFCur
+	EndIf
+	; editor preview: while the editor shows every widget, sample values stand in for data that is not there
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	If fHSFPv == 1 && fHSFOn == 0
+		Set fHSFX to 0.75
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+ArmorHasCnd" fHSFOn
+	SetUIFloat "HUDMainMenu/_HSF+ArmorCndRatio" fHSFX
+	Let fHSFX := Floor (fHSFX * 100 + 0.5)
+	SetUIFloat "HUDMainMenu/_HSF+ArmorCnd" fHSFX
+
+	; ---- helmet: the head slot (0), else the hat slot (10)
+	Set fHSFCur to 0
+	Set fHSFMax to 0
+	Set fHSFOn to 0
+	Set iHSFSlot to 0
+	Set rHSFItem to Player.GetEquippedObject 0
+	If rHSFItem
+		Set fHSFMax to GetHealth rHSFItem
+	EndIf
+	If fHSFMax <= 0
+		Set iHSFSlot to 10
+		Set fHSFMax to 0
+		Set rHSFItem to Player.GetEquippedObject 10
+		If rHSFItem
+			Set fHSFMax to GetHealth rHSFItem
+		EndIf
+	EndIf
+	If fHSFMax > 0
+		Set fHSFOn to 1
+		Set fHSFCur to Player.GetEquippedCurrentHealth iHSFSlot
+	EndIf
+	Set fHSFX to 0
+	If fHSFMax > 0
+		Set fHSFX to fHSFCur / fHSFMax
+	EndIf
+	If fHSFX < 0
+		Set fHSFX to 0
+	ElseIf fHSFX > 1
+		Set fHSFX to 1
+	EndIf
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+HelmetHasCnd"
+	If fHSFWas != fHSFOn
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: helmet with condition %g (slot %g, base health %g, current %g)" fHSFOn iHSFSlot fHSFMax fHSFCur
+	EndIf
+	If fHSFPv == 1 && fHSFOn == 0
+		Set fHSFX to 0.75
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HelmetHasCnd" fHSFOn
+	SetUIFloat "HUDMainMenu/_HSF+HelmetCndRatio" fHSFX
+	Let fHSFX := Floor (fHSFX * 100 + 0.5)
+	SetUIFloat "HUDMainMenu/_HSF+HelmetCnd" fHSFX
+
+End
