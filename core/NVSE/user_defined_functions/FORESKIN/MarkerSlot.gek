@@ -15,10 +15,28 @@ Float fHSFDiff
 Int iHSFRow
 Int iHSFK
 Int iHSFN
+Int iHSFKind
+Float fHSFWas
+Float fHSFV
 
-Begin Function { sHSFPath, iHSFSlot, fHSFBear, iHSFHost, iHSFQuest, sHSFFile, fHSFDist, aHSFRels, fHSFRel }
+Begin Function { sHSFPath, iHSFSlot, fHSFBear, iHSFHost, iHSFQuest, sHSFFile, fHSFDist, aHSFRels, fHSFRel, iHSFKind }
 
 	Let sHSFSlot := sHSFPath + "/M" + $iHSFSlot
+	; kind 0 = places, quest, doors; 1 = people: each kind has its own size / y / x offset on the compass
+	; (_ms# _my# _mo#, Compass.gek / Layout.gek); set only when the slot changes kind
+	Let fHSFWas := GetUIFloat (sHSFSlot + "/_p")
+	If fHSFWas != iHSFKind
+		SetUIFloat (sHSFSlot + "/_p") iHSFKind
+		Let fHSFV := GetUIFloat (sHSFPath + "/_ms" + $iHSFKind)
+		If fHSFV > 0
+			SetUIFloat (sHSFSlot + "/width") fHSFV
+			SetUIFloat (sHSFSlot + "/height") fHSFV
+			Let fHSFV := GetUIFloat (sHSFPath + "/_my" + $iHSFKind)
+			SetUIFloat (sHSFSlot + "/y") fHSFV
+			Let fHSFV := GetUIFloat (sHSFPath + "/_mo" + $iHSFKind)
+			SetUIFloat (sHSFSlot + "/_ox") fHSFV
+		EndIf
+	EndIf
 	SetUIFloat (sHSFSlot + "/_b") fHSFBear
 	SetUIFloat (sHSFSlot + "/_c") iHSFHost
 	SetUIFloat (sHSFSlot + "/_q") iHSFQuest

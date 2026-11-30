@@ -1181,6 +1181,8 @@ static const struct { const char *type, *key; bool thickness; } kSizeKeys[] = {
 	{"CompassStrip", "TickSize", true}, {"CompassStrip", "LetterY", false}, {"CompassStrip", "MarkerSize", false},
 	{"CompassStrip", "MarkerY", false}, {"CompassStrip", "DistanceX", false}, {"CompassStrip", "DistanceY", false},
 	{"CompassStrip", "DistanceSize", true}, {"CompassStrip", "DistanceSpacing", false}, {"CompassStrip", "Shadow", true},
+	{"CompassStrip", "CenterX", false}, {"CompassStrip", "StripY", false}, {"CompassStrip", "StripHeight", false},
+	{"CompassStrip", "MarkerPeopleSize", false}, {"CompassStrip", "MarkerPeopleY", false},
 };
 static std::set<int> g_layoutWidgets;
 
@@ -2100,6 +2102,13 @@ static const char *HelpFor(const std::string &key)
 		{"Frame", "Coloured frame inside the outline, in pixels. 0 = none (from 0 to more needs a restart)."},
 		{"Recess", "Dark inner border between the frame and the fill, in pixels."},
 		{"Fov", "How many degrees of view the strip shows."},
+		{"CenterX", "Where the heading sits, in pixels from the left edge. Empty = the middle."},
+		{"StripTexture", "One picture for all 360 degrees (bearing 0 at its left edge), drawn instead of the line, ticks and letters. game:Interface/HUD/glow_hud_comp_direction_strip is the game's own (needs a restart)."},
+		{"StripAtlas", "The game atlas the strip picture is a piece of: Interface\\InterfaceShared.tai for the game's own (needs a restart)."},
+		{"StripY", "Top of the strip picture inside the compass."},
+		{"StripHeight", "Height of the strip picture. Empty = the compass height."},
+		{"MarkerPeopleSize", "Size of the people markers. Empty = Marker size."},
+		{"MarkerPeopleY", "Top of the people markers. Empty = Markers Y."},
 		{"LineWidth", "Thickness of the compass line, in pixels."},
 		{"CapHeight", "Height of the end caps of the compass line."},
 		{"TickSize", "Size of the ticks under the letters, width x height."},
@@ -2995,6 +3004,7 @@ static const struct { const char *type, *key, *label, *def; } kColKeys[] = {
 	{"Text", "Color", "Colour", "255,255,255"},
 	{"Icon", "Color", "Colour", "255,255,255"},
 	{"Rect", "Fill", "Fill", "255,255,255"},
+	{"CompassStrip", "StripColor", "Strip", "255,255,255"},
 	{"CompassStrip", "LineColor", "Line", "255,255,255"},
 	{"CompassStrip", "TickColor", "Ticks", "255,255,255"},
 	{"CompassStrip", "LetterColor", "Letters", "255,255,255"},
@@ -3335,6 +3345,17 @@ static void DrawPage(const WidgetInfo &w)
 	else if (IniEquals(w.type, "CompassStrip"))
 	{
 		KeyField(w, "View angle", "Fov", "90", 0.5f);
+		{
+			std::string wd = g_skin.Get(w.name, "Width");
+			std::string mid = FormatNumber(wd.empty() ? 0.0 : atof(wd.c_str()) / 2.0);
+			KeyField(w, "Centre X", "CenterX", mid.c_str(), 0.1f);
+		}
+		if (!g_skin.Get(w.name, "StripTexture").empty())
+		{
+			KeyField(w, "Strip Y", "StripY", "0", 0.1f);
+			std::string ht = g_skin.Get(w.name, "Height");
+			KeyField(w, "Strip height", "StripHeight", ht.empty() ? "60" : ht.c_str(), 0.1f);
+		}
 		KeyField(w, "Line Y", "LineY", "0", 0.1f);
 		KeyField(w, "Line width", "LineWidth", "0", 0.05f);
 		KeyField(w, "End caps", "CapHeight", "0", 0.05f);
@@ -3342,10 +3363,24 @@ static void DrawPage(const WidgetInfo &w)
 		KeyField(w, "Letters Y", "LetterY", "0", 0.1f);
 		KeyField(w, "Marker size", "MarkerSize", "32", 0.1f);
 		KeyField(w, "Markers Y", "MarkerY", "0", 0.1f);
+		{
+			std::string ms = g_skin.Get(w.name, "MarkerSize"), my = g_skin.Get(w.name, "MarkerY");
+			KeyField(w, "People size", "MarkerPeopleSize", ms.empty() ? "32" : ms.c_str(), 0.1f);
+			KeyField(w, "People Y", "MarkerPeopleY", my.empty() ? "0" : my.c_str(), 0.1f);
+		}
 	}
 
 	if (IniEquals(w.type, "CompassStrip"))
 	{
+		Section("Strip picture");
+		TextureField(w, "Strip", "StripTexture");
+		{
+			std::string cur = g_skin.Get(w.name, "StripAtlas");
+			Label("Strip atlas", "StripAtlas");
+			std::string v;
+			if (EditString(w.name + ":StripAtlas", cur, ImGui::GetContentRegionAvail().x, v)) SetKey(w.name, "StripAtlas", v);
+			HoverHelp("StripAtlas");
+		}
 		Section("Letters");
 		KeyField(w, "Letter size", "LetterSize", "14", 0.1f);
 		FontCombo(w, "Letter font", "LetterFont", "(default) 3");

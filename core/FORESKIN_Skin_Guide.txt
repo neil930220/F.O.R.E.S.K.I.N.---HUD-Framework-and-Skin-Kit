@@ -114,6 +114,15 @@ CompassStrip - a scrolling compass
   MarkerQuestColor=, MarkerTextures= (a folder in your skin with 1.dds to 19.dds - one per map marker
   type, 16 doors, 18 quest targets, 19 people - or the word vanilla for the game's own compass pictures),
   distance under the markers: DistanceSize= (0 = none), DistanceX=, DistanceY=, DistanceSpacing=.
+  CenterX= where the heading sits, pixels from the left (empty = the middle).
+  MarkerPeopleSize=, MarkerPeopleY= size and top of the people markers (empty = MarkerSize / MarkerY).
+  With MarkerTextures=vanilla the middle of each game picture's drawing sits on the bearing.
+  StripTexture= one picture for all 360 degrees, bearing 0 (north) at its left edge, drawn instead of the line,
+  ticks and letters and scrolled with the heading; Fov sets its scale (Width / Fov px per degree). StripAtlas=,
+  StripY=, StripHeight= (empty = Height), StripColor=. The game's own strip:
+    StripTexture=game:Interface/HUD/glow_hud_comp_direction_strip
+    StripAtlas=Interface\InterfaceShared.tai
+  is 1024 px for 360 degrees; Width=345 with Fov=121.29 shows it at the game's size.
 
 
 7. PICTURES

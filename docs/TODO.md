@@ -32,6 +32,16 @@
   Check: log line, groups move alone, sample matches the real prompt, drag + save of each new sample, separator
   drag box position (guessed: sep y - 25, 40 high).
 
+- Vanilla compass (branch chat/vanilla-compass, UNTESTED): CompassStrip StripTexture (game strip
+  glow_hud_comp_direction_strip scrolled as 3 copies, _pd/_ox like letters), CenterX, MarkerPeopleSize/Y (MarkerSlot
+  sets per-kind size/y/_ox when a slot changes kind, from _ms#/_my#/_mo# on the compass rect), vanilla marker
+  pictures centred on their drawing (0.29 / 0.27 of the width - also moves EFT markers a little). Vanilla skin 1.3:
+  Fov 121.29, CenterX 146 (the bracket notch - guessed from the user's vanilla screenshot, a hostile tick under it),
+  markers 32 / people 16 at y 17. Quest / place icons sit higher than the game's (y 38, the game hangs them ~20 px
+  under the line) because the skin's compass is 26 px lower than the probe and they would leave the screen.
+  Check: strip scrolls the right way and N is north (compare a cardinal with the map), no seam at 360, CenterX,
+  people ticks touch the line, hostile red, editor live edit of CenterX / StripY / People size.
+
 ## Known problems
 - Real prompt with DIP off: the "E)" key label is missing. Not changed by the split; maybe Proton/Steam Input makes
   the game think a controller is connected (`_Has360Controller`) — check the controller button image too.
