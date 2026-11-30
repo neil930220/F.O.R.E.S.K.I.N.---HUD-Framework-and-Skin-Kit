@@ -341,15 +341,60 @@
 </template>
 
 <template name="template_info_seperator">
-	<image name="info_seperator">
+	<!-- HSF: a rect; the game still sets x, y, alpha and visible here. HSF_IS draws the game's line, HSF_ISC the
+	     skin's own picture (SepTexture in [Stock.Prompt]). Both take the prompt's colour and alpha, SepAlpha on top,
+	     and move with the info lines (InfoX / InfoY) plus SepX / SepY. -->
+	<rect name="info_seperator">
 		<filename> Interface\HUD\glow_hud_bottom_info_seperator_divider.dds </filename>
 		<texatlas> Interface\InterfaceShared.tai </texatlas>
 		<width>500</width>
 		<height>136</height>
 		<y>32</y>
-    <zoom>&scale;</zoom>
+		<zoom>&scale;</zoom>
+		<alpha> 255 </alpha>
 		<visible>&false;</visible>
-	</image>
+		<_cu> <copy src="io()" trait="_HSF+StkPrmColOn"/> </_cu>
+		<_pc>
+			<copy src="me()" trait="systemcolor"/>
+			<add>
+				<copy src="parent()" trait="systemcolor"/>
+				<onlyifnot src="me()" trait="systemcolor"/>
+			</add>
+		</_pc>
+		<_a> <copy src="me()" trait="alpha"/> <mul src="io()" trait="_HSF+StkPrmAlpha"/> <mul src="io()" trait="_HSF+StkPrmSepAlpha"/> </_a>
+		<_ox> <copy src="io()" trait="_HSF+StkPrmIX"/> <add src="io()" trait="_HSF+StkPrmSepX"/> </_ox>
+		<_oy> <copy src="io()" trait="_HSF+StkPrmIY"/> <add src="io()" trait="_HSF+StkPrmSepY"/> </_oy>
+		<_on> <copy src="parent()" trait="_HSFHide"/> <eq> 0 </eq> </_on>
+		<image name="HSF_IS">
+			<visible> <copy src="io()" trait="_HSF+StkPrmSepTexOn"/> <eq> 0 </eq> <and src="parent()" trait="_on"/> </visible>
+			<filename> <copy src="parent()" trait="filename"/> </filename>
+			<texatlas> <copy src="parent()" trait="texatlas"/> </texatlas>
+			<width> <copy src="parent()" trait="width"/> </width>
+			<height> <copy src="parent()" trait="height"/> </height>
+			<zoom> <copy src="parent()" trait="zoom"/> </zoom>
+			<x> <copy src="parent()" trait="_ox"/> </x>
+			<y> <copy src="parent()" trait="_oy"/> </y>
+			<systemcolor> <copy src="parent()" trait="_pc"/> <onlyifnot src="parent()" trait="_cu"/> </systemcolor>
+			<red> <copy src="io()" trait="_HSF+StkPrmR"/> </red>
+			<green> <copy src="io()" trait="_HSF+StkPrmG"/> </green>
+			<blue> <copy src="io()" trait="_HSF+StkPrmB"/> </blue>
+			<alpha> <copy src="parent()" trait="_a"/> </alpha>
+		</image>
+		<image name="HSF_ISC">
+			<visible> <copy src="io()" trait="_HSF+StkPrmSepTexOn"/> <and src="parent()" trait="_on"/> </visible>
+			<filename> <copy src="io()" trait="_HSF+StkPrmSepTex"/> </filename>
+			<width> <copy src="parent()" trait="width"/> </width>
+			<height> <copy src="parent()" trait="height"/> </height>
+			<zoom> <copy src="parent()" trait="zoom"/> </zoom>
+			<x> <copy src="parent()" trait="_ox"/> </x>
+			<y> <copy src="parent()" trait="_oy"/> </y>
+			<systemcolor> <copy src="parent()" trait="_pc"/> <onlyifnot src="parent()" trait="_cu"/> </systemcolor>
+			<red> <copy src="io()" trait="_HSF+StkPrmR"/> </red>
+			<green> <copy src="io()" trait="_HSF+StkPrmG"/> </green>
+			<blue> <copy src="io()" trait="_HSF+StkPrmB"/> </blue>
+			<alpha> <copy src="parent()" trait="_a"/> </alpha>
+		</image>
+	</rect>
 </template>
 
 <template name="template_hotkey_selector">

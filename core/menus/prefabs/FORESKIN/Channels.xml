@@ -149,6 +149,12 @@
 <_HSF+StkPrmAlpha> 1 </_HSF+StkPrmAlpha>
 <_HSF+StkPrmShadow> 0 </_HSF+StkPrmShadow>
 <_HSF+StkPrmIconsOff> 0 </_HSF+StkPrmIconsOff>
+<!-- the prompt's WG / VAL separator line ([Stock.Prompt] SepHide / SepAlpha / SepTexture / SepX / SepY) -->
+<_HSF+StkPrmSepAlpha> 1 </_HSF+StkPrmSepAlpha>
+<_HSF+StkPrmSepTexOn> 0 </_HSF+StkPrmSepTexOn>
+<_HSF+StkPrmSepTex></_HSF+StkPrmSepTex>
+<_HSF+StkPrmSepX> 0 </_HSF+StkPrmSepX>
+<_HSF+StkPrmSepY> 0 </_HSF+StkPrmSepY>
 <_HSF+StkMsgFontOn> 0 </_HSF+StkMsgFontOn>
 <_HSF+StkMsgFont> 7 </_HSF+StkMsgFont>
 <_HSF+StkMsgZoom> 100 </_HSF+StkMsgZoom>

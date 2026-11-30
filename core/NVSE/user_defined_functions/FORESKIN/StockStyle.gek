@@ -29,7 +29,8 @@ Begin Function {}
 	; Keys (all optional): Hide=1, X / Y (pixels at BaseHeight, the whole part), Font (VUI or 1..8, empty = the
 	; game's), Size (like a Text widget) or Zoom (percent), Color (r,g,b or @Palette, empty = the game's),
 	; Alpha (0..255), Shadow (pixels, text parts), Icons=0 (Messages), Texture (Crosshair, like an Icon widget),
-	; KeyX / KeyY, NameX / NameY, InfoX / InfoY (Prompt: its parts, on top of X / Y).
+	; KeyX / KeyY, NameX / NameY, InfoX / InfoY (Prompt: its parts, on top of X / Y), SepHide / SepAlpha /
+	; SepTexture / SepX / SepY (Prompt: the WG / VAL separator line).
 	Let sHSFV := GetINIString "General:Skin" "FORESKIN/FORESKIN"
 	If Eval (Sv_Length sHSFV) < 1
 		Let sHSFV := "Vanilla"
@@ -171,6 +172,40 @@ Begin Function {}
 				SetUIFloat (sHSFV + "Y") fHSFY
 				Let iHSFI += 1
 			Loop
+			; the WG / VAL separator line (template info_seperator): SepHide=1, SepAlpha (0..255, on top of Alpha),
+			; SepTexture (own picture, like an Icon widget), SepX / SepY (on top of InfoX / InfoY)
+			Let fHSFA := 255
+			Let sHSFV := GetINIString (sHSFSec + ":SepAlpha") (sHSFFile)
+			If Eval (Sv_Length sHSFV) > 0
+				Let fHSFA := ToNumber sHSFV
+			EndIf
+			Let sHSFV := GetINIString (sHSFSec + ":SepHide") (sHSFFile)
+			If Eval sHSFV == "1"
+				Let fHSFA := 0
+			EndIf
+			If fHSFA < 0
+				Let fHSFA := 0
+			ElseIf fHSFA > 255
+				Let fHSFA := 255
+			EndIf
+			Let fHSFA := fHSFA / 255
+			SetUIFloat (sHSFCh + "SepAlpha") fHSFA
+			Let fHSFX := GetINIFloat (sHSFSec + ":SepX") (sHSFFile)
+			Let fHSFY := GetINIFloat (sHSFSec + ":SepY") (sHSFFile)
+			Let fHSFX := fHSFX * fHSFSc
+			Let fHSFY := fHSFY * fHSFSc
+			SetUIFloat (sHSFCh + "SepX") fHSFX
+			SetUIFloat (sHSFCh + "SepY") fHSFY
+			Let fHSFOn := 0
+			Let sHSFV := GetINIString (sHSFSec + ":SepTexture") (sHSFFile)
+			If Eval (Sv_Length sHSFV) > 0
+				If Eval IsFormValid rHSFTexFn
+					Let sHSFPath := Call rHSFTexFn sHSFV sHSFFile
+					SetUIString (sHSFCh + "SepTex") (sHSFPath)
+					Let fHSFOn := 1
+				EndIf
+			EndIf
+			SetUIFloat (sHSFCh + "SepTexOn") fHSFOn
 		EndIf
 
 		; the crosshair's own picture
