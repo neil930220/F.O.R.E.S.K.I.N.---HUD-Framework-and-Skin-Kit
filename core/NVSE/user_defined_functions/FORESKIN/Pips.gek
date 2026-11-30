@@ -175,8 +175,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		If fHSFBlocks < 1
 			Let fHSFBlocks := 1
 		EndIf
-		If fHSFBlocks > 12
-			Let fHSFBlocks := 12
+		If fHSFBlocks > 60
+			Let fHSFBlocks := 60
 		EndIf
 		Let fHSFBlockW := (fHSFW - (fHSFBlocks - 1) * fHSFGap) / fHSFBlocks
 		Let fHSFPitch := fHSFBlockW + fHSFGap
@@ -236,15 +236,27 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		While iHSFI < fHSFBlocks
 			Let fHSFOff := iHSFI * fHSFPitch
 			Let fHSFRight := fHSFW - fHSFOff
+			; Reverse=1: the pips go out from the left, so the overlay starts at the left end
+			If fHSFRev == 1
+				Let fHSFRight := fHSFOff
+			EndIf
 			sHSFRaw = Sv_Construct "%z<max>0</max><min>1</min><mul src=%qme()%q trait=%q_ow%q/><sub src=%qme()%q trait=%q_of%q/>" sHSFOvVal
 			sHSFVis = Sv_Construct "<_ow>%g</_ow><_of>%g</_of><_om>%g</_om><_ob>%g</_ob><visible>%z<gt>0</gt></visible><width>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></width><height>%g</height><zoom>-1</zoom>" fHSFW fHSFOff fHSFOvMin fHSFBlockW sHSFRaw sHSFRaw fHSFPipH
 			If fHSFShadow > 0
 				sHSFXml = Sv_Construct "<image name=%qOS%g%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>%z<min>200</min></alpha>" iHSFI (aHSFOvCol[4]) (aHSFOvCol[3])
-				sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/><sub>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></sub></x><y>%g</y><depth>3</depth></image>" (fHSFRight + fHSFShadow) sHSFVis sHSFRaw fHSFShadow
+				If fHSFRev == 1
+					sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/></x><y>%g</y><depth>3</depth></image>" (fHSFRight + fHSFShadow) sHSFVis fHSFShadow
+				Else
+					sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/><sub>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></sub></x><y>%g</y><depth>3</depth></image>" (fHSFRight + fHSFShadow) sHSFVis sHSFRaw fHSFShadow
+				EndIf
 				InjectUIComponent (sHSFPath) "%z" sHSFXml
 			EndIf
 			sHSFXml = Sv_Construct "<image name=%qO%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" iHSFI sHSFOvTex (aHSFOvCol[4]) (aHSFOvCol[0]) (aHSFOvCol[1]) (aHSFOvCol[2]) (aHSFOvCol[3])
-			sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/><sub>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></sub></x><y>0</y><depth>4</depth></image>" fHSFRight sHSFVis sHSFRaw
+			If fHSFRev == 1
+				sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/></x><y>0</y><depth>4</depth></image>" fHSFRight sHSFVis
+			Else
+				sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/><sub>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></sub></x><y>0</y><depth>4</depth></image>" fHSFRight sHSFVis sHSFRaw
+			EndIf
 			InjectUIComponent (sHSFPath) "%z" sHSFXml
 			If iHSFI == 0
 				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first overlay block: %z" sHSFXml
