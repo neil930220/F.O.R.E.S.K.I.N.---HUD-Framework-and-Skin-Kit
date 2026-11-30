@@ -8,6 +8,8 @@
 set -e
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 BASE=$(cd "$REPO/.." && pwd)
+# the folder that holds game/ (the repo, or a worktree under FORESKIN-wt/)
+while [ ! -d "$BASE/game/mods" ] && [ "$BASE" != "/" ]; do BASE=$(dirname "$BASE"); done
 MODS="$BASE/game/mods"
 STAMP=$(date +%Y%m%d-%H%M%S)
 BAK="$BASE/HSF_dev_attic/incoming/deploy-$STAMP"
@@ -28,8 +30,8 @@ sync_dir() {
 }
 sync_dir "$REPO/core" "$MODS/FORESKIN (dev)"
 sync_dir "$REPO/eft" "$MODS/FORESKIN - EFT (dev)"
-C=$(cd "$REPO" && git rev-parse --short HEAD 2>/dev/null || echo "?")
-B=$(cd "$REPO" && git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
-D=$(cd "$REPO" && git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)
+C=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --short HEAD 2>/dev/null || echo "?")
+B=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
+D=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)
 echo "$STAMP  $B @ $C$D" >> "$BASE/HSF_dev_attic/DEPLOYED.txt"
 echo "deployed $B @ $C$D (logged in HSF_dev_attic/DEPLOYED.txt)"
