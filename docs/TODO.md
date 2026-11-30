@@ -12,8 +12,9 @@ Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
 ## Branches
 | Branch | Tip | State |
 |---|---|---|
-| `main` | 5f99ab4 | weapon-icons + rad-ap merged. **Behind the release**: fast-forward it (step 1 below) |
-| `chat/todo-1.0.1` | this commit | `chat/release-1.0.1` + this TODO. Fast-forward `main` here, then start new branches from `main` |
+| `main` | c4f2907 | = `chat/todo-1.0.1` (fast-forwarded by the user, 2026-11-30). Start new branches from `main` |
+| `chat/todo-1.0.1` | c4f2907 | merged into main (fast-forward) |
+| `chat/todo-update` | this commit | TODO updates after the release. Fast-forward `main` here |
 | `chat/release-1.0.1` | f821898 | 1.0.1 as published. In `chat/todo-1.0.1` |
 | `chat/weapon-icons` | c28f101 | merged into main |
 | `chat/rad-ap` | 44d213b | merged into main |
@@ -27,12 +28,11 @@ Git merge does not work in the sandbox (lock files, no unlink): merge file by fi
 `main` in `FORESKIN-source` also fails here (git must unlink files) - the user runs it in their own terminal.
 
 ## Next steps, in order
-1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/todo-1.0.1`.
+1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/todo-update`.
 2. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file).
 3. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
-4. Rename the EFT mod on Nexus to "F.O.R.E.S.K.I.N. - Escape From Tarkov Hud" (repo texts already use it; the shipped zips keep the old wording until the next release).
-5. Prompt roadmap step 2 (Medium), below.
-6. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the shipped DLL).
+4. Prompt roadmap step 2 (Medium), below.
+5. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the shipped DLL).
 
 ## Prompt roadmap ("more than Dynamic Interaction Prompts")
 Goal: the thing under the crosshair as data any widget can use, so skins can build their own prompt.
@@ -51,6 +51,11 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
    aside when DIP is installed.
 
 ## Tested in game — OK
+- chat/rad-ap: Vanilla AP shows ticks locked by RAD hunger/thirst/sleep as red ticks at the left end (user, 2026-11-30).
+- EFT widgets with `Immersive=0` are always shown: intended — the player decides per widget with the Immersive
+  setting (user, 2026-11-30).
+- Nexus: EFT mod renamed to "F.O.R.E.S.K.I.N. - Escape From Tarkov Hud" (user, 2026-11-30; shipped zips keep the
+  old wording until the next release).
 - Editor stock previews: quest list, subtitles + location (restored), hit indicator pulse, hotkey wheel, stock samples
   drag + snap with blue guide lines, guide lines setting (Centre / Thirds / ...).
 - Prompt split (KeyX/Y, NameX/Y, InfoX/Y), info row split (InfoLeft/InfoRight), separator follows InfoY + SepX/Y.
@@ -60,7 +65,6 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 - Second compass bug fixed (compass was built 18 times by the Loader).
 
 ## Deployed but not checked yet
-- chat/rad-ap: Vanilla AP shows ticks locked by RAD hunger/thirst/sleep as red ticks at the left end (Pips overlay with Reverse=1).
 - Tgt rows not seen: NEEDS A KEY / YOU HAVE THE KEY (key-only door), EMPTY (empty container), actor HP
   (TgtHPRatio), TgtScreenX/Y (point above the thing), Tgt widgets in the EFT skin.
 - Vanilla compass details: strip scrolls the right way / N is north, no seam at 360, CenterX 146 under the notch,
@@ -73,8 +77,8 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 ## Weapon icons (released in 1.0.1)
 - User tested the icons in game: works. Vanilla skin ships [WpnIcon] Enabled=1; EFT skin [WeaponIcon] above the ammo
   count, @Bone. Editor: no hover help for Source= (DLL).
-- TTW icons (`ttw/`, optional file): not seen in game yet. If not done yet: check TTW's rules on Fallout 3 derived
-  files.
+- TTW icons (`ttw/`, optional file): tested in game by the user (2026-11-30). If not done yet: check TTW's rules on
+  Fallout 3 derived files.
 
 ## Known problems / notes
 - Dynamic Interaction Prompts (now off in profile M) moves Info and its lines to x -5000: [Stock.Prompt] and the
@@ -89,7 +93,7 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
   index — leave it alone.
 
 ## Open questions for the user
-- EFT widgets with `Immersive=0`: always shown on purpose? (affects the EFT page wording)
+(none)
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
