@@ -854,3 +854,20 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - It is an image, so StockText.xml never moved it: with InfoY -100.5 the WG/VAL text went up and the line stayed.
 - Now a rect + child images (same trick as reticle_center); offsets/alpha/colour from io() channels
   (_HSF+StkPrm*, _HSF+StkPrmSep*) so it works even if the tile is not a direct child of Info. Untested in game.
+- Info row split (2026-11-30, chat/info-separator): from the old probe the Info tiles are
+  justify_center_text:0 [EMPTY] / :1 lock (y 65) / :2 name (y 2), justify_right_text:0 VAL value / :1 WG value,
+  justify_left_text:0 VAL / :1 WG (y 60), info_seperator:0 (no x trait, y 32, 500x136, zoom -1). Their x were all
+  -5000 (DIP), so the real x is unknown - StockTick now logs it ("prompt layout: ..."). The editor sample had the name
+  at y -23 (real: 2) and the info row as one centred string, which is why the user's dragged offsets looked
+  different in game.
+
+## Vanilla compass (2026-11-30, chat/vanilla-compass)
+- Game files (Fallout - Misc.bsa hudtemplates.xml, Textures2.bsa, copies in HSF_dev_attic/incoming/vcompass):
+  template_compass_window = image glow_hud_comp_direction_strip (atlas InterfaceShared, u 0..0.999 v 0..0.0615 =
+  1023x63 px), 345x64 at HitPoints (20,65). The strip is 1024 px = 360 deg, N centred at x 0, 128 px per 45 deg:
+  letter, thin double line, thick line from the 1/4 to the 3/4 tick, thin double line; line centre at row ~31.
+  Probe 2: compass_window has children compass_icon_group:0..2 (y 10, 30, 30). Icons 40x50 / npc tick 32x32,
+  pictures drawn in the top left of 64x64 / 32x32 textures (objective x 6-31 y 7-45, landmark x 9-28 y 7-22,
+  tick x 4-13 y 4-28). The bracket glow_hud_left_seperatorglow (256x128 in the atlas) has the notch at x ~82.
+- User screenshot of the game (1:1 strip scale): hostile tick red under the notch, touching the line from above;
+  quest arrow ~13x22 px, ~20 px under the line, at the left edge.

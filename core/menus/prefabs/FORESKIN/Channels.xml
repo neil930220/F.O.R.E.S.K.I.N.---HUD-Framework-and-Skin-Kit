@@ -257,6 +257,25 @@
 <_HSF+StkPrmNY> 0 </_HSF+StkPrmNY>
 <_HSF+StkPrmIX> 0 </_HSF+StkPrmIX>
 <_HSF+StkPrmIY> 0 </_HSF+StkPrmIY>
+<_HSF+StkPrmLX> 0 </_HSF+StkPrmLX>
+<_HSF+StkPrmLY> 0 </_HSF+StkPrmLY>
+<_HSF+StkPrmRX> 0 </_HSF+StkPrmRX>
+<_HSF+StkPrmRY> 0 </_HSF+StkPrmRY>
+<!-- where the game lays out the prompt inside Info (its own tile x / y), read by StockTick.gek when it sees the real
+     prompt, used by the editor's prompt sample (StockPreview.xml) and its drag boxes (EditPv.gek). The values here are
+     the game's, logged 2026-11-30 ("prompt layout: name 160,2 sep -999,32 left 10..135 right 165..290 row y 60"; the
+     separator has no x, drawn at 0): Nx/Ny name line (centre), Sx/Sy separator, Ll / Lv the left label (left edge)
+     and value (right edge), Rl / Rv the right ones, Row the info line's y. -->
+<_HSF+PrmLayNx> 160 </_HSF+PrmLayNx>
+<_HSF+PrmLayNy> 2 </_HSF+PrmLayNy>
+<_HSF+PrmLaySx> 0 </_HSF+PrmLaySx>
+<_HSF+PrmLaySy> 32 </_HSF+PrmLaySy>
+<_HSF+PrmLayLl> 10 </_HSF+PrmLayLl>
+<_HSF+PrmLayLv> 135 </_HSF+PrmLayLv>
+<_HSF+PrmLayRl> 165 </_HSF+PrmLayRl>
+<_HSF+PrmLayRv> 290 </_HSF+PrmLayRv>
+<_HSF+PrmLayRow> 60 </_HSF+PrmLayRow>
+<_HSF+PrmLaySeen> 0 </_HSF+PrmLaySeen>
 <_HSF+StkMsgX> 0 </_HSF+StkMsgX>
 <_HSF+StkMsgY> 0 </_HSF+StkMsgY>
 <_HSF+StkQstX> 0 </_HSF+StkQstX>

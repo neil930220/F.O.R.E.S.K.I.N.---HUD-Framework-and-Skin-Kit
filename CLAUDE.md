@@ -82,6 +82,10 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
 ## Script (.gek, NVSE UDF) rules learned the hard way
 - `Sv_Destruct` takes at most 9 names. Avoid `|| Eval`. No negative literals as arguments: write `(0 - n)`.
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
+- No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
+  "Failed to precompile").
+- Never let a `While` run zero times in a widget script (called from the Loader's `ForEach`): the Loader then built
+  the same widget again and again (18 compasses). Wrap such a loop in `If count > 0`.
 - String slices `s[a:b]` are inclusive. `GetTimePlayed 0` returns **milliseconds**.
 - `name:index` paths work in GetUIFloat/GetUIString (index = creation order).
 - `Immersive=0` makes a widget always shown and ignores ShowWhen.

@@ -64,7 +64,9 @@
 		<string></string>
 		<alpha> 255 </alpha>
 		<brightness> 255 </brightness>
-		<!-- HSF: a rect; FORESKIN\StockText.xml draws the string (HSF_T) and gives the rect its size -->
+		<!-- HSF: a rect; FORESKIN\StockText.xml draws the string (HSF_T) and gives the rect its size. _hg: the prompt's
+		     info group (1 left / WG, 2 right / VAL), written by StockTick.gek -->
+		<_hg> 0 </_hg>
 		<width> <copy src="child(HSF_T)" trait="width"/> </width>
 		<height> <copy src="child(HSF_T)" trait="height"/> </height>
 		<include src="FORESKIN\StockText.xml"/>
@@ -80,6 +82,7 @@
 		<visible>&false;</visible>
 		<locus> &true; </locus>
 		<string></string>
+		<_hg> 0 </_hg>
 		<brightness> 255 </brightness>
 		<width> <copy src="child(HSF_T)" trait="width"/> </width>
 		<height> <copy src="child(HSF_T)" trait="height"/> </height>
@@ -421,6 +424,8 @@
 </template>
 
 <template name="template_compass_window">
+	<!-- HSF: the game's own compass (HitPoints is FORESKIN's - _HSFHide 1). The game still turns it on, so it is kept
+	     off the screen and transparent; its icons are children and go with it. Skins draw a CompassStrip instead. -->
 	<image name="compass_window">
 		<filename> Interface\HUD\glow_hud_comp_direction_strip.dds </filename>
 		<texatlas> Interface\InterfaceShared.tai </texatlas>
@@ -430,7 +435,8 @@
     <depth>1</depth>
 		<visible>&false;</visible>
 		<zoom> 100 </zoom>
-		<x>20</x>
+		<alpha> 0 </alpha>
+		<x> -5000 </x>
 		<y>65</y>
 	</image>
 </template>

@@ -73,6 +73,19 @@ String_Var sHSFTh
 String_Var sHSFMr
 String_Var sHSFMg
 String_Var sHSFMb
+Float fHSFCx
+Ref rHSFTexFn
+String_Var sHSFStrip
+String_Var sHSFStAtl
+Int iHSFStrip
+Float fHSFStY
+Float fHSFStH
+Float fHSFStW
+Array_Var aHSFStCol
+Float fHSFS1
+Float fHSFY1
+Float fHSFC0
+Float fHSFC1
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	Let iHSFOk := 1
@@ -153,6 +166,36 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
+	; CenterX= where the heading sits (pixels from the left, empty = the middle). StripTexture= one picture for 360
+	; degrees (bearing 0 at its left edge, like the game's glow_hud_comp_direction_strip) drawn instead of the line,
+	; caps, ticks and letters; StripAtlas=, StripY=, StripHeight= (empty = Height), StripColor=.
+	Let fHSFCx := fHSFW / 2
+	Let sHSFText := GetINIString (sHSFName + ":CenterX") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let fHSFCx := ToNumber sHSFText
+		Let fHSFCx := fHSFCx * fHSFScale
+	EndIf
+	Let iHSFStrip := 0
+	Let sHSFStAtl := ""
+	Let sHSFStrip := GetINIString (sHSFName + ":StripTexture") (sHSFFile)
+	If Eval (Sv_Length sHSFStrip) > 0
+		Let iHSFStrip := 1
+		rHSFTexFn = CompileScript "FORESKIN\Tex.gek"
+		Let sHSFStrip := Call rHSFTexFn sHSFStrip sHSFFile
+		Let sHSFText := GetINIString (sHSFName + ":StripAtlas") (sHSFFile)
+		If Eval (Sv_Length sHSFText) > 0
+			Let sHSFStAtl := "<texatlas>" + sHSFText + "</texatlas>"
+		EndIf
+	EndIf
+	Let fHSFStY := GetINIFloat (sHSFName + ":StripY") (sHSFFile)
+	Let fHSFStY := fHSFStY * fHSFScale
+	Let fHSFStH := GetINIFloat (sHSFName + ":StripHeight") (sHSFFile)
+	Let fHSFStH := fHSFStH * fHSFScale
+	If fHSFStH <= 0
+		Let fHSFStH := fHSFH
+	EndIf
+	Let fHSFStW := 360 * fHSFPerDeg
+
 	If iHSFOk == 1
 		Let sHSFText := GetINIString (sHSFName + ":TickColor") (sHSFFile)
 		Let iHSFLen := Sv_Length sHSFText
@@ -185,12 +228,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	If iHSFOk == 1
 		sHSFXml += Sv_Construct "<clipwindow>1</clipwindow><_mn>0</_mn><_md>0</_md><_dg>0</_dg><_mt>.</_mt>"
+		sHSFXml += Sv_Construct "<_ms0>0</_ms0><_my0>0</_my0><_mo0>0</_mo0><_ms1>0</_ms1><_my1>0</_my1><_mo1>0</_mo1>"
 		Let sHSFText := GetINIString (sHSFName + ":LineColor") (sHSFFile)
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
 		EndIf
-		If fHSFLineW > 0
+		If fHSFLineW > 0 && iHSFStrip == 0
 			If fHSFSh > 0
 				Let sHSFPiece := Call rHSFLayerFn "0,0,0,200" sHSFFile "LineS" "FORESKIN\white.dds" 0 (fHSFLineY - fHSFSh) fHSFW (fHSFLineW + 2 * fHSFSh) 1 0
 				Let sHSFXml += sHSFPiece
@@ -199,7 +243,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Let sHSFXml += sHSFPiece
 			Call rHSFRegFn sHSFName "Line" 1 "c" "12" "LineColor" "all" "255,255,255"
 		EndIf
-		If fHSFCap > 0 && fHSFLineW > 0
+		If fHSFCap > 0 && fHSFLineW > 0 && iHSFStrip == 0
 			If fHSFSh > 0
 				Let sHSFPiece := Call rHSFLayerFn "0,0,0,200" sHSFFile "CapLS" "FORESKIN\white.dds" 0 (fHSFLineY - fHSFCap - fHSFSh) (fHSFLineW + fHSFSh) (fHSFCap + fHSFSh) 1 0
 				Let sHSFXml += sHSFPiece
@@ -218,6 +262,31 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
 
+		; the strip picture: three copies 360 degrees apart, the middle one with bearing 0 at the centre when the
+		; heading is 0; x = centre - heading * px per degree + copy * strip width (live: _pd / _ox, Layout.gek)
+		If iHSFStrip == 1
+			Let sHSFText := GetINIString (sHSFName + ":StripColor") (sHSFFile)
+			If Eval (Sv_Length sHSFText) < 1
+				Let sHSFText := "255,255,255"
+			EndIf
+			Let aHSFStCol := Call rHSFColorFn sHSFText sHSFFile "c"
+			If Eval (Ar_Size aHSFStCol) == 5
+				Let iHSFI := 0
+				While iHSFI < 3
+					sHSFXml = Sv_Construct "<image name=%qS%g%q><_pd>%g</_pd><_ox>%g</_ox>" iHSFI fHSFPerDeg (fHSFCx + (iHSFI - 1) * fHSFStW)
+					sHSFXml += Sv_Construct "<x><copy src=%qio()%q trait=%q_HSF+PlayerHeading%q/><mul>-1</mul><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x>"
+					sHSFXml += Sv_Construct "<y>%g</y><width>%g</width><height>%g</height><filename>%z</filename>%z<zoom>-1</zoom><depth>2</depth><clips>1</clips>" fHSFStY fHSFStW fHSFStH sHSFStrip sHSFStAtl
+					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha></image>" (aHSFStCol[4]) (aHSFStCol[0]) (aHSFStCol[1]) (aHSFStCol[2]) (aHSFStCol[3])
+					InjectUIComponent (sHSFPath) "%z" sHSFXml
+					Let iHSFI += 1
+				Loop
+				Call rHSFRegFn sHSFName "S#" 3 "c" "12" "StripColor" "all" "255,255,255"
+				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  strip: %z" sHSFXml
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] StripColor cannot be read - no strip" sHSFName
+			EndIf
+		EndIf
+
 		Let sHSFText := GetINIString (sHSFName + ":Letters") (sHSFFile)
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
@@ -225,45 +294,54 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		Let aHSFLetters := Sv_Split (sHSFText) ", "
 		Let iHSFCount := Ar_Size aHSFLetters
-		Let fHSFStep := 360 / iHSFCount
-		Let iHSFI := 0
-		While iHSFI < iHSFCount
-			Let fHSFBear := iHSFI * fHSFStep
-			Let sHSFLetter := aHSFLetters[iHSFI]
-			sHSFPos = Sv_Construct "<_d><copy>%g</copy><sub src=%qio()%q trait=%q_HSF+PlayerHeading%q/></_d>" fHSFBear
-			sHSFPos += Sv_Construct "<_w><copy src=%qme()%q trait=%q_d%q/><add><copy src=%qme()%q trait=%q_d%q/><lt>-180</lt><mul>360</mul></add>"
-			sHSFPos += Sv_Construct "<sub><copy src=%qme()%q trait=%q_d%q/><gt>180</gt><mul>360</mul></sub></_w>"
-			If fHSFTickW > 0 && fHSFTickH > 0
-				If fHSFSh > 0
-					sHSFXml = Sv_Construct "<image name=%qKS%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x>" iHSFI sHSFPos fHSFPerDeg (fHSFW / 2 - fHSFTickW / 2 - fHSFSh)
-					sHSFXml += Sv_Construct "<y>%g</y><width>%g</width><height>%g</height><filename>FORESKIN\white.dds</filename><zoom>-1</zoom><depth>3</depth><clips>1</clips>" (fHSFLineY + fHSFLineW) (fHSFTickW + 2 * fHSFSh) (fHSFTickH + 2 * fHSFSh)
-					sHSFXml += Sv_Construct "<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha><copy>200</copy>%z</alpha></image>" sHSFFm
+		If iHSFStrip == 1
+			Let iHSFCount := 0
+		EndIf
+		Let fHSFStep := 360 / (Ar_Size aHSFLetters)
+		; a While that runs zero times inside a function called from the Loader's ForEach made the Loader build
+		; this widget again (18 compasses, 2026-11-30) - with a strip there are no letters, so the loop is skipped
+		If iHSFCount > 0
+			Let iHSFI := 0
+			While iHSFI < iHSFCount
+				Let fHSFBear := iHSFI * fHSFStep
+				Let sHSFLetter := aHSFLetters[iHSFI]
+				sHSFPos = Sv_Construct "<_d><copy>%g</copy><sub src=%qio()%q trait=%q_HSF+PlayerHeading%q/></_d>" fHSFBear
+				sHSFPos += Sv_Construct "<_w><copy src=%qme()%q trait=%q_d%q/><add><copy src=%qme()%q trait=%q_d%q/><lt>-180</lt><mul>360</mul></add>"
+				sHSFPos += Sv_Construct "<sub><copy src=%qme()%q trait=%q_d%q/><gt>180</gt><mul>360</mul></sub></_w>"
+				If fHSFTickW > 0 && fHSFTickH > 0
+					If fHSFSh > 0
+						sHSFXml = Sv_Construct "<image name=%qKS%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x>" iHSFI sHSFPos fHSFPerDeg (fHSFCx - fHSFTickW / 2 - fHSFSh)
+						sHSFXml += Sv_Construct "<y>%g</y><width>%g</width><height>%g</height><filename>FORESKIN\white.dds</filename><zoom>-1</zoom><depth>3</depth><clips>1</clips>" (fHSFLineY + fHSFLineW) (fHSFTickW + 2 * fHSFSh) (fHSFTickH + 2 * fHSFSh)
+						sHSFXml += Sv_Construct "<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha><copy>200</copy>%z</alpha></image>" sHSFFm
+						InjectUIComponent (sHSFPath) "%z" sHSFXml
+					EndIf
+					sHSFXml = Sv_Construct "<image name=%qK%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x>" iHSFI sHSFPos fHSFPerDeg (fHSFCx - fHSFTickW / 2)
+					sHSFXml += Sv_Construct "<y>%g</y><width>%g</width><height>%g</height><filename>FORESKIN\white.dds</filename><zoom>-1</zoom><depth>4</depth><clips>1</clips>" (fHSFLineY + fHSFLineW) fHSFTickW fHSFTickH
+					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha></image>" (aHSFTickCol[4]) (aHSFTickCol[0]) (aHSFTickCol[1]) (aHSFTickCol[2]) (aHSFTickCol[3])
 					InjectUIComponent (sHSFPath) "%z" sHSFXml
 				EndIf
-				sHSFXml = Sv_Construct "<image name=%qK%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x>" iHSFI sHSFPos fHSFPerDeg (fHSFW / 2 - fHSFTickW / 2)
-				sHSFXml += Sv_Construct "<y>%g</y><width>%g</width><height>%g</height><filename>FORESKIN\white.dds</filename><zoom>-1</zoom><depth>4</depth><clips>1</clips>" (fHSFLineY + fHSFLineW) fHSFTickW fHSFTickH
-				sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha></image>" (aHSFTickCol[4]) (aHSFTickCol[0]) (aHSFTickCol[1]) (aHSFTickCol[2]) (aHSFTickCol[3])
+				If fHSFSh > 0
+					sHSFXml = Sv_Construct "<text name=%qLS%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/><sub><copy src=%qme()%q trait=%qwidth%q/><div>2</div></sub></x>" iHSFI sHSFPos fHSFPerDeg (fHSFCx + fHSFSh)
+					sHSFXml += Sv_Construct "<y>%g</y><depth>5</depth><clips>1</clips><justify>1</justify>%z<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha><copy>220</copy>%z</alpha>" (fHSFLetY + fHSFSh) sHSFFontXml sHSFFm
+					sHSFXml += Sv_Construct "<string>%z</string><zoom>%g</zoom></text>" sHSFLetter fHSFZoom
+					InjectUIComponent (sHSFPath) "%z" sHSFXml
+				EndIf
+				sHSFXml = Sv_Construct "<text name=%qL%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/><sub><copy src=%qme()%q trait=%qwidth%q/><div>2</div></sub></x>" iHSFI sHSFPos fHSFPerDeg (fHSFCx)
+				sHSFXml += Sv_Construct "<y>%g</y><depth>6</depth><clips>1</clips><justify>1</justify>%z%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue>" fHSFLetY sHSFFontXml (aHSFLetCol[4]) (aHSFLetCol[0]) (aHSFLetCol[1]) (aHSFLetCol[2])
+				sHSFXml += Sv_Construct "<alpha>%z</alpha><string>%z</string><zoom>%g</zoom></text>" (aHSFLetCol[3]) sHSFLetter fHSFZoom
 				InjectUIComponent (sHSFPath) "%z" sHSFXml
-			EndIf
-			If fHSFSh > 0
-				sHSFXml = Sv_Construct "<text name=%qLS%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/><sub><copy src=%qme()%q trait=%qwidth%q/><div>2</div></sub></x>" iHSFI sHSFPos fHSFPerDeg (fHSFW / 2 + fHSFSh)
-				sHSFXml += Sv_Construct "<y>%g</y><depth>5</depth><clips>1</clips><justify>1</justify>%z<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha><copy>220</copy>%z</alpha>" (fHSFLetY + fHSFSh) sHSFFontXml sHSFFm
-				sHSFXml += Sv_Construct "<string>%z</string><zoom>%g</zoom></text>" sHSFLetter fHSFZoom
-				InjectUIComponent (sHSFPath) "%z" sHSFXml
-			EndIf
-			sHSFXml = Sv_Construct "<text name=%qL%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/><sub><copy src=%qme()%q trait=%qwidth%q/><div>2</div></sub></x>" iHSFI sHSFPos fHSFPerDeg (fHSFW / 2)
-			sHSFXml += Sv_Construct "<y>%g</y><depth>6</depth><clips>1</clips><justify>1</justify>%z%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue>" fHSFLetY sHSFFontXml (aHSFLetCol[4]) (aHSFLetCol[0]) (aHSFLetCol[1]) (aHSFLetCol[2])
-			sHSFXml += Sv_Construct "<alpha>%z</alpha><string>%z</string><zoom>%g</zoom></text>" (aHSFLetCol[3]) sHSFLetter fHSFZoom
-			InjectUIComponent (sHSFPath) "%z" sHSFXml
-			If iHSFI == 0
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first letter: %z" sHSFXml
-			EndIf
-			Let iHSFI += 1
-		Loop
-		If fHSFTickW > 0 && fHSFTickH > 0
+				If iHSFI == 0
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first letter: %z" sHSFXml
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+		If fHSFTickW > 0 && fHSFTickH > 0 && iHSFCount > 0
 			Call rHSFRegFn sHSFName "K#" iHSFCount "c" "12" "TickColor" "all" "255,255,255"
 		EndIf
-		Call rHSFRegFn sHSFName "L#" iHSFCount "c" "12" "LetterColor" "all" "255,255,255"
+		If iHSFCount > 0
+			Call rHSFRegFn sHSFName "L#" iHSFCount "c" "12" "LetterColor" "all" "255,255,255"
+		EndIf
 		Let iHSFMade := 1
 	EndIf
 
@@ -279,6 +357,19 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let fHSFMkSize := fHSFMkSize * fHSFScale
 		Let fHSFMkY := GetINIFloat (sHSFName + ":MarkerY") (sHSFFile)
 		Let fHSFMkY := fHSFMkY * fHSFScale
+		; people (kind 1) may have their own MarkerPeopleSize= / MarkerPeopleY= (empty = as the others)
+		Let fHSFS1 := fHSFMkSize
+		Let sHSFText := GetINIString (sHSFName + ":MarkerPeopleSize") (sHSFFile)
+		If Eval (Sv_Length sHSFText) > 0
+			Let fHSFS1 := ToNumber sHSFText
+			Let fHSFS1 := fHSFS1 * fHSFScale
+		EndIf
+		Let fHSFY1 := fHSFMkY
+		Let sHSFText := GetINIString (sHSFName + ":MarkerPeopleY") (sHSFFile)
+		If Eval (Sv_Length sHSFText) > 0
+			Let fHSFY1 := ToNumber sHSFText
+			Let fHSFY1 := fHSFY1 * fHSFScale
+		EndIf
 		Let sHSFText := GetINIString (sHSFName + ":MarkerColor") (sHSFFile)
 		Let aHSFMkBase := Sv_Split (sHSFText) ", "
 		Let sHSFText := GetINIString (sHSFName + ":MarkerHostileColor") (sHSFFile)
@@ -416,7 +507,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let sHSFMkAtl := ""
 		Let sHSFText := GetINIString (sHSFName + ":MarkerTextures") (sHSFFile)
 		Let iHSFLen := Sv_Length sHSFText
+		; the part of the picture that is centred on the bearing: the middle, or for the game's pictures (drawn in their
+		; top left) the middle of the drawing - 0.29 of the width for places / quest, 0.27 for the people tick
+		Let fHSFC0 := 0.5
+		Let fHSFC1 := 0.5
 		If Eval sHSFText == "vanilla"
+			Let fHSFC0 := 0.29
+			Let fHSFC1 := 0.27
 			; the game's own compass pictures (atlas): MarkerTick picks them by kind, "@" marks it
 			Let sHSFMkTex := "@"
 			Let sHSFMkFirst := "Interface\HUD\glow_hud_compass_landmark.dds"
@@ -435,8 +532,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFPos = Sv_Construct "<_d><copy src=%qme()%q trait=%q_b%q/><sub src=%qio()%q trait=%q_HSF+PlayerHeading%q/></_d>"
 			sHSFPos += Sv_Construct "<_w><copy src=%qme()%q trait=%q_d%q/><add><copy src=%qme()%q trait=%q_d%q/><lt>-180</lt><mul>360</mul></add>"
 			sHSFPos += Sv_Construct "<sub><copy src=%qme()%q trait=%q_d%q/><gt>180</gt><mul>360</mul></sub></_w>"
-			sHSFXml = Sv_Construct "<image name=%qM%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_v>0</_v><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
-			sHSFXml += Sv_Construct "<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y>%g</y><width>%g</width><height>%g</height>" fHSFPerDeg (fHSFW / 2 - fHSFMkSize / 2) fHSFMkY fHSFMkSize fHSFMkSize
+			sHSFXml = Sv_Construct "<image name=%qM%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_p>0</_p><_v>0</_v><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
+			sHSFXml += Sv_Construct "<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y>%g</y><width>%g</width><height>%g</height>" fHSFPerDeg (fHSFCx - fHSFMkSize * fHSFC0) fHSFMkY fHSFMkSize fHSFMkSize
 			sHSFXml += Sv_Construct "<zoom>-1</zoom><clips>1</clips><depth>8</depth><filename>%z</filename>%z<systemcolor>0</systemcolor><alpha><copy>255</copy>%z</alpha>" sHSFMkFirst sHSFMkAtl sHSFFm
 			sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue></image>" sHSFMr sHSFMg sHSFMb
 			InjectUIComponent (sHSFPath) "%z" sHSFXml
@@ -445,7 +542,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			EndIf
 			If fHSFDs > 0
 				sHSFXml = Sv_Construct "<text name=%qD%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_v>0</_v><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
-				sHSFXml += Sv_Construct "<_r>0</_r><_pd>%g</_pd><_ox>%g</_ox><_rh>%g</_rh><_oy>%g</_oy><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y><copy src=%qme()%q trait=%q_r%q/><mul src=%qme()%q trait=%q_rh%q/><add src=%qme()%q trait=%q_oy%q/></y>" fHSFPerDeg (fHSFW / 2 - fHSFMkSize / 2 + fHSFDx) (fHSFDs * fHSFScale * 1.15) (fHSFMkY + fHSFDy)
+				sHSFXml += Sv_Construct "<_r>0</_r><_pd>%g</_pd><_ox>%g</_ox><_rh>%g</_rh><_oy>%g</_oy><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y><copy src=%qme()%q trait=%q_r%q/><mul src=%qme()%q trait=%q_rh%q/><add src=%qme()%q trait=%q_oy%q/></y>" fHSFPerDeg (fHSFCx - fHSFMkSize / 2 + fHSFDx) (fHSFDs * fHSFScale * 1.15) (fHSFMkY + fHSFDy)
 				sHSFXml += Sv_Construct "<depth>9</depth><clips>1</clips><justify>1</justify>%z" sHSFFontXml
 				sHSFXml += Sv_Construct "<systemcolor>0</systemcolor><alpha><copy>255</copy>%z</alpha><string></string><zoom>%g</zoom>" sHSFFm fHSFDz
 				sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue></text>" sHSFMr sHSFMg sHSFMb
@@ -454,6 +551,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Let iHSFI += 1
 		Loop
 		SetUIFloat (sHSFPath + "/_mn") fHSFMk
+		; per kind size / y / x offset, read by MarkerSlot.gek when a slot changes kind (Layout.gek keeps them live)
+		SetUIFloat (sHSFPath + "/_ms0") fHSFMkSize
+		SetUIFloat (sHSFPath + "/_my0") fHSFMkY
+		SetUIFloat (sHSFPath + "/_mo0") (fHSFCx - fHSFMkSize * fHSFC0)
+		SetUIFloat (sHSFPath + "/_ms1") fHSFS1
+		SetUIFloat (sHSFPath + "/_my1") fHSFY1
+		SetUIFloat (sHSFPath + "/_mo1") (fHSFCx - fHSFS1 * fHSFC1)
 		SetUIFloat (sHSFPath + "/_md") fHSFDs
 		Let fHSFDx := GetINIFloat (sHSFName + ":DistanceSpacing") (sHSFFile)
 		If fHSFDx < 1
@@ -472,5 +576,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	Sv_Destruct sHSFText, sHSFXml, sHSFPiece, sHSFPath, sHSFFontXml, sHSFPos
 	Sv_Destruct sHSFLetter, sHSFMkTex, sHSFFm, sHSFFade, sHSFMkFirst, sHSFMkAtl
 	Sv_Destruct sHSFTb, sHSFTq, sHSFTh, sHSFMr, sHSFMg, sHSFMb
+	Sv_Destruct sHSFStrip, sHSFStAtl
 
 End

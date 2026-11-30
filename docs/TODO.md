@@ -21,7 +21,32 @@
   SepX/SepY (on top of InfoX/InfoY - before this the line stayed put when InfoY moved the WG/VAL text), SepTexture;
   colour/alpha follow the prompt. Editor 1.0.1-dev: Stock HUD > Prompt has the separator fields. Check: line
   still drawn with Hide off, follows InfoY in the EFT dev skin (InfoY -100.5), SepHide=1, colour = @Bone,
-  weapons (DAM / WG / VAL, more than one separator?). Editor sample has no separator yet.
+  weapons (DAM / WG / VAL, more than one separator?).
+- Prompt info row split (same branch, UNTESTED): `[Stock.Prompt]` InfoLeftX/Y (WG label+value), InfoRightX/Y (VAL),
+  on top of InfoX/Y. StockTick.gek tags justify_left_text:0/1 and justify_right_text:0/1 with `_hg` 1 / 2 by
+  comparing their x (smaller x = left); StockText.xml adds the container's _plx/_ply or _prx/_pry. StockTick also
+  copies the real layout (name, separator, label/value x, row y) into `_HSF+PrmLay*` and logs "prompt layout: ..."
+  - read that line from FORESKIN.log after the first test and put the numbers in Channels.xml as defaults.
+  Editor sample now = the real layout (name y 2 like the game, not -23; separator image; WG / VAL as 4 tiles);
+  new drag samples "Prompt: info row / separator / info left / info right" (EditPv 7..12, DLL kPartX/Y).
+  Check: log line, groups move alone, sample matches the real prompt, drag + save of each new sample, separator
+  drag box position (guessed: sep y - 25, 40 high).
+
+- Vanilla compass (branch chat/vanilla-compass, UNTESTED): CompassStrip StripTexture (game strip
+  glow_hud_comp_direction_strip scrolled as 3 copies, _pd/_ox like letters), CenterX, MarkerPeopleSize/Y (MarkerSlot
+  sets per-kind size/y/_ox when a slot changes kind, from _ms#/_my#/_mo# on the compass rect), vanilla marker
+  pictures centred on their drawing (0.29 / 0.27 of the width - also moves EFT markers a little). Vanilla skin 1.3:
+  Fov 121.29, CenterX 146 (the bracket notch - guessed from the user's vanilla screenshot, a hostile tick under it),
+  markers 32 / people 16 at y 17. Quest / place icons sit higher than the game's (y 38, the game hangs them ~20 px
+  under the line) because the skin's compass is 26 px lower than the probe and they would leave the screen.
+  Check: strip scrolls the right way and N is north (compare a cardinal with the map), no seam at 360, CenterX,
+  people ticks touch the line, hostile red, editor live edit of CenterX / StripY / People size.
+- Second compass on screen (user 21:28 / 21:36): NOT the game's - Generated/skin.xml showed HSF_Compass built 18-19
+  times in one load (a zero-run letters While inside Compass.gek, called from the Loader's ForEach); the editor drag
+  moved one copy, the rest stayed. Fixed with If iHSFCount > 0. The probe added to StockTick had a ';' in a string
+  and broke its compile (stock parts did not move in that session) - removed. template_compass_window x -5000 /
+  alpha 0 kept (harmless). DxTarget.gek (chat/prompt-target)
+  floods nvse.log with GetBaseObject / GetPos errors on an invalid ref - tell that chat.
 
 ## Known problems
 - Real prompt with DIP off: the "E)" key label is missing. Not changed by the split; maybe Proton/Steam Input makes
