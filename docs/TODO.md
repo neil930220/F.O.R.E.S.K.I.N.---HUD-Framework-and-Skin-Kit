@@ -50,7 +50,9 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      seen right: Item, Container, LoadDoor, Terminal, Person, Merchant, Water, Furniture, Activator. Not seen yet:
      plain Door, Book, Corpse, Creature, Bed, the benches, Radio, Casino). Open: GetUIString of _HSF+TgtPrmName /
      TgtName reads empty in StockTick (probe names blank) - check {TgtPrmName} in a Text widget.
-   - **Prompt types — step B written 2026-12-01, NOT tested**: editor DLL drop-down (Stock HUD page + a box beside the
+   - **Prompt types — step B TESTED OK 2026-12-01** (user: looks good; drags saved to [Stock.Prompt.Bed] / LoadDoor /
+     Door, Default still to [Stock.Prompt], no FORESKIN errors in nvse.log). The one-off "sample probe" never logged
+     (StockTick condition?) - ask the user if the sample values show now, then remove that block. Was: editor DLL drop-down (Stock HUD page + a box beside the
      prompt sample), per-type sample strings / info row (_row), drags + numbers to [Stock.Prompt.<Type>] (grey =
      inherited, "reset" drops the own key), TgtPrmSet (editor Default = [Stock.Prompt] set on an item sample).
      Sample WG / VAL labels were swapped against the game (probe: left group = VAL, right = WG) - fixed in the
