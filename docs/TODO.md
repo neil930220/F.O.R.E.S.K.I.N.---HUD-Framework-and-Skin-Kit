@@ -51,6 +51,13 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      seen right: Item, Container, LoadDoor, Terminal, Person, Merchant, Water, Furniture, Activator. Not seen yet:
      plain Door, Book, Corpse, Creature, Bed, the benches, Radio, Casino). Open: GetUIString of _HSF+TgtPrmName /
      TgtName reads empty in StockTick (probe names blank) - check {TgtPrmName} in a Text widget.
+   - **Per-type layouts in both shipped skins (2026-12-01, user asked; NOT checked in game for Vanilla)**:
+     tools/skin_prompt_types.py. EFT dev: the 9 untuned types filled (Furniture <- Bed; Workbench, Reloading,
+     Chemistry, Cooking, Activator, Radio, Casino, Other <- Person; prompt keys + Tgt widget moves), then every
+     [Stock.Prompt*] and [Tgt*] section copied into the repo EFT skin. Vanilla (dev + repo): each type = Vanilla's
+     [Stock.Prompt] + (EFT type - EFT Default) * 960/1440; Tgt widget moves = EFT's * 960/1440. Not taken over:
+     EFT [Stock.Prompt.Water] Hide=1 (came from a test snippet - ask the user), and the EFT dev's other changes
+     (Sneak X=-929, Subtitles Y, XPBar / XPLevelUp Y, XP* Enabled=1) - ask before shipping them.
    - **2026-12-01: no type inherits another any more** (user: changing Container moved Corpse) - StockStyle aHSFPar,
      Frame aHSFTwP, editor kPrmParent all 0 (= Default). The arrays stay, in case a parent chain is wanted again.
    - **Prompt icons (2026-12-01)**: the user drew them himself (Gemini, 4 x 2 sheets in HSF_dev_attic/incoming/icons,
