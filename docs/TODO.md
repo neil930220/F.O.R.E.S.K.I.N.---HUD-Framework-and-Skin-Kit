@@ -55,9 +55,9 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      tools/skin_prompt_types.py. EFT dev: the 9 untuned types filled (Furniture <- Bed; Workbench, Reloading,
      Chemistry, Cooking, Activator, Radio, Casino, Other <- Person; prompt keys + Tgt widget moves), then every
      [Stock.Prompt*] and [Tgt*] section copied into the repo EFT skin. Vanilla (dev + repo): each type = Vanilla's
-     [Stock.Prompt] + (EFT type - EFT Default) * 960/1440; Tgt widget moves = EFT's * 960/1440. Not taken over:
-     EFT [Stock.Prompt.Water] Hide=1 (came from a test snippet - ask the user), and the EFT dev's other changes
-     (Sneak X=-929, Subtitles Y, XPBar / XPLevelUp Y, XP* Enabled=1) - ask before shipping them.
+     [Stock.Prompt] + (EFT type - EFT Default) * 960/1440; Tgt widget moves = EFT's * 960/1440. User decided:
+     EFT [Stock.Prompt.Water] Hide=1 removed (dev + repo); the EFT dev's other changes (Sneak X=-929, Subtitles Y,
+     XPBar / XPLevelUp Y, XP* Enabled=1) kept and copied into the repo EFT skin - repo EFT = dev EFT now.
    - **2026-12-01: no type inherits another any more** (user: changing Container moved Corpse) - StockStyle aHSFPar,
      Frame aHSFTwP, editor kPrmParent all 0 (= Default). The arrays stay, in case a parent chain is wanted again.
    - **Prompt icons (2026-12-01)**: the user drew them himself (Gemini, 4 x 2 sheets in HSF_dev_attic/incoming/icons,
