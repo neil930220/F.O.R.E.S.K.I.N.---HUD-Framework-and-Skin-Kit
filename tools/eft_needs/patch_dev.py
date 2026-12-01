@@ -16,7 +16,9 @@ U = 'NVSE/user_defined_functions/FORESKIN/'
 # 1. DxNeeds (+Alt): the dev copy must still be the one this branch started from, else stop
 for f in ['DxNeeds.gek', 'DxNeedsAlt.gek']:
     d = os.path.join(CORE, U, f); s = rd(d)
-    if 'HcWaterLeft' not in s:
+    if 'HcWaterLeft' in s and 'SysHcWm' not in s:
+        bak(d); shutil.copyfile(os.path.join(R, 'core', U, f), d)
+    elif 'HcWaterLeft' not in s:
         r = rd(os.path.join(R, 'core', U, f))
         base = r[:r.index('\t; ---- EFT style:')]
         base = base.replace('\tFloat fHSFL\n\tFloat fHSFT\n\tFloat fHSFT0\n\tFloat fHSFDt\n\tFloat fHSFD\n', '')
@@ -27,7 +29,8 @@ for f in ['DxNeeds.gek', 'DxNeedsAlt.gek']:
 # 2. Channels
 c = os.path.join(CORE, 'menus/prefabs/FORESKIN/Channels.xml'); s = rd(c); n = nl(s); add = ''
 for k in ['HcWaterLeft', 'HcFoodLeft', 'HcSleepLeft', 'HcWaterRate', 'HcFoodRate', 'HcSleepRate', 'HcWaterRateAbs',
-          'HcFoodRateAbs', 'HcSleepRateAbs', 'SysHcT', 'SysHcW0', 'SysHcF0', 'SysHcS0']:
+          'HcFoodRateAbs', 'HcSleepRateAbs', 'SysHcT', 'SysHcW0', 'SysHcF0', 'SysHcS0',
+          'SysHcWr', 'SysHcFr', 'SysHcSr', 'SysHcWm', 'SysHcFm', 'SysHcSm', 'SysHcLog']:
     if '<_HSF+%s>' % k not in s: add += '<_HSF+%s> 0 </_HSF+%s>' % (k, k) + n
 if add:
     a = '<_HSF+HcSleepRatio> 0 </_HSF+HcSleepRatio>' + n; assert a in s

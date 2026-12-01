@@ -179,6 +179,13 @@
 <_HSF+SysHcW0> 0 </_HSF+SysHcW0>
 <_HSF+SysHcF0> 0 </_HSF+SysHcF0>
 <_HSF+SysHcS0> 0 </_HSF+SysHcS0>
+<_HSF+SysHcWr> 0 </_HSF+SysHcWr>
+<_HSF+SysHcFr> 0 </_HSF+SysHcFr>
+<_HSF+SysHcSr> 0 </_HSF+SysHcSr>
+<_HSF+SysHcWm> 0 </_HSF+SysHcWm>
+<_HSF+SysHcFm> 0 </_HSF+SysHcFm>
+<_HSF+SysHcSm> 0 </_HSF+SysHcSm>
+<_HSF+SysHcLog> 0 </_HSF+SysHcLog>
 <_HSF+DtPlayerActive> 0 </_HSF+DtPlayerActive>
 <_HSF+DtEnemyActive> 0 </_HSF+DtEnemyActive>
 <_HSF+BreathIsActive> 0 </_HSF+BreathIsActive>

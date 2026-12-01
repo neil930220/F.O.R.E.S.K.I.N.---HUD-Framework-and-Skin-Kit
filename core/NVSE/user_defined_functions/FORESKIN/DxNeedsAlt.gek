@@ -75,8 +75,6 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+HcSleepRatio" fHSFS
 
 	; ---- EFT style: what is left, 0 to 100 (100 - need / 10), and how fast that changes per game hour.
-	; The rate is measured over one game hour from the needs rising on their own. A window in which a need fell
-	; (eating, drinking, sleeping) keeps the last rate. Negative = draining. Until the first window the rate is 0.
 	Let fHSFX := GetUIFloat "HUDMainMenu/_HSF+HcWater"
 	Let fHSFY := GetUIFloat "HUDMainMenu/_HSF+HcFood"
 	Let fHSFS := GetUIFloat "HUDMainMenu/_HSF+HcSleep"
@@ -96,6 +94,13 @@ Begin Function {}
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+HcSleepLeft" fHSFL
 
+	; Rate: the game's own rates (fHCDehydrationRate, fHCStarvationRate, fHCSleepDeprivationRate, need per game hour)
+	; until a measured one replaces them: over each game hour the raw needs (not floored) are compared, and a window in
+	; which a need rose by itself gives that need's measured rate (mods that change the needs are then included).
+	; A window in which a need fell (eating, drinking, sleeping) or did not move keeps what was there. Negative = draining.
+	Let fHSFX := Player.GetAV Dehydration
+	Let fHSFY := Player.GetAV Hunger
+	Let fHSFS := Player.GetAV SleepDeprevation
 	Set fHSFT to GameDaysPassed * 24
 	Let fHSFT0 := GetUIFloat "HUDMainMenu/_HSF+SysHcT"
 	Set fHSFDt to fHSFT - fHSFT0
@@ -104,27 +109,63 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/_HSF+SysHcW0" fHSFX
 		SetUIFloat "HUDMainMenu/_HSF+SysHcF0" fHSFY
 		SetUIFloat "HUDMainMenu/_HSF+SysHcS0" fHSFS
+		Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+SysHcLog"
+		If fHSFD == 0
+			SetUIFloat "HUDMainMenu/_HSF+SysHcLog" 1
+			Let fHSFX := GetNumericGameSetting "fHCDehydrationRate"
+			Let fHSFY := GetNumericGameSetting "fHCStarvationRate"
+			Let fHSFS := GetNumericGameSetting "fHCSleepDeprivationRate"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "needs rate: game hour %.3f - game rates per hour water %.3f food %.3f sleep %.3f" fHSFT fHSFX fHSFY fHSFS
+		EndIf
 	ElseIf fHSFDt >= 1
 		Let fHSFD := fHSFX - (GetUIFloat "HUDMainMenu/_HSF+SysHcW0")
-		If fHSFD >= 0
-			Let fHSFL := (0 - fHSFD) / fHSFDt / 10
-			SetUIFloat "HUDMainMenu/_HSF+HcWaterRate" fHSFL
+		Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+SysHcLog"
+		If fHSFL < 12
+			SetUIFloat "HUDMainMenu/_HSF+SysHcLog" (fHSFL + 1)
+			Let fHSFL := fHSFY - (GetUIFloat "HUDMainMenu/_HSF+SysHcF0")
+			Let fHSFT0 := fHSFS - (GetUIFloat "HUDMainMenu/_HSF+SysHcS0")
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "needs rate: window %.2f h - water %.2f food %.2f sleep %.2f" fHSFDt fHSFD fHSFL fHSFT0
+		EndIf
+		If fHSFD > 0
+			SetUIFloat "HUDMainMenu/_HSF+SysHcWr" ((0 - fHSFD) / fHSFDt / 10)
+			SetUIFloat "HUDMainMenu/_HSF+SysHcWm" 1
 		EndIf
 		Let fHSFD := fHSFY - (GetUIFloat "HUDMainMenu/_HSF+SysHcF0")
-		If fHSFD >= 0
-			Let fHSFL := (0 - fHSFD) / fHSFDt / 10
-			SetUIFloat "HUDMainMenu/_HSF+HcFoodRate" fHSFL
+		If fHSFD > 0
+			SetUIFloat "HUDMainMenu/_HSF+SysHcFr" ((0 - fHSFD) / fHSFDt / 10)
+			SetUIFloat "HUDMainMenu/_HSF+SysHcFm" 1
 		EndIf
 		Let fHSFD := fHSFS - (GetUIFloat "HUDMainMenu/_HSF+SysHcS0")
-		If fHSFD >= 0
-			Let fHSFL := (0 - fHSFD) / fHSFDt / 10
-			SetUIFloat "HUDMainMenu/_HSF+HcSleepRate" fHSFL
+		If fHSFD > 0
+			SetUIFloat "HUDMainMenu/_HSF+SysHcSr" ((0 - fHSFD) / fHSFDt / 10)
+			SetUIFloat "HUDMainMenu/_HSF+SysHcSm" 1
 		EndIf
 		SetUIFloat "HUDMainMenu/_HSF+SysHcT" fHSFT
 		SetUIFloat "HUDMainMenu/_HSF+SysHcW0" fHSFX
 		SetUIFloat "HUDMainMenu/_HSF+SysHcF0" fHSFY
 		SetUIFloat "HUDMainMenu/_HSF+SysHcS0" fHSFS
 	EndIf
+	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+SysHcWm"
+	If fHSFD == 1
+		Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+SysHcWr"
+	Else
+		Let fHSFL := (0 - (GetNumericGameSetting "fHCDehydrationRate")) / 10
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcWaterRate" fHSFL
+	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+SysHcFm"
+	If fHSFD == 1
+		Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+SysHcFr"
+	Else
+		Let fHSFL := (0 - (GetNumericGameSetting "fHCStarvationRate")) / 10
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcFoodRate" fHSFL
+	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+SysHcSm"
+	If fHSFD == 1
+		Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+SysHcSr"
+	Else
+		Let fHSFL := (0 - (GetNumericGameSetting "fHCSleepDeprivationRate")) / 10
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcSleepRate" fHSFL
 	If fHSFPv == 1 && fHSFOn == 0
 		SetUIFloat "HUDMainMenu/_HSF+HcWaterRate" (0 - 1.25)
 		SetUIFloat "HUDMainMenu/_HSF+HcFoodRate" (0 - 0.83)

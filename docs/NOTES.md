@@ -970,3 +970,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - EFT skin: [HcNeeds] Rect root (old HcWater place, Y - 6), per need Icon / Text number (Align Right) / Down / Up icons /
   Rate text / Max text. 30 Text widgets in the skin now (limit 32). ARM / HLM moved right (390 / 464).
 - Pictures tools/eft_needs/make_tex.py -> eft/textures/FORESKIN/Skins/EFT/needs. tools/eft_needs/patch_dev.py.
+- 23:36 user: the rate shows 0. Likely causes: the windows compared the floored HcWater (needs move < 1 per game hour?
+  - water 158 -> 164 across sessions), or GameDaysPassed reads 0 in the UDF (then every frame resets the window).
+  Now: base rate = game settings fHCDehydrationRate / fHCStarvationRate / fHCSleepDeprivationRate (need per game hour,
+  shown / 10 as left per hour) at once; a measured window (raw GetAV values, rose by itself) replaces it per need.
+  Log: "needs rate: game hour .. - game rates .." once, then the first 12 windows "needs rate: window .. h - ..".
