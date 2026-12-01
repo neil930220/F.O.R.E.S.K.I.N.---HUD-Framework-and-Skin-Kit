@@ -64,6 +64,11 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      HSFStk _bx1/_by1, the place the game last gave it). Before, the sample sat at the usual place (y 560 + Y) while
      TgtPromptY followed the real prompt (y ~804 in the EFT setup), so OWNED dragged under the sample landed 280u
      above the real prompt (user screenshots 2026-12-01). Tgt rows placed in the editor before this need a new drag.
+     + Per-type places for Tgt widgets (user: "OWNED's position needs to differ per type"): MoveX.<Type> /
+     MoveY.<Type> in the widget's section (pixels, parent types inherit, Default 0). Frame.gek: widgets whose ShowWhen
+     names Tgt get _tw=1, _t<n>x/_t<n>y, x/y + _tx/_ty, and a line in HSF_Root/HSFTyW (_n, _w<i>="|name");
+     StockTick copies the TgtPrmSet type's moves into _tx/_ty. Editor: drag with a type picked -> MoveX/Y.<Type>
+     (Default: the X / Y formula, every type follows); widget page shows Move X/Y (<Type>) with grey/reset. NOT tested.
    - **Prompt types — step B TESTED OK 2026-12-01** (user: looks good; drags saved to [Stock.Prompt.Bed] / LoadDoor /
      Door, Default still to [Stock.Prompt], no FORESKIN errors in nvse.log). Sample values (VAL 4 / WG 0.75, Rads / H2O)
      show now (user); the one-off "sample probe" block is removed again. Was: editor DLL drop-down (Stock HUD page + a box beside the

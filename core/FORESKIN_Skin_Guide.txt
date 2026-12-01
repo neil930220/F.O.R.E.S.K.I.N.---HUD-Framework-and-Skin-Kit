@@ -230,6 +230,12 @@ then shows that kind of prompt, and drags and numbers go to its section.
 Widgets whose ShowWhen names a Tgt channel are not forced on by "Show all" in the editor: they show when their
 condition holds for the picked type's sample (a locked door, a box with 3 things, a person ...; tick Stealing
 beside the drop-down for TgtSteal).
+Such a widget can also sit elsewhere per prompt type: MoveX.<Type>= / MoveY.<Type>= (pixels, added to its X / Y;
+a type without one takes its parent's, e.g. LoadDoor takes Door's). In the editor, drag it with a type picked in
+the drop-down; with Default picked a drag changes X / Y for every type.
+  [TgtOwned]
+  Y=TgtPromptY - 100u
+  MoveY.Container=-40
 Example - the door prompt a bit higher, the water prompt hidden:
   [Stock.Prompt.Door]
   Y=-120

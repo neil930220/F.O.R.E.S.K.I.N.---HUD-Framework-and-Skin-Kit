@@ -536,6 +536,44 @@ static bool SameShape(int i)
 
 static std::string TrimStr(const std::string &s);
 
+// prompt types (DxPrompt.gek numbers; 0 = Default): the editor's drop-down, [Stock.Prompt.<Type>], MoveX.<Type>
+static const char *kPrmTypes[] = {"Default", "Item", "Book", "Container", "Corpse", "Door", "LoadDoor", "Terminal",
+	"Person", "Merchant", "Creature", "Water", "Furniture", "Bed", "Workbench", "Reloading", "Chemistry", "Cooking",
+	"Activator", "Radio", "Casino", "Other"};
+static const int kPrmParent[] = {0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18, 18, 0};
+static const int kPrmCount = (int)(sizeof(kPrmTypes) / sizeof(kPrmTypes[0]));
+static int g_prmType = 0;		// type picked in the drop-down
+
+// widgets about the thing under the crosshair (ShowWhen names a Tgt channel) can move per prompt type:
+// MoveX.<Type> / MoveY.<Type> (pixels; a type without one takes its parent's, Default = 0). Frame.gek builds
+// them with _t<n>x / _t<n>y (HUD units) and _tw = 1; StockTick puts the shown type's into _tx / _ty.
+static bool IsTypedWidget(const std::string &name)
+{
+	std::string sw = g_skin.Get(name, "ShowWhen");
+	for (auto &c : sw) c = (char)tolower((unsigned char)c);
+	return sw.find("tgt") != std::string::npos;
+}
+
+static double WidgetMove(const std::string &name, const char *axis, int t, int &from)
+{
+	for (int c = t; c > 0; c = kPrmParent[c])
+	{
+		std::string v = TrimStr(g_skin.Get(name, std::string(axis) + "." + kPrmTypes[c]));
+		if (!v.empty())
+		{
+			from = c;
+			return atof(v.c_str());
+		}
+	}
+	from = 0;
+	return 0;
+}
+
+static bool IsMoveKey(const std::string &k)
+{
+	return k.size() > 6 && (_strnicmp(k.c_str(), "MoveX.", 6) == 0 || _strnicmp(k.c_str(), "MoveY.", 6) == 0);
+}
+
 // ---------------------------------------------------------------- formula X / Y (TgtPromptY - 100u)
 // A drag changes the formula's last number term (keeping its unit: u = HUD units, else pixels at BaseHeight) or
 // appends " + N" pixels. While the game runs, the difference to the formula as built is pushed as _ux / _uy (HUD
@@ -684,8 +722,15 @@ static PosCalc &CalcPos(int i)
 	}
 	p.ux = atof(xs.c_str()) * g_hudScale;
 	p.uy = atof(ys.c_str()) * g_hudScale;
-	p.x = p.lx ? p.bx + p.bw * p.ax + p.ux - p.w * p.px : ReadUi(tp + "/x");
-	p.y = p.ly ? p.by + p.bh * p.ay + p.uy - p.h * p.py : ReadUi(tp + "/y");
+	// (a widget with per-type moves: x / y also add the shown type's _tx / _ty)
+	double tx = 0, ty = 0;
+	if (ReadUi(tp + "/_tw") > 0.5)
+	{
+		tx = ReadUi(tp + "/_tx");
+		ty = ReadUi(tp + "/_ty");
+	}
+	p.x = p.lx ? p.bx + p.bw * p.ax + p.ux + tx - p.w * p.px : ReadUi(tp + "/x");
+	p.y = p.ly ? p.by + p.bh * p.ay + p.uy + ty - p.h * p.py : ReadUi(tp + "/y");
 	return p;
 }
 
@@ -720,6 +765,17 @@ static void PushPos(LiveBatch &b, int i)
 	}
 	if (p.fx) b.Num(tp + "/_ux", p.nx);
 	if (p.fy) b.Num(tp + "/_uy", p.ny);
+	if (ReadUi(tp + "/_tw") > 0.5)
+	{
+		const std::string &nm = g_widgets[i].name;
+		for (int t = 1; t < kPrmCount; t++)
+		{
+			int f;
+			b.Num(tp + "/_t" + std::to_string(t) + "x", WidgetMove(nm, "MoveX", t, f) * g_hudScale);
+			b.Num(tp + "/_t" + std::to_string(t) + "y", WidgetMove(nm, "MoveY", t, f) * g_hudScale);
+		}
+		b.Num("HUDMainMenu/HSF_Root/HSFTyW/_dirty", 1);
+	}
 	b.Num(tp + "/_edx", 0);
 	b.Num(tp + "/_edy", 0);
 }
@@ -1415,6 +1471,7 @@ static void ComputeRestart()
 		if (!live && widget && SizeKeyLive(sk.first, sk.second)) live = true;
 		if (IniEquals(sk.first, "Palette")) live = true;
 		if (IsStockSection(sk.first)) live = true;	// StockStyle.gek applies them while the game runs
+		if (!live && widget && IsMoveKey(sk.second) && ReadUi(TilePath(sk.first) + "/_tw") > 0.5) live = true;
 		if (IniEquals(sk.first, "Skin") && (IniEquals(sk.second, "Name") || IniEquals(sk.second, "Author") ||
 			IniEquals(sk.second, "Version") || IniEquals(sk.second, "Api")))
 			live = true;
@@ -1808,6 +1865,19 @@ static void ApplyHudDrag()
 	if (y.empty()) y = "0";
 	g_undo.push_back(g_skin.lines);
 	auto r2 = [](double v) { return floor(v * 100.0 + 0.5) / 100.0; };	// grid drops land on whole numbers
+	// a widget about the thing under the crosshair while a prompt type is picked: only that type's move
+	if (g_prmType > 0 && IsTypedWidget(w.name))
+	{
+		int f;
+		std::string tn = kPrmTypes[g_prmType];
+		double mx = WidgetMove(w.name, "MoveX", g_prmType, f) + dx, my = WidgetMove(w.name, "MoveY", g_prmType, f) + dy;
+		if (dx != 0) g_skin.Set(w.name, "MoveX." + tn, FormatNumber(r2(mx)));
+		if (dy != 0) g_skin.Set(w.name, "MoveY." + tn, FormatNumber(r2(my)));
+		g_sel = i;
+		CommitChange(w.name + " moved for " + tn + " by " + FormatNumber(dx) + ", " + FormatNumber(dy));
+		g_applyWidgets.insert(i);
+		return;
+	}
 	double sc = ReadUi(kSkinTiles + "_sc", 1);
 	if (sc <= 0) sc = 1;
 	// a formula (TgtPromptY - 100u): its last number term moves, in its own unit
@@ -1831,11 +1901,6 @@ static void ApplyHudDrag()
 // that differ; the rest come from the parent type, then [Stock.Prompt]). The editor picks a type with a drop-down
 // (Stock HUD page and a box beside the prompt sample): the sample then shows that type, and the prompt's numbers
 // and sample drags go to that type's section. 0 = Default = [Stock.Prompt]. Keep the lists in step with DxPrompt.gek.
-static const char *kPrmTypes[] = {"Default", "Item", "Book", "Container", "Corpse", "Door", "LoadDoor", "Terminal",
-	"Person", "Merchant", "Creature", "Water", "Furniture", "Bed", "Workbench", "Reloading", "Chemistry", "Cooking",
-	"Activator", "Radio", "Casino", "Other"};
-static const int kPrmParent[] = {0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18, 18, 0};
-static const int kPrmCount = (int)(sizeof(kPrmTypes) / sizeof(kPrmTypes[0]));
 // the sample per type: key line, name, info row (left group = the game's justify_left_text:0, VAL on items, Rads on
 // water; right = WG / H2O) and whether the type has an info row at all
 struct PrmSample { const char *key, *name, *ll, *lv, *rl, *rv; bool row; };
@@ -1863,7 +1928,6 @@ static const PrmSample kPrmSamples[] = {
 	{"Play", "Slot Machine", "", "", "", "", false},
 	{"Activate", "Sample Object", "", "", "", "", false},
 };
-static int g_prmType = 0;		// type picked in the drop-down
 static int g_prmSent = -1;		// type the sample was last set to
 static bool g_prmSteal = false;	// the "Stealing" box: preview TgtSteal (OWNED rows, "Steal")
 static int g_prmStealSent = -1;
@@ -3647,6 +3711,36 @@ static void DrawPage(const WidgetInfo &w)
 	Section("Position");
 	KeyField(w, "X", "X", "0");
 	KeyField(w, "Y", "Y", "0");
+	if (IsTypedWidget(w.name))
+	{
+		if (g_prmType <= 0)
+			ImGui::TextDisabled("Pick a prompt type beside the prompt sample to move this for that type only.");
+		else
+		{
+			std::string tn = kPrmTypes[g_prmType];
+			for (int a = 0; a < 2; a++)
+			{
+				const char *axis = a == 0 ? "MoveX" : "MoveY";
+				std::string key = std::string(axis) + "." + tn;
+				int from;
+				double v = WidgetMove(w.name, axis, g_prmType, from);
+				bool own = from == g_prmType;
+				Label((std::string(a == 0 ? "Move X " : "Move Y ") + "(" + tn + ")").c_str(), "");
+				if (!own) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+				float out;
+				if (EditNumber(w.name + ":" + key, (float)v, 0.5f, out, "%.1f")) SetKey(w.name, key, FormatNumber(out));
+				if (!own) ImGui::PopStyleColor();
+				if (ImGui::IsItemHovered()) g_help = "Pixels added to X / Y while the prompt is this type (" + tn + "). Drag the widget with this type picked to set it.";
+				ImGui::SameLine();
+				if (own)
+				{
+					if (ImGui::SmallButton((std::string("reset##") + key).c_str())) SetKey(w.name, key, "");
+				}
+				else
+					ImGui::TextDisabled("from %s", from > 0 ? kPrmTypes[from] : "Default (0)");
+			}
+		}
+	}
 	PlaceCombo(w, "Anchor", "Anchor", w.parent.empty() ? "(screen top left)" : "(parent top left)");
 	PlaceCombo(w, "Pivot", "Pivot", "(same as anchor)");
 

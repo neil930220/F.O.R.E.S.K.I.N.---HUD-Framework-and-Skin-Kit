@@ -110,6 +110,34 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; widgets with per-type moves (Frame.gek, MoveX.<Type> / MoveY.<Type>): on a type change, or when the editor
+	; changed a move (_dirty), each listed widget's _tx / _ty = its _t<type>x / _t<type>y. No prompt (-1) keeps them.
+	If iHSFPt >= 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW")
+			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFTyW/_"
+			Let fHSFPc := GetUIFloat (sHSFSt + "cur")
+			Let fHSFV := GetUIFloat (sHSFSt + "dirty")
+			If fHSFPc != iHSFPt || fHSFV != 0
+				Let fHSFW := GetUIFloat (sHSFSt + "n")
+				Let iHSFI := 0
+				While iHSFI < fHSFW
+					Let sHSFS := GetUIString (sHSFSt + "w" + $iHSFI)
+					If Eval (Sv_Length sHSFS) > 1
+						Let sHSFNm2 := sHSFS[1:-1]
+						Let sHSFC := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFNm2 + "/_"
+						Let fHSFV := GetUIFloat (sHSFC + "t" + $iHSFPt + "x")
+						SetUIFloat (sHSFC + "tx") fHSFV
+						Let fHSFV := GetUIFloat (sHSFC + "t" + $iHSFPt + "y")
+						SetUIFloat (sHSFC + "ty") fHSFV
+					EndIf
+					Let iHSFI += 1
+				Loop
+				SetUIFloat (sHSFSt + "cur") iHSFPt
+				SetUIFloat (sHSFSt + "dirty") 0
+			EndIf
+		EndIf
+	EndIf
+
 	Let aHSFC := Ar_List "ReticleCenter", "Info", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location"
 	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc"
 	Let iHSFK := 0
