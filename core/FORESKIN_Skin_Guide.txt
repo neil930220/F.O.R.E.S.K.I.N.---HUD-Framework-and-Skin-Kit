@@ -261,11 +261,17 @@ Weapon       WpnIsOut  WpnHasCnd WpnCnd WpnCndRatio
 Ammo         AmmoClip AmmoReserve AmmoUsesAmmo
 Armour       ArmorHasCnd ArmorCnd ArmorCndRatio  HelmetHasCnd HelmetCnd HelmetCndRatio
 Needs        HcIsActive  HcWater HcFood HcSleep (0 to 1000)  HcWaterRatio HcFoodRatio HcSleepRatio
+             HcWaterLeft HcFoodLeft HcSleepLeft (what is left, 0 to 100 = 100 - need / 10)
+             HcWaterRate HcFoodRate HcSleepRate (change of ..Left per game hour, negative = draining, measured
+             over a game hour while the need rises by itself)  HcWaterRateAbs HcFoodRateAbs HcSleepRateAbs
 Radiation    RadValue RadRatio (value / 1000) RadStageId (0 to 5, a stage per 200)
              RadIsActive RadAlpha (while / how strongly the game shows its rad meter)
 Breath       BreathIsActive BreathSec BreathMax BreathRatio
 DT           DtPlayerActive DtEnemyActive (1 while damage threshold soaks a hit)
 State        StIsSneaking SneakAlert StInCombat StIsAiming StIsInPowerArmor
+             SneakLevel (while sneaking: 0 hidden, 1 caution, 2 detected, 3 danger)
+             SneakMeter (0 to 3: SneakLevel plus how close the next level is, eased - for a sliding marker)
+             SneakValue (the highest detection value an actor has of you, above 0 = seen)
 Enemy        EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance
              EnemyScreenX EnemyScreenY (pixels, the point above its head - for floating widgets; such a
              widget reads them itself, without Parent)

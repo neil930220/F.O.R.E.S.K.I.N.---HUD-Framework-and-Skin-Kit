@@ -1013,3 +1013,44 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   top (Info/y - 23 + StkPrmNY) _tz = -(game shift - PrmFixK); Frame.gek adds _tz to y. HSFTyW _rise / _rt remember
   the rise and type it was last worked out for (_rt -1 after per-type moves were applied). NOT tested. The editor
   has no long-name sample yet (idea: a "Long name" box in the sample state).
+# 2026-12-01 (chat/sneak-gauge): EFT sneak gauge, channel SneakLevel
+- User asked for the sneak HUD to look like EFT's posture scale (screenshots: faint vertical line, 8 bright ticks
+  15 px apart with slot 7 empty, a dim '>' left of it, a speaker under it whose sound arcs change). Chose: marker =
+  detection level (not stance), the [HIDDEN] word off.
+- FalloutNV.exe holds the sneak words as game settings: sSneakHidden, sSneakCaution, sSneakDetected, sSneakDanger
+  (defaults [HIDDEN] [CAUTION] [DETECTED] [DANGER]). systemcolor alone cannot tell hidden from caution (both 1).
+- New channel SneakLevel (Data.gek, only computed while Player.IsSneaking, else 0): sneak_nif string compared with
+  GetStringGameSetting of the four settings -> 0 1 2 3. Unknown word (another mod, e.g. "[Detected by: X.]"):
+  contains "detect" -> 2, else 3 if SneakAlert, else 0. UNTESTED: GetStringGameSetting returning a string_var.
+- EFT skin: [Sneak] Enabled=0; [SneakGauge] Rect (transparent, ShowWhen=StIsSneaking) with SneakScale / SneakArrow
+  (Y formula slot 8,6,3,0) / SneakSpeaker / SneakWaves (ShowWhen=SneakLevel >= 2, red at 3). Pictures
+  eft/textures/FORESKIN/Skins/EFT/sneak/*.dds from tools/sneak_gauge/make_tex.py (white BC2).
+- tools/sneak_gauge/patch_dev.py adds this to the dev mods without replacing another branch's deploy (idempotent).
+- 23:09 user: the marker should slide and show how close the next level is. Moved the sneak data out of Data.gek
+  (a failure there would stop the whole data layer) into its own part DxSneak.gek (+ DxSneakAlt.gek, the string
+  version without in-between). DxSneak (JIP): SneakLevel = GetPCDetectionState (-1 N/A, 0 hidden, 1 caution,
+  2 detected, 3 danger per the GECK wiki); SneakValue = max GetDetectionValue of living non-teammate actors from
+  GetActorsByProcessingLevel 0 (sampled every 100 ms; >0 = detected per the wiki); SneakMeter = level + fraction of
+  the band between fSneakUnseenMin / NoticedMin / SeenMin (detected band: SeenMin + one Noticed-Seen width), capped
+  0.95, eased (k = 8/s). Logs the three settings once ("sneak meter: ..." in FORESKIN.log) - UNKNOWN whether they are
+  in the same units as GetDetectionValue; tune from that line. EFT [SneakArrow] Y uses SneakMeter.
+- The user dragged [SneakGauge] in game to X=-2530 Y=-75, Immersive=0 (taken into the repo). patch_dev.py now keeps
+  in-game edits of the gauge (only the arrow Y formula is brought over).
+- Sandbox: git merge fails in the worktree (index.lock unlink) - main (a9c0002) not merged into this branch; merge
+  in the user's terminal.
+- 23:20 first log line in game: fSneakUnseenMin 0, fSneakNoticedMin -20, fSneakSeenMin 0, value 137 at level 2.
+  UnseenMin above NoticedMin, so the hidden band was empty. Bands now: -100 .. NoticedMin .. SeenMin .. SeenMin+100,
+  fallback -20 / 0. Level changes (first 30 per session) are logged with the value for calibration.
+# 2026-12-01 (chat/eft-needs, on top of chat/sneak-gauge): EFT-style hardcore needs
+- User wants the needs row like EFT's hydration / energy (icon, big number, /100, small rate with arrow). Chose: left =
+  100 - need / 10, rate = change of left per game hour, FOD = lightning (EFT energy), SLP = zzz.
+- DxNeeds (+Alt): HcWaterLeft/FoodLeft/SleepLeft, ..Rate (per game hour, GameDaysPassed * 24, window 1 h, only from
+  windows where the need rose by itself; reset after > 6 h or time going back), ..RateAbs. Editor preview rates.
+- EFT skin: [HcNeeds] Rect root (old HcWater place, Y - 6), per need Icon / Text number (Align Right) / Down / Up icons /
+  Rate text / Max text. 30 Text widgets in the skin now (limit 32). ARM / HLM moved right (390 / 464).
+- Pictures tools/eft_needs/make_tex.py -> eft/textures/FORESKIN/Skins/EFT/needs. tools/eft_needs/patch_dev.py.
+- 23:36 user: the rate shows 0. Likely causes: the windows compared the floored HcWater (needs move < 1 per game hour?
+  - water 158 -> 164 across sessions), or GameDaysPassed reads 0 in the UDF (then every frame resets the window).
+  Now: base rate = game settings fHCDehydrationRate / fHCStarvationRate / fHCSleepDeprivationRate (need per game hour,
+  shown / 10 as left per hour) at once; a measured window (raw GetAV values, rose by itself) replaces it per need.
+  Log: "needs rate: game hour .. - game rates .." once, then the first 12 windows "needs rate: window .. h - ..".

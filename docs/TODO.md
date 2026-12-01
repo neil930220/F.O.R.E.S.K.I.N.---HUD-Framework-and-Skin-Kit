@@ -199,6 +199,15 @@ tiles in a backpack grid, like Escape from Tarkov) as the look the user wants fi
   input while the menu is open, living next to JAM's Just Loot Menu (step aside or let the user pick one), never
   copy JAM code. JLM data seen so far: HUDMainMenu/JLM, JLMHidePrompt sets Info/visible 0 (NOTES "Just Assorted Mods").
 - Cheaper first step if wanted: extra info beside JAM's loot window (icons, compare, VAL/WG) and leave taking to JLM.
+## Performance (not started)
+- Text widget limit 32 is only the number of registry slots `_t0.._t31` that Loader.gek builds in HSF_Skin (string
+  traits must exist in XML before Set/GetUIString work); Text.gek refuses slot > 31. TextTick loops `_tn` (texts
+  actually used), not the slots, so empty slots cost ~nothing. The EFT skin is at 30 after the EFT needs row.
+  1. Raise to 64: Loader `While iHSFLen < 32` -> 64, Text.gek `> 31` -> 63 and its message, Skin Guide section 12.
+  2. Static texts (no `{Channel}`, e.g. `/100`) should not take a slot: TextTick rebuilds them every frame for
+     nothing. Register a slot only when the text has holes (_n > 0); frees 3+ in the EFT skin at once.
+- Measure: TextTick cost per Text widget per frame (string building + SetUIString every frame even when the value
+  did not change) - only write when the string changed? DxSneak walks GetActorsByProcessingLevel 0 every 100 ms.
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
@@ -212,3 +221,9 @@ tiles in a backpack grid, like Escape from Tarkov) as the look the user wants fi
   SepHide/SepAlpha/SepX/SepY/SepTexture. Real layout logged as "prompt layout: ..." -> `_HSF+PrmLay*` defaults.
 - Editor drag samples (EditPv.gek): Crosshair, Prompt (+ key / name / info row / separator / info left / right),
   Messages, Quest, Subtitles, Hotkeys, Location. The DLL saves part drags to the matching [Stock.Prompt] keys.
+
+## chat/sneak-gauge + chat/eft-needs (deployed 2026-12-01, not checked yet)
+- EFT sneak gauge: marker slides with SneakMeter (DxSneak, JIP detection values). Bands -100 / -20 / 0 / +100 from
+  the first log line; check the "sneak meter: level .. at value .." lines in FORESKIN.log to calibrate.
+- EFT needs row (icon, left /100, rate per game hour): text Y offsets, rate after one game hour, GameDaysPassed in a UDF.
+- chat/eft-needs holds both; main (a9c0002) not merged in yet (sandbox git merge fails on index.lock).
