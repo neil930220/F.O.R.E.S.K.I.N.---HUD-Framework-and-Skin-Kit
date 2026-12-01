@@ -9,6 +9,12 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 (= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
 Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
 
+## Release 1.1.0 (packaged 2026-12-02, NOT uploaded yet)
+Branch `chat/release-1.1.0` (main ab9e2bb + Vanilla dev layouts, version strings, editor DLL rebuilt as "1.1.0" (same
+code: a rebuild with the old string differs from the old DLL in 2 bytes only), READMEs, Nexus texts + changelogs).
+Zips + texts: `HSF_dev_attic/release/1.1.0/`. DLL + Boot.gek deployed to the dev mod for a quick start test.
+After the user's test + upload: merge into main (user, terminal: `git merge --ff-only chat/release-1.1.0`).
+
 ## Branches (2026-12-02)
 | Branch | State |
 |---|---|
