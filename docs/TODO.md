@@ -1,4 +1,4 @@
-# TODO / status (2026-11-30, after the 1.0.1 release)
+# TODO / status (2026-12-02, after the 1.0.1 release)
 
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
@@ -12,9 +12,8 @@ Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
 ## Branches (2026-12-02)
 | Branch | State |
 |---|---|
-| `main` | holds chat/prompt-types up to a9c0002 (user merged 2026-12-01 23:00); the rest of prompt-types is a fast-forward |
-| `chat/prompt-types` | prompt types, per-type layouts + Tgt moves, prompt icons / badges, lock line, sample state, long-name fixes. User tested each step in game except: Vanilla per-type layouts (converted), the long-name rise (_tz) |
-| `chat/sneak-gauge`, `chat/eft-needs` | other chats (EFT sneak gauge, hardcore needs). NOT merged. They branch from 3ec2ae1 and patch the dev mod with their own patch_dev.py: merging them into main will conflict in Channels.xml, DataStart.gek and the EFT skin.ini - merge main into them first |
+| `main` | ab9e2bb: chat/prompt-types (fast-forwarded by the user) + chat/eft-needs (holds chat/sneak-gauge) merged (2026-12-02) |
+| `chat/prompt-types`, `chat/sneak-gauge`, `chat/eft-needs` | merged into main. Still not checked in game: Vanilla per-type layouts (converted), the long-name rise (_tz) |
 | `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
 | older `chat/*` | merged |
 
@@ -26,13 +25,12 @@ Git merge does not work in the sandbox (lock files, no unlink): merge file by fi
 `main` in `FORESKIN-source` also fails here (git must unlink files) - the user runs it in their own terminal.
 
 ## Next steps, in order
-1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/prompt-types`.
-2. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file).
-3. Check the Vanilla skin's per-type prompt layouts in game (converted from the EFT ones).
-4. sneak-gauge / eft-needs: when the user has tested them, merge main into them, then into main.
-5. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
-6. Prompt roadmap step 2 leftovers (compare with equipped, container loot preview) / the loot menu (below).
-7. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the DLL).
+Done 2026-12-02: main fast-forwarded to chat/prompt-types; sneak-gauge / eft-needs tested by the user and merged.
+1. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file).
+2. Check the Vanilla skin's per-type prompt layouts in game (converted from the EFT ones).
+3. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
+4. Prompt roadmap step 2 leftovers (compare with equipped, container loot preview) / the loot menu (below).
+5. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the DLL).
 
 ## Prompt roadmap ("more than Dynamic Interaction Prompts")
 Goal: the thing under the crosshair as data any widget can use, so skins can build their own prompt.
@@ -65,8 +63,8 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
    - **Prompt icons (2026-12-01)**: the user drew them himself (Gemini, 4 x 2 sheets in HSF_dev_attic/incoming/icons,
      sheet_0..2); tools/prompt_icons/slice.py cuts them into core/textures/FORESKIN/Prompt/*.dds (128 x 128, white
      DXT3, brightness = alpha). All 32 done: prompt_<type> for every type (+ prompt_casino_alt), state_pickpocket /
-     empty / locked / key / lockpick / hack / steal, compare_better / worse / same (sheet_3). Framework (written, NOT
-     tested): DxPrompt sets TgtIcon / TgtBadge (picture paths) + TgtHasIcon / TgtHasBadge; Icon Source=TgtIcon /
+     empty / locked / key / lockpick / hack / steal, compare_better / worse / same (sheet_3). Framework (TESTED OK by
+     the user, 2026-12-02): DxPrompt sets TgtIcon / TgtBadge (picture paths) + TgtHasIcon / TgtHasBadge; Icon Source=TgtIcon /
      TgtBadge; none.dds (clear); example [TgtIcon] / [TgtBadge] in both skins (repo and dev copies). Later maybe: an Icon widget that picks its picture by TgtPrm
      (e.g. Texture.Door=...), example widgets in the skins.
    - **Prompt types — step C TESTED OK 2026-12-01** (Stealing preview, formula drags, sample on the real prompt,
@@ -172,7 +170,7 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 ## Open questions for the user
 (none)
 
-## Prompt lock line + sample state (2026-12-01 23:55, NOT tested)
+## Prompt lock line + sample state (2026-12-01 23:55, TESTED OK by the user 2026-12-02)
 User: "[Locked - Hard]" overlapped OWNED in game and TOO HEAVY never showed in the editor. Added: LockX / LockY in
 [Stock.Prompt] and per type (StockText _gk = centred info line moves by _pcx / _pcy; channels StkPrmCX / CY; per-type
 set is 18 values now, 396 total); editor sample "C" ([Locked - ...], on for lockable types with a lock), drag sample
@@ -222,8 +220,8 @@ tiles in a backpack grid, like Escape from Tarkov) as the look the user wants fi
 - Editor drag samples (EditPv.gek): Crosshair, Prompt (+ key / name / info row / separator / info left / right),
   Messages, Quest, Subtitles, Hotkeys, Location. The DLL saves part drags to the matching [Stock.Prompt] keys.
 
-## chat/sneak-gauge + chat/eft-needs (deployed 2026-12-01, not checked yet)
+## chat/sneak-gauge + chat/eft-needs (TESTED OK by the user and merged into main, 2026-12-02)
 - EFT sneak gauge: marker slides with SneakMeter (DxSneak, JIP detection values). Bands -100 / -20 / 0 / +100 from
-  the first log line; check the "sneak meter: level .. at value .." lines in FORESKIN.log to calibrate.
-- EFT needs row (icon, left /100, rate per game hour): text Y offsets, rate after one game hour, GameDaysPassed in a UDF.
+  the first log line; calibrated (user tested).
+- EFT needs row (icon, left /100, rate per game hour): text Y offsets and rate checked in game (user).
 - chat/eft-needs holds both; main (a9c0002) not merged in yet (sandbox git merge fails on index.lock).
