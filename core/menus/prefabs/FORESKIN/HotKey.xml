@@ -31,7 +31,9 @@
 		
 		<width> <copy src="parent()" trait="width"/> </width>
 		<height> <copy src="parent()" trait="height"/> </height>
-		<_fill_alpha> 80 </_fill_alpha>
+		<!-- HSF: [Stock.Hotkeys] Alpha / Hide fade the boxes too -->
+		<_fill_alpha> <copy> 80 </copy> <mul src="io()" trait="_HSF+StkHkAlpha"/> </_fill_alpha>
+		<_line_alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkHkAlpha"/> </_line_alpha>
 		<visible>
 			<copy src="grandparent()" trait="_SelectedHotkey"/>
 			<eq src="parent()" trait="_HotKeyNumber"/>
@@ -51,6 +53,7 @@
 			<copy src="parent()" trait="height"/>
 			<sub> 10 </sub>
 		</height>
+		<_line_alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkHkAlpha"/> </_line_alpha>
 		<depth> 2 </depth>
 	</hotrect>
 	
