@@ -58,7 +58,8 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      + Formula X / Y can be dragged now (user: "can't move the OWNED" - every Tgt row is TgtPromptY + Nu): the DLL
      changes the formula's last number term in its own unit (u or pixels) or appends " + N"; Frame.gek adds _ux / _uy
      to formula positions too, the DLL pushes the difference to the built formula there (live while the rest of the
-     formula is unchanged). NOT tested.
+     formula is unchanged). EditTick.gek also refused the grab ("placed by a formula") - now only without the DLL.
+     NOT tested.
    - **Prompt types — step B TESTED OK 2026-12-01** (user: looks good; drags saved to [Stock.Prompt.Bed] / LoadDoor /
      Door, Default still to [Stock.Prompt], no FORESKIN errors in nvse.log). Sample values (VAL 4 / WG 0.75, Rads / H2O)
      show now (user); the one-off "sample probe" block is removed again. Was: editor DLL drop-down (Stock HUD page + a box beside the

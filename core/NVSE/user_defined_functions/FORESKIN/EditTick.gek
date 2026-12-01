@@ -484,9 +484,14 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/_HSF+SysEditSel" iHSFHit
 				Let fHSFVal := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFBest + "/_lx")
 				Let fHSFW := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFBest + "/_ly")
+				; a formula X / Y (TgtPromptY - 100u) can be dragged when the editor DLL is there: it moves the formula's
+				; last number (without the DLL only plain numbers can be saved)
 				Let iHSFBad := 0
 				If fHSFVal == 0 || fHSFW == 0
-					Let iHSFBad := 1
+					Let fHSFVal := GetUIFloat "HUDMainMenu/_HSF+SysHasDLL"
+					If fHSFVal != 1
+						Let iHSFBad := 1
+					EndIf
 				EndIf
 				If iHSFBad == 1
 					MessageEx "FORESKIN: this one is placed by a formula - edit X / Y in the editor window"
