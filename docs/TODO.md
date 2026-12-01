@@ -95,6 +95,16 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 ## Open questions for the user
 (none)
 
+## Performance (not started)
+- Text widget limit 32 is only the number of registry slots `_t0.._t31` that Loader.gek builds in HSF_Skin (string
+  traits must exist in XML before Set/GetUIString work); Text.gek refuses slot > 31. TextTick loops `_tn` (texts
+  actually used), not the slots, so empty slots cost ~nothing. The EFT skin is at 30 after the EFT needs row.
+  1. Raise to 64: Loader `While iHSFLen < 32` -> 64, Text.gek `> 31` -> 63 and its message, Skin Guide section 12.
+  2. Static texts (no `{Channel}`, e.g. `/100`) should not take a slot: TextTick rebuilds them every frame for
+     nothing. Register a slot only when the text has holes (_n > 0); frees 3+ in the EFT skin at once.
+- Measure: TextTick cost per Text widget per frame (string building + SetUIString every frame even when the value
+  did not change) - only write when the string changed? DxSneak walks GetActorsByProcessingLevel 0 every 100 ms.
+
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
   snap to the thirds / quarters guide lines.
@@ -108,6 +118,8 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 - Editor drag samples (EditPv.gek): Crosshair, Prompt (+ key / name / info row / separator / info left / right),
   Messages, Quest, Subtitles, Hotkeys, Location. The DLL saves part drags to the matching [Stock.Prompt] keys.
 
-## chat/sneak-gauge (untested)
-- EFT sneak gauge + SneakLevel channel: test in game (hidden / caution / detected / danger positions, speaker arcs,
-  placement right side). Vanilla skin could get one too. Skin Guide lists SneakLevel.
+## chat/sneak-gauge + chat/eft-needs (deployed 2026-12-01, not checked yet)
+- EFT sneak gauge: marker slides with SneakMeter (DxSneak, JIP detection values). Bands -100 / -20 / 0 / +100 from
+  the first log line; check the "sneak meter: level .. at value .." lines in FORESKIN.log to calibrate.
+- EFT needs row (icon, left /100, rate per game hour): text Y offsets, rate after one game hour, GameDaysPassed in a UDF.
+- chat/eft-needs holds both; main (a9c0002) not merged in yet (sandbox git merge fails on index.lock).
