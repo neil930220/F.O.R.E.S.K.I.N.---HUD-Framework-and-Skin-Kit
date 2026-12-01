@@ -41,7 +41,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let fHSFH := fHSFH * fHSFScale
 	EndIf
 
-	; Source= : the picture comes from a string channel and changes with it (WpnIcon / WpnIconFlip); Texture is then not used
+	; Source= : the picture comes from a string channel and changes with it (WpnIcon / WpnIconFlip, TgtIcon / TgtBadge -
+	; the prompt type's picture and its state badge, DxPrompt.gek); Texture is then not used
 	Let iHSFSrc := 0
 	If iHSFOk == 1
 		Let sHSFText := GetINIString (sHSFName + ":Source") (sHSFFile)
@@ -51,10 +52,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let iHSFSrc := 1
 			ElseIf Eval sHSFText == "WpnIconFlip"
 				Let iHSFSrc := 1
+			ElseIf Eval sHSFText == "TgtIcon"
+				Let iHSFSrc := 1
+			ElseIf Eval sHSFText == "TgtBadge"
+				Let iHSFSrc := 1
 			Else
 				Let iHSFOk := 0
-				PrintC "[FORESKIN] [%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip)" sHSFName sHSFText
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip)" sHSFName sHSFText
+				PrintC "[FORESKIN] [%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip, TgtIcon, TgtBadge)" sHSFName sHSFText
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip, TgtIcon, TgtBadge)" sHSFName sHSFText
 			EndIf
 			If iHSFSrc == 1
 				Let sHSFTex := Sv_Construct "<copy src=%qio()%q trait=%q_HSF+%z%q/>" sHSFText

@@ -20,6 +20,10 @@ Begin Function {}
 	Int iHSFTy
 	Int iHSFReal
 	Int iHSFSet
+	String_Var sHSFPic
+	String_Var sHSFBadge
+	Float fHSFLk
+	Float fHSFB2
 	Float fHSFC
 	Float fHSFPv
 
@@ -146,6 +150,62 @@ Begin Function {}
 		EndIf
 		SetUIString "HUDMainMenu/_HSF+TgtPrmName" (sHSFNew)
 	EndIf
-	Sv_Destruct sHSFAct, sHSFNm, sHSFOld, sHSFNew
+	; pictures for Icon widgets (Source=TgtIcon / Source=TgtBadge; textures\FORESKIN\Prompt): the type's picture, and a
+	; badge for its state - you have the key, a terminal to hack, a key-only lock, a lock to pick, pickpocketing,
+	; stealing, an empty box. none.dds (clear) when there is none; TgtHasIcon / TgtHasBadge say so.
+	Let sHSFPic := "none"
+	If iHSFT > 0
+		Let aHSFNames := Sv_Split "-|item|book|container|corpse|door|loaddoor|terminal|person|merchant|creature|water|furniture|bed|workbench|reloading|chemistry|cooking|activator|radio|casino|other" "|"
+		Let sHSFPic := "prompt_" + aHSFNames[iHSFT]
+	EndIf
+	Let sHSFBadge := "none"
+	If iHSFT > 0
+		Let fHSFLk := GetUIFloat "HUDMainMenu/_HSF+TgtLocked"
+		Let fHSFB2 := GetUIFloat "HUDMainMenu/_HSF+TgtSteal"
+		If fHSFLk == 1
+			Let fHSFLk := GetUIFloat "HUDMainMenu/_HSF+TgtHasKey"
+			If fHSFLk == 1
+				Let sHSFBadge := "state_key"
+			ElseIf iHSFT == 7
+				Let sHSFBadge := "state_hack"
+			Else
+				Let fHSFLk := GetUIFloat "HUDMainMenu/_HSF+TgtLockLevel"
+				Let sHSFBadge := "state_lockpick"
+				If fHSFLk > 100
+					Let sHSFBadge := "state_locked"
+				EndIf
+			EndIf
+		ElseIf Eval (Sv_Find "Pickpocket" sHSFAct) > -1
+			Let sHSFBadge := "state_pickpocket"
+		ElseIf fHSFB2 == 1
+			Let sHSFBadge := "state_steal"
+		Else
+			Let fHSFLk := GetUIFloat "HUDMainMenu/_HSF+TgtEmpty"
+			If fHSFLk == 1
+				Let sHSFBadge := "state_empty"
+			EndIf
+		EndIf
+	EndIf
+	Let fHSFC := 1
+	If Eval sHSFPic == "none"
+		Let fHSFC := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtHasIcon" fHSFC
+	Let fHSFC := 1
+	If Eval sHSFBadge == "none"
+		Let fHSFC := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtHasBadge" fHSFC
+	Let sHSFPic := "FORESKIN\Prompt\" + sHSFPic + ".dds"
+	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtIcon"
+	If Eval sHSFOld != sHSFPic
+		SetUIString "HUDMainMenu/_HSF+TgtIcon" (sHSFPic)
+	EndIf
+	Let sHSFBadge := "FORESKIN\Prompt\" + sHSFBadge + ".dds"
+	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtBadge"
+	If Eval sHSFOld != sHSFBadge
+		SetUIString "HUDMainMenu/_HSF+TgtBadge" (sHSFBadge)
+	EndIf
+	Sv_Destruct sHSFAct, sHSFNm, sHSFOld, sHSFNew, sHSFPic, sHSFBadge
 
 End

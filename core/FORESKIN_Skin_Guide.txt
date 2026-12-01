@@ -105,6 +105,10 @@ Icon - a picture
   Atlas= (only for a game picture that is a piece of an atlas, see section 7).
   Source=WpnIcon (instead of Texture): the equipped weapon's picture, changing with the weapon;
   Source=WpnIconFlip is the same picture mirrored (muzzle to the right). Use ShowWhen=WpnIsOut & WpnHasIcon.
+  Source=TgtIcon: the picture of the prompt type under the crosshair (door, water, person ...; one per type in
+  textures\FORESKIN\Prompt\prompt_<type>.dds). Source=TgtBadge: a small state picture - your key, a terminal to
+  hack, a key-only lock, a lock to pick, pickpocketing, stealing, an empty box (state_*.dds). Use
+  ShowWhen=TgtOn & TgtHasIcon / TgtOn & TgtHasBadge. All are white 128 x 128, so Color= tints them.
   Weapon pictures are 252 x 96 (a Size of that shape fits them), white, muzzle to the left. Which one is shown:
     1. textures\FORESKIN\Weapon\Right\<EditorID>.dds  - FORESKIN ships one for every weapon of the game and its DLC
                                                       (Tale of Two Wastelands weapons: the optional TTW Weapon Icons file)
@@ -285,6 +289,7 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
   places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
              TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it; it also
              follows a prompt type's own InfoX / InfoY, [Stock.Prompt.<Type>])
+  pictures   TgtHasIcon TgtHasBadge (1 when there is one); pictures for Source=: TgtIcon TgtBadge
   text       TgtName TgtAction (Take, Open, Talk ...) TgtKey (E)) TgtLockText (Very Easy ... Key)
              TgtPrmName (the prompt type's name: Door, Water ...)
 

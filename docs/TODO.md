@@ -54,7 +54,9 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
    - **Prompt icons (2026-12-01)**: the user drew them himself (Gemini, 4 x 2 sheets in HSF_dev_attic/incoming/icons,
      sheet_0..2); tools/prompt_icons/slice.py cuts them into core/textures/FORESKIN/Prompt/*.dds (128 x 128, white
      DXT3, brightness = alpha). All 32 done: prompt_<type> for every type (+ prompt_casino_alt), state_pickpocket /
-     empty / locked / key / lockpick / hack / steal, compare_better / worse / same (sheet_3). Next: an Icon widget that picks its picture by TgtPrm
+     empty / locked / key / lockpick / hack / steal, compare_better / worse / same (sheet_3). Framework (written, NOT
+     tested): DxPrompt sets TgtIcon / TgtBadge (picture paths) + TgtHasIcon / TgtHasBadge; Icon Source=TgtIcon /
+     TgtBadge; none.dds (clear); example [TgtIcon] / [TgtBadge] in both skins (repo and dev copies). Later maybe: an Icon widget that picks its picture by TgtPrm
      (e.g. Texture.Door=...), example widgets in the skins.
    - **Prompt types — step C TESTED OK 2026-12-01** (Stealing preview, formula drags, sample on the real prompt,
      per-type Tgt places all used by the user): the Tgt widgets with the prompt types. Frame.gek: a

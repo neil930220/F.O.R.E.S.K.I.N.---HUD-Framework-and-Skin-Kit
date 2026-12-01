@@ -59,6 +59,10 @@
 <_HSF+TgtPrm> 0 </_HSF+TgtPrm>
 <_HSF+TgtPrmSet> -1 </_HSF+TgtPrmSet>
 <_HSF+TgtPrmName></_HSF+TgtPrmName>
+<_HSF+TgtHasIcon> 0 </_HSF+TgtHasIcon>
+<_HSF+TgtHasBadge> 0 </_HSF+TgtHasBadge>
+<_HSF+TgtIcon>FORESKIN\Prompt\none.dds</_HSF+TgtIcon>
+<_HSF+TgtBadge>FORESKIN\Prompt\none.dds</_HSF+TgtBadge>
 <_HSF+TgtName></_HSF+TgtName>
 <_HSF+TgtAction></_HSF+TgtAction>
 <_HSF+TgtKey></_HSF+TgtKey>
