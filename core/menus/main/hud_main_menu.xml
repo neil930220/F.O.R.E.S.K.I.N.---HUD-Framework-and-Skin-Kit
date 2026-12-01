@@ -245,6 +245,9 @@
 		<_ply> <copy src="io()" trait="_HSF+StkPrmLY"/> </_ply>
 		<_prx> <copy src="io()" trait="_HSF+StkPrmRX"/> </_prx>
 		<_pry> <copy src="io()" trait="_HSF+StkPrmRY"/> </_pry>
+		<!-- the lock line ([Locked - Hard], a centred info line) on top of InfoX / InfoY ([Stock.Prompt] LockX / LockY) -->
+		<_pcx> <copy src="io()" trait="_HSF+StkPrmCX"/> </_pcx>
+		<_pcy> <copy src="io()" trait="_HSF+StkPrmCY"/> </_pcy>
 		<id> &noglow_branch; </id>
 		<systemcolor>&hudmain;</systemcolor>
 		<width> 320 </width>

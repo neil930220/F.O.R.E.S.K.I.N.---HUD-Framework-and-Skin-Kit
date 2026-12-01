@@ -86,10 +86,10 @@ Begin Function {}
 	; InfoRightX/Y; + the drag while EditPv moves one of them (its samples 7..12, _s = 8..13)
 	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/x"
 	Let fHSFY := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/y"
-	Let aHSFPv := Ar_List "HSF_PvPrK", "HSF_PvPrN", "HSF_PvPrI", "HSF_PvPrS", "HSF_PvPrL", "HSF_PvPrR"
-	Let aHSFCode := Ar_List "K", "N", "I", "Sep", "L", "R"
+	Let aHSFPv := Ar_List "HSF_PvPrK", "HSF_PvPrN", "HSF_PvPrI", "HSF_PvPrS", "HSF_PvPrL", "HSF_PvPrR", "HSF_PvPrC"
+	Let aHSFCode := Ar_List "K", "N", "I", "Sep", "L", "R", "C"
 	Let iHSFK := 0
-	While iHSFK < 6
+	While iHSFK < 7
 		If iHSFK == 3
 			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrI/x"
 			Let fHSFY := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrI/y"

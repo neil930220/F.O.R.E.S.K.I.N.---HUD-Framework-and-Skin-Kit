@@ -376,6 +376,40 @@ Begin Function {}
 			Let sHSFNew := "Sample Object"
 			Let sHSFAct := "Activate"
 		EndIf
+		; the editor's sample state (beside its prompt type drop-down): too heavy, empty, and the lock
+		; (_HSF+SysPvLock -1 = as the type has it, 0 none, 1 a lock to pick, 2 key only, 3 key only and you have it)
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysPvHeavy"
+		If fHSFC == 1
+			Let fHSFOver := 1
+		EndIf
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysPvEmpty"
+		If fHSFC == 1 && (iHSFKind == 2 || iHSFKind == 5)
+			Let fHSFItems := 0
+		EndIf
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysPvLock"
+		If fHSFC >= 0 && iHSFKind >= 2 && iHSFKind <= 4
+			Let fHSFLock := 0
+			Let fHSFKey := 0
+			Let fHSFLvl := 0
+			Let sHSFLockT := " "
+			If fHSFC >= 1
+				Let fHSFLock := 1
+				Let fHSFLvl := 75
+				Let sHSFLockT := "Hard"
+				If fHSFC >= 2
+					Let fHSFLvl := 255
+					Let sHSFLockT := "Key"
+				EndIf
+				If fHSFC == 3
+					Let fHSFKey := 1
+				EndIf
+				Let fHSFSkill := Player.GetAV Lockpick
+				If iHSFKind == 4
+					Let fHSFSkill := Player.GetAV Science
+				EndIf
+			EndIf
+		EndIf
+		Let fHSFCan := 0
 		If fHSFLock == 1
 			If fHSFKey == 1
 				Let fHSFCan := 1

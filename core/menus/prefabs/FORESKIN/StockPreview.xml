@@ -19,6 +19,8 @@
 	<_sk> 1 </_sk>
 	<!-- _row: the info row (WG / VAL or Rads / H2O, the separator) on (1) or off (0); the editor sets it per prompt type -->
 	<_row> 1 </_row>
+	<!-- _lk: the lock line ([Locked - ...]) shown (1) or not (0); the editor sets it per prompt type / sample state -->
+	<_lk> 0 </_lk>
 	<_sfo> <copy src="io()" trait="_HSF+StkPrmFontOn"/> </_sfo>
 	<_sf> <copy src="io()" trait="_HSF+StkPrmFont"/> </_sf>
 	<_sz> <copy src="io()" trait="_HSF+StkPrmZoom"/> </_sz>
@@ -41,6 +43,8 @@
 	<_ply> <copy src="sibling(HSF_PvPrL)" trait="y"/> <sub src="sibling(HSF_PvPrI)" trait="y"/> </_ply>
 	<_prx> <copy src="sibling(HSF_PvPrR)" trait="x"/> <sub src="sibling(HSF_PvPrI)" trait="x"/> </_prx>
 	<_pry> <copy src="sibling(HSF_PvPrR)" trait="y"/> <sub src="sibling(HSF_PvPrI)" trait="y"/> </_pry>
+	<_pcx> <copy src="sibling(HSF_PvPrC)" trait="x"/> <sub src="sibling(HSF_PvPrI)" trait="x"/> </_pcx>
+	<_pcy> <copy src="sibling(HSF_PvPrC)" trait="y"/> <sub src="sibling(HSF_PvPrI)" trait="y"/> </_pcy>
 	<_sepa> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkPrmAlpha"/> <mul src="io()" trait="_HSF+StkPrmSepAlpha"/> <mul src="me()" trait="_row"/> </_sepa>
 	<rect name="K">
 		<include src="FORESKIN\text_box.xml"/>
@@ -104,6 +108,20 @@
 		<blue> <copy src="io()" trait="_HSF+StkPrmB"/> </blue>
 		<alpha> <copy src="parent()" trait="_sepa"/> </alpha>
 	</image>
+	<!-- the lock line: the game draws it as a centred info line at y 65 (prompt probe 2026-12-01) -->
+	<rect name="C">
+		<justify> &center; </justify>
+		<font> 7 </font>
+		<string>[Locked - Average]</string>
+		<alpha> <copy> 255 </copy> <mul src="parent()" trait="_lk"/> </alpha>
+		<brightness> 255 </brightness>
+		<locus> &true; </locus>
+		<x> <copy src="io()" trait="_HSF+PrmLayNx"/> </x>
+		<y> 65 </y>
+		<width> <copy src="child(HSF_T)" trait="width"/> </width>
+		<height> <copy src="child(HSF_T)" trait="height"/> </height>
+		<include src="FORESKIN\StockText.xml"/>
+	</rect>
 	<rect name="WL">
 		<justify> &left; </justify>
 		<font> 7 </font>
@@ -168,6 +186,7 @@
 <rect name="HSF_PvPrS"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
 <rect name="HSF_PvPrL"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
 <rect name="HSF_PvPrR"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
+<rect name="HSF_PvPrC"> <visible> 0 </visible> <x> 0 </x> <y> 0 </y> </rect>
 
 <rect name="HSF_PvMsg">
 	<visible> <copy src="io()" trait="_HSF+SysShowAll"/> <and src="io()" trait="_HSF+SysIsEditing"/> </visible>

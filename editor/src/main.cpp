@@ -1938,8 +1938,15 @@ static const PrmSample kPrmSamples[] = {
 	{"Activate", "Sample Object", "", "", "", "", false},
 };
 static int g_prmSent = -1;		// type the sample was last set to
-static bool g_prmSteal = false;	// the "Stealing" box: preview TgtSteal (OWNED rows, "Steal")
-static int g_prmStealSent = -1;
+// the sample's state beside the drop-down: what the Tgt rows and the lock line are previewed with
+static bool g_prmSteal = false;	// TgtSteal (OWNED rows, "Steal")
+static bool g_prmHeavy = false;	// TgtOverW (TOO HEAVY)
+static bool g_prmEmpty = false;	// TgtEmpty (EMPTY; containers and bodies)
+static int g_prmLock = -1;		// -1 as the type has it, 0 none, 1 a lock to pick, 2 key only, 3 key only + you have it
+static int g_prmStateSent = -1;
+static int PrmStateKey() { return (g_prmSteal ? 1 : 0) | (g_prmHeavy ? 2 : 0) | (g_prmEmpty ? 4 : 0) | ((g_prmLock + 1) << 3); }
+// the lock the type's sample has by default (DxTarget.gek): box, door, terminal a lock to pick; load door key only + key
+static int PrmTypeLock(int t) { return (t == 3 || t == 5 || t == 7) ? 1 : t == 6 ? 3 : 0; }
 
 static std::string PrmSec(int t) { return t <= 0 ? std::string("Stock.Prompt") : std::string("Stock.Prompt.") + kPrmTypes[t]; }
 
@@ -1979,6 +1986,14 @@ static void PushPrmSample()
 	LiveBatch b;
 	b.Num("HUDMainMenu/_HSF+SysPvPrm", g_prmType);
 	b.Num("HUDMainMenu/_HSF+SysPvSteal", g_prmSteal ? 1 : 0);
+	b.Num("HUDMainMenu/_HSF+SysPvHeavy", g_prmHeavy ? 1 : 0);
+	b.Num("HUDMainMenu/_HSF+SysPvEmpty", g_prmEmpty ? 1 : 0);
+	b.Num("HUDMainMenu/_HSF+SysPvLock", g_prmLock);
+	// the lock line ([Locked - ...]): containers, doors and terminals with a lock
+	bool lockable = g_prmType == 3 || g_prmType == 5 || g_prmType == 6 || g_prmType == 7;
+	int lk = g_prmLock < 0 ? PrmTypeLock(g_prmType) : g_prmLock;
+	b.Num(P + "_lk", (lockable && lk > 0) ? 1 : 0);
+	b.Str(P + "C/string", lk >= 2 ? "[Locked - Requires Key]" : "[Locked - Hard]");
 	b.Str(P + "K/string", (g_prmSteal && g_prmType <= 2) ? "Steal" : ps.key);
 	b.Str(P + "N/string", ps.name);
 	if (ps.row)
@@ -1991,7 +2006,7 @@ static void PushPrmSample()
 	b.Num(P + "_row", ps.row ? 1 : 0);
 	b.Run("prompt sample");
 	g_prmSent = g_prmType;
-	g_prmStealSent = g_prmSteal ? 1 : 0;
+	g_prmStateSent = PrmStateKey();
 }
 
 static void PrmCombo(const char *id, float width)
@@ -2020,7 +2035,7 @@ static void ApplyStockDrag()
 	double dy = ReadNumber(g_br.exStkDY, 0);
 	RunScript(g_br.scStkDone);
 	int i = (int)who;
-	if (i < 0 || i >= (int)(sizeof(kSecs) / sizeof(kSecs[0])) + 6)
+	if (i < 0 || i >= (int)(sizeof(kSecs) / sizeof(kSecs[0])) + 7)
 	{
 		Log("stock drag: part %d is not known", i);
 		RunScript(g_br.scStkClear);
@@ -2028,8 +2043,8 @@ static void ApplyStockDrag()
 	}
 	// 7..12 = the prompt's parts (key, name, info row, separator, info left, info right): their own offsets inside
 	// [Stock.Prompt]; the separator and the two info groups are on top of InfoX / InfoY
-	static const char *kPartX[] = {"X", "X", "X", "X", "X", "X", "X", "KeyX", "NameX", "InfoX", "SepX", "InfoLeftX", "InfoRightX"};
-	static const char *kPartY[] = {"Y", "Y", "Y", "Y", "Y", "Y", "Y", "KeyY", "NameY", "InfoY", "SepY", "InfoLeftY", "InfoRightY"};
+	static const char *kPartX[] = {"X", "X", "X", "X", "X", "X", "X", "KeyX", "NameX", "InfoX", "SepX", "InfoLeftX", "InfoRightX", "LockX"};
+	static const char *kPartY[] = {"Y", "Y", "Y", "Y", "Y", "Y", "Y", "KeyY", "NameY", "InfoY", "SepY", "InfoLeftY", "InfoRightY", "LockY"};
 	// the prompt and its parts go to the type picked in the drop-down, starting from the value that type uses now
 	bool prm = i == 1 || i >= 7;
 	std::string sec = prm ? PrmSec(g_prmType) : kSecs[i];
@@ -2130,7 +2145,7 @@ static void OnMainLoop()
 		RunScript(g_showAll ? g_br.scShowAllOn : g_br.scShowAllOff);
 		g_showAllSent = g_showAll;
 	}
-	if (g_editing && (g_prmSent != g_prmType || g_prmStealSent != (g_prmSteal ? 1 : 0))) PushPrmSample();
+	if (g_editing && (g_prmSent != g_prmType || g_prmStateSent != PrmStateKey())) PushPrmSample();
 	if (g_sel != g_watchSel)
 	{
 		g_watchSel = g_sel;
@@ -3417,6 +3432,8 @@ static void DrawPromptType()
 	PrmNumber("InfoLeftY", "Info left Y", 0, 0.5f, "Move the left info group up (-) or down (+), on top of Info Y.");
 	PrmNumber("InfoRightX", "Info right X", 0, 0.5f, "Move the right info group (WG on items, H2O on water) sideways, on top of Info X.");
 	PrmNumber("InfoRightY", "Info right Y", 0, 0.5f, "Move the right info group up (-) or down (+), on top of Info Y.");
+	PrmNumber("LockX", "Lock line X", 0, 0.5f, "Move the lock line ([Locked - Hard]) sideways, on top of Info X.");
+	PrmNumber("LockY", "Lock line Y", 0, 0.5f, "Move the lock line up (-) or down (+), on top of Info Y.");
 	PrmCheck("SepHide", "Hide separator", "Hide the line between the info values.");
 	PrmNumber("SepAlpha", "Sep. alpha", 255, 1.0f, "How solid the separator is, on top of Alpha (0 = invisible).");
 	PrmNumber("SepX", "Sep. X", 0, 0.5f, "Move the separator sideways, on top of Info X.");
@@ -3443,9 +3460,20 @@ static void DrawPromptBox(float W, float H)
 		PrmCombo("##prmbox", 210 * s);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("Show the sample as this kind of prompt. Drags and the Stock HUD numbers\nthen go to [%s] (keys it does not have come from its parent).", PrmSec(g_prmType).c_str());
+		ImGui::TextDisabled("sample state");
 		ImGui::Checkbox("Stealing", &g_prmSteal);
+		if (ImGui::IsItemHovered()) ImGui::SetTooltip("As if taking it were stealing (TgtSteal: OWNED rows, \"Steal\").");
+		ImGui::SameLine();
+		ImGui::Checkbox("Too heavy", &g_prmHeavy);
+		if (ImGui::IsItemHovered()) ImGui::SetTooltip("As if taking it made you over-encumbered (TgtOverW: TOO HEAVY rows).");
+		ImGui::Checkbox("Empty", &g_prmEmpty);
+		if (ImGui::IsItemHovered()) ImGui::SetTooltip("A container or body with nothing inside (TgtEmpty: EMPTY rows).");
+		static const char *kLocks[] = {"Lock: as the type", "No lock", "Lock to pick", "Key only", "Key only, have key"};
+		int li = g_prmLock + 1;
+		ImGui::SetNextItemWidth(210 * s);
+		if (ImGui::Combo("##prmlock", &li, kLocks, 5)) g_prmLock = li - 1;
 		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("Preview the sample as if taking it were stealing (TgtSteal: OWNED rows, \"Steal\").");
+			ImGui::SetTooltip("Containers, doors and terminals: the lock line ([Locked - ...]) and the lock rows\n(LOCK / SKILL, NEEDS A KEY, YOU HAVE THE KEY).");
 		ImGui::TextDisabled("edits [%s]", PrmSec(g_prmType).c_str());
 	}
 	ImGui::End();
@@ -3495,6 +3523,8 @@ static void DrawStock()
 					StockNumber(p.sec, "InfoLeftY", "Info left Y", 0, 0.5f, "Move the left info group up (-) or down (+), on top of Info Y.");
 					StockNumber(p.sec, "InfoRightX", "Info right X", 0, 0.5f, "Move the right info group (WG and its value on items, H2O on water) sideways, on top of Info X.");
 					StockNumber(p.sec, "InfoRightY", "Info right Y", 0, 0.5f, "Move the right info group up (-) or down (+), on top of Info Y.");
+					StockNumber(p.sec, "LockX", "Lock line X", 0, 0.5f, "Move the lock line ([Locked - Hard]) sideways, on top of Info X.");
+					StockNumber(p.sec, "LockY", "Lock line Y", 0, 0.5f, "Move the lock line up (-) or down (+), on top of Info Y.");
 				}
 			}
 			if (p.text)

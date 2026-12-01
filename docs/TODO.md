@@ -173,6 +173,13 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 ## Open questions for the user
 (none)
 
+## Prompt lock line + sample state (2026-12-01 23:55, NOT tested)
+User: "[Locked - Hard]" overlapped OWNED in game and TOO HEAVY never showed in the editor. Added: LockX / LockY in
+[Stock.Prompt] and per type (StockText _gk = centred info line moves by _pcx / _pcy; channels StkPrmCX / CY; per-type
+set is 18 values now, 396 total); editor sample "C" ([Locked - ...], on for lockable types with a lock), drag sample
+13 "Prompt: lock line"; sample state beside the drop-down: Stealing, Too heavy, Empty, Lock (as type / none / pick /
+key only / have key) -> SysPvSteal / Heavy / Empty / Lock, DxTarget preview applies them.
+
 ## Loot menu (idea 2026-12-01, not started) - user likes the EFT grid mode
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.

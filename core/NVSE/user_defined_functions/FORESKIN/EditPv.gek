@@ -52,12 +52,12 @@ Begin Function { fHSFCx, fHSFCy, fHSFGrab, fHSFWas }
 	; the samples that can move (the hit indicator has no X / Y), their names and a box around each (from its origin).
 	; 7..12 are the prompt's parts (key, name, info row, separator, info left, info right), each moved on its own; the DLL
 	; saves them as KeyX/Y, NameX/Y, InfoX/Y, SepX/Y, InfoLeftX/Y, InfoRightX/Y.
-	Let aHSFPv := Ar_List "HSF_PvRet", "HSF_PvPrm", "HSF_PvMsg", "HSF_PvQst", "HSF_PvSub", "HSF_PvHk", "HSF_PvLoc", "HSF_PvPrK", "HSF_PvPrN", "HSF_PvPrI", "HSF_PvPrS", "HSF_PvPrL", "HSF_PvPrR"
-	Let aHSFNm := Ar_List "Stock: Crosshair", "Stock: Prompt", "Stock: Messages", "Stock: Quest", "Stock: Subtitles", "Stock: Hotkeys", "Stock: Location", "Prompt: key", "Prompt: name", "Prompt: info row", "Prompt: separator", "Prompt: info left", "Prompt: info right"
-	Let aHSFBx := Ar_List 0, 0, 0, 15, 0, 0, 0, 90, 50, 50, 0, 0, 0
-	Let aHSFBy := Ar_List 5, (0 - 55), (0 - 20), 35, 0, 0, 38, (0 - 52), (0 - 25), 56, 0, 0, 0
-	Let aHSFBw := Ar_List 70, 320, 500, 620, 800, 320, 260, 140, 220, 220, 0, 0, 0
-	Let aHSFBh := Ar_List 70, 145, 120, 190, 40, 300, 36, 30, 22, 26, 0, 0, 0
+	Let aHSFPv := Ar_List "HSF_PvRet", "HSF_PvPrm", "HSF_PvMsg", "HSF_PvQst", "HSF_PvSub", "HSF_PvHk", "HSF_PvLoc", "HSF_PvPrK", "HSF_PvPrN", "HSF_PvPrI", "HSF_PvPrS", "HSF_PvPrL", "HSF_PvPrR", "HSF_PvPrC"
+	Let aHSFNm := Ar_List "Stock: Crosshair", "Stock: Prompt", "Stock: Messages", "Stock: Quest", "Stock: Subtitles", "Stock: Hotkeys", "Stock: Location", "Prompt: key", "Prompt: name", "Prompt: info row", "Prompt: separator", "Prompt: info left", "Prompt: info right", "Prompt: lock line"
+	Let aHSFBx := Ar_List 0, 0, 0, 15, 0, 0, 0, 90, 50, 50, 0, 0, 0, 30
+	Let aHSFBy := Ar_List 5, (0 - 55), (0 - 20), 35, 0, 0, 38, (0 - 52), (0 - 25), 56, 0, 0, 0, 62
+	Let aHSFBw := Ar_List 70, 320, 500, 620, 800, 320, 260, 140, 220, 220, 0, 0, 0, 260
+	Let aHSFBh := Ar_List 70, 145, 120, 190, 40, 300, 36, 30, 22, 26, 0, 0, 0, 26
 	; the name and the info row's boxes from where the game lays the prompt out (_HSF+PrmLay*, StockTick.gek); the
 	; separator's width from the sample's zoom
 	Let fHSFX := GetUIFloat "HUDMainMenu/_HSF+PrmLayNx"
@@ -95,6 +95,14 @@ Begin Function { fHSFCx, fHSFCy, fHSFGrab, fHSFWas }
 	Let aHSFBy[12] := fHSFH - 4
 	Let aHSFBw[12] := fHSFW - fHSFX + 8
 	Let aHSFBh[12] := 30
+	; the lock line, centred on the name x (the sample is only on while the type has a lock)
+	Let fHSFX := GetUIFloat "HUDMainMenu/_HSF+PrmLayNx"
+	Let aHSFBx[13] := fHSFX - 130
+	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/_lk"
+	If fHSFX < 1
+		Let aHSFBw[13] := 0
+		Let aHSFBh[13] := 0
+	EndIf
 
 	If fHSFS > 0
 		Let iHSFK := fHSFS - 1
@@ -172,7 +180,7 @@ Begin Function { fHSFCx, fHSFCy, fHSFGrab, fHSFWas }
 	Let iHSFHit := 0 - 1
 	Let fHSFBest := 99999999
 	Let iHSFK := 0
-	While iHSFK < 13
+	While iHSFK < 14
 		Let sHSFP := "HUDMainMenu/HSF_Root/" + aHSFPv[iHSFK]
 		Let fHSFPx := GetUIFloat (sHSFP + "/x")
 		Let fHSFPy := GetUIFloat (sHSFP + "/y")

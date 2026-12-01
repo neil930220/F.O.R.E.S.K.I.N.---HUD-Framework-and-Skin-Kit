@@ -77,6 +77,8 @@
 	<_up> <copy src="parent()" trait="y"/> <lt> 20 </lt> </_up>
 	<_gl> <copy src="parent()" trait="_hg"/> <eq> 1 </eq> </_gl>
 	<_gr> <copy src="parent()" trait="_hg"/> <eq> 2 </eq> </_gr>
+	<!-- a centred info line (the lock line, [Locked - Hard]) also moves by the container's _pcx / _pcy -->
+	<_gk> <copy src="parent()" trait="justify"/> <eq> &center; </eq> <and> <copy src="me()" trait="_up"/> <eq> 0 </eq> </and> </_gk>
 	<x>
 		<copy src="grandparent()" trait="_pnx"/>
 		<onlyif src="me()" trait="_up"/>
@@ -86,6 +88,7 @@
 		</add>
 		<add> <copy src="grandparent()" trait="_plx"/> <onlyif src="me()" trait="_gl"/> </add>
 		<add> <copy src="grandparent()" trait="_prx"/> <onlyif src="me()" trait="_gr"/> </add>
+		<add> <copy src="grandparent()" trait="_pcx"/> <onlyif src="me()" trait="_gk"/> </add>
 	</x>
 	<y>
 		<copy src="grandparent()" trait="_pny"/>
@@ -96,6 +99,7 @@
 		</add>
 		<add> <copy src="grandparent()" trait="_ply"/> <onlyif src="me()" trait="_gl"/> </add>
 		<add> <copy src="grandparent()" trait="_pry"/> <onlyif src="me()" trait="_gr"/> </add>
+		<add> <copy src="grandparent()" trait="_pcy"/> <onlyif src="me()" trait="_gk"/> </add>
 	</y>
 	<depth> 2 </depth>
 </text>

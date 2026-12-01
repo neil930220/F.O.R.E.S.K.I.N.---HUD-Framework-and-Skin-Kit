@@ -203,6 +203,9 @@ Keys (all optional; a key that is left out keeps the game's look):
               Prompt only: move its parts on their own, on top of X / Y - the key line (E) Take, Open,
               Talk ...), the name line, and the info lines (VAL / WG, lock level, owner ...). In the
               editor each part has its own sample to drag.
+  LockX= LockY=
+              Prompt only: the lock line ([Locked - Hard], on locked boxes, doors and terminals) on its own, on
+              top of InfoX / InfoY. Its sample shows in the editor when the picked type has a lock.
   InfoLeftX= InfoLeftY= InfoRightX= InfoRightY=
               Prompt only: the info row's two groups on their own, on top of InfoX / InfoY - left = VAL and its
               value, right = WG and its value (on water: Rads left, H2O right). Each has its own sample in the editor, so has the separator
@@ -223,7 +226,7 @@ Keys (all optional; a key that is left out keeps the game's look):
 
 Per prompt type - [Stock.Prompt.<Type>]: a different prompt layout for one kind of thing. Write only the keys
 that differ; the rest come from [Stock.Prompt]. Every type stands on its own (a door's keys do not move a load door). Keys: X Y KeyX KeyY NameX NameY
-InfoX InfoY InfoLeftX InfoLeftY InfoRightX InfoRightY SepX SepY Alpha Hide SepAlpha SepHide (font, size and
+InfoX InfoY InfoLeftX InfoLeftY InfoRightX InfoRightY SepX SepY LockX LockY Alpha Hide SepAlpha SepHide (font, size and
 colour stay [Stock.Prompt]'s). Types:
   Item, Book, Container, Corpse, Door, LoadDoor, Terminal, Person, Merchant, Creature, Water, Furniture, Bed,
   Workbench, Reloading, Chemistry, Cooking, Activator, Radio, Casino, Other
@@ -231,8 +234,8 @@ Book, Bed, the work benches, radios and casino games are found by English words 
 In the editor: pick the type in the drop-down beside the prompt sample (or on the Stock HUD page); the sample
 then shows that kind of prompt, and drags and numbers go to its section.
 Widgets whose ShowWhen names a Tgt channel are not forced on by "Show all" in the editor: they show when their
-condition holds for the picked type's sample (a locked door, a box with 3 things, a person ...; tick Stealing
-beside the drop-down for TgtSteal).
+condition holds for the picked type's sample (a locked door, a box with 3 things, a person ...). Beside the
+drop-down: Stealing, Too heavy, Empty and the lock (none, to pick, key only, have the key) change the sample.
 Such a widget can also sit elsewhere per prompt type: MoveX.<Type>= / MoveY.<Type>= (pixels, added to its X / Y;
 a type without one stays at X / Y). In the editor, drag it with a type picked in
 the drop-down; with Default picked a drag changes X / Y for every type.

@@ -60,9 +60,9 @@ Begin Function {}
 				Let fHSFPc := fHSFPt
 			EndIf
 			If fHSFPc != fHSFPt || fHSFV != 0
-				Let aHSFSuf := Ar_List "X", "Y", "KX", "KY", "NX", "NY", "IX", "IY", "LX", "LY", "RX", "RY", "SepX", "SepY", "Alpha", "SepAlpha"
+				Let aHSFSuf := Ar_List "X", "Y", "KX", "KY", "NX", "NY", "IX", "IY", "LX", "LY", "RX", "RY", "SepX", "SepY", "CX", "CY", "Alpha", "SepAlpha"
 				Let iHSFK := 0
-				While iHSFK < 16
+				While iHSFK < 18
 					Let fHSFV := GetUIFloat (sHSFSt + "v" + $iHSFPt + "_" + $iHSFK)
 					Let sHSFS := "HUDMainMenu/_HSF+StkPrm" + aHSFSuf[iHSFK]
 					Let fHSFW := GetUIFloat (sHSFS)
