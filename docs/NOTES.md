@@ -959,3 +959,14 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   in-game edits of the gauge (only the arrow Y formula is brought over).
 - Sandbox: git merge fails in the worktree (index.lock unlink) - main (a9c0002) not merged into this branch; merge
   in the user's terminal.
+- 23:20 first log line in game: fSneakUnseenMin 0, fSneakNoticedMin -20, fSneakSeenMin 0, value 137 at level 2.
+  UnseenMin above NoticedMin, so the hidden band was empty. Bands now: -100 .. NoticedMin .. SeenMin .. SeenMin+100,
+  fallback -20 / 0. Level changes (first 30 per session) are logged with the value for calibration.
+# 2026-12-01 (chat/eft-needs, on top of chat/sneak-gauge): EFT-style hardcore needs
+- User wants the needs row like EFT's hydration / energy (icon, big number, /100, small rate with arrow). Chose: left =
+  100 - need / 10, rate = change of left per game hour, FOD = lightning (EFT energy), SLP = zzz.
+- DxNeeds (+Alt): HcWaterLeft/FoodLeft/SleepLeft, ..Rate (per game hour, GameDaysPassed * 24, window 1 h, only from
+  windows where the need rose by itself; reset after > 6 h or time going back), ..RateAbs. Editor preview rates.
+- EFT skin: [HcNeeds] Rect root (old HcWater place, Y - 6), per need Icon / Text number (Align Right) / Down / Up icons /
+  Rate text / Max text. 30 Text widgets in the skin now (limit 32). ARM / HLM moved right (390 / 464).
+- Pictures tools/eft_needs/make_tex.py -> eft/textures/FORESKIN/Skins/EFT/needs. tools/eft_needs/patch_dev.py.

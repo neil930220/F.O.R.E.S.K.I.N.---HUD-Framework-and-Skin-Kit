@@ -12,6 +12,11 @@ Begin Function {}
 	Float fHSFH
 	Float fHSFS
 	Float fHSFPv
+	Float fHSFL
+	Float fHSFT
+	Float fHSFT0
+	Float fHSFDt
+	Float fHSFD
 	Ref rHSFWpn
 
 	; ---- hardcore needs (0 .. 1000 each; stages every 200). Active in hardcore mode, or when a mod raises them anyway.
@@ -68,5 +73,68 @@ Begin Function {}
 		Set fHSFS to 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+HcSleepRatio" fHSFS
+
+	; ---- EFT style: what is left, 0 to 100 (100 - need / 10), and how fast that changes per game hour.
+	; The rate is measured over one game hour from the needs rising on their own. A window in which a need fell
+	; (eating, drinking, sleeping) keeps the last rate. Negative = draining. Until the first window the rate is 0.
+	Let fHSFX := GetUIFloat "HUDMainMenu/_HSF+HcWater"
+	Let fHSFY := GetUIFloat "HUDMainMenu/_HSF+HcFood"
+	Let fHSFS := GetUIFloat "HUDMainMenu/_HSF+HcSleep"
+	Let fHSFL := Floor (100.5 - fHSFX / 10)
+	If fHSFL < 0
+		Set fHSFL to 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcWaterLeft" fHSFL
+	Let fHSFL := Floor (100.5 - fHSFY / 10)
+	If fHSFL < 0
+		Set fHSFL to 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcFoodLeft" fHSFL
+	Let fHSFL := Floor (100.5 - fHSFS / 10)
+	If fHSFL < 0
+		Set fHSFL to 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcSleepLeft" fHSFL
+
+	Set fHSFT to GameDaysPassed * 24
+	Let fHSFT0 := GetUIFloat "HUDMainMenu/_HSF+SysHcT"
+	Set fHSFDt to fHSFT - fHSFT0
+	If fHSFT0 == 0 || fHSFDt < 0 || fHSFDt > 6
+		SetUIFloat "HUDMainMenu/_HSF+SysHcT" fHSFT
+		SetUIFloat "HUDMainMenu/_HSF+SysHcW0" fHSFX
+		SetUIFloat "HUDMainMenu/_HSF+SysHcF0" fHSFY
+		SetUIFloat "HUDMainMenu/_HSF+SysHcS0" fHSFS
+	ElseIf fHSFDt >= 1
+		Let fHSFD := fHSFX - (GetUIFloat "HUDMainMenu/_HSF+SysHcW0")
+		If fHSFD >= 0
+			Let fHSFL := (0 - fHSFD) / fHSFDt / 10
+			SetUIFloat "HUDMainMenu/_HSF+HcWaterRate" fHSFL
+		EndIf
+		Let fHSFD := fHSFY - (GetUIFloat "HUDMainMenu/_HSF+SysHcF0")
+		If fHSFD >= 0
+			Let fHSFL := (0 - fHSFD) / fHSFDt / 10
+			SetUIFloat "HUDMainMenu/_HSF+HcFoodRate" fHSFL
+		EndIf
+		Let fHSFD := fHSFS - (GetUIFloat "HUDMainMenu/_HSF+SysHcS0")
+		If fHSFD >= 0
+			Let fHSFL := (0 - fHSFD) / fHSFDt / 10
+			SetUIFloat "HUDMainMenu/_HSF+HcSleepRate" fHSFL
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+SysHcT" fHSFT
+		SetUIFloat "HUDMainMenu/_HSF+SysHcW0" fHSFX
+		SetUIFloat "HUDMainMenu/_HSF+SysHcF0" fHSFY
+		SetUIFloat "HUDMainMenu/_HSF+SysHcS0" fHSFS
+	EndIf
+	If fHSFPv == 1 && fHSFOn == 0
+		SetUIFloat "HUDMainMenu/_HSF+HcWaterRate" (0 - 1.25)
+		SetUIFloat "HUDMainMenu/_HSF+HcFoodRate" (0 - 0.83)
+		SetUIFloat "HUDMainMenu/_HSF+HcSleepRate" (0 - 0.42)
+	EndIf
+	Let fHSFL := Abs (GetUIFloat "HUDMainMenu/_HSF+HcWaterRate")
+	SetUIFloat "HUDMainMenu/_HSF+HcWaterRateAbs" fHSFL
+	Let fHSFL := Abs (GetUIFloat "HUDMainMenu/_HSF+HcFoodRate")
+	SetUIFloat "HUDMainMenu/_HSF+HcFoodRateAbs" fHSFL
+	Let fHSFL := Abs (GetUIFloat "HUDMainMenu/_HSF+HcSleepRate")
+	SetUIFloat "HUDMainMenu/_HSF+HcSleepRateAbs" fHSFL
 
 End
