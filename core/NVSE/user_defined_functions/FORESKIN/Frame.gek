@@ -143,7 +143,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	EndIf
 
 	; a widget about the thing under the crosshair (its ShowWhen names a Tgt channel) can sit elsewhere per prompt
-	; type: MoveX.<Type> / MoveY.<Type> (pixels, added to X / Y; a type without one takes its parent's, Default = 0).
+	; type: MoveX.<Type> / MoveY.<Type> (pixels, added to X / Y; a type without one stays at X / Y).
 	; Every type's move is a trait (_t<n>x / _t<n>y, HUD units); StockTick copies the shown type's into _tx / _ty,
 	; which x / y add. The widget is listed in HSF_Root/HSFTyW (_n, _w<i> = "|name") for that.
 	Let iHSFTw := 0
@@ -357,8 +357,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		If iHSFTw == 1
 			; (Sv_Split, not Ar_List: Ar_List takes 20 values at most; the type list is DxPrompt.gek's)
 			Let aHSFTwN := Sv_Split "-|Item|Book|Container|Corpse|Door|LoadDoor|Terminal|Person|Merchant|Creature|Water|Furniture|Bed|Workbench|Reloading|Chemistry|Cooking|Activator|Radio|Casino|Other" "|"
-			Let aHSFTwP := Ar_List 0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18
-			Ar_Append aHSFTwP 18
+			; (every type stands on its own: parent = Default)
+			Let aHSFTwP := Ar_List 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+			Ar_Append aHSFTwP 0
 			Ar_Append aHSFTwP 0
 			Let aHSFTwX := Ar_Construct "array"
 			Let aHSFTwY := Ar_Construct "array"

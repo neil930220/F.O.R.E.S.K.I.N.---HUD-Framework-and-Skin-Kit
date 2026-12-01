@@ -44,7 +44,7 @@ Begin Function {}
 	; InfoRightX / InfoRightY (the info row's two groups, on top of InfoX / InfoY), SepHide / SepAlpha /
 	; SepTexture / SepX / SepY (Prompt: the WG / VAL separator line).
 	; [Stock.Prompt.<Type>] (Door, Water, Person ... see DxPrompt.gek): the prompt's place keys, Alpha / Hide and
-	; SepAlpha / SepHide for one prompt type only; keys it does not have come from its parent type, then [Stock.Prompt].
+	; SepAlpha / SepHide for one prompt type only; keys it does not have come from [Stock.Prompt].
 	Let sHSFV := GetINIString "General:Skin" "FORESKIN/FORESKIN"
 	If Eval (Sv_Length sHSFV) < 1
 		Let sHSFV := "Vanilla"
@@ -239,15 +239,15 @@ Begin Function {}
 
 		Let iHSFK += 1
 	Loop
-	; per prompt type: [Stock.Prompt.<Type>] holds only the keys that differ. A type without a key takes its parent's
-	; (Book -> Item, Corpse -> Container, LoadDoor -> Door, Merchant / Creature -> Person, Bed -> Furniture, Reloading /
-	; Chemistry / Cooking -> Workbench, Radio / Casino -> Activator, the rest -> [Stock.Prompt]). Every type's full set
+	; per prompt type: [Stock.Prompt.<Type>] holds only the keys that differ; a type without a key takes [Stock.Prompt]'s
+	; (no type follows another one: aHSFPar is all Default). Every type's full set
 	; goes to HSF_Root/HSFPrmT (_v<type>_<key>); StockTick copies the set of the type on screen into _HSF+StkPrm*.
 	; The type numbers are DxPrompt.gek's.
 	; (Sv_Split, not Ar_List: Ar_List takes 20 values at most)
 	Let aHSFT := Sv_Split "-|Item|Book|Container|Corpse|Door|LoadDoor|Terminal|Person|Merchant|Creature|Water|Furniture|Bed|Workbench|Reloading|Chemistry|Cooking|Activator|Radio|Casino|Other" "|"
-	Let aHSFPar := Ar_List 0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18
-	Ar_Append aHSFPar 18
+	; every type stands on its own (user 2026-12-01: a change to one type must not move another) - parent = Default
+	Let aHSFPar := Ar_List 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	Ar_Append aHSFPar 0
 	Ar_Append aHSFPar 0
 	Let aHSFSuf := Ar_List "X", "Y", "KX", "KY", "NX", "NY", "IX", "IY", "LX", "LY", "RX", "RY", "SepX", "SepY", "Alpha", "SepAlpha"
 	Let aHSFKey := Ar_List "X", "Y", "KeyX", "KeyY", "NameX", "NameY", "InfoX", "InfoY", "InfoLeftX", "InfoLeftY", "InfoRightX", "InfoRightY", "SepX", "SepY", "Alpha", "SepAlpha"

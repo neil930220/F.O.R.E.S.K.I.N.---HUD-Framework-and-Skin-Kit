@@ -540,7 +540,8 @@ static std::string TrimStr(const std::string &s);
 static const char *kPrmTypes[] = {"Default", "Item", "Book", "Container", "Corpse", "Door", "LoadDoor", "Terminal",
 	"Person", "Merchant", "Creature", "Water", "Furniture", "Bed", "Workbench", "Reloading", "Chemistry", "Cooking",
 	"Activator", "Radio", "Casino", "Other"};
-static const int kPrmParent[] = {0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18, 18, 0};
+// every type stands on its own (user 2026-12-01: a change to one type must not move another): parent = Default
+static const int kPrmParent[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 static const int kPrmCount = (int)(sizeof(kPrmTypes) / sizeof(kPrmTypes[0]));
 static int g_prmType = 0;		// type picked in the drop-down
 

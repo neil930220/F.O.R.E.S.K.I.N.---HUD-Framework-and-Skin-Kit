@@ -51,6 +51,8 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      seen right: Item, Container, LoadDoor, Terminal, Person, Merchant, Water, Furniture, Activator. Not seen yet:
      plain Door, Book, Corpse, Creature, Bed, the benches, Radio, Casino). Open: GetUIString of _HSF+TgtPrmName /
      TgtName reads empty in StockTick (probe names blank) - check {TgtPrmName} in a Text widget.
+   - **2026-12-01: no type inherits another any more** (user: changing Container moved Corpse) - StockStyle aHSFPar,
+     Frame aHSFTwP, editor kPrmParent all 0 (= Default). The arrays stay, in case a parent chain is wanted again.
    - **Prompt icons (2026-12-01)**: the user drew them himself (Gemini, 4 x 2 sheets in HSF_dev_attic/incoming/icons,
      sheet_0..2); tools/prompt_icons/slice.py cuts them into core/textures/FORESKIN/Prompt/*.dds (128 x 128, white
      DXT3, brightness = alpha). All 32 done: prompt_<type> for every type (+ prompt_casino_alt), state_pickpocket /

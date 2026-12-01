@@ -222,12 +222,11 @@ Keys (all optional; a key that is left out keeps the game's look):
               (until then its info row is an estimate).
 
 Per prompt type - [Stock.Prompt.<Type>]: a different prompt layout for one kind of thing. Write only the keys
-that differ; the rest come from the type's parent, then from [Stock.Prompt]. Keys: X Y KeyX KeyY NameX NameY
+that differ; the rest come from [Stock.Prompt]. Every type stands on its own (a door's keys do not move a load door). Keys: X Y KeyX KeyY NameX NameY
 InfoX InfoY InfoLeftX InfoLeftY InfoRightX InfoRightY SepX SepY Alpha Hide SepAlpha SepHide (font, size and
-colour stay [Stock.Prompt]'s). Types (parent in brackets):
-  Item, Book (Item), Container, Corpse (Container), Door, LoadDoor (Door), Terminal, Person, Merchant (Person),
-  Creature (Person), Water, Furniture, Bed (Furniture), Workbench, Reloading (Workbench), Chemistry (Workbench),
-  Cooking (Workbench), Activator, Radio (Activator), Casino (Activator), Other
+colour stay [Stock.Prompt]'s). Types:
+  Item, Book, Container, Corpse, Door, LoadDoor, Terminal, Person, Merchant, Creature, Water, Furniture, Bed,
+  Workbench, Reloading, Chemistry, Cooking, Activator, Radio, Casino, Other
 Book, Bed, the work benches, radios and casino games are found by English words in the prompt or the name.
 In the editor: pick the type in the drop-down beside the prompt sample (or on the Stock HUD page); the sample
 then shows that kind of prompt, and drags and numbers go to its section.
@@ -235,7 +234,7 @@ Widgets whose ShowWhen names a Tgt channel are not forced on by "Show all" in th
 condition holds for the picked type's sample (a locked door, a box with 3 things, a person ...; tick Stealing
 beside the drop-down for TgtSteal).
 Such a widget can also sit elsewhere per prompt type: MoveX.<Type>= / MoveY.<Type>= (pixels, added to its X / Y;
-a type without one takes its parent's, e.g. LoadDoor takes Door's). In the editor, drag it with a type picked in
+a type without one stays at X / Y). In the editor, drag it with a type picked in
 the drop-down; with Default picked a drag changes X / Y for every type.
   [TgtOwned]
   Y=TgtPromptY - 100u
