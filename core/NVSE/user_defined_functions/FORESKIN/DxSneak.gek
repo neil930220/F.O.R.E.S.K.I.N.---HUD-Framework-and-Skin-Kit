@@ -1,0 +1,111 @@
+Begin Function {}
+
+	Float fHSFLvl
+	Float fHSFVal
+	Float fHSFBest
+	Float fHSFUn
+	Float fHSFNo
+	Float fHSFSe
+	Float fHSFF
+	Float fHSFRaw
+	Float fHSFShow
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFOn
+	Ref rHSFA
+	Array_Var aHSFA
+	Array_Var aHSFE
+
+	; Sneak data (JIP): SneakLevel 0 hidden, 1 caution, 2 detected, 3 danger (GetPCDetectionState).
+	; SneakValue = the highest detection value a living non-follower actor has of the player (GetDetectionValue, above 0 = seen).
+	; SneakMeter = SneakLevel plus how far the value is toward the next level (0 to 3), eased every frame so a marker slides.
+	; Level bands use the game settings fSneakUnseenMin, fSneakNoticedMin, fSneakSeenMin. Not sneaking: all 0.
+	Set fHSFNow to GetTimePlayed 0
+	Set fHSFOn to GetUIFloat "HUDMainMenu/_HSF+SysSnkOn"
+	If Player.IsSneaking == 0
+		SetUIFloat "HUDMainMenu/_HSF+SneakLevel" 0
+		SetUIFloat "HUDMainMenu/_HSF+SneakMeter" 0
+		SetUIFloat "HUDMainMenu/_HSF+SysSnkOn" 0
+	Else
+		Set fHSFLvl to GetPCDetectionState
+		If fHSFLvl < 0
+			Set fHSFLvl to 0
+		EndIf
+
+		; detection values: 10 samples a second, and at once when sneaking starts
+		Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysSnkT"
+		If fHSFOn == 0 || fHSFNow - fHSFT >= 100 || fHSFNow < fHSFT
+			SetUIFloat "HUDMainMenu/_HSF+SysSnkT" fHSFNow
+			Set fHSFBest to (0 - 1000)
+			Let aHSFA := GetActorsByProcessingLevel 0
+			If Eval (Ar_Size aHSFA) > 0
+				ForEach aHSFE <- aHSFA
+					Let rHSFA := aHSFE["value"]
+					If Eval (rHSFA != PlayerRef)
+						If rHSFA.GetDead == 0
+							If rHSFA.GetPlayerTeammate == 0
+								Set fHSFVal to rHSFA.GetDetectionValue Player
+								If fHSFVal > fHSFBest
+									Set fHSFBest to fHSFVal
+								EndIf
+							EndIf
+						EndIf
+					EndIf
+				Loop
+			EndIf
+			SetUIFloat "HUDMainMenu/_HSF+SneakValue" fHSFBest
+		EndIf
+		Set fHSFBest to GetUIFloat "HUDMainMenu/_HSF+SneakValue"
+
+		Set fHSFUn to GetNumericGameSetting "fSneakUnseenMin"
+		Set fHSFNo to GetNumericGameSetting "fSneakNoticedMin"
+		Set fHSFSe to GetNumericGameSetting "fSneakSeenMin"
+		If fHSFOn == 0
+			Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysSnkLog"
+			If fHSFT == 0
+				SetUIFloat "HUDMainMenu/_HSF+SysSnkLog" 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sneak meter: fSneakUnseenMin %.1f fSneakNoticedMin %.1f fSneakSeenMin %.1f - first value %.1f level %.0f" fHSFUn fHSFNo fHSFSe fHSFBest fHSFLvl
+			EndIf
+		EndIf
+
+		Set fHSFF to 0
+		If fHSFLvl == 0
+			If fHSFNo > fHSFUn
+				Set fHSFF to (fHSFBest - fHSFUn) / (fHSFNo - fHSFUn)
+			EndIf
+		ElseIf fHSFLvl == 1
+			If fHSFSe > fHSFNo
+				Set fHSFF to (fHSFBest - fHSFNo) / (fHSFSe - fHSFNo)
+			EndIf
+		ElseIf fHSFLvl == 2
+			If fHSFSe > fHSFNo
+				Set fHSFF to (fHSFBest - fHSFSe) / (fHSFSe - fHSFNo)
+			EndIf
+		EndIf
+		If fHSFF < 0
+			Set fHSFF to 0
+		ElseIf fHSFF > 0.95
+			Set fHSFF to 0.95
+		EndIf
+		Set fHSFRaw to fHSFLvl + fHSFF
+
+		; ease toward the target, about 0.3 s, no slide in from 0 when sneaking starts
+		Set fHSFShow to GetUIFloat "HUDMainMenu/_HSF+SneakMeter"
+		Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysSnkF"
+		Set fHSFF to (fHSFNow - fHSFT) / 1000
+		If fHSFOn == 0 || fHSFF < 0 || fHSFF > 1
+			Set fHSFShow to fHSFRaw
+		Else
+			Set fHSFF to fHSFF * 8
+			If fHSFF > 1
+				Set fHSFF to 1
+			EndIf
+			Set fHSFShow to fHSFShow + (fHSFRaw - fHSFShow) * fHSFF
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+SysSnkF" fHSFNow
+		SetUIFloat "HUDMainMenu/_HSF+SysSnkOn" 1
+		SetUIFloat "HUDMainMenu/_HSF+SneakLevel" fHSFLvl
+		SetUIFloat "HUDMainMenu/_HSF+SneakMeter" fHSFShow
+	EndIf
+
+End

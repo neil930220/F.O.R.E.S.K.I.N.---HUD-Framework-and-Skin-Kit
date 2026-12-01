@@ -1,0 +1,69 @@
+Begin Function {}
+
+	Float fHSFLvl
+	Float fHSFShow
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFF
+	Float fHSFOn
+	String_Var sHSFSnk
+	String_Var sHSFGs
+
+	; Simpler sneak data (no JIP detection functions): SneakLevel from the sneak meter word compared with the game
+	; settings sSneakHidden / Caution / Detected / Danger. SneakMeter = SneakLevel eased (slides, no in-between). SneakValue stays 0.
+	Set fHSFNow to GetTimePlayed 0
+	Set fHSFOn to GetUIFloat "HUDMainMenu/_HSF+SysSnkOn"
+	If Player.IsSneaking == 0
+		SetUIFloat "HUDMainMenu/_HSF+SneakLevel" 0
+		SetUIFloat "HUDMainMenu/_HSF+SneakMeter" 0
+		SetUIFloat "HUDMainMenu/_HSF+SysSnkOn" 0
+	Else
+		Let sHSFSnk := GetUIString "HUDMainMenu/SneakMeter/sneak_nif/string"
+		Set fHSFLvl to (0 - 1)
+		Let sHSFGs := GetStringGameSetting "sSneakHidden"
+		If Eval sHSFSnk == sHSFGs
+			Set fHSFLvl to 0
+		EndIf
+		Let sHSFGs := GetStringGameSetting "sSneakCaution"
+		If Eval sHSFSnk == sHSFGs
+			Set fHSFLvl to 1
+		EndIf
+		Let sHSFGs := GetStringGameSetting "sSneakDetected"
+		If Eval sHSFSnk == sHSFGs
+			Set fHSFLvl to 2
+		EndIf
+		Let sHSFGs := GetStringGameSetting "sSneakDanger"
+		If Eval sHSFSnk == sHSFGs
+			Set fHSFLvl to 3
+		EndIf
+		If fHSFLvl < 0
+			Set fHSFLvl to 0
+			Set fHSFT to GetUIFloat "HUDMainMenu/SneakMeter/sneak_nif/systemcolor"
+			If fHSFT == 2
+				Set fHSFLvl to 3
+			EndIf
+			If Eval (Sv_Find "detect" sHSFSnk) > (0 - 1)
+				Set fHSFLvl to 2
+			EndIf
+		EndIf
+		Sv_Destruct sHSFSnk, sHSFGs
+
+		Set fHSFShow to GetUIFloat "HUDMainMenu/_HSF+SneakMeter"
+		Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysSnkF"
+		Set fHSFF to (fHSFNow - fHSFT) / 1000
+		If fHSFOn == 0 || fHSFF < 0 || fHSFF > 1
+			Set fHSFShow to fHSFLvl
+		Else
+			Set fHSFF to fHSFF * 8
+			If fHSFF > 1
+				Set fHSFF to 1
+			EndIf
+			Set fHSFShow to fHSFShow + (fHSFLvl - fHSFShow) * fHSFF
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+SysSnkF" fHSFNow
+		SetUIFloat "HUDMainMenu/_HSF+SysSnkOn" 1
+		SetUIFloat "HUDMainMenu/_HSF+SneakLevel" fHSFLvl
+		SetUIFloat "HUDMainMenu/_HSF+SneakMeter" fHSFShow
+	EndIf
+
+End

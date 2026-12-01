@@ -947,3 +947,15 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   (Y formula slot 8,6,3,0) / SneakSpeaker / SneakWaves (ShowWhen=SneakLevel >= 2, red at 3). Pictures
   eft/textures/FORESKIN/Skins/EFT/sneak/*.dds from tools/sneak_gauge/make_tex.py (white BC2).
 - tools/sneak_gauge/patch_dev.py adds this to the dev mods without replacing another branch's deploy (idempotent).
+- 23:09 user: the marker should slide and show how close the next level is. Moved the sneak data out of Data.gek
+  (a failure there would stop the whole data layer) into its own part DxSneak.gek (+ DxSneakAlt.gek, the string
+  version without in-between). DxSneak (JIP): SneakLevel = GetPCDetectionState (-1 N/A, 0 hidden, 1 caution,
+  2 detected, 3 danger per the GECK wiki); SneakValue = max GetDetectionValue of living non-teammate actors from
+  GetActorsByProcessingLevel 0 (sampled every 100 ms; >0 = detected per the wiki); SneakMeter = level + fraction of
+  the band between fSneakUnseenMin / NoticedMin / SeenMin (detected band: SeenMin + one Noticed-Seen width), capped
+  0.95, eased (k = 8/s). Logs the three settings once ("sneak meter: ..." in FORESKIN.log) - UNKNOWN whether they are
+  in the same units as GetDetectionValue; tune from that line. EFT [SneakArrow] Y uses SneakMeter.
+- The user dragged [SneakGauge] in game to X=-2530 Y=-75, Immersive=0 (taken into the repo). patch_dev.py now keeps
+  in-game edits of the gauge (only the arrow Y formula is brought over).
+- Sandbox: git merge fails in the worktree (index.lock unlink) - main (a9c0002) not merged into this branch; merge
+  in the user's terminal.

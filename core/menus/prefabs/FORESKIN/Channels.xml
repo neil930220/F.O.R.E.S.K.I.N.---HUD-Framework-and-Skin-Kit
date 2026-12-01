@@ -67,6 +67,12 @@
 <_HSF+StIsSneaking> 0 </_HSF+StIsSneaking>
 <_HSF+SneakAlert> 0 </_HSF+SneakAlert>
 <_HSF+SneakLevel> 0 </_HSF+SneakLevel>
+<_HSF+SneakMeter> 0 </_HSF+SneakMeter>
+<_HSF+SneakValue> 0 </_HSF+SneakValue>
+<_HSF+SysSnkOn> 0 </_HSF+SysSnkOn>
+<_HSF+SysSnkT> 0 </_HSF+SysSnkT>
+<_HSF+SysSnkF> 0 </_HSF+SysSnkF>
+<_HSF+SysSnkLog> 0 </_HSF+SysSnkLog>
 <_HSF+SysReloadKey> 0 </_HSF+SysReloadKey>
 <_HSF+SysKeyHeld> 0 </_HSF+SysKeyHeld>
 <_HSF+SysIsEditing> 0 </_HSF+SysIsEditing>
