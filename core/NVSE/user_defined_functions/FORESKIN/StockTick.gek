@@ -110,36 +110,6 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	; (one-off, 2026-12-01) the editor's prompt sample: why the WG / VAL values do not show - log the info row tiles once
-	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
-	Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
-	If Eval fHSFV == 1 && fHSFW == 1 && (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT")
-		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_seen0"
-		If fHSFV == 0
-			SetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_seen0" 1
-			Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/x"
-			Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/y"
-			Let sHSFLog := Sv_Construct "sample probe: HSF_PvPrm %g,%g" fHSFBx fHSFBy
-			Let aHSFNm := Ar_List "N", "WL", "WV", "VL", "VV"
-			Let iHSFI := 0
-			While iHSFI < 5
-				Let sHSFNm2 := aHSFNm[iHSFI]
-				Let sHSFC := "HUDMainMenu/HSF_Root/HSF_PvPrm/" + sHSFNm2
-				Let fHSFBx := GetUIFloat (sHSFC + "/x")
-				Let fHSFBy := GetUIFloat (sHSFC + "/y")
-				Let fHSFTx := GetUIFloat (sHSFC + "/width")
-				Let fHSFTy := GetUIFloat (sHSFC + "/HSF_T/x")
-				Let fHSFLx := GetUIFloat (sHSFC + "/HSF_T/y")
-				Let fHSFLy := GetUIFloat (sHSFC + "/HSF_T/width")
-				Let fHSFCx := GetUIFloat (sHSFC + "/HSF_T/alpha")
-				Let fHSFCy := GetUIFloat (sHSFC + "/HSF_T/visible")
-				Let sHSFS := GetUIString (sHSFC + "/HSF_T/string")
-				Let sHSFLog += Sv_Construct " | %z rect %g,%g w%g T %g,%g w%g a%g v%g '%z'" sHSFNm2 fHSFBx fHSFBy fHSFTx fHSFTy fHSFLx fHSFLy fHSFCx fHSFCy sHSFS
-				Let iHSFI += 1
-			Loop
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFLog
-		EndIf
-	EndIf
 	Let aHSFC := Ar_List "ReticleCenter", "Info", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location"
 	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc"
 	Let iHSFK := 0

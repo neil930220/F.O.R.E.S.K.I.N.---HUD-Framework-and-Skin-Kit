@@ -967,3 +967,11 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   reads '[EMPTY]'; center_text:1 at y 65 = lock text ('[Locked - Very Easy]' on terminal / box, stale 'Locked' on
   others); center_text:2 at y 65 = the name. Water uses the WG/VAL tile pairs for Rads / H2O (14 / -25) with the
   separator visible, so InfoLeft/Right and Sep apply to water too. Terminal: no info row, lock line only.
+
+## Prompt types, step B (2026-12-01, chat/prompt-types) - tested OK
+- Editor: kPrmTypes / kPrmParent / kPrmSamples in main.cpp (keep in step with DxPrompt.gek / StockStyle.gek).
+  g_prmType picks the section; ApplyStockDrag starts from the value the type inherits (PrmValue) and writes it into
+  the type's own section. PushPrmSample sets _HSF+SysPvPrm and the sample strings / _row with one LiveBatch.
+- DxPrompt writes _HSF+TgtPrmSet (-1 none, 0 = [Stock.Prompt] for the editor's Default preview); StockTick uses it.
+- The prompt sample had WG left / VAL right; the game has VAL left (justify_left_text:0 x 10), WG right (x 165).
+  Swapped in StockPreview.xml, Skin Guide and editor help. After that the sample values show (user).
