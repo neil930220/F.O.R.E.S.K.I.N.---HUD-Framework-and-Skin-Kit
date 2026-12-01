@@ -977,3 +977,7 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Swapped in StockPreview.xml, Skin Guide and editor help. After that the sample values show (user).
 - 2026-12-01: SetUIString / SetUIFloat do NOT create a trait that the XML did not declare (the HSFTyW widget list
   stayed empty, per-type moves did nothing). Declare every slot up front (HSFTyW _w0.._w39, like HSFReg _d0.._d39).
+- 2026-12-01: SetUIFloat on a tile's x / y that has an XML formula kills the formula for good (the value no longer
+  follows its sources). EditTick set x / y directly while dragging, so a formula widget (Tgt rows, TgtIcon) stayed
+  where it was dropped and ignored later prompt-type switches (user: "change one type, switch, the other moved").
+  Now formula X / Y add _edx / _edy and EditTick only sets x / y of plain-number widgets (_lx / _ly 1).

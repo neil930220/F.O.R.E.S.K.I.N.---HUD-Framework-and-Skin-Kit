@@ -776,6 +776,14 @@ static void PushPos(LiveBatch &b, int i)
 			b.Num(tp + "/_t" + std::to_string(t) + "y", WidgetMove(nm, "MoveY", t, f) * g_hudScale);
 		}
 		b.Num("HUDMainMenu/HSF_Root/HSFTyW/_dirty", 1);
+		// the shown type's move at once too (StockTick would do it a frame later: no jump back after a drop)
+		int cur = (int)ReadUi("HUDMainMenu/_HSF+TgtPrmSet", -1);
+		if (cur >= 0 && cur < kPrmCount)
+		{
+			int f;
+			b.Num(tp + "/_tx", cur == 0 ? 0 : WidgetMove(nm, "MoveX", cur, f) * g_hudScale);
+			b.Num(tp + "/_ty", cur == 0 ? 0 : WidgetMove(nm, "MoveY", cur, f) * g_hudScale);
+		}
 	}
 	b.Num(tp + "/_edx", 0);
 	b.Num(tp + "/_edy", 0);

@@ -65,7 +65,8 @@ Array_Var aHSFTwY
 
 ; Frame of every widget. Everything the editor can change while the game runs is a trait on this tile
 ; (me() reads are live): _ax/_ay anchor, _px/_py pivot, _ux/_uy offset (when X / Y are plain numbers; on a
-; formula X / Y the editor's nudge of its last number since the build, 0 when built),
+; formula X / Y the editor's nudge of its last number since the build, 0 when built; a formula X / Y also adds the
+; editor's drag offset _edx / _edy, because setting x / y directly kills the formula for good),
 ; _bx.._bh the parent box (widgets with a Parent), visibility flags from VisXml, _hd hide delay, _xc
 ; "visibility comes from HoldTick". Nothing here is ever destroyed and rebuilt during a game session.
 Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
@@ -110,7 +111,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				PrintC "[FORESKIN] [%z] X=[%z] cannot be read" sHSFName sHSFText
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] X=[%z] cannot be read" sHSFName sHSFText
 			Else
-				sHSFXPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_ux%q/>" sHSFPiece fHSFScale
+				sHSFXPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_ux%q/><add src=%qme()%q trait=%q_edx%q/>" sHSFPiece fHSFScale
 			EndIf
 		EndIf
 	EndIf
@@ -137,7 +138,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				PrintC "[FORESKIN] [%z] Y=[%z] cannot be read" sHSFName sHSFText
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Y=[%z] cannot be read" sHSFName sHSFText
 			Else
-				sHSFYPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_uy%q/>" sHSFPiece fHSFScale
+				sHSFYPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_uy%q/><add src=%qme()%q trait=%q_edy%q/>" sHSFPiece fHSFScale
 			EndIf
 		EndIf
 	EndIf
@@ -352,7 +353,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 
 		sHSFOut = Sv_Construct "<rect name=%qHSF_%z%q><locus>1</locus><width>%g</width><height>%g</height><depth>%g</depth>" sHSFName fHSFW fHSFH fHSFDepth
-		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy
+		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly><_edx>0</_edx><_edy>0</_edy>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy
 		sHSFOut += Sv_Construct "<_hb>%g</_hb><_bx>%g</_bx><_by>%g</_by><_bw>%g</_bw><_bh>%g</_bh>" iHSFHasParent fHSFBx fHSFBy fHSFBw fHSFBh
 		If iHSFTw == 1
 			; (Sv_Split, not Ar_List: Ar_List takes 20 values at most; the type list is DxPrompt.gek's)
@@ -422,7 +423,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			sHSFOut += Sv_Construct "<y><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
 		EndIf
 		Let sHSFOut += sHSFTraits
-		sHSFOut += Sv_Construct "<_hd>%g</_hd><_ht>0</_ht><_ve>1</_ve><_hp>|%z</_hp><_xc>%g</_xc><_ri>%g</_ri><_edx>0</_edx><_edy>0</_edy>" fHSFHold sHSFParent iHSFScript iHSFRegAt
+		sHSFOut += Sv_Construct "<_hd>%g</_hd><_ht>0</_ht><_ve>1</_ve><_hp>|%z</_hp><_xc>%g</_xc><_ri>%g</_ri>" fHSFHold sHSFParent iHSFScript iHSFRegAt
 		sHSFOut += Sv_Construct "<_vh>%g</_vh><_vp>-999</_vp><_vr>0</_vr><_vt>0</_vt>" iHSFVh
 		If iHSFVh == 1
 			Let sHSFOut += "<_vv>"

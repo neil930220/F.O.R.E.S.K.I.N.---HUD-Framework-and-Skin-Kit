@@ -361,8 +361,17 @@ Begin Function {}
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgx" fHSFGx
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgy" fHSFGy
-			SetUIFloat (sHSFPath + "/x") fHSFX
-			SetUIFloat (sHSFPath + "/y") fHSFY
+			; plain X / Y: the tile moves directly; a formula X / Y (_lx / _ly 0) must not be set directly (that kills
+			; the formula - it would stay put when its channels or the prompt type change): Frame.gek adds _edx / _edy
+			; to it, set below
+			Let fHSFV := GetUIFloat (sHSFPath + "/_lx")
+			If fHSFV == 1
+				SetUIFloat (sHSFPath + "/x") fHSFX
+			EndIf
+			Let fHSFV := GetUIFloat (sHSFPath + "/_ly")
+			If fHSFV == 1
+				SetUIFloat (sHSFPath + "/y") fHSFY
+			EndIf
 			Let fHSFVal := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_epx"
 			Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_ebx"
 			Let fHSFVal := fHSFVal + fHSFX - fHSFW
