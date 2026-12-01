@@ -66,6 +66,7 @@
 <_HSF+XPLevelUpActive> 0 </_HSF+XPLevelUpActive>
 <_HSF+StIsSneaking> 0 </_HSF+StIsSneaking>
 <_HSF+SneakAlert> 0 </_HSF+SneakAlert>
+<_HSF+SneakLevel> 0 </_HSF+SneakLevel>
 <_HSF+SysReloadKey> 0 </_HSF+SysReloadKey>
 <_HSF+SysKeyHeld> 0 </_HSF+SysKeyHeld>
 <_HSF+SysIsEditing> 0 </_HSF+SysIsEditing>

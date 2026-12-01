@@ -8,6 +8,9 @@ Begin Function {}
 	Float fHSFRad
 	Int iHSFRad
 	Float fHSFPv
+	Float fHSFLvl
+	String_Var sHSFSnk
+	String_Var sHSFGs
 
 	Set iHSFRad to IsModLoaded "RAD.esp"
 
@@ -206,6 +209,41 @@ Begin Function {}
 		Set fHSFRatio to 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+SneakAlert" fHSFRatio
+
+	; SneakLevel: 0 hidden, 1 caution, 2 detected, 3 danger - from the game word (sSneak settings).
+	; A word no setting matches (text of another mod): with detect in it = 2, else 3 while alert, else 0.
+	Set fHSFLvl to 0
+	If Player.IsSneaking
+		Let sHSFSnk := GetUIString "HUDMainMenu/SneakMeter/sneak_nif/string"
+		Set fHSFLvl to -1
+		Let sHSFGs := GetStringGameSetting "sSneakHidden"
+		If Eval sHSFSnk == sHSFGs
+			Set fHSFLvl to 0
+		EndIf
+		Let sHSFGs := GetStringGameSetting "sSneakCaution"
+		If Eval sHSFSnk == sHSFGs
+			Set fHSFLvl to 1
+		EndIf
+		Let sHSFGs := GetStringGameSetting "sSneakDetected"
+		If Eval sHSFSnk == sHSFGs
+			Set fHSFLvl to 2
+		EndIf
+		Let sHSFGs := GetStringGameSetting "sSneakDanger"
+		If Eval sHSFSnk == sHSFGs
+			Set fHSFLvl to 3
+		EndIf
+		If fHSFLvl < 0
+			Set fHSFLvl to 0
+			If fHSFRatio == 1
+				Set fHSFLvl to 3
+			EndIf
+			If Eval (Sv_Find "detect" sHSFSnk) > -1
+				Set fHSFLvl to 2
+			EndIf
+		EndIf
+		Sv_Destruct sHSFSnk, sHSFGs
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+SneakLevel" fHSFLvl
 
 	Set fHSFCur to Player.IsInCombat
 	SetUIFloat "HUDMainMenu/_HSF+StInCombat" fHSFCur

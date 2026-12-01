@@ -107,3 +107,7 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
   SepHide/SepAlpha/SepX/SepY/SepTexture. Real layout logged as "prompt layout: ..." -> `_HSF+PrmLay*` defaults.
 - Editor drag samples (EditPv.gek): Crosshair, Prompt (+ key / name / info row / separator / info left / right),
   Messages, Quest, Subtitles, Hotkeys, Location. The DLL saves part drags to the matching [Stock.Prompt] keys.
+
+## chat/sneak-gauge (untested)
+- EFT sneak gauge + SneakLevel channel: test in game (hidden / caution / detected / danger positions, speaker arcs,
+  placement right side). Vanilla skin could get one too. Skin Guide lists SneakLevel.

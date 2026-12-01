@@ -933,3 +933,17 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   ignored it, so the 7 empty boxes + the selection fill stayed - in the preview AND on the real wheel.
   Fix: both boxes' _line_alpha (255) and the selection _fill_alpha (80) are multiplied by StkHkAlpha; the real
   IM_AmmoSwap gets alpha 255 * StkHkAlpha. Side effect: Alpha= < 255 now fades the boxes as well (whole part).
+
+# 2026-12-01 (chat/sneak-gauge): EFT sneak gauge, channel SneakLevel
+- User asked for the sneak HUD to look like EFT's posture scale (screenshots: faint vertical line, 8 bright ticks
+  15 px apart with slot 7 empty, a dim '>' left of it, a speaker under it whose sound arcs change). Chose: marker =
+  detection level (not stance), the [HIDDEN] word off.
+- FalloutNV.exe holds the sneak words as game settings: sSneakHidden, sSneakCaution, sSneakDetected, sSneakDanger
+  (defaults [HIDDEN] [CAUTION] [DETECTED] [DANGER]). systemcolor alone cannot tell hidden from caution (both 1).
+- New channel SneakLevel (Data.gek, only computed while Player.IsSneaking, else 0): sneak_nif string compared with
+  GetStringGameSetting of the four settings -> 0 1 2 3. Unknown word (another mod, e.g. "[Detected by: X.]"):
+  contains "detect" -> 2, else 3 if SneakAlert, else 0. UNTESTED: GetStringGameSetting returning a string_var.
+- EFT skin: [Sneak] Enabled=0; [SneakGauge] Rect (transparent, ShowWhen=StIsSneaking) with SneakScale / SneakArrow
+  (Y formula slot 8,6,3,0) / SneakSpeaker / SneakWaves (ShowWhen=SneakLevel >= 2, red at 3). Pictures
+  eft/textures/FORESKIN/Skins/EFT/sneak/*.dds from tools/sneak_gauge/make_tex.py (white BC2).
+- tools/sneak_gauge/patch_dev.py adds this to the dev mods without replacing another branch's deploy (idempotent).
