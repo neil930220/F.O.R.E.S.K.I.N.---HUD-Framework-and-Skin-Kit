@@ -48,6 +48,9 @@ Begin Function {}
 	Float fHSFSz
 	Float fHSFSw
 	Float fHSFSc
+	Float fHSFDx
+	Float fHSFDy
+	Int iHSFPv
 
 	Let fHSFOn := 0
 	Let iHSFKind := 0
@@ -259,27 +262,114 @@ Begin Function {}
 		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+StkPrmY"
 		Let fHSFPy += fHSFC
 	EndIf
+	; plus the info row's own move for the prompt type on screen (its InfoX / InfoY minus Default's,
+	; [Stock.Prompt.<Type>], StockStyle / StockTick), so widgets under the prompt follow that type's info row
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT")
+		Let fHSFDx := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_ok"
+		If fHSFDx == 1
+			Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmIX"
+			Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_6"
+			Let fHSFPx += fHSFDx - fHSFDy
+			Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmIY"
+			Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_7"
+			Let fHSFPy += fHSFDx - fHSFDy
+		EndIf
+	EndIf
 	Let fHSFPx := (fHSFPx + 160) / fHSFSc
 	Let fHSFPy := fHSFPy / fHSFSc
 	SetUIFloat "HUDMainMenu/_HSF+TgtPromptX" fHSFPx
 	SetUIFloat "HUDMainMenu/_HSF+TgtPromptY" fHSFPy
 
-	; editor preview: a sample item while the editor shows every widget and nothing is under the crosshair
+	; editor preview: while the editor shows every widget and nothing is under the crosshair, sample data for the prompt
+	; type the editor's drop-down previews (_HSF+SysPvPrm, DxPrompt.gek numbers; 0 = Default = an item) and its
+	; Stealing box (_HSF+SysPvSteal), so the Tgt widgets show as they would for that kind of thing
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	If fHSFPv == 1
 		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
 	EndIf
 	If fHSFPv == 1 && fHSFOn == 0
 		Let fHSFOn := 1
-		Let iHSFKind := 1
-		Let sHSFNew := "Sample Item"
-		Let sHSFAct := "Take"
 		Let sHSFKey := "E)"
-		Let fHSFV := 16
-		Let fHSFW := 0.8
-		Let fHSFX := 20
-		Let fHSFStack := 1
-		Let fHSFCount := 2
+		Let fHSFSteal := GetUIFloat "HUDMainMenu/_HSF+SysPvSteal"
+		Let iHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysPvPrm"
+		If iHSFPv <= 2 || iHSFPv > 21
+			Let iHSFKind := 1
+			Let sHSFNew := "Sample Item"
+			Let sHSFAct := "Take"
+			Let fHSFV := 16
+			Let fHSFW := 0.8
+			Let fHSFX := 20
+			If iHSFPv == 2
+				Let sHSFNew := "Sample Book"
+				Let sHSFAct := "Read"
+				Let fHSFV := 50
+				Let fHSFW := 1
+				Let fHSFX := 50
+			EndIf
+			Let fHSFStack := 1
+			Let fHSFCount := 2
+			If fHSFSteal == 1
+				Let sHSFAct := "Steal"
+			EndIf
+		ElseIf iHSFPv == 3
+			Let iHSFKind := 2
+			Let sHSFNew := "Sample Box"
+			Let sHSFAct := "Open"
+			Let fHSFLock := 1
+			Let fHSFLvl := 50
+			Let sHSFLockT := "Average"
+			Let fHSFSkill := Player.GetAV Lockpick
+			Let fHSFItems := 3
+		ElseIf iHSFPv == 4
+			Let iHSFKind := 5
+			Let sHSFNew := "Sample Body"
+			Let sHSFAct := "Search"
+			Let fHSFItems := 2
+			Let fHSFHpMax := 100
+			Let fHSFDead := 1
+		ElseIf iHSFPv == 5
+			Let iHSFKind := 3
+			Let sHSFNew := "Sample Door"
+			Let sHSFAct := "Open"
+			Let fHSFLock := 1
+			Let fHSFLvl := 75
+			Let sHSFLockT := "Hard"
+			Let fHSFSkill := Player.GetAV Lockpick
+		ElseIf iHSFPv == 6
+			Let iHSFKind := 3
+			Let sHSFNew := "Door to Sample Town"
+			Let sHSFAct := "Open"
+			Let fHSFLock := 1
+			Let fHSFLvl := 255
+			Let sHSFLockT := "Key"
+			Let fHSFKey := 1
+			Let fHSFSkill := Player.GetAV Lockpick
+		ElseIf iHSFPv == 7
+			Let iHSFKind := 4
+			Let sHSFNew := "Sample Terminal"
+			Let sHSFAct := "Activate"
+			Let fHSFLock := 1
+			Let fHSFLvl := 50
+			Let sHSFLockT := "Average"
+			Let fHSFSkill := Player.GetAV Science
+		ElseIf iHSFPv >= 8 && iHSFPv <= 10
+			Let iHSFKind := 5
+			Let sHSFNew := "Sample Person"
+			Let sHSFAct := "Talk"
+			Let fHSFHp := 80
+			Let fHSFHpMax := 100
+		Else
+			Let iHSFKind := 6
+			Let sHSFNew := "Sample Object"
+			Let sHSFAct := "Activate"
+		EndIf
+		If fHSFLock == 1
+			If fHSFKey == 1
+				Let fHSFCan := 1
+			ElseIf fHSFLvl <= 100 && fHSFSkill >= fHSFLvl
+				Let fHSFCan := 1
+			EndIf
+		EndIf
 	EndIf
 
 	SetUIFloat "HUDMainMenu/_HSF+TgtOn" fHSFOn

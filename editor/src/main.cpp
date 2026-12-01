@@ -1761,6 +1761,8 @@ static const PrmSample kPrmSamples[] = {
 };
 static int g_prmType = 0;		// type picked in the drop-down
 static int g_prmSent = -1;		// type the sample was last set to
+static bool g_prmSteal = false;	// the "Stealing" box: preview TgtSteal (OWNED rows, "Steal")
+static int g_prmStealSent = -1;
 
 static std::string PrmSec(int t) { return t <= 0 ? std::string("Stock.Prompt") : std::string("Stock.Prompt.") + kPrmTypes[t]; }
 
@@ -1799,7 +1801,8 @@ static void PushPrmSample()
 	const std::string P = "HUDMainMenu/HSF_Root/HSF_PvPrm/";
 	LiveBatch b;
 	b.Num("HUDMainMenu/_HSF+SysPvPrm", g_prmType);
-	b.Str(P + "K/string", ps.key);
+	b.Num("HUDMainMenu/_HSF+SysPvSteal", g_prmSteal ? 1 : 0);
+	b.Str(P + "K/string", (g_prmSteal && g_prmType <= 2) ? "Steal" : ps.key);
 	b.Str(P + "N/string", ps.name);
 	if (ps.row)
 	{
@@ -1811,6 +1814,7 @@ static void PushPrmSample()
 	b.Num(P + "_row", ps.row ? 1 : 0);
 	b.Run("prompt sample");
 	g_prmSent = g_prmType;
+	g_prmStealSent = g_prmSteal ? 1 : 0;
 }
 
 static void PrmCombo(const char *id, float width)
@@ -1949,7 +1953,7 @@ static void OnMainLoop()
 		RunScript(g_showAll ? g_br.scShowAllOn : g_br.scShowAllOff);
 		g_showAllSent = g_showAll;
 	}
-	if (g_editing && g_prmSent != g_prmType) PushPrmSample();
+	if (g_editing && (g_prmSent != g_prmType || g_prmStealSent != (g_prmSteal ? 1 : 0))) PushPrmSample();
 	if (g_sel != g_watchSel)
 	{
 		g_watchSel = g_sel;
@@ -3262,6 +3266,9 @@ static void DrawPromptBox(float W, float H)
 		PrmCombo("##prmbox", 210 * s);
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("Show the sample as this kind of prompt. Drags and the Stock HUD numbers\nthen go to [%s] (keys it does not have come from its parent).", PrmSec(g_prmType).c_str());
+		ImGui::Checkbox("Stealing", &g_prmSteal);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("Preview the sample as if taking it were stealing (TgtSteal: OWNED rows, \"Steal\").");
 		ImGui::TextDisabled("edits [%s]", PrmSec(g_prmType).c_str());
 	}
 	ImGui::End();

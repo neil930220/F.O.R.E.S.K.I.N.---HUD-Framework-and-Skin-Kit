@@ -225,6 +225,9 @@ colour stay [Stock.Prompt]'s). Types (parent in brackets):
 Book, Bed, the work benches, radios and casino games are found by English words in the prompt or the name.
 In the editor: pick the type in the drop-down beside the prompt sample (or on the Stock HUD page); the sample
 then shows that kind of prompt, and drags and numbers go to its section.
+Widgets whose ShowWhen names a Tgt channel are not forced on by "Show all" in the editor: they show when their
+condition holds for the picked type's sample (a locked door, a box with 3 things, a person ...; tick Stealing
+beside the drop-down for TgtSteal).
 Example - the door prompt a bit higher, the water prompt hidden:
   [Stock.Prompt.Door]
   Y=-120
@@ -272,7 +275,8 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
   containers TgtItems (kinds of things inside)  TgtEmpty
   people     TgtHPCur TgtHPMax TgtHPRatio TgtDead
   places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
-             TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it)
+             TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it; it also
+             follows a prompt type's own InfoX / InfoY, [Stock.Prompt.<Type>])
   text       TgtName TgtAction (Take, Open, Talk ...) TgtKey (E)) TgtLockText (Very Easy ... Key)
              TgtPrmName (the prompt type's name: Door, Water ...)
 

@@ -354,7 +354,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let sHSFOut += "</_en>"
 		sHSFOut += Sv_Construct "<_fc>%g</_fc><_fz>%g</_fz><_fi>%g</_fi><_fo>%g</_fo><_di>%g</_di><_fx>%z</_fx>" iHSFFk iHSFFz fHSFFi fHSFFo iHSFFadeAt sHSFFx
 		sHSFOut += Sv_Construct "<_vw><copy src=%qme()%q trait=%q_va%q/><mul><copy>1</copy><sub src=%qme()%q trait=%q_xc%q/></mul><max><copy src=%qme()%q trait=%q_ve%q/><mul src=%qme()%q trait=%q_xc%q/></max>"
-		sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/></max></_vw>"
+		; "show every widget while editing" - except widgets about the thing under the crosshair (their ShowWhen names a
+		; Tgt channel): the editor shows those only when their own condition holds for the sample it previews
+		; (DxTarget.gek, per prompt type), so they do not all pile up at the prompt
+		Let sHSFNum := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
+		If Eval (Sv_Find "Tgt" sHSFNum) > -1
+			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_vc%q/></max></_vw>"
+		Else
+			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/></max></_vw>"
+		EndIf
 		If iHSFFk >= 0
 			sHSFOut += Sv_Construct "<visible><copy src=%qme()%q trait=%q_vw%q/><max><copy src=%qio()%q trait=%q_HSF+Fade%g%q/><gt>0</gt><mul src=%qme()%q trait=%q_fz%q/></max></visible>" iHSFFk
 		Else

@@ -50,6 +50,11 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      seen right: Item, Container, LoadDoor, Terminal, Person, Merchant, Water, Furniture, Activator. Not seen yet:
      plain Door, Book, Corpse, Creature, Bed, the benches, Radio, Casino). Open: GetUIString of _HSF+TgtPrmName /
      TgtName reads empty in StockTick (probe names blank) - check {TgtPrmName} in a Text widget.
+   - **Prompt types — step C written 2026-12-01, NOT tested**: the Tgt widgets with the prompt types. Frame.gek: a
+     widget whose ShowWhen names a Tgt channel is not forced on by Show all (shows when its own _vc holds); DxTarget
+     previews sample data per SysPvPrm (locked box / door / terminal, key-only load door with the key, body, person)
+     + SysPvSteal (editor "Stealing" box beside the drop-down); TgtPromptX/Y add the type's InfoX/Y minus Default's.
+     Fixes the old "Show all piles every Tgt row up" problem.
    - **Prompt types — step B TESTED OK 2026-12-01** (user: looks good; drags saved to [Stock.Prompt.Bed] / LoadDoor /
      Door, Default still to [Stock.Prompt], no FORESKIN errors in nvse.log). Sample values (VAL 4 / WG 0.75, Rads / H2O)
      show now (user); the one-off "sample probe" block is removed again. Was: editor DLL drop-down (Stock HUD page + a box beside the
@@ -123,7 +128,7 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 - Dynamic Interaction Prompts (now off in profile M) moves Info and its lines to x -5000: [Stock.Prompt] and the
   Tgt rows under the prompt do nothing visible with it on. Our prompt work should step aside when DIP is installed.
 - The bottle icon on the prompt name line is ySI - Contextual Prompts, not FORESKIN.
-- Editor "Show all" shows every Tgt example row at once (ShowWhen ignored) — they pile up in the editor only.
+- (fixed in step C, untested) Editor "Show all" showed every Tgt example row at once.
 - The editor prompt sample sits at its default place (centre, y 560 + Stock Y), not on the real prompt: Preview.gek
   has no container for it (Info). Could use Info now that DIP is off.
 - Separator: the real line is drawn ~35 units higher than its numbers say (cause unknown). Before the rect change the
