@@ -391,14 +391,25 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				sHSFOut += Sv_Construct "<_t%gx>%g</_t%gx><_t%gy>%g</_t%gy>" iHSFTwK fHSFTwV iHSFTwK iHSFTwK fHSFT1 iHSFTwK
 				Let iHSFTwK += 1
 			Loop
+			; (the name slots _w0.._w39 are declared up front: SetUIString does not make a trait that is not there)
 			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW") == 0
-				Let sHSFTwV := Sv_Construct "<rect name=%qHSFTyW%q><visible>0</visible><_n>0</_n><_cur>-1</_cur><_dirty>1</_dirty></rect>"
+				Let sHSFTwV := Sv_Construct "<rect name=%qHSFTyW%q><visible>0</visible><_n>0</_n><_cur>-1</_cur><_dirty>1</_dirty>"
+				Let iHSFTwK := 0
+				While iHSFTwK < 40
+					Let sHSFTwV += Sv_Construct "<_w%g></_w%g>" iHSFTwK iHSFTwK
+					Let iHSFTwK += 1
+				Loop
+				Let sHSFTwV += "</rect>"
 				InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
 			EndIf
 			Let iHSFTwK := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n"
-			SetUIString ("HUDMainMenu/HSF_Root/HSFTyW/_w" + $iHSFTwK) ("|" + sHSFName)
-			Let iHSFTwK += 1
-			SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n" iHSFTwK
+			If iHSFTwK < 40
+				SetUIString ("HUDMainMenu/HSF_Root/HSFTyW/_w" + $iHSFTwK) ("|" + sHSFName)
+				Let iHSFTwK += 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n" iHSFTwK
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: more than 40 widgets with per-type moves - this one keeps one place" sHSFName
+			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty" 1
 		EndIf
 		If iHSFHasParent == 1

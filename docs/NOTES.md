@@ -975,3 +975,5 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - DxPrompt writes _HSF+TgtPrmSet (-1 none, 0 = [Stock.Prompt] for the editor's Default preview); StockTick uses it.
 - The prompt sample had WG left / VAL right; the game has VAL left (justify_left_text:0 x 10), WG right (x 165).
   Swapped in StockPreview.xml, Skin Guide and editor help. After that the sample values show (user).
+- 2026-12-01: SetUIString / SetUIFloat do NOT create a trait that the XML did not declare (the HSFTyW widget list
+  stayed empty, per-type moves did nothing). Declare every slot up front (HSFTyW _w0.._w39, like HSFReg _d0.._d39).
