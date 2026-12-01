@@ -181,6 +181,14 @@ tiles in a backpack grid, like Escape from Tarkov) as the look the user wants fi
 - Value per weight (gold when worth carrying), weight after taking it / over-encumbered warning, stolen items red.
 - Sort / filter (value, weight, type, "worth taking").
 - Layout in skin.ini and draggable in the editor like everything else.
+- **EFT searching** (user 2026-12-01): a container / body opens with every cell unknown (a "?" tile, a spinner
+  over the one being searched); items are revealed one at a time, top-left first, each after a search time.
+  Ideas: time per item from its size / weight / value (bigger things show faster, small valuable things slower),
+  shortened by Perception or a skill (Lockpick? Survival?) and a perk; settings in FORESKIN.ini (off / fast / EFT).
+  Only revealed items can be taken. Remember what was searched per container (aux var on the ref - forget it when
+  the container respawns its items); bodies the player killed could count as searched. Searching stops when you
+  walk away or get hit, and goes on where it stopped. A search sound per item (a game sound, or none).
+  Timer: GetTimePlayed in the per-frame data script, like the hit sample in Preview.gek.
 - Hard parts: taking items ourselves (take / take all, stealing = crime, scripted / quest items), key and wheel
   input while the menu is open, living next to JAM's Just Loot Menu (step aside or let the user pick one), never
   copy JAM code. JLM data seen so far: HUDMainMenu/JLM, JLMHidePrompt sets Info/visible 0 (NOTES "Just Assorted Mods").
