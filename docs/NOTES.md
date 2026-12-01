@@ -925,3 +925,11 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   and TeslaChainEffect forms excluded). Backpack rule fixed: only NODES named Backpack* are skipped (the Cryolator's
   main shape is called Backpack:0). Shipped as a separate optional file because the source is Fallout 3 (TTW users
   own it) - TTW's own asset rules not checked yet.
+
+## 2026-12-01 chat/hotkeys-hide
+- User: [Stock.Hotkeys] Hide (editor Stock HUD page) did not make the hotkey sample go away in the preview.
+  Cause: Hide=1 only sets _HSF+StkHkAlpha 0, and HotKey.xml applied it to HK_Icon / HK_Number only. The slot boxes
+  (HK_Border, HK_SelectionBox from box.xml: _line_alpha / _fill_alpha) and the real wheel's IM_AmmoSwap (HotKeys.xml)
+  ignored it, so the 7 empty boxes + the selection fill stayed - in the preview AND on the real wheel.
+  Fix: both boxes' _line_alpha (255) and the selection _fill_alpha (80) are multiplied by StkHkAlpha; the real
+  IM_AmmoSwap gets alpha 255 * StkHkAlpha. Side effect: Alpha= < 255 now fades the boxes as well (whole part).

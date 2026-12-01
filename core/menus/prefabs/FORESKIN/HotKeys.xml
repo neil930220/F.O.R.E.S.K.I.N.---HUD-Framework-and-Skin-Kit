@@ -40,6 +40,8 @@
 			<zoom> &scale; </zoom>
 			<width> 50 </width>
 			<height> 50 </height>
+			<!-- HSF: [Stock.Hotkeys] Alpha / Hide -->
+			<alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkHkAlpha"/> </alpha>
 			<x>
 				<copy src="parent()" trait="width"/>
 				<sub src="me()" trait="width"/>
