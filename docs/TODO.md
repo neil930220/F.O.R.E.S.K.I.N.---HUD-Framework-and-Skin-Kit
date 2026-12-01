@@ -138,8 +138,7 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
   Tgt rows under the prompt do nothing visible with it on. Our prompt work should step aside when DIP is installed.
 - The bottle icon on the prompt name line is ySI - Contextual Prompts, not FORESKIN.
 - (fixed in step C, untested) Editor "Show all" showed every Tgt example row at once.
-- The editor prompt sample sits at its default place (centre, y 560 + Stock Y), not on the real prompt: Preview.gek
-  has no container for it (Info). Could use Info now that DIP is off.
+- (fixed 2026-12-01, chat/prompt-types) The editor prompt sample sat at its default place, not on the real prompt.
 - Separator: the real line is drawn ~35 units higher than its numbers say (cause unknown). Before the rect change the
   pure vanilla line was below the WG/VAL row — ask the user which look is right if it comes up.
 - `.git/stale-locks/` fills up with lock files moved by sgit; the user can empty it. `.git/cursor/` is Cursor's
