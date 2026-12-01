@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.0.1
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.1.0
 by ImBald
 =====================================================================================================
 
@@ -9,7 +9,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.0.1 or newer (and its requirements)
+- F.O.R.E.S.K.I.N. 1.1.0 or newer (and its requirements)
 
 INSTALL
 -------
@@ -35,6 +35,15 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
+1.1.0
+- New: sneak gauge in the EFT look - a vertical scale with a sliding marker that shows how close the next
+  detection level is (hidden, caution, detected, danger). The [HIDDEN] word is off (Enabled=1 brings it
+  back).
+- New: hardcore needs in the EFT look - icon, what is left out of 100 and the change per game hour.
+  Armour and helmet condition moved to the right of the needs.
+- New: per-type prompt layouts and the prompt icons.
+- Needs F.O.R.E.S.K.I.N. 1.1.0.
+
 1.0.1
 - New: a picture of the equipped weapon above the ammo count.
 - New: extra rows under the game's prompt (value per weight, count carried, lock level, key needed,

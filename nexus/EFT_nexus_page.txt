@@ -42,10 +42,10 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][b]Ammo[/b] - a big clip count with the reserve and the ammo type, bottom right, while a weapon is out. The count turns red when the clip is empty. A picture of the equipped weapon above it and a thin condition bar, red below 25 percent.
 [*][b]Enemy[/b] - a health bar and name floating above the enemy you are fighting.
 [*][b]Radiation[/b] - an icon with the current rads per second, while you take rads.
-[*][b]Hardcore needs[/b] - H2O, FOD and SLP, red from the advanced stage. Armour and helmet condition next to them, red below 25 percent.
+[*][b]Hardcore needs[/b] - in the EFT look: an icon per need (water, a lightning bolt for food, zzz for sleep), what is left out of 100 and the change per game hour, red from the advanced stage. Armour and helmet condition next to them, red below 25 percent.
 [*][b]XP[/b] - a gold bar with both level numbers and the XP gained, bottom centre, after you earn XP; plus the level-up notice.
-[*][b]Sneak[/b] - the game's own sneak word ([HIDDEN], [CAUTION] ...), red when you are detected or in combat.
-[*][b]What you look at[/b] - extra rows under the game's prompt: value per weight, how many you carry, over-encumbered if taken, lock level against your skill, key needed, empty container, owned.
+[*][b]Sneak[/b] - EFT's posture scale: a vertical dotted scale with a marker that slides with how well you are seen (hidden - caution - detected - danger), and how close the next level is.
+[*][b]What you look at[/b] - an icon for what it is and badges for its state (locked, key, hack, stealing ...), plus extra rows under the game's prompt, laid out per type (door, container, terminal ...): value per weight, how many you carry, over-encumbered if taken, lock level against your skill, key needed, empty container, owned.
 [*][b]The game's own HUD parts[/b] - crosshair, prompt, messages (without the Vault Boy icons), quest updates, subtitles and location name restyled in the same font and colours. The hotkey bar is hidden (untick Hide in the editor to bring it back).
 [/list]
 
@@ -79,15 +79,16 @@ The Condition Boy style limb figure is [b]not part of this mod[/b] and not made 
 [*]Inspired by the HUD of Escape from Tarkov (Battlestate Games). Not affiliated with Battlestate Games; no assets from that game are used.
 [/list]
 
---- Files tab: 1.0.1 upload ---
+--- Files tab: 1.1.0 upload ---
 Main file
-  Name:        EFT HUD
-  Version:     1.0.1
-  File:        FORESKIN-EFT-1.0.1.zip
-  Description: The EFT skin. Needs F.O.R.E.S.K.I.N. 1.0.1 or newer (the weapon picture and the prompt rows need it).
-  Old 1.0 file: move to Old files.
+  Name:        F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
+  Version:     1.1.0
+  File:        FORESKIN-EFT-1.1.0.zip
+  Description: The EFT skin. Needs F.O.R.E.S.K.I.N. 1.1.0 or newer.
+  Old 1.0.1 file: move to Old files.
 
---- Changelog (Nexus changelog, version 1.0.1) ---
-New: weapon picture above the ammo count (needs FORESKIN 1.0.1).
-New: extra rows under the game's prompt (value per weight, count carried, lock level, key needed, empty, owned).
-Changed: XP bar, level-up notice, sneak text, weapon condition, ammo type and radiation rate moved; the game's prompt, messages, quest updates and subtitles placed anew; the hotkey bar hidden.
+--- Changelog (Nexus changelog, version 1.1.0) ---
+New: sneak gauge like EFT's posture scale - a sliding marker shows the detection level (hidden, caution, detected, danger) and how close the next one is. The [HIDDEN] word is off.
+New: hardcore needs in the EFT look - icon, what is left out of 100, change per game hour. Armour and helmet condition moved right.
+New: per-type prompt layouts and prompt icons / state badges.
+Needs F.O.R.E.S.K.I.N. 1.1.0.

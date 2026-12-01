@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.0.1
+F.O.R.E.S.K.I.N. 1.1.0
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -128,6 +128,25 @@ CREDITS
 
 CHANGES
 -------
+1.1.0
+- New: prompt types. FORESKIN tells what the crosshair is on (item, container, door, load door, terminal,
+  person, merchant, corpse, creature, water, book, bed, workbenches, radio, casino ...) and a skin can lay
+  the game's prompt out per type ([Stock.Prompt.<Type>]) and place the Tgt rows per type (MoveX.<Type> /
+  MoveY.<Type>). In the editor: pick the type in the drop-down next to the prompt sample, then drag.
+- New: prompt icons - a picture per prompt type and badges for the state (locked, key, lock pick, hack,
+  empty, pickpocket, stealing) as picture channels TgtIcon / TgtBadge. Both skins show them.
+- New: the [Locked - ...] line of the prompt can be moved (LockX / LockY, also per type).
+- New: the editor's prompt sample sits on the real prompt and can show a state (stealing, too heavy,
+  empty, locked / key); widgets placed by a formula (X=TgtPromptX + 1 ...) can be dragged.
+- New: sneak data for skins: SneakLevel (hidden, caution, detected, danger), SneakMeter (with how close the
+  next level is, for a sliding marker), SneakValue.
+- New: hardcore needs as "what is left" (HcWaterLeft ...) and their change per game hour (HcWaterRate ...).
+- Fixed: a long item name could push the prompt rows into each other; a name drawn on one line no longer
+  sits a line too high.
+- Fixed: the Tgt rows stay hidden while another mod hides the prompt (Just Loot Menu).
+- Stock.Hotkeys Hide / Alpha also fade the slot boxes and the ammo-swap icon.
+- Vanilla skin: per-type prompt layouts.
+
 1.0.1
 - New: weapon pictures. An Icon widget with Source=WpnIcon shows the equipped weapon: white silhouettes
   generated from the game's own models for every Fallout: New Vegas and DLC weapon, a picture per weapon

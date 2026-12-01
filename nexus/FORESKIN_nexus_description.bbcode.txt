@@ -17,6 +17,8 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour. AP lost to RAD's needs is available too.
 [*][b]Weapon pictures:[/b] the equipped weapon as a silhouette, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
 [*][b]What you look at:[/b] value, weight, value per weight, how many you carry, over-encumbered if taken, stealing, lock level against your skill, key needed, empty container, an actor's health - as data for skins. Both skins show extra rows under the game's prompt.
+[*][b]Prompt types:[/b] FORESKIN knows what the crosshair is on (item, container, door, terminal, person, merchant, corpse, water, bed, workbench, radio, casino ...). Lay the game's prompt and the extra rows out differently per type - pick the type in the editor and drag. With a hand-drawn icon per type and state badges (locked, key, hack, empty, stealing ...).
+[*][b]Sneak and needs data:[/b] detection level with how close the next level is (for a sliding marker), needs as what is left and their change per game hour.
 [*][b]Uses the game's pictures[/b] when a skin wants them - so texture replacers for the vanilla HUD change those skins as well.
 [/list]
 

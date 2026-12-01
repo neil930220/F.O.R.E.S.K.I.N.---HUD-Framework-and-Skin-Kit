@@ -47,6 +47,8 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour. AP lost to RAD's needs is available too.
 [*][b]Weapon pictures:[/b] the equipped weapon as a silhouette, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
 [*][b]What you look at:[/b] value, weight, value per weight, how many you carry, over-encumbered if taken, stealing, lock level against your skill, key needed, empty container, an actor's health - as data for skins. Both skins show extra rows under the game's prompt.
+[*][b]Prompt types:[/b] FORESKIN knows what the crosshair is on (item, container, door, terminal, person, merchant, corpse, water, bed, workbench, radio, casino ...). Lay the game's prompt and the extra rows out differently per type - pick the type in the editor and drag. With a hand-drawn icon per type and state badges (locked, key, hack, empty, stealing ...).
+[*][b]Sneak and needs data:[/b] detection level with how close the next level is (for a sliding marker), needs as what is left and their change per game hour.
 [*][b]Uses the game's pictures[/b] when a skin wants them - so texture replacers for the vanilla HUD change those skins as well.
 [/list]
 
@@ -99,26 +101,27 @@ Make your own: open the editor, Skins page, "Save a copy", and change the copy. 
 [*]Bethesda and Obsidian - Fallout: New Vegas; the weapon pictures are silhouettes generated from the games' own weapon models
 [/list]
 
---- Files tab: 1.0.1 uploads ---
+--- Files tab: 1.1.0 uploads ---
 Main file
   Name:        F.O.R.E.S.K.I.N.
-  Version:     1.0.1
-  File:        FORESKIN-1.0.1.zip
+  Version:     1.1.0
+  File:        FORESKIN-1.1.0.zip
   Description: The framework, the in-game editor and the Vanilla skin. Requires Vanilla UI Plus, xNVSE, JIP LN NVSE (JohnnyGuitar NVSE for skins with a floating enemy bar).
-  Old 1.0 file: move to Old files.
+  Old 1.0.1 file: move to Old files.
 
 Optional file
   Name:        TTW Weapon Icons
-  Version:     1.0.1
-  File:        FORESKIN-TTW-Weapon-Icons-1.0.1.zip
+  Version:     1.1.0
+  File:        FORESKIN-TTW-Weapon-Icons-1.1.0.zip   (same pictures as 1.0.1 - re-upload only to keep the version in step, or keep the 1.0.1 file)
   Description: Weapon pictures for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own). Only textures - install after FORESKIN. Needs Tale of Two Wastelands.
 
---- Changelog (Nexus changelog, version 1.0.1) ---
-New: weapon pictures - an Icon widget with Source=WpnIcon shows the equipped weapon; silhouettes from the game's own models for every New Vegas and DLC weapon. TTW weapons: new optional file.
-New: what is under the crosshair as data for skins (Tgt... channels): value, weight, value per weight, count carried, over-encumbered if taken, stealing, lock level vs skill, key needed, empty container, actor health, name / action / key / lock texts. The Vanilla skin shows extra rows under the prompt.
-New: the prompt's info row is split into left and right parts; the WG / VAL separator can be moved, hidden or retextured.
-New: compass keys StripTexture, CenterX and people marker size / height. The Vanilla skin uses the game's own compass strip.
-New: Pips overlay as blocks (OverlayBlocks). Vanilla skin: AP locked by RAD's needs shows as red ticks.
-Fixed: the game's own compass could show as a second compass; the compass could be built several times.
-Fixed: log errors when the crosshair pointed at something that is not a reference.
-Vanilla skin: armour condition bar and weapon picture on; the game's prompt, messages, quest updates and subtitles placed anew.
+--- Changelog (Nexus changelog, version 1.1.0) ---
+New: prompt types - FORESKIN knows what the crosshair is on (item, container, door, load door, terminal, person, merchant, corpse, creature, water, book, bed, workbenches, radio, casino ...). Skins lay the prompt out per type ([Stock.Prompt.<Type>]) and place the Tgt rows per type (MoveX / MoveY.<Type>); the editor has a type drop-down next to the prompt sample.
+New: prompt icons - a hand-drawn picture per prompt type plus state badges (locked, key, lock pick, hack, empty, pickpocket, stealing) as TgtIcon / TgtBadge. Both skins show them.
+New: the [Locked - ...] line can be moved (LockX / LockY, also per type).
+New: the editor's prompt sample sits on the real prompt and can show a state (stealing, too heavy, empty, locked); formula-placed widgets can be dragged.
+New: sneak data (SneakLevel, SneakMeter with progress to the next level, SneakValue) and hardcore needs as what is left (Hc*Left) and change per game hour (Hc*Rate).
+Fixed: long item names pushing the prompt rows into each other; a one-line name sitting a line too high.
+Fixed: Tgt rows stay hidden while another mod hides the prompt (Just Loot Menu).
+Stock.Hotkeys Hide / Alpha also fade the slot boxes and the ammo-swap icon.
+Vanilla skin: per-type prompt layouts.
