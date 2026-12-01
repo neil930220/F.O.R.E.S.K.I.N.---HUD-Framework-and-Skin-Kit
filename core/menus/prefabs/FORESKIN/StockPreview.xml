@@ -17,6 +17,8 @@
 	<height> 80 </height>
 	<systemcolor> &hudmain; </systemcolor>
 	<_sk> 1 </_sk>
+	<!-- _row: the info row (WG / VAL or Rads / H2O, the separator) on (1) or off (0); the editor sets it per prompt type -->
+	<_row> 1 </_row>
 	<_sfo> <copy src="io()" trait="_HSF+StkPrmFontOn"/> </_sfo>
 	<_sf> <copy src="io()" trait="_HSF+StkPrmFont"/> </_sf>
 	<_sz> <copy src="io()" trait="_HSF+StkPrmZoom"/> </_sz>
@@ -39,7 +41,7 @@
 	<_ply> <copy src="sibling(HSF_PvPrL)" trait="y"/> <sub src="sibling(HSF_PvPrI)" trait="y"/> </_ply>
 	<_prx> <copy src="sibling(HSF_PvPrR)" trait="x"/> <sub src="sibling(HSF_PvPrI)" trait="x"/> </_prx>
 	<_pry> <copy src="sibling(HSF_PvPrR)" trait="y"/> <sub src="sibling(HSF_PvPrI)" trait="y"/> </_pry>
-	<_sepa> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkPrmAlpha"/> <mul src="io()" trait="_HSF+StkPrmSepAlpha"/> </_sepa>
+	<_sepa> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkPrmAlpha"/> <mul src="io()" trait="_HSF+StkPrmSepAlpha"/> <mul src="me()" trait="_row"/> </_sepa>
 	<rect name="K">
 		<include src="FORESKIN\text_box.xml"/>
 		<justify> &center; </justify>
@@ -105,8 +107,8 @@
 	<rect name="WL">
 		<justify> &left; </justify>
 		<font> 7 </font>
-		<string>WG</string>
-		<alpha> 255 </alpha>
+		<string>VAL</string>
+		<alpha> <copy> 255 </copy> <mul src="parent()" trait="_row"/> </alpha>
 		<brightness> 255 </brightness>
 		<locus> &true; </locus>
 		<_hg> 1 </_hg>
@@ -119,8 +121,8 @@
 	<rect name="WV">
 		<justify> &right; </justify>
 		<font> 7 </font>
-		<string>0.75</string>
-		<alpha> 255 </alpha>
+		<string>4</string>
+		<alpha> <copy> 255 </copy> <mul src="parent()" trait="_row"/> </alpha>
 		<brightness> 255 </brightness>
 		<locus> &true; </locus>
 		<_hg> 1 </_hg>
@@ -133,8 +135,8 @@
 	<rect name="VL">
 		<justify> &left; </justify>
 		<font> 7 </font>
-		<string>VAL</string>
-		<alpha> 255 </alpha>
+		<string>WG</string>
+		<alpha> <copy> 255 </copy> <mul src="parent()" trait="_row"/> </alpha>
 		<brightness> 255 </brightness>
 		<locus> &true; </locus>
 		<_hg> 2 </_hg>
@@ -147,8 +149,8 @@
 	<rect name="VV">
 		<justify> &right; </justify>
 		<font> 7 </font>
-		<string>4</string>
-		<alpha> 255 </alpha>
+		<string>0.75</string>
+		<alpha> <copy> 255 </copy> <mul src="parent()" trait="_row"/> </alpha>
 		<brightness> 255 </brightness>
 		<locus> &true; </locus>
 		<_hg> 2 </_hg>

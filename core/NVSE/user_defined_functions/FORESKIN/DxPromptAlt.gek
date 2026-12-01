@@ -19,6 +19,7 @@ Begin Function {}
 	Int iHSFT
 	Int iHSFTy
 	Int iHSFReal
+	Int iHSFSet
 	Float fHSFC
 	Float fHSFPv
 
@@ -110,16 +111,28 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	; editor preview: the prompt type the editor shows its sample as (_HSF+SysPvPrm, set by the editor's drop-down)
+	; _HSF+TgtPrmSet = whose layout set StockTick puts on the prompt (-1 = none, keep the last)
+	Let iHSFSet := -1
+	If iHSFT > 0
+		Let iHSFSet := iHSFT
+	EndIf
+	; editor preview: the prompt type the editor's drop-down shows the sample as (_HSF+SysPvPrm; 0 = Default, the
+	; [Stock.Prompt] set on an item sample)
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	If fHSFPv == 1
 		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
 	EndIf
 	If fHSFPv == 1 && iHSFT == 0
 		Let iHSFT := GetUIFloat "HUDMainMenu/_HSF+SysPvPrm"
+		Let iHSFSet := iHSFT
 		If iHSFT < 1 || iHSFT > 21
 			Let iHSFT := 1
+			Let iHSFSet := 0
 		EndIf
+	EndIf
+	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtPrmSet"
+	If fHSFC != iHSFSet
+		SetUIFloat "HUDMainMenu/_HSF+TgtPrmSet" iHSFSet
 	EndIf
 
 	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtPrm"

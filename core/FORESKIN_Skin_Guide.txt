@@ -198,8 +198,8 @@ Keys (all optional; a key that is left out keeps the game's look):
               Talk ...), the name line, and the info lines (VAL / WG, lock level, owner ...). In the
               editor each part has its own sample to drag.
   InfoLeftX= InfoLeftY= InfoRightX= InfoRightY=
-              Prompt only: the info row's two groups on their own, on top of InfoX / InfoY - left = WG and its
-              value, right = VAL and its value. Each has its own sample in the editor, so has the separator
+              Prompt only: the info row's two groups on their own, on top of InfoX / InfoY - left = VAL and its
+              value, right = WG and its value (on water: Rads left, H2O right). Each has its own sample in the editor, so has the separator
               (SepX / SepY below).
   Font=       VUI or 1 to 8 (text parts)
   Size=       like a Text widget, or Zoom= in percent (Crosshair: Zoom only)
@@ -223,6 +223,8 @@ colour stay [Stock.Prompt]'s). Types (parent in brackets):
   Creature (Person), Water, Furniture, Bed (Furniture), Workbench, Reloading (Workbench), Chemistry (Workbench),
   Cooking (Workbench), Activator, Radio (Activator), Casino (Activator), Other
 Book, Bed, the work benches, radios and casino games are found by English words in the prompt or the name.
+In the editor: pick the type in the drop-down beside the prompt sample (or on the Stock HUD page); the sample
+then shows that kind of prompt, and drags and numbers go to its section.
 Example - the door prompt a bit higher, the water prompt hidden:
   [Stock.Prompt.Door]
   Y=-120

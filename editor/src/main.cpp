@@ -1722,6 +1722,114 @@ static void ApplyHudDrag()
 	g_applyWidgets.insert(i);
 }
 
+// ---------------------------------------------------------------- prompt types ([Stock.Prompt.<Type>])
+// DxPrompt.gek tells the type of the prompt on screen; StockStyle.gek reads [Stock.Prompt.<Type>] (only the keys
+// that differ; the rest come from the parent type, then [Stock.Prompt]). The editor picks a type with a drop-down
+// (Stock HUD page and a box beside the prompt sample): the sample then shows that type, and the prompt's numbers
+// and sample drags go to that type's section. 0 = Default = [Stock.Prompt]. Keep the lists in step with DxPrompt.gek.
+static const char *kPrmTypes[] = {"Default", "Item", "Book", "Container", "Corpse", "Door", "LoadDoor", "Terminal",
+	"Person", "Merchant", "Creature", "Water", "Furniture", "Bed", "Workbench", "Reloading", "Chemistry", "Cooking",
+	"Activator", "Radio", "Casino", "Other"};
+static const int kPrmParent[] = {0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18, 18, 0};
+static const int kPrmCount = (int)(sizeof(kPrmTypes) / sizeof(kPrmTypes[0]));
+// the sample per type: key line, name, info row (left group = the game's justify_left_text:0, VAL on items, Rads on
+// water; right = WG / H2O) and whether the type has an info row at all
+struct PrmSample { const char *key, *name, *ll, *lv, *rl, *rv; bool row; };
+static const PrmSample kPrmSamples[] = {
+	{"Take", "Sample Item", "VAL", "4", "WG", "0.75", true},
+	{"Take", "Sample Item", "VAL", "4", "WG", "0.75", true},
+	{"Read", "Sample Book", "VAL", "50", "WG", "1", true},
+	{"Open", "Sample Box", "", "", "", "", false},
+	{"Search", "Sample Body", "", "", "", "", false},
+	{"Open", "Sample Door", "", "", "", "", false},
+	{"Open", "Door to Sample Town", "", "", "", "", false},
+	{"Activate", "Sample Terminal", "", "", "", "", false},
+	{"Talk", "Sample Person", "", "", "", "", false},
+	{"Talk", "Sample Trader", "", "", "", "", false},
+	{"Talk", "Sample Creature", "", "", "", "", false},
+	{"Drink", "Water", "Rads", "14", "H2O", "-25", true},
+	{"Sit", "Chair", "", "", "", "", false},
+	{"Sleep", "Bed", "", "", "", "", false},
+	{"Activate", "Workbench", "", "", "", "", false},
+	{"Activate", "Reloading Bench", "", "", "", "", false},
+	{"Activate", "Chemistry Set", "", "", "", "", false},
+	{"Activate", "Campfire", "", "", "", "", false},
+	{"Activate", "Sample Switch", "", "", "", "", false},
+	{"Activate", "Radio", "", "", "", "", false},
+	{"Play", "Slot Machine", "", "", "", "", false},
+	{"Activate", "Sample Object", "", "", "", "", false},
+};
+static int g_prmType = 0;		// type picked in the drop-down
+static int g_prmSent = -1;		// type the sample was last set to
+
+static std::string PrmSec(int t) { return t <= 0 ? std::string("Stock.Prompt") : std::string("Stock.Prompt.") + kPrmTypes[t]; }
+
+// the value a type uses for a key: its own, else its parent's ... else [Stock.Prompt]'s; from = the type it came
+// from (-1 = nowhere, the game's / the script's default)
+static std::string PrmValue(int t, const char *key, int &from)
+{
+	for (int c = t;; c = kPrmParent[c])
+	{
+		std::string v = TrimStr(g_skin.Get(PrmSec(c), key));
+		if (!v.empty())
+		{
+			from = c;
+			return v;
+		}
+		if (c == 0) break;
+	}
+	from = -1;
+	return "";
+}
+
+static bool PrmHasSection(int t)
+{
+	std::string sec = PrmSec(t);
+	for (auto &l : g_skin.lines)
+		if (l.kind == IniLine::kKey && IniEquals(l.section, sec) && !TrimStr(l.value).empty()) return true;
+	return false;
+}
+
+// the editor's prompt sample shows the picked type: DxPrompt.gek previews it (_HSF+SysPvPrm), the strings and the
+// info row (_row) are set here
+static void PushPrmSample()
+{
+	if (g_prmType < 0 || g_prmType >= kPrmCount) g_prmType = 0;
+	const PrmSample &ps = kPrmSamples[g_prmType];
+	const std::string P = "HUDMainMenu/HSF_Root/HSF_PvPrm/";
+	LiveBatch b;
+	b.Num("HUDMainMenu/_HSF+SysPvPrm", g_prmType);
+	b.Str(P + "K/string", ps.key);
+	b.Str(P + "N/string", ps.name);
+	if (ps.row)
+	{
+		b.Str(P + "WL/string", ps.ll);
+		b.Str(P + "WV/string", ps.lv);
+		b.Str(P + "VL/string", ps.rl);
+		b.Str(P + "VV/string", ps.rv);
+	}
+	b.Num(P + "_row", ps.row ? 1 : 0);
+	b.Run("prompt sample");
+	g_prmSent = g_prmType;
+}
+
+static void PrmCombo(const char *id, float width)
+{
+	ImGui::SetNextItemWidth(width);
+	if (ImGui::BeginCombo(id, kPrmTypes[g_prmType]))
+	{
+		for (int t = 0; t < kPrmCount; t++)
+		{
+			std::string l = kPrmTypes[t];
+			if (t > 0 && kPrmParent[t] > 0) l += std::string("  (") + kPrmTypes[kPrmParent[t]] + ")";
+			if (t > 0 && PrmHasSection(t)) l += "  *";
+			l += "##prm" + std::to_string(t);
+			if (ImGui::Selectable(l.c_str(), t == g_prmType)) g_prmType = t;
+		}
+		ImGui::EndCombo();
+	}
+}
+
 // a sample of the game's own HUD parts was dragged in the editor (EditPv.gek): add the move to [Stock.<part>] X / Y
 static void ApplyStockDrag()
 {
@@ -1741,9 +1849,17 @@ static void ApplyStockDrag()
 	// [Stock.Prompt]; the separator and the two info groups are on top of InfoX / InfoY
 	static const char *kPartX[] = {"X", "X", "X", "X", "X", "X", "X", "KeyX", "NameX", "InfoX", "SepX", "InfoLeftX", "InfoRightX"};
 	static const char *kPartY[] = {"Y", "Y", "Y", "Y", "Y", "Y", "Y", "KeyY", "NameY", "InfoY", "SepY", "InfoLeftY", "InfoRightY"};
-	std::string sec = i >= 7 ? "Stock.Prompt" : kSecs[i];
+	// the prompt and its parts go to the type picked in the drop-down, starting from the value that type uses now
+	bool prm = i == 1 || i >= 7;
+	std::string sec = prm ? PrmSec(g_prmType) : kSecs[i];
 	std::string kx = kPartX[i], ky = kPartY[i];
 	std::string x = TrimStr(g_skin.Get(sec, kx)), y = TrimStr(g_skin.Get(sec, ky));
+	if (prm)
+	{
+		int f;
+		x = PrmValue(g_prmType, kx.c_str(), f);
+		y = PrmValue(g_prmType, ky.c_str(), f);
+	}
 	if (x.empty()) x = "0";
 	if (y.empty()) y = "0";
 	if (!IsPlainNumber(x) || !IsPlainNumber(y))
@@ -1788,6 +1904,7 @@ static void OnMainLoop()
 		g_lastChanSel = -2;
 		g_showAll = true;
 		g_showAllSent = true;
+		g_prmSent = -1;
 		g_watchSel = -100;
 		g_restartDirty = true;
 		Log("skin %s: %u lines, %u widgets, %s line breaks", g_skinName.c_str(), (unsigned)g_skin.lines.size(),
@@ -1832,6 +1949,7 @@ static void OnMainLoop()
 		RunScript(g_showAll ? g_br.scShowAllOn : g_br.scShowAllOff);
 		g_showAllSent = g_showAll;
 	}
+	if (g_editing && g_prmSent != g_prmType) PushPrmSample();
 	if (g_sel != g_watchSel)
 	{
 		g_watchSel = g_sel;
@@ -3057,6 +3175,98 @@ static void StockNumber(const char *sec, const char *key, const char *label, flo
 	if (ImGui::IsItemHovered()) g_help = help;
 }
 
+// the prompt keys one type can have ([Stock.Prompt.<Type>]): grey = from the parent / Default, "reset" = drop own
+static void PrmNumber(const char *key, const char *label, float def, float speed, const char *help)
+{
+	std::string sec = PrmSec(g_prmType);
+	int from;
+	std::string cur = PrmValue(g_prmType, key, from);
+	float v = cur.empty() ? def : (float)atof(cur.c_str());
+	bool own = from == g_prmType;
+	Label(label, "");
+	if (!own) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+	float out;
+	if (EditNumber(sec + ":" + key, v, speed, out, "%.1f")) SetKey(sec, key, FormatNumber(out));
+	if (!own) ImGui::PopStyleColor();
+	if (ImGui::IsItemHovered()) g_help = help;
+	ImGui::SameLine();
+	if (own)
+	{
+		if (ImGui::SmallButton((std::string("reset##") + key).c_str())) SetKey(sec, key, "");
+		if (ImGui::IsItemHovered()) g_help = "Drop this type's own value: it takes its parent's (or Default's) again.";
+	}
+	else
+		ImGui::TextDisabled("from %s", from < 0 ? "the game" : kPrmTypes[from]);
+}
+
+static void PrmCheck(const char *key, const char *label, const char *help)
+{
+	std::string sec = PrmSec(g_prmType);
+	int from;
+	bool on = PrmValue(g_prmType, key, from) == "1";
+	ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+	if (ImGui::Checkbox(label, &on)) SetKey(sec, key, on ? "1" : "0");
+	if (ImGui::IsItemHovered()) g_help = help;
+	ImGui::SameLine();
+	if (from == g_prmType)
+	{
+		if (ImGui::SmallButton((std::string("reset##") + key).c_str())) SetKey(sec, key, "");
+		if (ImGui::IsItemHovered()) g_help = "Drop this type's own value: it takes its parent's (or Default's) again.";
+	}
+	else
+		ImGui::TextDisabled("from %s", from < 0 ? "the game" : kPrmTypes[from]);
+}
+
+static void DrawPromptType()
+{
+	ImGui::TextDisabled("[%s] - only the keys you change here are written; grey ones come from %s.", PrmSec(g_prmType).c_str(),
+		kPrmTypes[kPrmParent[g_prmType]]);
+	ImGui::TextDisabled("Font, size, colour and shadow are Default's for every type.");
+	PrmCheck("Hide", "Hide", "Hide this type's prompt (it still works, it is just not drawn).");
+	PrmNumber("Alpha", "Alpha", 255, 1.0f, "How solid this type's prompt is (0 = invisible, 255 = as the game draws it).");
+	PrmNumber("X", "Move X", 0, 0.5f, "Move this type's whole prompt sideways.");
+	PrmNumber("Y", "Move Y", 0, 0.5f, "Move this type's whole prompt up (-) or down (+).");
+	PrmNumber("KeyX", "Key X", 0, 0.5f, "Move the key line (E) Open, Talk ...) sideways, on top of Move X.");
+	PrmNumber("KeyY", "Key Y", 0, 0.5f, "Move the key line up (-) or down (+).");
+	PrmNumber("NameX", "Name X", 0, 0.5f, "Move the name line sideways, on top of Move X.");
+	PrmNumber("NameY", "Name Y", 0, 0.5f, "Move the name line up (-) or down (+).");
+	PrmNumber("InfoX", "Info X", 0, 0.5f, "Move the info lines (values, lock level ...) sideways, on top of Move X.");
+	PrmNumber("InfoY", "Info Y", 0, 0.5f, "Move the info lines up (-) or down (+).");
+	PrmNumber("InfoLeftX", "Info left X", 0, 0.5f, "Move the left info group (VAL on items, Rads on water) sideways, on top of Info X.");
+	PrmNumber("InfoLeftY", "Info left Y", 0, 0.5f, "Move the left info group up (-) or down (+), on top of Info Y.");
+	PrmNumber("InfoRightX", "Info right X", 0, 0.5f, "Move the right info group (WG on items, H2O on water) sideways, on top of Info X.");
+	PrmNumber("InfoRightY", "Info right Y", 0, 0.5f, "Move the right info group up (-) or down (+), on top of Info Y.");
+	PrmCheck("SepHide", "Hide separator", "Hide the line between the info values.");
+	PrmNumber("SepAlpha", "Sep. alpha", 255, 1.0f, "How solid the separator is, on top of Alpha (0 = invisible).");
+	PrmNumber("SepX", "Sep. X", 0, 0.5f, "Move the separator sideways, on top of Info X.");
+	PrmNumber("SepY", "Sep. Y", 0, 0.5f, "Move the separator up (-) or down (+), on top of Info Y.");
+}
+
+// a box around the prompt sample on the HUD, with the type drop-down beside it (while every widget is shown)
+static void DrawPromptBox(float W, float H)
+{
+	double x = ReadUi("HUDMainMenu/HSF_Root/HSF_PvPrm/x", -99999), y = ReadUi("HUDMainMenu/HSF_Root/HSF_PvPrm/y", -99999);
+	if (x < -99998 || y < -99998) return;
+	float k = H / 960.0f, s = g_scale;
+	ImVec2 a((float)(x - 12) * k, (float)(y - 95) * k), b((float)(x + 332) * k, (float)(y + 95) * k);
+	ImGui::GetBackgroundDrawList()->AddRect(a, b, IM_COL32(220, 165, 64, 170), 4.0f * s, 0, 1.5f * s);
+	float px = b.x + 8 * s;
+	if (px + 230 * s > W) px = a.x - 238 * s;
+	ImGui::SetNextWindowPos(ImVec2(px, a.y), ImGuiCond_Always);
+	ImGui::SetNextWindowBgAlpha(0.88f);
+	ImGuiWindowFlags fl = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize |
+		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove;
+	if (ImGui::Begin("##HSFPromptType", nullptr, fl))
+	{
+		ImGui::TextColored(kAmber, "Prompt type");
+		PrmCombo("##prmbox", 210 * s);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("Show the sample as this kind of prompt. Drags and the Stock HUD numbers\nthen go to [%s] (keys it does not have come from its parent).", PrmSec(g_prmType).c_str());
+		ImGui::TextDisabled("edits [%s]", PrmSec(g_prmType).c_str());
+	}
+	ImGui::End();
+}
+
 static void DrawStock()
 {
 	ImGui::TextColored(kAmber, "Stock HUD");
@@ -3066,6 +3276,18 @@ static void DrawStock()
 		ImGui::PushID(p.sec);
 		Section(p.title);
 		ImGui::TextDisabled("%s", p.help);
+		if (IniEquals(p.sec, "Stock.Prompt"))
+		{
+			Label("Prompt type", "");
+			PrmCombo("##prmtype", 240 * g_scale);
+			if (ImGui::IsItemHovered()) g_help = "Default = every prompt. Pick a type (Door, Water ...) to give that kind of prompt its own place, Hide or Alpha - [Stock.Prompt.<Type>]. A * marks types that have their own keys.";
+			if (g_prmType > 0)
+			{
+				DrawPromptType();
+				ImGui::PopID();
+				continue;
+			}
+		}
 		bool hide = TrimStr(g_skin.Get(p.sec, "Hide")) == "1";
 		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
 		if (ImGui::Checkbox("Hide", &hide)) SetKey(p.sec, "Hide", hide ? "1" : "0");
@@ -3085,9 +3307,9 @@ static void DrawStock()
 					StockNumber(p.sec, "NameY", "Name Y", 0, 0.5f, "Move the name line up (-) or down (+).");
 					StockNumber(p.sec, "InfoX", "Info X", 0, 0.5f, "Move the info lines (WG / VAL, separator, lock level, owner ...) sideways, on top of Move X.");
 					StockNumber(p.sec, "InfoY", "Info Y", 0, 0.5f, "Move the info lines up (-) or down (+).");
-					StockNumber(p.sec, "InfoLeftX", "Info left X", 0, 0.5f, "Move the left info group (WG and its value) sideways, on top of Info X.");
+					StockNumber(p.sec, "InfoLeftX", "Info left X", 0, 0.5f, "Move the left info group (VAL and its value on items, Rads on water) sideways, on top of Info X.");
 					StockNumber(p.sec, "InfoLeftY", "Info left Y", 0, 0.5f, "Move the left info group up (-) or down (+), on top of Info Y.");
-					StockNumber(p.sec, "InfoRightX", "Info right X", 0, 0.5f, "Move the right info group (VAL and its value) sideways, on top of Info X.");
+					StockNumber(p.sec, "InfoRightX", "Info right X", 0, 0.5f, "Move the right info group (WG and its value on items, H2O on water) sideways, on top of Info X.");
 					StockNumber(p.sec, "InfoRightY", "Info right Y", 0, 0.5f, "Move the right info group up (-) or down (+), on top of Info Y.");
 				}
 			}
@@ -3610,6 +3832,7 @@ static void OnPresent(int loadingScreen)
 	g_devObjs = true;
 	ImGui::NewFrame();
 	DrawEditor();
+	if (g_editing && g_showAll) DrawPromptBox((float)desc.Width, (float)desc.Height);
 	{
 		// snap guides from EditTick (HUD units, 960 = screen height; below -99998 = none)
 		static void *exGx = nullptr, *exGy = nullptr;

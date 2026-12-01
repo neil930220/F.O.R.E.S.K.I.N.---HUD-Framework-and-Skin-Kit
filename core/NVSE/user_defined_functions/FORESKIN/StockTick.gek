@@ -44,12 +44,12 @@ Begin Function {}
 		Let sHSFXml += "</rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
 	EndIf
-	; the prompt type on screen (_HSF+TgtPrm, DxPrompt.gek) changed, or StockStyle wrote new sets (_dirty): copy that
-	; type's [Stock.Prompt.<Type>] set (HSF_Root/HSFPrmT, StockStyle.gek) into the _HSF+StkPrm* channels. No prompt
-	; (type 0) keeps the last set - nothing of it shows then.
-	Let fHSFPt := GetUIFloat "HUDMainMenu/_HSF+TgtPrm"
+	; the prompt type on screen changed (_HSF+TgtPrmSet, DxPrompt.gek: the type, 0 = [Stock.Prompt] in the editor's
+	; Default preview), or StockStyle wrote new sets (_dirty): copy that type's [Stock.Prompt.<Type>] set
+	; (HSF_Root/HSFPrmT, StockStyle.gek) into the _HSF+StkPrm* channels. No prompt (-1) keeps the last set.
+	Let fHSFPt := GetUIFloat "HUDMainMenu/_HSF+TgtPrmSet"
 	Let iHSFPt := fHSFPt
-	If iHSFPt > 0
+	If iHSFPt >= 0
 		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT")
 			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFPrmT/_"
 			Let fHSFPc := GetUIFloat (sHSFSt + "cur")
@@ -81,7 +81,7 @@ Begin Function {}
 			; prompt's tiles - doors, terminals, water ... lay it out differently from items (FORESKIN.log "prompt probe")
 			Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
 			Let fHSFW := GetUIFloat (sHSFSt + "seen" + $iHSFPt)
-			If fHSFV > 0 && fHSFW == 0
+			If fHSFV > 0 && fHSFW == 0 && iHSFPt > 0
 				Let fHSFPc := GetUIFloat (sHSFSt + "wait")
 				Let fHSFPc += 1
 				SetUIFloat (sHSFSt + "wait") fHSFPc
@@ -110,6 +110,36 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; (one-off, 2026-12-01) the editor's prompt sample: why the WG / VAL values do not show - log the info row tiles once
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If Eval fHSFV == 1 && fHSFW == 1 && (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT")
+		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_seen0"
+		If fHSFV == 0
+			SetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_seen0" 1
+			Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/x"
+			Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/y"
+			Let sHSFLog := Sv_Construct "sample probe: HSF_PvPrm %g,%g" fHSFBx fHSFBy
+			Let aHSFNm := Ar_List "N", "WL", "WV", "VL", "VV"
+			Let iHSFI := 0
+			While iHSFI < 5
+				Let sHSFNm2 := aHSFNm[iHSFI]
+				Let sHSFC := "HUDMainMenu/HSF_Root/HSF_PvPrm/" + sHSFNm2
+				Let fHSFBx := GetUIFloat (sHSFC + "/x")
+				Let fHSFBy := GetUIFloat (sHSFC + "/y")
+				Let fHSFTx := GetUIFloat (sHSFC + "/width")
+				Let fHSFTy := GetUIFloat (sHSFC + "/HSF_T/x")
+				Let fHSFLx := GetUIFloat (sHSFC + "/HSF_T/y")
+				Let fHSFLy := GetUIFloat (sHSFC + "/HSF_T/width")
+				Let fHSFCx := GetUIFloat (sHSFC + "/HSF_T/alpha")
+				Let fHSFCy := GetUIFloat (sHSFC + "/HSF_T/visible")
+				Let sHSFS := GetUIString (sHSFC + "/HSF_T/string")
+				Let sHSFLog += Sv_Construct " | %z rect %g,%g w%g T %g,%g w%g a%g v%g '%z'" sHSFNm2 fHSFBx fHSFBy fHSFTx fHSFTy fHSFLx fHSFLy fHSFCx fHSFCy sHSFS
+				Let iHSFI += 1
+			Loop
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFLog
+		EndIf
+	EndIf
 	Let aHSFC := Ar_List "ReticleCenter", "Info", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location"
 	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc"
 	Let iHSFK := 0
