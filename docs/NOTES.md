@@ -957,3 +957,13 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - StockTick (runs after the Dx parts each frame): on a type change or _dirty, copies _v<t>_* into _HSF+StkPrm*;
   type 0 keeps the last set. Probe: 10 frames after a type first shows, logs Info x/y and every Info tile
   (hotrect, center_text:0..2, left/right_text:0/1, info_seperator: x,y, visible, string) - "prompt probe <Type>".
+- 2026-12-01 first test: DxPrompt (not Alt) compiled, GetCrossHairWater works. Types right for Person (Megaton
+  Settler), Water, LoadDoor, Item, Terminal, Container, Furniture (Chair), Activator (Undetonated Atomic Bomb).
+  BUG found: **Ar_List takes 20 values at most** - the 22-type lists came out size 20, StockStyle stopped with
+  "Array does not contain key", HSFPrmT stayed 0 and StockTick copied zeros (prompt Alpha 0). Fixed: Sv_Split for the
+  names, Ar_Append for the rest, and HSFPrmT/_ok (StockTick does nothing until StockStyle wrote all 352 values).
+- Probe results (Info at 693,804; tile x,y inside Info): key line (hotrect) y -50, but -88 on the load door and the
+  bomb (key + name move up 38 - long name on two lines?); justify_center_text:0 at y -23 (-61 with the -88 case)
+  reads '[EMPTY]'; center_text:1 at y 65 = lock text ('[Locked - Very Easy]' on terminal / box, stale 'Locked' on
+  others); center_text:2 at y 65 = the name. Water uses the WG/VAL tile pairs for Rads / H2O (14 / -25) with the
+  separator visible, so InfoLeft/Right and Sep apply to water too. Terminal: no info row, lock line only.

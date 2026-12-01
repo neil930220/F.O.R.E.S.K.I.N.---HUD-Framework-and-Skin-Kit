@@ -125,8 +125,12 @@ Begin Function {}
 	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtPrm"
 	If fHSFC != iHSFT
 		SetUIFloat "HUDMainMenu/_HSF+TgtPrm" iHSFT
-		Let aHSFNames := Ar_List " ", "Item", "Book", "Container", "Corpse", "Door", "LoadDoor", "Terminal", "Person", "Merchant", "Creature", "Water", "Furniture", "Bed", "Workbench", "Reloading", "Chemistry", "Cooking", "Activator", "Radio", "Casino", "Other"
+		; (Sv_Split, not Ar_List: Ar_List takes 20 values at most)
+		Let aHSFNames := Sv_Split "-|Item|Book|Container|Corpse|Door|LoadDoor|Terminal|Person|Merchant|Creature|Water|Furniture|Bed|Workbench|Reloading|Chemistry|Cooking|Activator|Radio|Casino|Other" "|"
 		Let sHSFNew := aHSFNames[iHSFT]
+		If iHSFT == 0
+			Let sHSFNew := " "
+		EndIf
 		SetUIString "HUDMainMenu/_HSF+TgtPrmName" (sHSFNew)
 	EndIf
 	Sv_Destruct sHSFAct, sHSFNm, sHSFOld, sHSFNew

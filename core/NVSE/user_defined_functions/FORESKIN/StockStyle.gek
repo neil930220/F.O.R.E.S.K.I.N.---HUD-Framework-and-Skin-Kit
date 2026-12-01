@@ -244,12 +244,15 @@ Begin Function {}
 	; Chemistry / Cooking -> Workbench, Radio / Casino -> Activator, the rest -> [Stock.Prompt]). Every type's full set
 	; goes to HSF_Root/HSFPrmT (_v<type>_<key>); StockTick copies the set of the type on screen into _HSF+StkPrm*.
 	; The type numbers are DxPrompt.gek's.
-	Let aHSFT := Ar_List " ", "Item", "Book", "Container", "Corpse", "Door", "LoadDoor", "Terminal", "Person", "Merchant", "Creature", "Water", "Furniture", "Bed", "Workbench", "Reloading", "Chemistry", "Cooking", "Activator", "Radio", "Casino", "Other"
-	Let aHSFPar := Ar_List 0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18, 18, 0
+	; (Sv_Split, not Ar_List: Ar_List takes 20 values at most)
+	Let aHSFT := Sv_Split "-|Item|Book|Container|Corpse|Door|LoadDoor|Terminal|Person|Merchant|Creature|Water|Furniture|Bed|Workbench|Reloading|Chemistry|Cooking|Activator|Radio|Casino|Other" "|"
+	Let aHSFPar := Ar_List 0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18
+	Ar_Append aHSFPar 18
+	Ar_Append aHSFPar 0
 	Let aHSFSuf := Ar_List "X", "Y", "KX", "KY", "NX", "NY", "IX", "IY", "LX", "LY", "RX", "RY", "SepX", "SepY", "Alpha", "SepAlpha"
 	Let aHSFKey := Ar_List "X", "Y", "KeyX", "KeyY", "NameX", "NameY", "InfoX", "InfoY", "InfoLeftX", "InfoLeftY", "InfoRightX", "InfoRightY", "SepX", "SepY", "Alpha", "SepAlpha"
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT") == 0
-		Let sHSFXml := Sv_Construct "<rect name=%qHSFPrmT%q><visible>0</visible><_cur>0</_cur><_dirty>1</_dirty><_wait>0</_wait>"
+		Let sHSFXml := Sv_Construct "<rect name=%qHSFPrmT%q><visible>0</visible><_ok>0</_ok><_cur>0</_cur><_dirty>1</_dirty><_wait>0</_wait>"
 		Let iHSFT := 0
 		While iHSFT < 22
 			Let sHSFXml += Sv_Construct "<_seen%g>0</_seen%g>" iHSFT iHSFT
@@ -341,7 +344,15 @@ Begin Function {}
 		Loop
 		Let iHSFT += 1
 	Loop
-	Let iHSFT := 0
+	; (only a complete set is written; StockTick leaves the prompt alone while _ok is 0)
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_ok" 0
+	Let iHSFT := Ar_Size aHSFVal
+	If iHSFT != 352
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt types: %g values instead of 352 - per-type layouts off" iHSFT
+		Let iHSFT := 22
+	Else
+		Let iHSFT := 0
+	EndIf
 	While iHSFT < 22
 		Let iHSFK := 0
 		While iHSFK < 16
@@ -351,6 +362,9 @@ Begin Function {}
 		Loop
 		Let iHSFT += 1
 	Loop
+	If Eval (Ar_Size aHSFVal) == 352
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_ok" 1
+	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_dirty" 1
 	If Eval (Sv_Length sHSFList) > 0
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt types with their own [Stock.Prompt.<Type>]:%z" sHSFList

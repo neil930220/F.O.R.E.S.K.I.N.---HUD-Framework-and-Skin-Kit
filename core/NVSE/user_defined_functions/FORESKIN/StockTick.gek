@@ -54,6 +54,11 @@ Begin Function {}
 			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFPrmT/_"
 			Let fHSFPc := GetUIFloat (sHSFSt + "cur")
 			Let fHSFV := GetUIFloat (sHSFSt + "dirty")
+			Let fHSFW := GetUIFloat (sHSFSt + "ok")
+			If fHSFW != 1
+				Let fHSFV := 0
+				Let fHSFPc := fHSFPt
+			EndIf
 			If fHSFPc != fHSFPt || fHSFV != 0
 				Let aHSFSuf := Ar_List "X", "Y", "KX", "KY", "NX", "NY", "IX", "IY", "LX", "LY", "RX", "RY", "SepX", "SepY", "Alpha", "SepAlpha"
 				Let iHSFK := 0
