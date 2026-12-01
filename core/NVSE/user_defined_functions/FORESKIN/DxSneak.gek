@@ -19,7 +19,7 @@ Begin Function {}
 	; Sneak data (JIP): SneakLevel 0 hidden, 1 caution, 2 detected, 3 danger (GetPCDetectionState).
 	; SneakValue = the highest detection value a living non-follower actor has of the player (GetDetectionValue, above 0 = seen).
 	; SneakMeter = SneakLevel plus how far the value is toward the next level (0 to 3), eased every frame so a marker slides.
-	; Level bands use the game settings fSneakUnseenMin, fSneakNoticedMin, fSneakSeenMin. Not sneaking: all 0.
+	; Level bands: -100 .. fSneakNoticedMin .. fSneakSeenMin .. +100 (see below). Not sneaking: all 0.
 	Set fHSFNow to GetTimePlayed 0
 	Set fHSFOn to GetUIFloat "HUDMainMenu/_HSF+SysSnkOn"
 	If Player.IsSneaking == 0
@@ -57,30 +57,33 @@ Begin Function {}
 		EndIf
 		Set fHSFBest to GetUIFloat "HUDMainMenu/_HSF+SneakValue"
 
-		Set fHSFUn to GetNumericGameSetting "fSneakUnseenMin"
+		; bands of the value: hidden from -100 up to fSneakNoticedMin, caution up to fSneakSeenMin, detected 100 more.
+		; (in this game fSneakUnseenMin is 0, above NoticedMin -20, so it is not used)
+		Set fHSFUn to (0 - 100)
 		Set fHSFNo to GetNumericGameSetting "fSneakNoticedMin"
 		Set fHSFSe to GetNumericGameSetting "fSneakSeenMin"
-		If fHSFOn == 0
+		If fHSFSe <= fHSFNo || fHSFNo <= fHSFUn
+			Set fHSFNo to (0 - 20)
+			Set fHSFSe to 0
+		EndIf
+		; calibration: the first 30 level changes of a game session go to FORESKIN.log with the value
+		Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysSnkPrev"
+		If fHSFOn == 0 || fHSFT != fHSFLvl
+			SetUIFloat "HUDMainMenu/_HSF+SysSnkPrev" fHSFLvl
 			Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysSnkLog"
-			If fHSFT == 0
-				SetUIFloat "HUDMainMenu/_HSF+SysSnkLog" 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sneak meter: fSneakUnseenMin %.1f fSneakNoticedMin %.1f fSneakSeenMin %.1f - first value %.1f level %.0f" fHSFUn fHSFNo fHSFSe fHSFBest fHSFLvl
+			If fHSFT < 30
+				SetUIFloat "HUDMainMenu/_HSF+SysSnkLog" (fHSFT + 1)
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sneak meter: level %.0f at value %.1f (noticed %.1f seen %.1f)" fHSFLvl fHSFBest fHSFNo fHSFSe
 			EndIf
 		EndIf
 
 		Set fHSFF to 0
 		If fHSFLvl == 0
-			If fHSFNo > fHSFUn
-				Set fHSFF to (fHSFBest - fHSFUn) / (fHSFNo - fHSFUn)
-			EndIf
+			Set fHSFF to (fHSFBest - fHSFUn) / (fHSFNo - fHSFUn)
 		ElseIf fHSFLvl == 1
-			If fHSFSe > fHSFNo
-				Set fHSFF to (fHSFBest - fHSFNo) / (fHSFSe - fHSFNo)
-			EndIf
+			Set fHSFF to (fHSFBest - fHSFNo) / (fHSFSe - fHSFNo)
 		ElseIf fHSFLvl == 2
-			If fHSFSe > fHSFNo
-				Set fHSFF to (fHSFBest - fHSFSe) / (fHSFSe - fHSFNo)
-			EndIf
+			Set fHSFF to (fHSFBest - fHSFSe) / 100
 		EndIf
 		If fHSFF < 0
 			Set fHSFF to 0

@@ -41,7 +41,7 @@ print('Data.gek', sha(d))
 # 2. Channels.xml
 c = os.path.join(CORE, 'menus/prefabs/FORESKIN/Channels.xml')
 s = rd(c); n = nl(s); add = ''
-for k in ['SneakLevel', 'SneakMeter', 'SneakValue', 'SysSnkOn', 'SysSnkT', 'SysSnkF', 'SysSnkLog']:
+for k in ['SneakLevel', 'SneakMeter', 'SneakValue', 'SysSnkOn', 'SysSnkT', 'SysSnkF', 'SysSnkLog', 'SysSnkPrev']:
     if '<_HSF+%s>' % k not in s:
         add += '<_HSF+%s> 0 </_HSF+%s>' % (k, k) + n
 if add:

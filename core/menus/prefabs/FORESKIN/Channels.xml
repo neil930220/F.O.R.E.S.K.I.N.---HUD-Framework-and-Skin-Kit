@@ -73,6 +73,7 @@
 <_HSF+SysSnkT> 0 </_HSF+SysSnkT>
 <_HSF+SysSnkF> 0 </_HSF+SysSnkF>
 <_HSF+SysSnkLog> 0 </_HSF+SysSnkLog>
+<_HSF+SysSnkPrev> 0 </_HSF+SysSnkPrev>
 <_HSF+SysReloadKey> 0 </_HSF+SysReloadKey>
 <_HSF+SysKeyHeld> 0 </_HSF+SysKeyHeld>
 <_HSF+SysIsEditing> 0 </_HSF+SysIsEditing>
