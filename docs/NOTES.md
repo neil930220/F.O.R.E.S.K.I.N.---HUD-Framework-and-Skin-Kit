@@ -1008,3 +1008,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   mods that wrap Info). The hotrect stays visible, so TgtOn stayed 1 and the prompt icon / badge / Tgt rows showed
   at a stale Info x / y (user screenshot: bottom left). DxTarget now needs Info/visible > 0 for TgtOn - any mod that
   hides the whole prompt hides our prompt widgets with it.
+- 2026-12-02 00:05 user (Vanilla skin, bomb): the name really takes two lines there, key line up 38, prompt icon stayed
+  and sat on "Activate". General fix: StockTick gives every Tgt widget whose centre is above the name line's usual
+  top (Info/y - 23 + StkPrmNY) _tz = -(game shift - PrmFixK); Frame.gek adds _tz to y. HSFTyW _rise / _rt remember
+  the rise and type it was last worked out for (_rt -1 after per-type moves were applied). NOT tested. The editor
+  has no long-name sample yet (idea: a "Long name" box in the sample state).

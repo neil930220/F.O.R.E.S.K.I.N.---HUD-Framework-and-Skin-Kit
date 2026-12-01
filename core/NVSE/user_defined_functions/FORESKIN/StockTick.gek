@@ -134,6 +134,8 @@ Begin Function {}
 				Loop
 				SetUIFloat (sHSFSt + "cur") iHSFPt
 				SetUIFloat (sHSFSt + "dirty") 0
+				Let fHSFV := 0 - 1
+				SetUIFloat (sHSFSt + "rt") fHSFV
 			EndIf
 		EndIf
 	EndIf
@@ -330,6 +332,54 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/_HSF+PrmFixN" fHSFOy
 			If fHSFTx >= 1
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt lines: key y %g, name y %g, name drawn %g high (one line %g) -> key +%g, name +%g" fHSFTy fHSFBy fHSFW fHSFCx fHSFOx fHSFOy
+			EndIf
+		EndIf
+	EndIf
+	; a prompt made taller by a long name (two lines: the game moves the key and name lines up 38 units per extra
+	; line, less what PrmFixK gave back): the widgets about the thing under the crosshair that sit ABOVE the name line
+	; (prompt icon, badge, OWNED ...) move up by the same amount (_tz, Frame.gek), so they keep their place over the
+	; key line; widgets below the name stay. Checked again when the rise, the prompt type or a widget's move changes.
+	Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+	If fHSFV > 0 && iHSFPt >= 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW")
+			Let fHSFTy := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/y"
+			Let fHSFTx := 0 - 50 - fHSFTy
+			Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+PrmFixK"
+			Let fHSFTx := fHSFTx - fHSFOx
+			If fHSFTx < 1
+				Let fHSFTx := 0
+			EndIf
+			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFTyW/_"
+			Let fHSFPc := GetUIFloat (sHSFSt + "rise")
+			Let fHSFV := GetUIFloat (sHSFSt + "rt")
+			If fHSFPc != fHSFTx || fHSFV != iHSFPt
+				; the name line's usual top on the screen (HUD units)
+				Let fHSFBy := GetUIFloat "HUDMainMenu/Info/y"
+				Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+StkPrmNY"
+				Let fHSFBy := fHSFBy - 23 + fHSFW
+				Let fHSFW := GetUIFloat (sHSFSt + "n")
+				Let iHSFI := 0
+				While iHSFI < fHSFW
+					Let sHSFS := GetUIString (sHSFSt + "w" + $iHSFI)
+					If Eval (Sv_Length sHSFS) > 1
+						Let sHSFNm2 := sHSFS[1:-1]
+						Let sHSFC := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFNm2
+						Let fHSFLy := GetUIFloat (sHSFC + "/_tz")
+						Let fHSFCy := GetUIFloat (sHSFC + "/y")
+						Let fHSFLx := GetUIFloat (sHSFC + "/height")
+						Let fHSFCy := fHSFCy - fHSFLy + fHSFLx / 2
+						Let fHSFOy := 0
+						If fHSFCy < fHSFBy
+							Let fHSFOy := 0 - fHSFTx
+						EndIf
+						If fHSFOy != fHSFLy
+							SetUIFloat (sHSFC + "/_tz") fHSFOy
+						EndIf
+					EndIf
+					Let iHSFI += 1
+				Loop
+				SetUIFloat (sHSFSt + "rise") fHSFTx
+				SetUIFloat (sHSFSt + "rt") iHSFPt
 			EndIf
 		EndIf
 	EndIf

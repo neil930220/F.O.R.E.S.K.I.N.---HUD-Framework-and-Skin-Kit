@@ -146,14 +146,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	; a widget about the thing under the crosshair (its ShowWhen names a Tgt channel) can sit elsewhere per prompt
 	; type: MoveX.<Type> / MoveY.<Type> (pixels, added to X / Y; a type without one stays at X / Y).
 	; Every type's move is a trait (_t<n>x / _t<n>y, HUD units); StockTick copies the shown type's into _tx / _ty,
-	; which x / y add. The widget is listed in HSF_Root/HSFTyW (_n, _w<i> = "|name") for that.
+	; which x / y add. The widget is listed in HSF_Root/HSFTyW (_n, _w<i> = "|name") for that. _tz (StockTick): moved
+	; up with the key / name lines when a long name makes the prompt a line taller (widgets above the name line only).
 	Let iHSFTw := 0
 	If iHSFOk == 1
 		Let sHSFTwV := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
 		If Eval (Sv_Find "Tgt" sHSFTwV) > -1
 			Let iHSFTw := 1
 			sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_tx%q/>"
-			sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_ty%q/>"
+			sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_ty%q/><add src=%qme()%q trait=%q_tz%q/>"
 		EndIf
 	EndIf
 
@@ -385,7 +386,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Ar_Append aHSFTwY fHSFTwV
 				Let iHSFTwK += 1
 			Loop
-			sHSFOut += Sv_Construct "<_tw>1</_tw><_tx>0</_tx><_ty>0</_ty>"
+			sHSFOut += Sv_Construct "<_tw>1</_tw><_tx>0</_tx><_ty>0</_ty><_tz>0</_tz>"
 			Let iHSFTwK := 0
 			While iHSFTwK < 22
 				Let fHSFTwV := aHSFTwX[iHSFTwK]
@@ -396,7 +397,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			; (the name slots _w0.._w39 are declared up front as strings (".", like HSFReg): SetUIString does not make a
 			; trait that is not there)
 			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW") == 0
-				Let sHSFTwV := Sv_Construct "<rect name=%qHSFTyW%q><visible>0</visible><_n>0</_n><_cur>-1</_cur><_dirty>1</_dirty>"
+				Let sHSFTwV := Sv_Construct "<rect name=%qHSFTyW%q><visible>0</visible><_n>0</_n><_cur>-1</_cur><_dirty>1</_dirty><_rise>0</_rise><_rt>-1</_rt>"
 				Let iHSFTwK := 0
 				While iHSFTwK < 40
 					Let sHSFTwV += Sv_Construct "<_w%g>.</_w%g>" iHSFTwK iHSFTwK
