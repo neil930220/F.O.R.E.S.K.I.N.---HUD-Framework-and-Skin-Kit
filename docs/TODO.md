@@ -173,6 +173,19 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 ## Open questions for the user
 (none)
 
+## Loot menu (idea 2026-12-01, not started) - user likes the EFT grid mode
+Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
+tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
+- Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.
+- Compare with what you have equipped: DAM / DPS, DT with compare_better / worse / same (textures\FORESKIN\Prompt).
+- Value per weight (gold when worth carrying), weight after taking it / over-encumbered warning, stolen items red.
+- Sort / filter (value, weight, type, "worth taking").
+- Layout in skin.ini and draggable in the editor like everything else.
+- Hard parts: taking items ourselves (take / take all, stealing = crime, scripted / quest items), key and wheel
+  input while the menu is open, living next to JAM's Just Loot Menu (step aside or let the user pick one), never
+  copy JAM code. JLM data seen so far: HUDMainMenu/JLM, JLMHidePrompt sets Info/visible 0 (NOTES "Just Assorted Mods").
+- Cheaper first step if wanted: extra info beside JAM's loot window (icons, compare, VAL/WG) and leave taking to JLM.
+
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
   snap to the thirds / quarters guide lines.
