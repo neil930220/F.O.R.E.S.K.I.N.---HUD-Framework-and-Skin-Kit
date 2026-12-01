@@ -280,7 +280,7 @@
      separator has no x, drawn at 0): Nx/Ny name line (centre), Sx/Sy separator, Ll / Lv the left label (left edge)
      and value (right edge), Rl / Rv the right ones, Row the info line's y. -->
 <_HSF+PrmLayNx> 160 </_HSF+PrmLayNx>
-<_HSF+PrmLayNy> 2 </_HSF+PrmLayNy>
+<_HSF+PrmLayNy> -23 </_HSF+PrmLayNy>
 <_HSF+PrmLaySx> 0 </_HSF+PrmLaySx>
 <_HSF+PrmLaySy> 32 </_HSF+PrmLaySy>
 <_HSF+PrmLaySyFix> -35 </_HSF+PrmLaySyFix>

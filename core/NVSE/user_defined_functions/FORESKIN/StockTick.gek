@@ -226,7 +226,16 @@ Begin Function {}
 		EndIf
 		Let fHSFBx := GetUIFloat "HUDMainMenu/_HSF+PrmLayNx"
 		Let fHSFBy := GetUIFloat "HUDMainMenu/_HSF+PrmLayNy"
-		Let iHSFI := 0
+		; the name line only from a prompt that is on the screen in its usual form (key line at y -50). A long name on
+		; two lines (Undetonated Atomic Bomb, Door to The Brass Lantern) has key / name at -88 / -61, and before the first
+		; prompt the tiles sit at 0: taking those made the editor's sample name jump by 38 units with whatever was
+		; looked at last, and every name placed in the editor was off by that much in game (2026-12-01).
+		Let iHSFI := 3
+		Let fHSFTx := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+		Let fHSFTy := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/y"
+		If fHSFTx > 0 && fHSFTy > -51 && fHSFTy < -49
+			Let iHSFI := 0
+		EndIf
 		While iHSFI < 3
 			Let sHSFC := "HUDMainMenu/Info/justify_center_text:" + $iHSFI
 			Let fHSFV := GetUIFloat (sHSFC + "/y")

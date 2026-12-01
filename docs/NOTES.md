@@ -981,3 +981,17 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   follows its sources). EditTick set x / y directly while dragging, so a formula widget (Tgt rows, TgtIcon) stayed
   where it was dropped and ignored later prompt-type switches (user: "change one type, switch, the other moved").
   Now formula X / Y add _edx / _edy and EditTick only sets x / y of plain-number widgets (_lx / _ly 1).
+
+## Editor prompt sample jumped with the last prompt looked at (2026-12-01, found from the logs)
+- User: per-type positions "keep getting messed up". FORESKIN.log: `prompt layout: name 160,<y>` flipped between -23
+  (usual), -61 (name on two lines: key line -88) and 0 / 2 (before the first prompt). StockTick copied that into
+  _HSF+PrmLayNy, which places the editor sample's name line - so the sample name sat 38 units (57 px at BaseHeight
+  1440) too high whenever the last thing looked at had a long name (the user stands beside the Megaton bomb). He
+  dragged each type's name down by ~57 px to make the sample look right; in game it was then 57 px too low.
+- Fix: StockTick takes the name line only while the prompt shows with its key line at y -50; Channels default -23.
+- Repair of the dev EFT skin: every "edit: stock sample N dropped" (FORESKIN.log) pairs 1:1 with a "saved:
+  Stock.Prompt[.Type]: moved by" (editor log) - 563 of 563. For each type, the Ny in effect at its last name drag
+  (sample 8): NameY += (Ny + 23) * 1.5. 15 sections corrected by -57 (Default 28 -> -29, back to what it was before
+  the user "fixed" it); backup HSF_dev_attic/incoming/skin-bak-1426. Loading a save runs DataStart again but keeps
+  the HUD and its channels (no reset of PrmLayNy).
+- Still true in game: a name long enough for two lines moves that prompt's key and name lines up by 38 units.
