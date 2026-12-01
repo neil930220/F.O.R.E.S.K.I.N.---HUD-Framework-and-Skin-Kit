@@ -45,7 +45,12 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
    - container loot preview: the first few items inside (name x count) as text channels;
    - icons per interaction type (take, open, talk, pick lock, hack, sit, sleep, drink ...): the game's own art or
      pictures we draw - never DIP's textures.
-   - **Prompt types — step A written 2026-12-01 on `chat/prompt-types`, NOT tested in game yet**: DxPrompt.gek (+Alt)
+   - **Prompt types — step A TESTED OK 2026-12-01** (EFT skin: [Stock.Prompt.Water] Hide=1 hides the water prompt,
+     [Stock.Prompt.Door] Y=-150 moves the load door's prompt up (LoadDoor inherits Door), no nvse.log errors; types
+     seen right: Item, Container, LoadDoor, Terminal, Person, Merchant, Water, Furniture, Activator. Not seen yet:
+     plain Door, Book, Corpse, Creature, Bed, the benches, Radio, Casino). Open: GetUIString of _HSF+TgtPrmName /
+     TgtName reads empty in StockTick (probe names blank) - check {TgtPrmName} in a Text widget.
+     Was: DxPrompt.gek (+Alt)
      -> TgtPrm / TgtPrmName; StockStyle reads [Stock.Prompt.<Type>] with parents into HSF_Root/HSFPrmT; StockTick
      copies the shown type's set and logs "prompt probe <Type>" once per type. Step B = the editor DLL (drop-down,
      per-type samples, saving to the type's section; `_HSF+SysPvPrm` already picks the preview type). Until B the
