@@ -28,7 +28,8 @@ Git merge does not work in the sandbox (lock files, no unlink): merge file by fi
 `main` in `FORESKIN-source` also fails here (git must unlink files) - the user runs it in their own terminal.
 
 ## Next steps, in order
-1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/todo-update`.
+1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/prompt-types` (holds todo-update
+   and the hotkeys fix too).
 2. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file).
 3. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
 4. Prompt roadmap step 2 (Medium), below.
@@ -50,7 +51,8 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      seen right: Item, Container, LoadDoor, Terminal, Person, Merchant, Water, Furniture, Activator. Not seen yet:
      plain Door, Book, Corpse, Creature, Bed, the benches, Radio, Casino). Open: GetUIString of _HSF+TgtPrmName /
      TgtName reads empty in StockTick (probe names blank) - check {TgtPrmName} in a Text widget.
-   - **Prompt types — step C written 2026-12-01, NOT tested**: the Tgt widgets with the prompt types. Frame.gek: a
+   - **Prompt types — step C TESTED OK 2026-12-01** (Stealing preview, formula drags, sample on the real prompt,
+     per-type Tgt places all used by the user): the Tgt widgets with the prompt types. Frame.gek: a
      widget whose ShowWhen names a Tgt channel is not forced on by Show all (shows when its own _vc holds); DxTarget
      previews sample data per SysPvPrm (locked box / door / terminal, key-only load door with the key, body, person)
      + SysPvSteal (editor "Stealing" box beside the drop-down); TgtPromptX/Y add the type's InfoX/Y minus Default's.
@@ -59,7 +61,6 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      changes the formula's last number term in its own unit (u or pixels) or appends " + N"; Frame.gek adds _ux / _uy
      to formula positions too, the DLL pushes the difference to the built formula there (live while the rest of the
      formula is unchanged). EditTick.gek also refused the grab ("placed by a formula") - now only without the DLL.
-     NOT tested.
      + The editor's prompt sample now sits on the real prompt (Preview.gek reads Info; off the screen: StockTick's
      HSFStk _bx1/_by1, the place the game last gave it). Before, the sample sat at the usual place (y 560 + Y) while
      TgtPromptY followed the real prompt (y ~804 in the EFT setup), so OWNED dragged under the sample landed 280u
@@ -68,7 +69,8 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      MoveY.<Type> in the widget's section (pixels, parent types inherit, Default 0). Frame.gek: widgets whose ShowWhen
      names Tgt get _tw=1, _t<n>x/_t<n>y, x/y + _tx/_ty, and a line in HSF_Root/HSFTyW (_n, _w<i>="|name");
      StockTick copies the TgtPrmSet type's moves into _tx/_ty. Editor: drag with a type picked -> MoveX/Y.<Type>
-     (Default: the X / Y formula, every type follows); widget page shows Move X/Y (<Type>) with grey/reset. NOT tested.
+     (Default: the X / Y formula, every type follows); widget page shows Move X/Y (<Type>) with grey/reset. Works
+     (user, after declaring HSFTyW _w0.._w39).
    - **Prompt types — step B TESTED OK 2026-12-01** (user: looks good; drags saved to [Stock.Prompt.Bed] / LoadDoor /
      Door, Default still to [Stock.Prompt], no FORESKIN errors in nvse.log). Sample values (VAL 4 / WG 0.75, Rads / H2O)
      show now (user); the one-off "sample probe" block is removed again. Was: editor DLL drop-down (Stock HUD page + a box beside the
