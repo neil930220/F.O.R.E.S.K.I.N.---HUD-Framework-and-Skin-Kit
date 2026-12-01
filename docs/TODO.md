@@ -51,9 +51,9 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      seen right: Item, Container, LoadDoor, Terminal, Person, Merchant, Water, Furniture, Activator. Not seen yet:
      plain Door, Book, Corpse, Creature, Bed, the benches, Radio, Casino). Open: GetUIString of _HSF+TgtPrmName /
      TgtName reads empty in StockTick (probe names blank) - check {TgtPrmName} in a Text widget.
-   - **OPEN after the sample-name fix (2026-12-01 22:30)**: the user re-tunes / confirms the EFT dev skin; THEN sync the
-     repo EFT skin from dev and re-run the Vanilla conversion (tools/skin_prompt_types.py; both are stale now - the
-     21:58 copy was made from values tuned while the sample name jumped). See NOTES "Editor prompt sample jumped".
+   - **Skins synced 2026-12-01 23:00** (user: EFT dev looks OK): tools/skin_sync_types.py - every differing EFT
+     section dev -> repo (24), Vanilla per-type keys dropped and converted again from the EFT dev skin (dev + repo).
+     Vanilla per-type layouts are still converted values, not checked in game.
    - **Per-type layouts in both shipped skins (2026-12-01, user asked; NOT checked in game for Vanilla)**:
      tools/skin_prompt_types.py. EFT dev: the 9 untuned types filled (Furniture <- Bed; Workbench, Reloading,
      Chemistry, Cooking, Activator, Radio, Casino, Other <- Person; prompt keys + Tgt widget moves), then every
