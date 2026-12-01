@@ -96,7 +96,8 @@ Text
   Size= (letter size in pixels) or Zoom= (percent of the font's own size), Align= (Left, Center, Right),
   Color=, Shadow= (pixels).
   Besides number channels, these text sources work in {}: AmmoName, EnemyName, SneakText, XPGain,
-  XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel, TgtName, TgtAction, TgtKey, TgtLockText.
+  XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel, TgtName, TgtAction, TgtKey, TgtLockText,
+  TgtPrmName.
   Numbers show without decimals; {Channel:N} shows N decimals (1 to 3), e.g. WG {TgtWeight:1}.
 
 Icon - a picture
@@ -213,6 +214,20 @@ Keys (all optional; a key that is left out keeps the game's look):
               SepTexture = your own picture (like an Icon widget), drawn at the game's size (500 x 136).
               The editor's prompt sample is laid out like the real prompt once one has been on screen
               (until then its info row is an estimate).
+
+Per prompt type - [Stock.Prompt.<Type>]: a different prompt layout for one kind of thing. Write only the keys
+that differ; the rest come from the type's parent, then from [Stock.Prompt]. Keys: X Y KeyX KeyY NameX NameY
+InfoX InfoY InfoLeftX InfoLeftY InfoRightX InfoRightY SepX SepY Alpha Hide SepAlpha SepHide (font, size and
+colour stay [Stock.Prompt]'s). Types (parent in brackets):
+  Item, Book (Item), Container, Corpse (Container), Door, LoadDoor (Door), Terminal, Person, Merchant (Person),
+  Creature (Person), Water, Furniture, Bed (Furniture), Workbench, Reloading (Workbench), Chemistry (Workbench),
+  Cooking (Workbench), Activator, Radio (Activator), Casino (Activator), Other
+Book, Bed, the work benches, radios and casino games are found by English words in the prompt or the name.
+Example - the door prompt a bit higher, the water prompt hidden:
+  [Stock.Prompt.Door]
+  Y=-120
+  [Stock.Prompt.Water]
+  Hide=1
 A mod that replaces one of these parts (a different prompt, subtitles, notifications, crosshair ...) draws
 its own instead; then these keys do nothing for it.
 
@@ -242,6 +257,9 @@ Colour       HudR HudG HudB (the game's HUD colour)
 Changes      HPRecent APRecent AmmoRecent RadRecent (seconds since the value last changed)
 Crosshair    what the game's prompt is about (0 while there is no prompt):
              TgtOn  TgtKind (1 item, 2 container, 3 door, 4 terminal, 5 person or creature, 6 other)
+             TgtPrm (the prompt type, finer: 1 Item 2 Book 3 Container 4 Corpse 5 Door 6 LoadDoor
+             7 Terminal 8 Person 9 Merchant 10 Creature 11 Water 12 Furniture 13 Bed 14 Workbench
+             15 Reloading 16 Chemistry 17 Cooking 18 Activator 19 Radio 20 Casino 21 Other)
              TgtIsItem TgtIsActor
   items      TgtValue TgtWeight (one of them)  TgtVW (value per weight, 999 when weightless)
              TgtStack (how many lie there)  TgtCount (how many you carry)  TgtOverW (taking it would
@@ -254,6 +272,7 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
   places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
              TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it)
   text       TgtName TgtAction (Take, Open, Talk ...) TgtKey (E)) TgtLockText (Very Easy ... Key)
+             TgtPrmName (the prompt type's name: Door, Water ...)
 
 
 Example - a line under the game's prompt, gold when the item is worth carrying:

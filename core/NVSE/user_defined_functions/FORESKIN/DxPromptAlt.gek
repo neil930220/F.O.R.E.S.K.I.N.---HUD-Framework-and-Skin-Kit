@@ -1,0 +1,134 @@
+Begin Function {}
+
+	; HSF data layer (DxPromptAlt, used when DxPrompt.gek does not compile - no GetCrossHairWater): what kind of prompt the game shows (_HSF+TgtPrm, number, and _HSF+TgtPrmName, its name), for
+	; per-type prompt layouts ([Stock.Prompt.<Type>], StockStyle / StockTick) and for skins. Keep the list in step with
+	; StockStyle.gek and the Skin Guide:
+	;  0 none, 1 Item, 2 Book, 3 Container, 4 Corpse, 5 Door, 6 LoadDoor, 7 Terminal, 8 Person, 9 Merchant,
+	;  10 Creature, 11 Water, 12 Furniture, 13 Bed, 14 Workbench, 15 Reloading, 16 Chemistry, 17 Cooking,
+	;  18 Activator, 19 Radio, 20 Casino, 21 Other
+	; Book / Bed and the work benches, radios and casino games are found by English words in the key line or the name
+	; (like Dynamic Interaction Prompts does); everything else by the form type and engine functions.
+	Ref rHSFT
+	Ref rHSFB
+	Ref rHSFC
+	String_Var sHSFAct
+	String_Var sHSFNm
+	String_Var sHSFOld
+	String_Var sHSFNew
+	Array_Var aHSFNames
+	Int iHSFT
+	Int iHSFTy
+	Int iHSFReal
+	Float fHSFC
+	Float fHSFPv
+
+	Let iHSFT := 0
+	Let sHSFAct := " "
+	Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+	If fHSFC > 0
+		Let sHSFAct := GetUIString "HUDMainMenu/Info/justify_center_hotrect/string"
+		Let iHSFReal := 0
+		Let rHSFT := GetCrosshairRef
+		If rHSFT
+			If Eval IsFormValid rHSFT
+				If Eval IsReference rHSFT
+					Let rHSFB := rHSFT.GetBaseObject
+					If Eval IsFormValid rHSFB
+						Let iHSFReal := 1
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		If iHSFReal == 1
+			Let iHSFTy := GetType rHSFB
+			Let sHSFNm := Sv_Construct "%n" rHSFT
+			If Eval (Sv_Find "Read" sHSFAct) > -1
+				Let iHSFT := 2
+			ElseIf iHSFTy == 28
+				Let iHSFT := 5
+				If Eval rHSFT.IsLoadDoor
+					Let iHSFT := 6
+				EndIf
+			ElseIf iHSFTy == 27
+				Let iHSFT := 3
+			ElseIf iHSFTy == 23
+				Let iHSFT := 7
+			ElseIf iHSFTy == 42 || iHSFTy == 43
+				If Eval rHSFT.GetDead
+					Let iHSFT := 4
+				Else
+					Let iHSFT := 8
+					If iHSFTy == 43
+						Let iHSFT := 10
+					EndIf
+					Let rHSFC := rHSFT.GetMerchantContainer
+					If rHSFC
+						Let iHSFT := 9
+					EndIf
+				EndIf
+			ElseIf iHSFTy == 22
+				Let iHSFT := 8
+			ElseIf iHSFTy == 39
+				Let iHSFT := 12
+				If Eval (Sv_Find "Sleep" sHSFAct) > -1
+					Let iHSFT := 13
+				EndIf
+			ElseIf iHSFTy == 35
+				Let iHSFT := 11
+			ElseIf iHSFTy == 21
+				Let iHSFT := 18
+				Let rHSFC := GetActivatorWaterType rHSFB
+				If rHSFC
+					Let iHSFT := 11
+				ElseIf Eval (Sv_Find "Reloading" sHSFNm) > -1
+					Let iHSFT := 15
+				ElseIf Eval (Sv_Find "Workbench" sHSFNm) > -1
+					Let iHSFT := 14
+				ElseIf Eval (Sv_Find "Chemistry" sHSFNm) > -1
+					Let iHSFT := 16
+				ElseIf Eval (Sv_Find "Campfire" sHSFNm) > -1 || (Sv_Find "Oven" sHSFNm) > -1 || (Sv_Find "Stove" sHSFNm) > -1
+					Let iHSFT := 17
+				ElseIf Eval (Sv_Find "Radio" sHSFNm) > -1 || (Sv_Find "Jukebox" sHSFNm) > -1
+					Let iHSFT := 19
+				ElseIf Eval (Sv_Find "Blackjack" sHSFNm) > -1 || (Sv_Find "Roulette" sHSFNm) > -1 || (Sv_Find "Slot" sHSFNm) > -1
+					Let iHSFT := 20
+				EndIf
+			ElseIf iHSFTy == 24 || iHSFTy == 25 || iHSFTy == 29 || iHSFTy == 31 || iHSFTy == 40 || iHSFTy == 41
+				Let iHSFT := 1
+			ElseIf iHSFTy == 46 || iHSFTy == 47 || iHSFTy == 49 || iHSFTy == 103
+				Let iHSFT := 1
+			Else
+				Let iHSFT := 21
+			EndIf
+		Else
+			; no reference: water in the world (GetCrosshairRef gives a temporary ref that is not one), or another pick
+			Let iHSFT := 21
+			; (simpler way, without GetCrossHairWater: the English key line)
+			If Eval (Sv_Find "Drink" sHSFAct) > -1
+				Let iHSFT := 11
+			EndIf
+		EndIf
+	EndIf
+
+	; editor preview: the prompt type the editor shows its sample as (_HSF+SysPvPrm, set by the editor's drop-down)
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	If fHSFPv == 1 && iHSFT == 0
+		Let iHSFT := GetUIFloat "HUDMainMenu/_HSF+SysPvPrm"
+		If iHSFT < 1 || iHSFT > 21
+			Let iHSFT := 1
+		EndIf
+	EndIf
+
+	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtPrm"
+	If fHSFC != iHSFT
+		SetUIFloat "HUDMainMenu/_HSF+TgtPrm" iHSFT
+		Let aHSFNames := Ar_List " ", "Item", "Book", "Container", "Corpse", "Door", "LoadDoor", "Terminal", "Person", "Merchant", "Creature", "Water", "Furniture", "Bed", "Workbench", "Reloading", "Chemistry", "Cooking", "Activator", "Radio", "Casino", "Other"
+		Let sHSFNew := aHSFNames[iHSFT]
+		SetUIString "HUDMainMenu/_HSF+TgtPrmName" (sHSFNew)
+	EndIf
+	Sv_Destruct sHSFAct, sHSFNm, sHSFOld, sHSFNew
+
+End

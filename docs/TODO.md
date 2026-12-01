@@ -45,7 +45,12 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
    - container loot preview: the first few items inside (name x count) as text channels;
    - icons per interaction type (take, open, talk, pick lock, hack, sit, sleep, drink ...): the game's own art or
      pictures we draw - never DIP's textures.
-   - **Prompt types (feasibility checked 2026-11-30, not started)** — one finer `TgtPromptType` channel in DxTarget,
+   - **Prompt types — step A written 2026-12-01 on `chat/prompt-types`, NOT tested in game yet**: DxPrompt.gek (+Alt)
+     -> TgtPrm / TgtPrmName; StockStyle reads [Stock.Prompt.<Type>] with parents into HSF_Root/HSFPrmT; StockTick
+     copies the shown type's set and logs "prompt probe <Type>" once per type. Step B = the editor DLL (drop-down,
+     per-type samples, saving to the type's section; `_HSF+SysPvPrm` already picks the preview type). Until B the
+     editor's prompt drags still go to [Stock.Prompt] while the sample shows the preview type (default Item).
+   - **Prompt types (plan, 2026-11-30)** — one finer `TgtPromptType` channel in DxTarget,
      used by (a) per-type prompt layouts and (b) the per-type icons above. See NOTES.md "Prompt types".
      - Types: Default / Item / Container / Door / LoadDoor / Locked (key / pick) / Terminal / Person / Merchant /
        Corpse / Water / Chair / Bed / Book / Workbench / Reloading / Chemistry / Cooking / Radio / Casino / Activator.

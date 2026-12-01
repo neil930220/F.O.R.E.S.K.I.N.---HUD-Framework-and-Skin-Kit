@@ -938,3 +938,14 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - Ground water: `GetCrossHairWater && GetIsActivationPromptShown` (DIP_ProcessUDF) - no reference needed.
 - Weak spots: key-line and name matching is English only and breaks on renamed objects.
 - Plan: TODO.md, Prompt roadmap step 2 "Prompt types". Never DIP's textures; write our own code.
+
+## Prompt types, step A (2026-12-01, chat/prompt-types)
+- DxPrompt.gek: own Dx part (DataStart list, after DxTarget) so a missing plugin function only loses this channel.
+  Uses IsLoadDoor (NVSE), GetMerchantContainer / GetActivatorWaterType (JIP), GetCrossHairWater (plugin not checked -
+  DIP uses it; DxPromptAlt.gek falls back to the English "Drink" key line). Form types as DxTarget / DIP; 22 (talking
+  activator) -> Person.
+- StockStyle: GetINISectionNames finds [Stock.Prompt.<Type>]; resolved sets (16 values: X Y KX KY NX NY IX IY LX LY RX
+  RY SepX SepY Alpha SepAlpha, positions * scale, alphas 0..1) in HSF_Root/HSFPrmT/_v<t>_<k>, _dirty=1.
+- StockTick (runs after the Dx parts each frame): on a type change or _dirty, copies _v<t>_* into _HSF+StkPrm*;
+  type 0 keeps the last set. Probe: 10 frames after a type first shows, logs Info x/y and every Info tile
+  (hotrect, center_text:0..2, left/right_text:0/1, info_seperator: x,y, visible, string) - "prompt probe <Type>".

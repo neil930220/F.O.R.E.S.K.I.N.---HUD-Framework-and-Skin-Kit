@@ -20,6 +20,17 @@ Float fHSFB
 Float fHSFA
 Float fHSFX
 Float fHSFY
+Array_Var aHSFT
+Array_Var aHSFPar
+Array_Var aHSFSuf
+Array_Var aHSFKey
+Array_Var aHSFHas
+Array_Var aHSFVal
+Array_Var aHSFE
+String_Var sHSFXml
+String_Var sHSFList
+Int iHSFT
+Int iHSFPa
 
 Begin Function {}
 
@@ -32,6 +43,8 @@ Begin Function {}
 	; KeyX / KeyY, NameX / NameY, InfoX / InfoY (Prompt: its parts, on top of X / Y), InfoLeftX / InfoLeftY,
 	; InfoRightX / InfoRightY (the info row's two groups, on top of InfoX / InfoY), SepHide / SepAlpha /
 	; SepTexture / SepX / SepY (Prompt: the WG / VAL separator line).
+	; [Stock.Prompt.<Type>] (Door, Water, Person ... see DxPrompt.gek): the prompt's place keys, Alpha / Hide and
+	; SepAlpha / SepHide for one prompt type only; keys it does not have come from its parent type, then [Stock.Prompt].
 	Let sHSFV := GetINIString "General:Skin" "FORESKIN/FORESKIN"
 	If Eval (Sv_Length sHSFV) < 1
 		Let sHSFV := "Vanilla"
@@ -226,7 +239,124 @@ Begin Function {}
 
 		Let iHSFK += 1
 	Loop
+	; per prompt type: [Stock.Prompt.<Type>] holds only the keys that differ. A type without a key takes its parent's
+	; (Book -> Item, Corpse -> Container, LoadDoor -> Door, Merchant / Creature -> Person, Bed -> Furniture, Reloading /
+	; Chemistry / Cooking -> Workbench, Radio / Casino -> Activator, the rest -> [Stock.Prompt]). Every type's full set
+	; goes to HSF_Root/HSFPrmT (_v<type>_<key>); StockTick copies the set of the type on screen into _HSF+StkPrm*.
+	; The type numbers are DxPrompt.gek's.
+	Let aHSFT := Ar_List " ", "Item", "Book", "Container", "Corpse", "Door", "LoadDoor", "Terminal", "Person", "Merchant", "Creature", "Water", "Furniture", "Bed", "Workbench", "Reloading", "Chemistry", "Cooking", "Activator", "Radio", "Casino", "Other"
+	Let aHSFPar := Ar_List 0, 0, 1, 0, 3, 0, 5, 0, 0, 8, 8, 0, 0, 12, 0, 14, 14, 14, 0, 18, 18, 0
+	Let aHSFSuf := Ar_List "X", "Y", "KX", "KY", "NX", "NY", "IX", "IY", "LX", "LY", "RX", "RY", "SepX", "SepY", "Alpha", "SepAlpha"
+	Let aHSFKey := Ar_List "X", "Y", "KeyX", "KeyY", "NameX", "NameY", "InfoX", "InfoY", "InfoLeftX", "InfoLeftY", "InfoRightX", "InfoRightY", "SepX", "SepY", "Alpha", "SepAlpha"
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT") == 0
+		Let sHSFXml := Sv_Construct "<rect name=%qHSFPrmT%q><visible>0</visible><_cur>0</_cur><_dirty>1</_dirty><_wait>0</_wait>"
+		Let iHSFT := 0
+		While iHSFT < 22
+			Let sHSFXml += Sv_Construct "<_seen%g>0</_seen%g>" iHSFT iHSFT
+			Let iHSFK := 0
+			While iHSFK < 16
+				Let sHSFXml += Sv_Construct "<_v%g_%g>0</_v%g_%g>" iHSFT iHSFK iHSFT iHSFK
+				Let iHSFK += 1
+			Loop
+			Let iHSFT += 1
+		Loop
+		Let sHSFXml += "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+	EndIf
+	; which types have their own section
+	Let aHSFHas := Ar_Construct "array"
+	Let iHSFT := 0
+	While iHSFT < 22
+		Ar_Append aHSFHas 0
+		Let iHSFT += 1
+	Loop
+	Let sHSFList := ""
+	Let aHSFP := GetINISectionNames (sHSFFile)
+	ForEach aHSFE <- aHSFP
+		Let sHSFV := aHSFE["value"]
+		If Eval (Sv_Find "Stock.Prompt." sHSFV) == 0 && (Sv_Length sHSFV) > 13
+			Let sHSFPath := sHSFV[13:-1]
+			Let iHSFT := 1
+			While iHSFT < 22
+				If Eval sHSFPath == aHSFT[iHSFT]
+					Let aHSFHas[iHSFT] := 1
+					Let sHSFList += " " + sHSFPath
+					Break
+				EndIf
+				Let iHSFT += 1
+			Loop
+			If iHSFT >= 22
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: no prompt type with that name (DxPrompt.gek lists them) - ignored" sHSFV
+			EndIf
+		EndIf
+	Loop
+	; type 0 = [Stock.Prompt] as set above; every other type = its parent's set, then its own keys
+	Let aHSFVal := Ar_Construct "array"
+	Let iHSFK := 0
+	While iHSFK < 16
+		Let fHSFX := GetUIFloat ("HUDMainMenu/_HSF+StkPrm" + aHSFSuf[iHSFK])
+		Ar_Append aHSFVal fHSFX
+		Let iHSFK += 1
+	Loop
+	Let iHSFT := 1
+	While iHSFT < 22
+		Let iHSFPa := aHSFPar[iHSFT]
+		Let sHSFSec := "Stock.Prompt." + aHSFT[iHSFT]
+		Let iHSFK := 0
+		While iHSFK < 16
+			Let fHSFX := aHSFVal[iHSFPa * 16 + iHSFK]
+			If Eval aHSFHas[iHSFT] == 1
+				If iHSFK < 14
+					Let sHSFV := GetINIString (sHSFSec + ":" + aHSFKey[iHSFK]) (sHSFFile)
+					If Eval (Sv_Length sHSFV) > 0
+						Let fHSFX := ToNumber sHSFV
+						Let fHSFX := fHSFX * fHSFSc
+					EndIf
+				Else
+					; Alpha + Hide, SepAlpha + SepHide (0..1 like the channels)
+					Let sHSFV := GetINIString (sHSFSec + ":" + aHSFKey[iHSFK]) (sHSFFile)
+					If Eval (Sv_Length sHSFV) > 0
+						Let fHSFX := ToNumber sHSFV
+						Let fHSFX := fHSFX / 255
+					EndIf
+					Let sHSFPath := "Hide"
+					If iHSFK == 15
+						Let sHSFPath := "SepHide"
+					EndIf
+					Let sHSFPath := GetINIString (sHSFSec + ":" + sHSFPath) (sHSFFile)
+					If Eval sHSFPath == "1"
+						Let fHSFX := 0
+					ElseIf Eval sHSFPath == "0" && (Sv_Length sHSFV) < 1 && fHSFX <= 0
+						Let fHSFX := 1
+					EndIf
+					If fHSFX < 0
+						Let fHSFX := 0
+					ElseIf fHSFX > 1
+						Let fHSFX := 1
+					EndIf
+				EndIf
+			EndIf
+			Ar_Append aHSFVal fHSFX
+			Let iHSFK += 1
+		Loop
+		Let iHSFT += 1
+	Loop
+	Let iHSFT := 0
+	While iHSFT < 22
+		Let iHSFK := 0
+		While iHSFK < 16
+			Let fHSFX := aHSFVal[iHSFT * 16 + iHSFK]
+			SetUIFloat ("HUDMainMenu/HSF_Root/HSFPrmT/_v" + $iHSFT + "_" + $iHSFK) fHSFX
+			Let iHSFK += 1
+		Loop
+		Let iHSFT += 1
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_dirty" 1
+	If Eval (Sv_Length sHSFList) > 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt types with their own [Stock.Prompt.<Type>]:%z" sHSFList
+	EndIf
+
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock HUD parts styled from the [Stock.*] sections of %z" sHSFFile
-	Sv_Destruct sHSFFile, sHSFSec, sHSFCh, sHSFV, sHSFPath
+	Sv_Destruct sHSFFile, sHSFSec, sHSFCh, sHSFV, sHSFPath, sHSFXml, sHSFList
 
 End

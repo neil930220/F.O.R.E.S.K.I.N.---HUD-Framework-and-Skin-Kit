@@ -56,6 +56,8 @@
 <_HSF+TgtScreenY> 0 </_HSF+TgtScreenY>
 <_HSF+TgtPromptX> 0 </_HSF+TgtPromptX>
 <_HSF+TgtPromptY> 0 </_HSF+TgtPromptY>
+<_HSF+TgtPrm> 0 </_HSF+TgtPrm>
+<_HSF+TgtPrmName></_HSF+TgtPrmName>
 <_HSF+TgtName></_HSF+TgtName>
 <_HSF+TgtAction></_HSF+TgtAction>
 <_HSF+TgtKey></_HSF+TgtKey>
@@ -103,6 +105,7 @@
 <_HSF+SysPeek> 0 </_HSF+SysPeek>
 <_HSF+SysPeekKey> 0 </_HSF+SysPeekKey>
 <_HSF+SysShowAll> 0 </_HSF+SysShowAll>
+<_HSF+SysPvPrm> 1 </_HSF+SysPvPrm>
 <_HSF+SysReread> 0 </_HSF+SysReread>
 <_HSF+Fade0> 1 </_HSF+Fade0>
 <_HSF+Fade1> 1 </_HSF+Fade1>

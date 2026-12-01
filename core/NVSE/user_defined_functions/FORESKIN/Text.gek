@@ -189,7 +189,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	; text channels the framework writes itself (DxTarget): HUDMainMenu/_HSF+<name>
-	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|"
+	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|TgtPrmName|"
 	If iHSFStrA == 0 && iHSFHoles > 0
 		If Eval (Sv_Find ("|" + sHSFChanA + "|") sHSFText) > -1
 			Let iHSFStrA := 1
