@@ -22,7 +22,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.0.1-dev"
+#define HSF_EDITOR_VERSION "1.1.0"
 
 // ---------------------------------------------------------------- log
 static FILE *g_log = nullptr;
