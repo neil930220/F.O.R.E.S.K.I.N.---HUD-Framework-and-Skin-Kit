@@ -1001,3 +1001,10 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   (HSF_T/height against _HSF+PrmLayNh, the one-line height seen on a usual prompt; fallback the editor sample's
   name); hud_main_menu.xml adds them to _pky / _pny. Logs "prompt lines: ..." when it changes. NOT tested; unknown:
   whether HSF_T/height is right on the first frames (fix needs height > 0) and for tiles never shown.
+
+## Just Assorted Mods - Just Loot Menu (JLM) (2026-12-01)
+- JAM's loot menu (HUDMainMenu/JLM, JLM.xml) draws its own box for containers; with JLMHidePrompt=1 (user's INI) its
+  script raises PlayerRef aux var _JAMInfoDisable and sets HUDMainMenu/Info/visible 0 (InfoWrap/Info too for HUD
+  mods that wrap Info). The hotrect stays visible, so TgtOn stayed 1 and the prompt icon / badge / Tgt rows showed
+  at a stale Info x / y (user screenshot: bottom left). DxTarget now needs Info/visible > 0 for TgtOn - any mod that
+  hides the whole prompt hides our prompt widgets with it.

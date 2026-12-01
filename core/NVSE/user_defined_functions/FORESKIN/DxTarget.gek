@@ -87,10 +87,14 @@ Begin Function {}
 				Let rHSFB := rHSFT.GetBaseObject
 				If Eval IsFormValid rHSFB
 					Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
-					If fHSFC > 0
+					; (another mod can hide the whole prompt and draw its own: Just Assorted Mods' loot menu sets
+					; Info/visible 0 while it shows - then the Tgt widgets, prompt icon and badge hide with it)
+					Let fHSFX := GetUIFloat "HUDMainMenu/Info/visible"
+					If fHSFC > 0 && fHSFX > 0
 						Let fHSFOn := 1
 						Let iHSFReal := 1
 					EndIf
+					Let fHSFX := 0
 				EndIf
 			EndIf
 		EndIf
