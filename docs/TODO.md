@@ -9,31 +9,30 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 (= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
 Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
 
-## Branches
-| Branch | Tip | State |
-|---|---|---|
-| `main` | c4f2907 | = `chat/todo-1.0.1` (fast-forwarded by the user, 2026-11-30). Start new branches from `main` |
-| `chat/todo-1.0.1` | c4f2907 | merged into main (fast-forward) |
-| `chat/todo-update` | this commit | TODO updates after the release. Fast-forward `main` here |
-| `chat/release-1.0.1` | f821898 | 1.0.1 as published. In `chat/todo-1.0.1` |
-| `chat/weapon-icons` | c28f101 | merged into main |
-| `chat/rad-ap` | 44d213b | merged into main |
-| `chat/prompt-target`, `chat/vanilla-compass`, `chat/info-separator` | | merged into main |
-| `chat/preview-tool` | b0833c5 | NOT merged — `tools/preview`: HUD preview in the browser |
+## Branches (2026-12-02)
+| Branch | State |
+|---|---|
+| `main` | holds chat/prompt-types up to a9c0002 (user merged 2026-12-01 23:00); the rest of prompt-types is a fast-forward |
+| `chat/prompt-types` | prompt types, per-type layouts + Tgt moves, prompt icons / badges, lock line, sample state, long-name fixes. User tested each step in game except: Vanilla per-type layouts (converted), the long-name rise (_tz) |
+| `chat/sneak-gauge`, `chat/eft-needs` | other chats (EFT sneak gauge, hardcore needs). NOT merged. They branch from 3ec2ae1 and patch the dev mod with their own patch_dev.py: merging them into main will conflict in Channels.xml, DataStart.gek and the EFT skin.ini - merge main into them first |
+| `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
+| older `chat/*` | merged |
 
-Deployed in the dev mods (`HSF_dev_attic/DEPLOYED.txt`): `main @ 5f99ab4`. The shipped skins now hold the user's
-in-game layouts, so dev and shipped skins should match apart from later drags.
+The dev mods hold chat/prompt-types + the sneak-gauge / eft-needs patches (see `HSF_dev_attic/DEPLOYED.txt`). Do not run
+`tools/deploy.sh` from one branch while the other's patches are in the dev mod: it overwrites them (happened
+2026-12-01 23:55, restored from the deploy backup) - copy only the files you changed, and log it.
 Git merge does not work in the sandbox (lock files, no unlink): merge file by file with `git merge-file`, then
 `git commit-tree -p HEAD -p <other>` + `git update-ref` (see the prompt-target merge commits). A fast-forward of
 `main` in `FORESKIN-source` also fails here (git must unlink files) - the user runs it in their own terminal.
 
 ## Next steps, in order
-1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/prompt-types` (holds todo-update
-   and the hotkeys fix too).
+1. **User, in their terminal** (`FORESKIN-source`, on main): `git merge --ff-only chat/prompt-types`.
 2. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file).
-3. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
-4. Prompt roadmap step 2 (Medium), below.
-5. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the shipped DLL).
+3. Check the Vanilla skin's per-type prompt layouts in game (converted from the EFT ones).
+4. sneak-gauge / eft-needs: when the user has tested them, merge main into them, then into main.
+5. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
+6. Prompt roadmap step 2 leftovers (compare with equipped, container loot preview) / the loot menu (below).
+7. Next release: bump `HSF_EDITOR_VERSION` in `editor/src/main.cpp` (still "1.0.1-dev" in the DLL).
 
 ## Prompt roadmap ("more than Dynamic Interaction Prompts")
 Goal: the thing under the crosshair as data any widget can use, so skins can build their own prompt.
