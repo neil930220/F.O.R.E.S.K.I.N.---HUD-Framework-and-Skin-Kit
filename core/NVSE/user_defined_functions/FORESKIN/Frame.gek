@@ -55,7 +55,8 @@ Int iHSFCand
 String_Var sHSFVv
 
 ; Frame of every widget. Everything the editor can change while the game runs is a trait on this tile
-; (me() reads are live): _ax/_ay anchor, _px/_py pivot, _ux/_uy offset (when X / Y are plain numbers),
+; (me() reads are live): _ax/_ay anchor, _px/_py pivot, _ux/_uy offset (when X / Y are plain numbers; on a
+; formula X / Y the editor's nudge of its last number since the build, 0 when built),
 ; _bx.._bh the parent box (widgets with a Parent), visibility flags from VisXml, _hd hide delay, _xc
 ; "visibility comes from HoldTick". Nothing here is ever destroyed and rebuilt during a game session.
 Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
@@ -100,7 +101,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				PrintC "[FORESKIN] [%z] X=[%z] cannot be read" sHSFName sHSFText
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] X=[%z] cannot be read" sHSFName sHSFText
 			Else
-				sHSFXPart = Sv_Construct "<add>%z<mul>%g</mul></add>" sHSFPiece fHSFScale
+				sHSFXPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_ux%q/>" sHSFPiece fHSFScale
 			EndIf
 		EndIf
 	EndIf
@@ -127,7 +128,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				PrintC "[FORESKIN] [%z] Y=[%z] cannot be read" sHSFName sHSFText
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Y=[%z] cannot be read" sHSFName sHSFText
 			Else
-				sHSFYPart = Sv_Construct "<add>%z<mul>%g</mul></add>" sHSFPiece fHSFScale
+				sHSFYPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_uy%q/>" sHSFPiece fHSFScale
 			EndIf
 		EndIf
 	EndIf

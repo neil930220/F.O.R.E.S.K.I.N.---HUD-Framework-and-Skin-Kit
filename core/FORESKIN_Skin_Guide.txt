@@ -157,6 +157,8 @@ Value=, ShowWhen=, the condition of a colour, and X= / Y= can use channels (sect
   min(a,b), max(a,b), abs(), floor(), ceil(), round(),
   A if COND else B  (for values too)
 Numbers in X / Y are pixels; a number with u (e.g. 480u) is in the game's HUD units (960 = screen height).
+Dragging a widget whose X / Y is a formula (TgtPromptY - 100u) in the editor changes the formula's last number,
+in its own unit, or adds + N (pixels) at the end.
 
   Value=HPRatio
   ShowWhen=WpnIsOut & !StIsInPowerArmor

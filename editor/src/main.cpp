@@ -534,11 +534,95 @@ static bool SameShape(int i)
 	return IniEquals(g_built.Get(w.name, "Parent"), w.parent) && IniEquals(g_built.Get(w.name, "Widget"), w.type);
 }
 
+static std::string TrimStr(const std::string &s);
+
+// ---------------------------------------------------------------- formula X / Y (TgtPromptY - 100u)
+// A drag changes the formula's last number term (keeping its unit: u = HUD units, else pixels at BaseHeight) or
+// appends " + N" pixels. While the game runs, the difference to the formula as built is pushed as _ux / _uy (HUD
+// units; Frame.gek adds them to a formula position too), as long as the rest of the formula is unchanged.
+static void SplitFormula(const std::string &f, std::string &head, double &val, bool &unitU)
+{
+	std::string s = TrimStr(f);
+	head = s;
+	val = 0;
+	unitU = false;
+	size_t e = s.size();
+	bool u = false;
+	if (e > 0 && (s[e - 1] == 'u' || s[e - 1] == 'U'))
+	{
+		u = true;
+		e--;
+	}
+	size_t b = e;
+	while (b > 0 && (isdigit((unsigned char)s[b - 1]) || s[b - 1] == '.')) b--;
+	if (b == e) return;
+	if (b > 0 && (isalnum((unsigned char)s[b - 1]) || s[b - 1] == '_')) return;
+	double v = atof(s.substr(b, e - b).c_str());
+	size_t k = b;
+	while (k > 0 && s[k - 1] == ' ') k--;
+	if (k == 0)
+	{
+		head = "";
+		val = v;
+		unitU = u;
+		return;
+	}
+	char op = s[k - 1];
+	if (op != '+' && op != '-') return;
+	size_t q = k - 1;
+	while (q > 0 && s[q - 1] == ' ') q--;
+	if (q == 0)
+	{
+		head = "";
+		val = op == '-' ? -v : v;
+		unitU = u;
+		return;
+	}
+	char c = s[q - 1];
+	if (!(isalnum((unsigned char)c) || c == '_' || c == ')' || c == '.')) return;
+	head = TrimStr(s.substr(0, q));
+	val = op == '-' ? -v : v;
+	unitU = u;
+}
+
+static std::string JoinFormula(const std::string &head, double val, bool unitU)
+{
+	auto r2 = [](double v) { return floor(v * 100.0 + 0.5) / 100.0; };
+	val = r2(val);
+	std::string num = FormatNumber(val < 0 ? -val : val) + (unitU ? "u" : "");
+	if (head.empty()) return (val < 0 ? "-" : "") + num;
+	if (val == 0) return head;
+	return head + (val < 0 ? " - " : " + ") + num;
+}
+
+static std::string NormFormula(const std::string &s)
+{
+	std::string o;
+	for (char c : s)
+		if (c != ' ' && c != '\t') o += (char)tolower((unsigned char)c);
+	return o;
+}
+
+// the live nudge (HUD units) of a formula X / Y against the formula as built; false = the rest changed (restart)
+static bool FormulaNudge(const std::string &now, const std::string &built, double sc, double &out)
+{
+	std::string h1, h0;
+	double v1, v0;
+	bool u1, u0;
+	SplitFormula(now, h1, v1, u1);
+	SplitFormula(built, h0, v0, u0);
+	if (NormFormula(h1) != NormFormula(h0)) return false;
+	out = (u1 ? v1 : v1 * sc) - (u0 ? v0 : v0 * sc);
+	return true;
+}
+
 struct PosCalc
 {
 	bool done = false;
 	double x = 0, y = 0, w = 0, h = 0, ax = 0, ay = 0, px = 0, py = 0, ux = 0, uy = 0, bx = 0, by = 0, bw = 0, bh = 0;
 	bool lx = false, ly = false, hb = false;
+	bool fx = false, fy = false;	// formula X / Y nudged live (_ux / _uy = nx / ny)
+	double nx = 0, ny = 0;
 };
 static std::vector<PosCalc> g_pc;
 static double g_hudScale = 1, g_scrW = 0, g_scrH = 0;
@@ -588,6 +672,16 @@ static PosCalc &CalcPos(int i)
 	if (ys.empty()) ys = "0";
 	p.lx = IsPlainNumber(xs) && ReadUi(tp + "/_lx") > 0.5;
 	p.ly = IsPlainNumber(ys) && ReadUi(tp + "/_ly") > 0.5;
+	if (!IsPlainNumber(xs) && ReadUi(tp + "/_lx") < 0.5)
+	{
+		std::string bxs = g_built.Get(w.name, "X");
+		p.fx = FormulaNudge(xs, bxs.empty() ? "0" : bxs, g_hudScale, p.nx);
+	}
+	if (!IsPlainNumber(ys) && ReadUi(tp + "/_ly") < 0.5)
+	{
+		std::string bys = g_built.Get(w.name, "Y");
+		p.fy = FormulaNudge(ys, bys.empty() ? "0" : bys, g_hudScale, p.ny);
+	}
 	p.ux = atof(xs.c_str()) * g_hudScale;
 	p.uy = atof(ys.c_str()) * g_hudScale;
 	p.x = p.lx ? p.bx + p.bw * p.ax + p.ux - p.w * p.px : ReadUi(tp + "/x");
@@ -624,6 +718,8 @@ static void PushPos(LiveBatch &b, int i)
 		b.Num(tp + "/_uy", p.uy);
 		b.Num(tp + "/y", p.y);
 	}
+	if (p.fx) b.Num(tp + "/_ux", p.nx);
+	if (p.fy) b.Num(tp + "/_uy", p.ny);
 	b.Num(tp + "/_edx", 0);
 	b.Num(tp + "/_edy", 0);
 }
@@ -1306,7 +1402,10 @@ static void ComputeRestart()
 		if (live && (IniEquals(sk.second, "X") || IniEquals(sk.second, "Y")))
 		{
 			std::string v = b.empty() ? "0" : b;
-			live = IsPlainNumber(v) && ReadUi(TilePath(sk.first) + (IniEquals(sk.second, "X") ? "/_lx" : "/_ly")) > 0.5;
+			bool builtPlain = ReadUi(TilePath(sk.first) + (IniEquals(sk.second, "X") ? "/_lx" : "/_ly")) > 0.5;
+			double n;
+			live = (IsPlainNumber(v) && builtPlain) ||
+				(!IsPlainNumber(v) && !builtPlain && FormulaNudge(v, a.empty() ? "0" : a, ReadUi(kSkinTiles + "_sc", 1), n));
 		}
 		if (live && IniEquals(sk.second, "ShowWhen")) live = b.empty();
 		if (live && (IniEquals(sk.second, "ShowBelow") || IniEquals(sk.second, "ShowAbove")))
@@ -1707,16 +1806,21 @@ static void ApplyHudDrag()
 	std::string x = g_skin.Get(w.name, "X"), y = g_skin.Get(w.name, "Y");
 	if (x.empty()) x = "0";
 	if (y.empty()) y = "0";
-	if (!IsPlainNumber(x) || !IsPlainNumber(y))
-	{
-		g_status = w.name + " is placed by a formula - edit X / Y here instead";
-		g_applyWidgets.insert(i);
-		return;
-	}
 	g_undo.push_back(g_skin.lines);
 	auto r2 = [](double v) { return floor(v * 100.0 + 0.5) / 100.0; };	// grid drops land on whole numbers
-	g_skin.Set(w.name, "X", FormatNumber(r2(atof(x.c_str()) + dx)));
-	g_skin.Set(w.name, "Y", FormatNumber(r2(atof(y.c_str()) + dy)));
+	double sc = ReadUi(kSkinTiles + "_sc", 1);
+	if (sc <= 0) sc = 1;
+	// a formula (TgtPromptY - 100u): its last number term moves, in its own unit
+	auto nudge = [&](const std::string &f, double d) {
+		if (IsPlainNumber(f)) return FormatNumber(r2(atof(f.c_str()) + d));
+		std::string head;
+		double v;
+		bool u;
+		SplitFormula(f, head, v, u);
+		return JoinFormula(head, v + (u ? d * sc : d), u);
+	};
+	if (dx != 0) g_skin.Set(w.name, "X", nudge(x, dx));
+	if (dy != 0) g_skin.Set(w.name, "Y", nudge(y, dy));
 	g_sel = i;
 	CommitChange(w.name + " moved by " + FormatNumber(dx) + ", " + FormatNumber(dy));
 	g_applyWidgets.insert(i);
