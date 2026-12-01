@@ -232,10 +232,12 @@
 		<_sio> <copy src="io()" trait="_HSF+StkPrmIconsOff"/> </_sio>
 		<!-- HSF: the prompt's parts moved on their own ([Stock.Prompt] KeyX/Y, NameX/Y, InfoX/Y): the key line
 		     (justify_center_hotrect, text_box.xml), the name line (y < 20) and the info lines (y >= 20, StockText.xml) -->
+		<!-- _HSF+PrmFixK / PrmFixN (StockTick.gek): a long name makes the game move the key and name lines up a line;
+		     what the skin's font does not need of that is given back, so such a prompt looks like the others -->
 		<_pkx> <copy src="io()" trait="_HSF+StkPrmKX"/> </_pkx>
-		<_pky> <copy src="io()" trait="_HSF+StkPrmKY"/> </_pky>
+		<_pky> <copy src="io()" trait="_HSF+StkPrmKY"/> <add src="io()" trait="_HSF+PrmFixK"/> </_pky>
 		<_pnx> <copy src="io()" trait="_HSF+StkPrmNX"/> </_pnx>
-		<_pny> <copy src="io()" trait="_HSF+StkPrmNY"/> </_pny>
+		<_pny> <copy src="io()" trait="_HSF+StkPrmNY"/> <add src="io()" trait="_HSF+PrmFixN"/> </_pny>
 		<_pix> <copy src="io()" trait="_HSF+StkPrmIX"/> </_pix>
 		<_piy> <copy src="io()" trait="_HSF+StkPrmIY"/> </_piy>
 		<!-- the info row's two groups on top of InfoX / InfoY ([Stock.Prompt] InfoLeftX/Y = WG, InfoRightX/Y = VAL) -->

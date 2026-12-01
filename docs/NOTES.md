@@ -995,3 +995,9 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   the user "fixed" it); backup HSF_dev_attic/incoming/skin-bak-1426. Loading a save runs DataStart again but keeps
   the HUD and its channels (no reset of PrmLayNy).
 - Still true in game: a name long enough for two lines moves that prompt's key and name lines up by 38 units.
+- 22:36 user screenshot: load door "Door to The Brass Lantern" - key line a line too high, name on ONE line (EFT: VUI
+  font size 16) sitting where the icon is. The game reserved two lines (key -88, name -61), the skin's font needs
+  one. StockTick now sets _HSF+PrmFixK / PrmFixN = the game's shift minus the extra height the drawn name needs
+  (HSF_T/height against _HSF+PrmLayNh, the one-line height seen on a usual prompt; fallback the editor sample's
+  name); hud_main_menu.xml adds them to _pky / _pny. Logs "prompt lines: ..." when it changes. NOT tested; unknown:
+  whether HSF_T/height is right on the first frames (fix needs height > 0) and for tiles never shown.

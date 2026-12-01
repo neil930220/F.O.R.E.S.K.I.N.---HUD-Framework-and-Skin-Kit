@@ -274,6 +274,65 @@ Begin Function {}
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt layout: name %g,%g sep %g,%g left %g..%g right %g..%g row y %g" fHSFBx fHSFBy fHSFTx fHSFTy fHSFCx fHSFLx fHSFCy fHSFLy fHSFW
 		EndIf
 	EndIf
+	; a name too long for one line in the game's font (Door to The Brass Lantern): the game moves the key and name
+	; lines up, 38 units per extra line. When the skin's font draws that name in fewer lines (a smaller font: one
+	; line), key and name would hang a line too high over the rest of the layout. Give back what the drawn text does
+	; not need: _HSF+PrmFixK / PrmFixN, added to the key / name lines in hud_main_menu.xml. The drawn height of a
+	; usual one-line name is kept in _HSF+PrmLayNh (until one was seen: the editor sample's name).
+	Let fHSFOx := 0
+	Let fHSFOy := 0
+	Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+	If fHSFV > 0
+		Let fHSFTy := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/y"
+		Let fHSFTx := 0 - 50 - fHSFTy
+		Let fHSFBy := 0 - 9999
+		Let fHSFW := 0
+		Let iHSFI := 0
+		While iHSFI < 3
+			Let sHSFC := "HUDMainMenu/Info/justify_center_text:" + $iHSFI
+			Let fHSFV := GetUIFloat (sHSFC + "/y")
+			Let sHSFS := GetUIString (sHSFC + "/string")
+			If Eval fHSFV < 20 && (Sv_Length sHSFS) > 0
+				Let fHSFBy := fHSFV
+				Let fHSFW := GetUIFloat (sHSFC + "/HSF_T/height")
+				Break
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let fHSFCx := GetUIFloat "HUDMainMenu/_HSF+PrmLayNh"
+		If fHSFTx < 1 && fHSFTx > -1
+			If fHSFW > 0 && fHSFW != fHSFCx
+				SetUIFloat "HUDMainMenu/_HSF+PrmLayNh" fHSFW
+			EndIf
+		ElseIf fHSFTx >= 1 && fHSFW > 0 && fHSFBy > -9000
+			If fHSFCx <= 0
+				Let fHSFCx := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/N/HSF_T/height"
+			EndIf
+			If fHSFCx > 0
+				Let fHSFCy := fHSFW - fHSFCx
+				If fHSFCy < 2
+					Let fHSFCy := 0
+				EndIf
+				Let fHSFOx := fHSFTx - fHSFCy
+				Let fHSFOy := 0 - 23 - fHSFBy - fHSFCy
+				If fHSFOx < 0
+					Let fHSFOx := 0
+				EndIf
+				If fHSFOy < 0
+					Let fHSFOy := 0
+				EndIf
+			EndIf
+		EndIf
+		Let fHSFLx := GetUIFloat "HUDMainMenu/_HSF+PrmFixK"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/_HSF+PrmFixN"
+		If fHSFLx != fHSFOx || fHSFLy != fHSFOy
+			SetUIFloat "HUDMainMenu/_HSF+PrmFixK" fHSFOx
+			SetUIFloat "HUDMainMenu/_HSF+PrmFixN" fHSFOy
+			If fHSFTx >= 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt lines: key y %g, name y %g, name drawn %g high (one line %g) -> key +%g, name +%g" fHSFTy fHSFBy fHSFW fHSFCx fHSFOx fHSFOy
+			EndIf
+		EndIf
+	EndIf
 	Sv_Destruct sHSFC, sHSFCh, sHSFSt, sHSFXml, sHSFS, sHSFLog, sHSFNm2
 
 End
