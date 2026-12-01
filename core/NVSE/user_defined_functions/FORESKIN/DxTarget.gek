@@ -256,7 +256,16 @@ Begin Function {}
 	Let fHSFPx := GetUIFloat "HUDMainMenu/Info/x"
 	Let fHSFPy := GetUIFloat "HUDMainMenu/Info/y"
 	If fHSFPx < -1000
+		; (like the editor's prompt sample, Preview.gek: where the game last put it, else the usual x)
 		Let fHSFPx := fHSFSw / 2 - 160
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFStk")
+			Let fHSFDx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx1"
+			Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by1"
+			If fHSFDx > -1000 && fHSFDy > 0
+				Let fHSFPx := fHSFDx
+				Let fHSFPy := fHSFDy
+			EndIf
+		EndIf
 		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+StkPrmX"
 		Let fHSFPx += fHSFC
 		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+StkPrmY"

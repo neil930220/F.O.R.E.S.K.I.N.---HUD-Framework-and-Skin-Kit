@@ -18,7 +18,8 @@ Float fHSFT
 Begin Function {}
 
 	; HSF Preview (every frame while the editor shows every widget): places the samples of the game's own HUD parts
-	; (StockPreview.xml) where the real part is, or at its usual place (plus its [Stock.*] X / Y) when the game or
+	; (StockPreview.xml) where the real part is (the prompt too, since 2026-12-01: its sample sat at the usual
+	; place while TgtPromptX / Y followed the real prompt, so Tgt widgets dragged in the editor landed elsewhere), or at its usual place (plus its [Stock.*] X / Y) when the game or
 	; another mod has it off the screen. HUD units: 960 = screen height.
 	Let fHSFOn := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	If fHSFOn != 1
@@ -33,7 +34,7 @@ Begin Function {}
 		Let fHSFW := 1706
 	EndIf
 	Let aHSFPv := Ar_List "HSF_PvRet", "HSF_PvPrm", "HSF_PvMsg", "HSF_PvQst", "HSF_PvSub", "HSF_PvHk", "HSF_PvLoc", "HSF_PvHit"
-	Let aHSFC := Ar_List "ReticleCenter", "", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location", ""
+	Let aHSFC := Ar_List "ReticleCenter", "Info", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location", ""
 	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc", "Hit"
 	Let aHSFDx := Ar_List (fHSFW / 2 - 34.5), (fHSFW / 2 - 160), 25, 45, (fHSFW / 2 - 400), (fHSFW - 371), 45, (fHSFW / 2 - 230)
 	Let aHSFDy := Ar_List 439.5, 560, 40, 200, 610, 483, 728, 390
@@ -49,9 +50,18 @@ Begin Function {}
 			Let fHSFY := GetUIFloat ("HUDMainMenu/" + sHSFC + "/y")
 		EndIf
 		If fHSFX < -1000 || fHSFY < -1000
-			; off the screen: the usual place, moved like the real part would be
+			; off the screen: the usual place, moved like the real part would be (the prompt: where the game last put
+			; it, StockTick's HSFStk _bx1 / _by1, when it has been on the screen)
 			Let fHSFX := aHSFDx[iHSFK]
 			Let fHSFY := aHSFDy[iHSFK]
+			If iHSFK == 1 && (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFStk")
+				Let fHSFOx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx1"
+				Let fHSFOy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by1"
+				If fHSFOx > -1000 && fHSFOy > 0
+					Let fHSFX := fHSFOx
+					Let fHSFY := fHSFOy
+				EndIf
+			EndIf
 			If iHSFK != 7
 				Let sHSFCh := "HUDMainMenu/_HSF+Stk" + aHSFCode[iHSFK]
 				Let fHSFOx := GetUIFloat (sHSFCh + "X")

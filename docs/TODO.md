@@ -60,6 +60,10 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      to formula positions too, the DLL pushes the difference to the built formula there (live while the rest of the
      formula is unchanged). EditTick.gek also refused the grab ("placed by a formula") - now only without the DLL.
      NOT tested.
+     + The editor's prompt sample now sits on the real prompt (Preview.gek reads Info; off the screen: StockTick's
+     HSFStk _bx1/_by1, the place the game last gave it). Before, the sample sat at the usual place (y 560 + Y) while
+     TgtPromptY followed the real prompt (y ~804 in the EFT setup), so OWNED dragged under the sample landed 280u
+     above the real prompt (user screenshots 2026-12-01). Tgt rows placed in the editor before this need a new drag.
    - **Prompt types — step B TESTED OK 2026-12-01** (user: looks good; drags saved to [Stock.Prompt.Bed] / LoadDoor /
      Door, Default still to [Stock.Prompt], no FORESKIN errors in nvse.log). Sample values (VAL 4 / WG 0.75, Rads / H2O)
      show now (user); the one-off "sample probe" block is removed again. Was: editor DLL drop-down (Stock HUD page + a box beside the
