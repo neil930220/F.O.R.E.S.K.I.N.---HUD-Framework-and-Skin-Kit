@@ -51,6 +51,12 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
      seen right: Item, Container, LoadDoor, Terminal, Person, Merchant, Water, Furniture, Activator. Not seen yet:
      plain Door, Book, Corpse, Creature, Bed, the benches, Radio, Casino). Open: GetUIString of _HSF+TgtPrmName /
      TgtName reads empty in StockTick (probe names blank) - check {TgtPrmName} in a Text widget.
+   - **Prompt icons (2026-12-01)**: the user drew them himself (Gemini, 4 x 2 sheets in HSF_dev_attic/incoming/icons,
+     sheet_0..2); tools/prompt_icons/slice.py cuts them into core/textures/FORESKIN/Prompt/*.dds (128 x 128, white
+     DXT3, brightness = alpha). 24 done: prompt_<type> for every type (casino + casino_alt) and state_pickpocket /
+     state_empty. MISSING: sheet_3 (state_locked, state_key, state_lockpick, state_hack, state_steal, compare up /
+     down / equal) - the user saved sheet_2 twice. Next: an Icon widget that picks its picture by TgtPrm
+     (e.g. Texture.Door=...), example widgets in the skins.
    - **Prompt types — step C TESTED OK 2026-12-01** (Stealing preview, formula drags, sample on the real prompt,
      per-type Tgt places all used by the user): the Tgt widgets with the prompt types. Frame.gek: a
      widget whose ShowWhen names a Tgt channel is not forced on by Show all (shows when its own _vc holds); DxTarget

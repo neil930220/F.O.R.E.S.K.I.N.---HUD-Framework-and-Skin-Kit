@@ -1,0 +1,107 @@
+"""Prompt icons from 4 x 2 icon sheets (light icons on black, e.g. made with an image AI) -> white BC2 (DXT3) .dds
+with the icon's brightness as alpha, so the HUD can tint it like any Icon widget.
+
+    python3 slice.py <out dir> <sheet.png> name1,name2,...,name8 [<sheet.png> names ...]
+
+Each sheet is cut into 4 columns x 2 rows (left to right, top row first); in each cell the bright pixels are
+trimmed to a square with a small margin and scaled to SIZE x SIZE. Also writes preview.png (all icons on a dark
+HUD-like background) into the out dir. A name '-' skips that cell.
+"""
+import os, struct, sys
+import numpy as np
+from PIL import Image
+
+SIZE = 128
+MARGIN = 0.06		# of the square's side, each edge
+THRESH = 40		# brightness that counts as icon when trimming
+
+
+def bc2(mask):
+	"""mask: L image (coverage). White colour, explicit 4-bit alpha."""
+	A = np.asarray(mask, np.float32)
+	A4 = np.clip(np.round(A / 17.0), 0, 15).astype(np.uint8)
+	H, W = A4.shape
+	out = bytearray()
+	for by in range(0, H, 4):
+		for bx in range(0, W, 4):
+			blk = A4[by:by + 4, bx:bx + 4].flatten()
+			for k in range(0, 16, 2):
+				out.append(blk[k] | (blk[k + 1] << 4))
+			out += struct.pack('<HHI', 0xFFFF, 0xFFFF, 0)
+	return bytes(out)
+
+
+def write_dds(path, mask):
+	W, H = mask.size
+	data = bc2(mask)
+	hdr = struct.pack('<4sIIIIIII44x', b'DDS ', 124, 0x81007, H, W, len(data), 0, 0)
+	pf = struct.pack('<II4sIIIII', 32, 0x4, b'DXT3', 0, 0, 0, 0, 0)
+	caps = struct.pack('<IIII4x', 0x1000, 0, 0, 0)
+	with open(path, 'wb') as f:
+		f.write(hdr + pf + caps + data)
+
+
+def cut(sheet_path):
+	img = Image.open(sheet_path).convert('L')
+	L = np.asarray(img, np.float32)
+	H, W = L.shape
+	# the icons' own white (the AI draws light grey): stretch it to full alpha
+	top = np.percentile(L[L > THRESH], 95) if (L > THRESH).any() else 255.0
+	cells = []
+	for r in range(2):
+		for c in range(4):
+			x0, x1 = int(W * c / 4), int(W * (c + 1) / 4)
+			y0, y1 = int(H * r / 2), int(H * (r + 1) / 2)
+			cell = L[y0:y1, x0:x1]
+			ys, xs = np.nonzero(cell > THRESH)
+			if len(xs) == 0:
+				cells.append(None)
+				continue
+			bx0, bx1, by0, by1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+			side = max(bx1 - bx0, by1 - by0)
+			side = int(side / (1 - 2 * MARGIN))
+			cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+			sq = np.zeros((side, side), np.float32)
+			sx0, sy0 = int(round(cx - side / 2)), int(round(cy - side / 2))
+			# paste the cell part that falls inside the square (the rest stays black)
+			ax0, ay0 = max(sx0, 0), max(sy0, 0)
+			ax1, ay1 = min(sx0 + side, cell.shape[1]), min(sy0 + side, cell.shape[0])
+			sq[ay0 - sy0:ay1 - sy0, ax0 - sx0:ax1 - sx0] = cell[ay0:ay1, ax0:ax1]
+			a = np.clip((sq - 12.0) / (top - 12.0) * 255.0, 0, 255).astype(np.uint8)
+			cells.append(Image.fromarray(a, 'L').resize((SIZE, SIZE), Image.LANCZOS))
+	return cells
+
+
+def main():
+	out = sys.argv[1]
+	os.makedirs(out, exist_ok=True)
+	made = []
+	args = sys.argv[2:]
+	for i in range(0, len(args), 2):
+		names = args[i + 1].split(',')
+		cells = cut(args[i])
+		for name, m in zip(names, cells):
+			if name == '-' or m is None:
+				continue
+			write_dds(os.path.join(out, name + '.dds'), m)
+			made.append((name, m))
+			print(name)
+	# preview: every icon on a dark HUD-like background, tinted HUD green, 8 per row
+	n = len(made)
+	cols = 8
+	rows = (n + cols - 1) // cols
+	pad = 24
+	pv = Image.new('RGB', (cols * (SIZE + pad) + pad, rows * (SIZE + pad + 18) + pad), (18, 22, 18))
+	tint = Image.new('RGB', (SIZE, SIZE), (130, 232, 112))
+	from PIL import ImageDraw
+	d = ImageDraw.Draw(pv)
+	for k, (name, m) in enumerate(made):
+		x = pad + (k % cols) * (SIZE + pad)
+		y = pad + (k // cols) * (SIZE + pad + 18)
+		pv.paste(tint, (x, y), m)
+		d.text((x, y + SIZE + 3), name, fill=(150, 150, 150))
+	pv.save(os.path.join(out, 'preview.png'))
+
+
+if __name__ == '__main__':
+	main()
