@@ -17,6 +17,8 @@ U = 'NVSE/user_defined_functions/FORESKIN/'
 BASE = {U + 'DataStart.gek': 'fef3af1276e17453', U + 'Color.gek': '768e373be74dcf99', U + 'Icon.gek': '27c5a9d450ced45e',
         U + 'Layout.gek': '6b3352eb8544fc51', 'menus/prefabs/FORESKIN/Channels.xml': 'ad175012f480282a'}
 NEW = [U + 'DxPosture.gek', U + 'ColorBy.gek']
+# earlier versions of this branch (replaced too)
+OLD = {U + 'Icon.gek': ['2d3792c340c5ece3']}
 
 def sha(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
 def bak(p):
@@ -28,8 +30,8 @@ for f, base in BASE.items():
     have, mine = sha(dst), sha(src)
     if have == mine:
         print('same  ', f, mine)
-    elif have == base:
-        bak(dst); shutil.copyfile(src, dst); print('copied', f, mine, '(was main', base + ')')
+    elif have == base or have in OLD.get(f, []):
+        bak(dst); shutil.copyfile(src, dst); print('copied', f, mine, '(was', have + ')')
     else:
         left.append(f); print('LEFT  ', f, 'dev', have, '- not main, not this branch: merge by hand')
 for f in NEW:
