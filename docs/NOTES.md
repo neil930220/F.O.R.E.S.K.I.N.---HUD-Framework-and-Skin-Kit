@@ -1255,3 +1255,14 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Color=@Danger if TgtSteal else @Bone (EFT), @Alt if TgtSteal else @Hud (Vanilla) - same reds as OWNED; repo + dev
   (dev backups iconred-20261202-142330-*). UNTESTED in game.
 - 22:24 DLL 38fcd13044aeba1e deployed (game closed). 22:36 user: OK - chat/prompt-owned tested in game.
+
+# Compass marker icons for the EFT skin (2026-12-02, chat/compass-icons)
+- The user made 19 icons with Gemini (3 sheets, 4 x 2 grid, but Gemini drew the grid in the TOP HALF of a 1024 square:
+  crop to the top 512 px before tools/prompt_icons/slice.py). Sources: tools/compass_icons/sheetA/B/C.png (cropped).
+  slice.py out sheetA.png 1..8 sheetB.png 9..16 sheetC.png 17,18,19,-,-,-,-,-
+- Numbering (checked against MUX's own 1..19, only as a reference - no MUX art used): 1 city, 2 settlement,
+  3 encampment, 4 natural landmark, 5 cave, 6 factory, 7 monument, 8 military, 9 office, 10 town ruins, 11 urban ruins,
+  12 sewer, 13 metro, 14 vault, 15 generic, 16 door, 17 undiscovered (not GetMapMarkerVisible 2), 18 quest, 19 people.
+- EFT skin: MarkerTextures=markers (eft/textures/FORESKIN/Skins/EFT/markers/), MarkerPeopleSize=12, MarkerPeopleY=10
+  (the dot is a full square after trimming, so it needs its own small size). NOT tested in game yet.
+- The dev EFT folder still has the old MUX-derived compass/ folder (unused, not shippable); the new folder is markers/.
