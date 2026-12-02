@@ -1096,3 +1096,10 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   in combat - many string vars alive (a leak, ours or another mod's?). Next probe (BenchIds / more BenchPath cases):
   path built in the call, GetUIString of a root string trait, Sv_Construct, Ar_List, and the id a new string var /
   array gets.
+- 2026-12-02 20:18 bench (BenchIds): before combat a new string var got id 6940 (twice, a minute apart - no steady
+  leak out of combat); IN combat id 53502 (~46000 more string vars alive); 10 s AFTER combat id 9349 but making a
+  string costs 38-40 us (GetUIString, Sv_Construct; 1.5-2 us before) and FORESKIN took 4.4 ms a frame (21 percent;
+  TextTick 5.6 ms a call, ChangeTick 1.09, DxTarget 0.38) - worse than during the fight. GetUIFloat with a literal
+  path stays 0.8 us. So: something makes tens of thousands of string vars in combat and string work then gets slow for
+  every script (cost grows with live strings?). Ar_List 1.9 -> 12.8 us already out of combat in one run.
+  Next: BenchIds reads the text of live string ids 11000 .. 80000 (read only) to see whose strings they are.

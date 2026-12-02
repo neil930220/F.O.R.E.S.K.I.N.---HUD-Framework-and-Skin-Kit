@@ -1,9 +1,15 @@
 Begin Function {}
 
 	String_Var sHSFNew
+	String_Var sHSFProbe
+	String_Var sHSFOut
 	Array_Var aHSFNew
 	Float fHSFS
 	Float fHSFA
+	Float fHSFId
+	Int iHSFLen
+	Int iHSFSeen
+	Int iHSFShown
 
 	; HSF BenchIds (BenchPath.gek calls it): the id a new string var and a new array get. Ids are reused when vars are
 	; freed, so a big id means very many string / array vars are alive (something leaks them).
@@ -13,5 +19,36 @@ Begin Function {}
 	Set fHSFA to aHSFNew
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   a new string var gets id %g, a new array id %g" fHSFS fHSFA
 	Sv_Destruct sHSFNew
+
+	; Which strings are alive: look at string var ids 1000, 2000 .. 80000 (read only - the probe var is set back to 0
+	; before anything could free it). Shows how many of those ids are in use and the text of up to 16 above id 10000.
+	Let iHSFSeen := 0
+	Let iHSFShown := 0
+	Let fHSFId := 1000
+	While fHSFId <= 80000
+		Set sHSFProbe to fHSFId
+		Let iHSFLen := Sv_Length sHSFProbe
+		If iHSFLen >= 0
+			Let iHSFSeen += 1
+			If fHSFId > 10000 && iHSFShown < 16
+				Let iHSFShown += 1
+				Let sHSFOut := ""
+				If iHSFLen > 0
+					Let sHSFOut := sHSFProbe
+				EndIf
+				Set sHSFProbe to 0
+				Let iHSFLen := Sv_Length sHSFOut
+				If iHSFLen > 90
+					Let sHSFOut := sHSFOut[0:89]
+				EndIf
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:     string id %g = '%z'" fHSFId sHSFOut
+			EndIf
+		EndIf
+		Set sHSFProbe to 0
+		Let fHSFId += 1000
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   string ids in use among 1000, 2000 .. 80000: %g of 80" iHSFSeen
+	Set sHSFProbe to 0
+	Sv_Destruct sHSFOut
 
 End
