@@ -82,6 +82,8 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
 
 ## Script (.gek, NVSE UDF) rules learned the hard way
 - `Sv_Destruct` takes at most 9 names. Avoid `|| Eval`. No negative literals as arguments: write `(0 - n)`.
+- A UDF with parameters declares them (and its other locals) ABOVE `Begin Function { a, b }`; declared inside, xNVSE
+  says "Could not parse user function parameter list" (line 1). `Begin Function {}` may declare locals inside.
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
   "Failed to precompile").

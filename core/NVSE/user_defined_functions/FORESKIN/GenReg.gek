@@ -1,24 +1,24 @@
-Begin Function { iHSFKind, sHSFPre, sHSFDir }
+String_Var sHSFQ
+String_Var sHSFNL
+String_Var sHSFKn
+String_Var sHSFRg
+String_Var sHSFNm
+String_Var sHSFX
+String_Var sHSFP1
+String_Var sHSFBlk
+String_Var sHSFF
+String_Var sHSFHead
+String_Var sHSFR
+String_Var sHSFPar
+Ref rHSFFn
+Int iHSFN
+Int iHSFK
+Int iHSFChunks
+Int iHSFIn
+Int iHSFOk
+Int iHSFC
 
-	String_Var sHSFQ
-	String_Var sHSFNL
-	String_Var sHSFKn
-	String_Var sHSFRg
-	String_Var sHSFNm
-	String_Var sHSFX
-	String_Var sHSFP1
-	String_Var sHSFBlk
-	String_Var sHSFF
-	String_Var sHSFHead
-	String_Var sHSFR
-	String_Var sHSFPar
-	Ref rHSFFn
-	Int iHSFN
-	Int iHSFK
-	Int iHSFChunks
-	Int iHSFIn
-	Int iHSFOk
-	Int iHSFC
+Begin Function { iHSFKind, sHSFPre, sHSFDir }
 
 	; HSF GenReg (Gen.gek): writes zGen<Kind>0.gek, zGen<Kind>1.gek .. (8 widgets each) and the driver zGen<Kind>.gek for
 	; one registry - 1 HideDelay (HSFReg _h, as HoldTick), 2 fades (_d, as FadeTick), 3 show-when-changes (_g, as

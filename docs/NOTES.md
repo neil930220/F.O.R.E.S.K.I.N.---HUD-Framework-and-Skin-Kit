@@ -1124,3 +1124,6 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   CompileScript "..\..\Config\FORESKIN\Generated\x.gek", else the FORESKIN UDF folder - zGenCheck.gek with this
   session's number checks that CompileScript reads the new file (not a cached / precompiled old one).
   UNTESTED: whether CompileScript accepts ..\ paths, %r newlines in Sv_Construct, compiled size limits.
+- 20:44 first try: Gen / GenReg / GenTxt "Failed to precompile ... Could not parse user function parameter list"
+  (line 1) - the parameters were declared inside Begin Function. Moved every declaration above it (as Text.gek).
+  The generic scripts ran meanwhile (log "Gen.gek did not compile"), so the HUD was fine; the bench was as before.

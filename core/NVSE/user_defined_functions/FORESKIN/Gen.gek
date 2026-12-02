@@ -1,22 +1,22 @@
-Begin Function { iHSFKeep }
+String_Var sHSFPre
+String_Var sHSFDir
+String_Var sHSFF
+String_Var sHSFX
+String_Var sHSFKn
+String_Var sHSFT
+String_Var sHSFS
+String_Var sHSFDbg
+Ref rHSFFn
+Ref rHSFOld
+Float fHSFTok
+Float fHSFV
+Float fHSFOff
+Int iHSFK
+Int iHSFLoc
+Int iHSFN
+Int iHSFEvery
 
-	String_Var sHSFPre
-	String_Var sHSFDir
-	String_Var sHSFF
-	String_Var sHSFX
-	String_Var sHSFKn
-	String_Var sHSFT
-	String_Var sHSFS
-	String_Var sHSFDbg
-	Ref rHSFFn
-	Ref rHSFOld
-	Float fHSFTok
-	Float fHSFV
-	Float fHSFOff
-	Int iHSFK
-	Int iHSFLoc
-	Int iHSFN
-	Int iHSFEvery
+Begin Function { iHSFKeep }
 
 	; HSF Gen (Loader.gek, at every load): tick scripts written for this skin. TextTick, HoldTick, FadeTick and ChangeTick
 	; build a tile path for every widget every frame (GetUIString, slices, $number). In combat xNVSE frees such strings

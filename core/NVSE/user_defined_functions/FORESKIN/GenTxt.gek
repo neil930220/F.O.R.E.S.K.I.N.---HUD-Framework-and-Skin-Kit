@@ -1,34 +1,34 @@
-Begin Function { sHSFPre, sHSFDir }
+String_Var sHSFQ
+String_Var sHSFNL
+String_Var sHSFNm
+String_Var sHSFX
+String_Var sHSFP1
+String_Var sHSFBlk
+String_Var sHSFF
+String_Var sHSFHead
+String_Var sHSFS
+String_Var sHSFSrc
+String_Var sHSFCh
+String_Var sHSFSmp
+String_Var sHSFFv
+String_Var sHSFSv
+String_Var sHSFAB
+String_Var sHSFFmt
+String_Var sHSFBA
+String_Var sHSFBB
+Ref rHSFFn
+Float fHSFV
+Int iHSFN
+Int iHSFK
+Int iHSFChunks
+Int iHSFIn
+Int iHSFOk
+Int iHSFC
+Int iHSFH
+Int iHSFHoles
+Int iHSFDec
 
-	String_Var sHSFQ
-	String_Var sHSFNL
-	String_Var sHSFNm
-	String_Var sHSFX
-	String_Var sHSFP1
-	String_Var sHSFBlk
-	String_Var sHSFF
-	String_Var sHSFHead
-	String_Var sHSFS
-	String_Var sHSFSrc
-	String_Var sHSFCh
-	String_Var sHSFSmp
-	String_Var sHSFFv
-	String_Var sHSFSv
-	String_Var sHSFAB
-	String_Var sHSFFmt
-	String_Var sHSFBA
-	String_Var sHSFBB
-	Ref rHSFFn
-	Float fHSFV
-	Int iHSFN
-	Int iHSFK
-	Int iHSFChunks
-	Int iHSFIn
-	Int iHSFOk
-	Int iHSFC
-	Int iHSFH
-	Int iHSFHoles
-	Int iHSFDec
+Begin Function { sHSFPre, sHSFDir }
 
 	; HSF GenTxt (Gen.gek): writes zGenText0.gek, zGenText1.gek .. (6 texts each) and the driver zGenText.gek - TextTick
 	; for the texts of this skin with every path written out. A {Channel} number is read as a number and compared with
