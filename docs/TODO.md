@@ -218,6 +218,10 @@ still reloads.
 TESTED 2026-12-02: compiles, Tgt rows draggable (index 53), bench works. Results in NOTES: quiet 0.75 ms a frame (4 percent),
 combat 1.64 ms - TextTick 2.24 ms a call in combat (8x quiet). bf151bc (deployed) names the text that is rewritten: user
 runs the bench in combat again.
+2026-12-02 21:13: DxTarget / DxPrompt / DxWpnIcon change-gated (AuxVar), StockTick fixed paths - combat 0.73 ms a frame (was
+4.5), quiet 0.50 (was 0.8). NOT yet confirmed by the user in game: Tgt rows / prompt icon + badge (pickpocket when sneaking,
+lock, steal, empty), weapon icon on a weapon change, [Stock.*] moves, long-name prompts. Then: Bench=0 in the dev ini,
+merge chat/perf (user's terminal), next release. Optional: zGenText game-string texts (0.16 ms a frame in combat).
 2026-12-02 21:00: generated tick scripts (Gen.gek) run - combat 4.5 -> 2.0 ms a frame, quiet 0.8 -> 0.7 (NOTES). To check by
 the user: HUD texts / fades / hide delays / show-when-changes behave as before. Next candidates (strings every frame,
 slow in and after combat): DxTarget 0.5 ms, DxPrompt 0.37, StockTick 0.3, DxWpnIcon 0.2 - do their string work only

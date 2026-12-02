@@ -1161,3 +1161,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
     falls back to it when StockTick does not compile).
   - New channels: SysTgtSig, SysTgtN, SysTgtStl, SysPrmSig, SysPrmN, SysWpnPv, SysStkSig, SysStkN.
   UNTESTED: AuxVarGetRef / AuxVarSetRef syntax (PlayerRef.AuxVarSetRef "*name" ref), StockTick size after unrolling.
+- 21:13 result (EFT, all compiled, no FORESKIN errors in nvse.log, AuxVar syntax works): FORESKIN a frame out of
+  combat 0.50 ms (start of the day 0.75-0.85), with a prompt 0.51, IN combat 0.73 ms (start 4.3-4.8, after Gen 1.97).
+  In combat a call: DxTarget 0.5 -> 0.085, DxPrompt 0.37 -> 0.036, StockTick 0.3 -> 0.047, DxWpnIcon 0.2 -> 0.012.
+  Left in combat: zGenText 0.94 a call / 0.157 a frame (the game-string texts, ~19 strings a call), MarkerTick 0.06,
+  Data 0.09 (floats only, no change in combat).
