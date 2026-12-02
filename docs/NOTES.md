@@ -1200,3 +1200,6 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   - Editor DLL 38fcd13044aeba1e: sample key line "Pickpocket" on Person / Merchant + Stealing, its tooltip says so;
     StealWidgetNeverFor(): no per-type move rows / drags for OWNED on Person / Merchant either.
   UNTESTED in game.
+- 22:22 user: the type picture did not turn red with the prompt while stealing / pickpocketing. [TgtIcon]
+  Color=@Danger if TgtSteal else @Bone (EFT), @Alt if TgtSteal else @Hud (Vanilla) - same reds as OWNED; repo + dev
+  (dev backups iconred-20261202-142330-*). UNTESTED in game.
