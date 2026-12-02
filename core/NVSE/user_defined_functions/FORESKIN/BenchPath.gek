@@ -1,0 +1,82 @@
+Begin Function {}
+
+	Ref rHSFCell
+	Array_Var aHSFA
+	String_Var sHSFP
+	String_Var sHSFW
+	String_Var sHSFL
+	String_Var sHSFT
+	String_Var sHSFS
+	String_Var sHSFWhat
+	Float fHSFT0
+	Float fHSFT1
+	Float fHSFV
+	Float fHSFPer
+	Int iHSFN
+	Int iHSFK
+
+	; HSF BenchPath (Bench.gek calls it once per run, after the empty call): where the player is, how many actors are
+	; in high process, and what one GetUIFloat / GetUIString costs on paths of different depth (30 ms each, in
+	; microseconds, the loop itself included - see "empty loop") - to find which lookups get slow
+	Let rHSFCell := Player.GetParentCell
+	Let aHSFA := GetActorsByProcessingLevel 0
+	Let iHSFN := Ar_Size aHSFA
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: place %n, %g actors in high process" rHSFCell iHSFN
+
+	; the first and the last widget of the skin, the first text with a channel
+	Let sHSFW := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w0"
+	Let sHSFW := sHSFW[1:-1]
+	Let iHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+	Let iHSFK -= 1
+	Let sHSFL := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFK)
+	Let sHSFL := sHSFL[1:-1]
+	Let sHSFT := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_t0"
+	Let sHSFT := sHSFT[1:-1]
+
+	Let iHSFK := 0
+	While iHSFK < 8
+		Let sHSFP := "HUDMainMenu/_HSF+HPCur"
+		Let sHSFWhat := "GetUIFloat"
+		If iHSFK == 1
+			Let sHSFP := "HUDMainMenu/Info/x"
+		ElseIf iHSFK == 2
+			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
+		ElseIf iHSFK == 3
+			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFW + "/_vh"
+		ElseIf iHSFK == 4
+			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFL + "/_vh"
+		ElseIf iHSFK == 5
+			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFT + "/T/string"
+			Let sHSFWhat := "GetUIString"
+		ElseIf iHSFK == 6
+			Let sHSFP := "(building a path string)"
+			Let sHSFWhat := "Let"
+		ElseIf iHSFK == 7
+			Let sHSFP := "(nothing)"
+			Let sHSFWhat := "empty loop"
+		EndIf
+		Let iHSFN := 0
+		Let fHSFT0 := GetTimePlayed 0
+		Let fHSFT1 := fHSFT0
+		While iHSFN < 50000
+			If iHSFK < 5
+				Let fHSFV := GetUIFloat (sHSFP)
+			ElseIf iHSFK == 5
+				Let sHSFS := GetUIString (sHSFP)
+			ElseIf iHSFK == 6
+				Let sHSFS := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFW + "/_vh"
+			EndIf
+			Let iHSFN += 1
+			Let fHSFT1 := GetTimePlayed 0
+			If fHSFT1 - fHSFT0 >= 30
+				Break
+			EndIf
+		Loop
+		Let fHSFPer := (fHSFT1 - fHSFT0) / iHSFN * 1000
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z %z  %.2f us (%g)" sHSFWhat sHSFP fHSFPer iHSFN
+		Let iHSFK += 1
+	Loop
+
+	Sv_Destruct sHSFP, sHSFW, sHSFL, sHSFT, sHSFS, sHSFWhat
+
+End

@@ -122,6 +122,13 @@ Begin Function {}
 		Else
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: BenchNop.gek did not compile"
 		EndIf
+		; where, how many actors, and what a UI lookup costs on paths of different depth (BenchPath.gek)
+		rHSFFn = CompileScript "FORESKIN\BenchPath.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: BenchPath.gek did not compile"
+		EndIf
 		SetUIFloat (sHSFReg + "_bs") 3
 		Sv_Destruct sHSFReg
 		Return
