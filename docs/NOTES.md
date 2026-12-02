@@ -1135,3 +1135,12 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   errors are not in nvse.log). The files look right; suspect: generated local names that are also console command
   names (fW = ForceWeather alias "fw", maybe sA / sO / sT / fA ...). All generated locals renamed to an HG prefix
   (fHGF, sHGO, rHGC ...).
+- 20:58 fourth try: all four generated drivers compile and run ("gen: zGen<Kind> runs instead of <Kind>Tick") - the
+  short local names were the problem (do not name generated / UDF locals like console command aliases: fW = fw).
+  Bench (EFT, ~36 fps): out of combat FORESKIN 0.686 ms a frame (was ~0.8); TextTick 0.27 -> 0.075 ms a call, Fade
+  0.047 -> 0.023, Hold 0.055 -> 0.023, Change 0.08 -> 0.039. IN combat 1.97 ms a frame (was 4.3-4.8): Hold / Fade /
+  Change stay at 0.023 / 0.023 / 0.039 (no new strings), zGenText 0.98 a call (was 5.5; still ~19 new strings a call
+  from the game-string texts: Rad label / value, AmmoName, EnemyName, XP, Sneak). Right after combat (in combat 0) it
+  stays 1.92 - the slow-string state lasts. Left in combat: DxTarget 0.51, DxPrompt 0.37, StockTick 0.29-0.31,
+  DxWpnIcon 0.20, MarkerTick 0.07 a frame - all make (and free at once) strings every frame, each costs ~37 us then.
+  NOT checked yet: that the HUD looks and behaves the same (texts, fades, hide delays, show-when-changes).

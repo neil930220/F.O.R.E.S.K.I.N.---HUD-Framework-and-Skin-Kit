@@ -218,7 +218,11 @@ still reloads.
 TESTED 2026-12-02: compiles, Tgt rows draggable (index 53), bench works. Results in NOTES: quiet 0.75 ms a frame (4 percent),
 combat 1.64 ms - TextTick 2.24 ms a call in combat (8x quiet). bf151bc (deployed) names the text that is rewritten: user
 runs the bench in combat again.
-Next: read the bench numbers in a few situations (quiet, prompt on a container, combat with an enemy bar, sneaking near
+2026-12-02 21:00: generated tick scripts (Gen.gek) run - combat 4.5 -> 2.0 ms a frame, quiet 0.8 -> 0.7 (NOTES). To check by
+the user: HUD texts / fades / hide delays / show-when-changes behave as before. Next candidates (strings every frame,
+slow in and after combat): DxTarget 0.5 ms, DxPrompt 0.37, StockTick 0.3, DxWpnIcon 0.2 - do their string work only
+when the crosshair target / weapon / prompt changes; zGenText game-string texts (~19 strings a call).
+Older: read the bench numbers in a few situations (quiet, prompt on a container, combat with an enemy bar, sneaking near
 NPCs) and only then optimise. Candidates (not measured): StockTick (Ar_List x4-6 + ~50 GetUIFloat every frame, no
 early-out), DxPrompt (Sv_Split of 22 names every frame while a prompt shows), TextTick FitTo part (Sv_Split per
 FitTo rect every 6 frames), Loader 1.4 s for the EFT skin at the first load (one stop, not per frame).
