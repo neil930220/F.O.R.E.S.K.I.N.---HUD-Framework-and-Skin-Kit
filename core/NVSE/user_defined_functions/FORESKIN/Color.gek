@@ -39,7 +39,18 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 	Let iHSFOk := 1
 	Let iHSFIf := Sv_Find " if " sHSFColor
 	Let iHSFElse := Sv_Find " else " sHSFColor
-	If iHSFIf < 0 && iHSFElse < 0
+	; "A > B > C by VALUE": a blend along a value - ColorBy.gek builds it (iHSFOk 2 = done, skip the rest)
+	Let iHSFN := Sv_Find " by " sHSFColor
+	If iHSFN > 0 && iHSFIf < 0
+		rHSFExprFn = CompileScript "FORESKIN\ColorBy.gek"
+		Let aHSFRes := Call rHSFExprFn sHSFColor sHSFFile sHSFSlot
+		Let iHSFOk := 2
+		Let iHSFIf := 0 - 1
+		Let iHSFElse := 0 - 1
+	EndIf
+	If iHSFOk == 2
+		Let sHSFCond := "<copy>1</copy>"
+	ElseIf iHSFIf < 0 && iHSFElse < 0
 		Let aHSFOne := Sv_Split (sHSFColor) ", "
 		Let aHSFTwo := aHSFOne
 		Let sHSFCond := "<copy>1</copy>"

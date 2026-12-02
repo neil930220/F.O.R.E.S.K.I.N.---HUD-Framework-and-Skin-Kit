@@ -15,6 +15,16 @@ Int iHSFOk
 Int iHSFLen
 Int iHSFMade
 Int iHSFSrc
+Int iHSFFrames
+Int iHSFI
+Int iHSFHash
+Int iHSFLast
+Ref rHSFExprFn
+String_Var sHSFFx
+String_Var sHSFPre
+String_Var sHSFPost
+String_Var sHSFLay
+String_Var sHSFNm
 
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
@@ -82,6 +92,50 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
+	; Frames= + Frame= : a flip-book. The Texture has a # that becomes 0 .. Frames-1 (posture\body_#.dds); one picture
+	; per frame, all loaded with the HUD, and the one whose number is round(Frame) shows (Frame is a formula, held to
+	; 0 .. Frames-1). Nothing runs per frame for it, the HUD's own XML picks the picture. Tiles F0 .. F<n-1>.
+	Let iHSFFrames := 0
+	If iHSFOk == 1
+		Let iHSFFrames := GetINIFloat (sHSFName + ":Frames") (sHSFFile)
+		If iHSFFrames == 1
+			Let iHSFFrames := 0
+		EndIf
+	EndIf
+	If iHSFFrames != 0
+		If iHSFSrc == 1
+			Let iHSFOk := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Frames= works with Texture=, not with Source=" sHSFName
+		ElseIf iHSFFrames < 2 || iHSFFrames > 32
+			Let iHSFOk := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Frames must be 2 to 32, got %g" sHSFName iHSFFrames
+		EndIf
+	EndIf
+	If iHSFOk == 1 && iHSFFrames > 1
+		Let iHSFHash := Sv_Find "#" sHSFTex
+		If iHSFHash < 1
+			Let iHSFOk := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Frames= needs a # in Texture= (the frame number), got [%z]" sHSFName sHSFTex
+		Else
+			Let sHSFPre := sHSFTex[0:(iHSFHash - 1)]
+			Let sHSFPost := sHSFTex[(iHSFHash + 1):-1]
+		EndIf
+	EndIf
+	If iHSFOk == 1 && iHSFFrames > 1
+		Let sHSFText := GetINIString (sHSFName + ":Frame") (sHSFFile)
+		Let iHSFLen := Sv_Length sHSFText
+		Let sHSFFx := ""
+		If iHSFLen > 0
+			rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+			Let sHSFFx := Call rHSFExprFn sHSFText 1
+		EndIf
+		If Eval (Sv_Length sHSFFx) < 1
+			Let iHSFOk := 0
+			PrintC "[FORESKIN] [%z] Frame=[%z] cannot be read (Frames= needs a Frame= formula)" sHSFName sHSFText
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Frame=[%z] cannot be read (Frames= needs a Frame= formula)" sHSFName sHSFText
+		EndIf
+	EndIf
+
 	If iHSFOk == 1
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
 		Let iHSFLen := Sv_Length sHSFXml
@@ -96,7 +150,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
 		EndIf
-		Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 0
+		If iHSFFrames > 1
+			; the colour is checked on a sample; the frames are injected one by one below (long colour forms x 9 frames)
+			Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "F0" "x" 0 0 fHSFW fHSFH 1 0
+		Else
+			Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 0
+		EndIf
 		Let iHSFLen := Sv_Length sHSFPiece
 		If iHSFLen < 1
 			Let iHSFOk := 0
@@ -106,7 +165,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; Atlas= : the texture is a piece of a game atlas (Interface\InterfaceShared.tai for most game HUD art)
 			Let sHSFText := GetINIString (sHSFName + ":Atlas") (sHSFFile)
 			Let iHSFLen := Sv_Length sHSFText
-			If iHSFSrc == 1
+			If iHSFSrc == 1 || iHSFFrames > 1
 				Let iHSFLen := 0
 			EndIf
 			If iHSFLen > 0
@@ -114,10 +173,38 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let sHSFPiece := sHSFPiece[0:(iHSFLen - 9)]
 				sHSFPiece += Sv_Construct "<texatlas>%z</texatlas></image>" sHSFText
 			EndIf
-			Let sHSFXml := sHSFXml + sHSFPiece + "</rect>"
-			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
-			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
-			Call rHSFRegFn sHSFName "Image" 1 "c" "12" "Color" "all" "255,255,255"
+			If iHSFFrames > 1
+				Let sHSFXml := sHSFXml + "</rect>"
+				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+				Let sHSFNm := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+				Let iHSFLast := iHSFFrames - 1
+				Let iHSFI := 0
+				While iHSFI < iHSFFrames
+					Let sHSFLay := Sv_Construct "%z%g%z" sHSFPre iHSFI sHSFPost
+					Let sHSFTex := Sv_Construct "F%g" iHSFI
+					Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile sHSFTex sHSFLay 0 0 fHSFW fHSFH 1 0
+					Let iHSFLen := Sv_Length sHSFPiece
+					If iHSFLen > 9
+						Let sHSFPiece := sHSFPiece[0:(iHSFLen - 9)]
+						sHSFPiece += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq></visible></image>" sHSFFx iHSFLast iHSFI
+						InjectUIComponent (sHSFNm) "%z" sHSFPiece
+						If iHSFI == 0
+							WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  frame 0 of %g: %z" iHSFFrames sHSFPiece
+						EndIf
+					EndIf
+					Let iHSFI += 1
+				Loop
+			Else
+				Let sHSFXml := sHSFXml + sHSFPiece + "</rect>"
+				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+			EndIf
+			If iHSFFrames > 1
+				Call rHSFRegFn sHSFName "F#" iHSFFrames "c" "12" "Color" "all" "255,255,255"
+			Else
+				Call rHSFRegFn sHSFName "Image" 1 "c" "12" "Color" "all" "255,255,255"
+			EndIf
 			Let iHSFMade := 1
 		EndIf
 	EndIf
@@ -128,5 +215,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFTex, sHSFXml, sHSFPiece
+	Sv_Destruct sHSFFx, sHSFPre, sHSFPost, sHSFLay, sHSFNm
 
 End

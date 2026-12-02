@@ -1,0 +1,186 @@
+String_Var sHSFColor
+String_Var sHSFFile
+String_Var sHSFSlot
+String_Var sHSFLeft
+String_Var sHSFVal
+String_Var sHSFTok
+String_Var sHSFText
+String_Var sHSFMul
+String_Var sHSFFade
+String_Var sHSFOne
+String_Var sHSFTr
+String_Var sHSFComp
+String_Var sHSFChan
+String_Var sHSFV
+Array_Var aHSFRes
+Array_Var aHSFStops
+Array_Var aHSFEntry
+Array_Var aHSFRaw
+Array_Var aHSFC
+Array_Var aHSFFx
+Ref rHSFExprFn
+Int iHSFOk
+Int iHSFBy
+Int iHSFN
+Int iHSFN1
+Int iHSFS
+Int iHSFS1
+Int iHSFS0
+Int iHSFK
+Int iHSFM
+Int iHSFG
+Int iHSFF
+Float fHSFV
+
+; Colour "A > B > C by VALUE" (2 to 4 colours): a blend along VALUE from 0 (A) to 1 (the last one), e.g.
+; @Danger > @Amber > @Bone by HelmetCndRatio. Same result shape as Color.gek (4 component expressions + the traits
+; they read, element 4); the colours live on the tile as _<slot>1r .. _<slot>4a. An empty result = cannot be read.
+; The editor shows this form as text only (no swatches); a change needs a restart. Every While here runs at least
+; once (a While that runs zero times in a widget script made the Loader build the widget again and again).
+Begin Function { sHSFColor, sHSFFile, sHSFSlot }
+
+	Let aHSFRes := Ar_Construct "array"
+	Let iHSFOk := 1
+	Let iHSFN := 0
+	Let iHSFBy := Sv_Find " by " sHSFColor
+	If iHSFBy < 1
+		Let iHSFOk := 0
+	EndIf
+	If iHSFOk == 1
+		Let sHSFLeft := sHSFColor[0:(iHSFBy - 1)]
+		Let sHSFVal := sHSFColor[(iHSFBy + 4):-1]
+		rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+		Let sHSFV := Call rHSFExprFn sHSFVal 1
+		If Eval (Sv_Length sHSFV) < 1
+			Let iHSFOk := 0
+		EndIf
+		Let aHSFStops := Sv_Split (sHSFLeft) ">"
+		Let iHSFN := Ar_Size aHSFStops
+		If iHSFN < 2
+			Let iHSFOk := 0
+		EndIf
+		If iHSFN > 4
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+
+	; fade: the alpha is multiplied by the fade channel of this widget and of its parents (as in Color.gek)
+	Let sHSFMul := ""
+	If iHSFOk == 1
+		Let sHSFFade := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx"
+		Let iHSFF := Sv_Length sHSFFade
+		If iHSFF > 1
+			Let aHSFFx := Sv_Split (sHSFFade[1:-1]) ","
+			ForEach aHSFEntry <- aHSFFx
+				Let sHSFTok := aHSFEntry["value"]
+				Let iHSFF := Sv_Length sHSFTok
+				If iHSFF > 1
+					sHSFMul += Sv_Construct "<mul><copy src=%qio()%q trait=%q%z%q/></mul>" sHSFTok
+				EndIf
+			Loop
+		EndIf
+	EndIf
+
+	; the traits: every colour of the blend, as numbers or (HUD) links to the game's HUD colour
+	Let sHSFTr := ""
+	If iHSFOk == 1
+		Let iHSFS := 0
+		While iHSFS < iHSFN
+			Let iHSFS1 := iHSFS + 1
+			Let iHSFM := 0
+			If iHSFOk == 1
+				Let sHSFTok := aHSFStops[iHSFS]
+				Let aHSFC := Sv_Split (sHSFTok) ", "
+				Let iHSFM := Ar_Size aHSFC
+			EndIf
+			If iHSFM > 0
+				Let sHSFText := aHSFC[0]
+				Let sHSFTok := sHSFText[0]
+				If Eval sHSFTok == "@"
+					Let sHSFText := GetINIString ("Palette:" + sHSFText[1:-1]) (sHSFFile)
+					Let aHSFC := Sv_Split (sHSFText) ", "
+					Let iHSFM := Ar_Size aHSFC
+				EndIf
+			EndIf
+			Let iHSFG := 0
+			If iHSFM > 0
+				If Eval (aHSFC[0]) == "HUD"
+					Let iHSFG := 1
+				EndIf
+			EndIf
+			If iHSFM < 1
+				Let iHSFOk := 0
+			EndIf
+			If iHSFM < 3 && iHSFG == 0
+				Let iHSFOk := 0
+			EndIf
+			Let iHSFK := 0
+			While iHSFK < 4
+				If iHSFOk == 1
+					Let sHSFComp := "r"
+					Let sHSFChan := "_HSF+HudR"
+					If iHSFK == 1
+						Let sHSFComp := "g"
+						Let sHSFChan := "_HSF+HudG"
+					ElseIf iHSFK == 2
+						Let sHSFComp := "b"
+						Let sHSFChan := "_HSF+HudB"
+					ElseIf iHSFK == 3
+						Let sHSFComp := "a"
+					EndIf
+					Let fHSFV := 255
+					If iHSFG == 1
+						If iHSFK == 3 && iHSFM > 1
+							Let fHSFV := ToNumber (aHSFC[1])
+						EndIf
+					ElseIf iHSFK < iHSFM
+						Let fHSFV := ToNumber (aHSFC[iHSFK])
+					EndIf
+					Let sHSFOne := Sv_Construct "%g" fHSFV
+					If iHSFG == 1 && iHSFK < 3
+						Let sHSFOne := Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
+					EndIf
+					sHSFTr += Sv_Construct "<_%z%g%z>%z</_%z%g%z>" sHSFSlot iHSFS1 sHSFComp sHSFOne sHSFSlot iHSFS1 sHSFComp
+				EndIf
+				Let iHSFK += 1
+			Loop
+			Let iHSFS += 1
+		Loop
+	EndIf
+
+	; per component: colour 1, plus for every step s the difference to the next colour times clamp(VALUE * (n-1) - s, 0, 1)
+	If iHSFOk == 1
+		Let iHSFN1 := iHSFN - 1
+		Let iHSFK := 0
+		While iHSFK < 4
+			Let sHSFComp := "r"
+			If iHSFK == 1
+				Let sHSFComp := "g"
+			ElseIf iHSFK == 2
+				Let sHSFComp := "b"
+			ElseIf iHSFK == 3
+				Let sHSFComp := "a"
+			EndIf
+			Let sHSFOne := Sv_Construct "<copy src=%qme()%q trait=%q_%z1%z%q/>" sHSFSlot sHSFComp
+			Let iHSFS := 1
+			While iHSFS < iHSFN
+				Let iHSFS0 := iHSFS - 1
+				Let iHSFS1 := iHSFS + 1
+				sHSFOne += Sv_Construct "<add>%z<mul>%g</mul><sub>%g</sub><max>0</max><min>1</min>" sHSFV iHSFN1 iHSFS0
+				sHSFOne += Sv_Construct "<mul><copy src=%qme()%q trait=%q_%z%g%z%q/><sub src=%qme()%q trait=%q_%z%g%z%q/></mul></add>" sHSFSlot iHSFS1 sHSFComp sHSFSlot iHSFS sHSFComp
+				Let iHSFS += 1
+			Loop
+			If iHSFK == 3
+				Let sHSFOne += sHSFMul
+			EndIf
+			Ar_Append aHSFRes sHSFOne
+			Let iHSFK += 1
+		Loop
+		Ar_Append aHSFRes sHSFTr
+	EndIf
+
+	SetFunctionValue aHSFRes
+	Sv_Destruct sHSFLeft, sHSFVal, sHSFTok, sHSFText, sHSFMul, sHSFFade, sHSFOne, sHSFTr, sHSFComp
+	Sv_Destruct sHSFChan, sHSFV
+
+End

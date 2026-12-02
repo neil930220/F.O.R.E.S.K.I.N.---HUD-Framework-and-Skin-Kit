@@ -1,0 +1,51 @@
+Begin Function {}
+
+	Float fHSFP
+	Float fHSFA
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFD
+
+	; Posture: 0 standing, 1 crouching (sneaking), 2 prone. Prone comes from Enhanced Movement (Nexus 85459): it keeps the
+	; player sneaking while prone and sets the public JIP auxvar *_EMProne on the player (1 prone, 0 not) - without that
+	; mod Posture is never 2. PostureAnim follows Posture at 3 a second (about 0.33 s stand -> crouch and crouch -> prone)
+	; for a flip-book Icon (Frames=9, Frame=PostureAnim * 4). No animation on the first frame after a menu or a load.
+	Set fHSFP to 0
+	If Player.IsSneaking
+		Set fHSFP to 1
+		Set fHSFA to PlayerRef.AuxVarGetFlt "*_EMProne"
+		If fHSFA == 1
+			Set fHSFP to 2
+		EndIf
+	EndIf
+	Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+Posture"
+	If fHSFT != fHSFP
+		SetUIFloat "HUDMainMenu/_HSF+Posture" fHSFP
+	EndIf
+	Set fHSFNow to GetTimePlayed 0
+	Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysPosT"
+	SetUIFloat "HUDMainMenu/_HSF+SysPosT" fHSFNow
+	Set fHSFA to GetUIFloat "HUDMainMenu/_HSF+PostureAnim"
+	If fHSFA == fHSFP
+		Return
+	EndIf
+	Set fHSFD to (fHSFNow - fHSFT) / 1000
+	If fHSFT == 0 || fHSFD < 0 || fHSFD > 0.5
+		Set fHSFA to fHSFP
+	Else
+		Set fHSFD to fHSFD * 3
+		If fHSFA < fHSFP
+			Set fHSFA to fHSFA + fHSFD
+			If fHSFA > fHSFP
+				Set fHSFA to fHSFP
+			EndIf
+		Else
+			Set fHSFA to fHSFA - fHSFD
+			If fHSFA < fHSFP
+				Set fHSFA to fHSFP
+			EndIf
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+PostureAnim" fHSFA
+
+End

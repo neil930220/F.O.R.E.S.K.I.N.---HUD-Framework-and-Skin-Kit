@@ -1189,3 +1189,26 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - Art: Gemini 3x3 sheet (9 frames: 0 stand, 4 crouch, 8 prone), flat colour code (white body, red helmet, green
   armour) on black. A tool cuts the figures by blobs, puts the feet on one ground line at one scale, writes white BC3
   masks and draws the EFT look (outline + hatching) itself.
+- 22:20 user: figure always shown, EFT skin only, body under the armour in the EFT look (reference: white outline,
+  dark see-through fill, faint "/" hatching). Gemini sheet came back usable: 3x3, white body, red helmet (+ headset /
+  NVG mount), green vest, plus a blue backpack (counted as body), black inner detail lines. Frames 3 and 4 are both
+  kneeling, frame 5 has the rifle pointing down; good enough. Frame 8 (prone) is drawn ~10 percent smaller.
+- tools/posture_figure/make_tex.py (numpy + PIL only, runs in the sandbox): 3x3 cells; masks by colour (shape = max
+  channel > 90, red, green); closing 5 px + small holes filled (Gemini's black inner lines); per-frame scale from the
+  helmet's area (clamped 0.9..1.12, so frame 8 is brought up); feet on one ground line, the back foot (leftmost point
+  in the bottom 22 percent) on one x. 4 white BC2 pictures per frame, 352x288 = 176x144 skin px at 1440 (2x, so the
+  game's bilinear sampling at 1440 averages 2x2): body_ (filled shape), line_ (1.5 px outline + hatching period 5 px,
+  width 2, alpha 0.24), helmet_ / armor_ (fill alpha 0.5 + 1 px edge). tools/posture_figure/sheet.png = the user's JPG
+  with every pixel set to its flat colour (22 KB, gives the same masks).
+- Framework: DxPosture.gek (own data part): Posture, PostureAnim (3 units/s toward Posture, snaps after a gap of more
+  than 0.5 s - menu, load), SysPosT. Icon Frames= / Frame= (Icon.gek): tiles F0..F<n-1>, each <visible> =
+  Frame clamped 0..n-1, rounded, == i; the rect is injected first, then each frame image on its own (a blend colour x 9
+  frames would be ~19 KB in one string). Layout.gek sizes F0..F31. ColReg registers "F#" x n, so plain colours stay
+  live in the editor. Colour "A > B > C by VALUE" (ColorBy.gek, called from Color.gek, 2..4 colours, traits
+  _c1r.._c4a): per component c1 + sum (c[s+1] - c[s]) * clamp(VALUE * (n-1) - s, 0, 1), alpha times the fade
+  channels. The editor DLL cannot parse it (no swatches, no live push - PushColour returns false, safe); restart.
+- EFT skin: [Posture] Rect BottomLeft X=34 Y=-128 176x144 Immersive=0 (always), children PostureBody (0,0,0,140),
+  PostureLine (@Bone), PostureArmor / PostureHelmet (@Danger > @Amber > @Bone by ArmorCndRatio / HelmetCndRatio,
+  ShowWhen=ArmorHasCnd / HelmetHasCnd). tools/posture_figure/patch_dev.py adds all of it to the dev mods.
+  UNTESTED (all of it): compile of DxPosture / ColorBy / Icon / Layout, the *_EMProne read, <visible> per frame,
+  the blend colour, the place (above the needs row, right of the sneak gauge).

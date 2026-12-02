@@ -219,6 +219,20 @@ Begin Function { sHSFFile, sHSFName }
 			SetUIFloat (sHSFQ + "/width") fHSFW
 			SetUIFloat (sHSFQ + "/height") fHSFH
 		EndIf
+		; a flip-book Icon (Frames=): pictures F0 .. F<n-1>
+		If Eval sHSFType == "Icon"
+			Let iHSFN := 0
+			While iHSFN < 32
+				Let sHSFQ := sHSFP + "/F" + $iHSFN
+				If Eval (IsComponentLoaded (sHSFQ)) == 1
+					SetUIFloat (sHSFQ + "/width") fHSFW
+					SetUIFloat (sHSFQ + "/height") fHSFH
+					Let iHSFN += 1
+				Else
+					Let iHSFN := 32
+				EndIf
+			Loop
+		EndIf
 
 	; ------------------------------------------------------------ pips
 	ElseIf Eval sHSFType == "Pips"

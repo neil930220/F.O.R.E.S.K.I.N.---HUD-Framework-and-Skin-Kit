@@ -76,6 +76,9 @@
 <_HSF+SneakLevel> 0 </_HSF+SneakLevel>
 <_HSF+SneakMeter> 0 </_HSF+SneakMeter>
 <_HSF+SneakValue> 0 </_HSF+SneakValue>
+<_HSF+Posture> 0 </_HSF+Posture>
+<_HSF+PostureAnim> 0 </_HSF+PostureAnim>
+<_HSF+SysPosT> 0 </_HSF+SysPosT>
 <_HSF+SysSnkOn> 0 </_HSF+SysSnkOn>
 <_HSF+SysSnkT> 0 </_HSF+SysSnkT>
 <_HSF+SysTgtSig> -1 </_HSF+SysTgtSig>

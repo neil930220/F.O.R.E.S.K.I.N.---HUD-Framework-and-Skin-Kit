@@ -56,6 +56,9 @@ that uses it changes.
                       between the wastelands). Going from a plain colour to HUD needs a game restart.
   A if COND else B    two colours and a condition, e.g.  @Danger if HPRatio < 0.3 else @Bone
   A > B               (Bar Fill only) a gradient from the empty end to the full end
+  A > B > C by VALUE  a blend along a value (2 to 4 colours): VALUE 0 gives A, 1 the last colour, the others
+                      evenly between, e.g.  @Danger > @Amber > @Bone by HelmetCndRatio  (not for Bar Fill;
+                      the editor shows it as text, a change needs a restart)
 
 
 5. WIDGETS - KEYS EVERY WIDGET HAS
@@ -109,6 +112,14 @@ Icon - a picture
   textures\FORESKIN\Prompt\prompt_<type>.dds). Source=TgtBadge: a small state picture - your key, a terminal to
   hack, a key-only lock, a lock to pick, pickpocketing, stealing, an empty box (state_*.dds). Use
   ShowWhen=TgtOn & TgtHasIcon / TgtOn & TgtHasBadge. All are white 128 x 128, so Color= tints them.
+  Frames= + Frame= : a flip-book. Texture= has a # where the frame number goes (posture\body_#.dds = body_0.dds,
+  body_1.dds ...), Frames= says how many (2 to 32), Frame= is a formula: the picture round(Frame) shows (held
+  to 0 .. Frames-1). All the pictures load with the HUD and the HUD itself picks one, so an animation driven by
+  an eased channel (PostureAnim) costs nothing while it plays. Not with Source= or Atlas=. Example (9 frames,
+  0 stand, 4 crouch, 8 prone):
+    Texture=posture\body_#.dds
+    Frames=9
+    Frame=PostureAnim * 4
   Weapon pictures are 252 x 96 (a Size of that shape fits them), white, muzzle to the left. Which one is shown:
     1. textures\FORESKIN\Weapon\Right\<EditorID>.dds  - FORESKIN ships one for every weapon of the game and its DLC
                                                       (Tale of Two Wastelands weapons: the optional TTW Weapon Icons file)
@@ -272,6 +283,8 @@ State        StIsSneaking SneakAlert StInCombat StIsAiming StIsInPowerArmor
              SneakLevel (while sneaking: 0 hidden, 1 caution, 2 detected, 3 danger)
              SneakMeter (0 to 3: SneakLevel plus how close the next level is, eased - for a sliding marker)
              SneakValue (the highest detection value an actor has of you, above 0 = seen)
+             Posture (0 standing, 1 crouching, 2 prone - prone needs Enhanced Movement)
+             PostureAnim (0 to 2, follows Posture in about a third of a second per step - for a flip-book)
 Enemy        EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance
              EnemyScreenX EnemyScreenY (pixels, the point above its head - for floating widgets; such a
              widget reads them itself, without Parent)
@@ -321,7 +334,7 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] sections change at once in
   the editor (or with F11 after editing the file).
-- A new widget, a changed Text= / Widget= / Parent= / Count=, HideStock, BaseHeight, Atlas, PipTexture
+- A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame=, HideStock, BaseHeight, Atlas, PipTexture
   and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
 
 
