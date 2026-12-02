@@ -2462,6 +2462,9 @@ static void InitImGui(IDirect3DDevice9 *dev, float height)
 	cfg.FontDataOwnedByAtlas = false;
 	io.Fonts->AddFontFromMemoryTTF((void *)hsf_font_cousine, (int)hsf_font_cousine_len, floorf(17.0f * g_scale), &cfg);
 	ApplyStyle(g_scale);
+	// ScaleAllSizes truncates MouseCursorScale: below 1440 lines (g_scale < 1) it became 0, ImGui's own cursor was not
+	// drawn and the game's cursor (drawn before ImGui) vanished under the editor window (Nexus report, 2026-12-02)
+	ImGui::GetStyle().MouseCursorScale = g_scale < 1.0f ? 1.0f : g_scale;
 	ImGui_ImplDX9_Init(dev);
 	HookResetVtable(dev);
 	QueryPerformanceFrequency(&g_freq);
