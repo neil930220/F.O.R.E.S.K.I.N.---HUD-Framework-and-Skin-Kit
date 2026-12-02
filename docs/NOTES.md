@@ -1103,3 +1103,14 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   path stays 0.8 us. So: something makes tens of thousands of string vars in combat and string work then gets slow for
   every script (cost grows with live strings?). Ar_List 1.9 -> 12.8 us already out of combat in one run.
   Next: BenchIds reads the text of live string ids 11000 .. 80000 (read only) to see whose strings they are.
+- 2026-12-02 20:26 bench with BenchNewId (next string id before / after each part's loop of calls, in one frame):
+  OUT of combat every part leaves the id where it was (all string vars a part makes are freed at once). IN combat
+  (in combat 1, enemy bar 1) the id climbs inside the loop: TextTick +2245 in 19 calls (~118 a call), ChangeTick +2495
+  in 94 (~26), HoldTick +2146 in 181 (~12), FadeTick +1828 in 263 (~7), MarkerTick +644 in 163 (~4); Data, Dx*,
+  StockTick, EnemyB +0. And at the start of each part the id is back at ~7035 (freed by the next frame), while at
+  step 2 a new string got 51921. So: in combat the string vars our UDFs make (GetUIString results, Sv_Construct,
+  slices, $number) are NOT freed when the call ends but later (end of frame?) - tens of thousands pile up within a
+  frame, the 45000 empty strings BenchIds saw. Why combat changes that is unknown (xNVSE temporary-string cleanup
+  tied to some outer script context?). Not a leak that grows over time, but every new string id is slow while / after
+  that (37-40 us vs 1.5). GetUIFloat with a literal path, and Let into an existing string var, stay fast.
+  => Fix on our side: make fewer new strings per frame: TextTick (by far the most), ChangeTick, HoldTick, FadeTick.
