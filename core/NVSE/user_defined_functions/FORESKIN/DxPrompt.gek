@@ -210,9 +210,10 @@ Begin Function {}
 		EndIf
 		SetUIString "HUDMainMenu/_HSF+TgtPrmName" (sHSFNew)
 	EndIf
-	; pictures for Icon widgets (Source=TgtIcon / Source=TgtBadge; textures\FORESKIN\Prompt): the type's picture, and a
-	; badge for its state - you have the key, a terminal to hack, a key-only lock, a lock to pick, pickpocketing,
-	; stealing, an empty box. none.dds (clear) when there is none; TgtHasIcon / TgtHasBadge say so.
+	; pictures for Icon widgets (Source=TgtIcon / Source=TgtBadge; textures\FORESKIN\Prompt): the type's picture -
+	; pickpocketing / stealing take its place (user: one picture for stealing, not a badge beside the type's) - and a
+	; badge for the lock / box - you have the key, a terminal to hack, a key-only lock, a lock to pick, an empty box.
+	; none.dds (clear) when there is none; TgtHasIcon / TgtHasBadge say so.
 	Let sHSFPic := "none"
 	If iHSFT > 0
 		Let aHSFNames := Sv_Split "-|item|book|container|corpse|door|loaddoor|terminal|person|merchant|creature|water|furniture|bed|workbench|reloading|chemistry|cooking|activator|radio|casino|other" "|"
@@ -222,6 +223,11 @@ Begin Function {}
 	If iHSFT > 0
 		Let fHSFLk := GetUIFloat "HUDMainMenu/_HSF+TgtLocked"
 		Let fHSFB2 := GetUIFloat "HUDMainMenu/_HSF+TgtSteal"
+		If Eval (Sv_Find "Pickpocket" sHSFAct) > -1
+			Let sHSFPic := "state_pickpocket"
+		ElseIf fHSFB2 == 1
+			Let sHSFPic := "state_steal"
+		EndIf
 		If fHSFLk == 1
 			Let fHSFLk := GetUIFloat "HUDMainMenu/_HSF+TgtHasKey"
 			If fHSFLk == 1
@@ -235,10 +241,6 @@ Begin Function {}
 					Let sHSFBadge := "state_locked"
 				EndIf
 			EndIf
-		ElseIf Eval (Sv_Find "Pickpocket" sHSFAct) > -1
-			Let sHSFBadge := "state_pickpocket"
-		ElseIf fHSFB2 == 1
-			Let sHSFBadge := "state_steal"
 		Else
 			Let fHSFLk := GetUIFloat "HUDMainMenu/_HSF+TgtEmpty"
 			If fHSFLk == 1

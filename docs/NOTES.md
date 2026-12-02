@@ -1185,3 +1185,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   owned thing under the crosshair while such a type is picked).
 - UNTESTED in game: all of the above. Open: does TgtSteal go 1 on a person while sneaking (pickpocket)? Then OWNED
   shows on the person - the wrong word there (the badge already says pickpocket).
+- 21:49 user (screenshot, Merchant sample + Stealing): "why 2 icons for stealing - just one, replace the bubble".
+  DxPrompt / DxPromptAlt: pickpocketing / stealing now set TgtIcon (state_pickpocket / state_steal in the type
+  picture's place, at the type's TgtIcon position); TgtBadge is only the lock / box state (key, hack, lockpick,
+  locked, empty) - an owned locked door = hand + lockpick badge, an owned empty box = hand + empty badge. OWNED text
+  unchanged. Skin Guide, README 1.1.0 line, Nexus page text, skin comments updated. UNTESTED in game.

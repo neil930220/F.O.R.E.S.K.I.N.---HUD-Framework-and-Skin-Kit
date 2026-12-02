@@ -106,8 +106,9 @@ Icon - a picture
   Source=WpnIcon (instead of Texture): the equipped weapon's picture, changing with the weapon;
   Source=WpnIconFlip is the same picture mirrored (muzzle to the right). Use ShowWhen=WpnIsOut & WpnHasIcon.
   Source=TgtIcon: the picture of the prompt type under the crosshair (door, water, person ...; one per type in
-  textures\FORESKIN\Prompt\prompt_<type>.dds). Source=TgtBadge: a small state picture - your key, a terminal to
-  hack, a key-only lock, a lock to pick, pickpocketing, stealing, an empty box (state_*.dds). Use
+  textures\FORESKIN\Prompt\prompt_<type>.dds); while pickpocketing or stealing it is that picture instead
+  (state_pickpocket / state_steal). Source=TgtBadge: a small state picture for the lock or box - your key, a
+  terminal to hack, a key-only lock, a lock to pick, an empty box (state_*.dds). Use
   ShowWhen=TgtOn & TgtHasIcon / TgtOn & TgtHasBadge. All are white 128 x 128, so Color= tints them.
   Weapon pictures are 252 x 96 (a Size of that shape fits them), white, muzzle to the left. Which one is shown:
     1. textures\FORESKIN\Weapon\Right\<EditorID>.dds  - FORESKIN ships one for every weapon of the game and its DLC
