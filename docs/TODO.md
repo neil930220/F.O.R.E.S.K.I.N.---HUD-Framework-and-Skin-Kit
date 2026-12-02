@@ -23,6 +23,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
 | `chat/prompt-owned` | TESTED OK by the user 2026-12-02 22:36, NOT merged (fast-forward of main: user's terminal) - OWNED only on types that can be stolen and never while pickpocketing (TgtPickpocket), steal / pickpocket picture replaces the type picture and turns red, TgtBadge = lock / box only, editor DLL 38fcd13044aeba1e (Stealing grey on never-stolen types, Pickpocket sample). All deployed. Not in the packaged 1.1.0 zips |
 | `chat/foreign-hud` | TESTED OK by the user 2026-12-03 00:09 (B42 Inspect text moved in game), NOT merged (fast-forward of main: user's terminal) - [Foreign.<name>]: move / hide other mods' HUD parts (B42 Inspect ...), Foreign.gek + ForeignTick.gek, Loader call, editor page "Other mods' HUD" (DLL ec37e499d6d542d7), Skin Guide section 11 (old 11-13 -> 12-14). Changelog line for the next release: "New: move or hide HUD parts that other mods add ([Foreign.<name>], editor page Other mods' HUD) - e.g. B42 Inspect's text." |
+| `chat/ashcrow-fixes` | DEPLOYED 2026-12-03 00:16, UNTESTED, NOT merged - three bugs from Ashcrow22's Nexus post (2026-12-02): white box as weapon icon while unarmed (EFT Immersive=0), editor cursor gone over the editor window below 1440p, ammo name only in the editor. Editor DLL 7297392dab35b991 (main source + cursor line). See the section below. Changelog line: "Fixed: white box as weapon icon with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo." Not in the packaged 1.1.0 zips |
 | `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
 | older `chat/*` | merged |
 
@@ -35,7 +36,8 @@ Git merge does not work in the sandbox (lock files, no unlink): merge file by fi
 
 ## Next steps, in order
 Done 2026-12-02: main fast-forwarded to chat/prompt-types; sneak-gauge / eft-needs tested by the user and merged.
-1. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file).
+1. Answer Ashcrow22 on Nexus: MUX-style weapon icons are in 1.0.1 (vanilla + DLC; TTW as optional file). Their 2026-12-02
+   bug post (3 bugs) -> `chat/ashcrow-fixes`; ask them for skin (EFT?) and resolution (1080p?) to confirm.
 2. Check the Vanilla skin's per-type prompt layouts in game (converted from the EFT ones).
 3. Decide with the user: merge `chat/preview-tool` or leave it (ask its chat for status first).
 4. Prompt roadmap step 2 leftovers (compare with equipped, container loot preview) / the loot menu (below).
@@ -158,6 +160,27 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
 - Separator: SepHide=1, SepTexture, colour @Bone in EFT; weapons with a DAM row (one separator only — probe found
   info_seperator:0 only, for items).
 - `_HSF+PrmLaySyFix` (-35) was measured at 2560x1440 — check another resolution.
+
+## chat/ashcrow-fixes (deployed 2026-12-03 00:16, UNTESTED)
+Ashcrow22 (Nexus, 2026-12-02, Chinese): 1) unarmed -> weapon icon is a white rectangle; 2) F11 editor: the mouse vanishes
+over the editor window ("under the menu's layer"); 3) the ammo name only shows while the editor is open. The user never
+saw any of them (1440p, always armed, tested the ammo name with Match ammo).
+1. `_HSF+WpnIcon` / `WpnIconFlip` started as `FORESKIN\white.dds` and DxWpnIcon only set WpnHasIcon 0 when there is no
+   picture. The EFT [WeaponIcon] has Immersive=0 (ShowWhen ignored) -> no weapon since the game started = white 189x72 box;
+   after holstering / unequipping it kept the last weapon. Fix: start value and "no picture" = `FORESKIN\Prompt\none.dds`
+   (DxWpnIcon + DxWpnIconAlt). User chose: unarmed shows nothing (no HandToHand picture).
+2. ImGui 1.91.9 `ScaleAllSizes` does `MouseCursorScale = ImTrunc(MouseCursorScale * scale)`; g_scale = height / 1440, so
+   1080p (0.75) -> 0: ImGui's software cursor (io.MouseDrawCursor) was not drawn, and the game's cursor is drawn before
+   ImGui (under the window). Fix: InitImGui sets MouseCursorScale = max(1, g_scale) after ApplyStyle. DLL 7297392dab35b991.
+3. {AmmoName} read `HUDMainMenu/AmmoTypeLabel/string`; the game fills it only while another ammo than the weapon's first
+   one is loaded (Stewie's ini: "if an alternate ammo type is equipped"), so with normal ammo only the editor sample showed.
+   Fix: new data part DxAmmo.gek (DataStart list) writes `_HSF+AmmoName` = Sv_Construct "%n" GetPlayerCurrentAmmo, only when
+   the ammo ref (AuxVar *HSFAmmoRef) or the preview flag (_HSF+SysAmmoPv) changes; "5.56mm" in the editor preview with no
+   ammo; Text.gek takes AmmoName from the framework-text list (like TgtName). Uses the ammo's FULL name - with Stewie's
+   [Ammo Label] bUsePipboyName=1 the game's label showed the short name; there is no script command for the short name.
+To test: EFT skin, unarmed save, restart + load (no white box); resolution 1920x1080 + F11 (cursor over the window);
+a weapon with its first ammo (name shows; FORESKIN.log "data: ammo name [...]"), swap ammo (name changes).
+Not done: the 1.1.0 zips (packaged before this) do not have these fixes.
 
 ## Weapon icons (released in 1.0.1)
 - User tested the icons in game: works. Vanilla skin ships [WpnIcon] Enabled=1; EFT skin [WeaponIcon] above the ammo

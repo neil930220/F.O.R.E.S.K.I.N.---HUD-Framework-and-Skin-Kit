@@ -55,6 +55,10 @@ Begin Function {}
 			SetUIString "HUDMainMenu/_HSF+WpnIconFlip" (sHSFFlip)
 			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 1
 		Else
+			; no picture (no weapon out, or none for it): a clear one, so a widget shown always (Immersive=0) shows
+			; nothing instead of the last weapon or the channel's start value
+			SetUIString "HUDMainMenu/_HSF+WpnIcon" "FORESKIN\Prompt\none.dds"
+			SetUIString "HUDMainMenu/_HSF+WpnIconFlip" "FORESKIN\Prompt\none.dds"
 			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 0
 		EndIf
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by type, Alt) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic

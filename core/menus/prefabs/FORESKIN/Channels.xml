@@ -68,6 +68,7 @@
 <_HSF+TgtAction></_HSF+TgtAction>
 <_HSF+TgtKey></_HSF+TgtKey>
 <_HSF+TgtLockText></_HSF+TgtLockText>
+<_HSF+AmmoName></_HSF+AmmoName>
 <_HSF+XPIsActive> 0 </_HSF+XPIsActive>
 <_HSF+XPAlpha> 0 </_HSF+XPAlpha>
 <_HSF+XPRatio> 0 </_HSF+XPRatio>
@@ -88,6 +89,7 @@
 <_HSF+SysPrmSig> -1 </_HSF+SysPrmSig>
 <_HSF+SysPrmN> 0 </_HSF+SysPrmN>
 <_HSF+SysWpnPv> -1 </_HSF+SysWpnPv>
+<_HSF+SysAmmoPv> -1 </_HSF+SysAmmoPv>
 <_HSF+SysStkSig> -1 </_HSF+SysStkSig>
 <_HSF+SysStkN> 0 </_HSF+SysStkN>
 <_HSF+SysSnkF> 0 </_HSF+SysSnkF>
@@ -236,8 +238,8 @@
 <_HSF+WpnCnd> 0 </_HSF+WpnCnd>
 <_HSF+WpnCndRatio> 0 </_HSF+WpnCndRatio>
 <_HSF+WpnHasIcon> 0 </_HSF+WpnHasIcon>
-<_HSF+WpnIcon>FORESKIN\white.dds</_HSF+WpnIcon>
-<_HSF+WpnIconFlip>FORESKIN\white.dds</_HSF+WpnIconFlip>
+<_HSF+WpnIcon>FORESKIN\Prompt\none.dds</_HSF+WpnIcon>
+<_HSF+WpnIconFlip>FORESKIN\Prompt\none.dds</_HSF+WpnIconFlip>
 <_HSF+WpnIconId>|</_HSF+WpnIconId>
 <_HSF+HcIsActive> 0 </_HSF+HcIsActive>
 <_HSF+HcWater> 0 </_HSF+HcWater>
