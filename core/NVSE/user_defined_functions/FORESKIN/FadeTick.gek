@@ -22,14 +22,20 @@ Begin Function {}
 	If fHSFN < 1
 		Return
 	EndIf
-	Let fHSFNow := GetTimePlayed 0
-	Let fHSFDt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dt"
-	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dt" fHSFNow
-	Let fHSFDt := fHSFNow - fHSFDt
-	If fHSFDt < 0 || fHSFDt > 100
-		Let fHSFDt := 16
+	; from _ds on: 0, or the first slot the generated zGenFade (Gen.gek) does not cover - then zGenFade has taken the
+	; frame time already (_dd)
+	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ds"
+	If iHSFI > 0
+		Let fHSFDt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dd"
+	Else
+		Let fHSFNow := GetTimePlayed 0
+		Let fHSFDt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dt"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dt" fHSFNow
+		Let fHSFDt := fHSFNow - fHSFDt
+		If fHSFDt < 0 || fHSFDt > 100
+			Let fHSFDt := 16
+		EndIf
 	EndIf
-	Let iHSFI := 0
 	While iHSFI < fHSFN
 		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFI)
 		Let iHSFLen := Sv_Length sHSFName

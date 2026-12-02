@@ -1,0 +1,169 @@
+Begin Function { iHSFKind, sHSFPre, sHSFDir }
+
+	String_Var sHSFQ
+	String_Var sHSFNL
+	String_Var sHSFKn
+	String_Var sHSFRg
+	String_Var sHSFNm
+	String_Var sHSFX
+	String_Var sHSFP1
+	String_Var sHSFBlk
+	String_Var sHSFF
+	String_Var sHSFHead
+	String_Var sHSFR
+	String_Var sHSFPar
+	Ref rHSFFn
+	Int iHSFN
+	Int iHSFK
+	Int iHSFChunks
+	Int iHSFIn
+	Int iHSFOk
+	Int iHSFC
+
+	; HSF GenReg (Gen.gek): writes zGen<Kind>0.gek, zGen<Kind>1.gek .. (8 widgets each) and the driver zGen<Kind>.gek for
+	; one registry - 1 HideDelay (HSFReg _h, as HoldTick), 2 fades (_d, as FadeTick), 3 show-when-changes (_g, as
+	; ChangeTick) - with every tile path written out, so they make no new strings a frame. The driver calls the generic
+	; script for slots added later (the editor adds _h / _d slots while the game runs; it starts at _hs / _ds / _gs).
+	; Returns how many slots it covers (0 = nothing usable, the generic script stays).
+	Let sHSFQ := Sv_Construct "%q"
+	Let sHSFNL := Sv_Construct "%r"
+	Let sHSFR := sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/"
+	If iHSFKind == 1
+		Let sHSFKn := "Hold"
+		Let sHSFRg := "_h"
+		Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fC" + sHSFNL + "Float fD" + sHSFNL + "Float fE" + sHSFNL + "Float fT" + sHSFNL + "Float fP" + sHSFNL
+		Let sHSFHead += "Float fNow" + sHSFNL + "Let fNow := GetTimePlayed 0" + sHSFNL
+	ElseIf iHSFKind == 2
+		Let sHSFKn := "Fade"
+		Let sHSFRg := "_d"
+		Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fF" + sHSFNL + "Float fZ" + sHSFNL + "Float fT" + sHSFNL + "Float fW" + sHSFNL + "Float fDt" + sHSFNL
+		Let sHSFHead += "Let fDt := GetUIFloat " + sHSFR + "_dd" + sHSFQ + sHSFNL
+	Else
+		Let sHSFKn := "Change"
+		Let sHSFRg := "_g"
+		Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fG" + sHSFNL + "Float fR" + sHSFNL + "Float fV" + sHSFNL + "Float fP" + sHSFNL + "Float fT" + sHSFNL
+		Let sHSFHead += "Float fNow" + sHSFNL + "Let fNow := GetTimePlayed 0" + sHSFNL
+	EndIf
+	Let iHSFN := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFRg + "n")
+	Let iHSFOk := 0
+	If iHSFN > 0
+		Let iHSFOk := 1
+	EndIf
+
+	Let iHSFChunks := 0
+	Let iHSFK := 0
+	While iHSFK < iHSFN
+		Let iHSFIn := iHSFK % 8
+		If iHSFIn == 0
+			Let sHSFF := sHSFDir + "zGen" + sHSFKn + $iHSFChunks + ".gek"
+			WriteStringToFile (sHSFF) 0 "%z" sHSFHead
+		EndIf
+		Let sHSFNm := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFRg + $iHSFK)
+		Let sHSFBlk := ""
+		If Eval (Sv_Length sHSFNm) > 1
+			Let sHSFNm := sHSFNm[1:-1]
+			Let sHSFX := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFNm
+			Let sHSFP1 := sHSFQ + sHSFX
+			If iHSFKind == 1
+				Let sHSFBlk += "Let fC := GetUIFloat " + sHSFP1 + "/_xc" + sHSFQ + sHSFNL + "If fC == 1" + sHSFNL
+				Let sHSFBlk += "Let fC := GetUIFloat " + sHSFP1 + "/_vc" + sHSFQ + sHSFNL + "Let fE := 0" + sHSFNL + "If fC != 0" + sHSFNL
+				Let sHSFBlk += "Let fD := GetUIFloat " + sHSFP1 + "/_hd" + sHSFQ + sHSFNL + "Let fT := fNow + fD" + sHSFNL
+				Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_ht" + sHSFQ + " fT" + sHSFNL + "Let fE := 1" + sHSFNL + "Else" + sHSFNL
+				Let sHSFBlk += "Let fT := GetUIFloat " + sHSFP1 + "/_ht" + sHSFQ + sHSFNL + "If fNow < fT" + sHSFNL + "Let fE := 1" + sHSFNL
+				Let sHSFBlk += "EndIf" + sHSFNL + "EndIf" + sHSFNL
+				Let sHSFPar := GetUIString (sHSFX + "/_hp")
+				If Eval (Sv_Length sHSFPar) > 1
+					Let sHSFPar := sHSFPar[1:-1]
+					Let sHSFBlk += "If fE == 1" + sHSFNL + "Let fP := GetUIFloat " + sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFPar + "/visible" + sHSFQ + sHSFNL
+					Let sHSFBlk += "If fP == 0" + sHSFNL + "Let fE := 0" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+				EndIf
+				Let sHSFBlk += "Let fP := GetUIFloat " + sHSFP1 + "/_ve" + sHSFQ + sHSFNL + "If fP != fE" + sHSFNL
+				Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_ve" + sHSFQ + " fE" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+			ElseIf iHSFKind == 2
+				Let iHSFC := GetUIFloat (sHSFX + "/_fc")
+				If iHSFC >= 0
+					Let sHSFPar := sHSFQ + "HUDMainMenu/_HSF+Fade" + $iHSFC + sHSFQ
+					Let sHSFBlk += "Let fF := GetUIFloat " + sHSFPar + sHSFNL + "Let fZ := GetUIFloat " + sHSFP1 + "/_fz" + sHSFQ + sHSFNL
+					Let sHSFBlk += "Let fT := fF" + sHSFNL + "Let fW := GetUIFloat " + sHSFP1 + "/_vw" + sHSFQ + sHSFNL
+					Let sHSFBlk += "If fZ == 0" + sHSFNL + "Let fT := 0" + sHSFNL + "If fW != 0" + sHSFNL + "Let fT := 1" + sHSFNL + "EndIf" + sHSFNL + "Else" + sHSFNL
+					Let sHSFBlk += "If fW != 0" + sHSFNL + "If fF < 1" + sHSFNL + "Let fZ := GetUIFloat " + sHSFP1 + "/_fi" + sHSFQ + sHSFNL
+					Let sHSFBlk += "If fZ <= 0" + sHSFNL + "Let fT := 1" + sHSFNL + "Else" + sHSFNL + "Let fT := fF + fDt / fZ" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+					Let sHSFBlk += "ElseIf fF > 0" + sHSFNL + "Let fZ := GetUIFloat " + sHSFP1 + "/_fo" + sHSFQ + sHSFNL
+					Let sHSFBlk += "If fZ <= 0" + sHSFNL + "Let fT := 0" + sHSFNL + "Else" + sHSFNL + "Let fT := fF - fDt / fZ" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+					Let sHSFBlk += "If fT > 1" + sHSFNL + "Let fT := 1" + sHSFNL + "ElseIf fT < 0" + sHSFNL + "Let fT := 0" + sHSFNL + "EndIf" + sHSFNL
+					Let sHSFBlk += "If fT != fF" + sHSFNL + "SetUIFloat " + sHSFPar + " fT" + sHSFNL + "EndIf" + sHSFNL
+				EndIf
+			Else
+				Let sHSFBlk += "Let fG := GetUIFloat " + sHSFP1 + "/_xg0" + sHSFQ + sHSFNL + "If fG != 0" + sHSFNL
+				Let sHSFBlk += "Let fR := GetUIFloat " + sHSFP1 + "/_vr" + sHSFQ + sHSFNL + "Let fG := GetUIFloat " + sHSFP1 + "/_vh" + sHSFQ + sHSFNL
+				Let sHSFBlk += "If fG == 1" + sHSFNL + "Let fV := GetUIFloat " + sHSFP1 + "/_vv" + sHSFQ + sHSFNL + "Let fP := GetUIFloat " + sHSFP1 + "/_vp" + sHSFQ + sHSFNL
+				Let sHSFBlk += "If fV != fP" + sHSFNL + "SetUIFloat " + sHSFP1 + "/_vp" + sHSFQ + " fV" + sHSFNL + "If fP != -999" + sHSFNL
+				Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_vt" + sHSFQ + " fNow" + sHSFNL + "If fR == 0" + sHSFNL
+				Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_vr" + sHSFQ + " 1" + sHSFNL + "Let fR := 1" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+				Let sHSFBlk += "If fR == 1" + sHSFNL + "Let fT := GetUIFloat " + sHSFP1 + "/_vt" + sHSFQ + sHSFNL + "Let fG := GetUIFloat " + sHSFP1 + "/_xf0" + sHSFQ + sHSFNL
+				Let sHSFBlk += "Let fG := fG * 1000" + sHSFNL + "If fNow - fT > fG" + sHSFNL + "SetUIFloat " + sHSFP1 + "/_vr" + sHSFQ + " 0" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+			EndIf
+		EndIf
+		If Eval (Sv_Length sHSFBlk) > 0
+			WriteStringToFile (sHSFF) 1 "%z" sHSFBlk
+		EndIf
+		If iHSFIn == 7 || iHSFK == iHSFN - 1
+			WriteStringToFile (sHSFF) 1 "End"
+			Let iHSFChunks += 1
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	; every part must compile, else the generic script keeps the whole registry
+	Let iHSFK := 0
+	While iHSFK < iHSFChunks
+		Let iHSFC := 0
+		rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + $iHSFK + ".gek")
+		If Eval IsFormValid rHSFFn
+			Let iHSFC := 1
+		EndIf
+		If iHSFC == 0
+			Let iHSFOk := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z%g.gek did not compile - see nvse.log" sHSFKn iHSFK
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	; the driver: the parts, then the generic script for slots added after this
+	If iHSFOk == 1
+		Let sHSFF := sHSFDir + "zGen" + sHSFKn + ".gek"
+		Let sHSFBlk := "Begin Function {}" + sHSFNL + "Ref rC" + sHSFNL + "Float fN" + sHSFNL
+		If iHSFKind == 2
+			Let sHSFBlk += "Float fNow" + sHSFNL + "Float fDt" + sHSFNL + "Let fNow := GetTimePlayed 0" + sHSFNL + "Let fDt := GetUIFloat " + sHSFR + "_dt" + sHSFQ + sHSFNL
+			Let sHSFBlk += "SetUIFloat " + sHSFR + "_dt" + sHSFQ + " fNow" + sHSFNL + "Let fDt := fNow - fDt" + sHSFNL + "If fDt < 0 || fDt > 100" + sHSFNL
+			Let sHSFBlk += "Let fDt := 16" + sHSFNL + "EndIf" + sHSFNL + "SetUIFloat " + sHSFR + "_dd" + sHSFQ + " fDt" + sHSFNL
+		EndIf
+		Let iHSFK := 0
+		While iHSFK < iHSFChunks
+			Let sHSFBlk += "rC = CompileScript " + sHSFQ + sHSFPre + "zGen" + sHSFKn + $iHSFK + ".gek" + sHSFQ + sHSFNL + "Call rC" + sHSFNL
+			Let iHSFK += 1
+		Loop
+		Let sHSFBlk += "Let fN := GetUIFloat " + sHSFR + sHSFRg + "n" + sHSFQ + sHSFNL + "If fN > " + $iHSFN + sHSFNL
+		Let sHSFBlk += "rC = CompileScript " + sHSFQ + "FORESKIN\" + sHSFKn + "Tick.gek" + sHSFQ + sHSFNL + "Call rC" + sHSFNL + "EndIf" + sHSFNL
+		WriteStringToFile (sHSFF) 0 "%z" sHSFBlk
+		WriteStringToFile (sHSFF) 1 "End"
+		rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek")
+		Let iHSFC := 0
+		If Eval IsFormValid rHSFFn
+			Let iHSFC := 1
+		EndIf
+		If iHSFC == 0
+			Let iHSFOk := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z.gek did not compile - see nvse.log" sHSFKn
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		SetFunctionValue iHSFN
+	Else
+		SetFunctionValue 0
+	EndIf
+	Sv_Destruct sHSFQ, sHSFNL, sHSFKn, sHSFRg, sHSFNm, sHSFX, sHSFP1, sHSFBlk, sHSFF
+	Sv_Destruct sHSFHead, sHSFR, sHSFPar
+
+End

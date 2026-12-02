@@ -68,6 +68,9 @@ Begin Function {}
 		Let iHSFLen += 1
 	Loop
 	; Debug Bench=1 (Bench.gek): on, step, start time, frames counted, average frame ms, sum per frame, empty call ms
+	; generated tick scripts (Gen.gek): compile prefix _gp, in use _gt / _gh / _gf / _gc (text, hold, fade, change), where the
+	; generic scripts start (_hs, _ds, _gs) or skip the texts (_ts), the frame time for faders (_dd)
+	sHSFType += Sv_Construct "<_gp>.</_gp><_gt>0</_gt><_gh>0</_gh><_gf>0</_gf><_gc>0</_gc><_hs>0</_hs><_ds>0</_ds><_gs>0</_gs><_ts>0</_ts><_dd>16</_dd>"
 	sHSFType += Sv_Construct "<_bon>0</_bon><_bs>0</_bs><_bt>0</_bt><_bf>0</_bf><_bfa>0</_bfa><_bsum>0</_bsum><_bnop>0</_bnop>"
 	sHSFType += Sv_Construct "<_mk>.</_mk><_mu>0</_mu><_mq>0</_mq><_qo>0</_qo><_ql>0</_ql><_f0>.</_f0><_f1>.</_f1><_f2>.</_f2><_f3>.</_f3><_f4>.</_f4><_f5>.</_f5><_f6>.</_f6><_f7>.</_f7></rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
@@ -327,6 +330,14 @@ Begin Function {}
 		Call rHSFTickFn
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StockStyle.gek did not compile - the stock HUD parts keep the game's look"
+	EndIf
+
+	; tick scripts written for this skin with fixed paths (few new strings a frame - see Gen.gek), unless Debug NoGen=1
+	rHSFTickFn = CompileScript "FORESKIN\Gen.gek"
+	If Eval IsFormValid rHSFTickFn
+		Call rHSFTickFn iHSFKeep
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Gen.gek did not compile - the generic tick scripts run"
 	EndIf
 
 	Let fHSFT1 := GetTimePlayed 0

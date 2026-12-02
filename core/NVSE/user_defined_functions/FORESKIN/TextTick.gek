@@ -31,6 +31,11 @@ Begin Function {}
 		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
 	EndIf
 	Let fHSFCount := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
+	; _ts 1: the generated zGenText (Gen.gek) keeps the texts - only the FitTo part below runs here
+	Let fHSFVal := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ts"
+	If fHSFVal == 1
+		Let fHSFCount := 0
+	EndIf
 	Let iHSFI := 0
 	While iHSFI < fHSFCount
 		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/_t" + $iHSFI)

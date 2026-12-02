@@ -1,0 +1,169 @@
+Begin Function { iHSFKeep }
+
+	String_Var sHSFPre
+	String_Var sHSFDir
+	String_Var sHSFF
+	String_Var sHSFX
+	String_Var sHSFKn
+	String_Var sHSFT
+	String_Var sHSFS
+	String_Var sHSFDbg
+	Ref rHSFFn
+	Ref rHSFOld
+	Float fHSFTok
+	Float fHSFV
+	Float fHSFOff
+	Int iHSFK
+	Int iHSFLoc
+	Int iHSFN
+	Int iHSFEvery
+
+	; HSF Gen (Loader.gek, at every load): tick scripts written for this skin. TextTick, HoldTick, FadeTick and ChangeTick
+	; build a tile path for every widget every frame (GetUIString, slices, $number). In combat xNVSE frees such strings
+	; late, tens of thousands pile up and every new string gets slow (NOTES 2026-12-02 chat/perf). The generated
+	; zGen*.gek have every path written out, so a frame makes almost no new strings. Written once per game session when
+	; the HUD is built (iHSFKeep 0), later loads only register them again. Debug NoGen=1: the generic scripts run.
+	; Where: Config\FORESKIN\Generated (CompileScript "..\..\Config\...") or, if CompileScript cannot read a new file
+	; there, the FORESKIN script folder. A check script holding this session's number tells whether it read the new file.
+	Let fHSFOff := GetINIFloat "Debug:NoGen" "FORESKIN/FORESKIN"
+	If fHSFOff == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: off (Debug NoGen) - the generic tick scripts run"
+		Return
+	EndIf
+
+	If iHSFKeep == 0
+		Let fHSFTok := GetTimePlayed 0
+		Let fHSFTok := Floor fHSFTok
+		Let fHSFTok += 7
+		Let iHSFLoc := 0
+		Let iHSFK := 1
+		While iHSFK <= 2
+			If iHSFK == 1
+				Let sHSFDir := "Data/Config/FORESKIN/Generated/"
+				Let sHSFPre := "..\..\Config\FORESKIN\Generated\"
+			Else
+				Let sHSFDir := "Data/NVSE/user_defined_functions/FORESKIN/"
+				Let sHSFPre := "FORESKIN\"
+			EndIf
+			Let sHSFF := sHSFDir + "zGenCheck.gek"
+			WriteStringToFile (sHSFF) 0 "Begin Function {}"
+			WriteStringToFile (sHSFF) 1 "SetFunctionValue %.0f" fHSFTok
+			WriteStringToFile (sHSFF) 1 "End"
+			Let fHSFV := 0
+			rHSFFn = CompileScript (sHSFPre + "zGenCheck.gek")
+			If Eval IsFormValid rHSFFn
+				Let fHSFV := Call rHSFFn
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: place %g (%z) - the check script gave %.0f, this session wrote %.0f" iHSFK sHSFDir fHSFV fHSFTok
+			If fHSFV == fHSFTok
+				Let iHSFLoc := iHSFK
+				Let iHSFK := 3
+			Else
+				Let iHSFK += 1
+			EndIf
+		Loop
+		If iHSFLoc == 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: CompileScript reads no new file in either place - the generic tick scripts run"
+		Else
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gp" ("|" + sHSFPre)
+			Let fHSFV := GetTimePlayed 0
+			rHSFFn = CompileScript "FORESKIN\GenTxt.gek"
+			Let iHSFN := 0
+			If Eval IsFormValid rHSFFn
+				Let iHSFN := Call rHSFFn sHSFPre sHSFDir
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: GenTxt.gek did not compile"
+			EndIf
+			If iHSFN > 0
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gt" 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ts" 1
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenText covers %g texts (0 = TextTick keeps them)" iHSFN
+			rHSFFn = CompileScript "FORESKIN\GenReg.gek"
+			If Eval IsFormValid rHSFFn
+				Let iHSFN := Call rHSFFn 1 sHSFPre sHSFDir
+				If iHSFN > 0
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gh" 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hs" iHSFN
+				EndIf
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenHold covers %g hide delays" iHSFN
+				Let iHSFN := Call rHSFFn 2 sHSFPre sHSFDir
+				If iHSFN > 0
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gf" 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ds" iHSFN
+				EndIf
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenFade covers %g faders" iHSFN
+				Let iHSFN := Call rHSFFn 3 sHSFPre sHSFDir
+				If iHSFN > 0
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gc" 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gs" iHSFN
+				EndIf
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenChange covers %g show-when-changes" iHSFN
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: GenReg.gek did not compile"
+			EndIf
+			Let fHSFV := (GetTimePlayed 0) - fHSFV
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: written in %.0f ms" fHSFV
+		EndIf
+	EndIf
+
+	; every load: the generated driver takes the main-loop slot of the generic script (Loader registered that one)
+	Let sHSFX := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gp"
+	If Eval (Sv_Length sHSFX) > 1
+		Let sHSFPre := sHSFX[1:-1]
+		Let iHSFK := 1
+		While iHSFK <= 4
+			If iHSFK == 1
+				Let sHSFKn := "Text"
+				Let sHSFT := "_gt"
+				Let sHSFS := "_ts"
+				Let sHSFDbg := "Debug:NoText"
+				Let iHSFEvery := 6
+			ElseIf iHSFK == 2
+				Let sHSFKn := "Hold"
+				Let sHSFT := "_gh"
+				Let sHSFS := "_hs"
+				Let sHSFDbg := "Debug:NoHold"
+				Let iHSFEvery := 1
+			ElseIf iHSFK == 3
+				Let sHSFKn := "Fade"
+				Let sHSFT := "_gf"
+				Let sHSFS := "_ds"
+				Let sHSFDbg := "Debug:NoFade"
+				Let iHSFEvery := 1
+			Else
+				Let sHSFKn := "Change"
+				Let sHSFT := "_gc"
+				Let sHSFS := "_gs"
+				Let sHSFDbg := "Debug:NoChange"
+				Let iHSFEvery := 1
+			EndIf
+			Let fHSFV := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFT)
+			Let fHSFOff := GetINIFloat (sHSFDbg) "FORESKIN/FORESKIN"
+			If fHSFV == 1 && fHSFOff != 1
+				rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek")
+				Let iHSFN := 0
+				If Eval IsFormValid rHSFFn
+					Let iHSFN := 1
+				EndIf
+				If iHSFN == 1
+					rHSFOld = CompileScript ("FORESKIN\" + sHSFKn + "Tick.gek")
+					If Eval IsFormValid rHSFOld
+						SetGameMainLoopCallback rHSFOld 0
+					EndIf
+					SetGameMainLoopCallback rHSFFn 1 iHSFEvery 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z runs instead of %zTick" sHSFKn sHSFKn
+				Else
+					; cannot be compiled any more: the generic script does all of it again
+					SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFT) 0
+					SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFS) 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z.gek did not compile at this load - %zTick runs" sHSFKn sHSFKn
+				EndIf
+			EndIf
+			Let iHSFK += 1
+		Loop
+	EndIf
+
+	Sv_Destruct sHSFPre, sHSFDir, sHSFF, sHSFX, sHSFKn, sHSFT, sHSFS, sHSFDbg
+
+End

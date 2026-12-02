@@ -1,0 +1,231 @@
+Begin Function { sHSFPre, sHSFDir }
+
+	String_Var sHSFQ
+	String_Var sHSFNL
+	String_Var sHSFNm
+	String_Var sHSFX
+	String_Var sHSFP1
+	String_Var sHSFBlk
+	String_Var sHSFF
+	String_Var sHSFHead
+	String_Var sHSFS
+	String_Var sHSFSrc
+	String_Var sHSFCh
+	String_Var sHSFSmp
+	String_Var sHSFFv
+	String_Var sHSFSv
+	String_Var sHSFAB
+	String_Var sHSFFmt
+	String_Var sHSFBA
+	String_Var sHSFBB
+	Ref rHSFFn
+	Float fHSFV
+	Int iHSFN
+	Int iHSFK
+	Int iHSFChunks
+	Int iHSFIn
+	Int iHSFOk
+	Int iHSFC
+	Int iHSFH
+	Int iHSFHoles
+	Int iHSFDec
+
+	; HSF GenTxt (Gen.gek): writes zGenText0.gek, zGenText1.gek .. (6 texts each) and the driver zGenText.gek - TextTick
+	; for the texts of this skin with every path written out. A {Channel} number is read as a number and compared with
+	; the last one (_la / _lb on the widget): only when it changed is the string built (segments read from _sa / _sb / _sc
+	; then) and written if it differs from T/string. A game string source ({AmmoName} ...) is read every time. The
+	; driver then calls TextTick for the FitTo part only (HSFReg _ts 1). Returns how many texts it covers (0 = none).
+	Let sHSFQ := Sv_Construct "%q"
+	Let sHSFNL := Sv_Construct "%r"
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
+	Let iHSFOk := 0
+	If iHSFN > 0
+		Let iHSFOk := 1
+	EndIf
+	Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fA" + sHSFNL + "Float fB" + sHSFNL + "Float fL" + sHSFNL + "Float fV" + sHSFNL + "Float fPv" + sHSFNL + "Int iCh" + sHSFNL
+	Let sHSFHead += "String_Var sA" + sHSFNL + "String_Var sZ" + sHSFNL + "String_Var sO" + sHSFNL + "String_Var sT" + sHSFNL
+	Let sHSFHead += "Let fPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysIsEditing" + sHSFQ + sHSFNL + "If fPv == 1" + sHSFNL
+	Let sHSFHead += "Let fPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysShowAll" + sHSFQ + sHSFNL + "EndIf" + sHSFNL
+
+	Let iHSFChunks := 0
+	Let iHSFK := 0
+	While iHSFK < iHSFN
+		Let iHSFIn := iHSFK % 6
+		If iHSFIn == 0
+			Let sHSFF := sHSFDir + "zGenText" + $iHSFChunks + ".gek"
+			WriteStringToFile (sHSFF) 0 "%z" sHSFHead
+		EndIf
+		Let sHSFNm := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/_t" + $iHSFK)
+		Let sHSFBlk := ""
+		If Eval (Sv_Length sHSFNm) > 1
+			Let sHSFNm := sHSFNm[1:-1]
+			Let sHSFX := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFNm
+			Let sHSFP1 := sHSFQ + sHSFX
+			Let iHSFHoles := GetUIFloat (sHSFX + "/_n")
+			If iHSFHoles > 2
+				Let iHSFHoles := 2
+			EndIf
+			Let sHSFBlk := "Let iCh := 0" + sHSFNL
+			Let sHSFBA := ""
+			Let sHSFBB := ""
+			; per hole: read the value (before the build), and the piece of the build that adds it
+			Let iHSFH := 0
+			While iHSFH < iHSFHoles
+				If iHSFH == 0
+					Let sHSFAB := "a"
+					Let sHSFFv := "fA"
+					Let sHSFSv := "sA"
+				Else
+					Let sHSFAB := "b"
+					Let sHSFFv := "fB"
+					Let sHSFSv := "sZ"
+				EndIf
+				Let sHSFCh := GetUIString (sHSFX + "/_c" + sHSFAB)
+				If Eval (Sv_Length sHSFCh) > 1
+					Let sHSFCh := sHSFCh[1:-1]
+				Else
+					Let sHSFCh := ""
+				EndIf
+				Let sHSFSrc := GetUIString (sHSFX + "/_p" + sHSFAB)
+				If Eval (Sv_Length sHSFSrc) > 1
+					Let sHSFSrc := sHSFSrc[1:-1]
+				Else
+					Let sHSFSrc := ""
+				EndIf
+				Let iHSFDec := GetUIFloat (sHSFX + "/_d" + sHSFAB)
+				If Eval (Sv_Length sHSFSrc) > 0
+					; a game string: read every time, the editor's sample when it is empty (as TextTick)
+					Let sHSFSmp := ""
+					If Eval (Sv_Find "AmmoTypeLabel" sHSFSrc) > -1
+						Let sHSFSmp := "5.56mm"
+					ElseIf Eval (Sv_Find "radiation_text_value" sHSFSrc) > -1
+						Let sHSFSmp := "+12"
+					ElseIf Eval (Sv_Find "radiation_text" sHSFSrc) > -1
+						Let sHSFSmp := "RADS"
+					ElseIf Eval (Sv_Find "EnemyHealth" sHSFSrc) > -1
+						Let sHSFSmp := "Raider"
+					ElseIf Eval (Sv_Find "XPAmount" sHSFSrc) > -1
+						Let sHSFSmp := "25"
+					ElseIf Eval (Sv_Find "XPLastLevel" sHSFSrc) > -1
+						Let sHSFSmp := "12"
+					ElseIf Eval (Sv_Find "XPNextLevel" sHSFSrc) > -1
+						Let sHSFSmp := "13"
+					ElseIf Eval (Sv_Find "XPLevelUp" sHSFSrc) > -1
+						Let sHSFSmp := "LEVEL UP"
+					ElseIf Eval (Sv_Find "sneak_nif" sHSFSrc) > -1
+						Let sHSFSmp := "[HIDDEN]"
+					EndIf
+					Let sHSFBlk += "Let " + sHSFSv + " := GetUIString " + sHSFQ + sHSFSrc + sHSFQ + sHSFNL
+					If Eval (Sv_Length sHSFSmp) > 0
+						Let sHSFBlk += "If Eval (Sv_Length " + sHSFSv + ") < 1" + sHSFNL + "If fPv == 1" + sHSFNL
+						Let sHSFBlk += "Let " + sHSFSv + " := " + sHSFQ + sHSFSmp + sHSFQ + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+					EndIf
+					Let sHSFBlk += "Let iCh := 1" + sHSFNL
+					Let sHSFS := "Let sO += " + sHSFSv + sHSFNL
+				Else
+					; a number channel: build only when it changed
+					Let sHSFBlk += "Let " + sHSFFv + " := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+" + sHSFCh + sHSFQ + sHSFNL
+					Let sHSFBlk += "Let fL := GetUIFloat " + sHSFP1 + "/_l" + sHSFAB + sHSFQ + sHSFNL + "If " + sHSFFv + " != fL" + sHSFNL
+					Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_l" + sHSFAB + sHSFQ + " " + sHSFFv + sHSFNL + "Let iCh := 1" + sHSFNL + "EndIf" + sHSFNL
+					Let sHSFFmt := "%.0f"
+					If iHSFDec >= 3
+						Let sHSFFmt := "%.3f"
+					ElseIf iHSFDec >= 2
+						Let sHSFFmt := "%.2f"
+					ElseIf iHSFDec >= 1
+						Let sHSFFmt := "%.1f"
+					EndIf
+					Let sHSFS := "Let sO += Sv_Construct " + sHSFQ + sHSFFmt + sHSFQ + " " + sHSFFv + sHSFNL
+				EndIf
+				If iHSFH == 0
+					Let sHSFBA := sHSFS
+				Else
+					Let sHSFBB := sHSFS
+				EndIf
+				Let iHSFH += 1
+			Loop
+			; the build: segment A, value A, segment B, value B, segment C - then write when it differs from T/string
+			Let sHSFBlk += "If iCh == 1" + sHSFNL + "Let sO := " + sHSFQ + sHSFQ + sHSFNL
+			Let sHSFS := GetUIString (sHSFX + "/_sa")
+			If Eval (Sv_Length sHSFS) > 1
+				Let sHSFBlk += "Let sT := GetUIString " + sHSFP1 + "/_sa" + sHSFQ + sHSFNL + "Let sO := sT[1:-1]" + sHSFNL
+			EndIf
+			Let sHSFBlk += sHSFBA
+			Let sHSFS := GetUIString (sHSFX + "/_sb")
+			If Eval (Sv_Length sHSFS) > 1
+				Let sHSFBlk += "Let sT := GetUIString " + sHSFP1 + "/_sb" + sHSFQ + sHSFNL + "Let sO += sT[1:-1]" + sHSFNL
+			EndIf
+			If iHSFHoles > 1
+				Let sHSFBlk += sHSFBB
+				Let sHSFS := GetUIString (sHSFX + "/_sc")
+				If Eval (Sv_Length sHSFS) > 1
+					Let sHSFBlk += "Let sT := GetUIString " + sHSFP1 + "/_sc" + sHSFQ + sHSFNL + "Let sO += sT[1:-1]" + sHSFNL
+				EndIf
+			EndIf
+			Let sHSFBlk += "Let sT := GetUIString " + sHSFP1 + "/T/string" + sHSFQ + sHSFNL + "If Eval sT != sO" + sHSFNL
+			Let sHSFBlk += "SetUIString " + sHSFP1 + "/T/string" + sHSFQ + " sO" + sHSFNL
+			Let fHSFV := GetUIFloat (sHSFX + "/_sh")
+			If fHSFV > 0
+				Let sHSFBlk += "SetUIString " + sHSFP1 + "/S/string" + sHSFQ + " sO" + sHSFNL
+			EndIf
+			Let sHSFBlk += "Let fV := GetUIFloat " + sHSFP1 + "/_xg0" + sHSFQ + sHSFNL + "If fV != 0" + sHSFNL + "Let fV := GetTimePlayed 0" + sHSFNL
+			Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_vt" + sHSFQ + " fV" + sHSFNL + "SetUIFloat " + sHSFP1 + "/_vr" + sHSFQ + " 1" + sHSFNL
+			Let sHSFBlk += "EndIf" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+		EndIf
+		If Eval (Sv_Length sHSFBlk) > 0
+			WriteStringToFile (sHSFF) 1 "%z" sHSFBlk
+		EndIf
+		If iHSFIn == 5 || iHSFK == iHSFN - 1
+			Let sHSFS := "Sv_Destruct sA, sZ, sO, sT" + sHSFNL + "End"
+			WriteStringToFile (sHSFF) 1 "%z" sHSFS
+			Let iHSFChunks += 1
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	Let iHSFK := 0
+	While iHSFK < iHSFChunks
+		Let iHSFC := 0
+		rHSFFn = CompileScript (sHSFPre + "zGenText" + $iHSFK + ".gek")
+		If Eval IsFormValid rHSFFn
+			Let iHSFC := 1
+		EndIf
+		If iHSFC == 0
+			Let iHSFOk := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenText%g.gek did not compile - see nvse.log" iHSFK
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	; the driver: the parts every 6 frames, then TextTick for the FitTo rects (it skips the texts while _ts is 1)
+	If iHSFOk == 1
+		Let sHSFF := sHSFDir + "zGenText.gek"
+		Let sHSFBlk := "Begin Function {}" + sHSFNL + "Ref rC" + sHSFNL + "Float fN" + sHSFNL
+		Let iHSFK := 0
+		While iHSFK < iHSFChunks
+			Let sHSFBlk += "rC = CompileScript " + sHSFQ + sHSFPre + "zGenText" + $iHSFK + ".gek" + sHSFQ + sHSFNL + "Call rC" + sHSFNL
+			Let iHSFK += 1
+		Loop
+		Let sHSFBlk += "Let fN := GetUIFloat " + sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn" + sHSFQ + sHSFNL + "If fN > 0" + sHSFNL
+		Let sHSFBlk += "rC = CompileScript " + sHSFQ + "FORESKIN\TextTick.gek" + sHSFQ + sHSFNL + "Call rC" + sHSFNL + "EndIf" + sHSFNL + "End"
+		WriteStringToFile (sHSFF) 0 "%z" sHSFBlk
+		rHSFFn = CompileScript (sHSFPre + "zGenText.gek")
+		Let iHSFC := 0
+		If Eval IsFormValid rHSFFn
+			Let iHSFC := 1
+		EndIf
+		If iHSFC == 0
+			Let iHSFOk := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenText.gek did not compile - see nvse.log"
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		SetFunctionValue iHSFN
+	Else
+		SetFunctionValue 0
+	EndIf
+	Sv_Destruct sHSFQ, sHSFNL, sHSFNm, sHSFX, sHSFP1, sHSFBlk, sHSFF, sHSFHead, sHSFS
+	Sv_Destruct sHSFSrc, sHSFCh, sHSFSmp, sHSFFv, sHSFSv, sHSFAB, sHSFFmt, sHSFBA, sHSFBB
+
+End

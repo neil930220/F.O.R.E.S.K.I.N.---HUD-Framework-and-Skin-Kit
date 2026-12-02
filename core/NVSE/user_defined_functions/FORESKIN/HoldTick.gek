@@ -18,7 +18,8 @@ Begin Function {}
 		Return
 	EndIf
 	Let fHSFNow := GetTimePlayed 0
-	Let iHSFI := 0
+	; from _hs on: 0, or the first slot the generated zGenHold (Gen.gek) does not cover (added later by the editor)
+	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hs"
 	While iHSFI < fHSFN
 		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_h" + $iHSFI)
 		Let iHSFLen := Sv_Length sHSFName

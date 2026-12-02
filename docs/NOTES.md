@@ -1114,3 +1114,13 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   tied to some outer script context?). Not a leak that grows over time, but every new string id is slow while / after
   that (37-40 us vs 1.5). GetUIFloat with a literal path, and Let into an existing string var, stay fast.
   => Fix on our side: make fewer new strings per frame: TextTick (by far the most), ChangeTick, HoldTick, FadeTick.
+- 2026-12-02 20:30 user chose the big fix: generated tick scripts. Gen.gek (end of Loader, every load) writes, once per
+  game session, zGenText / zGenHold / zGenFade / zGenChange (+ parts zGen<Kind>0.. with 6 texts / 8 widgets each, to
+  keep each compiled script small) with every tile path written out (GenTxt.gek, GenReg.gek), then swaps the main-loop
+  callback from the generic script to the generated driver. Texts: a {Channel} number is compared with _la / _lb (new
+  traits on Text widgets, start -99999) and the string is built only when it changed; game strings are read every time.
+  Generic scripts got start indexes (HSFReg _hs / _ds / _gs; FadeTick takes _dd as frame time then) for slots the
+  editor adds while the game runs, and _ts 1 makes TextTick do only FitTo. Place: Config\FORESKIN\Generated via
+  CompileScript "..\..\Config\FORESKIN\Generated\x.gek", else the FORESKIN UDF folder - zGenCheck.gek with this
+  session's number checks that CompileScript reads the new file (not a cached / precompiled old one).
+  UNTESTED: whether CompileScript accepts ..\ paths, %r newlines in Sv_Construct, compiled size limits.
