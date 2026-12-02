@@ -85,6 +85,10 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
 - A UDF with parameters: every parameter needs its own declaration (`Int a`, `String_Var b`), and those (and the other
   locals) go ABOVE `Begin Function { a, b }`. Missing or below it, xNVSE says "Could not parse user function parameter
   list". `Begin Function {}` may declare locals inside.
+- A string_var as a string argument of a command needs parentheses: `SetUIString "path" (sVar)`. Bare `sVar` is taken
+  as the literal text "sVar" (the HUD showed "sHGO"). Numbers are fine bare: `SetUIFloat "path" fVar`.
+- Do not name locals like console commands or their short aliases (`fW` = ForceWeather `fw`): the script then fails to
+  compile, and CompileScript says nothing in nvse.log. Generated scripts use an HG prefix (fHGF, sHGO).
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
   "Failed to precompile").

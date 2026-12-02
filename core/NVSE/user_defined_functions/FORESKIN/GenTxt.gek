@@ -165,10 +165,10 @@ Begin Function { sHSFPre, sHSFDir }
 				EndIf
 			EndIf
 			Let sHSFBlk += "Let sHGT := GetUIString " + sHSFP1 + "/T/string" + sHSFQ + sHSFNL + "If Eval sHGT != sHGO" + sHSFNL
-			Let sHSFBlk += "SetUIString " + sHSFP1 + "/T/string" + sHSFQ + " sHGO" + sHSFNL
+			Let sHSFBlk += "SetUIString " + sHSFP1 + "/T/string" + sHSFQ + " (sHGO)" + sHSFNL
 			Let fHSFV := GetUIFloat (sHSFX + "/_sh")
 			If fHSFV > 0
-				Let sHSFBlk += "SetUIString " + sHSFP1 + "/S/string" + sHSFQ + " sHGO" + sHSFNL
+				Let sHSFBlk += "SetUIString " + sHSFP1 + "/S/string" + sHSFQ + " (sHGO)" + sHSFNL
 			EndIf
 			Let sHSFBlk += "Let fHGV := GetUIFloat " + sHSFP1 + "/_xg0" + sHSFQ + sHSFNL + "If fHGV != 0" + sHSFNL + "Let fHGV := GetTimePlayed 0" + sHSFNL
 			Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_vt" + sHSFQ + " fHGV" + sHSFNL + "SetUIFloat " + sHSFP1 + "/_vr" + sHSFQ + " 1" + sHSFNL

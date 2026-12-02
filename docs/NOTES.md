@@ -1144,3 +1144,4 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   stays 1.92 - the slow-string state lasts. Left in combat: DxTarget 0.51, DxPrompt 0.37, StockTick 0.29-0.31,
   DxWpnIcon 0.20, MarkerTick 0.07 a frame - all make (and free at once) strings every frame, each costs ~37 us then.
   NOT checked yet: that the HUD looks and behaves the same (texts, fades, hide delays, show-when-changes).
+- 20:59 user screenshots: generated texts showed the word "sHGO" - SetUIString "path" sHGO takes a bare string_var as literal text. Now SetUIString "path" (sHGO). Texts whose string did not change since the generic TextTick (the rates 1.00 / 1.25 / 0.65) still looked right. Rule added to CLAUDE.md.
