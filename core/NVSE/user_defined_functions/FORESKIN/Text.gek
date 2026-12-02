@@ -294,7 +294,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		If fHSFShadow > 0
 			Let iHSFLen := 1
 		EndIf
-		sHSFXml += Sv_Construct "<_n>%g</_n><_j>%g</_j><_sh>%g</_sh><_da>%g</_da><_db>%g</_db><_sa>.</_sa><_sb>.</_sb><_sc>.</_sc><_ca>.</_ca><_cb>.</_cb><_pa>.</_pa><_pb>.</_pb>" iHSFHoles fHSFJust iHSFLen iHSFDecA iHSFDecB
+		sHSFXml += Sv_Construct "<_n>%g</_n><_bw>0</_bw><_j>%g</_j><_sh>%g</_sh><_da>%g</_da><_db>%g</_db><_sa>.</_sa><_sb>.</_sb><_sc>.</_sc><_ca>.</_ca><_cb>.</_cb><_pa>.</_pa><_pb>.</_pb>" iHSFHoles fHSFJust iHSFLen iHSFDecA iHSFDecB
 		sHSFXml += Sv_Construct "<text name=%qT%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFFontXml (aHSFCol[4]) fHSFJust (aHSFCol[0]) (aHSFCol[1])
 		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><y>0</y><depth>2</depth>%z</text>" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom
 		If fHSFShadow > 0

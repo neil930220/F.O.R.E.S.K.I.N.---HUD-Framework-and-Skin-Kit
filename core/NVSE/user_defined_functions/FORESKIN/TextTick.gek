@@ -21,6 +21,7 @@ Begin Function {}
 	Float fHSFMaxX
 	Float fHSFMaxY
 	Float fHSFPad
+	Float fHSFB
 	Int iHSFI
 	Int iHSFLen
 	Int iHSFSeen
@@ -169,6 +170,12 @@ Begin Function {}
 					Let fHSFVal := GetTimePlayed 0
 					SetUIFloat (sHSFPath + "/_vt") fHSFVal
 					SetUIFloat (sHSFPath + "/_vr") 1
+				EndIf
+				; Debug Bench: count the writes per text (_bw), Bench.gek names the texts written again and again
+				Let fHSFB := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon"
+				If fHSFB == 1
+					Let fHSFB := GetUIFloat (sHSFPath + "/_bw")
+					SetUIFloat (sHSFPath + "/_bw") (fHSFB + 1)
 				EndIf
 			EndIf
 		EndIf

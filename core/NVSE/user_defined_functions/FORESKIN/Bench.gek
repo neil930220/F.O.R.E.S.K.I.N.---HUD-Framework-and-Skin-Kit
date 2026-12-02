@@ -172,6 +172,20 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; TextTick: clear the write counters of the texts (_bw, TextTick.gek) - in a loop of calls in one frame a text
+	; should be written at most once
+	Let iHSFCount := 0
+	If Eval sHSFName == "TextTick"
+		Let iHSFCount := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
+		Let iHSFN := 0
+		While iHSFN < iHSFCount
+			Let sHSFR := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/_t" + $iHSFN)
+			If Eval (Sv_Length sHSFR) > 1
+				SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFR[1:-1] + "/_bw") 0
+			EndIf
+			Let iHSFN += 1
+		Loop
+	EndIf
 	If iHSFOk == 1
 		Let iHSFN := 0
 		Let fHSFT0 := GetTimePlayed 0
@@ -220,6 +234,20 @@ Begin Function {}
 			SetUIFloat (sHSFReg + "_bsum") fHSFSum
 		EndIf
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: %z %.4f ms a call (%g calls), every %g frames -> %.4f ms a frame%z" sHSFName fHSFPer fHSFY fHSFEvery fHSFV sHSFR
+		; the texts TextTick wrote in that loop (more than once = written every time although nothing changed)
+		Let iHSFN := 0
+		While iHSFN < iHSFCount
+			Let sHSFR := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/_t" + $iHSFN)
+			If Eval (Sv_Length sHSFR) > 1
+				Let sHSFKey := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFR[1:-1]
+				Let fHSFX := GetUIFloat (sHSFKey + "/_bw")
+				If fHSFX > 0
+					Let sHSFKey := GetUIString (sHSFKey + "/T/string")
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   TextTick wrote [%z] %g times in %g calls, it shows '%z'" sHSFR fHSFX fHSFY sHSFKey
+				EndIf
+			EndIf
+			Let iHSFN += 1
+		Loop
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: %z did not compile - skipped" sHSFName
 	EndIf
