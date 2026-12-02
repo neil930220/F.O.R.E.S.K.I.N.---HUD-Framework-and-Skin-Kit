@@ -1128,3 +1128,10 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   (line 1) - the parameters were declared inside Begin Function. Moved every declaration above it (as Text.gek).
   The generic scripts ran meanwhile (log "Gen.gek did not compile"), so the HUD was fine; the bench was as before.
 - 20:47 second try: same error at the Begin line - the parameters themselves were never declared (only the other locals). Added Int iHSFKeep / Int iHSFKind / String_Var sHSFPre, sHSFDir above Begin Function.
+- 20:52 third try: Gen ran. Place 1 works: CompileScript "..\..\Config\FORESKIN\Generated\zGenCheck.gek" read the new
+  file (token matched); %r gives newlines; written in 208 ms. zGenHold (7) and zGenChange (27, 4 parts) compiled and
+  run: HoldTick 0.055 -> 0.024 ms, ChangeTick 0.08 -> 0.038 ms out of combat, and IN combat 0.6 / 1.1 -> 0.023 / 0.038
+  with the string id not moving at all. zGenText0..3 and zGenFade0 did NOT compile (no error text: JIP CompileScript
+  errors are not in nvse.log). The files look right; suspect: generated local names that are also console command
+  names (fW = ForceWeather alias "fw", maybe sA / sO / sT / fA ...). All generated locals renamed to an HG prefix
+  (fHGF, sHGO, rHGC ...).

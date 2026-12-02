@@ -44,10 +44,10 @@ Begin Function { sHSFPre, sHSFDir }
 	If iHSFN > 0
 		Let iHSFOk := 1
 	EndIf
-	Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fA" + sHSFNL + "Float fB" + sHSFNL + "Float fL" + sHSFNL + "Float fV" + sHSFNL + "Float fPv" + sHSFNL + "Int iCh" + sHSFNL
-	Let sHSFHead += "String_Var sA" + sHSFNL + "String_Var sZ" + sHSFNL + "String_Var sO" + sHSFNL + "String_Var sT" + sHSFNL
-	Let sHSFHead += "Let fPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysIsEditing" + sHSFQ + sHSFNL + "If fPv == 1" + sHSFNL
-	Let sHSFHead += "Let fPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysShowAll" + sHSFQ + sHSFNL + "EndIf" + sHSFNL
+	Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fHGA" + sHSFNL + "Float fHGB" + sHSFNL + "Float fHGL" + sHSFNL + "Float fHGV" + sHSFNL + "Float fHGPv" + sHSFNL + "Int iHGCh" + sHSFNL
+	Let sHSFHead += "String_Var sHGA" + sHSFNL + "String_Var sHGZ" + sHSFNL + "String_Var sHGO" + sHSFNL + "String_Var sHGT" + sHSFNL
+	Let sHSFHead += "Let fHGPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysIsEditing" + sHSFQ + sHSFNL + "If fHGPv == 1" + sHSFNL
+	Let sHSFHead += "Let fHGPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysShowAll" + sHSFQ + sHSFNL + "EndIf" + sHSFNL
 
 	Let iHSFChunks := 0
 	Let iHSFK := 0
@@ -67,7 +67,7 @@ Begin Function { sHSFPre, sHSFDir }
 			If iHSFHoles > 2
 				Let iHSFHoles := 2
 			EndIf
-			Let sHSFBlk := "Let iCh := 0" + sHSFNL
+			Let sHSFBlk := "Let iHGCh := 0" + sHSFNL
 			Let sHSFBA := ""
 			Let sHSFBB := ""
 			; per hole: read the value (before the build), and the piece of the build that adds it
@@ -75,12 +75,12 @@ Begin Function { sHSFPre, sHSFDir }
 			While iHSFH < iHSFHoles
 				If iHSFH == 0
 					Let sHSFAB := "a"
-					Let sHSFFv := "fA"
-					Let sHSFSv := "sA"
+					Let sHSFFv := "fHGA"
+					Let sHSFSv := "sHGA"
 				Else
 					Let sHSFAB := "b"
-					Let sHSFFv := "fB"
-					Let sHSFSv := "sZ"
+					Let sHSFFv := "fHGB"
+					Let sHSFSv := "sHGZ"
 				EndIf
 				Let sHSFCh := GetUIString (sHSFX + "/_c" + sHSFAB)
 				If Eval (Sv_Length sHSFCh) > 1
@@ -119,16 +119,16 @@ Begin Function { sHSFPre, sHSFDir }
 					EndIf
 					Let sHSFBlk += "Let " + sHSFSv + " := GetUIString " + sHSFQ + sHSFSrc + sHSFQ + sHSFNL
 					If Eval (Sv_Length sHSFSmp) > 0
-						Let sHSFBlk += "If Eval (Sv_Length " + sHSFSv + ") < 1" + sHSFNL + "If fPv == 1" + sHSFNL
+						Let sHSFBlk += "If Eval (Sv_Length " + sHSFSv + ") < 1" + sHSFNL + "If fHGPv == 1" + sHSFNL
 						Let sHSFBlk += "Let " + sHSFSv + " := " + sHSFQ + sHSFSmp + sHSFQ + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
 					EndIf
-					Let sHSFBlk += "Let iCh := 1" + sHSFNL
-					Let sHSFS := "Let sO += " + sHSFSv + sHSFNL
+					Let sHSFBlk += "Let iHGCh := 1" + sHSFNL
+					Let sHSFS := "Let sHGO += " + sHSFSv + sHSFNL
 				Else
 					; a number channel: build only when it changed
 					Let sHSFBlk += "Let " + sHSFFv + " := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+" + sHSFCh + sHSFQ + sHSFNL
-					Let sHSFBlk += "Let fL := GetUIFloat " + sHSFP1 + "/_l" + sHSFAB + sHSFQ + sHSFNL + "If " + sHSFFv + " != fL" + sHSFNL
-					Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_l" + sHSFAB + sHSFQ + " " + sHSFFv + sHSFNL + "Let iCh := 1" + sHSFNL + "EndIf" + sHSFNL
+					Let sHSFBlk += "Let fHGL := GetUIFloat " + sHSFP1 + "/_l" + sHSFAB + sHSFQ + sHSFNL + "If " + sHSFFv + " != fHGL" + sHSFNL
+					Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_l" + sHSFAB + sHSFQ + " " + sHSFFv + sHSFNL + "Let iHGCh := 1" + sHSFNL + "EndIf" + sHSFNL
 					Let sHSFFmt := "%.0f"
 					If iHSFDec >= 3
 						Let sHSFFmt := "%.3f"
@@ -137,7 +137,7 @@ Begin Function { sHSFPre, sHSFDir }
 					ElseIf iHSFDec >= 1
 						Let sHSFFmt := "%.1f"
 					EndIf
-					Let sHSFS := "Let sO += Sv_Construct " + sHSFQ + sHSFFmt + sHSFQ + " " + sHSFFv + sHSFNL
+					Let sHSFS := "Let sHGO += Sv_Construct " + sHSFQ + sHSFFmt + sHSFQ + " " + sHSFFv + sHSFNL
 				EndIf
 				If iHSFH == 0
 					Let sHSFBA := sHSFS
@@ -147,38 +147,38 @@ Begin Function { sHSFPre, sHSFDir }
 				Let iHSFH += 1
 			Loop
 			; the build: segment A, value A, segment B, value B, segment C - then write when it differs from T/string
-			Let sHSFBlk += "If iCh == 1" + sHSFNL + "Let sO := " + sHSFQ + sHSFQ + sHSFNL
+			Let sHSFBlk += "If iHGCh == 1" + sHSFNL + "Let sHGO := " + sHSFQ + sHSFQ + sHSFNL
 			Let sHSFS := GetUIString (sHSFX + "/_sa")
 			If Eval (Sv_Length sHSFS) > 1
-				Let sHSFBlk += "Let sT := GetUIString " + sHSFP1 + "/_sa" + sHSFQ + sHSFNL + "Let sO := sT[1:-1]" + sHSFNL
+				Let sHSFBlk += "Let sHGT := GetUIString " + sHSFP1 + "/_sa" + sHSFQ + sHSFNL + "Let sHGO := sHGT[1:-1]" + sHSFNL
 			EndIf
 			Let sHSFBlk += sHSFBA
 			Let sHSFS := GetUIString (sHSFX + "/_sb")
 			If Eval (Sv_Length sHSFS) > 1
-				Let sHSFBlk += "Let sT := GetUIString " + sHSFP1 + "/_sb" + sHSFQ + sHSFNL + "Let sO += sT[1:-1]" + sHSFNL
+				Let sHSFBlk += "Let sHGT := GetUIString " + sHSFP1 + "/_sb" + sHSFQ + sHSFNL + "Let sHGO += sHGT[1:-1]" + sHSFNL
 			EndIf
 			If iHSFHoles > 1
 				Let sHSFBlk += sHSFBB
 				Let sHSFS := GetUIString (sHSFX + "/_sc")
 				If Eval (Sv_Length sHSFS) > 1
-					Let sHSFBlk += "Let sT := GetUIString " + sHSFP1 + "/_sc" + sHSFQ + sHSFNL + "Let sO += sT[1:-1]" + sHSFNL
+					Let sHSFBlk += "Let sHGT := GetUIString " + sHSFP1 + "/_sc" + sHSFQ + sHSFNL + "Let sHGO += sHGT[1:-1]" + sHSFNL
 				EndIf
 			EndIf
-			Let sHSFBlk += "Let sT := GetUIString " + sHSFP1 + "/T/string" + sHSFQ + sHSFNL + "If Eval sT != sO" + sHSFNL
-			Let sHSFBlk += "SetUIString " + sHSFP1 + "/T/string" + sHSFQ + " sO" + sHSFNL
+			Let sHSFBlk += "Let sHGT := GetUIString " + sHSFP1 + "/T/string" + sHSFQ + sHSFNL + "If Eval sHGT != sHGO" + sHSFNL
+			Let sHSFBlk += "SetUIString " + sHSFP1 + "/T/string" + sHSFQ + " sHGO" + sHSFNL
 			Let fHSFV := GetUIFloat (sHSFX + "/_sh")
 			If fHSFV > 0
-				Let sHSFBlk += "SetUIString " + sHSFP1 + "/S/string" + sHSFQ + " sO" + sHSFNL
+				Let sHSFBlk += "SetUIString " + sHSFP1 + "/S/string" + sHSFQ + " sHGO" + sHSFNL
 			EndIf
-			Let sHSFBlk += "Let fV := GetUIFloat " + sHSFP1 + "/_xg0" + sHSFQ + sHSFNL + "If fV != 0" + sHSFNL + "Let fV := GetTimePlayed 0" + sHSFNL
-			Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_vt" + sHSFQ + " fV" + sHSFNL + "SetUIFloat " + sHSFP1 + "/_vr" + sHSFQ + " 1" + sHSFNL
+			Let sHSFBlk += "Let fHGV := GetUIFloat " + sHSFP1 + "/_xg0" + sHSFQ + sHSFNL + "If fHGV != 0" + sHSFNL + "Let fHGV := GetTimePlayed 0" + sHSFNL
+			Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_vt" + sHSFQ + " fHGV" + sHSFNL + "SetUIFloat " + sHSFP1 + "/_vr" + sHSFQ + " 1" + sHSFNL
 			Let sHSFBlk += "EndIf" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
 		EndIf
 		If Eval (Sv_Length sHSFBlk) > 0
 			WriteStringToFile (sHSFF) 1 "%z" sHSFBlk
 		EndIf
 		If iHSFIn == 5 || iHSFK == iHSFN - 1
-			Let sHSFS := "Sv_Destruct sA, sZ, sO, sT" + sHSFNL + "End"
+			Let sHSFS := "Sv_Destruct sHGA, sHGZ, sHGO, sHGT" + sHSFNL + "End"
 			WriteStringToFile (sHSFF) 1 "%z" sHSFS
 			Let iHSFChunks += 1
 		EndIf
@@ -202,14 +202,14 @@ Begin Function { sHSFPre, sHSFDir }
 	; the driver: the parts every 6 frames, then TextTick for the FitTo rects (it skips the texts while _ts is 1)
 	If iHSFOk == 1
 		Let sHSFF := sHSFDir + "zGenText.gek"
-		Let sHSFBlk := "Begin Function {}" + sHSFNL + "Ref rC" + sHSFNL + "Float fN" + sHSFNL
+		Let sHSFBlk := "Begin Function {}" + sHSFNL + "Ref rHGC" + sHSFNL + "Float fHGN" + sHSFNL
 		Let iHSFK := 0
 		While iHSFK < iHSFChunks
-			Let sHSFBlk += "rC = CompileScript " + sHSFQ + sHSFPre + "zGenText" + $iHSFK + ".gek" + sHSFQ + sHSFNL + "Call rC" + sHSFNL
+			Let sHSFBlk += "rHGC = CompileScript " + sHSFQ + sHSFPre + "zGenText" + $iHSFK + ".gek" + sHSFQ + sHSFNL + "Call rHGC" + sHSFNL
 			Let iHSFK += 1
 		Loop
-		Let sHSFBlk += "Let fN := GetUIFloat " + sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn" + sHSFQ + sHSFNL + "If fN > 0" + sHSFNL
-		Let sHSFBlk += "rC = CompileScript " + sHSFQ + "FORESKIN\TextTick.gek" + sHSFQ + sHSFNL + "Call rC" + sHSFNL + "EndIf" + sHSFNL + "End"
+		Let sHSFBlk += "Let fHGN := GetUIFloat " + sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn" + sHSFQ + sHSFNL + "If fHGN > 0" + sHSFNL
+		Let sHSFBlk += "rHGC = CompileScript " + sHSFQ + "FORESKIN\TextTick.gek" + sHSFQ + sHSFNL + "Call rHGC" + sHSFNL + "EndIf" + sHSFNL + "End"
 		WriteStringToFile (sHSFF) 0 "%z" sHSFBlk
 		rHSFFn = CompileScript (sHSFPre + "zGenText.gek")
 		Let iHSFC := 0
