@@ -1273,3 +1273,4 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - 1st in-game try CRASHED (ui_organizer -> FalloutNV 0xA14D20, eax 0, while a widget was injected; falloutnv_error.log
   "Font file not found:" x2). Guess: the game looks for the .tex in textures\fonts\<name>.tex, not next to the .fnt
   (all working mod fonts sit directly in textures\fonts). Moved the files there.
+- 2nd try works: font files must sit directly in textures\fonts (the .tex is looked up there by name). xfonts 27/28 load.
