@@ -109,8 +109,9 @@ Icon - a picture
   Source=WpnIcon (instead of Texture): the equipped weapon's picture, changing with the weapon;
   Source=WpnIconFlip is the same picture mirrored (muzzle to the right). Use ShowWhen=WpnIsOut & WpnHasIcon.
   Source=TgtIcon: the picture of the prompt type under the crosshair (door, water, person ...; one per type in
-  textures\FORESKIN\Prompt\prompt_<type>.dds). Source=TgtBadge: a small state picture - your key, a terminal to
-  hack, a key-only lock, a lock to pick, pickpocketing, stealing, an empty box (state_*.dds). Use
+  textures\FORESKIN\Prompt\prompt_<type>.dds); while pickpocketing or stealing it is that picture instead
+  (state_pickpocket / state_steal). Source=TgtBadge: a small state picture for the lock or box - your key, a
+  terminal to hack, a key-only lock, a lock to pick, an empty box (state_*.dds). Use
   ShowWhen=TgtOn & TgtHasIcon / TgtOn & TgtHasBadge. All are white 128 x 128, so Color= tints them.
   Frames= + Frame= : a flip-book. Texture= has a # where the frame number goes (posture\body_#.dds = body_0.dds,
   body_1.dds ...), Frames= says how many (2 to 32), Frame= is a formula: the picture round(Frame) shows (held
@@ -250,6 +251,9 @@ drop-down: Stealing, Too heavy, Empty and the lock (none, to pick, key only, hav
 Such a widget can also sit elsewhere per prompt type: MoveX.<Type>= / MoveY.<Type>= (pixels, added to its X / Y;
 a type without one stays at X / Y). In the editor, drag it with a type picked in
 the drop-down; with Default picked a drag changes X / Y for every type.
+A widget that shows only while stealing (ShowWhen names TgtSteal, like OWNED) has no place of its own on the
+types the game never marks as stealing (Creature, Water, Furniture, Workbench, Reloading, Chemistry, Cooking,
+Activator, Radio, Casino): the editor greys the Stealing box there and sets no MoveX / MoveY for it.
   [TgtOwned]
   Y=TgtPromptY - 100u
   MoveY.Container=-40
@@ -306,7 +310,8 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
              scale against Science)  TgtLockSkill (your Lockpick, or Science for a terminal)
              TgtCanUnlock (your skill is enough, or you have the key)  TgtHasKey
   containers TgtItems (kinds of things inside)  TgtEmpty
-  people     TgtHPCur TgtHPMax TgtHPRatio TgtDead
+  people     TgtHPCur TgtHPMax TgtHPRatio TgtDead  TgtPickpocket (the prompt is Pickpocket; TgtSteal
+             is 1 then too - OWNED uses TgtSteal & !TgtPickpocket)
   places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
              TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it; it also
              follows a prompt type's own InfoX / InfoY, [Stock.Prompt.<Type>])

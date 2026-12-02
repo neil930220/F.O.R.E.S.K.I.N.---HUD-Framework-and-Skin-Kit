@@ -133,8 +133,8 @@ CHANGES
   person, merchant, corpse, creature, water, book, bed, workbenches, radio, casino ...) and a skin can lay
   the game's prompt out per type ([Stock.Prompt.<Type>]) and place the Tgt rows per type (MoveX.<Type> /
   MoveY.<Type>). In the editor: pick the type in the drop-down next to the prompt sample, then drag.
-- New: prompt icons - a picture per prompt type and badges for the state (locked, key, lock pick, hack,
-  empty, pickpocket, stealing) as picture channels TgtIcon / TgtBadge. Both skins show them.
+- New: prompt icons - a picture per prompt type (pickpocketing / stealing replace it) and badges for the
+  lock or box (locked, key, lock pick, hack, empty) as picture channels TgtIcon / TgtBadge. Both skins show them.
 - New: the [Locked - ...] line of the prompt can be moved (LockX / LockY, also per type).
 - New: the editor's prompt sample sits on the real prompt and can show a state (stealing, too heavy,
   empty, locked / key); widgets placed by a formula (X=TgtPromptX + 1 ...) can be dragged.

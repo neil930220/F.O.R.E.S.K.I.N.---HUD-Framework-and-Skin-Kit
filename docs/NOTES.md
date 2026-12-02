@@ -1218,3 +1218,40 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Seen in the same log, not ours: "[TgtOwned] ShowWhen ... TgtPickpocket is not a channel" (the dev skin has
   chat/prompt-owned's TgtPickpocket, the dev Channels.xml does not).
 - 22:52 user: after the Icon.gek fix the posture figure works in game (TESTED OK).
+## 2026-12-02 chat/prompt-owned (OWNED only where something can be stolen)
+- User: "what is the tag icon for? why does every type have OWNED". "Tag" = Tgt: [TgtIcon] = the type's picture
+  (prompt_<type>.dds), [TgtBadge] = the state badge (key > hack > lockpick/locked > pickpocket > steal > empty).
+- OWNED (ShowWhen=TgtOn & TgtSteal) only shows when the game says stealing ("Steal" or key line colour 2), but
+  [TgtOwned] had MoveX/MoveY.<Type> for all 21 types: 82d3946 (tools/skin_prompt_types.py) filled the 9 untuned types
+  from Person / Bed with every Tgt widget's moves (EFT: 1.5 / 91.5 on all 8 benches etc.), Vanilla converted from EFT.
+- Never stolen (Claude's list, user to confirm; NOT from game tests): Creature, Water, Furniture, Workbench, Reloading,
+  Chemistry, Cooking, Activator, Radio, Casino. Kept: Item, Book, Container, Corpse, Door, LoadDoor, Terminal, Person,
+  Merchant (pickpocket), Bed, Other (catch-all: chips, caravan cards ...). Corpse kept to be safe.
+- tools/skin_owned_types.py <dir> [--dev] [--dry]: drops those moves from sections whose ShowWhen names TgtSteal
+  (only [TgtOwned] now) - 20 lines a skin, repo + dev copies (dev backups HSF_dev_attic/incoming/owned-20261202-133030-*).
+  Re-runnable: if the game's editor saves its in-memory skin over the dev copy, run it again with --dev.
+- Editor DLL 2f763af8f2e39762 (cloud build, no warnings): kPrmCanSteal (keep in step with the script's NO_STEAL);
+  Stealing box grey + off and SysPvSteal 0 on never-stolen types (the box keeps its state for the others); widget page
+  shows no Move X/Y (<Type>) for a TgtSteal widget there; a drag of it there is refused (only possible with a real
+  owned thing under the crosshair while such a type is picked).
+- UNTESTED in game: all of the above. Open: does TgtSteal go 1 on a person while sneaking (pickpocket)? Then OWNED
+  shows on the person - the wrong word there (the badge already says pickpocket).
+- 21:49 user (screenshot, Merchant sample + Stealing): "why 2 icons for stealing - just one, replace the bubble".
+  DxPrompt / DxPromptAlt: pickpocketing / stealing now set TgtIcon (state_pickpocket / state_steal in the type
+  picture's place, at the type's TgtIcon position); TgtBadge is only the lock / box state (key, hack, lockpick,
+  locked, empty) - an owned locked door = hand + lockpick badge, an owned empty box = hand + empty badge. OWNED text
+  unchanged. Skin Guide, README 1.1.0 line, Nexus page text, skin comments updated. UNTESTED in game.
+- 21:59 user screenshot (sneaking at Leo Stahl): "E) Pickpocket", the pickpocket picture in the person picture's
+  place (works), but OWNED showed too - so TgtSteal IS 1 while pickpocketing (key line red). Fix:
+  - new channel TgtPickpocket (Channels.xml; DxPrompt / Alt): 1 when the key line says Pickpocket, or TgtSteal on a
+    Person / Merchant (also covers the editor sample, where the real key line is empty).
+  - [TgtOwned] ShowWhen=TgtOn & TgtSteal & !TgtPickpocket (both skins, repo + dev; skin_owned_types.py adds it and then
+    drops OWNED's Person / Merchant moves too - dev backups owned-20261202-140129-*).
+  - DxTarget / Alt preview: Person / Merchant sample + Stealing -> TgtAction "Pickpocket".
+  - Editor DLL 38fcd13044aeba1e: sample key line "Pickpocket" on Person / Merchant + Stealing, its tooltip says so;
+    StealWidgetNeverFor(): no per-type move rows / drags for OWNED on Person / Merchant either.
+  UNTESTED in game.
+- 22:22 user: the type picture did not turn red with the prompt while stealing / pickpocketing. [TgtIcon]
+  Color=@Danger if TgtSteal else @Bone (EFT), @Alt if TgtSteal else @Hud (Vanilla) - same reds as OWNED; repo + dev
+  (dev backups iconred-20261202-142330-*). UNTESTED in game.
+- 22:24 DLL 38fcd13044aeba1e deployed (game closed). 22:36 user: OK - chat/prompt-owned tested in game.

@@ -117,7 +117,7 @@ Optional file
 
 --- Changelog (Nexus changelog, version 1.1.0) ---
 New: prompt types - FORESKIN knows what the crosshair is on (item, container, door, load door, terminal, person, merchant, corpse, creature, water, book, bed, workbenches, radio, casino ...). Skins lay the prompt out per type ([Stock.Prompt.<Type>]) and place the Tgt rows per type (MoveX / MoveY.<Type>); the editor has a type drop-down next to the prompt sample.
-New: prompt icons - a hand-drawn picture per prompt type plus state badges (locked, key, lock pick, hack, empty, pickpocket, stealing) as TgtIcon / TgtBadge. Both skins show them.
+New: prompt icons - a hand-drawn picture per prompt type (pickpocketing / stealing replace it) plus state badges (locked, key, lock pick, hack, empty) as TgtIcon / TgtBadge. Both skins show them.
 New: the [Locked - ...] line can be moved (LockX / LockY, also per type).
 New: the editor's prompt sample sits on the real prompt and can show a state (stealing, too heavy, empty, locked); formula-placed widgets can be dragged.
 New: sneak data (SneakLevel, SneakMeter with progress to the next level, SneakValue) and hardcore needs as what is left (Hc*Left) and change per game hour (Hc*Rate).
