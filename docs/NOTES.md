@@ -1086,3 +1086,13 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   nothing after the first call, so some text is probably written on every call (its T/string never equals the built
   string?) and sets _vr each time. bf151bc: TextTick counts writes per text (_bw) while Bench is on; Bench logs
   "TextTick wrote [name] N times in M calls".
+- 2026-12-02 20:13 bench with BenchPath (9 runs, Brass Lantern / Megaton, 33-38 fps): GetUIFloat costs the same at
+  every depth (0.70-0.78 us: root trait, Info/x, HSF_Skin/_tn, first / last widget) in and out of combat - path depth
+  is NOT it. Out of combat FORESKIN = 0.71-0.78 ms a frame (TextTick 0.26 a call). In combat (StInCombat 1) every
+  run: 1.68-1.93 ms - TextTick 1.43-1.59, ChangeTick 0.31-0.35, HoldTick 0.18-0.20, FadeTick 0.14, DxTarget 0.15,
+  DxPrompt 0.10, DxWpnIcon 0.07-0.08 a call (all string-heavy: paths built with +, GetUIString), while Data / DxNeeds /
+  DxDT (literal paths, floats) stay the same. GetUIString of a text tile 1.7 us -> 9-13 us in 3 of 4 combat runs;
+  building a string with Let stays 1.0 us. Suspect: making new strings (temporary / new string vars) gets slow while
+  in combat - many string vars alive (a leak, ours or another mod's?). Next probe (BenchIds / more BenchPath cases):
+  path built in the call, GetUIString of a root string trait, Sv_Construct, Ar_List, and the id a new string var /
+  array gets.

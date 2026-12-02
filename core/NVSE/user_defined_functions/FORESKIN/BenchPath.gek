@@ -1,6 +1,8 @@
 Begin Function {}
 
 	Ref rHSFCell
+	Ref rHSFFn
+	Array_Var aHSFB
 	Array_Var aHSFA
 	String_Var sHSFP
 	String_Var sHSFW
@@ -34,7 +36,7 @@ Begin Function {}
 	Let sHSFT := sHSFT[1:-1]
 
 	Let iHSFK := 0
-	While iHSFK < 8
+	While iHSFK < 12
 		Let sHSFP := "HUDMainMenu/_HSF+HPCur"
 		Let sHSFWhat := "GetUIFloat"
 		If iHSFK == 1
@@ -54,6 +56,17 @@ Begin Function {}
 		ElseIf iHSFK == 7
 			Let sHSFP := "(nothing)"
 			Let sHSFWhat := "empty loop"
+		ElseIf iHSFK == 8
+			Let sHSFP := "(path built in the call) HSF_" + sHSFW + "/_vh"
+		ElseIf iHSFK == 9
+			Let sHSFP := "HUDMainMenu/_HSF+TgtName"
+			Let sHSFWhat := "GetUIString"
+		ElseIf iHSFK == 10
+			Let sHSFP := "(Sv_Construct into a var)"
+			Let sHSFWhat := "Let"
+		ElseIf iHSFK == 11
+			Let sHSFP := "(Ar_List 1, 2 into a var)"
+			Let sHSFWhat := "Let"
 		EndIf
 		Let iHSFN := 0
 		Let fHSFT0 := GetTimePlayed 0
@@ -65,6 +78,14 @@ Begin Function {}
 				Let sHSFS := GetUIString (sHSFP)
 			ElseIf iHSFK == 6
 				Let sHSFS := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFW + "/_vh"
+			ElseIf iHSFK == 8
+				Let fHSFV := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFW + "/_vh")
+			ElseIf iHSFK == 9
+				Let sHSFS := GetUIString "HUDMainMenu/_HSF+TgtName"
+			ElseIf iHSFK == 10
+				Let sHSFS := Sv_Construct "x%g" iHSFN
+			ElseIf iHSFK == 11
+				Let aHSFB := Ar_List 1, 2
 			EndIf
 			Let iHSFN += 1
 			Let fHSFT1 := GetTimePlayed 0
@@ -76,6 +97,14 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z %z  %.2f us (%g)" sHSFWhat sHSFP fHSFPer iHSFN
 		Let iHSFK += 1
 	Loop
+
+	; string / array ids (BenchIds.gek, its own file: Set float to string_var may not compile everywhere)
+	rHSFFn = CompileScript "FORESKIN\BenchIds.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   BenchIds.gek did not compile"
+	EndIf
 
 	Sv_Destruct sHSFP, sHSFW, sHSFL, sHSFT, sHSFS, sHSFWhat
 

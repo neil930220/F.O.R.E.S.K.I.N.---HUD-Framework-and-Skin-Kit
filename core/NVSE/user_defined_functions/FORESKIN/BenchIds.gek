@@ -1,0 +1,17 @@
+Begin Function {}
+
+	String_Var sHSFNew
+	Array_Var aHSFNew
+	Float fHSFS
+	Float fHSFA
+
+	; HSF BenchIds (BenchPath.gek calls it): the id a new string var and a new array get. Ids are reused when vars are
+	; freed, so a big id means very many string / array vars are alive (something leaks them).
+	Let sHSFNew := "bench"
+	Let aHSFNew := Ar_List 1, 2
+	Set fHSFS to sHSFNew
+	Set fHSFA to aHSFNew
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   a new string var gets id %g, a new array id %g" fHSFS fHSFA
+	Sv_Destruct sHSFNew
+
+End
