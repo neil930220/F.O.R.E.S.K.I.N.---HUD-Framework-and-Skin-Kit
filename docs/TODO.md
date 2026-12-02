@@ -9,7 +9,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 (= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
 Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
 
-## Release 1.1.0 (packaged 2026-12-02, NOT uploaded yet)
+## Release 1.1.0 (packaged 2026-12-02, UPLOADED to Nexus by the user - said so 2026-12-03 00:36)
 Branch `chat/release-1.1.0` (main ab9e2bb + Vanilla dev layouts, version strings, editor DLL rebuilt as "1.1.0" (same
 code: a rebuild with the old string differs from the old DLL in 2 bytes only), READMEs, Nexus texts + changelogs).
 Zips + texts: `HSF_dev_attic/release/1.1.0/`. DLL + Boot.gek deployed to the dev mod for a quick start test.
@@ -23,7 +23,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
 | `chat/prompt-owned` | TESTED OK by the user 2026-12-02 22:36, NOT merged (fast-forward of main: user's terminal) - OWNED only on types that can be stolen and never while pickpocketing (TgtPickpocket), steal / pickpocket picture replaces the type picture and turns red, TgtBadge = lock / box only, editor DLL 38fcd13044aeba1e (Stealing grey on never-stolen types, Pickpocket sample). All deployed. Not in the packaged 1.1.0 zips |
 | `chat/foreign-hud` | TESTED OK by the user 2026-12-03 00:09 (B42 Inspect text moved in game), NOT merged (fast-forward of main: user's terminal) - [Foreign.<name>]: move / hide other mods' HUD parts (B42 Inspect ...), Foreign.gek + ForeignTick.gek, Loader call, editor page "Other mods' HUD" (DLL ec37e499d6d542d7), Skin Guide section 11 (old 11-13 -> 12-14). Changelog line for the next release: "New: move or hide HUD parts that other mods add ([Foreign.<name>], editor page Other mods' HUD) - e.g. B42 Inspect's text." |
-| `chat/ashcrow-fixes` | DEPLOYED 2026-12-03 00:16, UNTESTED, NOT merged - three bugs from Ashcrow22's Nexus post (2026-12-02): white box as weapon icon while unarmed (EFT Immersive=0), editor cursor gone over the editor window below 1440p, ammo name only in the editor. Editor DLL 7297392dab35b991 (main source + cursor line). See the section below. Changelog line: "Fixed: white box as weapon icon with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo." Not in the packaged 1.1.0 zips |
+| `chat/ashcrow-fixes` | DEPLOYED 2026-12-03 00:16, UNTESTED, NOT merged - three bugs from Ashcrow22's Nexus post (2026-12-02): white box as weapon icon while unarmed (EFT Immersive=0), editor cursor gone over the editor window below 1440p, ammo name only in the editor. Editor DLL 7297392dab35b991 (main source + cursor line). See the section below. Changelog line: "Fixed: white box as weapon icon with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo." For the release after 1.1.0 (1.1.0 is uploaded without them) |
 | `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
 | older `chat/*` | merged |
 
@@ -180,7 +180,7 @@ saw any of them (1440p, always armed, tested the ammo name with Match ammo).
    [Ammo Label] bUsePipboyName=1 the game's label showed the short name; there is no script command for the short name.
 To test: EFT skin, unarmed save, restart + load (no white box); resolution 1920x1080 + F11 (cursor over the window);
 a weapon with its first ammo (name shows; FORESKIN.log "data: ammo name [...]"), swap ammo (name changes).
-Not done: the 1.1.0 zips (packaged before this) do not have these fixes.
+1.1.0 was uploaded without these fixes - they go into the next release.
 
 ## Weapon icons (released in 1.0.1)
 - User tested the icons in game: works. Vanilla skin ships [WpnIcon] Enabled=1; EFT skin [WeaponIcon] above the ammo
