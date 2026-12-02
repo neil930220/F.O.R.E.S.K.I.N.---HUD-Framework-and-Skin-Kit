@@ -1,0 +1,230 @@
+Begin Function {}
+
+	Ref rHSFFn
+	Array_Var aHSFNames
+	Array_Var aHSFEvery
+	Array_Var aHSFOff
+	String_Var sHSFName
+	String_Var sHSFKey
+	String_Var sHSFR
+	String_Var sHSFReg
+	Float fHSFStep
+	Float fHSFNow
+	Float fHSFT0
+	Float fHSFT1
+	Float fHSFV
+	Float fHSFW
+	Float fHSFPer
+	Float fHSFEvery
+	Float fHSFFrame
+	Float fHSFSum
+	Float fHSFX
+	Float fHSFY
+	Float fHSFZ
+	Int iHSFN
+	Int iHSFK
+	Int iHSFCount
+	Int iHSFOff
+	Int iHSFOk
+
+	; HSF Bench (Debug Bench=1 in FORESKIN.ini, every frame in game mode, registered by Loader.gek): what each part that
+	; the game calls every frame (or every 6 / 10 / 15 frames) costs. Step 0 waits 3 s after a load (or after Ctrl + the
+	; FORESKIN key, Hotkey.gek), step 1 counts frames for 2 s (the average frame), step 2 times an empty call, then one
+	; part per frame: called again and again for about 100 ms, ms per call = time / calls. A part called many times
+	; in one frame sees nothing new after the first call, so this is the cost of a frame in which nothing changes.
+	; Results go to FORESKIN.log ("bench: ..."). The game stops for about 100 ms per part while it runs. Not while the
+	; editor is open. HSFReg traits (Loader.gek): _bon on, _bs step, _bt start time, _bf frames, _bfa average frame ms,
+	; _bsum sum a frame, _bnop empty call ms.
+	Let sHSFReg := "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/"
+	Let fHSFV := GetUIFloat (sHSFReg + "_bon")
+	If fHSFV != 1
+		Sv_Destruct sHSFReg
+		Return
+	EndIf
+	Let fHSFStep := GetUIFloat (sHSFReg + "_bs")
+	If fHSFStep >= 99
+		Sv_Destruct sHSFReg
+		Return
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFV == 1
+		Sv_Destruct sHSFReg
+		Return
+	EndIf
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFT0 := GetUIFloat (sHSFReg + "_bt")
+
+	; ---- step 0: wait 3 s so the load is over
+	If fHSFStep == 0
+		If fHSFT0 == 0
+			SetUIFloat (sHSFReg + "_bt") fHSFNow
+			SetUIFloat (sHSFReg + "_bsum") 0
+			MessageEx "FORESKIN bench: measuring in 3 seconds - the game stops for a moment"
+		ElseIf fHSFNow - fHSFT0 >= 3000 || fHSFNow < fHSFT0
+			SetUIFloat (sHSFReg + "_bt") fHSFNow
+			SetUIFloat (sHSFReg + "_bf") 0
+			SetUIFloat (sHSFReg + "_bs") 1
+		EndIf
+		Sv_Destruct sHSFReg
+		Return
+	EndIf
+
+	; ---- step 1: the average frame over 2 s, and what is going on
+	If fHSFStep == 1
+		Let fHSFFrame := GetUIFloat (sHSFReg + "_bf")
+		Let fHSFFrame += 1
+		SetUIFloat (sHSFReg + "_bf") fHSFFrame
+		If fHSFNow < fHSFT0
+			SetUIFloat (sHSFReg + "_bt") fHSFNow
+			SetUIFloat (sHSFReg + "_bf") 0
+		ElseIf fHSFNow - fHSFT0 >= 2000
+			Let fHSFV := (fHSFNow - fHSFT0) / fHSFFrame
+			SetUIFloat (sHSFReg + "_bfa") fHSFV
+			Let fHSFX := 1000 / fHSFV
+			Let fHSFW := fHSFNow - fHSFT0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: ---- average frame %.2f ms (%.0f fps, %g frames in %.0f ms) ----" fHSFV fHSFX fHSFFrame fHSFW
+			Set fHSFX to Player.IsSneaking
+			Set fHSFY to Player.IsInCombat
+			Set fHSFZ to Player.IsWeaponOut
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtOn"
+			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+EnemyIsActive"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: now - sneaking %g, in combat %g, weapon out %g, prompt %g, enemy bar %g" fHSFX fHSFY fHSFZ fHSFV fHSFW
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+			Let fHSFY := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
+			Let fHSFZ := GetUIFloat (sHSFReg + "_hn")
+			Let fHSFV := GetUIFloat (sHSFReg + "_dn")
+			Let fHSFW := GetUIFloat (sHSFReg + "_gn")
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: skin - widgets %g, texts with a channel %g, hide delays %g, fades %g, show-when-changes %g" fHSFX fHSFY fHSFZ fHSFV fHSFW
+			SetUIFloat (sHSFReg + "_bs") 2
+		EndIf
+		Sv_Destruct sHSFReg
+		Return
+	EndIf
+
+	; ---- step 2: an empty call (BenchNop.gek) - every number below holds this much
+	If fHSFStep == 2
+		rHSFFn = CompileScript "FORESKIN\BenchNop.gek"
+		If Eval IsFormValid rHSFFn
+			Let iHSFN := 0
+			Let fHSFT0 := GetTimePlayed 0
+			Let fHSFT1 := fHSFT0
+			While iHSFN < 20000
+				Call rHSFFn
+				Let iHSFN += 1
+				Let fHSFT1 := GetTimePlayed 0
+				If fHSFT1 - fHSFT0 >= 100
+					Break
+				EndIf
+			Loop
+			Let fHSFPer := (fHSFT1 - fHSFT0) / iHSFN
+			SetUIFloat (sHSFReg + "_bnop") fHSFPer
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: empty call %.4f ms (%g calls) - every number below holds this much" fHSFPer iHSFN
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: BenchNop.gek did not compile"
+		EndIf
+		SetUIFloat (sHSFReg + "_bs") 3
+		Sv_Destruct sHSFReg
+		Return
+	EndIf
+
+	; ---- steps 3 ..: one part per frame (the list and how often the game calls each: DataStart.gek, Loader.gek,
+	; Boot.gek; the Debug key that switches it off, - = none)
+	Let aHSFNames := Sv_Split "Data|DxWeapon|DxArmor|DxNeeds|DxDT|DxBreath|DxExplosive|DxTarget|DxPrompt|DxSneak|DxWpnIcon|StockTick|Preview|Hotkey|EditTick|HoldTick|FadeTick|ChangeTick|EnemyB|TextTick|MarkerTick|DxHud" "|"
+	Let aHSFEvery := Sv_Split "1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|6|10|15" "|"
+	Let aHSFOff := Sv_Split "-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|NoHold|NoFade|NoChange|NoEnemy|NoText|NoMarkers|-" "|"
+	Let iHSFCount := Ar_Size aHSFNames
+	Let iHSFK := fHSFStep - 3
+	Let fHSFSum := GetUIFloat (sHSFReg + "_bsum")
+
+	If iHSFK >= iHSFCount
+		Let fHSFFrame := GetUIFloat (sHSFReg + "_bfa")
+		Let fHSFV := 0
+		If fHSFFrame > 0
+			Let fHSFV := fHSFSum / fHSFFrame * 100
+		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: ---- FORESKIN in all %.3f ms a frame = %.2f percent of the average frame (%.2f ms) ----" fHSFSum fHSFV fHSFFrame
+		MessageEx "FORESKIN bench: %.2f ms a frame (%.1f percent) - see FORESKIN.log" fHSFSum fHSFV
+		SetUIFloat (sHSFReg + "_bs") 99
+		Sv_Destruct sHSFReg
+		Return
+	EndIf
+
+	Let sHSFName := aHSFNames[iHSFK]
+	Let fHSFEvery := ToNumber (aHSFEvery[iHSFK])
+	Let sHSFKey := aHSFOff[iHSFK]
+	Let iHSFOff := 0
+	If Eval sHSFKey != "-"
+		Let fHSFV := GetINIFloat ("Debug:" + sHSFKey) "FORESKIN/FORESKIN"
+		If fHSFV == 1
+			Let iHSFOff := 1
+		EndIf
+	EndIf
+	; the same choice as DataStart.gek: <name>.gek, or <name>Alt.gek when that one did not compile
+	Let iHSFOk := 0
+	rHSFFn = CompileScript ("FORESKIN\" + sHSFName + ".gek")
+	If Eval IsFormValid rHSFFn
+		Let iHSFOk := 1
+	ElseIf Eval (Sv_Find "Dx" sHSFName) == 0
+		rHSFFn = CompileScript ("FORESKIN\" + sHSFName + "Alt.gek")
+		Let sHSFName += "Alt"
+		If Eval IsFormValid rHSFFn
+			Let iHSFOk := 1
+		EndIf
+	EndIf
+
+	If iHSFOk == 1
+		Let iHSFN := 0
+		Let fHSFT0 := GetTimePlayed 0
+		Let fHSFT1 := fHSFT0
+		While iHSFN < 20000
+			Call rHSFFn
+			Let iHSFN += 1
+			Let fHSFT1 := GetTimePlayed 0
+			If fHSFT1 - fHSFT0 >= 100
+				Break
+			EndIf
+		Loop
+		Let fHSFPer := (fHSFT1 - fHSFT0) / iHSFN
+		Let fHSFY := iHSFN
+		Let fHSFV := fHSFPer / fHSFEvery
+		Let sHSFR := ""
+		; DxSneak looks at every actor near the player 10 times a second while sneaking: time that sample on its own
+		; (SysSnkT 0 = due now) and add its share of a frame
+		If Eval sHSFName == "DxSneak"
+			Set fHSFX to Player.IsSneaking
+			If fHSFX == 1
+				Let iHSFN := 0
+				Let fHSFT0 := GetTimePlayed 0
+				Let fHSFT1 := fHSFT0
+				While iHSFN < 20000
+					SetUIFloat "HUDMainMenu/_HSF+SysSnkT" 0
+					Call rHSFFn
+					Let iHSFN += 1
+					Let fHSFT1 := GetTimePlayed 0
+					If fHSFT1 - fHSFT0 >= 100
+						Break
+					EndIf
+				Loop
+				Let fHSFX := (fHSFT1 - fHSFT0) / iHSFN
+				Let fHSFFrame := GetUIFloat (sHSFReg + "_bfa")
+				Let fHSFV := fHSFV + (fHSFX - fHSFPer) * fHSFFrame / 100
+				Let sHSFR := Sv_Construct " (with the actor sample: %.4f ms a call, 10 a second)" fHSFX
+			Else
+				Let sHSFR := " (not sneaking - the actor sample did not run)"
+			EndIf
+		EndIf
+		If iHSFOff == 1
+			Let sHSFR += " - OFF by Debug " + sHSFKey + ", not counted"
+		Else
+			Let fHSFSum += fHSFV
+			SetUIFloat (sHSFReg + "_bsum") fHSFSum
+		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: %z %.4f ms a call (%g calls), every %g frames -> %.4f ms a frame%z" sHSFName fHSFPer fHSFY fHSFEvery fHSFV sHSFR
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: %z did not compile - skipped" sHSFName
+	EndIf
+	SetUIFloat (sHSFReg + "_bs") (fHSFStep + 1)
+
+	Sv_Destruct sHSFName, sHSFKey, sHSFR, sHSFReg
+
+End

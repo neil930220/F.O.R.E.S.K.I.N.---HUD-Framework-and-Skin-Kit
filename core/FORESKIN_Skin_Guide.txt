@@ -182,8 +182,8 @@ On top of that:
   HideOn=        hidden in these: PowerArmor, Aim, Sneak, Combat, Weapon
   ShowBelow=     shown while its own Value is below this percent; ShowAbove= the same, above
   ChangedFor=    how many seconds a change counts for the *Changed / Changes moments
-  HideDelay=     seconds it stays after its moment is over (at most 40 widgets use it)
-  FadeIn=, FadeOut=  seconds (at most 40 widgets fade)
+  HideDelay=     seconds it stays after its moment is over (at most 96 widgets use it)
+  FadeIn=, FadeOut=  seconds (at most 96 widgets fade)
   Immersive=0    always shown: every condition above is kept in the file but switched off. The player can
                  also hold the PeekKey (FORESKIN.ini) to see every hidden widget for a moment.
 A widget inside a parent also hides with its parent.
@@ -316,12 +316,13 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 
 12. LIMITS, AND WHAT NEEDS A RESTART
 ------------------------------------
-- At most 32 Text widgets, 60 pips per Pips widget, 48 compass markers, 8 FitTo rects, 40 fading
-  widgets, 40 widgets with HideDelay.
-- Positions, sizes, colours, texts, fonts, visibility keys and the [Stock.*] sections change at once in
+- At most 96 widgets in a skin (one past that cannot be dragged in the editor and cannot fade - the
+  log says so), 64 Text widgets with a {Channel} (plain texts do not count), 60 pips per Pips widget,
+  48 compass markers, 8 FitTo rects.
+- Positions, sizes, colours, fonts, visibility keys and the [Stock.*] sections change at once in
   the editor (or with F11 after editing the file).
-- A new widget, a changed Widget= / Parent= / Count=, HideStock, BaseHeight, Atlas, PipTexture and the
-  colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
+- A new widget, a changed Text= / Widget= / Parent= / Count=, HideStock, BaseHeight, Atlas, PipTexture
+  and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
 
 
 13. WHEN SOMETHING DOES NOT SHOW

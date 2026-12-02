@@ -23,6 +23,8 @@
 #include "font_cousine.inc"
 
 #define HSF_EDITOR_VERSION "1.1.0"
+// widget slots the Loader declares (HSFEd/_w*, HSFReg/_h* _d* _g*, _HSF+Fade* in Channels.xml): keep in step with Loader.gek
+static const int kMaxWidgets = 96;
 
 // ---------------------------------------------------------------- log
 static FILE *g_log = nullptr;
@@ -816,7 +818,7 @@ static void PushVis(LiveBatch &b, int i, int &nextSlot)
 	b.Num(tp + "/_hd", HideDelayOf(w.name) * 1000.0);
 	if (script && ReadUi(tp + "/_ri", -1) < 0)
 	{
-		if (nextSlot < 40)
+		if (nextSlot < kMaxWidgets)
 		{
 			b.Str(kSkinTiles + "HSFReg/_h" + std::to_string(nextSlot), "|" + w.name);
 			b.Num(tp + "/_ri", nextSlot);
@@ -826,11 +828,11 @@ static void PushVis(LiveBatch &b, int i, int &nextSlot)
 		else
 		{
 			script = false;
-			Log("live: %s - all 40 hide-delay slots are used, it hides at once", w.name.c_str());
+			Log("live: %s - all %d hide-delay slots are used, it hides at once", w.name.c_str(), kMaxWidgets);
 		}
 	}
 	b.Num(tp + "/_xc", script ? 1 : 0);
-	if (i < 40)
+	if (i < kMaxWidgets)
 	{
 		const char *pre = VisOf(g_skin, w.name).e == 0 ? "!" : IniEquals(w.type, "Rect") ? "~" : "|";
 		b.Str(kSkinTiles + "HSFEd/_w" + std::to_string(i), pre + w.name);
@@ -1319,7 +1321,7 @@ static void PushFade(LiveBatch &b, int i, int &nextFade)
 	b.Num(tp + "/_fo", fo);
 	if (on && ReadUi(tp + "/_di", -1) < 0)
 	{
-		if (nextFade < 40)
+		if (nextFade < kMaxWidgets)
 		{
 			b.Str(kSkinTiles + "HSFReg/_d" + std::to_string(nextFade), "|" + w.name);
 			b.Num(tp + "/_di", nextFade);

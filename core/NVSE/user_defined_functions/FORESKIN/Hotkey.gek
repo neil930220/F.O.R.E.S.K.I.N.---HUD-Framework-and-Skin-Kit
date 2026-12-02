@@ -4,6 +4,8 @@ Begin Function {}
 	Int iHSFKey
 	Int iHSFNow
 	Int iHSFShift
+	Int iHSFCtrl
+	Float fHSFBench
 	Float fHSFWas
 	Float fHSFEdit
 	Float fHSFPc
@@ -52,6 +54,20 @@ Begin Function {}
 			ElseIf IsKeyPressed 54
 				Set iHSFShift to 1
 			EndIf
+			; Ctrl + key while Debug Bench=1 is on: measure again (Bench.gek starts over in 3 s)
+			Set iHSFCtrl to 0
+			Set fHSFBench to GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon"
+			If fHSFBench == 1
+				If IsKeyPressed 29 2
+					Set iHSFCtrl to 1
+				ElseIf IsKeyPressed 157 2
+					Set iHSFCtrl to 1
+				ElseIf IsKeyPressed 29
+					Set iHSFCtrl to 1
+				ElseIf IsKeyPressed 157
+					Set iHSFCtrl to 1
+				EndIf
+			EndIf
 			If fHSFEdit == 1
 				rHSFFn = CompileScript "FORESKIN\EditEnd.gek"
 				If Eval IsFormValid rHSFFn
@@ -66,6 +82,10 @@ Begin Function {}
 					MessageEx "FORESKIN: EditStart.gek did not compile"
 				EndIf
 				Set fHSFEdit to 0
+			ElseIf iHSFCtrl == 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bs" 0
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bt" 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: started again (Ctrl + FORESKIN key)"
 			Else
 				Set fHSFWas to GetUIFloat "HUDMainMenu/_HSF+SysHasDLL"
 				If fHSFWas == 1

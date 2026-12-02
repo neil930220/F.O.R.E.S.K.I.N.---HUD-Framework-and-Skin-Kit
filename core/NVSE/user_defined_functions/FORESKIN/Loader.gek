@@ -51,10 +51,11 @@ Begin Function {}
 	EndIf
 	Let fHSFScale := 960 / fHSFBase
 
-	; the skin root; _t0.._t31 = the Text widgets whose strings TextTick keeps up to date
+	; the skin root; _t0.._t63 = the Text widgets with a {Channel} whose strings TextTick keeps up to date (a plain text
+	; takes no slot: nothing in it changes)
 	sHSFType = Sv_Construct "<rect name=%qHSF_Skin%q><locus>1</locus><x>0</x><y>0</y><visible>1</visible><_sw><copy src=%qscreen()%q trait=%qwidth%q/></_sw><_sv><copy src=%qscreen()%q trait=%qheight%q/></_sv><_sc>0</_sc><_fx>.</_fx><_fk>0</_fk><_tn>0</_tn>"
 	Let iHSFLen := 0
-	While iHSFLen < 32
+	While iHSFLen < 64
 		sHSFType += Sv_Construct "<_t%g>.</_t%g>" iHSFLen iHSFLen
 		Let iHSFLen += 1
 	Loop
@@ -62,10 +63,12 @@ Begin Function {}
 	InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFType
 	sHSFType = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>"
 	Let iHSFLen := 0
-	While iHSFLen < 40
+	While iHSFLen < 96
 		sHSFType += Sv_Construct "<_h%g>.</_h%g><_d%g>.</_d%g><_g%g>.</_g%g>" iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen
 		Let iHSFLen += 1
 	Loop
+	; Debug Bench=1 (Bench.gek): on, step, start time, frames counted, average frame ms, sum per frame, empty call ms
+	sHSFType += Sv_Construct "<_bon>0</_bon><_bs>0</_bs><_bt>0</_bt><_bf>0</_bf><_bfa>0</_bfa><_bsum>0</_bsum><_bnop>0</_bnop>"
 	sHSFType += Sv_Construct "<_mk>.</_mk><_mu>0</_mu><_mq>0</_mq><_qo>0</_qo><_ql>0</_ql><_f0>.</_f0><_f1>.</_f1><_f2>.</_f2><_f3>.</_f3><_f4>.</_f4><_f5>.</_f5><_f6>.</_f6><_f7>.</_f7></rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
@@ -74,7 +77,7 @@ Begin Function {}
 	sHSFType = Sv_Construct "<rect name=%qHSFEd%q><visible>0</visible><_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
 	sHSFType += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
 	Let iHSFLen := 0
-	While iHSFLen < 40
+	While iHSFLen < 96
 		sHSFType += Sv_Construct "<_w%g>.</_w%g>" iHSFLen iHSFLen
 		Let iHSFLen += 1
 	Loop
@@ -121,11 +124,13 @@ Begin Function {}
 				EndIf
 				Let iHSFFk := 0 - 1
 				Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
-				If iHSFLen < 40
+				If iHSFLen < 96
 					Let iHSFFk := iHSFLen
 					SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFLen) (sHSFPre + sHSFName)
 					Let iHSFLen += 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFLen
+				Else
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 96 widgets in the skin - the editor cannot drag this one and it cannot fade" sHSFName
 				EndIf
 				; fade channel of this widget (_HSF+Fade<index>) and those of its parents: Color.gek multiplies every
 				; alpha by them, FadeTick moves them between 0 and 1.
@@ -295,6 +300,25 @@ Begin Function {}
 	Else
 		PrintC "[FORESKIN] MarkerTick.gek did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "MarkerTick.gek did not compile"
+	EndIf
+
+	; Debug Bench=1: what the per-frame parts cost, measured a few seconds after each load and with Ctrl + the
+	; FORESKIN key (Bench.gek, results in FORESKIN.log)
+	rHSFTickFn = CompileScript "FORESKIN\Bench.gek"
+	Let fHSFT1 := GetINIFloat "Debug:Bench" "FORESKIN/FORESKIN"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon" 0
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bs" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bt" 0
+			SetGameMainLoopCallback rHSFTickFn 1 1 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench on (Debug Bench) - measures in a few seconds, Ctrl + FORESKIN key measures again"
+		Else
+			SetGameMainLoopCallback rHSFTickFn 0
+		EndIf
+	ElseIf fHSFT1 == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Bench.gek did not compile - no bench"
 	EndIf
 
 	; the look of the game's own HUD parts ([Stock.*] in skin.ini)

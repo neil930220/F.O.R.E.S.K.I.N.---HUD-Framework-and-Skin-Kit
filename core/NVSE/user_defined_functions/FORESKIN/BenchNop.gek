@@ -1,0 +1,3 @@
+Begin Function {}
+	; HSF BenchNop: does nothing - Bench.gek times it to know what a call alone costs
+End

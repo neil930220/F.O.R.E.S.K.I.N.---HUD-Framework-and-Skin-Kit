@@ -241,7 +241,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Let iHSFReg := GetUIFloat (sHSFPPath + "/_di")
 				If iHSFReg < 0
 					Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-					If iHSFReg < 40
+					If iHSFReg < 96
 						SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFReg) ("|" + sHSFParent)
 						SetUIFloat (sHSFPPath + "/_di") iHSFReg
 						Let iHSFReg += 1
@@ -282,14 +282,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let iHSFRegAt := 0 - 1
 		If iHSFScript == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn"
-			If iHSFReg < 40
+			If iHSFReg < 96
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_h" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFRegAt := iHSFReg
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn" iHSFReg
 			Else
 				Let iHSFScript := 0
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 40 widgets use HideDelay - this one hides at once" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 96 widgets use HideDelay - this one hides at once" sHSFName
 			EndIf
 		EndIf
 		Let fHSFHold := fHSFHold * 1000
@@ -316,10 +316,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 		If iHSFCand == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn"
-			If iHSFReg < 40
+			If iHSFReg < 96
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_g" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn" iHSFReg
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 96 widgets use ShowOn Changes - this one does not show when it changes" sHSFName
 			EndIf
 		EndIf
 
@@ -343,13 +345,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let iHSFFadeAt := 0 - 1
 		If iHSFFz == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-			If iHSFReg < 40
+			If iHSFReg < 96
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFFadeAt := iHSFReg
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn" iHSFReg
 			Else
 				Let iHSFFz := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 96 widgets fade - this one shows and hides at once" sHSFName
 			EndIf
 		EndIf
 
@@ -394,12 +397,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				sHSFOut += Sv_Construct "<_t%gx>%g</_t%gx><_t%gy>%g</_t%gy>" iHSFTwK fHSFTwV iHSFTwK iHSFTwK fHSFT1 iHSFTwK
 				Let iHSFTwK += 1
 			Loop
-			; (the name slots _w0.._w39 are declared up front as strings (".", like HSFReg): SetUIString does not make a
+			; (the name slots _w0.._w95 are declared up front as strings (".", like HSFReg): SetUIString does not make a
 			; trait that is not there)
 			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW") == 0
 				Let sHSFTwV := Sv_Construct "<rect name=%qHSFTyW%q><visible>0</visible><_n>0</_n><_cur>-1</_cur><_dirty>1</_dirty><_rise>0</_rise><_rt>-1</_rt>"
 				Let iHSFTwK := 0
-				While iHSFTwK < 40
+				While iHSFTwK < 96
 					Let sHSFTwV += Sv_Construct "<_w%g>.</_w%g>" iHSFTwK iHSFTwK
 					Let iHSFTwK += 1
 				Loop
@@ -407,12 +410,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
 			EndIf
 			Let iHSFTwK := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n"
-			If iHSFTwK < 40
+			If iHSFTwK < 96
 				SetUIString ("HUDMainMenu/HSF_Root/HSFTyW/_w" + $iHSFTwK) ("|" + sHSFName)
 				Let iHSFTwK += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n" iHSFTwK
 			Else
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: more than 40 widgets with per-type moves - this one keeps one place" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: more than 96 widgets with per-type moves - this one keeps one place" sHSFName
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty" 1
 		EndIf
