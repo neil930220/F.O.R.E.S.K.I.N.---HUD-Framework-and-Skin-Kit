@@ -262,7 +262,7 @@ an armour piece is almost broken; README / Nexus text for the EFT skin (needs En
 
 - [tested OK in game 2026-12-02, merged] chat/hp-pointer: EFT skin HP grey background pips ([HPBack], Parent=HP, Value=1) + v pointer over the last lit pip ([HPPointer], hp/pointer.dds). Later + [HPStrip] dark grey band behind the whole bar (HP Depth=2, HPBack 1, pointer 4). Check: grey row under lit pips, pointer follows HP pip by pip, red below 30%, radiation blocks still on top.
 
-## chat/bender-font (in game 2026-12-02: works after moving the files to textures\fonts; look not reviewed yet)
+## chat/bender-font (tested OK in game 2026-12-02, merged)
 - Bender font (27) / Bender Bold (28) via xfonts for every EFT text. Check: fonts load (no Monofonto fallback), baseline
   and line height look right next to icons, sizes similar to before, prompt / messages / subtitles, umlauts.
 - If the .fnt guess is off: tools/fonts/make_font.py (cap / line options) and re-run.
