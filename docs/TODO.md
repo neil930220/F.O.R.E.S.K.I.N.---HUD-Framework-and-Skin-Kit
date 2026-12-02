@@ -259,3 +259,5 @@ an armour piece is almost broken; README / Nexus text for the EFT skin (needs En
   the first log line; calibrated (user tested).
 - EFT needs row (icon, left /100, rate per game hour): text Y offsets and rate checked in game (user).
 - chat/eft-needs holds both; main (a9c0002) not merged in yet (sandbox git merge fails on index.lock).
+
+- [untested] chat/hp-pointer: EFT skin HP grey background pips ([HPBack], Parent=HP, Value=1) + v pointer over the last lit pip ([HPPointer], hp/pointer.dds). Deployed to the dev EFT skin; needs a game restart. Check: grey row under lit pips, pointer follows HP pip by pip, red below 30%, radiation blocks still on top.
