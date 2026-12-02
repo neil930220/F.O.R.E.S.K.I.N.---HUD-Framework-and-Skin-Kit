@@ -239,6 +239,9 @@ drop-down: Stealing, Too heavy, Empty and the lock (none, to pick, key only, hav
 Such a widget can also sit elsewhere per prompt type: MoveX.<Type>= / MoveY.<Type>= (pixels, added to its X / Y;
 a type without one stays at X / Y). In the editor, drag it with a type picked in
 the drop-down; with Default picked a drag changes X / Y for every type.
+A widget that shows only while stealing (ShowWhen names TgtSteal, like OWNED) has no place of its own on the
+types the game never marks as stealing (Creature, Water, Furniture, Workbench, Reloading, Chemistry, Cooking,
+Activator, Radio, Casino): the editor greys the Stealing box there and sets no MoveX / MoveY for it.
   [TgtOwned]
   Y=TgtPromptY - 100u
   MoveY.Container=-40

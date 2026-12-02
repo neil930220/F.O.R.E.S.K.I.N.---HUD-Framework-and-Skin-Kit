@@ -546,6 +546,16 @@ static const char *kPrmTypes[] = {"Default", "Item", "Book", "Container", "Corps
 static const int kPrmParent[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 static const int kPrmCount = (int)(sizeof(kPrmTypes) / sizeof(kPrmTypes[0]));
 static int g_prmType = 0;		// type picked in the drop-down
+// types the game can mark as stealing (TgtSteal: the action word "Steal" or the key line painted red) - taking,
+// opening, an owned lock or terminal, pickpocketing, an owned bed; Other is a catch-all, so it stays. The rest never
+// are: the editor's Stealing box is grey there and OWNED (ShowWhen names TgtSteal) gets no per-type move.
+// Keep in step with tools/skin_owned_types.py (NO_STEAL = the types false here).
+static const bool kPrmCanSteal[] = {true, true, true, true, true, true, true, true,	// Default .. Terminal
+	true, true, false, false, false, true, false, false, false, false,				// Person .. Cooking
+	false, false, false, true};														// Activator .. Other
+static_assert(sizeof(kPrmCanSteal) / sizeof(kPrmCanSteal[0]) == sizeof(kPrmTypes) / sizeof(kPrmTypes[0]),
+	"kPrmCanSteal needs one entry per prompt type");
+static bool PrmCanSteal(int t) { return t <= 0 || t >= kPrmCount || kPrmCanSteal[t]; }
 
 // widgets about the thing under the crosshair (ShowWhen names a Tgt channel) can move per prompt type:
 // MoveX.<Type> / MoveY.<Type> (pixels; a type without one takes its parent's, Default = 0). Frame.gek builds
@@ -555,6 +565,20 @@ static bool IsTypedWidget(const std::string &name)
 	std::string sw = g_skin.Get(name, "ShowWhen");
 	for (auto &c : sw) c = (char)tolower((unsigned char)c);
 	return sw.find("tgt") != std::string::npos;
+}
+
+// a widget that shows only while stealing (ShowWhen names TgtSteal, not !TgtSteal - OWNED)
+static bool IsStealWidget(const std::string &name)
+{
+	std::string sw = g_skin.Get(name, "ShowWhen");
+	for (auto &c : sw) c = (char)tolower((unsigned char)c);
+	for (size_t p = sw.find("tgtsteal"); p != std::string::npos; p = sw.find("tgtsteal", p + 1))
+	{
+		size_t q = p;
+		while (q > 0 && sw[q - 1] == ' ') q--;
+		if (q == 0 || sw[q - 1] != '!') return true;
+	}
+	return false;
 }
 
 static double WidgetMove(const std::string &name, const char *axis, int t, int &from)
@@ -1879,6 +1903,14 @@ static void ApplyHudDrag()
 	// a widget about the thing under the crosshair while a prompt type is picked: only that type's move
 	if (g_prmType > 0 && IsTypedWidget(w.name))
 	{
+		if (IsStealWidget(w.name) && !PrmCanSteal(g_prmType))
+		{
+			// only reachable when a real owned thing is under the crosshair while a never-stolen type is picked
+			g_undo.pop_back();
+			g_status = w.name + " shows only while stealing - " + kPrmTypes[g_prmType] + " is never stealing, not moved";
+			g_applyWidgets.insert(i);	// back to where it was
+			return;
+		}
 		int f;
 		std::string tn = kPrmTypes[g_prmType];
 		double mx = WidgetMove(w.name, "MoveX", g_prmType, f) + dx, my = WidgetMove(w.name, "MoveY", g_prmType, f) + dy;
@@ -1987,7 +2019,8 @@ static void PushPrmSample()
 	const std::string P = "HUDMainMenu/HSF_Root/HSF_PvPrm/";
 	LiveBatch b;
 	b.Num("HUDMainMenu/_HSF+SysPvPrm", g_prmType);
-	b.Num("HUDMainMenu/_HSF+SysPvSteal", g_prmSteal ? 1 : 0);
+	bool steal = g_prmSteal && PrmCanSteal(g_prmType);	// a type that is never stolen shows no OWNED
+	b.Num("HUDMainMenu/_HSF+SysPvSteal", steal ? 1 : 0);
 	b.Num("HUDMainMenu/_HSF+SysPvHeavy", g_prmHeavy ? 1 : 0);
 	b.Num("HUDMainMenu/_HSF+SysPvEmpty", g_prmEmpty ? 1 : 0);
 	b.Num("HUDMainMenu/_HSF+SysPvLock", g_prmLock);
@@ -1996,7 +2029,7 @@ static void PushPrmSample()
 	int lk = g_prmLock < 0 ? PrmTypeLock(g_prmType) : g_prmLock;
 	b.Num(P + "_lk", (lockable && lk > 0) ? 1 : 0);
 	b.Str(P + "C/string", lk >= 2 ? "[Locked - Requires Key]" : "[Locked - Hard]");
-	b.Str(P + "K/string", (g_prmSteal && g_prmType <= 2) ? "Steal" : ps.key);
+	b.Str(P + "K/string", (steal && g_prmType <= 2) ? "Steal" : ps.key);
 	b.Str(P + "N/string", ps.name);
 	if (ps.row)
 	{
@@ -3463,8 +3496,21 @@ static void DrawPromptBox(float W, float H)
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("Show the sample as this kind of prompt. Drags and the Stock HUD numbers\nthen go to [%s] (keys it does not have come from its parent).", PrmSec(g_prmType).c_str());
 		ImGui::TextDisabled("sample state");
-		ImGui::Checkbox("Stealing", &g_prmSteal);
-		if (ImGui::IsItemHovered()) ImGui::SetTooltip("As if taking it were stealing (TgtSteal: OWNED rows, \"Steal\").");
+		if (PrmCanSteal(g_prmType))
+		{
+			ImGui::Checkbox("Stealing", &g_prmSteal);
+			if (ImGui::IsItemHovered()) ImGui::SetTooltip("As if taking it were stealing (TgtSteal: OWNED rows, \"Steal\").");
+		}
+		else
+		{
+			// the game never marks this type as stealing: grey and off (the box keeps its state for the other types)
+			bool off = false;
+			ImGui::BeginDisabled();
+			ImGui::Checkbox("Stealing", &off);
+			ImGui::EndDisabled();
+			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+				ImGui::SetTooltip("%s is never stealing in the game, so OWNED does not show here.", kPrmTypes[g_prmType]);
+		}
 		ImGui::SameLine();
 		ImGui::Checkbox("Too heavy", &g_prmHeavy);
 		if (ImGui::IsItemHovered()) ImGui::SetTooltip("As if taking it made you over-encumbered (TgtOverW: TOO HEAVY rows).");
@@ -3756,6 +3802,8 @@ static void DrawPage(const WidgetInfo &w)
 	{
 		if (g_prmType <= 0)
 			ImGui::TextDisabled("Pick a prompt type beside the prompt sample to move this for that type only.");
+		else if (IsStealWidget(w.name) && !PrmCanSteal(g_prmType))
+			ImGui::TextDisabled("Shows only while stealing - %s is never stealing, so it has no place of its own here.", kPrmTypes[g_prmType]);
 		else
 		{
 			std::string tn = kPrmTypes[g_prmType];

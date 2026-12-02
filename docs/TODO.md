@@ -21,6 +21,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `main` | ab9e2bb: chat/prompt-types (fast-forwarded by the user) + chat/eft-needs (holds chat/sneak-gauge) merged (2026-12-02) |
 | `chat/prompt-types`, `chat/sneak-gauge`, `chat/eft-needs` | merged into main. Still not checked in game: Vanilla per-type layouts (converted), the long-name rise (_tz) |
 | `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
+| `chat/prompt-owned` | 2026-12-02, NOT tested in game - OWNED only on types that can be stolen: skins drop [TgtOwned] moves for 10 never-stolen types (repo + dev), editor DLL 2f763af8f2e39762 greys Stealing there. DLL NOT deployed yet |
 | `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
 | older `chat/*` | merged |
 
