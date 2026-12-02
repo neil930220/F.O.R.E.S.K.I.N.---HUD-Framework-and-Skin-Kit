@@ -21,7 +21,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `main` | ab9e2bb: chat/prompt-types (fast-forwarded by the user) + chat/eft-needs (holds chat/sneak-gauge) merged (2026-12-02) |
 | `chat/prompt-types`, `chat/sneak-gauge`, `chat/eft-needs` | merged into main. Still not checked in game: Vanilla per-type layouts (converted), the long-name rise (_tz) |
 | `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
-| `chat/perf` | 27a8ca3+, NOT merged, deployed 2026-12-02 19:09 - limits 96 / 64, Bench (see Performance) |
+| `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
 | older `chat/*` | merged |
 
 The dev mods hold chat/prompt-types + the sneak-gauge / eft-needs patches (see `HSF_dev_attic/DEPLOYED.txt`). Do not run
@@ -204,7 +204,7 @@ tiles in a backpack grid, like Escape from Tarkov) as the look the user wants fi
   input while the menu is open, living next to JAM's Just Loot Menu (step aside or let the user pick one), never
   copy JAM code. JLM data seen so far: HUDMainMenu/JLM, JLMHidePrompt sets Info/visible 0 (NOTES "Just Assorted Mods").
 - Cheaper first step if wanted: extra info beside JAM's loot window (icons, compare, VAL/WG) and leave taking to JLM.
-## Performance (chat/perf 27a8ca3, deployed 2026-12-02 19:09, NOT tested in game yet)
+## Performance (chat/perf, TESTED OK 2026-12-02 21:18, not merged yet)
 Done on the branch (details NOTES "2026-12-02 chat/perf"):
 - Text slots `_t0.._t63` (was 32); only texts with a `{Channel}` take one (EFT 30 -> 22, Vanilla 20 -> 7).
 - Widget slots 96 (was 40): HSFEd `_w` (editor drag list + fade channel), HSFReg `_h/_d/_g`, HSFTyW, `_HSF+Fade0..95`,
@@ -219,9 +219,9 @@ TESTED 2026-12-02: compiles, Tgt rows draggable (index 53), bench works. Results
 combat 1.64 ms - TextTick 2.24 ms a call in combat (8x quiet). bf151bc (deployed) names the text that is rewritten: user
 runs the bench in combat again.
 2026-12-02 21:13: DxTarget / DxPrompt / DxWpnIcon change-gated (AuxVar), StockTick fixed paths - combat 0.73 ms a frame (was
-4.5), quiet 0.50 (was 0.8). NOT yet confirmed by the user in game: Tgt rows / prompt icon + badge (pickpocket when sneaking,
-lock, steal, empty), weapon icon on a weapon change, [Stock.*] moves, long-name prompts. Then: Bench=0 in the dev ini,
-merge chat/perf (user's terminal), next release. Optional: zGenText game-string texts (0.16 ms a frame in combat).
+4.5), quiet 0.50 (was 0.8). TESTED OK by the user in game 2026-12-02 21:18 (HUD as before). Dev ini Bench=0 again. To do: merge chat/perf into
+main in the user's terminal (`git merge --ff-only chat/perf`; main is its base), then the next release (chat/release-1.1.0
+is not in main yet - its version strings / READMEs / Nexus texts must come along). Optional: zGenText game-string texts (0.16 ms a frame in combat).
 2026-12-02 21:00: generated tick scripts (Gen.gek) run - combat 4.5 -> 2.0 ms a frame, quiet 0.8 -> 0.7 (NOTES). To check by
 the user: HUD texts / fades / hide delays / show-when-changes behave as before. Next candidates (strings every frame,
 slow in and after combat): DxTarget 0.5 ms, DxPrompt 0.37, StockTick 0.3, DxWpnIcon 0.2 - do their string work only
