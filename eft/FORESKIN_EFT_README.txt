@@ -22,6 +22,9 @@ FILES
 -----
   Data\Config\FORESKIN\Skins\EFT\skin.ini
   Data\Textures\FORESKIN\Skins\EFT\  (radiation icon, overlay shade)
+  Data\Textures\Fonts\FORESKIN_Bender*  (the Bender font, Regular and Bold, as game fonts)
+  Data\NVSE\plugins\xfonts\FORESKIN_EFT.txt  (loads them as fonts 27 and 28; needs xNVSE)
+  Data\FORESKIN_EFT_Fonts_OFL.txt  (the font licence)
 
 THE LIMB FIGURE IN THE SCREENSHOTS
 ----------------------------------
@@ -29,12 +32,21 @@ Not included in this mod. It is Player Limb HUD, with the body figure taken from
 shared on a Korean forum (https://arca.live/b/tullius/66153856). The SWF is not ready to use: the figure
 has to be extracted from it and converted into textures for Player Limb HUD.
 
+FONT
+----
+Bender by Oleg Zhuravlev and Ivan Gladkikh (Jovanny Lemonad), SIL Open Font License 1.1 - see
+FORESKIN_EFT_Fonts_OFL.txt. The converted font files fall under that licence, not under the permissions below.
+
 PERMISSIONS
 -----------
 Change it, build your own skin on it, share it - free. Credit ImBald if you upload it.
 
 CHANGES
 -------
+next
+- New: the Bender font (the one Tarkov uses) for every text of the skin, as game fonts 27 (Bender) and
+  28 (Bender Bold: ammo count, level-up). A mod that uses font slots 27 / 28 itself would clash.
+
 1.1.0
 - New: sneak gauge in the EFT look - a vertical scale with a sliding marker that shows how close the next
   detection level is (hidden, caution, detected, danger). The [HIDDEN] word is off (Enabled=1 brings it

@@ -1,0 +1,2 @@
+27=textures\fonts\FORESKIN_Bender.fnt
+28=textures\fonts\FORESKIN_Bender_Bold.fnt

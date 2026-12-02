@@ -1255,3 +1255,22 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Color=@Danger if TgtSteal else @Bone (EFT), @Alt if TgtSteal else @Hud (Vanilla) - same reds as OWNED; repo + dev
   (dev backups iconred-20261202-142330-*). UNTESTED in game.
 - 22:24 DLL 38fcd13044aeba1e deployed (game closed). 22:36 user: OK - chat/prompt-owned tested in game.
+
+# Bender font for the EFT skin (chat/bender-font, 2026-12-02)
+- Licence: the 1001 Fonts copy of Bender (Jovanny Lemonad / Ivan Gladkikh) ships SIL OFL 1.1 ("FREE FONT LICENSE.txt",
+  kept with the OTFs in fallout_nuclear_sunset/Bender). The Font Squirrel copy is MyFonts-licensed - do not use it.
+  Shipped as eft/FORESKIN_EFT_Fonts_OFL.txt (copyright line + OFL text). No Reserved Font Name; files still renamed FORESKIN_Bender*.
+- Extra fonts without Fallout.ini: xNVSE reads Data\NVSE\plugins\xfonts\*.txt, lines `<id>=textures\fonts\x.fnt`
+  (MAPMO uses 21/22; B42 Recoil sets 67 by script with SetFontFile). EFT ships xfonts/FORESKIN_EFT.txt: 27 Bender, 28 Bender Bold.
+  Our scripts accept Font 1..30 (Text.gek, Compass.gek LetterFont, StockStyle any > 0); editor FontOf 1..30.
+- .fnt format (all stock / VUI+ / MAPMO / B42 files are 14632 bytes): float lineHeight, uint32 1, uint32 1,
+  char name[0x104], 24 zero bytes (-> 0x128), then 256 x 14 floats: texIdx, UV TL, TR, BL, BR, width, height (box px),
+  kernLeft, kernRight, baseline (box top to baseline). Advance = kl + w + kr. .tex = uint32 w, h + RGBA (white, alpha).
+  Texture name = the .fnt's name field, file next to the .fnt.
+- Font 3 (Glow_Monofonto_Medium, VUI HUD font): line 23, caps ~18 px ink, A base 22 with ~4 px glow on top.
+  tools/fonts/make_font.py renders cap height 18 (Bender at 25 px), line 23, so Size keeps its meaning. 1:1 pixels,
+  so big sizes (Ammo Size 34 = ~1.8x at 1440p) are upscaled and may look soft.
+- 1st in-game try CRASHED (ui_organizer -> FalloutNV 0xA14D20, eax 0, while a widget was injected; falloutnv_error.log
+  "Font file not found:" x2). Guess: the game looks for the .tex in textures\fonts\<name>.tex, not next to the .fnt
+  (all working mod fonts sit directly in textures\fonts). Moved the files there.
+- 2nd try works: font files must sit directly in textures\fonts (the .tex is looked up there by name). xfonts 27/28 load.
