@@ -1,3 +1,4 @@
+Int iHSFKeep
 String_Var sHSFPre
 String_Var sHSFDir
 String_Var sHSFF

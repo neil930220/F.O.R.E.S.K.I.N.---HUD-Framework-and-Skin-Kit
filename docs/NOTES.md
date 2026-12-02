@@ -1127,3 +1127,4 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - 20:44 first try: Gen / GenReg / GenTxt "Failed to precompile ... Could not parse user function parameter list"
   (line 1) - the parameters were declared inside Begin Function. Moved every declaration above it (as Text.gek).
   The generic scripts ran meanwhile (log "Gen.gek did not compile"), so the HUD was fine; the bench was as before.
+- 20:47 second try: same error at the Begin line - the parameters themselves were never declared (only the other locals). Added Int iHSFKeep / Int iHSFKind / String_Var sHSFPre, sHSFDir above Begin Function.

@@ -1,3 +1,6 @@
+Int iHSFKind
+String_Var sHSFPre
+String_Var sHSFDir
 String_Var sHSFQ
 String_Var sHSFNL
 String_Var sHSFKn
