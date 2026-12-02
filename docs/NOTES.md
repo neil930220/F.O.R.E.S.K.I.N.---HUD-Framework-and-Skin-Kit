@@ -1145,3 +1145,19 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   DxWpnIcon 0.20, MarkerTick 0.07 a frame - all make (and free at once) strings every frame, each costs ~37 us then.
   NOT checked yet: that the HUD looks and behaves the same (texts, fades, hide delays, show-when-changes).
 - 20:59 user screenshots: generated texts showed the word "sHGO" - SetUIString "path" sHGO takes a bare string_var as literal text. Now SetUIString "path" (sHGO). Texts whose string did not change since the generic TextTick (the rates 1.00 / 1.25 / 0.65) still looked right. Rule added to CLAUDE.md.
+- 21:05 next round (user ok): the data parts that make strings every frame. A new string var (a local's first
+  assignment in a call, GetUIString / Sv_Construct results, Ar_List) costs ~37 us in and after combat; a path built
+  inside a command's argument (GetUIFloat ("a" + b)) and Let into a var that already holds a string stay cheap.
+  - DxTarget: name / action / key / lock text only when the crosshair ref (JIP AuxVar *HSFTgtRef on PlayerRef,
+    PlayerRef = none), the state (_HSF+SysTgtSig: prompt shown, sneaking, GetLocked, key line colour) changed, or
+    every 15 frames (SysTgtN); the "Steal" word is kept in SysTgtStl. Numbers every frame as before. Old version kept
+    as DxTargetAlt.gek (DataStart picks it when DxTarget does not compile).
+  - DxPrompt: returns at once unless the ref (*HSFPrmRef), the state (SysPrmSig: shown, sneaking, TgtLocked / Steal /
+    HasKey / Empty, key-only lock) changed, every 15 frames (SysPrmN), or the editor previews.
+  - DxWpnIcon: returns at once while the equipped weapon (*HSFWpnRef) and the preview flag (SysWpnPv) stay the same.
+  - StockTick: the 7 container moves and the info-row tagging unrolled with fixed paths (no Ar_List, no path strings);
+    PrmLay capture every 10th frame (SysStkN); the long-name check only when hotrect / name tile y or height changed
+    (SysStkSig) or every 10th frame; PrmT / TyW reads with fixed paths. Old version = StockTickAlt.gek (DataStart
+    falls back to it when StockTick does not compile).
+  - New channels: SysTgtSig, SysTgtN, SysTgtStl, SysPrmSig, SysPrmN, SysWpnPv, SysStkSig, SysStkN.
+  UNTESTED: AuxVarGetRef / AuxVarSetRef syntax (PlayerRef.AuxVarSetRef "*name" ref), StockTick size after unrolling.

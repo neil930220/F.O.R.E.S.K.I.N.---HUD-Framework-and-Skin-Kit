@@ -26,6 +26,66 @@ Begin Function {}
 	Float fHSFB2
 	Float fHSFC
 	Float fHSFPv
+	Float fHSFSig
+	Int iHSFGo
+
+	; worked out only when what is under the crosshair or the prompt changed, and every 15 frames: making a new string
+	; gets very slow in and after combat (NOTES 2026-12-02 chat/perf). Every frame while the editor previews. Last target:
+	; AuxVar *HSFPrmRef (PlayerRef = none), state: _HSF+SysPrmSig (prompt shown, sneaking, the lock / steal / empty
+	; channels DxTarget wrote), frames: SysPrmN.
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	If fHSFPv != 1
+		Let iHSFGo := 0
+		Let rHSFB := PlayerRef
+		Let rHSFT := GetCrosshairRef
+		If rHSFT
+			If Eval IsFormValid rHSFT
+				If Eval IsReference rHSFT
+					Let rHSFB := rHSFT
+				EndIf
+			EndIf
+		EndIf
+		Let rHSFC := PlayerRef.AuxVarGetRef "*HSFPrmRef"
+		If Eval (rHSFC != rHSFB)
+			Let iHSFGo := 1
+			PlayerRef.AuxVarSetRef "*HSFPrmRef" rHSFB
+		EndIf
+		Let fHSFSig := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+		Let fHSFC := Player.IsSneaking
+		Let fHSFSig += 2 * fHSFC
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtLocked"
+		Let fHSFSig += 4 * fHSFC
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtSteal"
+		Let fHSFSig += 8 * fHSFC
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtHasKey"
+		Let fHSFSig += 16 * fHSFC
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtEmpty"
+		Let fHSFSig += 32 * fHSFC
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtLockLevel"
+		If fHSFC > 100
+			Let fHSFSig += 64
+		EndIf
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysPrmSig"
+		If fHSFC != fHSFSig
+			Let iHSFGo := 1
+			SetUIFloat "HUDMainMenu/_HSF+SysPrmSig" fHSFSig
+		EndIf
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysPrmN"
+		Let fHSFC += 1
+		If fHSFC >= 15
+			Let iHSFGo := 1
+		EndIf
+		If iHSFGo == 1
+			Let fHSFC := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+SysPrmN" fHSFC
+		If iHSFGo == 0
+			Return
+		EndIf
+	EndIf
 
 	Let iHSFT := 0
 	Let sHSFAct := " "

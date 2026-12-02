@@ -51,6 +51,10 @@ Begin Function {}
 	Float fHSFDx
 	Float fHSFDy
 	Int iHSFPv
+	Ref rHSFP
+	Ref rHSFQ
+	Float fHSFSig
+	Int iHSFStr
 
 	Let fHSFOn := 0
 	Let iHSFKind := 0
@@ -71,11 +75,6 @@ Begin Function {}
 	Let fHSFDead := 0
 	Let fHSFItems := 0
 	Let fHSFOver := 0
-	Let sHSFNew := " "
-	Let sHSFAct := " "
-	Let sHSFKey := " "
-	Let sHSFLockT := " "
-
 	; the prompt is up: something under the crosshair and the game's key line showing
 	; (a real reference only: water and some other picks give a ref that is not one, and every function on it
 	; writes an error to nvse.log)
@@ -100,6 +99,52 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; strings (name, action, key, lock text) only when what is under the crosshair or the prompt changed, and every 15
+	; frames: making a new string gets very slow in and after combat (NOTES 2026-12-02 chat/perf). The numbers below are
+	; read every frame. Last target: AuxVar *HSFTgtRef (PlayerRef = none), state: _HSF+SysTgtSig, frames: SysTgtN.
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	Let rHSFP := PlayerRef
+	Let fHSFSig := fHSFOn
+	If iHSFReal == 1
+		Let rHSFP := rHSFT
+		Let fHSFC := rHSFT.GetLocked
+		Let fHSFSig += 4 * fHSFC
+		Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/systemcolor"
+		Let fHSFSig += 64 * fHSFC
+	EndIf
+	Let fHSFC := Player.IsSneaking
+	Let fHSFSig += 2 * fHSFC
+	Let iHSFStr := 0
+	If fHSFPv == 1
+		Let iHSFStr := 1
+	EndIf
+	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysTgtSig"
+	If fHSFC != fHSFSig
+		Let iHSFStr := 1
+		SetUIFloat "HUDMainMenu/_HSF+SysTgtSig" fHSFSig
+	EndIf
+	Let rHSFQ := PlayerRef.AuxVarGetRef "*HSFTgtRef"
+	If Eval (rHSFQ != rHSFP)
+		Let iHSFStr := 1
+		PlayerRef.AuxVarSetRef "*HSFTgtRef" rHSFP
+	EndIf
+	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysTgtN"
+	Let fHSFC += 1
+	If fHSFC >= 15
+		Let iHSFStr := 1
+	EndIf
+	If iHSFStr == 1
+		Let fHSFC := 0
+		Let sHSFNew := " "
+		Let sHSFAct := " "
+		Let sHSFKey := " "
+		Let sHSFLockT := " "
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+SysTgtN" fHSFC
+
 	If iHSFReal == 1
 		Let iHSFType := GetType rHSFB
 		If iHSFType == 23
@@ -117,14 +162,21 @@ Begin Function {}
 		Else
 			Let iHSFKind := 6
 		EndIf
-		Let sHSFNew := Sv_Construct "%n" rHSFT
-		Let sHSFAct := GetUIString "HUDMainMenu/Info/justify_center_hotrect/string"
-		Let sHSFKey := GetUIString "HUDMainMenu/Info/justify_center_hotrect/_PCButtonText"
-		; stealing: the game paints the key line red (colour 2) or says Steal
+		; stealing: the game paints the key line red (colour 2) or says Steal (that word is looked at with the strings,
+		; kept in _HSF+SysTgtStl)
+		If iHSFStr == 1
+			Let sHSFNew := Sv_Construct "%n" rHSFT
+			Let sHSFAct := GetUIString "HUDMainMenu/Info/justify_center_hotrect/string"
+			Let sHSFKey := GetUIString "HUDMainMenu/Info/justify_center_hotrect/_PCButtonText"
+			Let fHSFC := 0
+			If Eval sHSFAct == "Steal"
+				Let fHSFC := 1
+			EndIf
+			SetUIFloat "HUDMainMenu/_HSF+SysTgtStl" fHSFC
+		EndIf
+		Let fHSFSteal := GetUIFloat "HUDMainMenu/_HSF+SysTgtStl"
 		Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/systemcolor"
 		If fHSFC == 2
-			Let fHSFSteal := 1
-		ElseIf Eval sHSFAct == "Steal"
 			Let fHSFSteal := 1
 		EndIf
 
@@ -185,7 +237,9 @@ Begin Function {}
 				ElseIf fHSFOut == 0 && fHSFLvl <= 100 && fHSFSkill >= fHSFLvl
 					Let fHSFCan := 1
 				EndIf
-				If fHSFLvl < 25
+				If iHSFStr == 0
+					Let fHSFC := 0
+				ElseIf fHSFLvl < 25
 					Let sHSFLockT := "Very Easy"
 				ElseIf fHSFLvl < 50
 					Let sHSFLockT := "Easy"
@@ -464,7 +518,10 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+TgtHPRatio" fHSFC
 	SetUIFloat "HUDMainMenu/_HSF+TgtDead" fHSFDead
 
-	; strings: written only when they change (" " = nothing)
+	; strings: written only when they change (" " = nothing), looked at only when iHSFStr is 1 (above)
+	If iHSFStr == 0
+		Return
+	EndIf
 	If Eval (Sv_Length sHSFNew) < 1
 		Let sHSFNew := " "
 	EndIf

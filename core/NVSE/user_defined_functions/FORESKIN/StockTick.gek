@@ -28,6 +28,8 @@ String_Var sHSFNm2
 Float fHSFPc
 String_Var sHSFLog
 Array_Var aHSFSuf
+Float fHSFN2
+Float fHSFSg
 
 Begin Function {}
 
@@ -51,15 +53,16 @@ Begin Function {}
 	Let iHSFPt := fHSFPt
 	If iHSFPt >= 0
 		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT")
-			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFPrmT/_"
-			Let fHSFPc := GetUIFloat (sHSFSt + "cur")
-			Let fHSFV := GetUIFloat (sHSFSt + "dirty")
-			Let fHSFW := GetUIFloat (sHSFSt + "ok")
+			; (fixed paths here: a string made every frame is slow in and after combat - NOTES 2026-12-02 chat/perf)
+			Let fHSFPc := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_cur"
+			Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_dirty"
+			Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_ok"
 			If fHSFW != 1
 				Let fHSFV := 0
 				Let fHSFPc := fHSFPt
 			EndIf
 			If fHSFPc != fHSFPt || fHSFV != 0
+				Let sHSFSt := "HUDMainMenu/HSF_Root/HSFPrmT/_"
 				Let aHSFSuf := Ar_List "X", "Y", "KX", "KY", "NX", "NY", "IX", "IY", "LX", "LY", "RX", "RY", "SepX", "SepY", "CX", "CY", "Alpha", "SepAlpha"
 				Let iHSFK := 0
 				While iHSFK < 18
@@ -80,8 +83,9 @@ Begin Function {}
 			; probe: the first time each type is on screen (10 frames in, laid out by then), log where the game puts the
 			; prompt's tiles - doors, terminals, water ... lay it out differently from items (FORESKIN.log "prompt probe")
 			Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
-			Let fHSFW := GetUIFloat (sHSFSt + "seen" + $iHSFPt)
+			Let fHSFW := GetUIFloat ("HUDMainMenu/HSF_Root/HSFPrmT/_seen" + $iHSFPt)
 			If fHSFV > 0 && fHSFW == 0 && iHSFPt > 0
+				Let sHSFSt := "HUDMainMenu/HSF_Root/HSFPrmT/_"
 				Let fHSFPc := GetUIFloat (sHSFSt + "wait")
 				Let fHSFPc += 1
 				SetUIFloat (sHSFSt + "wait") fHSFPc
@@ -114,10 +118,10 @@ Begin Function {}
 	; changed a move (_dirty), each listed widget's _tx / _ty = its _t<type>x / _t<type>y. No prompt (-1) keeps them.
 	If iHSFPt >= 0
 		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW")
-			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFTyW/_"
-			Let fHSFPc := GetUIFloat (sHSFSt + "cur")
-			Let fHSFV := GetUIFloat (sHSFSt + "dirty")
+			Let fHSFPc := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_cur"
+			Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty"
 			If fHSFPc != iHSFPt || fHSFV != 0
+				Let sHSFSt := "HUDMainMenu/HSF_Root/HSFTyW/_"
 				Let fHSFW := GetUIFloat (sHSFSt + "n")
 				Let iHSFI := 0
 				While iHSFI < fHSFW
@@ -140,82 +144,300 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	Let aHSFC := Ar_List "ReticleCenter", "Info", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location"
-	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc"
-	Let iHSFK := 0
-	While iHSFK < 7
-		Let sHSFCh := "HUDMainMenu/_HSF+Stk" + aHSFCode[iHSFK]
-		Let fHSFOx := GetUIFloat (sHSFCh + "X")
-		Let fHSFOy := GetUIFloat (sHSFCh + "Y")
-		Let sHSFSt := "HUDMainMenu/HSF_Root/HSFStk/_"
-		Let fHSFOn := GetUIFloat (sHSFSt + "on" + $iHSFK)
-		If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
-			Let sHSFC := "HUDMainMenu/" + aHSFC[iHSFK]
-			Let fHSFCx := GetUIFloat (sHSFC + "/x")
-			Let fHSFCy := GetUIFloat (sHSFC + "/y")
-			Let fHSFLx := GetUIFloat (sHSFSt + "lx" + $iHSFK)
-			Let fHSFLy := GetUIFloat (sHSFSt + "ly" + $iHSFK)
-			Let fHSFBx := GetUIFloat (sHSFSt + "bx" + $iHSFK)
-			Let fHSFBy := GetUIFloat (sHSFSt + "by" + $iHSFK)
-			; not where we put it last (or the first time): the game placed it - that is the new base
-			If fHSFOn == 0 || fHSFCx != fHSFLx
-				Let fHSFBx := fHSFCx
-			EndIf
-			If fHSFOn == 0 || fHSFCy != fHSFLy
-				Let fHSFBy := fHSFCy
-			EndIf
-			Let fHSFTx := fHSFBx + fHSFOx
-			Let fHSFTy := fHSFBy + fHSFOy
-			If fHSFCx != fHSFTx
-				SetUIFloat (sHSFC + "/x") fHSFTx
-			EndIf
-			If fHSFCy != fHSFTy
-				SetUIFloat (sHSFC + "/y") fHSFTy
-			EndIf
-			SetUIFloat (sHSFSt + "bx" + $iHSFK) fHSFBx
-			SetUIFloat (sHSFSt + "by" + $iHSFK) fHSFBy
-			SetUIFloat (sHSFSt + "lx" + $iHSFK) fHSFTx
-			SetUIFloat (sHSFSt + "ly" + $iHSFK) fHSFTy
-			Let fHSFOn := 0
-			If fHSFOx != 0 || fHSFOy != 0
-				Let fHSFOn := 1
-			EndIf
-			SetUIFloat (sHSFSt + "on" + $iHSFK) fHSFOn
+	; (unrolled with fixed paths: no arrays or path strings made every frame - NOTES 2026-12-02 chat/perf)
+	; ReticleCenter
+	Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+StkRetX"
+	Let fHSFOy := GetUIFloat "HUDMainMenu/_HSF+StkRetY"
+	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on0"
+	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+		Let fHSFCx := GetUIFloat "HUDMainMenu/ReticleCenter/x"
+		Let fHSFCy := GetUIFloat "HUDMainMenu/ReticleCenter/y"
+		Let fHSFLx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx0"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly0"
+		Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx0"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by0"
+		If fHSFOn == 0 || fHSFCx != fHSFLx
+			Let fHSFBx := fHSFCx
 		EndIf
-		Let iHSFK += 1
-	Loop
+		If fHSFOn == 0 || fHSFCy != fHSFLy
+			Let fHSFBy := fHSFCy
+		EndIf
+		Let fHSFTx := fHSFBx + fHSFOx
+		Let fHSFTy := fHSFBy + fHSFOy
+		If fHSFCx != fHSFTx
+			SetUIFloat "HUDMainMenu/ReticleCenter/x" fHSFTx
+		EndIf
+		If fHSFCy != fHSFTy
+			SetUIFloat "HUDMainMenu/ReticleCenter/y" fHSFTy
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx0" fHSFBx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by0" fHSFBy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx0" fHSFTx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly0" fHSFTy
+		Let fHSFOn := 0
+		If fHSFOx != 0 || fHSFOy != 0
+			Let fHSFOn := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on0" fHSFOn
+	EndIf
+	; Info
+	Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+StkPrmX"
+	Let fHSFOy := GetUIFloat "HUDMainMenu/_HSF+StkPrmY"
+	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on1"
+	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+		Let fHSFCx := GetUIFloat "HUDMainMenu/Info/x"
+		Let fHSFCy := GetUIFloat "HUDMainMenu/Info/y"
+		Let fHSFLx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx1"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly1"
+		Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx1"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by1"
+		If fHSFOn == 0 || fHSFCx != fHSFLx
+			Let fHSFBx := fHSFCx
+		EndIf
+		If fHSFOn == 0 || fHSFCy != fHSFLy
+			Let fHSFBy := fHSFCy
+		EndIf
+		Let fHSFTx := fHSFBx + fHSFOx
+		Let fHSFTy := fHSFBy + fHSFOy
+		If fHSFCx != fHSFTx
+			SetUIFloat "HUDMainMenu/Info/x" fHSFTx
+		EndIf
+		If fHSFCy != fHSFTy
+			SetUIFloat "HUDMainMenu/Info/y" fHSFTy
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx1" fHSFBx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by1" fHSFBy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx1" fHSFTx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly1" fHSFTy
+		Let fHSFOn := 0
+		If fHSFOx != 0 || fHSFOy != 0
+			Let fHSFOn := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on1" fHSFOn
+	EndIf
+	; Messages
+	Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+StkMsgX"
+	Let fHSFOy := GetUIFloat "HUDMainMenu/_HSF+StkMsgY"
+	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on2"
+	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+		Let fHSFCx := GetUIFloat "HUDMainMenu/Messages/x"
+		Let fHSFCy := GetUIFloat "HUDMainMenu/Messages/y"
+		Let fHSFLx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx2"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly2"
+		Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx2"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by2"
+		If fHSFOn == 0 || fHSFCx != fHSFLx
+			Let fHSFBx := fHSFCx
+		EndIf
+		If fHSFOn == 0 || fHSFCy != fHSFLy
+			Let fHSFBy := fHSFCy
+		EndIf
+		Let fHSFTx := fHSFBx + fHSFOx
+		Let fHSFTy := fHSFBy + fHSFOy
+		If fHSFCx != fHSFTx
+			SetUIFloat "HUDMainMenu/Messages/x" fHSFTx
+		EndIf
+		If fHSFCy != fHSFTy
+			SetUIFloat "HUDMainMenu/Messages/y" fHSFTy
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx2" fHSFBx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by2" fHSFBy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx2" fHSFTx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly2" fHSFTy
+		Let fHSFOn := 0
+		If fHSFOx != 0 || fHSFOy != 0
+			Let fHSFOn := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on2" fHSFOn
+	EndIf
+	; QuestReminder
+	Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+StkQstX"
+	Let fHSFOy := GetUIFloat "HUDMainMenu/_HSF+StkQstY"
+	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on3"
+	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+		Let fHSFCx := GetUIFloat "HUDMainMenu/QuestReminder/x"
+		Let fHSFCy := GetUIFloat "HUDMainMenu/QuestReminder/y"
+		Let fHSFLx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx3"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly3"
+		Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx3"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by3"
+		If fHSFOn == 0 || fHSFCx != fHSFLx
+			Let fHSFBx := fHSFCx
+		EndIf
+		If fHSFOn == 0 || fHSFCy != fHSFLy
+			Let fHSFBy := fHSFCy
+		EndIf
+		Let fHSFTx := fHSFBx + fHSFOx
+		Let fHSFTy := fHSFBy + fHSFOy
+		If fHSFCx != fHSFTx
+			SetUIFloat "HUDMainMenu/QuestReminder/x" fHSFTx
+		EndIf
+		If fHSFCy != fHSFTy
+			SetUIFloat "HUDMainMenu/QuestReminder/y" fHSFTy
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx3" fHSFBx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by3" fHSFBy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx3" fHSFTx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly3" fHSFTy
+		Let fHSFOn := 0
+		If fHSFOx != 0 || fHSFOy != 0
+			Let fHSFOn := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on3" fHSFOn
+	EndIf
+	; Subtitles
+	Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+StkSubX"
+	Let fHSFOy := GetUIFloat "HUDMainMenu/_HSF+StkSubY"
+	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on4"
+	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+		Let fHSFCx := GetUIFloat "HUDMainMenu/Subtitles/x"
+		Let fHSFCy := GetUIFloat "HUDMainMenu/Subtitles/y"
+		Let fHSFLx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx4"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly4"
+		Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx4"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by4"
+		If fHSFOn == 0 || fHSFCx != fHSFLx
+			Let fHSFBx := fHSFCx
+		EndIf
+		If fHSFOn == 0 || fHSFCy != fHSFLy
+			Let fHSFBy := fHSFCy
+		EndIf
+		Let fHSFTx := fHSFBx + fHSFOx
+		Let fHSFTy := fHSFBy + fHSFOy
+		If fHSFCx != fHSFTx
+			SetUIFloat "HUDMainMenu/Subtitles/x" fHSFTx
+		EndIf
+		If fHSFCy != fHSFTy
+			SetUIFloat "HUDMainMenu/Subtitles/y" fHSFTy
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx4" fHSFBx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by4" fHSFBy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx4" fHSFTx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly4" fHSFTy
+		Let fHSFOn := 0
+		If fHSFOx != 0 || fHSFOy != 0
+			Let fHSFOn := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on4" fHSFOn
+	EndIf
+	; Hokeys
+	Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+StkHkX"
+	Let fHSFOy := GetUIFloat "HUDMainMenu/_HSF+StkHkY"
+	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on5"
+	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+		Let fHSFCx := GetUIFloat "HUDMainMenu/Hokeys/x"
+		Let fHSFCy := GetUIFloat "HUDMainMenu/Hokeys/y"
+		Let fHSFLx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx5"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly5"
+		Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx5"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by5"
+		If fHSFOn == 0 || fHSFCx != fHSFLx
+			Let fHSFBx := fHSFCx
+		EndIf
+		If fHSFOn == 0 || fHSFCy != fHSFLy
+			Let fHSFBy := fHSFCy
+		EndIf
+		Let fHSFTx := fHSFBx + fHSFOx
+		Let fHSFTy := fHSFBy + fHSFOy
+		If fHSFCx != fHSFTx
+			SetUIFloat "HUDMainMenu/Hokeys/x" fHSFTx
+		EndIf
+		If fHSFCy != fHSFTy
+			SetUIFloat "HUDMainMenu/Hokeys/y" fHSFTy
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx5" fHSFBx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by5" fHSFBy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx5" fHSFTx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly5" fHSFTy
+		Let fHSFOn := 0
+		If fHSFOx != 0 || fHSFOy != 0
+			Let fHSFOn := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on5" fHSFOn
+	EndIf
+	; Region_Location
+	Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+StkLocX"
+	Let fHSFOy := GetUIFloat "HUDMainMenu/_HSF+StkLocY"
+	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on6"
+	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+		Let fHSFCx := GetUIFloat "HUDMainMenu/Region_Location/x"
+		Let fHSFCy := GetUIFloat "HUDMainMenu/Region_Location/y"
+		Let fHSFLx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx6"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly6"
+		Let fHSFBx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx6"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by6"
+		If fHSFOn == 0 || fHSFCx != fHSFLx
+			Let fHSFBx := fHSFCx
+		EndIf
+		If fHSFOn == 0 || fHSFCy != fHSFLy
+			Let fHSFBy := fHSFCy
+		EndIf
+		Let fHSFTx := fHSFBx + fHSFOx
+		Let fHSFTy := fHSFBy + fHSFOy
+		If fHSFCx != fHSFTx
+			SetUIFloat "HUDMainMenu/Region_Location/x" fHSFTx
+		EndIf
+		If fHSFCy != fHSFTy
+			SetUIFloat "HUDMainMenu/Region_Location/y" fHSFTy
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx6" fHSFBx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by6" fHSFBy
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx6" fHSFTx
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly6" fHSFTy
+		Let fHSFOn := 0
+		If fHSFOx != 0 || fHSFOy != 0
+			Let fHSFOn := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on6" fHSFOn
+	EndIf
 
 	; the prompt's info row (Info): the game makes two label tiles (justify_left_text:0 / :1, WG and VAL) and two value
 	; tiles (justify_right_text:0 / :1). Tag each pair by x - the left one _hg 1, the right one _hg 2 - so StockText.xml
 	; moves them by [Stock.Prompt] InfoLeftX/Y and InfoRightX/Y. Both tiles at the same x (not laid out yet, or moved
 	; away by another mod such as Dynamic Interaction Prompts) are left alone.
-	Let aHSFC := Ar_List "justify_left_text", "justify_right_text"
-	Let iHSFI := 0
-	While iHSFI < 2
-		Let sHSFC := "HUDMainMenu/Info/" + aHSFC[iHSFI]
-		Let fHSFCx := GetUIFloat (sHSFC + ":0/x")
-		Let fHSFCy := GetUIFloat (sHSFC + ":1/x")
-		If fHSFCx != fHSFCy
-			Let fHSFOx := 1
-			If fHSFCx > fHSFCy
-				Let fHSFOx := 2
-			EndIf
-			Let fHSFV := GetUIFloat (sHSFC + ":0/_hg")
-			If fHSFV != fHSFOx
-				SetUIFloat (sHSFC + ":0/_hg") fHSFOx
-				Let fHSFOy := 3 - fHSFOx
-				SetUIFloat (sHSFC + ":1/_hg") fHSFOy
-			EndIf
+	Let fHSFCx := GetUIFloat "HUDMainMenu/Info/justify_left_text:0/x"
+	Let fHSFCy := GetUIFloat "HUDMainMenu/Info/justify_left_text:1/x"
+	If fHSFCx != fHSFCy
+		Let fHSFOx := 1
+		If fHSFCx > fHSFCy
+			Let fHSFOx := 2
 		EndIf
-		Let iHSFI += 1
-	Loop
+		Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_left_text:0/_hg"
+		If fHSFV != fHSFOx
+			SetUIFloat "HUDMainMenu/Info/justify_left_text:0/_hg" fHSFOx
+			Let fHSFOy := 3 - fHSFOx
+			SetUIFloat "HUDMainMenu/Info/justify_left_text:1/_hg" fHSFOy
+		EndIf
+	EndIf
+	Let fHSFCx := GetUIFloat "HUDMainMenu/Info/justify_right_text:0/x"
+	Let fHSFCy := GetUIFloat "HUDMainMenu/Info/justify_right_text:1/x"
+	If fHSFCx != fHSFCy
+		Let fHSFOx := 1
+		If fHSFCx > fHSFCy
+			Let fHSFOx := 2
+		EndIf
+		Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_right_text:0/_hg"
+		If fHSFV != fHSFOx
+			SetUIFloat "HUDMainMenu/Info/justify_right_text:0/_hg" fHSFOx
+			Let fHSFOy := 3 - fHSFOx
+			SetUIFloat "HUDMainMenu/Info/justify_right_text:1/_hg" fHSFOy
+		EndIf
+	EndIf
+	; every 10th frame (_HSF+SysStkN): the prompt layout capture below, and the long-name check also when its tiles moved
+	Let fHSFN2 := GetUIFloat "HUDMainMenu/_HSF+SysStkN"
+	Let fHSFN2 += 1
+	If fHSFN2 >= 10
+		Let fHSFN2 := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+SysStkN" fHSFN2
 	; where the game lays the prompt out (tile x / y inside Info) -> _HSF+PrmLay*, so the editor's prompt sample
 	; (StockPreview.xml) and its drag boxes (EditPv.gek) match the real one. Only when both pairs are laid out.
+	; Every 10th frame (it makes arrays and strings).
 	Let fHSFCx := GetUIFloat "HUDMainMenu/Info/justify_left_text:0/x"
 	Let fHSFCy := GetUIFloat "HUDMainMenu/Info/justify_left_text:1/x"
 	Let fHSFLx := GetUIFloat "HUDMainMenu/Info/justify_right_text:0/x"
 	Let fHSFLy := GetUIFloat "HUDMainMenu/Info/justify_right_text:1/x"
-	If fHSFCx != fHSFCy && fHSFLx != fHSFLy
+	If fHSFCx != fHSFCy && fHSFLx != fHSFLy && fHSFN2 == 0
 		If fHSFCx > fHSFCy
 			Let fHSFV := fHSFCx
 			Let fHSFCx := fHSFCy
@@ -283,7 +505,29 @@ Begin Function {}
 	; usual one-line name is kept in _HSF+PrmLayNh (until one was seen: the editor sample's name).
 	Let fHSFOx := 0
 	Let fHSFOy := 0
+	; Looked at when the key / name tiles moved or changed height (_HSF+SysStkSig), or every 10th frame - it reads their
+	; strings.
 	Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+	If fHSFV > 0
+		Let fHSFSg := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/y"
+		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_center_text:0/y"
+		Let fHSFSg += 7 * fHSFW
+		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_center_text:1/y"
+		Let fHSFSg += 13 * fHSFW
+		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_center_text:2/y"
+		Let fHSFSg += 17 * fHSFW
+		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_center_text:0/HSF_T/height"
+		Let fHSFSg += 19 * fHSFW
+		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_center_text:1/HSF_T/height"
+		Let fHSFSg += 23 * fHSFW
+		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_center_text:2/HSF_T/height"
+		Let fHSFSg += 29 * fHSFW
+		Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+SysStkSig"
+		If fHSFW == fHSFSg && fHSFN2 != 0
+			Let fHSFV := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+SysStkSig" fHSFSg
+	EndIf
 	If fHSFV > 0
 		Let fHSFTy := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/y"
 		Let fHSFTx := 0 - 50 - fHSFTy
@@ -349,10 +593,10 @@ Begin Function {}
 			If fHSFTx < 1
 				Let fHSFTx := 0
 			EndIf
-			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFTyW/_"
-			Let fHSFPc := GetUIFloat (sHSFSt + "rise")
-			Let fHSFV := GetUIFloat (sHSFSt + "rt")
+			Let fHSFPc := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_rise"
+			Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_rt"
 			If fHSFPc != fHSFTx || fHSFV != iHSFPt
+				Let sHSFSt := "HUDMainMenu/HSF_Root/HSFTyW/_"
 				; the name line's usual top on the screen (HUD units)
 				Let fHSFBy := GetUIFloat "HUDMainMenu/Info/y"
 				Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+StkPrmNY"

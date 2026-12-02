@@ -1,0 +1,391 @@
+String_Var sHSFC
+String_Var sHSFCh
+String_Var sHSFSt
+String_Var sHSFXml
+Array_Var aHSFC
+Array_Var aHSFCode
+Int iHSFK
+Float fHSFOx
+Float fHSFOy
+Float fHSFOn
+Float fHSFCx
+Float fHSFCy
+Float fHSFLx
+Float fHSFLy
+Float fHSFBx
+Float fHSFBy
+Float fHSFTx
+Float fHSFTy
+Array_Var aHSFLay
+Array_Var aHSFNm
+String_Var sHSFS
+Float fHSFV
+Float fHSFW
+Int iHSFI
+Float fHSFPt
+Int iHSFPt
+String_Var sHSFNm2
+Float fHSFPc
+String_Var sHSFLog
+Array_Var aHSFSuf
+
+Begin Function {}
+
+	; HSF StockTickAlt: StockTick as it was before 2026-12-02 (chat/perf). DataStart runs it when StockTick.gek does not
+	; compile.
+
+	; HSF StockTick (every frame): moves the game's own HUD parts by the X / Y of their [Stock.*] section
+	; (_HSF+Stk<part>X / Y, HUD units). The game places these containers itself (and moves some away to hide them),
+	; so the place it last gave (_bx/_by) is kept and the offset added to it; a part with no offset is left alone.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFStk") == 0
+		Let sHSFXml := Sv_Construct "<rect name=%qHSFStk%q><visible>0</visible>"
+		Let iHSFK := 0
+		While iHSFK < 7
+			Let sHSFXml += Sv_Construct "<_on%g>0</_on%g><_bx%g>0</_bx%g><_by%g>0</_by%g><_lx%g>0</_lx%g><_ly%g>0</_ly%g>" iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK
+			Let iHSFK += 1
+		Loop
+		Let sHSFXml += "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+	EndIf
+	; the prompt type on screen changed (_HSF+TgtPrmSet, DxPrompt.gek: the type, 0 = [Stock.Prompt] in the editor's
+	; Default preview), or StockStyle wrote new sets (_dirty): copy that type's [Stock.Prompt.<Type>] set
+	; (HSF_Root/HSFPrmT, StockStyle.gek) into the _HSF+StkPrm* channels. No prompt (-1) keeps the last set.
+	Let fHSFPt := GetUIFloat "HUDMainMenu/_HSF+TgtPrmSet"
+	Let iHSFPt := fHSFPt
+	If iHSFPt >= 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT")
+			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFPrmT/_"
+			Let fHSFPc := GetUIFloat (sHSFSt + "cur")
+			Let fHSFV := GetUIFloat (sHSFSt + "dirty")
+			Let fHSFW := GetUIFloat (sHSFSt + "ok")
+			If fHSFW != 1
+				Let fHSFV := 0
+				Let fHSFPc := fHSFPt
+			EndIf
+			If fHSFPc != fHSFPt || fHSFV != 0
+				Let aHSFSuf := Ar_List "X", "Y", "KX", "KY", "NX", "NY", "IX", "IY", "LX", "LY", "RX", "RY", "SepX", "SepY", "CX", "CY", "Alpha", "SepAlpha"
+				Let iHSFK := 0
+				While iHSFK < 18
+					Let fHSFV := GetUIFloat (sHSFSt + "v" + $iHSFPt + "_" + $iHSFK)
+					Let sHSFS := "HUDMainMenu/_HSF+StkPrm" + aHSFSuf[iHSFK]
+					Let fHSFW := GetUIFloat (sHSFS)
+					If fHSFV != fHSFW
+						SetUIFloat (sHSFS) fHSFV
+					EndIf
+					Let iHSFK += 1
+				Loop
+				If fHSFPc != fHSFPt
+					SetUIFloat (sHSFSt + "wait") 0
+				EndIf
+				SetUIFloat (sHSFSt + "cur") fHSFPt
+				SetUIFloat (sHSFSt + "dirty") 0
+			EndIf
+			; probe: the first time each type is on screen (10 frames in, laid out by then), log where the game puts the
+			; prompt's tiles - doors, terminals, water ... lay it out differently from items (FORESKIN.log "prompt probe")
+			Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+			Let fHSFW := GetUIFloat (sHSFSt + "seen" + $iHSFPt)
+			If fHSFV > 0 && fHSFW == 0 && iHSFPt > 0
+				Let fHSFPc := GetUIFloat (sHSFSt + "wait")
+				Let fHSFPc += 1
+				SetUIFloat (sHSFSt + "wait") fHSFPc
+				If fHSFPc >= 10
+					SetUIFloat (sHSFSt + "seen" + $iHSFPt) 1
+					Let sHSFS := GetUIString "HUDMainMenu/_HSF+TgtPrmName"
+					Let sHSFNm2 := GetUIString "HUDMainMenu/_HSF+TgtName"
+					Let fHSFBx := GetUIFloat "HUDMainMenu/Info/x"
+					Let fHSFBy := GetUIFloat "HUDMainMenu/Info/y"
+					Let sHSFLog := Sv_Construct "prompt probe %z (type %g, %z): Info %g,%g" sHSFS iHSFPt sHSFNm2 fHSFBx fHSFBy
+					Let aHSFNm := Ar_List "justify_center_hotrect", "justify_center_text:0", "justify_center_text:1", "justify_center_text:2", "justify_left_text:0", "justify_left_text:1", "justify_right_text:0", "justify_right_text:1", "info_seperator"
+					Let iHSFI := 0
+					While iHSFI < 9
+						Let sHSFNm2 := aHSFNm[iHSFI]
+						Let sHSFC := "HUDMainMenu/Info/" + sHSFNm2
+						Let sHSFS := GetUIString (sHSFC + "/string")
+						Let fHSFBx := GetUIFloat (sHSFC + "/x")
+						Let fHSFBy := GetUIFloat (sHSFC + "/y")
+						Let fHSFTx := GetUIFloat (sHSFC + "/visible")
+						Let sHSFLog += Sv_Construct " | %z %g,%g v%g '%z'" sHSFNm2 fHSFBx fHSFBy fHSFTx sHSFS
+						Let iHSFI += 1
+					Loop
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFLog
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+
+	; widgets with per-type moves (Frame.gek, MoveX.<Type> / MoveY.<Type>): on a type change, or when the editor
+	; changed a move (_dirty), each listed widget's _tx / _ty = its _t<type>x / _t<type>y. No prompt (-1) keeps them.
+	If iHSFPt >= 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW")
+			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFTyW/_"
+			Let fHSFPc := GetUIFloat (sHSFSt + "cur")
+			Let fHSFV := GetUIFloat (sHSFSt + "dirty")
+			If fHSFPc != iHSFPt || fHSFV != 0
+				Let fHSFW := GetUIFloat (sHSFSt + "n")
+				Let iHSFI := 0
+				While iHSFI < fHSFW
+					Let sHSFS := GetUIString (sHSFSt + "w" + $iHSFI)
+					If Eval (Sv_Length sHSFS) > 1
+						Let sHSFNm2 := sHSFS[1:-1]
+						Let sHSFC := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFNm2 + "/_"
+						Let fHSFV := GetUIFloat (sHSFC + "t" + $iHSFPt + "x")
+						SetUIFloat (sHSFC + "tx") fHSFV
+						Let fHSFV := GetUIFloat (sHSFC + "t" + $iHSFPt + "y")
+						SetUIFloat (sHSFC + "ty") fHSFV
+					EndIf
+					Let iHSFI += 1
+				Loop
+				SetUIFloat (sHSFSt + "cur") iHSFPt
+				SetUIFloat (sHSFSt + "dirty") 0
+				Let fHSFV := 0 - 1
+				SetUIFloat (sHSFSt + "rt") fHSFV
+			EndIf
+		EndIf
+	EndIf
+
+	Let aHSFC := Ar_List "ReticleCenter", "Info", "Messages", "QuestReminder", "Subtitles", "Hokeys", "Region_Location"
+	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc"
+	Let iHSFK := 0
+	While iHSFK < 7
+		Let sHSFCh := "HUDMainMenu/_HSF+Stk" + aHSFCode[iHSFK]
+		Let fHSFOx := GetUIFloat (sHSFCh + "X")
+		Let fHSFOy := GetUIFloat (sHSFCh + "Y")
+		Let sHSFSt := "HUDMainMenu/HSF_Root/HSFStk/_"
+		Let fHSFOn := GetUIFloat (sHSFSt + "on" + $iHSFK)
+		If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+			Let sHSFC := "HUDMainMenu/" + aHSFC[iHSFK]
+			Let fHSFCx := GetUIFloat (sHSFC + "/x")
+			Let fHSFCy := GetUIFloat (sHSFC + "/y")
+			Let fHSFLx := GetUIFloat (sHSFSt + "lx" + $iHSFK)
+			Let fHSFLy := GetUIFloat (sHSFSt + "ly" + $iHSFK)
+			Let fHSFBx := GetUIFloat (sHSFSt + "bx" + $iHSFK)
+			Let fHSFBy := GetUIFloat (sHSFSt + "by" + $iHSFK)
+			; not where we put it last (or the first time): the game placed it - that is the new base
+			If fHSFOn == 0 || fHSFCx != fHSFLx
+				Let fHSFBx := fHSFCx
+			EndIf
+			If fHSFOn == 0 || fHSFCy != fHSFLy
+				Let fHSFBy := fHSFCy
+			EndIf
+			Let fHSFTx := fHSFBx + fHSFOx
+			Let fHSFTy := fHSFBy + fHSFOy
+			If fHSFCx != fHSFTx
+				SetUIFloat (sHSFC + "/x") fHSFTx
+			EndIf
+			If fHSFCy != fHSFTy
+				SetUIFloat (sHSFC + "/y") fHSFTy
+			EndIf
+			SetUIFloat (sHSFSt + "bx" + $iHSFK) fHSFBx
+			SetUIFloat (sHSFSt + "by" + $iHSFK) fHSFBy
+			SetUIFloat (sHSFSt + "lx" + $iHSFK) fHSFTx
+			SetUIFloat (sHSFSt + "ly" + $iHSFK) fHSFTy
+			Let fHSFOn := 0
+			If fHSFOx != 0 || fHSFOy != 0
+				Let fHSFOn := 1
+			EndIf
+			SetUIFloat (sHSFSt + "on" + $iHSFK) fHSFOn
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	; the prompt's info row (Info): the game makes two label tiles (justify_left_text:0 / :1, WG and VAL) and two value
+	; tiles (justify_right_text:0 / :1). Tag each pair by x - the left one _hg 1, the right one _hg 2 - so StockText.xml
+	; moves them by [Stock.Prompt] InfoLeftX/Y and InfoRightX/Y. Both tiles at the same x (not laid out yet, or moved
+	; away by another mod such as Dynamic Interaction Prompts) are left alone.
+	Let aHSFC := Ar_List "justify_left_text", "justify_right_text"
+	Let iHSFI := 0
+	While iHSFI < 2
+		Let sHSFC := "HUDMainMenu/Info/" + aHSFC[iHSFI]
+		Let fHSFCx := GetUIFloat (sHSFC + ":0/x")
+		Let fHSFCy := GetUIFloat (sHSFC + ":1/x")
+		If fHSFCx != fHSFCy
+			Let fHSFOx := 1
+			If fHSFCx > fHSFCy
+				Let fHSFOx := 2
+			EndIf
+			Let fHSFV := GetUIFloat (sHSFC + ":0/_hg")
+			If fHSFV != fHSFOx
+				SetUIFloat (sHSFC + ":0/_hg") fHSFOx
+				Let fHSFOy := 3 - fHSFOx
+				SetUIFloat (sHSFC + ":1/_hg") fHSFOy
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	; where the game lays the prompt out (tile x / y inside Info) -> _HSF+PrmLay*, so the editor's prompt sample
+	; (StockPreview.xml) and its drag boxes (EditPv.gek) match the real one. Only when both pairs are laid out.
+	Let fHSFCx := GetUIFloat "HUDMainMenu/Info/justify_left_text:0/x"
+	Let fHSFCy := GetUIFloat "HUDMainMenu/Info/justify_left_text:1/x"
+	Let fHSFLx := GetUIFloat "HUDMainMenu/Info/justify_right_text:0/x"
+	Let fHSFLy := GetUIFloat "HUDMainMenu/Info/justify_right_text:1/x"
+	If fHSFCx != fHSFCy && fHSFLx != fHSFLy
+		If fHSFCx > fHSFCy
+			Let fHSFV := fHSFCx
+			Let fHSFCx := fHSFCy
+			Let fHSFCy := fHSFV
+		EndIf
+		If fHSFLx > fHSFLy
+			Let fHSFV := fHSFLx
+			Let fHSFLx := fHSFLy
+			Let fHSFLy := fHSFV
+		EndIf
+		Let fHSFBx := GetUIFloat "HUDMainMenu/_HSF+PrmLayNx"
+		Let fHSFBy := GetUIFloat "HUDMainMenu/_HSF+PrmLayNy"
+		; the name line only from a prompt that is on the screen in its usual form (key line at y -50). A long name on
+		; two lines (Undetonated Atomic Bomb, Door to The Brass Lantern) has key / name at -88 / -61, and before the first
+		; prompt the tiles sit at 0: taking those made the editor's sample name jump by 38 units with whatever was
+		; looked at last, and every name placed in the editor was off by that much in game (2026-12-01).
+		Let iHSFI := 3
+		Let fHSFTx := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+		Let fHSFTy := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/y"
+		If fHSFTx > 0 && fHSFTy > -51 && fHSFTy < -49
+			Let iHSFI := 0
+		EndIf
+		While iHSFI < 3
+			Let sHSFC := "HUDMainMenu/Info/justify_center_text:" + $iHSFI
+			Let fHSFV := GetUIFloat (sHSFC + "/y")
+			Let sHSFS := GetUIString (sHSFC + "/string")
+			If Eval fHSFV < 20 && (Sv_Length sHSFS) > 0
+				Let fHSFBx := GetUIFloat (sHSFC + "/x")
+				Let fHSFBy := fHSFV
+				Break
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let fHSFTx := GetUIFloat "HUDMainMenu/Info/info_seperator/x"
+		Let fHSFTy := GetUIFloat "HUDMainMenu/Info/info_seperator/y"
+		; the separator has no x of its own (reads -999): the game draws it at 0
+		If fHSFTx < -900
+			Let fHSFTx := 0
+		EndIf
+		Let fHSFW := GetUIFloat "HUDMainMenu/Info/justify_left_text:0/y"
+		Let aHSFNm := Ar_List "Nx", "Ny", "Sx", "Sy", "Ll", "Lv", "Rl", "Rv", "Row"
+		Let aHSFLay := Ar_List fHSFBx, fHSFBy, fHSFTx, fHSFTy, fHSFCx, fHSFLx, fHSFCy, fHSFLy, fHSFW
+		Let fHSFOn := 0
+		Let iHSFI := 0
+		While iHSFI < 9
+			Let sHSFS := "HUDMainMenu/_HSF+PrmLay" + aHSFNm[iHSFI]
+			Let fHSFOx := aHSFLay[iHSFI]
+			Let fHSFOy := GetUIFloat (sHSFS)
+			If fHSFOx != fHSFOy
+				SetUIFloat (sHSFS) fHSFOx
+				Let fHSFOn := 1
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PrmLaySeen"
+		If fHSFOn == 1 || fHSFV == 0
+			SetUIFloat "HUDMainMenu/_HSF+PrmLaySeen" 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt layout: name %g,%g sep %g,%g left %g..%g right %g..%g row y %g" fHSFBx fHSFBy fHSFTx fHSFTy fHSFCx fHSFLx fHSFCy fHSFLy fHSFW
+		EndIf
+	EndIf
+	; a name too long for one line in the game's font (Door to The Brass Lantern): the game moves the key and name
+	; lines up, 38 units per extra line. When the skin's font draws that name in fewer lines (a smaller font: one
+	; line), key and name would hang a line too high over the rest of the layout. Give back what the drawn text does
+	; not need: _HSF+PrmFixK / PrmFixN, added to the key / name lines in hud_main_menu.xml. The drawn height of a
+	; usual one-line name is kept in _HSF+PrmLayNh (until one was seen: the editor sample's name).
+	Let fHSFOx := 0
+	Let fHSFOy := 0
+	Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+	If fHSFV > 0
+		Let fHSFTy := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/y"
+		Let fHSFTx := 0 - 50 - fHSFTy
+		Let fHSFBy := 0 - 9999
+		Let fHSFW := 0
+		Let iHSFI := 0
+		While iHSFI < 3
+			Let sHSFC := "HUDMainMenu/Info/justify_center_text:" + $iHSFI
+			Let fHSFV := GetUIFloat (sHSFC + "/y")
+			Let sHSFS := GetUIString (sHSFC + "/string")
+			If Eval fHSFV < 20 && (Sv_Length sHSFS) > 0
+				Let fHSFBy := fHSFV
+				Let fHSFW := GetUIFloat (sHSFC + "/HSF_T/height")
+				Break
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let fHSFCx := GetUIFloat "HUDMainMenu/_HSF+PrmLayNh"
+		If fHSFTx < 1 && fHSFTx > -1
+			If fHSFW > 0 && fHSFW != fHSFCx
+				SetUIFloat "HUDMainMenu/_HSF+PrmLayNh" fHSFW
+			EndIf
+		ElseIf fHSFTx >= 1 && fHSFW > 0 && fHSFBy > -9000
+			If fHSFCx <= 0
+				Let fHSFCx := GetUIFloat "HUDMainMenu/HSF_Root/HSF_PvPrm/N/HSF_T/height"
+			EndIf
+			If fHSFCx > 0
+				Let fHSFCy := fHSFW - fHSFCx
+				If fHSFCy < 2
+					Let fHSFCy := 0
+				EndIf
+				Let fHSFOx := fHSFTx - fHSFCy
+				Let fHSFOy := 0 - 23 - fHSFBy - fHSFCy
+				If fHSFOx < 0
+					Let fHSFOx := 0
+				EndIf
+				If fHSFOy < 0
+					Let fHSFOy := 0
+				EndIf
+			EndIf
+		EndIf
+		Let fHSFLx := GetUIFloat "HUDMainMenu/_HSF+PrmFixK"
+		Let fHSFLy := GetUIFloat "HUDMainMenu/_HSF+PrmFixN"
+		If fHSFLx != fHSFOx || fHSFLy != fHSFOy
+			SetUIFloat "HUDMainMenu/_HSF+PrmFixK" fHSFOx
+			SetUIFloat "HUDMainMenu/_HSF+PrmFixN" fHSFOy
+			If fHSFTx >= 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt lines: key y %g, name y %g, name drawn %g high (one line %g) -> key +%g, name +%g" fHSFTy fHSFBy fHSFW fHSFCx fHSFOx fHSFOy
+			EndIf
+		EndIf
+	EndIf
+	; a prompt made taller by a long name (two lines: the game moves the key and name lines up 38 units per extra
+	; line, less what PrmFixK gave back): the widgets about the thing under the crosshair that sit ABOVE the name line
+	; (prompt icon, badge, OWNED ...) move up by the same amount (_tz, Frame.gek), so they keep their place over the
+	; key line; widgets below the name stay. Checked again when the rise, the prompt type or a widget's move changes.
+	Let fHSFV := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+	If fHSFV > 0 && iHSFPt >= 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW")
+			Let fHSFTy := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/y"
+			Let fHSFTx := 0 - 50 - fHSFTy
+			Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+PrmFixK"
+			Let fHSFTx := fHSFTx - fHSFOx
+			If fHSFTx < 1
+				Let fHSFTx := 0
+			EndIf
+			Let sHSFSt := "HUDMainMenu/HSF_Root/HSFTyW/_"
+			Let fHSFPc := GetUIFloat (sHSFSt + "rise")
+			Let fHSFV := GetUIFloat (sHSFSt + "rt")
+			If fHSFPc != fHSFTx || fHSFV != iHSFPt
+				; the name line's usual top on the screen (HUD units)
+				Let fHSFBy := GetUIFloat "HUDMainMenu/Info/y"
+				Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+StkPrmNY"
+				Let fHSFBy := fHSFBy - 23 + fHSFW
+				Let fHSFW := GetUIFloat (sHSFSt + "n")
+				Let iHSFI := 0
+				While iHSFI < fHSFW
+					Let sHSFS := GetUIString (sHSFSt + "w" + $iHSFI)
+					If Eval (Sv_Length sHSFS) > 1
+						Let sHSFNm2 := sHSFS[1:-1]
+						Let sHSFC := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFNm2
+						Let fHSFLy := GetUIFloat (sHSFC + "/_tz")
+						Let fHSFCy := GetUIFloat (sHSFC + "/y")
+						Let fHSFLx := GetUIFloat (sHSFC + "/height")
+						Let fHSFCy := fHSFCy - fHSFLy + fHSFLx / 2
+						Let fHSFOy := 0
+						If fHSFCy < fHSFBy
+							Let fHSFOy := 0 - fHSFTx
+						EndIf
+						If fHSFOy != fHSFLy
+							SetUIFloat (sHSFC + "/_tz") fHSFOy
+						EndIf
+					EndIf
+					Let iHSFI += 1
+				Loop
+				SetUIFloat (sHSFSt + "rise") fHSFTx
+				SetUIFloat (sHSFSt + "rt") iHSFPt
+			EndIf
+		EndIf
+	EndIf
+	Sv_Destruct sHSFC, sHSFCh, sHSFSt, sHSFXml, sHSFS, sHSFLog, sHSFNm2
+
+End

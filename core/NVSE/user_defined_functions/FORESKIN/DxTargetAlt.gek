@@ -1,0 +1,498 @@
+Begin Function {}
+
+	; HSF DxTargetAlt: DxTarget as it was before 2026-12-02 (chat/perf) - every frame, no AuxVar. DataStart runs it when
+	; DxTarget.gek does not compile.
+
+	; HSF data layer part 2: the thing under the crosshair while the game shows its prompt (Tgt* channels), so any
+	; widget can show more than the game's prompt: value / weight, how many you carry, can you pick the lock, is it
+	; stealing, would it make you over-encumbered, the health of a person ... Strings: TgtName, TgtAction ("Take"),
+	; TgtKey ("E)"), TgtLockText. TgtKind: 1 item, 2 container, 3 door, 4 terminal, 5 person / creature, 6 other.
+	; Places, in skin pixels like EnemyScreenX: TgtScreenX / Y = a point just above the thing (for prompts that float
+	; over it), TgtPromptX / Y = the top centre of the game's own prompt (for widgets that sit under it).
+	Ref rHSFT
+	Ref rHSFB
+	Ref rHSFK
+	String_Var sHSFNew
+	String_Var sHSFOld
+	String_Var sHSFAct
+	String_Var sHSFKey
+	String_Var sHSFLockT
+	Float fHSFOn
+	Float fHSFPv
+	Float fHSFV
+	Float fHSFW
+	Float fHSFX
+	Float fHSFC
+	Float fHSFStack
+	Float fHSFCount
+	Float fHSFLock
+	Float fHSFLvl
+	Float fHSFSkill
+	Float fHSFCan
+	Float fHSFKey
+	Float fHSFOut
+	Float fHSFSteal
+	Float fHSFHp
+	Float fHSFHpMax
+	Float fHSFDead
+	Float fHSFItems
+	Float fHSFOver
+	Int iHSFType
+	Int iHSFKind
+	Int iHSFReal
+	Int iHSFSeen
+	Int iHSFLen
+	Array_Var aHSFPos
+	Float fHSFPx
+	Float fHSFPy
+	Float fHSFPz
+	Float fHSFSx
+	Float fHSFSy
+	Float fHSFSz
+	Float fHSFSw
+	Float fHSFSc
+	Float fHSFDx
+	Float fHSFDy
+	Int iHSFPv
+
+	Let fHSFOn := 0
+	Let iHSFKind := 0
+	Let fHSFV := 0
+	Let fHSFW := 0
+	Let fHSFX := 0
+	Let fHSFStack := 0
+	Let fHSFCount := 0
+	Let fHSFLock := 0
+	Let fHSFLvl := 0
+	Let fHSFSkill := 0
+	Let fHSFCan := 0
+	Let fHSFKey := 0
+	Let fHSFOut := 0
+	Let fHSFSteal := 0
+	Let fHSFHp := 0
+	Let fHSFHpMax := 0
+	Let fHSFDead := 0
+	Let fHSFItems := 0
+	Let fHSFOver := 0
+	Let sHSFNew := " "
+	Let sHSFAct := " "
+	Let sHSFKey := " "
+	Let sHSFLockT := " "
+
+	; the prompt is up: something under the crosshair and the game's key line showing
+	; (a real reference only: water and some other picks give a ref that is not one, and every function on it
+	; writes an error to nvse.log)
+	Let iHSFReal := 0
+	Let rHSFT := GetCrosshairRef
+	If rHSFT
+		If Eval IsFormValid rHSFT
+			If Eval IsReference rHSFT
+				Let rHSFB := rHSFT.GetBaseObject
+				If Eval IsFormValid rHSFB
+					Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+					; (another mod can hide the whole prompt and draw its own: Just Assorted Mods' loot menu sets
+					; Info/visible 0 while it shows - then the Tgt widgets, prompt icon and badge hide with it)
+					Let fHSFX := GetUIFloat "HUDMainMenu/Info/visible"
+					If fHSFC > 0 && fHSFX > 0
+						Let fHSFOn := 1
+						Let iHSFReal := 1
+					EndIf
+					Let fHSFX := 0
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+
+	If iHSFReal == 1
+		Let iHSFType := GetType rHSFB
+		If iHSFType == 23
+			Let iHSFKind := 4
+		ElseIf iHSFType == 27
+			Let iHSFKind := 2
+		ElseIf iHSFType == 28
+			Let iHSFKind := 3
+		ElseIf iHSFType == 42 || iHSFType == 43
+			Let iHSFKind := 5
+		ElseIf iHSFType == 24 || iHSFType == 25 || iHSFType == 29 || iHSFType == 31 || iHSFType == 40 || iHSFType == 41
+			Let iHSFKind := 1
+		ElseIf iHSFType == 46 || iHSFType == 47 || iHSFType == 49 || iHSFType == 103
+			Let iHSFKind := 1
+		Else
+			Let iHSFKind := 6
+		EndIf
+		Let sHSFNew := Sv_Construct "%n" rHSFT
+		Let sHSFAct := GetUIString "HUDMainMenu/Info/justify_center_hotrect/string"
+		Let sHSFKey := GetUIString "HUDMainMenu/Info/justify_center_hotrect/_PCButtonText"
+		; stealing: the game paints the key line red (colour 2) or says Steal
+		Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/systemcolor"
+		If fHSFC == 2
+			Let fHSFSteal := 1
+		ElseIf Eval sHSFAct == "Steal"
+			Let fHSFSteal := 1
+		EndIf
+
+		; items: value, weight, value per weight, how many lie here and how many you carry
+		If iHSFKind == 1
+			Let fHSFV := GetValue rHSFB
+			Let fHSFW := GetWeight rHSFB
+			Let fHSFStack := rHSFT.GetRefCount
+			If fHSFStack < 1
+				Let fHSFStack := 1
+			EndIf
+			Let fHSFCount := Player.GetItemCount rHSFB
+			If fHSFW > 0
+				Let fHSFX := fHSFV / fHSFW
+				If fHSFX > 999
+					Let fHSFX := 999
+				EndIf
+			ElseIf fHSFV > 0
+				Let fHSFX := 999
+			EndIf
+			Let fHSFC := Player.GetAV InventoryWeight
+			Let fHSFC := fHSFC + fHSFW * fHSFStack
+			Let fHSFHp := Player.GetAV CarryWeight
+			If fHSFW > 0 && fHSFC > fHSFHp
+				Let fHSFOver := 1
+			EndIf
+			Let fHSFHp := 0
+		EndIf
+
+		; locks: doors / containers 0 25 50 75 100 (255 = key only) against Lockpick, terminals 0..4 against Science
+		If iHSFKind >= 2 && iHSFKind <= 4
+			Let fHSFC := rHSFT.GetLocked
+			If fHSFC > 0
+				Let fHSFLock := 1
+				If fHSFC == 2
+					Let fHSFOut := 1
+				EndIf
+				Let fHSFLvl := rHSFT.GetLockLevel
+				If iHSFKind == 4
+					If fHSFLvl <= 4
+						Let fHSFLvl := fHSFLvl * 25
+					Else
+						Let fHSFLvl := 255
+					EndIf
+					Let fHSFSkill := Player.GetAV Science
+				Else
+					Let fHSFSkill := Player.GetAV Lockpick
+				EndIf
+				Let rHSFK := rHSFT.GetOpenKey
+				If rHSFK
+					Let fHSFC := Player.GetItemCount rHSFK
+					If fHSFC > 0
+						Let fHSFKey := 1
+					EndIf
+				EndIf
+				If fHSFKey == 1
+					Let fHSFCan := 1
+				ElseIf fHSFOut == 0 && fHSFLvl <= 100 && fHSFSkill >= fHSFLvl
+					Let fHSFCan := 1
+				EndIf
+				If fHSFLvl < 25
+					Let sHSFLockT := "Very Easy"
+				ElseIf fHSFLvl < 50
+					Let sHSFLockT := "Easy"
+				ElseIf fHSFLvl < 75
+					Let sHSFLockT := "Average"
+				ElseIf fHSFLvl < 100
+					Let sHSFLockT := "Hard"
+				ElseIf fHSFLvl <= 100
+					Let sHSFLockT := "Very Hard"
+				Else
+					Let sHSFLockT := "Key"
+				EndIf
+			EndIf
+		EndIf
+		; what is inside a container (or a body)
+		If iHSFKind == 2 || iHSFKind == 5
+			Let fHSFItems := rHSFT.GetNumItems
+		EndIf
+		; people and creatures: health
+		If iHSFKind == 5
+			Let fHSFHp := rHSFT.GetAV Health
+			Let fHSFHpMax := rHSFT.GetBaseAV Health
+			Let fHSFDead := rHSFT.GetDead
+		EndIf
+	EndIf
+
+	; where it is on the screen: above the head of a person, else above the middle of the thing
+	Let fHSFSw := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+	Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+	If fHSFSc <= 0
+		Let fHSFSc := 1
+	EndIf
+	Let fHSFSx := fHSFSw / 2 / fHSFSc
+	Let fHSFSy := 400 / fHSFSc
+	; (the editor's sample has no reference: it stays at the middle of the screen)
+	If iHSFReal == 1
+		Let iHSFLen := 0
+		If iHSFKind == 5
+			Let aHSFPos := rHSFT.GetNifBlockTranslation "Bip01 Head" 1
+			Let iHSFLen := Ar_Size aHSFPos
+		EndIf
+		If iHSFLen == 3
+			Let fHSFPx := aHSFPos[0]
+			Let fHSFPy := aHSFPos[1]
+			Let fHSFPz := aHSFPos[2]
+			Let fHSFPz += 20
+		Else
+			Let fHSFPx := rHSFT.GetPos X
+			Let fHSFPy := rHSFT.GetPos Y
+			Let fHSFPz := rHSFT.GetPos Z
+			Let fHSFSz := rHSFT.GetRadius
+			If fHSFSz < 8
+				Let fHSFSz := 8
+			ElseIf fHSFSz > 80
+				Let fHSFSz := 80
+			EndIf
+			Let fHSFPz += fHSFSz
+		EndIf
+		Let fHSFSz := 0
+		Let fHSFC := 0
+		Let fHSFV := 0
+		Set iHSFSeen to JGLegacyWorldToScreen "fHSFC" "fHSFV" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+		If iHSFSeen == 1
+			Let fHSFSx := fHSFC * fHSFSw / fHSFSc
+			Let fHSFSy := fHSFV * 960 / fHSFSc
+		EndIf
+		Let fHSFV := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtScreenX" fHSFSx
+	SetUIFloat "HUDMainMenu/_HSF+TgtScreenY" fHSFSy
+	; the game's prompt (Info, 320 wide, x = its left edge); off the screen (another prompt mod) = its usual place
+	Let fHSFPx := GetUIFloat "HUDMainMenu/Info/x"
+	Let fHSFPy := GetUIFloat "HUDMainMenu/Info/y"
+	If fHSFPx < -1000
+		; (like the editor's prompt sample, Preview.gek: where the game last put it, else the usual x)
+		Let fHSFPx := fHSFSw / 2 - 160
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFStk")
+			Let fHSFDx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_bx1"
+			Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_by1"
+			If fHSFDx > -1000 && fHSFDy > 0
+				Let fHSFPx := fHSFDx
+				Let fHSFPy := fHSFDy
+			EndIf
+		EndIf
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+StkPrmX"
+		Let fHSFPx += fHSFC
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+StkPrmY"
+		Let fHSFPy += fHSFC
+	EndIf
+	; plus the info row's own move for the prompt type on screen (its InfoX / InfoY minus Default's,
+	; [Stock.Prompt.<Type>], StockStyle / StockTick), so widgets under the prompt follow that type's info row
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT")
+		Let fHSFDx := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_ok"
+		If fHSFDx == 1
+			Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmIX"
+			Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_6"
+			Let fHSFPx += fHSFDx - fHSFDy
+			Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmIY"
+			Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_7"
+			Let fHSFPy += fHSFDx - fHSFDy
+		EndIf
+	EndIf
+	Let fHSFPx := (fHSFPx + 160) / fHSFSc
+	Let fHSFPy := fHSFPy / fHSFSc
+	SetUIFloat "HUDMainMenu/_HSF+TgtPromptX" fHSFPx
+	SetUIFloat "HUDMainMenu/_HSF+TgtPromptY" fHSFPy
+
+	; editor preview: while the editor shows every widget and nothing is under the crosshair, sample data for the prompt
+	; type the editor's drop-down previews (_HSF+SysPvPrm, DxPrompt.gek numbers; 0 = Default = an item) and its
+	; Stealing box (_HSF+SysPvSteal), so the Tgt widgets show as they would for that kind of thing
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	If fHSFPv == 1 && fHSFOn == 0
+		Let fHSFOn := 1
+		Let sHSFKey := "E)"
+		Let fHSFSteal := GetUIFloat "HUDMainMenu/_HSF+SysPvSteal"
+		Let iHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysPvPrm"
+		If iHSFPv <= 2 || iHSFPv > 21
+			Let iHSFKind := 1
+			Let sHSFNew := "Sample Item"
+			Let sHSFAct := "Take"
+			Let fHSFV := 16
+			Let fHSFW := 0.8
+			Let fHSFX := 20
+			If iHSFPv == 2
+				Let sHSFNew := "Sample Book"
+				Let sHSFAct := "Read"
+				Let fHSFV := 50
+				Let fHSFW := 1
+				Let fHSFX := 50
+			EndIf
+			Let fHSFStack := 1
+			Let fHSFCount := 2
+			If fHSFSteal == 1
+				Let sHSFAct := "Steal"
+			EndIf
+		ElseIf iHSFPv == 3
+			Let iHSFKind := 2
+			Let sHSFNew := "Sample Box"
+			Let sHSFAct := "Open"
+			Let fHSFLock := 1
+			Let fHSFLvl := 50
+			Let sHSFLockT := "Average"
+			Let fHSFSkill := Player.GetAV Lockpick
+			Let fHSFItems := 3
+		ElseIf iHSFPv == 4
+			Let iHSFKind := 5
+			Let sHSFNew := "Sample Body"
+			Let sHSFAct := "Search"
+			Let fHSFItems := 2
+			Let fHSFHpMax := 100
+			Let fHSFDead := 1
+		ElseIf iHSFPv == 5
+			Let iHSFKind := 3
+			Let sHSFNew := "Sample Door"
+			Let sHSFAct := "Open"
+			Let fHSFLock := 1
+			Let fHSFLvl := 75
+			Let sHSFLockT := "Hard"
+			Let fHSFSkill := Player.GetAV Lockpick
+		ElseIf iHSFPv == 6
+			Let iHSFKind := 3
+			Let sHSFNew := "Door to Sample Town"
+			Let sHSFAct := "Open"
+			Let fHSFLock := 1
+			Let fHSFLvl := 255
+			Let sHSFLockT := "Key"
+			Let fHSFKey := 1
+			Let fHSFSkill := Player.GetAV Lockpick
+		ElseIf iHSFPv == 7
+			Let iHSFKind := 4
+			Let sHSFNew := "Sample Terminal"
+			Let sHSFAct := "Activate"
+			Let fHSFLock := 1
+			Let fHSFLvl := 50
+			Let sHSFLockT := "Average"
+			Let fHSFSkill := Player.GetAV Science
+		ElseIf iHSFPv >= 8 && iHSFPv <= 10
+			Let iHSFKind := 5
+			Let sHSFNew := "Sample Person"
+			Let sHSFAct := "Talk"
+			Let fHSFHp := 80
+			Let fHSFHpMax := 100
+		Else
+			Let iHSFKind := 6
+			Let sHSFNew := "Sample Object"
+			Let sHSFAct := "Activate"
+		EndIf
+		; the editor's sample state (beside its prompt type drop-down): too heavy, empty, and the lock
+		; (_HSF+SysPvLock -1 = as the type has it, 0 none, 1 a lock to pick, 2 key only, 3 key only and you have it)
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysPvHeavy"
+		If fHSFC == 1
+			Let fHSFOver := 1
+		EndIf
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysPvEmpty"
+		If fHSFC == 1 && (iHSFKind == 2 || iHSFKind == 5)
+			Let fHSFItems := 0
+		EndIf
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysPvLock"
+		If fHSFC >= 0 && iHSFKind >= 2 && iHSFKind <= 4
+			Let fHSFLock := 0
+			Let fHSFKey := 0
+			Let fHSFLvl := 0
+			Let sHSFLockT := " "
+			If fHSFC >= 1
+				Let fHSFLock := 1
+				Let fHSFLvl := 75
+				Let sHSFLockT := "Hard"
+				If fHSFC >= 2
+					Let fHSFLvl := 255
+					Let sHSFLockT := "Key"
+				EndIf
+				If fHSFC == 3
+					Let fHSFKey := 1
+				EndIf
+				Let fHSFSkill := Player.GetAV Lockpick
+				If iHSFKind == 4
+					Let fHSFSkill := Player.GetAV Science
+				EndIf
+			EndIf
+		EndIf
+		Let fHSFCan := 0
+		If fHSFLock == 1
+			If fHSFKey == 1
+				Let fHSFCan := 1
+			ElseIf fHSFLvl <= 100 && fHSFSkill >= fHSFLvl
+				Let fHSFCan := 1
+			EndIf
+		EndIf
+	EndIf
+
+	SetUIFloat "HUDMainMenu/_HSF+TgtOn" fHSFOn
+	SetUIFloat "HUDMainMenu/_HSF+TgtKind" iHSFKind
+	Let fHSFC := 0
+	If iHSFKind == 1
+		Let fHSFC := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtIsItem" fHSFC
+	Let fHSFC := 0
+	If iHSFKind == 5
+		Let fHSFC := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtIsActor" fHSFC
+	SetUIFloat "HUDMainMenu/_HSF+TgtValue" fHSFV
+	SetUIFloat "HUDMainMenu/_HSF+TgtWeight" fHSFW
+	SetUIFloat "HUDMainMenu/_HSF+TgtVW" fHSFX
+	SetUIFloat "HUDMainMenu/_HSF+TgtStack" fHSFStack
+	SetUIFloat "HUDMainMenu/_HSF+TgtCount" fHSFCount
+	SetUIFloat "HUDMainMenu/_HSF+TgtOverW" fHSFOver
+	SetUIFloat "HUDMainMenu/_HSF+TgtSteal" fHSFSteal
+	SetUIFloat "HUDMainMenu/_HSF+TgtLocked" fHSFLock
+	SetUIFloat "HUDMainMenu/_HSF+TgtLockedOut" fHSFOut
+	SetUIFloat "HUDMainMenu/_HSF+TgtLockLevel" fHSFLvl
+	SetUIFloat "HUDMainMenu/_HSF+TgtLockSkill" fHSFSkill
+	SetUIFloat "HUDMainMenu/_HSF+TgtCanUnlock" fHSFCan
+	SetUIFloat "HUDMainMenu/_HSF+TgtHasKey" fHSFKey
+	SetUIFloat "HUDMainMenu/_HSF+TgtItems" fHSFItems
+	Let fHSFC := 0
+	If iHSFKind == 2 && fHSFItems == 0
+		Let fHSFC := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtEmpty" fHSFC
+	SetUIFloat "HUDMainMenu/_HSF+TgtHPCur" fHSFHp
+	SetUIFloat "HUDMainMenu/_HSF+TgtHPMax" fHSFHpMax
+	Let fHSFC := 0
+	If fHSFHpMax > 0
+		Let fHSFC := fHSFHp / fHSFHpMax
+		If fHSFC < 0
+			Let fHSFC := 0
+		ElseIf fHSFC > 1
+			Let fHSFC := 1
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtHPRatio" fHSFC
+	SetUIFloat "HUDMainMenu/_HSF+TgtDead" fHSFDead
+
+	; strings: written only when they change (" " = nothing)
+	If Eval (Sv_Length sHSFNew) < 1
+		Let sHSFNew := " "
+	EndIf
+	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtName"
+	If Eval sHSFOld != sHSFNew
+		SetUIString "HUDMainMenu/_HSF+TgtName" (sHSFNew)
+	EndIf
+	If Eval (Sv_Length sHSFAct) < 1
+		Let sHSFAct := " "
+	EndIf
+	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtAction"
+	If Eval sHSFOld != sHSFAct
+		SetUIString "HUDMainMenu/_HSF+TgtAction" (sHSFAct)
+	EndIf
+	If Eval (Sv_Length sHSFKey) < 1
+		Let sHSFKey := " "
+	EndIf
+	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtKey"
+	If Eval sHSFOld != sHSFKey
+		SetUIString "HUDMainMenu/_HSF+TgtKey" (sHSFKey)
+	EndIf
+	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtLockText"
+	If Eval sHSFOld != sHSFLockT
+		SetUIString "HUDMainMenu/_HSF+TgtLockText" (sHSFLockT)
+	EndIf
+	Sv_Destruct sHSFNew, sHSFOld, sHSFAct, sHSFKey, sHSFLockT
+
+End

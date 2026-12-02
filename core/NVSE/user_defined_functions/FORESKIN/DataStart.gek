@@ -47,6 +47,11 @@ Begin Function {}
 	EndIf
 	; the game's own HUD parts moved by the X / Y of their [Stock.*] section, every frame (StockTick.gek)
 	Let rHSFDataFn := CompileScript "FORESKIN\StockTick.gek"
+	If Eval (IsFormValid rHSFDataFn) == 0
+		; (StockTickAlt: the older every-frame-strings version, when this one does not compile)
+		Let rHSFDataFn := CompileScript "FORESKIN\StockTickAlt.gek"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StockTick did not compile - StockTickAlt runs instead (see nvse.log)"
+	EndIf
 	If Eval IsFormValid rHSFDataFn
 		SetGameMainLoopCallback rHSFDataFn 1 1 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock HUD mover started"

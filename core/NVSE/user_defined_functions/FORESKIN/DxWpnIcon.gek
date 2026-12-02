@@ -15,12 +15,30 @@ Begin Function {}
 	String_Var sHSFPic
 	String_Var sHSFFlip
 	Array_Var aHSFTypes
+	Ref rHSFK
+	Ref rHSFQ
+	Float fHSFC
 
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	If fHSFPv == 1
 		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
 	EndIf
 	Set rHSFWpn to Player.GetEquippedObject 5
+	; nothing to do while the weapon and the editor preview stay the same (AuxVar *HSFWpnRef - PlayerRef = no weapon -,
+	; _HSF+SysWpnPv): the strings below are slow to make in and after combat (NOTES 2026-12-02 chat/perf)
+	Let rHSFK := PlayerRef
+	If rHSFWpn
+		Let rHSFK := rHSFWpn
+	EndIf
+	Let rHSFQ := PlayerRef.AuxVarGetRef "*HSFWpnRef"
+	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysWpnPv"
+	If Eval (rHSFQ == rHSFK)
+		If fHSFC == fHSFPv
+			Return
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetRef "*HSFWpnRef" rHSFK
+	SetUIFloat "HUDMainMenu/_HSF+SysWpnPv" fHSFPv
 	Let sHSFEd := ""
 	Let sHSFId := "|none"
 	Let iHSFTyp := 0 - 1

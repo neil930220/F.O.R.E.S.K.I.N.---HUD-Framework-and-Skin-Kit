@@ -78,6 +78,14 @@
 <_HSF+SneakValue> 0 </_HSF+SneakValue>
 <_HSF+SysSnkOn> 0 </_HSF+SysSnkOn>
 <_HSF+SysSnkT> 0 </_HSF+SysSnkT>
+<_HSF+SysTgtSig> -1 </_HSF+SysTgtSig>
+<_HSF+SysTgtN> 0 </_HSF+SysTgtN>
+<_HSF+SysTgtStl> 0 </_HSF+SysTgtStl>
+<_HSF+SysPrmSig> -1 </_HSF+SysPrmSig>
+<_HSF+SysPrmN> 0 </_HSF+SysPrmN>
+<_HSF+SysWpnPv> -1 </_HSF+SysWpnPv>
+<_HSF+SysStkSig> -1 </_HSF+SysStkSig>
+<_HSF+SysStkN> 0 </_HSF+SysStkN>
 <_HSF+SysSnkF> 0 </_HSF+SysSnkF>
 <_HSF+SysSnkLog> 0 </_HSF+SysSnkLog>
 <_HSF+SysSnkPrev> 0 </_HSF+SysSnkPrev>
