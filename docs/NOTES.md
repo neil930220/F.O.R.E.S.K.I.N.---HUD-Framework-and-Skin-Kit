@@ -1266,3 +1266,7 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - EFT skin: MarkerTextures=markers (eft/textures/FORESKIN/Skins/EFT/markers/), MarkerPeopleSize=12, MarkerPeopleY=10
   (the dot is a full square after trimming, so it needs its own small size). NOT tested in game yet.
 - The dev EFT folder still has the old MUX-derived compass/ folder (unused, not shippable); the new folder is markers/.
+- User (screenshot): white icons got lost on a bright sky -> tools/compass_icons/outline.py adds a black outline
+  (radius 7 of 128, icon shrunk to fit). Output is uncompressed A8R8G8B8 (64 KB each): colour white on the icon,
+  black on the outline, so the HUD tint colours the fill and the outline stays black. Input = the white DXT3 set
+  (slice.py output). NOT tested in game yet.
