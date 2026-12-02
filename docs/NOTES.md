@@ -1270,3 +1270,6 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - Font 3 (Glow_Monofonto_Medium, VUI HUD font): line 23, caps ~18 px ink, A base 22 with ~4 px glow on top.
   tools/fonts/make_font.py renders cap height 18 (Bender at 25 px), line 23, so Size keeps its meaning. 1:1 pixels,
   so big sizes (Ammo Size 34 = ~1.8x at 1440p) are upscaled and may look soft.
+- 1st in-game try CRASHED (ui_organizer -> FalloutNV 0xA14D20, eax 0, while a widget was injected; falloutnv_error.log
+  "Font file not found:" x2). Guess: the game looks for the .tex in textures\fonts\<name>.tex, not next to the .fnt
+  (all working mod fonts sit directly in textures\fonts). Moved the files there.

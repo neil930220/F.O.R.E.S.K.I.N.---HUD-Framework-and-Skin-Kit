@@ -22,7 +22,7 @@ FILES
 -----
   Data\Config\FORESKIN\Skins\EFT\skin.ini
   Data\Textures\FORESKIN\Skins\EFT\  (radiation icon, overlay shade)
-  Data\Textures\Fonts\FORESKIN\  (the Bender font, Regular and Bold, as game fonts)
+  Data\Textures\Fonts\FORESKIN_Bender*  (the Bender font, Regular and Bold, as game fonts)
   Data\NVSE\plugins\xfonts\FORESKIN_EFT.txt  (loads them as fonts 27 and 28; needs xNVSE)
   Data\FORESKIN_EFT_Fonts_OFL.txt  (the font licence)
 

@@ -1,4 +1,4 @@
-FORESKIN_Bender and FORESKIN_Bender_Bold (textures\fonts\FORESKIN\) are bitmap conversions of the Bender font
+FORESKIN_Bender and FORESKIN_Bender_Bold (textures\fonts\) are bitmap conversions of the Bender font
 (Regular and Bold) by Oleg Zhuravlev and Ivan Gladkikh (Jovanny Lemonad), made for F.O.R.E.S.K.I.N. - Escape From Tarkov Hud.
 Source: 1001 Fonts (Bender by Jovanny Lemonad), which ships the font with the SIL Open Font License 1.1 below.
 
