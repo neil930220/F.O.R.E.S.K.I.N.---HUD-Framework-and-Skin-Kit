@@ -22,6 +22,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `chat/prompt-types`, `chat/sneak-gauge`, `chat/eft-needs` | merged into main. Still not checked in game: Vanilla per-type layouts (converted), the long-name rise (_tz) |
 | `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
 | `chat/prompt-owned` | TESTED OK by the user 2026-12-02 22:36, NOT merged (fast-forward of main: user's terminal) - OWNED only on types that can be stolen and never while pickpocketing (TgtPickpocket), steal / pickpocket picture replaces the type picture and turns red, TgtBadge = lock / box only, editor DLL 38fcd13044aeba1e (Stealing grey on never-stolen types, Pickpocket sample). All deployed. Not in the packaged 1.1.0 zips |
+| `chat/foreign-hud` | NOT tested, NOT deployed yet (game was running) - [Foreign.<name>]: move / hide other mods' HUD parts (B42 Inspect ...), Foreign.gek + ForeignTick.gek, Loader call, editor page "Other mods' HUD" (DLL ec37e499d6d542d7), Skin Guide section 11 (old 11-13 -> 12-14). Changelog line for the next release: "New: move or hide HUD parts that other mods add ([Foreign.<name>], editor page Other mods' HUD) - e.g. B42 Inspect's text." |
 | `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
 | older `chat/*` | merged |
 

@@ -1255,3 +1255,35 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Color=@Danger if TgtSteal else @Bone (EFT), @Alt if TgtSteal else @Hud (Vanilla) - same reds as OWNED; repo + dev
   (dev backups iconred-20261202-142330-*). UNTESTED in game.
 - 22:24 DLL 38fcd13044aeba1e deployed (game closed). 22:36 user: OK - chat/prompt-owned tested in game.
+
+# 2026-12-02 chat/foreign-hud: other mods' HUD parts ([Foreign.<name>])
+- Why: the user asked what places B42 Inspect's text (B42 Inspect, Nexus 71624). Its prefab menus\prefabs\B42Inspect\B42Inspect.xml
+  is injected by its quest script (InjectUIXML "HUDMainMenu" ... on GetGameRestarted). B42InsText x = 300 (+1060 when
+  font != 2), y = 500 (+273); the script sets font 2 (normal) or 7 (MCM "Minimalistic") with SetUIFloatAlt at every
+  inspect, so x / y are formulas that re-run then. Its frame (B42InsR, a sibling) copies B42InsText x / y; the title
+  B42InsTTL is font 6 in the XML. No MCM position option. In profile M the mod's own XML wins (Assorted UI Textures has one
+  too, lower; MUX's is off there). User chose the GENERIC version (any mod's HUD part), not a B42-only patch.
+- Skin: [Foreign.<name>] Path= (tile under HUDMainMenu, "HUDMainMenu/" added when missing; Parent/Child, name:n), X / Y
+  (pixels at BaseHeight -> * _sc), Hide=1 (x -9999, like HideStock). Up to 8. Sections in file order = slots.
+- Foreign.gek (Loader, after Gen; and the editor after a [Foreign.*] change): injects HUDMainMenu/HSF_Root/HSFFgn once per
+  session (_n, _gn, _tk, _pl; per slot _s name, _p path ("|" + text), _ox _oy _hd, tick state _on _ok _bx _by _lx _ly). A slot
+  whose path changed gives its old tile back (x / y = _bx / _by when x / y still are what FORESKIN wrote). When the list of
+  paths changed (_pl) it writes zGenForeign<n>.gek (n = _gn + 1: CompileScript caches by file name for the session) at
+  Gen's place (HSFReg/_gp; Debug NoGen -> generic), every path written out, and swaps the main-loop callback (1 1 1); else
+  ForeignTick.gek (paths built every frame - slow in combat, fallback only). No parts -> tick off.
+- Tick per slot (like StockTick's containers): tile there? base = x / y when _on 0 or x / y != _lx / _ly (the mod moved it,
+  or a formula re-ran); target = base + offset (Hide: x -9999); write x / y only when different; keep _bx.._ly; tile gone
+  -> _on / _ok 0 (base taken again when it comes back).
+- Editor DLL ec37e499d6d542d7 (from main 1.1.0 source + this): page "Other mods' HUD" (g_sel -6): per section status
+  (on the HUD / not / not read), Path (normalised: \ -> /, no " ; % |), Move X / Y, Hide, Reset place, Remove (new
+  RemoveSection, undo works); Add (name + path, "found" check); known parts offered when on the HUD and not added
+  (kKnownFgn: B42Inspect = B42InsText). Boxes on the HUD at _bx + _ox (min 80 x 24 units, text justify 2 / 4 handled,
+  parents with locus added - NOT verified that only locus parents offset children) while Show all or the page is open;
+  draggable only with the page open (invisible ImGui window per box: io.WantCaptureMouse keeps EditTick off). Drag: live
+  _ox / _oy through LiveBatch in ProcessLive, X / Y saved on release (whole pixels). [Foreign.*] changes are live
+  (ComputeRestart), F11 / undo / revert re-run Foreign.gek. Build check: main's source rebuilt here gave the deployed
+  38fcd13044aeba1e except 2 bytes (PE time stamp).
+- UNTESTED in game: everything. Open points: SetUIFloat on B42InsText/x with its formula (expect the tick to re-apply after
+  each inspect, at most one frame at the mod's place, hidden by B42's own fade-in); does B42InsR follow; zGenForeign
+  compile; the editor box place for nested paths.
+

@@ -47,8 +47,9 @@ In the editor:
 - "Show all widgets while editing" shows every widget, even those that are hidden right now (no weapon
   out, no enemy ...) with sample values, plus samples of the game's own HUD parts (prompt, messages,
   subtitles ...). Those samples can be dragged too.
-- The panel: Settings, Palette (the skin's named colours), Stock HUD (the game's own HUD parts), Skins
-  (switch, or save a copy to start your own), and every widget with all of its keys.
+- The panel: Settings, Palette (the skin's named colours), Stock HUD (the game's own HUD parts), Other
+  mods' HUD (move or hide HUD parts other mods add, such as B42 Inspect's text), Skins (switch, or save a
+  copy to start your own), and every widget with all of its keys.
 - Undo, Revert (back to the skin as it was when the editor opened) and Re-read (load skin.ini again).
 - While the editor is open the player is frozen and other mods' hotkeys are off. Esc, the console,
   quicksave and quickload keep working.

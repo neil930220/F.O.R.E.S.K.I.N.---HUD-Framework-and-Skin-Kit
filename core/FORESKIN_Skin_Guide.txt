@@ -168,7 +168,7 @@ Pictures should be white (or light grey) where Color should show; DXT5 / BC3 .dd
 
 8. VALUES, CONDITIONS AND FORMULAS
 ----------------------------------
-Value=, ShowWhen=, the condition of a colour, and X= / Y= can use channels (section 11) and:
+Value=, ShowWhen=, the condition of a colour, and X= / Y= can use channels (section 12) and:
   numbers, + - * / ( ), < <= > >= == !=, & (and), | (or), ! (not),
   min(a,b), max(a,b), abs(), floor(), ceil(), round(),
   A if COND else B  (for values too)
@@ -266,7 +266,30 @@ A mod that replaces one of these parts (a different prompt, subtitles, notificat
 its own instead; then these keys do nothing for it.
 
 
-11. CHANNELS
+11. OTHER MODS' HUD PARTS - [Foreign.<name>]
+--------------------------------------------
+HUD parts that other mods add (B42 Inspect's ammo / condition text, a mod's own meter ...) can be moved or
+hidden by the skin. Their mod still draws them and still decides when they show; FORESKIN only moves them.
+In the editor: the "Other mods' HUD" page - add a part, then drag its box on the HUD while the page is open.
+One section per part, up to 8:
+  [Foreign.B42Inspect]
+  Path=B42InsText
+  X=0
+  Y=-40
+Keys:
+  Path=       the tile: its name= in that mod's menu XML (menus\prefabs\..., or the file the mod injects).
+              Under HUDMainMenu; Parent/Child for one inside another, name:2 for the third tile of that name.
+              No quotes, ; % or |.
+  X=, Y=      move it (pixels at BaseHeight), added to where its mod puts it - when the mod moves it (another
+              mode, another resolution), it keeps the offset. Plain numbers only.
+  Hide=1      move it off the screen. What follows its place (a frame drawn around it ...) goes with it.
+Pick the tile that holds the whole part: tiles placed on their own (not from the one you move) stay.
+A mod that sets the place again every frame wins now and then (the part may flicker): move it in that mod
+instead. Parts that only exist after their mod made them (B42 Inspect: in the game, not in the main menu) are
+moved as soon as they appear. Not for the game's own parts - those are [Stock.*] (section 10).
+
+
+12. CHANNELS
 ------------
 What the HUD can show. Ratios are 0 to 1.
 
@@ -332,18 +355,18 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
   ShowWhen=TgtOn & TgtIsItem & TgtWeight > 0
 
 
-12. LIMITS, AND WHAT NEEDS A RESTART
+13. LIMITS, AND WHAT NEEDS A RESTART
 ------------------------------------
 - At most 96 widgets in a skin (one past that cannot be dragged in the editor and cannot fade - the
   log says so), 64 Text widgets with a {Channel} (plain texts do not count), 60 pips per Pips widget,
   48 compass markers, 8 FitTo rects.
-- Positions, sizes, colours, fonts, visibility keys and the [Stock.*] sections change at once in
+- Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
 - A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame=, HideStock, BaseHeight, Atlas, PipTexture
   and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
 
 
-13. WHEN SOMETHING DOES NOT SHOW
+14. WHEN SOMETHING DOES NOT SHOW
 --------------------------------
 Data\Config\FORESKIN\FORESKIN.log (MO2: overwrite\config\FORESKIN\) names every widget that was skipped
 and why ("Color=[...] cannot be read", "is not a channel", "Parent ... does not exist above this

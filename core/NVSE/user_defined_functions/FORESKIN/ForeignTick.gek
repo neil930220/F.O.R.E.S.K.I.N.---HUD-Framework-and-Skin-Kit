@@ -1,0 +1,84 @@
+Int iHSFK
+Int iHSFN
+String_Var sHSFP
+String_Var sHSFR
+String_Var sHSFN
+Float fHSFCx
+Float fHSFCy
+Float fHSFOn
+Float fHSFBx
+Float fHSFBy
+Float fHSFT
+Float fHSFTx
+Float fHSFTy
+
+Begin Function {}
+
+	; HSF ForeignTick (every frame, the generic way): other mods' HUD parts from [Foreign.*] (Foreign.gek). Keeps the
+	; place their mod last gave (_bx / _by: the tile's x / y when it is not what FORESKIN wrote last), adds the offset
+	; (_ox / _oy) or moves it off the screen (_hd). Builds paths every frame - Foreign.gek writes a zGenForeign<n>.gek
+	; with the paths spelled out instead whenever it can; this one runs only when that cannot be compiled.
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSFFgn/_n"
+	If iHSFN > 0
+		Let sHSFR := "HUDMainMenu/HSF_Root/HSFFgn/_"
+		Let iHSFK := 0
+		While iHSFK < iHSFN
+			Let sHSFP := GetUIString (sHSFR + "p" + $iHSFK)
+			If Eval (Sv_Length sHSFP) > 1
+				Let sHSFP := sHSFP[1:-1]
+				Let sHSFN := $iHSFK
+				If Eval (IsComponentLoaded (sHSFP)) == 1
+					Let fHSFCx := GetUIFloat (sHSFP + "/x")
+					Let fHSFCy := GetUIFloat (sHSFP + "/y")
+					Let fHSFOn := GetUIFloat (sHSFR + "on" + sHSFN)
+					Let fHSFBx := GetUIFloat (sHSFR + "bx" + sHSFN)
+					Let fHSFBy := GetUIFloat (sHSFR + "by" + sHSFN)
+					If fHSFOn == 0
+						Let fHSFBx := fHSFCx
+						Let fHSFBy := fHSFCy
+					Else
+						Let fHSFT := GetUIFloat (sHSFR + "lx" + sHSFN)
+						If fHSFCx != fHSFT
+							Let fHSFBx := fHSFCx
+						EndIf
+						Let fHSFT := GetUIFloat (sHSFR + "ly" + sHSFN)
+						If fHSFCy != fHSFT
+							Let fHSFBy := fHSFCy
+						EndIf
+					EndIf
+					Let fHSFTx := GetUIFloat (sHSFR + "ox" + sHSFN)
+					Let fHSFTy := GetUIFloat (sHSFR + "oy" + sHSFN)
+					Let fHSFTx := fHSFBx + fHSFTx
+					Let fHSFTy := fHSFBy + fHSFTy
+					Let fHSFT := GetUIFloat (sHSFR + "hd" + sHSFN)
+					If fHSFT != 0
+						Let fHSFTx := 0 - 9999
+					EndIf
+					If fHSFCx != fHSFTx
+						SetUIFloat (sHSFP + "/x") fHSFTx
+					EndIf
+					If fHSFCy != fHSFTy
+						SetUIFloat (sHSFP + "/y") fHSFTy
+					EndIf
+					SetUIFloat (sHSFR + "bx" + sHSFN) fHSFBx
+					SetUIFloat (sHSFR + "by" + sHSFN) fHSFBy
+					SetUIFloat (sHSFR + "lx" + sHSFN) fHSFTx
+					SetUIFloat (sHSFR + "ly" + sHSFN) fHSFTy
+					If fHSFOn == 0
+						SetUIFloat (sHSFR + "on" + sHSFN) 1
+						SetUIFloat (sHSFR + "ok" + sHSFN) 1
+					EndIf
+				Else
+					Let fHSFT := GetUIFloat (sHSFR + "ok" + sHSFN)
+					If fHSFT != 0
+						SetUIFloat (sHSFR + "ok" + sHSFN) 0
+						SetUIFloat (sHSFR + "on" + sHSFN) 0
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFK += 1
+		Loop
+		Sv_Destruct sHSFP, sHSFR, sHSFN
+	EndIf
+
+End

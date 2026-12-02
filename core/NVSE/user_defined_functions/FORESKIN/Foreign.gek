@@ -1,0 +1,288 @@
+String_Var sHSFFile
+String_Var sHSFV
+String_Var sHSFName
+String_Var sHSFPath
+String_Var sHSFOld
+String_Var sHSFList
+String_Var sHSFXml
+String_Var sHSFR
+String_Var sHSFTk
+String_Var sHSFNew
+String_Var sHSFPre
+String_Var sHSFDir
+String_Var sHSFF
+String_Var sHSFQ
+String_Var sHSFNL
+String_Var sHSFP1
+String_Var sHSFR1
+String_Var sHSFBlk
+Array_Var aHSFSec
+Array_Var aHSFE
+Array_Var aHSFNew
+Array_Var aHSFNm
+Ref rHSFFn
+Ref rHSFOld
+Int iHSFK
+Int iHSFN
+Int iHSFGen
+Int iHSFOk
+Float fHSFSc
+Float fHSFS
+Float fHSFV
+Float fHSFW
+Float fHSFX
+Float fHSFY
+Float fHSFH
+
+Begin Function {}
+
+	; HSF Foreign: HUD parts that OTHER mods add to the HUD (B42 Inspect's text, a mod's own meter ...), named in the
+	; skin's [Foreign.<name>] sections. FORESKIN does not draw them - their mod still does - it only moves them by
+	; X / Y (pixels at BaseHeight, added to the place their mod gives them) or moves them off the screen (Hide=1).
+	; Keys: Path = the tile, under HUDMainMenu ("B42InsText", "SomeMenu/part", name:index works), X, Y, Hide.
+	; Runs at every load (Loader.gek) and when the editor changed a [Foreign.*] key. Up to 8 parts.
+	; The per-frame work is a tick script (like StockTick: keeps the place the mod last gave, adds the offset):
+	; written for these paths with every path spelled out (zGenForeign<n>.gek, few new strings a frame - see Gen.gek),
+	; else the generic ForeignTick.gek. A new file name each time the list of paths changes: CompileScript keeps
+	; what it compiled once per game session.
+	Let sHSFV := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := "Vanilla"
+	EndIf
+	Let sHSFFile := "FORESKIN/Skins/" + sHSFV + "/skin"
+	Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+	If fHSFSc <= 0
+		Let fHSFS := GetINIFloat "Skin:BaseHeight" (sHSFFile)
+		Let fHSFSc := 1
+		If fHSFS > 0
+			Let fHSFSc := 960 / fHSFS
+		EndIf
+	EndIf
+	Let sHSFR := "HUDMainMenu/HSF_Root/HSFFgn/"
+
+	; per slot: _s section name, _p tile path, _ox / _oy offset (HUD units), _hd hide, and for the tick: _on (has a
+	; base), _ok (tile there), _bx / _by (where its mod put it), _lx / _ly (what FORESKIN wrote last)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFFgn") == 0
+		Let sHSFXml := Sv_Construct "<rect name=%qHSFFgn%q><visible>0</visible><_n>0</_n><_gn>0</_gn><_tk>.</_tk><_pl>.</_pl>"
+		Let iHSFK := 0
+		While iHSFK < 8
+			Let sHSFXml += Sv_Construct "<_s%g>.</_s%g><_p%g>.</_p%g><_ox%g>0</_ox%g><_oy%g>0</_oy%g><_hd%g>0</_hd%g>" iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK
+			Let sHSFXml += Sv_Construct "<_on%g>0</_on%g><_ok%g>0</_ok%g><_bx%g>0</_bx%g><_by%g>0</_by%g>" iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK
+			Let sHSFXml += Sv_Construct "<_lx%g>0</_lx%g><_ly%g>0</_ly%g>" iHSFK iHSFK iHSFK iHSFK
+			Let iHSFK += 1
+		Loop
+		Let sHSFXml += "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+	EndIf
+
+	; 1. the [Foreign.*] sections in file order -> paths (aHSFNew) and section names (aHSFNm)
+	Let aHSFNew := Ar_Construct "array"
+	Let aHSFNm := Ar_Construct "array"
+	Let sHSFList := "|"
+	Let iHSFN := 0
+	Let aHSFSec := GetINISectionNames (sHSFFile)
+	If Eval (Ar_Size aHSFSec) > 0
+		ForEach aHSFE <- aHSFSec
+			Let sHSFName := aHSFE["value"]
+			Let iHSFOk := 0
+			If Eval (Sv_Length sHSFName) > 8
+				If Eval (Sv_Find "Foreign." sHSFName) == 0
+					Let iHSFOk := 1
+				EndIf
+			EndIf
+			If iHSFOk == 1
+				Let sHSFPath := GetINIString (sHSFName + ":Path") (sHSFFile)
+				If Eval (Sv_Length sHSFPath) < 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "foreign [%z]: no Path - skipped" sHSFName
+				ElseIf iHSFN >= 8
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "foreign [%z]: only 8 [Foreign.*] parts - skipped" sHSFName
+				Else
+					If Eval (Sv_Find "HUDMainMenu/" sHSFPath) != 0
+						Let sHSFPath := "HUDMainMenu/" + sHSFPath
+					EndIf
+					Ar_Append aHSFNew sHSFPath
+					Ar_Append aHSFNm sHSFName
+					Let sHSFList += sHSFPath + "|"
+					Let iHSFN += 1
+				EndIf
+			EndIf
+		Loop
+	EndIf
+
+	; 2. a slot that held another part before (removed, renamed, moved down the list): put that part back where its
+	; mod has it, when FORESKIN was the last to move it; its slot starts again from the mod's place
+	Let iHSFK := 0
+	While iHSFK < 8
+		Let sHSFOld := GetUIString (sHSFR + "_p" + $iHSFK)
+		Let sHSFPath := "."
+		If iHSFK < iHSFN
+			Let sHSFPath := aHSFNew[iHSFK]
+		EndIf
+		If Eval (Sv_Length sHSFOld) > 1
+			Let sHSFOld := sHSFOld[1:-1]
+			If Eval sHSFOld != sHSFPath
+				Let fHSFS := GetUIFloat (sHSFR + "_on" + $iHSFK)
+				If Eval (IsComponentLoaded (sHSFOld)) == 1 && fHSFS == 1
+					Let fHSFV := GetUIFloat (sHSFOld + "/x")
+					Let fHSFW := GetUIFloat (sHSFR + "_lx" + $iHSFK)
+					If fHSFV == fHSFW
+						Let fHSFX := GetUIFloat (sHSFR + "_bx" + $iHSFK)
+						SetUIFloat (sHSFOld + "/x") fHSFX
+					EndIf
+					Let fHSFV := GetUIFloat (sHSFOld + "/y")
+					Let fHSFW := GetUIFloat (sHSFR + "_ly" + $iHSFK)
+					If fHSFV == fHSFW
+						Let fHSFY := GetUIFloat (sHSFR + "_by" + $iHSFK)
+						SetUIFloat (sHSFOld + "/y") fHSFY
+					EndIf
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "foreign: %z given back to its mod" sHSFOld
+				EndIf
+				SetUIFloat (sHSFR + "_on" + $iHSFK) 0
+				SetUIFloat (sHSFR + "_ok" + $iHSFK) 0
+			EndIf
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	; 3. the slots: path, name, offset (pixels at BaseHeight -> HUD units), hide
+	Let iHSFK := 0
+	While iHSFK < 8
+		If iHSFK < iHSFN
+			Let sHSFName := aHSFNm[iHSFK]
+			Let sHSFPath := aHSFNew[iHSFK]
+			Let fHSFX := GetINIFloat (sHSFName + ":X") (sHSFFile)
+			Let fHSFY := GetINIFloat (sHSFName + ":Y") (sHSFFile)
+			Let fHSFH := GetINIFloat (sHSFName + ":Hide") (sHSFFile)
+			Let fHSFX := fHSFX * fHSFSc
+			Let fHSFY := fHSFY * fHSFSc
+			If fHSFH != 0
+				Let fHSFH := 1
+			EndIf
+			Let sHSFV := sHSFName[8:-1]
+			SetUIString (sHSFR + "_p" + $iHSFK) ("|" + sHSFPath)
+			SetUIString (sHSFR + "_s" + $iHSFK) ("|" + sHSFV)
+			SetUIFloat (sHSFR + "_ox" + $iHSFK) fHSFX
+			SetUIFloat (sHSFR + "_oy" + $iHSFK) fHSFY
+			SetUIFloat (sHSFR + "_hd" + $iHSFK) fHSFH
+		Else
+			SetUIString (sHSFR + "_p" + $iHSFK) "."
+			SetUIString (sHSFR + "_s" + $iHSFK) "."
+			SetUIFloat (sHSFR + "_ox" + $iHSFK) 0
+			SetUIFloat (sHSFR + "_oy" + $iHSFK) 0
+			SetUIFloat (sHSFR + "_hd" + $iHSFK) 0
+		EndIf
+		Let iHSFK += 1
+	Loop
+	SetUIFloat (sHSFR + "_n") iHSFN
+
+	; 4. the tick: none without parts; a new one when the paths changed; else the one there is (registered again on
+	; a save load - SetGameMainLoopCallback keeps one entry per script)
+	Let sHSFTk := GetUIString (sHSFR + "_tk")
+	Let sHSFOld := GetUIString (sHSFR + "_pl")
+	Let iHSFOk := 0
+	If Eval (Sv_Length sHSFTk) < 2
+		Let iHSFOk := 1
+	ElseIf Eval sHSFOld != sHSFList
+		Let iHSFOk := 1
+	EndIf
+	If iHSFN == 0
+		If Eval (Sv_Length sHSFTk) > 1
+			Let sHSFTk := sHSFTk[1:-1]
+			rHSFOld = CompileScript (sHSFTk)
+			If Eval IsFormValid rHSFOld
+				SetGameMainLoopCallback rHSFOld 0
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "foreign: no [Foreign.*] parts - tick stopped"
+		EndIf
+		SetUIString (sHSFR + "_tk") "."
+		SetUIString (sHSFR + "_pl") "."
+	ElseIf iHSFOk == 1
+		Let sHSFNew := "FORESKIN\ForeignTick.gek"
+		Let sHSFPre := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gp"
+		Let fHSFV := GetINIFloat "Debug:NoGen" "FORESKIN/FORESKIN"
+		If Eval (Sv_Length sHSFPre) > 1 && fHSFV != 1
+			Let sHSFPre := sHSFPre[1:-1]
+			Let sHSFDir := "Data/NVSE/user_defined_functions/FORESKIN/"
+			If Eval (Sv_Find "..\" sHSFPre) == 0
+				Let sHSFDir := "Data/Config/FORESKIN/Generated/"
+			EndIf
+			Let iHSFGen := GetUIFloat (sHSFR + "_gn")
+			Let iHSFGen += 1
+			SetUIFloat (sHSFR + "_gn") iHSFGen
+			Let sHSFF := sHSFDir + "zGenForeign" + $iHSFGen + ".gek"
+			Let sHSFQ := Sv_Construct "%q"
+			Let sHSFNL := Sv_Construct "%r"
+			Let sHSFBlk := "Begin Function {}" + sHSFNL + "Float fHGcx" + sHSFNL + "Float fHGcy" + sHSFNL + "Float fHGon" + sHSFNL
+			Let sHSFBlk += "Float fHGbx" + sHSFNL + "Float fHGby" + sHSFNL + "Float fHGt" + sHSFNL + "Float fHGtx" + sHSFNL + "Float fHGty" + sHSFNL
+			WriteStringToFile (sHSFF) 0 "%z" sHSFBlk
+			Let iHSFK := 0
+			While iHSFK < iHSFN
+				Let sHSFPath := aHSFNew[iHSFK]
+				Let sHSFP1 := sHSFQ + sHSFPath
+				Let sHSFR1 := sHSFQ + sHSFR
+				Let sHSFV := $iHSFK
+				Let sHSFBlk := "If Eval (IsComponentLoaded " + sHSFP1 + sHSFQ + ")" + sHSFNL
+				Let sHSFBlk += "Let fHGcx := GetUIFloat " + sHSFP1 + "/x" + sHSFQ + sHSFNL + "Let fHGcy := GetUIFloat " + sHSFP1 + "/y" + sHSFQ + sHSFNL
+				Let sHSFBlk += "Let fHGon := GetUIFloat " + sHSFR1 + "_on" + sHSFV + sHSFQ + sHSFNL
+				Let sHSFBlk += "Let fHGbx := GetUIFloat " + sHSFR1 + "_bx" + sHSFV + sHSFQ + sHSFNL + "Let fHGby := GetUIFloat " + sHSFR1 + "_by" + sHSFV + sHSFQ + sHSFNL
+				Let sHSFBlk += "If fHGon == 0" + sHSFNL + "Let fHGbx := fHGcx" + sHSFNL + "Let fHGby := fHGcy" + sHSFNL + "Else" + sHSFNL
+				Let sHSFBlk += "Let fHGt := GetUIFloat " + sHSFR1 + "_lx" + sHSFV + sHSFQ + sHSFNL + "If fHGcx != fHGt" + sHSFNL + "Let fHGbx := fHGcx" + sHSFNL + "EndIf" + sHSFNL
+				Let sHSFBlk += "Let fHGt := GetUIFloat " + sHSFR1 + "_ly" + sHSFV + sHSFQ + sHSFNL + "If fHGcy != fHGt" + sHSFNL + "Let fHGby := fHGcy" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+				Let sHSFBlk += "Let fHGtx := GetUIFloat " + sHSFR1 + "_ox" + sHSFV + sHSFQ + sHSFNL + "Let fHGty := GetUIFloat " + sHSFR1 + "_oy" + sHSFV + sHSFQ + sHSFNL
+				Let sHSFBlk += "Let fHGtx := fHGbx + fHGtx" + sHSFNL + "Let fHGty := fHGby + fHGty" + sHSFNL
+				Let sHSFBlk += "Let fHGt := GetUIFloat " + sHSFR1 + "_hd" + sHSFV + sHSFQ + sHSFNL + "If fHGt != 0" + sHSFNL + "Let fHGtx := 0 - 9999" + sHSFNL + "EndIf" + sHSFNL
+				Let sHSFBlk += "If fHGcx != fHGtx" + sHSFNL + "SetUIFloat " + sHSFP1 + "/x" + sHSFQ + " fHGtx" + sHSFNL + "EndIf" + sHSFNL
+				Let sHSFBlk += "If fHGcy != fHGty" + sHSFNL + "SetUIFloat " + sHSFP1 + "/y" + sHSFQ + " fHGty" + sHSFNL + "EndIf" + sHSFNL
+				Let sHSFBlk += "SetUIFloat " + sHSFR1 + "_bx" + sHSFV + sHSFQ + " fHGbx" + sHSFNL + "SetUIFloat " + sHSFR1 + "_by" + sHSFV + sHSFQ + " fHGby" + sHSFNL
+				Let sHSFBlk += "SetUIFloat " + sHSFR1 + "_lx" + sHSFV + sHSFQ + " fHGtx" + sHSFNL + "SetUIFloat " + sHSFR1 + "_ly" + sHSFV + sHSFQ + " fHGty" + sHSFNL
+				Let sHSFBlk += "If fHGon == 0" + sHSFNL + "SetUIFloat " + sHSFR1 + "_on" + sHSFV + sHSFQ + " 1" + sHSFNL + "SetUIFloat " + sHSFR1 + "_ok" + sHSFV + sHSFQ + " 1" + sHSFNL + "EndIf" + sHSFNL
+				Let sHSFBlk += "Else" + sHSFNL + "Let fHGt := GetUIFloat " + sHSFR1 + "_ok" + sHSFV + sHSFQ + sHSFNL + "If fHGt != 0" + sHSFNL
+				Let sHSFBlk += "SetUIFloat " + sHSFR1 + "_ok" + sHSFV + sHSFQ + " 0" + sHSFNL + "SetUIFloat " + sHSFR1 + "_on" + sHSFV + sHSFQ + " 0" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+				WriteStringToFile (sHSFF) 1 "%z" sHSFBlk
+				Let iHSFK += 1
+			Loop
+			WriteStringToFile (sHSFF) 1 "End"
+			rHSFFn = CompileScript (sHSFPre + "zGenForeign" + $iHSFGen + ".gek")
+			Let iHSFOk := 0
+			If Eval IsFormValid rHSFFn
+				Let iHSFOk := 1
+			EndIf
+			If iHSFOk == 1
+				Let sHSFNew := sHSFPre + "zGenForeign" + $iHSFGen + ".gek"
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "foreign: zGenForeign%g.gek did not compile (a Path with a quote?) - ForeignTick runs" iHSFGen
+			EndIf
+		EndIf
+		; the old tick off, the new one on
+		If Eval (Sv_Length sHSFTk) > 1
+			Let sHSFTk := sHSFTk[1:-1]
+			If Eval sHSFTk != sHSFNew
+				rHSFOld = CompileScript (sHSFTk)
+				If Eval IsFormValid rHSFOld
+					SetGameMainLoopCallback rHSFOld 0
+				EndIf
+			EndIf
+		EndIf
+		rHSFFn = CompileScript (sHSFNew)
+		If Eval IsFormValid rHSFFn
+			SetGameMainLoopCallback rHSFFn 1 1 1
+			SetUIString (sHSFR + "_tk") ("|" + sHSFNew)
+			SetUIString (sHSFR + "_pl") (sHSFList)
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "foreign: %g part(s) %z - tick %z" iHSFN sHSFList sHSFNew
+		Else
+			SetUIString (sHSFR + "_tk") "."
+			SetUIString (sHSFR + "_pl") "."
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "foreign: %z did not compile - [Foreign.*] parts stay where their mods put them" sHSFNew
+		EndIf
+	Else
+		Let sHSFTk := sHSFTk[1:-1]
+		rHSFFn = CompileScript (sHSFTk)
+		If Eval IsFormValid rHSFFn
+			SetGameMainLoopCallback rHSFFn 1 1 1
+		EndIf
+	EndIf
+
+	Sv_Destruct sHSFFile, sHSFV, sHSFName, sHSFPath, sHSFOld, sHSFList, sHSFXml, sHSFR, sHSFTk
+	Sv_Destruct sHSFNew, sHSFPre, sHSFDir, sHSFF, sHSFQ, sHSFNL, sHSFP1, sHSFR1, sHSFBlk
+
+End

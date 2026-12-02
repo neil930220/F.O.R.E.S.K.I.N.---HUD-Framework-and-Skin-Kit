@@ -340,6 +340,15 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Gen.gek did not compile - the generic tick scripts run"
 	EndIf
 
+	; other mods' HUD parts ([Foreign.*] in skin.ini): moved or hidden every frame by a tick (Foreign.gek, after Gen:
+	; it writes its tick where Gen found that CompileScript reads new files)
+	rHSFTickFn = CompileScript "FORESKIN\Foreign.gek"
+	If Eval IsFormValid rHSFTickFn
+		Call rHSFTickFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Foreign.gek did not compile - [Foreign.*] parts stay where their mods put them"
+	EndIf
+
 	Let fHSFT1 := GetTimePlayed 0
 	Let fHSFT1 := fHSFT1 - fHSFT0
 	If iHSFKeep == 0

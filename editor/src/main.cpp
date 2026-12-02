@@ -86,6 +86,12 @@ static bool g_revertRequested = false;
 static int g_peekKeyPush = -1;
 static bool g_stockPush = false;	// a [Stock.*] key changed: run StockStyle.gek (ProcessLive)
 static bool IsStockSection(const std::string &s) { return s.size() > 6 && _strnicmp(s.c_str(), "Stock.", 6) == 0; }
+static bool g_foreignPush = false;	// a [Foreign.*] key changed: run Foreign.gek (ProcessLive)
+static bool IsForeignSection(const std::string &s) { return s.size() > 8 && _strnicmp(s.c_str(), "Foreign.", 8) == 0; }
+// a [Foreign.*] box dragged on the HUD: its offset (HUD units) pushed live in ProcessLive, saved to X / Y on release
+static int g_fgnLiveSlot = -1;
+static double g_fgnLiveX = 0, g_fgnLiveY = 0;
+static bool g_fgnLiveDirty = false;
 static int g_guides = -1;	// [General] Guides: guide lines on the screen while editing (0 off, 2 centre, 3 thirds, 4 quarters, 8 eighths); -1 = not read yet
 static double g_snapPush = -1, g_gridPush = -1;	// Snap / Grid changed on the Settings page: push to HSFEd/_sn, _sg
 static std::string g_switchTo;	// Skins page: switch to this skin folder (done in ProcessLive)
@@ -185,6 +191,7 @@ static void SetKey(const std::string &section, const std::string &key, const std
 	g_skin.Set(section, key, value);
 	CommitChange(section + ": " + key + " = " + value);
 	if (IsStockSection(section)) g_stockPush = true;
+	if (IsForeignSection(section)) g_foreignPush = true;
 	QueueSection(section);
 	QueueColour(section, key);
 	QueueLayout(section, key);
@@ -202,6 +209,7 @@ static void SetKeys(const std::string &section, const std::vector<std::pair<std:
 		if (g_skin.Get(section, p.first) != p.second) g_skin.Set(section, p.first, p.second);
 	CommitChange(section + ": " + what);
 	if (IsStockSection(section)) g_stockPush = true;
+	if (IsForeignSection(section)) g_foreignPush = true;
 	QueueSection(section);
 }
 
@@ -1522,6 +1530,7 @@ static void ComputeRestart()
 		if (!live && widget && SizeKeyLive(sk.first, sk.second)) live = true;
 		if (IniEquals(sk.first, "Palette")) live = true;
 		if (IsStockSection(sk.first)) live = true;	// StockStyle.gek applies them while the game runs
+		if (IsForeignSection(sk.first)) live = true;	// Foreign.gek too
 		if (!live && widget && IsMoveKey(sk.second) && ReadUi(TilePath(sk.first) + "/_tw") > 0.5) live = true;
 		if (IniEquals(sk.first, "Skin") && (IniEquals(sk.second, "Name") || IniEquals(sk.second, "Author") ||
 			IniEquals(sk.second, "Version") || IniEquals(sk.second, "Api")))
@@ -1640,6 +1649,7 @@ static void CheckReread()
 	RunLayouts({}, true);
 	ApplyLive({}, true, "F11 re-read");
 	g_stockPush = true;
+	g_foreignPush = true;
 	LiveBatch m;
 	if (g_restart.empty())
 		m.Msg("FORESKIN: skin.ini applied");
@@ -1858,7 +1868,7 @@ static void ProcessLive()
 		b.Run("peek key");
 		g_peekKeyPush = -1;
 	}
-	if (g_applyAll) g_stockPush = true;
+	if (g_applyAll) g_stockPush = g_foreignPush = true;
 	if (g_applyAll || !g_layoutWidgets.empty())
 	{
 		RunLayouts(g_layoutWidgets, g_applyAll);
@@ -1889,6 +1899,24 @@ static void ProcessLive()
 			RunScript(g_br.scStkClear);
 			g_stkDragClear = false;
 		}
+	}
+	if (g_fgnLiveDirty && g_fgnLiveSlot >= 0)
+	{
+		// a [Foreign.*] box is being dragged: its offset straight into the slot the tick reads
+		LiveBatch b;
+		b.Num("HUDMainMenu/HSF_Root/HSFFgn/_ox" + std::to_string(g_fgnLiveSlot), g_fgnLiveX);
+		b.Num("HUDMainMenu/HSF_Root/HSFFgn/_oy" + std::to_string(g_fgnLiveSlot), g_fgnLiveY);
+		b.Run("foreign drag");
+		g_fgnLiveDirty = false;
+	}
+	if (g_foreignPush && (!g_pickOpen || g_loopCount - g_colLastPush >= 4))
+	{
+		// other mods' HUD parts: Foreign.gek reads the [Foreign.*] sections again (and writes a new tick when the
+		// paths changed)
+		static void *sc = nullptr;
+		if (!sc) sc = Snippet("\tref rHSFFg\n\trHSFFg = CompileScript \"FORESKIN\\Foreign.gek\"\n\tif eval IsFormValid rHSFFg\n\t\tcall rHSFFg\n\tendif\n");
+		if (sc) RunScript(sc);
+		g_foreignPush = false;
 	}
 	if (g_restartDirty)
 	{
@@ -3549,6 +3577,406 @@ static void DrawPromptBox(float W, float H)
 	ImGui::End();
 }
 
+// ---------------------------------------------------------------- other mods' HUD parts ([Foreign.*])
+// Foreign.gek puts each [Foreign.<name>] section in a slot of HUDMainMenu/HSF_Root/HSFFgn (_s name, _p path, _ox / _oy
+// offset in HUD units, _hd hide) and a tick moves the tile: where its mod last put it (_bx / _by) + the offset.
+// The editor shows a box on each (Show all, or this page open) and lets you drag it while the page is open.
+static const std::string kFgn = "HUDMainMenu/HSF_Root/HSFFgn/";
+static const int kFgnMax = 8;
+static int g_fgnDrag = -1;			// slot being dragged on the HUD
+static double g_fgnX0 = 0, g_fgnY0 = 0;	// its X / Y (skin pixels) when the drag started
+static ImVec2 g_fgnDelta(0, 0);		// mouse movement since then (screen pixels)
+static std::string g_fgnDragSec;
+static char g_fgnNewName[64], g_fgnNewPath[256];
+
+struct FgnSlot
+{
+	std::string name, path;
+	bool exists = false, on = false;
+	double x = 0, y = 0, w = 0, h = 0, bx = 0, by = 0, ox = 0, oy = 0, hd = 0, justify = 0;
+};
+
+static std::string FgnStrip(const std::string &s) { return (s.size() > 1 && s[0] == '|') ? s.substr(1) : std::string(); }
+
+static bool ReadFgnSlot(int i, FgnSlot &o)
+{
+	std::string n = std::to_string(i);
+	o.path = FgnStrip(ReadString(CachedExpr("GetUIString \"" + kFgn + "_p" + n + "\"")));
+	if (o.path.empty()) return false;
+	o.name = FgnStrip(ReadString(CachedExpr("GetUIString \"" + kFgn + "_s" + n + "\"")));
+	o.on = ReadUi(kFgn + "_on" + n) > 0.5;
+	o.bx = ReadUi(kFgn + "_bx" + n);
+	o.by = ReadUi(kFgn + "_by" + n);
+	o.ox = ReadUi(kFgn + "_ox" + n);
+	o.oy = ReadUi(kFgn + "_oy" + n);
+	o.hd = ReadUi(kFgn + "_hd" + n);
+	o.exists = UiExists(o.path);
+	if (o.exists)
+	{
+		o.x = ReadUi(o.path + "/x");
+		o.y = ReadUi(o.path + "/y");
+		o.w = ReadUi(o.path + "/width");
+		o.h = ReadUi(o.path + "/height");
+		o.justify = ReadUi(o.path + "/justify");
+	}
+	return true;
+}
+
+// every slot Foreign.gek filled (have[i] false = empty slot)
+static bool ReadFgnSlots(FgnSlot out[], bool have[])
+{
+	bool any = false;
+	for (int i = 0; i < kFgnMax; i++)
+	{
+		have[i] = false;
+		out[i] = FgnSlot();
+	}
+	if (!UiExists("HUDMainMenu/HSF_Root/HSFFgn")) return false;
+	int n = (int)ReadUi(kFgn + "_n");
+	for (int i = 0; i < n && i < kFgnMax; i++)
+	{
+		have[i] = ReadFgnSlot(i, out[i]);
+		any = any || have[i];
+	}
+	return any;
+}
+
+// the slot Foreign.gek gave a section (-1 = none: not read yet, no Path, or past the 8th part)
+static int FgnSlotOf(const std::string &sec, const FgnSlot slots[], const bool have[])
+{
+	for (int i = 0; i < kFgnMax; i++)
+		if (have[i] && IniEquals("Foreign." + slots[i].name, sec)) return i;
+	return -1;
+}
+
+// a parent with locus moves its children: add those parents' places (HUDMainMenu itself sits at 0, 0)
+static void FgnParentPlace(const std::string &path, double &ax, double &ay)
+{
+	ax = ay = 0;
+	size_t p = path.find('/');
+	while (p != std::string::npos)
+	{
+		size_t q = path.find('/', p + 1);
+		if (q == std::string::npos) break;
+		std::string anc = path.substr(0, q);
+		if (ReadUi(anc + "/locus") > 0.5)
+		{
+			ax += ReadUi(anc + "/x");
+			ay += ReadUi(anc + "/y");
+		}
+		p = q;
+	}
+}
+
+// what a Path key may hold: the generated tick writes it into a script line (no quotes, ; or %), | splits the list
+static std::string FgnNormPath(const std::string &in, std::string &why)
+{
+	std::string p = TrimStr(in);
+	for (char &c : p)
+		if (c == '\\') c = '/';
+	while (!p.empty() && p[0] == '/') p.erase(0, 1);
+	while (!p.empty() && p.back() == '/') p.pop_back();
+	why.clear();
+	if (p.empty()) why = "the path is empty";
+	else if (p.find_first_of("\";%|") != std::string::npos) why = "a path cannot hold \" ; % or |";
+	return why.empty() ? p : std::string();
+}
+
+static std::string FgnFull(const std::string &p) { return _strnicmp(p.c_str(), "HUDMainMenu/", 12) == 0 ? p : "HUDMainMenu/" + p; }
+
+static std::vector<std::string> FgnSections()
+{
+	std::vector<std::string> out;
+	for (const IniLine &l : g_skin.lines)
+	{
+		if (l.kind != IniLine::kSection || !IsForeignSection(l.section)) continue;
+		bool dup = false;
+		for (auto &o : out)
+			if (IniEquals(o, l.section)) dup = true;
+		if (!dup) out.push_back(l.section);
+	}
+	return out;
+}
+
+static void RemoveSection(const std::string &section)
+{
+	bool any = false;
+	for (const IniLine &l : g_skin.lines)
+		if (IniEquals(l.section, section)) any = true;
+	if (!any) return;
+	g_undo.push_back(g_skin.lines);
+	if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+	std::vector<IniLine> keep;
+	for (const IniLine &l : g_skin.lines)
+		if (!IniEquals(l.section, section)) keep.push_back(l);
+	g_skin.lines = keep;
+	CommitChange("removed [" + section + "]");
+	if (IsStockSection(section)) g_stockPush = true;
+	if (IsForeignSection(section)) g_foreignPush = true;
+}
+
+// parts of other mods FORESKIN knows by name: offered on the page when they are on the HUD and not added yet
+static const struct { const char *name, *path, *what; } kKnownFgn[] = {
+	{"B42Inspect", "B42InsText", "B42 Inspect - the ammo / weapon condition text (its frame follows it)"},
+};
+
+static bool FgnAdd(const std::string &nameIn, const std::string &pathIn)
+{
+	std::string name = TrimStr(nameIn), why;
+	std::string path = FgnNormPath(pathIn, why);
+	if (name.empty())
+	{
+		g_status = "Give the part a name (letters, digits, _ and -)";
+		return false;
+	}
+	for (char c : name)
+		if (!isalnum((unsigned char)c) && c != '_' && c != '-')
+		{
+			g_status = "A name may hold letters, digits, _ and - only";
+			return false;
+		}
+	if (!why.empty())
+	{
+		g_status = "Path: " + why;
+		return false;
+	}
+	std::string sec = "Foreign." + name;
+	for (auto &s : FgnSections())
+	{
+		if (IniEquals(s, sec))
+		{
+			g_status = "[" + sec + "] is there already";
+			return false;
+		}
+		if (IniEquals(FgnFull(g_skin.Get(s, "Path")), FgnFull(path)))
+		{
+			g_status = "[" + s + "] already moves " + path;
+			return false;
+		}
+	}
+	SetKeys(sec, {{"Path", path}, {"X", "0"}, {"Y", "0"}}, "added (another mod's HUD part)");
+	return true;
+}
+
+static void DrawForeign()
+{
+	ImGui::TextColored(kAmber, "Other mods' HUD");
+	ImGui::TextWrapped("HUD parts that other mods add (an inspect text, a meter ...). Their mod still draws them - "
+		"FORESKIN only moves them (on top of where their mod puts them) or hides them. While this page is open, "
+		"drag their boxes on the HUD.");
+	std::vector<std::string> secs = FgnSections();
+	{
+		std::string tk = FgnStrip(ReadString(CachedExpr("GetUIString \"" + kFgn + "_tk\"")));
+		if (!UiExists("HUDMainMenu/HSF_Root/HSFFgn"))
+			ImGui::TextDisabled("Not running: Foreign.gek has not run in this game session (restart the game once).");
+		else if (!secs.empty())
+		{
+			ImGui::TextDisabled("mover: %s", tk.empty() ? "none" : tk.c_str());
+			if (ImGui::IsItemHovered())
+				g_help = "The script that moves these parts every frame (zGenForeign<n> = written for these paths, ForeignTick = the generic one).";
+		}
+	}
+	FgnSlot slots[kFgnMax];
+	bool have[kFgnMax];
+	ReadFgnSlots(slots, have);
+	int shown = 0;
+	for (const std::string &sec : secs)
+	{
+		ImGui::PushID(sec.c_str());
+		Section(sec.substr(8).c_str());
+		int slot = FgnSlotOf(sec, slots, have);
+		FgnSlot st;
+		if (slot >= 0) st = slots[slot];
+		if (slot < 0 && shown >= kFgnMax)
+			ImGui::TextColored(ImVec4(0.9f, 0.4f, 0.35f, 1.0f), "Not used: FORESKIN moves the first %d parts only", kFgnMax);
+		else if (slot < 0)
+			ImGui::TextColored(ImVec4(0.9f, 0.4f, 0.35f, 1.0f), "Not read yet, or no Path");
+		else if (!st.exists)
+			ImGui::TextColored(ImVec4(0.9f, 0.4f, 0.35f, 1.0f), "Not on the HUD now - its mod has not made it yet, or the path is wrong");
+		else
+			ImGui::TextColored(ImVec4(0.45f, 0.8f, 0.45f, 1.0f), "On the HUD - its mod puts it at %.0f, %.0f", st.on ? st.bx : st.x, st.on ? st.by : st.y);
+		if (ImGui::IsItemHovered())
+			g_help = "Checked now. Some parts only exist after their mod made them (B42 Inspect: once you are in the game).";
+		shown++;
+
+		Label("Path", "");
+		std::string v, why;
+		if (EditString(sec + ":Path", g_skin.Get(sec, "Path"), 320 * g_scale, v))
+		{
+			std::string p = FgnNormPath(v, why);
+			if (!why.empty())
+				g_status = "Path: " + why;
+			else
+				SetKey(sec, "Path", p);
+		}
+		if (ImGui::IsItemHovered())
+			g_help = "The tile under HUDMainMenu - its name= in that mod's menu XML. Children: Parent/Child, the n-th of a name: name:n.";
+		StockNumber(sec.c_str(), "X", "Move X", 0, 0.5f, "Move it sideways (pixels at BaseHeight; its mod still places it, this is added).");
+		StockNumber(sec.c_str(), "Y", "Move Y", 0, 0.5f, "Move it up (-) or down (+).");
+		bool hide = atof(g_skin.Get(sec, "Hide").c_str()) != 0;
+		Label("Hide", "");
+		if (ImGui::Checkbox("##hide", &hide)) SetKey(sec, "Hide", hide ? "1" : "0");
+		if (ImGui::IsItemHovered())
+			g_help = "Move it off the screen (everything that follows its place goes with it).";
+		ImGui::SameLine();
+		if (ImGui::Button("Reset place")) SetKeys(sec, {{"X", "0"}, {"Y", "0"}}, "place reset");
+		if (ImGui::IsItemHovered()) g_help = "Back to where its mod puts it (X and Y 0).";
+		ImGui::SameLine();
+		if (ImGui::Button("Remove")) RemoveSection(sec);
+		if (ImGui::IsItemHovered()) g_help = "Drop this section: the part goes back to its mod's place (undo brings it back).";
+		ImGui::PopID();
+	}
+
+	Section("Add a part");
+	if ((int)secs.size() >= kFgnMax)
+		ImGui::TextDisabled("%d parts already - FORESKIN moves up to %d.", (int)secs.size(), kFgnMax);
+	else
+	{
+		bool known = false;
+		for (const auto &k : kKnownFgn)
+		{
+			bool have = false;
+			for (auto &s : secs)
+				if (IniEquals(FgnFull(g_skin.Get(s, "Path")), FgnFull(k.path))) have = true;
+			if (have || !UiExists(FgnFull(k.path))) continue;
+			if (!known) ImGui::TextDisabled("Found on the HUD now:");
+			known = true;
+			ImGui::PushID(k.name);
+			if (ImGui::Button("Add")) FgnAdd(k.name, k.path);
+			ImGui::SameLine();
+			ImGui::TextUnformatted(k.what);
+			ImGui::PopID();
+		}
+		Label("Name", "");
+		ImGui::SetNextItemWidth(200 * g_scale);
+		ImGui::InputTextWithHint("##fgnname", "e.g. MyMeter", g_fgnNewName, sizeof(g_fgnNewName));
+		if (ImGui::IsItemHovered()) g_help = "The section becomes [Foreign.<name>]. Letters, digits, _ and -.";
+		Label("Path", "");
+		ImGui::SetNextItemWidth(320 * g_scale);
+		ImGui::InputTextWithHint("##fgnpath", "tile name, e.g. B42InsText", g_fgnNewPath, sizeof(g_fgnNewPath));
+		if (ImGui::IsItemHovered())
+			g_help = "The tile's name= in that mod's XML (menus\\prefabs\\..., or the file it injects). Under HUDMainMenu; Parent/Child for one inside another.";
+		std::string why, p = FgnNormPath(g_fgnNewPath, why);
+		if (!p.empty())
+		{
+			ImGui::SameLine();
+			if (UiExists(FgnFull(p)))
+				ImGui::TextColored(ImVec4(0.45f, 0.8f, 0.45f, 1.0f), "found");
+			else
+				ImGui::TextDisabled("not on the HUD now");
+		}
+		if (ImGui::Button("Add part") && FgnAdd(g_fgnNewName, g_fgnNewPath))
+		{
+			g_fgnNewName[0] = 0;
+			g_fgnNewPath[0] = 0;
+		}
+	}
+}
+
+// the boxes on the HUD: always drawn while every widget is shown, draggable while the page is open
+static void DrawForeignBoxes(float W, float H, bool interactive)
+{
+	(void)W;
+	if (!UiExists("HUDMainMenu/HSF_Root/HSFFgn")) return;
+	float k = H / 960.0f, s = g_scale;
+	double sc = ReadUi(kSkinTiles + "_sc", 1);
+	if (sc <= 0) sc = 1;
+	ImDrawList *bl = ImGui::GetBackgroundDrawList();
+	bool dragSeen = false;
+	FgnSlot slots[kFgnMax];
+	bool have[kFgnMax];
+	ReadFgnSlots(slots, have);
+	for (int i = 0; i < kFgnMax; i++)
+	{
+		if (!have[i]) continue;
+		const FgnSlot &st = slots[i];
+		double px, py;
+		if (st.on)
+		{
+			px = st.bx + st.ox;
+			py = st.by + st.oy;
+		}
+		else if (st.exists)
+		{
+			px = st.x;
+			py = st.y;
+		}
+		else
+			continue;
+		double w = st.w < 80 ? 80 : st.w, h = st.h < 24 ? 24 : st.h;
+		if (st.exists && st.w > 1)
+		{
+			// text tiles: x is the centre (justify 2) or the right end (4) of the text
+			if (st.justify == 2) px -= st.w / 2;
+			else if (st.justify == 4) px -= st.w;
+		}
+		double ax, ay;
+		FgnParentPlace(st.path, ax, ay);
+		px += ax;
+		py += ay;
+		std::string sec = "Foreign." + st.name;
+		bool dragging = g_fgnDrag == i && IniEquals(g_fgnDragSec, sec);
+		ImVec2 a((float)px * k, (float)py * k), b((float)(px + w) * k, (float)(py + h) * k);
+		if (dragging)
+		{
+			// at the place the mouse holds it (the tick follows a frame or two later)
+			double ux = (g_fgnX0 * sc) - st.ox, uy = (g_fgnY0 * sc) - st.oy;
+			ImVec2 d((float)ux * k + g_fgnDelta.x, (float)uy * k + g_fgnDelta.y);
+			a = ImVec2(a.x + d.x, a.y + d.y);
+			b = ImVec2(b.x + d.x, b.y + d.y);
+		}
+		ImU32 col = st.hd != 0 ? IM_COL32(190, 130, 255, 190) : IM_COL32(120, 210, 255, 200);
+		bl->AddRect(a, b, col, 3.0f * s, 0, (interactive ? 2.0f : 1.0f) * s);
+		std::string label = st.name + (st.hd != 0 ? " (hidden)" : "") + (st.exists ? "" : " (not on the HUD)");
+		bl->AddText(ImVec2(a.x + 3 * s, a.y - ImGui::GetFontSize() - 2 * s), col, label.c_str());
+		if (!interactive || !st.exists) continue;
+
+		ImGui::SetNextWindowPos(a, ImGuiCond_Always);
+		ImGui::SetNextWindowSize(ImVec2(b.x - a.x, b.y - a.y), ImGuiCond_Always);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(4, 4));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+		ImGuiWindowFlags fl = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+			ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus;
+		if (ImGui::Begin(("##HSFFgn" + std::to_string(i)).c_str(), nullptr, fl))
+		{
+			ImGui::InvisibleButton("##drag", ImVec2(b.x - a.x, b.y - a.y));
+			if (ImGui::IsItemActivated())
+			{
+				g_fgnDrag = i;
+				g_fgnDragSec = sec;
+				g_fgnX0 = atof(g_skin.Get(sec, "X").c_str());
+				g_fgnY0 = atof(g_skin.Get(sec, "Y").c_str());
+				g_fgnDelta = ImVec2(0, 0);
+			}
+			if (ImGui::IsItemActive() && g_fgnDrag == i)
+			{
+				dragSeen = true;
+				g_fgnDelta = ImGui::GetMouseDragDelta(0, 0.0f);
+				g_fgnLiveSlot = i;
+				g_fgnLiveX = g_fgnX0 * sc + g_fgnDelta.x / k;
+				g_fgnLiveY = g_fgnY0 * sc + g_fgnDelta.y / k;
+				g_fgnLiveDirty = true;
+			}
+			if (ImGui::IsItemDeactivated() && g_fgnDrag == i)
+			{
+				dragSeen = true;
+				double nx = floor(g_fgnX0 + g_fgnDelta.x / k / sc + 0.5), ny = floor(g_fgnY0 + g_fgnDelta.y / k / sc + 0.5);
+				if (nx != g_fgnX0 || ny != g_fgnY0)
+					SetKeys(sec, {{"X", FormatNumber(nx)}, {"Y", FormatNumber(ny)}}, "moved on the HUD");
+				g_fgnDrag = -1;
+				g_fgnDelta = ImVec2(0, 0);
+			}
+			if (ImGui::IsItemHovered() && g_fgnDrag < 0)
+				ImGui::SetTooltip("[%s]  %s\nDrag to move it (X %s, Y %s).", sec.c_str(), st.path.c_str(),
+					g_skin.Get(sec, "X").empty() ? "0" : g_skin.Get(sec, "X").c_str(), g_skin.Get(sec, "Y").empty() ? "0" : g_skin.Get(sec, "Y").c_str());
+		}
+		ImGui::End();
+		ImGui::PopStyleVar(3);
+	}
+	if (!dragSeen && g_fgnDrag >= 0) g_fgnDrag = -1;	// the page closed or the part went away mid-drag
+}
+
 static void DrawStock()
 {
 	ImGui::TextColored(kAmber, "Stock HUD");
@@ -4037,6 +4465,7 @@ static void DrawEditor()
 	if (ImGui::Selectable("Settings", g_sel == -2)) g_sel = -2;
 	if (ImGui::Selectable("Palette", g_sel == -3)) g_sel = -3;
 	if (ImGui::Selectable("Stock HUD", g_sel == -5)) g_sel = -5;
+	if (ImGui::Selectable("Other mods' HUD", g_sel == -6)) g_sel = -6;
 	if (ImGui::Selectable("Skins", g_sel == -4))
 	{
 		g_sel = -4;
@@ -4077,6 +4506,8 @@ static void DrawEditor()
 		DrawSkins();
 	else if (g_sel == -5)
 		DrawStock();
+	else if (g_sel == -6)
+		DrawForeign();
 	else if (g_sel < 0 || g_sel >= (int)g_widgets.size())
 		ImGui::TextDisabled("Pick a widget on the left, or click one on the HUD.");
 	else
@@ -4149,6 +4580,7 @@ static void OnPresent(int loadingScreen)
 	ImGui::NewFrame();
 	DrawEditor();
 	if (g_editing && g_showAll) DrawPromptBox((float)desc.Width, (float)desc.Height);
+	if (g_editing && (g_showAll || g_sel == -6)) DrawForeignBoxes((float)desc.Width, (float)desc.Height, g_sel == -6);
 	{
 		// snap guides from EditTick (HUD units, 960 = screen height; below -99998 = none)
 		static void *exGx = nullptr, *exGy = nullptr;
