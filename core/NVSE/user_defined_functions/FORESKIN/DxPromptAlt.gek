@@ -24,6 +24,7 @@ Begin Function {}
 	String_Var sHSFBadge
 	Float fHSFLk
 	Float fHSFB2
+	Float fHSFPk
 	Float fHSFC
 	Float fHSFPv
 
@@ -160,10 +161,18 @@ Begin Function {}
 		Let sHSFPic := "prompt_" + aHSFNames[iHSFT]
 	EndIf
 	Let sHSFBadge := "none"
+	Let fHSFPk := 0
 	If iHSFT > 0
 		Let fHSFLk := GetUIFloat "HUDMainMenu/_HSF+TgtLocked"
 		Let fHSFB2 := GetUIFloat "HUDMainMenu/_HSF+TgtSteal"
+		; pickpocketing (_HSF+TgtPickpocket): the key line says Pickpocket, or stealing from a person / merchant (the
+		; game paints the key line red - and the editor's Stealing box on those samples)
 		If Eval (Sv_Find "Pickpocket" sHSFAct) > -1
+			Let fHSFPk := 1
+		ElseIf fHSFB2 == 1 && iHSFT >= 8 && iHSFT <= 9
+			Let fHSFPk := 1
+		EndIf
+		If fHSFPk == 1
 			Let sHSFPic := "state_pickpocket"
 		ElseIf fHSFB2 == 1
 			Let sHSFPic := "state_steal"
@@ -198,6 +207,10 @@ Begin Function {}
 		Let fHSFC := 0
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+TgtHasBadge" fHSFC
+	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtPickpocket"
+	If fHSFC != fHSFPk
+		SetUIFloat "HUDMainMenu/_HSF+TgtPickpocket" fHSFPk
+	EndIf
 	Let sHSFPic := "FORESKIN\Prompt\" + sHSFPic + ".dds"
 	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtIcon"
 	If Eval sHSFOld != sHSFPic

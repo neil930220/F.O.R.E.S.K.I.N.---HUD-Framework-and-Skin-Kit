@@ -1190,3 +1190,13 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   picture's place, at the type's TgtIcon position); TgtBadge is only the lock / box state (key, hack, lockpick,
   locked, empty) - an owned locked door = hand + lockpick badge, an owned empty box = hand + empty badge. OWNED text
   unchanged. Skin Guide, README 1.1.0 line, Nexus page text, skin comments updated. UNTESTED in game.
+- 21:59 user screenshot (sneaking at Leo Stahl): "E) Pickpocket", the pickpocket picture in the person picture's
+  place (works), but OWNED showed too - so TgtSteal IS 1 while pickpocketing (key line red). Fix:
+  - new channel TgtPickpocket (Channels.xml; DxPrompt / Alt): 1 when the key line says Pickpocket, or TgtSteal on a
+    Person / Merchant (also covers the editor sample, where the real key line is empty).
+  - [TgtOwned] ShowWhen=TgtOn & TgtSteal & !TgtPickpocket (both skins, repo + dev; skin_owned_types.py adds it and then
+    drops OWNED's Person / Merchant moves too - dev backups owned-20261202-140129-*).
+  - DxTarget / Alt preview: Person / Merchant sample + Stealing -> TgtAction "Pickpocket".
+  - Editor DLL 38fcd13044aeba1e: sample key line "Pickpocket" on Person / Merchant + Stealing, its tooltip says so;
+    StealWidgetNeverFor(): no per-type move rows / drags for OWNED on Person / Merchant either.
+  UNTESTED in game.

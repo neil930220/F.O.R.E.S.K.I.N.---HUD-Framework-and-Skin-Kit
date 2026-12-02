@@ -297,7 +297,8 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
              scale against Science)  TgtLockSkill (your Lockpick, or Science for a terminal)
              TgtCanUnlock (your skill is enough, or you have the key)  TgtHasKey
   containers TgtItems (kinds of things inside)  TgtEmpty
-  people     TgtHPCur TgtHPMax TgtHPRatio TgtDead
+  people     TgtHPCur TgtHPMax TgtHPRatio TgtDead  TgtPickpocket (the prompt is Pickpocket; TgtSteal
+             is 1 then too - OWNED uses TgtSteal & !TgtPickpocket)
   places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
              TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it; it also
              follows a prompt type's own InfoX / InfoY, [Stock.Prompt.<Type>])

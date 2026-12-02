@@ -423,6 +423,9 @@ Begin Function {}
 			Let iHSFKind := 5
 			Let sHSFNew := "Sample Person"
 			Let sHSFAct := "Talk"
+			If fHSFSteal == 1 && iHSFPv <= 9
+				Let sHSFAct := "Pickpocket"
+			EndIf
 			Let fHSFHp := 80
 			Let fHSFHpMax := 100
 		Else

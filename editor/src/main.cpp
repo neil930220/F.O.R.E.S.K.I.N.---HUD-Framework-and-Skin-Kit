@@ -581,6 +581,22 @@ static bool IsStealWidget(const std::string &name)
 	return false;
 }
 
+// Person, Merchant: stealing there is pickpocketing (DxPrompt sets TgtPickpocket)
+static bool PrmIsPickpocket(int t) { return t == 8 || t == 9; }
+
+// a stealing widget that never shows for type t: t is never stolen, or the widget hides while pickpocketing
+// (ShowWhen has !TgtPickpocket - OWNED) and stealing on t is always pickpocketing
+static bool StealWidgetNeverFor(const std::string &name, int t)
+{
+	if (t <= 0 || !IsStealWidget(name)) return false;
+	if (!PrmCanSteal(t)) return true;
+	if (!PrmIsPickpocket(t)) return false;
+	std::string sw;
+	for (char c : g_skin.Get(name, "ShowWhen"))
+		if (c != ' ') sw += (char)tolower((unsigned char)c);
+	return sw.find("!tgtpickpocket") != std::string::npos;
+}
+
 static double WidgetMove(const std::string &name, const char *axis, int t, int &from)
 {
 	for (int c = t; c > 0; c = kPrmParent[c])
@@ -1903,11 +1919,11 @@ static void ApplyHudDrag()
 	// a widget about the thing under the crosshair while a prompt type is picked: only that type's move
 	if (g_prmType > 0 && IsTypedWidget(w.name))
 	{
-		if (IsStealWidget(w.name) && !PrmCanSteal(g_prmType))
+		if (StealWidgetNeverFor(w.name, g_prmType))
 		{
-			// only reachable when a real owned thing is under the crosshair while a never-stolen type is picked
+			// only reachable when a real owned thing is under the crosshair while such a type is picked
 			g_undo.pop_back();
-			g_status = w.name + " shows only while stealing - " + kPrmTypes[g_prmType] + " is never stealing, not moved";
+			g_status = w.name + " never shows for " + kPrmTypes[g_prmType] + " (stealing only, not while pickpocketing) - not moved";
 			g_applyWidgets.insert(i);	// back to where it was
 			return;
 		}
@@ -2029,7 +2045,7 @@ static void PushPrmSample()
 	int lk = g_prmLock < 0 ? PrmTypeLock(g_prmType) : g_prmLock;
 	b.Num(P + "_lk", (lockable && lk > 0) ? 1 : 0);
 	b.Str(P + "C/string", lk >= 2 ? "[Locked - Requires Key]" : "[Locked - Hard]");
-	b.Str(P + "K/string", (steal && g_prmType <= 2) ? "Steal" : ps.key);
+	b.Str(P + "K/string", (steal && g_prmType <= 2) ? "Steal" : (steal && PrmIsPickpocket(g_prmType)) ? "Pickpocket" : ps.key);
 	b.Str(P + "N/string", ps.name);
 	if (ps.row)
 	{
@@ -3499,7 +3515,13 @@ static void DrawPromptBox(float W, float H)
 		if (PrmCanSteal(g_prmType))
 		{
 			ImGui::Checkbox("Stealing", &g_prmSteal);
-			if (ImGui::IsItemHovered()) ImGui::SetTooltip("As if taking it were stealing (TgtSteal: OWNED rows, \"Steal\").");
+			if (ImGui::IsItemHovered())
+			{
+				if (PrmIsPickpocket(g_prmType))
+					ImGui::SetTooltip("As if pickpocketing (TgtSteal + TgtPickpocket: the pickpocket picture, \"Pickpocket\"; OWNED hides).");
+				else
+					ImGui::SetTooltip("As if taking it were stealing (TgtSteal: OWNED rows, \"Steal\").");
+			}
 		}
 		else
 		{
@@ -3802,8 +3824,8 @@ static void DrawPage(const WidgetInfo &w)
 	{
 		if (g_prmType <= 0)
 			ImGui::TextDisabled("Pick a prompt type beside the prompt sample to move this for that type only.");
-		else if (IsStealWidget(w.name) && !PrmCanSteal(g_prmType))
-			ImGui::TextDisabled("Shows only while stealing - %s is never stealing, so it has no place of its own here.", kPrmTypes[g_prmType]);
+		else if (StealWidgetNeverFor(w.name, g_prmType))
+			ImGui::TextDisabled("Never shows for %s (stealing only, not while pickpocketing) - no place of its own here.", kPrmTypes[g_prmType]);
 		else
 		{
 			std::string tn = kPrmTypes[g_prmType];
