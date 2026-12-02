@@ -1054,3 +1054,26 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Now: base rate = game settings fHCDehydrationRate / fHCStarvationRate / fHCSleepDeprivationRate (need per game hour,
   shown / 10 as left per hour) at once; a measured window (raw GetAV values, rose by itself) replaces it per need.
   Log: "needs rate: game hour .. - game rates .." once, then the first 12 windows "needs rate: window .. h - ..".
+# 2026-12-02 chat/perf: limits and Bench
+- TODO's performance notes were partly out of date: TextTick is a main-loop callback every 6 frames (Loader
+  `SetGameMainLoopCallback .. 1 6 1`), it skips texts with _n 0 (only reads the slot name and _n), and it already
+  writes T/string only when the built string differs. Moving plain texts out of the slots saves slots, not CPU.
+- Text= is not a live key in the editor (DLL IsLiveKey / LookKeyLive / SizeKeyLive have no Text): a changed Text= is
+  in the restart list. So a text that gains a {Channel} gets its slot at the next start - safe to skip plain texts.
+  Skin Guide section 12 said texts change at once - fixed.
+- Found: the per-widget registries were 40 (HSFEd _w = EditTick / PvSnap hit list and the fade channel index _fk ->
+  _HSF+Fade<n>; HSFReg _h hide delay, _d fade list, _g show-when-changes; HSFTyW per-type moves). Loader gave _w only
+  to the first 40 widgets in file order and said nothing. EFT skin = 56 widgets (30 Text, 18 Icon, 4 Bar, 2 Rect,
+  1 Pips, 1 Compass); the 16 past 40 (HcSleepUp, HcSleepRate, HcSleepMax, PlayerDT, ArmorCnd, HelmetCnd, TgtWorth ..
+  TgtOwned, TgtIcon, TgtBadge) had no drag box and no fade channel. FORESKIN.log edit lines said "hover -1 of 40".
+  All raised to 96; the DLL's three 40s (hide-delay slot, fade slot, _w push) are kMaxWidgets.
+- Per-frame callbacks (game mode): every frame Data, DxWeapon, DxArmor, DxNeeds, DxDT, DxBreath, DxExplosive, DxTarget,
+  DxPrompt, DxSneak, DxWpnIcon, StockTick, Preview, Hotkey, EditTick, HoldTick, FadeTick, ChangeTick, EnemyB; every
+  6 TextTick, every 10 MarkerTick, every 15 DxHud. EditTick / Preview return at once outside the editor; Hold / Fade /
+  ChangeTick at once when their list is empty. DxSneak's actor walk runs 10 times a second (SysSnkT).
+- Bench.gek: one part per frame, called in a loop for 100 ms (GetTimePlayed 0, real ms), ms a call = time / calls;
+  an empty UDF (BenchNop.gek) first. Calling a part many times in one frame measures the quiet path (nothing new after
+  the first call; fade / sneak easing are time-based so they do not run ahead). DxSneak also timed with SysSnkT 0 before
+  each call (the actor sample) and its share added (sample - quiet) * frame / 100. Parts switched off by a Debug key
+  are logged but not counted. Cap 20000 calls - a part at 20000 calls with 0 ms means the timer did not move.
+- Editor DLL rebuilt in the cloud (llvm-mingw 20241217, no warnings): 7fecec106ad404a7.

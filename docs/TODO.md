@@ -21,6 +21,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `main` | ab9e2bb: chat/prompt-types (fast-forwarded by the user) + chat/eft-needs (holds chat/sneak-gauge) merged (2026-12-02) |
 | `chat/prompt-types`, `chat/sneak-gauge`, `chat/eft-needs` | merged into main. Still not checked in game: Vanilla per-type layouts (converted), the long-name rise (_tz) |
 | `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
+| `chat/perf` | 27a8ca3+, NOT merged, deployed 2026-12-02 19:09 - limits 96 / 64, Bench (see Performance) |
 | older `chat/*` | merged |
 
 The dev mods hold chat/prompt-types + the sneak-gauge / eft-needs patches (see `HSF_dev_attic/DEPLOYED.txt`). Do not run
@@ -203,15 +204,23 @@ tiles in a backpack grid, like Escape from Tarkov) as the look the user wants fi
   input while the menu is open, living next to JAM's Just Loot Menu (step aside or let the user pick one), never
   copy JAM code. JLM data seen so far: HUDMainMenu/JLM, JLMHidePrompt sets Info/visible 0 (NOTES "Just Assorted Mods").
 - Cheaper first step if wanted: extra info beside JAM's loot window (icons, compare, VAL/WG) and leave taking to JLM.
-## Performance (not started)
-- Text widget limit 32 is only the number of registry slots `_t0.._t31` that Loader.gek builds in HSF_Skin (string
-  traits must exist in XML before Set/GetUIString work); Text.gek refuses slot > 31. TextTick loops `_tn` (texts
-  actually used), not the slots, so empty slots cost ~nothing. The EFT skin is at 30 after the EFT needs row.
-  1. Raise to 64: Loader `While iHSFLen < 32` -> 64, Text.gek `> 31` -> 63 and its message, Skin Guide section 12.
-  2. Static texts (no `{Channel}`, e.g. `/100`) should not take a slot: TextTick rebuilds them every frame for
-     nothing. Register a slot only when the text has holes (_n > 0); frees 3+ in the EFT skin at once.
-- Measure: TextTick cost per Text widget per frame (string building + SetUIString every frame even when the value
-  did not change) - only write when the string changed? DxSneak walks GetActorsByProcessingLevel 0 every 100 ms.
+## Performance (chat/perf 27a8ca3, deployed 2026-12-02 19:09, NOT tested in game yet)
+Done on the branch (details NOTES "2026-12-02 chat/perf"):
+- Text slots `_t0.._t63` (was 32); only texts with a `{Channel}` take one (EFT 30 -> 22, Vanilla 20 -> 7).
+- Widget slots 96 (was 40): HSFEd `_w` (editor drag list + fade channel), HSFReg `_h/_d/_g`, HSFTyW, `_HSF+Fade0..95`,
+  DLL `kMaxWidgets` (rebuilt, sha 7fecec106ad404a7). The EFT skin has 56 widgets: 16 (HcSleepUp .. TgtBadge, all Tgt
+  rows) were past 40 = not draggable on the HUD, no fade. A widget past 96 is now logged.
+- `Bench.gek` ([Debug] Bench=1; dev FORESKIN.ini has Bench=1 now): FORESKIN.log "bench:" lines a few seconds after
+  each load, Ctrl + F11 again.
+To check in game: Loader/Text/Bench compile (nvse.log), EFT Tgt rows / ArmorCnd draggable in the editor ("hover .. of 56"
+in the log), texts still update, the bench lines (non-zero numbers, call counts), Ctrl + F11 runs it again, plain F11
+still reloads.
+Next: read the bench numbers in a few situations (quiet, prompt on a container, combat with an enemy bar, sneaking near
+NPCs) and only then optimise. Candidates (not measured): StockTick (Ar_List x4-6 + ~50 GetUIFloat every frame, no
+early-out), DxPrompt (Sv_Split of 22 names every frame while a prompt shows), TextTick FitTo part (Sv_Split per
+FitTo rect every 6 frames), Loader 1.4 s for the EFT skin at the first load (one stop, not per frame).
+Not needed any more: "only write when the string changed" - TextTick already compares with T/string first; it runs
+every 6 frames, not every frame.
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
