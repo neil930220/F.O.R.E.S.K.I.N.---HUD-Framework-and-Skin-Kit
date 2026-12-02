@@ -1286,4 +1286,4 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - UNTESTED in game: everything. Open points: SetUIFloat on B42InsText/x with its formula (expect the tick to re-apply after
   each inspect, at most one frame at the mod's place, hidden by B42's own fade-in); does B42InsR follow; zGenForeign
   compile; the editor box place for nested paths.
-
+- 2026-12-03 00:09 user: "it work" - chat/foreign-hud tested OK in game (B42 Inspect added on the page, moved).
