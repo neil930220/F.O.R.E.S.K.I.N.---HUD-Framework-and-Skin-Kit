@@ -1,6 +1,9 @@
 Begin Function {}
 
 	Ref rHSFFn
+	Ref rHSFIdFn
+	Float fHSFId0
+	Float fHSFId1
 	Array_Var aHSFNames
 	Array_Var aHSFEvery
 	Array_Var aHSFOff
@@ -193,7 +196,13 @@ Begin Function {}
 			Let iHSFN += 1
 		Loop
 	EndIf
+	; the next string id before and after (BenchNewId.gek): a part that leaks a string var per call moves it up
+	Let fHSFId0 := 0 - 1
+	rHSFIdFn = CompileScript "FORESKIN\BenchNewId.gek"
 	If iHSFOk == 1
+		If Eval IsFormValid rHSFIdFn
+			Let fHSFId0 := Call rHSFIdFn
+		EndIf
 		Let iHSFN := 0
 		Let fHSFT0 := GetTimePlayed 0
 		Let fHSFT1 := fHSFT0
@@ -207,6 +216,10 @@ Begin Function {}
 		Loop
 		Let fHSFPer := (fHSFT1 - fHSFT0) / iHSFN
 		Let fHSFY := iHSFN
+		Let fHSFId1 := fHSFId0
+		If fHSFId0 >= 0
+			Let fHSFId1 := Call rHSFIdFn
+		EndIf
 		Let fHSFV := fHSFPer / fHSFEvery
 		Let sHSFR := ""
 		; DxSneak looks at every actor near the player 10 times a second while sneaking: time that sample on its own
@@ -240,7 +253,7 @@ Begin Function {}
 			Let fHSFSum += fHSFV
 			SetUIFloat (sHSFReg + "_bsum") fHSFSum
 		EndIf
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: %z %.4f ms a call (%g calls), every %g frames -> %.4f ms a frame%z" sHSFName fHSFPer fHSFY fHSFEvery fHSFV sHSFR
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: %z %.4f ms a call (%g calls, string id %g -> %g), every %g frames -> %.4f ms a frame%z" sHSFName fHSFPer fHSFY fHSFId0 fHSFId1 fHSFEvery fHSFV sHSFR
 		; the texts TextTick wrote in that loop (more than once = written every time although nothing changed)
 		Let iHSFN := 0
 		While iHSFN < iHSFCount

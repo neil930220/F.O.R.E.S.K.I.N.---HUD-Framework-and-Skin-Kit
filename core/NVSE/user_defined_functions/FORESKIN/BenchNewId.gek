@@ -1,0 +1,13 @@
+Begin Function {}
+
+	String_Var sHSFNew
+	Float fHSFS
+
+	; HSF BenchNewId (Bench.gek): the id the next new string var gets. Bench calls it before and after it times a part:
+	; when the id climbs by about the number of calls, that part leaves a string var behind on every call (a leak).
+	Let sHSFNew := "id"
+	Set fHSFS to sHSFNew
+	Sv_Destruct sHSFNew
+	SetFunctionValue fHSFS
+
+End
