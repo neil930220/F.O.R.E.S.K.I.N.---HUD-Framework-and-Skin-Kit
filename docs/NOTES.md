@@ -1212,3 +1212,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   ShowWhen=ArmorHasCnd / HelmetHasCnd). tools/posture_figure/patch_dev.py adds all of it to the dev mods.
   UNTESTED (all of it): compile of DxPosture / ColorBy / Icon / Layout, the *_EMProne read, <visible> per frame,
   the blend colour, the place (above the needs row, right of the sneak gauge).
+- 22:43 user: figure not shown. Log: DxPosture started, skin EFT 61 widgets 0 skipped, the 5 rects in skin.xml but no
+  "frame 0 of" line: the flip-book frames were never built - Icon.gek's Atlas= check reuses sHSFText, so the frame
+  loop passed an empty Color to Layer.gek. Fixed (Color re-read before the loop, a frame that fails is logged).
+  Seen in the same log, not ours: "[TgtOwned] ShowWhen ... TgtPickpocket is not a channel" (the dev skin has
+  chat/prompt-owned's TgtPickpocket, the dev Channels.xml does not).
