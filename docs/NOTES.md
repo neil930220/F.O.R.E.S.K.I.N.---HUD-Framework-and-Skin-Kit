@@ -1217,3 +1217,4 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   loop passed an empty Color to Layer.gek. Fixed (Color re-read before the loop, a frame that fails is logged).
   Seen in the same log, not ours: "[TgtOwned] ShowWhen ... TgtPickpocket is not a channel" (the dev skin has
   chat/prompt-owned's TgtPickpocket, the dev Channels.xml does not).
+- 22:52 user: after the Icon.gek fix the posture figure works in game (TESTED OK).
