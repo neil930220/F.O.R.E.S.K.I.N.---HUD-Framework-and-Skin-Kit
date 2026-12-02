@@ -1166,3 +1166,26 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   In combat a call: DxTarget 0.5 -> 0.085, DxPrompt 0.37 -> 0.036, StockTick 0.3 -> 0.047, DxWpnIcon 0.2 -> 0.012.
   Left in combat: zGenText 0.94 a call / 0.157 a frame (the game-string texts, ~19 strings a call), MarkerTick 0.06,
   Data 0.09 (floats only, no change in combat).
+
+# 2026-12-02 (chat/posture-figure): EFT posture figure - feasibility only, nothing built yet
+- User wants an EFT-style posture silhouette (stand / crouch / prone from Enhanced Movement) that animates when the
+  posture changes, with helmet and body armour on it showing their condition (colour and more).
+- Enhanced Movement 1.43 (Nexus 85459, "Enhanced Movement.esp"), read from its script text: EnhancedMovementProneUDF
+  sets PlayerRef.AuxiliaryVariableSetFloat "*_EMProne" 1 / 0 in every branch (stand->prone, sneak->prone,
+  prone->sneak, prone->stand, jump->stand) together with EMSneak.iProne. Stand->prone calls TogglePlayerSneaking 1,
+  so prone is always also sneaking. After a load EM re-enters prone (iProneSave -> EnhancedMovementProneKeyDown
+  3 frames later), which sets the auxvar again. Forms: EMSneak QUST 05B3D9 (var iProne), EMProneAbility SPEL 045C36,
+  EMLean QUST 061AF5.
+- Plan, data: Posture = 0 if !IsSneaking, else 2 if AuxVar "*_EMProne" (JIP: a name with _ is public) else 1.
+  Fallback: GetVariable "iProne" (GetFormFromMod "Enhanced Movement.esp" "5B3D9"). Without EM never 2.
+  PostureAnim = float 0 / 1 / 2 moving at a constant speed toward Posture; set only when it changes.
+  UNTESTED: reading another mod's public "*_" auxvar from our script.
+- Plan, widget: flip-book in XML - N image tiles, tile i visible when round(Frame) == i - so the animation makes no
+  strings per frame (chat/perf). Helmet / armour = two more flip-books with the same Frame, Color from
+  HelmetCndRatio / ArmorCndRatio, ShowWhen=HelmetHasCnd / ArmorHasCnd.
+- Colour: only "A if COND else B" today (Color.gek: cond <neq>0 * (c1 - c2) + c2). A blend by value is the same XML
+  with the value clamped to 0..1 instead of <neq>0; three stops = two clamped segments.
+- A fill level (armour part drains) cannot be clipped to a shape in bethXML: not planned.
+- Art: Gemini 3x3 sheet (9 frames: 0 stand, 4 crouch, 8 prone), flat colour code (white body, red helmet, green
+  armour) on black. A tool cuts the figures by blobs, puts the feet on one ground line at one scale, writes white BC3
+  masks and draws the EFT look (outline + hatching) itself.
