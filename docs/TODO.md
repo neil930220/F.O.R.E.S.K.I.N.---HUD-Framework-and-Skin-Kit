@@ -215,6 +215,9 @@ Done on the branch (details NOTES "2026-12-02 chat/perf"):
 To check in game: Loader/Text/Bench compile (nvse.log), EFT Tgt rows / ArmorCnd draggable in the editor ("hover .. of 56"
 in the log), texts still update, the bench lines (non-zero numbers, call counts), Ctrl + F11 runs it again, plain F11
 still reloads.
+TESTED 2026-12-02: compiles, Tgt rows draggable (index 53), bench works. Results in NOTES: quiet 0.75 ms a frame (4 percent),
+combat 1.64 ms - TextTick 2.24 ms a call in combat (8x quiet). bf151bc (deployed) names the text that is rewritten: user
+runs the bench in combat again.
 Next: read the bench numbers in a few situations (quiet, prompt on a container, combat with an enemy bar, sneaking near
 NPCs) and only then optimise. Candidates (not measured): StockTick (Ar_List x4-6 + ~50 GetUIFloat every frame, no
 early-out), DxPrompt (Sv_Split of 22 names every frame while a prompt shows), TextTick FitTo part (Sv_Split per

@@ -1077,3 +1077,12 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   each call (the actor sample) and its share added (sample - quiet) * frame / 100. Parts switched off by a Debug key
   are logged but not counted. Cap 20000 calls - a part at 20000 calls with 0 ms means the timer did not move.
 - Editor DLL rebuilt in the cloud (llvm-mingw 20241217, no warnings): 7fecec106ad404a7.
+- 2026-12-02 19:59 first bench (user, EFT skin, 56 widgets, 22 channel texts, ~47-54 fps): all compiled; TgtOwned
+  (index 53) dragged in the editor ("dragging 53 ... of 56") - the 96 limit works. FORESKIN a frame: quiet 0.747 ms
+  (4.1 percent), prompt 0.754, sneaking + prompt 0.726, COMBAT with enemy bar 1.644 ms (7.8 percent). Empty call
+  0.0056 ms. Quiet top: StockTick 0.11-0.13, Data 0.09, ChangeTick 0.08, DxTarget 0.06-0.08, HoldTick 0.055,
+  FadeTick 0.047, TextTick 0.27 a call (/6 = 0.045), MarkerTick 0.2-0.64 a call (/10). DxSneak actor sample 0.03 ms.
+  Combat: TextTick 2.24 ms a call (8x), ChangeTick 0.45, FadeTick 0.18 - a bench loop in one frame should write
+  nothing after the first call, so some text is probably written on every call (its T/string never equals the built
+  string?) and sets _vr each time. bf151bc: TextTick counts writes per text (_bw) while Bench is on; Bench logs
+  "TextTick wrote [name] N times in M calls".
