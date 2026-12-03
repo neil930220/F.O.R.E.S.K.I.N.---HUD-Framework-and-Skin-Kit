@@ -166,6 +166,11 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
   Fallout 3 derived files.
 
 ## Known problems / notes
+- Clean Vanilla HUD (+ its Fallout 3 Style Redone Patch): a 4096 atlas with its own InterfaceShared.tai - the strip
+  glow_hud_comp_direction_strip is only 0.356 wide there (N to past E), not 360 degrees in 0.999. The Vanilla skin's
+  compass (StripAtlas) then shows a third of the strip stretched: huge letters (user's screenshot 2026-12-03 20:25).
+  User chose: switch those two mods off (README Compatibility says so). Ideas if it comes up again: StripTexture
+  without the atlas (the single .dds), or read the .tai at load and leave the atlas out when the strip is not 0.999.
 - Dynamic Interaction Prompts (now off in profile M) moves Info and its lines to x -5000: [Stock.Prompt] and the
   Tgt rows under the prompt do nothing visible with it on. Our prompt work should step aside when DIP is installed.
 - The bottle icon on the prompt name line is ySI - Contextual Prompts, not FORESKIN.

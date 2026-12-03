@@ -80,6 +80,10 @@ COMPATIBILITY
 - FORESKIN replaces menus\main\hud_main_menu.xml. It can not be used together with other mods that
   replace the HUD file (other HUD frameworks and HUD skins, DarNified UI's HUD ...). Menu mods (inventory,
   Pip-Boy, dialogue ...) are not affected.
+- HUD texture replacers that also change the layout of the game's HUD atlas (Interface\InterfaceShared.tai),
+  like Clean Vanilla HUD (it makes the compass strip a third as wide): the Vanilla skin's compass shows huge
+  letters with them. Switch such a mod off while you use a FORESKIN skin that draws the compass from the game's
+  pictures - FORESKIN draws the HUD then, the replacer has nothing left to do there.
 - The game's own HUD parts that a skin does not draw itself stay the game's: crosshair, activation prompt,
   messages, subtitles, quest updates, hotkeys, location name, hit indicator (and in the Vanilla skin the
   enemy health bar, the XP meter and the sneak meter). Mods that replace those parts keep working. A skin

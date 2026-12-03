@@ -1390,3 +1390,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   minor 9, overlay trait 0", "root tile 1", "overlay: injected", "overlay mode: ... no skin, addons only",
   "addon SHAFT loaded - 5 widgets". UIO was already a requirement (README: "VUI+ and its own requirements (UIO ...)";
   VUI+ because its menus read their settings from the HUD menu root - UIBase.xml - and for its HUD font).
+- 20:25 user screenshot: Vanilla skin compass with a huge "NE". Not from today's changes (skin.xml: S0..S2 width
+  1023.99 height 64 as designed): the profile has Clean Vanilla HUD + its FO3 Style patch enabled - textures/interface/
+  interfaceshared0.dds 4096x4096 and an interfaceshared.tai whose comment says "Modified
+  glow_hud_comp_direction_strip.dds width value from 0.999023 to 0.356097 to fix compass scaling". User: option 1,
+  switch those mods off. README Compatibility + TODO Known problems.
