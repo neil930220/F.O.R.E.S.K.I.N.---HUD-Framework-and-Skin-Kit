@@ -1516,3 +1516,6 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - 22:57 dev EFT skin.ini patched (game closed): the user had moved the stock location text to the top right
   (X=2083.5 Y=-1117.5) - now Hide=1 there, the panel takes its place. patch_dev.py fix: the block's comment also names
   [Stock.Location], so the section is looked up as a header line.
+- 23:01 user screenshot (dark interior-looking scene, Megaton): "18:18 | 31 AUG 2277", line, "CAPITAL WASTELAND", "MEGATON"
+  - layout as planned, clock-date gap fine. Log: "skin EFT loaded - 78 widgets, 0 skipped", "arrival 1: [Megaton] in
+  [Capital Wasteland]". The brush hardly shows on a dark background (expected). Spin not confirmed from a still.
