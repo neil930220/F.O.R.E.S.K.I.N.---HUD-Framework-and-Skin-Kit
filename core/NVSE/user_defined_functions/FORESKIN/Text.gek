@@ -18,6 +18,15 @@ Float fHSFFont
 Float fHSFSize
 String_Var sHSFFontXml
 Float fHSFShadow
+Array_Var aHSFPlt
+String_Var sHSFPlt
+Int iHSFPlt
+Float fHSFPadX
+Float fHSFPadY
+Float fHSFPadW
+Float fHSFPadH
+Float fHSFPadM
+Float fHSFPadF
 Float fHSFJust
 Float fHSFCheck
 Int iHSFOk
@@ -240,6 +249,24 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
+	; Plate= (a colour, also "A if COND else B"): a filled block behind the text that is as wide as the text itself
+	; (the HUD sizes it from the text tile, so it never lags behind a text that moves or changes). PlatePadX /
+	; PlatePadY (pixels, 6 / 2): how far it reaches past the text.
+	Let iHSFPlt := 0
+	Let sHSFPlt := GetINIString (sHSFName + ":Plate") (sHSFFile)
+	If iHSFOk == 1
+		Let iHSFLen := Sv_Length sHSFPlt
+		If iHSFLen > 0
+			Let aHSFPlt := Call rHSFColorFn sHSFPlt sHSFFile "p"
+			Let iHSFLen := Ar_Size aHSFPlt
+			If iHSFLen == 5
+				Let iHSFPlt := 1
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Plate colour [%z] cannot be read - no plate" sHSFName sHSFPlt
+			EndIf
+		EndIf
+	EndIf
+
 	If iHSFOk == 1
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale 0 0
 		Let iHSFLen := Sv_Length sHSFXml
@@ -289,12 +316,53 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		If fHSFShadow > 0
 			Let iHSFLen := 1
 		EndIf
-		sHSFXml += Sv_Construct "<_n>%g</_n><_bw>0</_bw><_la>-99999</_la><_lb>-99999</_lb><_j>%g</_j><_sh>%g</_sh><_da>%g</_da><_db>%g</_db><_sa>.</_sa><_sb>.</_sb><_sc>.</_sc><_ca>.</_ca><_cb>.</_cb><_pa>.</_pa><_pb>.</_pb>" iHSFHoles fHSFJust iHSFLen iHSFDecA iHSFDecB
+		sHSFXml += Sv_Construct "<_n>%g</_n><_bq>0</_bq><_la>-99999</_la><_lb>-99999</_lb><_j>%g</_j><_sh>%g</_sh><_da>%g</_da><_db>%g</_db><_sa>.</_sa><_sb>.</_sb><_sc>.</_sc><_ca>.</_ca><_cb>.</_cb><_pa>.</_pa><_pb>.</_pb>" iHSFHoles fHSFJust iHSFLen iHSFDecA iHSFDecB
 		sHSFXml += Sv_Construct "<text name=%qT%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFFontXml (aHSFCol[4]) fHSFJust (aHSFCol[0]) (aHSFCol[1])
 		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><y>0</y><depth>2</depth>%z</text>" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom
 		If fHSFShadow > 0
 			sHSFXml += Sv_Construct "<text name=%qS%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue>" sHSFFontXml (aHSFCol[4]) fHSFJust
 			sHSFXml += Sv_Construct "<alpha>%z</alpha><x>%g</x><y>%g</y><depth>1</depth>%z</text>" (aHSFCol[3]) fHSFShadow fHSFShadow sHSFZoom
+		EndIf
+		If iHSFPlt == 1
+			Let fHSFPadX := 6
+			Let sHSFPlt := GetINIString (sHSFName + ":PlatePadX") (sHSFFile)
+			Let iHSFLen := Sv_Length sHSFPlt
+			If iHSFLen > 0
+				Let fHSFPadX := ToNumber sHSFPlt
+			EndIf
+			Let fHSFPadY := 2
+			Let sHSFPlt := GetINIString (sHSFName + ":PlatePadY") (sHSFFile)
+			Let iHSFLen := Sv_Length sHSFPlt
+			If iHSFLen > 0
+				Let fHSFPadY := ToNumber sHSFPlt
+			EndIf
+			; PlateFit (percent of the text tile's height, 86): the tile is a full line high and the letters sit in its
+			; upper part, so a plate of the whole height hangs lower under the text than it stands over it
+			Let fHSFPadF := 86
+			Let sHSFPlt := GetINIString (sHSFName + ":PlateFit") (sHSFFile)
+			Let iHSFLen := Sv_Length sHSFPlt
+			If iHSFLen > 0
+				Let fHSFPadF := ToNumber sHSFPlt
+			EndIf
+			Let fHSFPadF := fHSFPadF / 100
+			Let fHSFPadX := fHSFPadX * fHSFScale
+			Let fHSFPadY := fHSFPadY * fHSFScale
+			Let fHSFPadW := fHSFPadX * 2
+			Let fHSFPadH := fHSFPadY * 2
+			; (the text is drawn from x, around x or up to x: left, centre, right)
+			Let fHSFPadM := 0
+			If fHSFJust == 2
+				Let fHSFPadM := 0 - 0.5
+			ElseIf fHSFJust == 4
+				Let fHSFPadM := 0 - 1
+			EndIf
+			Let fHSFPadY := 0 - fHSFPadY
+			; (+ SysStkN * 0: the game writes a text's width without telling the tiles that read it, so the plate kept the
+			; width of the text before - user 2026-12-03; SysStkN changes every frame (StockTick) and makes the HUD work it out again)
+			sHSFXml += Sv_Construct "<image name=%qP%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" (aHSFPlt[4]) (aHSFPlt[0]) (aHSFPlt[1])
+			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><zoom>-1</zoom><depth>0</depth>" (aHSFPlt[2]) (aHSFPlt[3])
+			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></width><height><copy src=%qsibling(T)%q trait=%qheight%q/><mul>%g</mul><add>%g</add></height>" fHSFPadW fHSFPadF fHSFPadH
+			sHSFXml += Sv_Construct "<x><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><sub>%g</sub><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></x><y>%g</y></image>" fHSFPadM fHSFPadX fHSFPadY
 		EndIf
 		sHSFXml += Sv_Construct "</rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
@@ -332,6 +400,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFRest, sHSFSegA, sHSFSegB, sHSFSegC, sHSFChanA
 	Sv_Destruct sHSFChanB, sHSFXml, sHSFPath, sHSFSrcA, sHSFSrcB, sHSFZoom
-	Sv_Destruct sHSFFontXml
+	Sv_Destruct sHSFFontXml, sHSFPlt
 
 End

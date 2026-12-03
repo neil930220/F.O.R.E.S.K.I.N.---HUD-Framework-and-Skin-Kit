@@ -28,7 +28,7 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 | `nexus/` | Nexus page texts (BBCode + plain); placeholders `LINK-TO-...` still to fill |
 | `docs/NOTES.md` | long dev log (findings, probe results, hashes) — search it before re-discovering something |
 | `docs/TODO.md` | open work, untested items, ideas |
-| `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py` |
+| `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py`, `lint/gek_lint.py` (quick .gek checks before a game start: undeclared variables, unclosed blocks, long lines) |
 
 ## Where things are on the user's computer
 - Connected folder `fallout_nuclear_sunset` = `/mnt/win-extra2/fallout_nuclear_sunset` (real path; use it for

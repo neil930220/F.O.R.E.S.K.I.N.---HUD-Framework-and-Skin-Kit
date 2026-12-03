@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Quick checks for FORESKIN .gek scripts (no game needed). Not a compiler: it only finds the slips that cost a
+game start - an undeclared or twice declared variable, If / While / ForEach blocks that do not close, a line of 500
+characters or more, a ; inside a string, brackets that do not match on a line.
+    python3 tools/lint/gek_lint.py core/NVSE/user_defined_functions/FORESKIN/DxFloat.gek ...
+    python3 tools/lint/gek_lint.py            (every .gek under core/, eft/, shaft*/)"""
+import glob, re, sys
+
+DECL = re.compile(r'^\s*(Float|Int|Short|Long|Ref|String_Var|Array_Var)\s+(\w+)\s*$', re.I)
+VAR = re.compile(r'\b[fisar]HSF\w*\b')
+
+
+def strip_comment(line):
+    """The code part of a line, and a note when its strings are wrong (the game starts a comment at a ; even
+    inside a string)."""
+    out, q, note = [], False, ''
+    for ch in line:
+        if ch == '"':
+            q = not q
+        if ch == ';':
+            if not q:
+                break
+            note = 'a ; inside a string starts a comment'
+        out.append(ch)
+    if q and not note:
+        note = 'a string does not close on this line'
+    return ''.join(out), note
+
+
+def lint(path):
+    probs, decl, stack = [], {}, []
+    lines = open(path, encoding='latin-1', newline='').read().split('\n')
+    for n, raw in enumerate(lines, 1):
+        raw = raw.rstrip('\r')
+        if len(raw) >= 500:
+            probs.append((n, 'line has %d characters (limit 500)' % len(raw)))
+        code, note = strip_comment(raw)
+        if note:
+            probs.append((n, note))
+        m = DECL.match(code)
+        if m:
+            name = m.group(2).lower()
+            if name in decl:
+                probs.append((n, 'variable %s declared twice (first in line %d)' % (m.group(2), decl[name])))
+            decl[name] = n
+            continue
+        bare = re.sub(r'"[^"]*"', '""', code)
+        if bare.count('(') != bare.count(')'):
+            probs.append((n, 'brackets do not match'))
+        if bare.count('[') != bare.count(']'):
+            probs.append((n, 'square brackets do not match'))
+        w = bare.strip().split()
+        k = w[0].lower() if w else ''
+        if k in ('if', 'while', 'foreach', 'begin'):
+            stack.append((k, n))
+        elif k in ('elseif', 'else'):
+            if not stack or stack[-1][0] != 'if':
+                probs.append((n, '%s without an If' % w[0]))
+        elif k in ('endif', 'loop', 'end'):
+            want = {'endif': ('if',), 'loop': ('while', 'foreach'), 'end': ('begin',)}[k]
+            if not stack or stack[-1][0] not in want:
+                probs.append((n, '%s closes nothing (open: %s)' % (w[0], stack[-1] if stack else 'none')))
+            else:
+                stack.pop()
+    for k, n in stack:
+        probs.append((n, '%s is never closed' % k))
+    # every HSF variable that is used (also by name in a string, e.g. JGLegacyWorldToScreen "fHSFC") is declared
+    for n, raw in enumerate(lines, 1):
+        code, _ = strip_comment(raw)
+        if DECL.match(code):
+            continue
+        for v in VAR.findall(code):
+            if v.lower() not in decl:
+                probs.append((n, 'variable %s is not declared' % v))
+    return probs
+
+
+def main():
+    files = sys.argv[1:]
+    if not files:
+        for d in ('core', 'eft', 'shaft', 'shaft_operator', 'shaft_vaultboy'):
+            files += sorted(glob.glob(d + '/**/*.gek', recursive=True))
+    bad = 0
+    for f in files:
+        for n, what in lint(f):
+            bad += 1
+            print('%s:%d: %s' % (f, n, what))
+    print('%d file(s) checked, %d problem(s)' % (len(files), bad))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

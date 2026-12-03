@@ -77,6 +77,8 @@ static bool g_wantCapture = false;
 static bool g_capSent = false;
 static bool g_wantText = false;
 static bool g_keysOff = false;
+static int g_applyAgain = 0;			// frames until a second full push (see ProcessLive)
+static bool g_applySecond = false;		// this full push is that second one
 static bool g_applyAll = false;			// push every widget's live traits (F11, Re-read, undo, revert)
 static std::set<int> g_applyWidgets;		// push these widgets and everything inside them
 static bool g_listDirty = false;			// rebuild g_widgets from g_skin - in the main loop, never while drawing
@@ -1904,6 +1906,11 @@ static bool SaveSkinCopy(const std::string &folder)
 
 static void ProcessLive()
 {
+	if (g_applyAgain > 0 && --g_applyAgain == 0)
+	{
+		g_applyAll = true;
+		g_applySecond = true;
+	}
 	if (g_revertRequested)
 	{
 		g_revertRequested = false;
@@ -1964,6 +1971,11 @@ static void ProcessLive()
 	if (g_applyAll || !g_applyWidgets.empty())
 	{
 		ApplyLive(g_applyWidgets, g_applyAll, g_applyAll ? "all widgets" : "changed widget");
+		// A full push right after Re-read left texts that hang on their parent's right / bottom edge at its left / top
+		// (XP numbers, RAD/SEC - user 2026-12-03): the parent's size read in the same frame as the layout calls was not
+		// the new one. Revert (= a second full push) put them right, so every full push is followed by one more.
+		if (g_applyAll && !g_applySecond) g_applyAgain = 3;
+		g_applySecond = false;
 		g_applyAll = false;
 		g_applyWidgets.clear();
 		g_restartDirty = false;
@@ -3615,6 +3627,11 @@ static void DrawPromptType()
 	PrmNumber("SepAlpha", "Sep. alpha", 255, 1.0f, "How solid the separator is, on top of Alpha (0 = invisible).");
 	PrmNumber("SepX", "Sep. X", 0, 0.5f, "Move the separator sideways, on top of Info X.");
 	PrmNumber("SepY", "Sep. Y", 0, 0.5f, "Move the separator up (-) or down (+), on top of Info Y.");
+	// the floating prompt (FloatStyle.gek / DxFloat.gek)
+	ImGui::TextDisabled("Floating: the prompt sits over the thing you look at (seen in game, not on the sample).");
+	PrmCheck("Float", "Float over the thing", "This type's prompt sits over the thing under the crosshair instead of its usual place (Move X / Y are not used while it floats). The widgets under the prompt go along.");
+	PrmNumber("FloatX", "Float X", 0, 0.5f, "Floating: move this type's prompt sideways from the point above the thing.");
+	PrmNumber("FloatY", "Float Y", 0, 0.5f, "Floating: move this type's prompt up (-) or down (+) from the point above the thing.");
 }
 
 // a box around the prompt sample on the HUD, with the type drop-down beside it (while every widget is shown)
@@ -4121,6 +4138,24 @@ static void DrawStock()
 					StockNumber(p.sec, "InfoRightY", "Info right Y", 0, 0.5f, "Move the right info group up (-) or down (+), on top of Info Y.");
 					StockNumber(p.sec, "LockX", "Lock line X", 0, 0.5f, "Move the lock line ([Locked - Hard]) sideways, on top of Info X.");
 					StockNumber(p.sec, "LockY", "Lock line Y", 0, 0.5f, "Move the lock line up (-) or down (+), on top of Info Y.");
+					// the floating prompt (FloatStyle.gek / DxFloat.gek): [Stock.Prompt] Float / FloatX / FloatY / FloatEdge / FloatMax / FloatSmooth
+					ImGui::TextDisabled("Floating: the prompt sits over the thing you look at (seen in game, not on the sample).");
+					bool flt = TrimStr(g_skin.Get(p.sec, "Float")) == "1";
+					ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+					if (ImGui::Checkbox("Float over the thing", &flt)) SetKey(p.sec, "Float", flt ? "1" : "0");
+					if (ImGui::IsItemHovered()) g_help = "The prompt sits over the thing under the crosshair instead of its usual place (Move X / Y are not used while it floats). The widgets under the prompt go along. A prompt type can have its own setting - pick the type above.";
+					StockNumber(p.sec, "FloatX", "Float X", 0, 0.5f, "Floating: move the prompt sideways from the point above the thing.");
+					StockNumber(p.sec, "FloatY", "Float Y", 0, 0.5f, "Floating: move the prompt up (-) or down (+) from the point above the thing.");
+					StockNumber(p.sec, "FloatEdge", "Float edge", 20, 1.0f, "Floating: the prompt stays this far inside the screen (pixels at BaseHeight).");
+					StockNumber(p.sec, "FloatMax", "Float max", 0, 1.0f, "Floating: the prompt's point stays this close to the crosshair, sideways and up / down (pixels at BaseHeight). 0 = no limit. For big things, whose point can be far from where you look.");
+					{
+						std::string cur = g_skin.Get(p.sec, "FloatSmooth");
+						float v = cur.empty() ? 0.0f : (float)atof(cur.c_str());
+						Label("Float smooth", "");
+						float out;
+						if (EditNumber(std::string(p.sec) + ":FloatSmooth", v, 0.01f, out, "%.2f")) SetKey(p.sec, "FloatSmooth", FormatNumber(out < 0 ? 0 : out > 2 ? 2 : out));
+						if (ImGui::IsItemHovered()) g_help = "Floating: how softly the prompt follows the thing, in seconds (0 = glued to it, 0.05 - 0.15 = soft).";
+					}
 				}
 			}
 			if (p.text)

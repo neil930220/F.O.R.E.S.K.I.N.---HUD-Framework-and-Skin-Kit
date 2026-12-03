@@ -107,6 +107,14 @@ Text
   TgtPrmName, ClkDate, ClkAmPm, LocName, LocArea, LocNameUp, LocAreaUp. AmmoName is the name of the ammo in
   the weapon (FORESKIN reads it itself; the game's own label is only filled for a second ammo type).
   Numbers show without decimals; {Channel:N} shows N decimals (1 to 3), e.g. WG {TgtWeight:1}.
+  Plate= (a colour, also A if COND else B): a filled block behind the text, as wide as the text itself - a
+  label. PlatePadX= / PlatePadY= (pixels, 6 / 2 when left out): how far it reaches past the text. It follows
+  the text at once (a Rect with FitTo catches up every few frames - use Plate for texts that move).
+  PlateFit= (percent, 86 when left out): how much of the text's line height the plate covers - lower it if
+  the plate hangs too far under the letters, 100 = the whole line.
+    Text={TgtKey} {TgtAction}
+    Color=20,22,24
+    Plate=@Danger if TgtSteal else @Bone
 
 Icon - a picture
   Size=WxH, Texture= (section 7), Color= (tints it; white pictures take the colour fully),
@@ -245,11 +253,24 @@ Keys (all optional; a key that is left out keeps the game's look):
               SepTexture = your own picture (like an Icon widget), drawn at the game's size (500 x 136).
               The editor's prompt sample is laid out like the real prompt once one has been on screen
               (until then its info row is an estimate).
+  Float=1     Prompt only: the prompt floats - it sits over the thing you look at (the point TgtScreenX /
+              TgtScreenY, just above it) instead of its usual place, and follows it while you move. X / Y
+              are not used while it floats; the parts' own moves (KeyX ... LockY) still are, and widgets
+              placed with TgtPromptX / TgtPromptY go along. When the thing's point is off the screen the
+              prompt is at its usual place. Seen in game only: the editor's sample stays where it is.
+  FloatX= FloatY=
+              Floating: move the prompt from that point (pixels at BaseHeight). At 0 / 0 the bottom of
+              the prompt's box (the row under the info values) is on the point.
+  FloatEdge=  Floating: the prompt stays this far inside the screen (pixels, 20 when left out)
+  FloatMax=   Floating: the point stays this close to the crosshair, sideways and up / down (pixels;
+              0 or left out = no limit). For big things, whose point can be far from where you look.
+  FloatSmooth=
+              Floating: follow the thing softly - seconds, 0 or left out = glued to it, 0.05 to 0.15 = soft
 
 Per prompt type - [Stock.Prompt.<Type>]: a different prompt layout for one kind of thing. Write only the keys
 that differ; the rest come from [Stock.Prompt]. Every type stands on its own (a door's keys do not move a load door). Keys: X Y KeyX KeyY NameX NameY
-InfoX InfoY InfoLeftX InfoLeftY InfoRightX InfoRightY SepX SepY LockX LockY Alpha Hide SepAlpha SepHide (font, size and
-colour stay [Stock.Prompt]'s). Types:
+InfoX InfoY InfoLeftX InfoLeftY InfoRightX InfoRightY SepX SepY LockX LockY Alpha Hide SepAlpha SepHide
+Float FloatX FloatY (font, size, colour, FloatEdge, FloatMax and FloatSmooth stay [Stock.Prompt]'s). Types:
   Item, Book, Container, Corpse, Door, LoadDoor, Terminal, Person, Merchant, Creature, Water, Furniture, Bed,
   Workbench, Reloading, Chemistry, Cooking, Activator, Radio, Casino, Other
 Book, Bed, the work benches, radios and casino games are found by English words in the prompt or the name.
@@ -272,6 +293,15 @@ Example - the door prompt a bit higher, the water prompt hidden:
   Y=-120
   [Stock.Prompt.Water]
   Hide=1
+Example - every prompt floats over its thing, but not the ones of doors; people get theirs a bit higher:
+  [Stock.Prompt]
+  Float=1
+  [Stock.Prompt.Door]
+  Float=0
+  [Stock.Prompt.LoadDoor]
+  Float=0
+  [Stock.Prompt.Person]
+  FloatY=-30
 A mod that replaces one of these parts (a different prompt, subtitles, notifications, crosshair ...) draws
 its own instead; then these keys do nothing for it.
 
@@ -359,6 +389,8 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
   people     TgtHPCur TgtHPMax TgtHPRatio TgtDead  TgtPickpocket (the prompt is Pickpocket; TgtSteal
              is 1 then too - OWNED uses TgtSteal & !TgtPickpocket)
   places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
+             TgtScreenOn (1 while that point is a real thing's and on the screen; else the two are the
+             middle of the screen). The game's own prompt floats with [Stock.Prompt] Float=1.
              TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it; it also
              follows a prompt type's own InfoX / InfoY, [Stock.Prompt.<Type>])
   pictures   TgtHasIcon TgtHasBadge (1 when there is one); pictures for Source=: TgtIcon TgtBadge

@@ -5,7 +5,7 @@ Begin Function {}
 	; stealing, would it make you over-encumbered, the health of a person ... Strings: TgtName, TgtAction ("Take"),
 	; TgtKey ("E)"), TgtLockText. TgtKind: 1 item, 2 container, 3 door, 4 terminal, 5 person / creature, 6 other.
 	; Places, in skin pixels like EnemyScreenX: TgtScreenX / Y = a point just above the thing (for prompts that float
-	; over it), TgtPromptX / Y = the top centre of the game's own prompt (for widgets that sit under it).
+	; over it; TgtScreenOn = 1 while that point is real and on the screen), TgtPromptX / Y = the top centre of the game's own prompt (for widgets that sit under it).
 	Ref rHSFT
 	Ref rHSFB
 	Ref rHSFK
@@ -274,6 +274,8 @@ Begin Function {}
 	EndIf
 	Let fHSFSx := fHSFSw / 2 / fHSFSc
 	Let fHSFSy := 400 / fHSFSc
+	; TgtScreenOn = 1: TgtScreenX / Y are a real thing's point and it is on the screen (else the middle of the screen)
+	Let fHSFDx := 0
 	; (the editor's sample has no reference: it stays at the middle of the screen)
 	If iHSFReal == 1
 		Let iHSFLen := 0
@@ -285,7 +287,8 @@ Begin Function {}
 			Let fHSFPx := aHSFPos[0]
 			Let fHSFPy := aHSFPos[1]
 			Let fHSFPz := aHSFPos[2]
-			Let fHSFPz += 20
+			; (12 over the head bone = just over the hair; 20 was a hand's width too high from close by - user 2026-12-03)
+			Let fHSFPz += 12
 		Else
 			Let fHSFPx := rHSFT.GetPos X
 			Let fHSFPy := rHSFT.GetPos Y
@@ -305,11 +308,13 @@ Begin Function {}
 		If iHSFSeen == 1
 			Let fHSFSx := fHSFC * fHSFSw / fHSFSc
 			Let fHSFSy := fHSFV * 960 / fHSFSc
+			Let fHSFDx := 1
 		EndIf
 		Let fHSFV := 0
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+TgtScreenX" fHSFSx
 	SetUIFloat "HUDMainMenu/_HSF+TgtScreenY" fHSFSy
+	SetUIFloat "HUDMainMenu/_HSF+TgtScreenOn" fHSFDx
 	; the game's prompt (Info, 320 wide, x = its left edge); off the screen (another prompt mod) = its usual place
 	Let fHSFPx := GetUIFloat "HUDMainMenu/Info/x"
 	Let fHSFPy := GetUIFloat "HUDMainMenu/Info/y"

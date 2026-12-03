@@ -55,19 +55,20 @@
 <_HSF+TgtDead> 0 </_HSF+TgtDead>
 <_HSF+TgtScreenX> 0 </_HSF+TgtScreenX>
 <_HSF+TgtScreenY> 0 </_HSF+TgtScreenY>
+<_HSF+TgtScreenOn> 0 </_HSF+TgtScreenOn>
 <_HSF+TgtPromptX> 0 </_HSF+TgtPromptX>
 <_HSF+TgtPromptY> 0 </_HSF+TgtPromptY>
 <_HSF+TgtPrm> 0 </_HSF+TgtPrm>
 <_HSF+TgtPrmSet> -1 </_HSF+TgtPrmSet>
-<_HSF+TgtPrmName></_HSF+TgtPrmName>
+<_HSF+TgtPrmName>-</_HSF+TgtPrmName>
 <_HSF+TgtHasIcon> 0 </_HSF+TgtHasIcon>
 <_HSF+TgtHasBadge> 0 </_HSF+TgtHasBadge>
 <_HSF+TgtIcon>FORESKIN\Prompt\none.dds</_HSF+TgtIcon>
 <_HSF+TgtBadge>FORESKIN\Prompt\none.dds</_HSF+TgtBadge>
-<_HSF+TgtName></_HSF+TgtName>
-<_HSF+TgtAction></_HSF+TgtAction>
-<_HSF+TgtKey></_HSF+TgtKey>
-<_HSF+TgtLockText></_HSF+TgtLockText>
+<_HSF+TgtName>-</_HSF+TgtName>
+<_HSF+TgtAction>-</_HSF+TgtAction>
+<_HSF+TgtKey>-</_HSF+TgtKey>
+<_HSF+TgtLockText>-</_HSF+TgtLockText>
 <_HSF+AmmoName>-</_HSF+AmmoName>
 <_HSF+XPIsActive> 0 </_HSF+XPIsActive>
 <_HSF+XPAlpha> 0 </_HSF+XPAlpha>

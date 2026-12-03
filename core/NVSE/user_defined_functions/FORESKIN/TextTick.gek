@@ -176,11 +176,11 @@ Begin Function {}
 					SetUIFloat (sHSFPath + "/_vt") fHSFVal
 					SetUIFloat (sHSFPath + "/_vr") 1
 				EndIf
-				; Debug Bench: count the writes per text (_bw), Bench.gek names the texts written again and again
+				; Debug Bench: count the writes per text (_bq; the name _bw is Frame.gek's parent box width), Bench.gek names the texts written again and again
 				Let fHSFB := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon"
 				If fHSFB == 1
-					Let fHSFB := GetUIFloat (sHSFPath + "/_bw")
-					SetUIFloat (sHSFPath + "/_bw") (fHSFB + 1)
+					Let fHSFB := GetUIFloat (sHSFPath + "/_bq")
+					SetUIFloat (sHSFPath + "/_bq") (fHSFB + 1)
 				EndIf
 			EndIf
 		EndIf

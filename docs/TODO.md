@@ -24,6 +24,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `chat/prompt-owned` | TESTED OK by the user 2026-12-02 22:36, NOT merged (fast-forward of main: user's terminal) - OWNED only on types that can be stolen and never while pickpocketing (TgtPickpocket), steal / pickpocket picture replaces the type picture and turns red, TgtBadge = lock / box only, editor DLL 38fcd13044aeba1e (Stealing grey on never-stolen types, Pickpocket sample). All deployed. Not in the packaged 1.1.0 zips |
 | `chat/foreign-hud` | TESTED OK by the user 2026-12-03 00:09 (B42 Inspect text moved in game), NOT merged (fast-forward of main: user's terminal) - [Foreign.<name>]: move / hide other mods' HUD parts (B42 Inspect ...), Foreign.gek + ForeignTick.gek, Loader call, editor page "Other mods' HUD" (DLL ec37e499d6d542d7), Skin Guide section 11 (old 11-13 -> 12-14). Changelog line for the next release: "New: move or hide HUD parts that other mods add ([Foreign.<name>], editor page Other mods' HUD) - e.g. B42 Inspect's text." |
 | `chat/ashcrow-fixes` | TESTED OK by the user 2026-12-03 19:15 (ammo name; hide rules seen with it), NOT merged - three bugs from Ashcrow22's Nexus post (2026-12-02): white box as weapon icon while unarmed (EFT Immersive=0), editor cursor gone over the editor window below 1440p, ammo name only in the editor. Editor DLL 7297392dab35b991 (main source + cursor line). See the section below. Changelog line: "Fixed: white box as weapon icon with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo." For the release after 1.1.0 (1.1.0 is uploaded without them) |
+| `chat/float-prompt` | 2026-12-03, deployed, NOT RUN in game - the floating prompt ([Stock.Prompt] Float=1, see its section below). Editor DLL 80c910d3d211ac44 |
 | `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
 | `chat/location-clock` | 2026-12-03, panel seen working in game (23:01), NOT merged - EFT skin location + clock panel (top right, on arrival, drum digits) and the framework's clock / place channels (DxClock.gek). See the section below |
 | older `chat/*` | merged |
@@ -133,10 +134,9 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
        pair; `_HSF+PrmLay*` only updates on item prompts).
      - Before starting: in the editor sample VAL / WG sit on top of "Sample Item" and their values (0.75 / 4) do not
        show — ask the user if that is their drag or a bug.
-3. **Hard (now easier)**: a prompt that floats over the object like DIP. TgtScreenX / TgtScreenY already give the
-   point above the thing (JG world-to-screen, like the enemy bar), so a skin can do it with widgets today - no DLL
-   work needed. Left: test it, smooth / clamp it at the screen edges, an example skin layout, and our prompt stepping
-   aside when DIP is installed.
+3. **Hard — BUILT 2026-12-03 on `chat/float-prompt`, NOT RUN in game**: the game's own prompt floats over the thing
+   like DIP: [Stock.Prompt] Float=1 (+ FloatX / FloatY / FloatEdge / FloatMax / FloatSmooth, per type Float / FloatX /
+   FloatY). See "Floating prompt" below.
 
 ## Tested in game — OK
 - chat/rad-ap: Vanilla AP shows ticks locked by RAD hunger/thirst/sleep as red ticks at the left end (user, 2026-11-30).
@@ -213,7 +213,27 @@ TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not cha
   index — leave it alone.
 
 ## Open questions for the user
-(none)
+- 2026-12-03 22:29 (EFT skin, editor): user: [RadLabel] / [RadValue] (Parent=RadIcon) and the XP texts ([XPLevel] /
+  [XPNext] / [XPGain], Parent=XPBar, and [XPLevelUp]) "keep getting messed up in the editor, their place changes on its
+  own; Revert puts them back". All are Text widgets placed from a parent. Cause NOT found. Editor log: Revert runs
+  "layout: 35 widgets resized" + "live: all widgets" (a full push fixes it), a drag only pushes the dragged widget.
+  User 22:32: it happens "after reread" (the editor's Re-read / F11), Revert fixes it. Both set g_applyAll (RunLayouts +
+  ApplyLive all), so a second full push repairs what the first leaves: the children look placed with parent width 0
+  (_bw; only Anchor=TopRight ... children show it). WHY the first push reads a wrong parent size is NOT understood.
+  Workaround in the DLL (a1534bcc6c76a953, deployed, NOT RUN): 3 frames after every full push one more full push.
+  If it still happens: log p.bw / q.w per parented widget in ApplyLive.
+  CAUSE FOUND 22:4x: Text.gek declared its own trait `_bw` (bench write counter, commit bf151bc, chat/perf) after
+  Frame.gek's `_bw` (the parent box width) - the later one wins, so EVERY Text with a Parent started with parent width
+  0: wrong place for Anchor Right / Center / Bottom children until the editor's full push set _bw again (its
+  "placement check" at game start logged exactly this: XPNext tile 716.7, computed 1016.7). Renamed to `_bq` in
+  Text.gek / TextTick.gek / Bench.gek (dev patched in place). TESTED OK by the user 2026-12-03 22:44 ("ok it work"). Is bf151bc in the released 1.1.0? -> check;
+  if yes it is a bug in the release (EFT XP numbers, RAD/SEC) - changelog: "Fixed: texts placed from a parent's right
+  edge sat at its left". The DLL's second full push (769f8ff) is harmless but no longer needed.
+  Also: other chats patch the dev mod at the same time (chat/location-clock 22:02 patched Text.gek / DataStart /
+  Channels in place) - my whole-file Text.gek copies had dropped its channel list; put back in the dev file. Patch dev
+  files in place, do not copy whole files, while several chats are deploying.
+  Asked the user: right at opening the editor or after a drag / a type change in the prompt drop-down; only since
+  today (chat/float-prompt: Text.gek Plate, skin edited from outside while the game ran)?
 
 ## Prompt lock line + sample state (2026-12-01 23:55, TESTED OK by the user 2026-12-02)
 User: "[Locked - Hard]" overlapped OWNED in game and TOO HEAVY never showed in the editor. Added: LockX / LockY in
@@ -270,6 +290,69 @@ early-out), DxPrompt (Sv_Split of 22 names every frame while a prompt shows), Te
 FitTo rect every 6 frames), Loader 1.4 s for the EFT skin at the first load (one stop, not per frame).
 Not needed any more: "only write when the string changed" - TextTick already compares with T/string first; it runs
 every 6 frames, not every frame.
+
+## Floating prompt (chat/float-prompt, 2026-12-03: FIRST RUN OK 21:38 - it floats (EFT skin, a seated Megaton Settler); the rest of the list not checked)
+User 21:38 (screenshot): the prompt is far too high over a person seen from close by - "can it be lower". Two causes:
+the point was head bone + 20 (now + 12, DxTarget + Alt, needs a game restart), and "bottom of Info's box on the point"
+leaves the box's lower part empty in the EFT skin, whose parts are all moved up (KeyY -75, NameY -29 ...; name's bottom
+is about at Info's top). Dev EFT skin: [Stock.Prompt] FloatY=110 as a first guess (user tunes it in the editor: Stock
+HUD > Prompt > Float Y, per type too). Once the user has values he likes: put FloatY (and per-type ones) into the repo
+EFT and Vanilla skins, so Float=1 looks right there without tuning. Idea if skins keep needing this: measure the
+prompt's lowest drawn line instead of using the box.
+The game's prompt (Info) sits over the thing under the crosshair and follows it; the Tgt rows go along. Details: NOTES
+"2026-12-03 chat/float-prompt", Skin Guide section 10 (Float=).
+Files: new DxFloat.gek, FloatStyle.gek; a few lines in StockTick.gek (Info block), StockStyle.gek (calls FloatStyle),
+DxTarget.gek + Alt (TgtScreenOn), DataStart.gek (list), Channels.xml (TgtScreenOn), editor DLL (Stock HUD page).
+Shipped skins do not set Float (off). For the test the dev EFT and Vanilla skins got Float=1 in [Stock.Prompt].
+To check in game (needs a game restart: Channels.xml and the DLL changed):
+1. FORESKIN.log: "data part DxFloat started", "floating prompt on (Default 1 ...)", no "did not compile"; nvse.log clean.
+2. An item on a table / the floor: the prompt is over it, follows while you walk and turn, the Tgt rows (VAL/WG,
+   CARRYING, OWNED ...) stay on the prompt, no jitter. Then a container, a door, a load door, a person, a terminal.
+3. Look away: the prompt is gone; a thing whose point is off the screen: the prompt at its usual place.
+4. Near the screen edge (look at a thing from close above / below): the prompt stays inside (FloatEdge).
+5. Editor (F11) > Stock HUD > Prompt: Float over the thing off / on changes it live; Float X / Y move it; a type
+   (Door) with Float off stays at its usual place while items float; "reset" takes Default's again.
+6. FloatSmooth 0.1: follows softly; FloatMax 200: stays near the crosshair.
+7. Dynamic Interaction Prompts on: its prompt only, ours stays hidden (not seen floating on top of DIP's).
+Known / to decide after the first look: the start place (bottom of the box on the point - too high over small
+things?), which types should float in the shipped skins (doors?), people: head + 20 bobs with the idle animation.
+Not built: a preview in the editor (the sample has no thing to float over), a different point per type (centre of
+the thing instead of above it).
+Changelog line for the next release: "New: the prompt can float over the thing you look at ([Stock.Prompt] Float=1,
+editor: Stock HUD > Prompt > Float over the thing; per prompt type too). New channel TgtScreenOn."
+
+## EFT-style prompt labels (chat/float-prompt; user 2026-12-03 22:55 after arranging it in the editor: "ok, good enough")
+22:56: the dev EFT skin.ini (the user's layout, all sections) copied into eft/ - without [Foreign.B42Inspect] (his own
+setup). So the repo EFT skin now ships Float=1, FloatY, [Stock.Prompt] Hide=1, [PrmAct] / [PrmName] / [TgtBadgeKey],
+plates on the Tgt rows. Told the user: this makes floating + the label prompt the EFT skin's default for everybody, and
+hides what other mods add to the game's prompt - his call before the release. Vanilla repo skin: no Float (off).
+Before the release: README / Nexus texts / changelog (Float, Plate, TgtScreenOn, the _bw fix), HSF_EDITOR_VERSION.
+(older notes of this section follow)
+User showed EFT's interaction menu (action on a light box, hand, name on a dark box) and wants that for the EFT skin;
+preview shown in chat, "ok, cool"; user: no "3 items" count on containers. Built: Text widget key Plate= (+ PlatePadX /
+PlatePadY) in Text.gek - an image child sized from sibling(T) width / height in XML, so no lag (a FitTo Rect is placed
+every 6 frames and would trail a floating prompt). Not in colours.txt (the editor cannot live-edit a plate colour yet).
+Dev EFT skin only (repo eft/ skin NOT changed - copy over once the user has arranged it): [Stock.Prompt] Hide=1,
+[PrmAct] ({TgtKey} {TgtAction}, plate @Danger if TgtSteal else @Bone), [PrmName], Plate on the Tgt rows, TgtOwned
+Enabled=0. Backup of the skin before: HSF_dev_attic/incoming/bak_float_* (EFT_skin.ini).
+User 21:51 (screenshot, item): plates WORK on VAL/WG, CARRYING, TOO HEAVY (about 3 px left of centre: left pad ~8,
+right ~2 - not fixed yet); [PrmAct] / [PrmName] drew nothing: TgtKey / TgtAction / TgtName were declared EMPTY in
+Channels.xml and an empty trait keeps no text (the AmmoName finding) - now declared as "-" (all five Tgt strings;
+this also explains the blank names in "prompt probe"). Needs a game restart. NOT RUN.
+User 21:54 (5 screenshots): [PrmAct] / [PrmName] show, red plate while stealing works. Name plates were too short
+for long names (Brass Lantern Terminal: plate ~176 px, text 210; the .fnt advance sum gives 209, so the measure is
+right) = the plate kept an older text's width: the engine writes T/width without notifying dependents. Text.gek: the
+plate's width / x formulas now also read _HSF+SysStkN * 0 (changes every frame) to force a re-read. NOT RUN.
+Layout still the first guess: icon over the action plate, badge on the name, lock / too-heavy rows far below.
+22:1x plate probe (now removed): [PrmName] T width 126 units for "Brass Lantern Cooler" = the .fnt advance sum, P width
+= T + 2 pad, P x = -half: the traits are right (the short plate at 22:12 was most likely still the old Text.gek).
+T height is 14 units at Size 15, the capitals sit in its upper part. User 22:22: texts not centred up / down in the
+plate -> PlateFit (percent of T height, default 86). User: the badge has one place but NEEDS A KEY and LOCK n / SKILL n
+start at different x -> dev EFT skin: [TgtBadgeKey] (TgtLockLevel > 100) split from [TgtBadge] (<= 100). NOT RUN.
+To check: plates show and fit the text (centre aligned), red plate when stealing, nvse.log / FORESKIN.log clean
+("Plate colour ... cannot be read"), does T/width give the drawn width with Bender (plate too wide / narrow?),
+places (first guesses - the user drags them), FloatY=110 was tuned for the old text.
+Lost with Hide=1: what other mods add to the game's prompt (Stewie's rows, ySI's icon) and the game's WG / VAL / DAM rows.
 
 ## Addons + S.H.A.F.T. (chat/shaft, 2026-12-03: built, deployed to the dev mods, NOT RUN yet)
 The posture figure is now the addon S.H.A.F.T. (shaft/, own Nexus page, needs FORESKIN); FORESKIN loads every
