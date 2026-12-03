@@ -1499,3 +1499,9 @@ come along. Data flow, one frame:
 - Open questions for the first run: does JG give a sensible point for small things (GetPos + radius 8..80) - the prompt's
   place over items on tables; doors (pos + 80); people (head bone + 20: does the prompt bob with the idle animation ->
   FloatSmooth); one frame of rows at the old place when the first prompt of a session floats (_ack).
+- 2026-12-03 21:38 first run (user, EFT skin): DxFloat started, "floating prompt on (Default 1 ...)", the prompt floats
+  over a seated NPC - about 200 px too high at 1440p from close by. Info's box (80 high) is not what a skin draws: EFT
+  moves every part up, so "box bottom on the point" put the name ~85 units over the point; the point itself (head bone
+  + 20) adds a lot from close by. Head point now + 12; EFT dev FloatY=110. FloatY is a per-skin number.
+  The prompt probe for Person (FORESKIN.log) lists tile y inside Info without the skin's part moves (hotrect -50).
+

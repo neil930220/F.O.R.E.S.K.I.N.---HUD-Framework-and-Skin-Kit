@@ -270,7 +270,14 @@ FitTo rect every 6 frames), Loader 1.4 s for the EFT skin at the first load (one
 Not needed any more: "only write when the string changed" - TextTick already compares with T/string first; it runs
 every 6 frames, not every frame.
 
-## Floating prompt (chat/float-prompt, 2026-12-03: built, deployed to the dev mod, NOT RUN in game)
+## Floating prompt (chat/float-prompt, 2026-12-03: FIRST RUN OK 21:38 - it floats (EFT skin, a seated Megaton Settler); the rest of the list not checked)
+User 21:38 (screenshot): the prompt is far too high over a person seen from close by - "can it be lower". Two causes:
+the point was head bone + 20 (now + 12, DxTarget + Alt, needs a game restart), and "bottom of Info's box on the point"
+leaves the box's lower part empty in the EFT skin, whose parts are all moved up (KeyY -75, NameY -29 ...; name's bottom
+is about at Info's top). Dev EFT skin: [Stock.Prompt] FloatY=110 as a first guess (user tunes it in the editor: Stock
+HUD > Prompt > Float Y, per type too). Once the user has values he likes: put FloatY (and per-type ones) into the repo
+EFT and Vanilla skins, so Float=1 looks right there without tuning. Idea if skins keep needing this: measure the
+prompt's lowest drawn line instead of using the box.
 The game's prompt (Info) sits over the thing under the crosshair and follows it; the Tgt rows go along. Details: NOTES
 "2026-12-03 chat/float-prompt", Skin Guide section 10 (Float=).
 Files: new DxFloat.gek, FloatStyle.gek; a few lines in StockTick.gek (Info block), StockStyle.gek (calls FloatStyle),

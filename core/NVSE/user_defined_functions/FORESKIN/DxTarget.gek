@@ -287,7 +287,8 @@ Begin Function {}
 			Let fHSFPx := aHSFPos[0]
 			Let fHSFPy := aHSFPos[1]
 			Let fHSFPz := aHSFPos[2]
-			Let fHSFPz += 20
+			; (12 over the head bone = just over the hair; 20 was a hand's width too high from close by - user 2026-12-03)
+			Let fHSFPz += 12
 		Else
 			Let fHSFPx := rHSFT.GetPos X
 			Let fHSFPy := rHSFT.GetPos Y
