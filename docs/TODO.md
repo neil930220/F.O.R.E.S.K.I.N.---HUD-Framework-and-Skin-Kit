@@ -286,11 +286,12 @@ Test zip: release/fomod-test/FORESKIN-1.2.0-test.zip. User 21:09: "FOMOD work" +
 on two other HUDs (one of them the vanilla-style HUD), standing and crouching, headset coloured by condition.
 Still to check: Vortex (not available here); the editor in overlay mode.
 
-## VUI+ optional (chat/no-vui, on top of chat/shaft; 2026-12-03: with VUI+ looks normal (user), without VUI+ NOT RUN)
+## VUI+ optional (chat/no-vui; 2026-12-03: TESTED OK by the user with VUI+ (20:24) and without it (21:17))
 UIBase.xml through UIO only when VUI+ is installed, Font=VUI falls back to font 3. NOTES "2026-12-03 chat/no-vui".
 Test with VUI+ (main menu: no installation error; Pip-Boy; a Font=VUI text) and, harder, without it (the user's
 list has VUIE and VUI+ patches). chat/shaft is in main (2026-12-03 21:1x) and main is merged in here (ef05fef):
-this branch can be fast-forwarded into main once the user has run it without VUI+ (or decides not to wait).
+this branch can be fast-forwarded into main. Run without VUI+ 21:17 (profile M: VUI+, VUIE and the VUI+ patches
+all off): "it work", log: skin Vanilla loaded - 33 widgets, 0 skipped, addon SHAFT_VaultBoy 5 widgets, own HUD file.
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;

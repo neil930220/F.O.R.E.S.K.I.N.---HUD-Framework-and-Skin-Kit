@@ -1454,3 +1454,6 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   git write-tree; git commit-tree <tree> -p HEAD -p main; write every changed file from the new commit over the
   work tree (git cat-file blob - no deletions were needed); git read-tree <commit>; git update-ref
   refs/heads/<branch> <commit> <old>.
+- 21:17 user: "it work" WITHOUT VUI+ (MO2 profile M: [ALT] - Vanilla UI Plus, VUIE and the two VUI+ patches disabled;
+  FORESKIN.log of that run: skin Vanilla loaded - 33 widgets, 0 skipped; addon SHAFT_VaultBoy - 5 widgets; not overlay).
+  So UIO's "#VUI+\settings.xml" condition keeps UIBase.xml out when VUI+ is missing and Font=VUI falls back.
