@@ -45,8 +45,8 @@ A small figure in the corner of your HUD, the way Escape from Tarkov shows your 
 
 [size=4][b]What it does[/b][/size]
 [list]
-[*][b]Stance[/b] - the figure stands, crouches and goes prone with you, animated in between.
-[*][b]Helmet and armour[/b] - coloured by the condition of what you wear: bone = good, amber = worn, red = about to break. A piece you do not wear is not drawn.
+[*][b]Stance[/b] - the figure stands, crouches and goes prone with you, animated in between. (Yes, your S.H.A.F.T. goes up and down depending on the situation.)
+[*][b]Helmet and armour[/b] - coloured by the condition of what you wear: bone = good, amber = worn, red = about to break. A piece you do not wear is not drawn. (Always wear protection in the wasteland - especially on the head.)
 [*][b]Any skin, any HUD[/b] - it is an addon, not a skin: it shows on top of the FORESKIN skin you use (Vanilla or another), or on top of a HUD that is not FORESKIN's at all (see below). It takes the skin's colours where they have the same names.
 [/list]
 
@@ -57,7 +57,7 @@ Three main files - download [b]one[/b]:
 [*][b]S.H.A.F.T. Operator[/b] - an anime-style operator with a headset, a jacket, a pack and an SMG. The headset shows your headgear, the jacket your body armour.
 [*][b]S.H.A.F.T. Vault Boy[/b] - the Pip-Boy mascot himself, helmet and armour on.
 [/list]
-Every installed figure is drawn. Installed two? Switch one off: [b][Addons][/b] [i]name[/i]=0 in Data\Config\FORESKIN\FORESKIN.ini (SHAFT, SHAFT_Operator, SHAFT_VaultBoy) - or uninstall it.
+Every installed figure is drawn. Installed two? Switch one off: [b][Addons][/b] [i]name[/i]=0 in Data\Config\FORESKIN\FORESKIN.ini (SHAFT, SHAFT_Operator, SHAFT_VaultBoy) - or uninstall it. Having two S.H.A.F.T.s is a medical anomaly, not a tactical advantage.
 
 The [url=https://www.nexusmods.com/newvegas/mods/100741]Escape From Tarkov Hud[/url] skin has the Tarkov soldier built in - you do not need S.H.A.F.T. with it (installed anyway, it is not loaded there, so nothing shows twice). For the Operator or Vault Boy on that skin, switch the skin's own figure off in the editor ([Posture], Enabled).
 
@@ -68,13 +68,13 @@ The [url=https://www.nexusmods.com/newvegas/mods/100741]Escape From Tarkov Hud[/
 [/list]
 
 [size=4][b]With another HUD mod[/b][/size]
-You do not have to use a FORESKIN skin. In FORESKIN's installer pick [b]Circumcised (addons only - keep your HUD)[/b]: your HUD stays what it is (the game's, Vanilla UI Plus's, another HUD mod's) and FORESKIN only puts S.H.A.F.T. on top of it. No load order to think about. Needs [url=https://www.nexusmods.com/newvegas/mods/57174]UIO[/url], which FORESKIN needs anyway.
+You do not have to use a FORESKIN skin. In FORESKIN's installer pick [b]Circumcised (addons only - keep your HUD)[/b]: your HUD stays what it is (the game's, Vanilla UI Plus's, another HUD mod's) and FORESKIN only puts S.H.A.F.T. on top of it. Surprisingly painless, no recovery time, no load order to think about. Needs [url=https://www.nexusmods.com/newvegas/mods/57174]UIO[/url], which FORESKIN needs anyway.
 
 [size=4][b]Install[/b][/size]
 Mod manager, start the game - nothing to switch on.
 [list]
 [*][b]Move it:[/b] open FORESKIN's editor (Shift + F11) - the figure is listed under "Addon SHAFT" - and drag it. Or Anchor / X / Y in its addon.ini.
-[*][b]Resize it:[/b] BaseHeight in its addon.ini (720 = twice as big, 2160 = two thirds).
+[*][b]Resize it:[/b] BaseHeight in its addon.ini (720 = twice as big, 2160 = two thirds). Yes: a lower BaseHeight means a bigger S.H.A.F.T. Don't ask, it's a HUD thing.
 [*][b]Switch it off[/b] without uninstalling: [Addons] SHAFT=0 in FORESKIN.ini.
 [/list]
 Its addon.ini is Data\Config\FORESKIN\Addons\SHAFT\addon.ini (SHAFT_Operator, SHAFT_VaultBoy for the others) - see the README in the download.
