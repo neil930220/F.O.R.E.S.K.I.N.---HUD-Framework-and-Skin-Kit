@@ -7,6 +7,7 @@ Begin Function {}
 	String_Var sHSFAdd
 	String_Var sHSFText
 	String_Var sHSFList
+	String_Var sHSFInc
 	Int iHSFN
 	Int iHSFLen
 	Int iHSFMade
@@ -19,6 +20,7 @@ Begin Function {}
 	;   Data\Textures\FORESKIN\Addons\<Name>\            its pictures
 	; Every addon folder found is loaded (Addon.gek, one call per addon). FORESKIN.ini [Addons] <Name>=0 switches one
 	; off. If the folder cannot be listed, the names in FORESKIN.ini [General] Addons=A,B are loaded instead.
+	; A skin that has an addon's widgets built in names it in [Skin] Includes=A,B (no spaces): not loaded on that skin.
 	; HSFEd/_al = "|,A,B": what was loaded, in order (for the editor).
 	Let iHSFN := 0
 	rHSFFn = CompileScript "FORESKIN\AddonList.gek"
@@ -55,6 +57,12 @@ Begin Function {}
 			; while addons are built a palette name is looked up in the skin first (Pal.gek)
 			Let sHSFText := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
 			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" (sHSFText)
+			Let sHSFInc := ","
+			Let iHSFLen := Sv_Length sHSFText
+			If iHSFLen > 1
+				Let sHSFInc := GetINIString "Skin:Includes" (sHSFText[1:-1])
+				Let sHSFInc := "," + sHSFInc + ","
+			EndIf
 			ForEach aHSFE <- aHSFDirs
 				Let sHSFAdd := aHSFE["value"]
 				Let iHSFLen := Sv_Length sHSFAdd
@@ -66,6 +74,8 @@ Begin Function {}
 					Let sHSFText := GetINIString ("Addons:" + sHSFAdd) "FORESKIN/FORESKIN"
 					If Eval sHSFText == "0"
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z is switched off (FORESKIN.ini [Addons] %z=0)" sHSFAdd sHSFAdd
+					ElseIf Eval (Sv_Find ("," + sHSFAdd + ",") sHSFInc) > -1
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z is not loaded: the skin has it built in ([Skin] Includes)" sHSFAdd
 					Else
 						Let iHSFOne := Call rHSFOneFn sHSFAdd
 						If iHSFOne >= 0
@@ -88,6 +98,6 @@ Begin Function {}
 		PrintC "[FORESKIN] %g addons loaded (%z) - %g widgets" iHSFCnt sHSFList iHSFMade
 	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: %g loaded (%z) - %g widgets" iHSFCnt sHSFList iHSFMade
-	Sv_Destruct sHSFAdd, sHSFText, sHSFList
+	Sv_Destruct sHSFAdd, sHSFText, sHSFList, sHSFInc
 
 End

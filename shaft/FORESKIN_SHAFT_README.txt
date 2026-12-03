@@ -8,7 +8,9 @@ A small soldier figure on the HUD, in the style of Escape from Tarkov:
 - it stands, crouches and goes prone with you, animated in between
 - its helmet and body armour show the condition of what you wear: bone = good, amber = worn, red = about
   to break. A piece you do not wear is not drawn - you see the body under it.
-It is an addon, not a skin: it shows on top of whatever FORESKIN skin you use (Vanilla, EFT, any other).
+It is an addon, not a skin: it shows on top of whatever FORESKIN skin you use (Vanilla or any other).
+The "Escape From Tarkov Hud" skin already has this figure built in: with that skin you do not need
+S.H.A.F.T. (installed anyway, it is simply not loaded there - nothing shows twice).
 
 REQUIREMENTS
 ------------

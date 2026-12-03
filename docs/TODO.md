@@ -238,9 +238,11 @@ every 6 frames, not every frame.
 ## Addons + S.H.A.F.T. (chat/shaft, 2026-12-03: built, deployed to the dev mods, NOT RUN yet)
 The posture figure is now the addon S.H.A.F.T. (shaft/, own Nexus page, needs FORESKIN); FORESKIN loads every
 Data/Config/FORESKIN/Addons/<Name>/addon.ini after the skin. Details: NOTES "2026-12-03 chat/shaft", Skin Guide 15.
-Dev: `python3 tools/shaft/patch_dev.py` (again with the game closed: it takes [Posture*] out of the dev EFT skin).
+The EFT skin keeps the figure built in ([Posture*], [Skin] Includes=SHAFT - the addon is not loaded on it).
+Dev: `python3 tools/shaft/patch_dev.py` (again with the game closed: it adds Includes=SHAFT to the dev EFT skin).
 The user enables "FORESKIN - SHAFT (dev)" in MO2.
-Next: 1. first run - FORESKIN.log "addons: N folders", "addon SHAFT loaded - 5 widgets". 2. editor support for addon
+Next: 1. first run - EFT: FORESKIN.log "addon SHAFT is not loaded: the skin has it built in", one figure.
+Vanilla (Skin=Vanilla): "addon SHAFT loaded - 5 widgets", the figure shows. 2. editor support for addon
 widgets (DLL, plan in NOTES). 3. release: FORESKIN version with addons, fill VERSION-TO-FILL / LINK-TO-FORESKIN in
 nexus/SHAFT_nexus_page.txt, screenshots. Later: blink when a piece is almost broken; Vanilla-coloured palette.
 

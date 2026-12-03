@@ -36,6 +36,9 @@ to make and share (see the Permissions in FORESKIN_README.txt).
   HideStock=  game HUD parts your skin draws itself, so the game must not: any of
               EnemyHealth, XPMeter, SneakMeter (comma separated). Empty = the game draws them.
 
+  Includes=   addons (section 15) whose widgets this skin already has built in, by folder name, comma separated
+              without spaces (Includes=SHAFT): FORESKIN does not load them on top of this skin.
+
 The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, DT icon and condition
 arrows are never drawn by the game - a skin draws what it wants of them with widgets.
 
@@ -396,5 +399,8 @@ Rules:
 - The skin's widgets and the addons' widgets together: at most 96 can fade.
 - The in-game editor does not show addon widgets yet: place them with X= / Y= in addon.ini (game restart).
 - A player switches an addon off without uninstalling it in FORESKIN.ini:   [Addons]   <YourAddon>=0
+- A skin that has the addon's widgets built in (its own copy of the sections and pictures) says so with
+  [Skin] Includes=<YourAddon>: with that skin the addon is not loaded, so nothing shows twice.
 An addon needs FORESKIN, nothing else, and the Permissions for skins hold for addons too.
-Example: S.H.A.F.T. (the posture figure with helmet and armour condition).
+Example: S.H.A.F.T. (the posture figure with helmet and armour condition; the Escape From Tarkov Hud skin has
+it built in and names it in Includes).

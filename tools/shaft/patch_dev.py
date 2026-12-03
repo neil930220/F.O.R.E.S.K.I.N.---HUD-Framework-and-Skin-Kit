@@ -5,9 +5,9 @@ Idempotent: run it again after another chat's deploy.
   branch's; otherwise they are left alone and named, to be merged by hand. New scripts are copied.
 - FORESKIN - SHAFT (dev): made if missing (enable it in MO2), pictures copied; addon.ini only when it is not there
   yet (the player's own edits stay) or with --with-config.
-- FORESKIN - EFT (dev): the old [Posture*] sections leave skin.ini and the old pictures go to
-  HSF_dev_attic/_to_delete/ - only while the game is NOT running (the editor writes skin.ini): skipped when a game
-  log changed in the last 3 minutes, unless --force."""
+- FORESKIN - EFT (dev): the skin keeps its own figure ([Posture*]); skin.ini gets [Skin] Includes=SHAFT so the
+  addon is not loaded on top of it - only while the game is NOT running (the editor writes skin.ini): skipped when
+  a game log changed in the last 3 minutes, unless --force."""
 import os, sys, shutil, hashlib, time, subprocess
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BASE = R
@@ -67,38 +67,24 @@ for d, _, files in os.walk(os.path.join(R, 'shaft')):
 print('SHAFT dev mod:', n, 'files copied ->', SHAFT)
 if n: done.append('SHAFT dev mod %d files' % n)
 
-# the old figure leaves the EFT dev skin (never while the game runs)
+# the EFT skin keeps its own figure and says so: [Skin] Includes=SHAFT (never written while the game runs)
 k = os.path.join(EFT, 'config/FORESKIN/Skins/EFT/skin.ini')
 s = open(k, newline='').read()
-if '[Posture]' in s:
+if 'Includes=' in s:
+    print('skin.ini: has Includes= already')
+elif '[Posture]' not in s:
+    print('skin.ini: no [Posture] in the dev skin - Includes not added (the addon draws the figure)')
+else:
     logs = [os.path.join(GAME, 'overwrite/config/FORESKIN/FORESKIN.log'), os.path.join(GAME, '[NoDelete] Stock New Vegas/nvse.log')]
     age = min([time.time() - os.path.getmtime(p) for p in logs if os.path.exists(p)] or [9999])
     if age < 180 and not FORCE:
         print('SKIPPED skin.ini: a game log changed %d s ago - the game seems to run. Close it and run this again.' % age)
-        print('        (until then the EFT skin still draws its own figure: two figures on top of each other)')
+        print('        (without [Skin] Includes=SHAFT the skin\'s figure and the addon\'s show on top of each other)')
     else:
         nl = '\r\n' if '\r\n' in s else '\n'
-        t = s.replace('\r\n', '\n')
-        a = t.find('; Posture figure (EFT)')
-        if a < 0: a = t.index('[Posture]')
-        b = a
-        while True:   # to the first section after the Posture ones (and its comment lines)
-            b = t.index('\n[', b) + 1
-            if not t.startswith('[Posture', b): break
-        while t.rfind('\n', 0, b - 1) >= 0 and t[t.rfind('\n', 0, b - 1) + 1:b].startswith(';'):
-            b = t.rfind('\n', 0, b - 1) + 1
-        cut = t[a:b]
-        assert cut.count('\n[') + cut.startswith('[') == 5 and all(l.startswith('[Posture') for l in cut.split('\n') if l.startswith('[')), cut[:200]
-        bak(k); open(k, 'w', newline='').write((t[:a] + t[b:]).replace('\n', nl))
-        done.append('dev EFT skin.ini -[Posture] x5'); print('skin.ini: 5 [Posture*] sections removed', fsha(k))
-        s = open(k, newline='').read()
-else:
-    print('skin.ini: no [Posture] sections (done before)')
-old = os.path.join(EFT, 'textures/FORESKIN/Skins/EFT/posture')
-if '[Posture]' not in s and os.path.isdir(old) and os.listdir(old):
-    dst = os.path.join(ATTIC, '_to_delete', 'eft_dev_posture_' + STAMP)
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    os.rename(old, dst); done.append('old EFT posture pictures -> _to_delete'); print('old pictures ->', dst)
+        i = s.index('BaseHeight='); j = s.index(nl, i) + len(nl)
+        bak(k); open(k, 'w', newline='').write(s[:j] + 'Includes=SHAFT' + nl + s[j:])
+        done.append('dev EFT skin.ini +[Skin] Includes=SHAFT'); print('skin.ini: [Skin] Includes=SHAFT added', fsha(k))
 
 if done:
     env = dict(os.environ, GIT_OPTIONAL_LOCKS='0')

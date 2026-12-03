@@ -1336,3 +1336,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Build the DLL from a source that holds every chat's editor changes (chat/ashcrow-fixes has a cursor fix).
   UNTESTED (all of it): GetFoldersInFolder (optional filter? path?), compile of Pal / Addons / Addon / Loader /
   Color / ColorBy / Tex, palette skin-first, the addon scale.
+- 19:07 user: the EFT skin should still include the figure; S.H.A.F.T. is for people who only want that part on
+  another skin. So the EFT skin keeps [Posture*] + its posture/ pictures (a copy of the addon's), and gets
+  [Skin] Includes=SHAFT: Addons.gek does not load an addon the skin names there (comma separated, no spaces) - one
+  log line, nothing shows twice. (The same-name rule would not catch it: Posture* vs Shaft*.) patch_dev.py no longer
+  takes [Posture*] out of the dev skin; it adds Includes=SHAFT (game closed). To see the addon itself: Skin=Vanilla.

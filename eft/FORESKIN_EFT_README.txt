@@ -26,6 +26,12 @@ FILES
   Data\NVSE\plugins\xfonts\FORESKIN_EFT.txt  (loads them as fonts 27 and 28; needs xNVSE)
   Data\FORESKIN_EFT_Fonts_OFL.txt  (the font licence)
 
+THE POSTURE FIGURE
+------------------
+The soldier figure (standing / crouching / prone, helmet and armour coloured by their condition) is part of this
+skin. The prone pose needs Enhanced Movement (Nexus 85459); without it the figure stands and crouches.
+For other skins the same figure is the addon S.H.A.F.T.
+
 THE LIMB FIGURE IN THE SCREENSHOTS
 ----------------------------------
 Not included in this mod. It is Player Limb HUD, with the body figure taken from a BodypartsUI.swf file
