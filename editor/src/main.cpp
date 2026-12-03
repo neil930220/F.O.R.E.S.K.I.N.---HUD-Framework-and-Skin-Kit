@@ -22,7 +22,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.1.0"
+#define HSF_EDITOR_VERSION "1.2.0-dev"
 // widget slots the Loader declares (HSFEd/_w*, HSFReg/_h* _d* _g*, _HSF+Fade* in Channels.xml): keep in step with Loader.gek
 static const int kMaxWidgets = 96;
 
@@ -125,7 +125,6 @@ static std::vector<WidgetInfo>	g_widgets;
 static int						g_sel = -1;
 static std::string				g_skinName;
 static std::string				g_skinError;
-static std::string				g_original;			// skin.ini as it was when the editor opened
 static std::vector<std::vector<IniLine>> g_undo;
 static std::string				g_status;
 static std::string				g_help;
@@ -137,13 +136,26 @@ static bool		g_wndUnicode = false;
 static const ImVec4 kAmber(0.86f, 0.64f, 0.25f, 1.0f);
 
 // ---------------------------------------------------------------- skin
+// g_skin holds the skin.ini (file 0) and behind it the addon.ini of every addon the Loader built (HSFEd/_al, in its
+// order - file 1..): the widget list index is the slot in HSFEd/_w*, as the scripts count it (Loader.gek, Addon.gek).
+// Overlay mode (another mod's HUD file is active, Boot.gek set HUDMainMenu/_HSFOverlay): the skin is "None".
+static std::vector<std::string> g_addonNames;	// [file - 1]
+static bool g_overlay = false;
+static std::string g_original;
+static std::vector<std::string> g_originalAddons;
+static double ReadUi(const std::string &path, double fallback = 0);
+static std::string ReadUiText(const std::string &path);
+
 static void LoadSkin()
 {
 	std::string hsfIni = g_root + "Data\\Config\\FORESKIN\\FORESKIN.ini";
 	g_skinName = ReadIniValue(hsfIni, "General", "Skin");
 	if (g_skinName.empty()) g_skinName = "Vanilla";
+	g_overlay = ReadUi("HUDMainMenu/_HSFOverlay", 0) > 0.5;
+	if (g_overlay) g_skinName = "None";
 	std::string path = g_root + "Data\\Config\\FORESKIN\\Skins\\" + g_skinName + "\\skin.ini";
 	g_skinError.clear();
+	g_addonNames.clear();
 	if (!g_skin.Load(path))
 	{
 		g_widgets.clear();
@@ -151,8 +163,53 @@ static void LoadSkin()
 		Log("skin: cannot open %s", path.c_str());
 		return;
 	}
+	std::string al = ReadUiText("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_al");	// "|,A,B"
+	size_t pos = al.empty() ? 0 : 1;
+	while (pos < al.size())
+	{
+		size_t end = al.find(',', pos);
+		if (end == std::string::npos) end = al.size();
+		std::string n = al.substr(pos, end - pos);
+		pos = end + 1;
+		if (n.empty() || n == ".") continue;
+		if (g_skin.AddFile(g_root + "Data\\Config\\FORESKIN\\Addons\\" + n + "\\addon.ini"))
+			g_addonNames.push_back(n);
+		else
+			Log("addon %s: cannot open its addon.ini", n.c_str());
+	}
 	g_skin.BuildWidgets(g_widgets);
 	if (g_sel >= (int)g_widgets.size()) g_sel = -1;
+}
+
+// The files as they are on disk now: what Revert goes back to (g_original = skin.ini, then one per addon).
+static void TakeOriginals()
+{
+	ReadWholeFile(g_skin.path, g_original);
+	g_originalAddons.clear();
+	for (size_t i = 1; i < g_skin.paths.size(); i++)
+	{
+		std::string t;
+		ReadWholeFile(g_skin.paths[i], t);
+		g_originalAddons.push_back(t);
+	}
+}
+
+// The scale (HUD units per pixel of the file's BaseHeight) of the file a widget is in: the skin's, or its addon's.
+static double SkinScale()
+{
+	double sc = ReadUi("HUDMainMenu/HSF_Root/HSF_Skin/_sc", 1);
+	return sc > 0 ? sc : 1;
+}
+
+static double ScaleOf(const std::string &section)
+{
+	int f = g_skin.FileOf(section);
+	if (f > 0)
+	{
+		double b = atof(g_skin.GetIn(f, "Addon", "BaseHeight").c_str());
+		if (b >= 1) return 960.0 / b;
+	}
+	return SkinScale();
 }
 
 static void CommitChange(const std::string &what)
@@ -364,7 +421,7 @@ static void *CachedExpr(const std::string &text)
 	return e;
 }
 
-static double ReadUi(const std::string &path, double fallback = 0)
+static double ReadUi(const std::string &path, double fallback)
 {
 	return ReadNumber(CachedExpr("GetUIFloat \"" + path + "\""), fallback);
 }
@@ -759,20 +816,21 @@ static PosCalc &CalcPos(int i)
 	std::string xs = g_skin.Get(w.name, "X"), ys = g_skin.Get(w.name, "Y");
 	if (xs.empty()) xs = "0";
 	if (ys.empty()) ys = "0";
+	double ws = w.file > 0 ? ScaleOf(w.name) : g_hudScale;	// an addon's widget: its own BaseHeight
 	p.lx = IsPlainNumber(xs) && ReadUi(tp + "/_lx") > 0.5;
 	p.ly = IsPlainNumber(ys) && ReadUi(tp + "/_ly") > 0.5;
 	if (!IsPlainNumber(xs) && ReadUi(tp + "/_lx") < 0.5)
 	{
 		std::string bxs = g_built.Get(w.name, "X");
-		p.fx = FormulaNudge(xs, bxs.empty() ? "0" : bxs, g_hudScale, p.nx);
+		p.fx = FormulaNudge(xs, bxs.empty() ? "0" : bxs, ws, p.nx);
 	}
 	if (!IsPlainNumber(ys) && ReadUi(tp + "/_ly") < 0.5)
 	{
 		std::string bys = g_built.Get(w.name, "Y");
-		p.fy = FormulaNudge(ys, bys.empty() ? "0" : bys, g_hudScale, p.ny);
+		p.fy = FormulaNudge(ys, bys.empty() ? "0" : bys, ws, p.ny);
 	}
-	p.ux = atof(xs.c_str()) * g_hudScale;
-	p.uy = atof(ys.c_str()) * g_hudScale;
+	p.ux = atof(xs.c_str()) * ws;
+	p.uy = atof(ys.c_str()) * ws;
 	// (a widget with per-type moves: x / y also add the shown type's _tx / _ty)
 	double tx = 0, ty = 0;
 	if (ReadUi(tp + "/_tw") > 0.5)
@@ -1004,6 +1062,15 @@ static float g_hudRGB[3] = {255, 182, 66};
 
 // Color.gek: "r,g,b[,a]" (0-255, alpha 255 when left out), @PaletteName, or HUD[,a] = the game's HUD colour
 // (live in the HUD: it follows the game's setting, e.g. a TTW wasteland switch). *game says which it was.
+static int g_palFile = 0;	// the file whose colour key is being read (set by the callers that know the widget)
+static std::string PaletteGet(const std::string &name)
+{
+	std::string v = g_skin.GetIn(0, "Palette", name);
+	if (v.empty() && g_palFile > 0) v = g_skin.GetIn(g_palFile, "Palette", name);
+	if (v.empty()) v = g_skin.Get("Palette", name);
+	return v;
+}
+
 static bool ParseRGBA(const std::string &text, float out[4], int depth = 0, bool *game = nullptr)
 {
 	std::string t = TrimStr(text);
@@ -1012,7 +1079,7 @@ static bool ParseRGBA(const std::string &text, float out[4], int depth = 0, bool
 	if (t[0] == '@')
 	{
 		if (depth > 2) return false;
-		std::string v = g_skin.Get("Palette", TrimStr(t.substr(1)));
+		std::string v = PaletteGet(TrimStr(t.substr(1)));
 		return !v.empty() && ParseRGBA(v, out, depth + 1, game);
 	}
 	if (t.size() >= 3 && IniEquals(t.substr(0, 3), "HUD") && (t.size() == 3 || t[3] == ',' || isspace((unsigned char)t[3])))
@@ -1073,6 +1140,7 @@ static bool ColShapeSame(const ColEntry &e)
 	if (a.empty() != b.empty()) return false;
 	if (b.empty()) return true;
 	if (e.part == "all" && IsGradient(b) && !IsGradient(a)) return false;
+	g_palFile = g_skin.FileOf(e.w);
 	std::string xa, ya, ca, xb, yb, cb;
 	SplitIf(PartOf(a, e.part), xa, ya, ca);
 	SplitIf(PartOf(b, e.part), xb, yb, cb);
@@ -1101,6 +1169,7 @@ static bool PushColour(LiveBatch &b, const ColEntry &e)
 {
 	std::string spec = EffSpec(g_skin, e);
 	if (spec.empty() || !ColShapeSame(e)) return false;
+	g_palFile = g_skin.FileOf(e.w);
 	std::string x, y, cond;
 	SplitIf(PartOf(spec, e.part), x, y, cond);
 	float c1[4], c2[4];
@@ -1174,6 +1243,12 @@ static std::string ReadString(void *expr)
 	return std::string();
 }
 
+static std::string ReadUiText(const std::string &path)
+{
+	if (!g_script) return std::string();
+	return ReadString(CachedExpr("GetUIString \"" + path + "\""));
+}
+
 // The font files the game loaded (sFontFile_N in Fallout.ini), read once in the main loop.
 static void ReadFontNames()
 {
@@ -1216,7 +1291,7 @@ static int FontOf(const std::string &v)
 
 static double TextZoomOf(const std::string &w)
 {
-	double sc = ReadUi(kSkinTiles + "_sc", 1);
+	double sc = ScaleOf(w);
 	std::string sz = g_skin.Get(w, "Size"), zm = g_skin.Get(w, "Zoom");
 	double size = sz.empty() ? 0 : atof(sz.c_str());
 	if (size > 0) return size * sc / 0.19048;
@@ -1232,9 +1307,10 @@ static int JustifyOf(const std::string &align)
 }
 
 // Tex.gek: a path inside the skin folder (or lib: for FORESKIN\lib, game: for the game's own textures), .dds added when missing.
-static std::string TexPath(const std::string &spec)
+static std::string TexPath(const std::string &spec, int file = 0)
 {
 	std::string s = TrimStr(spec), base = "FORESKIN\\Skins\\" + g_skinName;
+	if (file > 0 && file <= (int)g_addonNames.size()) base = "FORESKIN\\Addons\\" + g_addonNames[file - 1];
 	if (Lower(s).compare(0, 4, "lib:") == 0)
 	{
 		base = "FORESKIN\\lib";
@@ -1292,7 +1368,7 @@ static void PushLook(LiveBatch &b, int i)
 		if (hasS)
 		{
 			std::string sh = g_skin.Get(w.name, "Shadow");
-			double d = (sh.empty() ? 0 : atof(sh.c_str())) * ReadUi(kSkinTiles + "_sc", 1);
+			double d = (sh.empty() ? 0 : atof(sh.c_str())) * ScaleOf(w.name);
 			b.Num(tp + "/S/x", d);
 			b.Num(tp + "/S/y", d);
 			b.Num(tp + "/S/visible", d > 0 ? 1 : 0);
@@ -1303,7 +1379,7 @@ static void PushLook(LiveBatch &b, int i)
 		std::string ls = g_skin.Get(w.name, "LetterSize");
 		double size = ls.empty() ? 0 : atof(ls.c_str());
 		if (size < 1) size = 14;
-		double z = size * ReadUi(kSkinTiles + "_sc", 1) / 0.19048;
+		double z = size * ScaleOf(w.name) / 0.19048;
 		int font = 3;
 		std::string lf = g_skin.Get(w.name, "LetterFont");
 		if (!lf.empty()) font = FontOf(lf);
@@ -1319,12 +1395,12 @@ static void PushLook(LiveBatch &b, int i)
 	else if (IniEquals(w.type, "Icon"))
 	{
 		std::string tex = g_skin.Get(w.name, "Texture");
-		if (!tex.empty() && UiExists(tp + "/Image")) b.Str(tp + "/Image/filename", TexPath(tex));
+		if (!tex.empty() && UiExists(tp + "/Image")) b.Str(tp + "/Image/filename", TexPath(tex, w.file));
 	}
 	else if (IniEquals(w.type, "Bar") || IniEquals(w.type, "Pips"))
 	{
 		std::string tex = g_skin.Get(w.name, "OverlayTexture");
-		std::string path = tex.empty() ? "FORESKIN\\white.dds" : TexPath(tex);
+		std::string path = tex.empty() ? "FORESKIN\\white.dds" : TexPath(tex, w.file);
 		if (IniEquals(w.type, "Bar"))
 		{
 			if (UiExists(tp + "/Ov")) b.Str(tp + "/Ov/filename", path);
@@ -1453,7 +1529,15 @@ static void RunLayouts(const std::set<int> &which, bool all)
 		for (auto &k : kSizeKeys)
 			if (IniEquals(w.type, k.type)) sized = true;
 		if (!sized || !SameShape(i)) continue;
-		calls.push_back("\tCall rHSFL \"HSF/Skins/" + g_skinName + "/skin\" \"" + w.name + "\"\n");
+		if (w.file > 0 && w.file <= (int)g_addonNames.size())
+		{
+			// Layout.gek reads the scale from HSF_Skin/_sc: the addon's for this call, then the skin's again
+			std::string scp = "\tSetUIFloat \"" + kSkinTiles + "_sc\" ";
+			calls.push_back(scp + ScriptNum(ScaleOf(w.name)) + "\n\tCall rHSFL \"FORESKIN/Addons/" + g_addonNames[w.file - 1] + "/addon\" \"" + w.name + "\"\n" +
+				scp + ScriptNum(SkinScale()) + "\n");
+		}
+		else
+			calls.push_back("\tCall rHSFL \"FORESKIN/Skins/" + g_skinName + "/skin\" \"" + w.name + "\"\n");
 	}
 	size_t i = 0;
 	unsigned parts = 0;
@@ -1520,7 +1604,7 @@ static void ComputeRestart()
 			bool builtPlain = ReadUi(TilePath(sk.first) + (IniEquals(sk.second, "X") ? "/_lx" : "/_ly")) > 0.5;
 			double n;
 			live = (IsPlainNumber(v) && builtPlain) ||
-				(!IsPlainNumber(v) && !builtPlain && FormulaNudge(v, a.empty() ? "0" : a, ReadUi(kSkinTiles + "_sc", 1), n));
+				(!IsPlainNumber(v) && !builtPlain && FormulaNudge(v, a.empty() ? "0" : a, ScaleOf(sk.first), n));
 		}
 		if (live && IniEquals(sk.second, "ShowWhen")) live = b.empty();
 		if (live && (IniEquals(sk.second, "ShowBelow") || IniEquals(sk.second, "ShowAbove")))
@@ -1770,11 +1854,11 @@ static void SwitchSkin(const std::string &folder)
 		g_applyAll = true;
 		return;
 	}
-	ReadWholeFile(g_skin.path, g_original);	// Revert goes back to the skin as it was when switched to
+	TakeOriginals();	// Revert goes back to the skin as it was when switched to
 	WriteWholeFile(SkinsDir() + folder + "\\skin.backup.ini", g_original);
 	g_undo.clear();
 	LiveBatch b;	// EditStart reads the skin file from here
-	b.Str(kSkinTiles + "HSFEd/_sf", "|HSF/Skins/" + folder + "/skin");
+	b.Str(kSkinTiles + "HSFEd/_sf", "|FORESKIN/Skins/" + folder + "/skin");
 	b.Run("skin path");
 	RunLayouts({}, true);
 	ApplyLive({}, true, "skin switch");
@@ -1825,6 +1909,8 @@ static void ProcessLive()
 		g_revertRequested = false;
 		if (WriteWholeFile(g_skin.path, g_original))
 		{
+			for (size_t i = 0; i < g_originalAddons.size() && i + 1 < g_skin.paths.size(); i++)
+				WriteWholeFile(g_skin.paths[i + 1], g_originalAddons[i]);
 			g_undo.clear();
 			LoadSkin();
 			g_status = "Reverted to how the skin was when the editor opened";
@@ -1869,6 +1955,7 @@ static void ProcessLive()
 		g_peekKeyPush = -1;
 	}
 	if (g_applyAll) g_stockPush = g_foreignPush = true;
+	if (g_overlay) g_stockPush = g_foreignPush = false;	// another mod's HUD: its parts are not ours to style
 	if (g_applyAll || !g_layoutWidgets.empty())
 	{
 		RunLayouts(g_layoutWidgets, g_applyAll);
@@ -1939,6 +2026,13 @@ static void ApplyHudDrag()
 		return;
 	}
 	const WidgetInfo &w = g_widgets[i];
+	if (w.file > 0)
+	{
+		// EditTick.gek gives the distance in the skin's pixels: an addon's widget saves its own (its BaseHeight)
+		double k = SkinScale() / ScaleOf(w.name);
+		dx *= k;
+		dy *= k;
+	}
 	std::string x = g_skin.Get(w.name, "X"), y = g_skin.Get(w.name, "Y");
 	if (x.empty()) x = "0";
 	if (y.empty()) y = "0";
@@ -1965,7 +2059,7 @@ static void ApplyHudDrag()
 		g_applyWidgets.insert(i);
 		return;
 	}
-	double sc = ReadUi(kSkinTiles + "_sc", 1);
+	double sc = ScaleOf(w.name);
 	if (sc <= 0) sc = 1;
 	// a formula (TgtPromptY - 100u): its last number term moves, in its own unit
 	auto nudge = [&](const std::string &f, double d) {
@@ -2173,7 +2267,7 @@ static void OnMainLoop()
 		Log("editor opened (typed chars so far %u, key changes %u)", g_chars, g_keys);
 		g_resetKeys = true;
 		LoadSkin();
-		ReadWholeFile(g_skin.path, g_original);
+		TakeOriginals();
 		g_undo.clear();
 		g_status.clear();
 		g_lastChanSel = -2;
@@ -2462,6 +2556,9 @@ static void InitImGui(IDirect3DDevice9 *dev, float height)
 	cfg.FontDataOwnedByAtlas = false;
 	io.Fonts->AddFontFromMemoryTTF((void *)hsf_font_cousine, (int)hsf_font_cousine_len, floorf(17.0f * g_scale), &cfg);
 	ApplyStyle(g_scale);
+	// ScaleAllSizes truncates MouseCursorScale: below 1440 lines (g_scale < 1) it became 0, ImGui's own cursor was not
+	// drawn and the game's cursor (drawn before ImGui) vanished under the editor window (Nexus report, 2026-12-02)
+	ImGui::GetStyle().MouseCursorScale = g_scale < 1.0f ? 1.0f : g_scale;
 	ImGui_ImplDX9_Init(dev);
 	HookResetVtable(dev);
 	QueryPerformanceFrequency(&g_freq);
@@ -3260,7 +3357,7 @@ static std::vector<std::pair<std::string, std::string>> PaletteEntries()
 {
 	std::vector<std::pair<std::string, std::string>> out;
 	for (const IniLine &l : g_skin.lines)
-		if (l.kind == IniLine::kKey && IniEquals(l.section, "Palette")) out.emplace_back(l.key, l.value);
+		if (l.file == 0 && l.kind == IniLine::kKey && IniEquals(l.section, "Palette")) out.emplace_back(l.key, l.value);
 	return out;
 }
 
@@ -3270,6 +3367,7 @@ static void ColourField(const std::string &section, const std::string &key, cons
 {
 	std::string spec = g_skin.Get(section, key);
 	std::string eff = spec.empty() ? def : spec;
+	g_palFile = g_skin.FileOf(section);
 	Label(label, key);
 	ColSpec cs = ParseSpec(eff, gradient);
 	int parts = cs.kind == 0 ? 1 : 2;
@@ -4220,7 +4318,7 @@ static void TextureField(const WidgetInfo &w, const char *label, const char *key
 	HoverHelp(key);
 	if (!cur.empty())
 	{
-		std::string path = TexPath(cur);
+		std::string path = TexPath(cur, w.file);
 		ImGui::Indent(150.0f * g_scale);
 		if (TexIsLoose(path))
 			ImGui::TextDisabled("Textures\\%s", path.c_str());
@@ -4464,19 +4562,39 @@ static void DrawEditor()
 	ImGui::BeginChild("nav", ImVec2(230 * s, -footer), ImGuiChildFlags_Borders);
 	if (ImGui::Selectable("Settings", g_sel == -2)) g_sel = -2;
 	if (ImGui::Selectable("Palette", g_sel == -3)) g_sel = -3;
-	if (ImGui::Selectable("Stock HUD", g_sel == -5)) g_sel = -5;
-	if (ImGui::Selectable("Other mods' HUD", g_sel == -6)) g_sel = -6;
-	if (ImGui::Selectable("Skins", g_sel == -4))
+	if (g_overlay)
 	{
-		g_sel = -4;
-		g_skinListDirty = true;
+		// another mod's HUD file is active: FORESKIN draws the addons only
+		ImGui::TextDisabled("Overlay mode");
+		if (ImGui::IsItemHovered()) g_help = "Another mod's HUD file is active (or the game's own): it draws the HUD, FORESKIN adds the addons on top. Skins and the Stock HUD page need FORESKIN's own HUD file to win.";
+		if (g_sel == -5 || g_sel == -6 || g_sel == -4) g_sel = -2;
+	}
+	else
+	{
+		if (ImGui::Selectable("Stock HUD", g_sel == -5)) g_sel = -5;
+		if (ImGui::Selectable("Other mods' HUD", g_sel == -6)) g_sel = -6;
+		if (ImGui::Selectable("Skins", g_sel == -4))
+		{
+			g_sel = -4;
+			g_skinListDirty = true;
+		}
 	}
 	ImGui::Spacing();
 	ImGui::TextDisabled("Widgets");
 	ImGui::Separator();
+	int listFile = 0;
 	for (int i = 0; i < (int)g_widgets.size(); i++)
 	{
 		const WidgetInfo &w = g_widgets[i];
+		if (w.file != listFile)
+		{
+			// the widgets of an addon (saved in its own addon.ini)
+			listFile = w.file;
+			ImGui::Spacing();
+			ImGui::TextDisabled("Addon %s", listFile > 0 && listFile <= (int)g_addonNames.size() ? g_addonNames[listFile - 1].c_str() : "?");
+			if (ImGui::IsItemHovered()) g_help = "Widgets of an addon: they show with every skin, and what you change is saved in the addon's own addon.ini (Data\\Config\\FORESKIN\\Addons).";
+			ImGui::Separator();
+		}
 		ImGui::PushID(i);
 		if (w.depth > 0) ImGui::Indent(w.depth * 14.0f * s);
 		bool en = w.enabled;

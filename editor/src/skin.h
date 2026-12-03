@@ -1,5 +1,8 @@
 // HSF skin.ini model: keeps every line as it is, so the file can later be written back unchanged
 // apart from the values that were edited.
+// The model can hold more than one file: the skin.ini (file 0) and the addon.ini of every addon that is loaded
+// (AddFile, file 1..). All lines sit in one list, each tagged with its file, so reading a key, the widget list, undo
+// and the editor's panels work on skin and addons alike; Save writes every file whose text changed.
 #pragma once
 #include <string>
 #include <vector>
@@ -12,6 +15,7 @@ struct IniLine
 	std::string	section;	// section this line belongs to (for kSection: its own name)
 	std::string	key;
 	std::string	value;
+	int			file = 0;	// 0 = the skin.ini, 1.. = the addon.ini files added with AddFile
 };
 
 struct WidgetInfo
@@ -22,6 +26,7 @@ struct WidgetInfo
 	bool		enabled = true;
 	int			depth = 0;
 	int			parentIndex = -1;
+	int			file = 0;	// the file its section is in (0 = the skin, 1.. = an addon)
 	std::vector<std::pair<std::string, std::string>> keys;
 };
 
@@ -29,17 +34,31 @@ class SkinFile
 {
 public:
 	bool Load(const std::string &path);
+	// Another ini behind the ones already held (an addon.ini). False when it cannot be read.
+	bool AddFile(const std::string &path);
 	std::string Get(const std::string &section, const std::string &key) const;
+	// The key in one file only (Get takes the first section of that name in any file).
+	std::string GetIn(int file, const std::string &section, const std::string &key) const;
+	// The file of the first section of that name (0 when there is none).
+	int FileOf(const std::string &section) const;
 	void BuildWidgets(std::vector<WidgetInfo> &out) const;
-	// Changes (or adds) one key; every other line stays exactly as it was.
+	// Changes (or adds) one key; every other line stays exactly as it was. A section that is in more than one file
+	// (Palette): the one that has the key, else the first. A new section goes to the end of file 0.
 	void Set(const std::string &section, const std::string &key, const std::string &value);
-	std::string Serialize() const;
+	std::string Serialize(int file = 0) const;
+	// Writes every file whose text differs from what was read or last written.
 	bool Save(std::string &error) const;
 
-	std::string				path;
+	std::string				path;		// file 0
+	std::vector<std::string> paths;		// every file, [0] = path
+	std::vector<bool>		crlfs;
+	mutable std::vector<std::string> saved;	// each file's text as on disk
 	std::vector<IniLine>	lines;
-	bool					crlf = false;
+	bool					crlf = false;	// file 0
 	bool					loaded = false;
+
+private:
+	bool ReadInto(const std::string &path, int file, bool &crlfOut);
 };
 
 bool IniEquals(const std::string &a, const std::string &b);

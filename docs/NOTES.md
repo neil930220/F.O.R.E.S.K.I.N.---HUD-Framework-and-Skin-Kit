@@ -1341,3 +1341,26 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   [Skin] Includes=SHAFT: Addons.gek does not load an addon the skin names there (comma separated, no spaces) - one
   log line, nothing shows twice. (The same-name rule would not catch it: Posture* vs Shaft*.) patch_dev.py no longer
   takes [Posture*] out of the dev skin; it adds Includes=SHAFT (game closed). To see the addon itself: Skin=Vanilla.
+- 19:37 user (after the first run - FORESKIN.log: EFT "addon SHAFT is not loaded: the skin has it built in";
+  Vanilla "addons: 1 folders", "addon SHAFT loaded - 5 widgets, 0 skipped" - so GetFoldersInFolder "Config/..."
+  without a filter works, Pal / Addon / Addons compile): "it seems ok, but I can't move it; also want a no-skin
+  option to test it, and with other HUD mods".
+- Editor DLL 4d9bc97e7d9e8472 ("1.2.0-dev", built in the cloud from this branch; holds chat/ashcrow-fixes' cursor fix):
+  - SkinFile is a composite (skin.h): IniLine.file / WidgetInfo.file, AddFile (an addon.ini behind the skin.ini),
+    GetIn / FileOf, Set finds the section in any file (a new section goes to file 0), Save writes only files whose
+    text changed. LoadSkin adds the addons of HSFEd/_al in the Loader's order, so g_widgets[i] = slot HSFEd/_w<i>.
+  - per widget: scale (ScaleOf: 960 / the addon's BaseHeight; drag distance converted from skin px), texture
+    folder (TexPath file), palette (skin first, then the file's own - PaletteGet), Layout.gek call with the addon's
+    file and _sc. List: "Addon <name>" header. Revert restores the addon files too.
+  - fixed on the way: Layout.gek was called with "HSF/Skins/<skin>/skin" (pre-rename path: live resizing read
+    nothing since the rename) and SwitchSkin wrote HSFEd/_sf = "|HSF/Skins/.." (EditStart: "skin.ini is 0 characters").
+  - overlay: skin "None" when HUDMainMenu/_HSFOverlay = 1, the Stock / Foreign / Skins pages hidden, no StockStyle push.
+- Addon.gek: addon widgets take the next HSFEd/_w* slot after the skin's (fade channel = slot), _an dropped.
+- Overlay mode: Boot.gek - when _HSFDiagCount is missing (another hud_main_menu.xml is active) it runs
+  InjectUIXML "HUDMainMenu" "data\menus\prefabs\FORESKIN\Channels.xml" and ...\Overlay.xml (new: _HSFDiagCount,
+  _HSFOverlay 1, _HSF+SysShowHUD, HSF_Root + HSF_PvEd), logs "overlay: ... injected (check, api minor, root)", takes
+  the StockTick / StockTickAlt / Preview callbacks off again; Loader.gek loads the skin "None" (new, empty) and skips
+  StockStyle and Foreign. UNTESTED and the open question: do top-level traits of an InjectUIXML'd file land on the
+  menu root (B42 Inspect injects a tile this way; traits unknown)? If "api minor" logs -999 they do not - plan B is
+  UIO (uio/public) or a second HUD-file-free package.
+  UNTESTED: all of the DLL changes, overlay mode, Skin=None with FORESKIN's own HUD file.

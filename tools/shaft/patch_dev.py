@@ -1,8 +1,9 @@
 """Put addon support + the S.H.A.F.T. addon into the MO2 dev mods WITHOUT replacing what another branch deployed.
 Idempotent: run it again after another chat's deploy.
   python3 tools/shaft/patch_dev.py [--force] [--with-config]      (from the repo root)
-- FORESKIN (dev): the changed scripts are replaced only when the dev copy is still main's version or already this
-  branch's; otherwise they are left alone and named, to be merged by hand. New scripts are copied.
+- FORESKIN (dev): the changed scripts and the editor DLL are replaced only when the dev copy is still main's
+  version (or one named in OLD) or already this branch's; otherwise they are left alone and named, to be merged by
+  hand. New files are copied (scripts, Overlay.xml, the None skin).
 - FORESKIN - SHAFT (dev): made if missing (enable it in MO2), pictures copied; addon.ini only when it is not there
   yet (the player's own edits stay) or with --with-config.
 - FORESKIN - EFT (dev): the skin keeps its own figure ([Posture*]); skin.ini gets [Skin] Includes=SHAFT so the
@@ -23,8 +24,12 @@ BAK = os.path.join(ATTIC, 'incoming', 'bak_shaft_' + STAMP)
 FORCE = '--force' in sys.argv
 CFG = '--with-config' in sys.argv
 U = 'NVSE/user_defined_functions/FORESKIN/'
-CHANGED = [U + 'Loader.gek', U + 'Tex.gek', U + 'Color.gek', U + 'ColorBy.gek']
-NEW = [U + 'Pal.gek', U + 'Addons.gek', U + 'Addon.gek', U + 'AddonList.gek', U + 'AddonListAlt.gek']
+CHANGED = [U + 'Loader.gek', U + 'Tex.gek', U + 'Color.gek', U + 'ColorBy.gek', U + 'Boot.gek', 'NVSE/plugins/FORESKIN.dll']
+NEW = [U + 'Pal.gek', U + 'Addons.gek', U + 'Addon.gek', U + 'AddonList.gek', U + 'AddonListAlt.gek',
+       'menus/prefabs/FORESKIN/Overlay.xml', 'config/FORESKIN/Skins/None/skin.ini']
+# versions that may be replaced besides main's: earlier ones of this branch, and for the DLL the build of
+# chat/ashcrow-fixes (cursor fix only - the same lines are in this branch's editor source)
+OLD = {U + 'Loader.gek': ['b640f2185061784b'], 'NVSE/plugins/FORESKIN.dll': ['7297392dab35b991']}
 done = []
 
 def sha(b): return hashlib.sha256(b).hexdigest()[:16]
@@ -46,8 +51,10 @@ for f in CHANGED:
     have, mine, base = fsha(dst), fsha(src), sha(main_blob('core/' + f))
     if have == mine:
         print('same  ', f, mine)
-    elif have == base:
-        bak(dst); shutil.copyfile(src, dst); done.append(os.path.basename(f)); print('copied', f, mine, '(was main', have + ')')
+    elif have == base or have in OLD.get(f, []):
+        # (written beside it and renamed over it: the game may have the old file open)
+        bak(dst); shutil.copyfile(src, dst + '.new'); os.replace(dst + '.new', dst)
+        done.append(os.path.basename(f)); print('copied', f, mine, '(was', have + ')')
     else:
         left.append(f); print('LEFT  ', f, 'dev', have, 'main', base, '- another branch changed it: merge by hand')
 for f in NEW:
@@ -55,6 +62,7 @@ for f in NEW:
     if os.path.exists(dst) and fsha(dst) == fsha(src):
         print('same  ', f); continue
     if os.path.exists(dst): bak(dst)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
     shutil.copyfile(src, dst); done.append(os.path.basename(f)); print('copied', f, fsha(dst))
 
 # the addon as its own dev mod

@@ -30,7 +30,12 @@ Data\Config\FORESKIN\Addons\SHAFT\addon.ini (restart the game after a change):
 Off without uninstalling: in Data\Config\FORESKIN\FORESKIN.ini write
   [Addons]
   SHAFT=0
-The in-game editor does not show addon widgets yet.
+Or in game: the FORESKIN editor (Shift + F11) lists the figure under "Addon SHAFT" - drag it where you want it.
+
+WITH ANOTHER HUD MOD (OVERLAY MODE)
+-----------------------------------
+You do not have to use a FORESKIN skin. If another HUD mod's hud_main_menu.xml overwrites FORESKIN's (install /
+order it after FORESKIN), FORESKIN leaves the HUD to that mod and only adds S.H.A.F.T. on top of it.
 
 FILES
 -----

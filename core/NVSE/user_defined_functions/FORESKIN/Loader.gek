@@ -23,6 +23,7 @@ Begin Function {}
 	Int iHSFFk
 	String_Var sHSFFx
 	String_Var sHSFPx
+	Float fHSFOv
 
 	Let fHSFT0 := GetTimePlayed 0
 
@@ -30,6 +31,13 @@ Begin Function {}
 	Let iHSFLen := Sv_Length sHSFSkin
 	If iHSFLen < 1
 		Let sHSFSkin := "Vanilla"
+	EndIf
+	; overlay mode (Boot.gek: another mod's HUD file is active): that HUD draws itself, so no skin - the empty skin
+	; "None" - and only the addons
+	Let fHSFOv := GetUIFloat "HUDMainMenu/_HSFOverlay"
+	If fHSFOv == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay mode: the skin %z is not loaded (None instead)" sHSFSkin
+		Let sHSFSkin := "None"
 	EndIf
 	Let sHSFFile := "FORESKIN/Skins/" + sHSFSkin + "/skin"
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "---- loading skin %z ----" sHSFSkin
@@ -81,8 +89,8 @@ Begin Function {}
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFVui%q><visible>0</visible><_vf><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></_vf></rect>"
 	sHSFType = Sv_Construct "<rect name=%qHSFEd%q><visible>0</visible><_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
 	sHSFType += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
-	; addons (Addons.gek): _an fade slots their widgets took (counted down from 95), _al the addons loaded ("|,A,B")
-	sHSFType += Sv_Construct "<_an>0</_an><_al>.</_al>"
+	; addons (Addons.gek): _al the addons that were loaded, in order ("|,A,B") - the editor reads it
+	sHSFType += Sv_Construct "<_al>.</_al>"
 	Let iHSFLen := 0
 	While iHSFLen < 96
 		sHSFType += Sv_Construct "<_w%g>.</_w%g>" iHSFLen iHSFLen
@@ -339,7 +347,9 @@ Begin Function {}
 
 	; the look of the game's own HUD parts ([Stock.*] in skin.ini)
 	rHSFTickFn = CompileScript "FORESKIN\StockStyle.gek"
-	If Eval IsFormValid rHSFTickFn
+	If fHSFOv == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay mode: the HUD parts are another mod's - not styled"
+	ElseIf Eval IsFormValid rHSFTickFn
 		Call rHSFTickFn
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StockStyle.gek did not compile - the stock HUD parts keep the game's look"
@@ -356,7 +366,10 @@ Begin Function {}
 	; other mods' HUD parts ([Foreign.*] in skin.ini): moved or hidden every frame by a tick (Foreign.gek, after Gen:
 	; it writes its tick where Gen found that CompileScript reads new files)
 	rHSFTickFn = CompileScript "FORESKIN\Foreign.gek"
-	If Eval IsFormValid rHSFTickFn
+	If fHSFOv == 1
+		; (overlay mode: no skin, so no [Foreign.*] either)
+		Let fHSFOv := 1
+	ElseIf Eval IsFormValid rHSFTickFn
 		Call rHSFTickFn
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Foreign.gek did not compile - [Foreign.*] parts stay where their mods put them"

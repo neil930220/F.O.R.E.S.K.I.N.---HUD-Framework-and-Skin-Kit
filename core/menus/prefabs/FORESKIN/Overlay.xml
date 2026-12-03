@@ -1,0 +1,26 @@
+<!-- FORESKIN\Overlay.xml : the framework's part of the HUD for OVERLAY MODE - when another mod's hud_main_menu.xml
+     (or the game's own) is the active one. Boot.gek injects Channels.xml and then this file into HUDMainMenu
+     (InjectUIXML), so the traits below land on the menu root. FORESKIN then draws no skin, only the addons. -->
+<_HSFDiagCount> 0 </_HSFDiagCount>
+<_HSFOverlay> 1 </_HSFOverlay>
+
+<!-- 1 while the engine shows its own HP group (as in FORESKIN's hud_main_menu.xml) -->
+<_HSF+SysShowHUD> <copy src="child(HitPoints)" trait="visible"/> <gt> 0 </gt> </_HSF+SysShowHUD>
+
+<rect name="HSF_Root">
+	<locus> &true; </locus>
+	<x> 0 </x>
+	<y> 0 </y>
+	<visible> <copy src="sibling(HitPoints)" trait="visible"/> <gt> 0 </gt> </visible>
+	<!-- the editor's drag state for samples of the game's HUD parts (none in overlay mode; EditTick.gek reads it) -->
+	<rect name="HSF_PvEd">
+		<visible> 0 </visible>
+		<_s> 0 </_s>
+		<_gx> 0 </_gx>
+		<_gy> 0 </_gy>
+		<_dx> 0 </_dx>
+		<_dy> 0 </_dy>
+		<_bx> 0 </_bx>
+		<_by> 0 </_by>
+	</rect>
+</rect>

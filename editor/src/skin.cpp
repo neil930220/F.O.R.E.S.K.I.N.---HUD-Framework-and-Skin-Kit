@@ -19,12 +19,8 @@ bool IniEquals(const std::string &a, const std::string &b)
 	return true;
 }
 
-bool SkinFile::Load(const std::string &p)
+bool SkinFile::ReadInto(const std::string &p, int file, bool &crlfOut)
 {
-	path = p;
-	lines.clear();
-	loaded = false;
-	crlf = false;
 	FILE *f = fopen(p.c_str(), "rb");
 	if (!f) return false;
 	std::string data;
@@ -34,7 +30,7 @@ bool SkinFile::Load(const std::string &p)
 	fclose(f);
 	if (data.size() >= 3 && (unsigned char)data[0] == 0xEF && (unsigned char)data[1] == 0xBB && (unsigned char)data[2] == 0xBF)
 		data.erase(0, 3);
-	crlf = data.find("\r\n") != std::string::npos;
+	crlfOut = data.find("\r\n") != std::string::npos;
 
 	std::string section;
 	size_t pos = 0;
@@ -46,6 +42,7 @@ bool SkinFile::Load(const std::string &p)
 		if (!raw.empty() && raw.back() == '\r') raw.pop_back();
 		IniLine line;
 		line.raw = raw;
+		line.file = file;
 		std::string t = Trim(raw);
 		if (!t.empty() && t[0] == '[' && t.back() == ']')
 		{
@@ -68,7 +65,35 @@ bool SkinFile::Load(const std::string &p)
 		if (end == data.size()) break;
 		pos = end + 1;
 	}
+	return true;
+}
+
+bool SkinFile::Load(const std::string &p)
+{
+	path = p;
+	lines.clear();
+	paths.clear();
+	crlfs.clear();
+	saved.clear();
+	loaded = false;
+	crlf = false;
+	if (!ReadInto(p, 0, crlf)) return false;
+	paths.push_back(p);
+	crlfs.push_back(crlf);
+	saved.push_back(Serialize(0));
 	loaded = true;
+	return true;
+}
+
+bool SkinFile::AddFile(const std::string &p)
+{
+	if (!loaded) return false;
+	int file = (int)paths.size();
+	bool cr = false;
+	if (!ReadInto(p, file, cr)) return false;
+	paths.push_back(p);
+	crlfs.push_back(cr);
+	saved.push_back(Serialize(file));
 	return true;
 }
 
@@ -78,6 +103,21 @@ std::string SkinFile::Get(const std::string &section, const std::string &key) co
 		if (l.kind == IniLine::kKey && IniEquals(l.section, section) && IniEquals(l.key, key))
 			return l.value;
 	return std::string();
+}
+
+std::string SkinFile::GetIn(int file, const std::string &section, const std::string &key) const
+{
+	for (const IniLine &l : lines)
+		if (l.file == file && l.kind == IniLine::kKey && IniEquals(l.section, section) && IniEquals(l.key, key))
+			return l.value;
+	return std::string();
+}
+
+int SkinFile::FileOf(const std::string &section) const
+{
+	for (const IniLine &l : lines)
+		if (l.kind == IniLine::kSection && IniEquals(l.section, section)) return l.file;
+	return 0;
 }
 
 void SkinFile::BuildWidgets(std::vector<WidgetInfo> &out) const
@@ -94,6 +134,7 @@ void SkinFile::BuildWidgets(std::vector<WidgetInfo> &out) const
 		if (dup) continue;
 		WidgetInfo w;
 		w.name = l.section;
+		w.file = l.file;
 		w.type = type;
 		w.parent = Get(l.section, "Parent");
 		w.enabled = Get(l.section, "Enabled") != "0";
@@ -124,64 +165,72 @@ std::string ReadIniValue(const std::string &path, const std::string &section, co
 
 void SkinFile::Set(const std::string &section, const std::string &key, const std::string &value)
 {
-	int secStart = -1, secEnd = (int)lines.size();
-	for (int i = 0; i < (int)lines.size(); i++)
+	int n = (int)lines.size();
+	int first = -1, firstEnd = -1;
+	for (int i = 0; i < n; i++)
 	{
-		if (lines[i].kind != IniLine::kSection) continue;
-		if (secStart >= 0)
+		if (lines[i].kind != IniLine::kSection || !IniEquals(lines[i].section, section)) continue;
+		int end = i + 1;
+		while (end < n && lines[end].kind != IniLine::kSection && lines[end].file == lines[i].file) end++;
+		if (first < 0)
 		{
-			secEnd = i;
-			break;
+			first = i;
+			firstEnd = end;
 		}
-		if (IniEquals(lines[i].section, section)) secStart = i;
+		for (int k = i + 1; k < end; k++)
+			if (lines[k].kind == IniLine::kKey && IniEquals(lines[k].key, key))
+			{
+				size_t eq = lines[k].raw.find('=');
+				lines[k].raw = lines[k].raw.substr(0, eq + 1) + value;
+				lines[k].value = value;
+				return;
+			}
 	}
-	if (secStart < 0)
+	if (first < 0)
 	{
+		// a new section: at the end of file 0 (the skin)
+		int pos = 0;
+		while (pos < n && lines[pos].file == 0) pos++;
+		std::vector<IniLine> add;
 		IniLine blank;
 		blank.section = section;
-		if (!lines.empty() && !lines.back().raw.empty()) lines.push_back(blank);
+		if (pos > 0 && !lines[pos - 1].raw.empty()) add.push_back(blank);
 		IniLine head;
 		head.kind = IniLine::kSection;
 		head.section = section;
 		head.raw = "[" + section + "]";
-		lines.push_back(head);
+		add.push_back(head);
 		IniLine kv;
 		kv.kind = IniLine::kKey;
 		kv.section = section;
 		kv.key = key;
 		kv.value = value;
 		kv.raw = key + "=" + value;
-		lines.push_back(kv);
+		add.push_back(kv);
+		lines.insert(lines.begin() + pos, add.begin(), add.end());
 		return;
 	}
-	int lastKey = secStart;
-	for (int i = secStart + 1; i < secEnd; i++)
-	{
-		if (lines[i].kind != IniLine::kKey) continue;
-		lastKey = i;
-		if (IniEquals(lines[i].key, key))
-		{
-			size_t eq = lines[i].raw.find('=');
-			lines[i].raw = lines[i].raw.substr(0, eq + 1) + value;
-			lines[i].value = value;
-			return;
-		}
-	}
+	int lastKey = first;
+	for (int i = first + 1; i < firstEnd; i++)
+		if (lines[i].kind == IniLine::kKey) lastKey = i;
 	IniLine kv;
 	kv.kind = IniLine::kKey;
-	kv.section = lines[secStart].section;
+	kv.section = lines[first].section;
 	kv.key = key;
 	kv.value = value;
 	kv.raw = key + "=" + value;
+	kv.file = lines[first].file;
 	lines.insert(lines.begin() + lastKey + 1, kv);
 }
 
-std::string SkinFile::Serialize() const
+std::string SkinFile::Serialize(int file) const
 {
-	const char *eol = crlf ? "\r\n" : "\n";
+	bool cr = file < (int)crlfs.size() ? (bool)crlfs[file] : crlf;
+	const char *eol = cr ? "\r\n" : "\n";
 	std::string out;
 	for (const IniLine &l : lines)
 	{
+		if (l.file != file) continue;
 		out += l.raw;
 		out += eol;
 	}
@@ -190,12 +239,31 @@ std::string SkinFile::Serialize() const
 
 bool SkinFile::Save(std::string &error) const
 {
-	if (!WriteWholeFile(path, Serialize()))
+	if (paths.empty())
 	{
-		error = "Cannot write " + path;
-		return false;
+		// a file that was never loaded (a new one made in memory): written as file 0
+		if (!WriteWholeFile(path, Serialize(0)))
+		{
+			error = "Cannot write " + path;
+			return false;
+		}
+		return true;
 	}
-	return true;
+	bool ok = true;
+	if (saved.size() != paths.size()) saved.resize(paths.size());
+	for (int i = 0; i < (int)paths.size(); i++)
+	{
+		std::string text = Serialize(i);
+		if (text == saved[i]) continue;
+		if (!WriteWholeFile(paths[i], text))
+		{
+			error = "Cannot write " + paths[i];
+			ok = false;
+			continue;
+		}
+		saved[i] = text;
+	}
+	return ok;
 }
 
 bool IsPlainNumber(const std::string &s)

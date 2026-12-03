@@ -4,18 +4,39 @@ Begin Function {}
 	Float fHSFCheck
 	Float fHSFApiMajor
 	Float fHSFApiMinor
+	Float fHSFOv
 
+	; Overlay mode: another mod's hud_main_menu.xml (or the game's own) is the active one. The channels and the
+	; framework's root are injected into that HUD (Channels.xml, then Overlay.xml: _HSFDiagCount, _HSFOverlay = 1,
+	; HSF_Root). That HUD draws itself - FORESKIN loads no skin there, only the addons (Loader.gek).
 	Let fHSFCheck := GetUIFloat "HUDMainMenu/_HSFDiagCount"
 	If fHSFCheck < 0
-		PrintC "[FORESKIN] the framework HUD file is NOT active - another hud_main_menu.xml is winning"
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.1.0 : HUD file NOT active (read %g) ====" fHSFCheck
-		Return
+		InjectUIXML "HUDMainMenu" "data\menus\prefabs\FORESKIN\Channels.xml"
+		InjectUIXML "HUDMainMenu" "data\menus\prefabs\FORESKIN\Overlay.xml"
+		Let fHSFCheck := GetUIFloat "HUDMainMenu/_HSFDiagCount"
+		Let fHSFApiMinor := GetUIFloat "HUDMainMenu/_HSF+SysApiMinor"
+		Let fHSFApiMajor := IsComponentLoaded "HUDMainMenu/HSF_Root"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: another HUD file is active - injected (check %g, api minor %g, root %g)" fHSFCheck fHSFApiMinor fHSFApiMajor
+		If fHSFCheck < 0 || fHSFApiMinor < 0 || fHSFApiMajor != 1
+			PrintC "[FORESKIN] the framework HUD file is NOT active and the overlay could not be injected"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.1.0 : HUD file NOT active, overlay not injected ===="
+			Return
+		EndIf
+		Let fHSFCheck := IsComponentLoaded "HUDMainMenu/HitPoints"
+		If fHSFCheck != 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: this HUD has no HitPoints part - FORESKIN cannot tell when the HUD shows, its widgets may stay hidden"
+		EndIf
 	EndIf
+	Let fHSFOv := GetUIFloat "HUDMainMenu/_HSFOverlay"
 
 	Let fHSFApiMajor := GetUIFloat "HUDMainMenu/_HSF+SysApiMajor"
 	Let fHSFApiMinor := GetUIFloat "HUDMainMenu/_HSF+SysApiMinor"
 	PrintC "[FORESKIN] 1.1.0 active - skin api %g.%g" fHSFApiMajor fHSFApiMinor
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.1.0 active - skin api %g.%g ====" fHSFApiMajor fHSFApiMinor
+	If fHSFOv == 1
+		PrintC "[FORESKIN] overlay mode: another HUD file is active - no skin, addons only"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay mode: another mod's (or the game's) HUD file is active - no skin, addons only"
+	EndIf
 	SetUIFloat "HUDMainMenu/_HSFDiagCount" 0
 	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
 
@@ -25,6 +46,22 @@ Begin Function {}
 	Else
 		PrintC "[FORESKIN] DataStart.gek did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "DataStart did not compile"
+	EndIf
+
+	; overlay mode: the HUD parts are another mod's - the scripts that move and preview FORESKIN's own stay off
+	If fHSFOv == 1
+		rHSFStage = CompileScript "FORESKIN\StockTick.gek"
+		If Eval IsFormValid rHSFStage
+			SetGameMainLoopCallback rHSFStage 0
+		EndIf
+		rHSFStage = CompileScript "FORESKIN\StockTickAlt.gek"
+		If Eval IsFormValid rHSFStage
+			SetGameMainLoopCallback rHSFStage 0
+		EndIf
+		rHSFStage = CompileScript "FORESKIN\Preview.gek"
+		If Eval IsFormValid rHSFStage
+			SetGameMainLoopCallback rHSFStage 0
+		EndIf
 	EndIf
 
 	rHSFStage = CompileScript "FORESKIN\Loader.gek"

@@ -19,14 +19,13 @@ Int iHSFLen
 Int iHSFOff
 Int iHSFFk
 Int iHSFUsed
-Int iHSFTop
 
 ; One addon (Addons.gek): the widgets of Data\Config\FORESKIN\Addons\<sHSFAdd>\addon.ini, built like a skin's
 ; (Loader.gek) with the addon's own BaseHeight. Returns how many were built, -1 when there is no addon.ini.
 ; - A section whose name the skin (or an addon before this one) already uses is skipped: name the sections after
 ;   the addon (ShaftBody, not Body).
-; - Fade channel: a slot counted down from 95 (HSFEd/_an = slots taken by addons), the skin's count up from 0.
-;   The widgets are not in the editor's list (HSFEd/_w*) yet - the editor does not show or drag them.
+; - Every such section takes the next slot in the editor's list (HSFEd/_w*, _wn) after the skin's, as in Loader.gek:
+;   the slot is its fade channel, and the editor DLL (which reads the addons from HSFEd/_al) counts the same way.
 ; - CompassStrip is not for addons (its marker pictures are looked up in the skin).
 Begin Function { sHSFAdd }
 
@@ -67,17 +66,23 @@ Begin Function { sHSFAdd }
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] - the skin or another addon already has a widget of this name, skipped" sHSFAdd sHSFName
 					EndIf
 					If iHSFLen == 1
-						; fade channel of this widget and those of its parents (as in Loader.gek)
+						; its slot in the editor's list = its fade channel; then the channels of its parents (as in Loader.gek)
+						Let sHSFPre := "|"
+						If Eval sHSFType == "Rect"
+							Let sHSFPre := "~"
+						EndIf
+						If iHSFOff == 1
+							Let sHSFPre := "!"
+						EndIf
 						Let iHSFFk := 0 - 1
-						Let iHSFUsed := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_an"
-						Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
-						Let iHSFTop := 95 - iHSFUsed
-						If iHSFTop >= iHSFOk
-							Let iHSFFk := iHSFTop
+						Let iHSFUsed := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+						If iHSFUsed < 96
+							Let iHSFFk := iHSFUsed
+							SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFUsed) (sHSFPre + sHSFName)
 							Let iHSFUsed += 1
-							SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_an" iHSFUsed
+							SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFUsed
 						Else
-							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] more than 96 widgets with the skin's - this one cannot fade" sHSFAdd sHSFName
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] more than 96 widgets with the skin's - the editor cannot drag this one and it cannot fade" sHSFAdd sHSFName
 						EndIf
 						Let sHSFFx := ""
 						If iHSFFk >= 0
