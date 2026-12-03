@@ -3,18 +3,18 @@ Begin Function {}
 	Float fHSFV
 	Float fHSFC
 
-	; Overlay mode only (Boot.gek, every frame in game and menu mode): _HSF+SysShowHUD = 1 while the engine shows the
+	; Overlay mode only (Boot.gek, every frame in game and menu mode): _HSFOvShow = 1 while the engine shows the
 	; HUD - it writes a flag bit, or 0, into the visible of the HUD's HitPoints part. HSF_Root shows by this channel.
-	; (FORESKIN's own hud_main_menu.xml has this as a formula in the file.)
+	; (FORESKIN's own hud_main_menu.xml does this with a formula in the file.)
 	Set fHSFV to GetUIFloat "HUDMainMenu/HitPoints/visible"
 	If fHSFV > 0
 		Set fHSFV to 1
 	Else
 		Set fHSFV to 0
 	EndIf
-	Set fHSFC to GetUIFloat "HUDMainMenu/_HSF+SysShowHUD"
+	Set fHSFC to GetUIFloat "HUDMainMenu/_HSFOvShow"
 	If fHSFC != fHSFV
-		SetUIFloat "HUDMainMenu/_HSF+SysShowHUD" fHSFV
+		SetUIFloat "HUDMainMenu/_HSFOvShow" fHSFV
 	EndIf
 
 End

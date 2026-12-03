@@ -1,0 +1,4 @@
+FORESKIN\Channels.xml::HUDMainMenu
+true
+FORESKIN\Overlay.xml::HUDMainMenu
+true
