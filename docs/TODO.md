@@ -320,7 +320,13 @@ the thing instead of above it).
 Changelog line for the next release: "New: the prompt can float over the thing you look at ([Stock.Prompt] Float=1,
 editor: Stock HUD > Prompt > Float over the thing; per prompt type too). New channel TgtScreenOn."
 
-## EFT-style prompt labels (chat/float-prompt, 2026-12-03 21:5x: deployed to the dev mod, NOT RUN)
+## EFT-style prompt labels (chat/float-prompt; user 2026-12-03 22:55 after arranging it in the editor: "ok, good enough")
+22:56: the dev EFT skin.ini (the user's layout, all sections) copied into eft/ - without [Foreign.B42Inspect] (his own
+setup). So the repo EFT skin now ships Float=1, FloatY, [Stock.Prompt] Hide=1, [PrmAct] / [PrmName] / [TgtBadgeKey],
+plates on the Tgt rows. Told the user: this makes floating + the label prompt the EFT skin's default for everybody, and
+hides what other mods add to the game's prompt - his call before the release. Vanilla repo skin: no Float (off).
+Before the release: README / Nexus texts / changelog (Float, Plate, TgtScreenOn, the _bw fix), HSF_EDITOR_VERSION.
+(older notes of this section follow)
 User showed EFT's interaction menu (action on a light box, hand, name on a dark box) and wants that for the EFT skin;
 preview shown in chat, "ok, cool"; user: no "3 items" count on containers. Built: Text widget key Plate= (+ PlatePadX /
 PlatePadY) in Text.gek - an image child sized from sibling(T) width / height in XML, so no lag (a FitTo Rect is placed
