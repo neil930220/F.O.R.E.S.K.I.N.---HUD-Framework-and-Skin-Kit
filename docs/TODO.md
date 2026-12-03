@@ -212,7 +212,12 @@ TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not cha
   index — leave it alone.
 
 ## Open questions for the user
-(none)
+- 2026-12-03 22:29 (EFT skin, editor): user: [RadLabel] / [RadValue] (Parent=RadIcon) and the XP texts ([XPLevel] /
+  [XPNext] / [XPGain], Parent=XPBar, and [XPLevelUp]) "keep getting messed up in the editor, their place changes on its
+  own; Revert puts them back". All are Text widgets placed from a parent. Cause NOT found. Editor log: Revert runs
+  "layout: 35 widgets resized" + "live: all widgets" (a full push fixes it), a drag only pushes the dragged widget.
+  Asked the user: right at opening the editor or after a drag / a type change in the prompt drop-down; only since
+  today (chat/float-prompt: Text.gek Plate, skin edited from outside while the game ran)?
 
 ## Prompt lock line + sample state (2026-12-01 23:55, TESTED OK by the user 2026-12-02)
 User: "[Locked - Hard]" overlapped OWNED in game and TOO HEAVY never showed in the editor. Added: LockX / LockY in
