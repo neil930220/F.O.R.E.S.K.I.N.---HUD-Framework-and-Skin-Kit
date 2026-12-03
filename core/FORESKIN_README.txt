@@ -35,6 +35,11 @@ INSTALL
 -------
 Install with your mod manager (Mod Organizer 2 or Vortex). Load it after Vanilla UI Plus (if you use it) and after any
 mod that ships menus\main\hud_main_menu.xml (FORESKIN replaces that file).
+The installer asks one thing:
+- Full F.O.R.E.S.K.I.N.: FORESKIN draws the whole HUD with a skin. This is what the rest of this file describes.
+- Circumcised (addons only - keep your HUD): the HUD file is left out. Your HUD stays what it is (the game's,
+  Vanilla UI Plus's, another HUD mod's) and FORESKIN only puts the addons you install on top of it, for example
+  S.H.A.F.T. No skins, nothing to order, needs UIO. To change your mind, install again and pick the other one.
 
 No plugin (.esp), nothing is stored in your saves. Start the game, load a save: the Vanilla skin is in use.
 
@@ -80,9 +85,14 @@ do is in FORESKIN_Skin_Guide.txt.
 
 COMPATIBILITY
 -------------
-- FORESKIN replaces menus\main\hud_main_menu.xml. It can not be used together with other mods that
+- FORESKIN replaces menus\main\hud_main_menu.xml. Its skins can not be used together with other mods that
   replace the HUD file (other HUD frameworks and HUD skins, DarNified UI's HUD ...). Menu mods (inventory,
-  Pip-Boy, dialogue ...) are not affected.
+  Pip-Boy, dialogue ...) are not affected. With such a HUD mod, install FORESKIN "Circumcised" (see INSTALL):
+  that mod keeps the HUD and FORESKIN's addons still work on top of it.
+- HUD texture replacers that also change the layout of the game's HUD atlas (Interface\InterfaceShared.tai),
+  like Clean Vanilla HUD (it makes the compass strip a third as wide): the Vanilla skin's compass shows huge
+  letters with them. Switch such a mod off while you use a FORESKIN skin that draws the compass from the game's
+  pictures - FORESKIN draws the HUD then, the replacer has nothing left to do there.
 - The game's own HUD parts that a skin does not draw itself stay the game's: crosshair, activation prompt,
   messages, subtitles, quest updates, hotkeys, location name, hit indicator (and in the Vanilla skin the
   enemy health bar, the XP meter and the sneak meter). Mods that replace those parts keep working. A skin

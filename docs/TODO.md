@@ -166,6 +166,11 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
   Fallout 3 derived files.
 
 ## Known problems / notes
+- Clean Vanilla HUD (+ its Fallout 3 Style Redone Patch): a 4096 atlas with its own InterfaceShared.tai - the strip
+  glow_hud_comp_direction_strip is only 0.356 wide there (N to past E), not 360 degrees in 0.999. The Vanilla skin's
+  compass (StripAtlas) then shows a third of the strip stretched: huge letters (user's screenshot 2026-12-03 20:25).
+  User chose: switch those two mods off (README Compatibility says so). Ideas if it comes up again: StripTexture
+  without the atlas (the single .dds), or read the .tai at load and leave the atlas out when the strip is not 0.999.
 - Dynamic Interaction Prompts (now off in profile M) moves Info and its lines to x -5000: [Stock.Prompt] and the
   Tgt rows under the prompt do nothing visible with it on. Our prompt work should step aside when DIP is installed.
 - The bottle icon on the prompt name line is ySI - Contextual Prompts, not FORESKIN.
@@ -251,6 +256,35 @@ Next: 1. those checks. 2. how players get overlay mode: load order text, or the 
 (README: UIO needed for overlay - already a requirement through VUI+), VERSION-TO-FILL / LINK-TO-FORESKIN in
 nexus/SHAFT_nexus_page.txt, screenshots, HSF_EDITOR_VERSION. 4. merge into main (user: git merge --ff-only chat/shaft
 after main is merged in here - chat/ashcrow-fixes touches the same DLL line).
+
+## S.H.A.F.T. Operator (chat/shaft, 2026-12-03: SEEN WORKING in the user's screenshots 21:09 - stand, crouch, colours)
+A second figure addon from the user's own sheet (stance_out1: anime-style operator, headset = helmet layer, jacket =
+armour layer): shaft_operator/ -> Data/Config/FORESKIN/Addons/SHAFT_Operator/addon.ini ([ShaftOp*], 228x152) +
+36 pictures, made by tools/shaft/make_tex_clean.py from tools/shaft/operator/*.png. Dev mod "FORESKIN - SHAFT
+Operator (dev)" (python3 tools/shaft/patch_dev.py --addons-only); the user enables it in MO2. Working name - the
+user may rename it (folder name, section names, README, zip name follow).
+To check in game: it shows on Vanilla next to S.H.A.F.T. (5 widgets more in the log), pictures not stretched / cut
+(456x304 BC2, not a power of two - the SHAFT ones are 352x288 and work), the animation, headset / jacket colours, drag
+in the editor. Known: nothing stops two figures from showing (S.H.A.F.T. + Operator, or the EFT skin's built-in one
++ Operator - Includes=SHAFT does not cover SHAFT_Operator); the README tells the player to switch one off. An
+[Addon] Replaces= key would solve it - not built.
+The user's other sheet (stance_out) is Vault Boy: not made into pictures by the assistant (its own limit on drawing
+known characters). This is NOT a project rule: the Condition Boy rule in CLAUDE.md is about another author's mod, and
+the user says Vault Boy art can be uploaded (his Player Limb HUD page has a "Vault Boy Style" file).
+
+## S.H.A.F.T. Vault Boy (chat/shaft, 2026-12-03: config only, NOT RUN)
+shaft_vaultboy/ = addon SHAFT_VaultBoy ([ShaftVB*], 152x152, BaseHeight 1440), README, in patch_dev / package /
+deploy lists. Pictures: made by the user with make_tex_clean.py from stance_out (304x304 BC2), copied by him into
+shaft_vaultboy/textures/FORESKIN/Addons/SHAFT_VaultBoy/ - not by the assistant. Same checks as Operator.
+
+## FOMOD: "Full" / "Circumcised" install (chat/shaft, 2026-12-03: TESTED OK by the user in MO2, 21:09)
+Answer to "how do players get overlay mode": FORESKIN-<v>.zip is now a FOMOD (tools/package.py pack_fomod). One
+question: "Full F.O.R.E.S.K.I.N." (00 Core + 01 HUD = as before) or "Circumcised (addons only - keep your HUD)"
+(00 Core only: no menus/main/hud_main_menu.xml -> no HSF_Root -> overlay mode by itself). Name by the user.
+No script / DLL change; the repo layout and the dev mod are unchanged (the split happens when packing).
+Test zip: release/fomod-test/FORESKIN-1.2.0-test.zip. User 21:09: "FOMOD work" + screenshots of the Operator figure
+on two other HUDs (one of them the vanilla-style HUD), standing and crouching, headset coloured by condition.
+Still to check: Vortex (not available here); the editor in overlay mode.
 
 ## VUI+ optional (chat/no-vui, on top of chat/shaft; 2026-12-03: with VUI+ looks normal (user), without VUI+ NOT RUN)
 UIBase.xml through UIO only when VUI+ is installed, Font=VUI falls back to font 3. NOTES "2026-12-03 chat/no-vui".

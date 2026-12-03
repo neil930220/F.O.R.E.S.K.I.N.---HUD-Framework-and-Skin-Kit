@@ -24,6 +24,9 @@ DESCRIPTION (BBCode)
 [*][url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] for the prone pose (without it: standing and crouching only)
 [/list]
 
+[size=4][b]With another HUD mod[/b][/size]
+You do not have to use a FORESKIN skin. In FORESKIN's installer pick [b]Circumcised (addons only - keep your HUD)[/b]: your HUD stays what it is (the game's, Vanilla UI Plus's, another HUD mod's) and FORESKIN only puts S.H.A.F.T. on top of it. Needs [url=https://www.nexusmods.com/newvegas/mods/57174]UIO[/url].
+
 [size=4][b]Install[/b][/size]
 Mod manager, start the game. Place, size and colours: Data\Config\FORESKIN\Addons\SHAFT\addon.ini (see the README). Off without uninstalling: [Addons] SHAFT=0 in FORESKIN.ini.
 

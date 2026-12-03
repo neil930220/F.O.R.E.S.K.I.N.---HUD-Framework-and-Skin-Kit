@@ -1,0 +1,146 @@
+"""Figure pictures for a S.H.A.F.T.-style addon from a CLEANED mask sheet (the user's clean_stance_sheet.py output).
+
+  python3 tools/shaft/make_tex_clean.py <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
+
+stance_sheet.png: 3 x 3 cells, flat colours on black - red = helmet / headset, green = body armour / jacket,
+everything else that is not black = body (white, blue pack, yellow hair ...). The cleaning script has already put
+every frame at one scale, on one ground line, with the head on one x.
+stance_sheet_lines.png: the same cells, white = the drawing's inner lines (may be left out: pass "-").
+Writes four white BC2 (DXT3) pictures per frame, alpha = shape, 2 texture px per skin px:
+  body_<i>.dds   the whole figure, filled (the addon tints it dark and see-through)
+  line_<i>.dds   outline + inner lines + a faint glow (tinted with the skin's line colour)
+  helmet_<i>.dds / armor_<i>.dds   the red / green part: half-filled with an edge (tinted by condition)
+CELL_H = the cell's height in skin px (the width follows the sheet's cells). Only numpy + PIL."""
+import os, sys, struct
+import numpy as np
+from PIL import Image, ImageFilter
+
+GRID = (3, 3)
+CELL_H = 152          # skin px (BaseHeight 1440); a 768 x 512 cell gives 228 x 152
+TEX = 2               # texture px per skin px
+UP = 2                # the masks are worked on at UP x the sheet's size
+LINE_W = 1.4          # skin px: outline
+INNER_A = 0.6         # alpha of the inner lines
+GLOW_R, GLOW_A = 1.6, 0.30   # skin px radius / alpha of the glow around the outline
+EDGE_W, PART_A = 1.0, 0.5    # helmet / armour: edge width, fill alpha
+
+
+def bc2(a):
+    A4 = np.clip(np.round(a * 15.0), 0, 15).astype(np.uint8)
+    H, W = A4.shape
+    blk = A4.reshape(H // 4, 4, W // 4, 4).transpose(0, 2, 1, 3).reshape(-1, 16)
+    packed = (blk[:, 0::2] | (blk[:, 1::2] << 4)).astype(np.uint8)
+    col = np.frombuffer(struct.pack('<HHI', 0xFFFF, 0xFFFF, 0), np.uint8)
+    return np.concatenate([packed, np.tile(col, (packed.shape[0], 1))], axis=1).tobytes()
+
+
+def write_dds(path, a):
+    H, W = a.shape
+    data = bc2(a)
+    hdr = struct.pack('<4sIIIIIII44x', b'DDS ', 124, 0x81007, H, W, len(data), 0, 0)
+    pf = struct.pack('<II4sIIIII', 32, 0x4, b'DXT3', 0, 0, 0, 0, 0)
+    caps = struct.pack('<IIII4x', 0x1000, 0, 0, 0)
+    with open(path, 'wb') as f:
+        f.write(hdr + pf + caps + data)
+
+
+def box_count(m, r):
+    p = np.pad(m.astype(np.int32), ((r + 1, r), (r + 1, r)))
+    c = p.cumsum(0).cumsum(1)
+    n = 2 * r + 1
+    return c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]
+
+
+def erode(m, r):
+    return m if r < 1 else box_count(m, r) == (2 * r + 1) ** 2
+
+
+def up(m):
+    """A bool mask at UP x its size, with smooth edges."""
+    h, w = m.shape
+    im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))
+    return np.asarray(im.resize((w * UP, h * UP), Image.BILINEAR)) > 127
+
+
+def frames(sheet, lines):
+    rgb = np.asarray(Image.open(sheet).convert('RGB')).astype(np.int32)
+    H, W = rgb.shape[:2]
+    ln = np.asarray(Image.open(lines).convert('L')) > 127 if lines != '-' else np.zeros((H, W), bool)
+    cw, ch = W // GRID[0], H // GRID[1]
+    R, G, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    shape = rgb.max(-1) > 90
+    red = (R > 150) & (G < 120) & (B < 120)
+    green = (G > 150) & (R < 150) & (B < 150)
+    out = []
+    for r in range(GRID[1]):
+        for c in range(GRID[0]):
+            s = (slice(r * ch, (r + 1) * ch), slice(c * cw, (c + 1) * cw))
+            out.append(dict(shape=shape[s], red=red[s] & shape[s], green=green[s] & shape[s], lines=ln[s] & shape[s]))
+    return out, cw, ch
+
+
+def render(f, cw, ch):
+    k = ch * UP / CELL_H                      # worked px per skin px
+    tw = int(round(cw * CELL_H / ch / 2)) * 2 * TEX
+    th = CELL_H * TEX
+    shape, red, green = up(f['shape']), up(f['red']), up(f['green'])
+    red &= shape
+    green &= shape
+    lines = np.asarray(Image.fromarray((f['lines'] * 255).astype(np.uint8)).resize((cw * UP, ch * UP), Image.BILINEAR)) > 90
+    lw = max(1, int(round(LINE_W * k / 2)))   # erode radius: a band of about LINE_W
+    outline = shape & ~erode(shape, lw * 2)
+    lines &= erode(shape, lw)
+    glow = np.asarray(Image.fromarray((shape * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(GLOW_R * k))).astype(np.float32) / 255.0
+    glow = np.where(shape, 0.0, np.clip(glow * 2.0, 0, 1) * GLOW_A)
+    line = np.maximum(np.where(outline, 1.0, np.where(lines, INNER_A, 0.0)), glow)
+    ew = max(1, int(round(EDGE_W * k)))
+
+    def part(m):
+        return np.where(m & ~erode(m, ew), 1.0, np.where(m, PART_A, 0.0))
+
+    def down(a):
+        im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+        return np.asarray(im.resize((tw, th), Image.BOX)).astype(np.float32) / 255.0
+
+    return dict(body=down(shape.astype(np.float32)), line=down(line), helmet=down(part(red)), armor=down(part(green)))
+
+
+def over(dst, a, col, alpha=1.0):
+    a = (a * alpha)[..., None]
+    return np.array(col, np.float32) / 255.0 * a + dst * (1 - a)
+
+
+def compose(lay, bg, linecol, hcol, acol, parts=(True, True)):
+    img = np.zeros(lay['body'].shape + (3,), np.float32) + np.array(bg, np.float32) / 255.0
+    img = over(img, lay['body'], (0, 0, 0), 0.55)
+    if parts[1]: img = over(img, lay['armor'], acol)
+    if parts[0]: img = over(img, lay['helmet'], hcol)
+    img = over(img, lay['line'], linecol)
+    return Image.fromarray((img * 255).astype(np.uint8))
+
+
+if __name__ == '__main__':
+    sheet, lines, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    os.makedirs(out, exist_ok=True)
+    fr, cw, ch = frames(sheet, lines)
+    lays = []
+    for i, f in enumerate(fr):
+        lay = render(f, cw, ch)
+        lays.append(lay)
+        for name, a in lay.items():
+            write_dds(os.path.join(out, '%s_%d.dds' % (name, i)), a)
+    h, w = lays[0]['body'].shape
+    print('%d frames, pictures %d x %d = %d x %d skin px' % (len(lays), w, h, w // TEX, h // TEX))
+    if len(sys.argv) > 4:
+        bone, amber, danger, hud = (208, 214, 220), (205, 160, 30), (225, 60, 55), (255, 182, 66)
+        rows = [((60, 62, 58), bone, bone, bone, (True, True)), ((110, 120, 125), bone, amber, danger, (True, True)),
+                ((22, 22, 22), hud, hud, hud, (False, True))]
+        im = Image.new('RGB', (w * 3, h * 3 * len(rows)))
+        for r, (bg, lc, hc, ac, sp) in enumerate(rows):
+            for i, lay in enumerate(lays):
+                im.paste(compose(lay, bg, lc, hc, ac, sp), ((i % 3) * w, r * 3 * h + (i // 3) * h))
+        im.save(sys.argv[4])
+    if len(sys.argv) > 5:
+        seq = list(range(9)) + [8] * 6 + list(range(8, -1, -1)) + [0] * 6
+        ims = [compose(lays[i], (40, 42, 40), (208, 214, 220), (208, 214, 220), (205, 160, 30)) for i in seq]
+        ims[0].save(sys.argv[5], save_all=True, append_images=ims[1:], duration=80, loop=0)

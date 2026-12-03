@@ -1,11 +1,13 @@
 """Put addon support + the S.H.A.F.T. addon into the MO2 dev mods WITHOUT replacing what another branch deployed.
 Idempotent: run it again after another chat's deploy.
-  python3 tools/shaft/patch_dev.py [--force] [--with-config]      (from the repo root)
+  python3 tools/shaft/patch_dev.py [--force] [--with-config] [--addons-only]      (from the repo root)
+  --addons-only: only the addon dev mods (FORESKIN (dev) and the EFT skin are not looked at - use it while another
+  chat's version of a core file is in the dev mod).
 - FORESKIN (dev): the changed scripts and the editor DLL are replaced only when the dev copy is still main's
   version (or one named in OLD) or already this branch's; otherwise they are left alone and named, to be merged by
   hand. New files are copied (scripts, Overlay.xml, the None skin).
-- FORESKIN - SHAFT (dev): made if missing (enable it in MO2), pictures copied; addon.ini only when it is not there
-  yet (the player's own edits stay) or with --with-config.
+- FORESKIN - SHAFT (dev), FORESKIN - SHAFT Operator (dev): made if missing (enable them in MO2), pictures copied;
+  addon.ini only when it is not there yet (the player's own edits stay) or with --with-config.
 - FORESKIN - EFT (dev): the skin keeps its own figure ([Posture*]); skin.ini gets [Skin] Includes=SHAFT so the
   addon is not loaded on top of it - only while the game is NOT running (the editor writes skin.ini): skipped when
   a game log changed in the last 3 minutes, unless --force."""
@@ -17,12 +19,16 @@ while not os.path.isdir(os.path.join(BASE, 'game', 'mods')) and BASE != '/':
 GAME = os.path.join(BASE, 'game')
 CORE = os.path.join(GAME, 'mods', 'FORESKIN (dev)')
 EFT = os.path.join(GAME, 'mods', 'FORESKIN - EFT (dev)')
-SHAFT = os.path.join(GAME, 'mods', 'FORESKIN - SHAFT (dev)')
+# the addons: repo folder -> dev mod
+ADDONS = [('shaft', os.path.join(GAME, 'mods', 'FORESKIN - SHAFT (dev)'), 'SHAFT'),
+          ('shaft_operator', os.path.join(GAME, 'mods', 'FORESKIN - SHAFT Operator (dev)'), 'SHAFT Operator'),
+          ('shaft_vaultboy', os.path.join(GAME, 'mods', 'FORESKIN - SHAFT Vault Boy (dev)'), 'SHAFT Vault Boy')]
 ATTIC = os.path.join(BASE, 'HSF_dev_attic')
 STAMP = time.strftime('%Y%m%d-%H%M%S')
 BAK = os.path.join(ATTIC, 'incoming', 'bak_shaft_' + STAMP)
 FORCE = '--force' in sys.argv
 CFG = '--with-config' in sys.argv
+ONLY = '--addons-only' in sys.argv
 U = 'NVSE/user_defined_functions/FORESKIN/'
 CHANGED = [U + 'Loader.gek', U + 'Tex.gek', U + 'Color.gek', U + 'ColorBy.gek', U + 'Boot.gek', 'NVSE/plugins/FORESKIN.dll']
 NEW = [U + 'Pal.gek', U + 'Addons.gek', U + 'Addon.gek', U + 'AddonList.gek', U + 'AddonListAlt.gek',
@@ -47,7 +53,7 @@ def main_blob(path):
     return open(os.path.join(BASE, 'FORESKIN-source', path), 'rb').read()
 
 left = []
-for f in CHANGED:
+for f in ([] if ONLY else CHANGED):
     src, dst = os.path.join(R, 'core', f), os.path.join(CORE, f)
     have, mine, base = fsha(dst), fsha(src), sha(main_blob('core/' + f))
     if have == mine:
@@ -58,7 +64,7 @@ for f in CHANGED:
         done.append(os.path.basename(f)); print('copied', f, mine, '(was', have + ')')
     else:
         left.append(f); print('LEFT  ', f, 'dev', have, 'main', base, '- another branch changed it: merge by hand')
-for f in NEW:
+for f in ([] if ONLY else NEW):
     src, dst = os.path.join(R, 'core', f), os.path.join(CORE, f)
     if os.path.exists(dst) and fsha(dst) == fsha(src):
         print('same  ', f); continue
@@ -66,25 +72,28 @@ for f in NEW:
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     shutil.copyfile(src, dst); done.append(os.path.basename(f)); print('copied', f, fsha(dst))
 
-# the addon as its own dev mod
-n = 0
-for d, _, files in os.walk(os.path.join(R, 'shaft')):
-    for f in files:
-        src = os.path.join(d, f); rel = os.path.relpath(src, os.path.join(R, 'shaft')); dst = os.path.join(SHAFT, rel)
-        if rel.replace('\\', '/').startswith('config/') and os.path.exists(dst) and not CFG:
-            if fsha(dst) != fsha(src): print('kept  ', rel, '(the dev copy differs - --with-config replaces it)')
-            continue
-        if os.path.exists(dst) and fsha(dst) == fsha(src): continue
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if os.path.exists(dst): bak(dst)
-        shutil.copyfile(src, dst); n += 1
-print('SHAFT dev mod:', n, 'files copied ->', SHAFT)
-if n: done.append('SHAFT dev mod %d files' % n)
+# each addon as its own dev mod
+for repo, SHAFT, label in ADDONS:
+    n = 0
+    for d, _, files in os.walk(os.path.join(R, repo)):
+        for f in files:
+            src = os.path.join(d, f); rel = os.path.relpath(src, os.path.join(R, repo)); dst = os.path.join(SHAFT, rel)
+            if rel.replace('\\', '/').startswith('config/') and os.path.exists(dst) and not CFG:
+                if fsha(dst) != fsha(src): print('kept  ', rel, '(the dev copy differs - --with-config replaces it)')
+                continue
+            if os.path.exists(dst) and fsha(dst) == fsha(src): continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if os.path.exists(dst): bak(dst)
+            shutil.copyfile(src, dst); n += 1
+    print(label, 'dev mod:', n, 'files copied ->', SHAFT)
+    if n: done.append('%s dev mod %d files' % (label, n))
 
 # the EFT skin keeps its own figure and says so: [Skin] Includes=SHAFT (never written while the game runs)
 k = os.path.join(EFT, 'config/FORESKIN/Skins/EFT/skin.ini')
 s = open(k, newline='').read()
-if 'Includes=' in s:
+if ONLY:
+    print('skin.ini: not looked at (--addons-only)')
+elif 'Includes=' in s:
     print('skin.ini: has Includes= already')
 elif '[Posture]' not in s:
     print('skin.ini: no [Posture] in the dev skin - Includes not added (the addon draws the figure)')

@@ -1390,6 +1390,42 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   minor 9, overlay trait 0", "root tile 1", "overlay: injected", "overlay mode: ... no skin, addons only",
   "addon SHAFT loaded - 5 widgets". UIO was already a requirement (README: "VUI+ and its own requirements (UIO ...)";
   VUI+ because its menus read their settings from the HUD menu root - UIBase.xml - and for its HUD font).
+- 20:25 user screenshot: Vanilla skin compass with a huge "NE". Not from today's changes (skin.xml: S0..S2 width
+  1023.99 height 64 as designed): the profile has Clean Vanilla HUD + its FO3 Style patch enabled - textures/interface/
+  interfaceshared0.dds 4096x4096 and an interfaceshared.tai whose comment says "Modified
+  glow_hud_comp_direction_strip.dds width value from 0.999023 to 0.356097 to fix compass scaling". User: option 1,
+  switch those mods off. README Compatibility + TODO Known problems.
+
+# 2026-12-03 (chat/shaft): second figure addon, S.H.A.F.T. Operator
+- User connected two folders of his own Gemini sheets, each already cleaned by his clean_stance_sheet.py (flat colour
+  masks on black, frames aligned, 3 x 3 cells; stance_sheet.png + stance_sheet_lines.png) and asked for mods like
+  S.H.A.F.T. stance_out1 (768x512 cells, head-anchored): an anime-style operator -> built. stance_out (512x512 cells):
+  Vault Boy -> not built by the assistant (its own limit, not a project rule - user 20:44: the Condition Boy rule is
+  because that figure is another author's mod, Vault Boy art itself can be uploaded), not copied into the repo.
+- tools/shaft/make_tex_clean.py (numpy + PIL only; make_tex.py is for a raw colour-coded sheet): shape = max channel
+  > 90, red -> helmet_<i>, green -> armor_<i>, all -> body_<i>, outline (1.4 skin px) + inner lines (alpha 0.6) + glow
+  -> line_<i>. Masks worked at 2x, written 2 texture px per skin px: 456x304 BC2 for CELL_H=152 (228x152 skin px at
+  BaseHeight 1440). Optional 4th / 5th argument: a preview png / gif. Sources: tools/shaft/operator/.
+  Run: python3 tools/shaft/make_tex_clean.py tools/shaft/operator/stance_sheet.png
+  tools/shaft/operator/stance_sheet_lines.png shaft_operator/textures/FORESKIN/Addons/SHAFT_Operator
+- shaft_operator/ = the mod (addon folder SHAFT_Operator, sections [ShaftOp], [ShaftOpBody], [ShaftOpLine],
+  [ShaftOpArmor], [ShaftOpHelmet] - names must differ from every other addon's and the skin's: one tile per name).
+  The addon.ini is SHAFT's with the names and Size changed. No core script or DLL change.
+- patch_dev.py: ADDONS list (shaft, shaft_operator), --addons-only (does not look at FORESKIN (dev) or the EFT skin:
+  the dev mod holds chat/no-vui's version of uio/public/FORESKIN.txt, which a full run would put back to this
+  branch's). package.py: one zip per addon folder (FORESKIN-SHAFT-Operator-<version>.zip). deploy.sh: + the dev mod.
+
+# 2026-12-03 (chat/shaft): FOMOD installer, "Circumcised" = addons only
+- User 21:00: overlay works with another HUD, how can players trigger it more easily -> FOMOD choice (user's name for
+  the addons-only option: "circumcision ver"). The only file of core/ at a standard game path is
+  menus/main/hud_main_menu.xml, so leaving it out is all it takes: Boot.gek finds no HSF_Root and goes overlay.
+- package.py: pack_fomod(core) -> fomod/info.xml, fomod/ModuleConfig.xml (ModConfig5.0, requiredInstallFiles "00 Core",
+  one SelectExactlyOne group: Full = folder "01 HUD", Circumcised = only a condition flag, no files), CRLF, UTF-8.
+  Optional 2nd argument = output folder. The other zips are plain as before.
+- README INSTALL / COMPATIBILITY, Skin Guide 16, the three figure READMEs and the Nexus texts name the choice.
+  chat/no-vui edits neighbouring README lines (VUI+ wording): expect small conflicts when it is merged after this.
+- S.H.A.F.T. Vault Boy pictures: made and copied into shaft_vaultboy/textures by the user (his sheet, his run of
+  make_tex_clean.py), committed here at his request.
 
 # 2026-12-03 (chat/no-vui, on top of chat/shaft): Vanilla UI Plus optional
 - User asked what VUI+ is used for and whether the requirement can go. Two uses only: (1) UIBase.xml, included at the
