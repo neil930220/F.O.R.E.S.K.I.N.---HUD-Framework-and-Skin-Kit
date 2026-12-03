@@ -1555,3 +1555,8 @@ come along. Data flow, one frame:
 - 23:01 user screenshot (dark interior-looking scene, Megaton): "18:18 | 31 AUG 2277", line, "CAPITAL WASTELAND", "MEGATON"
   - layout as planned, clock-date gap fine. Log: "skin EFT loaded - 78 widgets, 0 skipped", "arrival 1: [Megaton] in
   [Capital Wasteland]". The brush hardly shows on a dark background (expected). Spin not confirmed from a still.
+
+- 2x resolution (chat/bender-2x, 2026-12-03): make_font.py --ss 2 renders the atlas at twice the pixels (1024x512) and
+  writes the .fnt metrics divided by 2, assuming the game sizes a glyph quad from the .fnt width/height and only samples
+  the texture by UV. If text comes out twice as big in game, that guess is wrong (then: a separate large font instead).
+  User 2026-12-03: looked at the 2x fonts in game - fine; they ship in 1.2.0.

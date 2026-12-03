@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a Fallout NV / Gamebryo bitmap font (.fnt + .tex) from an OTF/TTF.
 
-usage: make_font.py <font.otf> <out dir> <name> [--cap 18] [--line 23] [--width 512]
+usage: make_font.py <font.otf> <out dir> <name> [--cap 18] [--line 23] [--width 512] [--ss 2]
 
 Writes <out dir>/<name>.fnt and <name>.tex (the .fnt names its texture <name>; the game looks for it next
 to the .fnt). Glyphs are the 256 Windows-1252 bytes; bytes with no glyph get an empty box with the space's advance.
@@ -25,6 +25,7 @@ ap.add_argument("font"); ap.add_argument("out"); ap.add_argument("name")
 ap.add_argument("--cap", type=float, default=18.0)
 ap.add_argument("--line", type=float, default=23.0)
 ap.add_argument("--width", type=int, default=512)
+ap.add_argument("--ss", type=int, default=1, help="texture pixels per font unit (2 = twice the resolution, same size in game)")
 a = ap.parse_args()
 
 tt = TTFont(a.font)
@@ -32,10 +33,11 @@ upm = tt["head"].unitsPerEm
 cap = getattr(tt["OS/2"], "sCapHeight", 0) or int(upm * 0.7)
 cmap = tt.getBestCmap()
 px = a.cap * upm / cap
-font = ImageFont.truetype(a.font, size=round(px))
+font = ImageFont.truetype(a.font, size=round(px * a.ss))
 print(f"{a.name}: pixel size {round(px)} (cap {cap}/{upm})")
 
-PAD = 1
+PAD = a.ss  # 1 font unit of empty border
+S = float(a.ss)
 glyphs = []  # (code, char or None, image or None, l, t, adv)
 space_adv = font.getlength(" ")
 for c in range(256):
@@ -82,7 +84,7 @@ assert len(out) == 0x128
 for c, ch, im, l, t, adv in glyphs:
     if im is None:
         u, v = 0.5 / W, 0.5 / H
-        out += struct.pack("<14f", 0, u, v, u, v, u, v, u, v, 0, 0, 0, adv, 0)
+        out += struct.pack("<14f", 0, u, v, u, v, u, v, u, v, 0, 0, 0, adv / S, 0)
         continue
     w, h = im.size
     x0, y0 = pos[c]
@@ -90,8 +92,9 @@ for c, ch, im, l, t, adv in glyphs:
     kl = max(0, l - PAD)  # stock fonts never use a negative left kern
     kr = adv - kl - w
     base = -t + PAD
+    # the .fnt is in font units, the texture in pixels: with --ss 2 the game draws the same size from twice the pixels
     out += struct.pack("<14f", 0, x0 / W, y0 / H, x1 / W, y0 / H, x0 / W, y1 / H, x1 / W, y1 / H,
-                       w, h, kl, kr, base)
+                       w / S, h / S, kl / S, kr / S, base / S)
 assert len(out) == 14632
 open(f"{a.out}/{a.name}.fnt", "wb").write(out)
 
