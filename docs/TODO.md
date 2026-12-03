@@ -221,6 +221,16 @@ TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not cha
   (_bw; only Anchor=TopRight ... children show it). WHY the first push reads a wrong parent size is NOT understood.
   Workaround in the DLL (a1534bcc6c76a953, deployed, NOT RUN): 3 frames after every full push one more full push.
   If it still happens: log p.bw / q.w per parented widget in ApplyLive.
+  CAUSE FOUND 22:4x: Text.gek declared its own trait `_bw` (bench write counter, commit bf151bc, chat/perf) after
+  Frame.gek's `_bw` (the parent box width) - the later one wins, so EVERY Text with a Parent started with parent width
+  0: wrong place for Anchor Right / Center / Bottom children until the editor's full push set _bw again (its
+  "placement check" at game start logged exactly this: XPNext tile 716.7, computed 1016.7). Renamed to `_bq` in
+  Text.gek / TextTick.gek / Bench.gek (dev patched in place). NOT RUN. Is bf151bc in the released 1.1.0? -> check;
+  if yes it is a bug in the release (EFT XP numbers, RAD/SEC) - changelog: "Fixed: texts placed from a parent's right
+  edge sat at its left". The DLL's second full push (769f8ff) is harmless but no longer needed.
+  Also: other chats patch the dev mod at the same time (chat/location-clock 22:02 patched Text.gek / DataStart /
+  Channels in place) - my whole-file Text.gek copies had dropped its channel list; put back in the dev file. Patch dev
+  files in place, do not copy whole files, while several chats are deploying.
   Asked the user: right at opening the editor or after a drag / a type change in the prompt drop-down; only since
   today (chat/float-prompt: Text.gek Plate, skin edited from outside while the game ran)?
 
