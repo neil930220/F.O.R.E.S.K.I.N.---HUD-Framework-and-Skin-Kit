@@ -1446,3 +1446,11 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   file unhidden), VUI+ installed, Skin=None + SHAFT. So the bridge through UIO with the "#VUI+\settings.xml" condition
   works (no VUI+ complaint) and the channels declared twice do no harm. NOT seen yet: a Font=VUI text (the None skin
   has none - Vanilla skin), and everything without VUI+.
+
+# 2026-12-03 21:1x: chat/shaft merged into main by the user (ff, 0393edb); main merged into chat/no-vui (ef05fef)
+- "git merge" does not work in the sandbox (git 2.34: it takes index.lock twice and cannot unlink the first one).
+  Done with plumbing instead: GIT_INDEX_FILE=/tmp/x git read-tree -m --aggressive <base> HEAD main; for each file of
+  "git ls-files -u": git merge-file -p ours base theirs, resolve, git hash-object -w, git update-index --cacheinfo;
+  git write-tree; git commit-tree <tree> -p HEAD -p main; write every changed file from the new commit over the
+  work tree (git cat-file blob - no deletions were needed); git read-tree <commit>; git update-ref
+  refs/heads/<branch> <commit> <old>.

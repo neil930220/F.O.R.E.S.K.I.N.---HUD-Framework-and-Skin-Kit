@@ -289,7 +289,8 @@ Still to check: Vortex (not available here); the editor in overlay mode.
 ## VUI+ optional (chat/no-vui, on top of chat/shaft; 2026-12-03: with VUI+ looks normal (user), without VUI+ NOT RUN)
 UIBase.xml through UIO only when VUI+ is installed, Font=VUI falls back to font 3. NOTES "2026-12-03 chat/no-vui".
 Test with VUI+ (main menu: no installation error; Pip-Boy; a Font=VUI text) and, harder, without it (the user's
-list has VUIE and VUI+ patches). Merge after chat/shaft.
+list has VUIE and VUI+ patches). chat/shaft is in main (2026-12-03 21:1x) and main is merged in here (ef05fef):
+this branch can be fast-forwarded into main once the user has run it without VUI+ (or decides not to wait).
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
