@@ -317,6 +317,11 @@ for long names (Brass Lantern Terminal: plate ~176 px, text 210; the .fnt advanc
 right) = the plate kept an older text's width: the engine writes T/width without notifying dependents. Text.gek: the
 plate's width / x formulas now also read _HSF+SysStkN * 0 (changes every frame) to force a re-read. NOT RUN.
 Layout still the first guess: icon over the action plate, badge on the name, lock / too-heavy rows far below.
+22:1x plate probe (now removed): [PrmName] T width 126 units for "Brass Lantern Cooler" = the .fnt advance sum, P width
+= T + 2 pad, P x = -half: the traits are right (the short plate at 22:12 was most likely still the old Text.gek).
+T height is 14 units at Size 15, the capitals sit in its upper part. User 22:22: texts not centred up / down in the
+plate -> PlateFit (percent of T height, default 86). User: the badge has one place but NEEDS A KEY and LOCK n / SKILL n
+start at different x -> dev EFT skin: [TgtBadgeKey] (TgtLockLevel > 100) split from [TgtBadge] (<= 100). NOT RUN.
 To check: plates show and fit the text (centre aligned), red plate when stealing, nvse.log / FORESKIN.log clean
 ("Plate colour ... cannot be read"), does T/width give the drawn width with Bender (plate too wide / narrow?),
 places (first guesses - the user drags them), FloatY=110 was tuned for the old text.

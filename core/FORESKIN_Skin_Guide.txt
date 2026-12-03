@@ -110,6 +110,8 @@ Text
   Plate= (a colour, also A if COND else B): a filled block behind the text, as wide as the text itself - a
   label. PlatePadX= / PlatePadY= (pixels, 6 / 2 when left out): how far it reaches past the text. It follows
   the text at once (a Rect with FitTo catches up every few frames - use Plate for texts that move).
+  PlateFit= (percent, 86 when left out): how much of the text's line height the plate covers - lower it if
+  the plate hangs too far under the letters, 100 = the whole line.
     Text={TgtKey} {TgtAction}
     Color=20,22,24
     Plate=@Danger if TgtSteal else @Bone
