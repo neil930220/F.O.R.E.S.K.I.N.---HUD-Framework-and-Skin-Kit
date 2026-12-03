@@ -107,6 +107,12 @@ Text
   TgtPrmName. AmmoName is the name of the ammo in the weapon (FORESKIN reads it itself; the game's own
   label is only filled for a second ammo type).
   Numbers show without decimals; {Channel:N} shows N decimals (1 to 3), e.g. WG {TgtWeight:1}.
+  Plate= (a colour, also A if COND else B): a filled block behind the text, as wide as the text itself - a
+  label. PlatePadX= / PlatePadY= (pixels, 6 / 2 when left out): how far it reaches past the text. It follows
+  the text at once (a Rect with FitTo catches up every few frames - use Plate for texts that move).
+    Text={TgtKey} {TgtAction}
+    Color=20,22,24
+    Plate=@Danger if TgtSteal else @Bone
 
 Icon - a picture
   Size=WxH, Texture= (section 7), Color= (tints it; white pictures take the colour fully),

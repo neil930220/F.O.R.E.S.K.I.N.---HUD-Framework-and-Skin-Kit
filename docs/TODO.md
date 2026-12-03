@@ -300,6 +300,19 @@ the thing instead of above it).
 Changelog line for the next release: "New: the prompt can float over the thing you look at ([Stock.Prompt] Float=1,
 editor: Stock HUD > Prompt > Float over the thing; per prompt type too). New channel TgtScreenOn."
 
+## EFT-style prompt labels (chat/float-prompt, 2026-12-03 21:5x: deployed to the dev mod, NOT RUN)
+User showed EFT's interaction menu (action on a light box, hand, name on a dark box) and wants that for the EFT skin;
+preview shown in chat, "ok, cool"; user: no "3 items" count on containers. Built: Text widget key Plate= (+ PlatePadX /
+PlatePadY) in Text.gek - an image child sized from sibling(T) width / height in XML, so no lag (a FitTo Rect is placed
+every 6 frames and would trail a floating prompt). Not in colours.txt (the editor cannot live-edit a plate colour yet).
+Dev EFT skin only (repo eft/ skin NOT changed - copy over once the user has arranged it): [Stock.Prompt] Hide=1,
+[PrmAct] ({TgtKey} {TgtAction}, plate @Danger if TgtSteal else @Bone), [PrmName], Plate on the Tgt rows, TgtOwned
+Enabled=0. Backup of the skin before: HSF_dev_attic/incoming/bak_float_* (EFT_skin.ini).
+To check: plates show and fit the text (centre aligned), red plate when stealing, nvse.log / FORESKIN.log clean
+("Plate colour ... cannot be read"), does T/width give the drawn width with Bender (plate too wide / narrow?),
+places (first guesses - the user drags them), FloatY=110 was tuned for the old text.
+Lost with Hide=1: what other mods add to the game's prompt (Stewie's rows, ySI's icon) and the game's WG / VAL / DAM rows.
+
 ## Addons + S.H.A.F.T. (chat/shaft, 2026-12-03: built, deployed to the dev mods, NOT RUN yet)
 The posture figure is now the addon S.H.A.F.T. (shaft/, own Nexus page, needs FORESKIN); FORESKIN loads every
 Data/Config/FORESKIN/Addons/<Name>/addon.ini after the skin. Details: NOTES "2026-12-03 chat/shaft", Skin Guide 15.
