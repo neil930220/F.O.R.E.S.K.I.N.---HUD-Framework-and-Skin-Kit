@@ -77,6 +77,8 @@ static bool g_wantCapture = false;
 static bool g_capSent = false;
 static bool g_wantText = false;
 static bool g_keysOff = false;
+static int g_applyAgain = 0;			// frames until a second full push (see ProcessLive)
+static bool g_applySecond = false;		// this full push is that second one
 static bool g_applyAll = false;			// push every widget's live traits (F11, Re-read, undo, revert)
 static std::set<int> g_applyWidgets;		// push these widgets and everything inside them
 static bool g_listDirty = false;			// rebuild g_widgets from g_skin - in the main loop, never while drawing
@@ -1904,6 +1906,11 @@ static bool SaveSkinCopy(const std::string &folder)
 
 static void ProcessLive()
 {
+	if (g_applyAgain > 0 && --g_applyAgain == 0)
+	{
+		g_applyAll = true;
+		g_applySecond = true;
+	}
 	if (g_revertRequested)
 	{
 		g_revertRequested = false;
@@ -1964,6 +1971,11 @@ static void ProcessLive()
 	if (g_applyAll || !g_applyWidgets.empty())
 	{
 		ApplyLive(g_applyWidgets, g_applyAll, g_applyAll ? "all widgets" : "changed widget");
+		// A full push right after Re-read left texts that hang on their parent's right / bottom edge at its left / top
+		// (XP numbers, RAD/SEC - user 2026-12-03): the parent's size read in the same frame as the layout calls was not
+		// the new one. Revert (= a second full push) put them right, so every full push is followed by one more.
+		if (g_applyAll && !g_applySecond) g_applyAgain = 3;
+		g_applySecond = false;
 		g_applyAll = false;
 		g_applyWidgets.clear();
 		g_restartDirty = false;

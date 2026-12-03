@@ -216,6 +216,11 @@ TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not cha
   [XPNext] / [XPGain], Parent=XPBar, and [XPLevelUp]) "keep getting messed up in the editor, their place changes on its
   own; Revert puts them back". All are Text widgets placed from a parent. Cause NOT found. Editor log: Revert runs
   "layout: 35 widgets resized" + "live: all widgets" (a full push fixes it), a drag only pushes the dragged widget.
+  User 22:32: it happens "after reread" (the editor's Re-read / F11), Revert fixes it. Both set g_applyAll (RunLayouts +
+  ApplyLive all), so a second full push repairs what the first leaves: the children look placed with parent width 0
+  (_bw; only Anchor=TopRight ... children show it). WHY the first push reads a wrong parent size is NOT understood.
+  Workaround in the DLL (a1534bcc6c76a953, deployed, NOT RUN): 3 frames after every full push one more full push.
+  If it still happens: log p.bw / q.w per parented widget in ApplyLive.
   Asked the user: right at opening the editor or after a drag / a type change in the prompt drop-down; only since
   today (chat/float-prompt: Text.gek Plate, skin edited from outside while the game ran)?
 
