@@ -29,7 +29,8 @@ Begin Function {}
 	EndIf
 	PlayerRef.AuxVarSetRef "*HSFAmmoRef" rHSFK
 	SetUIFloat "HUDMainMenu/_HSF+SysAmmoPv" fHSFPv
-	Let sHSFNm := ""
+	; never an empty string: a trait that was empty in the XML is a number and keeps no text (Channels.xml starts it as "-")
+	Let sHSFNm := " "
 	If rHSFAmmo
 		Let sHSFNm := Sv_Construct "%n" rHSFAmmo
 	ElseIf fHSFPv == 1
@@ -37,7 +38,8 @@ Begin Function {}
 		Let sHSFNm := "5.56mm"
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+AmmoName" (sHSFNm)
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: ammo name [%z]" sHSFNm
+	Let sHSFNm := GetUIString "HUDMainMenu/_HSF+AmmoName"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: ammo name, channel reads back [%z]" sHSFNm
 	Sv_Destruct sHSFNm
 
 End
