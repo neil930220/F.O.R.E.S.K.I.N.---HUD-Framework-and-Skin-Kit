@@ -308,6 +308,10 @@ every 6 frames and would trail a floating prompt). Not in colours.txt (the edito
 Dev EFT skin only (repo eft/ skin NOT changed - copy over once the user has arranged it): [Stock.Prompt] Hide=1,
 [PrmAct] ({TgtKey} {TgtAction}, plate @Danger if TgtSteal else @Bone), [PrmName], Plate on the Tgt rows, TgtOwned
 Enabled=0. Backup of the skin before: HSF_dev_attic/incoming/bak_float_* (EFT_skin.ini).
+User 21:51 (screenshot, item): plates WORK on VAL/WG, CARRYING, TOO HEAVY (about 3 px left of centre: left pad ~8,
+right ~2 - not fixed yet); [PrmAct] / [PrmName] drew nothing: TgtKey / TgtAction / TgtName were declared EMPTY in
+Channels.xml and an empty trait keeps no text (the AmmoName finding) - now declared as "-" (all five Tgt strings;
+this also explains the blank names in "prompt probe"). Needs a game restart. NOT RUN.
 To check: plates show and fit the text (centre aligned), red plate when stealing, nvse.log / FORESKIN.log clean
 ("Plate colour ... cannot be read"), does T/width give the drawn width with Bender (plate too wide / narrow?),
 places (first guesses - the user drags them), FloatY=110 was tuned for the old text.
