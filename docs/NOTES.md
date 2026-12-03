@@ -1386,3 +1386,7 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   Boot.gek: no HSF_Root = another HUD file; channels there (api minor 9) -> inject HSF_Root as text (visible =
   io() _HSFOvShow), set _HSFOverlay 1; OverlayTick.gek writes _HSFOvShow; channels missing -> "overlay mode needs UIO".
   UNTESTED.
+- 20:12 user: overlay mode WORKS on MUX (TESTED OK). Log: "overlay: another HUD file is active - on its root: api
+  minor 9, overlay trait 0", "root tile 1", "overlay: injected", "overlay mode: ... no skin, addons only",
+  "addon SHAFT loaded - 5 widgets". UIO was already a requirement (README: "VUI+ and its own requirements (UIO ...)";
+  VUI+ because its menus read their settings from the HUD menu root - UIBase.xml - and for its HUD font).

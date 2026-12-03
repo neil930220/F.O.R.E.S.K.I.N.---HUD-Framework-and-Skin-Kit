@@ -242,13 +242,15 @@ The EFT skin keeps the figure built in ([Posture*], [Skin] Includes=SHAFT - the 
 Dev: `python3 tools/shaft/patch_dev.py` (again with the game closed: it adds Includes=SHAFT to the dev EFT skin).
 The user enables "FORESKIN - SHAFT (dev)" in MO2.
 First run OK (2026-12-03 19:3x): EFT skips SHAFT (Includes), Vanilla loads it (5 widgets).
-Second round (deployed, NOT RUN): editor DLL 1.2.0-dev lists / drags / saves addon widgets; overlay mode (another
-HUD file active -> Channels.xml + Overlay.xml injected, skin None, addons only); Skin=None.
-Next: 1. test - Vanilla: Shift+F11, "Addon SHAFT" in the list, drag [Shaft], restart: it stays (addon.ini X / Y).
-Overlay: hide FORESKIN (dev)'s menus/main/hud_main_menu.xml in MO2 (or let MUX win): log "overlay: ... injected
-(check 0, api minor 9, root 1)", the game's HUD + the figure. 2. if the traits do not land: plan B (NOTES).
-3. how players get overlay mode (load order text, or a package without the HUD file). 4. release: FORESKIN version
-with addons, VERSION-TO-FILL / LINK-TO-FORESKIN in nexus/SHAFT_nexus_page.txt, screenshots, HSF_EDITOR_VERSION.
+Second round, TESTED OK by the user 2026-12-03: the editor lists / drags / saves addon widgets (Shaft Y saved in
+addon.ini); overlay mode on MUX through UIO (uio/public/FORESKIN.txt) - MUX's HUD + the figure.
+Not checked yet: overlay on the game's / VUI+'s own HUD (hide FORESKIN's hud_main_menu.xml), the editor in overlay
+mode, Vanilla / EFT skins with the channels now declared twice (UIO), Skin=None looks as described.
+Next: 1. those checks. 2. how players get overlay mode: load order text, or the HUD file as its own small package
+("FORESKIN - HUD": installed = skins, not installed = overlay). 3. release: FORESKIN version with addons + overlay
+(README: UIO needed for overlay - already a requirement through VUI+), VERSION-TO-FILL / LINK-TO-FORESKIN in
+nexus/SHAFT_nexus_page.txt, screenshots, HSF_EDITOR_VERSION. 4. merge into main (user: git merge --ff-only chat/shaft
+after main is merged in here - chat/ashcrow-fixes touches the same DLL line).
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
