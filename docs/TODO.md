@@ -257,6 +257,20 @@ Next: 1. those checks. 2. how players get overlay mode: load order text, or the 
 nexus/SHAFT_nexus_page.txt, screenshots, HSF_EDITOR_VERSION. 4. merge into main (user: git merge --ff-only chat/shaft
 after main is merged in here - chat/ashcrow-fixes touches the same DLL line).
 
+## S.H.A.F.T. Operator (chat/shaft, 2026-12-03: built, dev mod made, NOT RUN yet)
+A second figure addon from the user's own sheet (stance_out1: anime-style operator, headset = helmet layer, jacket =
+armour layer): shaft_operator/ -> Data/Config/FORESKIN/Addons/SHAFT_Operator/addon.ini ([ShaftOp*], 228x152) +
+36 pictures, made by tools/shaft/make_tex_clean.py from tools/shaft/operator/*.png. Dev mod "FORESKIN - SHAFT
+Operator (dev)" (python3 tools/shaft/patch_dev.py --addons-only); the user enables it in MO2. Working name - the
+user may rename it (folder name, section names, README, zip name follow).
+To check in game: it shows on Vanilla next to S.H.A.F.T. (5 widgets more in the log), pictures not stretched / cut
+(456x304 BC2, not a power of two - the SHAFT ones are 352x288 and work), the animation, headset / jacket colours, drag
+in the editor. Known: nothing stops two figures from showing (S.H.A.F.T. + Operator, or the EFT skin's built-in one
++ Operator - Includes=SHAFT does not cover SHAFT_Operator); the README tells the player to switch one off. An
+[Addon] Replaces= key would solve it - not built.
+The user's other sheet (stance_out) is Vault Boy: NOT made into pictures or a mod (same rule as the Condition Boy
+figure - Bethesda's character is not shipped).
+
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
   snap to the thirds / quarters guide lines.

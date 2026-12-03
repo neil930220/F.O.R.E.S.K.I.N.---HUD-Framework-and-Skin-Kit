@@ -1395,3 +1395,21 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   interfaceshared0.dds 4096x4096 and an interfaceshared.tai whose comment says "Modified
   glow_hud_comp_direction_strip.dds width value from 0.999023 to 0.356097 to fix compass scaling". User: option 1,
   switch those mods off. README Compatibility + TODO Known problems.
+
+# 2026-12-03 (chat/shaft): second figure addon, S.H.A.F.T. Operator
+- User connected two folders of his own Gemini sheets, each already cleaned by his clean_stance_sheet.py (flat colour
+  masks on black, frames aligned, 3 x 3 cells; stance_sheet.png + stance_sheet_lines.png) and asked for mods like
+  S.H.A.F.T. stance_out1 (768x512 cells, head-anchored): an anime-style operator -> built. stance_out (512x512 cells):
+  Vault Boy -> not built, not copied into the repo.
+- tools/shaft/make_tex_clean.py (numpy + PIL only; make_tex.py is for a raw colour-coded sheet): shape = max channel
+  > 90, red -> helmet_<i>, green -> armor_<i>, all -> body_<i>, outline (1.4 skin px) + inner lines (alpha 0.6) + glow
+  -> line_<i>. Masks worked at 2x, written 2 texture px per skin px: 456x304 BC2 for CELL_H=152 (228x152 skin px at
+  BaseHeight 1440). Optional 4th / 5th argument: a preview png / gif. Sources: tools/shaft/operator/.
+  Run: python3 tools/shaft/make_tex_clean.py tools/shaft/operator/stance_sheet.png
+  tools/shaft/operator/stance_sheet_lines.png shaft_operator/textures/FORESKIN/Addons/SHAFT_Operator
+- shaft_operator/ = the mod (addon folder SHAFT_Operator, sections [ShaftOp], [ShaftOpBody], [ShaftOpLine],
+  [ShaftOpArmor], [ShaftOpHelmet] - names must differ from every other addon's and the skin's: one tile per name).
+  The addon.ini is SHAFT's with the names and Size changed. No core script or DLL change.
+- patch_dev.py: ADDONS list (shaft, shaft_operator), --addons-only (does not look at FORESKIN (dev) or the EFT skin:
+  the dev mod holds chat/no-vui's version of uio/public/FORESKIN.txt, which a full run would put back to this
+  branch's). package.py: one zip per addon folder (FORESKIN-SHAFT-Operator-<version>.zip). deploy.sh: + the dev mod.
