@@ -1505,3 +1505,6 @@ come along. Data flow, one frame:
   + 20) adds a lot from close by. Head point now + 12; EFT dev FloatY=110. FloatY is a per-skin number.
   The prompt probe for Person (FORESKIN.log) lists tile y inside Info without the skin's part moves (hotrect -50).
 
+- 2x resolution (chat/bender-2x, 2026-12-03): make_font.py --ss 2 renders the atlas at twice the pixels (1024x512) and
+  writes the .fnt metrics divided by 2, assuming the game sizes a glyph quad from the .fnt width/height and only samples
+  the texture by UV. If text comes out twice as big in game, that guess is wrong (then: a separate large font instead).

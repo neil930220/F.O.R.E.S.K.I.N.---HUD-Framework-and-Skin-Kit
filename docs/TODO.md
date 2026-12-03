@@ -433,3 +433,7 @@ all off): "it work", log: skin Vanilla loaded - 33 widgets, 0 skipped, addon SHA
 - If the .fnt guess is off: tools/fonts/make_font.py (cap / line options) and re-run.
 - If big texts look soft: a 2x "Bender Large" font (line 46) for Ammo / XPLevelUp with halved Size.
 - Editor: Font combos list only 1..8 (FontCombo, Stock Font) - add the xfonts ids (27, 28) there; needs a DLL build.
+
+## chat/bender-2x (UNTESTED in game)
+- Bender / Bender Bold atlases at 2x (make_font.py --ss 2), same size in game if the game uses the .fnt sizes. Check:
+  same text size as before (not twice), sharper big texts (location name, ammo), baseline unchanged.
