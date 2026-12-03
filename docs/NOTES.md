@@ -1376,3 +1376,13 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   way every widget is built), HSF_Root visible = io() _HSF+SysShowHUD, which OverlayTick.gek (new, game + menu mode)
   copies from HUDMainMenu/HitPoints/visible > 0 - no sibling() / child() source anywhere. A log line before every
   step ("overlay: step N"). Rule: never put a tile into a file meant for InjectUIXML.
+- 20:06 second overlay run (MUX): no crash, log "overlay: traits on the HUD root - check -999, api minor -999": root
+  traits in a file given to InjectUIXML do NOT land on the menu root. So InjectUIXML is out for both jobs.
+- Plan B = UIO (in the user's setup: [DB] - UIO; format seen in other mods' uio/public/*.txt: "<prefab path under
+  menus\prefabs>::<MenuName>[::<tile>]", next line a condition - true, ?Plugin.esp, #file / !#file, && ). Precedent
+  for root traits: Condition Meter Icons injects a traits-only file into HUDMainMenu and reads them with src="io".
+  core/uio/public/FORESKIN.txt puts FORESKIN\Channels.xml and FORESKIN\Overlay.xml (_HSFOverlay 0, _HSFOvShow 0) into
+  every HUD file - with FORESKIN's own file the channels are simply declared twice (all plain values, no formulas).
+  Boot.gek: no HSF_Root = another HUD file; channels there (api minor 9) -> inject HSF_Root as text (visible =
+  io() _HSFOvShow), set _HSFOverlay 1; OverlayTick.gek writes _HSFOvShow; channels missing -> "overlay mode needs UIO".
+  UNTESTED.

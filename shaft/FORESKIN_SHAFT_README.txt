@@ -36,6 +36,7 @@ WITH ANOTHER HUD MOD (OVERLAY MODE)
 -----------------------------------
 You do not have to use a FORESKIN skin. If another HUD mod's hud_main_menu.xml overwrites FORESKIN's (install /
 order it after FORESKIN), FORESKIN leaves the HUD to that mod and only adds S.H.A.F.T. on top of it.
+This needs UIO - User Interface Organizer (most HUD mods need it anyway).
 
 FILES
 -----

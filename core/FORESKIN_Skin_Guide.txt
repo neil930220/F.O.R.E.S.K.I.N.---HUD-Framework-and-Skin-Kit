@@ -413,6 +413,7 @@ FORESKIN normally brings its own HUD file (menus\main\hud_main_menu.xml) and a s
 When another mod's HUD file wins instead (a HUD overhaul installed after FORESKIN, or FORESKIN's file hidden so the
 game's / Vanilla UI Plus's own HUD shows), FORESKIN switches to OVERLAY MODE by itself: that HUD draws itself,
 FORESKIN loads no skin and puts only the installed addons on top of it. FORESKIN.log says "overlay mode".
+Overlay mode needs UIO (User Interface Organizer): it carries FORESKIN's channels into the other HUD.
 - For players: to keep another HUD mod and still use an addon (S.H.A.F.T. ...), let that mod's hud_main_menu.xml
   overwrite FORESKIN's (in Mod Organizer: put it below FORESKIN in the left list).
 - The addons' widgets can be moved in the editor as usual. The Skins, Stock HUD and Other mods' HUD pages are

@@ -26,10 +26,11 @@ CFG = '--with-config' in sys.argv
 U = 'NVSE/user_defined_functions/FORESKIN/'
 CHANGED = [U + 'Loader.gek', U + 'Tex.gek', U + 'Color.gek', U + 'ColorBy.gek', U + 'Boot.gek', 'NVSE/plugins/FORESKIN.dll']
 NEW = [U + 'Pal.gek', U + 'Addons.gek', U + 'Addon.gek', U + 'AddonList.gek', U + 'AddonListAlt.gek',
-       U + 'OverlayTick.gek', 'menus/prefabs/FORESKIN/Overlay.xml', 'config/FORESKIN/Skins/None/skin.ini']
+       U + 'OverlayTick.gek', 'menus/prefabs/FORESKIN/Overlay.xml', 'uio/public/FORESKIN.txt',
+       'config/FORESKIN/Skins/None/skin.ini']
 # versions that may be replaced besides main's: earlier ones of this branch, and for the DLL the build of
 # chat/ashcrow-fixes (cursor fix only - the same lines are in this branch's editor source)
-OLD = {U + 'Loader.gek': ['b640f2185061784b'], U + 'Boot.gek': ['2ffb3647682a828d'], 'NVSE/plugins/FORESKIN.dll': ['7297392dab35b991']}
+OLD = {U + 'Loader.gek': ['b640f2185061784b'], U + 'Boot.gek': ['2ffb3647682a828d', '95f93375848b0a9f'], 'NVSE/plugins/FORESKIN.dll': ['7297392dab35b991']}
 done = []
 
 def sha(b): return hashlib.sha256(b).hexdigest()[:16]
