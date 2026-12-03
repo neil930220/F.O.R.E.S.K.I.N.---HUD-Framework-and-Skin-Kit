@@ -23,7 +23,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `chat/preview-tool` | b0833c5, NOT merged - `tools/preview`: HUD preview in the browser |
 | `chat/prompt-owned` | TESTED OK by the user 2026-12-02 22:36, NOT merged (fast-forward of main: user's terminal) - OWNED only on types that can be stolen and never while pickpocketing (TgtPickpocket), steal / pickpocket picture replaces the type picture and turns red, TgtBadge = lock / box only, editor DLL 38fcd13044aeba1e (Stealing grey on never-stolen types, Pickpocket sample). All deployed. Not in the packaged 1.1.0 zips |
 | `chat/foreign-hud` | TESTED OK by the user 2026-12-03 00:09 (B42 Inspect text moved in game), NOT merged (fast-forward of main: user's terminal) - [Foreign.<name>]: move / hide other mods' HUD parts (B42 Inspect ...), Foreign.gek + ForeignTick.gek, Loader call, editor page "Other mods' HUD" (DLL ec37e499d6d542d7), Skin Guide section 11 (old 11-13 -> 12-14). Changelog line for the next release: "New: move or hide HUD parts that other mods add ([Foreign.<name>], editor page Other mods' HUD) - e.g. B42 Inspect's text." |
-| `chat/ashcrow-fixes` | DEPLOYED 2026-12-03 00:16, UNTESTED, NOT merged - three bugs from Ashcrow22's Nexus post (2026-12-02): white box as weapon icon while unarmed (EFT Immersive=0), editor cursor gone over the editor window below 1440p, ammo name only in the editor. Editor DLL 7297392dab35b991 (main source + cursor line). See the section below. Changelog line: "Fixed: white box as weapon icon with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo." For the release after 1.1.0 (1.1.0 is uploaded without them) |
+| `chat/ashcrow-fixes` | TESTED OK by the user 2026-12-03 19:15 (ammo name; hide rules seen with it), NOT merged - three bugs from Ashcrow22's Nexus post (2026-12-02): white box as weapon icon while unarmed (EFT Immersive=0), editor cursor gone over the editor window below 1440p, ammo name only in the editor. Editor DLL 7297392dab35b991 (main source + cursor line). See the section below. Changelog line: "Fixed: white box as weapon icon with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo." For the release after 1.1.0 (1.1.0 is uploaded without them) |
 | `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
 | older `chat/*` | merged |
 
@@ -185,6 +185,9 @@ User test 2026-12-03 19:04: DxAmmo works (log: "data: ammo name [9x19mm Parabell
 the EFT ammo count showed "0 / 0" with a melee weapon / no weapon - wants it gone then. EFT skin (repo + dev): [Ammo]
 ShowWhen=AmmoUsesAmmo, [WeaponCnd] ShowWhen=WpnHasCnd, [WeaponIcon] ShowWhen=WpnHasIcon, Immersive=0 dropped from the three
 (Immersive=0 ignores ShowWhen) - still shown while holstered (no WpnIsOut). UNTESTED. Melee weapons keep condition + icon.
+2026-12-03 19:15 user: "it work" - ammo name shows after Channels.xml declared _HSF+AmmoName as "-" (an EMPTY XML
+trait keeps no text: SetUIString does not stick, GetUIString reads ""). Same likely for TgtName / TgtAction / TgtKey /
+TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not changed yet.
 
 ## Weapon icons (released in 1.0.1)
 - User tested the icons in game: works. Vanilla skin ships [WpnIcon] Enabled=1; EFT skin [WeaponIcon] above the ammo
