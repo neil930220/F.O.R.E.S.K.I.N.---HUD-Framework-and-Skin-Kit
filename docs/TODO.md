@@ -252,7 +252,7 @@ Next: 1. those checks. 2. how players get overlay mode: load order text, or the 
 nexus/SHAFT_nexus_page.txt, screenshots, HSF_EDITOR_VERSION. 4. merge into main (user: git merge --ff-only chat/shaft
 after main is merged in here - chat/ashcrow-fixes touches the same DLL line).
 
-## VUI+ optional (chat/no-vui, on top of chat/shaft; 2026-12-03 deployed as text patches, NOT RUN)
+## VUI+ optional (chat/no-vui, on top of chat/shaft; 2026-12-03: with VUI+ looks normal (user), without VUI+ NOT RUN)
 UIBase.xml through UIO only when VUI+ is installed, Font=VUI falls back to font 3. NOTES "2026-12-03 chat/no-vui".
 Test with VUI+ (main menu: no installation error; Pip-Boy; a Font=VUI text) and, harder, without it (the user's
 list has VUIE and VUI+ patches). Merge after chat/shaft.

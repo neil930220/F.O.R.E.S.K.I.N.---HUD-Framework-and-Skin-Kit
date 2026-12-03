@@ -1406,3 +1406,7 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - tools/no_vui/patch_dev.py: text patches on the dev files (Text.gek there is chat/ashcrow-fixes' version).
   UNTESTED: with VUI+ - no "installation error" on the main menu, Pip-Boy / inventory normal, Font=VUI unchanged;
   without VUI+ - FORESKIN starts, Font=VUI texts show in font 3. Does UIO accept "+" in a condition path?
+- 20:24 user: "look normal" - run after the patches (game start 20:2x), FORESKIN's own HUD file active again (MUX off,
+  file unhidden), VUI+ installed, Skin=None + SHAFT. So the bridge through UIO with the "#VUI+\settings.xml" condition
+  works (no VUI+ complaint) and the channels declared twice do no harm. NOT seen yet: a Font=VUI text (the None skin
+  has none - Vanilla skin), and everything without VUI+.
