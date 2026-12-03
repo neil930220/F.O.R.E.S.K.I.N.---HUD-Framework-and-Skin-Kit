@@ -1,0 +1,436 @@
+Begin Function {}
+
+	; HSF data layer part 2 - the game clock and the place you are in (every frame, no menu open).
+	; Clock: ClkHour ClkMin (24 h) ClkHour12 ClkPM ClkDay ClkMonth (1 to 12) ClkYear, texts ClkDate (19 OCT 2281) and
+	; ClkAmPm. Drums for a flip-book Icon (Frames=30): ClkRollH1 ClkRollH2 ClkRollM1 ClkRollM2 (24 h) and ClkRoll12H1
+	; ClkRoll12H2 (12 h) are frame numbers 0 to 29 of a wheel with N digits (H1 3, H2 10, M1 6, M2 10, 12H1 2 = blank / 1,
+	; 12H2 10): frame = position * 30 / N. A new minute rolls the wheels forward one step (23:59 -> 00:00 the long way
+	; round, as a counter does); on an arrival they spin up from 00:00, left to right.
+	; Place: an ARRIVAL is a load, entering an interior, coming out to (or into another) worldspace, walking into a
+	; named place of the map (a region with a map name - JohnnyGuitar's GetLocationName), or game time jumping more
+	; than 15 minutes at once (fast travel, wait, sleep). LocAge = seconds since the last arrival (999 = long ago).
+	; Texts: LocName (the place - the interior's name or the region's map name), LocArea (around it - outside: the
+	; worldspace, inside: the place you came in from), LocNameUp / LocAreaUp in capitals; LocHasArea 1 when LocArea is
+	; not empty. In the open wasteland LocName is the worldspace and LocArea is empty.
+	; Wheels: temporary AuxVars on the player (*HSFClkP position, *HSFClkR steps left, *HSFClkD delay, *HSFClkN size),
+	; index 0 H1, 1 H2, 2 M1, 3 M2, 4 12H1, 5 12H2. The peek key and the editor preview (every 6 s) spin them too.
+	Float fHSFNow
+	Float fHSFDt
+	Float fHSFGh
+	Float fHSFV
+	Float fHSFT
+	Float fHSFPos
+	Float fHSFRem
+	Float fHSFDel
+	Float fHSFN
+	Float fHSFSp
+	Float fHSFStep
+	Float fHSFPv
+	Float fHSFFr
+	Float fHSFDst
+	Int iHSFH
+	Int iHSFM
+	Int iHSF12
+	Int iHSFW
+	Int iHSFTg
+	Int iHSFOld
+	Int iHSFArr
+	Int iHSFSpin
+	Int iHSFAct
+	Int iHSFIn
+	Int iHSFDay
+	Int iHSFMon
+	Int iHSFYr
+	Int iHSFT0
+	Int iHSFT1
+	Int iHSFT2
+	Int iHSFT3
+	Int iHSFT4
+	Int iHSFT5
+	Ref rHSFCell
+	Ref rHSFOld
+	Ref rHSFWld
+	String_Var sHSFNm
+	String_Var sHSFAr
+	String_Var sHSFT
+	String_Var sHSFW
+	Array_Var aHSFMon
+
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFT := GetUIFloat "HUDMainMenu/_HSF+SysClkT"
+	SetUIFloat "HUDMainMenu/_HSF+SysClkT" fHSFNow
+	Let fHSFDt := (fHSFNow - fHSFT) / 1000
+	If fHSFDt < 0 || fHSFDt > 0.1
+		Let fHSFDt := 0.016
+	EndIf
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	Let iHSFArr := 0
+	Let iHSFSpin := 0
+
+	; ---- the wheels (again after a load: temporary AuxVars may be gone)
+	Let iHSFW := PlayerRef.AuxVarSize "*HSFClkN"
+	If iHSFW != 6
+		PlayerRef.AuxVarErase "*HSFClkN"
+		PlayerRef.AuxVarErase "*HSFClkP"
+		PlayerRef.AuxVarErase "*HSFClkR"
+		PlayerRef.AuxVarErase "*HSFClkD"
+		Let iHSFW := 0
+		While iHSFW < 6
+			PlayerRef.AuxVarSetFlt "*HSFClkP" 0 iHSFW
+			PlayerRef.AuxVarSetFlt "*HSFClkR" 0 iHSFW
+			PlayerRef.AuxVarSetFlt "*HSFClkD" 0 iHSFW
+			Let iHSFW += 1
+		Loop
+		PlayerRef.AuxVarSetFlt "*HSFClkN" 3 0
+		PlayerRef.AuxVarSetFlt "*HSFClkN" 10 1
+		PlayerRef.AuxVarSetFlt "*HSFClkN" 6 2
+		PlayerRef.AuxVarSetFlt "*HSFClkN" 10 3
+		PlayerRef.AuxVarSetFlt "*HSFClkN" 2 4
+		PlayerRef.AuxVarSetFlt "*HSFClkN" 10 5
+		Let fHSFV := 0 - 1
+		SetUIFloat "HUDMainMenu/_HSF+SysClkMod" fHSFV
+	EndIf
+
+	; ---- the clock
+	Set fHSFGh to GameHour
+	Let iHSFH := Floor fHSFGh
+	Let iHSFM := Floor ((fHSFGh - iHSFH) * 60)
+	If iHSFH > 23
+		Let iHSFH := 23
+	EndIf
+	If iHSFH < 0
+		Let iHSFH := 0
+	EndIf
+	If iHSFM > 59
+		Let iHSFM := 59
+	EndIf
+	If iHSFM < 0
+		Let iHSFM := 0
+	EndIf
+	Let iHSF12 := iHSFH % 12
+	If iHSF12 == 0
+		Let iHSF12 := 12
+	EndIf
+	Let iHSFT0 := Floor (iHSFH / 10)
+	Let iHSFT1 := iHSFH % 10
+	Let iHSFT2 := Floor (iHSFM / 10)
+	Let iHSFT3 := iHSFM % 10
+	Let iHSFT4 := Floor (iHSF12 / 10)
+	Let iHSFT5 := iHSF12 % 10
+	Let iHSFOld := GetUIFloat "HUDMainMenu/_HSF+SysClkMod"
+	Let iHSFTg := iHSFH * 60 + iHSFM
+	If iHSFTg != iHSFOld
+		SetUIFloat "HUDMainMenu/_HSF+SysClkMod" iHSFTg
+		SetUIFloat "HUDMainMenu/_HSF+ClkHour" iHSFH
+		SetUIFloat "HUDMainMenu/_HSF+ClkMin" iHSFM
+		SetUIFloat "HUDMainMenu/_HSF+ClkHour12" iHSF12
+		If iHSFH >= 12
+			SetUIFloat "HUDMainMenu/_HSF+ClkPM" 1
+			SetUIString "HUDMainMenu/_HSF+ClkAmPm" "PM"
+		Else
+			SetUIFloat "HUDMainMenu/_HSF+ClkPM" 0
+			SetUIString "HUDMainMenu/_HSF+ClkAmPm" "AM"
+		EndIf
+		Set iHSFDay to GameDay
+		Set iHSFMon to GameMonth
+		Set iHSFYr to GameYear
+		If iHSFMon < 0 || iHSFMon > 11
+			Let iHSFMon := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+ClkDay" iHSFDay
+		Let fHSFV := iHSFMon + 1
+		SetUIFloat "HUDMainMenu/_HSF+ClkMonth" fHSFV
+		SetUIFloat "HUDMainMenu/_HSF+ClkYear" iHSFYr
+		Let aHSFMon := Ar_List "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+		Let sHSFT := aHSFMon[iHSFMon]
+		If iHSFDay < 10
+			Let sHSFW := "0" + $iHSFDay + " " + sHSFT + " " + $iHSFYr
+		Else
+			Let sHSFW := $iHSFDay + " " + sHSFT + " " + $iHSFYr
+		EndIf
+		SetUIString "HUDMainMenu/_HSF+ClkDate" (sHSFW)
+		; every wheel rolls forward from where it is going to now to its new digit (on the first run: put it there)
+		Let iHSFW := 0
+		While iHSFW < 6
+			If iHSFW == 0
+				Let iHSFTg := iHSFT0
+			ElseIf iHSFW == 1
+				Let iHSFTg := iHSFT1
+			ElseIf iHSFW == 2
+				Let iHSFTg := iHSFT2
+			ElseIf iHSFW == 3
+				Let iHSFTg := iHSFT3
+			ElseIf iHSFW == 4
+				Let iHSFTg := iHSFT4
+			Else
+				Let iHSFTg := iHSFT5
+			EndIf
+			Let fHSFN := PlayerRef.AuxVarGetFlt "*HSFClkN" iHSFW
+			If iHSFOld < 0
+				; a tiny step left, so the animation below writes the frame and stops
+				PlayerRef.AuxVarSetFlt "*HSFClkP" iHSFTg iHSFW
+				PlayerRef.AuxVarSetFlt "*HSFClkR" 0.0005 iHSFW
+				PlayerRef.AuxVarSetFlt "*HSFClkD" 0 iHSFW
+			Else
+				Let fHSFPos := PlayerRef.AuxVarGetFlt "*HSFClkP" iHSFW
+				Let fHSFRem := PlayerRef.AuxVarGetFlt "*HSFClkR" iHSFW
+				Let fHSFDst := Floor (fHSFPos + fHSFRem + 0.5)
+				If fHSFN > 0
+					While fHSFDst >= fHSFN
+						Let fHSFDst -= fHSFN
+					Loop
+				EndIf
+				Let fHSFV := iHSFTg - fHSFDst
+				If fHSFV < 0
+					Let fHSFV += fHSFN
+				EndIf
+				If fHSFV > 0
+					Let fHSFRem += fHSFV
+					PlayerRef.AuxVarSetFlt "*HSFClkR" fHSFRem iHSFW
+				EndIf
+			EndIf
+			Let iHSFW += 1
+		Loop
+		SetUIFloat "HUDMainMenu/_HSF+SysClkAct" 1
+	EndIf
+
+	; ---- arrivals: a load
+	If GetGameLoaded
+		Let iHSFArr := 1
+	EndIf
+	; another cell: an interior, out of one, another worldspace, or a named place of the map
+	Let rHSFCell := Player.GetParentCell
+	Let rHSFOld := PlayerRef.AuxVarGetRef "*HSFLocCell"
+	If Eval (rHSFCell != rHSFOld)
+		PlayerRef.AuxVarSetRef "*HSFLocCell" rHSFCell
+		Let iHSFIn := Player.IsInInterior
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysLocIn"
+		SetUIFloat "HUDMainMenu/_HSF+SysLocIn" iHSFIn
+		If iHSFIn == 1
+			If iHSFArr == 0
+				Let iHSFArr := 2
+			EndIf
+		Else
+			Let sHSFNm := PlayerRef.GetLocationName
+			If Eval (Sv_Length sHSFNm) < 1
+				Let sHSFNm := " "
+			EndIf
+			Let sHSFT := GetUIString "HUDMainMenu/_HSF+SysLocExt"
+			SetUIString "HUDMainMenu/_HSF+SysLocExt" (sHSFNm)
+			If fHSFV != 0
+				If iHSFArr == 0
+					Let iHSFArr := 3
+				EndIf
+			EndIf
+			Let rHSFWld := Player.GetParentWorldspace
+			Let rHSFOld := PlayerRef.AuxVarGetRef "*HSFLocWld"
+			If Eval (rHSFWld != rHSFOld)
+				PlayerRef.AuxVarSetRef "*HSFLocWld" rHSFWld
+				Let sHSFW := Sv_Construct "%n" rHSFWld
+				If Eval (Sv_Find "<" sHSFW) == 0
+					Let sHSFW := " "
+				EndIf
+				SetUIString "HUDMainMenu/_HSF+SysLocWld" (sHSFW)
+				If iHSFArr == 0
+					Let iHSFArr := 3
+				EndIf
+			EndIf
+			If iHSFArr == 0
+				If Eval (sHSFNm != sHSFT)
+					Let sHSFW := GetUIString "HUDMainMenu/_HSF+SysLocWld"
+					If Eval (sHSFNm != sHSFW)
+						; a named place (not the open worldspace) - not again for the same name within a minute
+						Let sHSFT := GetUIString "HUDMainMenu/_HSF+SysLocShown"
+						Let fHSFT := GetUIFloat "HUDMainMenu/_HSF+SysLocT"
+						If Eval (sHSFNm != sHSFT)
+							Let iHSFArr := 4
+						ElseIf (fHSFNow - fHSFT) > 60000 || fHSFT > fHSFNow
+							Let iHSFArr := 4
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	; game time jumping (fast travel, wait, sleep): more than 15 game minutes at once
+	Set fHSFV to GameDaysPassed
+	Let fHSFT := GetUIFloat "HUDMainMenu/_HSF+SysClkGdp"
+	If fHSFV != fHSFT
+		SetUIFloat "HUDMainMenu/_HSF+SysClkGdp" fHSFV
+		If fHSFT > 0 && (fHSFV - fHSFT) > 0.0104
+			If iHSFArr == 0
+				Let iHSFArr := 5
+			EndIf
+		EndIf
+	EndIf
+
+	If iHSFArr > 0
+		Let iHSFSpin := 1
+		SetUIFloat "HUDMainMenu/_HSF+SysLocT" fHSFNow
+		SetUIFloat "HUDMainMenu/_HSF+LocAge" 0
+		Let sHSFNm := PlayerRef.GetLocationName
+		If Player.IsInInterior
+			Let sHSFAr := GetUIString "HUDMainMenu/_HSF+SysLocExt"
+			If Eval (Sv_Length sHSFAr) < 2
+				Let sHSFAr := GetUIString "HUDMainMenu/_HSF+SysLocWld"
+			EndIf
+		Else
+			Let rHSFWld := Player.GetParentWorldspace
+			Let sHSFAr := Sv_Construct "%n" rHSFWld
+		EndIf
+		If Eval (Sv_Find "<" sHSFAr) == 0
+			Let sHSFAr := " "
+		EndIf
+		If Eval (Sv_Length sHSFAr) < 2
+			Let sHSFAr := " "
+		EndIf
+		If Eval (Sv_Length sHSFNm) < 1
+			Let sHSFNm := sHSFAr
+			Let sHSFAr := " "
+		EndIf
+		If Eval (sHSFNm == sHSFAr)
+			Let sHSFAr := " "
+		EndIf
+		If Eval (Sv_Length sHSFNm) < 1
+			Let sHSFNm := " "
+		EndIf
+		SetUIString "HUDMainMenu/_HSF+LocName" (sHSFNm)
+		SetUIString "HUDMainMenu/_HSF+LocArea" (sHSFAr)
+		SetUIString "HUDMainMenu/_HSF+SysLocShown" (sHSFNm)
+		Let sHSFT := sv_ToUpper (sHSFNm)
+		SetUIString "HUDMainMenu/_HSF+LocNameUp" (sHSFT)
+		Let sHSFT := sv_ToUpper (sHSFAr)
+		SetUIString "HUDMainMenu/_HSF+LocAreaUp" (sHSFT)
+		If Eval (sHSFAr == " ")
+			SetUIFloat "HUDMainMenu/_HSF+LocHasArea" 0
+		Else
+			SetUIFloat "HUDMainMenu/_HSF+LocHasArea" 1
+		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: arrival %g (1 load 2 interior 3 outside 4 place 5 time jump): [%z] in [%z]" iHSFArr sHSFNm sHSFAr
+	Else
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+LocAge"
+		If fHSFV < 999
+			Let fHSFT := GetUIFloat "HUDMainMenu/_HSF+SysLocT"
+			Let fHSFV := (fHSFNow - fHSFT) / 1000
+			If fHSFV > 60 || fHSFV < 0
+				Let fHSFV := 999
+			EndIf
+			SetUIFloat "HUDMainMenu/_HSF+LocAge" fHSFV
+		EndIf
+	EndIf
+
+	; ---- the peek key going down, and the editor preview every 6 s, spin the wheels too
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysPeek"
+	Let fHSFT := GetUIFloat "HUDMainMenu/_HSF+SysClkPk"
+	If fHSFV != fHSFT
+		SetUIFloat "HUDMainMenu/_HSF+SysClkPk" fHSFV
+		If fHSFV == 1
+			Let iHSFSpin := 1
+		EndIf
+	EndIf
+	If fHSFPv == 1
+		Let fHSFT := GetUIFloat "HUDMainMenu/_HSF+SysClkSpin"
+		If (fHSFNow - fHSFT) > 6000 || fHSFT > fHSFNow
+			SetUIFloat "HUDMainMenu/_HSF+SysClkSpin" fHSFNow
+			Let iHSFSpin := 1
+		EndIf
+	EndIf
+
+	If iHSFSpin == 1
+		Let iHSFW := 0
+		While iHSFW < 6
+			If iHSFW == 0
+				Let iHSFTg := iHSFT0
+			ElseIf iHSFW == 1
+				Let iHSFTg := iHSFT1
+			ElseIf iHSFW == 2
+				Let iHSFTg := iHSFT2
+			ElseIf iHSFW == 3
+				Let iHSFTg := iHSFT3
+			ElseIf iHSFW == 4
+				Let iHSFTg := iHSFT4
+			Else
+				Let iHSFTg := iHSFT5
+			EndIf
+			Let fHSFN := PlayerRef.AuxVarGetFlt "*HSFClkN" iHSFW
+			Let fHSFRem := iHSFTg + fHSFN
+			Let fHSFDel := (iHSFW % 4) * 0.09
+			PlayerRef.AuxVarSetFlt "*HSFClkP" 0 iHSFW
+			PlayerRef.AuxVarSetFlt "*HSFClkR" fHSFRem iHSFW
+			PlayerRef.AuxVarSetFlt "*HSFClkD" fHSFDel iHSFW
+			Let iHSFW += 1
+		Loop
+		SetUIFloat "HUDMainMenu/_HSF+SysClkAct" 1
+	EndIf
+
+	; ---- the wheels turn: speed = steps left x 4.5 a second, at least 5 (one minute step about 0.2 s)
+	Let iHSFAct := GetUIFloat "HUDMainMenu/_HSF+SysClkAct"
+	If iHSFAct == 1
+		Let iHSFAct := 0
+		Let iHSFW := 0
+		While iHSFW < 6
+			Let fHSFRem := PlayerRef.AuxVarGetFlt "*HSFClkR" iHSFW
+			If fHSFRem > 0
+				Let iHSFAct := 1
+				Let fHSFDel := PlayerRef.AuxVarGetFlt "*HSFClkD" iHSFW
+				If fHSFDel > 0
+					Let fHSFDel -= fHSFDt
+					PlayerRef.AuxVarSetFlt "*HSFClkD" fHSFDel iHSFW
+				Else
+					Let fHSFPos := PlayerRef.AuxVarGetFlt "*HSFClkP" iHSFW
+					Let fHSFN := PlayerRef.AuxVarGetFlt "*HSFClkN" iHSFW
+					Let fHSFSp := fHSFRem * 4.5
+					If fHSFSp < 5
+						Let fHSFSp := 5
+					EndIf
+					Let fHSFStep := fHSFSp * fHSFDt
+					If fHSFStep > fHSFRem
+						Let fHSFStep := fHSFRem
+					EndIf
+					Let fHSFRem -= fHSFStep
+					Let fHSFPos += fHSFStep
+					If fHSFRem < 0.001
+						Let fHSFRem := 0
+						Let fHSFPos := Floor (fHSFPos + 0.5)
+					EndIf
+					If fHSFN > 0
+						While fHSFPos >= fHSFN
+							Let fHSFPos -= fHSFN
+						Loop
+					EndIf
+					PlayerRef.AuxVarSetFlt "*HSFClkP" fHSFPos iHSFW
+					PlayerRef.AuxVarSetFlt "*HSFClkR" fHSFRem iHSFW
+					Let fHSFFr := 0
+					If fHSFN > 0
+						Let fHSFFr := Floor (fHSFPos * 30 / fHSFN + 0.001)
+					EndIf
+					If fHSFFr > 29 || fHSFFr < 0
+						Let fHSFFr := 0
+					EndIf
+					If iHSFW == 0
+						SetUIFloat "HUDMainMenu/_HSF+ClkRollH1" fHSFFr
+					ElseIf iHSFW == 1
+						SetUIFloat "HUDMainMenu/_HSF+ClkRollH2" fHSFFr
+					ElseIf iHSFW == 2
+						SetUIFloat "HUDMainMenu/_HSF+ClkRollM1" fHSFFr
+					ElseIf iHSFW == 3
+						SetUIFloat "HUDMainMenu/_HSF+ClkRollM2" fHSFFr
+					ElseIf iHSFW == 4
+						SetUIFloat "HUDMainMenu/_HSF+ClkRoll12H1" fHSFFr
+					Else
+						SetUIFloat "HUDMainMenu/_HSF+ClkRoll12H2" fHSFFr
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFW += 1
+		Loop
+		If iHSFAct == 0
+			SetUIFloat "HUDMainMenu/_HSF+SysClkAct" 0
+		EndIf
+	EndIf
+	Sv_Destruct sHSFNm, sHSFAr, sHSFT, sHSFW
+
+End

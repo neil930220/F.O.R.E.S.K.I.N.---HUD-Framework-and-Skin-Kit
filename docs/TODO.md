@@ -25,6 +25,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `chat/foreign-hud` | TESTED OK by the user 2026-12-03 00:09 (B42 Inspect text moved in game), NOT merged (fast-forward of main: user's terminal) - [Foreign.<name>]: move / hide other mods' HUD parts (B42 Inspect ...), Foreign.gek + ForeignTick.gek, Loader call, editor page "Other mods' HUD" (DLL ec37e499d6d542d7), Skin Guide section 11 (old 11-13 -> 12-14). Changelog line for the next release: "New: move or hide HUD parts that other mods add ([Foreign.<name>], editor page Other mods' HUD) - e.g. B42 Inspect's text." |
 | `chat/ashcrow-fixes` | TESTED OK by the user 2026-12-03 19:15 (ammo name; hide rules seen with it), NOT merged - three bugs from Ashcrow22's Nexus post (2026-12-02): white box as weapon icon while unarmed (EFT Immersive=0), editor cursor gone over the editor window below 1440p, ammo name only in the editor. Editor DLL 7297392dab35b991 (main source + cursor line). See the section below. Changelog line: "Fixed: white box as weapon icon with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo." For the release after 1.1.0 (1.1.0 is uploaded without them) |
 | `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
+| `chat/location-clock` | 2026-12-03, NOT tested in game - EFT skin location + clock panel (top right, on arrival, drum digits) and the framework's clock / place channels (DxClock.gek). See the section below |
 | older `chat/*` | merged |
 
 The dev mods hold chat/prompt-types + the sneak-gauge / eft-needs patches (see `HSF_dev_attic/DEPLOYED.txt`). Do not run
@@ -322,6 +323,19 @@ Test with VUI+ (main menu: no installation error; Pip-Boy; a Font=VUI text) and,
 list has VUIE and VUI+ patches). chat/shaft is in main (2026-12-03 21:1x) and main is merged in here (ef05fef):
 this branch can be fast-forwarded into main. Run without VUI+ 21:17 (profile M: VUI+, VUIE and the VUI+ patches
 all off): "it work", log: skin Vanilla loaded - 33 widgets, 0 skipped, addon SHAFT_VaultBoy 5 widgets, own HUD file.
+
+## Location + clock panel (chat/location-clock, 2026-12-03: built, NOT RUN yet)
+Framework: DxClock.gek (new data part) - Clk* (time, date, AM/PM, drum frames ClkRoll*), Loc* (LocName, LocArea, ..Up,
+LocHasArea, LocAge = seconds since an arrival), Text.gek knows the new text channels, Skin Guide 6 / 12, README "next".
+EFT skin: top-right panel (brush, "21:34 | 19 OCT 2281", line, area, place), [Stock.Location] Hide=1, textures from
+tools/location_clock/make_tex.py. Dev deploy: tools/location_clock/patch_dev.py (+ --skin with the game closed).
+To check in game:
+- [ ] FORESKIN.log: "data part DxClock started", "skin EFT loaded" with no skipped Loc* widgets, "data: arrival 1 ..."
+- [ ] the panel on load, entering / leaving a building, walking into Goodsprings, fast travel, wait, sleep; fades out
+- [ ] drums spin up from 00:00 and settle on the game time; one step per game minute; 23:59 -> 00:00
+- [ ] names: interior name + the place outside; open wasteland = worldspace only (title moves up); TTW Capital Wasteland
+- [ ] peek key spins the clock; editor: panel shown, spins every 6 s, widgets draggable; gap between clock and date
+Ideas: a clock addon for other skins (12 h variant with --d2); HideOn=Combat for the panel if it gets in the way.
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;

@@ -104,8 +104,8 @@ Text
   Color=, Shadow= (pixels).
   Besides number channels, these text sources work in {}: AmmoName, EnemyName, SneakText, XPGain,
   XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel, TgtName, TgtAction, TgtKey, TgtLockText,
-  TgtPrmName. AmmoName is the name of the ammo in the weapon (FORESKIN reads it itself; the game's own
-  label is only filled for a second ammo type).
+  TgtPrmName, ClkDate, ClkAmPm, LocName, LocArea, LocNameUp, LocAreaUp. AmmoName is the name of the ammo in
+  the weapon (FORESKIN reads it itself; the game's own label is only filled for a second ammo type).
   Numbers show without decimals; {Channel:N} shows N decimals (1 to 3), e.g. WG {TgtWeight:1}.
 
 Icon - a picture
@@ -126,6 +126,11 @@ Icon - a picture
     Texture=posture\body_#.dds
     Frames=9
     Frame=PostureAnim * 4
+  A rolling clock: one flip-book per digit, Frames=30, Frame=ClkRollM2 (and ClkRollM1, ClkRollH2, ClkRollH1,
+  ClkRoll12H1, ClkRoll12H2 - section 12). Each is a drum of N digits whose frame f shows it at f / (30 / N) digits:
+  10 digits (0-9) = 3 frames a digit, minute tens 6 (0-5) = 5, 24 h hour tens 3 (0-2) = 10, 12 h hour tens 2
+  (blank, 1) = 15. Frame 0 shows digit 0 in the middle; later frames roll it up and the next digit in from below.
+  Example: the Escape From Tarkov Hud skin's clock\d10_#.dds, d6_#, d3_# (white digits, 44 x 96, any font works).
   Weapon pictures are 252 x 96 (a Size of that shape fits them), white, muzzle to the left. Which one is shown:
     1. textures\FORESKIN\Weapon\Right\<EditorID>.dds  - FORESKIN ships one for every weapon of the game and its DLC
                                                       (Tale of Two Wastelands weapons: the optional TTW Weapon Icons file)
@@ -324,6 +329,19 @@ Explosive    ExplIsActive ExplScreenX ExplScreenY
 XP           XPIsActive XPAlpha XPRatio XPLevelUpActive
 Compass      PlayerHeading (degrees)
 Colour       HudR HudG HudB (the game's HUD colour)
+Clock        the game's time: ClkHour ClkMin (24 h) ClkHour12 ClkPM (1 after noon) ClkDay ClkMonth (1 to 12) ClkYear
+             texts: ClkDate (19 OCT 2281) ClkAmPm (AM / PM)
+             rolling digits for a flip-book Icon (Frames=30, section 6), frame numbers 0 to 29: ClkRollH1 ClkRollH2
+             ClkRollM1 ClkRollM2 (24 h: hour tens 0-2, hour ones, minute tens 0-5, minute ones), ClkRoll12H1 (blank / 1)
+             ClkRoll12H2 (12 h). A new minute rolls them one step; on an arrival (below), with the peek key and in
+             the editor (every 6 s) they spin up from 00:00, left to right.
+Place        LocAge (seconds since the last ARRIVAL - a load, going into or out of a building, another worldspace,
+             walking into a named place of the map, fast travel, waiting or sleeping; 999 after a minute)
+             - e.g. ShowWhen=LocAge < 7 with a FadeOut for a panel that comes and goes. LocHasArea (1 when LocArea
+             has text). Texts: LocName (the place: the building's name, the map's name for where you are outside -
+             the worldspace in the open wasteland), LocArea (around it: the worldspace outside, the place you came
+             in from inside; empty in the open wasteland), LocNameUp / LocAreaUp the same in capitals. Needs
+             JohnnyGuitar NVSE's GetLocationName.
 Changes      HPRecent APRecent AmmoRecent RadRecent (seconds since the value last changed)
 Crosshair    what the game's prompt is about (0 while there is no prompt):
              TgtOn  TgtKind (1 item, 2 container, 3 door, 4 terminal, 5 person or creature, 6 other)

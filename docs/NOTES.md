@@ -1468,3 +1468,44 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - Engine AmmoTypeLabel string: filled only while a non-first ammo type is loaded (it is how the vanilla HUD shows "special
   ammo"); FORESKIN now names the ammo itself (DxAmmo.gek, full name via %n).
 - Build check: main's editor source rebuilt in the cloud gave the deployed ec37e499d6d542d7 except the 2-byte PE time stamp.
+
+## 2026-12-03 chat/location-clock (EFT skin: location + clock panel, framework clock / place channels)
+- User asked (with two reference pictures: a top-right "time | temperature / line / region / town" panel on a dark brush
+  stroke, and a big "21 JUNE PM 6 04" date-time): the location HUD of the EFT skin as time + location, background,
+  white line, the time animated like a mechanical number clock. Chose (AskUserQuestion): shown for a few seconds on
+  ARRIVAL; 24 h for the EFT skin (framework offers 12 h too); drum (odometer) digits; layout "21:34 | 19 OCT 2281 /
+  line / MOJAVE WASTELAND / GOODSPRINGS", right-aligned, top right. FNV has no temperature: the date took its place.
+- Vanilla Region_Location only shows the worldspace name ("Mojave Wasteland") after leaving an interior (Nexus forum
+  topic 7602554, and Nexus mod 92143 "regional UI" says the same) - useless as a trigger, so FORESKIN finds arrivals
+  itself and the EFT skin hides the stock text ([Stock.Location] Hide=1).
+- JohnnyGuitar GetLocationName (source fn_gameplay.cpp): caller's cell is interior -> the cell's full name; else
+  TESWorldSpace::GetMapNameForLocation(ref position) = the region map name the Pip-Boy shows (falls back to the
+  worldspace). Call it on PlayerRef. %n of a form without a name gives "<no name>", of null "<NULL>" (xNVSE
+  GetFullName) - DxClock treats a leading "<" as empty. sv_ToUpper returns a new string. GetGameLoaded is per
+  calling script refID (works for the CompileScript'ed part). JIP AuxVar index arg: idx == size appends, so the
+  wheel arrays are built 0..5 in order; '*' = temporary.
+- DxClock.gek (new data part, every frame): clock channels, drum frames, place texts, LocAge. Arrivals: 1 load
+  (GetGameLoaded), 2 into an interior, 3 out of one / another worldspace, 4 a named map place in the same worldspace
+  (GetLocationName changed on an exterior cell change and is not the worldspace name; the same name again only after
+  60 s - stops border flicker), 5 GameDaysPassed jumping > 0.0104 days (15 game min: fast travel, wait, sleep). Each
+  arrival logs "data: arrival N (...): [name] in [area]" to FORESKIN.log. LocArea inside = the last exterior map name
+  (the place you came in from), else the last worldspace name.
+- Drums: six wheels (H1 3 digits, H2 10, M1 6, M2 10, 12H1 2 = blank/1, 12H2 10) as temp AuxVar arrays on the player
+  (*HSFClkP pos, R steps left, D delay, N size). New minute: R += forward steps to the new digit (23:59 -> 00:00:
+  H1 2->0 is one step on a 3-wheel, H2 3->0 is 7 steps). Arrival / peek key down / editor preview every 6 s: P=0,
+  R = digit + N (spin up from 00:00), delay (w % 4) * 0.09 s. Speed = max(5, 4.5 * R) steps/s; frame = floor(P*30/N).
+  Only runs the wheel loop while SysClkAct is 1.
+- Pictures: tools/location_clock/make_tex.py (numpy + PIL + fontTools, runs in the sandbox; finds ../Bender upwards):
+  clock/d10_#, d6_#, d3_# (30 frames each, 44 x 96, Bender Bold cap 48 px on a cylinder - window fades at top/bottom),
+  --d2 for the 12 h tens; loc/brush.dds (1024 x 256 dry-brush stroke, frayed left), loc/line.dds (1024 x 4, fades in
+  from the left). --preview / --gif draw a rough panel (the cloud preview looked right: spin GIF checked).
+- EFT skin: 11 widgets (LocPanel rect TopRight -48,44 ShowWhen LocAge < 7 FadeIn 0.6 FadeOut 1.5; LocBrush, LocDate
+  "| {ClkDate}" font 27 size 20, LocH1/H2/M1/M2 drums 22x48 at X -242/-222/-190/-170 Y -13, LocColon, LocLine 470x2,
+  LocSub {LocAreaUp} font 28 size 15, LocTitle {LocNameUp} font 28 size 40, Y = 20 * LocHasArea + 42). 64 -> 75 widgets.
+  The date width is an estimate (Bender at Size 20 about 155-165 px): the gap clock-date may need a drag.
+- Deploy: tools/location_clock/patch_dev.py patches the dev files in place (dev holds chat/float-prompt's DataStart,
+  Text.gek, Channels.xml), copies DxClock.gek and the EFT textures; --skin adds the block to the dev EFT skin.ini
+  (game closed only).
+- UNTESTED in game: everything. Risks: GameDaysPassed float precision in a UI trait (float32: ~1 s game time at day
+  ~150 - fine for 15 min), GetGameLoaded inside a main-loop callback UDF, the Text "|" in "| {ClkDate}", flip-books of
+  30 frames x 4 (120 image tiles), JG GetLocationName in exteriors without a map region.

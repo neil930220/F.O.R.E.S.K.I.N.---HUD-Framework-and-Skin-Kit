@@ -21,7 +21,7 @@ Everything can be moved and recoloured in the editor; your changes are saved in 
 FILES
 -----
   Data\Config\FORESKIN\Skins\EFT\skin.ini
-  Data\Textures\FORESKIN\Skins\EFT\  (radiation icon, overlay shade)
+  Data\Textures\FORESKIN\Skins\EFT\  (radiation icon, overlay shade, clock drums, brush stroke ...)
   Data\Textures\Fonts\FORESKIN_Bender*  (the Bender font, Regular and Bold, as game fonts)
   Data\NVSE\plugins\xfonts\FORESKIN_EFT.txt  (loads them as fonts 27 and 28; needs xNVSE)
   Data\FORESKIN_EFT_Fonts_OFL.txt  (the font licence)
@@ -52,6 +52,11 @@ CHANGES
 next
 - New: the Bender font (the one Tarkov uses) for every text of the skin, as game fonts 27 (Bender) and
   28 (Bender Bold: ammo count, level-up). A mod that uses font slots 27 / 28 itself would clash.
+- New: location and clock panel in the top right, for a few seconds after you arrive somewhere (a load,
+  going into or out of a building, walking into a named place, fast travel, waiting or sleeping): the game
+  time as a mechanical clock whose digit drums spin up and roll each minute, the date, the area and the
+  place's name on a dark brush stroke. The game's own location text is hidden. Needs FORESKIN with the clock
+  channels (next FORESKIN release).
 
 1.1.0
 - New: sneak gauge in the EFT look - a vertical scale with a sliding marker that shows how close the next

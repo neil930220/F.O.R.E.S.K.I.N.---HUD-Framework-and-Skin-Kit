@@ -81,6 +81,40 @@
 <_HSF+Posture> 0 </_HSF+Posture>
 <_HSF+PostureAnim> 0 </_HSF+PostureAnim>
 <_HSF+SysPosT> 0 </_HSF+SysPosT>
+<!-- the game clock and the place (DxClock.gek): clock numbers, drum frames (0 to 29) for Frames=30 flip-books, texts;
+     LocAge = seconds since the last arrival (999 = none for a minute); Sys* = its own state -->
+<_HSF+ClkHour> 0 </_HSF+ClkHour>
+<_HSF+ClkMin> 0 </_HSF+ClkMin>
+<_HSF+ClkHour12> 12 </_HSF+ClkHour12>
+<_HSF+ClkPM> 0 </_HSF+ClkPM>
+<_HSF+ClkDay> 1 </_HSF+ClkDay>
+<_HSF+ClkMonth> 1 </_HSF+ClkMonth>
+<_HSF+ClkYear> 2281 </_HSF+ClkYear>
+<_HSF+ClkRollH1> 0 </_HSF+ClkRollH1>
+<_HSF+ClkRollH2> 0 </_HSF+ClkRollH2>
+<_HSF+ClkRollM1> 0 </_HSF+ClkRollM1>
+<_HSF+ClkRollM2> 0 </_HSF+ClkRollM2>
+<_HSF+ClkRoll12H1> 0 </_HSF+ClkRoll12H1>
+<_HSF+ClkRoll12H2> 0 </_HSF+ClkRoll12H2>
+<_HSF+ClkDate>-</_HSF+ClkDate>
+<_HSF+ClkAmPm>-</_HSF+ClkAmPm>
+<_HSF+LocAge> 999 </_HSF+LocAge>
+<_HSF+LocHasArea> 0 </_HSF+LocHasArea>
+<_HSF+LocName>-</_HSF+LocName>
+<_HSF+LocArea>-</_HSF+LocArea>
+<_HSF+LocNameUp>-</_HSF+LocNameUp>
+<_HSF+LocAreaUp>-</_HSF+LocAreaUp>
+<_HSF+SysClkT> 0 </_HSF+SysClkT>
+<_HSF+SysClkMod> -1 </_HSF+SysClkMod>
+<_HSF+SysClkAct> 0 </_HSF+SysClkAct>
+<_HSF+SysClkGdp> 0 </_HSF+SysClkGdp>
+<_HSF+SysClkPk> 0 </_HSF+SysClkPk>
+<_HSF+SysClkSpin> 0 </_HSF+SysClkSpin>
+<_HSF+SysLocT> 0 </_HSF+SysLocT>
+<_HSF+SysLocIn> -1 </_HSF+SysLocIn>
+<_HSF+SysLocExt>-</_HSF+SysLocExt>
+<_HSF+SysLocWld>-</_HSF+SysLocWld>
+<_HSF+SysLocShown>-</_HSF+SysLocShown>
 <_HSF+SysSnkOn> 0 </_HSF+SysSnkOn>
 <_HSF+SysSnkT> 0 </_HSF+SysSnkT>
 <_HSF+SysTgtSig> -1 </_HSF+SysTgtSig>

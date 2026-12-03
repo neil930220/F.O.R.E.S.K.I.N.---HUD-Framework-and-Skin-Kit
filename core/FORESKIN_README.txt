@@ -142,6 +142,12 @@ CREDITS
 
 CHANGES
 -------
+next
+- New: clock and place channels for skins. The game time (ClkHour, ClkMin, ClkDate ...), rolling-digit drums
+  for a mechanical clock (ClkRoll*, flip-books of 30 frames), the place you are in (LocName, LocArea, in
+  capitals LocNameUp / LocAreaUp) and LocAge, the seconds since you arrived somewhere (a load, a building,
+  another worldspace, a named place of the map, fast travel, waiting or sleeping). Skin Guide sections 6 / 12.
+
 1.1.0
 - New: prompt types. FORESKIN tells what the crosshair is on (item, container, door, load door, terminal,
   person, merchant, corpse, creature, water, book, bed, workbenches, radio, casino ...) and a skin can lay
