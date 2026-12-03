@@ -272,6 +272,11 @@ The user's other sheet (stance_out) is Vault Boy: not made into pictures by the 
 known characters). This is NOT a project rule: the Condition Boy rule in CLAUDE.md is about another author's mod, and
 the user says Vault Boy art can be uploaded (his Player Limb HUD page has a "Vault Boy Style" file).
 
+## S.H.A.F.T. Vault Boy (chat/shaft, 2026-12-03: config only, NOT RUN)
+shaft_vaultboy/ = addon SHAFT_VaultBoy ([ShaftVB*], 152x152, BaseHeight 1440), README, in patch_dev / package /
+deploy lists. Pictures: made by the user with make_tex_clean.py from stance_out (304x304 BC2), copied by him into
+shaft_vaultboy/textures/FORESKIN/Addons/SHAFT_VaultBoy/ - not by the assistant. Same checks as Operator.
+
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
   snap to the thirds / quarters guide lines.

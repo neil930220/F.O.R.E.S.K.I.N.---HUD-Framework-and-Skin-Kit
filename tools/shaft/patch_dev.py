@@ -21,7 +21,8 @@ CORE = os.path.join(GAME, 'mods', 'FORESKIN (dev)')
 EFT = os.path.join(GAME, 'mods', 'FORESKIN - EFT (dev)')
 # the addons: repo folder -> dev mod
 ADDONS = [('shaft', os.path.join(GAME, 'mods', 'FORESKIN - SHAFT (dev)'), 'SHAFT'),
-          ('shaft_operator', os.path.join(GAME, 'mods', 'FORESKIN - SHAFT Operator (dev)'), 'SHAFT Operator')]
+          ('shaft_operator', os.path.join(GAME, 'mods', 'FORESKIN - SHAFT Operator (dev)'), 'SHAFT Operator'),
+          ('shaft_vaultboy', os.path.join(GAME, 'mods', 'FORESKIN - SHAFT Vault Boy (dev)'), 'SHAFT Vault Boy')]
 ATTIC = os.path.join(BASE, 'HSF_dev_attic')
 STAMP = time.strftime('%Y%m%d-%H%M%S')
 BAK = os.path.join(ATTIC, 'incoming', 'bak_shaft_' + STAMP)
