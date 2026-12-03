@@ -257,7 +257,7 @@ Next: 1. those checks. 2. how players get overlay mode: load order text, or the 
 nexus/SHAFT_nexus_page.txt, screenshots, HSF_EDITOR_VERSION. 4. merge into main (user: git merge --ff-only chat/shaft
 after main is merged in here - chat/ashcrow-fixes touches the same DLL line).
 
-## S.H.A.F.T. Operator (chat/shaft, 2026-12-03: built, dev mod made, NOT RUN yet)
+## S.H.A.F.T. Operator (chat/shaft, 2026-12-03: SEEN WORKING in the user's screenshots 21:09 - stand, crouch, colours)
 A second figure addon from the user's own sheet (stance_out1: anime-style operator, headset = helmet layer, jacket =
 armour layer): shaft_operator/ -> Data/Config/FORESKIN/Addons/SHAFT_Operator/addon.ini ([ShaftOp*], 228x152) +
 36 pictures, made by tools/shaft/make_tex_clean.py from tools/shaft/operator/*.png. Dev mod "FORESKIN - SHAFT
@@ -277,14 +277,14 @@ shaft_vaultboy/ = addon SHAFT_VaultBoy ([ShaftVB*], 152x152, BaseHeight 1440), R
 deploy lists. Pictures: made by the user with make_tex_clean.py from stance_out (304x304 BC2), copied by him into
 shaft_vaultboy/textures/FORESKIN/Addons/SHAFT_VaultBoy/ - not by the assistant. Same checks as Operator.
 
-## FOMOD: "Full" / "Circumcised" install (chat/shaft, 2026-12-03: built, NOT INSTALLED through a mod manager yet)
+## FOMOD: "Full" / "Circumcised" install (chat/shaft, 2026-12-03: TESTED OK by the user in MO2, 21:09)
 Answer to "how do players get overlay mode": FORESKIN-<v>.zip is now a FOMOD (tools/package.py pack_fomod). One
 question: "Full F.O.R.E.S.K.I.N." (00 Core + 01 HUD = as before) or "Circumcised (addons only - keep your HUD)"
 (00 Core only: no menus/main/hud_main_menu.xml -> no HSF_Root -> overlay mode by itself). Name by the user.
 No script / DLL change; the repo layout and the dev mod are unchanged (the split happens when packing).
-Test zip: release/fomod-test/FORESKIN-1.2.0-test.zip. To check: MO2's installer shows the two choices and installs
-the right files (Vortex not available here); "Circumcised" with NO other HUD mod (the game's / VUI+'s HUD) - only
-MUX's HUD was tested in overlay mode so far; the editor in overlay mode.
+Test zip: release/fomod-test/FORESKIN-1.2.0-test.zip. User 21:09: "FOMOD work" + screenshots of the Operator figure
+on two other HUDs (one of them the vanilla-style HUD), standing and crouching, headset coloured by condition.
+Still to check: Vortex (not available here); the editor in overlay mode.
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
