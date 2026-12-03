@@ -1,37 +1,114 @@
-NAME
+=== NEXUS PAGE FOR S.H.A.F.T. (new page - paste the parts into the matching Nexus fields) ===
+One page, three main files (one per figure). Create this page FIRST: its address goes into the FORESKIN and EFT
+pages (LINK-TO-SHAFT there).
+
+--- Mod name ---
 S.H.A.F.T. - Stance, Helmet and Armor Field Tracker (F.O.R.E.S.K.I.N. addon)
 
-SHORT DESCRIPTION
-An Escape from Tarkov style soldier figure for your HUD: it stands, crouches and goes prone with you, and its
-helmet and armour show the condition of your gear. An addon for F.O.R.E.S.K.I.N. - works with every skin.
+--- Brief overview (summary, 350 characters max) ---
+An Escape from Tarkov style posture figure for your HUD: it stands, crouches and goes prone with you, and its helmet and armour show the condition of your gear. Three figures: Tarkov soldier, anime Operator, Vault Boy. An addon for F.O.R.E.S.K.I.N. - on any skin, or on top of the HUD mod you already use.
 
-DESCRIPTION (BBCode)
-[center][size=5][b]S.H.A.F.T.[/b][/size]
-[i]Stance, Helmet & Armor Field Tracker[/i]
+--- Category ---
+User Interfaces
+
+--- Requirements (Nexus requirement fields) ---
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework  (100740)   note: "1.2.0 or newer, and its requirements"
+           Enhanced Movement               (85459)    note: "optional - for the prone pose"
+
+--- AI disclosure (asked in the upload form) ---
+Fits Nexus's "AI-Generated Content" (the figures are AI-made in-game assets). Your call - the facts:
+Explanation:  The three figures were generated with Google Gemini as 3x3 frame sheets, then cleaned up and cut into frames with my own scripts. The addon files and FORESKIN's code behind them were written with an AI coding assistant (Claude).
+
+--- Permissions (Nexus permission settings, 2026 layout) ---
+Re-upload:                              Allowed with credit
+Conversion (other games):               Allowed with credit
+Modification:                           Allowed with credit
+Asset use:                              Allowed with credit
+Earning donation points (using assets): Allowed
+Monetisation (third-party):             Not allowed
+AI Modification & Training:             (your call - the default is Ask me)
+Forks/Parallel versions:                Allowed with credit
+Author notes:   Change it, make your own figure from it, share it. Credit ImBald if you upload it. Vault Boy is Bethesda's character.
+
+--- Credits (Nexus Credits field) ---
+Inspired by the posture figure of Escape from Tarkov (Battlestate Games) - not affiliated, no assets from that game. Vault Boy is a character of Bethesda Softworks. The prone pose comes from Enhanced Movement. Figures generated with Google Gemini and cleaned up by ImBald.
+
+--- Description (BBCode) ---
+[center][size=6][b]S.H.A.F.T.[/b][/size]
+[size=3]Stance, Helmet & Armor Field Tracker[/size]
+[i]an addon for [url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url][/i]
 
 [b]Your S.H.A.F.T. must be covered by F.O.R.E.S.K.I.N. - without it, it won't work, and it will hurt.[/b][/center]
+
+[line]
+A small figure in the corner of your HUD, the way Escape from Tarkov shows your posture. It does what you do, and it wears what you wear.
 
 [size=4][b]What it does[/b][/size]
 [list]
 [*][b]Stance[/b] - the figure stands, crouches and goes prone with you, animated in between.
 [*][b]Helmet and armour[/b] - coloured by the condition of what you wear: bone = good, amber = worn, red = about to break. A piece you do not wear is not drawn.
-[*][b]Any skin[/b] - it is an addon, not a skin: it shows on top of the FORESKIN skin you use (Vanilla or someone else's) and takes that skin's colours where they have the same names. The [url=LINK-TO-EFT-SKIN]Escape From Tarkov Hud[/url] skin has this figure built in already - you do not need S.H.A.F.T. with it.
+[*][b]Any skin, any HUD[/b] - it is an addon, not a skin: it shows on top of the FORESKIN skin you use (Vanilla or another), or on top of a HUD that is not FORESKIN's at all (see below). It takes the skin's colours where they have the same names.
 [/list]
+
+[size=4][b]Pick your figure[/b][/size]
+Three main files - download [b]one[/b]:
+[list]
+[*][b]S.H.A.F.T.[/b] - the Tarkov soldier: dark body, white outline, hatching.
+[*][b]S.H.A.F.T. Operator[/b] - an anime-style operator with a headset, a jacket, a pack and an SMG. The headset shows your headgear, the jacket your body armour.
+[*][b]S.H.A.F.T. Vault Boy[/b] - the Pip-Boy mascot himself, helmet and armour on.
+[/list]
+Every installed figure is drawn. Installed two? Switch one off: [b][Addons][/b] [i]name[/i]=0 in Data\Config\FORESKIN\FORESKIN.ini (SHAFT, SHAFT_Operator, SHAFT_VaultBoy) - or uninstall it.
+
+The [url=https://www.nexusmods.com/newvegas/mods/100741]Escape From Tarkov Hud[/url] skin has the Tarkov soldier built in - you do not need S.H.A.F.T. with it (installed anyway, it is not loaded there, so nothing shows twice). For the Operator or Vault Boy on that skin, switch the skin's own figure off in the editor ([Posture], Enabled).
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=LINK-TO-FORESKIN]F.O.R.E.S.K.I.N.[/url] with addon support (VERSION-TO-FILL or newer)
-[*][url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] for the prone pose (without it: standing and crouching only)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.2.0 or newer and its requirements
+[*]Optional: [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] for the prone pose (without it: standing and crouching)
 [/list]
 
 [size=4][b]With another HUD mod[/b][/size]
-You do not have to use a FORESKIN skin. In FORESKIN's installer pick [b]Circumcised (addons only - keep your HUD)[/b]: your HUD stays what it is (the game's, Vanilla UI Plus's, another HUD mod's) and FORESKIN only puts S.H.A.F.T. on top of it. Needs [url=https://www.nexusmods.com/newvegas/mods/57174]UIO[/url].
+You do not have to use a FORESKIN skin. In FORESKIN's installer pick [b]Circumcised (addons only - keep your HUD)[/b]: your HUD stays what it is (the game's, Vanilla UI Plus's, another HUD mod's) and FORESKIN only puts S.H.A.F.T. on top of it. No load order to think about. Needs [url=https://www.nexusmods.com/newvegas/mods/57174]UIO[/url], which FORESKIN needs anyway.
 
 [size=4][b]Install[/b][/size]
-Mod manager, start the game. Place, size and colours: Data\Config\FORESKIN\Addons\SHAFT\addon.ini (see the README). Off without uninstalling: [Addons] SHAFT=0 in FORESKIN.ini.
+Mod manager, start the game - nothing to switch on.
+[list]
+[*][b]Move it:[/b] open FORESKIN's editor (Shift + F11) - the figure is listed under "Addon SHAFT" - and drag it. Or Anchor / X / Y in its addon.ini.
+[*][b]Resize it:[/b] BaseHeight in its addon.ini (720 = twice as big, 2160 = two thirds).
+[*][b]Switch it off[/b] without uninstalling: [Addons] SHAFT=0 in FORESKIN.ini.
+[/list]
+Its addon.ini is Data\Config\FORESKIN\Addons\SHAFT\addon.ini (SHAFT_Operator, SHAFT_VaultBoy for the others) - see the README in the download.
 
-[size=4][b]Make your own addon[/b][/size]
-An addon is an addon.ini plus pictures - FORESKIN_Skin_Guide.txt, section 15. This one is the example.
+[size=4][b]Make your own figure[/b][/size]
+A figure is an addon.ini plus pictures: four flip-books of 9 frames (body, outline, helmet, armour). FORESKIN_Skin_Guide.txt, section 15, describes addons; S.H.A.F.T. is the example. Share yours freely.
 
-CHANGELOG
-1.0 - first release
+[size=4][b]Credits[/b][/size]
+[list]
+[*]Inspired by the posture figure of Escape from Tarkov (Battlestate Games). Not affiliated; no assets from that game are used.
+[*]Vault Boy is a character of Bethesda Softworks.
+[*]The prone pose is read from [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url].
+[*]The figures were generated with Google Gemini and cleaned up by hand.
+[/list]
+
+--- Files tab: 1.0 uploads (three MAIN files) ---
+Main file 1
+  Name:        S.H.A.F.T. - Tarkov soldier
+  Version:     1.0
+  File:        FORESKIN-SHAFT-1.0.zip
+  Description: The Tarkov-style soldier figure. Needs F.O.R.E.S.K.I.N. 1.2.0. Pick one figure - every installed one is drawn.
+Main file 2
+  Name:        S.H.A.F.T. Operator
+  Version:     1.0
+  File:        FORESKIN-SHAFT-Operator-1.0.zip
+  Description: An anime-style operator figure (headset = headgear, jacket = body armour). Needs F.O.R.E.S.K.I.N. 1.2.0. Does not need the Tarkov soldier file.
+Main file 3
+  Name:        S.H.A.F.T. Vault Boy
+  Version:     1.0
+  File:        FORESKIN-SHAFT-VaultBoy-1.0.zip
+  Description: A Vault Boy figure. Needs F.O.R.E.S.K.I.N. 1.2.0. Does not need the Tarkov soldier file.
+
+--- Changelog (Nexus changelog, version 1.0) ---
+First release: three figures (Tarkov soldier, Operator, Vault Boy).
+
+--- Images (suggestion) ---
+Main image: the Tarkov soldier on the Vanilla skin, standing / crouching / prone side by side. Then: Operator and Vault Boy in game, one with a worn (amber) and a broken (red) piece, and one shot on top of another HUD mod (Circumcised install).

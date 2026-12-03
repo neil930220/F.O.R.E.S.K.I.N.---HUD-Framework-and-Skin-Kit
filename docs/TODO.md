@@ -1,4 +1,4 @@
-# TODO / status (2026-12-02, after the 1.0.1 release)
+# TODO / status (2026-12-03, release 1.2.0 packaged)
 
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
@@ -8,6 +8,26 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 "TTW Weapon Icons" on the FORESKIN page. Zips: `HSF_dev_attic/release/1.0.1/`. Built from `chat/release-1.0.1`
 (= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
 Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
+
+## Release 1.2.0 (packaged 2026-12-03 23:2x, NOT uploaded yet - the user uploads himself)
+Branch `chat/release-1.2.0` (worktree FORESKIN-wt/release-1.2.0) = main f7eef5b + chat/bender-2x (2x Bender fonts, the
+user looked at them in game: fine) + chat/compass-icons (EFT markers/1..19.dds - main's EFT skin.ini already said
+MarkerTextures=markers but main had no marker pictures) + version strings 1.2.0 (Boot.gek, READMEs, editor DLL
+b040ea52bd1a60db = source of a1534bcc6c76a953 with HSF_EDITOR_VERSION "1.2.0"; the "-dev" rebuild differed only in
+the PE timestamp) + changelogs + Nexus texts (FORESKIN, EFT, new S.H.A.F.T. page: one page, three main files).
+Zips + texts: `HSF_dev_attic/release/1.2.0/` (FORESKIN-1.2.0 FOMOD, FORESKIN-EFT-1.2.0, FORESKIN-SHAFT-1.0,
+-SHAFT-Operator-1.0, -SHAFT-VaultBoy-1.0; the TTW zip is unchanged - not re-uploaded).
+Checked in the zips: DLL / Boot say 1.2.0, Skin=Vanilla, 01 HUD = hud_main_menu.xml only, no probe / Generated /
+backup files, EFT: 19 markers, 2x fonts, no compass/ or ring.dds, every texture in skin.ini exists. Every file equals
+the dev mods except docs, version strings, the user's dev config (Skin=EFT), the dev Vanilla skin (older + Float=1
+test), the dev EFT skin's [Foreign.B42Inspect] (his own B42 Inspect place - left out) and the dev SHAFT addon.ini
+(test drags from 2026-12-03 19:54 / 20:19 - the repo default ships).
+NOT RUN: the 1.2.0 DLL / Boot.gek (only the version string changed). Quick check: install the zip in MO2, start, look
+for "FORESKIN 1.2.0 active" in FORESKIN.log and "HSFEditor 1.2.0 loading" in FORESKIN_editor.log.
+Nexus: AI disclosure is asked in the upload form since 2026-11-03 (existing pages by 2027-01-02); the page texts
+carry a suggested tag + explanation - the user decides. Order: create the S.H.A.F.T. page first, then fill
+LINK-TO-SHAFT in the FORESKIN / EFT texts.
+After the upload: merge into main (user, terminal: `git merge --ff-only chat/release-1.2.0` from FORESKIN-source).
 
 ## Release 1.1.0 (packaged 2026-12-02, UPLOADED to Nexus by the user - said so 2026-12-03 00:36)
 Branch `chat/release-1.1.0` (main ab9e2bb + Vanilla dev layouts, version strings, editor DLL rebuilt as "1.1.0" (same

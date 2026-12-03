@@ -7,17 +7,28 @@ A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
 
+[size=4][b]New in 1.2.0[/b][/size]
+[list]
+[*][b]Addons[/b] - small HUD pieces that sit on top of any skin. Install one and it shows; no skin has to know about it. The first one is [url=LINK-TO-SHAFT]S.H.A.F.T.[/url], a Tarkov-style posture figure.
+[*][b]Circumcised install[/b] - keep the HUD mod you already use and only add FORESKIN's addons on top of it.
+[*][b]Floating prompt[/b] - the game's prompt can sit over the thing you look at instead of the screen centre.
+[*][b]Other mods' HUD parts[/b] - move or hide what other mods put on the HUD (B42 Inspect's text, for example).
+[*][b]No Vanilla UI Plus needed[/b] any more - it still works with it.
+[/list]
+
 [size=4][b]Features[/b][/size]
 [list]
-[*][b]Skins are plain INI files.[/b] Bars, pips, text, icons, plates and a scrolling compass, placed from any screen edge, with conditions, fades and formulas. No ESP, no scripting, nothing in your saves - completely painless to remove at any time.
+[*][b]Skins are plain INI files.[/b] Bars, pips, text, labels, icons, flip-book animations and a scrolling compass, placed from any screen edge, with conditions, fades and formulas. No ESP, no scripting, nothing in your saves - completely painless to remove at any time.
 [*][b]Live in-game editor[/b] (Shift + F11): drag widgets with the mouse (snapping and grid), change every key in a panel, colour pickers, undo, switch skins. Handle your F.O.R.E.S.K.I.N. as gently or aggressively as you like.
 [*][b]See everything while you edit:[/b] pull back the curtain - hidden widgets show with sample values, and samples of the game's own HUD parts can be dragged too.
-[*][b]The game's own HUD parts[/b] - crosshair, prompt, messages, quest updates, subtitles, hotkeys, location name, hit indicator - can be restyled and moved by the skin. Mods that replace those parts keep working.
+[*][b]The game's own HUD parts[/b] - crosshair, prompt, messages, quest updates, subtitles, hotkeys, location name, hit indicator - can be restyled and moved by the skin. The prompt can float over what you look at. Mods that replace those parts keep working.
+[*][b]Addons[/b] - an addon.ini and its pictures, drawn on top of whatever skin is in use (or on top of another HUD mod). Their widgets show up in the editor like the skin's own. Switch one off without uninstalling it.
+[*][b]Other mods' HUD parts[/b] - a skin can move or hide HUD elements that other mods add, from the editor's "Other mods' HUD" page.
 [*][b]Follows your HUD colour:[/b] skin colours set to HUD follow the game's setting, also when it changes in game - mods that switch the HUD colour between the Capital Wasteland and the Mojave recolour the skin with it.
-[*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour. AP lost to RAD's needs is available too.
+[*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour, stance (standing / crouching / prone with Enhanced Movement), the game time and date, the place you are in and when you arrived. AP lost to RAD's needs is available too.
 [*][b]Weapon pictures:[/b] the equipped weapon as a silhouette, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
-[*][b]What you look at:[/b] value, weight, value per weight, how many you carry, over-encumbered if taken, stealing, lock level against your skill, key needed, empty container, an actor's health - as data for skins. Both skins show extra rows under the game's prompt.
-[*][b]Prompt types:[/b] FORESKIN knows what the crosshair is on (item, container, door, terminal, person, merchant, corpse, water, bed, workbench, radio, casino ...). Lay the game's prompt and the extra rows out differently per type - pick the type in the editor and drag. With a hand-drawn icon per type and state badges (locked, key, hack, empty, stealing ...).
+[*][b]What you look at:[/b] value, weight, value per weight, how many you carry, over-encumbered if taken, stealing, pickpocketing, lock level against your skill, key needed, empty container, an actor's health - as data for skins. Both skins show extra rows under the game's prompt.
+[*][b]Prompt types:[/b] FORESKIN knows what the crosshair is on (item, container, door, terminal, person, merchant, corpse, water, bed, workbench, radio, casino ...). Lay the game's prompt and the extra rows out differently per type - pick the type in the editor and drag. With an icon per type and state badges (locked, key, hack, empty, stealing ...).
 [*][b]Sneak and needs data:[/b] detection level with how close the next level is (for a sliding marker), needs as what is left and their change per game hour.
 [*][b]Uses the game's pictures[/b] when a skin wants them - so texture replacers for the vanilla HUD change those skins as well.
 [/list]
@@ -32,14 +43,20 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [/list]
 
 [size=4][b]Installation[/b][/size]
-Install with Mod Organizer 2 or Vortex. Load it after Vanilla UI Plus (if you use it) and after any other mod that ships menus\main\hud_main_menu.xml. Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
+Install with Mod Organizer 2 or Vortex. The installer asks one question:
+[list]
+[*][b]Full F.O.R.E.S.K.I.N.[/b] - FORESKIN draws the whole HUD with a skin. Load it after Vanilla UI Plus (if you use it) and after any other mod that ships menus\main\hud_main_menu.xml.
+[*][b]Circumcised (addons only - keep your HUD)[/b] - the HUD file stays out. Your HUD stays what it is (the game's, Vanilla UI Plus's, another HUD mod's) and FORESKIN only puts the addons you install on top of it. No skins, no load order to think about.
+[/list]
+Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 
 [size=4][b]Compatibility[/b][/size]
 [list]
-[*][b]Not compatible[/b] with other mods that replace the HUD file (menus\main\hud_main_menu.xml): other HUD frameworks and HUD skins. You can't wear two F.O.R.E.S.K.I.N.s at once. Menu mods are not affected.
-[*][b]Circumcised install[/b] - want to keep your HUD mod and only use addons like S.H.A.F.T.? Pick "Circumcised (addons only - keep your HUD)" in the installer: FORESKIN leaves the HUD file out and only puts the addons on top of your HUD. No skins, no conflict, needs UIO.
+[*][b]Full install: not compatible[/b] with other mods that replace the HUD file (menus\main\hud_main_menu.xml): other HUD frameworks and HUD skins. You can't wear two F.O.R.E.S.K.I.N.s at once. Menu mods are not affected.
+[*][b]Circumcised install:[/b] works with any HUD mod - it only adds addons on top.
 [*]Vanilla UI Plus: supported, not required. With it, its menus keep working and Font=VUI is its HUD font.
 [*]Prompt, subtitle, notification and crosshair replacers: compatible - they keep drawing their part.
+[*]HUD texture replacers that change the layout of the game's HUD atlas (Clean Vanilla HUD): the Vanilla skin's compass shows huge letters with them - switch them off while you use a skin.
 [*]Tale of Two Wastelands: supported.
 [*]Made and tested at 16:9. Skins are placed from the screen edges and scale with the screen height - other aspect ratios should work but are untested.
 [/list]
@@ -49,12 +66,16 @@ Install with Mod Organizer 2 or Vortex. Load it after Vanilla UI Plus (if you us
 [*][b]Vanilla[/b] - included
 [*][b]EFT[/b] - an Escape from Tarkov style HUD: [url=https://www.nexusmods.com/newvegas/mods/100741]F.O.R.E.S.K.I.N. - Escape From Tarkov Hud[/url]
 [/list]
+[size=4][b]Addons[/b][/size]
+[list]
+[*][url=LINK-TO-SHAFT]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Three figures to pick from.
+[/list]
 [size=4][b]Optional files[/b][/size]
 [list]
 [*][b]TTW Weapon Icons[/b] - weapon pictures for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own). Only textures; install after FORESKIN. Without it TTW weapons show a picture per weapon type.
 [/list]
 
-Make your own: open the editor, Skins page, "Save a copy", and change the copy. FORESKIN_Skin_Guide.txt (in the download) describes every key. [b]Share your skins freely - no need to ask.[/b]
+Make your own skin: open the editor, Skins page, "Save a copy", and change the copy. Make an addon: an addon.ini plus pictures. FORESKIN_Skin_Guide.txt (in the download) describes every key. [b]Share your skins and addons freely - no need to ask.[/b]
 
 [size=4][b]Keys[/b][/size]
 [list]
@@ -72,3 +93,6 @@ Make your own: open the editor, Skins page, "Save a copy", and change the copy. 
 [*]Omar Cornut - Dear ImGui (the editor)
 [*]Bethesda and Obsidian - Fallout: New Vegas; the weapon pictures are silhouettes generated from the games' own weapon models
 [/list]
+
+[size=4][b]How it was made[/b][/size]
+Designed, tested and put together by me. Most of the code was written with an AI coding assistant (Claude), and the prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are rendered by a script from the game's own models.

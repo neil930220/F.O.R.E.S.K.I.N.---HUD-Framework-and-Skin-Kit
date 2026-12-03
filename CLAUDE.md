@@ -3,7 +3,8 @@
 F.O.R.E.S.K.I.N. (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) is a HUD framework for Fallout: New Vegas / TTW
 by **ImBald** (Nexus). A skin is a plain `skin.ini`; NVSE scripts build the widgets at load time; an in-game editor
 (ImGui DLL) edits skins live. Released on Nexus as two mods: **FORESKIN** (framework + Vanilla skin, newvegas/mods/100740) and
-**F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741). Current release 1.0.1.
+**F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon page **S.H.A.F.T.** (three figures; page ID once the user has
+created it). Current release 1.2.0 (packaged 2026-12-03).
 
 The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 2560x1440 (16:9).
 
