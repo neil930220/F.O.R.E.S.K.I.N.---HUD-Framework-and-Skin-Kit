@@ -101,7 +101,11 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				If Eval sHSFTok == "@"
 					Let sHSFPn := sHSFText[1:-1]
 					rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
-					Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
+					If Eval IsFormValid rHSFPalFn
+						Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
+					Else
+						Let sHSFText := GetINIString ("Palette:" + sHSFPn) (sHSFFile)
+					EndIf
 					Let aHSFC := Sv_Split (sHSFText) ", "
 					Let iHSFM := Ar_Size aHSFC
 				EndIf

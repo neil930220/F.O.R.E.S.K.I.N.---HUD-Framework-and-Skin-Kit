@@ -81,7 +81,11 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				; (Pal.gek: for an addon's widget the skin's palette first)
 				Let sHSFPn := sHSFTok[1:-1]
 				rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
-				Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
+				If Eval IsFormValid rHSFPalFn
+					Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
+				Else
+					Let sHSFText := GetINIString ("Palette:" + sHSFPn) (sHSFFile)
+				EndIf
 				Let aHSFOne := Sv_Split (sHSFText) ", "
 			EndIf
 		EndIf
@@ -93,7 +97,11 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				; (Pal.gek: for an addon's widget the skin's palette first)
 				Let sHSFPn := sHSFTok[1:-1]
 				rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
-				Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
+				If Eval IsFormValid rHSFPalFn
+					Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
+				Else
+					Let sHSFText := GetINIString ("Palette:" + sHSFPn) (sHSFFile)
+				EndIf
 				Let aHSFTwo := Sv_Split (sHSFText) ", "
 			EndIf
 		EndIf
