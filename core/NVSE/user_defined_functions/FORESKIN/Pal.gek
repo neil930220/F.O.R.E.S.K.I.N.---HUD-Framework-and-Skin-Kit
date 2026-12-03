@@ -1,0 +1,26 @@
+String_Var sHSFPn
+String_Var sHSFFile
+String_Var sHSFSkinF
+String_Var sHSFOut
+Int iHSFLen
+
+; A palette colour by name (@Name in a colour key) for a widget of the file sHSFFile. While an addon is being built
+; (HSF_Skin/_pf = "|" + the skin's file, Addons.gek) the skin's [Palette] is asked first, so @Bone in an addon is the
+; skin's Bone and the addon fits the skin. The addon's own [Palette] is used for a name the skin does not have.
+Begin Function { sHSFPn, sHSFFile }
+
+	Let sHSFOut := ""
+	Let sHSFSkinF := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf"
+	Let iHSFLen := Sv_Length sHSFSkinF
+	If iHSFLen > 1
+		Let sHSFSkinF := sHSFSkinF[1:-1]
+		Let sHSFOut := GetINIString ("Palette:" + sHSFPn) (sHSFSkinF)
+	EndIf
+	Let iHSFLen := Sv_Length sHSFOut
+	If iHSFLen < 1
+		Let sHSFOut := GetINIString ("Palette:" + sHSFPn) (sHSFFile)
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFSkinF, sHSFOut
+
+End

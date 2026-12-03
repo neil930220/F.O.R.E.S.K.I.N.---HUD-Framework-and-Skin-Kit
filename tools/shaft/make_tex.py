@@ -1,7 +1,7 @@
-"""EFT-style posture figure for the EFT skin, from a Gemini colour-coded sprite sheet.
+"""EFT-style posture figure of the S.H.A.F.T. addon, from a Gemini colour-coded sprite sheet.
 
-  python3 tools/posture_figure/make_tex.py tools/posture_figure/sheet.png [out folder] [preview.png] [preview.gif]
-  default out folder: eft/textures/FORESKIN/Skins/EFT/posture
+  python3 tools/shaft/make_tex.py tools/shaft/sheet.png [out folder] [preview.png] [preview.gif]
+  default out folder: shaft/textures/FORESKIN/Addons/SHAFT
 sheet.png = the user's Gemini sheet (2026-12-02) with every pixel set to the nearest of its five flat colours
 (black, white, red, green, blue) - the same masks as the original JPG, 22 KB instead of 500.
 
@@ -232,7 +232,7 @@ def compose(lay, bg, hcol, acol, show_parts=(True, True)):
 
 if __name__ == '__main__':
     sheet = sys.argv[1]
-    out = sys.argv[2] if len(sys.argv) > 2 else 'eft/textures/FORESKIN/Skins/EFT/posture'
+    out = sys.argv[2] if len(sys.argv) > 2 else 'shaft/textures/FORESKIN/Addons/SHAFT'
     os.makedirs(out, exist_ok=True)
     frames = frames_from_sheet(sheet)
     pl = place(frames)

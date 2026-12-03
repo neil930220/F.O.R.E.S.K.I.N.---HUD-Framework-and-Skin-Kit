@@ -1306,3 +1306,33 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   each inspect, at most one frame at the mod's place, hidden by B42's own fade-in); does B42InsR follow; zGenForeign
   compile; the editor box place for nested paths.
 - 2026-12-03 00:09 user: "it work" - chat/foreign-hud tested OK in game (B42 Inspect added on the page, moved).
+
+# 2026-12-03 (chat/shaft): addons + the posture figure as the addon S.H.A.F.T.
+- User: the posture figure should be an addon with its own Nexus page that needs FORESKIN, named S.H.A.F.T. (Stance,
+  Helmet & Armor Field Tracker; "your S.H.A.F.T. must be covered by F.O.R.E.S.K.I.N."). Decided 18:56: an addon has
+  its OWN ini (not per-skin overrides), and FORESKIN loads all installed addons, not one at a time.
+- Layout: Data/Config/FORESKIN/Addons/<Name>/addon.ini ([Addon] BaseHeight, [Palette], widget sections) +
+  Data/Textures/FORESKIN/Addons/<Name>/. Repo: shaft/ (ships as its own mod), dev mod "FORESKIN - SHAFT (dev)".
+- Scripts: Loader.gek calls Addons.gek after the skin's widgets (inside the build-once block). Addons.gek lists the
+  folders (AddonList.gek = JIP GetFoldersInFolder "Config/FORESKIN/Addons", path from Data per geckwiki;
+  AddonListAlt.gek with filter "*"; if nothing is found the names in FORESKIN.ini [General] Addons=A,B - an
+  undocumented fallback for the first test, drop it once the listing is proven), skips FORESKIN.ini [Addons] <Name>=0,
+  calls Addon.gek per addon. Addon.gek = the Loader's widget loop with: the addon's own scale (HSF_Skin/_sc is set to
+  it during the build because Layout.gek reads it, then set back), a section whose tile already exists is skipped,
+  no CompassStrip, fade slot counted down from 95 (HSFEd/_an) and NOT entered in HSFEd/_w* - the editor DLL maps
+  _w<i> to its own widget list, so addon widgets stay invisible to it (no drag, no crash). HSFEd/_al = "|,A,B".
+- Palette: Pal.gek (called by Color.gek / ColorBy.gek instead of GetINIString "Palette:"): while addons are built
+  HSF_Skin/_pf = "|" + skin file and the skin's palette is asked first, the addon's own second. Compass.gek and
+  StockStyle.gek still read the palette directly (skin only). Tex.gek: FORESKIN/Addons/<n>/addon ->
+  textures/FORESKIN/Addons/<n>.
+- EFT skin: [Posture*] and its posture/ pictures moved out (git mv) to shaft/ as [Shaft], [ShaftBody], [ShaftLine],
+  [ShaftArmor], [ShaftHelmet] (Y=-135 as the user had dragged it in the dev skin). tools/posture_figure -> tools/shaft
+  (make_tex.py, patch_dev.py). package.py: + FORESKIN-SHAFT-<addon version>.zip, empty folders left out.
+- Seen while reading the DLL: SwitchSkin writes HSFEd/_sf = "|HSF/Skins/<folder>/skin" (main.cpp ~1777) - the old
+  HSF path, should be FORESKIN/Skins: after a skin switch in the editor EditStart's backup reads a wrong file.
+- Editor plan (next, needs a DLL build): SkinFile as a composite - IniLine gets a file index, addon files are appended
+  to g_skin.lines in HSFEd/_al order, Save writes each file, a new section goes to file 0; TexPath and the skin-px
+  scale per widget's file; then Addon.gek enters its widgets in HSFEd/_w* after the skin's (slot = fade channel).
+  Build the DLL from a source that holds every chat's editor changes (chat/ashcrow-fixes has a cursor fix).
+  UNTESTED (all of it): GetFoldersInFolder (optional filter? path?), compile of Pal / Addons / Addon / Loader /
+  Color / ColorBy / Tex, palette skin-first, the addon scale.

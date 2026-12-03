@@ -1,0 +1,9 @@
+Begin Function {}
+
+	Array_Var aHSFOut
+
+	; AddonList.gek with the filter given (see there)
+	Let aHSFOut := GetFoldersInFolder "Config/FORESKIN/Addons" "*"
+	SetFunctionValue aHSFOut
+
+End

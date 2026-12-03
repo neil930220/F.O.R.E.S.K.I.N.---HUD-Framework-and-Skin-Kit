@@ -19,6 +19,8 @@ Array_Var aHSFRaw
 Array_Var aHSFC
 Array_Var aHSFFx
 Ref rHSFExprFn
+Ref rHSFPalFn
+String_Var sHSFPn
 Int iHSFOk
 Int iHSFBy
 Int iHSFN
@@ -97,7 +99,9 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				Let sHSFText := aHSFC[0]
 				Let sHSFTok := sHSFText[0]
 				If Eval sHSFTok == "@"
-					Let sHSFText := GetINIString ("Palette:" + sHSFText[1:-1]) (sHSFFile)
+					Let sHSFPn := sHSFText[1:-1]
+					rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
+					Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
 					Let aHSFC := Sv_Split (sHSFText) ", "
 					Let iHSFM := Ar_Size aHSFC
 				EndIf
@@ -181,6 +185,6 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 
 	SetFunctionValue aHSFRes
 	Sv_Destruct sHSFLeft, sHSFVal, sHSFTok, sHSFText, sHSFMul, sHSFFade, sHSFOne, sHSFTr, sHSFComp
-	Sv_Destruct sHSFChan, sHSFV
+	Sv_Destruct sHSFChan, sHSFV, sHSFPn
 
 End

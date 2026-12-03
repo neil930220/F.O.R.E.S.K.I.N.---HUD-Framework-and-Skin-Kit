@@ -1,0 +1,34 @@
+NAME
+S.H.A.F.T. - Stance, Helmet and Armor Field Tracker (F.O.R.E.S.K.I.N. addon)
+
+SHORT DESCRIPTION
+An Escape from Tarkov style soldier figure for your HUD: it stands, crouches and goes prone with you, and its
+helmet and armour show the condition of your gear. An addon for F.O.R.E.S.K.I.N. - works with every skin.
+
+DESCRIPTION (BBCode)
+[center][size=5][b]S.H.A.F.T.[/b][/size]
+[i]Stance, Helmet & Armor Field Tracker[/i]
+
+[b]Your S.H.A.F.T. must be covered by F.O.R.E.S.K.I.N. - without it, it won't work, and it will hurt.[/b][/center]
+
+[size=4][b]What it does[/b][/size]
+[list]
+[*][b]Stance[/b] - the figure stands, crouches and goes prone with you, animated in between.
+[*][b]Helmet and armour[/b] - coloured by the condition of what you wear: bone = good, amber = worn, red = about to break. A piece you do not wear is not drawn.
+[*][b]Any skin[/b] - it is an addon, not a skin: it shows on top of the FORESKIN skin you use (Vanilla, Escape From Tarkov Hud, or someone else's) and takes that skin's colours where they have the same names.
+[/list]
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*][url=LINK-TO-FORESKIN]F.O.R.E.S.K.I.N.[/url] with addon support (VERSION-TO-FILL or newer)
+[*][url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] for the prone pose (without it: standing and crouching only)
+[/list]
+
+[size=4][b]Install[/b][/size]
+Mod manager, start the game. Place, size and colours: Data\Config\FORESKIN\Addons\SHAFT\addon.ini (see the README). Off without uninstalling: [Addons] SHAFT=0 in FORESKIN.ini.
+
+[size=4][b]Make your own addon[/b][/size]
+An addon is an addon.ini plus pictures - FORESKIN_Skin_Guide.txt, section 15. This one is the example.
+
+CHANGELOG
+1.0 - first release

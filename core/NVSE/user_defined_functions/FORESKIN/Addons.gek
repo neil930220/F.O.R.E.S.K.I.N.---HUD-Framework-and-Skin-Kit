@@ -1,0 +1,93 @@
+Begin Function {}
+
+	Ref rHSFFn
+	Ref rHSFOneFn
+	Array_Var aHSFDirs
+	Array_Var aHSFE
+	String_Var sHSFAdd
+	String_Var sHSFText
+	String_Var sHSFList
+	Int iHSFN
+	Int iHSFLen
+	Int iHSFMade
+	Int iHSFOne
+	Int iHSFCnt
+
+	; HSF Addons (Loader.gek, once, after the skin's widgets): an addon is a mod of its own that adds widgets to
+	; whatever skin is active -
+	;   Data\Config\FORESKIN\Addons\<Name>\addon.ini     [Addon] BaseHeight=, [Palette], widget sections as in a skin
+	;   Data\Textures\FORESKIN\Addons\<Name>\            its pictures
+	; Every addon folder found is loaded (Addon.gek, one call per addon). FORESKIN.ini [Addons] <Name>=0 switches one
+	; off. If the folder cannot be listed, the names in FORESKIN.ini [General] Addons=A,B are loaded instead.
+	; HSFEd/_al = "|,A,B": what was loaded, in order (for the editor).
+	Let iHSFN := 0
+	rHSFFn = CompileScript "FORESKIN\AddonList.gek"
+	If Eval IsFormValid rHSFFn
+		Let aHSFDirs := Call rHSFFn
+		Let iHSFN := Ar_Size aHSFDirs
+	Else
+		rHSFFn = CompileScript "FORESKIN\AddonListAlt.gek"
+		If Eval IsFormValid rHSFFn
+			Let aHSFDirs := Call rHSFFn
+			Let iHSFN := Ar_Size aHSFDirs
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: AddonList did not compile - AddonListAlt runs instead (see nvse.log)"
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: AddonList and AddonListAlt did not compile - only the names in FORESKIN.ini [General] Addons= load"
+		EndIf
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: %g folders in Data/Config/FORESKIN/Addons" iHSFN
+	If iHSFN < 1
+		Let sHSFText := GetINIString "General:Addons" "FORESKIN/FORESKIN"
+		Let iHSFLen := Sv_Length sHSFText
+		If iHSFLen > 0
+			Let aHSFDirs := Sv_Split (sHSFText) ", "
+			Let iHSFN := Ar_Size aHSFDirs
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: %g names from FORESKIN.ini [General] Addons=%z" iHSFN sHSFText
+		EndIf
+	EndIf
+
+	Let iHSFMade := 0
+	Let iHSFCnt := 0
+	Let sHSFList := ""
+	If iHSFN > 0
+		rHSFOneFn = CompileScript "FORESKIN\Addon.gek"
+		If Eval IsFormValid rHSFOneFn
+			; while addons are built a palette name is looked up in the skin first (Pal.gek)
+			Let sHSFText := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" (sHSFText)
+			ForEach aHSFE <- aHSFDirs
+				Let sHSFAdd := aHSFE["value"]
+				Let iHSFLen := Sv_Length sHSFAdd
+				Let sHSFText := "."
+				If iHSFLen > 0
+					Let sHSFText := sHSFAdd[0]
+				EndIf
+				If Eval sHSFText != "."
+					Let sHSFText := GetINIString ("Addons:" + sHSFAdd) "FORESKIN/FORESKIN"
+					If Eval sHSFText == "0"
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z is switched off (FORESKIN.ini [Addons] %z=0)" sHSFAdd sHSFAdd
+					Else
+						Let iHSFOne := Call rHSFOneFn sHSFAdd
+						If iHSFOne >= 0
+							Let iHSFMade := iHSFMade + iHSFOne
+							Let iHSFCnt := iHSFCnt + 1
+							Let sHSFList := sHSFList + "," + sHSFAdd
+						EndIf
+					EndIf
+				EndIf
+			Loop
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" "."
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_al" ("|" + sHSFList)
+		Else
+			PrintC "[FORESKIN] Addon.gek did not compile - no addons (see nvse.log)"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Addon.gek did not compile - no addons"
+		EndIf
+	EndIf
+	If iHSFCnt > 0
+		PrintC "[FORESKIN] %g addons loaded (%z) - %g widgets" iHSFCnt sHSFList iHSFMade
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: %g loaded (%z) - %g widgets" iHSFCnt sHSFList iHSFMade
+	Sv_Destruct sHSFAdd, sHSFText, sHSFList
+
+End

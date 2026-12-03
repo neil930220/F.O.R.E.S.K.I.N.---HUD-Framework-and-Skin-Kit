@@ -32,6 +32,8 @@ sync_dir "$REPO/core" "$MODS/FORESKIN (dev)"
 sync_dir "$REPO/eft" "$MODS/FORESKIN - EFT (dev)"
 # the optional TTW weapon icons are only textures: they go into the same dev mod as core/
 sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
+# the S.H.A.F.T. addon is a mod of its own (config/ is its addon.ini: only with --with-config)
+[ -d "$REPO/shaft" ] && [ -d "$MODS/FORESKIN - SHAFT (dev)" ] && sync_dir "$REPO/shaft" "$MODS/FORESKIN - SHAFT (dev)"
 C=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --short HEAD 2>/dev/null || echo "?")
 B=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
 D=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)

@@ -1,0 +1,40 @@
+S.H.A.F.T. - Stance, Helmet & Armor Field Tracker, 1.0
+An addon for F.O.R.E.S.K.I.N., by ImBald
+=====================================================================================================
+
+Your S.H.A.F.T. must be covered by F.O.R.E.S.K.I.N. - without it, it won't work.
+
+A small soldier figure on the HUD, in the style of Escape from Tarkov:
+- it stands, crouches and goes prone with you, animated in between
+- its helmet and body armour show the condition of what you wear: bone = good, amber = worn, red = about
+  to break. A piece you do not wear is not drawn - you see the body under it.
+It is an addon, not a skin: it shows on top of whatever FORESKIN skin you use (Vanilla, EFT, any other).
+
+REQUIREMENTS
+------------
+- F.O.R.E.S.K.I.N. with addon support (the version after 1.1.0) and its requirements
+- Enhanced Movement (Nexus 85459) for the prone pose. Without it the figure only stands and crouches.
+
+INSTALL
+-------
+Install with your mod manager and start the game. Nothing to switch on.
+
+MOVE IT, RESIZE IT, SWITCH IT OFF
+---------------------------------
+Data\Config\FORESKIN\Addons\SHAFT\addon.ini (restart the game after a change):
+- place: Anchor, X and Y of [Shaft] (negative Y = up)
+- size: BaseHeight in [Addon] (720 = twice as big, 2160 = two thirds)
+- colours: [Palette] - a colour your skin also has (Bone, Danger, Amber) comes from the skin
+Off without uninstalling: in Data\Config\FORESKIN\FORESKIN.ini write
+  [Addons]
+  SHAFT=0
+The in-game editor does not show addon widgets yet.
+
+FILES
+-----
+  Data\Config\FORESKIN\Addons\SHAFT\addon.ini
+  Data\Textures\FORESKIN\Addons\SHAFT\  (36 pictures: body, outline, helmet, armour x 9 frames)
+
+PERMISSIONS
+-----------
+The same as F.O.R.E.S.K.I.N. (see FORESKIN_README.txt).

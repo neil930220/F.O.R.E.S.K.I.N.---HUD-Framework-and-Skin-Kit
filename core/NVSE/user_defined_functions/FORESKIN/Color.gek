@@ -33,6 +33,8 @@ Int iHSFG2
 String_Var sHSFV1
 String_Var sHSFV2
 String_Var sHSFChan
+String_Var sHSFPn
+Ref rHSFPalFn
 Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 
 	Let aHSFRes := Ar_Construct "array"
@@ -76,7 +78,10 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 			Let sHSFTok := aHSFOne[0]
 			Let sHSFText := sHSFTok[0]
 			If Eval sHSFText == "@"
-				Let sHSFText := GetINIString ("Palette:" + sHSFTok[1:-1]) (sHSFFile)
+				; (Pal.gek: for an addon's widget the skin's palette first)
+				Let sHSFPn := sHSFTok[1:-1]
+				rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
+				Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
 				Let aHSFOne := Sv_Split (sHSFText) ", "
 			EndIf
 		EndIf
@@ -85,7 +90,10 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 			Let sHSFTok := aHSFTwo[0]
 			Let sHSFText := sHSFTok[0]
 			If Eval sHSFText == "@"
-				Let sHSFText := GetINIString ("Palette:" + sHSFTok[1:-1]) (sHSFFile)
+				; (Pal.gek: for an addon's widget the skin's palette first)
+				Let sHSFPn := sHSFTok[1:-1]
+				rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
+				Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
 				Let aHSFTwo := Sv_Split (sHSFText) ", "
 			EndIf
 		EndIf
@@ -181,6 +189,6 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 
 	SetFunctionValue aHSFRes
 	Sv_Destruct sHSFCond, sHSFText, sHSFTok, sHSFComp, sHSFTr, sHSFFade, sHSFMul, sHSFOne
-	Sv_Destruct sHSFV1, sHSFV2, sHSFChan
+	Sv_Destruct sHSFV1, sHSFV2, sHSFChan, sHSFPn
 
 End

@@ -1,0 +1,10 @@
+Begin Function {}
+
+	Array_Var aHSFOut
+
+	; The addons that are installed: the folders in Data\Config\FORESKIN\Addons (JIP GetFoldersInFolder, the path
+	; starts at Data). AddonListAlt.gek is the same with a filter, for when this one does not compile.
+	Let aHSFOut := GetFoldersInFolder "Config/FORESKIN/Addons"
+	SetFunctionValue aHSFOut
+
+End

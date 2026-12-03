@@ -22,6 +22,7 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 | `core/` | the FORESKIN mod exactly as it ships (zip root) |
 | `eft/` | the EFT skin mod as it ships |
 | `ttw/` | optional "TTW Weapon Icons" file (textures only; deploy.sh puts it into the FORESKIN dev mod) |
+| `shaft/` | the S.H.A.F.T. addon mod as it ships (posture figure; `Config/FORESKIN/Addons/SHAFT/addon.ini` + pictures). Dev mod `FORESKIN - SHAFT (dev)` |
 | `editor/` | editor DLL source (`src/main.cpp`, `skin.cpp`), vendored Dear ImGui 1.91.9 (MIT), `build.sh` |
 | `nexus/` | Nexus page texts (BBCode + plain); placeholders `LINK-TO-...` still to fill |
 | `docs/NOTES.md` | long dev log (findings, probe results, hashes) — search it before re-discovering something |

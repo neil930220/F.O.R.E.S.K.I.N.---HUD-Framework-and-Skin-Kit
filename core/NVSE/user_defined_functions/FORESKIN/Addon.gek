@@ -1,0 +1,142 @@
+String_Var sHSFAdd
+String_Var sHSFFile
+String_Var sHSFName
+String_Var sHSFType
+String_Var sHSFPre
+String_Var sHSFFx
+String_Var sHSFPx
+Array_Var aHSFSections
+Array_Var aHSFEntry
+Ref rHSFWidgetFn
+Float fHSFBase
+Float fHSFScale
+Float fHSFSkinSc
+Int iHSFCount
+Int iHSFMade
+Int iHSFBad
+Int iHSFOk
+Int iHSFLen
+Int iHSFOff
+Int iHSFFk
+Int iHSFUsed
+Int iHSFTop
+
+; One addon (Addons.gek): the widgets of Data\Config\FORESKIN\Addons\<sHSFAdd>\addon.ini, built like a skin's
+; (Loader.gek) with the addon's own BaseHeight. Returns how many were built, -1 when there is no addon.ini.
+; - A section whose name the skin (or an addon before this one) already uses is skipped: name the sections after
+;   the addon (ShaftBody, not Body).
+; - Fade channel: a slot counted down from 95 (HSFEd/_an = slots taken by addons), the skin's count up from 0.
+;   The widgets are not in the editor's list (HSFEd/_w*) yet - the editor does not show or drag them.
+; - CompassStrip is not for addons (its marker pictures are looked up in the skin).
+Begin Function { sHSFAdd }
+
+	Let iHSFMade := 0 - 1
+	Let iHSFBad := 0
+	Let sHSFFile := "FORESKIN/Addons/" + sHSFAdd + "/addon"
+	Let fHSFBase := GetINIFloat "Addon:BaseHeight" (sHSFFile)
+	If fHSFBase < 1
+		PrintC "[FORESKIN] addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
+	Else
+		Let iHSFMade := 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "---- loading addon %z ----" sHSFAdd
+		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "<!-- addon %z -->" sHSFAdd
+		Let fHSFScale := 960 / fHSFBase
+		; Layout.gek reads the scale from HSF_Skin/_sc: the addon's while its widgets are built, then the skin's again
+		Let fHSFSkinSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
+		Let aHSFSections := GetINISectionNames (sHSFFile)
+		Let iHSFCount := Ar_Size aHSFSections
+		If iHSFCount > 0
+			ForEach aHSFEntry <- aHSFSections
+				Let sHSFName := aHSFEntry["value"]
+				Let sHSFType := GetINIString (sHSFName + ":Widget") (sHSFFile)
+				Let iHSFLen := Sv_Length sHSFType
+				If iHSFLen > 0
+					Let iHSFOff := 0
+					Let sHSFPre := GetINIString (sHSFName + ":Enabled") (sHSFFile)
+					If Eval sHSFPre == "0"
+						Let iHSFOff := 1
+					EndIf
+					Let iHSFOk := IsComponentLoaded ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName)
+					Let iHSFLen := 1
+					If iHSFOk == 1
+						Let iHSFLen := 0
+						Let iHSFBad += 1
+						PrintC "[FORESKIN] addon %z: [%z] - the skin or another addon already has a widget of this name, skipped" sHSFAdd sHSFName
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] - the skin or another addon already has a widget of this name, skipped" sHSFAdd sHSFName
+					EndIf
+					If iHSFLen == 1
+						; fade channel of this widget and those of its parents (as in Loader.gek)
+						Let iHSFFk := 0 - 1
+						Let iHSFUsed := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_an"
+						Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+						Let iHSFTop := 95 - iHSFUsed
+						If iHSFTop >= iHSFOk
+							Let iHSFFk := iHSFTop
+							Let iHSFUsed += 1
+							SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_an" iHSFUsed
+						Else
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] more than 96 widgets with the skin's - this one cannot fade" sHSFAdd sHSFName
+						EndIf
+						Let sHSFFx := ""
+						If iHSFFk >= 0
+							Let sHSFFx := "_HSF+Fade" + $iHSFFk
+						EndIf
+						Let sHSFPx := GetINIString (sHSFName + ":Parent") (sHSFFile)
+						Let iHSFOk := Sv_Length sHSFPx
+						If iHSFOk > 0
+							Let sHSFPx := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFPx
+							Let iHSFOk := IsComponentLoaded (sHSFPx)
+							If iHSFOk == 1
+								Let sHSFPx := GetUIString (sHSFPx + "/_fx")
+								Let iHSFOk := Sv_Length sHSFPx
+								If iHSFOk > 1
+									Let sHSFFx := sHSFFx + "," + sHSFPx[1:-1]
+								EndIf
+							EndIf
+						EndIf
+						SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" ("|" + sHSFFx)
+						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_fk" iHSFFk
+						Let iHSFOk := 0
+						Let iHSFLen := 1
+						If Eval sHSFType == "Bar"
+							rHSFWidgetFn = CompileScript "FORESKIN\Bar.gek"
+						ElseIf Eval sHSFType == "Pips"
+							rHSFWidgetFn = CompileScript "FORESKIN\Pips.gek"
+						ElseIf Eval sHSFType == "Rect"
+							rHSFWidgetFn = CompileScript "FORESKIN\Rect.gek"
+						ElseIf Eval sHSFType == "Text"
+							rHSFWidgetFn = CompileScript "FORESKIN\Text.gek"
+						ElseIf Eval sHSFType == "Icon"
+							rHSFWidgetFn = CompileScript "FORESKIN\Icon.gek"
+						Else
+							Let iHSFLen := 0
+							PrintC "[FORESKIN] addon %z: [%z] Widget=%z is not for addons" sHSFAdd sHSFName sHSFType
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon are)" sHSFAdd sHSFName sHSFType
+						EndIf
+						If iHSFLen == 1
+							If Eval IsFormValid rHSFWidgetFn
+								Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFScale
+							Else
+								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "the script for Widget=%z did not compile" sHSFType
+							EndIf
+						EndIf
+						If iHSFOk == 1
+							Let iHSFMade += 1
+						ElseIf iHSFOff == 0
+							Let iHSFBad += 1
+						EndIf
+					EndIf
+				EndIf
+			Loop
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFSkinSc
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
+		PrintC "[FORESKIN] addon %z loaded - %g widgets, %g skipped" sHSFAdd iHSFMade iHSFBad
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z loaded - %g widgets, %g skipped" sHSFAdd iHSFMade iHSFBad
+	EndIf
+	SetFunctionValue iHSFMade
+	Sv_Destruct sHSFFile, sHSFName, sHSFType, sHSFPre, sHSFFx, sHSFPx
+
+End

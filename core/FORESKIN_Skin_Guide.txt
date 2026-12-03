@@ -371,3 +371,30 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 Data\Config\FORESKIN\FORESKIN.log (MO2: overwrite\config\FORESKIN\) names every widget that was skipped
 and why ("Color=[...] cannot be read", "is not a channel", "Parent ... does not exist above this
 section" ...). Data\Config\FORESKIN\Generated\skin.xml is the HUD that was built from your skin.
+
+
+15. ADDONS
+----------
+An addon is a mod of its own that adds widgets to whatever skin the player uses (a figure, a clock, a meter ...).
+FORESKIN loads every addon it finds, after the skin:
+
+  Data\Config\FORESKIN\Addons\<YourAddon>\addon.ini     the addon
+  Data\Textures\FORESKIN\Addons\<YourAddon>\            its pictures (.dds)
+
+addon.ini is written like a skin.ini:
+  [Addon]     Name=, Author=, Version=, Api=0.9, BaseHeight= (the screen height your numbers are written for; it is
+              the addon's own, so the addon has the same size on every skin)
+  [Palette]   the addon's own colours. @Name is looked up in the player's skin first: name a colour as the skins do
+              (Bone, Danger, Amber ...) and the addon takes the skin's colour where it has one, yours where not.
+  widgets     Bar, Pips, Text, Icon and Rect sections with the keys of sections 5 to 9 (no CompassStrip).
+              Texture= is a file in the addon's texture folder (lib: and game: work too). Parent= is a widget of
+              the same addon, above it in the file.
+Rules:
+- Name every section after the addon (ShaftBody, not Body): a section whose name the skin or an earlier addon
+  already uses is skipped (FORESKIN.log says so).
+- [Stock.*], [Foreign.*] and HideStock belong to the skin - an addon has widgets and a palette only.
+- The skin's widgets and the addons' widgets together: at most 96 can fade.
+- The in-game editor does not show addon widgets yet: place them with X= / Y= in addon.ini (game restart).
+- A player switches an addon off without uninstalling it in FORESKIN.ini:   [Addons]   <YourAddon>=0
+An addon needs FORESKIN, nothing else, and the Permissions for skins hold for addons too.
+Example: S.H.A.F.T. (the posture figure with helmet and armour condition).

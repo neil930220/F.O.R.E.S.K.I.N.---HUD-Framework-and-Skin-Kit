@@ -10,6 +10,10 @@ Begin Function { sHSFText, sHSFFile }
 
 	Let iHSFLen := Sv_Length sHSFFile
 	Let sHSFTex := "FORESKIN\Skins\" + sHSFFile[15:(iHSFLen - 6)]
+	; an addon's file (FORESKIN/Addons/<name>/addon): its pictures are in textures\FORESKIN\Addons\<name>
+	If Eval (Sv_Find "FORESKIN/Addons/" sHSFFile) == 0
+		Let sHSFTex := "FORESKIN\Addons\" + sHSFFile[16:(iHSFLen - 7)]
+	EndIf
 	If Eval (Sv_Find "lib:" sHSFText) == 0
 		Let sHSFTex := "FORESKIN\lib"
 		Let sHSFText := sHSFText[4:-1]

@@ -235,12 +235,14 @@ FitTo rect every 6 frames), Loader 1.4 s for the EFT skin at the first load (one
 Not needed any more: "only write when the string changed" - TextTick already compares with T/string first; it runs
 every 6 frames, not every frame.
 
-## Posture figure (chat/posture-figure, TESTED OK by the user 2026-12-02 22:52, ready to merge)
-EFT skin only, always shown. Data part DxPosture (Posture, PostureAnim), Icon flip-book (Frames=, Frame=), colour
-blend "A > B > C by VALUE", EFT [Posture] + 4 children, pictures from tools/posture_figure (make_tex.py, sheet.png),
-dev mods via tools/posture_figure/patch_dev.py. Details NOTES "2026-12-02 chat/posture-figure".
-Later: editor DLL help texts for Frames / Frame, swatches for the blend form; blink when
-an armour piece is almost broken; README / Nexus text for the EFT skin (needs Enhanced Movement for prone).
+## Addons + S.H.A.F.T. (chat/shaft, 2026-12-03: built, deployed to the dev mods, NOT RUN yet)
+The posture figure is now the addon S.H.A.F.T. (shaft/, own Nexus page, needs FORESKIN); FORESKIN loads every
+Data/Config/FORESKIN/Addons/<Name>/addon.ini after the skin. Details: NOTES "2026-12-03 chat/shaft", Skin Guide 15.
+Dev: `python3 tools/shaft/patch_dev.py` (again with the game closed: it takes [Posture*] out of the dev EFT skin).
+The user enables "FORESKIN - SHAFT (dev)" in MO2.
+Next: 1. first run - FORESKIN.log "addons: N folders", "addon SHAFT loaded - 5 widgets". 2. editor support for addon
+widgets (DLL, plan in NOTES). 3. release: FORESKIN version with addons, fill VERSION-TO-FILL / LINK-TO-FORESKIN in
+nexus/SHAFT_nexus_page.txt, screenshots. Later: blink when a piece is almost broken; Vanilla-coloured palette.
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
