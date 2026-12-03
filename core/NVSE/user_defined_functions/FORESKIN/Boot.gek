@@ -7,25 +7,48 @@ Begin Function {}
 	Float fHSFOv
 
 	; Overlay mode: another mod's hud_main_menu.xml (or the game's own) is the active one. The channels and the
-	; framework's root are injected into that HUD (Channels.xml, then Overlay.xml: _HSFDiagCount, _HSFOverlay = 1,
-	; HSF_Root). That HUD draws itself - FORESKIN loads no skin there, only the addons (Loader.gek).
+	; framework's root are put into that HUD: the root traits with InjectUIXML (Channels.xml, Overlay.xml:
+	; _HSFDiagCount, _HSFOverlay = 1, _HSF+SysShowHUD), the root tile HSF_Root as text (a tile inside a file injected
+	; with InjectUIXML crashed the game). That HUD draws itself - FORESKIN loads no skin there, only the addons
+	; (Loader.gek). A log line BEFORE every step: after a crash the last one names the step.
 	Let fHSFCheck := GetUIFloat "HUDMainMenu/_HSFDiagCount"
 	If fHSFCheck < 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: another HUD file is active (read %g) - step 1, the channels" fHSFCheck
 		InjectUIXML "HUDMainMenu" "data\menus\prefabs\FORESKIN\Channels.xml"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: step 2, the overlay traits"
 		InjectUIXML "HUDMainMenu" "data\menus\prefabs\FORESKIN\Overlay.xml"
 		Let fHSFCheck := GetUIFloat "HUDMainMenu/_HSFDiagCount"
 		Let fHSFApiMinor := GetUIFloat "HUDMainMenu/_HSF+SysApiMinor"
-		Let fHSFApiMajor := IsComponentLoaded "HUDMainMenu/HSF_Root"
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: another HUD file is active - injected (check %g, api minor %g, root %g)" fHSFCheck fHSFApiMinor fHSFApiMajor
-		If fHSFCheck < 0 || fHSFApiMinor < 0 || fHSFApiMajor != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: traits on the HUD root - check %g (0 = there), api minor %g (9 = there)" fHSFCheck fHSFApiMinor
+		If fHSFCheck < 0 || fHSFApiMinor < 0
 			PrintC "[FORESKIN] the framework HUD file is NOT active and the overlay could not be injected"
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.1.0 : HUD file NOT active, overlay not injected ===="
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.1.0 : HUD file NOT active, overlay traits did not land on the HUD root ===="
 			Return
 		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: step 3, the root tile"
+		InjectUIComponent "HUDMainMenu" "<rect name=%qHSF_Root%q><locus>1</locus><x>0</x><y>0</y><visible><copy src=%qio()%q trait=%q_HSF+SysShowHUD%q/></visible></rect>"
+		Let fHSFCheck := IsComponentLoaded "HUDMainMenu/HSF_Root"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: root tile %g (1 = there) - step 4, the editor's drag state" fHSFCheck
+		If fHSFCheck != 1
+			PrintC "[FORESKIN] overlay: the root tile could not be injected"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.1.0 : HUD file NOT active, overlay root not injected ===="
+			Return
+		EndIf
+		; (the editor's drag state for samples of the game's HUD parts: none in overlay mode, EditTick.gek reads it)
+		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSF_PvEd%q><visible>0</visible><_s>0</_s><_gx>0</_gx><_gy>0</_gy><_dx>0</_dx><_dy>0</_dy><_bx>0</_bx><_by>0</_by></rect>"
 		Let fHSFCheck := IsComponentLoaded "HUDMainMenu/HitPoints"
 		If fHSFCheck != 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: this HUD has no HitPoints part - FORESKIN cannot tell when the HUD shows, its widgets may stay hidden"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: this HUD has no HitPoints part - FORESKIN cannot tell when the HUD shows, its widgets stay hidden"
 		EndIf
+		; _HSF+SysShowHUD follows that part's visible (OverlayTick.gek, game and menu mode)
+		rHSFStage = CompileScript "FORESKIN\OverlayTick.gek"
+		If Eval IsFormValid rHSFStage
+			Call rHSFStage
+			SetGameMainLoopCallback rHSFStage 1 1 3
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "OverlayTick.gek did not compile - the addons stay hidden (see nvse.log)"
+		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: injected"
 	EndIf
 	Let fHSFOv := GetUIFloat "HUDMainMenu/_HSFOverlay"
 

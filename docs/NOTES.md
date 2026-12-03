@@ -1364,3 +1364,15 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   menu root (B42 Inspect injects a tile this way; traits unknown)? If "api minor" logs -999 they do not - plan B is
   UIO (uio/public) or a second HUD-file-free package.
   UNTESTED: all of the DLL changes, overlay mode, Skin=None with FORESKIN's own HUD file.
+- 19:54 user tried Skin=None first (FORESKIN's own HUD file: empty HUD + the figure; the editor lists "Addon SHAFT",
+  Shaft Y = -500 was saved into addon.ini, a drag of ShaftBody + undo worked - editor DLL addon support OK).
+- 19:59 CRASH in the first real overlay run (MUX enabled, its hud_main_menu.xml active). CrashLogger: access violation
+  in Tile::GetValue (Stewie inline TileGetValue_, null tile, trait id 0x3204) <- psycho_engine_fixes <- falloutnv
+  0xA0367F <- 0xA01C63 <- JIP Cmd_InjectUIXML_Execute <- Boot; newest tile on the stack HUDMainMenu/HSF_Root/HSF_PvEd.
+  So: the 1st InjectUIXML (Channels.xml, only root traits) went through, the 2nd (Overlay.xml) built HSF_Root and
+  died inside the nested HSF_PvEd (its _gx is probably the first NEW custom trait inside a tile; MUX has HitPoints,
+  so the sibling() / child() sources were there). Whether root traits land was not seen (crash before the log line).
+- Fix: Overlay.xml holds root traits only. Boot.gek injects HSF_Root and HSF_PvEd as text (InjectUIComponent, the
+  way every widget is built), HSF_Root visible = io() _HSF+SysShowHUD, which OverlayTick.gek (new, game + menu mode)
+  copies from HUDMainMenu/HitPoints/visible > 0 - no sibling() / child() source anywhere. A log line before every
+  step ("overlay: step N"). Rule: never put a tile into a file meant for InjectUIXML.
