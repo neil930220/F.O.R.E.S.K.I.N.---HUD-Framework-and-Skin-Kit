@@ -347,10 +347,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let fHSFPadM := 0 - 1
 			EndIf
 			Let fHSFPadY := 0 - fHSFPadY
+			; (+ SysStkN * 0: the game writes a text's width without telling the tiles that read it, so the plate kept the
+			; width of the text before - user 2026-12-03; SysStkN changes every frame (StockTick) and makes the HUD work it out again)
 			sHSFXml += Sv_Construct "<image name=%qP%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" (aHSFPlt[4]) (aHSFPlt[0]) (aHSFPlt[1])
 			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><zoom>-1</zoom><depth>0</depth>" (aHSFPlt[2]) (aHSFPlt[3])
-			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><add>%g</add></width><height><copy src=%qsibling(T)%q trait=%qheight%q/><add>%g</add></height>" fHSFPadW fHSFPadH
-			sHSFXml += Sv_Construct "<x><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><sub>%g</sub></x><y>%g</y></image>" fHSFPadM fHSFPadX fHSFPadY
+			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></width><height><copy src=%qsibling(T)%q trait=%qheight%q/><add>%g</add></height>" fHSFPadW fHSFPadH
+			sHSFXml += Sv_Construct "<x><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><sub>%g</sub><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></x><y>%g</y></image>" fHSFPadM fHSFPadX fHSFPadY
 		EndIf
 		sHSFXml += Sv_Construct "</rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml

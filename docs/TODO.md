@@ -312,6 +312,11 @@ User 21:51 (screenshot, item): plates WORK on VAL/WG, CARRYING, TOO HEAVY (about
 right ~2 - not fixed yet); [PrmAct] / [PrmName] drew nothing: TgtKey / TgtAction / TgtName were declared EMPTY in
 Channels.xml and an empty trait keeps no text (the AmmoName finding) - now declared as "-" (all five Tgt strings;
 this also explains the blank names in "prompt probe"). Needs a game restart. NOT RUN.
+User 21:54 (5 screenshots): [PrmAct] / [PrmName] show, red plate while stealing works. Name plates were too short
+for long names (Brass Lantern Terminal: plate ~176 px, text 210; the .fnt advance sum gives 209, so the measure is
+right) = the plate kept an older text's width: the engine writes T/width without notifying dependents. Text.gek: the
+plate's width / x formulas now also read _HSF+SysStkN * 0 (changes every frame) to force a re-read. NOT RUN.
+Layout still the first guess: icon over the action plate, badge on the name, lock / too-heavy rows far below.
 To check: plates show and fit the text (centre aligned), red plate when stealing, nvse.log / FORESKIN.log clean
 ("Plate colour ... cannot be read"), does T/width give the drawn width with Bender (plate too wide / narrow?),
 places (first guesses - the user drags them), FloatY=110 was tuned for the old text.
