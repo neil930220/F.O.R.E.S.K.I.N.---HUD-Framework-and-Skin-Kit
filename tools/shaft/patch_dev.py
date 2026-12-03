@@ -32,8 +32,13 @@ def fsha(p): return sha(open(p, 'rb').read())
 def bak(p):
     os.makedirs(BAK, exist_ok=True); shutil.copy2(p, os.path.join(BAK, os.path.basename(p)))
 def main_blob(path):
+    # main's version: from git, or (outside the sandbox git does not know this worktree - its .git file holds the
+    # sandbox path) from the main checkout FORESKIN-source
     env = dict(os.environ, GIT_OPTIONAL_LOCKS='0')
-    return subprocess.run(['git', 'show', 'main:' + path], cwd=R, env=env, capture_output=True, check=True).stdout
+    r = subprocess.run(['git', 'show', 'main:' + path], cwd=R, env=env, capture_output=True)
+    if r.returncode == 0:
+        return r.stdout
+    return open(os.path.join(BASE, 'FORESKIN-source', path), 'rb').read()
 
 left = []
 for f in CHANGED:
