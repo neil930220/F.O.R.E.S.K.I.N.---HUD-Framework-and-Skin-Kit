@@ -103,12 +103,16 @@ if SKIN:
             i = t.find('[Stock.')
             t = (t[:i] + blk + t[i:]) if i >= 0 else (t.rstrip() + nl + nl + blk)
     # [Stock.Location] Hide=1 (only when the section has no Hide= yet)
-    i = t.find('[Stock.Location]')
+    # (the section header on its own line - the block's comment names [Stock.Location] too)
+    i = t.find(nl + '[Stock.Location]' + nl)
     if i >= 0:
+        i += len(nl)
         e = t.find(nl + '[', i + 1)
         sec = t[i:e if e >= 0 else len(t)]
-        if 'Hide=' not in sec:
-            t = t[:i] + '[Stock.Location]' + nl + 'Hide=1' + t[i + len('[Stock.Location]'):]
+        if 'Hide=1' not in sec:
+            new = sec.replace(nl + 'Hide=0', '') if (nl + 'Hide=0') in sec else sec
+            new = '[Stock.Location]' + nl + 'Hide=1' + new[len('[Stock.Location]'):]
+            t = t[:i] + new + t[i + len(sec):]
     if t != s: wr(p, t, EFT)
     else: print('ok      dev EFT skin.ini')
 else:

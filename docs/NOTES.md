@@ -1509,3 +1509,10 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - UNTESTED in game: everything. Risks: GameDaysPassed float precision in a UI trait (float32: ~1 s game time at day
   ~150 - fine for 15 min), GetGameLoaded inside a main-loop callback UDF, the Text "|" in "| {ClkDate}", flip-books of
   30 frames x 4 (120 image tiles), JG GetLocationName in exteriors without a map region.
+- 22:5x first runs (the user tested another chat's work with the dev mods; DxClock was deployed, the dev skin.ini not
+  yet): "data part DxClock started", arrivals logged right - "1: [Megaton] in [ ]" (load), "2: [The Brass Lantern] in
+  [Megaton]", "3: [Megaton] in [ ]" (out again). Megaton is a worldspace of its own, so name == worldspace and the area
+  was empty: now the area is the parent worldspace (JIP GetWorldspaceParentWorldspace) when the name is the worldspace's.
+- 22:57 dev EFT skin.ini patched (game closed): the user had moved the stock location text to the top right
+  (X=2083.5 Y=-1117.5) - now Hide=1 there, the panel takes its place. patch_dev.py fix: the block's comment also names
+  [Stock.Location], so the section is looked up as a header line.

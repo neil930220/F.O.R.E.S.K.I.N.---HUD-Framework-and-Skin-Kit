@@ -10,8 +10,9 @@ Begin Function {}
 	; named place of the map (a region with a map name - JohnnyGuitar's GetLocationName), or game time jumping more
 	; than 15 minutes at once (fast travel, wait, sleep). LocAge = seconds since the last arrival (999 = long ago).
 	; Texts: LocName (the place - the interior's name or the region's map name), LocArea (around it - outside: the
-	; worldspace, inside: the place you came in from), LocNameUp / LocAreaUp in capitals; LocHasArea 1 when LocArea is
-	; not empty. In the open wasteland LocName is the worldspace and LocArea is empty.
+	; worldspace, or its parent worldspace when the place is a worldspace of its own like Megaton; inside: the place
+	; you came in from), LocNameUp / LocAreaUp in capitals; LocHasArea 1 when LocArea is not empty. In the open
+	; wasteland LocName is the worldspace and LocArea is empty.
 	; Wheels: temporary AuxVars on the player (*HSFClkP position, *HSFClkR steps left, *HSFClkD delay, *HSFClkN size),
 	; index 0 H1, 1 H2, 2 M1, 3 M2, 4 12H1, 5 12H2. The peek key and the editor preview (every 6 s) spin them too.
 	Float fHSFNow
@@ -280,6 +281,15 @@ Begin Function {}
 		Else
 			Let rHSFWld := Player.GetParentWorldspace
 			Let sHSFAr := Sv_Construct "%n" rHSFWld
+			; a place that is a worldspace of its own (Megaton, The Strip): the area is its parent worldspace (JIP)
+			If Eval (sHSFNm == sHSFAr)
+				If Eval IsFormValid rHSFWld
+					Let rHSFOld := GetWorldspaceParentWorldspace rHSFWld
+					If Eval IsFormValid rHSFOld
+						Let sHSFAr := Sv_Construct "%n" rHSFOld
+					EndIf
+				EndIf
+			EndIf
 		EndIf
 		If Eval (Sv_Find "<" sHSFAr) == 0
 			Let sHSFAr := " "
