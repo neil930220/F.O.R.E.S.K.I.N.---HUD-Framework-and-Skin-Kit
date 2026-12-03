@@ -1457,3 +1457,14 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - 21:17 user: "it work" WITHOUT VUI+ (MO2 profile M: [ALT] - Vanilla UI Plus, VUIE and the two VUI+ patches disabled;
   FORESKIN.log of that run: skin Vanilla loaded - 33 widgets, 0 skipped; addon SHAFT_VaultBoy - 5 widgets; not overlay).
   So UIO's "#VUI+\settings.xml" condition keeps UIBase.xml out when VUI+ is missing and Font=VUI falls back.
+
+## 2026-12-03 chat/ashcrow-fixes (Ashcrow22's three bugs)
+- White weapon-icon box: Channels.xml start value of WpnIcon / WpnIconFlip was FORESKIN\white.dds; an Icon widget with
+  Immersive=0 ignores ShowWhen (WpnHasIcon), so it showed that picture until a weapon was equipped, and the last weapon
+  after unequipping. Now FORESKIN\Prompt\none.dds for both.
+- Editor cursor: ImGuiStyle::ScaleAllSizes truncates MouseCursorScale (ImTrunc) - any scale below 1 gives 0 and no
+  software cursor. Set it after ScaleAllSizes. The game's own cursor is always under the ImGui window (drawn earlier in
+  the frame), so the editor depends on ImGui's cursor.
+- Engine AmmoTypeLabel string: filled only while a non-first ammo type is loaded (it is how the vanilla HUD shows "special
+  ammo"); FORESKIN now names the ammo itself (DxAmmo.gek, full name via %n).
+- Build check: main's editor source rebuilt in the cloud gave the deployed ec37e499d6d542d7 except the 2-byte PE time stamp.

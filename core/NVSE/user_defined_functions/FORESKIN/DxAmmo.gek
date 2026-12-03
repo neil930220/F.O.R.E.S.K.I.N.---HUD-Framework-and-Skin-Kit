@@ -1,0 +1,45 @@
+Begin Function {}
+
+	; HSF data layer part 2 - ammo name. Channel: AmmoName (text, HUDMainMenu/_HSF+AmmoName) = the name of the ammo in the
+	; player's weapon. The game's own label (HUDMainMenu/AmmoTypeLabel) is only filled while another ammo than the weapon's
+	; first one is loaded, so {AmmoName} was empty with normal ammo (Nexus report, 2026-12-02) - it reads this channel now.
+	; Worked out only when the ammo or the editor preview changes (AuxVar *HSFAmmoRef, PlayerRef = no ammo).
+	Ref rHSFAmmo
+	Ref rHSFK
+	Ref rHSFQ
+	Float fHSFPv
+	Float fHSFC
+	String_Var sHSFNm
+
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	Let rHSFAmmo := GetPlayerCurrentAmmo
+	Let rHSFK := PlayerRef
+	If rHSFAmmo
+		Let rHSFK := rHSFAmmo
+	EndIf
+	Let rHSFQ := PlayerRef.AuxVarGetRef "*HSFAmmoRef"
+	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysAmmoPv"
+	If Eval (rHSFQ == rHSFK)
+		If fHSFC == fHSFPv
+			Return
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetRef "*HSFAmmoRef" rHSFK
+	SetUIFloat "HUDMainMenu/_HSF+SysAmmoPv" fHSFPv
+	; never an empty string: a trait that was empty in the XML is a number and keeps no text (Channels.xml starts it as "-")
+	Let sHSFNm := " "
+	If rHSFAmmo
+		Let sHSFNm := Sv_Construct "%n" rHSFAmmo
+	ElseIf fHSFPv == 1
+		; editor preview with no ammo: a sample name
+		Let sHSFNm := "5.56mm"
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+AmmoName" (sHSFNm)
+	Let sHSFNm := GetUIString "HUDMainMenu/_HSF+AmmoName"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: ammo name, channel reads back [%z]" sHSFNm
+	Sv_Destruct sHSFNm
+
+End

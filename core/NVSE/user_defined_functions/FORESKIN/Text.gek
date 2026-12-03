@@ -131,10 +131,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	Let iHSFStrB := 0
 	Let sHSFSrcA := ""
 	Let sHSFSrcB := ""
-	If Eval sHSFChanA == "AmmoName"
-		Let iHSFStrA := 1
-		Let sHSFSrcA := "HUDMainMenu/AmmoTypeLabel/string"
-	ElseIf Eval sHSFChanA == "RadRateText"
+	If Eval sHSFChanA == "RadRateText"
 		Let iHSFStrA := 1
 		Let sHSFSrcA := "HUDMainMenu/RadiationMeter/radiation_text_value/string"
 	ElseIf Eval sHSFChanA == "EnemyName"
@@ -159,10 +156,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let iHSFStrA := 1
 		Let sHSFSrcA := "HUDMainMenu/RadiationMeter/radiation_text/string"
 	EndIf
-	If Eval sHSFChanB == "AmmoName"
-		Let iHSFStrB := 1
-		Let sHSFSrcB := "HUDMainMenu/AmmoTypeLabel/string"
-	ElseIf Eval sHSFChanB == "RadRateText"
+	If Eval sHSFChanB == "RadRateText"
 		Let iHSFStrB := 1
 		Let sHSFSrcB := "HUDMainMenu/RadiationMeter/radiation_text_value/string"
 	ElseIf Eval sHSFChanB == "EnemyName"
@@ -188,8 +182,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let sHSFSrcB := "HUDMainMenu/RadiationMeter/radiation_text/string"
 	EndIf
 
-	; text channels the framework writes itself (DxTarget): HUDMainMenu/_HSF+<name>
-	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|TgtPrmName|"
+	; text channels the framework writes itself (DxTarget, DxAmmo): HUDMainMenu/_HSF+<name>. AmmoName was the game's
+	; AmmoTypeLabel string, which is empty unless another ammo than the weapon's first one is loaded
+	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|TgtPrmName|AmmoName|"
 	If iHSFStrA == 0 && iHSFHoles > 0
 		If Eval (Sv_Find ("|" + sHSFChanA + "|") sHSFText) > -1
 			Let iHSFStrA := 1
