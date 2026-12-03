@@ -43,9 +43,10 @@ you want it.
 
 WITH ANOTHER HUD MOD (OVERLAY MODE)
 -----------------------------------
-You do not have to use a FORESKIN skin. If another HUD mod's hud_main_menu.xml overwrites FORESKIN's (install /
-order it after FORESKIN), FORESKIN leaves the HUD to that mod and only adds the figure on top of it.
-This needs UIO - User Interface Organizer (most HUD mods need it anyway).
+You do not have to use a FORESKIN skin. In FORESKIN's installer pick "Circumcised (addons only - keep your HUD)":
+your HUD stays what it is (the game's, Vanilla UI Plus's, another HUD mod's) and FORESKIN only adds the figure on top
+of it. Nothing to order. This needs UIO - User Interface Organizer (most HUD mods need it anyway).
+(Installed "Full": the same happens when another HUD mod's hud_main_menu.xml overwrites FORESKIN's.)
 
 FILES
 -----

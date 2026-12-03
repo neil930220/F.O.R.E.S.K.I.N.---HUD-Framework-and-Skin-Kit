@@ -277,6 +277,15 @@ shaft_vaultboy/ = addon SHAFT_VaultBoy ([ShaftVB*], 152x152, BaseHeight 1440), R
 deploy lists. Pictures: made by the user with make_tex_clean.py from stance_out (304x304 BC2), copied by him into
 shaft_vaultboy/textures/FORESKIN/Addons/SHAFT_VaultBoy/ - not by the assistant. Same checks as Operator.
 
+## FOMOD: "Full" / "Circumcised" install (chat/shaft, 2026-12-03: built, NOT INSTALLED through a mod manager yet)
+Answer to "how do players get overlay mode": FORESKIN-<v>.zip is now a FOMOD (tools/package.py pack_fomod). One
+question: "Full F.O.R.E.S.K.I.N." (00 Core + 01 HUD = as before) or "Circumcised (addons only - keep your HUD)"
+(00 Core only: no menus/main/hud_main_menu.xml -> no HSF_Root -> overlay mode by itself). Name by the user.
+No script / DLL change; the repo layout and the dev mod are unchanged (the split happens when packing).
+Test zip: release/fomod-test/FORESKIN-1.2.0-test.zip. To check: MO2's installer shows the two choices and installs
+the right files (Vortex not available here); "Circumcised" with NO other HUD mod (the game's / VUI+'s HUD) - only
+MUX's HUD was tested in overlay mode so far; the editor in overlay mode.
+
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
   snap to the thirds / quarters guide lines.

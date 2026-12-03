@@ -1414,3 +1414,15 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - patch_dev.py: ADDONS list (shaft, shaft_operator), --addons-only (does not look at FORESKIN (dev) or the EFT skin:
   the dev mod holds chat/no-vui's version of uio/public/FORESKIN.txt, which a full run would put back to this
   branch's). package.py: one zip per addon folder (FORESKIN-SHAFT-Operator-<version>.zip). deploy.sh: + the dev mod.
+
+# 2026-12-03 (chat/shaft): FOMOD installer, "Circumcised" = addons only
+- User 21:00: overlay works with another HUD, how can players trigger it more easily -> FOMOD choice (user's name for
+  the addons-only option: "circumcision ver"). The only file of core/ at a standard game path is
+  menus/main/hud_main_menu.xml, so leaving it out is all it takes: Boot.gek finds no HSF_Root and goes overlay.
+- package.py: pack_fomod(core) -> fomod/info.xml, fomod/ModuleConfig.xml (ModConfig5.0, requiredInstallFiles "00 Core",
+  one SelectExactlyOne group: Full = folder "01 HUD", Circumcised = only a condition flag, no files), CRLF, UTF-8.
+  Optional 2nd argument = output folder. The other zips are plain as before.
+- README INSTALL / COMPATIBILITY, Skin Guide 16, the three figure READMEs and the Nexus texts name the choice.
+  chat/no-vui edits neighbouring README lines (VUI+ wording): expect small conflicts when it is merged after this.
+- S.H.A.F.T. Vault Boy pictures: made and copied into shaft_vaultboy/textures by the user (his sheet, his run of
+  make_tex_clean.py), committed here at his request.

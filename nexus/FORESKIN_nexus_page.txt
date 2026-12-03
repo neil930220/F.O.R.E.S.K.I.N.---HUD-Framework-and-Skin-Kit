@@ -66,6 +66,7 @@ Install with Mod Organizer 2 or Vortex. Load it [b]after Vanilla UI Plus[/b] and
 [size=4][b]Compatibility[/b][/size]
 [list]
 [*][b]Not compatible[/b] with other mods that replace the HUD file (menus\main\hud_main_menu.xml): other HUD frameworks and HUD skins. You can't wear two F.O.R.E.S.K.I.N.s at once. Menu mods are not affected.
+[*][b]Circumcised install[/b] - want to keep your HUD mod and only use addons like S.H.A.F.T.? Pick "Circumcised (addons only - keep your HUD)" in the installer: FORESKIN leaves the HUD file out and only puts the addons on top of your HUD. No skins, no conflict, needs UIO.
 [*]Vanilla UI Plus is required - FORESKIN is built on top of it.
 [*]Prompt, subtitle, notification and crosshair replacers: compatible - they keep drawing their part.
 [*]Tale of Two Wastelands: supported.

@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """Build the two Nexus zips from the repo (never from the game's dev folders).
 
-    python3 tools/package.py 1.0.1      ->  release/FORESKIN-1.0.1.zip, release/FORESKIN-EFT-1.0.1.zip,
-                                         release/FORESKIN-TTW-Weapon-Icons-1.0.1.zip
+    python3 tools/package.py 1.0.1 [out folder]   ->  release/FORESKIN-1.0.1.zip, release/FORESKIN-EFT-1.0.1.zip,
+                                                   release/FORESKIN-TTW-Weapon-Icons-1.0.1.zip
+
+FORESKIN-<v>.zip is a FOMOD installer (MO2 / Vortex ask one question):
+  00 Core/   everything except the HUD file - always installed
+  01 HUD/    menus/main/hud_main_menu.xml - only with "Full F.O.R.E.S.K.I.N."; "Circumcised" leaves it out, so the
+             player's own HUD (the game's, VUI+'s, another HUD mod's) stays and FORESKIN runs in overlay mode:
+             no skin, only the addons on top of that HUD. In the repo the file stays in core/ (dev mod = full).
 
 The zip roots are the contents of core/, eft/, ttw/ and the addon folders (what MO2 installs as a mod).
 Addons (shaft/, shaft_operator/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
@@ -25,13 +31,79 @@ def pack(src, out):
                 z.write(p, os.path.relpath(p, src))
     print(out, os.path.getsize(out), 'bytes')
 
-if len(sys.argv) != 2:
+HUD = 'menus/main/hud_main_menu.xml'
+FOMOD_INFO = """<?xml version="1.0" encoding="UTF-8"?>
+<fomod>
+  <Name>F.O.R.E.S.K.I.N.</Name>
+  <Author>ImBald</Author>
+  <Version>%s</Version>
+  <Description>Fallout Overlay Rendering Engine &amp; Skin Kit, INI-Native</Description>
+</fomod>
+"""
+FOMOD_CONFIG = """<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+  <moduleName>F.O.R.E.S.K.I.N.</moduleName>
+  <requiredInstallFiles>
+    <folder source="00 Core" destination="" priority="0"/>
+  </requiredInstallFiles>
+  <installSteps order="Explicit">
+    <installStep name="HUD">
+      <optionalFileGroups order="Explicit">
+        <group name="How do you wear it?" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Full F.O.R.E.S.K.I.N.">
+              <description>FORESKIN draws the whole HUD: pick a skin (Vanilla comes with it, others are their own downloads) and move everything in the editor. Replaces menus\\main\\hud_main_menu.xml - load it after other mods that ship that file.</description>
+              <files>
+                <folder source="01 HUD" destination="" priority="0"/>
+              </files>
+              <typeDescriptor>
+                <type name="Recommended"/>
+              </typeDescriptor>
+            </plugin>
+            <plugin name="Circumcised (addons only - keep your HUD)">
+              <description>Without the HUD file. Your current HUD stays as it is (the game's, Vanilla UI Plus's or another HUD mod's) and FORESKIN only puts the addons you install on top of it, for example S.H.A.F.T. No skins. Needs UIO. No conflict with any HUD mod, no load order to think about.</description>
+              <conditionFlags>
+                <flag name="circumcised">On</flag>
+              </conditionFlags>
+              <typeDescriptor>
+                <type name="Optional"/>
+              </typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+  </installSteps>
+</config>
+"""
+
+def pack_fomod(src, out, version):
+    """core/ as a FOMOD: the HUD file in its own folder, the rest always installed."""
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('fomod/info.xml', (FOMOD_INFO % version).replace('\n', '\r\n'))
+        z.writestr('fomod/ModuleConfig.xml', FOMOD_CONFIG.replace('\n', '\r\n'))
+        n = 0
+        for d, dirs, files in os.walk(src):
+            dirs.sort()
+            for f in sorted(files):
+                p = os.path.join(d, f)
+                rel = os.path.relpath(p, src).replace(os.sep, '/')
+                if rel.lower() == HUD:
+                    z.write(p, '01 HUD/' + rel); n += 1
+                else:
+                    z.write(p, '00 Core/' + rel)
+        if n != 1:
+            sys.exit('pack_fomod: %s not found in %s' % (HUD, src))
+    print(out, os.path.getsize(out), 'bytes (FOMOD)')
+
+if len(sys.argv) not in (2, 3):
     sys.exit(__doc__)
 v = sys.argv[1]
-os.makedirs(os.path.join(ROOT, 'release'), exist_ok=True)
-pack(os.path.join(ROOT, 'core'), os.path.join(ROOT, 'release', 'FORESKIN-%s.zip' % v))
-pack(os.path.join(ROOT, 'eft'), os.path.join(ROOT, 'release', 'FORESKIN-EFT-%s.zip' % v))
-pack(os.path.join(ROOT, 'ttw'), os.path.join(ROOT, 'release', 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
+REL = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, 'release')
+os.makedirs(REL, exist_ok=True)
+pack_fomod(os.path.join(ROOT, 'core'), os.path.join(REL, 'FORESKIN-%s.zip' % v), v)
+pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % v))
+pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
 # an addon has its own page and its own version ([Addon] Version= in its addon.ini)
 for mod in ('shaft', 'shaft_operator', 'shaft_vaultboy'):
     base = os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Addons')
@@ -43,4 +115,4 @@ for mod in ('shaft', 'shaft_operator', 'shaft_vaultboy'):
         for line in open(ini):
             if line.startswith('Version='):
                 sv = line.split('=', 1)[1].strip()
-        pack(os.path.join(ROOT, mod), os.path.join(ROOT, 'release', 'FORESKIN-%s-%s.zip' % (name.replace('_', '-'), sv)))
+        pack(os.path.join(ROOT, mod), os.path.join(REL, 'FORESKIN-%s-%s.zip' % (name.replace('_', '-'), sv)))
