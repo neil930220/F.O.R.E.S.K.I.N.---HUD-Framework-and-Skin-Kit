@@ -11,7 +11,8 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 - Never modify **MUX** or **"MUX - EFT HUD Skin"**, and never copy their code or assets into this repo (author forbids
   reuse). Reading them as reference is fine.
 - Never bundle **VUI+** files (copyleft: derivatives must be free without registration and carry its License.txt).
-  VUI+ is a required dependency, linked, not shipped.
+  VUI+ is optional (chat/no-vui): its settings are bridged by UIBase.xml through UIO only when it is installed;
+  linked, never shipped. UIO is a requirement (uio/public/FORESKIN.txt).
 - Never ship the Condition Boy limb figure (Player Limb HUD + BodypartsUI.swf from arca.live); only point to it.
 - `menus/prefabs/FORESKIN/HUDTemplates.xml` replaces the game's templates — vats_menu.xml includes the standard
   HUDTemplates.xml, so never ship a file at the standard path.

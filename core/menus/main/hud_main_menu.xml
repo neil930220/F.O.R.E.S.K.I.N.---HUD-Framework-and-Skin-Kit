@@ -33,7 +33,8 @@
 	<!-- HSF framework -->
 	<_HSFDiagCount> 0 </_HSFDiagCount>
 
-	<include src="FORESKIN\UIBase.xml"/>
+	<!-- FORESKIN\UIBase.xml (the bridge to Vanilla UI Plus's settings) is not included here any more: UIO adds it,
+	     and only when VUI+ is installed (uio\public\FORESKIN.txt) - so FORESKIN also runs without VUI+. -->
 	<include src="FORESKIN\Channels.xml"/>
 	<include src="FORESKIN\HUDTemplates.xml"/>
 

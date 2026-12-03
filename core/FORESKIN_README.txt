@@ -24,13 +24,16 @@ REQUIREMENTS
     https://www.nexusmods.com/newvegas/mods/58277
 - JohnnyGuitar NVSE (used by skins with a floating enemy health bar)
     https://www.nexusmods.com/newvegas/mods/66927
-- Vanilla UI Plus (VUI+) and its own requirements (UIO ...). VUI+ is not on Nexus - get it from ModDB:
+- UIO - User Interface Organizer
+    https://www.nexusmods.com/newvegas/mods/57174
+Optional: Vanilla UI Plus (VUI+). FORESKIN works with it (its menus keep their settings, and Font=VUI in a skin is
+your VUI+ HUD font) and without it (Font=VUI is a game font then). VUI+ is not on Nexus - ModDB:
     https://www.moddb.com/mods/vanilla-ui-plus
 
 
 INSTALL
 -------
-Install with your mod manager (Mod Organizer 2 or Vortex). Load it after Vanilla UI Plus and after any
+Install with your mod manager (Mod Organizer 2 or Vortex). Load it after Vanilla UI Plus (if you use it) and after any
 mod that ships menus\main\hud_main_menu.xml (FORESKIN replaces that file).
 
 No plugin (.esp), nothing is stored in your saves. Start the game, load a save: the Vanilla skin is in use.

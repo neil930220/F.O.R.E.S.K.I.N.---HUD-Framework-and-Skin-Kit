@@ -98,7 +98,8 @@ Pips - a row of blocks
 
 Text
   Text= (the text; {Channel} is replaced by a value, at most two per widget, e.g. {AmmoClip} / {AmmoReserve}),
-  Font= (VUI = the player's Vanilla UI Plus HUD font, or a game font number 1 to 8),
+  Font= (VUI = the player's Vanilla UI Plus HUD font - game font 3 when VUI+ is not installed - or a game font
+  number 1 to 8),
   Size= (letter size in pixels) or Zoom= (percent of the font's own size), Align= (Left, Center, Right),
   Color=, Shadow= (pixels).
   Besides number channels, these text sources work in {}: AmmoName, EnemyName, SneakText, XPGain,

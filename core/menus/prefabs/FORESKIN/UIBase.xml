@@ -1,5 +1,6 @@
-<!-- FORESKIN\UIBase.xml : bridge to the installed UI base (generated, variant: Vanilla UI Plus).
-     VUI+ keeps its settings on the HUD menu and every VUI+ menu reads them from there. -->
+<!-- FORESKIN\UIBase.xml : bridge to Vanilla UI Plus. VUI+ keeps its settings on the HUD menu and every VUI+ menu
+     reads them from there. UIO puts this file into the HUD menu, only when VUI+ is installed
+     (uio\public\FORESKIN.txt: condition #VUI+\settings.xml = that file exists). Only root traits in these files. -->
 <include src="VUI+\settings.xml" />
 <include src="VUI+\paperdoll.xml" />
 <_VUI+> <copy src="globals" trait="_VUI+" /> </_VUI+>

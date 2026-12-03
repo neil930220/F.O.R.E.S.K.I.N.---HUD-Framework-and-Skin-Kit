@@ -2,3 +2,5 @@ FORESKIN\Channels.xml::HUDMainMenu
 true
 FORESKIN\Overlay.xml::HUDMainMenu
 true
+FORESKIN\UIBase.xml::HUDMainMenu
+#VUI+\settings.xml

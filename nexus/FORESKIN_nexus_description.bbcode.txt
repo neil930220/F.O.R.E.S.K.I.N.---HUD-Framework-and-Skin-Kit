@@ -27,16 +27,17 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [*]Fallout: New Vegas 1.4.0.525 (Steam or GOG) with [url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url]
 [*][url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE Plugin[/url]
 [*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] (skins with a floating enemy bar)
-[*][url=https://www.moddb.com/mods/vanilla-ui-plus]Vanilla UI Plus[/url] and its requirements - [b]not on Nexus, get it from ModDB[/b]
+[*][url=https://www.nexusmods.com/newvegas/mods/57174]UIO - User Interface Organizer[/url]
+[*]Optional: [url=https://www.moddb.com/mods/vanilla-ui-plus]Vanilla UI Plus[/url] (ModDB) - works with it and without it
 [/list]
 
 [size=4][b]Installation[/b][/size]
-Install with Mod Organizer 2 or Vortex. Load it [b]after Vanilla UI Plus[/b] and after any other mod that ships menus\main\hud_main_menu.xml. Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
+Install with Mod Organizer 2 or Vortex. Load it after Vanilla UI Plus (if you use it) and after any other mod that ships menus\main\hud_main_menu.xml. Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 
 [size=4][b]Compatibility[/b][/size]
 [list]
 [*][b]Not compatible[/b] with other mods that replace the HUD file (menus\main\hud_main_menu.xml): other HUD frameworks and HUD skins. You can't wear two F.O.R.E.S.K.I.N.s at once. Menu mods are not affected.
-[*]Vanilla UI Plus is required - FORESKIN is built on top of it.
+[*]Vanilla UI Plus: supported, not required. With it, its menus keep working and Font=VUI is its HUD font.
 [*]Prompt, subtitle, notification and crosshair replacers: compatible - they keep drawing their part.
 [*]Tale of Two Wastelands: supported.
 [*]Made and tested at 16:9. Skins are placed from the screen edges and scale with the screen height - other aspect ratios should work but are untested.

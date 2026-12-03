@@ -1390,3 +1390,19 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   minor 9, overlay trait 0", "root tile 1", "overlay: injected", "overlay mode: ... no skin, addons only",
   "addon SHAFT loaded - 5 widgets". UIO was already a requirement (README: "VUI+ and its own requirements (UIO ...)";
   VUI+ because its menus read their settings from the HUD menu root - UIBase.xml - and for its HUD font).
+
+# 2026-12-03 (chat/no-vui, on top of chat/shaft): Vanilla UI Plus optional
+- User asked what VUI+ is used for and whether the requirement can go. Two uses only: (1) UIBase.xml, included at the
+  top of FORESKIN's hud_main_menu.xml - it includes VUI+\settings.xml and VUI+\paperdoll.xml (VUI+'s menus read their
+  settings from the HUD menu root; without the bridge VUI+ shows "installation error"); (2) Font=VUI =
+  globals/_VUI+HudMainFont (Text.gek, Compass.gek, Loader.gek: HSFVui/_vf and the editor's two texts).
+- Change: (1) the include is gone from the HUD file; uio/public/FORESKIN.txt has "FORESKIN\UIBase.xml::HUDMainMenu"
+  with the condition "#VUI+\settings.xml" (UIO: # = that file exists under menus\prefabs, as other mods' lists use
+  it, e.g. RAD "!#darn\duiUtilFunc.xml"). The VUI+ files hold root traits only (settings.xml also includes
+  VUI+\fonts.xml, no tiles), so with another HUD file (overlay) declaring them a second time changes nothing.
+  (2) the font XML is now value + (value < 1) * 3: game font 3 when the trait is 0 (the fallback StockStyle.gek and
+  the DLL already used). No DLL change.
+- Requirements now: xNVSE, JIP LN, JohnnyGuitar, UIO (Nexus 57174) - VUI+ optional. READMEs / Nexus texts changed.
+- tools/no_vui/patch_dev.py: text patches on the dev files (Text.gek there is chat/ashcrow-fixes' version).
+  UNTESTED: with VUI+ - no "installation error" on the main menu, Pip-Boy / inventory normal, Font=VUI unchanged;
+  without VUI+ - FORESKIN starts, Font=VUI texts show in font 3. Does UIO accept "+" in a condition path?

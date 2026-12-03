@@ -51,7 +51,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] and its requirements (Vanilla UI Plus, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] and its requirements (UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
 [/list]
 
 [size=4][b]Installation[/b][/size]

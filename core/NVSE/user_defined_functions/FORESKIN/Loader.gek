@@ -85,8 +85,10 @@ Begin Function {}
 	sHSFType += Sv_Construct "<_mk>.</_mk><_mu>0</_mu><_mq>0</_mq><_qo>0</_qo><_ql>0</_ql><_f0>.</_f0><_f1>.</_f1><_f2>.</_f2><_f3>.</_f3><_f4>.</_f4><_f5>.</_f5><_f6>.</_f6><_f7>.</_f7></rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
-	; the VUI HUD font number, so the editor can switch a text to "VUI" while the game runs
-	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFVui%q><visible>0</visible><_vf><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></_vf></rect>"
+	; the "VUI" font: Vanilla UI Plus's HUD font number when it is installed, else game font 3 (the trait is 0 then).
+	; HSFVui/_vf holds it, so the editor can switch a text to "VUI" while the game runs
+	sHSFPre = Sv_Construct "<copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><add><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><lt>1</lt><mul>3</mul></add>"
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFVui%q><visible>0</visible><_vf>%z</_vf></rect>" sHSFPre
 	sHSFType = Sv_Construct "<rect name=%qHSFEd%q><visible>0</visible><_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
 	sHSFType += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
 	; addons (Addons.gek): _al the addons that were loaded, in order ("|,A,B") - the editor reads it
@@ -104,11 +106,11 @@ Begin Function {}
 	sHSFType += Sv_Construct "<x>0</x><y>0</y><width>10</width><height>10</height><zoom>-1</zoom><depth>60</depth><_on>0</_on>"
 	sHSFType += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy src=%qme()%q trait=%q_on%q/></mul></visible></image>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
-	sHSFType = Sv_Construct "<text name=%qHSF_EditName%q><string></string><font><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></font><justify>1</justify>"
+	sHSFType = Sv_Construct "<text name=%qHSF_EditName%q><string></string><font>%z</font><justify>1</justify>" sHSFPre
 	sHSFType += Sv_Construct "<systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><x>0</x><y>0</y><depth>61</depth><zoom>42</zoom><_on>0</_on>"
 	sHSFType += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy src=%qme()%q trait=%q_on%q/></mul></visible></text>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
-	sHSFType = Sv_Construct "<text name=%qHSF_EditHint%q><string>FORESKIN EDITOR - drag a widget or use the panel - every change is saved at once - F11 or Esc closes</string><font><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></font>"
+	sHSFType = Sv_Construct "<text name=%qHSF_EditHint%q><string>FORESKIN EDITOR - drag a widget or use the panel - every change is saved at once - F11 or Esc closes</string><font>%z</font>" sHSFPre
 	sHSFType += Sv_Construct "<justify>2</justify><systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><y>60</y><depth>61</depth><zoom>56</zoom>"
 	sHSFType += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div></x><visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/></visible></text>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType

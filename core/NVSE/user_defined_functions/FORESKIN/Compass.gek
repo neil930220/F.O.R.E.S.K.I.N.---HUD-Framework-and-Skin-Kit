@@ -165,7 +165,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	Let sHSFFontXml := "<font>3</font>"
 	Let sHSFText := GetINIString (sHSFName + ":LetterFont") (sHSFFile)
 	If Eval sHSFText == "VUI"
-		sHSFFontXml = Sv_Construct "<font><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/></font>"
+		sHSFFontXml = Sv_Construct "<font><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><add><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><lt>1</lt><mul>3</mul></add></font>"
 	Else
 		Let fHSFFont := ToNumber sHSFText
 		If fHSFFont >= 1 && fHSFFont <= 30
