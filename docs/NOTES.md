@@ -1400,7 +1400,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - User connected two folders of his own Gemini sheets, each already cleaned by his clean_stance_sheet.py (flat colour
   masks on black, frames aligned, 3 x 3 cells; stance_sheet.png + stance_sheet_lines.png) and asked for mods like
   S.H.A.F.T. stance_out1 (768x512 cells, head-anchored): an anime-style operator -> built. stance_out (512x512 cells):
-  Vault Boy -> not built, not copied into the repo.
+  Vault Boy -> not built by the assistant (its own limit, not a project rule - user 20:44: the Condition Boy rule is
+  because that figure is another author's mod, Vault Boy art itself can be uploaded), not copied into the repo.
 - tools/shaft/make_tex_clean.py (numpy + PIL only; make_tex.py is for a raw colour-coded sheet): shape = max channel
   > 90, red -> helmet_<i>, green -> armor_<i>, all -> body_<i>, outline (1.4 skin px) + inner lines (alpha 0.6) + glow
   -> line_<i>. Masks worked at 2x, written 2 texture px per skin px: 456x304 BC2 for CELL_H=152 (228x152 skin px at

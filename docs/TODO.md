@@ -268,8 +268,9 @@ To check in game: it shows on Vanilla next to S.H.A.F.T. (5 widgets more in the 
 in the editor. Known: nothing stops two figures from showing (S.H.A.F.T. + Operator, or the EFT skin's built-in one
 + Operator - Includes=SHAFT does not cover SHAFT_Operator); the README tells the player to switch one off. An
 [Addon] Replaces= key would solve it - not built.
-The user's other sheet (stance_out) is Vault Boy: NOT made into pictures or a mod (same rule as the Condition Boy
-figure - Bethesda's character is not shipped).
+The user's other sheet (stance_out) is Vault Boy: not made into pictures by the assistant (its own limit on drawing
+known characters). This is NOT a project rule: the Condition Boy rule in CLAUDE.md is about another author's mod, and
+the user says Vault Boy art can be uploaded (his Player Limb HUD page has a "Vault Boy Style" file).
 
 ## Ideas (not started)
 - Editor: spread the Tgt example rows in "Show all"; widgets snap to stock samples; grid snap for stock samples;
