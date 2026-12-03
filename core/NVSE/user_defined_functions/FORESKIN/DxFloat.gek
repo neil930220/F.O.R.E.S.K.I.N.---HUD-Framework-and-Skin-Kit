@@ -32,6 +32,11 @@ Begin Function {}
 	Float fHSFD
 	Float fHSFK
 	String_Var sHSFP
+	String_Var sHSFQ
+	Float fHSFN
+	Float fHSFA
+	Float fHSFB
+	Float fHSFC
 
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFFlt") == 0
 		Return
@@ -64,6 +69,32 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_dirty" 0
 			Sv_Destruct sHSFP
 		EndIf
+	EndIf
+
+	; TEMPORARY probe (2026-12-03, plate width): every 120 frames while a prompt shows, what the HUD says about the
+	; [PrmName] text and its plate - remove once the plate fits
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtOn"
+	If fHSFV == 1
+		Let fHSFN := PlayerRef.AuxVarGetFlt "*HSFFltN"
+		Let fHSFN += 1
+		If fHSFN >= 120
+			Let fHSFN := 0
+			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/P")
+				Let sHSFQ := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/T/string"
+				Let fHSFA := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/T/width"
+				Let fHSFB := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/P/width"
+				Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/P/x"
+				Let fHSFD := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/T/zoom"
+				Let fHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/T/wrapwidth"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "plate probe [%z]: T width %g zoom %g wrap %g | P width %g x %g" sHSFQ fHSFA fHSFD fHSFK fHSFB fHSFC
+				Let fHSFA := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/T/x"
+				Let fHSFB := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/x"
+				Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmName/T/height"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "plate probe: T x %g height %g | widget x %g" fHSFA fHSFC fHSFB
+				Sv_Destruct sHSFQ
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetFlt "*HSFFltN" fHSFN
 	EndIf
 
 	; does it float now?
