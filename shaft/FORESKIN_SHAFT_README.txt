@@ -14,7 +14,7 @@ S.H.A.F.T. (installed anyway, it is simply not loaded there - nothing shows twic
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. with addon support (the version after 1.1.0) and its requirements
+- F.O.R.E.S.K.I.N. 1.2.0 or newer and its requirements
 - Enhanced Movement (Nexus 85459) for the prone pose. Without it the figure only stands and crouches.
 
 INSTALL

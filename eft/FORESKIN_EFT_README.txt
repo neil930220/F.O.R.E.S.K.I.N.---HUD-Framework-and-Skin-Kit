@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.1.0
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.2.0
 by ImBald
 =====================================================================================================
 
@@ -9,7 +9,8 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.1.0 or newer (and its requirements)
+- F.O.R.E.S.K.I.N. 1.2.0 or newer (and its requirements)
+- Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
 INSTALL
 -------
@@ -21,7 +22,7 @@ Everything can be moved and recoloured in the editor; your changes are saved in 
 FILES
 -----
   Data\Config\FORESKIN\Skins\EFT\skin.ini
-  Data\Textures\FORESKIN\Skins\EFT\  (radiation icon, overlay shade, clock drums, brush stroke ...)
+  Data\Textures\FORESKIN\Skins\EFT\  (compass markers, radiation icon, posture figure, clock drums ...)
   Data\Textures\Fonts\FORESKIN_Bender*  (the Bender font, Regular and Bold, as game fonts)
   Data\NVSE\plugins\xfonts\FORESKIN_EFT.txt  (loads them as fonts 27 and 28; needs xNVSE)
   Data\FORESKIN_EFT_Fonts_OFL.txt  (the font licence)
@@ -49,14 +50,27 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
-next
+1.2.0
+- New: the posture figure, EFT's soldier in the bottom left: it stands, crouches and goes prone with you (prone
+  needs Enhanced Movement), animated in between; helmet and armour coloured by their condition.
+- New: the prompt in the EFT look and floating: the game's prompt text is hidden and drawn as labels over the
+  thing you look at - the action on a light plate (red while stealing), the name on a dark one, with the icon
+  for what it is. Arrange it per type in the editor.
+- New: compass markers of its own - 19 icons (one per map marker type, doors, undiscovered places, quest
+  targets, people) with a dark outline, so they read on a bright sky.
 - New: the Bender font (the one Tarkov uses) for every text of the skin, as game fonts 27 (Bender) and
-  28 (Bender Bold: ammo count, level-up). A mod that uses font slots 27 / 28 itself would clash.
+  28 (Bender Bold: ammo count, level-up), at twice the resolution so big texts stay sharp. A mod that uses
+  font slots 27 / 28 itself would clash.
 - New: location and clock panel in the top right, for a few seconds after you arrive somewhere (a load,
   going into or out of a building, walking into a named place, fast travel, waiting or sleeping): the game
   time as a mechanical clock whose digit drums spin up and roll each minute, the date, the area and the
-  place's name on a dark brush stroke. The game's own location text is hidden. Needs FORESKIN with the clock
-  channels (next FORESKIN release).
+  place's name on a dark brush stroke. The game's own location text is hidden.
+- New: health on a dark strip, empty pips in grey, and a small pointer over the last lit pip.
+- Fixed: the ammo count, the weapon condition bar and the weapon picture (a white box) showed with no weapon.
+  Now the ammo count shows while a weapon that uses ammo is equipped, the condition bar and the picture while
+  any weapon is.
+- OWNED only on things that can be stolen; the type picture turns red while stealing or pickpocketing.
+- Needs F.O.R.E.S.K.I.N. 1.2.0.
 
 1.1.0
 - New: sneak gauge in the EFT look - a vertical scale with a sliding marker that shows how close the next

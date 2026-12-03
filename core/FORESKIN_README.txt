@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.1.0
+F.O.R.E.S.K.I.N. 1.2.0
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -142,11 +142,39 @@ CREDITS
 
 CHANGES
 -------
-next
+1.2.0
+- New: addons. An addon is an addon.ini plus its pictures (Data\Config\FORESKIN\Addons\<name>\) that FORESKIN
+  puts on top of any skin. Every installed addon loads by itself; [Addons] <name>=0 in FORESKIN.ini switches one
+  off. The editor lists an addon's widgets under "Addon <name>" and saves them in the addon's own file. A skin that
+  has an addon built in names it in [Skin] Includes=, so nothing shows twice. First addon: S.H.A.F.T. (its own
+  download). Skin Guide section 15.
+- New: overlay mode. Installed "Circumcised" (see INSTALL), or when another HUD mod's hud_main_menu.xml wins,
+  FORESKIN leaves the HUD to that mod and only draws the addons on top of it (needs UIO). Skin=None: FORESKIN's
+  own HUD file with no skin, only the addons. Skin Guide section 16.
+- New: the installer asks one thing: "Full F.O.R.E.S.K.I.N." or "Circumcised (addons only - keep your HUD)".
+- Changed: Vanilla UI Plus is not needed any more. With it, its menus keep their settings and Font=VUI is its HUD
+  font; without it, Font=VUI is game font 3. UIO is a requirement now.
+- New: the game's prompt can float over the thing you look at: [Stock.Prompt] Float=1, with FloatX / FloatY,
+  FloatEdge, FloatMax and FloatSmooth, also per prompt type. Skin Guide section 10.
+- New: Plate= for text widgets - a block behind the text, exactly as wide as the text (PlatePadX / PlatePadY /
+  PlateFit). For labels like the ones in the Escape From Tarkov Hud skin.
+- New: move or hide HUD parts that other mods add: [Foreign.<name>] and the editor page "Other mods' HUD" - for
+  example B42 Inspect's text, which has no position option of its own. Skin Guide section 11.
 - New: clock and place channels for skins. The game time (ClkHour, ClkMin, ClkDate ...), rolling-digit drums
   for a mechanical clock (ClkRoll*, flip-books of 30 frames), the place you are in (LocName, LocArea, in
   capitals LocNameUp / LocAreaUp) and LocAge, the seconds since you arrived somewhere (a load, a building,
   another worldspace, a named place of the map, fast travel, waiting or sleeping). Skin Guide sections 6 / 12.
+- New: posture channels (Posture, PostureAnim: standing, crouching, prone - prone comes from Enhanced Movement),
+  flip-book icons (Frames= / Frame=) and colour blends along a value (@Danger > @Amber > @Bone by HelmetCndRatio).
+- New: TgtPickpocket. OWNED shows only on things that can be stolen and not while pickpocketing; the stealing /
+  pickpocketing picture takes the place of the type picture (TgtIcon); TgtBadge is only the lock / box state.
+- Faster: at load FORESKIN writes tick scripts made for the skin in use (Data\Config\FORESKIN\Generated), and the
+  parts that read the crosshair target, the prompt and the weapon picture only work when something changed. A
+  skin can have up to 96 widgets and 64 text channels. [Debug] Bench=1 measures what each part costs.
+- Fixed: a white box as the weapon picture with no weapon out - nothing is shown now.
+- Fixed: below 1440p the mouse cursor was hidden behind the editor window.
+- Fixed: the ammo name (AmmoName) stayed empty with a weapon's normal ammo; only the editor showed it.
+- Vanilla skin: OWNED only on things that can be stolen; the type picture turns red while stealing.
 
 1.1.0
 - New: prompt types. FORESKIN tells what the crosshair is on (item, container, door, load door, terminal,
