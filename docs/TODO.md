@@ -24,6 +24,7 @@ After the user's test + upload: merge into main (user, terminal: `git merge --ff
 | `chat/prompt-owned` | TESTED OK by the user 2026-12-02 22:36, NOT merged (fast-forward of main: user's terminal) - OWNED only on types that can be stolen and never while pickpocketing (TgtPickpocket), steal / pickpocket picture replaces the type picture and turns red, TgtBadge = lock / box only, editor DLL 38fcd13044aeba1e (Stealing grey on never-stolen types, Pickpocket sample). All deployed. Not in the packaged 1.1.0 zips |
 | `chat/foreign-hud` | TESTED OK by the user 2026-12-03 00:09 (B42 Inspect text moved in game), NOT merged (fast-forward of main: user's terminal) - [Foreign.<name>]: move / hide other mods' HUD parts (B42 Inspect ...), Foreign.gek + ForeignTick.gek, Loader call, editor page "Other mods' HUD" (DLL ec37e499d6d542d7), Skin Guide section 11 (old 11-13 -> 12-14). Changelog line for the next release: "New: move or hide HUD parts that other mods add ([Foreign.<name>], editor page Other mods' HUD) - e.g. B42 Inspect's text." |
 | `chat/ashcrow-fixes` | TESTED OK by the user 2026-12-03 19:15 (ammo name; hide rules seen with it), NOT merged - three bugs from Ashcrow22's Nexus post (2026-12-02): white box as weapon icon while unarmed (EFT Immersive=0), editor cursor gone over the editor window below 1440p, ammo name only in the editor. Editor DLL 7297392dab35b991 (main source + cursor line). See the section below. Changelog line: "Fixed: white box as weapon icon with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo." For the release after 1.1.0 (1.1.0 is uploaded without them) |
+| `chat/float-prompt` | 2026-12-03, deployed, NOT RUN in game - the floating prompt ([Stock.Prompt] Float=1, see its section below). Editor DLL 80c910d3d211ac44 |
 | `chat/perf` | tested OK 2026-12-02, NOT merged - limits 96 / 64, Bench, generated tick scripts, change-gated data parts (see Performance) |
 | older `chat/*` | merged |
 
@@ -132,10 +133,9 @@ Goal: the thing under the crosshair as data any widget can use, so skins can bui
        pair; `_HSF+PrmLay*` only updates on item prompts).
      - Before starting: in the editor sample VAL / WG sit on top of "Sample Item" and their values (0.75 / 4) do not
        show — ask the user if that is their drag or a bug.
-3. **Hard (now easier)**: a prompt that floats over the object like DIP. TgtScreenX / TgtScreenY already give the
-   point above the thing (JG world-to-screen, like the enemy bar), so a skin can do it with widgets today - no DLL
-   work needed. Left: test it, smooth / clamp it at the screen edges, an example skin layout, and our prompt stepping
-   aside when DIP is installed.
+3. **Hard — BUILT 2026-12-03 on `chat/float-prompt`, NOT RUN in game**: the game's own prompt floats over the thing
+   like DIP: [Stock.Prompt] Float=1 (+ FloatX / FloatY / FloatEdge / FloatMax / FloatSmooth, per type Float / FloatX /
+   FloatY). See "Floating prompt" below.
 
 ## Tested in game — OK
 - chat/rad-ap: Vanilla AP shows ticks locked by RAD hunger/thirst/sleep as red ticks at the left end (user, 2026-11-30).
@@ -269,6 +269,29 @@ early-out), DxPrompt (Sv_Split of 22 names every frame while a prompt shows), Te
 FitTo rect every 6 frames), Loader 1.4 s for the EFT skin at the first load (one stop, not per frame).
 Not needed any more: "only write when the string changed" - TextTick already compares with T/string first; it runs
 every 6 frames, not every frame.
+
+## Floating prompt (chat/float-prompt, 2026-12-03: built, deployed to the dev mod, NOT RUN in game)
+The game's prompt (Info) sits over the thing under the crosshair and follows it; the Tgt rows go along. Details: NOTES
+"2026-12-03 chat/float-prompt", Skin Guide section 10 (Float=).
+Files: new DxFloat.gek, FloatStyle.gek; a few lines in StockTick.gek (Info block), StockStyle.gek (calls FloatStyle),
+DxTarget.gek + Alt (TgtScreenOn), DataStart.gek (list), Channels.xml (TgtScreenOn), editor DLL (Stock HUD page).
+Shipped skins do not set Float (off). For the test the dev EFT and Vanilla skins got Float=1 in [Stock.Prompt].
+To check in game (needs a game restart: Channels.xml and the DLL changed):
+1. FORESKIN.log: "data part DxFloat started", "floating prompt on (Default 1 ...)", no "did not compile"; nvse.log clean.
+2. An item on a table / the floor: the prompt is over it, follows while you walk and turn, the Tgt rows (VAL/WG,
+   CARRYING, OWNED ...) stay on the prompt, no jitter. Then a container, a door, a load door, a person, a terminal.
+3. Look away: the prompt is gone; a thing whose point is off the screen: the prompt at its usual place.
+4. Near the screen edge (look at a thing from close above / below): the prompt stays inside (FloatEdge).
+5. Editor (F11) > Stock HUD > Prompt: Float over the thing off / on changes it live; Float X / Y move it; a type
+   (Door) with Float off stays at its usual place while items float; "reset" takes Default's again.
+6. FloatSmooth 0.1: follows softly; FloatMax 200: stays near the crosshair.
+7. Dynamic Interaction Prompts on: its prompt only, ours stays hidden (not seen floating on top of DIP's).
+Known / to decide after the first look: the start place (bottom of the box on the point - too high over small
+things?), which types should float in the shipped skins (doors?), people: head + 20 bobs with the idle animation.
+Not built: a preview in the editor (the sample has no thing to float over), a different point per type (centre of
+the thing instead of above it).
+Changelog line for the next release: "New: the prompt can float over the thing you look at ([Stock.Prompt] Float=1,
+editor: Stock HUD > Prompt > Float over the thing; per prompt type too). New channel TgtScreenOn."
 
 ## Addons + S.H.A.F.T. (chat/shaft, 2026-12-03: built, deployed to the dev mods, NOT RUN yet)
 The posture figure is now the addon S.H.A.F.T. (shaft/, own Nexus page, needs FORESKIN); FORESKIN loads every

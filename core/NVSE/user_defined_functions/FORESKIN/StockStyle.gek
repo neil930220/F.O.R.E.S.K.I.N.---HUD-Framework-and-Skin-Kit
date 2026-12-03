@@ -371,6 +371,14 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt types with their own [Stock.Prompt.<Type>]:%z" sHSFList
 	EndIf
 
+	; the floating prompt's settings ([Stock.Prompt] Float, FloatX / FloatY ... and per type): FloatStyle.gek
+	rHSFTexFn = CompileScript "FORESKIN\FloatStyle.gek"
+	If Eval IsFormValid rHSFTexFn
+		Call rHSFTexFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "FloatStyle did not compile - the prompt does not float (see nvse.log)"
+	EndIf
+
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock HUD parts styled from the [Stock.*] sections of %z" sHSFFile
 	Sv_Destruct sHSFFile, sHSFSec, sHSFCh, sHSFV, sHSFPath, sHSFXml, sHSFList
 

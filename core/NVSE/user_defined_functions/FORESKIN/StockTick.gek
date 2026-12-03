@@ -30,6 +30,7 @@ String_Var sHSFLog
 Array_Var aHSFSuf
 Float fHSFN2
 Float fHSFSg
+Float fHSFFl
 
 Begin Function {}
 
@@ -184,7 +185,11 @@ Begin Function {}
 	Let fHSFOx := GetUIFloat "HUDMainMenu/_HSF+StkPrmX"
 	Let fHSFOy := GetUIFloat "HUDMainMenu/_HSF+StkPrmY"
 	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on1"
-	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0
+	; a floating prompt ([Stock.Prompt] Float=1): DxFloat.gek says _go = 1 and where Info belongs (_gx / _gy) - then
+	; it goes there instead of the game's place + X / Y; the game's place is still kept (_bx1 / _by1) and comes back
+	; when _go is 0. Not while another mod keeps Info off the screen.
+	Let fHSFFl := GetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_go"
+	If fHSFOx != 0 || fHSFOy != 0 || fHSFOn != 0 || fHSFFl == 1
 		Let fHSFCx := GetUIFloat "HUDMainMenu/Info/x"
 		Let fHSFCy := GetUIFloat "HUDMainMenu/Info/y"
 		Let fHSFLx := GetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx1"
@@ -199,6 +204,14 @@ Begin Function {}
 		EndIf
 		Let fHSFTx := fHSFBx + fHSFOx
 		Let fHSFTy := fHSFBy + fHSFOy
+		If fHSFFl == 1 && fHSFBx > -1000
+			Let fHSFTx := GetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_gx"
+			Let fHSFTy := GetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_gy"
+			Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_ack"
+			If fHSFV != 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_ack" 1
+			EndIf
+		EndIf
 		If fHSFCx != fHSFTx
 			SetUIFloat "HUDMainMenu/Info/x" fHSFTx
 		EndIf
@@ -210,7 +223,7 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_lx1" fHSFTx
 		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_ly1" fHSFTy
 		Let fHSFOn := 0
-		If fHSFOx != 0 || fHSFOy != 0
+		If fHSFOx != 0 || fHSFOy != 0 || fHSFFl == 1
 			Let fHSFOn := 1
 		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/HSFStk/_on1" fHSFOn

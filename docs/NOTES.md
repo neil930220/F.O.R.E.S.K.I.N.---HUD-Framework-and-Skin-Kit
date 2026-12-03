@@ -1468,3 +1468,34 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - Engine AmmoTypeLabel string: filled only while a non-first ammo type is loaded (it is how the vanilla HUD shows "special
   ammo"); FORESKIN now names the ammo itself (DxAmmo.gek, full name via %n).
 - Build check: main's editor source rebuilt in the cloud gave the deployed ec37e499d6d542d7 except the 2-byte PE time stamp.
+
+## 2026-12-03 chat/float-prompt: the game's prompt floats over the thing ([Stock.Prompt] Float=1) - NOT RUN in game
+Prompt roadmap step 3. Chosen way: move the game's own Info box (not a second prompt out of widgets), so everything the
+game and other mods put on the prompt (WG / VAL, lock line, Stewie's rows, ySI's icons) and the per-type part moves
+come along. Data flow, one frame:
+1. DxTarget.gek: TgtScreenX / Y as before + new channel `_HSF+TgtScreenOn` (1 = real thing, JG says on screen).
+2. DxPrompt.gek: `_HSF+TgtPrmSet` (type on screen).
+3. **DxFloat.gek** (new, in DataStart's list after DxPrompt): reads the settings holder `HSF_Root/HSFFlt`; on a type
+   change copies that type's `_f<t> / _x<t> / _y<t>` to `_on / _ox / _oy` (path strings only then - perf rule). When
+   `_on`, TgtOn, TgtScreenOn and Info/x > -1000 (DIP keeps Info at -5000: we stay out): `_gx / _gy` = Info's top left
+   in HUD units = point - (160, 80) + FloatX / Y, FloatMax as a box around the screen middle (no Sqrt used), FloatEdge
+   clamp (x: edge .. sw - 320 - edge, y: edge + 50 .. 880 - edge), FloatSmooth k = dt / (tau + dt) with the last
+   frame's time in AuxVar `*HSFFltT` (a UI trait is a 32-bit float: milliseconds lose precision after ~4.6 h). `_go` 1.
+   Then TgtPromptX / Y += (new place - Info/x,y now) / sc, so the Tgt rows are on the prompt in the same frame.
+4. StockTick.gek, Info block: `_go == 1` and the game's place (`_bx1`) > -1000 -> Info goes to `_gx / _gy` instead of
+   place + X / Y; `_on1` stays 1 while floating so the game's place is still tracked and restored when `_go` drops.
+   It sets `_ack` 1 the first time: DxFloat only corrects TgtPromptX / Y once StockTick has shown it floats
+   (StockTickAlt does not know floating - then the prompt just stays put and the rows stay right).
+- **FloatStyle.gek** (new; StockStyle.gek calls it at its end, so the editor's live push covers it): [Stock.Prompt]
+  Float / FloatX / FloatY / FloatEdge (20) / FloatMax (0) / FloatSmooth (0), [Stock.Prompt.<Type>] Float / FloatX /
+  FloatY (own key or Default's) -> HSFFlt (injected once: `_any _cur _dirty _on _ox _oy _e _m _s _go _gx _gy _ack`,
+  `_f0.._f21 _x0.._x21 _y0.._y21`). The 18-value per-type set (HSFPrmT, 396) is untouched.
+- Why separate files: a script that does not compile then costs only the floating (DxFloat has no Alt: "its channels
+  stay 0" in the log is all), and StockStyle / DxTarget / StockTick got a few lines each.
+- Editor DLL 80c910d3d211ac44 ("1.2.0-dev"): Stock HUD > Prompt, Default: Float over the thing, Float X / Y / edge /
+  max / smooth; a picked type: Float (PrmCheck, grey = from Default), Float X / Y. No preview: the sample has no thing.
+- `tools/lint/gek_lint.py` (new): undeclared / twice declared HSF variables, unclosed If / While / ForEach, lines >= 500,
+  a ; in a string, brackets. All 76 .gek files pass. Not a compiler.
+- Open questions for the first run: does JG give a sensible point for small things (GetPos + radius 8..80) - the prompt's
+  place over items on tables; doors (pos + 80); people (head bone + 20: does the prompt bob with the idle animation ->
+  FloatSmooth); one frame of rows at the old place when the first prompt of a session floats (_ack).

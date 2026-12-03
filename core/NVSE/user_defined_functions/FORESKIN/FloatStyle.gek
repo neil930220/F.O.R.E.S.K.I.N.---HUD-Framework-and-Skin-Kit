@@ -1,0 +1,166 @@
+String_Var sHSFFile
+String_Var sHSFV
+String_Var sHSFSec
+String_Var sHSFXml
+String_Var sHSFP
+Array_Var aHSFT
+Array_Var aHSFHas
+Array_Var aHSFN
+Array_Var aHSFE
+Int iHSFT
+Float fHSFSc
+Float fHSFS
+Float fHSFOn
+Float fHSFX
+Float fHSFY
+Float fHSFD0
+Float fHSFDX
+Float fHSFDY
+Float fHSFAny
+
+Begin Function {}
+
+	; HSF FloatStyle: the floating prompt's settings from the skin into HSF_Root/HSFFlt, where DxFloat.gek (every frame)
+	; reads them. StockStyle.gek calls it (skin load, and after the editor changed a [Stock.*] key).
+	; [Stock.Prompt] Float=1: the game's prompt sits over the thing under the crosshair (TgtScreenX / Y) instead of
+	; its usual place. FloatX / FloatY (pixels at BaseHeight): moved from there. FloatEdge (pixels, 20): kept that far
+	; inside the screen. FloatMax (pixels, 0 = no limit): the point stays that close to the crosshair, sideways and up /
+	; down (big things: a door's point can be far from where you look). FloatSmooth (seconds, 0 = glued to the thing):
+	; the prompt follows softly.
+	; [Stock.Prompt.<Type>] Float=0 / 1, FloatX, FloatY: for one prompt type only (DxPrompt.gek lists the types); a type
+	; without the key takes [Stock.Prompt]'s.
+	; HSFFlt: _f<type> _x<type> _y<type> (HUD units) per type, _on _ox _oy = the set of the type on screen (DxFloat),
+	; _e _m _s, _any (some type floats), _go _gx _gy = DxFloat's answer for StockTick (put Info there), _ack (StockTick).
+	Let sHSFSec := "Stock.Prompt"
+	Let sHSFXml := "-"
+	Let sHSFV := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := "Vanilla"
+	EndIf
+	Let sHSFFile := "FORESKIN/Skins/" + sHSFV + "/skin"
+	Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+	If fHSFSc <= 0
+		Let fHSFS := GetINIFloat "Skin:BaseHeight" (sHSFFile)
+		Let fHSFSc := 1
+		If fHSFS > 0
+			Let fHSFSc := 960 / fHSFS
+		EndIf
+	EndIf
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFFlt") == 0
+		Let sHSFXml := Sv_Construct "<rect name=%qHSFFlt%q><visible>0</visible><_any>0</_any><_cur>-1</_cur><_dirty>1</_dirty>"
+		Let sHSFXml += "<_on>0</_on><_ox>0</_ox><_oy>0</_oy><_e>0</_e><_m>0</_m><_s>0</_s>"
+		Let sHSFXml += "<_go>0</_go><_gx>0</_gx><_gy>0</_gy><_ack>0</_ack>"
+		Let iHSFT := 0
+		While iHSFT < 22
+			Let sHSFXml += Sv_Construct "<_f%g>0</_f%g><_x%g>0</_x%g><_y%g>0</_y%g>" iHSFT iHSFT iHSFT iHSFT iHSFT iHSFT
+			Let iHSFT += 1
+		Loop
+		Let sHSFXml += "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+	EndIf
+
+	; [Stock.Prompt]: every type's start values
+	Let fHSFD0 := 0
+	Let sHSFV := GetINIString "Stock.Prompt:Float" (sHSFFile)
+	If Eval sHSFV == "1"
+		Let fHSFD0 := 1
+	EndIf
+	Let fHSFDX := GetINIFloat "Stock.Prompt:FloatX" (sHSFFile)
+	Let fHSFDY := GetINIFloat "Stock.Prompt:FloatY" (sHSFFile)
+	Let fHSFDX := fHSFDX * fHSFSc
+	Let fHSFDY := fHSFDY * fHSFSc
+	Let fHSFX := 20
+	Let sHSFV := GetINIString "Stock.Prompt:FloatEdge" (sHSFFile)
+	If Eval (Sv_Length sHSFV) > 0
+		Let fHSFX := ToNumber sHSFV
+	EndIf
+	If fHSFX < 0
+		Let fHSFX := 0
+	EndIf
+	Let fHSFX := fHSFX * fHSFSc
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_e" fHSFX
+	Let fHSFX := GetINIFloat "Stock.Prompt:FloatMax" (sHSFFile)
+	If fHSFX < 0
+		Let fHSFX := 0
+	EndIf
+	Let fHSFX := fHSFX * fHSFSc
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_m" fHSFX
+	Let fHSFX := GetINIFloat "Stock.Prompt:FloatSmooth" (sHSFFile)
+	If fHSFX < 0
+		Let fHSFX := 0
+	ElseIf fHSFX > 2
+		Let fHSFX := 2
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_s" fHSFX
+
+	; which types have their own section (the type numbers are DxPrompt.gek's, the names StockStyle.gek's)
+	Let aHSFT := Sv_Split "-|Item|Book|Container|Corpse|Door|LoadDoor|Terminal|Person|Merchant|Creature|Water|Furniture|Bed|Workbench|Reloading|Chemistry|Cooking|Activator|Radio|Casino|Other" "|"
+	Let aHSFHas := Ar_Construct "array"
+	Let iHSFT := 0
+	While iHSFT < 22
+		Ar_Append aHSFHas 0
+		Let iHSFT += 1
+	Loop
+	Let aHSFN := GetINISectionNames (sHSFFile)
+	ForEach aHSFE <- aHSFN
+		Let sHSFV := aHSFE["value"]
+		If Eval (Sv_Find "Stock.Prompt." sHSFV) == 0 && (Sv_Length sHSFV) > 13
+			Let sHSFP := sHSFV[13:-1]
+			Let iHSFT := 1
+			While iHSFT < 22
+				If Eval sHSFP == aHSFT[iHSFT]
+					Let aHSFHas[iHSFT] := 1
+					Break
+				EndIf
+				Let iHSFT += 1
+			Loop
+		EndIf
+	Loop
+
+	; type 0 = [Stock.Prompt]; every other type = that, then its own keys
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_f0" fHSFD0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_x0" fHSFDX
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_y0" fHSFDY
+	Let fHSFAny := fHSFD0
+	Let sHSFP := "HUDMainMenu/HSF_Root/HSFFlt/_"
+	Let iHSFT := 1
+	While iHSFT < 22
+		Let fHSFOn := fHSFD0
+		Let fHSFX := fHSFDX
+		Let fHSFY := fHSFDY
+		If Eval aHSFHas[iHSFT] == 1
+			Let sHSFSec := "Stock.Prompt." + aHSFT[iHSFT]
+			Let sHSFV := GetINIString (sHSFSec + ":Float") (sHSFFile)
+			If Eval sHSFV == "1"
+				Let fHSFOn := 1
+			ElseIf Eval sHSFV == "0"
+				Let fHSFOn := 0
+			EndIf
+			Let sHSFV := GetINIString (sHSFSec + ":FloatX") (sHSFFile)
+			If Eval (Sv_Length sHSFV) > 0
+				Let fHSFX := ToNumber sHSFV
+				Let fHSFX := fHSFX * fHSFSc
+			EndIf
+			Let sHSFV := GetINIString (sHSFSec + ":FloatY") (sHSFFile)
+			If Eval (Sv_Length sHSFV) > 0
+				Let fHSFY := ToNumber sHSFV
+				Let fHSFY := fHSFY * fHSFSc
+			EndIf
+		EndIf
+		SetUIFloat (sHSFP + "f" + $iHSFT) fHSFOn
+		SetUIFloat (sHSFP + "x" + $iHSFT) fHSFX
+		SetUIFloat (sHSFP + "y" + $iHSFT) fHSFY
+		If fHSFOn == 1
+			Let fHSFAny := 1
+		EndIf
+		Let iHSFT += 1
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_any" fHSFAny
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_dirty" 1
+	If fHSFAny == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "floating prompt on (Default %g, FloatX %g, FloatY %g HUD units) from %z" fHSFD0 fHSFDX fHSFDY sHSFFile
+	EndIf
+	Sv_Destruct sHSFFile, sHSFV, sHSFSec, sHSFXml, sHSFP
+
+End
