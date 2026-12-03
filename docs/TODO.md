@@ -181,6 +181,10 @@ saw any of them (1440p, always armed, tested the ammo name with Match ammo).
 To test: EFT skin, unarmed save, restart + load (no white box); resolution 1920x1080 + F11 (cursor over the window);
 a weapon with its first ammo (name shows; FORESKIN.log "data: ammo name [...]"), swap ammo (name changes).
 1.1.0 was uploaded without these fixes - they go into the next release.
+User test 2026-12-03 19:04: DxAmmo works (log: "data: ammo name [9x19mm Parabellum]" / "[9mm (Junk)]" on swaps). User:
+the EFT ammo count showed "0 / 0" with a melee weapon / no weapon - wants it gone then. EFT skin (repo + dev): [Ammo]
+ShowWhen=AmmoUsesAmmo, [WeaponCnd] ShowWhen=WpnHasCnd, [WeaponIcon] ShowWhen=WpnHasIcon, Immersive=0 dropped from the three
+(Immersive=0 ignores ShowWhen) - still shown while holstered (no WpnIsOut). UNTESTED. Melee weapons keep condition + icon.
 
 ## Weapon icons (released in 1.0.1)
 - User tested the icons in game: works. Vanilla skin ships [WpnIcon] Enabled=1; EFT skin [WeaponIcon] above the ammo
