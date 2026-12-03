@@ -9,7 +9,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 (= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
 Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
 
-## Release 1.2.0 (packaged 2026-12-03 23:2x, NOT uploaded yet - the user uploads himself)
+## Release 1.2.0 (packaged 2026-12-03 23:2x, UPLOADED to Nexus by the user - said so 2026-12-03 23:56; S.H.A.F.T. page ID not recorded yet)
 Branch `chat/release-1.2.0` (worktree FORESKIN-wt/release-1.2.0) = main f7eef5b + chat/bender-2x (2x Bender fonts, the
 user looked at them in game: fine) + chat/compass-icons (EFT markers/1..19.dds - main's EFT skin.ini already said
 MarkerTextures=markers but main had no marker pictures) + version strings 1.2.0 (Boot.gek, READMEs, editor DLL
