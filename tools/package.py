@@ -105,7 +105,7 @@ pack_fomod(os.path.join(ROOT, 'core'), os.path.join(REL, 'FORESKIN-%s.zip' % v),
 pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % v))
 pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
 # an addon has its own page and its own version ([Addon] Version= in its addon.ini)
-for mod in ('shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth'):
+for mod in ('shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth', 'shaft_vaultboy_smooth'):
     base = os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Addons')
     for name in sorted(os.listdir(base)):
         ini = os.path.join(base, name, 'addon.ini')

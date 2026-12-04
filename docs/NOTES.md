@@ -1583,3 +1583,7 @@ come along. Data flow, one frame:
   body_/line_ were git mv'd to shadow_/art_ (no deletes in the sandbox), same in the dev mod.
   UNTESTED: DXT5 + partial mip chain (3 levels, not down to 1x1) in a HUD tile, ShowWhen with !, the Frame formula.
   make_tex_clean.py also got --tex / --inner and soft lines sheets; lines_from_art.py --up (old style, not used now).
+- 20:55 user: a second 12-frame sheet (~/stance_final: Vault Boy style trooper, helmet red, plate carrier green,
+  4 x 3 cells of 592 x 384) - same clear style with make_tex_art.py -> addon SHAFT_VaultBoySmooth (ShaftVs*,
+  234 x 152, same Frame formula: 0 stand, 3 crouch, 11 prone). Dev mod "FORESKIN - SHAFT Vault Boy Smooth (dev)" (new).
+  Release zips (not in git): release/FORESKIN-SHAFT-OperatorSmooth-1.0.zip, FORESKIN-SHAFT-VaultBoySmooth-1.0.zip.

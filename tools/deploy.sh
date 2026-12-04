@@ -37,6 +37,7 @@ sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
 [ -d "$REPO/shaft_operator" ] && [ -d "$MODS/FORESKIN - SHAFT Operator (dev)" ] && sync_dir "$REPO/shaft_operator" "$MODS/FORESKIN - SHAFT Operator (dev)"
 [ -d "$REPO/shaft_operator_smooth" ] && [ -d "$MODS/FORESKIN - SHAFT Operator Smooth (dev)" ] && sync_dir "$REPO/shaft_operator_smooth" "$MODS/FORESKIN - SHAFT Operator Smooth (dev)"
 [ -d "$REPO/shaft_vaultboy" ] && [ -d "$MODS/FORESKIN - SHAFT Vault Boy (dev)" ] && sync_dir "$REPO/shaft_vaultboy" "$MODS/FORESKIN - SHAFT Vault Boy (dev)"
+[ -d "$REPO/shaft_vaultboy_smooth" ] && [ -d "$MODS/FORESKIN - SHAFT Vault Boy Smooth (dev)" ] && sync_dir "$REPO/shaft_vaultboy_smooth" "$MODS/FORESKIN - SHAFT Vault Boy Smooth (dev)"
 C=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --short HEAD 2>/dev/null || echo "?")
 B=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
 D=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)
