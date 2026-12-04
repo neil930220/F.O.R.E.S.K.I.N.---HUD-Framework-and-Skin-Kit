@@ -1751,3 +1751,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   either order per cell. 0.6.3: B depth 30, XB 31, X 32 (S 33, I 34 unchanged). Same depth = no guaranteed order:
   give stacked layers their own depth. He also sent an EFT HOLSTER slot for comparison (wider dark stripes on light
   grey, a ring with a number in the middle of the slot being searched) - not acted on, asked first.
+- 21:50 user: "make it like EFT" (both points). 0.7:
+  * hatch.dds remade: lines 4 px of every 8 (was 2.2) - stripes and gaps about equal, like EFT. Coloured dark now:
+    grey underlay XB 80,82,84 + stripes 20,21,22 at alpha 170 (about 40 on 80, EFT measured 35-40 on ~75).
+  * Srch (the cell being searched) gets R, spinner.dds 30x30 in blue (70,165,225) turning with the header ring
+    (_a copies the root _sa), and Pc, a blue bold number in its middle: this item's progress in percent 0-99
+    (Tick.gek writes it only when it changes, root trait _spn). EFT's number may mean something else (seconds?) -
+    percent is my choice. The bottom bar stays. Not run yet; needs a game restart (Build runs once per session).

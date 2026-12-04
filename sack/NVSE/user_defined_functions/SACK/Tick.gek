@@ -30,6 +30,7 @@ Begin Function {}
 	Float fHSFTm
 	Float fHSFSe
 	Int iHSFSec
+	Int iHSFPc
 	Int iHSFMin
 	Int iHSFOk
 	Int iHSFTy
@@ -292,6 +293,18 @@ Begin Function {}
 				EndIf
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" fHSFSp
+			; the number in the cell's ring: this item's progress in percent, written only when it changes
+			Let iHSFPc := Floor (fHSFSp * 100)
+			If iHSFPc > 99
+				Let iHSFPc := 99
+			EndIf
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_spn"
+			If fHSFX != iHSFPc
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_spn" iHSFPc
+				Let sHSFNm := Sv_Construct "%g" iHSFPc
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pc/string" (sHSFNm)
+				Sv_Destruct sHSFNm
+			EndIf
 			; the header: the ring turns (about one turn a second), "SEARCHING m:ss" counts up
 			Let fHSFSe := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_se"
 			Let fHSFSe += fHSFDt

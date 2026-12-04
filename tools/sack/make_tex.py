@@ -15,9 +15,9 @@ os.makedirs(out, exist_ok=True)
 W = 64
 im = Image.new('L', (W * SS, W * SS), 0)
 d = ImageDraw.Draw(im)
-step = 8 * SS          # a line every 8 px, 2.2 px wide, running bottom-left to top-right; tiles without a seam
+step = 8 * SS          # a line every 8 px, 4 px wide (EFT: stripes and gaps about the same), bottom-left to top-right; tiles without a seam
 for k in range(-W * SS, 2 * W * SS, step):
-    d.line([(k, W * SS), (k + W * SS, 0)], fill=255, width=int(2.2 * SS))
+    d.line([(k, W * SS), (k + W * SS, 0)], fill=255, width=int(4 * SS))
 write_dds(os.path.join(out, 'hatch.dds'), im.resize((W, W), Image.LANCZOS))
 
 W = 32
