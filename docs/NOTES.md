@@ -1860,3 +1860,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   shell casing). Cells = round(size / 12 units), 1..6 x 1..4: 10mm 1x1, .308 box 2x1, stimpak / Nuka 1x2, RadAway 2x1,
   scrap metal 2x2, pistol 2x1, hunting rifle 6x1 (needs a cap), worn outfits 4-6 x 4 (T-pose arms), ground models
   3x2 - 4x1. Waiting for the user: worn vs ground for armour, the size rules.
+- 00:21 user: armour as it lies on the ground (world model MOD2). Step 2 done: tools/item_icons/batch.py --index ->
+  sack/config/FORESKIN/Addons/SACK/items.ini ([Icon] EditorID=<crc32 of the mesh path>,<w>,<h>; 2941 items, 970
+  pictures, 1 model failed: an effect), then --part 0/2 + 1/2 together (both cores) -> 971 DXT5 pictures (Pillow 12
+  saves DXT5), 84 px a cell, 29 MB, in about 80 s. Cells: 12 units, 1..5 x 1..4, upper-body armour (BMDT 0x4) at
+  least 2x2. Fixes on the way: an all-gore model keeps its gore, a cleaver whose nodes are all skipped names keeps
+  them, alpha-tested shapes (NiAlphaProperty) drop pixels with texture alpha < 0.5 (cut_alpha; 276 redone with
+  --alpha). Overview: tools/item_icons/overview.py. Odd: ARMO Skeleton has no ground model (T-pose), some glass is
+  cut by its alpha. TTW items: not made yet. The scripts do not read items.ini yet (step 3).
