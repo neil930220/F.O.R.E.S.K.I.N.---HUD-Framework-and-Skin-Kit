@@ -1847,3 +1847,16 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   LibFollow.gek comment + Skin Guide 17 say Icon. Needs a game restart (widgets are built once). Not run yet.
 - 23:48 user: "Ok, it work" - the grid drags in FORESKIN's editor (invisible Icon [SackFrame] + LibFollow). The editor
   saved X=173.5 Y=-180 into the dev mod's addon.ini (the repo keeps the shipped 225 / -294).
+
+# 2026-12-05 00:1x (chat/sack): S.A.C.K. item icons + multi-cell sizes, step 1 - sample sheet (full colour)
+- User: render the models, full colour (not the weapons' bw_ink). Uses chat/detail-icons' tools/weapon_icons (bsa,
+  esm.records, nif.shapes3d, render3d.rasterise + shade 'color') - found via ../../../detail-icons until it is merged.
+- tools/item_icons/count.py: named items FNV + DLC 3761 (971 different models); + TTW 4902 (1153 models). NOTE 1564
+  items / 16 models, CCRD 324 / 6, KEYM 337 / 7: most items share a model -> icons keyed by model path, not EditorID.
+- tools/item_icons/sample.py -> _work/sample.png: views - 'item' (Z up, 28 deg turned, 14 deg from above; flat
+  things from above at 35 deg), 'front' (worn outfit, biped MODL, turned 18 deg). Shapes with textures\gore\ or named
+  meat* (dismember caps) left out; worn outfits also drop textures\characters\ (exposed skin); a model whose only
+  shape is a small box (10mm ammo, 12 tris) keeps it (render.keep_shape would drop it). WEAP: MODL only (MOD2 is the
+  shell casing). Cells = round(size / 12 units), 1..6 x 1..4: 10mm 1x1, .308 box 2x1, stimpak / Nuka 1x2, RadAway 2x1,
+  scrap metal 2x2, pistol 2x1, hunting rifle 6x1 (needs a cap), worn outfits 4-6 x 4 (T-pose arms), ground models
+  3x2 - 4x1. Waiting for the user: worn vs ground for armour, the size rules.
