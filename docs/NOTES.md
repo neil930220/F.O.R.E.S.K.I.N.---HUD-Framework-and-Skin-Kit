@@ -1684,3 +1684,8 @@ when their clothes were taken.
   not cleared on this path. One / half of such a stack falls back to RemoveItemTarget (may come off the twin stack).
 - `_rv` (found count) only drops for stacks that went whole. Cells: trait `_hp`, bar H (red when <= 0.3).
 - Avoided on purpose: a negative literal in a condition (`> -0.005` -> squared difference) and `%%` in a format string.
+- 20:22 user: 0.3 "seem ok". Log of that run: nothing failed to compile, 60 takes (34 whole stacks, 26 with Shift =
+  one; none with Ctrl, no take all, no theft), ONE take "by its own stack 1" (RemoveMeIR path ran once), two 9mm
+  Pistols listed as two cells (condition 0.4 and 0.97). OPEN: many armour pieces off bodies log condition 0 exactly
+  (Ballcap with Glasses, Bandana, Leather Jacket, Brahmin-Skin Outfit ...) - probably GetCurrentHealth giving 0 for a
+  stack with no health data (= full in the game), not really broken things. Asked the user what the Pip-Boy shows.
