@@ -1561,7 +1561,7 @@ come along. Data flow, one frame:
   the texture by UV. If text comes out twice as big in game, that guess is wrong (then: a separate large font instead).
   User 2026-12-03: looked at the 2x fonts in game - fine; they ship in 1.2.0.
 
-# Detail weapon icons (chat/detail-icons, 2026-12-05)
+# Detail weapon icons (chat/detail-icons, 2026-12-05; user: works in game on the EFT skin, 00:07)
 - The user asked for more detailed icons (reference: an RDR2-style grey revolver with texture). Prototypes of shade /
   tex / color, then black-and-white variants bw / bw_ink / bw_rough / bw_stencil; the user picked bw_ink.
 - NIF: BSShaderPPLightingProperty after NiObjectNET: flags u16, shader type, flags1, flags2 (u32 each), env scale f32,

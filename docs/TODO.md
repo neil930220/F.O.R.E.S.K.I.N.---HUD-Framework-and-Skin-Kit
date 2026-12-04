@@ -210,7 +210,7 @@ ShowWhen=AmmoUsesAmmo, [WeaponCnd] ShowWhen=WpnHasCnd, [WeaponIcon] ShowWhen=Wpn
 trait keeps no text: SetUIString does not stick, GetUIString reads ""). Same likely for TgtName / TgtAction / TgtKey /
 TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not changed yet.
 
-## Detail weapon icons (branch chat/detail-icons, 2026-12-05) - NOT tested in game
+## Detail weapon icons (branch chat/detail-icons, 2026-12-05) - TESTED OK by the user 2026-12-05 00:07 (EFT skin), NOT merged
 - tools/weapon_icons: render3d.py (software rasteriser: z-buffer, normals, UVs, the shape's diffuse texture with mip
   levels, lighting) + style bw_ink (the user's pick of tex / color / shade / bw / bw_ink / bw_rough / bw_stencil).
   batch.py --detail -> core/textures/FORESKIN/WeaponDetail/{Right,Left,Placeholder_*} (267 + 14, BC3, 14 MB),
