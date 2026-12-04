@@ -4,10 +4,11 @@ An addon for F.O.R.E.S.K.I.N., by ImBald
 
 The S.H.A.F.T. stance figure (Stance, Helmet & Armor Field Tracker) with another drawing: an anime-style
 operator with a headset, a jacket, a pack and an SMG - 12 frames, so she moves more smoothly than the 9-frame
-S.H.A.F.T. Operator (3 frames from standing to crouching, 8 from crouching to prone).
+S.H.A.F.T. Operator (3 frames from standing to crouching, 8 from crouching to prone), and drawn in a clear style:
+the full line drawing on a soft dark shadow instead of a silhouette, so it reads on a bright sky as well.
 - she stands, crouches and goes prone with you, animated in between
 - her headset shows the condition of your headgear, her jacket the condition of your body armour:
-  bone = good, amber = worn, red = about to break. For a piece you do not wear only the outline is drawn.
+  bone = good, amber = worn, red = about to break. A piece you do not wear is drawn faint.
 It is an addon, not a skin: it shows on top of whatever FORESKIN skin you use (Vanilla or any other),
 or on top of another HUD mod (overlay mode, see below).
 
@@ -53,7 +54,7 @@ of it. Nothing to order. This needs UIO - User Interface Organizer (most HUD mod
 FILES
 -----
   Data\Config\FORESKIN\Addons\SHAFT_OperatorSmooth\addon.ini
-  Data\Textures\FORESKIN\Addons\SHAFT_OperatorSmooth\  (48 pictures: body, outline, headset, jacket x 12 frames)
+  Data\Textures\FORESKIN\Addons\SHAFT_OperatorSmooth\  (48 pictures: shadow, drawing, headset, jacket x 12 frames)
 
 PERMISSIONS
 -----------

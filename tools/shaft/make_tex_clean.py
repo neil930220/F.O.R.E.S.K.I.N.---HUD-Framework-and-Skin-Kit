@@ -1,8 +1,11 @@
 """Figure pictures for a S.H.A.F.T.-style addon from a CLEANED mask sheet (the user's clean_stance_sheet.py output).
 
-  python3 tools/shaft/make_tex_clean.py [--grid CxR] <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
+  python3 tools/shaft/make_tex_clean.py [--grid CxR] [--tex N] [--inner A] <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
 
 --grid: columns x rows of the sheet (3x3 when left out), frames read left to right, top to bottom (4x3 = 12 frames).
+--tex: texture px per skin px (2 when left out; 3 = sharper when the figure is scaled up, 2.25 x the file size).
+--inner: how strong the inner lines are, 0 .. 1 (0.6 when left out).
+The lines sheet may be a whole multiple of the mask sheet's size (lines_from_art.py --up 2): finer lines.
 
 stance_sheet.png: GRID cells (3 x 3 by default), flat colours on black - red = helmet / headset, green = body armour / jacket,
 everything else that is not black = body (white, blue pack, yellow hair ...). The cleaning script has already put
@@ -67,7 +70,9 @@ def up(m):
 def frames(sheet, lines):
     rgb = np.asarray(Image.open(sheet).convert('RGB')).astype(np.int32)
     H, W = rgb.shape[:2]
-    ln = np.asarray(Image.open(lines).convert('L')) > 127 if lines != '-' else np.zeros((H, W), bool)
+    # the lines sheet: white lines on black, soft edges kept; it may be a multiple of the mask sheet's size (more detail)
+    lni = Image.open(lines).convert('L') if lines != '-' else Image.new('L', (W, H), 0)
+    lcw, lch = lni.size[0] // GRID[0], lni.size[1] // GRID[1]
     cw, ch = W // GRID[0], H // GRID[1]
     R, G, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     shape = rgb.max(-1) > 90
@@ -77,7 +82,8 @@ def frames(sheet, lines):
     for r in range(GRID[1]):
         for c in range(GRID[0]):
             s = (slice(r * ch, (r + 1) * ch), slice(c * cw, (c + 1) * cw))
-            out.append(dict(shape=shape[s], red=red[s] & shape[s], green=green[s] & shape[s], lines=ln[s] & shape[s]))
+            out.append(dict(shape=shape[s], red=red[s] & shape[s], green=green[s] & shape[s],
+                            lines=lni.crop((c * lcw, r * lch, (c + 1) * lcw, (r + 1) * lch))))
     return out, cw, ch
 
 
@@ -88,13 +94,13 @@ def render(f, cw, ch):
     shape, red, green = up(f['shape']), up(f['red']), up(f['green'])
     red &= shape
     green &= shape
-    lines = np.asarray(Image.fromarray((f['lines'] * 255).astype(np.uint8)).resize((cw * UP, ch * UP), Image.BILINEAR)) > 90
+    lines = np.asarray(f['lines'].resize((cw * UP, ch * UP), Image.LANCZOS)).astype(np.float32) / 255.0
     lw = max(1, int(round(LINE_W * k / 2)))   # erode radius: a band of about LINE_W
     outline = shape & ~erode(shape, lw * 2)
-    lines &= erode(shape, lw)
+    lines = np.clip(lines, 0, 1) * erode(shape, lw)
     glow = np.asarray(Image.fromarray((shape * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(GLOW_R * k))).astype(np.float32) / 255.0
     glow = np.where(shape, 0.0, np.clip(glow * 2.0, 0, 1) * GLOW_A)
-    line = np.maximum(np.where(outline, 1.0, np.where(lines, INNER_A, 0.0)), glow)
+    line = np.maximum(np.maximum(outline * 1.0, lines * INNER_A), glow)
     ew = max(1, int(round(EDGE_W * k)))
 
     def part(m):
@@ -122,8 +128,16 @@ def compose(lay, bg, linecol, hcol, acol, parts=(True, True)):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 2 and sys.argv[1] == '--grid':
-        GRID = tuple(int(v) for v in sys.argv[2].lower().split('x'))
+    while len(sys.argv) > 2 and sys.argv[1].startswith('--'):
+        opt, val = sys.argv[1], sys.argv[2]
+        if opt == '--grid':
+            GRID = tuple(int(v) for v in val.lower().split('x'))
+        elif opt == '--tex':
+            TEX = int(val)
+        elif opt == '--inner':
+            INNER_A = float(val)
+        else:
+            sys.exit('unknown option ' + opt)
         del sys.argv[1:3]
     sheet, lines, out = sys.argv[1], sys.argv[2], sys.argv[3]
     os.makedirs(out, exist_ok=True)

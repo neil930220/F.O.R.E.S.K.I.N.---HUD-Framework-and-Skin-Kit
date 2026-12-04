@@ -1572,3 +1572,14 @@ come along. Data flow, one frame:
   Frame=min(PostureAnim,1) * 3 + max(PostureAnim - 1,0) * 8. Pictures 520 x 304 (260 x 152 skin px).
 - Addon SHAFT_OperatorSmooth, sections ShaftOs*; dev mod "FORESKIN - SHAFT Operator Smooth (dev)" (new, user enables it).
   UNTESTED: min()/max() in Frame=, 12 frames per layer in game.
+- 20:30 user: higher resolution, keep the line look; then (new sheets in ~/stance_fill, same 4 x 3 cells) "use the new
+  one, the style does not have to be the old one - a clear style". New tools/shaft/make_tex_art.py: from the mask sheet
+  + stance_sheet_hud_alpha.png (white RGBA, the drawing in the alpha, ink lines see-through): shadow_ (shape grown
+  2 skin px, blurred - tinted 0,0,0,150 so the see-through ink reads on bright ground), art_ (drawing minus headset /
+  jacket, @Bone), helmet_ / armor_ (drawing inside the red / green area, at least 0.3 opaque, condition colour; the
+  ...Off widgets show them 208,214,220,90 when not worn, ShowWhen=!HelmetHasCnd). Textures at the sheet's own cell
+  size 656 x 384 (no resampling), BC3/DXT5 (8-bit alpha steps, DXT3 banded the soft shading) with 3 mipmaps (the
+  figure shows at 260 x 152 on 1440p - 2.5x smaller than the texture, mips keep thin lines from aliasing).
+  body_/line_ were git mv'd to shadow_/art_ (no deletes in the sandbox), same in the dev mod.
+  UNTESTED: DXT5 + partial mip chain (3 levels, not down to 1x1) in a HUD tile, ShowWhen with !, the Frame formula.
+  make_tex_clean.py also got --tex / --inner and soft lines sheets; lines_from_art.py --up (old style, not used now).

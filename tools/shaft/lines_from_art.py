@@ -1,27 +1,39 @@
 """Inner-line sheet for make_tex_clean.py from a coloured drawing that lines up with the mask sheet.
 
-  python3 tools/shaft/lines_from_art.py <mask sheet.png> <art sheet.png> <out lines.png>
+  python3 tools/shaft/lines_from_art.py [--up N] <mask sheet.png> <art sheet.png> <out lines.png>
 
-The art sheet (e.g. the user's stance_sheet_nv.png) has the same size and cells as the mask sheet. A line is a pixel
-clearly darker than the morphological closing of the drawing (thin ink only - big dark areas are not lines), inside the figure's mask, not on its
-edge. Writes white lines on black, the size of the sheets. Only numpy + PIL."""
+The art sheet (e.g. the user's stance_sheet_nv.png) has the same size and cells as the mask sheet. A line is ink:
+a pixel darker than the morphological closing of the drawing (max then min filter), so thin strokes count and big
+dark areas do not. The lines keep their soft edges (grey = partly ink), inside the figure's mask minus a thin edge
+(the outline is drawn from the mask). --up N works at N x the sheet's size (Lanczos) and writes the lines that big:
+smoother, finer strokes (make_tex_clean.py takes a lines sheet that is a whole multiple of the mask sheet).
+White lines on black. Only numpy + PIL."""
 import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-RADIUS = 3         # px: lines up to about 2 x RADIUS wide are found
-DROP = 0.25        # how much darker than that surface a line is (0..1)
-EDGE = 4           # px kept free inside the mask edge (the outline is drawn from the mask)
+RADIUS = 3         # sheet px: strokes up to about 2 x RADIUS wide are found
+LO, HI = 0.10, 0.32  # darker than the closing by LO = no ink, by HI or more = full ink
+EDGE = 3           # sheet px kept free inside the mask edge
 
+UPN = 1
+if len(sys.argv) > 2 and sys.argv[1] == '--up':
+    UPN = int(sys.argv[2])
+    del sys.argv[1:3]
 mask_p, art_p, out_p = sys.argv[1:4]
-m = np.asarray(Image.open(mask_p).convert('RGB')).max(-1) > 90
+mimg = Image.open(mask_p).convert('RGB')
 art = Image.open(art_p).convert('L')
-if art.size != (m.shape[1], m.shape[0]):
-    sys.exit('art %s and mask %s differ in size' % (art.size, (m.shape[1], m.shape[0])))
-L = np.asarray(art).astype(np.float32) / 255.0
-closed = art.filter(ImageFilter.MaxFilter(2 * RADIUS + 1)).filter(ImageFilter.MinFilter(2 * RADIUS + 1))
-ink = (np.asarray(closed).astype(np.float32) / 255.0 - L) > DROP
-inner = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(2 * EDGE + 1))) > 127
-lines = ink & inner
-Image.fromarray((lines * 255).astype(np.uint8)).save(out_p)
-print('lines: %.1f%% of the figure' % (100.0 * lines.sum() / max(1, m.sum())))
+if art.size != mimg.size:
+    sys.exit('art %s and mask %s differ in size' % (art.size, mimg.size))
+W, H = art.size[0] * UPN, art.size[1] * UPN
+if UPN > 1:
+    art = art.resize((W, H), Image.LANCZOS)
+m = np.asarray(mimg).max(-1) > 90
+mi = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(2 * EDGE + 1))
+inner = np.asarray(mi.resize((W, H), Image.BILINEAR)).astype(np.float32) / 255.0
+r = RADIUS * UPN
+closed = art.filter(ImageFilter.MaxFilter(2 * r + 1)).filter(ImageFilter.MinFilter(2 * r + 1))
+d = (np.asarray(closed).astype(np.float32) - np.asarray(art).astype(np.float32)) / 255.0
+ink = np.clip((d - LO) / (HI - LO), 0, 1) * inner
+Image.fromarray((ink * 255).round().astype(np.uint8)).save(out_p)
+print('lines: %d x %d, %.1f%% of the figure' % (W, H, 100.0 * (ink > 0.5).sum() / max(1, (inner > 0.5).sum())))
