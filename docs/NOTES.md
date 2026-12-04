@@ -1670,3 +1670,4 @@ when their clothes were taken.
   New tiles and root traits -> needs a game restart (the grid is built once per session).
 - Not built: time by size / value / skill, a search sound, bodies you killed counting as searched, forgetting when
   a container respawns (now: forgotten when the game closes), a spinner (tried nothing with rotation yet).
+- 20:01 user: searching (0.2) works in game ("ok, it work").

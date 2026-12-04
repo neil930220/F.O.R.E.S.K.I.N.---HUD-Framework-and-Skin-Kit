@@ -291,6 +291,9 @@ Searching built as 0.2 (NOTES "searching built"), deployed, NOT RUN - needs a ga
 opens as "?" cells, one item appears every 0.8 s with a bar on the cell being searched; E on a "?" does nothing,
 R takes only what is found; look away and back: found items stay found, the search goes on; Search=0 in SACK.ini
 shows everything at once; pages beyond the first get searched too (the mark is only on the page shown).**
+**20:01 user: searching 0.2 TESTED OK ("ok, it work"). Not merged into main (nothing of main is touched; sack/ is new).
+Next candidates: search time by size / value / skill + sound; part of a stack, one cell per condition; pictures for
+all items + sizes (waits for chat/detail-icons); skin.ini styling + editor drag (as a real FORESKIN addon).**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.
