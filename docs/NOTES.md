@@ -1599,3 +1599,20 @@ come along. Data flow, one frame:
 - Both 253 x 152, the 12-frame Frame formula. New dev mods "FORESKIN - SHAFT Smooth (dev)" / "... Smooth Clear (dev)".
   Zips in release/ (not in git). The EFT skin's Includes=SHAFT does not cover these: with the EFT skin they draw a
   second figure (README "ONE FIGURE AT A TIME"). UNTESTED in game.
+
+# Detail weapon icons (chat/detail-icons, 2026-12-05; user: works in game on the EFT skin, 00:07)
+- The user asked for more detailed icons (reference: an RDR2-style grey revolver with texture). Prototypes of shade /
+  tex / color, then black-and-white variants bw / bw_ink / bw_rough / bw_stencil; the user picked bw_ink.
+- NIF: BSShaderPPLightingProperty after NiObjectNET: flags u16, shader type, flags1, flags2 (u32 each), env scale f32,
+  clamp mode u32, texture set ref -> BSShaderTextureSet (i32 count, SizedStrings; [0] = diffuse). NiAVObject property
+  list at +12+36+4 after flags. Normals follow vertices; UVs after vertex colours when BS vector flags & 1.
+- FNV WEAP WNAM (1st-person STAT) points at the same .nif as MODL for every weapon checked - no better mesh there.
+- Textures sampled without mips alias into salt-and-pepper noise at icon size: each shape picks a mip level from
+  its UV area x texture size / screen area (box-filtered), like the GPU would.
+- bw_ink: grey = luminance(texture) x (0.25 + 0.75 diffuse + 0.15 fill) + 0.35 spec; exposure to the 96th
+  percentile; S curve (4.5) around the median; ink where depth jumps > 4 % of the depth range or normals turn
+  > 60 deg, plus the outline; grain sigma 0.035 at icon size, seeded by crc32(EditorID). Light from upper left front.
+- Left icons are rendered from the other side (h = -h), so text and parts are not mirrored.
+- BC3 encoder (render.bc3_grey): grey max/min per 4x4 block as RGB565, 8-step alpha; grey bled into the clear
+  pixels first. Round trip: grey error ~8/255 (texture grain), alpha ~0.1.
+- device_bash: a job started in the background (setsid nohup ... &) is killed when the call returns - run in chunks.

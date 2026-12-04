@@ -3,13 +3,13 @@ game's own meshes (BSA -> NIF -> side view). Output: core/textures/FORESKIN/Weap
 picture per weapon type in Placeholder_{Right,Left}/<type>.dds. Right = muzzle left (MUX layout), Left = mirrored.
 252 x 96, white, alpha 204, BC2. Per-weapon fixes in overrides.json.
 
-  python3 tools/weapon_icons/batch.py [--ttw [<TTW folder>]] [--data <Fallout New Vegas\\Data>] [--out <folder>] [--preview <folder>] [EditorID ...]
+  python3 tools/weapon_icons/batch.py [--detail] [--ttw [<TTW folder>]] [--data <Fallout New Vegas\\Data>] [--out <folder>] [--preview <folder>] [EditorID ...]
 """
 import os, sys, json, argparse
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import esm, render
+import esm, render, render3d, zlib
 from bsa import BSA
 from nif import Nif
 
@@ -30,6 +30,12 @@ PLACEHOLDERS = {'HandToHand': 'WeapNVBoxingGloves', 'Melee1Hand': 'WeapNVMachete
                 'RifleAuto': 'WeapNVAssaultCarbine', 'RifleEnergy': 'WeapLaserRifle', 'Handle': 'WeapMinigun',
                 'Launcher': 'WeapMissileLauncher', 'GrenadeThrow': 'WeapGrenadeFrag', 'LandMine': 'WeapMineFrag',
                 'MineDrop': 'WeapMineFrag', 'Thrown': 'WeapNVThrowingSpear'}
+
+TEX_BSAS = ['Fallout - Textures', 'Fallout - Textures2', 'Update'] + [p + ' - Main' for p in PLUGINS[1:]]
+TTW_TEX_BSAS = ['Fallout - Textures', 'Fallout - Textures2', 'Fallout3 - Textures', 'Anchorage - Main', 'ThePitt - Main',
+                'BrokenSteel - Main', 'PointLookout - Main', 'Zeta - Main', 'TaleOfTwoWastelands - Textures',
+                'TaleOfTwoWastelands - Main', 'YUPTTW - Main']
+DETAIL_STYLE = 'bw_ink'   # see render3d: grey from the game texture, lit, hard contrast, ink lines, a little grain
 
 TTW_PLUGINS = ['Fallout3', 'Anchorage', 'ThePitt', 'BrokenSteel', 'PointLookout', 'Zeta', 'TaleOfTwoWastelands', 'YUPTTW']
 TTW_BSAS = ['Fallout - Meshes', 'Fallout3 - Meshes', 'Anchorage - Main', 'ThePitt - Main', 'BrokenSteel - Main',
@@ -66,8 +72,9 @@ def load(data, ttw=None):
             if r.get('model') and not r.get('dflags', 0) & 0x80 and e not in EXCLUDE
             and not e.lower().startswith(EXCLUDE_PREFIX)}
     files = {}
-    for folder, names in [(data, BSAS)] + ([(ttw, TTW_BSAS)] if ttw else []):
+    for folder, names in [(data, BSAS + TEX_BSAS)] + ([(ttw, TTW_BSAS + TTW_TEX_BSAS)] if ttw else []):
         for b in names:
+            if not os.path.isfile(os.path.join(folder, b + '.bsa')): continue
             a = BSA(os.path.join(folder, b + '.bsa'))
             for k in a.files: files[k] = a
     return weap, files
@@ -86,6 +93,16 @@ def make(nif, anim, ov):
     if ov.get('flip_x'): flip_x = not flip_x
     return render.draw(P, T, bw, 96, align='right', flip_x=flip_x)
 
+def make_detail(nif, anim, ov, textures, edid):
+    """(Right, Left): the weapon's right side muzzle left, its real left side muzzle right"""
+    seed = zlib.crc32(edid.encode())
+    return tuple(render3d.make_detail(nif, anim, ov, DETAIL_STYLE, textures, MELEE, LAUNCHER_AXES, SMALL, seed, side)
+                 for side in ('right', 'left'))
+
+def save_detail(out, sub, name, pair):
+    render.write_dds_bc3(os.path.join(out, sub + 'Right', name + '.dds'), pair[0])
+    render.write_dds_bc3(os.path.join(out, sub + 'Left', name + '.dds'), pair[1])
+
 def save(out, sub, name, m):
     render.write_dds(os.path.join(out, sub + 'Right', name + '.dds'), m)
     render.write_dds(os.path.join(out, sub + 'Left', name + '.dds'), m.transpose(Image.FLIP_LEFT_RIGHT))
@@ -95,13 +112,21 @@ if __name__ == '__main__':
     ap.add_argument('--data'); ap.add_argument('--out', default=os.path.join(HERE, '..', '..', 'core', 'textures', 'FORESKIN', 'Weapon'))
     ap.add_argument('--preview', default=os.path.join(HERE, '_work', 'png')); ap.add_argument('only', nargs='*')
     ap.add_argument('--ttw', nargs='?', const='auto', help='TTW weapons only (folder of the installed TTW; default: find it)')
+    ap.add_argument('--detail', action='store_true', help='detail icons (WeaponDetail, BC3) instead of silhouettes')
+    ap.add_argument('--list', action='store_true', help='only print the EditorIDs that would be made (for splitting a run)')
     a = ap.parse_args()
     if a.ttw:
         if a.out.endswith(os.path.join('core', 'textures', 'FORESKIN', 'Weapon')):
             a.out = os.path.join(HERE, '..', '..', 'ttw', 'textures', 'FORESKIN', 'Weapon')
         a.preview = os.path.join(HERE, '_work', 'png_ttw')
+    if a.detail:
+        a.out = a.out.rstrip('/\\') + 'Detail' if a.out.rstrip('/\\').endswith('Weapon') else a.out
+        a.preview += '_detail'
     overrides = json.load(open(os.path.join(HERE, 'overrides.json')))
     weap, files = load(a.data or find_data(), (find_ttw() if a.ttw == 'auto' else a.ttw) if a.ttw else None)
+    textures = render3d.Textures(files)
+    if a.list:
+        print('\n'.join(sorted(weap))); sys.exit(0)
     os.makedirs(a.preview, exist_ok=True)
     cache, log, made = {}, [], {}
     for e, r in sorted(weap.items()):
@@ -112,16 +137,25 @@ if __name__ == '__main__':
         anim = r.get('anim', 0)
         try:
             ck = (key, json.dumps(ov, sort_keys=True), anim)
-            if ck not in cache: cache[ck] = make(Nif(files[key].read(key)), anim, ov)
-            m = made[e] = cache[ck]
-            save(a.out, '', e, m)
-            m.save(os.path.join(a.preview, e + '.png'))
+            if a.detail:
+                ck = ck + (e,)          # the grain seed is per EditorID
+                m = made[e] = make_detail(Nif(files[key].read(key)), anim, ov, textures, e)
+                save_detail(a.out, '', e, m)
+                m[0].save(os.path.join(a.preview, e + '.png'))
+            else:
+                if ck not in cache: cache[ck] = make(Nif(files[key].read(key)), anim, ov)
+                m = made[e] = cache[ck]
+                save(a.out, '', e, m)
+                m.save(os.path.join(a.preview, e + '.png'))
+            if len(log) % 25 == 0: print(len(log), e, flush=True)
             log.append((e, 'ok', model, anim))
         except Exception as ex:
             log.append((e, 'FAIL ' + repr(ex)[:120], model, anim))
-    if not a.only and not a.ttw:
-        for t, e in PLACEHOLDERS.items(): save(a.out, 'Placeholder_', t, made[e])
-    with open(os.path.join(HERE, '_work', 'batch_log_ttw.txt' if a.ttw else 'batch_log.txt'), 'w') as f:
+    if not a.ttw and all(e in made for e in PLACEHOLDERS.values()):
+        for t, e in PLACEHOLDERS.items():
+            if a.detail: save_detail(a.out, 'Placeholder_', t, made[e])
+            else: save(a.out, 'Placeholder_', t, made[e])
+    with open(os.path.join(HERE, '_work', ('batch_log_ttw' if a.ttw else 'batch_log') + ('_detail' if a.detail else '') + '.txt'), 'w') as f:
         for row in log: f.write('\t'.join(map(str, row)) + '\n')
     print(sum(1 for r in log if r[1] == 'ok'), 'ok', sum(1 for r in log if r[1] != 'ok'), 'failed')
     for r in log:

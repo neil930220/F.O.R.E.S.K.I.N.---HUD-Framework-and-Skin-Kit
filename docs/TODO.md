@@ -210,6 +210,19 @@ ShowWhen=AmmoUsesAmmo, [WeaponCnd] ShowWhen=WpnHasCnd, [WeaponIcon] ShowWhen=Wpn
 trait keeps no text: SetUIString does not stick, GetUIString reads ""). Same likely for TgtName / TgtAction / TgtKey /
 TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not changed yet.
 
+## Detail weapon icons (branch chat/detail-icons, 2026-12-05) - TESTED OK by the user 2026-12-05 00:07 (EFT skin), NOT merged
+- tools/weapon_icons: render3d.py (software rasteriser: z-buffer, normals, UVs, the shape's diffuse texture with mip
+  levels, lighting) + style bw_ink (the user's pick of tex / color / shade / bw / bw_ink / bw_rough / bw_stencil).
+  batch.py --detail -> core/textures/FORESKIN/WeaponDetail/{Right,Left,Placeholder_*} (267 + 14, BC3, 14 MB),
+  --detail --ttw=auto -> ttw/textures/FORESKIN/WeaponDetail (145, 6.9 MB). Left = the weapon's real other side.
+- Channels WpnIconDetail / WpnIconDetailFlip (DxWpnIcon + Alt), Icon Source=WpnIconDetail(Flip). EFT skin uses it.
+- Check in game: log "data: weapon detail icon -> [FORESKIN\WeaponDetail\Right\...]", the EFT icon is the grey ink
+  picture tinted @Bone, a mod weapon falls back (MUX icon / detailed type picture), WpnIconDetailFlip side.
+- Odd ones to look at later: NVDLC01WeapKnifeSpear(Clean) is a white wedge, WeapNVLongFuseDynamite a white bar,
+  hand-to-hand weapons are blocks.
+- Running it: 0.3 s a weapon; device_bash kills background jobs when the call returns, so big runs go in chunks of
+  ~84 with two processes (tools/weapon_icons/_work/run_chunk.sh is scratch, see NOTES).
+
 ## Weapon icons (released in 1.0.1)
 - User tested the icons in game: works. Vanilla skin ships [WpnIcon] Enabled=1; EFT skin [WeaponIcon] above the ammo
   count, @Bone. Editor: no hover help for Source= (DLL).

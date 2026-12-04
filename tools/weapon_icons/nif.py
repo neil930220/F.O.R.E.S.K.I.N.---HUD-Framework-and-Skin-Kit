@@ -109,3 +109,78 @@ class Nif:
                     out.append((p, typ, vw, t))
         rec(0, np.eye(4), '')
         return out
+
+
+# ---------------------------------------------------------------- detail icons: normals, UVs, diffuse texture
+PROPS_WITH_TEXSET = {'BSShaderPPLightingProperty', 'Lighting30ShaderProperty', 'BSShaderNoLightingProperty'}
+
+def _props(self, i):
+    r = R(self.data, self.offs[i])
+    r.i32(); ne = r.u32(); r.p += 4 * ne; r.i32()
+    r.u32() if self.flags32 else r.u16()
+    r.p += 12 + 36 + 4
+    n = r.u32()
+    return [r.i32() for _ in range(n)]
+
+def _texture(self, shape):
+    """diffuse texture path of a shape (BSShaderPPLightingProperty -> BSShaderTextureSet[0]) or ''"""
+    for p in _props(self, shape):
+        if p < 0 or self.types[p] not in PROPS_WITH_TEXSET: continue
+        r = R(self.data, self.offs[p])
+        r.i32(); ne = r.u32(); r.p += 4 * ne; r.i32()
+        r.u16(); r.u32(); r.u32(); r.u32(); r.f32()   # flags, shader type, shader flags 1 / 2, env map scale
+        if self.types[p] == 'BSShaderNoLightingProperty':
+            r.u32(); return r.szstr()                    # clamp mode, file name
+        r.u32(); ts = r.i32()                            # clamp mode, texture set
+        if ts >= 0 and self.types[ts] == 'BSShaderTextureSet':
+            q = R(self.data, self.offs[ts]); n = q.i32()
+            if n > 0: return q.szstr()
+    return ''
+
+def _alpha_tested(self, shape):
+    return any(p >= 0 and self.types[p] == 'NiAlphaProperty' for p in _props(self, shape))
+
+def _geom_full(self, i):
+    """vertices, normals (or None), uvs (or None), triangles"""
+    r = R(self.data, self.offs[i]); typ = self.types[i]
+    r.i32(); nv = r.u16(); r.u8(); r.u8()
+    v = r.fs(3 * nv).reshape(-1, 3) if r.u8() else np.zeros((0, 3))
+    vf = r.u16()
+    if self.bsver > 34: r.u32()
+    nrm = None
+    if r.u8():
+        nrm = r.fs(3 * nv).reshape(-1, 3)
+        if vf & 4096: r.p += 24 * nv
+    r.p += 16
+    if r.u8(): r.p += 16 * nv
+    uv = r.fs(2 * nv).reshape(-1, 2) if vf & 1 else None
+    self_p = r.p
+    v2, tris = self.geom(i)
+    return v, nrm, uv, tris
+
+def shapes3d(self, skip=lambda name, typ: False):
+    """every visible shape: dict(path, v (world), n (world, may be None), uv, tris, tex, alpha)"""
+    out = []
+    def rec(i, M, path):
+        typ = self.types[i]
+        if typ not in NODES and typ not in SHAPES: return
+        name, flags, m, extra = self.avobj(i)
+        if flags & 1 or skip(name, 'shape' if typ in SHAPES else typ): return
+        W = M @ m; p = path + '/' + name
+        if typ in NODES:
+            for c in extra:
+                if c >= 0: rec(c, W, p)
+        elif extra is not None and extra >= 0:
+            v, n, uv, t = _geom_full(self, extra)
+            if len(v) and len(t):
+                R3 = W[:3, :3]
+                vw = (R3 @ v.T).T + W[:3, 3]
+                nw = None
+                if n is not None:
+                    nw = (R3 @ n.T).T
+                    nw /= np.maximum(np.linalg.norm(nw, axis=1, keepdims=True), 1e-9)
+                out.append(dict(path=p, v=vw, n=nw, uv=uv, tris=t, tex=_texture(self, i), alpha=_alpha_tested(self, i)))
+    rec(0, np.eye(4), '')
+    return out
+
+Nif.shapes3d = shapes3d
