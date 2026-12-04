@@ -1787,3 +1787,29 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   Cell ring 40 units (was 52, 30 before). Number zoom 46 (was 56), Pc and glow nudged x -1.5 / y +3.7 (his offsets
   scaled to the smaller zoom: me().height seems to include space under the digits). Header ring keeps y -25.5 /
   10 units - that move was measured with the old rotating picture, may need redoing. Not run; restart needed.
+
+# 2026-12-04 23:0x (chat/sack): S.A.C.K. 0.8 - a FORESKIN addon (packaging + palette + editor drag). Deployed, NOT RUN
+- User: S.A.C.K. ships bound to FORESKIN ("綁在一起"), and chose the fullest option: package + colours + editor drag.
+- Found that no core or DLL change is needed: Addon.gek builds every section of an addon.ini that has Widget= (others
+  are skipped), a Rect widget is the tile HSF_Root/HSF_Skin/HSF_<Section> with live x / y / width, and the editor
+  already drags addon Rects (S.H.A.F.T., 2026-12-03 19:54).
+- Layout now like S.H.A.F.T.: sack/config/FORESKIN/Addons/SACK/addon.ini ([Addon] Version=0.8 BaseHeight=1440,
+  [Palette] Sack*, [SackFrame] Widget=Rect Anchor=Center Pivot=TopLeft X=225 Y=-294 Size=506x408 Fill=0,0,0,0 - the
+  old default place, [SACK] the settings - no Widget, so not built). Section names: [SACK] and [SackFrame] differ
+  (ini sections ignore case). Textures moved to textures/FORESKIN/Addons/SACK (script paths changed). Old SACK.ini
+  gone (its keys are in [SACK]; X / Y / Cell replaced by the frame). README sack/FORESKIN_SACK_README.txt.
+  package.py packs sack/ -> FORESKIN-SACK-0.8.zip (test pack checked: scripts, addon.ini, textures, sound, README).
+- Boot.gek: FORESKIN.ini [Addons] SACK=0 switches it off (string "0", like the other addons); waits (5 x 3 s, the same
+  counter as for HSF_Root) for HSF_SackFrame before building. Build.gek: frame found -> cell = Floor((width-1)/Cols),
+  root x / y copy its own _px / _py (= frame x, frame y + 26: the title strip), _rf 1; no frame -> the old fixed
+  place (logged). Tick.gek: every frame _px / _py follow the frame (written only on change) - a drag shows at once;
+  a width change needs a restart (the grid is built once). In FORESKIN's editor (_HSF+SysIsEditing) the open grid
+  closes and Preview.gek shows it empty ("Drag the S.A.C.K. frame to move the grid"); after the editor _pv 0,
+  _on 0, _sig -1 (the next container fills again).
+- Col.gek: "<red>..<alpha>" from [Palette] name, default R,G,B,A; 16 constant colours of Build.gek now come from
+  it (plate, strips, texts, cells, unsearched, hatching, selection, ring, glow, number). Left fixed: the title's
+  steal red formula, the picture (black until found), the ??? outline / white, the soft edge. Not skin-first.
+- Dev mod: old textures/FORESKIN/SACK and config/FORESKIN/SACK.ini moved to the attic, the rest synced.
+- Unknown until run: the frame is built and found (log "addon SACK loaded - 1 widgets"), the grid in the same place
+  as before, editor drag moves the grid, the preview shows and goes, Col.gek compiles (else colours are empty).
+  Unused now: spinner.dds, ring_trail.dds (frames replaced them) - still shipped.

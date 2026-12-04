@@ -1,0 +1,40 @@
+String_Var sHSFPn
+String_Var sHSFDef
+String_Var sHSFV
+String_Var sHSFOut
+Array_Var aHSFP
+Array_Var aHSFD
+Float fHSFR
+Float fHSFG
+Float fHSFB
+Float fHSFA
+Int iHSFN
+Int iHSFM
+
+; S.A.C.K.: a colour of the addon's [Palette] as "<red>..</red><green>..</green><blue>..</blue><alpha>..</alpha>" for
+; Build.gek. sHSFDef ("R,G,B,A") is used when the name is missing or not R,G,B; its alpha when the entry has none.
+Begin Function { sHSFPn, sHSFDef }
+
+	Let aHSFD := Sv_Split (sHSFDef) ", "
+	Let sHSFV := GetINIString ("Palette:" + sHSFPn) "FORESKIN/Addons/SACK/addon"
+	Let aHSFP := Sv_Split (sHSFV) ", "
+	Let iHSFN := Ar_Size aHSFP
+	If iHSFN < 3
+		Let aHSFP := aHSFD
+		Let iHSFN := Ar_Size aHSFP
+	EndIf
+	Let fHSFR := ToNumber (aHSFP[0])
+	Let fHSFG := ToNumber (aHSFP[1])
+	Let fHSFB := ToNumber (aHSFP[2])
+	Let fHSFA := 255
+	Let iHSFM := Ar_Size aHSFD
+	If iHSFN > 3
+		Let fHSFA := ToNumber (aHSFP[3])
+	ElseIf iHSFM > 3
+		Let fHSFA := ToNumber (aHSFD[3])
+	EndIf
+	Let sHSFOut := Sv_Construct "<red>%g</red><green>%g</green><blue>%g</blue><alpha>%g</alpha>" fHSFR fHSFG fHSFB fHSFA
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFV, sHSFOut
+
+End

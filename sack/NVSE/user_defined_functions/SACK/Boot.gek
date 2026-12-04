@@ -26,8 +26,26 @@ Begin Function {}
 		Return
 	EndIf
 
+	; switched off like every FORESKIN addon: FORESKIN.ini [Addons] SACK=0
+	Let sHSFName := GetINIString "Addons:SACK" "FORESKIN/FORESKIN"
+	If Eval sHSFName == "0"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: switched off in FORESKIN.ini [Addons] SACK=0"
+		Return
+	EndIf
 	Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK"
 	If fHSFC != 1
+		; the grid takes its place and size from the addon's [SackFrame]: give FORESKIN time to build its addons
+		Let fHSFV := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_SackFrame"
+		If fHSFV != 1
+			Let fHSFTry := PlayerRef.AuxVarGetFlt "*SACKTry"
+			If fHSFTry < 5
+				Let fHSFTry += 1
+				PlayerRef.AuxVarSetFlt "*SACKTry" fHSFTry
+				rHSFFn = CompileScript "SACK\Boot.gek"
+				CallAfterSeconds 3 rHSFFn
+				Return
+			EndIf
+		EndIf
 		rHSFFn = CompileScript "SACK\Build.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
@@ -53,39 +71,39 @@ Begin Function {}
 	EndIf
 
 	; settings read at every load: keys, prompt, log, on / off
-	Let fHSFV := GetINIFloat "SACK:TakeKey" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:TakeKey" "FORESKIN/Addons/SACK/addon"
 	If fHSFV < 1
 		Let fHSFV := GetControl 5
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_kt" fHSFV
-	Let fHSFV := GetINIFloat "SACK:TakeAllKey" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:TakeAllKey" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ka" fHSFV
-	Let fHSFV := GetINIFloat "SACK:OpenKey" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:OpenKey" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ko" fHSFV
-	Let fHSFV := GetINIFloat "SACK:HidePrompt" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:HidePrompt" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_hp" fHSFV
-	Let fHSFV := GetINIFloat "SACK:Log" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:Log" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg" fHSFV
-	Let fHSFV := GetINIFloat "SACK:Stacks" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:Stacks" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk" fHSFV
 	; searching: on / off, seconds an item (0.8 when missing)
-	Let fHSFV := GetINIFloat "SACK:Search" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:Search" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_so" fHSFV
-	Let fHSFV := GetINIFloat "SACK:SearchTime" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:SearchTime" "FORESKIN/Addons/SACK/addon"
 	If fHSFV <= 0
 		Let fHSFV := 0.8
 	EndIf
 	Let fHSFV := fHSFV * 1000
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_stm" fHSFV
-	Let fHSFV := GetINIFloat "SACK:SearchBySize" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:SearchBySize" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ob" fHSFV
-	Let fHSFV := GetINIFloat "SACK:SearchByValue" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:SearchByValue" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ov" fHSFV
-	Let fHSFV := GetINIFloat "SACK:SearchSkill" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:SearchSkill" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ok" fHSFV
-	Let fHSFV := GetINIFloat "SACK:SearchRummage" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:SearchRummage" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_or" fHSFV
-	Let fHSFV := GetINIFloat "SACK:SearchSound" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:SearchSound" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_os" fHSFV
 	; Just Assorted Mods' loot menu installed: S.A.C.K. steps aside while that one shows (Tick.gek)
 	Let fHSFV := IsComponentLoaded "HUDMainMenu/JLM"
@@ -96,7 +114,7 @@ Begin Function {}
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Cnd", "Skill", "ItemTime", "Found", "Rum", "Pic", "PicAlt", "Steal", "Snd"
+	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Cnd", "Skill", "ItemTime", "Found", "Rum", "Pic", "PicAlt", "Steal", "Snd", "Preview", "Col"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")
@@ -108,7 +126,7 @@ Begin Function {}
 	Loop
 	Sv_Destruct sHSFName
 
-	Let fHSFV := GetINIFloat "SACK:Enabled" "FORESKIN/SACK"
+	Let fHSFV := GetINIFloat "SACK:Enabled" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_en" fHSFV
 	rHSFFn = CompileScript "SACK\Tick.gek"
 	If Eval IsFormValid rHSFFn

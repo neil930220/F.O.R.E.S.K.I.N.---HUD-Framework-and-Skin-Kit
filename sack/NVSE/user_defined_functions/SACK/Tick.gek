@@ -54,6 +54,50 @@ Begin Function {}
 	EndIf
 	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_on"
 
+	; ---- follow the addon's [SackFrame] (FORESKIN's editor drags it): the grid starts 26 units under its top
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rf"
+	If fHSFC == 1
+		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_SackFrame/x"
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_px"
+		If fHSFX != fHSFC
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_px" fHSFX
+		EndIf
+		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_SackFrame/y"
+		Let fHSFX += 26
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_py"
+		If fHSFX != fHSFC
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_py" fHSFX
+		EndIf
+	EndIf
+
+	; ---- FORESKIN's editor is open: show an empty grid where it will open, so the frame can be placed by eye
+	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFC == 1
+		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_pv"
+		If fHSFX != 1
+			If fHSFOn == 1
+				rHSFFn = CompileScript "SACK\Close.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				EndIf
+			EndIf
+			rHSFFn = CompileScript "SACK\Preview.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			EndIf
+		EndIf
+		Return
+	EndIf
+	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_pv"
+	If fHSFX == 1
+		; editor closed: hide the preview, the next container fills the grid again
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pv" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 0
+		Let fHSFOn := 0
+		Let fHSFX := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sig" fHSFX
+	EndIf
+
 	; ---- a plain container or a body under the crosshair, within reach?
 	Let iHSFOk := 0
 	If MenuMode
@@ -330,13 +374,13 @@ Begin Function {}
 			If fHSFX != iHSFAk
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ak" iHSFAk
 				If iHSFAk < 10
-					Let sHSFNm := Sv_Construct "FORESKIN\SACK\spin_0%g.dds" iHSFAk
+					Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\spin_0%g.dds" iHSFAk
 					SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
-					Let sHSFNm := Sv_Construct "FORESKIN\SACK\ring_0%g.dds" iHSFAk
+					Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_0%g.dds" iHSFAk
 				Else
-					Let sHSFNm := Sv_Construct "FORESKIN\SACK\spin_%g.dds" iHSFAk
+					Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\spin_%g.dds" iHSFAk
 					SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
-					Let sHSFNm := Sv_Construct "FORESKIN\SACK\ring_%g.dds" iHSFAk
+					Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_%g.dds" iHSFAk
 				EndIf
 				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/R/filename" (sHSFNm)
 				Sv_Destruct sHSFNm
