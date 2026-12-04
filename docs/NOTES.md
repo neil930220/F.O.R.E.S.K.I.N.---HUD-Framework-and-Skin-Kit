@@ -1560,3 +1560,38 @@ come along. Data flow, one frame:
   writes the .fnt metrics divided by 2, assuming the game sizes a glyph quad from the .fnt width/height and only samples
   the texture by UV. If text comes out twice as big in game, that guess is wrong (then: a separate large font instead).
   User 2026-12-03: looked at the 2x fonts in game - fine; they ship in 1.2.0.
+
+# 2026-12-04 (chat/sack): S.A.C.K. loot menu - feasibility check (nothing built, nothing run in game)
+S.A.C.K. = Search & Asset Container Kit, the EFT-style loot menu from the TODO list. User: "time to make it, check
+feasibility first". Verdict: feasible; no new engine hook is needed for a first version.
+- Script commands, checked by name in the DLLs the user's list installs (`strings`, not run):
+  JIP LN: GetAllItemRefs, GetAllItems, RemoveItemTarget, GetItemRefCurrentHealth, GetWeaponRefModFlags, HasScriptBlock,
+  GetPickupSound / GetPutdownSound, InjectUIXML, SetOnMenuClickEventHandler, ClickMenuButton, RefreshItemsList,
+  ShowQuantityMenu. JohnnyGuitar: SendStealingAlarm, IsCrimeOrEnemy, WorldToScreen. ShowOff: GetCalculatedItemValue.
+- geckwiki RemoveItemTarget: `ref.RemoveItemTarget item/list target quantity clearOwnership` - moves the items (health,
+  script, mods, ownership kept), OnUnequip does not run for an equipped item. The page does NOT say whether OnAdd runs
+  on the receiver or what happens with quest items -> probe in game. The SendStealingAlarm page could not be fetched.
+- JAM's Just Loot Menu is script-only (JustAssortedMods.esp + JLM.xml through UIO, no DLL). Its script text names
+  GetAllItemRefs, RemoveItemTarget, SendStealingAlarm, IsCrimeOrEnemy, GetBipedIconPath, DisableControl, DisableKey,
+  SetOnKeyDownEventHandler, TapControl, Activate - so a HUD-layer loot menu with keys, taking and theft is proven with
+  script commands alone. Only the function names were read; never copy JAM code (CLAUDE.md rule).
+- Item counts (record headers of FalloutNV.esm + 9 DLC esm): WEAP 431, ARMO 489, MISC 604, ALCH 234, AMMO 142,
+  IMOD 106, BOOK 27, KEYM 311, NOTE 1093, CCRD 271, CHIP 5, CMNY 6 = 3719 item records (CONT 3425 container bases).
+  Notes / keys / caravan cards can share one picture each -> about 1600 pictures beyond the 267 weapon icons; TTW not
+  counted. tools/weapon_icons (bsa / nif / esm readers) did 267 weapons in ~8 s, so it is batch work, not a risk.
+  Items of other mods: fall back to the Pip-Boy picture (GetIconPath) or a picture per type.
+- In the user's active profile (M): JAM with its loot menu on (+ "Loot Menu Hidden Patch"), Loot Animations - B42,
+  Corpse Looting Restrictions, Better Locked Loot, Item Inspect Menu, Lootable Safehouse Keys. How each of them hooks
+  looting is NOT checked yet.
+- Addons today = addon.ini with the framework's widget types only (Addon.gek / Addons.gek). S.A.C.K. needs its own
+  scripts (data part + a grid widget) -> either into core, or the "Loader looks for FORESKIN\Widgets\<Type>.gek" idea.
+  Either way it needs a new FORESKIN version.
+- Mouse on the HUD in real time is already done by the editor DLL (own cursor, hit test, controls off through
+  scripts) - an EFT-like cursor / drag mode is DLL work on known ground, not new research.
+- Seen in a web search, page NOT read (GitHub rate limit): github.com/adeesababa/FNV-SpawnMenu - an xNVSE + ImGui
+  plugin that seems to draw item pictures from models at run time. Read it before deciding how mod items get pictures.
+Open risks, in order: (1) taking things right in every case - scripted containers, scripted / quest items (OnAdd),
+gear a body wears (the body has to change), karma for theft, pickpocket, companions; plan: handle plain containers
+and bodies, send everything else to the game's own menu; (2) the number of pictures; (3) input (keys / wheel = easy,
+cursor = DLL); (4) item sizes + packing in script on big containers (pages or a list as fallback); (5) JLM and the
+other loot mods above.

@@ -263,6 +263,12 @@ set is 18 values now, 396 total); editor sample "C" ([Locked - ...], on for lock
 key only / have key) -> SysPvSteal / Heavy / Empty / Lock, DxTarget preview applies them.
 
 ## Loot menu (idea 2026-12-01, not started) - user likes the EFT grid mode
+**2026-12-04: named S.A.C.K. (Search & Asset Container Kit), branch `chat/sack` (worktree FORESKIN-wt/sack).
+Feasibility checked (NOTES "2026-12-04 (chat/sack)"): feasible, nothing built yet. Waiting for the user's choices:
+input (keys / wheel first, or mouse cursor), cells (all 1x1 first, or Tarkov sizes from the start).
+Proposed order: 0 probes in game (RemoveItemTarget + OnAdd / quest items / worn gear on a body, SendStealingAlarm)
+-> 1 small version (grid of 1x1 cells, keys + wheel, take / take all / open the game's menu, pictures we have)
+-> 2 pictures for all items + sizes -> 3 searching -> 4 cursor / drag (DLL).**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.
