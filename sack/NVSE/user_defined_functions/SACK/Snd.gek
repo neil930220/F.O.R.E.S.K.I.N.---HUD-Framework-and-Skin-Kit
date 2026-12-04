@@ -1,0 +1,12 @@
+Ref rHSFB
+Ref rHSFS
+
+Begin Function { rHSFB }
+
+	; S.A.C.K.: the pick-up sound of an item (JIP), when it has one.
+	Let rHSFS := GetPickupSound rHSFB
+	If rHSFS
+		PlaySound rHSFS
+	EndIf
+
+End

@@ -1,0 +1,149 @@
+Begin Function {}
+
+	; S.A.C.K.: read what is in the container (AuxVar *SACKRef on the player) and fill the cells of the page the
+	; selection is on. One cell per kind of item (the count is the whole stack). The item list is kept as the
+	; temporary AuxVar array *SACKIt on the player (index = place in the list over all pages), the count in _cnt.
+	; Left out: things with no name (tokens) and non-playable weapons / armour / ammo.
+	Ref rHSFC
+	Ref rHSFB
+	Ref rHSFPicFn
+	Ref rHSFSelFn
+	Array_Var aHSFIt
+	Int iHSFN
+	Int iHSFI
+	Int iHSFK
+	Int iHSFPer
+	Int iHSFPg
+	Int iHSFPgs
+	Int iHSFIdx
+	Int iHSFCnt
+	Int iHSFLen
+	Int iHSFWide
+	Int iHSFPicOk
+	Int iHSFTy
+	Ref rHSFP
+	Float fHSFSel
+	Float fHSFCols
+	Float fHSFRows
+	Float fHSFLog
+	String_Var sHSFNm
+	String_Var sHSFPic
+	String_Var sHSFCell
+
+	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
+	If Eval IsFormValid rHSFC
+	Else
+		Return
+	EndIf
+	Let rHSFP := PlayerRef
+	If Eval (rHSFC == rHSFP)
+		Return
+	EndIf
+	Let fHSFLog := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
+	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+	Let iHSFPer := fHSFCols * fHSFRows
+	If iHSFPer < 1
+		Return
+	EndIf
+
+	; ---- the list
+	PlayerRef.AuxVarErase "*SACKIt"
+	Let iHSFN := 0
+	Let iHSFCnt := rHSFC.GetNumItems
+	If iHSFCnt > 0
+		Let aHSFIt := rHSFC.GetAllItems 0 1 0 0
+		Let iHSFLen := Ar_Size aHSFIt
+		If iHSFLen > 0
+			Let iHSFI := 0
+			While iHSFI < iHSFLen
+				Let rHSFB := aHSFIt[iHSFI]
+				If Eval IsFormValid rHSFB
+					Let sHSFNm := Sv_Construct "%n" rHSFB
+					If Eval (Sv_Length sHSFNm) > 0
+						PlayerRef.AuxVarSetRef "*SACKIt" rHSFB iHSFN
+						Let iHSFN += 1
+					EndIf
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt" iHSFN
+	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+	If fHSFSel > iHSFN - 1
+		Let fHSFSel := iHSFN - 1
+	EndIf
+	If fHSFSel < 0
+		Let fHSFSel := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" fHSFSel
+	Let iHSFPg := Floor (fHSFSel / iHSFPer)
+	Let iHSFPgs := Floor ((iHSFN + iHSFPer - 1) / iHSFPer)
+	If iHSFPgs < 1
+		Let iHSFPgs := 1
+	EndIf
+	Let iHSFI := iHSFPg + 1
+	Let sHSFNm := Sv_Construct "%g / %g" iHSFI iHSFPgs
+	If iHSFPgs < 2
+		Let sHSFNm := " "
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Pg/string" (sHSFNm)
+	If fHSFLog == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: fill %n - %g kinds in it, %g shown, page %g of %g" rHSFC iHSFCnt iHSFN iHSFI iHSFPgs
+	EndIf
+
+	; ---- the cells of this page
+	Let iHSFPicOk := 1
+	rHSFPicFn = CompileScript "SACK\Pic.gek"
+	If Eval IsFormValid rHSFPicFn
+	Else
+		rHSFPicFn = CompileScript "SACK\PicAlt.gek"
+		If Eval IsFormValid rHSFPicFn
+		Else
+			Let iHSFPicOk := 0
+		EndIf
+	EndIf
+	Let iHSFK := 0
+	While iHSFK < iHSFPer
+		Let sHSFCell := "HUDMainMenu/HSF_Root/SACK/C" + $iHSFK
+		Let iHSFIdx := iHSFPg * iHSFPer + iHSFK
+		If iHSFIdx < iHSFN
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIdx
+			Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
+			If iHSFPicOk == 1
+				Let sHSFPic := Call rHSFPicFn rHSFB
+			EndIf
+			Let iHSFWide := 0
+			If Eval (Sv_Find "\Weapon\Right\" sHSFPic) > -1
+				Let iHSFWide := 1
+			EndIf
+			SetUIString (sHSFCell + "/I/filename") (sHSFPic)
+			SetUIFloat (sHSFCell + "/_wd") iHSFWide
+			Let iHSFCnt := rHSFC.GetItemCount rHSFB
+			Let sHSFNm := Sv_Construct "%g" iHSFCnt
+			SetUIString (sHSFCell + "/N/string") (sHSFNm)
+			Let iHSFWide := 0
+			If iHSFCnt > 1
+				Let iHSFWide := 1
+			EndIf
+			SetUIFloat (sHSFCell + "/_cv") iHSFWide
+			SetUIFloat (sHSFCell + "/_has") 1
+			If fHSFLog == 1
+				Let iHSFTy := GetType rHSFB
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack:   cell %g = %g x %n, type %g, picture [%z]" iHSFK iHSFCnt rHSFB iHSFTy sHSFPic
+			EndIf
+		Else
+			SetUIFloat (sHSFCell + "/_has") 0
+			SetUIFloat (sHSFCell + "/_cv") 0
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	rHSFSelFn = CompileScript "SACK\Sel.gek"
+	If Eval IsFormValid rHSFSelFn
+		Call rHSFSelFn
+	EndIf
+	Sv_Destruct sHSFNm, sHSFPic, sHSFCell
+
+End

@@ -1,0 +1,68 @@
+Begin Function {}
+
+	; S.A.C.K.: put the selection frame on the selected cell and write the selected item's name, weight and value
+	; under the grid.
+	Ref rHSFC
+	Ref rHSFB
+	Float fHSFSel
+	Float fHSFCnt
+	Float fHSFCols
+	Float fHSFRows
+	Float fHSFCs
+	Float fHSFW
+	Float fHSFV
+	Int iHSFPer
+	Int iHSFK
+	Int iHSFRow
+	Int iHSFCol
+	Int iHSFN
+	String_Var sHSFNm
+	String_Var sHSFInf
+
+	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+	If fHSFCnt < 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "EMPTY"
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		Return
+	EndIf
+	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+	Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+	Let iHSFPer := fHSFCols * fHSFRows
+	If iHSFPer < 1
+		Return
+	EndIf
+	Let iHSFK := fHSFSel - (Floor (fHSFSel / iHSFPer)) * iHSFPer
+	Let iHSFRow := Floor (iHSFK / fHSFCols)
+	Let iHSFCol := iHSFK - iHSFRow * fHSFCols
+	Let fHSFW := iHSFCol * fHSFCs
+	Let fHSFV := iHSFRow * fHSFCs
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sx" fHSFW
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sy" fHSFV
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 1
+
+	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
+	Let iHSFK := fHSFSel
+	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFK
+	If Eval IsFormValid rHSFB
+		Let iHSFN := 0
+		If Eval IsFormValid rHSFC
+			Let iHSFN := rHSFC.GetItemCount rHSFB
+		EndIf
+		If iHSFN > 1
+			Let sHSFNm := Sv_Construct "%n (%g)" rHSFB iHSFN
+		Else
+			Let sHSFNm := Sv_Construct "%n" rHSFB
+		EndIf
+		Let fHSFW := GetWeight rHSFB
+		Let fHSFW := (Floor (fHSFW * 100 + 0.5)) / 100
+		Let fHSFV := GetValue rHSFB
+		Let sHSFInf := Sv_Construct "WG %g      VAL %g" fHSFW fHSFV
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" (sHSFNm)
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" (sHSFInf)
+	EndIf
+	Sv_Destruct sHSFNm, sHSFInf
+
+End

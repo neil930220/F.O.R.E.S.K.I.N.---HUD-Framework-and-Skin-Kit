@@ -1,0 +1,36 @@
+Ref rHSFB
+Int iHSFTy
+String_Var sHSFEd
+String_Var sHSFPic
+
+Begin Function { rHSFB }
+
+	; S.A.C.K.: the picture of an item (path under textures\). Weapons: FORESKIN's own icon by EditorID, then one in the
+	; MUX folder layout (only read). Everything else, and weapons without an icon: the item's Pip-Boy picture. Nothing
+	; found: the "item" prompt picture. PicAlt.gek = the same without the Pip-Boy pictures, when this one does not compile.
+	Let sHSFPic := ""
+	Let iHSFTy := GetType rHSFB
+	If iHSFTy == 40
+		Let sHSFEd := GetEditorID rHSFB
+		If Eval (Sv_Length sHSFEd) > 0
+			If FileExists ("textures\FORESKIN\Weapon\Right\" + sHSFEd + ".dds")
+				Let sHSFPic := "FORESKIN\Weapon\Right\" + sHSFEd + ".dds"
+			ElseIf FileExists ("textures\MUX\Weapon\Right\" + sHSFEd + ".dds")
+				Let sHSFPic := "MUX\Weapon\Right\" + sHSFEd + ".dds"
+			EndIf
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFPic) < 1
+		If iHSFTy == 24
+			Let sHSFPic := GetBipedIconPath 0 rHSFB
+		Else
+			Let sHSFPic := GetIconPath rHSFB
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFPic) < 1
+		Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
+	EndIf
+	SetFunctionValue sHSFPic
+	Sv_Destruct sHSFEd, sHSFPic
+
+End

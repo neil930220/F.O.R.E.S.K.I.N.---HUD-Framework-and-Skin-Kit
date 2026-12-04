@@ -269,6 +269,19 @@ input (keys / wheel first, or mouse cursor), cells (all 1x1 first, or Tarkov siz
 Proposed order: 0 probes in game (RemoveItemTarget + OnAdd / quest items / worn gear on a body, SendStealingAlarm)
 -> 1 small version (grid of 1x1 cells, keys + wheel, take / take all / open the game's menu, pictures we have)
 -> 2 pictures for all items + sizes -> 3 searching -> 4 cursor / drag (DLL).**
+**2026-12-04 19:5x: the user chose keys + wheel and 1x1 cells. Prototype 0.1 built (`sack/`, dev mod
+`FORESKIN - SACK (dev)`, NOTES "S.A.C.K. prototype 0.1"), deployed, NOT RUN. To check in game (JLM off in JAM's
+settings, the dev mod enabled in MO2, game restarted):**
+1. FORESKIN.log: "sack: building the grid", "sack: grid built - 24 cells", "==== S.A.C.K. prototype 0.1 active", no
+   "did not compile"; nvse.log clean.
+2. Look at an unlocked container / a dead body: the grid shows right of the crosshair, the game's prompt is gone,
+   title = its name, items with pictures and counts, "EMPTY" for an empty one. Log: "sack: open ...", "sack: fill ...".
+3. Wheel and arrow keys move the frame; name / WG / VAL under the grid follow. Does the wheel still zoom the camera?
+4. E takes the selected stack (sound, log "sack: took ... had a, has b"), R everything, F opens the game's menu;
+   after closing that menu the grid is back. Look away: grid gone, E works on everything else again.
+5. An owned container (red title): take something unseen and seen - karma / the owner's reaction as in the game?
+6. A body in armour: take the armour - does the body change? A container with more than 24 kinds: pages ("1 / 2").
+7. Locked / scripted containers and living people: the game's own prompt, S.A.C.K. stays away.
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

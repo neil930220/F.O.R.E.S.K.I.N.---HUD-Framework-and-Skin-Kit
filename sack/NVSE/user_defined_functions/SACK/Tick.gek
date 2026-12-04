@@ -1,0 +1,321 @@
+Begin Function {}
+
+	; S.A.C.K. every frame (game and menu mode). Shows the grid while the crosshair is on a container that is not
+	; locked and has no script, or on a dead body, within reach (the game's prompt is up). While it shows, the take /
+	; take all / open keys and the mouse wheel belong to the grid (Keys.gek) and the game's prompt is hidden.
+	;   wheel or arrow keys: move the selection      take key (Activate): the selected stack
+	;   take all key: everything                     open key: the game's own container menu
+	; Everything else (locked or scripted containers, living people, menus, FORESKIN's editor, Just Loot Menu showing)
+	; is left to the game.
+	Ref rHSFT
+	Ref rHSFB
+	Ref rHSFP
+	Ref rHSFFn
+	Float fHSFEn
+	Float fHSFOn
+	Float fHSFC
+	Float fHSFX
+	Float fHSFSel
+	Float fHSFWas
+	Float fHSFCnt
+	Float fHSFCols
+	Float fHSFRows
+	Float fHSFPrev
+	Float fHSFMask
+	Float fHSFLog
+	Int iHSFOk
+	Int iHSFTy
+	Int iHSFI
+	Int iHSFKey
+	Int iHSFNow
+	Int iHSFBit
+	Int iHSFOld
+	Int iHSFAct
+	Int iHSFPer
+	Int iHSFNew
+	Int iHSFPgA
+	Int iHSFPgB
+	Array_Var aHSFKeys
+	String_Var sHSFNm
+
+	Let fHSFEn := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_en"
+	If fHSFEn != 1
+		Return
+	EndIf
+	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_on"
+
+	; ---- a plain container or a body under the crosshair, within reach?
+	Let iHSFOk := 0
+	If MenuMode
+	Else
+		Let rHSFT := GetCrosshairRef
+		If rHSFT
+			If Eval IsFormValid rHSFT
+				If Eval IsReference rHSFT
+					Let rHSFB := rHSFT.GetBaseObject
+					If Eval IsFormValid rHSFB
+						Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
+						If fHSFC > 0
+							Let iHSFTy := GetType rHSFB
+							If iHSFTy == 27
+								Let fHSFC := rHSFT.GetLocked
+								Let fHSFX := IsScripted rHSFB
+								If fHSFC == 0 && fHSFX == 0
+									Let iHSFOk := 1
+								EndIf
+							ElseIf iHSFTy == 42 || iHSFTy == 43
+								Let fHSFC := rHSFT.GetDead
+								If fHSFC == 1
+									Let iHSFOk := 2
+								EndIf
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOk > 0
+		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+		If fHSFC == 1
+			Let iHSFOk := 0
+		EndIf
+		; Just Assorted Mods' loot menu is showing: it has the container (switch it off in JAM's settings to use S.A.C.K.)
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl"
+		If fHSFC == 1
+			Let fHSFC := GetUIFloat "HUDMainMenu/JLM/_JLMVisible"
+			If fHSFC > 0
+				Let iHSFOk := 0
+				Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_jw"
+				If fHSFC != 1
+					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_jw" 1
+					PrintC "[S.A.C.K.] Just Loot Menu is showing - S.A.C.K. steps aside. Switch JLM off in JAM's settings to use S.A.C.K."
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Just Loot Menu (JAM) is showing - S.A.C.K. steps aside while it does. Switch it off in JAM's settings to use S.A.C.K."
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+
+	; ---- nothing to show: close
+	If iHSFOk == 0
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_wt"
+		If fHSFC != 0
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_wt" 0
+		EndIf
+		If fHSFOn == 1
+			rHSFFn = CompileScript "SACK\Close.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			Else
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 0
+			EndIf
+		EndIf
+		Return
+	EndIf
+
+	; ---- with Just Assorted Mods installed: wait three frames before opening, so its loot menu shows first when it
+	; is switched on (S.A.C.K. then steps aside above and never touches the keys that menu took)
+	If fHSFOn != 1
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl"
+		If fHSFC == 1
+			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_wt"
+			Let fHSFC += 1
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_wt" fHSFC
+			If fHSFC < 4
+				Return
+			EndIf
+		EndIf
+	EndIf
+
+	; ---- a new container: open
+	Let fHSFLog := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
+	Let rHSFP := PlayerRef.AuxVarGetRef "*SACKRef"
+	Let iHSFNew := 0
+	If fHSFOn != 1
+		Let iHSFNew := 1
+	EndIf
+	If Eval (rHSFP != rHSFT)
+		Let iHSFNew := 1
+	EndIf
+	If iHSFNew == 1
+		PlayerRef.AuxVarSetRef "*SACKRef" rHSFT
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
+		Let fHSFC := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sig" fHSFC
+		; taking from it is stealing (bodies: never)
+		Let fHSFC := 0
+		If iHSFOk == 1
+			Let fHSFC := rHSFT.IsCrimeOrEnemy
+			If fHSFC != 0
+				Let fHSFC := 1
+			EndIf
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_st" fHSFC
+		Let sHSFNm := Sv_Construct "%n" rHSFT
+		If Eval (Sv_Length sHSFNm) < 1
+			Let sHSFNm := "CONTAINER"
+		EndIf
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Ttl/string" (sHSFNm)
+		Sv_Destruct sHSFNm
+		; the keys held right now count as held (127 = all seven): a key has to be let go before it does something
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pm" 127
+		If fHSFOn != 1
+			; the game's prompt as it was, to put it back on closing
+			Let fHSFX := GetUIFloat "HUDMainMenu/Info/visible"
+			If fHSFX != 0
+				Let fHSFX := 1
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_piv" fHSFX
+			rHSFFn = CompileScript "SACK\Keys.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 1
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 1
+		EndIf
+		If fHSFLog == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: open %n (kind %g: 1 container, 2 body) - stealing %g" rHSFT iHSFOk fHSFC
+		EndIf
+	EndIf
+
+	; ---- the game's prompt stays hidden while the grid shows
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_hp"
+	If fHSFC == 1
+		SetUIFloat "HUDMainMenu/Info/visible" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ph" 1
+	EndIf
+
+	; ---- what is in it changed (something else took or put things): fill again
+	Let fHSFC := rHSFT.GetNumItems
+	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sig"
+	If fHSFC != fHSFX
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sig" fHSFC
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
+	EndIf
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty"
+	If fHSFC == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 0
+		rHSFFn = CompileScript "SACK\Fill.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
+	EndIf
+
+	; ---- keys: 0 take, 1 take all, 2 open, 3 up, 4 down, 5 left, 6 right (the user's own key state, also for the
+	; keys taken from the game). A key acts once, when it goes down. 7 / 8 = mouse wheel up / down, every notch.
+	Let aHSFKeys := Ar_List 0, 0, 0, 200, 208, 203, 205
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_kt"
+	Let aHSFKeys[0] := fHSFC
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ka"
+	Let aHSFKeys[1] := fHSFC
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ko"
+	Let aHSFKeys[2] := fHSFC
+	Let fHSFPrev := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_pm"
+	Let fHSFMask := 0
+	Let iHSFAct := 0 - 1
+	Let iHSFBit := 1
+	Let iHSFI := 0
+	While iHSFI < 7
+		Let iHSFKey := aHSFKeys[iHSFI]
+		Let iHSFNow := 0
+		If iHSFKey > 0
+			Let iHSFNow := IsKeyPressed iHSFKey 2
+		EndIf
+		If iHSFNow != 0
+			Let fHSFMask += iHSFBit
+			Let iHSFOld := Floor (fHSFPrev / iHSFBit)
+			Let iHSFOld := iHSFOld - (Floor (iHSFOld / 2)) * 2
+			If iHSFOld == 0
+				If iHSFAct < 0
+					Let iHSFAct := iHSFI
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFBit := iHSFBit * 2
+		Let iHSFI += 1
+	Loop
+	If fHSFMask != fHSFPrev
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pm" fHSFMask
+	EndIf
+	If iHSFAct < 0
+		If IsKeyPressed 264 2
+			Let iHSFAct := 7
+		ElseIf IsKeyPressed 265 2
+			Let iHSFAct := 8
+		EndIf
+	EndIf
+	If iHSFAct < 0
+		Return
+	EndIf
+
+	; ---- act
+	If iHSFAct == 0 || iHSFAct == 1
+		rHSFFn = CompileScript "SACK\Take.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn iHSFAct
+		EndIf
+		Return
+	EndIf
+	If iHSFAct == 2
+		; the game's own menu: the next frame is menu mode, which closes the grid and gives the keys back
+		If fHSFLog == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: open key - the game's own menu for %n" rHSFT
+		EndIf
+		rHSFFn = CompileScript "SACK\Close.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
+		rHSFT.Activate PlayerRef 1
+		Return
+	EndIf
+	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+	If fHSFCnt < 1
+		Return
+	EndIf
+	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+	Let fHSFWas := fHSFSel
+	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+	Let iHSFPer := fHSFCols * fHSFRows
+	If iHSFAct == 3
+		If fHSFSel - fHSFCols >= 0
+			Let fHSFSel := fHSFSel - fHSFCols
+		EndIf
+	ElseIf iHSFAct == 4
+		If fHSFSel + fHSFCols <= fHSFCnt - 1
+			Let fHSFSel := fHSFSel + fHSFCols
+		Else
+			Let fHSFSel := fHSFCnt - 1
+		EndIf
+	ElseIf iHSFAct == 5 || iHSFAct == 7
+		Let fHSFSel := fHSFSel - 1
+	ElseIf iHSFAct == 6 || iHSFAct == 8
+		Let fHSFSel := fHSFSel + 1
+	EndIf
+	If fHSFSel > fHSFCnt - 1
+		Let fHSFSel := fHSFCnt - 1
+	EndIf
+	If fHSFSel < 0
+		Let fHSFSel := 0
+	EndIf
+	If fHSFSel == fHSFWas
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" fHSFSel
+	Let iHSFPgA := 0
+	Let iHSFPgB := 0
+	If iHSFPer > 0
+		Let iHSFPgA := Floor (fHSFWas / iHSFPer)
+		Let iHSFPgB := Floor (fHSFSel / iHSFPer)
+	EndIf
+	If iHSFPgA != iHSFPgB
+		; another page: the cells change
+		rHSFFn = CompileScript "SACK\Fill.gek"
+	Else
+		rHSFFn = CompileScript "SACK\Sel.gek"
+	EndIf
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
+
+End

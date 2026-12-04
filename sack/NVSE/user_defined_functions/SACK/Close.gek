@@ -1,0 +1,20 @@
+Begin Function {}
+
+	; S.A.C.K.: hide the grid, give the keys back, show the game's prompt again, forget the container.
+	Ref rHSFFn
+	Float fHSFC
+
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 0
+	rHSFFn = CompileScript "SACK\Keys.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 0
+	EndIf
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ph"
+	If fHSFC == 1
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_piv"
+		SetUIFloat "HUDMainMenu/Info/visible" fHSFC
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ph" 0
+	EndIf
+	PlayerRef.AuxVarSetRef "*SACKRef" PlayerRef
+
+End

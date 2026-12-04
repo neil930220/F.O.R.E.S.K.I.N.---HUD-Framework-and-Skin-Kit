@@ -1595,3 +1595,40 @@ gear a body wears (the body has to change), karma for theft, pickpocket, compani
 and bodies, send everything else to the game's own menu; (2) the number of pictures; (3) input (keys / wheel = easy,
 cursor = DLL); (4) item sizes + packing in script on big containers (pages or a list as fallback); (5) JLM and the
 other loot mods above.
+
+# 2026-12-04 (chat/sack): S.A.C.K. prototype 0.1 - built and deployed, NOT RUN in game
+User chose: keys + mouse wheel first (no cursor), every cell 1x1, a prototype first.
+- Lives in `sack/` (repo) -> dev mod `FORESKIN - SACK (dev)` (new; the user enables it in MO2). Not an addon.ini addon:
+  its own scripts in `NVSE/user_defined_functions/SACK/`, started by `NVSE/plugins/scripts/ln_FORESKIN_SACK.txt` 5 s
+  after a load (retries until HSF_Root is there). Nothing in core/ or the shared dev mods was changed. Settings:
+  `config/FORESKIN/SACK.ini` (grid 6 x 4, cell 84 px at 1440, place from the screen centre, keys, HidePrompt, Log).
+- Tiles: `HUDMainMenu/HSF_Root/SACK` (built once per session by Build.gek; state in its traits, listed there), cells
+  `C0..Cn` (B dark square, I picture, N count), `Sel` frame, texts Ttl / Pg / Nm / Inf / Hint. The item list is the
+  temporary AuxVar array `*SACKIt` on the player (base forms), the container `*SACKRef`.
+- Tick.gek (every frame, game + menu mode): shows the grid for a container (type 27, not locked, base not scripted)
+  or a dead actor (42 / 43) under the crosshair while `Info/justify_center_hotrect/visible` > 0. Closes in menu mode,
+  in FORESKIN's editor, while Just Loot Menu shows (`HUDMainMenu/JLM/_JLMVisible` > 0; with JAM installed it waits 3
+  frames before opening so JLM shows first). Keys while open: take = Activate key, take all = R (19), open the game's
+  menu = F (33), selection = arrow keys and the wheel. Those three keys + wheel (264 / 265) are DisableKey'd while
+  the grid shows and read with `IsKeyPressed key 2` (2 = what the user pressed, also for a disabled key - FORESKIN's
+  Hotkey.gek uses the same). One cell per base form (GetAllItems), count = the whole stack, take = the whole stack.
+- Taking: `cont.RemoveItemTarget item PlayerRef count clearOwnership` (JIP); from an owned container
+  (`cont.IsCrimeOrEnemy`, JohnnyGuitar) ownership is kept and `PlayerRef.SendStealingAlarm cont 1` follows (geckwiki:
+  thief.SendStealingAlarm stolenItemOrContainer scanInventory - 1 = look through the thief's things for that owner's
+  items; the thief loses karma when not seen). Pick-up sound: JIP GetPickupSound + PlaySound (Snd.gek).
+- Pictures (Pic.gek): weapons = FORESKIN weapon icon by EditorID (252 x 96, centred in the cell), else the item's
+  Pip-Boy picture - GetIconPath, armour GetBipedIconPath 0 (the vanilla Pip-Boy pictures are all 256 x 256, checked in
+  Fallout - Textures2.bsa: items 293, apparel 165, weapons 137) - else Prompt\prompt_item.dds. PicAlt.gek = no Pip-Boy
+  pictures, used when Pic.gek does not compile.
+- Risky lines are in their own small files so one that does not compile leaves the rest working: Steal.gek
+  (SendStealingAlarm), Snd.gek (GetPickupSound / PlaySound with a ref variable), Pic.gek (GetIconPath, GetBipedIconPath
+  argument order is from memory of the OBSE form "whichPath item"), Hint.gek (%k key names). Boot.gek logs each part
+  that does not compile. NOT isolated, in Tick / Fill / Take themselves: IsScripted, IsCrimeOrEnemy, `IsKeyPressed k 2`,
+  `GetAllItems 0 1 0 0`, RemoveItemTarget - all seen in this form in scripts of mods the user runs.
+- tools/sack/check_xml.py fills Build.gek's format strings with sample values and parses every injected payload
+  (11 payloads, all well formed). tools/lint/gek_lint.py: 13 files, 0 problems. deploy.sh knows `sack/` now.
+- The user's JAM has its loot menu ON (JustMods.ini JLMEnabled=1): for the test it has to be switched off in JAM's
+  settings, else S.A.C.K. steps aside (one line in the console / log says so).
+Open after the first run: does the wheel still zoom the camera with 264 / 265 disabled; Pip-Boy pictures in the cells
+(tint, missing ones); the count's place; armour taken off a body (does the body change); OnAdd scripts / quest items
+through RemoveItemTarget; a theft seen / not seen; containers with more than 24 kinds (pages); FORESKIN's overlay mode.

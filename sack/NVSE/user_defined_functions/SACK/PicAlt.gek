@@ -1,0 +1,25 @@
+Ref rHSFB
+Int iHSFTy
+String_Var sHSFEd
+String_Var sHSFPic
+
+Begin Function { rHSFB }
+
+	; S.A.C.K.: Pic.gek without the Pip-Boy pictures (FORESKIN weapon icon or the "item" prompt picture).
+	Let sHSFPic := ""
+	Let iHSFTy := GetType rHSFB
+	If iHSFTy == 40
+		Let sHSFEd := GetEditorID rHSFB
+		If Eval (Sv_Length sHSFEd) > 0
+			If FileExists ("textures\FORESKIN\Weapon\Right\" + sHSFEd + ".dds")
+				Let sHSFPic := "FORESKIN\Weapon\Right\" + sHSFEd + ".dds"
+			EndIf
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFPic) < 1
+		Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
+	EndIf
+	SetFunctionValue sHSFPic
+	Sv_Destruct sHSFEd, sHSFPic
+
+End
