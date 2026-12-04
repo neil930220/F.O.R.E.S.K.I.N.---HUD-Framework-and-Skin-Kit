@@ -1746,3 +1746,8 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   name; "???" is now Q, font 28 (FORESKIN_Bender_Bold, else the grid font) white at depth 36 over eight black copies
   Q0..Q8 (not Q4) one unit around it. A cell is now 22 tiles, payload about 6 kB (was 15 / 2.9 kB). Not run yet.
   Build runs once per game session: a save load keeps the old cells, restart the game to see it.
+- 21:43 user screenshot of 0.6.2: bold outlined "???" and solid black shapes with the soft edge show as planned, but
+  only some cells had the hatching - XB (grey underlay) and X (hatch) were both depth 32 and the game drew them in
+  either order per cell. 0.6.3: B depth 30, XB 31, X 32 (S 33, I 34 unchanged). Same depth = no guaranteed order:
+  give stacked layers their own depth. He also sent an EFT HOLSTER slot for comparison (wider dark stripes on light
+  grey, a ring with a number in the middle of the slot being searched) - not acted on, asked first.
