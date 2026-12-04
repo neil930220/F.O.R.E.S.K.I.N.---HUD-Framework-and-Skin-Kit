@@ -1758,3 +1758,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
     (_a copies the root _sa), and Pc, a blue bold number in its middle: this item's progress in percent 0-99
     (Tick.gek writes it only when it changes, root trait _spn). EFT's number may mean something else (seconds?) -
     percent is my choice. The bottom bar stays. Not run yet; needs a game restart (Build runs once per session).
+- 21:58 user screenshot of 0.7: stripes and the blue ring show. Two faults: (1) empty cells were the grey of the BG
+  plate - 0.6.3 had put the cell base B at depth 30, the same as BG/Hd/Ft, so the plate drew over it in some cells;
+  (2) the black picture covered the middle of the ring, so the percent number could not be read (only bits of it
+  showed above the shape - the Srch rect's depths did not put it over the cell's picture).
+  0.7.1: cell depths B 31, XB 32, X 33, S 34, I 35, texts/bar 36, ??? outline 37, ??? 38; Sel 39; Srch V 36, G 39,
+  F 40, R 39, Pc 40. Mark.gek sets _sq=1 on the cell being searched (root _qk remembers which, cleared next time);
+  that cell's picture and soft edge are hidden (cell trait _nq = 1 - _sq), like EFT's HOLSTER while searching.
+  Lesson again: never share a depth with a layer you must be above - the BG plate counts.

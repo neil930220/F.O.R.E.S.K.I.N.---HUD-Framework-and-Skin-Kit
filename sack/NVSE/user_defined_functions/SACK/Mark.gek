@@ -15,8 +15,16 @@ Begin Function {}
 	Int iHSFRow
 	Int iHSFCol
 	Int iHSFOn
+	Int iHSFOld
 
 	Let iHSFOn := 0
+	; the cell marked before (_qk) loses its mark (_sq: its picture is hidden while the ring is on it)
+	Let iHSFOld := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qk"
+	If iHSFOld >= 0
+		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFOld + "/_sq") 0
+	EndIf
+	Let iHSFOld := 0 - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qk" iHSFOld
 	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
 	If fHSFRv < fHSFCnt
@@ -35,6 +43,8 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qx" fHSFX
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qy" fHSFY
 				Let iHSFOn := 1
+				SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/_sq") 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qk" iHSFK
 			EndIf
 		EndIf
 	EndIf
