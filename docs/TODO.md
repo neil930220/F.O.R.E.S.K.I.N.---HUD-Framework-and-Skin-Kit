@@ -311,6 +311,9 @@ black shapes on the hatching visible enough; timer counts; all gone when everyth
 Perception + Lockpick (containers) / Survival (bodies), a tick per found item; SACK.ini SearchBySize / SearchByValue /
 SearchSkill / SearchSound. To check: "search factor" and "searching item n - t ms" in the log look sensible, heavy
 things quick and caps / valuables slow, the tick plays and is not annoying, overall pace.**
+**20:54 user gave a rummaging mp3 -> 0.6 built, deployed, NOT RUN: three 1 s wav pieces played while searching
+(SearchRummage=1; the found tick SearchSound now 0). To check: is it heard at all (log "sack: rummaging sounds made",
+nvse.log errors from Rum.gek), loudness, the joins between pieces, the up to 1 s that plays on after the search.**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

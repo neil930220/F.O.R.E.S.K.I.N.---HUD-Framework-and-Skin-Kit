@@ -1719,3 +1719,16 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Found.gek (SearchSound): `PlaySound UIMenuFocus` per item found. EditorIDs of the game's UI sounds read from
   FalloutNV.esm's SOUN group (123 start with UI; UIItemTakeAll, UIItemGenericUp, UIMenuOK ... exist).
 - Numbers are first guesses - the user tunes them by feel; the formulas' constants are in the two small files.
+
+# 2026-12-04 20:54 (chat/sack): S.A.C.K. 0.6 - the user's rummaging sound. Built, deployed, NOT RUN
+- User gave an mp3 ("Hands_rummaging_thro_1", 3.0 s, 48 kHz stereo, very quiet: peak -18 dB) as the loot sound.
+  Cut into three 1 s pieces, mono 44.1 kHz 16 bit, +15 dB, 20 / 30 ms fades: sack/sound/fx/foreskin/sack/rummage_0..2.wav
+  (made with ffmpeg in the cloud shell; the mp3 itself is not in the repo).
+- Rum.gek: no plugin file = no SOUN record, so `TempCloneForm UIItemGenericUp` three times, each pointed at a piece
+  with JIP `SetSoundSourceFile sound "fx\foreskin\sack\rummage_n.wav"` (geck.uesp: SetSoundSourceFile sound filePath;
+  the example path starts at fx\, so under Data\Sound\ - not stated), kept in the player's AuxVar array *SACKSnd,
+  played with PlaySound. Tick.gek plays piece (second mod 3) at every new second of searching -> at most 1 s of sound
+  after the search ends (PlaySound cannot be stopped). [SACK] SearchRummage=1; SearchSound (the tick) now ships 0.
+- JohnnyGuitar has PlaySoundFile / StopSoundFile / StopSoundLooping (changelog) - their syntax could not be read
+  (geckwiki page fails to load, no mod of the list uses them), so they are not used. Worth another look for a real loop.
+- Unknown until run: does a cloned sound with a new file play at all, is the path base right, loudness in game.

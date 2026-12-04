@@ -304,6 +304,15 @@ Begin Function {}
 			If fHSFX != iHSFSec
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ss" iHSFSec
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 1
+				; a new second of searching: the next one-second piece of the rummaging sound
+				Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_or"
+				If fHSFX == 1
+					Let iHSFI := iHSFSec - (Floor (iHSFSec / 3)) * 3
+					rHSFFn = CompileScript "SACK\Rum.gek"
+					If Eval IsFormValid rHSFFn
+						Call rHSFFn iHSFI
+					EndIf
+				EndIf
 				Let iHSFMin := Floor (iHSFSec / 60)
 				Let iHSFSec := iHSFSec - iHSFMin * 60
 				If iHSFSec < 10
