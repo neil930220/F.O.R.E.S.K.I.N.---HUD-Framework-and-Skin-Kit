@@ -306,7 +306,7 @@ Ctrl + take (half) not pressed yet.
 20:37 user sent EFT search screenshots ("the style") -> 0.4 built, deployed, NOT RUN (game restart): hatched cells with
 black shapes, "???" / "?/?", short name on found items, header "SEARCHING m:ss" + turning ring, page under the grid.
 To check: the look against EFT; does the ring turn (and around its middle); names cut at 10 letters readable; the
-black shapes on the hatching visible enough; timer counts; all gone when everything is found.**
+plain dark cells on the hatching (no shape since 0.6.1, user asked) visible enough; timer counts; all gone when everything is found.**
 **20:47 user asked for the search details -> 0.5 built, deployed, NOT RUN (same restart as 0.4): time by weight and value,
 Perception + Lockpick (containers) / Survival (bodies), a tick per found item; SACK.ini SearchBySize / SearchByValue /
 SearchSkill / SearchSound. To check: "search factor" and "searching item n - t ms" in the log look sensible, heavy

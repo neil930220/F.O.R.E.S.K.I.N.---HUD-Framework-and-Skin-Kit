@@ -1733,3 +1733,8 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   (geckwiki page fails to load, no mod of the list uses them), so they are not used. Worth another look for a real loop.
 - Unknown until run: does a cloned sound with a new file play at all, is the path base right, loudness in game.
 - 21:00 user: 0.4 - 0.6 run in game: "ok, it work", the rummaging sound plays (cloned sound + SetSoundSourceFile works, path base Data\Sound\ is right). He did not hear the found tick: SearchSound ships 0 since 0.6 (not a fault).
+- 2026-12-04 21:2x user: "a whole black instead of the black silhouette". 0.6.1: Build.gek - the cell picture `I` is now
+  visible only when the cell has an item AND it is found (`_has` x `_rv`), so unsearched cells are the plain dark cell
+  with the hatching, "???" and "?/?" and no shape. The picture is still filled in the background, so nothing else
+  changed. Not run in game yet. Build.gek runs once per session: if the old silhouettes still show after loading
+  a save, restart the game.
