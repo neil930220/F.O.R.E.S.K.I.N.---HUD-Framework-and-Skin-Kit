@@ -1890,3 +1890,25 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - addon.ini 0.10: Cols 8, Rows 5, [SackFrame] Size 674x540 (cell stays 56 units). Dev ini: X / Y kept.
 - Unknown until run: compile of Fill (array reads in While conditions, Sv_Split of the index value), the layout,
   operator attributes <add src= trait=/> / <mul src= trait=/> in injected XML, speed of Fill on a big container.
+
+# 2026-12-05 00:4x-01:2x (chat/sack): item pictures for the player's own load order (tools/item_icons/local.py)
+- User: generate from his load order; think about a tool players run themselves. His game has 7906 named items
+  (NS, STARS, Caliber, TTW ...), the shipped index covers vanilla only (e.g. Jeans Outfit, .45 Colt (240gr JHC) fell
+  back to Pip-Boy pictures in the 00:41 shot - otherwise 0.10 ran fine: no compile errors, Roving Trader Outfit 3x2).
+- tools/item_icons/loadorder.py: Source = files as the game sees them. MO2(game, profile): enabled mods of modlist.txt
+  (top wins) loose meshes / textures over BSAs; BSAs from the profile's archives.txt (MO2's list, 113 here - NS packs
+  "NS C NSALVO M 00.bsa" etc. that no plugin name matches) + plugin-named ones; a BSA with "<name>.override" beside it
+  (81 here, an xNVSE feature) wins over loose files; stock Data last. Its own BSA reader takes version 103 too
+  (CaliberX.bsa is Oblivion format; only 104 has "embedded names" in flag 0x100). Data(folder, plugins.txt) = the
+  player's version (a real Data folder, or the tool started from MO2's executables list). items(): every active
+  plugin's item records, later wins. Profile M: 3 s for 1697 mods / 484k archive files, 1 s for 249 plugins.
+- tools/item_icons/local.py: measure all models (sizes.json in _work/local, resumable), write items_local.ini, render
+  in --part 0/2 + 1/2 runs (resumable). MipTextures decodes only the DDS mip level needed (no real speed gain - the
+  rasteriser was the cost). batch.rasterise_fast: triangles batched by bounding box size (2..64 samples) with numpy,
+  z-test by lexsort per pixel; checked equal to render3d.rasterise (same coverage, same shape per pixel, dz < 4e-6);
+  1.6 x on mod meshes. Result: 2052 models, 14 failed, 6391 items in the index, 2040 pictures, ~12 calls of 2 parts.
+- Output goes into the dev mod (generated, NOT in the repo - other mods' files): config/FORESKIN/Addons/SACK/
+  items_local.ini + textures/FORESKIN/Addons/SACK/Local/. Fill.gek: items_local.ini first (Local\), then items.ini.
+- Odd: ToyDollDMT tiny in a big box (something invisible in its model), armour without a ground model is a T-pose.
+- Player version (not built): run from MO2's executables (sees the merged Data) or on a Vortex Data folder; needs a
+  Windows build (PyInstaller, numpy + Pillow, ~30-50 MB) made on Windows; minutes for a big list.

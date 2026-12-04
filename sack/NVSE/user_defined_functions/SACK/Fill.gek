@@ -41,6 +41,7 @@ Begin Function {}
 	String_Var sHSFPic
 	String_Var sHSFCell
 	String_Var sHSFV
+	String_Var sHSFDir
 	Array_Var aHSFB
 	Array_Var aHSFCn
 	Array_Var aHSFHp
@@ -154,19 +155,25 @@ Begin Function {}
 						Else
 							Let iHSFStk := rHSFC.GetItemCount rHSFB
 						EndIf
-						; picture and size: the made picture of items.ini, else the Pip-Boy picture in one cell
+						; picture and size: made for this load order (items_local.ini, pictures in Local\ - tools/item_icons/
+						; local.py), else shipped (items.ini, Items\), else the Pip-Boy picture in one cell
 						Let iHSFW := 1
 						Let iHSFH := 1
 						Let iHSFOn := 0
 						Let sHSFV := ""
+						Let sHSFDir := "Local"
 						Let sHSFNm := GetEditorID rHSFB
 						If Eval (Sv_Length sHSFNm) > 0
-							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+							If Eval (Sv_Length sHSFV) < 5
+								Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+								Let sHSFDir := "Items"
+							EndIf
 						EndIf
 						If Eval (Sv_Length sHSFV) > 4
 							Let aHSFP := Sv_Split (sHSFV) ","
 							If Eval (Ar_Size aHSFP) == 3
-								Let sHSFPic := "FORESKIN\Addons\SACK\Items\" + aHSFP[0] + ".dds"
+								Let sHSFPic := "FORESKIN\Addons\SACK\" + sHSFDir + "\" + aHSFP[0] + ".dds"
 								Let iHSFW := ToNumber (aHSFP[1])
 								Let iHSFH := ToNumber (aHSFP[2])
 								Let iHSFOn := 1
@@ -501,6 +508,6 @@ Begin Function {}
 	If Eval IsFormValid rHSFSelFn
 		Call rHSFSelFn
 	EndIf
-	Sv_Destruct sHSFNm, sHSFPic, sHSFCell
+	Sv_Destruct sHSFNm, sHSFPic, sHSFCell, sHSFV, sHSFDir
 
 End
