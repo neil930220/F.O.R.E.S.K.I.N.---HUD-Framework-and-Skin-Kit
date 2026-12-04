@@ -1562,6 +1562,9 @@ come along. Data flow, one frame:
   User 2026-12-03: looked at the 2x fonts in game - fine; they ship in 1.2.0.
 
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> chat/shaft-eft-smooth
 # 2026-12-04 (chat/shaft-smooth): S.H.A.F.T. Operator Smooth - 12-frame figure
 - User's new mask sheet (~/stance_fill/stance_sheet.png, 4 x 3 cells of 656 x 384, frames picked from a video) and a
   coloured copy that lines up with it (stance_sheet_nv.png). Copied to tools/shaft/operator_smooth/.
@@ -1588,7 +1591,23 @@ come along. Data flow, one frame:
   4 x 3 cells of 592 x 384) - same clear style with make_tex_art.py -> addon SHAFT_VaultBoySmooth (ShaftVs*,
   234 x 152, same Frame formula: 0 stand, 3 crouch, 11 prone). Dev mod "FORESKIN - SHAFT Vault Boy Smooth (dev)" (new).
   Release zips (not in git): release/FORESKIN-SHAFT-OperatorSmooth-1.0.zip, FORESKIN-SHAFT-VaultBoySmooth-1.0.zip.
+<<<<<<< HEAD
 =======
+=======
+
+# 2026-12-04 (chat/shaft-eft-smooth): S.H.A.F.T. Smooth + Smooth Clear - the EFT soldier in 12 frames, both styles
+- User's third 12-frame sheet (~/stance_final again, replaced: an EFT-style soldier, helmet red, plate carrier green,
+  4 x 3 cells of 640 x 384), "do both: the old style and the clear style". Copied to tools/shaft/eft_smooth/.
+- Old style: make_tex_clean.py --style eft (new): outline + "/" hatching (HATCH_* as make_tex.py) instead of the
+  drawing's lines, no lines sheet ("-"); --tex 3 -> 760 x 456 DXT3. tw now rounds to a multiple of 4 (DXT blocks;
+  --tex 3 gave 762). Addon SHAFT_Smooth (ShaftSm*: body 0,0,0,140 / line @Bone / armor / helmet, hidden when not
+  worn - the same widgets as S.H.A.F.T.).
+- Clear style: make_tex_art.py -> addon SHAFT_SmoothClear (ShaftSc*, 640 x 384 DXT5, 5 mipmaps).
+- Both 253 x 152, the 12-frame Frame formula. New dev mods "FORESKIN - SHAFT Smooth (dev)" / "... Smooth Clear (dev)".
+  Zips in release/ (not in git). The EFT skin's Includes=SHAFT does not cover these: with the EFT skin they draw a
+  second figure (README "ONE FIGURE AT A TIME"). UNTESTED in game.
+
+>>>>>>> chat/shaft-eft-smooth
 # Detail weapon icons (chat/detail-icons, 2026-12-05; user: works in game on the EFT skin, 00:07)
 - The user asked for more detailed icons (reference: an RDR2-style grey revolver with texture). Prototypes of shade /
   tex / color, then black-and-white variants bw / bw_ink / bw_rough / bw_stencil; the user picked bw_ink.
@@ -1605,4 +1624,7 @@ come along. Data flow, one frame:
 - BC3 encoder (render.bc3_grey): grey max/min per 4x4 block as RGB565, 8-step alpha; grey bled into the clear
   pixels first. Round trip: grey error ~8/255 (texture grain), alpha ~0.1.
 - device_bash: a job started in the background (setsid nohup ... &) is killed when the call returns - run in chunks.
+<<<<<<< HEAD
 >>>>>>> chat/detail-icons
+=======
+>>>>>>> chat/shaft-eft-smooth
