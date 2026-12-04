@@ -1868,3 +1868,25 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   them, alpha-tested shapes (NiAlphaProperty) drop pixels with texture alpha < 0.5 (cut_alpha; 276 redone with
   --alpha). Overview: tools/item_icons/overview.py. Odd: ARMO Skeleton has no ground model (T-pose), some glass is
   cut by its alpha. TTW items: not made yet. The scripts do not read items.ini yet (step 3).
+
+# 2026-12-05 00:3x (chat/sack): S.A.C.K. 0.10 - multi-cell grid with the made pictures. Deployed, NOT RUN
+- User 00:27: ok to 8x5 and biggest first. items.ini fix first: a model with two sizes has <id>_<w>x<h> for the
+  second picture - the index now names the file (all 2941 lines checked against the files).
+- Build.gek: grid cells G<n> (B dark, XB + X hatching while _uf) and item tiles C<k> (k = place on the page, x / y /
+  _w / _h set by Fill; IB plain block when found; S1..S4 soft edge + I picture in the box _ix _iy _iw _ih; N / U / K /
+  Q* / H placed from _w / _h with <copy src="parent()" trait="_w"/><add>-4</add>). Sel and Srch sized from root
+  _sw _sh / _qw _qh (Srch _cx _cy = middle; ring, number and glow use <add src="parent()" trait="_cx"/>). Depths: G 31-33,
+  IB 34, soft edge 35, picture 36 (tint 255 now: true colours), texts / bar 37, ??? 38 / 39, Sel 40, Srch 37-42.
+  A root traits line went over 500 characters: split.
+- Fill.gek: entries collected into local arrays with GetEditorID -> items.ini [Icon] (picture, w, h; clamped to the
+  grid) else the Pip-Boy picture 1x1; sorted by area 20..1 (stable: the game's order within a size, so the found count
+  *SACKSr stays right); laid out first-fit (rows top down, cells left to right) on the current page, a new page when
+  it does not fit; AuxVars *SACKPg *SACKX *SACKY *SACKW *SACKH *SACKK (tile) per list place. The page shown = the
+  selected item's page; G cells reset, hatching set under items not found; unused tiles hidden. K text: 4 + 6 x w
+  letters of the name.
+- Sel / Mark / Rev: by item (its box); Rev clears the found item's cells' hatching. Preview clears G _uf.
+- Tick: left / right / wheel = item before / after; up / down = the nearest item of the page above / below the
+  middle column, else the last item of the page before / first of the next. Page change -> Fill, else Sel.
+- addon.ini 0.10: Cols 8, Rows 5, [SackFrame] Size 674x540 (cell stays 56 units). Dev ini: X / Y kept.
+- Unknown until run: compile of Fill (array reads in While conditions, Sv_Split of the index value), the layout,
+  operator attributes <add src= trait=/> / <mul src= trait=/> in injected XML, speed of Fill on a big container.

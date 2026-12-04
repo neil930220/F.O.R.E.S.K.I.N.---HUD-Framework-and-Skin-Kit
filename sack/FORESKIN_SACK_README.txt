@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 0.9
+S.A.C.K. - Search & Asset Container Kit, 0.10
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -11,8 +11,12 @@ next to the crosshair - no menu, the game keeps running:
   found faster, valuable things slower; Perception and Lockpick (containers) / Survival (bodies) speed it up.
   A rummaging sound plays while you search. What you found is remembered until the game is closed.
 - take what you found: the Activate key takes the selected stack, Shift + it one, Ctrl + it half, R everything
-  found, F opens the game's own container menu. Arrow keys or the mouse wheel move the selection.
-- one cell per stack: the same weapon or armour in another condition gets its own cell with a condition bar.
+  found, F opens the game's own container menu. Arrow keys or the mouse wheel move the selection
+  (left / right / wheel: the item before / after, up / down: the item above / below).
+- every item of the game and its DLC has a full-colour picture made from its own model, and takes as many cells as
+  it is big (a stimpak 1x2, a rifle 5x1, armour 3x2 ...). The biggest are placed first; what does not fit goes to
+  the next page. Items of other mods show their Pip-Boy picture in one cell.
+- one entry per stack: the same weapon or armour in another condition is its own item with a condition bar.
 - taking from an owned container is stealing, as in the game (the title turns red).
 It is an addon, not a skin: it shows with whatever FORESKIN skin you use, or with another HUD mod (overlay mode).
 
@@ -45,7 +49,8 @@ FILES
   Data\Config\FORESKIN\Addons\SACK\addon.ini
   Data\NVSE\plugins\scripts\ln_FORESKIN_SACK.txt  (starts it)
   Data\NVSE\user_defined_functions\SACK\  (the scripts)
-  Data\Textures\FORESKIN\Addons\SACK\  (stripes, rings)
+  Data\Config\FORESKIN\Addons\SACK\items.ini  (each item's picture and size)
+  Data\Textures\FORESKIN\Addons\SACK\  (stripes, rings; Items\ = the item pictures)
   Data\Sound\fx\foreskin\sack\  (rummaging sound)
 
 PERMISSIONS

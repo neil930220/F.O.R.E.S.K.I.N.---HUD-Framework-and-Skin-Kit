@@ -32,6 +32,16 @@ Begin Function {}
 	Int iHSFSec
 	Int iHSFPc
 	Int iHSFAk
+	Int iHSFCx
+	Int iHSFR
+	Int iHSFDr
+	Int iHSFFnd
+	Int iHSFJ
+	Int iHSFX
+	Int iHSFY
+	Int iHSFW
+	Int iHSFH
+	Int iHSFN
 	Int iHSFMin
 	Int iHSFOk
 	Int iHSFTy
@@ -500,16 +510,64 @@ Begin Function {}
 	Let fHSFWas := fHSFSel
 	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
 	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
-	Let iHSFPer := fHSFCols * fHSFRows
-	If iHSFAct == 3
-		If fHSFSel - fHSFCols >= 0
-			Let fHSFSel := fHSFSel - fHSFCols
-		EndIf
-	ElseIf iHSFAct == 4
-		If fHSFSel + fHSFCols <= fHSFCnt - 1
-			Let fHSFSel := fHSFSel + fHSFCols
+	Let iHSFI := fHSFSel
+	Let iHSFPgA := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFI
+	If iHSFAct == 3 || iHSFAct == 4
+		; up / down: the nearest item of this page above / below the middle column of this one; none: the last item
+		; of the page before / the first of the next page
+		Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFI
+		Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFI
+		Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFI
+		Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFI
+		Let iHSFCx := iHSFX + Floor (iHSFW / 2)
+		If iHSFAct == 3
+			Let iHSFR := iHSFY - 1
+			Let iHSFDr := 0 - 1
 		Else
-			Let fHSFSel := fHSFCnt - 1
+			Let iHSFR := iHSFY + iHSFH
+			Let iHSFDr := 1
+		EndIf
+		Let iHSFFnd := 0 - 1
+		While iHSFR >= 0 && iHSFR < fHSFRows && iHSFFnd < 0
+			Let iHSFJ := 0
+			While iHSFJ < fHSFCnt && iHSFFnd < 0
+				Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFJ
+				If iHSFN == iHSFPgA
+					Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFJ
+					Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFJ
+					Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFJ
+					Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFJ
+					If iHSFCx >= iHSFX && iHSFCx < iHSFX + iHSFW && iHSFR >= iHSFY && iHSFR < iHSFY + iHSFH
+						Let iHSFFnd := iHSFJ
+					EndIf
+				EndIf
+				Let iHSFJ += 1
+			Loop
+			Let iHSFR += iHSFDr
+		Loop
+		If iHSFFnd >= 0
+			Let fHSFSel := iHSFFnd
+		ElseIf iHSFAct == 3
+			; the first item of this page, then one back
+			Let iHSFJ := fHSFSel
+			Let iHSFN := iHSFPgA
+			While iHSFJ > 0 && iHSFN == iHSFPgA
+				Let iHSFJ -= 1
+				Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFJ
+			Loop
+			If iHSFN != iHSFPgA
+				Let fHSFSel := iHSFJ
+			EndIf
+		Else
+			Let iHSFJ := fHSFSel
+			Let iHSFN := iHSFPgA
+			While iHSFJ < fHSFCnt - 1 && iHSFN == iHSFPgA
+				Let iHSFJ += 1
+				Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFJ
+			Loop
+			If iHSFN != iHSFPgA
+				Let fHSFSel := iHSFJ
+			EndIf
 		EndIf
 	ElseIf iHSFAct == 5 || iHSFAct == 7
 		Let fHSFSel := fHSFSel - 1
@@ -526,12 +584,8 @@ Begin Function {}
 		Return
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" fHSFSel
-	Let iHSFPgA := 0
-	Let iHSFPgB := 0
-	If iHSFPer > 0
-		Let iHSFPgA := Floor (fHSFWas / iHSFPer)
-		Let iHSFPgB := Floor (fHSFSel / iHSFPer)
-	EndIf
+	Let iHSFI := fHSFSel
+	Let iHSFPgB := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFI
 	If iHSFPgA != iHSFPgB
 		; another page: the cells change
 		rHSFFn = CompileScript "SACK\Fill.gek"

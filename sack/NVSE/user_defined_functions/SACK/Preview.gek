@@ -17,6 +17,7 @@ Begin Function {}
 		SetUIFloat (sHSFCell + "/_has") 0
 		SetUIFloat (sHSFCell + "/_cv") 0
 		SetUIFloat (sHSFCell + "/_sq") 0
+		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 0
 		Let iHSFI += 1
 	Loop
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Ttl/string" "S.A.C.K."
