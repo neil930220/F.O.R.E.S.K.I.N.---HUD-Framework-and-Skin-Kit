@@ -121,6 +121,10 @@ Icon - a picture
   Atlas= (only for a game picture that is a piece of an atlas, see section 7).
   Source=WpnIcon (instead of Texture): the equipped weapon's picture, changing with the weapon;
   Source=WpnIconFlip is the same picture mirrored (muzzle to the right). Use ShowWhen=WpnIsOut & WpnHasIcon.
+  Source=WpnIconDetail: a detailed picture instead of the silhouette - grey, from the game's own texture, lit, with
+  ink lines (textures\FORESKIN\WeaponDetail\). Source=WpnIconDetailFlip shows the weapon's real other side (muzzle
+  to the right). A weapon without one shows its MUX-layout icon, then a detailed picture of its type, then the
+  silhouette. Grey, so Color= tints it; Color=255,255,255 keeps it black and white.
   Source=TgtIcon: the picture of the prompt type under the crosshair (door, water, person ...; one per type in
   textures\FORESKIN\Prompt\prompt_<type>.dds); while pickpocketing or stealing it is that picture instead
   (state_pickpocket / state_steal). Source=TgtBadge: a small state picture for the lock or box - your key, a

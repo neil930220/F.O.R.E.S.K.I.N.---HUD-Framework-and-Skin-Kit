@@ -2,6 +2,9 @@ Begin Function {}
 
 	; HSF data layer part 2 - weapon icon. Channels: WpnIcon (muzzle left, for the right side of the screen), WpnIconFlip
 	; (mirrored), WpnHasIcon. Icon widgets show them with Source=WpnIcon / Source=WpnIconFlip.
+	; WpnIconDetail / WpnIconDetailFlip: the detailed picture (grey, ink lines - textures\FORESKIN\WeaponDetail\, the Left one is
+	; the weapon's real other side); without one: a MUX-layout icon of that weapon, then the detailed type picture, then the
+	; silhouette - so it always shows something when WpnIcon does.
 	; Order: FORESKIN's own icon by EditorID (textures\FORESKIN\Weapon\Right\<EditorID>.dds), then an icon in the MUX folder
 	; layout (textures\MUX\Weapon\Right\<EditorID>.dds, from any icon pack made for it - only read, nothing of MUX is shipped),
 	; then a picture per weapon type (textures\FORESKIN\Weapon\Placeholder_Right\<type>.dds). DxWpnIconAlt: type pictures only.
@@ -14,6 +17,8 @@ Begin Function {}
 	String_Var sHSFEd
 	String_Var sHSFPic
 	String_Var sHSFFlip
+	String_Var sHSFDet
+	String_Var sHSFDetF
 	Array_Var aHSFTypes
 	Ref rHSFK
 	Ref rHSFQ
@@ -55,11 +60,19 @@ Begin Function {}
 		SetUIString "HUDMainMenu/_HSF+WpnIconId" (sHSFId)
 		Let sHSFPic := ""
 		Let sHSFFlip := ""
+		Let sHSFDet := ""
+		Let sHSFDetF := ""
 		If Eval sHSFId == "|preview"
 			Let sHSFPic := "FORESKIN\Weapon\Placeholder_Right\Pistol.dds"
 			Let sHSFFlip := "FORESKIN\Weapon\Placeholder_Left\Pistol.dds"
+			Let sHSFDet := "FORESKIN\WeaponDetail\Placeholder_Right\Pistol.dds"
+			Let sHSFDetF := "FORESKIN\WeaponDetail\Placeholder_Left\Pistol.dds"
 		EndIf
 		If Eval (Sv_Length sHSFEd) > 0
+			If FileExists ("textures\FORESKIN\WeaponDetail\Right\" + sHSFEd + ".dds")
+				Let sHSFDet := "FORESKIN\WeaponDetail\Right\" + sHSFEd + ".dds"
+				Let sHSFDetF := "FORESKIN\WeaponDetail\Left\" + sHSFEd + ".dds"
+			EndIf
 			If FileExists ("textures\FORESKIN\Weapon\Right\" + sHSFEd + ".dds")
 				Let sHSFPic := "FORESKIN\Weapon\Right\" + sHSFEd + ".dds"
 				Let sHSFFlip := "FORESKIN\Weapon\Left\" + sHSFEd + ".dds"
@@ -77,22 +90,37 @@ Begin Function {}
 						Let sHSFPic := "FORESKIN\Weapon\Placeholder_Right\" + sHSFEd + ".dds"
 						Let sHSFFlip := "FORESKIN\Weapon\Placeholder_Left\" + sHSFEd + ".dds"
 					EndIf
+					If Eval (Sv_Length sHSFDet) == 0
+						If FileExists ("textures\FORESKIN\WeaponDetail\Placeholder_Right\" + sHSFEd + ".dds")
+							Let sHSFDet := "FORESKIN\WeaponDetail\Placeholder_Right\" + sHSFEd + ".dds"
+							Let sHSFDetF := "FORESKIN\WeaponDetail\Placeholder_Left\" + sHSFEd + ".dds"
+						EndIf
+					EndIf
 				EndIf
 			EndIf
+		EndIf
+		If Eval (Sv_Length sHSFDet) == 0
+			Let sHSFDet := sHSFPic
+			Let sHSFDetF := sHSFFlip
 		EndIf
 		If Eval (Sv_Length sHSFPic) > 0
 			SetUIString "HUDMainMenu/_HSF+WpnIcon" (sHSFPic)
 			SetUIString "HUDMainMenu/_HSF+WpnIconFlip" (sHSFFlip)
+			SetUIString "HUDMainMenu/_HSF+WpnIconDetail" (sHSFDet)
+			SetUIString "HUDMainMenu/_HSF+WpnIconDetailFlip" (sHSFDetF)
 			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 1
 		Else
 			; no picture (no weapon out, or none for it): a clear one, so a widget shown always (Immersive=0) shows
 			; nothing instead of the last weapon or the channel's start value
 			SetUIString "HUDMainMenu/_HSF+WpnIcon" "FORESKIN\Prompt\none.dds"
 			SetUIString "HUDMainMenu/_HSF+WpnIconFlip" "FORESKIN\Prompt\none.dds"
+			SetUIString "HUDMainMenu/_HSF+WpnIconDetail" "FORESKIN\Prompt\none.dds"
+			SetUIString "HUDMainMenu/_HSF+WpnIconDetailFlip" "FORESKIN\Prompt\none.dds"
 			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 0
 		EndIf
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by EditorID) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon detail icon -> [%z]" sHSFDet
 	EndIf
-	Sv_Destruct sHSFId, sHSFPrev, sHSFEd, sHSFPic, sHSFFlip
+	Sv_Destruct sHSFId, sHSFPrev, sHSFEd, sHSFPic, sHSFFlip, sHSFDet, sHSFDetF
 
 End
