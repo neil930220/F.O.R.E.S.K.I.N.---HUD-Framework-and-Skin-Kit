@@ -99,3 +99,60 @@ def melee_pose(P3, T, box=(252, 96)):
         sc = min(box[0] / size[0], box[1] / max(size[1], 1e-6))
         if best is None or sc > best[0] * 1.02: best = (sc, Q)
     return best[1], T
+
+
+def _bleed(gray, alpha, it=6):
+    """carry the grey of the gun into the clear pixels around it, so filtering does not pull in black at the edges"""
+    g = gray.astype(np.float32); w = (alpha > 0).astype(np.float32)
+    acc, wt = g * w, w.copy()
+    for _ in range(it):
+        p = np.pad(acc, 1, mode='edge'); q = np.pad(wt, 1, mode='edge')
+        acc2 = sum(p[1 + dy:p.shape[0] - 1 + dy, 1 + dx:p.shape[1] - 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        wt2 = sum(q[1 + dy:q.shape[0] - 1 + dy, 1 + dx:q.shape[1] - 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        fill = (wt == 0) & (wt2 > 0)
+        acc = np.where(fill, acc2 / np.maximum(wt2, 1e-6), acc); wt = np.where(fill, 1.0, wt)
+    return np.where(alpha > 0, g, acc)
+
+def bc3_grey(img):
+    """BC3 / DXT5 for a grey picture with alpha (RGBA image whose R = G = B)"""
+    a = np.asarray(img.convert('RGBA'))
+    H, W = a.shape[:2]
+    alpha = a[..., 3].astype(np.float32)
+    gray = _bleed(a[..., 0], alpha)
+    def blocks(x): return x.reshape(H // 4, 4, W // 4, 4).transpose(0, 2, 1, 3).reshape(-1, 16)
+    A, G = blocks(alpha), blocks(gray)
+    nb = len(A)
+    # alpha: a0 = max, a1 = min, 8-step palette
+    a0 = A.max(1).round().astype(np.int64); a1 = A.min(1).round().astype(np.int64)
+    pal = np.stack([a0, a1] + [((7 - k) * a0 + k * a1) / 7 for k in range(1, 7)], 1).astype(np.float32)
+    # palette order in the file: 0 = a0, 1 = a1, 2..7 = blends from a0 to a1
+    ai = np.abs(A[:, :, None] - pal[:, None, :]).argmin(2)
+    ai[a0 == a1] = 0
+    bits = np.zeros(nb, np.uint64)
+    for i in range(16): bits |= ai[:, i].astype(np.uint64) << np.uint64(3 * i)
+    # colour: grey max / min as RGB565
+    gmax, gmin = G.max(1), G.min(1)
+    def enc(g):
+        r5 = np.clip(np.round(g * 31 / 255), 0, 31).astype(np.int64); g6 = np.clip(np.round(g * 63 / 255), 0, 63).astype(np.int64)
+        return (r5 << 11) | (g6 << 5) | r5, (r5 * 255 / 31 * 0.3 + g6 * 255 / 63 * 0.59 + r5 * 255 / 31 * 0.11)
+    c0, p0 = enc(gmax); c1, p1 = enc(gmin)
+    cp = np.stack([p0, p1, (2 * p0 + p1) / 3, (p0 + 2 * p1) / 3], 1)
+    ci = np.abs(G[:, :, None] - cp[:, None, :]).argmin(2)
+    ci[c0 <= c1] = 0
+    c0 = np.where(c0 < c1, c1, c0)
+    cbits = np.zeros(nb, np.uint64)
+    for i in range(16): cbits |= ci[:, i].astype(np.uint64) << np.uint64(2 * i)
+    out = bytearray()
+    for k in range(nb):
+        out += struct.pack('<BB', int(a0[k]), int(a1[k])) + int(bits[k]).to_bytes(6, 'little')
+        out += struct.pack('<HHI', int(c0[k]), int(c1[k]), int(cbits[k]))
+    return bytes(out)
+
+def write_dds_bc3(path, img):
+    W, H = img.size
+    data = bc3_grey(img)
+    hdr = struct.pack('<4sIIIIIII44x', b'DDS ', 124, 0x81007, H, W, len(data), 0, 0)
+    pf = struct.pack('<II4sIIIII', 32, 0x4, b'DXT5', 0, 0, 0, 0, 0)
+    caps = struct.pack('<IIII4x', 0x1000, 0, 0, 0)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as f: f.write(hdr + pf + caps + data)

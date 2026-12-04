@@ -275,6 +275,8 @@
 <_HSF+WpnHasIcon> 0 </_HSF+WpnHasIcon>
 <_HSF+WpnIcon>FORESKIN\Prompt\none.dds</_HSF+WpnIcon>
 <_HSF+WpnIconFlip>FORESKIN\Prompt\none.dds</_HSF+WpnIconFlip>
+<_HSF+WpnIconDetail>FORESKIN\Prompt\none.dds</_HSF+WpnIconDetail>
+<_HSF+WpnIconDetailFlip>FORESKIN\Prompt\none.dds</_HSF+WpnIconDetailFlip>
 <_HSF+WpnIconId>|</_HSF+WpnIconId>
 <_HSF+HcIsActive> 0 </_HSF+HcIsActive>
 <_HSF+HcWater> 0 </_HSF+HcWater>
