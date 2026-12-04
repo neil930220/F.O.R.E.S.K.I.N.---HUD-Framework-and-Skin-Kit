@@ -1708,3 +1708,14 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - tools/sack/make_tex.py makes hatch.dds (64 x 64) and spinner.dds (32 x 32).
 - Not built: the "UNSEARCHED" plate before the search starts (ours starts at once), real short names, a red "?/?".
 - Unknown: does rotateangle turn an image injected into the HUD, and around which point.
+
+# 2026-12-04 20:5x (chat/sack): S.A.C.K. 0.5 - search time by item and character, found sound. Built, deployed, NOT RUN
+(0.4, the EFT look, has no report from the user yet - both are tested with the same game start.)
+- ItemTime.gek: SearchTime x size (SearchBySize: 1.3 - weight * 0.06, weight capped at 10 -> 1.3 .. 0.7) x value
+  (SearchByValue: 1 + value * 0.0014, capped at 500 -> 1 .. 1.7) x the player's factor, at least 150 ms. Worked out
+  once per item (`_it`, `_ii`), logged "sack: searching item n - t ms".
+- Skill.gek (SearchSkill), once per opening -> `_sf`: (1.3 - Perception * 0.06) x (1 - skill * 0.004), skill = Lockpick
+  for containers, Survival for bodies, kept in 0.35 .. 1.5. Logged in the "sack: open" line as "search factor".
+- Found.gek (SearchSound): `PlaySound UIMenuFocus` per item found. EditorIDs of the game's UI sounds read from
+  FalloutNV.esm's SOUN group (123 start with UI; UIItemTakeAll, UIItemGenericUp, UIMenuOK ... exist).
+- Numbers are first guesses - the user tunes them by feel; the formulas' constants are in the two small files.

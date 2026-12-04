@@ -1,0 +1,52 @@
+Int iHSFIdx
+Ref rHSFB
+Float fHSFT
+Float fHSFW
+Float fHSFV
+Float fHSFC
+
+Begin Function { iHSFIdx }
+
+	; S.A.C.K.: milliseconds to find the item at this place of the list. SearchTime, times
+	;   size (SearchBySize): heavy things are found faster - weight 0 = 1.3, 10 or more = 0.7
+	;   value (SearchByValue): valuable things take longer - value 0 = 1, 500 or more = 1.7
+	;   the player's factor (_sf, Skill.gek). Never under 150 ms.
+	Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_stm"
+	If fHSFT < 1
+		Let fHSFT := 800
+	EndIf
+	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIdx
+	If Eval IsFormValid rHSFB
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ob"
+		If fHSFC == 1
+			Let fHSFW := GetWeight rHSFB
+			If fHSFW > 10
+				Let fHSFW := 10
+			EndIf
+			If fHSFW < 0
+				Let fHSFW := 0
+			EndIf
+			Let fHSFT := fHSFT * (1.3 - fHSFW * 0.06)
+		EndIf
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ov"
+		If fHSFC == 1
+			Let fHSFV := GetValue rHSFB
+			If fHSFV > 500
+				Let fHSFV := 500
+			EndIf
+			If fHSFV < 0
+				Let fHSFV := 0
+			EndIf
+			Let fHSFT := fHSFT * (1 + fHSFV * 0.0014)
+		EndIf
+	EndIf
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sf"
+	If fHSFC > 0
+		Let fHSFT := fHSFT * fHSFC
+	EndIf
+	If fHSFT < 150
+		Let fHSFT := 150
+	EndIf
+	SetFunctionValue fHSFT
+
+End

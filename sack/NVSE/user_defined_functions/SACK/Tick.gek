@@ -161,6 +161,18 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv" fHSFRv
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_se" 0
+		Let fHSFNow := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ii" fHSFNow
+		; how fast this player searches this kind of thing (Skill.gek), when SearchSkill is on
+		Let fHSFSp := 1
+		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ok"
+		If fHSFX == 1
+			rHSFFn = CompileScript "SACK\Skill.gek"
+			If Eval IsFormValid rHSFFn
+				Let fHSFSp := Call rHSFFn iHSFOk
+			EndIf
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sf" fHSFSp
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
 		Let fHSFNow := 0 - 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ss" fHSFNow
@@ -198,7 +210,7 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 1
 		EndIf
 		If fHSFLog == 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: open %n (kind %g: 1 container, 2 body) - stealing %g" rHSFT iHSFOk fHSFC
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: open %n (kind %g: 1 container, 2 body) - stealing %g, search factor %g" rHSFT iHSFOk fHSFC fHSFSp
 		EndIf
 	EndIf
 
@@ -241,7 +253,22 @@ Begin Function {}
 			If fHSFDt > 100
 				Let fHSFDt := 100
 			EndIf
-			Let fHSFTm := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_stm"
+			; the time for this item (ItemTime.gek), worked out once when its turn comes
+			Let fHSFTm := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_it"
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ii"
+			If fHSFX != fHSFRv
+				Let fHSFTm := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_stm"
+				Let iHSFI := fHSFRv
+				rHSFFn = CompileScript "SACK\ItemTime.gek"
+				If Eval IsFormValid rHSFFn
+					Let fHSFTm := Call rHSFFn iHSFI
+				EndIf
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_it" fHSFTm
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ii" fHSFRv
+				If fHSFLog == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: searching item %g - %g ms" fHSFRv fHSFTm
+				EndIf
+			EndIf
 			If fHSFTm < 1
 				Let fHSFTm := 800
 			EndIf
@@ -255,6 +282,13 @@ Begin Function {}
 				rHSFFn = CompileScript "SACK\Rev.gek"
 				If Eval IsFormValid rHSFFn
 					Call rHSFFn
+				EndIf
+				Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_os"
+				If fHSFX == 1
+					rHSFFn = CompileScript "SACK\Found.gek"
+					If Eval IsFormValid rHSFFn
+						Call rHSFFn
+					EndIf
 				EndIf
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" fHSFSp

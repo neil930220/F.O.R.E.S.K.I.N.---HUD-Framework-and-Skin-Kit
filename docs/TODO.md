@@ -307,6 +307,10 @@ Ctrl + take (half) not pressed yet.
 black shapes, "???" / "?/?", short name on found items, header "SEARCHING m:ss" + turning ring, page under the grid.
 To check: the look against EFT; does the ring turn (and around its middle); names cut at 10 letters readable; the
 black shapes on the hatching visible enough; timer counts; all gone when everything is found.**
+**20:47 user asked for the search details -> 0.5 built, deployed, NOT RUN (same restart as 0.4): time by weight and value,
+Perception + Lockpick (containers) / Survival (bodies), a tick per found item; SACK.ini SearchBySize / SearchByValue /
+SearchSkill / SearchSound. To check: "search factor" and "searching item n - t ms" in the log look sensible, heavy
+things quick and caps / valuables slow, the tick plays and is not annoying, overall pace.**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

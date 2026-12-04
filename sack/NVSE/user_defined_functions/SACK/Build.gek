@@ -9,6 +9,8 @@ Begin Function {}
 	;   Searching: _so on, _stm milliseconds an item, _rv how many items of the list are found (9999 = searching off),
 	;   _sp how far the next one is (0..1), _qx / _qy / _qv the mark on the cell being searched.
 	;   _qs searching right now, _sa the ring's angle, _se milliseconds searched since it opened, _ss the second shown.
+	;   _ob / _ov / _ok / _os search time by size / by value / by skill / sound, _sf the player's factor, _it the
+	;   milliseconds for the item being searched, _ii the place it was worked out for.
 	;   _sk one cell per stack (else per kind).
 	; Cells C0..Cn: _hp condition 0..1 (-1 none: no bar), _rv found (else a question mark), _has an item in it, _wd its picture is a wide weapon icon (252 x 96), _cv show the count.
 	Float fHSFSc
@@ -86,7 +88,7 @@ Begin Function {}
 	; ---- the root
 	sHSFXml = Sv_Construct "<rect name=%qSACK%q><locus>1</locus><x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div><add>%g</add></x><y><copy src=%qscreen()%q trait=%qheight%q/><div>2</div><add>%g</add></y>" fHSFOx fHSFOy
 	sHSFXml += Sv_Construct "<visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_en>0</_en><_sel>0</_sel><_cnt>0</_cnt><_dirty>0</_dirty><_sig>-1</_sig><_st>0</_st><_kd>0</_kd><_pm>0</_pm>"
-	sHSFXml += Sv_Construct "<_sx>0</_sx><_sy>0</_sy><_sv>0</_sv><_piv>1</_piv><_ph>0</_ph><_jl>0</_jl><_jw>0</_jw><_wt>0</_wt><_so>0</_so><_stm>800</_stm><_rv>9999</_rv><_sp>0</_sp><_qx>0</_qx><_qy>0</_qy><_qv>0</_qv><_sk>0</_sk><_qs>0</_qs><_sa>0</_sa><_se>0</_se><_ss>-1</_ss><_d0>0</_d0><_d1>0</_d1><_d2>0</_d2><_d3>0</_d3><_d4>0</_d4>"
+	sHSFXml += Sv_Construct "<_sx>0</_sx><_sy>0</_sy><_sv>0</_sv><_piv>1</_piv><_ph>0</_ph><_jl>0</_jl><_jw>0</_jw><_wt>0</_wt><_so>0</_so><_stm>800</_stm><_rv>9999</_rv><_sp>0</_sp><_qx>0</_qx><_qy>0</_qy><_qv>0</_qv><_sk>0</_sk><_ob>0</_ob><_ov>0</_ov><_ok>0</_ok><_os>0</_os><_sf>1</_sf><_it>800</_it><_ii>-1</_ii><_qs>0</_qs><_sa>0</_sa><_se>0</_se><_ss>-1</_ss><_d0>0</_d0><_d1>0</_d1><_d2>0</_d2><_d3>0</_d3><_d4>0</_d4>"
 	sHSFXml += Sv_Construct "<_cols>%g</_cols><_rows>%g</_rows><_cs>%g</_cs><_kt>0</_kt><_ka>0</_ka><_ko>0</_ko><_hp>0</_hp><_lg>0</_lg></rect>" fHSFCols fHSFRows fHSFCs
 	InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
 	Let fHSFA := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK"

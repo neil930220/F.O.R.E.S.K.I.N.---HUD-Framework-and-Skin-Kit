@@ -77,6 +77,14 @@ Begin Function {}
 	EndIf
 	Let fHSFV := fHSFV * 1000
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_stm" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchBySize" "FORESKIN/SACK"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ob" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchByValue" "FORESKIN/SACK"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ov" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchSkill" "FORESKIN/SACK"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ok" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchSound" "FORESKIN/SACK"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_os" fHSFV
 	; Just Assorted Mods' loot menu installed: S.A.C.K. steps aside while that one shows (Tick.gek)
 	Let fHSFV := IsComponentLoaded "HUDMainMenu/JLM"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl" fHSFV
@@ -86,7 +94,7 @@ Begin Function {}
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Cnd", "Pic", "PicAlt", "Steal", "Snd"
+	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Cnd", "Skill", "ItemTime", "Found", "Pic", "PicAlt", "Steal", "Snd"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")
