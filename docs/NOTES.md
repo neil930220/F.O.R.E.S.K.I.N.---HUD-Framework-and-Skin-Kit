@@ -1766,3 +1766,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   F 40, R 39, Pc 40. Mark.gek sets _sq=1 on the cell being searched (root _qk remembers which, cleared next time);
   that cell's picture and soft edge are hidden (cell trait _nq = 1 - _sq), like EFT's HOLSTER while searching.
   Lesson again: never share a depth with a layer you must be above - the BG plate counts.
+- 22:23 user: centre the number in the blue ring; the header ring is off (his crop: letters at 42-54 px, ring at
+  49-63 px, so the ring sat ~8 px low and was bigger than the letters). 0.7.2: Pc left-justified, x / y = ring middle
+  - me().width / height * 0.5 (the zoomed size, see the zoom experiment notes). Header Sp 10 x 10 units (was 14),
+  y -25.5 (was -20), x Gw - 17 so its right edge stays, rotate axis 5 / 5. Not run yet; needs a game restart.

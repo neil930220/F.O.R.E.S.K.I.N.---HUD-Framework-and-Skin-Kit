@@ -131,9 +131,10 @@ Begin Function {}
 	Let fHSFX := fHSFGw - 26
 	sHSFXml = Sv_Construct "<text name=%qSt%q><string>.</string><font>%g</font><justify>4</justify>%z<x>%g</x><y>%g</y><depth>33</depth><zoom>46</zoom></text>" fHSFFont sHSFCol fHSFX fHSFY
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	Let fHSFX := fHSFGw - 21
-	sHSFXml = Sv_Construct "<image name=%qSp%q><filename>FORESKIN\SACK\spinner.dds</filename><systemcolor>0</systemcolor><red>208</red><green>214</green><blue>220</blue><alpha>255</alpha><x>%g</x><y>-20</y><width>14</width><height>14</height><zoom>-1</zoom><depth>33</depth>" fHSFX
-	sHSFXml += Sv_Construct "<rotateaxisx>7</rotateaxisx><rotateaxisy>7</rotateaxisy><rotateangle><copy src=%qparent()%q trait=%q_sa%q/></rotateangle><visible><copy src=%qparent()%q trait=%q_qs%q/></visible></image>"
+	Let fHSFX := fHSFGw - 17
+	Let fHSFY := 0 - 25.5
+	sHSFXml = Sv_Construct "<image name=%qSp%q><filename>FORESKIN\SACK\spinner.dds</filename><systemcolor>0</systemcolor><red>208</red><green>214</green><blue>220</blue><alpha>255</alpha><x>%g</x><y>%g</y><width>10</width><height>10</height><zoom>-1</zoom><depth>33</depth>" fHSFX fHSFY
+	sHSFXml += Sv_Construct "<rotateaxisx>5</rotateaxisx><rotateaxisy>5</rotateaxisy><rotateangle><copy src=%qparent()%q trait=%q_sa%q/></rotateangle><visible><copy src=%qparent()%q trait=%q_qs%q/></visible></image>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFY := fHSFGh + 6
 	sHSFXml = Sv_Construct "<text name=%qNm%q><string>.</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor><red>208</red><green>214</green><blue>220</blue><alpha>255</alpha><x>7</x><y>%g</y><depth>33</depth><zoom>55</zoom></text>" fHSFFont fHSFY
@@ -244,8 +245,8 @@ Begin Function {}
 	Let fHSFX := fHSFQx - 15
 	sHSFXml += Sv_Construct "<image name=%qR%q><filename>FORESKIN\SACK\spinner.dds</filename><systemcolor>0</systemcolor><red>70</red><green>165</green><blue>225</blue><alpha>255</alpha><zoom>-1</zoom><depth>39</depth><x>%g</x><y>%g</y><width>30</width><height>30</height>" fHSFX fHSFX
 	sHSFXml += Sv_Construct "<rotateaxisx>15</rotateaxisx><rotateaxisy>15</rotateaxisy><rotateangle><copy src=%qparent()%q trait=%q_a%q/></rotateangle></image>"
-	Let fHSFY := fHSFQx - 10
-	sHSFXml += Sv_Construct "<text name=%qPc%q><string> </string><font>%g</font><justify>2</justify><systemcolor>0</systemcolor><red>70</red><green>165</green><blue>225</blue><alpha>255</alpha><depth>40</depth><x>%g</x><y>%g</y><zoom>42</zoom></text></rect>" fHSFBold fHSFQx fHSFY
+	sHSFXml += Sv_Construct "<text name=%qPc%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor><red>70</red><green>165</green><blue>225</blue><alpha>255</alpha><depth>40</depth><zoom>42</zoom>" fHSFBold
+	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add>%g</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>%g</add></y></text></rect>" fHSFQx fHSFQx
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: grid built - %g cells" iHSFN
 	Sv_Destruct sHSFXml, sHSFCol
