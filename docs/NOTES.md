@@ -1813,3 +1813,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Unknown until run: the frame is built and found (log "addon SACK loaded - 1 widgets"), the grid in the same place
   as before, editor drag moves the grid, the preview shows and goes, Col.gek compiles (else colours are empty).
   Unused now: spinner.dds, ring_trail.dds (frames replaced them) - still shipped.
+- 23:27 user idea (agreed, NOT started - "for now all good"): move the generic S.A.C.K. functions into FORESKIN core so
+  other skins / addons can use them and S.A.C.K. really calls FORESKIN: Pic / PicAlt (item -> icon path), Cnd (item
+  condition 0..1), Rum / Snd (custom wav without an esp), Keys (take keys over and give them back), Col -> core
+  Pal.gek (skin-first colours), the "panel follows a Rect" part. Stays in S.A.C.K.: Build, Fill, search timing, Take,
+  Steal. Cost: new core files, S.A.C.K. then needs the next FORESKIN version. Order agreed: run 0.7.4 / 0.8 in game
+  first, then move (same code, new place and names).
