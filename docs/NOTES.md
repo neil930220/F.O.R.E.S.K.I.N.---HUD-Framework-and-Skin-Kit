@@ -1693,3 +1693,18 @@ when their clothes were taken.
   Cruiser Outfit, Recluse Vest ... taken off bodies) - so condition 0 in the log is TRUE, Cnd.gek is right, nothing to
   change. Why clothes off bodies are broken in this setup was not looked up (a mod of the list, e.g. Corpse Looting
   Restrictions, is a guess).
+
+# 2026-12-04 20:4x (chat/sack): S.A.C.K. 0.4 - EFT search look. Built, deployed, NOT RUN
+User sent three EFT screenshots ("the style"): unknown items are black shapes on diagonal hatching with "???" top
+right and "?/?" bottom right; the header says "SEARCHING" with a turning ring and a m:ss timer; a found item has
+its short name top right; before anything is found the area says "UNSEARCHED".
+- Cells: X = textures\FORESKIN\SACK\hatch.dds over a cell not found yet; the picture I always shows, black (rgb *
+  _rv) until found; U "?/?" bottom right; K top right = "???" or the first 10 letters of the name (Fill.gek / Rev.gek);
+  the big "?" is gone. Depths: hatch 32, picture 33, texts / condition 34, frame 35, search bar 36.
+- Header right: St "SEARCHING   m:ss" (Tick.gek, a new string once a second; `_se` ms searched since it opened) and
+  Sp = SACK\spinner.dds turned with `rotateangle` (radians - JAM's JDC.xml uses the trait this way; rotateaxisx / y
+  7 = the middle of the 14-unit picture; `_sa` = ms * 0.006 mod 2 pi). Both go when all is found. The page moved
+  under the grid, right.
+- tools/sack/make_tex.py makes hatch.dds (64 x 64) and spinner.dds (32 x 32).
+- Not built: the "UNSEARCHED" plate before the search starts (ours starts at once), real short names, a red "?/?".
+- Unknown: does rotateangle turn an image injected into the HUD, and around which point.

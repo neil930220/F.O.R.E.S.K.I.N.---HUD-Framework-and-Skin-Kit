@@ -9,6 +9,9 @@ Begin Function {}
 	Float fHSFRows
 	Int iHSFPer
 	Int iHSFK
+	Int iHSFIdx
+	Ref rHSFB
+	String_Var sHSFNm
 
 	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
@@ -19,6 +22,16 @@ Begin Function {}
 		Let iHSFK := fHSFRv - 1 - (Floor (fHSFSel / iHSFPer)) * iHSFPer
 		If iHSFK >= 0 && iHSFK < iHSFPer
 			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/_rv") 1
+			Let iHSFIdx := fHSFRv - 1
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIdx
+			If Eval IsFormValid rHSFB
+				Let sHSFNm := Sv_Construct "%n" rHSFB
+				If Eval (Sv_Length sHSFNm) > 10
+					Let sHSFNm := sHSFNm[0:9]
+				EndIf
+				SetUIString ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/K/string") (sHSFNm)
+				Sv_Destruct sHSFNm
+			EndIf
 		EndIf
 	EndIf
 	rHSFFn = CompileScript "SACK\Mark.gek"

@@ -28,6 +28,9 @@ Begin Function {}
 	Float fHSFDt
 	Float fHSFSp
 	Float fHSFTm
+	Float fHSFSe
+	Int iHSFSec
+	Int iHSFMin
 	Int iHSFOk
 	Int iHSFTy
 	Int iHSFI
@@ -157,6 +160,11 @@ Begin Function {}
 		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv" fHSFRv
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_se" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
+		Let fHSFNow := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ss" fHSFNow
+		SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" " "
 		Let fHSFNow := GetTimePlayed 0
 		PlayerRef.AuxVarSetFlt "*SACKTl" fHSFNow
 		; taking from it is stealing (bodies: never)
@@ -250,6 +258,35 @@ Begin Function {}
 				EndIf
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" fHSFSp
+			; the header: the ring turns (about one turn a second), "SEARCHING m:ss" counts up
+			Let fHSFSe := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_se"
+			Let fHSFSe += fHSFDt
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_se" fHSFSe
+			Let fHSFX := fHSFSe * 0.006
+			Let fHSFX := fHSFX - (Floor (fHSFX / 6.2832)) * 6.2832
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sa" fHSFX
+			Let iHSFSec := Floor (fHSFSe / 1000)
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ss"
+			If fHSFX != iHSFSec
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ss" iHSFSec
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 1
+				Let iHSFMin := Floor (iHSFSec / 60)
+				Let iHSFSec := iHSFSec - iHSFMin * 60
+				If iHSFSec < 10
+					Let sHSFNm := Sv_Construct "SEARCHING   %g:0%g" iHSFMin iHSFSec
+				Else
+					Let sHSFNm := Sv_Construct "SEARCHING   %g:%g" iHSFMin iHSFSec
+				EndIf
+				SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" (sHSFNm)
+				Sv_Destruct sHSFNm
+			EndIf
+		Else
+			; everything found: the ring and the word go
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
+			If fHSFX != 0
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
+				SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" " "
+			EndIf
 		EndIf
 	EndIf
 

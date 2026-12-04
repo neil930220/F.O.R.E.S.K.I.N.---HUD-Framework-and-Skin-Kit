@@ -301,6 +301,12 @@ Shift + take = one, Ctrl + take = half; a whole stack of a base form that is in 
 1"); Shift / Ctrl + E on ammo (counts in the log); bars and CND right; worn armour on a body when the body also
 carries a second one (RemoveMeIR path: does the body change?); searching still right after a partial take.
 If anything in the list goes wrong: Stacks=0 is the old way.**
+**20:22 / 20:34 user: 0.3 OK (two 9mm Pistols = two cells, Shift + take; condition 0 on clothes off bodies is real).
+Ctrl + take (half) not pressed yet.
+20:37 user sent EFT search screenshots ("the style") -> 0.4 built, deployed, NOT RUN (game restart): hatched cells with
+black shapes, "???" / "?/?", short name on found items, header "SEARCHING m:ss" + turning ring, page under the grid.
+To check: the look against EFT; does the ring turn (and around its middle); names cut at 10 letters readable; the
+black shapes on the hatching visible enough; timer counts; all gone when everything is found.**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

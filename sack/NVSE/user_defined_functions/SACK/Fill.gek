@@ -205,6 +205,15 @@ Begin Function {}
 				Let iHSFWide := 1
 			EndIf
 			SetUIFloat (sHSFCell + "/_rv") iHSFWide
+			; top right: the start of its name, or ??? while it is not found
+			Let sHSFNm := "???"
+			If iHSFWide == 1
+				Let sHSFNm := Sv_Construct "%n" rHSFB
+				If Eval (Sv_Length sHSFNm) > 10
+					Let sHSFNm := sHSFNm[0:9]
+				EndIf
+			EndIf
+			SetUIString (sHSFCell + "/K/string") (sHSFNm)
 			If fHSFLog == 1
 				Let iHSFTy := GetType rHSFB
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack:   cell %g = %g x %n, type %g, condition %g, picture [%z]" iHSFK iHSFCnt rHSFB iHSFTy fHSFHp sHSFPic
