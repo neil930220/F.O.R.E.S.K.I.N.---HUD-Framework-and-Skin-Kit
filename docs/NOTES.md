@@ -1840,3 +1840,8 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   LibItemCnd conditions in the fill lines, "lib: sound made for ...rummage_0/1.wav" (LibPlayWav and the AuxVar name
   built from a string work), a take went through. Not reported yet: editor drag + preview, ring / number centring
   (0.7.4 frames), header ring, palette colours look the same.
+- 23:41 user: cannot drag S.A.C.K. Cause: the editor's mouse pick (EditTick.gek) only looks at list entries with "|";
+  Addon.gek / Loader.gek give Rects "~" (plates behind other widgets: never picked). S.H.A.F.T.'s drag was of
+  ShaftBody, an Icon - my reading "addon Rects drag" was wrong. Fix, no core change: [SackFrame] Widget=Icon,
+  Texture=hatch.dds (any picture of the addon), Color=0,0,0,0 (not seen, still picked by its box), Size as before.
+  LibFollow.gek comment + Skin Guide 17 say Icon. Needs a game restart (widgets are built once). Not run yet.

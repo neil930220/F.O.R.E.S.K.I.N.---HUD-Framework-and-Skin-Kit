@@ -8,7 +8,8 @@ Int iHSFOk
 Begin Function { sHSFTile, sHSFWidget, fHSFDy }
 
 	; FORESKIN library: let a tile an addon builds itself follow one of its widgets, so FORESKIN's editor can move it.
-	; Declare a Rect in the addon.ini ([MyFrame] Widget=Rect ... Fill=0,0,0,0 - not drawn), give the own tile
+	; Declare an Icon in the addon.ini ([MyFrame] Widget=Icon ... Color=0,0,0,0 - not seen; the editor's mouse picks
+	; Icons, not Rects), give the own tile
 	; <x><copy src="me()" trait="_px"/></x><y><copy src="me()" trait="_py"/></y><_px>0</_px><_py>0</_py> and call this
 	; every frame: _px / _py = the widget's x / y (+ fHSFDy), written only when they change. Returns 1 when the widget
 	; is there. sHSFTile e.g. "HUDMainMenu/HSF_Root/MyAddon", sHSFWidget the section name ("MyFrame").

@@ -28,7 +28,7 @@ Install with your mod manager and start the game. Nothing to switch on.
 MOVE IT, RESIZE IT, SWITCH IT OFF
 ---------------------------------
 In game: the FORESKIN editor (Shift + F11) shows an empty grid and lists its frame under "Addon S.A.C.K." -
-drag the frame where you want the grid. The grid follows at once.
+grab the grid and drag it where you want it. It follows at once.
 Data\Config\FORESKIN\Addons\SACK\addon.ini:
 - place: Anchor, X and Y of [SackFrame] (negative Y = up)
 - size: the width of [SackFrame] (Size=WIDTHxHEIGHT) sets the cell size - width / Cols. Restart the game after

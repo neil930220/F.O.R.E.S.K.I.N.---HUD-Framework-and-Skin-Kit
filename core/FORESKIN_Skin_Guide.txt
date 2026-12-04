@@ -495,8 +495,8 @@ using them and tell the player to update FORESKIN when they do not.
                    pointed at the file, made once per game session).
   LibKeyGrab       { your tile path, array of DirectX keys, 1 / 0 } takes keys away from the game / gives them
                    back (only keys nothing else had switched off). Your tile needs the traits _d0.._d<n-1>, _kd.
-  LibFollow        { your tile path, "SectionName", y offset } -> 1 when the widget is there. Declare a Rect in
-                   your addon.ini (Fill=0,0,0,0, not drawn), give your tile <x> / <y> copying me() _px / _py and call
+  LibFollow        { your tile path, "SectionName", y offset } -> 1 when the widget is there. Declare an Icon in
+                   your addon.ini (Color=0,0,0,0: not seen; the editor picks Icons, not Rects), give your tile <x> / <y> copying me() _px / _py and call
                    this every frame: your tile goes where the Rect is, so the editor moves it.
   LibPalXml        { "ColourName", "FORESKIN/Addons/<You>/addon", "R,G,B,A" } -> "<red>..<alpha>" for your XML:
                    the skin's [Palette] first, then your addon's, else the default.
