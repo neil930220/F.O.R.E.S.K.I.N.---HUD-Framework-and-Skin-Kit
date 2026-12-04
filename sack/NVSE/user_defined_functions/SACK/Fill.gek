@@ -8,6 +8,7 @@ Begin Function {}
 	Ref rHSFB
 	Ref rHSFPicFn
 	Ref rHSFSelFn
+	Float fHSFRv
 	Array_Var aHSFIt
 	Int iHSFN
 	Int iHSFI
@@ -93,7 +94,8 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: fill %n - %g kinds in it, %g shown, page %g of %g" rHSFC iHSFCnt iHSFN iHSFI iHSFPgs
 	EndIf
 
-	; ---- the cells of this page
+	; ---- the cells of this page (found = its place in the list is below _rv, else a question mark)
+	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let iHSFPicOk := 1
 	rHSFPicFn = CompileScript "SACK\Pic.gek"
 	If Eval IsFormValid rHSFPicFn
@@ -129,6 +131,11 @@ Begin Function {}
 			EndIf
 			SetUIFloat (sHSFCell + "/_cv") iHSFWide
 			SetUIFloat (sHSFCell + "/_has") 1
+			Let iHSFWide := 0
+			If iHSFIdx < fHSFRv
+				Let iHSFWide := 1
+			EndIf
+			SetUIFloat (sHSFCell + "/_rv") iHSFWide
 			If fHSFLog == 1
 				Let iHSFTy := GetType rHSFB
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack:   cell %g = %g x %n, type %g, picture [%z]" iHSFK iHSFCnt rHSFB iHSFTy sHSFPic
@@ -140,6 +147,10 @@ Begin Function {}
 		Let iHSFK += 1
 	Loop
 
+	rHSFSelFn = CompileScript "SACK\Mark.gek"
+	If Eval IsFormValid rHSFSelFn
+		Call rHSFSelFn
+	EndIf
 	rHSFSelFn = CompileScript "SACK\Sel.gek"
 	If Eval IsFormValid rHSFSelFn
 		Call rHSFSelFn

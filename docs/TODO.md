@@ -286,6 +286,11 @@ settings, the dev mod enabled in MO2, game restarted):**
 log) seen working, all scripts compile, Pip-Boy pictures for every item. Still open: 3 (wheel zoom - ask), the open
 key, 5 (theft), 6 (did the body change; pages), a weapon in a container (wide icon), 7.**
 **19:52 user: 3 OK (no camera zoom), 6 body changes OK (naked). Still open: the open key, theft, pages, a weapon in a container, 7.**
+**19:53 user: theft, open key, pages, weapon icons tested too (the log agrees) - the prototype list is done.
+Searching built as 0.2 (NOTES "searching built"), deployed, NOT RUN - needs a game restart. To check: a container
+opens as "?" cells, one item appears every 0.8 s with a bar on the cell being searched; E on a "?" does nothing,
+R takes only what is found; look away and back: found items stay found, the search goes on; Search=0 in SACK.ini
+shows everything at once; pages beyond the first get searched too (the mark is only on the page shown).**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

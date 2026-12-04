@@ -1,0 +1,43 @@
+Begin Function {}
+
+	; S.A.C.K.: put the search mark on the cell of the item being searched (place _rv in the list), when that cell is
+	; on the page shown and something is left to find.
+	Float fHSFRv
+	Float fHSFCnt
+	Float fHSFSel
+	Float fHSFCols
+	Float fHSFRows
+	Float fHSFCs
+	Float fHSFX
+	Float fHSFY
+	Int iHSFPer
+	Int iHSFK
+	Int iHSFRow
+	Int iHSFCol
+	Int iHSFOn
+
+	Let iHSFOn := 0
+	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
+	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+	If fHSFRv < fHSFCnt
+		Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+		Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+		Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+		Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+		Let iHSFPer := fHSFCols * fHSFRows
+		If iHSFPer > 0
+			Let iHSFK := fHSFRv - (Floor (fHSFSel / iHSFPer)) * iHSFPer
+			If iHSFK >= 0 && iHSFK < iHSFPer
+				Let iHSFRow := Floor (iHSFK / fHSFCols)
+				Let iHSFCol := iHSFK - iHSFRow * fHSFCols
+				Let fHSFX := iHSFCol * fHSFCs
+				Let fHSFY := iHSFRow * fHSFCs
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qx" fHSFX
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qy" fHSFY
+				Let iHSFOn := 1
+			EndIf
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qv" iHSFOn
+
+End

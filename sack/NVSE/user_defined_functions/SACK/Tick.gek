@@ -23,6 +23,11 @@ Begin Function {}
 	Float fHSFPrev
 	Float fHSFMask
 	Float fHSFLog
+	Float fHSFRv
+	Float fHSFNow
+	Float fHSFDt
+	Float fHSFSp
+	Float fHSFTm
 	Int iHSFOk
 	Int iHSFTy
 	Int iHSFI
@@ -143,6 +148,17 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 		Let fHSFC := 0 - 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sig" fHSFC
+		; searching: how many of its items were found before (temporary AuxVar *SACKSr on the container - until the
+		; game is closed), 9999 = searching is off
+		Let fHSFRv := 9999
+		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
+		If fHSFX == 1
+			Let fHSFRv := rHSFT.AuxVarGetFlt "*SACKSr"
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv" fHSFRv
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" 0
+		Let fHSFNow := GetTimePlayed 0
+		PlayerRef.AuxVarSetFlt "*SACKTl" fHSFNow
 		; taking from it is stealing (bodies: never)
 		Let fHSFC := 0
 		If iHSFOk == 1
@@ -198,6 +214,42 @@ Begin Function {}
 		rHSFFn = CompileScript "SACK\Fill.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
+		EndIf
+	EndIf
+
+	; ---- searching: the next item of the list is found after _stm milliseconds of looking at the container
+	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
+	If fHSFX == 1
+		Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
+		Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+		If fHSFRv < fHSFCnt
+			Let fHSFNow := GetTimePlayed 0
+			Let fHSFDt := PlayerRef.AuxVarGetFlt "*SACKTl"
+			Let fHSFDt := fHSFNow - fHSFDt
+			PlayerRef.AuxVarSetFlt "*SACKTl" fHSFNow
+			If fHSFDt < 0
+				Let fHSFDt := 0
+			EndIf
+			If fHSFDt > 100
+				Let fHSFDt := 100
+			EndIf
+			Let fHSFTm := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_stm"
+			If fHSFTm < 1
+				Let fHSFTm := 800
+			EndIf
+			Let fHSFSp := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp"
+			Let fHSFSp += fHSFDt / fHSFTm
+			If fHSFSp >= 1
+				Let fHSFSp := 0
+				Let fHSFRv += 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv" fHSFRv
+				rHSFT.AuxVarSetFlt "*SACKSr" fHSFRv
+				rHSFFn = CompileScript "SACK\Rev.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				EndIf
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" fHSFSp
 		EndIf
 	EndIf
 

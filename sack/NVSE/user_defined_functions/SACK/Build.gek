@@ -6,7 +6,9 @@ Begin Function {}
 	;   item count last seen, _st taking is stealing, _kd keys taken, _d0.._d4 which, _pm the keys held last frame
 	;   (bits), _sx / _sy / _sv the selection frame, _piv / _ph the game's prompt before / hidden by us, _jl Just Loot
 	;   Menu installed, _jw told the log about it, _wt frames waited for it, _cols / _rows / _cs grid, _kt / _ka / _ko keys, _hp / _lg settings.
-	; Cells C0..Cn: _has an item in it, _wd its picture is a wide weapon icon (252 x 96), _cv show the count.
+	;   Searching: _so on, _stm milliseconds an item, _rv how many items of the list are found (9999 = searching off),
+	;   _sp how far the next one is (0..1), _qx / _qy / _qv the mark on the cell being searched.
+	; Cells C0..Cn: _rv found (else a question mark), _has an item in it, _wd its picture is a wide weapon icon (252 x 96), _cv show the count.
 	Float fHSFSc
 	Float fHSFCols
 	Float fHSFRows
@@ -25,6 +27,8 @@ Begin Function {}
 	Float fHSFDh
 	Float fHSFA
 	Float fHSFB
+	Float fHSFQx
+	Float fHSFQy
 	Int iHSFI
 	Int iHSFN
 	Int iHSFCol
@@ -79,7 +83,7 @@ Begin Function {}
 	; ---- the root
 	sHSFXml = Sv_Construct "<rect name=%qSACK%q><locus>1</locus><x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div><add>%g</add></x><y><copy src=%qscreen()%q trait=%qheight%q/><div>2</div><add>%g</add></y>" fHSFOx fHSFOy
 	sHSFXml += Sv_Construct "<visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_en>0</_en><_sel>0</_sel><_cnt>0</_cnt><_dirty>0</_dirty><_sig>-1</_sig><_st>0</_st><_kd>0</_kd><_pm>0</_pm>"
-	sHSFXml += Sv_Construct "<_sx>0</_sx><_sy>0</_sy><_sv>0</_sv><_piv>1</_piv><_ph>0</_ph><_jl>0</_jl><_jw>0</_jw><_wt>0</_wt><_d0>0</_d0><_d1>0</_d1><_d2>0</_d2><_d3>0</_d3><_d4>0</_d4>"
+	sHSFXml += Sv_Construct "<_sx>0</_sx><_sy>0</_sy><_sv>0</_sv><_piv>1</_piv><_ph>0</_ph><_jl>0</_jl><_jw>0</_jw><_wt>0</_wt><_so>0</_so><_stm>800</_stm><_rv>9999</_rv><_sp>0</_sp><_qx>0</_qx><_qy>0</_qy><_qv>0</_qv><_d0>0</_d0><_d1>0</_d1><_d2>0</_d2><_d3>0</_d3><_d4>0</_d4>"
 	sHSFXml += Sv_Construct "<_cols>%g</_cols><_rows>%g</_rows><_cs>%g</_cs><_kt>0</_kt><_ka>0</_ka><_ko>0</_ko><_hp>0</_hp><_lg>0</_lg></rect>" fHSFCols fHSFRows fHSFCs
 	InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
 	Let fHSFA := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK"
@@ -126,6 +130,8 @@ Begin Function {}
 	Let fHSFDh := (fHSFIw - fHSFIh) / 2
 	Let fHSFA := fHSFIn - 4
 	Let fHSFB := fHSFIn - 13
+	Let fHSFQx := fHSFIn / 2
+	Let fHSFQy := fHSFIn / 2 - 10
 	Let iHSFI := 0
 	If iHSFN > 0
 		While iHSFI < iHSFN
@@ -133,13 +139,15 @@ Begin Function {}
 			Let iHSFCol := iHSFI - iHSFRow * fHSFCols
 			Let fHSFX := iHSFCol * fHSFCs + 1
 			Let fHSFY := iHSFRow * fHSFCs + 1
-			sHSFXml = Sv_Construct "<rect name=%qC%g%q><locus>1</locus><x>%g</x><y>%g</y><_has>0</_has><_wd>0</_wd><_cv>0</_cv>" iHSFI fHSFX fHSFY
+			sHSFXml = Sv_Construct "<rect name=%qC%g%q><locus>1</locus><x>%g</x><y>%g</y><_has>0</_has><_wd>0</_wd><_cv>0</_cv><_rv>0</_rv>" iHSFI fHSFX fHSFY
 			sHSFXml += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>16</red><green>18</green><blue>20</blue><alpha>235</alpha><x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>31</depth></image>" fHSFIn fHSFIn
 			sHSFXml += Sv_Construct "<image name=%qI%q><filename>FORESKIN\Prompt\none.dds</filename><systemcolor>0</systemcolor><red>208</red><green>214</green><blue>220</blue><alpha>255</alpha><zoom>-1</zoom><depth>32</depth><x>4</x><width>%g</width>" fHSFIw
 			sHSFXml += Sv_Construct "<height><copy src=%qparent()%q trait=%q_wd%q/><mul>%g</mul><add>%g</add></height><y><copy src=%qparent()%q trait=%q_wd%q/><mul>%g</mul><add>4</add></y>" fHSFDn fHSFIw fHSFDh
-			sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_has%q/></visible></image>"
+			sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_has%q/><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></image>"
 			sHSFXml += Sv_Construct "<text name=%qN%q><string>1</string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor><red>208</red><green>214</green><blue>220</blue><alpha>255</alpha><x>%g</x><y>%g</y><depth>33</depth><zoom>44</zoom>" fHSFFont fHSFA fHSFB
-			sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_cv%q/></visible></text></rect>"
+			sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_cv%q/><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></text>"
+			sHSFXml += Sv_Construct "<text name=%qQ%q><string>?</string><font>%g</font><justify>2</justify><systemcolor>0</systemcolor><red>96</red><green>102</green><blue>108</blue><alpha>255</alpha><x>%g</x><y>%g</y><depth>33</depth><zoom>95</zoom>" fHSFFont fHSFQx fHSFQy
+			sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_rv%q/><mul>-1</mul><add>1</add><mul><copy src=%qparent()%q trait=%q_has%q/></mul></visible></text></rect>"
 			InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 			Let iHSFI += 1
 		Loop
@@ -153,6 +161,15 @@ Begin Function {}
 	sHSFXml += Sv_Construct "<image name=%qB%q>%z<x>0</x><y>%g</y><width>%g</width><height>2</height></image>" sHSFCol fHSFA fHSFIn
 	sHSFXml += Sv_Construct "<image name=%qL%q>%z<x>0</x><y>0</y><width>2</width><height>%g</height></image>" sHSFCol fHSFIn
 	sHSFXml += Sv_Construct "<image name=%qR%q>%z<x>%g</x><y>0</y><width>2</width><height>%g</height></image></rect>" sHSFCol fHSFA fHSFIn
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	; ---- the mark on the cell being searched: a light veil and a bar along its bottom that fills up (_sp)
+	Let fHSFA := fHSFIn - 8
+	Let fHSFB := fHSFIn - 7
+	sHSFXml = Sv_Construct "<rect name=%qSrch%q><locus>1</locus><x><copy src=%qparent()%q trait=%q_qx%q/><add>1</add></x><y><copy src=%qparent()%q trait=%q_qy%q/><add>1</add></y><visible><copy src=%qparent()%q trait=%q_qv%q/></visible><_p><copy src=%qparent()%q trait=%q_sp%q/></_p>"
+	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>208</red><green>214</green><blue>220</blue><zoom>-1</zoom>"
+	sHSFXml += Sv_Construct "<image name=%qV%q>%z<alpha>22</alpha><depth>32</depth><x>0</x><y>0</y><width>%g</width><height>%g</height></image>" sHSFCol fHSFIn fHSFIn
+	sHSFXml += Sv_Construct "<image name=%qG%q>%z<alpha>60</alpha><depth>34</depth><x>4</x><y>%g</y><width>%g</width><height>3</height></image>" sHSFCol fHSFB fHSFA
+	sHSFXml += Sv_Construct "<image name=%qF%q>%z<alpha>255</alpha><depth>35</depth><x>4</x><y>%g</y><width><copy src=%qparent()%q trait=%q_p%q/><mul>%g</mul></width><height>3</height></image></rect>" sHSFCol fHSFB fHSFA
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: grid built - %g cells" iHSFN
 	Sv_Destruct sHSFXml, sHSFCol

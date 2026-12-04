@@ -1655,3 +1655,18 @@ NOT done in this run (log has no such line): a theft (no "stealing 1"), the open
 when their clothes were taken.
 - 19:52 user: with the grid open the wheel does NOT zoom the camera (DisableKey 264 / 265 is enough), and a body
   whose clothes are taken through RemoveItemTarget DOES change (it is naked) - no extra unequip / 3D update needed.
+
+# 2026-12-04 19:53 (chat/sack): prototype checks done by the user; searching built (0.2), NOT RUN
+- User: theft, the open key, pages and weapons in a container are tested. The log agrees: 12 opens with "stealing 1",
+  6 "open key" / "theft reported" lines, 17 fills with more than one page, 315 cells with a FORESKIN weapon icon.
+- Searching (user chose it as the next step): [SACK] Search=1, SearchTime=0.8 (seconds an item). A container opens
+  with every cell a "?"; the items of the list are found one at a time in list order while the grid shows (Tick.gek:
+  GetTimePlayed 0 difference, at most 100 ms a frame, last time in the player's AuxVar *SACKTl - a trait is a 32-bit
+  float, too coarse for a long save's milliseconds). `_rv` = how many of the list are found, kept on the container as
+  the temporary AuxVar *SACKSr (until the game is closed), 9999 with Search=0. The cell being searched has a light
+  veil and a bar that fills (tile Srch, `_sp`). Only found items can be taken; take all = the found ones; taking
+  lowers `_rv` by the kinds taken. Selected but not found: "SEARCHING ..." / "NOT SEARCHED" instead of the name.
+  New: Mark.gek (the mark's place), Rev.gek (one more found: its cell, mark, name), cell trait `_rv` + text Q.
+  New tiles and root traits -> needs a game restart (the grid is built once per session).
+- Not built: time by size / value / skill, a search sound, bodies you killed counting as searched, forgetting when
+  a container respawns (now: forgotten when the game closes), a spinner (tried nothing with rotation yet).

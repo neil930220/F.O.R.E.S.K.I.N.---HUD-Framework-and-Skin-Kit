@@ -7,6 +7,8 @@ Float fHSFSel
 Float fHSFCnt
 Float fHSFSt
 Float fHSFLog
+Float fHSFRv
+Float fHSFSo
 Int iHSFI
 Int iHSFEnd
 Int iHSFN
@@ -40,11 +42,18 @@ Begin Function { iHSFMode }
 	If fHSFSt == 1
 		Let iHSFClr := 0
 	EndIf
+	; only what the search has found (the first _rv of the list) can be taken
+	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let iHSFI := fHSFSel
 	Let iHSFEnd := fHSFSel + 1
 	If iHSFMode == 1
 		Let iHSFI := 0
 		Let iHSFEnd := fHSFCnt
+		If iHSFEnd > fHSFRv
+			Let iHSFEnd := fHSFRv
+		EndIf
+	ElseIf fHSFSel >= fHSFRv
+		Return
 	EndIf
 	Let iHSFTook := 0
 	Let rHSFFn := CompileScript "SACK\Snd.gek"
@@ -70,6 +79,16 @@ Begin Function { iHSFMode }
 		Let iHSFI += 1
 	Loop
 	If iHSFTook > 0
+		; the list gets shorter by what was taken, all of it from the found part
+		Let fHSFSo := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
+		If fHSFSo == 1
+			Let fHSFRv := fHSFRv - iHSFTook
+			If fHSFRv < 0
+				Let fHSFRv := 0
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv" fHSFRv
+			rHSFC.AuxVarSetFlt "*SACKSr" fHSFRv
+		EndIf
 		If fHSFSt == 1
 			Let rHSFFn := CompileScript "SACK\Steal.gek"
 			If Eval IsFormValid rHSFFn

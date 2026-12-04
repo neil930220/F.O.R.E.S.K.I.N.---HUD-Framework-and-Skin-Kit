@@ -43,6 +43,17 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sy" fHSFV
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 1
 
+	; not found yet: no name
+	Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
+	If fHSFSel >= fHSFW
+		If fHSFSel == fHSFW
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "SEARCHING ..."
+		Else
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "NOT SEARCHED"
+		EndIf
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		Return
+	EndIf
 	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
 	Let iHSFK := fHSFSel
 	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFK
