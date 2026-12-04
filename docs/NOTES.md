@@ -1778,3 +1778,12 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   Srch R = ring_trail.dds 52 x 52 units (was spinner 30), colour 100,190,245, axis 26/26. Pc zoom 56 (was 42),
   colour 165,222,255, depth 41; glow = Pg0..Pg8 (not Pg4), the same number 1.5 units around in 70,165,235 alpha 70,
   depth 40; Tick.gek writes all nine strings. Not run; needs a game restart.
+- 22:53 user (0.7.3 shot): ring too big and still not centred. Measured on his crop (about 1 px per unit): ring
+  centre about 10 units above and 2.5 left of the cell centre, number about 5.5 above and 2.5 right.
+  The ring offset fits a rotateangle pivot that is not in tile units (axis 26 behaving like ~17 = 26 / 1.5, i.e.
+  screen pixels at 1440p?) - not proven. 0.7.4 stops guessing: no rotateangle at all. make_tex.py writes 24 frames,
+  ring_00..23 (64x64) and spin_00..23 (32x32), each 15 deg further clockwise (checked as a preview sheet);
+  Tick.gek turns _sa into frame 0..23 (root _ak) and swaps Sp/filename and Srch/R/filename only on a new frame.
+  Cell ring 40 units (was 52, 30 before). Number zoom 46 (was 56), Pc and glow nudged x -1.5 / y +3.7 (his offsets
+  scaled to the smaller zoom: me().height seems to include space under the digits). Header ring keeps y -25.5 /
+  10 units - that move was measured with the old rotating picture, may need redoing. Not run; restart needed.

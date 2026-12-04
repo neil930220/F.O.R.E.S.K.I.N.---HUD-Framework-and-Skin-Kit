@@ -31,6 +31,7 @@ Begin Function {}
 	Float fHSFSe
 	Int iHSFSec
 	Int iHSFPc
+	Int iHSFAk
 	Int iHSFMin
 	Int iHSFOk
 	Int iHSFTy
@@ -320,6 +321,26 @@ Begin Function {}
 			Let fHSFX := fHSFSe * 0.006
 			Let fHSFX := fHSFX - (Floor (fHSFX / 6.2832)) * 6.2832
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sa" fHSFX
+			; both rings turn by picture: frame 0..23 (15 degrees each), the file names change only on a new frame
+			Let iHSFAk := Floor (fHSFX * 3.8197)
+			If iHSFAk > 23
+				Let iHSFAk := 23
+			EndIf
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ak"
+			If fHSFX != iHSFAk
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ak" iHSFAk
+				If iHSFAk < 10
+					Let sHSFNm := Sv_Construct "FORESKIN\SACK\spin_0%g.dds" iHSFAk
+					SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
+					Let sHSFNm := Sv_Construct "FORESKIN\SACK\ring_0%g.dds" iHSFAk
+				Else
+					Let sHSFNm := Sv_Construct "FORESKIN\SACK\spin_%g.dds" iHSFAk
+					SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
+					Let sHSFNm := Sv_Construct "FORESKIN\SACK\ring_%g.dds" iHSFAk
+				EndIf
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/R/filename" (sHSFNm)
+				Sv_Destruct sHSFNm
+			EndIf
 			Let iHSFSec := Floor (fHSFSe / 1000)
 			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ss"
 			If fHSFX != iHSFSec

@@ -26,6 +26,9 @@ im = Image.new('L', (W * SS, W * SS), 0)
 d = ImageDraw.Draw(im)
 d.arc([4 * SS, 4 * SS, 28 * SS, 28 * SS], start=0, end=270, fill=255, width=int(3.5 * SS))
 write_dds(os.path.join(out, 'spinner.dds'), im.resize((W, W), Image.LANCZOS))
+# frames for turning without rotateangle (its pivot did not stay put in game): spin_00..23, 15 deg clockwise each
+for k in range(24):
+    write_dds(os.path.join(out, 'spin_%02d.dds' % k), im.rotate(-15 * k, resample=Image.BICUBIC).resize((W, W), Image.LANCZOS))
 print('written to', out)
 
 # ring_trail.dds 64x64: the ring in the cell being searched (EFT): a faint full track (alpha 0.22) and a bright arc
@@ -51,4 +54,7 @@ for y in range(big):
             arc = 1.0 - behind / 150.0 if behind <= 150 else 0.0
             px[x, y] = int(255 * max(0.22, arc))
 write_dds(os.path.join(out, 'ring_trail.dds'), im.resize((W, W), Image.LANCZOS))
+# frames ring_00..23: the head 15 deg further clockwise each (Tick.gek swaps the file name, nothing rotates)
+for k in range(24):
+    write_dds(os.path.join(out, 'ring_%02d.dds' % k), im.rotate(-15 * k, resample=Image.BICUBIC).resize((W, W), Image.LANCZOS))
 print('ring_trail.dds written', 'ccw' if CCW else 'cw')
