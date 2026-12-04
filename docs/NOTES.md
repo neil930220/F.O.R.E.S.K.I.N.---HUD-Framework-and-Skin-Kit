@@ -1845,3 +1845,5 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   ShaftBody, an Icon - my reading "addon Rects drag" was wrong. Fix, no core change: [SackFrame] Widget=Icon,
   Texture=hatch.dds (any picture of the addon), Color=0,0,0,0 (not seen, still picked by its box), Size as before.
   LibFollow.gek comment + Skin Guide 17 say Icon. Needs a game restart (widgets are built once). Not run yet.
+- 23:48 user: "Ok, it work" - the grid drags in FORESKIN's editor (invisible Icon [SackFrame] + LibFollow). The editor
+  saved X=173.5 Y=-180 into the dev mod's addon.ini (the repo keeps the shipped 225 / -294).
