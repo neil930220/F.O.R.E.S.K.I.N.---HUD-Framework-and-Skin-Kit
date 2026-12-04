@@ -1,14 +1,12 @@
 Int iHSFOn
-Int iHSFI
-Int iHSFK
-Int iHSFD
+Ref rHSFFn
 Float fHSFV
 Array_Var aHSFKeys
 
 Begin Function { iHSFOn }
 
 	; S.A.C.K. keys: 1 = take the keys the grid uses away from the game (take, take all, open, mouse wheel up / down),
-	; 0 = give them back. Only keys nothing else had switched off are touched (_d0.._d4 remember which).
+	; 0 = give them back. FORESKIN's LibKeyGrab.gek does it (_d0.._d4 on the SACK tile remember which it took).
 	Let aHSFKeys := Ar_List 0, 0, 0, 264, 265
 	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_kt"
 	Let aHSFKeys[0] := fHSFV
@@ -16,28 +14,9 @@ Begin Function { iHSFOn }
 	Let aHSFKeys[1] := fHSFV
 	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ko"
 	Let aHSFKeys[2] := fHSFV
-	Let iHSFI := 0
-	While iHSFI < 5
-		Let iHSFK := aHSFKeys[iHSFI]
-		Let fHSFV := GetUIFloat ("HUDMainMenu/HSF_Root/SACK/_d" + $iHSFI)
-		If iHSFOn == 1
-			If iHSFK > 0 && fHSFV != 1
-				Let iHSFD := IsKeyDisabled iHSFK
-				If iHSFD == 0
-					DisableKey iHSFK
-					SetUIFloat ("HUDMainMenu/HSF_Root/SACK/_d" + $iHSFI) 1
-				EndIf
-			EndIf
-		Else
-			If iHSFK > 0 && fHSFV == 1
-				EnableKey iHSFK
-			EndIf
-			If fHSFV != 0
-				SetUIFloat ("HUDMainMenu/HSF_Root/SACK/_d" + $iHSFI) 0
-			EndIf
-		EndIf
-		Let iHSFI += 1
-	Loop
-	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_kd" iHSFOn
+	rHSFFn = CompileScript "FORESKIN\LibKeyGrab.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn "HUDMainMenu/HSF_Root/SACK" aHSFKeys iHSFOn
+	EndIf
 
 End

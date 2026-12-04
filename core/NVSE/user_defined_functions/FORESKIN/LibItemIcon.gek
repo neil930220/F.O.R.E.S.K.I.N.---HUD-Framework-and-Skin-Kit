@@ -5,9 +5,9 @@ String_Var sHSFPic
 
 Begin Function { rHSFB }
 
-	; S.A.C.K.: the picture of an item (path under textures\). Weapons: FORESKIN's own icon by EditorID, then one in the
+	; FORESKIN library (for skins and addons, used by S.A.C.K.): the picture of an item base form (path under textures\). Weapons: FORESKIN's own icon by EditorID, then one in the
 	; MUX folder layout (only read). Everything else, and weapons without an icon: the item's Pip-Boy picture. Nothing
-	; found: the "item" prompt picture. PicAlt.gek = the same without the Pip-Boy pictures, when this one does not compile.
+	; found: the "item" prompt picture. LibItemIconAlt.gek = the same without the Pip-Boy pictures, when this one does not compile.
 	Let sHSFPic := ""
 	Let iHSFTy := GetType rHSFB
 	If iHSFTy == 40

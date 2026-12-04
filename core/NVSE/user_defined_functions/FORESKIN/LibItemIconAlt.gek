@@ -5,7 +5,7 @@ String_Var sHSFPic
 
 Begin Function { rHSFB }
 
-	; S.A.C.K.: Pic.gek without the Pip-Boy pictures (FORESKIN weapon icon or the "item" prompt picture).
+	; FORESKIN library: LibItemIcon.gek without the Pip-Boy pictures (for a game without GetBipedIconPath / GetIconPath) (FORESKIN weapon icon or the "item" prompt picture).
 	Let sHSFPic := ""
 	Let iHSFTy := GetType rHSFB
 	If iHSFTy == 40

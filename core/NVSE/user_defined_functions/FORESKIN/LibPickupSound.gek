@@ -3,7 +3,7 @@ Ref rHSFS
 
 Begin Function { rHSFB }
 
-	; S.A.C.K.: the pick-up sound of an item (JIP), when it has one.
+	; FORESKIN library: play the pick-up sound of an item base form (JIP GetPickupSound), when it has one.
 	Let rHSFS := GetPickupSound rHSFB
 	If rHSFS
 		PlaySound rHSFS

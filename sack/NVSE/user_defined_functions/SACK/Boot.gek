@@ -26,6 +26,18 @@ Begin Function {}
 		Return
 	EndIf
 
+	; FORESKIN's library (1.3.0): item pictures, condition, sounds, keys, following a widget, palette colours
+	Let aHSFParts := Ar_List "LibItemIcon", "LibItemCnd", "LibPickupSound", "LibPlayWav", "LibKeyGrab", "LibFollow", "LibPalXml"
+	ForEach aHSFE <- aHSFParts
+		Let sHSFName := aHSFE["value"]
+		Let rHSFFn := CompileScript ("FORESKIN\" + sHSFName + ".gek")
+		If Eval IsFormValid rHSFFn
+		Else
+			PrintC "[S.A.C.K.] needs F.O.R.E.S.K.I.N. 1.3.0 or newer - FORESKIN\%z.gek is missing or does not compile" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: needs FORESKIN 1.3.0 or newer - FORESKIN\%z.gek is missing or does not compile - S.A.C.K. is off" sHSFName
+			Return
+		EndIf
+	Loop
 	; switched off like every FORESKIN addon: FORESKIN.ini [Addons] SACK=0
 	Let sHSFName := GetINIString "Addons:SACK" "FORESKIN/FORESKIN"
 	If Eval sHSFName == "0"
@@ -114,7 +126,7 @@ Begin Function {}
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Cnd", "Skill", "ItemTime", "Found", "Rum", "Pic", "PicAlt", "Steal", "Snd", "Preview", "Col"
+	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")

@@ -1,0 +1,41 @@
+String_Var sHSFTile
+Array_Var aHSFKeys
+Int iHSFOn
+Int iHSFI
+Int iHSFN
+Int iHSFK
+Int iHSFD
+Float fHSFV
+
+Begin Function { sHSFTile, aHSFKeys, iHSFOn }
+
+	; FORESKIN library: 1 = take keys away from the game (DirectX scan codes, 264 / 265 = mouse wheel up / down; 0 in the
+	; list = none), 0 = give them back. Only keys nothing else had switched off are touched. The tile sHSFTile (the
+	; caller's own, e.g. "HUDMainMenu/HSF_Root/MyAddon") must have the traits _d0.._d<n-1> (which key this took) and _kd.
+	; Read the keys yourself with IsKeyPressed <key> 2 (it sees a switched-off key).
+	Let iHSFN := Ar_Size aHSFKeys
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let iHSFK := aHSFKeys[iHSFI]
+		Let fHSFV := GetUIFloat (sHSFTile + "/_d" + $iHSFI)
+		If iHSFOn == 1
+			If iHSFK > 0 && fHSFV != 1
+				Let iHSFD := IsKeyDisabled iHSFK
+				If iHSFD == 0
+					DisableKey iHSFK
+					SetUIFloat (sHSFTile + "/_d" + $iHSFI) 1
+				EndIf
+			EndIf
+		Else
+			If iHSFK > 0 && fHSFV == 1
+				EnableKey iHSFK
+			EndIf
+			If fHSFV != 0
+				SetUIFloat (sHSFTile + "/_d" + $iHSFI) 0
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetUIFloat (sHSFTile + "/_kd") iHSFOn
+
+End

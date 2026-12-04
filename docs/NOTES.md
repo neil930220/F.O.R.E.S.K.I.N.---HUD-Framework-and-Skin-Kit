@@ -1819,3 +1819,19 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   Pal.gek (skin-first colours), the "panel follows a Rect" part. Stays in S.A.C.K.: Build, Fill, search timing, Take,
   Steal. Cost: new core files, S.A.C.K. then needs the next FORESKIN version. Order agreed: run 0.7.4 / 0.8 in game
   first, then move (same code, new place and names).
+
+# 2026-12-04 23:3x (chat/sack): FORESKIN script library 1.3.0 + S.A.C.K. 0.9 uses it. Deployed, NOT RUN
+- User 23:27/23:28: move S.A.C.K.'s general functions into FORESKIN so other skins / addons can use them (and
+  S.A.C.K. truly needs FORESKIN) - "move it now" (before 0.7.4 / 0.8 were run).
+- core/NVSE/user_defined_functions/FORESKIN/ - 8 NEW files, no existing core file changed:
+  LibItemIcon / LibItemIconAlt (were SACK Pic / PicAlt), LibItemCnd (Cnd), LibPickupSound (Snd), LibPlayWav
+  (Rum made general: any .wav path, the clone kept in the player's AuxVar "*HSFWav:<file>" - an AuxVar name built
+  from a string, untested), LibKeyGrab (Keys' loop: tile path + key array + on/off; the tile holds _d<i> / _kd),
+  LibFollow (Tick's follow-the-frame block: tile, section name, y offset), LibPalXml (Col + skin first through
+  Pal.gek: sets HSF_Skin/_pf = HSFEd/_sf like Addons.gek, back to "." after). Skin Guide section 17 documents them.
+- S.A.C.K. 0.9: Fill / Take / Tick / Keys / Build call FORESKIN\Lib*.gek; SACK Pic PicAlt Cnd Snd Rum Col moved
+  to the attic (repo and dev mod). Boot.gek: if any library script does not compile -> "needs FORESKIN 1.3.0" and off.
+  Palette names Sack* can now be set by a skin. README / addon.ini: 0.9, needs FORESKIN 1.3.0.
+- FORESKIN's own version strings still say 1.2.0 (Boot.gek, README): bump at release. The Lib files exist only on
+  chat/sack - main / a FORESKIN release needs them before S.A.C.K. can ship.
+- Dev: the 8 Lib files were ADDED to "FORESKIN (dev)" (nothing replaced there).

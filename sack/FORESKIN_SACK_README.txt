@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 0.8
+S.A.C.K. - Search & Asset Container Kit, 0.9
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -18,7 +18,7 @@ It is an addon, not a skin: it shows with whatever FORESKIN skin you use, or wit
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.2.0 or newer and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+- F.O.R.E.S.K.I.N. 1.3.0 or newer (S.A.C.K. uses its script library) and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
 - Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 
 INSTALL

@@ -68,7 +68,7 @@ Begin Function {}
 	Let iHSFCnt := rHSFC.GetNumItems
 	Let fHSFSk := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk"
 	Let iHSFCndOk := 0
-	rHSFCndFn = CompileScript "SACK\Cnd.gek"
+	rHSFCndFn = CompileScript "FORESKIN\LibItemCnd.gek"
 	If Eval IsFormValid rHSFCndFn
 		Let iHSFCndOk := 1
 	EndIf
@@ -164,10 +164,10 @@ Begin Function {}
 	; ---- the cells of this page (found = its place in the list is below _rv, else a question mark)
 	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let iHSFPicOk := 1
-	rHSFPicFn = CompileScript "SACK\Pic.gek"
+	rHSFPicFn = CompileScript "FORESKIN\LibItemIcon.gek"
 	If Eval IsFormValid rHSFPicFn
 	Else
-		rHSFPicFn = CompileScript "SACK\PicAlt.gek"
+		rHSFPicFn = CompileScript "FORESKIN\LibItemIconAlt.gek"
 		If Eval IsFormValid rHSFPicFn
 		Else
 			Let iHSFPicOk := 0

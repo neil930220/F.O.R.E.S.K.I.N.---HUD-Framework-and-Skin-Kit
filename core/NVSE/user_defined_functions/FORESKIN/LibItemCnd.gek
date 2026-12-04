@@ -5,7 +5,7 @@ Float fHSFCur
 
 Begin Function { rHSFR, rHSFB }
 
-	; S.A.C.K.: the condition of a weapon / armour stack (an inventory reference) as 0..1, -1 when the thing has none.
+	; FORESKIN library: the condition of a weapon / armour (a reference, also an inventory reference, and its base) as 0..1, -1 when the thing has none.
 	Let fHSFCur := 0 - 1
 	Let fHSFMax := GetHealth rHSFB
 	If fHSFMax > 0

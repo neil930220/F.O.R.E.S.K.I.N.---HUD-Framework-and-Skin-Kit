@@ -1,0 +1,27 @@
+Ref rHSFS
+Ref rHSFQ
+String_Var sHSFFile
+String_Var sHSFKey
+
+Begin Function { sHSFFile }
+
+	; FORESKIN library: play a .wav file of a mod without a plugin file (path under sound\, e.g. "fx\mymod\click.wav").
+	; There is no sound form for it: the first time a file is played, a copy of one of the game's menu sounds is made
+	; (NVSE TempCloneForm, gone when the game closes) and pointed at the file (JIP SetSoundSourceFile); the copy is kept
+	; in the player's temporary AuxVar "*HSFWav:<file>" and played from there after that. PlaySound cannot stop it.
+	Let sHSFKey := "*HSFWav:" + sHSFFile
+	Let rHSFS := PlayerRef.AuxVarGetRef (sHSFKey)
+	If Eval IsFormValid rHSFS
+	Else
+		Let rHSFQ := UIItemGenericUp
+		Let rHSFS := TempCloneForm rHSFQ
+		SetSoundSourceFile rHSFS (sHSFFile)
+		PlayerRef.AuxVarSetRef (sHSFKey) rHSFS
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "lib: sound made for sound\%z (a copy of a menu sound)" sHSFFile
+	EndIf
+	If Eval IsFormValid rHSFS
+		PlaySound rHSFS
+	EndIf
+	Sv_Destruct sHSFKey
+
+End

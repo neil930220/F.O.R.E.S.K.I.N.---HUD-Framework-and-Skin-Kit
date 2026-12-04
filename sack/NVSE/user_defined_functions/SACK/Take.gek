@@ -70,7 +70,7 @@ Begin Function { iHSFMode }
 	EndIf
 	Let iHSFTook := 0
 	Let iHSFGone := 0
-	Let rHSFFn := CompileScript "SACK\Snd.gek"
+	Let rHSFFn := CompileScript "FORESKIN\LibPickupSound.gek"
 	Let iHSFIROk := 0
 	Let rHSFIRFn := CompileScript "SACK\TakeIR.gek"
 	If Eval IsFormValid rHSFIRFn
