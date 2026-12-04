@@ -1632,3 +1632,24 @@ User chose: keys + mouse wheel first (no cursor), every cell 1x1, a prototype fi
 Open after the first run: does the wheel still zoom the camera with 264 / 265 disabled; Pip-Boy pictures in the cells
 (tint, missing ones); the count's place; armour taken off a body (does the body change); OnAdd scripts / quest items
 through RemoveItemTarget; a theft seen / not seen; containers with more than 24 kinds (pages); FORESKIN's overlay mode.
+
+# 2026-12-04 19:47 (chat/sack): S.A.C.K. prototype 0.1 - FIRST RUN OK (user: "work pretty well", screenshot)
+From the user's screenshot (a dead Megaton Settler, EFT skin, Bender) and FORESKIN.log / nvse.log:
+- All 13 SACK scripts precompile (nvse.log), so every command form guessed or taken from other mods is right:
+  `GetAllItems 0 1 0 0`, `IsKeyPressed k 2`, IsScripted, IsCrimeOrEnemy, RemoveItemTarget, SendStealingAlarm,
+  GetPickupSound + PlaySound with a ref variable, GetIconPath, `GetBipedIconPath 0 item`, `%k`.
+- `%k` gives the key letters ("E TAKE  R TAKE ALL  F OPEN"). Title, grid, frame, count bottom right, name with the
+  count and WG / VAL under the grid all draw as planned.
+- Pictures: 151 cells logged, every one got a Pip-Boy picture, none fell back to prompt_item.dds - armour through
+  GetBipedIconPath 0 (41), misc (72), ammo (28), keys (9), food (1). Also for items of other mods (paths like
+  armor\1nivfnvsl\...\Icon\... and interface\MiscItemIcons\...). They look right white-tinted in the cells. No weapon
+  seen yet (a dead actor's weapon lies on the ground), so the wide weapon icons are NOT checked.
+- Taking works: "took 13 x 5mm (FMJ) - the player had 4, has 17 now" and 20 more, the counts always arrive at once.
+  Worn things were taken off bodies too (Leather Jacket, Roving Trader Outfit, Stormchaser Hat).
+- Every body keeps one kind the grid does not show ("7 kinds in it, 6 shown" ... "1 kinds in it, 0 shown"): a thing
+  with no name or a non-playable one - as intended, not looked up which.
+- Just Loot Menu: the step-aside line was logged once at the start, then the grid opened on lockers and boxes (the
+  user had switched JLM off).
+NOT done in this run (log has no such line): a theft (no "stealing 1"), the open key, a container with more than
+24 kinds, a weapon in a container. Not said by the user: does the wheel still zoom the camera, did the bodies change
+when their clothes were taken.
