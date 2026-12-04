@@ -303,6 +303,14 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_spn" iHSFPc
 				Let sHSFNm := Sv_Construct "%g" iHSFPc
 				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pc/string" (sHSFNm)
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pg0/string" (sHSFNm)
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pg1/string" (sHSFNm)
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pg2/string" (sHSFNm)
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pg3/string" (sHSFNm)
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pg5/string" (sHSFNm)
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pg6/string" (sHSFNm)
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pg7/string" (sHSFNm)
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/Pg8/string" (sHSFNm)
 				Sv_Destruct sHSFNm
 			EndIf
 			; the header: the ring turns (about one turn a second), "SEARCHING m:ss" counts up

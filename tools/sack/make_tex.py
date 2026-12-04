@@ -2,14 +2,15 @@
 """S.A.C.K. pictures: white, alpha = shape, BC2 (DXT3) .dds, like the other FORESKIN pictures.
   python3 tools/sack/make_tex.py [out folder]   (default: sack/textures/FORESKIN/SACK)
 hatch.dds    64x64: diagonal lines, for the cells of things not found yet (stretched over a cell)
-spinner.dds  32x32: three quarters of a ring, turned by the HUD while a container is searched"""
+spinner.dds  32x32: three quarters of a ring, turned by the HUD while a container is searched (header)
+ring_trail.dds 64x64: faint track + bright arc with a fading tail, turned in the cell being searched"""
 import os, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'sneak_gauge'))
 from make_tex import write_dds
 
 SS = 8
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..', 'sack', 'textures', 'FORESKIN', 'SACK')
+out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else os.path.join(os.path.dirname(__file__), '..', '..', 'sack', 'textures', 'FORESKIN', 'SACK')
 os.makedirs(out, exist_ok=True)
 
 W = 64
@@ -26,3 +27,28 @@ d = ImageDraw.Draw(im)
 d.arc([4 * SS, 4 * SS, 28 * SS, 28 * SS], start=0, end=270, fill=255, width=int(3.5 * SS))
 write_dds(os.path.join(out, 'spinner.dds'), im.resize((W, W), Image.LANCZOS))
 print('written to', out)
+
+# ring_trail.dds 64x64: the ring in the cell being searched (EFT): a faint full track (alpha 0.22) and a bright arc
+# whose head is at 0 deg (right) and whose tail fades out (linearly) over 150 deg behind it (towards -150, i.e. counter-clockwise
+# on screen), so the arc reads as a trail while the HUD turns the picture clockwise. Flip: python ... --ccw
+import math
+W = 64
+CCW = '--ccw' in sys.argv
+big = W * SS
+im = Image.new('L', (big, big), 0)
+px = im.load()
+c = big / 2
+r_out, r_in = 30.0 * SS, 24.0 * SS
+for y in range(big):
+    for x in range(big):
+        dx, dy = x + 0.5 - c, y + 0.5 - c
+        r = math.hypot(dx, dy)
+        if r_in <= r <= r_out:
+            a = math.degrees(math.atan2(dy, dx))      # screen: y down, so angles grow clockwise
+            if CCW:
+                a = -a
+            behind = (-a) % 360                         # degrees behind the head
+            arc = 1.0 - behind / 150.0 if behind <= 150 else 0.0
+            px[x, y] = int(255 * max(0.22, arc))
+write_dds(os.path.join(out, 'ring_trail.dds'), im.resize((W, W), Image.LANCZOS))
+print('ring_trail.dds written', 'ccw' if CCW else 'cw')

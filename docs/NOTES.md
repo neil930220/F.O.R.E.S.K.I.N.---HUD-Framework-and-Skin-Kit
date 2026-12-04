@@ -1770,3 +1770,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   49-63 px, so the ring sat ~8 px low and was bigger than the letters). 0.7.2: Pc left-justified, x / y = ring middle
   - me().width / height * 0.5 (the zoomed size, see the zoom experiment notes). Header Sp 10 x 10 units (was 14),
   y -25.5 (was -20), x Gw - 17 so its right edge stays, rotate axis 5 / 5. Not run yet; needs a game restart.
+- 22:35 user (0.7.2 screenshot: number centred, OK): bigger ring, not solid but a trail - EFT: glowing light-blue
+  number in the middle, a semi-transparent full ring around it, a bright arc (about a quarter) on it. 0.7.3:
+  make_tex.py writes ring_trail.dds 64x64 (band r 24-30 of 32): full track alpha 0.22, arc head at 0 deg (right),
+  tail fading linearly over 150 deg counter-clockwise behind it - right if the HUD turns rotateangle clockwise
+  (screen y down, assumed, NOT KNOWN); if the tail leads, rebuild with `make_tex.py --ccw`. Preview checked as a png.
+  Srch R = ring_trail.dds 52 x 52 units (was spinner 30), colour 100,190,245, axis 26/26. Pc zoom 56 (was 42),
+  colour 165,222,255, depth 41; glow = Pg0..Pg8 (not Pg4), the same number 1.5 units around in 70,165,235 alpha 70,
+  depth 40; Tick.gek writes all nine strings. Not run; needs a game restart.
