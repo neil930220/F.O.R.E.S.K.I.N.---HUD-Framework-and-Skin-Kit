@@ -1560,3 +1560,15 @@ come along. Data flow, one frame:
   writes the .fnt metrics divided by 2, assuming the game sizes a glyph quad from the .fnt width/height and only samples
   the texture by UV. If text comes out twice as big in game, that guess is wrong (then: a separate large font instead).
   User 2026-12-03: looked at the 2x fonts in game - fine; they ship in 1.2.0.
+
+# 2026-12-04 (chat/shaft-smooth): S.H.A.F.T. Operator Smooth - 12-frame figure
+- User's new mask sheet (~/stance_fill/stance_sheet.png, 4 x 3 cells of 656 x 384, frames picked from a video) and a
+  coloured copy that lines up with it (stance_sheet_nv.png). Copied to tools/shaft/operator_smooth/.
+- tools/shaft/lines_from_art.py: inner lines from the coloured copy = closing (max then min filter, r 3) minus the
+  drawing > 0.25, inside the mask minus a 4 px edge. A plain "darker than the brightest around" test (r 7) caught the
+  edges of dark areas as thick bands - the closing only keeps thin ink.
+- make_tex_clean.py: --grid CxR (3x3 default); preview / GIF follow the grid and the frame count.
+- Frames: 0 stand, 3 crouch, 11 prone (3 steps stand -> crouch, 8 crouch -> prone), so not PostureAnim * k:
+  Frame=min(PostureAnim,1) * 3 + max(PostureAnim - 1,0) * 8. Pictures 520 x 304 (260 x 152 skin px).
+- Addon SHAFT_OperatorSmooth, sections ShaftOs*; dev mod "FORESKIN - SHAFT Operator Smooth (dev)" (new, user enables it).
+  UNTESTED: min()/max() in Frame=, 12 frames per layer in game.

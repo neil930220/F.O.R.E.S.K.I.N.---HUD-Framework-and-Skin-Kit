@@ -1,8 +1,10 @@
 """Figure pictures for a S.H.A.F.T.-style addon from a CLEANED mask sheet (the user's clean_stance_sheet.py output).
 
-  python3 tools/shaft/make_tex_clean.py <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
+  python3 tools/shaft/make_tex_clean.py [--grid CxR] <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
 
-stance_sheet.png: 3 x 3 cells, flat colours on black - red = helmet / headset, green = body armour / jacket,
+--grid: columns x rows of the sheet (3x3 when left out), frames read left to right, top to bottom (4x3 = 12 frames).
+
+stance_sheet.png: GRID cells (3 x 3 by default), flat colours on black - red = helmet / headset, green = body armour / jacket,
 everything else that is not black = body (white, blue pack, yellow hair ...). The cleaning script has already put
 every frame at one scale, on one ground line, with the head on one x.
 stance_sheet_lines.png: the same cells, white = the drawing's inner lines (may be left out: pass "-").
@@ -120,6 +122,9 @@ def compose(lay, bg, linecol, hcol, acol, parts=(True, True)):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == '--grid':
+        GRID = tuple(int(v) for v in sys.argv[2].lower().split('x'))
+        del sys.argv[1:3]
     sheet, lines, out = sys.argv[1], sys.argv[2], sys.argv[3]
     os.makedirs(out, exist_ok=True)
     fr, cw, ch = frames(sheet, lines)
@@ -135,12 +140,14 @@ if __name__ == '__main__':
         bone, amber, danger, hud = (208, 214, 220), (205, 160, 30), (225, 60, 55), (255, 182, 66)
         rows = [((60, 62, 58), bone, bone, bone, (True, True)), ((110, 120, 125), bone, amber, danger, (True, True)),
                 ((22, 22, 22), hud, hud, hud, (False, True))]
-        im = Image.new('RGB', (w * 3, h * 3 * len(rows)))
+        gc, gr = GRID
+        im = Image.new('RGB', (w * gc, h * gr * len(rows)))
         for r, (bg, lc, hc, ac, sp) in enumerate(rows):
             for i, lay in enumerate(lays):
-                im.paste(compose(lay, bg, lc, hc, ac, sp), ((i % 3) * w, r * 3 * h + (i // 3) * h))
+                im.paste(compose(lay, bg, lc, hc, ac, sp), ((i % gc) * w, r * gr * h + (i // gc) * h))
         im.save(sys.argv[4])
     if len(sys.argv) > 5:
-        seq = list(range(9)) + [8] * 6 + list(range(8, -1, -1)) + [0] * 6
+        n = len(lays)
+        seq = list(range(n)) + [n - 1] * 6 + list(range(n - 1, -1, -1)) + [0] * 6
         ims = [compose(lays[i], (40, 42, 40), (208, 214, 220), (208, 214, 220), (205, 160, 30)) for i in seq]
         ims[0].save(sys.argv[5], save_all=True, append_images=ims[1:], duration=80, loop=0)
