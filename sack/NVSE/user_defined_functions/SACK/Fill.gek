@@ -188,6 +188,10 @@ Begin Function {}
 				Let iHSFWide := 1
 			EndIf
 			SetUIString (sHSFCell + "/I/filename") (sHSFPic)
+			SetUIString (sHSFCell + "/S1/filename") (sHSFPic)
+			SetUIString (sHSFCell + "/S2/filename") (sHSFPic)
+			SetUIString (sHSFCell + "/S3/filename") (sHSFPic)
+			SetUIString (sHSFCell + "/S4/filename") (sHSFPic)
 			SetUIFloat (sHSFCell + "/_wd") iHSFWide
 			Let iHSFCnt := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFIdx
 			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFIdx

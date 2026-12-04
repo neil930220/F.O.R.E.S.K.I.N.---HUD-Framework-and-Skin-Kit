@@ -1738,3 +1738,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   with the hatching, "???" and "?/?" and no shape. The picture is still filled in the background, so nothing else
   changed. Not run in game yet. Build.gek runs once per session: if the old silhouettes still show after loading
   a save, restart the game.
+- 21:34 user: that was a misunderstanding - he wants the shape kept, only restyled: lighter light-grey hatching,
+  "???" bold white with a black outline, the shape pure solid black with slightly soft edges. 0.6.2 (undoes 0.6.1):
+  Build.gek - unfound cells get a grey underlay XB (62,66,70) and lighter stripes (150,155,160 at 150); picture I
+  alpha 255 always (black while not found, depth 34); soft edge = S1..S4, four copies of the picture one unit off
+  left/right/up/down in black at alpha 85 under it (Fill.gek sets their filename with I's); K shows only the found
+  name; "???" is now Q, font 28 (FORESKIN_Bender_Bold, else the grid font) white at depth 36 over eight black copies
+  Q0..Q8 (not Q4) one unit around it. A cell is now 22 tiles, payload about 6 kB (was 15 / 2.9 kB). Not run yet.
+  Build runs once per game session: a save load keeps the old cells, restart the game to see it.
