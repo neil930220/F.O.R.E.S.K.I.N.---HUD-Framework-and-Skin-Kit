@@ -314,6 +314,7 @@ things quick and caps / valuables slow, the tick plays and is not annoying, over
 **20:54 user gave a rummaging mp3 -> 0.6 built, deployed, NOT RUN: three 1 s wav pieces played while searching
 (SearchRummage=1; the found tick SearchSound now 0). To check: is it heard at all (log "sack: rummaging sounds made",
 nvse.log errors from Rum.gek), loudness, the joins between pieces, the up to 1 s that plays on after the search.**
+**21:00 user: 0.4 / 0.5 / 0.6 TESTED OK ("ok, it work", his loot sound plays). Not said: ring turning, pace, look vs EFT.**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

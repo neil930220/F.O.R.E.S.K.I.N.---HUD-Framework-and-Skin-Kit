@@ -1732,3 +1732,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - JohnnyGuitar has PlaySoundFile / StopSoundFile / StopSoundLooping (changelog) - their syntax could not be read
   (geckwiki page fails to load, no mod of the list uses them), so they are not used. Worth another look for a real loop.
 - Unknown until run: does a cloned sound with a new file play at all, is the path base right, loudness in game.
+- 21:00 user: 0.4 - 0.6 run in game: "ok, it work", the rummaging sound plays (cloned sound + SetSoundSourceFile works, path base Data\Sound\ is right). He did not hear the found tick: SearchSound ships 0 since 0.6 (not a fault).
