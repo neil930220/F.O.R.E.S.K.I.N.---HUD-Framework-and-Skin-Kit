@@ -1835,3 +1835,8 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - FORESKIN's own version strings still say 1.2.0 (Boot.gek, README): bump at release. The Lib files exist only on
   chat/sack - main / a FORESKIN release needs them before S.A.C.K. can ship.
 - Dev: the 8 Lib files were ADDED to "FORESKIN (dev)" (nothing replaced there).
+- 23:33 user: "still work" (0.9 in game). FORESKIN.log: "addon SACK loaded - 1 widgets", grid 6 x 4 of 56 units
+  (= from the [SackFrame] width, same as before), no "needs FORESKIN" / "did not compile", LibItemIcon pictures and
+  LibItemCnd conditions in the fill lines, "lib: sound made for ...rummage_0/1.wav" (LibPlayWav and the AuxVar name
+  built from a string work), a take went through. Not reported yet: editor drag + preview, ring / number centring
+  (0.7.4 frames), header ring, palette colours look the same.
