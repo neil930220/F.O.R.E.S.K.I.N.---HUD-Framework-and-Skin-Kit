@@ -1,10 +1,11 @@
 """Figure pictures for a S.H.A.F.T.-style addon from a CLEANED mask sheet (the user's clean_stance_sheet.py output).
 
-  python3 tools/shaft/make_tex_clean.py [--grid CxR] [--tex N] [--inner A] <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
+  python3 tools/shaft/make_tex_clean.py [--grid CxR] [--tex N] [--inner A] [--style lines|eft] <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
 
 --grid: columns x rows of the sheet (3x3 when left out), frames read left to right, top to bottom (4x3 = 12 frames).
 --tex: texture px per skin px (2 when left out; 3 = sharper when the figure is scaled up, 2.25 x the file size).
 --inner: how strong the inner lines are, 0 .. 1 (0.6 when left out).
+--style eft: outline + diagonal hatching instead of the drawing's lines (lines sheet: pass -).
 The lines sheet may be a whole multiple of the mask sheet's size (lines_from_art.py --up 2): finer lines.
 
 stance_sheet.png: GRID cells (3 x 3 by default), flat colours on black - red = helmet / headset, green = body armour / jacket,
@@ -28,6 +29,8 @@ LINE_W = 1.4          # skin px: outline
 INNER_A = 0.6         # alpha of the inner lines
 GLOW_R, GLOW_A = 1.6, 0.30   # skin px radius / alpha of the glow around the outline
 EDGE_W, PART_A = 1.0, 0.5    # helmet / armour: edge width, fill alpha
+STYLE = 'lines'       # 'lines': outline + inner lines + glow; 'eft': outline + "/" hatching (the S.H.A.F.T. / EFT look)
+HATCH_P, HATCH_W, HATCH_A = 5.0, 2.0, 0.24   # eft: skin px period / width, alpha of the hatching
 
 
 def bc2(a):
@@ -89,7 +92,7 @@ def frames(sheet, lines):
 
 def render(f, cw, ch):
     k = ch * UP / CELL_H                      # worked px per skin px
-    tw = int(round(cw * CELL_H / ch / 2)) * 2 * TEX
+    tw = int(round(cw * CELL_H * TEX / ch / 4)) * 4      # DXT blocks: a multiple of 4
     th = CELL_H * TEX
     shape, red, green = up(f['shape']), up(f['red']), up(f['green'])
     red &= shape
@@ -100,7 +103,13 @@ def render(f, cw, ch):
     lines = np.clip(lines, 0, 1) * erode(shape, lw)
     glow = np.asarray(Image.fromarray((shape * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(GLOW_R * k))).astype(np.float32) / 255.0
     glow = np.where(shape, 0.0, np.clip(glow * 2.0, 0, 1) * GLOW_A)
-    line = np.maximum(np.maximum(outline * 1.0, lines * INNER_A), glow)
+    if STYLE == 'eft':
+        yy, xx = np.mgrid[0:shape.shape[0], 0:shape.shape[1]]
+        stripes = ((xx + yy) % (HATCH_P * k)) < HATCH_W * k
+        hatch_in = erode(shape, lw * 2 + max(1, int(round(0.5 * k))))
+        line = np.where(outline, 1.0, np.where(stripes & hatch_in, HATCH_A, 0.0))
+    else:
+        line = np.maximum(np.maximum(outline * 1.0, lines * INNER_A), glow)
     ew = max(1, int(round(EDGE_W * k)))
 
     def part(m):
@@ -136,6 +145,8 @@ if __name__ == '__main__':
             TEX = int(val)
         elif opt == '--inner':
             INNER_A = float(val)
+        elif opt == '--style':
+            STYLE = val
         else:
             sys.exit('unknown option ' + opt)
         del sys.argv[1:3]
