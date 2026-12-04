@@ -1689,3 +1689,7 @@ when their clothes were taken.
   Pistols listed as two cells (condition 0.4 and 0.97). OPEN: many armour pieces off bodies log condition 0 exactly
   (Ballcap with Glasses, Bandana, Leather Jacket, Brahmin-Skin Outfit ...) - probably GetCurrentHealth giving 0 for a
   stack with no health data (= full in the game), not really broken things. Asked the user what the Pip-Boy shows.
+- 20:34 user's Pip-Boy screenshot: Ballcap with Glasses really is CND 0 (greyed out like the Leather Jacket, Merc
+  Cruiser Outfit, Recluse Vest ... taken off bodies) - so condition 0 in the log is TRUE, Cnd.gek is right, nothing to
+  change. Why clothes off bodies are broken in this setup was not looked up (a mod of the list, e.g. Corpse Looting
+  Restrictions, is a guess).
