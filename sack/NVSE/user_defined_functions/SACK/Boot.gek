@@ -66,6 +66,8 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_hp" fHSFV
 	Let fHSFV := GetINIFloat "SACK:Log" "FORESKIN/SACK"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg" fHSFV
+	Let fHSFV := GetINIFloat "SACK:Stacks" "FORESKIN/SACK"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk" fHSFV
 	; searching: on / off, seconds an item (0.8 when missing)
 	Let fHSFV := GetINIFloat "SACK:Search" "FORESKIN/SACK"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_so" fHSFV
@@ -84,7 +86,7 @@ Begin Function {}
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "Pic", "PicAlt", "Steal", "Snd"
+	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Cnd", "Pic", "PicAlt", "Steal", "Snd"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")

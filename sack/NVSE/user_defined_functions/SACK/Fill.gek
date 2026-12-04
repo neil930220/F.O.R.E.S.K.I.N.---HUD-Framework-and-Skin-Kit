@@ -1,14 +1,22 @@
 Begin Function {}
 
 	; S.A.C.K.: read what is in the container (AuxVar *SACKRef on the player) and fill the cells of the page the
-	; selection is on. One cell per kind of item (the count is the whole stack). The item list is kept as the
-	; temporary AuxVar array *SACKIt on the player (index = place in the list over all pages), the count in _cnt.
+	; selection is on. The list (see below) is kept in temporary AuxVar arrays on the player (index = place in the
+	; list over all pages), its length in _cnt.
 	; Left out: things with no name (tokens) and non-playable weapons / armour / ammo.
 	Ref rHSFC
 	Ref rHSFB
 	Ref rHSFPicFn
 	Ref rHSFSelFn
 	Float fHSFRv
+	Float fHSFSk
+	Float fHSFHp
+	Ref rHSFR
+	Ref rHSFCndFn
+	Array_Var aHSFWp
+	Int iHSFStk
+	Int iHSFCndOk
+	Int iHSFA
 	Array_Var aHSFIt
 	Int iHSFN
 	Int iHSFI
@@ -48,27 +56,86 @@ Begin Function {}
 		Return
 	EndIf
 
-	; ---- the list
+	; ---- the list. Stacks=1: one entry per stack as the game keeps them (JIP GetAllItemRefs - a weapon or armour in
+	; another condition is its own stack), else one per kind (GetAllItems). Per entry, as temporary AuxVar arrays on
+	; the player: *SACKIt base form, *SACKCn how many, *SACKHp condition 0..1 (-1 = has none), *SACKDp 1 = the same base
+	; form is in the list more than once (Take.gek then has to move that very stack).
 	PlayerRef.AuxVarErase "*SACKIt"
+	PlayerRef.AuxVarErase "*SACKCn"
+	PlayerRef.AuxVarErase "*SACKHp"
+	PlayerRef.AuxVarErase "*SACKDp"
 	Let iHSFN := 0
 	Let iHSFCnt := rHSFC.GetNumItems
+	Let fHSFSk := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk"
+	Let iHSFCndOk := 0
+	rHSFCndFn = CompileScript "SACK\Cnd.gek"
+	If Eval IsFormValid rHSFCndFn
+		Let iHSFCndOk := 1
+	EndIf
+	Let aHSFWp := Ar_Construct "array"
 	If iHSFCnt > 0
-		Let aHSFIt := rHSFC.GetAllItems 0 1 0 0
+		If fHSFSk == 1
+			Let aHSFIt := rHSFC.GetAllItemRefs 0 1 0 0
+		Else
+			Let aHSFIt := rHSFC.GetAllItems 0 1 0 0
+		EndIf
 		Let iHSFLen := Ar_Size aHSFIt
 		If iHSFLen > 0
 			Let iHSFI := 0
 			While iHSFI < iHSFLen
-				Let rHSFB := aHSFIt[iHSFI]
-				If Eval IsFormValid rHSFB
-					Let sHSFNm := Sv_Construct "%n" rHSFB
-					If Eval (Sv_Length sHSFNm) > 0
-						PlayerRef.AuxVarSetRef "*SACKIt" rHSFB iHSFN
-						Let iHSFN += 1
+				Let rHSFR := aHSFIt[iHSFI]
+				Let rHSFB := rHSFR
+				If rHSFR
+					If fHSFSk == 1
+						Let rHSFB := rHSFR.GetBaseObject
+					EndIf
+					If Eval IsFormValid rHSFB
+						Let sHSFNm := Sv_Construct "%n" rHSFB
+						If Eval (Sv_Length sHSFNm) > 0
+							Let fHSFHp := 0 - 1
+							If fHSFSk == 1
+								Let iHSFStk := rHSFR.GetRefCount
+								Let iHSFTy := GetType rHSFB
+								If iHSFTy == 40 || iHSFTy == 24
+									If iHSFCndOk == 1
+										Let fHSFHp := Call rHSFCndFn rHSFR rHSFB
+									EndIf
+									Ar_Append aHSFWp iHSFN
+								EndIf
+							Else
+								Let iHSFStk := rHSFC.GetItemCount rHSFB
+							EndIf
+							PlayerRef.AuxVarSetRef "*SACKIt" rHSFB iHSFN
+							PlayerRef.AuxVarSetFlt "*SACKCn" iHSFStk iHSFN
+							PlayerRef.AuxVarSetFlt "*SACKHp" fHSFHp iHSFN
+							PlayerRef.AuxVarSetFlt "*SACKDp" 0 iHSFN
+							Let iHSFN += 1
+						EndIf
 					EndIf
 				EndIf
 				Let iHSFI += 1
 			Loop
 		EndIf
+	EndIf
+	; weapons and armour whose base form is in the list twice or more
+	Let iHSFLen := Ar_Size aHSFWp
+	If iHSFLen > 1
+		Let iHSFI := 0
+		While iHSFI < iHSFLen - 1
+			Let iHSFA := aHSFWp[iHSFI]
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFA
+			Let iHSFK := iHSFI + 1
+			While iHSFK < iHSFLen
+				Let iHSFIdx := aHSFWp[iHSFK]
+				Let rHSFR := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIdx
+				If Eval (rHSFR == rHSFB)
+					PlayerRef.AuxVarSetFlt "*SACKDp" 1 iHSFA
+					PlayerRef.AuxVarSetFlt "*SACKDp" 1 iHSFIdx
+				EndIf
+				Let iHSFK += 1
+			Loop
+			Let iHSFI += 1
+		Loop
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt" iHSFN
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
@@ -122,7 +189,9 @@ Begin Function {}
 			EndIf
 			SetUIString (sHSFCell + "/I/filename") (sHSFPic)
 			SetUIFloat (sHSFCell + "/_wd") iHSFWide
-			Let iHSFCnt := rHSFC.GetItemCount rHSFB
+			Let iHSFCnt := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFIdx
+			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFIdx
+			SetUIFloat (sHSFCell + "/_hp") fHSFHp
 			Let sHSFNm := Sv_Construct "%g" iHSFCnt
 			SetUIString (sHSFCell + "/N/string") (sHSFNm)
 			Let iHSFWide := 0
@@ -138,7 +207,7 @@ Begin Function {}
 			SetUIFloat (sHSFCell + "/_rv") iHSFWide
 			If fHSFLog == 1
 				Let iHSFTy := GetType rHSFB
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack:   cell %g = %g x %n, type %g, picture [%z]" iHSFK iHSFCnt rHSFB iHSFTy sHSFPic
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack:   cell %g = %g x %n, type %g, condition %g, picture [%z]" iHSFK iHSFCnt rHSFB iHSFTy fHSFHp sHSFPic
 			EndIf
 		Else
 			SetUIFloat (sHSFCell + "/_has") 0

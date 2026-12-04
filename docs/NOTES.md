@@ -1671,3 +1671,16 @@ when their clothes were taken.
 - Not built: time by size / value / skill, a search sound, bodies you killed counting as searched, forgetting when
   a container respawns (now: forgotten when the game closes), a spinner (tried nothing with rotation yet).
 - 20:01 user: searching (0.2) works in game ("ok, it work").
+
+# 2026-12-04 20:1x (chat/sack): S.A.C.K. 0.3 - stacks, condition, part of a stack. Built, deployed, NOT RUN
+- Fill.gek lists inventory references now ([SACK] Stacks=1: `cont.GetAllItemRefs 0 1 0 0`, one per stack as the game
+  keeps them; Stacks=0 = GetAllItems as before). Inventory references live one frame, so per entry the base form
+  (*SACKIt), count (*SACKCn, GetRefCount), condition (*SACKHp: GetCurrentHealth of the reference / GetHealth of the
+  base, Cnd.gek; -1 for things without) and "base form is in the list twice" (*SACKDp, weapons / armour only) are kept.
+- Take.gek modes: 0 stack, 1 all found, 2 one (Shift + take key), 3 half rounded up (Ctrl). Normal path still
+  RemoveItemTarget by base form. Only a WHOLE stack with *SACKDp = 1 is moved by its own inventory reference:
+  TakeIR.gek finds it again (base, count, condition within 0.005) and calls `ref.RemoveMeIR PlayerRef`. Known about
+  RemoveMeIR from forum posts (not checked): no OnAdd block runs, quest / playable flags are ignored; ownership is
+  not cleared on this path. One / half of such a stack falls back to RemoveItemTarget (may come off the twin stack).
+- `_rv` (found count) only drops for stacks that went whole. Cells: trait `_hp`, bar H (red when <= 0.3).
+- Avoided on purpose: a negative literal in a condition (`> -0.005` -> squared difference) and `%%` in a format string.

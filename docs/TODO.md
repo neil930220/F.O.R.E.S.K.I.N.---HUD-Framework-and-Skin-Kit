@@ -294,6 +294,13 @@ shows everything at once; pages beyond the first get searched too (the mark is o
 **20:01 user: searching 0.2 TESTED OK ("ok, it work"). Not merged into main (nothing of main is touched; sack/ is new).
 Next candidates: search time by size / value / skill + sound; part of a stack, one cell per condition; pictures for
 all items + sizes (waits for chat/detail-icons); skin.ini styling + editor drag (as a real FORESKIN addon).**
+**20:0x user chose the take details. Built as 0.3, deployed, NOT RUN (needs a game restart): [SACK] Stacks=1 - one cell
+per stack (GetAllItemRefs), condition bar on weapons / armour (red under 30 percent), "CND n / 100" under the grid;
+Shift + take = one, Ctrl + take = half; a whole stack of a base form that is in the list twice goes by RemoveMeIR
+(TakeIR.gek). To check: the same gun in two conditions = two cells and E takes the picked one (log "by its own stack
+1"); Shift / Ctrl + E on ammo (counts in the log); bars and CND right; worn armour on a body when the body also
+carries a second one (RemoveMeIR path: does the body change?); searching still right after a partial take.
+If anything in the list goes wrong: Stacks=0 is the old way.**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

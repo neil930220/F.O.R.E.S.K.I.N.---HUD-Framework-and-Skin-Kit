@@ -58,10 +58,7 @@ Begin Function {}
 	Let iHSFK := fHSFSel
 	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFK
 	If Eval IsFormValid rHSFB
-		Let iHSFN := 0
-		If Eval IsFormValid rHSFC
-			Let iHSFN := rHSFC.GetItemCount rHSFB
-		EndIf
+		Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFK
 		If iHSFN > 1
 			Let sHSFNm := Sv_Construct "%n (%g)" rHSFB iHSFN
 		Else
@@ -71,6 +68,11 @@ Begin Function {}
 		Let fHSFW := (Floor (fHSFW * 100 + 0.5)) / 100
 		Let fHSFV := GetValue rHSFB
 		Let sHSFInf := Sv_Construct "WG %g      VAL %g" fHSFW fHSFV
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFK
+		If fHSFV >= 0
+			Let fHSFV := Floor (fHSFV * 100 + 0.5)
+			Let sHSFInf := Sv_Construct "%z      CND %g / 100" sHSFInf fHSFV
+		EndIf
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" (sHSFNm)
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" (sHSFInf)
 	EndIf

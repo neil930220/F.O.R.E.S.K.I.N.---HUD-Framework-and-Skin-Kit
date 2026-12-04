@@ -2,6 +2,7 @@ Int iHSFMode
 Ref rHSFC
 Ref rHSFB
 Ref rHSFFn
+Ref rHSFIRFn
 Ref rHSFP
 Float fHSFSel
 Float fHSFCnt
@@ -9,19 +10,29 @@ Float fHSFSt
 Float fHSFLog
 Float fHSFRv
 Float fHSFSo
+Float fHSFHp
+Float fHSFDp
 Int iHSFI
 Int iHSFEnd
 Int iHSFN
+Int iHSFStk
 Int iHSFClr
 Int iHSFTook
+Int iHSFGone
 Int iHSFWas
 Int iHSFHas
+Int iHSFDone
+Int iHSFIROk
 
 Begin Function { iHSFMode }
 
-	; S.A.C.K.: move things from the container to the player. Mode 0 = the selected item (its whole stack), 1 = all.
+	; S.A.C.K.: move things from the container to the player. Mode 0 = the selected stack, 1 = every found stack,
+	; 2 = one of the selected stack, 3 = half of it (rounded up). Only what the search has found (the first _rv
+	; entries of the list) can be taken.
 	; JIP RemoveItemTarget moves the things as they are (condition, mods, ownership). From an owned container the
-	; ownership stays on them and the game is told about the theft (Steal.gek); otherwise ownership is cleared.
+	; ownership stays on them and the game is told about the theft (Steal.gek), otherwise ownership is cleared. A whole
+	; stack whose base form is in the list more than once goes by its inventory reference instead (TakeIR.gek), so the
+	; one that was picked is the one that moves.
 	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
 	If Eval IsFormValid rHSFC
 	Else
@@ -38,12 +49,11 @@ Begin Function { iHSFMode }
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
 	Let fHSFSt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_st"
 	Let fHSFLog := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
+	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let iHSFClr := 1
 	If fHSFSt == 1
 		Let iHSFClr := 0
 	EndIf
-	; only what the search has found (the first _rv of the list) can be taken
-	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let iHSFI := fHSFSel
 	Let iHSFEnd := fHSFSel + 1
 	If iHSFMode == 1
@@ -55,15 +65,38 @@ Begin Function { iHSFMode }
 	ElseIf fHSFSel >= fHSFRv
 		Return
 	EndIf
+	If iHSFI >= iHSFEnd
+		Return
+	EndIf
 	Let iHSFTook := 0
+	Let iHSFGone := 0
 	Let rHSFFn := CompileScript "SACK\Snd.gek"
+	Let iHSFIROk := 0
+	Let rHSFIRFn := CompileScript "SACK\TakeIR.gek"
+	If Eval IsFormValid rHSFIRFn
+		Let iHSFIROk := 1
+	EndIf
 	While iHSFI < iHSFEnd
 		Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
 		If Eval IsFormValid rHSFB
-			Let iHSFN := rHSFC.GetItemCount rHSFB
+			Let iHSFStk := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFI
+			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFI
+			Let fHSFDp := PlayerRef.AuxVarGetFlt "*SACKDp" iHSFI
+			Let iHSFN := iHSFStk
+			If iHSFMode == 2
+				Let iHSFN := 1
+			ElseIf iHSFMode == 3
+				Let iHSFN := Floor ((iHSFStk + 1) / 2)
+			EndIf
 			If iHSFN > 0
 				Let iHSFWas := PlayerRef.GetItemCount rHSFB
-				rHSFC.RemoveItemTarget rHSFB PlayerRef iHSFN iHSFClr
+				Let iHSFDone := 0
+				If fHSFDp == 1 && iHSFN == iHSFStk && iHSFIROk == 1
+					Let iHSFDone := Call rHSFIRFn rHSFC rHSFB iHSFStk fHSFHp
+				EndIf
+				If iHSFDone != 1
+					rHSFC.RemoveItemTarget rHSFB PlayerRef iHSFN iHSFClr
+				EndIf
 				Let iHSFHas := PlayerRef.GetItemCount rHSFB
 				If iHSFTook == 0
 					If Eval IsFormValid rHSFFn
@@ -71,18 +104,21 @@ Begin Function { iHSFMode }
 					EndIf
 				EndIf
 				Let iHSFTook += 1
+				If iHSFN == iHSFStk
+					Let iHSFGone += 1
+				EndIf
 				If fHSFLog == 1
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: took %g x %n (stealing %g) - the player had %g, has %g now" iHSFN rHSFB fHSFSt iHSFWas iHSFHas
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: took %g of %g x %n (mode %g, stealing %g, by its own stack %g) - the player had %g, has %g now" iHSFN iHSFStk rHSFB iHSFMode fHSFSt iHSFDone iHSFWas iHSFHas
 				EndIf
 			EndIf
 		EndIf
 		Let iHSFI += 1
 	Loop
 	If iHSFTook > 0
-		; the list gets shorter by what was taken, all of it from the found part
+		; the list gets shorter by the stacks that went whole, all of them from the found part
 		Let fHSFSo := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
 		If fHSFSo == 1
-			Let fHSFRv := fHSFRv - iHSFTook
+			Let fHSFRv := fHSFRv - iHSFGone
 			If fHSFRv < 0
 				Let fHSFRv := 0
 			EndIf

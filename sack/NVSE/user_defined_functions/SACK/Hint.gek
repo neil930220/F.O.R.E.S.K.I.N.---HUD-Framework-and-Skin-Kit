@@ -9,7 +9,7 @@ Begin Function {}
 	Let iHSFA := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_kt"
 	Let iHSFB := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ka"
 	Let iHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ko"
-	Let sHSFTxt := Sv_Construct "%k  TAKE      %k  TAKE ALL      %k  OPEN" iHSFA iHSFB iHSFC
+	Let sHSFTxt := Sv_Construct "%k  TAKE   SHIFT 1   CTRL HALF      %k  ALL      %k  OPEN" iHSFA iHSFB iHSFC
 	If Eval (Sv_Length sHSFTxt) > 0
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Hint/string" (sHSFTxt)
 	EndIf

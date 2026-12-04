@@ -303,6 +303,18 @@ Begin Function {}
 	; ---- act
 	If iHSFAct == 0 || iHSFAct == 1
 		rHSFFn = CompileScript "SACK\Take.gek"
+		; the take key with Shift held: one of the stack (mode 2), with Ctrl: half of it (3)
+		If iHSFAct == 0
+			If IsKeyPressed 42 2
+				Let iHSFAct := 2
+			ElseIf IsKeyPressed 54 2
+				Let iHSFAct := 2
+			ElseIf IsKeyPressed 29 2
+				Let iHSFAct := 3
+			ElseIf IsKeyPressed 157 2
+				Let iHSFAct := 3
+			EndIf
+		EndIf
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn iHSFAct
 		EndIf
