@@ -285,6 +285,7 @@ settings, the dev mod enabled in MO2, game restarted):**
 **2026-12-04 19:47 FIRST RUN OK (user: "work pretty well"; NOTES "FIRST RUN OK"): 1, 2, 4 (take; not R / F by the
 log) seen working, all scripts compile, Pip-Boy pictures for every item. Still open: 3 (wheel zoom - ask), the open
 key, 5 (theft), 6 (did the body change; pages), a weapon in a container (wide icon), 7.**
+**19:52 user: 3 OK (no camera zoom), 6 body changes OK (naked). Still open: the open key, theft, pages, a weapon in a container, 7.**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

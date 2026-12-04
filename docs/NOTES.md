@@ -1653,3 +1653,5 @@ From the user's screenshot (a dead Megaton Settler, EFT skin, Bender) and FORESK
 NOT done in this run (log has no such line): a theft (no "stealing 1"), the open key, a container with more than
 24 kinds, a weapon in a container. Not said by the user: does the wheel still zoom the camera, did the bodies change
 when their clothes were taken.
+- 19:52 user: with the grid open the wheel does NOT zoom the camera (DisableKey 264 / 265 is enough), and a body
+  whose clothes are taken through RemoveItemTarget DOES change (it is naked) - no extra unequip / 3D update needed.
