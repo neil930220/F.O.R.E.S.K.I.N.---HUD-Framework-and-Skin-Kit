@@ -2392,6 +2392,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   which kills the XML formula (so _sx / _sy no longer move it) until a restart. TEST: open the editor (Shift+F11),
   close it, then aim / wear power armour - does the compass still move? If not: StateTick should also write x / y
   directly for plain-X widgets without _tw (x = parent box or screen * anchor + _ux + _sx - width * pivot).
+  2026-12-05 23:58 user: after the editor was open the compass STILL goes to the bottom centre - fine as long as the
+  compass itself is not dragged (PushPos writes x / y only for widgets it moves). Untested: a widget dragged in the
+  editor, then its state.
 - Children (Parent=) keep the parent box _bx/_by read at the build (the editor pushes new ones when it drags the
   parent); StateTick does not, so a moved parent leaves its children behind - do not give state sections to parents yet.
 
