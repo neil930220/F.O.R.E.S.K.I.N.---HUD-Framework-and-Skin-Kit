@@ -2062,3 +2062,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 
 ## S.A.C.K. 0.14.9 (2026-12-05)
 - Border round the grid only again (user), 1 unit, SackBorder 72,72,70 (#484846, user).
+
+## S.A.C.K. 0.14.10 (2026-12-05)
+- Stripes: dark and light equally wide. PIL draws a line's width across it, but the period was set along a row
+  (sqrt 2 wider), so the dark stripes covered ~70%. soft_stripes now draws 4x and takes width = period/sqrt2/2.

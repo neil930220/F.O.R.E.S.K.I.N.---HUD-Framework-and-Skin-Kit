@@ -143,22 +143,29 @@ from PIL import ImageFilter
 TAB_RIGHT = 0.55     # the tab's brightness at its right end = the slant piece's
 
 def soft_stripes(w, h, period, width, blur, wrap=True):
-    """'\\' stripes, white on black, blurred. wrap: drawn 3 x 3 and cut out, so the tile has no seam."""
+    """'\\\\' stripes, white on black, blurred; period = px along a row. 0.14.10: drawn 4x larger and scaled down, and
+    width None = half the period measured across the stripes (dark and light equally wide - PIL's width is across
+    the line, the period along a row is sqrt(2) wider). wrap: drawn 3 x 3 and cut out, so the tile has no seam."""
+    S4 = 4
     k = 3 if wrap else 1
-    im = Image.new('L', (w * k, h * k), 0)
+    if width is None:
+        width = period / math.sqrt(2) / 2
+    im = Image.new('L', (w * k * S4, h * k * S4), 0)
     d = ImageDraw.Draw(im)
-    for x0 in range(-h * k, w * k + h * k, period):
-        d.line([(x0, 0), (x0 + h * k, h * k)], fill=255, width=width)
-    im = im.filter(ImageFilter.GaussianBlur(blur))
+    for x0 in range(-h * k * S4, w * k * S4 + h * k * S4, period * S4):
+        d.line([(x0, 0), (x0 + h * k * S4, h * k * S4)], fill=255, width=max(1, int(round(width * S4))))
+    im = im.resize((w * k, h * k), Image.LANCZOS)
+    if blur:
+        im = im.filter(ImageFilter.GaussianBlur(blur))
     return im.crop((w, h, 2 * w, 2 * h)) if wrap else im
 
 # hatch.dds 64x64 (alpha, tinted SackHatch over the SackUnsearched cell): 0.14.2 - 8 dark + 8 light stripes a cell
 # (user), just softened
-write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 8, 4, 0.8))
+write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 8, None, 0.6))
 
 # unsearched.dds 768x480: near black, wide soft stripes of low contrast, darker in the middle, no frame at its edge
 W, H = 768, 480
-sp = soft_stripes(W, H, 12, 6, 1.2).load()     # 0.14.2: a cell (56 units = 96 px) holds 8 stripes, as hatch.dds
+sp = soft_stripes(W, H, 12, None, 0.9).load()     # 0.14.2: a cell (56 units = 96 px) holds 8 stripes, as hatch.dds
 im = Image.new('RGBA', (W, H))
 px = im.load()
 for y in range(H):
