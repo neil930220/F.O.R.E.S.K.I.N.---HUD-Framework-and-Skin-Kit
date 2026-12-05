@@ -1,0 +1,149 @@
+Begin Function {}
+
+	; HSF data layer part 2: limb condition, a hit pulse and the radiation intake rate (made for C.O.N.D.O.M., open to
+	; every skin and addon).
+	;   LimbHead LimbTorso LimbLArm LimbRArm LimbLLeg LimbRLeg  0 to 1 (0 = crippled); LimbCrippled = how many are at 0
+	;   HitPulse  jumps up when HP drops (more for a bigger share of max HP, at least 0.25), back to 0 in half a second
+	;   RadRate   rads taken in per second, smoothed (0 while not rising - RadAway does not make it negative)
+	; Frame time as in DxSuit (AuxVar *HSFBodyT). A gap of more than half a second (a load, a long menu) only takes the
+	; new HP / rads as they are: loading a save with less HP gives no hit pulse.
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFDt
+	Float fHSFGap
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFWas
+	Float fHSFP
+	Float fHSFX
+	Float fHSFN
+
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFBodyT"
+	PlayerRef.AuxVarSetFlt "*HSFBodyT" fHSFNow
+	Let fHSFGap := 1
+	Let fHSFDt := 0
+	If fHSFT > 0
+		Let fHSFDt := (fHSFNow - fHSFT) / 1000
+		If fHSFDt >= 0 && fHSFDt <= 0.5
+			Let fHSFGap := 0
+		EndIf
+	EndIf
+	If fHSFDt < 0
+		Let fHSFDt := 0
+	ElseIf fHSFDt > 0.1
+		Let fHSFDt := 0.1
+	EndIf
+
+	; ---- limbs (the game keeps them 0 to 100)
+	Let fHSFN := 0
+	Let fHSFX := Player.GetAV PerceptionCondition
+	Let fHSFX := fHSFX / 100
+	If fHSFX < 0.001
+		Let fHSFX := 0
+		Let fHSFN := fHSFN + 1
+	ElseIf fHSFX > 1
+		Let fHSFX := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+LimbHead" fHSFX
+	Let fHSFX := Player.GetAV EnduranceCondition
+	Let fHSFX := fHSFX / 100
+	If fHSFX < 0.001
+		Let fHSFX := 0
+		Let fHSFN := fHSFN + 1
+	ElseIf fHSFX > 1
+		Let fHSFX := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+LimbTorso" fHSFX
+	Let fHSFX := Player.GetAV LeftAttackCondition
+	Let fHSFX := fHSFX / 100
+	If fHSFX < 0.001
+		Let fHSFX := 0
+		Let fHSFN := fHSFN + 1
+	ElseIf fHSFX > 1
+		Let fHSFX := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+LimbLArm" fHSFX
+	Let fHSFX := Player.GetAV RightAttackCondition
+	Let fHSFX := fHSFX / 100
+	If fHSFX < 0.001
+		Let fHSFX := 0
+		Let fHSFN := fHSFN + 1
+	ElseIf fHSFX > 1
+		Let fHSFX := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+LimbRArm" fHSFX
+	Let fHSFX := Player.GetAV LeftMobilityCondition
+	Let fHSFX := fHSFX / 100
+	If fHSFX < 0.001
+		Let fHSFX := 0
+		Let fHSFN := fHSFN + 1
+	ElseIf fHSFX > 1
+		Let fHSFX := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+LimbLLeg" fHSFX
+	Let fHSFX := Player.GetAV RightMobilityCondition
+	Let fHSFX := fHSFX / 100
+	If fHSFX < 0.001
+		Let fHSFX := 0
+		Let fHSFN := fHSFN + 1
+	ElseIf fHSFX > 1
+		Let fHSFX := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+LimbRLeg" fHSFX
+	SetUIFloat "HUDMainMenu/_HSF+LimbCrippled" fHSFN
+
+	; ---- hit pulse
+	Let fHSFCur := Player.GetAV Health
+	Let fHSFMax := Player.GetPermAV Health
+	Let fHSFWas := PlayerRef.AuxVarGetFlt "*HSFHitHP"
+	PlayerRef.AuxVarSetFlt "*HSFHitHP" fHSFCur
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+HitPulse"
+	Let fHSFP := fHSFP - fHSFDt * 2
+	If fHSFGap == 0 && fHSFMax > 0 && fHSFWas > fHSFCur
+		Let fHSFX := (fHSFWas - fHSFCur) / fHSFMax
+		; a drop under half a percent of max HP (a poison tick, the needs) is not a hit
+		If fHSFX >= 0.005
+			Let fHSFX := fHSFX * 6
+			If fHSFX < 0.25
+				Let fHSFX := 0.25
+			EndIf
+			If fHSFX > fHSFP
+				Let fHSFP := fHSFX
+			EndIf
+		EndIf
+	EndIf
+	If fHSFP < 0
+		Let fHSFP := 0
+	ElseIf fHSFP > 1
+		Let fHSFP := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HitPulse" fHSFP
+
+	; ---- radiation intake rate
+	Let fHSFCur := Player.GetAV RadiationRads
+	Let fHSFWas := PlayerRef.AuxVarGetFlt "*HSFRadW"
+	PlayerRef.AuxVarSetFlt "*HSFRadW" fHSFCur
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+RadRate"
+	If fHSFGap == 1
+		Let fHSFP := 0
+	ElseIf fHSFDt > 0
+		Let fHSFX := (fHSFCur - fHSFWas) / fHSFDt
+		If fHSFX < 0
+			Let fHSFX := 0
+		EndIf
+		; the game adds rads in steps; ease towards the new rate over about half a second
+		Let fHSFN := fHSFDt * 2
+		If fHSFN > 1
+			Let fHSFN := 1
+		EndIf
+		Let fHSFP := fHSFP + (fHSFX - fHSFP) * fHSFN
+	EndIf
+	If fHSFP < 0.01
+		Let fHSFP := 0
+	ElseIf fHSFP > 999
+		Let fHSFP := 999
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+RadRate" fHSFP
+
+End

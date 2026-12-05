@@ -2346,3 +2346,12 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 21:50 A/B TEST (user, fresh save, game restarted): WITHOUT ExecuteScript the safe's OnOpen runs too (OpenedSafe = 1).
   The 21:39 "still 0" was the quest's Current stage, not OpenedSafe - FakeScriptEvent alone was fine all along.
   ExecuteScript taken out again (it would run such scripts twice).
+
+# 2026-12-05 C.O.N.D.O.M. step 1 (chat/condom): core channels for the power armour addon
+- Power Armor Training = PERK FalloutNV.esm 058FDF (EDID PowerArmorTraining), read from the esm with a small parser.
+- Times in the new Dx parts: GetTimePlayed 0 with the last value in temp AuxVars (*HSFSuitT, *HSFBodyT, *HSFViewT),
+  dt at most 0.1 s; a raw gap > 0.5 s (load, long menu) = resync (no hit pulse from loading a save with less HP,
+  sway reset). Ages (StPAAge, StPAOffAge) are accumulated dt, so float32 traits are fine for them.
+- WpnClipSize = max(GetWeaponClipRounds, most rounds seen since that weapon form was drawn) - covers magazine mods
+  after a reload. Remembered per form in *HSFClipWpn / *HSFClipMax.
+- UNTESTED: everything above in game.

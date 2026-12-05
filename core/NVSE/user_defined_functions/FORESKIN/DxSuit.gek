@@ -1,0 +1,104 @@
+Begin Function {}
+
+	; HSF data layer part 2: power armour ages, Power Armor Training and carried load (made for C.O.N.D.O.M.,
+	; open to every skin and addon).
+	;   StPAAge     seconds since the power armour went on (0 while not in power armour, at most 999)
+	;   StPAOffAge  seconds since it came off (999 while in it, or not worn since the game started) - lets a widget
+	;               stay a moment after the armour is off: ShowWhen=StIsInPowerArmor | StPAOffAge < 0.4
+	;   PATrained   1 when the player has the Power Armor Training perk (FalloutNV.esm 058FDF)
+	;   LoadCur LoadMax LoadRatio  carried weight, carry weight, their ratio (above 1 = over-encumbered)
+	; Frame time: GetTimePlayed 0 (real ms), the last one in the AuxVar *HSFSuitT (a UI trait is a 32-bit float, too
+	; coarse for a long save's milliseconds), at most 100 ms a frame - so after a menu or a load the ages go on, not jump.
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFDt
+	Float fHSFOn
+	Float fHSFWas
+	Float fHSFAge
+	Float fHSFOff
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFX
+	Ref rHSFItem
+
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFSuitT"
+	PlayerRef.AuxVarSetFlt "*HSFSuitT" fHSFNow
+	Let fHSFDt := 0
+	If fHSFT > 0
+		Let fHSFDt := (fHSFNow - fHSFT) / 1000
+	EndIf
+	If fHSFDt < 0
+		Let fHSFDt := 0
+	ElseIf fHSFDt > 0.1
+		Let fHSFDt := 0.1
+	EndIf
+
+	; ---- power armour on / off (the same test as StIsInPowerArmor in Data.gek, made here so the ages are not a frame late)
+	Let fHSFOn := 0
+	Let rHSFItem := Player.GetEquippedObject 2
+	If rHSFItem
+		If IsPowerArmor rHSFItem
+			Let fHSFOn := 1
+		EndIf
+	EndIf
+	Let fHSFAge := GetUIFloat "HUDMainMenu/_HSF+StPAAge"
+	Let fHSFOff := GetUIFloat "HUDMainMenu/_HSF+StPAOffAge"
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+SysPAWas"
+	If fHSFWas != fHSFOn
+		SetUIFloat "HUDMainMenu/_HSF+SysPAWas" fHSFOn
+		Let fHSFAge := 0
+		Let fHSFOff := 0
+		If fHSFOn == 1
+			Let fHSFOff := 999
+		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: power armour on %g" fHSFOn
+	ElseIf fHSFOn == 1
+		Let fHSFAge := fHSFAge + fHSFDt
+	Else
+		Let fHSFOff := fHSFOff + fHSFDt
+	EndIf
+	If fHSFOn == 0
+		Let fHSFAge := 0
+	EndIf
+	If fHSFAge > 999
+		Let fHSFAge := 999
+	EndIf
+	If fHSFOff > 999
+		Let fHSFOff := 999
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+StPAAge" fHSFAge
+	SetUIFloat "HUDMainMenu/_HSF+StPAOffAge" fHSFOff
+
+	; ---- Power Armor Training (FNV and TTW use the FalloutNV.esm perk)
+	Let fHSFX := 0
+	Let rHSFItem := GetFormFromMod "FalloutNV.esm" "058FDF"
+	If rHSFItem
+		If Player.HasPerk rHSFItem
+			Let fHSFX := 1
+		EndIf
+	EndIf
+	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+PATrained"
+	If fHSFWas != fHSFX
+		SetUIFloat "HUDMainMenu/_HSF+PATrained" fHSFX
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: Power Armor Training %g" fHSFX
+	EndIf
+
+	; ---- carried load
+	Let fHSFCur := Player.GetAV InventoryWeight
+	Let fHSFMax := Player.GetAV CarryWeight
+	If fHSFCur < 0
+		Let fHSFCur := 0
+	EndIf
+	Let fHSFX := 0
+	If fHSFMax > 0
+		Let fHSFX := fHSFCur / fHSFMax
+	EndIf
+	If fHSFX > 9
+		Let fHSFX := 9
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+LoadCur" fHSFCur
+	SetUIFloat "HUDMainMenu/_HSF+LoadMax" fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+LoadRatio" fHSFX
+
+End

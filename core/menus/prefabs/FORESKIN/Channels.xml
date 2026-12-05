@@ -443,3 +443,24 @@
 <_HSF+StkHkY> 0 </_HSF+StkHkY>
 <_HSF+StkLocX> 0 </_HSF+StkLocX>
 <_HSF+StkLocY> 0 </_HSF+StkLocY>
+<!-- 1.4.0: DxSuit / DxBody / DxView (C.O.N.D.O.M.) -->
+<_HSF+StPAAge> 0 </_HSF+StPAAge>
+<_HSF+StPAOffAge> 999 </_HSF+StPAOffAge>
+<_HSF+SysPAWas> 0 </_HSF+SysPAWas>
+<_HSF+PATrained> 0 </_HSF+PATrained>
+<_HSF+LoadCur> 0 </_HSF+LoadCur>
+<_HSF+LoadMax> 0 </_HSF+LoadMax>
+<_HSF+LoadRatio> 0 </_HSF+LoadRatio>
+<_HSF+LimbHead> 1 </_HSF+LimbHead>
+<_HSF+LimbTorso> 1 </_HSF+LimbTorso>
+<_HSF+LimbLArm> 1 </_HSF+LimbLArm>
+<_HSF+LimbRArm> 1 </_HSF+LimbRArm>
+<_HSF+LimbLLeg> 1 </_HSF+LimbLLeg>
+<_HSF+LimbRLeg> 1 </_HSF+LimbRLeg>
+<_HSF+LimbCrippled> 0 </_HSF+LimbCrippled>
+<_HSF+HitPulse> 0 </_HSF+HitPulse>
+<_HSF+RadRate> 0 </_HSF+RadRate>
+<_HSF+ViewSwayX> 0 </_HSF+ViewSwayX>
+<_HSF+ViewSwayY> 0 </_HSF+ViewSwayY>
+<_HSF+WpnClipSize> 0 </_HSF+WpnClipSize>
+<_HSF+AmmoClipRatio> 0 </_HSF+AmmoClipRatio>

@@ -60,7 +60,7 @@ Repo folder `condom/`, dev mod `FORESKIN - CONDOM (dev)`.
    (`HideOn=PowerArmor` on that widget via override). *To check: EnemyScreenY points at the head or the centre
    — the bracket may need an offset down.*
 
-### Defense (panel, left side by default)
+### Defense (panel on the LEFT - user's choice 2026-12-05)
 - Body armour integrity (ArmorCnd %, bar) and helmet integrity (HelmetCnd %), colour `@Danger > @Amber > HUD by ratio`.
 - DT (existing DT channel), radiation (RadValue) with a small Geiger-style tick row.
 - **Limb figure**: a small power-armour silhouette, 6 parts (head, torso, arms, legs) coloured by limb condition
@@ -161,7 +161,6 @@ core as `ModLoaded:<file>` in ShowWhen — more general).
 8. Release: FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0 (own Nexus page), Ashcrow22 told. Then v1.1 (landing, EMP).
 
 ## Open questions
-- Should the defense panel sit left (MUX-like) or wrap the bottom with the compass? (Mock-up first.)
 - Power armour helmets without the body (and the body without a helmet): show C.O.N.D.O.M. at all? Default: body
   decides.
 - Does Helmet Overlay hide the game's HUD parts itself in power armour? Check its ini so the two do not fight.

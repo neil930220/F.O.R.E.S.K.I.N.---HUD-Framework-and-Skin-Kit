@@ -7,7 +7,13 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 Design doc: docs/CONDOM_DESIGN.md. User chose: Fallout phosphor look (HUD colour), own visor frame only when Helmet
 Overlay.esm is not loaded, v1 = boot sequence + damage noise, defense panel, compass to bottom centre, bracket on the
 enemy under the crosshair. Needs FORESKIN 1.4.0: state override sections ([Compass@PowerArmor]) + core channels
-StPAAge, HitPulse, Limb*, PATrained. Nothing built yet; next: mock-up, then build order step 1.
+StPAAge, HitPulse, Limb*, PATrained. Defense panel on the left (user). Extras picked (doc).
+Step 1 WRITTEN + DEPLOYED (2026-12-05, NOT RUN): DxSuit.gek (StPAAge StPAOffAge PATrained LoadCur/Max/Ratio), DxBody.gek
+(Limb* LimbCrippled HitPulse RadRate), DxView.gek (ViewSwayX/Y WpnClipSize AmmoClipRatio), DataStart +3 parts,
+Channels.xml +20. Dev-only test addon CDMPROBE (repo condom_probe/, deployed into 'FORESKIN (dev)' config - remove
+or CDMPROBE=0 when done). To check: log lines "data part DxSuit/DxBody/DxView started", the readout values,
+Player.GetAV InventoryWeight exists, HasPerk with a ref var, PA training perk 058FDF in TTW too.
+Skin Guide section 12 + Nexus channels article: add the new channels at release.
 
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
