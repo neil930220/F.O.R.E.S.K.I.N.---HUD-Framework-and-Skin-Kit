@@ -2090,3 +2090,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   solid, so the grooves read solid and the light bands frosted. A cell's dark square B shows only under plain cells
   (_uf 0), so layers do not stack opaque. Before the search Fill sets _uf 3 (no cell layer) under the plate, and
   unsearched.dds has alpha 165 (light) .. 215 (grooves), edge 255.
+
+## S.A.C.K. 0.14.16 - S.P.E.R.M. style 2 (2026-12-05)
+- Item pictures darker (user: "add some shadow, dark a bit"): batch.shade_sperm - ambient 0.16, no albedo boost, AO
+  from the depth buffer (up to -50% in crevices), exposure to 0.8 only when off, blacks lifted 0.04; soft drop
+  shadow (2,3 px, blur 3, 55%). STYLE 1 = old. style_preview.py draws old | new.
+- Re-made: Items (971) and Local (2040). A picture older than _work/style2_since (_work/local/style2_since for
+  local.py) is made again; touch the file to re-make all after a style change.

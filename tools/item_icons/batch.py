@@ -307,12 +307,15 @@ if __name__ == '__main__':
     todo = [p for i, p in enumerate(sorted(sizes)) if i % n == k]
     textures = render3d.Textures(files)
     done = made = 0
+    style_since = os.path.getmtime(os.path.join(HERE, '_work', 'style2_since')) if os.path.isfile(os.path.join(HERE, '_work', 'style2_since')) else 0
     alpha_since = os.path.getmtime(os.path.join(HERE, '_work', 'alpha_since')) if os.path.isfile(os.path.join(HERE, '_work', 'alpha_since')) else 0
     for pid in todo:
         for cw, ch in sizes[pid]:
             name = pid if (cw, ch) == sizes[pid][0] else '%s_%dx%d' % (pid, cw, ch)
             path = os.path.join(OUT, name + '.dds')
-            if os.path.isfile(path):
+            if os.path.isfile(path) and os.path.getmtime(path) < style_since:
+                pass                                   # older than _work/style2_since: made again in STYLE 2
+            elif os.path.isfile(path):
                 # --alpha: made again when its model has alpha-tested shapes and it is older than _work/alpha_since
                 if not a.alpha or os.path.getmtime(path) > alpha_since: done += 1; continue
                 key = J[pid][0]

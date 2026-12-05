@@ -118,11 +118,12 @@ if __name__ == '__main__':
     os.makedirs(out, exist_ok=True)
     mine = [p for i, p in enumerate(sorted(pics)) if i % n == k]
     textures = MipTextures(src)
+    style_since = os.path.getmtime(os.path.join(WORK, 'style2_since')) if os.path.isfile(os.path.join(WORK, 'style2_since')) else 0
     made = done = bad = 0
     for p in mine:
         for w, h in sorted(pics[p]):
             path = os.path.join(out, name(p, w, h) + '.dds')
-            if os.path.isfile(path): done += 1; continue
+            if os.path.isfile(path) and os.path.getmtime(path) > style_since: done += 1; continue   # else: older than WORK/style2_since - made again
             if time.time() - t0 > a.seconds: break
             try:
                 shapes, hh, uu, sx, sy = ib.measure(Nif(src.read(jobs[p][0])))
