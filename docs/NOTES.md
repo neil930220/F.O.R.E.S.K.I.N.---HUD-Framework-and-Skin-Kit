@@ -2259,3 +2259,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   (message box) -> game; Primm resident and brahmin (GameMode + IsActionRef/GetActionRef) -> game - all as
   Scripted.gek predicts. Open question: drop the activator-check rule for dead bodies (CRBrahminScript /
   PrimmResidentScript only call Activate when dead - safe with Activate PlayerRef 1; 277 actor bases).
+- 21:30 user DECIDED: keep JAM's rules as they are for bodies too (brahmin, Primm residents ... -> the game's menu).
