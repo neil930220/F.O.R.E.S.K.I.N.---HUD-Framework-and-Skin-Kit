@@ -1,9 +1,10 @@
-S.H.A.F.T. Operator Smooth Classic, 1.0
+S.H.A.F.T. Operator Smooth Classic, 1.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
 The S.H.A.F.T. stance figure (Stance, Helmet & Armor Field Tracker) with another drawing: an anime-style
-operator with a headset, a jacket, a pack and an SMG - the classic look (dark body, outline and inner lines)
+operator with a headset, a jacket, a pack and an SMG - the classic look (dark body, outline and inner lines,
+with her light and dark areas told apart)
 in 12 frames, so she moves more smoothly than the 9-frame S.H.A.F.T. Operator (3 frames from standing to
 crouching, 8 from crouching to prone). S.H.A.F.T. Operator Smooth is the same drawing in the clear style.
 - she stands, crouches and goes prone with you, animated in between
@@ -36,6 +37,7 @@ MOVE IT, RESIZE IT, SWITCH IT OFF
 Data\Config\FORESKIN\Addons\SHAFT_OperatorSmoothClassic\addon.ini (restart the game after a change):
 - place: Anchor, X and Y of [ShaftOc] (negative Y = up)
 - size: BaseHeight in [Addon] (720 = twice as big, 2160 = two thirds)
+- how strongly her light parts show: the alpha (last number) of Color in [ShaftOcTone]
 - colours: [Palette] - a colour your skin also has (Bone, Danger, Amber) comes from the skin
 Off without uninstalling: in Data\Config\FORESKIN\FORESKIN.ini write
   [Addons]
@@ -53,7 +55,7 @@ of it. Nothing to order. This needs UIO - User Interface Organizer (most HUD mod
 FILES
 -----
   Data\Config\FORESKIN\Addons\SHAFT_OperatorSmoothClassic\addon.ini
-  Data\Textures\FORESKIN\Addons\SHAFT_OperatorSmoothClassic\  (48 pictures: body, outline, headset, jacket x 12 frames)
+  Data\Textures\FORESKIN\Addons\SHAFT_OperatorSmoothClassic\  (60 pictures: body, tone, outline, headset, jacket x 12 frames)
 
 PERMISSIONS
 -----------

@@ -2285,3 +2285,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   SHAFT_OperatorSmoothClassic (ShaftOc*, 780 x 456 = 260 x 152) and SHAFT_VaultBoySmoothClassic (ShaftVc*, 704 x 456
   = 235 x 152), addon.ini from the 9-frame ones with the 12-frame Frame formula. New dev mods "... Smooth Classic (dev)".
   Zips + preview_addon.py GIFs in release/. UNTESTED in game.
+- 19:44 user asked why the Operator Classic shows less detail than the Vault Boy one (measured: same height, 65 % of
+  the area, 42 % of her figure is dark shading - jacket, stockings, hair - which the line pass drops, and only 6.7 %
+  strong ink vs 11.1 %). Tried tone / sensitive lines / both (tools/shaft/operator_smooth/_try/compare.png); user chose
+  both: lines_from_art.py --lo 0.05 --hi 0.20 (new options) -> stance_sheet_lines_sens.png, make_tex_clean.py --inner 1.0
+  --tone stance_sheet_nv.png (new: tone_<i>.dds = the drawing's brightness inside the figure, 99th pct = 1).
+  Addon 1.1: + [ShaftOcTone] Depth 2, Color=208,214,220,56 (between the dark body and the lines; line 3, parts 4).
+  Vault Boy Classic unchanged. UNTESTED in game.
