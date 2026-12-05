@@ -1,0 +1,54 @@
+Ref rHSFB
+Int iHSFW
+String_Var sHSFNm
+String_Var sHSFV
+String_Var sHSFId
+Int iHSFMax
+Float fHSFCs
+Float fHSFF
+
+Begin Function { rHSFB, iHSFW }
+
+	; S.A.C.K. 1.0: the short name for the top right of an item's tile, inside its own cells (EFT's ShortName).
+	; shortnames.ini [Short] EditorID= (the player's), else the index's [Short] (made with the pictures, fitted to
+	; the Bender font - tools/item_icons/shortname.py; "-" = nothing), else the full name cut to fit. With another font
+	; or cells under 56 units an index name is checked by length too. A cut ends in "…".
+	Let sHSFId := GetEditorID rHSFB
+	Let sHSFV := ""
+	If Eval (Sv_Length sHSFId) > 0
+		Let sHSFV := GetINIString ("Short:" + sHSFId) "FORESKIN/Addons/SACK/shortnames"
+		If Eval (Sv_Length sHSFV) < 1
+			Let sHSFV := GetINIString ("Short:" + sHSFId) "FORESKIN/Addons/SACK/items_local"
+		EndIf
+		If Eval (Sv_Length sHSFV) < 1
+			Let sHSFV := GetINIString ("Short:" + sHSFId) "FORESKIN/Addons/SACK/items"
+		EndIf
+	EndIf
+	If Eval (sHSFV == "-")
+		Let sHSFNm := ""
+		SetFunctionValue sHSFNm
+		Return
+	EndIf
+	; how many letters fit: 15 font units a letter at zoom 38 (a little more than Bender's widest lower case)
+	Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+	Let fHSFF := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_fnt"
+	Let iHSFMax := Floor ((fHSFCs * iHSFW - 10) / 5.7)
+	If Eval (Sv_Length sHSFV) > 0
+		Let sHSFNm := sHSFV
+		If fHSFF == 27 && fHSFCs >= 56
+			SetFunctionValue sHSFNm
+			Return
+		EndIf
+	Else
+		Let sHSFNm := Sv_Construct "%n" rHSFB
+	EndIf
+	If Eval (Sv_Length sHSFNm) > iHSFMax
+		If iHSFW == 1 || iHSFMax < 4
+			Let sHSFNm := ""
+		Else
+			Let sHSFNm := sHSFNm[0:(iHSFMax - 2)] + "…"
+		EndIf
+	EndIf
+	SetFunctionValue sHSFNm
+
+End

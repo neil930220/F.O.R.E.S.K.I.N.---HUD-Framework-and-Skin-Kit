@@ -2239,3 +2239,19 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   gone - the controls would stay off if they outlive the load. Now the bits are in the SACK tile's traits _ca
   (controls 0..13) / _cb (14..27): tiles outlive a load. Whether DisableControl itself survives a load was not checked.
 - Save safety, for the record: the search state is JIP AuxVars in the co-save (.nvse), no plugin, nothing in the .fos.
+
+## S.A.C.K. 1.0: short names inside their own cells (2026-12-05)
+- User: the name in a tile's top right ran into the next cells. FNV has no ShortName like EFT, so: shortname.py makes
+  one per item and the index gets a [Short] section (EditorID=text, "-" = nothing). Fit is measured: Bender's glyph
+  advances (FORESKIN_Bender.fnt, 256 cp1252 bytes, the same table as the user's font 3), zoom 38, budget
+  (56 x cells - 10) / 0.38 font units (calibrated on the 13:49 shot: ~0.96 HUD units per font unit at zoom 100 - 1.0
+  used). Rules: shortnames.ini override (EditorID, or by name when the index is made), drop "(...)", ammo
+  ".308 Round, JSP" -> ".308 JSP", "12 Gauge ... Magnum" -> "12ga Mag.", a word table (Microfusion Cell -> MFC,
+  Purified -> Pur. ...), long words to 4 letters + ".", words dropped from the end, then cut with an ellipsis
+  (cp1252 0x85); a 1-cell item gets nothing rather than a stub. addshort.py wrote it into items.ini (2941) and the
+  dev items_local.ini (6384, 2 empty); local.py and sperm.py write it too.
+- ShortName.gek {base, cells}: shortnames.ini [Short] EditorID (in game, the player's own), else items_local /
+  items [Short], else the full name cut by letters (15 font units a letter). With a font other than Bender (root
+  _fnt from Build) or cells under 56 units an index name is cut by letters too.
+- Kd0..Kd3: four black copies (alpha 150) one unit around the short name, under it (depth 36.8).
+- Not tested in game yet.

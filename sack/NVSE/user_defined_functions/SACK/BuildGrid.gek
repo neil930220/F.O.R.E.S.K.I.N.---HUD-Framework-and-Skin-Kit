@@ -163,6 +163,15 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		sHSFCol = Sv_Construct "<font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<depth>37</depth><x><copy src=%qparent()%q trait=%q_w%q/><add>-4</add></x>" fHSFFont sHSFcTx
 		sHSFXml += Sv_Construct "<text name=%qN%q><string>1</string>%z<y><copy src=%qparent()%q trait=%q_h%q/><add>-13</add></y><zoom>44</zoom><visible><copy src=%qparent()%q trait=%q_cv%q/><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></text>" sHSFCol
 		sHSFXml += Sv_Construct "<text name=%qK%q><string>???</string>%z<y>2</y><zoom>38</zoom><visible><copy src=%qparent()%q trait=%q_rv%q/></visible></text>" sHSFCol
+		; 1.0: a soft dark shadow under the short name - four see-through black copies one unit around it
+		Let iHSFJ := 0
+		While iHSFJ < 4
+			Let fHSFDx := (iHSFJ % 2) * 2 - 4 - 1
+			Let fHSFDy := Floor (iHSFJ / 2) * 2 + 1
+			sHSFXml += Sv_Construct "<text name=%qKd%g%q><string> </string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>150</alpha><depth>36.8</depth><zoom>38</zoom>" iHSFJ fHSFFont
+			sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_w%q/><add>%g</add></x><y>%g</y><visible><copy src=%qparent()%q trait=%q_rv%q/></visible></text>" fHSFDx fHSFDy
+			Let iHSFJ += 1
+		Loop
 		Let iHSFJ := 0
 		While iHSFJ < 9
 			Let fHSFG += 1
