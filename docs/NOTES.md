@@ -2279,3 +2279,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   Frame=min(PostureAnim,1) * 10 + max(PostureAnim - 1,0) * 13. SHAFT_Smooth / SHAFT_SmoothClear replaced by these
   (Version 1.1, 270 x 152, 96 pictures each); the 12-frame zips stay as 1.0 in release/. preview_addon.py GIFs in
   release/previews/*_24.gif. UNTESTED in game (24 tiles per layer, the formula).
+- 19:30 user: the anime girl and the Vault Boy also in the old style. "Classic" addons from the same 12-frame sheets
+  (tools/shaft/operator_smooth, vaultboy_smooth): lines_from_art.py --up 2 on their *_nv.png, make_tex_clean.py
+  --grid 4x3 --tex 3 --inner 0.8 (the Operator / Vault Boy 1.0 look: dark body, outline + inner lines + glow).
+  SHAFT_OperatorSmoothClassic (ShaftOc*, 780 x 456 = 260 x 152) and SHAFT_VaultBoySmoothClassic (ShaftVc*, 704 x 456
+  = 235 x 152), addon.ini from the 9-frame ones with the 12-frame Frame formula. New dev mods "... Smooth Classic (dev)".
+  Zips + preview_addon.py GIFs in release/. UNTESTED in game.
