@@ -1,7 +1,6 @@
 Begin Function {}
 
-	; S.A.C.K.: put the search mark on the item being searched (place _rv in the list), when it is on the page shown
-	; and something is left to find.
+	; S.A.C.K.: put the search mark on the item being searched (place _qi in the list), when it is on the page shown.
 	Float fHSFRv
 	Float fHSFCnt
 	Float fHSFSel
@@ -25,9 +24,15 @@ Begin Function {}
 	EndIf
 	Let iHSFOld := 0 - 1
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qk" iHSFOld
-	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
+	; the item being searched: _qi (-1 none), not found yet
+	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
 	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
-	If fHSFRv < fHSFCnt
+	Let fHSFX := 1
+	If fHSFRv >= 0 && fHSFRv < fHSFCnt
+		Let iHSFK := fHSFRv
+		Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFK
+	EndIf
+	If fHSFX == 0
 		Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
 		Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
 		Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"

@@ -5,6 +5,15 @@ Begin Function {}
 	Float fHSFC
 
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 0
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
+	If fHSFC == 1
+		rHSFFn = CompileScript "SACK\Mouse.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 0
+		EndIf
+	EndIf
+	Let fHSFC := 0 - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" fHSFC
 	rHSFFn = CompileScript "SACK\Keys.gek"
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn 0

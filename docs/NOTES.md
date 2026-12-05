@@ -1926,3 +1926,24 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   LibItemCnd; the found order (dropped weapons sort by size with the rest).
 - 12:06 user: "ok, it work". Log: 10mm Pistol (2x1, condition 0.65, Local picture) listed from the body, taken "by its
   own stack 2" (= Activate) - player 1 -> 2; Winchester Model 1892 5x1, Mauser C99 2x1 with their conditions.
+
+# 2026-12-05 12:1x (chat/sack): S.A.C.K. 0.11 - EFT search: UNSEARCHED, mouse mode, click to search, double click take
+- User (EFT screenshot of an UNSEARCHED loot panel): mouse cursor + drag; E starts the search, all items show as
+  unknown, click them one by one to search. Chosen: freeze the player (world goes on), clicking costs time (blue
+  ring), double click takes.
+- No DLL needed: JIP ToggleHUDCursor / GetCursorPos X Y (screen px; * 960 / iSize H = HUD units) / IsKeyPressed 256 2,
+  the freeze of FORESKIN's editor (DisableControl 0..27 but 25 / 26, those not already off).
+- Found per item now (the "first _rv found" prefix is gone): the container keeps temporary AuxVars *SACKSt (search
+  started), *SACKFb / *SACKFh (found base forms + condition); Fill sets *SACKFd per list place (search off = all).
+  Not started: _us 1 - every cell hatched, no items, "UNSEARCHED" text (Build: Us, bold zoom 70, centred by me()).
+- Mouse.gek (cursor + freeze, controls kept in *SACKCtl; AuxVarSize as DxClock uses it), Act.gek (found -> Take
+  mode, else _qi = it, timer reset), Hint.gek by state (0 unsearched / 1 looking / 2 mouse). Close leaves mouse mode.
+- Tick: in mouse mode the open container stays even without a crosshair ref (_kn = kind); hover selects; left button
+  edge on an item: not found -> search it, found + second click within 400 ms on the same item -> take. Searching
+  counts only _qi (ItemTime per item); found -> *SACKFd 1, container list, Rev, _qi -1, Mark, Sel. Keys: take key =
+  mouse mode on (starts the search when _us) / off; R all found; F game menu; arrows / wheel (now acts 8 / 9); Enter
+  (28, act 7) = Act on the selection (Shift one, Ctrl half). _pm starts at 255 (8 keys).
+- Take: only *SACKFd items (mode 1 = every found one); the _rv / *SACKSr bookkeeping is gone.
+- FOUND: tools/lint/gek_lint.py never looked at sack/ by default ("0 problems" before this were core only); sack/
+  added to its list. All S.A.C.K. scripts lint clean now (one undeclared fHSFY in the new Tick code caught).
+- Not run yet. Unknowns: GetCursorPos units, SACK/x / y read back as numbers, the cursor over the HUD, the freeze.

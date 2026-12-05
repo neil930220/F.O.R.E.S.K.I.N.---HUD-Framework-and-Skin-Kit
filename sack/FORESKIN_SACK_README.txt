@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 0.10
+S.A.C.K. - Search & Asset Container Kit, 0.11
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -6,13 +6,15 @@ Your S.A.C.K. needs F.O.R.E.S.K.I.N. - without it, it won't work.
 
 A loot grid in the style of Escape from Tarkov. Look at a container or a body and its items show in a grid
 next to the crosshair - no menu, the game keeps running:
-- searching: every cell starts unknown (a black shape on grey stripes, "???") and the items are found one at a
-  time while you look - a blue ring in the cell being searched, "SEARCHING m:ss" in the title. Heavy things are
-  found faster, valuable things slower; Perception and Lockpick (containers) / Survival (bodies) speed it up.
-  A rummaging sound plays while you search. What you found is remembered until the game is closed.
-- take what you found: the Activate key takes the selected stack, Shift + it one, Ctrl + it half, R everything
-  found, F opens the game's own container menu. Arrow keys or the mouse wheel move the selection
-  (left / right / wheel: the item before / after, up / down: the item above / below).
+- searching: a container or body you have not searched shows UNSEARCHED. Press the Activate key: the search
+  starts and the mouse cursor comes up (you stand still, the world goes on). Every item shows as a black shape
+  on grey stripes ("???"); click one to search it - a blue ring turns on it until you know what it is. Heavy
+  things are found faster, valuable things slower; Perception and Lockpick (containers) / Survival (bodies)
+  speed it up. A rummaging sound plays while you search. What you found is remembered until the game is closed.
+- take: double click a found item takes the stack; R takes everything found; F opens the game's own menu.
+  Keyboard: arrow keys / mouse wheel move the selection, Enter searches or takes it (Shift + Enter one, Ctrl +
+  Enter half). The Activate key again ends mouse mode.
+- killed enemies: the weapon they dropped when they died is in the grid too.
 - every item of the game and its DLC has a full-colour picture made from its own model, and takes as many cells as
   it is big (a stimpak 1x2, a rifle 5x1, armour 3x2 ...). The biggest are placed first; what does not fit goes to
   the next page. Items of other mods show their Pip-Boy picture in one cell.

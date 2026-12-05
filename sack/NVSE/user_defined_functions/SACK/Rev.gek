@@ -1,6 +1,6 @@
 Begin Function {}
 
-	; S.A.C.K.: one more item was found (_rv went up by one): show it when it is on this page (colour, short name, its
+	; S.A.C.K.: the item being searched (_qi) was found: show it when it is on this page (colour, short name, its
 	; cells no longer hatched), move the search mark on, write the selected item's name again (it may be this one).
 	Ref rHSFFn
 	Ref rHSFB
@@ -24,7 +24,7 @@ Begin Function {}
 	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
 	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
-	Let iHSFIdx := fHSFRv - 1
+	Let iHSFIdx := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
 	If iHSFIdx >= 0
 		Let iHSFK := fHSFSel
 		Let iHSFPgA := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFK

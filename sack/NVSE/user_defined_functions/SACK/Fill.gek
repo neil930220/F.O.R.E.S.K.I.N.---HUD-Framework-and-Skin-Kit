@@ -71,6 +71,9 @@ Begin Function {}
 	Int iHSFAr
 	Int iHSFJ
 	Int iHSFT
+	Int iHSFUs
+	Int iHSFFn
+	Float fHSFSo
 	Float fHSFCs
 	Float fHSFIn
 	Float fHSFV
@@ -280,7 +283,7 @@ Begin Function {}
 		Let iHSFI += 1
 	Loop
 	; sorted: the biggest first (cells across x down, 20 .. 1), the game's order among the same size - always the same
-	; order for the same contents, so "the first _rv are found" (*SACKSr on the container) stays right
+	; order for the same contents (a stable layout)
 	Let aHSFOrd := Ar_Construct "array"
 	Let iHSFAr := 20
 	While iHSFAr > 0
@@ -415,6 +418,42 @@ Begin Function {}
 			Let iHSFI += 1
 		Loop
 	EndIf
+	; found: each item by itself - the container keeps what was found (temporary AuxVars *SACKFb base forms, *SACKFh
+	; their condition) and whether its search was started (*SACKSt); searching off = all found. *SACKFd per list place.
+	; Not started yet: "UNSEARCHED" (_us), no items shown.
+	PlayerRef.AuxVarErase "*SACKFd"
+	Let fHSFSo := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
+	Let iHSFUs := 0
+	If fHSFSo == 1
+		Let fHSFV := rHSFC.AuxVarGetFlt "*SACKSt"
+		If fHSFV != 1
+			Let iHSFUs := 1
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" iHSFUs
+	Let iHSFFn := rHSFC.AuxVarSize "*SACKFb"
+	Let iHSFJ := 0
+	While iHSFJ < iHSFN
+		Let iHSFOn := 1
+		If fHSFSo == 1
+			Let iHSFOn := 0
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFJ
+			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFJ
+			Let iHSFI := 0
+			While iHSFI < iHSFFn && iHSFOn == 0
+				Let rHSFR := rHSFC.AuxVarGetRef "*SACKFb" iHSFI
+				If Eval (rHSFR == rHSFB)
+					Let fHSFV := rHSFC.AuxVarGetFlt "*SACKFh" iHSFI
+					If Eval (Abs (fHSFV - fHSFHp)) < 0.001
+						Let iHSFOn := 1
+					EndIf
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+		PlayerRef.AuxVarSetFlt "*SACKFd" iHSFOn iHSFJ
+		Let iHSFJ += 1
+	Loop
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt" iHSFN
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
 	If fHSFSel > iHSFN - 1
@@ -444,7 +483,6 @@ Begin Function {}
 	EndIf
 
 	; ---- this page: every grid cell plain, then each item of the page on its tile, its cells hatched while not found
-	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
 	Let fHSFIn := fHSFCs - 1
 	Let iHSFI := 0
@@ -454,6 +492,16 @@ Begin Function {}
 	Loop
 	Let iHSFK := 0
 	Let iHSFIdx := 0
+	If iHSFUs == 1
+		; not searched yet: every cell hatched, no item (the loop below and the clean-up are skipped)
+		Let iHSFIdx := iHSFN
+		Let iHSFI := 0
+		While iHSFI < iHSFPer
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 1
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFI + "/_has") 0
+			Let iHSFI += 1
+		Loop
+	EndIf
 	While iHSFIdx < iHSFN
 		Let iHSFI := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFIdx
 		If iHSFI == iHSFPg
@@ -516,10 +564,7 @@ Begin Function {}
 			SetUIFloat (sHSFCell + "/_cv") iHSFOn
 			SetUIFloat (sHSFCell + "/_sq") 0
 			SetUIFloat (sHSFCell + "/_has") 1
-			Let iHSFOn := 0
-			If iHSFIdx < fHSFRv
-				Let iHSFOn := 1
-			EndIf
+			Let iHSFOn := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFIdx
 			SetUIFloat (sHSFCell + "/_rv") iHSFOn
 			; top right: the start of its name, or ??? while it is not found - then its cells are hatched
 			Let sHSFNm := "???"
@@ -552,6 +597,9 @@ Begin Function {}
 	Loop
 	; the tiles left over on this page: hidden
 	Let iHSFI := 0
+	If iHSFUs == 1
+		Let iHSFI := iHSFPer
+	EndIf
 	While iHSFI < iHSFPer
 		Let iHSFOn := 1
 		Let iHSFIdx := 0
@@ -570,6 +618,18 @@ Begin Function {}
 		Let iHSFI += 1
 	Loop
 
+	Let iHSFI := 1
+	If iHSFUs == 1
+		Let iHSFI := 0
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
+	If fHSFV == 1
+		Let iHSFI := 2
+	EndIf
+	rHSFSelFn = CompileScript "SACK\Hint.gek"
+	If Eval IsFormValid rHSFSelFn
+		Call rHSFSelFn iHSFI
+	EndIf
 	rHSFSelFn = CompileScript "SACK\Mark.gek"
 	If Eval IsFormValid rHSFSelFn
 		Call rHSFSelFn

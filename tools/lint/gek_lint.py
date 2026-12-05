@@ -78,7 +78,7 @@ def lint(path):
 def main():
     files = sys.argv[1:]
     if not files:
-        for d in ('core', 'eft', 'shaft', 'shaft_operator', 'shaft_vaultboy'):
+        for d in ('core', 'eft', 'shaft', 'shaft_operator', 'shaft_vaultboy', 'sack'):
             files += sorted(glob.glob(d + '/**/*.gek', recursive=True))
     bad = 0
     for f in files:

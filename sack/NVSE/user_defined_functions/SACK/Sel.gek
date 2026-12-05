@@ -20,6 +20,14 @@ Begin Function {}
 	String_Var sHSFInf
 
 	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
+	If fHSFV == 1
+		; not searched yet: no frame, nothing to name
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		Return
+	EndIf
 	If fHSFCnt < 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "EMPTY"
@@ -50,8 +58,9 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 1
 
 	; not found yet: no name
-	Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
-	If fHSFSel >= fHSFW
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFK
+	If fHSFW != 1
+		Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
 		If fHSFSel == fHSFW
 			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "SEARCHING ..."
 		Else

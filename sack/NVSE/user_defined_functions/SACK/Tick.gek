@@ -33,6 +33,13 @@ Begin Function {}
 	Int iHSFPc
 	Int iHSFAk
 	Int iHSFCx
+	Int iHSFHov
+	Float fHSFMx
+	Float fHSFMy
+	Float fHSFY
+	Float fHSFSx
+	Float fHSFSy
+	Float fHSFCs
 	Int iHSFR
 	Int iHSFDr
 	Int iHSFFnd
@@ -132,6 +139,17 @@ Begin Function {}
 			EndIf
 		EndIf
 	EndIf
+	; mouse mode: the player is frozen and the crosshair may be gone under the cursor - the open container stays
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
+	If fHSFC == 1 && iHSFOk == 0
+		If MenuMode
+		Else
+			Let rHSFT := PlayerRef.AuxVarGetRef "*SACKRef"
+			If Eval IsFormValid rHSFT
+				Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_kn"
+			EndIf
+		EndIf
+	EndIf
 	If iHSFOk > 0
 		Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 		If fHSFC == 1
@@ -200,14 +218,10 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 		Let fHSFC := 0 - 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sig" fHSFC
-		; searching: how many of its items were found before (temporary AuxVar *SACKSr on the container - until the
-		; game is closed), 9999 = searching is off
-		Let fHSFRv := 9999
-		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
-		If fHSFX == 1
-			Let fHSFRv := rHSFT.AuxVarGetFlt "*SACKSr"
-		EndIf
-		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv" fHSFRv
+		; searching: nothing being searched; what was found is kept on the container (Fill.gek)
+		Let fHSFC := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" fHSFC
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_kn" iHSFOk
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_se" 0
 		Let fHSFNow := 0 - 1
@@ -243,8 +257,8 @@ Begin Function {}
 		EndIf
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Ttl/string" (sHSFNm)
 		Sv_Destruct sHSFNm
-		; the keys held right now count as held (127 = all seven): a key has to be let go before it does something
-		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pm" 127
+		; the keys held right now count as held (255 = all eight): a key has to be let go before it does something
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pm" 255
 		If fHSFOn != 1
 			; the game's prompt as it was, to put it back on closing
 			Let fHSFX := GetUIFloat "HUDMainMenu/Info/visible"
@@ -286,12 +300,15 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	; ---- searching: the next item of the list is found after _stm milliseconds of looking at the container
+	; ---- searching: the item clicked (_qi) is found after its time (ItemTime.gek) of looking at the container
 	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
 	If fHSFX == 1
-		Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
+		Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
 		Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
-		If fHSFRv < fHSFCnt
+		If fHSFRv >= fHSFCnt
+			Let fHSFRv := 0 - 1
+		EndIf
+		If fHSFRv >= 0
 			Let fHSFNow := GetTimePlayed 0
 			Let fHSFDt := PlayerRef.AuxVarGetFlt "*SACKTl"
 			Let fHSFDt := fHSFNow - fHSFDt
@@ -324,11 +341,26 @@ Begin Function {}
 			Let fHSFSp := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp"
 			Let fHSFSp += fHSFDt / fHSFTm
 			If fHSFSp >= 1
+				; found: on the list and on the container (base form + condition), shown (Rev.gek), nothing searched now
 				Let fHSFSp := 0
-				Let fHSFRv += 1
-				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv" fHSFRv
-				rHSFT.AuxVarSetFlt "*SACKSr" fHSFRv
+				Let iHSFI := fHSFRv
+				PlayerRef.AuxVarSetFlt "*SACKFd" 1 iHSFI
+				Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
+				Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFI
+				Let iHSFN := rHSFT.AuxVarSize "*SACKFb"
+				rHSFT.AuxVarSetRef "*SACKFb" rHSFB iHSFN
+				rHSFT.AuxVarSetFlt "*SACKFh" fHSFX iHSFN
 				rHSFFn = CompileScript "SACK\Rev.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				EndIf
+				Let fHSFX := 0 - 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" fHSFX
+				rHSFFn = CompileScript "SACK\Mark.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				EndIf
+				rHSFFn = CompileScript "SACK\Sel.gek"
 				If Eval IsFormValid rHSFFn
 					Call rHSFFn
 				EndIf
@@ -414,7 +446,7 @@ Begin Function {}
 				Sv_Destruct sHSFNm
 			EndIf
 		Else
-			; everything found: the ring and the word go
+			; nothing being searched: the ring and the word go
 			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
 			If fHSFX != 0
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
@@ -423,9 +455,102 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	; ---- keys: 0 take, 1 take all, 2 open, 3 up, 4 down, 5 left, 6 right (the user's own key state, also for the
-	; keys taken from the game). A key acts once, when it goes down. 7 / 8 = mouse wheel up / down, every notch.
-	Let aHSFKeys := Ar_List 0, 0, 0, 200, 208, 203, 205
+	; ---- mouse mode: the cursor over an item selects it; a click on one not found yet searches it, a double click
+	; (two within 400 ms) on a found one takes it
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
+	If fHSFC == 1
+		Let iHSFNew := ToggleHUDCursor
+		If iHSFNew != 1
+			; something switched the cursor off: mouse mode ends
+			rHSFFn = CompileScript "SACK\Mouse.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 0
+			EndIf
+			rHSFFn = CompileScript "SACK\Hint.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 1
+			EndIf
+		Else
+			rHSFFn = CompileScript "SACK\Mouse.gek"
+			Let fHSFMx := GetCursorPos X
+			Let fHSFMy := GetCursorPos Y
+			Let fHSFX := GetNumericIniSetting "iSize H:Display"
+			If fHSFX > 0
+				Let fHSFMx := fHSFMx * 960 / fHSFX
+				Let fHSFMy := fHSFMy * 960 / fHSFX
+			EndIf
+			Let fHSFSx := GetUIFloat "HUDMainMenu/HSF_Root/SACK/x"
+			Let fHSFSy := GetUIFloat "HUDMainMenu/HSF_Root/SACK/y"
+			Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+			Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+			Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+			Let iHSFHov := 0 - 1
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
+			If fHSFCnt > 0 && fHSFX == 0
+				Let iHSFI := fHSFSel
+				Let iHSFPgA := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFI
+				Let iHSFJ := 0
+				While iHSFJ < fHSFCnt && iHSFHov < 0
+					Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFJ
+					If iHSFN == iHSFPgA
+						Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFJ
+						Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFJ
+						Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFJ
+						Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFJ
+						Let fHSFX := fHSFSx + iHSFX * fHSFCs + 1
+						Let fHSFY := fHSFSy + iHSFY * fHSFCs + 1
+						If fHSFMx >= fHSFX && fHSFMx < fHSFX + iHSFW * fHSFCs && fHSFMy >= fHSFY && fHSFMy < fHSFY + iHSFH * fHSFCs
+							Let iHSFHov := iHSFJ
+						EndIf
+					EndIf
+					Let iHSFJ += 1
+				Loop
+			EndIf
+			If iHSFHov >= 0 && iHSFHov != fHSFSel
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" iHSFHov
+				rHSFFn = CompileScript "SACK\Sel.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				EndIf
+			EndIf
+			Let iHSFNow := IsKeyPressed 256 2
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp"
+			If fHSFX != iHSFNow
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp" iHSFNow
+			EndIf
+			If iHSFNow == 1 && fHSFX == 0 && iHSFHov >= 0
+				Let fHSFNow := GetTimePlayed 0
+				Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lc"
+				Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lt"
+				Let fHSFC := fHSFNow - fHSFC
+				Let fHSFDt := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFHov
+				rHSFFn = CompileScript "SACK\Act.gek"
+				If fHSFX == iHSFHov && fHSFC < 400
+					; a double click: take it (a found one)
+					Let fHSFX := 0 - 1
+					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lc" fHSFX
+					If fHSFDt == 1
+						If Eval IsFormValid rHSFFn
+							Call rHSFFn iHSFHov 0
+						EndIf
+					EndIf
+				Else
+					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lc" iHSFHov
+					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lt" fHSFNow
+					If fHSFDt != 1
+						If Eval IsFormValid rHSFFn
+							Call rHSFFn iHSFHov 0
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+
+	; ---- keys: 0 the take key (mouse mode on / off), 1 take all, 2 open, 3 up, 4 down, 5 left, 6 right, 7 Enter
+	; (search / take the selected item) - the user's own key state, also for the keys taken from the game. A key acts
+	; once, when it goes down. 8 / 9 = mouse wheel up / down, every notch.
+	Let aHSFKeys := Ar_List 0, 0, 0, 200, 208, 203, 205, 28
 	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_kt"
 	Let aHSFKeys[0] := fHSFC
 	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ka"
@@ -437,7 +562,7 @@ Begin Function {}
 	Let iHSFAct := 0 - 1
 	Let iHSFBit := 1
 	Let iHSFI := 0
-	While iHSFI < 7
+	While iHSFI < 8
 		Let iHSFKey := aHSFKeys[iHSFI]
 		Let iHSFNow := 0
 		If iHSFKey > 0
@@ -461,9 +586,9 @@ Begin Function {}
 	EndIf
 	If iHSFAct < 0
 		If IsKeyPressed 264 2
-			Let iHSFAct := 7
-		ElseIf IsKeyPressed 265 2
 			Let iHSFAct := 8
+		ElseIf IsKeyPressed 265 2
+			Let iHSFAct := 9
 		EndIf
 	EndIf
 	If iHSFAct < 0
@@ -471,22 +596,63 @@ Begin Function {}
 	EndIf
 
 	; ---- act
-	If iHSFAct == 0 || iHSFAct == 1
-		rHSFFn = CompileScript "SACK\Take.gek"
-		; the take key with Shift held: one of the stack (mode 2), with Ctrl: half of it (3)
-		If iHSFAct == 0
-			If IsKeyPressed 42 2
-				Let iHSFAct := 2
-			ElseIf IsKeyPressed 54 2
-				Let iHSFAct := 2
-			ElseIf IsKeyPressed 29 2
-				Let iHSFAct := 3
-			ElseIf IsKeyPressed 157 2
-				Let iHSFAct := 3
+	If iHSFAct == 0
+		; the take key: mouse mode on (a container not searched yet starts its search: every item shows, not found)
+		; or off again
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
+		rHSFFn = CompileScript "SACK\Mouse.gek"
+		If fHSFC == 1
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 0
 			EndIf
+			Let iHSFI := 1
+		Else
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
+			If fHSFX == 1
+				rHSFT.AuxVarSetFlt "*SACKSt" 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
+				If fHSFLog == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: search of %n started" rHSFT
+				EndIf
+			EndIf
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 1
+			EndIf
+			Let iHSFI := 2
 		EndIf
+		rHSFFn = CompileScript "SACK\Hint.gek"
 		If Eval IsFormValid rHSFFn
-			Call rHSFFn iHSFAct
+			Call rHSFFn iHSFI
+		EndIf
+		Return
+	EndIf
+	If iHSFAct == 1
+		rHSFFn = CompileScript "SACK\Take.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 1
+		EndIf
+		Return
+	EndIf
+	If iHSFAct == 7
+		; Enter: the selected item - search it, or take it (Shift held: one, Ctrl held: half)
+		Let iHSFI := 0
+		If IsKeyPressed 42 2
+			Let iHSFI := 2
+		ElseIf IsKeyPressed 54 2
+			Let iHSFI := 2
+		ElseIf IsKeyPressed 29 2
+			Let iHSFI := 3
+		ElseIf IsKeyPressed 157 2
+			Let iHSFI := 3
+		EndIf
+		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
+		Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+		Let iHSFJ := fHSFSel
+		rHSFFn = CompileScript "SACK\Act.gek"
+		If fHSFX == 0
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn iHSFJ iHSFI
+			EndIf
 		EndIf
 		Return
 	EndIf
@@ -569,9 +735,9 @@ Begin Function {}
 				Let fHSFSel := iHSFJ
 			EndIf
 		EndIf
-	ElseIf iHSFAct == 5 || iHSFAct == 7
+	ElseIf iHSFAct == 5 || iHSFAct == 8
 		Let fHSFSel := fHSFSel - 1
-	ElseIf iHSFAct == 6 || iHSFAct == 8
+	ElseIf iHSFAct == 6 || iHSFAct == 9
 		Let fHSFSel := fHSFSel + 1
 	EndIf
 	If fHSFSel > fHSFCnt - 1

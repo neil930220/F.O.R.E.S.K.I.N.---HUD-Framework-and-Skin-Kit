@@ -30,6 +30,7 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_st" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" 0
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pv" 1
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 1
 	Sv_Destruct sHSFCell

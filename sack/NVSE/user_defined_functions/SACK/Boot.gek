@@ -122,11 +122,11 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl" fHSFV
 	rHSFFn = CompileScript "SACK\Hint.gek"
 	If Eval IsFormValid rHSFFn
-		Call rHSFFn
+		Call rHSFFn 1
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview"
+	Let aHSFParts := Ar_List "Keys", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "Act"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")

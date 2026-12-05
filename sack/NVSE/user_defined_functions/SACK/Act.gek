@@ -1,0 +1,42 @@
+Int iHSFIdx
+Int iHSFMode
+Ref rHSFFn
+Float fHSFF
+Float fHSFV
+
+Begin Function { iHSFIdx, iHSFMode }
+
+	; S.A.C.K.: do the thing for one item of the list (a click, Enter): found -> take it (Take.gek mode iHSFMode:
+	; 0 the stack, 2 one, 3 half); not found -> search it now (_qi; Tick.gek counts its time, the blue ring sits on it).
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+	If iHSFIdx < 0 || iHSFIdx >= fHSFV
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" iHSFIdx
+	Let fHSFF := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFIdx
+	If fHSFF == 1
+		rHSFFn = CompileScript "SACK\Take.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn iHSFMode
+		EndIf
+		Return
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
+	If fHSFV != iHSFIdx
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" iHSFIdx
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" 0
+		Let fHSFV := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ii" fHSFV
+		Let fHSFV := GetTimePlayed 0
+		PlayerRef.AuxVarSetFlt "*SACKTl" fHSFV
+	EndIf
+	rHSFFn = CompileScript "SACK\Mark.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
+	rHSFFn = CompileScript "SACK\Sel.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
+
+End

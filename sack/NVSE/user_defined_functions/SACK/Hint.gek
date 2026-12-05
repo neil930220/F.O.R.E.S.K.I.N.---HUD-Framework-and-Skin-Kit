@@ -1,15 +1,22 @@
-Begin Function {}
+Int iHSFMode
+Int iHSFA
+Int iHSFB
+Int iHSFC
+String_Var sHSFTxt
 
-	; S.A.C.K.: the key line under the grid, from the keys in use.
-	Int iHSFA
-	Int iHSFB
-	Int iHSFC
-	String_Var sHSFTxt
+Begin Function { iHSFMode }
 
+	; S.A.C.K.: the key line under the grid. 0 = not searched yet, 1 = looking at it, 2 = mouse mode.
 	Let iHSFA := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_kt"
 	Let iHSFB := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ka"
 	Let iHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ko"
-	Let sHSFTxt := Sv_Construct "%k  TAKE   SHIFT 1   CTRL HALF      %k  ALL      %k  OPEN" iHSFA iHSFB iHSFC
+	If iHSFMode == 0
+		Let sHSFTxt := Sv_Construct "%k  SEARCH      %k  OPEN" iHSFA iHSFC
+	ElseIf iHSFMode == 2
+		Let sHSFTxt := Sv_Construct "CLICK  SEARCH   DOUBLE CLICK  TAKE   ENTER  BOTH   %k  ALL   %k  DONE" iHSFB iHSFA
+	Else
+		Let sHSFTxt := Sv_Construct "%k  LOOT      %k  ALL      %k  OPEN" iHSFA iHSFB iHSFC
+	EndIf
 	If Eval (Sv_Length sHSFTxt) > 0
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Hint/string" (sHSFTxt)
 	EndIf

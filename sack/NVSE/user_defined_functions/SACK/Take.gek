@@ -28,8 +28,8 @@ Ref rHSFW
 Begin Function { iHSFMode }
 
 	; S.A.C.K.: move things from the container to the player. Mode 0 = the selected stack, 1 = every found stack,
-	; 2 = one of the selected stack, 3 = half of it (rounded up). Only what the search has found (the first _rv
-	; entries of the list) can be taken.
+	; 2 = one of the selected stack, 3 = half of it (rounded up). Only what the search has found (*SACKFd) can be
+	; taken.
 	; JIP RemoveItemTarget moves the things as they are (condition, mods, ownership). From an owned container the
 	; ownership stays on them and the game is told about the theft (Steal.gek), otherwise ownership is cleared. A whole
 	; stack whose base form is in the list more than once goes by its inventory reference instead (TakeIR.gek), so the
@@ -51,7 +51,6 @@ Begin Function { iHSFMode }
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
 	Let fHSFSt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_st"
 	Let fHSFLog := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
-	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let iHSFClr := 1
 	If fHSFSt == 1
 		Let iHSFClr := 0
@@ -61,11 +60,11 @@ Begin Function { iHSFMode }
 	If iHSFMode == 1
 		Let iHSFI := 0
 		Let iHSFEnd := fHSFCnt
-		If iHSFEnd > fHSFRv
-			Let iHSFEnd := fHSFRv
+	Else
+		Let fHSFRv := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFI
+		If fHSFRv != 1
+			Return
 		EndIf
-	ElseIf fHSFSel >= fHSFRv
-		Return
 	EndIf
 	If iHSFI >= iHSFEnd
 		Return
@@ -80,7 +79,11 @@ Begin Function { iHSFMode }
 	EndIf
 	While iHSFI < iHSFEnd
 		Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
-		If Eval IsFormValid rHSFB
+		Let fHSFRv := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFI
+		If fHSFRv != 1
+			Let rHSFB := rHSFP
+		EndIf
+		If Eval (rHSFB != rHSFP) && (IsFormValid rHSFB)
 			Let iHSFStk := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFI
 			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFI
 			Let fHSFDp := PlayerRef.AuxVarGetFlt "*SACKDp" iHSFI
@@ -122,16 +125,6 @@ Begin Function { iHSFMode }
 		Let iHSFI += 1
 	Loop
 	If iHSFTook > 0
-		; the list gets shorter by the stacks that went whole, all of them from the found part
-		Let fHSFSo := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
-		If fHSFSo == 1
-			Let fHSFRv := fHSFRv - iHSFGone
-			If fHSFRv < 0
-				Let fHSFRv := 0
-			EndIf
-			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv" fHSFRv
-			rHSFC.AuxVarSetFlt "*SACKSr" fHSFRv
-		EndIf
 		If fHSFSt == 1
 			Let rHSFFn := CompileScript "SACK\Steal.gek"
 			If Eval IsFormValid rHSFFn
