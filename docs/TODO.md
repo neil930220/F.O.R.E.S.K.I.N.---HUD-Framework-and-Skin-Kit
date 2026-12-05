@@ -1,4 +1,4 @@
-# TODO / status (2026-12-05, release 1.3.0 packaged)
+# TODO / status (2026-12-05, release 1.3.0 uploaded)
 
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
@@ -9,7 +9,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 (= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
 Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
 
-## Release 1.3.0 + S.A.C.K. 1.0 + S.P.E.R.M. 1.0 (packaged 2026-12-05 17:0x, NOT uploaded yet)
+## Release 1.3.0 + S.A.C.K. 1.0 + S.P.E.R.M. 1.0 (packaged 2026-12-05 17:0x, last S.A.C.K. fixes 17:47, UPLOADED by the user - said so 2026-12-05 18:17; S.A.C.K. page ID not recorded yet)
 Branch `chat/release-1.3.0` (worktree FORESKIN-wt/release-1.3.0) = main 63efa36 (detail weapon icons, S.H.A.F.T.
 Smooth addons, S.A.C.K. merged by the user) + version strings 1.3.0 (Boot.gek on chat/sack already; EFT README; editor
 DLL 28ac09393805d704 = the 1.2.0 DLL b040ea52bd1a60db with its one "1.2.0" string patched to "1.3.0" - the editor
