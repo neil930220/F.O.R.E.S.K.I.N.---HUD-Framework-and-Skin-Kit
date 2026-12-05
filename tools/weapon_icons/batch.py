@@ -79,6 +79,18 @@ def load(data, ttw=None):
             for k in a.files: files[k] = a
     return weap, files
 
+def auto_axes(nif, anim, ov):
+    """a weapon that would stand upright with the usual axes (a mod's launcher modelled like a rifle, ...) is laid down
+    on its two longest axes instead; the game's own weapons never stand, so their pictures stay as they are"""
+    if 'axes' in ov or ov.get('melee') or anim in MELEE or anim in (0, 10, 11, 12): return ov   # fists, grenades, mines stand on purpose
+    import numpy as np
+    P3, _ = render.silhouette(nif, axes='thin')
+    ext = P3.max(0) - P3.min(0)
+    i, j = LAUNCHER_AXES.get(anim, [0, 1])
+    if ext[j] <= ext[i] * 1.6: return ov
+    o = [int(k) for k in np.argsort(-ext)]
+    return dict(ov, axes=o[:2])
+
 def make(nif, anim, ov):
     bw = 170 if anim in SMALL else 252
     if (anim in MELEE and 'axes' not in ov) or ov.get('melee'):
@@ -86,6 +98,7 @@ def make(nif, anim, ov):
         P, T = render.melee_pose(P3, T, (bw, 96))
         flip_x = False
     else:
+        ov = auto_axes(nif, anim, ov)
         axes = ov.get('axes', LAUNCHER_AXES.get(anim, [0, 1]))
         P, T = render.silhouette(nif, axes=tuple(axes), angle=ov.get('angle', 0))
         flip_x = True
@@ -96,6 +109,7 @@ def make(nif, anim, ov):
 def make_detail(nif, anim, ov, textures, edid):
     """(Right, Left): the weapon's right side muzzle left, its real left side muzzle right"""
     seed = zlib.crc32(edid.encode())
+    ov = auto_axes(nif, anim, ov)
     return tuple(render3d.make_detail(nif, anim, ov, DETAIL_STYLE, textures, MELEE, LAUNCHER_AXES, SMALL, seed, side)
                  for side in ('right', 'left'))
 

@@ -12,9 +12,12 @@ def default_skip(name, typ):
     return (n in ('projectilenode', 'shellcasingnode', 'scope', '##sightingnode')
             or n.startswith('c_') or (n.startswith('backpack') and typ != 'shape'))
 
+BEAMS = {'laser', 'laserbeam', 'beam', 'laserdot', 'lasersightbeam'}
+
 def keep_shape(path, ntris):
-    """drop marker sticks / boxes: tiny shapes hanging directly off the root and named after it"""
+    """drop marker sticks / boxes: tiny shapes hanging directly off the root and named after it; laser beams (mods)"""
     parts = path.strip('/').split('/')
+    if parts[-1].split(':')[0].lower() in BEAMS: return False
     if len(parts) == 2 and parts[1].split(':')[0] == parts[0] and ntris <= 14:
         return False
     return True

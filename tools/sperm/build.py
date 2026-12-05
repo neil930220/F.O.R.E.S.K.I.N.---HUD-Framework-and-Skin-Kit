@@ -9,9 +9,9 @@ import os, sys, re, shutil, zipfile, glob, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 ITEM = os.path.join(REPO, 'tools', 'item_icons')
-WEAP = next(c for c in [os.path.join(REPO, '..', 'detail-icons', 'tools', 'weapon_icons'), os.path.join(REPO, 'tools', 'weapon_icons')]
+WEAP = next(c for c in [os.path.join(REPO, 'tools', 'weapon_icons'), os.path.join(REPO, '..', 'detail-icons', 'tools', 'weapon_icons')]
             if os.path.isfile(os.path.join(c, 'render3d.py')))
-VERSION = '1.0'
+VERSION = '1.1'
 # built in a new temp folder each time (nothing is deleted - the sandbox this was made in could not delete files)
 DIST = os.path.join(tempfile.mkdtemp(prefix='sperm_'), 'SPERM')
 APP = os.path.join(DIST, 'app')
@@ -42,6 +42,9 @@ def build_app():
         '"""MipTextures from tools/item_icons/local.py"""\nimport render3d\n\n' + cls.rstrip() + '\n')
     shutil.copy(os.path.join(ITEM, 'itemcat.py'), APP)
     shutil.copy(os.path.join(HERE, 'sperm.py'), APP)
+    shutil.copy(os.path.join(HERE, 'weapons.py'), APP)                  # F.O.R.E.S.K.I.N. weapon icons
+    shutil.copy(os.path.join(WEAP, 'batch.py'), os.path.join(APP, 'wbatch.py'))
+    shutil.copy(os.path.join(WEAP, 'overrides.json'), APP)
     print('app written to', APP, sorted(os.listdir(APP)))
 
 def build_all():

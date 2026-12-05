@@ -3,6 +3,13 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+
+## S.P.E.R.M. 1.1 (branch chat/sperm-weapons, 2026-12-05) - packaged, NOT run on Windows, NOT merged
+- Weapon icons (silhouette + detail, both sides) for every weapon of the load order -> MO2 mod "FORESKIN Local Weapon
+  Icons". Ran on the user's profile with the system Python: 781 / 781. Zip: HSF_dev_attic/release/sperm-1.1/SPERM-1.1.zip.
+- Before upload: run SPERM.bat on Windows (or the user's Proton/Wine); GitHub release sperm-v1.1; S.A.C.K. / FORESKIN
+  page texts: mention weapon icons (no S.A.C.K. needed for them). After it: the TTW Weapon Icons file is optional
+  (S.P.E.R.M. makes the same for a TTW player).
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
 README, main.cpp, DLL (its one "1.3.0" string patched again - editor source unchanged), EFT README (needs 1.3.1).

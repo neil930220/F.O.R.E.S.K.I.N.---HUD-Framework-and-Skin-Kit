@@ -86,7 +86,7 @@ def rasterise(shapes, h, u, box_w, box_h, canvas=(252, 96), ss=3, align='right')
             for j in range(3): np.add.at(n, t[:, j], fn)
             n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         nv = np.stack([n @ h, n @ u, n @ c], 1)
-        uv = s['uv'] if s['uv'] is not None else np.zeros((len(v), 2))
+        uv = np.nan_to_num(s['uv'], nan=0.0, posinf=0.0, neginf=0.0) if s['uv'] is not None else np.zeros((len(v), 2))
         e1x, e1y = px[t[:, 1]] - px[t[:, 0]], py[t[:, 1]] - py[t[:, 0]]
         e2x, e2y = px[t[:, 2]] - px[t[:, 0]], py[t[:, 2]] - py[t[:, 0]]
         s['px_area'] = float(np.abs(e1x * e2y - e2x * e1y).sum() / 2)

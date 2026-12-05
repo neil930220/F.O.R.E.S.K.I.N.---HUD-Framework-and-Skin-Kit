@@ -2346,3 +2346,20 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 21:50 A/B TEST (user, fresh save, game restarted): WITHOUT ExecuteScript the safe's OnOpen runs too (OpenedSafe = 1).
   The 21:39 "still 0" was the quest's Current stage, not OpenedSafe - FakeScriptEvent alone was fine all along.
   ExecuteScript taken out again (it would run such scripts twice).
+
+# S.P.E.R.M. 1.1 - weapon icons for the player's load order (chat/sperm-weapons, 2026-12-05)
+- tools/sperm/weapons.py: WEAP of every active plugin (esm.weapons: anim type, non-playable flag), minus the batch
+  EXCLUDE lists; draws Weapon\{Right,Left} (BC2 silhouette) + WeaponDetail\{Right,Left} (bw_ink, BC3) per EditorID
+  into the MO2 mod "FORESKIN Local Weapon Icons" (or Data). Cache _sperm_weapons.json: VERSION | model source + mtime
+  | overrides. --what all|items|weapons. The game's own weapons are drawn too (a replacer's model shows).
+- The user's profile: 781 weapons, all drawn (2 cores: ~0.5 s a weapon, three renders each).
+- Fixes found on mod weapons: uint16 triangle indices overflowed when shapes were joined (numpy 2) -> int64; NaN UVs;
+  laser beam shapes (Laser / LaserBeam / Beam, e.g. Another Millenia's 1911 / Glock: 40 units in front of the gun)
+  shrank the picture -> skipped; a weapon standing upright with the usual axes (height > 1.6 x width; not fists,
+  grenades, mines) is laid on its two longest axes (Another Millenia RPG-7 is modelled along X, not Y like the
+  game's launchers). The game's own pictures do not change (checked: 0 files differ); NVCamera / NVWeapMS22Camera
+  pinned with axes in overrides.json.
+- Known odd one: arcWeapTokarevUnique2 (a long bar). The test output is in HSF_dev_attic/incoming/sperm_weapons_test.
+- build.py: WEAP now prefers the repo's own tools/weapon_icons (it took the old detail-icons worktree first).
+  _dl (embeddable Python 3.12.8, numpy 2.5.5, Pillow 13 wheels) copied from FORESKIN-wt/sack. SPERM-1.1.zip 30.9 MB
+  -> HSF_dev_attic/release/sperm-1.1/. NOT run on Windows.
