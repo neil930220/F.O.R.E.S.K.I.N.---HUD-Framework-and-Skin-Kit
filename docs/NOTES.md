@@ -2419,3 +2419,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   sprint..." top left in that screenshot are other mods.)
 - 23:39 second look (screenshot): layout fixed, only the load bar ran through SERVO OVERLOAD -> SERVO Y=462, HP/AP Y=488,
   panel 300x522. Next before step 5 (fades for boot / shutdown): raise the 96 widget slots, CONDOM's widgets are past 96.
+
+# 2026-12-05 widget slots 96 -> 160 (chat/condom, for FORESKIN 1.4.0)
+- Loader.gek (HSFEd/_w*, HSFReg/_h* _d* _g* declared 0..159, skin limit), Addon.gek, Frame.gek (HideDelay / Changes /
+  fade registries), Channels.xml _HSF+Fade96..159, DLL kMaxWidgets 160 (HSF_EDITOR_VERSION "1.4.0-dev"), built in a cloud
+  shell with editor/setup_toolchain.sh + build.sh -> sha256 08480810daf4c9fa. HSFTyW (per-prompt-type moves) stays 96.
+- DLL deployed by copy to .new + mv (rename), so a running game keeps the old mapped file.
+- UNTESTED in game: look for "HSFEditor 1.4.0-dev loading" in FORESKIN_editor.log, no "more than ... widgets" lines,
+  CONDOM's widgets draggable in the editor (listed under "Addon C.O.N.D.O.M.").
