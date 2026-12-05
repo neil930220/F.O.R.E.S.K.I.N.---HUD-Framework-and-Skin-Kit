@@ -66,10 +66,10 @@ Begin Function { fHSFLog }
 			Let fHSFY := fHSFSy - 21
 			Let iHSFI := 0
 			Let iHSFJ := 0
-			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 20
+			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 18
 				If fHSFMx >= fHSFX && fHSFMx < fHSFX + 100
 					Let iHSFI := 1
-				ElseIf fHSFMx >= fHSFX + 102 && fHSFMx < fHSFX + 122
+				ElseIf fHSFMx >= fHSFX + 102 && fHSFMx < fHSFX + 120
 					Let iHSFJ := 1
 				EndIf
 			EndIf
