@@ -49,6 +49,7 @@ Begin Function {}
 	Array_Var aHSFCt
 	Int iHSFCat
 	Ref rHSFCatFn
+	Ref rHSFShFn
 	Array_Var aHSFWr
 	Array_Var aHSFDr
 	Ref rHSFW
@@ -155,6 +156,7 @@ Begin Function {}
 	Let aHSFCt := Ar_Construct "array"
 	; 0.15: the colour category of a found item's cell (index 4th field, else ItemCat.gek)
 	Let rHSFCatFn := CompileScript "SACK\ItemCat.gek"
+	Let rHSFShFn := CompileScript "SACK\ShortName.gek"
 	Let aHSFWr := Ar_Construct "array"
 	If iHSFCnt > 0
 		If fHSFSk == 1
@@ -709,10 +711,10 @@ Begin Function {}
 			; top right: the start of its name, or ??? while it is not found - then its cells are hatched
 			Let sHSFNm := "???"
 			If iHSFOn == 1
-				Let sHSFNm := Sv_Construct "%n" rHSFB
-				Let iHSFLen := 4 + iHSFW * 6
-				If Eval (Sv_Length sHSFNm) > iHSFLen
-					Let sHSFNm := sHSFNm[0:(iHSFLen - 1)]
+				; 1.0: its short name, inside its own cells (ShortName.gek)
+				Let sHSFNm := ""
+				If Eval IsFormValid rHSFShFn
+					Let sHSFNm := Call rHSFShFn rHSFB iHSFW
 				EndIf
 			Else
 				Let iHSFR := iHSFY
@@ -727,6 +729,10 @@ Begin Function {}
 				Loop
 			EndIf
 			SetUIString (sHSFCell + "/K/string") (sHSFNm)
+			SetUIString (sHSFCell + "/Kd0/string") (sHSFNm)
+			SetUIString (sHSFCell + "/Kd1/string") (sHSFNm)
+			SetUIString (sHSFCell + "/Kd2/string") (sHSFNm)
+			SetUIString (sHSFCell + "/Kd3/string") (sHSFNm)
 			If fHSFLog == 1
 				Let iHSFTy := GetType rHSFB
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack:   item %g at %g,%g (%gx%g) = %g x %n, type %g, condition %g, picture [%z]" iHSFK iHSFX iHSFY iHSFW iHSFH iHSFCnt rHSFB iHSFTy fHSFHp sHSFPic
