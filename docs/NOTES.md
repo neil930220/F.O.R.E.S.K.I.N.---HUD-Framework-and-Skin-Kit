@@ -2360,3 +2360,19 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   InventoryWeight / CarryWeight work), limbs 1.00, SWAY 0.68 mid-turn with the box moved, CLIP 12 RATIO 1.00.
   Not seen yet: OFF counting after taking the armour off, HitPulse, a crippled limb, RadRate above 0.
 - NCR Salvaged Power Armor (FalloutNV.esm 13316A) has no power-armour flag: StIsInPowerArmor stays 0 in it.
+
+# 2026-12-05 C.O.N.D.O.M. step 2 (chat/condom): state layouts [<Widget>@<State>] (FORESKIN 1.4.0)
+- Positions are live traits on each widget's frame tile (Frame.gek): _ax/_ay anchor, _px/_py pivot, _ux/_uy plain X/Y
+  (or formula + _edx/_edy), _lx/_ly = X/Y plain. New: _sx/_sy on EVERY widget, added to x/y (0 = normal place).
+- StateReg.gek (Loader after the skin loop with the skin file; Addon.gek after each addon's widgets with the addon file
+  and scale): GetINISectionNames, sections with "@" -> one tile per moved widget HSF_Root/HSFSt/S<i> (_w "|name",
+  _k, base anchor/pivot _bax.._bpy, per state 1..5 _hj _ajx _ajy _pjx _pjy (-1 keep) _hxj _xj _hyj _yj in HUD units).
+  Tiles, not temp AuxVars (those may be gone after a load; the HUD is built once per session). An addon may move a
+  skin widget (same HSF_Skin namespace); first file to set a widget+state keeps it.
+- StateTick.gek every frame: mask of PA/Aim/Combat/Sneak/Weapon (all 0 while SysIsEditing so drags save the normal
+  X/Y); on change, per widget k = first state on that it has; leaving 0 saves _ax.._py; state: its anchor/pivot or
+  the saved ones, _sx = state X - _ux (plain X) or = state X (formula X, added). Back to 0 restores.
+- v1 keys: Anchor, Pivot, X, Y (plain numbers). Not yet: Size, Enabled, HideOn, editor state drop-down (DLL).
+  State sections are read at the build only: changing them needs a restart (F11 does not re-read them).
+- The editor DLL keeps unknown sections (line-preserving SkinFile), so [X@State] survive an editor save.
+- UNTESTED in game. Test sections in CDMPROBE: [Compass@Aim] bottom centre, [CdmP1@Weapon] X=400, [CdmSway@Sneak] +600.

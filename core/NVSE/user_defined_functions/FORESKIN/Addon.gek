@@ -136,6 +136,11 @@ Begin Function { sHSFAdd }
 				EndIf
 			Loop
 		EndIf
+		; its state layouts ([<Widget>@<State>] - its own widgets or the skin's), at the addon's scale (StateReg.gek)
+		rHSFWidgetFn = CompileScript "FORESKIN\StateReg.gek"
+		If Eval IsFormValid rHSFWidgetFn
+			Call rHSFWidgetFn sHSFFile fHSFScale
+		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFSkinSc
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
 		PrintC "[FORESKIN] addon %z loaded - %g widgets, %g skipped" sHSFAdd iHSFMade iHSFBad

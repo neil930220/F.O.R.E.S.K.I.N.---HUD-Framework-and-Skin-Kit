@@ -143,6 +143,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 	EndIf
 
+	; state layouts (1.4.0): _sx / _sy move the widget while one of its [<name>@<State>] sections is on - StateTick.gek
+	; sets them (0 in its normal place). Every widget has them, so an addon can move a skin widget too.
+	If iHSFOk == 1
+		sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_sx%q/>"
+		sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_sy%q/>"
+	EndIf
+
 	; a widget about the thing under the crosshair (its ShowWhen names a Tgt channel) can sit elsewhere per prompt
 	; type: MoveX.<Type> / MoveY.<Type> (pixels, added to X / Y; a type without one stays at X / Y).
 	; Every type's move is a trait (_t<n>x / _t<n>y, HUD units); StockTick copies the shown type's into _tx / _ty,
@@ -357,7 +364,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 
 		sHSFOut = Sv_Construct "<rect name=%qHSF_%z%q><locus>1</locus><width>%g</width><height>%g</height><depth>%g</depth>" sHSFName fHSFW fHSFH fHSFDepth
-		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly><_edx>0</_edx><_edy>0</_edy>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy
+		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly><_edx>0</_edx><_edy>0</_edy><_sx>0</_sx><_sy>0</_sy>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy
 		sHSFOut += Sv_Construct "<_hb>%g</_hb><_bx>%g</_bx><_by>%g</_by><_bw>%g</_bw><_bh>%g</_bh>" iHSFHasParent fHSFBx fHSFBy fHSFBw fHSFBh
 		If iHSFTw == 1
 			; (Sv_Split, not Ar_List: Ar_List takes 20 values at most; the type list is DxPrompt.gek's)

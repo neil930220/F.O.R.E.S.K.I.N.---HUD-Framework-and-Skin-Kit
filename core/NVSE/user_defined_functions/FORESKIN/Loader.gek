@@ -207,6 +207,28 @@ Begin Function {}
 	EndIf
 	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
 
+	; state layouts (1.4.0): forget the states read before (a second run after a load), then the skin's
+	; [<Widget>@<State>] sections; every addon adds its own after its widgets (Addon.gek). StateReg.gek, StateTick.gek
+	Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n"
+	If iHSFLen > 0
+		Let iHSFOk := 0
+		While iHSFOk < iHSFLen
+			Let iHSFKeep := 1
+			While iHSFKeep < 6
+				SetUIFloat ("HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFOk + "/_h" + $iHSFKeep) 0
+				Let iHSFKeep += 1
+			Loop
+			Let iHSFOk += 1
+		Loop
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_dirty" 1
+	EndIf
+	rHSFWidgetFn = CompileScript "FORESKIN\StateReg.gek"
+	If Eval IsFormValid rHSFWidgetFn
+		Call rHSFWidgetFn sHSFFile fHSFScale
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StateReg.gek did not compile - no state layouts (see nvse.log)"
+	EndIf
+
 	; addons: the widgets of every Data\Config\FORESKIN\Addons\<name>\addon.ini, on top of the skin's (Addons.gek)
 	rHSFWidgetFn = CompileScript "FORESKIN\Addons.gek"
 	If Eval IsFormValid rHSFWidgetFn
@@ -216,6 +238,22 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Addons.gek did not compile - no addons"
 	EndIf
 
+	EndIf
+
+	; state layouts: every frame, whether PowerArmor / Aim / Combat / Sneak / Weapon changed (StateTick.gek)
+	rHSFTickFn = CompileScript "FORESKIN\StateTick.gek"
+	Let fHSFT1 := GetINIFloat "Debug:NoState" "FORESKIN/FORESKIN"
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetGameMainLoopCallback rHSFTickFn 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "state layouts OFF (Debug NoState)"
+		Else
+			SetGameMainLoopCallback rHSFTickFn 1 1 1
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "state layouts: %g widget(s) move with a state" fHSFT1
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StateTick.gek did not compile - state layouts do nothing"
 	EndIf
 
 	Let fHSFT1 := GetINIFloat "General:PeekKey" "FORESKIN/FORESKIN"

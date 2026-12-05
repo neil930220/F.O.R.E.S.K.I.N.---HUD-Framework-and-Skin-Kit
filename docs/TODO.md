@@ -14,6 +14,8 @@ Channels.xml +20. Dev-only test addon CDMPROBE (repo condom_probe/, deployed int
 or CDMPROBE=0 when done). To check: log lines "data part DxSuit/DxBody/DxView started", the readout values,
 Player.GetAV InventoryWeight exists, HasPerk with a ref var, PA training perk 058FDF in TTW too.
 Skin Guide section 12 + Nexus channels article: add the new channels at release.
+Step 2 WRITTEN + DEPLOYED (NOT RUN): state layouts - StateReg.gek, StateTick.gek, Frame/Loader/Addon.gek changes (NOTES).
+Skin Guide: new section for [<Widget>@<State>] at release. Later: Size/Enabled/HideOn keys, editor state drop-down.
 
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
