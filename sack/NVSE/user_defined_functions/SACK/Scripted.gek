@@ -5,9 +5,6 @@ Int iHSFA
 Int iHSFOut
 Int iHSFG
 Int iHSFOp
-Array_Var aHSFM
-Array_Var aHSFE
-String_Var sHSFN
 
 Begin Function { rHSFT }
 
@@ -16,8 +13,8 @@ Begin Function { rHSFT }
 	; scripted container: S.A.C.K. "opens" those itself (Open.gek - their OnActivate block runs, its Activate made
 	; harmless; OnOpen / OnClose are faked). Left to the game:
 	;   OnDestructionStageChange (block 35)
-	;   a message box in OnActivate (block 2) or GameMode (block 0): ShowMessage, MessageBox, MessageBoxEx,
-	;     MessageBoxExAlt - it would need the game's activation
+	;   a message box in OnActivate (block 2) or GameMode (block 0): ShowMessage, MessageBoxEx, MessageBoxExAlt
+	;     - it would need the game's activation
 	;   OnActivate that never calls Activate: the script does something else instead of opening (a vending machine ...)
 	;   GameMode plus an OnActivate that calls Activate and asks who activated it (IsActionRef / GetActionRef)
 	; The answer is kept on the reference for this game session (*SACKGm: 1 the game, 2 the grid), so the scripts are
@@ -40,17 +37,19 @@ Begin Function { rHSFT }
 		Let iHSFA := HasScriptBlock 2 rHSFB
 		Let iHSFG := HasScriptBlock 0 rHSFB
 		If fHSFR == 2 && (iHSFA != 0 || iHSFG != 0)
-			Let aHSFM := Ar_List "ShowMessage", "MessageBox", "MessageBoxEx", "MessageBoxExAlt"
-			ForEach aHSFE <- aHSFM
-				Let sHSFN := aHSFE["value"]
-				Let iHSFOp := GetCommandOpcode $sHSFN
-				If iHSFOp > 0
-					If Eval (HasScriptCommand iHSFOp rHSFT 2) || (HasScriptCommand iHSFOp rHSFT 0)
-						Let fHSFR := 1
-					EndIf
-				EndIf
-			Loop
-			Sv_Destruct sHSFN
+			; literal names: GetCommandOpcode $stringvar did not parse (1.0.1 dev, "Error line 46")
+			Let iHSFOp := GetCommandOpcode "ShowMessage"
+			If Eval (HasScriptCommand iHSFOp rHSFT 2) || (HasScriptCommand iHSFOp rHSFT 0)
+				Let fHSFR := 1
+			EndIf
+			Let iHSFOp := GetCommandOpcode "MessageBoxEx"
+			If Eval (HasScriptCommand iHSFOp rHSFT 2) || (HasScriptCommand iHSFOp rHSFT 0)
+				Let fHSFR := 1
+			EndIf
+			Let iHSFOp := GetCommandOpcode "MessageBoxExAlt"
+			If Eval (HasScriptCommand iHSFOp rHSFT 2) || (HasScriptCommand iHSFOp rHSFT 0)
+				Let fHSFR := 1
+			EndIf
 			Let iHSFOp := GetCommandOpcode "Activate"
 			If fHSFR == 2 && iHSFA != 0
 				If Eval (HasScriptCommand iHSFOp rHSFT 2) == 0
