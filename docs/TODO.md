@@ -3,6 +3,11 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Plate text centred up / down (chat/plate-centre, TESTED OK by the user 2026-12-05 19:20: "ok, it work")
+Text widget key PlateY= (pixels, scaled; minus = plate up). Bender letters sit high in the line, so the plates hung
+under them; EFT skin: PlateY=-3 on all 9 plated texts. Changelog line for the next release: "Fix: EFT prompt texts
+centred in their plates (new Text key PlateY=)."
+
 ## Released
 **1.0.1 is on Nexus** (2026-11-30, uploaded by the user): FORESKIN (mods/100740), EFT skin "F.O.R.E.S.K.I.N. - Escape From Tarkov Hud" (mods/100741), optional file
 "TTW Weapon Icons" on the FORESKIN page. Zips: `HSF_dev_attic/release/1.0.1/`. Built from `chat/release-1.0.1`
