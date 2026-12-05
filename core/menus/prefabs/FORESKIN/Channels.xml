@@ -531,3 +531,8 @@
 <_HSF+DtValue> 0 </_HSF+DtValue>
 <_HSF+Flicker> 0 </_HSF+Flicker>
 <_HSF+Blink> 0 </_HSF+Blink>
+<_HSF+EnemyKillAge> 999 </_HSF+EnemyKillAge>
+<_HSF+EnemyKillX> 0 </_HSF+EnemyKillX>
+<_HSF+EnemyKillY> 0 </_HSF+EnemyKillY>
+<_HSF+EnemyKillDist> 10 </_HSF+EnemyKillDist>
+<_HSF+SkinScale> 1 </_HSF+SkinScale>

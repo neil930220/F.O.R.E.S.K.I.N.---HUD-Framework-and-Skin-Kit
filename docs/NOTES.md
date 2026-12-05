@@ -2445,3 +2445,16 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Pictures: tools/condom/make_tex2.py. CONDOM now ~41 widgets (EFT 78 + SACK 1 = ~120 of 160).
 - 2026-12-06 00:13 user: boot and shutdown animations WORK; he will improve them later (polish pass, not now).
   Not reported yet: hit noise, cracks, low HP edge, ARMOR INTEGRITY CRITICAL, radiation edge.
+
+# 2026-12-06 C.O.N.D.O.M. step 6 (chat/condom): target bracket, kill confirm, ammo (CONDOM 0.3)
+- Core: EnemyB.gek kill confirm - the tracked actor in temp AuxVar *HSFEnmRef (+ *HSFEnmX/Y/D, its last screen place
+  and distance); when it is no longer tracked and GetDead: *HSFKillT = now, EnemyKillX/Y/Dist set, log "enemy: the
+  tracked enemy died". EnemyKillAge = seconds since (999). Loader.gek: SkinScale channel = the skin's 960/BaseHeight.
+- FOUND: pixel channels (EnemyScreenX/Y, TgtScreenX/Y ...) are the SKIN's pixels; an addon formula is multiplied by the
+  ADDON's scale - wrong when the BaseHeights differ (Vanilla 960 vs CONDOM 1440). Addons write
+  X=EnemyScreenX * SkinScale * <addon BaseHeight>/960 (CONDOM: * SkinScale * 1.5). Skin Guide section 15 at release.
+- Bracket: 4 corner Icons (bracket_*.dds 28 px), half width max(20, min(130, 510/d)), height max(60, min(560, 2975/d))
+  (d = EnemyDistance, metres; person 1.75 m, ~1700 px per metre at 1 m on 1440p), top at the point above the head;
+  HP bar under it, "{EnemyDistance} M" beside it. Kill: red corners flashing (Flicker < 2) + TARGET NEUTRALIZED 1.2 s.
+- Ammo: {AmmoClip} right of the crosshair, red at <= 25 % of WpnClipSize, LOW AMMO / RELOAD blink.
+- UNTESTED in game. CONDOM ~55 widgets (EFT 78 + SACK 1 -> ~134 of 160).

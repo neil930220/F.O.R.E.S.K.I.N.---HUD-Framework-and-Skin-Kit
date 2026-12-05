@@ -58,6 +58,9 @@ Begin Function {}
 		Return
 	EndIf
 	Let fHSFScale := 960 / fHSFBase
+	; SkinScale (1.4.0): the skin's scale, for addons that read the pixel channels (EnemyScreenX / Y, TgtScreenX / Y ...):
+	; those are pixels of the skin's BaseHeight, so an addon writes X=EnemyScreenX * SkinScale * <its BaseHeight> / 960
+	SetUIFloat "HUDMainMenu/_HSF+SkinScale" fHSFScale
 
 	; the skin root; _t0.._t63 = the Text widgets with a {Channel} whose strings TextTick keeps up to date (a plain text
 	; takes no slot: nothing in it changes)

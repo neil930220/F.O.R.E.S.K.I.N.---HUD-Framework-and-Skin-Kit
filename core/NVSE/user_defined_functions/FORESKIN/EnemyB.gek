@@ -17,6 +17,9 @@ Begin Function {}
 	Float fHSFUp
 	Int iHSFSeen
 	Int iHSFLen
+	Ref rHSFKill
+	Float fHSFNow
+	Float fHSFKt
 
 	Set fHSFOn to 0
 	Set fHSFCur to 0
@@ -87,6 +90,43 @@ Begin Function {}
 		Set fHSFSz to fHSFSz / 70
 		SetUIFloat "HUDMainMenu/_HSF+EnemyDistance" fHSFSz
 	EndIf
+
+	; ---- kill confirm (1.4.0): the enemy last tracked on the screen died. EnemyKillAge = seconds since (999 = none
+	; yet / long ago), EnemyKillX / Y / Dist = where it was last seen (pixels like EnemyScreenX / Y) and how far.
+	; The tracked actor is kept in the temporary AuxVar *HSFEnmRef (and its place in *HSFEnmX / Y / D) until it dies
+	; or another one is tracked.
+	Let fHSFNow := GetTimePlayed 0
+	If fHSFOn > 0
+		PlayerRef.AuxVarSetRef "*HSFEnmRef" rHSFTarget
+		PlayerRef.AuxVarSetFlt "*HSFEnmX" fHSFSx
+		PlayerRef.AuxVarSetFlt "*HSFEnmY" fHSFSy
+		PlayerRef.AuxVarSetFlt "*HSFEnmD" fHSFSz
+	Else
+		Let rHSFKill := PlayerRef.AuxVarGetRef "*HSFEnmRef"
+		If Eval IsFormValid rHSFKill
+			If rHSFKill.GetDead
+				PlayerRef.AuxVarSetFlt "*HSFKillT" fHSFNow
+				Let fHSFKt := PlayerRef.AuxVarGetFlt "*HSFEnmX"
+				SetUIFloat "HUDMainMenu/_HSF+EnemyKillX" fHSFKt
+				Let fHSFKt := PlayerRef.AuxVarGetFlt "*HSFEnmY"
+				SetUIFloat "HUDMainMenu/_HSF+EnemyKillY" fHSFKt
+				Let fHSFKt := PlayerRef.AuxVarGetFlt "*HSFEnmD"
+				SetUIFloat "HUDMainMenu/_HSF+EnemyKillDist" fHSFKt
+				PlayerRef.AuxVarErase "*HSFEnmRef"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "enemy: the tracked enemy died (kill confirm)"
+			EndIf
+		EndIf
+	EndIf
+	Let fHSFKt := PlayerRef.AuxVarGetFlt "*HSFKillT"
+	If fHSFKt > 0
+		Let fHSFKt := (fHSFNow - fHSFKt) / 1000
+		If fHSFKt < 0 || fHSFKt > 999
+			Let fHSFKt := 999
+		EndIf
+	Else
+		Let fHSFKt := 999
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+EnemyKillAge" fHSFKt
 
 	; editor preview: no enemy - a sample one at the top middle of the screen
 	Let fHSFSz := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
