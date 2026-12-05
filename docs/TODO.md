@@ -3,6 +3,12 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## C.O.N.D.O.M. (power armour HUD add-on) - DESIGN ONLY (chat/condom, 2026-12-05)
+Design doc: docs/CONDOM_DESIGN.md. User chose: Fallout phosphor look (HUD colour), own visor frame only when Helmet
+Overlay.esm is not loaded, v1 = boot sequence + damage noise, defense panel, compass to bottom centre, bracket on the
+enemy under the crosshair. Needs FORESKIN 1.4.0: state override sections ([Compass@PowerArmor]) + core channels
+StPAAge, HitPulse, Limb*, PATrained. Nothing built yet; next: mock-up, then build order step 1.
+
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
 README, main.cpp, DLL (its one "1.3.0" string patched again - editor source unchanged), EFT README (needs 1.3.1).
