@@ -2171,3 +2171,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   *SACKSd GameDaysPassed) after every fill of a started search; an item not in it at the next fill, within 0.042 days
   (1 game hour), is added to the found list ("sack: X was put in - known"). Older snapshot (a container that refilled
   itself after days): the new things have to be searched. Not tested in game yet.
+
+## S.A.C.K. 1.0 fix before upload: loading a save forgot every search (2026-12-05)
+- The container's search state was JIP temporary AuxVars (*SACKSt / *SACKRv / *SACKDn / *SACKFb / *SACKFh): not saved,
+  and cleared when a save loads (user). Now SACKSt / SACKRv / SACKDn / SACKFb / SACKFh, saved in the co-save. The
+  put-in snapshot (*SACKSn / Sc / Sd) and the per-list values on the player stay temporary. Searches made before
+  this change are not carried over. Not tested in game yet.
