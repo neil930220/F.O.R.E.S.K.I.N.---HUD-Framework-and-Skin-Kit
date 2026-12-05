@@ -1,0 +1,24 @@
+Ref rHSFO
+Ref rHSFB
+
+Begin Function {}
+
+	; S.A.C.K. 1.0.1: the container Open.gek opened is left (the grid closes, another container is looked at): an
+	; OnClose block gets a faked OnClose, as Just Assorted Mods' loot menu does (JLMCloseContainerUDF).
+	Let rHSFO := PlayerRef.AuxVarGetRef "*SACKOp"
+	PlayerRef.AuxVarSetRef "*SACKOp" PlayerRef
+	If Eval IsFormValid rHSFO
+	Else
+		Return
+	EndIf
+	If Eval (rHSFO == PlayerRef)
+		Return
+	EndIf
+	Let rHSFB := rHSFO.GetBaseObject
+	If Eval IsScripted rHSFB
+		If Eval HasScriptBlock 32 rHSFB
+			rHSFO.FakeScriptEvent "OnClose" PlayerRef
+		EndIf
+	EndIf
+
+End

@@ -1,11 +1,11 @@
 Begin Function {}
 
 	; S.A.C.K. every frame (game and menu mode). Shows the grid while the crosshair is on a container that is not
-	; locked and has no open / close script (see below), or on a dead body, within reach (the game's prompt is up). While it shows, the take /
+	; locked, or on a dead body, and whose script S.A.C.K. can run itself (Scripted.gek / Open.gek), within reach (the game's prompt is up). While it shows, the take /
 	; take all / open keys and the mouse wheel belong to the grid (Keys.gek) and the game's prompt is hidden.
 	;   wheel or arrow keys: move the selection      take key (Activate): the selected stack
 	;   take all key: everything                     open key: the game's own container menu
-	; Everything else (locked containers, ones with an open / close script, living people, menus, FORESKIN's editor, Just Loot Menu showing)
+	; Everything else (locked containers, scripts only the game's menu can run, living people, menus, FORESKIN's editor, Just Loot Menu showing)
 	; is left to the game.
 	Ref rHSFT
 	Ref rHSFB
@@ -125,23 +125,25 @@ Begin Function {}
 							Let iHSFTy := GetType rHSFB
 							If iHSFTy == 27
 								Let fHSFC := rHSFT.GetLocked
-								; a script that runs when the container is opened, closed or looked through (OnActivate 2, MenuMode 1,
-								; OnOpen 31, OnClose 32 - numbers read from the game's compiled scripts, tools/sack/script_blocks.py)
-								; would not run if S.A.C.K. took the things: those are left to the game's menu. Other scripts are fine.
-								Let fHSFX := 0
-								If Eval IsScripted rHSFB
-									Let fHSFX := HasScriptBlock 2 rHSFB
-									Let fHSFX += HasScriptBlock 1 rHSFB
-									Let fHSFX += HasScriptBlock 31 rHSFB
-									Let fHSFX += HasScriptBlock 32 rHSFB
-								EndIf
-								If fHSFC == 0 && fHSFX == 0
+								If fHSFC == 0
 									Let iHSFOk := 1
 								EndIf
 							ElseIf iHSFTy == 42 || iHSFTy == 43
 								Let fHSFC := rHSFT.GetDead
 								If fHSFC == 1
 									Let iHSFOk := 2
+								EndIf
+							EndIf
+							; a script the game's menu has to run (a message box, no Activate ...): left to the game (Scripted.gek)
+							If iHSFOk > 0
+								If Eval IsScripted rHSFB
+									rHSFFn = CompileScript "SACK\Scripted.gek"
+									If Eval IsFormValid rHSFFn
+										Let fHSFX := Call rHSFFn rHSFT
+										If fHSFX == 1
+											Let iHSFOk := 0
+										EndIf
+									EndIf
 								EndIf
 							EndIf
 						EndIf
@@ -224,6 +226,11 @@ Begin Function {}
 		Let iHSFNew := 1
 	EndIf
 	If iHSFNew == 1
+		; the container opened before is left: its OnClose (Shut.gek)
+		rHSFFn = CompileScript "SACK\Shut.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
 		PlayerRef.AuxVarSetRef "*SACKRef" rHSFT
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
@@ -680,6 +687,11 @@ Begin Function {}
 				Call rHSFFn 1
 			EndIf
 			Let iHSFI := 2
+			; opened now: its OnActivate / OnOpen run (Open.gek)
+			rHSFFn = CompileScript "SACK\Open.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn rHSFT
+			EndIf
 		EndIf
 		rHSFFn = CompileScript "SACK\Hint.gek"
 		If Eval IsFormValid rHSFFn

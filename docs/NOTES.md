@@ -2233,3 +2233,16 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - To check in game: a vendor-script container uses the grid; a grave (GraveContScript) / Nuka machine still gets the
   game's menu; steal one of two stacks of the same weapon (other condition) -> owned (red in Pip-Boy?) and gone from
   the container at once; FORESKIN 1.2 -> the message shows.
+- (later the same evening) Replaced the "OnActivate/MenuMode/OnOpen/OnClose -> game" filter with Just Assorted Mods'
+  way (read from JustAssortedMods.esp SCTX: JLMCrosshairEventHandler, JLMOnKeyEventHandler, JLMCloseContainerUDF):
+  Scripted.gek = JLM's rules (OnDestructionStageChange 35; ShowMessage 0x1059 / MessageBox / MessageBoxEx /
+  MessageBoxExAlt 0x2826 in OnActivate or GameMode; OnActivate without Activate 0x100D; GameMode + OnActivate with
+  Activate and IsActionRef 0x1069 / GetActionRef 0x10CD -> the game's menu), opcodes by GetCommandOpcode, answer
+  cached per ref (*SACKGm), now for bodies too. JLM also checks 0x14DC (not identified; MessageBoxEx by name here)
+  and lets graves through with a shovel (not done: graves show a message -> game).
+  Open.gek: DisableScriptedActivate 1 / Activate PlayerRef 1 / DisableScriptedActivate 0 (JIP swaps the Activate
+  opcode in OnActivate for an empty one), FakeScriptEvent "OnOpen" - once per opening (*SACKOp), at search start,
+  item search (Act) and take (Take). Shut.gek: FakeScriptEvent "OnClose" on Close and on switching containers.
+  Known: F (game menu) after an S.A.C.K. opening runs OnActivate a second time. Tick.gek 20140 / 21000 bytes.
+- To check in game: a grave / Nuka machine -> game menu; a quest box with OnActivate (MS18TheosAmmoBoxScript,
+  vMojaveExpressBox ...) -> grid, and its quest stage moves on the search; no menu pops up; console/log clean.

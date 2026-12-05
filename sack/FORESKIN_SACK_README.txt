@@ -29,9 +29,12 @@ WHAT IT LEAVES TO THE GAME
 --------------------------
 The game's own prompt and menu stay for:
 - locked containers (unlock them first)
-- containers with a script that runs when they are opened or closed (OnActivate, OnOpen, OnClose, MenuMode):
-  quest boxes, traps, vending machines, graves ... S.A.C.K. takes things without opening the container, so that
-  script would not run. Containers with other scripts (vendor chests, respawn checks ...) use the grid.
+- containers and bodies whose script only works through the game's own menu: one that shows a message when it
+  is opened, one that does something else instead of opening (vending machines ...), one that checks who opened
+  it, destructible ones. The rules are the ones of Just Assorted Mods' loot menu.
+  Every other scripted container uses the grid: when you start searching it (or search or take an item) S.A.C.K.
+  opens it the way the game would - its OnActivate script runs (quest stages, traps ...) without the game's menu
+  coming up, and OnOpen / OnClose scripts run when you open and leave it.
 - living people, and everything while a menu is open.
 NOT WORKING? Open the console (~) after loading a save: S.A.C.K. says there why it is off, and so does
 Data\Config\FORESKIN\FORESKIN.log (Mod Organizer: overwrite\config\FORESKIN\). The usual reason: F.O.R.E.S.K.I.N.
@@ -74,8 +77,10 @@ FILES
 
 CHANGES
 -------
-1.0.1 - Containers whose script does not run on opening (vendor chests, respawn checks ...) use the grid now; only
-        OnActivate / OnOpen / OnClose / MenuMode scripts go to the game's menu.
+1.0.1 - Scripted containers and bodies: S.A.C.K. now opens them the way the game does (OnActivate runs without the
+        menu, OnOpen / OnClose are sent), after Just Assorted Mods' loot menu - before, every scripted container
+        went to the game's menu, and a body's OnActivate script did not run at all. Only scripts that need the
+        game's menu (message boxes, no Activate, activator checks, destruction) still get it.
       - Taking one of two stacks of the same weapon or armour (other condition) from an owned container keeps the
         owner on it - it came out clean before - and it is moved at once.
       - On screen (not only in the console) when S.A.C.K. is off: FORESKIN missing or older than 1.3.0, a script

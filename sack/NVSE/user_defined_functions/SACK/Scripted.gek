@@ -1,0 +1,81 @@
+Ref rHSFT
+Ref rHSFB
+Float fHSFR
+Int iHSFA
+Int iHSFOut
+Int iHSFG
+Int iHSFOp
+Array_Var aHSFM
+Array_Var aHSFE
+String_Var sHSFN
+
+Begin Function { rHSFT }
+
+	; S.A.C.K. 1.0.1: is this container or body left to the game's own menu because of its script? 1 = yes, 0 = no.
+	; The rules of Just Assorted Mods' loot menu (JLMCrosshairEventHandler), which takes things from every other
+	; scripted container: S.A.C.K. "opens" those itself (Open.gek - their OnActivate block runs, its Activate made
+	; harmless; OnOpen / OnClose are faked). Left to the game:
+	;   OnDestructionStageChange (block 35)
+	;   a message box in OnActivate (block 2) or GameMode (block 0): ShowMessage, MessageBox, MessageBoxEx,
+	;     MessageBoxExAlt - it would need the game's activation
+	;   OnActivate that never calls Activate: the script does something else instead of opening (a vending machine ...)
+	;   GameMode plus an OnActivate that calls Activate and asks who activated it (IsActionRef / GetActionRef)
+	; The answer is kept on the reference for this game session (*SACKGm: 1 the game, 2 the grid), so the scripts are
+	; read once, not every frame. Block numbers from the game's compiled scripts (tools/sack/script_blocks.py).
+	Let fHSFR := rHSFT.AuxVarGetFlt "*SACKGm"
+	If fHSFR > 0
+		Let iHSFOut := 0
+		If fHSFR == 1
+			Let iHSFOut := 1
+		EndIf
+		SetFunctionValue iHSFOut
+		Return
+	EndIf
+	Let fHSFR := 2
+	Let rHSFB := rHSFT.GetBaseObject
+	If Eval IsScripted rHSFB
+		If Eval HasScriptBlock 35 rHSFB
+			Let fHSFR := 1
+		EndIf
+		Let iHSFA := HasScriptBlock 2 rHSFB
+		Let iHSFG := HasScriptBlock 0 rHSFB
+		If fHSFR == 2 && (iHSFA != 0 || iHSFG != 0)
+			Let aHSFM := Ar_List "ShowMessage", "MessageBox", "MessageBoxEx", "MessageBoxExAlt"
+			ForEach aHSFE <- aHSFM
+				Let sHSFN := aHSFE["value"]
+				Let iHSFOp := GetCommandOpcode $sHSFN
+				If iHSFOp > 0
+					If Eval (HasScriptCommand iHSFOp rHSFT 2) || (HasScriptCommand iHSFOp rHSFT 0)
+						Let fHSFR := 1
+					EndIf
+				EndIf
+			Loop
+			Sv_Destruct sHSFN
+			Let iHSFOp := GetCommandOpcode "Activate"
+			If fHSFR == 2 && iHSFA != 0
+				If Eval (HasScriptCommand iHSFOp rHSFT 2) == 0
+					Let fHSFR := 1
+				ElseIf iHSFG != 0
+					Let iHSFA := GetCommandOpcode "IsActionRef"
+					Let iHSFG := GetCommandOpcode "GetActionRef"
+					If Eval (HasScriptCommand iHSFA rHSFT 2) || (HasScriptCommand iHSFG rHSFT 2)
+						Let fHSFR := 1
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		If fHSFR == 1
+			Let iHSFOp := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
+			If iHSFOp == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: %n has a script the game's menu has to run - left to the game" rHSFT
+			EndIf
+		EndIf
+	EndIf
+	rHSFT.AuxVarSetFlt "*SACKGm" fHSFR
+	Let iHSFOut := 0
+	If fHSFR == 1
+		Let iHSFOut := 1
+	EndIf
+	SetFunctionValue iHSFOut
+
+End

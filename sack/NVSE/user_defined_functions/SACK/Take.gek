@@ -48,6 +48,11 @@ Begin Function { iHSFMode }
 	If fHSFCnt < 1
 		Return
 	EndIf
+	; taking opens the container if nothing else did yet (its OnActivate / OnOpen, Open.gek)
+	Let rHSFFn := CompileScript "SACK\Open.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn rHSFC
+	EndIf
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
 	Let fHSFSt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_st"
 	Let fHSFLog := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"

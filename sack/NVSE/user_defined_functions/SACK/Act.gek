@@ -1,6 +1,7 @@
 Int iHSFIdx
 Int iHSFMode
 Ref rHSFFn
+Ref rHSFC
 Float fHSFF
 Float fHSFV
 
@@ -20,6 +21,12 @@ Begin Function { iHSFIdx, iHSFMode }
 			Call rHSFFn iHSFMode
 		EndIf
 		Return
+	EndIf
+	; searching an item opens the container (its OnActivate / OnOpen, Open.gek)
+	rHSFFn = CompileScript "SACK\Open.gek"
+	If Eval IsFormValid rHSFFn
+		Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
+		Call rHSFFn rHSFC
 	EndIf
 	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
 	If fHSFV != iHSFIdx
