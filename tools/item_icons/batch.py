@@ -184,18 +184,89 @@ def rasterise_fast(shapes, h, u, box_w, box_h, canvas, ss=3):
         merge(pix, z, np.full(len(pix), t), w0[m], w1[m], w2[m])
     return sid.reshape(Hs, Ws), nbuf.reshape(Hs, Ws, 3), uvbuf.reshape(Hs, Ws, 2), ss, zbuf.reshape(Hs, Ws)
 
-def picture(shapes, h, u, sx, sy, cw, ch, textures):
+# S.P.E.R.M. (Static Prop & Equipment Render Module - the user's name for these pictures). STYLE 2 (S.A.C.K. 0.15):
+# darker and more solid than the weapon icons' 'color' shading - less ambient, no albedo boost, crevices darkened from
+# the depth buffer (cheap ambient occlusion), lower exposure, and a soft drop shadow under the item. STYLE 1 = the old
+# look (render3d.shade 'color').
+STYLE = 2
+
+def _box(a, r):
+    import numpy as np
+    if r < 1: return a
+    k = 2 * r + 1
+    p = np.pad(a, r, mode='edge')
+    c = np.pad(np.cumsum(np.cumsum(p, 0), 1), ((1, 0), (1, 0)))
+    return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
+
+def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
+    import numpy as np
+    cov = sid >= 0
+    n = nbuf / np.maximum(np.linalg.norm(nbuf, axis=2, keepdims=True), 1e-9)
+    n[n[..., 2] < 0] *= -1
+    diff = np.clip(n @ render3d.LIGHT, 0, 1); fill = np.clip(n @ render3d.FILL, 0, 1)
+    spec = np.clip(n @ render3d.HALF, 0, 1) ** 24
+    rim = (1 - np.clip(n[..., 2], 0, 1)) ** 3
+    light = 0.16 + 0.84 * diff ** 1.15 + 0.10 * fill
+    H, W = sid.shape
+    albedo = np.full((H, W, 3), 0.6, np.float32)
+    for k, s in enumerate(shapes):
+        m = sid == k
+        if not m.any() or not s['tex']: continue
+        img = textures.get_for(s)
+        if img is None: continue
+        th, tw = img.shape[:2]
+        uv = uvbuf[m]
+        tx = (np.mod(uv[:, 0], 1) * tw).astype(int).clip(0, tw - 1)
+        ty = (np.mod(uv[:, 1], 1) * th).astype(int).clip(0, th - 1)
+        albedo[m] = img[ty, tx]
+    # ambient occlusion from depth: darker where the surface lies deeper than what is around it
+    ao = np.ones((H, W), np.float32)
+    if cov.any():
+        z = np.where(cov, zbuf, np.nan).astype(np.float32)
+        zr = float(np.nanmax(z) - np.nanmin(z)) or 1.0
+        zf = np.where(cov, z, np.nanmin(z))
+        wgt = _box(cov.astype(np.float32), 4 * ss)
+        avg = _box(np.where(cov, zf, 0), 4 * ss) / np.maximum(wgt, 1e-6)
+        occl = np.clip((avg - zf) / (0.06 * zr), 0, 1)
+        ao = 1 - 0.5 * occl
+    col = albedo * (light * ao)[..., None] + (0.22 * spec + 0.05 * rim)[..., None]
+    if cov.any():
+        lum = (col @ np.array([0.30, 0.59, 0.11], np.float32))[cov]
+        hi = max(float(np.percentile(lum, 95)), 0.05)
+        col = col * (0.80 / hi) if hi > 0.80 or hi < 0.5 else col
+        col = 0.04 + 0.96 * np.clip(col, 0, 1)
+    col = np.clip(col, 0, 1) * cov[..., None]
+    def down(a):
+        return a.reshape(H // ss, ss, W // ss, ss, *a.shape[2:]).mean((1, 3))
+    alpha = down(cov.astype(np.float32))
+    rgb = down(col) / np.maximum(alpha[..., None], 1e-6)
+    out = np.dstack([np.clip(rgb, 0, 1), alpha]) * 255
+    return Image.fromarray(out.round().astype(np.uint8), 'RGBA')
+
+def drop_shadow(img, dx=2, dy=3, blur=3, strength=0.55):
+    from PIL import ImageFilter
+    a = img.split()[3].filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * strength))
+    sh = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    sh.paste(Image.new('RGBA', img.size, (0, 0, 0, 255)), (dx, dy), a)
+    sh.alpha_composite(img)
+    return sh
+
+def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     import math
+    style = STYLE if style is None else style
     W, H = cw * PX, ch * PX
-    pad = 5
+    pad = 6 if style >= 2 else 5
     sc = min((W - 2 * pad) / sx, (H - 2 * pad) / sy)
     tw, th = max(4, int(math.ceil(sx * sc))), max(4, int(math.ceil(sy * sc)))
     sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shapes, h, u, tw, th, canvas=(tw, th))
     cut_alpha(shapes, sid, uvbuf, textures)
-    img = render3d.shade(shapes, sid, nbuf, uvbuf, ss, 'color', textures)
+    if style >= 2:
+        img = shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures)
+    else:
+        img = render3d.shade(shapes, sid, nbuf, uvbuf, ss, 'color', textures)
     out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     out.paste(img, ((W - tw) // 2, (H - th) // 2), img)
-    return out
+    return drop_shadow(out) if style >= 2 else out
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
