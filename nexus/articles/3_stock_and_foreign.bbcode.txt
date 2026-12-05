@@ -1,0 +1,147 @@
+=== NEXUS ARTICLE 3 of 5 (FORESKIN page, Articles tab) ===
+Title:    Skin Guide 3 - The game's own HUD parts, and other mods' parts
+Category: Guides (or Tutorials)
+Paste everything below the line into the article body.
+------------------------------------------------------------------------------------------------------------------
+[center][size=5][b]The game's own HUD parts, and other mods' parts[/b][/size]
+[i]Skin Guide, part 3 of 5 - F.O.R.E.S.K.I.N. 1.3.0, skin format 0.9[/i][/center]
+
+[line]
+Some HUD parts are still drawn by the game - the crosshair, the prompt ("E) Take"), messages, the quest text and so on. Other mods add parts of their own. Your skin cannot replace them, but it can [b]restyle, move and hide[/b] them:
+[list]
+[*][b][Stock.*][/b] - the game's own parts
+[*][b][Foreign.<name>][/b] - parts other mods add
+[/list]
+
+[line]
+[size=4][b]The game's own parts - [Stock.*][/b][/size]
+[b]In the editor:[/b] the [b]Stock HUD[/b] page. Its samples can be dragged on the HUD while "Show all widgets while editing" is on.
+
+The sections:
+[code]
+[Stock.Crosshair]   [Stock.Prompt]     [Stock.Messages]   [Stock.Quest]
+[Stock.Subtitles]   [Stock.Hotkeys]    [Stock.Location]   [Stock.HitIndicator]
+[/code]
+Every key is optional - a key you leave out keeps the game's look.
+
+[size=3][b]Keys for every part[/b][/size]
+[list]
+[*][b]Hide=1[/b] - not drawn (it still works)
+[*][b]X=, Y=[/b] - move the whole part, in pixels at BaseHeight. The game still places it; this is added. Not for HitIndicator.
+[*][b]Font=[/b] VUI or 1 to 8 (text parts)
+[*][b]Size=[/b] like a Text widget, or [b]Zoom=[/b] in percent (Crosshair: Zoom only)
+[*][b]Color=[/b] r,g,b or @Palette. Empty = the game's HUD colour; red warnings stay red.
+[*][b]Alpha=[/b] 0 to 255
+[*][b]Shadow=[/b] pixels (text parts)
+[*][b]Icons=0[/b] - no icons (Messages)
+[*][b]Texture=[/b] - the crosshair's own picture (Crosshair; like an Icon widget)
+[/list]
+
+[size=3][b]The prompt, part by part[/b][/size]
+The prompt has several lines, and each can be moved on its own, on top of the prompt's X / Y. In the editor each part has its own sample to drag.
+[list]
+[*][b]KeyX= KeyY=[/b] - the key line:  E) Take, Open, Talk ...
+[*][b]NameX= NameY=[/b] - the name line
+[*][b]InfoX= InfoY=[/b] - the info lines (VAL / WG, lock level, owner ...)
+[*][b]InfoLeftX= InfoLeftY=[/b] and [b]InfoRightX= InfoRightY=[/b] - the info row's two groups, on top of InfoX / InfoY. Left = VAL and its value, right = WG and its value (on water: Rads left, H2O right).
+[*][b]LockX= LockY=[/b] - the lock line ([Locked - Hard] on locked boxes, doors and terminals), on top of InfoX / InfoY. Its sample shows in the editor when the picked type has a lock.
+[/list]
+[b]The separator[/b] - the line between the info values (WG / VAL). It takes the prompt's Color and Alpha and moves with InfoX / InfoY.
+[list]
+[*][b]SepHide=1[/b] - no line
+[*][b]SepAlpha=[/b] 0 to 255, on top of the prompt's Alpha
+[*][b]SepX= SepY=[/b] - move it, on top of InfoX / InfoY
+[*][b]SepTexture=[/b] - your own picture (like an Icon widget), drawn at the game's size (500 x 136)
+[/list]
+The editor's prompt sample is laid out like the real prompt once one has been on screen; until then its info row is an estimate.
+
+[size=3][b]A floating prompt[/b][/size]
+With [b]Float=1[/b] the prompt sits over the thing you look at (just above it) instead of its usual place, and follows it while you move.
+[list]
+[*]X / Y are not used while it floats. The parts' own moves (KeyX ... LockY) still are, and widgets placed with TgtPromptX / TgtPromptY go along.
+[*]When the thing's point is off the screen, the prompt is at its usual place.
+[*]Seen in game only - the editor's sample stays where it is.
+[/list]
+Floating keys:
+[list]
+[*][b]FloatX= FloatY=[/b] - move the prompt from that point (pixels at BaseHeight). At 0 / 0 the bottom of the prompt's box (the row under the info values) is on the point.
+[*][b]FloatEdge=[/b] - the prompt stays this far inside the screen (pixels, 20 when left out)
+[*][b]FloatMax=[/b] - the point stays this close to the crosshair, sideways and up / down (pixels; 0 or left out = no limit). For big things whose point can be far from where you look.
+[*][b]FloatSmooth=[/b] - follow the thing softly: seconds. 0 or left out = glued to it, 0.05 to 0.15 = soft.
+[/list]
+
+[line]
+[size=4][b]A different prompt for each kind of thing - [Stock.Prompt.<Type>][/b][/size]
+Write only the keys that differ; the rest come from [Stock.Prompt]. Every type stands on its own (a Door's keys do not move a LoadDoor).
+
+[b]Types:[/b] Item, Book, Container, Corpse, Door, LoadDoor, Terminal, Person, Merchant, Creature, Water, Furniture, Bed, Workbench, Reloading, Chemistry, Cooking, Activator, Radio, Casino, Other
+Book, Bed, the work benches, radios and casino games are found by English words in the prompt or the name.
+
+[b]Keys a type can have:[/b] X Y KeyX KeyY NameX NameY InfoX InfoY InfoLeftX InfoLeftY InfoRightX InfoRightY SepX SepY LockX LockY Alpha Hide SepAlpha SepHide Float FloatX FloatY
+(Font, size, colour, FloatEdge, FloatMax and FloatSmooth always come from [Stock.Prompt].)
+
+[b]In the editor:[/b] pick the type in the drop-down beside the prompt sample (or on the Stock HUD page). The sample then shows that kind of prompt, and drags and numbers go to its section.
+
+[b]Example[/b] - the door prompt a bit higher, the water prompt hidden:
+[code]
+[Stock.Prompt.Door]
+Y=-120
+
+[Stock.Prompt.Water]
+Hide=1
+[/code]
+[b]Example[/b] - every prompt floats over its thing, except doors; people get theirs a bit higher:
+[code]
+[Stock.Prompt]
+Float=1
+
+[Stock.Prompt.Door]
+Float=0
+
+[Stock.Prompt.LoadDoor]
+Float=0
+
+[Stock.Prompt.Person]
+FloatY=-30
+[/code]
+
+[size=3][b]Your widgets around the prompt[/b][/size]
+Widgets whose ShowWhen names a Tgt channel are [b]not[/b] forced on by "Show all" in the editor. They show when their condition holds for the picked type's sample (a locked door, a box with 3 things, a person ...). Beside the drop-down, [b]Stealing[/b], [b]Too heavy[/b], [b]Empty[/b] and the lock (none, to pick, key only, have the key) change the sample.
+
+Such a widget can sit somewhere else for one prompt type: [b]MoveX.<Type>= / MoveY.<Type>=[/b] (pixels, added to its X / Y; a type without one stays at X / Y). In the editor, drag it with a type picked in the drop-down; with Default picked, a drag changes X / Y for every type.
+[code]
+[TgtOwned]
+Y=TgtPromptY - 100u
+MoveY.Container=-40
+[/code]
+A widget that shows only while stealing (ShowWhen names TgtSteal, like OWNED) has no place of its own on types the game never marks as stealing (Creature, Water, Furniture, Workbench, Reloading, Chemistry, Cooking, Activator, Radio, Casino). The editor greys the Stealing box there and sets no MoveX / MoveY for it.
+
+[b]Note:[/b] a mod that replaces one of these parts (a different prompt, subtitles, notifications, crosshair ...) draws its own instead - then these keys do nothing for it.
+
+[line]
+[size=4][b]Other mods' HUD parts - [Foreign.<name>][/b][/size]
+HUD parts that other mods add (B42 Inspect's ammo / condition text, a mod's own meter ...) can be moved or hidden by your skin. Their mod still draws them and still decides when they show - FORESKIN only moves them.
+
+[b]In the editor:[/b] the [b]Other mods' HUD[/b] page. Add a part, then drag its box on the HUD while the page is open.
+
+One section per part, up to 8:
+[code]
+[Foreign.B42Inspect]
+Path=B42InsText
+X=0
+Y=-40
+[/code]
+[list]
+[*][b]Path=[/b] the tile: its name= in that mod's menu XML (menus\prefabs\..., or the file the mod injects). It is under HUDMainMenu. Use Parent/Child for one inside another, and name:2 for the third tile of that name. No quotes, ; % or |.
+[*][b]X=, Y=[/b] move it (pixels at BaseHeight), added to where its mod puts it. When the mod moves it (another mode, another resolution) it keeps the offset. Plain numbers only.
+[*][b]Hide=1[/b] moves it off the screen. What follows its place (a frame drawn around it ...) goes with it.
+[/list]
+[b]Tips[/b]
+[list]
+[*]Pick the tile that holds the whole part. Tiles placed on their own (not from the one you move) stay where they are.
+[*]A mod that sets the place again every frame wins now and then (the part may flicker). Move it in that mod instead.
+[*]Parts that only exist after their mod made them (B42 Inspect: in the game, not in the main menu) are moved as soon as they appear.
+[*]Not for the game's own parts - those are [Stock.*] (above).
+[/list]
+
+[i]Next: part 4 - Channels.[/i]

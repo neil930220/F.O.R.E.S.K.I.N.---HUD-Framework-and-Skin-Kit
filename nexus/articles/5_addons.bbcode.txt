@@ -1,0 +1,160 @@
+=== NEXUS ARTICLE 5 of 5 (FORESKIN page, Articles tab) ===
+Title:    Skin Guide 5 - Addons, overlay mode, and the script library
+Category: Guides (or Tutorials)
+Paste everything below the line into the article body.
+------------------------------------------------------------------------------------------------------------------
+[center][size=5][b]Addons, overlay mode, and the script library[/b][/size]
+[i]Skin Guide, part 5 of 5 - F.O.R.E.S.K.I.N. 1.3.0, skin format 0.9[/i][/center]
+
+[line]
+A skin draws the whole HUD. An [b]addon[/b] is one piece - a figure, a clock, a meter - that sits on top of [b]whatever skin the player uses[/b]. It is a mod of its own; FORESKIN loads every addon it finds, after the skin.
+Examples: S.H.A.F.T. (the posture figure with helmet and armour condition) is a widget addon. S.A.C.K. (the loot grid) is an addon that draws itself with scripts.
+
+[size=4][b]The files[/b][/size]
+[code]
+Data\Config\FORESKIN\Addons\<YourAddon>\addon.ini     the addon
+Data\Textures\FORESKIN\Addons\<YourAddon>\            its pictures (.dds)
+[/code]
+An addon needs FORESKIN, nothing else. The Permissions for skins hold for addons too - free to make and share.
+
+[line]
+[size=4][b]Writing addon.ini[/b][/size]
+It is written like a skin.ini (parts 1 and 2), with three kinds of sections:
+[list]
+[*][b][Addon][/b] - Name=, Author=, Version=, Api=0.9, BaseHeight=. BaseHeight is the addon's own, so the addon has the same size on every skin.
+[*][b][Palette][/b] - the addon's own colours (see below)
+[*][b]Widgets[/b] - Bar, Pips, Text, Icon and Rect with all their keys (no CompassStrip). Texture= is a file in the addon's texture folder (lib: and game: work too). Parent= is a widget of the same addon, above it in the file.
+[/list]
+[code]
+[Addon]
+Name=My Rad Meter
+Author=Me
+Version=1.0
+Api=0.9
+BaseHeight=1440
+
+[Palette]
+Bone=208,214,220
+Danger=200,60,50
+
+[MyRadText]
+Widget=Text
+Anchor=TopRight
+X=-40
+Y=40
+Text=RAD {RadValue}
+Align=Right
+Color=@Danger if RadStageId >= 2 else @Bone
+ShowWhen=RadValue > 0
+FadeOut=1
+[/code]
+
+[size=4][b]Colours that match the skin[/b][/size]
+@Name is looked up in the [b]player's skin first[/b], then in your addon's [Palette]. So name your colours the way skins do (Bone, Danger, Amber ...): your addon takes the skin's colour where the skin has one, and yours where it does not.
+
+[size=4][b]Rules[/b][/size]
+[list]
+[*][b]Name every section after your addon[/b] - ShaftBody, not Body. A section whose name the skin or an earlier addon already uses is skipped (FORESKIN.log says so).
+[*][b]Widgets and a palette only.[/b] [Stock.*], [Foreign.*] and HideStock belong to the skin.
+[*][b]Fading:[/b] the skin's widgets and the addons' widgets together - at most 96 can fade.
+[/list]
+
+[size=4][b]Addons in the editor[/b][/size]
+An addon's widgets are listed under [b]"Addon <name>"[/b], below the skin's. Drag them and change their keys like any widget. The change is saved in the addon's own addon.ini, so it holds for every skin.
+
+[size=4][b]Switching an addon off, and skins that include one[/b][/size]
+[list]
+[*][b]Players[/b] switch an addon off without uninstalling it in FORESKIN.ini:
+[code]
+[Addons]
+<YourAddon>=0
+[/code]
+[*][b]A skin that has an addon built in[/b] (its own copy of the addon's sections and pictures) says so with [b][Skin] Includes=<YourAddon>[/b]. With that skin the addon is not loaded, so nothing shows twice. The Escape From Tarkov Hud skin does this with S.H.A.F.T.: Includes=SHAFT.
+[/list]
+
+[line]
+[size=4][b]Overlay mode - addons on top of another HUD[/b][/size]
+Normally FORESKIN brings its own HUD file (menus\main\hud_main_menu.xml) and a skin draws the whole HUD.
+When [b]another mod's HUD file wins[/b] instead - a HUD overhaul installed after FORESKIN, or FORESKIN's file hidden so the game's / Vanilla UI Plus's own HUD shows - FORESKIN switches to [b]overlay mode[/b] by itself:
+[list]
+[*]that HUD draws itself
+[*]FORESKIN loads no skin and puts only the installed addons on top of it
+[*]FORESKIN.log says "overlay mode"
+[/list]
+[b]Overlay mode needs UIO[/b] (User Interface Organizer): it carries FORESKIN's channels into the other HUD.
+
+[b]For players - keep your HUD and still use an addon:[/b]
+[list]
+[*]In FORESKIN's installer, pick [b]"Circumcised (addons only - keep your HUD)"[/b]. It leaves FORESKIN's HUD file out.
+[*]Or by hand: let the other mod's hud_main_menu.xml overwrite FORESKIN's (Mod Organizer: put it below FORESKIN in the left list), or hide FORESKIN's.
+[/list]
+[b]What changes in overlay mode[/b]
+[list]
+[*]Addon widgets can be moved in the editor as usual.
+[*]The Skins, Stock HUD and Other mods' HUD pages are not there, and [Stock.*] / HideStock do nothing - the HUD is not FORESKIN's.
+[*]Channels read from the game's own HUD parts (the Tgt* prompt channels, XP*, Rad*, Enemy*, SneakText, AmmoName) may stay empty on a HUD that names those parts differently.
+[*]The others (HP, AP, weapon, ammo, armour, needs, posture, sneak level ...) come from the game itself and work everywhere.
+[/list]
+
+[size=4][b]The "None" skin[/b][/size]
+[b]Skin=None[/b] (FORESKIN.ini, or the editor's Skins page) is the same without another HUD mod: FORESKIN's HUD file with no skin - only the addons, plus the game's prompts, messages and crosshair. For a HUD made of addons only.
+
+[line]
+[size=4][b]The script library (FORESKIN 1.3.0 and later)[/b][/size]
+Most addons are just widgets. An addon that [b]builds its own tiles with NVSE scripts[/b] (like S.A.C.K.) can call these FORESKIN scripts. They live in Data\NVSE\user_defined_functions\FORESKIN\.
+
+[b]How to call one[/b] - compile it, check that it compiled, then Call it:
+[code]
+ref rFn
+string_var sPic
+
+rFn = CompileScript "FORESKIN\LibItemIcon.gek"
+If Eval IsFormValid rFn
+    Let sPic := Call rFn rItem
+Else
+    ; FORESKIN is older than 1.3.0 - tell the player to update it
+EndIf
+[/code]
+They exist from 1.3.0 on. [b]Always check that they compile[/b] before using them, and tell the player to update FORESKIN when they do not.
+
+[size=3][b]Pictures and items[/b][/size]
+[list]
+[*][b]LibItemIcon[/b] { base form } -> a picture path under textures\. The FORESKIN / MUX weapon icon by EditorID, else the Pip-Boy picture, else FORESKIN\Prompt\prompt_item.dds.
+[*][b]LibItemIconAlt[/b] - the same without the Pip-Boy pictures.
+[*][b]LibItemCnd[/b] { reference, base form } -> condition 0..1 of a weapon / armour (an inventory reference works too); -1 when it has none.
+[/list]
+[size=3][b]Sound[/b][/size]
+[list]
+[*][b]LibPickupSound[/b] { base form } - plays the item's pick-up sound.
+[*][b]LibPlayWav[/b] { "fx\mymod\x.wav" } - plays a .wav under sound\ without a plugin file (a copy of a menu sound pointed at the file, made once per game session).
+[/list]
+[size=3][b]Keys[/b][/size]
+[list]
+[*][b]LibKeyGrab[/b] { your tile path, array of DirectX keys, 1 / 0 } - takes keys away from the game (1) or gives them back (0). Only keys nothing else had switched off are given back. Your tile needs the traits _d0 .. _d<n-1> and _kd.
+[/list]
+[size=3][b]Working with the editor and the skin[/b][/size]
+[list]
+[*][b]LibFollow[/b] { your tile path, "SectionName", y offset } -> 1 when the widget is there. Lets FORESKIN's editor move a tile you build yourself:
+[list=1]
+[*]Declare an [b]Icon[/b] in your addon.ini with Color=0,0,0,0 (not seen - the editor picks Icons, not Rects).
+[*]Give your tile x / y that copy me() _px / _py:
+[code]
+<x><copy src="me()" trait="_px"/></x>
+<y><copy src="me()" trait="_py"/></y>
+<_px>0</_px>
+<_py>0</_py>
+[/code]
+[*]Call LibFollow every frame. Your tile goes where the widget is, so dragging the widget in the editor moves your tile.
+[/list]
+S.A.C.K. does it like this:
+[code]
+rFn = CompileScript "FORESKIN\LibFollow.gek"
+If Eval IsFormValid rFn
+    Call rFn "HUDMainMenu/HSF_Root/SACK" "SackFrame" 26
+EndIf
+[/code]
+[*][b]LibPalXml[/b] { "ColourName", "FORESKIN/Addons/<You>/addon", "R,G,B,A" } -> "<red>..<alpha>" for your XML. Looks in the skin's [Palette] first, then your addon's, else uses the default you give.
+[/list]
+
+[line]
+[i]That's the whole guide. Questions and skins you made are welcome in the Posts tab.[/i]
