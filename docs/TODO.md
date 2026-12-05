@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## EFT skin: built-in figure = S.H.A.F.T. Smooth (chat/eft-smooth-figure, 2026-12-05 19:5x, deployed, NOT RUN)
+## EFT skin: built-in figure = S.H.A.F.T. Smooth (chat/eft-smooth-figure, 2026-12-05 19:5x; TESTED OK by the user 20:06 "look good")
 User: pick the 'FORESKIN - SHAFT Smooth (dev)' figure into the EFT skin. eft/textures/.../posture: the 96 Smooth
 pictures (old 9-frame 0..8 overwritten); [Posture*] Size 270x152, Frames 24, Frame = min(PostureAnim,1) * 10 +
 max(PostureAnim - 1,0) * 13; Includes=SHAFT,SHAFT_Smooth. Same edit on the user's dev EFT skin (his X / Y kept).
