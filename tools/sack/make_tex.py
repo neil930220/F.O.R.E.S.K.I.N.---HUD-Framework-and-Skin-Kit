@@ -165,15 +165,15 @@ write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 8, None, 0.6))
 
 # unsearched.dds 768x480: near black, wide soft stripes of low contrast, darker in the middle, no frame at its edge
 W, H = 768, 480
-sp = soft_stripes(W, H, 12, None, 0.9).load()     # 0.14.2: a cell (56 units = 96 px) holds 8 stripes, as hatch.dds
+sp = soft_stripes(W, H, 12, None, 0.9).load()     # a cell (56 units = 96 px) holds 8 stripes, as hatch.dds
 im = Image.new('RGBA', (W, H))
 px = im.load()
+# 0.14.11: the user's two greys, as the cells: light #312f2e, dark stripes #272725 (white tint = as drawn)
+LIGHT, DARK = (49, 47, 46), (39, 39, 37)
 for y in range(H):
     for x in range(W):
-        nx, ny = (x + 0.5) / W * 2 - 1, (y + 0.5) / H * 2 - 1
-        mid = 0.55 + 0.45 * min(1.0, math.hypot(nx, ny) / 1.2)
-        g = int(14 + 13 * sp[x, y] / 255.0 * mid)
-        px[x, y] = (g, g, g, 250)
+        t = sp[x, y] / 255.0
+        px[x, y] = tuple(int(LIGHT[i] + (DARK[i] - LIGHT[i]) * t) for i in range(3)) + (250,)
 save_rgba('unsearched.dds', im)
 
 # tab.dds: no frame lines - a little brighter on the left, fading to the right (TAB_RIGHT at its end)

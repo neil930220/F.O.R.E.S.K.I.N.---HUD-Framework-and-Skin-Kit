@@ -43,8 +43,8 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	Let fHSFG := 0
 	Let rHSFColFn := CompileScript "FORESKIN\LibPalXml.gek"
 	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "16,18,20,235"
-	Let sHSFcUn := Call rHSFColFn "SackUnsearched" "FORESKIN/Addons/SACK/addon" "80,82,84,255"
-	Let sHSFcHa := Call rHSFColFn "SackHatch" "FORESKIN/Addons/SACK/addon" "20,21,22,170"
+	Let sHSFcUn := Call rHSFColFn "SackUnsearched" "FORESKIN/Addons/SACK/addon" "49,47,46,255"
+	Let sHSFcHa := Call rHSFColFn "SackHatch" "FORESKIN/Addons/SACK/addon" "39,39,37,255"
 	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "208,214,220,255"
 	Let sHSFcSv := Call rHSFColFn "SackSelectVeil" "FORESKIN/Addons/SACK/addon" "255,255,255,20"
 	Let sHSFcSe := Call rHSFColFn "SackSelect" "FORESKIN/Addons/SACK/addon" "208,214,220,0"

@@ -2066,3 +2066,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.14.10 (2026-12-05)
 - Stripes: dark and light equally wide. PIL draws a line's width across it, but the period was set along a row
   (sqrt 2 wider), so the dark stripes covered ~70%. soft_stripes now draws 4x and takes width = period/sqrt2/2.
+
+## S.A.C.K. 0.14.11 (2026-12-05)
+- Stripe colours from the user: light #312f2e, dark #272725 - cells (SackUnsearched 49,47,46, SackHatch
+  39,39,37,255) and unsearched.dds (drawn in them, no middle darkening). Same 8 + 8 stripes a cell.
