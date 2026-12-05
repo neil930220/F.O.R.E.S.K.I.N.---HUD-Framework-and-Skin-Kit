@@ -2041,3 +2041,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 
 ## S.A.C.K. 0.14.4 (2026-12-05)
 - SEARCH / X / time one more unit down (-9.5, shadow -8.5). The time shows only while searching (_qs), not after.
+
+## S.A.C.K. 0.14.5 (2026-12-05)
+- The header time counts down (user): what is left of the item being searched / turned up, whole seconds rounded up
+  (_rs). The rummaging sound still steps on the seconds searched (_ss).

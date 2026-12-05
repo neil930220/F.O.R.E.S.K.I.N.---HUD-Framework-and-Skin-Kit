@@ -240,6 +240,7 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
 		Let fHSFNow := 0 - 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ss" fHSFNow
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rs" fHSFNow
 		SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" " "
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Sts/string" " "
 		Let fHSFNow := GetTimePlayed 0
@@ -518,6 +519,13 @@ Begin Function {}
 					Call rHSFFn sHSFNm
 				EndIf
 			EndIf
+		EndIf
+		; the time in the header counts down (0.14.5): what is left of the item being searched / turned up, in whole
+		; seconds rounded up (_rs = the second shown)
+		Let iHSFSec := Floor ((1 - fHSFSp) * fHSFTm / 1000 + 0.999)
+		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rs"
+		If fHSFX != iHSFSec
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rs" iHSFSec
 			Let iHSFMin := Floor (iHSFSec / 60)
 			Let iHSFSec := iHSFSec - iHSFMin * 60
 			If iHSFSec < 10
