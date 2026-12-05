@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 0.11
+S.A.C.K. - Search & Asset Container Kit, 0.14
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -6,18 +6,22 @@ Your S.A.C.K. needs F.O.R.E.S.K.I.N. - without it, it won't work.
 
 A loot grid in the style of Escape from Tarkov. Look at a container or a body and its items show in a grid
 next to the crosshair - no menu, the game keeps running:
-- searching: a container or body you have not searched shows UNSEARCHED. Press the Activate key: the search
-  starts and the mouse cursor comes up (you stand still, the world goes on). Every item shows as a black shape
-  on grey stripes ("???"); click one to search it - a blue ring turns on it until you know what it is. Heavy
-  things are found faster, valuable things slower; Perception and Lockpick (containers) / Survival (bodies)
-  speed it up. A rummaging sound plays while you search. What you found is remembered until the game is closed.
+- searching, as in EFT: a container or body you have not searched shows UNSEARCHED. Press the Activate key: the
+  search starts and the mouse cursor comes up (you stand still, the world goes on). First the search turns up
+  what is in it - SEARCHING and a countdown in the title bar, the red X stops it, SEARCH goes on - then every
+  item shows as a black shape on grey stripes ("???"); click one to search it: a blue ring turns on it until you
+  know what it is. Heavy things are found faster, valuable things slower; Perception and Lockpick (containers) /
+  Survival (bodies) speed it up. A rummaging sound plays while you search. What you found is remembered until
+  the game is closed.
 - take: double click a found item takes the stack; R takes everything found; F opens the game's own menu.
   Keyboard: arrow keys / mouse wheel move the selection, Enter searches or takes it (Shift + Enter one, Ctrl +
-  Enter half). The Activate key again ends mouse mode.
+  Enter half). The Activate key again ends mouse mode, a right click stops the search.
 - killed enemies: the weapon they dropped when they died is in the grid too.
 - every item of the game and its DLC has a full-colour picture made from its own model, and takes as many cells as
   it is big (a stimpak 1x2, a rifle 5x1, armour 3x2 ...). The biggest are placed first; what does not fit goes to
-  the next page. Items of other mods show their Pip-Boy picture in one cell.
+  the next page. Items of other mods show their Pip-Boy picture in one cell - or run tools\item_icons\local.py
+  (Python, see FORESKIN's source) once on your own load order: it draws a picture for every item of every mod
+  you have, into a mod folder of its own.
 - one entry per stack: the same weapon or armour in another condition is its own item with a condition bar.
 - taking from an owned container is stealing, as in the game (the title turns red).
 It is an addon, not a skin: it shows with whatever FORESKIN skin you use, or with another HUD mod (overlay mode).
@@ -39,7 +43,9 @@ Data\Config\FORESKIN\Addons\SACK\addon.ini:
 - place: Anchor, X and Y of [SackFrame] (negative Y = up)
 - size: the width of [SackFrame] (Size=WIDTHxHEIGHT) sets the cell size - width / Cols. Restart the game after
   changing it, or Cols / Rows / Font.
-- colours: [Palette] (Sack...), R,G,B or R,G,B,A. Restart the game after changing them.
+- colours: [Palette] (Sack...), R,G,B or R,G,B,A - the grid lines and border, the stripes, the header, the
+  selection, and how see-through the panel is (the alphas; raise them for a solid panel). Restart the game after
+  changing them.
 - keys, searching, sounds: [SACK] (each key explained in the file)
 Off without uninstalling: in Data\Config\FORESKIN\FORESKIN.ini write
   [Addons]
