@@ -2145,3 +2145,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Each C<k> has IB (SackCell, _kc 0) and IB1..IB8 (SackCat* palette keys), visible by _kc x _rv; Fill sets _kc.
 - items.ini: 633 default, 661 blue, 873 yellow, 186 black, 492 grey, 54 orange, 29 violet, 13 green.
 - NOT tested in game: GetEquipType / GetFlagsLow in ItemCat.gek (only for items without an index entry).
+
+## S.A.C.K. 0.15.1 (2026-12-05)
+- Found items of the default category: their own colour SackCatDefault 60,62,61,200 (#3c3e3d, user); empty cells
+  keep SackCell.
