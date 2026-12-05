@@ -5,6 +5,8 @@ Begin Function {}
 	;   LimbHead LimbTorso LimbLArm LimbRArm LimbLLeg LimbRLeg  0 to 1 (0 = crippled); LimbCrippled = how many are at 0
 	;   HitPulse  jumps up when HP drops (more for a bigger share of max HP, at least 0.25), back to 0 in half a second
 	;   RadRate   rads taken in per second, smoothed (0 while not rising - RadAway does not make it negative)
+;   Flicker   0 1 2 3 0 1 ... a step every 60 ms (for noise flip-books: Frame=Flicker)
+;   Blink     0 / 1, a step every 0.4 s (for warnings: ShowWhen=... & Blink)
 	; Frame time as in DxSuit (AuxVar *HSFBodyT). A gap of more than half a second (a load, a long menu) only takes the
 	; new HP / rads as they are: loading a save with less HP gives no hit pulse.
 	Float fHSFNow
@@ -17,6 +19,7 @@ Begin Function {}
 	Float fHSFP
 	Float fHSFX
 	Float fHSFN
+	Int iHSFT
 
 	Let fHSFNow := GetTimePlayed 0
 	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFBodyT"
@@ -145,5 +148,13 @@ Begin Function {}
 		Let fHSFP := 999
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+RadRate" fHSFP
+
+	; ---- flicker / blink clocks (real time)
+	Let iHSFT := fHSFNow / 60
+	Let iHSFT := iHSFT % 4
+	SetUIFloat "HUDMainMenu/_HSF+Flicker" iHSFT
+	Let iHSFT := fHSFNow / 400
+	Let iHSFT := iHSFT % 2
+	SetUIFloat "HUDMainMenu/_HSF+Blink" iHSFT
 
 End

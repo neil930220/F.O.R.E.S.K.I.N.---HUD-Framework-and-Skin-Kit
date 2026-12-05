@@ -2425,5 +2425,19 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   fade registries), Channels.xml _HSF+Fade96..159, DLL kMaxWidgets 160 (HSF_EDITOR_VERSION "1.4.0-dev"), built in a cloud
   shell with editor/setup_toolchain.sh + build.sh -> sha256 08480810daf4c9fa. HSFTyW (per-prompt-type moves) stays 96.
 - DLL deployed by copy to .new + mv (rename), so a running game keeps the old mapped file.
-- UNTESTED in game: look for "HSFEditor 1.4.0-dev loading" in FORESKIN_editor.log, no "more than ... widgets" lines,
+- 2026-12-05 23:49 user: "look normal". Log: HSFEditor 1.4.0-dev loading, snapshot 112 widgets, no "more than" lines,
+  CONDOM 25 widgets. (Not reported: state layouts after closing the editor.) Was: look for "HSFEditor 1.4.0-dev loading" in FORESKIN_editor.log, no "more than ... widgets" lines,
   CONDOM's widgets draggable in the editor (listed under "Addon C.O.N.D.O.M.").
+
+# 2026-12-05 C.O.N.D.O.M. step 5 (chat/condom): boot, shutdown, hit noise, cracks, warnings (CONDOM 0.2)
+- Core channels (DxBody): Flicker 0..3 (60 ms steps), Blink 0/1 (0.4 s), from GetTimePlayed 0 as Int % n.
+- Boot (StPAAge): CdmBlack full-screen black until 0.35 s, FadeOut 0.5; title from 0.4 s; 5 check lines at 0.5 / 0.8 /
+  1.1 / 1.4 / 1.7 s (DEFENSE OK or red WARN by PATrained), FadeIn 0.12, gone at 5 s with FadeOut 0.8; panel and the
+  no-training line from 1.9 s with FadeIn 0.5; scan lines FadeIn 0.6.
+- Shutdown: CdmCollapse flip-book collapse_0..7 (Frame = StPAOffAge * 20) while !StIsInPowerArmor & StPAOffAge < 0.4.
+- CdmNoise: noise_0..11 (4 frames x 3 strengths), Frame = Flicker + 4 * floor(min(HitPulse, 0.99) * 3), Color HUD,170.
+- CdmCrack: crack_0..2 (cumulative glass cracks), stage by HelmetCndRatio < 0.6 / 0.35 / 0.15, white 140.
+- CdmLowHP: edge.dds red blinking below 25 % HP; CdmCrit "ARMOR INTEGRITY CRITICAL" (armour < 25 %, Blink);
+  CdmRadEdge / 2: edge in HUD colour on Flicker 0 (RadRate > 0.5) and Flicker 2 (> 3). SERVO OVERLOAD blinks.
+- Pictures: tools/condom/make_tex2.py. CONDOM now ~41 widgets (EFT 78 + SACK 1 = ~120 of 160).
+- UNTESTED in game.

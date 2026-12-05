@@ -529,3 +529,5 @@
 <_HSF+WpnClipSize> 0 </_HSF+WpnClipSize>
 <_HSF+AmmoClipRatio> 0 </_HSF+AmmoClipRatio>
 <_HSF+DtValue> 0 </_HSF+DtValue>
+<_HSF+Flicker> 0 </_HSF+Flicker>
+<_HSF+Blink> 0 </_HSF+Blink>
