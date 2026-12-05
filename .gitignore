@@ -7,3 +7,5 @@ __pycache__/
 *.orig
 tools/weapon_icons/_work/
 tools/item_icons/_work/
+tools/sperm/_dl/
+tools/sperm/dist/

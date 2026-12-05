@@ -1,0 +1,292 @@
+r"""S.P.E.R.M. - Static Prop & Equipment Render Module, for S.A.C.K. (an F.O.R.E.S.K.I.N. addon).
+Draws a full-colour picture of every item in YOUR load order - every mod included, as your game shows it - and tells
+S.A.C.K. how many cells each one takes.
+
+  SPERM.bat                      finds Mod Organizer 2 or the game by itself and asks if there is more than one
+  SPERM.bat --mo2 "C:\\MO2"       a Mod Organizer 2 instance folder (where ModOrganizer.ini is) [--profile NAME]
+  SPERM.bat --data "C:\\...\\Data"  a game Data folder (Vortex, a manual install) [--plugins plugins.txt]
+  more: --out FOLDER  --jobs N (default: all cores but one)  --redo (draw everything again)
+
+Output - a mod of its own (MO2: "S.A.C.K. Local Icons" in your mods folder; else straight into Data):
+  config\\FORESKIN\\Addons\\SACK\\items_local.ini   textures\\FORESKIN\\Addons\\SACK\\Local\\*.dds
+It stops and goes on where it stopped: close it whenever you like. Run it again after you add or change mods.
+The pictures are made from your mods' own files: for your own game, do not upload them."""
+import os, sys, re, json, time, zlib, argparse, multiprocessing as mp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+MOD_NAME = 'S.A.C.K. Local Icons'
+REL_INI = os.path.join('config', 'FORESKIN', 'Addons', 'SACK', 'items_local.ini')
+REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
+CACHE = '_sperm_cache.json'
+
+# ---------------------------------------------------------------- finding the game
+def ini_values(path):
+    """[section] key=value of an ini, Qt's @ByteArray(...) and doubled backslashes undone"""
+    out, sec = {}, ''
+    for line in open(path, encoding='utf-8', errors='replace'):
+        line = line.strip()
+        if line.startswith('[') and line.endswith(']'): sec = line[1:-1].lower(); continue
+        if '=' not in line: continue
+        k, v = line.split('=', 1)
+        m = re.match(r'@ByteArray\((.*)\)$', v.strip())
+        v = (m.group(1) if m else v.strip()).replace('\\\\', '\\')
+        out[(sec, k.strip().lower())] = v
+    return out
+
+def local_path(p):
+    """a Windows path from an ini, usable here (Proton / Wine: Z:\\ is the Linux root)"""
+    if os.name != 'nt' and re.match(r'^[A-Za-z]:\\', p):
+        return ('/' + p[3:] if p[0] in 'zZ' else p).replace('\\', '/')
+    return p
+
+def mo2_instance(folder, profile=None):
+    ini = ini_values(os.path.join(folder, 'ModOrganizer.ini'))
+    base = local_path(ini.get(('settings', 'base_directory'), '')) or folder
+    def d(key, default):
+        v = ini.get(('settings', key))
+        return local_path(v.replace('%BASE_DIR%', base)) if v else os.path.join(base, default)
+    game = local_path(ini.get(('general', 'gamepath'), ''))
+    return dict(mode='mo2', folder=folder, game=game, mods=d('mod_directory', 'mods'), profiles=d('profiles_directory', 'profiles'),
+                profile=profile or ini.get(('general', 'selected_profile'), 'Default'))
+
+def find_mo2():
+    seen, found = set(), []
+    starts = [os.getcwd(), HERE]
+    for s in starts:                       # this folder or one above it (unpacked inside the MO2 folder)
+        p = os.path.abspath(s)
+        for _ in range(4):
+            if os.path.isfile(os.path.join(p, 'ModOrganizer.ini')) and p not in seen: seen.add(p); found.append(p)
+            p = os.path.dirname(p)
+    la = os.environ.get('LOCALAPPDATA')
+    if la and os.path.isdir(os.path.join(la, 'ModOrganizer')):    # MO2's global instances
+        for n in sorted(os.listdir(os.path.join(la, 'ModOrganizer'))):
+            p = os.path.join(la, 'ModOrganizer', n)
+            if os.path.isfile(os.path.join(p, 'ModOrganizer.ini')) and p not in seen: seen.add(p); found.append(p)
+    out = []
+    for p in found:
+        try:
+            m = mo2_instance(p)
+            if os.path.isfile(os.path.join(m['game'], 'FalloutNV.exe')) or os.path.isfile(os.path.join(m['game'], 'Data', 'FalloutNV.esm')):
+                out.append(m)
+        except Exception: pass
+    return out
+
+def find_game_data():
+    try:
+        import winreg
+        for k in (r'SOFTWARE\WOW6432Node\Bethesda Softworks\FalloutNV', r'SOFTWARE\Bethesda Softworks\FalloutNV'):
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, k) as h:
+                    p = os.path.join(winreg.QueryValueEx(h, 'Installed Path')[0], 'Data')
+                    if os.path.isfile(os.path.join(p, 'FalloutNV.esm')): return p
+            except OSError: pass
+    except ImportError: pass
+    return None
+
+def data_spec(data, plugins=None):
+    la = os.environ.get('LOCALAPPDATA', '')
+    plugins = plugins or os.path.join(la, 'FalloutNV', 'plugins.txt')
+    docs = os.path.join(os.path.expanduser('~'), 'Documents', 'My Games', 'FalloutNV', 'Fallout.ini')
+    return dict(mode='data', data=data, plugins=plugins, ini=docs)
+
+def choose(a):
+    if a.mo2: return mo2_instance(a.mo2, a.profile)
+    if a.data: return data_spec(a.data, a.plugins)
+    opts = [(m, 'Mod Organizer 2: %s (profile "%s")' % (m['folder'], m['profile'])) for m in find_mo2()]
+    g = find_game_data()
+    if g: opts.append((data_spec(g), 'the game\'s Data folder: %s (Vortex / manual install)' % g))
+    if not opts:
+        sys.exit('No Mod Organizer 2 and no Fallout New Vegas found. Start it with --mo2 "MO2 folder" or --data "Data folder".')
+    if len(opts) == 1:
+        print('Using', opts[0][1]); return opts[0][0]
+    print('Which one?')
+    for i, (_, t) in enumerate(opts, 1): print('  %d  %s' % (i, t))
+    while True:
+        r = input('number: ').strip()
+        if r.isdigit() and 1 <= int(r) <= len(opts): return opts[int(r) - 1][0]
+
+def open_source(spec):
+    import loadorder
+    if spec['mode'] == 'mo2':
+        return _mo2(loadorder, spec)
+    return loadorder.Data(spec['data'], spec['plugins'], loadorder._ini_archives(spec['ini']))
+
+def _mo2(loadorder, spec):
+    """loadorder.MO2 with the profiles / mods folders of the instance (they may be set elsewhere in MO2's settings)"""
+    stock =os.path.join(spec['game'], 'Data')
+    class M(loadorder.MO2):
+        def __init__(self):
+            loadorder.Source.__init__(self)
+            prof = os.path.join(spec['profiles'], spec['profile'])
+            mods = [l.rstrip('\r\n')[1:] for l in open(os.path.join(prof, 'modlist.txt'), encoding='utf-8', errors='replace') if l.startswith('+')]
+            self.mods = mods
+            self.plugins = loadorder._read_plugins(os.path.join(prof, 'plugins.txt'))
+            roots = [stock] + [os.path.join(spec['mods'], m) for m in reversed(mods) if m != MOD_NAME]
+            bsas, over = {}, set()
+            for r in roots:
+                if not os.path.isdir(r): continue
+                self._scan_loose(r)
+                for f in os.listdir(r):
+                    lf = f.lower()
+                    if lf.endswith('.bsa'): bsas[lf] = os.path.join(r, f)
+                    elif lf.endswith('.override'): over.add(lf[:-len('.override')] + '.bsa')
+                    elif lf.endswith(('.esm', '.esp')): self.plugin_paths[lf] = os.path.join(r, f)
+            listed = os.path.join(prof, 'archives.txt')
+            if os.path.isfile(listed):
+                order = [l.strip() for l in open(listed, encoding='utf-8', errors='replace') if l.strip() and not l.startswith('#')]
+            else:
+                order = loadorder._ini_archives(os.path.join(prof, 'fallout.ini'))
+            self._load_archives(bsas, order, over)
+    return M()
+
+def out_folder(spec, a):
+    if a.out: return a.out
+    return os.path.join(spec['mods'], MOD_NAME) if spec['mode'] == 'mo2' else spec['data']
+
+# ---------------------------------------------------------------- the work, in worker processes
+W = {}
+def init(spec):
+    import miptex
+    W['src'] = open_source(spec)
+    W['tex'] = miptex.MipTextures(W['src'])
+
+def measure_one(job):
+    import ibatch
+    from nif import Nif
+    pid, key = job
+    try:
+        _, _, _, sx, sy = ibatch.measure(Nif(W['src'].read(key)))
+        return pid, [float(sx), float(sy)]
+    except Exception as ex:
+        return pid, 'FAIL ' + repr(ex)[:100]
+
+def draw_one(job):
+    import ibatch
+    from nif import Nif
+    pid, key, w, h, path = job
+    try:
+        shapes, hh, uu, sx, sy = ibatch.measure(Nif(W['src'].read(key)))
+        ibatch.picture(shapes, hh, uu, sx, sy, w, h, W['tex']).save(path, pixel_format='DXT5')
+        return pid, None
+    except Exception as ex:
+        return pid, repr(ex)[:120]
+
+def run_pool(fn, jobs, n, spec, label, seconds):
+    t0, done, bad, last = time.time(), 0, [], 0
+    if not jobs: return [], False
+    out = []
+    with mp.Pool(n, initializer=init, initargs=(spec,)) as pool:
+        for r in pool.imap_unordered(fn, jobs, chunksize=4):
+            out.append(r); done += 1
+            if isinstance(r[1], str) and fn is draw_one: bad.append(r)
+            if time.time() - last > 1 or done == len(jobs):
+                last = time.time()
+                el = last - t0
+                eta = el / done * (len(jobs) - done)
+                print('\r  %s: %d of %d  (%d:%02d left)   ' % (label, done, len(jobs), eta // 60, eta % 60), end='', flush=True)
+            if seconds and time.time() - t0 > seconds:
+                pool.terminate(); print(); return out, True
+    print()
+    return out, False
+
+# ---------------------------------------------------------------- main
+def signature(src, key):
+    """where the model comes from - a changed mod makes its picture again"""
+    import loadorder
+    k = loadorder._norm(key)
+    if k in src.over: p = src.over[k].path
+    elif k in src.loose: p = src.loose[k]
+    elif k in src.arch: p = src.arch[k].path
+    else: return ''
+    try: return '%s|%d' % (os.path.basename(p).lower(), int(os.path.getmtime(p)))
+    except OSError: return os.path.basename(p).lower()
+
+def main():
+    ap = argparse.ArgumentParser(description='S.P.E.R.M. - item pictures for S.A.C.K., for your own load order')
+    ap.add_argument('--mo2'); ap.add_argument('--profile'); ap.add_argument('--data'); ap.add_argument('--plugins')
+    ap.add_argument('--game-data', help='MO2: the game\'s own Data folder, if MO2\'s gamePath is not right here')
+    ap.add_argument('--out'); ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument('--redo', action='store_true'); ap.add_argument('--seconds', type=float, default=0, help=argparse.SUPPRESS)
+    ap.add_argument('--limit', type=int, default=0, help=argparse.SUPPRESS)
+    a = ap.parse_args()
+    print('S.P.E.R.M. - Static Prop & Equipment Render Module (S.A.C.K. item pictures)\n')
+    spec = choose(a)
+    if a.game_data: spec['game'] = os.path.dirname(os.path.abspath(a.game_data))
+    t0 = time.time()
+    print('Reading your load order ...')
+    import loadorder, ibatch
+    src = open_source(spec)
+    its = [r for r in loadorder.items(src, log=lambda s: None).values() if r['type'] in ibatch.KINDS and r['name'] and r['edid']]
+    jobs = {}
+    for r in its:
+        m = ibatch.model_of(r)
+        if not m: continue
+        k = ('meshes\\' + m).lower().replace('/', '\\')
+        if k in src: jobs.setdefault('%08x' % zlib.crc32(k.encode()), (k, []))[1].append(r)
+    print('  %d plugins, %d items with a model, %d different models (%.0f s)' % (len(src.plugins), len(its), len(jobs), time.time() - t0))
+    out = out_folder(spec, a)
+    pics_dir = os.path.join(out, REL_PIC)
+    os.makedirs(pics_dir, exist_ok=True)
+    cp = os.path.join(out, CACHE)
+    cache = {} if a.redo or not os.path.isfile(cp) else json.load(open(cp))
+    sig = {p: signature(src, k) for p, (k, _) in jobs.items()}
+    stale = [p for p in cache if p in sig and cache[p].get('sig') != sig[p]]
+    for p in stale:                                   # its model changed: measure and draw again
+        for f in os.listdir(pics_dir):
+            if f.startswith(p): os.remove(os.path.join(pics_dir, f))
+        del cache[p]
+    if a.redo:
+        for f in os.listdir(pics_dir):
+            if f.endswith('.dds'): os.remove(os.path.join(pics_dir, f))
+    # 1. sizes
+    todo = [(p, jobs[p][0]) for p in sorted(jobs) if p not in cache]
+    if a.limit: todo = todo[:a.limit]
+    if todo:
+        print('Measuring %d models ...' % len(todo))
+        res, stopped = run_pool(measure_one, todo, a.jobs, spec, 'measured', a.seconds)
+        for p, v in res: cache[p] = {'size': v, 'sig': sig[p]}
+        json.dump(cache, open(cp, 'w'))
+        if stopped: return
+    # 2. the index
+    pics, lines = {}, []
+    for p, (key, rs) in jobs.items():
+        v = cache.get(p, {}).get('size')
+        if not isinstance(v, list): continue
+        for r in rs:
+            w, h = ibatch.cells(v[0], v[1], r)
+            lines.append((r['edid'], p, w, h)); pics.setdefault(p, set()).add((w, h))
+    first = {p: sorted(s)[0] for p, s in pics.items()}
+    name = lambda p, w, h: p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h)
+    ini = os.path.join(out, REL_INI)
+    os.makedirs(os.path.dirname(ini), exist_ok=True)
+    seen = {}
+    for e, p, w, h in lines: seen[e.lower()] = (e, '%s,%d,%d' % (name(p, w, h), w, h))
+    with open(ini, 'w', newline='\r\n') as f:
+        f.write('; S.A.C.K. pictures for this load order, made by S.P.E.R.M. - from your own game files, do not share.\n[Icon]\n')
+        for e, v in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
+    # 3. the pictures
+    todo = [(p, jobs[p][0], w, h, os.path.join(pics_dir, name(p, w, h) + '.dds'))
+            for p in sorted(pics) for w, h in sorted(pics[p]) if not os.path.isfile(os.path.join(pics_dir, name(p, w, h) + '.dds'))]
+    if a.limit: todo = todo[:a.limit]
+    total = sum(len(s) for s in pics.values())
+    bad = []
+    if todo:
+        print('Drawing %d pictures (%d already there) with %d processes ...' % (len(todo), total - len(todo), a.jobs))
+        res, stopped = run_pool(draw_one, todo, a.jobs, spec, 'drawn', a.seconds)
+        bad = [r for r in res if r[1]]
+        if bad:
+            with open(os.path.join(out, '_sperm_failed.txt'), 'w') as f:
+                for p, e in bad: f.write('%s %s %s\n' % (p, jobs[p][0], e))
+        if stopped: return
+    print('\nDone: %d items, %d pictures%s (%.0f s).' % (len(seen), total - len(bad), (', %d failed - see _sperm_failed.txt' % len(bad)) if bad else '', time.time() - t0))
+    print('Written to:', out)
+    if spec['mode'] == 'mo2':
+        print('In Mod Organizer 2: press F5 (refresh), tick "%s" and place it below S.A.C.K.' % MOD_NAME)
+
+if __name__ == '__main__':
+    mp.freeze_support()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print('\nStopped - run it again to go on.')

@@ -2112,3 +2112,17 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 
 ## S.A.C.K. 0.14.19 (2026-12-05)
 - UNSEARCHED ring 6.5 units up (y = Gh/2 - 12.5): on the 15:15 shot its middle sat ~10 px below the letters'.
+
+## S.P.E.R.M. 1.0 - the player tool (2026-12-05)
+- Static Prop & Equipment Render Module: local.py for players. Not a PyInstaller exe (antivirus false positives on
+  Nexus, user): tools/sperm/build.py packs the official embeddable Python 3.12.8 (signed python.exe) + numpy 2.5.5 +
+  Pillow 13.0.0 (win_amd64 wheels in tools/sperm/_dl, git-ignored) + app\ (the renderer's modules copied from
+  tools/item_icons and detail-icons/tools/weapon_icons, imports patched) + SPERM.bat + README.txt ->
+  tools/sperm/dist/SPERM-1.0.zip (30.9 MB). Plan (user): zip on GitHub Releases, Nexus page links to it.
+- sperm.py: finds MO2 (ModOrganizer.ini in its folder or above, %LOCALAPPDATA%\ModOrganizer\* instances; reads
+  gamePath, selected_profile, mod/profiles directories; Z:\ -> / under Wine) or the game (registry Installed Path +
+  %LOCALAPPDATA%\FalloutNV\plugins.txt), asks when more than one. Output: MO2 mods\"S.A.C.K. Local Icons", else
+  Data. All cores but one (multiprocessing), resumable, _sperm_cache.json keeps sizes + where each model came
+  from (a changed model is drawn again), --redo, _sperm_failed.txt.
+- Tested on Linux with the system Python against the user's MO2: 20 pictures identical to local.py's. NOT tested on
+  Windows / with the embeddable Python yet.
