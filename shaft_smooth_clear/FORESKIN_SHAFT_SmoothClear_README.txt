@@ -1,10 +1,10 @@
-S.H.A.F.T. Smooth Clear, 1.0
+S.H.A.F.T. Smooth Clear, 1.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
 Your S.H.A.F.T. must be covered by F.O.R.E.S.K.I.N. - without it, it won't work.
 
-The S.H.A.F.T. soldier figure (Stance, Helmet & Armor Field Tracker) in 12 frames, drawn in a clear style: the full
+The S.H.A.F.T. soldier figure (Stance, Helmet & Armor Field Tracker) in 24 frames (taken from an animation), drawn in a clear style: the full
 line drawing on a soft dark shadow instead of a silhouette, so it reads on a bright sky as well. S.H.A.F.T. Smooth is
 the same soldier in the Escape from Tarkov look (white outline, dark hatched body).
 - he stands, crouches and goes prone with you, animated in between
@@ -55,7 +55,7 @@ of it. Nothing to order. This needs UIO - User Interface Organizer (most HUD mod
 FILES
 -----
   Data\Config\FORESKIN\Addons\SHAFT_SmoothClear\addon.ini
-  Data\Textures\FORESKIN\Addons\SHAFT_SmoothClear\  (48 pictures: shadow, drawing, helmet, plate carrier x 12 frames)
+  Data\Textures\FORESKIN\Addons\SHAFT_SmoothClear\  (96 pictures: shadow, drawing, helmet, plate carrier x 24 frames)
 
 PERMISSIONS
 -----------

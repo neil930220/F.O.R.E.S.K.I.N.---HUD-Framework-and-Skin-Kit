@@ -2271,3 +2271,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   the UNSEARCHED plate (Fill) and Tick runs one turning-up step on no item: ItemTime's plain time x 0.5 x 3 (1.2 s at
   SearchTime 0.8, then the player's factor), then SACKDn - "EMPTY". The SEARCH button shows for it; the countdown
   no longer goes negative. Fill only sets SACKDn by itself for a container with items. Not tested in game.
+- 2026-12-05 user: the same soldier as a 30-frame animation (anim4.gif, 640 x 360, 100 ms a frame) - "2 versions, EFT
+  style and clear". New tools/shaft/sheet_from_gif.py: frames -> mask sheet (shape = not background with the ink
+  filled in: closing r2 + flood fill from the border - Image.fromarray can be read-only, floodfill then silently does
+  nothing, so .copy() first) + hud_alpha sheet (luma; coloured parts 0.5 x brightness). Used frames 6..29 (0..5 stand
+  almost still) = 24 frames, 6 x 4: 0 stand, 10 crouch (orig 16, last still kneel), 23 prone ->
+  Frame=min(PostureAnim,1) * 10 + max(PostureAnim - 1,0) * 13. SHAFT_Smooth / SHAFT_SmoothClear replaced by these
+  (Version 1.1, 270 x 152, 96 pictures each); the 12-frame zips stay as 1.0 in release/. preview_addon.py GIFs in
+  release/previews/*_24.gif. UNTESTED in game (24 tiles per layer, the formula).
