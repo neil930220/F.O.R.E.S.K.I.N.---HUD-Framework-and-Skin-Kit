@@ -2103,3 +2103,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   starts at -2 (width _tw+2), so the title part ends where the border does (user: it was a little short). Header
   parts 18 high (-21..-3, line at -3, border from -2): tab, slant, block, X 18x18 at _tw+104, time at _tw+128;
   texts one unit up. TickMouse hit test -21..-3, X +102..+120.
+
+## S.A.C.K. 0.14.18 (2026-12-05)
+- The UNSEARCHED plate stays while the search turns things up (Fill: _us also while *SACKRv < count); the items not
+  examined yet show all at once when it is done. Its ring shows only while searching (_us x _qs) and turns with the
+  others (Tick sets Ui/filename). "Started" (*SACKSt) now decides E restarting and the SEARCH button (_sbv), not
+  _us - so E or SEARCH after X goes on instead of starting over.

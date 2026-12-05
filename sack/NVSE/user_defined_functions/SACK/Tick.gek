@@ -345,8 +345,9 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
 		EndIf
 		Let iHSFI := 0
-		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
-		If fHSFX == 0
+		; (0.14.18: the plate stays while turning up, so "started" decides, not _us)
+		Let fHSFX := rHSFT.AuxVarGetFlt "*SACKSt"
+		If fHSFX == 1
 			If fHSFC < fHSFCnt || iHSFMd > 0
 				Let iHSFI := 1
 			EndIf
@@ -503,6 +504,7 @@ Begin Function {}
 				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_%g.dds" iHSFAk
 			EndIf
 			SetUIString "HUDMainMenu/HSF_Root/SACK/Srch/R/filename" (sHSFNm)
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Ui/filename" (sHSFNm)
 			Sv_Destruct sHSFNm
 		EndIf
 		Let iHSFSec := Floor (fHSFSe / 1000)
@@ -636,11 +638,11 @@ Begin Function {}
 			EndIf
 			Let iHSFI := 1
 		Else
-			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
+			Let fHSFX := rHSFT.AuxVarGetFlt "*SACKSt"
 			; the search goes on (or starts) turning up what is in it
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 1
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
-			If fHSFX == 1
+			If fHSFX != 1
 				rHSFT.AuxVarSetFlt "*SACKSt" 1
 				rHSFT.AuxVarSetFlt "*SACKRv" 0
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1

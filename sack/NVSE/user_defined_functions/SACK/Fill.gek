@@ -432,7 +432,6 @@ Begin Function {}
 			Let iHSFUs := 1
 		EndIf
 	EndIf
-	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" iHSFUs
 	; how many have shown up so far (the search turns them up one by one in list order, Tick.gek): *SACKRv on the
 	; container; searching off = all of them. iHSFInc: not all of them up yet.
 	Let iHSFRn := iHSFN
@@ -446,6 +445,12 @@ Begin Function {}
 		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rn" iHSFRn
+	; 0.14.18: the UNSEARCHED plate stays until everything is turned up (its ring turns meanwhile) - then all the items
+	; not examined yet show at once
+	If fHSFSo == 1 && iHSFUs == 0 && iHSFRn < iHSFN
+		Let iHSFUs := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" iHSFUs
 	Let iHSFInc := 0
 	If iHSFRn < iHSFN
 		Let iHSFInc := 1

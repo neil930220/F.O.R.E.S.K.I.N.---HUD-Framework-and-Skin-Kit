@@ -286,7 +286,7 @@ Begin Function {}
 	Let fHSFY := fHSFGh / 2 - 6
 	sHSFXml = Sv_Construct "<image name=%qUi%q><filename>FORESKIN\Addons\SACK\ring_05.dds</filename><systemcolor>0</systemcolor>%z<y>%g</y><width>12</width><height>12</height><zoom>-1</zoom><depth>45</depth>" sHSFcUt fHSFY
 	sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_usw%q/><mul>0.5</mul><add>%g</add></x>" fHSFX
-	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_us%q/></visible></image>"
+	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_us%q/><mul><copy src=%qparent()%q trait=%q_qs%q/></mul></visible></image>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFX := fHSFGw / 2 - 8
 	Let fHSFY := fHSFGh / 2
