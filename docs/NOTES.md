@@ -2038,3 +2038,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.14.3 (2026-12-05)
 - Header texts vertically centred by eye from the 13:49 shot: title centre -8 (zoom 55 sat about 2 units high),
   SEARCH / X / time -10.5, time shadow -9.5. A text box is taller than its letters, so -0.5 x height sits high.
+
+## S.A.C.K. 0.14.4 (2026-12-05)
+- SEARCH / X / time one more unit down (-9.5, shadow -8.5). The time shows only while searching (_qs), not after.

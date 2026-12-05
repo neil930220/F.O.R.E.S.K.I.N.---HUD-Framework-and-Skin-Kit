@@ -233,7 +233,7 @@ Begin Function {}
 	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_qs%q/></visible></image>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<text name=%qSbt%q><string>SEARCH</string><font>%g</font><justify>1</justify>%z<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_tw%q/><add>54</add><add><copy src=%qparent()%q trait=%q_qs%q/><mul>8.5</mul></add></x><depth>34</depth><zoom>40</zoom>" fHSFFont sHSFCol
-	sHSFXml += Sv_Construct "<y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-10.5</add></y><visible><copy src=%qparent()%q trait=%q_so%q/></visible></text>"
+	sHSFXml += Sv_Construct "<y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-9.5</add></y><visible><copy src=%qparent()%q trait=%q_so%q/></visible></text>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<image name=%qCx%q><filename>FORESKIN\Addons\SACK\xbtn.dds</filename><systemcolor>0</systemcolor>%z<x><copy src=%qparent()%q trait=%q_tw%q/><add>104</add></x><y>-21</y><width>20</width><height>20</height><zoom>-1</zoom><depth>32</depth>" sHSFcCx
 	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_qs%q/></visible></image>"
@@ -242,14 +242,14 @@ Begin Function {}
 	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_qs%q/><mul><copy src=%qparent()%q trait=%q_hc%q/></mul></visible></image>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<text name=%qCxt%q><string>X</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha>255</alpha><depth>34</depth><zoom>44</zoom>" fHSFBold
-	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_tw%q/><add>114</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-10.5</add></y><visible><copy src=%qparent()%q trait=%q_qs%q/></visible></text>"
+	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_tw%q/><add>114</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-9.5</add></y><visible><copy src=%qparent()%q trait=%q_qs%q/></visible></text>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	; the time: bold, with a dark copy one unit down-right under it (Tick.gek sets both strings)
 	sHSFXml = Sv_Construct "<text name=%qSts%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>170</alpha><depth>32</depth><zoom>50</zoom>" fHSFBold
-	sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_tw%q/><add>131</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-9.5</add></y><visible><copy src=%qparent()%q trait=%q_so%q/></visible></text>"
+	sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_tw%q/><add>131</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-8.5</add></y><visible><copy src=%qparent()%q trait=%q_qs%q/></visible></text>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<text name=%qSt%q><string> </string><font>%g</font><justify>1</justify>%z<depth>33</depth><zoom>50</zoom>" fHSFBold sHSFCol
-	sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_tw%q/><add>130</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-10.5</add></y><visible><copy src=%qparent()%q trait=%q_so%q/></visible></text>"
+	sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_tw%q/><add>130</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-9.5</add></y><visible><copy src=%qparent()%q trait=%q_qs%q/></visible></text>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFY := fHSFGh + 6
 	sHSFXml = Sv_Construct "<text name=%qNm%q><string>.</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>7</x><y>%g</y><depth>33</depth><zoom>55</zoom></text>" fHSFFont sHSFcTx fHSFY
