@@ -268,6 +268,7 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sbv" fHSFX
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_fd" 0
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Sbt/string" "SEARCH"
 		SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" "0:00"
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Sts/string" "0:00"
@@ -536,151 +537,12 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	; ---- mouse mode: the cursor over an item selects it; a click on one not found yet searches it, a double click
-	; (two within 400 ms) on a found one takes it
+	; ---- mouse mode (TickMouse.gek, 0.13.1)
 	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
 	If fHSFC == 1
-		Let iHSFNew := ToggleHUDCursor
-		If iHSFNew != 1
-			; something switched the cursor off: mouse mode ends
-			rHSFFn = CompileScript "SACK\Mouse.gek"
-			If Eval IsFormValid rHSFFn
-				Call rHSFFn 0
-			EndIf
-			rHSFFn = CompileScript "SACK\Hint.gek"
-			If Eval IsFormValid rHSFFn
-				Call rHSFFn 1
-			EndIf
-		Else
-			rHSFFn = CompileScript "SACK\Mouse.gek"
-			Let fHSFMx := GetCursorPos X
-			Let fHSFMy := GetCursorPos Y
-			Let fHSFX := GetNumericIniSetting "iSize H:Display"
-			If fHSFX > 0
-				Let fHSFMx := fHSFMx * 960 / fHSFX
-				Let fHSFMy := fHSFMy * 960 / fHSFX
-			EndIf
-			Let fHSFSx := GetUIFloat "HUDMainMenu/HSF_Root/SACK/x"
-			Let fHSFSy := GetUIFloat "HUDMainMenu/HSF_Root/SACK/y"
-			Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
-			Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
-			Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
-			; the header buttons: SEARCH (go on turning up) and the red X (stop); a right click stops as well
-			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_bx"
-			Let fHSFX += fHSFSx
-			Let fHSFY := fHSFSy - 24
-			Let iHSFI := 0
-			Let iHSFJ := 0
-			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 21
-				If fHSFMx >= fHSFX && fHSFMx < fHSFX + 100
-					Let iHSFI := 1
-				ElseIf fHSFMx >= fHSFX + 102 && fHSFMx < fHSFX + 123
-					Let iHSFJ := 1
-				EndIf
-			EndIf
-			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_hs"
-			If fHSFC != iHSFI
-				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_hs" iHSFI
-			EndIf
-			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_hc"
-			If fHSFC != iHSFJ
-				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_hc" iHSFJ
-			EndIf
-			Let iHSFNow := IsKeyPressed 256 2
-			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp"
-			Let iHSFN := IsKeyPressed 257 2
-			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mr"
-			If fHSFX != iHSFN
-				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mr" iHSFN
-			EndIf
-			Let fHSFDt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
-			If fHSFDt == 1
-				If (iHSFN == 1 && fHSFX == 0) || (iHSFJ == 1 && iHSFNow == 1 && fHSFC == 0)
-					; stop: nothing searched, nothing turned up
-					Let fHSFX := 0 - 1
-					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" fHSFX
-					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
-					rHSFFn = CompileScript "SACK\Mark.gek"
-					If Eval IsFormValid rHSFFn
-						Call rHSFFn
-					EndIf
-					rHSFFn = CompileScript "SACK\Sel.gek"
-					If Eval IsFormValid rHSFFn
-						Call rHSFFn
-					EndIf
-					If fHSFLog == 1
-						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: search stopped"
-					EndIf
-				EndIf
-			ElseIf iHSFI == 1 && iHSFNow == 1 && fHSFC == 0
-				Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sbv"
-				If fHSFX == 1
-					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 1
-					Let fHSFNow := GetTimePlayed 0
-					PlayerRef.AuxVarSetFlt "*SACKTl" fHSFNow
-				EndIf
-			EndIf
-			Let iHSFHov := 0 - 1
-			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
-			Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rn"
-			If fHSFCnt > 0 && fHSFX == 0
-				Let iHSFI := fHSFSel
-				Let iHSFPgA := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFI
-				Let iHSFJ := 0
-				While iHSFJ < fHSFCnt && iHSFHov < 0
-					Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFJ
-					If iHSFN == iHSFPgA && iHSFJ < fHSFRv
-						Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFJ
-						Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFJ
-						Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFJ
-						Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFJ
-						Let fHSFX := fHSFSx + iHSFX * fHSFCs + 1
-						Let fHSFY := fHSFSy + iHSFY * fHSFCs + 1
-						If fHSFMx >= fHSFX && fHSFMx < fHSFX + iHSFW * fHSFCs && fHSFMy >= fHSFY && fHSFMy < fHSFY + iHSFH * fHSFCs
-							Let iHSFHov := iHSFJ
-						EndIf
-					EndIf
-					Let iHSFJ += 1
-				Loop
-			EndIf
-			If iHSFHov >= 0 && iHSFHov != fHSFSel
-				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" iHSFHov
-				rHSFFn = CompileScript "SACK\Sel.gek"
-				If Eval IsFormValid rHSFFn
-					Call rHSFFn
-				EndIf
-			EndIf
-			Let iHSFNow := IsKeyPressed 256 2
-			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp"
-			If fHSFX != iHSFNow
-				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp" iHSFNow
-			EndIf
-			If iHSFNow == 1 && fHSFX == 0 && iHSFHov >= 0
-				Let fHSFNow := GetTimePlayed 0
-				Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lc"
-				Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lt"
-				Let fHSFC := fHSFNow - fHSFC
-				Let fHSFDt := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFHov
-				rHSFFn = CompileScript "SACK\Act.gek"
-				If fHSFX == iHSFHov && fHSFC < 400
-					; a double click: take it (a found one)
-					Let fHSFX := 0 - 1
-					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lc" fHSFX
-					If fHSFDt == 1
-						If Eval IsFormValid rHSFFn
-							Call rHSFFn iHSFHov 0
-						EndIf
-					EndIf
-				Else
-					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lc" iHSFHov
-					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lt" fHSFNow
-					If fHSFDt != 1
-						If Eval IsFormValid rHSFFn
-							Call rHSFFn iHSFHov 0
-						EndIf
-					EndIf
-				EndIf
-			EndIf
+		rHSFFn = CompileScript "SACK\TickMouse.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn fHSFLog
 		EndIf
 	EndIf
 
@@ -718,6 +580,12 @@ Begin Function {}
 		Let iHSFBit := iHSFBit * 2
 		Let iHSFI += 1
 	Loop
+	; 0.13.1: once per opening, say the frame got past the key loop (the 0.13 hang came right after opening)
+	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_fd"
+	If fHSFC == 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_fd" 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: first frame of the grid ran through"
+	EndIf
 	If fHSFMask != fHSFPrev
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pm" fHSFMask
 	EndIf

@@ -1994,3 +1994,13 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - hatch.dds / hatch_wide.dds stripes flipped to "\" too. Cell colours (SackUnsearched / SackHatch) unchanged.
 - New palette keys SackFooter, SackUnsearchedPlate; SackTab / SackButton / SackCancel defaults changed (they tint
   grey pictures now).
+
+## S.A.C.K. 0.13.1 - second freeze, same pattern (2026-12-05)
+- 0.13 hung right after opening a body (log ends at "fill ..."). 0.12.1 opened fine; the 0.13 Tick changes are small
+  and loop-free, but they pushed Tick.gek from 21.9 to 22.7 KB (without comments and indents) - and the key loop
+  (While iHSFI < 8) runs every frame near its end. Same picture as Build.gek in 0.12 (froze at 26 KB, ran when split).
+- Working theory (not proven): xNVSE mis-jumps a loop in a script past some compiled size. Not a plain offset limit -
+  Build 0.11 ran a loop at 18.7 KB - so the rule is kept simple: gek_lint now fails any script over 21000 bytes
+  without comments and indents (Compass.gek exempt at 22.9 KB: it runs).
+- Tick.gek's mouse block is TickMouse.gek {log}: Tick 18.6 KB, TickMouse 4.6 KB. Tick logs "sack: first frame of the
+  grid ran through" once per opening (_fd).
