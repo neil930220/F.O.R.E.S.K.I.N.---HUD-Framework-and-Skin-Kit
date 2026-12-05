@@ -1,7 +1,8 @@
 """S.A.C.K. short names (EFT's ShortName - FNV has none): a name for the top right of an item's tile that fits inside
 its own cells. Written into the index as [Short] EditorID=<text>; Fill.gek shows it. shortnames.ini [Short]
 (EditorID=text) wins - curated names, the player can change them.
-Fit: the text is drawn with zoom 38 in a tile <cells> x 56 units wide, 5 units free at each side; WIDTH is each
+Fit: the text is drawn with zoom 38 in a tile <cells> x 56 units wide (Build scales the zoom with the cell size, so
+the fit holds for any cell size), 5 units free at each side; WIDTH is each
 cp1252 byte's advance in FORESKIN_Bender.fnt (the same as the game font 3 in a VUI+ setup). Too long after the rules:
 words get shortened, then dropped from the end, then cut with "..." (one character, cp1252 0x85). A 1-cell item
 gets nothing rather than a cut stub."""
@@ -74,17 +75,39 @@ def make(name, kind, cells, override=None):
     t = re.sub(r'\s+', ' ', t).strip()
     if width(t) <= b: return t
     words = t.split(' ')
-    # shorten long words from the last one on: the first 4 letters and a dot
-    for i in range(len(words) - 1, -1, -1):
+    fits = lambda ws: width(' '.join(ws)) <= b
+    # 1. shorten long words to 4 letters + "." from the last one on - the first word stays whole
+    for i in range(len(words) - 1, 0, -1):
         w = words[i]
         if len(w) > 5 and not w.endswith('.') and not re.match(r'^[\d.]+', w):
             words[i] = w[:4] + '.'
-            if width(' '.join(words)) <= b: return ' '.join(words)
-    # drop words from the end (the first one stays)
-    while len(words) > 1 and width(' '.join(words)) > b:
+            if fits(words): return _tidy(words)
+    # 2. drop words from the end (and a connector left at the end: "Rum & Nuka" -> "Rum")
+    while len(words) > 1 and not fits(_tidy_list(words)):
         words.pop()
+    words = _tidy_list(words)
+    # only an abbreviated adjective left ("Pur."): the noun at the end reads better ("Water"), when it fits
+    if len(words) == 1 and words[0].endswith('.') and len(t.split(' ')) > 1:
+        noun = t.split(' ')[-1]
+        if not noun.endswith('.') and noun.lower() not in CONNECT and width(noun) <= b: return noun
+    if fits(words): return ' '.join(words)
+    # 3. the first word shortened too, then cut
+    w = words[0]
+    if len(w) > 5 and not re.match(r'^[\d.]+', w):
+        words[0] = w[:4] + '.'
+        if fits(words): return ' '.join(words)
     t = ' '.join(words)
     return t if width(t) <= b else _cut(t, b, cells)
+
+CONNECT = {'&', 'and', 'of', 'the', '-', '+', 'with', 'a'}
+
+def _tidy_list(words):
+    w = list(words)
+    while len(w) > 1 and w[-1].lower() in CONNECT: w.pop()
+    return w
+
+def _tidy(words):
+    return ' '.join(_tidy_list(words))
 
 def _cut(t, b, cells):
     while t and width(t + ELL) > b:

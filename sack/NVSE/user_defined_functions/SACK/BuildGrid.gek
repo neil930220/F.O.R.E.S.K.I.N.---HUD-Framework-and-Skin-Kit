@@ -10,6 +10,7 @@ Float fHSFDx
 Float fHSFDy
 Float fHSFA
 Float fHSFG
+Float fHSFKz
 Int iHSFI
 Int iHSFJ
 Int iHSFN
@@ -45,6 +46,8 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	EndIf
 	PlayerRef.AuxVarSetFlt "*SACKBldG" 1
 	Let iHSFN := fHSFCols * fHSFRows
+	; 1.0: the short name grows and shrinks with the cells (38 at 56 units) - shortname.py fits names to that
+	Let fHSFKz := 38 * fHSFCs / 56
 	Let fHSFG := 0
 	Let rHSFColFn := CompileScript "FORESKIN\LibPalXml.gek"
 	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "16,18,20,180"
@@ -162,13 +165,13 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_nq%q/></visible></image>"
 		sHSFCol = Sv_Construct "<font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<depth>37</depth><x><copy src=%qparent()%q trait=%q_w%q/><add>-4</add></x>" fHSFFont sHSFcTx
 		sHSFXml += Sv_Construct "<text name=%qN%q><string>1</string>%z<y><copy src=%qparent()%q trait=%q_h%q/><add>-13</add></y><zoom>44</zoom><visible><copy src=%qparent()%q trait=%q_cv%q/><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></text>" sHSFCol
-		sHSFXml += Sv_Construct "<text name=%qK%q><string>???</string>%z<y>2</y><zoom>38</zoom><visible><copy src=%qparent()%q trait=%q_rv%q/></visible></text>" sHSFCol
+		sHSFXml += Sv_Construct "<text name=%qK%q><string>???</string>%z<y>2</y><zoom>%g</zoom><visible><copy src=%qparent()%q trait=%q_rv%q/></visible></text>" sHSFCol fHSFKz
 		; 1.0: a soft dark shadow under the short name - four see-through black copies one unit around it
 		Let iHSFJ := 0
 		While iHSFJ < 4
 			Let fHSFDx := (iHSFJ % 2) * 2 - 4 - 1
 			Let fHSFDy := Floor (iHSFJ / 2) * 2 + 1
-			sHSFXml += Sv_Construct "<text name=%qKd%g%q><string> </string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>150</alpha><depth>36.8</depth><zoom>38</zoom>" iHSFJ fHSFFont
+			sHSFXml += Sv_Construct "<text name=%qKd%g%q><string> </string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>150</alpha><depth>36.8</depth><zoom>%g</zoom>" iHSFJ fHSFFont fHSFKz
 			sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_w%q/><add>%g</add></x><y>%g</y><visible><copy src=%qparent()%q trait=%q_rv%q/></visible></text>" fHSFDx fHSFDy
 			Let iHSFJ += 1
 		Loop

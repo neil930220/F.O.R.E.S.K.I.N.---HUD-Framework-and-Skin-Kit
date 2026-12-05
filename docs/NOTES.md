@@ -2200,3 +2200,13 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   _fnt from Build) or cells under 56 units an index name is cut by letters too.
 - Kd0..Kd3: four black copies (alpha 150) one unit around the short name, under it (depth 36.8).
 - Not tested in game yet.
+
+## S.A.C.K. 1.0: short names with smaller cells (2026-12-05 17:35 shot)
+- The user had resized [SackFrame] to 500 wide: 41-unit cells. ShortName.gek then cut index names by letters (8 at
+  56 units -> 5 at 41) and most 1-cell names vanished. Now the name's zoom follows the cells (38 x cs / 56, K and
+  Kd0..3 in BuildGrid), so the offline fit holds for any cell size; the letter rule is only for fonts other than
+  Bender and for names not in the index (at the 56-unit geometry).
+- shortname.py: the first word stays whole while later ones are shortened; words dropped from the end before the
+  first word is shortened; a connector left at the end goes ("Rum & Nuka" -> "Rum"); a lone abbreviated adjective
+  gives way to the noun ("Pur." -> "Water"). Cherry Bomb -> Cherry, Mole Rat Steak -> Mole Rat, Coffee Mug -> Coffee.
+  shortnames.ini: Rum&Nuka, Victory, Mug. items.ini / items_local.ini [Short] written again.
