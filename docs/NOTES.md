@@ -2375,4 +2375,14 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - v1 keys: Anchor, Pivot, X, Y (plain numbers). Not yet: Size, Enabled, HideOn, editor state drop-down (DLL).
   State sections are read at the build only: changing them needs a restart (F11 does not re-read them).
 - The editor DLL keeps unknown sections (line-preserving SkinFile), so [X@State] survive an editor save.
-- UNTESTED in game. Test sections in CDMPROBE: [Compass@Aim] bottom centre, [CdmP1@Weapon] X=400, [CdmSway@Sneak] +600.
+- 2026-12-05 23:10 TESTED OK by the user ("3 all got it"): [Compass@Aim] (addon moves a skin widget), [CdmP1@Weapon]
+  (plain X replaced), [CdmSway@Sneak] (added to a formula X).
+
+# 2026-12-05 C.O.N.D.O.M. step 3 (chat/condom): addon skeleton + IfMod= / UnlessMod=
+- New widget keys (skin and addon, read at the build in Loader.gek / Addon.gek right after Widget=): UnlessMod=<plugin>
+  (not built when it is loaded), IfMod=<plugin> (only when loaded). Log "[name] not built - UnlessMod=... is loaded".
+- Addon CONDOM (repo condom/, dev mod 'FORESKIN - CONDOM (dev)', needs enabling in MO2): scan lines (Icon 3840x1440
+  centre, Color=HUD,22), visor corners (dark + HUD line, 512 px, UnlessMod=Helmet Overlay.esm - the user HAS Helmet
+  Overlay, so he sees no corners), name plate, [Compass@PowerArmor] bottom centre. ShowWhen=StIsInPowerArmor |
+  StPAOffAge < 0.4. Pictures: tools/condom/make_tex.py (PIL, DXT5).
+- UNTESTED in game.

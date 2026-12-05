@@ -126,6 +126,24 @@ Begin Function {}
 			Let sHSFName := aHSFEntry["value"]
 			Let sHSFType := GetINIString (sHSFName + ":Widget") (sHSFFile)
 			Let iHSFLen := Sv_Length sHSFType
+			; IfMod= / UnlessMod= (1.4.0): built only when that plugin is loaded / is not (e.g. a visor frame that makes
+			; way for Helmet Overlay: UnlessMod=Helmet Overlay.esm)
+			If iHSFLen > 0
+				Let sHSFPre := GetINIString (sHSFName + ":UnlessMod") (sHSFFile)
+				If Eval (Sv_Length sHSFPre) > 0
+					If Eval IsModLoaded (sHSFPre)
+						Let iHSFLen := 0
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] not built - UnlessMod=%z is loaded" sHSFName sHSFPre
+					EndIf
+				EndIf
+				Let sHSFPre := GetINIString (sHSFName + ":IfMod") (sHSFFile)
+				If Eval (Sv_Length sHSFPre) > 0
+					If Eval (IsModLoaded (sHSFPre)) == 0
+						Let iHSFLen := 0
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] not built - IfMod=%z is not loaded" sHSFName sHSFPre
+					EndIf
+				EndIf
+			EndIf
 			If iHSFLen > 0
 				Let iHSFOff := 0
 				Let sHSFPre := GetINIString (sHSFName + ":Enabled") (sHSFFile)

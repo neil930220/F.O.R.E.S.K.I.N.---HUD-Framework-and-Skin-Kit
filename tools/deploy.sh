@@ -38,6 +38,8 @@ sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
 [ -d "$REPO/shaft_operator_smooth" ] && [ -d "$MODS/FORESKIN - SHAFT Operator Smooth (dev)" ] && sync_dir "$REPO/shaft_operator_smooth" "$MODS/FORESKIN - SHAFT Operator Smooth (dev)"
 [ -d "$REPO/shaft_vaultboy" ] && [ -d "$MODS/FORESKIN - SHAFT Vault Boy (dev)" ] && sync_dir "$REPO/shaft_vaultboy" "$MODS/FORESKIN - SHAFT Vault Boy (dev)"
 [ -d "$REPO/shaft_vaultboy_smooth" ] && [ -d "$MODS/FORESKIN - SHAFT Vault Boy Smooth (dev)" ] && sync_dir "$REPO/shaft_vaultboy_smooth" "$MODS/FORESKIN - SHAFT Vault Boy Smooth (dev)"
+# the C.O.N.D.O.M. addon (power armour HUD), a mod of its own like S.H.A.F.T.
+[ -d "$REPO/condom" ] && [ -d "$MODS/FORESKIN - CONDOM (dev)" ] && sync_dir "$REPO/condom" "$MODS/FORESKIN - CONDOM (dev)"
 [ -d "$REPO/shaft_smooth" ] && [ -d "$MODS/FORESKIN - SHAFT Smooth (dev)" ] && sync_dir "$REPO/shaft_smooth" "$MODS/FORESKIN - SHAFT Smooth (dev)"
 [ -d "$REPO/shaft_smooth_clear" ] && [ -d "$MODS/FORESKIN - SHAFT Smooth Clear (dev)" ] && sync_dir "$REPO/shaft_smooth_clear" "$MODS/FORESKIN - SHAFT Smooth Clear (dev)"
 [ -d "$REPO/shaft_operator_smooth_classic" ] && [ -d "$MODS/FORESKIN - SHAFT Operator Smooth Classic (dev)" ] && sync_dir "$REPO/shaft_operator_smooth_classic" "$MODS/FORESKIN - SHAFT Operator Smooth Classic (dev)"
