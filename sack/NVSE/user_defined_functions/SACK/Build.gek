@@ -150,7 +150,7 @@ Begin Function {}
 	Let sHSFcHl := Call rHSFColFn "SackHeaderLine" "FORESKIN/Addons/SACK/addon" "150,156,162,80"
 	Let sHSFcUt := Call rHSFColFn "SackUnsearchedText" "FORESKIN/Addons/SACK/addon" "200,204,208,215"
 	Let sHSFcHf := Call rHSFColFn "SackHalo" "FORESKIN/Addons/SACK/addon" "255,255,255,255"
-	Let sHSFcFt := Call rHSFColFn "SackFooter" "FORESKIN/Addons/SACK/addon" "12,13,14,0"
+	Let sHSFcFt := Call rHSFColFn "SackFooter" "FORESKIN/Addons/SACK/addon" "20,21,22,205"
 	Let sHSFcUp := Call rHSFColFn "SackUnsearchedPlate" "FORESKIN/Addons/SACK/addon" "255,255,255,255"
 	Let sHSFcSt := Call rHSFColFn "SackStrip" "FORESKIN/Addons/SACK/addon" "12,13,14,235"
 	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "208,214,220,255"
@@ -192,7 +192,8 @@ Begin Function {}
 	; 0.14.8: the outer border round the grid only (0.14.9, user), 1 unit, SackBorder (#484846, user); under
 	; it a soft dark fog all round (halo.dds, 14 units out)
 	Let fHSFX := fHSFGw + 28
-	Let fHSFY := fHSFGh + 49
+	; (0.15.2: down over the footer strip too)
+	Let fHSFY := fHSFGh + 101
 	sHSFXml = Sv_Construct "<image name=%qHalo%q><filename>FORESKIN\Addons\SACK\halo.dds</filename><systemcolor>0</systemcolor>%z<x>-14</x><y>-35</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>29</depth></image>" sHSFcHf fHSFX fHSFY
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	; 0.14.17: 2 units (user); the header strip, its line and the tab start 2 units further left and the strip is as

@@ -2149,3 +2149,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.15.1 (2026-12-05)
 - Found items of the default category: their own colour SackCatDefault 60,62,61,200 (#3c3e3d, user); empty cells
   keep SackCell.
+
+## S.A.C.K. 0.15.2 (2026-12-05)
+- Selection: the veil (Sel/V) moved under the picture (depth 34.5, over the cell colour, under shadows 35 / picture
+  36) and brighter (SackSelectVeil 255,255,255,60) - it was hard to see (user).
+- Footer strip back: SackFooter 20,21,22,205; the halo reaches down over it (Gh+101) - the texts sat bare on the
+  game (user: unreadable over bright ground).
+- Condition bar, one rule: under 30% red, 30-60% yellow, over 60% white (blue channel now steps at 0.6).
