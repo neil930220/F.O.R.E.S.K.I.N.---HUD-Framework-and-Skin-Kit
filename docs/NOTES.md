@@ -2472,6 +2472,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - X=ViewSwayX * 24 + <place>, Y=ViewSwayY * 16 + <place> on the panel, every part of it (children keep the parent box
   read at the build, so each carries the sway itself), the title, the boot lines, the no-training line, CdmCrit.
   The place is the LAST number so an editor drag changes the place, not the factor. Write "- 40", not "+ -40".
-  Not on: full-screen effects, the bracket (world-anchored), the ammo by the crosshair. UNTESTED in game.
+  Not on: full-screen effects, the bracket (world-anchored), the ammo by the crosshair. 2026-12-06 00:45 WORKS (user).
 - Dev-check for the editor overwriting addon.ini: use `git -C <wt> show HEAD:<path>` (sgit has no -C: the earlier
   check read an empty file and cried wolf).
