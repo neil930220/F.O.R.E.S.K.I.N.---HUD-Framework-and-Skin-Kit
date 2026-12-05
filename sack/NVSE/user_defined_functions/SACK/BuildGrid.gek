@@ -1,35 +1,36 @@
+Float fHSFCols
+Float fHSFRows
+Float fHSFCs
+Float fHSFFont
+Float fHSFBold
+Float fHSFX
+Float fHSFY
+Float fHSFIn
+Float fHSFDx
+Float fHSFDy
+Float fHSFA
+Float fHSFG
+Int iHSFI
+Int iHSFJ
+Int iHSFN
+Int iHSFCol
+Int iHSFRow
+String_Var sHSFXml
+String_Var sHSFCol
+Ref rHSFColFn
+String_Var sHSFcCe
+String_Var sHSFcUn
+String_Var sHSFcHa
+String_Var sHSFcTx
+String_Var sHSFcSe
+String_Var sHSFcRi
+String_Var sHSFcGl
+String_Var sHSFcNu
+
 Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 
 	; S.A.C.K. 0.12.1: the second half of Build.gek - grid cells G<n>, items C<k>, the selection frame Sel and the
 	; search mark Srch. Called once by Build.gek with the grid size and fonts; reads its own palette colours.
-	Float fHSFCols
-	Float fHSFRows
-	Float fHSFCs
-	Float fHSFFont
-	Float fHSFBold
-	Float fHSFX
-	Float fHSFY
-	Float fHSFIn
-	Float fHSFDx
-	Float fHSFDy
-	Float fHSFA
-	Float fHSFG
-	Int iHSFI
-	Int iHSFJ
-	Int iHSFN
-	Int iHSFCol
-	Int iHSFRow
-	String_Var sHSFXml
-	String_Var sHSFCol
-	Ref rHSFColFn
-	String_Var sHSFcCe
-	String_Var sHSFcUn
-	String_Var sHSFcHa
-	String_Var sHSFcTx
-	String_Var sHSFcSe
-	String_Var sHSFcRi
-	String_Var sHSFcGl
-	String_Var sHSFcNu
 
 	Let fHSFA := PlayerRef.AuxVarGetFlt "*SACKBldG"
 	If fHSFA > 0

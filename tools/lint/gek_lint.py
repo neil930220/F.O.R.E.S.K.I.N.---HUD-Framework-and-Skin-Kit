@@ -51,6 +51,11 @@ def lint(path):
             probs.append((n, 'square brackets do not match'))
         w = bare.strip().split()
         k = w[0].lower() if w else ''
+        if k == 'begin' and '{' in bare:
+            # xNVSE: a function's parameters must be declared above its Begin line
+            for prm in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', bare.split('{', 1)[1].split('}')[0]):
+                if prm.lower() not in decl:
+                    probs.append((n, 'parameter %s is not declared above Begin' % prm))
         if k in ('if', 'while', 'foreach', 'begin'):
             stack.append((k, n))
         elif k in ('elseif', 'else'):
