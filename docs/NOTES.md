@@ -2385,4 +2385,12 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   centre, Color=HUD,22), visor corners (dark + HUD line, 512 px, UnlessMod=Helmet Overlay.esm - the user HAS Helmet
   Overlay, so he sees no corners), name plate, [Compass@PowerArmor] bottom centre. ShowWhen=StIsInPowerArmor |
   StPAOffAge < 0.4. Pictures: tools/condom/make_tex.py (PIL, DXT5).
-- UNTESTED in game.
+- 2026-12-05 23:18 WORKS in game (user: "ok, it work"). First try failed only because the new MO2 mod was not in the
+  profile (log: "addons: 2 folders") - the addon files are now ALSO in 'FORESKIN (dev)'. Log: 8 corners "not built -
+  UnlessMod=Helmet Overlay.esm is loaded", [Compass] in PowerArmor registered.
+- RISK found reading the editor (main.cpp PushPos): for a plain X / Y widget the DLL writes the tile's x / y directly,
+  which kills the XML formula (so _sx / _sy no longer move it) until a restart. TEST: open the editor (Shift+F11),
+  close it, then aim / wear power armour - does the compass still move? If not: StateTick should also write x / y
+  directly for plain-X widgets without _tw (x = parent box or screen * anchor + _ux + _sx - width * pivot).
+- Children (Parent=) keep the parent box _bx/_by read at the build (the editor pushes new ones when it drags the
+  parent); StateTick does not, so a moved parent leaves its children behind - do not give state sections to parents yet.

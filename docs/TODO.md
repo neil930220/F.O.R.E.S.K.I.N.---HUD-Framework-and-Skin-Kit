@@ -16,7 +16,7 @@ Player.GetAV InventoryWeight exists, HasPerk with a ref var, PA training perk 05
 Skin Guide section 12 + Nexus channels article: add the new channels at release.
 Step 2 TESTED OK (2026-12-05 23:10): state layouts - StateReg.gek, StateTick.gek, Frame/Loader/Addon.gek changes (NOTES).
 Skin Guide: new section for [<Widget>@<State>] + IfMod/UnlessMod at release.
-Step 3 WRITTEN + DEPLOYED (NOT RUN): CONDOM addon skeleton (NOTES). Later: Size/Enabled/HideOn keys, editor state drop-down.
+Step 3 WORKS (2026-12-05 23:18): CONDOM addon skeleton (NOTES). Open: state layouts after the editor was open (risk in NOTES); state layouts for parents (children stay). Later: Size/Enabled/HideOn keys, editor state drop-down.
 
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
