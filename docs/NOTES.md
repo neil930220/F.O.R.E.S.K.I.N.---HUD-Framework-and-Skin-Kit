@@ -2443,4 +2443,5 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - CdmLowHP: edge.dds red blinking below 25 % HP; CdmCrit "ARMOR INTEGRITY CRITICAL" (armour < 25 %, Blink);
   CdmRadEdge / 2: edge in HUD colour on Flicker 0 (RadRate > 0.5) and Flicker 2 (> 3). SERVO OVERLOAD blinks.
 - Pictures: tools/condom/make_tex2.py. CONDOM now ~41 widgets (EFT 78 + SACK 1 = ~120 of 160).
-- UNTESTED in game.
+- 2026-12-06 00:13 user: boot and shutdown animations WORK; he will improve them later (polish pass, not now).
+  Not reported yet: hit noise, cracks, low HP edge, ARMOR INTEGRITY CRITICAL, radiation edge.

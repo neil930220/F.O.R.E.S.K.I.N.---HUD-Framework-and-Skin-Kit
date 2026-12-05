@@ -18,7 +18,7 @@ Step 2 TESTED OK (2026-12-05 23:10): state layouts - StateReg.gek, StateTick.gek
 Skin Guide: new section for [<Widget>@<State>] + IfMod/UnlessMod at release.
 Step 3 WORKS (2026-12-05 23:18): CONDOM addon skeleton (NOTES). Open: state layouts after the editor was open (risk in NOTES); state layouts for parents (children stay).
 Step 4a WRITTEN + DEPLOYED (NOT RUN): defense panel. Waiting: the user's Gemini limb figure. Widget slots 96 -> 160 WORKS (23:49).
-Step 5 WRITTEN + DEPLOYED (NOT RUN): boot / shutdown / noise / cracks / warnings (NOTES). Then: typewriter (TextTick), sounds, bracket + kill confirm + low ammo, faction theme, inertia. Later: Size/Enabled/HideOn keys, editor state drop-down.
+Step 5: boot + shutdown WORK (user will polish them later); noise / cracks / warnings not reported yet (NOTES). Then: typewriter (TextTick), sounds, bracket + kill confirm + low ammo, faction theme, inertia. Later: Size/Enabled/HideOn keys, editor state drop-down.
 
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
