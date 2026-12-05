@@ -2398,7 +2398,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 # 2026-12-05 C.O.N.D.O.M. step 4a (chat/condom): defense panel (left), DtValue
 - New channel DtValue (DxSuit: Player.GetAV DamageThreshold - to check that it includes the armour's DT).
 - Panel (addon.ini): CdmPanel plate (Anchor Left), integrity bars body / helmet, DT + RAD, RAD/S, stand-in limb figure
-  (6 lib:white blocks, Color=@Danger > @Amber > HUD by Limb*), LIMB CRIPPLED, LOAD bar + SERVO OVERLOAD, HP / AP,
+  (first 6 lib:white blocks; now the drawn figure, see below), LIMB CRIPPLED, LOAD bar + SERVO OVERLOAD, HP / AP,
   "PA TRAINING NOT FOUND" under it. The drawn limb figure: the user makes it with Gemini (one picture, flat colour
   per part on black - prompt given in chat 2026-12-05), I cut it into 6 masks + an outline.
 - LIMIT HIT: 96 widget slots (editor list HSFEd/_w*, fade channels _HSF+Fade0..95 in Channels.xml, HSFReg _h/_d/_g,
@@ -2406,3 +2406,8 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   dragged in the editor or fade. Dev: CDMPROBE switched off ([Addons] CDMPROBE=0 in the dev FORESKIN.ini). For the
   1.4.0 release: raise to 160 (Channels.xml Fade slots, Loader / Addon / Frame registries, DLL kMaxWidgets + rebuild).
 - UNTESTED in game.
+- Limb figure: the user's Gemini picture (tools/condom/pa_limbs_gemini.jpg, 1792x2400, flat colours by hue: red head,
+  green torso, yellow right arm = viewer's left, blue left arm, cyan right leg = viewer's left, magenta left leg;
+  shaded parts darker but same hue). tools/condom/cut_limbs.py: hue classes (sat > 0.45, value > 0.22), opening /
+  closing, drop specks < 400 px, crop, fit 256x512; fills eroded a little and baked at 45 % alpha, outline 6 px at
+  512. In game: 6 Icons Size=100x200 (Color=@Danger > @Amber > HUD by Limb*) + limb_line (Color=HUD), panel X=100 Y=150.
