@@ -2417,3 +2417,5 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   into the bar end, LOAD text and SERVO OVERLOAD overlapped. Fixed: labels 18, bars X=90 118 wide, figure 120x240,
   LOAD row red when over, SERVO OVERLOAD centred on its own row, panel 300x510. (The white limb man + "You can't
   sprint..." top left in that screenshot are other mods.)
+- 23:39 second look (screenshot): layout fixed, only the load bar ran through SERVO OVERLOAD -> SERVO Y=462, HP/AP Y=488,
+  panel 300x522. Next before step 5 (fades for boot / shutdown): raise the 96 widget slots, CONDOM's widgets are past 96.
