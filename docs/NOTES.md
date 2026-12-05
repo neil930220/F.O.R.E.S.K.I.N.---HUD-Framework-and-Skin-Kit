@@ -2045,3 +2045,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.14.5 (2026-12-05)
 - The header time counts down (user): what is left of the item being searched / turned up, whole seconds rounded up
   (_rs). The rummaging sound still steps on the seconds searched (_ss).
+
+## S.A.C.K. 0.14.6 (2026-12-05)
+- 0.14.5 always showed 0:01: an item takes 0.3-0.6 s, rounded up to a second. Now: turning up = this item left +
+  the ones to come at this item's time (estimate); searching one = its rest. Under 10 s tenths (4.3), else m:ss.

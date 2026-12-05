@@ -520,18 +520,29 @@ Begin Function {}
 				EndIf
 			EndIf
 		EndIf
-		; the time in the header counts down (0.14.5): what is left of the item being searched / turned up, in whole
-		; seconds rounded up (_rs = the second shown)
-		Let iHSFSec := Floor ((1 - fHSFSp) * fHSFTm / 1000 + 0.999)
+		; the time in the header counts down (0.14.6): turning up = what is left of this item plus the items still to
+		; come at this item's time (an estimate - each has its own); searching one item = what is left of it. Items
+		; take well under a second, so under 10 s it shows tenths (4.3), above that m:ss. _rs = tenths shown.
+		Let fHSFX := (1 - fHSFSp) * fHSFTm
+		If iHSFMd == 2
+			Let fHSFX += (fHSFCnt - fHSFRv - 1) * fHSFTm
+		EndIf
+		Let iHSFSec := Floor (fHSFX / 100 + 0.999)
 		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rs"
 		If fHSFX != iHSFSec
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rs" iHSFSec
-			Let iHSFMin := Floor (iHSFSec / 60)
-			Let iHSFSec := iHSFSec - iHSFMin * 60
-			If iHSFSec < 10
-				Let sHSFNm := Sv_Construct "%g:0%g" iHSFMin iHSFSec
+			If iHSFSec < 100
+				Let fHSFX := iHSFSec / 10
+				Let sHSFNm := Sv_Construct "%.1f" fHSFX
 			Else
-				Let sHSFNm := Sv_Construct "%g:%g" iHSFMin iHSFSec
+				Let iHSFSec := Floor ((iHSFSec + 9) / 10)
+				Let iHSFMin := Floor (iHSFSec / 60)
+				Let iHSFSec := iHSFSec - iHSFMin * 60
+				If iHSFSec < 10
+					Let sHSFNm := Sv_Construct "%g:0%g" iHSFMin iHSFSec
+				Else
+					Let sHSFNm := Sv_Construct "%g:%g" iHSFMin iHSFSec
+				EndIf
 			EndIf
 			SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" (sHSFNm)
 			SetUIString "HUDMainMenu/HSF_Root/SACK/Sts/string" (sHSFNm)
