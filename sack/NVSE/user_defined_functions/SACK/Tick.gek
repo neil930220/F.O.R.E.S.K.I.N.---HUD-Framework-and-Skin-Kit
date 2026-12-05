@@ -24,6 +24,7 @@ Begin Function {}
 	Float fHSFMask
 	Float fHSFLog
 	Float fHSFRv
+	Float fHSFDn
 	Float fHSFNow
 	Float fHSFDt
 	Float fHSFSp
@@ -335,12 +336,17 @@ Begin Function {}
 			Let fHSFRv := 0 - 1
 		EndIf
 		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rn"
+		Let fHSFDn := rHSFT.AuxVarGetFlt "SACKDn"
 		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp"
 		If fHSFRv >= 0
 			Let iHSFMd := 1
 		ElseIf fHSFX == 1 && fHSFC < fHSFCnt
 			Let iHSFMd := 2
 			Let fHSFRv := fHSFC
+		ElseIf fHSFX == 1 && fHSFCnt == 0 && fHSFDn != 1
+			; 1.0: an empty container still takes a moment to search
+			Let iHSFMd := 2
+			Let fHSFRv := 0
 		ElseIf fHSFX == 1
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
 		EndIf
@@ -349,6 +355,8 @@ Begin Function {}
 		Let fHSFX := rHSFT.AuxVarGetFlt "SACKSt"
 		If fHSFX == 1
 			If fHSFC < fHSFCnt || iHSFMd > 0
+				Let iHSFI := 1
+			ElseIf fHSFCnt == 0 && fHSFDn != 1
 				Let iHSFI := 1
 			EndIf
 		EndIf
@@ -400,6 +408,10 @@ Begin Function {}
 			EndIf
 			If iHSFMd == 2
 				Let fHSFTm := fHSFTm * 0.5
+				If fHSFCnt == 0
+					; empty: one and a half items' time (ItemTime gives the plain time for no item)
+					Let fHSFTm := fHSFTm * 3
+				EndIf
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_it" fHSFTm
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ii" fHSFC
@@ -529,7 +541,9 @@ Begin Function {}
 		; take well under a second, so under 10 s it shows tenths (4.3), above that m:ss. _rs = tenths shown.
 		Let fHSFX := (1 - fHSFSp) * fHSFTm
 		If iHSFMd == 2
-			Let fHSFX += (fHSFCnt - fHSFRv - 1) * fHSFTm
+			If fHSFCnt - fHSFRv - 1 > 0
+				Let fHSFX += (fHSFCnt - fHSFRv - 1) * fHSFTm
+			EndIf
 		EndIf
 		Let iHSFSec := Floor (fHSFX / 100 + 0.999)
 		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rs"
