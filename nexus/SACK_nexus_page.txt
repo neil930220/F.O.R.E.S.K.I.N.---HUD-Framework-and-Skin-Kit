@@ -60,6 +60,7 @@ What you searched and examined is kept in your save.
 [*][b]A picture of every item[/b] of the game and its DLC, rendered in full colour from the item's own model - armour as it lies on the ground.
 [*][b]Items are as big as they are[/b] - a stimpak takes 1x2 cells, a rifle 5x1, armour 3x2. The biggest go in first; what does not fit goes to the next page. (Size matters in a S.A.C.K.)
 [*][b]Coloured cells like in Tarkov[/b] - guns black, ammo and quest items yellow, medicine orange, weapon mods and junk blue, valuables violet, money green.
+[*][b]Short names like in Tarkov[/b] - every item gets a short name that stays inside its own cells (.308 JSP, Water, MFC); the full name shows under the grid. Make your own in shortnames.ini.
 [*][b]One stack, one cell[/b] - the same weapon in another condition is its own item, with a condition bar (white, yellow, red).
 [*]A see-through frosted panel with soft stripes, an EFT title bar, a countdown - all colours in its addon.ini.
 [/list]
