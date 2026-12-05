@@ -39,7 +39,7 @@ Inspired by the loot screen of Escape from Tarkov (Battlestate Games) - not affi
 [size=3]Search & Asset Container Kit[/size]
 [i]an addon for [url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url][/i]
 
-[b]Your S.A.C.K. needs F.O.R.E.S.K.I.N. - without it, it just hangs there and does nothing.[/b][/center]
+[b]Your S.A.C.K. needs F.O.R.E.S.K.I.N. — without it, it just hangs there and does nothing.[/b][/center]
 
 [line]
 Looting the way Escape from Tarkov does it. Look at a container or a body: its items show in a grid next to your crosshair - no menu, the world keeps going. Nothing is known until you search it.
@@ -47,11 +47,11 @@ Looting the way Escape from Tarkov does it. Look at a container or a body: its i
 [size=4][b]How it works[/b][/size]
 [list]
 [*][b]UNSEARCHED[/b] - a container or body you have not searched is a dark striped panel. Press your Activate key: the search starts, the mouse cursor comes up and you stand still (the world does not).
-[*][b]Searching[/b] - the items turn up one after another: SEARCHING and a countdown in the title bar, the red X stops it, SEARCH goes on. Then every item lies there as a black shape with "???".
+[*][b]Searching[/b] - the items turn up one after another: SEARCHING and a countdown in the title bar, the red X stops it, SEARCH goes on. Then every item lies there as a black shape with "???". Pulling out early is fine - SEARCH picks up right where you stopped.
 [*][b]Examine[/b] - click an item: a blue ring turns on it until you know what it is. Heavy things are found faster, valuable things slower; Perception and Lockpick (containers) or Survival (bodies) make you faster. A rummaging sound plays while you dig through someone else's S.A.C.K.
 [*][b]Take[/b] - double click takes a stack, R takes everything you have examined, F opens the game's own menu. Keyboard works too: arrow keys or the mouse wheel to pick, Enter to examine or take (Shift + Enter one, Ctrl + Enter half).
 [*][b]Bodies[/b] - the weapon an enemy dropped when it died is in the grid as well.
-[*][b]Stealing[/b] - from an owned container the title turns red, and the owner finds out like in the game.
+[*][b]Stealing[/b] - from an owned container the title turns red, and the owner finds out like in the game. Keep your hands off another man's S.A.C.K. unless you are ready to fight for it.
 [/list]
 What you searched and examined is kept in your save.
 
@@ -66,7 +66,7 @@ What you searched and examined is kept in your save.
 [/list]
 
 [size=4][b]Items from your other mods - S.P.E.R.M.[/b][/size]
-Items of other mods show their Pip-Boy picture in one cell. For a picture and a size for [b]every[/b] item of [b]your[/b] load order (TTW included), run [url=LINK-TO-SPERM]S.P.E.R.M. - Static Prop & Equipment Render Module[/url] once: unpack it, double-click SPERM.bat - it finds Mod Organizer 2 or your game by itself and draws everything into a mod of its own. Run it again after adding mods; it only draws what is new. No installer and no packed exe: it ships the official Python from python.org. It is a separate download because the pictures are made from [i]your[/i] mods' files - for your own game only.
+Items of other mods show their Pip-Boy picture in one cell. For a picture and a size for [b]every[/b] item of [b]your[/b] load order (TTW included), give your S.A.C.K. some [url=LINK-TO-SPERM]S.P.E.R.M. - Static Prop & Equipment Render Module[/url] so it never shoots blanks. Run it once: unpack it anywhere, double-click SPERM.bat - it finds Mod Organizer 2 or your game by itself and discharges every rendered icon into a mod of its own. Run it again after adding mods; it only draws what is new. No installer and no packed exe: it ships the official Python from python.org. It is a separate download because the pictures are made from [i]your[/i] mods' files - for your own game only.
 
 [size=4][b]Requirements[/b][/size]
 [list]
@@ -75,12 +75,12 @@ Items of other mods show their Pip-Boy picture in one cell. For a picture and a 
 [/list]
 
 [size=4][b]Any skin, any HUD[/b][/size]
-It is an addon, not a skin: it shows on top of whatever FORESKIN skin you use. With the [url=https://www.nexusmods.com/newvegas/mods/100741]Escape From Tarkov Hud[/url] skin it is right at home. Prefer your own HUD? In FORESKIN's installer pick [b]Circumcised (addons only - keep your HUD)[/b] and S.A.C.K. sits on top of the HUD you already have.
+It is an addon, not a skin: it shows on top of whatever FORESKIN skin you use. With the [url=https://www.nexusmods.com/newvegas/mods/100741]Escape From Tarkov Hud[/url] skin it is right at home. Prefer your own HUD? In FORESKIN's installer pick [b]Circumcised (addons only - keep your HUD)[/b] and S.A.C.K. sits on top of the HUD you already have - your uncut UI, whatever it is.
 
 [size=4][b]Install[/b][/size]
 Mod manager, start the game - nothing to switch on.
 [list]
-[*][b]Move it:[/b] FORESKIN's editor (Shift + F11) shows an empty grid - grab it and drag it.
+[*][b]Move it:[/b] FORESKIN's editor (Shift + F11) shows an empty grid - grab your S.A.C.K. and drag it wherever it feels comfortable.
 [*][b]Bigger or smaller:[/b] the width of [SackFrame] in its addon.ini sets the cell size. Cols / Rows set the grid (8 x 5 by default).
 [*][b]Colours, keys, search times, sounds:[/b] Data\Config\FORESKIN\Addons\SACK\addon.ini - every key explained in the file.
 [*][b]Switch it off[/b] without uninstalling: [Addons] SACK=0 in Data\Config\FORESKIN\FORESKIN.ini.
