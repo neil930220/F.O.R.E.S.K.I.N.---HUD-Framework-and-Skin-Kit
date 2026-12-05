@@ -241,6 +241,7 @@ Begin Function {}
 		Let fHSFNow := 0 - 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ss" fHSFNow
 		SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" " "
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Sts/string" " "
 		Let fHSFNow := GetTimePlayed 0
 		PlayerRef.AuxVarSetFlt "*SACKTl" fHSFNow
 		; taking from it is stealing (bodies: never)
@@ -260,10 +261,16 @@ Begin Function {}
 		Let fHSFX := Sv_Length sHSFNm
 		Let fHSFX := fHSFX * 7.2 + 18
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_tw" fHSFX
+		; the search block right after the tab (0.13): its left edge, for the clicks
+		Let fHSFX += 3
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_bx" fHSFX
+		Let fHSFX := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sbv" fHSFX
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Sbt/string" "SEARCH"
 		SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" "0:00"
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Sts/string" "0:00"
 		Sv_Destruct sHSFNm
 		; the keys held right now count as held (255 = all eight): a key has to be let go before it does something
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pm" 255
@@ -340,6 +347,16 @@ Begin Function {}
 		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sbv"
 		If fHSFX != iHSFI
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sbv" iHSFI
+			; the block stays (0.13): SEARCH while something is left to turn up, SEARCHED when all is, SEARCHING while on
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
+			If fHSFX == 0 && iHSFI == 1
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Sbt/string" "SEARCH"
+			ElseIf fHSFX == 0
+				Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
+				If fHSFX == 0
+					SetUIString "HUDMainMenu/HSF_Root/SACK/Sbt/string" "SEARCHED"
+				EndIf
+			EndIf
 		EndIf
 	EndIf
 	If iHSFMd > 0
@@ -470,11 +487,11 @@ Begin Function {}
 		If fHSFX != iHSFAk
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ak" iHSFAk
 			If iHSFAk < 10
-				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\spin_0%g.dds" iHSFAk
+				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_0%g.dds" iHSFAk
 				SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
 				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_0%g.dds" iHSFAk
 			Else
-				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\spin_%g.dds" iHSFAk
+				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_%g.dds" iHSFAk
 				SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
 				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_%g.dds" iHSFAk
 			EndIf
@@ -503,13 +520,19 @@ Begin Function {}
 				Let sHSFNm := Sv_Construct "%g:%g" iHSFMin iHSFSec
 			EndIf
 			SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" (sHSFNm)
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Sts/string" (sHSFNm)
 			Sv_Destruct sHSFNm
 		EndIf
 	Else
 		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
 		If fHSFX != 0
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
-			SetUIString "HUDMainMenu/HSF_Root/SACK/Sbt/string" "SEARCH"
+			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sbv"
+			If fHSFX == 1
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Sbt/string" "SEARCH"
+			Else
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Sbt/string" "SEARCHED"
+			EndIf
 		EndIf
 	EndIf
 
@@ -545,13 +568,13 @@ Begin Function {}
 			; the header buttons: SEARCH (go on turning up) and the red X (stop); a right click stops as well
 			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_bx"
 			Let fHSFX += fHSFSx
-			Let fHSFY := fHSFSy - 23
+			Let fHSFY := fHSFSy - 24
 			Let iHSFI := 0
 			Let iHSFJ := 0
-			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 19
-				If fHSFMx >= fHSFX && fHSFMx < fHSFX + 88
+			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 21
+				If fHSFMx >= fHSFX && fHSFMx < fHSFX + 100
 					Let iHSFI := 1
-				ElseIf fHSFMx >= fHSFX + 92 && fHSFMx < fHSFX + 111
+				ElseIf fHSFMx >= fHSFX + 102 && fHSFMx < fHSFX + 123
 					Let iHSFJ := 1
 				EndIf
 			EndIf

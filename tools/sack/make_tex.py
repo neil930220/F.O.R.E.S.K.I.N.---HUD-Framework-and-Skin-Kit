@@ -16,9 +16,9 @@ os.makedirs(out, exist_ok=True)
 W = 64
 im = Image.new('L', (W * SS, W * SS), 0)
 d = ImageDraw.Draw(im)
-step = 8 * SS          # a line every 8 px, 4 px wide (EFT: stripes and gaps about the same), bottom-left to top-right; tiles without a seam
+step = 8 * SS          # a line every 8 px, 4 px wide (EFT: stripes and gaps about the same), top-left to bottom-right (EFT, 0.13); tiles without a seam
 for k in range(-W * SS, 2 * W * SS, step):
-    d.line([(k, W * SS), (k + W * SS, 0)], fill=255, width=int(4 * SS))
+    d.line([(k, 0), (k + W * SS, W * SS)], fill=255, width=int(4 * SS))
 write_dds(os.path.join(out, 'hatch.dds'), im.resize((W, W), Image.LANCZOS))
 
 W = 32
@@ -66,6 +66,74 @@ W, H = 1024, 640
 im = Image.new('L', (W * 2, H * 2), 0)
 d = ImageDraw.Draw(im)
 for k in range(-H * 2, W * 2 + H * 2, 32):
-    d.line([(k, H * 2), (k + H * 2, 0)], fill=255, width=16)
+    d.line([(k, 0), (k + H * 2, H * 2)], fill=255, width=16)
 write_dds(os.path.join(out, 'hatch_wide.dds'), im.resize((W, H), Image.LANCZOS))
 print('hatch_wide.dds written')
+
+# ---- 0.13: pictures in grey (RGBA, DXT5 - Pillow), tinted by their palette colour (white = as drawn)
+def save_rgba(name, im):
+    im.save(os.path.join(out, name))      # uncompressed A8R8G8B8: DXT5 banded the dark gradients and tinted them green
+
+def grad_box(w, h, top, bottom, radius=0, edge=0.0, hilite=0.0, shade=0.0, shape=None):
+    """w x h grey box: top..bottom brightness, a 1 px highlight line on top (hilite), a darker bottom line (shade),
+    sides darker by edge (inner shadow), rounded corners (radius px). shape(x, y) -> 0..1 alpha (optional)."""
+    big = Image.new('RGBA', (w * SS, h * SS), (0, 0, 0, 0))
+    px = big.load()
+    for y in range(h * SS):
+        fy = y / (h * SS - 1)
+        for x in range(w * SS):
+            v = top + (bottom - top) * fy
+            gx, gy = x // SS, y // SS
+            if gy == 0:
+                v += hilite
+            if gy == h - 1:
+                v -= shade
+            if gx == 0 or gx == w - 1:
+                v -= edge
+            a = 1.0
+            if radius:
+                cx = min(max(x / SS, radius), w - radius)
+                cy = min(max(y / SS, radius), h - radius)
+                if math.hypot(x / SS - cx, y / SS - cy) > radius:
+                    a = 0.0
+            if shape:
+                a *= shape(x / SS, y / SS)
+            g = int(255 * max(0.0, min(1.0, v)))
+            px[x, y] = (g, g, g, int(255 * a))
+    return big.resize((w, h), Image.LANCZOS)
+
+# title tab: a little metal - light top line, bright to darker down, darker sides and bottom line
+save_rgba('tab.dds', grad_box(128, 32, 1.0, 0.62, edge=0.18, hilite=0.25, shade=0.35))
+# its right end: cut on a slant (wide at the top, narrow at the bottom) into the search block
+save_rgba('slant.dds', grad_box(16, 32, 1.0, 0.62, hilite=0.25, shade=0.35, shape=lambda x, y: 1.0 if x <= 16 * (1 - y / 32.0) else 0.0))
+# the search block (spinner, SEARCHING): dark, slightly lighter top, rounded 3 px
+save_rgba('btn.dds', grad_box(128, 32, 1.0, 0.72, radius=3, hilite=0.2, shade=0.25))
+# the red X button: rounded 4 px, lighter top
+save_rgba('xbtn.dds', grad_box(32, 32, 1.0, 0.68, radius=4, hilite=0.25, shade=0.3))
+
+# unsearched.dds 768x480 (uncompressed, 1.4 MB): the whole grid before the search - near black, very dark "\" stripes (the cells' spacing
+# at 8 x 5), darker towards the middle (the word stands out), a thin dark edge with a soft shadow inside
+W, H = 768, 480
+st = Image.new('L', (W * 2, H * 2), 0)
+d = ImageDraw.Draw(st)
+for k in range(-H * 2, W * 2 + H * 2, 24):
+    d.line([(k, 0), (k + H * 2, H * 2)], fill=255, width=12)
+st = st.resize((W, H), Image.LANCZOS)
+sp = st.load()
+im = Image.new('RGBA', (W, H))
+px = im.load()
+for y in range(H):
+    for x in range(W):
+        nx, ny = (x + 0.5) / W * 2 - 1, (y + 0.5) / H * 2 - 1
+        rr = min(1.0, math.hypot(nx, ny) / 1.2)
+        mid = 0.45 + 0.55 * rr                       # 0.45 in the middle .. 1 at the corners
+        e = min(x, y, W - 1 - x, H - 1 - y)
+        inner = 0.55 + 0.45 * min(1.0, e / 14.0)     # soft shadow along the inside of the edge
+        base, line = 15, 34
+        v = (base + (line - base) * sp[x, y] / 255.0 * mid) * inner
+        if e < 2:
+            v = 7
+        g = int(v)
+        px[x, y] = (g, g, g, 250)
+save_rgba('unsearched.dds', im)
+print('0.13 pictures written: tab slant btn xbtn unsearched')

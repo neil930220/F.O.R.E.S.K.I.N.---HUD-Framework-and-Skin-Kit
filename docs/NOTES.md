@@ -1980,3 +1980,17 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Guards: each script stops (and logs which step it was on) if it comes back to its start (*SACKBld / *SACKBldG,
   reset by Boot), and every While in BuildGrid stops after 5000 turns in all. "sack: build step N - ..." lines show
   how far it got.
+
+## S.A.C.K. 0.13 - EFT header and unsearched plate (2026-12-05)
+- Header: the search block sits right after the title tab (x from _tw, Tick sets _bx = _tw + 3 for clicks): btn.dds
+  (dark, rounded, lighter top) with the ring spinner (ring_XX frames instead of the thin spin_XX), SEARCH /
+  SEARCHING / SEARCHED, the red rounded X (xbtn.dds, while searching), then the time in bold with a dark shadow copy
+  (Sts). Shown whenever searching is on (_so). The tab is tab.dds (light top line, gradient, darker sides) and ends in
+  slant.dds instead of the bright 1-unit line.
+- Before the search: unsearched.dds (768x480, uncompressed - DXT5 banded the dark gradient and tinted it green)
+  covers the whole grid: near black, very dark "\" stripes, darker in the middle, thin dark edge with an inner
+  shadow. The bright outer border is hidden while _us. UNSEARCHED in the regular Bender, the ring_05 frame beside it.
+- No footer strip by default (SackFooter alpha 0); the texts under the grid stay.
+- hatch.dds / hatch_wide.dds stripes flipped to "\" too. Cell colours (SackUnsearched / SackHatch) unchanged.
+- New palette keys SackFooter, SackUnsearchedPlate; SackTab / SackButton / SackCancel defaults changed (they tint
+  grey pictures now).
