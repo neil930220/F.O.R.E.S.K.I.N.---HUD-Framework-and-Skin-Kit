@@ -95,6 +95,7 @@ Begin Function { fHSFLog }
 					Let fHSFX := 0 - 1
 					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" fHSFX
 					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
+					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 					rHSFFn = CompileScript "SACK\Mark.gek"
 					If Eval IsFormValid rHSFFn
 						Call rHSFFn
@@ -111,6 +112,7 @@ Begin Function { fHSFLog }
 				Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sbv"
 				If fHSFX == 1
 					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 1
+					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 					Let fHSFNow := GetTimePlayed 0
 					PlayerRef.AuxVarSetFlt "*SACKTl" fHSFNow
 				EndIf

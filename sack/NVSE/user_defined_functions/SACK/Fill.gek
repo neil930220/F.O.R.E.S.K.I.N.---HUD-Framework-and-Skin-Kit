@@ -434,7 +434,7 @@ Begin Function {}
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" iHSFUs
 	; how many have shown up so far (the search turns them up one by one in list order, Tick.gek): *SACKRv on the
-	; container; searching off = all of them. Until all are there every cell stays hatched (iHSFInc).
+	; container; searching off = all of them. iHSFInc: not all of them up yet.
 	Let iHSFRn := iHSFN
 	If fHSFSo == 1
 		Let iHSFRn := rHSFC.AuxVarGetFlt "*SACKRv"
@@ -509,12 +509,27 @@ Begin Function {}
 		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 0
 		Let iHSFI += 1
 	Loop
-	If iHSFInc == 1
-		Let iHSFI := 0
-		While iHSFI < iHSFPer
-			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 1
-			Let iHSFI += 1
-		Loop
+	; 0.13.2: while the search turns things up (_rp), only the cells of the one being turned up now are hatched - the
+	; rest stay plain, so the player sees where it is (before: every cell hatched until all were up)
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp"
+	If iHSFInc == 1 && fHSFV == 1 && iHSFUs == 0
+		Let iHSFI := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFRn
+		If iHSFI == iHSFPg
+			Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFRn
+			Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFRn
+			Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFRn
+			Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFRn
+			Let iHSFR := iHSFY
+			While iHSFR < iHSFY + iHSFH
+				Let iHSFC := iHSFX
+				While iHSFC < iHSFX + iHSFW
+					Let iHSFI := iHSFR * fHSFCols + iHSFC
+					SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 1
+					Let iHSFC += 1
+				Loop
+				Let iHSFR += 1
+			Loop
+		EndIf
 	EndIf
 	Let iHSFK := 0
 	Let iHSFIdx := 0
@@ -531,7 +546,7 @@ Begin Function {}
 	While iHSFIdx < iHSFN
 		Let iHSFI := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFIdx
 		If iHSFI == iHSFPg && iHSFIdx >= iHSFRn
-			; not turned up yet: its tile hidden, its cells stay hatched
+			; not turned up yet: its tile hidden, its cells plain (but the one being turned up, above)
 			Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
 			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/_has") 0
 			Let iHSFI := 0 - 99

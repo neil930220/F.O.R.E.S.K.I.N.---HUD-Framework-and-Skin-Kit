@@ -65,14 +65,14 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sh" fHSFV
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 1
 
-	; not found yet: no name
+	; not found yet: no name (0.13.2: no "NOT SEARCHED" / "SEARCHING ..." under the grid either - EFT shows nothing)
 	Let fHSFW := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFK
 	If fHSFW != 1
 		Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
 		If fHSFSel == fHSFW
-			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "SEARCHING ..."
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
 		Else
-			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "NOT SEARCHED"
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
 		EndIf
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
 		Return

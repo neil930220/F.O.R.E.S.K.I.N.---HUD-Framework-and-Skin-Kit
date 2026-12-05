@@ -139,8 +139,8 @@ Begin Function {}
 
 	; ---- colours: [Palette] of the skin, then of the addon (FORESKIN's LibPalXml.gek; defaults as shipped)
 	rHSFColFn = CompileScript "FORESKIN\LibPalXml.gek"
-	Let sHSFcPl := Call rHSFColFn "SackPlate" "FORESKIN/Addons/SACK/addon" "40,43,46,245"
-	Let sHSFcBo := Call rHSFColFn "SackBorder" "FORESKIN/Addons/SACK/addon" "150,156,162,255"
+	Let sHSFcPl := Call rHSFColFn "SackPlate" "FORESKIN/Addons/SACK/addon" "26,28,30,245"
+	Let sHSFcBo := Call rHSFColFn "SackBorder" "FORESKIN/Addons/SACK/addon" "78,82,86,255"
 	Let sHSFcTb := Call rHSFColFn "SackTab" "FORESKIN/Addons/SACK/addon" "60,64,68,250"
 	Let sHSFcBt := Call rHSFColFn "SackButton" "FORESKIN/Addons/SACK/addon" "70,74,78,255"
 	Let sHSFcCx := Call rHSFColFn "SackCancel" "FORESKIN/Addons/SACK/addon" "150,36,32,255"

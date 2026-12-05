@@ -615,6 +615,7 @@ Begin Function {}
 			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
 			; the search goes on (or starts) turning up what is in it
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 			If fHSFX == 1
 				rHSFT.AuxVarSetFlt "*SACKSt" 1
 				rHSFT.AuxVarSetFlt "*SACKRv" 0

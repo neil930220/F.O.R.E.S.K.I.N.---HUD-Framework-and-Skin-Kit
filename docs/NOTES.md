@@ -2004,3 +2004,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   without comments and indents (Compass.gek exempt at 22.9 KB: it runs).
 - Tick.gek's mouse block is TickMouse.gek {log}: Tick 18.6 KB, TickMouse 4.6 KB. Tick logs "sack: first frame of the
   grid ran through" once per opening (_fd).
+
+## S.A.C.K. 0.13.2 (2026-12-05)
+- 0.13.1 runs (the split fixed the hang after opening). User: header, slant, ring, red X and the black silhouettes match.
+- While items are turned up, only the cells of the one being turned up now (*SACK... of index _rn, this page) are
+  hatched; the others stay plain. Search start / stop / resume set _dirty so the mark moves or goes at once.
+- Sel.gek: no "NOT SEARCHED" / "SEARCHING ..." under the grid (it showed half cut off outside the grid bottom-left now
+  that there is no footer strip). "EMPTY" stays.
+- Darker grid lines and border: SackPlate 26,28,30,245, SackBorder 78,82,86.
