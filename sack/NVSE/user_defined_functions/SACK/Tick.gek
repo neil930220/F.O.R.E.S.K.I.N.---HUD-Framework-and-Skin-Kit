@@ -1,11 +1,11 @@
 Begin Function {}
 
 	; S.A.C.K. every frame (game and menu mode). Shows the grid while the crosshair is on a container that is not
-	; locked and has no script, or on a dead body, within reach (the game's prompt is up). While it shows, the take /
+	; locked and has no open / close script (see below), or on a dead body, within reach (the game's prompt is up). While it shows, the take /
 	; take all / open keys and the mouse wheel belong to the grid (Keys.gek) and the game's prompt is hidden.
 	;   wheel or arrow keys: move the selection      take key (Activate): the selected stack
 	;   take all key: everything                     open key: the game's own container menu
-	; Everything else (locked or scripted containers, living people, menus, FORESKIN's editor, Just Loot Menu showing)
+	; Everything else (locked containers, ones with an open / close script, living people, menus, FORESKIN's editor, Just Loot Menu showing)
 	; is left to the game.
 	Ref rHSFT
 	Ref rHSFB
@@ -125,7 +125,16 @@ Begin Function {}
 							Let iHSFTy := GetType rHSFB
 							If iHSFTy == 27
 								Let fHSFC := rHSFT.GetLocked
-								Let fHSFX := IsScripted rHSFB
+								; a script that runs when the container is opened, closed or looked through (OnActivate 2, MenuMode 1,
+								; OnOpen 31, OnClose 32 - numbers read from the game's compiled scripts, tools/sack/script_blocks.py)
+								; would not run if S.A.C.K. took the things: those are left to the game's menu. Other scripts are fine.
+								Let fHSFX := 0
+								If Eval IsScripted rHSFB
+									Let fHSFX := HasScriptBlock 2 rHSFB
+									Let fHSFX += HasScriptBlock 1 rHSFB
+									Let fHSFX += HasScriptBlock 31 rHSFB
+									Let fHSFX += HasScriptBlock 32 rHSFB
+								EndIf
 								If fHSFC == 0 && fHSFX == 0
 									Let iHSFOk := 1
 								EndIf

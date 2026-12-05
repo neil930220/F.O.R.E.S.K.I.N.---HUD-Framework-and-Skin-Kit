@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.0
+S.A.C.K. - Search & Asset Container Kit, 1.0.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -18,12 +18,24 @@ next to the crosshair - no menu, the game keeps running:
 - killed enemies: the weapon they dropped when they died is in the grid too.
 - every item of the game and its DLC has a full-colour picture made from its own model, and takes as many cells as
   it is big (a stimpak 1x2, a rifle 5x1, armour 3x2 ...). The biggest are placed first; what does not fit goes to
-  the next page. Items of other mods show their Pip-Boy picture in one cell - or run tools\item_icons\local.py
-  (Python, see FORESKIN's source) once on your own load order: it draws a picture for every item of every mod
+  the next page. Items of other mods show their Pip-Boy picture in one cell - or run S.P.E.R.M. (a separate
+  download, see the S.A.C.K. page) once on your own load order: it draws a picture for every item of every mod
   you have, into a mod folder of its own.
 - one entry per stack: the same weapon or armour in another condition is its own item with a condition bar.
 - taking from an owned container is stealing, as in the game (the title turns red).
 It is an addon, not a skin: it shows with whatever FORESKIN skin you use, or with another HUD mod (overlay mode).
+
+WHAT IT LEAVES TO THE GAME
+--------------------------
+The game's own prompt and menu stay for:
+- locked containers (unlock them first)
+- containers with a script that runs when they are opened or closed (OnActivate, OnOpen, OnClose, MenuMode):
+  quest boxes, traps, vending machines, graves ... S.A.C.K. takes things without opening the container, so that
+  script would not run. Containers with other scripts (vendor chests, respawn checks ...) use the grid.
+- living people, and everything while a menu is open.
+NOT WORKING? Open the console (~) after loading a save: S.A.C.K. says there why it is off, and so does
+Data\Config\FORESKIN\FORESKIN.log (Mod Organizer: overwrite\config\FORESKIN\). The usual reason: F.O.R.E.S.K.I.N.
+older than 1.3.0.
 
 REQUIREMENTS
 ------------
@@ -59,6 +71,16 @@ FILES
   Data\Config\FORESKIN\Addons\SACK\items.ini  (each item's picture and size)
   Data\Textures\FORESKIN\Addons\SACK\  (stripes, rings; Items\ = the item pictures)
   Data\Sound\fx\foreskin\sack\  (rummaging sound)
+
+CHANGES
+-------
+1.0.1 - Containers whose script does not run on opening (vendor chests, respawn checks ...) use the grid now; only
+        OnActivate / OnOpen / OnClose / MenuMode scripts go to the game's menu.
+      - Taking one of two stacks of the same weapon or armour (other condition) from an owned container keeps the
+        owner on it - it came out clean before - and it is moved at once.
+      - On screen (not only in the console) when S.A.C.K. is off: FORESKIN missing or older than 1.3.0, a script
+        that does not compile.
+1.0   - First release.
 
 PERMISSIONS
 -----------

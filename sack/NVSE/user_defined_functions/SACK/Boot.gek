@@ -21,6 +21,7 @@ Begin Function {}
 			CallAfterSeconds 3 rHSFFn
 		Else
 			PrintC "[S.A.C.K.] FORESKIN's HUD root is not there - is F.O.R.E.S.K.I.N. installed and running?"
+			MessageEx "S.A.C.K. is off: F.O.R.E.S.K.I.N. is not running (installed? UIO for overlay mode?)"
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: HSF_Root not found after 5 tries - S.A.C.K. is off"
 		EndIf
 		Return
@@ -34,6 +35,7 @@ Begin Function {}
 		If Eval IsFormValid rHSFFn
 		Else
 			PrintC "[S.A.C.K.] needs F.O.R.E.S.K.I.N. 1.3.0 or newer - FORESKIN\%z.gek is missing or does not compile" sHSFName
+			MessageEx "S.A.C.K. is off: it needs F.O.R.E.S.K.I.N. 1.3.0 or newer - please update FORESKIN"
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: needs FORESKIN 1.3.0 or newer - FORESKIN\%z.gek is missing or does not compile - S.A.C.K. is off" sHSFName
 			Return
 		EndIf
@@ -145,10 +147,11 @@ Begin Function {}
 	If Eval IsFormValid rHSFFn
 		SetGameMainLoopCallback rHSFFn 1 1 3
 		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl"
-		PrintC "[S.A.C.K.] prototype 0.1 active (enabled %g)" fHSFV
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== S.A.C.K. prototype 0.1 active - enabled %g, Just Loot Menu installed %g ====" fHSFV fHSFC
+		PrintC "[S.A.C.K.] 1.0.1 active (enabled %g)" fHSFV
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== S.A.C.K. 1.0.1 active - enabled %g, Just Loot Menu installed %g ====" fHSFV fHSFC
 	Else
 		PrintC "[S.A.C.K.] Tick.gek did not compile - see nvse.log"
+		MessageEx "S.A.C.K. is off: a script did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Tick.gek did not compile - S.A.C.K. is off"
 	EndIf
 

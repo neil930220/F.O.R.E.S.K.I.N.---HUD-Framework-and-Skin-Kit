@@ -2,6 +2,7 @@ Ref rHSFC
 Ref rHSFB
 Int iHSFCnt
 Float fHSFHp
+Int iHSFClr
 Ref rHSFR
 Ref rHSFQ
 Array_Var aHSFIt
@@ -12,11 +13,14 @@ Int iHSFDone
 Float fHSFMax
 Float fHSFCur
 
-Begin Function { rHSFC, rHSFB, iHSFCnt, fHSFHp }
+Begin Function { rHSFC, rHSFB, iHSFCnt, fHSFHp, iHSFClr }
 
 	; S.A.C.K.: move one whole stack of a base form that is in the container more than once (the same weapon in two
-	; conditions) to the player - the stack with this count and this condition, by its inventory reference
-	; (RemoveMeIR). Returns 1 when it was found and moved, else 0 (Take.gek then moves by base form).
+	; conditions) to the player - the stack with this count and this condition, by its inventory reference.
+	; JIP RemoveMeIRAlt moves it at once with the same game call as RemoveItemTarget (OnAdd runs, ownership kept
+	; unless iHSFClr is 1). Not xNVSE's RemoveMeIR: that one always clears the owner (stolen things came out clean)
+	; and moves the thing only later, after this script. Returns 1 when it was found and moved, else 0 (Take.gek
+	; then moves by base form).
 	Let iHSFDone := 0
 	Let fHSFMax := GetHealth rHSFB
 	Let aHSFIt := rHSFC.GetAllItemRefs 0 1 0 0
@@ -41,7 +45,7 @@ Begin Function { rHSFC, rHSFB, iHSFCnt, fHSFHp }
 						Let fHSFCur := fHSFCur - fHSFHp
 						Let fHSFCur := fHSFCur * fHSFCur
 						If fHSFCur < 0.000025
-							rHSFR.RemoveMeIR PlayerRef
+							rHSFR.RemoveMeIRAlt iHSFN iHSFClr PlayerRef
 							Let iHSFDone := 1
 							Let iHSFI := iHSFLen
 						EndIf

@@ -2216,3 +2216,20 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   the UNSEARCHED plate (Fill) and Tick runs one turning-up step on no item: ItemTime's plain time x 0.5 x 3 (1.2 s at
   SearchTime 0.8, then the player's factor), then SACKDn - "EMPTY". The SEARCH button shows for it; the countdown
   no longer goes negative. Fill only sets SACKDn by itself for a container with items. Not tested in game.
+
+## S.A.C.K. 1.0.1 (2026-12-05) - built and deployed, NOT RUN in game
+- From the sources (JIP-LN-NVSE, xNVSE on GitHub): xNVSE RemoveMeIR <dest> = a deferred RemoveItem(type, xData, count,
+  keepOwner 0, 0, dest, 0, 0, 1, 0) - the same game call as JIP RemoveItemTarget, so OnAdd runs (as tested for
+  RemoveItemTarget), but the owner is ALWAYS cleared and the move happens after the script. JIP RemoveMeIRAlt
+  <count> <clrOwner> <dest> does it at once with keepOwner = !clrOwner -> TakeIR uses it (bug: a stolen stack taken
+  by inventory reference came out clean).
+- JIP HasScriptBlock <type> <form>. Block numbers read from compiled scripts of the load order
+  (tools/sack/script_blocks.py): GameMode 0, MenuMode 1, OnActivate 2, OnAdd 3, ... OnOpen 31 (0x1F), OnClose 32 (0x20).
+- Load order (TTW + NS): 5169 containers, 242 scripted; 115 OnActivate, 5 OnOpen, 2 OnClose, 3 MenuMode; 120 have none
+  of them (95 VendorMerchantContainerScript, GameMode only). Tick.gek now leaves only OnActivate / MenuMode / OnOpen /
+  OnClose containers to the game.
+- Boot.gek: MessageEx when S.A.C.K. is off (no HSF_Root, FORESKIN < 1.3.0, Tick does not compile) - a player saw
+  only the vanilla menu with FORESKIN 1.2 and no message.
+- To check in game: a vendor-script container uses the grid; a grave (GraveContScript) / Nuka machine still gets the
+  game's menu; steal one of two stacks of the same weapon (other condition) -> owned (red in Pip-Boy?) and gone from
+  the container at once; FORESKIN 1.2 -> the message shows.
