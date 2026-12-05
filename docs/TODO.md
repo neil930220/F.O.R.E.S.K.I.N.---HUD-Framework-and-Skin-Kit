@@ -572,3 +572,10 @@ Ideas: a clock addon for other skins (12 h variant with --d2); HideOn=Combat for
 - If the .fnt guess is off: tools/fonts/make_font.py (cap / line options) and re-run.
 - If big texts look soft: a 2x "Bender Large" font (line 46) for Ammo / XPLevelUp with halved Size.
 - Editor: Font combos list only 1..8 (FontCombo, Stock Font) - add the xfonts ids (27, 28) there; needs a DLL build.
+
+**S.A.C.K. 1.0.1 PACKAGED (chat/release-sack-1.0.1, on top of chat/release-1.3.1) - waiting for the user's upload.**
+HSF_dev_attic/release/SACK-1.0.1/: FORESKIN-SACK-1.0.1.zip (its scripts byte-identical to the dev mod tested in game
+21:20-21:29), SACK_nexus_page.txt (Files tab 1.0.1, changelog), SACK_nexus_description.bbcode.txt (new section
+"Scripted containers and quest bodies", "Still the game's own menu everywhere?"). After the upload: merge
+chat/release-1.3.1 then chat/release-sack-1.0.1 (fast-forward). Not tested in game: theft by RemoveMeIRAlt, the
+too-old MessageEx, OnOpen / OnClose containers.

@@ -5,6 +5,11 @@ Begin Function {}
 	Float fHSFC
 
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 0
+	; the container is left: its OnClose (Shut.gek)
+	rHSFFn = CompileScript "SACK\Shut.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
 	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
 	If fHSFC == 1
 		rHSFFn = CompileScript "SACK\Mouse.gek"

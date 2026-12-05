@@ -1,0 +1,39 @@
+Ref rHSFC
+Ref rHSFB
+Ref rHSFO
+Ref rHSFFn
+Float fHSFV
+
+Begin Function { rHSFC }
+
+	; S.A.C.K. 1.0.1: the container (or body) is opened now - the search starts, an item is searched or taken. Once
+	; per opening, as Just Assorted Mods' loot menu does it (JLMOnKeyEventHandler): its OnActivate block runs with
+	; the Activate in it made harmless for that moment (JIP DisableScriptedActivate - no menu opens), so quest stages,
+	; traps and the like happen as if the game had opened it; an OnOpen block gets a faked OnOpen. Shut.gek is the
+	; other half (OnClose). Containers whose script cannot be run this way never get here (Scripted.gek).
+	Let rHSFO := PlayerRef.AuxVarGetRef "*SACKOp"
+	If Eval (rHSFO == rHSFC)
+		Return
+	EndIf
+	rHSFFn = CompileScript "SACK\Shut.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
+	PlayerRef.AuxVarSetRef "*SACKOp" rHSFC
+	Let rHSFB := rHSFC.GetBaseObject
+	If Eval IsScripted rHSFB
+		If Eval HasScriptBlock 2 rHSFB
+			rHSFC.DisableScriptedActivate 1
+			rHSFC.Activate PlayerRef 1
+			rHSFC.DisableScriptedActivate 0
+		EndIf
+		If Eval HasScriptBlock 31 rHSFB
+			rHSFC.FakeScriptEvent "OnOpen" PlayerRef
+		EndIf
+		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
+		If fHSFV == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: opened %n (its OnActivate / OnOpen ran)" rHSFC
+		EndIf
+	EndIf
+
+End

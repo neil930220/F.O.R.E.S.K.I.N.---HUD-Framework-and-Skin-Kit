@@ -48,6 +48,11 @@ Begin Function { iHSFMode }
 	If fHSFCnt < 1
 		Return
 	EndIf
+	; taking opens the container if nothing else did yet (its OnActivate / OnOpen, Open.gek)
+	Let rHSFFn := CompileScript "SACK\Open.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn rHSFC
+	EndIf
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
 	Let fHSFSt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_st"
 	Let fHSFLog := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
@@ -102,7 +107,7 @@ Begin Function { iHSFMode }
 					rHSFW.Activate PlayerRef 1
 					Let iHSFDone := 2
 				ElseIf fHSFDp == 1 && iHSFN == iHSFStk && iHSFIROk == 1
-					Let iHSFDone := Call rHSFIRFn rHSFC rHSFB iHSFStk fHSFHp
+					Let iHSFDone := Call rHSFIRFn rHSFC rHSFB iHSFStk fHSFHp iHSFClr
 				EndIf
 				If iHSFDone == 0
 					rHSFC.RemoveItemTarget rHSFB PlayerRef iHSFN iHSFClr

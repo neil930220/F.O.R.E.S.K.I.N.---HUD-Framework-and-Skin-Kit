@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.0
+S.A.C.K. - Search & Asset Container Kit, 1.0.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -18,12 +18,27 @@ next to the crosshair - no menu, the game keeps running:
 - killed enemies: the weapon they dropped when they died is in the grid too.
 - every item of the game and its DLC has a full-colour picture made from its own model, and takes as many cells as
   it is big (a stimpak 1x2, a rifle 5x1, armour 3x2 ...). The biggest are placed first; what does not fit goes to
-  the next page. Items of other mods show their Pip-Boy picture in one cell - or run tools\item_icons\local.py
-  (Python, see FORESKIN's source) once on your own load order: it draws a picture for every item of every mod
+  the next page. Items of other mods show their Pip-Boy picture in one cell - or run S.P.E.R.M. (a separate
+  download, see the S.A.C.K. page) once on your own load order: it draws a picture for every item of every mod
   you have, into a mod folder of its own.
 - one entry per stack: the same weapon or armour in another condition is its own item with a condition bar.
 - taking from an owned container is stealing, as in the game (the title turns red).
 It is an addon, not a skin: it shows with whatever FORESKIN skin you use, or with another HUD mod (overlay mode).
+
+WHAT IT LEAVES TO THE GAME
+--------------------------
+The game's own prompt and menu stay for:
+- locked containers (unlock them first)
+- containers and bodies whose script only works through the game's own menu: one that shows a message when it
+  is opened, one that does something else instead of opening (vending machines ...), one that checks who opened
+  it, destructible ones. The rules are the ones of Just Assorted Mods' loot menu.
+  Every other scripted container uses the grid: when you start searching it (or search or take an item) S.A.C.K.
+  opens it the way the game would - its OnActivate script runs (quest stages, traps ...) without the game's menu
+  coming up, and OnOpen / OnClose scripts run when you open and leave it.
+- living people, and everything while a menu is open.
+NOT WORKING? Open the console (~) after loading a save: S.A.C.K. says there why it is off, and so does
+Data\Config\FORESKIN\FORESKIN.log (Mod Organizer: overwrite\config\FORESKIN\). The usual reason: F.O.R.E.S.K.I.N.
+older than 1.3.0.
 
 REQUIREMENTS
 ------------
@@ -59,6 +74,18 @@ FILES
   Data\Config\FORESKIN\Addons\SACK\items.ini  (each item's picture and size)
   Data\Textures\FORESKIN\Addons\SACK\  (stripes, rings; Items\ = the item pictures)
   Data\Sound\fx\foreskin\sack\  (rummaging sound)
+
+CHANGES
+-------
+1.0.1 - Scripted containers and bodies: S.A.C.K. now opens them the way the game does (OnActivate runs without the
+        menu, OnOpen / OnClose are sent), after Just Assorted Mods' loot menu - before, every scripted container
+        went to the game's menu, and a body's OnActivate script did not run at all. Only scripts that need the
+        game's menu (message boxes, no Activate, activator checks, destruction) still get it.
+      - Taking one of two stacks of the same weapon or armour (other condition) from an owned container keeps the
+        owner on it - it came out clean before - and it is moved at once.
+      - On screen (not only in the console) when S.A.C.K. is off: FORESKIN missing or older than 1.3.0, a script
+        that does not compile.
+1.0   - First release.
 
 PERMISSIONS
 -----------

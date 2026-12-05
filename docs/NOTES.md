@@ -2292,3 +2292,47 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   --tone stance_sheet_nv.png (new: tone_<i>.dds = the drawing's brightness inside the figure, 99th pct = 1).
   Addon 1.1: + [ShaftOcTone] Depth 2, Color=208,214,220,56 (between the dark body and the lines; line 3, parts 4).
   Vault Boy Classic unchanged. UNTESTED in game.
+
+## S.A.C.K. 1.0.1 (2026-12-05) - built and deployed, NOT RUN in game
+- From the sources (JIP-LN-NVSE, xNVSE on GitHub): xNVSE RemoveMeIR <dest> = a deferred RemoveItem(type, xData, count,
+  keepOwner 0, 0, dest, 0, 0, 1, 0) - the same game call as JIP RemoveItemTarget, so OnAdd runs (as tested for
+  RemoveItemTarget), but the owner is ALWAYS cleared and the move happens after the script. JIP RemoveMeIRAlt
+  <count> <clrOwner> <dest> does it at once with keepOwner = !clrOwner -> TakeIR uses it (bug: a stolen stack taken
+  by inventory reference came out clean).
+- JIP HasScriptBlock <type> <form>. Block numbers read from compiled scripts of the load order
+  (tools/sack/script_blocks.py): GameMode 0, MenuMode 1, OnActivate 2, OnAdd 3, ... OnOpen 31 (0x1F), OnClose 32 (0x20).
+- Load order (TTW + NS): 5169 containers, 242 scripted; 115 OnActivate, 5 OnOpen, 2 OnClose, 3 MenuMode; 120 have none
+  of them (95 VendorMerchantContainerScript, GameMode only). Tick.gek now leaves only OnActivate / MenuMode / OnOpen /
+  OnClose containers to the game.
+- Boot.gek: MessageEx when S.A.C.K. is off (no HSF_Root, FORESKIN < 1.3.0, Tick does not compile) - a player saw
+  only the vanilla menu with FORESKIN 1.2 and no message.
+- To check in game: a vendor-script container uses the grid; a grave (GraveContScript) / Nuka machine still gets the
+  game's menu; steal one of two stacks of the same weapon (other condition) -> owned (red in Pip-Boy?) and gone from
+  the container at once; FORESKIN 1.2 -> the message shows.
+- (later the same evening) Replaced the "OnActivate/MenuMode/OnOpen/OnClose -> game" filter with Just Assorted Mods'
+  way (read from JustAssortedMods.esp SCTX: JLMCrosshairEventHandler, JLMOnKeyEventHandler, JLMCloseContainerUDF):
+  Scripted.gek = JLM's rules (OnDestructionStageChange 35; ShowMessage 0x1059 / MessageBox / MessageBoxEx /
+  MessageBoxExAlt 0x2826 in OnActivate or GameMode; OnActivate without Activate 0x100D; GameMode + OnActivate with
+  Activate and IsActionRef 0x1069 / GetActionRef 0x10CD -> the game's menu), opcodes by GetCommandOpcode, answer
+  cached per ref (*SACKGm), now for bodies too. JLM also checks 0x14DC (not identified; MessageBoxEx by name here)
+  and lets graves through with a shovel (not done: graves show a message -> game).
+  Open.gek: DisableScriptedActivate 1 / Activate PlayerRef 1 / DisableScriptedActivate 0 (JIP swaps the Activate
+  opcode in OnActivate for an empty one), FakeScriptEvent "OnOpen" - once per opening (*SACKOp), at search start,
+  item search (Act) and take (Take). Shut.gek: FakeScriptEvent "OnClose" on Close and on switching containers.
+  Known: F (game menu) after an S.A.C.K. opening runs OnActivate a second time. Tick.gek 20140 / 21000 bytes.
+- To check in game: a grave / Nuka machine -> game menu; a quest box with OnActivate (MS18TheosAmmoBoxScript,
+  vMojaveExpressBox ...) -> grid, and its quest stage moves on the search; no menu pops up; console/log clean.
+- 2026-12-05 21:22 IN GAME (user): Scripted.gek compiles after the literal-name fix (the $stringvar version gave
+  "Error line 46" every frame and let everything through); mantis ootheca (destructible) -> game's menu OK;
+  Super-Duper Mart medicine kit (MS03MedicineKitScript, OnActivate with "activate player") -> grid, E starts the
+  search, NO game menu, the quest's raider line plays = Open.gek's DisableScriptedActivate + Activate PlayerRef 1
+  works. Still open: Nuka machine (message box -> game), console free of errors, OnOpen / OnClose containers, theft
+  by RemoveMeIRAlt, the MessageEx when FORESKIN is too old.
+- 21:24 IN GAME (user): console clean after a restart ("[S.A.C.K.] 1.0.1 active (enabled 1)", no compile errors);
+  Shalebridge compost heap (ShowMessage in OnActivate) -> the game's container menu + its message box. Scripted
+  containers done. Not tested: OnOpen / OnClose containers, theft through RemoveMeIRAlt, the too-old MessageEx.
+- 21:29 IN GAME (user), bodies (placeatme + kill): Van Graff thug (OnActivate) -> grid, no menu; crucified slave
+  (message box) -> game; Primm resident and brahmin (GameMode + IsActionRef/GetActionRef) -> game - all as
+  Scripted.gek predicts. Open question: drop the activator-check rule for dead bodies (CRBrahminScript /
+  PrimmResidentScript only call Activate when dead - safe with Activate PlayerRef 1; 277 actor bases).
+- 21:30 user DECIDED: keep JAM's rules as they are for bodies too (brahmin, Primm residents ... -> the game's menu).
