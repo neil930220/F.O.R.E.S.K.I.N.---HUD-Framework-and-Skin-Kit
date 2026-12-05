@@ -193,3 +193,14 @@ def btn_shape(x, y):
     return 1.0
 save_rgba('btn.dds', grad_box(128, 32, 1.0, 0.75, hilite=0.15, shape=btn_shape))
 print('0.14 pictures written: hatch unsearched tab slant btn')
+
+# ---- 0.14.7: soft dark "fog" behind an item's short name (top right) and count (bottom right) - black, alpha only
+fog = Image.new('RGBA', (64, 32))
+px = fog.load()
+for y in range(32):
+    for x in range(64):
+        a = (1 - y / 31.0) ** 1.6 * (0.3 + 0.7 * (x / 63.0) ** 0.8) * 0.8
+        px[x, y] = (0, 0, 0, int(255 * a))
+save_rgba('fog_t.dds', fog)
+save_rgba('fog_b.dds', fog.transpose(Image.FLIP_TOP_BOTTOM))
+print('0.14.7 fog_t / fog_b written')

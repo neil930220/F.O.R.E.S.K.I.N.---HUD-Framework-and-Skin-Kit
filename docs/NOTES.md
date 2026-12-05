@@ -2049,3 +2049,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.14.6 (2026-12-05)
 - 0.14.5 always showed 0:01: an item takes 0.3-0.6 s, rounded up to a second. Now: turning up = this item left +
   the ones to come at this item's time (estimate); searching one = its rest. Under 10 s tenths (4.3), else m:ss.
+
+## S.A.C.K. 0.14.7 (2026-12-05)
+- Selection: no white frame (SackSelect alpha 0); a faint light veil over the item instead (Sel/V, SackSelectVeil
+  255,255,255,20).
+- "Fog" under the texts of found items: fog_t.dds (top, under the short name, darker to the right) and fog_b.dds
+  (bottom, under the count, only with _cv), 16 units high, depth 36.5 (over the picture, under the texts).
