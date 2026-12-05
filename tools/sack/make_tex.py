@@ -58,3 +58,14 @@ write_dds(os.path.join(out, 'ring_trail.dds'), im.resize((W, W), Image.LANCZOS))
 for k in range(24):
     write_dds(os.path.join(out, 'ring_%02d.dds' % k), im.rotate(-15 * k, resample=Image.BICUBIC).resize((W, W), Image.LANCZOS))
 print('ring_trail.dds written', 'ccw' if CCW else 'cw')
+
+# hatch_wide.dds 1024x640: the same stripes for the whole grid ("UNSEARCHED"), one picture without the cell lines.
+# 8 x 5 cells of 56 units = 449 x 281 units over 1024 x 640 px (0.44 units a px), so a stripe every 16 px (8 wide)
+# is the cells' spacing (hatch.dds: 8 of 64 px over 55 units = 6.9 units).
+W, H = 1024, 640
+im = Image.new('L', (W * 2, H * 2), 0)
+d = ImageDraw.Draw(im)
+for k in range(-H * 2, W * 2 + H * 2, 32):
+    d.line([(k, H * 2), (k + H * 2, 0)], fill=255, width=16)
+write_dds(os.path.join(out, 'hatch_wide.dds'), im.resize((W, H), Image.LANCZOS))
+print('hatch_wide.dds written')

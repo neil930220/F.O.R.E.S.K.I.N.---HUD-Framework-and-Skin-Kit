@@ -1947,3 +1947,23 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - FOUND: tools/lint/gek_lint.py never looked at sack/ by default ("0 problems" before this were core only); sack/
   added to its list. All S.A.C.K. scripts lint clean now (one undeclared fHSFY in the new Tick code caught).
 - Not run yet. Unknowns: GetCursorPos units, SACK/x / y read back as numbers, the cursor over the HUD, the freeze.
+
+# 2026-12-05 12:2x (chat/sack): S.A.C.K. 0.12 - timed turning up, stop button, EFT look
+- User (EFT shots: POCKETS tab, [ring SEARCHING] [red X] 0:00, a hatched UNSEARCHED plate; an EFT grid): showing
+  what is in it must take time too, a button to cancel; improve the UI - EFT's grid has a clear, thicker outer line
+  and darker, thinner lines inside.
+- Turning up: after the take key the search turns up the items one by one in list order (half an item's
+  ItemTime each), kept on the container (*SACKRv, prefix of the sorted list; Take lowers it by the stacks taken
+  whole). Until all are there every cell stays hatched and the rest of the list is hidden (Fill: _rn, iHSFInc);
+  Sel / hover ignore items not turned up. A click on a turned-up item searches it first (_qi), the turning up waits.
+- Tick search block rewritten: mode 1 = searching _qi, 2 = turning up (_rp on, _rn < _cnt); _ii = item (+100000
+  turning up) for its time; _qs = searching now (sets "SEARCHING" / "SEARCH" on the button); _sbv = button shown
+  (not all turned up, or searching). St now only "m:ss" ("0:00" on opening).
+- Stop: a click on the red X (Cx, shown while _qs) or a right click (257) -> _qi -1, _rp 0. The SEARCH button (Sb,
+  _bx = its x, hover _hs / _hc white veils) goes on turning up. Take key: mouse mode on also switches _rp on.
+- Look: SackPlate (the lines between cells) 40,43,46 (was the light 74,78,82); new SackBorder 150,156,162 = a 2-unit
+  outer frame Bo (depth 38); title tab Tab (_tw = 7.2 x name length + 18) with a border-coloured right edge; header
+  right [spinner + SEARCHING] [X] 0:00; UNSEARCHED = one grey plate + hatch_wide.dds (1024x640, stripe every 16 px:
+  the cells' spacing at 8x5) over the whole grid, the word + a small ring. New palette SackTab / SackButton /
+  SackCancel. Every injected payload holds one element (check_xml flagged pairs; split).
+- Not run yet.

@@ -72,6 +72,8 @@ Begin Function {}
 	Int iHSFJ
 	Int iHSFT
 	Int iHSFUs
+	Int iHSFRn
+	Int iHSFInc
 	Int iHSFFn
 	Float fHSFSo
 	Float fHSFCs
@@ -431,6 +433,23 @@ Begin Function {}
 		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" iHSFUs
+	; how many have shown up so far (the search turns them up one by one in list order, Tick.gek): *SACKRv on the
+	; container; searching off = all of them. Until all are there every cell stays hatched (iHSFInc).
+	Let iHSFRn := iHSFN
+	If fHSFSo == 1
+		Let iHSFRn := rHSFC.AuxVarGetFlt "*SACKRv"
+		If iHSFUs == 1
+			Let iHSFRn := 0
+		EndIf
+		If iHSFRn > iHSFN
+			Let iHSFRn := iHSFN
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rn" iHSFRn
+	Let iHSFInc := 0
+	If iHSFRn < iHSFN
+		Let iHSFInc := 1
+	EndIf
 	Let iHSFFn := rHSFC.AuxVarSize "*SACKFb"
 	Let iHSFJ := 0
 	While iHSFJ < iHSFN
@@ -490,6 +509,13 @@ Begin Function {}
 		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 0
 		Let iHSFI += 1
 	Loop
+	If iHSFInc == 1
+		Let iHSFI := 0
+		While iHSFI < iHSFPer
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 1
+			Let iHSFI += 1
+		Loop
+	EndIf
 	Let iHSFK := 0
 	Let iHSFIdx := 0
 	If iHSFUs == 1
@@ -504,6 +530,12 @@ Begin Function {}
 	EndIf
 	While iHSFIdx < iHSFN
 		Let iHSFI := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFIdx
+		If iHSFI == iHSFPg && iHSFIdx >= iHSFRn
+			; not turned up yet: its tile hidden, its cells stay hatched
+			Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/_has") 0
+			Let iHSFI := 0 - 99
+		EndIf
 		If iHSFI == iHSFPg
 			Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
 			Let sHSFCell := "HUDMainMenu/HSF_Root/SACK/C" + $iHSFK

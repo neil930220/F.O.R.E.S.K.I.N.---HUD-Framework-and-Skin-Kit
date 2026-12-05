@@ -43,6 +43,14 @@ Begin Function {}
 		Return
 	EndIf
 	Let iHSFK := fHSFSel
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rn"
+	If fHSFSel >= fHSFV
+		; not turned up by the search yet
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		Return
+	EndIf
 	Let iHSFCol := PlayerRef.AuxVarGetFlt "*SACKX" iHSFK
 	Let iHSFRow := PlayerRef.AuxVarGetFlt "*SACKY" iHSFK
 	Let fHSFW := iHSFCol * fHSFCs

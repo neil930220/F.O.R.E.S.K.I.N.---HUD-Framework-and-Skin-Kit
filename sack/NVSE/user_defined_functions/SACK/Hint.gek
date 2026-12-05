@@ -13,7 +13,7 @@ Begin Function { iHSFMode }
 	If iHSFMode == 0
 		Let sHSFTxt := Sv_Construct "%k  SEARCH      %k  OPEN" iHSFA iHSFC
 	ElseIf iHSFMode == 2
-		Let sHSFTxt := Sv_Construct "CLICK  SEARCH   DOUBLE CLICK  TAKE   ENTER  BOTH   %k  ALL   %k  DONE" iHSFB iHSFA
+		Let sHSFTxt := Sv_Construct "CLICK  SEARCH   DOUBLE CLICK  TAKE   RIGHT CLICK  STOP   %k  ALL   %k  DONE" iHSFB iHSFA
 	Else
 		Let sHSFTxt := Sv_Construct "%k  LOOT      %k  ALL      %k  OPEN" iHSFA iHSFB iHSFC
 	EndIf

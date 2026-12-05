@@ -125,6 +125,14 @@ Begin Function { iHSFMode }
 		Let iHSFI += 1
 	Loop
 	If iHSFTook > 0
+		If iHSFGone > 0
+			Let fHSFRv := rHSFC.AuxVarGetFlt "*SACKRv"
+			Let fHSFRv -= iHSFGone
+			If fHSFRv < 0
+				Let fHSFRv := 0
+			EndIf
+			rHSFC.AuxVarSetFlt "*SACKRv" fHSFRv
+		EndIf
 		If fHSFSt == 1
 			Let rHSFFn := CompileScript "SACK\Steal.gek"
 			If Eval IsFormValid rHSFFn
