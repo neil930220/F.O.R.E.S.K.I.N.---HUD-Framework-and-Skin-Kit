@@ -1,4 +1,4 @@
-# TODO / status (2026-12-03, release 1.2.0 packaged)
+# TODO / status (2026-12-05, release 1.3.0 packaged)
 
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
@@ -8,6 +8,24 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 "TTW Weapon Icons" on the FORESKIN page. Zips: `HSF_dev_attic/release/1.0.1/`. Built from `chat/release-1.0.1`
 (= main 5f99ab4 + dev skin layouts, version strings, READMEs, Nexus texts with the real links).
 Checked: the EFT 1.0.1 zip has no `compass/` folder and no `ring.dds`.
+
+## Release 1.3.0 + S.A.C.K. 1.0 + S.P.E.R.M. 1.0 (packaged 2026-12-05 17:0x, NOT uploaded yet)
+Branch `chat/release-1.3.0` (worktree FORESKIN-wt/release-1.3.0) = main 63efa36 (detail weapon icons, S.H.A.F.T.
+Smooth addons, S.A.C.K. merged by the user) + version strings 1.3.0 (Boot.gek on chat/sack already; EFT README; editor
+DLL 28ac09393805d704 = the 1.2.0 DLL b040ea52bd1a60db with its one "1.2.0" string patched to "1.3.0" - the editor
+source did not change since 1.2.0 and the llvm-mingw toolchain is not on the device; main.cpp's HSF_EDITOR_VERSION
+says 1.3.0 for the next real build) + changelogs (FORESKIN: detail weapon pictures, library; EFT: detailed weapon
+picture) + Nexus texts (FORESKIN, EFT, new S.A.C.K. page with the S.P.E.R.M. section; S.H.A.F.T. unchanged).
+Zips + texts: `HSF_dev_attic/release/1.3.0/`: FORESKIN-1.3.0 (FOMOD), FORESKIN-EFT-1.3.0, FORESKIN-TTW-Weapon-Icons-1.3.0
+(NEW upload: detailed pictures added), FORESKIN-SACK-1.0, SPERM-1.0.zip (for GitHub, release tag sperm-v1.0), the
+S.H.A.F.T. zips (same content as the uploaded ones - NOT to re-upload).
+Checked in the zips: DLL / Boot say 1.3.0, Skin=Vanilla, 01 HUD = hud_main_menu.xml only, no probe / Generated /
+backup files, the 8 Lib*.gek in core, EFT skin uses Source=WpnIconDetail, S.A.C.K. ships its repo default place
+(X=225 Y=-294, not the user's dev drag) and no items_local.ini / Local pictures.
+NOT RUN: the patched DLL (deployed to the dev mod: look for "HSFEditor 1.3.0 loading" in FORESKIN_editor.log).
+NOT checked in game before S.A.C.K. 1.0: a theft, Shift / Ctrl + Enter, R take all. S.P.E.R.M. not run on Windows.
+Order: S.A.C.K. page first, then LINK-TO-SACK in the FORESKIN / EFT texts; GitHub release sperm-v1.0 (repo public)
+for LINK-TO-SPERM. After the upload: `git merge --ff-only chat/release-1.3.0` from FORESKIN-source (user).
 
 ## Release 1.2.0 (packaged 2026-12-03 23:2x, UPLOADED to Nexus by the user - said so 2026-12-03 23:56; S.H.A.F.T. page ID not recorded yet)
 Branch `chat/release-1.2.0` (worktree FORESKIN-wt/release-1.2.0) = main f7eef5b + chat/bender-2x (2x Bender fonts, the

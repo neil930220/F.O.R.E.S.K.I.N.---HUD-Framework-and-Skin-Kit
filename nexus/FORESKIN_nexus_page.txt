@@ -1,12 +1,13 @@
 === NEXUS PAGE FOR F.O.R.E.S.K.I.N. (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.2.0
-Placeholder to fill: LINK-TO-SHAFT (the S.H.A.F.T. page - create it first, then paste its address here)
+Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.3.0
+Placeholders to fill: LINK-TO-SHAFT (the S.H.A.F.T. page's address - it exists since 1.2.0), LINK-TO-SACK (the new
+S.A.C.K. page - create it first, then paste its address here)
 
 --- Mod name ---
 F.O.R.E.S.K.I.N. - HUD Framework   (keep the name the page has now)
 
 --- Brief overview (summary, 350 characters max) ---
-A HUD framework for New Vegas and TTW: the HUD is a skin - one INI file and its pictures. Move, resize and recolour every part in game with a live editor. Comes with a Vanilla skin. Addons like S.H.A.F.T. sit on top of any skin - or on top of the HUD mod you already use. Skins and addons are free to make and share.
+A HUD framework for New Vegas and TTW: the HUD is a skin - one INI file and its pictures. Move, resize and recolour every part in game with a live editor. Comes with a Vanilla skin. Addons like S.H.A.F.T. and S.A.C.K. sit on top of any skin - or on top of the HUD mod you already use. Skins and addons are free to make and share.
 
 --- Category ---
 User Interfaces
@@ -20,7 +21,7 @@ Off-site:  REMOVE the Vanilla UI Plus requirement (it is optional since 1.2.0 - 
 
 --- AI disclosure (asked in the upload form since 3 Nov 2026) ---
 Fits Nexus's "AI-Generated Content" (AI-made code / interface parts / in-game assets). Your call - the facts:
-Explanation:  Designed, tested and put together by ImBald. Most of the code (the NVSE scripts, the in-game editor DLL, the tools) was written with an AI coding assistant (Claude by Anthropic). The prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are not AI: a script renders them as silhouettes from the game's own models.
+Explanation:  Designed, tested and put together by ImBald. Most of the code (the NVSE scripts, the in-game editor DLL, the tools) was written with an AI coding assistant (Claude by Anthropic). The prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are not AI: a script renders them (silhouettes and detailed pictures) from the game's own models and textures.
 
 --- Permissions (Nexus permission settings, 2026 layout) ---
 Re-upload:                            Allowed with credit
@@ -44,6 +45,13 @@ A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
 
+[size=4][b]New in 1.3.0[/b][/size]
+[list]
+[*][b]Detailed weapon pictures[/b] - the equipped weapon as a grey, lit picture with ink lines instead of a flat silhouette, rendered from each weapon's own model and texture (Source=WpnIconDetail). The EFT skin uses them.
+[*][b]S.A.C.K.[/b] - a new addon: an [url=LINK-TO-SACK]Escape from Tarkov style loot grid[/url] - search a container, examine what turns up, take it, without a menu.
+[*][b]For addon makers:[/b] a script library for addons that build their own HUD parts (item pictures, condition, sounds, keys, palette colours). Skin Guide section 17.
+[/list]
+
 [size=4][b]New in 1.2.0[/b][/size]
 [list]
 [*][b]Addons[/b] - small HUD pieces that sit on top of any skin. Install one and it shows; no skin has to know about it. The first one is [url=LINK-TO-SHAFT]S.H.A.F.T.[/url], a Tarkov-style posture figure.
@@ -63,7 +71,7 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [*][b]Other mods' HUD parts[/b] - a skin can move or hide HUD elements that other mods add, from the editor's "Other mods' HUD" page.
 [*][b]Follows your HUD colour:[/b] skin colours set to HUD follow the game's setting, also when it changes in game - mods that switch the HUD colour between the Capital Wasteland and the Mojave recolour the skin with it.
 [*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour, stance (standing / crouching / prone with Enhanced Movement), the game time and date, the place you are in and when you arrived. AP lost to RAD's needs is available too.
-[*][b]Weapon pictures:[/b] the equipped weapon as a silhouette, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
+[*][b]Weapon pictures:[/b] the equipped weapon as a silhouette or as a detailed black and white picture, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
 [*][b]What you look at:[/b] value, weight, value per weight, how many you carry, over-encumbered if taken, stealing, pickpocketing, lock level against your skill, key needed, empty container, an actor's health - as data for skins. Both skins show extra rows under the game's prompt.
 [*][b]Prompt types:[/b] FORESKIN knows what the crosshair is on (item, container, door, terminal, person, merchant, corpse, water, bed, workbench, radio, casino ...). Lay the game's prompt and the extra rows out differently per type - pick the type in the editor and drag. With an icon per type and state badges (locked, key, hack, empty, stealing ...).
 [*][b]Sneak and needs data:[/b] detection level with how close the next level is (for a sliding marker), needs as what is left and their change per game hour.
@@ -106,10 +114,11 @@ Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 [size=4][b]Addons[/b][/size]
 [list]
 [*][url=LINK-TO-SHAFT]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Three figures to pick from.
+[*][url=LINK-TO-SACK]S.A.C.K. - Search & Asset Container Kit[/url] - an Escape from Tarkov style loot grid: search, examine, take - every item drawn from its own model and as big as it is.
 [/list]
 [size=4][b]Optional files[/b][/size]
 [list]
-[*][b]TTW Weapon Icons[/b] - weapon pictures for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own). Only textures; install after FORESKIN. Without it TTW weapons show a picture per weapon type.
+[*][b]TTW Weapon Icons[/b] - weapon pictures (silhouettes and detailed pictures) for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own). Only textures; install after FORESKIN. Without it TTW weapons show a picture per weapon type.
 [/list]
 
 Make your own skin: open the editor, Skins page, "Save a copy", and change the copy. Make an addon: an addon.ini plus pictures. FORESKIN_Skin_Guide.txt (in the download) describes every key. [b]Share your skins and addons freely - no need to ask.[/b]
@@ -128,33 +137,28 @@ Make your own skin: open the editor, Skins page, "Save a copy", and change the c
 [*]The xNVSE team - xNVSE
 [*]carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE
 [*]Omar Cornut - Dear ImGui (the editor)
-[*]Bethesda and Obsidian - Fallout: New Vegas; the weapon pictures are silhouettes generated from the games' own weapon models
+[*]Bethesda and Obsidian - Fallout: New Vegas; the weapon pictures are generated from the games' own weapon models and textures
 [/list]
 
 [size=4][b]How it was made[/b][/size]
 Designed, tested and put together by me. Most of the code was written with an AI coding assistant (Claude), and the prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are rendered by a script from the game's own models.
 
---- Files tab: 1.2.0 uploads ---
+--- Files tab: 1.3.0 uploads ---
 Main file
   Name:        F.O.R.E.S.K.I.N.
-  Version:     1.2.0
-  File:        FORESKIN-1.2.0.zip
+  Version:     1.3.0
+  File:        FORESKIN-1.3.0.zip
   Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Requires UIO, xNVSE, JIP LN NVSE (JohnnyGuitar NVSE for skins with a floating enemy bar).
-  Old 1.1.0 file: move to Old files.
+  Old 1.2.0 file: move to Old files.
 
 Optional file
-  TTW Weapon Icons: no new upload - the pictures did not change. Keep the file that is there.
+  Name:        TTW Weapon Icons
+  Version:     1.3.0
+  File:        FORESKIN-TTW-Weapon-Icons-1.3.0.zip
+  Description: Weapon pictures for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own) - silhouettes and the new detailed pictures. Only textures; install after FORESKIN.
+  NEW upload this time (the detailed pictures were added). Old file: move to Old files.
 
---- Changelog (Nexus changelog, version 1.2.0) ---
-New: addons - an addon.ini and its pictures drawn on top of any skin (Data\Config\FORESKIN\Addons\<name>). They load by themselves, show in the editor and can be switched off in FORESKIN.ini ([Addons] <name>=0). First addon: S.H.A.F.T.
-New: overlay mode and the installer's "Circumcised (addons only - keep your HUD)" choice - another HUD mod keeps the HUD, FORESKIN only adds the addons (needs UIO). Skin=None: no skin, only addons.
-Changed: Vanilla UI Plus is optional now; UIO is required.
-New: floating prompt - [Stock.Prompt] Float=1 puts the game's prompt over the thing you look at (FloatX / FloatY / FloatEdge / FloatMax / FloatSmooth, per prompt type too).
-New: Plate= for text widgets - a label block as wide as the text.
-New: move or hide other mods' HUD parts ([Foreign.<name>], editor page "Other mods' HUD") - e.g. B42 Inspect's text.
-New: clock and place channels (game time, date, rolling-digit drums, place, area, seconds since you arrived).
-New: posture channels (standing / crouching / prone with Enhanced Movement), flip-book icons, colour blends along a value.
-New: TgtPickpocket; OWNED only on things that can be stolen and never while pickpocketing; the stealing picture replaces the type picture.
-Faster: tick scripts written for the skin in use, target / prompt / weapon picture parts only run on a change; up to 96 widgets and 64 text channels.
-Fixed: white box as weapon picture with no weapon out; mouse cursor hidden by the editor window below 1440p; ammo name missing with a weapon's normal ammo.
-Vanilla skin: OWNED only on things that can be stolen, the type picture turns red while stealing.
+--- Changelog (Nexus changelog, version 1.3.0) ---
+New: detailed weapon pictures - Source=WpnIconDetail shows the equipped weapon as a grey, lit picture with ink lines, rendered from its own model and texture (every New Vegas and DLC weapon; WpnIconDetailFlip = its real other side). Falls back to a picture of its type, then the silhouette. The TTW Weapon Icons file has them too.
+New: a script library for addons that build their own tiles (FORESKIN\Lib*.gek - item pictures and condition, sounds, keys, following a widget the editor moves, palette colours). Skin Guide section 17.
+New addon: S.A.C.K., an Escape from Tarkov style loot grid (its own page).

@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.2.0
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.3.0
 by ImBald
 =====================================================================================================
 
@@ -9,7 +9,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.2.0 or newer (and its requirements)
+- F.O.R.E.S.K.I.N. 1.3.0 or newer (and its requirements)
 - Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
 INSTALL
@@ -50,6 +50,12 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
+1.3.0
+- The weapon picture above the ammo count is the new detailed black and white picture (FORESKIN 1.3.0's
+  Source=WpnIconDetail) instead of the silhouette, tinted bone like the rest of the skin.
+- New companion: S.A.C.K., an Escape from Tarkov style loot grid (its own download, an addon for any skin).
+- Needs F.O.R.E.S.K.I.N. 1.3.0.
+
 1.2.0
 - New: the posture figure, EFT's soldier in the bottom left: it stands, crouches and goes prone with you (prone
   needs Enhanced Movement), animated in between; helmet and armour coloured by their condition.

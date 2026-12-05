@@ -7,6 +7,13 @@ A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
 
+[size=4][b]New in 1.3.0[/b][/size]
+[list]
+[*][b]Detailed weapon pictures[/b] - the equipped weapon as a grey, lit picture with ink lines instead of a flat silhouette, rendered from each weapon's own model and texture (Source=WpnIconDetail). The EFT skin uses them.
+[*][b]S.A.C.K.[/b] - a new addon: an [url=LINK-TO-SACK]Escape from Tarkov style loot grid[/url] - search a container, examine what turns up, take it, without a menu.
+[*][b]For addon makers:[/b] a script library for addons that build their own HUD parts (item pictures, condition, sounds, keys, palette colours). Skin Guide section 17.
+[/list]
+
 [size=4][b]New in 1.2.0[/b][/size]
 [list]
 [*][b]Addons[/b] - small HUD pieces that sit on top of any skin. Install one and it shows; no skin has to know about it. The first one is [url=LINK-TO-SHAFT]S.H.A.F.T.[/url], a Tarkov-style posture figure.
@@ -26,7 +33,7 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [*][b]Other mods' HUD parts[/b] - a skin can move or hide HUD elements that other mods add, from the editor's "Other mods' HUD" page.
 [*][b]Follows your HUD colour:[/b] skin colours set to HUD follow the game's setting, also when it changes in game - mods that switch the HUD colour between the Capital Wasteland and the Mojave recolour the skin with it.
 [*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour, stance (standing / crouching / prone with Enhanced Movement), the game time and date, the place you are in and when you arrived. AP lost to RAD's needs is available too.
-[*][b]Weapon pictures:[/b] the equipped weapon as a silhouette, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
+[*][b]Weapon pictures:[/b] the equipped weapon as a silhouette or as a detailed black and white picture, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
 [*][b]What you look at:[/b] value, weight, value per weight, how many you carry, over-encumbered if taken, stealing, pickpocketing, lock level against your skill, key needed, empty container, an actor's health - as data for skins. Both skins show extra rows under the game's prompt.
 [*][b]Prompt types:[/b] FORESKIN knows what the crosshair is on (item, container, door, terminal, person, merchant, corpse, water, bed, workbench, radio, casino ...). Lay the game's prompt and the extra rows out differently per type - pick the type in the editor and drag. With an icon per type and state badges (locked, key, hack, empty, stealing ...).
 [*][b]Sneak and needs data:[/b] detection level with how close the next level is (for a sliding marker), needs as what is left and their change per game hour.
@@ -69,10 +76,11 @@ Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 [size=4][b]Addons[/b][/size]
 [list]
 [*][url=LINK-TO-SHAFT]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Three figures to pick from.
+[*][url=LINK-TO-SACK]S.A.C.K. - Search & Asset Container Kit[/url] - an Escape from Tarkov style loot grid: search, examine, take - every item drawn from its own model and as big as it is.
 [/list]
 [size=4][b]Optional files[/b][/size]
 [list]
-[*][b]TTW Weapon Icons[/b] - weapon pictures for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own). Only textures; install after FORESKIN. Without it TTW weapons show a picture per weapon type.
+[*][b]TTW Weapon Icons[/b] - weapon pictures (silhouettes and detailed pictures) for the Tale of Two Wastelands weapons (Fallout 3, its DLC and TTW's own). Only textures; install after FORESKIN. Without it TTW weapons show a picture per weapon type.
 [/list]
 
 Make your own skin: open the editor, Skins page, "Save a copy", and change the copy. Make an addon: an addon.ini plus pictures. FORESKIN_Skin_Guide.txt (in the download) describes every key. [b]Share your skins and addons freely - no need to ask.[/b]
@@ -91,7 +99,7 @@ Make your own skin: open the editor, Skins page, "Save a copy", and change the c
 [*]The xNVSE team - xNVSE
 [*]carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE
 [*]Omar Cornut - Dear ImGui (the editor)
-[*]Bethesda and Obsidian - Fallout: New Vegas; the weapon pictures are silhouettes generated from the games' own weapon models
+[*]Bethesda and Obsidian - Fallout: New Vegas; the weapon pictures are generated from the games' own weapon models and textures
 [/list]
 
 [size=4][b]How it was made[/b][/size]

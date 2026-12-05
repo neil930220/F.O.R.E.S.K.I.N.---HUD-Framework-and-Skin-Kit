@@ -138,11 +138,16 @@ CREDITS
 - carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE
 - Omar Cornut and contributors - Dear ImGui
 - Bethesda and Obsidian - Fallout: New Vegas, and the menu files the HUD skeleton is generated from;
-  the weapon pictures are silhouettes generated from the game's own weapon models
+  the weapon pictures (silhouettes and detailed pictures) are generated from the game's own weapon models
 
 CHANGES
 -------
 1.3.0
+- New: detailed weapon pictures - an Icon widget with Source=WpnIconDetail shows the equipped weapon as a grey,
+  lit picture with ink lines, rendered from the weapon's own model and texture (every Fallout: New Vegas and DLC
+  weapon; WpnIconDetailFlip shows its real other side). Grey, so Color= tints it. Weapons without one fall back
+  to a detailed picture of their type, then to the silhouette. Skin Guide section 6 (Icon). The TTW Weapon Icons
+  file has them for the TTW weapons too.
 - New: a script library for addons that draw themselves (Data\NVSE\user_defined_functions\FORESKIN\Lib*.gek):
   item pictures and condition, pick-up sounds, playing a .wav, taking keys from the game, following a widget the
   editor moves, palette colours as XML. Skin Guide section 17. First user: S.A.C.K., the Escape from Tarkov style
