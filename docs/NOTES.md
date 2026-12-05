@@ -1924,3 +1924,5 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   pick-up: condition, mods, ownership / crime as usual), counts as the whole stack gone.
 - Not run yet. Unknown: Activate from a script picks it up without a menu; GetCurrentHealth on a world ref via
   LibItemCnd; the found order (dropped weapons sort by size with the rest).
+- 12:06 user: "ok, it work". Log: 10mm Pistol (2x1, condition 0.65, Local picture) listed from the body, taken "by its
+  own stack 2" (= Activate) - player 1 -> 2; Winchester Model 1892 5x1, Mauser C99 2x1 with their conditions.
