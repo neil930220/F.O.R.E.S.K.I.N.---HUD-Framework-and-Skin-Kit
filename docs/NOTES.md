@@ -2354,4 +2354,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   sway reset). Ages (StPAAge, StPAOffAge) are accumulated dt, so float32 traits are fine for them.
 - WpnClipSize = max(GetWeaponClipRounds, most rounds seen since that weapon form was drawn) - covers magazine mods
   after a reload. Remembered per form in *HSFClipWpn / *HSFClipMax.
-- UNTESTED: everything above in game.
+- 2026-12-05 23:01 FIRST RUN (TTW, Megaton, EFT skin, CDMPROBE): all three parts compiled and started, no runtime
+  errors. Log: "Power Armor Training 1" after player.addperk 58FDF (so TTW uses the FalloutNV.esm perk), "power armour
+  on 1" on wearing T-51b. Screenshot: PAAGE counting (19.8), OFF 999, TRAIN 1, LOAD 1.13 (467 / 413 -
+  InventoryWeight / CarryWeight work), limbs 1.00, SWAY 0.68 mid-turn with the box moved, CLIP 12 RATIO 1.00.
+  Not seen yet: OFF counting after taking the armour off, HitPulse, a crippled limb, RadRate above 0.
+- NCR Salvaged Power Armor (FalloutNV.esm 13316A) has no power-armour flag: StIsInPowerArmor stays 0 in it.
