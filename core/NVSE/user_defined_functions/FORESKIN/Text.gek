@@ -27,6 +27,7 @@ Float fHSFPadW
 Float fHSFPadH
 Float fHSFPadM
 Float fHSFPadF
+Float fHSFPadV
 Float fHSFJust
 Float fHSFCheck
 Int iHSFOk
@@ -345,6 +346,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let fHSFPadF := ToNumber sHSFPlt
 			EndIf
 			Let fHSFPadF := fHSFPadF / 100
+			; PlateY (pixels, 0): moves the plate up (minus) or down, to centre it on the letters - a font's letters do
+			; not always sit in the middle of its line (Bender: high up, user 2026-12-05)
+			Let fHSFPadV := 0
+			Let sHSFPlt := GetINIString (sHSFName + ":PlateY") (sHSFFile)
+			Let iHSFLen := Sv_Length sHSFPlt
+			If iHSFLen > 0
+				Let fHSFPadV := ToNumber sHSFPlt
+			EndIf
+			Let fHSFPadV := fHSFPadV * fHSFScale
 			Let fHSFPadX := fHSFPadX * fHSFScale
 			Let fHSFPadY := fHSFPadY * fHSFScale
 			Let fHSFPadW := fHSFPadX * 2
@@ -356,7 +366,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			ElseIf fHSFJust == 4
 				Let fHSFPadM := 0 - 1
 			EndIf
-			Let fHSFPadY := 0 - fHSFPadY
+			Let fHSFPadY := fHSFPadV - fHSFPadY
 			; (+ SysStkN * 0: the game writes a text's width without telling the tiles that read it, so the plate kept the
 			; width of the text before - user 2026-12-03; SysStkN changes every frame (StockTick) and makes the HUD work it out again)
 			sHSFXml += Sv_Construct "<image name=%qP%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" (aHSFPlt[4]) (aHSFPlt[0]) (aHSFPlt[1])

@@ -112,6 +112,7 @@ Text
   the text at once (a Rect with FitTo catches up every few frames - use Plate for texts that move).
   PlateFit= (percent, 86 when left out): how much of the text's line height the plate covers - lower it if
   the plate hangs too far under the letters, 100 = the whole line.
+  PlateY= (pixels, 0 when left out): moves the plate up (minus) or down so the letters sit in its middle.
     Text={TgtKey} {TgtAction}
     Color=20,22,24
     Plate=@Danger if TgtSteal else @Bone
