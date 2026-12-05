@@ -2156,3 +2156,8 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Footer strip back: SackFooter 20,21,22,205; the halo reaches down over it (Gh+101) - the texts sat bare on the
   game (user: unreadable over bright ground).
 - Condition bar, one rule: under 30% red, 30-60% yellow, over 60% white (blue channel now steps at 0.6).
+
+## S.A.C.K. 1.0, FORESKIN 1.3.0 (2026-12-05)
+- User: S.A.C.K. is good for 1.0. addon.ini Version=1.0, README 1.0. FORESKIN core 1.3.0 (Boot.gek log / console
+  lines, README with a 1.3.0 change entry: the Lib*.gek library). S.A.C.K. checks the library, not the version text.
+- Not checked in game before 1.0: a theft (title red, owner reacts), Shift / Ctrl + Enter, R take all.
