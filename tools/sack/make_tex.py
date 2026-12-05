@@ -152,12 +152,13 @@ def soft_stripes(w, h, period, width, blur, wrap=True):
     im = im.filter(ImageFilter.GaussianBlur(blur))
     return im.crop((w, h, 2 * w, 2 * h)) if wrap else im
 
-# hatch.dds 64x64 (alpha, tinted SackHatch over the SackUnsearched cell): two wide soft stripes a cell
-write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 32, 13, 3.0))
+# hatch.dds 64x64 (alpha, tinted SackHatch over the SackUnsearched cell): 0.14.2 - 8 dark + 8 light stripes a cell
+# (user), just softened
+write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 8, 4, 0.8))
 
 # unsearched.dds 768x480: near black, wide soft stripes of low contrast, darker in the middle, no frame at its edge
 W, H = 768, 480
-sp = soft_stripes(W, H, 46, 20, 5.0).load()
+sp = soft_stripes(W, H, 12, 6, 1.2).load()     # 0.14.2: a cell (56 units = 96 px) holds 8 stripes, as hatch.dds
 im = Image.new('RGBA', (W, H))
 px = im.load()
 for y in range(H):

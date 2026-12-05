@@ -217,7 +217,7 @@ Begin Function {}
 	sHSFXml = Sv_Construct "<image name=%qTabS%q><filename>FORESKIN\Addons\SACK\slant.dds</filename><systemcolor>0</systemcolor>%z<x><copy src=%qparent()%q trait=%q_tw%q/><add>0</add></x><y>-21</y><width>8</width><height>20</height><zoom>-1</zoom><depth>31</depth></image>" sHSFcTb
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFY := 0 - 21
-	sHSFXml = Sv_Construct "<text name=%qTtl%q><string>.</string><font>%g</font><justify>1</justify>%z<x>7</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-11</add></y><depth>33</depth><zoom>55</zoom></text>" fHSFFont sHSFCol
+	sHSFXml = Sv_Construct "<text name=%qTtl%q><string>.</string><font>%g</font><justify>1</justify>%z<x>7</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-10</add></y><depth>33</depth><zoom>55</zoom></text>" fHSFFont sHSFCol
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFX := fHSFGw - 7
 	PlayerRef.AuxVarSetFlt "*SACKBld" 5
@@ -229,10 +229,10 @@ Begin Function {}
 	sHSFXml = Sv_Construct "<image name=%qSbH%q><filename>FORESKIN\Addons\SACK\btn.dds</filename><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha>30</alpha><x><copy src=%qparent()%q trait=%q_tw%q/><add>2</add></x><y>-21</y><width>100</width><height>20</height><zoom>-1</zoom><depth>33</depth>"
 	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_sbv%q/><mul><copy src=%qparent()%q trait=%q_hs%q/></mul></visible></image>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<image name=%qSp%q><filename>FORESKIN\Addons\SACK\ring_00.dds</filename><systemcolor>0</systemcolor>%z<x><copy src=%qparent()%q trait=%q_tw%q/><add>12</add></x><y>-17.5</y><width>13</width><height>13</height><zoom>-1</zoom><depth>34</depth>" sHSFcTx
+	sHSFXml = Sv_Construct "<image name=%qSp%q><filename>FORESKIN\Addons\SACK\ring_00.dds</filename><systemcolor>0</systemcolor>%z<x><copy src=%qparent()%q trait=%q_tw%q/><add>13</add></x><y>-17.5</y><width>13</width><height>13</height><zoom>-1</zoom><depth>34</depth>" sHSFcTx
 	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_qs%q/></visible></image>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<text name=%qSbt%q><string>SEARCH</string><font>%g</font><justify>1</justify>%z<x><copy src=%qparent()%q trait=%q_tw%q/><add>29</add></x><depth>34</depth><zoom>40</zoom>" fHSFFont sHSFCol
+	sHSFXml = Sv_Construct "<text name=%qSbt%q><string>SEARCH</string><font>%g</font><justify>1</justify>%z<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_tw%q/><add>54</add><add><copy src=%qparent()%q trait=%q_qs%q/><mul>8.5</mul></add></x><depth>34</depth><zoom>40</zoom>" fHSFFont sHSFCol
 	sHSFXml += Sv_Construct "<y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-11</add></y><visible><copy src=%qparent()%q trait=%q_so%q/></visible></text>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<image name=%qCx%q><filename>FORESKIN\Addons\SACK\xbtn.dds</filename><systemcolor>0</systemcolor>%z<x><copy src=%qparent()%q trait=%q_tw%q/><add>104</add></x><y>-21</y><width>20</width><height>20</height><zoom>-1</zoom><depth>32</depth>" sHSFcCx

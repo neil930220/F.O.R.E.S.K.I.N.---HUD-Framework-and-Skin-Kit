@@ -2028,3 +2028,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.14.1 (2026-12-05)
 - The header cut goes "\\" (user): the tab is a trapezoid whose bottom reaches further right; the search block's left edge
   is cut the same way (slant.dds, btn.dds). Gap still 2 units all the way down.
+
+## S.A.C.K. 0.14.2 (2026-12-05)
+- Stripes: 8 dark + 8 light a cell (user) - hatch.dds period 8 of 64 px, unsearched.dds period 12 px (a cell =
+  96 px of it), both only lightly blurred.
+- Header texts: ring + SEARCHING centred as one group in the block (Sbt x = its centre, + 8.5 while _qs for the ring
+  at _tw + 13); SEARCH / SEARCHED alone centred. Title one unit lower (its letters sat high).
