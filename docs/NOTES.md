@@ -2097,3 +2097,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   shadow (2,3 px, blur 3, 55%). STYLE 1 = old. style_preview.py draws old | new.
 - Re-made: Items (971) and Local (2040). A picture older than _work/style2_since (_work/local/style2_since for
   local.py) is made again; touch the file to re-make all after a style change.
+
+## S.A.C.K. 0.14.17 (2026-12-05)
+- Border 2 units (x/y -2, Gw+4 x Gh+4). The header strip and its light line start at -2 and are Gw+4 wide, the tab
+  starts at -2 (width _tw+2), so the title part ends where the border does (user: it was a little short). Header
+  parts 18 high (-21..-3, line at -3, border from -2): tab, slant, block, X 18x18 at _tw+104, time at _tw+128;
+  texts one unit up. TickMouse hit test -21..-3, X +102..+120.
