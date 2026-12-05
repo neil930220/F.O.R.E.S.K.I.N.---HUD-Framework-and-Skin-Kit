@@ -1,0 +1,126 @@
+=== NEXUS ARTICLE 1 of 5 (FORESKIN page, Articles tab) ===
+Title:    Skin Guide 1 - Your first skin in ten minutes
+Category: Guides (or Tutorials)
+Paste everything below the line into the article body.
+------------------------------------------------------------------------------------------------------------------
+[center][size=5][b]Your first skin in ten minutes[/b][/size]
+[i]Skin Guide, part 1 of 5 - F.O.R.E.S.K.I.N. 1.3.0, skin format 0.9[/i][/center]
+
+[line]
+A FORESKIN skin is [b]one INI file plus its pictures[/b]. No plugin, no scripting. Everything in this guide can also be done in the in-game editor - it writes the same keys - so start there and open the file only when you want to.
+
+[size=4][b]The guide[/b][/size]
+[list=1]
+[*][b]Your first skin in ten minutes[/b] (this page) - the editor, the files, the rules, colours
+[*][b]Widgets[/b] - bars, pips, texts, icons, flip-books, the compass, and when a widget shows
+[*][b]The game's own HUD parts[/b] - restyle and move the prompt, crosshair, messages ... and other mods' HUD parts
+[*][b]Channels[/b] - every value a widget can show, limits, and what to do when something does not show
+[*][b]Addons[/b] - pieces that sit on top of any skin, overlay mode, and the script library
+[/list]
+Everything is also in FORESKIN_Skin_Guide.txt in the download (your Data folder after install).
+
+[size=4][b]Step 1 - make a copy of a skin[/b][/size]
+[list=1]
+[*]In game, press [b]Shift + F11[/b]. The editor opens.
+[*]Go to the [b]Skins[/b] page. Press [b]Use[/b] next to the skin you want to start from (Vanilla, or the Escape From Tarkov Hud skin if you have it).
+[*]Under [b]Save a copy[/b], type a new name (English letters, digits, _ and -) and press [b]Save copy[/b]. The skin in use is copied with its pictures, and FORESKIN switches to the copy.
+[/list]
+Switching skins changes what it can at once; the rest (new widgets, counts, HideStock, BaseHeight ...) shows after a game restart.
+Never edit the skins you downloaded - their next update would overwrite your work. Edit your copy.
+
+[size=4][b]Step 2 - change it in game[/b][/size]
+[list]
+[*][b]Drag[/b] any widget with the mouse. Snapping (to the screen and to other widgets) and a grid can be switched on in the editor's settings.
+[*]Click a widget to see its keys in the panel: [b]colour pickers[/b], sizes, conditions. The [b]All keys[/b] list shows every key of the widget; hover a key for a short help.
+[*]Every change is saved to your skin.ini at once, and [b]Undo[/b] takes it back.
+[*]"Show all widgets while editing" shows hidden widgets with sample values, so you can place a low-health warning while at full health.
+[*]Some changes need a game restart (a new widget, a changed text ...). The editor lists what is waiting for one.
+[/list]
+
+[size=4][b]Step 3 - change it by hand[/b][/size]
+Open your skin.ini in a text editor, change it, save, and press [b]F11[/b] in game: the skin is applied again.
+[code]
+Data\Config\FORESKIN\Skins\<YourSkin>\skin.ini      the skin
+Data\Textures\FORESKIN\Skins\<YourSkin>\            its pictures (.dds)
+[/code]
+With Mod Organizer 2, a skin you made in game lands in the overwrite folder - move it into a mod of its own.
+
+[size=4][b]Step 4 - share it[/b][/size]
+Pack those two folders as a normal mod. Your skin needs FORESKIN, nothing else. [b]Skins are free to make and share - no need to ask.[/b]
+
+[line]
+[size=4][b]The rules of the file[/b][/size]
+[list]
+[*]Only English letters, digits and symbols.
+[*]A comment is a line that starts with [b];[/b] (not something at the end of a line).
+[*]Each widget is a section; the section name is the widget's name and must be unique.
+[*]A widget with Parent= must come after its parent in the file.
+[*]Numbers are pixels at the skin's BaseHeight (below); they are scaled to the player's screen height.
+[/list]
+
+[size=4][b][Skin] - about your skin[/b][/size]
+[code]
+[Skin]
+Name=My Skin            ; shown on the editor's Skins page
+Author=Me
+Version=1.0
+Api=0.9                 ; the skin format this file was written for
+BaseHeight=1440         ; the screen height your numbers are written for
+HideStock=SneakMeter    ; game HUD parts your skin draws itself
+Includes=               ; addons this skin has built in
+[/code]
+[list]
+[*][b]BaseHeight[/b] - 1440 means "as on a 2560 x 1440 screen". 960 is the game's own HUD unit: then every number equals the one in the game's menu files (the Vanilla skin uses it).
+[*][b]HideStock[/b] - any of EnemyHealth, XPMeter, SneakMeter (comma separated): parts your skin draws itself, so the game must not. Empty = the game draws them.
+[*][b]Includes[/b] - addons whose widgets this skin already has built in, by folder name, comma separated without spaces (Includes=SHAFT). FORESKIN then does not load them on top of this skin.
+[/list]
+The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, DT icon and condition arrows are never drawn by the game - a skin draws what it wants of them with widgets.
+
+[size=4][b][Palette] and colours[/b][/size]
+Name your colours once, use them everywhere. Change the palette and every widget that uses it changes.
+[code]
+[Palette]
+Bone=208,214,220
+Danger=200,60,50
+Amber=230,170,60
+[/code]
+Every colour key takes any of these:
+[list]
+[*][b]255,182,66[/b] - r,g,b (0 to 255)
+[*][b]255,182,66,128[/b] - r,g,b,alpha
+[*][b]@Bone[/b] - a palette colour
+[*][b]HUD[/b] or [b]HUD,130[/b] - the game's HUD colour (and an alpha). It follows the game's setting while you play, also when a mod changes it (for example Tale of Two Wastelands switching the HUD colour between the wastelands). Going from a plain colour to HUD needs a game restart.
+[*][b]A if COND else B[/b] - two colours and a condition:  @Danger if HPRatio < 0.3 else @Bone
+[*][b]A > B[/b] - Bar Fill only: a gradient from the empty end to the full end
+[*][b]A > B > C by VALUE[/b] - a blend along a value (2 to 4 colours): 0 gives the first, 1 the last, the others evenly between. Example:  @Danger > @Amber > @Bone by HelmetCndRatio  (not for Bar Fill; the editor shows it as text, a change needs a restart)
+[/list]
+
+[size=4][b]Placing a widget[/b][/size]
+Every widget has these keys:
+[list]
+[*][b]Widget=[/b] Bar, Pips, Text, Icon, Rect or CompassStrip
+[*][b]Anchor=[/b] the point of the screen (or of the parent) the widget is placed from: TopLeft, Top, TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight. Empty = top left.
+[*][b]Pivot=[/b] the point of the widget that sits on the anchor (same names). Empty = same as Anchor.
+[*][b]X=, Y=[/b] the offset from the anchor in pixels; negative Y moves up. Can be a formula (part 2).
+[*][b]Parent=[/b] another widget: this one is placed inside it, moves with it and hides with it.
+[*][b]Depth=[/b] drawing order, higher is on top.
+[*][b]Enabled=0[/b] off (it and everything inside it).
+[/list]
+Text widgets have no box: X / Y is where the text starts - its left end, centre or right end, by Align.
+
+A small example - a health bar in the bottom left that turns red when low:
+[code]
+[MyHealth]
+Widget=Bar
+Anchor=BottomLeft
+X=40
+Y=-60
+Size=300x14
+Value=HPRatio
+Fill=@Danger if HPRatio < 0.3 else @Bone
+EmptyColor=0,0,0,120
+Outline=1
+OutlineColor=0,0,0,200
+[/code]
+
+[i]Next: part 2 - Widgets.[/i]

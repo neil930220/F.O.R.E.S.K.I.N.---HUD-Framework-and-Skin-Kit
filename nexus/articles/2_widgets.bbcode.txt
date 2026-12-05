@@ -1,0 +1,228 @@
+=== NEXUS ARTICLE 2 of 5 (FORESKIN page, Articles tab) ===
+Title:    Skin Guide 2 - Widgets
+Category: Guides (or Tutorials)
+Paste everything below the line into the article body.
+------------------------------------------------------------------------------------------------------------------
+[center][size=5][b]Widgets[/b][/size]
+[i]Skin Guide, part 2 of 5 - F.O.R.E.S.K.I.N. 1.3.0, skin format 0.9[/i][/center]
+
+[line]
+A widget is one section of your skin.ini. Its [b]Widget=[/b] key says what it is. The keys every widget has (Anchor, Pivot, X, Y, Parent, Depth, Enabled) are in part 1. This page has the rest:
+[list]
+[*][b]The six widget types[/b] - Bar, Pips, Text, Icon, Rect, CompassStrip
+[*][b]Pictures[/b] - your own, FORESKIN's, the game's
+[*][b]Formulas[/b] - values, conditions, maths
+[*][b]When a widget shows[/b] - conditions, moments, fading
+[/list]
+In the editor, a widget's [b]All keys[/b] list shows every key below, with a short help when you hover it.
+
+[line]
+[size=4][b]Bar - a filled bar[/b][/size]
+[list]
+[*][b]Size=[/b] WxH
+[*][b]Value=[/b] a formula from 0 to 1 (HPRatio ...)
+[*][b]Fill=[/b] a colour, an A > B gradient, or A if COND else B
+[*][b]EmptyColor=[/b] the empty part
+[*][b]Outline=[/b] + [b]OutlineColor=[/b] - an outer line (pixels)
+[*][b]Frame=[/b] + [b]FrameColor=[/b] - a coloured frame. [b]FrameLowColor=[/b] + [b]LowAt=[/b] - the frame's colour below that value (LowAt=0.3)
+[*][b]Recess=[/b] + [b]RecessColor=[/b] - a dark inner border
+[*][b]Shadow=[/b] pixels
+[/list]
+[b]Overlay[/b] - a second value drawn from the right end (for example AP lost to needs): OverlayValue=, OverlayColor=, OverlayTexture=, OverlayEdge= (a line at its edge, pixels).
+Outline, Frame and Recess take room inside Size. A bar too small for them is skipped (FORESKIN.log says so).
+[code]
+[ApBar]
+Widget=Bar
+Size=260x10
+Value=APRatio
+Fill=60,140,90 > 120,220,150
+EmptyColor=0,0,0,110
+Frame=1
+FrameColor=@Bone
+FrameLowColor=@Danger
+LowAt=0.3
+OverlayValue=APLossRatio
+OverlayColor=110,40,40,200
+[/code]
+
+[size=4][b]Pips - a row of blocks[/b][/size]
+[list]
+[*][b]Value=[/b] 0 to 1, [b]Count=[/b] 1 to 60, [b]PipSize=[/b] WxH, [b]Gap=[/b]
+[*][b]Color=[/b], [b]LowColor=[/b] + [b]LowAt=[/b] (colour below that value), [b]Shadow=[/b]
+[*][b]Reverse=1[/b] - they light from the right end
+[*][b]PipTexture=[/b] - a picture for every pip, stretched
+[/list]
+[b]Overlay[/b] from the empty end as blocks (the right end; the left end with Reverse=1): OverlayValue=, OverlayColor=, OverlayBlocks= (1 to 60), OverlayMin=, OverlayTexture=. OverlayBlocks = Count with OverlayMin = the pip width gives one block per pip.
+
+[size=4][b]Text[/b][/size]
+[list]
+[*][b]Text=[/b] the text. [b]{Channel}[/b] is replaced by a value - at most two per widget:  {AmmoClip} / {AmmoReserve}
+[*][b]Font=[/b] VUI (the player's Vanilla UI Plus HUD font; game font 3 without VUI+) or a game font 1 to 8
+[*][b]Size=[/b] letter size in pixels, or [b]Zoom=[/b] percent of the font's own size
+[*][b]Align=[/b] Left, Center, Right - [b]Color=[/b] - [b]Shadow=[/b] pixels
+[/list]
+[b]Numbers[/b] show without decimals. [b]{Channel:N}[/b] shows N decimals (1 to 3):  WG {TgtWeight:1}
+
+[b]Text sources[/b] - besides number channels, these work inside {}:
+[spoiler]
+[list]
+[*][b]Ammo / enemy / sneak:[/b] AmmoName, EnemyName, SneakText
+[*][b]XP:[/b] XPGain, XPLevel, XPNextLevel, XPLevelUp
+[*][b]Radiation:[/b] RadRateText, RadRateLabel
+[*][b]Crosshair:[/b] TgtName, TgtAction, TgtKey, TgtLockText, TgtPrmName
+[*][b]Clock:[/b] ClkDate, ClkAmPm
+[*][b]Place:[/b] LocName, LocArea, LocNameUp, LocAreaUp
+[/list]
+AmmoName is the name of the ammo in the weapon. FORESKIN reads it itself (the game's own label is only filled for a second ammo type).
+[/spoiler]
+
+[b]Plate - a label behind the text[/b]
+[list]
+[*][b]Plate=[/b] a colour (A if COND else B works too): a filled block behind the text, exactly as wide as the text
+[*][b]PlatePadX= / PlatePadY=[/b] how far it reaches past the text (6 / 2 when left out)
+[*][b]PlateFit=[/b] percent of the text's line height it covers (86 when left out). Lower it if the plate hangs too far under the letters; 100 = the whole line.
+[/list]
+A Plate follows its text at once. (A Rect with FitTo catches up every few frames - use Plate for texts that move.)
+[code]
+[TgtKeyLabel]
+Widget=Text
+Text={TgtKey} {TgtAction}
+Color=20,22,24
+Plate=@Danger if TgtSteal else @Bone
+[/code]
+
+[size=4][b]Icon - a picture[/b][/size]
+[list]
+[*][b]Size=[/b] WxH, [b]Texture=[/b] (see Pictures below)
+[*][b]Color=[/b] tints it - white pictures take the colour fully
+[*][b]Atlas=[/b] only for a game picture that is a piece of an atlas
+[/list]
+Instead of Texture, an Icon can show a picture the game picks - [b]Source=[/b]:
+[list]
+[*][b]WpnIcon[/b] - the equipped weapon's picture, changing with the weapon. [b]WpnIconFlip[/b] - the same, mirrored (muzzle to the right). Use ShowWhen=WpnIsOut & WpnHasIcon.
+[*][b]WpnIconDetail[/b] - a detailed picture instead of the silhouette: grey, made from the game's own texture, lit, with ink lines (textures\FORESKIN\WeaponDetail\). [b]WpnIconDetailFlip[/b] shows the weapon's real other side. A weapon without one shows its MUX-layout icon, then a detailed picture of its type, then the silhouette. It is grey, so Color= tints it; Color=255,255,255 keeps it black and white.
+[*][b]TgtIcon[/b] - the picture of the prompt type under the crosshair (door, water, person ...), from textures\FORESKIN\Prompt\prompt_<type>.dds. While pickpocketing or stealing: state_pickpocket / state_steal.
+[*][b]TgtBadge[/b] - a small state picture for the lock or box: your key, a terminal to hack, a key-only lock, a lock to pick, an empty box (state_*.dds).
+[/list]
+Use ShowWhen=TgtOn & TgtHasIcon (or TgtOn & TgtHasBadge). Prompt pictures are white 128 x 128, so Color= tints them.
+
+[b]Which weapon picture is shown[/b] - weapon pictures are 252 x 96, white, muzzle to the left. FORESKIN looks in this order:
+[list=1]
+[*]textures\FORESKIN\Weapon\Right\<EditorID>.dds - FORESKIN ships one for every weapon of the game and its DLC (Tale of Two Wastelands weapons: the optional TTW Weapon Icons file)
+[*]textures\MUX\Weapon\Right\<EditorID>.dds - icon packs made for the M.U.X. layout work as they are
+[*]textures\FORESKIN\Weapon\Placeholder_Right\<type>.dds - one per weapon type (Pistol, Rifle, Melee1Hand ...)
+[/list]
+The \Left\ folders hold the mirrored pictures. [b]Your own picture for a weapon:[/b] put it in the FORESKIN folder under the weapon's EditorID - a mod that loads later wins.
+
+[b]Flip-books - animated icons[/b]
+[list]
+[*][b]Texture=[/b] with a # where the frame number goes: posture\body_#.dds = body_0.dds, body_1.dds ...
+[*][b]Frames=[/b] how many (2 to 32)
+[*][b]Frame=[/b] a formula: the picture round(Frame) shows (held to 0 .. Frames-1)
+[/list]
+All the pictures load with the HUD and the HUD picks one itself, so an animation driven by an eased channel (PostureAnim) costs nothing while it plays. Not with Source= or Atlas=.
+[code]
+; 9 frames: 0 stand, 4 crouch, 8 prone
+Texture=posture\body_#.dds
+Frames=9
+Frame=PostureAnim * 4
+[/code]
+
+[b]A rolling clock[/b] (flip-book digits) - open for the details:
+[spoiler]
+One flip-book per digit, [b]Frames=30[/b], and Frame= one of: ClkRollM2, ClkRollM1, ClkRollH2, ClkRollH1, ClkRoll12H1, ClkRoll12H2 (part 4, Clock).
+Each is a drum of N digits; frame f shows it at f / (30 / N) digits:
+[list]
+[*]10 digits (0-9) = 3 frames a digit
+[*]minute tens, 6 digits (0-5) = 5 frames a digit
+[*]24 h hour tens, 3 digits (0-2) = 10 frames a digit
+[*]12 h hour tens, 2 digits (blank, 1) = 15 frames a digit
+[/list]
+Frame 0 shows digit 0 in the middle; later frames roll it up and bring the next digit in from below.
+Example: the Escape From Tarkov Hud skin's clock\d10_#.dds, d6_#, d3_# (white digits, 44 x 96, any font works).
+[/spoiler]
+
+[size=4][b]Rect - a plain block[/b][/size]
+A plate behind other widgets.
+[list]
+[*][b]Size=[/b] WxH and [b]Fill=[/b] a colour, or
+[*][b]FitTo=[/b]A,B,C + [b]Padding=[/b] - the block fits itself around those widgets every few frames (at most 8 FitTo rects)
+[/list]
+
+[size=4][b]CompassStrip - a scrolling compass[/b][/size]
+[list]
+[*][b]The strip:[/b] Width=, Height=, Fov= (degrees shown), CenterX= (where the heading sits, pixels from the left; empty = the middle), Shadow=
+[*][b]Letters:[/b] Letters= (default N,NE,E,SE,S,SW,W,NW), LetterY=, LetterSize=, LetterFont=, LetterColor=
+[*][b]Line and ticks:[/b] LineY=, LineWidth=, LineColor=, CapHeight= (end caps), TickSize=WxH, TickColor=
+[*][b]Markers:[/b] MarkerCount= (up to 48), MarkerSize=, MarkerY=, MarkerColor=, MarkerHostileColor=, MarkerQuestColor=, MarkerPeopleSize= / MarkerPeopleY= (empty = MarkerSize / MarkerY)
+[*][b]Marker pictures:[/b] MarkerTextures= a folder in your skin with 1.dds to 19.dds (one per map marker type; 16 doors, 18 quest targets, 19 people), or the word [b]vanilla[/b] for the game's own compass pictures (each picture's drawing is centred on its bearing)
+[*][b]Distance under the markers:[/b] DistanceSize= (0 = none), DistanceX=, DistanceY=, DistanceSpacing=
+[/list]
+[b]One picture for the whole compass:[/b] StripTexture= is one picture for all 360 degrees, north at its left edge. It is drawn instead of the line, ticks and letters and scrolls with the heading; Fov sets its scale (Width / Fov pixels per degree). Also StripAtlas=, StripY=, StripHeight= (empty = Height), StripColor=.
+The game's own strip is 1024 px for 360 degrees - Width=345 with Fov=121.29 shows it at the game's size:
+[code]
+StripTexture=game:Interface/HUD/glow_hud_comp_direction_strip
+StripAtlas=Interface\InterfaceShared.tai
+[/code]
+
+[line]
+[size=4][b]Pictures[/b][/size]
+Three places a picture can come from:
+[code]
+Texture=rad.dds                                  a file in your skin's texture folder (subfolders allowed)
+Texture=lib:white                                FORESKIN's own library (white, gradient)
+Texture=game:Interface/HUD/hud_icon_armor        the game's own textures (.dds may be left out)
+[/code]
+Many of the game's HUD pictures are pieces of an atlas. For those, add the atlas:
+[code]
+Texture=game:Interface/HUD/glow_hud_left_seperatorglow
+Atlas=Interface\InterfaceShared.tai
+[/code]
+Texture replacers for the game's HUD then change your skin too.
+[b]Tip:[/b] make pictures white (or light grey) where Color should show. DXT5 / BC3 .dds with alpha works well.
+
+[line]
+[size=4][b]Values, conditions and formulas[/b][/size]
+Value=, ShowWhen=, the condition of a colour, and X= / Y= can use channels (part 4) and:
+[list]
+[*]numbers, [b]+ - * / ( )[/b]
+[*][b]< <= > >= == !=[/b]
+[*][b]&[/b] (and), [b]|[/b] (or), [b]![/b] (not)
+[*][b]min(a,b) max(a,b) abs() floor() ceil() round()[/b]
+[*][b]A if COND else B[/b] - for values too
+[/list]
+Numbers in X / Y are pixels. A number with [b]u[/b] (480u) is in the game's HUD units (960 = screen height).
+[code]
+Value=HPRatio
+ShowWhen=WpnIsOut & !StIsInPowerArmor
+X=EnemyScreenX
+Y=EnemyScreenY - 6
+Color=@Danger if AmmoClip == 0 else 255,255,255
+[/code]
+Dragging a widget whose X / Y is a formula (TgtPromptY - 100u) in the editor changes the formula's last number, in its own unit, or adds + N (pixels) at the end.
+
+[line]
+[size=4][b]When a widget shows[/b][/size]
+A widget shows while the game shows its own HUD - not in menus, not while scoped, not with the HUD off. On top of that:
+[list]
+[*][b]ShowWhen=[/b] a condition; hidden while it is 0
+[*][b]ShowOn=[/b] shown only in these moments (comma separated): Weapon, Combat, Sneak, Aim, NotFull (its own Value below full), HPChanged, APChanged, AmmoChanged, RadChanged, Changes (its own value changed)
+[*][b]HideOn=[/b] hidden in these: PowerArmor, Aim, Sneak, Combat, Weapon
+[*][b]ShowBelow=[/b] shown while its own Value is below this percent. [b]ShowAbove=[/b] the same, above.
+[*][b]ChangedFor=[/b] how many seconds a change counts for the *Changed / Changes moments
+[*][b]HideDelay=[/b] seconds it stays after its moment is over (at most 96 widgets)
+[*][b]FadeIn= / FadeOut=[/b] seconds (at most 96 widgets fade)
+[*][b]Immersive=0[/b] always shown: every condition above stays in the file but is switched off
+[/list]
+A widget inside a parent also hides with its parent. The player can hold the [b]PeekKey[/b] (FORESKIN.ini) to see every hidden widget for a moment.
+[code]
+; a health bar that shows when you are hurt or just got hit,
+; stays 3 seconds after, and fades
+ShowOn=NotFull,HPChanged
+ChangedFor=2
+HideDelay=3
+FadeIn=0.2
+FadeOut=0.6
+[/code]
+
+[i]Next: part 3 - The game's own HUD parts.[/i]

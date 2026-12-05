@@ -1,0 +1,189 @@
+=== NEXUS ARTICLE 4 of 5 (FORESKIN page, Articles tab) ===
+Title:    Skin Guide 4 - Channels, limits, and when something does not show
+Category: Guides (or Tutorials)
+Paste everything below the line into the article body.
+------------------------------------------------------------------------------------------------------------------
+[center][size=5][b]Channels, limits, and when something does not show[/b][/size]
+[i]Skin Guide, part 4 of 5 - F.O.R.E.S.K.I.N. 1.3.0, skin format 0.9[/i][/center]
+
+[line]
+A [b]channel[/b] is a value the HUD can show: your health, the ammo in the clip, what is under the crosshair. Use channels in Value=, ShowWhen=, colour conditions and X= / Y= (formulas are in part 2), and in Text= as {Channel}.
+[b]Ratios are 0 to 1.[/b] "1 / 0" channels are yes / no.
+
+[line]
+[size=4][b]You[/b][/size]
+[b]Player[/b]
+[list]
+[*][b]HPRatio HPCur HPMax[/b] - health
+[*][b]APRatio APCur APMax[/b] - action points
+[*][b]APLossRatio[/b] - AP lost to the needs of RAD
+[/list]
+[b]Weapon[/b]
+[list]
+[*][b]WpnIsOut[/b] - a weapon is drawn
+[*][b]WpnHasCnd WpnCnd WpnCndRatio[/b] - condition
+[*][b]WpnHasIcon[/b] - 1 when there is a picture for the weapon (pictures: Source=WpnIcon / WpnIconFlip, part 2)
+[/list]
+[b]Ammo[/b]
+[list]
+[*][b]AmmoClip AmmoReserve[/b] - in the clip, in your pack
+[*][b]AmmoUsesAmmo[/b] - the weapon uses ammo
+[*]Text: [b]{AmmoName}[/b]
+[/list]
+[b]Armour[/b]
+[list]
+[*][b]ArmorHasCnd ArmorCnd ArmorCndRatio[/b]
+[*][b]HelmetHasCnd HelmetCnd HelmetCndRatio[/b]
+[/list]
+[b]Needs (hardcore)[/b]
+[list]
+[*][b]HcIsActive[/b] - hardcore mode is on
+[*][b]HcWater HcFood HcSleep[/b] - 0 to 1000, and [b]HcWaterRatio HcFoodRatio HcSleepRatio[/b]
+[*][b]HcWaterLeft HcFoodLeft HcSleepLeft[/b] - what is left, 0 to 100 (= 100 - need / 10)
+[*][b]HcWaterRate HcFoodRate HcSleepRate[/b] - change of ..Left per game hour, negative = draining (measured over a game hour while the need rises by itself). [b]HcWaterRateAbs HcFoodRateAbs HcSleepRateAbs[/b] - the same without the sign.
+[/list]
+[b]Radiation[/b]
+[list]
+[*][b]RadValue[/b], [b]RadRatio[/b] (value / 1000), [b]RadStageId[/b] (0 to 5, a stage per 200)
+[*][b]RadIsActive RadAlpha[/b] - while / how strongly the game shows its rad meter
+[*]Text: [b]{RadRateText} {RadRateLabel}[/b]
+[/list]
+[b]Breath[/b] - [b]BreathIsActive BreathSec BreathMax BreathRatio[/b]
+[b]Damage threshold[/b] - [b]DtPlayerActive DtEnemyActive[/b]: 1 while DT soaks a hit
+
+[b]State[/b]
+[list]
+[*][b]StIsSneaking StInCombat StIsAiming StIsInPowerArmor[/b], [b]SneakAlert[/b]
+[*][b]SneakLevel[/b] - while sneaking: 0 hidden, 1 caution, 2 detected, 3 danger
+[*][b]SneakMeter[/b] - 0 to 3: SneakLevel plus how close the next level is, eased (for a sliding marker)
+[*][b]SneakValue[/b] - the highest detection value an actor has of you; above 0 = seen
+[*][b]Posture[/b] - 0 standing, 1 crouching, 2 prone (prone needs Enhanced Movement)
+[*][b]PostureAnim[/b] - 0 to 2, follows Posture in about a third of a second per step (for a flip-book)
+[*]Text: [b]{SneakText}[/b]
+[/list]
+
+[line]
+[size=4][b]The world around you[/b][/size]
+[b]Enemy[/b]
+[list]
+[*][b]EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance[/b]
+[*][b]EnemyScreenX EnemyScreenY[/b] - pixels, the point above its head, for floating widgets. Such a widget reads them itself, without Parent.
+[*]Text: [b]{EnemyName}[/b]
+[/list]
+[b]Explosive[/b] - [b]ExplIsActive ExplScreenX ExplScreenY[/b]
+
+[b]XP[/b]
+[list]
+[*][b]XPIsActive XPAlpha XPRatio XPLevelUpActive[/b]
+[*]Text: [b]{XPGain} {XPLevel} {XPNextLevel} {XPLevelUp}[/b]
+[/list]
+[b]Compass[/b] - [b]PlayerHeading[/b] (degrees)
+[b]Colour[/b] - [b]HudR HudG HudB[/b] (the game's HUD colour)
+
+[b]Clock[/b] (the game's time)
+[list]
+[*][b]ClkHour ClkMin[/b] (24 h), [b]ClkHour12 ClkPM[/b] (1 after noon), [b]ClkDay ClkMonth[/b] (1 to 12) [b]ClkYear[/b]
+[*]Text: [b]{ClkDate}[/b] (19 OCT 2281), [b]{ClkAmPm}[/b] (AM / PM)
+[*]Rolling digits for a flip-book Icon (Frames=30, part 2), frame numbers 0 to 29: [b]ClkRollH1 ClkRollH2 ClkRollM1 ClkRollM2[/b] (24 h: hour tens 0-2, hour ones, minute tens 0-5, minute ones), [b]ClkRoll12H1[/b] (blank / 1) [b]ClkRoll12H2[/b] (12 h)
+[/list]
+A new minute rolls the digits one step. On an arrival (below), with the peek key, and in the editor (every 6 s) they spin up from 00:00, left to right.
+
+[b]Place[/b] (needs JohnnyGuitar NVSE's GetLocationName)
+[list]
+[*][b]LocAge[/b] - seconds since the last [b]arrival[/b]: a load, going into or out of a building, another worldspace, walking into a named place of the map, fast travel, waiting or sleeping. 999 after a minute.
+[*][b]LocHasArea[/b] - 1 when LocArea has text
+[*]Text: [b]{LocName}[/b] - the place (the building's name; outside, the map's name for where you are - the worldspace in the open wasteland). [b]{LocArea}[/b] - around it (outside: the worldspace; inside: the place you came in from; empty in the open wasteland). [b]{LocNameUp} {LocAreaUp}[/b] - the same in capitals.
+[/list]
+[code]
+; a place panel that comes and goes
+ShowWhen=LocAge < 7
+FadeOut=1
+[/code]
+[b]Changes[/b] - [b]HPRecent APRecent AmmoRecent RadRecent[/b]: seconds since the value last changed
+
+[line]
+[size=4][b]The crosshair - what the prompt is about[/b][/size]
+All 0 while there is no prompt.
+[list]
+[*][b]TgtOn[/b] - there is a prompt
+[*][b]TgtKind[/b] - 1 item, 2 container, 3 door, 4 terminal, 5 person or creature, 6 other
+[*][b]TgtPrm[/b] - the prompt type, finer: 1 Item, 2 Book, 3 Container, 4 Corpse, 5 Door, 6 LoadDoor, 7 Terminal, 8 Person, 9 Merchant, 10 Creature, 11 Water, 12 Furniture, 13 Bed, 14 Workbench, 15 Reloading, 16 Chemistry, 17 Cooking, 18 Activator, 19 Radio, 20 Casino, 21 Other
+[*][b]TgtIsItem TgtIsActor[/b]
+[/list]
+[b]Items[/b]
+[list]
+[*][b]TgtValue TgtWeight[/b] (of one), [b]TgtVW[/b] - value per weight (999 when weightless)
+[*][b]TgtStack[/b] - how many lie there. [b]TgtCount[/b] - how many you carry.
+[*][b]TgtOverW[/b] - taking it would make you over-encumbered
+[*][b]TgtSteal[/b] - taking it is stealing
+[/list]
+[b]Locks[/b]
+[list]
+[*][b]TgtLocked TgtLockedOut[/b]
+[*][b]TgtLockLevel[/b] - 0 25 50 75 100, 255 = key only (terminals: the same scale against Science)
+[*][b]TgtLockSkill[/b] - your Lockpick, or Science for a terminal
+[*][b]TgtCanUnlock[/b] - your skill is enough, or you have the key. [b]TgtHasKey[/b]
+[/list]
+[b]Containers[/b] - [b]TgtItems[/b] (kinds of things inside), [b]TgtEmpty[/b]
+[b]People[/b]
+[list]
+[*][b]TgtHPCur TgtHPMax TgtHPRatio TgtDead[/b]
+[*][b]TgtPickpocket[/b] - the prompt is Pickpocket. TgtSteal is 1 then too, so OWNED uses TgtSteal & !TgtPickpocket.
+[/list]
+[b]Where it is on screen[/b]
+[list]
+[*][b]TgtScreenX TgtScreenY[/b] - pixels, just above the thing (for a prompt that floats over it)
+[*][b]TgtScreenOn[/b] - 1 while that point is a real thing's and on the screen; otherwise the two are the middle of the screen
+[*][b]TgtPromptX TgtPromptY[/b] - pixels, the top centre of the game's prompt, to sit under it. It also follows a prompt type's own InfoX / InfoY.
+[/list]
+[b]Pictures[/b] - [b]TgtHasIcon TgtHasBadge[/b] (1 when there is one). Pictures for Source=: TgtIcon, TgtBadge (part 2).
+[b]Text[/b] - [b]{TgtName} {TgtAction}[/b] (Take, Open, Talk ...) [b]{TgtKey}[/b] (E)) [b]{TgtLockText}[/b] (Very Easy ... Key) [b]{TgtPrmName}[/b] (Door, Water ...)
+
+[b]Example[/b] - a line under the game's prompt, gold when the item is worth carrying:
+[code]
+[TgtWorth]
+Widget=Text
+Anchor=TopLeft
+X=TgtPromptX
+Y=TgtPromptY + 128u
+Text=VAL/WG {TgtVW:1}
+Align=Center
+Color=255,214,0 if TgtVW >= 20 else 208,214,220
+ShowWhen=TgtOn & TgtIsItem & TgtWeight > 0
+[/code]
+
+[line]
+[size=4][b]Limits[/b][/size]
+[list]
+[*][b]96 widgets[/b] in a skin. One past that cannot be dragged in the editor and cannot fade (the log says so).
+[*][b]64 Text widgets with a {Channel}[/b] (plain texts do not count)
+[*][b]60 pips[/b] per Pips widget
+[*][b]48 compass markers[/b]
+[*][b]8 FitTo rects[/b]
+[/list]
+
+[size=4][b]What changes at once, and what needs a restart[/b][/size]
+[b]At once[/b] in the editor (or with [b]F11[/b] after editing the file): positions, sizes, colours, fonts, visibility keys, and the [Stock.*] and [Foreign.*] sections.
+[b]After a game restart:[/b]
+[list]
+[*]a new widget
+[*]a changed Text=, Widget=, Parent=, Count=, Frames= or Frame=
+[*]HideStock, BaseHeight, Atlas, PipTexture
+[*]the colour form (plain / HUD / A if B)
+[/list]
+The editor lists what is waiting for a restart.
+
+[line]
+[size=4][b]When something does not show[/b][/size]
+[list=1]
+[*][b]Read FORESKIN.log[/b] - Data\Config\FORESKIN\FORESKIN.log (Mod Organizer 2: overwrite\config\FORESKIN\). It names every widget that was skipped, and why:
+[list]
+[*]"Color=[...] cannot be read" - a typo in a colour
+[*]"is not a channel" - a misspelt channel name
+[*]"Parent ... does not exist above this section" - move the parent above it in the file
+[/list]
+[*][b]Check the limits[/b] above and the restart list - maybe the change just needs a restart.
+[*][b]Look at what was built[/b] - Data\Config\FORESKIN\Generated\skin.xml is the HUD made from your skin.
+[/list]
+
+[i]Next: part 5 - Addons.[/i]
