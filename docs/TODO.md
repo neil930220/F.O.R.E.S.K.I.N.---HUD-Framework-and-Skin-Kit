@@ -3,6 +3,17 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## LIMB / health add-on (idea, NOT started - user 2026-12-06: "to do list, not now")
+User does not want a plain copy of Player Limb HUD (another author's mod) - only if it does more. Picked as wanted:
+- hit-location flash: the part whose condition just dropped flashes (+ a small floating damage number)
+- status icon ring (Tarkov buff / debuff row): rad sickness stage, hardcore needs stages, active chems with time left
+  (check JIP active-effect commands), addiction / poison only if readable
+Other ideas offered (not picked yet): per-part % numbers, total HP line, immersive show-on-damage mode, crippled
+effect text (verify game data), healing suggestion from inventory (Doctor's Bag / Stimpak / Hydra counts, NO MEDICAL),
+companion mini figures. Built-in for the EFT skin like S.H.A.F.T.; hides in power armour for C.O.N.D.O.M.
+Needs a human figure picture (Gemini prompt in chat, same colour code as the PA figure, tools/condom/cut_limbs.py).
+Name not chosen (offered S.C.A.B., B.A.L.L.S.).
+
 ## C.O.N.D.O.M. (power armour HUD add-on) - DESIGN ONLY (chat/condom, 2026-12-05)
 Design doc: docs/CONDOM_DESIGN.md. User chose: Fallout phosphor look (HUD colour), own visor frame only when Helmet
 Overlay.esm is not loaded, v1 = boot sequence + damage noise, defense panel, compass to bottom centre, bracket on the

@@ -2465,4 +2465,5 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   puts every widget in its normal state while editing, so _so is 1 then.
 - StateReg reads Hide= (1 or not) into _o<j>; StateTick sets _so = 1 - _o<k> (1 in no state).
 - CONDOM: [HP|AP|RadIcon|EnemyBar (EFT), HPBracket|HPLabel|APBracket|APLabel|RadBracket (Vanilla)]@PowerArmor Hide=1.
-  Names a skin lacks log "there is no widget [..] (yet) - skipped". UNTESTED in game.
+  Names a skin lacks log "there is no widget [..] (yet) - skipped". 2026-12-06 00:29 screenshot in power armour:
+  the EFT HP / AP bars gone (Hide works), the red low-HP edge showing (CdmLowHP works).
