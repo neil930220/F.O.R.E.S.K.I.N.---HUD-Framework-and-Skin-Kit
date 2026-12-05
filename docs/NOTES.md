@@ -2109,3 +2109,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   examined yet show all at once when it is done. Its ring shows only while searching (_us x _qs) and turns with the
   others (Tick sets Ui/filename). "Started" (*SACKSt) now decides E restarting and the SEARCH button (_sbv), not
   _us - so E or SEARCH after X goes on instead of starting over.
+
+## S.A.C.K. 0.14.19 (2026-12-05)
+- UNSEARCHED ring 6.5 units up (y = Gh/2 - 12.5): on the 15:15 shot its middle sat ~10 px below the letters'.
