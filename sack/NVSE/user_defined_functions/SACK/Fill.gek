@@ -474,8 +474,11 @@ Begin Function {}
 			Let fHSFV := rHSFC.AuxVarGetFlt "SACKDn"
 			If fHSFV == 1
 				Let iHSFRn := iHSFN
-			ElseIf iHSFRn >= iHSFN
+			ElseIf iHSFRn >= iHSFN && iHSFN > 0
 				rHSFC.AuxVarSetFlt "SACKDn" 1
+			ElseIf iHSFN == 0
+				; empty and not searched through yet: the plate stays while the search takes its moment (Tick.gek)
+				Let iHSFUs := 1
 			EndIf
 		EndIf
 	EndIf

@@ -2210,3 +2210,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   first word is shortened; a connector left at the end goes ("Rum & Nuka" -> "Rum"); a lone abbreviated adjective
   gives way to the noun ("Pur." -> "Water"). Cherry Bomb -> Cherry, Mole Rat Steak -> Mole Rat, Coffee Mug -> Coffee.
   shortnames.ini: Rum&Nuka, Victory, Mug. items.ini / items_local.ini [Short] written again.
+
+## S.A.C.K. 1.0: empty containers take a moment too (2026-12-05)
+- User: an empty container was done at once. Now, with the search started and SACKDn not set, an empty one keeps
+  the UNSEARCHED plate (Fill) and Tick runs one turning-up step on no item: ItemTime's plain time x 0.5 x 3 (1.2 s at
+  SearchTime 0.8, then the player's factor), then SACKDn - "EMPTY". The SEARCH button shows for it; the countdown
+  no longer goes negative. Fill only sets SACKDn by itself for a container with items. Not tested in game.
