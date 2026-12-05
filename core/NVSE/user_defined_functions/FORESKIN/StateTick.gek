@@ -4,7 +4,8 @@ Begin Function {}
 	; Sneak, Weapon). Only when they change (or a new state section was read) every moved widget is looked at: its
 	; state = the first of that order it has a section for; it takes that state's anchor / pivot (or keeps its own)
 	; and _sx / _sy (Frame.gek adds them to x / y): the state's X / Y minus the widget's own plain X / Y, or added to a
-	; formula X / Y. Back in no state: its own anchor / pivot again, _sx / _sy 0.
+	; formula X / Y; _so 0 when that state hides it (Hide=1). Back in no state: its own anchor / pivot again, _sx / _sy 0,
+	; _so 1.
 	; While the editor is open every widget is in its normal place, so dragging saves the normal X / Y.
 	Float fHSFPa
 	Float fHSFAim
@@ -104,6 +105,7 @@ Begin Function {}
 				SetUIFloat (sHSFW + "py") fHSFV
 				SetUIFloat (sHSFW + "sx") 0
 				SetUIFloat (sHSFW + "sy") 0
+				SetUIFloat (sHSFW + "so") 1
 			Else
 				Let iHSFJ := iHSFK
 				Let fHSFV := GetUIFloat (sHSFS + "a" + $iHSFJ + "x")
@@ -145,6 +147,9 @@ Begin Function {}
 					EndIf
 				EndIf
 				SetUIFloat (sHSFW + "sy") fHSFV
+				Let fHSFV := GetUIFloat (sHSFS + "o" + $iHSFJ)
+				Let fHSFV := 1 - fHSFV
+				SetUIFloat (sHSFW + "so") fHSFV
 			EndIf
 			SetUIFloat (sHSFS + "k") iHSFK
 		EndIf

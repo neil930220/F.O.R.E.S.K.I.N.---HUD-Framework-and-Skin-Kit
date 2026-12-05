@@ -2458,3 +2458,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   HP bar under it, "{EnemyDistance} M" beside it. Kill: red corners flashing (Flicker < 2) + TARGET NEUTRALIZED 1.2 s.
 - Ammo: {AmmoClip} right of the crosshair, red at <= 25 % of WpnClipSize, LOW AMMO / RELOAD blink.
 - 2026-12-06 00:22 WORKS in game (user: "it work, and cool"). CONDOM ~55 widgets (EFT 78 + SACK 1 -> ~134 of 160).
+
+# 2026-12-06 state sections: Hide=1 (chat/condom)
+- Frame.gek: every widget has _so (1), multiplied at the end of _vw - so a hidden widget fades like any hide and its
+  children (following its fade channel) hide with it; the editor's show-all is inside _vw before it, but StateTick
+  puts every widget in its normal state while editing, so _so is 1 then.
+- StateReg reads Hide= (1 or not) into _o<j>; StateTick sets _so = 1 - _o<k> (1 in no state).
+- CONDOM: [HP|AP|RadIcon|EnemyBar (EFT), HPBracket|HPLabel|APBracket|APLabel|RadBracket (Vanilla)]@PowerArmor Hide=1.
+  Names a skin lacks log "there is no widget [..] (yet) - skipped". UNTESTED in game.

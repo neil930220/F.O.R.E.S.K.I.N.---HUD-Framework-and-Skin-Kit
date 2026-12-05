@@ -25,9 +25,10 @@ Float fHSFX
 Float fHSFHy
 Float fHSFY
 Float fHSFV
+Float fHSFHide
 
 ; State layouts (1.4.0): a section [<Widget>@<State>] moves a widget while that state is on - the keys it may
-; have: Anchor, Pivot, X, Y (plain numbers, pixels at the file's BaseHeight). States: PowerArmor, Aim, Combat,
+; have: Anchor, Pivot, X, Y (plain numbers, pixels at the file's BaseHeight), Hide=1 (hidden in that state). States: PowerArmor, Aim, Combat,
 ; Sneak, Weapon (the HideOn words); several on at once: the first of that order the widget has a section for.
 ; The widget may be the skin's or any addon's (an addon can move a skin widget); the first file to give a widget a
 ; state keeps it (the skin, then the addons in load order).
@@ -138,6 +139,10 @@ Begin Function { sHSFFile, fHSFScale }
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Y=%z: a state section takes a plain number only - Y ignored" sHSFSec sHSFText
 					EndIf
 				EndIf
+				Let fHSFHide := GetINIFloat (sHSFSec + ":Hide") (sHSFFile)
+				If fHSFHide != 1
+					Let fHSFHide := 0
+				EndIf
 				; ---- the widget's tile: find it, or make it
 				Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n"
 				Let iHSFFound := 0 - 1
@@ -159,7 +164,7 @@ Begin Function { sHSFFile, fHSFScale }
 					Let iHSFI := 1
 					While iHSFI < 6
 						Let sHSFText += Sv_Construct "<_h%g>0</_h%g><_a%gx>-1</_a%gx><_a%gy>-1</_a%gy><_p%gx>-1</_p%gx><_p%gy>-1</_p%gy>" iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI
-						Let sHSFText += Sv_Construct "<_hx%g>0</_hx%g><_x%g>0</_x%g><_hy%g>0</_hy%g><_y%g>0</_y%g>" iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI
+						Let sHSFText += Sv_Construct "<_hx%g>0</_hx%g><_x%g>0</_x%g><_hy%g>0</_hy%g><_y%g>0</_y%g><_o%g>0</_o%g>" iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI
 						Let iHSFI += 1
 					Loop
 					Let sHSFText += "</rect>"
@@ -181,9 +186,10 @@ Begin Function { sHSFFile, fHSFScale }
 					SetUIFloat (sHSFQ + "x" + $iHSFJ) fHSFX
 					SetUIFloat (sHSFQ + "hy" + $iHSFJ) fHSFHy
 					SetUIFloat (sHSFQ + "y" + $iHSFJ) fHSFY
+					SetUIFloat (sHSFQ + "o" + $iHSFJ) fHSFHide
 					SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_dirty" 1
 					Let iHSFMade += 1
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "state layout: [%z] in %z (anchor %g,%g pivot %g,%g X %g/%g Y %g/%g, slot %g)" sHSFW sHSFSt fHSFAx fHSFAy fHSFPx fHSFPy fHSFHx fHSFX fHSFHy fHSFY iHSFFound
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "state layout: [%z] in %z (anchor %g,%g pivot %g,%g X %g/%g Y %g/%g hide %g, slot %g)" sHSFW sHSFSt fHSFAx fHSFAy fHSFPx fHSFPy fHSFHx fHSFX fHSFHy fHSFY fHSFHide iHSFFound
 				EndIf
 			EndIf
 		EndIf
