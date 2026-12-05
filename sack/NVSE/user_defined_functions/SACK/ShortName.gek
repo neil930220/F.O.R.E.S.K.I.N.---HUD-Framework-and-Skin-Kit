@@ -12,7 +12,7 @@ Begin Function { rHSFB, iHSFW }
 	; S.A.C.K. 1.0: the short name for the top right of an item's tile, inside its own cells (EFT's ShortName).
 	; shortnames.ini [Short] EditorID= (the player's), else the index's [Short] (made with the pictures, fitted to
 	; the Bender font - tools/item_icons/shortname.py; "-" = nothing), else the full name cut to fit. With another font
-	; or cells under 56 units an index name is checked by length too. A cut ends in "…".
+	; an index name is checked by length too. A cut ends in "…".
 	Let sHSFId := GetEditorID rHSFB
 	Let sHSFV := ""
 	If Eval (Sv_Length sHSFId) > 0
@@ -29,13 +29,13 @@ Begin Function { rHSFB, iHSFW }
 		SetFunctionValue sHSFNm
 		Return
 	EndIf
-	; how many letters fit: 15 font units a letter at zoom 38 (a little more than Bender's widest lower case)
-	Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+	; how many letters fit: 15 font units a letter at zoom 38 in 56-unit cells (the name's zoom follows the cell size,
+	; BuildGrid.gek, so 56 is right for any cells)
 	Let fHSFF := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_fnt"
-	Let iHSFMax := Floor ((fHSFCs * iHSFW - 10) / 5.7)
+	Let iHSFMax := Floor ((56 * iHSFW - 10) / 5.7)
 	If Eval (Sv_Length sHSFV) > 0
 		Let sHSFNm := sHSFV
-		If fHSFF == 27 && fHSFCs >= 56
+		If fHSFF == 27
 			SetFunctionValue sHSFNm
 			Return
 		EndIf
