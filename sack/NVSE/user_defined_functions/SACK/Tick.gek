@@ -262,8 +262,13 @@ Begin Function {}
 		Let fHSFX := fHSFX * 7.2 + 18
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_tw" fHSFX
 		; the search block right after the tab (0.13): its left edge, for the clicks
-		Let fHSFX += 3
+		Let fHSFX += 2
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_bx" fHSFX
+		; the width of UNSEARCHED (its ring sits right of it)
+		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Us/width"
+		If fHSFX > 10
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_usw" fHSFX
+		EndIf
 		Let fHSFX := 0 - 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sbv" fHSFX
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0

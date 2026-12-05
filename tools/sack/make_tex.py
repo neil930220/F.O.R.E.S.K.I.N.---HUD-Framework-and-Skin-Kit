@@ -137,3 +137,58 @@ for y in range(H):
         px[x, y] = (g, g, g, 250)
 save_rgba('unsearched.dds', im)
 print('0.13 pictures written: tab slant btn xbtn unsearched')
+
+# ---- 0.14: softer, thicker stripes (carbon-fibre like, EFT), a flatter header that fits together on a slant
+from PIL import ImageFilter
+TAB_RIGHT = 0.55     # the tab's brightness at its right end = the slant piece's
+
+def soft_stripes(w, h, period, width, blur, wrap=True):
+    """'\\' stripes, white on black, blurred. wrap: drawn 3 x 3 and cut out, so the tile has no seam."""
+    k = 3 if wrap else 1
+    im = Image.new('L', (w * k, h * k), 0)
+    d = ImageDraw.Draw(im)
+    for x0 in range(-h * k, w * k + h * k, period):
+        d.line([(x0, 0), (x0 + h * k, h * k)], fill=255, width=width)
+    im = im.filter(ImageFilter.GaussianBlur(blur))
+    return im.crop((w, h, 2 * w, 2 * h)) if wrap else im
+
+# hatch.dds 64x64 (alpha, tinted SackHatch over the SackUnsearched cell): two wide soft stripes a cell
+write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 32, 13, 3.0))
+
+# unsearched.dds 768x480: near black, wide soft stripes of low contrast, darker in the middle, no frame at its edge
+W, H = 768, 480
+sp = soft_stripes(W, H, 46, 20, 5.0).load()
+im = Image.new('RGBA', (W, H))
+px = im.load()
+for y in range(H):
+    for x in range(W):
+        nx, ny = (x + 0.5) / W * 2 - 1, (y + 0.5) / H * 2 - 1
+        mid = 0.55 + 0.45 * min(1.0, math.hypot(nx, ny) / 1.2)
+        g = int(14 + 13 * sp[x, y] / 255.0 * mid)
+        px[x, y] = (g, g, g, 250)
+save_rgba('unsearched.dds', im)
+
+# tab.dds: no frame lines - a little brighter on the left, fading to the right (TAB_RIGHT at its end)
+big = Image.new('RGBA', (128, 32))
+px = big.load()
+for y in range(32):
+    for x in range(128):
+        g = int(255 * (1.0 - (1.0 - TAB_RIGHT) * x / 127.0))
+        px[x, y] = (g, g, g, 255)
+save_rgba('tab.dds', big)
+# slant.dds: the tab's right end, cut "/" (the top reaches further right), in the tab's end colour
+save_rgba('slant.dds', grad_box(16, 32, TAB_RIGHT, TAB_RIGHT, shape=lambda x, y: 1.0 if x <= 16 * (1 - y / 32.0) else 0.0))
+# btn.dds: the search block - its left edge cut "/" at the same slope (8 of 100 units across, over its height),
+# so it sits beside the slant with an even gap; right corners rounded 3 px
+SL = 128 * 8 / 100.0
+def btn_shape(x, y):
+    if x < SL * (1 - y / 32.0):
+        return 0.0
+    r = 3.0
+    if x > 128 - r:
+        cy = min(max(y, r), 32 - r)
+        if math.hypot(x - (128 - r), y - cy) > r:
+            return 0.0
+    return 1.0
+save_rgba('btn.dds', grad_box(128, 32, 1.0, 0.75, hilite=0.15, shape=btn_shape))
+print('0.14 pictures written: hatch unsearched tab slant btn')

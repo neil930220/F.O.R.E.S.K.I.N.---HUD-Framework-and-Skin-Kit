@@ -63,13 +63,13 @@ Begin Function { fHSFLog }
 			; the header buttons: SEARCH (go on turning up) and the red X (stop); a right click stops as well
 			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_bx"
 			Let fHSFX += fHSFSx
-			Let fHSFY := fHSFSy - 24
+			Let fHSFY := fHSFSy - 21
 			Let iHSFI := 0
 			Let iHSFJ := 0
-			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 21
+			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 20
 				If fHSFMx >= fHSFX && fHSFMx < fHSFX + 100
 					Let iHSFI := 1
-				ElseIf fHSFMx >= fHSFX + 102 && fHSFMx < fHSFX + 123
+				ElseIf fHSFMx >= fHSFX + 102 && fHSFMx < fHSFX + 122
 					Let iHSFJ := 1
 				EndIf
 			EndIf

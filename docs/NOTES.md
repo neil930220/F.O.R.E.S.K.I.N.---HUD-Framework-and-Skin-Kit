@@ -2012,3 +2012,15 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Sel.gek: no "NOT SEARCHED" / "SEARCHING ..." under the grid (it showed half cut off outside the grid bottom-left now
   that there is no footer strip). "EMPTY" stays.
 - Darker grid lines and border: SackPlate 26,28,30,245, SackBorder 78,82,86.
+
+## S.A.C.K. 0.14 - softer, flatter (2026-12-05)
+- Stripes: hatch.dds (cells of unknown items) and unsearched.dds redrawn wide and Gaussian-blurred (carbon-fibre
+  like), lower contrast; unsearched.dds has no dark edge or inner shadow any more.
+- Header 20 units high (-21..-1) with a 1-unit light line along its bottom (Hl, SackHeaderLine 150,156,162,80).
+  tab.dds has no frame lines: brighter left, fading right to 0.55; slant.dds is that end colour, cut "/" over 8
+  units; btn.dds's left edge is cut at the same slope, the block sits at _tw + 2 so the gap is even. X 20x20.
+  Texts centred on -11. Tick sets _bx = _tw + 2; TickMouse hit test -21..-1.
+- No outer border: SackBorder alpha 0 (Bo still built - an alpha brings it back).
+- UNSEARCHED zoom 82, SackUnsearchedText 200,204,208,215 (also its ring); ring 12x12 right of the word, placed from
+  _usw (Tick measures Us/width on opening).
+- Items not found: no "?/?" (U text gone); "???" keeps its 8 black copies as outline.
