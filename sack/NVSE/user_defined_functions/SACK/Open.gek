@@ -28,7 +28,10 @@ Begin Function { rHSFC }
 			rHSFC.DisableScriptedActivate 0
 		EndIf
 		If Eval HasScriptBlock 31 rHSFB
+			; the event is only marked; a script with no GameMode block is not run again by itself (the Goodsprings
+			; schoolhouse safe's OnOpen did not happen), so run it now (JIP ExecuteScript, 57.30 has it)
 			rHSFC.FakeScriptEvent "OnOpen" PlayerRef
+			rHSFC.ExecuteScript
 		EndIf
 		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
 		If fHSFV == 1
