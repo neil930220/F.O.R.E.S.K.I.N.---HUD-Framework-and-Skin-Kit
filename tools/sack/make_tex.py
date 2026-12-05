@@ -165,7 +165,7 @@ write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 16, None, 0.8))  
 
 # unsearched.dds 768x480: near black, wide soft stripes of low contrast, darker in the middle, no frame at its edge
 W, H = 768, 480
-sp = soft_stripes(W, H, 24, None, 3.0).load()     # a cell (56 units = 96 px) holds 4 + 4 stripes, as hatch.dds
+sp = soft_stripes(W, H, 24, None, 1.8).load()     # a cell (56 units = 96 px) holds 4 + 4 stripes, as hatch.dds
 im = Image.new('RGBA', (W, H))
 px = im.load()
 # 0.14.13: the user's greys for the plate - light band #1E1E1E (26..34), dark groove #0E0E0E (12..16), the blur
