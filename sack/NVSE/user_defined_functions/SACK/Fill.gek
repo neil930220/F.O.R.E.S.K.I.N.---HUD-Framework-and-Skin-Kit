@@ -509,7 +509,7 @@ Begin Function {}
 		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 0
 		Let iHSFI += 1
 	Loop
-	; 0.13.2: while the search turns things up (_rp), only the cells of the one being turned up now are hatched - the
+	; 0.13.2: while the search turns things up (_rp), only the cells of the one being turned up now are hatched - the (0.14.14: _uf 2 - its own darker stripes)
 	; rest stay plain, so the player sees where it is (before: every cell hatched until all were up)
 	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp"
 	If iHSFInc == 1 && fHSFV == 1 && iHSFUs == 0
@@ -524,7 +524,7 @@ Begin Function {}
 				Let iHSFC := iHSFX
 				While iHSFC < iHSFX + iHSFW
 					Let iHSFI := iHSFR * fHSFCols + iHSFC
-					SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 1
+					SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 2
 					Let iHSFC += 1
 				Loop
 				Let iHSFR += 1

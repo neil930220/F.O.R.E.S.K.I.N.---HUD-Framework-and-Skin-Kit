@@ -2078,3 +2078,8 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.14.13 (2026-12-05)
 - unsearched.dds in the user's greys: light band 30, dark groove 14, blur 1.8 px (bands reach ~15 and ~29, midtone ~20 between), 2 px edge 6.
   Cells unchanged (#312f2e / #272725).
+
+## S.A.C.K. 0.14.14 (2026-12-05)
+- Three stripe looks from the user: UNSEARCHED plate (12..16 / 26..34, done in 0.14.13); the cell being turned up -
+  _uf 2, SB + SX layers, SackScan 50,50,47 / SackScanHatch 33,33,31, hatch.dds (blur 1.0); cells of an item not
+  examined yet - _uf 1, SackUnsearched 84,84,78 / SackHatch 55,55,51, hatch_soft.dds (blur 1.6, frosted).

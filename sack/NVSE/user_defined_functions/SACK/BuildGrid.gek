@@ -27,6 +27,8 @@ String_Var sHSFcSv
 String_Var sHSFcRi
 String_Var sHSFcGl
 String_Var sHSFcNu
+String_Var sHSFcSc
+String_Var sHSFcSh
 
 Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 
@@ -43,8 +45,10 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	Let fHSFG := 0
 	Let rHSFColFn := CompileScript "FORESKIN\LibPalXml.gek"
 	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "16,18,20,235"
-	Let sHSFcUn := Call rHSFColFn "SackUnsearched" "FORESKIN/Addons/SACK/addon" "49,47,46,255"
-	Let sHSFcHa := Call rHSFColFn "SackHatch" "FORESKIN/Addons/SACK/addon" "39,39,37,255"
+	Let sHSFcUn := Call rHSFColFn "SackUnsearched" "FORESKIN/Addons/SACK/addon" "84,84,78,255"
+	Let sHSFcHa := Call rHSFColFn "SackHatch" "FORESKIN/Addons/SACK/addon" "55,55,51,255"
+	Let sHSFcSc := Call rHSFColFn "SackScan" "FORESKIN/Addons/SACK/addon" "50,50,47,255"
+	Let sHSFcSh := Call rHSFColFn "SackScanHatch" "FORESKIN/Addons/SACK/addon" "33,33,31,255"
 	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "208,214,220,255"
 	Let sHSFcSv := Call rHSFColFn "SackSelectVeil" "FORESKIN/Addons/SACK/addon" "255,255,255,20"
 	Let sHSFcSe := Call rHSFColFn "SackSelect" "FORESKIN/Addons/SACK/addon" "208,214,220,0"
@@ -70,9 +74,15 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		sHSFXml = Sv_Construct "<rect name=%qG%g%q><locus>1</locus><x>%g</x><y>%g</y><_uf>0</_uf>" iHSFI fHSFX fHSFY
 		sHSFXml += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>31</depth></image>" sHSFcCe fHSFIn fHSFIn
 		sHSFXml += Sv_Construct "<image name=%qXB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>32</depth>" sHSFcUn fHSFIn fHSFIn
-		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/></visible></image>"
-		sHSFXml += Sv_Construct "<image name=%qX%q><filename>FORESKIN\Addons\SACK\hatch.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>33</depth>" sHSFcHa fHSFIn fHSFIn
-		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/></visible></image></rect>"
+		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>1</eq></visible></image>"
+		sHSFXml += Sv_Construct "<image name=%qX%q><filename>FORESKIN\Addons\SACK\hatch_soft.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>33</depth>" sHSFcHa fHSFIn fHSFIn
+		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>1</eq></visible></image>"
+		; 0.14.14: _uf 1 = an item not examined yet lies on it (light frosted stripes), 2 = the item being turned up now
+		; (darker stripes, SackScan / SackScanHatch)
+		sHSFXml += Sv_Construct "<image name=%qSB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>32</depth>" sHSFcSc fHSFIn fHSFIn
+		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>2</eq></visible></image>"
+		sHSFXml += Sv_Construct "<image name=%qSX%q><filename>FORESKIN\Addons\SACK\hatch.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>33</depth>" sHSFcSh fHSFIn fHSFIn
+		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>2</eq></visible></image></rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 		Let iHSFI += 1
 	Loop
@@ -199,7 +209,7 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cx%q/><add>-1.5</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cy%q/><add>3.7</add></y></text></rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: grid built - %g cells" iHSFN
-	Sv_Destruct sHSFXml, sHSFCol
+	Sv_Destruct sHSFXml, sHSFCol, sHSFcSc, sHSFcSh
 	Sv_Destruct sHSFcCe, sHSFcUn, sHSFcHa, sHSFcTx, sHSFcSe, sHSFcSv, sHSFcRi, sHSFcGl, sHSFcNu
 
 End

@@ -161,7 +161,10 @@ def soft_stripes(w, h, period, width, blur, wrap=True):
 
 # hatch.dds 64x64 (alpha, tinted SackHatch over the SackUnsearched cell): 0.14.2 - 8 dark + 8 light stripes a cell
 # (user), just softened
-write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 16, None, 0.8))     # 0.14.12: 4 dark + 4 light a cell (user picked A)
+write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 16, None, 1.0))     # 0.14.12: 4 dark + 4 light a cell (user picked A)
+# 0.14.14: hatch.dds = the cell being turned up (SackScan / SackScanHatch); hatch_soft.dds = the cells of an item not
+# examined yet - more blur, the frosted look (SackUnsearched / SackHatch)
+write_dds(os.path.join(out, 'hatch_soft.dds'), soft_stripes(64, 64, 16, None, 1.6))
 
 # unsearched.dds 768x480: near black, wide soft stripes of low contrast, darker in the middle, no frame at its edge
 W, H = 768, 480
