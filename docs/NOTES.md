@@ -2126,3 +2126,8 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   from (a changed model is drawn again), --redo, _sperm_failed.txt.
 - Tested on Linux with the system Python against the user's MO2: 20 pictures identical to local.py's. NOT tested on
   Windows / with the embeddable Python yet.
+
+## S.A.C.K. in-game check: OnAdd (2026-12-05)
+- Item OnAdd blocks DO run when S.A.C.K. takes an item (JIP RemoveItemTarget): "Case Box, 10mm" taken from a
+  container turned into Case, 10mm in the player's inventory (user's shot 16:17). 195 FalloutNV.esm items have an
+  OnAdd block (key cards setting quest variables, faction armour warnings, Lucky 38 upgrades ...) - no change needed.
