@@ -2343,3 +2343,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 21:47 correction: the first "still 0" was the quest's Current stage, not OpenedSafe - so FakeScriptEvent alone may
   well have run OnOpen (as it did OnClose on the eyebot); ExecuteScript may make such scripts run twice. User chose
   to ship 1.0.1 with ExecuteScript as tested (OpenedSafe = 1, DoOnce = 1). Check later: drop ExecuteScript?
+- 21:50 A/B TEST (user, fresh save, game restarted): WITHOUT ExecuteScript the safe's OnOpen runs too (OpenedSafe = 1).
+  The 21:39 "still 0" was the quest's Current stage, not OpenedSafe - FakeScriptEvent alone was fine all along.
+  ExecuteScript taken out again (it would run such scripts twice).

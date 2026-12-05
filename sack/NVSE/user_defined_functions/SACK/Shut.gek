@@ -18,7 +18,6 @@ Begin Function {}
 	If Eval IsScripted rHSFB
 		If Eval HasScriptBlock 32 rHSFB
 			rHSFO.FakeScriptEvent "OnClose" PlayerRef
-			rHSFO.ExecuteScript
 		EndIf
 	EndIf
 
