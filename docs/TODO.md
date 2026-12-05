@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
+Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
+README, main.cpp, DLL (its one "1.3.0" string patched again - editor source unchanged), EFT README (needs 1.3.1).
+Nexus texts: FORESKIN + EFT (New in 1.3.1, Files tab, changelog). Zips: HSF_dev_attic/release/1.3.1/ - upload
+FORESKIN-1.3.1 and FORESKIN-EFT-1.3.1; TTW icons unchanged (same content as 1.3.0, no upload); S.H.A.F.T. Smooth
+1.1 zip for the S.H.A.F.T. page if not uploaded yet. Checked in the zips: 1.3.1 strings, PlateY, 96 figure
+pictures, Includes=SHAFT,SHAFT_Smooth, no B42Inspect / probe / local files.
+
 ## EFT skin: built-in figure = S.H.A.F.T. Smooth (chat/eft-smooth-figure, 2026-12-05 19:5x; TESTED OK by the user 20:06 "look good")
 User: pick the 'FORESKIN - SHAFT Smooth (dev)' figure into the EFT skin. eft/textures/.../posture: the 96 Smooth
 pictures (old 9-frame 0..8 overwritten); [Posture*] Size 270x152, Frames 24, Frame = min(PostureAnim,1) * 10 +

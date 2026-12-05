@@ -1,5 +1,5 @@
 === NEXUS PAGE FOR F.O.R.E.S.K.I.N. (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.3.0
+Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.3.1
 Placeholders to fill: LINK-TO-SHAFT (the S.H.A.F.T. page's address - it exists since 1.2.0), LINK-TO-SACK (the new
 S.A.C.K. page - create it first, then paste its address here)
 
@@ -44,6 +44,11 @@ File credits:                 Axonis (Vanilla UI Plus), jazzisparis and LuthienA
 A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD in a [b]skin[/b]: one skin.ini file plus its pictures. Switch skins, and stretch, shrink, pull back, or recolour every part of the HUD in game - every change is saved to the skin at once.
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
+
+[size=4][b]New in 1.3.1[/b][/size]
+[list]
+[*][b]PlateY=[/b] for Text plates: centres the letters in their plate. The EFT skin uses it.
+[/list]
 
 [size=4][b]New in 1.3.0[/b][/size]
 [list]
@@ -142,6 +147,18 @@ Make your own skin: open the editor, Skins page, "Save a copy", and change the c
 
 [size=4][b]How it was made[/b][/size]
 Designed, tested and put together by me. Most of the code was written with an AI coding assistant (Claude), and the prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are rendered by a script from the game's own models.
+
+--- Files tab: 1.3.1 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N.
+  Version:     1.3.1
+  File:        FORESKIN-1.3.1.zip
+  Description: (same as 1.3.0 below)
+  Old 1.3.0 file: move to Old files.
+TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload.
+
+--- Changelog (Nexus changelog, version 1.3.1) ---
+New: Text widget key PlateY= moves a Plate up or down so the letters sit in its middle. Skin Guide section 6 (Text).
 
 --- Files tab: 1.3.0 uploads ---
 Main file

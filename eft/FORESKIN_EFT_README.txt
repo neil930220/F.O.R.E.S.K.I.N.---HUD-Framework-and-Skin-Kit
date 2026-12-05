@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.3.0
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.3.1
 by ImBald
 =====================================================================================================
 
@@ -9,7 +9,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.3.0 or newer (and its requirements)
+- F.O.R.E.S.K.I.N. 1.3.1 or newer (and its requirements)
 - Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
 INSTALL
@@ -50,6 +50,14 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
+1.3.1
+- The posture figure is the new smooth drawing in 24 frames (the one of S.H.A.F.T. Smooth): it moves much
+  more smoothly between standing, crouching and prone. The figure is a bit wider - drag it in the editor if it
+  touches something.
+- The prompt texts (the action, the name, VAL/WG, CARRYING ...) now sit in the middle of their plates instead
+  of at the top (FORESKIN 1.3.1's PlateY=).
+- Needs F.O.R.E.S.K.I.N. 1.3.1.
+
 1.3.0
 - The weapon picture above the ammo count is the new detailed black and white picture (FORESKIN 1.3.0's
   Source=WpnIconDetail) instead of the silhouette, tinted bone like the rest of the skin.

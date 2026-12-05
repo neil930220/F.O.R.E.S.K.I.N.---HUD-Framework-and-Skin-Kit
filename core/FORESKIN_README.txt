@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.3.0
+F.O.R.E.S.K.I.N. 1.3.1
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -142,6 +142,10 @@ CREDITS
 
 CHANGES
 -------
+1.3.1
+- New: Text widget key PlateY= moves a Plate up or down, so the letters sit in its middle (a font's letters
+  do not always sit in the middle of its line). Skin Guide section 6 (Text).
+
 1.3.0
 - New: detailed weapon pictures - an Icon widget with Source=WpnIconDetail shows the equipped weapon as a grey,
   lit picture with ink lines, rendered from the weapon's own model and texture (every Fallout: New Vegas and DLC

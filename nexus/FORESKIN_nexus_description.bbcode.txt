@@ -7,6 +7,11 @@ A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
 
+[size=4][b]New in 1.3.1[/b][/size]
+[list]
+[*][b]PlateY=[/b] for Text plates: centres the letters in their plate. The EFT skin uses it.
+[/list]
+
 [size=4][b]New in 1.3.0[/b][/size]
 [list]
 [*][b]Detailed weapon pictures[/b] - the equipped weapon as a grey, lit picture with ink lines instead of a flat silhouette, rendered from each weapon's own model and texture (Source=WpnIconDetail). The EFT skin uses them.
