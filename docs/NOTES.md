@@ -2252,3 +2252,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   search, NO game menu, the quest's raider line plays = Open.gek's DisableScriptedActivate + Activate PlayerRef 1
   works. Still open: Nuka machine (message box -> game), console free of errors, OnOpen / OnClose containers, theft
   by RemoveMeIRAlt, the MessageEx when FORESKIN is too old.
+- 21:24 IN GAME (user): console clean after a restart ("[S.A.C.K.] 1.0.1 active (enabled 1)", no compile errors);
+  Shalebridge compost heap (ShowMessage in OnActivate) -> the game's container menu + its message box. Scripted
+  containers done. Not tested: OnOpen / OnClose containers, theft through RemoveMeIRAlt, the too-old MessageEx.
