@@ -2340,3 +2340,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   did NOT run it (DoOnce 0 on a fresh save); with ExecuteScript after it DoOnce = 1. Lonesome Road eyebot (OnClose
   only) had worked without ExecuteScript (sparks gone) - why the two differ is not known; Open / Shut now both run
   ExecuteScript after FakeScriptEvent (the two scripts are safe to run twice).
+- 21:47 correction: the first "still 0" was the quest's Current stage, not OpenedSafe - so FakeScriptEvent alone may
+  well have run OnOpen (as it did OnClose on the eyebot); ExecuteScript may make such scripts run twice. User chose
+  to ship 1.0.1 with ExecuteScript as tested (OpenedSafe = 1, DoOnce = 1). Check later: drop ExecuteScript?
