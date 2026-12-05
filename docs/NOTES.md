@@ -2394,3 +2394,15 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   directly for plain-X widgets without _tw (x = parent box or screen * anchor + _ux + _sx - width * pivot).
 - Children (Parent=) keep the parent box _bx/_by read at the build (the editor pushes new ones when it drags the
   parent); StateTick does not, so a moved parent leaves its children behind - do not give state sections to parents yet.
+
+# 2026-12-05 C.O.N.D.O.M. step 4a (chat/condom): defense panel (left), DtValue
+- New channel DtValue (DxSuit: Player.GetAV DamageThreshold - to check that it includes the armour's DT).
+- Panel (addon.ini): CdmPanel plate (Anchor Left), integrity bars body / helmet, DT + RAD, RAD/S, stand-in limb figure
+  (6 lib:white blocks, Color=@Danger > @Amber > HUD by Limb*), LIMB CRIPPLED, LOAD bar + SERVO OVERLOAD, HP / AP,
+  "PA TRAINING NOT FOUND" under it. The drawn limb figure: the user makes it with Gemini (one picture, flat colour
+  per part on black - prompt given in chat 2026-12-05), I cut it into 6 masks + an outline.
+- LIMIT HIT: 96 widget slots (editor list HSFEd/_w*, fade channels _HSF+Fade0..95 in Channels.xml, HSFReg _h/_d/_g,
+  DLL kMaxWidgets = 96). EFT skin 78 + S.A.C.K. 1 + CONDOM ~25 built > 96: widgets past 96 still show but cannot be
+  dragged in the editor or fade. Dev: CDMPROBE switched off ([Addons] CDMPROBE=0 in the dev FORESKIN.ini). For the
+  1.4.0 release: raise to 160 (Channels.xml Fade slots, Loader / Addon / Frame registries, DLL kMaxWidgets + rebuild).
+- UNTESTED in game.

@@ -7,6 +7,7 @@ Begin Function {}
 	;               stay a moment after the armour is off: ShowWhen=StIsInPowerArmor | StPAOffAge < 0.4
 	;   PATrained   1 when the player has the Power Armor Training perk (FalloutNV.esm 058FDF)
 	;   LoadCur LoadMax LoadRatio  carried weight, carry weight, their ratio (above 1 = over-encumbered)
+;   DtValue     the player's damage threshold (actor value DamageThreshold)
 	; Frame time: GetTimePlayed 0 (real ms), the last one in the AuxVar *HSFSuitT (a UI trait is a 32-bit float, too
 	; coarse for a long save's milliseconds), at most 100 ms a frame - so after a menu or a load the ages go on, not jump.
 	Float fHSFNow
@@ -100,5 +101,12 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+LoadCur" fHSFCur
 	SetUIFloat "HUDMainMenu/_HSF+LoadMax" fHSFMax
 	SetUIFloat "HUDMainMenu/_HSF+LoadRatio" fHSFX
+
+	; ---- damage threshold
+	Let fHSFX := Player.GetAV DamageThreshold
+	If fHSFX < 0
+		Let fHSFX := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+DtValue" fHSFX
 
 End
