@@ -2034,3 +2034,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   96 px of it), both only lightly blurred.
 - Header texts: ring + SEARCHING centred as one group in the block (Sbt x = its centre, + 8.5 while _qs for the ring
   at _tw + 13); SEARCH / SEARCHED alone centred. Title one unit lower (its letters sat high).
+
+## S.A.C.K. 0.14.3 (2026-12-05)
+- Header texts vertically centred by eye from the 13:49 shot: title centre -8 (zoom 55 sat about 2 units high),
+  SEARCH / X / time -10.5, time shadow -9.5. A text box is taller than its letters, so -0.5 x height sits high.
