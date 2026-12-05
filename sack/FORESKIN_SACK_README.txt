@@ -11,8 +11,7 @@ next to the crosshair - no menu, the game keeps running:
   what is in it - SEARCHING and a countdown in the title bar, the red X stops it, SEARCH goes on - then every
   item shows as a black shape on grey stripes ("???"); click one to search it: a blue ring turns on it until you
   know what it is. Heavy things are found faster, valuable things slower; Perception and Lockpick (containers) /
-  Survival (bodies) speed it up. A rummaging sound plays while you search. What you found is remembered until
-  the game is closed.
+  Survival (bodies) speed it up. A rummaging sound plays while you search. What you found is kept in your save.
 - take: double click a found item takes the stack; R takes everything found; F opens the game's own menu.
   Keyboard: arrow keys / mouse wheel move the selection, Enter searches or takes it (Shift + Enter one, Ctrl +
   Enter half). The Activate key again ends mouse mode, a right click stops the search.

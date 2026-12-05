@@ -346,7 +346,7 @@ Begin Function {}
 		EndIf
 		Let iHSFI := 0
 		; (0.14.18: the plate stays while turning up, so "started" decides, not _us)
-		Let fHSFX := rHSFT.AuxVarGetFlt "*SACKSt"
+		Let fHSFX := rHSFT.AuxVarGetFlt "SACKSt"
 		If fHSFX == 1
 			If fHSFC < fHSFCnt || iHSFMd > 0
 				Let iHSFI := 1
@@ -420,12 +420,12 @@ Begin Function {}
 			If iHSFMd == 2
 				; one more turned up: on the container, shown (Fill.gek); all there - the turning up is done
 				Let fHSFRv += 1
-				rHSFT.AuxVarSetFlt "*SACKRv" fHSFRv
+				rHSFT.AuxVarSetFlt "SACKRv" fHSFRv
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 				If fHSFRv >= fHSFCnt
 					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
 					; 1.0.1: turning up done for good (*SACKDn) - something put in later does not cover it again
-					rHSFT.AuxVarSetFlt "*SACKDn" 1
+					rHSFT.AuxVarSetFlt "SACKDn" 1
 				EndIf
 			Else
 					; found: on the list and on the container (base form + condition), shown (Rev.gek), nothing searched now
@@ -434,9 +434,9 @@ Begin Function {}
 					PlayerRef.AuxVarSetFlt "*SACKFd" 1 iHSFI
 					Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
 					Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFI
-					Let iHSFN := rHSFT.AuxVarSize "*SACKFb"
-					rHSFT.AuxVarSetRef "*SACKFb" rHSFB iHSFN
-					rHSFT.AuxVarSetFlt "*SACKFh" fHSFX iHSFN
+					Let iHSFN := rHSFT.AuxVarSize "SACKFb"
+					rHSFT.AuxVarSetRef "SACKFb" rHSFB iHSFN
+					rHSFT.AuxVarSetFlt "SACKFh" fHSFX iHSFN
 					rHSFFn = CompileScript "SACK\Rev.gek"
 					If Eval IsFormValid rHSFFn
 						Call rHSFFn
@@ -640,14 +640,14 @@ Begin Function {}
 			EndIf
 			Let iHSFI := 1
 		Else
-			Let fHSFX := rHSFT.AuxVarGetFlt "*SACKSt"
+			Let fHSFX := rHSFT.AuxVarGetFlt "SACKSt"
 			; the search goes on (or starts) turning up what is in it
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 1
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 			If fHSFX != 1
-				rHSFT.AuxVarSetFlt "*SACKSt" 1
-				rHSFT.AuxVarSetFlt "*SACKRv" 0
-				rHSFT.AuxVarSetFlt "*SACKDn" 0
+				rHSFT.AuxVarSetFlt "SACKSt" 1
+				rHSFT.AuxVarSetFlt "SACKRv" 0
+				rHSFT.AuxVarSetFlt "SACKDn" 0
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 				If fHSFLog == 1
 					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: search of %n started" rHSFT

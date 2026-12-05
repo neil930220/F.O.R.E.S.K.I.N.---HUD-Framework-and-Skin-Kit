@@ -53,7 +53,7 @@ Looting the way Escape from Tarkov does it. Look at a container or a body: its i
 [*][b]Bodies[/b] - the weapon an enemy dropped when it died is in the grid as well.
 [*][b]Stealing[/b] - from an owned container the title turns red, and the owner finds out like in the game.
 [/list]
-What you examined is remembered until you close the game.
+What you searched and examined is kept in your save.
 
 [size=4][b]What it looks like[/b][/size]
 [list]

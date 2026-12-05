@@ -442,14 +442,15 @@ Begin Function {}
 			Let iHSFI += 1
 		Loop
 	EndIf
-	; found: each item by itself - the container keeps what was found (temporary AuxVars *SACKFb base forms, *SACKFh
-	; their condition) and whether its search was started (*SACKSt); searching off = all found. *SACKFd per list place.
+	; found: each item by itself - the container keeps what was found (AuxVars SACKFb base forms, SACKFh their
+	; condition) and whether its search was started (SACKSt) - saved with the game since 1.0 (they were temporary
+	; *SACK... before: loading a save forgot every search); searching off = all found. *SACKFd per list place.
 	; Not started yet: "UNSEARCHED" (_us), no items shown.
 	PlayerRef.AuxVarErase "*SACKFd"
 	Let fHSFSo := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
 	Let iHSFUs := 0
 	If fHSFSo == 1
-		Let fHSFV := rHSFC.AuxVarGetFlt "*SACKSt"
+		Let fHSFV := rHSFC.AuxVarGetFlt "SACKSt"
 		If fHSFV != 1
 			Let iHSFUs := 1
 		EndIf
@@ -458,7 +459,7 @@ Begin Function {}
 	; container; searching off = all of them. iHSFInc: not all of them up yet.
 	Let iHSFRn := iHSFN
 	If fHSFSo == 1
-		Let iHSFRn := rHSFC.AuxVarGetFlt "*SACKRv"
+		Let iHSFRn := rHSFC.AuxVarGetFlt "SACKRv"
 		If iHSFUs == 1
 			Let iHSFRn := 0
 		EndIf
@@ -468,11 +469,11 @@ Begin Function {}
 		; 1.0.1: once everything was turned up (*SACKDn, set here too for searches from before 1.0.1), it stays so -
 		; things put in afterwards do not bring the UNSEARCHED plate back
 		If iHSFUs == 0
-			Let fHSFV := rHSFC.AuxVarGetFlt "*SACKDn"
+			Let fHSFV := rHSFC.AuxVarGetFlt "SACKDn"
 			If fHSFV == 1
 				Let iHSFRn := iHSFN
 			ElseIf iHSFRn >= iHSFN
-				rHSFC.AuxVarSetFlt "*SACKDn" 1
+				rHSFC.AuxVarSetFlt "SACKDn" 1
 			EndIf
 		EndIf
 	EndIf
@@ -487,7 +488,7 @@ Begin Function {}
 	If iHSFRn < iHSFN
 		Let iHSFInc := 1
 	EndIf
-	Let iHSFFn := rHSFC.AuxVarSize "*SACKFb"
+	Let iHSFFn := rHSFC.AuxVarSize "SACKFb"
 	Let iHSFJ := 0
 	While iHSFJ < iHSFN
 		Let iHSFOn := 1
@@ -497,9 +498,9 @@ Begin Function {}
 			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFJ
 			Let iHSFI := 0
 			While iHSFI < iHSFFn && iHSFOn == 0
-				Let rHSFR := rHSFC.AuxVarGetRef "*SACKFb" iHSFI
+				Let rHSFR := rHSFC.AuxVarGetRef "SACKFb" iHSFI
 				If Eval (rHSFR == rHSFB)
-					Let fHSFV := rHSFC.AuxVarGetFlt "*SACKFh" iHSFI
+					Let fHSFV := rHSFC.AuxVarGetFlt "SACKFh" iHSFI
 					If Eval (Abs (fHSFV - fHSFHp)) < 0.001
 						Let iHSFOn := 1
 					EndIf
@@ -513,7 +514,7 @@ Begin Function {}
 	; 1.0.1: what the player put in is known. The container keeps what it held at the last fill (*SACKSn base forms,
 	; *SACKSc condition, *SACKSd the game day): an item not in it, within an hour of game time, is found at once.
 	; (Longer than that - a container that refilled itself - the new things have to be searched.)
-	Let fHSFDay := rHSFC.AuxVarGetFlt "*SACKSt"
+	Let fHSFDay := rHSFC.AuxVarGetFlt "SACKSt"
 	If fHSFSo == 1 && fHSFDay == 1
 		Let fHSFDay := GameDaysPassed
 		Let fHSFV := rHSFC.AuxVarGetFlt "*SACKSd"
@@ -539,9 +540,9 @@ Begin Function {}
 					If iHSFOn == 0
 						; not there at the last fill: put in by the player - found
 						PlayerRef.AuxVarSetFlt "*SACKFd" 1 iHSFJ
-						Let iHSFFn := rHSFC.AuxVarSize "*SACKFb"
-						rHSFC.AuxVarSetRef "*SACKFb" rHSFB iHSFFn
-						rHSFC.AuxVarSetFlt "*SACKFh" fHSFHp iHSFFn
+						Let iHSFFn := rHSFC.AuxVarSize "SACKFb"
+						rHSFC.AuxVarSetRef "SACKFb" rHSFB iHSFFn
+						rHSFC.AuxVarSetFlt "SACKFh" fHSFHp iHSFFn
 						If fHSFLog == 1
 							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: %n was put in - known" rHSFB
 						EndIf
