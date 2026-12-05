@@ -286,17 +286,17 @@ if __name__ == '__main__':
                 shapes, h, u, sx, sy = measure(Nif(files[key].read(key)))
                 for r in rs:
                     cw, ch = cells(sx, sy, r)
-                    lines.append((r['edid'], pid, cw, ch))
+                    lines.append((r['edid'], pid, cw, ch, r.get('cat', 0)))
                     sizes.setdefault(pid, set()).add((cw, ch))
             except Exception as ex:
                 bad.append((key, repr(ex)[:100]))
         # the picture's file: <id> for the model's first size, <id>_<w>x<h> for another (as the picture pass names them)
         first = {p: sorted(s)[0] for p, s in sizes.items()}
-        lines = [(e, '%s,%d,%d' % (p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h), w, h)) for e, p, w, h in lines]
+        lines = [(e, '%s,%d,%d,%d' % (p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h), w, h, c)) for e, p, w, h, c in lines]
         os.makedirs(os.path.dirname(INDEX), exist_ok=True)
         with open(INDEX, 'w', newline='\r\n') as f:
             f.write('; S.A.C.K. item pictures and sizes, made by tools/item_icons/batch.py from the game\'s own models.\n')
-            f.write('; EditorID=<picture in textures\\FORESKIN\\Addons\\SACK\\Items>,<cells across>,<cells down>\n[Icon]\n')
+            f.write('; EditorID=<picture in textures\\FORESKIN\\Addons\\SACK\\Items>,<cells across>,<cells down>,<colour category, itemcat.py>\n[Icon]\n')
             for e, v in sorted(lines, key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
         json.dump({p: sorted(s) for p, s in sizes.items()}, open(os.path.join(HERE, '_work', 'sizes.json'), 'w'))
         print('index: %d items, %d pictures, %d models failed' % (len(lines), len(sizes), len(bad)))

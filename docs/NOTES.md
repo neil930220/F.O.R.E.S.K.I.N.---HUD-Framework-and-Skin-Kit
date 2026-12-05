@@ -2131,3 +2131,17 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Item OnAdd blocks DO run when S.A.C.K. takes an item (JIP RemoveItemTarget): "Case Box, 10mm" taken from a
   container turned into Case, 10mm in the player's inventory (user's shot 16:17). 195 FalloutNV.esm items have an
   OnAdd block (key cards setting quest variables, faction armour warnings, Lucky 38 upgrades ...) - no change needed.
+
+## S.A.C.K. 0.15 - EFT cell colours (2026-12-05)
+- A found item's cell is tinted by what it is, after EFT's colours (user's table of 4673 EFT items): itemcat.py
+  works the category out from the record - 0 default (food, drink, armour), 1 blue (weapon mods, keys, misc), 2 yellow
+  (ammo, notes, books, quest items - header flag 0x400), 3 black (guns), 4 grey (melee / unarmed / grenades / mines /
+  thrown - DNAM anim 0,1,2,10..13; caravan cards), 5 orange (ALCH with ETYP 10 chems / 11 stimpak; ETYP 12 food /
+  13 alcohol or ENIT flag 0x2 = default), 6 violet (MISC worth 150+), 7 green (Caps001, CMNY, CHIP).
+- The index gets a 4th field: EditorID=<picture>,<across>,<down>,<category> (batch --index, local.py, sperm.py;
+  addcat.py added it to the existing items.ini and the dev items_local.ini). Fill reads 3 or 4 fields; without a
+  4th it asks ItemCat.gek (GetType, GetWeaponType, GetValue, GetEquipType, GetFlagsLow & 1024 - IsQuestItem is false
+  through a ref variable, geckwiki).
+- Each C<k> has IB (SackCell, _kc 0) and IB1..IB8 (SackCat* palette keys), visible by _kc x _rv; Fill sets _kc.
+- items.ini: 633 default, 661 blue, 873 yellow, 186 black, 492 grey, 54 orange, 29 violet, 13 green.
+- NOT tested in game: GetEquipType / GetFlagsLow in ItemCat.gek (only for items without an index entry).

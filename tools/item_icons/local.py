@@ -101,14 +101,14 @@ if __name__ == '__main__':
         sx, sy = sizes[p]
         for r in rs:
             w, h = ib.cells(sx, sy, r)
-            lines.append((r['edid'], p, w, h)); pics.setdefault(p, set()).add((w, h))
+            lines.append((r['edid'], p, w, h, r.get('cat', 0))); pics.setdefault(p, set()).add((w, h))
     first = {p: sorted(s)[0] for p, s in pics.items()}
     name = lambda p, w, h: p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h)
     ini = os.path.join(a.out, 'config', 'FORESKIN', 'Addons', 'SACK', 'items_local.ini')
     if k == 0:
         os.makedirs(os.path.dirname(ini), exist_ok=True)
         seen = {}
-        for e, p, w, h in lines: seen[e.lower()] = (e, '%s,%d,%d' % (name(p, w, h), w, h))
+        for e, p, w, h, c in lines: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c))
         with open(ini, 'w', newline='\r\n') as f:
             f.write('; S.A.C.K. pictures for this load order (profile %s), made by tools/item_icons/local.py\n' % prof)
             f.write('; from this game\'s own files - for this game only, not to be shared.\n[Icon]\n')

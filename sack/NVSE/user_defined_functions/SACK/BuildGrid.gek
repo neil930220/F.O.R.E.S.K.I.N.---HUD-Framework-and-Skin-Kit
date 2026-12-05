@@ -29,6 +29,8 @@ String_Var sHSFcGl
 String_Var sHSFcNu
 String_Var sHSFcSc
 String_Var sHSFcSh
+Array_Var aHSFKc
+Array_Var aHSFKn
 
 Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 
@@ -47,6 +49,17 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "16,18,20,180"
 	Let sHSFcUn := Call rHSFColFn "SackUnsearched" "FORESKIN/Addons/SACK/addon" "99,99,91,180"
 	Let sHSFcHa := Call rHSFColFn "SackHatch" "FORESKIN/Addons/SACK/addon" "55,55,51,255"
+	; 0.15: the cell colours of found items by category (itemcat.py / ItemCat.gek), 1..8 (0 = SackCell)
+	Let aHSFKn := Ar_List "", "SackCatBlue", "SackCatYellow", "SackCatBlack", "SackCatGrey", "SackCatOrange", "SackCatViolet", "SackCatGreen", "SackCatRed"
+	Let aHSFKc := Ar_List "", "22,38,52,200", "54,50,22,200", "4,4,4,215", "40,40,40,200", "66,40,20,200", "46,28,62,200", "24,48,28,200", "62,22,22,200"
+	Let iHSFJ := 1
+	While iHSFJ <= 8
+		Let sHSFCol := aHSFKn[iHSFJ]
+		Let sHSFXml := aHSFKc[iHSFJ]
+		Let sHSFXml := Call rHSFColFn sHSFCol "FORESKIN/Addons/SACK/addon" sHSFXml
+		Let aHSFKc[iHSFJ] := sHSFXml
+		Let iHSFJ += 1
+	Loop
 	Let sHSFcSc := Call rHSFColFn "SackScan" "FORESKIN/Addons/SACK/addon" "50,50,47,180"
 	Let sHSFcSh := Call rHSFColFn "SackScanHatch" "FORESKIN/Addons/SACK/addon" "33,33,31,255"
 	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "208,214,220,255"
@@ -100,10 +113,18 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: BuildGrid.gek looped too long - stopped so the game does not hang"
 			Return
 		EndIf
-		sHSFXml = Sv_Construct "<rect name=%qC%g%q><locus>1</locus><x>1</x><y>1</y><_has>0</_has><_cv>0</_cv><_rv>0</_rv><_hp>-1</_hp><_sq>0</_sq><_nq><copy src=%qme()%q trait=%q_sq%q/><mul>-1</mul><add>1</add></_nq>" iHSFI
+		sHSFXml = Sv_Construct "<rect name=%qC%g%q><locus>1</locus><x>1</x><y>1</y><_has>0</_has><_cv>0</_cv><_rv>0</_rv><_hp>-1</_hp><_kc>0</_kc><_sq>0</_sq><_nq><copy src=%qme()%q trait=%q_sq%q/><mul>-1</mul><add>1</add></_nq>" iHSFI
 		sHSFXml += Sv_Construct "<_w>%g</_w><_h>%g</_h><_ix>4</_ix><_iy>4</_iy><_iw>%g</_iw><_ih>%g</_ih><visible><copy src=%qme()%q trait=%q_has%q/></visible>" fHSFIn fHSFIn fHSFIn fHSFIn
 		sHSFXml += Sv_Construct "<image name=%qIB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width><copy src=%qparent()%q trait=%q_w%q/></width><height><copy src=%qparent()%q trait=%q_h%q/></height>" sHSFcCe
-		sHSFXml += Sv_Construct "<zoom>-1</zoom><depth>34</depth><visible><copy src=%qparent()%q trait=%q_rv%q/></visible></image>"
+		sHSFXml += Sv_Construct "<zoom>-1</zoom><depth>34</depth><visible><copy src=%qparent()%q trait=%q_kc%q/><eq>0</eq><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></image>"
+		Let iHSFJ := 1
+		While iHSFJ <= 8
+			Let sHSFCol := aHSFKc[iHSFJ]
+			sHSFXml += Sv_Construct "<image name=%qIB%g%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><zoom>-1</zoom><depth>34</depth>" iHSFJ sHSFCol
+			sHSFXml += Sv_Construct "<width><copy src=%qparent()%q trait=%q_w%q/></width><height><copy src=%qparent()%q trait=%q_h%q/></height>"
+			sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_kc%q/><eq>%g</eq><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></image>" iHSFJ
+			Let iHSFJ += 1
+		Loop
 		; 0.14.7: a soft dark fog under the short name (top) and the count (bottom), over the picture, under the texts
 		sHSFXml += Sv_Construct "<image name=%qFt%q><filename>FORESKIN\Addons\SACK\fog_t.dds</filename><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha>255</alpha><x>0</x><y>0</y><zoom>-1</zoom><depth>36.5</depth><height>16</height>"
 		sHSFXml += Sv_Construct "<width><copy src=%qparent()%q trait=%q_w%q/></width><visible><copy src=%qparent()%q trait=%q_rv%q/></visible></image>"

@@ -46,6 +46,9 @@ Begin Function {}
 	Array_Var aHSFCc
 	Array_Var aHSFCh
 	Array_Var aHSFCw
+	Array_Var aHSFCt
+	Int iHSFCat
+	Ref rHSFCatFn
 	Array_Var aHSFWr
 	Array_Var aHSFDr
 	Ref rHSFW
@@ -114,6 +117,7 @@ Begin Function {}
 	PlayerRef.AuxVarErase "*SACKH"
 	PlayerRef.AuxVarErase "*SACKK"
 	PlayerRef.AuxVarErase "*SACKWr"
+	PlayerRef.AuxVarErase "*SACKCt"
 	Let iHSFN := 0
 	Let iHSFCnt := rHSFC.GetNumItems
 	Let fHSFSk := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk"
@@ -146,6 +150,9 @@ Begin Function {}
 	Let aHSFCc := Ar_Construct "array"
 	Let aHSFCh := Ar_Construct "array"
 	Let aHSFCw := Ar_Construct "array"
+	Let aHSFCt := Ar_Construct "array"
+	; 0.15: the colour category of a found item's cell (index 4th field, else ItemCat.gek)
+	Let rHSFCatFn := CompileScript "SACK\ItemCat.gek"
 	Let aHSFWr := Ar_Construct "array"
 	If iHSFCnt > 0
 		If fHSFSk == 1
@@ -235,6 +242,7 @@ Begin Function {}
 			Let iHSFW := 1
 			Let iHSFH := 1
 			Let iHSFOn := 0
+			Let iHSFCat := 0 - 1
 			Let sHSFV := ""
 			Let sHSFDir := "Local"
 			Let sHSFNm := GetEditorID rHSFB
@@ -247,11 +255,14 @@ Begin Function {}
 			EndIf
 			If Eval (Sv_Length sHSFV) > 4
 				Let aHSFP := Sv_Split (sHSFV) ","
-				If Eval (Ar_Size aHSFP) == 3
+				If Eval (Ar_Size aHSFP) >= 3
 					Let sHSFPic := "FORESKIN\Addons\SACK\" + sHSFDir + "\" + aHSFP[0] + ".dds"
 					Let iHSFW := ToNumber (aHSFP[1])
 					Let iHSFH := ToNumber (aHSFP[2])
 					Let iHSFOn := 1
+				EndIf
+				If Eval (Ar_Size aHSFP) >= 4
+					Let iHSFCat := ToNumber (aHSFP[3])
 				EndIf
 			EndIf
 			If iHSFOn == 0
@@ -280,6 +291,13 @@ Begin Function {}
 			Ar_Append aHSFH iHSFH
 			Ar_Append aHSFIx iHSFOn
 			Ar_Append aHSFCw rHSFW
+			If iHSFCat < 0
+				Let iHSFCat := 0
+				If Eval IsFormValid rHSFCatFn
+					Let iHSFCat := Call rHSFCatFn rHSFB
+				EndIf
+			EndIf
+			Ar_Append aHSFCt iHSFCat
 			Let iHSFN += 1
 		EndIf
 		Let iHSFI += 1
@@ -381,6 +399,8 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*SACKDp" 0 iHSFJ
 		Let rHSFW := aHSFCw[iHSFI]
 		PlayerRef.AuxVarSetRef "*SACKWr" rHSFW iHSFJ
+		Let fHSFV := aHSFCt[iHSFI]
+		PlayerRef.AuxVarSetFlt "*SACKCt" fHSFV iHSFJ
 		PlayerRef.AuxVarSetFlt "*SACKPg" iHSFPg iHSFJ
 		PlayerRef.AuxVarSetFlt "*SACKX" iHSFX iHSFJ
 		PlayerRef.AuxVarSetFlt "*SACKY" iHSFY iHSFJ
@@ -608,6 +628,8 @@ Begin Function {}
 			Let iHSFCnt := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFIdx
 			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFIdx
 			SetUIFloat (sHSFCell + "/_hp") fHSFHp
+			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKCt" iHSFIdx
+			SetUIFloat (sHSFCell + "/_kc") fHSFHp
 			Let sHSFNm := Sv_Construct "%g" iHSFCnt
 			SetUIString (sHSFCell + "/N/string") (sHSFNm)
 			Let iHSFOn := 0

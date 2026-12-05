@@ -6,18 +6,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 for c in [os.path.join(HERE, '..', '..', '..', 'detail-icons', 'tools', 'weapon_icons'), os.path.join(HERE, '..', 'weapon_icons')]:
     if os.path.isfile(os.path.join(c, 'render3d.py')): sys.path.insert(0, c); break
 import esm, batch
+sys.path.insert(0, HERE); import itemcat
 KINDS = [b'ARMO', b'AMMO', b'ALCH', b'MISC', b'BOOK', b'KEYM', b'NOTE', b'IMOD', b'CHIP', b'CCRD', b'CMNY', b'WEAP']
 def items(folder, plugins):
     out = {}
     for p in plugins:
         path = os.path.join(folder, p + '.esm')
         if not os.path.isfile(path): continue
-        recs, origin = esm.records(path, set(KINDS))
-        for key, (t, subs) in recs.items():
+        recs, origin = itemcat.records(path, set(KINDS))
+        for key, (t, subs, flags) in recs.items():
             e = subs.get(b'EDID', b'').rstrip(b'\0').decode('cp1252')
             m = {k.decode(): subs[k].rstrip(b'\0').decode('cp1252') for k in (b'MODL', b'MOD2', b'MOD3', b'MOD4') if k in subs}
             biped = struct.unpack_from('<I', subs[b'BMDT'], 0)[0] if t == b'ARMO' and len(subs.get(b'BMDT', b'')) >= 4 else 0
-            out[key] = dict(type=t.decode(), edid=e, name=subs.get(b'FULL', b'').rstrip(b'\0').decode('cp1252', 'replace'), models=m, plugin=p, biped=biped)
+            out[key] = dict(type=t.decode(), edid=e, name=subs.get(b'FULL', b'').rstrip(b'\0').decode('cp1252', 'replace'), models=m, plugin=p, biped=biped, cat=itemcat.category(t, subs, flags))
     return out
 if __name__ == '__main__':
     data = batch.find_data()

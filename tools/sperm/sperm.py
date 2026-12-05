@@ -255,13 +255,13 @@ def main():
         if not isinstance(v, list): continue
         for r in rs:
             w, h = ibatch.cells(v[0], v[1], r)
-            lines.append((r['edid'], p, w, h)); pics.setdefault(p, set()).add((w, h))
+            lines.append((r['edid'], p, w, h, r.get('cat', 0))); pics.setdefault(p, set()).add((w, h))
     first = {p: sorted(s)[0] for p, s in pics.items()}
     name = lambda p, w, h: p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h)
     ini = os.path.join(out, REL_INI)
     os.makedirs(os.path.dirname(ini), exist_ok=True)
     seen = {}
-    for e, p, w, h in lines: seen[e.lower()] = (e, '%s,%d,%d' % (name(p, w, h), w, h))
+    for e, p, w, h, c in lines: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c))
     with open(ini, 'w', newline='\r\n') as f:
         f.write('; S.A.C.K. pictures for this load order, made by S.P.E.R.M. - from your own game files, do not share.\n[Icon]\n')
         for e, v in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
