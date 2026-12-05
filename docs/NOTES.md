@@ -2181,3 +2181,38 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   from (a changed model is drawn again), --redo, _sperm_failed.txt.
 - Tested on Linux with the system Python against the user's MO2: 20 pictures identical to local.py's. NOT tested on
   Windows / with the embeddable Python yet.
+
+## S.A.C.K. in-game check: OnAdd (2026-12-05)
+- Item OnAdd blocks DO run when S.A.C.K. takes an item (JIP RemoveItemTarget): "Case Box, 10mm" taken from a
+  container turned into Case, 10mm in the player's inventory (user's shot 16:17). 195 FalloutNV.esm items have an
+  OnAdd block (key cards setting quest variables, faction armour warnings, Lucky 38 upgrades ...) - no change needed.
+
+## S.A.C.K. 0.15 - EFT cell colours (2026-12-05)
+- A found item's cell is tinted by what it is, after EFT's colours (user's table of 4673 EFT items): itemcat.py
+  works the category out from the record - 0 default (food, drink, armour), 1 blue (weapon mods, keys, misc), 2 yellow
+  (ammo, notes, books, quest items - header flag 0x400), 3 black (guns), 4 grey (melee / unarmed / grenades / mines /
+  thrown - DNAM anim 0,1,2,10..13; caravan cards), 5 orange (ALCH with ETYP 10 chems / 11 stimpak; ETYP 12 food /
+  13 alcohol or ENIT flag 0x2 = default), 6 violet (MISC worth 150+), 7 green (Caps001, CMNY, CHIP).
+- The index gets a 4th field: EditorID=<picture>,<across>,<down>,<category> (batch --index, local.py, sperm.py;
+  addcat.py added it to the existing items.ini and the dev items_local.ini). Fill reads 3 or 4 fields; without a
+  4th it asks ItemCat.gek (GetType, GetWeaponType, GetValue, GetEquipType, GetFlagsLow & 1024 - IsQuestItem is false
+  through a ref variable, geckwiki).
+- Each C<k> has IB (SackCell, _kc 0) and IB1..IB8 (SackCat* palette keys), visible by _kc x _rv; Fill sets _kc.
+- items.ini: 633 default, 661 blue, 873 yellow, 186 black, 492 grey, 54 orange, 29 violet, 13 green.
+- NOT tested in game: GetEquipType / GetFlagsLow in ItemCat.gek (only for items without an index entry).
+
+## S.A.C.K. 0.15.1 (2026-12-05)
+- Found items of the default category: their own colour SackCatDefault 60,62,61,200 (#3c3e3d, user); empty cells
+  keep SackCell.
+
+## S.A.C.K. 0.15.2 (2026-12-05)
+- Selection: the veil (Sel/V) moved under the picture (depth 34.5, over the cell colour, under shadows 35 / picture
+  36) and brighter (SackSelectVeil 255,255,255,60) - it was hard to see (user).
+- Footer strip back: SackFooter 20,21,22,205; the halo reaches down over it (Gh+101) - the texts sat bare on the
+  game (user: unreadable over bright ground).
+- Condition bar, one rule: under 30% red, 30-60% yellow, over 60% white (blue channel now steps at 0.6).
+
+## S.A.C.K. 1.0, FORESKIN 1.3.0 (2026-12-05)
+- User: S.A.C.K. is good for 1.0. addon.ini Version=1.0, README 1.0. FORESKIN core 1.3.0 (Boot.gek log / console
+  lines, README with a 1.3.0 change entry: the Lib*.gek library). S.A.C.K. checks the library, not the version text.
+- Not checked in game before 1.0: a theft (title red, owner reacts), Shift / Ctrl + Enter, R take all.

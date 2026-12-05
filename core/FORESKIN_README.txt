@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.2.0
+F.O.R.E.S.K.I.N. 1.3.0
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -142,6 +142,12 @@ CREDITS
 
 CHANGES
 -------
+1.3.0
+- New: a script library for addons that draw themselves (Data\NVSE\user_defined_functions\FORESKIN\Lib*.gek):
+  item pictures and condition, pick-up sounds, playing a .wav, taking keys from the game, following a widget the
+  editor moves, palette colours as XML. Skin Guide section 17. First user: S.A.C.K., the Escape from Tarkov style
+  loot grid (its own download).
+
 1.2.0
 - New: addons. An addon is an addon.ini plus its pictures (Data\Config\FORESKIN\Addons\<name>\) that FORESKIN
   puts on top of any skin. Every installed addon loads by itself; [Addons] <name>=0 in FORESKIN.ini switches one

@@ -1,0 +1,51 @@
+Ref rHSFB
+Int iHSFC
+Int iHSFTy
+Int iHSFW
+Float fHSFV
+
+Begin Function { rHSFB }
+
+	; S.A.C.K. 0.15: the colour category of an item that is not in the index (tools/item_icons/itemcat.py does the
+	; same for indexed ones): 0 default, 1 blue, 2 yellow, 3 black, 4 grey, 5 orange, 6 violet, 7 green.
+	Let iHSFC := 0
+	Let iHSFTy := GetType rHSFB
+	If iHSFTy == 41 || iHSFTy == 49 || iHSFTy == 25
+		; ammo, notes, books
+		Let iHSFC := 2
+	ElseIf iHSFTy == 40
+		; guns black; unarmed, melee, grenades, mines, thrown grey
+		Let iHSFW := GetWeaponType rHSFB
+		Let iHSFC := 3
+		If iHSFW <= 2 || iHSFW >= 10
+			Let iHSFC := 4
+		EndIf
+	ElseIf iHSFTy == 31
+		Let fHSFV := GetValue rHSFB
+		Let iHSFC := 1
+		If fHSFV >= 150
+			Let iHSFC := 6
+		EndIf
+		If Eval (rHSFB == Caps001)
+			Let iHSFC := 7
+		EndIf
+	ElseIf iHSFTy == 46
+		Let iHSFC := 1
+	ElseIf iHSFTy == 47
+		; chems and stimpaks orange, food and alcohol default (equipment type 10 / 11)
+		Let iHSFW := GetEquipType rHSFB
+		If iHSFW == 10 || iHSFW == 11
+			Let iHSFC := 5
+		EndIf
+	EndIf
+	; a quest item: yellow (the form's flag 0x400 - IsQuestItem is always false through a ref variable)
+	If iHSFC != 7
+		Let iHSFW := GetFlagsLow rHSFB
+		Let iHSFW := iHSFW & 1024
+		If iHSFW != 0
+			Let iHSFC := 2
+		EndIf
+	EndIf
+	SetFunctionValue iHSFC
+
+End

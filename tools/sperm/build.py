@@ -40,6 +40,7 @@ def build_app():
     cls = s[s.index('class MipTextures'):s.index('\nGAME = ')]
     open(os.path.join(APP, 'miptex.py'), 'w', encoding='utf-8', newline='\n').write(
         '"""MipTextures from tools/item_icons/local.py"""\nimport render3d\n\n' + cls.rstrip() + '\n')
+    shutil.copy(os.path.join(ITEM, 'itemcat.py'), APP)
     shutil.copy(os.path.join(HERE, 'sperm.py'), APP)
     print('app written to', APP, sorted(os.listdir(APP)))
 

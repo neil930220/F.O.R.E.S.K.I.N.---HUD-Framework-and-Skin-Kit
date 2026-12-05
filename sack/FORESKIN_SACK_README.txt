@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 0.14
+S.A.C.K. - Search & Asset Container Kit, 1.0
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 

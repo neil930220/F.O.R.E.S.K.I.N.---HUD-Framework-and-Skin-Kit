@@ -11,7 +11,7 @@ import os, re, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import count                                   # the detail-icons tools on the path
-import esm
+import esm, itemcat
 
 import zlib
 
@@ -155,15 +155,15 @@ def items(src, log=print):
     for p in src.plugins:
         path = src.plugin_paths.get(p.lower())
         if not path: log('  plugin not found: ' + p); continue
-        try: recs, origin = esm.records(path, set(KINDS))
+        try: recs, origin = itemcat.records(path, set(KINDS))
         except Exception as ex:
             log('  plugin not read: %s %s' % (p, repr(ex)[:80])); continue
-        for key, (t, subs) in recs.items():
+        for key, (t, subs, flags) in recs.items():
             e = subs.get(b'EDID', b'').rstrip(b'\0').decode('cp1252')
             m = {k.decode(): subs[k].rstrip(b'\0').decode('cp1252') for k in (b'MODL', b'MOD2', b'MOD3', b'MOD4') if k in subs}
             biped = struct.unpack_from('<I', subs[b'BMDT'], 0)[0] if t == b'ARMO' and len(subs.get(b'BMDT', b'')) >= 4 else 0
             out[key] = dict(type=t.decode(), edid=e, name=subs.get(b'FULL', b'').rstrip(b'\0').decode('cp1252', 'replace'),
-                            models=m, plugin=p, biped=biped)
+                            models=m, plugin=p, biped=biped, cat=itemcat.category(t, subs, flags))
     return out
 
 if __name__ == '__main__':
