@@ -118,10 +118,11 @@ def main():
         idx = order.index(rk[0]) if rk[0] in order else -1
         refid = '%02X%06X' % (idx, rk[1]) if idx >= 0 else '??%06X' % rk[1]
         rows[(s[0], v, why)].append((refid, cells.get(cell, '?') if cell else '?'))
-    print('%-38s %-5s %-36s %s' % ('script', 'gets', 'why', 'try:  player.moveto <ref>   (cell)'))
+    print('Console: coc <cell> first (a placed thing exists only while its cell is loaded), then player.moveto <ref>.')
+    print('%-38s %-5s %-36s %s' % ('script', 'gets', 'why', 'try'))
     for (sn, v, why), L in sorted(rows.items(), key=lambda x: (x[0][1], x[0][0])):
         refid, cell = L[0]
-        print('%-38s %-5s %-36s player.moveto %s   (%s)%s' % (sn[:38], v, why[:36], refid, cell[:30],
+        print('%-38s %-5s %-36s coc %s ; player.moveto %s%s' % (sn[:38], v, why[:36], cell[:30] or '(exterior)', refid,
                                                              '  +%d more' % (len(L) - 1) if len(L) > 1 else ''))
 
 if __name__ == '__main__':
