@@ -2070,3 +2070,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.14.11 (2026-12-05)
 - Stripe colours from the user: light #312f2e, dark #272725 - cells (SackUnsearched 49,47,46, SackHatch
   39,39,37,255) and unsearched.dds (drawn in them, no middle darkening). Same 8 + 8 stripes a cell.
+
+## S.A.C.K. 0.14.12 (2026-12-05)
+- Stripes 4 dark + 4 light a cell: the user picked A of four drawn densities (4/8/12/16). "8 dark and 8 light" meant
+  the bands counted together. hatch.dds period 16 of 64, unsearched.dds period 24 px.

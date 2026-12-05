@@ -161,11 +161,11 @@ def soft_stripes(w, h, period, width, blur, wrap=True):
 
 # hatch.dds 64x64 (alpha, tinted SackHatch over the SackUnsearched cell): 0.14.2 - 8 dark + 8 light stripes a cell
 # (user), just softened
-write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 8, None, 0.6))
+write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 16, None, 0.8))     # 0.14.12: 4 dark + 4 light a cell (user picked A)
 
 # unsearched.dds 768x480: near black, wide soft stripes of low contrast, darker in the middle, no frame at its edge
 W, H = 768, 480
-sp = soft_stripes(W, H, 12, None, 0.9).load()     # a cell (56 units = 96 px) holds 8 stripes, as hatch.dds
+sp = soft_stripes(W, H, 24, None, 1.2).load()     # a cell (56 units = 96 px) holds 4 + 4 stripes, as hatch.dds
 im = Image.new('RGBA', (W, H))
 px = im.load()
 # 0.14.11: the user's two greys, as the cells: light #312f2e, dark stripes #272725 (white tint = as drawn)
