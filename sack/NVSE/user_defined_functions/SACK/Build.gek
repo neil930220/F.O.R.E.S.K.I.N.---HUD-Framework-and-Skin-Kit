@@ -71,6 +71,7 @@ Begin Function {}
 	String_Var sHSFcBt
 	String_Var sHSFcCx
 	String_Var sHSFcFt
+	String_Var sHSFcHf
 	String_Var sHSFcHl
 	String_Var sHSFcUt
 	String_Var sHSFcUp
@@ -142,12 +143,13 @@ Begin Function {}
 	; ---- colours: [Palette] of the skin, then of the addon (FORESKIN's LibPalXml.gek; defaults as shipped)
 	rHSFColFn = CompileScript "FORESKIN\LibPalXml.gek"
 	Let sHSFcPl := Call rHSFColFn "SackPlate" "FORESKIN/Addons/SACK/addon" "26,28,30,245"
-	Let sHSFcBo := Call rHSFColFn "SackBorder" "FORESKIN/Addons/SACK/addon" "78,82,86,0"
+	Let sHSFcBo := Call rHSFColFn "SackBorder" "FORESKIN/Addons/SACK/addon" "67,84,83,255"
 	Let sHSFcTb := Call rHSFColFn "SackTab" "FORESKIN/Addons/SACK/addon" "60,64,68,250"
 	Let sHSFcBt := Call rHSFColFn "SackButton" "FORESKIN/Addons/SACK/addon" "70,74,78,255"
 	Let sHSFcCx := Call rHSFColFn "SackCancel" "FORESKIN/Addons/SACK/addon" "150,36,32,255"
 	Let sHSFcHl := Call rHSFColFn "SackHeaderLine" "FORESKIN/Addons/SACK/addon" "150,156,162,80"
 	Let sHSFcUt := Call rHSFColFn "SackUnsearchedText" "FORESKIN/Addons/SACK/addon" "200,204,208,215"
+	Let sHSFcHf := Call rHSFColFn "SackHalo" "FORESKIN/Addons/SACK/addon" "255,255,255,255"
 	Let sHSFcFt := Call rHSFColFn "SackFooter" "FORESKIN/Addons/SACK/addon" "12,13,14,0"
 	Let sHSFcUp := Call rHSFColFn "SackUnsearchedPlate" "FORESKIN/Addons/SACK/addon" "255,255,255,250"
 	Let sHSFcSt := Call rHSFColFn "SackStrip" "FORESKIN/Addons/SACK/addon" "12,13,14,235"
@@ -187,15 +189,20 @@ Begin Function {}
 	; ---- the plates: grid lines (the cells leave 1 unit of it showing), title strip above, info strip below
 	sHSFXml = Sv_Construct "<image name=%qBG%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>30</depth></image>" sHSFcPl fHSFGw fHSFGh
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	; the grid's outer border: brighter and thicker than the lines inside (EFT)
+	; 0.14.8: the outer border goes round the whole panel (header and grid), 1 unit, SackBorder (#435453, user); under
+	; it a soft dark fog all round (halo.dds, 14 units out)
+	Let fHSFX := fHSFGw + 28
+	Let fHSFY := fHSFGh + 49
+	sHSFXml = Sv_Construct "<image name=%qHalo%q><filename>FORESKIN\Addons\SACK\halo.dds</filename><systemcolor>0</systemcolor>%z<x>-14</x><y>-35</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>29</depth></image>" sHSFcHf fHSFX fHSFY
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFX := fHSFGw + 2
-	Let fHSFY := fHSFGh + 2
+	Let fHSFY := fHSFGh + 23
 	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<zoom>-1</zoom><depth>38</depth>" sHSFcBo
-	sHSFXml = Sv_Construct "<rect name=%qBo%q><locus>1</locus><x>-1</x><y>-1</y><visible><copy src=%qparent()%q trait=%q_us%q/><mul>-1</mul><add>1</add></visible>"
-	sHSFXml += Sv_Construct "<image name=%qT%q>%z<x>0</x><y>0</y><width>%g</width><height>2</height></image><image name=%qL%q>%z<x>0</x><y>0</y><width>2</width><height>%g</height></image>" sHSFCol fHSFX sHSFCol fHSFY
-	Let fHSFA := fHSFY - 2
-	Let fHSFB := fHSFX - 2
-	sHSFXml += Sv_Construct "<image name=%qB%q>%z<x>0</x><y>%g</y><width>%g</width><height>2</height></image><image name=%qR%q>%z<x>%g</x><y>0</y><width>2</width><height>%g</height></image></rect>" sHSFCol fHSFA fHSFX sHSFCol fHSFB fHSFY
+	sHSFXml = Sv_Construct "<rect name=%qBo%q><locus>1</locus><x>-1</x><y>-22</y>"
+	sHSFXml += Sv_Construct "<image name=%qT%q>%z<x>0</x><y>0</y><width>%g</width><height>1</height></image><image name=%qL%q>%z<x>0</x><y>0</y><width>1</width><height>%g</height></image>" sHSFCol fHSFX sHSFCol fHSFY
+	Let fHSFA := fHSFY - 1
+	Let fHSFB := fHSFX - 1
+	sHSFXml += Sv_Construct "<image name=%qB%q>%z<x>0</x><y>%g</y><width>%g</width><height>1</height></image><image name=%qR%q>%z<x>%g</x><y>0</y><width>1</width><height>%g</height></image></rect>" sHSFCol fHSFA fHSFX sHSFCol fHSFB fHSFY
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	; 0.14: the header is 20 units high (-21 .. -1), a faint light line along its bottom (SackHeaderLine)
 	Let fHSFY := 0 - 21
@@ -299,6 +306,6 @@ Begin Function {}
 	Sv_Destruct sHSFcPl, sHSFcSt, sHSFcTx, sHSFcTd, sHSFcHi, sHSFcCe
 	Sv_Destruct sHSFcUn, sHSFcHa, sHSFcSe, sHSFcRi, sHSFcGl, sHSFcNu
 	Sv_Destruct sHSFcBo, sHSFcTb, sHSFcBt, sHSFcCx, sHSFcFt, sHSFcUp
-	Sv_Destruct sHSFcHl, sHSFcUt
+	Sv_Destruct sHSFcHl, sHSFcUt, sHSFcHf
 
 End

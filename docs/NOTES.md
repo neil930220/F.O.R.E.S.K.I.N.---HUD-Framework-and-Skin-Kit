@@ -2055,3 +2055,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   255,255,255,20).
 - "Fog" under the texts of found items: fog_t.dds (top, under the short name, darker to the right) and fog_b.dds
   (bottom, under the count, only with _cv), 16 units high, depth 36.5 (over the picture, under the texts).
+
+## S.A.C.K. 0.14.8 (2026-12-05)
+- Outer border back, round the whole panel (header + grid, y -22 .. Gh+1), 1 unit, SackBorder 67,84,83 (#435453, user).
+- halo.dds: soft dark fog shadow 14 units round the panel (Halo, depth 29, SackHalo tints / fades it).

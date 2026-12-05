@@ -204,3 +204,14 @@ for y in range(32):
 save_rgba('fog_t.dds', fog)
 save_rgba('fog_b.dds', fog.transpose(Image.FLIP_TOP_BOTTOM))
 print('0.14.7 fog_t / fog_b written')
+
+# ---- 0.14.8: halo.dds - a soft dark "fog" shadow around the whole panel (header + grid). Stretched over the panel
+# plus 14 units each side (8 x 5 cells: 477 x 330 units); the panel itself covers its middle.
+W, H, M = 512, 354, 15
+im = Image.new('L', (W, H), 0)
+ImageDraw.Draw(im).rounded_rectangle([M, M, W - 1 - M, H - 1 - M], radius=4, fill=int(255 * 0.65))
+im = im.filter(ImageFilter.GaussianBlur(7))
+halo = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+halo.putalpha(im)
+save_rgba('halo.dds', halo)
+print('0.14.8 halo written')
