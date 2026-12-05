@@ -2177,3 +2177,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   and cleared when a save loads (user). Now SACKSt / SACKRv / SACKDn / SACKFb / SACKFh, saved in the co-save. The
   put-in snapshot (*SACKSn / Sc / Sd) and the per-list values on the player stay temporary. Searches made before
   this change are not carried over. Not tested in game yet.
+
+## S.A.C.K. 1.0 fix before upload: controls after loading a save in mouse mode (2026-12-05)
+- Found while answering "is it save safe": Mouse.gek kept the controls it froze in the temporary AuxVar *SACKCtl.
+  Loading a save in mouse mode (Esc is not a control, the pause menu works) runs Boot -> Close -> Mouse 0 with the list
+  gone - the controls would stay off if they outlive the load. Now the bits are in the SACK tile's traits _ca
+  (controls 0..13) / _cb (14..27): tiles outlive a load. Whether DisableControl itself survives a load was not checked.
+- Save safety, for the record: the search state is JIP AuxVars in the co-save (.nvse), no plugin, nothing in the .fos.

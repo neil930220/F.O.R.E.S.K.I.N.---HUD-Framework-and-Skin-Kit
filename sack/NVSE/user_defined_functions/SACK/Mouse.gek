@@ -4,12 +4,17 @@ Int iHSFD
 Int iHSFN
 Int iHSFI
 Float fHSFV
+Float fHSFA
+Float fHSFB
+Float fHSFP
 
 Begin Function { iHSFOn }
 
 	; S.A.C.K. mouse mode: 1 = the HUD cursor on (JIP ToggleHUDCursor) and the player frozen like in FORESKIN's editor -
 	; the game controls 0..27 (not 25 / 26 quicksave / quickload) that nothing else had switched off, remembered in
-	; the player's temporary AuxVar *SACKCtl; the world goes on. 0 = cursor off, those controls back.
+	; the SACK tile's traits _ca (controls 0..13) / _cb (14..27) as bits - a tile outlives loading a save, a temporary
+	; AuxVar does not (1.0: a save loaded in mouse mode left the player frozen). The world goes on. 0 = cursor off,
+	; those controls back.
 	If iHSFOn == 1
 		ToggleHUDCursor 1
 		Let iHSFD := ToggleHUDCursor
@@ -17,33 +22,54 @@ Begin Function { iHSFOn }
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the HUD cursor could not be switched on - no mouse mode"
 			Return
 		EndIf
-		PlayerRef.AuxVarErase "*SACKCtl"
-		Let iHSFN := 0
+		Let fHSFA := 0
+		Let fHSFB := 0
+		Let fHSFP := 1
 		Let iHSFC := 0
 		While iHSFC < 28
+			If iHSFC == 14
+				Let fHSFP := 1
+			EndIf
 			If iHSFC != 25 && iHSFC != 26
 				Let iHSFD := IsControlDisabled iHSFC
 				If iHSFD == 0
 					DisableControl iHSFC
-					PlayerRef.AuxVarSetFlt "*SACKCtl" iHSFC iHSFN
-					Let iHSFN += 1
+					If iHSFC < 14
+						Let fHSFA += fHSFP
+					Else
+						Let fHSFB += fHSFP
+					EndIf
 				EndIf
 			EndIf
+			Let fHSFP := fHSFP * 2
 			Let iHSFC += 1
 		Loop
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ca" fHSFA
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cb" fHSFB
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm" 1
 		Let fHSFV := IsKeyPressed 256 2
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp" fHSFV
 	Else
 		ToggleHUDCursor 0
-		Let iHSFN := PlayerRef.AuxVarSize "*SACKCtl"
-		Let iHSFI := 0
-		While iHSFI < iHSFN
-			Let iHSFC := PlayerRef.AuxVarGetFlt "*SACKCtl" iHSFI
-			EnableControl iHSFC
-			Let iHSFI += 1
+		Let fHSFA := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ca"
+		Let fHSFB := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cb"
+		Let iHSFC := 0
+		While iHSFC < 28
+			If iHSFC < 14
+				Let fHSFV := fHSFA
+				Let fHSFA := Floor (fHSFA / 2)
+			Else
+				Let fHSFV := fHSFB
+				Let fHSFB := Floor (fHSFB / 2)
+			EndIf
+			Let fHSFV := fHSFV - Floor (fHSFV / 2) * 2
+			If fHSFV == 1
+				EnableControl iHSFC
+			EndIf
+			Let iHSFC += 1
 		Loop
-		PlayerRef.AuxVarErase "*SACKCtl"
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ca" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cb" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm" 0
 	EndIf
 
