@@ -2411,3 +2411,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   shaded parts darker but same hue). tools/condom/cut_limbs.py: hue classes (sat > 0.45, value > 0.22), opening /
   closing, drop specks < 400 px, crop, fit 256x512; fills eroded a little and baked at 45 % alpha, outline 6 px at
   512. In game: 6 Icons Size=100x200 (Color=@Danger > @Amber > HUD by Limb*) + limb_line (Color=HUD), panel X=100 Y=150.
+- 2026-12-05 23:29 first in-game look of the panel (screenshot): WORKS - limb figure (left leg red = viewer's right,
+  correct), LIMB CRIPPLED, DT 56 in T-51b (so GetAV DamageThreshold includes the armour), HP / AP, LOAD bar red over,
+  compass bottom centre, title. Font 1 Size 20 is wider than guessed: BODY / HELM labels ran into the bars, the %
+  into the bar end, LOAD text and SERVO OVERLOAD overlapped. Fixed: labels 18, bars X=90 118 wide, figure 120x240,
+  LOAD row red when over, SERVO OVERLOAD centred on its own row, panel 300x510. (The white limb man + "You can't
+  sprint..." top left in that screenshot are other mods.)
