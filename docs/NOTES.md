@@ -2336,3 +2336,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   Scripted.gek predicts. Open question: drop the activator-check rule for dead bodies (CRBrahminScript /
   PrimmResidentScript only call Activate when dead - safe with Activate PlayerRef 1; 277 actor bases).
 - 21:30 user DECIDED: keep JAM's rules as they are for bodies too (brahmin, Primm residents ... -> the game's menu).
+- 21:45 IN GAME (user): Goodsprings schoolhouse safe (OnOpen only, locked -> console unlock): FakeScriptEvent alone
+  did NOT run it (DoOnce 0 on a fresh save); with ExecuteScript after it DoOnce = 1. Lonesome Road eyebot (OnClose
+  only) had worked without ExecuteScript (sparks gone) - why the two differ is not known; Open / Shut now both run
+  ExecuteScript after FakeScriptEvent (the two scripts are safe to run twice).
