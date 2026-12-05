@@ -424,6 +424,8 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 				If fHSFRv >= fHSFCnt
 					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
+					; 1.0.1: turning up done for good (*SACKDn) - something put in later does not cover it again
+					rHSFT.AuxVarSetFlt "*SACKDn" 1
 				EndIf
 			Else
 					; found: on the list and on the container (base form + condition), shown (Rev.gek), nothing searched now
@@ -645,6 +647,7 @@ Begin Function {}
 			If fHSFX != 1
 				rHSFT.AuxVarSetFlt "*SACKSt" 1
 				rHSFT.AuxVarSetFlt "*SACKRv" 0
+				rHSFT.AuxVarSetFlt "*SACKDn" 0
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 				If fHSFLog == 1
 					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: search of %n started" rHSFT

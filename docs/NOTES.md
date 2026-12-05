@@ -2216,3 +2216,13 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - User: S.A.C.K. is good for 1.0. addon.ini Version=1.0, README 1.0. FORESKIN core 1.3.0 (Boot.gek log / console
   lines, README with a 1.3.0 change entry: the Lib*.gek library). S.A.C.K. checks the library, not the version text.
 - Not checked in game before 1.0: a theft (title red, owner reacts), Shift / Ctrl + Enter, R take all.
+
+## S.A.C.K. 1.0 fix before upload: putting things in reset the search (2026-12-05)
+- User: every item put in brought UNSEARCHED back and everything had to be searched again. Cause: the plate shows
+  while *SACKRv (items turned up, a count in list order) < the item count - one more item = not all turned up.
+- *SACKDn on the container: turning up finished (Tick when the last one turns up; Fill also sets it when *SACKRv >=
+  count, for searches from before). With it Fill counts everything as turned up. Cleared when a search starts.
+- What the player put in is known: Fill keeps a snapshot of the container (*SACKSn base forms, *SACKSc condition,
+  *SACKSd GameDaysPassed) after every fill of a started search; an item not in it at the next fill, within 0.042 days
+  (1 game hour), is added to the found list ("sack: X was put in - known"). Older snapshot (a container that refilled
+  itself after days): the new things have to be searched. Not tested in game yet.
