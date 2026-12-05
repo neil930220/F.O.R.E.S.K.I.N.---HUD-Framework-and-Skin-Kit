@@ -2083,3 +2083,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Three stripe looks from the user: UNSEARCHED plate (12..16 / 26..34, done in 0.14.13); the cell being turned up -
   _uf 2, SB + SX layers, SackScan 50,50,47 / SackScanHatch 33,33,31, hatch.dds (blur 1.0); cells of an item not
   examined yet - _uf 1, SackUnsearched 84,84,78 / SackHatch 55,55,51, hatch_soft.dds (blur 1.6, frosted).
+
+## S.A.C.K. 0.14.15 - frosted glass, fake (2026-12-05)
+- No real backdrop blur in the HUD; the game now shows dimly through instead. SackPlate alpha 150, SackCell 180, stripe
+  bases SackUnsearched 99,99,91,180 (brighter to make up for the see-through) and SackScan 50,50,47,180; stripes stay
+  solid, so the grooves read solid and the light bands frosted. A cell's dark square B shows only under plain cells
+  (_uf 0), so layers do not stack opaque. Before the search Fill sets _uf 3 (no cell layer) under the plate, and
+  unsearched.dds has alpha 165 (light) .. 215 (grooves), edge 255.

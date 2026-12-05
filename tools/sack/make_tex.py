@@ -178,9 +178,10 @@ for y in range(H):
     for x in range(W):
         t = sp[x, y] / 255.0
         g = int(round(LIGHT + (DARK - LIGHT) * t))
+        al = int(round(165 + 50 * t))   # 0.14.15 frosted: light bands let the world through more than the grooves
         if min(x, y, W - 1 - x, H - 1 - y) < 2:
-            g = EDGE
-        px[x, y] = (g, g, g, 250)
+            g, al = EDGE, 255
+        px[x, y] = (g, g, g, al)
 save_rgba('unsearched.dds', im)
 
 # tab.dds: no frame lines - a little brighter on the left, fading to the right (TAB_RIGHT at its end)

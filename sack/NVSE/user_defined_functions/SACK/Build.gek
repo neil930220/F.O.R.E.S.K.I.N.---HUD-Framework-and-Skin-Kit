@@ -142,7 +142,7 @@ Begin Function {}
 
 	; ---- colours: [Palette] of the skin, then of the addon (FORESKIN's LibPalXml.gek; defaults as shipped)
 	rHSFColFn = CompileScript "FORESKIN\LibPalXml.gek"
-	Let sHSFcPl := Call rHSFColFn "SackPlate" "FORESKIN/Addons/SACK/addon" "26,28,30,245"
+	Let sHSFcPl := Call rHSFColFn "SackPlate" "FORESKIN/Addons/SACK/addon" "26,28,30,150"
 	Let sHSFcBo := Call rHSFColFn "SackBorder" "FORESKIN/Addons/SACK/addon" "72,72,70,255"
 	Let sHSFcTb := Call rHSFColFn "SackTab" "FORESKIN/Addons/SACK/addon" "60,64,68,250"
 	Let sHSFcBt := Call rHSFColFn "SackButton" "FORESKIN/Addons/SACK/addon" "70,74,78,255"
@@ -151,12 +151,12 @@ Begin Function {}
 	Let sHSFcUt := Call rHSFColFn "SackUnsearchedText" "FORESKIN/Addons/SACK/addon" "200,204,208,215"
 	Let sHSFcHf := Call rHSFColFn "SackHalo" "FORESKIN/Addons/SACK/addon" "255,255,255,255"
 	Let sHSFcFt := Call rHSFColFn "SackFooter" "FORESKIN/Addons/SACK/addon" "12,13,14,0"
-	Let sHSFcUp := Call rHSFColFn "SackUnsearchedPlate" "FORESKIN/Addons/SACK/addon" "255,255,255,250"
+	Let sHSFcUp := Call rHSFColFn "SackUnsearchedPlate" "FORESKIN/Addons/SACK/addon" "255,255,255,255"
 	Let sHSFcSt := Call rHSFColFn "SackStrip" "FORESKIN/Addons/SACK/addon" "12,13,14,235"
 	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "208,214,220,255"
 	Let sHSFcTd := Call rHSFColFn "SackTextDim" "FORESKIN/Addons/SACK/addon" "150,156,162,255"
 	Let sHSFcHi := Call rHSFColFn "SackHint" "FORESKIN/Addons/SACK/addon" "120,126,132,255"
-	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "16,18,20,235"
+	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "16,18,20,180"
 	Let sHSFcUn := Call rHSFColFn "SackUnsearched" "FORESKIN/Addons/SACK/addon" "80,82,84,255"
 	Let sHSFcHa := Call rHSFColFn "SackHatch" "FORESKIN/Addons/SACK/addon" "20,21,22,170"
 	Let sHSFcSe := Call rHSFColFn "SackSelect" "FORESKIN/Addons/SACK/addon" "208,214,220,255"

@@ -44,10 +44,10 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	Let iHSFN := fHSFCols * fHSFRows
 	Let fHSFG := 0
 	Let rHSFColFn := CompileScript "FORESKIN\LibPalXml.gek"
-	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "16,18,20,235"
-	Let sHSFcUn := Call rHSFColFn "SackUnsearched" "FORESKIN/Addons/SACK/addon" "84,84,78,255"
+	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "16,18,20,180"
+	Let sHSFcUn := Call rHSFColFn "SackUnsearched" "FORESKIN/Addons/SACK/addon" "99,99,91,180"
 	Let sHSFcHa := Call rHSFColFn "SackHatch" "FORESKIN/Addons/SACK/addon" "55,55,51,255"
-	Let sHSFcSc := Call rHSFColFn "SackScan" "FORESKIN/Addons/SACK/addon" "50,50,47,255"
+	Let sHSFcSc := Call rHSFColFn "SackScan" "FORESKIN/Addons/SACK/addon" "50,50,47,180"
 	Let sHSFcSh := Call rHSFColFn "SackScanHatch" "FORESKIN/Addons/SACK/addon" "33,33,31,255"
 	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "208,214,220,255"
 	Let sHSFcSv := Call rHSFColFn "SackSelectVeil" "FORESKIN/Addons/SACK/addon" "255,255,255,20"
@@ -72,7 +72,7 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		Let fHSFX := iHSFCol * fHSFCs + 1
 		Let fHSFY := iHSFRow * fHSFCs + 1
 		sHSFXml = Sv_Construct "<rect name=%qG%g%q><locus>1</locus><x>%g</x><y>%g</y><_uf>0</_uf>" iHSFI fHSFX fHSFY
-		sHSFXml += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>31</depth></image>" sHSFcCe fHSFIn fHSFIn
+		sHSFXml += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>31</depth><visible><copy src=%qparent()%q trait=%q_uf%q/><eq>0</eq></visible></image>" sHSFcCe fHSFIn fHSFIn
 		sHSFXml += Sv_Construct "<image name=%qXB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>32</depth>" sHSFcUn fHSFIn fHSFIn
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>1</eq></visible></image>"
 		sHSFXml += Sv_Construct "<image name=%qX%q><filename>FORESKIN\Addons\SACK\hatch_soft.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>33</depth>" sHSFcHa fHSFIn fHSFIn

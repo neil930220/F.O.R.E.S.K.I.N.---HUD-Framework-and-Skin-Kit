@@ -538,7 +538,8 @@ Begin Function {}
 		Let iHSFIdx := iHSFN
 		Let iHSFI := 0
 		While iHSFI < iHSFPer
-			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 1
+			; 0.14.15: _uf 3 = no cell layer at all - the see-through UNSEARCHED plate is all there is over the grid lines
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 3
 			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFI + "/_has") 0
 			Let iHSFI += 1
 		Loop
