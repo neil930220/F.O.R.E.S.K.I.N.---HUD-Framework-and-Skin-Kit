@@ -31,7 +31,7 @@ THE POSTURE FIGURE
 ------------------
 The soldier figure (standing / crouching / prone, helmet and armour coloured by their condition) is part of this
 skin. The prone pose needs Enhanced Movement (Nexus 85459); without it the figure stands and crouches.
-For other skins the same figure is the addon S.H.A.F.T.
+Since 1.3.1 it is the smooth 24-frame drawing; for other skins the same figure is the addon S.H.A.F.T. Smooth.
 
 THE LIMB FIGURE IN THE SCREENSHOTS
 ----------------------------------

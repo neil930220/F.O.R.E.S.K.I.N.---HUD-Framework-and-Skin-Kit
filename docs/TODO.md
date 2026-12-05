@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## EFT skin: built-in figure = S.H.A.F.T. Smooth (chat/eft-smooth-figure, 2026-12-05 19:5x, deployed, NOT RUN)
+User: pick the 'FORESKIN - SHAFT Smooth (dev)' figure into the EFT skin. eft/textures/.../posture: the 96 Smooth
+pictures (old 9-frame 0..8 overwritten); [Posture*] Size 270x152, Frames 24, Frame = min(PostureAnim,1) * 10 +
+max(PostureAnim - 1,0) * 13; Includes=SHAFT,SHAFT_Smooth. Same edit on the user's dev EFT skin (his X / Y kept).
+To check: figure animates stand / crouch / prone smoothly, not stretched, helmet / armour colours, does the wider box
+(270 vs 176) overlap the HP / status widgets - drag in the editor. Changelog: "EFT: the posture figure is the new
+smooth 24-frame drawing (S.H.A.F.T. Smooth)."
+
 ## Plate text centred up / down (chat/plate-centre, TESTED OK by the user 2026-12-05 19:20: "ok, it work")
 Text widget key PlateY= (pixels, scaled; minus = plate up). Bender letters sit high in the line, so the plates hung
 under them; EFT skin: PlateY=-3 on all 9 plated texts. Changelog line for the next release: "Fix: EFT prompt texts
