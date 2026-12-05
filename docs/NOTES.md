@@ -2246,3 +2246,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   Known: F (game menu) after an S.A.C.K. opening runs OnActivate a second time. Tick.gek 20140 / 21000 bytes.
 - To check in game: a grave / Nuka machine -> game menu; a quest box with OnActivate (MS18TheosAmmoBoxScript,
   vMojaveExpressBox ...) -> grid, and its quest stage moves on the search; no menu pops up; console/log clean.
+- 2026-12-05 21:22 IN GAME (user): Scripted.gek compiles after the literal-name fix (the $stringvar version gave
+  "Error line 46" every frame and let everything through); mantis ootheca (destructible) -> game's menu OK;
+  Super-Duper Mart medicine kit (MS03MedicineKitScript, OnActivate with "activate player") -> grid, E starts the
+  search, NO game menu, the quest's raider line plays = Open.gek's DisableScriptedActivate + Activate PlayerRef 1
+  works. Still open: Nuka machine (message box -> game), console free of errors, OnOpen / OnClose containers, theft
+  by RemoveMeIRAlt, the MessageEx when FORESKIN is too old.
