@@ -2457,4 +2457,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   (d = EnemyDistance, metres; person 1.75 m, ~1700 px per metre at 1 m on 1440p), top at the point above the head;
   HP bar under it, "{EnemyDistance} M" beside it. Kill: red corners flashing (Flicker < 2) + TARGET NEUTRALIZED 1.2 s.
 - Ammo: {AmmoClip} right of the crosshair, red at <= 25 % of WpnClipSize, LOW AMMO / RELOAD blink.
-- UNTESTED in game. CONDOM ~55 widgets (EFT 78 + SACK 1 -> ~134 of 160).
+- 2026-12-06 00:22 WORKS in game (user: "it work, and cool"). CONDOM ~55 widgets (EFT 78 + SACK 1 -> ~134 of 160).
