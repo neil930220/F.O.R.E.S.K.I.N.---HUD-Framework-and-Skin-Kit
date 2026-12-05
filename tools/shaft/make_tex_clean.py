@@ -1,10 +1,12 @@
 """Figure pictures for a S.H.A.F.T.-style addon from a CLEANED mask sheet (the user's clean_stance_sheet.py output).
 
-  python3 tools/shaft/make_tex_clean.py [--grid CxR] [--tex N] [--inner A] [--style lines|eft] <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
+  python3 tools/shaft/make_tex_clean.py [--grid CxR] [--tex N] [--inner A] [--style lines|eft] [--tone art.png] <stance_sheet.png> <stance_sheet_lines.png> <out folder> [preview.png] [preview.gif]
 
 --grid: columns x rows of the sheet (3x3 when left out), frames read left to right, top to bottom (4x3 = 12 frames).
 --tex: texture px per skin px (2 when left out; 3 = sharper when the figure is scaled up, 2.25 x the file size).
 --inner: how strong the inner lines are, 0 .. 1 (0.6 when left out).
+--tone: the coloured drawing (e.g. stance_sheet_nv.png): also writes tone_<i>.dds, its light parts, drawn faint
+  over the dark body so the drawing's shaded areas (a dark jacket, stockings) read as their own.
 --style eft: outline + diagonal hatching instead of the drawing's lines (lines sheet: pass -).
 The lines sheet may be a whole multiple of the mask sheet's size (lines_from_art.py --up 2): finer lines.
 
@@ -29,6 +31,8 @@ LINE_W = 1.4          # skin px: outline
 INNER_A = 0.6         # alpha of the inner lines
 GLOW_R, GLOW_A = 1.6, 0.30   # skin px radius / alpha of the glow around the outline
 EDGE_W, PART_A = 1.0, 0.5    # helmet / armour: edge width, fill alpha
+TONE = None            # --tone <art sheet>: writes tone_<i>.dds, the drawing's light parts (see below)
+TONE_A = 0.22          # preview only: how strong the tone layer is drawn (the addon sets it with its Color alpha)
 STYLE = 'lines'       # 'lines': outline + inner lines + glow; 'eft': outline + "/" hatching (the S.H.A.F.T. / EFT look)
 HATCH_P, HATCH_W, HATCH_A = 5.0, 2.0, 0.24   # eft: skin px period / width, alpha of the hatching
 
@@ -73,6 +77,11 @@ def up(m):
 def frames(sheet, lines):
     rgb = np.asarray(Image.open(sheet).convert('RGB')).astype(np.int32)
     H, W = rgb.shape[:2]
+    # --tone: the coloured drawing (same size as the mask sheet), its brightness inside the figure, 0..1 (99th pct = 1)
+    if TONE:
+        tl = np.asarray(Image.open(TONE).convert('L')).astype(np.float32)
+        top = max(1.0, float(np.percentile(tl[rgb.max(-1) > 90], 99)))
+        toni = Image.fromarray(np.clip(tl / top * 255, 0, 255).astype(np.uint8))
     # the lines sheet: white lines on black, soft edges kept; it may be a multiple of the mask sheet's size (more detail)
     lni = Image.open(lines).convert('L') if lines != '-' else Image.new('L', (W, H), 0)
     lcw, lch = lni.size[0] // GRID[0], lni.size[1] // GRID[1]
@@ -86,7 +95,8 @@ def frames(sheet, lines):
         for c in range(GRID[0]):
             s = (slice(r * ch, (r + 1) * ch), slice(c * cw, (c + 1) * cw))
             out.append(dict(shape=shape[s], red=red[s] & shape[s], green=green[s] & shape[s],
-                            lines=lni.crop((c * lcw, r * lch, (c + 1) * lcw, (r + 1) * lch))))
+                            lines=lni.crop((c * lcw, r * lch, (c + 1) * lcw, (r + 1) * lch)),
+                            tone=toni.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)) if TONE else None))
     return out, cw, ch
 
 
@@ -119,7 +129,13 @@ def render(f, cw, ch):
         im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
         return np.asarray(im.resize((tw, th), Image.BOX)).astype(np.float32) / 255.0
 
-    return dict(body=down(shape.astype(np.float32)), line=down(line), helmet=down(part(red)), armor=down(part(green)))
+    out = dict(body=down(shape.astype(np.float32)), line=down(line), helmet=down(part(red)), armor=down(part(green)))
+    if f.get('tone') is not None:
+        # the light parts of the drawing (skin, shirt, boots) lighter than its dark ones (jacket, stockings, hair
+        # shading): the addon draws it faint over the dark body, so areas the drawing shades read as their own
+        tone = np.asarray(f['tone'].resize((cw * UP, ch * UP), Image.LANCZOS)).astype(np.float32) / 255.0
+        out['tone'] = down(np.clip(tone, 0, 1) * erode(shape, lw * 2))
+    return out
 
 
 def over(dst, a, col, alpha=1.0):
@@ -130,6 +146,7 @@ def over(dst, a, col, alpha=1.0):
 def compose(lay, bg, linecol, hcol, acol, parts=(True, True)):
     img = np.zeros(lay['body'].shape + (3,), np.float32) + np.array(bg, np.float32) / 255.0
     img = over(img, lay['body'], (0, 0, 0), 0.55)
+    if 'tone' in lay: img = over(img, lay['tone'], linecol, TONE_A)
     if parts[1]: img = over(img, lay['armor'], acol)
     if parts[0]: img = over(img, lay['helmet'], hcol)
     img = over(img, lay['line'], linecol)
@@ -147,6 +164,10 @@ if __name__ == '__main__':
             INNER_A = float(val)
         elif opt == '--style':
             STYLE = val
+        elif opt == '--tone':
+            TONE = val
+        elif opt == '--tone-a':
+            TONE_A = float(val)
         else:
             sys.exit('unknown option ' + opt)
         del sys.argv[1:3]

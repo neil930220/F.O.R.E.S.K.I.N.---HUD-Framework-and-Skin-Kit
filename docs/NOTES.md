@@ -2271,3 +2271,24 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   the UNSEARCHED plate (Fill) and Tick runs one turning-up step on no item: ItemTime's plain time x 0.5 x 3 (1.2 s at
   SearchTime 0.8, then the player's factor), then SACKDn - "EMPTY". The SEARCH button shows for it; the countdown
   no longer goes negative. Fill only sets SACKDn by itself for a container with items. Not tested in game.
+- 2026-12-05 user: the same soldier as a 30-frame animation (anim4.gif, 640 x 360, 100 ms a frame) - "2 versions, EFT
+  style and clear". New tools/shaft/sheet_from_gif.py: frames -> mask sheet (shape = not background with the ink
+  filled in: closing r2 + flood fill from the border - Image.fromarray can be read-only, floodfill then silently does
+  nothing, so .copy() first) + hud_alpha sheet (luma; coloured parts 0.5 x brightness). Used frames 6..29 (0..5 stand
+  almost still) = 24 frames, 6 x 4: 0 stand, 10 crouch (orig 16, last still kneel), 23 prone ->
+  Frame=min(PostureAnim,1) * 10 + max(PostureAnim - 1,0) * 13. SHAFT_Smooth / SHAFT_SmoothClear replaced by these
+  (Version 1.1, 270 x 152, 96 pictures each); the 12-frame zips stay as 1.0 in release/. preview_addon.py GIFs in
+  release/previews/*_24.gif. UNTESTED in game (24 tiles per layer, the formula).
+- 19:30 user: the anime girl and the Vault Boy also in the old style. "Classic" addons from the same 12-frame sheets
+  (tools/shaft/operator_smooth, vaultboy_smooth): lines_from_art.py --up 2 on their *_nv.png, make_tex_clean.py
+  --grid 4x3 --tex 3 --inner 0.8 (the Operator / Vault Boy 1.0 look: dark body, outline + inner lines + glow).
+  SHAFT_OperatorSmoothClassic (ShaftOc*, 780 x 456 = 260 x 152) and SHAFT_VaultBoySmoothClassic (ShaftVc*, 704 x 456
+  = 235 x 152), addon.ini from the 9-frame ones with the 12-frame Frame formula. New dev mods "... Smooth Classic (dev)".
+  Zips + preview_addon.py GIFs in release/. UNTESTED in game.
+- 19:44 user asked why the Operator Classic shows less detail than the Vault Boy one (measured: same height, 65 % of
+  the area, 42 % of her figure is dark shading - jacket, stockings, hair - which the line pass drops, and only 6.7 %
+  strong ink vs 11.1 %). Tried tone / sensitive lines / both (tools/shaft/operator_smooth/_try/compare.png); user chose
+  both: lines_from_art.py --lo 0.05 --hi 0.20 (new options) -> stance_sheet_lines_sens.png, make_tex_clean.py --inner 1.0
+  --tone stance_sheet_nv.png (new: tone_<i>.dds = the drawing's brightness inside the figure, 99th pct = 1).
+  Addon 1.1: + [ShaftOcTone] Depth 2, Color=208,214,220,56 (between the dark body and the lines; line 3, parts 4).
+  Vault Boy Classic unchanged. UNTESTED in game.
