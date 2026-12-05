@@ -2024,3 +2024,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - UNSEARCHED zoom 82, SackUnsearchedText 200,204,208,215 (also its ring); ring 12x12 right of the word, placed from
   _usw (Tick measures Us/width on opening).
 - Items not found: no "?/?" (U text gone); "???" keeps its 8 black copies as outline.
+
+## S.A.C.K. 0.14.1 (2026-12-05)
+- The header cut goes "\\" (user): the tab is a trapezoid whose bottom reaches further right; the search block's left edge
+  is cut the same way (slant.dds, btn.dds). Gap still 2 units all the way down.

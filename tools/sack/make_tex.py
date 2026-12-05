@@ -176,13 +176,13 @@ for y in range(32):
         g = int(255 * (1.0 - (1.0 - TAB_RIGHT) * x / 127.0))
         px[x, y] = (g, g, g, 255)
 save_rgba('tab.dds', big)
-# slant.dds: the tab's right end, cut "/" (the top reaches further right), in the tab's end colour
-save_rgba('slant.dds', grad_box(16, 32, TAB_RIGHT, TAB_RIGHT, shape=lambda x, y: 1.0 if x <= 16 * (1 - y / 32.0) else 0.0))
-# btn.dds: the search block - its left edge cut "/" at the same slope (8 of 100 units across, over its height),
+# slant.dds: the tab's right end, cut "\\" (0.14.1: the bottom reaches further right - a trapezoid), in the tab's end colour
+save_rgba('slant.dds', grad_box(16, 32, TAB_RIGHT, TAB_RIGHT, shape=lambda x, y: 1.0 if x <= 16 * (y / 32.0) else 0.0))
+# btn.dds: the search block - its left edge cut "\\" at the same slope (8 of 100 units across, over its height),
 # so it sits beside the slant with an even gap; right corners rounded 3 px
 SL = 128 * 8 / 100.0
 def btn_shape(x, y):
-    if x < SL * (1 - y / 32.0):
+    if x < SL * (y / 32.0):
         return 0.0
     r = 3.0
     if x > 128 - r:
