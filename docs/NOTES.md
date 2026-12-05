@@ -1967,3 +1967,16 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   the cells' spacing at 8x5) over the whole grid, the word + a small ring. New palette SackTab / SackButton /
   SackCancel. Every injected payload holds one element (check_xml flagged pairs; split).
 - Not run yet.
+
+## S.A.C.K. 0.12.1 - freeze fix (2026-12-05)
+- 0.12 hung the game while loading: FORESKIN.log had "sack: building the grid" 118-347 times in a row per session and
+  never "grid built". That line is written once, outside every loop, and only Boot calls Build (once), so the script
+  must have jumped back above it over and over. No script error in nvse.log and the crash logger was empty.
+- What changed from 0.11 was only straight-line code before the loops (header buttons, border, tab, UNSEARCHED
+  plate), about 6 KB more of script: the loops sat that much further into it. The cause in xNVSE is not proven.
+- Fix: Build.gek is split. Build.gek keeps settings, palette, root, plates, texts, header and the UNSEARCHED plate;
+  the new BuildGrid.gek {cols, rows, cell, font, bold} does cells, items, Sel and Srch and reads its own 8 colours.
+  Both are smaller than the 0.11 Build that worked.
+- Guards: each script stops (and logs which step it was on) if it comes back to its start (*SACKBld / *SACKBldG,
+  reset by Boot), and every While in BuildGrid stops after 5000 turns in all. "sack: build step N - ..." lines show
+  how far it got.
