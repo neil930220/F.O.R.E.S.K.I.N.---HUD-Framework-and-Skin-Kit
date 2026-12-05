@@ -23,7 +23,7 @@ Checked in the zips: DLL / Boot say 1.3.0, Skin=Vanilla, 01 HUD = hud_main_menu.
 backup files, the 8 Lib*.gek in core, EFT skin uses Source=WpnIconDetail, S.A.C.K. ships its repo default place
 (X=225 Y=-294, not the user's dev drag) and no items_local.ini / Local pictures.
 NOT RUN: the patched DLL (deployed to the dev mod: look for "HSFEditor 1.3.0 loading" in FORESKIN_editor.log).
-NOT checked in game before S.A.C.K. 1.0: a theft, Shift / Ctrl + Enter, R take all. S.P.E.R.M. not run on Windows.
+NOT checked in game before S.A.C.K. 1.0: a theft, Shift / Ctrl + Enter, R take all, and the fix "putting things in no longer resets the search" (17:1x). S.P.E.R.M. not run on Windows.
 Order: S.A.C.K. page first, then LINK-TO-SACK in the FORESKIN / EFT texts; GitHub release sperm-v1.0 (repo public)
 for LINK-TO-SPERM. After the upload: `git merge --ff-only chat/release-1.3.0` from FORESKIN-source (user).
 
