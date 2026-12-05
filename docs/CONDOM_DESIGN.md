@@ -100,10 +100,43 @@ Y=-70
 - Also useful for skin authors on its own: a different layout while aiming or sneaking. This is what makes
   C.O.N.D.O.M. "need" FORESKIN 1.4.0.
 
+## Extras picked 2026-12-05 (from the idea list the user brought; "pick some or all, if suitable")
+Rule used: keep what reads a real game value or is a cheap overlay; no fake numbers; anything that needs nearby-actor
+scans or unproven hit detection waits.
+
+**v1.0 (added)**
+| Extra | How | Notes |
+|---|---|---|
+| Visor cracks | 3 crack overlays (stages) by HelmetCndRatio < 0.6 / 0.35 / 0.15, at the visor edges | separate from the damage noise (noise = this hit, cracks = helmet state) |
+| Low HP alarm | red edge pulse when HPRatio < 0.25, + log line `ARMOR INTEGRITY CRITICAL` when ArmorCndRatio < 0.25 | merges the "low integrity flicker" above |
+| Radiation interference | edge flicker whose rate follows the Geiger tick rate (RadValue change per second) | merges with the Geiger tick row in the defense panel |
+| Shutdown on exit | CRT collapse (picture squeezes to a line, then a dot, ~0.4 s) when StIsInPowerArmor 1 -> 0 | needs channel `StPAOffAge` (seconds since leaving), so the widgets may stay up 0.4 s after the armour is off |
+| Kill confirm | bracket flashes + `TARGET NEUTRALIZED` for ~1 s when the bracketed enemy dies | TgtDead / EnemyHPRatio -> 0 while bracketed |
+| Low ammo | ammo number beside the crosshair, red + blink when AmmoClip <= 25 % of the clip | clip size: JIP's weapon clip rounds (to check name). The skin's own ammo stays (no HideOn) |
+| Servo overload | servo bar in the defense panel = carried weight / carry weight; red + `SERVO OVERLOAD` when over | real values (player's inventory weight and CarryWeight AV) |
+| Typewriter | C.O.N.D.O.M.'s own texts (boot lines, warnings, log) appear letter by letter with a cursor | only our texts, NOT the game's messages / quest updates (those are stock tiles FORESKIN restyles; typing them is a separate, riskier job) |
+| System log | a small corner log scrolling real states: `SERVO L-LEG 72%` (limb condition), `SEAL OK`, `RAD 140`, `LOAD 312/390` | real data only, no "COOLANT 98%" fake lines |
+| Faction theme | option `Theme=Hud` (default, game HUD colour) / `Faction`: picks the palette by the worn armour from lists in addon.ini - BOS green, Enclave red-black, NCR salvaged amber; unknown armour (other mods) -> HUD colour | form lists written per game (FNV / TTW / DLC); players can add their mods' armours |
+| HUD inertia | C.O.N.D.O.M.'s widgets sit under one parent; each frame the parent is offset by the camera turn (heading / pitch change), springs back. Options `Inertia=1`, `InertiaStrength=` | only our widgets sway, not the skin's (the moved compass stays still). Some players get motion sick -> easy off |
+
+**v1.1** (need research first)
+- Landing shake: HUD jolt + noise burst after a fall (JIP is already required: check air time / velocity commands).
+- EMP fault: when hit by pulse weapons the whole HUD glitches, blacks out ~1 s and re-runs a short boot. Needs a
+  reliable hit event with the weapon / ammo (form list of pulse weapons) - check JIP / JohnnyGuitar hit events.
+
+**v2**
+- Motion tracker (Aliens-style blips of nearby actors) - same actor scan as multi-enemy brackets, do them together.
+
+**Left out**
+- Noise meter: FNV power armour has no noise value to read; a meter would be made up.
+- Rangefinder: already in v1 (distance beside the bracket).
+- Armour part diagram: already in v1 (limb figure). It is a power-armour silhouette, not the S.H.A.F.T. human
+  figure, so no shared art.
+
 ## Where the data lives
 | Channel | Where | Why |
 |---|---|---|
-| `StPAAge`, `HitPulse`, `Limb*`, `PATrained` | **FORESKIN core** (new Dx scripts) | general: any skin can use limbs / hit flash; same "library" idea as S.A.C.K.'s functions |
+| `StPAAge`, `StPAOffAge`, `HitPulse`, `Limb*`, `PATrained`, `WpnClipSize`, `LoadRatio`, `RadRate`, camera turn (`CamDX`, `CamDY`) | **FORESKIN core** (new Dx scripts) | general: any skin can use limbs / hit flash; same "library" idea as S.A.C.K.'s functions |
 | `CdmFrame` (Helmet Overlay loaded?) | add-on (load time) | only C.O.N.D.O.M. needs it |
 So the add-on should need no script of its own beyond a load-time check (decide: or put the IsModLoaded check in
 core as `ModLoaded:<file>` in ShowWhen — more general).
@@ -121,10 +154,11 @@ core as `ModLoaded:<file>` in ShowWhen — more general).
 2. Core: state override sections (position keys) + editor state drop-down. Test with `[Compass@Aim]` in the
    Vanilla skin (no power armour needed for testing).
 3. Add-on skeleton: addon.ini, scan lines, frame + Helmet Overlay check.
-4. Defense panel + limb figure.
-5. Boot sequence + damage noise + sounds.
-6. Enemy bracket.
-7. Release: FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0 (own Nexus page), Ashcrow22 told.
+4. Defense panel + limb figure + servo bar + system log.
+5. Boot sequence + shutdown + typewriter + damage noise + visor cracks + low HP / radiation edges + sounds.
+6. Enemy bracket + kill confirm + low ammo.
+7. Faction theme + HUD inertia.
+8. Release: FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0 (own Nexus page), Ashcrow22 told. Then v1.1 (landing, EMP).
 
 ## Open questions
 - Should the defense panel sit left (MUX-like) or wrap the bottom with the compass? (Mock-up first.)
