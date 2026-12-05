@@ -165,15 +165,19 @@ write_dds(os.path.join(out, 'hatch.dds'), soft_stripes(64, 64, 16, None, 0.8))  
 
 # unsearched.dds 768x480: near black, wide soft stripes of low contrast, darker in the middle, no frame at its edge
 W, H = 768, 480
-sp = soft_stripes(W, H, 24, None, 1.2).load()     # a cell (56 units = 96 px) holds 4 + 4 stripes, as hatch.dds
+sp = soft_stripes(W, H, 24, None, 3.0).load()     # a cell (56 units = 96 px) holds 4 + 4 stripes, as hatch.dds
 im = Image.new('RGBA', (W, H))
 px = im.load()
-# 0.14.11: the user's two greys, as the cells: light #312f2e, dark stripes #272725 (white tint = as drawn)
-LIGHT, DARK = (49, 47, 46), (39, 39, 37)
+# 0.14.13: the user's greys for the plate - light band #1E1E1E (26..34), dark groove #0E0E0E (12..16), the blur
+# makes the midtone (#141414) between them; a 2 px edge #060606 (5..8)
+LIGHT, DARK, EDGE = 30, 14, 6
 for y in range(H):
     for x in range(W):
         t = sp[x, y] / 255.0
-        px[x, y] = tuple(int(LIGHT[i] + (DARK[i] - LIGHT[i]) * t) for i in range(3)) + (250,)
+        g = int(round(LIGHT + (DARK - LIGHT) * t))
+        if min(x, y, W - 1 - x, H - 1 - y) < 2:
+            g = EDGE
+        px[x, y] = (g, g, g, 250)
 save_rgba('unsearched.dds', im)
 
 # tab.dds: no frame lines - a little brighter on the left, fading to the right (TAB_RIGHT at its end)

@@ -2074,3 +2074,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 ## S.A.C.K. 0.14.12 (2026-12-05)
 - Stripes 4 dark + 4 light a cell: the user picked A of four drawn densities (4/8/12/16). "8 dark and 8 light" meant
   the bands counted together. hatch.dds period 16 of 64, unsearched.dds period 24 px.
+
+## S.A.C.K. 0.14.13 (2026-12-05)
+- unsearched.dds in the user's greys: light band 30, dark groove 14, blur 3 px for the midtone (~20), 2 px edge 6.
+  Cells unchanged (#312f2e / #272725).
