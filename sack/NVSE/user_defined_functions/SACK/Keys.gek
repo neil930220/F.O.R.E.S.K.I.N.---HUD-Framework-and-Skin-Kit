@@ -1,0 +1,22 @@
+Int iHSFOn
+Ref rHSFFn
+Float fHSFV
+Array_Var aHSFKeys
+
+Begin Function { iHSFOn }
+
+	; S.A.C.K. keys: 1 = take the keys the grid uses away from the game (take, take all, open, mouse wheel up / down),
+	; 0 = give them back. FORESKIN's LibKeyGrab.gek does it (_d0.._d4 on the SACK tile remember which it took).
+	Let aHSFKeys := Ar_List 0, 0, 0, 264, 265
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_kt"
+	Let aHSFKeys[0] := fHSFV
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ka"
+	Let aHSFKeys[1] := fHSFV
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ko"
+	Let aHSFKeys[2] := fHSFV
+	rHSFFn = CompileScript "FORESKIN\LibKeyGrab.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn "HUDMainMenu/HSF_Root/SACK" aHSFKeys iHSFOn
+	EndIf
+
+End

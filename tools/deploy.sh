@@ -40,6 +40,8 @@ sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
 [ -d "$REPO/shaft_vaultboy_smooth" ] && [ -d "$MODS/FORESKIN - SHAFT Vault Boy Smooth (dev)" ] && sync_dir "$REPO/shaft_vaultboy_smooth" "$MODS/FORESKIN - SHAFT Vault Boy Smooth (dev)"
 [ -d "$REPO/shaft_smooth" ] && [ -d "$MODS/FORESKIN - SHAFT Smooth (dev)" ] && sync_dir "$REPO/shaft_smooth" "$MODS/FORESKIN - SHAFT Smooth (dev)"
 [ -d "$REPO/shaft_smooth_clear" ] && [ -d "$MODS/FORESKIN - SHAFT Smooth Clear (dev)" ] && sync_dir "$REPO/shaft_smooth_clear" "$MODS/FORESKIN - SHAFT Smooth Clear (dev)"
+# the S.A.C.K. loot grid prototype is a mod of its own too (config/ is its SACK.ini: only with --with-config)
+[ -d "$REPO/sack" ] && [ -d "$MODS/FORESKIN - SACK (dev)" ] && sync_dir "$REPO/sack" "$MODS/FORESKIN - SACK (dev)"
 C=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --short HEAD 2>/dev/null || echo "?")
 B=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
 D=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)

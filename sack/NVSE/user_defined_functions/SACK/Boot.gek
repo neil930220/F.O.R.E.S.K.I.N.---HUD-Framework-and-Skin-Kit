@@ -1,0 +1,155 @@
+Begin Function {}
+
+	; S.A.C.K. start, at every load. Waits for FORESKIN's root tile (HSF_Root - FORESKIN's own HUD or overlay mode),
+	; builds the grid once per game session (injected tiles are never destroyed, see FORESKIN's Loader.gek), reads the
+	; settings that may change between loads and starts the every-frame script.
+	Ref rHSFFn
+	Float fHSFC
+	Float fHSFTry
+	Float fHSFV
+	Array_Var aHSFParts
+	Array_Var aHSFE
+	String_Var sHSFName
+
+	Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root"
+	If fHSFC != 1
+		Let fHSFTry := PlayerRef.AuxVarGetFlt "*SACKTry"
+		If fHSFTry < 5
+			Let fHSFTry += 1
+			PlayerRef.AuxVarSetFlt "*SACKTry" fHSFTry
+			rHSFFn = CompileScript "SACK\Boot.gek"
+			CallAfterSeconds 3 rHSFFn
+		Else
+			PrintC "[S.A.C.K.] FORESKIN's HUD root is not there - is F.O.R.E.S.K.I.N. installed and running?"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: HSF_Root not found after 5 tries - S.A.C.K. is off"
+		EndIf
+		Return
+	EndIf
+
+	; FORESKIN's library (1.3.0): item pictures, condition, sounds, keys, following a widget, palette colours
+	Let aHSFParts := Ar_List "LibItemIcon", "LibItemCnd", "LibPickupSound", "LibPlayWav", "LibKeyGrab", "LibFollow", "LibPalXml"
+	ForEach aHSFE <- aHSFParts
+		Let sHSFName := aHSFE["value"]
+		Let rHSFFn := CompileScript ("FORESKIN\" + sHSFName + ".gek")
+		If Eval IsFormValid rHSFFn
+		Else
+			PrintC "[S.A.C.K.] needs F.O.R.E.S.K.I.N. 1.3.0 or newer - FORESKIN\%z.gek is missing or does not compile" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: needs FORESKIN 1.3.0 or newer - FORESKIN\%z.gek is missing or does not compile - S.A.C.K. is off" sHSFName
+			Return
+		EndIf
+	Loop
+	; switched off like every FORESKIN addon: FORESKIN.ini [Addons] SACK=0
+	Let sHSFName := GetINIString "Addons:SACK" "FORESKIN/FORESKIN"
+	If Eval sHSFName == "0"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: switched off in FORESKIN.ini [Addons] SACK=0"
+		Return
+	EndIf
+	Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK"
+	If fHSFC != 1
+		; the grid takes its place and size from the addon's [SackFrame]: give FORESKIN time to build its addons
+		Let fHSFV := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_SackFrame"
+		If fHSFV != 1
+			Let fHSFTry := PlayerRef.AuxVarGetFlt "*SACKTry"
+			If fHSFTry < 5
+				Let fHSFTry += 1
+				PlayerRef.AuxVarSetFlt "*SACKTry" fHSFTry
+				rHSFFn = CompileScript "SACK\Boot.gek"
+				CallAfterSeconds 3 rHSFFn
+				Return
+			EndIf
+		EndIf
+		rHSFFn = CompileScript "SACK\Build.gek"
+		If Eval IsFormValid rHSFFn
+			PlayerRef.AuxVarSetFlt "*SACKBld" 0
+			Call rHSFFn
+		Else
+			PrintC "[S.A.C.K.] Build.gek did not compile - see nvse.log"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Build.gek did not compile - S.A.C.K. is off"
+			Return
+		EndIf
+		Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK/Sel"
+		If fHSFC != 1
+			PrintC "[S.A.C.K.] the grid could not be built - see FORESKIN.log"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the grid tiles are not there after Build - S.A.C.K. is off"
+			Return
+		EndIf
+	EndIf
+
+	; a grid left open by the last save: close it, keys back on
+	rHSFFn = CompileScript "SACK\Close.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Close.gek did not compile"
+	EndIf
+
+	; settings read at every load: keys, prompt, log, on / off
+	Let fHSFV := GetINIFloat "SACK:TakeKey" "FORESKIN/Addons/SACK/addon"
+	If fHSFV < 1
+		Let fHSFV := GetControl 5
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_kt" fHSFV
+	Let fHSFV := GetINIFloat "SACK:TakeAllKey" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ka" fHSFV
+	Let fHSFV := GetINIFloat "SACK:OpenKey" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ko" fHSFV
+	Let fHSFV := GetINIFloat "SACK:HidePrompt" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_hp" fHSFV
+	Let fHSFV := GetINIFloat "SACK:Log" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg" fHSFV
+	Let fHSFV := GetINIFloat "SACK:Stacks" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk" fHSFV
+	; searching: on / off, seconds an item (0.8 when missing)
+	Let fHSFV := GetINIFloat "SACK:Search" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_so" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchTime" "FORESKIN/Addons/SACK/addon"
+	If fHSFV <= 0
+		Let fHSFV := 0.8
+	EndIf
+	Let fHSFV := fHSFV * 1000
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_stm" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchBySize" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ob" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchByValue" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ov" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchSkill" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ok" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchRummage" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_or" fHSFV
+	Let fHSFV := GetINIFloat "SACK:SearchSound" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_os" fHSFV
+	; Just Assorted Mods' loot menu installed: S.A.C.K. steps aside while that one shows (Tick.gek)
+	Let fHSFV := IsComponentLoaded "HUDMainMenu/JLM"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl" fHSFV
+	rHSFFn = CompileScript "SACK\Hint.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 1
+	EndIf
+
+	; the parts the every-frame script calls: say now which one does not compile
+	Let aHSFParts := Ar_List "Keys", "BuildGrid", "Fill", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "TickMouse", "Act"
+	ForEach aHSFE <- aHSFParts
+		Let sHSFName := aHSFE["value"]
+		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")
+		If Eval IsFormValid rHSFFn
+		Else
+			PrintC "[S.A.C.K.] %z.gek did not compile - see nvse.log" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: part %z did not compile (see nvse.log)" sHSFName
+		EndIf
+	Loop
+	Sv_Destruct sHSFName
+
+	Let fHSFV := GetINIFloat "SACK:Enabled" "FORESKIN/Addons/SACK/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_en" fHSFV
+	rHSFFn = CompileScript "SACK\Tick.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 3
+		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl"
+		PrintC "[S.A.C.K.] prototype 0.1 active (enabled %g)" fHSFV
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== S.A.C.K. prototype 0.1 active - enabled %g, Just Loot Menu installed %g ====" fHSFV fHSFC
+	Else
+		PrintC "[S.A.C.K.] Tick.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Tick.gek did not compile - S.A.C.K. is off"
+	EndIf
+
+End

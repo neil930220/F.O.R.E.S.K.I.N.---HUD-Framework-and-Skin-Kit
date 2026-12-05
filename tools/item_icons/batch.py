@@ -1,0 +1,333 @@
+"""S.A.C.K. item icons, step 2: a full-colour picture for every item model of Fallout: New Vegas + its DLC, and the index
+S.A.C.K. reads (Config\\FORESKIN\\Addons\\SACK\\items.ini: [Icon] EditorID=<picture id>,<cells across>,<cells down>).
+Pictures: textures\\FORESKIN\\Addons\\SACK\\Items\\<id>.dds, DXT5, 84 px a cell (one S.A.C.K. cell at 1440p).
+One picture per model (+ view): 3761 items share 971 models. Armour: its ground model (the user's pick, 2026-12-05).
+Cells: the model's size seen from the icon's view, 12 game units a cell, 1..5 across, 1..4 down; body armour at least 2x2.
+  python3 tools/item_icons/batch.py --index          sizes of every model (fast, no pictures) -> items.ini
+  python3 tools/item_icons/batch.py --part 0/2 [--seconds 38] [--preview]   pictures, skipping those already made
+                                                     (run again until it says "all done"; two parts at once use both cores)
+  --alpha: make again the pictures of models with alpha-tested shapes that are older than _work/alpha_since (touch it)"""
+import os, sys, time, zlib, argparse, json
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import count, sample
+import batch as wbatch, render, render3d                # tools/weapon_icons (detail-icons version)
+from nif import Nif
+from PIL import Image
+
+ROOT = os.path.join(HERE, '..', '..', 'sack')
+OUT = os.path.join(ROOT, 'textures', 'FORESKIN', 'Addons', 'SACK', 'Items')
+INDEX = os.path.join(ROOT, 'config', 'FORESKIN', 'Addons', 'SACK', 'items.ini')
+UNIT, PX = 12.0, 84
+KINDS = ('ARMO', 'AMMO', 'ALCH', 'MISC', 'BOOK', 'KEYM', 'NOTE', 'IMOD', 'CHIP', 'CCRD', 'CMNY', 'WEAP')
+
+def cells(sx, sy, r):
+    cw = max(1, min(5, int(round(sx / UNIT)))); ch = max(1, min(4, int(round(sy / UNIT))))
+    if r['type'] == 'ARMO' and r.get('biped', 0) & 0x4:       # upper body: at least 2 x 2
+        cw, ch = max(cw, 2), max(ch, 2)
+    return cw, ch
+
+def model_of(r):
+    m = r['models']
+    return (m.get('MOD2') or m.get('MODL')) if r['type'] == 'ARMO' else m.get('MODL')
+
+def jobs(data):
+    """{picture id: (mesh key, [items])} - one picture per mesh"""
+    items = count.items(data, wbatch.PLUGINS)
+    out = {}
+    for r in items.values():
+        if r['type'] not in KINDS or not r['name'] or not r['edid']: continue
+        m = model_of(r)
+        if not m: continue
+        key = ('meshes\\' + m).lower().replace('/', '\\')
+        pid = '%08x' % zlib.crc32(key.encode())
+        out.setdefault(pid, (key, []))[1].append(r)
+    return out
+
+def shapes_of(nif):
+    alls = nif.shapes3d(lambda n, t: render.default_skip(n, t))
+    every = [s for s in alls if '\\gore\\' not in s['tex'].lower() and not s['path'].lower().rsplit('/', 1)[-1].startswith('meat')]
+    every = every or alls                    # a body part / gore item is all gore: keep it
+    if not every: every = nif.shapes3d()     # everything was a skipped node name (a cleaver named like a marker)
+    return [s for s in every if render.keep_shape(s['path'], len(s['tris']))] or every
+
+def measure(nif):
+    import numpy as np
+    shapes = shapes_of(nif)
+    P3 = np.vstack([s['v'] for s in shapes])
+    h, u = sample.view(P3, 'item')
+    X, Y = P3 @ h, P3 @ u
+    return shapes, h, u, X.max() - X.min(), Y.max() - Y.min()
+
+_alpha = {}
+def tex_alpha(textures, path):
+    """the alpha channel of a texture (0..1) or None"""
+    import io, numpy as np
+    key = path.lower().replace('/', '\\')
+    if not key.startswith('textures\\'): key = 'textures\\' + key
+    if key not in _alpha:
+        a = None
+        if key in textures.files:
+            try:
+                im = Image.open(io.BytesIO(textures.files[key].read(key)))
+                if 'A' in im.getbands(): a = np.asarray(im.getchannel('A'), np.float32) / 255.0
+            except Exception: a = None
+        _alpha[key] = a
+    return _alpha[key]
+
+def cut_alpha(shapes, sid, uvbuf, textures):
+    """alpha-tested shapes (NiAlphaProperty): drop the pixels the game would not draw (texture alpha < 0.5)"""
+    import numpy as np
+    for k, s in enumerate(shapes):
+        if not s.get('alpha') or not s['tex']: continue
+        a = tex_alpha(textures, s['tex'])
+        if a is None: continue
+        m = sid == k
+        if not m.any(): continue
+        th, tw = a.shape; uv = uvbuf[m]
+        tx = (np.mod(uv[:, 0], 1) * tw).astype(int).clip(0, tw - 1)
+        ty = (np.mod(uv[:, 1], 1) * th).astype(int).clip(0, th - 1)
+        keep = a[ty, tx] >= 0.5
+        idx = np.nonzero(m)
+        sid[idx[0][~keep], idx[1][~keep]] = -1
+
+def uses_alpha(nif):
+    return any(s.get('alpha') for s in shapes_of(nif))
+
+def rasterise_fast(shapes, h, u, box_w, box_h, canvas, ss=3):
+    """render3d.rasterise (same inputs and outputs, right-aligned), but the triangles are drawn in batches with numpy,
+    by the size of their bounding box (up to 64 samples across), only bigger ones one by one. Same result, 2-5 x faster."""
+    import numpy as np
+    c = np.cross(h, u)
+    allv = np.vstack([s['v'] for s in shapes])
+    X, Y = allv @ h, allv @ u
+    lo = np.array([X.min(), Y.min()]); size = np.array([X.max(), Y.max()]) - lo
+    sc = min(box_w / size[0], box_h / size[1])
+    W, H = canvas
+    ox = (W - size[0] * sc); oy = (H - size[1] * sc) / 2
+    Ws, Hs = W * ss, H * ss
+    zbuf = np.full(Hs * Ws, -np.inf, np.float32)
+    nbuf = np.zeros((Hs * Ws, 3), np.float32)
+    uvbuf = np.zeros((Hs * Ws, 2), np.float32)
+    sid = np.full(Hs * Ws, -1, np.int32)
+    PX, PY, PZ, NV, UV, TR, TS = [], [], [], [], [], [], []
+    base = 0
+    for k, s in enumerate(shapes):
+        v, t = s['v'], s['tris']
+        px = ((v @ h - lo[0]) * sc + ox) * ss
+        py = ((lo[1] + size[1] - v @ u) * sc + oy) * ss
+        n = s['n']
+        if n is None:
+            n = np.zeros_like(v)
+            fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+            for j in range(3): np.add.at(n, t[:, j], fn)
+            n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        uv = s['uv'] if s['uv'] is not None else np.zeros((len(v), 2))
+        e1x, e1y = px[t[:, 1]] - px[t[:, 0]], py[t[:, 1]] - py[t[:, 0]]
+        e2x, e2y = px[t[:, 2]] - px[t[:, 0]], py[t[:, 2]] - py[t[:, 0]]
+        s['px_area'] = float(np.abs(e1x * e2y - e2x * e1y).sum() / 2)
+        u1, u2 = uv[t[:, 1]] - uv[t[:, 0]], uv[t[:, 2]] - uv[t[:, 0]]
+        s['uv_area'] = float(np.abs(u1[:, 0] * u2[:, 1] - u2[:, 0] * u1[:, 1]).sum() / 2)
+        PX.append(px); PY.append(py); PZ.append(v @ c); NV.append(np.stack([n @ h, n @ u, n @ c], 1)); UV.append(uv)
+        TR.append(t.astype(np.int64) + base); TS.append(np.full(len(t), k, np.int32)); base += len(v)
+    PX, PY, PZ = np.concatenate(PX), np.concatenate(PY), np.concatenate(PZ).astype(np.float32)
+    NV, UV, TR, TS = np.concatenate(NV), np.concatenate(UV), np.concatenate(TR), np.concatenate(TS)
+    xs, ys = PX[TR], PY[TR]
+    x0 = np.maximum(np.floor(xs.min(1)), 0).astype(np.int64); x1 = np.minimum(np.ceil(xs.max(1)), Ws - 1).astype(np.int64)
+    y0 = np.maximum(np.floor(ys.min(1)), 0).astype(np.int64); y1 = np.minimum(np.ceil(ys.max(1)), Hs - 1).astype(np.int64)
+    area = (xs[:, 1] - xs[:, 0]) * (ys[:, 2] - ys[:, 0]) - (xs[:, 2] - xs[:, 0]) * (ys[:, 1] - ys[:, 0])
+    ok = (x1 >= x0) & (y1 >= y0) & (np.abs(area) >= 1e-9)
+    span = np.maximum(x1 - x0, y1 - y0) + 1
+    def merge(pix, z, tri, w0, w1, w2):
+        if not len(pix): return
+        o = np.lexsort((z, pix))                       # by pixel, then z: the last of each pixel is the nearest
+        pix, z, tri, w0, w1, w2 = pix[o], z[o], tri[o], w0[o], w1[o], w2[o]
+        last = np.ones(len(pix), bool); last[:-1] = pix[1:] != pix[:-1]
+        pix, z, tri, w0, w1, w2 = pix[last], z[last], tri[last], w0[last], w1[last], w2[last]
+        win = z > zbuf[pix]
+        pix, z, tri, w0, w1, w2 = pix[win], z[win], tri[win], w0[win], w1[win], w2[win]
+        a_, b_, d_ = TR[tri, 0], TR[tri, 1], TR[tri, 2]
+        zbuf[pix] = z
+        nbuf[pix] = w0[:, None] * NV[a_] + w1[:, None] * NV[b_] + w2[:, None] * NV[d_]
+        uvbuf[pix] = w0[:, None] * UV[a_] + w1[:, None] * UV[b_] + w2[:, None] * UV[d_]
+        sid[pix] = TS[tri]
+    for S in (2, 4, 8, 16, 32, 64):
+        sel = np.nonzero(ok & (span <= S) & (span > S // 2 if S > 2 else True))[0]
+        step = max(100, 300000 // (S * S))
+        for chunk in range(0, len(sel), step):
+            T = sel[chunk:chunk + step]
+            dx, dy = np.meshgrid(np.arange(S), np.arange(S)); dx, dy = dx.ravel(), dy.ravel()
+            gxi = x0[T, None] + dx[None, :]; gyi = y0[T, None] + dy[None, :]
+            gx, gy = gxi + 0.5, gyi + 0.5
+            txs, tys = xs[T], ys[T]
+            ar = area[T][:, None]
+            w0 = ((txs[:, 1, None] - gx) * (tys[:, 2, None] - gy) - (txs[:, 2, None] - gx) * (tys[:, 1, None] - gy)) / ar
+            w1 = ((txs[:, 2, None] - gx) * (tys[:, 0, None] - gy) - (txs[:, 0, None] - gx) * (tys[:, 2, None] - gy)) / ar
+            w2 = 1 - w0 - w1
+            m = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6) & (gxi <= x1[T, None]) & (gyi <= y1[T, None])
+            if not m.any(): continue
+            r_, c_ = np.nonzero(m)
+            tri = T[r_]
+            ww0, ww1, ww2 = w0[r_, c_], w1[r_, c_], w2[r_, c_]
+            z = (ww0 * PZ[TR[tri, 0]] + ww1 * PZ[TR[tri, 1]] + ww2 * PZ[TR[tri, 2]]).astype(np.float32)
+            merge(gyi[r_, c_] * Ws + gxi[r_, c_], z, tri, ww0, ww1, ww2)
+    for t in np.nonzero(ok & (span > 64))[0]:          # the big ones, one by one
+        gx, gy = np.meshgrid(np.arange(x0[t], x1[t] + 1) + 0.5, np.arange(y0[t], y1[t] + 1) + 0.5)
+        tx, ty = xs[t], ys[t]
+        w0 = ((tx[1] - gx) * (ty[2] - gy) - (tx[2] - gx) * (ty[1] - gy)) / area[t]
+        w1 = ((tx[2] - gx) * (ty[0] - gy) - (tx[0] - gx) * (ty[2] - gy)) / area[t]
+        w2 = 1 - w0 - w1
+        m = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+        if not m.any(): continue
+        z = (w0 * PZ[TR[t, 0]] + w1 * PZ[TR[t, 1]] + w2 * PZ[TR[t, 2]])[m].astype(np.float32)
+        pix = ((gy[m] - 0.5).astype(np.int64)) * Ws + (gx[m] - 0.5).astype(np.int64)
+        merge(pix, z, np.full(len(pix), t), w0[m], w1[m], w2[m])
+    return sid.reshape(Hs, Ws), nbuf.reshape(Hs, Ws, 3), uvbuf.reshape(Hs, Ws, 2), ss, zbuf.reshape(Hs, Ws)
+
+# S.P.E.R.M. (Static Prop & Equipment Render Module - the user's name for these pictures). STYLE 2 (S.A.C.K. 0.15):
+# darker and more solid than the weapon icons' 'color' shading - less ambient, no albedo boost, crevices darkened from
+# the depth buffer (cheap ambient occlusion), lower exposure, and a soft drop shadow under the item. STYLE 1 = the old
+# look (render3d.shade 'color').
+STYLE = 2
+
+def _box(a, r):
+    import numpy as np
+    if r < 1: return a
+    k = 2 * r + 1
+    p = np.pad(a, r, mode='edge')
+    c = np.pad(np.cumsum(np.cumsum(p, 0), 1), ((1, 0), (1, 0)))
+    return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
+
+def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
+    import numpy as np
+    cov = sid >= 0
+    n = nbuf / np.maximum(np.linalg.norm(nbuf, axis=2, keepdims=True), 1e-9)
+    n[n[..., 2] < 0] *= -1
+    diff = np.clip(n @ render3d.LIGHT, 0, 1); fill = np.clip(n @ render3d.FILL, 0, 1)
+    spec = np.clip(n @ render3d.HALF, 0, 1) ** 24
+    rim = (1 - np.clip(n[..., 2], 0, 1)) ** 3
+    light = 0.16 + 0.84 * diff ** 1.15 + 0.10 * fill
+    H, W = sid.shape
+    albedo = np.full((H, W, 3), 0.6, np.float32)
+    for k, s in enumerate(shapes):
+        m = sid == k
+        if not m.any() or not s['tex']: continue
+        img = textures.get_for(s)
+        if img is None: continue
+        th, tw = img.shape[:2]
+        uv = uvbuf[m]
+        tx = (np.mod(uv[:, 0], 1) * tw).astype(int).clip(0, tw - 1)
+        ty = (np.mod(uv[:, 1], 1) * th).astype(int).clip(0, th - 1)
+        albedo[m] = img[ty, tx]
+    # ambient occlusion from depth: darker where the surface lies deeper than what is around it
+    ao = np.ones((H, W), np.float32)
+    if cov.any():
+        z = np.where(cov, zbuf, np.nan).astype(np.float32)
+        zr = float(np.nanmax(z) - np.nanmin(z)) or 1.0
+        zf = np.where(cov, z, np.nanmin(z))
+        wgt = _box(cov.astype(np.float32), 4 * ss)
+        avg = _box(np.where(cov, zf, 0), 4 * ss) / np.maximum(wgt, 1e-6)
+        occl = np.clip((avg - zf) / (0.06 * zr), 0, 1)
+        ao = 1 - 0.5 * occl
+    col = albedo * (light * ao)[..., None] + (0.22 * spec + 0.05 * rim)[..., None]
+    if cov.any():
+        lum = (col @ np.array([0.30, 0.59, 0.11], np.float32))[cov]
+        hi = max(float(np.percentile(lum, 95)), 0.05)
+        col = col * (0.80 / hi) if hi > 0.80 or hi < 0.5 else col
+        col = 0.04 + 0.96 * np.clip(col, 0, 1)
+    col = np.clip(col, 0, 1) * cov[..., None]
+    def down(a):
+        return a.reshape(H // ss, ss, W // ss, ss, *a.shape[2:]).mean((1, 3))
+    alpha = down(cov.astype(np.float32))
+    rgb = down(col) / np.maximum(alpha[..., None], 1e-6)
+    out = np.dstack([np.clip(rgb, 0, 1), alpha]) * 255
+    return Image.fromarray(out.round().astype(np.uint8), 'RGBA')
+
+def drop_shadow(img, dx=2, dy=3, blur=3, strength=0.55):
+    from PIL import ImageFilter
+    a = img.split()[3].filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * strength))
+    sh = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    sh.paste(Image.new('RGBA', img.size, (0, 0, 0, 255)), (dx, dy), a)
+    sh.alpha_composite(img)
+    return sh
+
+def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
+    import math
+    style = STYLE if style is None else style
+    W, H = cw * PX, ch * PX
+    pad = 6 if style >= 2 else 5
+    sc = min((W - 2 * pad) / sx, (H - 2 * pad) / sy)
+    tw, th = max(4, int(math.ceil(sx * sc))), max(4, int(math.ceil(sy * sc)))
+    sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shapes, h, u, tw, th, canvas=(tw, th))
+    cut_alpha(shapes, sid, uvbuf, textures)
+    if style >= 2:
+        img = shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures)
+    else:
+        img = render3d.shade(shapes, sid, nbuf, uvbuf, ss, 'color', textures)
+    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    out.paste(img, ((W - tw) // 2, (H - th) // 2), img)
+    return drop_shadow(out) if style >= 2 else out
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--index', action='store_true'); ap.add_argument('--part', default='0/1')
+    ap.add_argument('--seconds', type=float, default=38); ap.add_argument('--preview', action='store_true')
+    ap.add_argument('--alpha', action='store_true', help='make again the pictures of models with alpha-tested shapes')
+    a = ap.parse_args()
+    t0 = time.time()
+    data = wbatch.find_data()
+    _, files = wbatch.load(data)
+    J = jobs(data)
+    if a.index:
+        lines, sizes, bad = [], {}, []
+        for pid, (key, rs) in sorted(J.items()):
+            try:
+                if key not in files: raise KeyError('not in the BSAs')
+                shapes, h, u, sx, sy = measure(Nif(files[key].read(key)))
+                for r in rs:
+                    cw, ch = cells(sx, sy, r)
+                    lines.append((r['edid'], pid, cw, ch))
+                    sizes.setdefault(pid, set()).add((cw, ch))
+            except Exception as ex:
+                bad.append((key, repr(ex)[:100]))
+        # the picture's file: <id> for the model's first size, <id>_<w>x<h> for another (as the picture pass names them)
+        first = {p: sorted(s)[0] for p, s in sizes.items()}
+        lines = [(e, '%s,%d,%d' % (p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h), w, h)) for e, p, w, h in lines]
+        os.makedirs(os.path.dirname(INDEX), exist_ok=True)
+        with open(INDEX, 'w', newline='\r\n') as f:
+            f.write('; S.A.C.K. item pictures and sizes, made by tools/item_icons/batch.py from the game\'s own models.\n')
+            f.write('; EditorID=<picture in textures\\FORESKIN\\Addons\\SACK\\Items>,<cells across>,<cells down>\n[Icon]\n')
+            for e, v in sorted(lines, key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
+        json.dump({p: sorted(s) for p, s in sizes.items()}, open(os.path.join(HERE, '_work', 'sizes.json'), 'w'))
+        print('index: %d items, %d pictures, %d models failed' % (len(lines), len(sizes), len(bad)))
+        for b in bad[:15]: print('  FAIL', b)
+        sys.exit(0)
+    sizes = {p: [tuple(x) for x in s] for p, s in json.load(open(os.path.join(HERE, '_work', 'sizes.json'))).items()}
+    k, n = map(int, a.part.split('/'))
+    todo = [p for i, p in enumerate(sorted(sizes)) if i % n == k]
+    textures = render3d.Textures(files)
+    done = made = 0
+    style_since = os.path.getmtime(os.path.join(HERE, '_work', 'style2_since')) if os.path.isfile(os.path.join(HERE, '_work', 'style2_since')) else 0
+    alpha_since = os.path.getmtime(os.path.join(HERE, '_work', 'alpha_since')) if os.path.isfile(os.path.join(HERE, '_work', 'alpha_since')) else 0
+    for pid in todo:
+        for cw, ch in sizes[pid]:
+            name = pid if (cw, ch) == sizes[pid][0] else '%s_%dx%d' % (pid, cw, ch)
+            path = os.path.join(OUT, name + '.dds')
+            if os.path.isfile(path) and os.path.getmtime(path) < style_since:
+                pass                                   # older than _work/style2_since: made again in STYLE 2
+            elif os.path.isfile(path):
+                # --alpha: made again when its model has alpha-tested shapes and it is older than _work/alpha_since
+                if not a.alpha or os.path.getmtime(path) > alpha_since: done += 1; continue
+                key = J[pid][0]
+                if not uses_alpha(Nif(files[key].read(key))): done += 1; continue
+            if time.time() - t0 > a.seconds: break
+            key = J[pid][0]
+            shapes, h, u, sx, sy = measure(Nif(files[key].read(key)))
+            img = picture(shapes, h, u, sx, sy, cw, ch, textures)
+            os.makedirs(OUT, exist_ok=True)
+            img.save(path, pixel_format='DXT5')
+            if a.preview: img.save(os.path.join(HERE, '_work', 'png', name + '.png'))
+            made += 1
+    total = sum(len(s) for p, s in sizes.items() if p in set(todo))
+    print('part %s: %d made now, %d of %d there%s (%.0f s)' % (a.part, made, done + made, total,
+          ' - all done' if done + made >= total else '', time.time() - t0))

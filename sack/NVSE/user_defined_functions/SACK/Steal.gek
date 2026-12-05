@@ -1,0 +1,9 @@
+Ref rHSFC
+
+Begin Function { rHSFC }
+
+	; S.A.C.K.: things were taken from an owned container - tell the game (JohnnyGuitar: the alarm goes to the owner,
+	; 1 = look through the player's things for what belongs to that owner).
+	PlayerRef.SendStealingAlarm rHSFC 1
+
+End

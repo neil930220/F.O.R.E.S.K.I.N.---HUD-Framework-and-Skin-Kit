@@ -1,0 +1,104 @@
+Begin Function {}
+
+	; S.A.C.K.: put the selection frame around the selected item (its cells) and write the selected item's name, weight and value
+	; under the grid.
+	Ref rHSFC
+	Ref rHSFB
+	Float fHSFSel
+	Float fHSFCnt
+	Float fHSFCols
+	Float fHSFRows
+	Float fHSFCs
+	Float fHSFW
+	Float fHSFV
+	Int iHSFPer
+	Int iHSFK
+	Int iHSFRow
+	Int iHSFCol
+	Int iHSFN
+	String_Var sHSFNm
+	String_Var sHSFInf
+
+	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us"
+	If fHSFV == 1
+		; not searched yet: no frame, nothing to name
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		Return
+	EndIf
+	If fHSFCnt < 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "EMPTY"
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		Return
+	EndIf
+	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+	Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+	Let iHSFPer := fHSFCols * fHSFRows
+	If iHSFPer < 1
+		Return
+	EndIf
+	Let iHSFK := fHSFSel
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rn"
+	If fHSFSel >= fHSFV
+		; not turned up by the search yet
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		Return
+	EndIf
+	Let iHSFCol := PlayerRef.AuxVarGetFlt "*SACKX" iHSFK
+	Let iHSFRow := PlayerRef.AuxVarGetFlt "*SACKY" iHSFK
+	Let fHSFW := iHSFCol * fHSFCs
+	Let fHSFV := iHSFRow * fHSFCs
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sx" fHSFW
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sy" fHSFV
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFK
+	Let fHSFW := fHSFW * fHSFCs - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sw" fHSFW
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*SACKH" iHSFK
+	Let fHSFV := fHSFV * fHSFCs - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sh" fHSFV
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 1
+
+	; not found yet: no name (0.13.2: no "NOT SEARCHED" / "SEARCHING ..." under the grid either - EFT shows nothing)
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFK
+	If fHSFW != 1
+		Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
+		If fHSFSel == fHSFW
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
+		Else
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
+		EndIf
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		Return
+	EndIf
+	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
+	Let iHSFK := fHSFSel
+	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFK
+	If Eval IsFormValid rHSFB
+		Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFK
+		If iHSFN > 1
+			Let sHSFNm := Sv_Construct "%n (%g)" rHSFB iHSFN
+		Else
+			Let sHSFNm := Sv_Construct "%n" rHSFB
+		EndIf
+		Let fHSFW := GetWeight rHSFB
+		Let fHSFW := (Floor (fHSFW * 100 + 0.5)) / 100
+		Let fHSFV := GetValue rHSFB
+		Let sHSFInf := Sv_Construct "WG %g      VAL %g" fHSFW fHSFV
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFK
+		If fHSFV >= 0
+			Let fHSFV := Floor (fHSFV * 100 + 0.5)
+			Let sHSFInf := Sv_Construct "%z      CND %g / 100" sHSFInf fHSFV
+		EndIf
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" (sHSFNm)
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" (sHSFInf)
+	EndIf
+	Sv_Destruct sHSFNm, sHSFInf
+
+End

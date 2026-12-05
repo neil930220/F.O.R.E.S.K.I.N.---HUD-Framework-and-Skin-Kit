@@ -1,0 +1,70 @@
+Begin Function {}
+
+	; S.A.C.K.: the item being searched (_qi) was found: show it when it is on this page (colour, short name, its
+	; cells no longer hatched), move the search mark on, write the selected item's name again (it may be this one).
+	Ref rHSFFn
+	Ref rHSFB
+	Float fHSFRv
+	Float fHSFSel
+	Float fHSFCols
+	Int iHSFK
+	Int iHSFIdx
+	Int iHSFPgA
+	Int iHSFPgB
+	Int iHSFX
+	Int iHSFY
+	Int iHSFW
+	Int iHSFH
+	Int iHSFR
+	Int iHSFC
+	Int iHSFI
+	Int iHSFLen
+	String_Var sHSFNm
+
+	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
+	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+	Let iHSFIdx := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
+	If iHSFIdx >= 0
+		Let iHSFK := fHSFSel
+		Let iHSFPgA := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFK
+		Let iHSFPgB := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFIdx
+		If iHSFPgA == iHSFPgB
+			Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/_rv") 1
+			Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFIdx
+			Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFIdx
+			Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFIdx
+			Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFIdx
+			Let iHSFR := iHSFY
+			While iHSFR < iHSFY + iHSFH
+				Let iHSFC := iHSFX
+				While iHSFC < iHSFX + iHSFW
+					Let iHSFI := iHSFR * fHSFCols + iHSFC
+					SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 0
+					Let iHSFC += 1
+				Loop
+				Let iHSFR += 1
+			Loop
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIdx
+			If Eval IsFormValid rHSFB
+				Let sHSFNm := Sv_Construct "%n" rHSFB
+				Let iHSFLen := 4 + iHSFW * 6
+				If Eval (Sv_Length sHSFNm) > iHSFLen
+					Let sHSFNm := sHSFNm[0:(iHSFLen - 1)]
+				EndIf
+				SetUIString ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/K/string") (sHSFNm)
+				Sv_Destruct sHSFNm
+			EndIf
+		EndIf
+	EndIf
+	rHSFFn = CompileScript "SACK\Mark.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
+	rHSFFn = CompileScript "SACK\Sel.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
+
+End

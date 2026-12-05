@@ -1561,10 +1561,6 @@ come along. Data flow, one frame:
   the texture by UV. If text comes out twice as big in game, that guess is wrong (then: a separate large font instead).
   User 2026-12-03: looked at the 2x fonts in game - fine; they ship in 1.2.0.
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> chat/shaft-eft-smooth
 # 2026-12-04 (chat/shaft-smooth): S.H.A.F.T. Operator Smooth - 12-frame figure
 - User's new mask sheet (~/stance_fill/stance_sheet.png, 4 x 3 cells of 656 x 384, frames picked from a video) and a
   coloured copy that lines up with it (stance_sheet_nv.png). Copied to tools/shaft/operator_smooth/.
@@ -1591,9 +1587,6 @@ come along. Data flow, one frame:
   4 x 3 cells of 592 x 384) - same clear style with make_tex_art.py -> addon SHAFT_VaultBoySmooth (ShaftVs*,
   234 x 152, same Frame formula: 0 stand, 3 crouch, 11 prone). Dev mod "FORESKIN - SHAFT Vault Boy Smooth (dev)" (new).
   Release zips (not in git): release/FORESKIN-SHAFT-OperatorSmooth-1.0.zip, FORESKIN-SHAFT-VaultBoySmooth-1.0.zip.
-<<<<<<< HEAD
-=======
-=======
 
 # 2026-12-04 (chat/shaft-eft-smooth): S.H.A.F.T. Smooth + Smooth Clear - the EFT soldier in 12 frames, both styles
 - User's third 12-frame sheet (~/stance_final again, replaced: an EFT-style soldier, helmet red, plate carrier green,
@@ -1607,7 +1600,6 @@ come along. Data flow, one frame:
   Zips in release/ (not in git). The EFT skin's Includes=SHAFT does not cover these: with the EFT skin they draw a
   second figure (README "ONE FIGURE AT A TIME"). UNTESTED in game.
 
->>>>>>> chat/shaft-eft-smooth
 # Detail weapon icons (chat/detail-icons, 2026-12-05; user: works in game on the EFT skin, 00:07)
 - The user asked for more detailed icons (reference: an RDR2-style grey revolver with texture). Prototypes of shade /
   tex / color, then black-and-white variants bw / bw_ink / bw_rough / bw_stencil; the user picked bw_ink.
@@ -1624,7 +1616,568 @@ come along. Data flow, one frame:
 - BC3 encoder (render.bc3_grey): grey max/min per 4x4 block as RGB565, 8-step alpha; grey bled into the clear
   pixels first. Round trip: grey error ~8/255 (texture grain), alpha ~0.1.
 - device_bash: a job started in the background (setsid nohup ... &) is killed when the call returns - run in chunks.
-<<<<<<< HEAD
->>>>>>> chat/detail-icons
-=======
->>>>>>> chat/shaft-eft-smooth
+# 2026-12-04 (chat/sack): S.A.C.K. loot menu - feasibility check (nothing built, nothing run in game)
+S.A.C.K. = Search & Asset Container Kit, the EFT-style loot menu from the TODO list. User: "time to make it, check
+feasibility first". Verdict: feasible; no new engine hook is needed for a first version.
+- Script commands, checked by name in the DLLs the user's list installs (`strings`, not run):
+  JIP LN: GetAllItemRefs, GetAllItems, RemoveItemTarget, GetItemRefCurrentHealth, GetWeaponRefModFlags, HasScriptBlock,
+  GetPickupSound / GetPutdownSound, InjectUIXML, SetOnMenuClickEventHandler, ClickMenuButton, RefreshItemsList,
+  ShowQuantityMenu. JohnnyGuitar: SendStealingAlarm, IsCrimeOrEnemy, WorldToScreen. ShowOff: GetCalculatedItemValue.
+- geckwiki RemoveItemTarget: `ref.RemoveItemTarget item/list target quantity clearOwnership` - moves the items (health,
+  script, mods, ownership kept), OnUnequip does not run for an equipped item. The page does NOT say whether OnAdd runs
+  on the receiver or what happens with quest items -> probe in game. The SendStealingAlarm page could not be fetched.
+- JAM's Just Loot Menu is script-only (JustAssortedMods.esp + JLM.xml through UIO, no DLL). Its script text names
+  GetAllItemRefs, RemoveItemTarget, SendStealingAlarm, IsCrimeOrEnemy, GetBipedIconPath, DisableControl, DisableKey,
+  SetOnKeyDownEventHandler, TapControl, Activate - so a HUD-layer loot menu with keys, taking and theft is proven with
+  script commands alone. Only the function names were read; never copy JAM code (CLAUDE.md rule).
+- Item counts (record headers of FalloutNV.esm + 9 DLC esm): WEAP 431, ARMO 489, MISC 604, ALCH 234, AMMO 142,
+  IMOD 106, BOOK 27, KEYM 311, NOTE 1093, CCRD 271, CHIP 5, CMNY 6 = 3719 item records (CONT 3425 container bases).
+  Notes / keys / caravan cards can share one picture each -> about 1600 pictures beyond the 267 weapon icons; TTW not
+  counted. tools/weapon_icons (bsa / nif / esm readers) did 267 weapons in ~8 s, so it is batch work, not a risk.
+  Items of other mods: fall back to the Pip-Boy picture (GetIconPath) or a picture per type.
+- In the user's active profile (M): JAM with its loot menu on (+ "Loot Menu Hidden Patch"), Loot Animations - B42,
+  Corpse Looting Restrictions, Better Locked Loot, Item Inspect Menu, Lootable Safehouse Keys. How each of them hooks
+  looting is NOT checked yet.
+- Addons today = addon.ini with the framework's widget types only (Addon.gek / Addons.gek). S.A.C.K. needs its own
+  scripts (data part + a grid widget) -> either into core, or the "Loader looks for FORESKIN\Widgets\<Type>.gek" idea.
+  Either way it needs a new FORESKIN version.
+- Mouse on the HUD in real time is already done by the editor DLL (own cursor, hit test, controls off through
+  scripts) - an EFT-like cursor / drag mode is DLL work on known ground, not new research.
+- Seen in a web search, page NOT read (GitHub rate limit): github.com/adeesababa/FNV-SpawnMenu - an xNVSE + ImGui
+  plugin that seems to draw item pictures from models at run time. Read it before deciding how mod items get pictures.
+Open risks, in order: (1) taking things right in every case - scripted containers, scripted / quest items (OnAdd),
+gear a body wears (the body has to change), karma for theft, pickpocket, companions; plan: handle plain containers
+and bodies, send everything else to the game's own menu; (2) the number of pictures; (3) input (keys / wheel = easy,
+cursor = DLL); (4) item sizes + packing in script on big containers (pages or a list as fallback); (5) JLM and the
+other loot mods above.
+
+# 2026-12-04 (chat/sack): S.A.C.K. prototype 0.1 - built and deployed, NOT RUN in game
+User chose: keys + mouse wheel first (no cursor), every cell 1x1, a prototype first.
+- Lives in `sack/` (repo) -> dev mod `FORESKIN - SACK (dev)` (new; the user enables it in MO2). Not an addon.ini addon:
+  its own scripts in `NVSE/user_defined_functions/SACK/`, started by `NVSE/plugins/scripts/ln_FORESKIN_SACK.txt` 5 s
+  after a load (retries until HSF_Root is there). Nothing in core/ or the shared dev mods was changed. Settings:
+  `config/FORESKIN/SACK.ini` (grid 6 x 4, cell 84 px at 1440, place from the screen centre, keys, HidePrompt, Log).
+- Tiles: `HUDMainMenu/HSF_Root/SACK` (built once per session by Build.gek; state in its traits, listed there), cells
+  `C0..Cn` (B dark square, I picture, N count), `Sel` frame, texts Ttl / Pg / Nm / Inf / Hint. The item list is the
+  temporary AuxVar array `*SACKIt` on the player (base forms), the container `*SACKRef`.
+- Tick.gek (every frame, game + menu mode): shows the grid for a container (type 27, not locked, base not scripted)
+  or a dead actor (42 / 43) under the crosshair while `Info/justify_center_hotrect/visible` > 0. Closes in menu mode,
+  in FORESKIN's editor, while Just Loot Menu shows (`HUDMainMenu/JLM/_JLMVisible` > 0; with JAM installed it waits 3
+  frames before opening so JLM shows first). Keys while open: take = Activate key, take all = R (19), open the game's
+  menu = F (33), selection = arrow keys and the wheel. Those three keys + wheel (264 / 265) are DisableKey'd while
+  the grid shows and read with `IsKeyPressed key 2` (2 = what the user pressed, also for a disabled key - FORESKIN's
+  Hotkey.gek uses the same). One cell per base form (GetAllItems), count = the whole stack, take = the whole stack.
+- Taking: `cont.RemoveItemTarget item PlayerRef count clearOwnership` (JIP); from an owned container
+  (`cont.IsCrimeOrEnemy`, JohnnyGuitar) ownership is kept and `PlayerRef.SendStealingAlarm cont 1` follows (geckwiki:
+  thief.SendStealingAlarm stolenItemOrContainer scanInventory - 1 = look through the thief's things for that owner's
+  items; the thief loses karma when not seen). Pick-up sound: JIP GetPickupSound + PlaySound (Snd.gek).
+- Pictures (Pic.gek): weapons = FORESKIN weapon icon by EditorID (252 x 96, centred in the cell), else the item's
+  Pip-Boy picture - GetIconPath, armour GetBipedIconPath 0 (the vanilla Pip-Boy pictures are all 256 x 256, checked in
+  Fallout - Textures2.bsa: items 293, apparel 165, weapons 137) - else Prompt\prompt_item.dds. PicAlt.gek = no Pip-Boy
+  pictures, used when Pic.gek does not compile.
+- Risky lines are in their own small files so one that does not compile leaves the rest working: Steal.gek
+  (SendStealingAlarm), Snd.gek (GetPickupSound / PlaySound with a ref variable), Pic.gek (GetIconPath, GetBipedIconPath
+  argument order is from memory of the OBSE form "whichPath item"), Hint.gek (%k key names). Boot.gek logs each part
+  that does not compile. NOT isolated, in Tick / Fill / Take themselves: IsScripted, IsCrimeOrEnemy, `IsKeyPressed k 2`,
+  `GetAllItems 0 1 0 0`, RemoveItemTarget - all seen in this form in scripts of mods the user runs.
+- tools/sack/check_xml.py fills Build.gek's format strings with sample values and parses every injected payload
+  (11 payloads, all well formed). tools/lint/gek_lint.py: 13 files, 0 problems. deploy.sh knows `sack/` now.
+- The user's JAM has its loot menu ON (JustMods.ini JLMEnabled=1): for the test it has to be switched off in JAM's
+  settings, else S.A.C.K. steps aside (one line in the console / log says so).
+Open after the first run: does the wheel still zoom the camera with 264 / 265 disabled; Pip-Boy pictures in the cells
+(tint, missing ones); the count's place; armour taken off a body (does the body change); OnAdd scripts / quest items
+through RemoveItemTarget; a theft seen / not seen; containers with more than 24 kinds (pages); FORESKIN's overlay mode.
+
+# 2026-12-04 19:47 (chat/sack): S.A.C.K. prototype 0.1 - FIRST RUN OK (user: "work pretty well", screenshot)
+From the user's screenshot (a dead Megaton Settler, EFT skin, Bender) and FORESKIN.log / nvse.log:
+- All 13 SACK scripts precompile (nvse.log), so every command form guessed or taken from other mods is right:
+  `GetAllItems 0 1 0 0`, `IsKeyPressed k 2`, IsScripted, IsCrimeOrEnemy, RemoveItemTarget, SendStealingAlarm,
+  GetPickupSound + PlaySound with a ref variable, GetIconPath, `GetBipedIconPath 0 item`, `%k`.
+- `%k` gives the key letters ("E TAKE  R TAKE ALL  F OPEN"). Title, grid, frame, count bottom right, name with the
+  count and WG / VAL under the grid all draw as planned.
+- Pictures: 151 cells logged, every one got a Pip-Boy picture, none fell back to prompt_item.dds - armour through
+  GetBipedIconPath 0 (41), misc (72), ammo (28), keys (9), food (1). Also for items of other mods (paths like
+  armor\1nivfnvsl\...\Icon\... and interface\MiscItemIcons\...). They look right white-tinted in the cells. No weapon
+  seen yet (a dead actor's weapon lies on the ground), so the wide weapon icons are NOT checked.
+- Taking works: "took 13 x 5mm (FMJ) - the player had 4, has 17 now" and 20 more, the counts always arrive at once.
+  Worn things were taken off bodies too (Leather Jacket, Roving Trader Outfit, Stormchaser Hat).
+- Every body keeps one kind the grid does not show ("7 kinds in it, 6 shown" ... "1 kinds in it, 0 shown"): a thing
+  with no name or a non-playable one - as intended, not looked up which.
+- Just Loot Menu: the step-aside line was logged once at the start, then the grid opened on lockers and boxes (the
+  user had switched JLM off).
+NOT done in this run (log has no such line): a theft (no "stealing 1"), the open key, a container with more than
+24 kinds, a weapon in a container. Not said by the user: does the wheel still zoom the camera, did the bodies change
+when their clothes were taken.
+- 19:52 user: with the grid open the wheel does NOT zoom the camera (DisableKey 264 / 265 is enough), and a body
+  whose clothes are taken through RemoveItemTarget DOES change (it is naked) - no extra unequip / 3D update needed.
+
+# 2026-12-04 19:53 (chat/sack): prototype checks done by the user; searching built (0.2), NOT RUN
+- User: theft, the open key, pages and weapons in a container are tested. The log agrees: 12 opens with "stealing 1",
+  6 "open key" / "theft reported" lines, 17 fills with more than one page, 315 cells with a FORESKIN weapon icon.
+- Searching (user chose it as the next step): [SACK] Search=1, SearchTime=0.8 (seconds an item). A container opens
+  with every cell a "?"; the items of the list are found one at a time in list order while the grid shows (Tick.gek:
+  GetTimePlayed 0 difference, at most 100 ms a frame, last time in the player's AuxVar *SACKTl - a trait is a 32-bit
+  float, too coarse for a long save's milliseconds). `_rv` = how many of the list are found, kept on the container as
+  the temporary AuxVar *SACKSr (until the game is closed), 9999 with Search=0. The cell being searched has a light
+  veil and a bar that fills (tile Srch, `_sp`). Only found items can be taken; take all = the found ones; taking
+  lowers `_rv` by the kinds taken. Selected but not found: "SEARCHING ..." / "NOT SEARCHED" instead of the name.
+  New: Mark.gek (the mark's place), Rev.gek (one more found: its cell, mark, name), cell trait `_rv` + text Q.
+  New tiles and root traits -> needs a game restart (the grid is built once per session).
+- Not built: time by size / value / skill, a search sound, bodies you killed counting as searched, forgetting when
+  a container respawns (now: forgotten when the game closes), a spinner (tried nothing with rotation yet).
+- 20:01 user: searching (0.2) works in game ("ok, it work").
+
+# 2026-12-04 20:1x (chat/sack): S.A.C.K. 0.3 - stacks, condition, part of a stack. Built, deployed, NOT RUN
+- Fill.gek lists inventory references now ([SACK] Stacks=1: `cont.GetAllItemRefs 0 1 0 0`, one per stack as the game
+  keeps them; Stacks=0 = GetAllItems as before). Inventory references live one frame, so per entry the base form
+  (*SACKIt), count (*SACKCn, GetRefCount), condition (*SACKHp: GetCurrentHealth of the reference / GetHealth of the
+  base, Cnd.gek; -1 for things without) and "base form is in the list twice" (*SACKDp, weapons / armour only) are kept.
+- Take.gek modes: 0 stack, 1 all found, 2 one (Shift + take key), 3 half rounded up (Ctrl). Normal path still
+  RemoveItemTarget by base form. Only a WHOLE stack with *SACKDp = 1 is moved by its own inventory reference:
+  TakeIR.gek finds it again (base, count, condition within 0.005) and calls `ref.RemoveMeIR PlayerRef`. Known about
+  RemoveMeIR from forum posts (not checked): no OnAdd block runs, quest / playable flags are ignored; ownership is
+  not cleared on this path. One / half of such a stack falls back to RemoveItemTarget (may come off the twin stack).
+- `_rv` (found count) only drops for stacks that went whole. Cells: trait `_hp`, bar H (red when <= 0.3).
+- Avoided on purpose: a negative literal in a condition (`> -0.005` -> squared difference) and `%%` in a format string.
+- 20:22 user: 0.3 "seem ok". Log of that run: nothing failed to compile, 60 takes (34 whole stacks, 26 with Shift =
+  one; none with Ctrl, no take all, no theft), ONE take "by its own stack 1" (RemoveMeIR path ran once), two 9mm
+  Pistols listed as two cells (condition 0.4 and 0.97). OPEN: many armour pieces off bodies log condition 0 exactly
+  (Ballcap with Glasses, Bandana, Leather Jacket, Brahmin-Skin Outfit ...) - probably GetCurrentHealth giving 0 for a
+  stack with no health data (= full in the game), not really broken things. Asked the user what the Pip-Boy shows.
+- 20:34 user's Pip-Boy screenshot: Ballcap with Glasses really is CND 0 (greyed out like the Leather Jacket, Merc
+  Cruiser Outfit, Recluse Vest ... taken off bodies) - so condition 0 in the log is TRUE, Cnd.gek is right, nothing to
+  change. Why clothes off bodies are broken in this setup was not looked up (a mod of the list, e.g. Corpse Looting
+  Restrictions, is a guess).
+
+# 2026-12-04 20:4x (chat/sack): S.A.C.K. 0.4 - EFT search look. Built, deployed, NOT RUN
+User sent three EFT screenshots ("the style"): unknown items are black shapes on diagonal hatching with "???" top
+right and "?/?" bottom right; the header says "SEARCHING" with a turning ring and a m:ss timer; a found item has
+its short name top right; before anything is found the area says "UNSEARCHED".
+- Cells: X = textures\FORESKIN\SACK\hatch.dds over a cell not found yet; the picture I always shows, black (rgb *
+  _rv) until found; U "?/?" bottom right; K top right = "???" or the first 10 letters of the name (Fill.gek / Rev.gek);
+  the big "?" is gone. Depths: hatch 32, picture 33, texts / condition 34, frame 35, search bar 36.
+- Header right: St "SEARCHING   m:ss" (Tick.gek, a new string once a second; `_se` ms searched since it opened) and
+  Sp = SACK\spinner.dds turned with `rotateangle` (radians - JAM's JDC.xml uses the trait this way; rotateaxisx / y
+  7 = the middle of the 14-unit picture; `_sa` = ms * 0.006 mod 2 pi). Both go when all is found. The page moved
+  under the grid, right.
+- tools/sack/make_tex.py makes hatch.dds (64 x 64) and spinner.dds (32 x 32).
+- Not built: the "UNSEARCHED" plate before the search starts (ours starts at once), real short names, a red "?/?".
+- Unknown: does rotateangle turn an image injected into the HUD, and around which point.
+
+# 2026-12-04 20:5x (chat/sack): S.A.C.K. 0.5 - search time by item and character, found sound. Built, deployed, NOT RUN
+(0.4, the EFT look, has no report from the user yet - both are tested with the same game start.)
+- ItemTime.gek: SearchTime x size (SearchBySize: 1.3 - weight * 0.06, weight capped at 10 -> 1.3 .. 0.7) x value
+  (SearchByValue: 1 + value * 0.0014, capped at 500 -> 1 .. 1.7) x the player's factor, at least 150 ms. Worked out
+  once per item (`_it`, `_ii`), logged "sack: searching item n - t ms".
+- Skill.gek (SearchSkill), once per opening -> `_sf`: (1.3 - Perception * 0.06) x (1 - skill * 0.004), skill = Lockpick
+  for containers, Survival for bodies, kept in 0.35 .. 1.5. Logged in the "sack: open" line as "search factor".
+- Found.gek (SearchSound): `PlaySound UIMenuFocus` per item found. EditorIDs of the game's UI sounds read from
+  FalloutNV.esm's SOUN group (123 start with UI; UIItemTakeAll, UIItemGenericUp, UIMenuOK ... exist).
+- Numbers are first guesses - the user tunes them by feel; the formulas' constants are in the two small files.
+
+# 2026-12-04 20:54 (chat/sack): S.A.C.K. 0.6 - the user's rummaging sound. Built, deployed, NOT RUN
+- User gave an mp3 ("Hands_rummaging_thro_1", 3.0 s, 48 kHz stereo, very quiet: peak -18 dB) as the loot sound.
+  Cut into three 1 s pieces, mono 44.1 kHz 16 bit, +15 dB, 20 / 30 ms fades: sack/sound/fx/foreskin/sack/rummage_0..2.wav
+  (made with ffmpeg in the cloud shell; the mp3 itself is not in the repo).
+- Rum.gek: no plugin file = no SOUN record, so `TempCloneForm UIItemGenericUp` three times, each pointed at a piece
+  with JIP `SetSoundSourceFile sound "fx\foreskin\sack\rummage_n.wav"` (geck.uesp: SetSoundSourceFile sound filePath;
+  the example path starts at fx\, so under Data\Sound\ - not stated), kept in the player's AuxVar array *SACKSnd,
+  played with PlaySound. Tick.gek plays piece (second mod 3) at every new second of searching -> at most 1 s of sound
+  after the search ends (PlaySound cannot be stopped). [SACK] SearchRummage=1; SearchSound (the tick) now ships 0.
+- JohnnyGuitar has PlaySoundFile / StopSoundFile / StopSoundLooping (changelog) - their syntax could not be read
+  (geckwiki page fails to load, no mod of the list uses them), so they are not used. Worth another look for a real loop.
+- Unknown until run: does a cloned sound with a new file play at all, is the path base right, loudness in game.
+- 21:00 user: 0.4 - 0.6 run in game: "ok, it work", the rummaging sound plays (cloned sound + SetSoundSourceFile works, path base Data\Sound\ is right). He did not hear the found tick: SearchSound ships 0 since 0.6 (not a fault).
+- 2026-12-04 21:2x user: "a whole black instead of the black silhouette". 0.6.1: Build.gek - the cell picture `I` is now
+  visible only when the cell has an item AND it is found (`_has` x `_rv`), so unsearched cells are the plain dark cell
+  with the hatching, "???" and "?/?" and no shape. The picture is still filled in the background, so nothing else
+  changed. Not run in game yet. Build.gek runs once per session: if the old silhouettes still show after loading
+  a save, restart the game.
+- 21:34 user: that was a misunderstanding - he wants the shape kept, only restyled: lighter light-grey hatching,
+  "???" bold white with a black outline, the shape pure solid black with slightly soft edges. 0.6.2 (undoes 0.6.1):
+  Build.gek - unfound cells get a grey underlay XB (62,66,70) and lighter stripes (150,155,160 at 150); picture I
+  alpha 255 always (black while not found, depth 34); soft edge = S1..S4, four copies of the picture one unit off
+  left/right/up/down in black at alpha 85 under it (Fill.gek sets their filename with I's); K shows only the found
+  name; "???" is now Q, font 28 (FORESKIN_Bender_Bold, else the grid font) white at depth 36 over eight black copies
+  Q0..Q8 (not Q4) one unit around it. A cell is now 22 tiles, payload about 6 kB (was 15 / 2.9 kB). Not run yet.
+  Build runs once per game session: a save load keeps the old cells, restart the game to see it.
+- 21:43 user screenshot of 0.6.2: bold outlined "???" and solid black shapes with the soft edge show as planned, but
+  only some cells had the hatching - XB (grey underlay) and X (hatch) were both depth 32 and the game drew them in
+  either order per cell. 0.6.3: B depth 30, XB 31, X 32 (S 33, I 34 unchanged). Same depth = no guaranteed order:
+  give stacked layers their own depth. He also sent an EFT HOLSTER slot for comparison (wider dark stripes on light
+  grey, a ring with a number in the middle of the slot being searched) - not acted on, asked first.
+- 21:50 user: "make it like EFT" (both points). 0.7:
+  * hatch.dds remade: lines 4 px of every 8 (was 2.2) - stripes and gaps about equal, like EFT. Coloured dark now:
+    grey underlay XB 80,82,84 + stripes 20,21,22 at alpha 170 (about 40 on 80, EFT measured 35-40 on ~75).
+  * Srch (the cell being searched) gets R, spinner.dds 30x30 in blue (70,165,225) turning with the header ring
+    (_a copies the root _sa), and Pc, a blue bold number in its middle: this item's progress in percent 0-99
+    (Tick.gek writes it only when it changes, root trait _spn). EFT's number may mean something else (seconds?) -
+    percent is my choice. The bottom bar stays. Not run yet; needs a game restart (Build runs once per session).
+- 21:58 user screenshot of 0.7: stripes and the blue ring show. Two faults: (1) empty cells were the grey of the BG
+  plate - 0.6.3 had put the cell base B at depth 30, the same as BG/Hd/Ft, so the plate drew over it in some cells;
+  (2) the black picture covered the middle of the ring, so the percent number could not be read (only bits of it
+  showed above the shape - the Srch rect's depths did not put it over the cell's picture).
+  0.7.1: cell depths B 31, XB 32, X 33, S 34, I 35, texts/bar 36, ??? outline 37, ??? 38; Sel 39; Srch V 36, G 39,
+  F 40, R 39, Pc 40. Mark.gek sets _sq=1 on the cell being searched (root _qk remembers which, cleared next time);
+  that cell's picture and soft edge are hidden (cell trait _nq = 1 - _sq), like EFT's HOLSTER while searching.
+  Lesson again: never share a depth with a layer you must be above - the BG plate counts.
+- 22:23 user: centre the number in the blue ring; the header ring is off (his crop: letters at 42-54 px, ring at
+  49-63 px, so the ring sat ~8 px low and was bigger than the letters). 0.7.2: Pc left-justified, x / y = ring middle
+  - me().width / height * 0.5 (the zoomed size, see the zoom experiment notes). Header Sp 10 x 10 units (was 14),
+  y -25.5 (was -20), x Gw - 17 so its right edge stays, rotate axis 5 / 5. Not run yet; needs a game restart.
+- 22:35 user (0.7.2 screenshot: number centred, OK): bigger ring, not solid but a trail - EFT: glowing light-blue
+  number in the middle, a semi-transparent full ring around it, a bright arc (about a quarter) on it. 0.7.3:
+  make_tex.py writes ring_trail.dds 64x64 (band r 24-30 of 32): full track alpha 0.22, arc head at 0 deg (right),
+  tail fading linearly over 150 deg counter-clockwise behind it - right if the HUD turns rotateangle clockwise
+  (screen y down, assumed, NOT KNOWN); if the tail leads, rebuild with `make_tex.py --ccw`. Preview checked as a png.
+  Srch R = ring_trail.dds 52 x 52 units (was spinner 30), colour 100,190,245, axis 26/26. Pc zoom 56 (was 42),
+  colour 165,222,255, depth 41; glow = Pg0..Pg8 (not Pg4), the same number 1.5 units around in 70,165,235 alpha 70,
+  depth 40; Tick.gek writes all nine strings. Not run; needs a game restart.
+- 22:53 user (0.7.3 shot): ring too big and still not centred. Measured on his crop (about 1 px per unit): ring
+  centre about 10 units above and 2.5 left of the cell centre, number about 5.5 above and 2.5 right.
+  The ring offset fits a rotateangle pivot that is not in tile units (axis 26 behaving like ~17 = 26 / 1.5, i.e.
+  screen pixels at 1440p?) - not proven. 0.7.4 stops guessing: no rotateangle at all. make_tex.py writes 24 frames,
+  ring_00..23 (64x64) and spin_00..23 (32x32), each 15 deg further clockwise (checked as a preview sheet);
+  Tick.gek turns _sa into frame 0..23 (root _ak) and swaps Sp/filename and Srch/R/filename only on a new frame.
+  Cell ring 40 units (was 52, 30 before). Number zoom 46 (was 56), Pc and glow nudged x -1.5 / y +3.7 (his offsets
+  scaled to the smaller zoom: me().height seems to include space under the digits). Header ring keeps y -25.5 /
+  10 units - that move was measured with the old rotating picture, may need redoing. Not run; restart needed.
+
+# 2026-12-04 23:0x (chat/sack): S.A.C.K. 0.8 - a FORESKIN addon (packaging + palette + editor drag). Deployed, NOT RUN
+- User: S.A.C.K. ships bound to FORESKIN ("綁在一起"), and chose the fullest option: package + colours + editor drag.
+- Found that no core or DLL change is needed: Addon.gek builds every section of an addon.ini that has Widget= (others
+  are skipped), a Rect widget is the tile HSF_Root/HSF_Skin/HSF_<Section> with live x / y / width, and the editor
+  already drags addon Rects (S.H.A.F.T., 2026-12-03 19:54).
+- Layout now like S.H.A.F.T.: sack/config/FORESKIN/Addons/SACK/addon.ini ([Addon] Version=0.8 BaseHeight=1440,
+  [Palette] Sack*, [SackFrame] Widget=Rect Anchor=Center Pivot=TopLeft X=225 Y=-294 Size=506x408 Fill=0,0,0,0 - the
+  old default place, [SACK] the settings - no Widget, so not built). Section names: [SACK] and [SackFrame] differ
+  (ini sections ignore case). Textures moved to textures/FORESKIN/Addons/SACK (script paths changed). Old SACK.ini
+  gone (its keys are in [SACK]; X / Y / Cell replaced by the frame). README sack/FORESKIN_SACK_README.txt.
+  package.py packs sack/ -> FORESKIN-SACK-0.8.zip (test pack checked: scripts, addon.ini, textures, sound, README).
+- Boot.gek: FORESKIN.ini [Addons] SACK=0 switches it off (string "0", like the other addons); waits (5 x 3 s, the same
+  counter as for HSF_Root) for HSF_SackFrame before building. Build.gek: frame found -> cell = Floor((width-1)/Cols),
+  root x / y copy its own _px / _py (= frame x, frame y + 26: the title strip), _rf 1; no frame -> the old fixed
+  place (logged). Tick.gek: every frame _px / _py follow the frame (written only on change) - a drag shows at once;
+  a width change needs a restart (the grid is built once). In FORESKIN's editor (_HSF+SysIsEditing) the open grid
+  closes and Preview.gek shows it empty ("Drag the S.A.C.K. frame to move the grid"); after the editor _pv 0,
+  _on 0, _sig -1 (the next container fills again).
+- Col.gek: "<red>..<alpha>" from [Palette] name, default R,G,B,A; 16 constant colours of Build.gek now come from
+  it (plate, strips, texts, cells, unsearched, hatching, selection, ring, glow, number). Left fixed: the title's
+  steal red formula, the picture (black until found), the ??? outline / white, the soft edge. Not skin-first.
+- Dev mod: old textures/FORESKIN/SACK and config/FORESKIN/SACK.ini moved to the attic, the rest synced.
+- Unknown until run: the frame is built and found (log "addon SACK loaded - 1 widgets"), the grid in the same place
+  as before, editor drag moves the grid, the preview shows and goes, Col.gek compiles (else colours are empty).
+  Unused now: spinner.dds, ring_trail.dds (frames replaced them) - still shipped.
+- 23:27 user idea (agreed, NOT started - "for now all good"): move the generic S.A.C.K. functions into FORESKIN core so
+  other skins / addons can use them and S.A.C.K. really calls FORESKIN: Pic / PicAlt (item -> icon path), Cnd (item
+  condition 0..1), Rum / Snd (custom wav without an esp), Keys (take keys over and give them back), Col -> core
+  Pal.gek (skin-first colours), the "panel follows a Rect" part. Stays in S.A.C.K.: Build, Fill, search timing, Take,
+  Steal. Cost: new core files, S.A.C.K. then needs the next FORESKIN version. Order agreed: run 0.7.4 / 0.8 in game
+  first, then move (same code, new place and names).
+
+# 2026-12-04 23:3x (chat/sack): FORESKIN script library 1.3.0 + S.A.C.K. 0.9 uses it. Deployed, NOT RUN
+- User 23:27/23:28: move S.A.C.K.'s general functions into FORESKIN so other skins / addons can use them (and
+  S.A.C.K. truly needs FORESKIN) - "move it now" (before 0.7.4 / 0.8 were run).
+- core/NVSE/user_defined_functions/FORESKIN/ - 8 NEW files, no existing core file changed:
+  LibItemIcon / LibItemIconAlt (were SACK Pic / PicAlt), LibItemCnd (Cnd), LibPickupSound (Snd), LibPlayWav
+  (Rum made general: any .wav path, the clone kept in the player's AuxVar "*HSFWav:<file>" - an AuxVar name built
+  from a string, untested), LibKeyGrab (Keys' loop: tile path + key array + on/off; the tile holds _d<i> / _kd),
+  LibFollow (Tick's follow-the-frame block: tile, section name, y offset), LibPalXml (Col + skin first through
+  Pal.gek: sets HSF_Skin/_pf = HSFEd/_sf like Addons.gek, back to "." after). Skin Guide section 17 documents them.
+- S.A.C.K. 0.9: Fill / Take / Tick / Keys / Build call FORESKIN\Lib*.gek; SACK Pic PicAlt Cnd Snd Rum Col moved
+  to the attic (repo and dev mod). Boot.gek: if any library script does not compile -> "needs FORESKIN 1.3.0" and off.
+  Palette names Sack* can now be set by a skin. README / addon.ini: 0.9, needs FORESKIN 1.3.0.
+- FORESKIN's own version strings still say 1.2.0 (Boot.gek, README): bump at release. The Lib files exist only on
+  chat/sack - main / a FORESKIN release needs them before S.A.C.K. can ship.
+- Dev: the 8 Lib files were ADDED to "FORESKIN (dev)" (nothing replaced there).
+- 23:33 user: "still work" (0.9 in game). FORESKIN.log: "addon SACK loaded - 1 widgets", grid 6 x 4 of 56 units
+  (= from the [SackFrame] width, same as before), no "needs FORESKIN" / "did not compile", LibItemIcon pictures and
+  LibItemCnd conditions in the fill lines, "lib: sound made for ...rummage_0/1.wav" (LibPlayWav and the AuxVar name
+  built from a string work), a take went through. Not reported yet: editor drag + preview, ring / number centring
+  (0.7.4 frames), header ring, palette colours look the same.
+- 23:41 user: cannot drag S.A.C.K. Cause: the editor's mouse pick (EditTick.gek) only looks at list entries with "|";
+  Addon.gek / Loader.gek give Rects "~" (plates behind other widgets: never picked). S.H.A.F.T.'s drag was of
+  ShaftBody, an Icon - my reading "addon Rects drag" was wrong. Fix, no core change: [SackFrame] Widget=Icon,
+  Texture=hatch.dds (any picture of the addon), Color=0,0,0,0 (not seen, still picked by its box), Size as before.
+  LibFollow.gek comment + Skin Guide 17 say Icon. Needs a game restart (widgets are built once). Not run yet.
+- 23:48 user: "Ok, it work" - the grid drags in FORESKIN's editor (invisible Icon [SackFrame] + LibFollow). The editor
+  saved X=173.5 Y=-180 into the dev mod's addon.ini (the repo keeps the shipped 225 / -294).
+
+# 2026-12-05 00:1x (chat/sack): S.A.C.K. item icons + multi-cell sizes, step 1 - sample sheet (full colour)
+- User: render the models, full colour (not the weapons' bw_ink). Uses chat/detail-icons' tools/weapon_icons (bsa,
+  esm.records, nif.shapes3d, render3d.rasterise + shade 'color') - found via ../../../detail-icons until it is merged.
+- tools/item_icons/count.py: named items FNV + DLC 3761 (971 different models); + TTW 4902 (1153 models). NOTE 1564
+  items / 16 models, CCRD 324 / 6, KEYM 337 / 7: most items share a model -> icons keyed by model path, not EditorID.
+- tools/item_icons/sample.py -> _work/sample.png: views - 'item' (Z up, 28 deg turned, 14 deg from above; flat
+  things from above at 35 deg), 'front' (worn outfit, biped MODL, turned 18 deg). Shapes with textures\gore\ or named
+  meat* (dismember caps) left out; worn outfits also drop textures\characters\ (exposed skin); a model whose only
+  shape is a small box (10mm ammo, 12 tris) keeps it (render.keep_shape would drop it). WEAP: MODL only (MOD2 is the
+  shell casing). Cells = round(size / 12 units), 1..6 x 1..4: 10mm 1x1, .308 box 2x1, stimpak / Nuka 1x2, RadAway 2x1,
+  scrap metal 2x2, pistol 2x1, hunting rifle 6x1 (needs a cap), worn outfits 4-6 x 4 (T-pose arms), ground models
+  3x2 - 4x1. Waiting for the user: worn vs ground for armour, the size rules.
+- 00:21 user: armour as it lies on the ground (world model MOD2). Step 2 done: tools/item_icons/batch.py --index ->
+  sack/config/FORESKIN/Addons/SACK/items.ini ([Icon] EditorID=<crc32 of the mesh path>,<w>,<h>; 2941 items, 970
+  pictures, 1 model failed: an effect), then --part 0/2 + 1/2 together (both cores) -> 971 DXT5 pictures (Pillow 12
+  saves DXT5), 84 px a cell, 29 MB, in about 80 s. Cells: 12 units, 1..5 x 1..4, upper-body armour (BMDT 0x4) at
+  least 2x2. Fixes on the way: an all-gore model keeps its gore, a cleaver whose nodes are all skipped names keeps
+  them, alpha-tested shapes (NiAlphaProperty) drop pixels with texture alpha < 0.5 (cut_alpha; 276 redone with
+  --alpha). Overview: tools/item_icons/overview.py. Odd: ARMO Skeleton has no ground model (T-pose), some glass is
+  cut by its alpha. TTW items: not made yet. The scripts do not read items.ini yet (step 3).
+
+# 2026-12-05 00:3x (chat/sack): S.A.C.K. 0.10 - multi-cell grid with the made pictures. Deployed, NOT RUN
+- User 00:27: ok to 8x5 and biggest first. items.ini fix first: a model with two sizes has <id>_<w>x<h> for the
+  second picture - the index now names the file (all 2941 lines checked against the files).
+- Build.gek: grid cells G<n> (B dark, XB + X hatching while _uf) and item tiles C<k> (k = place on the page, x / y /
+  _w / _h set by Fill; IB plain block when found; S1..S4 soft edge + I picture in the box _ix _iy _iw _ih; N / U / K /
+  Q* / H placed from _w / _h with <copy src="parent()" trait="_w"/><add>-4</add>). Sel and Srch sized from root
+  _sw _sh / _qw _qh (Srch _cx _cy = middle; ring, number and glow use <add src="parent()" trait="_cx"/>). Depths: G 31-33,
+  IB 34, soft edge 35, picture 36 (tint 255 now: true colours), texts / bar 37, ??? 38 / 39, Sel 40, Srch 37-42.
+  A root traits line went over 500 characters: split.
+- Fill.gek: entries collected into local arrays with GetEditorID -> items.ini [Icon] (picture, w, h; clamped to the
+  grid) else the Pip-Boy picture 1x1; sorted by area 20..1 (stable: the game's order within a size, so the found count
+  *SACKSr stays right); laid out first-fit (rows top down, cells left to right) on the current page, a new page when
+  it does not fit; AuxVars *SACKPg *SACKX *SACKY *SACKW *SACKH *SACKK (tile) per list place. The page shown = the
+  selected item's page; G cells reset, hatching set under items not found; unused tiles hidden. K text: 4 + 6 x w
+  letters of the name.
+- Sel / Mark / Rev: by item (its box); Rev clears the found item's cells' hatching. Preview clears G _uf.
+- Tick: left / right / wheel = item before / after; up / down = the nearest item of the page above / below the
+  middle column, else the last item of the page before / first of the next. Page change -> Fill, else Sel.
+- addon.ini 0.10: Cols 8, Rows 5, [SackFrame] Size 674x540 (cell stays 56 units). Dev ini: X / Y kept.
+- Unknown until run: compile of Fill (array reads in While conditions, Sv_Split of the index value), the layout,
+  operator attributes <add src= trait=/> / <mul src= trait=/> in injected XML, speed of Fill on a big container.
+
+# 2026-12-05 00:4x-01:2x (chat/sack): item pictures for the player's own load order (tools/item_icons/local.py)
+- User: generate from his load order; think about a tool players run themselves. His game has 7906 named items
+  (NS, STARS, Caliber, TTW ...), the shipped index covers vanilla only (e.g. Jeans Outfit, .45 Colt (240gr JHC) fell
+  back to Pip-Boy pictures in the 00:41 shot - otherwise 0.10 ran fine: no compile errors, Roving Trader Outfit 3x2).
+- tools/item_icons/loadorder.py: Source = files as the game sees them. MO2(game, profile): enabled mods of modlist.txt
+  (top wins) loose meshes / textures over BSAs; BSAs from the profile's archives.txt (MO2's list, 113 here - NS packs
+  "NS C NSALVO M 00.bsa" etc. that no plugin name matches) + plugin-named ones; a BSA with "<name>.override" beside it
+  (81 here, an xNVSE feature) wins over loose files; stock Data last. Its own BSA reader takes version 103 too
+  (CaliberX.bsa is Oblivion format; only 104 has "embedded names" in flag 0x100). Data(folder, plugins.txt) = the
+  player's version (a real Data folder, or the tool started from MO2's executables list). items(): every active
+  plugin's item records, later wins. Profile M: 3 s for 1697 mods / 484k archive files, 1 s for 249 plugins.
+- tools/item_icons/local.py: measure all models (sizes.json in _work/local, resumable), write items_local.ini, render
+  in --part 0/2 + 1/2 runs (resumable). MipTextures decodes only the DDS mip level needed (no real speed gain - the
+  rasteriser was the cost). batch.rasterise_fast: triangles batched by bounding box size (2..64 samples) with numpy,
+  z-test by lexsort per pixel; checked equal to render3d.rasterise (same coverage, same shape per pixel, dz < 4e-6);
+  1.6 x on mod meshes. Result: 2052 models, 14 failed, 6391 items in the index, 2040 pictures, ~12 calls of 2 parts.
+- Output goes into the dev mod (generated, NOT in the repo - other mods' files): config/FORESKIN/Addons/SACK/
+  items_local.ini + textures/FORESKIN/Addons/SACK/Local/. Fill.gek: items_local.ini first (Local\), then items.ini.
+- Odd: ToyDollDMT tiny in a big box (something invisible in its model), armour without a ground model is a T-pose.
+- Player version (not built): run from MO2's executables (sees the merged Data) or on a Vortex Data folder; needs a
+  Windows build (PyInstaller, numpy + Pillow, ~30-50 MB) made on Windows; minutes for a big list.
+
+# 2026-12-05 11:5x (chat/sack): weapons dropped by killed enemies
+- User: weapons are not in the loot grid of killed enemies. Cause: an actor drops its weapon on death (a world
+  reference on the ground, seen next to the body in the 00:41 shot); GetAllItemRefs cannot see it (geck wiki: it
+  still shows in the inventory, but inventory functions cannot reach it). Also corrected my reading: GetAllItemRefs
+  args are typeCode noNonPlayable noQuestItems noEquipped - our "0 1 0 0" only leaves out non-playable items.
+- Fill.gek: candidates first (inventory, then for a body, base type 42 / 43, JIP GetDroppedRefs: valid, not
+  disabled, within 500 units of the body), then names / pictures / sizes as before. AuxVar *SACKWr = the world
+  reference (the player = in the inventory). Take.gek: such an entry -> rHSFW.Activate PlayerRef 1 (the game's own
+  pick-up: condition, mods, ownership / crime as usual), counts as the whole stack gone.
+- Not run yet. Unknown: Activate from a script picks it up without a menu; GetCurrentHealth on a world ref via
+  LibItemCnd; the found order (dropped weapons sort by size with the rest).
+- 12:06 user: "ok, it work". Log: 10mm Pistol (2x1, condition 0.65, Local picture) listed from the body, taken "by its
+  own stack 2" (= Activate) - player 1 -> 2; Winchester Model 1892 5x1, Mauser C99 2x1 with their conditions.
+
+# 2026-12-05 12:1x (chat/sack): S.A.C.K. 0.11 - EFT search: UNSEARCHED, mouse mode, click to search, double click take
+- User (EFT screenshot of an UNSEARCHED loot panel): mouse cursor + drag; E starts the search, all items show as
+  unknown, click them one by one to search. Chosen: freeze the player (world goes on), clicking costs time (blue
+  ring), double click takes.
+- No DLL needed: JIP ToggleHUDCursor / GetCursorPos X Y (screen px; * 960 / iSize H = HUD units) / IsKeyPressed 256 2,
+  the freeze of FORESKIN's editor (DisableControl 0..27 but 25 / 26, those not already off).
+- Found per item now (the "first _rv found" prefix is gone): the container keeps temporary AuxVars *SACKSt (search
+  started), *SACKFb / *SACKFh (found base forms + condition); Fill sets *SACKFd per list place (search off = all).
+  Not started: _us 1 - every cell hatched, no items, "UNSEARCHED" text (Build: Us, bold zoom 70, centred by me()).
+- Mouse.gek (cursor + freeze, controls kept in *SACKCtl; AuxVarSize as DxClock uses it), Act.gek (found -> Take
+  mode, else _qi = it, timer reset), Hint.gek by state (0 unsearched / 1 looking / 2 mouse). Close leaves mouse mode.
+- Tick: in mouse mode the open container stays even without a crosshair ref (_kn = kind); hover selects; left button
+  edge on an item: not found -> search it, found + second click within 400 ms on the same item -> take. Searching
+  counts only _qi (ItemTime per item); found -> *SACKFd 1, container list, Rev, _qi -1, Mark, Sel. Keys: take key =
+  mouse mode on (starts the search when _us) / off; R all found; F game menu; arrows / wheel (now acts 8 / 9); Enter
+  (28, act 7) = Act on the selection (Shift one, Ctrl half). _pm starts at 255 (8 keys).
+- Take: only *SACKFd items (mode 1 = every found one); the _rv / *SACKSr bookkeeping is gone.
+- FOUND: tools/lint/gek_lint.py never looked at sack/ by default ("0 problems" before this were core only); sack/
+  added to its list. All S.A.C.K. scripts lint clean now (one undeclared fHSFY in the new Tick code caught).
+- Not run yet. Unknowns: GetCursorPos units, SACK/x / y read back as numbers, the cursor over the HUD, the freeze.
+
+# 2026-12-05 12:2x (chat/sack): S.A.C.K. 0.12 - timed turning up, stop button, EFT look
+- User (EFT shots: POCKETS tab, [ring SEARCHING] [red X] 0:00, a hatched UNSEARCHED plate; an EFT grid): showing
+  what is in it must take time too, a button to cancel; improve the UI - EFT's grid has a clear, thicker outer line
+  and darker, thinner lines inside.
+- Turning up: after the take key the search turns up the items one by one in list order (half an item's
+  ItemTime each), kept on the container (*SACKRv, prefix of the sorted list; Take lowers it by the stacks taken
+  whole). Until all are there every cell stays hatched and the rest of the list is hidden (Fill: _rn, iHSFInc);
+  Sel / hover ignore items not turned up. A click on a turned-up item searches it first (_qi), the turning up waits.
+- Tick search block rewritten: mode 1 = searching _qi, 2 = turning up (_rp on, _rn < _cnt); _ii = item (+100000
+  turning up) for its time; _qs = searching now (sets "SEARCHING" / "SEARCH" on the button); _sbv = button shown
+  (not all turned up, or searching). St now only "m:ss" ("0:00" on opening).
+- Stop: a click on the red X (Cx, shown while _qs) or a right click (257) -> _qi -1, _rp 0. The SEARCH button (Sb,
+  _bx = its x, hover _hs / _hc white veils) goes on turning up. Take key: mouse mode on also switches _rp on.
+- Look: SackPlate (the lines between cells) 40,43,46 (was the light 74,78,82); new SackBorder 150,156,162 = a 2-unit
+  outer frame Bo (depth 38); title tab Tab (_tw = 7.2 x name length + 18) with a border-coloured right edge; header
+  right [spinner + SEARCHING] [X] 0:00; UNSEARCHED = one grey plate + hatch_wide.dds (1024x640, stripe every 16 px:
+  the cells' spacing at 8x5) over the whole grid, the word + a small ring. New palette SackTab / SackButton /
+  SackCancel. Every injected payload holds one element (check_xml flagged pairs; split).
+- Not run yet.
+
+## S.A.C.K. 0.12.1 - freeze fix (2026-12-05)
+- 0.12 hung the game while loading: FORESKIN.log had "sack: building the grid" 118-347 times in a row per session and
+  never "grid built". That line is written once, outside every loop, and only Boot calls Build (once), so the script
+  must have jumped back above it over and over. No script error in nvse.log and the crash logger was empty.
+- What changed from 0.11 was only straight-line code before the loops (header buttons, border, tab, UNSEARCHED
+  plate), about 6 KB more of script: the loops sat that much further into it. The cause in xNVSE is not proven.
+- Fix: Build.gek is split. Build.gek keeps settings, palette, root, plates, texts, header and the UNSEARCHED plate;
+  the new BuildGrid.gek {cols, rows, cell, font, bold} does cells, items, Sel and Srch and reads its own 8 colours.
+  Both are smaller than the 0.11 Build that worked.
+- Guards: each script stops (and logs which step it was on) if it comes back to its start (*SACKBld / *SACKBldG,
+  reset by Boot), and every While in BuildGrid stops after 5000 turns in all. "sack: build step N - ..." lines show
+  how far it got.
+
+## S.A.C.K. 0.13 - EFT header and unsearched plate (2026-12-05)
+- Header: the search block sits right after the title tab (x from _tw, Tick sets _bx = _tw + 3 for clicks): btn.dds
+  (dark, rounded, lighter top) with the ring spinner (ring_XX frames instead of the thin spin_XX), SEARCH /
+  SEARCHING / SEARCHED, the red rounded X (xbtn.dds, while searching), then the time in bold with a dark shadow copy
+  (Sts). Shown whenever searching is on (_so). The tab is tab.dds (light top line, gradient, darker sides) and ends in
+  slant.dds instead of the bright 1-unit line.
+- Before the search: unsearched.dds (768x480, uncompressed - DXT5 banded the dark gradient and tinted it green)
+  covers the whole grid: near black, very dark "\" stripes, darker in the middle, thin dark edge with an inner
+  shadow. The bright outer border is hidden while _us. UNSEARCHED in the regular Bender, the ring_05 frame beside it.
+- No footer strip by default (SackFooter alpha 0); the texts under the grid stay.
+- hatch.dds / hatch_wide.dds stripes flipped to "\" too. Cell colours (SackUnsearched / SackHatch) unchanged.
+- New palette keys SackFooter, SackUnsearchedPlate; SackTab / SackButton / SackCancel defaults changed (they tint
+  grey pictures now).
+
+## S.A.C.K. 0.13.1 - second freeze, same pattern (2026-12-05)
+- 0.13 hung right after opening a body (log ends at "fill ..."). 0.12.1 opened fine; the 0.13 Tick changes are small
+  and loop-free, but they pushed Tick.gek from 21.9 to 22.7 KB (without comments and indents) - and the key loop
+  (While iHSFI < 8) runs every frame near its end. Same picture as Build.gek in 0.12 (froze at 26 KB, ran when split).
+- Working theory (not proven): xNVSE mis-jumps a loop in a script past some compiled size. Not a plain offset limit -
+  Build 0.11 ran a loop at 18.7 KB - so the rule is kept simple: gek_lint now fails any script over 21000 bytes
+  without comments and indents (Compass.gek exempt at 22.9 KB: it runs).
+- Tick.gek's mouse block is TickMouse.gek {log}: Tick 18.6 KB, TickMouse 4.6 KB. Tick logs "sack: first frame of the
+  grid ran through" once per opening (_fd).
+
+## S.A.C.K. 0.13.2 (2026-12-05)
+- 0.13.1 runs (the split fixed the hang after opening). User: header, slant, ring, red X and the black silhouettes match.
+- While items are turned up, only the cells of the one being turned up now (*SACK... of index _rn, this page) are
+  hatched; the others stay plain. Search start / stop / resume set _dirty so the mark moves or goes at once.
+- Sel.gek: no "NOT SEARCHED" / "SEARCHING ..." under the grid (it showed half cut off outside the grid bottom-left now
+  that there is no footer strip). "EMPTY" stays.
+- Darker grid lines and border: SackPlate 26,28,30,245, SackBorder 78,82,86.
+
+## S.A.C.K. 0.14 - softer, flatter (2026-12-05)
+- Stripes: hatch.dds (cells of unknown items) and unsearched.dds redrawn wide and Gaussian-blurred (carbon-fibre
+  like), lower contrast; unsearched.dds has no dark edge or inner shadow any more.
+- Header 20 units high (-21..-1) with a 1-unit light line along its bottom (Hl, SackHeaderLine 150,156,162,80).
+  tab.dds has no frame lines: brighter left, fading right to 0.55; slant.dds is that end colour, cut "/" over 8
+  units; btn.dds's left edge is cut at the same slope, the block sits at _tw + 2 so the gap is even. X 20x20.
+  Texts centred on -11. Tick sets _bx = _tw + 2; TickMouse hit test -21..-1.
+- No outer border: SackBorder alpha 0 (Bo still built - an alpha brings it back).
+- UNSEARCHED zoom 82, SackUnsearchedText 200,204,208,215 (also its ring); ring 12x12 right of the word, placed from
+  _usw (Tick measures Us/width on opening).
+- Items not found: no "?/?" (U text gone); "???" keeps its 8 black copies as outline.
+
+## S.A.C.K. 0.14.1 (2026-12-05)
+- The header cut goes "\\" (user): the tab is a trapezoid whose bottom reaches further right; the search block's left edge
+  is cut the same way (slant.dds, btn.dds). Gap still 2 units all the way down.
+
+## S.A.C.K. 0.14.2 (2026-12-05)
+- Stripes: 8 dark + 8 light a cell (user) - hatch.dds period 8 of 64 px, unsearched.dds period 12 px (a cell =
+  96 px of it), both only lightly blurred.
+- Header texts: ring + SEARCHING centred as one group in the block (Sbt x = its centre, + 8.5 while _qs for the ring
+  at _tw + 13); SEARCH / SEARCHED alone centred. Title one unit lower (its letters sat high).
+
+## S.A.C.K. 0.14.3 (2026-12-05)
+- Header texts vertically centred by eye from the 13:49 shot: title centre -8 (zoom 55 sat about 2 units high),
+  SEARCH / X / time -10.5, time shadow -9.5. A text box is taller than its letters, so -0.5 x height sits high.
+
+## S.A.C.K. 0.14.4 (2026-12-05)
+- SEARCH / X / time one more unit down (-9.5, shadow -8.5). The time shows only while searching (_qs), not after.
+
+## S.A.C.K. 0.14.5 (2026-12-05)
+- The header time counts down (user): what is left of the item being searched / turned up, whole seconds rounded up
+  (_rs). The rummaging sound still steps on the seconds searched (_ss).
+
+## S.A.C.K. 0.14.6 (2026-12-05)
+- 0.14.5 always showed 0:01: an item takes 0.3-0.6 s, rounded up to a second. Now: turning up = this item left +
+  the ones to come at this item's time (estimate); searching one = its rest. Under 10 s tenths (4.3), else m:ss.
+
+## S.A.C.K. 0.14.7 (2026-12-05)
+- Selection: no white frame (SackSelect alpha 0); a faint light veil over the item instead (Sel/V, SackSelectVeil
+  255,255,255,20).
+- "Fog" under the texts of found items: fog_t.dds (top, under the short name, darker to the right) and fog_b.dds
+  (bottom, under the count, only with _cv), 16 units high, depth 36.5 (over the picture, under the texts).
+
+## S.A.C.K. 0.14.8 (2026-12-05)
+- Outer border back, round the whole panel (header + grid, y -22 .. Gh+1), 1 unit, SackBorder 67,84,83 (#435453, user).
+- halo.dds: soft dark fog shadow 14 units round the panel (Halo, depth 29, SackHalo tints / fades it).
+
+## S.A.C.K. 0.14.9 (2026-12-05)
+- Border round the grid only again (user), 1 unit, SackBorder 72,72,70 (#484846, user).
+
+## S.A.C.K. 0.14.10 (2026-12-05)
+- Stripes: dark and light equally wide. PIL draws a line's width across it, but the period was set along a row
+  (sqrt 2 wider), so the dark stripes covered ~70%. soft_stripes now draws 4x and takes width = period/sqrt2/2.
+
+## S.A.C.K. 0.14.11 (2026-12-05)
+- Stripe colours from the user: light #312f2e, dark #272725 - cells (SackUnsearched 49,47,46, SackHatch
+  39,39,37,255) and unsearched.dds (drawn in them, no middle darkening). Same 8 + 8 stripes a cell.
+
+## S.A.C.K. 0.14.12 (2026-12-05)
+- Stripes 4 dark + 4 light a cell: the user picked A of four drawn densities (4/8/12/16). "8 dark and 8 light" meant
+  the bands counted together. hatch.dds period 16 of 64, unsearched.dds period 24 px.
+
+## S.A.C.K. 0.14.13 (2026-12-05)
+- unsearched.dds in the user's greys: light band 30, dark groove 14, blur 1.8 px (bands reach ~15 and ~29, midtone ~20 between), 2 px edge 6.
+  Cells unchanged (#312f2e / #272725).
+
+## S.A.C.K. 0.14.14 (2026-12-05)
+- Three stripe looks from the user: UNSEARCHED plate (12..16 / 26..34, done in 0.14.13); the cell being turned up -
+  _uf 2, SB + SX layers, SackScan 50,50,47 / SackScanHatch 33,33,31, hatch.dds (blur 1.0); cells of an item not
+  examined yet - _uf 1, SackUnsearched 84,84,78 / SackHatch 55,55,51, hatch_soft.dds (blur 1.6, frosted).
+
+## S.A.C.K. 0.14.15 - frosted glass, fake (2026-12-05)
+- No real backdrop blur in the HUD; the game now shows dimly through instead. SackPlate alpha 150, SackCell 180, stripe
+  bases SackUnsearched 99,99,91,180 (brighter to make up for the see-through) and SackScan 50,50,47,180; stripes stay
+  solid, so the grooves read solid and the light bands frosted. A cell's dark square B shows only under plain cells
+  (_uf 0), so layers do not stack opaque. Before the search Fill sets _uf 3 (no cell layer) under the plate, and
+  unsearched.dds has alpha 165 (light) .. 215 (grooves), edge 255.
+
+## S.A.C.K. 0.14.16 - S.P.E.R.M. style 2 (2026-12-05)
+- Item pictures darker (user: "add some shadow, dark a bit"): batch.shade_sperm - ambient 0.16, no albedo boost, AO
+  from the depth buffer (up to -50% in crevices), exposure to 0.8 only when off, blacks lifted 0.04; soft drop
+  shadow (2,3 px, blur 3, 55%). STYLE 1 = old. style_preview.py draws old | new.
+- Re-made: Items (971) and Local (2040). A picture older than _work/style2_since (_work/local/style2_since for
+  local.py) is made again; touch the file to re-make all after a style change.
+
+## S.A.C.K. 0.14.17 (2026-12-05)
+- Border 2 units (x/y -2, Gw+4 x Gh+4). The header strip and its light line start at -2 and are Gw+4 wide, the tab
+  starts at -2 (width _tw+2), so the title part ends where the border does (user: it was a little short). Header
+  parts 18 high (-21..-3, line at -3, border from -2): tab, slant, block, X 18x18 at _tw+104, time at _tw+128;
+  texts one unit up. TickMouse hit test -21..-3, X +102..+120.
+
+## S.A.C.K. 0.14.18 (2026-12-05)
+- The UNSEARCHED plate stays while the search turns things up (Fill: _us also while *SACKRv < count); the items not
+  examined yet show all at once when it is done. Its ring shows only while searching (_us x _qs) and turns with the
+  others (Tick sets Ui/filename). "Started" (*SACKSt) now decides E restarting and the SEARCH button (_sbv), not
+  _us - so E or SEARCH after X goes on instead of starting over.
+
+## S.A.C.K. 0.14.19 (2026-12-05)
+- UNSEARCHED ring 6.5 units up (y = Gh/2 - 12.5): on the 15:15 shot its middle sat ~10 px below the letters'.
+
+## S.P.E.R.M. 1.0 - the player tool (2026-12-05)
+- Static Prop & Equipment Render Module: local.py for players. Not a PyInstaller exe (antivirus false positives on
+  Nexus, user): tools/sperm/build.py packs the official embeddable Python 3.12.8 (signed python.exe) + numpy 2.5.5 +
+  Pillow 13.0.0 (win_amd64 wheels in tools/sperm/_dl, git-ignored) + app\ (the renderer's modules copied from
+  tools/item_icons and detail-icons/tools/weapon_icons, imports patched) + SPERM.bat + README.txt ->
+  tools/sperm/dist/SPERM-1.0.zip (30.9 MB). Plan (user): zip on GitHub Releases, Nexus page links to it.
+- sperm.py: finds MO2 (ModOrganizer.ini in its folder or above, %LOCALAPPDATA%\ModOrganizer\* instances; reads
+  gamePath, selected_profile, mod/profiles directories; Z:\ -> / under Wine) or the game (registry Installed Path +
+  %LOCALAPPDATA%\FalloutNV\plugins.txt), asks when more than one. Output: MO2 mods\"S.A.C.K. Local Icons", else
+  Data. All cores but one (multiprocessing), resumable, _sperm_cache.json keeps sizes + where each model came
+  from (a changed model is drawn again), --redo, _sperm_failed.txt.
+- Tested on Linux with the system Python against the user's MO2: 20 pictures identical to local.py's. NOT tested on
+  Windows / with the embeddable Python yet.

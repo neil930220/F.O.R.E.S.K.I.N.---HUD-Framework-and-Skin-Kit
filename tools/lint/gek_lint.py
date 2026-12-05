@@ -4,7 +4,7 @@ game start - an undeclared or twice declared variable, If / While / ForEach bloc
 characters or more, a ; inside a string, brackets that do not match on a line.
     python3 tools/lint/gek_lint.py core/NVSE/user_defined_functions/FORESKIN/DxFloat.gek ...
     python3 tools/lint/gek_lint.py            (every .gek under core/, eft/, shaft*/)"""
-import glob, re, sys
+import glob, os, re, sys
 
 DECL = re.compile(r'^\s*(Float|Int|Short|Long|Ref|String_Var|Array_Var)\s+(\w+)\s*$', re.I)
 VAR = re.compile(r'\b[fisar]HSF\w*\b')
@@ -27,9 +27,18 @@ def strip_comment(line):
     return ''.join(out), note
 
 
+SIZE_LIMIT = 21000
+# runs in game at 22.9 KB (its last loop sits early); split it when it grows
+SIZE_OK = {'Compass.gek': 23500}
+
 def lint(path):
     probs, decl, stack = [], {}, []
     lines = open(path, encoding='latin-1', newline='').read().split('\n')
+    # 0.12 / 0.13: Build.gek (26 KB) and Tick.gek (22.7 KB) hung the game - a loop jumped back to an earlier line and
+    # never ended - while the same code in smaller scripts ran. Keep every script under what is known to work.
+    size = sum(len(l.strip()) + 1 for l in lines if l.strip() and not l.strip().startswith(';'))
+    if size > SIZE_OK.get(os.path.basename(path), SIZE_LIMIT):
+        probs.append((1, 'script is %d bytes without comments and indents (limit %d: bigger ones hung the game)' % (size, SIZE_LIMIT)))
     for n, raw in enumerate(lines, 1):
         raw = raw.rstrip('\r')
         if len(raw) >= 500:
@@ -51,6 +60,11 @@ def lint(path):
             probs.append((n, 'square brackets do not match'))
         w = bare.strip().split()
         k = w[0].lower() if w else ''
+        if k == 'begin' and '{' in bare:
+            # xNVSE: a function's parameters must be declared above its Begin line
+            for prm in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', bare.split('{', 1)[1].split('}')[0]):
+                if prm.lower() not in decl:
+                    probs.append((n, 'parameter %s is not declared above Begin' % prm))
         if k in ('if', 'while', 'foreach', 'begin'):
             stack.append((k, n))
         elif k in ('elseif', 'else'):
@@ -78,7 +92,7 @@ def lint(path):
 def main():
     files = sys.argv[1:]
     if not files:
-        for d in ('core', 'eft', 'shaft', 'shaft_operator', 'shaft_vaultboy'):
+        for d in ('core', 'eft', 'shaft', 'shaft_operator', 'shaft_vaultboy', 'sack'):
             files += sorted(glob.glob(d + '/**/*.gek', recursive=True))
     bad = 0
     for f in files:

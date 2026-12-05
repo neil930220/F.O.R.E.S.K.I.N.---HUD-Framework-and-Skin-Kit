@@ -481,3 +481,26 @@ Overlay mode needs UIO (User Interface Organizer): it carries FORESKIN's channel
   needs, posture, sneak level ...) come from the game itself and work everywhere.
 Skin=None (FORESKIN.ini, or the editor's Skins page) is the same without another HUD mod: FORESKIN's HUD file with
 no skin - only the addons, and the game's prompts, messages and crosshair. For a HUD made of addons only.
+
+
+17. THE LIBRARY - SCRIPTS FOR ADDONS THAT DRAW THEMSELVES (1.3.0)
+-----------------------------------------------------------------
+Most addons are widgets (section 15). An addon that builds its own tiles with NVSE scripts (S.A.C.K., the loot
+grid, is one) can call these FORESKIN scripts (Data\NVSE\user_defined_functions\FORESKIN\, call them with
+CompileScript "FORESKIN\<name>.gek" and Call). They are there from 1.3.0 on: check that they compile before
+using them and tell the player to update FORESKIN when they do not.
+  LibItemIcon      { base form } -> picture path under textures\ (FORESKIN / MUX weapon icon by EditorID,
+                   else the Pip-Boy picture, else FORESKIN\Prompt\prompt_item.dds). LibItemIconAlt: without the
+                   Pip-Boy pictures.
+  LibItemCnd       { reference, base form } -> condition 0..1 of a weapon / armour (also an inventory
+                   reference), -1 when it has none.
+  LibPickupSound   { base form } plays the item's pick-up sound.
+  LibPlayWav       { "fx\mymod\x.wav" } plays a .wav under sound\ without a plugin file (a copy of a menu sound
+                   pointed at the file, made once per game session).
+  LibKeyGrab       { your tile path, array of DirectX keys, 1 / 0 } takes keys away from the game / gives them
+                   back (only keys nothing else had switched off). Your tile needs the traits _d0.._d<n-1>, _kd.
+  LibFollow        { your tile path, "SectionName", y offset } -> 1 when the widget is there. Declare an Icon in
+                   your addon.ini (Color=0,0,0,0: not seen; the editor picks Icons, not Rects), give your tile <x> / <y> copying me() _px / _py and call
+                   this every frame: your tile goes where the Rect is, so the editor moves it.
+  LibPalXml        { "ColourName", "FORESKIN/Addons/<You>/addon", "R,G,B,A" } -> "<red>..<alpha>" for your XML:
+                   the skin's [Palette] first, then your addon's, else the default.

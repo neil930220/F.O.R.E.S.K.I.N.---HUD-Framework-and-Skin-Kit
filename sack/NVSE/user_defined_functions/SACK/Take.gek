@@ -1,0 +1,150 @@
+Int iHSFMode
+Ref rHSFC
+Ref rHSFB
+Ref rHSFFn
+Ref rHSFIRFn
+Ref rHSFP
+Float fHSFSel
+Float fHSFCnt
+Float fHSFSt
+Float fHSFLog
+Float fHSFRv
+Float fHSFSo
+Float fHSFHp
+Float fHSFDp
+Int iHSFI
+Int iHSFEnd
+Int iHSFN
+Int iHSFStk
+Int iHSFClr
+Int iHSFTook
+Int iHSFGone
+Int iHSFWas
+Int iHSFHas
+Int iHSFDone
+Int iHSFIROk
+Ref rHSFW
+
+Begin Function { iHSFMode }
+
+	; S.A.C.K.: move things from the container to the player. Mode 0 = the selected stack, 1 = every found stack,
+	; 2 = one of the selected stack, 3 = half of it (rounded up). Only what the search has found (*SACKFd) can be
+	; taken.
+	; JIP RemoveItemTarget moves the things as they are (condition, mods, ownership). From an owned container the
+	; ownership stays on them and the game is told about the theft (Steal.gek), otherwise ownership is cleared. A whole
+	; stack whose base form is in the list more than once goes by its inventory reference instead (TakeIR.gek), so the
+	; one that was picked is the one that moves. A weapon the body dropped when it died (*SACKWr, Fill.gek) lies on
+	; the ground: the player picks it up the game's own way (Activate), with its condition and mods.
+	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
+	If Eval IsFormValid rHSFC
+	Else
+		Return
+	EndIf
+	Let rHSFP := PlayerRef
+	If Eval (rHSFC == rHSFP)
+		Return
+	EndIf
+	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+	If fHSFCnt < 1
+		Return
+	EndIf
+	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+	Let fHSFSt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_st"
+	Let fHSFLog := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
+	Let iHSFClr := 1
+	If fHSFSt == 1
+		Let iHSFClr := 0
+	EndIf
+	Let iHSFI := fHSFSel
+	Let iHSFEnd := fHSFSel + 1
+	If iHSFMode == 1
+		Let iHSFI := 0
+		Let iHSFEnd := fHSFCnt
+	Else
+		Let fHSFRv := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFI
+		If fHSFRv != 1
+			Return
+		EndIf
+	EndIf
+	If iHSFI >= iHSFEnd
+		Return
+	EndIf
+	Let iHSFTook := 0
+	Let iHSFGone := 0
+	Let rHSFFn := CompileScript "FORESKIN\LibPickupSound.gek"
+	Let iHSFIROk := 0
+	Let rHSFIRFn := CompileScript "SACK\TakeIR.gek"
+	If Eval IsFormValid rHSFIRFn
+		Let iHSFIROk := 1
+	EndIf
+	While iHSFI < iHSFEnd
+		Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
+		Let fHSFRv := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFI
+		If fHSFRv != 1
+			Let rHSFB := rHSFP
+		EndIf
+		If Eval (rHSFB != rHSFP) && (IsFormValid rHSFB)
+			Let iHSFStk := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFI
+			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFI
+			Let fHSFDp := PlayerRef.AuxVarGetFlt "*SACKDp" iHSFI
+			Let iHSFN := iHSFStk
+			If iHSFMode == 2
+				Let iHSFN := 1
+			ElseIf iHSFMode == 3
+				Let iHSFN := Floor ((iHSFStk + 1) / 2)
+			EndIf
+			If iHSFN > 0
+				Let iHSFWas := PlayerRef.GetItemCount rHSFB
+				Let iHSFDone := 0
+				Let rHSFW := PlayerRef.AuxVarGetRef "*SACKWr" iHSFI
+				If Eval (rHSFW != rHSFP) && (IsFormValid rHSFW)
+					Let iHSFN := iHSFStk
+					rHSFW.Activate PlayerRef 1
+					Let iHSFDone := 2
+				ElseIf fHSFDp == 1 && iHSFN == iHSFStk && iHSFIROk == 1
+					Let iHSFDone := Call rHSFIRFn rHSFC rHSFB iHSFStk fHSFHp
+				EndIf
+				If iHSFDone == 0
+					rHSFC.RemoveItemTarget rHSFB PlayerRef iHSFN iHSFClr
+				EndIf
+				Let iHSFHas := PlayerRef.GetItemCount rHSFB
+				If iHSFTook == 0
+					If Eval IsFormValid rHSFFn
+						Call rHSFFn rHSFB
+					EndIf
+				EndIf
+				Let iHSFTook += 1
+				If iHSFN == iHSFStk
+					Let iHSFGone += 1
+				EndIf
+				If fHSFLog == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: took %g of %g x %n (mode %g, stealing %g, by its own stack %g) - the player had %g, has %g now" iHSFN iHSFStk rHSFB iHSFMode fHSFSt iHSFDone iHSFWas iHSFHas
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	If iHSFTook > 0
+		If iHSFGone > 0
+			Let fHSFRv := rHSFC.AuxVarGetFlt "*SACKRv"
+			Let fHSFRv -= iHSFGone
+			If fHSFRv < 0
+				Let fHSFRv := 0
+			EndIf
+			rHSFC.AuxVarSetFlt "*SACKRv" fHSFRv
+		EndIf
+		If fHSFSt == 1
+			Let rHSFFn := CompileScript "SACK\Steal.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn rHSFC
+				If fHSFLog == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: theft from %n reported to the game" rHSFC
+				EndIf
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Steal.gek did not compile - the theft was NOT reported"
+			EndIf
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
+	EndIf
+
+End

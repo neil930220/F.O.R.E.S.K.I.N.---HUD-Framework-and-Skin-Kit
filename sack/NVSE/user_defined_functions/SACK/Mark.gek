@@ -1,0 +1,68 @@
+Begin Function {}
+
+	; S.A.C.K.: put the search mark on the item being searched (place _qi in the list), when it is on the page shown.
+	Float fHSFRv
+	Float fHSFCnt
+	Float fHSFSel
+	Float fHSFCols
+	Float fHSFRows
+	Float fHSFCs
+	Float fHSFX
+	Float fHSFY
+	Int iHSFPer
+	Int iHSFK
+	Int iHSFRow
+	Int iHSFCol
+	Int iHSFOn
+	Int iHSFOld
+
+	Let iHSFOn := 0
+	; the cell marked before (_qk) loses its mark (_sq: its picture is hidden while the ring is on it)
+	Let iHSFOld := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qk"
+	If iHSFOld >= 0
+		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFOld + "/_sq") 0
+	EndIf
+	Let iHSFOld := 0 - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qk" iHSFOld
+	; the item being searched: _qi (-1 none), not found yet
+	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
+	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
+	Let fHSFX := 1
+	If fHSFRv >= 0 && fHSFRv < fHSFCnt
+		Let iHSFK := fHSFRv
+		Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFK
+	EndIf
+	If fHSFX == 0
+		Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+		Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+		Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+		Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+		Let iHSFPer := fHSFCols * fHSFRows
+		If iHSFPer > 0
+			Let iHSFK := fHSFSel
+			Let iHSFRow := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFK
+			Let iHSFK := fHSFRv
+			Let iHSFCol := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFK
+			If iHSFRow == iHSFCol
+				Let iHSFCol := PlayerRef.AuxVarGetFlt "*SACKX" iHSFK
+				Let iHSFRow := PlayerRef.AuxVarGetFlt "*SACKY" iHSFK
+				Let fHSFX := iHSFCol * fHSFCs
+				Let fHSFY := iHSFRow * fHSFCs
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qx" fHSFX
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qy" fHSFY
+				Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKW" iHSFK
+				Let fHSFX := fHSFX * fHSFCs - 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qw" fHSFX
+				Let fHSFY := PlayerRef.AuxVarGetFlt "*SACKH" iHSFK
+				Let fHSFY := fHSFY * fHSFCs - 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qh" fHSFY
+				Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFK
+				Let iHSFOn := 1
+				SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/_sq") 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qk" iHSFK
+			EndIf
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qv" iHSFOn
+
+End

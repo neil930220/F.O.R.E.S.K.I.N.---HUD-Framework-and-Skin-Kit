@@ -11,7 +11,7 @@ FORESKIN-<v>.zip is a FOMOD installer (MO2 / Vortex ask one question):
              no skin, only the addons on top of that HUD. In the repo the file stays in core/ (dev mod = full).
 
 The zip roots are the contents of core/, eft/, ttw/ and the addon folders (what MO2 installs as a mod).
-Addons (shaft/, shaft_operator/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
+Addons (shaft/, shaft_operator/, shaft_vaultboy/, sack/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
 e.g. FORESKIN-SHAFT-1.0.zip, FORESKIN-SHAFT-Operator-1.0.zip.
 """
 import os, sys, zipfile
@@ -105,7 +105,7 @@ pack_fomod(os.path.join(ROOT, 'core'), os.path.join(REL, 'FORESKIN-%s.zip' % v),
 pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % v))
 pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
 # an addon has its own page and its own version ([Addon] Version= in its addon.ini)
-for mod in ('shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth', 'shaft_vaultboy_smooth', 'shaft_smooth', 'shaft_smooth_clear'):
+for mod in ('shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth', 'shaft_vaultboy_smooth', 'shaft_smooth', 'shaft_smooth_clear', 'sack'):
     base = os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Addons')
     for name in sorted(os.listdir(base)):
         ini = os.path.join(base, name, 'addon.ini')

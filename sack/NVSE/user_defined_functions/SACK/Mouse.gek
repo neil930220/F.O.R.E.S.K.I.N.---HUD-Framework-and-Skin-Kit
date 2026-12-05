@@ -1,0 +1,50 @@
+Int iHSFOn
+Int iHSFC
+Int iHSFD
+Int iHSFN
+Int iHSFI
+Float fHSFV
+
+Begin Function { iHSFOn }
+
+	; S.A.C.K. mouse mode: 1 = the HUD cursor on (JIP ToggleHUDCursor) and the player frozen like in FORESKIN's editor -
+	; the game controls 0..27 (not 25 / 26 quicksave / quickload) that nothing else had switched off, remembered in
+	; the player's temporary AuxVar *SACKCtl; the world goes on. 0 = cursor off, those controls back.
+	If iHSFOn == 1
+		ToggleHUDCursor 1
+		Let iHSFD := ToggleHUDCursor
+		If iHSFD != 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the HUD cursor could not be switched on - no mouse mode"
+			Return
+		EndIf
+		PlayerRef.AuxVarErase "*SACKCtl"
+		Let iHSFN := 0
+		Let iHSFC := 0
+		While iHSFC < 28
+			If iHSFC != 25 && iHSFC != 26
+				Let iHSFD := IsControlDisabled iHSFC
+				If iHSFD == 0
+					DisableControl iHSFC
+					PlayerRef.AuxVarSetFlt "*SACKCtl" iHSFC iHSFN
+					Let iHSFN += 1
+				EndIf
+			EndIf
+			Let iHSFC += 1
+		Loop
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm" 1
+		Let fHSFV := IsKeyPressed 256 2
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp" fHSFV
+	Else
+		ToggleHUDCursor 0
+		Let iHSFN := PlayerRef.AuxVarSize "*SACKCtl"
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let iHSFC := PlayerRef.AuxVarGetFlt "*SACKCtl" iHSFI
+			EnableControl iHSFC
+			Let iHSFI += 1
+		Loop
+		PlayerRef.AuxVarErase "*SACKCtl"
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm" 0
+	EndIf
+
+End

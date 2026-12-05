@@ -1,0 +1,11 @@
+; S.A.C.K. (Search & Asset Container Kit) - the loot grid for F.O.R.E.S.K.I.N. Runs every time a save is loaded or a
+; new game starts, a few seconds after FORESKIN itself (ln_FORESKIN.txt starts that after 2 s).
+Ref rHSFSackBoot
+
+rHSFSackBoot = CompileScript "SACK\Boot.gek"
+If Eval IsFormValid rHSFSackBoot
+	PlayerRef.AuxVarSetFlt "*SACKTry" 0
+	CallAfterSeconds 5 rHSFSackBoot
+Else
+	PrintC "[S.A.C.K.] could not compile Boot.gek - see nvse.log"
+EndIf

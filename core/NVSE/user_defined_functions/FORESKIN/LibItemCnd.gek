@@ -1,0 +1,23 @@
+Ref rHSFR
+Ref rHSFB
+Float fHSFMax
+Float fHSFCur
+
+Begin Function { rHSFR, rHSFB }
+
+	; FORESKIN library: the condition of a weapon / armour (a reference, also an inventory reference, and its base) as 0..1, -1 when the thing has none.
+	Let fHSFCur := 0 - 1
+	Let fHSFMax := GetHealth rHSFB
+	If fHSFMax > 0
+		Let fHSFCur := rHSFR.GetCurrentHealth
+		Let fHSFCur := fHSFCur / fHSFMax
+		If fHSFCur > 1
+			Let fHSFCur := 1
+		EndIf
+		If fHSFCur < 0
+			Let fHSFCur := 0
+		EndIf
+	EndIf
+	SetFunctionValue fHSFCur
+
+End

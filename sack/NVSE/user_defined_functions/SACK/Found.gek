@@ -1,0 +1,6 @@
+Begin Function {}
+
+	; S.A.C.K.: the sound of one more item found (the game's menu tick).
+	PlaySound UIMenuFocus
+
+End

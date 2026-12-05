@@ -6,3 +6,6 @@ __pycache__/
 *.bak
 *.orig
 tools/weapon_icons/_work/
+tools/item_icons/_work/
+tools/sperm/_dl/
+tools/sperm/dist/

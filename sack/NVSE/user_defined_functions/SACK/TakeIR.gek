@@ -1,0 +1,56 @@
+Ref rHSFC
+Ref rHSFB
+Int iHSFCnt
+Float fHSFHp
+Ref rHSFR
+Ref rHSFQ
+Array_Var aHSFIt
+Int iHSFLen
+Int iHSFI
+Int iHSFN
+Int iHSFDone
+Float fHSFMax
+Float fHSFCur
+
+Begin Function { rHSFC, rHSFB, iHSFCnt, fHSFHp }
+
+	; S.A.C.K.: move one whole stack of a base form that is in the container more than once (the same weapon in two
+	; conditions) to the player - the stack with this count and this condition, by its inventory reference
+	; (RemoveMeIR). Returns 1 when it was found and moved, else 0 (Take.gek then moves by base form).
+	Let iHSFDone := 0
+	Let fHSFMax := GetHealth rHSFB
+	Let aHSFIt := rHSFC.GetAllItemRefs 0 1 0 0
+	Let iHSFLen := Ar_Size aHSFIt
+	If iHSFLen > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFLen
+			Let rHSFR := aHSFIt[iHSFI]
+			If rHSFR
+				Let rHSFQ := rHSFR.GetBaseObject
+				If Eval (rHSFQ == rHSFB)
+					Let iHSFN := rHSFR.GetRefCount
+					If iHSFN == iHSFCnt
+						Let fHSFCur := 0 - 1
+						If fHSFMax > 0
+							Let fHSFCur := rHSFR.GetCurrentHealth
+							Let fHSFCur := fHSFCur / fHSFMax
+							If fHSFCur > 1
+								Let fHSFCur := 1
+							EndIf
+						EndIf
+						Let fHSFCur := fHSFCur - fHSFHp
+						Let fHSFCur := fHSFCur * fHSFCur
+						If fHSFCur < 0.000025
+							rHSFR.RemoveMeIR PlayerRef
+							Let iHSFDone := 1
+							Let iHSFI := iHSFLen
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	SetFunctionValue iHSFDone
+
+End

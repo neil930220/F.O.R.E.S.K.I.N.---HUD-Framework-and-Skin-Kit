@@ -276,6 +276,58 @@ set is 18 values now, 396 total); editor sample "C" ([Locked - ...], on for lock
 key only / have key) -> SysPvSteal / Heavy / Empty / Lock, DxTarget preview applies them.
 
 ## Loot menu (idea 2026-12-01, not started) - user likes the EFT grid mode
+**2026-12-04: named S.A.C.K. (Search & Asset Container Kit), branch `chat/sack` (worktree FORESKIN-wt/sack).
+Feasibility checked (NOTES "2026-12-04 (chat/sack)"): feasible, nothing built yet. Waiting for the user's choices:
+input (keys / wheel first, or mouse cursor), cells (all 1x1 first, or Tarkov sizes from the start).
+Proposed order: 0 probes in game (RemoveItemTarget + OnAdd / quest items / worn gear on a body, SendStealingAlarm)
+-> 1 small version (grid of 1x1 cells, keys + wheel, take / take all / open the game's menu, pictures we have)
+-> 2 pictures for all items + sizes -> 3 searching -> 4 cursor / drag (DLL).**
+**2026-12-04 19:5x: the user chose keys + wheel and 1x1 cells. Prototype 0.1 built (`sack/`, dev mod
+`FORESKIN - SACK (dev)`, NOTES "S.A.C.K. prototype 0.1"), deployed, NOT RUN. To check in game (JLM off in JAM's
+settings, the dev mod enabled in MO2, game restarted):**
+1. FORESKIN.log: "sack: building the grid", "sack: grid built - 24 cells", "==== S.A.C.K. prototype 0.1 active", no
+   "did not compile"; nvse.log clean.
+2. Look at an unlocked container / a dead body: the grid shows right of the crosshair, the game's prompt is gone,
+   title = its name, items with pictures and counts, "EMPTY" for an empty one. Log: "sack: open ...", "sack: fill ...".
+3. Wheel and arrow keys move the frame; name / WG / VAL under the grid follow. Does the wheel still zoom the camera?
+4. E takes the selected stack (sound, log "sack: took ... had a, has b"), R everything, F opens the game's menu;
+   after closing that menu the grid is back. Look away: grid gone, E works on everything else again.
+5. An owned container (red title): take something unseen and seen - karma / the owner's reaction as in the game?
+6. A body in armour: take the armour - does the body change? A container with more than 24 kinds: pages ("1 / 2").
+7. Locked / scripted containers and living people: the game's own prompt, S.A.C.K. stays away.
+**2026-12-04 19:47 FIRST RUN OK (user: "work pretty well"; NOTES "FIRST RUN OK"): 1, 2, 4 (take; not R / F by the
+log) seen working, all scripts compile, Pip-Boy pictures for every item. Still open: 3 (wheel zoom - ask), the open
+key, 5 (theft), 6 (did the body change; pages), a weapon in a container (wide icon), 7.**
+**19:52 user: 3 OK (no camera zoom), 6 body changes OK (naked). Still open: the open key, theft, pages, a weapon in a container, 7.**
+**19:53 user: theft, open key, pages, weapon icons tested too (the log agrees) - the prototype list is done.
+Searching built as 0.2 (NOTES "searching built"), deployed, NOT RUN - needs a game restart. To check: a container
+opens as "?" cells, one item appears every 0.8 s with a bar on the cell being searched; E on a "?" does nothing,
+R takes only what is found; look away and back: found items stay found, the search goes on; Search=0 in SACK.ini
+shows everything at once; pages beyond the first get searched too (the mark is only on the page shown).**
+**20:01 user: searching 0.2 TESTED OK ("ok, it work"). Not merged into main (nothing of main is touched; sack/ is new).
+Next candidates: search time by size / value / skill + sound; part of a stack, one cell per condition; pictures for
+all items + sizes (waits for chat/detail-icons); skin.ini styling + editor drag (as a real FORESKIN addon).**
+**20:0x user chose the take details. Built as 0.3, deployed, NOT RUN (needs a game restart): [SACK] Stacks=1 - one cell
+per stack (GetAllItemRefs), condition bar on weapons / armour (red under 30 percent), "CND n / 100" under the grid;
+Shift + take = one, Ctrl + take = half; a whole stack of a base form that is in the list twice goes by RemoveMeIR
+(TakeIR.gek). To check: the same gun in two conditions = two cells and E takes the picked one (log "by its own stack
+1"); Shift / Ctrl + E on ammo (counts in the log); bars and CND right; worn armour on a body when the body also
+carries a second one (RemoveMeIR path: does the body change?); searching still right after a partial take.
+If anything in the list goes wrong: Stacks=0 is the old way.**
+**20:22 / 20:34 user: 0.3 OK (two 9mm Pistols = two cells, Shift + take; condition 0 on clothes off bodies is real).
+Ctrl + take (half) not pressed yet.
+20:37 user sent EFT search screenshots ("the style") -> 0.4 built, deployed, NOT RUN (game restart): hatched cells with
+black shapes, "???" / "?/?", short name on found items, header "SEARCHING m:ss" + turning ring, page under the grid.
+To check: the look against EFT; does the ring turn (and around its middle); names cut at 10 letters readable; the
+plain dark cells on the hatching (no shape since 0.6.1, user asked) visible enough; timer counts; all gone when everything is found.**
+**20:47 user asked for the search details -> 0.5 built, deployed, NOT RUN (same restart as 0.4): time by weight and value,
+Perception + Lockpick (containers) / Survival (bodies), a tick per found item; SACK.ini SearchBySize / SearchByValue /
+SearchSkill / SearchSound. To check: "search factor" and "searching item n - t ms" in the log look sensible, heavy
+things quick and caps / valuables slow, the tick plays and is not annoying, overall pace.**
+**20:54 user gave a rummaging mp3 -> 0.6 built, deployed, NOT RUN: three 1 s wav pieces played while searching
+(SearchRummage=1; the found tick SearchSound now 0). To check: is it heard at all (log "sack: rummaging sounds made",
+nvse.log errors from Rum.gek), loudness, the joins between pieces, the up to 1 s that plays on after the search.**
+**21:00 user: 0.4 / 0.5 / 0.6 TESTED OK ("ok, it work", his loot sound plays). Not said: ring turning, pace, look vs EFT.**
 Goal: FORESKIN's own loot menu for containers / bodies, styled by the skin, with an **EFT-style grid** (items as
 tiles in a backpack grid, like Escape from Tarkov) as the look the user wants first; a list mode for other skins.
 - Per item: picture (weapon silhouettes we ship; Pip-Boy category art or our own for the rest), count, condition bar.

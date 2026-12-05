@@ -1,0 +1,696 @@
+Begin Function {}
+
+	; S.A.C.K.: read what is in the container (AuxVar *SACKRef on the player), sort it (big items first), lay it out
+	; on pages of the grid (each item takes the first free place it fits, top left first; one that does not fit any
+	; more starts the next page) and fill the page the selection is on. The list is kept in temporary AuxVar arrays
+	; on the player (index = place in the list over all pages), its length in _cnt.
+	; Picture and size: items.ini [Icon] EditorID=<picture>,<across>,<down> (tools/item_icons), else the item's
+	; Pip-Boy picture in one cell. Left out: things with no name (tokens).
+	Ref rHSFC
+	Ref rHSFB
+	Ref rHSFPicFn
+	Ref rHSFSelFn
+	Float fHSFRv
+	Float fHSFSk
+	Float fHSFHp
+	Ref rHSFR
+	Ref rHSFCndFn
+	Array_Var aHSFWp
+	Int iHSFStk
+	Int iHSFCndOk
+	Int iHSFA
+	Array_Var aHSFIt
+	Int iHSFN
+	Int iHSFI
+	Int iHSFK
+	Int iHSFPer
+	Int iHSFPg
+	Int iHSFPgs
+	Int iHSFIdx
+	Int iHSFCnt
+	Int iHSFLen
+	Int iHSFWide
+	Int iHSFPicOk
+	Int iHSFTy
+	Ref rHSFP
+	Float fHSFSel
+	Float fHSFCols
+	Float fHSFRows
+	Float fHSFLog
+	String_Var sHSFNm
+	String_Var sHSFPic
+	String_Var sHSFCell
+	String_Var sHSFV
+	String_Var sHSFDir
+	Array_Var aHSFCb
+	Array_Var aHSFCc
+	Array_Var aHSFCh
+	Array_Var aHSFCw
+	Array_Var aHSFWr
+	Array_Var aHSFDr
+	Ref rHSFW
+	Array_Var aHSFB
+	Array_Var aHSFCn
+	Array_Var aHSFHp
+	Array_Var aHSFPic
+	Array_Var aHSFW
+	Array_Var aHSFH
+	Array_Var aHSFIx
+	Array_Var aHSFOrd
+	Array_Var aHSFOcc
+	Array_Var aHSFP
+	Int iHSFW
+	Int iHSFH
+	Int iHSFX
+	Int iHSFY
+	Int iHSFR
+	Int iHSFC
+	Int iHSFFit
+	Int iHSFFree
+	Int iHSFOn
+	Int iHSFAr
+	Int iHSFJ
+	Int iHSFT
+	Int iHSFUs
+	Int iHSFRn
+	Int iHSFInc
+	Int iHSFFn
+	Float fHSFSo
+	Float fHSFCs
+	Float fHSFIn
+	Float fHSFV
+
+	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
+	If Eval IsFormValid rHSFC
+	Else
+		Return
+	EndIf
+	Let rHSFP := PlayerRef
+	If Eval (rHSFC == rHSFP)
+		Return
+	EndIf
+	Let fHSFLog := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
+	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+	Let iHSFPer := fHSFCols * fHSFRows
+	If iHSFPer < 1
+		Return
+	EndIf
+
+	; ---- the list. Stacks=1: one entry per stack as the game keeps them (JIP GetAllItemRefs - a weapon or armour in
+	; another condition is its own stack), else one per kind (GetAllItems). Per entry, as temporary AuxVar arrays on
+	; the player: *SACKIt base form, *SACKCn how many, *SACKHp condition 0..1 (-1 = has none), *SACKDp 1 = the same base
+	; form is in the list more than once (Take.gek then has to move that very stack), *SACKWr the world reference of a
+	; weapon the body dropped (else the player: it is in the inventory); its place: *SACKPg page,
+	; *SACKX / *SACKY first cell, *SACKW / *SACKH cells across / down, *SACKK its tile C<k> on its page.
+	PlayerRef.AuxVarErase "*SACKIt"
+	PlayerRef.AuxVarErase "*SACKCn"
+	PlayerRef.AuxVarErase "*SACKHp"
+	PlayerRef.AuxVarErase "*SACKDp"
+	PlayerRef.AuxVarErase "*SACKPg"
+	PlayerRef.AuxVarErase "*SACKX"
+	PlayerRef.AuxVarErase "*SACKY"
+	PlayerRef.AuxVarErase "*SACKW"
+	PlayerRef.AuxVarErase "*SACKH"
+	PlayerRef.AuxVarErase "*SACKK"
+	PlayerRef.AuxVarErase "*SACKWr"
+	Let iHSFN := 0
+	Let iHSFCnt := rHSFC.GetNumItems
+	Let fHSFSk := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk"
+	Let iHSFCndOk := 0
+	rHSFCndFn = CompileScript "FORESKIN\LibItemCnd.gek"
+	If Eval IsFormValid rHSFCndFn
+		Let iHSFCndOk := 1
+	EndIf
+	Let iHSFPicOk := 1
+	rHSFPicFn = CompileScript "FORESKIN\LibItemIcon.gek"
+	If Eval IsFormValid rHSFPicFn
+	Else
+		rHSFPicFn = CompileScript "FORESKIN\LibItemIconAlt.gek"
+		If Eval IsFormValid rHSFPicFn
+		Else
+			Let iHSFPicOk := 0
+		EndIf
+	EndIf
+	Let aHSFB := Ar_Construct "array"
+	Let aHSFCn := Ar_Construct "array"
+	Let aHSFHp := Ar_Construct "array"
+	Let aHSFPic := Ar_Construct "array"
+	Let aHSFW := Ar_Construct "array"
+	Let aHSFH := Ar_Construct "array"
+	Let aHSFIx := Ar_Construct "array"
+	; candidates: the inventory (stacks or kinds), then - for a body - the weapons it dropped when it died (JIP
+	; GetDroppedRefs: world references lying near it; the game's own loot menu does not show them, GetAllItemRefs
+	; cannot see them either). aHSFWr: the world reference of a dropped one, else the player (= in the inventory).
+	Let aHSFCb := Ar_Construct "array"
+	Let aHSFCc := Ar_Construct "array"
+	Let aHSFCh := Ar_Construct "array"
+	Let aHSFCw := Ar_Construct "array"
+	Let aHSFWr := Ar_Construct "array"
+	If iHSFCnt > 0
+		If fHSFSk == 1
+			Let aHSFIt := rHSFC.GetAllItemRefs 0 1 0 0
+		Else
+			Let aHSFIt := rHSFC.GetAllItems 0 1 0 0
+		EndIf
+		Let iHSFLen := Ar_Size aHSFIt
+		Let iHSFI := 0
+		While iHSFI < iHSFLen
+			Let rHSFR := aHSFIt[iHSFI]
+			Let rHSFB := rHSFR
+			If rHSFR
+				If fHSFSk == 1
+					Let rHSFB := rHSFR.GetBaseObject
+				EndIf
+				If Eval IsFormValid rHSFB
+					Let fHSFHp := 0 - 1
+					If fHSFSk == 1
+						Let iHSFStk := rHSFR.GetRefCount
+						Let iHSFTy := GetType rHSFB
+						If iHSFTy == 40 || iHSFTy == 24
+							If iHSFCndOk == 1
+								Let fHSFHp := Call rHSFCndFn rHSFR rHSFB
+							EndIf
+						EndIf
+					Else
+						Let iHSFStk := rHSFC.GetItemCount rHSFB
+					EndIf
+					Ar_Append aHSFCb rHSFB
+					Ar_Append aHSFCc iHSFStk
+					Ar_Append aHSFCh fHSFHp
+					Ar_Append aHSFWr rHSFP
+				EndIf
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	Let rHSFR := rHSFC.GetBaseObject
+	Let iHSFTy := GetType rHSFR
+	If iHSFTy == 42 || iHSFTy == 43
+		Let aHSFDr := rHSFC.GetDroppedRefs
+		Let iHSFLen := Ar_Size aHSFDr
+		Let iHSFI := 0
+		While iHSFI < iHSFLen
+			Let rHSFW := aHSFDr[iHSFI]
+			Let iHSFOn := 0
+			If Eval IsFormValid rHSFW
+				If Eval (rHSFW.GetDisabled) == 0
+					If Eval (rHSFW.GetDistance rHSFC) < 500
+						Let iHSFOn := 1
+					EndIf
+				EndIf
+			EndIf
+			If iHSFOn == 1
+				Let rHSFB := rHSFW.GetBaseObject
+				If Eval IsFormValid rHSFB
+					Let iHSFStk := rHSFW.GetRefCount
+					If iHSFStk < 1
+						Let iHSFStk := 1
+					EndIf
+					Let fHSFHp := 0 - 1
+					If iHSFCndOk == 1
+						Let fHSFHp := Call rHSFCndFn rHSFW rHSFB
+					EndIf
+					Ar_Append aHSFCb rHSFB
+					Ar_Append aHSFCc iHSFStk
+					Ar_Append aHSFCh fHSFHp
+					Ar_Append aHSFWr rHSFW
+				EndIf
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	; each candidate with a name: its picture and size
+	Let iHSFLen := Ar_Size aHSFCb
+	Let iHSFI := 0
+	While iHSFI < iHSFLen
+		Let rHSFB := aHSFCb[iHSFI]
+		Let sHSFNm := Sv_Construct "%n" rHSFB
+		If Eval (Sv_Length sHSFNm) > 0
+			Let iHSFStk := aHSFCc[iHSFI]
+			Let fHSFHp := aHSFCh[iHSFI]
+			Let rHSFW := aHSFWr[iHSFI]
+			; picture and size: made for this load order (items_local.ini, pictures in Local\ - tools/item_icons/
+			; local.py), else shipped (items.ini, Items\), else the Pip-Boy picture in one cell
+			Let iHSFW := 1
+			Let iHSFH := 1
+			Let iHSFOn := 0
+			Let sHSFV := ""
+			Let sHSFDir := "Local"
+			Let sHSFNm := GetEditorID rHSFB
+			If Eval (Sv_Length sHSFNm) > 0
+				Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+					Let sHSFDir := "Items"
+				EndIf
+			EndIf
+			If Eval (Sv_Length sHSFV) > 4
+				Let aHSFP := Sv_Split (sHSFV) ","
+				If Eval (Ar_Size aHSFP) == 3
+					Let sHSFPic := "FORESKIN\Addons\SACK\" + sHSFDir + "\" + aHSFP[0] + ".dds"
+					Let iHSFW := ToNumber (aHSFP[1])
+					Let iHSFH := ToNumber (aHSFP[2])
+					Let iHSFOn := 1
+				EndIf
+			EndIf
+			If iHSFOn == 0
+				Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
+				If iHSFPicOk == 1
+					Let sHSFPic := Call rHSFPicFn rHSFB
+				EndIf
+			EndIf
+			If iHSFW > fHSFCols
+				Let iHSFW := fHSFCols
+			EndIf
+			If iHSFH > fHSFRows
+				Let iHSFH := fHSFRows
+			EndIf
+			If iHSFW < 1
+				Let iHSFW := 1
+			EndIf
+			If iHSFH < 1
+				Let iHSFH := 1
+			EndIf
+			Ar_Append aHSFB rHSFB
+			Ar_Append aHSFCn iHSFStk
+			Ar_Append aHSFHp fHSFHp
+			Ar_Append aHSFPic sHSFPic
+			Ar_Append aHSFW iHSFW
+			Ar_Append aHSFH iHSFH
+			Ar_Append aHSFIx iHSFOn
+			Ar_Append aHSFCw rHSFW
+			Let iHSFN += 1
+		EndIf
+		Let iHSFI += 1
+	Loop
+	; sorted: the biggest first (cells across x down, 20 .. 1), the game's order among the same size - always the same
+	; order for the same contents (a stable layout)
+	Let aHSFOrd := Ar_Construct "array"
+	Let iHSFAr := 20
+	While iHSFAr > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let iHSFW := aHSFW[iHSFI]
+			Let iHSFH := aHSFH[iHSFI]
+			If iHSFW * iHSFH == iHSFAr
+				Ar_Append aHSFOrd iHSFI
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let iHSFAr -= 1
+	Loop
+	; laid out: pages of Cols x Rows, each item at the first free place (rows top down, cells left to right)
+	Let iHSFPer := fHSFCols * fHSFRows
+	Let aHSFOcc := Ar_Construct "array"
+	Let iHSFI := 0
+	While iHSFI < iHSFPer
+		Ar_Append aHSFOcc 0
+		Let iHSFI += 1
+	Loop
+	Let iHSFPg := 0
+	Let iHSFK := 0
+	Let iHSFJ := 0
+	While iHSFJ < iHSFN
+		Let iHSFI := aHSFOrd[iHSFJ]
+		Let iHSFW := aHSFW[iHSFI]
+		Let iHSFH := aHSFH[iHSFI]
+		Let iHSFFit := 0
+		While iHSFFit < 2
+			Let iHSFOn := 0
+			Let iHSFY := 0
+			While iHSFY <= fHSFRows - iHSFH && iHSFOn == 0
+				Let iHSFX := 0
+				While iHSFX <= fHSFCols - iHSFW && iHSFOn == 0
+					Let iHSFFree := 1
+					Let iHSFR := iHSFY
+					While iHSFR < iHSFY + iHSFH && iHSFFree == 1
+						Let iHSFC := iHSFX
+						While iHSFC < iHSFX + iHSFW && iHSFFree == 1
+							Let iHSFT := aHSFOcc[iHSFR * fHSFCols + iHSFC]
+							If iHSFT != 0
+								Let iHSFFree := 0
+							EndIf
+							Let iHSFC += 1
+						Loop
+						Let iHSFR += 1
+					Loop
+					If iHSFFree == 1
+						Let iHSFOn := 1
+					Else
+						Let iHSFX += 1
+					EndIf
+				Loop
+				If iHSFOn == 0
+					Let iHSFY += 1
+				EndIf
+			Loop
+			If iHSFOn == 1
+				Let iHSFFit := 2
+			Else
+				; no room left on this page: the next one, empty
+				Let iHSFPg += 1
+				Let iHSFK := 0
+				Let iHSFR := 0
+				While iHSFR < iHSFPer
+					Let aHSFOcc[iHSFR] := 0
+					Let iHSFR += 1
+				Loop
+				Let iHSFFit += 1
+			EndIf
+		Loop
+		If iHSFOn == 0
+			Let iHSFX := 0
+			Let iHSFY := 0
+		EndIf
+		Let iHSFR := iHSFY
+		While iHSFR < iHSFY + iHSFH
+			Let iHSFC := iHSFX
+			While iHSFC < iHSFX + iHSFW
+				Let aHSFOcc[iHSFR * fHSFCols + iHSFC] := 1
+				Let iHSFC += 1
+			Loop
+			Let iHSFR += 1
+		Loop
+		Let rHSFB := aHSFB[iHSFI]
+		PlayerRef.AuxVarSetRef "*SACKIt" rHSFB iHSFJ
+		Let fHSFV := aHSFCn[iHSFI]
+		PlayerRef.AuxVarSetFlt "*SACKCn" fHSFV iHSFJ
+		Let fHSFV := aHSFHp[iHSFI]
+		PlayerRef.AuxVarSetFlt "*SACKHp" fHSFV iHSFJ
+		PlayerRef.AuxVarSetFlt "*SACKDp" 0 iHSFJ
+		Let rHSFW := aHSFCw[iHSFI]
+		PlayerRef.AuxVarSetRef "*SACKWr" rHSFW iHSFJ
+		PlayerRef.AuxVarSetFlt "*SACKPg" iHSFPg iHSFJ
+		PlayerRef.AuxVarSetFlt "*SACKX" iHSFX iHSFJ
+		PlayerRef.AuxVarSetFlt "*SACKY" iHSFY iHSFJ
+		PlayerRef.AuxVarSetFlt "*SACKW" iHSFW iHSFJ
+		PlayerRef.AuxVarSetFlt "*SACKH" iHSFH iHSFJ
+		PlayerRef.AuxVarSetFlt "*SACKK" iHSFK iHSFJ
+		Let iHSFK += 1
+		Let iHSFJ += 1
+	Loop
+	; weapons and armour whose base form is in the list twice or more
+	Let aHSFWp := Ar_Construct "array"
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
+		Let iHSFTy := GetType rHSFB
+		If iHSFTy == 40 || iHSFTy == 24
+			Ar_Append aHSFWp iHSFI
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Let iHSFLen := Ar_Size aHSFWp
+	If iHSFLen > 1
+		Let iHSFI := 0
+		While iHSFI < iHSFLen - 1
+			Let iHSFA := aHSFWp[iHSFI]
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFA
+			Let iHSFK := iHSFI + 1
+			While iHSFK < iHSFLen
+				Let iHSFIdx := aHSFWp[iHSFK]
+				Let rHSFR := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIdx
+				If Eval (rHSFR == rHSFB)
+					PlayerRef.AuxVarSetFlt "*SACKDp" 1 iHSFA
+					PlayerRef.AuxVarSetFlt "*SACKDp" 1 iHSFIdx
+				EndIf
+				Let iHSFK += 1
+			Loop
+			Let iHSFI += 1
+		Loop
+	EndIf
+	; found: each item by itself - the container keeps what was found (temporary AuxVars *SACKFb base forms, *SACKFh
+	; their condition) and whether its search was started (*SACKSt); searching off = all found. *SACKFd per list place.
+	; Not started yet: "UNSEARCHED" (_us), no items shown.
+	PlayerRef.AuxVarErase "*SACKFd"
+	Let fHSFSo := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_so"
+	Let iHSFUs := 0
+	If fHSFSo == 1
+		Let fHSFV := rHSFC.AuxVarGetFlt "*SACKSt"
+		If fHSFV != 1
+			Let iHSFUs := 1
+		EndIf
+	EndIf
+	; how many have shown up so far (the search turns them up one by one in list order, Tick.gek): *SACKRv on the
+	; container; searching off = all of them. iHSFInc: not all of them up yet.
+	Let iHSFRn := iHSFN
+	If fHSFSo == 1
+		Let iHSFRn := rHSFC.AuxVarGetFlt "*SACKRv"
+		If iHSFUs == 1
+			Let iHSFRn := 0
+		EndIf
+		If iHSFRn > iHSFN
+			Let iHSFRn := iHSFN
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rn" iHSFRn
+	; 0.14.18: the UNSEARCHED plate stays until everything is turned up (its ring turns meanwhile) - then all the items
+	; not examined yet show at once
+	If fHSFSo == 1 && iHSFUs == 0 && iHSFRn < iHSFN
+		Let iHSFUs := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" iHSFUs
+	Let iHSFInc := 0
+	If iHSFRn < iHSFN
+		Let iHSFInc := 1
+	EndIf
+	Let iHSFFn := rHSFC.AuxVarSize "*SACKFb"
+	Let iHSFJ := 0
+	While iHSFJ < iHSFN
+		Let iHSFOn := 1
+		If fHSFSo == 1
+			Let iHSFOn := 0
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFJ
+			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFJ
+			Let iHSFI := 0
+			While iHSFI < iHSFFn && iHSFOn == 0
+				Let rHSFR := rHSFC.AuxVarGetRef "*SACKFb" iHSFI
+				If Eval (rHSFR == rHSFB)
+					Let fHSFV := rHSFC.AuxVarGetFlt "*SACKFh" iHSFI
+					If Eval (Abs (fHSFV - fHSFHp)) < 0.001
+						Let iHSFOn := 1
+					EndIf
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+		PlayerRef.AuxVarSetFlt "*SACKFd" iHSFOn iHSFJ
+		Let iHSFJ += 1
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt" iHSFN
+	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+	If fHSFSel > iHSFN - 1
+		Let fHSFSel := iHSFN - 1
+	EndIf
+	If fHSFSel < 0
+		Let fHSFSel := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" fHSFSel
+	Let iHSFPg := 0
+	Let iHSFPgs := 1
+	If iHSFN > 0
+		Let iHSFI := fHSFSel
+		Let iHSFPg := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFI
+		Let iHSFI := iHSFN - 1
+		Let iHSFPgs := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFI
+		Let iHSFPgs += 1
+	EndIf
+	Let iHSFI := iHSFPg + 1
+	Let sHSFNm := Sv_Construct "%g / %g" iHSFI iHSFPgs
+	If iHSFPgs < 2
+		Let sHSFNm := " "
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Pg/string" (sHSFNm)
+	If fHSFLog == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: fill %n - %g kinds in it, %g shown, page %g of %g" rHSFC iHSFCnt iHSFN iHSFI iHSFPgs
+	EndIf
+
+	; ---- this page: every grid cell plain, then each item of the page on its tile, its cells hatched while not found
+	Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+	Let fHSFIn := fHSFCs - 1
+	Let iHSFI := 0
+	While iHSFI < iHSFPer
+		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 0
+		Let iHSFI += 1
+	Loop
+	; 0.13.2: while the search turns things up (_rp), only the cells of the one being turned up now are hatched - the (0.14.14: _uf 2 - its own darker stripes)
+	; rest stay plain, so the player sees where it is (before: every cell hatched until all were up)
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp"
+	If iHSFInc == 1 && fHSFV == 1 && iHSFUs == 0
+		Let iHSFI := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFRn
+		If iHSFI == iHSFPg
+			Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFRn
+			Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFRn
+			Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFRn
+			Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFRn
+			Let iHSFR := iHSFY
+			While iHSFR < iHSFY + iHSFH
+				Let iHSFC := iHSFX
+				While iHSFC < iHSFX + iHSFW
+					Let iHSFI := iHSFR * fHSFCols + iHSFC
+					SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 2
+					Let iHSFC += 1
+				Loop
+				Let iHSFR += 1
+			Loop
+		EndIf
+	EndIf
+	Let iHSFK := 0
+	Let iHSFIdx := 0
+	If iHSFUs == 1
+		; not searched yet: every cell hatched, no item (the loop below and the clean-up are skipped)
+		Let iHSFIdx := iHSFN
+		Let iHSFI := 0
+		While iHSFI < iHSFPer
+			; 0.14.15: _uf 3 = no cell layer at all - the see-through UNSEARCHED plate is all there is over the grid lines
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 3
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFI + "/_has") 0
+			Let iHSFI += 1
+		Loop
+	EndIf
+	While iHSFIdx < iHSFN
+		Let iHSFI := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFIdx
+		If iHSFI == iHSFPg && iHSFIdx >= iHSFRn
+			; not turned up yet: its tile hidden, its cells plain (but the one being turned up, above)
+			Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/_has") 0
+			Let iHSFI := 0 - 99
+		EndIf
+		If iHSFI == iHSFPg
+			Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
+			Let sHSFCell := "HUDMainMenu/HSF_Root/SACK/C" + $iHSFK
+			Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFIdx
+			Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFIdx
+			Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFIdx
+			Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFIdx
+			Let fHSFV := iHSFX * fHSFCs + 1
+			SetUIFloat (sHSFCell + "/x") fHSFV
+			Let fHSFV := iHSFY * fHSFCs + 1
+			SetUIFloat (sHSFCell + "/y") fHSFV
+			Let fHSFV := iHSFW * fHSFCs - 1
+			SetUIFloat (sHSFCell + "/_w") fHSFV
+			Let fHSFV := iHSFH * fHSFCs - 1
+			SetUIFloat (sHSFCell + "/_h") fHSFV
+			; the picture: in the list order of the sorted entries (aHSFOrd), so find this entry's own
+			Let iHSFJ := aHSFOrd[iHSFIdx]
+			Let sHSFPic := aHSFPic[iHSFJ]
+			Let iHSFOn := aHSFIx[iHSFJ]
+			If iHSFOn == 1
+				; a made picture: the whole item (it has its own margin)
+				SetUIFloat (sHSFCell + "/_ix") 0
+				SetUIFloat (sHSFCell + "/_iy") 0
+				Let fHSFV := iHSFW * fHSFCs - 1
+				SetUIFloat (sHSFCell + "/_iw") fHSFV
+				Let fHSFV := iHSFH * fHSFCs - 1
+				SetUIFloat (sHSFCell + "/_ih") fHSFV
+			Else
+				; a Pip-Boy picture: square, inset; a weapon icon (252 x 96) centred and as wide
+				SetUIFloat (sHSFCell + "/_ix") 4
+				Let fHSFV := fHSFIn - 8
+				SetUIFloat (sHSFCell + "/_iw") fHSFV
+				If Eval (Sv_Find "\Weapon\Right\" sHSFPic) > -1
+					Let fHSFV := (fHSFIn - 8) * 96 / 252
+					SetUIFloat (sHSFCell + "/_ih") fHSFV
+					Let fHSFV := 4 + (fHSFIn - 8 - fHSFV) / 2
+					SetUIFloat (sHSFCell + "/_iy") fHSFV
+				Else
+					SetUIFloat (sHSFCell + "/_ih") fHSFV
+					SetUIFloat (sHSFCell + "/_iy") 4
+				EndIf
+			EndIf
+			SetUIString (sHSFCell + "/I/filename") (sHSFPic)
+			SetUIString (sHSFCell + "/S1/filename") (sHSFPic)
+			SetUIString (sHSFCell + "/S2/filename") (sHSFPic)
+			SetUIString (sHSFCell + "/S3/filename") (sHSFPic)
+			SetUIString (sHSFCell + "/S4/filename") (sHSFPic)
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIdx
+			Let iHSFCnt := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFIdx
+			Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFIdx
+			SetUIFloat (sHSFCell + "/_hp") fHSFHp
+			Let sHSFNm := Sv_Construct "%g" iHSFCnt
+			SetUIString (sHSFCell + "/N/string") (sHSFNm)
+			Let iHSFOn := 0
+			If iHSFCnt > 1
+				Let iHSFOn := 1
+			EndIf
+			SetUIFloat (sHSFCell + "/_cv") iHSFOn
+			SetUIFloat (sHSFCell + "/_sq") 0
+			SetUIFloat (sHSFCell + "/_has") 1
+			Let iHSFOn := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFIdx
+			SetUIFloat (sHSFCell + "/_rv") iHSFOn
+			; top right: the start of its name, or ??? while it is not found - then its cells are hatched
+			Let sHSFNm := "???"
+			If iHSFOn == 1
+				Let sHSFNm := Sv_Construct "%n" rHSFB
+				Let iHSFLen := 4 + iHSFW * 6
+				If Eval (Sv_Length sHSFNm) > iHSFLen
+					Let sHSFNm := sHSFNm[0:(iHSFLen - 1)]
+				EndIf
+			Else
+				Let iHSFR := iHSFY
+				While iHSFR < iHSFY + iHSFH
+					Let iHSFC := iHSFX
+					While iHSFC < iHSFX + iHSFW
+						Let iHSFI := iHSFR * fHSFCols + iHSFC
+						SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 1
+						Let iHSFC += 1
+					Loop
+					Let iHSFR += 1
+				Loop
+			EndIf
+			SetUIString (sHSFCell + "/K/string") (sHSFNm)
+			If fHSFLog == 1
+				Let iHSFTy := GetType rHSFB
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack:   item %g at %g,%g (%gx%g) = %g x %n, type %g, condition %g, picture [%z]" iHSFK iHSFX iHSFY iHSFW iHSFH iHSFCnt rHSFB iHSFTy fHSFHp sHSFPic
+			EndIf
+			Let iHSFK += 1
+		EndIf
+		Let iHSFIdx += 1
+	Loop
+	; the tiles left over on this page: hidden
+	Let iHSFI := 0
+	If iHSFUs == 1
+		Let iHSFI := iHSFPer
+	EndIf
+	While iHSFI < iHSFPer
+		Let iHSFOn := 1
+		Let iHSFIdx := 0
+		While iHSFIdx < iHSFN && iHSFOn == 1
+			Let iHSFR := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFIdx
+			Let iHSFC := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
+			If iHSFR == iHSFPg && iHSFC == iHSFI
+				Let iHSFOn := 0
+			EndIf
+			Let iHSFIdx += 1
+		Loop
+		If iHSFOn == 1
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFI + "/_has") 0
+			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFI + "/_cv") 0
+		EndIf
+		Let iHSFI += 1
+	Loop
+
+	Let iHSFI := 1
+	If iHSFUs == 1
+		Let iHSFI := 0
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
+	If fHSFV == 1
+		Let iHSFI := 2
+	EndIf
+	rHSFSelFn = CompileScript "SACK\Hint.gek"
+	If Eval IsFormValid rHSFSelFn
+		Call rHSFSelFn iHSFI
+	EndIf
+	rHSFSelFn = CompileScript "SACK\Mark.gek"
+	If Eval IsFormValid rHSFSelFn
+		Call rHSFSelFn
+	EndIf
+	rHSFSelFn = CompileScript "SACK\Sel.gek"
+	If Eval IsFormValid rHSFSelFn
+		Call rHSFSelFn
+	EndIf
+	Sv_Destruct sHSFNm, sHSFPic, sHSFCell, sHSFV, sHSFDir
+
+End

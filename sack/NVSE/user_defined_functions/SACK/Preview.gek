@@ -1,0 +1,38 @@
+Begin Function {}
+
+	; S.A.C.K.: while FORESKIN's editor is open, show the grid empty where it opens (it follows [SackFrame], which
+	; the editor drags). Tick.gek hides it again when the editor closes.
+	Float fHSFCols
+	Float fHSFRows
+	Int iHSFN
+	Int iHSFI
+	String_Var sHSFCell
+
+	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+	Let iHSFN := fHSFCols * fHSFRows
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFCell := "HUDMainMenu/HSF_Root/SACK/C" + $iHSFI
+		SetUIFloat (sHSFCell + "/_has") 0
+		SetUIFloat (sHSFCell + "/_cv") 0
+		SetUIFloat (sHSFCell + "/_sq") 0
+		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 0
+		Let iHSFI += 1
+	Loop
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Ttl/string" "S.A.C.K."
+	SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" " "
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Pg/string" " "
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "Drag the grid to move it"
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Hint/string" " "
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qv" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_st" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pv" 1
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 1
+	Sv_Destruct sHSFCell
+
+End
