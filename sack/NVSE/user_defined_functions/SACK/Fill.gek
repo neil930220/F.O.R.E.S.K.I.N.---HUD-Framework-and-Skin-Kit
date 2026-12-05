@@ -42,6 +42,13 @@ Begin Function {}
 	String_Var sHSFCell
 	String_Var sHSFV
 	String_Var sHSFDir
+	Array_Var aHSFCb
+	Array_Var aHSFCc
+	Array_Var aHSFCh
+	Array_Var aHSFCw
+	Array_Var aHSFWr
+	Array_Var aHSFDr
+	Ref rHSFW
 	Array_Var aHSFB
 	Array_Var aHSFCn
 	Array_Var aHSFHp
@@ -88,7 +95,8 @@ Begin Function {}
 	; ---- the list. Stacks=1: one entry per stack as the game keeps them (JIP GetAllItemRefs - a weapon or armour in
 	; another condition is its own stack), else one per kind (GetAllItems). Per entry, as temporary AuxVar arrays on
 	; the player: *SACKIt base form, *SACKCn how many, *SACKHp condition 0..1 (-1 = has none), *SACKDp 1 = the same base
-	; form is in the list more than once (Take.gek then has to move that very stack); its place: *SACKPg page,
+	; form is in the list more than once (Take.gek then has to move that very stack), *SACKWr the world reference of a
+	; weapon the body dropped (else the player: it is in the inventory); its place: *SACKPg page,
 	; *SACKX / *SACKY first cell, *SACKW / *SACKH cells across / down, *SACKK its tile C<k> on its page.
 	PlayerRef.AuxVarErase "*SACKIt"
 	PlayerRef.AuxVarErase "*SACKCn"
@@ -100,6 +108,7 @@ Begin Function {}
 	PlayerRef.AuxVarErase "*SACKW"
 	PlayerRef.AuxVarErase "*SACKH"
 	PlayerRef.AuxVarErase "*SACKK"
+	PlayerRef.AuxVarErase "*SACKWr"
 	Let iHSFN := 0
 	Let iHSFCnt := rHSFC.GetNumItems
 	Let fHSFSk := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk"
@@ -125,6 +134,14 @@ Begin Function {}
 	Let aHSFW := Ar_Construct "array"
 	Let aHSFH := Ar_Construct "array"
 	Let aHSFIx := Ar_Construct "array"
+	; candidates: the inventory (stacks or kinds), then - for a body - the weapons it dropped when it died (JIP
+	; GetDroppedRefs: world references lying near it; the game's own loot menu does not show them, GetAllItemRefs
+	; cannot see them either). aHSFWr: the world reference of a dropped one, else the player (= in the inventory).
+	Let aHSFCb := Ar_Construct "array"
+	Let aHSFCc := Ar_Construct "array"
+	Let aHSFCh := Ar_Construct "array"
+	Let aHSFCw := Ar_Construct "array"
+	Let aHSFWr := Ar_Construct "array"
 	If iHSFCnt > 0
 		If fHSFSk == 1
 			Let aHSFIt := rHSFC.GetAllItemRefs 0 1 0 0
@@ -141,76 +158,127 @@ Begin Function {}
 					Let rHSFB := rHSFR.GetBaseObject
 				EndIf
 				If Eval IsFormValid rHSFB
-					Let sHSFNm := Sv_Construct "%n" rHSFB
-					If Eval (Sv_Length sHSFNm) > 0
-						Let fHSFHp := 0 - 1
-						If fHSFSk == 1
-							Let iHSFStk := rHSFR.GetRefCount
-							Let iHSFTy := GetType rHSFB
-							If iHSFTy == 40 || iHSFTy == 24
-								If iHSFCndOk == 1
-									Let fHSFHp := Call rHSFCndFn rHSFR rHSFB
-								EndIf
-							EndIf
-						Else
-							Let iHSFStk := rHSFC.GetItemCount rHSFB
-						EndIf
-						; picture and size: made for this load order (items_local.ini, pictures in Local\ - tools/item_icons/
-						; local.py), else shipped (items.ini, Items\), else the Pip-Boy picture in one cell
-						Let iHSFW := 1
-						Let iHSFH := 1
-						Let iHSFOn := 0
-						Let sHSFV := ""
-						Let sHSFDir := "Local"
-						Let sHSFNm := GetEditorID rHSFB
-						If Eval (Sv_Length sHSFNm) > 0
-							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
-							If Eval (Sv_Length sHSFV) < 5
-								Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
-								Let sHSFDir := "Items"
+					Let fHSFHp := 0 - 1
+					If fHSFSk == 1
+						Let iHSFStk := rHSFR.GetRefCount
+						Let iHSFTy := GetType rHSFB
+						If iHSFTy == 40 || iHSFTy == 24
+							If iHSFCndOk == 1
+								Let fHSFHp := Call rHSFCndFn rHSFR rHSFB
 							EndIf
 						EndIf
-						If Eval (Sv_Length sHSFV) > 4
-							Let aHSFP := Sv_Split (sHSFV) ","
-							If Eval (Ar_Size aHSFP) == 3
-								Let sHSFPic := "FORESKIN\Addons\SACK\" + sHSFDir + "\" + aHSFP[0] + ".dds"
-								Let iHSFW := ToNumber (aHSFP[1])
-								Let iHSFH := ToNumber (aHSFP[2])
-								Let iHSFOn := 1
-							EndIf
-						EndIf
-						If iHSFOn == 0
-							Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
-							If iHSFPicOk == 1
-								Let sHSFPic := Call rHSFPicFn rHSFB
-							EndIf
-						EndIf
-						If iHSFW > fHSFCols
-							Let iHSFW := fHSFCols
-						EndIf
-						If iHSFH > fHSFRows
-							Let iHSFH := fHSFRows
-						EndIf
-						If iHSFW < 1
-							Let iHSFW := 1
-						EndIf
-						If iHSFH < 1
-							Let iHSFH := 1
-						EndIf
-						Ar_Append aHSFB rHSFB
-						Ar_Append aHSFCn iHSFStk
-						Ar_Append aHSFHp fHSFHp
-						Ar_Append aHSFPic sHSFPic
-						Ar_Append aHSFW iHSFW
-						Ar_Append aHSFH iHSFH
-						Ar_Append aHSFIx iHSFOn
-						Let iHSFN += 1
+					Else
+						Let iHSFStk := rHSFC.GetItemCount rHSFB
 					EndIf
+					Ar_Append aHSFCb rHSFB
+					Ar_Append aHSFCc iHSFStk
+					Ar_Append aHSFCh fHSFHp
+					Ar_Append aHSFWr rHSFP
 				EndIf
 			EndIf
 			Let iHSFI += 1
 		Loop
 	EndIf
+	Let rHSFR := rHSFC.GetBaseObject
+	Let iHSFTy := GetType rHSFR
+	If iHSFTy == 42 || iHSFTy == 43
+		Let aHSFDr := rHSFC.GetDroppedRefs
+		Let iHSFLen := Ar_Size aHSFDr
+		Let iHSFI := 0
+		While iHSFI < iHSFLen
+			Let rHSFW := aHSFDr[iHSFI]
+			Let iHSFOn := 0
+			If Eval IsFormValid rHSFW
+				If Eval (rHSFW.GetDisabled) == 0
+					If Eval (rHSFW.GetDistance rHSFC) < 500
+						Let iHSFOn := 1
+					EndIf
+				EndIf
+			EndIf
+			If iHSFOn == 1
+				Let rHSFB := rHSFW.GetBaseObject
+				If Eval IsFormValid rHSFB
+					Let iHSFStk := rHSFW.GetRefCount
+					If iHSFStk < 1
+						Let iHSFStk := 1
+					EndIf
+					Let fHSFHp := 0 - 1
+					If iHSFCndOk == 1
+						Let fHSFHp := Call rHSFCndFn rHSFW rHSFB
+					EndIf
+					Ar_Append aHSFCb rHSFB
+					Ar_Append aHSFCc iHSFStk
+					Ar_Append aHSFCh fHSFHp
+					Ar_Append aHSFWr rHSFW
+				EndIf
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	; each candidate with a name: its picture and size
+	Let iHSFLen := Ar_Size aHSFCb
+	Let iHSFI := 0
+	While iHSFI < iHSFLen
+		Let rHSFB := aHSFCb[iHSFI]
+		Let sHSFNm := Sv_Construct "%n" rHSFB
+		If Eval (Sv_Length sHSFNm) > 0
+			Let iHSFStk := aHSFCc[iHSFI]
+			Let fHSFHp := aHSFCh[iHSFI]
+			Let rHSFW := aHSFWr[iHSFI]
+			; picture and size: made for this load order (items_local.ini, pictures in Local\ - tools/item_icons/
+			; local.py), else shipped (items.ini, Items\), else the Pip-Boy picture in one cell
+			Let iHSFW := 1
+			Let iHSFH := 1
+			Let iHSFOn := 0
+			Let sHSFV := ""
+			Let sHSFDir := "Local"
+			Let sHSFNm := GetEditorID rHSFB
+			If Eval (Sv_Length sHSFNm) > 0
+				Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+					Let sHSFDir := "Items"
+				EndIf
+			EndIf
+			If Eval (Sv_Length sHSFV) > 4
+				Let aHSFP := Sv_Split (sHSFV) ","
+				If Eval (Ar_Size aHSFP) == 3
+					Let sHSFPic := "FORESKIN\Addons\SACK\" + sHSFDir + "\" + aHSFP[0] + ".dds"
+					Let iHSFW := ToNumber (aHSFP[1])
+					Let iHSFH := ToNumber (aHSFP[2])
+					Let iHSFOn := 1
+				EndIf
+			EndIf
+			If iHSFOn == 0
+				Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
+				If iHSFPicOk == 1
+					Let sHSFPic := Call rHSFPicFn rHSFB
+				EndIf
+			EndIf
+			If iHSFW > fHSFCols
+				Let iHSFW := fHSFCols
+			EndIf
+			If iHSFH > fHSFRows
+				Let iHSFH := fHSFRows
+			EndIf
+			If iHSFW < 1
+				Let iHSFW := 1
+			EndIf
+			If iHSFH < 1
+				Let iHSFH := 1
+			EndIf
+			Ar_Append aHSFB rHSFB
+			Ar_Append aHSFCn iHSFStk
+			Ar_Append aHSFHp fHSFHp
+			Ar_Append aHSFPic sHSFPic
+			Ar_Append aHSFW iHSFW
+			Ar_Append aHSFH iHSFH
+			Ar_Append aHSFIx iHSFOn
+			Ar_Append aHSFCw rHSFW
+			Let iHSFN += 1
+		EndIf
+		Let iHSFI += 1
+	Loop
 	; sorted: the biggest first (cells across x down, 20 .. 1), the game's order among the same size - always the same
 	; order for the same contents, so "the first _rv are found" (*SACKSr on the container) stays right
 	Let aHSFOrd := Ar_Construct "array"
@@ -306,6 +374,8 @@ Begin Function {}
 		Let fHSFV := aHSFHp[iHSFI]
 		PlayerRef.AuxVarSetFlt "*SACKHp" fHSFV iHSFJ
 		PlayerRef.AuxVarSetFlt "*SACKDp" 0 iHSFJ
+		Let rHSFW := aHSFCw[iHSFI]
+		PlayerRef.AuxVarSetRef "*SACKWr" rHSFW iHSFJ
 		PlayerRef.AuxVarSetFlt "*SACKPg" iHSFPg iHSFJ
 		PlayerRef.AuxVarSetFlt "*SACKX" iHSFX iHSFJ
 		PlayerRef.AuxVarSetFlt "*SACKY" iHSFY iHSFJ

@@ -1912,3 +1912,15 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - Odd: ToyDollDMT tiny in a big box (something invisible in its model), armour without a ground model is a T-pose.
 - Player version (not built): run from MO2's executables (sees the merged Data) or on a Vortex Data folder; needs a
   Windows build (PyInstaller, numpy + Pillow, ~30-50 MB) made on Windows; minutes for a big list.
+
+# 2026-12-05 11:5x (chat/sack): weapons dropped by killed enemies
+- User: weapons are not in the loot grid of killed enemies. Cause: an actor drops its weapon on death (a world
+  reference on the ground, seen next to the body in the 00:41 shot); GetAllItemRefs cannot see it (geck wiki: it
+  still shows in the inventory, but inventory functions cannot reach it). Also corrected my reading: GetAllItemRefs
+  args are typeCode noNonPlayable noQuestItems noEquipped - our "0 1 0 0" only leaves out non-playable items.
+- Fill.gek: candidates first (inventory, then for a body, base type 42 / 43, JIP GetDroppedRefs: valid, not
+  disabled, within 500 units of the body), then names / pictures / sizes as before. AuxVar *SACKWr = the world
+  reference (the player = in the inventory). Take.gek: such an entry -> rHSFW.Activate PlayerRef 1 (the game's own
+  pick-up: condition, mods, ownership / crime as usual), counts as the whole stack gone.
+- Not run yet. Unknown: Activate from a script picks it up without a menu; GetCurrentHealth on a world ref via
+  LibItemCnd; the found order (dropped weapons sort by size with the rest).

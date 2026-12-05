@@ -23,6 +23,7 @@ Int iHSFWas
 Int iHSFHas
 Int iHSFDone
 Int iHSFIROk
+Ref rHSFW
 
 Begin Function { iHSFMode }
 
@@ -32,7 +33,8 @@ Begin Function { iHSFMode }
 	; JIP RemoveItemTarget moves the things as they are (condition, mods, ownership). From an owned container the
 	; ownership stays on them and the game is told about the theft (Steal.gek), otherwise ownership is cleared. A whole
 	; stack whose base form is in the list more than once goes by its inventory reference instead (TakeIR.gek), so the
-	; one that was picked is the one that moves.
+	; one that was picked is the one that moves. A weapon the body dropped when it died (*SACKWr, Fill.gek) lies on
+	; the ground: the player picks it up the game's own way (Activate), with its condition and mods.
 	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
 	If Eval IsFormValid rHSFC
 	Else
@@ -91,10 +93,15 @@ Begin Function { iHSFMode }
 			If iHSFN > 0
 				Let iHSFWas := PlayerRef.GetItemCount rHSFB
 				Let iHSFDone := 0
-				If fHSFDp == 1 && iHSFN == iHSFStk && iHSFIROk == 1
+				Let rHSFW := PlayerRef.AuxVarGetRef "*SACKWr" iHSFI
+				If Eval (rHSFW != rHSFP) && (IsFormValid rHSFW)
+					Let iHSFN := iHSFStk
+					rHSFW.Activate PlayerRef 1
+					Let iHSFDone := 2
+				ElseIf fHSFDp == 1 && iHSFN == iHSFStk && iHSFIROk == 1
 					Let iHSFDone := Call rHSFIRFn rHSFC rHSFB iHSFStk fHSFHp
 				EndIf
-				If iHSFDone != 1
+				If iHSFDone == 0
 					rHSFC.RemoveItemTarget rHSFB PlayerRef iHSFN iHSFClr
 				EndIf
 				Let iHSFHas := PlayerRef.GetItemCount rHSFB
