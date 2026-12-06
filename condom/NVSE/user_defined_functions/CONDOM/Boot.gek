@@ -87,6 +87,12 @@ Begin Function {}
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack") == 1
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack/_so" fHSFV
 	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack2") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack2/_so" fHSFV
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack3") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack3/_so" fHSFV
+	EndIf
 
 	Let rHSFFn := CompileScript "CONDOM\Tick.gek"
 	If Eval IsFormValid rHSFFn

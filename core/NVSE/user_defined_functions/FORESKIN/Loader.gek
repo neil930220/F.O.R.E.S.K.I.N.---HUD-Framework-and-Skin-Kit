@@ -77,7 +77,7 @@ Begin Function {}
 	InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFType
 	sHSFType = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>"
 	Let iHSFLen := 0
-	While iHSFLen < 160
+	While iHSFLen < 256
 		sHSFType += Sv_Construct "<_h%g>.</_h%g><_d%g>.</_d%g><_g%g>.</_g%g>" iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen
 		Let iHSFLen += 1
 	Loop
@@ -98,7 +98,7 @@ Begin Function {}
 	; addons (Addons.gek): _al the addons that were loaded, in order ("|,A,B") - the editor reads it
 	sHSFType += Sv_Construct "<_al>.</_al>"
 	Let iHSFLen := 0
-	While iHSFLen < 160
+	While iHSFLen < 256
 		sHSFType += Sv_Construct "<_w%g>.</_w%g>" iHSFLen iHSFLen
 		Let iHSFLen += 1
 	Loop
@@ -173,13 +173,13 @@ Begin Function {}
 				EndIf
 				Let iHSFFk := 0 - 1
 				Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
-				If iHSFLen < 160
+				If iHSFLen < 256
 					Let iHSFFk := iHSFLen
 					SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFLen) (sHSFPre + sHSFName)
 					Let iHSFLen += 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFLen
 				Else
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 160 widgets in the skin - the editor cannot drag this one and it cannot fade" sHSFName
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets in the skin - the editor cannot drag this one and it cannot fade" sHSFName
 				EndIf
 				; fade channel of this widget (_HSF+Fade<index>) and those of its parents: Color.gek multiplies every
 				; alpha by them, FadeTick moves them between 0 and 1.
