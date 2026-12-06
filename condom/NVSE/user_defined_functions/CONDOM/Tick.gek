@@ -180,6 +180,26 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; ---- Helmet Overlay's cracks already on the visor (its plugin works them out when headgear goes on, so switching its
+	; global off does not take away the ones it drew): in power armour every layer's _Visor stays 0 - the plugin sets
+	; them again for the next headgear
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMHO"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMCrk"
+	If fHSFV == 1 && fHSFW == 1 && fHSFPa == 1
+		Let fHSFV := GetUIFloat "HUDMainMenu/HelmetOverlay/Helmet/_Visor"
+		If fHSFV != 0
+			SetUIFloat "HUDMainMenu/HelmetOverlay/Helmet/_Visor" 0
+		EndIf
+		Let fHSFV := GetUIFloat "HUDMainMenu/HelmetOverlay/Glasses/_Visor"
+		If fHSFV != 0
+			SetUIFloat "HUDMainMenu/HelmetOverlay/Glasses/_Visor" 0
+		EndIf
+		Let fHSFV := GetUIFloat "HUDMainMenu/HelmetOverlay/Other/_Visor"
+		If fHSFV != 0
+			SetUIFloat "HUDMainMenu/HelmetOverlay/Other/_Visor" 0
+		EndIf
+	EndIf
+
 	; ---- Player Limb HUD (another mod): its figure off in power armour, back after (HideLimbHud=1). Its own switch
 	; _enabled (set from its ini when it starts); Var6 = 1 while C.O.N.D.O.M. holds it off (a HUD trait: kept over a
 	; load, unlike a temporary AuxVar)
