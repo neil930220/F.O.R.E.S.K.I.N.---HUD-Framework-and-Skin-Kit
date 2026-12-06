@@ -14,22 +14,18 @@ companion mini figures. Built-in for the EFT skin like S.H.A.F.T.; hides in powe
 Needs a human figure picture (Gemini prompt in chat, same colour code as the PA figure, tools/condom/cut_limbs.py).
 Name not chosen (offered S.C.A.B., B.A.L.L.S.).
 
-## C.O.N.D.O.M. (power armour HUD add-on) - DESIGN ONLY (chat/condom, 2026-12-05)
-Design doc: docs/CONDOM_DESIGN.md. User chose: Fallout phosphor look (HUD colour), own visor frame only when Helmet
-Overlay.esm is not loaded, v1 = boot sequence + damage noise, defense panel, compass to bottom centre, bracket on the
-enemy under the crosshair. Needs FORESKIN 1.4.0: state override sections ([Compass@PowerArmor]) + core channels
-StPAAge, HitPulse, Limb*, PATrained. Defense panel on the left (user). Extras picked (doc).
-Step 1 WRITTEN + DEPLOYED + FIRST RUN OK (2026-12-05 23:01, see NOTES; hit / limbs / rad / OFF not seen yet): DxSuit.gek (StPAAge StPAOffAge PATrained LoadCur/Max/Ratio), DxBody.gek
-(Limb* LimbCrippled HitPulse RadRate), DxView.gek (ViewSwayX/Y WpnClipSize AmmoClipRatio), DataStart +3 parts,
-Channels.xml +20. Dev-only test addon CDMPROBE (repo condom_probe/, deployed into 'FORESKIN (dev)' config - remove
-or CDMPROBE=0 when done). To check: log lines "data part DxSuit/DxBody/DxView started", the readout values,
-Player.GetAV InventoryWeight exists, HasPerk with a ref var, PA training perk 058FDF in TTW too.
-Skin Guide section 12 + Nexus channels article: add the new channels at release.
-Step 2 TESTED OK (2026-12-05 23:10): state layouts - StateReg.gek, StateTick.gek, Frame/Loader/Addon.gek changes (NOTES).
-Skin Guide: new section for [<Widget>@<State>] + IfMod/UnlessMod at release.
-Step 3 WORKS (2026-12-05 23:18): CONDOM addon skeleton (NOTES). Open: state layouts after the editor was open (risk in NOTES); state layouts for parents (children stay).
-Step 4a WRITTEN + DEPLOYED (NOT RUN): defense panel. Waiting: the user's Gemini limb figure. Widget slots 96 -> 160 WORKS (23:49).
-Step 5: boot + shutdown WORK (user will polish them later); noise / cracks / warnings WORK (2026-12-06). Step 6 WORKS (00:22): bracket + kill confirm + ammo. Hide=1 for state sections WRITTEN + DEPLOYED (NOT RUN). HUD inertia WORKS (00:45). Sounds + Helmet Overlay hand-over WORK (12:10). Model channel + faction theme + model boot (model channel seen in the log). Boot check rewrite + shake + shutdown dip/dim WRITTEN + DEPLOYED (NOT RUN). Default Theme (Faction / Hud) for release: ask the user. Boot splash + emblems + typed POST log (0.8) WRITTEN + DEPLOYED (NOT RUN); Enclave emblem: waiting for the user's picture. Next: sounds from the game's BSA (servo / hydraulic / clank); then typewriter (TextTick). Later: Size/Enabled/HideOn keys, editor state drop-down.
+## C.O.N.D.O.M. (power armour HUD add-on) - chat/condom, status 2026-12-06 15:30
+Design: docs/CONDOM_DESIGN.md, log: docs/NOTES.md. Needs FORESKIN 1.4.0 (core changes on this branch).
+WORKS in game: core channels (DxSuit/DxBody/DxView), state layouts [W@State] + Hide=1, IfMod/UnlessMod, 160 slots,
+skeleton, defense panel + limb figure, boot/shutdown, noise/cracks/warnings, kill confirm, ammo, inertia, sounds +
+Helmet Overlay hand-over, typed POST + emblem scroll (slower, Var4 settle clock - Enclave ok), Widget=Brackets +
+DxMarks (boxes on every hostile, corpse KIA boxes).
+WRITTEN, NOT RUN: Brackets polish (TextFor=Focus, FarDist/FarAlpha, DeadFade, AimScale/AimPad); faction theme
+colours; NCR salvaged no-power gag; Outcast boot; per-faction emblems except those seen.
+Open: sounds from the game's BSA (servo / hydraulic / clank); per-model colours (idea); typewriter for other texts.
+Release prep: Skin Guide (state sections, IfMod/UnlessMod, SkinScale, Var0..7, new channels - Brackets/Mk done),
+default Theme (Faction or Hud - ask the user), US Army seal on Nexus (logo_5) - check, Nexus page, package
+FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0, remove CDMPROBE from the dev mod, editor DLL 1.4.0-dev build string.
 
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
