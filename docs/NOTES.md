@@ -2495,3 +2495,17 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   Helmet Overlay has its own breathing sounds only (sound\fx\Helmet Overlay\breath) - no clash.
 - The user's 10:56 editor drag of CdmBoot1 (+810, +28) was overwritten by a deploy on 11:50; user: it was a mis-drag.
 - 2026-12-06 12:10 WORKS in game (user: "that work").
+
+# 2026-12-06 C.O.N.D.O.M. 0.6: power armour model + faction theme, model-specific boot
+- Core DxSuit: PAModel (0 other, 1 T-45, 2 T-51, 3 Enclave/Remnants, 4 NCR) and PAFaction (0, 1 Brotherhood, 2 Enclave/
+  Remnants, 3 NCR) from GetEditorID of the body armour (substrings T45, T51, Enclave, Remnants, NCR, Brotherhood),
+  worked out only when the armour form changes (temp AuxVar *HSFPAForm), logged "data: body armour [..] - model faction".
+  Other mods' power armour -> 0 / 0. Channels.xml: Var0..Var7 = free channels FORESKIN never writes (for addon
+  scripts; CONDOM uses Var0).
+- CONDOM [Condom] Theme=Faction|Hud (repo default for now: Faction, the user to decide); Tick writes Var0 =
+  PAFaction / 3 (Hud: 0). Every plain Color=HUD became "HUD > @PaBos > @PaEnclave > @PaNcr by Var0" (palette PaBos
+  70,255,140 / PaEnclave 235,50,40 / PaNcr 255,182,66). Bars (Fill has no blend), HUD,<alpha> colours and the limb
+  blends stay in the HUD colour.
+- Boot by model: CdmFlickT45 (black drops at 0.45-0.55 s and 0.70-0.76 s, PAModel 1); Remnants (3): every boot time
+  * 0.5. UNTESTED in game.
+- Camera shake: FNV scripts have none (FO4 camerashake / rampRumble missing, only SetRumble) - the HUD shakes instead (next).

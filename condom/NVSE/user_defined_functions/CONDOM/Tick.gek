@@ -17,6 +17,18 @@ Begin Function {}
 	Let fHSFAge := GetUIFloat "HUDMainMenu/_HSF+StPAAge"
 	Let fHSFOff := GetUIFloat "HUDMainMenu/_HSF+StPAOffAge"
 
+	; ---- colour theme: Var0 (a FORESKIN channel free for addons) = PAFaction / 3 with Theme=Faction, else 0
+	Let fHSFV := 0
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMTheme"
+	If fHSFW == 1
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PAFaction"
+		Let fHSFV := fHSFV / 3
+	EndIf
+	Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var0"
+	If fHSFW != fHSFV
+		SetUIFloat "HUDMainMenu/_HSF+Var0" fHSFV
+	EndIf
+
 	; ---- sounds
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMSnd"
 	If fHSFV == 1

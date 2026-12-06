@@ -6,6 +6,8 @@ Begin Function {}
 	;   VisorCracks=Condom  in power armour C.O.N.D.O.M. draws the visor cracks and Helmet Overlay's Visor Damage is
 	;                       switched off (back to your setting when the armour comes off); =HelmetOverlay: only
 	;                       Helmet Overlay's (C.O.N.D.O.M.'s cracks hidden). Without Helmet Overlay: always ours.
+	;   Theme=Faction       colours by the power armour (Tick.gek writes FORESKIN's free channel Var0 = PAFaction / 3,
+	;                       which the widgets' colour blends read); =Hud: Var0 stays 0 (the HUD colour)
 	Ref rHSFFn
 	Float fHSFC
 	Float fHSFTry
@@ -49,6 +51,12 @@ Begin Function {}
 		Let fHSFV := 1
 	EndIf
 	PlayerRef.AuxVarSetFlt "*CDMHO" fHSFC
+	Let sHSFV := GetINIString "Condom:Theme" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFTry := 0
+	If Eval sHSFV == "Faction"
+		Let fHSFTry := 1
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMTheme" fHSFTry
 	PlayerRef.AuxVarSetFlt "*CDMCrk" fHSFV
 	; VisorCracks=HelmetOverlay: hide our cracks (_so is FORESKIN's per-widget "shown" switch, 1.4.0)
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack") == 1

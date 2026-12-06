@@ -8,6 +8,10 @@ Begin Function {}
 	;   PATrained   1 when the player has the Power Armor Training perk (FalloutNV.esm 058FDF)
 	;   LoadCur LoadMax LoadRatio  carried weight, carry weight, their ratio (above 1 = over-encumbered)
 ;   DtValue     the player's damage threshold (actor value DamageThreshold)
+;   PAModel     the body armour by its EditorID: 0 other, 1 T-45, 2 T-51, 3 Enclave / Remnants (advanced power armour),
+;               4 NCR salvaged (worked out for any body armour, so 4 shows though NCR salvaged is no power armour)
+;   PAFaction   0 none, 1 Brotherhood (Brotherhood in the EditorID), 2 Enclave / Remnants, 3 NCR
+;   Var0 .. Var7  free channels: FORESKIN never writes them - for addon scripts (say which one your addon uses)
 	; Frame time: GetTimePlayed 0 (real ms), the last one in the AuxVar *HSFSuitT (a UI trait is a 32-bit float, too
 	; coarse for a long save's milliseconds), at most 100 ms a frame - so after a menu or a load the ages go on, not jump.
 	Float fHSFNow
@@ -21,6 +25,8 @@ Begin Function {}
 	Float fHSFMax
 	Float fHSFX
 	Ref rHSFItem
+	Ref rHSFWas
+	String_Var sHSFEd
 
 	Let fHSFNow := GetTimePlayed 0
 	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFSuitT"
@@ -108,5 +114,42 @@ Begin Function {}
 		Let fHSFX := 0
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+DtValue" fHSFX
+
+	; ---- power armour model / faction, by the body armour's EditorID (only when the armour changes)
+	Let rHSFItem := Player.GetEquippedObject 2
+	Let rHSFWas := PlayerRef.AuxVarGetRef "*HSFPAForm"
+	If Eval rHSFItem != rHSFWas
+		If rHSFItem
+			PlayerRef.AuxVarSetRef "*HSFPAForm" rHSFItem
+		Else
+			PlayerRef.AuxVarErase "*HSFPAForm"
+		EndIf
+		Let fHSFCur := 0
+		Let fHSFMax := 0
+		If rHSFItem
+			Let sHSFEd := GetEditorID rHSFItem
+			If Eval (Sv_Find "T45" sHSFEd) > -1
+				Let fHSFCur := 1
+			ElseIf Eval (Sv_Find "T51" sHSFEd) > -1
+				Let fHSFCur := 2
+			ElseIf Eval (Sv_Find "Enclave" sHSFEd) > -1 || (Sv_Find "Remnants" sHSFEd) > -1
+				Let fHSFCur := 3
+			ElseIf Eval (Sv_Find "NCR" sHSFEd) > -1
+				Let fHSFCur := 4
+			EndIf
+			If Eval (Sv_Find "Brotherhood" sHSFEd) > -1
+				Let fHSFMax := 1
+			ElseIf fHSFCur == 3
+				Let fHSFMax := 2
+			ElseIf fHSFCur == 4
+				Let fHSFMax := 3
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: body armour [%z] - model %g faction %g" sHSFEd fHSFCur fHSFMax
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+PAModel" fHSFCur
+		SetUIFloat "HUDMainMenu/_HSF+PAFaction" fHSFMax
+	EndIf
+
+	Sv_Destruct sHSFEd
 
 End
