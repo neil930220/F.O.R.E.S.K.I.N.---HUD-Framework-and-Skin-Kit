@@ -366,8 +366,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			EndIf
 		EndIf
 
-		; Preview=0 (1.4.0): left out of "show every widget while editing" (full-screen layers, boot screens); _pv,
-		; which the editor also sets to show one group only
+		; Preview=0 (1.4.0): left out of "show every widget while editing" (full-screen layers, boot screens). _pv 0 hides
+		; the widget while the editor is open; the editor sets it to show one group only (the skin, an addon, a widget)
 		Let fHSFPv := 1
 		Let sHSFNum := GetINIString (sHSFName + ":Preview") (sHSFFile)
 		If Eval sHSFNum == "0"
@@ -474,9 +474,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		; (DxTarget.gek, per prompt type), so they do not all pile up at the prompt
 		Let sHSFNum := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
 		If Eval (Sv_Find "Tgt" sHSFNum) > -1
-			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/><mul src=%qme()%q trait=%q_vc%q/></max><mul src=%qme()%q trait=%q_so%q/></_vw>"
+			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/><mul src=%qme()%q trait=%q_vc%q/></max><mul src=%qme()%q trait=%q_so%q/><mul><copy>1</copy><sub><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy>1</copy><sub src=%qme()%q trait=%q_pv%q/></mul></sub></mul></_vw>"
 		Else
-			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/></max><mul src=%qme()%q trait=%q_so%q/></_vw>"
+			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/></max><mul src=%qme()%q trait=%q_so%q/><mul><copy>1</copy><sub><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy>1</copy><sub src=%qme()%q trait=%q_pv%q/></mul></sub></mul></_vw>"
 		EndIf
 		If iHSFFk >= 0
 			sHSFOut += Sv_Construct "<visible><copy src=%qme()%q trait=%q_vw%q/><max><copy src=%qio()%q trait=%q_HSF+Fade%g%q/><gt>0</gt><mul src=%qme()%q trait=%q_fz%q/></max></visible>" iHSFFk

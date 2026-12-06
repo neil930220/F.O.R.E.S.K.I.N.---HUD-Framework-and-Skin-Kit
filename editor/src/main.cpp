@@ -877,8 +877,9 @@ static void PushScope()
 	{
 		const WidgetInfo &w = g_widgets[i];
 		bool on = InScope(i);
-		// Preview=0 (full-screen layers, boot screens ...) stays out of Show all - unless it is the one picked alone
-		if (on && IniEquals(g_skin.GetIn(w.file, w.name, "Preview"), "0") && !(g_scope < 0 && IsUnder(i, g_sel))) on = false;
+		// Preview=0 (full-screen layers, boot screens ...) stays out of Show all - unless it is the one picked alone;
+		// with Show all off (the HUD as it really is) it shows when its own conditions say so
+		if (on && g_showAll && IniEquals(g_skin.GetIn(w.file, w.name, "Preview"), "0") && !(g_scope < 0 && IsUnder(i, g_sel))) on = false;
 		if (on) shown++;
 		b.Num(TilePath(w.name) + "/_pv", on ? 1 : 0);
 	}
@@ -2373,6 +2374,7 @@ static void OnMainLoop()
 	{
 		RunScript(g_showAll ? g_br.scShowAllOn : g_br.scShowAllOff);
 		g_showAllSent = g_showAll;
+		g_scopeDirty = true;
 	}
 	if (g_scopeDirty || g_scope != g_scopeSent || (g_scope < 0 && g_sel != g_scopeSelSent))
 	{
@@ -4637,8 +4639,7 @@ static void DrawEditor()
 		else if (g_scope < 0) cur = "the selected widget";
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
-		ImGui::BeginDisabled(!g_showAll);
-		if (ImGui::BeginCombo("##scope", ("of " + cur).c_str()))
+		if (ImGui::BeginCombo("##scope", (g_scope == 0 ? std::string("show: everything") : "show only " + cur).c_str()))
 		{
 			if (ImGui::Selectable("everything", g_scope == 0)) g_scope = 0;
 			if (ImGui::Selectable(("the skin " + g_skinName).c_str(), g_scope == 1)) g_scope = 1;
@@ -4647,8 +4648,7 @@ static void DrawEditor()
 			if (ImGui::Selectable("the selected widget (with its parents and children)", g_scope < 0)) g_scope = -1;
 			ImGui::EndCombo();
 		}
-		ImGui::EndDisabled();
-		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = "Show all for one group only - the skin, one addon, or the widget you picked. Widgets with Preview=0 (full-screen layers) stay out unless picked alone.";
+		if (ImGui::IsItemHovered()) g_help = "Show one group only while editing - the skin, one addon, or the widget you picked (with its parents and children); everything else is hidden. Widgets with Preview=0 (full-screen layers) stay out of Show all unless picked alone.";
 	}
 	if (!g_restart.empty())
 	{
