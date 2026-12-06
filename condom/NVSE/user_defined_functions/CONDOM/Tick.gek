@@ -1,0 +1,94 @@
+Begin Function {}
+
+	; C.O.N.D.O.M. every frame (no menu open): sounds and Helmet Overlay's visor damage. Reads FORESKIN's channels.
+	; Temporary AuxVars on the player: *CDMBoot (boot sound played for this wearing), *CDMBeepT (last beep, ms),
+	; *CDMKill (kill sound played for this kill), *CDMTook / *CDMHOv (Helmet Overlay's visor damage taken over / its
+	; value before), *CDMFr (frame count for the Helmet Overlay check every 30 frames).
+	Float fHSFPa
+	Float fHSFAge
+	Float fHSFOff
+	Float fHSFV
+	Float fHSFW
+	Float fHSFNow
+	Ref rHSFFn
+	Ref rHSFG
+
+	Let fHSFPa := GetUIFloat "HUDMainMenu/_HSF+StIsInPowerArmor"
+	Let fHSFAge := GetUIFloat "HUDMainMenu/_HSF+StPAAge"
+	Let fHSFOff := GetUIFloat "HUDMainMenu/_HSF+StPAOffAge"
+
+	; ---- sounds
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMSnd"
+	If fHSFV == 1
+		Let rHSFFn := CompileScript "FORESKIN\LibPlayWav.gek"
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMBoot"
+		If fHSFPa == 1
+			If fHSFW == 0 && fHSFAge >= 0.2 && fHSFAge < 2
+				PlayerRef.AuxVarSetFlt "*CDMBoot" 1
+				Call rHSFFn "fx\CONDOM\boot.wav"
+			EndIf
+			; low integrity: two beeps every 1.5 s while the body armour is below a quarter
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+ArmorCndRatio"
+			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+ArmorHasCnd"
+			If fHSFW == 1 && fHSFV < 0.25 && fHSFAge > 2
+				Let fHSFNow := GetTimePlayed 0
+				Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMBeepT"
+				If fHSFNow - fHSFW > 1500 || fHSFNow < fHSFW
+					PlayerRef.AuxVarSetFlt "*CDMBeepT" fHSFNow
+					Call rHSFFn "fx\CONDOM\beep.wav"
+				EndIf
+			EndIf
+			; kill confirm
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+EnemyKillAge"
+			Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMKill"
+			If fHSFV < 0.3
+				If fHSFW == 0
+					PlayerRef.AuxVarSetFlt "*CDMKill" 1
+					Call rHSFFn "fx\CONDOM\kill.wav"
+				EndIf
+			ElseIf fHSFW == 1
+				PlayerRef.AuxVarSetFlt "*CDMKill" 0
+			EndIf
+		ElseIf fHSFW == 1
+			; the armour came off: the shutdown sound (only right after it - not after a load out of power armour)
+			PlayerRef.AuxVarSetFlt "*CDMBoot" 0
+			If fHSFOff < 0.5
+				Call rHSFFn "fx\CONDOM\shutdown.wav"
+			EndIf
+		EndIf
+	EndIf
+
+	; ---- Helmet Overlay's visor damage: off in power armour (C.O.N.D.O.M. cracks the visor), back after
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMHO"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMCrk"
+	If fHSFV == 1 && fHSFW == 1
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMFr"
+		Let fHSFV += 1
+		If fHSFV >= 30
+			Let fHSFV := 0
+			Let rHSFG := GetFormFromMod "Helmet Overlay.esm" "000824"
+			If rHSFG
+				Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMTook"
+				If fHSFPa == 1
+					If fHSFW == 0
+						Let fHSFNow := GetGlobalVariable rHSFG
+						PlayerRef.AuxVarSetFlt "*CDMHOv" fHSFNow
+						PlayerRef.AuxVarSetFlt "*CDMTook" 1
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: Helmet Overlay visor damage off in power armour (was %g)" fHSFNow
+					EndIf
+					Let fHSFNow := GetGlobalVariable rHSFG
+					If fHSFNow != 0
+						SetGlobalVariable rHSFG 0
+					EndIf
+				ElseIf fHSFW == 1
+					Let fHSFNow := PlayerRef.AuxVarGetFlt "*CDMHOv"
+					SetGlobalVariable rHSFG fHSFNow
+					PlayerRef.AuxVarSetFlt "*CDMTook" 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: Helmet Overlay visor damage back to %g" fHSFNow
+				EndIf
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetFlt "*CDMFr" fHSFV
+	EndIf
+
+End

@@ -2480,3 +2480,18 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   them (both show together).
 - 11:50 user saw two sets of cracks: Helmet Overlay has Visor Damage (bVisorDamage=1, damaged 60 / cracked 40 %). CdmCrack
   now UnlessMod=Helmet Overlay.esm, like the corners.
+
+# 2026-12-06 C.O.N.D.O.M. 0.5: own scripts - sounds + Helmet Overlay visor damage hand-over (no plugin file)
+- condom/NVSE/plugins/scripts/ln_FORESKIN_CONDOM.txt -> CONDOM\Boot.gek after 5 s (retries like S.A.C.K.), needs
+  FORESKIN 1.4.0 (checks FORESKIN\StateTick.gek compiles), reads addon.ini [Condom] Sounds=1/0,
+  VisorCracks=Condom/HelmetOverlay, starts CONDOM\Tick.gek every frame (no menu).
+- Sounds (tools/condom/make_snd.py, synthesised): boot.wav (StPAAge 0.2..2, once per wearing), shutdown.wav (right
+  after the armour comes off, StPAOffAge < 0.5), beep.wav (armour < 25 %, every 1.5 s), kill.wav (EnemyKillAge < 0.3,
+  once per kill). Played with FORESKIN's LibPlayWav (sound\fx\CONDOM\*.wav).
+- Helmet Overlay: its Visor Damage switch is the global HOGlobVisorDamage (Helmet Overlay.esm 000824; its MCM sets it,
+  its ln_ script sets it from "Helmet Overlay MCM.ini" at every load). Every 30 frames: in power armour remember the
+  value once (*CDMHOv) and keep it at 0 (JIP GetGlobalVariable / SetGlobalVariable on GetFormFromMod); out of it,
+  put the remembered value back. VisorCracks=HelmetOverlay: no hand-over, CdmCrack's _so set to 0 at boot.
+  Helmet Overlay has its own breathing sounds only (sound\fx\Helmet Overlay\breath) - no clash.
+- The user's 10:56 editor drag of CdmBoot1 (+810, +28) was overwritten by a deploy on 11:50; user: it was a mis-drag.
+- UNTESTED in game.

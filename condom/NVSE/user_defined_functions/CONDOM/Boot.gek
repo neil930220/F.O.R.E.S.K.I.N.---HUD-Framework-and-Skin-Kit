@@ -1,0 +1,68 @@
+Begin Function {}
+
+	; C.O.N.D.O.M. start, at every load. Waits for FORESKIN's root tile, checks for FORESKIN 1.4.0 (StateTick.gek),
+	; reads [Condom] of the addon.ini and starts the every-frame script (Tick.gek).
+	;   Sounds=1          boot / shutdown / low-integrity beep / kill confirm (0 = silent)
+	;   VisorCracks=Condom  in power armour C.O.N.D.O.M. draws the visor cracks and Helmet Overlay's Visor Damage is
+	;                       switched off (back to your setting when the armour comes off); =HelmetOverlay: only
+	;                       Helmet Overlay's (C.O.N.D.O.M.'s cracks hidden). Without Helmet Overlay: always ours.
+	Ref rHSFFn
+	Float fHSFC
+	Float fHSFTry
+	Float fHSFV
+	String_Var sHSFV
+
+	Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root"
+	If fHSFC != 1
+		Let fHSFTry := PlayerRef.AuxVarGetFlt "*CDMTry"
+		If fHSFTry < 5
+			Let fHSFTry += 1
+			PlayerRef.AuxVarSetFlt "*CDMTry" fHSFTry
+			rHSFFn = CompileScript "CONDOM\Boot.gek"
+			CallAfterSeconds 3 rHSFFn
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: HSF_Root not found after 5 tries - C.O.N.D.O.M. scripts off"
+		EndIf
+		Return
+	EndIf
+	Let rHSFFn := CompileScript "FORESKIN\StateTick.gek"
+	If Eval (IsFormValid rHSFFn) == 0
+		MessageEx "C.O.N.D.O.M. needs F.O.R.E.S.K.I.N. 1.4.0 or newer - please update FORESKIN"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: needs FORESKIN 1.4.0 (StateTick.gek missing) - scripts off"
+		Return
+	EndIf
+	Let rHSFFn := CompileScript "FORESKIN\LibPlayWav.gek"
+
+	Let sHSFV := GetINIString "Condom:Sounds" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMSnd" fHSFV
+	Let fHSFC := IsModLoaded "Helmet Overlay.esm"
+	Let sHSFV := GetINIString "Condom:VisorCracks" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 1
+	If Eval sHSFV == "HelmetOverlay"
+		Let fHSFV := 0
+	EndIf
+	If fHSFC == 0
+		Let fHSFV := 1
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMHO" fHSFC
+	PlayerRef.AuxVarSetFlt "*CDMCrk" fHSFV
+	; VisorCracks=HelmetOverlay: hide our cracks (_so is FORESKIN's per-widget "shown" switch, 1.4.0)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack/_so" fHSFV
+	EndIf
+
+	Let rHSFFn := CompileScript "CONDOM\Tick.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 1
+		Let fHSFTry := PlayerRef.AuxVarGetFlt "*CDMSnd"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== C.O.N.D.O.M. scripts on - sounds %g, Helmet Overlay %g, our visor cracks %g ====" fHSFTry fHSFC fHSFV
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: Tick.gek did not compile - see nvse.log"
+	EndIf
+	Sv_Destruct sHSFV
+
+End
