@@ -1,0 +1,56 @@
+Begin Function {}
+
+	; C.O.N.D.O.M. boot log, every frame of the first seconds in power armour: line k (0..7) starts at
+	; (0.75 + 0.16 k) s (Remnants: half), 70 letters a second, with a "_" cursor while it types. A tile string is
+	; written only when the count changes.
+	Float fHSFAge
+	Float fHSFR
+	Float fHSFT
+	Float fHSFM
+	Int iHSFK
+	Int iHSFN
+	Int iHSFOld
+	Int iHSFLen
+	Int iHSFN1
+	String_Var sHSFLine
+	String_Var sHSFShow
+	String_Var sHSFP
+
+	Let fHSFAge := GetUIFloat "HUDMainMenu/_HSF+StPAAge"
+	Let fHSFM := GetUIFloat "HUDMainMenu/_HSF+PAModel"
+	Let fHSFR := 1
+	If fHSFM == 3
+		Let fHSFR := 0.5
+	EndIf
+	Let iHSFK := 0
+	While iHSFK < 8
+		Let fHSFT := (0.75 + 0.16 * iHSFK) * fHSFR
+		Let iHSFN := 0
+		If fHSFAge > fHSFT
+			Let iHSFN := (fHSFAge - fHSFT) * 70
+		EndIf
+		Let sHSFLine := PlayerRef.AuxVarGetStr "*CDMLn" iHSFK
+		Let iHSFLen := Sv_Length sHSFLine
+		If iHSFN > iHSFLen
+			Let iHSFN := iHSFLen
+		EndIf
+		Let iHSFOld := PlayerRef.AuxVarGetFlt "*CDMLnN" iHSFK
+		If iHSFN != iHSFOld
+			PlayerRef.AuxVarSetFlt "*CDMLnN" iHSFN iHSFK
+			Let sHSFShow := ""
+			If iHSFN > 0
+				Let sHSFShow := sHSFLine[0:(iHSFN - 1)]
+			EndIf
+			If iHSFN < iHSFLen && iHSFN > 0
+				Let sHSFShow += "_"
+			EndIf
+			Let iHSFN1 := iHSFK + 1
+			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmLine" + $iHSFN1
+			SetUIString (sHSFP + "/T/string") (sHSFShow)
+			SetUIString (sHSFP + "/S/string") (sHSFShow)
+		EndIf
+		Let iHSFK += 1
+	Loop
+	Sv_Destruct sHSFLine, sHSFShow, sHSFP
+
+End

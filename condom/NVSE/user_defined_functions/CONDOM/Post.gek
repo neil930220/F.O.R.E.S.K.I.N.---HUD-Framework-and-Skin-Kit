@@ -1,0 +1,88 @@
+Begin Function {}
+
+	; C.O.N.D.O.M. boot log: when the armour goes on, pick the suit's block of addon.ini ([BootBoS], [BootEnclave],
+	; [BootNCR], [BootWestTek] for other T-45 / T-51, [BootOther]), fill the tokens, keep the 8 lines in the temporary
+	; AuxVar *CDMLn (0..7) for Type.gek, write the splash title, set Var1 = the logo (Logo= of the block: 0 C.O.N.D.O.M.,
+	; 1 Brotherhood, 2 Enclave, 3 NCR) and empty the line tiles. Tokens: {TRAIN} GRANTED / DENIED (Power Armor Training),
+	; {CND} body armour condition in percent, {HP} the player's HP.
+	Float fHSFV
+	Float fHSFF
+	Float fHSFM
+	Int iHSFK
+	Int iHSFAt
+	Int iHSFN1
+	Float fHSFNeg
+	Ref rHSFRep
+	String_Var sHSFSec
+	String_Var sHSFLine
+	String_Var sHSFRep
+	String_Var sHSFP
+	String_Var sHSFFile
+
+	Let sHSFFile := "FORESKIN/Addons/CONDOM/addon"
+	Let rHSFRep := CompileScript "CONDOM\Rep.gek"
+	Let fHSFNeg := 0 - 1
+	Let fHSFF := GetUIFloat "HUDMainMenu/_HSF+PAFaction"
+	Let fHSFM := GetUIFloat "HUDMainMenu/_HSF+PAModel"
+	Let sHSFSec := "BootOther"
+	If fHSFF == 1
+		Let sHSFSec := "BootBoS"
+	ElseIf fHSFF == 2
+		Let sHSFSec := "BootEnclave"
+	ElseIf fHSFF == 3
+		Let sHSFSec := "BootNCR"
+	ElseIf fHSFM == 1 || fHSFM == 2
+		Let sHSFSec := "BootWestTek"
+	EndIf
+	Let fHSFV := GetINIFloat (sHSFSec + ":Logo") (sHSFFile)
+	SetUIFloat "HUDMainMenu/_HSF+Var1" fHSFV
+	Let sHSFLine := GetINIString (sHSFSec + ":Title") (sHSFFile)
+	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmSplashSub"
+	If Eval (IsComponentLoaded (sHSFP)) == 1
+		SetUIString (sHSFP + "/T/string") (sHSFLine)
+		SetUIString (sHSFP + "/S/string") (sHSFLine)
+	EndIf
+
+	PlayerRef.AuxVarErase "*CDMLn"
+	PlayerRef.AuxVarErase "*CDMLnN"
+	Let iHSFK := 0
+	While iHSFK < 8
+		Let iHSFN1 := iHSFK + 1
+		Let sHSFLine := GetINIString (sHSFSec + ":Line" + $iHSFN1) (sHSFFile)
+		; {TRAIN}
+		Let iHSFAt := Sv_Find "{TRAIN}" sHSFLine
+		If iHSFAt > -1
+			Let sHSFRep := "DENIED"
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PATrained"
+			If fHSFV == 1
+				Let sHSFRep := "GRANTED"
+			EndIf
+			Let sHSFLine := Call rHSFRep sHSFLine iHSFAt 7 sHSFRep
+		EndIf
+		; {CND}
+		Let iHSFAt := Sv_Find "{CND}" sHSFLine
+		If iHSFAt > -1
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+ArmorCnd"
+			Let sHSFRep := Sv_Construct "%.0f" fHSFV
+			Let sHSFLine := Call rHSFRep sHSFLine iHSFAt 5 sHSFRep
+		EndIf
+		; {HP}
+		Let iHSFAt := Sv_Find "{HP}" sHSFLine
+		If iHSFAt > -1
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+HPCur"
+			Let sHSFRep := Sv_Construct "%.0f" fHSFV
+			Let sHSFLine := Call rHSFRep sHSFLine iHSFAt 4 sHSFRep
+		EndIf
+		PlayerRef.AuxVarSetStr "*CDMLn" (sHSFLine) iHSFK
+		PlayerRef.AuxVarSetFlt "*CDMLnN" fHSFNeg iHSFK
+		Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmLine" + $iHSFN1
+		If Eval (IsComponentLoaded (sHSFP)) == 1
+			SetUIString (sHSFP + "/T/string") ""
+			SetUIString (sHSFP + "/S/string") ""
+		EndIf
+		Let iHSFK += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: boot log [%z]" sHSFSec
+	Sv_Destruct sHSFSec, sHSFLine, sHSFRep, sHSFP, sHSFFile
+
+End

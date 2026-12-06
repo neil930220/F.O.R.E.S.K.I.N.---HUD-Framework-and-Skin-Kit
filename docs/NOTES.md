@@ -2518,3 +2518,18 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   X and * ((Flicker == 1) - (Flicker == 3)) * 6 in Y (before the place number, so drags still move the place).
 - Shutdown: CdmCollapse Y = StPAOffAge * 120 (the picture sinks while it collapses); CdmDim black 150 from 0.3-0.45 s,
   FadeOut 0.7. UNTESTED in game.
+
+# 2026-12-06 C.O.N.D.O.M. 0.8: boot splash with the suit's emblem + POST log typed by the script
+- User brought ideas (another chat): emblem + lots of POST text + per-faction text. Built: splash 0.12-0.75 s (r):
+  CdmLogoBig<k> (Var1 == k) 320 px centre + CdmSplashSub (title, written by the script); then CdmLogoSmall<k> 96 px top
+  right until 5 s; CdmLine1..8 top left typed out (the old CdmBoot* lines are gone).
+- Emblems: 0 logo_condom.dds (our own design, tools/condom/make_logo.py), 1 Brotherhood and 3 NCR = the GAME's
+  reputation pictures by game: path (Interface/Icons/PipboyImages/Reputations/reputations_brotherhood_of_steel / _ncr -
+  nothing shipped). FNV has no Enclave picture (checked the texture BSAs): [BootEnclave] Logo=0 until the user's picture.
+- Script: Post.gek once per wearing (Tick: StPAAge < 3.5 and *CDMPost 0) picks [BootBoS|BootEnclave|BootNCR|BootWestTek
+  (other T-45/T-51)|BootOther] by PAFaction / PAModel, sets Var1 = Logo=, writes Title into CdmSplashSub's T/S strings,
+  fills tokens {TRAIN} {CND} {HP} (Rep.gek: slice replace, start / end handled apart), keeps lines in temp AuxVar string
+  array *CDMLn, empties the line tiles. Type.gek every frame until 3.5 s: line k starts (0.75 + 0.16k) * r s, 70
+  letters/s, "_" cursor while typing, writes HSF_CdmLine<n>/T/string and /S/string only when the count changes.
+  = the typewriter for the boot log, done in the addon (TextTick unchanged).
+- UNTESTED in game.

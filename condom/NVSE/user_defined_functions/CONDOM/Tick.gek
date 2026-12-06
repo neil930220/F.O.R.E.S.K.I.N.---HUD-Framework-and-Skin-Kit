@@ -29,6 +29,22 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/_HSF+Var0" fHSFV
 	EndIf
 
+	; ---- boot log: prepared once per wearing (Post.gek), typed out in the first seconds (Type.gek)
+	If fHSFPa == 1
+		If fHSFAge < 3.5
+			Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMPost"
+			If fHSFW == 0
+				PlayerRef.AuxVarSetFlt "*CDMPost" 1
+				Let rHSFFn := CompileScript "CONDOM\Post.gek"
+				Call rHSFFn
+			EndIf
+			Let rHSFFn := CompileScript "CONDOM\Type.gek"
+			Call rHSFFn
+		EndIf
+	Else
+		PlayerRef.AuxVarSetFlt "*CDMPost" 0
+	EndIf
+
 	; ---- sounds
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMSnd"
 	If fHSFV == 1
