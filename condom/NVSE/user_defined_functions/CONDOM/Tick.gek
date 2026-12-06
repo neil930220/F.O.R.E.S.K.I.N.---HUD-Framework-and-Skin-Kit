@@ -181,7 +181,8 @@ Begin Function {}
 	EndIf
 
 	; ---- Helmet Overlay's cracks already on the visor (its plugin works them out when headgear goes on, so switching its
-	; global off does not take away the ones it drew): in power armour every layer's _Visor stays 0 - the plugin sets
+	; global off does not take away the ones it drew): in power armour every layer's _Visor stays 0 (and _Health -1,
+	; no crack picture) - the plugin sets
 	; them again for the next headgear
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMHO"
 	Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMCrk"
@@ -189,14 +190,20 @@ Begin Function {}
 		Let fHSFV := GetUIFloat "HUDMainMenu/HelmetOverlay/Helmet/_Visor"
 		If fHSFV != 0
 			SetUIFloat "HUDMainMenu/HelmetOverlay/Helmet/_Visor" 0
+			Let fHSFW := 0 - 1
+			SetUIFloat "HUDMainMenu/HelmetOverlay/Helmet/_Health" fHSFW
 		EndIf
 		Let fHSFV := GetUIFloat "HUDMainMenu/HelmetOverlay/Glasses/_Visor"
 		If fHSFV != 0
 			SetUIFloat "HUDMainMenu/HelmetOverlay/Glasses/_Visor" 0
+			Let fHSFW := 0 - 1
+			SetUIFloat "HUDMainMenu/HelmetOverlay/Glasses/_Health" fHSFW
 		EndIf
 		Let fHSFV := GetUIFloat "HUDMainMenu/HelmetOverlay/Other/_Visor"
 		If fHSFV != 0
 			SetUIFloat "HUDMainMenu/HelmetOverlay/Other/_Visor" 0
+			Let fHSFW := 0 - 1
+			SetUIFloat "HUDMainMenu/HelmetOverlay/Other/_Health" fHSFW
 		EndIf
 	EndIf
 
