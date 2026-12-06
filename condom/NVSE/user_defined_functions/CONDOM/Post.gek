@@ -1,8 +1,8 @@
 Begin Function {}
 
 	; C.O.N.D.O.M. boot log: when the armour goes on, pick the suit's block of addon.ini ([BootBoS], [BootEnclave],
-	; [BootNCR], [BootNCRSierra] (NCR with power), [BootOutcast], [BootArmy] for other T-45, [BootWestTek] for other T-51, [BootOther]), fill the tokens, keep the 10 lines in the temporary
-	; AuxVar *CDMLn (0..9) for Type.gek, write the Quote under the emblem, set Var1 = the logo (Logo= of the block, frame of
+	; [BootNCR], [BootNCRSierra] (NCR with power), [BootOutcast], [BootArmy] for other T-45, [BootWestTek] for other T-51, [BootOther]), fill the tokens, keep the 12 lines in the temporary
+	; AuxVar *CDMLn (0..11) for Type.gek, write the Quote under the emblem, set Var1 = the logo (Logo= of the block, frame of
 	; logo_<n>.dds) and empty the line tiles. Tokens: _TRAIN_ GRANTED / DENIED (Power Armor Training),
 	; _CND_ body armour condition in percent, _HP_ the player's HP.
 	Float fHSFV
@@ -55,7 +55,7 @@ Begin Function {}
 	PlayerRef.AuxVarErase "*CDMLn"
 	PlayerRef.AuxVarErase "*CDMLnN"
 	Let iHSFK := 0
-	While iHSFK < 10
+	While iHSFK < 12
 		Let iHSFN1 := iHSFK + 1
 		Let sHSFLine := GetINIString (sHSFSec + ":Line" + $iHSFN1) (sHSFFile)
 		; token _TRAIN_

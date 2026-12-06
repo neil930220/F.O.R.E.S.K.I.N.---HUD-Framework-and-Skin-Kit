@@ -1,12 +1,13 @@
 Begin Function {}
 
-	; C.O.N.D.O.M. boot log, every frame of the first seconds in power armour: line k (0..9) starts at
-	; (0.45 + 0.17 k) s (Remnants: half), 80 letters a second, with a "_" cursor while it types. A tile string is
+	; C.O.N.D.O.M. boot log, every frame of the first seconds in power armour: line k (0..11) starts at
+	; (0.4 + 0.12 k) s (Remnants: half), 90 letters a second (T-45: 80 with stalls), with a "_" cursor while it types. A tile string is
 	; written only when the count changes.
 	Float fHSFAge
 	Float fHSFR
 	Float fHSFT
 	Float fHSFM
+	Float fHSFS
 	Int iHSFK
 	Int iHSFN
 	Int iHSFOld
@@ -19,15 +20,29 @@ Begin Function {}
 	Let fHSFAge := GetUIFloat "HUDMainMenu/_HSF+StPAAge"
 	Let fHSFM := GetUIFloat "HUDMainMenu/_HSF+PAModel"
 	Let fHSFR := 1
+	Let fHSFS := 90
 	If fHSFM == 3
 		Let fHSFR := 0.5
+	ElseIf fHSFM == 1
+		; T-45: an old machine - it types slower and stalls now and then
+		Let fHSFS := 80
 	EndIf
 	Let iHSFK := 0
-	While iHSFK < 10
-		Let fHSFT := (0.45 + 0.17 * iHSFK) * fHSFR
+	While iHSFK < 12
+		Let fHSFT := (0.4 + 0.12 * iHSFK) * fHSFR
 		Let iHSFN := 0
 		If fHSFAge > fHSFT
-			Let iHSFN := (fHSFAge - fHSFT) * 80
+			Let iHSFN := (fHSFAge - fHSFT) * fHSFS
+			If fHSFM == 1
+				; stall: hold the count on two of the four flicker steps
+				Let iHSFOld := GetUIFloat "HUDMainMenu/_HSF+Flicker"
+				If iHSFOld == 1 || iHSFOld == 2
+					Let iHSFN := PlayerRef.AuxVarGetFlt "*CDMLnN" iHSFK
+					If iHSFN < 0
+						Let iHSFN := 0
+					EndIf
+				EndIf
+			EndIf
 		EndIf
 		Let sHSFLine := PlayerRef.AuxVarGetStr "*CDMLn" iHSFK
 		Let iHSFLen := Sv_Length sHSFLine

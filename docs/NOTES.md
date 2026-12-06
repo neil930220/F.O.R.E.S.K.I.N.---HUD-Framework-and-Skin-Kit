@@ -2570,3 +2570,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   rows of 30 px from -160), typed (0.45 + 0.17k) * r s at 80/s, shown to 2.9 s; CdmLogoBig + CdmSplashSub (Quote=)
   3.0-4.3 s; small emblem top right 4.4-9 s; panel / no-training line from 4.2 s. Every block: Logo, Quote,
   Line1-2 header, Line3 a rule, Line4-8 five checks, Line9 notice, Line10 sign-off. UNTESTED in game.
+- 14:07 the user's POST texts (from another chat) for BoS (Mojave chapter, SCRIBE-OS), Outcasts (Outpost Independence,
+  CITADEL LINK SEVERED), T-45d (MIL-SPEC BIOS, 64KB RAM, NOISY fan), T-51b (AEGIS-OS, TX-28 60,000W), Scorched Sierra
+  (OSI firmware, SCORCHED / heat sensors), Enclave (POSEIDON-OS) - all in the 12-line block format (rule, 2 headers,
+  rule, 6 checks, 2 closing lines). & became / (an & in a HUD string is read as an XML entity). 12 line widgets
+  (rows of 30 px from -210, X -300), typing (0.4 + 0.12k) * r s at 90/s, T-45 at 80/s holding still on Flicker 1 and 2
+  (stalls). Lines to 3.2 s, emblem + quote 3.3-4.6 s, small emblem 4.7-9, panel 4.5. UNTESTED in game.
+- User's colour ideas per suit (BoS cold white / amber / steel blue, T-45 amber, T-51 terminal green, Sierra burnt
+  orange) - the theme is by faction only (Var0, 4 stops); per-model colours would need more stops - not done.

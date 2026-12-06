@@ -35,7 +35,7 @@ Begin Function {}
 
 	; ---- boot log: prepared once per wearing (Post.gek), typed out in the first seconds (Type.gek)
 	If fHSFPa == 1
-		If fHSFAge < 3.5
+		If fHSFAge < 4
 			Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMPost"
 			If fHSFW == 0
 				PlayerRef.AuxVarSetFlt "*CDMPost" 1
