@@ -442,6 +442,11 @@ Begin Function {}
 				Let fHSFH := GetUIFloat (sHSFPath + "/height")
 				Let fHSFX := fHSFTx
 				Let fHSFY := fHSFTy
+				; (1.4.0) only what is on the screen: a hidden widget (its conditions, Show all of one group) cannot be grabbed
+				Let fHSFA := GetUIFloat (sHSFPath + "/visible")
+				If fHSFA <= 0
+					Let fHSFTx := 0 - 999
+				EndIf
 				If fHSFTx > -900
 					If fHSFW < 0.01
 						Let fHSFW := GetUIFloat (sHSFPath + "/T/width")
