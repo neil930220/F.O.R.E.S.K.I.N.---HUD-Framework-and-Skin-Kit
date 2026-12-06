@@ -14,6 +14,8 @@ Begin Function {}
 	Ref rHSFG
 	Ref rHSFSndFn
 	Int iHSFB
+	Int iHSFK
+	String_Var sHSFSkin
 	Float fHSFR
 	String_Var sHSFSnd
 
@@ -207,6 +209,40 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; ---- other mods' HUD parts the skin moves ([Foreign.*], FORESKIN's HSFFgn slots, e.g. B42 Inspect's text): off the
+	; screen in power armour (their _hd = 1), back to the skin's own Hide= after (HideModHud=1). Var7 = 1 while held.
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMFgnOn"
+	If fHSFV == 1
+		Let iHSFB := GetUIFloat "HUDMainMenu/HSF_Root/HSFFgn/_n"
+		Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var7"
+		If iHSFB > 0
+			If fHSFPa == 1 && fHSFW == 0
+				Let iHSFK := 0
+				While iHSFK < iHSFB
+					SetUIFloat ("HUDMainMenu/HSF_Root/HSFFgn/_hd" + $iHSFK) 1
+					Let iHSFK += 1
+				Loop
+				SetUIFloat "HUDMainMenu/_HSF+Var7" 1
+			ElseIf fHSFPa == 0 && fHSFW == 1
+				Let sHSFSkin := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+				Let iHSFK := 0
+				While iHSFK < iHSFB
+					Let sHSFSnd := GetUIString ("HUDMainMenu/HSF_Root/HSFFgn/_s" + $iHSFK)
+					Let fHSFV := 0
+					If Eval (Sv_Length sHSFSnd) > 1
+						Let fHSFV := GetINIFloat ("Foreign." + sHSFSnd[1:-1] + ":Hide") ("FORESKIN/Skins/" + sHSFSkin + "/skin")
+					EndIf
+					If fHSFV != 0
+						Let fHSFV := 1
+					EndIf
+					SetUIFloat ("HUDMainMenu/HSF_Root/HSFFgn/_hd" + $iHSFK) fHSFV
+					Let iHSFK += 1
+				Loop
+				SetUIFloat "HUDMainMenu/_HSF+Var7" 0
+			EndIf
+		EndIf
+	EndIf
+
 	; ---- Player Limb HUD (another mod): its figure off in power armour, back after (HideLimbHud=1). Its own switch
 	; _enabled (set from its ini when it starts); Var6 = 1 while C.O.N.D.O.M. holds it off (a HUD trait: kept over a
 	; load, unlike a temporary AuxVar)
@@ -260,6 +296,6 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*CDMFr" fHSFV
 	EndIf
 
-	Sv_Destruct sHSFSnd
+	Sv_Destruct sHSFSnd, sHSFSkin
 
 End

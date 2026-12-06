@@ -28,6 +28,13 @@ String_Var sHSFNm
 String_Var sHSFDCol
 String_Var sHSFVis
 String_Var sHSFFa
+String_Var sHSFG0
+String_Var sHSFG1
+String_Var sHSFG2
+String_Var sHSFG3
+Array_Var aHSFGCol
+Float fHSFGr
+Int iHSFGlow
 Float fHSFW
 Float fHSFH
 Float fHSFCw
@@ -60,6 +67,8 @@ Int iHSFCnt
 ; FarDist= / FarAlpha= dim the living beyond that many metres (their distance hidden), DeadFade= seconds a corpse's
 ; box fades out at the end of ShowDead, AimScale= / AimPad= make the box under the crosshair bigger, TextFor=Focus
 ; writes the distance only under the one under the crosshair and the nearest (MkNear).
+; GlowTL= GlowTR= GlowBL= GlowBR= (pictures) + GlowScale= (their size against the corner, 1.75) + GlowColor=: a soft
+; glow under each living box's corners, centred on them.
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	Let iHSFOk := 1
@@ -227,6 +236,23 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let iHSFFocus := 1
 	EndIf
 
+	Let iHSFGlow := 0
+	Let sHSFText := GetINIString (sHSFName + ":GlowTL") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let iHSFGlow := 1
+		Let sHSFG0 := Call rHSFTexFn sHSFText sHSFFile
+		Let sHSFText := GetINIString (sHSFName + ":GlowTR") (sHSFFile)
+		Let sHSFG1 := Call rHSFTexFn sHSFText sHSFFile
+		Let sHSFText := GetINIString (sHSFName + ":GlowBL") (sHSFFile)
+		Let sHSFG2 := Call rHSFTexFn sHSFText sHSFFile
+		Let sHSFText := GetINIString (sHSFName + ":GlowBR") (sHSFFile)
+		Let sHSFG3 := Call rHSFTexFn sHSFText sHSFFile
+		Let fHSFGr := GetINIFloat (sHSFName + ":GlowScale") (sHSFFile)
+		If fHSFGr <= 0
+			Let fHSFGr := 1.75
+		EndIf
+	EndIf
+
 	If iHSFOk == 1
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
 		If Eval (Sv_Length sHSFXml) < 1
@@ -238,6 +264,17 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
 		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+		If iHSFGlow == 1
+			Let sHSFText := GetINIString (sHSFName + ":GlowColor") (sHSFFile)
+			If Eval (Sv_Length sHSFText) < 1
+				Let sHSFText := "HUD,60"
+			EndIf
+			Let aHSFGCol := Call rHSFColorFn sHSFText sHSFFile "c"
+			If Eval (Ar_Size aHSFGCol) != 5
+				Let iHSFGlow := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] GlowColor [%z] cannot be read - no glow" sHSFName sHSFText
+			EndIf
+		EndIf
 		Let iHSFI := 0
 		While iHSFI < iHSFCount
 			Let sHSFIo := Sv_Construct "src=%qio()%q trait=%q_HSF+Mk%g" iHSFI
@@ -320,6 +357,32 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						If iHSFK == 4
 							Let sHSFNm := "D" + sHSFNm
 						EndIf
+						If iHSFK == 0 && iHSFGlow == 1
+							; the glow: GlowScale times the corner, its middle on the corner's middle
+							If iHSFLen == 0
+								Let sHSFTex := sHSFG0
+							ElseIf iHSFLen == 1
+								Let sHSFTex := sHSFG1
+							ElseIf iHSFLen == 2
+								Let sHSFTex := sHSFG2
+							Else
+								Let sHSFTex := sHSFG3
+							EndIf
+							sHSFXml = Sv_Construct "<image name=%qG%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFNm sHSFTex (aHSFGCol[4]) (aHSFGCol[0]) (aHSFGCol[1])
+							sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><zoom>-1</zoom><depth>1</depth>" (aHSFGCol[2]) (aHSFGCol[3])
+							sHSFXml += Sv_Construct "<width><copy %zAim%q/><mul>%g</mul><add>%g</add></width><height><copy %zAim%q/><mul>%g</mul><add>%g</add></height>" sHSFIo (fHSFCw * (fHSFAimS - 1) * fHSFGr) (fHSFCw * fHSFGr) sHSFIo (fHSFCh * (fHSFAimS - 1) * fHSFGr) (fHSFCh * fHSFGr)
+							If iHSFLen == 0 || iHSFLen == 2
+								sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_hw%q/><mul>-1</mul><sub><copy %zAim%q/><mul>%g</mul><add>%g</add></sub></x>" sHSFIo (fHSFCw * (fHSFAimS - 1) * (fHSFGr - 1) / 2) (fHSFCw * (fHSFGr - 1) / 2)
+							Else
+								sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_hw%q/><sub><copy %zAim%q/><mul>%g</mul><add>%g</add></sub></x>" sHSFIo (fHSFCw * (fHSFAimS - 1) * (fHSFGr + 1) / 2) (fHSFCw * (fHSFGr + 1) / 2)
+							EndIf
+							If iHSFLen < 2
+								sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><mul>-1</mul><sub><copy %zAim%q/><mul>%g</mul><add>%g</add></sub></y>%z</image>" sHSFIo (fHSFCh * (fHSFAimS - 1) * (fHSFGr - 1) / 2) (fHSFCh * (fHSFGr - 1) / 2) sHSFVis
+							Else
+								sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><sub><copy %zAim%q/><mul>%g</mul><add>%g</add></sub></y>%z</image>" sHSFIo (fHSFCh * (fHSFAimS - 1) * (fHSFGr + 1) / 2) (fHSFCh * (fHSFGr + 1) / 2) sHSFVis
+							EndIf
+							InjectUIComponent (sHSFT) "%z" sHSFXml
+						EndIf
 						sHSFXml = Sv_Construct "<image name=%q%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFNm sHSFTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
 						sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><zoom>-1</zoom><depth>2</depth>" (aHSFCol[2]) (aHSFCol[3])
 						sHSFXml += Sv_Construct "<width><copy %zAim%q/><mul>%g</mul><add>%g</add></width><height><copy %zAim%q/><mul>%g</mul><add>%g</add></height>" sHSFIo (fHSFCw * (fHSFAimS - 1)) fHSFCw sHSFIo (fHSFCh * (fHSFAimS - 1)) fHSFCh
@@ -391,6 +454,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFXml, sHSFPath, sHSFT, sHSFTex0, sHSFTex1, sHSFTex2, sHSFTex3, sHSFCol
 	Sv_Destruct sHSFBarF, sHSFBarE, sHSFTxtC, sHSFDead, sHSFFont, sHSFIo, sHSFTex, sHSFNm, sHSFDCol
-	Sv_Destruct sHSFVis, sHSFFa
+	Sv_Destruct sHSFVis, sHSFFa, sHSFG0, sHSFG1, sHSFG2, sHSFG3
 
 End
