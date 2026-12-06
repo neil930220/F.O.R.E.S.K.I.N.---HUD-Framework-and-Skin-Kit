@@ -2581,3 +2581,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 14:16 user: make the log scroll. Type.gek eases Var3 (0.25 a frame) towards the line being typed; CdmLine<i> Y =
   shake - Var3 * 30 + (i-1) * 30, so the typed line stays in the middle and the earlier ones move up. Post.gek resets
   Var3. CONDOM uses Var0 (theme), Var1 (emblem), Var2 (salvaged timer), Var3 (scroll). UNTESTED in game.
+- 14:20 user: the emblem and quote must scroll up WITH the log (shared Var3), no fade-and-switch. CdmLogoBig Y =
+  0 - Var3 * 30 + 530, CdmSplashSub + 720 (shown from Var3 > 11.2, FadeIn 0.2); 0.35 s after the last line is typed
+  (*CDMDoneT) Type.gek eases Var3 (0.15 a frame) to 19.67 = emblem centre at -60, quote at 130; CdmLine<i> hides once
+  (i-1)*30 - Var3*30 < -420. All out at 4.6 s (r), HUD 4.5. UNTESTED in game.

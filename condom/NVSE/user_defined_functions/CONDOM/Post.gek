@@ -46,6 +46,7 @@ Begin Function {}
 	Let fHSFV := GetINIFloat (sHSFSec + ":Logo") (sHSFFile)
 	SetUIFloat "HUDMainMenu/_HSF+Var1" fHSFV
 	SetUIFloat "HUDMainMenu/_HSF+Var3" 0
+	PlayerRef.AuxVarSetFlt "*CDMDoneT" 0
 	Let sHSFLine := GetINIString (sHSFSec + ":Quote") (sHSFFile)
 	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmSplashSub"
 	If Eval (IsComponentLoaded (sHSFP)) == 1

@@ -15,6 +15,8 @@ Begin Function {}
 	Int iHSFN1
 	Float fHSFCur
 	Float fHSFScr
+	Float fHSFDone
+	Float fHSFNow
 	String_Var sHSFLine
 	String_Var sHSFShow
 	String_Var sHSFP
@@ -70,9 +72,19 @@ Begin Function {}
 		EndIf
 		Let iHSFK += 1
 	Loop
-	; scroll: Var3 eases towards the line being typed (the lines' Y take Var3 * 30 off)
+	; scroll: Var3 eases towards the line being typed (the lines' Y take Var3 * 30 off). When the last line is typed
+	; (*CDMDoneT = when), 0.35 s later it goes on to 19.67: the emblem (530 below the first line) stops in the middle.
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFDone := PlayerRef.AuxVarGetFlt "*CDMDoneT"
+	If fHSFDone == 0 && iHSFN >= iHSFLen && iHSFLen > 0
+		PlayerRef.AuxVarSetFlt "*CDMDoneT" fHSFNow
+		Let fHSFDone := fHSFNow
+	EndIf
+	If fHSFDone > 0 && fHSFNow - fHSFDone > 350
+		Let fHSFCur := 19.67
+	EndIf
 	Let fHSFScr := GetUIFloat "HUDMainMenu/_HSF+Var3"
-	Let fHSFScr := fHSFScr + (fHSFCur - fHSFScr) * 0.25
+	Let fHSFScr := fHSFScr + (fHSFCur - fHSFScr) * 0.15
 	If fHSFCur - fHSFScr < 0.01
 		Let fHSFScr := fHSFCur
 	EndIf
