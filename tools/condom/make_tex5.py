@@ -2,14 +2,23 @@
 title gap at the top middle, a line between the numbers and the figure at 144) and frame_r_open / frame_r_closed.dds
 (the right panel, 300 x 206, wider title gap). Open = only the corners down the sides and along the bottom. Drawn at
 2x (lines 3 px -> 1.5 px on the HUD). loadbox.dds / loadboxv.dds: a 1 px outline 2 px off the overload stripes with
-[ ] at both ends (296 x 20 round the 272 x 8 bar, 424 x 20 round the Visor's 400 x 8). White, alpha = shape, DXT5.
+[ ] at both ends (296 x 20 round the 272 x 8 bar, 424 x 20 round the Visor's 400 x 8). *_glow.dds: a soft bloom
+of each, 16 px bigger on every side (the boxes 12 px). White, alpha = shape, DXT5.
     python3 make_tex5.py <out dir>"""
 import sys, os
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 def save(mask, name):
     o = Image.new('RGBA', mask.size, (255, 255, 255, 0)); o.putalpha(mask)
     o.save(os.path.join(out, name), pixel_format='DXT5')
+def glow(m, name, pad, K, radius=9):
+    # soft CRT bloom round the lines: the same mask on a bigger canvas (pad on every side), blurred, brightened
+    W, H = m.size
+    g = Image.new('L', (W + 2 * pad * K, H + 2 * pad * K), 0); g.paste(m, (pad * K, pad * K))
+    g = g.filter(ImageFilter.GaussianBlur(radius * K / 2))
+    mx = max(1, max(g.getdata()))
+    g = g.point(lambda v: min(255, int(v * 255 / mx * 1.4)))
+    save(g, name)
 def frame(w, h, gap, sep, closed, name, K=2, t=3, corner=40):
     W, H = w * K, h * K
     m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)
@@ -26,6 +35,7 @@ def frame(w, h, gap, sep, closed, name, K=2, t=3, corner=40):
     if sep:
         d.rectangle([10 * K, sep * K, W - 10 * K, sep * K + 1], fill=150)
     save(m, name)
+    glow(m, name.replace('.dds', '_glow.dds'), 16, K)
 for closed in (0, 1):
     k = 'closed' if closed else 'open'
     frame(300, 490, 150, 144, closed, f'frame_l_{k}.dds')
@@ -40,6 +50,7 @@ def box(w, h, inner_w, name, K=4):
         if x == 0: d.rectangle([x + K, K, x + 5 * K - 1, H - 1 - K], fill=0)
         else: d.rectangle([x, K, x + 4 * K - 1, H - 1 - K], fill=0)
     save(m, name)
+    glow(m, name.replace('.dds', '_glow.dds'), 12, K, radius=6)
 box(296, 20, 272, 'loadbox.dds')
 box(424, 20, 400, 'loadboxv.dds')
 print('ok')
