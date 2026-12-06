@@ -148,6 +148,16 @@ Icon - a picture
     Texture=posture\body_#.dds
     Frames=9
     Frame=PostureAnim * 4
+  Fill= : the picture fills up with a formula 0 to 1, drawn live by the game (it clips a full copy to a box that
+  grows with the value). The unfilled part stays as a dim copy: FillDim= is its share of the alpha in percent
+  (default 28, 0 = nothing). FillBox=top,bottom says where the drawing sits in the picture, as parts of its height
+  (default 0,1), so 50 percent is half the drawing and not half the empty margin around it. FillFrom=Bottom
+  (default), Top or Left (FillBox is then left,right). Color= colours both copies. Not with Frames= or Atlas=.
+  Example (the C.O.N.D.O.M. limb figure - one part of a shared canvas, red when crippled):
+    Texture=limb_head.dds
+    Fill=LimbHead
+    FillBox=0.016,0.180
+    Color=@Danger if LimbHead < 0.01 else Tint
   A rolling clock: one flip-book per digit, Frames=30, Frame=ClkRollM2 (and ClkRollM1, ClkRollH2, ClkRollH1,
   ClkRoll12H1, ClkRoll12H2 - section 12). Each is a drum of N digits whose frame f shows it at f / (30 / N) digits:
   10 digits (0-9) = 3 frames a digit, minute tens 6 (0-5) = 5, 24 h hour tens 3 (0-2) = 10, 12 h hour tens 2
@@ -453,7 +463,7 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
-- A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame=, HideStock, BaseHeight, Atlas, PipTexture
+- A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame= / Fill= / FillBox=, HideStock, BaseHeight, Atlas, PipTexture
   and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
 
 
