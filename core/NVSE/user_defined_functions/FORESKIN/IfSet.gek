@@ -1,0 +1,40 @@
+String_Var sHSFFile
+String_Var sHSFSec
+String_Var sHSFText
+String_Var sHSFKey
+String_Var sHSFVal
+String_Var sHSFHave
+Array_Var aHSFVals
+Array_Var aHSFE
+Int iHSFAt
+Int iHSFOk
+
+; IfSetting= (1.4.0): a section is used only when a key of the same file has one of the given values -
+;   IfSetting=Condom:Layout=Panels,Wings   (section Condom, key Layout, Panels or Wings; case does not matter)
+; for addons that offer layouts or styles to pick in their own ini. Returns 1 (use it) or 0 (skip it).
+; Called by Loader.gek, Addon.gek (widgets) and StateReg.gek (state layouts).
+Begin Function { sHSFFile, sHSFSec }
+
+	Let iHSFOk := 1
+	Let sHSFText := GetINIString (sHSFSec + ":IfSetting") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let iHSFOk := 0
+		Let iHSFAt := Sv_Find "=" sHSFText
+		If iHSFAt > 0
+			Let sHSFKey := sHSFText[0:(iHSFAt - 1)]
+			Let sHSFVal := sHSFText[(iHSFAt + 1):-1]
+			Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
+			Let aHSFVals := Sv_Split (sHSFVal) ","
+			If Eval (Ar_Size aHSFVals) > 0
+				ForEach aHSFE <- aHSFVals
+					If Eval (aHSFE["value"]) == sHSFHave
+						Let iHSFOk := 1
+					EndIf
+				Loop
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOk
+	Sv_Destruct sHSFText, sHSFKey, sHSFVal, sHSFHave
+
+End

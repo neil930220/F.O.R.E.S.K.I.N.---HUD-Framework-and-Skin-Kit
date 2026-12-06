@@ -6,6 +6,7 @@ Begin Function {}
 	Array_Var aHSFEntry
 	Ref rHSFWidgetFn
 	Ref rHSFTickFn
+	Ref rHSFIfFn
 	String_Var sHSFSkin
 	String_Var sHSFFile
 	String_Var sHSFName
@@ -145,6 +146,16 @@ Begin Function {}
 						Let iHSFLen := 0
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] not built - IfMod=%z is not loaded" sHSFName sHSFPre
 					EndIf
+				EndIf
+				; IfSetting= (1.4.0): only when a key of this file has one of the values (IfSet.gek)
+				Let iHSFOk := 1
+				Let rHSFIfFn := CompileScript "FORESKIN\IfSet.gek"
+				If Eval IsFormValid rHSFIfFn
+					Let iHSFOk := Call rHSFIfFn sHSFFile sHSFName
+				EndIf
+				If iHSFOk == 0
+					Let iHSFLen := 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] not built - IfSetting does not match" sHSFName
 				EndIf
 			EndIf
 			If iHSFLen > 0

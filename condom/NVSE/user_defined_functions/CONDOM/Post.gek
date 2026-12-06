@@ -56,6 +56,20 @@ Begin Function {}
 		SetUIString (sHSFP + "/T/string") (sHSFLine)
 		SetUIString (sHSFP + "/S/string") (sHSFLine)
 	EndIf
+	; OS= the system tag: the title (top right) and the Visor header line - kept as the widget's own text when empty
+	Let sHSFLine := GetINIString (sHSFSec + ":OS") (sHSFFile)
+	If Eval (Sv_Length sHSFLine) > 0
+		Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmTitle"
+		If Eval (IsComponentLoaded (sHSFP)) == 1
+			SetUIString (sHSFP + "/T/string") (sHSFLine)
+			SetUIString (sHSFP + "/S/string") (sHSFLine)
+		EndIf
+		Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmVTag"
+		If Eval (IsComponentLoaded (sHSFP)) == 1
+			SetUIString (sHSFP + "/T/string") (sHSFLine)
+			SetUIString (sHSFP + "/S/string") (sHSFLine)
+		EndIf
+	EndIf
 
 	PlayerRef.AuxVarErase "*CDMLn"
 	PlayerRef.AuxVarErase "*CDMLnN"

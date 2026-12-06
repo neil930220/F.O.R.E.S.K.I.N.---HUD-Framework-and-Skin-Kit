@@ -16,6 +16,8 @@ Int iHSFN
 Int iHSFFound
 Int iHSFLen
 Int iHSFMade
+Int iHSFIf
+Ref rHSFIfFn
 Float fHSFAx
 Float fHSFAy
 Float fHSFPx
@@ -29,7 +31,7 @@ Float fHSFHide
 
 ; State layouts (1.4.0): a section [<Widget>@<State>] moves a widget while that state is on - the keys it may
 ; have: Anchor, Pivot, X, Y (plain numbers, pixels at the file's BaseHeight), Hide=1 (hidden in that state). States: PowerArmor, Aim, Combat,
-; Sneak, Weapon (the HideOn words); several on at once: the first of that order the widget has a section for.
+; Sneak, Weapon (the HideOn words), optionally #<word> after it and IfSetting= (IfSet.gek); several on at once: the first of that order the widget has a section for.
 ; The widget may be the skin's or any addon's (an addon can move a skin widget); the first file to give a widget a
 ; state keeps it (the skin, then the addons in load order).
 ; Data: one tile per moved widget, HSF_Root/HSFSt/S<i>: _w "|name", _k state now (StateTick.gek), _bax.._bpy the
@@ -51,6 +53,12 @@ Begin Function { sHSFFile, fHSFScale }
 		If iHSFAt > 0
 			Let sHSFW := sHSFSec[0:(iHSFAt - 1)]
 			Let sHSFSt := sHSFSec[(iHSFAt + 1):-1]
+			; [<Widget>@<State>#<word>]: the word only keeps two sections of one widget and state apart (one for each choice
+			; of an IfSetting, e.g. [Compass@PowerArmor#Visor])
+			Let iHSFN := Sv_Find "#" sHSFSt
+			If iHSFN > 0
+				Let sHSFSt := sHSFSt[0:(iHSFN - 1)]
+			EndIf
 			Let iHSFJ := 0
 			If Eval sHSFSt == "PowerArmor"
 				Let iHSFJ := 1
@@ -64,7 +72,15 @@ Begin Function { sHSFFile, fHSFScale }
 				Let iHSFJ := 5
 			EndIf
 			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFW
-			If iHSFJ == 0
+			; IfSetting= (IfSet.gek): only when a key of this file has one of the values
+			Let iHSFIf := 1
+			Let rHSFIfFn := CompileScript "FORESKIN\IfSet.gek"
+			If Eval IsFormValid rHSFIfFn
+				Let iHSFIf := Call rHSFIfFn sHSFFile sHSFSec
+			EndIf
+			If iHSFIf == 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: not used - IfSetting does not match" sHSFSec
+			ElseIf iHSFJ == 0
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: %z is not a state (PowerArmor, Aim, Combat, Sneak, Weapon) - skipped" sHSFSec sHSFSt
 			ElseIf Eval (IsComponentLoaded (sHSFP)) == 0
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: there is no widget [%z] (yet) - skipped" sHSFSec sHSFW
