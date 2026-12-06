@@ -5,7 +5,8 @@ Begin Function {}
 	;   Mk<i>On     1 = alive and on the screen, 2 = dead and on the screen, 0 = nothing / off the screen
 	;   Mk<i>X / Y  the middle of its box, skin pixels like EnemyScreenX.  Mk<i>W / H  the box size, skin pixels
 	;   Mk<i>HP     0 to 1.  Mk<i>Dist  metres.  Mk<i>Age  seconds since it died (0 = alive).  Mk<i>Aim  1 = crosshair
-	;   Mk<i>Ds     the distance as text (a string channel).  MkCount  slots on the screen
+	;   Mk<i>Ds     the distance as text (a string channel).  MkCount  slots on the screen.  MkNear  the slot of the
+	;   nearest living one on the screen (99 = none)
 	; A slot keeps its actor while it is hostile and alive, and its corpse for 60 s or until it is 150 m away; a new
 	; enemy with no free slot takes the slot of the oldest corpse. The box spans the head and the feet projected to the
 	; screen, so a corpse lying down gets a wide box and it follows the body.
@@ -45,6 +46,8 @@ Begin Function {}
 	Int iHSFCnt
 	Int iHSFKeep
 	Int iHSFIn
+	Int iHSFNear
+	Float fHSFNear
 	Ref rHSFR
 	Ref rHSFAim
 	Ref rHSFC
@@ -149,6 +152,8 @@ Begin Function {}
 		Let fHSFSc := 1
 	EndIf
 	Let iHSFCnt := 0
+	Let iHSFNear := 99
+	Let fHSFNear := 99999
 	Let iHSFI := 0
 	While iHSFI < 8
 		Let iHSFOn := 0
@@ -360,6 +365,10 @@ Begin Function {}
 					Let iHSFOn := 2
 				EndIf
 				Let iHSFCnt += 1
+				If iHSFOn == 1 && fHSFDist < fHSFNear
+					Let fHSFNear := fHSFDist
+					Let iHSFNear := iHSFI
+				EndIf
 				Let fHSFSx := (fHSFX0 + fHSFX1) / 2
 				Let fHSFSy := (fHSFY0 + fHSFY1) / 2
 				SetUIFloat (sHSFP + "X") fHSFSx
@@ -435,25 +444,13 @@ Begin Function {}
 			SetUIString "HUDMainMenu/_HSF+Mk1Ds" "31m"
 			SetUIFloat "HUDMainMenu/_HSF+Mk1On" 2
 			Let iHSFCnt := 2
+			Let iHSFNear := 0
 			PlayerRef.AuxVarSetFlt "*HSFMkD" 0 0
 			PlayerRef.AuxVarSetFlt "*HSFMkD" 0 1
 		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+MkCount" iHSFCnt
-	; a line in FORESKIN.log every 3 s while something is marked (for testing)
-	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFMkLog"
-	If fHSFNow - fHSFT > 3000 || fHSFNow < fHSFT
-		Let rHSFR := PlayerRef.AuxVarGetRef "*HSFMkR" 0
-		If iHSFCnt > 0 || rHSFR != PlayerRef
-			PlayerRef.AuxVarSetFlt "*HSFMkLog" fHSFNow
-			Let fHSFPx := GetUIFloat "HUDMainMenu/_HSF+Mk0X"
-			Let fHSFPy := GetUIFloat "HUDMainMenu/_HSF+Mk0Y"
-			Let fHSFBw := GetUIFloat "HUDMainMenu/_HSF+Mk0W"
-			Let fHSFBh := GetUIFloat "HUDMainMenu/_HSF+Mk0H"
-			Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+Mk0On"
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "marks: %g on the screen - slot 0 on %g x %g y %g w %g h %g (sc %g sw %g)" iHSFCnt fHSFOld fHSFPx fHSFPy fHSFBw fHSFBh fHSFSc fHSFSw
-		EndIf
-	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+MkNear" iHSFNear
 	Sv_Destruct sHSFP, sHSFNum
 
 End

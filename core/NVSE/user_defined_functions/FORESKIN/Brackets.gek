@@ -27,6 +27,7 @@ String_Var sHSFTex
 String_Var sHSFNm
 String_Var sHSFDCol
 String_Var sHSFVis
+String_Var sHSFFa
 Float fHSFW
 Float fHSFH
 Float fHSFCw
@@ -38,6 +39,12 @@ Float fHSFBh
 Float fHSFGap
 Float fHSFZoom
 Float fHSFV
+Float fHSFFar
+Float fHSFFarA
+Float fHSFFadeT
+Float fHSFAimS
+Float fHSFAimP
+Int iHSFFocus
 Int iHSFOk
 Int iHSFMade
 Int iHSFCount
@@ -50,6 +57,9 @@ Int iHSFCnt
 ; a health bar and the distance under it, a word over a corpse. One widget, up to 8 boxes inside (tiles T0 .. T7,
 ; each with TL TR BL BR, BarE BarF, Dist, Dead). In Color=, BarFill= and TextColor= a # is the box's number, so a
 ; colour can follow its own enemy: Color=@Danger if Mk#Age > 0 else HUD.
+; FarDist= / FarAlpha= dim the living beyond that many metres (their distance hidden), DeadFade= seconds a corpse's
+; box fades out at the end of ShowDead, AimScale= / AimPad= make the box under the crosshair bigger, TextFor=Focus
+; writes the distance only under the one under the crosshair and the nearest (MkNear).
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	Let iHSFOk := 1
@@ -187,6 +197,36 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let sHSFDead := "KIA"
 	EndIf
 
+	Let fHSFFar := GetINIFloat (sHSFName + ":FarDist") (sHSFFile)
+	If fHSFFar <= 0
+		Let fHSFFar := 99999
+	EndIf
+	Let sHSFText := GetINIString (sHSFName + ":FarAlpha") (sHSFFile)
+	Let fHSFFarA := 40
+	If Eval (Sv_Length sHSFText) > 0
+		Let fHSFFarA := ToNumber sHSFText
+	EndIf
+	Let fHSFFarA := fHSFFarA / 100
+	Let sHSFText := GetINIString (sHSFName + ":DeadFade") (sHSFFile)
+	Let fHSFFadeT := 3
+	If Eval (Sv_Length sHSFText) > 0
+		Let fHSFFadeT := ToNumber sHSFText
+	EndIf
+	If fHSFFadeT < 0.01
+		Let fHSFFadeT := 0.01
+	EndIf
+	Let fHSFAimS := GetINIFloat (sHSFName + ":AimScale") (sHSFFile)
+	If fHSFAimS <= 0
+		Let fHSFAimS := 1
+	EndIf
+	Let fHSFAimP := GetINIFloat (sHSFName + ":AimPad") (sHSFFile)
+	Let fHSFAimP := fHSFAimP * fHSFScale
+	Let iHSFFocus := 0
+	Let sHSFText := GetINIString (sHSFName + ":TextFor") (sHSFFile)
+	If Eval sHSFText == "Focus"
+		Let iHSFFocus := 1
+	EndIf
+
 	If iHSFOk == 1
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
 		If Eval (Sv_Length sHSFXml) < 1
@@ -204,8 +244,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; the box: its middle on the enemy, _hw / _hh half its size + Pad, shown alive or ShowDead seconds dead
 			sHSFXml = Sv_Construct "<rect name=%qT%g%q><locus>1</locus><x><copy %zX%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><sub src=%qparent()%q trait=%qx%q/></x>" iHSFI sHSFIo
 			sHSFXml += Sv_Construct "<y><copy %zY%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><sub src=%qparent()%q trait=%qy%q/></y>" sHSFIo
-			sHSFXml += Sv_Construct "<_hw><copy %zW%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><div>2</div><add>%g</add></_hw>" sHSFIo fHSFPad
-			sHSFXml += Sv_Construct "<_hh><copy %zH%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><div>2</div><add>%g</add></_hh>" sHSFIo fHSFPad
+			sHSFXml += Sv_Construct "<_hw><copy %zW%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><div>2</div><add>%g</add><add><copy %zAim%q/><mul>%g</mul></add></_hw>" sHSFIo fHSFPad sHSFIo fHSFAimP
+			sHSFXml += Sv_Construct "<_hh><copy %zH%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><div>2</div><add>%g</add><add><copy %zAim%q/><mul>%g</mul></add></_hh>" sHSFIo fHSFPad sHSFIo fHSFAimP
+			; _fa: alpha factor - FarAlpha beyond FarDist (alive), fading out over the last DeadFade seconds (dead)
+			sHSFXml += Sv_Construct "<_fa><copy %zOn%q/><eq>1</eq><mul><copy %zDist%q/><gt>%g</gt><mul>%g</mul><add>1</add></mul>" sHSFIo sHSFIo fHSFFar (fHSFFarA - 1)
+			sHSFXml += Sv_Construct "<add><copy %zOn%q/><eq>2</eq><mul><copy>%g</copy><sub %zAge%q/><div>%g</div><min>1</min><max>0</max></mul></add></_fa>" sHSFIo fHSFDeadT sHSFIo fHSFFadeT
 			sHSFXml += Sv_Construct "<visible><copy %zOn%q/><eq>1</eq><add><copy %zOn%q/><eq>2</eq><mul><copy %zAge%q/><lt>%g</lt></mul></add></visible></rect>" sHSFIo sHSFIo sHSFIo fHSFDeadT
 			InjectUIComponent (sHSFPath) "%z" sHSFXml
 			If iHSFI == 0
@@ -278,16 +321,17 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 							Let sHSFNm := "D" + sHSFNm
 						EndIf
 						sHSFXml = Sv_Construct "<image name=%q%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFNm sHSFTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
-						sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><width>%g</width><height>%g</height><zoom>-1</zoom><depth>2</depth>" (aHSFCol[2]) (aHSFCol[3]) fHSFCw fHSFCh
+						sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><zoom>-1</zoom><depth>2</depth>" (aHSFCol[2]) (aHSFCol[3])
+						sHSFXml += Sv_Construct "<width><copy %zAim%q/><mul>%g</mul><add>%g</add></width><height><copy %zAim%q/><mul>%g</mul><add>%g</add></height>" sHSFIo (fHSFCw * (fHSFAimS - 1)) fHSFCw sHSFIo (fHSFCh * (fHSFAimS - 1)) fHSFCh
 						If iHSFLen == 0 || iHSFLen == 2
 							sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_hw%q/><mul>-1</mul></x>"
 						Else
-							sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_hw%q/><sub>%g</sub></x>" fHSFCw
+							sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_hw%q/><sub src=%qme()%q trait=%qwidth%q/></x>"
 						EndIf
 						If iHSFLen < 2
 							sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><mul>-1</mul></y>%z</image>" sHSFVis
 						Else
-							sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><sub>%g</sub></y>%z</image>" fHSFCh sHSFVis
+							sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><sub src=%qme()%q trait=%qheight%q/></y>%z</image>" sHSFVis
 						EndIf
 						InjectUIComponent (sHSFT) "%z" sHSFXml
 						Let iHSFLen += 1
@@ -300,7 +344,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						sHSFXml = Sv_Construct "<image name=%qBarE%q><width>%g</width><depth>3</depth>" fHSFBw
 					EndIf
 					sHSFXml += Sv_Construct "<filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2])
-					sHSFXml += Sv_Construct "<alpha>%z</alpha><height>%g</height><zoom>-1</zoom><x>%g</x>" (aHSFCol[3]) fHSFBh (0 - fHSFBw / 2)
+					sHSFXml += Sv_Construct "<alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><height>%g</height><zoom>-1</zoom><x>%g</x>" (aHSFCol[3]) fHSFBh (0 - fHSFBw / 2)
 					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><add>%g</add></y><visible><copy %zOn%q/><eq>1</eq></visible></image>" fHSFGap sHSFIo
 					InjectUIComponent (sHSFT) "%z" sHSFXml
 				ElseIf iHSFK == 3 && fHSFZoom > 0
@@ -309,10 +353,16 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					If fHSFBh > 0
 						Let fHSFV := fHSFGap + fHSFBh + 2 * fHSFScale
 					EndIf
+					; shown alive: under the crosshair, or (TextFor=Focus: only the nearest) nearer than FarDist
+					If iHSFFocus == 1
+						Let sHSFVis := Sv_Construct "<visible><copy %zOn%q/><eq>1</eq><mul><copy %zAim%q/><add><copy src=%qio()%q trait=%q_HSF+MkNear%q/><eq>%g</eq><mul><copy %zDist%q/><lt>%g</lt></mul></add><gt>0</gt></mul></visible>" sHSFIo sHSFIo iHSFI sHSFIo fHSFFar
+					Else
+						Let sHSFVis := Sv_Construct "<visible><copy %zOn%q/><eq>1</eq><mul><copy %zAim%q/><add><copy %zDist%q/><lt>%g</lt></add><gt>0</gt></mul></visible>" sHSFIo sHSFIo sHSFIo fHSFFar
+					EndIf
 					sHSFXml = Sv_Construct "<text name=%qDist%q><x><copy src=%qme()%q trait=%qwidth%q/><div>2</div><mul>-1</mul></x>"
 					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><add>%g</add></y><depth>5</depth><justify>1</justify>%z" fHSFV sHSFFont
-					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
-					sHSFXml += Sv_Construct "<string><copy %zDs%q/></string><zoom>%g</zoom><visible><copy %zOn%q/><eq>1</eq></visible></text>" sHSFIo fHSFZoom sHSFIo
+					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
+					sHSFXml += Sv_Construct "<string><copy %zDs%q/></string><zoom>%g</zoom>%z</text>" sHSFIo fHSFZoom sHSFVis
 					InjectUIComponent (sHSFT) "%z" sHSFXml
 					If iHSFCnt == 5
 						; the dead word in DeadColor
@@ -323,7 +373,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					EndIf
 					sHSFXml = Sv_Construct "<text name=%qDead%q><x><copy src=%qme()%q trait=%qwidth%q/><div>2</div><mul>-1</mul></x>"
 					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><mul>-1</mul><sub src=%qme()%q trait=%qheight%q/><sub>%g</sub></y><depth>5</depth><justify>1</justify>%z" (2 * fHSFScale) sHSFFont
-					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
+					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
 					sHSFXml += Sv_Construct "<string>%z</string><zoom>%g</zoom><visible><copy %zOn%q/><eq>2</eq></visible></text>" sHSFDead fHSFZoom sHSFIo
 					InjectUIComponent (sHSFT) "%z" sHSFXml
 				EndIf
@@ -341,6 +391,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFXml, sHSFPath, sHSFT, sHSFTex0, sHSFTex1, sHSFTex2, sHSFTex3, sHSFCol
 	Sv_Destruct sHSFBarF, sHSFBarE, sHSFTxtC, sHSFDead, sHSFFont, sHSFIo, sHSFTex, sHSFNm, sHSFDCol
-	Sv_Destruct sHSFVis
+	Sv_Destruct sHSFVis, sHSFFa
 
 End

@@ -183,7 +183,11 @@ Brackets - a box round every marked enemy (1.4.0)
   CornerTL=, CornerTR=, CornerBL=, CornerBR= (pictures, all four), CornerSize=WxH (24x24), Pad= (pixels added
   round the body, 4), Count= (1 to 8), ShowDead= (seconds a corpse keeps its box, 30, 0 = none),
   BarSize=WxH (empty = no bar), BarGap= (6), BarFill=, BarEmpty= (0,0,0,120),
-  TextSize= (letters, empty = no text), TextFont=, TextColor=, DeadText= (KIA). Size= only sets the handle the
+  TextSize= (letters, empty = no text), TextFont=, TextColor=, DeadText= (KIA), TextFor=Focus (the distance only
+  under the enemy under the crosshair and the nearest one; default All), DeadColor= (corpses' corners and word),
+  FarDist= (metres) + FarAlpha= (percent, 40): the living further away are dimmed and lose their distance,
+  DeadFade= (seconds a corpse's box fades out at the end of ShowDead, 3), AimScale= (corner size for the enemy
+  under the crosshair, 1 = same) + AimPad= (pixels its box grows). Size= only sets the handle the
   editor drags (40x40) - put the widget at Anchor=TopLeft, X=0, Y=0.
   A # in Color=, BarFill=, BarEmpty= and TextColor= is the box's number, so each box can go by its own enemy:
     Color=@Danger if Mk#Age > 0 else HUD
@@ -373,7 +377,7 @@ State        StIsSneaking SneakAlert StInCombat StIsAiming StIsInPowerArmor
 Marks        (1.4.0) up to 8 enemies, i = 0 to 7: Mk<i>On (1 alive on the screen, 2 dead on the screen, 0 none),
              Mk<i>X Mk<i>Y (middle of its box, pixels like EnemyScreenX), Mk<i>W Mk<i>H (box size, pixels),
              Mk<i>HP (0 to 1), Mk<i>Dist (metres), Mk<i>Age (seconds since it died, 0 alive), Mk<i>Aim (1 = under
-             the crosshair), MkCount (boxes on the screen). Text: Mk<i>Ds (the distance, "24m"). Widget=Brackets
+             the crosshair), MkCount (boxes on the screen), MkNear (the slot of the nearest living one, 99 = none). Text: Mk<i>Ds (the distance, "24m"). Widget=Brackets
              draws them all; a slot keeps a corpse 60 s or until it is 150 m away.
 Enemy        EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance
              EnemyScreenX EnemyScreenY (pixels, the point above its head - for floating widgets; such a
