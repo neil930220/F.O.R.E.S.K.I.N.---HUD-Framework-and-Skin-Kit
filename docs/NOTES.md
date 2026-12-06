@@ -2475,3 +2475,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   Not on: full-screen effects, the bracket (world-anchored), the ammo by the crosshair. 2026-12-06 00:45 WORKS (user).
 - Dev-check for the editor overwriting addon.ini: use `git -C <wt> show HEAD:<path>` (sgit has no -C: the earlier
   check read an empty file and cried wolf).
+- 2026-12-06 11:46 user: hit noise, visor cracks (SetEquippedCurrentHealth 50/30/10 0 on the T-51b helmet, base 100),
+  ARMOR INTEGRITY CRITICAL (400 of 2000 on the body) and the radiation edge ALL WORK. Helmet Overlay draws along with
+  them (both show together).
