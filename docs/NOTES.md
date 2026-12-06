@@ -2494,4 +2494,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   put the remembered value back. VisorCracks=HelmetOverlay: no hand-over, CdmCrack's _so set to 0 at boot.
   Helmet Overlay has its own breathing sounds only (sound\fx\Helmet Overlay\breath) - no clash.
 - The user's 10:56 editor drag of CdmBoot1 (+810, +28) was overwritten by a deploy on 11:50; user: it was a mis-drag.
-- UNTESTED in game.
+- 2026-12-06 12:10 WORKS in game (user: "that work").
