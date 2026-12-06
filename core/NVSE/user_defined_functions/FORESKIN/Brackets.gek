@@ -1,0 +1,346 @@
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+Ref rHSFFrameFn
+Ref rHSFColorFn
+Ref rHSFTexFn
+Ref rHSFFn
+Array_Var aHSFParts
+Array_Var aHSFCol
+Array_Var aHSFE
+String_Var sHSFText
+String_Var sHSFXml
+String_Var sHSFPath
+String_Var sHSFT
+String_Var sHSFTex0
+String_Var sHSFTex1
+String_Var sHSFTex2
+String_Var sHSFTex3
+String_Var sHSFCol
+String_Var sHSFBarF
+String_Var sHSFBarE
+String_Var sHSFTxtC
+String_Var sHSFDead
+String_Var sHSFFont
+String_Var sHSFIo
+String_Var sHSFTex
+String_Var sHSFNm
+String_Var sHSFDCol
+String_Var sHSFVis
+Float fHSFW
+Float fHSFH
+Float fHSFCw
+Float fHSFCh
+Float fHSFPad
+Float fHSFDeadT
+Float fHSFBw
+Float fHSFBh
+Float fHSFGap
+Float fHSFZoom
+Float fHSFV
+Int iHSFOk
+Int iHSFMade
+Int iHSFCount
+Int iHSFI
+Int iHSFK
+Int iHSFLen
+Int iHSFCnt
+
+; Widget=Brackets (1.4.0): a box of four corner pictures round every marked enemy (DxMarks.gek, Mk<i>... channels),
+; a health bar and the distance under it, a word over a corpse. One widget, up to 8 boxes inside (tiles T0 .. T7,
+; each with TL TR BL BR, BarE BarF, Dist, Dead). In Color=, BarFill= and TextColor= a # is the box's number, so a
+; colour can follow its own enemy: Color=@Danger if Mk#Age > 0 else HUD.
+Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	Let iHSFOk := 1
+	Let iHSFMade := 0
+	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
+	rHSFColorFn = CompileScript "FORESKIN\Color.gek"
+	rHSFTexFn = CompileScript "FORESKIN\Tex.gek"
+
+	Let iHSFCount := GetINIFloat (sHSFName + ":Count") (sHSFFile)
+	If iHSFCount < 1 || iHSFCount > 8
+		Let iHSFCount := 8
+	EndIf
+
+	; the corners (all four needed)
+	Let sHSFText := GetINIString (sHSFName + ":CornerTL") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let sHSFTex0 := Call rHSFTexFn sHSFText sHSFFile
+	Else
+		Let iHSFOk := 0
+	EndIf
+	Let sHSFText := GetINIString (sHSFName + ":CornerTR") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let sHSFTex1 := Call rHSFTexFn sHSFText sHSFFile
+	Else
+		Let iHSFOk := 0
+	EndIf
+	Let sHSFText := GetINIString (sHSFName + ":CornerBL") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let sHSFTex2 := Call rHSFTexFn sHSFText sHSFFile
+	Else
+		Let iHSFOk := 0
+	EndIf
+	Let sHSFText := GetINIString (sHSFName + ":CornerBR") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let sHSFTex3 := Call rHSFTexFn sHSFText sHSFFile
+	Else
+		Let iHSFOk := 0
+	EndIf
+	If iHSFOk == 0
+		PrintC "[FORESKIN] [%z] Brackets needs CornerTL, CornerTR, CornerBL and CornerBR (pictures)" sHSFName
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Brackets needs CornerTL, CornerTR, CornerBL and CornerBR (pictures)" sHSFName
+	EndIf
+
+	Let fHSFCw := 24
+	Let fHSFCh := 24
+	Let sHSFText := GetINIString (sHSFName + ":CornerSize") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let aHSFParts := Sv_Split (sHSFText) "xX"
+		If Eval (Ar_Size aHSFParts) == 2
+			Let fHSFCw := ToNumber (aHSFParts[0])
+			Let fHSFCh := ToNumber (aHSFParts[1])
+		EndIf
+	EndIf
+	Let fHSFCw := fHSFCw * fHSFScale
+	Let fHSFCh := fHSFCh * fHSFScale
+
+	; the frame (the editor's handle): Size= or 40x40
+	Let fHSFW := 40
+	Let fHSFH := 40
+	Let sHSFText := GetINIString (sHSFName + ":Size") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let aHSFParts := Sv_Split (sHSFText) "xX"
+		If Eval (Ar_Size aHSFParts) == 2
+			Let fHSFW := ToNumber (aHSFParts[0])
+			Let fHSFH := ToNumber (aHSFParts[1])
+		EndIf
+	EndIf
+	Let fHSFW := fHSFW * fHSFScale
+	Let fHSFH := fHSFH * fHSFScale
+
+	Let sHSFText := GetINIString (sHSFName + ":Pad") (sHSFFile)
+	Let fHSFPad := 4
+	If Eval (Sv_Length sHSFText) > 0
+		Let fHSFPad := ToNumber sHSFText
+	EndIf
+	Let fHSFPad := fHSFPad * fHSFScale
+	Let sHSFText := GetINIString (sHSFName + ":ShowDead") (sHSFFile)
+	Let fHSFDeadT := 30
+	If Eval (Sv_Length sHSFText) > 0
+		Let fHSFDeadT := ToNumber sHSFText
+	EndIf
+
+	Let sHSFCol := GetINIString (sHSFName + ":Color") (sHSFFile)
+	If Eval (Sv_Length sHSFCol) < 1
+		Let sHSFCol := "HUD"
+	EndIf
+	Let fHSFBw := 0
+	Let fHSFBh := 0
+	Let sHSFText := GetINIString (sHSFName + ":BarSize") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let aHSFParts := Sv_Split (sHSFText) "xX"
+		If Eval (Ar_Size aHSFParts) == 2
+			Let fHSFBw := ToNumber (aHSFParts[0])
+			Let fHSFBh := ToNumber (aHSFParts[1])
+		EndIf
+	EndIf
+	Let fHSFBw := fHSFBw * fHSFScale
+	Let fHSFBh := fHSFBh * fHSFScale
+	Let fHSFGap := 6
+	Let sHSFText := GetINIString (sHSFName + ":BarGap") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let fHSFGap := ToNumber sHSFText
+	EndIf
+	Let fHSFGap := fHSFGap * fHSFScale
+	; DeadColor= : corpses' corners in their own colour (a second set of corners, shown only on a corpse)
+	Let sHSFDCol := GetINIString (sHSFName + ":DeadColor") (sHSFFile)
+	Let sHSFBarF := GetINIString (sHSFName + ":BarFill") (sHSFFile)
+	If Eval (Sv_Length sHSFBarF) < 1
+		Let sHSFBarF := sHSFCol
+	EndIf
+	Let sHSFBarE := GetINIString (sHSFName + ":BarEmpty") (sHSFFile)
+	If Eval (Sv_Length sHSFBarE) < 1
+		Let sHSFBarE := "0,0,0,120"
+	EndIf
+
+	; text: TextSize= letter size (0 or empty = none), TextFont=, TextColor=, DeadText= (default KIA)
+	Let fHSFZoom := GetINIFloat (sHSFName + ":TextSize") (sHSFFile)
+	Let fHSFZoom := fHSFZoom * fHSFScale / 0.19048
+	Let sHSFFont := "<font>3</font>"
+	Let sHSFText := GetINIString (sHSFName + ":TextFont") (sHSFFile)
+	If Eval sHSFText == "VUI"
+		sHSFFont = Sv_Construct "<font><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><add><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><lt>1</lt><mul>3</mul></add></font>"
+	Else
+		Let fHSFV := ToNumber sHSFText
+		If fHSFV >= 1 && fHSFV <= 30
+			sHSFFont = Sv_Construct "<font>%g</font>" fHSFV
+		EndIf
+	EndIf
+	Let sHSFTxtC := GetINIString (sHSFName + ":TextColor") (sHSFFile)
+	If Eval (Sv_Length sHSFTxtC) < 1
+		Let sHSFTxtC := sHSFCol
+	EndIf
+	Let sHSFDead := GetINIString (sHSFName + ":DeadText") (sHSFFile)
+	If Eval (Sv_Length sHSFDead) < 1
+		Let sHSFDead := "KIA"
+	EndIf
+
+	If iHSFOk == 1
+		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
+		If Eval (Sv_Length sHSFXml) < 1
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+	If iHSFOk == 1
+		Let sHSFXml := sHSFXml + "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+		Let iHSFI := 0
+		While iHSFI < iHSFCount
+			Let sHSFIo := Sv_Construct "src=%qio()%q trait=%q_HSF+Mk%g" iHSFI
+			; the box: its middle on the enemy, _hw / _hh half its size + Pad, shown alive or ShowDead seconds dead
+			sHSFXml = Sv_Construct "<rect name=%qT%g%q><x><copy %zX%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><sub src=%qparent()%q trait=%qx%q/></x>" iHSFI sHSFIo
+			sHSFXml += Sv_Construct "<y><copy %zY%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><sub src=%qparent()%q trait=%qy%q/></y>" sHSFIo
+			sHSFXml += Sv_Construct "<_hw><copy %zW%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><div>2</div><add>%g</add></_hw>" sHSFIo fHSFPad
+			sHSFXml += Sv_Construct "<_hh><copy %zH%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><div>2</div><add>%g</add></_hh>" sHSFIo fHSFPad
+			sHSFXml += Sv_Construct "<visible><copy %zOn%q/><eq>1</eq><add><copy %zOn%q/><eq>2</eq><mul><copy %zAge%q/><lt>%g</lt></mul></add></visible></rect>" sHSFIo sHSFIo sHSFIo fHSFDeadT
+			InjectUIComponent (sHSFPath) "%z" sHSFXml
+			If iHSFI == 0
+				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  box 0: %z" sHSFXml
+			EndIf
+			Let sHSFT := sHSFPath + "/T" + $iHSFI
+
+			; # in a colour = this box's number
+			Let iHSFK := 0
+			Let iHSFLen := 4
+			If Eval (Sv_Length sHSFDCol) > 0
+				Let iHSFLen := 5
+			EndIf
+			Let iHSFCnt := iHSFLen
+			While iHSFK < iHSFCnt
+				If iHSFK == 4
+					Let sHSFText := "<" + sHSFDCol + ">"
+				ElseIf iHSFK == 0
+					Let sHSFText := "<" + sHSFCol + ">"
+				ElseIf iHSFK == 1
+					Let sHSFText := "<" + sHSFBarF + ">"
+				ElseIf iHSFK == 2
+					Let sHSFText := "<" + sHSFBarE + ">"
+				Else
+					Let sHSFText := "<" + sHSFTxtC + ">"
+				EndIf
+				Let aHSFParts := Sv_Split (sHSFText) "#"
+				Let sHSFText := ""
+				Let iHSFLen := 0
+				ForEach aHSFE <- aHSFParts
+					If iHSFLen > 0
+						Let sHSFText += $iHSFI
+					EndIf
+					Let sHSFText += aHSFE["value"]
+					Let iHSFLen += 1
+				Loop
+				Let iHSFLen := Sv_Length sHSFText
+				Let sHSFText := sHSFText[1:(iHSFLen - 2)]
+				Let aHSFCol := Call rHSFColorFn sHSFText sHSFFile "c"
+				If Eval (Ar_Size aHSFCol) != 5
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] colour [%z] cannot be read - white" sHSFName sHSFText
+					Let aHSFCol := Call rHSFColorFn "255,255,255" sHSFFile "c"
+				EndIf
+				If iHSFK == 0 || iHSFK == 4
+					; the four corners (with DeadColor: these alive only, the second set, D..., dead only)
+					Let sHSFVis := ""
+					If iHSFCnt == 5
+						If iHSFK == 0
+							Let sHSFVis := Sv_Construct "<visible><copy %zOn%q/><eq>1</eq></visible>" sHSFIo
+						Else
+							Let sHSFVis := Sv_Construct "<visible><copy %zOn%q/><eq>2</eq></visible>" sHSFIo
+						EndIf
+					EndIf
+					Let iHSFLen := 0
+					While iHSFLen < 4
+						If iHSFLen == 0
+							Let sHSFTex := sHSFTex0
+							Let sHSFNm := "TL"
+						ElseIf iHSFLen == 1
+							Let sHSFTex := sHSFTex1
+							Let sHSFNm := "TR"
+						ElseIf iHSFLen == 2
+							Let sHSFTex := sHSFTex2
+							Let sHSFNm := "BL"
+						Else
+							Let sHSFTex := sHSFTex3
+							Let sHSFNm := "BR"
+						EndIf
+						If iHSFK == 4
+							Let sHSFNm := "D" + sHSFNm
+						EndIf
+						sHSFXml = Sv_Construct "<image name=%q%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFNm sHSFTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
+						sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><width>%g</width><height>%g</height><zoom>-1</zoom><depth>2</depth>" (aHSFCol[2]) (aHSFCol[3]) fHSFCw fHSFCh
+						If iHSFLen == 0 || iHSFLen == 2
+							sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_hw%q/><mul>-1</mul></x>"
+						Else
+							sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_hw%q/><sub>%g</sub></x>" fHSFCw
+						EndIf
+						If iHSFLen < 2
+							sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><mul>-1</mul></y>%z</image>" sHSFVis
+						Else
+							sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><sub>%g</sub></y>%z</image>" fHSFCh sHSFVis
+						EndIf
+						InjectUIComponent (sHSFT) "%z" sHSFXml
+						Let iHSFLen += 1
+					Loop
+				ElseIf iHSFK < 3 && fHSFBw > 0 && fHSFBh > 0
+					; the health bar under the box, alive only: BarE the empty part, BarF filled by Mk<i>HP
+					If iHSFK == 1
+						sHSFXml = Sv_Construct "<image name=%qBarF%q><width><copy %zHP%q/><mul>%g</mul></width><depth>4</depth>" sHSFIo fHSFBw
+					Else
+						sHSFXml = Sv_Construct "<image name=%qBarE%q><width>%g</width><depth>3</depth>" fHSFBw
+					EndIf
+					sHSFXml += Sv_Construct "<filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2])
+					sHSFXml += Sv_Construct "<alpha>%z</alpha><height>%g</height><zoom>-1</zoom><x>%g</x>" (aHSFCol[3]) fHSFBh (0 - fHSFBw / 2)
+					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><add>%g</add></y><visible><copy %zOn%q/><eq>1</eq></visible></image>" fHSFGap sHSFIo
+					InjectUIComponent (sHSFT) "%z" sHSFXml
+				ElseIf iHSFK == 3 && fHSFZoom > 0
+					; the distance under the bar (alive), the dead word over the box (corpse)
+					Let fHSFV := fHSFGap
+					If fHSFBh > 0
+						Let fHSFV := fHSFGap + fHSFBh + 2 * fHSFScale
+					EndIf
+					sHSFXml = Sv_Construct "<text name=%qDist%q><x><copy src=%qme()%q trait=%qwidth%q/><div>2</div><mul>-1</mul></x>"
+					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><add>%g</add></y><depth>5</depth><justify>1</justify>%z" fHSFV sHSFFont
+					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
+					sHSFXml += Sv_Construct "<string><copy %zDs%q/></string><zoom>%g</zoom><visible><copy %zOn%q/><eq>1</eq></visible></text>" sHSFIo fHSFZoom sHSFIo
+					InjectUIComponent (sHSFT) "%z" sHSFXml
+					If iHSFCnt == 5
+						; the dead word in DeadColor
+						Let aHSFParts := Call rHSFColorFn sHSFDCol sHSFFile "c"
+						If Eval (Ar_Size aHSFParts) == 5
+							Let aHSFCol := aHSFParts
+						EndIf
+					EndIf
+					sHSFXml = Sv_Construct "<text name=%qDead%q><x><copy src=%qme()%q trait=%qwidth%q/><div>2</div><mul>-1</mul></x>"
+					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><mul>-1</mul><sub src=%qme()%q trait=%qheight%q/><sub>%g</sub></y><depth>5</depth><justify>1</justify>%z" (2 * fHSFScale) sHSFFont
+					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
+					sHSFXml += Sv_Construct "<string>%z</string><zoom>%g</zoom><visible><copy %zOn%q/><eq>2</eq></visible></text>" sHSFDead fHSFZoom sHSFIo
+					InjectUIComponent (sHSFT) "%z" sHSFXml
+				EndIf
+				Let iHSFK += 1
+			Loop
+			Let iHSFI += 1
+		Loop
+		Let iHSFMade := 1
+	EndIf
+
+	If iHSFMade == 1
+		rHSFFn = CompileScript "FORESKIN\Layout.gek"
+		Call rHSFFn sHSFFile sHSFName
+	EndIf
+	SetFunctionValue iHSFMade
+	Sv_Destruct sHSFText, sHSFXml, sHSFPath, sHSFT, sHSFTex0, sHSFTex1, sHSFTex2, sHSFTex3, sHSFCol
+	Sv_Destruct sHSFBarF, sHSFBarE, sHSFTxtC, sHSFDead, sHSFFont, sHSFIo, sHSFTex, sHSFNm, sHSFDCol
+	Sv_Destruct sHSFVis
+
+End

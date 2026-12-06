@@ -133,10 +133,12 @@ Begin Function { sHSFAdd }
 							rHSFWidgetFn = CompileScript "FORESKIN\Text.gek"
 						ElseIf Eval sHSFType == "Icon"
 							rHSFWidgetFn = CompileScript "FORESKIN\Icon.gek"
+						ElseIf Eval sHSFType == "Brackets"
+							rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
 						Else
 							Let iHSFLen := 0
 							PrintC "[FORESKIN] addon %z: [%z] Widget=%z is not for addons" sHSFAdd sHSFName sHSFType
-							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon are)" sHSFAdd sHSFName sHSFType
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon, Brackets are)" sHSFAdd sHSFName sHSFType
 						EndIf
 						If iHSFLen == 1
 							If Eval IsFormValid rHSFWidgetFn

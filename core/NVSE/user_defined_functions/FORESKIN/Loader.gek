@@ -203,6 +203,8 @@ Begin Function {}
 					rHSFWidgetFn = CompileScript "FORESKIN\Text.gek"
 				ElseIf Eval sHSFType == "Icon"
 					rHSFWidgetFn = CompileScript "FORESKIN\Icon.gek"
+				ElseIf Eval sHSFType == "Brackets"
+					rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
 				ElseIf Eval sHSFType == "CompassStrip"
 					rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
 				Else
