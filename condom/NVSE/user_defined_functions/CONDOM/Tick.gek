@@ -12,6 +12,10 @@ Begin Function {}
 	Float fHSFNow
 	Ref rHSFFn
 	Ref rHSFG
+	Ref rHSFSndFn
+	Int iHSFB
+	Float fHSFR
+	String_Var sHSFSnd
 
 	Let fHSFPa := GetUIFloat "HUDMainMenu/_HSF+StIsInPowerArmor"
 	Let fHSFAge := GetUIFloat "HUDMainMenu/_HSF+StPAAge"
@@ -85,12 +89,50 @@ Begin Function {}
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMSnd"
 	If fHSFV == 1
 		Let rHSFFn := CompileScript "FORESKIN\LibPlayWav.gek"
+		Let rHSFSndFn := CompileScript "CONDOM\Snd.gek"
 		Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMBoot"
 		If fHSFPa == 1
-			If fHSFW == 0 && fHSFAge >= 0.2 && fHSFAge < 2
-				PlayerRef.AuxVarSetFlt "*CDMBoot" 1
-				Call rHSFFn "fx\CONDOM\boot.wav"
+			; boot, one step each per wearing (*CDMBoot bits): 1 latch at once, 2 CRT power-on at 0.25 s, 4 servos
+			; when the emblem settles (Var4), 8 ready / warn when the HUD comes (Var4 1 s) - NCR salvaged only the latch
+			Let iHSFB := fHSFW
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PAModel"
+			Let fHSFR := 1
+			If fHSFV == 3
+				Let fHSFR := 0.5
 			EndIf
+			If (iHSFB & 1) == 0
+				Let iHSFB := iHSFB | 1
+				Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Latch"
+				Call rHSFSndFn sHSFSnd
+			EndIf
+			If fHSFV != 4 && fHSFAge < 15
+				If (iHSFB & 2) == 0 && fHSFAge >= 0.25 * fHSFR
+					Let iHSFB := iHSFB | 2
+					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Crt"
+					Call rHSFSndFn sHSFSnd
+				EndIf
+				Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var4"
+				If (iHSFB & 4) == 0 && fHSFW > 0
+					Let iHSFB := iHSFB | 4
+					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Servo"
+					Call rHSFSndFn sHSFSnd
+				EndIf
+				If (iHSFB & 8) == 0 && fHSFW >= fHSFR
+					Let iHSFB := iHSFB | 8
+					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Ready"
+					Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+ArmorCndRatio"
+					Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+ArmorHasCnd"
+					If fHSFW == 1 && fHSFV < 0.25
+						Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Warn"
+					EndIf
+					Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+LimbCrippled"
+					If fHSFV > 0
+						Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Warn"
+					EndIf
+					Call rHSFSndFn sHSFSnd
+				EndIf
+			EndIf
+			PlayerRef.AuxVarSetFlt "*CDMBoot" iHSFB
 			; low integrity: two beeps every 1.5 s while the body armour is below a quarter
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+ArmorCndRatio"
 			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+ArmorHasCnd"
@@ -113,11 +155,23 @@ Begin Function {}
 			ElseIf fHSFW == 1
 				PlayerRef.AuxVarSetFlt "*CDMKill" 0
 			EndIf
-		ElseIf fHSFW == 1
-			; the armour came off: the shutdown sound (only right after it - not after a load out of power armour)
+		ElseIf fHSFW > 0
+			; the armour came off: power down, the vent hiss 0.7 s later (only right after it - not after a load out of
+			; power armour)
 			PlayerRef.AuxVarSetFlt "*CDMBoot" 0
 			If fHSFOff < 0.5
-				Call rHSFFn "fx\CONDOM\shutdown.wav"
+				Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Off"
+				Call rHSFSndFn sHSFSnd
+				PlayerRef.AuxVarSetFlt "*CDMVent" 1
+			EndIf
+		Else
+			Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMVent"
+			If fHSFW == 1 && fHSFOff >= 0.7
+				PlayerRef.AuxVarSetFlt "*CDMVent" 0
+				If fHSFOff < 3
+					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Vent"
+					Call rHSFSndFn sHSFSnd
+				EndIf
 			EndIf
 		EndIf
 	EndIf
@@ -154,5 +208,7 @@ Begin Function {}
 		EndIf
 		PlayerRef.AuxVarSetFlt "*CDMFr" fHSFV
 	EndIf
+
+	Sv_Destruct sHSFSnd
 
 End

@@ -3,6 +3,8 @@ Begin Function {}
 	; C.O.N.D.O.M. start, at every load. Waits for FORESKIN's root tile, checks for FORESKIN 1.4.0 (StateTick.gek),
 	; reads [Condom] of the addon.ini and starts the every-frame script (Tick.gek).
 	;   Sounds=1          boot / shutdown / low-integrity beep / kill confirm (0 = silent)
+	;   SndLatch= SndCrt= SndBlip= SndServo= SndReady= SndWarn= SndOff= SndVent=  the boot and shutdown sounds, paths
+	;                     under sound\ (the game's own files work, from its BSA), empty = none. Kept in *CDMS:<name>.
 	;   VisorCracks=Condom  in power armour C.O.N.D.O.M. draws the visor cracks and Helmet Overlay's Visor Damage is
 	;                       switched off (back to your setting when the armour comes off); =HelmetOverlay: only
 	;                       Helmet Overlay's (C.O.N.D.O.M.'s cracks hidden). Without Helmet Overlay: always ours.
@@ -13,6 +15,9 @@ Begin Function {}
 	Float fHSFTry
 	Float fHSFV
 	String_Var sHSFV
+	Array_Var aHSFK
+	Array_Var aHSFE
+	String_Var sHSFK
 
 	Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root"
 	If fHSFC != 1
@@ -41,6 +46,12 @@ Begin Function {}
 		Let fHSFV := 0
 	EndIf
 	PlayerRef.AuxVarSetFlt "*CDMSnd" fHSFV
+	Let aHSFK := Ar_List "Latch", "Crt", "Blip", "Servo", "Ready", "Warn", "Off", "Vent"
+	ForEach aHSFE <- aHSFK
+		Let sHSFK := aHSFE["value"]
+		Let sHSFV := GetINIString ("Condom:Snd" + sHSFK) "FORESKIN/Addons/CONDOM/addon"
+		PlayerRef.AuxVarSetStr ("*CDMS:" + sHSFK) (sHSFV)
+	Loop
 	Let fHSFC := IsModLoaded "Helmet Overlay.esm"
 	Let sHSFV := GetINIString "Condom:VisorCracks" "FORESKIN/Addons/CONDOM/addon"
 	Let fHSFV := 1
@@ -71,6 +82,6 @@ Begin Function {}
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: Tick.gek did not compile - see nvse.log"
 	EndIf
-	Sv_Destruct sHSFV
+	Sv_Destruct sHSFV, sHSFK
 
 End

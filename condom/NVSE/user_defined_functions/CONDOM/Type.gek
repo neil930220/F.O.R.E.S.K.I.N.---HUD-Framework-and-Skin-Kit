@@ -20,6 +20,8 @@ Begin Function {}
 	String_Var sHSFLine
 	String_Var sHSFShow
 	String_Var sHSFP
+	String_Var sHSFSnd
+	Ref rHSFSndFn
 
 	Let fHSFAge := GetUIFloat "HUDMainMenu/_HSF+StPAAge"
 	Let fHSFM := GetUIFloat "HUDMainMenu/_HSF+PAModel"
@@ -58,6 +60,17 @@ Begin Function {}
 		Let iHSFOld := PlayerRef.AuxVarGetFlt "*CDMLnN" iHSFK
 		If iHSFN != iHSFOld
 			PlayerRef.AuxVarSetFlt "*CDMLnN" iHSFN iHSFK
+			; a terminal blip when a line starts (Sounds=1, [Condom] SndBlip)
+			If iHSFOld == 0 && iHSFN > 0
+				Let fHSFT := PlayerRef.AuxVarGetFlt "*CDMSnd"
+				If fHSFT == 1
+					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Blip"
+					If Eval (Sv_Length sHSFSnd) > 4
+						Let rHSFSndFn := CompileScript "FORESKIN\LibPlayWav.gek"
+						Call rHSFSndFn sHSFSnd
+					EndIf
+				EndIf
+			EndIf
 			Let sHSFShow := ""
 			If iHSFN > 0
 				Let sHSFShow := sHSFLine[0:(iHSFN - 1)]
@@ -118,6 +131,6 @@ Begin Function {}
 		Let fHSFS := (fHSFNow - fHSFT) / 1000 + 0.001
 		SetUIFloat "HUDMainMenu/_HSF+Var4" fHSFS
 	EndIf
-	Sv_Destruct sHSFLine, sHSFShow, sHSFP
+	Sv_Destruct sHSFLine, sHSFShow, sHSFP, sHSFSnd
 
 End
