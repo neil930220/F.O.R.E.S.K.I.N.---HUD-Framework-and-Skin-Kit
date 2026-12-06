@@ -2507,5 +2507,14 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   70,255,140 / PaEnclave 235,50,40 / PaNcr 255,182,66). Bars (Fill has no blend), HUD,<alpha> colours and the limb
   blends stay in the HUD colour.
 - Boot by model: CdmFlickT45 (black drops at 0.45-0.55 s and 0.70-0.76 s, PAModel 1); Remnants (3): every boot time
-  * 0.5. UNTESTED in game.
+  * 0.5. Log 12:4x: T-51b model 2, T-45d model 1, Remnants model 3 faction 2 (channel works; looks not reported).
 - Camera shake: FNV scripts have none (FO4 camerashake / rampRumble missing, only SetRumble) - the HUD shakes instead (next).
+
+# 2026-12-06 C.O.N.D.O.M. 0.7: boot check rewrite, hydraulic shake, shutdown dip + dim
+- Boot lines (times * (1 - 0.5 * (PAModel == 3))): firmware by model at 0.5 s (T-45d BIOS v1.3 / T-51b BIOS v2.1 /
+  ENCLAVE APA FIRMWARE v4.2 / C.O.N.D.O.M. BIOS for others), SEAL 0.8, HYDRAULICS PRESSURIZING blinking 1.0-1.4 then OK,
+  RAD-SCRUBBER 1.65, OPTICS / NAV 1.85, DEFENSE OK / WARN 2.05; panel + no-training line from 2.3 s.
+- Shake "when the hydraulics lock": title + boot lines get ((StPAAge > 1.4r) & (StPAAge < 1.75r)) * (Flicker - 1.5) * 8 in
+  X and * ((Flicker == 1) - (Flicker == 3)) * 6 in Y (before the place number, so drags still move the place).
+- Shutdown: CdmCollapse Y = StPAOffAge * 120 (the picture sinks while it collapses); CdmDim black 150 from 0.3-0.45 s,
+  FadeOut 0.7. UNTESTED in game.
