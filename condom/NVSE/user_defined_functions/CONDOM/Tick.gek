@@ -28,10 +28,7 @@ Begin Function {}
 	Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMTheme"
 	If fHSFW == 1
 		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PAFaction"
-		; Outcasts (4) wear red like the Enclave
-		If fHSFV == 4
-			Let fHSFV := 2
-		EndIf
+		; 1 Brotherhood, 2 Enclave / Remnants, 3 NCR, 4 Outcasts - palette slots 1 .. 4
 		Let fHSFV := fHSFV / 3
 	EndIf
 	Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var0"
@@ -41,7 +38,7 @@ Begin Function {}
 	; the Tint channels (FORESKIN's colour word Tint, 1.4.0): the faction colour, or the game's HUD colour (Theme=Hud,
 	; other armour) - every widget of C.O.N.D.O.M. that is not a warning uses Tint
 	Let iHSFB := fHSFV * 3 + 0.5
-	If iHSFB >= 1 && iHSFB <= 3
+	If iHSFB >= 1 && iHSFB <= 4
 		Let sHSFSnd := "*CDMPa" + $iHSFB
 		Let fHSFR := PlayerRef.AuxVarGetFlt (sHSFSnd + "R")
 		Let fHSFNow := PlayerRef.AuxVarGetFlt (sHSFSnd + "G")

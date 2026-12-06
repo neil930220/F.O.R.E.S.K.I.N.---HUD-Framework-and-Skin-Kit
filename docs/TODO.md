@@ -24,7 +24,7 @@ WRITTEN, NOT RUN: Brackets polish (TextFor=Focus, FarDist/FarAlpha, DeadFade, Ai
 colours; NCR salvaged no-power gag; Outcast boot; per-faction emblems except those seen.
 Open: sounds from the game's BSA (servo / hydraulic / clank); per-model colours (idea); typewriter for other texts.
 Release prep: Skin Guide (state sections, IfMod/UnlessMod, SkinScale, Var0..7, new channels - Brackets/Mk done),
-default Theme (Faction or Hud - ask the user), US Army seal on Nexus (logo_5) - done (Fallout Department of the Army seal), Nexus page, package
+default Theme - done (Faction; Enclave blue, Outcast red), US Army seal on Nexus (logo_5) - done (Fallout Department of the Army seal), Nexus page, package
 FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0, remove CDMPROBE from the dev mod, editor DLL 1.4.0-dev build string.
 
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)

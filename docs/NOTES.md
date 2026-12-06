@@ -2618,3 +2618,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-06 Icon Fill= : live fill by UI clipping (dim Base + FC clip box with the full picture). CONDOM limbs use it, FillBox per part from the alpha bbox. Untested.
 - 2026-12-06 Fill fix: FC needs <clipwindow>1</clipwindow> (clips alone did nothing - user: box height 103.6 right, picture unclipped). Crippled limb blinks (Enclave Tint is red).
 - 2026-12-06 logo_5: real US Army mark replaced by Fallout's fictional Department of the Army seal (user's black line art on white, inverted to white alpha). Nexus: no real military insignia left in the boot emblems; credit Bethesda (FO4/FO76 design).
+- 2026-12-06 Palette: Enclave cold blue, Outcasts red in their own slot 4 (PaOutcast, default 235,50,40 when missing). Default Theme=Faction (user).

@@ -54,8 +54,12 @@ Begin Function {}
 		Let sHSFV := GetINIString ("Condom:Snd" + sHSFK) "FORESKIN/Addons/CONDOM/addon"
 		PlayerRef.AuxVarSetStr ("*CDMS:" + sHSFK) (sHSFV)
 	Loop
-	; the faction colours for the Tint channels (Tick.gek): [Palette] PaBos, PaEnclave, PaNcr -> *CDMPa<n>R / G / B
-	Let aHSFK := Ar_List "PaBos", "PaEnclave", "PaNcr"
+	; the faction colours for the Tint channels (Tick.gek): [Palette] PaBos, PaEnclave, PaNcr, PaOutcast -> *CDMPa<n>R / G / B
+	; (an older addon.ini without PaOutcast: Outcast red)
+	PlayerRef.AuxVarSetFlt "*CDMPa4R" 235
+	PlayerRef.AuxVarSetFlt "*CDMPa4G" 50
+	PlayerRef.AuxVarSetFlt "*CDMPa4B" 40
+	Let aHSFK := Ar_List "PaBos", "PaEnclave", "PaNcr", "PaOutcast"
 	Let iHSFPa := 1
 	ForEach aHSFE <- aHSFK
 		Let sHSFK := aHSFE["value"]
