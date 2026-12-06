@@ -45,6 +45,32 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*CDMPost" 0
 	EndIf
 
+	; ---- NCR salvaged power armour: no power, no HUD - only a dying flicker. Var2 = seconds since it went on (999 =
+	; not worn), PAModel 4 (FORESKIN works it out for any body armour)
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PAModel"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMSalv"
+	If fHSFV == 4
+		Let fHSFNow := GetTimePlayed 0
+		If fHSFW == 0
+			PlayerRef.AuxVarSetFlt "*CDMSalv" 1
+			PlayerRef.AuxVarSetFlt "*CDMSalvT" fHSFNow
+			Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMSnd"
+			If fHSFW == 1
+				Let rHSFFn := CompileScript "FORESKIN\LibPlayWav.gek"
+				Call rHSFFn "fx\CONDOM\no_power.wav"
+			EndIf
+		EndIf
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMSalvT"
+		Let fHSFW := (fHSFNow - fHSFW) / 1000
+		If fHSFW < 0 || fHSFW > 999
+			Let fHSFW := 999
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+Var2" fHSFW
+	ElseIf fHSFW == 1
+		PlayerRef.AuxVarSetFlt "*CDMSalv" 0
+		SetUIFloat "HUDMainMenu/_HSF+Var2" 999
+	EndIf
+
 	; ---- sounds
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMSnd"
 	If fHSFV == 1

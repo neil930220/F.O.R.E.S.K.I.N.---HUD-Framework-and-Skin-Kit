@@ -2541,3 +2541,13 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   became two flip-books CdmLogoBig / CdmLogoSmall (Texture=logo_#.dds, Frames=8, Frame=Var1) - 4 widget slots back.
   Game reputation pictures no longer used. Blocks: Enclave 2, BoS 1, NCR 3, WestTek 4 (other T-51), new BootArmy 5
   (other T-45, "REMEMBER ANCHORAGE."), Other 0. UNTESTED in game.
+
+# 2026-12-06 NCR salvaged gag + Scorched Sierra
+- Checked the esms: NCR Salvaged Power Armor (FalloutNV 13316A) has no power-armour flag (so CONDOM's HUD never
+  boots in it); Scorched Sierra Power Armor (LonesomeRoad 00C717, NVDLC04ArmorPowerNCRScorched) has it. DxSuit: NCR +
+  IsPowerArmor -> PAModel 5 (faction 3), NCR without -> 4.
+- User brought two ideas for the salvaged suit (lore: servos stripped, no power): sound only, or a short dying flicker.
+  Built the flicker: CONDOM Tick writes Var2 = seconds since PAModel became 4 (999 when not worn), plays
+  no_power.wav (crackling buzz + clunk, make_snd.py) once; CdmNoPowerDim (black 200, Flicker < 3), CdmNoPowerLogo
+  (logo_3 NCR salvaged, Flicker 0), CdmNoPowerText "NO POWER / SERVOS STRIPPED" (red) for 0.55 s - not gated by
+  StIsInPowerArmor. Scorched Sierra boots with [BootNCRSierra] (Logo 7 NCR heavy division). UNTESTED in game.

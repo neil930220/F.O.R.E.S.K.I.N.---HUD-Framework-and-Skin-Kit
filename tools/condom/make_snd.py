@@ -40,4 +40,11 @@ save(bp, 'beep.wav', 0.3)
 # kill confirm: two rising notes
 k = np.concatenate([tone(880, 0.06) * env(t(0.06).size, 0.004, 0.02), np.zeros(int(R*0.02)), tone(1320, 0.09) * env(t(0.09).size, 0.004, 0.04)])
 save(k, 'kill.wav', 0.3)
+# no power (NCR salvaged): a crackling buzz that dies, then a dull clunk
+t2 = t(0.45); buzz = np.sign(np.sin(2*np.pi*120*t2))*0.5 + np.sin(2*np.pi*240*t2)*0.3
+envc = np.ones(t2.size); ch = int(R*0.02)
+for i in range(0, t2.size, ch): envc[i:i+ch] = rng.choice([1, 0.2, 0.6, 0], p=[0.4, 0.2, 0.25, 0.15])
+np_sig = (buzz*envc + rng.standard_normal(t2.size)*0.25*envc) * np.linspace(1, 0.3, t2.size)
+tt = t(0.18); thunk = np.sin(2*np.pi*70*tt)*np.exp(-tt*25) + rng.standard_normal(tt.size)*np.exp(-tt*60)*0.4
+save(np.concatenate([np_sig, np.zeros(int(R*0.03)), thunk*1.2]), 'no_power.wav', 0.35)
 print('ok')
