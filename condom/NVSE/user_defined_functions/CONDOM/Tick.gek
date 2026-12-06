@@ -92,7 +92,7 @@ Begin Function {}
 		Let rHSFSndFn := CompileScript "CONDOM\Snd.gek"
 		Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMBoot"
 		If fHSFPa == 1
-			; boot, one step after another per wearing (*CDMBoot = the last step played): 1 latch at once, 2 CRT power-on
+			; boot, one step after another per wearing (*CDMBoot = the last step played): 1 latch at 0.1 s, 2 CRT power-on
 			; at 0.25 s, 3 servos when the emblem settles (Var4), 4 ready / warn when the HUD comes (Var4 1 s) - NCR
 			; salvaged only the latch
 			Let iHSFB := fHSFW
@@ -101,8 +101,10 @@ Begin Function {}
 			If fHSFV == 3
 				Let fHSFR := 0.5
 			EndIf
-			If iHSFB < 1
+			If iHSFB < 1 && fHSFAge >= 0.1
+				; (0.1 s in: not on the very frame a menu closes)
 				Let iHSFB := 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: boot sounds start (latch)"
 				Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Latch"
 				Call rHSFSndFn sHSFSnd
 			EndIf
