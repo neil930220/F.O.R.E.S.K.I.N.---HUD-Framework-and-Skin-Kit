@@ -73,21 +73,39 @@ Begin Function {}
 		Let iHSFK += 1
 	Loop
 	; scroll: Var3 eases towards the line being typed (the lines' Y take Var3 * 30 off). When the last line is typed
-	; (*CDMDoneT = when), 0.35 s later it goes on to 19.67: the emblem (530 below the first line) stops in the middle.
+	; (*CDMDoneT = when), 0.35 s later it runs on to 43.33 at 15 rows a second: the emblem comes up from below and stops
+	; in the middle.
 	Let fHSFNow := GetTimePlayed 0
 	Let fHSFDone := PlayerRef.AuxVarGetFlt "*CDMDoneT"
 	If fHSFDone == 0 && iHSFN >= iHSFLen && iHSFLen > 0
 		PlayerRef.AuxVarSetFlt "*CDMDoneT" fHSFNow
 		Let fHSFDone := fHSFNow
 	EndIf
-	If fHSFDone > 0 && fHSFNow - fHSFDone > 350
-		Let fHSFCur := 19.67
-	EndIf
 	Let fHSFScr := GetUIFloat "HUDMainMenu/_HSF+Var3"
-	Let fHSFScr := fHSFScr + (fHSFCur - fHSFScr) * 0.15
-	If fHSFCur - fHSFScr < 0.01
-		Let fHSFScr := fHSFCur
+	If fHSFDone > 0 && fHSFNow - fHSFDone > 350
+		; the emblem's run: a steady 15 rows (450 px) a second up to 43.33 (emblem centre 1240 below the first line
+		; -> -60), the last 2 rows eased
+		Let fHSFT := PlayerRef.AuxVarGetFlt "*CDMScrT"
+		Let fHSFS := (fHSFNow - fHSFT) / 1000
+		If fHSFT == 0 || fHSFS < 0 || fHSFS > 0.1
+			Let fHSFS := 0.016
+		EndIf
+		Let fHSFCur := 43.33 - fHSFScr
+		Let fHSFS := fHSFS * 15
+		If fHSFCur < 2
+			Let fHSFS := fHSFS * (0.2 + fHSFCur * 0.4)
+		EndIf
+		If fHSFS > fHSFCur
+			Let fHSFS := fHSFCur
+		EndIf
+		Let fHSFScr := fHSFScr + fHSFS
+	Else
+		Let fHSFScr := fHSFScr + (fHSFCur - fHSFScr) * 0.15
+		If fHSFCur - fHSFScr < 0.01
+			Let fHSFScr := fHSFCur
+		EndIf
 	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMScrT" fHSFNow
 	SetUIFloat "HUDMainMenu/_HSF+Var3" fHSFScr
 	Sv_Destruct sHSFLine, sHSFShow, sHSFP
 

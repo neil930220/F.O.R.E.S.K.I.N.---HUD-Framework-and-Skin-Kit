@@ -2585,3 +2585,5 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   0 - Var3 * 30 + 530, CdmSplashSub + 720 (shown from Var3 > 11.2, FadeIn 0.2); 0.35 s after the last line is typed
   (*CDMDoneT) Type.gek eases Var3 (0.15 a frame) to 19.67 = emblem centre at -60, quote at 130; CdmLine<i> hides once
   (i-1)*30 - Var3*30 < -420. All out at 4.6 s (r), HUD 4.5. UNTESTED in game.
+
+- 2026-12-06 06:30 user: "slower, the icon just bump in" -> emblem base +1240 / quote +1430 (off-screen), shown from 0.3 s without FadeIn, steady 15 rows/s (450 px/s) scroll to Var3 43.33 with the last 2 rows eased; boot lines/emblem to 6 r, small emblem 6.1 r, HUD 5.8 r.
