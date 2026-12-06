@@ -149,7 +149,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
-	; Fill= : the picture fills up live with a formula 0 .. 1 (Fill=LimbHead). Drawn by the game with clipping - a dim copy
+	; Fill= : the picture fills up live with a formula 0 .. 1 (Fill=LimbHead). Drawn by the game with clipping (FC is a clipwindow, as the compass) - a dim copy
 	; (FillDim= percent of the alpha, default 28, 0 = none) under a full copy inside a clip box that grows with the value.
 	; FillBox=top,bottom : where the drawing sits in the picture, as parts of its height (default 0,1) so the level matches the
 	; drawing and not the empty margin. FillFrom=Bottom (default), Top or Left (FillBox is then left,right). Tiles Base and FC/Image.
@@ -293,14 +293,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 1
 				If iHSFDir == 2
 					Let fHSFSpan := (fHSFB - fHSFA) * fHSFW
-					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><depth>1</depth><x>0</x><y>0</y><height>%g</height><width>%z<mul>%g</mul><add>%g</add></width>" fHSFH sHSFFill fHSFSpan (fHSFA * fHSFW)
+					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><clipwindow>1</clipwindow><depth>1</depth><x>0</x><y>0</y><height>%g</height><width>%z<mul>%g</mul><add>%g</add></width>" fHSFH sHSFFill fHSFSpan (fHSFA * fHSFW)
 				ElseIf iHSFDir == 1
 					Let fHSFSpan := (fHSFB - fHSFA) * fHSFH
-					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><depth>1</depth><x>0</x><y>0</y><width>%g</width><height>%z<mul>%g</mul><add>%g</add></height>" fHSFW sHSFFill fHSFSpan (fHSFA * fHSFH)
+					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><clipwindow>1</clipwindow><depth>1</depth><x>0</x><y>0</y><width>%g</width><height>%z<mul>%g</mul><add>%g</add></height>" fHSFW sHSFFill fHSFSpan (fHSFA * fHSFH)
 				Else
 					; from the bottom: the box starts at the fill line, the picture inside is moved back up by the box's y
 					Let fHSFSpan := (fHSFB - fHSFA) * fHSFH
-					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><depth>1</depth><x>0</x><width>%g</width><y>%z<mul>%g</mul><add>%g</add></y>" fHSFW sHSFFill (0 - fHSFSpan) (fHSFB * fHSFH)
+					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><clipwindow>1</clipwindow><depth>1</depth><x>0</x><width>%g</width><y>%z<mul>%g</mul><add>%g</add></y>" fHSFW sHSFFill (0 - fHSFSpan) (fHSFB * fHSFH)
 					sHSFXml += Sv_Construct "<height>%z<mul>%g</mul><add>%g</add></height>" sHSFFill fHSFSpan (fHSFH - fHSFB * fHSFH)
 					Let iHSFP := Sv_Find "<y>0</y>" sHSFPiece
 					If iHSFP > 0
