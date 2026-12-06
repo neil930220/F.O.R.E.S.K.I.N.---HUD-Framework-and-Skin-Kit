@@ -92,33 +92,34 @@ Begin Function {}
 		Let rHSFSndFn := CompileScript "CONDOM\Snd.gek"
 		Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMBoot"
 		If fHSFPa == 1
-			; boot, one step each per wearing (*CDMBoot bits): 1 latch at once, 2 CRT power-on at 0.25 s, 4 servos
-			; when the emblem settles (Var4), 8 ready / warn when the HUD comes (Var4 1 s) - NCR salvaged only the latch
+			; boot, one step after another per wearing (*CDMBoot = the last step played): 1 latch at once, 2 CRT power-on
+			; at 0.25 s, 3 servos when the emblem settles (Var4), 4 ready / warn when the HUD comes (Var4 1 s) - NCR
+			; salvaged only the latch
 			Let iHSFB := fHSFW
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PAModel"
 			Let fHSFR := 1
 			If fHSFV == 3
 				Let fHSFR := 0.5
 			EndIf
-			If (iHSFB & 1) == 0
-				Let iHSFB := iHSFB | 1
+			If iHSFB < 1
+				Let iHSFB := 1
 				Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Latch"
 				Call rHSFSndFn sHSFSnd
 			EndIf
 			If fHSFV != 4 && fHSFAge < 15
-				If (iHSFB & 2) == 0 && fHSFAge >= 0.25 * fHSFR
-					Let iHSFB := iHSFB | 2
+				If iHSFB < 2 && fHSFAge >= 0.25 * fHSFR
+					Let iHSFB := 2
 					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Crt"
 					Call rHSFSndFn sHSFSnd
 				EndIf
 				Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var4"
-				If (iHSFB & 4) == 0 && fHSFW > 0
-					Let iHSFB := iHSFB | 4
+				If iHSFB < 3 && fHSFW > 0
+					Let iHSFB := 3
 					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Servo"
 					Call rHSFSndFn sHSFSnd
 				EndIf
-				If (iHSFB & 8) == 0 && fHSFW >= fHSFR
-					Let iHSFB := iHSFB | 8
+				If iHSFB < 4 && fHSFW >= fHSFR
+					Let iHSFB := 4
 					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Ready"
 					Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+ArmorCndRatio"
 					Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+ArmorHasCnd"
