@@ -38,6 +38,28 @@ Begin Function {}
 	If fHSFW != fHSFV
 		SetUIFloat "HUDMainMenu/_HSF+Var0" fHSFV
 	EndIf
+	; the Tint channels (FORESKIN's colour word Tint, 1.4.0): the faction colour, or the game's HUD colour (Theme=Hud,
+	; other armour) - every widget of C.O.N.D.O.M. that is not a warning uses Tint
+	Let iHSFB := fHSFV * 3 + 0.5
+	If iHSFB >= 1 && iHSFB <= 3
+		Let sHSFSnd := "*CDMPa" + $iHSFB
+		Let fHSFR := PlayerRef.AuxVarGetFlt (sHSFSnd + "R")
+		Let fHSFNow := PlayerRef.AuxVarGetFlt (sHSFSnd + "G")
+		Let fHSFW := PlayerRef.AuxVarGetFlt (sHSFSnd + "B")
+	Else
+		Let fHSFR := GetUIFloat "HUDMainMenu/_HSF+HudR"
+		Let fHSFNow := GetUIFloat "HUDMainMenu/_HSF+HudG"
+		Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+HudB"
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+TintR") != fHSFR
+		SetUIFloat "HUDMainMenu/_HSF+TintR" fHSFR
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+TintG") != fHSFNow
+		SetUIFloat "HUDMainMenu/_HSF+TintG" fHSFNow
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+TintB") != fHSFW
+		SetUIFloat "HUDMainMenu/_HSF+TintB" fHSFW
+	EndIf
 
 	; ---- boot log: prepared once per wearing (Post.gek), typed out in the first seconds (Type.gek)
 	If fHSFPa == 1

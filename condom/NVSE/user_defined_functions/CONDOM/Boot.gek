@@ -17,6 +17,8 @@ Begin Function {}
 	String_Var sHSFV
 	Array_Var aHSFK
 	Array_Var aHSFE
+	Array_Var aHSFP
+	Int iHSFPa
 	String_Var sHSFK
 
 	Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root"
@@ -51,6 +53,24 @@ Begin Function {}
 		Let sHSFK := aHSFE["value"]
 		Let sHSFV := GetINIString ("Condom:Snd" + sHSFK) "FORESKIN/Addons/CONDOM/addon"
 		PlayerRef.AuxVarSetStr ("*CDMS:" + sHSFK) (sHSFV)
+	Loop
+	; the faction colours for the Tint channels (Tick.gek): [Palette] PaBos, PaEnclave, PaNcr -> *CDMPa<n>R / G / B
+	Let aHSFK := Ar_List "PaBos", "PaEnclave", "PaNcr"
+	Let iHSFPa := 1
+	ForEach aHSFE <- aHSFK
+		Let sHSFK := aHSFE["value"]
+		Let sHSFV := GetINIString ("Palette:" + sHSFK) "FORESKIN/Addons/CONDOM/addon"
+		Let aHSFP := Sv_Split (sHSFV) ", "
+		If Eval (Ar_Size aHSFP) >= 3
+			Let sHSFK := "*CDMPa" + $iHSFPa
+			Let fHSFV := ToNumber (aHSFP[0])
+			PlayerRef.AuxVarSetFlt (sHSFK + "R") fHSFV
+			Let fHSFV := ToNumber (aHSFP[1])
+			PlayerRef.AuxVarSetFlt (sHSFK + "G") fHSFV
+			Let fHSFV := ToNumber (aHSFP[2])
+			PlayerRef.AuxVarSetFlt (sHSFK + "B") fHSFV
+		EndIf
+		Let iHSFPa += 1
 	Loop
 	; HideModHud=1: other mods' HUD parts the skin knows ([Foreign.*], e.g. B42 Inspect's text) off in power armour
 	Let sHSFV := GetINIString "Condom:HideModHud" "FORESKIN/Addons/CONDOM/addon"

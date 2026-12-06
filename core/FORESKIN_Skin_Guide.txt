@@ -57,6 +57,9 @@ that uses it changes.
   HUD  /  HUD,130     the game's HUD colour (and an alpha). It follows the game's setting while you play,
                       also when a mod changes it (for example a Tale of Two Wastelands HUD colour switch
                       between the wastelands). Going from a plain colour to HUD needs a game restart.
+  Tint  /  Tint,130   (1.4.0) the colour in the channels TintR / TintG / TintB, which an addon or script writes
+                      (C.O.N.D.O.M.: its faction colour) - like HUD it changes live, and works inside
+                      A if COND else B, e.g.  @Danger if HPRatio < 0.25 else Tint
   A if COND else B    two colours and a condition, e.g.  @Danger if HPRatio < 0.3 else @Bone
   A > B               (Bar Fill only) a gradient from the empty end to the full end
   A > B > C by VALUE  a blend along a value (2 to 4 colours): VALUE 0 gives A, 1 the last colour, the others
