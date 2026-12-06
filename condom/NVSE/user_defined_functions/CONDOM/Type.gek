@@ -1,7 +1,7 @@
 Begin Function {}
 
-	; C.O.N.D.O.M. boot log, every frame of the first seconds in power armour: line k (0..7) starts at
-	; (0.75 + 0.16 k) s (Remnants: half), 70 letters a second, with a "_" cursor while it types. A tile string is
+	; C.O.N.D.O.M. boot log, every frame of the first seconds in power armour: line k (0..9) starts at
+	; (0.45 + 0.17 k) s (Remnants: half), 80 letters a second, with a "_" cursor while it types. A tile string is
 	; written only when the count changes.
 	Float fHSFAge
 	Float fHSFR
@@ -23,11 +23,11 @@ Begin Function {}
 		Let fHSFR := 0.5
 	EndIf
 	Let iHSFK := 0
-	While iHSFK < 8
-		Let fHSFT := (0.75 + 0.16 * iHSFK) * fHSFR
+	While iHSFK < 10
+		Let fHSFT := (0.45 + 0.17 * iHSFK) * fHSFR
 		Let iHSFN := 0
 		If fHSFAge > fHSFT
-			Let iHSFN := (fHSFAge - fHSFT) * 70
+			Let iHSFN := (fHSFAge - fHSFT) * 80
 		EndIf
 		Let sHSFLine := PlayerRef.AuxVarGetStr "*CDMLn" iHSFK
 		Let iHSFLen := Sv_Length sHSFLine

@@ -2563,3 +2563,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   were not (or not the only) cause. Changed: `If iHSFAt > -1` -> `>= 0` (negative literal in a plain If - the
   no-negative-literal rule), `SetUIString path ""` -> a string_var, Ref rHSFRep -> rHSFRepFn (next to sHSFRep).
   The real compile message is not in nvse.log; if it still fails, find it in the console (CompileScript there).
+- 14:01 Post.gek precompiles now (the negative literal in `If x > -1` was the cause - add to the rules). Log:
+  "condom: boot log [BootWestTek] / [BootArmy]".
+- 14:03 user: POST text typed in the MIDDLE first, then the emblem with a quote; gave the generic template
+  (GENERIC POWERED ARMOR // UNIFIED INTERFACE ...) -> BootOther. Now: CdmLine1..10 centre block (Align Left, X -290,
+  rows of 30 px from -160), typed (0.45 + 0.17k) * r s at 80/s, shown to 2.9 s; CdmLogoBig + CdmSplashSub (Quote=)
+  3.0-4.3 s; small emblem top right 4.4-9 s; panel / no-training line from 4.2 s. Every block: Logo, Quote,
+  Line1-2 header, Line3 a rule, Line4-8 five checks, Line9 notice, Line10 sign-off. UNTESTED in game.
