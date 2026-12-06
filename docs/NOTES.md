@@ -2551,3 +2551,11 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   no_power.wav (crackling buzz + clunk, make_snd.py) once; CdmNoPowerDim (black 200, Flicker < 3), CdmNoPowerLogo
   (logo_3 NCR salvaged, Flicker 0), CdmNoPowerText "NO POWER / SERVOS STRIPPED" (red) for 0.55 s - not gated by
   StIsInPowerArmor. Scorched Sierra boots with [BootNCRSierra] (Logo 7 NCR heavy division). UNTESTED in game.
+- 13:44 the user renamed his emblem pictures (~/FNV/img: common, Bos, E, Ncrs, West-Tek, Us, Outcast, Ncr) and made new
+  common (Powered Armor System - Standard OS), West-Tek (Defense Systems) and Outcasts (Directive: Recovery) badges -
+  all eight now his, round badges. make_logos.py maps them by name. PAFaction 4 = Outcasts -> [BootOutcast] Logo 6,
+  red theme like the Enclave (Tick maps 4 -> 2 for Var0).
+- Read every power armour EditorID in the TTW esms: TTW's T-45s without T45 in the name (ArmorPowerOutcast,
+  MS10LindensOutcastPowerArmor, ArmorPowerLyons, ArmorPowerArmy, DLCPittArmorPowerAshur, DLC01UniqueArmorPowerTribal),
+  FollowersOutfitCross = Brotherhood T-51b, Tesla suits = Enclave Tesla. DxSuit's rules cover them now (Lyons / Cross =
+  Brotherhood). UNTESTED in game.

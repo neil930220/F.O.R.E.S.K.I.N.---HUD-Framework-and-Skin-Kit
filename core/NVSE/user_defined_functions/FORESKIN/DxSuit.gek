@@ -8,10 +8,10 @@ Begin Function {}
 	;   PATrained   1 when the player has the Power Armor Training perk (FalloutNV.esm 058FDF)
 	;   LoadCur LoadMax LoadRatio  carried weight, carry weight, their ratio (above 1 = over-encumbered)
 ;   DtValue     the player's damage threshold (actor value DamageThreshold)
-;   PAModel     the body armour by its EditorID: 0 other, 1 T-45, 2 T-51, 3 Enclave / Remnants (advanced power armour),
+;   PAModel     the body armour by its EditorID: 0 other, 1 T-45, 2 T-51, 3 Enclave / Remnants / Tesla (advanced),
 ;               4 NCR salvaged (worked out for any body armour, so 4 shows though NCR salvaged is no power armour),
 ;               5 NCR with power (Scorched Sierra, Lonesome Road)
-;   PAFaction   0 none, 1 Brotherhood (Brotherhood in the EditorID), 2 Enclave / Remnants, 3 NCR
+;   PAFaction   0 none, 1 Brotherhood (Brotherhood in the EditorID), 2 Enclave / Remnants, 3 NCR, 4 Outcasts (Outcast)
 ;   Var0 .. Var7  free channels: FORESKIN never writes them - for addon scripts (say which one your addon uses)
 	; Frame time: GetTimePlayed 0 (real ms), the last one in the AuxVar *HSFSuitT (a UI trait is a 32-bit float, too
 	; coarse for a long save's milliseconds), at most 100 ms a frame - so after a menu or a load the ages go on, not jump.
@@ -129,11 +129,17 @@ Begin Function {}
 		Let fHSFMax := 0
 		If rHSFItem
 			Let sHSFEd := GetEditorID rHSFItem
-			If Eval (Sv_Find "T45" sHSFEd) > -1
-				Let fHSFCur := 1
-			ElseIf Eval (Sv_Find "T51" sHSFEd) > -1
+			; model (FNV, DLC and Tale of Two Wastelands EditorIDs: TTW's Outcast / Lyons / Army / Ashur / Tribal suits are
+			; T-45s without T45 in the name, FollowersOutfitCross is Star Paladin Cross's T-51b, Tesla suits are Enclave)
+			If Eval (Sv_Find "T51" sHSFEd) > -1 || (Sv_Find "OutfitCross" sHSFEd) > -1
 				Let fHSFCur := 2
-			ElseIf Eval (Sv_Find "Enclave" sHSFEd) > -1 || (Sv_Find "Remnants" sHSFEd) > -1
+			ElseIf Eval (Sv_Find "T45" sHSFEd) > -1 || (Sv_Find "PowerOutcast" sHSFEd) > -1 || (Sv_Find "OutcastPower" sHSFEd) > -1
+				Let fHSFCur := 1
+			ElseIf Eval (Sv_Find "PowerLyons" sHSFEd) > -1 || (Sv_Find "PowerArmy" sHSFEd) > -1 || (Sv_Find "PowerAshur" sHSFEd) > -1
+				Let fHSFCur := 1
+			ElseIf Eval (Sv_Find "PowerTribal" sHSFEd) > -1
+				Let fHSFCur := 1
+			ElseIf Eval (Sv_Find "Enclave" sHSFEd) > -1 || (Sv_Find "Remnants" sHSFEd) > -1 || (Sv_Find "Tesla" sHSFEd) > -1
 				Let fHSFCur := 3
 			ElseIf Eval (Sv_Find "NCR" sHSFEd) > -1
 				Let fHSFCur := 4
@@ -141,7 +147,9 @@ Begin Function {}
 					Let fHSFCur := 5
 				EndIf
 			EndIf
-			If Eval (Sv_Find "Brotherhood" sHSFEd) > -1
+			If Eval (Sv_Find "Outcast" sHSFEd) > -1
+				Let fHSFMax := 4
+			ElseIf Eval (Sv_Find "Brotherhood" sHSFEd) > -1 || (Sv_Find "Lyons" sHSFEd) > -1 || (Sv_Find "OutfitCross" sHSFEd) > -1
 				Let fHSFMax := 1
 			ElseIf fHSFCur == 3
 				Let fHSFMax := 2

@@ -22,6 +22,10 @@ Begin Function {}
 	Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMTheme"
 	If fHSFW == 1
 		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PAFaction"
+		; Outcasts (4) wear red like the Enclave
+		If fHSFV == 4
+			Let fHSFV := 2
+		EndIf
 		Let fHSFV := fHSFV / 3
 	EndIf
 	Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var0"
