@@ -2578,3 +2578,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   (stalls). Lines to 3.2 s, emblem + quote 3.3-4.6 s, small emblem 4.7-9, panel 4.5. UNTESTED in game.
 - User's colour ideas per suit (BoS cold white / amber / steel blue, T-45 amber, T-51 terminal green, Sierra burnt
   orange) - the theme is by faction only (Var0, 4 stops); per-model colours would need more stops - not done.
+- 14:16 user: make the log scroll. Type.gek eases Var3 (0.25 a frame) towards the line being typed; CdmLine<i> Y =
+  shake - Var3 * 30 + (i-1) * 30, so the typed line stays in the middle and the earlier ones move up. Post.gek resets
+  Var3. CONDOM uses Var0 (theme), Var1 (emblem), Var2 (salvaged timer), Var3 (scroll). UNTESTED in game.
