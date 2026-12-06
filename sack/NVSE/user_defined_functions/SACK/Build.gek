@@ -175,7 +175,7 @@ Begin Function {}
 	sHSFXml += Sv_Construct "<visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_en>0</_en><_sel>0</_sel><_cnt>0</_cnt><_dirty>0</_dirty><_sig>-1</_sig><_st>0</_st><_kd>0</_kd><_pm>0</_pm>"
 	sHSFXml += Sv_Construct "<_sx>0</_sx><_sy>0</_sy><_sv>0</_sv><_piv>1</_piv><_ph>0</_ph><_jl>0</_jl><_jw>0</_jw><_wt>0</_wt><_so>0</_so><_stm>800</_stm><_rv>9999</_rv><_sp>0</_sp><_qx>0</_qx><_qy>0</_qy><_qv>0</_qv><_sk>0</_sk><_ob>0</_ob><_ov>0</_ov><_ok>0</_ok><_os>0</_os><_or>0</_or><_sf>1</_sf><_it>800</_it><_ii>-1</_ii>"
 	sHSFXml += Sv_Construct "<_qs>0</_qs><_sa>0</_sa><_se>0</_se><_ss>-1</_ss><_ak>-1</_ak><_qk>-1</_qk><_spn>-1</_spn><_sw>0</_sw><_sh>0</_sh><_qw>0</_qw><_qh>0</_qh><_us>0</_us><_fd>1</_fd><_usw>110</_usw><_rs>-1</_rs><_rp>0</_rp><_rn>0</_rn><_sbv>0</_sbv><_hs>0</_hs><_hc>0</_hc><_mr>0</_mr><_tw>120</_tw><_bx>0</_bx><_mm>0</_mm><_qi>-1</_qi><_lc>-1</_lc><_lt>0</_lt><_mp>0</_mp><_kn>0</_kn><_d0>0</_d0><_d1>0</_d1><_d2>0</_d2><_d3>0</_d3><_d4>0</_d4>"
-	sHSFXml += Sv_Construct "<_ca>0</_ca><_cb>0</_cb><_fnt>%g</_fnt><_cols>%g</_cols><_rows>%g</_rows><_cs>%g</_cs><_kt>0</_kt><_ka>0</_ka><_ko>0</_ko><_hp>0</_hp><_lg>0</_lg></rect>" fHSFFont fHSFCols fHSFRows fHSFCs
+	sHSFXml += Sv_Construct "<_ca>0</_ca><_cb>0</_cb><_ck>0</_ck><_fnt>%g</_fnt><_cols>%g</_cols><_rows>%g</_rows><_cs>%g</_cs><_kt>0</_kt><_ka>0</_ka><_ko>0</_ko><_hp>0</_hp><_lg>0</_lg></rect>" fHSFFont fHSFCols fHSFRows fHSFCs
 	InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
 	Let fHSFA := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK"
 	If fHSFA != 1

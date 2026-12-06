@@ -96,19 +96,16 @@ Mod manager, start the game - nothing to switch on.
 [*]Item pictures rendered from the models and textures of Fallout: New Vegas and its DLC (Bethesda / Obsidian).
 [/list]
 
---- Files tab: 1.0.1 upload (one MAIN file; move 1.0 to Old versions) ---
+--- Files tab: 1.0.2 upload (one MAIN file; move 1.0.1 to Old versions) ---
 Main file
   Name:        S.A.C.K. - Search & Asset Container Kit
-  Version:     1.0.1
-  File:        FORESKIN-SACK-1.0.1.zip
+  Version:     1.0.2
+  File:        FORESKIN-SACK-1.0.2.zip
   Description: The loot grid, with pictures for every item of Fallout: New Vegas and its DLC. Needs F.O.R.E.S.K.I.N. 1.3.0 or newer. For mod items run S.P.E.R.M. (link in the description).
-Mod version (page): 1.0.1
+Mod version (page): 1.0.2
 
---- Changelog (Nexus changelog, version 1.0.1) ---
-- Scripted containers and bodies: S.A.C.K. now opens them the way the game does - their OnActivate script runs (quest stages, traps ...) without the game's menu, OnOpen / OnClose scripts run too. Before, every scripted container got the game's menu, and a body's script did not run at all.
-- Only scripts that need the game's own menu still get it (a message box, a vending machine, a destructible thing, one that checks who opened it) - the rules of Just Assorted Mods' loot menu.
-- Stealing one of two stacks of the same weapon or armour (other condition) keeps the owner on it - it came out clean before.
-- When S.A.C.K. is off (F.O.R.E.S.K.I.N. missing or older than 1.3.0, a script that does not compile) it says so on the screen, not only in the console.
+--- Changelog (Nexus changelog, version 1.0.2) ---
+- In mouse mode the mouse buttons are hidden from the game as well: on some setups a click on an item still fired the weapon.
 
 --- Images (suggestion) ---
 Main image: a body in game with the grid open, searched, mixed coloured cells (a gun, ammo, a stimpak, armour). Then:
