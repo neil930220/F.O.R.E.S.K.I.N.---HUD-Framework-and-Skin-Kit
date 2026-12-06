@@ -2535,3 +2535,9 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 13:07 user: no log shown. nvse.log: "Failed to precompile ... CONDOM\\Post.gek" (then "Call failed! Script is NULL" every
   frame from Tick). Cause (most likely): { } braces inside string literals / comments - the xNVSE precompiler reads
   them. Tokens are now _TRAIN_ _CND_ _HP_ (no { } % in a .gek string). Add to the .gek rules.
+- 13:21 the user's emblems (his Gemini pictures, ~/FNV/img, white on black 2048 px) -> tools/condom/make_logos.py ->
+  logo_<n>.dds 512 px (alpha = brightness - 40, JPEG noise cut): 0 ours, 1 Brotherhood, 2 Enclave, 3 NCR salvaged
+  (no power - the joke one), 4 West-Tek, 5 U.S. Army, 6 gear and sword, 7 NCR heavy division. The 6 per-emblem widgets
+  became two flip-books CdmLogoBig / CdmLogoSmall (Texture=logo_#.dds, Frames=8, Frame=Var1) - 4 widget slots back.
+  Game reputation pictures no longer used. Blocks: Enclave 2, BoS 1, NCR 3, WestTek 4 (other T-51), new BootArmy 5
+  (other T-45, "REMEMBER ANCHORAGE."), Other 0. UNTESTED in game.

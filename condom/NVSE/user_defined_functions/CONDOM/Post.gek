@@ -1,9 +1,9 @@
 Begin Function {}
 
 	; C.O.N.D.O.M. boot log: when the armour goes on, pick the suit's block of addon.ini ([BootBoS], [BootEnclave],
-	; [BootNCR], [BootWestTek] for other T-45 / T-51, [BootOther]), fill the tokens, keep the 8 lines in the temporary
-	; AuxVar *CDMLn (0..7) for Type.gek, write the splash title, set Var1 = the logo (Logo= of the block: 0 C.O.N.D.O.M.,
-	; 1 Brotherhood, 2 Enclave, 3 NCR) and empty the line tiles. Tokens: _TRAIN_ GRANTED / DENIED (Power Armor Training),
+	; [BootNCR], [BootArmy] for other T-45, [BootWestTek] for other T-51, [BootOther]), fill the tokens, keep the 8 lines in the temporary
+	; AuxVar *CDMLn (0..7) for Type.gek, write the splash title, set Var1 = the logo (Logo= of the block, frame of
+	; logo_<n>.dds) and empty the line tiles. Tokens: _TRAIN_ GRANTED / DENIED (Power Armor Training),
 	; _CND_ body armour condition in percent, _HP_ the player's HP.
 	Float fHSFV
 	Float fHSFF
@@ -31,7 +31,9 @@ Begin Function {}
 		Let sHSFSec := "BootEnclave"
 	ElseIf fHSFF == 3
 		Let sHSFSec := "BootNCR"
-	ElseIf fHSFM == 1 || fHSFM == 2
+	ElseIf fHSFM == 1
+		Let sHSFSec := "BootArmy"
+	ElseIf fHSFM == 2
 		Let sHSFSec := "BootWestTek"
 	EndIf
 	Let fHSFV := GetINIFloat (sHSFSec + ":Logo") (sHSFFile)
