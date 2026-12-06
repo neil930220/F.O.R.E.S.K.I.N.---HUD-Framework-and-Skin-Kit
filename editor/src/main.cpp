@@ -155,6 +155,7 @@ static std::string g_original;
 static std::vector<std::string> g_originalAddons;
 static double ReadUi(const std::string &path, double fallback = 0);
 static std::string ReadUiText(const std::string &path);
+static void BuildList(std::vector<WidgetInfo> &out);
 
 static void LoadSkin()
 {
@@ -187,8 +188,64 @@ static void LoadSkin()
 		else
 			Log("addon %s: cannot open its addon.ini", n.c_str());
 	}
-	g_skin.BuildWidgets(g_widgets);
+	BuildList(g_widgets);
 	if (g_sel >= (int)g_widgets.size()) g_sel = -1;
+}
+
+
+// The widget list in the order the scripts gave them slots (HSFEd/_w0.._w<_wn-1>, "|name", "~name" or "!name"):
+// the list index is the slot the HUD side uses (SysEditSel, drags, live pushes). Sections that were not built
+// (IfMod / UnlessMod / IfSetting, 1.4.0) have no slot and are left out - counted in the ini order they shifted every
+// widget after them, so a drag picked one widget and saved another.
+static void BuildList(std::vector<WidgetInfo> &out)
+{
+	std::vector<WidgetInfo> all;
+	g_skin.BuildWidgets(all);
+	int n = (int)ReadUi("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn", 0);
+	if (n <= 0)
+	{
+		out = all;
+		return;
+	}
+	out.clear();
+	std::vector<bool> used(all.size(), false);
+	for (int i = 0; i < n; i++)
+	{
+		std::string t = ReadUiText("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + std::to_string(i));
+		std::string name = t.size() > 1 ? t.substr(1) : std::string();
+		int found = -1;
+		for (size_t j = 0; j < all.size(); j++)
+			if (!used[j] && IniEquals(all[j].name, name)) { found = (int)j; break; }
+		if (found < 0)
+		{
+			// keep the slot numbering: a placeholder nobody can pick
+			WidgetInfo w;
+			w.name = name.empty() ? "?" : name;
+			w.type = "";
+			w.enabled = false;
+			out.push_back(w);
+			continue;
+		}
+		used[found] = true;
+		out.push_back(all[found]);
+	}
+	for (size_t i = 0; i < out.size(); i++)
+	{
+		out[i].parentIndex = -1;
+		out[i].depth = 0;
+		if (out[i].parent.empty()) continue;
+		for (size_t j = 0; j < out.size(); j++)
+			if (j != i && IniEquals(out[j].name, out[i].parent)) { out[i].parentIndex = (int)j; break; }
+	}
+	for (size_t i = 0; i < out.size(); i++)
+	{
+		int d = 0;
+		for (int c = out[i].parentIndex; c >= 0 && d < 16; c = out[c].parentIndex) d++;
+		out[i].depth = d;
+	}
+	int skipped = 0;
+	for (size_t j = 0; j < all.size(); j++) if (!used[j]) skipped++;
+	Log("widget list: %u in HUD slot order, %d sections not built (IfMod / UnlessMod / IfSetting) left out", (unsigned)out.size(), skipped);
 }
 
 // The files as they are on disk now: what Revert goes back to (g_original = skin.ini, then one per addon).
@@ -1980,7 +2037,7 @@ static void ProcessLive()
 	if (g_listDirty)
 	{
 		g_listDirty = false;
-		g_skin.BuildWidgets(g_widgets);
+		BuildList(g_widgets);
 		if (g_sel >= (int)g_widgets.size()) g_sel = -1;
 		g_scopeDirty = true;
 	}
@@ -4700,7 +4757,7 @@ static void DrawEditor()
 		// one folding group per file: the skin, then each addon (saved in its own addon.ini)
 		int count = 0, match = 0;
 		for (auto &w : g_widgets)
-			if (w.file == f)
+			if (w.file == f && !w.type.empty())
 			{
 				count++;
 				std::string n = w.name;
@@ -4719,7 +4776,7 @@ static void DrawEditor()
 		for (int i = 0; i < (int)g_widgets.size(); i++)
 		{
 			const WidgetInfo &w = g_widgets[i];
-			if (w.file != f) continue;
+			if (w.file != f || w.type.empty()) continue;
 			if (!find.empty())
 			{
 				std::string n = w.name;
