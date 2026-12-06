@@ -52,6 +52,13 @@ Begin Function {}
 		Let sHSFV := GetINIString ("Condom:Snd" + sHSFK) "FORESKIN/Addons/CONDOM/addon"
 		PlayerRef.AuxVarSetStr ("*CDMS:" + sHSFK) (sHSFV)
 	Loop
+	; HideLimbHud=1: the Player Limb HUD mod's figure off in power armour (Tick.gek)
+	Let sHSFV := GetINIString "Condom:HideLimbHud" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMPlhOn" fHSFV
 	; LatchAt= seconds after the armour goes on for the latch sound (0.6)
 	Let sHSFV := GetINIString "Condom:LatchAt" "FORESKIN/Addons/CONDOM/addon"
 	Let fHSFV := 0.6

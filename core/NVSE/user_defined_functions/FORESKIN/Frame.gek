@@ -429,11 +429,20 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty" 1
 		EndIf
 		If iHSFHasParent == 1
-			sHSFOut += Sv_Construct "<x><copy src=%qme()%q trait=%q_bw%q/><mul src=%qme()%q trait=%q_ax%q/><add src=%qme()%q trait=%q_bx%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXPart
-			sHSFOut += Sv_Construct "<y><copy src=%qme()%q trait=%q_bh%q/><mul src=%qme()%q trait=%q_ay%q/><add src=%qme()%q trait=%q_by%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
+			; (1.4.0) + the parent's _sdx / _sdy: how far a state layout moved it since it was built - children go with it
+			sHSFOut += Sv_Construct "<x><copy src=%qme()%q trait=%q_bw%q/><mul src=%qme()%q trait=%q_ax%q/><add src=%qme()%q trait=%q_bx%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qHSF_%z%q trait=%q_sdx%q/></x>" sHSFXPart sHSFParent
+			sHSFOut += Sv_Construct "<y><copy src=%qme()%q trait=%q_bh%q/><mul src=%qme()%q trait=%q_ay%q/><add src=%qme()%q trait=%q_by%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qHSF_%z%q trait=%q_sdy%q/></y>" sHSFYPart sHSFParent
 		Else
 			sHSFOut += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXPart
 			sHSFOut += Sv_Construct "<y><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
+			; _sdx / _sdy (1.4.0): the move a state layout makes (its anchor, pivot and _sx / _sy against the ones it was
+			; built with) - its children add it, so a moved parent takes them along
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+			Let fHSFT1 := fHSFT1 * fHSFAx - fHSFW * fHSFPx
+			sHSFOut += Sv_Construct "<_sdx><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/><sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qme()%q trait=%q_sx%q/><sub>%g</sub></_sdx>" fHSFT1
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sv"
+			Let fHSFT1 := fHSFT1 * fHSFAy - fHSFH * fHSFPy
+			sHSFOut += Sv_Construct "<_sdy><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/><sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qme()%q trait=%q_sy%q/><sub>%g</sub></_sdy>" fHSFT1
 		EndIf
 		Let sHSFOut += sHSFTraits
 		sHSFOut += Sv_Construct "<_hd>%g</_hd><_ht>0</_ht><_ve>1</_ve><_hp>|%z</_hp><_xc>%g</_xc><_ri>%g</_ri>" fHSFHold sHSFParent iHSFScript iHSFRegAt

@@ -42,7 +42,21 @@ Begin Function {}
 	If iHSFLen < 2
 		Return
 	EndIf
-	Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]
+	; one compass, or several ("|A|B", 1.4.0 - an addon's compass beside the skin's): the first one shown
+	Let aHSFSub := Sv_Split (sHSFName[1:-1]) "|"
+	Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + aHSFSub[0]
+	Let iHSFN := Ar_Size aHSFSub
+	If iHSFN > 1
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let sHSFTex := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + aHSFSub[iHSFI]
+			If Eval (GetUIFloat (sHSFTex + "/visible")) == 1
+				Let sHSFPath := sHSFTex
+				Let iHSFI := iHSFN
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
 	Let fHSFCount := GetUIFloat (sHSFPath + "/_mn")
 	If fHSFCount < 1
 		Return

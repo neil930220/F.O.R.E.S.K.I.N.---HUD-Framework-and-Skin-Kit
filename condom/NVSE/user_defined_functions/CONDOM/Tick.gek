@@ -180,6 +180,26 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; ---- Player Limb HUD (another mod): its figure off in power armour, back after (HideLimbHud=1). Its own switch
+	; _enabled (set from its ini when it starts); Var6 = 1 while C.O.N.D.O.M. holds it off (a HUD trait: kept over a
+	; load, unlike a temporary AuxVar)
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMPlhOn"
+	If fHSFV == 1
+		If Eval (IsComponentLoaded "HUDMainMenu/PlayerLimbHUD") == 1
+			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var6"
+			If fHSFPa == 1
+				Let fHSFV := GetUIFloat "HUDMainMenu/PlayerLimbHUD/_enabled"
+				If fHSFV != 0
+					SetUIFloat "HUDMainMenu/PlayerLimbHUD/_enabled" 0
+					SetUIFloat "HUDMainMenu/_HSF+Var6" 1
+				EndIf
+			ElseIf fHSFW == 1
+				SetUIFloat "HUDMainMenu/PlayerLimbHUD/_enabled" 1
+				SetUIFloat "HUDMainMenu/_HSF+Var6" 0
+			EndIf
+		EndIf
+	EndIf
+
 	; ---- Helmet Overlay's visor damage: off in power armour (C.O.N.D.O.M. cracks the visor), back after
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*CDMHO"
 	Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMCrk"

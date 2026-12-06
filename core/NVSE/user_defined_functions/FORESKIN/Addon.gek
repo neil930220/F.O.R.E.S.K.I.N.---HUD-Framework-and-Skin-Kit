@@ -27,7 +27,8 @@ Int iHSFUsed
 ;   the addon (ShaftBody, not Body).
 ; - Every such section takes the next slot in the editor's list (HSFEd/_w*, _wn) after the skin's, as in Loader.gek:
 ;   the slot is its fade channel, and the editor DLL (which reads the addons from HSFEd/_al) counts the same way.
-; - CompassStrip is not for addons (its marker pictures are looked up in the skin).
+; - CompassStrip (1.4.0): an addon's compass shares the marker tick with the skin's (the one shown gets the
+;   markers); MarkerTextures=vanilla or a folder of the addon's.
 Begin Function { sHSFAdd }
 
 	Let iHSFMade := 0 - 1
@@ -146,10 +147,12 @@ Begin Function { sHSFAdd }
 							rHSFWidgetFn = CompileScript "FORESKIN\Icon.gek"
 						ElseIf Eval sHSFType == "Brackets"
 							rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
+						ElseIf Eval sHSFType == "CompassStrip"
+							rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
 						Else
 							Let iHSFLen := 0
 							PrintC "[FORESKIN] addon %z: [%z] Widget=%z is not for addons" sHSFAdd sHSFName sHSFType
-							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon, Brackets are)" sHSFAdd sHSFName sHSFType
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon, Brackets, CompassStrip are)" sHSFAdd sHSFName sHSFType
 						EndIf
 						If iHSFLen == 1
 							If Eval IsFormValid rHSFWidgetFn
