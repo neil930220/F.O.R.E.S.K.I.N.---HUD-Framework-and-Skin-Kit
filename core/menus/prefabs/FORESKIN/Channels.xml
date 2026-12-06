@@ -556,7 +556,7 @@
 <_HSF+Mk0Dist> 10 </_HSF+Mk0Dist>
 <_HSF+Mk0Age> 0 </_HSF+Mk0Age>
 <_HSF+Mk0Aim> 0 </_HSF+Mk0Aim>
-<_HSF+Mk0Ds>0</_HSF+Mk0Ds>
+<_HSF+Mk0Ds>-</_HSF+Mk0Ds>
 <_HSF+Mk1On> 0 </_HSF+Mk1On>
 <_HSF+Mk1X> 0 </_HSF+Mk1X>
 <_HSF+Mk1Y> 0 </_HSF+Mk1Y>
@@ -566,7 +566,7 @@
 <_HSF+Mk1Dist> 10 </_HSF+Mk1Dist>
 <_HSF+Mk1Age> 0 </_HSF+Mk1Age>
 <_HSF+Mk1Aim> 0 </_HSF+Mk1Aim>
-<_HSF+Mk1Ds>0</_HSF+Mk1Ds>
+<_HSF+Mk1Ds>-</_HSF+Mk1Ds>
 <_HSF+Mk2On> 0 </_HSF+Mk2On>
 <_HSF+Mk2X> 0 </_HSF+Mk2X>
 <_HSF+Mk2Y> 0 </_HSF+Mk2Y>
@@ -576,7 +576,7 @@
 <_HSF+Mk2Dist> 10 </_HSF+Mk2Dist>
 <_HSF+Mk2Age> 0 </_HSF+Mk2Age>
 <_HSF+Mk2Aim> 0 </_HSF+Mk2Aim>
-<_HSF+Mk2Ds>0</_HSF+Mk2Ds>
+<_HSF+Mk2Ds>-</_HSF+Mk2Ds>
 <_HSF+Mk3On> 0 </_HSF+Mk3On>
 <_HSF+Mk3X> 0 </_HSF+Mk3X>
 <_HSF+Mk3Y> 0 </_HSF+Mk3Y>
@@ -586,7 +586,7 @@
 <_HSF+Mk3Dist> 10 </_HSF+Mk3Dist>
 <_HSF+Mk3Age> 0 </_HSF+Mk3Age>
 <_HSF+Mk3Aim> 0 </_HSF+Mk3Aim>
-<_HSF+Mk3Ds>0</_HSF+Mk3Ds>
+<_HSF+Mk3Ds>-</_HSF+Mk3Ds>
 <_HSF+Mk4On> 0 </_HSF+Mk4On>
 <_HSF+Mk4X> 0 </_HSF+Mk4X>
 <_HSF+Mk4Y> 0 </_HSF+Mk4Y>
@@ -596,7 +596,7 @@
 <_HSF+Mk4Dist> 10 </_HSF+Mk4Dist>
 <_HSF+Mk4Age> 0 </_HSF+Mk4Age>
 <_HSF+Mk4Aim> 0 </_HSF+Mk4Aim>
-<_HSF+Mk4Ds>0</_HSF+Mk4Ds>
+<_HSF+Mk4Ds>-</_HSF+Mk4Ds>
 <_HSF+Mk5On> 0 </_HSF+Mk5On>
 <_HSF+Mk5X> 0 </_HSF+Mk5X>
 <_HSF+Mk5Y> 0 </_HSF+Mk5Y>
@@ -606,7 +606,7 @@
 <_HSF+Mk5Dist> 10 </_HSF+Mk5Dist>
 <_HSF+Mk5Age> 0 </_HSF+Mk5Age>
 <_HSF+Mk5Aim> 0 </_HSF+Mk5Aim>
-<_HSF+Mk5Ds>0</_HSF+Mk5Ds>
+<_HSF+Mk5Ds>-</_HSF+Mk5Ds>
 <_HSF+Mk6On> 0 </_HSF+Mk6On>
 <_HSF+Mk6X> 0 </_HSF+Mk6X>
 <_HSF+Mk6Y> 0 </_HSF+Mk6Y>
@@ -616,7 +616,7 @@
 <_HSF+Mk6Dist> 10 </_HSF+Mk6Dist>
 <_HSF+Mk6Age> 0 </_HSF+Mk6Age>
 <_HSF+Mk6Aim> 0 </_HSF+Mk6Aim>
-<_HSF+Mk6Ds>0</_HSF+Mk6Ds>
+<_HSF+Mk6Ds>-</_HSF+Mk6Ds>
 <_HSF+Mk7On> 0 </_HSF+Mk7On>
 <_HSF+Mk7X> 0 </_HSF+Mk7X>
 <_HSF+Mk7Y> 0 </_HSF+Mk7Y>
@@ -626,4 +626,4 @@
 <_HSF+Mk7Dist> 10 </_HSF+Mk7Dist>
 <_HSF+Mk7Age> 0 </_HSF+Mk7Age>
 <_HSF+Mk7Aim> 0 </_HSF+Mk7Aim>
-<_HSF+Mk7Ds>0</_HSF+Mk7Ds>
+<_HSF+Mk7Ds>-</_HSF+Mk7Ds>

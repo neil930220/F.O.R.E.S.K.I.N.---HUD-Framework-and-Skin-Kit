@@ -440,6 +440,20 @@ Begin Function {}
 		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+MkCount" iHSFCnt
+	; a line in FORESKIN.log every 3 s while something is marked (for testing)
+	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFMkLog"
+	If fHSFNow - fHSFT > 3000 || fHSFNow < fHSFT
+		Let rHSFR := PlayerRef.AuxVarGetRef "*HSFMkR" 0
+		If iHSFCnt > 0 || rHSFR != PlayerRef
+			PlayerRef.AuxVarSetFlt "*HSFMkLog" fHSFNow
+			Let fHSFPx := GetUIFloat "HUDMainMenu/_HSF+Mk0X"
+			Let fHSFPy := GetUIFloat "HUDMainMenu/_HSF+Mk0Y"
+			Let fHSFBw := GetUIFloat "HUDMainMenu/_HSF+Mk0W"
+			Let fHSFBh := GetUIFloat "HUDMainMenu/_HSF+Mk0H"
+			Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+Mk0On"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "marks: %g on the screen - slot 0 on %g x %g y %g w %g h %g (sc %g sw %g)" iHSFCnt fHSFOld fHSFPx fHSFPy fHSFBw fHSFBh fHSFSc fHSFSw
+		EndIf
+	EndIf
 	Sv_Destruct sHSFP, sHSFNum
 
 End

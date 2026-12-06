@@ -202,7 +202,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		While iHSFI < iHSFCount
 			Let sHSFIo := Sv_Construct "src=%qio()%q trait=%q_HSF+Mk%g" iHSFI
 			; the box: its middle on the enemy, _hw / _hh half its size + Pad, shown alive or ShowDead seconds dead
-			sHSFXml = Sv_Construct "<rect name=%qT%g%q><x><copy %zX%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><sub src=%qparent()%q trait=%qx%q/></x>" iHSFI sHSFIo
+			sHSFXml = Sv_Construct "<rect name=%qT%g%q><locus>1</locus><x><copy %zX%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><sub src=%qparent()%q trait=%qx%q/></x>" iHSFI sHSFIo
 			sHSFXml += Sv_Construct "<y><copy %zY%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><sub src=%qparent()%q trait=%qy%q/></y>" sHSFIo
 			sHSFXml += Sv_Construct "<_hw><copy %zW%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><div>2</div><add>%g</add></_hw>" sHSFIo fHSFPad
 			sHSFXml += Sv_Construct "<_hh><copy %zH%q/><mul src=%qio()%q trait=%q_HSF+SkinScale%q/><div>2</div><add>%g</add></_hh>" sHSFIo fHSFPad
