@@ -580,4 +580,4 @@ HSF_dev_attic/release/SACK-1.0.1/: FORESKIN-SACK-1.0.1.zip (its scripts byte-ide
 chat/release-1.3.1 then chat/release-sack-1.0.1 (fast-forward). Not tested in game: theft by RemoveMeIRAlt, the
 too-old MessageEx, OnOpen / OnClose containers.
 
-**S.A.C.K. 1.0.2 PACKAGED (chat/release-sack-1.0.2, on top of main 5fda449) - mouse buttons hidden in mouse mode (DisableKey 256/257, _ck), Ashcrow22: a click on an item fired the gun. NOT TESTED in game yet - test before the upload: clicks on items work, no shot in mouse mode, shooting works again after it.**
+**S.A.C.K. 1.0.2 PACKAGED (chat/release-sack-1.0.2, on top of main 5fda449) - mouse buttons hidden in mouse mode (DisableKey 256/257, _ck), Ashcrow22: a click on an item fired the gun. TESTED by the user 2026-12-06 20:17 (clicks on items work, no shot in mouse mode, buttons back after it) - ready to upload.**

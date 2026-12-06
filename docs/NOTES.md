@@ -2347,3 +2347,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   The 21:39 "still 0" was the quest's Current stage, not OpenedSafe - FakeScriptEvent alone was fine all along.
   ExecuteScript taken out again (it would run such scripts twice).
 - 22:46 user: S.A.C.K. 1.0.1 uploaded to Nexus. Dev mods FORESKIN + EFT synced to the 1.3.1 release files (22:43), game runs fine.
+- 2026-12-06 20:17 IN GAME (user): S.A.C.K. 1.0.2 mouse buttons hidden in mouse mode (DisableKey 256/257) - clicks on items work, no shot, left / right buttons back after mouse mode.
