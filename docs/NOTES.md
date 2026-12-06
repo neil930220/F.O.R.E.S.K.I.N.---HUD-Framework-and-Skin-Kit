@@ -2598,3 +2598,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-06 07:59 user: latch too late, off.wav fine -> latch.wav now starts at the main hit (1.21 s of the source, 1.3 s long).
 - 2026-12-06 08:02 user: latch not heard after the trim (no new "sound made" line - the clone of latch.wav was made before the file was swapped; the game may keep the old file loaded). Latch now at 0.1 s (not on the menu-close frame) + log line "condom: boot sounds start (latch)". Asked for a game restart.
 - 2026-12-06 08:08 user: latch still not heard after a restart although the log shows it played (new file loaded) - drowned near the start (the old file with its hit at 1.3 s was heard). [Condom] LatchAt=0.6 (latch time), CRT waits for the latch.
+- 2026-12-06 08:14 user: still nothing at 0.6 s - "turn it up, so loud I cannot miss it": latch.wav soft-clipped to rms 0.38 (test: is it played at all).
