@@ -35,7 +35,9 @@ Begin Function {}
 
 	; ---- boot log: prepared once per wearing (Post.gek), typed out in the first seconds (Type.gek)
 	If fHSFPa == 1
-		If fHSFAge < 6
+		; runs until the emblem has settled and the small one is gone (Var4 > 5), 15 s at most
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+Var4"
+		If fHSFAge < 15 && fHSFV < 5
 			Let fHSFW := PlayerRef.AuxVarGetFlt "*CDMPost"
 			If fHSFW == 0
 				PlayerRef.AuxVarSetFlt "*CDMPost" 1
@@ -47,6 +49,10 @@ Begin Function {}
 		EndIf
 	Else
 		PlayerRef.AuxVarSetFlt "*CDMPost" 0
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+Var4"
+		If fHSFV != 0
+			SetUIFloat "HUDMainMenu/_HSF+Var4" 0
+		EndIf
 	EndIf
 
 	; ---- NCR salvaged power armour: no power, no HUD - only a dying flicker. Var2 = seconds since it went on (999 =

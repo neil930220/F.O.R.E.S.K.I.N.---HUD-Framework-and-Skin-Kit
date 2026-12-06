@@ -107,6 +107,17 @@ Begin Function {}
 	EndIf
 	PlayerRef.AuxVarSetFlt "*CDMScrT" fHSFNow
 	SetUIFloat "HUDMainMenu/_HSF+Var3" fHSFScr
+	; Var4 = seconds since the emblem settled in the middle (0 until then): the emblem's hold and the HUD's start
+	; go by it, so a fast (Remnants) or a long log never cuts the run short
+	Let fHSFT := PlayerRef.AuxVarGetFlt "*CDMSetT"
+	If fHSFT == 0 && fHSFScr >= 43.33
+		PlayerRef.AuxVarSetFlt "*CDMSetT" fHSFNow
+		Let fHSFT := fHSFNow
+	EndIf
+	If fHSFT > 0
+		Let fHSFS := (fHSFNow - fHSFT) / 1000 + 0.001
+		SetUIFloat "HUDMainMenu/_HSF+Var4" fHSFS
+	EndIf
 	Sv_Destruct sHSFLine, sHSFShow, sHSFP
 
 End

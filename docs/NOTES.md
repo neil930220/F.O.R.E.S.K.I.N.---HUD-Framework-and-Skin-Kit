@@ -2587,3 +2587,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   (i-1)*30 - Var3*30 < -420. All out at 4.6 s (r), HUD 4.5. UNTESTED in game.
 
 - 2026-12-06 06:30 user: "slower, the icon just bump in" -> emblem base +1240 / quote +1430 (off-screen), shown from 0.3 s without FadeIn, steady 15 rows/s (450 px/s) scroll to Var3 43.33 with the last 2 rows eased; boot lines/emblem to 6 r, small emblem 6.1 r, HUD 5.8 r.
+- 2026-12-06 06:36 user: "Enclave one disappear before reach the mid" - the 6 r gates were halved for Remnants but the typing/scroll speed is not. Fix: Var4 = seconds since the emblem settled (Type.gek, *CDMSetT), reset by Post / on leaving PA; emblem+lines hide at Var4 1.2 r, HUD at Var4 1 r (fallback StPAAge 15), small emblem Var4 1.3 r..4.3; Tick runs Type until Var4 5 or age 15.
