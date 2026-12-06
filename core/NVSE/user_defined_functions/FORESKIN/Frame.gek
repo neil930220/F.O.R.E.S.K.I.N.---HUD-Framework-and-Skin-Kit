@@ -39,6 +39,7 @@ Int iHSFHop
 Int iHSFCut
 Float fHSFHold
 Float fHSFT1
+Float fHSFPv
 Int iHSFScript
 Int iHSFReg
 Int iHSFRegAt
@@ -365,8 +366,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			EndIf
 		EndIf
 
+		; Preview=0 (1.4.0): left out of "show every widget while editing" (full-screen layers, boot screens); _pv,
+		; which the editor also sets to show one group only
+		Let fHSFPv := 1
+		Let sHSFNum := GetINIString (sHSFName + ":Preview") (sHSFFile)
+		If Eval sHSFNum == "0"
+			Let fHSFPv := 0
+		EndIf
 		sHSFOut = Sv_Construct "<rect name=%qHSF_%z%q><locus>1</locus><width>%g</width><height>%g</height><depth>%g</depth>" sHSFName fHSFW fHSFH fHSFDepth
-		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly><_edx>0</_edx><_edy>0</_edy><_sx>0</_sx><_sy>0</_sy><_so>1</_so>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy
+		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly><_edx>0</_edx><_edy>0</_edy><_sx>0</_sx><_sy>0</_sy><_so>1</_so><_pv>%g</_pv>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy fHSFPv
 		sHSFOut += Sv_Construct "<_hb>%g</_hb><_bx>%g</_bx><_by>%g</_by><_bw>%g</_bw><_bh>%g</_bh>" iHSFHasParent fHSFBx fHSFBy fHSFBw fHSFBh
 		If iHSFTw == 1
 			; (Sv_Split, not Ar_List: Ar_List takes 20 values at most; the type list is DxPrompt.gek's)
@@ -466,9 +474,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		; (DxTarget.gek, per prompt type), so they do not all pile up at the prompt
 		Let sHSFNum := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
 		If Eval (Sv_Find "Tgt" sHSFNum) > -1
-			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_vc%q/></max><mul src=%qme()%q trait=%q_so%q/></_vw>"
+			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/><mul src=%qme()%q trait=%q_vc%q/></max><mul src=%qme()%q trait=%q_so%q/></_vw>"
 		Else
-			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/></max><mul src=%qme()%q trait=%q_so%q/></_vw>"
+			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/></max><mul src=%qme()%q trait=%q_so%q/></_vw>"
 		EndIf
 		If iHSFFk >= 0
 			sHSFOut += Sv_Construct "<visible><copy src=%qme()%q trait=%q_vw%q/><max><copy src=%qio()%q trait=%q_HSF+Fade%g%q/><gt>0</gt><mul src=%qme()%q trait=%q_fz%q/></max></visible>" iHSFFk

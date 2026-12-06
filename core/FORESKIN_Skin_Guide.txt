@@ -66,7 +66,7 @@ that uses it changes.
 
 5. WIDGETS - KEYS EVERY WIDGET HAS
 ----------------------------------
-  Widget=     Bar, Pips, Text, Icon, Rect or CompassStrip
+  Widget=     Bar, Pips, Text, Icon, Rect, CompassStrip or Brackets
   Anchor=     the point of the screen (or of the parent) the widget is placed from: TopLeft, Top,
               TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight. Empty = top left.
   Pivot=      the point of the widget that sits on the anchor (same names). Empty = same as Anchor.
@@ -74,6 +74,12 @@ that uses it changes.
   Parent=     another widget: this one is placed inside it, moves with it and hides with it.
   Depth=      drawing order, higher is on top.
   Enabled=0   off (it and everything inside it).
+  IfMod= / UnlessMod=  (1.4.0) built only when that plugin is loaded / is not: UnlessMod=Helmet Overlay.esm
+  IfSetting=  (1.4.0) built only when a key of the same file has one of the values - for layouts or styles to pick
+              in your own ini: IfSetting=MyHud:Layout=Wide,Tall (section MyHud, key Layout). Works on state
+              sections too.
+  Preview=0   (1.4.0) left out of the editor's "show every widget" - full-screen layers, flashes, boot screens.
+              Pick it alone in the editor (Show all of: the selected widget) to see it.
 
 Text widgets have no box: X / Y is where the text starts - its left end, centre or right end, by Align.
 
