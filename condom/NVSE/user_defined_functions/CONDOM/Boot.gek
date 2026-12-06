@@ -52,6 +52,13 @@ Begin Function {}
 		Let sHSFV := GetINIString ("Condom:Snd" + sHSFK) "FORESKIN/Addons/CONDOM/addon"
 		PlayerRef.AuxVarSetStr ("*CDMS:" + sHSFK) (sHSFV)
 	Loop
+	; LatchAt= seconds after the armour goes on for the latch sound (0.6)
+	Let sHSFV := GetINIString "Condom:LatchAt" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 0.6
+	If Eval (Sv_Length sHSFV) > 0
+		Let fHSFV := ToNumber sHSFV
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMLatchAt" fHSFV
 	Let fHSFC := IsModLoaded "Helmet Overlay.esm"
 	Let sHSFV := GetINIString "Condom:VisorCracks" "FORESKIN/Addons/CONDOM/addon"
 	Let fHSFV := 1
