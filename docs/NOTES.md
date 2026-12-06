@@ -2532,4 +2532,6 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   array *CDMLn, empties the line tiles. Type.gek every frame until 3.5 s: line k starts (0.75 + 0.16k) * r s, 70
   letters/s, "_" cursor while typing, writes HSF_CdmLine<n>/T/string and /S/string only when the count changes.
   = the typewriter for the boot log, done in the addon (TextTick unchanged).
-- UNTESTED in game.
+- 13:07 user: no log shown. nvse.log: "Failed to precompile ... CONDOM\\Post.gek" (then "Call failed! Script is NULL" every
+  frame from Tick). Cause (most likely): { } braces inside string literals / comments - the xNVSE precompiler reads
+  them. Tokens are now _TRAIN_ _CND_ _HP_ (no { } % in a .gek string). Add to the .gek rules.

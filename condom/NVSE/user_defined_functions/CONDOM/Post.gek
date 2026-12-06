@@ -3,8 +3,8 @@ Begin Function {}
 	; C.O.N.D.O.M. boot log: when the armour goes on, pick the suit's block of addon.ini ([BootBoS], [BootEnclave],
 	; [BootNCR], [BootWestTek] for other T-45 / T-51, [BootOther]), fill the tokens, keep the 8 lines in the temporary
 	; AuxVar *CDMLn (0..7) for Type.gek, write the splash title, set Var1 = the logo (Logo= of the block: 0 C.O.N.D.O.M.,
-	; 1 Brotherhood, 2 Enclave, 3 NCR) and empty the line tiles. Tokens: {TRAIN} GRANTED / DENIED (Power Armor Training),
-	; {CND} body armour condition in percent, {HP} the player's HP.
+	; 1 Brotherhood, 2 Enclave, 3 NCR) and empty the line tiles. Tokens: _TRAIN_ GRANTED / DENIED (Power Armor Training),
+	; _CND_ body armour condition in percent, _HP_ the player's HP.
 	Float fHSFV
 	Float fHSFF
 	Float fHSFM
@@ -49,8 +49,8 @@ Begin Function {}
 	While iHSFK < 8
 		Let iHSFN1 := iHSFK + 1
 		Let sHSFLine := GetINIString (sHSFSec + ":Line" + $iHSFN1) (sHSFFile)
-		; {TRAIN}
-		Let iHSFAt := Sv_Find "{TRAIN}" sHSFLine
+		; token _TRAIN_
+		Let iHSFAt := Sv_Find "_TRAIN_" sHSFLine
 		If iHSFAt > -1
 			Let sHSFRep := "DENIED"
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PATrained"
@@ -59,15 +59,15 @@ Begin Function {}
 			EndIf
 			Let sHSFLine := Call rHSFRep sHSFLine iHSFAt 7 sHSFRep
 		EndIf
-		; {CND}
-		Let iHSFAt := Sv_Find "{CND}" sHSFLine
+		; token _CND_
+		Let iHSFAt := Sv_Find "_CND_" sHSFLine
 		If iHSFAt > -1
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+ArmorCnd"
 			Let sHSFRep := Sv_Construct "%.0f" fHSFV
 			Let sHSFLine := Call rHSFRep sHSFLine iHSFAt 5 sHSFRep
 		EndIf
-		; {HP}
-		Let iHSFAt := Sv_Find "{HP}" sHSFLine
+		; token _HP_
+		Let iHSFAt := Sv_Find "_HP_" sHSFLine
 		If iHSFAt > -1
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+HPCur"
 			Let sHSFRep := Sv_Construct "%.0f" fHSFV

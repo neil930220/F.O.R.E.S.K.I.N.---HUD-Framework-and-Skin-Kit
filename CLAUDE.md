@@ -94,7 +94,7 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   compile, and CompileScript says nothing in nvse.log. Generated scripts use an HG prefix (fHGF, sHGO).
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
-  "Failed to precompile").
+  "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06).
 - Never let a `While` run zero times in a widget script (called from the Loader's `ForEach`): the Loader then built
   the same widget again and again (18 compasses). Wrap such a loop in `If count > 0`.
 - String slices `s[a:b]` are inclusive. `GetTimePlayed 0` returns **milliseconds**.
