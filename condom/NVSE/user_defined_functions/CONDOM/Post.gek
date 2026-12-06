@@ -12,15 +12,17 @@ Begin Function {}
 	Int iHSFAt
 	Int iHSFN1
 	Float fHSFNeg
-	Ref rHSFRep
+	Ref rHSFRepFn
 	String_Var sHSFSec
 	String_Var sHSFLine
 	String_Var sHSFRep
 	String_Var sHSFP
 	String_Var sHSFFile
+	String_Var sHSFNone
 
 	Let sHSFFile := "FORESKIN/Addons/CONDOM/addon"
-	Let rHSFRep := CompileScript "CONDOM\Rep.gek"
+	Let sHSFNone := " "
+	Let rHSFRepFn := CompileScript "CONDOM\Rep.gek"
 	Let fHSFNeg := 0 - 1
 	Let fHSFF := GetUIFloat "HUDMainMenu/_HSF+PAFaction"
 	Let fHSFM := GetUIFloat "HUDMainMenu/_HSF+PAModel"
@@ -58,38 +60,38 @@ Begin Function {}
 		Let sHSFLine := GetINIString (sHSFSec + ":Line" + $iHSFN1) (sHSFFile)
 		; token _TRAIN_
 		Let iHSFAt := Sv_Find "_TRAIN_" sHSFLine
-		If iHSFAt > -1
+		If iHSFAt >= 0
 			Let sHSFRep := "DENIED"
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PATrained"
 			If fHSFV == 1
 				Let sHSFRep := "GRANTED"
 			EndIf
-			Let sHSFLine := Call rHSFRep sHSFLine iHSFAt 7 sHSFRep
+			Let sHSFLine := Call rHSFRepFn sHSFLine iHSFAt 7 sHSFRep
 		EndIf
 		; token _CND_
 		Let iHSFAt := Sv_Find "_CND_" sHSFLine
-		If iHSFAt > -1
+		If iHSFAt >= 0
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+ArmorCnd"
 			Let sHSFRep := Sv_Construct "%.0f" fHSFV
-			Let sHSFLine := Call rHSFRep sHSFLine iHSFAt 5 sHSFRep
+			Let sHSFLine := Call rHSFRepFn sHSFLine iHSFAt 5 sHSFRep
 		EndIf
 		; token _HP_
 		Let iHSFAt := Sv_Find "_HP_" sHSFLine
-		If iHSFAt > -1
+		If iHSFAt >= 0
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+HPCur"
 			Let sHSFRep := Sv_Construct "%.0f" fHSFV
-			Let sHSFLine := Call rHSFRep sHSFLine iHSFAt 4 sHSFRep
+			Let sHSFLine := Call rHSFRepFn sHSFLine iHSFAt 4 sHSFRep
 		EndIf
 		PlayerRef.AuxVarSetStr "*CDMLn" (sHSFLine) iHSFK
 		PlayerRef.AuxVarSetFlt "*CDMLnN" fHSFNeg iHSFK
 		Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmLine" + $iHSFN1
 		If Eval (IsComponentLoaded (sHSFP)) == 1
-			SetUIString (sHSFP + "/T/string") ""
-			SetUIString (sHSFP + "/S/string") ""
+			SetUIString (sHSFP + "/T/string") (sHSFNone)
+			SetUIString (sHSFP + "/S/string") (sHSFNone)
 		EndIf
 		Let iHSFK += 1
 	Loop
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: boot log [%z]" sHSFSec
-	Sv_Destruct sHSFSec, sHSFLine, sHSFRep, sHSFP, sHSFFile
+	Sv_Destruct sHSFSec, sHSFLine, sHSFRep, sHSFP, sHSFFile, sHSFNone
 
 End

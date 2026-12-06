@@ -2559,3 +2559,7 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   MS10LindensOutcastPowerArmor, ArmorPowerLyons, ArmorPowerArmy, DLCPittArmorPowerAshur, DLC01UniqueArmorPowerTribal),
   FollowersOutfitCross = Brotherhood T-51b, Tesla suits = Enclave Tesla. DxSuit's rules cover them now (Lyons / Cross =
   Brotherhood). UNTESTED in game.
+- 13:50 still "Failed to precompile CONDOM\\Post.gek" after the brace fix (nvse.log newer than the deploy), so braces
+  were not (or not the only) cause. Changed: `If iHSFAt > -1` -> `>= 0` (negative literal in a plain If - the
+  no-negative-literal rule), `SetUIString path ""` -> a string_var, Ref rHSFRep -> rHSFRepFn (next to sHSFRep).
+  The real compile message is not in nvse.log; if it still fails, find it in the console (CompileScript there).
