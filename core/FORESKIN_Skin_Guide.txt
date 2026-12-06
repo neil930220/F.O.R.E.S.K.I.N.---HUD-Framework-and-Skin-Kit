@@ -76,8 +76,8 @@ that uses it changes.
   Enabled=0   off (it and everything inside it).
   IfMod= / UnlessMod=  (1.4.0) built only when that plugin is loaded / is not: UnlessMod=Helmet Overlay.esm
   IfSetting=  (1.4.0) built only when a key of the same file has one of the values - for layouts or styles to pick
-              in your own ini: IfSetting=MyHud:Layout=Wide,Tall (section MyHud, key Layout). Works on state
-              sections too.
+              in your own ini: IfSetting=MyHud:Layout=Wide,Tall (section MyHud, key Layout); several that must
+              all hold: IfSetting=MyHud:Layout=Wide & MyHud:Frame=Open. Works on state sections too.
   Preview=0   (1.4.0) left out of the editor's "show every widget" - full-screen layers, flashes, boot screens.
               Pick it alone in the editor (Show all of: the selected widget) to see it.
 

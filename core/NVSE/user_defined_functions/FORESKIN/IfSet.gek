@@ -1,16 +1,21 @@
 String_Var sHSFFile
 String_Var sHSFSec
 String_Var sHSFText
+String_Var sHSFOne
 String_Var sHSFKey
 String_Var sHSFVal
 String_Var sHSFHave
+Array_Var aHSFConds
 Array_Var aHSFVals
 Array_Var aHSFE
+Array_Var aHSFC
 Int iHSFAt
 Int iHSFOk
+Int iHSFHit
 
 ; IfSetting= (1.4.0): a section is used only when a key of the same file has one of the given values -
 ;   IfSetting=Condom:Layout=Panels,Wings   (section Condom, key Layout, Panels or Wings; case does not matter)
+;   IfSetting=Condom:Layout=Panels,Wings & Condom:Frame=Open   (both must hold)
 ; for addons that offer layouts or styles to pick in their own ini. Returns 1 (use it) or 0 (skip it).
 ; Called by Loader.gek, Addon.gek (widgets) and StateReg.gek (state layouts).
 Begin Function { sHSFFile, sHSFSec }
@@ -18,23 +23,37 @@ Begin Function { sHSFFile, sHSFSec }
 	Let iHSFOk := 1
 	Let sHSFText := GetINIString (sHSFSec + ":IfSetting") (sHSFFile)
 	If Eval (Sv_Length sHSFText) > 0
-		Let iHSFOk := 0
-		Let iHSFAt := Sv_Find "=" sHSFText
-		If iHSFAt > 0
-			Let sHSFKey := sHSFText[0:(iHSFAt - 1)]
-			Let sHSFVal := sHSFText[(iHSFAt + 1):-1]
-			Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
-			Let aHSFVals := Sv_Split (sHSFVal) ","
-			If Eval (Ar_Size aHSFVals) > 0
-				ForEach aHSFE <- aHSFVals
-					If Eval (aHSFE["value"]) == sHSFHave
-						Let iHSFOk := 1
+		Let aHSFConds := Sv_Split (sHSFText) "&"
+		If Eval (Ar_Size aHSFConds) > 0
+			ForEach aHSFC <- aHSFConds
+				Let sHSFOne := aHSFC["value"]
+				Let iHSFHit := 0
+				Let iHSFAt := Sv_Find "=" sHSFOne
+				If iHSFAt > 0
+					Let sHSFKey := sHSFOne[0:(iHSFAt - 1)]
+					; (spaces round " & " are not part of the key)
+					Let aHSFE := Sv_Split (sHSFKey) " "
+					If Eval (Ar_Size aHSFE) > 0
+						Let sHSFKey := aHSFE[0]
 					EndIf
-				Loop
-			EndIf
+					Let sHSFVal := sHSFOne[(iHSFAt + 1):-1]
+					Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
+					Let aHSFVals := Sv_Split (sHSFVal) ", "
+					If Eval (Ar_Size aHSFVals) > 0
+						ForEach aHSFE <- aHSFVals
+							If Eval (aHSFE["value"]) == sHSFHave
+								Let iHSFHit := 1
+							EndIf
+						Loop
+					EndIf
+				EndIf
+				If iHSFHit == 0
+					Let iHSFOk := 0
+				EndIf
+			Loop
 		EndIf
 	EndIf
 	SetFunctionValue iHSFOk
-	Sv_Destruct sHSFText, sHSFKey, sHSFVal, sHSFHave
+	Sv_Destruct sHSFText, sHSFOne, sHSFKey, sHSFVal, sHSFHave
 
 End
