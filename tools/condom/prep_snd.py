@@ -19,7 +19,7 @@ def make(pat, name, start, end, peak, fade_in=0.005, fade_out=0.3):
         w.setnchannels(ch); w.setsampwidth(2); w.setframerate(sr)
         w.writeframes((d * 32767).astype(np.int16).tobytes())
     print(name, round(n / sr, 2), 's')
-make('Heavy_armored_sci-fi_on*', 'latch.wav', 0.04, 2.5, 0.75, fade_out=0.4)      # helmet / suit locks on
+make('Heavy_armored_sci-fi_on*', 'latch.wav', 1.21, 2.5, 0.75, fade_out=0.4)      # helmet / suit locks on (from its main hit - the soft first clunk at 0.1 s made it late)
 make('Retro_1950s_CRT_moni*', 'crt.wav', 0.0, 4.6, 0.45, fade_in=0.05, fade_out=1.2)   # the screen powers on, hum
 make('Heavy_exoskeleton_hy*', 'servo.wav', 0.25, 3.6, 0.65, fade_out=0.3)        # the suit takes the weight
 make('Powered_armor_system_off*', 'off.wav', 0.0, 3.6, 0.7, fade_out=0.5)        # power down
