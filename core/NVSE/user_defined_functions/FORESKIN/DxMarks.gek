@@ -80,7 +80,10 @@ Begin Function {}
 	Let rHSFAim := PlayerRef
 	Let rHSFC := GetEnemyHealthTarget
 	If IsFormValid rHSFC
-		If rHSFC.GetDead == 0
+		; only while the game shows its enemy health bar - GetEnemyHealthTarget keeps the last one long after (a
+		; friendly NPC you once looked at stayed boxed)
+		Let fHSFOld := GetUIFloat "HUDMainMenu/EnemyHealth/meter/visible"
+		If rHSFC.GetDead == 0 && fHSFOld > 0
 			Let rHSFAim := rHSFC
 		EndIf
 	EndIf
