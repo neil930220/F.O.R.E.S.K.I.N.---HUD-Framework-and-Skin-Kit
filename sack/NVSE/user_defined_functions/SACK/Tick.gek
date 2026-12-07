@@ -292,6 +292,9 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_fd" 0
+		; (FORESKIN's Debug Bench=1: time from here to the first frame of the grid - logged below when over 2 ms)
+		Let fHSFX := GetTimePlayed 0
+		PlayerRef.AuxVarSetFlt "*SACKBt" fHSFX
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Sbt/string" "SEARCH"
 		SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" "0:00"
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Sts/string" "0:00"
@@ -643,6 +646,13 @@ Begin Function {}
 	If fHSFC == 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_fd" 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: first frame of the grid ran through"
+		Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKBt"
+		Let fHSFX := (GetTimePlayed 0) - fHSFX
+		If fHSFX > 2
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off S.A.C.K. open -> first frame of the grid %.1f ms" fHSFX
+			EndIf
+		EndIf
 	EndIf
 	If fHSFMask != fHSFPrev
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_pm" fHSFMask
