@@ -2653,3 +2653,52 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   open and that line fall in different frames, the frames between are included).
 - Deploy note: the dev mods run chat/condom's DataStart / Loader / Channels.xml; the WP0 change applies there apart from
   one DataStart hunk whose context is condom's Ar_List line (applied by hand in the stage, checked line by line).
+
+## 2026-12-07 20:2x WP0 bench results (user, EFT skin 78 widgets + CONDOM addon 80 + SACK, ~50-55 fps; all Bench*.gek compiled)
+ms a frame (the bench's quiet path; runs 1-5 outside / Megaton, 6-7 interior "Vacant House" with S.A.C.K.):
+
+| | 1 Megaton | 2 wasteland | 3 combat | 4 after combat | 5 sneaking | 6 SACK | 7 SACK opens |
+|---|---|---|---|---|---|---|---|
+| average frame | 18.25 | 20.13 | 23.50 | 19.60 | 18.89 | 18.38 | 18.40 |
+| **FORESKIN in all** | **1.244 (6.8%)** | **1.484 (7.4%)** | **2.473 (10.5%)** | **2.212 (11.3%)** | **1.495 (7.9%)** | 1.468 | 1.476 |
+| every-frame / interval / add-ons | .991/.150/.103 | 1.077/.353/.053 | 2.149/.271/.053 | 1.841/.318/.053 | 1.220/.223/.052 | 1.184/.092/.193 | 1.187/.093/.196 |
+| Data | 0.366 | 0.373 | 0.470 | 0.334 | 0.457 | 0.461 | 0.405 |
+| DxMarks (condom) | 0.056 | 0.109 | **0.990** | **0.901** | 0.112 | 0.099 | 0.122 |
+| MarkerTick (a call /10) | 0.103 (1.03) | 0.306 (3.06) | 0.222 | 0.270 | 0.175 | 0.043 | 0.044 |
+| FadeTick / ChangeTick | .082/.064 | .082/.064 | .085/.064 | .085/.064 | .086/.070 | .081/.065 | .089/.068 |
+| StockTick / DxTarget | .050/.052 | .055/.052 | .069/.054 | .056/.054 | .058/.053 | .070/.054 | .077/.054 |
+| SACK\Tick (string id +5400 in the loop) | 0.036 | 0.037 | 0.037 | 0.037 | 0.036 | 0.176 | 0.180 |
+| condom DxSuit/DxBody/DxView/CONDOM Tick | ~.11-.13 together | | | | | | |
+| drawing A/B (shown - hidden) | 0.36 | 0.57 | -1.10 (noise) | 0.17 n.m. | 0.00 n.m. | -0.13 n.m. | 1.58 (containers opened during it) |
+
+Other parts small and stable: DxWeapon .023, DxArmor .027, DxNeeds .029, DxClock .015-.025, DxPrompt .015-.020, DxSneak .009
+(.046 sneaking), HoldTick .023, TextTick (zGen) .047, EnemyB .014 (.072 combat), StateTick .008, zGenForeign .009,
+DxFloat / DxPosture / DxAmmo / DxDT / DxBreath / DxExplosive / Preview / Hotkey / EditTick .006-.011, DxHud .0005.
+
+MarkerTick by section (us a call): statics scan 115 (Megaton, 345 refs) / **425-470 (wasteland, 900-1700 refs)**; the same with
+base form `MapMarker` **52-62 with exactly the same marker count every run (7/7, 6/6, 4/4, 1/1, 0/0)** - WP2 step A filter
+confirmed. Worldspace persistent cell (32 0 1 0 0 MapMarker) returned **0 refs** outdoors (TTW Capital Wasteland) - that
+form does not work here, do not use it. GetCompassTargets 6 -> 29-53, doors 7 -> 49-63. CompileScript MarkerSlot 1.6.
+**One MarkerSlot call 224 (run 1) - 287 us** (same values every call: SetUIString filename / distance string each time).
+Empty Ar_Construct **0.9 us in run 1, 46-50 us in every later run, also out of combat and indoors**: the slow
+string/array state of NOTES 2026-12-02 is now there most of the time (cause still unknown; SACK\Tick leaves ~2 string
+vars a call to the end of the frame, +5400 ids in a 100 ms loop - one candidate).
+
+One log line: **0.35-0.80 ms** (scratch file in mode 0 costs the same as appending to the 3.7 MB FORESKIN.log: it is
+the open / close, not the size). Fan-out a change: PlayerHeading 65-79 us, HPRatio 94-129 us, AmmoClip 4.4-5.2 us,
+unread trait 0.05 us (writes of an unchanged value 1.5 us). One-offs: Gen 400 ms (first load), S.A.C.K. open -> first
+grid frame 3-8 ms (6 opens), Loader later loads / DxWpnIcon / DxTarget / DxPrompt never over 2 ms.
+
+**Why Data went 0.086 -> 0.37-0.47 (Data.gek unchanged since 12-02):** it writes HPRecent / APRecent / AmmoRecent /
+RadRecent (time since the value changed) on every frame, and VisXml.gek puts all four into the visibility expression
+of EVERY widget: Generated/skin.xml has 159 readers of each (78 EFT + 80 CONDOM + 1). Each term is
+`Recent < _xf` (ShowFor seconds: 221 widgets have 3, 3 have 1). Once Recent is past the largest _xf, a new value
+changes nothing, but the game recomputes 4 x 159 expressions every frame. Fix (new WP, cheapest and biggest): stop
+writing a Recent channel once it is past the largest ShowFor (cap it, write the cap once).
+
+What is expensive, in order: (1) the four Recent channels (~0.3 ms every frame, grows with every widget); (2) DxMarks
+in and after combat (~0.9-1.0 ms, condom); (3) MarkerTick outdoors 2-3 ms a call (statics scan + MarkerSlot);
+(4) log lines while playing (0.35-0.8 ms each - S.A.C.K. writes ~10 a container open); (5) the slow string/array
+state (x50 on every new string / array); (6) Fade / Change ticks doubled with the widget count (0.08 / 0.065).
+Drawing is at most ~0.5 ms and mostly not measurable. Targets in PERF_PLAN section 3 need revising: T1 0.54 ms is out
+of reach with 158 widgets; proposed T1 quiet <= 0.9 ms, T2 no call over 0.5 ms (MarkerTick 3 ms now), T3 combat <= 1.3 ms.

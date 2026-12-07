@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Performance round 2 (chat/perf2, 2026-12-07: WP0 BUILT + DEPLOYED, UNTESTED; branch now on top of chat/condom)
+## Performance round 2 (chat/perf2, 2026-12-07: WP0 DONE + benched; branch on top of chat/condom)
 Plan and instructions: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 -> STOP, the user runs six
 bench places (PERF_PLAN section 5) -> WP1 log (one previous file kept, quiet by default) -> WP2 MarkerTick (map-marker
 filter, fewer strings, cached lists) -> WP3 slower intervals for event-like parts.
@@ -14,6 +14,11 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
   editor / menu during the 13 s), the S.A.C.K. Tick lines.
 - Deployed 2026-12-07 (DEPLOYED.txt 20261207-120258): dev mods = chat/condom's core + WP0, S.A.C.K. 1.0.3 + the two
   timing lines, dev ini Bench=1 (set it back to 0 after the bench runs). Stage kept in HSF_dev_attic/incoming/perf2-wp0-stage.
+- 2026-12-07 20:2x WP0 TESTED by the user: all compiled, six places benched (7 runs) - table and "what is expensive" in
+  NOTES "WP0 bench results". Quiet 1.24 ms (was 0.54), combat 2.47, after combat 2.21. Biggest: the Recent channels
+  (Data 0.37-0.47, 159 readers each), DxMarks in combat 0.9-1.0, MarkerTick outdoors 2-3 ms a call, log lines 0.35-0.8 ms.
+  MapMarker base-form filter confirmed (same counts, 7x faster); persistent-cell form returns 0 - not usable.
+  NEXT: user decides the WPs (proposal: Recent cap first, then WP2, WP1, DxMarks). Dev ini Bench back to 0.
 - S.A.C.K. Tick.gek changed (two timing lines, Bench only): ships with the next S.A.C.K. version.
 - User 2026-12-07: chat/perf2 goes on top of chat/condom (ships with 1.4.0). chat/condom 67cf08f merged into chat/perf2
   (merge commit; condom keeps going - merge it again when it moves on). Bench now picks up DxSuit / DxBody / DxView /
