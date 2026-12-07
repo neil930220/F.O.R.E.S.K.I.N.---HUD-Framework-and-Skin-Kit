@@ -2702,3 +2702,9 @@ in and after combat (~0.9-1.0 ms, condom); (3) MarkerTick outdoors 2-3 ms a call
 state (x50 on every new string / array); (6) Fade / Change ticks doubled with the widget count (0.08 / 0.065).
 Drawing is at most ~0.5 ms and mostly not measurable. Targets in PERF_PLAN section 3 need revising: T1 0.54 ms is out
 of reach with 158 widgets; proposed T1 quiet <= 0.9 ms, T2 no call over 0.5 ms (MarkerTick 3 ms now), T3 combat <= 1.3 ms.
+
+## 2026-12-07 20:3x Recent cap (36900d1) - TESTED by the user
+- "Show when changed" widgets still come and go (user: "seems it still work").
+- Bench, Vacant House (same place as WP0 runs 6 / 7, 1.47 ms in all): 3 s after a load Data 0.27 ms, in all 1.11 (the first
+  frame after a load counts every value as changed - Prev starts at 0 - so all four Recent still count then); after a
+  quiet minute **Data 0.10 ms (was 0.37-0.47), FORESKIN in all 0.96 ms = 5.4 percent (was 1.47)**.
