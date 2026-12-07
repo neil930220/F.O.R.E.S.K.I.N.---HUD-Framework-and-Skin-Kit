@@ -18,7 +18,11 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
   NOTES "WP0 bench results". Quiet 1.24 ms (was 0.54), combat 2.47, after combat 2.21. Biggest: the Recent channels
   (Data 0.37-0.47, 159 readers each), DxMarks in combat 0.9-1.0, MarkerTick outdoors 2-3 ms a call, log lines 0.35-0.8 ms.
   MapMarker base-form filter confirmed (same counts, 7x faster); persistent-cell form returns 0 - not usable.
-  NEXT: user decides the WPs (proposal: Recent cap first, then WP2, WP1, DxMarks). Dev ini Bench back to 0.
+  User 20:24: order OK - Recent cap, WP2, WP1, DxMarks.
+- Recent cap (36900d1, deployed 2026-12-07, dev ini Bench=1 again): HP/AP/Ammo/RadRecent 999 after 60 s, written only
+  on a change; DataAlt.gek fallback. UNTESTED: compiles; "show when changed" widgets (ChangedFor 3) still come on when
+  HP / AP / ammo / rads change and go off after 3 s, also after more than a minute of nothing; Data a frame in Megaton
+  after a quiet minute (was 0.37).
 - S.A.C.K. Tick.gek changed (two timing lines, Bench only): ships with the next S.A.C.K. version.
 - User 2026-12-07: chat/perf2 goes on top of chat/condom (ships with 1.4.0). chat/condom 67cf08f merged into chat/perf2
   (merge commit; condom keeps going - merge it again when it moves on). Bench now picks up DxSuit / DxBody / DxView /
