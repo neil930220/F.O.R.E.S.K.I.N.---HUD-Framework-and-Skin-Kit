@@ -234,7 +234,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		sHSFXml += Sv_Construct "<clipwindow>1</clipwindow><_mn>0</_mn><_md>0</_md><_dg>0</_dg><_mt>.</_mt>"
+		sHSFXml += Sv_Construct "<clipwindow>1</clipwindow><_mn>0</_mn><_md>0</_md><_dg>0</_dg><_mt>.</_mt><_lu>-1</_lu>"
 		sHSFXml += Sv_Construct "<_ms0>0</_ms0><_my0>0</_my0><_mo0>0</_mo0><_ms1>0</_ms1><_my1>0</_my1><_mo1>0</_mo1>"
 		Let sHSFText := GetINIString (sHSFName + ":LineColor") (sHSFFile)
 		Let iHSFLen := Sv_Length sHSFText
@@ -539,7 +539,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFPos = Sv_Construct "<_d><copy src=%qme()%q trait=%q_b%q/><sub src=%qio()%q trait=%q_HSF+PlayerHeading%q/></_d>"
 			sHSFPos += Sv_Construct "<_w><copy src=%qme()%q trait=%q_d%q/><add><copy src=%qme()%q trait=%q_d%q/><lt>-180</lt><mul>360</mul></add>"
 			sHSFPos += Sv_Construct "<sub><copy src=%qme()%q trait=%q_d%q/><gt>180</gt><mul>360</mul></sub></_w>"
-			sHSFXml = Sv_Construct "<image name=%qM%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_p>0</_p><_v>0</_v><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
+			sHSFXml = Sv_Construct "<image name=%qM%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_p>0</_p><_v>0</_v><_ti>-1</_ti><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
 			sHSFXml += Sv_Construct "<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y>%g</y><width>%g</width><height>%g</height>" fHSFPerDeg (fHSFCx - fHSFMkSize * fHSFC0) fHSFMkY fHSFMkSize fHSFMkSize
 			sHSFXml += Sv_Construct "<zoom>-1</zoom><clips>1</clips><depth>8</depth><filename>%z</filename>%z<systemcolor>0</systemcolor><alpha><copy>255</copy>%z</alpha>" sHSFMkFirst sHSFMkAtl sHSFFm
 			sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue></image>" sHSFMr sHSFMg sHSFMb
@@ -548,7 +548,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first marker: %z" sHSFXml
 			EndIf
 			If fHSFDs > 0
-				sHSFXml = Sv_Construct "<text name=%qD%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_v>0</_v><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
+				sHSFXml = Sv_Construct "<text name=%qD%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_v>0</_v><_dq>-1</_dq><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
 				sHSFXml += Sv_Construct "<_r>0</_r><_pd>%g</_pd><_ox>%g</_ox><_rh>%g</_rh><_oy>%g</_oy><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y><copy src=%qme()%q trait=%q_r%q/><mul src=%qme()%q trait=%q_rh%q/><add src=%qme()%q trait=%q_oy%q/></y>" fHSFPerDeg (fHSFCx - fHSFMkSize / 2 + fHSFDx) (fHSFDs * fHSFScale * 1.15) (fHSFMkY + fHSFDy)
 				sHSFXml += Sv_Construct "<depth>9</depth><clips>1</clips><justify>1</justify>%z" sHSFFontXml
 				sHSFXml += Sv_Construct "<systemcolor>0</systemcolor><alpha><copy>255</copy>%z</alpha><string></string><zoom>%g</zoom>" sHSFFm fHSFDz

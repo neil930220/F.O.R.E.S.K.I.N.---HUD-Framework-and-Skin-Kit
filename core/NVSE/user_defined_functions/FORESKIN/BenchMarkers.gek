@@ -157,7 +157,9 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   MarkerSlot - the skin has no compass, skipped"
 	Else
 		rHSFFn = CompileScript "FORESKIN\MarkerSlot.gek"
-		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]
+		; (1.4.0: "|A|B" with several compasses - the first one; MarkerSlot.gek is what MarkerTickAlt calls)
+		Let aHSFList := Sv_Split (sHSFName[1:-1]) "|"
+		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + aHSFList[0]
 		Let sHSFSlot := sHSFPath + "/M0"
 		Let fHSFV := GetUIFloat (sHSFSlot + "/_v")
 		Let fHSFB := GetUIFloat (sHSFSlot + "/_b")

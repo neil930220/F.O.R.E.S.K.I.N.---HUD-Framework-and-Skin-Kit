@@ -387,6 +387,11 @@ Begin Function {}
 	EndIf
 
 	rHSFTickFn = CompileScript "FORESKIN\MarkerTick.gek"
+	If Eval (IsFormValid rHSFTickFn) == 0
+		; (MarkerTickAlt: the version before perf round 2, with MarkerSlot.gek)
+		rHSFTickFn = CompileScript "FORESKIN\MarkerTickAlt.gek"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "MarkerTick.gek did not compile - MarkerTickAlt runs instead (see nvse.log)"
+	EndIf
 	Let fHSFT1 := GetINIFloat "Debug:NoMarkers" "FORESKIN/FORESKIN"
 	If Eval IsFormValid rHSFTickFn
 		If fHSFT1 == 1
