@@ -2268,3 +2268,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 21:50 A/B TEST (user, fresh save, game restarted): WITHOUT ExecuteScript the safe's OnOpen runs too (OpenedSafe = 1).
   The 21:39 "still 0" was the quest's Current stage, not OpenedSafe - FakeScriptEvent alone was fine all along.
   ExecuteScript taken out again (it would run such scripts twice).
+- 2026-12-07 19:11 IN GAME (user): with Realtime Pip-Boy Map 1.4.1 (E -> F -> E while the arm map is still up -> click) 1.0.2 still fired; the map mod DC 4/6/7 when its arm animation starts and EC 4/6/7 when it ends, so controls that were off when mouse mode began came back. Mouse.gek mode 2 (every frame, TickMouse) takes them back: no shot. Log "taken back (controls 16095 10239, buttons 2)" - controls 4 and 7 retaken; the left button was already off when mouse mode began (not by S.A.C.K.; by whom not known).
