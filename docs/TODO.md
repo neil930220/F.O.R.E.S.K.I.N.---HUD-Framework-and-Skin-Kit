@@ -38,7 +38,8 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
 - REVIEW 2026-12-07 21:3x (NOTES): DxMarks ran for nobody in the combat runs; the Recent cap does nothing in a fight.
 - 8d9109a (user OK 21:30, deployed, Bench=1): DxMarks bones only while a Brackets widget shows (SysMkW0..3 / SysMkWn from
   Brackets.gek), as offsets from GetPos; otherwise place + size box, no arrays; no empty array a frame. DxMarksAlt.
-  Recent in 0.1 s steps. UNTESTED: compiles ("DxMarksAlt runs instead" must NOT be in the log); in power armour the
+  Recent in 0.1 s steps. BENCHED 21:54 (NOTES): DxMarks combat 0.99 -> 0.07 (no boxes) / 0.29-0.45 (boxes), Data 0.47 ->
+  0.07, combat in all 2.47 -> 0.92-1.32. Still to confirm by eye: ("DxMarksAlt runs instead" must NOT be in the log); in power armour the
   boxes sit on the enemies as before - running ones too, no stepping; corpses (ragdoll) boxed; box appears when PA goes
   on with enemies around; "show when changed" widgets still work. Bench in combat out of PA (was DxMarks 0.99, Data
   0.47) and in PA. Not done (changed from the review): "return when no widget uses Mk" - a reliable test would need

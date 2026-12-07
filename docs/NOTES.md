@@ -2756,3 +2756,16 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Not explained: one run (session 304, 5 s after a load) has Data 1.40 ms a call, 72 calls in 100 ms, every other part
   normal. One data point; watch for it.
 - Verbose=0 also hides S.A.C.K.'s "first frame of the grid ran through" (its hang trace): ask for Verbose=1 in bug reports.
+
+## 2026-12-07 21:5x DxMarks / Recent steps (8d9109a) - bench after (user, combat in the Capital Wasteland, 28-39 actors)
+| run | DxMarks (WP0 combat 0.99 / 0.90) | Data (WP0 combat 0.47) | FORESKIN in all (WP0 combat 2.47 / after 2.21) |
+|---|---|---|---|
+| 1 combat, no box showing | **0.068** | 0.075 | **0.92** |
+| 2 combat, boxes showing (power armour), enemy bar | **0.29** | 0.080 | **1.25** |
+| 3 combat, boxes showing | **0.45** | 0.070 | **1.32** |
+- Compiled (no "DxMarksAlt runs instead"). In runs 2 / 3 the next string id climbs ~1 a DxMarks call inside the bench
+  loop (6985 -> 7338): one string a call with boxes showing is left to the end of the frame (the Ds text or the
+  SysMkW GetUIString) - harmless at one a frame, note only.
+- Combat is now led by DxMarks with boxes (0.3-0.45, 8 slots of projections), then TextTick 0.09, FadeTick 0.087,
+  Data 0.07-0.08, ChangeTick 0.068. Targets: T1 quiet <= 0.9 (0.96 / 0.98-1.08 now - near), T2 met, T3 combat <= 1.3
+  met without boxes, at the edge with them.
