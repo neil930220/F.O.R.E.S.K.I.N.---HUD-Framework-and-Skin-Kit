@@ -4,6 +4,7 @@ Begin Function {}
 	Array_Var aHSFParts
 	Array_Var aHSFE
 	String_Var sHSFName
+	String_Var sHSFRun
 
 	rHSFDataFn = CompileScript "FORESKIN\Data.gek"
 	If Eval IsFormValid rHSFDataFn
@@ -18,18 +19,22 @@ Begin Function {}
 	; part 2: one file per source (weapon and armour condition, hardcore needs, DT icons, breath, explosives, sneak, the thing
 	; under the crosshair, the prompt type, the floating prompt, weapon icon, posture, ammo name, clock and place), each with its own callback, so one that does not compile leaves the rest alone; <name>Alt.gek is a simpler second way when it exists
 	Let aHSFParts := Ar_List "DxWeapon", "DxArmor", "DxNeeds", "DxDT", "DxBreath", "DxExplosive", "DxTarget", "DxPrompt", "DxFloat", "DxSneak", "DxWpnIcon", "DxPosture", "DxAmmo", "DxClock"
+	; _HSF+SysParts = "|" + the names that really started (<name> or <name>Alt): Bench.gek times exactly these
+	Let sHSFRun := ""
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFDataFn := CompileScript ("FORESKIN\" + sHSFName + ".gek")
 		If Eval IsFormValid rHSFDataFn
 			Call rHSFDataFn
 			SetGameMainLoopCallback rHSFDataFn 1 1 1
+			Let sHSFRun += "|" + sHSFName
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data part %z started" sHSFName
 		Else
 			Let rHSFDataFn := CompileScript ("FORESKIN\" + sHSFName + "Alt.gek")
 			If Eval IsFormValid rHSFDataFn
 				Call rHSFDataFn
 				SetGameMainLoopCallback rHSFDataFn 1 1 1
+				Let sHSFRun += "|" + sHSFName + "Alt"
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data part %z did not compile - the simpler %zAlt runs instead (see nvse.log)" sHSFName sHSFName
 			Else
 				PrintC "[FORESKIN] %z.gek did not compile - see nvse.log" sHSFName
@@ -37,7 +42,12 @@ Begin Function {}
 			EndIf
 		EndIf
 	Loop
-	Sv_Destruct sHSFName
+	; (never an empty string: Channels.xml starts it as "-")
+	If Eval (Sv_Length sHSFRun) < 2
+		Let sHSFRun := "-"
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+SysParts" (sHSFRun)
+	Sv_Destruct sHSFName, sHSFRun
 	; the game's HUD colour (skin colour HUD), every 15 frames (DxHud.gek)
 	Let rHSFDataFn := CompileScript "FORESKIN\DxHud.gek"
 	If Eval IsFormValid rHSFDataFn

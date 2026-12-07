@@ -1,0 +1,78 @@
+Begin Function {}
+
+	String_Var sHSFP
+	Float fHSFOld
+	Float fHSFT0
+	Float fHSFT1
+	Float fHSFTg
+	Float fHSFChg
+	Float fHSFSame
+	Float fHSFZc
+	Float fHSFZs
+	Float fHSFR
+	Int iHSFN
+	Int iHSFK
+
+	; HSF BenchFan (Bench.gek step 81, once per run): what a channel that changes costs in the tiles that read it.
+	; For three channels with many readers, and last for a trait nobody reads (HSFBench/_fz): SetUIFloat for 30 ms with
+	; two values in turn ("changing"), then 30 ms with the same value ("unchanged"); the old value is put back after.
+	; (changing - unchanged) minus the same for the unread trait = what the readers cost per change. If changing costs
+	; the same as unchanged everywhere, the game updates the readers later (once a frame) and this probe shows nothing.
+	; Microseconds per write, the loop included. The unread trait goes first so the others can be compared with it.
+	Let iHSFK := 0
+	While iHSFK < 4
+		If iHSFK == 0
+			Let sHSFP := "HUDMainMenu/HSF_Root/HSFBench/_fz"
+		ElseIf iHSFK == 1
+			Let sHSFP := "HUDMainMenu/_HSF+PlayerHeading"
+		ElseIf iHSFK == 2
+			Let sHSFP := "HUDMainMenu/_HSF+HPRatio"
+		Else
+			Let sHSFP := "HUDMainMenu/_HSF+AmmoClip"
+		EndIf
+		Let fHSFOld := GetUIFloat (sHSFP)
+		; changing: old + 1 and old in turn
+		Let fHSFTg := 0
+		Let iHSFN := 0
+		Let fHSFT0 := GetTimePlayed 0
+		Let fHSFT1 := fHSFT0
+		While iHSFN < 50000
+			Let fHSFTg := 1 - fHSFTg
+			SetUIFloat (sHSFP) (fHSFOld + fHSFTg)
+			Let iHSFN += 1
+			Let fHSFT1 := GetTimePlayed 0
+			If fHSFT1 - fHSFT0 >= 30
+				Break
+			EndIf
+		Loop
+		Let fHSFChg := (fHSFT1 - fHSFT0) / iHSFN * 1000
+		; unchanged: the same value every time (the same expression, so the loops cost the same)
+		Let fHSFTg := 0
+		Let iHSFN := 0
+		Let fHSFT0 := GetTimePlayed 0
+		Let fHSFT1 := fHSFT0
+		While iHSFN < 50000
+			Let fHSFTg := 0 * fHSFTg
+			SetUIFloat (sHSFP) (fHSFOld + fHSFTg)
+			Let iHSFN += 1
+			Let fHSFT1 := GetTimePlayed 0
+			If fHSFT1 - fHSFT0 >= 30
+				Break
+			EndIf
+		Loop
+		Let fHSFSame := (fHSFT1 - fHSFT0) / iHSFN * 1000
+		SetUIFloat (sHSFP) fHSFOld
+		If iHSFK == 0
+			Let fHSFZc := fHSFChg
+			Let fHSFZs := fHSFSame
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   fan-out %z (nobody reads it): changing %.2f us, unchanged %.2f us a write" sHSFP fHSFChg fHSFSame
+		Else
+			Let fHSFR := (fHSFChg - fHSFSame) - (fHSFZc - fHSFZs)
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   fan-out %z: changing %.2f us, unchanged %.2f us a write -> the readers cost %.2f us a change" sHSFP fHSFChg fHSFSame fHSFR
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	Sv_Destruct sHSFP
+
+End

@@ -7,6 +7,14 @@ Begin Function {}
 	Array_Var aHSFNames
 	Array_Var aHSFEvery
 	Array_Var aHSFOff
+	Array_Var aHSFGrp
+	String_Var sHSFList
+	String_Var sHSFEv
+	String_Var sHSFOf
+	String_Var sHSFGr
+	String_Var sHSFGrp
+	String_Var sHSFB
+	Float fHSFHid
 	String_Var sHSFName
 	String_Var sHSFKey
 	String_Var sHSFR
@@ -40,21 +48,44 @@ Begin Function {}
 	; in one frame sees nothing new after the first call, so this is the cost of a frame in which nothing changes.
 	; Results go to FORESKIN.log ("bench: ..."). The game stops for about 100 ms per part while it runs. Not while the
 	; editor is open. HSFReg traits (Loader.gek): _bon on, _bs step, _bt start time, _bf frames, _bfa average frame ms,
-	; _bsum sum a frame, _bnop empty call ms.
+	; _bsum sum a frame, _bnop empty call ms. Bench v2 (chat/perf2) keeps its own state on HSF_Root/HSFBench (injected here,
+	; so nothing else changes for it): _se / _si / _sa the sums of every-frame parts, parts with an interval, add-ons;
+	; _ab .. the drawing A/B (BenchDraw.gek), _hid 1 while BenchDraw hides HSF_Skin, _fz a trait nobody reads (BenchFan).
+	; Steps after the parts: 80 MarkerTick by section + one log line (BenchMarkers.gek, BenchLog.gek), 81 channel
+	; fan-out (BenchFan.gek), 82 drawing A/B (BenchDraw.gek, several seconds), 83 the totals, 99 done.
 	Let sHSFReg := "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/"
 	Let fHSFV := GetUIFloat (sHSFReg + "_bon")
 	If fHSFV != 1
-		Sv_Destruct sHSFReg
+		Sv_Destruct sHSFReg, sHSFB
 		Return
 	EndIf
 	Let fHSFStep := GetUIFloat (sHSFReg + "_bs")
+	Let sHSFB := "HUDMainMenu/HSF_Root/HSFBench/"
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFBench") == 0
+		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFBench%q><visible>0</visible><_se>0</_se><_si>0</_si><_sa>0</_sa><_ab>0</_ab><_at>0</_at><_af>0</_af><_al>0</_al><_a0>0</_a0><_a1>0</_a1><_a2>0</_a2><_a3>0</_a3><_hid>0</_hid><_fz>0</_fz></rect>"
+	EndIf
+	; the drawing A/B hides HSF_Skin for a few seconds: show it again whenever the bench is not in that step any more
+	; (a load or Ctrl + the FORESKIN key started it over) or the editor opened
+	Let fHSFHid := GetUIFloat (sHSFB + "_hid")
+	If fHSFHid == 1
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+		If fHSFStep != 82 || fHSFV == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/visible" 1
+			SetUIFloat (sHSFB + "_hid") 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: drawing A/B stopped (load, restart or editor) - FORESKIN shown again"
+			If fHSFStep == 82
+				SetUIFloat (sHSFReg + "_bs") 83
+				Let fHSFStep := 83
+			EndIf
+		EndIf
+	EndIf
 	If fHSFStep >= 99
-		Sv_Destruct sHSFReg
+		Sv_Destruct sHSFReg, sHSFB
 		Return
 	EndIf
 	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	If fHSFV == 1
-		Sv_Destruct sHSFReg
+		Sv_Destruct sHSFReg, sHSFB
 		Return
 	EndIf
 	Let fHSFNow := GetTimePlayed 0
@@ -65,13 +96,17 @@ Begin Function {}
 		If fHSFT0 == 0
 			SetUIFloat (sHSFReg + "_bt") fHSFNow
 			SetUIFloat (sHSFReg + "_bsum") 0
+			SetUIFloat (sHSFB + "_se") 0
+			SetUIFloat (sHSFB + "_si") 0
+			SetUIFloat (sHSFB + "_sa") 0
+			SetUIFloat (sHSFB + "_ab") 0
 			MessageEx "FORESKIN bench: measuring in 3 seconds - the game stops for a moment"
 		ElseIf fHSFNow - fHSFT0 >= 3000 || fHSFNow < fHSFT0
 			SetUIFloat (sHSFReg + "_bt") fHSFNow
 			SetUIFloat (sHSFReg + "_bf") 0
 			SetUIFloat (sHSFReg + "_bs") 1
 		EndIf
-		Sv_Destruct sHSFReg
+		Sv_Destruct sHSFReg, sHSFB
 		Return
 	EndIf
 
@@ -103,7 +138,7 @@ Begin Function {}
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: skin - widgets %g, texts with a channel %g, hide delays %g, fades %g, show-when-changes %g" fHSFX fHSFY fHSFZ fHSFV fHSFW
 			SetUIFloat (sHSFReg + "_bs") 2
 		EndIf
-		Sv_Destruct sHSFReg
+		Sv_Destruct sHSFReg, sHSFB
 		Return
 	EndIf
 
@@ -136,35 +171,148 @@ Begin Function {}
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: BenchPath.gek did not compile"
 		EndIf
 		SetUIFloat (sHSFReg + "_bs") 3
-		Sv_Destruct sHSFReg
+		Sv_Destruct sHSFReg, sHSFB
 		Return
 	EndIf
 
-	; ---- steps 3 ..: one part per frame (the list and how often the game calls each: DataStart.gek, Loader.gek,
-	; Boot.gek; the Debug key that switches it off, - = none)
-	Let aHSFNames := Sv_Split "Data|DxWeapon|DxArmor|DxNeeds|DxDT|DxBreath|DxExplosive|DxTarget|DxPrompt|DxSneak|DxWpnIcon|StockTick|Preview|Hotkey|EditTick|HoldTick|FadeTick|ChangeTick|EnemyB|TextTick|MarkerTick|DxHud" "|"
-	Let aHSFEvery := Sv_Split "1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|6|10|15" "|"
-	Let aHSFOff := Sv_Split "-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|NoHold|NoFade|NoChange|NoEnemy|NoText|NoMarkers|-" "|"
+	; ---- steps after the parts (80 ..): run before the lists below are built (the A/B counts frames - keep them light)
+	If fHSFStep >= 80
+		If fHSFStep == 80
+			rHSFFn = CompileScript "FORESKIN\BenchMarkers.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: BenchMarkers.gek did not compile"
+			EndIf
+			rHSFFn = CompileScript "FORESKIN\BenchLog.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: BenchLog.gek did not compile"
+			EndIf
+			SetUIFloat (sHSFReg + "_bs") 81
+		ElseIf fHSFStep == 81
+			rHSFFn = CompileScript "FORESKIN\BenchFan.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: BenchFan.gek did not compile"
+			EndIf
+			SetUIFloat (sHSFReg + "_bs") 82
+		ElseIf fHSFStep == 82
+			; (BenchDraw sets _bs 83 when it is done)
+			rHSFFn = CompileScript "FORESKIN\BenchDraw.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: BenchDraw.gek did not compile"
+				SetUIFloat (sHSFReg + "_bs") 83
+			EndIf
+		Else
+			Let fHSFSum := GetUIFloat (sHSFReg + "_bsum")
+			Let fHSFFrame := GetUIFloat (sHSFReg + "_bfa")
+			Let fHSFV := 0
+			If fHSFFrame > 0
+				Let fHSFV := fHSFSum / fHSFFrame * 100
+			EndIf
+			Let fHSFX := GetUIFloat (sHSFB + "_se")
+			Let fHSFY := GetUIFloat (sHSFB + "_si")
+			Let fHSFZ := GetUIFloat (sHSFB + "_sa")
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: sums a frame - every-frame parts %.3f ms, parts with an interval %.3f ms, add-ons %.3f ms" fHSFX fHSFY fHSFZ
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: ---- FORESKIN in all %.3f ms a frame = %.2f percent of the average frame (%.2f ms) ----" fHSFSum fHSFV fHSFFrame
+			MessageEx "FORESKIN bench: %.2f ms a frame (%.1f percent) - see FORESKIN.log" fHSFSum fHSFV
+			SetUIFloat (sHSFReg + "_bs") 99
+		EndIf
+		Sv_Destruct sHSFReg, sHSFB
+		Return
+	EndIf
+
+	; ---- steps 3 ..: one part per frame (how often the game calls each: DataStart.gek, Loader.gek, Boot.gek; the Debug
+	; key that switches it off, - = none; group e every frame / i with an interval / a add-on). The data parts are the
+	; ones DataStart really started (_HSF+SysParts), so parts another branch adds there are timed without a change here.
+	; A name "@<script>" is compiled as it is (foreign tick, add-on ticks).
+	Let sHSFR := GetUIString "HUDMainMenu/_HSF+SysParts"
+	Let sHSFList := "DxWeapon|DxArmor|DxNeeds|DxDT|DxBreath|DxExplosive|DxTarget|DxPrompt|DxFloat|DxSneak|DxWpnIcon|DxPosture|DxAmmo|DxClock"
+	If Eval (Sv_Length sHSFR) > 1
+		If Eval (Sv_Find "|" sHSFR) == 0
+			Let sHSFList := sHSFR[1:-1]
+		EndIf
+	EndIf
+	Let aHSFNames := Sv_Split sHSFList "|"
+	Let iHSFCount := Ar_Size aHSFNames
+	Let sHSFList := "Data|" + sHSFList
+	Let sHSFEv := "1"
+	Let sHSFOf := "-"
+	Let sHSFGr := "e"
+	Let iHSFN := 0
+	While iHSFN < iHSFCount
+		Let sHSFEv += "|1"
+		Let sHSFOf += "|-"
+		Let sHSFGr += "|e"
+		Let iHSFN += 1
+	Loop
+	Let sHSFList += "|StockTick|Preview|Hotkey|EditTick|HoldTick|FadeTick|ChangeTick|EnemyB|TextTick|MarkerTick|DxHud"
+	Let sHSFEv += "|1|1|1|1|1|1|1|1|6|10|15"
+	Let sHSFOf += "|-|-|-|-|NoHold|NoFade|NoChange|NoEnemy|NoText|NoMarkers|-"
+	Let sHSFGr += "|e|e|e|e|e|e|e|e|i|i|i"
+	; state layouts (FORESKIN 1.4.0, chat/condom: StateTick.gek, its tile HSFSt)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFSt") == 1
+		Let sHSFList += "|StateTick"
+		Let sHSFEv += "|1"
+		Let sHSFOf += "|NoState"
+		Let sHSFGr += "|e"
+	EndIf
+	; the foreign tick (Foreign.gek: zGenForeign<n>.gek or ForeignTick.gek, none without [Foreign.*] parts)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFFgn") == 1
+		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFFgn/_n"
+		Let sHSFR := GetUIString "HUDMainMenu/HSF_Root/HSFFgn/_tk"
+		If Eval fHSFV > 0 && (Sv_Length sHSFR) > 1
+			Let sHSFList += "|@" + sHSFR[1:-1]
+			Let sHSFEv += "|1"
+			Let sHSFOf += "|-"
+			Let sHSFGr += "|e"
+		EndIf
+	EndIf
+	; overlay mode (Boot.gek): OverlayTick, every frame in game and menu mode
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSFOverlay"
+	If fHSFV == 1
+		Let sHSFList += "|OverlayTick"
+		Let sHSFEv += "|1"
+		Let sHSFOf += "|-"
+		Let sHSFGr += "|e"
+	EndIf
+	; add-ons with their own tick: S.A.C.K. (game and menu mode), C.O.N.D.O.M.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/SACK") == 1
+		Let sHSFList += "|@SACK\Tick.gek"
+		Let sHSFEv += "|1"
+		Let sHSFOf += "|-"
+		Let sHSFGr += "|a"
+	EndIf
+	Let sHSFR := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_al"
+	If Eval (Sv_Find ",CONDOM" sHSFR) > -1
+		Let sHSFList += "|@CONDOM\Tick.gek"
+		Let sHSFEv += "|1"
+		Let sHSFOf += "|-"
+		Let sHSFGr += "|a"
+	EndIf
+	Let aHSFNames := Sv_Split sHSFList "|"
+	Let aHSFEvery := Sv_Split sHSFEv "|"
+	Let aHSFOff := Sv_Split sHSFOf "|"
+	Let aHSFGrp := Sv_Split sHSFGr "|"
 	Let iHSFCount := Ar_Size aHSFNames
 	Let iHSFK := fHSFStep - 3
 	Let fHSFSum := GetUIFloat (sHSFReg + "_bsum")
 
 	If iHSFK >= iHSFCount
-		Let fHSFFrame := GetUIFloat (sHSFReg + "_bfa")
-		Let fHSFV := 0
-		If fHSFFrame > 0
-			Let fHSFV := fHSFSum / fHSFFrame * 100
-		EndIf
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: ---- FORESKIN in all %.3f ms a frame = %.2f percent of the average frame (%.2f ms) ----" fHSFSum fHSFV fHSFFrame
-		MessageEx "FORESKIN bench: %.2f ms a frame (%.1f percent) - see FORESKIN.log" fHSFSum fHSFV
-		SetUIFloat (sHSFReg + "_bs") 99
-		Sv_Destruct sHSFReg
+		SetUIFloat (sHSFReg + "_bs") 80
+		Sv_Destruct sHSFReg, sHSFB, sHSFList, sHSFEv, sHSFOf, sHSFGr
 		Return
 	EndIf
 
 	Let sHSFName := aHSFNames[iHSFK]
 	Let fHSFEvery := ToNumber (aHSFEvery[iHSFK])
 	Let sHSFKey := aHSFOff[iHSFK]
+	Let sHSFGrp := aHSFGrp[iHSFK]
 	Let iHSFOff := 0
 	If Eval sHSFKey != "-"
 		Let fHSFV := GetINIFloat ("Debug:" + sHSFKey) "FORESKIN/FORESKIN"
@@ -176,8 +324,26 @@ Begin Function {}
 	; Hold / Fade / ChangeTick the generated driver zGen<Kind>.gek when it runs instead (Gen.gek, HSFReg _gt / _gh ..)
 	Let iHSFOk := 0
 	Let sHSFGen := ""
+	If Eval sHSFName[0:0] == "@"
+		Let sHSFName := sHSFName[1:-1]
+		rHSFFn = CompileScript (sHSFName)
+		If Eval IsFormValid rHSFFn
+			Let iHSFOk := 1
+		EndIf
+		; (not looked at again below: 2 = compiled or not, as it is)
+		Let iHSFOk += 2
+		If Eval sHSFName == "SACK\Tick.gek"
+			Let sHSFGen := " (add-on, game and menu mode)"
+		ElseIf Eval sHSFGrp == "a"
+			Let sHSFGen := " (add-on)"
+		Else
+			Let sHSFGen := " (foreign tick)"
+		EndIf
+	EndIf
 	Let iHSFGen := Sv_Find "Tick" sHSFName
-	If iHSFGen > 0
+	If iHSFOk > 1
+		Let iHSFOk -= 2
+	ElseIf iHSFGen > 0
 		Let sHSFKind := sHSFName[0:(iHSFGen - 1)]
 		Let sHSFR := "_gx"
 		If Eval sHSFKind == "Text"
@@ -203,7 +369,7 @@ Begin Function {}
 			EndIf
 		EndIf
 	EndIf
-	If iHSFOk == 0
+	If Eval iHSFOk == 0 && (Sv_Find ".gek" sHSFName) < 0
 		rHSFFn = CompileScript ("FORESKIN\" + sHSFName + ".gek")
 		If Eval IsFormValid rHSFFn
 			Let iHSFOk := 1
@@ -286,6 +452,16 @@ Begin Function {}
 		Else
 			Let fHSFSum += fHSFV
 			SetUIFloat (sHSFReg + "_bsum") fHSFSum
+			Let sHSFR := "_se"
+			If Eval sHSFGrp == "a"
+				Let sHSFR := "_sa"
+			ElseIf fHSFEvery > 1
+				Let sHSFR := "_si"
+			EndIf
+			Let fHSFX := GetUIFloat (sHSFB + sHSFR)
+			Let fHSFX += fHSFV
+			SetUIFloat (sHSFB + sHSFR) fHSFX
+			Let sHSFR := ""
 		EndIf
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: %z%z %.4f ms a call (%g calls, string id %g -> %g), every %g frames -> %.4f ms a frame%z" sHSFName sHSFGen fHSFPer fHSFY fHSFId0 fHSFId1 fHSFEvery fHSFV sHSFR
 		; the texts TextTick wrote in that loop (more than once = written every time although nothing changed)
@@ -307,6 +483,7 @@ Begin Function {}
 	EndIf
 	SetUIFloat (sHSFReg + "_bs") (fHSFStep + 1)
 
-	Sv_Destruct sHSFName, sHSFKey, sHSFR, sHSFReg, sHSFGen, sHSFKind
+	Sv_Destruct sHSFName, sHSFKey, sHSFR, sHSFReg, sHSFGen, sHSFKind, sHSFB, sHSFGrp
+	Sv_Destruct sHSFList, sHSFEv, sHSFOf, sHSFGr
 
 End
