@@ -26,7 +26,8 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
   colour), doors, places; distance numbers and their rows; interior / exterior; cell border; fast travel; markers that
   leave the compass go away. Not tested here: MarkerTextures=vanilla, DistanceSize=0 (Vanilla skin).
   Bench: wasteland 2.2-3.1 -> 0.38-0.41 ms a call, Megaton 1.03 -> 0.53 (compiled, no Alt). Looks in game: OK (user 20:57).
-- WP1 (9bbfa51 Verbose, 9216a84 DLL log rotation; deployed 2026-12-07, dev ini Verbose=0, Bench=0): UNTESTED - all
+- WP1 (9bbfa51 Verbose, 9216a84 DLL log rotation): TESTED OK 2026-12-07 21:19 (rotation, 138-line session) - still to see:
+  a second start replacing the .prev.log. Original test list:
   compiles; at a game start FORESKIN.log and FORESKIN_editor.log become *.prev.log (MO2: in overwrite\config\FORESKIN /
   game folder; the editor log's 2nd line says "logs kept as *.prev.log: ... 1"); a second start leaves exactly one
   .prev.log each; with Verbose=0 a session of play adds no "data:" / "sack:" / "prompt" / "edit: cursor" lines; with

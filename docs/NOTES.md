@@ -2720,3 +2720,12 @@ of reach with 158 widgets; proposed T1 quiet <= 0.9 ms, T2 no call over 0.5 ms (
 - BenchMarkers' old MarkerSlot.gek call (what MarkerTickAlt does a marker) 115-125 us now that the path is right
   (71 us indoors) - half of it the new-array cost of the slow state (Ar_Construct 54-56 us).
 - Slow string/array state: Ar_Construct 1.0 us right after a load (Vacant House), 54-56 us in every run after it.
+
+## 2026-12-07 21:1x WP1 (9bbfa51 + 9216a84) - TESTED by the user (one game start)
+- Rotation works under MO2: overwrite\config\FORESKIN\FORESKIN.prev.log = the old 3.87 MB file, new FORESKIN.log 8 KB;
+  game folder FORESKIN_editor.prev.log = the old 851 KB; editor log line 4 "logs kept as *.prev.log: FORESKIN.log 1,
+  FORESKIN_editor.log 1".
+- A whole play session with Verbose=0 (weapon swaps, damage, S.A.C.K. containers, in / out of buildings, editor):
+  FORESKIN.log 138 lines - start-up only (S.A.C.K.'s build steps at the start stay, by design), not one data: / sack:
+  open / prompt / edit cursor line. (WP0: the dev log was 49,099 lines, 15,381 of them "sack:".)
+- Not seen yet: a second game start replacing FORESKIN.prev.log (MOVEFILE_REPLACE_EXISTING through MO2's VFS).
