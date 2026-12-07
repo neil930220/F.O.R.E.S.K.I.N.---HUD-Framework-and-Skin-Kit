@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Performance round 2 (chat/perf2, 2026-12-07: WP0 DONE + benched; branch on top of chat/condom)
+## Performance round 2 (chat/perf2, 2026-12-07: ROUND CLOSED by the user 21:55 - all tested in game; NOT merged)
 Plan and instructions: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 -> STOP, the user runs six
 bench places (PERF_PLAN section 5) -> WP1 log (one previous file kept, quiet by default) -> WP2 MarkerTick (map-marker
 filter, fewer strings, cached lists) -> WP3 slower intervals for event-like parts.
@@ -39,7 +39,7 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
 - 8d9109a (user OK 21:30, deployed, Bench=1): DxMarks bones only while a Brackets widget shows (SysMkW0..3 / SysMkWn from
   Brackets.gek), as offsets from GetPos; otherwise place + size box, no arrays; no empty array a frame. DxMarksAlt.
   Recent in 0.1 s steps. BENCHED 21:54 (NOTES): DxMarks combat 0.99 -> 0.07 (no boxes) / 0.29-0.45 (boxes), Data 0.47 ->
-  0.07, combat in all 2.47 -> 0.92-1.32. Still to confirm by eye: ("DxMarksAlt runs instead" must NOT be in the log); in power armour the
+  0.07, combat in all 2.47 -> 0.92-1.32. Boxes OK by eye (user 21:55). Earlier list: ("DxMarksAlt runs instead" must NOT be in the log); in power armour the
   boxes sit on the enemies as before - running ones too, no stepping; corpses (ragdoll) boxed; box appears when PA goes
   on with enemies around; "show when changed" widgets still work. Bench in combat out of PA (was DxMarks 0.99, Data
   0.47) and in PA. Not done (changed from the review): "return when no widget uses Mk" - a reliable test would need
@@ -49,6 +49,17 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
   (merge commit; condom keeps going - merge it again when it moves on). Bench now picks up DxSuit / DxBody / DxView /
   DxMarks (SysParts), StateTick (HSFSt) and CONDOM\Tick.gek. When main.cpp changes here (WP1 log rotation), the DLL is
   built from this branch's main.cpp, which already holds condom's editor changes.
+- CLOSED 2026-12-07 21:55. Result (bench, EFT + CONDOM + SACK): quiet outdoors 1.48 -> ~1.0 ms, indoors 1.47 -> 0.96,
+  combat 2.47 -> 0.92-1.32, MarkerTick 3 -> 0.4 ms a call, no log lines while playing. Dev ini: Bench=0, Verbose=0.
+  To merge (user's terminal, chat/perf2 contains chat/condom 67cf08f): after C.O.N.D.O.M. is done, merge chat/condom
+  into chat/perf2 again if it moved on, then chat/perf2 into main - or ship both as 1.4.0 from chat/perf2.
+  FORESKIN.dll in the branch = condom's editor + log rotation (4a8eb3264f69d16e); rebuild if condom's main.cpp changes.
+  S.A.C.K. changes (Tick / Boot / Open / Scripted) go into the next S.A.C.K. version, onto chat/release-sack-1.0.3.
+  Left for later (small): DxMarks with boxes 0.3-0.45 (8 slots of projections), Fade / Change ticks ~0.08 each (grow
+  with widgets), SACK\Tick quiet 0.036, PlayerHeading fan-out 75 us a turn, a second start replacing .prev.log
+  (unseen), the slow-array state (xNVSE array ids), editor skin.ini backup never made for files over 16383 chars
+  (EditStart ReadStringFromFile limit - EFT skin.ini is 30 KB; the DLL could do it). WP5 native layer: not needed now.
+  Scratch to delete by hand: HSF_dev_attic/incoming/perf2-wp0-stage, perf2-build, _to_delete/perf2-DataStart.gek.rej.
 Note: the round-1 section "Performance (chat/perf ...)" further down still says "not merged" - its work IS in main
 (Gen.gek, Bench.gek, the change-gated Dx parts); only the branch's last TODO commit 84000c0 is not.
 

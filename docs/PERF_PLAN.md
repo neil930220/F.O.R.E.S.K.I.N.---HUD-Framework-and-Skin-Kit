@@ -1,5 +1,9 @@
 # FORESKIN performance, round 2 - plan and instructions (branch `chat/perf2`)
 
+**Status 2026-12-07 21:55: done and closed** - WP0, the Recent cap / steps (new, found by WP0), WP2 A, WP1 and DxMarks are
+built and tested in game; WP2 B, WP3, WP4 and WP5 were not needed. Results: NOTES "2026-12-07" chat/perf2 sections, TODO
+"Performance round 2". The text below is the original plan.
+
 Written 2026-12-07 by the planning chat (Claude Fable 5.2) for the chat that does the coding. Base: `main` fe3fa2d.
 Nothing in this plan is built yet. Round 1 is NOTES "2026-12-02 chat/perf" (generated tick scripts, change-gated
 DxTarget / DxPrompt / DxWpnIcon, StockTick with fixed paths) - read it first, it is in `main`.
