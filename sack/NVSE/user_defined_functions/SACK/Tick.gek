@@ -178,7 +178,9 @@ Begin Function {}
 				If fHSFC != 1
 					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_jw" 1
 					PrintC "[S.A.C.K.] Just Loot Menu is showing - S.A.C.K. steps aside. Switch JLM off in JAM's settings to use S.A.C.K."
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Just Loot Menu (JAM) is showing - S.A.C.K. steps aside while it does. Switch it off in JAM's settings to use S.A.C.K."
+					If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Just Loot Menu (JAM) is showing - S.A.C.K. steps aside while it does. Switch it off in JAM's settings to use S.A.C.K."
+					EndIf
 				EndIf
 			EndIf
 		EndIf
@@ -645,7 +647,9 @@ Begin Function {}
 	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_fd"
 	If fHSFC == 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_fd" 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: first frame of the grid ran through"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: first frame of the grid ran through"
+		EndIf
 		Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKBt"
 		Let fHSFX := (GetTimePlayed 0) - fHSFX
 		If fHSFX > 2

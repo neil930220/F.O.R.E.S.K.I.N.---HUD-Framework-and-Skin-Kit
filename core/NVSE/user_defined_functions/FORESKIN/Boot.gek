@@ -62,6 +62,11 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSFDiagCount" 0
 	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
 
+	; Debug Verbose=1: the lines written while playing (weapon / armour / needs changes, arrivals, prompt layout, the
+	; editor's cursor ...). 0 (default): only start-up, errors, fallbacks and bench lines - one line costs 0.35 to 0.8 ms
+	; (NOTES 2026-12-07 WP0 bench results). Add-ons read the channel too; a FORESKIN without it reads as "log".
+	Let fHSFCheck := GetINIFloat "Debug:Verbose" "FORESKIN/FORESKIN"
+	SetUIFloat "HUDMainMenu/_HSF+SysVerbose" fHSFCheck
 	rHSFStage = CompileScript "FORESKIN\DataStart.gek"
 	If Eval IsFormValid rHSFStage
 		Call rHSFStage

@@ -98,6 +98,13 @@ Begin Function {}
 	Let fHSFV := GetINIFloat "SACK:HidePrompt" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_hp" fHSFV
 	Let fHSFV := GetINIFloat "SACK:Log" "FORESKIN/Addons/SACK/addon"
+	; and FORESKIN's [Debug] Verbose: 0 there = no "sack:" lines while playing (one line costs up to 0.8 ms). A FORESKIN
+	; without that channel (before 1.4.0) reads as not 0, so Log=1 logs as before.
+	If fHSFV == 1
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 0
+			Let fHSFV := 0
+		EndIf
+	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg" fHSFV
 	Let fHSFV := GetINIFloat "SACK:Stacks" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk" fHSFV

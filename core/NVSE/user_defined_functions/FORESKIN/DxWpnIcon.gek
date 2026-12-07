@@ -120,8 +120,12 @@ Begin Function {}
 			SetUIString "HUDMainMenu/_HSF+WpnIconDetailFlip" "FORESKIN\Prompt\none.dds"
 			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 0
 		EndIf
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by EditorID) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon detail icon -> [%z]" sHSFDet
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by EditorID) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon detail icon -> [%z]" sHSFDet
+		EndIf
 	EndIf
 	; Debug Bench=1: log this one-off cost when it is over 2 ms (PERF_PLAN WP0 h)
 	If fHSFBt > 0

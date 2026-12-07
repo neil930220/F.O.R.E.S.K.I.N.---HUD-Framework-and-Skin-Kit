@@ -29,7 +29,9 @@ Begin Function {}
 	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+DtPlayerActive"
 	If fHSFOn != fHSFWas
 		SetUIFloat "HUDMainMenu/_HSF+DtPlayerActive" fHSFOn
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: player DT icon %g" fHSFOn
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: player DT icon %g" fHSFOn
+		EndIf
 	EndIf
 	Set fHSFOn to 0
 	Let fHSFX := GetUIFloat "HUDMainMenu/DDTIconEnemy/visible"
@@ -40,7 +42,9 @@ Begin Function {}
 	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+DtEnemyActive"
 	If fHSFOn != fHSFWas
 		SetUIFloat "HUDMainMenu/_HSF+DtEnemyActive" fHSFOn
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: enemy DT icon %g (stock picture visible %g alpha %g)" fHSFOn fHSFX fHSFY
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: enemy DT icon %g (stock picture visible %g alpha %g)" fHSFOn fHSFX fHSFY
+		EndIf
 	EndIf
 
 End

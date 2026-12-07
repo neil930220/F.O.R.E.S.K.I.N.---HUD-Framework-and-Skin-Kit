@@ -60,7 +60,9 @@ Begin Function {}
 		If fHSFOn == 1
 			Let fHSFOff := 999
 		EndIf
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: power armour on %g" fHSFOn
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: power armour on %g" fHSFOn
+		EndIf
 	ElseIf fHSFOn == 1
 		Let fHSFAge := fHSFAge + fHSFDt
 	Else
@@ -89,7 +91,9 @@ Begin Function {}
 	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+PATrained"
 	If fHSFWas != fHSFX
 		SetUIFloat "HUDMainMenu/_HSF+PATrained" fHSFX
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: Power Armor Training %g" fHSFX
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: Power Armor Training %g" fHSFX
+		EndIf
 	EndIf
 
 	; ---- carried load
@@ -156,7 +160,9 @@ Begin Function {}
 			ElseIf fHSFCur >= 4
 				Let fHSFMax := 3
 			EndIf
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: body armour [%z] - model %g faction %g" sHSFEd fHSFCur fHSFMax
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: body armour [%z] - model %g faction %g" sHSFEd fHSFCur fHSFMax
+			EndIf
 		EndIf
 		SetUIFloat "HUDMainMenu/_HSF+PAModel" fHSFCur
 		SetUIFloat "HUDMainMenu/_HSF+PAFaction" fHSFMax

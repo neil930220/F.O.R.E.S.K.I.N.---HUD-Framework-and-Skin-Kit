@@ -39,7 +39,9 @@ Begin Function {}
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+AmmoName" (sHSFNm)
 	Let sHSFNm := GetUIString "HUDMainMenu/_HSF+AmmoName"
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: ammo name, channel reads back [%z]" sHSFNm
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: ammo name, channel reads back [%z]" sHSFNm
+	EndIf
 	Sv_Destruct sHSFNm
 
 End

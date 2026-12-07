@@ -66,7 +66,9 @@ Begin Function { rHSFT }
 		If fHSFR == 1
 			Let iHSFOp := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
 			If iHSFOp == 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: %n has a script the game's menu has to run - left to the game" rHSFT
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: %n has a script the game's menu has to run - left to the game" rHSFT
+				EndIf
 			EndIf
 		EndIf
 	EndIf

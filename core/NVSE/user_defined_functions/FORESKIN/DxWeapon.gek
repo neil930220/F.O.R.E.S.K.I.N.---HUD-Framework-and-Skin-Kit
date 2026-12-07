@@ -45,7 +45,9 @@ Begin Function {}
 	Let fHSFY := GetUIFloat "HUDMainMenu/_HSF+WpnCnd"
 	Let fHSFH := Floor (fHSFX * 100 + 0.5)
 	If fHSFWas != fHSFOn || fHSFY != fHSFH
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon condition %g percent (base health %g, current %g, game percent %g, has condition %g)" fHSFH fHSFMax fHSFCur fHSFS fHSFOn
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon condition %g percent (base health %g, current %g, game percent %g, has condition %g)" fHSFH fHSFMax fHSFCur fHSFS fHSFOn
+		EndIf
 	EndIf
 	; editor preview: while the editor shows every widget, sample values stand in for data that is not there
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"

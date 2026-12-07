@@ -92,24 +92,27 @@ Begin Function {}
 				SetUIFloat (sHSFSt + "wait") fHSFPc
 				If fHSFPc >= 10
 					SetUIFloat (sHSFSt + "seen" + $iHSFPt) 1
-					Let sHSFS := GetUIString "HUDMainMenu/_HSF+TgtPrmName"
-					Let sHSFNm2 := GetUIString "HUDMainMenu/_HSF+TgtName"
-					Let fHSFBx := GetUIFloat "HUDMainMenu/Info/x"
-					Let fHSFBy := GetUIFloat "HUDMainMenu/Info/y"
-					Let sHSFLog := Sv_Construct "prompt probe %z (type %g, %z): Info %g,%g" sHSFS iHSFPt sHSFNm2 fHSFBx fHSFBy
-					Let aHSFNm := Ar_List "justify_center_hotrect", "justify_center_text:0", "justify_center_text:1", "justify_center_text:2", "justify_left_text:0", "justify_left_text:1", "justify_right_text:0", "justify_right_text:1", "info_seperator"
-					Let iHSFI := 0
-					While iHSFI < 9
-						Let sHSFNm2 := aHSFNm[iHSFI]
-						Let sHSFC := "HUDMainMenu/Info/" + sHSFNm2
-						Let sHSFS := GetUIString (sHSFC + "/string")
-						Let fHSFBx := GetUIFloat (sHSFC + "/x")
-						Let fHSFBy := GetUIFloat (sHSFC + "/y")
-						Let fHSFTx := GetUIFloat (sHSFC + "/visible")
-						Let sHSFLog += Sv_Construct " | %z %g,%g v%g '%z'" sHSFNm2 fHSFBx fHSFBy fHSFTx sHSFS
-						Let iHSFI += 1
-					Loop
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFLog
+					; (the probe text is built only when it is logged: Debug Verbose)
+					If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+						Let sHSFS := GetUIString "HUDMainMenu/_HSF+TgtPrmName"
+						Let sHSFNm2 := GetUIString "HUDMainMenu/_HSF+TgtName"
+						Let fHSFBx := GetUIFloat "HUDMainMenu/Info/x"
+						Let fHSFBy := GetUIFloat "HUDMainMenu/Info/y"
+						Let sHSFLog := Sv_Construct "prompt probe %z (type %g, %z): Info %g,%g" sHSFS iHSFPt sHSFNm2 fHSFBx fHSFBy
+						Let aHSFNm := Ar_List "justify_center_hotrect", "justify_center_text:0", "justify_center_text:1", "justify_center_text:2", "justify_left_text:0", "justify_left_text:1", "justify_right_text:0", "justify_right_text:1", "info_seperator"
+						Let iHSFI := 0
+						While iHSFI < 9
+							Let sHSFNm2 := aHSFNm[iHSFI]
+							Let sHSFC := "HUDMainMenu/Info/" + sHSFNm2
+							Let sHSFS := GetUIString (sHSFC + "/string")
+							Let fHSFBx := GetUIFloat (sHSFC + "/x")
+							Let fHSFBy := GetUIFloat (sHSFC + "/y")
+							Let fHSFTx := GetUIFloat (sHSFC + "/visible")
+							Let sHSFLog += Sv_Construct " | %z %g,%g v%g '%z'" sHSFNm2 fHSFBx fHSFBy fHSFTx sHSFS
+							Let iHSFI += 1
+						Loop
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFLog
+					EndIf
 				EndIf
 			EndIf
 		EndIf
@@ -508,7 +511,9 @@ Begin Function {}
 		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PrmLaySeen"
 		If fHSFOn == 1 || fHSFV == 0
 			SetUIFloat "HUDMainMenu/_HSF+PrmLaySeen" 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt layout: name %g,%g sep %g,%g left %g..%g right %g..%g row y %g" fHSFBx fHSFBy fHSFTx fHSFTy fHSFCx fHSFLx fHSFCy fHSFLy fHSFW
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt layout: name %g,%g sep %g,%g left %g..%g right %g..%g row y %g" fHSFBx fHSFBy fHSFTx fHSFTy fHSFCx fHSFLx fHSFCy fHSFLy fHSFW
+			EndIf
 		EndIf
 	EndIf
 	; a name too long for one line in the game's font (Door to The Brass Lantern): the game moves the key and name
@@ -588,7 +593,9 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/_HSF+PrmFixK" fHSFOx
 			SetUIFloat "HUDMainMenu/_HSF+PrmFixN" fHSFOy
 			If fHSFTx >= 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt lines: key y %g, name y %g, name drawn %g high (one line %g) -> key +%g, name +%g" fHSFTy fHSFBy fHSFW fHSFCx fHSFOx fHSFOy
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "prompt lines: key y %g, name y %g, name drawn %g high (one line %g) -> key +%g, name +%g" fHSFTy fHSFBy fHSFW fHSFCx fHSFOx fHSFOy
+				EndIf
 			EndIf
 		EndIf
 	EndIf

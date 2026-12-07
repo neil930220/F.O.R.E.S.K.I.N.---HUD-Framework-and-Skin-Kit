@@ -34,7 +34,9 @@ Begin Function {}
 	EndIf
 	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+ArmorHasCnd"
 	If fHSFWas != fHSFOn
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: body armour with condition %g (base health %g, current %g)" fHSFOn fHSFMax fHSFCur
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: body armour with condition %g (base health %g, current %g)" fHSFOn fHSFMax fHSFCur
+		EndIf
 	EndIf
 	; editor preview: while the editor shows every widget, sample values stand in for data that is not there
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
@@ -81,7 +83,9 @@ Begin Function {}
 	EndIf
 	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+HelmetHasCnd"
 	If fHSFWas != fHSFOn
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: helmet with condition %g (slot %g, base health %g, current %g)" fHSFOn iHSFSlot fHSFMax fHSFCur
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: helmet with condition %g (slot %g, base health %g, current %g)" fHSFOn iHSFSlot fHSFMax fHSFCur
+		EndIf
 	EndIf
 	If fHSFPv == 1 && fHSFOn == 0
 		Set fHSFX to 0.75

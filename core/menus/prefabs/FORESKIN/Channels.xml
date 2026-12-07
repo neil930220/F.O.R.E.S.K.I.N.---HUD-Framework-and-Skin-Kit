@@ -175,6 +175,8 @@
 <_HSF+SysReread> 0 </_HSF+SysReread>
 <!-- SysParts: "|" + the data parts DataStart.gek started (Bench.gek reads it) -->
 <_HSF+SysParts>-</_HSF+SysParts>
+<!-- SysVerbose: [Debug] Verbose of FORESKIN.ini (Boot.gek); 0 = no log lines while playing -->
+<_HSF+SysVerbose> 0 </_HSF+SysVerbose>
 <_HSF+Fade0> 1 </_HSF+Fade0>
 <_HSF+Fade1> 1 </_HSF+Fade1>
 <_HSF+Fade2> 1 </_HSF+Fade2>

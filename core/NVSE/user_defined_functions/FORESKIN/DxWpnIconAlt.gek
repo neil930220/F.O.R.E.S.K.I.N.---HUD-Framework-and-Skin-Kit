@@ -84,8 +84,12 @@ Begin Function {}
 			SetUIString "HUDMainMenu/_HSF+WpnIconDetailFlip" "FORESKIN\Prompt\none.dds"
 			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 0
 		EndIf
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by type, Alt) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon detail icon -> [%z]" sHSFDet
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by type, Alt) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon detail icon -> [%z]" sHSFDet
+		EndIf
 	EndIf
 	Sv_Destruct sHSFId, sHSFPrev, sHSFEd, sHSFPic, sHSFFlip, sHSFDet, sHSFDetF
 
