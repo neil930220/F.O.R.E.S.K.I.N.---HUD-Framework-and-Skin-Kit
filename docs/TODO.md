@@ -25,7 +25,7 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
   fallback. UNTESTED: compiles ("MarkerTickAlt runs instead" must NOT be in the log); markers for quest, people (hostile
   colour), doors, places; distance numbers and their rows; interior / exterior; cell border; fast travel; markers that
   leave the compass go away. Not tested here: MarkerTextures=vanilla, DistanceSize=0 (Vanilla skin).
-  Bench before (WP0): wasteland 2.2-3.1 ms a call, Megaton 1.03.
+  Bench: wasteland 2.2-3.1 -> 0.38-0.41 ms a call, Megaton 1.03 -> 0.53 (compiled, no Alt). Looks in game: ask the user.
 - S.A.C.K. Tick.gek changed (two timing lines, Bench only): ships with the next S.A.C.K. version.
 - User 2026-12-07: chat/perf2 goes on top of chat/condom (ships with 1.4.0). chat/condom 67cf08f merged into chat/perf2
   (merge commit; condom keeps going - merge it again when it moves on). Bench now picks up DxSuit / DxBody / DxView /

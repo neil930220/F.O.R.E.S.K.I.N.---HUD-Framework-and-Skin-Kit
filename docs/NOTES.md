@@ -2708,3 +2708,15 @@ of reach with 158 widgets; proposed T1 quiet <= 0.9 ms, T2 no call over 0.5 ms (
 - Bench, Vacant House (same place as WP0 runs 6 / 7, 1.47 ms in all): 3 s after a load Data 0.27 ms, in all 1.11 (the first
   frame after a load counts every value as changed - Prev starts at 0 - so all four Recent still count then); after a
   quiet minute **Data 0.10 ms (was 0.37-0.47), FORESKIN in all 0.96 ms = 5.4 percent (was 1.47)**.
+
+## 2026-12-07 20:5x WP2 A MarkerTick (0207210) - bench after (user; no "MarkerTickAlt runs instead" in the log = compiled)
+| place | MarkerTick a call before (WP0) | after | FORESKIN in all |
+|---|---|---|---|
+| Vacant House (interior) | 0.43 | **0.11** | 2.24 (3 s after a load: Data 1.40 - all Recent counting) |
+| Megaton | 1.03 | **0.53** | 1.08 (was 1.24) |
+| Capital Wasteland | 2.2-3.1 | **0.38 / 0.41** | 1.03 / 0.98 (was 1.48) |
+- T2 (no call over 0.5 ms) now met outdoors. The statics scan without the filter (BenchMarkers, for comparison) is still
+  440-470 us with 1600 refs; the filtered one 68-70 us with the same marker count.
+- BenchMarkers' old MarkerSlot.gek call (what MarkerTickAlt does a marker) 115-125 us now that the path is right
+  (71 us indoors) - half of it the new-array cost of the slow state (Ar_Construct 54-56 us).
+- Slow string/array state: Ar_Construct 1.0 us right after a load (Vacant House), 54-56 us in every run after it.
