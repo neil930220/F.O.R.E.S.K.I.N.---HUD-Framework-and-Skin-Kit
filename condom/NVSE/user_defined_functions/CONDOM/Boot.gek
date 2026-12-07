@@ -1,0 +1,138 @@
+Begin Function {}
+
+	; C.O.N.D.O.M. start, at every load. Waits for FORESKIN's root tile, checks for FORESKIN 1.4.0 (StateTick.gek),
+	; reads [Condom] of the addon.ini and starts the every-frame script (Tick.gek).
+	;   Sounds=1          boot / shutdown / low-integrity beep / kill confirm (0 = silent)
+	;   SndLatch= SndCrt= SndBlip= SndServo= SndReady= SndWarn= SndOff= SndVent=  the boot and shutdown sounds, paths
+	;                     under sound\ (the game's own files work, from its BSA), empty = none. Kept in *CDMS:<name>.
+	;   VisorCracks=Condom  in power armour C.O.N.D.O.M. draws the visor cracks and Helmet Overlay's Visor Damage is
+	;                       switched off (back to your setting when the armour comes off); =HelmetOverlay: only
+	;                       Helmet Overlay's (C.O.N.D.O.M.'s cracks hidden). Without Helmet Overlay: always ours.
+	;   Theme=Faction       colours by the power armour (Tick.gek writes FORESKIN's free channel Var0 = PAFaction / 3,
+	;                       which the widgets' colour blends read); =Hud: Var0 stays 0 (the HUD colour)
+	Ref rHSFFn
+	Float fHSFC
+	Float fHSFTry
+	Float fHSFV
+	String_Var sHSFV
+	Array_Var aHSFK
+	Array_Var aHSFE
+	Array_Var aHSFP
+	Int iHSFPa
+	String_Var sHSFK
+
+	Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root"
+	If fHSFC != 1
+		Let fHSFTry := PlayerRef.AuxVarGetFlt "*CDMTry"
+		If fHSFTry < 5
+			Let fHSFTry += 1
+			PlayerRef.AuxVarSetFlt "*CDMTry" fHSFTry
+			rHSFFn = CompileScript "CONDOM\Boot.gek"
+			CallAfterSeconds 3 rHSFFn
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: HSF_Root not found after 5 tries - C.O.N.D.O.M. scripts off"
+		EndIf
+		Return
+	EndIf
+	Let rHSFFn := CompileScript "FORESKIN\StateTick.gek"
+	If Eval (IsFormValid rHSFFn) == 0
+		MessageEx "C.O.N.D.O.M. needs F.O.R.E.S.K.I.N. 1.4.0 or newer - please update FORESKIN"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: needs FORESKIN 1.4.0 (StateTick.gek missing) - scripts off"
+		Return
+	EndIf
+	Let rHSFFn := CompileScript "FORESKIN\LibPlayWav.gek"
+
+	Let sHSFV := GetINIString "Condom:Sounds" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMSnd" fHSFV
+	Let aHSFK := Ar_List "Latch", "Crt", "Blip", "Servo", "Ready", "Warn", "Off", "Vent"
+	ForEach aHSFE <- aHSFK
+		Let sHSFK := aHSFE["value"]
+		Let sHSFV := GetINIString ("Condom:Snd" + sHSFK) "FORESKIN/Addons/CONDOM/addon"
+		PlayerRef.AuxVarSetStr ("*CDMS:" + sHSFK) (sHSFV)
+	Loop
+	; the faction colours for the Tint channels (Tick.gek): [Palette] PaBos, PaEnclave, PaNcr, PaOutcast -> *CDMPa<n>R / G / B
+	; (an older addon.ini without PaOutcast: Outcast red)
+	PlayerRef.AuxVarSetFlt "*CDMPa4R" 235
+	PlayerRef.AuxVarSetFlt "*CDMPa4G" 50
+	PlayerRef.AuxVarSetFlt "*CDMPa4B" 40
+	Let aHSFK := Ar_List "PaBos", "PaEnclave", "PaNcr", "PaOutcast"
+	Let iHSFPa := 1
+	ForEach aHSFE <- aHSFK
+		Let sHSFK := aHSFE["value"]
+		Let sHSFV := GetINIString ("Palette:" + sHSFK) "FORESKIN/Addons/CONDOM/addon"
+		Let aHSFP := Sv_Split (sHSFV) ", "
+		If Eval (Ar_Size aHSFP) >= 3
+			Let sHSFK := "*CDMPa" + $iHSFPa
+			Let fHSFV := ToNumber (aHSFP[0])
+			PlayerRef.AuxVarSetFlt (sHSFK + "R") fHSFV
+			Let fHSFV := ToNumber (aHSFP[1])
+			PlayerRef.AuxVarSetFlt (sHSFK + "G") fHSFV
+			Let fHSFV := ToNumber (aHSFP[2])
+			PlayerRef.AuxVarSetFlt (sHSFK + "B") fHSFV
+		EndIf
+		Let iHSFPa += 1
+	Loop
+	; HideModHud=1: other mods' HUD parts the skin knows ([Foreign.*], e.g. B42 Inspect's text) off in power armour
+	Let sHSFV := GetINIString "Condom:HideModHud" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMFgnOn" fHSFV
+	; HideLimbHud=1: the Player Limb HUD mod's figure off in power armour (Tick.gek)
+	Let sHSFV := GetINIString "Condom:HideLimbHud" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMPlhOn" fHSFV
+	; LatchAt= seconds after the armour goes on for the latch sound (0.6)
+	Let sHSFV := GetINIString "Condom:LatchAt" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 0.6
+	If Eval (Sv_Length sHSFV) > 0
+		Let fHSFV := ToNumber sHSFV
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMLatchAt" fHSFV
+	Let fHSFC := IsModLoaded "Helmet Overlay.esm"
+	Let sHSFV := GetINIString "Condom:VisorCracks" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFV := 1
+	If Eval sHSFV == "HelmetOverlay"
+		Let fHSFV := 0
+	EndIf
+	If fHSFC == 0
+		Let fHSFV := 1
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMHO" fHSFC
+	Let sHSFV := GetINIString "Condom:Theme" "FORESKIN/Addons/CONDOM/addon"
+	Let fHSFTry := 0
+	If Eval sHSFV == "Faction"
+		Let fHSFTry := 1
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMTheme" fHSFTry
+	PlayerRef.AuxVarSetFlt "*CDMCrk" fHSFV
+	; VisorCracks=HelmetOverlay: hide our cracks (_so is FORESKIN's per-widget "shown" switch, 1.4.0)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack/_so" fHSFV
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack2") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack2/_so" fHSFV
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack3") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmCrack3/_so" fHSFV
+	EndIf
+
+	Let rHSFFn := CompileScript "CONDOM\Tick.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 1
+		Let fHSFTry := PlayerRef.AuxVarGetFlt "*CDMSnd"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== C.O.N.D.O.M. scripts on - sounds %g, Helmet Overlay %g, our visor cracks %g ====" fHSFTry fHSFC fHSFV
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "condom: Tick.gek did not compile - see nvse.log"
+	EndIf
+	Sv_Destruct sHSFV, sHSFK
+
+End

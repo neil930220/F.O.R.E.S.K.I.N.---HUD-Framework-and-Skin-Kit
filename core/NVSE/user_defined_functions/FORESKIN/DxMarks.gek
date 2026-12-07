@@ -1,0 +1,459 @@
+Begin Function {}
+
+	; HSF data layer: target markers (1.4.0) - up to 8 hostile actors (red on the compass, and the one under the
+	; crosshair) for Widget=Brackets or any widget. Per slot i (0 to 7):
+	;   Mk<i>On     1 = alive and on the screen, 2 = dead and on the screen, 0 = nothing / off the screen
+	;   Mk<i>X / Y  the middle of its box, skin pixels like EnemyScreenX.  Mk<i>W / H  the box size, skin pixels
+	;   Mk<i>HP     0 to 1.  Mk<i>Dist  metres.  Mk<i>Age  seconds since it died (0 = alive).  Mk<i>Aim  1 = crosshair
+	;   Mk<i>Ds     the distance as text (a string channel).  MkCount  slots on the screen.  MkNear  the slot of the
+	;   nearest living one on the screen (99 = none)
+	; A slot keeps its actor while it is hostile and alive, and its corpse for 60 s or until it is 150 m away; a new
+	; enemy with no free slot takes the slot of the oldest corpse. The box spans the head and the feet projected to the
+	; screen, so a corpse lying down gets a wide box and it follows the body.
+	; Temporary AuxVars on the player: *HSFMkR (slot actors, PlayerRef = free), *HSFMkT (time of death, ms),
+	; *HSFMkD (distance last written as text), *HSFMkF (frame count - the compass list is read every 5th frame).
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFOld
+	Float fHSFSw
+	Float fHSFSc
+	Float fHSFDist
+	Float fHSFAge
+	Float fHSFHP
+	Float fHSFMax
+	Float fHSFX0
+	Float fHSFX1
+	Float fHSFY0
+	Float fHSFY1
+	Float fHSFBw
+	Float fHSFBh
+	Float fHSFPx
+	Float fHSFPy
+	Float fHSFPz
+	Float fHSFSx
+	Float fHSFSy
+	Float fHSFSz
+	Float fHSFRad
+	Int iHSFI
+	Int iHSFK
+	Int iHSFN
+	Int iHSFScan
+	Int iHSFFree
+	Int iHSFSeen
+	Int iHSFOn
+	Int iHSFPts
+	Int iHSFHave
+	Int iHSFCnt
+	Int iHSFKeep
+	Int iHSFIn
+	Int iHSFNear
+	Float fHSFNear
+	Ref rHSFR
+	Ref rHSFAim
+	Ref rHSFC
+	Array_Var aHSFList
+	Array_Var aHSFPos
+	Array_Var aHSFE
+	String_Var sHSFP
+	String_Var sHSFNum
+
+	Let fHSFNow := GetTimePlayed 0
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*HSFMkInit"
+	If iHSFN == 0
+		PlayerRef.AuxVarSetFlt "*HSFMkInit" 1
+		Let iHSFI := 0
+		While iHSFI < 8
+			PlayerRef.AuxVarSetRef "*HSFMkR" PlayerRef iHSFI
+			PlayerRef.AuxVarSetFlt "*HSFMkT" 0 iHSFI
+			PlayerRef.AuxVarSetFlt "*HSFMkD" 0 iHSFI
+			Let iHSFI += 1
+		Loop
+	EndIf
+	Let iHSFScan := PlayerRef.AuxVarGetFlt "*HSFMkF"
+	Let iHSFScan += 1
+	If iHSFScan >= 5
+		Let iHSFScan := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*HSFMkF" iHSFScan
+
+	; the enemy under the crosshair (the game's enemy health bar)
+	Let rHSFAim := PlayerRef
+	Let rHSFC := GetEnemyHealthTarget
+	If IsFormValid rHSFC
+		; only while the game shows its enemy health bar - GetEnemyHealthTarget keeps the last one long after (a
+		; friendly NPC you once looked at stayed boxed)
+		Let fHSFOld := GetUIFloat "HUDMainMenu/EnemyHealth/meter/visible"
+		If rHSFC.GetDead == 0 && fHSFOld > 0
+			Let rHSFAim := rHSFC
+		EndIf
+	EndIf
+
+	; ---- new enemies into free slots: the compass's hostile actors every 5th frame, the crosshair's every frame
+	If iHSFScan == 0
+		Let aHSFList := GetCompassTargets
+	Else
+		Let aHSFList := Ar_Construct "array"
+	EndIf
+	If rHSFAim != PlayerRef
+		Ar_Append aHSFList rHSFAim
+	EndIf
+	Let iHSFN := Ar_Size aHSFList
+	If iHSFN > 0
+		ForEach aHSFE <- aHSFList
+			Let rHSFC := aHSFE["value"]
+			Let iHSFKeep := 0
+			If IsFormValid rHSFC
+				If rHSFC.IsActor
+					If rHSFC.GetDead == 0 && rHSFC.GetDisabled == 0
+						If rHSFC == rHSFAim
+							Let iHSFKeep := 1
+						ElseIf rHSFC.IsCompassHostile
+							Let iHSFKeep := 1
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			If iHSFKeep == 1
+				Let iHSFIn := 0
+				Let iHSFFree := 0 - 1
+				Let fHSFOld := 0
+				Let iHSFK := 0
+				While iHSFK < 8
+					Let rHSFR := PlayerRef.AuxVarGetRef "*HSFMkR" iHSFK
+					If rHSFR == rHSFC
+						Let iHSFIn := 1
+					ElseIf rHSFR == PlayerRef
+						If iHSFFree < 0 || fHSFOld > 0
+							Let iHSFFree := iHSFK
+							Let fHSFOld := 0
+						EndIf
+					ElseIf iHSFFree < 0 || fHSFOld > 0
+						; a corpse's slot, the oldest one, when there is no free one
+						Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFMkT" iHSFK
+						If fHSFT > 0
+							If iHSFFree < 0 || fHSFT < fHSFOld
+								Let iHSFFree := iHSFK
+								Let fHSFOld := fHSFT
+							EndIf
+						EndIf
+					EndIf
+					Let iHSFK += 1
+				Loop
+				If iHSFIn == 0 && iHSFFree >= 0
+					PlayerRef.AuxVarSetRef "*HSFMkR" rHSFC iHSFFree
+					PlayerRef.AuxVarSetFlt "*HSFMkT" 0 iHSFFree
+					PlayerRef.AuxVarSetFlt "*HSFMkD" 0 iHSFFree
+				EndIf
+			EndIf
+		Loop
+	EndIf
+
+	; ---- every slot: keep or free it, then its box on the screen
+	Let fHSFSw := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+	Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+	If fHSFSc <= 0
+		Let fHSFSc := 1
+	EndIf
+	Let iHSFCnt := 0
+	Let iHSFNear := 99
+	Let fHSFNear := 99999
+	Let iHSFI := 0
+	While iHSFI < 8
+		Let iHSFOn := 0
+		Let sHSFP := "HUDMainMenu/_HSF+Mk" + $iHSFI
+		Let rHSFR := PlayerRef.AuxVarGetRef "*HSFMkR" iHSFI
+		Let iHSFKeep := 0
+		If rHSFR != PlayerRef
+			If IsFormValid rHSFR
+				Let iHSFKeep := 1
+			EndIf
+		EndIf
+		If iHSFKeep == 1
+			Let fHSFDist := PlayerRef.GetDistance rHSFR
+			Let fHSFDist := fHSFDist / 70
+			Let fHSFAge := 0
+			If rHSFR.GetDisabled || fHSFDist > 150
+				Let iHSFKeep := 0
+			ElseIf rHSFR.GetDead
+				Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFMkT" iHSFI
+				If fHSFT == 0
+					Let fHSFT := fHSFNow
+					PlayerRef.AuxVarSetFlt "*HSFMkT" fHSFT iHSFI
+				EndIf
+				Let fHSFAge := (fHSFNow - fHSFT) / 1000 + 0.001
+				If fHSFAge > 60 || fHSFAge < 0
+					Let iHSFKeep := 0
+				EndIf
+			ElseIf iHSFScan == 0 && rHSFR != rHSFAim
+				; calmed down (or never hostile): let it go
+				If rHSFR.IsCompassHostile == 0
+					Let iHSFKeep := 0
+				EndIf
+			EndIf
+			If iHSFKeep == 0
+				PlayerRef.AuxVarSetRef "*HSFMkR" PlayerRef iHSFI
+				PlayerRef.AuxVarSetFlt "*HSFMkT" 0 iHSFI
+			EndIf
+		EndIf
+		If iHSFKeep == 1
+			Let iHSFPts := 0
+			Let iHSFHave := 0
+			Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 Head" 1
+			If Eval (Ar_Size aHSFPos) == 3
+				Let iHSFHave += 1
+				Let fHSFPx := aHSFPos[0]
+				Let fHSFPy := aHSFPos[1]
+				Let fHSFPz := aHSFPos[2]
+				Let fHSFPz := fHSFPz + 12
+				Let fHSFSx := 0
+				Let fHSFSy := 0
+				Let fHSFSz := 0
+				Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+				If iHSFSeen == 1
+					Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
+					Let fHSFSy := fHSFSy * 960 / fHSFSc
+					If iHSFPts == 0
+						Let fHSFX0 := fHSFSx
+						Let fHSFX1 := fHSFSx
+						Let fHSFY0 := fHSFSy
+						Let fHSFY1 := fHSFSy
+					Else
+						Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
+						Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
+						Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
+						Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
+					EndIf
+					Let iHSFPts += 1
+				EndIf
+			EndIf
+			Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 L Foot" 1
+			If Eval (Ar_Size aHSFPos) == 3
+				Let iHSFHave += 1
+				Let fHSFPx := aHSFPos[0]
+				Let fHSFPy := aHSFPos[1]
+				Let fHSFPz := aHSFPos[2]
+				Let fHSFPz := fHSFPz + 0
+				Let fHSFSx := 0
+				Let fHSFSy := 0
+				Let fHSFSz := 0
+				Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+				If iHSFSeen == 1
+					Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
+					Let fHSFSy := fHSFSy * 960 / fHSFSc
+					If iHSFPts == 0
+						Let fHSFX0 := fHSFSx
+						Let fHSFX1 := fHSFSx
+						Let fHSFY0 := fHSFSy
+						Let fHSFY1 := fHSFSy
+					Else
+						Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
+						Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
+						Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
+						Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
+					EndIf
+					Let iHSFPts += 1
+				EndIf
+			EndIf
+			Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 R Foot" 1
+			If Eval (Ar_Size aHSFPos) == 3
+				Let iHSFHave += 1
+				Let fHSFPx := aHSFPos[0]
+				Let fHSFPy := aHSFPos[1]
+				Let fHSFPz := aHSFPos[2]
+				Let fHSFPz := fHSFPz + 0
+				Let fHSFSx := 0
+				Let fHSFSy := 0
+				Let fHSFSz := 0
+				Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+				If iHSFSeen == 1
+					Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
+					Let fHSFSy := fHSFSy * 960 / fHSFSc
+					If iHSFPts == 0
+						Let fHSFX0 := fHSFSx
+						Let fHSFX1 := fHSFSx
+						Let fHSFY0 := fHSFSy
+						Let fHSFY1 := fHSFSy
+					Else
+						Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
+						Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
+						Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
+						Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
+					EndIf
+					Let iHSFPts += 1
+				EndIf
+			EndIf
+			If iHSFHave == 0
+				; no such bones (some creatures): its place and a point its size above
+				Let fHSFPx := rHSFR.GetPos X
+				Let fHSFPy := rHSFR.GetPos Y
+				Let fHSFPz := rHSFR.GetPos Z
+				Let fHSFRad := rHSFR.GetRadius
+				If fHSFRad < 30
+					Let fHSFRad := 30
+				ElseIf fHSFRad > 150
+					Let fHSFRad := 150
+				EndIf
+				If 1
+					Let fHSFSx := 0
+					Let fHSFSy := 0
+					Let fHSFSz := 0
+					Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+					If iHSFSeen == 1
+						Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
+						Let fHSFSy := fHSFSy * 960 / fHSFSc
+						If iHSFPts == 0
+							Let fHSFX0 := fHSFSx
+							Let fHSFX1 := fHSFSx
+							Let fHSFY0 := fHSFSy
+							Let fHSFY1 := fHSFSy
+						Else
+							Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
+							Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
+							Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
+							Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
+						EndIf
+						Let iHSFPts += 1
+					EndIf
+				EndIf
+				Let fHSFPz := fHSFPz + fHSFRad * 2
+				If 1
+					Let fHSFSx := 0
+					Let fHSFSy := 0
+					Let fHSFSz := 0
+					Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+					If iHSFSeen == 1
+						Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
+						Let fHSFSy := fHSFSy * 960 / fHSFSc
+						If iHSFPts == 0
+							Let fHSFX0 := fHSFSx
+							Let fHSFX1 := fHSFSx
+							Let fHSFY0 := fHSFSy
+							Let fHSFY1 := fHSFSy
+						Else
+							Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
+							Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
+							Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
+							Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
+						EndIf
+						Let iHSFPts += 1
+					EndIf
+				EndIf
+			EndIf
+			If iHSFPts > 0
+				Let fHSFBw := fHSFX1 - fHSFX0
+				Let fHSFBh := fHSFY1 - fHSFY0
+				If iHSFPts == 1
+					; only one point on the screen: a standing figure's height at that distance
+					Let fHSFBh := 1130 / fHSFSc
+					If fHSFDist > 2
+						Let fHSFBh := fHSFBh / fHSFDist
+					Else
+						Let fHSFBh := fHSFBh / 2
+					EndIf
+				EndIf
+				If fHSFBw < fHSFBh * 0.45
+					Let fHSFBw := fHSFBh * 0.45
+				EndIf
+				If fHSFBh < fHSFBw * 0.4
+					Let fHSFBh := fHSFBw * 0.4
+				EndIf
+				If fHSFBw < 12
+					Let fHSFBw := 12
+				EndIf
+				If fHSFBh < 12
+					Let fHSFBh := 12
+				EndIf
+				Let iHSFOn := 1
+				If fHSFAge > 0
+					Let iHSFOn := 2
+				EndIf
+				Let iHSFCnt += 1
+				If iHSFOn == 1 && fHSFDist < fHSFNear
+					Let fHSFNear := fHSFDist
+					Let iHSFNear := iHSFI
+				EndIf
+				Let fHSFSx := (fHSFX0 + fHSFX1) / 2
+				Let fHSFSy := (fHSFY0 + fHSFY1) / 2
+				SetUIFloat (sHSFP + "X") fHSFSx
+				SetUIFloat (sHSFP + "Y") fHSFSy
+				SetUIFloat (sHSFP + "W") fHSFBw
+				SetUIFloat (sHSFP + "H") fHSFBh
+				Let fHSFHP := rHSFR.GetAV Health
+				Let fHSFMax := rHSFR.GetBaseAV Health
+				If fHSFMax > 0
+					Let fHSFHP := fHSFHP / fHSFMax
+				Else
+					Let fHSFHP := 0
+				EndIf
+				If fHSFHP < 0 || iHSFOn == 2
+					Let fHSFHP := 0
+				ElseIf fHSFHP > 1
+					Let fHSFHP := 1
+				EndIf
+				SetUIFloat (sHSFP + "HP") fHSFHP
+				SetUIFloat (sHSFP + "Dist") fHSFDist
+				SetUIFloat (sHSFP + "Age") fHSFAge
+				Let iHSFN := 0
+				If rHSFR == rHSFAim
+					Let iHSFN := 1
+				EndIf
+				SetUIFloat (sHSFP + "Aim") iHSFN
+				Let iHSFN := fHSFDist + 0.5
+				Let iHSFK := PlayerRef.AuxVarGetFlt "*HSFMkD" iHSFI
+				If iHSFN != iHSFK
+					PlayerRef.AuxVarSetFlt "*HSFMkD" iHSFN iHSFI
+					Let sHSFNum := Sv_Construct "%gm" iHSFN
+					SetUIString (sHSFP + "Ds") (sHSFNum)
+				EndIf
+			EndIf
+		EndIf
+		Let fHSFOld := GetUIFloat (sHSFP + "On")
+		If fHSFOld != iHSFOn
+			SetUIFloat (sHSFP + "On") iHSFOn
+		EndIf
+		Let iHSFI += 1
+	Loop
+
+	; editor preview: no enemy on the screen - a live sample left of the middle and a corpse right of it
+	Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFOld == 1 && iHSFCnt == 0
+		Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+		If fHSFOld == 1
+			Let fHSFPx := fHSFSw / 2 / fHSFSc
+			Let fHSFT := fHSFPx - 220 / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+Mk0X" fHSFT
+			Let fHSFT := 420 / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+Mk0Y" fHSFT
+			Let fHSFT := 80 / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+Mk0W" fHSFT
+			Let fHSFT := 180 / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+Mk0H" fHSFT
+			SetUIFloat "HUDMainMenu/_HSF+Mk0HP" 0.65
+			SetUIFloat "HUDMainMenu/_HSF+Mk0Age" 0
+			SetUIFloat "HUDMainMenu/_HSF+Mk0Aim" 1
+			SetUIString "HUDMainMenu/_HSF+Mk0Ds" "24m"
+			SetUIFloat "HUDMainMenu/_HSF+Mk0On" 1
+			Let fHSFT := fHSFPx + 220 / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+Mk1X" fHSFT
+			Let fHSFT := 490 / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+Mk1Y" fHSFT
+			Let fHSFT := 170 / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+Mk1W" fHSFT
+			Let fHSFT := 60 / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+Mk1H" fHSFT
+			SetUIFloat "HUDMainMenu/_HSF+Mk1HP" 0
+			SetUIFloat "HUDMainMenu/_HSF+Mk1Age" 1
+			SetUIFloat "HUDMainMenu/_HSF+Mk1Aim" 0
+			SetUIString "HUDMainMenu/_HSF+Mk1Ds" "31m"
+			SetUIFloat "HUDMainMenu/_HSF+Mk1On" 2
+			Let iHSFCnt := 2
+			Let iHSFNear := 0
+			PlayerRef.AuxVarSetFlt "*HSFMkD" 0 0
+			PlayerRef.AuxVarSetFlt "*HSFMkD" 0 1
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+MkCount" iHSFCnt
+	SetUIFloat "HUDMainMenu/_HSF+MkNear" iHSFNear
+	Sv_Destruct sHSFP, sHSFNum
+
+End

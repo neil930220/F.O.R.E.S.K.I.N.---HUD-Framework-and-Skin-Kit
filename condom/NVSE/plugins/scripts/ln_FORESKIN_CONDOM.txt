@@ -1,0 +1,12 @@
+; C.O.N.D.O.M. (Complete Optic Navigation & Defense Overlay Module) - power armour HUD for F.O.R.E.S.K.I.N. 1.4.0.
+; Runs at every load / new game, a few seconds after FORESKIN (its widgets are FORESKIN's; this script does the
+; sounds and hands Helmet Overlay's visor damage over while you wear power armour).
+Ref rHSFCdmBoot
+
+rHSFCdmBoot = CompileScript "CONDOM\Boot.gek"
+If Eval IsFormValid rHSFCdmBoot
+	PlayerRef.AuxVarSetFlt "*CDMTry" 0
+	CallAfterSeconds 5 rHSFCdmBoot
+Else
+	PrintC "[C.O.N.D.O.M.] could not compile Boot.gek - see nvse.log"
+EndIf

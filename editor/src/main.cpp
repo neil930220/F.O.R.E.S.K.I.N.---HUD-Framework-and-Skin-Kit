@@ -22,9 +22,9 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.3.1"
+#define HSF_EDITOR_VERSION "1.4.0-dev"
 // widget slots the Loader declares (HSFEd/_w*, HSFReg/_h* _d* _g*, _HSF+Fade* in Channels.xml): keep in step with Loader.gek
-static const int kMaxWidgets = 96;
+static const int kMaxWidgets = 256;
 
 // ---------------------------------------------------------------- log
 static FILE *g_log = nullptr;
@@ -102,6 +102,14 @@ static unsigned g_loopCount = 0;
 static double g_lastChanSel = -2;
 static bool g_showAll = true;
 static bool g_showAllSent = true;
+// "Show all" scope (1.4.0): 0 everything, 1 the skin, 2.. addon (file - 1 + 2), -1 the selected widget with its
+// parents and children. Every widget's _pv (Frame.gek) is 1 when it is in the scope and its section has no
+// Preview=0; Show all multiplies it in.
+static int g_scope = 0;
+static int g_scopeSent = -999;
+static int g_scopeSelSent = -999;
+static bool g_scopeDirty = true;
+static char g_find[64] = "";
 static int g_watchSel = -100;
 static void *g_watchExpr = nullptr;
 static double g_selOnScreen = -1;
@@ -147,6 +155,7 @@ static std::string g_original;
 static std::vector<std::string> g_originalAddons;
 static double ReadUi(const std::string &path, double fallback = 0);
 static std::string ReadUiText(const std::string &path);
+static void BuildList(std::vector<WidgetInfo> &out);
 
 static void LoadSkin()
 {
@@ -179,8 +188,64 @@ static void LoadSkin()
 		else
 			Log("addon %s: cannot open its addon.ini", n.c_str());
 	}
-	g_skin.BuildWidgets(g_widgets);
+	BuildList(g_widgets);
 	if (g_sel >= (int)g_widgets.size()) g_sel = -1;
+}
+
+
+// The widget list in the order the scripts gave them slots (HSFEd/_w0.._w<_wn-1>, "|name", "~name" or "!name"):
+// the list index is the slot the HUD side uses (SysEditSel, drags, live pushes). Sections that were not built
+// (IfMod / UnlessMod / IfSetting, 1.4.0) have no slot and are left out - counted in the ini order they shifted every
+// widget after them, so a drag picked one widget and saved another.
+static void BuildList(std::vector<WidgetInfo> &out)
+{
+	std::vector<WidgetInfo> all;
+	g_skin.BuildWidgets(all);
+	int n = (int)ReadUi("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn", 0);
+	if (n <= 0)
+	{
+		out = all;
+		return;
+	}
+	out.clear();
+	std::vector<bool> used(all.size(), false);
+	for (int i = 0; i < n; i++)
+	{
+		std::string t = ReadUiText("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + std::to_string(i));
+		std::string name = t.size() > 1 ? t.substr(1) : std::string();
+		int found = -1;
+		for (size_t j = 0; j < all.size(); j++)
+			if (!used[j] && IniEquals(all[j].name, name)) { found = (int)j; break; }
+		if (found < 0)
+		{
+			// keep the slot numbering: a placeholder nobody can pick
+			WidgetInfo w;
+			w.name = name.empty() ? "?" : name;
+			w.type = "";
+			w.enabled = false;
+			out.push_back(w);
+			continue;
+		}
+		used[found] = true;
+		out.push_back(all[found]);
+	}
+	for (size_t i = 0; i < out.size(); i++)
+	{
+		out[i].parentIndex = -1;
+		out[i].depth = 0;
+		if (out[i].parent.empty()) continue;
+		for (size_t j = 0; j < out.size(); j++)
+			if (j != i && IniEquals(out[j].name, out[i].parent)) { out[i].parentIndex = (int)j; break; }
+	}
+	for (size_t i = 0; i < out.size(); i++)
+	{
+		int d = 0;
+		for (int c = out[i].parentIndex; c >= 0 && d < 16; c = out[c].parentIndex) d++;
+		out[i].depth = d;
+	}
+	int skipped = 0;
+	for (size_t j = 0; j < all.size(); j++) if (!used[j]) skipped++;
+	Log("widget list: %u in HUD slot order, %d sections not built (IfMod / UnlessMod / IfSetting) left out", (unsigned)out.size(), skipped);
 }
 
 // The files as they are on disk now: what Revert goes back to (g_original = skin.ini, then one per addon).
@@ -843,6 +908,40 @@ static PosCalc &CalcPos(int i)
 	p.x = p.lx ? p.bx + p.bw * p.ax + p.ux + tx - p.w * p.px : ReadUi(tp + "/x");
 	p.y = p.ly ? p.by + p.bh * p.ay + p.uy + ty - p.h * p.py : ReadUi(tp + "/y");
 	return p;
+}
+
+static bool IsUnder(int i, int top)
+{
+	// i is top or inside it (follows the parent chain)
+	for (int c = i, guard = 0; c >= 0 && guard < 16; c = g_widgets[c].parentIndex, guard++)
+		if (c == top) return true;
+	return false;
+}
+
+static bool InScope(int i)
+{
+	if (g_scope == 0) return true;
+	if (g_scope > 0) return g_widgets[i].file == g_scope - 1;
+	if (g_sel < 0 || g_sel >= (int)g_widgets.size()) return true;
+	return IsUnder(i, g_sel) || IsUnder(g_sel, i);
+}
+
+static void PushScope()
+{
+	LiveBatch b;
+	unsigned shown = 0;
+	for (int i = 0; i < (int)g_widgets.size(); i++)
+	{
+		const WidgetInfo &w = g_widgets[i];
+		bool on = InScope(i);
+		// Preview=0 (full-screen layers, boot screens ...) stays out of Show all - unless it is the one picked alone;
+		// with Show all off (the HUD as it really is) it shows when its own conditions say so
+		if (on && g_showAll && IniEquals(g_skin.GetIn(w.file, w.name, "Preview"), "0") && !(g_scope < 0 && IsUnder(i, g_sel))) on = false;
+		if (on) shown++;
+		b.Num(TilePath(w.name) + "/_pv", on ? 1 : 0);
+	}
+	b.Run("show-all scope");
+	Log("scope %d: %u of %u widgets in Show all", g_scope, shown, (unsigned)g_widgets.size());
 }
 
 // Rect widgets with FitTo are placed by TextTick (they wrap other widgets), so the editor leaves them alone.
@@ -1931,14 +2030,16 @@ static void ProcessLive()
 	{
 		g_rereadRequested = false;
 		LoadSkin();
+		g_scopeDirty = true;
 		g_status = "skin.ini read again";
 		g_applyAll = true;
 	}
 	if (g_listDirty)
 	{
 		g_listDirty = false;
-		g_skin.BuildWidgets(g_widgets);
+		BuildList(g_widgets);
 		if (g_sel >= (int)g_widgets.size()) g_sel = -1;
+		g_scopeDirty = true;
 	}
 	if (!g_switchTo.empty())
 	{
@@ -2285,6 +2386,7 @@ static void OnMainLoop()
 		g_lastChanSel = -2;
 		g_showAll = true;
 		g_showAllSent = true;
+		g_scopeDirty = true;
 		g_prmSent = -1;
 		g_watchSel = -100;
 		g_restartDirty = true;
@@ -2329,6 +2431,14 @@ static void OnMainLoop()
 	{
 		RunScript(g_showAll ? g_br.scShowAllOn : g_br.scShowAllOff);
 		g_showAllSent = g_showAll;
+		g_scopeDirty = true;
+	}
+	if (g_scopeDirty || g_scope != g_scopeSent || (g_scope < 0 && g_sel != g_scopeSelSent))
+	{
+		PushScope();
+		g_scopeDirty = false;
+		g_scopeSent = g_scope;
+		g_scopeSelSent = g_sel;
 	}
 	if (g_editing && (g_prmSent != g_prmType || g_prmStateSent != PrmStateKey())) PushPrmSample();
 	if (g_sel != g_watchSel)
@@ -4578,6 +4688,25 @@ static void DrawEditor()
 	if (ImGui::IsItemHovered()) g_help = "Read skin.ini again and show it on the HUD (after editing the file by hand).";
 	ImGui::Checkbox("Show all widgets while editing", &g_showAll);
 	if (ImGui::IsItemHovered()) g_help = "Untick to see the HUD as it really is now - with your 'show only when' and 'Hide after' settings working.";
+	{
+		// which widgets Show all shows
+		std::string cur = "everything";
+		if (g_scope == 1) cur = "the skin " + g_skinName;
+		else if (g_scope >= 2 && g_scope - 2 < (int)g_addonNames.size()) cur = "addon " + g_addonNames[g_scope - 2];
+		else if (g_scope < 0) cur = "the selected widget";
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
+		if (ImGui::BeginCombo("##scope", (g_scope == 0 ? std::string("show: everything") : "show only " + cur).c_str()))
+		{
+			if (ImGui::Selectable("everything", g_scope == 0)) g_scope = 0;
+			if (ImGui::Selectable(("the skin " + g_skinName).c_str(), g_scope == 1)) g_scope = 1;
+			for (int a = 0; a < (int)g_addonNames.size(); a++)
+				if (ImGui::Selectable(("addon " + g_addonNames[a]).c_str(), g_scope == a + 2)) g_scope = a + 2;
+			if (ImGui::Selectable("the selected widget (with its parents and children)", g_scope < 0)) g_scope = -1;
+			ImGui::EndCombo();
+		}
+		if (ImGui::IsItemHovered()) g_help = "Show one group only while editing - the skin, one addon, or the widget you picked (with its parents and children); everything else is hidden. Widgets with Preview=0 (full-screen layers) stay out of Show all unless picked alone.";
+	}
 	if (!g_restart.empty())
 	{
 		std::string list;
@@ -4616,34 +4745,61 @@ static void DrawEditor()
 	}
 	ImGui::Spacing();
 	ImGui::TextDisabled("Widgets");
+	ImGui::SetNextItemWidth(-1);
+	ImGui::InputTextWithHint("##find", "find a widget", g_find, sizeof(g_find));
+	if (ImGui::IsItemHovered()) g_help = "Type part of a name: only the widgets that match are listed.";
 	ImGui::Separator();
-	int listFile = 0;
-	for (int i = 0; i < (int)g_widgets.size(); i++)
+	std::string find = g_find;
+	for (auto &c : find) c = (char)tolower((unsigned char)c);
+	int files = 1 + (int)g_addonNames.size();
+	for (int f = 0; f < files; f++)
 	{
-		const WidgetInfo &w = g_widgets[i];
-		if (w.file != listFile)
+		// one folding group per file: the skin, then each addon (saved in its own addon.ini)
+		int count = 0, match = 0;
+		for (auto &w : g_widgets)
+			if (w.file == f && !w.type.empty())
+			{
+				count++;
+				std::string n = w.name;
+				for (auto &c : n) c = (char)tolower((unsigned char)c);
+				if (find.empty() || n.find(find) != std::string::npos) match++;
+			}
+		if (count == 0) continue;
+		if (!find.empty() && match == 0) continue;
+		std::string head = f == 0 ? "Skin " + g_skinName : "Addon " + (f - 1 < (int)g_addonNames.size() ? g_addonNames[f - 1] : std::string("?"));
+		char buf[160];
+		snprintf(buf, sizeof(buf), "%s  (%d)###grp%d", head.c_str(), find.empty() ? count : match, f);
+		if (!find.empty()) ImGui::SetNextItemOpen(true);
+		bool open = ImGui::CollapsingHeader(buf, f == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+		if (ImGui::IsItemHovered()) g_help = f == 0 ? "The skin's widgets (saved in its skin.ini)." : "Widgets of an addon: they show with every skin, and what you change is saved in the addon's own addon.ini (Data\\Config\\FORESKIN\\Addons).";
+		if (!open) continue;
+		for (int i = 0; i < (int)g_widgets.size(); i++)
 		{
-			// the widgets of an addon (saved in its own addon.ini)
-			listFile = w.file;
-			ImGui::Spacing();
-			ImGui::TextDisabled("Addon %s", listFile > 0 && listFile <= (int)g_addonNames.size() ? g_addonNames[listFile - 1].c_str() : "?");
-			if (ImGui::IsItemHovered()) g_help = "Widgets of an addon: they show with every skin, and what you change is saved in the addon's own addon.ini (Data\\Config\\FORESKIN\\Addons).";
-			ImGui::Separator();
+			const WidgetInfo &w = g_widgets[i];
+			if (w.file != f || w.type.empty()) continue;
+			if (!find.empty())
+			{
+				std::string n = w.name;
+				for (auto &c : n) c = (char)tolower((unsigned char)c);
+				if (n.find(find) == std::string::npos) continue;
+			}
+			ImGui::PushID(i);
+			int depth = find.empty() ? w.depth : 0;
+			if (depth > 0) ImGui::Indent(depth * 14.0f * s);
+			bool en = w.enabled;
+			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(1.0f * s, 1.0f * s));
+			if (ImGui::Checkbox("##en", &en)) SetKey(w.name, "Enabled", en ? "1" : "0");
+			ImGui::PopStyleVar();
+			if (ImGui::IsItemHovered()) g_help = en ? "Untick to switch this widget off (it and everything inside it)." : "Tick to switch this widget back on.";
+			ImGui::SameLine();
+			std::string label = w.name;
+			if (!w.enabled) ImGui::PushStyleColor(ImGuiCol_Text, st.Colors[ImGuiCol_TextDisabled]);
+			if (ImGui::Selectable(label.c_str(), g_sel == i)) g_sel = i;
+			if (!w.enabled) ImGui::PopStyleColor();
+			if (g_sel == i && ImGui::IsWindowAppearing()) ImGui::SetScrollHereY();
+			if (depth > 0) ImGui::Unindent(depth * 14.0f * s);
+			ImGui::PopID();
 		}
-		ImGui::PushID(i);
-		if (w.depth > 0) ImGui::Indent(w.depth * 14.0f * s);
-		bool en = w.enabled;
-		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(1.0f * s, 1.0f * s));
-		if (ImGui::Checkbox("##en", &en)) SetKey(w.name, "Enabled", en ? "1" : "0");
-		ImGui::PopStyleVar();
-		if (ImGui::IsItemHovered()) g_help = en ? "Untick to switch this widget off (it and everything inside it)." : "Tick to switch this widget back on.";
-		ImGui::SameLine();
-		std::string label = w.name;
-		if (!w.enabled) ImGui::PushStyleColor(ImGuiCol_Text, st.Colors[ImGuiCol_TextDisabled]);
-		if (ImGui::Selectable(label.c_str(), g_sel == i)) g_sel = i;
-		if (!w.enabled) ImGui::PopStyleColor();
-		if (w.depth > 0) ImGui::Unindent(w.depth * 14.0f * s);
-		ImGui::PopID();
 	}
 	ImGui::EndChild();
 	ImGui::SameLine();

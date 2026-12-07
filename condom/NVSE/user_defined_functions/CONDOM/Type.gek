@@ -1,0 +1,136 @@
+Begin Function {}
+
+	; C.O.N.D.O.M. boot log, every frame of the first seconds in power armour: line k (0..11) starts at
+	; (0.4 + 0.12 k) s (Remnants: half), 90 letters a second (T-45: 80 with stalls), with a "_" cursor while it types. A tile string is
+	; written only when the count changes.
+	Float fHSFAge
+	Float fHSFR
+	Float fHSFT
+	Float fHSFM
+	Float fHSFS
+	Int iHSFK
+	Int iHSFN
+	Int iHSFOld
+	Int iHSFLen
+	Int iHSFN1
+	Float fHSFCur
+	Float fHSFScr
+	Float fHSFDone
+	Float fHSFNow
+	String_Var sHSFLine
+	String_Var sHSFShow
+	String_Var sHSFP
+	String_Var sHSFSnd
+	Ref rHSFSndFn
+
+	Let fHSFAge := GetUIFloat "HUDMainMenu/_HSF+StPAAge"
+	Let fHSFM := GetUIFloat "HUDMainMenu/_HSF+PAModel"
+	Let fHSFR := 1
+	Let fHSFS := 90
+	If fHSFM == 3
+		Let fHSFR := 0.5
+	ElseIf fHSFM == 1
+		; T-45: an old machine - it types slower and stalls now and then
+		Let fHSFS := 80
+	EndIf
+	Let fHSFCur := 0
+	Let iHSFK := 0
+	While iHSFK < 12
+		Let fHSFT := (0.4 + 0.12 * iHSFK) * fHSFR
+		Let iHSFN := 0
+		If fHSFAge > fHSFT
+			Let fHSFCur := iHSFK
+			Let iHSFN := (fHSFAge - fHSFT) * fHSFS
+			If fHSFM == 1
+				; stall: hold the count on two of the four flicker steps
+				Let iHSFOld := GetUIFloat "HUDMainMenu/_HSF+Flicker"
+				If iHSFOld == 1 || iHSFOld == 2
+					Let iHSFN := PlayerRef.AuxVarGetFlt "*CDMLnN" iHSFK
+					If iHSFN < 0
+						Let iHSFN := 0
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		Let sHSFLine := PlayerRef.AuxVarGetStr "*CDMLn" iHSFK
+		Let iHSFLen := Sv_Length sHSFLine
+		If iHSFN > iHSFLen
+			Let iHSFN := iHSFLen
+		EndIf
+		Let iHSFOld := PlayerRef.AuxVarGetFlt "*CDMLnN" iHSFK
+		If iHSFN != iHSFOld
+			PlayerRef.AuxVarSetFlt "*CDMLnN" iHSFN iHSFK
+			; a terminal blip when a line starts (Sounds=1, [Condom] SndBlip)
+			If iHSFOld == 0 && iHSFN > 0
+				Let fHSFT := PlayerRef.AuxVarGetFlt "*CDMSnd"
+				If fHSFT == 1
+					Let sHSFSnd := PlayerRef.AuxVarGetStr "*CDMS:Blip"
+					If Eval (Sv_Length sHSFSnd) > 4
+						Let rHSFSndFn := CompileScript "FORESKIN\LibPlayWav.gek"
+						Call rHSFSndFn sHSFSnd
+					EndIf
+				EndIf
+			EndIf
+			Let sHSFShow := ""
+			If iHSFN > 0
+				Let sHSFShow := sHSFLine[0:(iHSFN - 1)]
+			EndIf
+			If iHSFN < iHSFLen && iHSFN > 0
+				Let sHSFShow += "_"
+			EndIf
+			Let iHSFN1 := iHSFK + 1
+			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_CdmLine" + $iHSFN1
+			SetUIString (sHSFP + "/T/string") (sHSFShow)
+			SetUIString (sHSFP + "/S/string") (sHSFShow)
+		EndIf
+		Let iHSFK += 1
+	Loop
+	; scroll: Var3 eases towards the line being typed (the lines' Y take Var3 * 30 off). When the last line is typed
+	; (*CDMDoneT = when), 0.35 s later it runs on to 43.33 at 15 rows a second: the emblem comes up from below and stops
+	; in the middle.
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFDone := PlayerRef.AuxVarGetFlt "*CDMDoneT"
+	If fHSFDone == 0 && iHSFN >= iHSFLen && iHSFLen > 0
+		PlayerRef.AuxVarSetFlt "*CDMDoneT" fHSFNow
+		Let fHSFDone := fHSFNow
+	EndIf
+	Let fHSFScr := GetUIFloat "HUDMainMenu/_HSF+Var3"
+	If fHSFDone > 0 && fHSFNow - fHSFDone > 350
+		; the emblem's run: a steady 15 rows (450 px) a second up to 43.33 (emblem centre 1240 below the first line
+		; -> -60), the last 2 rows eased
+		Let fHSFT := PlayerRef.AuxVarGetFlt "*CDMScrT"
+		Let fHSFS := (fHSFNow - fHSFT) / 1000
+		If fHSFT == 0 || fHSFS < 0 || fHSFS > 0.1
+			Let fHSFS := 0.016
+		EndIf
+		Let fHSFCur := 43.33 - fHSFScr
+		Let fHSFS := fHSFS * 15
+		If fHSFCur < 2
+			Let fHSFS := fHSFS * (0.2 + fHSFCur * 0.4)
+		EndIf
+		If fHSFS > fHSFCur
+			Let fHSFS := fHSFCur
+		EndIf
+		Let fHSFScr := fHSFScr + fHSFS
+	Else
+		Let fHSFScr := fHSFScr + (fHSFCur - fHSFScr) * 0.15
+		If fHSFCur - fHSFScr < 0.01
+			Let fHSFScr := fHSFCur
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetFlt "*CDMScrT" fHSFNow
+	SetUIFloat "HUDMainMenu/_HSF+Var3" fHSFScr
+	; Var4 = seconds since the emblem settled in the middle (0 until then): the emblem's hold and the HUD's start
+	; go by it, so a fast (Remnants) or a long log never cuts the run short
+	Let fHSFT := PlayerRef.AuxVarGetFlt "*CDMSetT"
+	If fHSFT == 0 && fHSFScr >= 43.33
+		PlayerRef.AuxVarSetFlt "*CDMSetT" fHSFNow
+		Let fHSFT := fHSFNow
+	EndIf
+	If fHSFT > 0
+		Let fHSFS := (fHSFNow - fHSFT) / 1000 + 0.001
+		SetUIFloat "HUDMainMenu/_HSF+Var4" fHSFS
+	EndIf
+	Sv_Destruct sHSFLine, sHSFShow, sHSFP, sHSFSnd
+
+End

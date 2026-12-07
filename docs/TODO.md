@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Performance round 2 (chat/perf2, 2026-12-07: WP0 BUILT, UNTESTED, not deployed yet)
+## Performance round 2 (chat/perf2, 2026-12-07: WP0 BUILT + DEPLOYED, UNTESTED; branch now on top of chat/condom)
 Plan and instructions: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 -> STOP, the user runs six
 bench places (PERF_PLAN section 5) -> WP1 log (one previous file kept, quiet by default) -> WP2 MarkerTick (map-marker
 filter, fewer strings, cached lists) -> WP3 slower intervals for event-like parts.
@@ -12,13 +12,39 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
   one-off timings. ALL UNTESTED: that the new scripts compile, MapMarker as a GetRefsInCell base-form filter,
   GetWorldspacePersistentCell, the HSF_Skin/visible switch for the A/B (and that it comes back after a load / Ctrl + key /
   editor / menu during the 13 s), the S.A.C.K. Tick lines.
-- Deploy: dev mods run chat/condom's core. A stage with my change on condom's DataStart / Loader / Channels.xml (and
-  whole files for the rest, identical in main / condom / dev) is in `HSF_dev_attic/incoming/perf2-wp0-stage/` - ask first.
+- Deployed 2026-12-07 (DEPLOYED.txt 20261207-120258): dev mods = chat/condom's core + WP0, S.A.C.K. 1.0.3 + the two
+  timing lines, dev ini Bench=1 (set it back to 0 after the bench runs). Stage kept in HSF_dev_attic/incoming/perf2-wp0-stage.
 - S.A.C.K. Tick.gek changed (two timing lines, Bench only): ships with the next S.A.C.K. version.
-- After merging with chat/condom: Bench picks up DxSuit / DxBody / DxView / DxMarks by itself (SysParts) and StateTick
-  (HSFSt). Open questions in PERF_PLAN section 8 (base branch, dev build for the tests, 1.3.2 or 1.4.0) still open.
+- User 2026-12-07: chat/perf2 goes on top of chat/condom (ships with 1.4.0). chat/condom 67cf08f merged into chat/perf2
+  (merge commit; condom keeps going - merge it again when it moves on). Bench now picks up DxSuit / DxBody / DxView /
+  DxMarks (SysParts), StateTick (HSFSt) and CONDOM\Tick.gek. When main.cpp changes here (WP1 log rotation), the DLL is
+  built from this branch's main.cpp, which already holds condom's editor changes.
 Note: the round-1 section "Performance (chat/perf ...)" further down still says "not merged" - its work IS in main
 (Gen.gek, Bench.gek, the change-gated Dx parts); only the branch's last TODO commit 84000c0 is not.
+
+## LIMB / health add-on (idea, NOT started - user 2026-12-06: "to do list, not now")
+User does not want a plain copy of Player Limb HUD (another author's mod) - only if it does more. Picked as wanted:
+- hit-location flash: the part whose condition just dropped flashes (+ a small floating damage number)
+- status icon ring (Tarkov buff / debuff row): rad sickness stage, hardcore needs stages, active chems with time left
+  (check JIP active-effect commands), addiction / poison only if readable
+Other ideas offered (not picked yet): per-part % numbers, total HP line, immersive show-on-damage mode, crippled
+effect text (verify game data), healing suggestion from inventory (Doctor's Bag / Stimpak / Hydra counts, NO MEDICAL),
+companion mini figures. Built-in for the EFT skin like S.H.A.F.T.; hides in power armour for C.O.N.D.O.M.
+Needs a human figure picture (Gemini prompt in chat, same colour code as the PA figure, tools/condom/cut_limbs.py).
+Name not chosen (offered S.C.A.B., B.A.L.L.S.).
+
+## C.O.N.D.O.M. (power armour HUD add-on) - chat/condom, status 2026-12-06 15:30
+Design: docs/CONDOM_DESIGN.md, log: docs/NOTES.md. Needs FORESKIN 1.4.0 (core changes on this branch).
+WORKS in game: core channels (DxSuit/DxBody/DxView), state layouts [W@State] + Hide=1, IfMod/UnlessMod, 160 slots,
+skeleton, defense panel + limb figure, boot/shutdown, noise/cracks/warnings, kill confirm, ammo, inertia, sounds +
+Helmet Overlay hand-over, typed POST + emblem scroll (slower, Var4 settle clock - Enclave ok), Widget=Brackets +
+DxMarks (boxes on every hostile, corpse KIA boxes).
+WRITTEN, NOT RUN: Brackets polish (TextFor=Focus, FarDist/FarAlpha, DeadFade, AimScale/AimPad); faction theme
+colours; NCR salvaged no-power gag; Outcast boot; per-faction emblems except those seen.
+Open: sounds from the game's BSA (servo / hydraulic / clank); per-model colours (idea); typewriter for other texts.
+Release prep: Skin Guide (state sections, IfMod/UnlessMod, SkinScale, Var0..7, new channels - Brackets/Mk done),
+default Theme - done (Faction; Enclave blue, Outcast red), US Army seal on Nexus (logo_5) - done (Fallout Department of the Army seal), Nexus page, package
+FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0, remove CDMPROBE from the dev mod, editor DLL 1.4.0-dev build string.
 
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,

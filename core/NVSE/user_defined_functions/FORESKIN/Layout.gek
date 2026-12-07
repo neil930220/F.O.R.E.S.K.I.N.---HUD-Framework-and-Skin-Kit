@@ -219,6 +219,19 @@ Begin Function { sHSFFile, sHSFName }
 			SetUIFloat (sHSFQ + "/width") fHSFW
 			SetUIFloat (sHSFQ + "/height") fHSFH
 		EndIf
+		; a filled Icon (Fill=): the dim Base and the full picture in the clip box FC (the fill line itself is set at build)
+		If Eval sHSFType == "Icon"
+			Let sHSFQ := sHSFP + "/Base"
+			If Eval (IsComponentLoaded (sHSFQ)) == 1
+				SetUIFloat (sHSFQ + "/width") fHSFW
+				SetUIFloat (sHSFQ + "/height") fHSFH
+			EndIf
+			Let sHSFQ := sHSFP + "/FC/Image"
+			If Eval (IsComponentLoaded (sHSFQ)) == 1
+				SetUIFloat (sHSFQ + "/width") fHSFW
+				SetUIFloat (sHSFQ + "/height") fHSFH
+			EndIf
+		EndIf
 		; a flip-book Icon (Frames=): pictures F0 .. F<n-1>
 		If Eval sHSFType == "Icon"
 			Let iHSFN := 0

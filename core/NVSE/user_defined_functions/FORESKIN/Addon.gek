@@ -8,6 +8,7 @@ String_Var sHSFPx
 Array_Var aHSFSections
 Array_Var aHSFEntry
 Ref rHSFWidgetFn
+Ref rHSFIfFn
 Float fHSFBase
 Float fHSFScale
 Float fHSFSkinSc
@@ -26,7 +27,8 @@ Int iHSFUsed
 ;   the addon (ShaftBody, not Body).
 ; - Every such section takes the next slot in the editor's list (HSFEd/_w*, _wn) after the skin's, as in Loader.gek:
 ;   the slot is its fade channel, and the editor DLL (which reads the addons from HSFEd/_al) counts the same way.
-; - CompassStrip is not for addons (its marker pictures are looked up in the skin).
+; - CompassStrip (1.4.0): an addon's compass shares the marker tick with the skin's (the one shown gets the
+;   markers); MarkerTextures=vanilla or a folder of the addon's.
 Begin Function { sHSFAdd }
 
 	Let iHSFMade := 0 - 1
@@ -51,6 +53,34 @@ Begin Function { sHSFAdd }
 				Let sHSFName := aHSFEntry["value"]
 				Let sHSFType := GetINIString (sHSFName + ":Widget") (sHSFFile)
 				Let iHSFLen := Sv_Length sHSFType
+				; IfMod= / UnlessMod= (1.4.0): built only when that plugin is loaded / is not (e.g. a visor frame that makes
+				; way for Helmet Overlay: UnlessMod=Helmet Overlay.esm)
+				If iHSFLen > 0
+					Let sHSFPre := GetINIString (sHSFName + ":UnlessMod") (sHSFFile)
+					If Eval (Sv_Length sHSFPre) > 0
+						If Eval IsModLoaded (sHSFPre)
+							Let iHSFLen := 0
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] not built - UnlessMod=%z is loaded" sHSFAdd sHSFName sHSFPre
+						EndIf
+					EndIf
+					Let sHSFPre := GetINIString (sHSFName + ":IfMod") (sHSFFile)
+					If Eval (Sv_Length sHSFPre) > 0
+						If Eval (IsModLoaded (sHSFPre)) == 0
+							Let iHSFLen := 0
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] not built - IfMod=%z is not loaded" sHSFAdd sHSFName sHSFPre
+						EndIf
+					EndIf
+					; IfSetting= (1.4.0): only when a key of this file has one of the values (IfSet.gek)
+					Let iHSFOk := 1
+					Let rHSFIfFn := CompileScript "FORESKIN\IfSet.gek"
+					If Eval IsFormValid rHSFIfFn
+						Let iHSFOk := Call rHSFIfFn sHSFFile sHSFName
+					EndIf
+					If iHSFOk == 0
+						Let iHSFLen := 0
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] not built - IfSetting does not match" sHSFAdd sHSFName
+					EndIf
+				EndIf
 				If iHSFLen > 0
 					Let iHSFOff := 0
 					Let sHSFPre := GetINIString (sHSFName + ":Enabled") (sHSFFile)
@@ -76,13 +106,13 @@ Begin Function { sHSFAdd }
 						EndIf
 						Let iHSFFk := 0 - 1
 						Let iHSFUsed := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
-						If iHSFUsed < 96
+						If iHSFUsed < 256
 							Let iHSFFk := iHSFUsed
 							SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFUsed) (sHSFPre + sHSFName)
 							Let iHSFUsed += 1
 							SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFUsed
 						Else
-							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] more than 96 widgets with the skin's - the editor cannot drag this one and it cannot fade" sHSFAdd sHSFName
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] more than 256 widgets with the skin's - the editor cannot drag this one and it cannot fade" sHSFAdd sHSFName
 						EndIf
 						Let sHSFFx := ""
 						If iHSFFk >= 0
@@ -115,10 +145,14 @@ Begin Function { sHSFAdd }
 							rHSFWidgetFn = CompileScript "FORESKIN\Text.gek"
 						ElseIf Eval sHSFType == "Icon"
 							rHSFWidgetFn = CompileScript "FORESKIN\Icon.gek"
+						ElseIf Eval sHSFType == "Brackets"
+							rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
+						ElseIf Eval sHSFType == "CompassStrip"
+							rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
 						Else
 							Let iHSFLen := 0
 							PrintC "[FORESKIN] addon %z: [%z] Widget=%z is not for addons" sHSFAdd sHSFName sHSFType
-							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon are)" sHSFAdd sHSFName sHSFType
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon, Brackets, CompassStrip are)" sHSFAdd sHSFName sHSFType
 						EndIf
 						If iHSFLen == 1
 							If Eval IsFormValid rHSFWidgetFn
@@ -135,6 +169,11 @@ Begin Function { sHSFAdd }
 					EndIf
 				EndIf
 			Loop
+		EndIf
+		; its state layouts ([<Widget>@<State>] - its own widgets or the skin's), at the addon's scale (StateReg.gek)
+		rHSFWidgetFn = CompileScript "FORESKIN\StateReg.gek"
+		If Eval IsFormValid rHSFWidgetFn
+			Call rHSFWidgetFn sHSFFile fHSFScale
 		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFSkinSc
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."

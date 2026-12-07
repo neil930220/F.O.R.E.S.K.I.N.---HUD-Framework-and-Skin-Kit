@@ -1,0 +1,126 @@
+Begin Function {}
+
+	; HSF data layer part 2: view sway and clip size (made for C.O.N.D.O.M., open to every skin and addon).
+	;   ViewSwayX ViewSwayY  -1 to 1: a HUD part offset by them trails behind a turn of the view and springs back
+	;                        (X: turning right gives minus = the part lags to the left; Y: looking up gives plus = down;
+	;                        a full 1 at about 360 degrees a second sideways / 240 up or down). E.g. X=40 + ViewSwayX * 30
+	;   WpnClipSize          rounds in a full magazine of the weapon in hand: the bigger of the weapon's base clip and the
+	;                        most rounds seen in it since it was drawn (so a bigger-magazine weapon mod counts after a reload)
+	;   AmmoClipRatio        AmmoClip / WpnClipSize (0 without a weapon that uses ammo) - e.g. Color=@Danger if AmmoClipRatio <= 0.25
+	; Frame time as in DxSuit (AuxVar *HSFViewT); a gap of more than half a second resets the sway.
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFDt
+	Float fHSFGap
+	Float fHSFYaw
+	Float fHSFPit
+	Float fHSFD
+	Float fHSFX
+	Float fHSFK
+	Float fHSFSw
+	Float fHSFCur
+	Float fHSFMax
+	Ref rHSFItem
+	Ref rHSFWas
+
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFViewT"
+	PlayerRef.AuxVarSetFlt "*HSFViewT" fHSFNow
+	Let fHSFGap := 1
+	Let fHSFDt := 0
+	If fHSFT > 0
+		Let fHSFDt := (fHSFNow - fHSFT) / 1000
+		If fHSFDt > 0 && fHSFDt <= 0.5
+			Let fHSFGap := 0
+		EndIf
+	EndIf
+	If fHSFDt > 0.1
+		Let fHSFDt := 0.1
+	EndIf
+	Let fHSFK := fHSFDt * 8
+	If fHSFK > 1
+		Let fHSFK := 1
+	EndIf
+
+	; ---- sway: turn speed of the view, eased (about an eighth of a second)
+	Let fHSFYaw := Player.GetAngle Z
+	Let fHSFPit := Player.GetAngle X
+	Let fHSFD := PlayerRef.AuxVarGetFlt "*HSFViewZ"
+	PlayerRef.AuxVarSetFlt "*HSFViewZ" fHSFYaw
+	Let fHSFX := PlayerRef.AuxVarGetFlt "*HSFViewP"
+	PlayerRef.AuxVarSetFlt "*HSFViewP" fHSFPit
+	If fHSFGap == 1
+		SetUIFloat "HUDMainMenu/_HSF+ViewSwayX" 0
+		SetUIFloat "HUDMainMenu/_HSF+ViewSwayY" 0
+	Else
+		Let fHSFD := fHSFYaw - fHSFD
+		If fHSFD > 180
+			Let fHSFD := fHSFD - 360
+		ElseIf fHSFD < (0 - 180)
+			Let fHSFD := fHSFD + 360
+		EndIf
+		Let fHSFD := (0 - fHSFD) / fHSFDt / 360
+		If fHSFD > 1
+			Let fHSFD := 1
+		ElseIf fHSFD < (0 - 1)
+			Let fHSFD := (0 - 1)
+		EndIf
+		Let fHSFSw := GetUIFloat "HUDMainMenu/_HSF+ViewSwayX"
+		Let fHSFSw := fHSFSw + (fHSFD - fHSFSw) * fHSFK
+		If fHSFSw < 0.002 && fHSFSw > (0 - 0.002)
+			Let fHSFSw := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+ViewSwayX" fHSFSw
+		; pitch: GetAngle X grows looking down
+		Let fHSFD := fHSFPit - fHSFX
+		Let fHSFD := fHSFD / fHSFDt / 240
+		If fHSFD > 1
+			Let fHSFD := 1
+		ElseIf fHSFD < (0 - 1)
+			Let fHSFD := (0 - 1)
+		EndIf
+		Let fHSFD := 0 - fHSFD
+		Let fHSFSw := GetUIFloat "HUDMainMenu/_HSF+ViewSwayY"
+		Let fHSFSw := fHSFSw + (fHSFD - fHSFSw) * fHSFK
+		If fHSFSw < 0.002 && fHSFSw > (0 - 0.002)
+			Let fHSFSw := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+ViewSwayY" fHSFSw
+	EndIf
+
+	; ---- clip size
+	Let fHSFMax := 0
+	Let fHSFCur := 0
+	Let rHSFItem := Player.GetEquippedObject 5
+	If rHSFItem
+		Set rHSFWas to GetPlayerCurrentAmmo
+		If rHSFWas
+			Let fHSFMax := GetWeaponClipRounds rHSFItem
+			Let fHSFCur := GetPlayerCurrentAmmoRounds
+		EndIf
+	EndIf
+	; no weapon that uses ammo: both 0 (the remembered weapon stays: holstering and drawing the same one keeps its size)
+	If fHSFMax > 0
+		Let rHSFWas := PlayerRef.AuxVarGetRef "*HSFClipWpn"
+		Let fHSFX := 0
+		If Eval rHSFWas == rHSFItem
+			Let fHSFX := PlayerRef.AuxVarGetFlt "*HSFClipMax"
+		Else
+			PlayerRef.AuxVarSetRef "*HSFClipWpn" rHSFItem
+		EndIf
+		If fHSFCur > fHSFX
+			Let fHSFX := fHSFCur
+		EndIf
+		PlayerRef.AuxVarSetFlt "*HSFClipMax" fHSFX
+		If fHSFX > fHSFMax
+			Let fHSFMax := fHSFX
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+WpnClipSize" fHSFMax
+	Let fHSFX := 0
+	If fHSFMax > 0
+		Let fHSFX := fHSFCur / fHSFMax
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+AmmoClipRatio" fHSFX
+
+End

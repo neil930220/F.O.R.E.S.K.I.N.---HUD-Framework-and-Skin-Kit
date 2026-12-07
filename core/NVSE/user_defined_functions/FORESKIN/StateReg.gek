@@ -1,0 +1,217 @@
+String_Var sHSFFile
+Float fHSFScale
+Array_Var aHSFSections
+Array_Var aHSFEntry
+String_Var sHSFSec
+String_Var sHSFW
+String_Var sHSFSt
+String_Var sHSFText
+String_Var sHSFNum
+String_Var sHSFP
+String_Var sHSFQ
+Int iHSFAt
+Int iHSFJ
+Int iHSFI
+Int iHSFN
+Int iHSFFound
+Int iHSFLen
+Int iHSFMade
+Int iHSFIf
+Ref rHSFIfFn
+Float fHSFAx
+Float fHSFAy
+Float fHSFPx
+Float fHSFPy
+Float fHSFHx
+Float fHSFX
+Float fHSFHy
+Float fHSFY
+Float fHSFV
+Float fHSFHide
+
+; State layouts (1.4.0): a section [<Widget>@<State>] moves a widget while that state is on - the keys it may
+; have: Anchor, Pivot, X, Y (plain numbers, pixels at the file's BaseHeight), Hide=1 (hidden in that state). States: PowerArmor, Aim, Combat,
+; Sneak, Weapon (the HideOn words), optionally #<word> after it and IfSetting= (IfSet.gek); several on at once: the first of that order the widget has a section for.
+; The widget may be the skin's or any addon's (an addon can move a skin widget); the first file to give a widget a
+; state keeps it (the skin, then the addons in load order).
+; Data: one tile per moved widget, HSF_Root/HSFSt/S<i>: _w "|name", _k state now (StateTick.gek), _bax.._bpy the
+; widget's own anchor / pivot (taken when it leaves its normal place), per state j 1..5: _hj (has it), _aj x/y and
+; _pj x/y (-1 = keep the widget's own), _hxj _xj / _hyj _yj (X / Y given, in HUD units). A tile, not AuxVars:
+; temporary AuxVars may be gone after a load, the HUD is not built again.
+; Called by Loader.gek with the skin, by Addon.gek with every addon. Returns how many states were taken.
+Begin Function { sHSFFile, fHSFScale }
+
+	Let iHSFMade := 0
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFSt") == 0
+		Let sHSFText := Sv_Construct "<rect name=%qHSFSt%q><visible>0</visible><_n>0</_n><_m>-1</_m><_dirty>1</_dirty></rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFText
+	EndIf
+	Let aHSFSections := GetINISectionNames (sHSFFile)
+	ForEach aHSFEntry <- aHSFSections
+		Let sHSFSec := aHSFEntry["value"]
+		Let iHSFAt := Sv_Find "@" sHSFSec
+		If iHSFAt > 0
+			Let sHSFW := sHSFSec[0:(iHSFAt - 1)]
+			Let sHSFSt := sHSFSec[(iHSFAt + 1):-1]
+			; [<Widget>@<State>#<word>]: the word only keeps two sections of one widget and state apart (one for each choice
+			; of an IfSetting, e.g. [Compass@PowerArmor#Visor])
+			Let iHSFN := Sv_Find "#" sHSFSt
+			If iHSFN > 0
+				Let sHSFSt := sHSFSt[0:(iHSFN - 1)]
+			EndIf
+			Let iHSFJ := 0
+			If Eval sHSFSt == "PowerArmor"
+				Let iHSFJ := 1
+			ElseIf Eval sHSFSt == "Aim"
+				Let iHSFJ := 2
+			ElseIf Eval sHSFSt == "Combat"
+				Let iHSFJ := 3
+			ElseIf Eval sHSFSt == "Sneak"
+				Let iHSFJ := 4
+			ElseIf Eval sHSFSt == "Weapon"
+				Let iHSFJ := 5
+			EndIf
+			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFW
+			; IfSetting= (IfSet.gek): only when a key of this file has one of the values
+			Let iHSFIf := 1
+			Let rHSFIfFn := CompileScript "FORESKIN\IfSet.gek"
+			If Eval IsFormValid rHSFIfFn
+				Let iHSFIf := Call rHSFIfFn sHSFFile sHSFSec
+			EndIf
+			If iHSFIf == 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: not used - IfSetting does not match" sHSFSec
+			ElseIf iHSFJ == 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: %z is not a state (PowerArmor, Aim, Combat, Sneak, Weapon) - skipped" sHSFSec sHSFSt
+			ElseIf Eval (IsComponentLoaded (sHSFP)) == 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: there is no widget [%z] (yet) - skipped" sHSFSec sHSFW
+			Else
+				; ---- anchor / pivot (-1 = the widget's own)
+				Let fHSFAx := 0 - 1
+				Let fHSFAy := 0 - 1
+				Let sHSFText := GetINIString (sHSFSec + ":Anchor") (sHSFFile)
+				If Eval (Sv_Length sHSFText) > 0
+					Let fHSFAx := 0.5
+					Let fHSFAy := 0.5
+					If Eval (Sv_Find "left" sHSFText) > -1
+						Let fHSFAx := 0
+					EndIf
+					If Eval (Sv_Find "right" sHSFText) > -1
+						Let fHSFAx := 1
+					EndIf
+					If Eval (Sv_Find "top" sHSFText) > -1
+						Let fHSFAy := 0
+					EndIf
+					If Eval (Sv_Find "bottom" sHSFText) > -1
+						Let fHSFAy := 1
+					EndIf
+				EndIf
+				Let fHSFPx := 0 - 1
+				Let fHSFPy := 0 - 1
+				Let sHSFText := GetINIString (sHSFSec + ":Pivot") (sHSFFile)
+				If Eval (Sv_Length sHSFText) > 0
+					Let fHSFPx := 0.5
+					Let fHSFPy := 0.5
+					If Eval (Sv_Find "left" sHSFText) > -1
+						Let fHSFPx := 0
+					EndIf
+					If Eval (Sv_Find "right" sHSFText) > -1
+						Let fHSFPx := 1
+					EndIf
+					If Eval (Sv_Find "top" sHSFText) > -1
+						Let fHSFPy := 0
+					EndIf
+					If Eval (Sv_Find "bottom" sHSFText) > -1
+						Let fHSFPy := 1
+					EndIf
+				ElseIf fHSFAx >= 0
+					; an Anchor without a Pivot: the pivot follows it, as in a normal section
+					Let fHSFPx := fHSFAx
+					Let fHSFPy := fHSFAy
+				EndIf
+				; ---- X / Y: plain numbers only
+				Let fHSFHx := 0
+				Let fHSFX := 0
+				Let sHSFText := GetINIString (sHSFSec + ":X") (sHSFFile)
+				If Eval (Sv_Length sHSFText) > 0
+					Let fHSFV := ToNumber sHSFText
+					Let sHSFNum := Sv_Construct "%g" fHSFV
+					If Eval sHSFNum == sHSFText
+						Let fHSFHx := 1
+						Let fHSFX := fHSFV * fHSFScale
+					Else
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] X=%z: a state section takes a plain number only - X ignored" sHSFSec sHSFText
+					EndIf
+				EndIf
+				Let fHSFHy := 0
+				Let fHSFY := 0
+				Let sHSFText := GetINIString (sHSFSec + ":Y") (sHSFFile)
+				If Eval (Sv_Length sHSFText) > 0
+					Let fHSFV := ToNumber sHSFText
+					Let sHSFNum := Sv_Construct "%g" fHSFV
+					If Eval sHSFNum == sHSFText
+						Let fHSFHy := 1
+						Let fHSFY := fHSFV * fHSFScale
+					Else
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Y=%z: a state section takes a plain number only - Y ignored" sHSFSec sHSFText
+					EndIf
+				EndIf
+				Let fHSFHide := GetINIFloat (sHSFSec + ":Hide") (sHSFFile)
+				If fHSFHide != 1
+					Let fHSFHide := 0
+				EndIf
+				; ---- the widget's tile: find it, or make it
+				Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n"
+				Let iHSFFound := 0 - 1
+				Let iHSFI := 0
+				If iHSFN > 0
+					While iHSFI < iHSFN
+						Let sHSFText := GetUIString ("HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFI + "/_w")
+						If Eval sHSFText == ("|" + sHSFW)
+							Let iHSFFound := iHSFI
+							Let iHSFI := iHSFN
+						Else
+							Let iHSFI += 1
+						EndIf
+					Loop
+				EndIf
+				If iHSFFound < 0
+					Let iHSFFound := iHSFN
+					Let sHSFText := Sv_Construct "<rect name=%qS%g%q><visible>0</visible><_w>|%z</_w><_k>0</_k><_bax>0</_bax><_bay>0</_bay><_bpx>0</_bpx><_bpy>0</_bpy>" iHSFFound sHSFW
+					Let iHSFI := 1
+					While iHSFI < 6
+						Let sHSFText += Sv_Construct "<_h%g>0</_h%g><_a%gx>-1</_a%gx><_a%gy>-1</_a%gy><_p%gx>-1</_p%gx><_p%gy>-1</_p%gy>" iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI
+						Let sHSFText += Sv_Construct "<_hx%g>0</_hx%g><_x%g>0</_x%g><_hy%g>0</_hy%g><_y%g>0</_y%g><_o%g>0</_o%g>" iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI
+						Let iHSFI += 1
+					Loop
+					Let sHSFText += "</rect>"
+					InjectUIComponent "HUDMainMenu/HSF_Root/HSFSt" "%z" sHSFText
+					Let iHSFN += 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n" iHSFN
+				EndIf
+				Let sHSFQ := "HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFFound + "/_"
+				Let fHSFV := GetUIFloat (sHSFQ + "h" + $iHSFJ)
+				If fHSFV == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] in %z: the skin or an addon loaded before already moves [%z] in %z - skipped" sHSFSec sHSFFile sHSFW sHSFSt
+				Else
+					SetUIFloat (sHSFQ + "h" + $iHSFJ) 1
+					SetUIFloat (sHSFQ + "a" + $iHSFJ + "x") fHSFAx
+					SetUIFloat (sHSFQ + "a" + $iHSFJ + "y") fHSFAy
+					SetUIFloat (sHSFQ + "p" + $iHSFJ + "x") fHSFPx
+					SetUIFloat (sHSFQ + "p" + $iHSFJ + "y") fHSFPy
+					SetUIFloat (sHSFQ + "hx" + $iHSFJ) fHSFHx
+					SetUIFloat (sHSFQ + "x" + $iHSFJ) fHSFX
+					SetUIFloat (sHSFQ + "hy" + $iHSFJ) fHSFHy
+					SetUIFloat (sHSFQ + "y" + $iHSFJ) fHSFY
+					SetUIFloat (sHSFQ + "o" + $iHSFJ) fHSFHide
+					SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_dirty" 1
+					Let iHSFMade += 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "state layout: [%z] in %z (anchor %g,%g pivot %g,%g X %g/%g Y %g/%g hide %g, slot %g)" sHSFW sHSFSt fHSFAx fHSFAy fHSFPx fHSFPy fHSFHx fHSFX fHSFHy fHSFY fHSFHide iHSFFound
+				EndIf
+			EndIf
+		EndIf
+	Loop
+
+	SetFunctionValue iHSFMade
+	Sv_Destruct sHSFSec, sHSFW, sHSFSt, sHSFText, sHSFNum, sHSFP, sHSFQ
+
+End

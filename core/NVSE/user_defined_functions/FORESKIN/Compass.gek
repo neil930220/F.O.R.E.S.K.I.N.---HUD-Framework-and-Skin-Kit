@@ -572,7 +572,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		SetUIFloat (sHSFPath + "/_dg") (fHSFDx * fHSFScale / fHSFPerDeg)
 		SetUIString (sHSFPath + "/_mt") ("|" + sHSFMkTex)
-		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk" ("|" + sHSFName)
+		; several compasses (the skin's and an addon's, 1.4.0): "|A|B" - MarkerTick fills the first one shown
+		Let sHSFText := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk"
+		If Eval (Sv_Length sHSFText) > 1
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk" (sHSFText + "|" + sHSFName)
+		Else
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk" ("|" + sHSFName)
+		EndIf
 	EndIf
 
 	If iHSFMade == 1

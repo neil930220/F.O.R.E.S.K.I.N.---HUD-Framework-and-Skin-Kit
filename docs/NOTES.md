@@ -2346,6 +2346,279 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 21:50 A/B TEST (user, fresh save, game restarted): WITHOUT ExecuteScript the safe's OnOpen runs too (OpenedSafe = 1).
   The 21:39 "still 0" was the quest's Current stage, not OpenedSafe - FakeScriptEvent alone was fine all along.
   ExecuteScript taken out again (it would run such scripts twice).
+
+# 2026-12-05 C.O.N.D.O.M. step 1 (chat/condom): core channels for the power armour addon
+- Power Armor Training = PERK FalloutNV.esm 058FDF (EDID PowerArmorTraining), read from the esm with a small parser.
+- Times in the new Dx parts: GetTimePlayed 0 with the last value in temp AuxVars (*HSFSuitT, *HSFBodyT, *HSFViewT),
+  dt at most 0.1 s; a raw gap > 0.5 s (load, long menu) = resync (no hit pulse from loading a save with less HP,
+  sway reset). Ages (StPAAge, StPAOffAge) are accumulated dt, so float32 traits are fine for them.
+- WpnClipSize = max(GetWeaponClipRounds, most rounds seen since that weapon form was drawn) - covers magazine mods
+  after a reload. Remembered per form in *HSFClipWpn / *HSFClipMax.
+- 2026-12-05 23:01 FIRST RUN (TTW, Megaton, EFT skin, CDMPROBE): all three parts compiled and started, no runtime
+  errors. Log: "Power Armor Training 1" after player.addperk 58FDF (so TTW uses the FalloutNV.esm perk), "power armour
+  on 1" on wearing T-51b. Screenshot: PAAGE counting (19.8), OFF 999, TRAIN 1, LOAD 1.13 (467 / 413 -
+  InventoryWeight / CarryWeight work), limbs 1.00, SWAY 0.68 mid-turn with the box moved, CLIP 12 RATIO 1.00.
+  Not seen yet: OFF counting after taking the armour off, HitPulse, a crippled limb, RadRate above 0.
+- NCR Salvaged Power Armor (FalloutNV.esm 13316A) has no power-armour flag: StIsInPowerArmor stays 0 in it.
+
+# 2026-12-05 C.O.N.D.O.M. step 2 (chat/condom): state layouts [<Widget>@<State>] (FORESKIN 1.4.0)
+- Positions are live traits on each widget's frame tile (Frame.gek): _ax/_ay anchor, _px/_py pivot, _ux/_uy plain X/Y
+  (or formula + _edx/_edy), _lx/_ly = X/Y plain. New: _sx/_sy on EVERY widget, added to x/y (0 = normal place).
+- StateReg.gek (Loader after the skin loop with the skin file; Addon.gek after each addon's widgets with the addon file
+  and scale): GetINISectionNames, sections with "@" -> one tile per moved widget HSF_Root/HSFSt/S<i> (_w "|name",
+  _k, base anchor/pivot _bax.._bpy, per state 1..5 _hj _ajx _ajy _pjx _pjy (-1 keep) _hxj _xj _hyj _yj in HUD units).
+  Tiles, not temp AuxVars (those may be gone after a load; the HUD is built once per session). An addon may move a
+  skin widget (same HSF_Skin namespace); first file to set a widget+state keeps it.
+- StateTick.gek every frame: mask of PA/Aim/Combat/Sneak/Weapon (all 0 while SysIsEditing so drags save the normal
+  X/Y); on change, per widget k = first state on that it has; leaving 0 saves _ax.._py; state: its anchor/pivot or
+  the saved ones, _sx = state X - _ux (plain X) or = state X (formula X, added). Back to 0 restores.
+- v1 keys: Anchor, Pivot, X, Y (plain numbers). Not yet: Size, Enabled, HideOn, editor state drop-down (DLL).
+  State sections are read at the build only: changing them needs a restart (F11 does not re-read them).
+- The editor DLL keeps unknown sections (line-preserving SkinFile), so [X@State] survive an editor save.
+- 2026-12-05 23:10 TESTED OK by the user ("3 all got it"): [Compass@Aim] (addon moves a skin widget), [CdmP1@Weapon]
+  (plain X replaced), [CdmSway@Sneak] (added to a formula X).
+
+# 2026-12-05 C.O.N.D.O.M. step 3 (chat/condom): addon skeleton + IfMod= / UnlessMod=
+- New widget keys (skin and addon, read at the build in Loader.gek / Addon.gek right after Widget=): UnlessMod=<plugin>
+  (not built when it is loaded), IfMod=<plugin> (only when loaded). Log "[name] not built - UnlessMod=... is loaded".
+- Addon CONDOM (repo condom/, dev mod 'FORESKIN - CONDOM (dev)', needs enabling in MO2): scan lines (Icon 3840x1440
+  centre, Color=HUD,22), visor corners (dark + HUD line, 512 px, UnlessMod=Helmet Overlay.esm - the user HAS Helmet
+  Overlay, so he sees no corners), name plate, [Compass@PowerArmor] bottom centre. ShowWhen=StIsInPowerArmor |
+  StPAOffAge < 0.4. Pictures: tools/condom/make_tex.py (PIL, DXT5).
+- 2026-12-05 23:18 WORKS in game (user: "ok, it work"). First try failed only because the new MO2 mod was not in the
+  profile (log: "addons: 2 folders") - the addon files are now ALSO in 'FORESKIN (dev)'. Log: 8 corners "not built -
+  UnlessMod=Helmet Overlay.esm is loaded", [Compass] in PowerArmor registered.
+- RISK found reading the editor (main.cpp PushPos): for a plain X / Y widget the DLL writes the tile's x / y directly,
+  which kills the XML formula (so _sx / _sy no longer move it) until a restart. TEST: open the editor (Shift+F11),
+  close it, then aim / wear power armour - does the compass still move? If not: StateTick should also write x / y
+  directly for plain-X widgets without _tw (x = parent box or screen * anchor + _ux + _sx - width * pivot).
+  2026-12-05 23:58 user: after the editor was open the compass STILL goes to the bottom centre - fine as long as the
+  compass itself is not dragged (PushPos writes x / y only for widgets it moves). Untested: a widget dragged in the
+  editor, then its state.
+- Children (Parent=) keep the parent box _bx/_by read at the build (the editor pushes new ones when it drags the
+  parent); StateTick does not, so a moved parent leaves its children behind - do not give state sections to parents yet.
+
+# 2026-12-05 C.O.N.D.O.M. step 4a (chat/condom): defense panel (left), DtValue
+- New channel DtValue (DxSuit: Player.GetAV DamageThreshold - to check that it includes the armour's DT).
+- Panel (addon.ini): CdmPanel plate (Anchor Left), integrity bars body / helmet, DT + RAD, RAD/S, stand-in limb figure
+  (first 6 lib:white blocks; now the drawn figure, see below), LIMB CRIPPLED, LOAD bar + SERVO OVERLOAD, HP / AP,
+  "PA TRAINING NOT FOUND" under it. The drawn limb figure: the user makes it with Gemini (one picture, flat colour
+  per part on black - prompt given in chat 2026-12-05), I cut it into 6 masks + an outline.
+- LIMIT HIT: 96 widget slots (editor list HSFEd/_w*, fade channels _HSF+Fade0..95 in Channels.xml, HSFReg _h/_d/_g,
+  DLL kMaxWidgets = 96). EFT skin 78 + S.A.C.K. 1 + CONDOM ~25 built > 96: widgets past 96 still show but cannot be
+  dragged in the editor or fade. Dev: CDMPROBE switched off ([Addons] CDMPROBE=0 in the dev FORESKIN.ini). For the
+  1.4.0 release: raise to 160 (Channels.xml Fade slots, Loader / Addon / Frame registries, DLL kMaxWidgets + rebuild).
+- UNTESTED in game.
+- Limb figure: the user's Gemini picture (tools/condom/pa_limbs_gemini.jpg, 1792x2400, flat colours by hue: red head,
+  green torso, yellow right arm = viewer's left, blue left arm, cyan right leg = viewer's left, magenta left leg;
+  shaded parts darker but same hue). tools/condom/cut_limbs.py: hue classes (sat > 0.45, value > 0.22), opening /
+  closing, drop specks < 400 px, crop, fit 256x512; fills eroded a little and baked at 45 % alpha, outline 6 px at
+  512. In game: 6 Icons Size=100x200 (Color=@Danger > @Amber > HUD by Limb*) + limb_line (Color=HUD), panel X=100 Y=150.
+- 2026-12-05 23:29 first in-game look of the panel (screenshot): WORKS - limb figure (left leg red = viewer's right,
+  correct), LIMB CRIPPLED, DT 56 in T-51b (so GetAV DamageThreshold includes the armour), HP / AP, LOAD bar red over,
+  compass bottom centre, title. Font 1 Size 20 is wider than guessed: BODY / HELM labels ran into the bars, the %
+  into the bar end, LOAD text and SERVO OVERLOAD overlapped. Fixed: labels 18, bars X=90 118 wide, figure 120x240,
+  LOAD row red when over, SERVO OVERLOAD centred on its own row, panel 300x510. (The white limb man + "You can't
+  sprint..." top left in that screenshot are other mods.)
+- 23:39 second look (screenshot): layout fixed, only the load bar ran through SERVO OVERLOAD -> SERVO Y=462, HP/AP Y=488,
+  panel 300x522. Next before step 5 (fades for boot / shutdown): raise the 96 widget slots, CONDOM's widgets are past 96.
+
+# 2026-12-05 widget slots 96 -> 160 (chat/condom, for FORESKIN 1.4.0)
+- Loader.gek (HSFEd/_w*, HSFReg/_h* _d* _g* declared 0..159, skin limit), Addon.gek, Frame.gek (HideDelay / Changes /
+  fade registries), Channels.xml _HSF+Fade96..159, DLL kMaxWidgets 160 (HSF_EDITOR_VERSION "1.4.0-dev"), built in a cloud
+  shell with editor/setup_toolchain.sh + build.sh -> sha256 08480810daf4c9fa. HSFTyW (per-prompt-type moves) stays 96.
+- DLL deployed by copy to .new + mv (rename), so a running game keeps the old mapped file.
+- 2026-12-05 23:49 user: "look normal". Log: HSFEditor 1.4.0-dev loading, snapshot 112 widgets, no "more than" lines,
+  CONDOM 25 widgets. (Not reported: state layouts after closing the editor.) Was: look for "HSFEditor 1.4.0-dev loading" in FORESKIN_editor.log, no "more than ... widgets" lines,
+  CONDOM's widgets draggable in the editor (listed under "Addon C.O.N.D.O.M.").
+
+# 2026-12-05 C.O.N.D.O.M. step 5 (chat/condom): boot, shutdown, hit noise, cracks, warnings (CONDOM 0.2)
+- Core channels (DxBody): Flicker 0..3 (60 ms steps), Blink 0/1 (0.4 s), from GetTimePlayed 0 as Int % n.
+- Boot (StPAAge): CdmBlack full-screen black until 0.35 s, FadeOut 0.5; title from 0.4 s; 5 check lines at 0.5 / 0.8 /
+  1.1 / 1.4 / 1.7 s (DEFENSE OK or red WARN by PATrained), FadeIn 0.12, gone at 5 s with FadeOut 0.8; panel and the
+  no-training line from 1.9 s with FadeIn 0.5; scan lines FadeIn 0.6.
+- Shutdown: CdmCollapse flip-book collapse_0..7 (Frame = StPAOffAge * 20) while !StIsInPowerArmor & StPAOffAge < 0.4.
+- CdmNoise: noise_0..11 (4 frames x 3 strengths), Frame = Flicker + 4 * floor(min(HitPulse, 0.99) * 3), Color HUD,170.
+- CdmCrack: crack_0..2 (cumulative glass cracks), stage by HelmetCndRatio < 0.6 / 0.35 / 0.15, white 140.
+- CdmLowHP: edge.dds red blinking below 25 % HP; CdmCrit "ARMOR INTEGRITY CRITICAL" (armour < 25 %, Blink);
+  CdmRadEdge / 2: edge in HUD colour on Flicker 0 (RadRate > 0.5) and Flicker 2 (> 3). SERVO OVERLOAD blinks.
+- Pictures: tools/condom/make_tex2.py. CONDOM now ~41 widgets (EFT 78 + SACK 1 = ~120 of 160).
+- 2026-12-06 00:13 user: boot and shutdown animations WORK; he will improve them later (polish pass, not now).
+  Not reported yet: hit noise, cracks, low HP edge, ARMOR INTEGRITY CRITICAL, radiation edge.
+
+# 2026-12-06 C.O.N.D.O.M. step 6 (chat/condom): target bracket, kill confirm, ammo (CONDOM 0.3)
+- Core: EnemyB.gek kill confirm - the tracked actor in temp AuxVar *HSFEnmRef (+ *HSFEnmX/Y/D, its last screen place
+  and distance); when it is no longer tracked and GetDead: *HSFKillT = now, EnemyKillX/Y/Dist set, log "enemy: the
+  tracked enemy died". EnemyKillAge = seconds since (999). Loader.gek: SkinScale channel = the skin's 960/BaseHeight.
+- FOUND: pixel channels (EnemyScreenX/Y, TgtScreenX/Y ...) are the SKIN's pixels; an addon formula is multiplied by the
+  ADDON's scale - wrong when the BaseHeights differ (Vanilla 960 vs CONDOM 1440). Addons write
+  X=EnemyScreenX * SkinScale * <addon BaseHeight>/960 (CONDOM: * SkinScale * 1.5). Skin Guide section 15 at release.
+- Bracket: 4 corner Icons (bracket_*.dds 28 px), half width max(20, min(130, 510/d)), height max(60, min(560, 2975/d))
+  (d = EnemyDistance, metres; person 1.75 m, ~1700 px per metre at 1 m on 1440p), top at the point above the head;
+  HP bar under it, "{EnemyDistance} M" beside it. Kill: red corners flashing (Flicker < 2) + TARGET NEUTRALIZED 1.2 s.
+- Ammo: {AmmoClip} right of the crosshair, red at <= 25 % of WpnClipSize, LOW AMMO / RELOAD blink.
+- 2026-12-06 00:22 WORKS in game (user: "it work, and cool"). CONDOM ~55 widgets (EFT 78 + SACK 1 -> ~134 of 160).
+
+# 2026-12-06 state sections: Hide=1 (chat/condom)
+- Frame.gek: every widget has _so (1), multiplied at the end of _vw - so a hidden widget fades like any hide and its
+  children (following its fade channel) hide with it; the editor's show-all is inside _vw before it, but StateTick
+  puts every widget in its normal state while editing, so _so is 1 then.
+- StateReg reads Hide= (1 or not) into _o<j>; StateTick sets _so = 1 - _o<k> (1 in no state).
+- CONDOM: [HP|AP|RadIcon|EnemyBar (EFT), HPBracket|HPLabel|APBracket|APLabel|RadBracket (Vanilla)]@PowerArmor Hide=1.
+  Names a skin lacks log "there is no widget [..] (yet) - skipped". 2026-12-06 00:29 screenshot in power armour:
+  the EFT HP / AP bars gone (Hide works), the red low-HP edge showing (CdmLowHP works).
+
+# 2026-12-06 C.O.N.D.O.M. 0.4: HUD inertia
+- X=ViewSwayX * 24 + <place>, Y=ViewSwayY * 16 + <place> on the panel, every part of it (children keep the parent box
+  read at the build, so each carries the sway itself), the title, the boot lines, the no-training line, CdmCrit.
+  The place is the LAST number so an editor drag changes the place, not the factor. Write "- 40", not "+ -40".
+  Not on: full-screen effects, the bracket (world-anchored), the ammo by the crosshair. 2026-12-06 00:45 WORKS (user).
+- Dev-check for the editor overwriting addon.ini: use `git -C <wt> show HEAD:<path>` (sgit has no -C: the earlier
+  check read an empty file and cried wolf).
+- 2026-12-06 11:46 user: hit noise, visor cracks (SetEquippedCurrentHealth 50/30/10 0 on the T-51b helmet, base 100),
+  ARMOR INTEGRITY CRITICAL (400 of 2000 on the body) and the radiation edge ALL WORK. Helmet Overlay draws along with
+  them (both show together).
+- 11:50 user saw two sets of cracks: Helmet Overlay has Visor Damage (bVisorDamage=1, damaged 60 / cracked 40 %). CdmCrack
+  now UnlessMod=Helmet Overlay.esm, like the corners.
+
+# 2026-12-06 C.O.N.D.O.M. 0.5: own scripts - sounds + Helmet Overlay visor damage hand-over (no plugin file)
+- condom/NVSE/plugins/scripts/ln_FORESKIN_CONDOM.txt -> CONDOM\Boot.gek after 5 s (retries like S.A.C.K.), needs
+  FORESKIN 1.4.0 (checks FORESKIN\StateTick.gek compiles), reads addon.ini [Condom] Sounds=1/0,
+  VisorCracks=Condom/HelmetOverlay, starts CONDOM\Tick.gek every frame (no menu).
+- Sounds (tools/condom/make_snd.py, synthesised): boot.wav (StPAAge 0.2..2, once per wearing), shutdown.wav (right
+  after the armour comes off, StPAOffAge < 0.5), beep.wav (armour < 25 %, every 1.5 s), kill.wav (EnemyKillAge < 0.3,
+  once per kill). Played with FORESKIN's LibPlayWav (sound\fx\CONDOM\*.wav).
+- Helmet Overlay: its Visor Damage switch is the global HOGlobVisorDamage (Helmet Overlay.esm 000824; its MCM sets it,
+  its ln_ script sets it from "Helmet Overlay MCM.ini" at every load). Every 30 frames: in power armour remember the
+  value once (*CDMHOv) and keep it at 0 (JIP GetGlobalVariable / SetGlobalVariable on GetFormFromMod); out of it,
+  put the remembered value back. VisorCracks=HelmetOverlay: no hand-over, CdmCrack's _so set to 0 at boot.
+  Helmet Overlay has its own breathing sounds only (sound\fx\Helmet Overlay\breath) - no clash.
+- The user's 10:56 editor drag of CdmBoot1 (+810, +28) was overwritten by a deploy on 11:50; user: it was a mis-drag.
+- 2026-12-06 12:10 WORKS in game (user: "that work").
+
+# 2026-12-06 C.O.N.D.O.M. 0.6: power armour model + faction theme, model-specific boot
+- Core DxSuit: PAModel (0 other, 1 T-45, 2 T-51, 3 Enclave/Remnants, 4 NCR) and PAFaction (0, 1 Brotherhood, 2 Enclave/
+  Remnants, 3 NCR) from GetEditorID of the body armour (substrings T45, T51, Enclave, Remnants, NCR, Brotherhood),
+  worked out only when the armour form changes (temp AuxVar *HSFPAForm), logged "data: body armour [..] - model faction".
+  Other mods' power armour -> 0 / 0. Channels.xml: Var0..Var7 = free channels FORESKIN never writes (for addon
+  scripts; CONDOM uses Var0).
+- CONDOM [Condom] Theme=Faction|Hud (repo default for now: Faction, the user to decide); Tick writes Var0 =
+  PAFaction / 3 (Hud: 0). Every plain Color=HUD became "HUD > @PaBos > @PaEnclave > @PaNcr by Var0" (palette PaBos
+  70,255,140 / PaEnclave 235,50,40 / PaNcr 255,182,66). Bars (Fill has no blend), HUD,<alpha> colours and the limb
+  blends stay in the HUD colour.
+- Boot by model: CdmFlickT45 (black drops at 0.45-0.55 s and 0.70-0.76 s, PAModel 1); Remnants (3): every boot time
+  * 0.5. Log 12:4x: T-51b model 2, T-45d model 1, Remnants model 3 faction 2 (channel works; looks not reported).
+- Camera shake: FNV scripts have none (FO4 camerashake / rampRumble missing, only SetRumble) - the HUD shakes instead (next).
+
+# 2026-12-06 C.O.N.D.O.M. 0.7: boot check rewrite, hydraulic shake, shutdown dip + dim
+- Boot lines (times * (1 - 0.5 * (PAModel == 3))): firmware by model at 0.5 s (T-45d BIOS v1.3 / T-51b BIOS v2.1 /
+  ENCLAVE APA FIRMWARE v4.2 / C.O.N.D.O.M. BIOS for others), SEAL 0.8, HYDRAULICS PRESSURIZING blinking 1.0-1.4 then OK,
+  RAD-SCRUBBER 1.65, OPTICS / NAV 1.85, DEFENSE OK / WARN 2.05; panel + no-training line from 2.3 s.
+- Shake "when the hydraulics lock": title + boot lines get ((StPAAge > 1.4r) & (StPAAge < 1.75r)) * (Flicker - 1.5) * 8 in
+  X and * ((Flicker == 1) - (Flicker == 3)) * 6 in Y (before the place number, so drags still move the place).
+- Shutdown: CdmCollapse Y = StPAOffAge * 120 (the picture sinks while it collapses); CdmDim black 150 from 0.3-0.45 s,
+  FadeOut 0.7. UNTESTED in game.
+
+# 2026-12-06 C.O.N.D.O.M. 0.8: boot splash with the suit's emblem + POST log typed by the script
+- User brought ideas (another chat): emblem + lots of POST text + per-faction text. Built: splash 0.12-0.75 s (r):
+  CdmLogoBig<k> (Var1 == k) 320 px centre + CdmSplashSub (title, written by the script); then CdmLogoSmall<k> 96 px top
+  right until 5 s; CdmLine1..8 top left typed out (the old CdmBoot* lines are gone).
+- Emblems: 0 logo_condom.dds (our own design, tools/condom/make_logo.py), 1 Brotherhood and 3 NCR = the GAME's
+  reputation pictures by game: path (Interface/Icons/PipboyImages/Reputations/reputations_brotherhood_of_steel / _ncr -
+  nothing shipped). FNV has no Enclave picture (checked the texture BSAs): [BootEnclave] Logo=0 until the user's picture.
+- Script: Post.gek once per wearing (Tick: StPAAge < 3.5 and *CDMPost 0) picks [BootBoS|BootEnclave|BootNCR|BootWestTek
+  (other T-45/T-51)|BootOther] by PAFaction / PAModel, sets Var1 = Logo=, writes Title into CdmSplashSub's T/S strings,
+  fills tokens {TRAIN} {CND} {HP} (Rep.gek: slice replace, start / end handled apart), keeps lines in temp AuxVar string
+  array *CDMLn, empties the line tiles. Type.gek every frame until 3.5 s: line k starts (0.75 + 0.16k) * r s, 70
+  letters/s, "_" cursor while typing, writes HSF_CdmLine<n>/T/string and /S/string only when the count changes.
+  = the typewriter for the boot log, done in the addon (TextTick unchanged).
+- 13:07 user: no log shown. nvse.log: "Failed to precompile ... CONDOM\\Post.gek" (then "Call failed! Script is NULL" every
+  frame from Tick). Cause (most likely): { } braces inside string literals / comments - the xNVSE precompiler reads
+  them. Tokens are now _TRAIN_ _CND_ _HP_ (no { } % in a .gek string). Add to the .gek rules.
+- 13:21 the user's emblems (his Gemini pictures, ~/FNV/img, white on black 2048 px) -> tools/condom/make_logos.py ->
+  logo_<n>.dds 512 px (alpha = brightness - 40, JPEG noise cut): 0 ours, 1 Brotherhood, 2 Enclave, 3 NCR salvaged
+  (no power - the joke one), 4 West-Tek, 5 U.S. Army, 6 gear and sword, 7 NCR heavy division. The 6 per-emblem widgets
+  became two flip-books CdmLogoBig / CdmLogoSmall (Texture=logo_#.dds, Frames=8, Frame=Var1) - 4 widget slots back.
+  Game reputation pictures no longer used. Blocks: Enclave 2, BoS 1, NCR 3, WestTek 4 (other T-51), new BootArmy 5
+  (other T-45, "REMEMBER ANCHORAGE."), Other 0. UNTESTED in game.
+
+# 2026-12-06 NCR salvaged gag + Scorched Sierra
+- Checked the esms: NCR Salvaged Power Armor (FalloutNV 13316A) has no power-armour flag (so CONDOM's HUD never
+  boots in it); Scorched Sierra Power Armor (LonesomeRoad 00C717, NVDLC04ArmorPowerNCRScorched) has it. DxSuit: NCR +
+  IsPowerArmor -> PAModel 5 (faction 3), NCR without -> 4.
+- User brought two ideas for the salvaged suit (lore: servos stripped, no power): sound only, or a short dying flicker.
+  Built the flicker: CONDOM Tick writes Var2 = seconds since PAModel became 4 (999 when not worn), plays
+  no_power.wav (crackling buzz + clunk, make_snd.py) once; CdmNoPowerDim (black 200, Flicker < 3), CdmNoPowerLogo
+  (logo_3 NCR salvaged, Flicker 0), CdmNoPowerText "NO POWER / SERVOS STRIPPED" (red) for 0.55 s - not gated by
+  StIsInPowerArmor. Scorched Sierra boots with [BootNCRSierra] (Logo 7 NCR heavy division). UNTESTED in game.
+- 13:44 the user renamed his emblem pictures (~/FNV/img: common, Bos, E, Ncrs, West-Tek, Us, Outcast, Ncr) and made new
+  common (Powered Armor System - Standard OS), West-Tek (Defense Systems) and Outcasts (Directive: Recovery) badges -
+  all eight now his, round badges. make_logos.py maps them by name. PAFaction 4 = Outcasts -> [BootOutcast] Logo 6,
+  red theme like the Enclave (Tick maps 4 -> 2 for Var0).
+- Read every power armour EditorID in the TTW esms: TTW's T-45s without T45 in the name (ArmorPowerOutcast,
+  MS10LindensOutcastPowerArmor, ArmorPowerLyons, ArmorPowerArmy, DLCPittArmorPowerAshur, DLC01UniqueArmorPowerTribal),
+  FollowersOutfitCross = Brotherhood T-51b, Tesla suits = Enclave Tesla. DxSuit's rules cover them now (Lyons / Cross =
+  Brotherhood). UNTESTED in game.
+- 13:50 still "Failed to precompile CONDOM\\Post.gek" after the brace fix (nvse.log newer than the deploy), so braces
+  were not (or not the only) cause. Changed: `If iHSFAt > -1` -> `>= 0` (negative literal in a plain If - the
+  no-negative-literal rule), `SetUIString path ""` -> a string_var, Ref rHSFRep -> rHSFRepFn (next to sHSFRep).
+  The real compile message is not in nvse.log; if it still fails, find it in the console (CompileScript there).
+- 14:01 Post.gek precompiles now (the negative literal in `If x > -1` was the cause - add to the rules). Log:
+  "condom: boot log [BootWestTek] / [BootArmy]".
+- 14:03 user: POST text typed in the MIDDLE first, then the emblem with a quote; gave the generic template
+  (GENERIC POWERED ARMOR // UNIFIED INTERFACE ...) -> BootOther. Now: CdmLine1..10 centre block (Align Left, X -290,
+  rows of 30 px from -160), typed (0.45 + 0.17k) * r s at 80/s, shown to 2.9 s; CdmLogoBig + CdmSplashSub (Quote=)
+  3.0-4.3 s; small emblem top right 4.4-9 s; panel / no-training line from 4.2 s. Every block: Logo, Quote,
+  Line1-2 header, Line3 a rule, Line4-8 five checks, Line9 notice, Line10 sign-off. UNTESTED in game.
+- 14:07 the user's POST texts (from another chat) for BoS (Mojave chapter, SCRIBE-OS), Outcasts (Outpost Independence,
+  CITADEL LINK SEVERED), T-45d (MIL-SPEC BIOS, 64KB RAM, NOISY fan), T-51b (AEGIS-OS, TX-28 60,000W), Scorched Sierra
+  (OSI firmware, SCORCHED / heat sensors), Enclave (POSEIDON-OS) - all in the 12-line block format (rule, 2 headers,
+  rule, 6 checks, 2 closing lines). & became / (an & in a HUD string is read as an XML entity). 12 line widgets
+  (rows of 30 px from -210, X -300), typing (0.4 + 0.12k) * r s at 90/s, T-45 at 80/s holding still on Flicker 1 and 2
+  (stalls). Lines to 3.2 s, emblem + quote 3.3-4.6 s, small emblem 4.7-9, panel 4.5. UNTESTED in game.
+- User's colour ideas per suit (BoS cold white / amber / steel blue, T-45 amber, T-51 terminal green, Sierra burnt
+  orange) - the theme is by faction only (Var0, 4 stops); per-model colours would need more stops - not done.
+- 14:16 user: make the log scroll. Type.gek eases Var3 (0.25 a frame) towards the line being typed; CdmLine<i> Y =
+  shake - Var3 * 30 + (i-1) * 30, so the typed line stays in the middle and the earlier ones move up. Post.gek resets
+  Var3. CONDOM uses Var0 (theme), Var1 (emblem), Var2 (salvaged timer), Var3 (scroll). UNTESTED in game.
+- 14:20 user: the emblem and quote must scroll up WITH the log (shared Var3), no fade-and-switch. CdmLogoBig Y =
+  0 - Var3 * 30 + 530, CdmSplashSub + 720 (shown from Var3 > 11.2, FadeIn 0.2); 0.35 s after the last line is typed
+  (*CDMDoneT) Type.gek eases Var3 (0.15 a frame) to 19.67 = emblem centre at -60, quote at 130; CdmLine<i> hides once
+  (i-1)*30 - Var3*30 < -420. All out at 4.6 s (r), HUD 4.5. UNTESTED in game.
+
+- 2026-12-06 06:30 user: "slower, the icon just bump in" -> emblem base +1240 / quote +1430 (off-screen), shown from 0.3 s without FadeIn, steady 15 rows/s (450 px/s) scroll to Var3 43.33 with the last 2 rows eased; boot lines/emblem to 6 r, small emblem 6.1 r, HUD 5.8 r.
+- 2026-12-06 06:36 user: "Enclave one disappear before reach the mid" - the 6 r gates were halved for Remnants but the typing/scroll speed is not. Fix: Var4 = seconds since the emblem settled (Type.gek, *CDMSetT), reset by Post / on leaving PA; emblem+lines hide at Var4 1.2 r, HUD at Var4 1 r (fallback StPAAge 15), small emblem Var4 1.3 r..4.3; Tick runs Type until Var4 5 or age 15.
+- 2026-12-06 06:51 user: "target sys ... apply on all enemy, and when kill it the frame stay with their dead body" -> core Widget=Brackets (one widget, up to 8 boxes: 4 corners, HP bar, distance, dead word; # in colours = box number; DeadColor second corner set) fed by data part DxMarks.gek (Mk<i>On/X/Y/W/H/HP/Dist/Age/Aim + Mk<i>Ds, MkCount): compass-hostile actors + crosshair enemy, box from head/feet bones projected, corpse kept 60 s / 150 m. CONDOM [CdmTargets] replaces CdmBrTL..Dist (6 widgets -> 1), corpses red KIA 30 s. Untested.
+- 2026-12-06 06:59 user: "not working" - widget built (CONDOM 62 widgets), DxMarks started, no script errors. Fix 1: the box rects T<i> had no <locus>1</locus>, so the corners sat at -hw/-hh of the frame (off screen). Mk<i>Ds default "-" (a 0 made it a number trait). Test log "marks: ..." every 3 s while something is marked.
+- 2026-12-06 07:05 user: Brackets "ok, it work" (after the locus fix).
+- 2026-12-06 07:17 user: Brackets + corpse boxes work (screenshots). "all" of: distance only for aim + nearest (TextFor=Focus, MkNear), beyond 30 m dimmed to 40% without distance (FarDist/FarAlpha, alpha x box trait _fa), corpse boxes fade over the last 3 s (DeadFade), aimed box corners x1.4 + 8 px (AimScale/AimPad). Test log removed. Untested.
+- 2026-12-06 07:34 user sent a sound table (latch, CRT on, text blip, servo pressurize, ready/warn, power down, vent hiss). Done as [Condom] Snd* keys (paths under sound\, vanilla BSA files referenced, not shipped): latch ui_pipboy_clampon, CRT our boot.wav (beeps taken out, whine added), blip ui_hacking_charscroll per log line (Type.gek), servo npc_robot_sentrybot_getup when the emblem settles (Var4 > 0), ready.wav / warn.wav (armour < 25% or limb crippled) at Var4 1 r, off npc_robot_robobrain_shutdown, vent npc_mrhouse_vent_01 0.7 s later. NCR salvaged: latch only. Untested - vanilla picks chosen by file name, not heard.
+- 2026-12-06 07:37 user: "mod stop working" - nvse.log: Failed to precompile CONDOM\Tick.gek. Suspect the bit operators ((iHSFB & 1) == 0, iHSFB | 1): replaced by a step counter (*CDMBoot = last step 1..4).
+- 2026-12-06 07:49 Tick fix works (log: condom boot log lines again). User sent 4 own sfx (~/FNV/sound: sci-fi on, CRT monitor, exoskeleton hydraulic, system off; 48 kHz stereo) -> tools/condom/prep_snd.py trims / fades / levels them to latch.wav (2.5 s, main hit at 1.3 s), crt.wav (4.6 s hum, peak 0.45), servo.wav (3.35 s), off.wav (3.6 s, own tail - SndVent emptied). Untested.
+- 2026-12-06 07:59 user: latch too late, off.wav fine -> latch.wav now starts at the main hit (1.21 s of the source, 1.3 s long).
+- 2026-12-06 08:02 user: latch not heard after the trim (no new "sound made" line - the clone of latch.wav was made before the file was swapped; the game may keep the old file loaded). Latch now at 0.1 s (not on the menu-close frame) + log line "condom: boot sounds start (latch)". Asked for a game restart.
+- 2026-12-06 08:08 user: latch still not heard after a restart although the log shows it played (new file loaded) - drowned near the start (the old file with its hit at 1.3 s was heard). [Condom] LatchAt=0.6 (latch time), CRT waits for the latch.
+- 2026-12-06 08:14 user: still nothing at 0.6 s - "turn it up, so loud I cannot miss it": latch.wav soft-clipped to rms 0.38 (test: is it played at all).
+- 2026-12-06 08:23 user: loud latch "ok, good enough" - heard. Keep LatchAt=0.6 + soft-clipped latch.wav.
+- 2026-12-06 08:35 user: all three layout ideas as options (and: he did NOT choose the bottom-centre compass himself - it was in the v1 list). Core: IfSetting=<Section>:<Key>=<v1>,<v2> on widgets and state sections (IfSet.gek; not built / not used otherwise), state section names may end in #<word>. CONDOM [Condom] Layout=Panels (default: left panel bottom-left - figure, BODY/HELM, DT/RAD, HP row - and a new right panel bottom-right - ammo big, AP, LOAD, servo -, both 210 up over the skin bottom row; thin corner brackets with Helmet Overlay), Wings (same panels at the compass, state #Wings), Visor (compass top, header OS tag + RAD with lines, long HP/AP bars at the bottom, big ammo, figure box bottom-left; skin Posture/WeaponIcon/WeaponCnd hidden, HcNeeds to top-left). Title = OS= tag per boot block (Post.gek). Crosshair ammo count removed; skin PlayerDT/ArmorCnd/HelmetCnd/Ammo hidden in PA. Untested; Skin Guide for IfSetting / #word still to write.
+- 2026-12-06 09:06 user (Visor screenshot): wants an own compass instead of moving the skin one, and the other HUD off. Seen: panel children did not follow the moved panel (state for parents - known gap) and a state X ADDS to a formula X (x doubled). Core: Frame gives every top widget _sdx/_sdy (the move a state makes against its build anchor/pivot) and a child adds its parent tile _sdx/_sdy by name (src="HSF_<parent>"); Compass registers several compasses (_mk |A|B), MarkerTick fills the first shown; CompassStrip allowed in addons. CONDOM: own CompassStrip (bottom centre / top for Visor, vanilla markers), skin Compass/Posture/HcNeeds/SneakGauge/Sneak/WeaponIcon/WeaponCnd/EnemyName hidden in PA, needs row (H2O FOOD SLEEP) in the left panel, Player Limb HUD _enabled 0 in PA (HideLimbHud, Var6), panel state numbers corrected for add-to-formula. User had Layout=Visor in the dev copy - kept there. Untested.
+- 2026-12-06 09:17 user: editor needs QoL (Show all piles up CONDOM full-screen layers). Picked: group the list, show per group, skip full-screen layers. Editor (main.cpp, DLL f9bac659fc4178ea, built in the cloud with setup_toolchain.sh): widget list folds per file (skin / each addon) with counts + a find box; "Show all of: everything / the skin / addon X / the selected widget (with parents and children)" pushes every widget _pv. Frame.gek: _pv trait (Preview=0 bakes 0) multiplied into Show all. CONDOM: Preview=0 on 32 full-screen / boot / flash widgets. Skin Guide: IfMod/UnlessMod, IfSetting, Preview. Untested.
+- 2026-12-06 09:53 user: "need to display only one addon or the hud" - the scope only limited Show all, widgets shown by their own conditions stayed. Now _pv gates the whole widget while the editor is open (x (1 - SysIsEditing x (1 - _pv))); the scope drop-down works with Show all off too (then Preview=0 widgets follow their own conditions). DLL f5ecb9432123d3aa.
+- 2026-12-06 10:01 user: hidden widgets could still be hovered / grabbed on the HUD (old issue). EditTick: the hover pick skips tiles with visible 0.
+- 2026-12-06 10:14 user: "unmovable after first move, and the save did not get saved". Cause: the editor listed every ini section with Widget=, the HUD gives slots only to built ones - IfMod / UnlessMod / IfSetting skips shifted every later index (CONDOM: 8 visor corners skipped with Helmet Overlay, now the layout sections too). A drag picked slot n, the editor saved section n of its own list (another widget) and the live push rewrote HSFEd/_w names. Fix: editor BuildList orders the list by HSFEd/_w slots and leaves unbuilt sections out (DLL 11d38dc0e62ba2aa). The misdirected saves in the CONDOM dev ini reverted (copy in the bak). Likely also the cause of the old CdmBoot1 "mis-drag".
+- 2026-12-06 10:24 user: boxes with no enemy around (Visor screenshot, one at 1 m). GetEnemyHealthTarget keeps the last target long after; it was taken as "the one under the crosshair" and so never dropped as non-hostile. Now only while HUDMainMenu/EnemyHealth/meter/visible (as EnemyB.gek).
+- 2026-12-06 10:26 user: Helmet Overlay cracks still on in PA. Its plugin works the visor out when headgear goes on - the global switch does not clear cracks already drawn. Tick: in PA (VisorCracks=Condom) HelmetOverlay/Helmet|Glasses|Other/_Visor kept 0.
+- 2026-12-06 10:30 user picked bar style 3 (slanted chevrons) + style 5 (hazard hatch) for LOAD overload. HP/AP bars (panels 12 pips 8x10, Visor 38 pips 18x12, Visor AP reversed + mirrored) = Pips with chev_r/chev_l.dds over a dim track Pips (Value=1, HUD,40); HP low red. CdmLoadHatch / CdmVLoadHatch: marching red stripes (hatch_#.dds 4 frames, Frame=Flicker) while LoadRatio > 1. tools/condom/make_tex4.py. The user editor moves (panel labels, Visor tag/rad/labels/ammo) merged into the repo ini. Untested.
+- 2026-12-06 10:41 user forwarded a Pip-Boy-style frame idea (thin 1-2 px lines 40-60% alpha in the theme colour, title breaking the top line, a line under the numbers, open corners or closed; 1 px red box + [ ] round the overload stripes). Done with pictures (1 widget per panel): frame_l/frame_r open/closed.dds over the panels ([Condom] Frame=Open default), CdmHead / CdmRHead centred at 150 in the gap; loadbox(v).dds round the stripes. IfSetting takes several conditions with & (IfSet.gek). Glow left out. User moves (CdmDt, CdmVTag) merged. Untested.
+- 2026-12-06 10:54 user cracks: getcrack/1..3.jpeg (white on black, 2752x1536, top-right / bottom-left / top-left + bottom-right). tools/condom/make_cracks.py -> crack_l1..3.dds (brightness = alpha, 2048x1144 DXT5); CdmCrack / CdmCrack2 / CdmCrack3 stacked at HelmetCndRatio < 0.75 / 0.5 / 0.25 (Boot hides all three for VisorCracks=HelmetOverlay). Count check: Panels layout without Helmet Overlay = 89 CONDOM + 78 EFT + 1 SACK = 168 > 160 -> widget slots raised to 256 (Loader/Addon/Frame, Fade160..255, editor kMaxWidgets). Untested.
+- 2026-12-06 11:04 user: add the glow. *_glow.dds (blurred frame / box masks, 16 px / 12 px padding) under the lines: CdmGlowOpen/Closed, CdmGlowROpen/Closed (theme colour, alpha 60), CdmLoadGlow / CdmVLoadGlow (red, alpha 80). [Condom] Glow=1. User CdmVServo Y -105.25 merged. Untested.
+- 2026-12-06 11:15 user: glow looks good, do it for the rest (picked bars, Visor header lines, target boxes, corner brackets); in PA hide B42 Inspect text too - only limb figure and helmet cracks overlays. Glow: Pips glow under HP/AP (chev_*_glow.dds, pip/0.57, negative Gap keeps the pitch, tracks to depth 3), line_glow under CdmVLine L/R, bracket_*_glow under the corner L brackets, Brackets widget GlowTL..BR + GlowScale + GlowColor (a glow image under each living corner, centred, aim-scaled). HideModHud=1: every HSFFgn slot _hd=1 in PA (Var7 held), back to the skin [Foreign.*] Hide= after. tools/condom/make_tex6.py. Untested.
+- 2026-12-06 11:25 user: "faction color should affect all pa hud?" - many widgets were plain HUD (bars, conditional colours "A if COND else HUD" cannot take a "by" blend, compass). Core: colour word Tint / Tint,alpha = channels TintR/G/B (Color.gek, live like HUD, also inside if/else). CONDOM: Tick writes Tint = palette PaBos / PaEnclave / PaNcr by faction (Outcast red) or the HUD colour; every colour key HUD / the Var0 blend -> Tint (99 lines; warnings stay @Danger). User moves (Body/Helm bars, HelmN) merged. Untested.
+- 2026-12-06 11:39 user: with the faction colour, show limb HP by fill, not colour. tools/condom/make_limb_fill.py: limb_<part>_0..10.dds - each part fills from the bottom of its own box to n/10, the rest at 28% alpha; CdmLimb* Frames=11 Frame=Limb<part> * 10, Color=@Danger if Limb<part> < 0.01 else Tint. Untested.
+- 2026-12-06 Icon Fill= : live fill by UI clipping (dim Base + FC clip box with the full picture). CONDOM limbs use it, FillBox per part from the alpha bbox. Untested.
+- 2026-12-06 Fill fix: FC needs <clipwindow>1</clipwindow> (clips alone did nothing - user: box height 103.6 right, picture unclipped). Crippled limb blinks (Enclave Tint is red).
+- 2026-12-06 logo_5: real US Army mark replaced by Fallout's fictional Department of the Army seal (user's black line art on white, inverted to white alpha). Nexus: no real military insignia left in the boot emblems; credit Bethesda (FO4/FO76 design).
+- 2026-12-06 Palette: Enclave cold blue, Outcasts red in their own slot 4 (PaOutcast, default 235,50,40 when missing). Default Theme=Faction (user).
 - 22:46 user: S.A.C.K. 1.0.1 uploaded to Nexus. Dev mods FORESKIN + EFT synced to the 1.3.1 release files (22:43), game runs fine.
 - 2026-12-06 20:17 IN GAME (user): S.A.C.K. 1.0.2 mouse buttons hidden in mouse mode (DisableKey 256/257) - clicks on items work, no shot, left / right buttons back after mouse mode.
 

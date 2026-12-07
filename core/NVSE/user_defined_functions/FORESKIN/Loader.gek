@@ -6,6 +6,7 @@ Begin Function {}
 	Array_Var aHSFEntry
 	Ref rHSFWidgetFn
 	Ref rHSFTickFn
+	Ref rHSFIfFn
 	String_Var sHSFSkin
 	String_Var sHSFFile
 	String_Var sHSFName
@@ -58,6 +59,9 @@ Begin Function {}
 		Return
 	EndIf
 	Let fHSFScale := 960 / fHSFBase
+	; SkinScale (1.4.0): the skin's scale, for addons that read the pixel channels (EnemyScreenX / Y, TgtScreenX / Y ...):
+	; those are pixels of the skin's BaseHeight, so an addon writes X=EnemyScreenX * SkinScale * <its BaseHeight> / 960
+	SetUIFloat "HUDMainMenu/_HSF+SkinScale" fHSFScale
 
 	; the skin root; _t0.._t63 = the Text widgets with a {Channel} whose strings TextTick keeps up to date (a plain text
 	; takes no slot: nothing in it changes)
@@ -73,7 +77,7 @@ Begin Function {}
 	InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFType
 	sHSFType = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>"
 	Let iHSFLen := 0
-	While iHSFLen < 96
+	While iHSFLen < 256
 		sHSFType += Sv_Construct "<_h%g>.</_h%g><_d%g>.</_d%g><_g%g>.</_g%g>" iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen
 		Let iHSFLen += 1
 	Loop
@@ -94,7 +98,7 @@ Begin Function {}
 	; addons (Addons.gek): _al the addons that were loaded, in order ("|,A,B") - the editor reads it
 	sHSFType += Sv_Construct "<_al>.</_al>"
 	Let iHSFLen := 0
-	While iHSFLen < 96
+	While iHSFLen < 256
 		sHSFType += Sv_Construct "<_w%g>.</_w%g>" iHSFLen iHSFLen
 		Let iHSFLen += 1
 	Loop
@@ -126,6 +130,34 @@ Begin Function {}
 			Let sHSFName := aHSFEntry["value"]
 			Let sHSFType := GetINIString (sHSFName + ":Widget") (sHSFFile)
 			Let iHSFLen := Sv_Length sHSFType
+			; IfMod= / UnlessMod= (1.4.0): built only when that plugin is loaded / is not (e.g. a visor frame that makes
+			; way for Helmet Overlay: UnlessMod=Helmet Overlay.esm)
+			If iHSFLen > 0
+				Let sHSFPre := GetINIString (sHSFName + ":UnlessMod") (sHSFFile)
+				If Eval (Sv_Length sHSFPre) > 0
+					If Eval IsModLoaded (sHSFPre)
+						Let iHSFLen := 0
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] not built - UnlessMod=%z is loaded" sHSFName sHSFPre
+					EndIf
+				EndIf
+				Let sHSFPre := GetINIString (sHSFName + ":IfMod") (sHSFFile)
+				If Eval (Sv_Length sHSFPre) > 0
+					If Eval (IsModLoaded (sHSFPre)) == 0
+						Let iHSFLen := 0
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] not built - IfMod=%z is not loaded" sHSFName sHSFPre
+					EndIf
+				EndIf
+				; IfSetting= (1.4.0): only when a key of this file has one of the values (IfSet.gek)
+				Let iHSFOk := 1
+				Let rHSFIfFn := CompileScript "FORESKIN\IfSet.gek"
+				If Eval IsFormValid rHSFIfFn
+					Let iHSFOk := Call rHSFIfFn sHSFFile sHSFName
+				EndIf
+				If iHSFOk == 0
+					Let iHSFLen := 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] not built - IfSetting does not match" sHSFName
+				EndIf
+			EndIf
 			If iHSFLen > 0
 				Let iHSFOff := 0
 				Let sHSFPre := GetINIString (sHSFName + ":Enabled") (sHSFFile)
@@ -141,13 +173,13 @@ Begin Function {}
 				EndIf
 				Let iHSFFk := 0 - 1
 				Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
-				If iHSFLen < 96
+				If iHSFLen < 256
 					Let iHSFFk := iHSFLen
 					SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFLen) (sHSFPre + sHSFName)
 					Let iHSFLen += 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFLen
 				Else
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 96 widgets in the skin - the editor cannot drag this one and it cannot fade" sHSFName
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets in the skin - the editor cannot drag this one and it cannot fade" sHSFName
 				EndIf
 				; fade channel of this widget (_HSF+Fade<index>) and those of its parents: Color.gek multiplies every
 				; alpha by them, FadeTick moves them between 0 and 1.
@@ -182,6 +214,8 @@ Begin Function {}
 					rHSFWidgetFn = CompileScript "FORESKIN\Text.gek"
 				ElseIf Eval sHSFType == "Icon"
 					rHSFWidgetFn = CompileScript "FORESKIN\Icon.gek"
+				ElseIf Eval sHSFType == "Brackets"
+					rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
 				ElseIf Eval sHSFType == "CompassStrip"
 					rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
 				Else
@@ -207,6 +241,28 @@ Begin Function {}
 	EndIf
 	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
 
+	; state layouts (1.4.0): forget the states read before (a second run after a load), then the skin's
+	; [<Widget>@<State>] sections; every addon adds its own after its widgets (Addon.gek). StateReg.gek, StateTick.gek
+	Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n"
+	If iHSFLen > 0
+		Let iHSFOk := 0
+		While iHSFOk < iHSFLen
+			Let iHSFKeep := 1
+			While iHSFKeep < 6
+				SetUIFloat ("HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFOk + "/_h" + $iHSFKeep) 0
+				Let iHSFKeep += 1
+			Loop
+			Let iHSFOk += 1
+		Loop
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_dirty" 1
+	EndIf
+	rHSFWidgetFn = CompileScript "FORESKIN\StateReg.gek"
+	If Eval IsFormValid rHSFWidgetFn
+		Call rHSFWidgetFn sHSFFile fHSFScale
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StateReg.gek did not compile - no state layouts (see nvse.log)"
+	EndIf
+
 	; addons: the widgets of every Data\Config\FORESKIN\Addons\<name>\addon.ini, on top of the skin's (Addons.gek)
 	rHSFWidgetFn = CompileScript "FORESKIN\Addons.gek"
 	If Eval IsFormValid rHSFWidgetFn
@@ -216,6 +272,22 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Addons.gek did not compile - no addons"
 	EndIf
 
+	EndIf
+
+	; state layouts: every frame, whether PowerArmor / Aim / Combat / Sneak / Weapon changed (StateTick.gek)
+	rHSFTickFn = CompileScript "FORESKIN\StateTick.gek"
+	Let fHSFT1 := GetINIFloat "Debug:NoState" "FORESKIN/FORESKIN"
+	If Eval IsFormValid rHSFTickFn
+		If fHSFT1 == 1
+			SetGameMainLoopCallback rHSFTickFn 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "state layouts OFF (Debug NoState)"
+		Else
+			SetGameMainLoopCallback rHSFTickFn 1 1 1
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "state layouts: %g widget(s) move with a state" fHSFT1
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StateTick.gek did not compile - state layouts do nothing"
 	EndIf
 
 	Let fHSFT1 := GetINIFloat "General:PeekKey" "FORESKIN/FORESKIN"

@@ -1,0 +1,160 @@
+Begin Function {}
+
+	; State layouts (1.4.0, see StateReg.gek): every frame, the states that are on now (PowerArmor, Aim, Combat,
+	; Sneak, Weapon). Only when they change (or a new state section was read) every moved widget is looked at: its
+	; state = the first of that order it has a section for; it takes that state's anchor / pivot (or keeps its own)
+	; and _sx / _sy (Frame.gek adds them to x / y): the state's X / Y minus the widget's own plain X / Y, or added to a
+	; formula X / Y; _so 0 when that state hides it (Hide=1). Back in no state: its own anchor / pivot again, _sx / _sy 0,
+	; _so 1.
+	; While the editor is open every widget is in its normal place, so dragging saves the normal X / Y.
+	Float fHSFPa
+	Float fHSFAim
+	Float fHSFCmb
+	Float fHSFSnk
+	Float fHSFWpn
+	Float fHSFM
+	Float fHSFV
+	Float fHSFL
+	Int iHSFN
+	Int iHSFI
+	Int iHSFK
+	Int iHSFCur
+	Int iHSFJ
+	String_Var sHSFS
+	String_Var sHSFW
+
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n"
+	If iHSFN < 1
+		Return
+	EndIf
+	Let fHSFPa := GetUIFloat "HUDMainMenu/_HSF+StIsInPowerArmor"
+	Let fHSFAim := GetUIFloat "HUDMainMenu/_HSF+StIsAiming"
+	Let fHSFCmb := GetUIFloat "HUDMainMenu/_HSF+StInCombat"
+	Let fHSFSnk := GetUIFloat "HUDMainMenu/_HSF+StIsSneaking"
+	Let fHSFWpn := GetUIFloat "HUDMainMenu/_HSF+WpnIsOut"
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFV == 1
+		Let fHSFPa := 0
+		Let fHSFAim := 0
+		Let fHSFCmb := 0
+		Let fHSFSnk := 0
+		Let fHSFWpn := 0
+	EndIf
+	Let fHSFM := fHSFPa + fHSFAim * 2 + fHSFCmb * 4 + fHSFSnk * 8 + fHSFWpn * 16
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_m"
+	Let fHSFL := GetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_dirty"
+	If fHSFV == fHSFM && fHSFL == 0
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_m" fHSFM
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_dirty" 0
+
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFS := "HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFI + "/_"
+		; its state now: the first of PowerArmor, Aim, Combat, Sneak, Weapon that is on and that it has
+		Let iHSFK := 0
+		If fHSFPa == 1
+			If Eval (GetUIFloat (sHSFS + "h1")) == 1
+				Let iHSFK := 1
+			EndIf
+		EndIf
+		If iHSFK == 0 && fHSFAim == 1
+			If Eval (GetUIFloat (sHSFS + "h2")) == 1
+				Let iHSFK := 2
+			EndIf
+		EndIf
+		If iHSFK == 0 && fHSFCmb == 1
+			If Eval (GetUIFloat (sHSFS + "h3")) == 1
+				Let iHSFK := 3
+			EndIf
+		EndIf
+		If iHSFK == 0 && fHSFSnk == 1
+			If Eval (GetUIFloat (sHSFS + "h4")) == 1
+				Let iHSFK := 4
+			EndIf
+		EndIf
+		If iHSFK == 0 && fHSFWpn == 1
+			If Eval (GetUIFloat (sHSFS + "h5")) == 1
+				Let iHSFK := 5
+			EndIf
+		EndIf
+		Let iHSFCur := GetUIFloat (sHSFS + "k")
+		If iHSFK != iHSFCur
+			Let sHSFW := GetUIString (sHSFS + "w")
+			Let sHSFW := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFW[1:-1] + "/_"
+			If iHSFCur == 0
+				; leaving its normal place: keep its own anchor / pivot (the editor may have changed them)
+				Let fHSFV := GetUIFloat (sHSFW + "ax")
+				SetUIFloat (sHSFS + "bax") fHSFV
+				Let fHSFV := GetUIFloat (sHSFW + "ay")
+				SetUIFloat (sHSFS + "bay") fHSFV
+				Let fHSFV := GetUIFloat (sHSFW + "px")
+				SetUIFloat (sHSFS + "bpx") fHSFV
+				Let fHSFV := GetUIFloat (sHSFW + "py")
+				SetUIFloat (sHSFS + "bpy") fHSFV
+			EndIf
+			If iHSFK == 0
+				Let fHSFV := GetUIFloat (sHSFS + "bax")
+				SetUIFloat (sHSFW + "ax") fHSFV
+				Let fHSFV := GetUIFloat (sHSFS + "bay")
+				SetUIFloat (sHSFW + "ay") fHSFV
+				Let fHSFV := GetUIFloat (sHSFS + "bpx")
+				SetUIFloat (sHSFW + "px") fHSFV
+				Let fHSFV := GetUIFloat (sHSFS + "bpy")
+				SetUIFloat (sHSFW + "py") fHSFV
+				SetUIFloat (sHSFW + "sx") 0
+				SetUIFloat (sHSFW + "sy") 0
+				SetUIFloat (sHSFW + "so") 1
+			Else
+				Let iHSFJ := iHSFK
+				Let fHSFV := GetUIFloat (sHSFS + "a" + $iHSFJ + "x")
+				If fHSFV < 0
+					Let fHSFV := GetUIFloat (sHSFS + "bax")
+				EndIf
+				SetUIFloat (sHSFW + "ax") fHSFV
+				Let fHSFV := GetUIFloat (sHSFS + "a" + $iHSFJ + "y")
+				If fHSFV < 0
+					Let fHSFV := GetUIFloat (sHSFS + "bay")
+				EndIf
+				SetUIFloat (sHSFW + "ay") fHSFV
+				Let fHSFV := GetUIFloat (sHSFS + "p" + $iHSFJ + "x")
+				If fHSFV < 0
+					Let fHSFV := GetUIFloat (sHSFS + "bpx")
+				EndIf
+				SetUIFloat (sHSFW + "px") fHSFV
+				Let fHSFV := GetUIFloat (sHSFS + "p" + $iHSFJ + "y")
+				If fHSFV < 0
+					Let fHSFV := GetUIFloat (sHSFS + "bpy")
+				EndIf
+				SetUIFloat (sHSFW + "py") fHSFV
+				; X: the state's X replaces a plain X (_ux, which includes the editor's nudges), or adds to a formula
+				Let fHSFV := 0
+				If Eval (GetUIFloat (sHSFS + "hx" + $iHSFJ)) == 1
+					Let fHSFV := GetUIFloat (sHSFS + "x" + $iHSFJ)
+					If Eval (GetUIFloat (sHSFW + "lx")) == 1
+						Let fHSFL := GetUIFloat (sHSFW + "ux")
+						Let fHSFV := fHSFV - fHSFL
+					EndIf
+				EndIf
+				SetUIFloat (sHSFW + "sx") fHSFV
+				Let fHSFV := 0
+				If Eval (GetUIFloat (sHSFS + "hy" + $iHSFJ)) == 1
+					Let fHSFV := GetUIFloat (sHSFS + "y" + $iHSFJ)
+					If Eval (GetUIFloat (sHSFW + "ly")) == 1
+						Let fHSFL := GetUIFloat (sHSFW + "uy")
+						Let fHSFV := fHSFV - fHSFL
+					EndIf
+				EndIf
+				SetUIFloat (sHSFW + "sy") fHSFV
+				Let fHSFV := GetUIFloat (sHSFS + "o" + $iHSFJ)
+				Let fHSFV := 1 - fHSFV
+				SetUIFloat (sHSFW + "so") fHSFV
+			EndIf
+			SetUIFloat (sHSFS + "k") iHSFK
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFS, sHSFW
+
+End

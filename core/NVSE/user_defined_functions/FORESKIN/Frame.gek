@@ -39,6 +39,7 @@ Int iHSFHop
 Int iHSFCut
 Float fHSFHold
 Float fHSFT1
+Float fHSFPv
 Int iHSFScript
 Int iHSFReg
 Int iHSFRegAt
@@ -143,6 +144,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 	EndIf
 
+	; state layouts (1.4.0): _sx / _sy move the widget while one of its [<name>@<State>] sections is on - StateTick.gek
+	; sets them (0 in its normal place); _so (1) is 0 while that state hides it (Hide=1), multiplied into _vw so it fades
+	; like any hide and its children (who follow its fade channel) go with it. Every widget has them, so an addon can
+	; move or hide a skin widget too.
+	If iHSFOk == 1
+		sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_sx%q/>"
+		sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_sy%q/>"
+	EndIf
+
 	; a widget about the thing under the crosshair (its ShowWhen names a Tgt channel) can sit elsewhere per prompt
 	; type: MoveX.<Type> / MoveY.<Type> (pixels, added to X / Y; a type without one stays at X / Y).
 	; Every type's move is a trait (_t<n>x / _t<n>y, HUD units); StockTick copies the shown type's into _tx / _ty,
@@ -241,7 +251,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Let iHSFReg := GetUIFloat (sHSFPPath + "/_di")
 				If iHSFReg < 0
 					Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-					If iHSFReg < 96
+					If iHSFReg < 256
 						SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFReg) ("|" + sHSFParent)
 						SetUIFloat (sHSFPPath + "/_di") iHSFReg
 						Let iHSFReg += 1
@@ -282,14 +292,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let iHSFRegAt := 0 - 1
 		If iHSFScript == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn"
-			If iHSFReg < 96
+			If iHSFReg < 256
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_h" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFRegAt := iHSFReg
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn" iHSFReg
 			Else
 				Let iHSFScript := 0
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 96 widgets use HideDelay - this one hides at once" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets use HideDelay - this one hides at once" sHSFName
 			EndIf
 		EndIf
 		Let fHSFHold := fHSFHold * 1000
@@ -316,12 +326,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 		If iHSFCand == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn"
-			If iHSFReg < 96
+			If iHSFReg < 256
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_g" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn" iHSFReg
 			Else
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 96 widgets use ShowOn Changes - this one does not show when it changes" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets use ShowOn Changes - this one does not show when it changes" sHSFName
 			EndIf
 		EndIf
 
@@ -345,19 +355,26 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let iHSFFadeAt := 0 - 1
 		If iHSFFz == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-			If iHSFReg < 96
+			If iHSFReg < 256
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFFadeAt := iHSFReg
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn" iHSFReg
 			Else
 				Let iHSFFz := 0
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 96 widgets fade - this one shows and hides at once" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets fade - this one shows and hides at once" sHSFName
 			EndIf
 		EndIf
 
+		; Preview=0 (1.4.0): left out of "show every widget while editing" (full-screen layers, boot screens). _pv 0 hides
+		; the widget while the editor is open; the editor sets it to show one group only (the skin, an addon, a widget)
+		Let fHSFPv := 1
+		Let sHSFNum := GetINIString (sHSFName + ":Preview") (sHSFFile)
+		If Eval sHSFNum == "0"
+			Let fHSFPv := 0
+		EndIf
 		sHSFOut = Sv_Construct "<rect name=%qHSF_%z%q><locus>1</locus><width>%g</width><height>%g</height><depth>%g</depth>" sHSFName fHSFW fHSFH fHSFDepth
-		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly><_edx>0</_edx><_edy>0</_edy>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy
+		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly><_edx>0</_edx><_edy>0</_edy><_sx>0</_sx><_sy>0</_sy><_so>1</_so><_pv>%g</_pv>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy fHSFPv
 		sHSFOut += Sv_Construct "<_hb>%g</_hb><_bx>%g</_bx><_by>%g</_by><_bw>%g</_bw><_bh>%g</_bh>" iHSFHasParent fHSFBx fHSFBy fHSFBw fHSFBh
 		If iHSFTw == 1
 			; (Sv_Split, not Ar_List: Ar_List takes 20 values at most; the type list is DxPrompt.gek's)
@@ -420,11 +437,20 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty" 1
 		EndIf
 		If iHSFHasParent == 1
-			sHSFOut += Sv_Construct "<x><copy src=%qme()%q trait=%q_bw%q/><mul src=%qme()%q trait=%q_ax%q/><add src=%qme()%q trait=%q_bx%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXPart
-			sHSFOut += Sv_Construct "<y><copy src=%qme()%q trait=%q_bh%q/><mul src=%qme()%q trait=%q_ay%q/><add src=%qme()%q trait=%q_by%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
+			; (1.4.0) + the parent's _sdx / _sdy: how far a state layout moved it since it was built - children go with it
+			sHSFOut += Sv_Construct "<x><copy src=%qme()%q trait=%q_bw%q/><mul src=%qme()%q trait=%q_ax%q/><add src=%qme()%q trait=%q_bx%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qHSF_%z%q trait=%q_sdx%q/></x>" sHSFXPart sHSFParent
+			sHSFOut += Sv_Construct "<y><copy src=%qme()%q trait=%q_bh%q/><mul src=%qme()%q trait=%q_ay%q/><add src=%qme()%q trait=%q_by%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qHSF_%z%q trait=%q_sdy%q/></y>" sHSFYPart sHSFParent
 		Else
 			sHSFOut += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXPart
 			sHSFOut += Sv_Construct "<y><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
+			; _sdx / _sdy (1.4.0): the move a state layout makes (its anchor, pivot and _sx / _sy against the ones it was
+			; built with) - its children add it, so a moved parent takes them along
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+			Let fHSFT1 := fHSFT1 * fHSFAx - fHSFW * fHSFPx
+			sHSFOut += Sv_Construct "<_sdx><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/><sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qme()%q trait=%q_sx%q/><sub>%g</sub></_sdx>" fHSFT1
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sv"
+			Let fHSFT1 := fHSFT1 * fHSFAy - fHSFH * fHSFPy
+			sHSFOut += Sv_Construct "<_sdy><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/><sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qme()%q trait=%q_sy%q/><sub>%g</sub></_sdy>" fHSFT1
 		EndIf
 		Let sHSFOut += sHSFTraits
 		sHSFOut += Sv_Construct "<_hd>%g</_hd><_ht>0</_ht><_ve>1</_ve><_hp>|%z</_hp><_xc>%g</_xc><_ri>%g</_ri>" fHSFHold sHSFParent iHSFScript iHSFRegAt
@@ -448,9 +474,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		; (DxTarget.gek, per prompt type), so they do not all pile up at the prompt
 		Let sHSFNum := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
 		If Eval (Sv_Find "Tgt" sHSFNum) > -1
-			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_vc%q/></max></_vw>"
+			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/><mul src=%qme()%q trait=%q_vc%q/></max><mul src=%qme()%q trait=%q_so%q/><mul><copy>1</copy><sub><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy>1</copy><sub src=%qme()%q trait=%q_pv%q/></mul></sub></mul></_vw>"
 		Else
-			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/></max></_vw>"
+			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/></max><mul src=%qme()%q trait=%q_so%q/><mul><copy>1</copy><sub><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy>1</copy><sub src=%qme()%q trait=%q_pv%q/></mul></sub></mul></_vw>"
 		EndIf
 		If iHSFFk >= 0
 			sHSFOut += Sv_Construct "<visible><copy src=%qme()%q trait=%q_vw%q/><max><copy src=%qio()%q trait=%q_HSF+Fade%g%q/><gt>0</gt><mul src=%qme()%q trait=%q_fz%q/></max></visible>" iHSFFk

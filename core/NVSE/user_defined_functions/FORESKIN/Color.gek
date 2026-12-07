@@ -110,14 +110,19 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 		Let iHSFG2 := 0
 		Let iHSFN := Ar_Size aHSFOne
 		Let iHSFM := Ar_Size aHSFTwo
+		; Tint or Tint,alpha (1.4.0): the colour an addon writes to the Tint channels (TintR / G / B) - e.g. a theme
 		If iHSFN > 0
 			If Eval (aHSFOne[0]) == "HUD"
 				Let iHSFG1 := 1
+			ElseIf Eval (aHSFOne[0]) == "Tint"
+				Let iHSFG1 := 2
 			EndIf
 		EndIf
 		If iHSFM > 0
 			If Eval (aHSFTwo[0]) == "HUD"
 				Let iHSFG2 := 1
+			ElseIf Eval (aHSFTwo[0]) == "Tint"
+				Let iHSFG2 := 2
 			EndIf
 		EndIf
 		If iHSFN < 1 || iHSFM < 1
@@ -162,14 +167,14 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 			ElseIf iHSFK == 3
 				Let sHSFComp := "a"
 			EndIf
-			If iHSFG1 == 1
+			If iHSFG1 >= 1
 				If iHSFK == 3 && iHSFN > 1
 					Let fHSFOneV := ToNumber (aHSFOne[1])
 				EndIf
 			ElseIf iHSFK < iHSFN
 				Let fHSFOneV := ToNumber (aHSFOne[iHSFK])
 			EndIf
-			If iHSFG2 == 1
+			If iHSFG2 >= 1
 				If iHSFK == 3 && iHSFM > 1
 					Let fHSFTwoV := ToNumber (aHSFTwo[1])
 				EndIf
@@ -179,10 +184,14 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 			sHSFV1 = Sv_Construct "%g" fHSFOneV
 			If iHSFG1 == 1 && iHSFK < 3
 				sHSFV1 = Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
+			ElseIf iHSFG1 == 2 && iHSFK < 3
+				sHSFV1 = Sv_Construct "<copy src=%qio()%q trait=%q_HSF+Tint%z%q/>" (sHSFChan[8:-1])
 			EndIf
 			sHSFV2 = Sv_Construct "%g" fHSFTwoV
 			If iHSFG2 == 1 && iHSFK < 3
 				sHSFV2 = Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
+			ElseIf iHSFG2 == 2 && iHSFK < 3
+				sHSFV2 = Sv_Construct "<copy src=%qio()%q trait=%q_HSF+Tint%z%q/>" (sHSFChan[8:-1])
 			EndIf
 			sHSFOne = Sv_Construct "%z<neq>0</neq><mul><copy src=%qme()%q trait=%q_%z1%z%q/><sub src=%qme()%q trait=%q_%z2%z%q/></mul><add src=%qme()%q trait=%q_%z2%z%q/>" sHSFCond sHSFSlot sHSFComp sHSFSlot sHSFComp sHSFSlot sHSFComp
 			If iHSFK == 3

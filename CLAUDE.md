@@ -84,7 +84,10 @@ Version string: `HSF_EDITOR_VERSION` in `editor/src/main.cpp`; `Boot.gek` prints
 ships `Skin=Vanilla`, no probe or test files in `core/`.
 
 ## Script (.gek, NVSE UDF) rules learned the hard way
-- `Sv_Destruct` takes at most 9 names. Avoid `|| Eval`. No negative literals as arguments: write `(0 - n)`.
+- `Sv_Destruct` takes at most 9 names. Avoid `|| Eval`. No negative literals as arguments, nor in a plain
+  `If x > -1` ("Failed to precompile", C.O.N.D.O.M. Post.gek): write `(0 - n)` or `>= 0`.
+- No bit operators `&` `|` in a UDF file (`(i & 1) == 0`, `i | 1`): "Failed to precompile" (C.O.N.D.O.M. Tick.gek,
+  2026-12-06). Use a counter or separate flags.
 - A UDF with parameters: every parameter needs its own declaration (`Int a`, `String_Var b`), and those (and the other
   locals) go ABOVE `Begin Function { a, b }`. Missing or below it, xNVSE says "Could not parse user function parameter
   list". `Begin Function {}` may declare locals inside.
@@ -94,7 +97,7 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   compile, and CompileScript says nothing in nvse.log. Generated scripts use an HG prefix (fHGF, sHGO).
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
-  "Failed to precompile").
+  "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06).
 - Never let a `While` run zero times in a widget script (called from the Loader's `ForEach`): the Loader then built
   the same widget again and again (18 compasses). Wrap such a loop in `If count > 0`.
 - String slices `s[a:b]` are inclusive. `GetTimePlayed 0` returns **milliseconds**.

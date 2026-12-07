@@ -25,6 +25,15 @@ String_Var sHSFPre
 String_Var sHSFPost
 String_Var sHSFLay
 String_Var sHSFNm
+String_Var sHSFFill
+String_Var sHSFBase
+Int iHSFFill
+Int iHSFDir
+Int iHSFP
+Float fHSFA
+Float fHSFB
+Float fHSFDim
+Float fHSFSpan
 
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
@@ -140,6 +149,66 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
+	; Fill= : the picture fills up live with a formula 0 .. 1 (Fill=LimbHead). Drawn by the game with clipping (FC is a clipwindow, as the compass) - a dim copy
+	; (FillDim= percent of the alpha, default 28, 0 = none) under a full copy inside a clip box that grows with the value.
+	; FillBox=top,bottom : where the drawing sits in the picture, as parts of its height (default 0,1) so the level matches the
+	; drawing and not the empty margin. FillFrom=Bottom (default), Top or Left (FillBox is then left,right). Tiles Base and FC/Image.
+	Let iHSFFill := 0
+	If iHSFOk == 1
+		Let sHSFText := GetINIString (sHSFName + ":Fill") (sHSFFile)
+		If Eval (Sv_Length sHSFText) > 0
+			If iHSFFrames > 1
+				Let iHSFOk := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Fill= and Frames= cannot be used together" sHSFName
+			Else
+				rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+				Let sHSFFill := Call rHSFExprFn sHSFText 1
+				If Eval (Sv_Length sHSFFill) < 1
+					Let iHSFOk := 0
+					PrintC "[FORESKIN] [%z] Fill=[%z] cannot be read" sHSFName sHSFText
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Fill=[%z] cannot be read" sHSFName sHSFText
+				Else
+					Let iHSFFill := 1
+					Let sHSFFill := sHSFFill + "<max>0</max><min>1</min>"
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If iHSFFill == 1
+		Let fHSFA := 0
+		Let fHSFB := 1
+		Let sHSFText := GetINIString (sHSFName + ":FillBox") (sHSFFile)
+		If Eval (Sv_Length sHSFText) > 0
+			Let aHSFParts := Sv_Split (sHSFText) ","
+			If Eval (Ar_Size aHSFParts) == 2
+				Let fHSFA := ToNumber (aHSFParts[0])
+				Let fHSFB := ToNumber (aHSFParts[1])
+			EndIf
+			If fHSFA < 0 || fHSFB > 1 || fHSFA >= fHSFB
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] FillBox must be top,bottom between 0 and 1, got [%z] - using 0,1" sHSFName sHSFText
+				Let fHSFA := 0
+				Let fHSFB := 1
+			EndIf
+		EndIf
+		Let fHSFDim := 28
+		Let sHSFText := GetINIString (sHSFName + ":FillDim") (sHSFFile)
+		If Eval (Sv_Length sHSFText) > 0
+			Let fHSFDim := ToNumber (sHSFText)
+		EndIf
+		Let fHSFDim := fHSFDim / 100
+		Let iHSFDir := 0
+		Let sHSFText := GetINIString (sHSFName + ":FillFrom") (sHSFFile)
+		If Eval (Sv_Length sHSFText) > 0
+			If Eval sHSFText == "Top"
+				Let iHSFDir := 1
+			ElseIf Eval sHSFText == "Left"
+				Let iHSFDir := 2
+			ElseIf Eval sHSFText != "Bottom"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] FillFrom must be Bottom, Top or Left, got [%z] - using Bottom" sHSFName sHSFText
+			EndIf
+		EndIf
+	EndIf
+
 	If iHSFOk == 1
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
 		Let iHSFLen := Sv_Length sHSFXml
@@ -169,7 +238,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; Atlas= : the texture is a piece of a game atlas (Interface\InterfaceShared.tai for most game HUD art)
 			Let sHSFText := GetINIString (sHSFName + ":Atlas") (sHSFFile)
 			Let iHSFLen := Sv_Length sHSFText
-			If iHSFSrc == 1 || iHSFFrames > 1
+			If iHSFSrc == 1 || iHSFFrames > 1 || iHSFFill == 1
 				Let iHSFLen := 0
 			EndIf
 			If iHSFLen > 0
@@ -207,6 +276,42 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					EndIf
 					Let iHSFI += 1
 				Loop
+			ElseIf iHSFFill == 1
+				; the colour again (sHSFText held Atlas=), then the dim base and the clip box with the full picture
+				Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+				If Eval (Sv_Length sHSFText) < 1
+					Let sHSFText := "255,255,255"
+				EndIf
+				If fHSFDim > 0
+					Let sHSFBase := Call rHSFLayerFn sHSFText sHSFFile "Base" sHSFTex 0 0 fHSFW fHSFH 1 0
+					Let iHSFP := Sv_Find "</alpha>" sHSFBase
+					If iHSFP > 0
+						Let sHSFBase := sHSFBase[0:(iHSFP - 1)] + (Sv_Construct "<mul>%g</mul>" fHSFDim) + sHSFBase[iHSFP:-1]
+					EndIf
+					Let sHSFXml := sHSFXml + sHSFBase
+				EndIf
+				Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 1
+				If iHSFDir == 2
+					Let fHSFSpan := (fHSFB - fHSFA) * fHSFW
+					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><clipwindow>1</clipwindow><depth>1</depth><x>0</x><y>0</y><height>%g</height><width>%z<mul>%g</mul><add>%g</add></width>" fHSFH sHSFFill fHSFSpan (fHSFA * fHSFW)
+				ElseIf iHSFDir == 1
+					Let fHSFSpan := (fHSFB - fHSFA) * fHSFH
+					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><clipwindow>1</clipwindow><depth>1</depth><x>0</x><y>0</y><width>%g</width><height>%z<mul>%g</mul><add>%g</add></height>" fHSFW sHSFFill fHSFSpan (fHSFA * fHSFH)
+				Else
+					; from the bottom: the box starts at the fill line, the picture inside is moved back up by the box's y
+					Let fHSFSpan := (fHSFB - fHSFA) * fHSFH
+					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><clipwindow>1</clipwindow><depth>1</depth><x>0</x><width>%g</width><y>%z<mul>%g</mul><add>%g</add></y>" fHSFW sHSFFill (0 - fHSFSpan) (fHSFB * fHSFH)
+					sHSFXml += Sv_Construct "<height>%z<mul>%g</mul><add>%g</add></height>" sHSFFill fHSFSpan (fHSFH - fHSFB * fHSFH)
+					Let iHSFP := Sv_Find "<y>0</y>" sHSFPiece
+					If iHSFP > 0
+						Let sHSFPiece := sHSFPiece[0:(iHSFP - 1)] + (Sv_Construct "<y><copy src=%qparent()%q trait=%qy%q/><mul>-1</mul></y>") + sHSFPiece[(iHSFP + 8):-1]
+					Else
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Fill: picture y not found, the fill will not line up" sHSFName
+					EndIf
+				EndIf
+				Let sHSFXml := sHSFXml + sHSFPiece + "</rect></rect>"
+				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 			Else
 				Let sHSFXml := sHSFXml + sHSFPiece + "</rect>"
 				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
@@ -214,6 +319,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			EndIf
 			If iHSFFrames > 1
 				Call rHSFRegFn sHSFName "F#" iHSFFrames "c" "12" "Color" "all" "255,255,255"
+			ElseIf iHSFFill == 1
+				Call rHSFRegFn sHSFName "FC/Image" 1 "c" "12" "Color" "all" "255,255,255"
+				If fHSFDim > 0
+					Call rHSFRegFn sHSFName "Base" 1 "c" "12" "Color" "all" "255,255,255"
+				EndIf
 			Else
 				Call rHSFRegFn sHSFName "Image" 1 "c" "12" "Color" "all" "255,255,255"
 			EndIf
@@ -228,5 +338,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFTex, sHSFXml, sHSFPiece
 	Sv_Destruct sHSFFx, sHSFPre, sHSFPost, sHSFLay, sHSFNm
+	Sv_Destruct sHSFFill, sHSFBase
 
 End

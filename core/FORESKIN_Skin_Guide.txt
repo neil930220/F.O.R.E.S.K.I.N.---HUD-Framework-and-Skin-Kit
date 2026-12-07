@@ -57,6 +57,9 @@ that uses it changes.
   HUD  /  HUD,130     the game's HUD colour (and an alpha). It follows the game's setting while you play,
                       also when a mod changes it (for example a Tale of Two Wastelands HUD colour switch
                       between the wastelands). Going from a plain colour to HUD needs a game restart.
+  Tint  /  Tint,130   (1.4.0) the colour in the channels TintR / TintG / TintB, which an addon or script writes
+                      (C.O.N.D.O.M.: its faction colour) - like HUD it changes live, and works inside
+                      A if COND else B, e.g.  @Danger if HPRatio < 0.25 else Tint
   A if COND else B    two colours and a condition, e.g.  @Danger if HPRatio < 0.3 else @Bone
   A > B               (Bar Fill only) a gradient from the empty end to the full end
   A > B > C by VALUE  a blend along a value (2 to 4 colours): VALUE 0 gives A, 1 the last colour, the others
@@ -66,7 +69,7 @@ that uses it changes.
 
 5. WIDGETS - KEYS EVERY WIDGET HAS
 ----------------------------------
-  Widget=     Bar, Pips, Text, Icon, Rect or CompassStrip
+  Widget=     Bar, Pips, Text, Icon, Rect, CompassStrip or Brackets
   Anchor=     the point of the screen (or of the parent) the widget is placed from: TopLeft, Top,
               TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight. Empty = top left.
   Pivot=      the point of the widget that sits on the anchor (same names). Empty = same as Anchor.
@@ -74,6 +77,12 @@ that uses it changes.
   Parent=     another widget: this one is placed inside it, moves with it and hides with it.
   Depth=      drawing order, higher is on top.
   Enabled=0   off (it and everything inside it).
+  IfMod= / UnlessMod=  (1.4.0) built only when that plugin is loaded / is not: UnlessMod=Helmet Overlay.esm
+  IfSetting=  (1.4.0) built only when a key of the same file has one of the values - for layouts or styles to pick
+              in your own ini: IfSetting=MyHud:Layout=Wide,Tall (section MyHud, key Layout); several that must
+              all hold: IfSetting=MyHud:Layout=Wide & MyHud:Frame=Open. Works on state sections too.
+  Preview=0   (1.4.0) left out of the editor's "show every widget" - full-screen layers, flashes, boot screens.
+              Pick it alone in the editor (Show all of: the selected widget) to see it.
 
 Text widgets have no box: X / Y is where the text starts - its left end, centre or right end, by Align.
 
@@ -139,6 +148,16 @@ Icon - a picture
     Texture=posture\body_#.dds
     Frames=9
     Frame=PostureAnim * 4
+  Fill= : the picture fills up with a formula 0 to 1, drawn live by the game (it clips a full copy to a box that
+  grows with the value). The unfilled part stays as a dim copy: FillDim= is its share of the alpha in percent
+  (default 28, 0 = nothing). FillBox=top,bottom says where the drawing sits in the picture, as parts of its height
+  (default 0,1), so 50 percent is half the drawing and not half the empty margin around it. FillFrom=Bottom
+  (default), Top or Left (FillBox is then left,right). Color= colours both copies. Not with Frames= or Atlas=.
+  Example (the C.O.N.D.O.M. limb figure - one part of a shared canvas, red when crippled):
+    Texture=limb_head.dds
+    Fill=LimbHead
+    FillBox=0.016,0.180
+    Color=@Danger if LimbHead < 0.01 else Tint
   A rolling clock: one flip-book per digit, Frames=30, Frame=ClkRollM2 (and ClkRollM1, ClkRollH2, ClkRollH1,
   ClkRoll12H1, ClkRoll12H2 - section 12). Each is a drum of N digits whose frame f shows it at f / (30 / N) digits:
   10 digits (0-9) = 3 frames a digit, minute tens 6 (0-5) = 5, 24 h hour tens 3 (0-2) = 10, 12 h hour tens 2
@@ -174,6 +193,23 @@ CompassStrip - a scrolling compass
     StripAtlas=Interface\InterfaceShared.tai
   is 1024 px for 360 degrees; Width=345 with Fov=121.29 shows it at the game's size.
 
+
+Brackets - a box round every marked enemy (1.4.0)
+  Up to 8 boxes at once, from the Mk channels (section 12): the enemies red on the compass and the one under the
+  crosshair; a corpse keeps its box. One widget however many boxes. Each box: four corner pictures round the body
+  (sized from the head and feet on the screen, wide for a corpse lying down), a health bar and the distance under it
+  (alive), a word over it (dead).
+  CornerTL=, CornerTR=, CornerBL=, CornerBR= (pictures, all four), CornerSize=WxH (24x24), Pad= (pixels added
+  round the body, 4), Count= (1 to 8), ShowDead= (seconds a corpse keeps its box, 30, 0 = none),
+  BarSize=WxH (empty = no bar), BarGap= (6), BarFill=, BarEmpty= (0,0,0,120),
+  TextSize= (letters, empty = no text), TextFont=, TextColor=, DeadText= (KIA), TextFor=Focus (the distance only
+  under the enemy under the crosshair and the nearest one; default All), DeadColor= (corpses' corners and word),
+  FarDist= (metres) + FarAlpha= (percent, 40): the living further away are dimmed and lose their distance,
+  DeadFade= (seconds a corpse's box fades out at the end of ShowDead, 3), AimScale= (corner size for the enemy
+  under the crosshair, 1 = same) + AimPad= (pixels its box grows). Size= only sets the handle the
+  editor drags (40x40) - put the widget at Anchor=TopLeft, X=0, Y=0.
+  A # in Color=, BarFill=, BarEmpty= and TextColor= is the box's number, so each box can go by its own enemy:
+    Color=@Danger if Mk#Age > 0 else HUD
 
 7. PICTURES
 -----------
@@ -357,6 +393,11 @@ State        StIsSneaking SneakAlert StInCombat StIsAiming StIsInPowerArmor
              SneakValue (the highest detection value an actor has of you, above 0 = seen)
              Posture (0 standing, 1 crouching, 2 prone - prone needs Enhanced Movement)
              PostureAnim (0 to 2, follows Posture in about a third of a second per step - for a flip-book)
+Marks        (1.4.0) up to 8 enemies, i = 0 to 7: Mk<i>On (1 alive on the screen, 2 dead on the screen, 0 none),
+             Mk<i>X Mk<i>Y (middle of its box, pixels like EnemyScreenX), Mk<i>W Mk<i>H (box size, pixels),
+             Mk<i>HP (0 to 1), Mk<i>Dist (metres), Mk<i>Age (seconds since it died, 0 alive), Mk<i>Aim (1 = under
+             the crosshair), MkCount (boxes on the screen), MkNear (the slot of the nearest living one, 99 = none). Text: Mk<i>Ds (the distance, "24m"). Widget=Brackets
+             draws them all; a slot keeps a corpse 60 s or until it is 150 m away.
 Enemy        EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance
              EnemyScreenX EnemyScreenY (pixels, the point above its head - for floating widgets; such a
              widget reads them itself, without Parent)
@@ -422,7 +463,7 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
-- A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame=, HideStock, BaseHeight, Atlas, PipTexture
+- A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame= / Fill= / FillBox=, HideStock, BaseHeight, Atlas, PipTexture
   and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
 
 
