@@ -26,6 +26,14 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
   colour), doors, places; distance numbers and their rows; interior / exterior; cell border; fast travel; markers that
   leave the compass go away. Not tested here: MarkerTextures=vanilla, DistanceSize=0 (Vanilla skin).
   Bench: wasteland 2.2-3.1 -> 0.38-0.41 ms a call, Megaton 1.03 -> 0.53 (compiled, no Alt). Looks in game: OK (user 20:57).
+- WP1 (9bbfa51 Verbose, 9216a84 DLL log rotation; deployed 2026-12-07, dev ini Verbose=0, Bench=0): UNTESTED - all
+  compiles; at a game start FORESKIN.log and FORESKIN_editor.log become *.prev.log (MO2: in overwrite\config\FORESKIN /
+  game folder; the editor log's 2nd line says "logs kept as *.prev.log: ... 1"); a second start leaves exactly one
+  .prev.log each; with Verbose=0 a session of play adds no "data:" / "sack:" / "prompt" / "edit: cursor" lines; with
+  Verbose=1 they come back. S.A.C.K. changes (Boot / Tick / Open / Scripted, on 1.0.2 here; dev has 1.0.3 + patch) ship
+  with the next S.A.C.K. version - port them onto chat/release-sack-1.0.3 then.
+  Changelog 1.4.0: "FORESKIN.log is started new at every game start (the last one kept as FORESKIN.prev.log); what
+  happens while playing is only logged with [Debug] Verbose=1; MarkerTick / Recent channels faster (perf round 2)".
 - S.A.C.K. Tick.gek changed (two timing lines, Bench only): ships with the next S.A.C.K. version.
 - User 2026-12-07: chat/perf2 goes on top of chat/condom (ships with 1.4.0). chat/condom 67cf08f merged into chat/perf2
   (merge commit; condom keeps going - merge it again when it moves on). Bench now picks up DxSuit / DxBody / DxView /
