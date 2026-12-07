@@ -450,6 +450,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	If iHSFMade == 1
 		rHSFFn = CompileScript "FORESKIN\Layout.gek"
 		Call rHSFFn sHSFFile sHSFName
+		; DxMarks reads the enemies' bones only while one of these tiles shows: _HSF+SysMkW0..3, SysMkWn (99 = more than 4)
+		Let iHSFK := GetUIFloat "HUDMainMenu/_HSF+SysMkWn"
+		If iHSFK >= 0 && iHSFK < 4
+			SetUIString ("HUDMainMenu/_HSF+SysMkW" + $iHSFK) (sHSFPath)
+			SetUIFloat "HUDMainMenu/_HSF+SysMkWn" (iHSFK + 1)
+		Else
+			SetUIFloat "HUDMainMenu/_HSF+SysMkWn" 99
+		EndIf
 	EndIf
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFXml, sHSFPath, sHSFT, sHSFTex0, sHSFTex1, sHSFTex2, sHSFTex3, sHSFCol

@@ -211,7 +211,8 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+StInCombat" fHSFCur
 	Set fHSFCur to GetPCUsingIronSights
 	SetUIFloat "HUDMainMenu/_HSF+StIsAiming" fHSFCur
-	; *Recent = seconds since the value last changed, 999 after a minute (like LocAge) and then not written again:
+	; *Recent = seconds since the value last changed, in steps of 0.1 s (10 new values a second instead of one a frame -
+	; in a fight they count all the time), 999 after a minute (like LocAge) and then not written again:
 	; VisXml.gek puts all four into the visibility of EVERY widget (Recent < ChangedFor), so each new value made the
 	; game recompute ~160 expressions per channel per frame (NOTES 2026-12-07 WP0 bench results). DataAlt.gek = before.
 	Set fHSFRatio to GetTimePlayed 1
@@ -225,6 +226,8 @@ Begin Function {}
 	Set fHSFCur to fHSFRatio - fHSFMax
 	If fHSFCur > 60
 		Set fHSFCur to 999
+	Else
+		Let fHSFCur := Floor (fHSFCur * 10) / 10
 	EndIf
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+HPRecent"
 	If fHSFCur != fHSFMax
@@ -240,6 +243,8 @@ Begin Function {}
 	Set fHSFCur to fHSFRatio - fHSFMax
 	If fHSFCur > 60
 		Set fHSFCur to 999
+	Else
+		Let fHSFCur := Floor (fHSFCur * 10) / 10
 	EndIf
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+APRecent"
 	If fHSFCur != fHSFMax
@@ -255,6 +260,8 @@ Begin Function {}
 	Set fHSFCur to fHSFRatio - fHSFMax
 	If fHSFCur > 60
 		Set fHSFCur to 999
+	Else
+		Let fHSFCur := Floor (fHSFCur * 10) / 10
 	EndIf
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+AmmoRecent"
 	If fHSFCur != fHSFMax
@@ -270,6 +277,8 @@ Begin Function {}
 	Set fHSFCur to fHSFRatio - fHSFMax
 	If fHSFCur > 60
 		Set fHSFCur to 999
+	Else
+		Let fHSFCur := Floor (fHSFCur * 10) / 10
 	EndIf
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+RadRecent"
 	If fHSFCur != fHSFMax
