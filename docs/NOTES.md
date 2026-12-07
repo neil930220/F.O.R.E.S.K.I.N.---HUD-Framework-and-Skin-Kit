@@ -2348,3 +2348,35 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   ExecuteScript taken out again (it would run such scripts twice).
 - 22:46 user: S.A.C.K. 1.0.1 uploaded to Nexus. Dev mods FORESKIN + EFT synced to the 1.3.1 release files (22:43), game runs fine.
 - 2026-12-06 20:17 IN GAME (user): S.A.C.K. 1.0.2 mouse buttons hidden in mouse mode (DisableKey 256/257) - clicks on items work, no shot, left / right buttons back after mouse mode.
+
+
+# 2026-12-07 chat/perf2: WP0 Bench v2 (built, untested)
+- Plan: docs/PERF_PLAN.md (planning chat). Base main fe3fa2d. Nothing deployed yet.
+- DataStart.gek writes `_HSF+SysParts` = "|" + every data part it really started (<name> or <name>Alt; "-" when none).
+  Channels.xml declares it after SysReread (string trait, starts "-": a trait empty in the XML is a number). Bench.gek
+  builds its list as Data + SysParts (fallback: main's 14 names) + its literal ticks (StockTick .. DxHud), then adds
+  StateTick when HSF_Root/HSFSt exists (chat/condom), the foreign tick named in HSFFgn/_tk when HSFFgn/_n > 0, OverlayTick
+  in overlay mode, SACK\Tick.gek when HSF_Root/SACK exists, CONDOM\Tick.gek when HSFEd/_al lists CONDOM. A name
+  "@<script>" is compiled as it is. Groups: e every frame, i with an interval (TextTick / MarkerTick / DxHud), a add-on.
+- Bench state of its own: tile HSF_Root/HSFBench, injected by Bench.gek when missing (no Loader change): _se _si _sa sums,
+  _ab _at _af _al _a0.._a3 _hid (A/B), _fz (fan-out, nobody reads it).
+- Steps: 0 wait 3 s, 1 average frame, 2 empty call + BenchPath, 3.. one part a frame, 80 BenchMarkers + BenchLog,
+  81 BenchFan, 82 BenchDraw (several frames), 83 totals ("bench: sums a frame - every-frame parts / with an interval /
+  add-ons" + the old total line and message), 99 done.
+- BenchMarkers: 30 ms loops (us a call, loop included) of: active objectives + teleport links, GetCompassTargets, doors
+  (28 2 0 2100 90), statics (32 5 0 20000 90) with how many are IsMapMarker, the same with base form MapMarker (count
+  should equal), the worldspace persistent cell (32 0 1 0 0 MapMarker, exterior only), CompileScript MarkerSlot.gek,
+  and one MarkerSlot call on slot 0 with slot 0's own values (fresh Ar_Construct per call, timed alone too), slot 0 and
+  D0 put back after.
+- BenchLog: 20 lines to Config/FORESKIN/bench_scratch.txt in mode 0, and 20 appended to FORESKIN.log (marked "ignore").
+- BenchFan: SetUIFloat for 30 ms with two values in turn vs one value, on HSFBench/_fz (nobody reads), PlayerHeading,
+  HPRatio, AmmoClip; "the readers cost" = (changing - unchanged) - the same for _fz. Value put back after.
+- BenchDraw: A B A B, 3 s each after 10 warm-up frames, B = HSF_Skin/visible 0 (a plain 1 in the XML, nothing else writes
+  it). Stops (and shows HSF_Skin) on a frame over 250 ms (menu / load); Bench.gek shows it again when the step is left any
+  other way (load, Ctrl + key) or the editor opens. Under 0.3 ms difference = "not measurable".
+- One-off timings, logged "bench: one-off ..." only when over 2 ms and HSFReg/_bon is 1: DxWpnIcon weapon change, DxTarget /
+  DxPrompt new target (from the change to the end of the call), Gen in all (Loader), Loader in all on later loads (the
+  first build already logs its ms), S.A.C.K. open -> "first frame of the grid ran through" (AuxVar *SACKBt; if the
+  open and that line fall in different frames, the frames between are included).
+- Deploy note: the dev mods run chat/condom's DataStart / Loader / Channels.xml; the WP0 change applies there apart from
+  one DataStart hunk whose context is condom's Ar_List line (applied by hand in the stage, checked line by line).

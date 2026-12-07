@@ -3,12 +3,20 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Performance round 2 (chat/perf2, 2026-12-07: PLAN ONLY - nothing built, nothing deployed)
-Plan and instructions for the coding chat: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 (the parts
-added since 2026-12-02, MarkerTick by section, the open wasteland, log-line cost, drawing A/B) -> STOP, the user runs six
-bench places -> WP1 log (one previous file kept, quiet by default) -> WP2 MarkerTick (map-marker filter, fewer strings,
-cached lists) -> WP3 slower intervals for event-like parts. Open questions for the user are at the end of the plan (base
-branch main or chat/condom, which build the dev mods run for the tests, 1.3.2 or 1.4.0).
+## Performance round 2 (chat/perf2, 2026-12-07: WP0 BUILT, UNTESTED, not deployed yet)
+Plan and instructions: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 -> STOP, the user runs six
+bench places (PERF_PLAN section 5) -> WP1 log (one previous file kept, quiet by default) -> WP2 MarkerTick (map-marker
+filter, fewer strings, cached lists) -> WP3 slower intervals for event-like parts.
+- WP0 built (commits 8574a92, 9b4d0b7; NOTES "2026-12-07 chat/perf2"): parts list from DataStart (_HSF+SysParts), foreign /
+  StateTick / OverlayTick / S.A.C.K. / C.O.N.D.O.M. ticks, three sums, BenchMarkers, BenchLog, BenchFan, BenchDraw (A/B),
+  one-off timings. ALL UNTESTED: that the new scripts compile, MapMarker as a GetRefsInCell base-form filter,
+  GetWorldspacePersistentCell, the HSF_Skin/visible switch for the A/B (and that it comes back after a load / Ctrl + key /
+  editor / menu during the 13 s), the S.A.C.K. Tick lines.
+- Deploy: dev mods run chat/condom's core. A stage with my change on condom's DataStart / Loader / Channels.xml (and
+  whole files for the rest, identical in main / condom / dev) is in `HSF_dev_attic/incoming/perf2-wp0-stage/` - ask first.
+- S.A.C.K. Tick.gek changed (two timing lines, Bench only): ships with the next S.A.C.K. version.
+- After merging with chat/condom: Bench picks up DxSuit / DxBody / DxView / DxMarks by itself (SysParts) and StateTick
+  (HSFSt). Open questions in PERF_PLAN section 8 (base branch, dev build for the tests, 1.3.2 or 1.4.0) still open.
 Note: the round-1 section "Performance (chat/perf ...)" further down still says "not merged" - its work IS in main
 (Gen.gek, Bench.gek, the change-gated Dx parts); only the branch's last TODO commit 84000c0 is not.
 
