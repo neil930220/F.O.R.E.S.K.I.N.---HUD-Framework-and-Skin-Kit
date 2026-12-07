@@ -35,6 +35,10 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
   with the next S.A.C.K. version - port them onto chat/release-sack-1.0.3 then.
   Changelog 1.4.0: "FORESKIN.log is started new at every game start (the last one kept as FORESKIN.prev.log); what
   happens while playing is only logged with [Debug] Verbose=1; MarkerTick / Recent channels faster (perf round 2)".
+- REVIEW 2026-12-07 21:3x (NOTES): DxMarks ran for nobody in the combat runs (not in power armour; only CONDOM's
+  [CdmTargets] reads Mk*). NEXT, waiting for the user: (1) DxMarks - off when no widget uses Mk, bones only while a
+  Brackets widget shows, in power armour bone offsets from GetPos (not absolute positions: boxes would step);
+  (2) Recent in 0.1 s steps (the cap does nothing in a fight). Ask first whether the condom chat still edits DxMarks.
 - S.A.C.K. Tick.gek changed (two timing lines, Bench only): ships with the next S.A.C.K. version.
 - User 2026-12-07: chat/perf2 goes on top of chat/condom (ships with 1.4.0). chat/condom 67cf08f merged into chat/perf2
   (merge commit; condom keeps going - merge it again when it moves on). Bench now picks up DxSuit / DxBody / DxView /

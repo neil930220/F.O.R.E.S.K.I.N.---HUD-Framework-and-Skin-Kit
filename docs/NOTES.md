@@ -2729,3 +2729,30 @@ of reach with 158 widgets; proposed T1 quiet <= 0.9 ms, T2 no call over 0.5 ms (
   FORESKIN.log 138 lines - start-up only (S.A.C.K.'s build steps at the start stay, by design), not one data: / sack:
   open / prompt / edit cursor line. (WP0: the dev log was 49,099 lines, 15,381 of them "sack:".)
 - Not seen yet: a second game start replacing FORESKIN.prev.log (MOVEFILE_REPLACE_EXISTING through MO2's VFS).
+
+## 2026-12-07 21:3x review of the round so far (Claude Fable 5.2, nothing built)
+Checked: merge 455e1e9 (differs from chat/condom only by perf2's and main's files; nothing of condom lost), dev mods =
+branch HEAD (S.A.C.K. Boot / TickMouse are 1.0.3 there, as meant), new MarkerTick / Data / Verbose code read again - no
+fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-85 of 12-02 and 301-304 of today):
+- **DxMarks works for nobody outside power armour.** The only reader of the Mk channels is CONDOM's [CdmTargets]
+  (`ShowWhen=StIsInPowerArmor & MkCount > 0`). The log has "power armour on 0" before the two combat runs: the 0.99 /
+  0.90 ms were spent on boxes that no widget showed. A FORESKIN 1.4.0 user without C.O.N.D.O.M. would pay the same.
+  So first: return at once when no widget uses Mk; read bones only while a Brackets widget is visible (slot keeping and
+  MkCount from GetPos + one projection, no arrays). Then, in power armour: cache the bone OFFSETS from the actor's
+  position (GetPos is three floats, no array) and add the live position every frame. Caching absolute bone positions
+  for 3 frames (the first proposal) would make the box of an enemy running sideways step by about 70 px at 5 m
+  (370 units/s, 2 frames = 15 units, 1668 px per radian at 2560 wide) on a box 275 px wide. Corpses: absolute, every
+  frame for the first seconds (ragdoll), then every 10th frame.
+- **The Recent cap only pays after a quiet minute.** In a fight HP / AP / ammo change all the time, the counters start
+  again and Data is back at 0.25-0.3 ms (the two runs 3 s after a load show it: 0.27, 0.25; each counting channel is
+  about 0.07 ms a frame). Next step: write a counting Recent in steps of 0.1 s (10 writes a second instead of 50); the
+  moment a widget hides (Recent >= ChangedFor) stays the same for thresholds in tenths.
+- **Slow arrays follow the id a new array gets, in every run:** new array id 6500-18000 -> Ar_List / Ar_Construct
+  1.8-5.8 us; id 3300-3600 -> 13-14 us; id 1400-1700 -> 46-64 us. High ids only in the first seconds after a load.
+  String ids stayed at 6940-6970 all day and Sv_Construct at 1.4-1.9 us, so it is not strings and not a leak of ours.
+  The S.A.C.K. suspicion in "WP0 bench results" does not hold: run 1 timed arrays (0.9 us) after SACK\Tick's loop.
+  It is inside xNVSE (id reuse); the rule stays: no new array on a per-frame path (GetNifBlockTranslation,
+  GetCompassTargets, GetRefsInCell, Ar_Construct, Ar_List, Sv_Split all make one).
+- Not explained: one run (session 304, 5 s after a load) has Data 1.40 ms a call, 72 calls in 100 ms, every other part
+  normal. One data point; watch for it.
+- Verbose=0 also hides S.A.C.K.'s "first frame of the grid ran through" (its hang trace): ask for Verbose=1 in bug reports.
