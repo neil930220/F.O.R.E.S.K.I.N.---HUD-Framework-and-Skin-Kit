@@ -4970,6 +4970,24 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Query(const NVSEInterface *nvse
 	return !nvse->isEditor;
 }
 
+// FORESKIN.log (every script appends to it) and FORESKIN_editor.log grew without end - 3.7 MB / 49,000 lines in the
+// dev setup. At game start, before anything writes, the last session's files become *.prev.log (one kept) and new
+// ones start. A failed move (no file yet, file in use) is not an error: they are appended to as before. Under Mod
+// Organizer 2 the moves go through its virtual file system (overwrite\config\FORESKIN). (chat/perf2 WP1 a)
+static int g_rotated[2] = { -1, -1 };
+static void RotateLogs()
+{
+	static const char *const kLogs[2][2] = {
+		{ "Data\\Config\\FORESKIN\\FORESKIN.log", "Data\\Config\\FORESKIN\\FORESKIN.prev.log" },
+		{ "FORESKIN_editor.log", "FORESKIN_editor.prev.log" } };
+	for (int i = 0; i < 2; i++)
+	{
+		std::string from = g_root + kLogs[i][0], to = g_root + kLogs[i][1];
+		if (GetFileAttributesA(from.c_str()) == INVALID_FILE_ATTRIBUTES) { g_rotated[i] = 0; continue; }
+		g_rotated[i] = MoveFileExA(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING) ? 1 : -(int)GetLastError();
+	}
+}
+
 extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 {
 	if (nvse->isEditor) return false;
@@ -4977,9 +4995,11 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 	const char *dir = nvse->GetRuntimeDirectory ? nvse->GetRuntimeDirectory() : nullptr;
 	g_root = dir ? dir : "";
 	if (!g_root.empty() && g_root.back() != '\\' && g_root.back() != '/') g_root += '\\';
+	RotateLogs();
 	g_log = fopen((g_root + "FORESKIN_editor.log").c_str(), "a");
 	if (g_log) fprintf(g_log, "\n==================== game start ====================\n");
 	Log("HSFEditor %s loading, NVSE %08X, root [%s]", HSF_EDITOR_VERSION, nvse->nvseVersion, g_root.c_str());
+	Log("logs kept as *.prev.log: FORESKIN.log %d, FORESKIN_editor.log %d (1 moved, 0 none yet, negative = Windows error)", g_rotated[0], g_rotated[1]);
 	g_msg = (NVSEMessagingInterface *)nvse->QueryInterface(kInterface_Messaging);
 	g_script = (NVSEScriptInterface *)nvse->QueryInterface(kInterface_Script);
 	if (!g_msg || !g_script)

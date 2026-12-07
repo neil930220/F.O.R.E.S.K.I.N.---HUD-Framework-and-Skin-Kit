@@ -115,9 +115,11 @@ skin edits are in Data\Config\FORESKIN (with MO2 partly in overwrite\config\FORE
 TROUBLESHOOTING
 ---------------
 - Data\Config\FORESKIN\FORESKIN.log (MO2: overwrite\config\FORESKIN\FORESKIN.log): what was loaded, and
-  every widget that was skipped, with the reason.
+  every widget that was skipped, with the reason. It is started new at every game start; the one before is kept
+  as FORESKIN.prev.log. After a crash send FORESKIN.log - or FORESKIN.prev.log if you started the game again since.
+  What happens while playing is only logged with [Debug] Verbose=1 in FORESKIN.ini (it costs frame time).
 - nvse.log (game folder): a FORESKIN script that failed to compile.
-- FORESKIN_editor.log (game folder): the editor.
+- FORESKIN_editor.log (game folder): the editor (the one before: FORESKIN_editor.prev.log).
 - The HUD looks like the plain game and the log says nothing: check that FORESKIN wins the conflict for
   menus\main\hud_main_menu.xml.
 
