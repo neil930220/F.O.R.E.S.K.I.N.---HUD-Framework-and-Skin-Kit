@@ -3,6 +3,15 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Performance round 2 (chat/perf2, 2026-12-07: PLAN ONLY - nothing built, nothing deployed)
+Plan and instructions for the coding chat: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 (the parts
+added since 2026-12-02, MarkerTick by section, the open wasteland, log-line cost, drawing A/B) -> STOP, the user runs six
+bench places -> WP1 log (one previous file kept, quiet by default) -> WP2 MarkerTick (map-marker filter, fewer strings,
+cached lists) -> WP3 slower intervals for event-like parts. Open questions for the user are at the end of the plan (base
+branch main or chat/condom, which build the dev mods run for the tests, 1.3.2 or 1.4.0).
+Note: the round-1 section "Performance (chat/perf ...)" further down still says "not merged" - its work IS in main
+(Gen.gek, Bench.gek, the change-gated Dx parts); only the branch's last TODO commit 84000c0 is not.
+
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
 README, main.cpp, DLL (its one "1.3.0" string patched again - editor source unchanged), EFT README (needs 1.3.1).
