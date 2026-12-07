@@ -7,6 +7,11 @@ Begin Function {}
 	String_Var sHSFRun
 
 	rHSFDataFn = CompileScript "FORESKIN\Data.gek"
+	If Eval (IsFormValid rHSFDataFn) == 0
+		; (DataAlt: the version before the Recent cap, when this one does not compile)
+		rHSFDataFn = CompileScript "FORESKIN\DataAlt.gek"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Data did not compile - DataAlt runs instead (see nvse.log)"
+	EndIf
 	If Eval IsFormValid rHSFDataFn
 		Call rHSFDataFn
 		SetGameMainLoopCallback rHSFDataFn 1 1 1

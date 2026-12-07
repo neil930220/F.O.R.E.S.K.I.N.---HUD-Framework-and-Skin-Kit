@@ -373,7 +373,7 @@ Begin Function {}
 		rHSFFn = CompileScript ("FORESKIN\" + sHSFName + ".gek")
 		If Eval IsFormValid rHSFFn
 			Let iHSFOk := 1
-		ElseIf Eval (Sv_Find "Dx" sHSFName) == 0
+		ElseIf Eval (Sv_Find "Dx" sHSFName) == 0 || sHSFName == "Data"
 			rHSFFn = CompileScript ("FORESKIN\" + sHSFName + "Alt.gek")
 			Let sHSFName += "Alt"
 			If Eval IsFormValid rHSFFn

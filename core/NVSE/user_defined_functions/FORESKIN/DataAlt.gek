@@ -1,0 +1,252 @@
+Begin Function {}
+
+	Float fHSFCur
+	Float fHSFMax
+	Float fHSFRatio
+	Ref rHSFAmmo
+	Float fHSFCap
+	Float fHSFRad
+	Int iHSFRad
+	Float fHSFPv
+
+	Set iHSFRad to IsModLoaded "RAD.esp"
+
+	Set fHSFCur to Player.GetAV Health
+	Set fHSFMax to Player.GetPermAV Health
+	If fHSFCur < 0
+		Set fHSFCur to 0
+	EndIf
+	If iHSFRad == 1
+		Set fHSFRad to Player.GetAV RadiationRads
+		If fHSFRad > 999
+			Set fHSFRad to 1000
+		ElseIf fHSFRad > 980
+			Set fHSFRad to 980
+		EndIf
+		If fHSFRad > 0
+			Set fHSFCap to fHSFMax * (1 - fHSFRad / 1000)
+			If fHSFCur > fHSFCap
+				Set fHSFCur to fHSFCap
+			EndIf
+		EndIf
+	EndIf
+	Set fHSFRatio to 0
+	If fHSFMax > 0
+		Set fHSFRatio to fHSFCur / fHSFMax
+	EndIf
+	If fHSFRatio > 1
+		Set fHSFRatio to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HPCur" fHSFCur
+	SetUIFloat "HUDMainMenu/_HSF+HPMax" fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+HPRatio" fHSFRatio
+
+	Set fHSFCur to Player.GetAV ActionPoints
+	Set fHSFMax to Player.GetPermAV ActionPoints
+	If fHSFCur < 0
+		Set fHSFCur to 0
+	EndIf
+	If iHSFRad == 1
+		Set rHSFAmmo to GetFormFromMod "RAD.esp" "ADD"
+		If rHSFAmmo
+			Set fHSFCap to GetVariable "fAPEffect" rHSFAmmo
+			If fHSFCap > 0 && fHSFCap < 1
+				Set fHSFCap to fHSFMax * (1 - fHSFCap)
+				If fHSFCur > fHSFCap
+					Set fHSFCur to fHSFCap
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	Set fHSFRatio to 0
+	If fHSFMax > 0
+		Set fHSFRatio to fHSFCur / fHSFMax
+	EndIf
+	If fHSFRatio > 1
+		Set fHSFRatio to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+APCur" fHSFCur
+	SetUIFloat "HUDMainMenu/_HSF+APMax" fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+APRatio" fHSFRatio
+
+	Set fHSFCur to GetPlayerCurrentAmmoRounds
+	If fHSFCur < 0
+		Set fHSFCur to 0
+	EndIf
+	Set fHSFMax to 0
+	Set fHSFRatio to 0
+	Set rHSFAmmo to GetPlayerCurrentAmmo
+	If rHSFAmmo
+		Set fHSFRatio to 1
+		Set fHSFMax to Player.GetItemCount rHSFAmmo
+	EndIf
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	If fHSFPv == 1 && fHSFRatio == 0
+		; editor preview: sample ammo when no weapon with ammo is out
+		Set fHSFCur to 30
+		Set fHSFMax to 120
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+AmmoClip" fHSFCur
+	SetUIFloat "HUDMainMenu/_HSF+AmmoReserve" fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+AmmoUsesAmmo" fHSFRatio
+	Set fHSFCur to Player.IsWeaponOut
+	SetUIFloat "HUDMainMenu/_HSF+WpnIsOut" fHSFCur
+
+	Set fHSFCur to Player.GetAV RadiationRads
+	If fHSFCur < 0
+		Set fHSFCur to 0
+	EndIf
+	Set fHSFRatio to fHSFCur / 1000
+	If fHSFRatio > 1
+		Set fHSFRatio to 1
+	EndIf
+	Set fHSFMax to 0
+	If fHSFCur >= 200
+		Set fHSFMax to 1
+	EndIf
+	If fHSFCur >= 400
+		Set fHSFMax to 2
+	EndIf
+	If fHSFCur >= 600
+		Set fHSFMax to 3
+	EndIf
+	If fHSFCur >= 800
+		Set fHSFMax to 4
+	EndIf
+	If fHSFCur >= 1000
+		Set fHSFMax to 5
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+RadValue" fHSFCur
+	SetUIFloat "HUDMainMenu/_HSF+RadRatio" fHSFRatio
+	SetUIFloat "HUDMainMenu/_HSF+RadStageId" fHSFMax
+	Set fHSFCur to GetUIFloat "HUDMainMenu/RadiationMeter/radiation_bracket/alpha"
+	If fHSFCur < 0
+		Set fHSFCur to 0
+	EndIf
+	Set fHSFRatio to 0
+	If fHSFCur > 0
+		Set fHSFRatio to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+RadAlpha" fHSFCur
+	SetUIFloat "HUDMainMenu/_HSF+RadIsActive" fHSFRatio
+
+	Set fHSFCur to 0
+	If IsModLoaded "RAD.esp"
+		Set rHSFAmmo to GetFormFromMod "RAD.esp" "ADD"
+		If rHSFAmmo
+			Set fHSFCur to GetVariable "fAPEffect" rHSFAmmo
+		EndIf
+	EndIf
+	If fHSFCur < 0
+		Set fHSFCur to 0
+	EndIf
+	If fHSFCur > 1
+		Set fHSFCur to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+APLossRatio" fHSFCur
+
+	Set fHSFCur to Player.GetAngle Z
+	SetUIFloat "HUDMainMenu/_HSF+PlayerHeading" fHSFCur
+
+	Set fHSFCur to 0
+	Set rHSFAmmo to Player.GetEquippedObject 2
+	If rHSFAmmo
+		If IsPowerArmor rHSFAmmo
+			Set fHSFCur to 1
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+StIsInPowerArmor" fHSFCur
+
+	Set fHSFCur to GetUIFloat "HUDMainMenu/XPMeter/XPBracket/alpha"
+	Set fHSFMax to GetUIFloat "HUDMainMenu/XPMeter/XPBracket/visible"
+	Set fHSFRatio to 0
+	If fHSFMax > 0 && fHSFCur > 0
+		Set fHSFRatio to 1
+	EndIf
+	Set fHSFCur to fHSFCur / 255
+	If fHSFCur > 1
+		Set fHSFCur to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+XPIsActive" fHSFRatio
+	SetUIFloat "HUDMainMenu/_HSF+XPAlpha" fHSFCur
+	Set fHSFCur to GetUIFloat "HUDMainMenu/XPMeter/XPPointer/_x_min"
+	Set fHSFMax to GetUIFloat "HUDMainMenu/XPMeter/XPPointer/_x_max"
+	Set fHSFRatio to 0
+	If fHSFMax > fHSFCur
+		Set fHSFRatio to GetUIFloat "HUDMainMenu/XPMeter/XPPointer/x"
+		Set fHSFRatio to (fHSFRatio - fHSFCur) / (fHSFMax - fHSFCur)
+	EndIf
+	If fHSFRatio < 0
+		Set fHSFRatio to 0
+	EndIf
+	If fHSFRatio > 1
+		Set fHSFRatio to 1
+	EndIf
+	Let fHSFCur := GetUIFloat "HUDMainMenu/_HSF+XPIsActive"
+	If fHSFPv == 1 && fHSFCur == 0
+		Set fHSFRatio to 0.6
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+XPRatio" fHSFRatio
+	Set fHSFCur to GetUIFloat "HUDMainMenu/XPMeter/XPLevelUp/alpha"
+	Set fHSFMax to GetUIFloat "HUDMainMenu/XPMeter/XPLevelUp/visible"
+	Set fHSFRatio to 0
+	If fHSFMax > 0 && fHSFCur > 0
+		Set fHSFRatio to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+XPLevelUpActive" fHSFRatio
+
+	Set fHSFCur to Player.IsSneaking
+	SetUIFloat "HUDMainMenu/_HSF+StIsSneaking" fHSFCur
+	Set fHSFCur to GetUIFloat "HUDMainMenu/SneakMeter/sneak_nif/systemcolor"
+	Set fHSFRatio to 0
+	If fHSFCur == 2
+		Set fHSFRatio to 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+SneakAlert" fHSFRatio
+
+	Set fHSFCur to Player.IsInCombat
+	SetUIFloat "HUDMainMenu/_HSF+StInCombat" fHSFCur
+	Set fHSFCur to GetPCUsingIronSights
+	SetUIFloat "HUDMainMenu/_HSF+StIsAiming" fHSFCur
+	Set fHSFRatio to GetTimePlayed 1
+	Set fHSFCur to GetUIFloat "HUDMainMenu/_HSF+HPCur"
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+HPPrev"
+	If fHSFCur != fHSFMax
+		SetUIFloat "HUDMainMenu/_HSF+HPPrev" fHSFCur
+		SetUIFloat "HUDMainMenu/_HSF+HPAt" fHSFRatio
+	EndIf
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+HPAt"
+	Set fHSFCur to fHSFRatio - fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+HPRecent" fHSFCur
+	Set fHSFCur to GetUIFloat "HUDMainMenu/_HSF+APCur"
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+APPrev"
+	If fHSFCur != fHSFMax
+		SetUIFloat "HUDMainMenu/_HSF+APPrev" fHSFCur
+		SetUIFloat "HUDMainMenu/_HSF+APAt" fHSFRatio
+	EndIf
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+APAt"
+	Set fHSFCur to fHSFRatio - fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+APRecent" fHSFCur
+	Set fHSFCur to GetUIFloat "HUDMainMenu/_HSF+AmmoClip"
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+AmmoPrev"
+	If fHSFCur != fHSFMax
+		SetUIFloat "HUDMainMenu/_HSF+AmmoPrev" fHSFCur
+		SetUIFloat "HUDMainMenu/_HSF+AmmoAt" fHSFRatio
+	EndIf
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+AmmoAt"
+	Set fHSFCur to fHSFRatio - fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+AmmoRecent" fHSFCur
+	Set fHSFCur to GetUIFloat "HUDMainMenu/_HSF+RadValue"
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+RadPrev"
+	If fHSFCur != fHSFMax
+		SetUIFloat "HUDMainMenu/_HSF+RadPrev" fHSFCur
+		SetUIFloat "HUDMainMenu/_HSF+RadAt" fHSFRatio
+	EndIf
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+RadAt"
+	Set fHSFCur to fHSFRatio - fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+RadRecent" fHSFCur
+
+End
