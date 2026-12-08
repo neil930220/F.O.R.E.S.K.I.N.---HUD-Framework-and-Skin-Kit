@@ -211,6 +211,10 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+StInCombat" fHSFCur
 	Set fHSFCur to GetPCUsingIronSights
 	SetUIFloat "HUDMainMenu/_HSF+StIsAiming" fHSFCur
+	; *Recent = seconds since the value last changed, in steps of 0.1 s (10 new values a second instead of one a frame -
+	; in a fight they count all the time), 999 after a minute (like LocAge) and then not written again:
+	; VisXml.gek puts all four into the visibility of EVERY widget (Recent < ChangedFor), so each new value made the
+	; game recompute ~160 expressions per channel per frame (NOTES 2026-12-07 WP0 bench results). DataAlt.gek = before.
 	Set fHSFRatio to GetTimePlayed 1
 	Set fHSFCur to GetUIFloat "HUDMainMenu/_HSF+HPCur"
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+HPPrev"
@@ -220,7 +224,15 @@ Begin Function {}
 	EndIf
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+HPAt"
 	Set fHSFCur to fHSFRatio - fHSFMax
-	SetUIFloat "HUDMainMenu/_HSF+HPRecent" fHSFCur
+	If fHSFCur > 60
+		Set fHSFCur to 999
+	Else
+		Let fHSFCur := Floor (fHSFCur * 10) / 10
+	EndIf
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+HPRecent"
+	If fHSFCur != fHSFMax
+		SetUIFloat "HUDMainMenu/_HSF+HPRecent" fHSFCur
+	EndIf
 	Set fHSFCur to GetUIFloat "HUDMainMenu/_HSF+APCur"
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+APPrev"
 	If fHSFCur != fHSFMax
@@ -229,7 +241,15 @@ Begin Function {}
 	EndIf
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+APAt"
 	Set fHSFCur to fHSFRatio - fHSFMax
-	SetUIFloat "HUDMainMenu/_HSF+APRecent" fHSFCur
+	If fHSFCur > 60
+		Set fHSFCur to 999
+	Else
+		Let fHSFCur := Floor (fHSFCur * 10) / 10
+	EndIf
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+APRecent"
+	If fHSFCur != fHSFMax
+		SetUIFloat "HUDMainMenu/_HSF+APRecent" fHSFCur
+	EndIf
 	Set fHSFCur to GetUIFloat "HUDMainMenu/_HSF+AmmoClip"
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+AmmoPrev"
 	If fHSFCur != fHSFMax
@@ -238,7 +258,15 @@ Begin Function {}
 	EndIf
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+AmmoAt"
 	Set fHSFCur to fHSFRatio - fHSFMax
-	SetUIFloat "HUDMainMenu/_HSF+AmmoRecent" fHSFCur
+	If fHSFCur > 60
+		Set fHSFCur to 999
+	Else
+		Let fHSFCur := Floor (fHSFCur * 10) / 10
+	EndIf
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+AmmoRecent"
+	If fHSFCur != fHSFMax
+		SetUIFloat "HUDMainMenu/_HSF+AmmoRecent" fHSFCur
+	EndIf
 	Set fHSFCur to GetUIFloat "HUDMainMenu/_HSF+RadValue"
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+RadPrev"
 	If fHSFCur != fHSFMax
@@ -247,6 +275,14 @@ Begin Function {}
 	EndIf
 	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+RadAt"
 	Set fHSFCur to fHSFRatio - fHSFMax
-	SetUIFloat "HUDMainMenu/_HSF+RadRecent" fHSFCur
+	If fHSFCur > 60
+		Set fHSFCur to 999
+	Else
+		Let fHSFCur := Floor (fHSFCur * 10) / 10
+	EndIf
+	Set fHSFMax to GetUIFloat "HUDMainMenu/_HSF+RadRecent"
+	If fHSFCur != fHSFMax
+		SetUIFloat "HUDMainMenu/_HSF+RadRecent" fHSFCur
+	EndIf
 
 End

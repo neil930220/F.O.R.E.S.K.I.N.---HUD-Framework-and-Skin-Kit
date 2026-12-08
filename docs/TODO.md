@@ -3,6 +3,66 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Performance round 2 (chat/perf2, 2026-12-07: ROUND CLOSED by the user 21:55 - all tested in game; NOT merged)
+Plan and instructions: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 -> STOP, the user runs six
+bench places (PERF_PLAN section 5) -> WP1 log (one previous file kept, quiet by default) -> WP2 MarkerTick (map-marker
+filter, fewer strings, cached lists) -> WP3 slower intervals for event-like parts.
+- WP0 built (commits 8574a92, 9b4d0b7; NOTES "2026-12-07 chat/perf2"): parts list from DataStart (_HSF+SysParts), foreign /
+  StateTick / OverlayTick / S.A.C.K. / C.O.N.D.O.M. ticks, three sums, BenchMarkers, BenchLog, BenchFan, BenchDraw (A/B),
+  one-off timings. ALL UNTESTED: that the new scripts compile, MapMarker as a GetRefsInCell base-form filter,
+  GetWorldspacePersistentCell, the HSF_Skin/visible switch for the A/B (and that it comes back after a load / Ctrl + key /
+  editor / menu during the 13 s), the S.A.C.K. Tick lines.
+- Deployed 2026-12-07 (DEPLOYED.txt 20261207-120258): dev mods = chat/condom's core + WP0, S.A.C.K. 1.0.3 + the two
+  timing lines, dev ini Bench=1 (set it back to 0 after the bench runs). Stage kept in HSF_dev_attic/incoming/perf2-wp0-stage.
+- 2026-12-07 20:2x WP0 TESTED by the user: all compiled, six places benched (7 runs) - table and "what is expensive" in
+  NOTES "WP0 bench results". Quiet 1.24 ms (was 0.54), combat 2.47, after combat 2.21. Biggest: the Recent channels
+  (Data 0.37-0.47, 159 readers each), DxMarks in combat 0.9-1.0, MarkerTick outdoors 2-3 ms a call, log lines 0.35-0.8 ms.
+  MapMarker base-form filter confirmed (same counts, 7x faster); persistent-cell form returns 0 - not usable.
+  User 20:24: order OK - Recent cap, WP2, WP1, DxMarks.
+- Recent cap (36900d1): TESTED OK 2026-12-07 20:41 - widgets still come and go; quiet Data 0.37 -> 0.10, in all 1.47 -> 0.96.
+- WP2 A MarkerTick (0207210, deployed 2026-12-07, Bench=1): MapMarker filter, no MarkerSlot calls (one number array,
+  one write loop), picture / distance text only on a change (M/_ti, D/_dq), clearing up to compass _lu. MarkerTickAlt
+  fallback. UNTESTED: compiles ("MarkerTickAlt runs instead" must NOT be in the log); markers for quest, people (hostile
+  colour), doors, places; distance numbers and their rows; interior / exterior; cell border; fast travel; markers that
+  leave the compass go away. Not tested here: MarkerTextures=vanilla, DistanceSize=0 (Vanilla skin).
+  Bench: wasteland 2.2-3.1 -> 0.38-0.41 ms a call, Megaton 1.03 -> 0.53 (compiled, no Alt). Looks in game: OK (user 20:57).
+- WP1 (9bbfa51 Verbose, 9216a84 DLL log rotation): TESTED OK 2026-12-07 21:19 (rotation, 138-line session) - still to see:
+  a second start replacing the .prev.log. Original test list:
+  compiles; at a game start FORESKIN.log and FORESKIN_editor.log become *.prev.log (MO2: in overwrite\config\FORESKIN /
+  game folder; the editor log's 2nd line says "logs kept as *.prev.log: ... 1"); a second start leaves exactly one
+  .prev.log each; with Verbose=0 a session of play adds no "data:" / "sack:" / "prompt" / "edit: cursor" lines; with
+  Verbose=1 they come back. S.A.C.K. changes (Boot / Tick / Open / Scripted, on 1.0.2 here; dev has 1.0.3 + patch) ship
+  with the next S.A.C.K. version - port them onto chat/release-sack-1.0.3 then.
+  Changelog 1.4.0: "FORESKIN.log is started new at every game start (the last one kept as FORESKIN.prev.log); what
+  happens while playing is only logged with [Debug] Verbose=1; MarkerTick / Recent channels faster (perf round 2)".
+- REVIEW 2026-12-07 21:3x (NOTES): DxMarks ran for nobody in the combat runs; the Recent cap does nothing in a fight.
+- 8d9109a (user OK 21:30, deployed, Bench=1): DxMarks bones only while a Brackets widget shows (SysMkW0..3 / SysMkWn from
+  Brackets.gek), as offsets from GetPos; otherwise place + size box, no arrays; no empty array a frame. DxMarksAlt.
+  Recent in 0.1 s steps. BENCHED 21:54 (NOTES): DxMarks combat 0.99 -> 0.07 (no boxes) / 0.29-0.45 (boxes), Data 0.47 ->
+  0.07, combat in all 2.47 -> 0.92-1.32. Boxes OK by eye (user 21:55). Earlier list: ("DxMarksAlt runs instead" must NOT be in the log); in power armour the
+  boxes sit on the enemies as before - running ones too, no stepping; corpses (ragdoll) boxed; box appears when PA goes
+  on with enemies around; "show when changed" widgets still work. Bench in combat out of PA (was DxMarks 0.99, Data
+  0.47) and in PA. Not done (changed from the review): "return when no widget uses Mk" - a reliable test would need
+  every channel reference (Expr, Text, Source, Color); the no-bones mode costs almost nothing.
+- S.A.C.K. Tick.gek changed (two timing lines, Bench only): ships with the next S.A.C.K. version.
+- User 2026-12-07: chat/perf2 goes on top of chat/condom (ships with 1.4.0). chat/condom 67cf08f merged into chat/perf2
+  (merge commit; condom keeps going - merge it again when it moves on). Bench now picks up DxSuit / DxBody / DxView /
+  DxMarks (SysParts), StateTick (HSFSt) and CONDOM\Tick.gek. When main.cpp changes here (WP1 log rotation), the DLL is
+  built from this branch's main.cpp, which already holds condom's editor changes.
+- CLOSED 2026-12-07 21:55. Result (bench, EFT + CONDOM + SACK): quiet outdoors 1.48 -> ~1.0 ms, indoors 1.47 -> 0.96,
+  combat 2.47 -> 0.92-1.32, MarkerTick 3 -> 0.4 ms a call, no log lines while playing. Dev ini: Bench=0, Verbose=0.
+  To merge (user's terminal, chat/perf2 contains chat/condom 67cf08f): after C.O.N.D.O.M. is done, merge chat/condom
+  into chat/perf2 again if it moved on, then chat/perf2 into main - or ship both as 1.4.0 from chat/perf2.
+  FORESKIN.dll in the branch = condom's editor + log rotation (4a8eb3264f69d16e); rebuild if condom's main.cpp changes.
+  S.A.C.K. changes (Tick / Boot / Open / Scripted) go into the next S.A.C.K. version, onto chat/release-sack-1.0.3.
+  Left for later (small): DxMarks with boxes 0.3-0.45 (8 slots of projections), Fade / Change ticks ~0.08 each (grow
+  with widgets), SACK\Tick quiet 0.036, PlayerHeading fan-out 75 us a turn, a second start replacing .prev.log
+  (unseen), the slow-array state (xNVSE array ids), editor skin.ini backup never made for files over 16383 chars
+  (EditStart ReadStringFromFile limit - EFT skin.ini is 30 KB; the DLL could do it). WP5 native layer: not needed now.
+  Scratch to delete by hand: HSF_dev_attic/incoming/perf2-wp0-stage, perf2-build, _to_delete/perf2-DataStart.gek.rej.
+Note: the round-1 section "Performance (chat/perf ...)" further down still says "not merged" - its work IS in main
+(Gen.gek, Bench.gek, the change-gated Dx parts); only the branch's last TODO commit 84000c0 is not.
+
 ## LIMB / health add-on (idea, NOT started - user 2026-12-06: "to do list, not now")
 User does not want a plain copy of Player Limb HUD (another author's mod) - only if it does more. Picked as wanted:
 - hit-location flash: the part whose condition just dropped flashes (+ a small floating damage number)
@@ -604,9 +664,11 @@ Ideas: a clock addon for other skins (12 h variant with --d2); HideOn=Combat for
 - If big texts look soft: a 2x "Bender Large" font (line 46) for Ammo / XPLevelUp with halved Size.
 - Editor: Font combos list only 1..8 (FontCombo, Stock Font) - add the xfonts ids (27, 28) there; needs a DLL build.
 
-**S.A.C.K. 1.0.1 PACKAGED (chat/release-sack-1.0.1, on top of chat/release-1.3.1) - waiting for the user's upload.**
+**S.A.C.K. 1.0.1 PACKAGED (chat/release-sack-1.0.1, on top of chat/release-1.3.1), UPLOADED by the user - said so 2026-12-05 22:46.**
 HSF_dev_attic/release/SACK-1.0.1/: FORESKIN-SACK-1.0.1.zip (its scripts byte-identical to the dev mod tested in game
 21:20-21:29), SACK_nexus_page.txt (Files tab 1.0.1, changelog), SACK_nexus_description.bbcode.txt (new section
 "Scripted containers and quest bodies", "Still the game's own menu everywhere?"). After the upload: merge
 chat/release-1.3.1 then chat/release-sack-1.0.1 (fast-forward). Not tested in game: theft by RemoveMeIRAlt, the
 too-old MessageEx, OnOpen / OnClose containers.
+
+**S.A.C.K. 1.0.2 PACKAGED (chat/release-sack-1.0.2, on top of main 5fda449) - mouse buttons hidden in mouse mode (DisableKey 256/257, _ck), Ashcrow22: a click on an item fired the gun. TESTED by the user 2026-12-06 20:17 (clicks on items work, no shot in mouse mode, buttons back after it) - ready to upload.**

@@ -177,6 +177,16 @@
 <_HSF+SysPvEmpty> 0 </_HSF+SysPvEmpty>
 <_HSF+SysPvLock> -1 </_HSF+SysPvLock>
 <_HSF+SysReread> 0 </_HSF+SysReread>
+<!-- SysParts: "|" + the data parts DataStart.gek started (Bench.gek reads it) -->
+<_HSF+SysParts>-</_HSF+SysParts>
+<!-- SysVerbose: [Debug] Verbose of FORESKIN.ini (Boot.gek); 0 = no log lines while playing -->
+<_HSF+SysVerbose> 0 </_HSF+SysVerbose>
+<!-- SysMkW0..3 / SysMkWn: the Brackets widgets' tiles (Brackets.gek); DxMarks reads bones only while one shows -->
+<_HSF+SysMkWn> 0 </_HSF+SysMkWn>
+<_HSF+SysMkW0>-</_HSF+SysMkW0>
+<_HSF+SysMkW1>-</_HSF+SysMkW1>
+<_HSF+SysMkW2>-</_HSF+SysMkW2>
+<_HSF+SysMkW3>-</_HSF+SysMkW3>
 <_HSF+Fade0> 1 </_HSF+Fade0>
 <_HSF+Fade1> 1 </_HSF+Fade1>
 <_HSF+Fade2> 1 </_HSF+Fade2>

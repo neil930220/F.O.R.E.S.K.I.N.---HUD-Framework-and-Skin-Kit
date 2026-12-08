@@ -31,7 +31,9 @@ Begin Function {}
 	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+HcIsActive"
 	If fHSFOn != fHSFWas
 		SetUIFloat "HUDMainMenu/_HSF+HcIsActive" fHSFOn
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: hardcore needs active %g (water %g, food %g, sleep %g)" fHSFOn fHSFX fHSFY fHSFS
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: hardcore needs active %g (water %g, food %g, sleep %g)" fHSFOn fHSFX fHSFY fHSFS
+		EndIf
 	EndIf
 	; editor preview: while the editor shows every widget, sample values stand in for data that is not there
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
@@ -115,7 +117,9 @@ Begin Function {}
 			Let fHSFX := GetNumericGameSetting "fHCDehydrationRate"
 			Let fHSFY := GetNumericGameSetting "fHCStarvationRate"
 			Let fHSFS := GetNumericGameSetting "fHCSleepDeprivationRate"
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "needs rate: game hour %.3f - game rates per hour water %.3f food %.3f sleep %.3f" fHSFT fHSFX fHSFY fHSFS
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "needs rate: game hour %.3f - game rates per hour water %.3f food %.3f sleep %.3f" fHSFT fHSFX fHSFY fHSFS
+			EndIf
 		EndIf
 	ElseIf fHSFDt >= 1
 		Let fHSFD := fHSFX - (GetUIFloat "HUDMainMenu/_HSF+SysHcW0")
@@ -124,7 +128,9 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/_HSF+SysHcLog" (fHSFL + 1)
 			Let fHSFL := fHSFY - (GetUIFloat "HUDMainMenu/_HSF+SysHcF0")
 			Let fHSFT0 := fHSFS - (GetUIFloat "HUDMainMenu/_HSF+SysHcS0")
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "needs rate: window %.2f h - water %.2f food %.2f sleep %.2f" fHSFDt fHSFD fHSFL fHSFT0
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "needs rate: window %.2f h - water %.2f food %.2f sleep %.2f" fHSFDt fHSFD fHSFL fHSFT0
+			EndIf
 		EndIf
 		If fHSFD > 0
 			SetUIFloat "HUDMainMenu/_HSF+SysHcWr" ((0 - fHSFD) / fHSFDt / 10)

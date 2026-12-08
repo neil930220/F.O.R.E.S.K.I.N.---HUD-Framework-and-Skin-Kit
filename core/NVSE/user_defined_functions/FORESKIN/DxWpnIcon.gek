@@ -23,6 +23,7 @@ Begin Function {}
 	Ref rHSFK
 	Ref rHSFQ
 	Float fHSFC
+	Float fHSFBt
 
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	If fHSFPv == 1
@@ -44,6 +45,7 @@ Begin Function {}
 	EndIf
 	PlayerRef.AuxVarSetRef "*HSFWpnRef" rHSFK
 	SetUIFloat "HUDMainMenu/_HSF+SysWpnPv" fHSFPv
+	Let fHSFBt := GetTimePlayed 0
 	Let sHSFEd := ""
 	Let sHSFId := "|none"
 	Let iHSFTyp := 0 - 1
@@ -118,8 +120,21 @@ Begin Function {}
 			SetUIString "HUDMainMenu/_HSF+WpnIconDetailFlip" "FORESKIN\Prompt\none.dds"
 			SetUIFloat "HUDMainMenu/_HSF+WpnHasIcon" 0
 		EndIf
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by EditorID) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon detail icon -> [%z]" sHSFDet
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon icon (by EditorID) for [%z] type %g -> [%z]" sHSFId iHSFTyp sHSFPic
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: weapon detail icon -> [%z]" sHSFDet
+		EndIf
+	EndIf
+	; Debug Bench=1: log this one-off cost when it is over 2 ms (PERF_PLAN WP0 h)
+	If fHSFBt > 0
+		Let fHSFBt := (GetTimePlayed 0) - fHSFBt
+		If fHSFBt > 2
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off DxWpnIcon weapon change %.1f ms" fHSFBt
+			EndIf
+		EndIf
 	EndIf
 	Sv_Destruct sHSFId, sHSFPrev, sHSFEd, sHSFPic, sHSFFlip, sHSFDet, sHSFDetF
 

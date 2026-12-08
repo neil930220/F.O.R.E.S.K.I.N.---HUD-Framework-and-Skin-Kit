@@ -319,7 +319,9 @@ Begin Function {}
 		Else
 			SetUIFloat "HUDMainMenu/_HSF+LocHasArea" 1
 		EndIf
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: arrival %g (1 load 2 interior 3 outside 4 place 5 time jump): [%z] in [%z]" iHSFArr sHSFNm sHSFAr
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: arrival %g (1 load 2 interior 3 outside 4 place 5 time jump): [%z] in [%z]" iHSFArr sHSFNm sHSFAr
+		EndIf
 	Else
 		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+LocAge"
 		If fHSFV < 999

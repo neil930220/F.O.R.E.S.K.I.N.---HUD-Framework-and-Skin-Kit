@@ -30,7 +30,9 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/_HSF+HudR" fHSFR
 		SetUIFloat "HUDMainMenu/_HSF+HudG" fHSFG
 		SetUIFloat "HUDMainMenu/_HSF+HudB" fHSFB
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "game HUD colour %g,%g,%g" fHSFR fHSFG fHSFB
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "game HUD colour %g,%g,%g" fHSFR fHSFG fHSFB
+		EndIf
 	EndIf
 
 End

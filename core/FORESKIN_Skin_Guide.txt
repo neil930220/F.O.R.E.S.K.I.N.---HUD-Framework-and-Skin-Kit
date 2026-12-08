@@ -448,7 +448,7 @@ Place        LocAge (seconds since the last ARRIVAL - a load, going into or out 
              the worldspace in the open wasteland), LocArea (around it: the worldspace outside, the place you came
              in from inside; empty in the open wasteland), LocNameUp / LocAreaUp the same in capitals. Needs
              JohnnyGuitar NVSE's GetLocationName.
-Changes      HPRecent APRecent AmmoRecent RadRecent (seconds since the value last changed)
+Changes      HPRecent APRecent AmmoRecent RadRecent (seconds since the value last changed, in steps of 0.1; 999 after a minute)
 Crosshair    what the game's prompt is about (0 while there is no prompt):
              TgtOn  TgtKind (1 item, 2 container, 3 door, 4 terminal, 5 person or creature, 6 other)
              TgtPrm (the prompt type, finer: 1 Item 2 Book 3 Container 4 Corpse 5 Door 6 LoadDoor

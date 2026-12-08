@@ -98,6 +98,13 @@ Begin Function {}
 	Let fHSFV := GetINIFloat "SACK:HidePrompt" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_hp" fHSFV
 	Let fHSFV := GetINIFloat "SACK:Log" "FORESKIN/Addons/SACK/addon"
+	; and FORESKIN's [Debug] Verbose: 0 there = no "sack:" lines while playing (one line costs up to 0.8 ms). A FORESKIN
+	; without that channel (before 1.4.0) reads as not 0, so Log=1 logs as before.
+	If fHSFV == 1
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 0
+			Let fHSFV := 0
+		EndIf
+	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg" fHSFV
 	Let fHSFV := GetINIFloat "SACK:Stacks" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk" fHSFV
@@ -147,8 +154,8 @@ Begin Function {}
 	If Eval IsFormValid rHSFFn
 		SetGameMainLoopCallback rHSFFn 1 1 3
 		Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl"
-		PrintC "[S.A.C.K.] 1.0.1 active (enabled %g)" fHSFV
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== S.A.C.K. 1.0.1 active - enabled %g, Just Loot Menu installed %g ====" fHSFV fHSFC
+		PrintC "[S.A.C.K.] 1.0.2 active (enabled %g)" fHSFV
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== S.A.C.K. 1.0.2 active - enabled %g, Just Loot Menu installed %g ====" fHSFV fHSFC
 	Else
 		PrintC "[S.A.C.K.] Tick.gek did not compile - see nvse.log"
 		MessageEx "S.A.C.K. is off: a script did not compile - see nvse.log"

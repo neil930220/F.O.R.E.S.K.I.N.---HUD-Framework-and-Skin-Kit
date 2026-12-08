@@ -29,7 +29,9 @@ Begin Function {}
 	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+BreathIsActive"
 	If fHSFOn != fHSFWas
 		SetUIFloat "HUDMainMenu/_HSF+BreathIsActive" fHSFOn
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: under water %g (stock meter alpha %g, breath %g s, full %g s)" fHSFOn fHSFY fHSFCur fHSFMax
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: under water %g (stock meter alpha %g, breath %g s, full %g s)" fHSFOn fHSFY fHSFCur fHSFMax
+		EndIf
 		If fHSFOn == 1
 			Set fHSFMax to fHSFCur
 		EndIf

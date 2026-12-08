@@ -73,7 +73,9 @@ Begin Function {}
 			Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysSnkLog"
 			If fHSFT < 30
 				SetUIFloat "HUDMainMenu/_HSF+SysSnkLog" (fHSFT + 1)
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sneak meter: level %.0f at value %.1f (noticed %.1f seen %.1f)" fHSFLvl fHSFBest fHSFNo fHSFSe
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sneak meter: level %.0f at value %.1f (noticed %.1f seen %.1f)" fHSFLvl fHSFBest fHSFNo fHSFSe
+				EndIf
 			EndIf
 		EndIf
 

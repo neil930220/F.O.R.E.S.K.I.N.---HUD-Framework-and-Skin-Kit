@@ -32,7 +32,9 @@ Begin Function { rHSFC }
 		EndIf
 		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
 		If fHSFV == 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: opened %n (its OnActivate / OnOpen ran)" rHSFC
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: opened %n (its OnActivate / OnOpen ran)" rHSFC
+			EndIf
 		EndIf
 	EndIf
 

@@ -28,7 +28,9 @@ Begin Function {}
 		Let fHSFW := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/explosive_indicator/x"
 		Let fHSFH := GetUIFloat "HUDMainMenu/Explosive_positioning_rect/explosive_indicator/y"
 		If fHSFWas == 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: explosive indicator on (rect %g,%g picture %g,%g)" fHSFX fHSFY fHSFW fHSFH
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: explosive indicator on (rect %g,%g picture %g,%g)" fHSFX fHSFY fHSFW fHSFH
+			EndIf
 		EndIf
 		Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
 		If fHSFSc > 0
@@ -43,7 +45,9 @@ Begin Function {}
 	If fHSFOn != fHSFWas
 		SetUIFloat "HUDMainMenu/_HSF+ExplIsActive" fHSFOn
 		If fHSFOn == 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: explosive indicator off"
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: explosive indicator off"
+			EndIf
 		EndIf
 	EndIf
 

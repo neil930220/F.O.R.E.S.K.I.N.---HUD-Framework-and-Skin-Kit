@@ -1,0 +1,228 @@
+Begin Function {}
+
+	Array_Var aHSFList
+	Array_Var aHSFSub
+	Array_Var aHSFObj
+	Array_Var aHSFRels
+	Ref rHSFRef
+	Ref rHSFCell
+	Ref rHSFQuest
+	Ref rHSFWorld
+	Ref rHSFPc
+	Ref rHSFFn
+	String_Var sHSFName
+	String_Var sHSFPath
+	String_Var sHSFSlot
+	String_Var sHSFFile
+	String_Var sHSFDs
+	String_Var sHSFWhat
+	Float fHSFT0
+	Float fHSFT1
+	Float fHSFPer
+	Float fHSFB
+	Float fHSFC
+	Float fHSFQ
+	Float fHSFV
+	Float fHSFP
+	Float fHSFDv
+	Float fHSFDb
+	Float fHSFDc
+	Float fHSFDq
+	Float fHSFDr
+	Float fHSFHasD
+	Int iHSFK
+	Int iHSFN
+	Int iHSFI
+	Int iHSFM
+	Int iHSFSize
+	Int iHSFMm
+	Int iHSFIn
+	Int iHSFObjId
+	Int iHSFLk
+	Int iHSFSkip
+
+	; HSF BenchMarkers (Bench.gek step 80, once per run): MarkerTick.gek by section. Each section runs again and again
+	; for 30 ms; microseconds per call (loop included) and the list sizes go to FORESKIN.log. The statics scan is what
+	; WP2 (PERF_PLAN.md) wants to replace with a base-form filter (MapMarker) or the worldspace's persistent cell:
+	; both are timed here and their counts must match the IsMapMarker count of the plain scan.
+	Let rHSFCell := Player.GetParentCell
+	Let rHSFWorld := Player.GetParentWorldspace
+	Let iHSFIn := Player.IsInInterior
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: MarkerTick by section - place %n, interior %g" rHSFCell iHSFIn
+
+	Let iHSFK := 0
+	While iHSFK < 7
+		Let iHSFSize := 0 - 1
+		Let iHSFSkip := 0
+		If iHSFK == 0
+			Let sHSFWhat := "quest objectives + teleport links"
+			Let rHSFQuest := GetActiveQuest
+			If Eval (IsFormValid rHSFQuest) == 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z - no active quest, skipped" sHSFWhat
+				Let iHSFSkip := 1
+			EndIf
+		ElseIf iHSFK == 1
+			Let sHSFWhat := "GetCompassTargets"
+		ElseIf iHSFK == 2
+			Let sHSFWhat := "doors (GetRefsInCell 28 2 0 2100 90)"
+		ElseIf iHSFK == 3
+			Let sHSFWhat := "statics (GetRefsInCell 32 5 0 20000 90)"
+		ElseIf iHSFK == 4
+			Let sHSFWhat := "map markers by base form (GetRefsInCell 32 5 0 20000 90 MapMarker)"
+		ElseIf iHSFK == 5
+			Let sHSFWhat := "map markers of the worldspace (persistent cell, 32 0 1 0 0 MapMarker)"
+			If iHSFIn == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z - interior, skipped" sHSFWhat
+				Let iHSFSkip := 1
+			Else
+				Let rHSFPc := GetWorldspacePersistentCell rHSFWorld
+			EndIf
+		Else
+			Let sHSFWhat := "CompileScript MarkerSlot.gek"
+		EndIf
+		Let iHSFN := 0
+		Let fHSFT0 := GetTimePlayed 0
+		Let fHSFT1 := fHSFT0
+		While iHSFN < 50000 && iHSFSkip == 0
+			If iHSFK == 0
+				Let iHSFLk := 0
+				Let aHSFObj := GetActiveObjectives
+				Let iHSFM := Ar_Size aHSFObj
+				Let iHSFI := 0
+				While iHSFI < iHSFM
+					Let iHSFObjId := aHSFObj[iHSFI]
+					Let aHSFList := GetObjectiveTeleportLinks rHSFQuest iHSFObjId
+					Let iHSFLk += Ar_Size aHSFList
+					Let iHSFI += 1
+				Loop
+			ElseIf iHSFK == 1
+				Let aHSFList := GetCompassTargets
+			ElseIf iHSFK == 2
+				Let aHSFList := Player.GetRefsInCell rHSFCell 28 2 0 2100 90
+			ElseIf iHSFK == 3
+				Let aHSFList := Player.GetRefsInCell rHSFCell 32 5 0 20000 90
+			ElseIf iHSFK == 4
+				Let aHSFList := Player.GetRefsInCell rHSFCell 32 5 0 20000 90 MapMarker
+			ElseIf iHSFK == 5
+				Let aHSFList := GetRefsInCell rHSFPc 32 0 1 0 0 MapMarker
+			Else
+				rHSFFn = CompileScript "FORESKIN\MarkerSlot.gek"
+			EndIf
+			Let iHSFN += 1
+			Let fHSFT1 := GetTimePlayed 0
+			If fHSFT1 - fHSFT0 >= 30
+				Break
+			EndIf
+		Loop
+		Let fHSFPer := 0
+		If iHSFN > 0
+			Let fHSFPer := (fHSFT1 - fHSFT0) / iHSFN * 1000
+		EndIf
+		If iHSFSkip == 1
+			Let iHSFSkip := 1
+		ElseIf iHSFK == 0
+			Let iHSFSize := iHSFM
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z  %.1f us a call (%g calls) - %g objectives, %g link lists" sHSFWhat fHSFPer iHSFN iHSFM iHSFLk
+		ElseIf iHSFK == 6
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z  %.1f us a call (%g calls)" sHSFWhat fHSFPer iHSFN
+		Else
+			Let iHSFSize := Ar_Size aHSFList
+			If iHSFK == 3
+				; how many of the statics are map markers (what MarkerTick keeps of them, before GetDisabled)
+				Let iHSFMm := 0
+				Let iHSFI := 0
+				While iHSFI < iHSFSize
+					Let rHSFRef := aHSFList[iHSFI]
+					If IsFormValid rHSFRef
+						If rHSFRef.IsMapMarker
+							Let iHSFMm += 1
+						EndIf
+					EndIf
+					Let iHSFI += 1
+				Loop
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z  %.1f us a call (%g calls) - %g refs, %g of them map markers" sHSFWhat fHSFPer iHSFN iHSFSize iHSFMm
+			ElseIf iHSFK == 4
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z  %.1f us a call (%g calls) - %g refs (should be %g)" sHSFWhat fHSFPer iHSFN iHSFSize iHSFMm
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   %z  %.1f us a call (%g calls) - %g refs" sHSFWhat fHSFPer iHSFN iHSFSize
+			EndIf
+		EndIf
+		Let iHSFK += 1
+	Loop
+
+	; one MarkerSlot.gek call on slot 0 with what slot 0 shows now (so nothing changes kind or size), then slot 0 and
+	; its distance text are put back as they were. A fresh empty distance-row list per call (Ar_Construct timed alone).
+	Let sHSFName := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk"
+	If Eval (Sv_Length sHSFName) < 2
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   MarkerSlot - the skin has no compass, skipped"
+	Else
+		rHSFFn = CompileScript "FORESKIN\MarkerSlot.gek"
+		; (1.4.0: "|A|B" with several compasses - the first one; MarkerSlot.gek is what MarkerTickAlt calls)
+		Let aHSFList := Sv_Split (sHSFName[1:-1]) "|"
+		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + aHSFList[0]
+		Let sHSFSlot := sHSFPath + "/M0"
+		Let fHSFV := GetUIFloat (sHSFSlot + "/_v")
+		Let fHSFB := GetUIFloat (sHSFSlot + "/_b")
+		Let fHSFC := GetUIFloat (sHSFSlot + "/_c")
+		Let fHSFQ := GetUIFloat (sHSFSlot + "/_q")
+		Let fHSFP := GetUIFloat (sHSFSlot + "/_p")
+		Let sHSFFile := GetUIString (sHSFSlot + "/filename")
+		Let fHSFHasD := GetUIFloat (sHSFPath + "/_md")
+		If fHSFHasD > 0
+			Let fHSFDv := GetUIFloat (sHSFPath + "/D0/_v")
+			Let fHSFDb := GetUIFloat (sHSFPath + "/D0/_b")
+			Let fHSFDc := GetUIFloat (sHSFPath + "/D0/_c")
+			Let fHSFDq := GetUIFloat (sHSFPath + "/D0/_q")
+			Let fHSFDr := GetUIFloat (sHSFPath + "/D0/_r")
+			Let sHSFDs := GetUIString (sHSFPath + "/D0/string")
+		EndIf
+		If Eval IsFormValid rHSFFn
+			Let iHSFN := 0
+			Let fHSFT0 := GetTimePlayed 0
+			Let fHSFT1 := fHSFT0
+			While iHSFN < 50000
+				Let aHSFRels := Ar_Construct "array"
+				Call rHSFFn sHSFPath 0 fHSFB fHSFC fHSFQ sHSFFile 12 aHSFRels 0 fHSFP
+				Let iHSFN += 1
+				Let fHSFT1 := GetTimePlayed 0
+				If fHSFT1 - fHSFT0 >= 30
+					Break
+				EndIf
+			Loop
+			Let fHSFPer := (fHSFT1 - fHSFT0) / iHSFN * 1000
+			Let iHSFM := iHSFN
+			Let iHSFN := 0
+			Let fHSFT0 := GetTimePlayed 0
+			Let fHSFT1 := fHSFT0
+			While iHSFN < 50000
+				Let aHSFRels := Ar_Construct "array"
+				Let iHSFN += 1
+				Let fHSFT1 := GetTimePlayed 0
+				If fHSFT1 - fHSFT0 >= 30
+					Break
+				EndIf
+			Loop
+			Let fHSFT1 := (fHSFT1 - fHSFT0) / iHSFN * 1000
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   one MarkerSlot.gek call (slot 0, distance text on %g)  %.1f us (%g calls), of it %.1f us the empty Ar_Construct" fHSFHasD fHSFPer iHSFM fHSFT1
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   MarkerSlot.gek did not compile"
+		EndIf
+		; slot 0 as it was
+		SetUIFloat (sHSFSlot + "/_b") fHSFB
+		SetUIFloat (sHSFSlot + "/_c") fHSFC
+		SetUIFloat (sHSFSlot + "/_q") fHSFQ
+		SetUIString (sHSFSlot + "/filename") (sHSFFile)
+		SetUIFloat (sHSFSlot + "/_v") fHSFV
+		If fHSFHasD > 0
+			SetUIFloat (sHSFPath + "/D0/_b") fHSFDb
+			SetUIFloat (sHSFPath + "/D0/_c") fHSFDc
+			SetUIFloat (sHSFPath + "/D0/_q") fHSFDq
+			SetUIFloat (sHSFPath + "/D0/_r") fHSFDr
+			SetUIString (sHSFPath + "/D0/string") (sHSFDs)
+			SetUIFloat (sHSFPath + "/D0/_v") fHSFDv
+		EndIf
+	EndIf
+
+	Sv_Destruct sHSFName, sHSFPath, sHSFSlot, sHSFFile, sHSFDs, sHSFWhat
+
+End

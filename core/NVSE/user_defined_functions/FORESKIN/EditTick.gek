@@ -542,7 +542,9 @@ Begin Function {}
 	Let fHSFTick += 1
 	If fHSFTick >= 90
 		Let fHSFTick := 0
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: cursor %g,%g grab %g over editor %g dragging %g hover %g of %g" fHSFCx fHSFCy iHSFGrab iHSFIn fHSFSel iHSFHit fHSFCount
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: cursor %g,%g grab %g over editor %g dragging %g hover %g of %g" fHSFCx fHSFCy iHSFGrab iHSFIn fHSFSel iHSFHit fHSFCount
+		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_ec" fHSFTick
 

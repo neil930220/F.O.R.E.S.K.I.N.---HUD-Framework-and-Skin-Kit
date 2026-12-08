@@ -387,6 +387,11 @@ Begin Function {}
 	EndIf
 
 	rHSFTickFn = CompileScript "FORESKIN\MarkerTick.gek"
+	If Eval (IsFormValid rHSFTickFn) == 0
+		; (MarkerTickAlt: the version before perf round 2, with MarkerSlot.gek)
+		rHSFTickFn = CompileScript "FORESKIN\MarkerTickAlt.gek"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "MarkerTick.gek did not compile - MarkerTickAlt runs instead (see nvse.log)"
+	EndIf
 	Let fHSFT1 := GetINIFloat "Debug:NoMarkers" "FORESKIN/FORESKIN"
 	If Eval IsFormValid rHSFTickFn
 		If fHSFT1 == 1
@@ -432,7 +437,14 @@ Begin Function {}
 	; tick scripts written for this skin with fixed paths (few new strings a frame - see Gen.gek), unless Debug NoGen=1
 	rHSFTickFn = CompileScript "FORESKIN\Gen.gek"
 	If Eval IsFormValid rHSFTickFn
+		Let fHSFT1 := GetTimePlayed 0
 		Call rHSFTickFn iHSFKeep
+		Let fHSFT1 := (GetTimePlayed 0) - fHSFT1
+		If fHSFT1 > 2
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off Gen in all %.1f ms" fHSFT1
+			EndIf
+		EndIf
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Gen.gek did not compile - the generic tick scripts run"
 	EndIf
@@ -454,6 +466,11 @@ Begin Function {}
 	If iHSFKeep == 0
 		PrintC "[FORESKIN] skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
+	ElseIf fHSFT1 > 2
+		; (a later load, skin kept: Debug Bench=1 logs what Loader cost in all)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off Loader in all (skin kept) %.1f ms" fHSFT1
+		EndIf
 	EndIf
 
 	Sv_Destruct sHSFSkin, sHSFFile, sHSFName, sHSFType

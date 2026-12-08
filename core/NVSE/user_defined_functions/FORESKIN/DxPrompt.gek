@@ -29,6 +29,7 @@ Begin Function {}
 	Float fHSFPv
 	Float fHSFSig
 	Int iHSFGo
+	Float fHSFBt
 
 	; worked out only when what is under the crosshair or the prompt changed, and every 15 frames: making a new string
 	; gets very slow in and after combat (NOTES 2026-12-02 chat/perf). Every frame while the editor previews. Last target:
@@ -53,6 +54,7 @@ Begin Function {}
 		If Eval (rHSFC != rHSFB)
 			Let iHSFGo := 1
 			PlayerRef.AuxVarSetRef "*HSFPrmRef" rHSFB
+			Let fHSFBt := GetTimePlayed 0
 		EndIf
 		Let fHSFSig := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
 		Let fHSFC := Player.IsSneaking
@@ -280,6 +282,15 @@ Begin Function {}
 	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtBadge"
 	If Eval sHSFOld != sHSFBadge
 		SetUIString "HUDMainMenu/_HSF+TgtBadge" (sHSFBadge)
+	EndIf
+	; Debug Bench=1: log this one-off cost when it is over 2 ms (PERF_PLAN WP0 h)
+	If fHSFBt > 0
+		Let fHSFBt := (GetTimePlayed 0) - fHSFBt
+		If fHSFBt > 2
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off DxPrompt new target (from the change to the end of the call) %.1f ms" fHSFBt
+			EndIf
+		EndIf
 	EndIf
 	Sv_Destruct sHSFAct, sHSFNm, sHSFOld, sHSFNew, sHSFPic, sHSFBadge
 

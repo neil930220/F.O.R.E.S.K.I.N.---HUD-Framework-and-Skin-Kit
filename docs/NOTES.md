@@ -2638,3 +2638,154 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-08 Block limb figure reverted again: change the figure only when the user says so.
 - 2026-12-08 Release prep: block limb figure from the user's picture (source HSF_dev_attic/limb_pa_blocks_src.png); addon.ini = Visor only (user: pack only the look in use), Version=1.0. Visor build set checked identical before / after (16 setting combos).
 - 2026-12-08 Packaged FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0 into HSF_dev_attic/release/1.4.0 (package.py: condom added, EXCLUDE list for unused work pictures). Not uploaded.
+- 22:46 user: S.A.C.K. 1.0.1 uploaded to Nexus. Dev mods FORESKIN + EFT synced to the 1.3.1 release files (22:43), game runs fine.
+- 2026-12-06 20:17 IN GAME (user): S.A.C.K. 1.0.2 mouse buttons hidden in mouse mode (DisableKey 256/257) - clicks on items work, no shot, left / right buttons back after mouse mode.
+
+
+# 2026-12-07 chat/perf2: WP0 Bench v2 (built, untested)
+- Plan: docs/PERF_PLAN.md (planning chat). Base main fe3fa2d. Nothing deployed yet.
+- DataStart.gek writes `_HSF+SysParts` = "|" + every data part it really started (<name> or <name>Alt; "-" when none).
+  Channels.xml declares it after SysReread (string trait, starts "-": a trait empty in the XML is a number). Bench.gek
+  builds its list as Data + SysParts (fallback: main's 14 names) + its literal ticks (StockTick .. DxHud), then adds
+  StateTick when HSF_Root/HSFSt exists (chat/condom), the foreign tick named in HSFFgn/_tk when HSFFgn/_n > 0, OverlayTick
+  in overlay mode, SACK\Tick.gek when HSF_Root/SACK exists, CONDOM\Tick.gek when HSFEd/_al lists CONDOM. A name
+  "@<script>" is compiled as it is. Groups: e every frame, i with an interval (TextTick / MarkerTick / DxHud), a add-on.
+- Bench state of its own: tile HSF_Root/HSFBench, injected by Bench.gek when missing (no Loader change): _se _si _sa sums,
+  _ab _at _af _al _a0.._a3 _hid (A/B), _fz (fan-out, nobody reads it).
+- Steps: 0 wait 3 s, 1 average frame, 2 empty call + BenchPath, 3.. one part a frame, 80 BenchMarkers + BenchLog,
+  81 BenchFan, 82 BenchDraw (several frames), 83 totals ("bench: sums a frame - every-frame parts / with an interval /
+  add-ons" + the old total line and message), 99 done.
+- BenchMarkers: 30 ms loops (us a call, loop included) of: active objectives + teleport links, GetCompassTargets, doors
+  (28 2 0 2100 90), statics (32 5 0 20000 90) with how many are IsMapMarker, the same with base form MapMarker (count
+  should equal), the worldspace persistent cell (32 0 1 0 0 MapMarker, exterior only), CompileScript MarkerSlot.gek,
+  and one MarkerSlot call on slot 0 with slot 0's own values (fresh Ar_Construct per call, timed alone too), slot 0 and
+  D0 put back after.
+- BenchLog: 20 lines to Config/FORESKIN/bench_scratch.txt in mode 0, and 20 appended to FORESKIN.log (marked "ignore").
+- BenchFan: SetUIFloat for 30 ms with two values in turn vs one value, on HSFBench/_fz (nobody reads), PlayerHeading,
+  HPRatio, AmmoClip; "the readers cost" = (changing - unchanged) - the same for _fz. Value put back after.
+- BenchDraw: A B A B, 3 s each after 10 warm-up frames, B = HSF_Skin/visible 0 (a plain 1 in the XML, nothing else writes
+  it). Stops (and shows HSF_Skin) on a frame over 250 ms (menu / load); Bench.gek shows it again when the step is left any
+  other way (load, Ctrl + key) or the editor opens. Under 0.3 ms difference = "not measurable".
+- One-off timings, logged "bench: one-off ..." only when over 2 ms and HSFReg/_bon is 1: DxWpnIcon weapon change, DxTarget /
+  DxPrompt new target (from the change to the end of the call), Gen in all (Loader), Loader in all on later loads (the
+  first build already logs its ms), S.A.C.K. open -> "first frame of the grid ran through" (AuxVar *SACKBt; if the
+  open and that line fall in different frames, the frames between are included).
+- Deploy note: the dev mods run chat/condom's DataStart / Loader / Channels.xml; the WP0 change applies there apart from
+  one DataStart hunk whose context is condom's Ar_List line (applied by hand in the stage, checked line by line).
+
+## 2026-12-07 20:2x WP0 bench results (user, EFT skin 78 widgets + CONDOM addon 80 + SACK, ~50-55 fps; all Bench*.gek compiled)
+ms a frame (the bench's quiet path; runs 1-5 outside / Megaton, 6-7 interior "Vacant House" with S.A.C.K.):
+
+| | 1 Megaton | 2 wasteland | 3 combat | 4 after combat | 5 sneaking | 6 SACK | 7 SACK opens |
+|---|---|---|---|---|---|---|---|
+| average frame | 18.25 | 20.13 | 23.50 | 19.60 | 18.89 | 18.38 | 18.40 |
+| **FORESKIN in all** | **1.244 (6.8%)** | **1.484 (7.4%)** | **2.473 (10.5%)** | **2.212 (11.3%)** | **1.495 (7.9%)** | 1.468 | 1.476 |
+| every-frame / interval / add-ons | .991/.150/.103 | 1.077/.353/.053 | 2.149/.271/.053 | 1.841/.318/.053 | 1.220/.223/.052 | 1.184/.092/.193 | 1.187/.093/.196 |
+| Data | 0.366 | 0.373 | 0.470 | 0.334 | 0.457 | 0.461 | 0.405 |
+| DxMarks (condom) | 0.056 | 0.109 | **0.990** | **0.901** | 0.112 | 0.099 | 0.122 |
+| MarkerTick (a call /10) | 0.103 (1.03) | 0.306 (3.06) | 0.222 | 0.270 | 0.175 | 0.043 | 0.044 |
+| FadeTick / ChangeTick | .082/.064 | .082/.064 | .085/.064 | .085/.064 | .086/.070 | .081/.065 | .089/.068 |
+| StockTick / DxTarget | .050/.052 | .055/.052 | .069/.054 | .056/.054 | .058/.053 | .070/.054 | .077/.054 |
+| SACK\Tick (string id +5400 in the loop) | 0.036 | 0.037 | 0.037 | 0.037 | 0.036 | 0.176 | 0.180 |
+| condom DxSuit/DxBody/DxView/CONDOM Tick | ~.11-.13 together | | | | | | |
+| drawing A/B (shown - hidden) | 0.36 | 0.57 | -1.10 (noise) | 0.17 n.m. | 0.00 n.m. | -0.13 n.m. | 1.58 (containers opened during it) |
+
+Other parts small and stable: DxWeapon .023, DxArmor .027, DxNeeds .029, DxClock .015-.025, DxPrompt .015-.020, DxSneak .009
+(.046 sneaking), HoldTick .023, TextTick (zGen) .047, EnemyB .014 (.072 combat), StateTick .008, zGenForeign .009,
+DxFloat / DxPosture / DxAmmo / DxDT / DxBreath / DxExplosive / Preview / Hotkey / EditTick .006-.011, DxHud .0005.
+
+MarkerTick by section (us a call): statics scan 115 (Megaton, 345 refs) / **425-470 (wasteland, 900-1700 refs)**; the same with
+base form `MapMarker` **52-62 with exactly the same marker count every run (7/7, 6/6, 4/4, 1/1, 0/0)** - WP2 step A filter
+confirmed. Worldspace persistent cell (32 0 1 0 0 MapMarker) returned **0 refs** outdoors (TTW Capital Wasteland) - that
+form does not work here, do not use it. GetCompassTargets 6 -> 29-53, doors 7 -> 49-63. CompileScript MarkerSlot 1.6.
+**One MarkerSlot call 224 (run 1) - 287 us** (same values every call: SetUIString filename / distance string each time).
+Empty Ar_Construct **0.9 us in run 1, 46-50 us in every later run, also out of combat and indoors**: the slow
+string/array state of NOTES 2026-12-02 is now there most of the time (cause still unknown; SACK\Tick leaves ~2 string
+vars a call to the end of the frame, +5400 ids in a 100 ms loop - one candidate).
+
+One log line: **0.35-0.80 ms** (scratch file in mode 0 costs the same as appending to the 3.7 MB FORESKIN.log: it is
+the open / close, not the size). Fan-out a change: PlayerHeading 65-79 us, HPRatio 94-129 us, AmmoClip 4.4-5.2 us,
+unread trait 0.05 us (writes of an unchanged value 1.5 us). One-offs: Gen 400 ms (first load), S.A.C.K. open -> first
+grid frame 3-8 ms (6 opens), Loader later loads / DxWpnIcon / DxTarget / DxPrompt never over 2 ms.
+
+**Why Data went 0.086 -> 0.37-0.47 (Data.gek unchanged since 12-02):** it writes HPRecent / APRecent / AmmoRecent /
+RadRecent (time since the value changed) on every frame, and VisXml.gek puts all four into the visibility expression
+of EVERY widget: Generated/skin.xml has 159 readers of each (78 EFT + 80 CONDOM + 1). Each term is
+`Recent < _xf` (ShowFor seconds: 221 widgets have 3, 3 have 1). Once Recent is past the largest _xf, a new value
+changes nothing, but the game recomputes 4 x 159 expressions every frame. Fix (new WP, cheapest and biggest): stop
+writing a Recent channel once it is past the largest ShowFor (cap it, write the cap once).
+
+What is expensive, in order: (1) the four Recent channels (~0.3 ms every frame, grows with every widget); (2) DxMarks
+in and after combat (~0.9-1.0 ms, condom); (3) MarkerTick outdoors 2-3 ms a call (statics scan + MarkerSlot);
+(4) log lines while playing (0.35-0.8 ms each - S.A.C.K. writes ~10 a container open); (5) the slow string/array
+state (x50 on every new string / array); (6) Fade / Change ticks doubled with the widget count (0.08 / 0.065).
+Drawing is at most ~0.5 ms and mostly not measurable. Targets in PERF_PLAN section 3 need revising: T1 0.54 ms is out
+of reach with 158 widgets; proposed T1 quiet <= 0.9 ms, T2 no call over 0.5 ms (MarkerTick 3 ms now), T3 combat <= 1.3 ms.
+
+## 2026-12-07 20:3x Recent cap (36900d1) - TESTED by the user
+- "Show when changed" widgets still come and go (user: "seems it still work").
+- Bench, Vacant House (same place as WP0 runs 6 / 7, 1.47 ms in all): 3 s after a load Data 0.27 ms, in all 1.11 (the first
+  frame after a load counts every value as changed - Prev starts at 0 - so all four Recent still count then); after a
+  quiet minute **Data 0.10 ms (was 0.37-0.47), FORESKIN in all 0.96 ms = 5.4 percent (was 1.47)**.
+
+## 2026-12-07 20:5x WP2 A MarkerTick (0207210) - bench after (user; no "MarkerTickAlt runs instead" in the log = compiled)
+| place | MarkerTick a call before (WP0) | after | FORESKIN in all |
+|---|---|---|---|
+| Vacant House (interior) | 0.43 | **0.11** | 2.24 (3 s after a load: Data 1.40 - all Recent counting) |
+| Megaton | 1.03 | **0.53** | 1.08 (was 1.24) |
+| Capital Wasteland | 2.2-3.1 | **0.38 / 0.41** | 1.03 / 0.98 (was 1.48) |
+- T2 (no call over 0.5 ms) now met outdoors. The statics scan without the filter (BenchMarkers, for comparison) is still
+  440-470 us with 1600 refs; the filtered one 68-70 us with the same marker count.
+- BenchMarkers' old MarkerSlot.gek call (what MarkerTickAlt does a marker) 115-125 us now that the path is right
+  (71 us indoors) - half of it the new-array cost of the slow state (Ar_Construct 54-56 us).
+- Slow string/array state: Ar_Construct 1.0 us right after a load (Vacant House), 54-56 us in every run after it.
+
+## 2026-12-07 21:1x WP1 (9bbfa51 + 9216a84) - TESTED by the user (one game start)
+- Rotation works under MO2: overwrite\config\FORESKIN\FORESKIN.prev.log = the old 3.87 MB file, new FORESKIN.log 8 KB;
+  game folder FORESKIN_editor.prev.log = the old 851 KB; editor log line 4 "logs kept as *.prev.log: FORESKIN.log 1,
+  FORESKIN_editor.log 1".
+- A whole play session with Verbose=0 (weapon swaps, damage, S.A.C.K. containers, in / out of buildings, editor):
+  FORESKIN.log 138 lines - start-up only (S.A.C.K.'s build steps at the start stay, by design), not one data: / sack:
+  open / prompt / edit cursor line. (WP0: the dev log was 49,099 lines, 15,381 of them "sack:".)
+- Not seen yet: a second game start replacing FORESKIN.prev.log (MOVEFILE_REPLACE_EXISTING through MO2's VFS).
+
+## 2026-12-07 21:3x review of the round so far (Claude Fable 5.2, nothing built)
+Checked: merge 455e1e9 (differs from chat/condom only by perf2's and main's files; nothing of condom lost), dev mods =
+branch HEAD (S.A.C.K. Boot / TickMouse are 1.0.3 there, as meant), new MarkerTick / Data / Verbose code read again - no
+fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-85 of 12-02 and 301-304 of today):
+- **DxMarks works for nobody outside power armour.** The only reader of the Mk channels is CONDOM's [CdmTargets]
+  (`ShowWhen=StIsInPowerArmor & MkCount > 0`). The log has "power armour on 0" before the two combat runs: the 0.99 /
+  0.90 ms were spent on boxes that no widget showed. A FORESKIN 1.4.0 user without C.O.N.D.O.M. would pay the same.
+  So first: return at once when no widget uses Mk; read bones only while a Brackets widget is visible (slot keeping and
+  MkCount from GetPos + one projection, no arrays). Then, in power armour: cache the bone OFFSETS from the actor's
+  position (GetPos is three floats, no array) and add the live position every frame. Caching absolute bone positions
+  for 3 frames (the first proposal) would make the box of an enemy running sideways step by about 70 px at 5 m
+  (370 units/s, 2 frames = 15 units, 1668 px per radian at 2560 wide) on a box 275 px wide. Corpses: absolute, every
+  frame for the first seconds (ragdoll), then every 10th frame.
+- **The Recent cap only pays after a quiet minute.** In a fight HP / AP / ammo change all the time, the counters start
+  again and Data is back at 0.25-0.3 ms (the two runs 3 s after a load show it: 0.27, 0.25; each counting channel is
+  about 0.07 ms a frame). Next step: write a counting Recent in steps of 0.1 s (10 writes a second instead of 50); the
+  moment a widget hides (Recent >= ChangedFor) stays the same for thresholds in tenths.
+- **Slow arrays follow the id a new array gets, in every run:** new array id 6500-18000 -> Ar_List / Ar_Construct
+  1.8-5.8 us; id 3300-3600 -> 13-14 us; id 1400-1700 -> 46-64 us. High ids only in the first seconds after a load.
+  String ids stayed at 6940-6970 all day and Sv_Construct at 1.4-1.9 us, so it is not strings and not a leak of ours.
+  The S.A.C.K. suspicion in "WP0 bench results" does not hold: run 1 timed arrays (0.9 us) after SACK\Tick's loop.
+  It is inside xNVSE (id reuse); the rule stays: no new array on a per-frame path (GetNifBlockTranslation,
+  GetCompassTargets, GetRefsInCell, Ar_Construct, Ar_List, Sv_Split all make one).
+- Not explained: one run (session 304, 5 s after a load) has Data 1.40 ms a call, 72 calls in 100 ms, every other part
+  normal. One data point; watch for it.
+- Verbose=0 also hides S.A.C.K.'s "first frame of the grid ran through" (its hang trace): ask for Verbose=1 in bug reports.
+
+## 2026-12-07 21:5x DxMarks / Recent steps (8d9109a) - bench after (user, combat in the Capital Wasteland, 28-39 actors)
+| run | DxMarks (WP0 combat 0.99 / 0.90) | Data (WP0 combat 0.47) | FORESKIN in all (WP0 combat 2.47 / after 2.21) |
+|---|---|---|---|
+| 1 combat, no box showing | **0.068** | 0.075 | **0.92** |
+| 2 combat, boxes showing (power armour), enemy bar | **0.29** | 0.080 | **1.25** |
+| 3 combat, boxes showing | **0.45** | 0.070 | **1.32** |
+- Compiled (no "DxMarksAlt runs instead"). In runs 2 / 3 the next string id climbs ~1 a DxMarks call inside the bench
+  loop (6985 -> 7338): one string a call with boxes showing is left to the end of the frame (the Ds text or the
+  SysMkW GetUIString) - harmless at one a frame, note only.
+- Combat is now led by DxMarks with boxes (0.3-0.45, 8 slots of projections), then TextTick 0.09, FadeTick 0.087,
+  Data 0.07-0.08, ChangeTick 0.068. Targets: T1 quiet <= 0.9 (0.96 / 0.98-1.08 now - near), T2 met, T3 combat <= 1.3
+  met without boxes, at the edge with them.
+- 2026-12-08 Merged chat/perf2 into chat/condom for 1.4.0 (user 2026-12-07: perf round 2 ships with 1.4.0). DxAmmo: both (split names + Verbose gate). FORESKIN.dll built again from the merged main.cpp. README 1.4.0: perf + log lines.

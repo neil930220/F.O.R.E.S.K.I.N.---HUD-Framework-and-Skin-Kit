@@ -113,7 +113,9 @@ Begin Function {}
 				Let fHSFKt := PlayerRef.AuxVarGetFlt "*HSFEnmD"
 				SetUIFloat "HUDMainMenu/_HSF+EnemyKillDist" fHSFKt
 				PlayerRef.AuxVarErase "*HSFEnmRef"
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "enemy: the tracked enemy died (kill confirm)"
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "enemy: the tracked enemy died (kill confirm)"
+				EndIf
 			EndIf
 		EndIf
 	EndIf

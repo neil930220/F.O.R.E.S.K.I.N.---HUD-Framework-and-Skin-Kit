@@ -12,6 +12,13 @@ Begin Function {}
 	; screen, so a corpse lying down gets a wide box and it follows the body.
 	; Temporary AuxVars on the player: *HSFMkR (slot actors, PlayerRef = free), *HSFMkT (time of death, ms),
 	; *HSFMkD (distance last written as text), *HSFMkF (frame count - the compass list is read every 5th frame).
+	; Perf round 2 (chat/perf2): the bones (GetNifBlockTranslation, a new array each - slow, NOTES 2026-12-07) are read only
+	; while a Brackets widget shows (Brackets.gek lists its tiles in _HSF+SysMkW0..3 / SysMkWn), and then stored as offsets
+	; from the actor's position (*HSFMkO, 12 a slot: 3 bones x 3, then 3 flags -1 not read / 0 none / 1 found), read again
+	; on the slot's turn of the 5-frame cycle, at once for a new slot and every frame of a corpse's first 3 s; the live
+	; position is added every frame, so a running enemy's box moves without steps. Otherwise (no Brackets widget showing)
+	; every box is the actor's place and a point its size above - no array at all. No empty array a frame for the enemy
+	; under the crosshair either. DxMarksAlt.gek = the version before.
 	Float fHSFNow
 	Float fHSFT
 	Float fHSFOld
@@ -34,6 +41,14 @@ Begin Function {}
 	Float fHSFSy
 	Float fHSFSz
 	Float fHSFRad
+	Float fHSFQx
+	Float fHSFQy
+	Float fHSFQz
+	Float fHSFV
+	Int iHSFB
+	Int iHSFJ
+	Int iHSFFull
+	Int iHSFGet
 	Int iHSFI
 	Int iHSFK
 	Int iHSFN
@@ -69,6 +84,16 @@ Begin Function {}
 			Let iHSFI += 1
 		Loop
 	EndIf
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*HSFMkInit2"
+	If iHSFN == 0
+		PlayerRef.AuxVarSetFlt "*HSFMkInit2" 1
+		Let fHSFV := 0 - 1
+		Let iHSFI := 0
+		While iHSFI < 96
+			PlayerRef.AuxVarSetFlt "*HSFMkO" fHSFV iHSFI
+			Let iHSFI += 1
+		Loop
+	EndIf
 	Let iHSFScan := PlayerRef.AuxVarGetFlt "*HSFMkF"
 	Let iHSFScan += 1
 	If iHSFScan >= 5
@@ -89,15 +114,29 @@ Begin Function {}
 	EndIf
 
 	; ---- new enemies into free slots: the compass's hostile actors every 5th frame, the crosshair's every frame
+	Let iHSFN := 0
 	If iHSFScan == 0
 		Let aHSFList := GetCompassTargets
-	Else
-		Let aHSFList := Ar_Construct "array"
+		If rHSFAim != PlayerRef
+			Ar_Append aHSFList rHSFAim
+		EndIf
+		Let iHSFN := Ar_Size aHSFList
+	ElseIf rHSFAim != PlayerRef
+		; (the other 4 frames: a list only when the enemy under the crosshair has no slot yet - no array a frame)
+		Let iHSFIn := 0
+		Let iHSFK := 0
+		While iHSFK < 8
+			Let rHSFR := PlayerRef.AuxVarGetRef "*HSFMkR" iHSFK
+			If rHSFR == rHSFAim
+				Let iHSFIn := 1
+			EndIf
+			Let iHSFK += 1
+		Loop
+		If iHSFIn == 0
+			Let aHSFList := Ar_List rHSFAim
+			Let iHSFN := 1
+		EndIf
 	EndIf
-	If rHSFAim != PlayerRef
-		Ar_Append aHSFList rHSFAim
-	EndIf
-	Let iHSFN := Ar_Size aHSFList
 	If iHSFN > 0
 		ForEach aHSFE <- aHSFList
 			Let rHSFC := aHSFE["value"]
@@ -143,6 +182,9 @@ Begin Function {}
 					PlayerRef.AuxVarSetRef "*HSFMkR" rHSFC iHSFFree
 					PlayerRef.AuxVarSetFlt "*HSFMkT" 0 iHSFFree
 					PlayerRef.AuxVarSetFlt "*HSFMkD" 0 iHSFFree
+					Let iHSFJ := iHSFFree * 12 + 9
+					Let fHSFV := 0 - 1
+					PlayerRef.AuxVarSetFlt "*HSFMkO" fHSFV iHSFJ
 				EndIf
 			EndIf
 		Loop
@@ -153,6 +195,22 @@ Begin Function {}
 	Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
 	If fHSFSc <= 0
 		Let fHSFSc := 1
+	EndIf
+	; bones only while a Brackets widget shows (99 = more than 4 of them: always)
+	Let iHSFFull := 0
+	Let iHSFK := GetUIFloat "HUDMainMenu/_HSF+SysMkWn"
+	If iHSFK >= 99
+		Let iHSFFull := 1
+	ElseIf iHSFK > 0 && iHSFK < 5
+		Let iHSFI := 0
+		While iHSFI < iHSFK && iHSFFull == 0
+			Let sHSFNum := GetUIString ("HUDMainMenu/_HSF+SysMkW" + $iHSFI)
+			Let fHSFV := GetUIFloat (sHSFNum + "/visible")
+			If fHSFV > 0
+				Let iHSFFull := 1
+			EndIf
+			Let iHSFI += 1
+		Loop
 	EndIf
 	Let iHSFCnt := 0
 	Let iHSFNear := 99
@@ -193,107 +251,123 @@ Begin Function {}
 			If iHSFKeep == 0
 				PlayerRef.AuxVarSetRef "*HSFMkR" PlayerRef iHSFI
 				PlayerRef.AuxVarSetFlt "*HSFMkT" 0 iHSFI
+				Let iHSFJ := iHSFI * 12 + 9
+				Let fHSFV := 0 - 1
+				PlayerRef.AuxVarSetFlt "*HSFMkO" fHSFV iHSFJ
 			EndIf
 		EndIf
 		If iHSFKeep == 1
 			Let iHSFPts := 0
 			Let iHSFHave := 0
-			Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 Head" 1
-			If Eval (Ar_Size aHSFPos) == 3
-				Let iHSFHave += 1
-				Let fHSFPx := aHSFPos[0]
-				Let fHSFPy := aHSFPos[1]
-				Let fHSFPz := aHSFPos[2]
-				Let fHSFPz := fHSFPz + 12
-				Let fHSFSx := 0
-				Let fHSFSy := 0
-				Let fHSFSz := 0
-				Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
-				If iHSFSeen == 1
-					Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
-					Let fHSFSy := fHSFSy * 960 / fHSFSc
-					If iHSFPts == 0
-						Let fHSFX0 := fHSFSx
-						Let fHSFX1 := fHSFSx
-						Let fHSFY0 := fHSFSy
-						Let fHSFY1 := fHSFSy
-					Else
-						Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
-						Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
-						Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
-						Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
-					EndIf
-					Let iHSFPts += 1
+			Let fHSFQx := rHSFR.GetPos X
+			Let fHSFQy := rHSFR.GetPos Y
+			Let fHSFQz := rHSFR.GetPos Z
+			Let iHSFB := iHSFI * 12
+			If iHSFFull == 1
+				; read the bones again? never read for this slot, its turn in the 5-frame cycle, a corpse's first 3 s
+				Let iHSFGet := 0
+				Let iHSFJ := iHSFB + 9
+				Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFMkO" iHSFJ
+				If fHSFT < 0
+					Let iHSFGet := 1
 				EndIf
-			EndIf
-			Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 L Foot" 1
-			If Eval (Ar_Size aHSFPos) == 3
-				Let iHSFHave += 1
-				Let fHSFPx := aHSFPos[0]
-				Let fHSFPy := aHSFPos[1]
-				Let fHSFPz := aHSFPos[2]
-				Let fHSFPz := fHSFPz + 0
-				Let fHSFSx := 0
-				Let fHSFSy := 0
-				Let fHSFSz := 0
-				Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
-				If iHSFSeen == 1
-					Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
-					Let fHSFSy := fHSFSy * 960 / fHSFSc
-					If iHSFPts == 0
-						Let fHSFX0 := fHSFSx
-						Let fHSFX1 := fHSFSx
-						Let fHSFY0 := fHSFSy
-						Let fHSFY1 := fHSFSy
-					Else
-						Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
-						Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
-						Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
-						Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
-					EndIf
-					Let iHSFPts += 1
+				Let iHSFK := iHSFI - 5 * Floor (iHSFI / 5)
+				If iHSFK == iHSFScan
+					Let iHSFGet := 1
 				EndIf
-			EndIf
-			Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 R Foot" 1
-			If Eval (Ar_Size aHSFPos) == 3
-				Let iHSFHave += 1
-				Let fHSFPx := aHSFPos[0]
-				Let fHSFPy := aHSFPos[1]
-				Let fHSFPz := aHSFPos[2]
-				Let fHSFPz := fHSFPz + 0
-				Let fHSFSx := 0
-				Let fHSFSy := 0
-				Let fHSFSz := 0
-				Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
-				If iHSFSeen == 1
-					Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
-					Let fHSFSy := fHSFSy * 960 / fHSFSc
-					If iHSFPts == 0
-						Let fHSFX0 := fHSFSx
-						Let fHSFX1 := fHSFSx
-						Let fHSFY0 := fHSFSy
-						Let fHSFY1 := fHSFSy
-					Else
-						Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
-						Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
-						Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
-						Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
+				If fHSFAge > 0
+					If fHSFAge < 3
+						Let iHSFGet := 1
 					EndIf
-					Let iHSFPts += 1
 				EndIf
+				If iHSFGet == 1
+					Let iHSFK := 0
+					While iHSFK < 3
+						If iHSFK == 0
+							Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 Head" 1
+						ElseIf iHSFK == 1
+							Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 L Foot" 1
+						Else
+							Let aHSFPos := rHSFR.GetNifBlockTranslation "Bip01 R Foot" 1
+						EndIf
+						Let iHSFJ := iHSFB + 9 + iHSFK
+						If Eval (Ar_Size aHSFPos) == 3
+							Let fHSFV := aHSFPos[0]
+							Let fHSFV := fHSFV - fHSFQx
+							Let iHSFJ := iHSFB + iHSFK * 3
+							PlayerRef.AuxVarSetFlt "*HSFMkO" fHSFV iHSFJ
+							Let fHSFV := aHSFPos[1]
+							Let fHSFV := fHSFV - fHSFQy
+							Let iHSFJ += 1
+							PlayerRef.AuxVarSetFlt "*HSFMkO" fHSFV iHSFJ
+							Let fHSFV := aHSFPos[2]
+							Let fHSFV := fHSFV - fHSFQz
+							If iHSFK == 0
+								Let fHSFV := fHSFV + 12
+							EndIf
+							Let iHSFJ += 1
+							PlayerRef.AuxVarSetFlt "*HSFMkO" fHSFV iHSFJ
+							Let iHSFJ := iHSFB + 9 + iHSFK
+							PlayerRef.AuxVarSetFlt "*HSFMkO" 1 iHSFJ
+						Else
+							PlayerRef.AuxVarSetFlt "*HSFMkO" 0 iHSFJ
+						EndIf
+						Let iHSFK += 1
+					Loop
+				EndIf
+				; the box: live position + the stored offset of every bone that was found
+				Let iHSFK := 0
+				While iHSFK < 3
+					Let iHSFJ := iHSFB + 9 + iHSFK
+					Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFMkO" iHSFJ
+					If fHSFT > 0
+						Let iHSFHave += 1
+						Let iHSFJ := iHSFB + iHSFK * 3
+						Let fHSFPx := PlayerRef.AuxVarGetFlt "*HSFMkO" iHSFJ
+						Let fHSFPx := fHSFPx + fHSFQx
+						Let iHSFJ += 1
+						Let fHSFPy := PlayerRef.AuxVarGetFlt "*HSFMkO" iHSFJ
+						Let fHSFPy := fHSFPy + fHSFQy
+						Let iHSFJ += 1
+						Let fHSFPz := PlayerRef.AuxVarGetFlt "*HSFMkO" iHSFJ
+						Let fHSFPz := fHSFPz + fHSFQz
+						Let fHSFSx := 0
+						Let fHSFSy := 0
+						Let fHSFSz := 0
+						Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+						If iHSFSeen == 1
+							Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
+							Let fHSFSy := fHSFSy * 960 / fHSFSc
+							If iHSFPts == 0
+								Let fHSFX0 := fHSFSx
+								Let fHSFX1 := fHSFSx
+								Let fHSFY0 := fHSFSy
+								Let fHSFY1 := fHSFSy
+							Else
+								Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
+								Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
+								Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
+								Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
+							EndIf
+							Let iHSFPts += 1
+						EndIf
+					EndIf
+					Let iHSFK += 1
+				Loop
 			EndIf
 			If iHSFHave == 0
-				; no such bones (some creatures): its place and a point its size above
-				Let fHSFPx := rHSFR.GetPos X
-				Let fHSFPy := rHSFR.GetPos Y
-				Let fHSFPz := rHSFR.GetPos Z
+				; no bones (no Brackets widget showing, or a creature without them): its place and a point its size above
 				Let fHSFRad := rHSFR.GetRadius
 				If fHSFRad < 30
 					Let fHSFRad := 30
 				ElseIf fHSFRad > 150
 					Let fHSFRad := 150
 				EndIf
-				If 1
+				Let iHSFK := 0
+				While iHSFK < 2
+					Let fHSFPx := fHSFQx
+					Let fHSFPy := fHSFQy
+					Let fHSFPz := fHSFQz + fHSFRad * 2 * iHSFK
 					Let fHSFSx := 0
 					Let fHSFSy := 0
 					Let fHSFSz := 0
@@ -314,30 +388,8 @@ Begin Function {}
 						EndIf
 						Let iHSFPts += 1
 					EndIf
-				EndIf
-				Let fHSFPz := fHSFPz + fHSFRad * 2
-				If 1
-					Let fHSFSx := 0
-					Let fHSFSy := 0
-					Let fHSFSz := 0
-					Set iHSFSeen to JGLegacyWorldToScreen "fHSFSx" "fHSFSy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
-					If iHSFSeen == 1
-						Let fHSFSx := fHSFSx * fHSFSw / fHSFSc
-						Let fHSFSy := fHSFSy * 960 / fHSFSc
-						If iHSFPts == 0
-							Let fHSFX0 := fHSFSx
-							Let fHSFX1 := fHSFSx
-							Let fHSFY0 := fHSFSy
-							Let fHSFY1 := fHSFSy
-						Else
-							Let fHSFX0 := fHSFX0 * (fHSFX0 <= fHSFSx) + fHSFSx * (fHSFX0 > fHSFSx)
-							Let fHSFX1 := fHSFX1 * (fHSFX1 >= fHSFSx) + fHSFSx * (fHSFX1 < fHSFSx)
-							Let fHSFY0 := fHSFY0 * (fHSFY0 <= fHSFSy) + fHSFSy * (fHSFY0 > fHSFSy)
-							Let fHSFY1 := fHSFY1 * (fHSFY1 >= fHSFSy) + fHSFSy * (fHSFY1 < fHSFSy)
-						EndIf
-						Let iHSFPts += 1
-					EndIf
-				EndIf
+					Let iHSFK += 1
+				Loop
 			EndIf
 			If iHSFPts > 0
 				Let fHSFBw := fHSFX1 - fHSFX0

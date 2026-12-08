@@ -2,7 +2,7 @@ Begin Function {}
 
 	Array_Var aHSFList
 	Array_Var aHSFSub
-	Array_Var aHSFRels
+	Array_Var aHSFM
 	Ref rHSFRef
 	Ref rHSFCell
 	Ref rHSFQuest
@@ -15,7 +15,6 @@ Begin Function {}
 	Int iHSFM
 	Int iHSFHit
 	Int iHSFObjId
-	Ref rHSFSlotFn
 	String_Var sHSFName
 	String_Var sHSFPath
 	String_Var sHSFTex
@@ -33,9 +32,24 @@ Begin Function {}
 	Int iHSFLen
 	Int iHSFIn
 	Int iHSFVan
-	String_Var sHSFTq
-	String_Var sHSFTa
-	String_Var sHSFTd
+	Float fHSFBear
+	Float fHSFV
+	Float fHSFGap
+	Float fHSFDiff
+	Float fHSFLu
+	Int iHSFPic
+	Int iHSFKind
+	Int iHSFB
+	Int iHSFRow
+	Int iHSFDn
+
+	; HSF MarkerTick (Loader.gek, every 10 frames): the compass markers - quest targets, people, doors, map markers, in that
+	; order, first come first served up to MarkerCount. Round 2 (chat/perf2 WP2 A): the four scans only collect numbers in
+	; ONE array (7 a marker: bearing, hostile, quest, picture code, distance, relative angle, kind), then one loop writes
+	; the slots with the paths built inside the command arguments - no MarkerSlot.gek call, no string var per marker. The
+	; picture (M<n>/_ti) and the distance text (D<n>/_dq) are written only when they change; the clearing at the end only
+	; goes up to the last run's count (_lu on the compass). Statics: only map markers (base form MapMarker - same count as
+	; IsMapMarker in the WP0 bench, 7x faster). MarkerTickAlt.gek = the version before (with MarkerSlot.gek).
 
 	Let sHSFName := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk"
 	Let iHSFLen := Sv_Length sHSFName
@@ -61,25 +75,19 @@ Begin Function {}
 	If fHSFCount < 1
 		Return
 	EndIf
-	rHSFSlotFn = CompileScript "FORESKIN\MarkerSlot.gek"
 	Let sHSFTex := GetUIString (sHSFPath + "/_mt")
 	Let sHSFTex := sHSFTex[1:-1]
 	; MarkerTextures=vanilla ("@"): the game's pictures - objective, tick for people, landmark for places, no doors
 	Let iHSFVan := 0
-	Let sHSFTq := sHSFTex + "18.dds"
-	Let sHSFTa := sHSFTex + "19.dds"
-	Let sHSFTd := sHSFTex + "16.dds"
+	; picture codes: 18 quest, 19 people, 16 doors (and every place with the game's pictures), 1..19 the map marker type
 	If Eval sHSFTex == "@"
 		Let iHSFVan := 1
-		Let sHSFTq := "Interface\HUD\glow_hud_compass_objective_marker.dds"
-		Let sHSFTa := "Interface\HUD\glow_hud_tick_mark.dds"
-		Let sHSFTd := "Interface\HUD\glow_hud_compass_landmark.dds"
 	EndIf
 	Let fHSFHead := GetUIFloat "HUDMainMenu/_HSF+PlayerHeading"
 	Let iHSFIn := Player.IsInInterior
 	Let iHSFUsed := 0
 	Let iHSFQ := 0
-	Let aHSFRels := Ar_Construct "array"
+	Let aHSFM := Ar_Construct "array"
 
 	Let rHSFQuest := GetActiveQuest
 	Let iHSFQo := 0
@@ -122,7 +130,14 @@ Begin Function {}
 					Let fHSFRel := Player.GetHeadingAngle rHSFRef
 					Let fHSFDist := Player.GetDistance3D rHSFRef
 					Let fHSFDist := fHSFDist / 70
-					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 1 sHSFTq fHSFDist aHSFRels fHSFRel 0
+					Let fHSFBear := fHSFHead + fHSFRel
+					Ar_Append aHSFM fHSFBear
+					Ar_Append aHSFM 0
+					Ar_Append aHSFM 1
+					Ar_Append aHSFM 18
+					Ar_Append aHSFM fHSFDist
+					Ar_Append aHSFM fHSFRel
+					Ar_Append aHSFM 0
 					Let iHSFUsed += 1
 					Let iHSFQ += 1
 				EndIf
@@ -145,7 +160,14 @@ Begin Function {}
 				If fHSFDist <= 10000 && fHSFRel >= -90 && fHSFRel <= 90
 					Let iHSFHost := rHSFRef.IsCompassHostile
 					Let fHSFDist := 0 - 1
-					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) iHSFHost 0 sHSFTa fHSFDist aHSFRels fHSFRel 1
+					Let fHSFBear := fHSFHead + fHSFRel
+					Ar_Append aHSFM fHSFBear
+					Ar_Append aHSFM iHSFHost
+					Ar_Append aHSFM 0
+					Ar_Append aHSFM 19
+					Ar_Append aHSFM fHSFDist
+					Ar_Append aHSFM fHSFRel
+					Ar_Append aHSFM 1
 					Let iHSFUsed += 1
 				EndIf
 			EndIf
@@ -164,13 +186,20 @@ Begin Function {}
 				Let fHSFDist := Player.GetDistance3D rHSFRef
 				Let fHSFDist := fHSFDist / 70
 				Let iHSFHost := rHSFRef.IsCrimeOrEnemy
-				Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) iHSFHost 0 (sHSFTex + "16.dds") fHSFDist aHSFRels fHSFRel 0
+				Let fHSFBear := fHSFHead + fHSFRel
+				Ar_Append aHSFM fHSFBear
+				Ar_Append aHSFM iHSFHost
+				Ar_Append aHSFM 0
+				Ar_Append aHSFM 16
+				Ar_Append aHSFM fHSFDist
+				Ar_Append aHSFM fHSFRel
+				Ar_Append aHSFM 0
 				Let iHSFUsed += 1
 			EndIf
 		EndIf
 	Loop
 
-	Let aHSFList := Player.GetRefsInCell rHSFCell 32 5 0 20000 90
+	Let aHSFList := Player.GetRefsInCell rHSFCell 32 5 0 20000 90 MapMarker
 	Let iHSFN := Ar_Size aHSFList
 	Let iHSFI := 0
 	While iHSFI < iHSFN && iHSFUsed < fHSFCount
@@ -189,19 +218,126 @@ Begin Function {}
 				Let fHSFDist := Player.GetDistance3D rHSFRef
 				Let fHSFDist := fHSFDist / 70
 				If iHSFVan == 1
-					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 0 sHSFTd fHSFDist aHSFRels fHSFRel 0
+					Let fHSFBear := fHSFHead + fHSFRel
+					Ar_Append aHSFM fHSFBear
+					Ar_Append aHSFM 0
+					Ar_Append aHSFM 0
+					Ar_Append aHSFM 16
+					Ar_Append aHSFM fHSFDist
+					Ar_Append aHSFM fHSFRel
+					Ar_Append aHSFM 0
 				Else
-					Call rHSFSlotFn sHSFPath iHSFUsed (fHSFHead + fHSFRel) 0 0 (sHSFTex + $iHSFType + ".dds") fHSFDist aHSFRels fHSFRel 0
+					Let fHSFBear := fHSFHead + fHSFRel
+					Ar_Append aHSFM fHSFBear
+					Ar_Append aHSFM 0
+					Ar_Append aHSFM 0
+					Ar_Append aHSFM iHSFType
+					Ar_Append aHSFM fHSFDist
+					Ar_Append aHSFM fHSFRel
+					Ar_Append aHSFM 0
 				EndIf
 				Let iHSFUsed += 1
 			EndIf
 		EndIf
 	Loop
 
+	; ---- write the slots
+	Let fHSFHasD := GetUIFloat (sHSFPath + "/_md")
+	Let fHSFGap := GetUIFloat (sHSFPath + "/_dg")
+	Let iHSFK := 0
+	While iHSFK < iHSFUsed
+		Let iHSFB := iHSFK * 7
+		Let fHSFBear := aHSFM[iHSFB]
+		Let iHSFHost := aHSFM[iHSFB + 1]
+		Let iHSFHit := aHSFM[iHSFB + 2]
+		Let iHSFPic := aHSFM[iHSFB + 3]
+		Let fHSFDist := aHSFM[iHSFB + 4]
+		Let fHSFRel := aHSFM[iHSFB + 5]
+		Let iHSFKind := aHSFM[iHSFB + 6]
+		; kind 0 = places, quest, doors; 1 = people: each kind has its own size / y / x offset on the compass (_ms# _my#
+		; _mo#, Compass.gek / Layout.gek); set only when the slot changes kind
+		Let fHSFV := GetUIFloat (sHSFPath + "/M" + $iHSFK + "/_p")
+		If fHSFV != iHSFKind
+			SetUIFloat (sHSFPath + "/M" + $iHSFK + "/_p") iHSFKind
+			Let fHSFV := GetUIFloat (sHSFPath + "/_ms" + $iHSFKind)
+			If fHSFV > 0
+				SetUIFloat (sHSFPath + "/M" + $iHSFK + "/width") fHSFV
+				SetUIFloat (sHSFPath + "/M" + $iHSFK + "/height") fHSFV
+				Let fHSFV := GetUIFloat (sHSFPath + "/_my" + $iHSFKind)
+				SetUIFloat (sHSFPath + "/M" + $iHSFK + "/y") fHSFV
+				Let fHSFV := GetUIFloat (sHSFPath + "/_mo" + $iHSFKind)
+				SetUIFloat (sHSFPath + "/M" + $iHSFK + "/_ox") fHSFV
+			EndIf
+		EndIf
+		SetUIFloat (sHSFPath + "/M" + $iHSFK + "/_b") fHSFBear
+		SetUIFloat (sHSFPath + "/M" + $iHSFK + "/_c") iHSFHost
+		SetUIFloat (sHSFPath + "/M" + $iHSFK + "/_q") iHSFHit
+		; the picture only when its code changed (_ti; a compass built before this has no _ti: written every time)
+		Let fHSFV := GetUIFloat (sHSFPath + "/M" + $iHSFK + "/_ti")
+		If fHSFV != iHSFPic
+			SetUIFloat (sHSFPath + "/M" + $iHSFK + "/_ti") iHSFPic
+			If iHSFVan == 0
+				SetUIString (sHSFPath + "/M" + $iHSFK + "/filename") (sHSFTex + $iHSFPic + ".dds")
+			ElseIf iHSFPic == 18
+				SetUIString (sHSFPath + "/M" + $iHSFK + "/filename") "Interface\HUD\glow_hud_compass_objective_marker.dds"
+			ElseIf iHSFPic == 19
+				SetUIString (sHSFPath + "/M" + $iHSFK + "/filename") "Interface\HUD\glow_hud_tick_mark.dds"
+			Else
+				SetUIString (sHSFPath + "/M" + $iHSFK + "/filename") "Interface\HUD\glow_hud_compass_landmark.dds"
+			EndIf
+		EndIf
+		SetUIFloat (sHSFPath + "/M" + $iHSFK + "/_v") 1
+		If fHSFHasD > 0
+			If fHSFDist < 0
+				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_v") 0
+			Else
+				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_b") fHSFBear
+				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_c") iHSFHost
+				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_q") iHSFHit
+				; the row: one more for every earlier marker with a distance text closer than DistanceSpacing
+				Let iHSFRow := 0
+				Let iHSFJ := 0
+				While iHSFJ < iHSFK
+					Let fHSFV := aHSFM[iHSFJ * 7 + 4]
+					If fHSFV >= 0
+						Let fHSFDiff := aHSFM[iHSFJ * 7 + 5]
+						Let fHSFDiff := fHSFDiff - fHSFRel
+						If fHSFDiff < fHSFGap && fHSFDiff > (0 - fHSFGap)
+							Let iHSFRow += 1
+						EndIf
+					EndIf
+					Let iHSFJ += 1
+				Loop
+				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_r") iHSFRow
+				; the text only when the rounded number changed (_dq)
+				Let iHSFDn := 10001
+				If fHSFDist <= 10000
+					Let iHSFDn := Floor (fHSFDist + 0.5)
+				EndIf
+				Let fHSFV := GetUIFloat (sHSFPath + "/D" + $iHSFK + "/_dq")
+				If fHSFV != iHSFDn
+					SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_dq") iHSFDn
+					If iHSFDn > 10000
+						SetUIString (sHSFPath + "/D" + $iHSFK + "/string") "???"
+					Else
+						SetUIString (sHSFPath + "/D" + $iHSFK + "/string") ($iHSFDn)
+					EndIf
+				EndIf
+				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_v") 1
+			EndIf
+		EndIf
+		Let iHSFK += 1
+	Loop
+
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mu" iHSFUsed
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mq" iHSFQ
-	Let fHSFHasD := GetUIFloat (sHSFPath + "/_md")
-	While iHSFUsed < fHSFCount
+	; unused slots off - only up to what the last run on this compass used (_lu; -1 at the start = all of them)
+	Let fHSFLu := GetUIFloat (sHSFPath + "/_lu")
+	If fHSFLu < 0 || fHSFLu > fHSFCount
+		Let fHSFLu := fHSFCount
+	EndIf
+	SetUIFloat (sHSFPath + "/_lu") iHSFUsed
+	While iHSFUsed < fHSFLu
 		SetUIFloat (sHSFPath + "/M" + $iHSFUsed + "/_v") 0
 		If fHSFHasD > 0
 			SetUIFloat (sHSFPath + "/D" + $iHSFUsed + "/_v") 0
@@ -209,6 +345,6 @@ Begin Function {}
 		Let iHSFUsed += 1
 	Loop
 
-	Sv_Destruct sHSFName, sHSFPath, sHSFTex, sHSFTq, sHSFTa, sHSFTd
+	Sv_Destruct sHSFName, sHSFPath, sHSFTex
 
 End

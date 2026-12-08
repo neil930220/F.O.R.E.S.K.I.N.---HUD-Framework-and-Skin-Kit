@@ -1,0 +1,105 @@
+Begin Function {}
+
+	Float fHSFNow
+	Float fHSFLast
+	Float fHSFPh
+	Float fHSFF
+	Float fHSFT0
+	Float fHSFV
+	Float fHSFA0
+	Float fHSFA1
+	Float fHSFA2
+	Float fHSFA3
+	Float fHSFD
+
+	; HSF BenchDraw (Bench.gek step 82, every frame until done): what the game spends drawing FORESKIN. Four phases of
+	; 3 s each, A B A B: A = HSF_Skin shown, B = HSF_Skin hidden (its <visible> is a plain 1 in the XML, nothing else
+	; writes it). Each phase waits 10 frames after the switch, then counts frames for 3 s. The scripts run in both, so
+	; the difference is the drawing (and the tile updates the game skips for hidden tiles). HSFBench traits: _ab phase
+	; (0 start, 1..4), _at start time, _af frames (negative = warm-up), _al last frame time, _a0.._a3 results, _hid.
+	; Bench.gek shows HSF_Skin again when this step is left any other way (load, Ctrl + key, editor).
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFLast := GetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_al"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_al" fHSFNow
+	Let fHSFPh := GetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_ab"
+
+	If fHSFPh == 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin") == 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: drawing A/B skipped - no HSF_Skin"
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bs" 83
+			Return
+		EndIf
+		MessageEx "FORESKIN bench: drawing test, about 13 s - stand still, do not touch the mouse"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: drawing A/B - 4 x 3 s, FORESKIN shown / hidden / shown / hidden"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_ab" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_af" (0 - 10)
+		Return
+	EndIf
+
+	; a menu, a load or the editor in between (the bench runs in game mode only): the numbers would be wrong
+	If fHSFLast > 0
+		Let fHSFV := fHSFNow - fHSFLast
+		If fHSFV > 250 || fHSFV < 0
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/visible" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_hid" 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: drawing A/B interrupted (a frame of %.0f ms: menu or load) - skipped, FORESKIN shown" fHSFV
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bs" 83
+			Return
+		EndIf
+	EndIf
+
+	Let fHSFF := GetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_af"
+	Let fHSFF += 1
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_af" fHSFF
+	If fHSFF == 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_at" fHSFNow
+		Return
+	EndIf
+	If fHSFF < 0
+		Return
+	EndIf
+	Let fHSFT0 := GetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_at"
+	Let fHSFV := fHSFNow - fHSFT0
+	If fHSFV < 3000
+		Return
+	EndIf
+
+	; a phase is done: its average frame
+	Let fHSFV := fHSFV / fHSFF
+	If fHSFPh == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_a0" fHSFV
+	ElseIf fHSFPh == 2
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_a1" fHSFV
+	ElseIf fHSFPh == 3
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_a2" fHSFV
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_a3" fHSFV
+	EndIf
+	Let fHSFPh += 1
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_ab" fHSFPh
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_af" (0 - 10)
+	If fHSFPh == 2 || fHSFPh == 4
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_hid" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/visible" 0
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/visible" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_hid" 0
+	EndIf
+	If fHSFPh < 5
+		Return
+	EndIf
+
+	Let fHSFA0 := GetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_a0"
+	Let fHSFA1 := GetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_a1"
+	Let fHSFA2 := GetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_a2"
+	Let fHSFA3 := GetUIFloat "HUDMainMenu/HSF_Root/HSFBench/_a3"
+	Let fHSFD := (fHSFA0 + fHSFA2 - fHSFA1 - fHSFA3) / 2
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: drawing A/B - shown %.2f, hidden %.2f, shown %.2f, hidden %.2f ms a frame" fHSFA0 fHSFA1 fHSFA2 fHSFA3
+	If fHSFD < 0.3 && fHSFD > (0 - 0.3)
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: drawing A/B - difference %.2f ms a frame: not measurable (under 0.3)" fHSFD
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: drawing A/B - FORESKIN's drawing costs about %.2f ms a frame (shown minus hidden)" fHSFD
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bs" 83
+
+End

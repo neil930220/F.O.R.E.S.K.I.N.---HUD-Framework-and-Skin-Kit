@@ -55,6 +55,7 @@ Begin Function {}
 	Ref rHSFQ
 	Float fHSFSig
 	Int iHSFStr
+	Float fHSFBt
 
 	Let fHSFOn := 0
 	Let iHSFKind := 0
@@ -130,6 +131,7 @@ Begin Function {}
 	If Eval (rHSFQ != rHSFP)
 		Let iHSFStr := 1
 		PlayerRef.AuxVarSetRef "*HSFTgtRef" rHSFP
+		Let fHSFBt := GetTimePlayed 0
 	EndIf
 	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+SysTgtN"
 	Let fHSFC += 1
@@ -554,6 +556,15 @@ Begin Function {}
 	Let sHSFOld := GetUIString "HUDMainMenu/_HSF+TgtLockText"
 	If Eval sHSFOld != sHSFLockT
 		SetUIString "HUDMainMenu/_HSF+TgtLockText" (sHSFLockT)
+	EndIf
+	; Debug Bench=1: log this one-off cost when it is over 2 ms (PERF_PLAN WP0 h)
+	If fHSFBt > 0
+		Let fHSFBt := (GetTimePlayed 0) - fHSFBt
+		If fHSFBt > 2
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off DxTarget new target (from the change to the end of the call) %.1f ms" fHSFBt
+			EndIf
+		EndIf
 	EndIf
 	Sv_Destruct sHSFNew, sHSFOld, sHSFAct, sHSFKey, sHSFLockT
 

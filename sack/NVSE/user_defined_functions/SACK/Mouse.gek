@@ -7,6 +7,7 @@ Float fHSFV
 Float fHSFA
 Float fHSFB
 Float fHSFP
+Float fHSFK
 
 Begin Function { iHSFOn }
 
@@ -46,6 +47,22 @@ Begin Function { iHSFOn }
 		Loop
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ca" fHSFA
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cb" fHSFB
+		; the mouse buttons themselves too (1.0.2): with the controls off a mod that reads the left button on its
+		; own (an attack / animation mod) still saw a click on an item and swung the weapon (a player's report).
+		; DisableKey hides the button from the game and from such scripts; S.A.C.K. reads it raw (IsKeyPressed k 2).
+		; Only buttons nothing else had switched off, remembered in _ck (1 = left, 2 = right).
+		Let fHSFK := 0
+		If IsKeyDisabled 256
+		Else
+			DisableKey 256
+			Let fHSFK += 1
+		EndIf
+		If IsKeyDisabled 257
+		Else
+			DisableKey 257
+			Let fHSFK += 2
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ck" fHSFK
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm" 1
 		Let fHSFV := IsKeyPressed 256 2
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp" fHSFV
@@ -70,6 +87,14 @@ Begin Function { iHSFOn }
 		Loop
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ca" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cb" 0
+		Let fHSFK := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ck"
+		If fHSFK == 1 || fHSFK == 3
+			EnableKey 256
+		EndIf
+		If fHSFK >= 2
+			EnableKey 257
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ck" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm" 0
 	EndIf
 

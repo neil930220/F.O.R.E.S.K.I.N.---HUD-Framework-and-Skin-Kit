@@ -1,0 +1,29 @@
+Begin Function {}
+
+	Float fHSFT0
+	Float fHSFT1
+	Float fHSFPer
+	Int iHSFN
+
+	; HSF BenchLog (Bench.gek step 80, once per run): what one log line costs. 20 lines to a scratch file in mode 0
+	; (the file is written new each time, so it stays one line long - like FORESKIN.log, but without its size).
+	Let iHSFN := 0
+	Let fHSFT0 := GetTimePlayed 0
+	While iHSFN < 20
+		WriteStringToFile "Data/Config/FORESKIN/bench_scratch.txt" 0 "x"
+		Let iHSFN += 1
+	Loop
+	Let fHSFT1 := GetTimePlayed 0
+	Let fHSFPer := (fHSFT1 - fHSFT0) / 20
+	; and 20 appended lines of the usual length to FORESKIN.log itself (the file the game really writes)
+	Let iHSFN := 0
+	Let fHSFT0 := GetTimePlayed 0
+	While iHSFN < 20
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   (log line cost probe %g of 20 - ignore)" iHSFN
+		Let iHSFN += 1
+	Loop
+	Let fHSFT1 := GetTimePlayed 0
+	Let fHSFT1 := (fHSFT1 - fHSFT0) / 20
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one log line costs %.3f ms (scratch file, mode 0), %.3f ms (appended to FORESKIN.log)" fHSFPer fHSFT1
+
+End
