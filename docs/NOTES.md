@@ -2620,3 +2620,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-06 logo_5: real US Army mark replaced by Fallout's fictional Department of the Army seal (user's black line art on white, inverted to white alpha). Nexus: no real military insignia left in the boot emblems; credit Bethesda (FO4/FO76 design).
 - 2026-12-06 Palette: Enclave cold blue, Outcasts red in their own slot 4 (PaOutcast, default 235,50,40 when missing). Default Theme=Faction (user).
 - 2026-12-08 Right panel ammo block -> 'Plaintext' ORDNANCE box (user's design): text-mode frame, Fixedsys (font 5), clip right-aligned / reserve, weapon CND blocks over a dither. AP keeps chevrons (user). New text channel AmmoNameUp. Untested.
+- 2026-12-08 Visor: CdmVAmmo -> ORDNANCE box (CdmVOrd rect, same pieces).
