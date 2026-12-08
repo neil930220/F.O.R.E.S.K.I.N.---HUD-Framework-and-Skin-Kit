@@ -76,7 +76,9 @@ Name not chosen (offered S.C.A.B., B.A.L.L.S.).
 
 ## RELEASE FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0 - packaged 2026-12-09 00:1x (chat/condom), NOT uploaded
 Zips: HSF_dev_attic/release/1.4.0/FORESKIN-1.4.0.zip and FORESKIN-CONDOM-1.0.zip (the others in that folder are
-rebuilt copies of unchanged addons - S.A.C.K. there is 1.0.1, main has 1.0.2: do not upload it from here).
+rebuilt copies of unchanged addons - S.A.C.K. there is old: S.A.C.K. 1.0.3 is chat/release-sack-1.0.3, its zip in
+release/SACK-1.0.3). Repacked 2026-12-09 00:4x after merging chat/perf2 (perf round 2 ships with 1.4.0). chat/noname-prompt
+(tested OK 00:35) is NOT in it - ask the user.
 C.O.N.D.O.M. ships the Visor layout only (user). Still open: Nexus pages (FORESKIN changelog 1.4.0, a C.O.N.D.O.M.
 page), merge chat/condom to main after upload, CDMPROBE out of the dev mod, Text Rule= did not cut in game (not in
 the Guide).
