@@ -111,10 +111,11 @@ Text
   number 1 to 8),
   Size= (letter size in pixels) or Zoom= (percent of the font's own size), Align= (Left, Center, Right),
   Color=, Shadow= (pixels).
-  Besides number channels, these text sources work in {}: AmmoName, EnemyName, SneakText, XPGain,
+  Besides number channels, these text sources work in {}: AmmoName, AmmoNameUp, EnemyName, SneakText, XPGain,
   XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel, TgtName, TgtAction, TgtKey, TgtLockText,
   TgtPrmName, ClkDate, ClkAmPm, LocName, LocArea, LocNameUp, LocAreaUp. AmmoName is the name of the ammo in
-  the weapon (FORESKIN reads it itself; the game's own label is only filled for a second ammo type).
+  the weapon (FORESKIN reads it itself; the game's own label is only filled for a second ammo type), AmmoNameUp
+  the same in capitals.
   Numbers show without decimals; {Channel:N} shows N decimals (1 to 3), e.g. WG {TgtWeight:1}.
   Plate= (a colour, also A if COND else B): a filled block behind the text, as wide as the text itself - a
   label. PlatePadX= / PlatePadY= (pixels, 6 / 2 when left out): how far it reaches past the text. It follows

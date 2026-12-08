@@ -1,8 +1,8 @@
 Begin Function {}
 
 	; HSF data layer part 2 - ammo name. Channel: AmmoName (text, HUDMainMenu/_HSF+AmmoName) = the name of the ammo in the
-	; player's weapon. The game's own label (HUDMainMenu/AmmoTypeLabel) is only filled while another ammo than the weapon's
-	; first one is loaded, so {AmmoName} was empty with normal ammo (Nexus report, 2026-12-02) - it reads this channel now.
+	; player's weapon, AmmoNameUp the same in capitals. The game's own label (HUDMainMenu/AmmoTypeLabel) is only filled
+	; while another ammo than the weapon's first one is loaded, so {AmmoName} was empty with normal ammo (Nexus report, 2026-12-02) - it reads this channel now.
 	; Worked out only when the ammo or the editor preview changes (AuxVar *HSFAmmoRef, PlayerRef = no ammo).
 	Ref rHSFAmmo
 	Ref rHSFK
@@ -10,6 +10,7 @@ Begin Function {}
 	Float fHSFPv
 	Float fHSFC
 	String_Var sHSFNm
+	String_Var sHSFUp
 
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	If fHSFPv == 1
@@ -38,8 +39,10 @@ Begin Function {}
 		Let sHSFNm := "5.56mm"
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+AmmoName" (sHSFNm)
+	Let sHSFUp := sv_ToUpper (sHSFNm)
+	SetUIString "HUDMainMenu/_HSF+AmmoNameUp" (sHSFUp)
 	Let sHSFNm := GetUIString "HUDMainMenu/_HSF+AmmoName"
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: ammo name, channel reads back [%z]" sHSFNm
-	Sv_Destruct sHSFNm
+	Sv_Destruct sHSFNm, sHSFUp
 
 End

@@ -194,7 +194,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	; text channels the framework writes itself (DxTarget, DxAmmo, DxClock): HUDMainMenu/_HSF+<name>. AmmoName was the
 	; game's AmmoTypeLabel string, which is empty unless another ammo than the weapon's first one is loaded
-	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|TgtPrmName|AmmoName|ClkDate|ClkAmPm|LocName|LocArea|LocNameUp|LocAreaUp|"
+	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|TgtPrmName|AmmoName|AmmoNameUp|ClkDate|ClkAmPm|LocName|LocArea|LocNameUp|LocAreaUp|"
 	If iHSFStrA == 0 && iHSFHoles > 0
 		If Eval (Sv_Find ("|" + sHSFChanA + "|") sHSFText) > -1
 			Let iHSFStrA := 1
