@@ -255,11 +255,20 @@ On top of that:
   HideOn=        hidden in these: PowerArmor, Aim, Sneak, Combat, Weapon
   ShowBelow=     shown while its own Value is below this percent; ShowAbove= the same, above
   ChangedFor=    how many seconds a change counts for the *Changed / Changes moments
-  HideDelay=     seconds it stays after its moment is over (at most 96 widgets use it)
-  FadeIn=, FadeOut=  seconds (at most 96 widgets fade)
+  HideDelay=     seconds it stays after its moment is over (at most 256 widgets use it)
+  FadeIn=, FadeOut=  seconds (at most 256 widgets fade)
   Immersive=0    always shown: every condition above is kept in the file but switched off. The player can
                  also hold the PeekKey (FORESKIN.ini) to see every hidden widget for a moment.
 A widget inside a parent also hides with its parent.
+
+State sections (1.4.0): a section [<Widget>@<State>] moves or hides a widget while that state is on. States:
+PowerArmor, Aim, Combat, Sneak, Weapon (the HideOn words). Keys: Anchor, Pivot, X, Y (plain numbers, pixels at the
+file's BaseHeight - they are added to the widget's own X / Y, a formula there keeps working), Hide=1 (hidden in that
+state). The widget may be the skin's or any addon's, so an addon can move or hide a skin widget: [Compass@PowerArmor]
+with Hide=1. Several sections for one state: add #<word> to the name ([HP@PowerArmor#Wide]) and pick one with
+IfSetting=. When several states are on, the first of the order above that the widget has a section for wins.
+A child does not take its parent's formula X / Y (only the moves of a state section), so a child of a swaying parent
+needs the same sway in its own X / Y.
 
 
 10. THE GAME'S OWN HUD PARTS - [Stock.*]
@@ -400,6 +409,25 @@ Marks        (1.4.0) up to 8 enemies, i = 0 to 7: Mk<i>On (1 alive on the screen
              Mk<i>HP (0 to 1), Mk<i>Dist (metres), Mk<i>Age (seconds since it died, 0 alive), Mk<i>Aim (1 = under
              the crosshair), MkCount (boxes on the screen), MkNear (the slot of the nearest living one, 99 = none). Text: Mk<i>Ds (the distance, "24m"). Widget=Brackets
              draws them all; a slot keeps a corpse 60 s or until it is 150 m away.
+Power armour (1.4.0) StPAAge (seconds since the power armour went on, 0 when not in it, at most 999)
+             StPAOffAge (seconds since it came off, 999 while in it) - ShowWhen=StIsInPowerArmor | StPAOffAge < 0.4
+             PATrained (1 with Power Armor Training)  PAModel (by the body armour's EditorID: 0 other, 1 T-45, 2 T-51,
+             3 advanced - Enclave / Remnants / Tesla, 4 NCR salvaged, 5 NCR with power)  PAFaction (0 none,
+             1 Brotherhood, 2 Enclave / Remnants, 3 NCR, 4 Outcasts)  DtValue (the player's damage threshold)
+Load         (1.4.0) LoadCur LoadMax LoadRatio (carried weight, carry weight, above 1 = over-encumbered)
+Limbs        (1.4.0) LimbHead LimbTorso LimbLArm LimbRArm LimbLLeg LimbRLeg (0 to 1, 0 = crippled), LimbCrippled
+             (how many are at 0)
+Hits         (1.4.0) HitPulse (jumps up when HP drops, back to 0 in half a second)  RadRate (rads a second, smoothed)
+             EnemyKillAge (seconds since the enemy last tracked on the screen died, 999 = none) EnemyKillX
+             EnemyKillY EnemyKillDist (where it was last seen, pixels like EnemyScreenX / Y, and how far)
+Ammo, more   (1.4.0) WpnClipSize (rounds in a full magazine) AmmoClipRatio (AmmoClip / WpnClipSize)
+             Text: AmmoNameUp AmmoBaseUp AmmoVarUp, number AmmoHasVar (section 6, Text)
+View         (1.4.0) ViewSwayX ViewSwayY (-1 to 1: offset a part by them and it trails behind a turn of the view and
+             springs back, e.g. X=40 + ViewSwayX * 30)
+Timing       (1.4.0) Flicker (0 1 2 3 ..., a step every 60 ms, for noise flip-books)  Blink (0 / 1, a step every 0.4 s)
+Addons       (1.4.0) SkinScale (the skin's scale: an addon puts a skin-pixel channel such as EnemyScreenX at
+             EnemyScreenX * SkinScale * <its BaseHeight> / 960)  Var0 .. Var7 (free: FORESKIN never writes them, for
+             addon scripts - say which one your addon uses)  TintR TintG TintB (the colour word Tint, section 4)
 Enemy        EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance
              EnemyScreenX EnemyScreenY (pixels, the point above its head - for floating widgets; such a
              widget reads them itself, without Parent)
@@ -460,8 +488,8 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 
 13. LIMITS, AND WHAT NEEDS A RESTART
 ------------------------------------
-- At most 96 widgets in a skin (one past that cannot be dragged in the editor and cannot fade - the
-  log says so), 64 Text widgets with a {Channel} (plain texts do not count), 60 pips per Pips widget,
+- At most 256 widgets in a skin and its addons together (one past that cannot be dragged in the editor and cannot
+  fade - the log says so), 64 Text widgets with a {Channel} (plain texts do not count), 60 pips per Pips widget,
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).

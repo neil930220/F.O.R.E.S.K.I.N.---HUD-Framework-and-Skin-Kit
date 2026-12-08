@@ -11,14 +11,25 @@ FORESKIN-<v>.zip is a FOMOD installer (MO2 / Vortex ask one question):
              no skin, only the addons on top of that HUD. In the repo the file stays in core/ (dev mod = full).
 
 The zip roots are the contents of core/, eft/, ttw/ and the addon folders (what MO2 installs as a mod).
-Addons (shaft/, shaft_operator/, shaft_vaultboy/, sack/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
+Addons (condom/, shaft/, shaft_operator/, shaft_vaultboy/, sack/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
 e.g. FORESKIN-SHAFT-1.0.zip, FORESKIN-SHAFT-Operator-1.0.zip.
 """
-import os, sys, zipfile
+import os, sys, zipfile, fnmatch
+
+# files in a mod folder that stay out of its zip (paths relative to the folder): work pictures no widget uses any more
+EXCLUDE = {
+    'condom': ['textures/FORESKIN/Addons/CONDOM/limb_*_[0-9]*.dds', 'textures/FORESKIN/Addons/CONDOM/ordbox*.dds',
+               'textures/FORESKIN/Addons/CONDOM/dither*.dds', 'textures/FORESKIN/Addons/CONDOM/frame_r_*.dds',
+               'textures/FORESKIN/Addons/CONDOM/*_nt*.dds', 'textures/FORESKIN/Addons/CONDOM/hatch_[0-9].dds',
+               'textures/FORESKIN/Addons/CONDOM/loadbox.dds', 'textures/FORESKIN/Addons/CONDOM/loadbox_glow.dds',
+               'textures/FORESKIN/Addons/CONDOM/logo_condom.dds', 'textures/FORESKIN/Addons/CONDOM/crack_[0-9].dds',
+               'textures/FORESKIN/Addons/CONDOM/scan_r.dds', 'sound/fx/CONDOM/boot.wav', 'sound/fx/CONDOM/shutdown.wav'],
+}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def pack(src, out):
+    skip = EXCLUDE.get(os.path.basename(os.path.normpath(src)), [])
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for d, dirs, files in os.walk(src):
             dirs.sort()
@@ -28,7 +39,10 @@ def pack(src, out):
                 z.write(d, rel + '/')
             for f in sorted(files):
                 p = os.path.join(d, f)
-                z.write(p, os.path.relpath(p, src))
+                rp = os.path.relpath(p, src).replace(os.sep, '/')
+                if any(fnmatch.fnmatch(rp, pat) for pat in skip):
+                    continue
+                z.write(p, rp)
     print(out, os.path.getsize(out), 'bytes')
 
 HUD = 'menus/main/hud_main_menu.xml'
@@ -105,7 +119,7 @@ pack_fomod(os.path.join(ROOT, 'core'), os.path.join(REL, 'FORESKIN-%s.zip' % v),
 pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % v))
 pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
 # an addon has its own page and its own version ([Addon] Version= in its addon.ini)
-for mod in ('shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth', 'shaft_vaultboy_smooth', 'shaft_smooth', 'shaft_smooth_clear', 'shaft_operator_smooth_classic', 'shaft_vaultboy_smooth_classic', 'sack'):
+for mod in ('condom', 'shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth', 'shaft_vaultboy_smooth', 'shaft_smooth', 'shaft_smooth_clear', 'shaft_operator_smooth_classic', 'shaft_vaultboy_smooth_classic', 'sack'):
     base = os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Addons')
     for name in sorted(os.listdir(base)):
         ini = os.path.join(base, name, 'addon.ini')

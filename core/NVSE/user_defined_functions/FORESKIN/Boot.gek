@@ -18,7 +18,7 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: another HUD file is active - on its root: api minor %g (9 = the channels are there), overlay trait %g (0 = there)" fHSFApiMinor fHSFOv
 		If fHSFApiMinor < 0 || fHSFOv < 0
 			PrintC "[FORESKIN] another mod's HUD file is active and FORESKIN's channels are not in it - overlay mode needs UIO"
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.3.1 : HUD file NOT active - overlay mode needs UIO (User Interface Organizer), which puts the channels into the other HUD (uio/public/FORESKIN.txt) ===="
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.4.0 : HUD file NOT active - overlay mode needs UIO (User Interface Organizer), which puts the channels into the other HUD (uio/public/FORESKIN.txt) ===="
 			Return
 		EndIf
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: step 1, the root tile"
@@ -27,7 +27,7 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: root tile %g (1 = there) - step 2, the editor's drag state" fHSFCheck
 		If fHSFCheck != 1
 			PrintC "[FORESKIN] overlay: the root tile could not be injected"
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.3.1 : HUD file NOT active, overlay root not injected ===="
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.4.0 : HUD file NOT active, overlay root not injected ===="
 			Return
 		EndIf
 		; (the editor's drag state for samples of the game's HUD parts: none in overlay mode, EditTick.gek reads it)
@@ -53,8 +53,8 @@ Begin Function {}
 
 	Let fHSFApiMajor := GetUIFloat "HUDMainMenu/_HSF+SysApiMajor"
 	Let fHSFApiMinor := GetUIFloat "HUDMainMenu/_HSF+SysApiMinor"
-	PrintC "[FORESKIN] 1.3.1 active - skin api %g.%g" fHSFApiMajor fHSFApiMinor
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.3.1 active - skin api %g.%g ====" fHSFApiMajor fHSFApiMinor
+	PrintC "[FORESKIN] 1.4.0 active - skin api %g.%g" fHSFApiMajor fHSFApiMinor
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== FORESKIN 1.4.0 active - skin api %g.%g ====" fHSFApiMajor fHSFApiMinor
 	If fHSFOv == 1
 		PrintC "[FORESKIN] overlay mode: another HUD file is active - no skin, addons only"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay mode: another mod's (or the game's) HUD file is active - no skin, addons only"

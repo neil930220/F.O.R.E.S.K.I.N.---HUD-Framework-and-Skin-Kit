@@ -2637,3 +2637,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-08 Block limb figure re-applied on the user's go (Gemini results were too detailed, then too bare).
 - 2026-12-08 Block limb figure reverted again: change the figure only when the user says so.
 - 2026-12-08 Release prep: block limb figure from the user's picture (source HSF_dev_attic/limb_pa_blocks_src.png); addon.ini = Visor only (user: pack only the look in use), Version=1.0. Visor build set checked identical before / after (16 setting combos).
+- 2026-12-08 Packaged FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0 into HSF_dev_attic/release/1.4.0 (package.py: condom added, EXCLUDE list for unused work pictures). Not uploaded.
