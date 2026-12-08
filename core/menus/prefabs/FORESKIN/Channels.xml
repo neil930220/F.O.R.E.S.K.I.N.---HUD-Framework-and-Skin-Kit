@@ -71,6 +71,9 @@
 <_HSF+TgtLockText>-</_HSF+TgtLockText>
 <_HSF+AmmoName>-</_HSF+AmmoName>
 <_HSF+AmmoNameUp>-</_HSF+AmmoNameUp>
+<_HSF+AmmoBaseUp>-</_HSF+AmmoBaseUp>
+<_HSF+AmmoVarUp>-</_HSF+AmmoVarUp>
+<_HSF+AmmoHasVar>0</_HSF+AmmoHasVar>
 <_HSF+XPIsActive> 0 </_HSF+XPIsActive>
 <_HSF+XPAlpha> 0 </_HSF+XPAlpha>
 <_HSF+XPRatio> 0 </_HSF+XPRatio>

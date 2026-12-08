@@ -1,7 +1,9 @@
 Begin Function {}
 
 	; HSF data layer part 2 - ammo name. Channel: AmmoName (text, HUDMainMenu/_HSF+AmmoName) = the name of the ammo in the
-	; player's weapon, AmmoNameUp the same in capitals. The game's own label (HUDMainMenu/AmmoTypeLabel) is only filled
+	; player's weapon, AmmoNameUp the same in capitals. AmmoBaseUp / AmmoVarUp: the capitals split at a bracket
+	; (5.56 NATO (Match) = 5.56 NATO + MATCH), at most 16 / 12 letters, for a short box; AmmoHasVar 1 when there is one.
+	; The game's own label (HUDMainMenu/AmmoTypeLabel) is only filled
 	; while another ammo than the weapon's first one is loaded, so {AmmoName} was empty with normal ammo (Nexus report, 2026-12-02) - it reads this channel now.
 	; Worked out only when the ammo or the editor preview changes (AuxVar *HSFAmmoRef, PlayerRef = no ammo).
 	Ref rHSFAmmo
@@ -11,6 +13,13 @@ Begin Function {}
 	Float fHSFC
 	String_Var sHSFNm
 	String_Var sHSFUp
+	String_Var sHSFBase
+	String_Var sHSFVar
+	String_Var sHSFCh
+	Int iHSFI
+	Int iHSFHas
+	Int iHSFJ
+	Int iHSFL
 
 	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	If fHSFPv == 1
@@ -36,13 +45,55 @@ Begin Function {}
 		Let sHSFNm := Sv_Construct "%n" rHSFAmmo
 	ElseIf fHSFPv == 1
 		; editor preview with no ammo: a sample name
-		Let sHSFNm := "5.56mm"
+		Let sHSFNm := "5.56mm (Match)"
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+AmmoName" (sHSFNm)
 	Let sHSFUp := sv_ToUpper (sHSFNm)
 	SetUIString "HUDMainMenu/_HSF+AmmoNameUp" (sHSFUp)
+	; base and variant: split at the first bracket, the closing one dropped, spaces at the ends trimmed, then cut
+	Let sHSFBase := sHSFUp
+	Let sHSFVar := " "
+	Let iHSFHas := 0
+	Let iHSFI := Sv_Find "(" sHSFUp
+	If iHSFI > 0
+		Let sHSFBase := sHSFUp[0:(iHSFI - 1)]
+		Let iHSFJ := Sv_Find ")" sHSFUp
+		Let iHSFL := Sv_Length sHSFUp
+		If iHSFJ > iHSFI + 1
+			Let sHSFVar := sHSFUp[(iHSFI + 1):(iHSFJ - 1)]
+			Let iHSFHas := 1
+		ElseIf iHSFJ < 0 && iHSFL > iHSFI + 1
+			Let sHSFVar := sHSFUp[(iHSFI + 1):-1]
+			Let iHSFHas := 1
+		EndIf
+	EndIf
+	Let iHSFJ := 1
+	While iHSFJ == 1
+		Let iHSFJ := 0
+		Let iHSFL := Sv_Length sHSFBase
+		If iHSFL > 1
+			Let sHSFCh := sHSFBase[(iHSFL - 1):(iHSFL - 1)]
+			If Eval sHSFCh == " "
+				Let sHSFBase := sHSFBase[0:(iHSFL - 2)]
+				Let iHSFJ := 1
+			EndIf
+		EndIf
+	Loop
+	Let iHSFL := Sv_Length sHSFBase
+	If iHSFL > 16
+		Let sHSFBase := sHSFBase[0:15]
+	EndIf
+	If iHSFHas == 1
+		Let iHSFL := Sv_Length sHSFVar
+		If iHSFL > 12
+			Let sHSFVar := sHSFVar[0:11]
+		EndIf
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+AmmoBaseUp" (sHSFBase)
+	SetUIString "HUDMainMenu/_HSF+AmmoVarUp" (sHSFVar)
+	SetUIFloat "HUDMainMenu/_HSF+AmmoHasVar" iHSFHas
 	Let sHSFNm := GetUIString "HUDMainMenu/_HSF+AmmoName"
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: ammo name, channel reads back [%z]" sHSFNm
-	Sv_Destruct sHSFNm, sHSFUp
+	Sv_Destruct sHSFNm, sHSFUp, sHSFBase, sHSFVar, sHSFCh
 
 End

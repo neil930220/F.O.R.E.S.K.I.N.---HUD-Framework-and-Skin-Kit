@@ -2622,3 +2622,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-08 Right panel ammo block -> 'Plaintext' ORDNANCE box (user's design): text-mode frame, Fixedsys (font 5), clip right-aligned / reserve, weapon CND blocks over a dither. AP keeps chevrons (user). New text channel AmmoNameUp. Untested.
 - 2026-12-08 Visor: CdmVAmmo -> ORDNANCE box (CdmVOrd rect, same pieces).
 - 2026-12-08 Visor ORDNANCE box widened to 340 (user: header touched the frame).
+- 2026-12-08 ORDNANCE header overflow fix: name split at the bracket, base max 16 (header size 14, panel says ORD //), variant as a [TAB] on the frame top line. Untested.
