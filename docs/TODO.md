@@ -14,6 +14,13 @@ companion mini figures. Built-in for the EFT skin like S.H.A.F.T.; hides in powe
 Needs a human figure picture (Gemini prompt in chat, same colour code as the PA figure, tools/condom/cut_limbs.py).
 Name not chosen (offered S.C.A.B., B.A.L.L.S.).
 
+## RELEASE FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0 - packaged 2026-12-09 00:1x (chat/condom), NOT uploaded
+Zips: HSF_dev_attic/release/1.4.0/FORESKIN-1.4.0.zip and FORESKIN-CONDOM-1.0.zip (the others in that folder are
+rebuilt copies of unchanged addons - S.A.C.K. there is 1.0.1, main has 1.0.2: do not upload it from here).
+C.O.N.D.O.M. ships the Visor layout only (user). Still open: Nexus pages (FORESKIN changelog 1.4.0, a C.O.N.D.O.M.
+page), merge chat/condom to main after upload, CDMPROBE out of the dev mod, Text Rule= did not cut in game (not in
+the Guide).
+
 ## C.O.N.D.O.M. (power armour HUD add-on) - chat/condom, status 2026-12-06 15:30
 Design: docs/CONDOM_DESIGN.md, log: docs/NOTES.md. Needs FORESKIN 1.4.0 (core changes on this branch).
 WORKS in game: core channels (DxSuit/DxBody/DxView), state layouts [W@State] + Hide=1, IfMod/UnlessMod, 160 slots,
