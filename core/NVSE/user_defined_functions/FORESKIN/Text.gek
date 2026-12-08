@@ -46,6 +46,16 @@ Float fHSFZoom
 String_Var sHSFSrcA
 String_Var sHSFSrcB
 String_Var sHSFZoom
+Array_Var aHSFRul
+Int iHSFRul
+Float fHSFRw
+Float fHSFRf
+Float fHSFRg
+Float fHSFRs
+Float fHSFRy
+Float fHSFRm
+Float fHSFRn
+String_Var sHSFRtx
 
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
@@ -268,6 +278,55 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
+	; Rule= (a colour): a line to each side of the text, out to a set width, with a gap round the text that follows its
+	; width - a frame's title line that opens just as far as the title. RuleWidth (pixels, needed): the whole line;
+	; RuleFrom (pixels from X, default minus half of RuleWidth); RuleGap (8): the space each side of the text; RuleSize
+	; (1.5): its thickness; RuleY (0): from the text's top; RuleTexture (white): a picture stretched along it (a glow).
+	; Tiles RL and RR.
+	Let iHSFRul := 0
+	Let sHSFPlt := GetINIString (sHSFName + ":Rule") (sHSFFile)
+	If iHSFOk == 1
+		If Eval (Sv_Length sHSFPlt) > 0
+			Let aHSFRul := Call rHSFColorFn sHSFPlt sHSFFile "r"
+			Let fHSFRw := GetINIFloat (sHSFName + ":RuleWidth") (sHSFFile)
+			If Eval (Ar_Size aHSFRul) != 5
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Rule colour [%z] cannot be read - no rule" sHSFName sHSFPlt
+			ElseIf fHSFRw <= 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Rule needs RuleWidth - no rule" sHSFName
+			Else
+				Let iHSFRul := 1
+				Let fHSFRf := 0 - fHSFRw / 2
+				Let sHSFPlt := GetINIString (sHSFName + ":RuleFrom") (sHSFFile)
+				If Eval (Sv_Length sHSFPlt) > 0
+					Let fHSFRf := ToNumber sHSFPlt
+				EndIf
+				Let fHSFRg := 8
+				Let sHSFPlt := GetINIString (sHSFName + ":RuleGap") (sHSFFile)
+				If Eval (Sv_Length sHSFPlt) > 0
+					Let fHSFRg := ToNumber sHSFPlt
+				EndIf
+				Let fHSFRs := 1.5
+				Let sHSFPlt := GetINIString (sHSFName + ":RuleSize") (sHSFFile)
+				If Eval (Sv_Length sHSFPlt) > 0
+					Let fHSFRs := ToNumber sHSFPlt
+				EndIf
+				Let fHSFRy := GetINIFloat (sHSFName + ":RuleY") (sHSFFile)
+				Let sHSFRtx := "FORESKIN\white.dds"
+				Let sHSFPlt := GetINIString (sHSFName + ":RuleTexture") (sHSFFile)
+				If Eval (Sv_Length sHSFPlt) > 0
+					rHSFRegFn = CompileScript "FORESKIN\Tex.gek"
+					Let sHSFRtx := Call rHSFRegFn sHSFPlt sHSFFile
+					rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
+				EndIf
+				Let fHSFRw := fHSFRw * fHSFScale
+				Let fHSFRf := fHSFRf * fHSFScale
+				Let fHSFRg := fHSFRg * fHSFScale
+				Let fHSFRs := fHSFRs * fHSFScale
+				Let fHSFRy := fHSFRy * fHSFScale
+			EndIf
+		EndIf
+	EndIf
+
 	If iHSFOk == 1
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale 0 0
 		Let iHSFLen := Sv_Length sHSFXml
@@ -374,6 +433,24 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></width><height><copy src=%qsibling(T)%q trait=%qheight%q/><mul>%g</mul><add>%g</add></height>" fHSFPadW fHSFPadF fHSFPadH
 			sHSFXml += Sv_Construct "<x><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><sub>%g</sub><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></x><y>%g</y></image>" fHSFPadM fHSFPadX fHSFPadY
 		EndIf
+		If iHSFRul == 1
+			; the text runs from M to M + 1 text widths after x (left 0, centre minus half, right minus one); the left line
+			; from RuleFrom to the text less the gap, the right one from the text plus the gap to RuleFrom + RuleWidth
+			Let fHSFRm := 0
+			If fHSFJust == 2
+				Let fHSFRm := 0 - 0.5
+			ElseIf fHSFJust == 4
+				Let fHSFRm := 0 - 1
+			EndIf
+			Let fHSFRn := fHSFRm + 1
+			sHSFXml += Sv_Construct "<image name=%qRL%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFRtx (aHSFRul[4]) (aHSFRul[0]) (aHSFRul[1])
+			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><zoom>-1</zoom><depth>0</depth><height>%g</height><y>%g</y><x>%g</x>" (aHSFRul[2]) (aHSFRul[3]) fHSFRs fHSFRy fHSFRf
+			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add><max>0</max></width></image>" fHSFRm (0 - fHSFRg - fHSFRf)
+			sHSFXml += Sv_Construct "<image name=%qRR%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFRtx (aHSFRul[4]) (aHSFRul[0]) (aHSFRul[1])
+			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><zoom>-1</zoom><depth>0</depth><height>%g</height><y>%g</y>" (aHSFRul[2]) (aHSFRul[3]) fHSFRs fHSFRy
+			sHSFXml += Sv_Construct "<x><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></x>" fHSFRn fHSFRg
+			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add><max>0</max></width></image>" (0 - fHSFRn) (fHSFRf + fHSFRw - fHSFRg)
+		EndIf
 		sHSFXml += Sv_Construct "</rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
 		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
@@ -410,6 +487,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFRest, sHSFSegA, sHSFSegB, sHSFSegC, sHSFChanA
 	Sv_Destruct sHSFChanB, sHSFXml, sHSFPath, sHSFSrcA, sHSFSrcB, sHSFZoom
-	Sv_Destruct sHSFFontXml, sHSFPlt
+	Sv_Destruct sHSFFontXml, sHSFPlt, sHSFRtx
 
 End

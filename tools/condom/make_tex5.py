@@ -20,11 +20,12 @@ def glow(m, name, pad, K, radius=9):
     mx = max(1, max(g.getdata()))
     g = g.point(lambda v: min(255, int(v * 255 / mx * 1.4)))
     save(g, name)
-def frame(w, h, gap, sep, closed, name, K=2, t=3, corner=40):
+def frame(w, h, gap, sep, closed, name, K=2, t=3, corner=40, top=True):
     W, H = w * K, h * K
     m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)
     g0, g1 = (w / 2 - gap / 2) * K, (w / 2 + gap / 2) * K
-    d.rectangle([0, 0, g0, t - 1], fill=255); d.rectangle([g1, 0, W - 1, t - 1], fill=255)       # top, broken by the title
+    if top:
+        d.rectangle([0, 0, g0, t - 1], fill=255); d.rectangle([g1, 0, W - 1, t - 1], fill=255)   # top, broken by the title
     c = corner * K
     if closed:
         d.rectangle([0, 0, t - 1, H - 1], fill=255); d.rectangle([W - t, 0, W - 1, H - 1], fill=255)
@@ -42,6 +43,9 @@ for closed in (0, 1):
     frame(300, 490, 150, 144, closed, f'frame_l_{k}.dds')
     frame(300, 206, 196, 0, closed, f'frame_r_{k}.dds')
     frame(340, 104, 250, 0, closed, f'frame_v_{k}.dds', corner=24)
+    # _nt: no top line - the title draws it (Text Rule=), opening just as wide as the title
+    frame(300, 206, 0, 0, closed, f'frame_r_{k}_nt.dds', top=False)
+    frame(340, 104, 0, 0, closed, f'frame_v_{k}_nt.dds', corner=24, top=False)
 def box(w, h, inner_w, name, K=4):
     W, H = w * K, h * K
     m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)

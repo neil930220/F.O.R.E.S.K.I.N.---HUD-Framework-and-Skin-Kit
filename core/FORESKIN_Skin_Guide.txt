@@ -118,6 +118,11 @@ Text
   the same in capitals. AmmoBaseUp / AmmoVarUp split it at a bracket (5.56 NATO (Match) = 5.56 NATO and MATCH,
   at most 16 / 12 letters) for a small box; the number channel AmmoHasVar is 1 when there is a bracket part.
   Numbers show without decimals; {Channel:N} shows N decimals (1 to 3), e.g. WG {TgtWeight:1}.
+  Rule= (a colour): a line to each side of the text out to RuleWidth= pixels (needed), with a gap round the text
+  that follows its width - a frame's title line that opens just as far as the title. RuleFrom= (pixels from X;
+  minus half of RuleWidth when left out, so a centred title sits in the middle), RuleGap= (8), RuleSize= (the
+  thickness, 1.5), RuleY= (from the text's top, 0), RuleTexture= (a picture stretched along it, e.g. a glow line;
+  white when left out). For a glow under it: a second Text with the same text, Color=...,0 and a soft RuleTexture.
   Plate= (a colour, also A if COND else B): a filled block behind the text, as wide as the text itself - a
   label. PlatePadX= / PlatePadY= (pixels, 6 / 2 when left out): how far it reaches past the text. It follows
   the text at once (a Rect with FitTo catches up every few frames - use Plate for texts that move).
