@@ -2623,3 +2623,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-08 Visor: CdmVAmmo -> ORDNANCE box (CdmVOrd rect, same pieces).
 - 2026-12-08 Visor ORDNANCE box widened to 340 (user: header touched the frame).
 - 2026-12-08 ORDNANCE header overflow fix: name split at the bracket, base max 16 (header size 14, panel says ORD //), variant as a [TAB] on the frame top line. Untested.
+- 2026-12-08 User: the Plaintext picture was only a text demo - ordnance now in the panels' own style (font 1, title in the frame gap, CND chevrons + {WpnCnd}%). ordbox*/dither* textures + make_tex7.py now unused (remove before packaging).
