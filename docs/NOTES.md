@@ -2621,3 +2621,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-06 Palette: Enclave cold blue, Outcasts red in their own slot 4 (PaOutcast, default 235,50,40 when missing). Default Theme=Faction (user).
 - 2026-12-08 Right panel ammo block -> 'Plaintext' ORDNANCE box (user's design): text-mode frame, Fixedsys (font 5), clip right-aligned / reserve, weapon CND blocks over a dither. AP keeps chevrons (user). New text channel AmmoNameUp. Untested.
 - 2026-12-08 Visor: CdmVAmmo -> ORDNANCE box (CdmVOrd rect, same pieces).
+- 2026-12-08 Visor ORDNANCE box widened to 340 (user: header touched the frame).
