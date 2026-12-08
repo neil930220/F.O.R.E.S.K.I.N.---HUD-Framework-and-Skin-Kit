@@ -2629,3 +2629,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-08 User review of the ordnance block -> redesign (see DEPLOYED). Text Rule= did not cut the line in game (T width read as 0?) - code stays in Text.gek, taken out of the Guide until checked; _nt frames unused.
 - 2026-12-08 tools/condom/preview_panel.py: offline render of a CONDOM panel (font 1 from the preview bake, addon textures) - checked the ordnance layout with it before deploying.
 - 2026-12-08 preview_panel.py: use the MO2 selected profile's fonts (bake without --profile); calibrated vs an in-game shot: the game draws a text 5 + 0.4 x Size px higher than the font's line box. Bars matched exactly.
+- 2026-12-08 A child widget does not take its parent's formula X / Y (only state moves via _sdx): CdmVOrd children now carry ViewSway themselves (user: text and frame did not move with the box).
