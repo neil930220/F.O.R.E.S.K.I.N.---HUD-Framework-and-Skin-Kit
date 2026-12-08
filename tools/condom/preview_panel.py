@@ -4,7 +4,7 @@ checked without starting the game. Font 1 comes from the FORESKIN preview bake (
 x.html): font1.fnt / font1.dds next to this script are its "fonts" "1" fnt and tex[0], base64 + gzip (the .tex is
 width, height, then B G R A). Fixed: Tint = Brotherhood green, Frame=Open, Glow=1.
     python3 preview_panel.py <addon.ini> <parent section> <out.png> [layout] [scale] [Channel=value ...]
-    e.g. ... CdmVOrd v.png Visor 2 AmmoHasVar=0 AmmoBaseUp=MICROFUSION\ CELL AmmoClipRatio=0.16"""
+    e.g. ... CdmVOrd v.png Visor 2 AmmoHasVar=0 AmmoBaseUp='MICROFUSION CELL' AmmoClipRatio=0.16"""
 import sys, re, struct, math, configparser
 from PIL import Image, ImageDraw
 INI, PARENT, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -109,6 +109,9 @@ for _, _, s, d in kids:
         tw = text_w(st, z); al = d.get('Align', 'Left').lower()
         x0 = x - tw / 2 if al == 'center' else x - tw if al == 'right' else x
         c = col(d.get('Color', '255,255,255')); shd = float(d.get('Shadow', 0))
+        # calibrated against an in-game screenshot (2026-12-08): the game draws a text 5 + 0.4 x Size px higher than
+        # the font's own line box puts it
+        y -= 5 + 0.4 * float(d.get('Size', 18))
         if shd > 0: draw_text(canvas, st, x0 + shd, y + shd, z, [0, 0, 0, c[3]])
         draw_text(canvas, st, x0, y, z, c)
     elif w == 'Pips':
