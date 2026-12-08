@@ -74,6 +74,10 @@ companion mini figures. Built-in for the EFT skin like S.H.A.F.T.; hides in powe
 Needs a human figure picture (Gemini prompt in chat, same colour code as the PA figure, tools/condom/cut_limbs.py).
 Name not chosen (offered S.C.A.B., B.A.L.L.S.).
 
+## UPLOADED (user 2026-12-09 00:46): FORESKIN 1.3.1 (+ EFT 1.3.1), S.A.C.K. 1.0.3, S.P.E.R.M. 1.1 are all on Nexus.
+Their branches (chat/release-sack-1.0.3, chat/sack, chat/sperm-weapons) are still not merged into main.
+1.4.0 / C.O.N.D.O.M. 1.0 release DELAYED by the user (2026-12-09 00:45).
+
 ## RELEASE FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0 - packaged 2026-12-09 00:1x (chat/condom), NOT uploaded
 Zips: HSF_dev_attic/release/1.4.0/FORESKIN-1.4.0.zip and FORESKIN-CONDOM-1.0.zip (the others in that folder are
 rebuilt copies of unchanged addons - S.A.C.K. there is old: S.A.C.K. 1.0.3 is chat/release-sack-1.0.3, its zip in
@@ -96,7 +100,7 @@ Release prep: Skin Guide (state sections, IfMod/UnlessMod, SkinScale, Var0..7, n
 default Theme - done (Faction; Enclave blue, Outcast red), US Army seal on Nexus (logo_5) - done (Fallout Department of the Army seal), Nexus page, package
 FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0, remove CDMPROBE from the dev mod, editor DLL 1.4.0-dev build string.
 
-## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
+## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, UPLOADED - user 2026-12-09)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
 README, main.cpp, DLL (its one "1.3.0" string patched again - editor source unchanged), EFT README (needs 1.3.1).
 Nexus texts: FORESKIN + EFT (New in 1.3.1, Files tab, changelog). Zips: HSF_dev_attic/release/1.3.1/ - upload
