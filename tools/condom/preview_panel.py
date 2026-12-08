@@ -100,17 +100,7 @@ for i, s in enumerate(cp.sections()):
 kids.sort()
 for _, _, s, d in kids:
     x = pad + ev(d.get('X', '0')); y = pad + ev(d.get('Y', '0')); w = d['Widget']
-    if w == 'Icon' and 'Fill' in d:
-        sw, sh = [float(v) for v in d['Size'].split('x')]
-        c = col(d.get('Color', '255,255,255')); dim = float(d.get('FillDim', 28)) / 100
-        blit(canvas, d['Texture'], x, y, sw, sh, c[:3] + [c[3] * dim])
-        a, b = [float(v) for v in d.get('FillBox', '0,1').split(',')]
-        f = max(0, min(1, ev(d['Fill'])))
-        cut = (b - (b - a) * f) * sh            # from the bottom: the full picture below the fill line
-        full = tinted(texture(d['Texture']).resize((max(1, round(sw * K)), max(1, round(sh * K))), Image.LANCZOS), c)
-        full = full.crop((0, round(cut * K), full.width, full.height))
-        canvas.alpha_composite(full, (round(x * K), round((y + cut) * K)))
-    elif w == 'Icon':
+    if w == 'Icon':
         sw, sh = [float(v) for v in d['Size'].split('x')]
         blit(canvas, d['Texture'], x, y, sw, sh, col(d.get('Color', '255,255,255')))
     elif w == 'Text':
