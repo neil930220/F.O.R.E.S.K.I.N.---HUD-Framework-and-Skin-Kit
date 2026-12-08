@@ -2634,3 +2634,4 @@ its short name top right; before anything is found the area says "UNSEARCHED".
 - 2026-12-08 Measured in game (tile units): CdmPanel y 564 h 326.67 (bottom 104 px over the screen bottom), CdmVOrd y 794.67 h 112 (80). Left panel moved to 80.
 - 2026-12-08 Limb figure: block style like the FO4 power armour readout (user), drawn by tools/condom/make_limb_blocks.py; the Gemini figure is in the bak. preview_panel.py draws Icon Fill= too.
 - 2026-12-08 Reverted the block limb figure: the user wanted a Gemini prompt, not a drawn figure. make_limb_blocks.py stays as a tool only.
+- 2026-12-08 Block limb figure re-applied on the user's go (Gemini results were too detailed, then too bare).
