@@ -470,6 +470,7 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
              TgtPromptX TgtPromptY (pixels, the top centre of the game's prompt - to sit under it; it also
              follows a prompt type's own InfoX / InfoY, [Stock.Prompt.<Type>])
   pictures   TgtHasIcon TgtHasBadge (1 when there is one); pictures for Source=: TgtIcon TgtBadge
+  name       TgtHasName (1 when the thing has a name; 0 for a nameless one, e.g. the scope's Hold Breath line)
   text       TgtName TgtAction (Take, Open, Talk ...) TgtKey (E)) TgtLockText (Very Easy ... Key)
              TgtPrmName (the prompt type's name: Door, Water ...)
 

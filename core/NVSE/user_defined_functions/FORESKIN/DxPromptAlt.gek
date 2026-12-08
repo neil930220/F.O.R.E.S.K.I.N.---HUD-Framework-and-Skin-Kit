@@ -20,6 +20,7 @@ Begin Function {}
 	Int iHSFTy
 	Int iHSFReal
 	Int iHSFSet
+	Int iHSFNoNm
 	String_Var sHSFPic
 	String_Var sHSFBadge
 	Float fHSFLk
@@ -29,6 +30,7 @@ Begin Function {}
 	Float fHSFPv
 
 	Let iHSFT := 0
+	Let iHSFNoNm := 0
 	Let sHSFAct := " "
 	Let fHSFC := GetUIFloat "HUDMainMenu/Info/justify_center_hotrect/visible"
 	If fHSFC > 0
@@ -45,9 +47,19 @@ Begin Function {}
 				EndIf
 			EndIf
 		EndIf
+		; no name: xNVSE's %n gives "<no name>" (or "<NULL>") - e.g. a nameless thing under the crosshair while the
+		; game's key line is the scope's "Hold Breath" (user 2026-12-09). No type then: no picture, no badge, the
+		; Default layout, and DxFloat does not float it (TgtHasName 0, DxTarget.gek)
 		If iHSFReal == 1
-			Let iHSFTy := GetType rHSFB
 			Let sHSFNm := Sv_Construct "%n" rHSFT
+			If Eval (Sv_Find "<" sHSFNm) == 0
+				Let iHSFReal := 2
+			EndIf
+		EndIf
+		If iHSFReal == 2
+			Let iHSFNoNm := 1
+		ElseIf iHSFReal == 1
+			Let iHSFTy := GetType rHSFB
 			If Eval (Sv_Find "Read" sHSFAct) > -1
 				Let iHSFT := 2
 			ElseIf iHSFTy == 28
@@ -120,6 +132,8 @@ Begin Function {}
 	Let iHSFSet := -1
 	If iHSFT > 0
 		Let iHSFSet := iHSFT
+	ElseIf iHSFNoNm == 1
+		Let iHSFSet := 0
 	EndIf
 	; editor preview: the prompt type the editor's drop-down shows the sample as (_HSF+SysPvPrm; 0 = Default, the
 	; [Stock.Prompt] set on an item sample)

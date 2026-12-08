@@ -137,6 +137,7 @@ All 0 while there is no prompt.
 [*][b]TgtPromptX TgtPromptY[/b] - pixels, the top centre of the game's prompt, to sit under it. It also follows a prompt type's own InfoX / InfoY.
 [/list]
 [b]Pictures[/b] - [b]TgtHasIcon TgtHasBadge[/b] (1 when there is one). Pictures for Source=: TgtIcon, TgtBadge (part 2).
+[b]Name[/b] - [b]TgtHasName[/b] (1 when the thing has a name; 0 for a nameless one, like the scope's Hold Breath line).
 [b]Text[/b] - [b]{TgtName} {TgtAction}[/b] (Take, Open, Talk ...) [b]{TgtKey}[/b] (E)) [b]{TgtLockText}[/b] (Very Easy ... Key) [b]{TgtPrmName}[/b] (Door, Water ...)
 
 [b]Example[/b] - a line under the game's prompt, gold when the item is worth carrying:

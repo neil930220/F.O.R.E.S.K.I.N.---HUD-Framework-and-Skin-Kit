@@ -5,7 +5,8 @@ Begin Function {}
 	; prompt type on screen floats, _go = 1 and _gx / _gy = where the prompt's box (Info, 320 x 80, HUD units) belongs:
 	; its bottom centre on that point, plus FloatX / FloatY. StockTick.gek puts Info there (and back when _go is 0).
 	; TgtPromptX / Y move along in the same frame, so the widgets under the prompt stay on it.
-	; Not floating: no prompt, the editor's sample (no real thing), the point off the screen, and another prompt mod that
+	; Not floating: no prompt, the editor's sample (no real thing), the point off the screen, a thing with no name
+	; (TgtHasName 0 - the scope's "Hold Breath" key line, user 2026-12-09), and another prompt mod that
 	; keeps Info off the screen (Dynamic Interaction Prompts: x -5000).
 	; Runs after DxTarget and DxPrompt (DataStart's list) and before StockTick.
 	Float fHSFAny
@@ -74,7 +75,10 @@ Begin Function {}
 		If fHSFV == 1
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtScreenOn"
 			If fHSFV == 1
-				Let fHSFGo := 1
+				Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtHasName"
+				If fHSFV == 1
+					Let fHSFGo := 1
+				EndIf
 			EndIf
 		EndIf
 	EndIf

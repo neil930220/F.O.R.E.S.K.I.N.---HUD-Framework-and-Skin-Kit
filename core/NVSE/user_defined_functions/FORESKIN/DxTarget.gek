@@ -168,6 +168,11 @@ Begin Function {}
 		; kept in _HSF+SysTgtStl)
 		If iHSFStr == 1
 			Let sHSFNew := Sv_Construct "%n" rHSFT
+			; no name: xNVSE's %n gives "<no name>" (or "<NULL>") - no name text then, TgtHasName 0 (user 2026-12-09:
+			; the scope's "Hold Breath" key line over a nameless thing showed "<no name>")
+			If Eval (Sv_Find "<" sHSFNew) == 0
+				Let sHSFNew := " "
+			EndIf
 			Let sHSFAct := GetUIString "HUDMainMenu/Info/justify_center_hotrect/string"
 			Let sHSFKey := GetUIString "HUDMainMenu/Info/justify_center_hotrect/_PCButtonText"
 			Let fHSFC := 0
@@ -539,6 +544,12 @@ Begin Function {}
 	If Eval sHSFOld != sHSFNew
 		SetUIString "HUDMainMenu/_HSF+TgtName" (sHSFNew)
 	EndIf
+	; TgtHasName: 1 when the thing has a name to show (the editor's samples too), 0 for none / "<no name>"
+	Let fHSFC := 1
+	If Eval sHSFNew == " "
+		Let fHSFC := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtHasName" fHSFC
 	If Eval (Sv_Length sHSFAct) < 1
 		Let sHSFAct := " "
 	EndIf
