@@ -43,6 +43,23 @@ Begin Function {}
 	Let sHSFNm := " "
 	If rHSFAmmo
 		Let sHSFNm := Sv_Construct "%n" rHSFAmmo
+		; control characters in front of the name (Caliber.esm puts five BEL characters before its ammo names, so the
+		; Pip-Boy sorts them) - the HUD does not want them, and they took places in the 16 / 12 letter boxes
+		Let iHSFJ := 1
+		While iHSFJ == 1
+			Let iHSFJ := 0
+			Let iHSFL := Sv_Length sHSFNm
+			If iHSFL > 0
+				If Eval (sv_GetChar sHSFNm 0) < 32
+					If iHSFL > 1
+						Let sHSFNm := sHSFNm[1:-1]
+						Let iHSFJ := 1
+					Else
+						Let sHSFNm := " "
+					EndIf
+				EndIf
+			EndIf
+		Loop
 	ElseIf fHSFPv == 1
 		; editor preview with no ammo: a sample name
 		Let sHSFNm := "5.56mm (Match)"

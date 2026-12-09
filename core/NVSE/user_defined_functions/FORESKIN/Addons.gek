@@ -94,6 +94,10 @@ Begin Function {}
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Addon.gek did not compile - no addons"
 		EndIf
 	EndIf
+	; (the list starts with a comma - HSFEd/_al keeps it so - but not in the log)
+	If Eval (Sv_Length sHSFList) > 1
+		Let sHSFList := sHSFList[1:-1]
+	EndIf
 	If iHSFCnt > 0
 		PrintC "[FORESKIN] %g addons loaded (%z) - %g widgets" iHSFCnt sHSFList iHSFMade
 	EndIf
