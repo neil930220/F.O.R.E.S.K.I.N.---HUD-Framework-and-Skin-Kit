@@ -81,6 +81,7 @@ Float fHSFQa
 ; _bx.._bh the parent box (widgets with a Parent), visibility flags from VisXml, _hd hide delay, _xc
 ; "visibility comes from HoldTick". Nothing here is ever destroyed and rebuilt during a game session.
 Array_Var aHSFIni
+Array_Var aHSFAm
 Ref rHSFIniFn
 String_Var sHSFIv
 Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
@@ -366,15 +367,21 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 					Let sHSFVa += "</mul>"
 				EndIf
 				sHSFEn += Sv_Construct "<mul src=%qme()%q trait=%q_xe%g%q/>" iHSFHop
-				Let fHSFT1 := GetINIFloat (sHSFAnc + ":HideDelay") (sHSFFile)
-				Let sHSFNum := GetINIString (sHSFAnc + ":Immersive") (sHSFFile)
+				; (the ancestor's section in one read too)
+				Let aHSFAm := Ar_Construct "array"
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+					Let aHSFAm := GetINISection (sHSFAnc) (sHSFFile)
+				EndIf
+				Let sHSFIv := Call rHSFIniFn aHSFAm "HideDelay" sHSFAnc sHSFFile
+				Let fHSFT1 := ToNumber sHSFIv
+				Let sHSFNum := Call rHSFIniFn aHSFAm "Immersive" sHSFAnc sHSFFile
 				If Eval sHSFNum == "0"
 					Let fHSFT1 := 0
 				EndIf
 				If fHSFT1 > 0
 					Let iHSFScript := 1
 				EndIf
-				Let sHSFAnc := GetINIString (sHSFAnc + ":Parent") (sHSFFile)
+				Let sHSFAnc := Call rHSFIniFn aHSFAm "Parent" sHSFAnc sHSFFile
 				Let iHSFHop += 1
 			EndIf
 		Loop

@@ -32,6 +32,9 @@ String_Var sHSFList
 Int iHSFT
 Int iHSFPa
 
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
 Begin Function {}
 
 	; HSF StockStyle: the look of the game's own HUD parts from the skin's [Stock.Crosshair], [Stock.Prompt],
@@ -59,12 +62,18 @@ Begin Function {}
 		EndIf
 	EndIf
 	rHSFTexFn = CompileScript "FORESKIN\Tex.gek"
+	; each [Stock.*] section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
 
 	Let aHSFSec := Ar_List "Crosshair", "Prompt", "Messages", "Quest", "Subtitles", "Hotkeys", "Location", "HitIndicator"
 	Let aHSFCode := Ar_List "Ret", "Prm", "Msg", "Qst", "Sub", "Hk", "Loc", "Hit"
 	Let iHSFK := 0
 	While iHSFK < 8
 		Let sHSFSec := "Stock." + aHSFSec[iHSFK]
+		Let aHSFIni := Ar_Construct "array"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+			Let aHSFIni := GetINISection (sHSFSec) (sHSFFile)
+		EndIf
 		Let sHSFCh := "HUDMainMenu/_HSF+Stk" + aHSFCode[iHSFK]
 
 		; font (text parts)
@@ -74,7 +83,7 @@ Begin Function {}
 			If iHSFK == 5
 				Let fHSFF := 1
 			EndIf
-			Let sHSFV := GetINIString (sHSFSec + ":Font") (sHSFFile)
+			Let sHSFV := Call rHSFIniFn aHSFIni "Font" sHSFSec sHSFFile
 			If Eval sHSFV == "VUI"
 				Let fHSFOn := 1
 				Let fHSFF := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFVui/_vf"
@@ -95,8 +104,10 @@ Begin Function {}
 		; size: Size like a Text widget (not the crosshair), or Zoom in percent
 		If iHSFK != 7
 			Let fHSFZ := 100
-			Let fHSFS := GetINIFloat (sHSFSec + ":Size") (sHSFFile)
-			Let fHSFA := GetINIFloat (sHSFSec + ":Zoom") (sHSFFile)
+			Let sHSFIv := Call rHSFIniFn aHSFIni "Size" sHSFSec sHSFFile
+			Let fHSFS := ToNumber sHSFIv
+			Let sHSFIv := Call rHSFIniFn aHSFIni "Zoom" sHSFSec sHSFFile
+			Let fHSFA := ToNumber sHSFIv
 			If fHSFS > 0 && iHSFK != 0
 				Let fHSFZ := fHSFS * fHSFSc / 0.19048
 			ElseIf fHSFA > 0
@@ -110,7 +121,7 @@ Begin Function {}
 		Let fHSFR := 255
 		Let fHSFG := 255
 		Let fHSFB := 255
-		Let sHSFV := GetINIString (sHSFSec + ":Color") (sHSFFile)
+		Let sHSFV := Call rHSFIniFn aHSFIni "Color" sHSFSec sHSFFile
 		If Eval (Sv_Length sHSFV) > 1
 			Let sHSFPath := sHSFV[0]
 			If Eval sHSFPath == "@"
@@ -131,11 +142,11 @@ Begin Function {}
 
 		; alpha; Hide=1 is alpha 0
 		Let fHSFA := 255
-		Let sHSFV := GetINIString (sHSFSec + ":Alpha") (sHSFFile)
+		Let sHSFV := Call rHSFIniFn aHSFIni "Alpha" sHSFSec sHSFFile
 		If Eval (Sv_Length sHSFV) > 0
 			Let fHSFA := ToNumber sHSFV
 		EndIf
-		Let sHSFV := GetINIString (sHSFSec + ":Hide") (sHSFFile)
+		Let sHSFV := Call rHSFIniFn aHSFIni "Hide" sHSFSec sHSFFile
 		If Eval sHSFV == "1"
 			Let fHSFA := 0
 		EndIf
@@ -149,13 +160,14 @@ Begin Function {}
 
 		; shadow (text parts with StockText.xml) and message icons
 		If iHSFK == 1 || iHSFK == 2 || iHSFK == 3 || iHSFK == 4 || iHSFK == 6
-			Let fHSFS := GetINIFloat (sHSFSec + ":Shadow") (sHSFFile)
+			Let sHSFIv := Call rHSFIniFn aHSFIni "Shadow" sHSFSec sHSFFile
+			Let fHSFS := ToNumber sHSFIv
 			Let fHSFS := fHSFS * fHSFSc
 			SetUIFloat (sHSFCh + "Shadow") fHSFS
 		EndIf
 		If iHSFK == 2
 			Let fHSFOn := 0
-			Let sHSFV := GetINIString (sHSFSec + ":Icons") (sHSFFile)
+			Let sHSFV := Call rHSFIniFn aHSFIni "Icons" sHSFSec sHSFFile
 			If Eval sHSFV == "0"
 				Let fHSFOn := 1
 			EndIf
@@ -164,8 +176,10 @@ Begin Function {}
 
 		; the whole part moved by X / Y (StockTick does the moving)
 		If iHSFK != 7
-			Let fHSFX := GetINIFloat (sHSFSec + ":X") (sHSFFile)
-			Let fHSFY := GetINIFloat (sHSFSec + ":Y") (sHSFFile)
+			Let sHSFIv := Call rHSFIniFn aHSFIni "X" sHSFSec sHSFFile
+			Let fHSFX := ToNumber sHSFIv
+			Let sHSFIv := Call rHSFIniFn aHSFIni "Y" sHSFSec sHSFFile
+			Let fHSFY := ToNumber sHSFIv
 			Let fHSFX := fHSFX * fHSFSc
 			Let fHSFY := fHSFY * fHSFSc
 			SetUIFloat (sHSFCh + "X") fHSFX
@@ -178,8 +192,12 @@ Begin Function {}
 			Let sHSFPath := "KNILRC"
 			Let iHSFI := 0
 			While iHSFI < 6
-				Let fHSFX := GetINIFloat (sHSFSec + ":" + aHSFP[iHSFI] + "X") (sHSFFile)
-				Let fHSFY := GetINIFloat (sHSFSec + ":" + aHSFP[iHSFI] + "Y") (sHSFFile)
+				Let sHSFIv := aHSFP[iHSFI] + "X"
+				Let sHSFIv := Call rHSFIniFn aHSFIni sHSFIv sHSFSec sHSFFile
+				Let fHSFX := ToNumber sHSFIv
+				Let sHSFIv := aHSFP[iHSFI] + "Y"
+				Let sHSFIv := Call rHSFIniFn aHSFIni sHSFIv sHSFSec sHSFFile
+				Let fHSFY := ToNumber sHSFIv
 				Let fHSFX := fHSFX * fHSFSc
 				Let fHSFY := fHSFY * fHSFSc
 				Let sHSFV := sHSFCh + sHSFPath[iHSFI:iHSFI]
@@ -190,11 +208,11 @@ Begin Function {}
 			; the WG / VAL separator line (template info_seperator): SepHide=1, SepAlpha (0..255, on top of Alpha),
 			; SepTexture (own picture, like an Icon widget), SepX / SepY (on top of InfoX / InfoY)
 			Let fHSFA := 255
-			Let sHSFV := GetINIString (sHSFSec + ":SepAlpha") (sHSFFile)
+			Let sHSFV := Call rHSFIniFn aHSFIni "SepAlpha" sHSFSec sHSFFile
 			If Eval (Sv_Length sHSFV) > 0
 				Let fHSFA := ToNumber sHSFV
 			EndIf
-			Let sHSFV := GetINIString (sHSFSec + ":SepHide") (sHSFFile)
+			Let sHSFV := Call rHSFIniFn aHSFIni "SepHide" sHSFSec sHSFFile
 			If Eval sHSFV == "1"
 				Let fHSFA := 0
 			EndIf
@@ -205,14 +223,16 @@ Begin Function {}
 			EndIf
 			Let fHSFA := fHSFA / 255
 			SetUIFloat (sHSFCh + "SepAlpha") fHSFA
-			Let fHSFX := GetINIFloat (sHSFSec + ":SepX") (sHSFFile)
-			Let fHSFY := GetINIFloat (sHSFSec + ":SepY") (sHSFFile)
+			Let sHSFIv := Call rHSFIniFn aHSFIni "SepX" sHSFSec sHSFFile
+			Let fHSFX := ToNumber sHSFIv
+			Let sHSFIv := Call rHSFIniFn aHSFIni "SepY" sHSFSec sHSFFile
+			Let fHSFY := ToNumber sHSFIv
 			Let fHSFX := fHSFX * fHSFSc
 			Let fHSFY := fHSFY * fHSFSc
 			SetUIFloat (sHSFCh + "SepX") fHSFX
 			SetUIFloat (sHSFCh + "SepY") fHSFY
 			Let fHSFOn := 0
-			Let sHSFV := GetINIString (sHSFSec + ":SepTexture") (sHSFFile)
+			Let sHSFV := Call rHSFIniFn aHSFIni "SepTexture" sHSFSec sHSFFile
 			If Eval (Sv_Length sHSFV) > 0
 				If Eval IsFormValid rHSFTexFn
 					Let sHSFPath := Call rHSFTexFn sHSFV sHSFFile
@@ -223,7 +243,7 @@ Begin Function {}
 			SetUIFloat (sHSFCh + "SepTexOn") fHSFOn
 			; the key line (E) Take and its key label, text_box.xml): KeyHide=1 hides it, for every prompt type
 			Let fHSFA := 1
-			Let sHSFV := GetINIString (sHSFSec + ":KeyHide") (sHSFFile)
+			Let sHSFV := Call rHSFIniFn aHSFIni "KeyHide" sHSFSec sHSFFile
 			If Eval sHSFV == "1"
 				Let fHSFA := 0
 			EndIf
@@ -233,7 +253,7 @@ Begin Function {}
 		; the crosshair's own picture
 		If iHSFK == 0
 			Let fHSFOn := 0
-			Let sHSFV := GetINIString (sHSFSec + ":Texture") (sHSFFile)
+			Let sHSFV := Call rHSFIniFn aHSFIni "Texture" sHSFSec sHSFFile
 			If Eval (Sv_Length sHSFV) > 0
 				If Eval IsFormValid rHSFTexFn
 					Let sHSFPath := Call rHSFTexFn sHSFV sHSFFile
@@ -313,19 +333,25 @@ Begin Function {}
 	While iHSFT < 22
 		Let iHSFPa := aHSFPar[iHSFT]
 		Let sHSFSec := "Stock.Prompt." + aHSFT[iHSFT]
+		Let aHSFIni := Ar_Construct "array"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+			Let aHSFIni := GetINISection (sHSFSec) (sHSFFile)
+		EndIf
 		Let iHSFK := 0
 		While iHSFK < 18
 			Let fHSFX := aHSFVal[iHSFPa * 18 + iHSFK]
 			If Eval aHSFHas[iHSFT] == 1
 				If iHSFK < 16
-					Let sHSFV := GetINIString (sHSFSec + ":" + aHSFKey[iHSFK]) (sHSFFile)
+					Let sHSFIv := aHSFKey[iHSFK]
+					Let sHSFV := Call rHSFIniFn aHSFIni sHSFIv sHSFSec sHSFFile
 					If Eval (Sv_Length sHSFV) > 0
 						Let fHSFX := ToNumber sHSFV
 						Let fHSFX := fHSFX * fHSFSc
 					EndIf
 				Else
 					; Alpha + Hide, SepAlpha + SepHide (0..1 like the channels)
-					Let sHSFV := GetINIString (sHSFSec + ":" + aHSFKey[iHSFK]) (sHSFFile)
+					Let sHSFIv := aHSFKey[iHSFK]
+					Let sHSFV := Call rHSFIniFn aHSFIni sHSFIv sHSFSec sHSFFile
 					If Eval (Sv_Length sHSFV) > 0
 						Let fHSFX := ToNumber sHSFV
 						Let fHSFX := fHSFX / 255
@@ -334,7 +360,7 @@ Begin Function {}
 					If iHSFK == 17
 						Let sHSFPath := "SepHide"
 					EndIf
-					Let sHSFPath := GetINIString (sHSFSec + ":" + sHSFPath) (sHSFFile)
+					Let sHSFPath := Call rHSFIniFn aHSFIni sHSFPath sHSFSec sHSFFile
 					If Eval sHSFPath == "1"
 						Let fHSFX := 0
 					ElseIf Eval sHSFPath == "0" && (Sv_Length sHSFV) < 1 && fHSFX <= 0

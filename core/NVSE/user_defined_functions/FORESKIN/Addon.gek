@@ -30,6 +30,9 @@ Float fHSFTw
 ;   the slot is its fade channel, and the editor DLL (which reads the addons from HSFEd/_al) counts the same way.
 ; - CompassStrip (1.4.0): an addon's compass shares the marker tick with the skin's (the one shown gets the
 ;   markers); MarkerTextures=vanilla or a folder of the addon's.
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
 Begin Function { sHSFAdd }
 
 	Let iHSFMade := 0 - 1
@@ -52,21 +55,27 @@ Begin Function { sHSFAdd }
 		Let aHSFSections := GetINISectionNames (sHSFFile)
 		Let iHSFCount := Ar_Size aHSFSections
 		If iHSFCount > 0
+			; each section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
+			rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
 			ForEach aHSFEntry <- aHSFSections
 				Let sHSFName := aHSFEntry["value"]
-				Let sHSFType := GetINIString (sHSFName + ":Widget") (sHSFFile)
+				Let aHSFIni := Ar_Construct "array"
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+					Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+				EndIf
+				Let sHSFType := Call rHSFIniFn aHSFIni "Widget" sHSFName sHSFFile
 				Let iHSFLen := Sv_Length sHSFType
 				; IfMod= / UnlessMod= (1.4.0): built only when that plugin is loaded / is not (e.g. a visor frame that makes
 				; way for Helmet Overlay: UnlessMod=Helmet Overlay.esm)
 				If iHSFLen > 0
-					Let sHSFPre := GetINIString (sHSFName + ":UnlessMod") (sHSFFile)
+					Let sHSFPre := Call rHSFIniFn aHSFIni "UnlessMod" sHSFName sHSFFile
 					If Eval (Sv_Length sHSFPre) > 0
 						If Eval IsModLoaded (sHSFPre)
 							Let iHSFLen := 0
 							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] not built - UnlessMod=%z is loaded" sHSFAdd sHSFName sHSFPre
 						EndIf
 					EndIf
-					Let sHSFPre := GetINIString (sHSFName + ":IfMod") (sHSFFile)
+					Let sHSFPre := Call rHSFIniFn aHSFIni "IfMod" sHSFName sHSFFile
 					If Eval (Sv_Length sHSFPre) > 0
 						If Eval (IsModLoaded (sHSFPre)) == 0
 							Let iHSFLen := 0
@@ -86,7 +95,7 @@ Begin Function { sHSFAdd }
 				EndIf
 				If iHSFLen > 0
 					Let iHSFOff := 0
-					Let sHSFPre := GetINIString (sHSFName + ":Enabled") (sHSFFile)
+					Let sHSFPre := Call rHSFIniFn aHSFIni "Enabled" sHSFName sHSFFile
 					If Eval sHSFPre == "0"
 						Let iHSFOff := 1
 					EndIf
@@ -121,7 +130,7 @@ Begin Function { sHSFAdd }
 						If iHSFFk >= 0
 							Let sHSFFx := "_HSF+Fade" + $iHSFFk
 						EndIf
-						Let sHSFPx := GetINIString (sHSFName + ":Parent") (sHSFFile)
+						Let sHSFPx := Call rHSFIniFn aHSFIni "Parent" sHSFName sHSFFile
 						Let iHSFOk := Sv_Length sHSFPx
 						If iHSFOk > 0
 							Let sHSFPx := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFPx
