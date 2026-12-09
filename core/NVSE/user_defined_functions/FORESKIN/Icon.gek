@@ -44,7 +44,17 @@ Float fHSFQi
 Float fHSFQr
 Ref rHSFQFn
 
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
 Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+	EndIf
 
 	Let iHSFOk := 1
 	Let iHSFMade := 0
@@ -61,7 +71,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
 	Let fHSFQk := (GetTimePlayed 0) - fHSFQ
 
-	Let sHSFText := GetINIString (sHSFName + ":Size") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "Size" sHSFName sHSFFile
 	Let iHSFLen := Sv_Length sHSFText
 	If iHSFLen > 0
 		Let aHSFParts := Sv_Split (sHSFText) "xX"
@@ -82,7 +92,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	; the prompt type's picture and its state badge, DxPrompt.gek); Texture is then not used
 	Let iHSFSrc := 0
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":Source") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Source" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			If Eval sHSFText == "WpnIcon"
@@ -109,7 +119,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1 && iHSFSrc == 0
-		Let sHSFText := GetINIString (sHSFName + ":Texture") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Texture" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let iHSFOk := 0
@@ -130,7 +140,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	; 0 .. Frames-1). Nothing runs per frame for it, the HUD's own XML picks the picture. Tiles F0 .. F<n-1>.
 	Let iHSFFrames := 0
 	If iHSFOk == 1
-		Let iHSFFrames := GetINIFloat (sHSFName + ":Frames") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Frames" sHSFName sHSFFile
+		Let iHSFFrames := ToNumber sHSFIv
 		If iHSFFrames == 1
 			Let iHSFFrames := 0
 		EndIf
@@ -155,7 +166,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 	If iHSFOk == 1 && iHSFFrames > 1
-		Let sHSFText := GetINIString (sHSFName + ":Frame") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Frame" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		Let sHSFFx := ""
 		If iHSFLen > 0
@@ -175,7 +186,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	; drawing and not the empty margin. FillFrom=Bottom (default), Top or Left (FillBox is then left,right). Tiles Base and FC/Image.
 	Let iHSFFill := 0
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":Fill") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Fill" sHSFName sHSFFile
 		If Eval (Sv_Length sHSFText) > 0
 			If iHSFFrames > 1
 				Let iHSFOk := 0
@@ -197,7 +208,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	If iHSFFill == 1
 		Let fHSFA := 0
 		Let fHSFB := 1
-		Let sHSFText := GetINIString (sHSFName + ":FillBox") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "FillBox" sHSFName sHSFFile
 		If Eval (Sv_Length sHSFText) > 0
 			Let aHSFParts := Sv_Split (sHSFText) ","
 			If Eval (Ar_Size aHSFParts) == 2
@@ -211,13 +222,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			EndIf
 		EndIf
 		Let fHSFDim := 28
-		Let sHSFText := GetINIString (sHSFName + ":FillDim") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "FillDim" sHSFName sHSFFile
 		If Eval (Sv_Length sHSFText) > 0
 			Let fHSFDim := ToNumber (sHSFText)
 		EndIf
 		Let fHSFDim := fHSFDim / 100
 		Let iHSFDir := 0
-		Let sHSFText := GetINIString (sHSFName + ":FillFrom") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "FillFrom" sHSFName sHSFFile
 		If Eval (Sv_Length sHSFText) > 0
 			If Eval sHSFText == "Top"
 				Let iHSFDir := 1
@@ -240,7 +251,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Color" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
@@ -262,7 +273,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Color=[%z] cannot be read" sHSFName sHSFText
 		Else
 			; Atlas= : the texture is a piece of a game atlas (Interface\InterfaceShared.tai for most game HUD art)
-			Let sHSFText := GetINIString (sHSFName + ":Atlas") (sHSFFile)
+			Let sHSFText := Call rHSFIniFn aHSFIni "Atlas" sHSFName sHSFFile
 			Let iHSFLen := Sv_Length sHSFText
 			If iHSFSrc == 1 || iHSFFrames > 1 || iHSFFill == 1
 				Let iHSFLen := 0
@@ -283,7 +294,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let sHSFNm := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
 				Let iHSFLast := iHSFFrames - 1
 				; the colour again: sHSFText held Atlas= since the sample above
-				Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+				Let sHSFText := Call rHSFIniFn aHSFIni "Color" sHSFName sHSFFile
 				Let iHSFLen := Sv_Length sHSFText
 				If iHSFLen < 1
 					Let sHSFText := "255,255,255"
@@ -314,7 +325,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Loop
 			ElseIf iHSFFill == 1
 				; the colour again (sHSFText held Atlas=), then the dim base and the clip box with the full picture
-				Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+				Let sHSFText := Call rHSFIniFn aHSFIni "Color" sHSFName sHSFFile
 				If Eval (Sv_Length sHSFText) < 1
 					Let sHSFText := "255,255,255"
 				EndIf

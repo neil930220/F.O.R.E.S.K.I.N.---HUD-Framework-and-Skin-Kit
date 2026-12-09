@@ -52,7 +52,17 @@ Float fHSFQi
 Float fHSFQr
 Ref rHSFQFn
 
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
 Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+	EndIf
 
 	Let iHSFOk := 1
 	Let iHSFMade := 0
@@ -77,13 +87,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	Let sHSFOvVal := ""
 	Let sHSFOvTex := ""
 
-	Let sHSFText := GetINIString (sHSFName + ":PipSize") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "PipSize" sHSFName sHSFFile
 	Let iHSFLen := Sv_Length sHSFText
 	If iHSFLen > 0
 		Let aHSFParts := Sv_Split (sHSFText) "xX"
 		Let iHSFLen := Ar_Size aHSFParts
 	EndIf
-	Let fHSFCount := GetINIFloat (sHSFName + ":Count") (sHSFFile)
+	Let sHSFIv := Call rHSFIniFn aHSFIni "Count" sHSFName sHSFFile
+	Let fHSFCount := ToNumber sHSFIv
 	If iHSFLen != 2
 		Let iHSFOk := 0
 		PrintC "[FORESKIN] [%z] PipSize must be WIDTHxHEIGHT, got [%z]" sHSFName sHSFText
@@ -97,16 +108,19 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let fHSFPipH := ToNumber (aHSFParts[1])
 		Let fHSFPipW := fHSFPipW * fHSFScale
 		Let fHSFPipH := fHSFPipH * fHSFScale
-		Let fHSFGap := GetINIFloat (sHSFName + ":Gap") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Gap" sHSFName sHSFFile
+		Let fHSFGap := ToNumber sHSFIv
 		Let fHSFGap := fHSFGap * fHSFScale
-		Let fHSFShadow := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Shadow" sHSFName sHSFFile
+		Let fHSFShadow := ToNumber sHSFIv
 		Let fHSFShadow := fHSFShadow * fHSFScale
 		Let fHSFW := fHSFCount * fHSFPipW + (fHSFCount - 1) * fHSFGap
 		; Reverse=1: the pips light from the right end (the last one goes out first at the left)
-		Let fHSFRev := GetINIFloat (sHSFName + ":Reverse") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Reverse" sHSFName sHSFFile
+		Let fHSFRev := ToNumber sHSFIv
 		; PipTexture= : a picture for each pip (skin folder, lib: or game:), stretched to PipSize
 		Let sHSFPipTex := "FORESKIN\white.dds"
-		Let sHSFText := GetINIString (sHSFName + ":PipTexture") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "PipTexture" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let fHSFQ := GetTimePlayed 0
@@ -116,7 +130,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFValText := GetINIString (sHSFName + ":Value") (sHSFFile)
+		Let sHSFValText := Call rHSFIniFn aHSFIni "Value" sHSFName sHSFFile
 		Let sHSFValue := ""
 		Let iHSFLen := Sv_Length sHSFValText
 		If iHSFLen > 0
@@ -131,23 +145,23 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Color" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
 		EndIf
-		Let sHSFLow := GetINIString (sHSFName + ":LowColor") (sHSFFile)
+		Let sHSFLow := Call rHSFIniFn aHSFIni "LowColor" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFLow
 		If iHSFLen > 0
 			Let iHSFLowSet := 1
 			Let sHSFText := sHSFLow + " if (" + sHSFValText + ") < "
-			Let sHSFLow := GetINIString (sHSFName + ":LowAt") (sHSFFile)
+			Let sHSFLow := Call rHSFIniFn aHSFIni "LowAt" sHSFName sHSFFile
 			Let iHSFLen := Sv_Length sHSFLow
 			If iHSFLen < 1
 				Let sHSFLow := "0.3"
 			EndIf
 			Let sHSFText := sHSFText + sHSFLow + " else "
-			Let sHSFLow := GetINIString (sHSFName + ":Color") (sHSFFile)
+			Let sHSFLow := Call rHSFIniFn aHSFIni "Color" sHSFName sHSFFile
 			Let iHSFLen := Sv_Length sHSFLow
 			If iHSFLen < 1
 				Let sHSFLow := "255,255,255"
@@ -166,7 +180,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFOvText := GetINIString (sHSFName + ":OverlayValue") (sHSFFile)
+		Let sHSFOvText := Call rHSFIniFn aHSFIni "OverlayValue" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFOvText
 		If iHSFLen > 0
 			Let sHSFOvVal := Call rHSFTopFn sHSFOvText 1
@@ -182,7 +196,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1 && iHSFHasOv == 1
-		Let sHSFText := GetINIString (sHSFName + ":OverlayColor") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "OverlayColor" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
@@ -196,7 +210,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			PrintC "[FORESKIN] [%z] OverlayColor=[%z] cannot be read" sHSFName sHSFText
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] OverlayColor=[%z] cannot be read" sHSFName sHSFText
 		EndIf
-		Let fHSFBlocks := GetINIFloat (sHSFName + ":OverlayBlocks") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "OverlayBlocks" sHSFName sHSFFile
+		Let fHSFBlocks := ToNumber sHSFIv
 		If fHSFBlocks < 1
 			Let fHSFBlocks := 1
 		EndIf
@@ -205,7 +220,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		Let fHSFBlockW := (fHSFW - (fHSFBlocks - 1) * fHSFGap) / fHSFBlocks
 		Let fHSFPitch := fHSFBlockW + fHSFGap
-		Let fHSFOvMin := GetINIFloat (sHSFName + ":OverlayMin") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "OverlayMin" sHSFName sHSFFile
+		Let fHSFOvMin := ToNumber sHSFIv
 		Let fHSFOvMin := fHSFOvMin * fHSFScale
 		If fHSFOvMin < 0.01
 			Let fHSFOvMin := fHSFPipW
@@ -214,7 +230,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Let fHSFOvMin := fHSFBlockW
 		EndIf
 		Let sHSFOvTex := "FORESKIN\white.dds"
-		Let sHSFText := GetINIString (sHSFName + ":OverlayTexture") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "OverlayTexture" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let fHSFQ := GetTimePlayed 0

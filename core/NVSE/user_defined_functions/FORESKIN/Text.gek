@@ -65,7 +65,17 @@ Float fHSFQi
 Float fHSFQr
 Ref rHSFQFn
 
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
 Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+	EndIf
 
 	Let iHSFOk := 1
 	Let iHSFMade := 0
@@ -87,7 +97,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
 	Let fHSFQk := (GetTimePlayed 0) - fHSFQ
 
-	Let sHSFRest := GetINIString (sHSFName + ":Text") (sHSFFile)
+	Let sHSFRest := Call rHSFIniFn aHSFIni "Text" sHSFName sHSFFile
 	Let iHSFLen := Sv_Length sHSFRest
 	If iHSFLen < 1
 		Let iHSFOk := 0
@@ -262,7 +272,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":Color") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Color" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
@@ -282,7 +292,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	; (the HUD sizes it from the text tile, so it never lags behind a text that moves or changes). PlatePadX /
 	; PlatePadY (pixels, 6 / 2): how far it reaches past the text.
 	Let iHSFPlt := 0
-	Let sHSFPlt := GetINIString (sHSFName + ":Plate") (sHSFFile)
+	Let sHSFPlt := Call rHSFIniFn aHSFIni "Plate" sHSFName sHSFFile
 	If iHSFOk == 1
 		Let iHSFLen := Sv_Length sHSFPlt
 		If iHSFLen > 0
@@ -304,13 +314,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	; (1.5): its thickness; RuleY (0): from the text's top; RuleTexture (white): a picture stretched along it (a glow).
 	; Tiles RL and RR.
 	Let iHSFRul := 0
-	Let sHSFPlt := GetINIString (sHSFName + ":Rule") (sHSFFile)
+	Let sHSFPlt := Call rHSFIniFn aHSFIni "Rule" sHSFName sHSFFile
 	If iHSFOk == 1
 		If Eval (Sv_Length sHSFPlt) > 0
 			Let fHSFQ := GetTimePlayed 0
 			Let aHSFRul := Call rHSFColorFn sHSFPlt sHSFFile "r"
 			Let fHSFQc += (GetTimePlayed 0) - fHSFQ
-			Let fHSFRw := GetINIFloat (sHSFName + ":RuleWidth") (sHSFFile)
+			Let sHSFIv := Call rHSFIniFn aHSFIni "RuleWidth" sHSFName sHSFFile
+			Let fHSFRw := ToNumber sHSFIv
 			If Eval (Ar_Size aHSFRul) != 5
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Rule colour [%z] cannot be read - no rule" sHSFName sHSFPlt
 			ElseIf fHSFRw <= 0
@@ -318,23 +329,24 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Else
 				Let iHSFRul := 1
 				Let fHSFRf := 0 - fHSFRw / 2
-				Let sHSFPlt := GetINIString (sHSFName + ":RuleFrom") (sHSFFile)
+				Let sHSFPlt := Call rHSFIniFn aHSFIni "RuleFrom" sHSFName sHSFFile
 				If Eval (Sv_Length sHSFPlt) > 0
 					Let fHSFRf := ToNumber sHSFPlt
 				EndIf
 				Let fHSFRg := 8
-				Let sHSFPlt := GetINIString (sHSFName + ":RuleGap") (sHSFFile)
+				Let sHSFPlt := Call rHSFIniFn aHSFIni "RuleGap" sHSFName sHSFFile
 				If Eval (Sv_Length sHSFPlt) > 0
 					Let fHSFRg := ToNumber sHSFPlt
 				EndIf
 				Let fHSFRs := 1.5
-				Let sHSFPlt := GetINIString (sHSFName + ":RuleSize") (sHSFFile)
+				Let sHSFPlt := Call rHSFIniFn aHSFIni "RuleSize" sHSFName sHSFFile
 				If Eval (Sv_Length sHSFPlt) > 0
 					Let fHSFRs := ToNumber sHSFPlt
 				EndIf
-				Let fHSFRy := GetINIFloat (sHSFName + ":RuleY") (sHSFFile)
+				Let sHSFIv := Call rHSFIniFn aHSFIni "RuleY" sHSFName sHSFFile
+				Let fHSFRy := ToNumber sHSFIv
 				Let sHSFRtx := "FORESKIN\white.dds"
-				Let sHSFPlt := GetINIString (sHSFName + ":RuleTexture") (sHSFFile)
+				Let sHSFPlt := Call rHSFIniFn aHSFIni "RuleTexture" sHSFName sHSFFile
 				If Eval (Sv_Length sHSFPlt) > 0
 					rHSFRegFn = CompileScript "FORESKIN\Tex.gek"
 					Let fHSFQ := GetTimePlayed 0
@@ -363,7 +375,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	If iHSFOk == 1
 		Let sHSFFontXml := "<font>3</font>"
-		Let sHSFText := GetINIString (sHSFName + ":Font") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Font" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			If Eval sHSFText == "VUI"
@@ -376,10 +388,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				sHSFFontXml = Sv_Construct "<font>%g</font>" fHSFFont
 			EndIf
 		EndIf
-		Let fHSFShadow := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Shadow" sHSFName sHSFFile
+		Let fHSFShadow := ToNumber sHSFIv
 		Let fHSFShadow := fHSFShadow * fHSFScale
 		Let fHSFJust := 1
-		Let sHSFText := GetINIString (sHSFName + ":Align") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Align" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			If Eval (Sv_Find "center" sHSFText) > -1
@@ -390,8 +403,10 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			EndIf
 		EndIf
 		Let sHSFZoom := ""
-		Let fHSFZoom := GetINIFloat (sHSFName + ":Zoom") (sHSFFile)
-		Let fHSFSize := GetINIFloat (sHSFName + ":Size") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Zoom" sHSFName sHSFFile
+		Let fHSFZoom := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Size" sHSFName sHSFFile
+		Let fHSFSize := ToNumber sHSFIv
 		If fHSFSize > 0
 			Let fHSFZoom := fHSFSize * fHSFScale / 0.19048
 		EndIf
@@ -411,13 +426,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		If iHSFPlt == 1
 			Let fHSFPadX := 6
-			Let sHSFPlt := GetINIString (sHSFName + ":PlatePadX") (sHSFFile)
+			Let sHSFPlt := Call rHSFIniFn aHSFIni "PlatePadX" sHSFName sHSFFile
 			Let iHSFLen := Sv_Length sHSFPlt
 			If iHSFLen > 0
 				Let fHSFPadX := ToNumber sHSFPlt
 			EndIf
 			Let fHSFPadY := 2
-			Let sHSFPlt := GetINIString (sHSFName + ":PlatePadY") (sHSFFile)
+			Let sHSFPlt := Call rHSFIniFn aHSFIni "PlatePadY" sHSFName sHSFFile
 			Let iHSFLen := Sv_Length sHSFPlt
 			If iHSFLen > 0
 				Let fHSFPadY := ToNumber sHSFPlt
@@ -425,7 +440,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; PlateFit (percent of the text tile's height, 86): the tile is a full line high and the letters sit in its
 			; upper part, so a plate of the whole height hangs lower under the text than it stands over it
 			Let fHSFPadF := 86
-			Let sHSFPlt := GetINIString (sHSFName + ":PlateFit") (sHSFFile)
+			Let sHSFPlt := Call rHSFIniFn aHSFIni "PlateFit" sHSFName sHSFFile
 			Let iHSFLen := Sv_Length sHSFPlt
 			If iHSFLen > 0
 				Let fHSFPadF := ToNumber sHSFPlt
@@ -434,7 +449,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; PlateY (pixels, 0): moves the plate up (minus) or down, to centre it on the letters - a font's letters do
 			; not always sit in the middle of its line (Bender: high up, user 2026-12-05)
 			Let fHSFPadV := 0
-			Let sHSFPlt := GetINIString (sHSFName + ":PlateY") (sHSFFile)
+			Let sHSFPlt := Call rHSFIniFn aHSFIni "PlateY" sHSFName sHSFFile
 			Let iHSFLen := Sv_Length sHSFPlt
 			If iHSFLen > 0
 				Let fHSFPadV := ToNumber sHSFPlt

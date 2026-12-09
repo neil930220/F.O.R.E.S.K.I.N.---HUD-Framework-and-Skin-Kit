@@ -1,0 +1,26 @@
+Array_Var aHSFMap
+String_Var sHSFKey
+String_Var sHSFSec
+String_Var sHSFFile
+String_Var sHSFOut
+
+; One key of a widget's section, for the widget scripts (Frame, VisXml, Text, Icon, Layout, Pips): from the section
+; the script read once with JIP GetINISection - one file read per widget instead of one per key; each GetINIString
+; costs about 0.37 ms through MO2 (bench 2026-12-10). The scripts start the array as a plain "array" and read the
+; section into it unless HSFXc/_ns is 1 ([Debug] NoIniSection=1, LoadXc.gek): anything but a StringMap here means
+; GetINIString key by key, as before. A key that is not there gives "".
+Begin Function { aHSFMap, sHSFKey, sHSFSec, sHSFFile }
+
+	If Eval (TypeOf aHSFMap) != "StringMap"
+		Let sHSFOut := GetINIString (sHSFSec + ":" + sHSFKey) (sHSFFile)
+	ElseIf Eval (Ar_HasKey aHSFMap sHSFKey) == 0
+		Let sHSFOut := ""
+	ElseIf Eval (TypeOf aHSFMap[sHSFKey]) == "String"
+		Let sHSFOut := aHSFMap[sHSFKey]
+	Else
+		Let sHSFOut := Sv_Construct "%g" (aHSFMap[sHSFKey])
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFOut
+
+End

@@ -53,7 +53,17 @@ Int iHSFOk
 ; never has to be rebuilt for a new size. Tiles that do not exist (a layer with thickness 0 when the game
 ; started) are skipped - giving those a thickness needs a restart.
 Float fHSFRev
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
 Begin Function { sHSFFile, sHSFName }
+
+	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+	EndIf
 
 	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
 	Let iHSFOk := IsComponentLoaded (sHSFP)
@@ -64,16 +74,16 @@ Begin Function { sHSFFile, sHSFName }
 	If fHSFSc <= 0
 		Return
 	EndIf
-	Let sHSFType := GetINIString (sHSFName + ":Widget") (sHSFFile)
+	Let sHSFType := Call rHSFIniFn aHSFIni "Widget" sHSFName sHSFFile
 
 	If Eval sHSFType == "Bar" || sHSFType == "Icon" || sHSFType == "Rect"
 		If Eval sHSFType == "Rect"
-			Let sHSFT := GetINIString (sHSFName + ":FitTo") (sHSFFile)
+			Let sHSFT := Call rHSFIniFn aHSFIni "FitTo" sHSFName sHSFFile
 			If Eval (Sv_Length sHSFT) > 0
 				Return
 			EndIf
 		EndIf
-		Let sHSFT := GetINIString (sHSFName + ":Size") (sHSFFile)
+		Let sHSFT := Call rHSFIniFn aHSFIni "Size" sHSFName sHSFFile
 		Let aHSFParts := Sv_Split (sHSFT) "xX"
 		If Eval (Ar_Size aHSFParts) != 2
 			Return
@@ -89,10 +99,14 @@ Begin Function { sHSFFile, sHSFName }
 
 	; ------------------------------------------------------------ bar
 	If Eval sHSFType == "Bar"
-		Let fHSFO := GetINIFloat (sHSFName + ":Outline") (sHSFFile)
-		Let fHSFF := GetINIFloat (sHSFName + ":Frame") (sHSFFile)
-		Let fHSFR := GetINIFloat (sHSFName + ":Recess") (sHSFFile)
-		Let fHSFSh := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Outline" sHSFName sHSFFile
+		Let fHSFO := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Frame" sHSFName sHSFFile
+		Let fHSFF := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Recess" sHSFName sHSFFile
+		Let fHSFR := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Shadow" sHSFName sHSFFile
+		Let fHSFSh := ToNumber sHSFIv
 		Let fHSFO := fHSFO * fHSFSc
 		Let fHSFF := fHSFF * fHSFSc
 		Let fHSFR := fHSFR * fHSFSc
@@ -197,7 +211,8 @@ Begin Function { sHSFFile, sHSFName }
 		EndIf
 		Let sHSFQ := sHSFP + "/OvEdge"
 		If Eval (IsComponentLoaded (sHSFQ)) == 1
-			Let fHSFE := GetINIFloat (sHSFName + ":OverlayEdge") (sHSFFile)
+			Let sHSFIv := Call rHSFIniFn aHSFIni "OverlayEdge" sHSFName sHSFFile
+			Let fHSFE := ToNumber sHSFIv
 			Let fHSFE := fHSFE * fHSFSc
 			Let fHSFX := fHSFIn + fHSFIw - fHSFE
 			SetUIFloat (sHSFQ + "/_iw") fHSFIw
@@ -249,7 +264,7 @@ Begin Function { sHSFFile, sHSFName }
 
 	; ------------------------------------------------------------ pips
 	ElseIf Eval sHSFType == "Pips"
-		Let sHSFT := GetINIString (sHSFName + ":PipSize") (sHSFFile)
+		Let sHSFT := Call rHSFIniFn aHSFIni "PipSize" sHSFName sHSFFile
 		Let aHSFParts := Sv_Split (sHSFT) "xX"
 		If Eval (Ar_Size aHSFParts) != 2
 			Return
@@ -258,11 +273,14 @@ Begin Function { sHSFFile, sHSFName }
 		Let fHSFPh := ToNumber (aHSFParts[1])
 		Let fHSFPw := fHSFPw * fHSFSc
 		Let fHSFPh := fHSFPh * fHSFSc
-		Let fHSFG := GetINIFloat (sHSFName + ":Gap") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Gap" sHSFName sHSFFile
+		Let fHSFG := ToNumber sHSFIv
 		Let fHSFG := fHSFG * fHSFSc
-		Let fHSFSh := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Shadow" sHSFName sHSFFile
+		Let fHSFSh := ToNumber sHSFIv
 		Let fHSFSh := fHSFSh * fHSFSc
-		Let fHSFRev := GetINIFloat (sHSFName + ":Reverse") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Reverse" sHSFName sHSFFile
+		Let fHSFRev := ToNumber sHSFIv
 		Let iHSFN := 0
 		While iHSFN < 60
 			If Eval (IsComponentLoaded (sHSFP + "/P" + $iHSFN)) == 1
@@ -317,7 +335,8 @@ Begin Function { sHSFFile, sHSFName }
 		If iHSFN > 0
 			Let fHSFBw := (fHSFW - (iHSFN - 1) * fHSFG) / iHSFN
 			Let fHSFPitch := fHSFBw + fHSFG
-			Let fHSFMin := GetINIFloat (sHSFName + ":OverlayMin") (sHSFFile)
+			Let sHSFIv := Call rHSFIniFn aHSFIni "OverlayMin" sHSFName sHSFFile
+			Let fHSFMin := ToNumber sHSFIv
 			Let fHSFMin := fHSFMin * fHSFSc
 			If fHSFMin < 0.01
 				Let fHSFMin := fHSFPw
@@ -356,8 +375,10 @@ Begin Function { sHSFFile, sHSFName }
 
 	; ------------------------------------------------------------ compass
 	ElseIf Eval sHSFType == "CompassStrip"
-		Let fHSFW := GetINIFloat (sHSFName + ":Width") (sHSFFile)
-		Let fHSFH := GetINIFloat (sHSFName + ":Height") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Width" sHSFName sHSFFile
+		Let fHSFW := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Height" sHSFName sHSFFile
+		Let fHSFH := ToNumber sHSFIv
 		If fHSFW < 1
 			Return
 		EndIf
@@ -366,22 +387,27 @@ Begin Function { sHSFFile, sHSFName }
 		EndIf
 		Let fHSFW := fHSFW * fHSFSc
 		Let fHSFH := fHSFH * fHSFSc
-		Let fHSFV := GetINIFloat (sHSFName + ":Fov") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Fov" sHSFName sHSFFile
+		Let fHSFV := ToNumber sHSFIv
 		If fHSFV < 10 || fHSFV > 360
 			Let fHSFV := 90
 		EndIf
 		Let fHSFPd := fHSFW / fHSFV
-		Let fHSFLy := GetINIFloat (sHSFName + ":LineY") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "LineY" sHSFName sHSFFile
+		Let fHSFLy := ToNumber sHSFIv
 		Let fHSFLy := fHSFLy * fHSFSc
-		Let fHSFLw := GetINIFloat (sHSFName + ":LineWidth") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "LineWidth" sHSFName sHSFFile
+		Let fHSFLw := ToNumber sHSFIv
 		Let fHSFLw := fHSFLw * fHSFSc
-		Let fHSFCap := GetINIFloat (sHSFName + ":CapHeight") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "CapHeight" sHSFName sHSFFile
+		Let fHSFCap := ToNumber sHSFIv
 		Let fHSFCap := fHSFCap * fHSFSc
-		Let fHSFSh := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Shadow" sHSFName sHSFFile
+		Let fHSFSh := ToNumber sHSFIv
 		Let fHSFSh := fHSFSh * fHSFSc
 		Let fHSFTw := 0
 		Let fHSFTh := 0
-		Let sHSFT := GetINIString (sHSFName + ":TickSize") (sHSFFile)
+		Let sHSFT := Call rHSFIniFn aHSFIni "TickSize" sHSFName sHSFFile
 		Let aHSFParts := Sv_Split (sHSFT) "xX"
 		If Eval (Ar_Size aHSFParts) == 2
 			Let fHSFTw := ToNumber (aHSFParts[0])
@@ -389,21 +415,24 @@ Begin Function { sHSFFile, sHSFName }
 			Let fHSFTw := fHSFTw * fHSFSc
 			Let fHSFTh := fHSFTh * fHSFSc
 		EndIf
-		Let fHSFLet := GetINIFloat (sHSFName + ":LetterY") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "LetterY" sHSFName sHSFFile
+		Let fHSFLet := ToNumber sHSFIv
 		Let fHSFLet := fHSFLet * fHSFSc
 		SetUIFloat (sHSFP + "/width") fHSFW
 		SetUIFloat (sHSFP + "/height") fHSFH
 		; CenterX (empty = the middle) - where the heading sits
 		Let fHSFCx := fHSFW / 2
-		Let sHSFT := GetINIString (sHSFName + ":CenterX") (sHSFFile)
+		Let sHSFT := Call rHSFIniFn aHSFIni "CenterX" sHSFName sHSFFile
 		If Eval (Sv_Length sHSFT) > 0
 			Let fHSFCx := ToNumber sHSFT
 			Let fHSFCx := fHSFCx * fHSFSc
 		EndIf
 		; the strip picture's three copies (S0..S2): StripY, StripHeight (empty = Height), 360 degrees wide
-		Let fHSFY := GetINIFloat (sHSFName + ":StripY") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "StripY" sHSFName sHSFFile
+		Let fHSFY := ToNumber sHSFIv
 		Let fHSFY := fHSFY * fHSFSc
-		Let fHSFE := GetINIFloat (sHSFName + ":StripHeight") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "StripHeight" sHSFName sHSFFile
+		Let fHSFE := ToNumber sHSFIv
 		Let fHSFE := fHSFE * fHSFSc
 		If fHSFE <= 0
 			Let fHSFE := fHSFH
@@ -519,35 +548,40 @@ Begin Function { sHSFFile, sHSFName }
 		Loop
 
 		; map markers (M0, M1, ...) and their distance texts (D0, D1, ...)
-		Let fHSFMk := GetINIFloat (sHSFName + ":MarkerSize") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "MarkerSize" sHSFName sHSFFile
+		Let fHSFMk := ToNumber sHSFIv
 		If fHSFMk < 1
 			Let fHSFMk := 32
 		EndIf
 		Let fHSFMk := fHSFMk * fHSFSc
-		Let fHSFMy := GetINIFloat (sHSFName + ":MarkerY") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "MarkerY" sHSFName sHSFFile
+		Let fHSFMy := ToNumber sHSFIv
 		Let fHSFMy := fHSFMy * fHSFSc
-		Let fHSFDs := GetINIFloat (sHSFName + ":DistanceSize") (sHSFFile)
-		Let fHSFDx := GetINIFloat (sHSFName + ":DistanceX") (sHSFFile)
-		Let fHSFDy := GetINIFloat (sHSFName + ":DistanceY") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "DistanceSize" sHSFName sHSFFile
+		Let fHSFDs := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "DistanceX" sHSFName sHSFFile
+		Let fHSFDx := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "DistanceY" sHSFName sHSFFile
+		Let fHSFDy := ToNumber sHSFIv
 		Let fHSFDx := fHSFDx * fHSFSc
 		Let fHSFDy := fHSFDy * fHSFSc
 		; people markers (kind 1): MarkerPeopleSize / MarkerPeopleY (empty = as the others); the part of the picture
 		; centred on the bearing (the game's pictures are drawn in their top left: 0.29 / 0.27 of the width)
 		Let fHSFS1 := fHSFMk
-		Let sHSFT := GetINIString (sHSFName + ":MarkerPeopleSize") (sHSFFile)
+		Let sHSFT := Call rHSFIniFn aHSFIni "MarkerPeopleSize" sHSFName sHSFFile
 		If Eval (Sv_Length sHSFT) > 0
 			Let fHSFS1 := ToNumber sHSFT
 			Let fHSFS1 := fHSFS1 * fHSFSc
 		EndIf
 		Let fHSFY1 := fHSFMy
-		Let sHSFT := GetINIString (sHSFName + ":MarkerPeopleY") (sHSFFile)
+		Let sHSFT := Call rHSFIniFn aHSFIni "MarkerPeopleY" sHSFName sHSFFile
 		If Eval (Sv_Length sHSFT) > 0
 			Let fHSFY1 := ToNumber sHSFT
 			Let fHSFY1 := fHSFY1 * fHSFSc
 		EndIf
 		Let fHSFC0 := 0.5
 		Let fHSFC1 := 0.5
-		Let sHSFT := GetINIString (sHSFName + ":MarkerTextures") (sHSFFile)
+		Let sHSFT := Call rHSFIniFn aHSFIni "MarkerTextures" sHSFName sHSFFile
 		If Eval sHSFT == "vanilla"
 			Let fHSFC0 := 0.29
 			Let fHSFC1 := 0.27
@@ -589,7 +623,8 @@ Begin Function { sHSFFile, sHSFName }
 				Let iHSFI := 99
 			EndIf
 		Loop
-		Let fHSFX := GetINIFloat (sHSFName + ":DistanceSpacing") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "DistanceSpacing" sHSFName sHSFFile
+		Let fHSFX := ToNumber sHSFIv
 		If fHSFX < 1
 			Let fHSFX := 28
 		EndIf

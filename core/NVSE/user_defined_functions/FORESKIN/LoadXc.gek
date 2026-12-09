@@ -21,7 +21,7 @@ Begin Function { iHSFMode }
 		sHSFXml += Sv_Construct "<_wBar>0</_wBar><_kBar>0</_kBar><_wPips>0</_wPips><_kPips>0</_kPips><_wRect>0</_wRect><_kRect>0</_kRect><_wText>0</_wText><_kText>0</_kText>"
 		sHSFXml += Sv_Construct "<_wIcon>0</_wIcon><_kIcon>0</_kIcon><_wBrackets>0</_wBrackets><_kBrackets>0</_kBrackets><_wCompassStrip>0</_wCompassStrip><_kCompassStrip>0</_kCompassStrip>"
 		sHSFXml += Sv_Construct "<_qk>0</_qk><_qf>0</_qf><_qc>0</_qc><_ql>0</_ql><_qx>0</_qx><_qo>0</_qo><_qi>0</_qi><_qr>0</_qr><_qn>0</_qn>"
-		sHSFXml += Sv_Construct "<_zt>0</_zt><_ze>0</_ze><_zv>0</_zv><_za>0</_za><_zn>0</_zn><_fe>1</_fe><_fb>.</_fb><_fk>0</_fk>"
+		sHSFXml += Sv_Construct "<_zt>0</_zt><_ze>0</_ze><_zv>0</_zv><_za>0</_za><_zn>0</_zn><_ns>0</_ns><_fe>1</_fe><_fb>.</_fb><_fk>0</_fk>"
 		sHSFXml += Sv_Construct "<_ce>0</_ce><_cn>0</_cn><_ci0>.</_ci0><_ci1>.</_ci1><_ci2>.</_ci2><_ci3>.</_ci3>"
 		Let iHSFI := 0
 		While iHSFI < 600
@@ -30,6 +30,12 @@ Begin Function { iHSFMode }
 		Loop
 		sHSFXml += Sv_Construct "</rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		; Debug NoIniSection=1: the widget scripts read skin.ini key by key (IniGet.gek)
+		Let fHSFNo := GetINIFloat "Debug:NoIniSection" "FORESKIN/FORESKIN"
+		If fHSFNo == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns" 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ini sections OFF (Debug NoIniSection) - skin.ini read key by key"
+		EndIf
 		; Debug NoExprCache=1: no load cache (every formula worked out again - for an A/B of Generated/skin.xml)
 		Let fHSFNo := GetINIFloat "Debug:NoExprCache" "FORESKIN/FORESKIN"
 		If fHSFNo != 1

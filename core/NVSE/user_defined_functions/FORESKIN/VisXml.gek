@@ -34,7 +34,17 @@ Float fHSFAbvT
 ; Every option is a trait on the widget's own tile (me() reads stay live), so the editor can change
 ; ShowOn / HideOn / Enabled / ChangedFor and switch ShowWhen off without rebuilding anything.
 ; Returns "TRAITS#EXPRESSION".
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
 Begin Function { sHSFFile, sHSFName, iHSFL }
+
+	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+	EndIf
 
 	rHSFTopFn = CompileScript "FORESKIN\ExprTop.gek"
 	Let aHSFS := Ar_Construct "array"
@@ -51,20 +61,20 @@ Begin Function { sHSFFile, sHSFName, iHSFL }
 	Loop
 
 	Let fHSFOn := 1
-	Let sHSFText := GetINIString (sHSFName + ":Enabled") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "Enabled" sHSFName sHSFFile
 	If Eval sHSFText == "0"
 		Let fHSFOn := 0
 	EndIf
 
 	; Immersive=0 is "always shown": every condition below is kept in skin.ini but switched off
 	Let iHSFImm := 1
-	Let sHSFText := GetINIString (sHSFName + ":Immersive") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "Immersive" sHSFName sHSFFile
 	If Eval sHSFText == "0"
 		Let iHSFImm := 0
 	EndIf
 
 	Let iHSFFull := 0
-	Let sHSFText := GetINIString (sHSFName + ":Value") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "Value" sHSFName sHSFFile
 	Let sHSFPiece := ""
 	Let sHSFVal := ""
 	Let iHSFLen := Sv_Length sHSFText
@@ -85,14 +95,14 @@ Begin Function { sHSFFile, sHSFName, iHSFL }
 	Let fHSFAbv := 0
 	Let fHSFAbvT := 1
 	If iHSFImm == 1 && iHSFFull == 1
-		Let sHSFText := GetINIString (sHSFName + ":ShowBelow") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "ShowBelow" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let fHSFBel := 1
 			Let fHSFBelT := ToNumber sHSFText
 			Let fHSFBelT := fHSFBelT / 100
 		EndIf
-		Let sHSFText := GetINIString (sHSFName + ":ShowAbove") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "ShowAbove" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let fHSFAbv := 1
@@ -108,7 +118,7 @@ Begin Function { sHSFFile, sHSFName, iHSFL }
 	EndIf
 
 	Let fHSFAny := 0
-	Let sHSFText := GetINIString (sHSFName + ":ShowOn") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "ShowOn" sHSFName sHSFFile
 	Let iHSFLen := Sv_Length sHSFText
 	If iHSFLen > 0 && iHSFImm == 1
 		Let aHSFToks := Sv_Split (sHSFText) ", "
@@ -146,7 +156,7 @@ Begin Function { sHSFFile, sHSFName, iHSFL }
 		Loop
 	EndIf
 
-	Let sHSFText := GetINIString (sHSFName + ":HideOn") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "HideOn" sHSFName sHSFFile
 	Let iHSFLen := Sv_Length sHSFText
 	If iHSFLen > 0 && iHSFImm == 1
 		Let aHSFToks := Sv_Split (sHSFText) ", "
@@ -170,7 +180,8 @@ Begin Function { sHSFFile, sHSFName, iHSFL }
 		Loop
 	EndIf
 
-	Let fHSFFor := GetINIFloat (sHSFName + ":ChangedFor") (sHSFFile)
+	Let sHSFIv := Call rHSFIniFn aHSFIni "ChangedFor" sHSFName sHSFFile
+	Let fHSFFor := ToNumber sHSFIv
 	If fHSFFor <= 0
 		Let fHSFFor := 3
 	EndIf
@@ -178,7 +189,7 @@ Begin Function { sHSFFile, sHSFName, iHSFL }
 	Let fHSFW := 0
 	Let fHSFQ := 0
 	Let sHSFChan := ""
-	Let sHSFText := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "ShowWhen" sHSFName sHSFFile
 	Let iHSFLen := Sv_Length sHSFText
 	If iHSFLen > 0
 		Let fHSFW := iHSFImm

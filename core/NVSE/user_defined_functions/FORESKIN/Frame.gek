@@ -80,7 +80,17 @@ Float fHSFQa
 ; editor's drag offset _edx / _edy, because setting x / y directly kills the formula for good),
 ; _bx.._bh the parent box (widgets with a Parent), visibility flags from VisXml, _hd hide delay, _xc
 ; "visibility comes from HoldTick". Nothing here is ever destroyed and rebuilt during a game session.
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
 Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
+
+	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+	EndIf
 
 	; load timings (LoadTimes.gek): ms in all, in ExprTop, own VisXml, the ancestors' pieces
 	Let fHSFQ0 := GetTimePlayed 0
@@ -93,7 +103,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	rHSFTopFn = CompileScript "FORESKIN\ExprTop.gek"
 	rHSFVisFn = CompileScript "FORESKIN\VisXml.gek"
 
-	Let sHSFParent := GetINIString (sHSFName + ":Parent") (sHSFFile)
+	Let sHSFParent := Call rHSFIniFn aHSFIni "Parent" sHSFName sHSFFile
 	Let iHSFHasParent := 0
 	Let iHSFLen := Sv_Length sHSFParent
 	If iHSFLen > 0
@@ -106,7 +116,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":X") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "X" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "0"
@@ -135,7 +145,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":Y") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Y" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "0"
@@ -179,7 +189,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	; up with the key / name lines when a long name makes the prompt a line taller (widgets above the name line only).
 	Let iHSFTw := 0
 	If iHSFOk == 1
-		Let sHSFTwV := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
+		Let sHSFTwV := Call rHSFIniFn aHSFIni "ShowWhen" sHSFName sHSFFile
 		If Eval (Sv_Find "Tgt" sHSFTwV) > -1
 			Let iHSFTw := 1
 			sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_tx%q/>"
@@ -214,7 +224,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		; StackWith = rows of the stack (names): a widget beside a row (the lock badge beside the lock row) moves down
 		; with the row that shows of those - its _sk times its visible, so a hidden row moves it not at all
 		If iHSFPr < 0
-			Let sHSFTwV := GetINIString (sHSFName + ":StackWith") (sHSFFile)
+			Let sHSFTwV := Call rHSFIniFn aHSFIni "StackWith" sHSFName sHSFFile
 			If Eval (Sv_Length sHSFTwV) > 0
 				Let aHSFPrN := Sv_Split sHSFTwV ", "
 				Let iHSFPrK := Ar_Size aHSFPrN
@@ -232,7 +242,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	If iHSFOk == 1
 		Let fHSFAx := 0
 		Let fHSFAy := 0
-		Let sHSFText := GetINIString (sHSFName + ":Anchor") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Anchor" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let fHSFAx := 0.5
@@ -252,7 +262,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 		Let fHSFPx := fHSFAx
 		Let fHSFPy := fHSFAy
-		Let sHSFText := GetINIString (sHSFName + ":Pivot") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Pivot" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let fHSFPx := 0.5
@@ -270,7 +280,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Let fHSFPy := 1
 			EndIf
 		EndIf
-		Let fHSFDepth := GetINIFloat (sHSFName + ":Depth") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Depth" sHSFName sHSFFile
+		Let fHSFDepth := ToNumber sHSFIv
 
 		Let fHSFBx := 0
 		Let fHSFBy := 0
@@ -286,8 +297,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 
 		; ---- visibility: level 0 = this widget, then every ancestor (max 8)
 		Let iHSFScript := 0
-		Let fHSFHold := GetINIFloat (sHSFName + ":HideDelay") (sHSFFile)
-		Let sHSFNum := GetINIString (sHSFName + ":Immersive") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "HideDelay" sHSFName sHSFFile
+		Let fHSFHold := ToNumber sHSFIv
+		Let sHSFNum := Call rHSFIniFn aHSFIni "Immersive" sHSFName sHSFFile
 		If Eval sHSFNum == "0"
 			Let fHSFHold := 0
 		EndIf
@@ -388,7 +400,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		; ---- own value for "show when it changes": _vv (live), _vp last seen, _vr recently changed, _vt when
 		Let iHSFVh := 0
 		Let sHSFVv := ""
-		Let sHSFNum := GetINIString (sHSFName + ":Value") (sHSFFile)
+		Let sHSFNum := Call rHSFIniFn aHSFIni "Value" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFNum
 		If iHSFLen > 0
 			Let fHSFQ := GetTimePlayed 0
@@ -400,7 +412,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			EndIf
 		EndIf
 		Let iHSFCand := iHSFVh
-		Let sHSFNum := GetINIString (sHSFName + ":Text") (sHSFFile)
+		Let sHSFNum := Call rHSFIniFn aHSFIni "Text" sHSFName sHSFFile
 		If Eval (Sv_Find "{" sHSFNum) > -1
 			Let iHSFCand := 1
 		EndIf
@@ -418,8 +430,10 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		; ---- fade: _HSF+Fade<_fc> is this widget's fade channel; FadeTick moves it while _fz is on
 		Let iHSFFk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_fk"
 		Let sHSFFx := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx"
-		Let fHSFFi := GetINIFloat (sHSFName + ":FadeIn") (sHSFFile)
-		Let fHSFFo := GetINIFloat (sHSFName + ":FadeOut") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "FadeIn" sHSFName sHSFFile
+		Let fHSFFi := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "FadeOut" sHSFName sHSFFile
+		Let fHSFFo := ToNumber sHSFIv
 		Let fHSFFi := fHSFFi * 1000
 		Let fHSFFo := fHSFFo * 1000
 		If fHSFFi < 0
@@ -449,7 +463,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		; Preview=0 (1.4.0): left out of "show every widget while editing" (full-screen layers, boot screens). _pv 0 hides
 		; the widget while the editor is open; the editor sets it to show one group only (the skin, an addon, a widget)
 		Let fHSFPv := 1
-		Let sHSFNum := GetINIString (sHSFName + ":Preview") (sHSFFile)
+		Let sHSFNum := Call rHSFIniFn aHSFIni "Preview" sHSFName sHSFFile
 		If Eval sHSFNum == "0"
 			Let fHSFPv := 0
 		EndIf
@@ -471,14 +485,16 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			While iHSFTwK < 22
 				Let iHSFTwP := aHSFTwP[iHSFTwK]
 				Let fHSFTwV := aHSFTwX[iHSFTwP]
-				Let sHSFTwV := GetINIString (sHSFName + ":MoveX." + aHSFTwN[iHSFTwK]) (sHSFFile)
+				Let sHSFIv := "MoveX." + aHSFTwN[iHSFTwK]
+				Let sHSFTwV := Call rHSFIniFn aHSFIni sHSFIv sHSFName sHSFFile
 				If Eval (Sv_Length sHSFTwV) > 0
 					Let fHSFTwV := ToNumber sHSFTwV
 					Let fHSFTwV := fHSFTwV * fHSFScale
 				EndIf
 				Ar_Append aHSFTwX fHSFTwV
 				Let fHSFTwV := aHSFTwY[iHSFTwP]
-				Let sHSFTwV := GetINIString (sHSFName + ":MoveY." + aHSFTwN[iHSFTwK]) (sHSFFile)
+				Let sHSFIv := "MoveY." + aHSFTwN[iHSFTwK]
+				Let sHSFTwV := Call rHSFIniFn aHSFIni sHSFIv sHSFName sHSFFile
 				If Eval (Sv_Length sHSFTwV) > 0
 					Let fHSFTwV := ToNumber sHSFTwV
 					Let fHSFTwV := fHSFTwV * fHSFScale
@@ -584,7 +600,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		; "show every widget while editing" - except widgets about the thing under the crosshair (their ShowWhen names a
 		; Tgt channel): the editor shows those only when their own condition holds for the sample it previews
 		; (DxTarget.gek, per prompt type), so they do not all pile up at the prompt
-		Let sHSFNum := GetINIString (sHSFName + ":ShowWhen") (sHSFFile)
+		Let sHSFNum := Call rHSFIniFn aHSFIni "ShowWhen" sHSFName sHSFFile
 		If Eval (Sv_Find "Tgt" sHSFNum) > -1
 			sHSFOut += Sv_Construct "<max><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><mul src=%qme()%q trait=%q_pv%q/><mul src=%qme()%q trait=%q_vc%q/></max><mul src=%qme()%q trait=%q_so%q/><mul><copy>1</copy><sub><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy>1</copy><sub src=%qme()%q trait=%q_pv%q/></mul></sub></mul></_vw>"
 		Else
