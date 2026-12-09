@@ -1,0 +1,112 @@
+String_Var sHSFFile
+String_Var sHSFK
+String_Var sHSFV
+String_Var sHSFX
+String_Var sHSFAcc
+Ref rHSFFn
+Int iHSFI
+Int iHSFJ
+Float fHSFT0
+Float fHSFTi
+Float fHSFTm
+Float fHSFTs
+Float fHSFTa
+Float fHSFTb
+Float fHSFTc
+Float fHSFTd
+Float fHSFN
+
+; One-off micro-bench after the first build (LoadXc.gek mode 0), one FORESKIN.log line: what one call of each thing a
+; widget script does costs in this game, through MO2 - GetINIString on the skin.ini (a key that is there, one that is
+; not), building a 300-character piece of XML, InjectUIComponent of a small tile (10 calls, then the same 10 tiles in
+; one call) and of a 3000-character tile, JIP GetINISection (LoadBenchSec.gek - left out if it does not compile).
+; The test tiles sit in HSFXc/HSFBn, which is never visible. GetTimePlayed 0 counts whole ms, so each test runs often.
+Begin Function {}
+
+	Let sHSFFile := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+	If Eval (Sv_Length sHSFFile) < 3
+		Return
+	EndIf
+	Let sHSFFile := sHSFFile[1:-1]
+
+	; INI: 100 reads of a key that is there, 100 of one that is not (most widget keys are not set)
+	Let fHSFT0 := GetTimePlayed 0
+	Let iHSFI := 0
+	While iHSFI < 100
+		Let sHSFV := GetINIString "Skin:BaseHeight" (sHSFFile)
+		Let iHSFI += 1
+	Loop
+	Let fHSFTi := (GetTimePlayed 0) - fHSFT0
+	Let fHSFT0 := GetTimePlayed 0
+	Let iHSFI := 0
+	While iHSFI < 100
+		Let sHSFV := GetINIString "Skin:HSFBenchNoKey" (sHSFFile)
+		Let iHSFI += 1
+	Loop
+	Let fHSFTm := (GetTimePlayed 0) - fHSFT0
+
+	; strings: 200 pieces of about 300 characters, added up 10 at a time (as Frame.gek builds a widget)
+	Let fHSFT0 := GetTimePlayed 0
+	Let iHSFI := 0
+	While iHSFI < 200
+		Let sHSFAcc := ""
+		Let iHSFJ := 0
+		While iHSFJ < 10
+			Let sHSFX := Sv_Construct "<rect name=%qHSF_B%g%q><locus>1</locus><width>%g</width><height>%g</height><depth>%g</depth><_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py>" iHSFJ iHSFI iHSFJ iHSFI iHSFJ iHSFI iHSFJ iHSFI
+			Let sHSFX += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysShowAll%q/><mul src=%qme()%q trait=%q_en%q/><gt>%g</gt></visible></rect>" iHSFJ
+			Let sHSFAcc += sHSFX
+			Let iHSFJ += 1
+		Loop
+		Let iHSFI += 10
+	Loop
+	Let fHSFTs := (GetTimePlayed 0) - fHSFT0
+
+	; inject: a hidden box for the test tiles
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc" "<rect name=%qHSFBn%q><visible>0</visible></rect>"
+	Let fHSFT0 := GetTimePlayed 0
+	Let iHSFI := 0
+	While iHSFI < 10
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "<rect name=%qa%g%q><visible>0</visible><x>%g</x><_v>%g</_v></rect>" iHSFI iHSFI iHSFI
+		Let iHSFI += 1
+	Loop
+	Let fHSFTa := (GetTimePlayed 0) - fHSFT0
+	Let sHSFAcc := ""
+	Let iHSFI := 0
+	While iHSFI < 10
+		Let sHSFAcc += Sv_Construct "<rect name=%qb%g%q><visible>0</visible><x>%g</x><_v>%g</_v></rect>" iHSFI iHSFI iHSFI
+		Let iHSFI += 1
+	Loop
+	Let fHSFT0 := GetTimePlayed 0
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "%z" sHSFAcc
+	Let fHSFTb := (GetTimePlayed 0) - fHSFT0
+	; 5 tiles of about 3000 characters (traits and operators, like a widget)
+	Let fHSFT0 := GetTimePlayed 0
+	Let iHSFI := 0
+	While iHSFI < 5
+		Let sHSFAcc := Sv_Construct "<rect name=%qc%g%q><visible>0</visible>" iHSFI
+		Let iHSFJ := 0
+		While iHSFJ < 40
+			Let sHSFAcc += Sv_Construct "<_t%g><copy src=%qme()%q trait=%q_v%q/><mul>%g</mul><add>%g</add></_t%g>" iHSFJ iHSFJ iHSFI iHSFJ
+			Let iHSFJ += 1
+		Loop
+		Let sHSFAcc += "<_v>1</_v></rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "%z" sHSFAcc
+		Let iHSFI += 1
+	Loop
+	Let fHSFTc := (GetTimePlayed 0) - fHSFT0
+	Let iHSFJ := Sv_Length sHSFAcc
+
+	; JIP GetINISection: 20 reads of [Skin] (its own script: a command this JIP does not know only loses that part)
+	Let fHSFTd := 0 - 1
+	Let fHSFN := 0 - 1
+	rHSFFn = CompileScript "FORESKIN\LoadBenchSec.gek"
+	If Eval IsFormValid rHSFFn
+		Let fHSFT0 := GetTimePlayed 0
+		Let fHSFN := Call rHSFFn sHSFFile
+		Let fHSFTd := (GetTimePlayed 0) - fHSFT0
+	EndIf
+
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench (ms): GetINIString key set %.0f / 100, key not set %.0f / 100 - Sv_Construct 300 chars %.0f / 200 - InjectUIComponent small %.0f / 10 calls, the same 10 in one call %.0f, %g-char tile %.0f / 5 - GetINISection %.0f / 20 (keys %g, -1 = no such command)" fHSFTi fHSFTm fHSFTs fHSFTa fHSFTb iHSFJ fHSFTc fHSFTd fHSFN
+	Sv_Destruct sHSFFile, sHSFK, sHSFV, sHSFX, sHSFAcc
+
+End

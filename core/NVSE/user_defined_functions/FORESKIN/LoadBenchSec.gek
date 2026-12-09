@@ -1,0 +1,19 @@
+String_Var sHSFFile
+Array_Var aHSFSec
+Int iHSFI
+Int iHSFN
+
+; LoadBench.gek: 20 x JIP GetINISection of the skin's [Skin] section; returns how many keys it gave (in a script of
+; its own, so a JIP without the command only loses this test)
+Begin Function { sHSFFile }
+
+	Let iHSFN := 0
+	Let iHSFI := 0
+	While iHSFI < 20
+		Let aHSFSec := GetINISection "Skin" (sHSFFile)
+		Let iHSFI += 1
+	Loop
+	Let iHSFN := Ar_Size aHSFSec
+	SetFunctionValue iHSFN
+
+End
