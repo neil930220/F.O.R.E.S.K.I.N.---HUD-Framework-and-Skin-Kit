@@ -195,6 +195,22 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		If iHSFPr >= 0
 			sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_sk%q/>"
 		EndIf
+		; StackWith = rows of the stack (names): a widget beside a row (the lock badge beside the lock row) moves down
+		; with the row that shows of those - its _sk times its visible, so a hidden row moves it not at all
+		If iHSFPr < 0
+			Let sHSFTwV := GetINIString (sHSFName + ":StackWith") (sHSFFile)
+			If Eval (Sv_Length sHSFTwV) > 0
+				Let aHSFPrN := Sv_Split sHSFTwV ", "
+				Let iHSFPrK := Ar_Size aHSFPrN
+				If iHSFPrK > 0
+					Let iHSFPrK := 0
+					While iHSFPrK < (Ar_Size aHSFPrN)
+						sHSFYPart += Sv_Construct "<add><copy src=%qHSF_%z%q trait=%q_sk%q/><mul src=%qHSF_%z%q trait=%qvisible%q/></add>" (aHSFPrN[iHSFPrK]) (aHSFPrN[iHSFPrK])
+						Let iHSFPrK += 1
+					Loop
+				EndIf
+			EndIf
+		EndIf
 	EndIf
 
 	If iHSFOk == 1

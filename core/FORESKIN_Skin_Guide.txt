@@ -351,6 +351,8 @@ The prompt's stack - rows under the prompt that sit one under the other by thems
 Each listed widget is moved down by the height + Gap of every row above it in the list that shows right now, so
 rows never overlap and a row that is hidden (no lock, not owned ...) leaves no hole. Give every row the same Y
 (where the stack starts, e.g. Y=TgtPromptY + 20u); MoveX / MoveY.<Type> still move one row for one type.
+A widget beside a row (a badge beside the lock row) follows it with StackWith=<row> (or several rows, the one that
+shows counts): it moves down as far as that row does, and not at all while the row is hidden.
 Example - the door prompt a bit higher, the water prompt hidden:
   [Stock.Prompt.Door]
   Y=-120

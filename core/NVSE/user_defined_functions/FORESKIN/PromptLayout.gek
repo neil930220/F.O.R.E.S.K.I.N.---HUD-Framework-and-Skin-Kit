@@ -38,7 +38,11 @@ Begin Function {}
 			EndIf
 			Let fHSFV := GetUIFloat (sHSFC + "visible")
 			If fHSFV != 0
+				; (a Text widget's tile is 0 high: its text tile T is the line - user 2026-12-09, rows piled up)
 				Let fHSFV := GetUIFloat (sHSFC + "height")
+				If fHSFV <= 0
+					Let fHSFV := GetUIFloat (sHSFC + "T/height")
+				EndIf
 				Let fHSFAcc += fHSFV + fHSFGap
 			EndIf
 		EndIf
