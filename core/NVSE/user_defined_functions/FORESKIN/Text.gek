@@ -430,6 +430,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; width of the text before - user 2026-12-03; SysStkN changes every frame (StockTick) and makes the HUD work it out again)
 			sHSFXml += Sv_Construct "<image name=%qP%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" (aHSFPlt[4]) (aHSFPlt[0]) (aHSFPlt[1])
 			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><zoom>-1</zoom><depth>0</depth>" (aHSFPlt[2]) (aHSFPlt[3])
+			; no plate behind an empty text: a text of nothing or a single space (" " = no name, DxTarget) is narrower than 0.3
+			; of its line height, any real word is wider (user 2026-12-09: an empty dark square where the prompt name was)
+			sHSFXml += Sv_Construct "<visible><copy src=%qsibling(T)%q trait=%qwidth%q/><sub><copy src=%qsibling(T)%q trait=%qheight%q/><mul>0.3</mul></sub><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add><gt>0</gt></visible>"
 			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></width><height><copy src=%qsibling(T)%q trait=%qheight%q/><mul>%g</mul><add>%g</add></height>" fHSFPadW fHSFPadF fHSFPadH
 			sHSFXml += Sv_Construct "<x><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><sub>%g</sub><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></x><y>%g</y></image>" fHSFPadM fHSFPadX fHSFPadY
 		EndIf
