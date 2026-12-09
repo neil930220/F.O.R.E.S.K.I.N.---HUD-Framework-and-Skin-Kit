@@ -18,6 +18,7 @@
 
 #include "imgui.h"
 #include "imgui_impl_dx9.h"
+#include "imgui_internal.h"	// ImGuiSettingsHandler: the widget list's folds are kept in FORESKIN_editor.ini
 #include "nvse_min.h"
 #include "skin.h"
 #include "font_cousine.inc"
@@ -2758,6 +2759,32 @@ static float ReadUiMul()
 	return m;
 }
 
+// Folded rows of the widget list (lower-case widget names, "#prompt|<group>" for a prompt group), kept between game
+// sessions in FORESKIN_editor.ini as [HSFList][Folds] Folded=<key> lines (ImGui writes that file).
+static std::set<std::string> g_folded;
+static void *FoldReadOpen(ImGuiContext *, ImGuiSettingsHandler *, const char *name)
+{
+	return strcmp(name, "Folds") == 0 ? (void *)&g_folded : nullptr;
+}
+static void FoldReadLine(ImGuiContext *, ImGuiSettingsHandler *, void *, const char *line)
+{
+	if (strncmp(line, "Folded=", 7) == 0 && line[7]) g_folded.insert(line + 7);
+}
+static void FoldWriteAll(ImGuiContext *, ImGuiSettingsHandler *h, ImGuiTextBuffer *buf)
+{
+	buf->appendf("[%s][Folds]\n", h->TypeName);
+	for (auto &k : g_folded) buf->appendf("Folded=%s\n", k.c_str());
+	buf->append("\n");
+}
+static void SetFolded(const std::string &key, bool folded)
+{
+	bool was = g_folded.count(key) > 0;
+	if (was == folded) return;
+	if (folded) g_folded.insert(key);
+	else g_folded.erase(key);
+	ImGui::MarkIniSettingsDirty();
+}
+
 static void InitImGui(IDirect3DDevice9 *dev, float height)
 {
 	IMGUI_CHECKVERSION();
@@ -2766,6 +2793,15 @@ static void InitImGui(IDirect3DDevice9 *dev, float height)
 	// the editor window's place and size are kept here between game sessions (the small overlay windows are not)
 	g_imguiIni = g_root + "Data\\Config\\FORESKIN\\FORESKIN_editor.ini";
 	io.IniFilename = g_imguiIni.c_str();
+	{
+		ImGuiSettingsHandler h;
+		h.TypeName = "HSFList";
+		h.TypeHash = ImHashStr("HSFList");
+		h.ReadOpenFn = FoldReadOpen;
+		h.ReadLineFn = FoldReadLine;
+		h.WriteAllFn = FoldWriteAll;
+		ImGui::AddSettingsHandler(&h);
+	}
 	io.LogFilename = nullptr;
 	io.MouseDrawCursor = true;
 	io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
@@ -4795,11 +4831,92 @@ static void DrawPage(const WidgetInfo &w)
 }
 
 static bool g_focusFind = false;
+static bool g_scrollToSel = false;	// the selection changed: unfold to it and scroll the list there
+static int g_lastSel = -100;		// the selection the list last saw (a click in the list sets it too: no scroll then)
+
+static bool HasKids(int i)
+{
+	for (auto &w : g_widgets)
+		if (w.parentIndex == i) return true;
+	return false;
+}
+
+// A prompt widget with no parent: placed from the prompt (TgtPrompt in X / Y) or named Tgt* / Prm*.
+static bool IsPromptRootNow(int i)
+{
+	const WidgetInfo &w = g_widgets[i];
+	if (w.parentIndex >= 0) return false;
+	std::string n = Lower(w.name);
+	if (n.compare(0, 3, "tgt") == 0 || n.compare(0, 3, "prm") == 0) return true;
+	std::string x = Lower(g_skin.Get(w.name, "X")), y = Lower(g_skin.Get(w.name, "Y"));
+	return x.find("tgtprompt") != std::string::npos || y.find("tgtprompt") != std::string::npos;
+}
+
+static std::vector<char> g_promptRoot;	// IsPromptRootNow per widget, read again every 30 frames (skin.ini lookups)
+static bool IsPromptRoot(int i)
+{
+	if (g_promptRoot.size() != g_widgets.size() || (g_frames % 30) == 0)
+	{
+		g_promptRoot.assign(g_widgets.size(), 0);
+		for (int j = 0; j < (int)g_widgets.size(); j++) g_promptRoot[j] = IsPromptRootNow(j) ? 1 : 0;
+	}
+	return i >= 0 && i < (int)g_promptRoot.size() && g_promptRoot[i];
+}
+
+static int PromptRootOf(int i)	// the prompt widget i is (or is inside), -1 = none
+{
+	int top = i;
+	for (int x = i, L = 0; x >= 0 && x < (int)g_widgets.size() && L < 32; L++, x = g_widgets[x].parentIndex) top = x;
+	return IsPromptRoot(top) ? top : -1;
+}
+
+// Hidden in the list: a widget it is inside is folded, or its prompt group is (pkey, empty = not in one).
+static bool HiddenByFold(int i, const std::string &pkey)
+{
+	if (!pkey.empty() && g_folded.count(pkey)) return true;
+	for (int x = g_widgets[i].parentIndex, L = 0; x >= 0 && x < (int)g_widgets.size() && L < 32; L++, x = g_widgets[x].parentIndex)
+		if (g_folded.count(Lower(g_widgets[x].name))) return true;
+	return false;
+}
+
+// Unfolds everything the widget sits in, so a widget picked on the HUD shows in the list.
+static void UnfoldTo(int i)
+{
+	for (int x = g_widgets[i].parentIndex, L = 0; x >= 0 && x < (int)g_widgets.size() && L < 32; L++, x = g_widgets[x].parentIndex)
+		SetFolded(Lower(g_widgets[x].name), false);
+	if (PromptRootOf(i) >= 0)
+	{
+		const WidgetInfo &w = g_widgets[i];
+		std::string head = w.file == 0 ? "Skin " + g_skinName : "Addon " + (w.file - 1 < (int)g_addonNames.size() ? g_addonNames[w.file - 1] : std::string("?"));
+		SetFolded("#prompt|" + Lower(head), false);
+	}
+}
+
+static bool FoldArrow(bool folded, float w)
+{
+	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 0));
+	bool click = ImGui::ArrowButtonEx("##fold", folded ? ImGuiDir_Right : ImGuiDir_Down, ImVec2(w, ImGui::GetFrameHeight() * 0.8f));
+	ImGui::PopStyleVar();
+	ImGui::PopStyleColor();
+	return click;
+}
 static ImVec2 g_edMin(0, 0), g_edMax(0, 0);	// the editor window on the screen (last frame)
 
 static void DrawEditor()
 {
 	const float s = g_scale;
+	{
+		if (g_sel != g_lastSel)
+		{
+			g_lastSel = g_sel;
+			if (g_sel >= 0 && g_sel < (int)g_widgets.size())
+			{
+				UnfoldTo(g_sel);
+				g_scrollToSel = true;
+			}
+		}
+	}
 	g_help.clear();
 	ImGuiCond first = g_resetWin ? ImGuiCond_Always : ImGuiCond_FirstUseEver;
 	g_resetWin = false;
@@ -4934,13 +5051,69 @@ static void DrawEditor()
 		bool open = ImGui::CollapsingHeader(buf, f == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0);
 		if (ImGui::IsItemHovered()) g_help = f == 0 ? "The skin's widgets (saved in its skin.ini)." : "Widgets of an addon: they show with every skin, and what you change is saved in the addon's own addon.ini (Data\\Config\\FORESKIN\\Addons).";
 		if (!open) continue;
+		// rows: a widget with others inside it folds them (arrow); the prompt widgets (placed from the prompt,
+		// TgtPrompt in X / Y, or named Tgt* / Prm*, with no parent) sit together under one "Prompt" row that folds too.
+		// While the find field has text every match is shown, folded or not.
+		std::string pkey = "#prompt|" + Lower(head);
+		int nPrompt = 0;
+		for (int i = 0; i < (int)g_widgets.size(); i++)
+			if (g_widgets[i].file == f && !g_widgets[i].type.empty() && IsPromptRoot(i)) nPrompt++;
+		std::vector<std::pair<int, int>> rows;	// widget index (-1 = the Prompt row), extra indent
+		bool promptDone = false;
 		for (int i = 0; i < (int)g_widgets.size(); i++)
 		{
 			const WidgetInfo &w = g_widgets[i];
-			if (w.file != f || w.type.empty() || !shown[i]) continue;
+			if (w.file != f || w.type.empty()) continue;
+			int root = PromptRootOf(i);
+			if (root >= 0 && nPrompt > 1)
+			{
+				if (promptDone) continue;
+				promptDone = true;
+				rows.push_back({-1, 0});
+				for (int j = 0; j < (int)g_widgets.size(); j++)
+					if (g_widgets[j].file == f && !g_widgets[j].type.empty() && PromptRootOf(j) >= 0) rows.push_back({j, 1});
+				continue;
+			}
+			rows.push_back({i, 0});
+		}
+		float arrowW = ImGui::GetFrameHeight() * 0.8f;
+		for (auto &r : rows)
+		{
+			if (r.first < 0)
+			{
+				// the Prompt row
+				bool folded = g_folded.count(pkey) > 0;
+				int vis = 0;
+				for (int j = 0; j < (int)g_widgets.size(); j++)
+					if (g_widgets[j].file == f && PromptRootOf(j) >= 0 && shown[j]) vis++;
+				if (!find.empty() && vis == 0) continue;
+				ImGui::PushID(pkey.c_str());
+				if (FoldArrow(folded && find.empty(), arrowW)) SetFolded(pkey, !folded);
+				if (ImGui::IsItemHovered()) g_help = "Fold or unfold the prompt widgets (the rows under the thing you look at).";
+				ImGui::SameLine();
+				ImGui::TextColored(kAmber, "Prompt  (%d)", nPrompt);
+				if (ImGui::IsItemClicked()) SetFolded(pkey, !folded);
+				if (ImGui::IsItemHovered()) g_help = "The prompt widgets (placed from the prompt, TgtPrompt in X / Y). Click to fold or unfold them.";
+				ImGui::PopID();
+				continue;
+			}
+			int i = r.first;
+			const WidgetInfo &w = g_widgets[i];
+			if (!shown[i]) continue;
+			if (find.empty() && HiddenByFold(i, r.second ? pkey : std::string())) continue;
 			ImGui::PushID(i);
-			int depth = w.depth;
+			int depth = w.depth + r.second;
 			if (depth > 0) ImGui::Indent(depth * 14.0f * s);
+			if (HasKids(i))
+			{
+				std::string key = Lower(w.name);
+				bool folded = g_folded.count(key) > 0;
+				if (FoldArrow(folded && find.empty(), arrowW)) SetFolded(key, !folded);
+				if (ImGui::IsItemHovered()) g_help = folded ? "Show the widgets inside this one." : "Hide the widgets inside this one in this list (only the list: nothing changes on the HUD).";
+			}
+			else
+				ImGui::Dummy(ImVec2(arrowW, ImGui::GetFrameHeight() * 0.5f));
+			ImGui::SameLine();
 			bool en = w.enabled;
 			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(1.0f * s, 1.0f * s));
 			if (ImGui::Checkbox("##en", &en)) SetKey(w.name, "Enabled", en ? "1" : "0");
@@ -4949,13 +5122,18 @@ static void DrawEditor()
 			ImGui::SameLine();
 			std::string label = w.name;
 			if (!w.enabled) ImGui::PushStyleColor(ImGuiCol_Text, st.Colors[ImGuiCol_TextDisabled]);
-			if (ImGui::Selectable(label.c_str(), g_sel == i)) g_sel = i;
+			if (ImGui::Selectable(label.c_str(), g_sel == i)) g_sel = g_lastSel = i;
 			if (!w.enabled) ImGui::PopStyleColor();
-			if (g_sel == i && ImGui::IsWindowAppearing()) ImGui::SetScrollHereY();
+			if (g_sel == i && (ImGui::IsWindowAppearing() || g_scrollToSel))
+			{
+				ImGui::SetScrollHereY();
+				g_scrollToSel = false;
+			}
 			if (depth > 0) ImGui::Unindent(depth * 14.0f * s);
 			ImGui::PopID();
 		}
 	}
+	g_scrollToSel = false;	// done (or the row is in a closed file group: no jump later)
 	ImGui::EndChild();
 	ImGui::SameLine();
 
