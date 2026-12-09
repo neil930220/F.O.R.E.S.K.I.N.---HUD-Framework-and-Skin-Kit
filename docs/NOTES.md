@@ -2789,3 +2789,30 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Data 0.07-0.08, ChangeTick 0.068. Targets: T1 quiet <= 0.9 (0.96 / 0.98-1.08 now - near), T2 met, T3 combat <= 1.3
   met without boxes, at the edge with them.
 - 2026-12-08 Merged chat/perf2 into chat/condom for 1.4.0 (user 2026-12-07: perf round 2 ships with 1.4.0). DxAmmo: both (split names + Verbose gate). FORESKIN.dll built again from the merged main.cpp. README 1.4.0: perf + log lines.
+
+# 2026-12-09 chat/load-perf: first load and F11 (from chat/condom b13e914, NOT run in game yet)
+- Measured before (user's logs, EFT + CONDOM + SACK = 179 widgets): "skin EFT loaded ... 6268 ms" (5136 the run before),
+  Gen 421-446 ms. Loader runs inside Boot, 2 s after the first save load of a session: one frozen frame of 5-6 s.
+  Later loads keep the skin (< 2 ms). Then the DLL's placement check (TakeBuiltSnapshot): 0.55 s more (every ReadUi path
+  is compiled into an expression the first time, ~0.3 ms each). Earlier: Vanilla 22 widgets 300-430 ms, EFT 56 = 1.4 s.
+- Offline: JIP GetINIString = GetPrivateProfileStringA (dll imports); under Wine 11 without MO2 22-29 us a call, about
+  the same for any file size / missing keys (tools/load_perf/ini_bench.c). Estimate ~12000 calls a first load = 0.3 s+.
+  Expr.gek parses char by char in script: CONDOM 268 formulas / 12776 chars (EFT 2014), many repeats (one ShowWhen 17x),
+  and every child re-parsed its ancestors' ShowWhen (Frame.gek ancestor walk). File appends cost 0.35-0.8 ms each
+  (perf2 bench): ~219 skin.xml (1.14 MB, nothing reads it) + 303 colours.txt + ~90 log lines a first load.
+  ComputeRestart (every editor save, F11): 45 ms natively (O(K^2) dedup + linear Get over 3910 lines), ~70 ms in game.
+  F11 pushed everything: ~3000 values for 17 widgets in 0.9.7 (360 ms); with 179 widgets estimated 2-3 s (not timed).
+- Built (chat/load-perf): (0) timings - FORESKIN.log after "skin X loaded": "load times (ms): ..." per phase, "load
+  times by widget type", "load times inside them: formulas ... from the cache ... colours.txt"; editor log "F11 re-read:
+  N ms", "live pass: N ms". (1) skin.xml only with [Debug] Verbose=1. (2) placement check only with Verbose=1.
+  (7) ComputeRestart with IniIndex (hashed): 45 -> 2 ms, same output (tools/load_perf/restart_eq.cpp, 40 random runs).
+  (3) load cache XcGet/XcPut.gek on tile HSFXc (LoadXc.gek): Expr results by unit + formula, Frame's ancestor VisXml
+  pieces by file / ancestor / level; on only during the first build; [Debug] NoExprCache=1 switches it off. Index
+  strings _ci0.._ci3 kept under 15000 chars each (tile string length limit not known - BSString may be 16-bit).
+  Loader.gek hit the 21000-byte limit of gek_lint: the HSFXc tile went to LoadXc.gek.
+  (6) F11 pushes only keys that differ from g_pushed (what the HUD shows); full push as before for: nothing pushed yet,
+  another skin, a widget added / removed, a key outside widget / Palette / Stock / Foreign sections (Skin Name /
+  Author / Version / Api ignored). tools/load_perf/f11_diff.cpp: no change 0 keys, one X 1 widget, new widget -> full.
+- NOT verified offline (needs the game): that the cache gives the same XML (A/B: Verbose=1, load, copy
+  Generated/skin.xml, NoExprCache=1, restart, load, diff), that string traits keep 15000-char values, the new timing
+  numbers, F11 partial pushes looking right (a moved widget, a colour, a palette colour, a [Stock.*] key).

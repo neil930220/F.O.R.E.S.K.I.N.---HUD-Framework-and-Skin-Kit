@@ -3,6 +3,17 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09) - BUILT, NOT deployed, NOT run in game
+First load was 5-6 s frozen (EFT + CONDOM + SACK, 179 widgets) + 0.55 s DLL placement check; F11 est. 2-3 s. Details NOTES
+"2026-12-09 chat/load-perf". Commits: timings, skin.xml only with Verbose, placement check only with Verbose,
+ComputeRestart hashed, load cache (Expr + ancestor VisXml), F11 only changed keys. DLL built here (llvm-mingw).
+To test in game (restart): no "did not compile" / Failed to precompile for Loader, LoadXc, LoadTimes, XcGet, XcPut, Expr,
+Frame, ColReg, Addon in nvse.log; FORESKIN.log "skin ... loaded ... ms" lower than 5136-6268 and the three "load
+times" lines; HUD looks the same; skin.xml A/B (Verbose=1, then also NoExprCache=1) gives the same file; F11 with no
+change says "nothing to push" in FORESKIN_editor.log and takes a few ms; F11 after editing X / a colour / a palette
+colour / a [Stock.*] key in a text editor applies it; adding a widget -> "every widget pushed".
+Next if still slow (see the timing lines): batch colours.txt lines, one GetINISection per widget (JIP, needs a probe).
+
 ## Prompt redesign (chat/prompt-anchor from chat/prompt-keyhide, user 2026-12-09 "完整版(分步部署)") - TESTED in game by the user ("seems ok" 22:49; key badge fix 207f155 applied to dev after that, look once), MERGED into chat/condom 2026-12-09 22:50 (fast-forward, with chat/editor-fold + chat/prompt-keyhide + chat/noname-prompt 0917743); ships in 1.4.0
 - Open: the editor Prompt page not reported on yet; eft/ skin.ini differs from the dev copy (the user's in-game drags, 144 lines) - SYNCED dev -> eft/ 2026-12-09 22:52 (user "同步").
 Why: the hidden stock prompt still anchored the widgets under it (22 [Stock.Prompt.<Type>] sections, X/Y/InfoX/InfoY
