@@ -3,6 +3,17 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Prompt redesign (chat/prompt-anchor from chat/prompt-keyhide, user 2026-12-09 "完整版(分步部署)") - IN PROGRESS
+Why: the hidden stock prompt still anchored the widgets under it (22 [Stock.Prompt.<Type>] sections, X/Y/InfoX/InfoY
+nobody sees), the editor sample did not float while the game did, so drags in the editor landed elsewhere.
+- Stage 1 (88bcf25, deployed 2026-12-09 22:11, UNTESTED): a hidden prompt (type Alpha 0) = fixed anchor: game's place +
+  [Stock.Prompt] X/Y, or the floating box's top centre (DxFloat); the editor sample floats (screen middle).
+  tools/prompt_anchor_migrate.py moved the old per-type offsets into MoveX/Y.<Type> (EFT: Container, Door, LoadDoor,
+  Terminal; 78 values; marks [Stock.Prompt] PromptAnchor=2). Also brings chat/noname-prompt (0917743) into the branch.
+- Stage 2: PromptLayout.gek - rows stack automatically under the anchor ([Prompt] section), no fixed offsets.
+- Stage 3: editor Prompt page (type table, reset buttons, sample = same layout).
+- Stage 4: migration of the EFT skin to the stack (with backup).
+
 ## Performance round 2 (chat/perf2, 2026-12-07: ROUND CLOSED by the user 21:55 - all tested in game; NOT merged)
 Plan and instructions: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 -> STOP, the user runs six
 bench places (PERF_PLAN section 5) -> WP1 log (one previous file kept, quiet by default) -> WP2 MarkerTick (map-marker
