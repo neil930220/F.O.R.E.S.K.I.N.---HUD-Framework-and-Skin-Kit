@@ -4,11 +4,13 @@ Ref rHSFFn
 Float fHSFNo
 Int iHSFI
 Int iHSFN
+String_Var sHSFFb
 
 ; HSFXc, a tile of the first build of a game session (Loader.gek):
 ; - load timings (LoadTimes.gek logs them): _w<Widget> ms and _k<Widget> count per widget type (Loader.gek,
 ;   Addon.gek), _et / _en / _eh Expr.gek ms / calls / cache answers, _ft / _fn colours.txt lines (ColReg.gek),
 ;   _qk .. _qr / _qn the calls inside Text, Icon, Pips (XcQ.gek), _zt _ze _zv _za / _zn inside Frame.gek
+; - colours.txt lines gathered while _fe is 1: _fb the text, _fk how many lines (ColReg.gek)
 ; - the load cache (XcGet.gek / XcPut.gek): on _ce, index _ci0 .. _ci3, used slots _cn, texts _c0 .. _c599
 ; Mode 1 (before the widgets): makes the tile, the cache on unless Debug NoExprCache=1.
 ; Mode 0 (after the build): the timing lines, the cache off and its texts let go.
@@ -19,7 +21,7 @@ Begin Function { iHSFMode }
 		sHSFXml += Sv_Construct "<_wBar>0</_wBar><_kBar>0</_kBar><_wPips>0</_wPips><_kPips>0</_kPips><_wRect>0</_wRect><_kRect>0</_kRect><_wText>0</_wText><_kText>0</_kText>"
 		sHSFXml += Sv_Construct "<_wIcon>0</_wIcon><_kIcon>0</_kIcon><_wBrackets>0</_wBrackets><_kBrackets>0</_kBrackets><_wCompassStrip>0</_wCompassStrip><_kCompassStrip>0</_kCompassStrip>"
 		sHSFXml += Sv_Construct "<_qk>0</_qk><_qf>0</_qf><_qc>0</_qc><_ql>0</_ql><_qx>0</_qx><_qo>0</_qo><_qi>0</_qi><_qr>0</_qr><_qn>0</_qn>"
-		sHSFXml += Sv_Construct "<_zt>0</_zt><_ze>0</_ze><_zv>0</_zv><_za>0</_za><_zn>0</_zn>"
+		sHSFXml += Sv_Construct "<_zt>0</_zt><_ze>0</_ze><_zv>0</_zv><_za>0</_za><_zn>0</_zn><_fe>1</_fe><_fb>.</_fb><_fk>0</_fk>"
 		sHSFXml += Sv_Construct "<_ce>0</_ce><_cn>0</_cn><_ci0>.</_ci0><_ci1>.</_ci1><_ci2>.</_ci2><_ci3>.</_ci3>"
 		Let iHSFI := 0
 		While iHSFI < 600
@@ -36,6 +38,19 @@ Begin Function { iHSFMode }
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load cache OFF (Debug NoExprCache)"
 		EndIf
 	Else
+		; the colours.txt lines still gathered, then each later line goes straight to the file
+		Let fHSFNo := GetTimePlayed 0
+		Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fk"
+		If iHSFN > 0
+			Let sHSFFb := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fb"
+			WriteStringToFile "Data/Config/FORESKIN/Generated/colours.txt" 1 "%z" sHSFFb
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fe" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fk" 0
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fb" "."
+		Let fHSFNo := (GetTimePlayed 0) - fHSFNo
+		Let fHSFNo += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft" fHSFNo
 		rHSFFn = CompileScript "FORESKIN\LoadTimes.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
@@ -56,6 +71,6 @@ Begin Function { iHSFMode }
 		Loop
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_cn" 0
 	EndIf
-	Sv_Destruct sHSFXml
+	Sv_Destruct sHSFXml, sHSFFb
 
 End

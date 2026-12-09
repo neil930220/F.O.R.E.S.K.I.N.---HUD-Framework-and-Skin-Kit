@@ -7,19 +7,42 @@ String_Var sHSFKey
 String_Var sHSFSel
 String_Var sHSFDef
 Float fHSFT
+Float fHSFK
+String_Var sHSFLn
 
 ; One line of Generated/colours.txt for the editor DLL: tiles of widget W (rel path, # = 0 .. count-1) whose
 ; colour slot comes from skin key KEY. which: 12 = both colours of "A if COND else B", 1 or 2 = only that one.
 ; part: all, A or B (the two sides of a Fill gradient "A > B"). default: used when the key is empty (- = none).
+; During the first build (HSFXc/_fe 1) the lines are gathered in HSFXc/_fb (_fk lines) and written a few thousand
+; characters at a time - one file write per line cost about half a millisecond each. LoadXc.gek writes the rest.
 Begin Function { sHSFW, sHSFRel, fHSFCount, sHSFSlot, sHSFWhich, sHSFKey, sHSFSel, sHSFDef }
 
 	Let fHSFT := GetTimePlayed 0
-	WriteStringToFile "Data/Config/FORESKIN/Generated/colours.txt" 1 "%z|%z|%g|%z|%z|%z|%z|%z" sHSFW sHSFRel fHSFCount sHSFSlot sHSFWhich sHSFKey sHSFSel sHSFDef
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fe") == 1
+		Let fHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fk"
+		If fHSFK > 0
+			Let sHSFLn := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fb"
+			Let sHSFLn := Sv_Construct "%z%r%z|%z|%g|%z|%z|%z|%z|%z" sHSFLn sHSFW sHSFRel fHSFCount sHSFSlot sHSFWhich sHSFKey sHSFSel sHSFDef
+		Else
+			Let sHSFLn := Sv_Construct "%z|%z|%g|%z|%z|%z|%z|%z" sHSFW sHSFRel fHSFCount sHSFSlot sHSFWhich sHSFKey sHSFSel sHSFDef
+		EndIf
+		If Eval (Sv_Length sHSFLn) > 6000
+			WriteStringToFile "Data/Config/FORESKIN/Generated/colours.txt" 1 "%z" sHSFLn
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fb" "."
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fk" 0
+		Else
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fb" (sHSFLn)
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fk" (fHSFK + 1)
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/Generated/colours.txt" 1 "%z|%z|%g|%z|%z|%z|%z|%z" sHSFW sHSFRel fHSFCount sHSFSlot sHSFWhich sHSFKey sHSFSel sHSFDef
+	EndIf
 	; load times (LoadTimes.gek): ms and lines
 	Let fHSFT := (GetTimePlayed 0) - fHSFT
 	Let fHSFT += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft"
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft" fHSFT
 	Let fHSFT := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fn"
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fn" fHSFT
+	Sv_Destruct sHSFLn
 
 End
