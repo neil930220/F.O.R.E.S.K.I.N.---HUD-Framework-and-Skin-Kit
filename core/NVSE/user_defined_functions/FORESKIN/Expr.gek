@@ -25,9 +25,11 @@ Int iHSFFind
 Int iHSFKind
 Int iHSFI
 Int iHSFDone
+Float fHSFT0
 
 Begin Function { sHSFExpr, fHSFUnit }
 
+	Let fHSFT0 := GetTimePlayed 0
 	Let sHSFDigits := "0123456789."
 	Let sHSFAlpha := "abcdefghijklmnopqrstuvwxyz_"
 	Let sHSFAlnum := "abcdefghijklmnopqrstuvwxyz_0123456789"
@@ -337,6 +339,13 @@ Begin Function { sHSFExpr, fHSFUnit }
 	If iHSFOk == 1 && iHSFTop == 1
 		Let sHSFOut := aHSFStack[0]
 	EndIf
+
+	; load times (LoadTimes.gek): ms and calls
+	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
+	Let fHSFT0 += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_et"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_et" fHSFT0
+	Let fHSFT0 := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_en"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_en" fHSFT0
 
 	SetFunctionValue sHSFOut
 	Sv_Destruct sHSFCh, sHSFTok, sHSFA, sHSFB, sHSFOut, sHSFDigits, sHSFAlpha, sHSFAlnum

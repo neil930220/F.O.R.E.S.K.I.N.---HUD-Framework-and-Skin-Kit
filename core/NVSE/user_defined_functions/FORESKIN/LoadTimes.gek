@@ -1,0 +1,49 @@
+Float fHSFW1
+Float fHSFW2
+Float fHSFW3
+Float fHSFW4
+Float fHSFW5
+Float fHSFW6
+Float fHSFW7
+Float fHSFK1
+Float fHSFK2
+Float fHSFK3
+Float fHSFK4
+Float fHSFK5
+Float fHSFK6
+Float fHSFK7
+Float fHSFEt
+Float fHSFEn
+Float fHSFEh
+Float fHSFFt
+Float fHSFFn
+
+; Two FORESKIN.log lines after the first build of a game session: what the widget scripts of each type cost in all
+; (skin and addons, ms / how many), and inside them the formula parser (Expr.gek: ms, calls, answers from its cache)
+; and the colours.txt lines (ColReg.gek). GetTimePlayed 0 counts whole milliseconds: one short call reads 0 or 1,
+; but summed over many calls the error evens out.
+Begin Function {}
+
+	Let fHSFW1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_wText"
+	Let fHSFK1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_kText"
+	Let fHSFW2 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_wIcon"
+	Let fHSFK2 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_kIcon"
+	Let fHSFW3 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_wBar"
+	Let fHSFK3 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_kBar"
+	Let fHSFW4 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_wPips"
+	Let fHSFK4 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_kPips"
+	Let fHSFW5 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_wRect"
+	Let fHSFK5 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_kRect"
+	Let fHSFW6 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_wBrackets"
+	Let fHSFK6 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_kBrackets"
+	Let fHSFW7 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_wCompassStrip"
+	Let fHSFK7 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_kCompassStrip"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times by widget type (ms / widgets): Text %.0f / %g, Icon %.0f / %g, Bar %.0f / %g, Pips %.0f / %g, Rect %.0f / %g, Brackets %.0f / %g, CompassStrip %.0f / %g" fHSFW1 fHSFK1 fHSFW2 fHSFK2 fHSFW3 fHSFK3 fHSFW4 fHSFK4 fHSFW5 fHSFK5 fHSFW6 fHSFK6 fHSFW7 fHSFK7
+	Let fHSFEt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_et"
+	Let fHSFEn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_en"
+	Let fHSFEh := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_eh"
+	Let fHSFFt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft"
+	Let fHSFFn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fn"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times inside them: formulas (Expr.gek) %.0f ms in %g calls, %g from the cache - colours.txt %.0f ms for %g lines" fHSFEt fHSFEn fHSFEh fHSFFt fHSFFn
+
+End

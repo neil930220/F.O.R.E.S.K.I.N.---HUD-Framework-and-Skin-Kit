@@ -20,6 +20,7 @@ Int iHSFLen
 Int iHSFOff
 Int iHSFFk
 Int iHSFUsed
+Float fHSFTw
 
 ; One addon (Addons.gek): the widgets of Data\Config\FORESKIN\Addons\<sHSFAdd>\addon.ini, built like a skin's
 ; (Loader.gek) with the addon's own BaseHeight. Returns how many were built, -1 when there is no addon.ini.
@@ -156,7 +157,13 @@ Begin Function { sHSFAdd }
 						EndIf
 						If iHSFLen == 1
 							If Eval IsFormValid rHSFWidgetFn
+								Let fHSFTw := GetTimePlayed 0
 								Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFScale
+								Let fHSFTw := (GetTimePlayed 0) - fHSFTw
+								Let fHSFTw += GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType)
+								SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType) fHSFTw
+								Let fHSFTw := 1 + GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_k" + sHSFType)
+								SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_k" + sHSFType) fHSFTw
 							Else
 								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "the script for Widget=%z did not compile" sHSFType
 							EndIf

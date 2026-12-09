@@ -1853,6 +1853,18 @@ static void TakeBuiltSnapshot()
 
 static void *g_exReread = nullptr, *g_scRereadDone = nullptr;
 
+// Timing (load-perf): F11 is CheckReread + the ProcessLive pass right after it in the same main loop call; the log
+// line "F11 re-read: N ms" covers both. Other passes that push something log "live pass: N ms".
+static double NowMs()
+{
+	LARGE_INTEGER f, c;
+	QueryPerformanceFrequency(&f);
+	QueryPerformanceCounter(&c);
+	return (double)c.QuadPart * 1000.0 / (double)f.QuadPart;
+}
+static const char *g_timeWhat = nullptr;
+static double g_timeStart = 0;
+
 static void CheckReread()
 {
 	if (!g_script) return;
@@ -1862,6 +1874,8 @@ static void CheckReread()
 		g_scRereadDone = Snippet("\tSetUIFloat \"HUDMainMenu/_HSF+SysReread\" 0\n");
 	}
 	if (ReadNumber(g_exReread, 0) < 0.5) return;
+	g_timeWhat = "F11 re-read";
+	g_timeStart = NowMs();
 	RunScript(g_scRereadDone);
 	LoadSkin();
 	if (!g_skin.loaded)
@@ -2050,6 +2064,9 @@ static void ProcessLive()
 		g_applyAll = true;
 		g_applySecond = true;
 	}
+	double passStart = NowMs();
+	bool pushing = g_applyAll || g_revertRequested || g_rereadRequested || !g_switchTo.empty() || !g_layoutWidgets.empty() ||
+		!g_applyWidgets.empty() || !g_colKeys.empty() || !g_colPal.empty() || g_stockPush || g_foreignPush;
 	if (g_revertRequested)
 	{
 		g_revertRequested = false;
@@ -2163,6 +2180,13 @@ static void ProcessLive()
 		g_restartDirty = false;
 		ComputeRestart();
 	}
+	if (g_timeWhat)
+	{
+		Log("%s: %.1f ms", g_timeWhat, NowMs() - g_timeStart);
+		g_timeWhat = nullptr;
+	}
+	else if (pushing)
+		Log("live pass: %.1f ms", NowMs() - passStart);
 }
 
 // Moves widget i by dx, dy in the pixels of its own file (the skin's BaseHeight, or its addon's), in memory only:
