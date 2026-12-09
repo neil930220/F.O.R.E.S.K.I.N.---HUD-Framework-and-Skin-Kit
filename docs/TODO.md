@@ -4,7 +4,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
 ## Prompt redesign (chat/prompt-anchor from chat/prompt-keyhide, user 2026-12-09 "完整版(分步部署)") - TESTED in game by the user ("seems ok" 22:49; key badge fix 207f155 applied to dev after that, look once), MERGED into chat/condom 2026-12-09 22:50 (fast-forward, with chat/editor-fold + chat/prompt-keyhide + chat/noname-prompt 0917743); ships in 1.4.0
-- Open: the editor Prompt page not reported on yet; eft/ skin.ini differs from the dev copy (the user's in-game drags, 144 lines) - sync dev -> eft/ before packaging 1.4.0.
+- Open: the editor Prompt page not reported on yet; eft/ skin.ini differs from the dev copy (the user's in-game drags, 144 lines) - SYNCED dev -> eft/ 2026-12-09 22:52 (user "同步").
 Why: the hidden stock prompt still anchored the widgets under it (22 [Stock.Prompt.<Type>] sections, X/Y/InfoX/InfoY
 nobody sees), the editor sample did not float while the game did, so drags in the editor landed elsewhere.
 - Stage 1 (88bcf25, deployed 2026-12-09 22:11, TESTED OK by the user 22:24): a hidden prompt (type Alpha 0) = fixed anchor: game's place +
