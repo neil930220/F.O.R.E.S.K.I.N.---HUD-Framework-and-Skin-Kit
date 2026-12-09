@@ -6,6 +6,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 struct IniLine
 {
@@ -59,6 +60,16 @@ public:
 
 private:
 	bool ReadInto(const std::string &path, int file, bool &crlfOut);
+};
+
+// A hashed copy of every key of a SkinFile (lower-case "section\x1fkey" -> value of its first line, as Get finds
+// it), for code that looks many keys up at once (ComputeRestart, the F11 diff). Build it again after a change.
+struct IniIndex
+{
+	std::unordered_map<std::string, std::string> kv;
+	void Build(const SkinFile &f);
+	std::string Get(const std::string &section, const std::string &key) const;
+	static std::string Key(const std::string &section, const std::string &key);
 };
 
 bool IniEquals(const std::string &a, const std::string &b);

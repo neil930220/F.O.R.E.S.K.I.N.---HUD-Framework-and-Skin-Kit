@@ -19,6 +19,30 @@ bool IniEquals(const std::string &a, const std::string &b)
 	return true;
 }
 
+std::string IniIndex::Key(const std::string &section, const std::string &key)
+{
+	std::string k;
+	k.reserve(section.size() + key.size() + 1);
+	for (char c : section) k += (char)tolower((unsigned char)c);
+	k += '\x1f';
+	for (char c : key) k += (char)tolower((unsigned char)c);
+	return k;
+}
+
+void IniIndex::Build(const SkinFile &f)
+{
+	kv.clear();
+	kv.reserve(f.lines.size());
+	for (const IniLine &l : f.lines)
+		if (l.kind == IniLine::kKey) kv.emplace(Key(l.section, l.key), l.value);	// the first line wins, as in Get
+}
+
+std::string IniIndex::Get(const std::string &section, const std::string &key) const
+{
+	auto it = kv.find(Key(section, key));
+	return it == kv.end() ? std::string() : it->second;
+}
+
 bool SkinFile::ReadInto(const std::string &p, int file, bool &crlfOut)
 {
 	FILE *f = fopen(p.c_str(), "rb");

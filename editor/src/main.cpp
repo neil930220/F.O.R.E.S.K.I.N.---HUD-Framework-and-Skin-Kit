@@ -14,6 +14,7 @@
 #include <vector>
 #include <map>
 #include <set>
+#include <unordered_set>
 #include <algorithm>
 
 #include "imgui.h"
@@ -1705,25 +1706,27 @@ static void ComputeRestart()
 {
 	g_restart.clear();
 	if (!g_builtTaken || !g_skin.loaded) return;
+	// (hashed: with skin + addons ~3200 keys the old pairwise search and line-by-line Get took ~70 ms a save)
 	std::vector<std::pair<std::string, std::string>> seen;
+	std::unordered_set<std::string> seenKeys;
 	auto add = [&](const SkinFile &f) {
 		for (const IniLine &l : f.lines)
 		{
 			if (l.kind != IniLine::kKey) continue;
-			bool dup = false;
-			for (auto &s : seen)
-				if (IniEquals(s.first, l.section) && IniEquals(s.second, l.key)) dup = true;
-			if (!dup) seen.emplace_back(l.section, l.key);
+			if (seenKeys.insert(IniIndex::Key(l.section, l.key)).second) seen.emplace_back(l.section, l.key);
 		}
 	};
 	add(g_built);
 	add(g_skin);
+	IniIndex built, now;
+	built.Build(g_built);
+	now.Build(g_skin);
 	std::vector<std::string> newOnes;
 	for (auto &sk : seen)
 	{
-		std::string a = g_built.Get(sk.first, sk.second), b = g_skin.Get(sk.first, sk.second);
+		std::string a = built.Get(sk.first, sk.second), b = now.Get(sk.first, sk.second);
 		if (a == b) continue;
-		bool wasWidget = !g_built.Get(sk.first, "Widget").empty(), isWidget = !g_skin.Get(sk.first, "Widget").empty();
+		bool wasWidget = !built.Get(sk.first, "Widget").empty(), isWidget = !now.Get(sk.first, "Widget").empty();
 		if (wasWidget && !isWidget) continue;	// removed: ApplyLive hides it
 		if (isWidget && !wasWidget)
 		{
@@ -1737,7 +1740,7 @@ static void ComputeRestart()
 			}
 			continue;
 		}
-		bool widget = !g_skin.Get(sk.first, "Widget").empty() && !g_built.Get(sk.first, "Widget").empty();
+		bool widget = isWidget && wasWidget;
 		bool live = widget && IsLiveKey(sk.second) && UiExists(TilePath(sk.first));
 		if (live && (IniEquals(sk.second, "X") || IniEquals(sk.second, "Y")))
 		{
