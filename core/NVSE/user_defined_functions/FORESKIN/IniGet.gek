@@ -9,12 +9,18 @@ String_Var sHSFOut
 ; costs about 0.37 ms through MO2 (bench 2026-12-10). The scripts start the array as a plain "array" and read the
 ; section into it unless HSFXc/_ns is 1 ([Debug] NoIniSection=1, LoadXc.gek): anything but a StringMap here means
 ; GetINIString key by key, as before. A key that is not there gives "".
+; JIP leaves out keys whose value starts with "=" (Line1=====, CONDOM boot text: the ini check 2026-12-10 found 1693 of
+; 1710 keys, the 16 missing all like that, plus one empty value) - so a missing Text= is read again with GetINIString
+; (a Text widget needs it, so that costs nothing in the normal case).
 Begin Function { aHSFMap, sHSFKey, sHSFSec, sHSFFile }
 
 	If Eval (TypeOf aHSFMap) != "StringMap"
 		Let sHSFOut := GetINIString (sHSFSec + ":" + sHSFKey) (sHSFFile)
 	ElseIf Eval (Ar_HasKey aHSFMap sHSFKey) == 0
 		Let sHSFOut := ""
+		If Eval sHSFKey == "Text"
+			Let sHSFOut := GetINIString (sHSFSec + ":" + sHSFKey) (sHSFFile)
+		EndIf
 	ElseIf Eval (TypeOf aHSFMap[sHSFKey]) == "String"
 		Let sHSFOut := aHSFMap[sHSFKey]
 	Else

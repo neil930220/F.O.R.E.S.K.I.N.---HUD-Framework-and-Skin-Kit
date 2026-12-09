@@ -61,13 +61,8 @@ Begin Function { iHSFMode }
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
 		EndIf
-		; one-off micro-bench of INI reads, strings and InjectUIComponent (one log line, after the load time is taken)
-		rHSFFn = CompileScript "FORESKIN\LoadBench.gek"
-		If Eval IsFormValid rHSFFn
-			Call rHSFFn
-		Else
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: LoadBench.gek did not compile"
-		EndIf
+		; (LoadBench.gek, the one-off micro-bench with the ini check, is not called any more: results in docs/NOTES.md
+		; 2026-12-10 - call it here again to measure)
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ce" 0
 		Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_cn"
 		Let iHSFI := 0

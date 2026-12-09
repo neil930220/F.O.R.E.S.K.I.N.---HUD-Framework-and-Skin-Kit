@@ -2829,3 +2829,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   gathered in HSFXc/_fb (%r between lines) and written at about 6000 characters + the rest by LoadXc 0. UNTESTED: that
   a UI string trait keeps the newlines; GetUIString of 6000 characters.
 
+
+## 2026-12-10 00:12-00:20 micro-bench and ini check (in game, through MO2)
+- bench: GetINIString 0.41 / 0.33 ms a call (key set / not set; 0.46 / 0.41 the second time) - 15x the bare Wine number
+  (ini_bench 22-29 us): MO2's VFS. Sv_Construct of 300 chars and InjectUIComponent of small or 2.7 KB hidden tiles:
+  about 0 ms. JIP GetINISection works (StringMap, values String, keys case-blind): 0.3-0.55 ms for a whole section.
+  => Frame's "rest" 7.4 ms a call = its ~20 key reads; InjectUIComponent of real widgets (~9 ms each) is NOT parsing
+  (probably textures / fonts of real image and text tiles) - left alone.
+- ini check (IniCheck.gek, every key both ways): EFT 1452 keys, CONDOM 1693, SACK 66 - 0 differ. GetINISection leaves
+  out keys with an empty value and keys whose value starts with "=" (CONDOM Boot* Line1= / Line4= "=====", 16 keys;
+  read by CONDOM Boot.gek with GetINIString, not affected). IniGet.gek reads a missing Text= again with GetINIString.
+- Then: Frame, VisXml, Text, Icon, Layout, Pips read their section once (IniGet.gek); [Debug] NoIniSection=1 = old way.
+  LoadBench no longer called (LoadXc mode 0 comment says how to call it again).
