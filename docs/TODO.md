@@ -13,8 +13,7 @@ XcQ, LoadXc, LoadTimes, ColReg, DxAmmo, Addons; two new log lines "load times in
 Frame.gek" -> decide the next fix from them; colours.txt the same as HSF_dev_attic/incoming/loadperf-ab/colours-2327.txt
 (same skin) and its time well under 170 ms; editor colour edits still live; "data: ammo name" without the BEL bytes;
 "addons: 2 loaded (CONDOM,SACK)".
-Open: CONDOM [CdmNeeds] has three {Channel} parts (H2O / FOOD / SLEEP) - Text takes two, so it is skipped (not shown).
-Needs a layout choice (split into Texts) - not changed.
+CONDOM [CdmNeeds] split into three Texts (user chose 2026-12-09, commit after 22bf8b9) - X spacing +0 / +80 / +165 to tune in game.
 Later maybe: one GetINISection per widget (JIP, needs a probe), if the new lines show INI reads are the big part.
 
 ## Prompt redesign (chat/prompt-anchor from chat/prompt-keyhide, user 2026-12-09 "完整版(分步部署)") - TESTED in game by the user ("seems ok" 22:49; key badge fix 207f155 applied to dev after that, look once), MERGED into chat/condom 2026-12-09 22:50 (fast-forward, with chat/editor-fold + chat/prompt-keyhide + chat/noname-prompt 0917743); ships in 1.4.0
