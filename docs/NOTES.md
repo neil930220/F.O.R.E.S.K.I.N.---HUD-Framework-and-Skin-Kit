@@ -2816,3 +2816,16 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - NOT verified offline (needs the game): that the cache gives the same XML (A/B: Verbose=1, load, copy
   Generated/skin.xml, NoExprCache=1, restart, load, diff), that string traits keep 15000-char values, the new timing
   numbers, F11 partial pushes looking right (a moved widget, a colour, a palette colour, a [Stock.*] key).
+
+## 2026-12-09 23:21 / 23:27 load-perf round 1 in game, then round 2
+- Cache on 5856 ms (skin widgets 2304, addons 2878, StockStyle 196, Gen 455), NoExprCache=1 5069 ms (1936 / 2546 / 150 /
+  408). Expr.gek 47 ms in 525 calls (278 cache answers) vs 28 ms in 601: the 0.5-1.5 s estimate for formulas was wrong.
+  By type: Text 1409-1596 ms / 79, Icon 1924-2181 / 69, Pips 339-362 / 13. colours.txt 170-201 ms for 303 lines.
+  F11 no change: 19.2 ms. The uploaded "A/B" skin.xml files were old Default-skin copies (HSF era), not EFT.
+- Ammo name: Caliber.esm names its ammo with five BEL (0x07) characters in front (Pip-Boy sort); %n keeps them, so
+  _HSF+AmmoName had them (log showed [\a\a\a\a\a5.56 NATO (Match)]). DxAmmo now drops leading characters < 32 (sv_GetChar,
+  first use in this project - UNTESTED). Other names (EnemyName, prompts, items) may carry the same - not changed.
+- Round 2: per-call timings inside Text / Icon / Pips (XcQ.gek, HSFXc _q*) and Frame.gek (_z*); colours.txt lines
+  gathered in HSFXc/_fb (%r between lines) and written at about 6000 characters + the rest by LoadXc 0. UNTESTED: that
+  a UI string trait keeps the newlines; GetUIString of 6000 characters.
+

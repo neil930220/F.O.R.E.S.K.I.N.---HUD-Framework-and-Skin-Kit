@@ -3,16 +3,19 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09) - BUILT, NOT deployed, NOT run in game
-First load was 5-6 s frozen (EFT + CONDOM + SACK, 179 widgets) + 0.55 s DLL placement check; F11 est. 2-3 s. Details NOTES
-"2026-12-09 chat/load-perf". Commits: timings, skin.xml only with Verbose, placement check only with Verbose,
-ComputeRestart hashed, load cache (Expr + ancestor VisXml), F11 only changed keys. DLL built here (llvm-mingw).
-To test in game (restart): no "did not compile" / Failed to precompile for Loader, LoadXc, LoadTimes, XcGet, XcPut, Expr,
-Frame, ColReg, Addon in nvse.log; FORESKIN.log "skin ... loaded ... ms" lower than 5136-6268 and the three "load
-times" lines; HUD looks the same; skin.xml A/B (Verbose=1, then also NoExprCache=1) gives the same file; F11 with no
-change says "nothing to push" in FORESKIN_editor.log and takes a few ms; F11 after editing X / a colour / a palette
-colour / a [Stock.*] key in a text editor applies it; adding a widget -> "every widget pushed".
-Next if still slow (see the timing lines): batch colours.txt lines, one GetINISection per widget (JIP, needs a probe).
+## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09) - round 1 deployed + run in game 23:21 / 23:27; round 2 BUILT, NOT deployed
+Round 1 result (EFT + CONDOM + SACK): first load 5069-5856 ms, still slow; formulas (Expr) only 28-47 ms, so the
+Expr / ancestor cache saves nothing measurable (kept on until the skin.xml A/B: Verbose=1, run once with NoExprCache=0
+and once with =1, compare Generated/skin.xml - the =1 file is in HSF_dev_attic/incoming/loadperf-ab/). F11 with no
+change 19 ms ("nothing to push"). The time is in the widget scripts: Text ~20 ms, Icon ~28 ms each.
+Round 2 (commits bbb9a1f, 0a38227, 32557a4), to test in game: no Failed to precompile for Text, Icon, Pips, Frame,
+XcQ, LoadXc, LoadTimes, ColReg, DxAmmo, Addons; two new log lines "load times inside Text, Icon, Pips" and "inside
+Frame.gek" -> decide the next fix from them; colours.txt the same as HSF_dev_attic/incoming/loadperf-ab/colours-2327.txt
+(same skin) and its time well under 170 ms; editor colour edits still live; "data: ammo name" without the BEL bytes;
+"addons: 2 loaded (CONDOM,SACK)".
+Open: CONDOM [CdmNeeds] has three {Channel} parts (H2O / FOOD / SLEEP) - Text takes two, so it is skipped (not shown).
+Needs a layout choice (split into Texts) - not changed.
+Later maybe: one GetINISection per widget (JIP, needs a probe), if the new lines show INI reads are the big part.
 
 ## Prompt redesign (chat/prompt-anchor from chat/prompt-keyhide, user 2026-12-09 "完整版(分步部署)") - TESTED in game by the user ("seems ok" 22:49; key badge fix 207f155 applied to dev after that, look once), MERGED into chat/condom 2026-12-09 22:50 (fast-forward, with chat/editor-fold + chat/prompt-keyhide + chat/noname-prompt 0917743); ships in 1.4.0
 - Open: the editor Prompt page not reported on yet; eft/ skin.ini differs from the dev copy (the user's in-game drags, 144 lines) - SYNCED dev -> eft/ 2026-12-09 22:52 (user "同步").
