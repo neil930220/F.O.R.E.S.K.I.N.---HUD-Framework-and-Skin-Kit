@@ -456,7 +456,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		sHSFXml += Sv_Construct "</rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
-		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		EndIf
 		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
 		SetUIString (sHSFPath + "/_sa") ("|" + sHSFSegA)
 		SetUIString (sHSFPath + "/_sb") ("|" + sHSFSegB)

@@ -134,7 +134,13 @@ Begin Function {}
 	sHSFType += Sv_Construct "<justify>2</justify><systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><y>60</y><depth>61</depth><zoom>56</zoom>"
 	sHSFType += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div></x><visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/></visible></text>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
-	WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 0 "<!-- generated from skin %z -->" sHSFSkin
+	; Generated/skin.xml (the XML of every widget, for reading only - nothing loads it): only with Debug Verbose=1,
+	; every line of it costs about half a millisecond at the first load
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 0 "<!-- generated from skin %z -->" sHSFSkin
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 0 "<!-- skin %z: the widgets' XML is written here only with [Debug] Verbose=1 in FORESKIN.ini -->" sHSFSkin
+	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/Generated/colours.txt" 0 "# colour slots of skin %z for the editor: widget|tile|count|slot|which|key|part|default" sHSFSkin
 
 	Let fHSFP0 := GetTimePlayed 0

@@ -262,7 +262,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	If iHSFOk == 1
 		Let sHSFXml := sHSFXml + "</rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
-		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		EndIf
 		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
 		If iHSFGlow == 1
 			Let sHSFText := GetINIString (sHSFName + ":GlowColor") (sHSFFile)
@@ -289,7 +291,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<visible><copy %zOn%q/><eq>1</eq><add><copy %zOn%q/><eq>2</eq><mul><copy %zAge%q/><lt>%g</lt></mul></add></visible></rect>" sHSFIo sHSFIo sHSFIo fHSFDeadT
 			InjectUIComponent (sHSFPath) "%z" sHSFXml
 			If iHSFI == 0
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  box 0: %z" sHSFXml
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  box 0: %z" sHSFXml
+				EndIf
 			EndIf
 			Let sHSFT := sHSFPath + "/T" + $iHSFI
 

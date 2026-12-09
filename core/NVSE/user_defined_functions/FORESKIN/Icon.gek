@@ -249,7 +249,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			If iHSFFrames > 1
 				Let sHSFXml := sHSFXml + "</rect>"
 				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+				EndIf
 				Let sHSFNm := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
 				Let iHSFLast := iHSFFrames - 1
 				; the colour again: sHSFText held Atlas= since the sample above
@@ -269,7 +271,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						sHSFPiece += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq></visible></image>" sHSFFx iHSFLast iHSFI
 						InjectUIComponent (sHSFNm) "%z" sHSFPiece
 						If iHSFI == 0
-							WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  frame 0 of %g: %z" iHSFFrames sHSFPiece
+							If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+								WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  frame 0 of %g: %z" iHSFFrames sHSFPiece
+							EndIf
 						EndIf
 					Else
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] frame %g not built (Color=[%z])" sHSFName iHSFI sHSFText
@@ -311,11 +315,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				EndIf
 				Let sHSFXml := sHSFXml + sHSFPiece + "</rect></rect>"
 				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+				EndIf
 			Else
 				Let sHSFXml := sHSFXml + sHSFPiece + "</rect>"
 				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+				EndIf
 			EndIf
 			If iHSFFrames > 1
 				Call rHSFRegFn sHSFName "F#" iHSFFrames "c" "12" "Color" "all" "255,255,255"

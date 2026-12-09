@@ -515,7 +515,8 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 --------------------------------
 Data\Config\FORESKIN\FORESKIN.log (MO2: overwrite\config\FORESKIN\) names every widget that was skipped
 and why ("Color=[...] cannot be read", "is not a channel", "Parent ... does not exist above this
-section" ...). Data\Config\FORESKIN\Generated\skin.xml is the HUD that was built from your skin.
+section" ...). With Verbose=1 under [Debug] in FORESKIN.ini, Data\Config\FORESKIN\Generated\skin.xml
+is the HUD that was built from your skin (off by default: writing it slows the first load).
 
 
 15. ADDONS

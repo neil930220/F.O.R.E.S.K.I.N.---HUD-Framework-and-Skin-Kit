@@ -207,7 +207,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	If iHSFOk == 1
 		sHSFXml += Sv_Construct "<_v>%z<max>0</max><min>1</min><mul>%g</mul></_v></rect>" sHSFValue fHSFCount
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
-		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		EndIf
 		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
 		Let iHSFI := 0
 		While iHSFI < fHSFCount
@@ -230,7 +232,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>%g</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>2</depth>%z</image>" (aHSFCol[2]) (aHSFCol[3]) fHSFPosX fHSFPipW fHSFPipH sHSFVis
 			InjectUIComponent (sHSFPath) "%z" sHSFXml
 			If iHSFI == 0
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first pip: %z" sHSFXml
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first pip: %z" sHSFXml
+				EndIf
 			EndIf
 			Let iHSFI += 1
 		Loop
@@ -264,7 +268,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			EndIf
 			InjectUIComponent (sHSFPath) "%z" sHSFXml
 			If iHSFI == 0
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first overlay block: %z" sHSFXml
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first overlay block: %z" sHSFXml
+				EndIf
 			EndIf
 			Let iHSFI += 1
 		Loop

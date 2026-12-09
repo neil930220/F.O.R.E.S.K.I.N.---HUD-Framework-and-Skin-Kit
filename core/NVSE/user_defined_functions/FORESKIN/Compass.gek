@@ -266,7 +266,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		sHSFXml += Sv_Construct "</rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
-		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
+		EndIf
 		Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
 
 		; the strip picture: three copies 360 degrees apart, the middle one with bearing 0 at the centre when the
@@ -288,7 +290,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					Let iHSFI += 1
 				Loop
 				Call rHSFRegFn sHSFName "S#" 3 "c" "12" "StripColor" "all" "255,255,255"
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  strip: %z" sHSFXml
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  strip: %z" sHSFXml
+				EndIf
 			Else
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] StripColor cannot be read - no strip" sHSFName
 			EndIf
@@ -338,7 +342,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				sHSFXml += Sv_Construct "<alpha>%z</alpha><string>%z</string><zoom>%g</zoom></text>" (aHSFLetCol[3]) sHSFLetter fHSFZoom
 				InjectUIComponent (sHSFPath) "%z" sHSFXml
 				If iHSFI == 0
-					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first letter: %z" sHSFXml
+					If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+						WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first letter: %z" sHSFXml
+					EndIf
 				EndIf
 				Let iHSFI += 1
 			Loop
@@ -545,7 +551,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue></image>" sHSFMr sHSFMg sHSFMb
 			InjectUIComponent (sHSFPath) "%z" sHSFXml
 			If iHSFI == 0
-				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first marker: %z" sHSFXml
+				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first marker: %z" sHSFXml
+				EndIf
 			EndIf
 			If fHSFDs > 0
 				sHSFXml = Sv_Construct "<text name=%qD%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_v>0</_v><_dq>-1</_dq><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos

@@ -42,7 +42,9 @@ Begin Function { sHSFAdd }
 	Else
 		Let iHSFMade := 0
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "---- loading addon %z ----" sHSFAdd
-		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "<!-- addon %z -->" sHSFAdd
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "<!-- addon %z -->" sHSFAdd
+		EndIf
 		Let fHSFScale := 960 / fHSFBase
 		; Layout.gek reads the scale from HSF_Skin/_sc: the addon's while its widgets are built, then the skin's again
 		Let fHSFSkinSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
