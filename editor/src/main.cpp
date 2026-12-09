@@ -1834,6 +1834,13 @@ static void TakeBuiltSnapshot()
 	LoadColourRegistry();
 	ReadFontNames();
 	Log("built snapshot: skin %s, %u widgets", g_skinName.c_str(), (unsigned)g_widgets.size());
+	// The placement check is a debug aid: every tile path it reads is compiled into an expression the first time
+	// (~0.3 ms each, ~0.5 s for 179 widgets right after the first load). Only with [Debug] Verbose=1.
+	if (ReadUi("HUDMainMenu/_HSF+SysVerbose", 0) < 0.5)
+	{
+		Log("placement check skipped ([Debug] Verbose=0)");
+		return;
+	}
 	BeginPosCalc();
 	unsigned off = 0;
 	for (size_t i = 0; i < g_widgets.size(); i++)
