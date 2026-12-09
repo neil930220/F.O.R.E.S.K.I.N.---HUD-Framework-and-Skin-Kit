@@ -100,6 +100,20 @@ Release prep: Skin Guide (state sections, IfMod/UnlessMod, SkinScale, Var0..7, n
 default Theme - done (Faction; Enclave blue, Outcast red), US Army seal on Nexus (logo_5) - done (Fallout Department of the Army seal), Nexus page, package
 FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0, remove CDMPROBE from the dev mod, editor DLL 1.4.0-dev build string.
 
+## Editor QoL (chat/editor-qol-2 = chat/condom + chat/editor-qol, worktree FORESKIN-wt/editor-qol-2, 2026-12-09) - BUILT, NOT RUN
+HSF_EDITOR_VERSION 1.4.1-dev. chat/editor-qol (from main) is the same work on the old base - keep this one.
+1. Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo (new redo list g_redo; Redo button), Ctrl+F = find field. Arrow keys move
+   the selected widget 1 pixel of its file (Shift 10) through the drag path (MoveWidget / SetMoveKeys: formula X / Y,
+   MoveX/Y.<Type>); a row of nudges within 1 s = one undo step. Not while a field / control is in use.
+2. Window place and size: ImGui's own ini, Data\Config\FORESKIN\FORESKIN_editor.ini (Settings: "Reset place").
+3. Ctrl+F focuses the find field chat/condom already had; a match now also lists the widgets it is inside (indented).
+4. Settings > Editor window: Size slider (x0.5 - x2.5, [General] EditorScale), font atlas rebuilt live.
+5. Group boxes ([General] GroupBoxes=1): every widget with children gets a box + name tag on the HUD; drag the tag =
+   move the parent (snap to screen / other widgets / grid like EditTick, Ctrl = free, live while dragging, one undo
+   step), click the tag = select the parent. DLL only (DrawGroupBoxes), EditTick.gek unchanged: the tag is an ImGui
+   window, so the HUD hit test is off while the mouse is on it (SysEdCapture). Tags under the editor window are inert.
+To test: see the report in the project thread.
+
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, UPLOADED - user 2026-12-09)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
 README, main.cpp, DLL (its one "1.3.0" string patched again - editor source unchanged), EFT README (needs 1.3.1).

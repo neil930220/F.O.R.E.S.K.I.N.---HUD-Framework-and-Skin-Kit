@@ -22,7 +22,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.4.0"
+#define HSF_EDITOR_VERSION "1.4.1-dev"
 // widget slots the Loader declares (HSFEd/_w*, HSFReg/_h* _d* _g*, _HSF+Fade* in Channels.xml): keep in step with Loader.gek
 static const int kMaxWidgets = 256;
 
@@ -123,7 +123,12 @@ static double g_valueVal = -999, g_parentVis = -999, g_vrNow = 0;
 
 static bool g_imgui = false;
 static bool g_devObjs = false;
-static float g_scale = 1.0f;
+static float g_scale = 1.0f;		// the editor's size: g_baseScale (screen height / 1440) * g_uiMul ([General] EditorScale)
+static float g_baseScale = 1.0f, g_uiMul = 1.0f;
+static bool g_rescale = false;		// EditorScale changed: build the font and the style again before the next frame
+static bool g_resetWin = false;		// Settings: put the editor window back to its first place and size
+static int g_groupBoxes = -1;		// [General] GroupBoxes: boxes + name tags around widgets that hold others (-1 = not read)
+static std::string g_imguiIni;		// FORESKIN_editor.ini: where ImGui keeps the editor window's place and size
 static LARGE_INTEGER g_freq, g_last;
 static unsigned g_frames = 0;
 static unsigned g_chars = 0, g_keys = 0;
@@ -136,6 +141,7 @@ static int						g_sel = -1;
 static std::string				g_skinName;
 static std::string				g_skinError;
 static std::vector<std::vector<IniLine>> g_undo;
+static std::vector<std::vector<IniLine>> g_redo;	// what Undo took back (Redo / Ctrl+Y); a new change empties it
 static std::string				g_status;
 static std::string				g_help;
 
@@ -297,6 +303,26 @@ static void CommitChange(const std::string &what)
 static void QueueColour(const std::string &section, const std::string &key);
 static void QueueLayout(const std::string &section, const std::string &key);
 
+// Arrow-key nudges of one widget in a row share an undo step (MoveWidget); any other change ends the row.
+static int g_mergeSel = -1;
+static size_t g_mergeUndo = 0;
+static DWORD g_mergeTime = 0;
+
+// One step of undo history (the lines before a change). A new change makes the redo list void.
+static void PushUndo(const std::vector<IniLine> &before)
+{
+	g_undo.push_back(before);
+	if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+	g_redo.clear();
+	g_mergeSel = -1;
+}
+
+static void ClearHistory()
+{
+	g_undo.clear();
+	g_redo.clear();
+}
+
 static void QueueSection(const std::string &section)
 {
 	for (int i = 0; i < (int)g_widgets.size(); i++)
@@ -310,8 +336,7 @@ static void QueueSection(const std::string &section)
 static void SetKey(const std::string &section, const std::string &key, const std::string &value)
 {
 	if (g_skin.Get(section, key) == value) return;
-	g_undo.push_back(g_skin.lines);
-	if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+	PushUndo(g_skin.lines);
 	g_skin.Set(section, key, value);
 	CommitChange(section + ": " + key + " = " + value);
 	if (IsStockSection(section)) g_stockPush = true;
@@ -327,8 +352,7 @@ static void SetKeys(const std::string &section, const std::vector<std::pair<std:
 	for (auto &p : kv)
 		if (g_skin.Get(section, p.first) != p.second) change = true;
 	if (!change) return;
-	g_undo.push_back(g_skin.lines);
-	if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+	PushUndo(g_skin.lines);
 	for (auto &p : kv)
 		if (g_skin.Get(section, p.first) != p.second) g_skin.Set(section, p.first, p.second);
 	CommitChange(section + ": " + what);
@@ -337,12 +361,29 @@ static void SetKeys(const std::string &section, const std::vector<std::pair<std:
 	QueueSection(section);
 }
 
+static void FinishPick();
+static std::string g_pickId;			// colour picker that is open ("" = none)
+
 static void Undo()
 {
+	if (!g_pickId.empty()) FinishPick();	// a colour picker that is open: its change becomes the step taken back
 	if (g_undo.empty()) return;
+	g_mergeSel = -1;
+	g_redo.push_back(g_skin.lines);
 	g_skin.lines = g_undo.back();
 	g_undo.pop_back();
 	CommitChange("undo");
+	g_applyAll = true;
+}
+
+static void Redo()
+{
+	if (!g_pickId.empty()) FinishPick();
+	if (g_redo.empty()) return;
+	g_undo.push_back(g_skin.lines);
+	g_skin.lines = g_redo.back();
+	g_redo.pop_back();
+	CommitChange("redo");
 	g_applyAll = true;
 }
 
@@ -1060,8 +1101,6 @@ static std::set<std::string> g_colKeys;		// "widget|key", lower case
 static std::set<std::string> g_colPal;		// palette names, lower case
 static unsigned g_colLastPush = 0;
 static bool g_pickOpen = false;
-static std::string g_pickId;			// colour picker that is open ("" = none)
-static void FinishPick();
 
 static std::string Lower(std::string s)
 {
@@ -1957,7 +1996,7 @@ static void SwitchSkin(const std::string &folder)
 	}
 	TakeOriginals();	// Revert goes back to the skin as it was when switched to
 	WriteWholeFile(SkinsDir() + folder + "\\skin.backup.ini", g_original);
-	g_undo.clear();
+	ClearHistory();
 	LiveBatch b;	// EditStart reads the skin file from here
 	b.Str(kSkinTiles + "HSFEd/_sf", "|FORESKIN/Skins/" + folder + "/skin");
 	b.Run("skin path");
@@ -2017,7 +2056,7 @@ static void ProcessLive()
 		{
 			for (size_t i = 0; i < g_originalAddons.size() && i + 1 < g_skin.paths.size(); i++)
 				WriteWholeFile(g_skin.paths[i + 1], g_originalAddons[i]);
-			g_undo.clear();
+			ClearHistory();
 			LoadSkin();
 			g_status = "Reverted to how the skin was when the editor opened";
 			Log("reverted");
@@ -2125,6 +2164,74 @@ static void ProcessLive()
 	}
 }
 
+// Moves widget i by dx, dy in the pixels of its own file (the skin's BaseHeight, or its addon's), in memory only:
+// X / Y (a formula: its last number term), or MoveX / MoveY.<Type> while a prompt type is picked for a widget about
+// the thing under the crosshair. False = not moved (why in g_status). The callers keep the undo step and save.
+static bool SetMoveKeys(int i, double dx, double dy, std::string &what)
+{
+	const WidgetInfo &w = g_widgets[i];
+	auto r2 = [](double v) { return floor(v * 100.0 + 0.5) / 100.0; };	// grid drops land on whole numbers
+	if (g_prmType > 0 && IsTypedWidget(w.name))
+	{
+		if (StealWidgetNeverFor(w.name, g_prmType))
+		{
+			// only reachable when a real owned thing is under the crosshair while such a type is picked
+			g_status = w.name + " never shows for " + kPrmTypes[g_prmType] + " (stealing only, not while pickpocketing) - not moved";
+			return false;
+		}
+		int f;
+		std::string tn = kPrmTypes[g_prmType];
+		double mx = WidgetMove(w.name, "MoveX", g_prmType, f) + dx, my = WidgetMove(w.name, "MoveY", g_prmType, f) + dy;
+		if (dx != 0) g_skin.Set(w.name, "MoveX." + tn, FormatNumber(r2(mx)));
+		if (dy != 0) g_skin.Set(w.name, "MoveY." + tn, FormatNumber(r2(my)));
+		what = w.name + " moved for " + tn + " by " + FormatNumber(r2(dx)) + ", " + FormatNumber(r2(dy));
+		return true;
+	}
+	std::string x = g_skin.Get(w.name, "X"), y = g_skin.Get(w.name, "Y");
+	if (x.empty()) x = "0";
+	if (y.empty()) y = "0";
+	double sc = ScaleOf(w.name);
+	if (sc <= 0) sc = 1;
+	// a formula (TgtPromptY - 100u): its last number term moves, in its own unit
+	auto nudge = [&](const std::string &f, double d) {
+		if (IsPlainNumber(f)) return FormatNumber(r2(atof(f.c_str()) + d));
+		std::string head;
+		double v;
+		bool u;
+		SplitFormula(f, head, v, u);
+		return JoinFormula(head, v + (u ? d * sc : d), u);
+	};
+	if (dx != 0) g_skin.Set(w.name, "X", nudge(x, dx));
+	if (dy != 0) g_skin.Set(w.name, "Y", nudge(y, dy));
+	what = w.name + " moved by " + FormatNumber(r2(dx)) + ", " + FormatNumber(r2(dy));
+	return true;
+}
+
+// Moves widget i (and so everything inside it) by dx, dy in its own file's pixels: one undo step, saved, shown.
+// merge = arrow-key nudges of the same widget close together share one undo step.
+static bool MoveWidget(int i, double dx, double dy, bool merge = false)
+{
+	if (i < 0 || i >= (int)g_widgets.size() || (dx == 0 && dy == 0)) return false;
+	std::vector<IniLine> before = g_skin.lines;
+	std::string what;
+	if (!SetMoveKeys(i, dx, dy, what))
+	{
+		g_skin.lines = before;
+		g_applyWidgets.insert(i);	// back to where it was
+		return false;
+	}
+	DWORD now = GetTickCount();
+	bool join = merge && g_mergeSel == i && g_mergeUndo == g_undo.size() && g_redo.empty() && now - g_mergeTime < 1000;
+	if (!join) PushUndo(before);
+	g_mergeSel = merge ? i : -1;
+	g_mergeUndo = g_undo.size();
+	g_mergeTime = now;
+	g_sel = i;
+	CommitChange(what);
+	g_applyWidgets.insert(i);
+	return true;
+}
+
 static void ApplyHudDrag()
 {
 	double who = ReadNumber(g_br.exDragWho, -1);
@@ -2146,48 +2253,7 @@ static void ApplyHudDrag()
 		dx *= k;
 		dy *= k;
 	}
-	std::string x = g_skin.Get(w.name, "X"), y = g_skin.Get(w.name, "Y");
-	if (x.empty()) x = "0";
-	if (y.empty()) y = "0";
-	g_undo.push_back(g_skin.lines);
-	auto r2 = [](double v) { return floor(v * 100.0 + 0.5) / 100.0; };	// grid drops land on whole numbers
-	// a widget about the thing under the crosshair while a prompt type is picked: only that type's move
-	if (g_prmType > 0 && IsTypedWidget(w.name))
-	{
-		if (StealWidgetNeverFor(w.name, g_prmType))
-		{
-			// only reachable when a real owned thing is under the crosshair while such a type is picked
-			g_undo.pop_back();
-			g_status = w.name + " never shows for " + kPrmTypes[g_prmType] + " (stealing only, not while pickpocketing) - not moved";
-			g_applyWidgets.insert(i);	// back to where it was
-			return;
-		}
-		int f;
-		std::string tn = kPrmTypes[g_prmType];
-		double mx = WidgetMove(w.name, "MoveX", g_prmType, f) + dx, my = WidgetMove(w.name, "MoveY", g_prmType, f) + dy;
-		if (dx != 0) g_skin.Set(w.name, "MoveX." + tn, FormatNumber(r2(mx)));
-		if (dy != 0) g_skin.Set(w.name, "MoveY." + tn, FormatNumber(r2(my)));
-		g_sel = i;
-		CommitChange(w.name + " moved for " + tn + " by " + FormatNumber(dx) + ", " + FormatNumber(dy));
-		g_applyWidgets.insert(i);
-		return;
-	}
-	double sc = ScaleOf(w.name);
-	if (sc <= 0) sc = 1;
-	// a formula (TgtPromptY - 100u): its last number term moves, in its own unit
-	auto nudge = [&](const std::string &f, double d) {
-		if (IsPlainNumber(f)) return FormatNumber(r2(atof(f.c_str()) + d));
-		std::string head;
-		double v;
-		bool u;
-		SplitFormula(f, head, v, u);
-		return JoinFormula(head, v + (u ? d * sc : d), u);
-	};
-	if (dx != 0) g_skin.Set(w.name, "X", nudge(x, dx));
-	if (dy != 0) g_skin.Set(w.name, "Y", nudge(y, dy));
-	g_sel = i;
-	CommitChange(w.name + " moved by " + FormatNumber(dx) + ", " + FormatNumber(dy));
-	g_applyWidgets.insert(i);
+	if (!MoveWidget(i, dx, dy)) g_applyWidgets.insert(i);
 }
 
 // ---------------------------------------------------------------- prompt types ([Stock.Prompt.<Type>])
@@ -2381,7 +2447,7 @@ static void OnMainLoop()
 		g_resetKeys = true;
 		LoadSkin();
 		TakeOriginals();
-		g_undo.clear();
+		ClearHistory();
 		g_status.clear();
 		g_lastChanSel = -2;
 		g_showAll = true;
@@ -2494,6 +2560,7 @@ static ImGuiKey MapKey(WPARAM vk)
 	case VK_ESCAPE: return ImGuiKey_Escape;
 	case 'A': return ImGuiKey_A;
 	case 'C': return ImGuiKey_C;
+	case 'F': return ImGuiKey_F;
 	case 'V': return ImGuiKey_V;
 	case 'X': return ImGuiKey_X;
 	case 'Z': return ImGuiKey_Z;
@@ -2662,31 +2729,57 @@ static void ApplyStyle(float s)
 	st.ScaleAllSizes(s);
 }
 
+static std::string HsfIniPath();
+
+// The font at the editor's size and the style scaled to it (first frame, and again when EditorScale changes).
+static void BuildFontAndStyle()
+{
+	ImGuiIO &io = ImGui::GetIO();
+	g_scale = g_baseScale * g_uiMul;
+	if (g_scale < 0.4f) g_scale = 0.4f;
+	if (g_scale > 4.0f) g_scale = 4.0f;
+	io.Fonts->Clear();
+	ImFontConfig cfg;
+	cfg.FontDataOwnedByAtlas = false;
+	io.Fonts->AddFontFromMemoryTTF((void *)hsf_font_cousine, (int)hsf_font_cousine_len, floorf(17.0f * g_scale), &cfg);
+	ImGui::GetStyle() = ImGuiStyle();	// ScaleAllSizes multiplies: start from the unscaled sizes each time
+	ApplyStyle(g_scale);
+	// ScaleAllSizes truncates MouseCursorScale: below 1440 lines (g_scale < 1) it became 0, ImGui's own cursor was not
+	// drawn and the game's cursor (drawn before ImGui) vanished under the editor window (Nexus report, 2026-12-02)
+	ImGui::GetStyle().MouseCursorScale = g_scale < 1.0f ? 1.0f : g_scale;
+}
+
+static float ReadUiMul()
+{
+	float m = (float)atof(ReadIniValue(HsfIniPath(), "General", "EditorScale").c_str());
+	if (m <= 0) m = 1.0f;
+	if (m < 0.5f) m = 0.5f;
+	if (m > 2.5f) m = 2.5f;
+	return m;
+}
+
 static void InitImGui(IDirect3DDevice9 *dev, float height)
 {
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImGuiIO &io = ImGui::GetIO();
-	io.IniFilename = nullptr;
+	// the editor window's place and size are kept here between game sessions (the small overlay windows are not)
+	g_imguiIni = g_root + "Data\\Config\\FORESKIN\\FORESKIN_editor.ini";
+	io.IniFilename = g_imguiIni.c_str();
 	io.LogFilename = nullptr;
 	io.MouseDrawCursor = true;
 	io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
-	g_scale = height / 1440.0f;
-	if (g_scale < 0.5f) g_scale = 0.5f;
-	if (g_scale > 3.0f) g_scale = 3.0f;
-	ImFontConfig cfg;
-	cfg.FontDataOwnedByAtlas = false;
-	io.Fonts->AddFontFromMemoryTTF((void *)hsf_font_cousine, (int)hsf_font_cousine_len, floorf(17.0f * g_scale), &cfg);
-	ApplyStyle(g_scale);
-	// ScaleAllSizes truncates MouseCursorScale: below 1440 lines (g_scale < 1) it became 0, ImGui's own cursor was not
-	// drawn and the game's cursor (drawn before ImGui) vanished under the editor window (Nexus report, 2026-12-02)
-	ImGui::GetStyle().MouseCursorScale = g_scale < 1.0f ? 1.0f : g_scale;
+	g_baseScale = height / 1440.0f;
+	if (g_baseScale < 0.5f) g_baseScale = 0.5f;
+	if (g_baseScale > 3.0f) g_baseScale = 3.0f;
+	g_uiMul = ReadUiMul();
+	BuildFontAndStyle();
 	ImGui_ImplDX9_Init(dev);
 	HookResetVtable(dev);
 	QueryPerformanceFrequency(&g_freq);
 	QueryPerformanceCounter(&g_last);
 	g_imgui = true;
-	Log("ImGui %s ready, scale %.2f", IMGUI_VERSION, g_scale);
+	Log("ImGui %s ready, scale %.2f (x%.2f), window settings in %s", IMGUI_VERSION, g_scale, g_uiMul, g_imguiIni.c_str());
 }
 
 // ---------------------------------------------------------------- help texts
@@ -3386,6 +3479,54 @@ static void DrawSettings()
 	Label("Editor key", "ReloadKey");
 	ImGui::TextUnformatted(KeyName(reload).c_str());
 	ImGui::TextDisabled("Key = apply skin.ini to the HUD again, Shift + key = this editor. Change it in FORESKIN.ini (needs a restart).");
+
+	Section("Editor window");
+	{
+		Label("Size", "");
+		static float mul = -1;
+		if (!ImGui::IsAnyItemActive() || mul < 0) mul = g_uiMul;
+		ImGui::SetNextItemWidth(160.0f * g_scale);
+		ImGui::SliderFloat("##uiscale", &mul, 0.5f, 2.5f, "x %.2f");
+		if (ImGui::IsItemHovered()) g_help = "How big the editor's text and controls are, on top of the size picked for your screen height. Applied when you let go of the slider.";
+		if (ImGui::IsItemDeactivatedAfterEdit())
+		{
+			mul = floorf(mul * 20.0f + 0.5f) / 20.0f;
+			if (mul != g_uiMul)
+			{
+				g_uiMul = mul;
+				g_rescale = true;
+				char buf[16];
+				snprintf(buf, sizeof(buf), "%.2f", mul);
+				SetHsfIni("EditorScale", buf);
+			}
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("1x") && g_uiMul != 1.0f)
+		{
+			g_uiMul = 1.0f;
+			g_rescale = true;
+			SetHsfIni("EditorScale", "1");
+		}
+		if (ImGui::IsItemHovered()) g_help = "Back to the normal size.";
+		ImGui::SameLine();
+		if (ImGui::Button("Reset place")) g_resetWin = true;
+		if (ImGui::IsItemHovered()) g_help = "Put this window back to the top left corner at its first size (its place and size are kept in FORESKIN_editor.ini).";
+	}
+	{
+		if (g_groupBoxes < 0) g_groupBoxes = ReadIniValue(HsfIniPath(), "General", "GroupBoxes") == "0" ? 0 : 1;
+		bool on = g_groupBoxes != 0;
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		if (ImGui::Checkbox("Boxes around widgets that hold others", &on))
+		{
+			g_groupBoxes = on ? 1 : 0;
+			SetHsfIni("GroupBoxes", on ? "1" : "0");
+		}
+		if (ImGui::IsItemHovered()) g_help = "A widget with others inside it (Parent=) gets a box and a name tag on the HUD. Drag the tag to move it with everything inside; click the tag to select it.";
+	}
+	Section("Shortcuts");
+	ImGui::TextDisabled("Ctrl+Z undo   Ctrl+Y / Ctrl+Shift+Z redo   Ctrl+F find a widget");
+	ImGui::TextDisabled("Arrow keys move the selected widget 1 pixel, Shift + arrow 10");
+	ImGui::TextDisabled("(not while you type in a field)");
 }
 
 // ---------------------------------------------------------------- UI
@@ -3464,8 +3605,7 @@ static void PickSet(const std::string &section, const std::string &key, const st
 	if (g_skin.Get(section, key) == value) return;
 	if (!g_pickChanged)
 	{
-		g_undo.push_back(g_pickUndo);
-		if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+		PushUndo(g_pickUndo);
 		g_pickChanged = true;
 	}
 	g_skin.Set(section, key, value);
@@ -3929,8 +4069,7 @@ static void RemoveSection(const std::string &section)
 	for (const IniLine &l : g_skin.lines)
 		if (IniEquals(l.section, section)) any = true;
 	if (!any) return;
-	g_undo.push_back(g_skin.lines);
-	if (g_undo.size() > 100) g_undo.erase(g_undo.begin());
+	PushUndo(g_skin.lines);
 	std::vector<IniLine> keep;
 	for (const IniLine &l : g_skin.lines)
 		if (!IniEquals(l.section, section)) keep.push_back(l);
@@ -4655,12 +4794,17 @@ static void DrawPage(const WidgetInfo &w)
 	}
 }
 
+static bool g_focusFind = false;
+static ImVec2 g_edMin(0, 0), g_edMax(0, 0);	// the editor window on the screen (last frame)
+
 static void DrawEditor()
 {
 	const float s = g_scale;
 	g_help.clear();
-	ImGui::SetNextWindowPos(ImVec2(24 * s, 24 * s), ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowSize(ImVec2(820 * s, 600 * s), ImGuiCond_FirstUseEver);
+	ImGuiCond first = g_resetWin ? ImGuiCond_Always : ImGuiCond_FirstUseEver;
+	g_resetWin = false;
+	ImGui::SetNextWindowPos(ImVec2(24 * s, 24 * s), first);
+	ImGui::SetNextWindowSize(ImVec2(820 * s, 600 * s), first);
 	if (!ImGui::Begin("F.O.R.E.S.K.I.N. editor###HSFEditor", nullptr, ImGuiWindowFlags_NoCollapse))
 	{
 		ImGui::End();
@@ -4672,14 +4816,20 @@ static void DrawEditor()
 	ImGui::TextDisabled("skin %s  -  %u widgets", g_skinName.c_str(), (unsigned)g_widgets.size());
 	const ImGuiStyle &st = ImGui::GetStyle();
 	float bUndo = ImGui::CalcTextSize("Undo").x + st.FramePadding.x * 2;
+	float bRedo = ImGui::CalcTextSize("Redo").x + st.FramePadding.x * 2;
 	float bRevert = ImGui::CalcTextSize("Revert").x + st.FramePadding.x * 2;
 	float bReload = ImGui::CalcTextSize("Re-read").x + st.FramePadding.x * 2;
-	float right = bUndo + bRevert + bReload + st.ItemSpacing.x * 2;
+	float right = bUndo + bRedo + bRevert + bReload + st.ItemSpacing.x * 3;
 	ImGui::SameLine(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - right);
 	ImGui::BeginDisabled(g_undo.empty());
 	if (ImGui::Button("Undo")) Undo();
 	ImGui::EndDisabled();
-	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = "Take back the last change.";
+	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = "Take back the last change (Ctrl+Z).";
+	ImGui::SameLine();
+	ImGui::BeginDisabled(g_redo.empty());
+	if (ImGui::Button("Redo")) Redo();
+	ImGui::EndDisabled();
+	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = "Do again what Undo took back (Ctrl+Y or Ctrl+Shift+Z).";
 	ImGui::SameLine();
 	if (ImGui::Button("Revert")) Revert();
 	if (ImGui::IsItemHovered()) g_help = "Put the whole skin back to how it was when the editor opened.";
@@ -4745,24 +4895,35 @@ static void DrawEditor()
 	}
 	ImGui::Spacing();
 	ImGui::TextDisabled("Widgets");
+	// find: a widget whose name has the text (any case) shows, with the widgets it is inside
+	if (g_focusFind)
+	{
+		ImGui::SetKeyboardFocusHere();
+		g_focusFind = false;
+	}
 	ImGui::SetNextItemWidth(-1);
-	ImGui::InputTextWithHint("##find", "find a widget", g_find, sizeof(g_find));
-	if (ImGui::IsItemHovered()) g_help = "Type part of a name: only the widgets that match are listed.";
+	ImGui::InputTextWithHint("##find", "find (Ctrl+F)", g_find, sizeof(g_find));
+	if (ImGui::IsItemHovered()) g_help = "Type part of a name: only the widgets that match are listed, with the widgets they are inside.";
 	ImGui::Separator();
-	std::string find = g_find;
-	for (auto &c : find) c = (char)tolower((unsigned char)c);
+	std::string find = Lower(TrimStr(g_find));
+	std::vector<char> shown(g_widgets.size(), find.empty() ? 1 : 0), hit(g_widgets.size(), 0);
+	if (!find.empty())
+		for (int i = 0; i < (int)g_widgets.size(); i++)
+		{
+			if (Lower(g_widgets[i].name).find(find) == std::string::npos) continue;
+			hit[i] = 1;
+			for (int x = i, L = 0; x >= 0 && x < (int)g_widgets.size() && L < 32; L++, x = g_widgets[x].parentIndex) shown[x] = 1;
+		}
 	int files = 1 + (int)g_addonNames.size();
 	for (int f = 0; f < files; f++)
 	{
 		// one folding group per file: the skin, then each addon (saved in its own addon.ini)
 		int count = 0, match = 0;
-		for (auto &w : g_widgets)
-			if (w.file == f && !w.type.empty())
+		for (int i = 0; i < (int)g_widgets.size(); i++)
+			if (g_widgets[i].file == f && !g_widgets[i].type.empty())
 			{
 				count++;
-				std::string n = w.name;
-				for (auto &c : n) c = (char)tolower((unsigned char)c);
-				if (find.empty() || n.find(find) != std::string::npos) match++;
+				if (find.empty() || hit[i]) match++;
 			}
 		if (count == 0) continue;
 		if (!find.empty() && match == 0) continue;
@@ -4776,15 +4937,9 @@ static void DrawEditor()
 		for (int i = 0; i < (int)g_widgets.size(); i++)
 		{
 			const WidgetInfo &w = g_widgets[i];
-			if (w.file != f || w.type.empty()) continue;
-			if (!find.empty())
-			{
-				std::string n = w.name;
-				for (auto &c : n) c = (char)tolower((unsigned char)c);
-				if (n.find(find) == std::string::npos) continue;
-			}
+			if (w.file != f || w.type.empty() || !shown[i]) continue;
 			ImGui::PushID(i);
-			int depth = find.empty() ? w.depth : 0;
+			int depth = w.depth;
 			if (depth > 0) ImGui::Indent(depth * 14.0f * s);
 			bool en = w.enabled;
 			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(1.0f * s, 1.0f * s));
@@ -4831,7 +4986,329 @@ static void DrawEditor()
 		ImGui::TextColored(kAmber, "%s", g_status.c_str());
 	else
 		ImGui::TextDisabled("Changes are saved and shown at once  -  drag widgets on the HUD too  -  F11 or Esc closes");
+	g_edMin = ImGui::GetWindowPos();
+	g_edMax = ImVec2(g_edMin.x + ImGui::GetWindowWidth(), g_edMin.y + ImGui::GetWindowHeight());
 	ImGui::End();
+}
+
+// ---------------------------------------------------------------- keyboard shortcuts
+// Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo, Ctrl+F the find field, arrow keys move the selected widget (Shift = 10).
+// Never while a text field (or any other control) is in use.
+static int g_grpDrag = -1;
+static void HandleShortcuts()
+{
+	ImGuiIO &io = ImGui::GetIO();
+	if (io.WantTextInput || ImGui::IsAnyItemActive() || g_grpDrag >= 0) return;
+	bool ctrl = io.KeyCtrl, shift = io.KeyShift;
+	if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z, true))
+	{
+		if (shift) Redo();
+		else Undo();
+		return;
+	}
+	if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Y, true))
+	{
+		Redo();
+		return;
+	}
+	if (ctrl && ImGui::IsKeyPressed(ImGuiKey_F, false))
+	{
+		g_focusFind = true;
+		return;
+	}
+	if (ctrl || io.KeyAlt || ImGui::IsMouseDown(0) || g_pickOpen) return;
+	if (g_sel < 0 || g_sel >= (int)g_widgets.size()) return;
+	double step = shift ? 10 : 1, dx = 0, dy = 0;
+	if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, true)) dx -= step;
+	if (ImGui::IsKeyPressed(ImGuiKey_RightArrow, true)) dx += step;
+	if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, true)) dy -= step;
+	if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, true)) dy += step;
+	if (dx != 0 || dy != 0) MoveWidget(g_sel, dx, dy, true);
+}
+
+// ---------------------------------------------------------------- group boxes (widgets that hold others)
+// Every widget with others inside it (Parent=) gets a box around all of them and a name tag at its top left. The
+// box is only drawn: clicks inside it still reach the HUD (EditTick picks the widget under the cursor). The tag is
+// a small ImGui window: click = select the parent, drag = move the parent (X / Y in its file) with everything inside,
+// snapping like a HUD drag (screen and other widgets' edges / centres, else the grid; Ctrl = free). While it is
+// dragged the new X / Y are pushed live from a copy of the lines; on release the move is one undo step and saved.
+struct TileRect
+{
+	float x = 0, y = 0, w = 0, h = 0;	// HUD units (960 = screen height)
+	bool ok = false;
+};
+static std::vector<TileRect> g_tileBox;	// per widget, as on the HUD now
+static std::vector<TileRect> g_grpBox;	// per widget: its own box and everything inside it (only for parents)
+static unsigned g_grpFrame = 0;
+static std::vector<IniLine> g_grpBase;	// the lines when the tag drag started
+static TileRect g_grpStart;
+static double g_grpFx = 0, g_grpFy = 0;		// the move so far, in the parent's file pixels (after snap / grid)
+static double g_grpPushedX = 0, g_grpPushedY = 0;
+static bool g_grpLive = false;
+static double g_grpSnap = 0, g_grpGrid = 0;
+static float g_grpGuideX = -1, g_grpGuideY = -1;	// snap lines (HUD units), -1 = none
+
+static TileRect TileBox(int i)
+{
+	TileRect r;
+	std::string p = TilePath(g_widgets[i].name);
+	double x = ReadUi(p + "/x", -999);
+	if (x <= -900 || ReadUi(p + "/visible", 0) <= 0) return r;
+	double y = ReadUi(p + "/y", 0), w = ReadUi(p + "/width", 0), h = ReadUi(p + "/height", 0);
+	if (w < 0.01)
+	{
+		if (!IniEquals(g_widgets[i].type, "Text")) return r;	// a box with no size of its own: only what is inside counts
+		// a text: its size is on T, x is its left / centre / right end by _j (as EditTick.gek reads it)
+		w = ReadUi(p + "/T/width", 0);
+		h = ReadUi(p + "/T/height", 0);
+		double j = ReadUi(p + "/_j", 0);
+		if (w < 16) w = 16;
+		if (h < 10) h = 10;
+		if (j == 4) x -= w;
+		else if (j == 2) x -= w / 2;
+	}
+	if (w < 1 || h < 1) return r;
+	r.x = (float)x;
+	r.y = (float)y;
+	r.w = (float)w;
+	r.h = (float)h;
+	r.ok = true;
+	return r;
+}
+
+static void Unite(TileRect &a, const TileRect &b)
+{
+	if (!b.ok) return;
+	if (!a.ok)
+	{
+		a = b;
+		return;
+	}
+	float l = std::min(a.x, b.x), t = std::min(a.y, b.y), r = std::max(a.x + a.w, b.x + b.w), btm = std::max(a.y + a.h, b.y + b.h);
+	a.x = l;
+	a.y = t;
+	a.w = r - l;
+	a.h = btm - t;
+}
+
+static bool IsInside(int j, int i)	// j is i or inside i
+{
+	for (int x = j, L = 0; x >= 0 && x < (int)g_widgets.size() && L < 32; L++, x = g_widgets[x].parentIndex)
+		if (x == i) return true;
+	return false;
+}
+
+static void ReadGroupBoxes()
+{
+	size_t n = g_widgets.size();
+	g_tileBox.assign(n, TileRect());
+	g_grpBox.assign(n, TileRect());
+	for (size_t i = 0; i < n; i++) g_tileBox[i] = TileBox((int)i);
+	for (size_t j = 0; j < n; j++)
+	{
+		if (!g_tileBox[j].ok) continue;
+		for (int x = (int)j, L = 0; x >= 0 && x < (int)n && L < 32; L++, x = g_widgets[x].parentIndex) Unite(g_grpBox[x], g_tileBox[j]);
+	}
+}
+
+// The move in the parent's file pixels for a drag of (hx, hy) HUD units: snapped to the screen / other widgets,
+// else (plain-number X / Y) to the grid.
+static void GroupMove(int i, double hx, double hy, bool free, float W, float H)
+{
+	double sc = ScaleOf(g_widgets[i].name);
+	if (sc <= 0) sc = 1;
+	g_grpGuideX = g_grpGuideY = -1;
+	bool snapX = false, snapY = false;
+	if (!free && g_grpSnap > 0 && H > 0)
+	{
+		double lim = g_grpSnap * 960.0 / H, bx = lim, by = lim;	// Snap is in screen pixels
+		double sw = W * 960.0 / H;
+		const TileRect &s = g_grpStart;
+		double ex[3] = {s.x + hx, s.x + hx + s.w / 2, s.x + hx + s.w}, ey[3] = {s.y + hy, s.y + hy + s.h / 2, s.y + hy + s.h};
+		double ddx = 0, ddy = 0;
+		auto tryX = [&](double c) {
+			for (double e : ex)
+				if (fabs(c - e) < bx) { bx = fabs(c - e); ddx = c - e; g_grpGuideX = (float)c; snapX = true; }
+		};
+		auto tryY = [&](double c) {
+			for (double e : ey)
+				if (fabs(c - e) < by) { by = fabs(c - e); ddy = c - e; g_grpGuideY = (float)c; snapY = true; }
+		};
+		tryX(0); tryX(sw / 2); tryX(sw);
+		tryY(0); tryY(480); tryY(960);
+		for (int j = 0; j < (int)g_tileBox.size(); j++)
+		{
+			const TileRect &o = g_tileBox[j];
+			if (!o.ok || IsInside(j, i)) continue;
+			tryX(o.x); tryX(o.x + o.w / 2); tryX(o.x + o.w);
+			tryY(o.y); tryY(o.y + o.h / 2); tryY(o.y + o.h);
+		}
+		hx += ddx;
+		hy += ddy;
+	}
+	g_grpFx = hx / sc;
+	g_grpFy = hy / sc;
+	if (!free && g_grpGrid > 0 && !(g_prmType > 0 && IsTypedWidget(g_widgets[i].name)))
+	{
+		std::string xs, ys;
+		for (const IniLine &l : g_grpBase)
+			if (l.kind == IniLine::kKey && IniEquals(l.section, g_widgets[i].name))
+			{
+				if (IniEquals(l.key, "X") && xs.empty()) xs = l.value;
+				if (IniEquals(l.key, "Y") && ys.empty()) ys = l.value;
+			}
+		if (xs.empty()) xs = "0";
+		if (ys.empty()) ys = "0";
+		if (!snapX && IsPlainNumber(xs) && g_grpFx != 0)
+		{
+			double x0 = atof(xs.c_str());
+			g_grpFx = floor((x0 + g_grpFx) / g_grpGrid + 0.5) * g_grpGrid - x0;
+		}
+		if (!snapY && IsPlainNumber(ys) && g_grpFy != 0)
+		{
+			double y0 = atof(ys.c_str());
+			g_grpFy = floor((y0 + g_grpFy) / g_grpGrid + 0.5) * g_grpGrid - y0;
+		}
+	}
+}
+
+static void EndGroupDrag(bool keep)
+{
+	int i = g_grpDrag;
+	g_grpDrag = -1;
+	g_grpGuideX = g_grpGuideY = -1;
+	if (i < 0 || i >= (int)g_widgets.size()) return;
+	g_skin.lines = g_grpBase;
+	double fx = floor(g_grpFx * 100.0 + 0.5) / 100.0, fy = floor(g_grpFy * 100.0 + 0.5) / 100.0;
+	if (keep && (fx != 0 || fy != 0))
+	{
+		if (!MoveWidget(i, fx, fy)) g_applyWidgets.insert(i);
+	}
+	else
+	{
+		if (g_grpLive) g_applyWidgets.insert(i);	// back to where it was
+		if (keep) g_sel = i;
+	}
+	g_grpLive = false;
+}
+
+static void DrawGroupBoxes(float W, float H)
+{
+	if (g_groupBoxes < 0) g_groupBoxes = ReadIniValue(HsfIniPath(), "General", "GroupBoxes") == "0" ? 0 : 1;
+	if (!g_groupBoxes || g_widgets.empty() || !g_skinError.empty())
+	{
+		if (g_grpDrag >= 0) EndGroupDrag(false);
+		return;
+	}
+	if (g_grpDrag < 0 && ((g_grpFrame++ % 4) == 0 || g_grpBox.size() != g_widgets.size())) ReadGroupBoxes();
+	if (g_grpBox.size() != g_widgets.size()) return;
+	float k = H / 960.0f, s = g_scale;
+	ImDrawList *bl = ImGui::GetBackgroundDrawList();
+	ImGuiIO &io = ImGui::GetIO();
+	std::vector<ImVec4> tags;	// tag rects placed so far (screen pixels)
+	bool dragSeen = false;
+	for (int i = 0; i < (int)g_widgets.size(); i++)
+	{
+		bool kids = false;
+		for (int j = 0; j < (int)g_widgets.size() && !kids; j++)	// any order: the list follows the HUD slots
+			if (g_widgets[j].parentIndex == i) kids = true;
+		if (!kids || !g_widgets[i].enabled) continue;
+		bool dragging = g_grpDrag == i;
+		TileRect r = dragging ? g_grpStart : g_grpBox[i];
+		if (!r.ok) continue;
+		double sc = ScaleOf(g_widgets[i].name);
+		if (sc <= 0) sc = 1;
+		float ox = dragging ? (float)(g_grpFx * sc) : 0, oy = dragging ? (float)(g_grpFy * sc) : 0;
+		ImVec2 a((r.x + ox) * k, (r.y + oy) * k), b((r.x + ox + r.w) * k, (r.y + oy + r.h) * k);
+		bool sel = g_sel >= 0 && IsInside(g_sel, i);
+		ImU32 col = dragging || g_sel == i ? IM_COL32(220, 165, 64, 230) : sel ? IM_COL32(220, 165, 64, 140) : IM_COL32(150, 200, 255, 110);
+		bl->AddRect(a, b, col, 2.0f * s, 0, (g_sel == i || dragging ? 2.0f : 1.0f) * s);
+
+		std::string label = g_widgets[i].name;
+		ImVec2 ts = ImGui::CalcTextSize(label.c_str());
+		float pw = 5 * s, ph = 1 * s, tw = ts.x + pw * 2, th = ts.y + ph * 2;
+		ImVec2 t(a.x, a.y - th);
+		if (t.y < 0) t.y = a.y;
+		for (bool moved = true; moved;)
+		{
+			moved = false;
+			for (auto &o : tags)
+				if (t.x < o.z && t.x + tw > o.x && t.y < o.w && t.y + th > o.y)
+				{
+					t.x = o.z + 3 * s;
+					moved = true;
+				}
+		}
+		tags.push_back(ImVec4(t.x, t.y, t.x + tw, t.y + th));
+		ImU32 fill = dragging || g_sel == i ? IM_COL32(220, 165, 64, 235) : IM_COL32(40, 60, 80, 215);
+		ImU32 txt = dragging || g_sel == i ? IM_COL32(20, 20, 20, 255) : IM_COL32(200, 225, 255, 255);
+		bl->AddRectFilled(t, ImVec2(t.x + tw, t.y + th), fill, 3.0f * s);
+		bl->AddText(ImVec2(t.x + pw, t.y + ph), txt, label.c_str());
+
+		// the tag takes the mouse, unless the editor window lies over it (that window would be under the tag's)
+		bool underEditor = t.x < g_edMax.x && t.x + tw > g_edMin.x && t.y < g_edMax.y && t.y + th > g_edMin.y;
+		if (underEditor && !dragging) continue;
+		ImGui::SetNextWindowPos(t, ImGuiCond_Always);
+		ImGui::SetNextWindowSize(ImVec2(tw, th), ImGuiCond_Always);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(4, 4));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+		ImGuiWindowFlags fl = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+			ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus;
+		if (ImGui::Begin(("##HSFGrp" + std::to_string(i)).c_str(), nullptr, fl))
+		{
+			ImGui::InvisibleButton("##tag", ImVec2(tw, th));
+			if (ImGui::IsItemActivated() && g_grpDrag < 0)
+			{
+				g_grpDrag = i;
+				g_grpBase = g_skin.lines;
+				g_grpStart = g_grpBox[i];
+				g_grpFx = g_grpFy = g_grpPushedX = g_grpPushedY = 0;
+				g_grpLive = false;
+				g_grpSnap = atof(ReadIniValue(HsfIniPath(), "General", "Snap").c_str());
+				g_grpGrid = atof(ReadIniValue(HsfIniPath(), "General", "Grid").c_str());
+				g_mergeSel = -1;
+			}
+			if (ImGui::IsItemActive() && g_grpDrag == i)
+			{
+				dragSeen = true;
+				ImVec2 d = ImGui::GetMouseDragDelta(0, 0.0f);
+				GroupMove(i, d.x / k, d.y / k, io.KeyCtrl, W, H);
+				// push the new place live (every other frame at most), from the lines as they were
+				if ((g_grpFx != g_grpPushedX || g_grpFy != g_grpPushedY) && (g_frames & 1) == 0)
+				{
+					g_skin.lines = g_grpBase;
+					std::string what;
+					if (SetMoveKeys(i, g_grpFx, g_grpFy, what)) g_grpLive = true;
+					else g_skin.lines = g_grpBase;
+					g_applyWidgets.insert(i);
+					g_grpPushedX = g_grpFx;
+					g_grpPushedY = g_grpFy;
+				}
+			}
+			if (ImGui::IsItemDeactivated() && g_grpDrag == i)
+			{
+				dragSeen = true;
+				EndGroupDrag(true);
+			}
+			if (ImGui::IsItemHovered() && g_grpDrag < 0)
+			{
+				std::string x = g_skin.Get(g_widgets[i].name, "X"), y = g_skin.Get(g_widgets[i].name, "Y");
+				ImGui::SetTooltip("[%s]  X %s, Y %s\nDrag to move it with everything inside (Ctrl = no snapping).\nClick to select it.",
+					g_widgets[i].name.c_str(), x.empty() ? "0" : x.c_str(), y.empty() ? "0" : y.c_str());
+			}
+		}
+		ImGui::End();
+		ImGui::PopStyleVar(3);
+	}
+	if (!dragSeen && g_grpDrag >= 0) EndGroupDrag(false);	// the widget went away mid-drag
+	if (g_grpDrag >= 0)
+	{
+		ImDrawList *dl = ImGui::GetForegroundDrawList();
+		ImU32 gc = IM_COL32(120, 210, 255, 200);
+		if (g_grpGuideX >= 0) dl->AddLine(ImVec2(g_grpGuideX * k, 0), ImVec2(g_grpGuideX * k, H), gc, 1.5f * s);
+		if (g_grpGuideY >= 0) dl->AddLine(ImVec2(0, g_grpGuideY * k), ImVec2(W, g_grpGuideY * k), gc, 1.5f * s);
+	}
 }
 
 static void OnPresent(int loadingScreen)
@@ -4884,10 +5361,20 @@ static void OnPresent(int loadingScreen)
 	io.AddMouseButtonEvent(1, rmb);
 	PollKeyboard(io);
 
+	if (g_rescale)
+	{
+		// EditorScale changed on the Settings page: new font atlas (the DX9 texture is made again by NewFrame)
+		g_rescale = false;
+		BuildFontAndStyle();
+		ImGui_ImplDX9_InvalidateDeviceObjects();
+		Log("editor size x%.2f -> scale %.2f", g_uiMul, g_scale);
+	}
 	ImGui_ImplDX9_NewFrame();
 	g_devObjs = true;
 	ImGui::NewFrame();
+	HandleShortcuts();
 	DrawEditor();
+	DrawGroupBoxes((float)desc.Width, (float)desc.Height);
 	if (g_editing && g_showAll) DrawPromptBox((float)desc.Width, (float)desc.Height);
 	if (g_editing && (g_showAll || g_sel == -6)) DrawForeignBoxes((float)desc.Width, (float)desc.Height, g_sel == -6);
 	{
