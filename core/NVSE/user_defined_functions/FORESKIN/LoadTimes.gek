@@ -17,6 +17,7 @@ Float fHSFEn
 Float fHSFEh
 Float fHSFFt
 Float fHSFFn
+Float fHSFCn
 
 ; Two FORESKIN.log lines after the first build of a game session: what the widget scripts of each type cost in all
 ; (skin and addons, ms / how many), and inside them the formula parser (Expr.gek: ms, calls, answers from its cache)
@@ -44,6 +45,7 @@ Begin Function {}
 	Let fHSFEh := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_eh"
 	Let fHSFFt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft"
 	Let fHSFFn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fn"
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times inside them: formulas (Expr.gek) %.0f ms in %g calls, %g from the cache - colours.txt %.0f ms for %g lines" fHSFEt fHSFEn fHSFEh fHSFFt fHSFFn
+	Let fHSFCn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_cn"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times inside them: formulas (Expr.gek) %.0f ms in %g calls, %g from the cache (%g of 600 cache slots used) - colours.txt %.0f ms for %g lines" fHSFEt fHSFEn fHSFEh fHSFCn fHSFFt fHSFFn
 
 End

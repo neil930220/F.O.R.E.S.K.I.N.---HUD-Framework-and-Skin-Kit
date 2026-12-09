@@ -1,0 +1,58 @@
+String_Var sHSFKey
+String_Var sHSFVal
+String_Var sHSFIdx
+String_Var sHSFNeed
+Int iHSFSlot
+Int iHSFPart
+Int iHSFLen
+Int iHSFTmp
+Int iHSFOk
+
+; Stores sHSFVal under sHSFKey in the load cache (see XcGet.gek). Nothing happens when the cache is off, the text
+; is empty or long, the key has ^ ` or ~ in it, the 600 slots are used, or the index part is full (15000
+; characters) - XcGet then finds nothing and the caller works the text out as before.
+Begin Function { sHSFKey, sHSFVal }
+
+	Let iHSFOk := 0
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ce") == 1
+		Let iHSFOk := 1
+	EndIf
+	If iHSFOk == 1
+		Let iHSFLen := Sv_Length sHSFVal
+		If iHSFLen < 1 || iHSFLen > 8000
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+	If iHSFOk == 1
+		If Eval (Sv_Find "^" sHSFKey) >= 0
+			Let iHSFOk := 0
+		ElseIf Eval (Sv_Find "`" sHSFKey) >= 0
+			Let iHSFOk := 0
+		ElseIf Eval (Sv_Find "~" sHSFKey) >= 0
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+	If iHSFOk == 1
+		Let iHSFSlot := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_cn"
+		If iHSFSlot >= 600
+			Let iHSFOk := 0
+		EndIf
+	EndIf
+	If iHSFOk == 1
+		Let iHSFPart := iHSFSlot / 150
+		Let iHSFPart := Floor iHSFPart
+		Let sHSFIdx := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ci" + $iHSFPart)
+		Let sHSFNeed := "^" + sHSFKey + "`"
+		Let iHSFLen := (Sv_Length sHSFIdx) + (Sv_Length sHSFNeed)
+		If iHSFLen < 15000
+			SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_c" + $iHSFSlot) (sHSFVal)
+			Let iHSFTmp := iHSFSlot + 1000
+			Let sHSFIdx := sHSFIdx + sHSFNeed + $iHSFTmp
+			SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ci" + $iHSFPart) (sHSFIdx)
+			Let iHSFSlot += 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_cn" iHSFSlot
+		EndIf
+	EndIf
+	Sv_Destruct sHSFIdx, sHSFNeed
+
+End

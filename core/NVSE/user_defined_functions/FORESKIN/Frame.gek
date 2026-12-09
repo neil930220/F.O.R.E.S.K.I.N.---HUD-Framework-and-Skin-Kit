@@ -5,6 +5,8 @@ Float fHSFW
 Float fHSFH
 Ref rHSFTopFn
 Ref rHSFVisFn
+Ref rHSFXcFn
+String_Var sHSFXk
 String_Var sHSFText
 String_Var sHSFNum
 String_Var sHSFXPart
@@ -312,7 +314,20 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			If iHSFLen < 1
 				Let iHSFHop := 9
 			Else
-				Let sHSFPiece := Call rHSFVisFn sHSFFile sHSFAnc iHSFHop
+				; an ancestor's piece at this level is the same for each of its children: the load cache (XcGet.gek)
+				Let sHSFPiece := ""
+				Let sHSFXk := "V@" + sHSFFile + "@" + sHSFAnc + "@" + $iHSFHop
+				rHSFXcFn = CompileScript "FORESKIN\XcGet.gek"
+				If Eval IsFormValid rHSFXcFn
+					Let sHSFPiece := Call rHSFXcFn sHSFXk
+				EndIf
+				If Eval (Sv_Length sHSFPiece) < 1
+					Let sHSFPiece := Call rHSFVisFn sHSFFile sHSFAnc iHSFHop
+					rHSFXcFn = CompileScript "FORESKIN\XcPut.gek"
+					If Eval IsFormValid rHSFXcFn
+						Call rHSFXcFn sHSFXk sHSFPiece
+					EndIf
+				EndIf
 				Let iHSFCut := Sv_Find "#" sHSFPiece
 				Let sHSFTraits += sHSFPiece[0:(iHSFCut - 1)]
 				If iHSFUseCh == 0
@@ -563,7 +578,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	EndIf
 
 	SetFunctionValue sHSFOut
-	Sv_Destruct sHSFText, sHSFNum, sHSFXPart, sHSFYPart, sHSFOut, sHSFParent, sHSFPPath
+	Sv_Destruct sHSFText, sHSFNum, sHSFXPart, sHSFYPart, sHSFOut, sHSFParent, sHSFPPath, sHSFXk
 	Sv_Destruct sHSFAnc, sHSFPiece, sHSFTraits, sHSFVc, sHSFVa, sHSFEn, sHSFFx, sHSFVv, sHSFTwV
 
 End

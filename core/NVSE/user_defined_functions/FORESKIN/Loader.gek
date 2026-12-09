@@ -97,13 +97,11 @@ Begin Function {}
 	sHSFType += Sv_Construct "<_bon>0</_bon><_bs>0</_bs><_bt>0</_bt><_bf>0</_bf><_bfa>0</_bfa><_bsum>0</_bsum><_bnop>0</_bnop>"
 	sHSFType += Sv_Construct "<_mk>.</_mk><_mu>0</_mu><_mq>0</_mq><_qo>0</_qo><_ql>0</_ql><_f0>.</_f0><_f1>.</_f1><_f2>.</_f2><_f3>.</_f3><_f4>.</_f4><_f5>.</_f5><_f6>.</_f6><_f7>.</_f7></rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
-	; load timings of the first build (LoadTimes.gek logs them): _w<Widget> ms and _k<Widget> count per widget type
-	; (Loader.gek, Addon.gek), _et / _en / _eh Expr.gek ms / calls / cache hits, _ft / _fn colours.txt lines (ColReg)
-	sHSFType = Sv_Construct "<rect name=%qHSFXc%q><visible>0</visible><_et>0</_et><_en>0</_en><_eh>0</_eh><_ft>0</_ft><_fn>0</_fn>"
-	sHSFType += Sv_Construct "<_wBar>0</_wBar><_kBar>0</_kBar><_wPips>0</_wPips><_kPips>0</_kPips><_wRect>0</_wRect><_kRect>0</_kRect><_wText>0</_wText><_kText>0</_kText>"
-	sHSFType += Sv_Construct "<_wIcon>0</_wIcon><_kIcon>0</_kIcon><_wBrackets>0</_wBrackets><_kBrackets>0</_kBrackets><_wCompassStrip>0</_wCompassStrip><_kCompassStrip>0</_kCompassStrip>"
-	sHSFType += Sv_Construct "</rect>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	; HSFXc: the load timings and the load cache of this first build (LoadXc.gek)
+	rHSFTickFn = CompileScript "FORESKIN\LoadXc.gek"
+	If Eval IsFormValid rHSFTickFn
+		Call rHSFTickFn 1
+	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
 	; the "VUI" font: Vanilla UI Plus's HUD font number when it is installed, else game font 3 (the trait is 0 then).
 	; HSFVui/_vf holds it, so the editor can switch a text to "VUI" while the game runs
@@ -509,9 +507,9 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
 		; where that time went (first build only, three lines - LoadTimes.gek)
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times (ms): skin widgets %.0f, state layouts %.0f, addons %.0f, ticks %.0f, StockStyle %.0f, Gen %.0f, Foreign %.0f" fHSFPw fHSFPs fHSFPa fHSFPk fHSFPy fHSFPg fHSFPf
-		rHSFTickFn = CompileScript "FORESKIN\LoadTimes.gek"
+		rHSFTickFn = CompileScript "FORESKIN\LoadXc.gek"
 		If Eval IsFormValid rHSFTickFn
-			Call rHSFTickFn
+			Call rHSFTickFn 0
 		EndIf
 	ElseIf fHSFT1 > 2
 		; (a later load, skin kept: Debug Bench=1 logs what Loader cost in all)

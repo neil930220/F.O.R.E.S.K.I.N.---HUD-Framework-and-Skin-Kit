@@ -26,10 +26,38 @@ Int iHSFKind
 Int iHSFI
 Int iHSFDone
 Float fHSFT0
+String_Var sHSFCk
+Ref rHSFXcFn
+Int iHSFCk
 
 Begin Function { sHSFExpr, fHSFUnit }
 
 	Let fHSFT0 := GetTimePlayed 0
+
+	; the load cache (XcGet.gek): the same formula at the same unit gives the same XML - CONDOM has many repeats,
+	; and every child of a widget asks for its parents' ShowWhen again
+	Let iHSFCk := 0
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ce") == 1
+		Let sHSFCk := Sv_Construct "%.6f@" fHSFUnit
+		Let sHSFCk += sHSFExpr
+		rHSFXcFn = CompileScript "FORESKIN\XcGet.gek"
+		If Eval IsFormValid rHSFXcFn
+			Let sHSFOut := Call rHSFXcFn sHSFCk
+			If Eval (Sv_Length sHSFOut) > 0
+				Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
+				Let fHSFT0 += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_et"
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_et" fHSFT0
+				Let fHSFT0 := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_en"
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_en" fHSFT0
+				Let fHSFT0 := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_eh"
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_eh" fHSFT0
+				SetFunctionValue sHSFOut
+				Sv_Destruct sHSFOut, sHSFCk
+				Return
+			EndIf
+			Let iHSFCk := 1
+		EndIf
+	EndIf
 	Let sHSFDigits := "0123456789."
 	Let sHSFAlpha := "abcdefghijklmnopqrstuvwxyz_"
 	Let sHSFAlnum := "abcdefghijklmnopqrstuvwxyz_0123456789"
@@ -340,6 +368,15 @@ Begin Function { sHSFExpr, fHSFUnit }
 		Let sHSFOut := aHSFStack[0]
 	EndIf
 
+	If iHSFCk == 1
+		If Eval (Sv_Length sHSFOut) > 0
+			rHSFXcFn = CompileScript "FORESKIN\XcPut.gek"
+			If Eval IsFormValid rHSFXcFn
+				Call rHSFXcFn sHSFCk sHSFOut
+			EndIf
+		EndIf
+	EndIf
+
 	; load times (LoadTimes.gek): ms and calls
 	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
 	Let fHSFT0 += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_et"
@@ -348,6 +385,6 @@ Begin Function { sHSFExpr, fHSFUnit }
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_en" fHSFT0
 
 	SetFunctionValue sHSFOut
-	Sv_Destruct sHSFCh, sHSFTok, sHSFA, sHSFB, sHSFOut, sHSFDigits, sHSFAlpha, sHSFAlnum
+	Sv_Destruct sHSFCh, sHSFTok, sHSFA, sHSFB, sHSFOut, sHSFDigits, sHSFAlpha, sHSFAlnum, sHSFCk
 
 End

@@ -1,0 +1,40 @@
+String_Var sHSFKey
+String_Var sHSFIdx
+String_Var sHSFNeed
+String_Var sHSFNum
+String_Var sHSFOut
+Int iHSFAt
+Int iHSFSlot
+Int iHSFLen
+Int iHSFPart
+
+; The load cache (Expr.gek formulas, Frame.gek ancestors' visibility pieces): the text stored under sHSFKey, or ""
+; when there is none or the cache is off. Only while Loader builds the HUD at the first load (HSFXc/_ce 1).
+; Index: HSFXc/_ci0 .. _ci3 (150 entries each) hold "^<key>`<slot + 1000>" per entry, the texts are in _c<slot>.
+; XcPut.gek never stores a key with ^ ` or ~ in it, so "^key`" only matches that very key (letter case aside -
+; Sv_Find does not look at it, and two formulas that differ only in letter case give the same tiles anyway).
+Begin Function { sHSFKey }
+
+	Let sHSFOut := ""
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ce") == 1
+		Let sHSFNeed := "^" + sHSFKey + "`"
+		Let iHSFLen := Sv_Length sHSFNeed
+		Let iHSFPart := 0
+		While iHSFPart < 4
+			Let sHSFIdx := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ci" + $iHSFPart)
+			Let iHSFAt := Sv_Find (sHSFNeed) sHSFIdx
+			If iHSFAt >= 0
+				Let iHSFAt += iHSFLen
+				Let sHSFNum := sHSFIdx[iHSFAt:(iHSFAt + 3)]
+				Let iHSFSlot := ToNumber sHSFNum
+				Let iHSFSlot -= 1000
+				Let sHSFOut := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_c" + $iHSFSlot)
+				Let iHSFPart := 4
+			EndIf
+			Let iHSFPart += 1
+		Loop
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFIdx, sHSFNeed, sHSFNum, sHSFOut
+
+End
