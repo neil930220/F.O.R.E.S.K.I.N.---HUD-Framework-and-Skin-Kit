@@ -1110,6 +1110,55 @@ static std::string Lower(std::string s)
 	return s;
 }
 
+// ---------------------------------------------------------------- what the HUD shows now (load-perf)
+// g_pushed: every key as the HUD has it - the skin it was built from (TakeBuiltSnapshot), then each push copies the
+// keys it applied (a widget's section, a colour key, the palette, the [Stock.*] / [Foreign.*] sections, or all of
+// g_skin after a full push). F11 compares skin.ini with it and pushes only what differs (CheckReread). Keys that
+// cannot change live stay as built here, so F11 finds them again - harmless: their widget is skipped again.
+static IniIndex g_pushed;
+static bool g_pushedOk = false;
+static std::string g_pushedSkin;
+
+static void PushedAll()
+{
+	g_pushed.Build(g_skin);
+	g_pushedOk = true;
+	g_pushedSkin = g_skinName;
+}
+
+// the keys of every section whose (lower-case) name passes `want`, copied from g_skin
+template <class F> static void PushedSections(F want)
+{
+	if (!g_pushedOk) return;
+	for (auto it = g_pushed.kv.begin(); it != g_pushed.kv.end();)
+	{
+		size_t cut = it->first.find('\x1f');
+		if (want(it->first.substr(0, cut))) it = g_pushed.kv.erase(it);
+		else ++it;
+	}
+	for (const IniLine &l : g_skin.lines)
+		if (l.kind == IniLine::kKey && want(Lower(l.section))) g_pushed.kv.emplace(IniIndex::Key(l.section, l.key), l.value);
+}
+
+static void PushedSection(const std::string &section)
+{
+	std::string low = Lower(section);
+	PushedSections([&](const std::string &s) { return s == low; });
+}
+
+static void PushedKey(const std::string &section, const std::string &key)
+{
+	if (!g_pushedOk) return;
+	std::string k = IniIndex::Key(section, key);
+	g_pushed.kv.erase(k);
+	for (const IniLine &l : g_skin.lines)
+		if (l.kind == IniLine::kKey && IniEquals(l.section, section) && IniEquals(l.key, key))
+		{
+			g_pushed.kv.emplace(k, l.value);
+			break;
+		}
+}
+
 static std::string TrimStr(const std::string &s)
 {
 	size_t a = 0, b = s.size();
@@ -1364,6 +1413,15 @@ static void PushQueuedColours(bool all)
 		}
 		if (!want || !UiExists(TilePath(e.w))) continue;
 		if (PushColour(b, e)) n++;
+	}
+	if (!all)
+	{
+		for (auto &wk : g_colKeys)
+		{
+			size_t bar = wk.find('|');
+			PushedKey(wk.substr(0, bar), wk.substr(bar + 1));
+		}
+		for (auto &pn : g_colPal) PushedKey("Palette", pn);
 	}
 	g_colKeys.clear();
 	g_colPal.clear();
@@ -1794,7 +1852,9 @@ static void ApplyLive(const std::set<int> &roots, bool all, const char *what)
 		PushFade(b, (int)i, nextFade);
 		PushLook(b, (int)i);
 		n++;
+		if (!all) PushedSection(g_widgets[i].name);
 	}
+	if (all) PushedAll();
 	// widgets the HUD was built with that are gone from skin.ini now: switch them (and what is inside them) off
 	if (all && g_builtTaken)
 	{
@@ -1834,6 +1894,7 @@ static void TakeBuiltSnapshot()
 	g_built = g_skin;
 	g_builtWidgets = g_widgets;
 	g_builtTaken = true;
+	PushedAll();	// the HUD was just built from this skin.ini
 	LoadColourRegistry();
 	ReadFontNames();
 	Log("built snapshot: skin %s, %u widgets", g_skinName.c_str(), (unsigned)g_widgets.size());
@@ -1875,6 +1936,61 @@ static double NowMs()
 static const char *g_timeWhat = nullptr;
 static double g_timeStart = 0;
 
+// F11 (load-perf): what differs between skin.ini (just read into g_skin) and what the HUD shows (g_pushed) is queued
+// for ProcessLive like an editor change - the same calls as SetKey. Returns "" when that was done, else why every
+// widget has to be pushed as before (no record yet, another skin, a widget added or removed, a key outside the
+// widget / Palette / Stock / Foreign sections).
+static std::string RereadQueue()
+{
+	if (!g_pushedOk) return "nothing pushed yet in this session";
+	if (!IniEquals(g_pushedSkin, g_skinName)) return "another skin";
+	IniIndex now;
+	now.Build(g_skin);
+	std::vector<std::pair<std::string, std::string>> diff;	// lower case section, key
+	auto add = [&](const std::string &k) {
+		size_t cut = k.find('\x1f');
+		diff.emplace_back(k.substr(0, cut), k.substr(cut + 1));
+	};
+	for (auto &kv : now.kv)	// changed or new keys
+	{
+		auto it = g_pushed.kv.find(kv.first);
+		if (it == g_pushed.kv.end() || it->second != kv.second) add(kv.first);
+	}
+	for (auto &kv : g_pushed.kv)	// keys that are gone
+		if (!now.kv.count(kv.first)) add(kv.first);
+	if (diff.empty())
+	{
+		Log("F11: skin.ini is as the HUD shows it - nothing to push");
+		return "";
+	}
+	std::set<std::string> widgets;
+	for (auto &d : diff)
+	{
+		const std::string &sec = d.first, &key = d.second;
+		bool was = !g_pushed.Get(sec, "Widget").empty(), is = !now.Get(sec, "Widget").empty();
+		if (was != is) return "[" + sec + "] " + (is ? "is a new widget" : "is no widget any more");
+		if (is)
+		{
+			QueueSection(sec);
+			QueueColour(sec, key);
+			QueueLayout(sec, key);
+			widgets.insert(sec);
+		}
+		else if (sec == "palette")
+			QueueColour(sec, key);
+		else if (IsStockSection(sec))
+			g_stockPush = true;
+		else if (IsForeignSection(sec))
+			g_foreignPush = true;
+		else if (sec == "skin" && (key == "name" || key == "author" || key == "version" || key == "api"))
+			continue;	// shown nowhere on the HUD
+		else
+			return "[" + sec + "] " + key + " changed";
+	}
+	Log("F11: %u changed key(s), %u widget(s) pushed", (unsigned)diff.size(), (unsigned)widgets.size());
+	return "";
+}
+
 static void CheckReread()
 {
 	if (!g_script) return;
@@ -1895,10 +2011,17 @@ static void CheckReread()
 		m.Run("message");
 		return;
 	}
-	RunLayouts({}, true);
-	ApplyLive({}, true, "F11 re-read");
-	g_stockPush = true;
-	g_foreignPush = true;
+	std::string full = RereadQueue();
+	if (!full.empty())
+	{
+		Log("F11: every widget pushed (%s)", full.c_str());
+		RunLayouts({}, true);
+		ApplyLive({}, true, "F11 re-read");
+		g_stockPush = true;
+		g_foreignPush = true;
+	}
+	else
+		ComputeRestart();
 	LiveBatch m;
 	if (g_restart.empty())
 		m.Msg("FORESKIN: skin.ini applied");
@@ -2161,6 +2284,7 @@ static void ProcessLive()
 		if (!sc) sc = Snippet("\tref rHSFS\n\trHSFS = CompileScript \"FORESKIN\\StockStyle.gek\"\n\tif eval IsFormValid rHSFS\n\t\tcall rHSFS\n\tendif\n");
 		if (sc) RunScript(sc);
 		g_stockPush = false;
+		PushedSections([](const std::string &s) { return IsStockSection(s); });
 		if (g_stkDragClear)
 		{
 			RunScript(g_br.scStkClear);
@@ -2184,6 +2308,7 @@ static void ProcessLive()
 		if (!sc) sc = Snippet("\tref rHSFFg\n\trHSFFg = CompileScript \"FORESKIN\\Foreign.gek\"\n\tif eval IsFormValid rHSFFg\n\t\tcall rHSFFg\n\tendif\n");
 		if (sc) RunScript(sc);
 		g_foreignPush = false;
+		PushedSections([](const std::string &s) { return IsForeignSection(s); });
 	}
 	if (g_restartDirty)
 	{
