@@ -22,7 +22,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.4.1-dev"
+#define HSF_EDITOR_VERSION "1.4.0"
 // widget slots the Loader declares (HSFEd/_w*, HSFReg/_h* _d* _g*, _HSF+Fade* in Channels.xml): keep in step with Loader.gek
 static const int kMaxWidgets = 256;
 
