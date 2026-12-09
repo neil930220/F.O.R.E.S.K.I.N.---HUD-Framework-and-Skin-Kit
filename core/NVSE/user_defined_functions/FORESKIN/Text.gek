@@ -56,6 +56,14 @@ Float fHSFRy
 Float fHSFRm
 Float fHSFRn
 String_Var sHSFRtx
+Float fHSFQ
+Float fHSFQk
+Float fHSFQf
+Float fHSFQc
+Float fHSFQx
+Float fHSFQi
+Float fHSFQr
+Ref rHSFQFn
 
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
@@ -67,9 +75,17 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	Let sHSFSegC := ""
 	Let sHSFChanA := ""
 	Let sHSFChanB := ""
+	; load timings (XcQ.gek): ms in each kind of call
+	Let fHSFQf := 0
+	Let fHSFQc := 0
+	Let fHSFQx := 0
+	Let fHSFQi := 0
+	Let fHSFQr := 0
+	Let fHSFQ := GetTimePlayed 0
 	rHSFColorFn = CompileScript "FORESKIN\Color.gek"
 	rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
 	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
+	Let fHSFQk := (GetTimePlayed 0) - fHSFQ
 
 	Let sHSFRest := GetINIString (sHSFName + ":Text") (sHSFFile)
 	Let iHSFLen := Sv_Length sHSFRest
@@ -251,7 +267,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
 		EndIf
+		Let fHSFQ := GetTimePlayed 0
 		Let aHSFCol := Call rHSFColorFn sHSFText sHSFFile "c"
+		Let fHSFQc += (GetTimePlayed 0) - fHSFQ
 		Let iHSFLen := Ar_Size aHSFCol
 		If iHSFLen != 5
 			Let iHSFOk := 0
@@ -268,7 +286,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	If iHSFOk == 1
 		Let iHSFLen := Sv_Length sHSFPlt
 		If iHSFLen > 0
+			Let fHSFQ := GetTimePlayed 0
 			Let aHSFPlt := Call rHSFColorFn sHSFPlt sHSFFile "p"
+			Let fHSFQc += (GetTimePlayed 0) - fHSFQ
 			Let iHSFLen := Ar_Size aHSFPlt
 			If iHSFLen == 5
 				Let iHSFPlt := 1
@@ -287,7 +307,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	Let sHSFPlt := GetINIString (sHSFName + ":Rule") (sHSFFile)
 	If iHSFOk == 1
 		If Eval (Sv_Length sHSFPlt) > 0
+			Let fHSFQ := GetTimePlayed 0
 			Let aHSFRul := Call rHSFColorFn sHSFPlt sHSFFile "r"
+			Let fHSFQc += (GetTimePlayed 0) - fHSFQ
 			Let fHSFRw := GetINIFloat (sHSFName + ":RuleWidth") (sHSFFile)
 			If Eval (Ar_Size aHSFRul) != 5
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Rule colour [%z] cannot be read - no rule" sHSFName sHSFPlt
@@ -315,7 +337,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let sHSFPlt := GetINIString (sHSFName + ":RuleTexture") (sHSFFile)
 				If Eval (Sv_Length sHSFPlt) > 0
 					rHSFRegFn = CompileScript "FORESKIN\Tex.gek"
+					Let fHSFQ := GetTimePlayed 0
 					Let sHSFRtx := Call rHSFRegFn sHSFPlt sHSFFile
+					Let fHSFQx += (GetTimePlayed 0) - fHSFQ
 					rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
 				EndIf
 				Let fHSFRw := fHSFRw * fHSFScale
@@ -328,7 +352,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
+		Let fHSFQ := GetTimePlayed 0
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale 0 0
+		Let fHSFQf += (GetTimePlayed 0) - fHSFQ
 		Let iHSFLen := Sv_Length sHSFXml
 		If iHSFLen < 1
 			Let iHSFOk := 0
@@ -455,7 +481,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add><max>0</max></width></image>" (0 - fHSFRn) (fHSFRf + fHSFRw - fHSFRg)
 		EndIf
 		sHSFXml += Sv_Construct "</rect>"
+		Let fHSFQ := GetTimePlayed 0
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 		EndIf
@@ -477,9 +505,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		If fHSFShadow > 0
 			SetUIString (sHSFPath + "/S/string") (sHSFSegA)
 		EndIf
+		Let fHSFQ := GetTimePlayed 0
 		Call rHSFRegFn sHSFName "T" 1 "c" "12" "Color" "all" "255,255,255"
+		Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 		If fHSFShadow > 0
+			Let fHSFQ := GetTimePlayed 0
 			Call rHSFRegFn sHSFName "S" 1 "c" "12" "Color" "all" "255,255,255"
+			Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 		EndIf
 		If iHSFHoles > 0
 			SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/_t" + $iHSFSlot) ("|" + sHSFName)
@@ -489,6 +521,10 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let iHSFMade := 1
 	EndIf
 
+	rHSFQFn = CompileScript "FORESKIN\XcQ.gek"
+	If Eval IsFormValid rHSFQFn
+		Call rHSFQFn fHSFQk fHSFQf fHSFQc 0 fHSFQx 0 fHSFQi fHSFQr
+	EndIf
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFRest, sHSFSegA, sHSFSegB, sHSFSegC, sHSFChanA
 	Sv_Destruct sHSFChanB, sHSFXml, sHSFPath, sHSFSrcA, sHSFSrcB, sHSFZoom

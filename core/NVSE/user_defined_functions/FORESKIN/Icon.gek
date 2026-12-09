@@ -34,14 +34,32 @@ Float fHSFA
 Float fHSFB
 Float fHSFDim
 Float fHSFSpan
+Float fHSFQ
+Float fHSFQk
+Float fHSFQf
+Float fHSFQl
+Float fHSFQx
+Float fHSFQo
+Float fHSFQi
+Float fHSFQr
+Ref rHSFQFn
 
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	Let iHSFOk := 1
 	Let iHSFMade := 0
+	; load timings (XcQ.gek): ms in each kind of call
+	Let fHSFQf := 0
+	Let fHSFQl := 0
+	Let fHSFQx := 0
+	Let fHSFQo := 0
+	Let fHSFQi := 0
+	Let fHSFQr := 0
+	Let fHSFQ := GetTimePlayed 0
 	rHSFFrameFn = CompileScript "FORESKIN\Frame.gek"
 	rHSFLayerFn = CompileScript "FORESKIN\Layer.gek"
 	rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
+	Let fHSFQk := (GetTimePlayed 0) - fHSFQ
 
 	Let sHSFText := GetINIString (sHSFName + ":Size") (sHSFFile)
 	Let iHSFLen := Sv_Length sHSFText
@@ -100,7 +118,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Else
 			; skin folder, lib: or game: (Tex.gek)
 			rHSFRegFn = CompileScript "FORESKIN\Tex.gek"
+			Let fHSFQ := GetTimePlayed 0
 			Let sHSFTex := Call rHSFRegFn sHSFText sHSFFile
+			Let fHSFQx += (GetTimePlayed 0) - fHSFQ
 			rHSFRegFn = CompileScript "FORESKIN\ColReg.gek"
 		EndIf
 	EndIf
@@ -210,7 +230,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
+		Let fHSFQ := GetTimePlayed 0
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
+		Let fHSFQf += (GetTimePlayed 0) - fHSFQ
 		Let iHSFLen := Sv_Length sHSFXml
 		If iHSFLen < 1
 			Let iHSFOk := 0
@@ -225,9 +247,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		If iHSFFrames > 1
 			; the colour is checked on a sample; the frames are injected one by one below (long colour forms x 9 frames)
+			Let fHSFQ := GetTimePlayed 0
 			Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "F0" "x" 0 0 fHSFW fHSFH 1 0
+			Let fHSFQl += (GetTimePlayed 0) - fHSFQ
 		Else
+			Let fHSFQ := GetTimePlayed 0
 			Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 0
+			Let fHSFQl += (GetTimePlayed 0) - fHSFQ
 		EndIf
 		Let iHSFLen := Sv_Length sHSFPiece
 		If iHSFLen < 1
@@ -248,7 +274,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			EndIf
 			If iHSFFrames > 1
 				Let sHSFXml := sHSFXml + "</rect>"
+				Let fHSFQ := GetTimePlayed 0
 				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+				Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 				EndIf
@@ -264,12 +292,16 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				While iHSFI < iHSFFrames
 					Let sHSFLay := Sv_Construct "%z%g%z" sHSFPre iHSFI sHSFPost
 					Let sHSFTex := Sv_Construct "F%g" iHSFI
+					Let fHSFQ := GetTimePlayed 0
 					Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile sHSFTex sHSFLay 0 0 fHSFW fHSFH 1 0
+					Let fHSFQl += (GetTimePlayed 0) - fHSFQ
 					Let iHSFLen := Sv_Length sHSFPiece
 					If iHSFLen > 9
 						Let sHSFPiece := sHSFPiece[0:(iHSFLen - 9)]
 						sHSFPiece += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq></visible></image>" sHSFFx iHSFLast iHSFI
+						Let fHSFQ := GetTimePlayed 0
 						InjectUIComponent (sHSFNm) "%z" sHSFPiece
+						Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 						If iHSFI == 0
 							If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 								WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  frame 0 of %g: %z" iHSFFrames sHSFPiece
@@ -287,14 +319,18 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					Let sHSFText := "255,255,255"
 				EndIf
 				If fHSFDim > 0
+					Let fHSFQ := GetTimePlayed 0
 					Let sHSFBase := Call rHSFLayerFn sHSFText sHSFFile "Base" sHSFTex 0 0 fHSFW fHSFH 1 0
+					Let fHSFQl += (GetTimePlayed 0) - fHSFQ
 					Let iHSFP := Sv_Find "</alpha>" sHSFBase
 					If iHSFP > 0
 						Let sHSFBase := sHSFBase[0:(iHSFP - 1)] + (Sv_Construct "<mul>%g</mul>" fHSFDim) + sHSFBase[iHSFP:-1]
 					EndIf
 					Let sHSFXml := sHSFXml + sHSFBase
 				EndIf
+				Let fHSFQ := GetTimePlayed 0
 				Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 1
+				Let fHSFQl += (GetTimePlayed 0) - fHSFQ
 				If iHSFDir == 2
 					Let fHSFSpan := (fHSFB - fHSFA) * fHSFW
 					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><clipwindow>1</clipwindow><depth>1</depth><x>0</x><y>0</y><height>%g</height><width>%z<mul>%g</mul><add>%g</add></width>" fHSFH sHSFFill fHSFSpan (fHSFA * fHSFW)
@@ -314,26 +350,38 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					EndIf
 				EndIf
 				Let sHSFXml := sHSFXml + sHSFPiece + "</rect></rect>"
+				Let fHSFQ := GetTimePlayed 0
 				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+				Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 				EndIf
 			Else
 				Let sHSFXml := sHSFXml + sHSFPiece + "</rect>"
+				Let fHSFQ := GetTimePlayed 0
 				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+				Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 				EndIf
 			EndIf
 			If iHSFFrames > 1
+				Let fHSFQ := GetTimePlayed 0
 				Call rHSFRegFn sHSFName "F#" iHSFFrames "c" "12" "Color" "all" "255,255,255"
+				Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 			ElseIf iHSFFill == 1
+				Let fHSFQ := GetTimePlayed 0
 				Call rHSFRegFn sHSFName "FC/Image" 1 "c" "12" "Color" "all" "255,255,255"
+				Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 				If fHSFDim > 0
+					Let fHSFQ := GetTimePlayed 0
 					Call rHSFRegFn sHSFName "Base" 1 "c" "12" "Color" "all" "255,255,255"
+					Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 				EndIf
 			Else
+				Let fHSFQ := GetTimePlayed 0
 				Call rHSFRegFn sHSFName "Image" 1 "c" "12" "Color" "all" "255,255,255"
+				Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 			EndIf
 			Let iHSFMade := 1
 		EndIf
@@ -341,7 +389,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	If iHSFMade == 1
 		rHSFRegFn = CompileScript "FORESKIN\Layout.gek"
+		Let fHSFQ := GetTimePlayed 0
 		Call rHSFRegFn sHSFFile sHSFName
+		Let fHSFQo += (GetTimePlayed 0) - fHSFQ
+	EndIf
+	rHSFQFn = CompileScript "FORESKIN\XcQ.gek"
+	If Eval IsFormValid rHSFQFn
+		Call rHSFQFn fHSFQk fHSFQf 0 fHSFQl fHSFQx fHSFQo fHSFQi fHSFQr
 	EndIf
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFTex, sHSFXml, sHSFPiece

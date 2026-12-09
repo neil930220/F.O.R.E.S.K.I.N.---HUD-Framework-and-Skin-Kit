@@ -18,6 +18,20 @@ Float fHSFEh
 Float fHSFFt
 Float fHSFFn
 Float fHSFCn
+Float fHSFQk
+Float fHSFQf
+Float fHSFQc
+Float fHSFQl
+Float fHSFQx
+Float fHSFQo
+Float fHSFQi
+Float fHSFQr
+Float fHSFQn
+Float fHSFQw
+Float fHSFQt
+Float fHSFQe
+Float fHSFQv
+Float fHSFQa
 
 ; Two FORESKIN.log lines after the first build of a game session: what the widget scripts of each type cost in all
 ; (skin and addons, ms / how many), and inside them the formula parser (Expr.gek: ms, calls, answers from its cache)
@@ -46,6 +60,27 @@ Begin Function {}
 	Let fHSFFt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft"
 	Let fHSFFn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fn"
 	Let fHSFCn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_cn"
+	; inside Text, Icon and Pips (XcQ.gek): each kind of call; the rest is INI reads, string building, their own formulas
+	Let fHSFQk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qk"
+	Let fHSFQf := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qf"
+	Let fHSFQc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qc"
+	Let fHSFQl := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ql"
+	Let fHSFQx := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qx"
+	Let fHSFQo := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qo"
+	Let fHSFQi := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qi"
+	Let fHSFQr := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qr"
+	Let fHSFQn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qn"
+	Let fHSFQw := fHSFW1 + fHSFW2 + fHSFW4
+	Let fHSFQt := fHSFQw - fHSFQk - fHSFQf - fHSFQc - fHSFQl - fHSFQx - fHSFQo - fHSFQi - fHSFQr
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times inside Text, Icon, Pips (%g widgets, %.0f ms): CompileScript %.0f, Frame %.0f, Color %.0f, Layer %.0f, Tex %.0f, Layout %.0f, InjectUIComponent %.0f, ColReg %.0f - rest (INI reads, strings, own formulas) %.0f" fHSFQn fHSFQw fHSFQk fHSFQf fHSFQc fHSFQl fHSFQx fHSFQo fHSFQi fHSFQr fHSFQt
+	; inside Frame.gek (every widget type)
+	Let fHSFQw := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zt"
+	Let fHSFQe := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ze"
+	Let fHSFQv := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zv"
+	Let fHSFQa := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_za"
+	Let fHSFQn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zn"
+	Let fHSFQt := fHSFQw - fHSFQe - fHSFQv - fHSFQa
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times inside Frame.gek (%g calls, all widget types, %.0f ms): X / Y / Value formulas %.0f, own ShowWhen (VisXml) %.0f, the parents' pieces %.0f - rest (INI reads, strings) %.0f" fHSFQn fHSFQw fHSFQe fHSFQv fHSFQa fHSFQt
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times inside them: formulas (Expr.gek) %.0f ms in %g calls, %g from the cache (%g of 600 cache slots used) - colours.txt %.0f ms for %g lines" fHSFEt fHSFEn fHSFEh fHSFCn fHSFFt fHSFFn
 
 End

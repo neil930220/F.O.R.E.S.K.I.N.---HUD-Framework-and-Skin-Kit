@@ -68,6 +68,11 @@ Array_Var aHSFTwY
 Int iHSFPr
 Int iHSFPrK
 Array_Var aHSFPrN
+Float fHSFQ
+Float fHSFQ0
+Float fHSFQe
+Float fHSFQv
+Float fHSFQa
 
 ; Frame of every widget. Everything the editor can change while the game runs is a trait on this tile
 ; (me() reads are live): _ax/_ay anchor, _px/_py pivot, _ux/_uy offset (when X / Y are plain numbers; on a
@@ -77,6 +82,11 @@ Array_Var aHSFPrN
 ; "visibility comes from HoldTick". Nothing here is ever destroyed and rebuilt during a game session.
 Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 
+	; load timings (LoadTimes.gek): ms in all, in ExprTop, own VisXml, the ancestors' pieces
+	Let fHSFQ0 := GetTimePlayed 0
+	Let fHSFQe := 0
+	Let fHSFQa := 0
+	Let fHSFQv := 0
 	Let sHSFOut := ""
 	Let iHSFOk := 1
 	Let fHSFInv := 1 / fHSFScale
@@ -110,7 +120,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			sHSFXPart = Sv_Construct "<add src=%qme()%q trait=%q_ux%q/>"
 		Else
 			Let fHSFUx := 0
+			Let fHSFQ := GetTimePlayed 0
 			Let sHSFPiece := Call rHSFTopFn sHSFText fHSFInv
+			Let fHSFQe += (GetTimePlayed 0) - fHSFQ
 			Let iHSFLen := Sv_Length sHSFPiece
 			If iHSFLen < 1
 				Let iHSFOk := 0
@@ -137,7 +149,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			sHSFYPart = Sv_Construct "<add src=%qme()%q trait=%q_uy%q/>"
 		Else
 			Let fHSFUy := 0
+			Let fHSFQ := GetTimePlayed 0
 			Let sHSFPiece := Call rHSFTopFn sHSFText fHSFInv
+			Let fHSFQe += (GetTimePlayed 0) - fHSFQ
 			Let iHSFLen := Sv_Length sHSFPiece
 			If iHSFLen < 1
 				Let iHSFOk := 0
@@ -280,7 +294,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		If fHSFHold > 0
 			Let iHSFScript := 1
 		EndIf
+		Let fHSFQ := GetTimePlayed 0
 		Let sHSFPiece := Call rHSFVisFn sHSFFile sHSFName 0
+		Let fHSFQv := (GetTimePlayed 0) - fHSFQ
 		Let iHSFCut := Sv_Find "#" sHSFPiece
 		Let sHSFTraits := sHSFPiece[0:(iHSFCut - 1)]
 		Let sHSFVc := sHSFPiece[(iHSFCut + 1):-1]
@@ -315,6 +331,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Let iHSFHop := 9
 			Else
 				; an ancestor's piece at this level is the same for each of its children: the load cache (XcGet.gek)
+				Let fHSFQ := GetTimePlayed 0
 				Let sHSFPiece := ""
 				Let sHSFXk := "V@" + sHSFFile + "@" + sHSFAnc + "@" + $iHSFHop
 				rHSFXcFn = CompileScript "FORESKIN\XcGet.gek"
@@ -328,6 +345,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 						Call rHSFXcFn sHSFXk sHSFPiece
 					EndIf
 				EndIf
+				Let fHSFQa += (GetTimePlayed 0) - fHSFQ
 				Let iHSFCut := Sv_Find "#" sHSFPiece
 				Let sHSFTraits += sHSFPiece[0:(iHSFCut - 1)]
 				If iHSFUseCh == 0
@@ -373,7 +391,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let sHSFNum := GetINIString (sHSFName + ":Value") (sHSFFile)
 		Let iHSFLen := Sv_Length sHSFNum
 		If iHSFLen > 0
+			Let fHSFQ := GetTimePlayed 0
 			Let sHSFVv := Call rHSFTopFn sHSFNum 1
+			Let fHSFQe += (GetTimePlayed 0) - fHSFQ
 			Let iHSFLen := Sv_Length sHSFVv
 			If iHSFLen > 0
 				Let iHSFVh := 1
@@ -577,6 +597,19 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 	EndIf
 
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc") == 1
+		Let fHSFQ0 := (GetTimePlayed 0) - fHSFQ0
+		Let fHSFQ0 += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zt"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zt" fHSFQ0
+		Let fHSFQe += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ze"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ze" fHSFQe
+		Let fHSFQv += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zv"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zv" fHSFQv
+		Let fHSFQa += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_za"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_za" fHSFQa
+		Let fHSFQ := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zn"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zn" fHSFQ
+	EndIf
 	SetFunctionValue sHSFOut
 	Sv_Destruct sHSFText, sHSFNum, sHSFXPart, sHSFYPart, sHSFOut, sHSFParent, sHSFPPath, sHSFXk
 	Sv_Destruct sHSFAnc, sHSFPiece, sHSFTraits, sHSFVc, sHSFVa, sHSFEn, sHSFFx, sHSFVv, sHSFTwV

@@ -1,0 +1,38 @@
+Float fHSFK
+Float fHSFF
+Float fHSFC
+Float fHSFL
+Float fHSFX
+Float fHSFO
+Float fHSFI
+Float fHSFR
+Float fHSFV
+
+; Load timings (LoadTimes.gek logs them): what one Text / Icon / Pips widget spent in each of its calls, in ms -
+; CompileScript of its helper scripts (the first calls compile them), Frame.gek, Color.gek, Layer.gek, Tex.gek,
+; Layout.gek, InjectUIComponent, ColReg.gek. Added to HSFXc _qk .. _qr, _qn counts the widgets.
+Begin Function { fHSFK, fHSFF, fHSFC, fHSFL, fHSFX, fHSFO, fHSFI, fHSFR }
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc") == 0
+		Return
+	EndIf
+	Let fHSFV := fHSFK + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qk"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qk" fHSFV
+	Let fHSFV := fHSFF + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qf"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qf" fHSFV
+	Let fHSFV := fHSFC + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qc"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qc" fHSFV
+	Let fHSFV := fHSFL + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ql"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ql" fHSFV
+	Let fHSFV := fHSFX + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qx"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qx" fHSFV
+	Let fHSFV := fHSFO + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qo"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qo" fHSFV
+	Let fHSFV := fHSFI + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qi"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qi" fHSFV
+	Let fHSFV := fHSFR + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qr"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qr" fHSFV
+	Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qn"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_qn" fHSFV
+
+End
