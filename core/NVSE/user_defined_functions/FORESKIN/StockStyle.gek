@@ -221,6 +221,13 @@ Begin Function {}
 				EndIf
 			EndIf
 			SetUIFloat (sHSFCh + "SepTexOn") fHSFOn
+			; the key line (E) Take and its key label, text_box.xml): KeyHide=1 hides it, for every prompt type
+			Let fHSFA := 1
+			Let sHSFV := GetINIString (sHSFSec + ":KeyHide") (sHSFFile)
+			If Eval sHSFV == "1"
+				Let fHSFA := 0
+			EndIf
+			SetUIFloat (sHSFCh + "KeyAlpha") fHSFA
 		EndIf
 
 		; the crosshair's own picture

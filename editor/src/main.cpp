@@ -4498,6 +4498,10 @@ static void DrawStock()
 				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
 				if (ImGui::Checkbox("Hide separator", &sepHide)) SetKey(p.sec, "SepHide", sepHide ? "1" : "0");
 				if (ImGui::IsItemHovered()) g_help = "Hide the line between WG and VAL (the info text stays).";
+				bool keyHide = TrimStr(g_skin.Get(p.sec, "KeyHide")) == "1";
+				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+				if (ImGui::Checkbox("Hide the key line (E) Take)", &keyHide)) SetKey(p.sec, "KeyHide", keyHide ? "1" : "0");
+				if (ImGui::IsItemHovered()) g_help = "Hide the game's key line - the key label (E)) and its word - for every prompt type. Use it when a widget shows the key instead (EFT: PrmAct).";
 				if (!sepHide)
 				{
 					std::string a = TrimStr(g_skin.Get(p.sec, "SepAlpha"));

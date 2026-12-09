@@ -184,7 +184,8 @@
 		<string> <copy src="parent()" trait="string"/> </string>
 		<justify><copy src="parent()" trait="justify"/> </justify>
 		
-		<alpha> <copy src="parent()" trait="_line_alpha"/> <mul src="me()" trait="_am"/> </alpha>
+		<!-- HSF: [Stock.Prompt] KeyHide=1 (_HSF+StkPrmKeyAlpha 0) hides the key line; this file is only the prompt's key line -->
+		<alpha> <copy src="parent()" trait="_line_alpha"/> <mul src="me()" trait="_am"/> <mul src="io()" trait="_HSF+StkPrmKeyAlpha"/> </alpha>
 		<brightness>
 			<copy> 0 </copy>
 			<add>
@@ -379,7 +380,7 @@
 			<not src="globals()" trait="_Has360Controller"/>
 			<and src="parent()" trait="_PCButtonText"/>
 		</visible>
-		<alpha> <copy src="parent()" trait="_line_alpha"/> <mul src="sibling(button_text)" trait="_am"/> </alpha>
+		<alpha> <copy src="parent()" trait="_line_alpha"/> <mul src="sibling(button_text)" trait="_am"/> <mul src="io()" trait="_HSF+StkPrmKeyAlpha"/> </alpha>
 		<zoom> <copy src="sibling(button_text)" trait="zoom"/> </zoom>
 		<systemcolor> <copy src="sibling(button_text)" trait="systemcolor"/> </systemcolor>
 		<red> <copy src="sibling(button_text)" trait="red"/> </red>

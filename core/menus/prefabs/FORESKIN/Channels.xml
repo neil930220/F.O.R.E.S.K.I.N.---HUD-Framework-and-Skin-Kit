@@ -507,6 +507,8 @@
 <_HSF+StkPrmIconsOff> 0 </_HSF+StkPrmIconsOff>
 <!-- the prompt's WG / VAL separator line ([Stock.Prompt] SepHide / SepAlpha / SepTexture / SepX / SepY) -->
 <_HSF+StkPrmSepAlpha> 1 </_HSF+StkPrmSepAlpha>
+<!-- the prompt's key line (E) Take, its key label too): [Stock.Prompt] KeyHide=1 -> 0 -->
+<_HSF+StkPrmKeyAlpha> 1 </_HSF+StkPrmKeyAlpha>
 <_HSF+StkPrmSepTexOn> 0 </_HSF+StkPrmSepTexOn>
 <_HSF+StkPrmSepTex></_HSF+StkPrmSepTex>
 <_HSF+StkPrmSepX> 0 </_HSF+StkPrmSepX>
