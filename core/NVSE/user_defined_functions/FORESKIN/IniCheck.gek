@@ -1,0 +1,70 @@
+String_Var sHSFFile
+Array_Var aHSFSecs
+Array_Var aHSFS
+Array_Var aHSFMap
+Array_Var aHSFE
+String_Var sHSFSec
+String_Var sHSFK
+String_Var sHSFLk
+String_Var sHSFA
+String_Var sHSFB
+String_Var sHSFTy
+Int iHSFSecN
+Int iHSFKeyN
+Int iHSFBad
+Int iHSFCase
+Int iHSFLa
+Int iHSFLb
+Int iHSFLog
+Float fHSFT0
+
+; One-off check (LoadBench.gek) before skin loading moves to one JIP GetINISection per widget: for every section of
+; one .ini, every key GetINISection gives must read the same with GetINIString (the way the scripts read now).
+; Logs one summary line and at most 12 differences per file. Also: can a key be found in the section's array in
+; lower case (are the array's keys case-blind as INI keys are), and what type the values come as.
+Begin Function { sHSFFile }
+
+	Let fHSFT0 := GetTimePlayed 0
+	Let iHSFSecN := 0
+	Let iHSFKeyN := 0
+	Let iHSFBad := 0
+	Let iHSFCase := 0
+	Let iHSFLog := 0
+	Let sHSFTy := "-"
+	Let aHSFSecs := GetINISectionNames (sHSFFile)
+	ForEach aHSFS <- aHSFSecs
+		Let sHSFSec := aHSFS["value"]
+		Let iHSFSecN += 1
+		Let aHSFMap := GetINISection (sHSFSec) (sHSFFile)
+		ForEach aHSFE <- aHSFMap
+			Let iHSFKeyN += 1
+			Let sHSFK := aHSFE["key"]
+			If iHSFKeyN == 1
+				Let sHSFTy := TypeOf aHSFE["value"]
+			EndIf
+			If Eval (TypeOf aHSFE["value"]) == "String"
+				Let sHSFB := aHSFE["value"]
+			Else
+				Let sHSFB := Sv_Construct "%g" (aHSFE["value"])
+			EndIf
+			Let sHSFA := GetINIString (sHSFSec + ":" + sHSFK) (sHSFFile)
+			Let iHSFLa := Sv_Length sHSFA
+			Let iHSFLb := Sv_Length sHSFB
+			If Eval (iHSFLa != iHSFLb) || (sHSFA != sHSFB)
+				Let iHSFBad += 1
+				If iHSFLog < 12
+					Let iHSFLog += 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ini check: %z [%z] %z - GetINIString [%z] vs GetINISection [%z]" sHSFFile sHSFSec sHSFK sHSFA sHSFB
+				EndIf
+			EndIf
+			Let sHSFLk := sv_ToLower (sHSFK)
+			If Eval (Ar_HasKey aHSFMap sHSFLk) == 0
+				Let iHSFCase += 1
+			EndIf
+		Loop
+	Loop
+	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ini check: %z - %g sections, %g keys, %g differ, %g not found in lower case, values are %z (%.0f ms)" sHSFFile iHSFSecN iHSFKeyN iHSFBad iHSFCase sHSFTy fHSFT0
+	Sv_Destruct sHSFSec, sHSFK, sHSFLk, sHSFA, sHSFB, sHSFTy
+
+End

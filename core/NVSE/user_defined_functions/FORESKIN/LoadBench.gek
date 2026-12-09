@@ -15,6 +15,9 @@ Float fHSFTb
 Float fHSFTc
 Float fHSFTd
 Float fHSFN
+String_Var sHSFAl
+Array_Var aHSFAl
+Array_Var aHSFAe
 
 ; One-off micro-bench after the first build (LoadXc.gek mode 0), one FORESKIN.log line: what one call of each thing a
 ; widget script does costs in this game, through MO2 - GetINIString on the skin.ini (a key that is there, one that is
@@ -107,6 +110,23 @@ Begin Function {}
 	EndIf
 
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench (ms): GetINIString key set %.0f / 100, key not set %.0f / 100 - Sv_Construct 300 chars %.0f / 200 - InjectUIComponent small %.0f / 10 calls, the same 10 in one call %.0f, %g-char tile %.0f / 5 - GetINISection %.0f / 20 (keys %g, -1 = no such command)" fHSFTi fHSFTm fHSFTs fHSFTa fHSFTb iHSFJ fHSFTc fHSFTd fHSFN
-	Sv_Destruct sHSFFile, sHSFK, sHSFV, sHSFX, sHSFAcc
+
+	; GetINISection against GetINIString, key by key, in the skin.ini and every loaded addon.ini (IniCheck.gek)
+	rHSFFn = CompileScript "FORESKIN\IniCheck.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn sHSFFile
+		Let sHSFAl := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_al"
+		Let aHSFAl := Sv_Split (sHSFAl) "|,"
+		ForEach aHSFAe <- aHSFAl
+			Let sHSFK := aHSFAe["value"]
+			If Eval (Sv_Length sHSFK) > 0
+				Let sHSFV := "FORESKIN/Addons/" + sHSFK + "/addon"
+				Call rHSFFn sHSFV
+			EndIf
+		Loop
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ini check: IniCheck.gek did not compile"
+	EndIf
+	Sv_Destruct sHSFFile, sHSFK, sHSFV, sHSFX, sHSFAcc, sHSFAl
 
 End
