@@ -100,7 +100,8 @@ Release prep: Skin Guide (state sections, IfMod/UnlessMod, SkinScale, Var0..7, n
 default Theme - done (Faction; Enclave blue, Outcast red), US Army seal on Nexus (logo_5) - done (Fallout Department of the Army seal), Nexus page, package
 FORESKIN 1.4.0 + C.O.N.D.O.M. 1.0, remove CDMPROBE from the dev mod, editor DLL 1.4.0-dev build string.
 
-## Editor QoL (chat/editor-qol-2 = chat/condom + chat/editor-qol, worktree FORESKIN-wt/editor-qol-2, 2026-12-09) - BUILT, NOT RUN
+## Editor QoL (chat/editor-qol-2 = chat/condom + chat/editor-qol, worktree FORESKIN-wt/editor-qol-2, 2026-12-09) - TESTED OK by the user 2026-12-09 21:29 ("ok, that is done"; group tag drag + undo seen in the log), NOT merged
+Deployed 21:26 with chat/empty-plate (Text.gek: no plate behind an empty text - the dark square under the prompt). DLL a9b0099d543402a3.
 HSF_EDITOR_VERSION stays 1.4.0 (part of the unreleased 1.4.0, user 2026-12-09). chat/editor-qol (from main) is the same work on the old base - keep this one.
 1. Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo (new redo list g_redo; Redo button), Ctrl+F = find field. Arrow keys move
    the selected widget 1 pixel of its file (Shift 10) through the drag path (MoveWidget / SetMoveKeys: formula X / Y,
