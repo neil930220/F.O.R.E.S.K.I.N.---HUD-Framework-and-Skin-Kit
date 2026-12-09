@@ -10,9 +10,15 @@ nobody sees), the editor sample did not float while the game did, so drags in th
   [Stock.Prompt] X/Y, or the floating box's top centre (DxFloat); the editor sample floats (screen middle).
   tools/prompt_anchor_migrate.py moved the old per-type offsets into MoveX/Y.<Type> (EFT: Container, Door, LoadDoor,
   Terminal; 78 values; marks [Stock.Prompt] PromptAnchor=2). Also brings chat/noname-prompt (0917743) into the branch.
-- Stage 2: PromptLayout.gek - rows stack automatically under the anchor ([Prompt] section), no fixed offsets.
-- Stage 3: editor Prompt page (type table, reset buttons, sample = same layout).
-- Stage 4: migration of the EFT skin to the stack (with backup).
+- Stage 2 (626ec75, NOT deployed): [Prompt] Rows / Gap; Frame.gek gives a listed row _sk (added to y), PromptLayout.gek
+  (every frame while TgtOn) sets _sk = height + Gap of the rows above it that are visible. Inert until a skin has Rows.
+- Stage 3 (NOT deployed): editor nav "Prompt" page (DLL ab448464fe38bd6d): anchor (Hide, Float, X/Y, FloatX/Y),
+  stack editor (rows up/down/remove/add, Gap - needs a restart), type table (shown/hidden, floats, own keys,
+  widget places, show / reset places / reset keys). Stock HUD float text says the sample floats now.
+- Stage 4: tools/prompt_stack_migrate.py --rows A,B,C (rows' Y = first row's Y, their MoveY.<Type> dropped, backup).
+  Which EFT rows go into the stack: ASK the user (proposal TgtWorth, TgtCarry, TgtEmpty, TgtOwned, TgtLock,
+  TgtKeyNeed, TgtKeyHave, TgtHeavy; icons / badges / PrmAct / PrmName stay free).
+- Untested guesses: a Text widget's tile height is a good row height; Sv_Split ", " skips empty pieces.
 
 ## Performance round 2 (chat/perf2, 2026-12-07: ROUND CLOSED by the user 21:55 - all tested in game; NOT merged)
 Plan and instructions: `docs/PERF_PLAN.md` (read it after CLAUDE.md). Order: WP0 Bench v2 -> STOP, the user runs six

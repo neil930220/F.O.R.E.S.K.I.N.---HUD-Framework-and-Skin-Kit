@@ -3914,7 +3914,7 @@ static void DrawPromptType()
 	PrmNumber("SepX", "Sep. X", 0, 0.5f, "Move the separator sideways, on top of Info X.");
 	PrmNumber("SepY", "Sep. Y", 0, 0.5f, "Move the separator up (-) or down (+), on top of Info Y.");
 	// the floating prompt (FloatStyle.gek / DxFloat.gek)
-	ImGui::TextDisabled("Floating: the prompt sits over the thing you look at (seen in game, not on the sample).");
+	ImGui::TextDisabled("Floating: the prompt sits over the thing you look at (the editor's sample floats on the middle of the screen).");
 	PrmCheck("Float", "Float over the thing", "This type's prompt sits over the thing under the crosshair instead of its usual place (Move X / Y are not used while it floats). The widgets under the prompt go along.");
 	PrmNumber("FloatX", "Float X", 0, 0.5f, "Floating: move this type's prompt sideways from the point above the thing.");
 	PrmNumber("FloatY", "Float Y", 0, 0.5f, "Floating: move this type's prompt up (-) or down (+) from the point above the thing.");
@@ -4424,7 +4424,7 @@ static void DrawStock()
 					StockNumber(p.sec, "LockX", "Lock line X", 0, 0.5f, "Move the lock line ([Locked - Hard]) sideways, on top of Info X.");
 					StockNumber(p.sec, "LockY", "Lock line Y", 0, 0.5f, "Move the lock line up (-) or down (+), on top of Info Y.");
 					// the floating prompt (FloatStyle.gek / DxFloat.gek): [Stock.Prompt] Float / FloatX / FloatY / FloatEdge / FloatMax / FloatSmooth
-					ImGui::TextDisabled("Floating: the prompt sits over the thing you look at (seen in game, not on the sample).");
+					ImGui::TextDisabled("Floating: the prompt sits over the thing you look at (the editor's sample floats on the middle of the screen).");
 					bool flt = TrimStr(g_skin.Get(p.sec, "Float")) == "1";
 					ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
 					if (ImGui::Checkbox("Float over the thing", &flt)) SetKey(p.sec, "Float", flt ? "1" : "0");
@@ -4531,6 +4531,224 @@ static void DrawStock()
 			}
 		}
 		ImGui::PopID();
+	}
+}
+
+// ---------------------------------------------------------------- the Prompt page (1.4.0 prompt redesign)
+static bool IsPromptRoot(int i);
+// Everything about the widgets under the game's prompt in one place: where they hang (the anchor), the stack
+// ([Prompt] Rows / Gap, PromptLayout.gek) and a table of the prompt types with what each one changes.
+
+// a type's prompt is not drawn (StockStyle.gek: its own Alpha / Hide, else Default's) - then it is a fixed anchor
+static bool PrmHidden(int t)
+{
+	std::string h = TrimStr(g_skin.Get("Stock.Prompt", "Hide")), a = TrimStr(g_skin.Get("Stock.Prompt", "Alpha"));
+	bool hid = h == "1" || (!a.empty() && atof(a.c_str()) <= 0);
+	if (t > 0)
+	{
+		std::string sec = PrmSec(t);
+		h = TrimStr(g_skin.Get(sec, "Hide"));
+		a = TrimStr(g_skin.Get(sec, "Alpha"));
+		if (!a.empty()) hid = atof(a.c_str()) <= 0;
+		if (h == "1") hid = true;
+		else if (h == "0" && a.empty() && hid) hid = false;
+	}
+	return hid;
+}
+
+static std::vector<std::string> PromptRows()
+{
+	std::vector<std::string> out;
+	std::string s = g_skin.Get("Prompt", "Rows"), cur;
+	for (size_t i = 0; i <= s.size(); i++)
+	{
+		if (i == s.size() || s[i] == ',')
+		{
+			cur = TrimStr(cur);
+			if (!cur.empty()) out.push_back(cur);
+			cur.clear();
+		}
+		else
+			cur += s[i];
+	}
+	return out;
+}
+
+static void SetPromptRows(const std::vector<std::string> &rows)
+{
+	std::string s;
+	for (size_t i = 0; i < rows.size(); i++) s += (i ? ", " : "") + rows[i];
+	SetKey("Prompt", "Rows", s);
+}
+
+// MoveX / MoveY.<Type> keys of the widgets (that have a value)
+static int TypeMoveCount(int t)
+{
+	if (t <= 0) return 0;
+	std::string kx = std::string("MoveX.") + kPrmTypes[t], ky = std::string("MoveY.") + kPrmTypes[t];
+	int n = 0;
+	for (const IniLine &l : g_skin.lines)
+		if (l.kind == IniLine::kKey && (IniEquals(l.key, kx) || IniEquals(l.key, ky)) && !TrimStr(l.value).empty()) n++;
+	return n;
+}
+
+static int TypeOwnKeys(int t)
+{
+	if (t <= 0) return 0;
+	std::string sec = PrmSec(t);
+	int n = 0;
+	for (const IniLine &l : g_skin.lines)
+		if (l.kind == IniLine::kKey && IniEquals(l.section, sec) && !TrimStr(l.value).empty()) n++;
+	return n;
+}
+
+static void ResetTypeMoves(int t)
+{
+	if (TypeMoveCount(t) == 0) return;
+	std::string kx = std::string("MoveX.") + kPrmTypes[t], ky = std::string("MoveY.") + kPrmTypes[t];
+	PushUndo(g_skin.lines);
+	std::vector<IniLine> keep;
+	for (const IniLine &l : g_skin.lines)
+		if (!(l.kind == IniLine::kKey && (IniEquals(l.key, kx) || IniEquals(l.key, ky)))) keep.push_back(l);
+	g_skin.lines = keep;
+	CommitChange(std::string("the widgets' own places for ") + kPrmTypes[t] + " dropped");
+	g_applyAll = true;
+}
+
+static void DrawPromptPage()
+{
+	ImGui::TextColored(kAmber, "Prompt");
+	ImGui::TextDisabled("The widgets under the game's prompt (value, weight, lock, key, owner ...): where they hang, how they stack, per type.");
+
+	Section("Where they hang");
+	bool hid = PrmHidden(0);
+	bool flt = TrimStr(g_skin.Get("Stock.Prompt", "Float")) == "1";
+	if (hid)
+		ImGui::TextWrapped(flt ? "The game's prompt is hidden and floats: the widgets hang on the floating box over the thing you look at - the same place for every type."
+			: "The game's prompt is hidden: the widgets hang on one fixed place (the game's place + Move X / Y below) - the same for every type.");
+	else
+		ImGui::TextWrapped("The game's prompt is shown: the widgets follow it, also the per-type moves of its info row (Stock HUD page).");
+	ImGui::TextDisabled("A type's own place for a widget: pick the type (table below), then drag the widget (MoveX / MoveY.<Type>).");
+	{
+		bool h = TrimStr(g_skin.Get("Stock.Prompt", "Hide")) == "1";
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		if (ImGui::Checkbox("Hide the game's prompt", &h)) SetKey("Stock.Prompt", "Hide", h ? "1" : "0");
+		if (ImGui::IsItemHovered()) g_help = "Hidden, the game's prompt is only a fixed place for the widgets: its per-type moves do nothing then.";
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 150.0f * g_scale);
+		if (ImGui::Checkbox("Float over the thing", &flt)) SetKey("Stock.Prompt", "Float", flt ? "1" : "0");
+		if (ImGui::IsItemHovered()) g_help = "The prompt (and the widgets on it) sits over the thing under the crosshair. In the editor the sample floats on the middle of the screen.";
+	}
+	if (flt)
+	{
+		StockNumber("Stock.Prompt", "FloatX", "Float X", 0, 0.5f, "Floating: move the anchor sideways from the point above the thing.");
+		StockNumber("Stock.Prompt", "FloatY", "Float Y", 0, 0.5f, "Floating: move the anchor up (-) or down (+) from the point above the thing.");
+	}
+	StockNumber("Stock.Prompt", "X", "Move X", 0, 0.5f, "Not floating: move the anchor sideways from the game's place.");
+	StockNumber("Stock.Prompt", "Y", "Move Y", 0, 0.5f, "Not floating: move the anchor up (-) or down (+) from the game's place.");
+
+	Section("Stack");
+	ImGui::TextWrapped("Rows listed here sit one under the other by themselves: a row that is hidden (no lock, not owned ...) leaves no hole and two rows never overlap. Give them all the same Y (where the stack starts). Changes here need a restart (or Re-read + a new game load).");
+	std::vector<std::string> rows = PromptRows();
+	int act = -1, actKind = 0;	// 1 up, 2 down, 3 remove
+	for (int r = 0; r < (int)rows.size(); r++)
+	{
+		ImGui::PushID(r);
+		bool exists = false;
+		for (auto &w : g_widgets)
+			if (IniEquals(w.name, rows[r])) exists = true;
+		ImGui::Text("%d.", r + 1);
+		ImGui::SameLine(40.0f * g_scale);
+		if (exists) ImGui::TextUnformatted(rows[r].c_str());
+		else ImGui::TextColored(ImVec4(0.9f, 0.4f, 0.35f, 1.0f), "%s (no such widget)", rows[r].c_str());
+		ImGui::SameLine(260.0f * g_scale);
+		if (r > 0 && ImGui::SmallButton("up")) { act = r; actKind = 1; }
+		if (r > 0) ImGui::SameLine();
+		if (r + 1 < (int)rows.size() && ImGui::SmallButton("down")) { act = r; actKind = 2; }
+		if (r + 1 < (int)rows.size()) ImGui::SameLine();
+		if (ImGui::SmallButton("remove")) { act = r; actKind = 3; }
+		ImGui::PopID();
+	}
+	if (act >= 0)
+	{
+		if (actKind == 1) std::swap(rows[act], rows[act - 1]);
+		else if (actKind == 2) std::swap(rows[act], rows[act + 1]);
+		else rows.erase(rows.begin() + act);
+		SetPromptRows(rows);
+	}
+	{
+		Label("Add a row", "");
+		ImGui::SetNextItemWidth(240.0f * g_scale);
+		if (ImGui::BeginCombo("##addrow", "pick a widget"))
+		{
+			for (int i = 0; i < (int)g_widgets.size(); i++)
+			{
+				if (!IsPromptRoot(i)) continue;
+				bool in = false;
+				for (auto &r : rows)
+					if (IniEquals(r, g_widgets[i].name)) in = true;
+				if (in) continue;
+				if (ImGui::Selectable(g_widgets[i].name.c_str()))
+				{
+					rows.push_back(g_widgets[i].name);
+					SetPromptRows(rows);
+				}
+			}
+			ImGui::EndCombo();
+		}
+		if (ImGui::IsItemHovered()) g_help = "The prompt widgets (placed from the prompt) that are not in the stack yet. A new row goes to the bottom.";
+	}
+	StockNumber("Prompt", "Gap", "Gap", 2, 0.5f, "Pixels between two rows of the stack (default 2).");
+
+	Section("Prompt types");
+	ImGui::TextDisabled("Show = the sample on the HUD becomes that type (like the drop-down on the Stock HUD page).");
+	if (ImGui::BeginTable("##prmtypes", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit))
+	{
+		ImGui::TableSetupColumn("Type");
+		ImGui::TableSetupColumn("Prompt");
+		ImGui::TableSetupColumn("Floats");
+		ImGui::TableSetupColumn("Own keys");
+		ImGui::TableSetupColumn("Widget places");
+		ImGui::TableSetupColumn("");
+		ImGui::TableHeadersRow();
+		for (int t = 0; t < kPrmCount; t++)
+		{
+			ImGui::PushID(t);
+			ImGui::TableNextRow();
+			ImGui::TableNextColumn();
+			if (t == g_prmType) ImGui::TextColored(kAmber, "%s", kPrmTypes[t]);
+			else ImGui::TextUnformatted(kPrmTypes[t]);
+			ImGui::TableNextColumn();
+			ImGui::TextUnformatted(PrmHidden(t) ? "hidden" : "shown");
+			ImGui::TableNextColumn();
+			int from;
+			ImGui::TextUnformatted(PrmValue(t, "Float", from) == "1" ? "yes" : "-");
+			ImGui::TableNextColumn();
+			int own = TypeOwnKeys(t);
+			if (own) ImGui::Text("%d", own); else ImGui::TextDisabled("-");
+			if (own && ImGui::IsItemHovered()) g_help = std::string("[") + PrmSec(t) + "] has its own keys" + (PrmHidden(t) ? " - the prompt is hidden, only Float / FloatX / FloatY still matter." : ".");
+			ImGui::TableNextColumn();
+			int mv = TypeMoveCount(t);
+			if (mv) ImGui::Text("%d", mv); else ImGui::TextDisabled("-");
+			if (mv && ImGui::IsItemHovered()) g_help = std::string("MoveX / MoveY.") + kPrmTypes[t] + " keys of the widgets: their own places for this type.";
+			ImGui::TableNextColumn();
+			if (ImGui::SmallButton("show")) g_prmType = t;
+			if (ImGui::IsItemHovered()) g_help = "The prompt sample on the HUD becomes this type; drags of prompt widgets then go to this type.";
+			if (t > 0)
+			{
+				ImGui::SameLine();
+				ImGui::BeginDisabled(mv == 0);
+				if (ImGui::SmallButton("reset places")) ResetTypeMoves(t);
+				ImGui::EndDisabled();
+				if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = std::string("Drop every widget's own place for ") + kPrmTypes[t] + ": they sit where Default puts them. Undo (Ctrl+Z) brings them back.";
+				ImGui::SameLine();
+				ImGui::BeginDisabled(own == 0);
+				if (ImGui::SmallButton("reset keys")) RemoveSection(PrmSec(t));
+				ImGui::EndDisabled();
+				if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = std::string("Remove [") + PrmSec(t) + "]: this type's prompt is Default's again. Undo (Ctrl+Z) brings it back.";
+			}
+			ImGui::PopID();
+		}
+		ImGui::EndTable();
 	}
 }
 
@@ -5002,11 +5220,13 @@ static void DrawEditor()
 		// another mod's HUD file is active: FORESKIN draws the addons only
 		ImGui::TextDisabled("Overlay mode");
 		if (ImGui::IsItemHovered()) g_help = "Another mod's HUD file is active (or the game's own): it draws the HUD, FORESKIN adds the addons on top. Skins and the Stock HUD page need FORESKIN's own HUD file to win.";
-		if (g_sel == -5 || g_sel == -6 || g_sel == -4) g_sel = -2;
+		if (g_sel == -5 || g_sel == -6 || g_sel == -4 || g_sel == -7) g_sel = -2;
 	}
 	else
 	{
 		if (ImGui::Selectable("Stock HUD", g_sel == -5)) g_sel = -5;
+		if (ImGui::Selectable("Prompt", g_sel == -7)) g_sel = -7;
+		if (ImGui::IsItemHovered()) g_help = "The widgets under the game's prompt: where they hang, the stack, the prompt types.";
 		if (ImGui::Selectable("Other mods' HUD", g_sel == -6)) g_sel = -6;
 		if (ImGui::Selectable("Skins", g_sel == -4))
 		{
@@ -5154,6 +5374,8 @@ static void DrawEditor()
 		DrawStock();
 	else if (g_sel == -6)
 		DrawForeign();
+	else if (g_sel == -7)
+		DrawPromptPage();
 	else if (g_sel < 0 || g_sel >= (int)g_widgets.size())
 		ImGui::TextDisabled("Pick a widget on the left, or click one on the HUD.");
 	else
