@@ -6,17 +6,17 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 ## Prompt redesign (chat/prompt-anchor from chat/prompt-keyhide, user 2026-12-09 "完整版(分步部署)") - IN PROGRESS
 Why: the hidden stock prompt still anchored the widgets under it (22 [Stock.Prompt.<Type>] sections, X/Y/InfoX/InfoY
 nobody sees), the editor sample did not float while the game did, so drags in the editor landed elsewhere.
-- Stage 1 (88bcf25, deployed 2026-12-09 22:11, UNTESTED): a hidden prompt (type Alpha 0) = fixed anchor: game's place +
+- Stage 1 (88bcf25, deployed 2026-12-09 22:11, TESTED OK by the user 22:24): a hidden prompt (type Alpha 0) = fixed anchor: game's place +
   [Stock.Prompt] X/Y, or the floating box's top centre (DxFloat); the editor sample floats (screen middle).
   tools/prompt_anchor_migrate.py moved the old per-type offsets into MoveX/Y.<Type> (EFT: Container, Door, LoadDoor,
   Terminal; 78 values; marks [Stock.Prompt] PromptAnchor=2). Also brings chat/noname-prompt (0917743) into the branch.
-- Stage 2 (626ec75, NOT deployed): [Prompt] Rows / Gap; Frame.gek gives a listed row _sk (added to y), PromptLayout.gek
+- Stage 2 (626ec75, deployed 2026-12-09 22:25 with 3 + 4, UNTESTED): [Prompt] Rows / Gap; Frame.gek gives a listed row _sk (added to y), PromptLayout.gek
   (every frame while TgtOn) sets _sk = height + Gap of the rows above it that are visible. Inert until a skin has Rows.
-- Stage 3 (NOT deployed): editor nav "Prompt" page (DLL ab448464fe38bd6d): anchor (Hide, Float, X/Y, FloatX/Y),
+- Stage 3 (deployed 22:25, UNTESTED): editor nav "Prompt" page (DLL ab448464fe38bd6d): anchor (Hide, Float, X/Y, FloatX/Y),
   stack editor (rows up/down/remove/add, Gap - needs a restart), type table (shown/hidden, floats, own keys,
   widget places, show / reset places / reset keys). Stock HUD float text says the sample floats now.
 - Stage 4: tools/prompt_stack_migrate.py --rows A,B,C (rows' Y = first row's Y, their MoveY.<Type> dropped, backup).
-  Which EFT rows go into the stack: ASK the user (proposal TgtWorth, TgtCarry, TgtEmpty, TgtOwned, TgtLock,
+  EFT rows (user OK 22:24, dev skin migrated 22:25): TgtWorth, TgtCarry, TgtEmpty, TgtOwned, TgtLock,
   TgtKeyNeed, TgtKeyHave, TgtHeavy; icons / badges / PrmAct / PrmName stay free).
 - Untested guesses: a Text widget's tile height is a good row height; Sv_Split ", " skips empty pieces.
 
