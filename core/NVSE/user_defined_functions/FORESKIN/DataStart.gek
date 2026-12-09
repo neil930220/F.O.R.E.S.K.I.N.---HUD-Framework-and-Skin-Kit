@@ -73,6 +73,13 @@ Begin Function {}
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StockTick did not compile - [Stock.*] X / Y do nothing"
 	EndIf
+	; the prompt's stack ([Prompt] Rows, PromptLayout.gek), every frame
+	Let rHSFDataFn := CompileScript "FORESKIN\PromptLayout.gek"
+	If Eval IsFormValid rHSFDataFn
+		SetGameMainLoopCallback rHSFDataFn 1 1 1
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "PromptLayout did not compile - [Prompt] Rows do not stack (see nvse.log)"
+	EndIf
 	; editor preview: samples of the game's own HUD parts while the editor shows every widget (Preview.gek)
 	Let rHSFDataFn := CompileScript "FORESKIN\Preview.gek"
 	If Eval IsFormValid rHSFDataFn

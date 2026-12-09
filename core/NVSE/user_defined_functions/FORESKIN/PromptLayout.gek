@@ -1,0 +1,49 @@
+Begin Function {}
+
+	; HSF PromptLayout (every frame): the prompt's stack ([Prompt] Rows = widget names, top first; Gap = skin pixels
+	; between rows, default 2). Each listed row (Frame.gek, HSF_Root/HSFPRow) gets _sk = the height + Gap of every
+	; row above it in the list that shows now, so the rows sit one under the other from the first row's own Y, never
+	; overlap, and a hidden row (no lock, no key, not owned ...) leaves no hole. Only while a prompt shows or the
+	; editor shows its sample (TgtOn): with no prompt every row is hidden anyway and nothing is done.
+	Float fHSFN
+	Float fHSFV
+	Float fHSFAcc
+	Float fHSFGap
+	Int iHSFI
+	String_Var sHSFS
+	String_Var sHSFC
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPRow") == 0
+		Return
+	EndIf
+	Let fHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSFPRow/_n"
+	If fHSFN < 1
+		Return
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtOn"
+	If fHSFV != 1
+		Return
+	EndIf
+	Let fHSFGap := GetUIFloat "HUDMainMenu/HSF_Root/HSFPRow/_gap"
+	Let fHSFAcc := 0
+	Let iHSFI := 0
+	While iHSFI < fHSFN
+		Let sHSFS := GetUIString ("HUDMainMenu/HSF_Root/HSFPRow/_w" + $iHSFI)
+		If Eval (Sv_Length sHSFS) > 1
+			Let sHSFS := sHSFS[1:-1]
+			Let sHSFC := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFS + "/"
+			Let fHSFV := GetUIFloat (sHSFC + "_sk")
+			If fHSFV != fHSFAcc
+				SetUIFloat (sHSFC + "_sk") fHSFAcc
+			EndIf
+			Let fHSFV := GetUIFloat (sHSFC + "visible")
+			If fHSFV != 0
+				Let fHSFV := GetUIFloat (sHSFC + "height")
+				Let fHSFAcc += fHSFV + fHSFGap
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFS, sHSFC
+
+End

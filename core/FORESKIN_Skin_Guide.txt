@@ -340,6 +340,17 @@ Activator, Radio, Casino): the editor greys the Stealing box there and sets no M
   [TgtOwned]
   Y=TgtPromptY - 100u
   MoveY.Container=-40
+A hidden prompt ([Stock.Prompt] Hide=1, or a type's Hide=1 / Alpha=0) is a fixed place for these widgets:
+TgtPromptX / TgtPromptY = the game's place + [Stock.Prompt] X / Y for every type (or the floating box). The
+hidden prompt's per-type X / Y / InfoX / InfoY do not move them (they cannot be seen); give a type its own place
+with MoveX.<Type> / MoveY.<Type>. (Skins made before 1.4.0: tools/prompt_anchor_migrate.py in the source.)
+The prompt's stack - rows under the prompt that sit one under the other by themselves:
+  [Prompt]
+  Rows=TgtWorth, TgtCarry, TgtLock, TgtOwned      (widget names, top first)
+  Gap=2                                           (pixels between two rows, default 2)
+Each listed widget is moved down by the height + Gap of every row above it in the list that shows right now, so
+rows never overlap and a row that is hidden (no lock, not owned ...) leaves no hole. Give every row the same Y
+(where the stack starts, e.g. Y=TgtPromptY + 20u); MoveX / MoveY.<Type> still move one row for one type.
 Example - the door prompt a bit higher, the water prompt hidden:
   [Stock.Prompt.Door]
   Y=-120

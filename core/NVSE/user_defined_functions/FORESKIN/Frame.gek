@@ -63,6 +63,9 @@ Array_Var aHSFTwN
 Array_Var aHSFTwP
 Array_Var aHSFTwX
 Array_Var aHSFTwY
+Int iHSFPr
+Int iHSFPrK
+Array_Var aHSFPrN
 
 ; Frame of every widget. Everything the editor can change while the game runs is a trait on this tile
 ; (me() reads are live): _ax/_ay anchor, _px/_py pivot, _ux/_uy offset (when X / Y are plain numbers; on a
@@ -165,6 +168,32 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			Let iHSFTw := 1
 			sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_tx%q/>"
 			sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_ty%q/><add src=%qme()%q trait=%q_tz%q/>"
+		EndIf
+	EndIf
+
+	; a row of the prompt's stack ([Prompt] Rows = names, top first, user 2026-12-09): _sk (HUD units, PromptLayout.gek)
+	; moves it down by the rows above it in that list that show now (their height + [Prompt] Gap). Its own Y is where
+	; the stack starts, so rows never overlap and a hidden row leaves no hole. iHSFPr = its place in the list.
+	Let iHSFPr := 0 - 1
+	If iHSFOk == 1
+		Let sHSFTwV := GetINIString "Prompt:Rows" (sHSFFile)
+		If Eval (Sv_Length sHSFTwV) > 0
+			Let aHSFPrN := Sv_Split sHSFTwV ", "
+			; (never a While that runs zero times in a widget script - CLAUDE.md)
+			Let iHSFPrK := Ar_Size aHSFPrN
+			If iHSFPrK > 0
+				Let iHSFPrK := 0
+				While iHSFPrK < (Ar_Size aHSFPrN)
+					If Eval aHSFPrN[iHSFPrK] == sHSFName
+						Let iHSFPr := iHSFPrK
+						Break
+					EndIf
+					Let iHSFPrK += 1
+				Loop
+			EndIf
+		EndIf
+		If iHSFPr >= 0
+			sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_sk%q/>"
 		EndIf
 	EndIf
 
@@ -435,6 +464,38 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: more than 96 widgets with per-type moves - this one keeps one place" sHSFName
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty" 1
+		EndIf
+		If iHSFPr >= 0
+			sHSFOut += "<_sk>0</_sk>"
+			; (HSF_Root/HSFPRow: _n = the list's length, _w<i> = "|name" of the i-th row, "." while it is not built;
+			; _gap = [Prompt] Gap in HUD units, default 2 skin pixels)
+			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPRow") == 0
+				Let sHSFTwV := Sv_Construct "<rect name=%qHSFPRow%q><visible>0</visible><_n>0</_n><_gap>0</_gap>"
+				Let iHSFPrK := 0
+				While iHSFPrK < 32
+					Let sHSFTwV += Sv_Construct "<_w%g>.</_w%g>" iHSFPrK iHSFPrK
+					Let iHSFPrK += 1
+				Loop
+				Let sHSFTwV += "</rect>"
+				InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+			EndIf
+			If iHSFPr < 32
+				SetUIString ("HUDMainMenu/HSF_Root/HSFPRow/_w" + $iHSFPr) ("|" + sHSFName)
+				Let iHSFPrK := Ar_Size aHSFPrN
+				If iHSFPrK > 32
+					Let iHSFPrK := 32
+				EndIf
+				SetUIFloat "HUDMainMenu/HSF_Root/HSFPRow/_n" iHSFPrK
+				Let sHSFTwV := GetINIString "Prompt:Gap" (sHSFFile)
+				Let fHSFTwV := 2
+				If Eval (Sv_Length sHSFTwV) > 0
+					Let fHSFTwV := ToNumber sHSFTwV
+				EndIf
+				Let fHSFTwV := fHSFTwV * fHSFScale
+				SetUIFloat "HUDMainMenu/HSF_Root/HSFPRow/_gap" fHSFTwV
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: [Prompt] Rows takes 32 rows at most - this one keeps its own place" sHSFName
+			EndIf
 		EndIf
 		If iHSFHasParent == 1
 			; (1.4.0) + the parent's _sdx / _sdy: how far a state layout moved it since it was built - children go with it
