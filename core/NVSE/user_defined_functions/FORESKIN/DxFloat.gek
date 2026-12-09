@@ -5,7 +5,8 @@ Begin Function {}
 	; prompt type on screen floats, _go = 1 and _gx / _gy = where the prompt's box (Info, 320 x 80, HUD units) belongs:
 	; its bottom centre on that point, plus FloatX / FloatY. StockTick.gek puts Info there (and back when _go is 0).
 	; TgtPromptX / Y move along in the same frame, so the widgets under the prompt stay on it.
-	; Not floating: no prompt, the editor's sample (no real thing), the point off the screen, a thing with no name
+	; The editor's sample floats too (on the middle of the screen, user 2026-12-09).
+	; Not floating: no prompt, the point off the screen, a thing with no name
 	; (TgtHasName 0 - the scope's "Hold Breath" key line, user 2026-12-09), and another prompt mod that
 	; keeps Info off the screen (Dynamic Interaction Prompts: x -5000).
 	; Runs after DxTarget and DxPrompt (DataStart's list) and before StockTick.
@@ -74,6 +75,14 @@ Begin Function {}
 		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtOn"
 		If fHSFV == 1
 			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtScreenOn"
+			; the editor's sample (no real thing; DxTarget's sample data, TgtScreenX / Y = the middle of the screen):
+			; floats too, so what the editor shows is what the game shows (user 2026-12-09)
+			If fHSFV != 1
+				Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+				If fHSFV == 1
+					Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+				EndIf
+			EndIf
 			If fHSFV == 1
 				Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtHasName"
 				If fHSFV == 1
@@ -172,8 +181,23 @@ Begin Function {}
 	; the widgets under the prompt: DxTarget measured Info where it was at the start of this frame, StockTick moves it
 	; to _gx / _gy after this - TgtPromptX / Y (skin pixels) get the difference now. Only once StockTick has shown
 	; that it does floating (_ack; StockTickAlt does not).
+	; A hidden prompt (this type's Alpha 0, DxTarget.gek): TgtPromptX / Y = the floating box's top centre itself, no
+	; hidden per-type InfoX / InfoY on top.
 	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFFlt/_ack"
 	If fHSFV == 1
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+StkPrmAlpha"
+		If fHSFV <= 0
+			Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_ok"
+		Else
+			Let fHSFV := 0
+		EndIf
+		If fHSFV == 1
+			Let fHSFV := (fHSFPx + 160) / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+TgtPromptX" fHSFV
+			Let fHSFV := fHSFPy / fHSFSc
+			SetUIFloat "HUDMainMenu/_HSF+TgtPromptY" fHSFV
+			Return
+		EndIf
 		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+TgtPromptX"
 		Let fHSFV += (fHSFPx - fHSFIx) / fHSFSc
 		SetUIFloat "HUDMainMenu/_HSF+TgtPromptX" fHSFV

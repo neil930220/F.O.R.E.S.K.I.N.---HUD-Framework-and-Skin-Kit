@@ -342,16 +342,30 @@ Begin Function {}
 		Let fHSFPy += fHSFC
 	EndIf
 	; plus the info row's own move for the prompt type on screen (its InfoX / InfoY minus Default's,
-	; [Stock.Prompt.<Type>], StockStyle / StockTick), so widgets under the prompt follow that type's info row
+	; [Stock.Prompt.<Type>], StockStyle / StockTick), so widgets under the prompt follow that type's info row.
+	; A hidden prompt (this type's Alpha 0, [Stock.Prompt] Hide=1) is a fixed anchor instead (user 2026-12-09: the
+	; hidden per-type X / Y / InfoX / InfoY moved the widgets with values nobody sees): the game's place +
+	; [Stock.Prompt] X / Y for every type - Info is the game's place + this type's X / Y, so that one goes back out.
+	; Floating, DxFloat.gek puts it on the floating box. Per-type places are the widgets' own MoveX / MoveY.<Type>.
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPrmT")
 		Let fHSFDx := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_ok"
 		If fHSFDx == 1
-			Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmIX"
-			Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_6"
-			Let fHSFPx += fHSFDx - fHSFDy
-			Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmIY"
-			Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_7"
-			Let fHSFPy += fHSFDx - fHSFDy
+			Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmAlpha"
+			If fHSFDx <= 0
+				Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmX"
+				Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_0"
+				Let fHSFPx += fHSFDy - fHSFDx
+				Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmY"
+				Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_1"
+				Let fHSFPy += fHSFDy - fHSFDx
+			Else
+				Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmIX"
+				Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_6"
+				Let fHSFPx += fHSFDx - fHSFDy
+				Let fHSFDx := GetUIFloat "HUDMainMenu/_HSF+StkPrmIY"
+				Let fHSFDy := GetUIFloat "HUDMainMenu/HSF_Root/HSFPrmT/_v0_7"
+				Let fHSFPy += fHSFDx - fHSFDy
+			EndIf
 		EndIf
 	EndIf
 	Let fHSFPx := (fHSFPx + 160) / fHSFSc
