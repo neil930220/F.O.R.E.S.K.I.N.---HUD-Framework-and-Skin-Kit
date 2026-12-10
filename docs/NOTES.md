@@ -2890,3 +2890,26 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   pinned down further; differences from DxEffects: GetActiveEffects 4, a ~400-character AuxVar string compared every
   tick, WriteStringToFile of long lines, SetUIString on plain Text tiles. Tick stays off (Tick=0). Never trust
   Enabled=0 to remove an addon widget: it is still built (only switched off for the editor).
+
+# 2026-12-10 chat/limb: B.O.N.E.R. addon + limb events (built, untested)
+- LMBPROBE ring rounds 1 and 2 (icons, then time bars + {Fx<i>Time} texts) ran in game without a crash. The 22:30 exit
+  after round 2 was a normal quit: nvse.log ends with two autosaves.
+- **JohnnyGuitar `SetOnActorValueChangeEventHandler`** (read in the JG source, JG/functions/fn_event.h and
+  JG/events/JohnnyEvents.cpp):
+  - Arguments: `add(1)/remove(0) script flags avCode`.
+  - The handler is `{int avCode, float prev, float new}`.
+  - It fires for the player only. It fires only when floor(new) != floor(prev).
+  - Flag bit 1 passes the full values instead of the floored ones.
+  - Player Limb HUD registers flag 1 on 25+limb; Radiation Visuals registers 0 on 54.
+  - Our DxLimbReg removes and then re-adds the handler on every load, so it is never registered twice.
+- **Colour limits found while writing the addon:**
+  - A blend colour (`A > B by V`, ColorBy.gek) takes only fixed colours, HUD (with alpha) and palette names. It does
+    not take `@Opt.X`: Pal.gek returns the raw text, and the widget would be skipped.
+  - `A if COND else B` takes only two colours.
+  - So the addon handles the colour mode with IfSetting variants. HurtStyle is read live in the blend value:
+    `LimbX + (Opt.BnrHurtStyle == 1) * ((LimbX >= 0.01) - LimbX)`.
+- **Untested risks:**
+  - Does a save load (AV restore) fire the event, giving a false flash?
+  - Hits taken in VATS: the event still fires. DxBody runs in game mode only, so the pulses stay up until VATS ends.
+  - Does a blend colour work on a lib:white Icon used as a frame line?
+

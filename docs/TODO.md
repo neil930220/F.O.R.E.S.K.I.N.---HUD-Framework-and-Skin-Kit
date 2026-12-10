@@ -116,6 +116,22 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
 Note: the round-1 section "Performance (chat/perf ...)" further down still says "not merged" - its work IS in main
 (Gen.gek, Bench.gek, the change-gated Dx parts); only the branch's last TODO commit 84000c0 is not.
 
+## B.O.N.E.R. addon - built 2026-12-10 on chat/limb (commits after 6628bff), NOT DEPLOYED, UNTESTED
+- **Core:** limb events (DxLimbReg / DxLimbEvt, JohnnyGuitar AV change event), LimbMin, LimbHitAge, HealOn,
+  Hc*Next. Addon `boner/`; placeholders in `boner_placeholder/` (never ship).
+- **To check in game:**
+  - FORESKIN.log "limb events on";
+  - one part flashes white and jolts per hit, and the panel border flashes;
+  - a stimpak makes parts pulse green and refill;
+  - no false flash on loading a save, and none after VATS;
+  - Show modes; hidden in power armour;
+  - the ring slots and their times;
+  - the needs hours text; the rad pips;
+  - the load line when over-encumbered;
+  - the widget count stays under 256 (LMBPROBE off).
+- **Deploy:** create the MO2 mod `FORESKIN - BONER (dev)`, copy `boner/config` by hand, then run deploy.sh.
+- **Waiting on art:** figure (Gemini, cut_limbs.py), FillBox per figure, row icons, the 46 effect icons.
+
 ## B.O.N.E.R. - Fx core built 2026-12-10 on chat/limb, UNTESTED: Icon Source=Fx<i>Icon / Pic<i>, DxEffects.gek (Fx channels, every 15 frames), Effects.ini, core fallback icons, LMBPROBE ring test. To check in game: ring swaps pictures, times count down, withdrawal/needs/Well Rested show, GetEquipType on an ALCH gives 10-13, FORESKIN.log 'data: effect source' lines. deploy needs --with-config for Effects.ini.
 
 ## LIMB / health add-on (idea, NOT started - user 2026-12-06: "to do list, not now")

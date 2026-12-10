@@ -414,6 +414,7 @@ Needs        HcIsActive  HcWater HcFood HcSleep (0 to 1000)  HcWaterRatio HcFood
              HcWaterLeft HcFoodLeft HcSleepLeft (what is left, 0 to 100 = 100 - need / 10)
              HcWaterRate HcFoodRate HcSleepRate (change of ..Left per game hour, negative = draining, measured
              over a game hour while the need rises by itself)  HcWaterRateAbs HcFoodRateAbs HcSleepRateAbs
+             (1.5.0) HcWaterNext HcFoodNext HcSleepNext (game hours to the next stage at that rate, 999 = none)
 Radiation    RadValue RadRatio (value / 1000) RadStageId (0 to 5, a stage per 200)
              RadIsActive RadAlpha (while / how strongly the game shows its rad meter)
 Breath       BreathIsActive BreathSec BreathMax BreathRatio
@@ -437,6 +438,12 @@ Power armour (1.4.0) StPAAge (seconds since the power armour went on, 0 when not
 Load         (1.4.0) LoadCur LoadMax LoadRatio (carried weight, carry weight, above 1 = over-encumbered)
 Limbs        (1.4.0) LimbHead LimbTorso LimbLArm LimbRArm LimbLLeg LimbRLeg (0 to 1, 0 = crippled), LimbCrippled
              (how many are at 0)
+             (1.5.0) LimbMin (the lowest of the six)  LimbLastHit (the part that went down last: 0 head, 1 torso,
+             2 left arm, 3 right arm, 4 left leg, 5 right leg, -1 none)  LimbHitAge (seconds since then, 999 none)
+             LimbHit0 .. LimbHit5 (1 when that part goes down, back to 0 in 0.6 s - a flash per part:
+             X=40 + LimbHit2 * (Flicker - 1.5) * 4 jolts it)  LimbHeal0 .. LimbHeal5 (1 while that part goes up,
+             back to 0 in 0.8 s)  HealOn (1 while HP or a part rises, back to 0 in 1 s). LimbHit / LimbHeal need
+             JohnnyGuitar NVSE (its actor value change event).
 Hits         (1.4.0) HitPulse (jumps up when HP drops, back to 0 in half a second)  RadRate (rads a second, smoothed)
              EnemyKillAge (seconds since the enemy last tracked on the screen died, 999 = none) EnemyKillX
              EnemyKillY EnemyKillDist (where it was last seen, pixels like EnemyScreenX / Y, and how far)

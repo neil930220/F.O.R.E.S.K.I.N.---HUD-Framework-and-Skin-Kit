@@ -1,7 +1,34 @@
-# B.O.N.E.R. (Biometric Overlay: Needs, Effects & Radiation) - design (chat/limb, 2026-12-10, nothing built yet except LMBPROBE)
+# B.O.N.E.R. (Biometric Overlay: Needs, Effects & Radiation) - design (chat/limb, 2026-12-10)
 
 This is a FORESKIN-native body health panel with a status icon ring, in the style of Escape From Tarkov (EFT). It
 replaces the need for Player Limb HUD (another author's mod: we only point to it and never ship it). Name chosen by the user 2026-12-10: **B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation**. The addon folder will be `Addons/BONER`, the widget prefix `Bnr`. The branch stays chat/limb and the probe stays LMBPROBE.
+
+## Status (2026-12-10 evening) - BUILT, NOT DEPLOYED, UNTESTED
+
+- LMBPROBE round 1 (ring icons) and round 2 (time bars + `{Fx<i>Time}`) ran without a crash: the probe stage is done.
+- **Figure art (user's card 2026-12-10 22:31):** the owner draws an EFT-style front figure with Gemini (prompt from
+  Claude), then `tools/condom/cut_limbs.py` cuts it into the 6 parts. Until then a block figure stands in.
+- **Core (FORESKIN 1.5.0 dev):** `LimbLastHit` / `LimbHit0..5` / `LimbHeal0..5` come from JohnnyGuitar's
+  `SetOnActorValueChangeEventHandler` on actor values 25..30. The coordinator chose this over the frame compare.
+  - `DxLimbReg.gek` is called by DataStart at every load. It removes and then re-adds the handler, so the handler
+    is never registered twice.
+  - `DxLimbEvt.gek` is the handler. It only sets channels.
+  - `DxBody.gek` eases the pulses back every frame. It also sets `LimbMin`, `LimbHitAge` and `HealOn` (HP or a
+    part rising).
+  - `DxNeeds.gek` adds `HcWaterNext` / `HcFoodNext` / `HcSleepNext`, the game hours to the next stage.
+- **Addon `boner/`** (`Addons/BONER`, prefix `Bnr`), written once by `tools/limb/make_boner_ini.py`:
+  - About 58 widgets are built with EFT + Hud: the panel, 4 frame lines, 6 parts, 6 flash overlays, the outline,
+    8 ring slots x 3, the needs, rad, load and AP rows. 13 Text widgets have holes.
+  - Figure skins and the colour mode are IfSetting variants (restart). The other options are live `Opt.` reads.
+- **Placeholders `boner_placeholder/`** come from `tools/limb/make_boner_placeholder.py`. They are dev only and
+  package.py does not know them. deploy.sh syncs `boner/` and `boner_placeholder/` into `FORESKIN - BONER (dev)`,
+  but the first addon.ini copy needs to be done by hand, because config/ is skipped.
+- **Budget:** EFT 78 + CONDOM 102 + SACK 1 + BONER 58 = 239 of 256 widgets. **LMBPROBE (35) must be switched
+  off** when BONER is on.
+- **Waiting on art:**
+  - the figure pictures (EFT, and later VaultBoy / Anatomy), then their FillBox numbers;
+  - the 6 small row icons;
+  - the 46 effect icons from LIMB_ICONS.md (they go to core `textures/FORESKIN/Effects/`).
 
 ## Scope picked by the user (2026-12-10)
 

@@ -46,6 +46,10 @@ sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
 [ -d "$REPO/shaft_vaultboy_smooth_classic" ] && [ -d "$MODS/FORESKIN - SHAFT Vault Boy Smooth Classic (dev)" ] && sync_dir "$REPO/shaft_vaultboy_smooth_classic" "$MODS/FORESKIN - SHAFT Vault Boy Smooth Classic (dev)"
 # the S.A.C.K. loot grid prototype is a mod of its own too (config/ is its SACK.ini: only with --with-config)
 [ -d "$REPO/sack" ] && [ -d "$MODS/FORESKIN - SACK (dev)" ] && sync_dir "$REPO/sack" "$MODS/FORESKIN - SACK (dev)"
+# B.O.N.E.R. (chat/limb): the addon plus its DEV-ONLY placeholder pictures (boner_placeholder/, never packaged) into one
+# dev mod; its addon.ini is under config/, so the first copy needs --with-config or a copy by hand
+[ -d "$REPO/boner" ] && [ -d "$MODS/FORESKIN - BONER (dev)" ] && sync_dir "$REPO/boner" "$MODS/FORESKIN - BONER (dev)"
+[ -d "$REPO/boner_placeholder" ] && [ -d "$MODS/FORESKIN - BONER (dev)" ] && sync_dir "$REPO/boner_placeholder" "$MODS/FORESKIN - BONER (dev)"
 C=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --short HEAD 2>/dev/null || echo "?")
 B=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
 D=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)
