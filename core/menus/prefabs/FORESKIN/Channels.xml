@@ -818,3 +818,20 @@
 <_HSF+Opt61> 0 </_HSF+Opt61>
 <_HSF+Opt62> 0 </_HSF+Opt62>
 <_HSF+Opt63> 0 </_HSF+Opt63>
+<!-- colour options (Options.gek, kind color): _HSF+OptC<c>r / g / b / a = the colour in colour slot c (HSFOpt/_c<i>) - colours read them as @Opt.Name -->
+<_HSF+OptC0r> 255 </_HSF+OptC0r><_HSF+OptC0g> 255 </_HSF+OptC0g><_HSF+OptC0b> 255 </_HSF+OptC0b><_HSF+OptC0a> 255 </_HSF+OptC0a>
+<_HSF+OptC1r> 255 </_HSF+OptC1r><_HSF+OptC1g> 255 </_HSF+OptC1g><_HSF+OptC1b> 255 </_HSF+OptC1b><_HSF+OptC1a> 255 </_HSF+OptC1a>
+<_HSF+OptC2r> 255 </_HSF+OptC2r><_HSF+OptC2g> 255 </_HSF+OptC2g><_HSF+OptC2b> 255 </_HSF+OptC2b><_HSF+OptC2a> 255 </_HSF+OptC2a>
+<_HSF+OptC3r> 255 </_HSF+OptC3r><_HSF+OptC3g> 255 </_HSF+OptC3g><_HSF+OptC3b> 255 </_HSF+OptC3b><_HSF+OptC3a> 255 </_HSF+OptC3a>
+<_HSF+OptC4r> 255 </_HSF+OptC4r><_HSF+OptC4g> 255 </_HSF+OptC4g><_HSF+OptC4b> 255 </_HSF+OptC4b><_HSF+OptC4a> 255 </_HSF+OptC4a>
+<_HSF+OptC5r> 255 </_HSF+OptC5r><_HSF+OptC5g> 255 </_HSF+OptC5g><_HSF+OptC5b> 255 </_HSF+OptC5b><_HSF+OptC5a> 255 </_HSF+OptC5a>
+<_HSF+OptC6r> 255 </_HSF+OptC6r><_HSF+OptC6g> 255 </_HSF+OptC6g><_HSF+OptC6b> 255 </_HSF+OptC6b><_HSF+OptC6a> 255 </_HSF+OptC6a>
+<_HSF+OptC7r> 255 </_HSF+OptC7r><_HSF+OptC7g> 255 </_HSF+OptC7g><_HSF+OptC7b> 255 </_HSF+OptC7b><_HSF+OptC7a> 255 </_HSF+OptC7a>
+<_HSF+OptC8r> 255 </_HSF+OptC8r><_HSF+OptC8g> 255 </_HSF+OptC8g><_HSF+OptC8b> 255 </_HSF+OptC8b><_HSF+OptC8a> 255 </_HSF+OptC8a>
+<_HSF+OptC9r> 255 </_HSF+OptC9r><_HSF+OptC9g> 255 </_HSF+OptC9g><_HSF+OptC9b> 255 </_HSF+OptC9b><_HSF+OptC9a> 255 </_HSF+OptC9a>
+<_HSF+OptC10r> 255 </_HSF+OptC10r><_HSF+OptC10g> 255 </_HSF+OptC10g><_HSF+OptC10b> 255 </_HSF+OptC10b><_HSF+OptC10a> 255 </_HSF+OptC10a>
+<_HSF+OptC11r> 255 </_HSF+OptC11r><_HSF+OptC11g> 255 </_HSF+OptC11g><_HSF+OptC11b> 255 </_HSF+OptC11b><_HSF+OptC11a> 255 </_HSF+OptC11a>
+<_HSF+OptC12r> 255 </_HSF+OptC12r><_HSF+OptC12g> 255 </_HSF+OptC12g><_HSF+OptC12b> 255 </_HSF+OptC12b><_HSF+OptC12a> 255 </_HSF+OptC12a>
+<_HSF+OptC13r> 255 </_HSF+OptC13r><_HSF+OptC13g> 255 </_HSF+OptC13g><_HSF+OptC13b> 255 </_HSF+OptC13b><_HSF+OptC13a> 255 </_HSF+OptC13a>
+<_HSF+OptC14r> 255 </_HSF+OptC14r><_HSF+OptC14g> 255 </_HSF+OptC14g><_HSF+OptC14b> 255 </_HSF+OptC14b><_HSF+OptC14a> 255 </_HSF+OptC14a>
+<_HSF+OptC15r> 255 </_HSF+OptC15r><_HSF+OptC15g> 255 </_HSF+OptC15g><_HSF+OptC15b> 255 </_HSF+OptC15b><_HSF+OptC15a> 255 </_HSF+OptC15a>

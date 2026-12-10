@@ -125,10 +125,10 @@ Begin Function {}
 	; skin options (Options.gek): HSFOpt holds the 64 slots (_w name, _s value), the skin's [Options] first, the addons'
 	; after; the player's values from Data\Config\FORESKIN\User\<skin>.ini
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt") == 0
-		sHSFType = Sv_Construct "<rect name=%qHSFOpt%q><visible>0</visible><_n>0</_n><_uf>.</_uf>"
+		sHSFType = Sv_Construct "<rect name=%qHSFOpt%q><visible>0</visible><_n>0</_n><_nc>0</_nc><_uf>.</_uf>"
 		Let iHSFLen := 0
 		While iHSFLen < 64
-			sHSFType += Sv_Construct "<_w%g>.</_w%g><_s%g>.</_s%g>" iHSFLen iHSFLen iHSFLen iHSFLen
+			sHSFType += Sv_Construct "<_w%g>.</_w%g><_s%g>.</_s%g><_c%g>0</_c%g>" iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen
 			Let iHSFLen += 1
 		Loop
 		sHSFType += Sv_Construct "</rect>"

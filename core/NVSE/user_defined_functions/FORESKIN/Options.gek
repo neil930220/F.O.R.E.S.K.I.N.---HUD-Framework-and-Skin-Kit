@@ -16,15 +16,19 @@ Int iHSFK
 Int iHSFHit
 Int iHSFDup
 Float fHSFV
+Float fHSFC
 
 ; Skin options (1.4.0, user 2026-12-10 "like MCM, in skin.ini or an addon"): [Options] of sHSFFile declares them,
-;   Option1=Name | Label | kind | spec | default      kind: toggle (0 / 1), choice (spec = A,B,C), slider (spec = min,max,step)
+;   Option1=Name | Label | kind | spec | default      kind: toggle (0 / 1), choice (spec = A,B,C), slider (spec = min,max,step),
+;   color (spec empty, default r,g,b or r,g,b,a 0-255)
 ; The player's values are in sHSFUser ([Options] Name=value, Data\Config\FORESKIN\User\<skin>.ini - the editor's
 ; Options page writes it, an update of the skin never overwrites it); a missing one is the default.
 ; Each option takes the next slot of HSF_Skin/HSFOpt (_n; _w<i> = "|Name", _s<i> = its value as text) and its number
 ; goes to the channel _HSF+Opt<i> (Channels.xml, 64): a toggle 0 / 1, a slider its value, a choice the place of its
 ; value in the list (0 = the first). Formulas read it as Opt.Name (Expr.gek), IfSetting=Options:Name=A,B tests the
-; text (IfSet.gek). Called by Loader.gek (the skin) and Addon.gek (each addon) before their widgets are built.
+; text (IfSet.gek). A color option also takes the next colour slot c (HSFOpt/_nc, _c<i> = c, 16 of them): its
+; components go to _HSF+OptC<c>r / g / b / a and a colour key reads them as @Opt.Name (Color.gek, OptCol.gek).
+; Called by Loader.gek (the skin) and Addon.gek (each addon) before their widgets are built.
 ; Returns how many options were added.
 Begin Function { sHSFFile, sHSFUser }
 
@@ -32,6 +36,10 @@ Begin Function { sHSFFile, sHSFUser }
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt") == 0
 		SetFunctionValue 0
 		Return
+	EndIf
+	; no option yet (Loader reset _n): the colour slots start again too
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n") < 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_nc" 0
 	EndIf
 	Let iHSFI := 1
 	While iHSFI <= 64
@@ -86,6 +94,30 @@ Begin Function { sHSFFile, sHSFUser }
 				If Eval (Ar_Size aHSFW) > 0
 					Let sHSFVal := aHSFW[0]
 				EndIf
+				If Eval sHSFKind == "color"
+					; a colour: all its words without the spaces (200, 180, 90 -> 200,180,90)
+					Let sHSFVal := ""
+					Let iHSFHit := Ar_Size aHSFW
+					If iHSFHit > 0
+						Let iHSFDup := 0
+						While iHSFDup < iHSFHit
+							Let sHSFT := aHSFW[iHSFDup]
+							Let sHSFVal := sHSFVal + sHSFT
+							Let iHSFDup += 1
+						Loop
+					EndIf
+					Let sHSFDef := ""
+					Let aHSFW := Sv_Split (aHSFP[4]) " "
+					Let iHSFHit := Ar_Size aHSFW
+					If iHSFHit > 0
+						Let iHSFDup := 0
+						While iHSFDup < iHSFHit
+							Let sHSFT := aHSFW[iHSFDup]
+							Let sHSFDef := sHSFDef + sHSFT
+							Let iHSFDup += 1
+						Loop
+					EndIf
+				EndIf
 				If Eval (Sv_Length sHSFVal) < 1
 					Let sHSFVal := sHSFDef
 				EndIf
@@ -119,6 +151,40 @@ Begin Function { sHSFFile, sHSFUser }
 						EndIf
 					EndIf
 					Let fHSFV := iHSFHit
+				ElseIf Eval sHSFKind == "color"
+					Let aHSFC := Sv_Split (sHSFVal) ","
+					If Eval (Ar_Size aHSFC) < 3
+						Let sHSFVal := sHSFDef
+						Let aHSFC := Sv_Split (sHSFVal) ","
+					EndIf
+					Let iHSFHit := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_nc"
+					Let fHSFV := iHSFHit
+					If iHSFHit >= 16
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Options] more than 16 colour options - @Opt.%z of %z stays white" sHSFName sHSFFile
+						Let iHSFHit := 0 - 1
+						SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_c" + $iHSFK) iHSFHit
+					Else
+						Let iHSFDup := 0
+						While iHSFDup < 4
+							Let fHSFC := 255
+							If iHSFDup < (Ar_Size aHSFC)
+								Let fHSFC := ToNumber (aHSFC[iHSFDup])
+							EndIf
+							Let sHSFT := "r"
+							If iHSFDup == 1
+								Let sHSFT := "g"
+							ElseIf iHSFDup == 2
+								Let sHSFT := "b"
+							ElseIf iHSFDup == 3
+								Let sHSFT := "a"
+							EndIf
+							SetUIFloat ("HUDMainMenu/_HSF+OptC" + $iHSFHit + sHSFT) fHSFC
+							Let iHSFDup += 1
+						Loop
+						SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_c" + $iHSFK) iHSFHit
+						Let iHSFHit += 1
+						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_nc" iHSFHit
+					EndIf
 				Else
 					Let fHSFV := ToNumber sHSFVal
 				EndIf

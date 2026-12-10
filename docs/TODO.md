@@ -19,6 +19,16 @@ Open:
 - Ammo name without leading control characters (Caliber.esm BEL): not yet seen in the log (needs Verbose=1).
 - S.H.A.F.T. / EFT posture figure "a bit laggy" (user 2026-12-10, existed before) - not looked at; ask which kind.
 
+## Skin options v2: color kind (chat/skin-options-2 from chat/condom dadac86, user 2026-12-10 "第二版?" / "same using 編輯器") - UNTESTED
+- [Options] OptionN=Name | Label | color | | r,g,b[,a]: Options.gek gives it a colour slot (HSFOpt/_nc, _c<i>, 16) and
+  writes _HSF+OptC<c>r/g/b/a (Channels.xml). Colour keys read @Opt.Name or @Opt.Name,alpha (Color.gek + OptCol.gek),
+  both sides of "A if COND else B", and through [Palette] (Accent=@Opt.Accent). Not in gradients (ColorBy), Compass,
+  StockStyle palettes.
+- Editor: Options page ColorEdit4 with alpha (live push 10/s while dragging, file written 0.4 s after it rests),
+  default button compares the numbers; the widget colour picker lists the colour options (@Opt.Name).
+- EFT: Option2=PlateColor (default 20,22,24,215 = the old plate colour), the 8 Plate= lines use @Opt.PlateColor.
+- To test: picker changes plates live; see-through; default; restart keeps the value; Plates off still hides them.
+
 ## Skin options, like MCM (chat/skin-options from chat/condom f7be76a, user 2026-12-10 "照你的") - TESTED OK by the user 2026-12-10 20:16 (Plates toggle works, label layout fixed), MERGED into chat/condom 2026-12-10 20:19 (fast-forward), ships in 1.4.0
 [Options] Option<n>=Name | Label | kind | spec | default (+ Help.Name) in skin.ini / addon.ini; Options.gek (Loader before the
 skin's widgets, Addon.gek before each addon's) gives slots in HSF_Skin/HSFOpt (_n, _w<i>, _s<i>) and numbers in

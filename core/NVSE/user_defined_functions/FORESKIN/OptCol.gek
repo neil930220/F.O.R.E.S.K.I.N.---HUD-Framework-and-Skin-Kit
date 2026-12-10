@@ -1,0 +1,34 @@
+String_Var sHSFTok
+String_Var sHSFName
+Int iHSFN
+Int iHSFI
+Int iHSFC
+
+; The colour slot of a colour option: sHSFTok is @Opt.Name (a colour key, Color.gek). Returns the slot c of its
+; channels _HSF+OptC<c>r / g / b / a (Options.gek), or 0 - 1 when there is no colour option of that name.
+Begin Function { sHSFTok }
+
+	Let iHSFC := 0 - 1
+	Let sHSFName := sHSFTok[5:-1]
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+	If iHSFN > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFI)) == ("|" + sHSFName)
+				Let iHSFC := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_c" + $iHSFI)
+				If Eval (Sv_Find "," (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_s" + $iHSFI))) < 0
+					; not a colour option (no r,g,b value)
+					Let iHSFC := 0 - 1
+				EndIf
+				Break
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	If iHSFC < 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "colour %z: no colour option of that name ([Options] kind color)" sHSFTok
+	EndIf
+	SetFunctionValue iHSFC
+	Sv_Destruct sHSFName
+
+End

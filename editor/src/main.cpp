@@ -1265,6 +1265,8 @@ static std::string PaletteGet(const std::string &name)
 	return v;
 }
 
+static bool OptColorGet(const std::string &name, std::string &out);	// a colour option's value (@Opt.Name), below
+static std::vector<std::pair<std::string, std::string>> OptColorList();	// the colour options: name, value
 static bool ParseRGBA(const std::string &text, float out[4], int depth = 0, bool *game = nullptr)
 {
 	std::string t = TrimStr(text);
@@ -1273,7 +1275,22 @@ static bool ParseRGBA(const std::string &text, float out[4], int depth = 0, bool
 	if (t[0] == '@')
 	{
 		if (depth > 2) return false;
-		std::string v = PaletteGet(TrimStr(t.substr(1)));
+		std::string v;
+		if (t.size() > 5 && IniEquals(t.substr(1, 4), "Opt."))
+		{
+			// @Opt.Name or @Opt.Name,alpha: the player's colour option
+			std::string rest = t.substr(5), name = rest, a;
+			size_t cm = rest.find(',');
+			if (cm != std::string::npos)
+			{
+				name = rest.substr(0, cm);
+				a = TrimStr(rest.substr(cm + 1));
+			}
+			if (!OptColorGet(TrimStr(name), v) || !ParseRGBA(v, out, depth + 1)) return false;
+			if (!a.empty()) out[3] = (float)atof(a.c_str());
+			return true;
+		}
+		v = PaletteGet(TrimStr(t.substr(1)));
 		return !v.empty() && ParseRGBA(v, out, depth + 1, game);
 	}
 	if (t.size() >= 3 && IniEquals(t.substr(0, 3), "HUD") && (t.size() == 3 || t[3] == ',' || isspace((unsigned char)t[3])))
@@ -3914,6 +3931,33 @@ static void ColourField(const std::string &section, const std::string &key, cons
 					}
 				}
 			}
+			{
+				// colour options ([Options] kind color): the player picks them on the Options page
+				bool head = false;
+				int col = 0;
+				for (auto &o : OptColorList())
+				{
+					float oc[4];
+					if (!ParseRGBA(o.second, oc)) continue;
+					if (!head)
+					{
+						ImGui::Separator();
+						ImGui::TextDisabled("Colour options - the player picks them");
+						head = true;
+					}
+					if (col++ % 8) ImGui::SameLine();
+					ImGui::PushID(("opt" + o.first).c_str());
+					if (ImGui::ColorButton("##optc", ToVec(oc), ImGuiColorEditFlags_AlphaPreviewHalf, ImVec2(24 * g_scale, 24 * g_scale)))
+					{
+						std::string now = g_skin.Get(section, key);
+						ColSpec ns = ParseSpec(now.empty() ? def : now, gradient);
+						(p == 0 ? ns.a : ns.b) = "@Opt." + o.first;
+						PickSet(section, key, JoinSpec(ns));
+					}
+					if (ImGui::IsItemHovered()) ImGui::SetTooltip("@Opt.%s  (%s - a restart shows it)", o.first.c_str(), o.second.c_str());
+					ImGui::PopID();
+				}
+			}
 			ImGui::EndPopup();
 		}
 		else if (g_pickId == pid)
@@ -5037,12 +5081,14 @@ static bool OptBuildsWidgets(const SkinOption &o)
 	return false;
 }
 
-static void SetOption(const SkinOption &o, const std::string &v)
+static void SetOption(const SkinOption &o, const std::string &v, bool save = true)
 {
 	std::string path = OptUserPath(o.file);
-	CreateDirectoryA((g_root + "Data\\Config\\FORESKIN\\User").c_str(), nullptr);
+	if (save) CreateDirectoryA((g_root + "Data\\Config\\FORESKIN\\User").c_str(), nullptr);
 	SkinFile u;
-	if (u.Load(path))
+	if (!save)
+		;	// a colour being dragged: live only, saved when it rests (FlushOptColor)
+	else if (u.Load(path))
 	{
 		u.Set("Options", o.name, v);
 		std::string err;
@@ -5063,7 +5109,7 @@ static void SetOption(const SkinOption &o, const std::string &v)
 	}
 	g_optUser[std::to_string(o.file) + "|" + Lower(o.name)] = v;
 	g_status = "Option " + o.name + " = " + v;
-	Log("option: %s = %s (%s)", o.name.c_str(), v.c_str(), path.c_str());
+	if (save) Log("option: %s = %s (%s)", o.name.c_str(), v.c_str(), path.c_str());
 	// live: its slot's channel (Options.gek counted the same names)
 	const std::string P = "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/";
 	int n = (int)ReadUi(P + "_n", 0);
@@ -5073,13 +5119,61 @@ static void SetOption(const SkinOption &o, const std::string &v)
 			LiveBatch b;
 			b.Num("HUDMainMenu/_HSF+Opt" + std::to_string(i), OptNumber(o, v));
 			b.Str(P + "_s" + std::to_string(i), "|" + v);
+			int c = (int)ReadUi(P + "_c" + std::to_string(i), -1);
+			float rgba[4];
+			if (o.kind == "color" && c >= 0 && c < 16 && ParseRGBA(v, rgba))
+				for (int k = 0; k < 4; k++)
+					b.Num("HUDMainMenu/_HSF+OptC" + std::to_string(c) + "rgba"[k], floor(rgba[k] + 0.5));
 			b.Run("option");
 			break;
 		}
 }
 
+static bool OptColorGet(const std::string &name, std::string &out)
+{
+	for (auto &o : ReadOptions())
+		if (o.kind == "color" && IniEquals(o.name, name))
+		{
+			out = OptValue(o);
+			return true;
+		}
+	return false;
+}
+
+static std::vector<std::pair<std::string, std::string>> OptColorList()
+{
+	std::vector<std::pair<std::string, std::string>> out;
+	for (auto &o : ReadOptions())
+		if (o.kind == "color") out.push_back({o.name, OptValue(o)});
+	return out;
+}
+
+// the same value (a colour: the same numbers, "200, 180, 90" = "200,180,90,255")
+static bool OptSame(const SkinOption &o, const std::string &a, const std::string &b)
+{
+	if (o.kind != "color") return a == b;
+	float x[4], y[4];
+	if (!ParseRGBA(a, x) || !ParseRGBA(b, y)) return a == b;
+	for (int k = 0; k < 4; k++)
+		if (fabsf(x[k] - y[k]) > 0.5f) return false;
+	return true;
+}
+
+// a colour option being dragged: the HUD follows live (10 a second), the file is written when it rests
+static SkinOption g_optColO;
+static std::string g_optColV;
+static DWORD g_optColT = 0, g_optColPush = 0;
+static bool g_optColPending = false;
+static void FlushOptColor(bool now)
+{
+	if (!g_optColPending || (!now && GetTickCount() - g_optColT < 400)) return;
+	g_optColPending = false;
+	SetOption(g_optColO, g_optColV, true);
+}
+
 static void DrawOptions()
 {
+	FlushOptColor(false);
 	ImGui::TextColored(kAmber, "Options");
 	ImGui::TextDisabled("The skin's and the addons' own options. Saved for you in Config\\FORESKIN\\User - a new version of the skin keeps them.");
 	std::vector<SkinOption> opts = ReadOptions();
@@ -5137,13 +5231,45 @@ static void DrawOptions()
 				SetOption(o, FormatNumber(f));
 			}
 		}
+		else if (o.kind == "color")
+		{
+			float c[4] = {255, 255, 255, 255};
+			if (!ParseRGBA(v, c)) ParseRGBA(o.def, c);
+			float f[4] = {c[0] / 255.0f, c[1] / 255.0f, c[2] / 255.0f, c[3] / 255.0f};
+			ImGui::SetNextItemWidth(260.0f * g_scale);
+			if (ImGui::ColorEdit4("##opt", f, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_DisplayRGB |
+				ImGuiColorEditFlags_InputRGB | ImGuiColorEditFlags_AlphaPreviewHalf))
+			{
+				float n[4] = {f[0] * 255, f[1] * 255, f[2] * 255, f[3] * 255};
+				std::string nv = FormatRGBA(n);
+				DWORD now = GetTickCount();
+				g_optColO = o;
+				g_optColV = nv;
+				g_optColT = now;
+				g_optColPending = true;
+				g_optUser[std::to_string(o.file) + "|" + Lower(o.name)] = nv;
+				if (now - g_optColPush >= 100)
+				{
+					g_optColPush = now;
+					SetOption(o, nv, false);
+				}
+			}
+		}
 		else
-			ImGui::TextDisabled("(kind \"%s\" is not known: toggle, choice or slider)", o.kind.c_str());
+			ImGui::TextDisabled("(kind \"%s\" is not known: toggle, choice, slider or color)", o.kind.c_str());
 		if (ImGui::IsItemHovered())
 			g_help = (o.help.empty() ? o.label : o.help) + (restart ? "  (builds widgets: shown after a game restart)" : "");
 		ImGui::SameLine();
-		ImGui::BeginDisabled(v == o.def);
-		if (ImGui::SmallButton("default")) SetOption(o, o.def);
+		bool isDef = OptSame(o, v, o.def);
+		ImGui::BeginDisabled(isDef);
+		if (ImGui::SmallButton("default"))
+		{
+			std::string d = o.def;
+			float dc[4];
+			if (o.kind == "color" && ParseRGBA(d, dc)) d = FormatRGBA(dc);
+			if (g_optColPending && IniEquals(g_optColO.name, o.name)) g_optColPending = false;
+			SetOption(o, d);
+		}
 		ImGui::EndDisabled();
 		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = "Back to the skin's own value: " + o.def;
 		if (restart)
@@ -5806,6 +5932,7 @@ static void DrawEditor()
 		DrawPromptPage();
 	else if (g_sel == -8)
 		DrawOptions();
+	if (g_sel != -8) FlushOptColor(true);
 	else if (g_sel < 0 || g_sel >= (int)g_widgets.size())
 		ImGui::TextDisabled("Pick a widget on the left, or click one on the HUD.");
 	else

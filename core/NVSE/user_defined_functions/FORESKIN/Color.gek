@@ -30,6 +30,9 @@ Int iHSFOk
 ; can change them while the game runs (me() reads are live). A plain colour has both set to the same value.
 Int iHSFG1
 Int iHSFG2
+Int iHSFC1
+Int iHSFC2
+Ref rHSFOptFn
 String_Var sHSFV1
 String_Var sHSFV2
 String_Var sHSFChan
@@ -77,6 +80,10 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 		If iHSFN > 0
 			Let sHSFTok := aHSFOne[0]
 			Let sHSFText := sHSFTok[0]
+			If Eval (Sv_Find "@opt." sHSFTok) == 0
+				; @Opt.Name: a colour option (below), not the palette
+				Let sHSFText := ""
+			EndIf
 			If Eval sHSFText == "@"
 				; (Pal.gek: for an addon's widget the skin's palette first)
 				Let sHSFPn := sHSFTok[1:-1]
@@ -93,6 +100,10 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 		If iHSFM > 0
 			Let sHSFTok := aHSFTwo[0]
 			Let sHSFText := sHSFTok[0]
+			If Eval (Sv_Find "@opt." sHSFTok) == 0
+				; @Opt.Name: a colour option (below), not the palette
+				Let sHSFText := ""
+			EndIf
 			If Eval sHSFText == "@"
 				; (Pal.gek: for an addon's widget the skin's palette first)
 				Let sHSFPn := sHSFTok[1:-1]
@@ -123,6 +134,30 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				Let iHSFG2 := 1
 			ElseIf Eval (aHSFTwo[0]) == "Tint"
 				Let iHSFG2 := 2
+			EndIf
+		EndIf
+		; @Opt.Name or @Opt.Name,alpha (1.4.0): a colour option of the player (Options.gek) - its channels
+		; _HSF+OptC<c>r / g / b / a, so the editor's Options page changes it live. A palette colour may be @Opt.Name too.
+		Let iHSFC1 := 0 - 1
+		Let iHSFC2 := 0 - 1
+		If iHSFN > 0
+			If Eval (Sv_Find "@opt." (aHSFOne[0])) == 0
+				rHSFOptFn = CompileScript "FORESKIN\OptCol.gek"
+				Let iHSFC1 := Call rHSFOptFn (aHSFOne[0])
+				Let iHSFG1 := 3
+				If iHSFC1 < 0
+					Let iHSFOk := 0
+				EndIf
+			EndIf
+		EndIf
+		If iHSFM > 0
+			If Eval (Sv_Find "@opt." (aHSFTwo[0])) == 0
+				rHSFOptFn = CompileScript "FORESKIN\OptCol.gek"
+				Let iHSFC2 := Call rHSFOptFn (aHSFTwo[0])
+				Let iHSFG2 := 3
+				If iHSFC2 < 0
+					Let iHSFOk := 0
+				EndIf
 			EndIf
 		EndIf
 		If iHSFN < 1 || iHSFM < 1
@@ -187,11 +222,21 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 			ElseIf iHSFG1 == 2 && iHSFK < 3
 				sHSFV1 = Sv_Construct "<copy src=%qio()%q trait=%q_HSF+Tint%z%q/>" (sHSFChan[8:-1])
 			EndIf
+			If iHSFG1 == 3
+				If iHSFK < 3 || iHSFN < 2
+					sHSFV1 = Sv_Construct "<copy src=%qio()%q trait=%q_HSF+OptC%g%z%q/>" iHSFC1 sHSFComp
+				EndIf
+			EndIf
 			sHSFV2 = Sv_Construct "%g" fHSFTwoV
 			If iHSFG2 == 1 && iHSFK < 3
 				sHSFV2 = Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
 			ElseIf iHSFG2 == 2 && iHSFK < 3
 				sHSFV2 = Sv_Construct "<copy src=%qio()%q trait=%q_HSF+Tint%z%q/>" (sHSFChan[8:-1])
+			EndIf
+			If iHSFG2 == 3
+				If iHSFK < 3 || iHSFM < 2
+					sHSFV2 = Sv_Construct "<copy src=%qio()%q trait=%q_HSF+OptC%g%z%q/>" iHSFC2 sHSFComp
+				EndIf
 			EndIf
 			sHSFOne = Sv_Construct "%z<neq>0</neq><mul><copy src=%qme()%q trait=%q_%z1%z%q/><sub src=%qme()%q trait=%q_%z2%z%q/></mul><add src=%qme()%q trait=%q_%z2%z%q/>" sHSFCond sHSFSlot sHSFComp sHSFSlot sHSFComp sHSFSlot sHSFComp
 			If iHSFK == 3
