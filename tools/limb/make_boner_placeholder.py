@@ -73,7 +73,7 @@ def figure(folder, label):
 def main():
     for folder, label in (('VaultBoy', 'PLACEHOLDER VAULT BOY'), ('Anatomy', 'PLACEHOLDER ANATOMY')):
         figure(folder, label)
-    for name, text in (('radin', 'RAD'), ('overweight', 'KG')):
+    for name, text in (('radin', 'RAD'), ('overweight', 'KG'), ('water', 'H2O'), ('food', 'FD'), ('sleep', 'ZZ'), ('radsick', 'RS')):
         write_dds(os.path.join(OUT, 'fx_%s.dds' % name), lettered(text))
     # a lettered stand-in for every effect picture Effects.ini names that core does not ship yet (thirst, hunger, sleepy,
     # radsick, stimpak ...) - textures\FORESKIN\Effects\, the folder DxEffects reads; the Gemini sheets replace them

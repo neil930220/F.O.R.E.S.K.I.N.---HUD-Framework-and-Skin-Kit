@@ -454,7 +454,8 @@ View         (1.4.0) ViewSwayX ViewSwayY (-1 to 1: offset a part by them and it 
 Effects      (1.5.0) the player's active effects, every 15 frames (needs JIP LN NVSE): FxCount (slots in use, 0 to 12),
              per slot i = 0 to 11 (harmful and withdrawal first, then the rest, each by time left): Fx<i>On (1 used),
              Fx<i>Timed (1 when it runs out), Fx<i>Left (seconds left), Fx<i>Ratio (left / full time, 1 without a time),
-             Fx<i>Kind (0 helpful, 1 harmful, 2 withdrawal); picture Fx<i>Icon (Icon Source=); texts Fx<i>Time (1:30,
+             Fx<i>Kind (0 helpful, 1 harmful, 2 withdrawal, 3 need or rad stage - those come last); picture
+             Fx<i>Icon (Icon Source=); texts Fx<i>Time (1:30,
              2h) and Fx<i>Name (the item / spell). Which effects and pictures: Config\FORESKIN\Effects.ini
              ([Icons] EditorID=icon,kind -> textures\FORESKIN\Effects\<icon>.dds). A timed effect it does not list
              still shows (chem / medic / food / alcohol by the item type, else buff / debuff); an ability, addiction

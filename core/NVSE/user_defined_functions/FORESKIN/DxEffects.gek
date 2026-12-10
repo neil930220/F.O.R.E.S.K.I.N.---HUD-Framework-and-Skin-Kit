@@ -13,7 +13,7 @@ Begin Function {}
 	;     Looked up once per source and game session: AuxVar *HSFFx:<form id> = path|kind, or - (not shown).
 	;   order: harmful and withdrawal first, then buffs, each in the order found (timed ones by time left).
 	; Channels (i = 0 .. 11): FxCount, Fx<i>On, Fx<i>Icon (picture for Icon Source=), Fx<i>Timed, Fx<i>Left (seconds),
-	; Fx<i>Ratio (left / duration, 1 without a time), Fx<i>Kind (0 buff, 1 harmful, 2 withdrawal), texts Fx<i>Time
+	; Fx<i>Ratio (left / duration, 1 without a time), Fx<i>Kind (0 buff, 1 harmful, 2 withdrawal, 3 need / rad stage), texts Fx<i>Time
 	; (1:30, 2h) and Fx<i>Name. Text channels are written only when they change, so the HUD re-reads a picture only then.
 	Array_Var aHSFT
 	Array_Var aHSFS
@@ -102,12 +102,13 @@ Begin Function {}
 		Loop
 	EndIf
 
-	; ---- the slots: pass 0 harmful / withdrawal, pass 1 buffs
+	; ---- the slots: pass 0 harmful / withdrawal, pass 1 buffs, pass 2 need and rad stages (kind 3 - last, so an addon
+	; that shows the needs itself can leave them out without a hole in its row)
 	Let iHSFSlot := 0
 	Let iHSFM := Ar_Size aHSFSrc
 	If iHSFM > 0
 		Let iHSFPass := 0
-		While iHSFPass < 2
+		While iHSFPass < 3
 			Let iHSFI := 0
 			While iHSFI < iHSFM
 				Let rHSFSrc := aHSFSrc[iHSFI]
@@ -185,9 +186,11 @@ Begin Function {}
 					Let sHSFPic := sHSFV[0:iHSFS]
 					Let iHSFS := (Sv_Length sHSFV) - 1
 					Let iHSFKind := ToNumber (sHSFV[iHSFS:iHSFS])
-					If iHSFPass == 0 && iHSFKind > 0
+					If iHSFPass == 0 && iHSFKind > 0 && iHSFKind < 3
 						Let iHSFUse := 1
 					ElseIf iHSFPass == 1 && iHSFKind == 0
+						Let iHSFUse := 1
+					ElseIf iHSFPass == 2 && iHSFKind == 3
 						Let iHSFUse := 1
 					EndIf
 				EndIf

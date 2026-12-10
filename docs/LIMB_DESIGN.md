@@ -37,6 +37,14 @@ replaces the need for Player Limb HUD (another author's mod: we only point to it
   - 38 widgets.
   - The panel keeps the user's in-game drag: the figure's top is where it was.
   - The full list of effects in the load order is `docs/LIMB_EFFECTS_FULL.md`, made by `tools/limb/effects_list.py`.
+- **Top of the column (2026-12-10 23:35, user card "add as option, default off"):** tiles from channels come before
+  the game's effects. Each one moves the tiles below it down one step.
+  - Option `BnrNeedTiles` (default off) adds 4 tiles: water / food / sleep in hardcore, and rad sickness while there
+    are rads. Each is red from the first stage. The bar under it shows what is left of the current stage.
+  - While those tiles show, the game's stage effects leave the column. Effects.ini kind 3 (core 1.5.0) is a need or
+    rad stage, and DxEffects lists kind 3 last (pass 2), so leaving them out leaves no hole in the column.
+  - Always on: taking rads now (`RadRate > 0.05`) and over-encumbered (`LoadRatio > 1`).
+  - 54 widgets in total.
 - **Budget:** EFT 78 + CONDOM 102 + SACK 1 + BONER 58 = 239 of 256 widgets. **LMBPROBE (35) must be switched
   off** when BONER is on.
 - **Waiting on art:**
