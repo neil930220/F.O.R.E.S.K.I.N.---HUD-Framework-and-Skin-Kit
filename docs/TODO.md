@@ -727,3 +727,8 @@ chat/release-1.3.1 then chat/release-sack-1.0.1 (fast-forward). Not tested in ga
 too-old MessageEx, OnOpen / OnClose containers.
 
 **S.A.C.K. 1.0.2 PACKAGED (chat/release-sack-1.0.2, on top of main 5fda449) - mouse buttons hidden in mouse mode (DisableKey 256/257, _ck), Ashcrow22: a click on an item fired the gun. TESTED by the user 2026-12-06 20:17 (clicks on items work, no shot in mouse mode, buttons back after it) - ready to upload.**
+
+## chat/shaft-lag (2026-12-10)
+- UNTESTED: flip-book warm-up (DxPosture / Icon / Channels.xml) for the S.H.A.F.T. lag on the first stance changes.
+  Check FORESKIN.log "flip-book warm-up done" and "posture ->" lines; if alpha ~0 tiles turn out not to load, try a
+  larger SysWarmA or one frame at a time.

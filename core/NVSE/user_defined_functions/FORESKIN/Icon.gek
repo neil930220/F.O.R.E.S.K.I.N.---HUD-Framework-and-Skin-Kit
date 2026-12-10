@@ -47,6 +47,8 @@ Ref rHSFQFn
 Array_Var aHSFIni
 Ref rHSFIniFn
 String_Var sHSFIv
+Int iHSFAp
+String_Var sHSFWa
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
@@ -309,7 +311,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					Let iHSFLen := Sv_Length sHSFPiece
 					If iHSFLen > 9
 						Let sHSFPiece := sHSFPiece[0:(iHSFLen - 9)]
-						sHSFPiece += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq></visible></image>" sHSFFx iHSFLast iHSFI
+						; warm-up (DxPosture.gek): while SysWarm is 1 every frame tile shows, and the alpha of the ones not
+						; picked is times SysWarmA (0.008), so the game loads all the pictures in the first game frames
+						; and not each one the first time it is picked (the S.H.A.F.T. figure lagged on its first changes)
+						Let iHSFAp := Sv_Find "</alpha>" sHSFPiece
+						If iHSFAp > 0
+							Let sHSFWa := Sv_Construct "<mul>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq><max><copy src=%qio()%q trait=%q_HSF+SysWarmA%q/></max></mul>" sHSFFx iHSFLast iHSFI
+							Let sHSFPiece := (sHSFPiece[0:(iHSFAp - 1)]) + sHSFWa + (sHSFPiece[iHSFAp:-1])
+						EndIf
+						sHSFPiece += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq><add><copy src=%qio()%q trait=%q_HSF+SysWarm%q/></add><min>1</min></visible></image>" sHSFFx iHSFLast iHSFI
 						Let fHSFQ := GetTimePlayed 0
 						InjectUIComponent (sHSFNm) "%z" sHSFPiece
 						Let fHSFQi += (GetTimePlayed 0) - fHSFQ
@@ -411,6 +421,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFTex, sHSFXml, sHSFPiece
 	Sv_Destruct sHSFFx, sHSFPre, sHSFPost, sHSFLay, sHSFNm
-	Sv_Destruct sHSFFill, sHSFBase
+	Sv_Destruct sHSFFill, sHSFBase, sHSFWa
 
 End

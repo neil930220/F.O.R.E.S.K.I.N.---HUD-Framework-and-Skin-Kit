@@ -5,11 +5,46 @@ Begin Function {}
 	Float fHSFNow
 	Float fHSFT
 	Float fHSFD
+	Float fHSFS
+	Float fHSFOld
+	Float fHSFW
+	Float fHSFG
 
 	; Posture: 0 standing, 1 crouching (sneaking), 2 prone. Prone comes from Enhanced Movement (Nexus 85459): it keeps the
 	; player sneaking while prone and sets the public JIP auxvar *_EMProne on the player (1 prone, 0 not) - without that
 	; mod Posture is never 2. PostureAnim follows Posture at 3 a second (about 0.33 s stand -> crouch and crouch -> prone)
 	; for a flip-book Icon (Frames=9, Frame=PostureAnim * 4). No animation on the first frame after a menu or a load.
+	Set fHSFNow to GetTimePlayed 0
+	Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysPosT"
+	SetUIFloat "HUDMainMenu/_HSF+SysPosT" fHSFNow
+	Set fHSFD to fHSFNow - fHSFT
+
+	; Flip-book warm-up (chat/shaft-lag): the game loads a HUD picture only the first time its tile is drawn, so every
+	; frame of a flip-book (S.H.A.F.T. 4 layers x 24 pictures of 812 x 456) loaded on its first stance change - the
+	; figure stuck there until a few up and downs had shown them all. For the first 6 game frames SysWarm makes every
+	; frame tile visible and SysWarmA (Icon.gek) draws the ones not shown almost see-through, so all load at once.
+	Set fHSFW to GetUIFloat "HUDMainMenu/_HSF+SysWarmN"
+	If fHSFW < 6
+		If fHSFW == 0
+			SetUIFloat "HUDMainMenu/_HSF+SysWarmA" 0.008
+			SetUIFloat "HUDMainMenu/_HSF+SysWarm" 1
+			SetUIFloat "HUDMainMenu/_HSF+SysWarmGap" 0
+		Else
+			Set fHSFG to GetUIFloat "HUDMainMenu/_HSF+SysWarmGap"
+			If fHSFD > fHSFG
+				SetUIFloat "HUDMainMenu/_HSF+SysWarmGap" fHSFD
+			EndIf
+		EndIf
+		Set fHSFW to fHSFW + 1
+		SetUIFloat "HUDMainMenu/_HSF+SysWarmN" fHSFW
+		If fHSFW == 6
+			SetUIFloat "HUDMainMenu/_HSF+SysWarm" 0
+			SetUIFloat "HUDMainMenu/_HSF+SysWarmA" 1
+			Set fHSFG to GetUIFloat "HUDMainMenu/_HSF+SysWarmGap"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "flip-book warm-up done (every frame picture drawn once) - longest game frame meanwhile %g ms" fHSFG
+		EndIf
+	EndIf
+
 	Set fHSFP to 0
 	If Player.IsSneaking
 		Set fHSFP to 1
@@ -18,34 +53,52 @@ Begin Function {}
 			Set fHSFP to 2
 		EndIf
 	EndIf
-	Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+Posture"
-	If fHSFT != fHSFP
+	Set fHSFOld to GetUIFloat "HUDMainMenu/_HSF+Posture"
+	If fHSFOld != fHSFP
 		SetUIFloat "HUDMainMenu/_HSF+Posture" fHSFP
+		SetUIFloat "HUDMainMenu/_HSF+SysPosT0" fHSFNow
+		SetUIFloat "HUDMainMenu/_HSF+SysPosGap" 0
 	EndIf
-	Set fHSFNow to GetTimePlayed 0
-	Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysPosT"
-	SetUIFloat "HUDMainMenu/_HSF+SysPosT" fHSFNow
 	Set fHSFA to GetUIFloat "HUDMainMenu/_HSF+PostureAnim"
 	If fHSFA == fHSFP
 		Return
 	EndIf
-	Set fHSFD to (fHSFNow - fHSFT) / 1000
-	If fHSFT == 0 || fHSFD < 0 || fHSFD > 0.5
+	; the longest game frame while the figure moves (a hitch there = the HUD, none = the game's own stance timing)
+	If fHSFOld == fHSFP
+		Set fHSFG to GetUIFloat "HUDMainMenu/_HSF+SysPosGap"
+		If fHSFD > fHSFG
+			SetUIFloat "HUDMainMenu/_HSF+SysPosGap" fHSFD
+		EndIf
+	EndIf
+	Set fHSFS to fHSFD / 1000
+	If fHSFT == 0 || fHSFS < 0 || fHSFS > 0.5
 		Set fHSFA to fHSFP
 	Else
-		Set fHSFD to fHSFD * 3
+		Set fHSFS to fHSFS * 3
 		If fHSFA < fHSFP
-			Set fHSFA to fHSFA + fHSFD
+			Set fHSFA to fHSFA + fHSFS
 			If fHSFA > fHSFP
 				Set fHSFA to fHSFP
 			EndIf
 		Else
-			Set fHSFA to fHSFA - fHSFD
+			Set fHSFA to fHSFA - fHSFS
 			If fHSFA < fHSFP
 				Set fHSFA to fHSFP
 			EndIf
 		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+PostureAnim" fHSFA
+	; the first 8 changes in FORESKIN.log: how long the figure took and the longest game frame meanwhile
+	If fHSFA == fHSFP
+		Set fHSFW to GetUIFloat "HUDMainMenu/_HSF+SysPosN"
+		If fHSFW < 8
+			Set fHSFW to fHSFW + 1
+			SetUIFloat "HUDMainMenu/_HSF+SysPosN" fHSFW
+			Set fHSFT to GetUIFloat "HUDMainMenu/_HSF+SysPosT0"
+			Set fHSFT to fHSFNow - fHSFT
+			Set fHSFG to GetUIFloat "HUDMainMenu/_HSF+SysPosGap"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "posture -> %g: figure there %g ms after the game changed stance (333 a step planned), longest game frame %g ms" fHSFP fHSFT fHSFG
+		EndIf
+	EndIf
 
 End

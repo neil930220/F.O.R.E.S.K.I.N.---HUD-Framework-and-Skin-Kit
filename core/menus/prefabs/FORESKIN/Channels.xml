@@ -87,6 +87,15 @@
 <_HSF+Posture> 0 </_HSF+Posture>
 <_HSF+PostureAnim> 0 </_HSF+PostureAnim>
 <_HSF+SysPosT> 0 </_HSF+SysPosT>
+<!-- flip-book warm-up (DxPosture.gek): every frame tile drawn once in the first game frames (SysWarm 1, SysWarmA = the
+     alpha of the frames not shown then); SysPosT0 / SysPosGap / SysPosN = timing of the first posture changes (log) -->
+<_HSF+SysWarm> 0 </_HSF+SysWarm>
+<_HSF+SysWarmA> 1 </_HSF+SysWarmA>
+<_HSF+SysWarmN> 0 </_HSF+SysWarmN>
+<_HSF+SysWarmGap> 0 </_HSF+SysWarmGap>
+<_HSF+SysPosT0> 0 </_HSF+SysPosT0>
+<_HSF+SysPosGap> 0 </_HSF+SysPosGap>
+<_HSF+SysPosN> 0 </_HSF+SysPosN>
 <!-- the game clock and the place (DxClock.gek): clock numbers, drum frames (0 to 29) for Frames=30 flip-books, texts;
      LocAge = seconds since the last arrival (999 = none for a minute); Sys* = its own state -->
 <_HSF+ClkHour> 0 </_HSF+ClkHour>

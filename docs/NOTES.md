@@ -2844,3 +2844,22 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - 2026-12-10 18:28-18:52 in game: one GetINISection per widget script -> 3160 / 3234 ms (Text 4.6 ms, Frame 2.6 ms a
   call); then Loader / Addon pre-reads, StockStyle and Frame ancestors too -> 2809 / 2980 ms, StockStyle 41-60 ms (was
   155-183, ~400 single reads for the 21 [Stock.Prompt.<Type>]). Same widget counts and warnings as before. User: HUD ok.
+
+## 2026-12-10 chat/shaft-lag: flip-book pictures load on first show (S.H.A.F.T. lag on the first stance changes)
+- User: "the S.H.A.F.T. is bit lag, 姿勢切換時慢半拍, do bit more up and down and it gone". Lag only on the first few
+  changes, then fine = something cached on first use. Running figure: the EFT dev skin's [Posture*] (Frames=24, 4
+  layers = 96 DXT3 812 x 456 no-mip pictures, 35 MB in textures\FORESKIN\Skins\EFT\posture); all SHAFT addons off.
+- DxPosture.gek's own timing cannot do it: PostureAnim moves 3 units/s from GetTimePlayed deltas, every frame, no
+  state that warms up. Icon.gek builds a flip-book as n image tiles, only the picked one <visible>. Hypothesis (not
+  proven by a probe yet): the game reads / uploads a HUD picture the first time its tile is drawn (a hidden tile is
+  culled, never drawn), so each new frame of the first stand -> crouch -> prone stalled on a file load; once every
+  frame had shown, nothing to load. The Skin Guide's "all the pictures load with the HUD" was an assumption.
+- Fix: warm-up. Channels SysWarm (0) / SysWarmA (1). DxPosture.gek sets SysWarm 1, SysWarmA 0.008 for the first 6
+  game frames after the game starts (SysWarmN). Icon.gek: frame tile <visible> = picked OR SysWarm, and its alpha is
+  times max(picked, SysWarmA) - the shown frame stays full, the others ~1/255. Covers every flip-book (clock drums,
+  CONDOM logos too). Widgets hidden by ShowWhen then (no armour / helmet) do not warm - their parent rect is hidden.
+- Log (FORESKIN.log): "flip-book warm-up done - longest game frame meanwhile N ms" (a big N = the loads happened
+  there) and, for the first 8 posture changes, "posture -> p: figure there T ms after the game changed stance (333 a
+  step planned), longest game frame G ms". T near 333 / 666 with small G after the fix = HUD fine; if it still feels
+  late then, the delay is the game's (IsSneaking / Enhanced Movement's *_EMProne come late, e.g. prone is scripted).
+  UNTESTED in game: all of it (<add>/<min> on visible, the <mul> in alpha, whether alpha ~0 tiles still load).
