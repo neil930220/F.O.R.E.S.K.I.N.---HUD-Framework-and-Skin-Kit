@@ -2869,3 +2869,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   widgets, so that gap is not the picture loads, and only the last ~4 warm frames had frame tiles. Enough in practice;
   if a skin ever builds later, start the warm-up from the Loader's end instead of the first DxPosture call.
 - 2026-12-07 19:11 IN GAME (user): with Realtime Pip-Boy Map 1.4.1 (E -> F -> E while the arm map is still up -> click) 1.0.2 still fired; the map mod DC 4/6/7 when its arm animation starts and EC 4/6/7 when it ends, so controls that were off when mouse mode began came back. Mouse.gek mode 2 (every frame, TickMouse) takes them back: no shot. Log "taken back (controls 16095 10239, buttons 2)" - controls 4 and 7 retaken; the left button was already off when mouse mode began (not by S.A.C.K.; by whom not known).
+
+# 2026-12-10 chat/limb: B.O.N.E.R. Fx core (built, untested)
+- JIP LN source (functions_jip/jip_fn_effect.h, read via GitHub): `actor.GetTempEffects` -> array (sorted by time left) of
+  [source magic item, base effect, magnitude, seconds left, caster, duration]; only effects with a duration and archetype
+  value modifier / script (flag 0x2000) / 11-13 / 24 / >33. `actor.GetActiveEffects <filter>` -> unique source items, filter
+  1 ench, 2 spell, 4 ingestible (default all); needs magnitude > 0 or effect flag 0x100. `GetBaseEffectFlag mgef n` = bit n
+  (0 Hostile, 2 Detrimental). xNVSE 6.4.9 has no GetNthActiveEffect*. geckwiki.com refuses automated fetches (403).
+- Icon `Source=` now takes any text channel whose value has ".dds" (Fx0Icon..Fx11Icon, Pic0..Pic7 declared in Channels.xml
+  with FORESKIN\Prompt\none.dds); the XML copies the trait, so no per-frame cost. DxEffects writes texts only on change.
+- Effects.ini [Icons] (173 EditorIDs from the 249-plugin load order, tools/limb/effects_scan.py); per source the result is
+  cached in AuxVar *HSFFx:<formid> for the session and logged once to FORESKIN.log ("data: effect source").

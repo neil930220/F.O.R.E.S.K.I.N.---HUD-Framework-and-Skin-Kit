@@ -86,7 +86,7 @@ addictions and New Blood bleeding, before DxEffects is written.
 
 - The figure art: the user makes it with Gemini, with the same colour code as the power armour figure, then
   `tools/condom/cut_limbs.py`. The 46 status icons are listed in `docs/LIMB_ICONS.md`.
-- The core `Source=<text channel>` for Icons (see above). A smaller option is `Frames=` flip-books: one sheet of
+- ~~The core `Source=<text channel>` for Icons~~ DECIDED 2026-12-10 (user): core feature. Built on chat/limb (FORESKIN 1.5.0 dev): Icon `Source=Fx<i>Icon` / `Pic<i>`, DxEffects.gek, Config/FORESKIN/Effects.ini, fallback pictures in core/textures/FORESKIN/Effects/. Untested in game. A smaller option is `Frames=` flip-books: one sheet of
   N pictures per slot with `Frame=Fx<i>IconId`. That works today without core changes, but needs every icon
   numbered.
 - Frame compare vs the actor value event handler for `LimbLastHit` (test with LMBPROBE-style logging).

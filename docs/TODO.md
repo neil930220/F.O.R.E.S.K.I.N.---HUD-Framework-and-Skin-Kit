@@ -116,6 +116,8 @@ filter, fewer strings, cached lists) -> WP3 slower intervals for event-like part
 Note: the round-1 section "Performance (chat/perf ...)" further down still says "not merged" - its work IS in main
 (Gen.gek, Bench.gek, the change-gated Dx parts); only the branch's last TODO commit 84000c0 is not.
 
+## B.O.N.E.R. - Fx core built 2026-12-10 on chat/limb, UNTESTED: Icon Source=Fx<i>Icon / Pic<i>, DxEffects.gek (Fx channels, every 15 frames), Effects.ini, core fallback icons, LMBPROBE ring test. To check in game: ring swaps pictures, times count down, withdrawal/needs/Well Rested show, GetEquipType on an ALCH gives 10-13, FORESKIN.log 'data: effect source' lines. deploy needs --with-config for Effects.ini.
+
 ## LIMB / health add-on (idea, NOT started - user 2026-12-06: "to do list, not now")
 User does not want a plain copy of Player Limb HUD (another author's mod) - only if it does more. Picked as wanted:
 - hit-location flash: the part whose condition just dropped flashes (+ a small floating damage number)
