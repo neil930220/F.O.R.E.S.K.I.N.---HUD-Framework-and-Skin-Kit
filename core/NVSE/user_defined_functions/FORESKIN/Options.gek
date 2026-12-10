@@ -17,6 +17,7 @@ Int iHSFHit
 Int iHSFDup
 Float fHSFV
 Float fHSFC
+Int iHSFI2
 
 ; Skin options (1.4.0, user 2026-12-10 "like MCM, in skin.ini or an addon"): [Options] of sHSFFile declares them,
 ;   Option1=Name | Label | kind | spec | default      kind: toggle (0 / 1), choice (spec = A,B,C), slider (spec = min,max,step),
@@ -164,10 +165,11 @@ Begin Function { sHSFFile, sHSFUser }
 						Let iHSFHit := 0 - 1
 						SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_c" + $iHSFK) iHSFHit
 					Else
+						Let iHSFI2 := Ar_Size aHSFC
 						Let iHSFDup := 0
 						While iHSFDup < 4
 							Let fHSFC := 255
-							If iHSFDup < (Ar_Size aHSFC)
+							If iHSFDup < iHSFI2
 								Let fHSFC := ToNumber (aHSFC[iHSFDup])
 							EndIf
 							Let sHSFT := "r"
