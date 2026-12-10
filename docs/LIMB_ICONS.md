@@ -1,4 +1,4 @@
-# LIMB add-on: status icon list (for Gemini sheets)
+# B.O.N.E.R. (the LIMB add-on): status icon list (for Gemini sheets)
 
 These are the pictures for the status icon ring (scope items 9-13). The list was built 2026-12-10 from the real
 load order: MO2 profile "M - Vegas Shaders Test", 249 plugins, read-only. Every ALCH with a timed effect was

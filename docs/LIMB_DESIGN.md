@@ -1,8 +1,7 @@
-# LIMB add-on: design (chat/limb, 2026-12-10, nothing built yet except LMBPROBE)
+# B.O.N.E.R. (Biometric Overlay: Needs, Effects & Radiation) - design (chat/limb, 2026-12-10, nothing built yet except LMBPROBE)
 
 This is a FORESKIN-native body health panel with a status icon ring, in the style of Escape From Tarkov (EFT). It
-replaces the need for Player Limb HUD (another author's mod: we only point to it and never ship it). The name is not
-chosen yet; offered names are S.C.A.B. and B.A.L.L.S. The internal prefix is `Lmb`.
+replaces the need for Player Limb HUD (another author's mod: we only point to it and never ship it). Name chosen by the user 2026-12-10: **B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation**. The addon folder will be `Addons/BONER`, the widget prefix `Bnr`. The branch stays chat/limb and the probe stays LMBPROBE.
 
 ## Scope picked by the user (2026-12-10)
 
@@ -85,7 +84,6 @@ addictions and New Blood bleeding, before DxEffects is written.
 
 ## Open points
 
-- The name.
 - The figure art: the user makes it with Gemini, with the same colour code as the power armour figure, then
   `tools/condom/cut_limbs.py`. The 46 status icons are listed in `docs/LIMB_ICONS.md`.
 - The core `Source=<text channel>` for Icons (see above). A smaller option is `Frames=` flip-books: one sheet of

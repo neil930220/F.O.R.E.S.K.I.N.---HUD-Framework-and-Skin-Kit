@@ -125,7 +125,7 @@ Other ideas offered (not picked yet): per-part % numbers, total HP line, immersi
 effect text (verify game data), healing suggestion from inventory (Doctor's Bag / Stimpak / Hydra counts, NO MEDICAL),
 companion mini figures. Built-in for the EFT skin like S.H.A.F.T.; hides in power armour for C.O.N.D.O.M.
 Needs a human figure picture (Gemini prompt in chat, same colour code as the PA figure, tools/condom/cut_limbs.py).
-Name not chosen (offered S.C.A.B., B.A.L.L.S.).
+Name (user 2026-12-10): B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation. Design: docs/LIMB_DESIGN.md, icons: docs/LIMB_ICONS.md, probe: lmb_probe/ (branch chat/limb).
 
 ## UPLOADED (user 2026-12-09 00:46): FORESKIN 1.3.1 (+ EFT 1.3.1), S.A.C.K. 1.0.3, S.P.E.R.M. 1.1 are all on Nexus.
 Their branches (chat/release-sack-1.0.3, chat/sack, chat/sperm-weapons) are still not merged into main.
