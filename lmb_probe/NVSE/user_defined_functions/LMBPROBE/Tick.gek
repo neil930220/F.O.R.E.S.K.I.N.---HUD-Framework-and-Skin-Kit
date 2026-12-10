@@ -33,6 +33,9 @@ Begin Function {}
 	String_Var sHSFIn
 
 	Let iHSFScr := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP0"
+	If Eval (PlayerRef.AuxVarGetFlt "*LMBText") == 0
+		Let iHSFScr := 0
+	EndIf
 	Let aHSFT := PlayerRef.GetTempEffects
 	Let iHSFN := Ar_Size aHSFT
 	If iHSFN < 0

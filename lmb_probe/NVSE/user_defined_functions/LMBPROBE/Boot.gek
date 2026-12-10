@@ -3,8 +3,20 @@ Begin Function {}
 	; LMBPROBE start: checks that JIP LN's effect commands are there (Tick.gek compiles only with them) and runs
 	; Tick.gek every 30 frames while no menu is open.
 	Ref rHSFFn
+	Float fHSFV
+	Float fHSFR
+	String_Var sHSFV
 
 	WriteStringToFile "Data/Config/FORESKIN/LMBPROBE.log" 1 "==== LMBPROBE boot ===="
+	; [LmbProbe] Text=0: the Tick leaves the screen lines alone (AuxVar *LMBText)
+	Let sHSFV := GetINIString "LmbProbe:Text" "FORESKIN/Addons/LMBPROBE/addon"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*LMBText" fHSFV
+	Let fHSFR := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbFx0"
+	WriteStringToFile "Data/Config/FORESKIN/LMBPROBE.log" 1 "Text=%g (screen lines written by the script), ring widgets built: %g" fHSFV fHSFR
 	Let rHSFFn := CompileScript "LMBPROBE\Tick.gek"
 	If Eval IsFormValid rHSFFn
 		PlayerRef.AuxVarSetStr "*LMBLast" "-"
@@ -15,5 +27,7 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/LMBPROBE.log" 1 "Tick.gek did NOT compile - see nvse.log (JIP LN GetTempEffects / GetActiveEffects missing?)"
 		PrintC "[LMBPROBE] Tick.gek did not compile - see nvse.log"
 	EndIf
+
+	Sv_Destruct sHSFV
 
 End
