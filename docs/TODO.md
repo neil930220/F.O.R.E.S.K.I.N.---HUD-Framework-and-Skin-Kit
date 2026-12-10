@@ -19,7 +19,7 @@ Open:
 - Ammo name without leading control characters (Caliber.esm BEL): not yet seen in the log (needs Verbose=1).
 - S.H.A.F.T. / EFT posture figure "a bit laggy" (user 2026-12-10, existed before) - not looked at; ask which kind.
 
-## Skin options v2: color kind (chat/skin-options-2 from chat/condom dadac86, user 2026-12-10 "第二版?" / "same using 編輯器") - UNTESTED
+## Skin options v2: color kind (chat/skin-options-2 from chat/condom dadac86, user 2026-12-10 "第二版?" / "same using 編輯器") - TESTED OK by the user 2026-12-10 20:55 ("ok, it work"; after the Options.gek precompile fix 89dc56e and the editor sample key line fix d8ae019)
 - [Options] OptionN=Name | Label | color | | r,g,b[,a]: Options.gek gives it a colour slot (HSFOpt/_nc, _c<i>, 16) and
   writes _HSF+OptC<c>r/g/b/a (Channels.xml). Colour keys read @Opt.Name or @Opt.Name,alpha (Color.gek + OptCol.gek),
   both sides of "A if COND else B", and through [Palette] (Accent=@Opt.Accent). Not in gradients (ColorBy), Compass,
