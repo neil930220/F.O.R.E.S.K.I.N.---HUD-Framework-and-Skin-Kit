@@ -1,0 +1,19 @@
+Begin Function {}
+
+	; LMBPROBE start: checks that JIP LN's effect commands are there (Tick.gek compiles only with them) and runs
+	; Tick.gek every 30 frames while no menu is open.
+	Ref rHSFFn
+
+	WriteStringToFile "Data/Config/FORESKIN/LMBPROBE.log" 1 "==== LMBPROBE boot ===="
+	Let rHSFFn := CompileScript "LMBPROBE\Tick.gek"
+	If Eval IsFormValid rHSFFn
+		PlayerRef.AuxVarSetStr "*LMBLast" "-"
+		SetGameMainLoopCallback rHSFFn 1 30 1
+		WriteStringToFile "Data/Config/FORESKIN/LMBPROBE.log" 1 "Tick.gek compiled - running every 30 frames"
+		PrintC "[LMBPROBE] running"
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/LMBPROBE.log" 1 "Tick.gek did NOT compile - see nvse.log (JIP LN GetTempEffects / GetActiveEffects missing?)"
+		PrintC "[LMBPROBE] Tick.gek did not compile - see nvse.log"
+	EndIf
+
+End

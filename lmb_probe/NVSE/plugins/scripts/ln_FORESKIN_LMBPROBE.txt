@@ -1,0 +1,10 @@
+; LMBPROBE (dev only, chat/limb): lists the player's active effects on screen and in Data/Config/FORESKIN/LMBPROBE.log.
+; Runs at every load / new game, a few seconds after FORESKIN.
+Ref rHSFLmbBoot
+
+rHSFLmbBoot = CompileScript "LMBPROBE\Boot.gek"
+If Eval IsFormValid rHSFLmbBoot
+	CallAfterSeconds 6 rHSFLmbBoot
+Else
+	PrintC "[LMBPROBE] could not compile Boot.gek - see nvse.log"
+EndIf
