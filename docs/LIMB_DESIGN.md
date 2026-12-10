@@ -45,6 +45,15 @@ replaces the need for Player Limb HUD (another author's mod: we only point to it
     rad stage, and DxEffects lists kind 3 last (pass 2), so leaving them out leaves no hole in the column.
   - Always on: taking rads now (`RadRate > 0.05`) and over-encumbered (`LoadRatio > 1`).
   - 54 widgets in total.
+- **Colour icons (2026-12-10 23:55):**
+  - `BnrIconColor=Original|Tint` (default Original, restart to change): Original draws the icon at full tile size
+    with Color=255,255,255. Tint is the old small white icon, tinted.
+  - `BnrTile` (default 0): the dark tile behind each icon.
+  - The line under an icon now also shows, full, for an untimed harmful effect (red). Channel tiles always have a
+    line.
+  - The channel tiles' pictures come from `textures/FORESKIN/Effects` (`game:`), like the effects, so one set of
+    art serves both.
+  - 56 widgets in total.
 - **Budget:** EFT 78 + CONDOM 102 + SACK 1 + BONER 58 = 239 of 256 widgets. **LMBPROBE (35) must be switched
   off** when BONER is on.
 - **Waiting on art:**

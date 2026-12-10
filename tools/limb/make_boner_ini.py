@@ -94,6 +94,10 @@ def header():
         'Option8=BnrRing | Active effects column | toggle | | 1',
         'Option9=BnrRingMax | Effect slots | slider | 0,8,1 | 6',
         'Option10=BnrNeedTiles | Water, food, sleep and rad tiles | toggle | | 0',
+        'Option11=BnrIconColor | Effect icons | choice | Original,Tint | Original',
+        'Option12=BnrTile | Dark tile behind each effect icon | toggle | | 0',
+        'Help.BnrIconColor=Original: the icons keep their own colours (and frame). Tint: white icons take the HUD colour, red when harmful. Restart after a change.',
+        'Help.BnrTile=A dark rounded tile with a light frame behind each icon (for white icons, or icons without a frame of their own).',
         'Help.BnrNeedTiles=Four tiles at the top of the column (water, food and sleep in hardcore, rad sickness with rads): red from the first stage, the line under each = what is left of this stage. The game\'s stage effects then leave the column.',
         'Help.BnrShow=Always. Hurt = while a part or HP is below full; Combat = in combat. Any hit shows it for a few seconds.',
         'Help.BnrFigure=EFT is the X-ray figure (grey bones). VaultBoy and Anatomy are placeholders for now. The figure\'s pictures (textures\\FORESKIN\\Addons\\BONER\\figure\\<name>\\). Restart after a change.',
@@ -158,15 +162,15 @@ def left_bar(ch):
     return '(%sLeft - floor((%sLeft - 0.001) / 20) * 20) / 20' % (ch, ch)
 
 
-TOP = [('Water', 'fx_water.dds', NEED + 'HcIsActive', left_bar('HcWater'),
+TOP = [('Water', 'game:FORESKIN/Effects/thirst.dds', NEED + 'HcIsActive', left_bar('HcWater'),
         '@Danger if HcWater >= 200 else {BASE}', 'water'),
-       ('Food', 'fx_food.dds', NEED + 'HcIsActive', left_bar('HcFood'), '@Danger if HcFood >= 200 else {BASE}', 'food'),
-       ('Sleep', 'fx_sleep.dds', NEED + 'HcIsActive', left_bar('HcSleep'),
+       ('Food', 'game:FORESKIN/Effects/hunger.dds', NEED + 'HcIsActive', left_bar('HcFood'), '@Danger if HcFood >= 200 else {BASE}', 'food'),
+       ('Sleep', 'game:FORESKIN/Effects/sleepy.dds', NEED + 'HcIsActive', left_bar('HcSleep'),
         '@Danger if HcSleep >= 200 else {BASE}', 'sleep'),
-       ('RadSick', 'fx_radsick.dds', NEED + 'RadValue > 0', '1 - (RadValue / 200 - floor(RadValue / 200))',
+       ('RadSick', 'game:FORESKIN/Effects/radsick.dds', NEED + 'RadValue > 0', '1 - (RadValue / 200 - floor(RadValue / 200))',
         '@Danger if RadValue >= 200 else {BASE}', 'rad sickness'),
-       ('Rad', 'fx_radin.dds', 'Opt.BnrRing & RadRate > 0.05', None, '@Danger', 'taking rads now'),
-       ('Load', 'fx_overweight.dds', 'Opt.BnrRing & LoadRatio > 1', None, '@Danger', 'over-encumbered')]
+       ('Rad', 'game:FORESKIN/Effects/radin.dds', 'Opt.BnrRing & RadRate > 0.05', None, '@Danger', 'taking rads now'),
+       ('Load', 'game:FORESKIN/Effects/overweight.dds', 'Opt.BnrRing & LoadRatio > 1', None, '@Danger', 'over-encumbered')]
 
 
 def shift(tiles):
@@ -180,27 +184,39 @@ def shift(tiles):
 SYN_SHIFT = shift(TOP)[:-3]
 
 
+def glyph(name, keys, tint, extra=None, comment=None):
+    """the picture on a slot: BnrIconColor=Original - full tile size, untinted (the icons have their own colours and
+    frame); Tint - smaller, on the tile, tinted (white icons)"""
+    x, above, base, place = keys
+    common = [('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft')]
+    cond = 'Options:BnrIconColor=Original'
+    sec(name + 'O', common + [('X', '%d + %s' % (x, SHAKE)), ('Y', above + str(base)), ('Depth', '5'),
+                              ('Size', '%dx%d' % (TILE, TILE))] + place + [('Color', '255,255,255')] + extra +
+        [('IfSetting', cond)], comment)
+    per_mode(name, common + [('X', '%d + %s' % (x + 5, SHAKE)), ('Y', above + str(base + 5)), ('Depth', '5'),
+                             ('Size', '%dx%d' % (TILE - 10, TILE - 10))] + place + [('Color', tint)] + extra,
+             extra_if='Options:BnrIconColor=Tint')
+
+
 def ring():
     for k, (name, tex, show, bar, col, what) in enumerate(TOP):
         above = shift(TOP[:k])
         comment = None
         if k == 0:
             comment = ('first in the column, tiles from FORESKIN channels: water, food, sleep and rad sickness (option '
-                       'BnrNeedTiles, off by default - red from the first stage, the bar = what is left of this stage; '
-                       'the game\'s stage effects then leave the column), then taking rads now and over-encumbered')
+                       'BnrNeedTiles, off by default - red from the first stage, the line = what is left of this stage; '
+                       'the game\'s stage effects then leave the column), then taking rads now and over-encumbered (a '
+                       'full red line). Pictures: textures/FORESKIN/Effects, like the effects')
         per_mode('BnrTopTile%s' % name, [
             ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (RING_X, SHAKE)),
             ('Y', above + str(RING_Y)), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'),
-            ('Color', col), ('ShowWhen', show)], comment=comment)
-        per_mode('BnrTop%s' % name, [
-            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (RING_X + 5, SHAKE)),
-            ('Y', above + str(RING_Y + 5)), ('Depth', '5'), ('Size', '%dx%d' % (TILE - 10, TILE - 10)), ('Texture', tex),
-            ('Color', col), ('ShowWhen', show)])
-        if bar:
-            per_mode('BnrTopB%s' % name, [
-                ('Widget', 'Bar'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (RING_X + 1, SHAKE)),
-                ('Y', above + str(RING_Y + TILE)), ('Depth', '4'), ('Size', '%dx3' % (TILE - 2)), ('Value', bar),
-                ('Fill', col), ('EmptyColor', '0,0,0,140'), ('ShowWhen', show)])
+            ('Color', col), ('ShowWhen', show + ' & Opt.BnrTile')], comment=comment)
+        glyph('BnrTop%s' % name, (RING_X, above, RING_Y, [('Texture', tex)]), col,
+              extra=[('ShowWhen', show)])
+        per_mode('BnrTopB%s' % name, [
+            ('Widget', 'Bar'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (RING_X + 1, SHAKE)),
+            ('Y', above + str(RING_Y + TILE)), ('Depth', '4'), ('Size', '%dx3' % (TILE - 2)), ('Value', bar or '1'),
+            ('Fill', col), ('EmptyColor', '0,0,0,140'), ('ShowWhen', show)])
     for i in range(8):
         x, y = RING_X, RING_Y + i * STEP
         # a need / rad stage effect (Kind 3) leaves the column while the fixed tiles show it (core lists those last)
@@ -208,20 +224,19 @@ def ring():
         per_mode('BnrFxTile%d' % i, [
             ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x, SHAKE)),
             ('Y', '%s + %d' % (SYN_SHIFT, y)), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'),
-            ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show)],
+            ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show + ' & Opt.BnrTile')],
             comment=('active effects: a column of 8 slots (core Fx channels - harmful and withdrawal first, then by time '
-                     'left; hardcore need stages and rad sickness are effects too). Each: a tile, the picture on it, and '
-                     'under it a bar that runs down with the time left (none for an effect without a time)')
+                     'left; hardcore need stages and rad sickness are effects too). Each: the picture (on a tile with '
+                     'BnrTile=1), and under it a line - it runs down with the time left; red and full for a harmful '
+                     'effect without a time, none for a helpful one')
             if i == 0 else None)
-        per_mode('BnrFx%d' % i, [
-            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x + 5, SHAKE)),
-            ('Y', '%s + %d' % (SYN_SHIFT, y + 5)), ('Depth', '5'), ('Size', '%dx%d' % (TILE - 10, TILE - 10)),
-            ('Source', 'Fx%dIcon' % i), ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show)])
+        glyph('BnrFx%d' % i, (x, SYN_SHIFT + ' + ', y, [('Source', 'Fx%dIcon' % i)]),
+              '@Danger if Fx%dKind > 0 else {BASE}' % i, extra=[('ShowWhen', show)])
         per_mode('BnrFxB%d' % i, [
             ('Widget', 'Bar'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x + 1, SHAKE)),
             ('Y', '%s + %d' % (SYN_SHIFT, y + TILE)), ('Depth', '4'), ('Size', '%dx3' % (TILE - 2)),
             ('Value', 'Fx%dRatio' % i), ('Fill', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('EmptyColor', '0,0,0,140'),
-            ('ShowWhen', show + ' & Fx%dTimed' % i)])
+            ('ShowWhen', show + ' & (Fx%dTimed | Fx%dKind > 0)' % (i, i))])
 
 
 def main():

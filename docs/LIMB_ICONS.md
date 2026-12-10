@@ -20,6 +20,15 @@ So mods we don't know about still get an icon, and new mods only need an ini lin
 plus one shared red "withdrawal" corner badge** (sheet 5, cell 6). That is 1 picture instead of 15. Variants of a
 chem share its icon (Ultrajet / Dixon's Jet / Rocket = Jet; Slasher = Psycho; all Mentats flavours = Mentats).
 
+**Colour icons (owner's choice, 2026-12-10 23:53):** the owner draws the sheets in full colour, with each icon in its
+own square frame, same cell order. Cut them with `tools/prompt_icons/slice.py --color <out> sheetN.png names`.
+- It keeps the colours and removes only the black that reaches the cell's edge, so dark parts inside a frame stay.
+- The output is DXT5 with alpha, 128 x 128.
+- B.O.N.E.R. shows them untinted (`BnrIconColor=Original`, the default).
+- With colour icons, harm shows as a red line under the icon instead of a red tint. The line is full for an untimed
+  harmful effect.
+- The dark tile behind the icon is off by default (`BnrTile=0`), because the icons have their own frame.
+
 ## Shared Gemini prompt (paste first, then the sheet's two rows)
 
 > A 4 by 2 grid of eight video-game HUD status icons on a pure black background. Each icon is centred in its own

@@ -1,7 +1,11 @@
 """Prompt icons from 4 x 2 icon sheets (light icons on black, e.g. made with an image AI) -> white BC2 (DXT3) .dds
 with the icon's brightness as alpha, so the HUD can tint it like any Icon widget.
 
-    python3 slice.py <out dir> <sheet.png> name1,name2,...,name8 [<sheet.png> names ...]
+    python3 slice.py [--color] <out dir> <sheet.png> name1,name2,...,name8 [<sheet.png> names ...]
+
+--color (B.O.N.E.R. effect icons, 2026-12-10): keep the picture's own colours. Only the black around the drawing is
+taken away (the near-black area that reaches the cell's edge), the rest stays as drawn, dark parts too; DXT5 with alpha.
+Show such an icon with Color=255,255,255 so the HUD does not tint it.
 
 Each sheet is cut into 4 columns x 2 rows (left to right, top row first); in each cell the bright pixels are
 trimmed to a square with a small margin and scaled to SIZE x SIZE. Also writes preview.png (all icons on a dark
@@ -41,9 +45,12 @@ def write_dds(path, mask):
 		f.write(hdr + pf + caps + data)
 
 
-def cut(sheet_path):
+def cut(sheet_path, color=False):
+	rgb = np.asarray(Image.open(sheet_path).convert('RGB'), np.float32)
 	img = Image.open(sheet_path).convert('L')
 	L = np.asarray(img, np.float32)
+	if color:
+		L = rgb.max(axis=2)
 	H, W = L.shape
 	# the icons' own white (the AI draws light grey): stretch it to full alpha
 	top = np.percentile(L[L > THRESH], 95) if (L > THRESH).any() else 255.0
@@ -67,23 +74,49 @@ def cut(sheet_path):
 			ax0, ay0 = max(sx0, 0), max(sy0, 0)
 			ax1, ay1 = min(sx0 + side, cell.shape[1]), min(sy0 + side, cell.shape[0])
 			sq[ay0 - sy0:ay1 - sy0, ax0 - sx0:ax1 - sx0] = cell[ay0:ay1, ax0:ax1]
+			if color:
+				cells.append(color_cell(rgb[y0:y1, x0:x1], sx0, sy0, side))
+				continue
 			a = np.clip((sq - 12.0) / (top - 12.0) * 255.0, 0, 255).astype(np.uint8)
 			cells.append(Image.fromarray(a, 'L').resize((SIZE, SIZE), Image.LANCZOS))
 	return cells
 
 
+def color_cell(cell, sx0, sy0, side):
+	"""the cell's square in colour; alpha 0 on the black that touches the square's edge (the background), soft edge"""
+	from scipy import ndimage as ndi
+	sq = np.zeros((side, side, 3), np.float32)
+	ax0, ay0 = max(sx0, 0), max(sy0, 0)
+	ax1, ay1 = min(sx0 + side, cell.shape[1]), min(sy0 + side, cell.shape[0])
+	sq[ay0 - sy0:ay1 - sy0, ax0 - sx0:ax1 - sx0] = cell[ay0:ay1, ax0:ax1]
+	dark = sq.max(axis=2) <= 24
+	lab, n = ndi.label(dark)
+	edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+	bg = np.isin(lab, list(edge))
+	a = ndi.gaussian_filter((~bg).astype(np.float32), max(0.6, side / 256.0))
+	# a pixel at the edge keeps its own brightness as alpha too, so a dark halo does not show
+	a = np.maximum(a * (~bg), np.clip((sq.max(axis=2) - 12) / 40, 0, 1)) * (~bg | (sq.max(axis=2) > 24))
+	im = np.dstack([sq, np.clip(a, 0, 1) * 255]).astype(np.uint8)
+	return Image.fromarray(im, 'RGBA').resize((SIZE, SIZE), Image.LANCZOS)
+
+
 def main():
-	out = sys.argv[1]
+	color = '--color' in sys.argv
+	argv = [a for a in sys.argv if a != '--color']
+	out = argv[1]
 	os.makedirs(out, exist_ok=True)
 	made = []
-	args = sys.argv[2:]
+	args = argv[2:]
 	for i in range(0, len(args), 2):
 		names = args[i + 1].split(',')
-		cells = cut(args[i])
+		cells = cut(args[i], color)
 		for name, m in zip(names, cells):
 			if name == '-' or m is None:
 				continue
-			write_dds(os.path.join(out, name + '.dds'), m)
+			if color:
+				m.save(os.path.join(out, name + '.dds'), pixel_format='DXT5')
+			else:
+				write_dds(os.path.join(out, name + '.dds'), m)
 			made.append((name, m))
 			print(name)
 	# preview: every icon on a dark HUD-like background, tinted HUD green, 8 per row
@@ -98,7 +131,10 @@ def main():
 	for k, (name, m) in enumerate(made):
 		x = pad + (k % cols) * (SIZE + pad)
 		y = pad + (k // cols) * (SIZE + pad + 18)
-		pv.paste(tint, (x, y), m)
+		if m.mode == 'RGBA':
+			pv.paste(m.convert('RGB'), (x, y), m.getchannel('A'))
+		else:
+			pv.paste(tint, (x, y), m)
 		d.text((x, y + SIZE + 3), name, fill=(150, 150, 150))
 	pv.save(os.path.join(out, 'preview.png'))
 

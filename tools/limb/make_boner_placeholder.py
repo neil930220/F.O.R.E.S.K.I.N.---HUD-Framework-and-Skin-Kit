@@ -6,7 +6,6 @@ are made, so the addon can be built and tested now.
      figure/<EFT|VaultBoy|Anatomy>/limb_<head|torso|larm|rarm|lleg|rleg>.dds   a block figure, 256 x 512, one part each,
          white, alpha = the part (all on one canvas, so in game they are Icons of the same Size at the same place)
      figure/<..>/limb_line.dds   the outline of every block
-     fx_radin / fx_overweight .dds   lettered rings, 128 x 128 (the column's channel tiles)
    boner_placeholder/textures/FORESKIN/Effects/<icon>.dds   a lettered ring for every Effects.ini picture core lacks
 The same blocks go into all three figure folders (only the label differs), so every Figure= option shows something.
 Prints each part's FillBox (top, bottom as parts of the height) - the addon.ini uses these numbers.
@@ -73,8 +72,6 @@ def figure(folder, label):
 def main():
     for folder, label in (('VaultBoy', 'PLACEHOLDER VAULT BOY'), ('Anatomy', 'PLACEHOLDER ANATOMY')):
         figure(folder, label)
-    for name, text in (('radin', 'RAD'), ('overweight', 'KG'), ('water', 'H2O'), ('food', 'FD'), ('sleep', 'ZZ'), ('radsick', 'RS')):
-        write_dds(os.path.join(OUT, 'fx_%s.dds' % name), lettered(text))
     # a lettered stand-in for every effect picture Effects.ini names that core does not ship yet (thirst, hunger, sleepy,
     # radsick, stimpak ...) - textures\FORESKIN\Effects\, the folder DxEffects reads; the Gemini sheets replace them
     eff = os.path.join(ROOT, 'boner_placeholder', 'textures', 'FORESKIN', 'Effects')
@@ -85,6 +82,7 @@ def main():
         m = re.match(r'\s*[^;\[][^=]*=([^,\s]+)', line)
         if m and m.group(1) != '-' and not os.path.exists(os.path.join(core, m.group(1) + '.dds')):
             names.add(m.group(1))
+    names.add('overweight')      # the column's over-encumbered tile (not an effect, so not in Effects.ini)
     for n in sorted(names):
         write_dds(os.path.join(eff, n + '.dds'), lettered(n[:3].upper()))
     print('->', OUT, '+', len(names), 'effect pictures')
