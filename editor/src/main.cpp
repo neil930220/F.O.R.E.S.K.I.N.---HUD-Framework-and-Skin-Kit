@@ -5088,6 +5088,10 @@ static void DrawOptions()
 		ImGui::TextWrapped("This skin and its addons have no options. A skin maker adds them in [Options] (Skin Guide: Options).");
 		return;
 	}
+	// the label column as wide as the longest label (the usual 150 px cut long ones under the control)
+	float col = 150.0f * g_scale;
+	for (auto &o : opts) col = std::max(col, ImGui::CalcTextSize(o.label.c_str()).x + 16.0f * g_scale);
+	col = std::min(col, ImGui::GetContentRegionAvail().x * 0.6f);
 	int lastFile = -1;
 	for (size_t k = 0; k < opts.size(); k++)
 	{
@@ -5099,7 +5103,10 @@ static void DrawOptions()
 		}
 		ImGui::PushID((int)k);
 		std::string v = OptValue(o);
-		Label(o.label.c_str(), "");
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextDisabled("%s", o.label.c_str());
+		if (ImGui::IsItemHovered()) g_help = o.help.empty() ? o.label : o.help;
+		ImGui::SameLine(col);
 		bool restart = OptBuildsWidgets(o);
 		if (o.kind == "toggle")
 		{
