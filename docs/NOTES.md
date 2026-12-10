@@ -2863,3 +2863,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   step planned), longest game frame G ms". T near 333 / 666 with small G after the fix = HUD fine; if it still feels
   late then, the delay is the game's (IsSneaking / Enhanced Movement's *_EMProne come late, e.g. prone is scripted).
   UNTESTED in game: all of it (<add>/<min> on visible, the <mul> in alpha, whether alpha ~0 tiles still load).
+- 2026-12-10 11:28 user after the deploy (deploy-20261210-191935-shaft-lag): "ok, no lag" - TESTED OK. Log: 8 changes all
+  312-333 ms (planned 333), longest frame 20-47 ms. The warm-up line said "longest game frame 7629 ms", but that is the
+  skin build (same log: "skin EFT loaded ... 7596 ms"): DxPosture's warm-up starts before the Loader has built the
+  widgets, so that gap is not the picture loads, and only the last ~4 warm frames had frame tiles. Enough in practice;
+  if a skin ever builds later, start the warm-up from the Loader's end instead of the first DxPosture call.
