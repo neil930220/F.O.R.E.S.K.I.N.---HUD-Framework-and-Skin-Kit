@@ -15,6 +15,7 @@ Begin Function {}
 	Array_Var aHSFK
 	Ref rHSFSrc
 	Ref rHSFMg
+	Ref rHSFSafe
 	Float fHSFMag
 	Float fHSFLeft
 	Float fHSFDur
@@ -32,6 +33,9 @@ Begin Function {}
 	String_Var sHSFSp
 	String_Var sHSFIn
 
+	; every text for the screen goes through FORESKIN\StrSafe.gek (% -> pct): a % in a tile string crashed the game
+	; (Well Rested's effect "+10% XP", 2026-12-10)
+	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
 	Let iHSFScr := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP0"
 	If Eval (PlayerRef.AuxVarGetFlt "*LMBText") == 0
 		Let iHSFScr := 0
@@ -96,6 +100,7 @@ Begin Function {}
 		If iHSFScr == 1 && iHSFI < 8
 			Let iHSFJ := iHSFI + 1
 			Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP" + $iHSFJ
+			Let sHSFL := Call rHSFSafe sHSFL
 			SetUIString (sHSFP + "/T/string") (sHSFL)
 			SetUIString (sHSFP + "/S/string") (sHSFL)
 		EndIf
@@ -108,6 +113,7 @@ Begin Function {}
 		If Eval (Sv_Length sHSFL) > 110
 			Let sHSFL := sHSFSp[0:109]
 		EndIf
+		Let sHSFL := Call rHSFSafe sHSFL
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP9/T/string" (sHSFL)
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP9/S/string" (sHSFL)
 		Let sHSFL := " "
@@ -119,12 +125,14 @@ Begin Function {}
 			Let iHSFJ -= 1
 			Let sHSFL := sHSFSp[110:iHSFJ]
 		EndIf
+		Let sHSFL := Call rHSFSafe sHSFL
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP10/T/string" (sHSFL)
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP10/S/string" (sHSFL)
 		Let sHSFL := sHSFIn
 		If Eval (Sv_Length sHSFL) > 110
 			Let sHSFL := sHSFIn[0:109]
 		EndIf
+		Let sHSFL := Call rHSFSafe sHSFL
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP11/T/string" (sHSFL)
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP11/S/string" (sHSFL)
 	EndIf

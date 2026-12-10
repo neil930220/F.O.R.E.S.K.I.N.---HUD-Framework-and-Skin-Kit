@@ -1,0 +1,29 @@
+String_Var sHSFIn
+String_Var sHSFOut
+String_Var sHSFC
+Int iHSFI
+Int iHSFN
+
+; (1.5.0) StrSafe { text } -> the text with every % replaced by "pct", for game names written into a HUD tile with
+; SetUIString. The game reads a % in a tile's string as a format code: LMBPROBE crashed the game as soon as it wrote
+; Well Rested's effect name "+10% XP" on screen (2026-12-10). Use it on any name the player's mods can choose.
+Begin Function { sHSFIn }
+
+	Let sHSFOut := ""
+	Let iHSFN := Sv_Length sHSFIn
+	If iHSFN > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let sHSFC := sHSFIn[iHSFI:iHSFI]
+			If Eval sHSFC == "%"
+				Let sHSFOut += "pct"
+			Else
+				Let sHSFOut += sHSFC
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFC
+
+End

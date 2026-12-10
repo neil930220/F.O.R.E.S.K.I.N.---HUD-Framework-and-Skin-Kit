@@ -2880,3 +2880,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   with FORESKIN\Prompt\none.dds); the XML copies the trait, so no per-frame cost. DxEffects writes texts only on change.
 - Effects.ini [Icons] (173 EditorIDs from the 249-plugin load order, tools/limb/effects_scan.py); per source the result is
   cached in AuxVar *HSFFx:<formid> for the session and logged once to FORESKIN.log ("data: effect source").
+- 2026-12-10 21:46 / 21:57 IN GAME: the game crashed right after LMBPROBE's first Tick (no CrashLogger stack); without
+  LMBPROBE no crash (DxEffects ran fine, fallback icons picked). Suspect: Well Rested's base effect is named "+10% XP" and
+  the Tick wrote it into a Text tile with SetUIString - a % in a tile string is read as a format code. New core
+  StrSafe.gek (% -> pct), used by LMBPROBE's screen lines and DxEffects' Fx<i>Name. LMBPROBE [LmbRing] Enabled=0 did NOT
+  stop the ring from being built (log: ring widgets built 1) - Enabled=0 on a parent only hides; disable each widget.

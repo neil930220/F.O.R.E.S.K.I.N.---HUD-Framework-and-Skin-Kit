@@ -26,6 +26,7 @@ Begin Function {}
 	Array_Var aHSFAt
 	Ref rHSFSrc
 	Ref rHSFMg
+	Ref rHSFSafe
 	Float fHSFLeft
 	Float fHSFDur
 	Float fHSFR
@@ -50,6 +51,7 @@ Begin Function {}
 	String_Var sHSFTm
 	String_Var sHSFNm
 
+	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
 	Let aHSFSrc := Ar_Construct "array"
 	Let aHSFLeft := Ar_Construct "array"
 	Let aHSFDur := Ar_Construct "array"
@@ -227,6 +229,8 @@ Begin Function {}
 						SetUIString (sHSFP + "Time") (sHSFTm)
 					EndIf
 					Let sHSFNm := Sv_Construct "%n" rHSFSrc
+					; (no % in a tile string: the game reads it as a format code and crashes - StrSafe.gek)
+					Let sHSFNm := Call rHSFSafe sHSFNm
 					Let sHSFOld := GetUIString (sHSFP + "Name")
 					If Eval sHSFOld != sHSFNm
 						SetUIString (sHSFP + "Name") (sHSFNm)
