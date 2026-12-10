@@ -146,25 +146,48 @@ def figure():
             extra_if=cond, comment='figure %s, the outline (red when a part is crippled)' % fig)
 
 
+# tiles that are not effects of the game but channels, at the top of the column (no time bar): taking rads now,
+# over-encumbered. The effect slots move down one step for each that shows.
+SYN = [('Rad', 'fx_radin.dds', 'RadRate > 0.05', 'taking radiation now (RadRate)'),
+       ('Load', 'fx_overweight.dds', 'LoadRatio > 1', 'over-encumbered (LoadRatio)')]
+SYN_SHIFT = ' + '.join('(%s) * %d' % (cond, STEP) for _, _, cond, _ in SYN)
+
+
 def ring():
+    for k, (name, tex, cond, what) in enumerate(SYN):
+        show = 'Opt.BnrRing & ' + cond
+        above = ' + '.join('(%s) * %d' % (c, STEP) for _, _, c, _ in SYN[:k])
+        y = (above + ' + ' if above else '') + str(RING_Y)
+        sec('BnrSynTile%s' % name, [
+            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (RING_X, SHAKE)),
+            ('Y', y), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'), ('Color', '@Danger'),
+            ('ShowWhen', show)],
+            ('first in the column, tiles from FORESKIN channels (no time bar): ' + ', '.join(w for _, _, _, w in SYN))
+            if k == 0 else None)
+        y5 = (above + ' + ' if above else '') + str(RING_Y + 5)
+        sec('BnrSyn%s' % name, [
+            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (RING_X + 5, SHAKE)),
+            ('Y', y5), ('Depth', '5'), ('Size', '%dx%d' % (TILE - 10, TILE - 10)), ('Texture', tex), ('Color', '@Danger'),
+            ('ShowWhen', show)])
     for i in range(8):
         x, y = RING_X, RING_Y + i * STEP
         show = 'Fx%dOn & Opt.BnrRing & Opt.BnrRingMax > %d' % (i, i)
         per_mode('BnrFxTile%d' % i, [
             ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x, SHAKE)),
-            ('Y', str(y)), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'),
+            ('Y', '%s + %d' % (SYN_SHIFT, y)), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'),
             ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show)],
             comment=('active effects: a column of 8 slots (core Fx channels - harmful and withdrawal first, then by time '
-                     'left). Each: a tile, the picture on it, and under it a bar that runs down with the time left '
-                     '(none for an effect without a time)') if i == 0 else None)
+                     'left; hardcore need stages and rad sickness are effects too). Each: a tile, the picture on it, and '
+                     'under it a bar that runs down with the time left (none for an effect without a time)')
+            if i == 0 else None)
         per_mode('BnrFx%d' % i, [
             ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x + 5, SHAKE)),
-            ('Y', str(y + 5)), ('Depth', '5'), ('Size', '%dx%d' % (TILE - 10, TILE - 10)), ('Source', 'Fx%dIcon' % i),
-            ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show)])
+            ('Y', '%s + %d' % (SYN_SHIFT, y + 5)), ('Depth', '5'), ('Size', '%dx%d' % (TILE - 10, TILE - 10)),
+            ('Source', 'Fx%dIcon' % i), ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show)])
         per_mode('BnrFxB%d' % i, [
             ('Widget', 'Bar'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x + 1, SHAKE)),
-            ('Y', str(y + TILE)), ('Depth', '4'), ('Size', '%dx3' % (TILE - 2)), ('Value', 'Fx%dRatio' % i),
-            ('Fill', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('EmptyColor', '0,0,0,140'),
+            ('Y', '%s + %d' % (SYN_SHIFT, y + TILE)), ('Depth', '4'), ('Size', '%dx3' % (TILE - 2)),
+            ('Value', 'Fx%dRatio' % i), ('Fill', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('EmptyColor', '0,0,0,140'),
             ('ShowWhen', show + ' & Fx%dTimed' % i)])
 
 
