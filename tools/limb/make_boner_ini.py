@@ -107,7 +107,7 @@ def header():
 def panel():
     show = ('Opt.BnrShow == 0 | LimbHitAge < 5 | HPRecent < 5 | (Opt.BnrShow == 1 & (LimbMin < 0.999 | HPRatio < 0.999))'
             ' | (Opt.BnrShow == 2 & StInCombat)')
-    sec('BnrPanel', [('Widget', 'Rect'), ('Anchor', 'Left'), ('Pivot', 'Left'), ('X', '22 + ' + SHAKE), ('Y', '-531.5'),
+    sec('BnrPanel', [('Widget', 'Rect'), ('Anchor', 'Left'), ('Pivot', 'Left'), ('X', '15 + ' + SHAKE), ('Y', '-530'),
                      ('Depth', '2'), ('Size', '%dx%d' % (RING_X + TILE, FIG_H)), ('Fill', '0,0,0,0'),
                      ('ShowWhen', show), ('HideOn', 'PowerArmor'), ('FadeIn', '0.25'), ('FadeOut', '0.8')],
         'the panel: an empty box that holds everything (hides, fades and shows by Show=); the figure shakes with HitPulse')
