@@ -56,7 +56,9 @@
 		<_x> 160 </_x>
 		<_y> -50 </_y>
 		<_verbuf> 10 </_verbuf>
-		<_line_alpha> 255 </_line_alpha>
+		<!-- the game's prompt hidden ([Stock.Prompt] Alpha 0, a skin that draws its own, e.g. EFT): no sample key line
+		     either (it showed a small E) under the skin's own key line in the editor) -->
+		<_line_alpha> <copy> 255 </copy> <mul src="parent()" trait="_sa"/> <max> 0 </max> </_line_alpha>
 		<_xbox_button> &xbuttona; </_xbox_button>
 		<_PCButtonText>E)</_PCButtonText>
 		<_button_placement> &left; </_button_placement>
