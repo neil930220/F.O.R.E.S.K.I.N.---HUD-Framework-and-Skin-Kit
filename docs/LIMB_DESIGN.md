@@ -29,6 +29,14 @@ replaces the need for Player Limb HUD (another author's mod: we only point to it
   - Alpha is 45 percent for the body and up to 100 percent for the bones.
   - There is a preview at `tools/limb/figure_eft_preview.png`.
   - The placeholder EFT folder is gone. VaultBoy / Anatomy are still placeholders.
+- **Layout v0.2 (2026-12-10 23:15, user):** smaller, like Player Limb HUD.
+  - The figure is 100x200 with no plate and no frame (the frame flash is dropped).
+  - Effects are a column right of the figure: a tile (`tile.dds`, made by `make_boner_tile.py`), the picture on it, and
+    a time bar stuck under it. There is no countdown text. 8 slots, 6 shown by default.
+  - The needs, rad, AP and weight rows are removed.
+  - 38 widgets.
+  - The panel keeps the user's in-game drag: the figure's top is where it was.
+  - The full list of effects in the load order is `docs/LIMB_EFFECTS_FULL.md`, made by `tools/limb/effects_list.py`.
 - **Budget:** EFT 78 + CONDOM 102 + SACK 1 + BONER 58 = 239 of 256 widgets. **LMBPROBE (35) must be switched
   off** when BONER is on.
 - **Waiting on art:**
