@@ -14,7 +14,7 @@ S.H.A.F.T. (installed anyway, it is simply not loaded there - nothing shows twic
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.2.0 or newer and its requirements
+- F.O.R.E.S.K.I.N. with addon support (the version after 1.1.0) and its requirements
 - Enhanced Movement (Nexus 85459) for the prone pose. Without it the figure only stands and crouches.
 
 INSTALL
@@ -34,10 +34,9 @@ Or in game: the FORESKIN editor (Shift + F11) lists the figure under "Addon SHAF
 
 WITH ANOTHER HUD MOD (OVERLAY MODE)
 -----------------------------------
-You do not have to use a FORESKIN skin. In FORESKIN's installer pick "Circumcised (addons only - keep your HUD)":
-your HUD stays what it is (the game's, Vanilla UI Plus's, another HUD mod's) and FORESKIN only adds S.H.A.F.T. on top
-of it. Nothing to order. This needs UIO - User Interface Organizer (most HUD mods need it anyway).
-(Installed "Full": the same happens when another HUD mod's hud_main_menu.xml overwrites FORESKIN's.)
+You do not have to use a FORESKIN skin. If another HUD mod's hud_main_menu.xml overwrites FORESKIN's (install /
+order it after FORESKIN), FORESKIN leaves the HUD to that mod and only adds S.H.A.F.T. on top of it.
+This needs UIO - User Interface Organizer (most HUD mods need it anyway).
 
 FILES
 -----
