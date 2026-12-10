@@ -23,6 +23,12 @@ replaces the need for Player Limb HUD (another author's mod: we only point to it
 - **Placeholders `boner_placeholder/`** come from `tools/limb/make_boner_placeholder.py`. They are dev only and
   package.py does not know them. deploy.sh syncs `boner/` and `boner_placeholder/` into `FORESKIN - BONER (dev)`,
   but the first addon.ini copy needs to be done by hand, because config/ is skipped.
+- **EFT figure = the owner's Gemini X-ray picture** (2026-12-10 22:53), `tools/limb/figure_eft_gemini.jpg`.
+  - It was cut by `tools/limb/cut_xray.py` into `boner/textures/FORESKIN/Addons/BONER/figure/EFT/`. The parts are the
+    regions the white outline closes, telling them apart by their position.
+  - Alpha is 45 percent for the body and up to 100 percent for the bones.
+  - There is a preview at `tools/limb/figure_eft_preview.png`.
+  - The placeholder EFT folder is gone. VaultBoy / Anatomy are still placeholders.
 - **Budget:** EFT 78 + CONDOM 102 + SACK 1 + BONER 58 = 239 of 256 widgets. **LMBPROBE (35) must be switched
   off** when BONER is on.
 - **Waiting on art:**

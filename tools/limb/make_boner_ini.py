@@ -19,6 +19,9 @@ FIGURES = ['EFT', 'VaultBoy', 'Anatomy']
 # (tools/limb/make_boner_placeholder.py prints them) - set them again when the real pictures are cut
 FILLBOX = {f: {'head': '0.020,0.145', 'torso': '0.160,0.434', 'larm': '0.164,0.516', 'rarm': '0.164,0.516',
                'lleg': '0.445,0.969', 'rleg': '0.445,0.969'} for f in FIGURES}
+# EFT = the owner's Gemini X-ray figure (tools/limb/figure_eft_gemini.jpg, cut by tools/limb/cut_xray.py 2026-12-10)
+FILLBOX['EFT'] = {'head': '0.014,0.132', 'torso': '0.144,0.475', 'rarm': '0.186,0.538', 'larm': '0.172,0.529',
+                  'rleg': '0.462,0.961', 'lleg': '0.458,0.986'}
 PARTS = [('head', 'Head', 0), ('torso', 'Torso', 1), ('larm', 'LArm', 2), ('rarm', 'RArm', 3), ('lleg', 'LLeg', 4),
          ('rleg', 'RLeg', 5)]
 # colour words that differ per ColorMode
@@ -92,7 +95,7 @@ def header():
         'Option11=BnrRingMax | Ring slots | slider | 0,8,1 | 8',
         'Option12=BnrNeeds | Needs, rads, load and AP row | toggle | | 1',
         'Help.BnrShow=Always. Hurt = while a part or HP is below full; Combat = in combat. Any hit shows it for a few seconds.',
-        'Help.BnrFigure=The figure\'s pictures (textures\\FORESKIN\\Addons\\BONER\\figure\\<name>\\). Restart after a change.',
+        'Help.BnrFigure=EFT is the X-ray figure (grey bones). VaultBoy and Anatomy are placeholders for now. The figure\'s pictures (textures\\FORESKIN\\Addons\\BONER\\figure\\<name>\\). Restart after a change.',
         'Help.BnrColorMode=Hud follows the game\'s HUD colour; Custom uses BnrBase and BnrLine in addon.ini [Palette]. Restart after a change.',
         'Help.BnrHurtStyle=Shift: a hurt part turns amber, then red. Dim: it keeps its colour and only its fill drops (red when crippled).',
         '',

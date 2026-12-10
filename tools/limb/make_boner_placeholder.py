@@ -61,7 +61,7 @@ def figure(folder, label):
         ring.paste(0, mask=mask(blocks, 3))
         line.paste(255, mask=ring)
         ys = [b[1] for b in blocks] + [b[3] for b in blocks]
-        if folder == 'EFT':
+        if folder == 'VaultBoy':
             print('%s: FillBox=%.3f,%.3f' % (name, min(ys) / H, max(ys) / H))
     # the figure's name small under the feet, so a screenshot tells which Figure= is on
     d = ImageDraw.Draw(line)
@@ -70,7 +70,7 @@ def figure(folder, label):
 
 
 def main():
-    for folder, label in (('EFT', 'PLACEHOLDER EFT'), ('VaultBoy', 'PLACEHOLDER VAULT BOY'), ('Anatomy', 'PLACEHOLDER ANATOMY')):
+    for folder, label in (('VaultBoy', 'PLACEHOLDER VAULT BOY'), ('Anatomy', 'PLACEHOLDER ANATOMY')):
         figure(folder, label)
     for name, text in (('rad', 'RAD'), ('water', 'H2O'), ('food', 'FD'), ('sleep', 'ZZ'), ('weight', 'KG'), ('ap', 'AP')):
         write_dds(os.path.join(OUT, 'ico_%s.dds' % name), lettered(text))
