@@ -1,0 +1,23 @@
+Ref rHSFEvt
+Int iHSFAv
+
+Begin Function {}
+
+	; (1.5.0) data layer: hooks DxLimbEvt.gek to JohnnyGuitar NVSE's actor value change event for the player's limb
+	; conditions (actor values 25 .. 30; flag 1 = the full values, not rounded down). Called by DataStart.gek at every
+	; load: each one is taken off first and put on again, so a handler is never there twice. In a file of its own: without
+	; JohnnyGuitar this file does not compile and only the per-part pulses are missing (DataStart logs it).
+	Let rHSFEvt := CompileScript "FORESKIN\DxLimbEvt.gek"
+	If Eval (IsFormValid rHSFEvt) == 0
+		SetFunctionValue 0
+		Return
+	EndIf
+	Let iHSFAv := 25
+	While iHSFAv <= 30
+		SetOnActorValueChangeEventHandler 0 rHSFEvt 1 iHSFAv
+		SetOnActorValueChangeEventHandler 1 rHSFEvt 1 iHSFAv
+		Let iHSFAv += 1
+	Loop
+	SetFunctionValue 1
+
+End

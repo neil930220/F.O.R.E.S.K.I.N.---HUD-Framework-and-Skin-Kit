@@ -478,6 +478,7 @@
 <_HSF+HcWaterRateAbs> 0 </_HSF+HcWaterRateAbs>
 <_HSF+HcFoodRateAbs> 0 </_HSF+HcFoodRateAbs>
 <_HSF+HcSleepRateAbs> 0 </_HSF+HcSleepRateAbs>
+<_HSF+HcWaterNext> 999 </_HSF+HcWaterNext><_HSF+HcFoodNext> 999 </_HSF+HcFoodNext><_HSF+HcSleepNext> 999 </_HSF+HcSleepNext>
 <_HSF+SysHcT> 0 </_HSF+SysHcT>
 <_HSF+SysHcW0> 0 </_HSF+SysHcW0>
 <_HSF+SysHcF0> 0 </_HSF+SysHcF0>
@@ -645,6 +646,12 @@
 <_HSF+LimbRLeg> 1 </_HSF+LimbRLeg>
 <_HSF+LimbCrippled> 0 </_HSF+LimbCrippled>
 <_HSF+HitPulse> 0 </_HSF+HitPulse>
+<_HSF+LimbMin> 1 </_HSF+LimbMin>
+<_HSF+LimbLastHit> -1 </_HSF+LimbLastHit>
+<_HSF+LimbHitAge> 999 </_HSF+LimbHitAge>
+<_HSF+LimbHit0> 0 </_HSF+LimbHit0><_HSF+LimbHit1> 0 </_HSF+LimbHit1><_HSF+LimbHit2> 0 </_HSF+LimbHit2><_HSF+LimbHit3> 0 </_HSF+LimbHit3><_HSF+LimbHit4> 0 </_HSF+LimbHit4><_HSF+LimbHit5> 0 </_HSF+LimbHit5>
+<_HSF+LimbHeal0> 0 </_HSF+LimbHeal0><_HSF+LimbHeal1> 0 </_HSF+LimbHeal1><_HSF+LimbHeal2> 0 </_HSF+LimbHeal2><_HSF+LimbHeal3> 0 </_HSF+LimbHeal3><_HSF+LimbHeal4> 0 </_HSF+LimbHeal4><_HSF+LimbHeal5> 0 </_HSF+LimbHeal5>
+<_HSF+HealOn> 0 </_HSF+HealOn>
 <_HSF+RadRate> 0 </_HSF+RadRate>
 <_HSF+ViewSwayX> 0 </_HSF+ViewSwayX>
 <_HSF+ViewSwayY> 0 </_HSF+ViewSwayY>

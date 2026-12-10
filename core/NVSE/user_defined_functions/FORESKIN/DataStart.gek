@@ -5,6 +5,7 @@ Begin Function {}
 	Array_Var aHSFE
 	String_Var sHSFName
 	String_Var sHSFRun
+	Int iHSFLimb
 
 	rHSFDataFn = CompileScript "FORESKIN\Data.gek"
 	If Eval (IsFormValid rHSFDataFn) == 0
@@ -53,6 +54,17 @@ Begin Function {}
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+SysParts" (sHSFRun)
 	Sv_Destruct sHSFName, sHSFRun
+	; (1.5.0) per-part limb hit / heal pulses: JohnnyGuitar's actor value change event (DxLimbReg.gek, DxLimbEvt.gek)
+	Let rHSFDataFn := CompileScript "FORESKIN\DxLimbReg.gek"
+	Let iHSFLimb := 0
+	If Eval IsFormValid rHSFDataFn
+		Let iHSFLimb := Call rHSFDataFn
+	EndIf
+	If iHSFLimb == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "limb events on (LimbHit / LimbHeal / LimbLastHit)"
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "limb events did not start - LimbHit / LimbHeal stay 0 (JohnnyGuitar NVSE missing? see nvse.log)"
+	EndIf
 	; the game's HUD colour (skin colour HUD), every 15 frames (DxHud.gek)
 	Let rHSFDataFn := CompileScript "FORESKIN\DxHud.gek"
 	If Eval IsFormValid rHSFDataFn

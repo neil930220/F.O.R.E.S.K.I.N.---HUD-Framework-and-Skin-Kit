@@ -183,4 +183,46 @@ Begin Function {}
 	Let fHSFL := Abs (GetUIFloat "HUDMainMenu/_HSF+HcSleepRate")
 	SetUIFloat "HUDMainMenu/_HSF+HcSleepRateAbs" fHSFL
 
+	; ---- (1.5.0) game hours to the next stage (a stage every 20 of ..Left = 200 of the need) at the current rate,
+	; 999 while it is not draining, at the last stage or outside hardcore
+	Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+HcWaterLeft"
+	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+HcWaterRate"
+	Let fHSFX := 999
+	If fHSFOn == 1 && fHSFD < 0 && fHSFL > 0
+		Let fHSFY := Floor ((fHSFL - 0.001) / 20)
+		Let fHSFX := (fHSFL - fHSFY * 20) / (0 - fHSFD)
+		If fHSFX > 999
+			Let fHSFX := 999
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcWaterNext" fHSFX
+	Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+HcFoodLeft"
+	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+HcFoodRate"
+	Let fHSFX := 999
+	If fHSFOn == 1 && fHSFD < 0 && fHSFL > 0
+		Let fHSFY := Floor ((fHSFL - 0.001) / 20)
+		Let fHSFX := (fHSFL - fHSFY * 20) / (0 - fHSFD)
+		If fHSFX > 999
+			Let fHSFX := 999
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcFoodNext" fHSFX
+	Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+HcSleepLeft"
+	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+HcSleepRate"
+	Let fHSFX := 999
+	If fHSFOn == 1 && fHSFD < 0 && fHSFL > 0
+		Let fHSFY := Floor ((fHSFL - 0.001) / 20)
+		Let fHSFX := (fHSFL - fHSFY * 20) / (0 - fHSFD)
+		If fHSFX > 999
+			Let fHSFX := 999
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HcSleepNext" fHSFX
+	; (the editor's sample values outside hardcore, as for the rates above)
+	If fHSFPv == 1 && fHSFOn == 0
+		SetUIFloat "HUDMainMenu/_HSF+HcWaterNext" 6.4
+		SetUIFloat "HUDMainMenu/_HSF+HcFoodNext" 11.2
+		SetUIFloat "HUDMainMenu/_HSF+HcSleepNext" 23.5
+	EndIf
+
 End

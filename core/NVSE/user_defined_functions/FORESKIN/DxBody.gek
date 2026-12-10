@@ -5,6 +5,7 @@ Begin Function {}
 	;   LimbHead LimbTorso LimbLArm LimbRArm LimbLLeg LimbRLeg  0 to 1 (0 = crippled); LimbCrippled = how many are at 0
 	;   HitPulse  jumps up when HP drops (more for a bigger share of max HP, at least 0.25), back to 0 in half a second
 	;   RadRate   rads taken in per second, smoothed (0 while not rising - RadAway does not make it negative)
+	;   (1.5.0) LimbMin (the lowest part), LimbHit0..5 / LimbHeal0..5 / HealOn / LimbHitAge (eased here, set by DxLimbEvt)
 ;   Flicker   0 1 2 3 0 1 ... a step every 60 ms (for noise flip-books: Frame=Flicker)
 ;   Blink     0 / 1, a step every 0.4 s (for warnings: ShowWhen=... & Blink)
 	; Frame time as in DxSuit (AuxVar *HSFBodyT). A gap of more than half a second (a load, a long menu) only takes the
@@ -20,6 +21,8 @@ Begin Function {}
 	Float fHSFX
 	Float fHSFN
 	Int iHSFT
+	Float fHSFMin
+	Float fHSFA
 
 	Let fHSFNow := GetTimePlayed 0
 	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFBodyT"
@@ -40,6 +43,7 @@ Begin Function {}
 
 	; ---- limbs (the game keeps them 0 to 100)
 	Let fHSFN := 0
+	Let fHSFMin := 1
 	Let fHSFX := Player.GetAV PerceptionCondition
 	Let fHSFX := fHSFX / 100
 	If fHSFX < 0.001
@@ -49,6 +53,9 @@ Begin Function {}
 		Let fHSFX := 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+LimbHead" fHSFX
+	If fHSFX < fHSFMin
+		Let fHSFMin := fHSFX
+	EndIf
 	Let fHSFX := Player.GetAV EnduranceCondition
 	Let fHSFX := fHSFX / 100
 	If fHSFX < 0.001
@@ -58,6 +65,9 @@ Begin Function {}
 		Let fHSFX := 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+LimbTorso" fHSFX
+	If fHSFX < fHSFMin
+		Let fHSFMin := fHSFX
+	EndIf
 	Let fHSFX := Player.GetAV LeftAttackCondition
 	Let fHSFX := fHSFX / 100
 	If fHSFX < 0.001
@@ -67,6 +77,9 @@ Begin Function {}
 		Let fHSFX := 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+LimbLArm" fHSFX
+	If fHSFX < fHSFMin
+		Let fHSFMin := fHSFX
+	EndIf
 	Let fHSFX := Player.GetAV RightAttackCondition
 	Let fHSFX := fHSFX / 100
 	If fHSFX < 0.001
@@ -76,6 +89,9 @@ Begin Function {}
 		Let fHSFX := 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+LimbRArm" fHSFX
+	If fHSFX < fHSFMin
+		Let fHSFMin := fHSFX
+	EndIf
 	Let fHSFX := Player.GetAV LeftMobilityCondition
 	Let fHSFX := fHSFX / 100
 	If fHSFX < 0.001
@@ -85,6 +101,9 @@ Begin Function {}
 		Let fHSFX := 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+LimbLLeg" fHSFX
+	If fHSFX < fHSFMin
+		Let fHSFMin := fHSFX
+	EndIf
 	Let fHSFX := Player.GetAV RightMobilityCondition
 	Let fHSFX := fHSFX / 100
 	If fHSFX < 0.001
@@ -94,7 +113,11 @@ Begin Function {}
 		Let fHSFX := 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+LimbRLeg" fHSFX
+	If fHSFX < fHSFMin
+		Let fHSFMin := fHSFX
+	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+LimbCrippled" fHSFN
+	SetUIFloat "HUDMainMenu/_HSF+LimbMin" fHSFMin
 
 	; ---- hit pulse
 	Let fHSFCur := Player.GetAV Health
@@ -122,6 +145,150 @@ Begin Function {}
 		Let fHSFP := 1
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+HitPulse" fHSFP
+
+	; ---- (1.5.0) per-part pulses: LimbHit<i> / LimbHeal<i> are set to 1 by DxLimbEvt.gek (the limb event) and eased
+	; back here - a hit in 0.6 s, a heal in 0.8 s (a part that refills point by point keeps it lit). Only written while
+	; above 0. HealOn: 1 while HP or a part goes up (a stimpak, food, a doctor), back to 0 in 1 s.
+	Let fHSFX := fHSFDt / 0.6
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHit0"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHit0" fHSFP
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHit1"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHit1" fHSFP
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHit2"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHit2" fHSFP
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHit3"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHit3" fHSFP
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHit4"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHit4" fHSFP
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHit5"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHit5" fHSFP
+	EndIf
+	Let fHSFX := fHSFDt / 0.8
+	Let fHSFA := 0
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHeal0"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHeal0" fHSFP
+		If fHSFP > fHSFA
+			Let fHSFA := fHSFP
+		EndIf
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHeal1"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHeal1" fHSFP
+		If fHSFP > fHSFA
+			Let fHSFA := fHSFP
+		EndIf
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHeal2"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHeal2" fHSFP
+		If fHSFP > fHSFA
+			Let fHSFA := fHSFP
+		EndIf
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHeal3"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHeal3" fHSFP
+		If fHSFP > fHSFA
+			Let fHSFA := fHSFP
+		EndIf
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHeal4"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHeal4" fHSFP
+		If fHSFP > fHSFA
+			Let fHSFA := fHSFP
+		EndIf
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+LimbHeal5"
+	If fHSFP > 0
+		Let fHSFP := fHSFP - fHSFX
+		If fHSFP < 0
+			Let fHSFP := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+LimbHeal5" fHSFP
+		If fHSFP > fHSFA
+			Let fHSFA := fHSFP
+		EndIf
+	EndIf
+	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+HealOn"
+	Let fHSFP := fHSFP - fHSFDt
+	If fHSFGap == 0 && fHSFCur > fHSFWas
+		Let fHSFP := 1
+	EndIf
+	If fHSFA > fHSFP
+		Let fHSFP := fHSFA
+	EndIf
+	If fHSFP < 0
+		Let fHSFP := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HealOn" fHSFP
+	; LimbHitAge: seconds since a part last went down (999 none, or after 999 s)
+	Let fHSFA := PlayerRef.AuxVarGetFlt "*HSFLimbT"
+	Let fHSFP := 999
+	If fHSFA > 0 && fHSFNow >= fHSFA
+		Let fHSFP := (fHSFNow - fHSFA) / 1000
+		If fHSFP > 999
+			Let fHSFP := 999
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+LimbHitAge" fHSFP
+
 
 	; ---- radiation intake rate
 	Let fHSFCur := Player.GetAV RadiationRads

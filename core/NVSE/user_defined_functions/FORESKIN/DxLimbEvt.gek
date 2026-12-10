@@ -1,0 +1,52 @@
+Int iHSFAv
+Float fHSFPrev
+Float fHSFNew
+Int iHSFI
+Float fHSFNow
+
+Begin Function { iHSFAv, fHSFPrev, fHSFNew }
+
+	; (1.5.0) data layer: JohnnyGuitar NVSE's actor value change event for the player's six limb conditions (actor
+	; values 25 head, 26 torso, 27 left arm, 28 right arm, 29 left leg, 30 right leg - registered by DxLimbReg.gek).
+	; It fires once per change of the whole number, so two hits in one frame are both seen. It only sets channels:
+	;   LimbLastHit  the part that went down last (0 .. 5)    LimbHit0 .. LimbHit5  1 when that part went down
+	;   LimbHeal0 .. LimbHeal5  1 when that part went up (healing - fires again for every point while it refills)
+	; DxBody.gek eases the pulses back to 0 every frame and works out LimbHitAge from the time kept here.
+	If iHSFAv < 25 || iHSFAv > 30
+		Return
+	EndIf
+	Let iHSFI := iHSFAv - 25
+	If fHSFNew < fHSFPrev
+		Let fHSFNow := GetTimePlayed 0
+		PlayerRef.AuxVarSetFlt "*HSFLimbT" fHSFNow
+		SetUIFloat "HUDMainMenu/_HSF+LimbLastHit" iHSFI
+		If iHSFI == 0
+			SetUIFloat "HUDMainMenu/_HSF+LimbHit0" 1
+		ElseIf iHSFI == 1
+			SetUIFloat "HUDMainMenu/_HSF+LimbHit1" 1
+		ElseIf iHSFI == 2
+			SetUIFloat "HUDMainMenu/_HSF+LimbHit2" 1
+		ElseIf iHSFI == 3
+			SetUIFloat "HUDMainMenu/_HSF+LimbHit3" 1
+		ElseIf iHSFI == 4
+			SetUIFloat "HUDMainMenu/_HSF+LimbHit4" 1
+		ElseIf iHSFI == 5
+			SetUIFloat "HUDMainMenu/_HSF+LimbHit5" 1
+		EndIf
+	ElseIf fHSFNew > fHSFPrev
+		If iHSFI == 0
+			SetUIFloat "HUDMainMenu/_HSF+LimbHeal0" 1
+		ElseIf iHSFI == 1
+			SetUIFloat "HUDMainMenu/_HSF+LimbHeal1" 1
+		ElseIf iHSFI == 2
+			SetUIFloat "HUDMainMenu/_HSF+LimbHeal2" 1
+		ElseIf iHSFI == 3
+			SetUIFloat "HUDMainMenu/_HSF+LimbHeal3" 1
+		ElseIf iHSFI == 4
+			SetUIFloat "HUDMainMenu/_HSF+LimbHeal4" 1
+		ElseIf iHSFI == 5
+			SetUIFloat "HUDMainMenu/_HSF+LimbHeal5" 1
+		EndIf
+	EndIf
+
+End
