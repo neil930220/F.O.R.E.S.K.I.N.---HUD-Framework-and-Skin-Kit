@@ -671,6 +671,40 @@
 <_HSF+TintR> 255 </_HSF+TintR>
 <_HSF+TintG> 182 </_HSF+TintG>
 <_HSF+TintB> 66 </_HSF+TintB>
+<!-- (1.5.0) active effects, DxEffects.gek every 15 frames: FxCount, per slot i = 0..11 Fx<i>On Fx<i>Icon (picture for Icon Source=) Fx<i>Left Fx<i>Ratio Fx<i>Timed Fx<i>Kind, texts Fx<i>Time Fx<i>Name. Pic0..Pic7: free picture channels for addon scripts -->
+<_HSF+FxCount> 0 </_HSF+FxCount>
+<_HSF+Fx0On> 0 </_HSF+Fx0On><_HSF+Fx0Left> 0 </_HSF+Fx0Left><_HSF+Fx0Ratio> 0 </_HSF+Fx0Ratio><_HSF+Fx0Timed> 0 </_HSF+Fx0Timed><_HSF+Fx0Kind> 0 </_HSF+Fx0Kind>
+<_HSF+Fx0Icon>FORESKIN\Prompt\none.dds</_HSF+Fx0Icon><_HSF+Fx0Time>-</_HSF+Fx0Time><_HSF+Fx0Name>-</_HSF+Fx0Name>
+<_HSF+Fx1On> 0 </_HSF+Fx1On><_HSF+Fx1Left> 0 </_HSF+Fx1Left><_HSF+Fx1Ratio> 0 </_HSF+Fx1Ratio><_HSF+Fx1Timed> 0 </_HSF+Fx1Timed><_HSF+Fx1Kind> 0 </_HSF+Fx1Kind>
+<_HSF+Fx1Icon>FORESKIN\Prompt\none.dds</_HSF+Fx1Icon><_HSF+Fx1Time>-</_HSF+Fx1Time><_HSF+Fx1Name>-</_HSF+Fx1Name>
+<_HSF+Fx2On> 0 </_HSF+Fx2On><_HSF+Fx2Left> 0 </_HSF+Fx2Left><_HSF+Fx2Ratio> 0 </_HSF+Fx2Ratio><_HSF+Fx2Timed> 0 </_HSF+Fx2Timed><_HSF+Fx2Kind> 0 </_HSF+Fx2Kind>
+<_HSF+Fx2Icon>FORESKIN\Prompt\none.dds</_HSF+Fx2Icon><_HSF+Fx2Time>-</_HSF+Fx2Time><_HSF+Fx2Name>-</_HSF+Fx2Name>
+<_HSF+Fx3On> 0 </_HSF+Fx3On><_HSF+Fx3Left> 0 </_HSF+Fx3Left><_HSF+Fx3Ratio> 0 </_HSF+Fx3Ratio><_HSF+Fx3Timed> 0 </_HSF+Fx3Timed><_HSF+Fx3Kind> 0 </_HSF+Fx3Kind>
+<_HSF+Fx3Icon>FORESKIN\Prompt\none.dds</_HSF+Fx3Icon><_HSF+Fx3Time>-</_HSF+Fx3Time><_HSF+Fx3Name>-</_HSF+Fx3Name>
+<_HSF+Fx4On> 0 </_HSF+Fx4On><_HSF+Fx4Left> 0 </_HSF+Fx4Left><_HSF+Fx4Ratio> 0 </_HSF+Fx4Ratio><_HSF+Fx4Timed> 0 </_HSF+Fx4Timed><_HSF+Fx4Kind> 0 </_HSF+Fx4Kind>
+<_HSF+Fx4Icon>FORESKIN\Prompt\none.dds</_HSF+Fx4Icon><_HSF+Fx4Time>-</_HSF+Fx4Time><_HSF+Fx4Name>-</_HSF+Fx4Name>
+<_HSF+Fx5On> 0 </_HSF+Fx5On><_HSF+Fx5Left> 0 </_HSF+Fx5Left><_HSF+Fx5Ratio> 0 </_HSF+Fx5Ratio><_HSF+Fx5Timed> 0 </_HSF+Fx5Timed><_HSF+Fx5Kind> 0 </_HSF+Fx5Kind>
+<_HSF+Fx5Icon>FORESKIN\Prompt\none.dds</_HSF+Fx5Icon><_HSF+Fx5Time>-</_HSF+Fx5Time><_HSF+Fx5Name>-</_HSF+Fx5Name>
+<_HSF+Fx6On> 0 </_HSF+Fx6On><_HSF+Fx6Left> 0 </_HSF+Fx6Left><_HSF+Fx6Ratio> 0 </_HSF+Fx6Ratio><_HSF+Fx6Timed> 0 </_HSF+Fx6Timed><_HSF+Fx6Kind> 0 </_HSF+Fx6Kind>
+<_HSF+Fx6Icon>FORESKIN\Prompt\none.dds</_HSF+Fx6Icon><_HSF+Fx6Time>-</_HSF+Fx6Time><_HSF+Fx6Name>-</_HSF+Fx6Name>
+<_HSF+Fx7On> 0 </_HSF+Fx7On><_HSF+Fx7Left> 0 </_HSF+Fx7Left><_HSF+Fx7Ratio> 0 </_HSF+Fx7Ratio><_HSF+Fx7Timed> 0 </_HSF+Fx7Timed><_HSF+Fx7Kind> 0 </_HSF+Fx7Kind>
+<_HSF+Fx7Icon>FORESKIN\Prompt\none.dds</_HSF+Fx7Icon><_HSF+Fx7Time>-</_HSF+Fx7Time><_HSF+Fx7Name>-</_HSF+Fx7Name>
+<_HSF+Fx8On> 0 </_HSF+Fx8On><_HSF+Fx8Left> 0 </_HSF+Fx8Left><_HSF+Fx8Ratio> 0 </_HSF+Fx8Ratio><_HSF+Fx8Timed> 0 </_HSF+Fx8Timed><_HSF+Fx8Kind> 0 </_HSF+Fx8Kind>
+<_HSF+Fx8Icon>FORESKIN\Prompt\none.dds</_HSF+Fx8Icon><_HSF+Fx8Time>-</_HSF+Fx8Time><_HSF+Fx8Name>-</_HSF+Fx8Name>
+<_HSF+Fx9On> 0 </_HSF+Fx9On><_HSF+Fx9Left> 0 </_HSF+Fx9Left><_HSF+Fx9Ratio> 0 </_HSF+Fx9Ratio><_HSF+Fx9Timed> 0 </_HSF+Fx9Timed><_HSF+Fx9Kind> 0 </_HSF+Fx9Kind>
+<_HSF+Fx9Icon>FORESKIN\Prompt\none.dds</_HSF+Fx9Icon><_HSF+Fx9Time>-</_HSF+Fx9Time><_HSF+Fx9Name>-</_HSF+Fx9Name>
+<_HSF+Fx10On> 0 </_HSF+Fx10On><_HSF+Fx10Left> 0 </_HSF+Fx10Left><_HSF+Fx10Ratio> 0 </_HSF+Fx10Ratio><_HSF+Fx10Timed> 0 </_HSF+Fx10Timed><_HSF+Fx10Kind> 0 </_HSF+Fx10Kind>
+<_HSF+Fx10Icon>FORESKIN\Prompt\none.dds</_HSF+Fx10Icon><_HSF+Fx10Time>-</_HSF+Fx10Time><_HSF+Fx10Name>-</_HSF+Fx10Name>
+<_HSF+Fx11On> 0 </_HSF+Fx11On><_HSF+Fx11Left> 0 </_HSF+Fx11Left><_HSF+Fx11Ratio> 0 </_HSF+Fx11Ratio><_HSF+Fx11Timed> 0 </_HSF+Fx11Timed><_HSF+Fx11Kind> 0 </_HSF+Fx11Kind>
+<_HSF+Fx11Icon>FORESKIN\Prompt\none.dds</_HSF+Fx11Icon><_HSF+Fx11Time>-</_HSF+Fx11Time><_HSF+Fx11Name>-</_HSF+Fx11Name>
+<_HSF+Pic0>FORESKIN\Prompt\none.dds</_HSF+Pic0>
+<_HSF+Pic1>FORESKIN\Prompt\none.dds</_HSF+Pic1>
+<_HSF+Pic2>FORESKIN\Prompt\none.dds</_HSF+Pic2>
+<_HSF+Pic3>FORESKIN\Prompt\none.dds</_HSF+Pic3>
+<_HSF+Pic4>FORESKIN\Prompt\none.dds</_HSF+Pic4>
+<_HSF+Pic5>FORESKIN\Prompt\none.dds</_HSF+Pic5>
+<_HSF+Pic6>FORESKIN\Prompt\none.dds</_HSF+Pic6>
+<_HSF+Pic7>FORESKIN\Prompt\none.dds</_HSF+Pic7>
 <_HSF+MkCount> 0 </_HSF+MkCount>
 <_HSF+MkNear> 99 </_HSF+MkNear>
 <_HSF+Mk0On> 0 </_HSF+Mk0On>

@@ -113,7 +113,7 @@ Text
   Color=, Shadow= (pixels).
   Besides number channels, these text sources work in {}: AmmoName, AmmoNameUp, AmmoBaseUp, AmmoVarUp, EnemyName, SneakText, XPGain,
   XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel, TgtName, TgtAction, TgtKey, TgtLockText,
-  TgtPrmName, ClkDate, ClkAmPm, LocName, LocArea, LocNameUp, LocAreaUp. AmmoName is the name of the ammo in
+  TgtPrmName, ClkDate, ClkAmPm, LocName, LocArea, LocNameUp, LocAreaUp, (1.5.0) Fx0Time .. Fx11Time, Fx0Name .. Fx11Name. AmmoName is the name of the ammo in
   the weapon (FORESKIN reads it itself; the game's own label is only filled for a second ammo type), AmmoNameUp
   the same in capitals. AmmoBaseUp / AmmoVarUp split it at a bracket (5.56 NATO (Match) = 5.56 NATO and MATCH,
   at most 16 / 12 letters) for a small box; the number channel AmmoHasVar is 1 when there is a bracket part.
@@ -142,6 +142,13 @@ Icon - a picture
   (state_pickpocket / state_steal). Source=TgtBadge: a small state picture for the lock or box - your key, a
   terminal to hack, a key-only lock, a lock to pick, an empty box (state_*.dds). Use
   ShowWhen=TgtOn & TgtHasIcon / TgtOn & TgtHasBadge. All are white 128 x 128, so Color= tints them.
+  (1.5.0) Source=Fx0Icon .. Fx11Icon: the picture of active-effect slot 0 .. 11 (a chem, a hardcore need stage, a
+  poison ... - section 12, Effects). Source=Pic0 .. Pic7: free picture channels an addon script fills with
+  SetUIString "HUDMainMenu/_HSF+Pic0" "FORESKIN\Addons\<You>\x.dds" (a path under textures\). The HUD copies the
+  path itself, so the picture changes only when the channel does; an empty slot holds an empty picture. A status
+  ring slot:
+    Source=Fx0Icon
+    Color=@Danger if Fx0Kind > 0 else HUD
   Frames= + Frame= : a flip-book. Texture= has a # where the frame number goes (posture\body_#.dds = body_0.dds,
   body_1.dds ...), Frames= says how many (2 to 32), Frame= is a formula: the picture round(Frame) shows (held
   to 0 .. Frames-1). All the pictures load with the HUD and the HUD itself picks one, so an animation driven by
@@ -437,6 +444,14 @@ Ammo, more   (1.4.0) WpnClipSize (rounds in a full magazine) AmmoClipRatio (Ammo
              Text: AmmoNameUp AmmoBaseUp AmmoVarUp, number AmmoHasVar (section 6, Text)
 View         (1.4.0) ViewSwayX ViewSwayY (-1 to 1: offset a part by them and it trails behind a turn of the view and
              springs back, e.g. X=40 + ViewSwayX * 30)
+Effects      (1.5.0) the player's active effects, every 15 frames (needs JIP LN NVSE): FxCount (slots in use, 0 to 12),
+             per slot i = 0 to 11 (harmful and withdrawal first, then the rest, each by time left): Fx<i>On (1 used),
+             Fx<i>Timed (1 when it runs out), Fx<i>Left (seconds left), Fx<i>Ratio (left / full time, 1 without a time),
+             Fx<i>Kind (0 helpful, 1 harmful, 2 withdrawal); picture Fx<i>Icon (Icon Source=); texts Fx<i>Time (1:30,
+             2h) and Fx<i>Name (the item / spell). Which effects and pictures: Config\FORESKIN\Effects.ini
+             ([Icons] EditorID=icon,kind -> textures\FORESKIN\Effects\<icon>.dds). A timed effect it does not list
+             still shows (chem / medic / food / alcohol by the item type, else buff / debuff); an ability, addiction
+             or hardcore stage without a time shows only when listed. Pic0 .. Pic7: free picture channels (Icon).
 Timing       (1.4.0) Flicker (0 1 2 3 ..., a step every 60 ms, for noise flip-books)  Blink (0 / 1, a step every 0.4 s)
 Addons       (1.4.0) SkinScale (the skin's scale: an addon puts a skin-pixel channel such as EnemyScreenX at
              EnemyScreenX * SkinScale * <its BaseHeight> / 960)  Var0 .. Var7 (free: FORESKIN never writes them, for

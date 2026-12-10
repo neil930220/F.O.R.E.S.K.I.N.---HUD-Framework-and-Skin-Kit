@@ -90,7 +90,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let fHSFH := fHSFH * fHSFScale
 	EndIf
 
-	; Source= : the picture comes from a string channel and changes with it (WpnIcon / WpnIconFlip, WpnIconDetail / WpnIconDetailFlip, TgtIcon / TgtBadge -
+	; Source= : the picture comes from a string channel and changes with it (WpnIcon / WpnIconFlip, WpnIconDetail / WpnIconDetailFlip, TgtIcon / TgtBadge, Fx<i>Icon, Pic<i> -
 	; the prompt type's picture and its state badge, DxPrompt.gek); Texture is then not used
 	Let iHSFSrc := 0
 	If iHSFOk == 1
@@ -110,9 +110,17 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			ElseIf Eval sHSFText == "TgtBadge"
 				Let iHSFSrc := 1
 			Else
-				Let iHSFOk := 0
-				PrintC "[FORESKIN] [%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip, WpnIconDetail, WpnIconDetailFlip, TgtIcon, TgtBadge)" sHSFName sHSFText
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip, WpnIconDetail, WpnIconDetailFlip, TgtIcon, TgtBadge)" sHSFName sHSFText
+				; (1.5.0) any other picture channel: a text channel whose value is a .dds path under textures\ (Fx0Icon ..
+				; Fx11Icon from DxEffects, Pic0 .. Pic7 free for addon scripts). The HUD copies the path itself, so the
+				; picture changes only when the channel's text changes - nothing runs per frame for it.
+				Let sHSFPiece := GetUIString ("HUDMainMenu/_HSF+" + sHSFText)
+				If Eval (Sv_Find ".dds" sHSFPiece) > -1
+					Let iHSFSrc := 1
+				Else
+					Let iHSFOk := 0
+					PrintC "[FORESKIN] [%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip, WpnIconDetail, WpnIconDetailFlip, TgtIcon, TgtBadge, Fx0Icon .. Fx11Icon, Pic0 .. Pic7)" sHSFName sHSFText
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Source=[%z] is not a picture channel (WpnIcon, WpnIconFlip, WpnIconDetail, WpnIconDetailFlip, TgtIcon, TgtBadge, Fx0Icon .. Fx11Icon, Pic0 .. Pic7)" sHSFName sHSFText
+				EndIf
 			EndIf
 			If iHSFSrc == 1
 				Let sHSFTex := Sv_Construct "<copy src=%qio()%q trait=%q_HSF+%z%q/>" sHSFText
