@@ -2868,3 +2868,4 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   skin build (same log: "skin EFT loaded ... 7596 ms"): DxPosture's warm-up starts before the Loader has built the
   widgets, so that gap is not the picture loads, and only the last ~4 warm frames had frame tiles. Enough in practice;
   if a skin ever builds later, start the warm-up from the Loader's end instead of the first DxPosture call.
+- 2026-12-07 19:11 IN GAME (user): with Realtime Pip-Boy Map 1.4.1 (E -> F -> E while the arm map is still up -> click) 1.0.2 still fired; the map mod DC 4/6/7 when its arm animation starts and EC 4/6/7 when it ends, so controls that were off when mouse mode began came back. Mouse.gek mode 2 (every frame, TickMouse) takes them back: no shot. Log "taken back (controls 16095 10239, buttons 2)" - controls 4 and 7 retaken; the left button was already off when mouse mode began (not by S.A.C.K.; by whom not known).

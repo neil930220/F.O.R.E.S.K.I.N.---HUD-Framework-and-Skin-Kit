@@ -9,7 +9,8 @@ pictures; each run goes on where the last stopped. Two runs at once with --part 
 import os, sys, re, json, time, zlib, argparse, importlib.util
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import loadorder
+import loadorder, shortname
+SHORT_OV = shortname.overrides(os.path.join(HERE, '..', '..', 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'shortnames.ini'))
 import batch as wbatch, render3d                       # tools/weapon_icons (detail-icons version)
 from nif import Nif
 _sp = importlib.util.spec_from_file_location('item_batch', os.path.join(HERE, 'batch.py'))
@@ -101,18 +102,20 @@ if __name__ == '__main__':
         sx, sy = sizes[p]
         for r in rs:
             w, h = ib.cells(sx, sy, r)
-            lines.append((r['edid'], p, w, h, r.get('cat', 0))); pics.setdefault(p, set()).add((w, h))
+            lines.append((r['edid'], p, w, h, r.get('cat', 0), shortname.for_item(r, w, SHORT_OV) or '-')); pics.setdefault(p, set()).add((w, h))
     first = {p: sorted(s)[0] for p, s in pics.items()}
     name = lambda p, w, h: p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h)
     ini = os.path.join(a.out, 'config', 'FORESKIN', 'Addons', 'SACK', 'items_local.ini')
     if k == 0:
         os.makedirs(os.path.dirname(ini), exist_ok=True)
         seen = {}
-        for e, p, w, h, c in lines: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c))
-        with open(ini, 'w', newline='\r\n') as f:
+        for e, p, w, h, c, sn in lines: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c), sn)
+        with open(ini, 'w', encoding='cp1252', errors='replace', newline='\r\n') as f:
             f.write('; S.A.C.K. pictures for this load order (profile %s), made by tools/item_icons/local.py\n' % prof)
             f.write('; from this game\'s own files - for this game only, not to be shared.\n[Icon]\n')
-            for e, v in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
+            for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
+            f.write('\n[Short]\n')
+            for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, sn))
     # 3. the pictures (this part's share)
     out = os.path.join(a.out, 'textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
     os.makedirs(out, exist_ok=True)

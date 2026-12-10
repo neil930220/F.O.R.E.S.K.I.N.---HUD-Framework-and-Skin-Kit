@@ -19,6 +19,7 @@ MOD_NAME = 'S.A.C.K. Local Icons'
 REL_INI = os.path.join('config', 'FORESKIN', 'Addons', 'SACK', 'items_local.ini')
 REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
 CACHE = '_sperm_cache.json'
+SHORT_OV = ({}, {})
 
 # ---------------------------------------------------------------- finding the game
 def ini_values(path):
@@ -215,7 +216,9 @@ def main():
     if a.game_data: spec['game'] = os.path.dirname(os.path.abspath(a.game_data))
     t0 = time.time()
     print('Reading your load order ...')
-    import loadorder, ibatch
+    import loadorder, ibatch, shortname
+    global SHORT_OV
+    SHORT_OV = shortname.overrides(os.path.join(HERE, 'shortnames.ini'))
     src = open_source(spec)
     its = [r for r in loadorder.items(src, log=lambda s: None).values() if r['type'] in ibatch.KINDS and r['name'] and r['edid']]
     jobs = {}
@@ -255,16 +258,18 @@ def main():
         if not isinstance(v, list): continue
         for r in rs:
             w, h = ibatch.cells(v[0], v[1], r)
-            lines.append((r['edid'], p, w, h, r.get('cat', 0))); pics.setdefault(p, set()).add((w, h))
+            lines.append((r['edid'], p, w, h, r.get('cat', 0), shortname.for_item(r, w, SHORT_OV) or '-')); pics.setdefault(p, set()).add((w, h))
     first = {p: sorted(s)[0] for p, s in pics.items()}
     name = lambda p, w, h: p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h)
     ini = os.path.join(out, REL_INI)
     os.makedirs(os.path.dirname(ini), exist_ok=True)
     seen = {}
-    for e, p, w, h, c in lines: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c))
-    with open(ini, 'w', newline='\r\n') as f:
+    for e, p, w, h, c, sn in lines: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c), sn)
+    with open(ini, 'w', encoding='cp1252', errors='replace', newline='\r\n') as f:
         f.write('; S.A.C.K. pictures for this load order, made by S.P.E.R.M. - from your own game files, do not share.\n[Icon]\n')
-        for e, v in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
+        for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
+        f.write('\n[Short]\n')
+        for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, sn))
     # 3. the pictures
     todo = [(p, jobs[p][0], w, h, os.path.join(pics_dir, name(p, w, h) + '.dds'))
             for p in sorted(pics) for w, h in sorted(pics[p]) if not os.path.isfile(os.path.join(pics_dir, name(p, w, h) + '.dds'))]
