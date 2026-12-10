@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.0.2
+S.A.C.K. - Search & Asset Container Kit, 1.0.3
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -77,6 +77,8 @@ FILES
 
 CHANGES
 -------
+1.0.3 - Mouse mode takes back controls and mouse buttons that another mod switches on in the middle of it (for
+        example Realtime Pip-Boy Map does when its arm animation ends): a click on an item could still fire the gun.
 1.0.2 - In mouse mode the mouse buttons are hidden from the game too, not only its attack control: on some
         setups a click on an item still fired the weapon (a mod switching the controls back on every frame).
 1.0.1 - Scripted containers and bodies: S.A.C.K. now opens them the way the game does (OnActivate runs without the

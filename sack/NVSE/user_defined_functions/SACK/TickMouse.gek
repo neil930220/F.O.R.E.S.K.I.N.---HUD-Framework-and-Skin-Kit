@@ -48,6 +48,10 @@ Begin Function { fHSFLog }
 			EndIf
 		Else
 			rHSFFn = CompileScript "SACK\Mouse.gek"
+			; controls / mouse buttons another mod switched on again in the middle of mouse mode: take them back
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 2
+			EndIf
 			Let fHSFMx := GetCursorPos X
 			Let fHSFMy := GetCursorPos Y
 			Let fHSFX := GetNumericIniSetting "iSize H:Display"
