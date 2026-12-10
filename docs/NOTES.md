@@ -2841,3 +2841,6 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   read by CONDOM Boot.gek with GetINIString, not affected). IniGet.gek reads a missing Text= again with GetINIString.
 - Then: Frame, VisXml, Text, Icon, Layout, Pips read their section once (IniGet.gek); [Debug] NoIniSection=1 = old way.
   LoadBench no longer called (LoadXc mode 0 comment says how to call it again).
+- 2026-12-10 18:28-18:52 in game: one GetINISection per widget script -> 3160 / 3234 ms (Text 4.6 ms, Frame 2.6 ms a
+  call); then Loader / Addon pre-reads, StockStyle and Frame ancestors too -> 2809 / 2980 ms, StockStyle 41-60 ms (was
+  155-183, ~400 single reads for the 21 [Stock.Prompt.<Type>]). Same widget counts and warnings as before. User: HUD ok.

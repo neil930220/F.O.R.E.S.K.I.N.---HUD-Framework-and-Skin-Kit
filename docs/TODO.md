@@ -3,18 +3,21 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09) - round 1 deployed + run in game 23:21 / 23:27; round 2 BUILT, NOT deployed
-Round 1 result (EFT + CONDOM + SACK): first load 5069-5856 ms, still slow; formulas (Expr) only 28-47 ms, so the
-Expr / ancestor cache saves nothing measurable (kept on until the skin.xml A/B: Verbose=1, run once with NoExprCache=0
-and once with =1, compare Generated/skin.xml - the =1 file is in HSF_dev_attic/incoming/loadperf-ab/). F11 with no
-change 19 ms ("nothing to push"). The time is in the widget scripts: Text ~20 ms, Icon ~28 ms each.
-Round 2 (commits bbb9a1f, 0a38227, 32557a4), to test in game: no Failed to precompile for Text, Icon, Pips, Frame,
-XcQ, LoadXc, LoadTimes, ColReg, DxAmmo, Addons; two new log lines "load times inside Text, Icon, Pips" and "inside
-Frame.gek" -> decide the next fix from them; colours.txt the same as HSF_dev_attic/incoming/loadperf-ab/colours-2327.txt
-(same skin) and its time well under 170 ms; editor colour edits still live; "data: ammo name" without the BEL bytes;
-"addons: 2 loaded (CONDOM,SACK)".
-CONDOM [CdmNeeds] split into three Texts (user chose 2026-12-09, commit after 22bf8b9) - X spacing +0 / +80 / +165 to tune in game.
-Later maybe: one GetINISection per widget (JIP, needs a probe), if the new lines show INI reads are the big part.
+## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09/10) - TESTED in game (user "ok" 2026-12-10), MERGED into chat/condom (fast-forward); ships in 1.4.0
+First load EFT + CONDOM + SACK: 5.1-5.9 s -> 2.8-3.0 s (2026-12-10 18:50 / 18:52). F11 with no change 19 ms (was est. 2-3 s).
+What did it: skin.ini sections read once with JIP GetINISection (IniGet.gek) - GetINIString costs ~0.37 ms a call through
+MO2; skin.xml + placement check only with Verbose=1; colours.txt batched (170 -> 5 ms); F11 pushes only changed keys.
+Switches: [Debug] NoIniSection=1 (old key-by-key reads), NoExprCache=1 (no formula cache). LoadBench.gek / IniCheck.gek
+are kept but not called (LoadXc.gek mode 0 says where to call them again). Details NOTES "2026-12-09 chat/load-perf" on.
+Open:
+- skin.xml A/B (Verbose=1, NoExprCache 0 vs 1, compare Generated/skin.xml) never done; the NoExprCache=1 file is in
+  HSF_dev_attic/incoming/loadperf-ab/. The Expr / ancestor cache saves ~nothing (formulas 30-70 ms in all): candidate
+  for removal (XcGet / XcPut / LoadXc cache part) after that A/B.
+- What is left of the 2.9 s: InjectUIComponent ~0.85 s (real image / text tiles - not parsing, bench), Gen ~0.45 s
+  (could reuse the generated scripts when skin.ini did not change - medium risk), Frame ~0.45 s, Layer ~0.25 s.
+- GetINISection leaves out keys with an empty value or a value that starts with "=" (IniGet reads a missing Text= again).
+- Ammo name without leading control characters (Caliber.esm BEL): not yet seen in the log (needs Verbose=1).
+- S.H.A.F.T. / EFT posture figure "a bit laggy" (user 2026-12-10, existed before) - not looked at; ask which kind.
 
 ## Prompt redesign (chat/prompt-anchor from chat/prompt-keyhide, user 2026-12-09 "完整版(分步部署)") - TESTED in game by the user ("seems ok" 22:49; key badge fix 207f155 applied to dev after that, look once), MERGED into chat/condom 2026-12-09 22:50 (fast-forward, with chat/editor-fold + chat/prompt-keyhide + chat/noname-prompt 0917743); ships in 1.4.0
 - Open: the editor Prompt page not reported on yet; eft/ skin.ini differs from the dev copy (the user's in-game drags, 144 lines) - SYNCED dev -> eft/ 2026-12-09 22:52 (user "同步").
