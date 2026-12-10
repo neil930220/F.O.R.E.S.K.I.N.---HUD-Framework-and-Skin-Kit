@@ -2885,3 +2885,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the Tick wrote it into a Text tile with SetUIString - a % in a tile string is read as a format code. New core
   StrSafe.gek (% -> pct), used by LMBPROBE's screen lines and DxEffects' Fx<i>Name. LMBPROBE [LmbRing] Enabled=0 did NOT
   stop the ring from being built (log: ring widgets built 1) - Enabled=0 on a parent only hides; disable each widget.
+- 2026-12-10 22:18 IN GAME: LMBPROBE v0.3 (no Tick script, 9 Text widgets on {FxCount} {Fx<i>Name} {Fx<i>Time}) - NO crash.
+  So the crash was LMBPROBE's own Tick.gek (not the core, not the % - StrSafe alone did not stop it, not the ring). Not
+  pinned down further; differences from DxEffects: GetActiveEffects 4, a ~400-character AuxVar string compared every
+  tick, WriteStringToFile of long lines, SetUIString on plain Text tiles. Tick stays off (Tick=0). Never trust
+  Enabled=0 to remove an addon widget: it is still built (only switched off for the editor).
