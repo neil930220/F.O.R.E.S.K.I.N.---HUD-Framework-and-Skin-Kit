@@ -17,6 +17,13 @@ Begin Function {}
 	PlayerRef.AuxVarSetFlt "*LMBText" fHSFV
 	Let fHSFR := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbFx0"
 	WriteStringToFile "Data/Config/FORESKIN/LMBPROBE.log" 1 "Text=%g (screen lines written by the script), ring widgets built: %g" fHSFV fHSFR
+	; [LmbProbe] Tick=1 only: the old every-30-frames lister (off by default since the 2026-12-10 crashes)
+	Let sHSFV := GetINIString "LmbProbe:Tick" "FORESKIN/Addons/LMBPROBE/addon"
+	If Eval sHSFV != "1"
+		WriteStringToFile "Data/Config/FORESKIN/LMBPROBE.log" 1 "Tick=0 - no script, the widgets show the core Fx channels only"
+		Sv_Destruct sHSFV
+		Return
+	EndIf
 	Let rHSFFn := CompileScript "LMBPROBE\Tick.gek"
 	If Eval IsFormValid rHSFFn
 		PlayerRef.AuxVarSetStr "*LMBLast" "-"
