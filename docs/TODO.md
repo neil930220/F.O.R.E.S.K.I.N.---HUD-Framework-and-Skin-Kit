@@ -19,6 +19,15 @@ Open:
 - Ammo name without leading control characters (Caliber.esm BEL): not yet seen in the log (needs Verbose=1).
 - S.H.A.F.T. / EFT posture figure "a bit laggy" (user 2026-12-10, existed before) - not looked at; ask which kind.
 
+## Skin options, like MCM (chat/skin-options from chat/condom f7be76a, user 2026-12-10 "照你的") - deployed 19:57, UNTESTED
+[Options] Option<n>=Name | Label | kind | spec | default (+ Help.Name) in skin.ini / addon.ini; Options.gek (Loader before the
+skin's widgets, Addon.gek before each addon's) gives slots in HSF_Skin/HSFOpt (_n, _w<i>, _s<i>) and numbers in
+_HSF+Opt<i> (Channels.xml, 64). Player values: Config/FORESKIN/User/<skin>.ini, User/Addon-<addon>.ini. Opt.Name in
+formulas (Expr.gek), IfSetting=Options:Name=A (IfSet.gek). Editor: nav "Options" page (toggle / choice / slider,
+default button, (restart) when an IfSetting uses it), "Options only" checkbox = [General] EditorPlayer=1 (no widget
+list, HUD capture on, no group tags / prompt box). EFT: Plates toggle on the 8 dark plates.
+- v2: color kind; an in-game key for the Options page without the editor.
+
 ## Prompt redesign (chat/prompt-anchor from chat/prompt-keyhide, user 2026-12-09 "完整版(分步部署)") - TESTED in game by the user ("seems ok" 22:49; key badge fix 207f155 applied to dev after that, look once), MERGED into chat/condom 2026-12-09 22:50 (fast-forward, with chat/editor-fold + chat/prompt-keyhide + chat/noname-prompt 0917743); ships in 1.4.0
 - Open: the editor Prompt page not reported on yet; eft/ skin.ini differs from the dev copy (the user's in-game drags, 144 lines) - SYNCED dev -> eft/ 2026-12-09 22:52 (user "同步").
 Why: the hidden stock prompt still anchored the widgets under it (22 [Stock.Prompt.<Type>] sections, X/Y/InfoX/InfoY
