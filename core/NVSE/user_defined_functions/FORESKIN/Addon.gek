@@ -9,6 +9,7 @@ Array_Var aHSFSections
 Array_Var aHSFEntry
 Ref rHSFWidgetFn
 Ref rHSFIfFn
+Ref rHSFOptFn
 Float fHSFBase
 Float fHSFScale
 Float fHSFSkinSc
@@ -45,6 +46,15 @@ Begin Function { sHSFAdd }
 	Else
 		Let iHSFMade := 0
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "---- loading addon %z ----" sHSFAdd
+		; its options ([Options], Options.gek; the player's values in Data\Config\FORESKIN\User\Addon-<addon>.ini)
+		rHSFOptFn = CompileScript "FORESKIN\Options.gek"
+		If Eval IsFormValid rHSFOptFn
+			Let sHSFPx := "FORESKIN/User/Addon-" + sHSFAdd
+			Let iHSFLen := Call rHSFOptFn sHSFFile sHSFPx
+			If iHSFLen > 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z options: %g (player values in Config/FORESKIN/User/Addon-%z.ini)" sHSFAdd iHSFLen sHSFAdd
+			EndIf
+		EndIf
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "<!-- addon %z -->" sHSFAdd
 		EndIf

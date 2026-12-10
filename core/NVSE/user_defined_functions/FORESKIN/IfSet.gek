@@ -12,10 +12,13 @@ Array_Var aHSFC
 Int iHSFAt
 Int iHSFOk
 Int iHSFHit
+Int iHSFK
+Int iHSFN
 
 ; IfSetting= (1.4.0): a section is used only when a key of the same file has one of the given values -
 ;   IfSetting=Condom:Layout=Panels,Wings   (section Condom, key Layout, Panels or Wings; case does not matter)
 ;   IfSetting=Condom:Layout=Panels,Wings & Condom:Frame=Open   (both must hold)
+;   IfSetting=Options:Layout=Wide   (a skin option - [Options], Options.gek - by the player's value)
 ; for addons that offer layouts or styles to pick in their own ini. Returns 1 (use it) or 0 (skip it).
 ; Called by Loader.gek, Addon.gek (widgets) and StateReg.gek (state layouts).
 Begin Function { sHSFFile, sHSFSec }
@@ -38,6 +41,24 @@ Begin Function { sHSFFile, sHSFSec }
 					EndIf
 					Let sHSFVal := sHSFOne[(iHSFAt + 1):-1]
 					Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
+					; Options:Name = a skin option (Options.gek): the player's value (or the default), not a key of the file
+					If Eval (Sv_Find "Options:" sHSFKey) == 0
+						Let sHSFHave := ""
+						Let sHSFOne := sHSFKey[8:-1]
+						Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+						; (never a While that runs zero times here - Loader's ForEach calls this)
+						If iHSFN > 0
+							Let iHSFK := 0
+							While iHSFK < iHSFN
+								If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFK)) == ("|" + sHSFOne)
+									Let sHSFHave := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_s" + $iHSFK)
+									Let sHSFHave := sHSFHave[1:-1]
+									Break
+								EndIf
+								Let iHSFK += 1
+							Loop
+						EndIf
+					EndIf
 					Let aHSFVals := Sv_Split (sHSFVal) ", "
 					If Eval (Ar_Size aHSFVals) > 0
 						ForEach aHSFE <- aHSFVals

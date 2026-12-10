@@ -60,7 +60,8 @@ Begin Function { sHSFExpr, fHSFUnit }
 	EndIf
 	Let sHSFDigits := "0123456789."
 	Let sHSFAlpha := "abcdefghijklmnopqrstuvwxyz_"
-	Let sHSFAlnum := "abcdefghijklmnopqrstuvwxyz_0123456789"
+	; (a dot too: Opt.Name, a skin option)
+	Let sHSFAlnum := "abcdefghijklmnopqrstuvwxyz_0123456789."
 	Let sHSFOut := ""
 	Let aHSFRpn := Ar_Construct "array"
 	Let aHSFOps := Ar_Construct "array"
@@ -168,6 +169,29 @@ Begin Function { sHSFExpr, fHSFUnit }
 				Let aHSFPrec[iHSFTop] := -1
 				Let iHSFTop += 1
 				Let iHSFPrev := 0
+			ElseIf Eval (Sv_Find "opt." sHSFTok) == 0
+				; Opt.Name: a skin option (Options.gek) - its slot's channel _HSF+Opt<i>
+				Let sHSFA := sHSFTok[4:-1]
+				Let iHSFP := 0 - 1
+				Let iHSFFind := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+				If iHSFFind > 0
+					Let iHSFI := 0
+					While iHSFI < iHSFFind
+						If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFI)) == ("|" + sHSFA)
+							Let iHSFP := iHSFI
+							Break
+						EndIf
+						Let iHSFI += 1
+					Loop
+				EndIf
+				If iHSFP < 0
+					Let iHSFOk := 0
+					PrintC "[FORESKIN] %z is not an option ([Options])" sHSFTok
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "  %z is not an option ([Options] of the skin or an addon)" sHSFTok
+				Else
+					Ar_Append aHSFRpn (Sv_Construct "<copy src=%qio()%q trait=%q_HSF+Opt%g%q/>" iHSFP)
+					Let iHSFPrev := 1
+				EndIf
 			Else
 				Let fHSFCheck := GetUIFloatAlt ("HUDMainMenu/_HSF+" + sHSFTok)
 				If fHSFCheck < -900

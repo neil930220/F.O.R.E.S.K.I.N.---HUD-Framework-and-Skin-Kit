@@ -130,6 +130,8 @@ static float g_baseScale = 1.0f, g_uiMul = 1.0f;
 static bool g_rescale = false;		// EditorScale changed: build the font and the style again before the next frame
 static bool g_resetWin = false;		// Settings: put the editor window back to its first place and size
 static int g_groupBoxes = -1;		// [General] GroupBoxes: boxes + name tags around widgets that hold others (-1 = not read)
+static bool g_playerMode = false;		// [General] EditorPlayer=1: the editor shows the options only, no layout tools
+static bool g_optUserDirty = true;
 static std::string g_imguiIni;		// FORESKIN_editor.ini: where ImGui keeps the editor window's place and size
 static LARGE_INTEGER g_freq, g_last;
 static unsigned g_frames = 0;
@@ -198,6 +200,7 @@ static void LoadSkin()
 	}
 	BuildList(g_widgets);
 	if (g_sel >= (int)g_widgets.size()) g_sel = -1;
+	g_optUserDirty = true;	// another skin, or read again: the player's option values too
 }
 
 
@@ -2636,7 +2639,7 @@ static void OnMainLoop()
 
 	SetKeysBlocked(g_editing && g_wantText);
 
-	bool cap = g_editing && g_wantCapture;
+	bool cap = g_editing && (g_wantCapture || g_playerMode);	// player mode: nothing on the HUD is picked or dragged
 	if (cap != g_capSent)
 	{
 		RunScript(cap ? g_br.scCapOn : g_br.scCapOff);
@@ -4911,6 +4914,240 @@ static void DrawPromptPage()
 	}
 }
 
+// ---------------------------------------------------------------- skin options ([Options], 1.4.0)
+// A skin or an addon declares options in its [Options] (Option1=Name | Label | kind | spec | default, Help.Name=);
+// the player's values live in Data\Config\FORESKIN\User\<skin>.ini (an addon: User\Addon-<addon>.ini), [Options]
+// Name=value, so an update of the skin never overwrites them. Options.gek gives each a slot (HSF_Skin/HSFOpt) and
+// its number to _HSF+Opt<slot>: formulas read Opt.Name, IfSetting=Options:Name=A tests the text.
+struct SkinOption
+{
+	int file = 0;
+	std::string name, label, kind, spec, def, help;
+};
+static int g_playerModeRead = -1;
+static std::map<std::string, std::string> g_optUser;	// "<file>|<name>" -> the player's value (read when dirty)
+
+static std::vector<SkinOption> ReadOptions()
+{
+	std::vector<SkinOption> out;
+	int files = 1 + (int)g_addonNames.size();
+	for (int f = 0; f < files; f++)
+		for (int i = 1; i <= 64; i++)
+		{
+			std::string line = g_skin.GetIn(f, "Options", "Option" + std::to_string(i));
+			if (TrimStr(line).empty()) break;
+			std::vector<std::string> p;
+			std::string cur;
+			for (char c : line)
+			{
+				if (c == '|') { p.push_back(TrimStr(cur)); cur.clear(); }
+				else cur += c;
+			}
+			p.push_back(TrimStr(cur));
+			if (p.size() < 5 || p[0].empty()) continue;
+			bool dup = false;
+			for (auto &o : out)
+				if (IniEquals(o.name, p[0])) dup = true;
+			if (dup) continue;
+			SkinOption o;
+			o.file = f;
+			o.name = p[0];
+			o.label = p[1].empty() ? p[0] : p[1];
+			o.kind = Lower(p[2]);
+			o.spec = p[3];
+			o.def = p[4];
+			o.help = TrimStr(g_skin.GetIn(f, "Options", "Help." + o.name));
+			out.push_back(o);
+		}
+	return out;
+}
+
+static std::string OptUserPath(int file)
+{
+	std::string n = file <= 0 ? g_skinName : "Addon-" + (file - 1 < (int)g_addonNames.size() ? g_addonNames[file - 1] : std::string("?"));
+	return g_root + "Data\\Config\\FORESKIN\\User\\" + n + ".ini";
+}
+
+static std::vector<std::string> OptChoices(const SkinOption &o)
+{
+	std::vector<std::string> out;
+	std::string cur;
+	for (size_t i = 0; i <= o.spec.size(); i++)
+	{
+		if (i == o.spec.size() || o.spec[i] == ',')
+		{
+			cur = TrimStr(cur);
+			if (!cur.empty()) out.push_back(cur);
+			cur.clear();
+		}
+		else
+			cur += o.spec[i];
+	}
+	return out;
+}
+
+static std::string OptValue(const SkinOption &o)
+{
+	if (g_optUserDirty)
+	{
+		g_optUser.clear();
+		int files = 1 + (int)g_addonNames.size();
+		for (int f = 0; f < files; f++)
+		{
+			SkinFile u;
+			if (!u.Load(OptUserPath(f))) continue;
+			for (auto &l : u.lines)
+				if (l.kind == IniLine::kKey && IniEquals(l.section, "Options"))
+					g_optUser[std::to_string(f) + "|" + Lower(l.key)] = TrimStr(l.value);
+		}
+		g_optUserDirty = false;
+	}
+	auto it = g_optUser.find(std::to_string(o.file) + "|" + Lower(o.name));
+	std::string v = it == g_optUser.end() ? std::string() : it->second;
+	if (v.empty()) v = o.def;
+	if (o.kind == "choice")
+	{
+		auto ch = OptChoices(o);
+		bool in = false;
+		for (auto &c : ch)
+			if (IniEquals(c, v)) in = true;
+		if (!in) v = o.def;
+	}
+	return v;
+}
+
+static double OptNumber(const SkinOption &o, const std::string &v)
+{
+	if (o.kind == "choice")
+	{
+		auto ch = OptChoices(o);
+		for (size_t i = 0; i < ch.size(); i++)
+			if (IniEquals(ch[i], v)) return (double)i;
+		return 0;
+	}
+	return atof(v.c_str());
+}
+
+// an IfSetting somewhere tests it: widgets are built by it, so a change shows after a restart
+static bool OptBuildsWidgets(const SkinOption &o)
+{
+	std::string needle = Lower("Options:" + o.name);
+	for (auto &l : g_skin.lines)
+		if (l.kind == IniLine::kKey && IniEquals(l.key, "IfSetting") && Lower(l.value).find(needle) != std::string::npos) return true;
+	return false;
+}
+
+static void SetOption(const SkinOption &o, const std::string &v)
+{
+	std::string path = OptUserPath(o.file);
+	CreateDirectoryA((g_root + "Data\\Config\\FORESKIN\\User").c_str(), nullptr);
+	SkinFile u;
+	if (u.Load(path))
+	{
+		u.Set("Options", o.name, v);
+		std::string err;
+		if (!u.Save(err))
+		{
+			g_status = err;
+			return;
+		}
+	}
+	else
+	{
+		std::string text = "; FORESKIN: your options for this skin / addon (the editor's Options page). Delete a line for the default.\r\n[Options]\r\n" + o.name + "=" + v + "\r\n";
+		if (!WriteWholeFile(path, text))
+		{
+			g_status = "Cannot write " + path;
+			return;
+		}
+	}
+	g_optUser[std::to_string(o.file) + "|" + Lower(o.name)] = v;
+	g_status = "Option " + o.name + " = " + v;
+	Log("option: %s = %s (%s)", o.name.c_str(), v.c_str(), path.c_str());
+	// live: its slot's channel (Options.gek counted the same names)
+	const std::string P = "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/";
+	int n = (int)ReadUi(P + "_n", 0);
+	for (int i = 0; i < n && i < 64; i++)
+		if (IniEquals(ReadUiText(P + "_w" + std::to_string(i)), "|" + o.name))
+		{
+			LiveBatch b;
+			b.Num("HUDMainMenu/_HSF+Opt" + std::to_string(i), OptNumber(o, v));
+			b.Str(P + "_s" + std::to_string(i), "|" + v);
+			b.Run("option");
+			break;
+		}
+}
+
+static void DrawOptions()
+{
+	ImGui::TextColored(kAmber, "Options");
+	ImGui::TextDisabled("The skin's and the addons' own options. Saved for you in Config\\FORESKIN\\User - a new version of the skin keeps them.");
+	std::vector<SkinOption> opts = ReadOptions();
+	if (opts.empty())
+	{
+		ImGui::TextWrapped("This skin and its addons have no options. A skin maker adds them in [Options] (Skin Guide: Options).");
+		return;
+	}
+	int lastFile = -1;
+	for (size_t k = 0; k < opts.size(); k++)
+	{
+		const SkinOption &o = opts[k];
+		if (o.file != lastFile)
+		{
+			lastFile = o.file;
+			Section(o.file == 0 ? ("Skin: " + g_skinName).c_str() : ("Addon: " + g_addonNames[o.file - 1]).c_str());
+		}
+		ImGui::PushID((int)k);
+		std::string v = OptValue(o);
+		Label(o.label.c_str(), "");
+		bool restart = OptBuildsWidgets(o);
+		if (o.kind == "toggle")
+		{
+			bool on = atof(v.c_str()) != 0;
+			if (ImGui::Checkbox("##opt", &on)) SetOption(o, on ? "1" : "0");
+		}
+		else if (o.kind == "choice")
+		{
+			auto ch = OptChoices(o);
+			ImGui::SetNextItemWidth(220.0f * g_scale);
+			if (ImGui::BeginCombo("##opt", v.c_str()))
+			{
+				for (auto &c : ch)
+					if (ImGui::Selectable(c.c_str(), IniEquals(c, v))) SetOption(o, c);
+				ImGui::EndCombo();
+			}
+		}
+		else if (o.kind == "slider")
+		{
+			double lo = 0, hi = 1, step = 0;
+			sscanf(o.spec.c_str(), "%lf , %lf , %lf", &lo, &hi, &step);
+			float f = (float)atof(v.c_str());
+			ImGui::SetNextItemWidth(220.0f * g_scale);
+			ImGui::SliderFloat("##opt", &f, (float)lo, (float)hi, step >= 1 || step == 0 ? "%.0f" : "%.2f");
+			if (ImGui::IsItemDeactivatedAfterEdit())
+			{
+				if (step > 0) f = (float)(lo + floor((f - lo) / step + 0.5) * step);
+				SetOption(o, FormatNumber(f));
+			}
+		}
+		else
+			ImGui::TextDisabled("(kind \"%s\" is not known: toggle, choice or slider)", o.kind.c_str());
+		if (ImGui::IsItemHovered())
+			g_help = (o.help.empty() ? o.label : o.help) + (restart ? "  (builds widgets: shown after a game restart)" : "");
+		ImGui::SameLine();
+		ImGui::BeginDisabled(v == o.def);
+		if (ImGui::SmallButton("default")) SetOption(o, o.def);
+		ImGui::EndDisabled();
+		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) g_help = "Back to the skin's own value: " + o.def;
+		if (restart)
+		{
+			ImGui::SameLine();
+			ImGui::TextDisabled("(restart)");
+		}
+		ImGui::PopID();
+	}
+}
+
 static void DrawSkins()
 {
 	if (g_skinListDirty) ListSkins();
@@ -5372,6 +5609,30 @@ static void DrawEditor()
 
 	float footer = ImGui::GetFrameHeightWithSpacing();
 	ImGui::BeginChild("nav", ImVec2(230 * s, -footer), ImGuiChildFlags_Borders);
+	if (g_playerModeRead < 0)
+	{
+		g_playerMode = ReadIniValue(HsfIniPath(), "General", "EditorPlayer") == "1";
+		g_playerModeRead = 1;
+		if (g_playerMode) g_sel = -8;
+	}
+	{
+		bool pm = g_playerMode;
+		if (ImGui::Checkbox("Options only", &pm))
+		{
+			g_playerMode = pm;
+			SetHsfIni("EditorPlayer", pm ? "1" : "0");
+			if (pm) g_sel = -8;
+		}
+		if (ImGui::IsItemHovered()) g_help = "Player mode: only the skin's options - no widget list, nothing on the HUD can be dragged. Untick for the full editor.";
+	}
+	if (ImGui::Selectable("Options", g_sel == -8)) g_sel = -8;
+	if (ImGui::IsItemHovered()) g_help = "The skin's and the addons' own options (like a mod menu).";
+	if (g_playerMode)
+	{
+		if (g_sel != -8) g_sel = -8;
+	}
+	else
+	{
 	if (ImGui::Selectable("Settings", g_sel == -2)) g_sel = -2;
 	if (ImGui::Selectable("Palette", g_sel == -3)) g_sel = -3;
 	if (g_overlay)
@@ -5516,6 +5777,7 @@ static void DrawEditor()
 			ImGui::PopID();
 		}
 	}
+	}	// not player mode
 	g_scrollToSel = false;	// done (or the row is in a closed file group: no jump later)
 	ImGui::EndChild();
 	ImGui::SameLine();
@@ -5535,6 +5797,8 @@ static void DrawEditor()
 		DrawForeign();
 	else if (g_sel == -7)
 		DrawPromptPage();
+	else if (g_sel == -8)
+		DrawOptions();
 	else if (g_sel < 0 || g_sel >= (int)g_widgets.size())
 		ImGui::TextDisabled("Pick a widget on the left, or click one on the HUD.");
 	else
@@ -5935,11 +6199,11 @@ static void OnPresent(int loadingScreen)
 	ImGui_ImplDX9_NewFrame();
 	g_devObjs = true;
 	ImGui::NewFrame();
-	HandleShortcuts();
+	if (!g_playerMode) HandleShortcuts();
 	DrawEditor();
-	DrawGroupBoxes((float)desc.Width, (float)desc.Height);
-	if (g_editing && g_showAll) DrawPromptBox((float)desc.Width, (float)desc.Height);
-	if (g_editing && (g_showAll || g_sel == -6)) DrawForeignBoxes((float)desc.Width, (float)desc.Height, g_sel == -6);
+	if (!g_playerMode) DrawGroupBoxes((float)desc.Width, (float)desc.Height);
+	if (g_editing && g_showAll && !g_playerMode) DrawPromptBox((float)desc.Width, (float)desc.Height);
+	if (g_editing && !g_playerMode && (g_showAll || g_sel == -6)) DrawForeignBoxes((float)desc.Width, (float)desc.Height, g_sel == -6);
 	{
 		// snap guides from EditTick (HUD units, 960 = screen height; below -99998 = none)
 		static void *exGx = nullptr, *exGy = nullptr;

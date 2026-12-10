@@ -122,6 +122,30 @@ Begin Function {}
 	sHSFType += Sv_Construct "</rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
 	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf" ("|" + sHSFFile)
+	; skin options (Options.gek): HSFOpt holds the 64 slots (_w name, _s value), the skin's [Options] first, the addons'
+	; after; the player's values from Data\Config\FORESKIN\User\<skin>.ini
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt") == 0
+		sHSFType = Sv_Construct "<rect name=%qHSFOpt%q><visible>0</visible><_n>0</_n><_uf>.</_uf>"
+		Let iHSFLen := 0
+		While iHSFLen < 64
+			sHSFType += Sv_Construct "<_w%g>.</_w%g><_s%g>.</_s%g>" iHSFLen iHSFLen iHSFLen iHSFLen
+			Let iHSFLen += 1
+		Loop
+		sHSFType += Sv_Construct "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n" 0
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_uf" ("|FORESKIN/User/" + sHSFSkin)
+	rHSFTickFn = CompileScript "FORESKIN\Options.gek"
+	If Eval IsFormValid rHSFTickFn
+		Let sHSFPx := "FORESKIN/User/" + sHSFSkin
+		Let iHSFLen := Call rHSFTickFn sHSFFile sHSFPx
+		If iHSFLen > 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin options: %g (player values in Config/FORESKIN/User/%z.ini)" iHSFLen sHSFSkin
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Options.gek did not compile - [Options] are left out (see nvse.log)"
+	EndIf
 	Let sHSFName := "FORESKIN\white.dds"
 	sHSFType = Sv_Construct "<image name=%qHSF_EditBox%q><filename>%z</filename><systemcolor>0</systemcolor><red>255</red><green>196</green><blue>30</blue><alpha>70</alpha>" sHSFName
 	sHSFType += Sv_Construct "<x>0</x><y>0</y><width>10</width><height>10</height><zoom>-1</zoom><depth>60</depth><_on>0</_on>"

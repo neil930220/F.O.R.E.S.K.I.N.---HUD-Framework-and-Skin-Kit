@@ -1,0 +1,141 @@
+String_Var sHSFFile
+String_Var sHSFUser
+String_Var sHSFLine
+String_Var sHSFName
+String_Var sHSFKind
+String_Var sHSFSpec
+String_Var sHSFDef
+String_Var sHSFVal
+String_Var sHSFT
+Array_Var aHSFP
+Array_Var aHSFW
+Array_Var aHSFC
+Int iHSFI
+Int iHSFN
+Int iHSFK
+Int iHSFHit
+Int iHSFDup
+Float fHSFV
+
+; Skin options (1.4.0, user 2026-12-10 "like MCM, in skin.ini or an addon"): [Options] of sHSFFile declares them,
+;   Option1=Name | Label | kind | spec | default      kind: toggle (0 / 1), choice (spec = A,B,C), slider (spec = min,max,step)
+; The player's values are in sHSFUser ([Options] Name=value, Data\Config\FORESKIN\User\<skin>.ini - the editor's
+; Options page writes it, an update of the skin never overwrites it); a missing one is the default.
+; Each option takes the next slot of HSF_Skin/HSFOpt (_n; _w<i> = "|Name", _s<i> = its value as text) and its number
+; goes to the channel _HSF+Opt<i> (Channels.xml, 64): a toggle 0 / 1, a slider its value, a choice the place of its
+; value in the list (0 = the first). Formulas read it as Opt.Name (Expr.gek), IfSetting=Options:Name=A,B tests the
+; text (IfSet.gek). Called by Loader.gek (the skin) and Addon.gek (each addon) before their widgets are built.
+; Returns how many options were added.
+Begin Function { sHSFFile, sHSFUser }
+
+	Let iHSFN := 0
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt") == 0
+		SetFunctionValue 0
+		Return
+	EndIf
+	Let iHSFI := 1
+	While iHSFI <= 64
+		Let sHSFLine := GetINIString ("Options:Option" + $iHSFI) (sHSFFile)
+		If Eval (Sv_Length sHSFLine) < 1
+			Break
+		EndIf
+		Let aHSFP := Sv_Split (sHSFLine) "|"
+		If Eval (Ar_Size aHSFP) >= 5
+			; the name, the kind and the default without spaces round them
+			Let aHSFW := Sv_Split (aHSFP[0]) " "
+			Let sHSFName := ""
+			If Eval (Ar_Size aHSFW) > 0
+				Let sHSFName := aHSFW[0]
+			EndIf
+			Let aHSFW := Sv_Split (aHSFP[2]) " "
+			Let sHSFKind := ""
+			If Eval (Ar_Size aHSFW) > 0
+				Let sHSFKind := aHSFW[0]
+			EndIf
+			Let sHSFSpec := aHSFP[3]
+			Let aHSFW := Sv_Split (aHSFP[4]) " "
+			Let sHSFDef := ""
+			If Eval (Ar_Size aHSFW) > 0
+				Let sHSFDef := aHSFW[0]
+			EndIf
+			; a name already taken (by the skin or an addon before) is skipped
+			Let iHSFDup := 0
+			Let iHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+			If iHSFK > 0
+				Let iHSFK := 0
+				While iHSFK < 64
+					Let sHSFT := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFK)
+					If Eval sHSFT == ("|" + sHSFName)
+						Let iHSFDup := 1
+						Break
+					EndIf
+					Let iHSFK += 1
+				Loop
+			EndIf
+			Let iHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+			If Eval (Sv_Length sHSFName) < 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Options] Option%g of %z has no name - skipped" iHSFI sHSFFile
+			ElseIf iHSFDup == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Options] %z of %z: the name is taken already - skipped" sHSFName sHSFFile
+			ElseIf iHSFK >= 64
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Options] more than 64 options - %z of %z skipped" sHSFName sHSFFile
+			Else
+				Let sHSFVal := GetINIString ("Options:" + sHSFName) (sHSFUser)
+				Let aHSFW := Sv_Split (sHSFVal) " "
+				Let sHSFVal := ""
+				If Eval (Ar_Size aHSFW) > 0
+					Let sHSFVal := aHSFW[0]
+				EndIf
+				If Eval (Sv_Length sHSFVal) < 1
+					Let sHSFVal := sHSFDef
+				EndIf
+				Let fHSFV := 0
+				If Eval sHSFKind == "choice"
+					Let aHSFC := Sv_Split (sHSFSpec) ", "
+					Let iHSFHit := 0 - 1
+					If Eval (Ar_Size aHSFC) > 0
+						Let iHSFDup := 0
+						While iHSFDup < (Ar_Size aHSFC)
+							If Eval aHSFC[iHSFDup] == sHSFVal
+								Let iHSFHit := iHSFDup
+								Break
+							EndIf
+							Let iHSFDup += 1
+						Loop
+					EndIf
+					If iHSFHit < 0
+						; not one of the list (an old value): the default
+						Let sHSFVal := sHSFDef
+						Let iHSFHit := 0
+						If Eval (Ar_Size aHSFC) > 0
+							Let iHSFDup := 0
+							While iHSFDup < (Ar_Size aHSFC)
+								If Eval aHSFC[iHSFDup] == sHSFVal
+									Let iHSFHit := iHSFDup
+									Break
+								EndIf
+								Let iHSFDup += 1
+							Loop
+						EndIf
+					EndIf
+					Let fHSFV := iHSFHit
+				Else
+					Let fHSFV := ToNumber sHSFVal
+				EndIf
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFK) ("|" + sHSFName)
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_s" + $iHSFK) ("|" + sHSFVal)
+				SetUIFloat ("HUDMainMenu/_HSF+Opt" + $iHSFK) fHSFV
+				Let iHSFK += 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n" iHSFK
+				Let iHSFN += 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "option %z = %z (%z, Opt.%z = %g)" sHSFName sHSFVal sHSFKind sHSFName fHSFV
+			EndIf
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Options] Option%g of %z: needs Name | Label | kind | spec | default - skipped" iHSFI sHSFFile
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue iHSFN
+	Sv_Destruct sHSFLine, sHSFName, sHSFKind, sHSFSpec, sHSFDef, sHSFVal, sHSFT
+
+End

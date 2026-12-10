@@ -548,6 +548,21 @@ Rules:
 An addon needs FORESKIN, nothing else, and the Permissions for skins hold for addons too.
 Example: S.H.A.F.T. (the posture figure with helmet and armour condition; the Escape From Tarkov Hud skin has
 it built in and names it in Includes).
+Options - a menu for the player, like a mod menu (1.4.0). A skin or an addon lists them in [Options]:
+  [Options]
+  Option1=Plates | Dark plates behind texts | toggle | | 1
+  Option2=Layout | Layout | choice | Wide,Tall | Wide
+  Option3=Size | Text size | slider | 10,20,1 | 14
+  Help.Plates=Shown in the editor when the mouse is over it.
+  (Name | label | kind | spec | default - kinds: toggle 0 / 1, choice (spec = the values), slider (spec = min,max,step);
+  names without spaces, unique over the skin and its addons, at most 64 in all)
+The player changes them on the editor's Options page (or with "Options only" ticked: the editor shows nothing else
+and nothing on the HUD can be dragged). Their values go to Data\Config\FORESKIN\User\<skin>.ini (an addon:
+User\Addon-<addon>.ini), never into skin.ini, so a new version of the skin keeps them.
+Use them:
+  in a formula or condition   Opt.Name   (toggle 0 / 1, slider its number, choice its place in the list, 0 = first)
+                              e.g. Plate=20,22,24,215 if Opt.Plates else 20,22,24,0  - changes show at once
+  to build a widget or not    IfSetting=Options:Layout=Tall   - shown after a game restart
 
 
 16. OVERLAY MODE AND THE "NONE" SKIN
