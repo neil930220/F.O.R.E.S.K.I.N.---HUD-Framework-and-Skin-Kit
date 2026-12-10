@@ -110,27 +110,27 @@ Begin Function {}
 	; ---- lines 9 .. 11: spells (two lines) and ingestibles, cut to fit
 	If iHSFScr == 1
 		Let sHSFL := sHSFSp
-		If Eval (Sv_Length sHSFL) > 110
-			Let sHSFL := sHSFSp[0:109]
+		If Eval (Sv_Length sHSFL) > 90
+			Let sHSFL := sHSFSp[0:89]
 		EndIf
 		Let sHSFL := Call rHSFSafe sHSFL
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP9/T/string" (sHSFL)
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP9/S/string" (sHSFL)
 		Let sHSFL := " "
 		Let iHSFJ := Sv_Length sHSFSp
-		If iHSFJ > 110
-			If iHSFJ > 220
-				Let iHSFJ := 220
+		If iHSFJ > 90
+			If iHSFJ > 180
+				Let iHSFJ := 180
 			EndIf
 			Let iHSFJ -= 1
-			Let sHSFL := sHSFSp[110:iHSFJ]
+			Let sHSFL := sHSFSp[90:iHSFJ]
 		EndIf
 		Let sHSFL := Call rHSFSafe sHSFL
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP10/T/string" (sHSFL)
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP10/S/string" (sHSFL)
 		Let sHSFL := sHSFIn
-		If Eval (Sv_Length sHSFL) > 110
-			Let sHSFL := sHSFIn[0:109]
+		If Eval (Sv_Length sHSFL) > 90
+			Let sHSFL := sHSFIn[0:89]
 		EndIf
 		Let sHSFL := Call rHSFSafe sHSFL
 		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_LmbP11/T/string" (sHSFL)
