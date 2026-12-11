@@ -122,6 +122,9 @@ TROUBLESHOOTING
 - FORESKIN_editor.log (game folder): the editor (the one before: FORESKIN_editor.prev.log).
 - The HUD looks like the plain game and the log says nothing: check that FORESKIN wins the conflict for
   menus\main\hud_main_menu.xml.
+- A big load order crashes or hangs right after a save loads: raise StartDelay in FORESKIN.ini ([General], seconds,
+  default 2) to 5 - 10. FORESKIN.log then shows "start: StartDelay ..." and, if the HUD was not ready yet,
+  "start: the HUD is not ready ... try N of 10". Please send the CrashLogger log and FORESKIN.log with a report.
 
 
 PERMISSIONS

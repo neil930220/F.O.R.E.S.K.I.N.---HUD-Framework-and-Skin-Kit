@@ -1,9 +1,25 @@
 ; FORESKIN (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) - runs every time a save is loaded or a new game starts.
+; Boot.gek starts StartDelay seconds later (FORESKIN.ini [General], default 2, 0 - 60): a big load order can raise it.
 Ref rHSFBoot
+String_Var sHSFSd
+Float fHSFSd
 
 rHSFBoot = CompileScript "FORESKIN\Boot.gek"
 If Eval IsFormValid rHSFBoot
-	CallAfterSeconds 2 rHSFBoot
+	Let fHSFSd := 2
+	Let sHSFSd := GetINIString "General:StartDelay" "FORESKIN/FORESKIN"
+	If Eval (Sv_Length sHSFSd) > 0
+		Let fHSFSd := ToNumber sHSFSd
+	EndIf
+	If fHSFSd < 0
+		Let fHSFSd := 0
+	ElseIf fHSFSd > 60
+		Let fHSFSd := 60
+	EndIf
+	PlayerRef.AuxVarSetFlt "*HSFBootTry" 0
+	PlayerRef.AuxVarSetFlt "*HSFStartDelay" fHSFSd
+	CallAfterSeconds fHSFSd rHSFBoot
 Else
 	PrintC "[FORESKIN] could not compile Boot.gek - see nvse.log"
 EndIf
+Sv_Destruct sHSFSd

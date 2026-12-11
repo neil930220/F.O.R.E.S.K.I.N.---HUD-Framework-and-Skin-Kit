@@ -2941,6 +2941,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Real use 2026-12-11 (EFT + BONER + CONDOM + SACK): 246 widgets, but only 38 faders, 7 hide delays, 76 ShowOn Changes.
   What limits is HSFEd/_w (every built widget, and its index is the fade channel), not the _h / _d / _g lists.
 
+# 2026-12-11 StartDelay (chat/start-delay, NOT RUN)
+- Nexus report (ACNEWVEGAS +1): "add a load delay for heavily modified games so it doesn't crash on grabbing a ui
+  element that doesn't [exist]". No log from them yet; none of the local CrashLogger logs has FORESKIN on the stack.
+- ln_FORESKIN.txt: CallAfterSeconds <[General] StartDelay> (default 2 = as before, clamped 0 - 60) instead of 2.
+- Boot.gek: when there is neither HSF_Root nor the channels on the HUD root, it tries again every 1 s, up to 10 times
+  (AuxVar *HSFBootTry, reset by ln_FORESKIN), before the old "overlay mode needs UIO" error. Log: "start: StartDelay N s,
+  HUD found after N retries". Cost: a HUD without UIO waits 10 s more before that error.
+- Guess, not proof: the crash is timing (Loader's ~8 s build starting while a big load order is still settling).
 # 2026-12-11 22:28 SlotProbe in game: all PASS (chat/dll-slots 58dee64, DLL 8205afa3c03b0053, no crash)
 - probe1: an undeclared root trait reads -999 (missing). After an injected formula reads it via io() it exists with 0
   (engine GetOrCreateTraitValue from the reference); SetUIFloat writes it (1 / 0.5) and the formula follows at once and
