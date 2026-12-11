@@ -2791,6 +2791,17 @@ static void OnMainLoop()
 		g_resetKeys = true;
 		LoadSkin();
 		TakeOriginals();
+		// skin.backup.ini = the skin as it was when the editor opened. A file copy: EditStart.gek can only write files
+		// under 15000 characters (xNVSE's 16 KB format buffer), and the EFT skin.ini is larger.
+		if (g_skin.loaded && !g_skin.path.empty())
+		{
+			size_t cut = g_skin.path.find_last_of("\\/");
+			std::string bak = (cut == std::string::npos ? std::string() : g_skin.path.substr(0, cut + 1)) + "skin.backup.ini";
+			if (CopyFileA(g_skin.path.c_str(), bak.c_str(), FALSE))
+				Log("skin backup: %s copied to skin.backup.ini", g_skin.path.c_str());
+			else
+				Log("skin backup: copy of %s FAILED (Windows error %lu)", g_skin.path.c_str(), GetLastError());
+		}
 		ClearHistory();
 		g_status.clear();
 		g_lastChanSel = -2;
