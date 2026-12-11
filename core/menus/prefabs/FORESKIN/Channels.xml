@@ -976,8 +976,8 @@
      messages (HideStock=Messages), SysNtfOn: FORESKIN took the messages over (Notify.ini Takeover), SysNtfSN: Smooth
      Notifications is installed. Quest tracker: QstOn QstAge (seconds since the active quest or its objectives
      changed, 999 = long ago) QstHold (tracker key held) QstShow (show it now, by TrackerMode) QstRows, per row i = 0..4
-     Qst<i>On Qst<i>Done, texts QstName QstNameUp Qst<i>Text. Banner: BnrOn BnrKind (1 completed 2 failed) BnrAge, texts
-     BnrTitle BnrName BnrNameUp -->
+     Qst<i>On Qst<i>Done, texts QstName QstNameUp Qst<i>Text. Banner: NtfBOn NtfBKind (1 completed 2 failed) NtfBAge, texts
+     NtfBTitle NtfBName NtfBNameUp -->
 <_HSF+SysNtfSkin> 0 </_HSF+SysNtfSkin><_HSF+SysNtfOn> 0 </_HSF+SysNtfOn><_HSF+SysNtfSN> 0 </_HSF+SysNtfSN>
 <_HSF+NtfCount> 0 </_HSF+NtfCount><_HSF+NtfSpin> 0 </_HSF+NtfSpin>
 <_HSF+Ntf0On> 0 </_HSF+Ntf0On><_HSF+Ntf0Cat> 0 </_HSF+Ntf0Cat><_HSF+Ntf0Hue> 0 </_HSF+Ntf0Hue><_HSF+Ntf0Count> 1 </_HSF+Ntf0Count><_HSF+Ntf0Ratio> 0 </_HSF+Ntf0Ratio><_HSF+Ntf0Age> 999 </_HSF+Ntf0Age><_HSF+Ntf0Left> 0 </_HSF+Ntf0Left><_HSF+Ntf0Dur> 1 </_HSF+Ntf0Dur><_HSF+Ntf0Spin> 0 </_HSF+Ntf0Spin><_HSF+Ntf0Done> 0 </_HSF+Ntf0Done><_HSF+Ntf0HasSub> 0 </_HSF+Ntf0HasSub>
@@ -995,8 +995,8 @@
 <_HSF+Qst2On> 0 </_HSF+Qst2On><_HSF+Qst2Done> 0 </_HSF+Qst2Done><_HSF+Qst2Text>-</_HSF+Qst2Text>
 <_HSF+Qst3On> 0 </_HSF+Qst3On><_HSF+Qst3Done> 0 </_HSF+Qst3Done><_HSF+Qst3Text>-</_HSF+Qst3Text>
 <_HSF+Qst4On> 0 </_HSF+Qst4On><_HSF+Qst4Done> 0 </_HSF+Qst4Done><_HSF+Qst4Text>-</_HSF+Qst4Text>
-<_HSF+BnrOn> 0 </_HSF+BnrOn><_HSF+BnrKind> 0 </_HSF+BnrKind><_HSF+BnrAge> 999 </_HSF+BnrAge>
-<_HSF+BnrTitle>-</_HSF+BnrTitle><_HSF+BnrName>-</_HSF+BnrName><_HSF+BnrNameUp>-</_HSF+BnrNameUp>
+<_HSF+NtfBOn> 0 </_HSF+NtfBOn><_HSF+NtfBKind> 0 </_HSF+NtfBKind><_HSF+NtfBAge> 999 </_HSF+NtfBAge>
+<_HSF+NtfBTitle>-</_HSF+NtfBTitle><_HSF+NtfBName>-</_HSF+NtfBName><_HSF+NtfBNameUp>-</_HSF+NtfBNameUp>
 <_HSF+MkCount> 0 </_HSF+MkCount>
 <_HSF+MkNear> 99 </_HSF+MkNear>
 <_HSF+Mk0On> 0 </_HSF+Mk0On>

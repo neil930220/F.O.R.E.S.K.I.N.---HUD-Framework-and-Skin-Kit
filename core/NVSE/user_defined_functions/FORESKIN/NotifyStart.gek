@@ -216,8 +216,8 @@ Begin Function {}
 		Let iHSFI += 1
 	Loop
 	SetUIFloat "HUDMainMenu/_HSF+NtfCount" 0
-	SetUIFloat "HUDMainMenu/_HSF+BnrOn" 0
-	SetUIFloat "HUDMainMenu/_HSF+BnrAge" 999
+	SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 0
+	SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 999
 	SetUIFloat "HUDMainMenu/_HSF+QstAge" 999
 	PlayerRef.AuxVarSetFlt "*NtfQInit" 0
 	PlayerRef.AuxVarSetFlt "*NtfDmt" 0
@@ -238,6 +238,13 @@ Begin Function {}
 	ElseIf Eval sHSFMode != "Off"
 		If iHSFSn == 0
 			Let iHSFOn := 1
+		EndIf
+	EndIf
+	; the message event is ShowOff xNVSE's: without it the game keeps its messages
+	If iHSFOn == 1
+		If Eval (IsPluginInstalled "ShowOffNVSE Plugin") == 0
+			Let iHSFOn := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "notifications: ShowOff xNVSE is not installed - the game keeps its messages"
 		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+SysNtfOn" iHSFOn

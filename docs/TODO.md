@@ -3,20 +3,24 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## EFT notifications (chat/notify from chat/limb 792c69f, 2026-12-11) - step 1 PROBE, NOT RUN yet
-The corner messages in the user's game come from Smooth Notifications (ShowOff:OnShowCornerMessage handler; hides
-HUDMainMenu/Messages with y=-2000 and MUX_Message; own NSM_B1..7 boxes), font 3 = Bender via 'Bender Game Fonts
-(personal)'. User decision 2026-12-11: FORESKIN gives way when Smooth Notifications is there, with an option to take
-over anyway. Step 1: `notify_probe/` (NTFPROBE, dev only, a pure listener, no widgets) logs every corner message
-(text, icon, sound, time, menu, combat) and active quest / objective changes to Data/Config/FORESKIN/NTFPROBE.log.
-Remove from the dev mod after the test: NVSE/plugins/scripts/ln_FORESKIN_NTFPROBE.txt + user_defined_functions/NTFPROBE.
-Run 1 (2026-12-11 23:41-23:53): 34 corner messages logged (see NOTES-style summary in the thread); quest line spammed
-(AuxVarSetStr without parentheses, fixed). Round 2 adds Tiles.gek (QuestReminder / QuestStages / QuestAdded every 15
-frames) and JohnnyGuitar quest start / complete / fail handlers (QStart / QDone / QFail.gek). NOT RUN yet.
-Round 3: Gmst.gek logs the message game settings at load; Test.gek = F8 test run (stack add/remove, two adds in one
-frame, F5 via TapKey, carry weight -5000 for 8 s, SetObjectiveCompleted + CompleteQuest on the active quest). Throwaway
-save only. Exe setting names: "Saving..." = sMenuDisplayShortXBoxSaveMessage, sQuickSaving, sAutoSaving, sSaveSuccessful,
-sQuestAddedText / sQuestUpdatedText / sQuestCompletedText (quest tiles, HUDMainMenu_DisplayQuestReminder @fnv).
+## EFT notifications (chat/notify from chat/limb 792c69f, 2026-12-11/12) - BUILT, UNTESTED in game
+Probe rounds 1-3 done (notify_probe/, results NOTES "2026-12-11/12 chat/notify"). The feature (Skin Guide section 18):
+core NotifyStart / NotifyMsg / NotifyPush / NotifyCopy / NotifyQuest / NotifyQEnd (+QDone/QFail/QReg/Trim) / DxNotify.gek,
+Config/FORESKIN/Notify.ini, channels Ntf* / Qst* / NtfB* (Bnr was taken by B.O.N.E.R.), textures FORESKIN/Notify/*.dds +
+lib/notify (spin_0..11, box_0/1; tools/notify/make_tex.py), widgets tools/notify/skin_blocks.py (EFT: 45 widgets,
+HideStock+=Messages, Options NtfTracker / NtfBanner; Vanilla: same set, HideStock unchanged, tracker / banner options off).
+To test (user's profile has Smooth Notifications -> Auto steps back): Notify.ini Takeover=Force, or SN off in MO2.
+Untested / to check in game:
+- the game's tile really hidden by StkMsgAlpha 0 (else: Messages x -9999 like the other HideStock parts)
+- SetDefaultMessageTime QueueTime 0.25 makes the event come quickly (messages arrive one by one otherwise)
+- IsPluginInstalled "ShowOffNVSE Plugin" is the right name (log: "ShowOff xNVSE is not installed" = wrong)
+- Force with SN: SN's handler removed (CompileScript gives the same script?) and its NSM_B boxes gone
+- Sv_Construct "%r" splits the two lines; "N Name(s) added" parse; merge xN; save spinner -> Game saved
+- quest watch: objective done / new cards, active-quest change card, tracker flash + J hold, banner on complete / fail
+- Rect Fill "A > B > C > D by Ntf<i>Hue" on the strip; lib:notify/spin_#.dds Frames path
+- load time: +45 widgets (EFT load was ~5.5 s in the last log)
+Later: card slide-in animation; stack direction option; strike-through for done objectives; Vanilla [Stock.Messages]
+styling when takeover is off.
 
 ## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09/10) - TESTED in game (user "ok" 2026-12-10), MERGED into chat/condom (fast-forward); ships in 1.4.0
 First load EFT + CONDOM + SACK: 5.1-5.9 s -> 2.8-3.0 s (2026-12-10 18:50 / 18:52). F11 with no change 19 ms (was est. 2-3 s).

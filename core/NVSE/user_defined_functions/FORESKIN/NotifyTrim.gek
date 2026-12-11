@@ -3,7 +3,7 @@ String_Var sHSFOut
 Int iHSFA
 Int iHSFB
 
-; (1.5.0) NotifyTrim { text } -> the text without spaces at its start and end (Notify.ini rules: "save | exact | x")
+; (1.5.0) NotifyTrim ( text ) -> the text without spaces at its start and end (Notify.ini rules: "save | exact | x")
 Begin Function { sHSFIn }
 
 	Let iHSFA := 0

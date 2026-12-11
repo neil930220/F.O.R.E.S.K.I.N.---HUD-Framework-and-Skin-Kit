@@ -22,10 +22,12 @@ REQUIREMENTS
     https://www.nexusmods.com/newvegas/mods/67883
 - JIP LN NVSE Plugin
     https://www.nexusmods.com/newvegas/mods/58277
-- JohnnyGuitar NVSE (used by skins with a floating enemy health bar)
+- JohnnyGuitar NVSE (used by skins with a floating enemy health bar, and for the quest completed / failed banner)
     https://www.nexusmods.com/newvegas/mods/66927
 - UIO - User Interface Organizer
     https://www.nexusmods.com/newvegas/mods/57174
+- ShowOff xNVSE (for notification cards: a skin with HideStock=Messages draws the game's corner messages)
+    https://www.nexusmods.com/newvegas/mods/72541
 Optional: Vanilla UI Plus (VUI+). FORESKIN works with it (its menus keep their settings, and Font=VUI in a skin is
 your VUI+ HUD font) and without it (Font=VUI is a game font then). VUI+ is not on Nexus - ModDB:
     https://www.moddb.com/mods/vanilla-ui-plus
@@ -97,6 +99,9 @@ COMPATIBILITY
   messages, subtitles, quest updates, hotkeys, location name, hit indicator (and in the Vanilla skin the
   enemy health bar, the XP meter and the sneak meter). Mods that replace those parts keep working. A skin
   can restyle and move them ([Stock.*] sections).
+- Smooth Notifications (and other mods that restyle the corner messages): with Notify.ini Takeover=Auto (the
+  default) FORESKIN leaves the messages to it, also in a skin that draws them; Takeover=Force uses FORESKIN's cards
+  instead (or switch Smooth Notifications off). The quest tracker and banner work either way.
 - Tale of Two Wastelands: supported. Skin colours set to HUD follow the game's HUD colour setting - mods
   that switch the HUD colour between the Capital Wasteland and the Mojave recolour those parts too (the
   Vanilla skin uses it everywhere).
@@ -147,6 +152,13 @@ CREDITS
 
 CHANGES
 -------
+1.5.0 (in progress)
+- New: notifications. A skin with Messages in HideStock draws the game's corner messages as cards (Saving... with a
+  spinner then "Game saved", items added merged into "Stimpak x5", places, karma, challenges), plus a quest tracker
+  and a TASK COMPLETED / TASK FAILED banner. Config\FORESKIN\Notify.ini: which card a message becomes, colours,
+  times, and Takeover (Auto steps back when Smooth Notifications is installed, Force takes over). The EFT skin has
+  them; the Vanilla skin has them switched off. Skin Guide section 18.
+
 1.4.0
 - New: state sections. [<Widget>@<State>] moves or hides a widget while you are in power armour, aiming, in combat,
   sneaking or have a weapon out - an addon can move or hide a skin's widgets this way. Skin Guide section 9.

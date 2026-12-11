@@ -250,6 +250,10 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 						Let fHSFTime := GetUIFloat (sHSFP + "Count")
 						Let iHSFCount += fHSFTime
 						SetUIFloat (sHSFP + "Count") iHSFCount
+						; the title says how many: Stimpak x3
+						Let sHSFT := sHSFL1 + " x" + $iHSFCount
+						Let sHSFT := Call rHSFSafe sHSFT
+						SetUIString (sHSFP + "Title") (sHSFT)
 					EndIf
 					SetUIFloat (sHSFP + "Left") fHSFDur
 					SetUIFloat (sHSFP + "Ratio") 1
@@ -261,6 +265,9 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 		Let iHSFI += 1
 	Loop
 
+	If iHSFCount > 1
+		Let sHSFL1 += " x" + $iHSFCount
+	EndIf
 	Call rHSFFn sHSFL1 sHSFSub sHSFPic iHSFCat iHSFCount sHSFKey fHSFSec 0
 	Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFHow
 

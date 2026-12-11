@@ -9,7 +9,7 @@ Array_Var aHSFStr
 Int iHSFI
 Float fHSFV
 
-; (1.5.0) NotifyCopy { from, to } - card slot <from> to slot <to> (every Ntf<i> channel). from < 0 empties <to>.
+; (1.5.0) NotifyCopy ( from, to ) - card slot <from> to slot <to> (every Ntf<i> channel). from < 0 empties <to>.
 Begin Function { iHSFFrom, iHSFTo }
 
 	Let aHSFNum := Ar_List "On", "Cat", "Hue", "Count", "Ratio", "Age", "Left", "Dur", "Spin", "Done", "HasSub"

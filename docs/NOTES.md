@@ -2993,3 +2993,23 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   9712 / 9256 / 8878 / 9208) was mostly run-to-run spread (the same build has ranged 7768 - 9000 before). Measure
   load time only as back-to-back A/B runs. The SafeInject-everywhere and SlotGrow-in-Frame versions were real
   costs too, but smaller than the spread; both are gone in 75013f4.
+
+## 2026-12-11/12 chat/notify: corner messages, quests (NTFPROBE rounds 1-3)
+- Smooth Notifications (user's profile) owns the corner messages: ShowOff:OnShowCornerMessage handler from
+  nvse/plugins/scripts/ln_NotifySmoothly.txt + SmoothNotifications/NSM_<Magnify|Motion|Expansion|Extension>StyleUDF.txt,
+  own tiles HudMainMenu\NSM_B1..7, SetDefaultMessageTime to empty the game's queue fast, Messages y=-2000.
+- OnShowCornerMessage args: (string text, string icon path, string sound, float seconds); comes when the game SHOWS the
+  message (its queue: one at a time), not when it is queued. Two lines: text has a line break.
+- Seen texts: "Stimpak added", "5 Stimpak(s) added", "X removed" (neutral vault boy icon, sound UIItemGenericDown /
+  ITMBottlecapsDown), pickups sound PickUp* / ITM*Up, "Saving..." / Quicksaving / Autosaving (no message when done -
+  sSaveSuccessful exists but is not shown), "You cannot save right now.", challenge "Questin' Mark   6\10" + line 2
+  "Complete Quests.", karma icon path "PipboyImages_small\Karma icons\", map discovered icon glow_message_map, infamy
+  "Megaton" + "Infamy Gained!".
+- Quests: JIP GetActiveQuest / GetActiveObjectives (ids) / GetQuestObjectives q 0 open, 1 done / GetObjectiveText q id
+  work; $quest = its name. JohnnyGuitar complete / fail events work (also for hidden helper quests - filter by name and
+  objectives); its quest START event fires every few seconds for "BS" (useless). No objective event: poll.
+- GetStringGameSetting does not compile here (Gmst.gek line 32); TapKey 63 (F5) did not quicksave; the HUD quest tiles
+  (QuestReminder ...) could not be read by name:index.
+- Design (chat/notify): FORESKIN hooks the event only when Notify.ini Takeover allows it (Auto: not with SN) and the skin
+  has HideStock=Messages; DxNotify hides the game tile with StkMsgAlpha 0 and sets SetDefaultMessageTime once a load.
+

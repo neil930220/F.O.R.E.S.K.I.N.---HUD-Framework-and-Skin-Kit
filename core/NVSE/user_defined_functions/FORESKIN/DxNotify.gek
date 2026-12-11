@@ -3,7 +3,7 @@ Begin Function {}
 	; (1.5.0) notifications, every frame (no menu open, DataStart.gek): the card timers (NtfiLeft / Age / Ratio, a card
 	; whose time is up goes and the ones under it move up - NotifyCopy.gek), the save card turning from its spinner into
 	; "Game saved" after SavedDelay, the spinner frame NtfSpin (0..11, 12 a second), the quest watch every 30 frames
-	; (NotifyQuest.gek), the tracker's QstAge / QstHold / QstShow (Notify.ini TrackerMode) and the banner's BnrAge / BnrOn.
+	; (NotifyQuest.gek), the tracker's QstAge / QstHold / QstShow (Notify.ini TrackerMode) and the banner's NtfBAge / NtfBOn.
 	; While FORESKIN has the messages (SysNtfOn and the skin's HideStock=Messages, SysNtfSkin) the game's own message tile
 	; is kept invisible (StkMsgAlpha 0) and the game's time per message made short (QueueTime, once a load), so the
 	; messages come quickly one after the other. The editor's show-all fills the cards, tracker and banner with samples.
@@ -83,12 +83,12 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/_HSF+QstRows" 3
 				SetUIFloat "HUDMainMenu/_HSF+QstOn" 1
 			EndIf
-			SetUIString "HUDMainMenu/_HSF+BnrTitle" "TASK COMPLETED"
-			SetUIString "HUDMainMenu/_HSF+BnrName" "Sample quest"
-			SetUIString "HUDMainMenu/_HSF+BnrNameUp" "SAMPLE QUEST"
-			SetUIFloat "HUDMainMenu/_HSF+BnrKind" 1
-			SetUIFloat "HUDMainMenu/_HSF+BnrAge" 0
-			SetUIFloat "HUDMainMenu/_HSF+BnrOn" 1
+			SetUIString "HUDMainMenu/_HSF+NtfBTitle" "TASK COMPLETED"
+			SetUIString "HUDMainMenu/_HSF+NtfBName" "Sample quest"
+			SetUIString "HUDMainMenu/_HSF+NtfBNameUp" "SAMPLE QUEST"
+			SetUIFloat "HUDMainMenu/_HSF+NtfBKind" 1
+			SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0
+			SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 1
 		EndIf
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+NtfCount") == 0
 			Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
@@ -100,11 +100,11 @@ Begin Function {}
 			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfIcon1"
 			Call rHSFFn "Saving..." "" sHSFV 1 1 "save" 10 1
 		EndIf
-		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+BnrAge"
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+NtfBAge"
 		Let fHSFA := (PlayerRef.AuxVarGetFlt "*NtfBnrSec") + 2
 		If fHSFV > fHSFA
-			SetUIFloat "HUDMainMenu/_HSF+BnrAge" 0
-			SetUIFloat "HUDMainMenu/_HSF+BnrOn" 1
+			SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0
+			SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 1
 		EndIf
 	ElseIf iHSFSmp == 1
 		; show-all off: the samples go, the quest watch looks again from scratch (no cards)
@@ -118,8 +118,8 @@ Begin Function {}
 			Let iHSFI += 1
 		Loop
 		SetUIFloat "HUDMainMenu/_HSF+NtfCount" 0
-		SetUIFloat "HUDMainMenu/_HSF+BnrOn" 0
-		SetUIFloat "HUDMainMenu/_HSF+BnrAge" 999
+		SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 0
+		SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 999
 		SetUIFloat "HUDMainMenu/_HSF+QstOn" 0
 		PlayerRef.AuxVarSetStr "*NtfQKey" ""
 		PlayerRef.AuxVarSetFlt "*NtfQInit" 0
@@ -247,14 +247,14 @@ Begin Function {}
 	EndIf
 
 	; ---- the banner
-	If Eval (GetUIFloat "HUDMainMenu/_HSF+BnrOn") == 1
-		Let fHSFA := (GetUIFloat "HUDMainMenu/_HSF+BnrAge") + fHSFDt
-		SetUIFloat "HUDMainMenu/_HSF+BnrAge" fHSFA
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+NtfBOn") == 1
+		Let fHSFA := (GetUIFloat "HUDMainMenu/_HSF+NtfBAge") + fHSFDt
+		SetUIFloat "HUDMainMenu/_HSF+NtfBAge" fHSFA
 		If iHSFSmp == 0
 			Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfBnrSec"
 			If fHSFA > fHSFV
-				SetUIFloat "HUDMainMenu/_HSF+BnrOn" 0
-				SetUIFloat "HUDMainMenu/_HSF+BnrAge" 999
+				SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 0
+				SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 999
 			EndIf
 		EndIf
 	EndIf

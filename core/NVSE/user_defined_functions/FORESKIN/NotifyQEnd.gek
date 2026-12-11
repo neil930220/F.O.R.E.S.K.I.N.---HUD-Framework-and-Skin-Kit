@@ -11,10 +11,10 @@ Int iHSFN
 Float fHSFV
 Float fHSFSec
 
-; (1.5.0) NotifyQEnd { quest, kind } - a quest was completed (kind 1) or failed (kind 2), from JohnnyGuitar's events
+; (1.5.0) NotifyQEnd ( quest, kind ) - a quest was completed (kind 1) or failed (kind 2), from JohnnyGuitar's events
 ; (NotifyQDone.gek / NotifyQFail.gek). Only quests the player sees: a name and at least one objective (the game
-; completes many hidden helper quests). Shows the banner (Notify.ini Banner, BnrOn / BnrKind / BnrAge / BnrTitle /
-; BnrName / BnrNameUp) and, while FORESKIN has the messages, a quest card (QuestCards).
+; completes many hidden helper quests). Shows the banner (Notify.ini Banner, NtfBOn / NtfBKind / NtfBAge / NtfBTitle /
+; NtfBName / NtfBNameUp) and, while FORESKIN has the messages, a quest card (QuestCards).
 Begin Function { rHSFQ, iHSFKind }
 
 	If Eval (IsFormValid rHSFQ) == 0
@@ -49,13 +49,13 @@ Begin Function { rHSFQ, iHSFKind }
 			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtCompletedTitle"
 		EndIf
 		Let sHSFV := Call rHSFSafe sHSFV
-		SetUIString "HUDMainMenu/_HSF+BnrTitle" (sHSFV)
-		SetUIString "HUDMainMenu/_HSF+BnrName" (sHSFName)
+		SetUIString "HUDMainMenu/_HSF+NtfBTitle" (sHSFV)
+		SetUIString "HUDMainMenu/_HSF+NtfBName" (sHSFName)
 		Let sHSFT := Sv_ToUpper sHSFName
-		SetUIString "HUDMainMenu/_HSF+BnrNameUp" (sHSFT)
-		SetUIFloat "HUDMainMenu/_HSF+BnrKind" iHSFKind
-		SetUIFloat "HUDMainMenu/_HSF+BnrAge" 0
-		SetUIFloat "HUDMainMenu/_HSF+BnrOn" 1
+		SetUIString "HUDMainMenu/_HSF+NtfBNameUp" (sHSFT)
+		SetUIFloat "HUDMainMenu/_HSF+NtfBKind" iHSFKind
+		SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0
+		SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 1
 	EndIf
 
 	; ---- card (category quest = 8)

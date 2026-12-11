@@ -237,7 +237,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	Let sHSFText += "Fx0Name|Fx1Name|Fx2Name|Fx3Name|Fx4Name|Fx5Name|Fx6Name|Fx7Name|Fx8Name|Fx9Name|Fx10Name|Fx11Name|"
 	; (1.5.0) notifications (NotifyPush / DxNotify): card texts, the quest tracker and the banner
 	Let sHSFText += "Ntf0Title|Ntf1Title|Ntf2Title|Ntf3Title|Ntf0Sub|Ntf1Sub|Ntf2Sub|Ntf3Sub|"
-	Let sHSFText += "QstName|QstNameUp|Qst0Text|Qst1Text|Qst2Text|Qst3Text|Qst4Text|BnrTitle|BnrName|BnrNameUp|"
+	Let sHSFText += "QstName|QstNameUp|Qst0Text|Qst1Text|Qst2Text|Qst3Text|Qst4Text|NtfBTitle|NtfBName|NtfBNameUp|"
 	If iHSFStrA == 0 && iHSFHoles > 0
 		If Eval (Sv_Find ("|" + sHSFChanA + "|") sHSFText) > -1
 			Let iHSFStrA := 1

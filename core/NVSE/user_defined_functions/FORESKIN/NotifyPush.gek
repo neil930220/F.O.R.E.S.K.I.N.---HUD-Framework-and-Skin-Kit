@@ -13,7 +13,7 @@ Int iHSFI
 Int iHSFN
 Float fHSFV
 
-; (1.5.0) NotifyPush { title, sub, picture, category, count, merge key, seconds, spin } - a new card in slot 0, the
+; (1.5.0) NotifyPush ( title, sub, picture, category, count, merge key, seconds, spin ) - a new card in slot 0, the
 ; others one slot down (the oldest of 4 drops off). Texts go through StrSafe (a % in a HUD string crashes the game).
 Begin Function { sHSFTitle, sHSFSub, sHSFIcon, iHSFCat, iHSFCount, sHSFKey, fHSFSec, iHSFSpin }
 
