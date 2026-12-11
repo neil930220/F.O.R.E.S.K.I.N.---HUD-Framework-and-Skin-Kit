@@ -2940,3 +2940,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   into Loader itself took it to 22252 bytes, over gek_lint's 21000 hang limit - hence Slots.gek.
 - Real use 2026-12-11 (EFT + BONER + CONDOM + SACK): 246 widgets, but only 38 faders, 7 hide delays, 76 ShowOn Changes.
   What limits is HSFEd/_w (every built widget, and its index is the fade channel), not the _h / _d / _g lists.
+
+# 2026-12-11 22:28 SlotProbe in game: all PASS (chat/dll-slots 58dee64, DLL 8205afa3c03b0053, no crash)
+- probe1: an undeclared root trait reads -999 (missing). After an injected formula reads it via io() it exists with 0
+  (engine GetOrCreateTraitValue from the reference); SetUIFloat writes it (1 / 0.5) and the formula follows at once and
+  1 s later. => fade channels do NOT need Channels.xml: a widget's formula makes its channel (starts at 0 - set it to 1).
+- probe2: DispatchEventAlt "FORESKIN:Probe" (plugin event, no opcode) ran the DLL handler synchronously (returned 1).
+  Tile_AddUserTrait gave ids 17046-17048; Tile::Set made HSFReg/_probe999 (string), _probe998 = 42 and root
+  _HSF+DllProbe = 7. Scripts read them, SetUIString round-trips. An io() formula reads the DLL's root trait (7) and
+  follows a script SetUIFloat (9, 1 s later).
+- So both halves of "no fixed cap" work: the DLL can make slot lists of any size on an existing tile, and fade channels
+  appear on first reference. Next: design the change (Slots.gek -> count + dispatch; channels set to 1 when made).
