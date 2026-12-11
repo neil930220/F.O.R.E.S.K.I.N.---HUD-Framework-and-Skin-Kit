@@ -2979,3 +2979,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   every inject = a CompileScript (file lookup) + a UDF call that copies the multi-KB string into its parameter, 44
   sites x every widget. Now inline `If Eval (Sv_Length sX) < 15000` then the plain inject; SafeInject.gek only in the
   Else (logs) - and Compass keeps its 8 calls (2 widgets; inline checks take it past its 23.5 KB allowance).
+- A/B 2026-12-11 23:14-23:28 (same evening, back to back): A = chat/limb e51aaab (chunked 512) 8452 / 8527 ms
+  (InjectUIComponent 5292 / 5441, Frame 841 / 820, addons 2482 / 2466); B = chat/dll-slots 75013f4 8058 / 8056 ms
+  (5123 / 5052, Frame 777 / 747, addons 2413 / 2420). B is not slower: the earlier "~1 s regression" (7972 vs
+  9712 / 9256 / 8878 / 9208) was mostly run-to-run spread (the same build has ranged 7768 - 9000 before). Measure
+  load time only as back-to-back A/B runs. The SafeInject-everywhere and SlotGrow-in-Frame versions were real
+  costs too, but smaller than the spread; both are gone in 75013f4.
