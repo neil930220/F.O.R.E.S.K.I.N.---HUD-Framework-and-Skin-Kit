@@ -32,7 +32,7 @@ own square frame, same cell order. Cut them with `tools/prompt_icons/slice.py --
 **Done 2026-12-11:** the owner's 6 colour sheets (img/eff1..6) are cut into `core/textures/FORESKIN/Effects/` (46
 pictures, DXT5, 128 x 128); preview: `docs/LIMB_ICONS_preview.png`. slice.py --color now trims each cell to its frame
 (the largest non-black blob, black = max channel <= 8) so dark frames stay whole. The lettered dev stand-ins are gone.
-The `withdrawal` badge is cut but not drawn yet (withdrawals show the chem's icon with the red line).
+The `withdrawal` badge sits 14 x 14 on the top-right corner of a Kind 2 slot (BnrFxW0..7, +8 widgets; the red line stays).
 
 ## Shared Gemini prompt (paste first, then the sheet's two rows)
 

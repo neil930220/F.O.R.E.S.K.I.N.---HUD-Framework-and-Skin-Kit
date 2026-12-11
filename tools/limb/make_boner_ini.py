@@ -232,6 +232,12 @@ def ring():
             if i == 0 else None)
         glyph('BnrFx%d' % i, (x, SYN_SHIFT + ' + ', y, [('Source', 'Fx%dIcon' % i)]),
               '@Danger if Fx%dKind > 0 else {BASE}' % i, extra=[('ShowWhen', show)])
+        # withdrawal (Kind 2): the chem's own picture plus the red corner badge, top right (own colours, untinted)
+        sec('BnrFxW%d' % i, [
+            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x + TILE - 12, SHAKE)),
+            ('Y', '%s + %d' % (SYN_SHIFT, y - 2)), ('Depth', '6'), ('Size', '14x14'),
+            ('Texture', 'game:FORESKIN/Effects/withdrawal.dds'), ('Color', '255,255,255'),
+            ('ShowWhen', show + ' & Fx%dKind == 2' % i)])
         per_mode('BnrFxB%d' % i, [
             ('Widget', 'Bar'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x + 1, SHAKE)),
             ('Y', '%s + %d' % (SYN_SHIFT, y + TILE)), ('Depth', '4'), ('Size', '%dx3' % (TILE - 2)),
