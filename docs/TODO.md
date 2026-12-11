@@ -10,6 +10,9 @@ HUDMainMenu/Messages with y=-2000 and MUX_Message; own NSM_B1..7 boxes), font 3 
 over anyway. Step 1: `notify_probe/` (NTFPROBE, dev only, a pure listener, no widgets) logs every corner message
 (text, icon, sound, time, menu, combat) and active quest / objective changes to Data/Config/FORESKIN/NTFPROBE.log.
 Remove from the dev mod after the test: NVSE/plugins/scripts/ln_FORESKIN_NTFPROBE.txt + user_defined_functions/NTFPROBE.
+Run 1 (2026-12-11 23:41-23:53): 34 corner messages logged (see NOTES-style summary in the thread); quest line spammed
+(AuxVarSetStr without parentheses, fixed). Round 2 adds Tiles.gek (QuestReminder / QuestStages / QuestAdded every 15
+frames) and JohnnyGuitar quest start / complete / fail handlers (QStart / QDone / QFail.gek). NOT RUN yet.
 
 ## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09/10) - TESTED in game (user "ok" 2026-12-10), MERGED into chat/condom (fast-forward); ships in 1.4.0
 First load EFT + CONDOM + SACK: 5.1-5.9 s -> 2.8-3.0 s (2026-12-10 18:50 / 18:52). F11 with no change 19 ms (was est. 2-3 s).

@@ -5,6 +5,7 @@ Begin Function {}
 	; loading several saves does not double them.
 	Ref rHSFNtfMsg
 	Ref rHSFNtfQst
+	Ref rHSFNtfFn
 	String_Var sHSFNtfT
 
 	Let sHSFNtfT := GetTimeStamp
@@ -24,6 +25,28 @@ Begin Function {}
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "Quest.gek did NOT compile - see nvse.log"
 	EndIf
+	; round 2: the game's quest tiles every 15 frames, and JohnnyGuitar's quest start / complete / fail events
+	PlayerRef.AuxVarSetStr "*NtfTiles" "-"
+	Let rHSFNtfFn := CompileScript "NTFPROBE\Tiles.gek"
+	If Eval IsFormValid rHSFNtfFn
+		SetGameMainLoopCallback rHSFNtfFn 1 15 1
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "Tiles.gek compiled - watching QuestReminder / QuestStages / QuestAdded every 15 frames"
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "Tiles.gek did NOT compile - see nvse.log"
+	EndIf
+	Let rHSFNtfFn := CompileScript "NTFPROBE\QStart.gek"
+	If Eval IsFormValid rHSFNtfFn
+		SetJohnnyOnStartQuestEventHandler 1 rHSFNtfFn
+	EndIf
+	Let rHSFNtfFn := CompileScript "NTFPROBE\QDone.gek"
+	If Eval IsFormValid rHSFNtfFn
+		SetJohnnyOnCompleteQuestEventHandler 1 rHSFNtfFn
+	EndIf
+	Let rHSFNtfFn := CompileScript "NTFPROBE\QFail.gek"
+	If Eval IsFormValid rHSFNtfFn
+		SetJohnnyOnFailQuestEventHandler 1 rHSFNtfFn
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "JohnnyGuitar quest start / complete / fail handlers set"
 	PrintC "[NTFPROBE] running"
 	Sv_Destruct sHSFNtfT
 

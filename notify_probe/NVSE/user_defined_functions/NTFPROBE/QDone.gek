@@ -1,0 +1,12 @@
+Ref rHSFNtfQ
+
+Begin Function {rHSFNtfQ}
+
+	; JohnnyGuitar quest event (SetJohnnyOnCompleteQuestEventHandler): logs the quest only.
+	String_Var sHSFNtfT
+
+	Let sHSFNtfT := GetTimeStamp
+	WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "%z JOHNNY quest COMPLETED [%n] %i" sHSFNtfT rHSFNtfQ rHSFNtfQ
+	Sv_Destruct sHSFNtfT
+
+End

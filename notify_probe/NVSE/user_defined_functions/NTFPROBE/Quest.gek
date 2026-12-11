@@ -46,7 +46,7 @@ Begin Function {}
 	EndIf
 	Let sHSFNtfL := PlayerRef.AuxVarGetStr "*NtfLast"
 	If Eval sHSFNtfS != sHSFNtfL
-		PlayerRef.AuxVarSetStr "*NtfLast" sHSFNtfS
+		PlayerRef.AuxVarSetStr "*NtfLast" (sHSFNtfS)
 		Let sHSFNtfT := GetTimeStamp
 		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "%z %z" sHSFNtfT sHSFNtfS
 	EndIf

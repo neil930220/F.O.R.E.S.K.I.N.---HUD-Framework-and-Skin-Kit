@@ -1,0 +1,71 @@
+Begin Function {}
+
+	; Every 15 frames: the game's quest tiles. QuestReminder (visible, alpha) and, under QuestStages and QuestAdded,
+	; the justify_left_text:<i> children (the game makes one per letter of a title, NOTES 22:50), joined into one
+	; string, plus how many checkbox / filled_checkbox tiles are visible. Logged when that changes (AuxVar *NtfTiles).
+	Array_Var aHSFNtfC
+	Int iHSFNtfK
+	Int iHSFNtfI
+	Int iHSFNtfV
+	String_Var sHSFNtfB
+	String_Var sHSFNtfP
+	String_Var sHSFNtfS
+	String_Var sHSFNtfL
+	String_Var sHSFNtfT
+	String_Var sHSFNtfW
+
+	Let sHSFNtfS := Sv_Construct "TILES reminder vis=%g alpha=%g" (GetUIFloat "HUDMainMenu/QuestReminder/visible") (GetUIFloat "HUDMainMenu/QuestReminder/alpha")
+	Let aHSFNtfC := Ar_List "QuestStages", "QuestAdded"
+	Let iHSFNtfK := 0
+	While iHSFNtfK < 2
+		Let sHSFNtfB := "HUDMainMenu/QuestReminder/" + aHSFNtfC[iHSFNtfK]
+		Let sHSFNtfS += " | " + aHSFNtfC[iHSFNtfK] + Sv_Construct " vis=%g alpha=%g text=[" (GetUIFloat (sHSFNtfB + "/visible")) (GetUIFloat (sHSFNtfB + "/alpha"))
+		Let sHSFNtfW := ""
+		Let iHSFNtfI := 0
+		While iHSFNtfI < 120
+			Let sHSFNtfP := sHSFNtfB + "/justify_left_text:" + $iHSFNtfI
+			If Eval (IsComponentLoaded sHSFNtfP) == 0
+				Break
+			EndIf
+			Let sHSFNtfW += GetUIString (sHSFNtfP + "/string")
+			Let iHSFNtfI += 1
+		Loop
+		Let sHSFNtfS += sHSFNtfW + Sv_Construct "] tiles=%g" iHSFNtfI
+		Let iHSFNtfK += 1
+	Loop
+	; checkboxes (objective done / open) are children of QuestStages
+	Let iHSFNtfV := 0
+	Let iHSFNtfI := 0
+	While iHSFNtfI < 20
+		Let sHSFNtfP := "HUDMainMenu/QuestReminder/QuestStages/filled_checkbox:" + $iHSFNtfI
+		If Eval (IsComponentLoaded sHSFNtfP) == 0
+			Break
+		EndIf
+		If Eval (GetUIFloat (sHSFNtfP + "/visible")) == 1
+			Let iHSFNtfV += 1
+		EndIf
+		Let iHSFNtfI += 1
+	Loop
+	Let sHSFNtfS += Sv_Construct " | filled_checkbox %g of %g visible" iHSFNtfV iHSFNtfI
+	Let iHSFNtfV := 0
+	Let iHSFNtfI := 0
+	While iHSFNtfI < 20
+		Let sHSFNtfP := "HUDMainMenu/QuestReminder/QuestStages/checkbox:" + $iHSFNtfI
+		If Eval (IsComponentLoaded sHSFNtfP) == 0
+			Break
+		EndIf
+		If Eval (GetUIFloat (sHSFNtfP + "/visible")) == 1
+			Let iHSFNtfV += 1
+		EndIf
+		Let iHSFNtfI += 1
+	Loop
+	Let sHSFNtfS += Sv_Construct ", checkbox %g of %g visible" iHSFNtfV iHSFNtfI
+	Let sHSFNtfL := PlayerRef.AuxVarGetStr "*NtfTiles"
+	If Eval sHSFNtfS != sHSFNtfL
+		PlayerRef.AuxVarSetStr "*NtfTiles" (sHSFNtfS)
+		Let sHSFNtfT := GetTimeStamp
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "%z %z" sHSFNtfT sHSFNtfS
+	EndIf
+	Sv_Destruct sHSFNtfB, sHSFNtfP, sHSFNtfS, sHSFNtfL, sHSFNtfT, sHSFNtfW
+
+End
