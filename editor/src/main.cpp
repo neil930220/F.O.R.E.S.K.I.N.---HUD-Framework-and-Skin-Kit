@@ -6003,6 +6003,7 @@ static void DrawEditor()
 	ImGui::SameLine();
 
 	ImGui::BeginChild("page", ImVec2(0, -footer), ImGuiChildFlags_Borders);
+	if (g_sel != -8) FlushOptColor(true);	// a colour option still being saved when the page changed
 	if (!g_skinError.empty())
 		ImGui::TextColored(ImVec4(0.9f, 0.4f, 0.35f, 1.0f), "%s", g_skinError.c_str());
 	else if (g_sel == -2)
@@ -6019,7 +6020,6 @@ static void DrawEditor()
 		DrawPromptPage();
 	else if (g_sel == -8)
 		DrawOptions();
-	if (g_sel != -8) FlushOptColor(true);
 	else if (g_sel < 0 || g_sel >= (int)g_widgets.size())
 		ImGui::TextDisabled("Pick a widget on the left, or click one on the HUD.");
 	else
