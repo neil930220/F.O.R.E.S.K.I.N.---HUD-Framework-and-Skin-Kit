@@ -285,7 +285,27 @@ static double ScaleOf(const std::string &section)
 	if (f > 0)
 	{
 		double b = atof(g_skin.GetIn(f, "Addon", "BaseHeight").c_str());
-		if (b >= 1) return 960.0 / b;
+		if (b >= 1)
+		{
+			// Scale= (Addon.gek, 2026-12-11): a percent or Opt.Name (a slider option, its slot's channel)
+			double pct = 100;
+			std::string sc = g_skin.GetIn(f, section, "Scale");
+			if (sc.size() > 4 && (sc.compare(0, 4, "Opt.") == 0 || sc.compare(0, 4, "opt.") == 0))
+			{
+				const std::string P = "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/";
+				int n = (int)ReadUi(P + "_n", 0);
+				for (int i = 0; i < n && i < 64; i++)
+					if (IniEquals(ReadUiText(P + "_w" + std::to_string(i)), "|" + sc.substr(4)))
+					{
+						pct = ReadUi("HUDMainMenu/_HSF+Opt" + std::to_string(i), 100);
+						break;
+					}
+			}
+			else if (!sc.empty())
+				pct = atof(sc.c_str());
+			if (pct <= 0) pct = 100;
+			return 960.0 / b * pct / 100.0;
+		}
 	}
 	return SkinScale();
 }
@@ -5222,11 +5242,25 @@ static void DrawOptions()
 		{
 			double lo = 0, hi = 1, step = 0;
 			sscanf(o.spec.c_str(), "%lf , %lf , %lf", &lo, &hi, &step);
-			float f = (float)atof(v.c_str());
+			// (2026-12-11) the value being dragged lives here: f was read again from the saved value every frame, so the
+			// handle jumped back and the slider could not be dragged (only clicked)
+			static std::map<std::string, float> s_drag;
+			const std::string dk = std::to_string(o.file) + "|" + Lower(o.name);
+			auto it = s_drag.find(dk);
+			float f = it != s_drag.end() ? it->second : (float)atof(v.c_str());
 			ImGui::SetNextItemWidth(220.0f * g_scale);
 			ImGui::SliderFloat("##opt", &f, (float)lo, (float)hi, step >= 1 || step == 0 ? "%.0f" : "%.2f");
-			if (ImGui::IsItemDeactivatedAfterEdit())
+			if (ImGui::IsItemActive())
 			{
+				s_drag[dk] = f;
+				// live while dragging (a formula's Opt.Name follows), on each new step; saved when let go
+				float sn = step > 0 ? (float)(lo + floor((f - lo) / step + 0.5) * step) : f;
+				std::string nv = FormatNumber(sn);
+				if (nv != v) SetOption(o, nv, false);
+			}
+			if (ImGui::IsItemDeactivated())
+			{
+				s_drag.erase(dk);
 				if (step > 0) f = (float)(lo + floor((f - lo) / step + 0.5) * step);
 				SetOption(o, FormatNumber(f));
 			}

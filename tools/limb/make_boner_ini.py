@@ -96,6 +96,10 @@ def header():
         'Option10=BnrNeedTiles | Water, food, sleep and rad tiles | toggle | | 0',
         'Option11=BnrIconColor | Effect icons | choice | Original,Tint | Original',
         'Option12=BnrTile | Dark tile behind each effect icon | toggle | | 0',
+        'Option13=BnrFigSize | Figure size (%) | slider | 50,200,10 | 100',
+        'Option14=BnrIconSize | Effect icon size (%) | slider | 50,200,10 | 100',
+        'Help.BnrFigSize=The body figure in percent (the effect column moves with its edge). Restart after a change.',
+        'Help.BnrIconSize=The effect icons, their time lines, the withdrawal badge and the spacing in the column, in percent. Restart after a change.',
         'Help.BnrIconColor=Original: the icons keep their own colours (and frame). Tint: white icons take the HUD colour, red when harmful. Restart after a change.',
         'Help.BnrTile=A dark rounded tile with a light frame behind each icon (for white icons, or icons without a frame of their own).',
         'Help.BnrNeedTiles=Four tiles at the top of the column (water, food and sleep in hardcore, rad sickness with rads): red from the first stage, the line under each = what is left of this stage. The game\'s stage effects then leave the column.',
@@ -131,7 +135,7 @@ def figure():
                 ('X', '%d + %s + %s' % (FIG_X, SHAKE, jolt)), ('Y', str(FIG_Y)), ('Depth', '4'),
                 ('Size', '%dx%d' % (FIG_W, FIG_H)), ('Texture', 'figure/%s/limb_%s.dds' % (fig, part)),
                 ('Fill', '%s + Blink * (%s < 0.01)' % (ch, ch)), ('FillBox', FILLBOX[fig][part]), ('FillDim', '30'),
-                ('Color', '@Danger > @Amber > {BASE} by ' + value)], extra_if=cond,
+                ('Color', '@Danger > @Amber > {BASE} by ' + value), ('Scale', 'Opt.BnrFigSize')], extra_if=cond,
                 comment=('figure %s: each part fills by its condition, amber then red as it drops (Dim: red only when '
                          'crippled), blinks when crippled, jolts when hit' % fig) if i == 0 else None)
         for i, (part, chan, idx) in enumerate(PARTS):
@@ -142,13 +146,14 @@ def figure():
                 ('Size', '%dx%d' % (FIG_W, FIG_H)), ('Texture', 'figure/%s/limb_%s.dds' % (fig, part)),
                 ('Color', '@BnrHeal > 255,255,255,0 > 255,255,255,235 by 0.5 + Opt.BnrHitFlash * LimbHit%d * 0.5 - '
                           'Opt.BnrHealPulse * LimbHeal%d * 0.5' % (idx, idx)),
-                ('Preview', '0'), ('IfSetting', cond)],
+                ('Preview', '0'), ('Scale', 'Opt.BnrFigSize'), ('IfSetting', cond)],
                 ('figure %s, the flash over each part: white when it is hit (LimbHit), green while it heals (LimbHeal), '
                  'see-through otherwise' % fig) if i == 0 else None)
         per_mode('BnrLine%s' % fig, [
             ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (FIG_X, SHAKE)),
             ('Y', str(FIG_Y)), ('Depth', '6'), ('Size', '%dx%d' % (FIG_W, FIG_H)),
-            ('Texture', 'figure/%s/limb_line.dds' % fig), ('Color', '@Danger > {LINE} by min(1, LimbMin * 100)')],
+            ('Texture', 'figure/%s/limb_line.dds' % fig), ('Color', '@Danger > {LINE} by min(1, LimbMin * 100)'),
+            ('Scale', 'Opt.BnrFigSize')],
             extra_if=cond, comment='figure %s, the outline (red when a part is crippled)' % fig)
 
 
@@ -188,7 +193,7 @@ def glyph(name, keys, tint, extra=None, comment=None):
     """the picture on a slot: BnrIconColor=Original - full tile size, untinted (the icons have their own colours and
     frame); Tint - smaller, on the tile, tinted (white icons)"""
     x, above, base, place = keys
-    common = [('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft')]
+    common = [('Widget', 'Icon'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize')]
     cond = 'Options:BnrIconColor=Original'
     sec(name + 'O', common + [('X', '%d + %s' % (x, SHAKE)), ('Y', above + str(base)), ('Depth', '5'),
                               ('Size', '%dx%d' % (TILE, TILE))] + place + [('Color', '255,255,255')] + extra +
@@ -199,6 +204,11 @@ def glyph(name, keys, tint, extra=None, comment=None):
 
 
 def ring():
+    sec('BnrCol', [('Widget', 'Rect'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', str(RING_X)),
+                   ('Y', str(RING_Y)), ('Depth', '3'), ('Size', '%dx%d' % (TILE, FIG_H)), ('Fill', '0,0,0,0'),
+                   ('Scale', 'Opt.BnrFigSize')],
+        'the effect column: an empty box right of the figure, its place grows with the figure (Scale=); the tiles in it '
+        'take the icon size')
     for k, (name, tex, show, bar, col, what) in enumerate(TOP):
         above = shift(TOP[:k])
         comment = None
@@ -208,21 +218,21 @@ def ring():
                        'the game\'s stage effects then leave the column), then taking rads now and over-encumbered (a '
                        'full red line). Pictures: textures/FORESKIN/Effects, like the effects')
         per_mode('BnrTopTile%s' % name, [
-            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (RING_X, SHAKE)),
+            ('Widget', 'Icon'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize'), ('X', '%d + %s' % (0, SHAKE)),
             ('Y', above + str(RING_Y)), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'),
             ('Color', col), ('ShowWhen', show + ' & Opt.BnrTile')], comment=comment)
-        glyph('BnrTop%s' % name, (RING_X, above, RING_Y, [('Texture', tex)]), col,
+        glyph('BnrTop%s' % name, (0, above, RING_Y, [('Texture', tex)]), col,
               extra=[('ShowWhen', show)])
         per_mode('BnrTopB%s' % name, [
-            ('Widget', 'Bar'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (RING_X + 1, SHAKE)),
+            ('Widget', 'Bar'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize'), ('X', '%d + %s' % (1, SHAKE)),
             ('Y', above + str(RING_Y + TILE)), ('Depth', '4'), ('Size', '%dx3' % (TILE - 2)), ('Value', bar or '1'),
             ('Fill', col), ('EmptyColor', '0,0,0,140'), ('ShowWhen', show)])
     for i in range(8):
-        x, y = RING_X, RING_Y + i * STEP
+        x, y = 0, RING_Y + i * STEP
         # a need / rad stage effect (Kind 3) leaves the column while the fixed tiles show it (core lists those last)
         show = 'Fx%dOn & Opt.BnrRing & Opt.BnrRingMax > %d & !(Opt.BnrNeedTiles & Fx%dKind == 3)' % (i, i, i)
         per_mode('BnrFxTile%d' % i, [
-            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x, SHAKE)),
+            ('Widget', 'Icon'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize'), ('X', '%d + %s' % (x, SHAKE)),
             ('Y', '%s + %d' % (SYN_SHIFT, y)), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'),
             ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show + ' & Opt.BnrTile')],
             comment=('active effects: a column of 8 slots (core Fx channels - harmful and withdrawal first, then by time '
@@ -234,12 +244,12 @@ def ring():
               '@Danger if Fx%dKind > 0 else {BASE}' % i, extra=[('ShowWhen', show)])
         # withdrawal (Kind 2): the chem's own picture plus the red corner badge, top right (own colours, untinted)
         sec('BnrFxW%d' % i, [
-            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x + TILE - 12, SHAKE)),
+            ('Widget', 'Icon'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize'), ('X', '%d + %s' % (x + TILE - 12, SHAKE)),
             ('Y', '%s + %d' % (SYN_SHIFT, y - 2)), ('Depth', '6'), ('Size', '14x14'),
             ('Texture', 'game:FORESKIN/Effects/withdrawal.dds'), ('Color', '255,255,255'),
             ('ShowWhen', show + ' & Fx%dKind == 2' % i)])
         per_mode('BnrFxB%d' % i, [
-            ('Widget', 'Bar'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (x + 1, SHAKE)),
+            ('Widget', 'Bar'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize'), ('X', '%d + %s' % (x + 1, SHAKE)),
             ('Y', '%s + %d' % (SYN_SHIFT, y + TILE)), ('Depth', '4'), ('Size', '%dx3' % (TILE - 2)),
             ('Value', 'Fx%dRatio' % i), ('Fill', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('EmptyColor', '0,0,0,140'),
             ('ShowWhen', show + ' & (Fx%dTimed | Fx%dKind > 0)' % (i, i))])

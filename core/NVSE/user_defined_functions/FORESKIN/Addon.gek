@@ -34,6 +34,10 @@ Float fHSFTw
 Array_Var aHSFIni
 Ref rHSFIniFn
 String_Var sHSFIv
+Float fHSFWs
+Float fHSFPct
+Int iHSFOi
+Int iHSFOn
 Begin Function { sHSFAdd }
 
 	Let iHSFMade := 0 - 1
@@ -178,8 +182,39 @@ Begin Function { sHSFAdd }
 						EndIf
 						If iHSFLen == 1
 							If Eval IsFormValid rHSFWidgetFn
+								; Scale= (1.5.0, B.O.N.E.R. 2026-12-11): this widget's size and its own X / Y (and the numbers of
+								; its formulas) in percent - a number or Opt.Name (a slider option's value, read when it is
+								; built: a change needs a restart). The parent's place does not change.
+								Let fHSFWs := fHSFScale
+								Let sHSFPre := Call rHSFIniFn aHSFIni "Scale" sHSFName sHSFFile
+								If Eval (Sv_Length sHSFPre) > 0
+									Let fHSFPct := 0
+									If Eval (Sv_Find "Opt." sHSFPre) == 0
+										Let sHSFPre := sHSFPre[4:-1]
+										Let iHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+										If iHSFOn > 0
+											Let iHSFOi := 0
+											While iHSFOi < iHSFOn
+												If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFOi)) == ("|" + sHSFPre)
+													Let fHSFPct := GetUIFloat ("HUDMainMenu/_HSF+Opt" + $iHSFOi)
+													Break
+												EndIf
+												Let iHSFOi += 1
+											Loop
+										EndIf
+									Else
+										Let fHSFPct := ToNumber sHSFPre
+									EndIf
+									If fHSFPct > 0
+										Let fHSFWs := fHSFScale * fHSFPct / 100
+									Else
+										WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Scale=%z is not a percent or a slider option - 100" sHSFAdd sHSFName sHSFPre
+									EndIf
+								EndIf
+								SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFWs
 								Let fHSFTw := GetTimePlayed 0
-								Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFScale
+								Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFWs
+								SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
 								Let fHSFTw := (GetTimePlayed 0) - fHSFTw
 								Let fHSFTw += GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType)
 								SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType) fHSFTw
