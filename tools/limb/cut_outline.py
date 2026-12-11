@@ -1,36 +1,58 @@
-"""Cut a line-art B.O.N.E.R. figure (the owner's Gemini "Operator" picture, 2026-12-11: white line art on black, the six
-parts drawn apart with black gaps between them, lots of detail lines inside) into the six limb textures, like cut_xray.py.
-    python3 cut_outline.py <picture> <out dir> [preview.png]
-Unlike the X-ray, the parts are not the regions the lines close (the detail lines close hundreds): each part is one
-connected drawing (anything not black), filled inside its outer outline. Head and torso may touch (hair over the
-shoulders): then the touching blob is split by growing from the top (head) and from the chest (torso) at the same speed,
-so a strand of hair goes to the part it hangs from. The picture's left is the wearer's right (rarm / rleg).
-Out (256 x 512, white, DXT3, alpha = the drawing, so Icon Color= tints it):
-  limb_<part>.dds  the part filled: lines nearly opaque, the inside at about 40 percent
-  limb_line.dds    each part's outer outline (turns red when a part is crippled)
-Prints each part's FillBox; with a third argument writes a preview (full, 75, 50, 25, crippled), as cut_xray.py."""
-import os, sys
+"""Make a B.O.N.E.R. figure (six limb textures + outline + FillBox) from line art. Two ways in:
+
+  1. One picture: white line art on black, the six parts drawn apart with black gaps (the owner's Gemini "Operator").
+     Each part is one connected drawing, filled inside its outer outline (the detail lines inside close hundreds of
+     regions, so this is not cut_xray.py's way). Head and torso may touch (hair over the shoulders): the touching blob
+     is split by growing from the top (head) and from the chest (torso) at the same speed.
+  2. Layers, no cutting at all: a folder of six pictures, or an .ora file (GIMP: File > Export As > .ora; Krita: Save
+     As > OpenRaster), or a .psd (needs the psd-tools package). One layer / file per part, all the same canvas, named
+     head, torso, larm, rarm, lleg, rleg (any case; also "left arm", "arm_l", "body" ...). LEFT = the wearer's left,
+     which is the picture's RIGHT. A layer is its part: transparent around it, or on black. Parts may overlap.
+
+    python3 cut_outline.py <picture | folder | file.ora | file.psd> <out dir> [--preview P.png] [--ora parts.ora]
+    python3 cut_outline.py <...> --install <Name> [--preview P.png] [--ora parts.ora]
+
+--install writes straight into the repo's B.O.N.E.R. mod: boner/textures/FORESKIN/Addons/BONER/figure/<Name>/*.dds and
+boner/config/FORESKIN/Addons/BONER/figure/<Name>/figure.ini (FillBox per part from the drawing) - the Figure option then
+lists <Name>. --ora writes the parts as layers (to move or fix them in GIMP / Krita, then run this again on that file).
+--preview: the parts tinted at full, 75, 50, 25 percent and crippled on a dark plate.
+Out (256 x 512, white, DXT3, alpha = the drawing, so Icon Color= tints it): limb_<part>.dds (lines nearly opaque, the
+inside at about 40 percent) and limb_line.dds (each part's outer outline, red when a part is crippled)."""
+import io, os, re, sys, zipfile
+import xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(HERE, '..', 'prompt_icons'))
 from slice import write_dds
 
 W, H = 256, 512
 BLACK = 8          # the background (JPEG black is 0..3)
+PARTS = ['head', 'torso', 'larm', 'rarm', 'lleg', 'rleg']
+ALIASES = {'head': ['head'], 'torso': ['torso', 'body', 'chest'],
+           'larm': ['larm', 'leftarm', 'arml'], 'rarm': ['rarm', 'rightarm', 'armr'],
+           'lleg': ['lleg', 'leftleg', 'legl'], 'rleg': ['rleg', 'rightleg', 'legr']}
 
 
+def part_of(name):
+    n = re.sub(r'[^a-z]', '', os.path.splitext(name)[0].lower())
+    for p, al in ALIASES.items():
+        if n in al:
+            return p
+    return None
+
+
+# ---- way 1: one picture ------------------------------------------------------------------------------------------
 def split_head(blob):
     """blob = head and torso touching: grow the top 12 % (head) and the rows from 45 % down (torso) through the blob
     at the same speed; each pixel goes to the one that reaches it first"""
-    ys, _ = np.nonzero(blob)
-    top, bot = ys.min(), ys.max()
-    rows = np.arange(blob.shape[0])[:, None]
     ys, xs = np.nonzero(blob)
-    sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+    top, bot = ys.min(), ys.max()
+    sl = (slice(top, bot + 1), slice(xs.min(), xs.max() + 1))
     b = blob[sl]
-    r = rows[sl[0]]
+    r = np.arange(top, bot + 1)[:, None]
     a = b & (r < top + (bot - top) * 0.12)
     t = b & (r > top + (bot - top) * 0.45)
     cross = np.ones((3, 3), bool)
@@ -40,16 +62,13 @@ def split_head(blob):
         if (na == a).all() and (nt == t).all():
             break
         a, t = na, nt
-    lab = np.zeros(blob.shape, np.int8)
-    lab[sl][a] = 1
-    lab[sl][t] = 2
-    return blob & (lab == 1), blob & (lab == 2)
+    head, torso = np.zeros_like(blob), np.zeros_like(blob)
+    head[sl], torso[sl] = a, t
+    return head, torso
 
 
-def main():
-    src, out = sys.argv[1], sys.argv[2]
-    os.makedirs(out, exist_ok=True)
-    rgb = np.asarray(Image.open(src).convert('RGB')).astype(np.float32)
+def from_picture(path):
+    rgb = np.asarray(Image.open(path).convert('RGB')).astype(np.float32)
     mx = rgb.max(axis=2)
     lum = mx / 255
     drawn = ndi.binary_opening(mx > BLACK, iterations=1)
@@ -57,31 +76,139 @@ def main():
     sizes = ndi.sum(np.ones_like(mx), lab, range(1, n + 1))
     order = np.argsort(sizes)[::-1]
     blobs = [lab == i + 1 for i in order if sizes[i] > drawn.sum() * 0.01]
+    small = [i for i in order if sizes[i] <= drawn.sum() * 0.01]
     info = lambda m: (np.nonzero(m)[1].mean(), np.nonzero(m)[0].mean(), int(m.sum()))
     if len(blobs) == 5:
         head, torso = split_head(blobs[0])          # the biggest is head + torso
         rest = blobs[1:]
+        print('head and torso touch: split them')
     elif len(blobs) == 6:
         bs = sorted(blobs, key=lambda m: info(m)[1])
         head = bs[0]
         torso = max(bs[1:], key=lambda m: info(m)[2])
         rest = [m for m in bs[1:] if m is not torso]
     else:
-        sys.exit('found %d parts, not 5 or 6' % len(blobs))
+        sys.exit('found %d parts, not 5 or 6 - a gap is closed somewhere (or a part is in two pieces)' % len(blobs))
     rest.sort(key=lambda m: info(m)[1])
     arms, legs = rest[:2], rest[2:]
     side = lambda pair: (min(pair, key=lambda m: info(m)[0]), max(pair, key=lambda m: info(m)[0]))
-    rarm, larm = side(arms)
+    rarm, larm = side(arms)            # the picture's left is the wearer's right
     rleg, lleg = side(legs)
     raw = {'head': head, 'torso': torso, 'rarm': rarm, 'larm': larm, 'rleg': rleg, 'lleg': lleg}
     # filled inside the outer outline (a closing first, so a hair-thin gap in the outline does not leak)
     parts = {k: ndi.binary_fill_holes(ndi.binary_closing(m, iterations=3)) | m for k, m in raw.items()}
-    for k in ('head', 'torso'):        # the split leaves the strands in front of the torso: keep each part whole
-        parts[k] = ndi.binary_fill_holes(parts[k])
     parts['torso'] &= ~parts['head']   # hair over the shoulders stays the head's
+    # small bits apart from the parts (a hair tip, a strand end): to the part they are nearest, if within 2 % of the
+    # picture's height; farther ones (specks) are left out
+    if small:
+        dist, near = {}, None
+        for k, m in parts.items():
+            dist[k] = ndi.distance_transform_edt(~m)
+        lim = mx.shape[0] * 0.02
+        kept, lost = 0, 0
+        for i in small:
+            b = (lab == i + 1) & drawn
+            d = {k: dist[k][b].min() for k in parts}
+            k = min(d, key=d.get)
+            if d[k] <= lim:
+                parts[k] |= b
+                kept += int(b.sum())
+            else:
+                lost += int(b.sum())
+        print('small bits: %d pixels joined to the nearest part, %d pixels left out (specks)' % (kept, lost))
+    return {k: (m, lum, rgb) for k, m in parts.items()}
 
-    every = np.zeros_like(drawn)
-    for m in parts.values():
+
+# ---- way 2: layers -----------------------------------------------------------------------------------------------
+def layer_part(im):
+    """one layer (RGBA on its canvas) -> mask, lum, rgb"""
+    a = np.asarray(im.convert('RGBA')).astype(np.float32)
+    rgb, al = a[..., :3], a[..., 3] / 255
+    mx = rgb.max(axis=2) * al
+    if (al < 0.5).mean() > 0.02:       # see-through around the part
+        m = al > 0.5
+    else:                               # drawn on black
+        m = ndi.binary_opening(mx > BLACK, iterations=1)
+    m = ndi.binary_fill_holes(ndi.binary_closing(m, iterations=3)) | m
+    return m, mx / 255, rgb
+
+
+def from_layers(path):
+    found = {}
+    if os.path.isdir(path):
+        for f in sorted(os.listdir(path)):
+            p = part_of(f)
+            if p and f.lower().endswith(('.png', '.webp', '.tga', '.jpg', '.jpeg')):
+                found[p] = Image.open(os.path.join(path, f))
+    elif path.lower().endswith('.ora'):
+        z = zipfile.ZipFile(path)
+        st = ET.fromstring(z.read('stack.xml'))
+        img = st if st.tag == 'image' else st.find('image')
+        cw, ch = int(img.get('w')), int(img.get('h'))
+        for ly in st.iter('layer'):
+            p = part_of(ly.get('name', ''))
+            if not p or ly.get('visibility', 'visible') == 'hidden':
+                continue
+            canvas = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+            piece = Image.open(io.BytesIO(z.read(ly.get('src')))).convert('RGBA')
+            canvas.alpha_composite(piece, (int(float(ly.get('x', 0))), int(float(ly.get('y', 0)))))
+            found[p] = canvas
+    elif path.lower().endswith('.psd'):
+        try:
+            from psd_tools import PSDImage
+        except ImportError:
+            sys.exit('.psd needs the psd-tools package (pip install psd-tools) - or save the file as .ora')
+        psd = PSDImage.open(path)
+        for ly in psd.descendants():
+            p = part_of(ly.name)
+            if p and not ly.is_group():
+                canvas = Image.new('RGBA', psd.size, (0, 0, 0, 0))
+                canvas.alpha_composite(ly.composite().convert('RGBA'), (ly.left, ly.top))
+                found[p] = canvas
+    elif path.lower().endswith('.kra'):
+        sys.exit('.kra keeps its layers in Krita\'s own format: in Krita use File > Save As > OpenRaster (.ora)')
+    missing = [p for p in PARTS if p not in found]
+    if missing:
+        sys.exit('no layer for %s (names: head, torso, larm, rarm, lleg, rleg - see the top of this file)' % ', '.join(missing))
+    sizes = {im.size for im in found.values()}
+    if len(sizes) > 1:
+        sys.exit('the layers are not all the same size: %s' % sizes)
+    return {p: layer_part(found[p]) for p in PARTS}
+
+
+# ---- out ---------------------------------------------------------------------------------------------------------
+def write_ora(parts, path):
+    """the parts as layers (the drawing's own pixels, see-through around each part), head on top"""
+    hh, ww = next(iter(parts.values()))[0].shape
+    with zipfile.ZipFile(path, 'w') as z:
+        z.writestr('mimetype', 'image/openraster', compress_type=zipfile.ZIP_STORED)
+        stack = ['<?xml version="1.0" encoding="UTF-8"?>', '<image w="%d" h="%d" version="0.0.3"><stack>' % (ww, hh)]
+        for p in ['head', 'larm', 'rarm', 'torso', 'lleg', 'rleg']:
+            m, lum, rgb = parts[p]
+            im = Image.fromarray(np.dstack([rgb, m * 255]).astype(np.uint8), 'RGBA')
+            buf = io.BytesIO()
+            im.save(buf, 'PNG')
+            z.writestr('data/%s.png' % p, buf.getvalue())
+            stack.append('<layer name="%s" src="data/%s.png" x="0" y="0" opacity="1.0" visibility="visible"/>' % (p, p))
+        flat = Image.new('RGB', (ww, hh))
+        for p in PARTS:
+            m, lum, rgb = parts[p]
+            flat.paste(Image.fromarray(rgb.astype(np.uint8)), (0, 0), Image.fromarray((m * 255).astype(np.uint8)))
+        buf = io.BytesIO()
+        flat.save(buf, 'PNG')
+        z.writestr('mergedimage.png', buf.getvalue())
+        flat.thumbnail((256, 256))
+        buf = io.BytesIO()
+        flat.save(buf, 'PNG')
+        z.writestr('Thumbnails/thumbnail.png', buf.getvalue())
+        z.writestr('stack.xml', '\n'.join(stack + ['</stack></image>']))
+    print('layers:', path)
+
+
+def build(parts, out, preview=None):
+    os.makedirs(out, exist_ok=True)
+    every = np.zeros_like(parts['head'][0])
+    for m, _, _ in parts.values():
         every |= m
     ys, xs = np.nonzero(every)
     y0, y1 = ys.min() - 24, ys.max() + 24
@@ -89,10 +216,10 @@ def main():
     w = h // 2
     cx = (xs.min() + xs.max()) // 2
     x0 = cx - w // 2
-    pad = max(0, -x0, -y0, x0 + w - lum.shape[1], y1 - lum.shape[0])
+    shape = every.shape
+    pad = max(0, -x0, -y0, x0 + w - shape[1], y1 - shape[0])
     if pad:
-        lum = np.pad(lum, pad)
-        parts = {k: np.pad(m, pad) for k, m in parts.items()}
+        parts = {k: (np.pad(m, pad), np.pad(l, pad), None) for k, (m, l, _) in parts.items()}
         x0 += pad; y0 += pad; y1 += pad
 
     def crop(a):
@@ -103,21 +230,23 @@ def main():
         write_dds(os.path.join(out, name), im)
         return im
 
-    ink = np.clip((lum - 0.10) / 0.50, 0, 1)        # the detail lines (light grey .. white)
     ims, boxes = {}, {}
-    ring = np.zeros(lum.shape, np.float32)
+    ring = None
     k = max(2, h // 700)                              # outline width in source pixels (~1.5 px on the canvas)
-    for name, m in parts.items():
+    for name in PARTS:
+        m, lum, _ = parts[name]
+        ink = np.clip((lum - 0.10) / 0.50, 0, 1)      # the detail lines (light grey .. white)
         mf = ndi.gaussian_filter(m.astype(np.float32), 1.0)
         ims[name] = save(mf * (0.40 + 0.60 * ink), 'limb_%s.dds' % name)
         edge = m & ~ndi.binary_erosion(m, iterations=k * 2)
-        ring = np.maximum(ring, ndi.gaussian_filter(edge.astype(np.float32), 1.0) * 1.4)
+        e = ndi.gaussian_filter(edge.astype(np.float32), 1.0) * 1.4
+        ring = e if ring is None else np.maximum(ring, e)
         yy, _ = np.nonzero(crop(m))
         boxes[name] = (yy.min() / h, yy.max() / h)
         print('%s: FillBox=%.3f,%.3f' % (name, boxes[name][0], boxes[name][1]))
     line = save(np.clip(ring, 0, 1), 'limb_line.dds')
 
-    if len(sys.argv) > 3:
+    if preview:
         cond = {'head': 1.0, 'torso': 0.75, 'larm': 0.5, 'rarm': 0.25, 'lleg': 0.0, 'rleg': 0.9}
         base, amber, danger = np.array([255, 182, 66]), np.array([205, 160, 30]), np.array([225, 60, 55])
 
@@ -136,8 +265,50 @@ def main():
             plate = plate * (1 - a[..., None]) + blend(v) * a[..., None]
         a = np.asarray(line.resize((W * S, H * S), Image.LANCZOS), np.float32)[..., None] / 255 * 0.75
         plate = plate * (1 - a) + base * a
-        Image.fromarray(plate.astype(np.uint8)).save(sys.argv[3])
-        print('preview:', sys.argv[3], 'conditions', cond)
+        Image.fromarray(plate.astype(np.uint8)).save(preview)
+        print('preview:', preview, 'conditions', cond)
+    return boxes
+
+
+def write_figure_ini(path, name, boxes):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', newline='\r\n') as f:
+        f.write('; B.O.N.E.R. figure: its pictures are limb_<part>.dds (and limb_line.dds) in the folder of the same name in\n'
+                '; textures\\FORESKIN\\Addons\\BONER\\figure (256 x 512 is fine).\n'
+                '; FillBox = top,bottom of each part\'s drawing as parts of the picture\'s height (where the fill rises).\n'
+                '[Figure]\nName=%s\n\n[FillBox]\n' % name)
+        for p in PARTS:
+            f.write('%s=%.3f,%.3f\n' % (p, boxes[p][0], boxes[p][1]))
+    print('figure.ini:', path)
+
+
+def main():
+    args = sys.argv[1:]
+
+    def opt(flag):
+        if flag in args:
+            i = args.index(flag)
+            v = args[i + 1]
+            del args[i:i + 2]
+            return v
+        return None
+
+    preview, ora, name = opt('--preview'), opt('--ora'), opt('--install')
+    if len(args) < 1 or (not name and len(args) < 2):
+        sys.exit(__doc__)
+    src = args[0]
+    layered = os.path.isdir(src) or src.lower().endswith(('.ora', '.psd', '.kra'))
+    parts = from_layers(src) if layered else from_picture(src)
+    if ora:
+        write_ora(parts, ora)
+    if name:
+        out = os.path.join(ROOT, 'boner', 'textures', 'FORESKIN', 'Addons', 'BONER', 'figure', name)
+    else:
+        out = args[1]
+    boxes = build(parts, out, preview)
+    if name:
+        write_figure_ini(os.path.join(ROOT, 'boner', 'config', 'FORESKIN', 'Addons', 'BONER', 'figure', name,
+                                      'figure.ini'), name, boxes)
 
 
 if __name__ == '__main__':

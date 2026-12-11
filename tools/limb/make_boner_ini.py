@@ -272,6 +272,8 @@ def main():
     for fig, box in FILLBOX.items():
         d = os.path.join(ROOT, 'boner', 'config', 'FORESKIN', 'Addons', 'BONER', 'figure', fig)
         os.makedirs(d, exist_ok=True)
+        if os.path.exists(os.path.join(d, 'figure.ini')):
+            continue          # cut_outline.py --install writes a new figure's own (from the drawing)
         with open(os.path.join(d, 'figure.ini'), 'w', newline='\r\n') as f:
             f.write('; B.O.N.E.R. figure: its pictures are limb_<part>.dds (and limb_line.dds) in the folder of the same name in\n'
                     '; textures\\FORESKIN\\Addons\\BONER\\figure (256 x 512 is fine).\n'
