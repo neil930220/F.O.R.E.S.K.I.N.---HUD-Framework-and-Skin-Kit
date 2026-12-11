@@ -5,6 +5,7 @@ String_Var sHSFQ
 String_Var sHSFNL
 String_Var sHSFKn
 String_Var sHSFRg
+String_Var sHSFRl
 String_Var sHSFNm
 String_Var sHSFX
 String_Var sHSFP1
@@ -34,16 +35,19 @@ Begin Function { iHSFKind, sHSFPre, sHSFDir }
 	If iHSFKind == 1
 		Let sHSFKn := "Hold"
 		Let sHSFRg := "_h"
+		Let sHSFRl := "HSFRegH"
 		Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fHGC" + sHSFNL + "Float fHGD" + sHSFNL + "Float fHGE" + sHSFNL + "Float fHGT" + sHSFNL + "Float fHGP" + sHSFNL
 		Let sHSFHead += "Float fHGNow" + sHSFNL + "Let fHGNow := GetTimePlayed 0" + sHSFNL
 	ElseIf iHSFKind == 2
 		Let sHSFKn := "Fade"
 		Let sHSFRg := "_d"
+		Let sHSFRl := "HSFRegD"
 		Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fHGF" + sHSFNL + "Float fHGZ" + sHSFNL + "Float fHGT" + sHSFNL + "Float fHGW" + sHSFNL + "Float fHGDt" + sHSFNL
 		Let sHSFHead += "Let fHGDt := GetUIFloat " + sHSFR + "_dd" + sHSFQ + sHSFNL
 	Else
 		Let sHSFKn := "Change"
 		Let sHSFRg := "_g"
+		Let sHSFRl := "HSFRegG"
 		Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fHGG" + sHSFNL + "Float fHGR" + sHSFNL + "Float fHGV" + sHSFNL + "Float fHGP" + sHSFNL + "Float fHGT" + sHSFNL
 		Let sHSFHead += "Float fHGNow" + sHSFNL + "Let fHGNow := GetTimePlayed 0" + sHSFNL
 	EndIf
@@ -61,7 +65,7 @@ Begin Function { iHSFKind, sHSFPre, sHSFDir }
 			Let sHSFF := sHSFDir + "zGen" + sHSFKn + $iHSFChunks + ".gek"
 			WriteStringToFile (sHSFF) 0 "%z" sHSFHead
 		EndIf
-		Let sHSFNm := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFRg + $iHSFK)
+		Let sHSFNm := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/" + sHSFRl + "/" + sHSFRg + $iHSFK)
 		Let sHSFBlk := ""
 		If Eval (Sv_Length sHSFNm) > 1
 			Let sHSFNm := sHSFNm[1:-1]
@@ -167,6 +171,6 @@ Begin Function { iHSFKind, sHSFPre, sHSFDir }
 		SetFunctionValue 0
 	EndIf
 	Sv_Destruct sHSFQ, sHSFNL, sHSFKn, sHSFRg, sHSFNm, sHSFX, sHSFP1, sHSFBlk, sHSFF
-	Sv_Destruct sHSFHead, sHSFR, sHSFPar
+	Sv_Destruct sHSFHead, sHSFR, sHSFPar, sHSFRl
 
 End

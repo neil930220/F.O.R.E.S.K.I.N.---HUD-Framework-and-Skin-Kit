@@ -37,7 +37,7 @@ Begin Function {}
 		EndIf
 	EndIf
 	While iHSFI < fHSFN
-		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFI)
+		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegD/_d" + $iHSFI)
 		Let iHSFLen := Sv_Length sHSFName
 		If iHSFLen > 1
 			Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]

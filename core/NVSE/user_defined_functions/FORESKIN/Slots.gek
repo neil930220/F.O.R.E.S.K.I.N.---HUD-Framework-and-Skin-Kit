@@ -1,0 +1,74 @@
+Int iHSFCap
+Int iHSFPart
+Int iHSFI
+Int iHSFBytes
+String_Var sHSFXml
+String_Var sHSFRk
+String_Var sHSFRt
+
+; HSF Slots (Loader.gek, first build of a game session): the pre-made widget slots. A HUD trait must exist before
+; SetUIString can write it, so every list is declared here at its full size.
+; iHSFCap below is THE widget cap of the scripts: Loader.gek, Frame.gek and Addon.gek read it from HSFReg/_cap.
+; Keep it in step with Channels.xml (_HSF+Fade0 .. cap-1) and kMaxWidgets in the editor DLL (editor/src/main.cpp).
+; Tiles: HSFReg (counters _hn _dn _gn, the cap, Gen / Bench traits), HSFRegH _h* (HideDelay, HoldTick), HSFRegD _d*
+; (fades, FadeTick), HSFRegG _g* (ShowOn Changes, ChangeTick), HSFEd _w* (the editor's list = fade channel index).
+; Each list is its own InjectUIComponent: xNVSE copies a "%z" argument into a 16 KB stack buffer without a length check
+; (GameAPI.cpp ExtractFormattedString, char fmtBuffer[0x4000]). One 24 KB string (_h _d _g of 512 slots in HSFReg)
+; hung the game at "loading skin" (2026-12-11); a 19 KB bar string did the same in 0.x. At 512 each list is ~8 KB.
+; A list that would pass 15000 bytes is not injected (logged) - lower the cap or split that list.
+Begin Function {}
+
+	Let iHSFCap := 512
+
+	sHSFXml = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_cap>%g</_cap><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>" iHSFCap
+	; Debug Bench=1 (Bench.gek): on, step, start time, frames counted, average frame ms, sum per frame, empty call ms
+	; generated tick scripts (Gen.gek): compile prefix _gp, in use _gt / _gh / _gf / _gc (text, hold, fade, change), where the
+	; generic scripts start (_hs, _ds, _gs) or skip the texts (_ts), the frame time for faders (_dd)
+	sHSFXml += Sv_Construct "<_gp>.</_gp><_gt>0</_gt><_gh>0</_gh><_gf>0</_gf><_gc>0</_gc><_hs>0</_hs><_ds>0</_ds><_gs>0</_gs><_ts>0</_ts><_dd>16</_dd>"
+	sHSFXml += Sv_Construct "<_bon>0</_bon><_bs>0</_bs><_bt>0</_bt><_bf>0</_bf><_bfa>0</_bfa><_bsum>0</_bsum><_bnop>0</_bnop>"
+	sHSFXml += Sv_Construct "<_mk>.</_mk><_mu>0</_mu><_mq>0</_mq><_qo>0</_qo><_ql>0</_ql><_f0>.</_f0><_f1>.</_f1><_f2>.</_f2><_f3>.</_f3><_f4>.</_f4><_f5>.</_f5><_f6>.</_f6><_f7>.</_f7></rect>"
+	Let iHSFBytes := Sv_Length sHSFXml
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "slots: cap %g widgets - HSFReg %g bytes" iHSFCap iHSFBytes
+
+	; 0 HSFRegH _h, 1 HSFRegD _d, 2 HSFRegG _g, 3 HSFEd _w (with the editor's own traits)
+	Let iHSFPart := 0
+	While iHSFPart < 4
+		If iHSFPart == 0
+			Let sHSFRk := "HSFRegH"
+			Let sHSFRt := "_h"
+		ElseIf iHSFPart == 1
+			Let sHSFRk := "HSFRegD"
+			Let sHSFRt := "_d"
+		ElseIf iHSFPart == 2
+			Let sHSFRk := "HSFRegG"
+			Let sHSFRt := "_g"
+		Else
+			Let sHSFRk := "HSFEd"
+			Let sHSFRt := "_w"
+		EndIf
+		sHSFXml = Sv_Construct "<rect name=%q%z%q><visible>0</visible>" sHSFRk
+		If iHSFPart == 3
+			sHSFXml += Sv_Construct "<_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
+			sHSFXml += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
+			; addons (Addons.gek): _al the addons that were loaded, in order ("|,A,B") - the editor reads it
+			sHSFXml += Sv_Construct "<_al>.</_al>"
+		EndIf
+		Let iHSFI := 0
+		While iHSFI < iHSFCap
+			sHSFXml += Sv_Construct "<%z%g>.</%z%g>" sHSFRt iHSFI sHSFRt iHSFI
+			Let iHSFI += 1
+		Loop
+		sHSFXml += Sv_Construct "</rect>"
+		Let iHSFBytes := Sv_Length sHSFXml
+		If iHSFBytes < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "slots: %z %g x %z, %g bytes in one inject" sHSFRk iHSFCap sHSFRt iHSFBytes
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "slots: %z is %g bytes, too long for one inject (xNVSE 16 KB buffer) - NOT built, lower the cap in Slots.gek" sHSFRk iHSFBytes
+		EndIf
+		Let iHSFPart += 1
+	Loop
+	Sv_Destruct sHSFXml, sHSFRk, sHSFRt
+
+End

@@ -2922,3 +2922,21 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   (compare the 15000-char limits in NOTES 417 / 2811). Not proven.
 - For a new try (own chat, owner 13:28 "for the widget limit and performance, open another chat"): keep every injected
   string under ~12 KB - e.g. inject HSFReg's traits in parts, or _h / _d / _g in three rects - and test one start.
+
+# 2026-12-11 widget slots 512 again, each slot list in its own inject (chat/widget-limit, NOT RUN)
+- Cause of the 7acafac hang, from the xNVSE source (GameAPI.cpp, master): ExtractFormattedString copies every "%z"
+  argument into `char fmtBuffer[0x4000]` on the stack with StrCopy - no length check (kMaxMessageLength = 0x4000 in
+  GameAPI.h). InjectUIComponent "%z" sHSFType at 512 slots = 24,408 bytes -> stack overflow -> hang (no crash log).
+  At 256 it was 12,120 bytes and worked; the 0.x Bar hang was a 19 KB string through the same path. The source is
+  current master, not checked against the exact build the game runs (nvse.log: 6.4.0.9). JIP's side not read.
+- New Slots.gek (called by Loader once per session) builds HSFReg (counters, _cap, Gen / Bench traits, no lists),
+  HSFRegH/_h*, HSFRegD/_d*, HSFRegG/_g*, HSFEd (editor traits + _w*), one InjectUIComponent each, one log line each
+  ("slots: HSFRegD 512 x _d, 8020 bytes in one inject"). A list over 15000 bytes is not injected and logged.
+  Sizes at 512: HSFRegH/D/G 8020 each, HSFEd 8325, HSFReg ~0.8 KB. 768 would be 12.1 / 12.4 KB, 1024 is over 16 KB.
+- THE cap: `Let iHSFCap := 512` in Slots.gek, published as HSFReg/_cap; Loader / Frame / Addon read it. Still separate:
+  Channels.xml _HSF+Fade0..511 (static) and kMaxWidgets in editor/src/main.cpp.
+- Paths moved: HSFReg/_h -> HSFRegH/_h, _d -> HSFRegD/_d, _g -> HSFRegG/_g (Frame, Hold/Fade/ChangeTick, GenReg, DLL
+  live-add). Counters _hn _dn _gn _hs _ds _gs stay on HSFReg. Loader.gek shrank (20991 -> lint OK); putting the split
+  into Loader itself took it to 22252 bytes, over gek_lint's 21000 hang limit - hence Slots.gek.
+- Real use 2026-12-11 (EFT + BONER + CONDOM + SACK): 246 widgets, but only 38 faders, 7 hide delays, 76 ShowOn Changes.
+  What limits is HSFEd/_w (every built widget, and its index is the fade channel), not the _h / _d / _g lists.
