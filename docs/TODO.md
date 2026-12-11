@@ -769,3 +769,12 @@ too-old MessageEx, OnOpen / OnClose containers.
 - TESTED OK 2026-12-10 (user: no lag): flip-book warm-up (DxPosture / Icon / Channels.xml) for the S.H.A.F.T. lag on the first stance changes.
   Check FORESKIN.log "flip-book warm-up done" and "posture ->" lines; if alpha ~0 tiles turn out not to load, try a
   larger SysWarmA or one frame at a time.
+
+## B.O.N.E.R. figures as folders (2026-12-11, chat/limb) - untested in game
+- Figure= is a folder option (textures/FORESKIN/Addons/BONER/figure/<Name>/ + figure.ini); core [Opt.Name] /
+  [Ini:file:Section:Key|default] in key values (IniSub.gek via IniGet.gek); editor lists the folders.
+- Untested: whether JIP GetINIString / GetINISectionNames read "../textures/..." (relative to Data\Config) through
+  MO2. If not: the log says "cannot read figure.ini", the picked figure is kept, FillBox falls back to EFT's.
+- Idea, not done: effect icon packs the same way (DxEffects would need an Effects folder option in core; today it reads
+  textures\FORESKIN\Effects\<icon>.dds directly).
+- VaultBoy / Anatomy placeholder figures have no figure.ini: no longer offered.

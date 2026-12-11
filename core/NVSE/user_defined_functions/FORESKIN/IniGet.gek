@@ -3,6 +3,7 @@ String_Var sHSFKey
 String_Var sHSFSec
 String_Var sHSFFile
 String_Var sHSFOut
+Ref rHSFSubFn
 
 ; One key of a widget's section, for the widget scripts (Frame, VisXml, Text, Icon, Layout, Pips): from the section
 ; the script read once with JIP GetINISection - one file read per widget instead of one per key; each GetINIString
@@ -25,6 +26,13 @@ Begin Function { aHSFMap, sHSFKey, sHSFSec, sHSFFile }
 		Let sHSFOut := aHSFMap[sHSFKey]
 	Else
 		Let sHSFOut := Sv_Construct "%g" (aHSFMap[sHSFKey])
+	EndIf
+	; [Opt.Name] / [Ini:file:Section:Key|default] in the value (1.5.0, IniSub.gek)
+	If Eval (Sv_Find "[Opt." sHSFOut) >= 0 || (Sv_Find "[Ini:" sHSFOut) >= 0
+		rHSFSubFn = CompileScript "FORESKIN\IniSub.gek"
+		If Eval IsFormValid rHSFSubFn
+			Let sHSFOut := Call rHSFSubFn sHSFOut
+		EndIf
 	EndIf
 	SetFunctionValue sHSFOut
 	Sv_Destruct sHSFOut

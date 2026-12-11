@@ -596,6 +596,17 @@ Use them:
                               "A if COND else B" too:  Plate=@Opt.Accent if Opt.Plates else 20,22,24,0
                               and in [Palette] (Accent=@Opt.Accent, then @Accent everywhere) - changes show at once.
                               Not in a gradient (A > B by VALUE). The editor's colour picker lists the colour options.
+  as text in any key          [Opt.Name] - the option's value as written (1.5.0), read when the widget is built:
+                              Texture=figure/[Opt.Figure]/limb_head.dds   - shown after a game restart
+Folder options (1.5.0): kind folder, spec = a folder under Data and the file each choice must have:
+  Option2=Figure | Figure | folder | textures/FORESKIN/Addons/BONER/figure, figure.ini | EFT
+  The choices are that folder's subfolders that have the file (names without spaces) - a player drops in a new
+  folder and it is on the list, no ini to edit. A value whose folder is gone falls back to the default.
+  Opt.Name is 0 for a folder option; use [Opt.Name].
+A key of another ini, read when the widget is built (1.5.0):
+  [Ini:file:Section:Key|default]   file as GetINIString takes it (under Data\Config, without .ini; ../textures/...
+                                   reaches a picture folder), [Opt.Name] may be in it. Not there: default.
+  FillBox=[Ini:../textures/FORESKIN/Addons/BONER/figure/[Opt.Figure]/figure:FillBox:head|0,1]
 
 
 16. OVERLAY MODE AND THE "NONE" SKIN

@@ -1547,9 +1547,11 @@ static int JustifyOf(const std::string &align)
 }
 
 // Tex.gek: a path inside the skin folder (or lib: for FORESKIN\lib, game: for the game's own textures), .dds added when missing.
+static std::string ExpandOpts(const std::string &s);
+
 static std::string TexPath(const std::string &spec, int file = 0)
 {
-	std::string s = TrimStr(spec), base = "FORESKIN\\Skins\\" + g_skinName;
+	std::string s = ExpandOpts(TrimStr(spec)), base = "FORESKIN\\Skins\\" + g_skinName;
 	if (file > 0 && file <= (int)g_addonNames.size()) base = "FORESKIN\\Addons\\" + g_addonNames[file - 1];
 	if (Lower(s).compare(0, 4, "lib:") == 0)
 	{
@@ -5032,8 +5034,39 @@ static std::string OptUserPath(int file)
 	return g_root + "Data\\Config\\FORESKIN\\User\\" + n + ".ini";
 }
 
+// (1.5.0) kind folder: spec = a folder under Data, the file each choice has ("textures/X/Figures, figure.ini"): the
+// subfolders that have it, by name (read again every 2 s, so a folder dropped in while the game runs shows up)
+static std::vector<std::string> OptFolders(const SkinOption &o)
+{
+	static std::map<std::string, std::pair<DWORD, std::vector<std::string>>> cache;
+	auto &c = cache[o.spec];
+	DWORD now = GetTickCount();
+	if (c.first && now - c.first < 2000) return c.second;
+	c.first = now ? now : 1;
+	c.second.clear();
+	size_t comma = o.spec.find(',');
+	std::string dir = TrimStr(o.spec.substr(0, comma)), file = comma == std::string::npos ? "" : TrimStr(o.spec.substr(comma + 1));
+	for (auto &ch : dir)
+		if (ch == '/') ch = '\\';
+	std::string base = g_root + "Data\\" + dir + "\\";
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA((base + "*").c_str(), &fd);
+	if (h == INVALID_HANDLE_VALUE) return c.second;
+	do
+	{
+		std::string n = fd.cFileName;
+		if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || n == "." || n == ".." || n.find(' ') != std::string::npos) continue;
+		if (!file.empty() && GetFileAttributesA((base + n + "\\" + file).c_str()) == INVALID_FILE_ATTRIBUTES) continue;
+		c.second.push_back(n);
+	} while (FindNextFileA(h, &fd));
+	FindClose(h);
+	std::sort(c.second.begin(), c.second.end(), [](const std::string &a, const std::string &b) { return Lower(a) < Lower(b); });
+	return c.second;
+}
+
 static std::vector<std::string> OptChoices(const SkinOption &o)
 {
+	if (o.kind == "folder") return OptFolders(o);
 	std::vector<std::string> out;
 	std::string cur;
 	for (size_t i = 0; i <= o.spec.size(); i++)
@@ -5069,7 +5102,7 @@ static std::string OptValue(const SkinOption &o)
 	auto it = g_optUser.find(std::to_string(o.file) + "|" + Lower(o.name));
 	std::string v = it == g_optUser.end() ? std::string() : it->second;
 	if (v.empty()) v = o.def;
-	if (o.kind == "choice")
+	if (o.kind == "choice" || o.kind == "folder")
 	{
 		auto ch = OptChoices(o);
 		bool in = false;
@@ -5092,9 +5125,28 @@ static double OptNumber(const SkinOption &o, const std::string &v)
 	return atof(v.c_str());
 }
 
+// [Opt.Name] in a key's value: the option's text (IniSub.gek does the same in game; [Ini:...] is left to the game)
+static std::string ExpandOpts(const std::string &s)
+{
+	if (s.find("[Opt.") == std::string::npos) return s;
+	std::string out = s;
+	auto opts = ReadOptions();
+	for (int guard = 0; guard < 16; guard++)
+	{
+		size_t at = out.find("[Opt."), end = at == std::string::npos ? at : out.find(']', at);
+		if (end == std::string::npos) break;
+		std::string name = out.substr(at + 5, end - at - 5), val;
+		for (auto &o : opts)
+			if (IniEquals(o.name, name)) val = OptValue(o);
+		out = out.substr(0, at) + val + out.substr(end + 1);
+	}
+	return out;
+}
+
 // an IfSetting somewhere tests it: widgets are built by it, so a change shows after a restart
 static bool OptBuildsWidgets(const SkinOption &o)
 {
+	if (o.kind == "folder") return true;
 	std::string needle = Lower("Options:" + o.name);
 	for (auto &l : g_skin.lines)
 		if (l.kind == IniLine::kKey && IniEquals(l.key, "IfSetting") && Lower(l.value).find(needle) != std::string::npos) return true;
@@ -5227,7 +5279,7 @@ static void DrawOptions()
 			bool on = atof(v.c_str()) != 0;
 			if (ImGui::Checkbox("##opt", &on)) SetOption(o, on ? "1" : "0");
 		}
-		else if (o.kind == "choice")
+		else if (o.kind == "choice" || o.kind == "folder")
 		{
 			auto ch = OptChoices(o);
 			ImGui::SetNextItemWidth(220.0f * g_scale);

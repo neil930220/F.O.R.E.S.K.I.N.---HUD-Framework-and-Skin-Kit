@@ -1,0 +1,89 @@
+String_Var sHSFIn
+String_Var sHSFOut
+String_Var sHSFA
+String_Var sHSFB
+String_Var sHSFT
+String_Var sHSFTail
+Array_Var aHSFP
+Array_Var aHSFQ
+Int iHSFAt
+Int iHSFEnd
+Int iHSFN
+Int iHSFI
+Int iHSFG
+Int iHSFKind
+
+; (1.5.0, B.O.N.E.R. 2026-12-11) Words in a key's value, filled in when a widget is built (IniGet.gek calls this when the
+; value has one):
+;   [Opt.Name]                        the text of option Name (Options.gek) - a folder option's folder name, a choice ...
+;   [Ini:file:Section:Key|default]    a key of another ini (file as GetINIString takes it: under Data\Config, without
+;                                     .ini - ../textures/... reaches a picture folder), or default when it is not there
+; [Opt.] first, so an [Ini:] path may hold one: [Ini:../textures/X/[Opt.Fig]/figure:FillBox:head|0,1]
+Begin Function { sHSFIn }
+
+	Let sHSFOut := sHSFIn
+	Let iHSFG := 0
+	While iHSFG < 16
+		Let iHSFG += 1
+		Let iHSFKind := 1
+		Let iHSFAt := Sv_Find "[Opt." sHSFOut
+		If iHSFAt < 0
+			Let iHSFKind := 2
+			Let iHSFAt := Sv_Find "[Ini:" sHSFOut
+		EndIf
+		If iHSFAt < 0
+			Break
+		EndIf
+		Let sHSFA := sHSFOut[iHSFAt:-1]
+		Let iHSFEnd := Sv_Find "]" sHSFA
+		If iHSFEnd < 6
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "  [%z] has no closing bracket - left as it is" sHSFOut
+			Break
+		EndIf
+		Let sHSFT := sHSFA[5:(iHSFEnd - 1)]
+		Let sHSFB := ""
+		If iHSFKind == 1
+			Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+			If iHSFN > 0
+				Let iHSFI := 0
+				While iHSFI < iHSFN
+					If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFI)) == ("|" + sHSFT)
+						Let sHSFB := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_s" + $iHSFI)
+						Let sHSFB := sHSFB[1:-1]
+						Break
+					EndIf
+					Let iHSFI += 1
+				Loop
+			EndIf
+			If Eval (Sv_Length sHSFB) < 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "  [Opt.%z] is not an option (or it is empty) - left out" sHSFT
+			EndIf
+		Else
+			Let aHSFP := Sv_Split (sHSFT) "|"
+			Let aHSFQ := Sv_Split (aHSFP[0]) ":"
+			If Eval (Ar_Size aHSFQ) == 3
+				Let sHSFB := GetINIString (aHSFQ[1] + ":" + aHSFQ[2]) (aHSFQ[0])
+			EndIf
+			If Eval (Sv_Length sHSFB) < 1
+				If Eval (Ar_Size aHSFP) > 1
+					Let sHSFB := aHSFP[1]
+				EndIf
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "  [Ini:%z] not found - the default [%z]" sHSFT sHSFB
+			EndIf
+		EndIf
+		Let sHSFA := ""
+		If iHSFAt > 0
+			Let sHSFA := sHSFOut[0:(iHSFAt - 1)]
+		EndIf
+		Let sHSFTail := ""
+		Let iHSFN := Sv_Length sHSFOut
+		Let iHSFI := iHSFAt + iHSFEnd + 1
+		If iHSFI < iHSFN
+			Let sHSFTail := sHSFOut[iHSFI:-1]
+		EndIf
+		Let sHSFOut := sHSFA + sHSFB + sHSFTail
+	Loop
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFOut, sHSFA, sHSFB, sHSFT, sHSFTail
+
+End

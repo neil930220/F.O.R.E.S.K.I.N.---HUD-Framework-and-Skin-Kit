@@ -21,7 +21,7 @@ Int iHSFI2
 
 ; Skin options (1.4.0, user 2026-12-10 "like MCM, in skin.ini or an addon"): [Options] of sHSFFile declares them,
 ;   Option1=Name | Label | kind | spec | default      kind: toggle (0 / 1), choice (spec = A,B,C), slider (spec = min,max,step),
-;   color (spec empty, default r,g,b or r,g,b,a 0-255)
+;   color (spec empty, default r,g,b or r,g,b,a 0-255), folder (spec = a folder under Data, the file each choice has)
 ; The player's values are in sHSFUser ([Options] Name=value, Data\Config\FORESKIN\User\<skin>.ini - the editor's
 ; Options page writes it, an update of the skin never overwrites it); a missing one is the default.
 ; Each option takes the next slot of HSF_Skin/HSFOpt (_n; _w<i> = "|Name", _s<i> = its value as text) and its number
@@ -152,6 +152,29 @@ Begin Function { sHSFFile, sHSFUser }
 						EndIf
 					EndIf
 					Let fHSFV := iHSFHit
+				ElseIf Eval sHSFKind == "folder"
+					; (1.5.0) a folder option: spec = a folder under Data, the file each choice has (Figures, figure.ini) -
+					; the choices are its subfolders that have the file (the editor lists them); the value is the folder's
+					; name, [Opt.Name] in a key puts it in (IniSub.gek). Not there (deleted, renamed): the default.
+					Let aHSFC := Sv_Split (sHSFSpec) ", "
+					If Eval (Ar_Size aHSFC) >= 2
+						Let sHSFSpec := aHSFC[0]
+						Let sHSFT := aHSFC[1]
+						If Eval (Sv_Find ".ini" sHSFT) > 0
+							Let iHSFHit := (Sv_Find ".ini" sHSFT) - 1
+							Let sHSFT := sHSFT[0:iHSFHit]
+						EndIf
+						Let aHSFW := GetINISectionNames ("../" + sHSFSpec + "/" + sHSFVal + "/" + sHSFT)
+						If Eval (Ar_Size aHSFW) < 1
+							Let aHSFW := GetINISectionNames ("../" + sHSFSpec + "/" + sHSFDef + "/" + sHSFT)
+							If Eval (Ar_Size aHSFW) > 0
+								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Options] %z = %z: that folder (or its %z.ini) is not there - the default %z" sHSFName sHSFVal sHSFT sHSFDef
+								Let sHSFVal := sHSFDef
+							Else
+								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Options] %z: cannot read %z.ini in %z (not even the default %z) - %z kept" sHSFName sHSFT sHSFSpec sHSFDef sHSFVal
+							EndIf
+						EndIf
+					EndIf
 				ElseIf Eval sHSFKind == "color"
 					Let aHSFC := Sv_Split (sHSFVal) ","
 					If Eval (Ar_Size aHSFC) < 3

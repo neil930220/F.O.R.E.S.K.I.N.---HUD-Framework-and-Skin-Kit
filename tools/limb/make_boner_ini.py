@@ -3,7 +3,8 @@
 A scaffold, run once: after that the in-game editor saves drags and key changes into addon.ini itself, so running
 this again would throw them away (it refuses when the file exists, unless --force).
 
-Why generated: the figure comes in three skins (Figure=EFT / VaultBoy / Anatomy) and two colour modes (ColorMode=Hud /
+Why generated: the figure (a folder option since 2026-12-11: one widget set, the folder name and its figure.ini
+filled in by core) comes in two colour modes (ColorMode=Hud /
 Custom). A blend colour (A > B > C by VALUE) takes only fixed colours - no option colour - so each coloured widget is
 written once per mode and IfSetting= builds only the one the player picked (a restart after changing those two). The
 other options (Show, HurtStyle, Shake, HitFlash ...) are read live in the formulas.
@@ -14,14 +15,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'boner', 'config', 'FORESKIN', 'Addons', 'BONER', 'addon.ini')
 
-FIGURES = ['EFT', 'VaultBoy', 'Anatomy']
-# FillBox (top, bottom of the drawing as parts of the picture's height) per figure; the placeholder blocks for now
-# (tools/limb/make_boner_placeholder.py prints them) - set them again when the real pictures are cut
-FILLBOX = {f: {'head': '0.020,0.145', 'torso': '0.160,0.434', 'larm': '0.164,0.516', 'rarm': '0.164,0.516',
-               'lleg': '0.445,0.969', 'rleg': '0.445,0.969'} for f in FIGURES}
-# EFT = the owner's Gemini X-ray figure (tools/limb/figure_eft_gemini.jpg, cut by tools/limb/cut_xray.py 2026-12-10)
-FILLBOX['EFT'] = {'head': '0.014,0.132', 'torso': '0.144,0.475', 'rarm': '0.186,0.538', 'larm': '0.172,0.529',
-                  'rleg': '0.462,0.961', 'lleg': '0.458,0.986'}
+# FillBox (top, bottom of the drawing as parts of the picture's height) per figure: written into each figure folder's
+# figure.ini (main() below); the EFT numbers are also the fallback in addon.ini
+FILLBOX = {
+    # the owner's Gemini X-ray figure (tools/limb/figure_eft_gemini.jpg, cut by tools/limb/cut_xray.py 2026-12-10)
+    'EFT': {'head': '0.014,0.132', 'torso': '0.144,0.475', 'rarm': '0.186,0.538', 'larm': '0.172,0.529',
+            'rleg': '0.462,0.961', 'lleg': '0.458,0.986'},
+    # the owner's Gemini line-art "Operator" girl (tools/limb/figure_operator_gemini.jpg, cut_outline.py 2026-12-11)
+    'Operator': {'head': '0.009,0.172', 'torso': '0.151,0.506', 'rarm': '0.206,0.534', 'larm': '0.207,0.469',
+                 'rleg': '0.519,0.979', 'lleg': '0.510,0.991'},
+}
+NAMES = {'EFT': 'X-ray (grey bones)', 'Operator': 'Operator (line art)'}
 PARTS = [('head', 'Head', 0), ('torso', 'Torso', 1), ('larm', 'LArm', 2), ('rarm', 'RArm', 3), ('lleg', 'LLeg', 4),
          ('rleg', 'RLeg', 5)]
 # colour words that differ per ColorMode
@@ -80,12 +84,13 @@ def header():
         '; The options are on the editor\'s Options page. Figure and Colours build other widgets: restart after changing them.',
         '; Custom colours: BnrBase (the figure and the effect column) and BnrLine (the outline) in [Palette] below.',
         '; Made by tools/limb/make_boner_ini.py (once - the editor keeps it from then on). Widgets per figure / colour mode',
-        '; are written once each (names end in EFT / VaultBoy / Anatomy and H / C); only the picked ones are built.',
+        '; are written once each (names end in H / C); only the picked ones are built. A figure is a folder in',
+        '; textures\\FORESKIN\\Addons\\BONER\\figure with its pictures and a figure.ini ([FillBox] per part).',
         '',
         '[Addon]', 'Name=B.O.N.E.R.', 'Author=ImBald', 'Version=0.2', 'Api=0.9', 'BaseHeight=1440', '',
         '[Options]',
         'Option1=BnrShow | Show the panel | choice | Always,Hurt,Combat | Hurt',
-        'Option2=BnrFigure | Figure | choice | EFT,VaultBoy,Anatomy | EFT',
+        'Option2=BnrFigure | Figure | folder | textures/FORESKIN/Addons/BONER/figure, figure.ini | EFT',
         'Option3=BnrColorMode | Colours | choice | Hud,Custom | Hud',
         'Option4=BnrHurtStyle | Hurt parts | choice | Shift,Dim | Shift',
         'Option5=BnrShake | Shake on hits | toggle | | 1',
@@ -104,7 +109,7 @@ def header():
         'Help.BnrTile=A dark rounded tile with a light frame behind each icon (for white icons, or icons without a frame of their own).',
         'Help.BnrNeedTiles=Four tiles at the top of the column (water, food and sleep in hardcore, rad sickness with rads): red from the first stage, the line under each = what is left of this stage. The game\'s stage effects then leave the column.',
         'Help.BnrShow=Always. Hurt = while a part or HP is below full; Combat = in combat. Any hit shows it for a few seconds.',
-        'Help.BnrFigure=EFT is the X-ray figure (grey bones). VaultBoy and Anatomy are placeholders for now. The figure\'s pictures (textures\\FORESKIN\\Addons\\BONER\\figure\\<name>\\). Restart after a change.',
+        'Help.BnrFigure=A folder in textures\\FORESKIN\\Addons\\BONER\\figure (EFT = the X-ray, Operator = the line-art girl). A new figure: a folder with limb_head/torso/larm/rarm/lleg/rleg/line.dds and figure.ini (see EFT). Restart after a change.',
         'Help.BnrColorMode=Hud follows the game\'s HUD colour; Custom uses BnrBase and BnrLine in addon.ini [Palette]. Restart after a change.',
         'Help.BnrHurtStyle=Shift: a hurt part turns amber, then red. Dim: it keeps its colour and only its fill drops (red when crippled).',
         '',
@@ -123,38 +128,43 @@ def panel():
         'the panel: an empty box that holds everything (hides, fades and shows by Show=); the figure shakes with HitPulse')
 
 
+FIG_DIR = 'textures/FORESKIN/Addons/BONER/figure'
+
+
 def figure():
-    for fig in FIGURES:
-        cond = 'Options:BnrFigure=%s' % fig
-        for i, (part, chan, idx) in enumerate(PARTS):
-            ch = 'Limb' + chan
-            jolt = 'Opt.BnrShake * LimbHit%d * (Flicker - 1.5) * 4' % idx
-            value = '%s + (Opt.BnrHurtStyle == 1) * ((%s >= 0.01) - %s)' % (ch, ch, ch)
-            per_mode('Bnr%s%s' % (chan, fig), [
-                ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'),
-                ('X', '%d + %s + %s' % (FIG_X, SHAKE, jolt)), ('Y', str(FIG_Y)), ('Depth', '4'),
-                ('Size', '%dx%d' % (FIG_W, FIG_H)), ('Texture', 'figure/%s/limb_%s.dds' % (fig, part)),
-                ('Fill', '%s + Blink * (%s < 0.01)' % (ch, ch)), ('FillBox', FILLBOX[fig][part]), ('FillDim', '30'),
-                ('Color', '@Danger > @Amber > {BASE} by ' + value), ('Scale', 'Opt.BnrFigSize')], extra_if=cond,
-                comment=('figure %s: each part fills by its condition, amber then red as it drops (Dim: red only when '
-                         'crippled), blinks when crippled, jolts when hit' % fig) if i == 0 else None)
-        for i, (part, chan, idx) in enumerate(PARTS):
-            jolt = 'Opt.BnrShake * LimbHit%d * (Flicker - 1.5) * 4' % idx
-            sec('BnrFx%s%s' % (chan, fig), [
-                ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'),
-                ('X', '%d + %s + %s' % (FIG_X, SHAKE, jolt)), ('Y', str(FIG_Y)), ('Depth', '5'),
-                ('Size', '%dx%d' % (FIG_W, FIG_H)), ('Texture', 'figure/%s/limb_%s.dds' % (fig, part)),
-                ('Color', '@BnrHeal > 255,255,255,0 > 255,255,255,235 by 0.5 + Opt.BnrHitFlash * LimbHit%d * 0.5 - '
-                          'Opt.BnrHealPulse * LimbHeal%d * 0.5' % (idx, idx)),
-                ('Preview', '0'), ('Scale', 'Opt.BnrFigSize'), ('IfSetting', cond)],
-                ('figure %s, the flash over each part: white when it is hit (LimbHit), green while it heals (LimbHeal), '
-                 'see-through otherwise' % fig) if i == 0 else None)
-        per_mode('BnrLine%s' % fig, [
-            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (FIG_X, SHAKE)),
-            ('Y', str(FIG_Y)), ('Depth', '6'), ('Size', '%dx%d' % (FIG_W, FIG_H)),
-            ('Texture', 'figure/%s/limb_line.dds' % fig), ('Color', '@Danger > {LINE} by min(1, LimbMin * 100)'),
-            ('Scale', 'Opt.BnrFigSize')],
-            extra_if=cond, comment='figure %s, the outline (red when a part is crippled)' % fig)
+    """one set of widgets for every figure: the picked folder's pictures ([Opt.BnrFigure]) and FillBox from its
+    figure.ini ([Ini:...], the EFT numbers when it cannot be read) - core IniSub.gek fills them in when they are built"""
+    ini = '../%s/[Opt.BnrFigure]/figure' % FIG_DIR
+    for i, (part, chan, idx) in enumerate(PARTS):
+        ch = 'Limb' + chan
+        jolt = 'Opt.BnrShake * LimbHit%d * (Flicker - 1.5) * 4' % idx
+        value = '%s + (Opt.BnrHurtStyle == 1) * ((%s >= 0.01) - %s)' % (ch, ch, ch)
+        per_mode('Bnr%s' % chan, [
+            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'),
+            ('X', '%d + %s + %s' % (FIG_X, SHAKE, jolt)), ('Y', str(FIG_Y)), ('Depth', '4'),
+            ('Size', '%dx%d' % (FIG_W, FIG_H)), ('Texture', 'figure/[Opt.BnrFigure]/limb_%s.dds' % part),
+            ('Fill', '%s + Blink * (%s < 0.01)' % (ch, ch)),
+            ('FillBox', '[Ini:%s:FillBox:%s|%s]' % (ini, part, FILLBOX['EFT'][part])), ('FillDim', '30'),
+            ('Color', '@Danger > @Amber > {BASE} by ' + value), ('Scale', 'Opt.BnrFigSize')],
+            comment=('the figure (Figure= picks a folder in %s: limb_<part>.dds + figure.ini): each part fills by '
+                     'its condition, amber then red as it drops (Dim: red only when crippled), blinks when crippled, '
+                     'jolts when hit' % FIG_DIR) if i == 0 else None)
+    for i, (part, chan, idx) in enumerate(PARTS):
+        sec('BnrFx%s' % chan, [
+            ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'),
+            ('X', '%d + %s + %s' % (FIG_X, SHAKE, 'Opt.BnrShake * LimbHit%d * (Flicker - 1.5) * 4' % idx)),
+            ('Y', str(FIG_Y)), ('Depth', '5'),
+            ('Size', '%dx%d' % (FIG_W, FIG_H)), ('Texture', 'figure/[Opt.BnrFigure]/limb_%s.dds' % part),
+            ('Color', '@BnrHeal > 255,255,255,0 > 255,255,255,235 by 0.5 + Opt.BnrHitFlash * LimbHit%d * 0.5 - '
+                      'Opt.BnrHealPulse * LimbHeal%d * 0.5' % (idx, idx)),
+            ('Preview', '0'), ('Scale', 'Opt.BnrFigSize')],
+            'the flash over each part: white when it is hit (LimbHit), green while it heals (LimbHeal), see-through '
+            'otherwise' if i == 0 else None)
+    per_mode('BnrLine', [
+        ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (FIG_X, SHAKE)),
+        ('Y', str(FIG_Y)), ('Depth', '6'), ('Size', '%dx%d' % (FIG_W, FIG_H)),
+        ('Texture', 'figure/[Opt.BnrFigure]/limb_line.dds'), ('Color', '@Danger > {LINE} by min(1, LimbMin * 100)'),
+        ('Scale', 'Opt.BnrFigSize')], comment='the outline (red when a part is crippled)')
 
 
 # tiles from FORESKIN channels at the top of the column, before the game's effects; each moves the ones below it down a
@@ -259,6 +269,15 @@ def main():
     if os.path.exists(OUT) and '--force' not in sys.argv:
         sys.exit('%s exists - the editor may have changed it; --force to write it again' % OUT)
     header(); panel(); figure(); ring()
+    for fig, box in FILLBOX.items():
+        d = os.path.join(ROOT, 'boner', 'textures', 'FORESKIN', 'Addons', 'BONER', 'figure', fig)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, 'figure.ini'), 'w', newline='\r\n') as f:
+            f.write('; B.O.N.E.R. figure: the pictures limb_<part>.dds (and limb_line.dds) in this folder, 256 x 512 is fine.\n'
+                    '; FillBox = top,bottom of each part\'s drawing as parts of the picture\'s height (where the fill rises).\n'
+                    '[Figure]\nName=%s\n\n[FillBox]\n' % NAMES[fig])
+            for part, _, _ in PARTS:
+                f.write('%s=%s\n' % (part, box[part]))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as f:
         f.write('\n'.join(out).rstrip() + '\n')
