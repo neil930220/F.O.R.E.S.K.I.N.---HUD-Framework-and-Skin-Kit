@@ -6480,6 +6480,56 @@ static void OnPresent(int loadingScreen)
 			lmb ? 1 : 0, g_wantCapture ? 1 : 0, g_wantText ? 1 : 0, g_chars, g_keys);
 }
 
+// ---------------------------------------------------------------- slot probe (2026-12-11, chat/dll-slots)
+// Can the DLL make HUD traits itself (no script string, no 16 KB xNVSE format buffer)? Scripts call it with
+// DispatchEventAlt "FORESKIN:Probe" (an xNVSE plugin event: no opcode needed) - Probe.gek, only with
+// FORESKIN.ini [Debug] SlotProbe=1. Game addresses: FNV 1.4.0.525 (fnv_decomp, @fnv tags):
+//   0x00A00940 Tile_AddUserTrait(const char *name, int index)   cdecl, src/bsmenu/tile_ob1_variant.cpp:644
+//              (the name -> id table the XML reader uses for "_name" traits; -1 = next free id >= 10000)
+//   0x00A01350 Tile::Set(int trait, const char *str, bool clear) thiscall, tile_ob1_variant.cpp:331
+//   0x00A012D0 Tile::Set(int trait, float value, bool clear)     thiscall, tile_ob1_variant.cpp:301
+//              (both call GetOrCreateTraitValue 0x00A01000, tile.cpp:700: the trait is made when missing)
+//   0x00A03DA0 Tile::GetChildByName(char *name)                  thiscall, depth-first, tile_ob1_variant.cpp:405
+//   0x011D96C0 HUDMainMenu *  (hudmainmenu.cpp:445); Menu +0x04 = its TileMenu (include/Menu.h:38)
+typedef int (__cdecl *TileAddUserTraitFn)(const char *, int);
+typedef void (__thiscall *TileSetStrFn)(void *, int, const char *, bool);
+typedef void (__thiscall *TileSetFltFn)(void *, int, float, bool);
+typedef void *(__thiscall *TileChildByNameFn)(void *, const char *);
+static NVSEEventManagerInterface *g_events = nullptr;
+
+static void ProbeHandler(void *, void *)
+{
+	Log("probe: FORESKIN:Probe called (game %s)", "1.4.0.525 addresses");
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	if (!hud) { Log("probe: FAIL - no HUDMainMenu"); return; }
+	void *root = *(void **)(hud + 4);
+	if (!root) { Log("probe: FAIL - HUDMainMenu has no tile"); return; }
+	void *reg = ((TileChildByNameFn)0x00A03DA0)(root, "HSFReg");
+	if (!reg) { Log("probe: FAIL - tile HSFReg not found under HUDMainMenu"); return; }
+	int idS = ((TileAddUserTraitFn)0x00A00940)("_probe999", -1);
+	int idF = ((TileAddUserTraitFn)0x00A00940)("_probe998", -1);
+	int idR = ((TileAddUserTraitFn)0x00A00940)("_HSF+DllProbe", -1);
+	Log("probe: trait ids _probe999 %d, _probe998 %d, _HSF+DllProbe %d (user traits are >= 10000)", idS, idF, idR);
+	if (idS < 10000 || idF < 10000 || idR < 10000) { Log("probe: FAIL - a trait id was not given"); return; }
+	((TileSetStrFn)0x00A01350)(reg, idS, "|made by the DLL", false);
+	((TileSetFltFn)0x00A012D0)(reg, idF, 42.0f, false);
+	((TileSetFltFn)0x00A012D0)(root, idR, 7.0f, false);
+	Log("probe: set HSFReg/_probe999 = \"|made by the DLL\", HSFReg/_probe998 = 42, HUDMainMenu/_HSF+DllProbe = 7");
+}
+
+static void RegisterProbeEvent(NVSEInterface *nvse)
+{
+	g_events = (NVSEEventManagerInterface *)nvse->QueryInterface(kInterface_EventManager);
+	if (!g_events || !g_events->RegisterEvent || !g_events->SetNativeEventHandler)
+	{
+		Log("probe: no xNVSE event interface - FORESKIN:Probe not registered");
+		return;
+	}
+	bool a = g_events->RegisterEvent("FORESKIN:Probe", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool b = g_events->SetNativeEventHandler("FORESKIN:Probe", ProbeHandler);
+	Log("probe: event FORESKIN:Probe register %d, handler %d", a ? 1 : 0, b ? 1 : 0);
+}
+
 // ---------------------------------------------------------------- NVSE
 static void OnMessage(NVSEMessage *msg)
 {
@@ -6544,5 +6594,6 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 	}
 	bool ok = g_msg->RegisterListener(g_handle, "NVSE", OnMessage);
 	Log("listener %s", ok ? "registered" : "FAILED");
+	RegisterProbeEvent(nvse);
 	return true;
 }
