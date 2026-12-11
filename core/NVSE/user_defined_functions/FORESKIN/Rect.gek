@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFFile
 String_Var sHSFName
 Float fHSFScale
@@ -96,7 +97,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		sHSFXml += Sv_Construct "<image name=%qFill%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
 		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha>" (aHSFCol[2]) (aHSFCol[3])
 		sHSFXml += Sv_Construct "<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth></image></rect>" fHSFW fHSFH
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		If Eval (Sv_Length sHSFXml) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		EndIf
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 		EndIf

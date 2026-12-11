@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFFile
 String_Var sHSFV
 String_Var sHSFName
@@ -72,7 +73,12 @@ Begin Function {}
 			Let iHSFK += 1
 		Loop
 		Let sHSFXml += "</rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+		If Eval (Sv_Length sHSFXml) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFXml
+		EndIf
 	EndIf
 
 	; 1. the [Foreign.*] sections in file order -> paths (aHSFNew) and section names (aHSFNm)

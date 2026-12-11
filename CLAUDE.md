@@ -95,6 +95,11 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   as the literal text "sVar" (the HUD showed "sHGO"). Numbers are fine bare: `SetUIFloat "path" fVar`.
 - Do not name locals like console commands or their short aliases (`fW` = ForceWeather `fw`): the script then fails to
   compile, and CompileScript says nothing in nvse.log. Generated scripts use an HG prefix (fHGF, sHGO).
+- **16 KB rule**: xNVSE copies a `"%z"` (and every format) argument into a 16 KB stack buffer with no length check
+  (GameAPI.cpp ExtractFormattedString, `char fmtBuffer[0x4000]`). A longer string hangs the game (24 KB inject at
+  "loading skin", 2026-12-11). Check `If Eval (Sv_Length sXml) < 15000` before `InjectUIComponent ... "%z"` of a built
+  string, else call `SafeInject.gek { path, xml }` (logs the skip) - not SafeInject for every inject (~1 s of load); the same limit holds for
+  `WriteStringToFile`. Widget slots past 512 are made by the DLL (FORESKIN:MakeSlots, Slots.gek / SlotGrow.gek).
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
   "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06).

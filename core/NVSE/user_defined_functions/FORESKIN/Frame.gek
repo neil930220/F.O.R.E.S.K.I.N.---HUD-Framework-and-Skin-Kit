@@ -6,6 +6,7 @@ Float fHSFH
 Ref rHSFTopFn
 Ref rHSFVisFn
 Ref rHSFXcFn
+Ref rHSFSafeFn
 String_Var sHSFXk
 String_Var sHSFText
 String_Var sHSFNum
@@ -85,6 +86,8 @@ Array_Var aHSFIni
 Array_Var aHSFAm
 Ref rHSFIniFn
 String_Var sHSFIv
+; The slot lists (_h _d _g) never outgrow HSFEd/_w (one entry per built widget at most, and every built widget has a
+; _w slot), so Frame only reads the cap: Loader.gek / Addon.gek grow it (SlotGrow.gek) before a widget gets here.
 Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 
 	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
@@ -532,7 +535,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 					Let iHSFTwK += 1
 				Loop
 				Let sHSFTwV += "</rect>"
-				InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+				If Eval (Sv_Length sHSFTwV) < 15000
+					InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+				Else
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
+				EndIf
 			EndIf
 			Let iHSFTwK := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n"
 			If iHSFTwK < 96
@@ -556,7 +564,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 					Let iHSFPrK += 1
 				Loop
 				Let sHSFTwV += "</rect>"
-				InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+				If Eval (Sv_Length sHSFTwV) < 15000
+					InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+				Else
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
+				EndIf
 			EndIf
 			If iHSFPr < 32
 				SetUIString ("HUDMainMenu/HSF_Root/HSFPRow/_w" + $iHSFPr) ("|" + sHSFName)

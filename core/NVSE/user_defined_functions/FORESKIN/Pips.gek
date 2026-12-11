@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFFile
 String_Var sHSFName
 Float fHSFScale
@@ -252,7 +253,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	If iHSFOk == 1
 		sHSFXml += Sv_Construct "<_v>%z<max>0</max><min>1</min><mul>%g</mul></_v></rect>" sHSFValue fHSFCount
 		Let fHSFQ := GetTimePlayed 0
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		If Eval (Sv_Length sHSFXml) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		EndIf
 		Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
@@ -274,13 +280,23 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				sHSFXml = Sv_Construct "<image name=%qS%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>%z</alpha>" iHSFI sHSFPipTex (aHSFCol[4]) (aHSFCol[3])
 				sHSFXml += Sv_Construct "<x>%g</x><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth>%z</image>" (fHSFPosX + fHSFShadow) fHSFShadow fHSFPipW fHSFPipH sHSFVis
 				Let fHSFQ := GetTimePlayed 0
-				InjectUIComponent (sHSFPath) "%z" sHSFXml
+				If Eval (Sv_Length sHSFXml) < 15000
+					InjectUIComponent (sHSFPath) "%z" sHSFXml
+				Else
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn (sHSFPath) sHSFXml
+				EndIf
 				Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 			EndIf
 			sHSFXml = Sv_Construct "<image name=%qP%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" iHSFI sHSFPipTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
 			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>%g</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>2</depth>%z</image>" (aHSFCol[2]) (aHSFCol[3]) fHSFPosX fHSFPipW fHSFPipH sHSFVis
 			Let fHSFQ := GetTimePlayed 0
-			InjectUIComponent (sHSFPath) "%z" sHSFXml
+			If Eval (Sv_Length sHSFXml) < 15000
+				InjectUIComponent (sHSFPath) "%z" sHSFXml
+			Else
+				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+				Call rHSFSafeFn (sHSFPath) sHSFXml
+			EndIf
 			Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 			If iHSFI == 0
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
@@ -310,7 +326,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/><sub>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></sub></x><y>%g</y><depth>3</depth></image>" (fHSFRight + fHSFShadow) sHSFVis sHSFRaw fHSFShadow
 				EndIf
 				Let fHSFQ := GetTimePlayed 0
-				InjectUIComponent (sHSFPath) "%z" sHSFXml
+				If Eval (Sv_Length sHSFXml) < 15000
+					InjectUIComponent (sHSFPath) "%z" sHSFXml
+				Else
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn (sHSFPath) sHSFXml
+				EndIf
 				Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 			EndIf
 			sHSFXml = Sv_Construct "<image name=%qO%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" iHSFI sHSFOvTex (aHSFOvCol[4]) (aHSFOvCol[0]) (aHSFOvCol[1]) (aHSFOvCol[2]) (aHSFOvCol[3])
@@ -320,7 +341,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				sHSFXml += Sv_Construct "<_or>%g</_or>%z<x><copy src=%qme()%q trait=%q_or%q/><sub>%z<max src=%qme()%q trait=%q_om%q/><min src=%qme()%q trait=%q_ob%q/></sub></x><y>0</y><depth>4</depth></image>" fHSFRight sHSFVis sHSFRaw
 			EndIf
 			Let fHSFQ := GetTimePlayed 0
-			InjectUIComponent (sHSFPath) "%z" sHSFXml
+			If Eval (Sv_Length sHSFXml) < 15000
+				InjectUIComponent (sHSFPath) "%z" sHSFXml
+			Else
+				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+				Call rHSFSafeFn (sHSFPath) sHSFXml
+			EndIf
 			Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 			If iHSFI == 0
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
