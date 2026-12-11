@@ -1,0 +1,21 @@
+Int iHSFSiN
+
+; HSF SafeInject { path, xml }: InjectUIComponent path "%z" xml - unless xml is 15000 bytes or more. xNVSE copies a "%z"
+; argument into a 16 KB stack buffer with no length check (GameAPI.cpp ExtractFormattedString, char fmtBuffer[0x4000]):
+; a longer string overwrites the stack and the game hangs (24 KB at "loading skin", 2026-12-11; a 19 KB bar in 0.x).
+; Such a piece is NOT built and FORESKIN.log says which. The sites check the length inline and only come here for a
+; piece that is too long (a UDF call and CompileScript at every inject cost ~1 s of load, 2026-12-11); Compass.gek
+; calls it for every piece (its size limit). The same rule for WriteStringToFile and every other "%z" command.
+String_Var sHSFSiP
+String_Var sHSFSiX
+Begin Function { sHSFSiP, sHSFSiX }
+
+	Let iHSFSiN := Sv_Length sHSFSiX
+	If iHSFSiN < 15000
+		InjectUIComponent (sHSFSiP) "%z" sHSFSiX
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "inject: NOT built under %z - %g bytes in one piece, xNVSE takes under 16 KB (it would hang the game). Fewer parts in that widget." sHSFSiP iHSFSiN
+		PrintC "[FORESKIN] a HUD piece of %g bytes was not built (xNVSE 16 KB limit) - see FORESKIN.log" iHSFSiN
+	EndIf
+
+End

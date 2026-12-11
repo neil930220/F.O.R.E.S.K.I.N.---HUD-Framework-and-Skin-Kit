@@ -10,6 +10,7 @@ Array_Var aHSFEntry
 Ref rHSFWidgetFn
 Ref rHSFIfFn
 Ref rHSFOptFn
+Ref rHSFGrowFn
 Float fHSFBase
 Float fHSFScale
 Float fHSFSkinSc
@@ -72,6 +73,11 @@ Begin Function { sHSFAdd }
 		If iHSFCount > 0
 			; each section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
 			rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+			; the widget slot cap, larger when a list is full (SlotGrow.gek, the FORESKIN DLL); SlotCap.gek: the cap only
+			rHSFGrowFn = CompileScript "FORESKIN\SlotGrow.gek"
+			If Eval (IsFormValid rHSFGrowFn) == 0
+				rHSFGrowFn = CompileScript "FORESKIN\SlotCap.gek"
+			EndIf
 			ForEach aHSFEntry <- aHSFSections
 				Let sHSFName := aHSFEntry["value"]
 				Let aHSFIni := Ar_Construct "array"
@@ -134,6 +140,9 @@ Begin Function { sHSFAdd }
 						Let iHSFFk := 0 - 1
 						Let iHSFUsed := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
 						Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+						If iHSFUsed >= iHSFCap
+							Let iHSFCap := Call rHSFGrowFn iHSFUsed
+						EndIf
 						If iHSFUsed < iHSFCap
 							Let iHSFFk := iHSFUsed
 							SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFUsed) (sHSFPre + sHSFName)

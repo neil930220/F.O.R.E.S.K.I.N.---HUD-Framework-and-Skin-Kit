@@ -29,6 +29,7 @@ enum
 {
 	kInterface_Messaging = 2,
 	kInterface_Script = 6,
+	kInterface_EventManager = 8,
 };
 
 struct NVSEMessage
@@ -79,3 +80,14 @@ struct NVSEScriptInterface
 	void *		(*CompileScript)(const char *scriptText);
 	void *		(*CompileExpression)(const char *expression);
 };
+
+// xNVSE 6.x NVSEEventManagerInterface - the first four members only (PluginAPI.h, struct NVSEEventManagerInterface)
+struct NVSEEventManagerInterface
+{
+	typedef void (*NativeEventHandler)(void *thisObj, void *parameters);
+	bool	(*RegisterEvent)(const char *name, uint8_t numParams, uint8_t *paramTypes, uint32_t flags);
+	void	*DispatchEvent;
+	void	*DispatchEventAlt;
+	bool	(*SetNativeEventHandler)(const char *eventName, NativeEventHandler func);
+};
+enum { kEventFlag_AllowScriptDispatch = 1 << 2 };

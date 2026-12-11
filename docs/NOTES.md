@@ -2949,3 +2949,47 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   (AuxVar *HSFBootTry, reset by ln_FORESKIN), before the old "overlay mode needs UIO" error. Log: "start: StartDelay N s,
   HUD found after N retries". Cost: a HUD without UIO waits 10 s more before that error.
 - Guess, not proof: the crash is timing (Loader's ~8 s build starting while a big load order is still settling).
+# 2026-12-11 22:28 SlotProbe in game: all PASS (chat/dll-slots 58dee64, DLL 8205afa3c03b0053, no crash)
+- probe1: an undeclared root trait reads -999 (missing). After an injected formula reads it via io() it exists with 0
+  (engine GetOrCreateTraitValue from the reference); SetUIFloat writes it (1 / 0.5) and the formula follows at once and
+  1 s later. => fade channels do NOT need Channels.xml: a widget's formula makes its channel (starts at 0 - set it to 1).
+- probe2: DispatchEventAlt "FORESKIN:Probe" (plugin event, no opcode) ran the DLL handler synchronously (returned 1).
+  Tile_AddUserTrait gave ids 17046-17048; Tile::Set made HSFReg/_probe999 (string), _probe998 = 42 and root
+  _HSF+DllProbe = 7. Scripts read them, SetUIString round-trips. An io() formula reads the DLL's root trait (7) and
+  follows a script SetUIFloat (9, 1 s later).
+- So both halves of "no fixed cap" work: the DLL can make slot lists of any size on an existing tile, and fade channels
+  appear on first reference. Next: design the change (Slots.gek -> count + dispatch; channels set to 1 when made).
+
+# 2026-12-11 widget slots made by the DLL, no fixed cap (chat/dll-slots 38e4703 dc93edd 17519be, NOT RUN)
+- Event FORESKIN:MakeSlots (xNVSE event interface, kFlag_AllowScriptDispatch), registered only when
+  nvse->runtimeVersion == 0x040020D0 (1.4.0.525; the ng build 0x040020D1 is not accepted). Handler = MakeSlots() in
+  editor/src/main.cpp: Tile_AddUserTrait 0x00A00940 for the name -> id, Tile::FindTraitValue 0x00A00E90 to skip
+  traits that exist, Tile::Set str 0x00A01350 / float 0x00A012D0 to make them. Lists HSFRegH _h, HSFRegD _d,
+  HSFRegG _g, HSFEd _w get "."; root _HSF+Fade<n> gets 1 when missing (Channels.xml still has 0..511 for the script
+  path). Trait names are malloc'd once and never freed (the engine's name table may keep the pointer - not checked).
+- Protocol on HSFReg: _cap (wanted / current cap), _capok (made), _capms (ms of the last make), _dll (1 = the DLL can).
+  Slots.gek: HSFReg header -> SlotGrow (0 - 1) (DLL sets _dll and returns: no lists yet) -> with _dll: empty rects
+  HSFRegH/D/G + HSFEd header, _cap 512, SlotGrow again -> 512 made. Without: the chunked 512 inject path as before.
+- Growth: SlotGrow.gek { need } returns the cap; when need >= cap and _dll is 1 it dispatches; the DLL takes the
+  largest counter (_hn _dn _gn, HSFEd/_wn) and makes max(used+1, 2*have), at most 8192. Loader (_w), Addon (_w),
+  Frame (_d parent, _h, _g, _d) call it before taking a slot. Only SlotGrow.gek has DispatchEventAlt (xNVSE 6.3+);
+  callers fall back to SlotCap.gek (cap only) when it does not compile. Editor live-add: SlotCap() calls MakeSlots
+  directly (main thread).
+- [Debug] SlotStress=N: N more slots at load, "slots: SlotStress N - ... took X ms". SlotProbe and Probe*.gek removed.
+- SafeInject.gek { path, xml }: 44 InjectUIComponent "%z" sites (all widget / load scripts) skip and log a piece of
+  15000 bytes or more instead of hanging. Compiled at each site (Compass: once at the top - its 23.5 KB allowance).
+- skin.backup.ini: the DLL copies skin.ini (CopyFileA) when the editor opens; the script copy stays for < 15000 chars.
+- To test: normal load (EFT 246 widgets, "slots: made by the DLL - 512 per list"), editor drag / fade / HideDelay /
+  ShowOn Changes, live-add a fader in the editor, SlotStress=2000 timing, editor open -> skin backup line.
+- 2026-12-11 22:4x / 22:52 in game: works. "slots (script): 0 -> 512 ... 5.35 ms"; SlotStress=2000: 512 -> 2512,
+  8000 list traits + 2000 fade channels in 60 ms (~30 ms per 1000 slots). 246 widgets, skin backup copied 3x.
+  BUT skin load 7972 -> 9712 / 9256 ms (InjectUIComponent 5106 -> 5913 / 5779, Frame 763 -> 993 / 884): SafeInject at
+  every inject = a CompileScript (file lookup) + a UDF call that copies the multi-KB string into its parameter, 44
+  sites x every widget. Now inline `If Eval (Sv_Length sX) < 15000` then the plain inject; SafeInject.gek only in the
+  Else (logs) - and Compass keeps its 8 calls (2 widgets; inline checks take it past its 23.5 KB allowance).
+- A/B 2026-12-11 23:14-23:28 (same evening, back to back): A = chat/limb e51aaab (chunked 512) 8452 / 8527 ms
+  (InjectUIComponent 5292 / 5441, Frame 841 / 820, addons 2482 / 2466); B = chat/dll-slots 75013f4 8058 / 8056 ms
+  (5123 / 5052, Frame 777 / 747, addons 2413 / 2420). B is not slower: the earlier "~1 s regression" (7972 vs
+  9712 / 9256 / 8878 / 9208) was mostly run-to-run spread (the same build has ranged 7768 - 9000 before). Measure
+  load time only as back-to-back A/B runs. The SafeInject-everywhere and SlotGrow-in-Frame versions were real
+  costs too, but smaller than the spread; both are gone in 75013f4.

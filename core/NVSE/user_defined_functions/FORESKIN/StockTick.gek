@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFC
 String_Var sHSFCh
 String_Var sHSFSt
@@ -45,7 +46,12 @@ Begin Function {}
 			Let iHSFK += 1
 		Loop
 		Let sHSFXml += "</rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+		If Eval (Sv_Length sHSFXml) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFXml
+		EndIf
 	EndIf
 	; the prompt type on screen changed (_HSF+TgtPrmSet, DxPrompt.gek: the type, 0 = [Stock.Prompt] in the editor's
 	; Default preview), or StockStyle wrote new sets (_dirty): copy that type's [Stock.Prompt.<Type>] set

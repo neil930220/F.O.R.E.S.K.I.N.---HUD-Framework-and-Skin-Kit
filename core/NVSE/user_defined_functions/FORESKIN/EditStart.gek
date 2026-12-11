@@ -122,7 +122,8 @@ Begin Function {}
 		WriteStringToFile ("Data/Config/" + sHSFFile + ".backup.ini") 0 "%z" sHSFText
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: backup written, %g characters" iHSFLen
 	Else
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: NO backup - skin.ini is %g characters" iHSFLen
+		; the FORESKIN DLL copies skin.ini to skin.backup.ini when the editor opens (FORESKIN_editor.log "skin backup")
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: skin.ini is %g characters, too long for a script copy - the DLL copies it (FORESKIN_editor.log skin backup)" iHSFLen
 	EndIf
 	Set fHSFNeg to 0 - 1
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_es" fHSFNeg
