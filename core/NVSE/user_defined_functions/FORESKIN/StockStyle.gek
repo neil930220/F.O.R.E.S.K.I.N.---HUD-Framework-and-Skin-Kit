@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFFile
 String_Var sHSFSec
 String_Var sHSFCh
@@ -292,7 +293,8 @@ Begin Function {}
 			Let iHSFT += 1
 		Loop
 		Let sHSFXml += "</rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFXml
 	EndIf
 	; which types have their own section
 	Let aHSFHas := Ar_Construct "array"

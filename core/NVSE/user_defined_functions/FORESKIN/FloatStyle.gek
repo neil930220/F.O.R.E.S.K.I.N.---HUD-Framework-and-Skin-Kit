@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFFile
 String_Var sHSFV
 String_Var sHSFSec
@@ -57,7 +58,8 @@ Begin Function {}
 			Let iHSFT += 1
 		Loop
 		Let sHSFXml += "</rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFXml
 	EndIf
 
 	; [Stock.Prompt]: every type's start values

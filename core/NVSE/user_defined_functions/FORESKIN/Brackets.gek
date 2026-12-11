@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFFile
 String_Var sHSFName
 Float fHSFScale
@@ -261,7 +262,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 	If iHSFOk == 1
 		Let sHSFXml := sHSFXml + "</rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 		EndIf
@@ -289,7 +291,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<_fa><copy %zOn%q/><eq>1</eq><mul><copy %zDist%q/><gt>%g</gt><mul>%g</mul><add>1</add></mul>" sHSFIo sHSFIo fHSFFar (fHSFFarA - 1)
 			sHSFXml += Sv_Construct "<add><copy %zOn%q/><eq>2</eq><mul><copy>%g</copy><sub %zAge%q/><div>%g</div><min>1</min><max>0</max></mul></add></_fa>" sHSFIo fHSFDeadT sHSFIo fHSFFadeT
 			sHSFXml += Sv_Construct "<visible><copy %zOn%q/><eq>1</eq><add><copy %zOn%q/><eq>2</eq><mul><copy %zAge%q/><lt>%g</lt></mul></add></visible></rect>" sHSFIo sHSFIo sHSFIo fHSFDeadT
-			InjectUIComponent (sHSFPath) "%z" sHSFXml
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn (sHSFPath) sHSFXml
 			If iHSFI == 0
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  box 0: %z" sHSFXml
@@ -385,7 +388,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 							Else
 								sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><sub><copy %zAim%q/><mul>%g</mul><add>%g</add></sub></y>%z</image>" sHSFIo (fHSFCh * (fHSFAimS - 1) * (fHSFGr + 1) / 2) (fHSFCh * (fHSFGr + 1) / 2) sHSFVis
 							EndIf
-							InjectUIComponent (sHSFT) "%z" sHSFXml
+							rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+							Call rHSFSafeFn (sHSFT) sHSFXml
 						EndIf
 						sHSFXml = Sv_Construct "<image name=%q%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFNm sHSFTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
 						sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><zoom>-1</zoom><depth>2</depth>" (aHSFCol[2]) (aHSFCol[3])
@@ -400,7 +404,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						Else
 							sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><sub src=%qme()%q trait=%qheight%q/></y>%z</image>" sHSFVis
 						EndIf
-						InjectUIComponent (sHSFT) "%z" sHSFXml
+						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+						Call rHSFSafeFn (sHSFT) sHSFXml
 						Let iHSFLen += 1
 					Loop
 				ElseIf iHSFK < 3 && fHSFBw > 0 && fHSFBh > 0
@@ -413,7 +418,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml += Sv_Construct "<filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2])
 					sHSFXml += Sv_Construct "<alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><height>%g</height><zoom>-1</zoom><x>%g</x>" (aHSFCol[3]) fHSFBh (0 - fHSFBw / 2)
 					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><add>%g</add></y><visible><copy %zOn%q/><eq>1</eq></visible></image>" fHSFGap sHSFIo
-					InjectUIComponent (sHSFT) "%z" sHSFXml
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn (sHSFT) sHSFXml
 				ElseIf iHSFK == 3 && fHSFZoom > 0
 					; the distance under the bar (alive), the dead word over the box (corpse)
 					Let fHSFV := fHSFGap
@@ -430,7 +436,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><add>%g</add></y><depth>5</depth><justify>1</justify>%z" fHSFV sHSFFont
 					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
 					sHSFXml += Sv_Construct "<string><copy %zDs%q/></string><zoom>%g</zoom>%z</text>" sHSFIo fHSFZoom sHSFVis
-					InjectUIComponent (sHSFT) "%z" sHSFXml
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn (sHSFT) sHSFXml
 					If iHSFCnt == 5
 						; the dead word in DeadColor
 						Let aHSFParts := Call rHSFColorFn sHSFDCol sHSFFile "c"
@@ -442,7 +449,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><mul>-1</mul><sub src=%qme()%q trait=%qheight%q/><sub>%g</sub></y><depth>5</depth><justify>1</justify>%z" (2 * fHSFScale) sHSFFont
 					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
 					sHSFXml += Sv_Construct "<string>%z</string><zoom>%g</zoom><visible><copy %zOn%q/><eq>2</eq></visible></text>" sHSFDead fHSFZoom sHSFIo
-					InjectUIComponent (sHSFT) "%z" sHSFXml
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn (sHSFT) sHSFXml
 				EndIf
 				Let iHSFK += 1
 			Loop

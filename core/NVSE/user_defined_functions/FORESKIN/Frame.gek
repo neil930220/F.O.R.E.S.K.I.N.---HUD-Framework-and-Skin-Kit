@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFFile
 String_Var sHSFName
 Float fHSFScale
@@ -538,7 +539,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 					Let iHSFTwK += 1
 				Loop
 				Let sHSFTwV += "</rect>"
-				InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+				Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
 			EndIf
 			Let iHSFTwK := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n"
 			If iHSFTwK < 96
@@ -562,7 +564,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 					Let iHSFPrK += 1
 				Loop
 				Let sHSFTwV += "</rect>"
-				InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+				Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
 			EndIf
 			If iHSFPr < 32
 				SetUIString ("HUDMainMenu/HSF_Root/HSFPRow/_w" + $iHSFPr) ("|" + sHSFName)

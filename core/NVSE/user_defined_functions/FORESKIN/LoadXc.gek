@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 Int iHSFMode
 String_Var sHSFXml
 Ref rHSFFn
@@ -29,7 +30,8 @@ Begin Function { iHSFMode }
 			Let iHSFI += 1
 		Loop
 		sHSFXml += Sv_Construct "</rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
 		; Debug NoIniSection=1: the widget scripts read skin.ini key by key (IniGet.gek)
 		Let fHSFNo := GetINIFloat "Debug:NoIniSection" "FORESKIN/FORESKIN"
 		If fHSFNo == 1

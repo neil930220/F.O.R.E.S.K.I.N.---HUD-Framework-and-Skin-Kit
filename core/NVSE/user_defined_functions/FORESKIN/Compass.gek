@@ -1,3 +1,4 @@
+Ref rHSFSafeFn
 String_Var sHSFFile
 String_Var sHSFName
 Float fHSFScale
@@ -87,6 +88,7 @@ Float fHSFY1
 Float fHSFC0
 Float fHSFC1
 Begin Function { sHSFFile, sHSFName, fHSFScale }
+	rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 
 	; built already in this game session: the Loader called this again for the same widget (seen 2026-11-30 with
 	; the strip: 18-19 compasses in one load, cause not found yet). Build it once; log the extra calls.
@@ -265,7 +267,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Call rHSFRegFn sHSFName "CapR" 1 "c" "12" "LineColor" "all" "255,255,255"
 		EndIf
 		sHSFXml += Sv_Construct "</rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 		EndIf
@@ -286,7 +288,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml += Sv_Construct "<x><copy src=%qio()%q trait=%q_HSF+PlayerHeading%q/><mul>-1</mul><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x>"
 					sHSFXml += Sv_Construct "<y>%g</y><width>%g</width><height>%g</height><filename>%z</filename>%z<zoom>-1</zoom><depth>2</depth><clips>1</clips>" fHSFStY fHSFStW fHSFStH sHSFStrip sHSFStAtl
 					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha></image>" (aHSFStCol[4]) (aHSFStCol[0]) (aHSFStCol[1]) (aHSFStCol[2]) (aHSFStCol[3])
-					InjectUIComponent (sHSFPath) "%z" sHSFXml
+					Call rHSFSafeFn (sHSFPath) sHSFXml
 					Let iHSFI += 1
 				Loop
 				Call rHSFRegFn sHSFName "S#" 3 "c" "12" "StripColor" "all" "255,255,255"
@@ -324,23 +326,23 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						sHSFXml = Sv_Construct "<image name=%qKS%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x>" iHSFI sHSFPos fHSFPerDeg (fHSFCx - fHSFTickW / 2 - fHSFSh)
 						sHSFXml += Sv_Construct "<y>%g</y><width>%g</width><height>%g</height><filename>FORESKIN\white.dds</filename><zoom>-1</zoom><depth>3</depth><clips>1</clips>" (fHSFLineY + fHSFLineW) (fHSFTickW + 2 * fHSFSh) (fHSFTickH + 2 * fHSFSh)
 						sHSFXml += Sv_Construct "<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha><copy>200</copy>%z</alpha></image>" sHSFFm
-						InjectUIComponent (sHSFPath) "%z" sHSFXml
+						Call rHSFSafeFn (sHSFPath) sHSFXml
 					EndIf
 					sHSFXml = Sv_Construct "<image name=%qK%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x>" iHSFI sHSFPos fHSFPerDeg (fHSFCx - fHSFTickW / 2)
 					sHSFXml += Sv_Construct "<y>%g</y><width>%g</width><height>%g</height><filename>FORESKIN\white.dds</filename><zoom>-1</zoom><depth>4</depth><clips>1</clips>" (fHSFLineY + fHSFLineW) fHSFTickW fHSFTickH
 					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha></image>" (aHSFTickCol[4]) (aHSFTickCol[0]) (aHSFTickCol[1]) (aHSFTickCol[2]) (aHSFTickCol[3])
-					InjectUIComponent (sHSFPath) "%z" sHSFXml
+					Call rHSFSafeFn (sHSFPath) sHSFXml
 				EndIf
 				If fHSFSh > 0
 					sHSFXml = Sv_Construct "<text name=%qLS%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/><sub><copy src=%qme()%q trait=%qwidth%q/><div>2</div></sub></x>" iHSFI sHSFPos fHSFPerDeg (fHSFCx + fHSFSh)
 					sHSFXml += Sv_Construct "<y>%g</y><depth>5</depth><clips>1</clips><justify>1</justify>%z<systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha><copy>220</copy>%z</alpha>" (fHSFLetY + fHSFSh) sHSFFontXml sHSFFm
 					sHSFXml += Sv_Construct "<string>%z</string><zoom>%g</zoom></text>" sHSFLetter fHSFZoom
-					InjectUIComponent (sHSFPath) "%z" sHSFXml
+					Call rHSFSafeFn (sHSFPath) sHSFXml
 				EndIf
 				sHSFXml = Sv_Construct "<text name=%qL%g%q>%z<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/><sub><copy src=%qme()%q trait=%qwidth%q/><div>2</div></sub></x>" iHSFI sHSFPos fHSFPerDeg (fHSFCx)
 				sHSFXml += Sv_Construct "<y>%g</y><depth>6</depth><clips>1</clips><justify>1</justify>%z%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue>" fHSFLetY sHSFFontXml (aHSFLetCol[4]) (aHSFLetCol[0]) (aHSFLetCol[1]) (aHSFLetCol[2])
 				sHSFXml += Sv_Construct "<alpha>%z</alpha><string>%z</string><zoom>%g</zoom></text>" (aHSFLetCol[3]) sHSFLetter fHSFZoom
-				InjectUIComponent (sHSFPath) "%z" sHSFXml
+				Call rHSFSafeFn (sHSFPath) sHSFXml
 				If iHSFI == 0
 					If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 						WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first letter: %z" sHSFXml
@@ -549,7 +551,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y>%g</y><width>%g</width><height>%g</height>" fHSFPerDeg (fHSFCx - fHSFMkSize * fHSFC0) fHSFMkY fHSFMkSize fHSFMkSize
 			sHSFXml += Sv_Construct "<zoom>-1</zoom><clips>1</clips><depth>8</depth><filename>%z</filename>%z<systemcolor>0</systemcolor><alpha><copy>255</copy>%z</alpha>" sHSFMkFirst sHSFMkAtl sHSFFm
 			sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue></image>" sHSFMr sHSFMg sHSFMb
-			InjectUIComponent (sHSFPath) "%z" sHSFXml
+			Call rHSFSafeFn (sHSFPath) sHSFXml
 			If iHSFI == 0
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first marker: %z" sHSFXml
@@ -561,7 +563,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				sHSFXml += Sv_Construct "<depth>9</depth><clips>1</clips><justify>1</justify>%z" sHSFFontXml
 				sHSFXml += Sv_Construct "<systemcolor>0</systemcolor><alpha><copy>255</copy>%z</alpha><string></string><zoom>%g</zoom>" sHSFFm fHSFDz
 				sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue></text>" sHSFMr sHSFMg sHSFMb
-				InjectUIComponent (sHSFPath) "%z" sHSFXml
+				Call rHSFSafeFn (sHSFPath) sHSFXml
 			EndIf
 			Let iHSFI += 1
 		Loop
