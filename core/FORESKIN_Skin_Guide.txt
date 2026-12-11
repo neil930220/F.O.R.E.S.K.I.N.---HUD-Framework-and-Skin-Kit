@@ -266,8 +266,8 @@ On top of that:
   HideOn=        hidden in these: PowerArmor, Aim, Sneak, Combat, Weapon
   ShowBelow=     shown while its own Value is below this percent; ShowAbove= the same, above
   ChangedFor=    how many seconds a change counts for the *Changed / Changes moments
-  HideDelay=     seconds it stays after its moment is over (at most 512 widgets use it)
-  FadeIn=, FadeOut=  seconds (at most 512 widgets fade)
+  HideDelay=     seconds it stays after its moment is over (see 13 for how many)
+  FadeIn=, FadeOut=  seconds (see 13 for how many)
   Immersive=0    always shown: every condition above is kept in the file but switched off. The player can
                  also hold the PeekKey (FORESKIN.ini) to see every hidden widget for a moment.
 A widget inside a parent also hides with its parent.
@@ -529,8 +529,10 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 
 13. LIMITS, AND WHAT NEEDS A RESTART
 ------------------------------------
-- At most 512 widgets in a skin and its addons together (one past that cannot be dragged in the editor and cannot
-  fade - the log says so), 64 Text widgets with a {Channel} (plain texts do not count), 60 pips per Pips widget,
+- Widgets in a skin and its addons together: no fixed limit with the FORESKIN DLL on New Vegas 1.4.0.525 (it makes
+  more slots when they run out); otherwise at most 512 (one past that cannot be dragged in the editor and cannot
+  fade - the log says so). One HUD piece of a widget must stay under 15000 characters of XML (xNVSE limit; a larger
+  one is not built and FORESKIN.log says so). 64 Text widgets with a {Channel} (plain texts do not count), 60 pips per Pips widget,
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
@@ -566,7 +568,7 @@ Rules:
 - Name every section after the addon (ShaftBody, not Body): a section whose name the skin or an earlier addon
   already uses is skipped (FORESKIN.log says so).
 - [Stock.*], [Foreign.*] and HideStock belong to the skin - an addon has widgets and a palette only.
-- The skin's widgets and the addons' widgets together: at most 512 can fade (the same 512 as above).
+- The skin's widgets and the addons' widgets together: as many can fade as there are widgets (see above).
 - In the in-game editor an addon's widgets are listed under "Addon <name>", below the skin's: drag them and change
   their keys like any widget - it is saved in the addon's own addon.ini, so it holds for every skin.
 - A player switches an addon off without uninstalling it in FORESKIN.ini:   [Addons]   <YourAddon>=0

@@ -2951,3 +2951,25 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   follows a script SetUIFloat (9, 1 s later).
 - So both halves of "no fixed cap" work: the DLL can make slot lists of any size on an existing tile, and fade channels
   appear on first reference. Next: design the change (Slots.gek -> count + dispatch; channels set to 1 when made).
+
+# 2026-12-11 widget slots made by the DLL, no fixed cap (chat/dll-slots 38e4703 dc93edd 17519be, NOT RUN)
+- Event FORESKIN:MakeSlots (xNVSE event interface, kFlag_AllowScriptDispatch), registered only when
+  nvse->runtimeVersion == 0x040020D0 (1.4.0.525; the ng build 0x040020D1 is not accepted). Handler = MakeSlots() in
+  editor/src/main.cpp: Tile_AddUserTrait 0x00A00940 for the name -> id, Tile::FindTraitValue 0x00A00E90 to skip
+  traits that exist, Tile::Set str 0x00A01350 / float 0x00A012D0 to make them. Lists HSFRegH _h, HSFRegD _d,
+  HSFRegG _g, HSFEd _w get "."; root _HSF+Fade<n> gets 1 when missing (Channels.xml still has 0..511 for the script
+  path). Trait names are malloc'd once and never freed (the engine's name table may keep the pointer - not checked).
+- Protocol on HSFReg: _cap (wanted / current cap), _capok (made), _capms (ms of the last make), _dll (1 = the DLL can).
+  Slots.gek: HSFReg header -> SlotGrow (0 - 1) (DLL sets _dll and returns: no lists yet) -> with _dll: empty rects
+  HSFRegH/D/G + HSFEd header, _cap 512, SlotGrow again -> 512 made. Without: the chunked 512 inject path as before.
+- Growth: SlotGrow.gek { need } returns the cap; when need >= cap and _dll is 1 it dispatches; the DLL takes the
+  largest counter (_hn _dn _gn, HSFEd/_wn) and makes max(used+1, 2*have), at most 8192. Loader (_w), Addon (_w),
+  Frame (_d parent, _h, _g, _d) call it before taking a slot. Only SlotGrow.gek has DispatchEventAlt (xNVSE 6.3+);
+  callers fall back to SlotCap.gek (cap only) when it does not compile. Editor live-add: SlotCap() calls MakeSlots
+  directly (main thread).
+- [Debug] SlotStress=N: N more slots at load, "slots: SlotStress N - ... took X ms". SlotProbe and Probe*.gek removed.
+- SafeInject.gek { path, xml }: 44 InjectUIComponent "%z" sites (all widget / load scripts) skip and log a piece of
+  15000 bytes or more instead of hanging. Compiled at each site (Compass: once at the top - its 23.5 KB allowance).
+- skin.backup.ini: the DLL copies skin.ini (CopyFileA) when the editor opens; the script copy stays for < 15000 chars.
+- To test: normal load (EFT 246 widgets, "slots: made by the DLL - 512 per list"), editor drag / fade / HideDelay /
+  ShowOn Changes, live-add a fader in the editor, SlotStress=2000 timing, editor open -> skin backup line.
