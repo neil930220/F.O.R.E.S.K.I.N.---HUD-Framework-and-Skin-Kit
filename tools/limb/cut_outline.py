@@ -4,6 +4,11 @@
      Each part is one connected drawing, filled inside its outer outline (the detail lines inside close hundreds of
      regions, so this is not cut_xray.py's way). Head and torso may touch (hair over the shoulders): the touching blob
      is split by growing from the top (head) and from the chest (torso) at the same speed.
+  3. One picture whose parts touch, divided only by bright white lines (an EFT-like figure in a natural pose, the
+     owner's "flatchest" 2026-12-11): --seeds <file> with lines "<part> <x> <y> <radius>" (source pixels) marks
+     where each part is; the parts grow from there at the same speed and stop at the white lines (lum > 0.8). The
+     areas the white lines close fully are taken as they are: big ones low down are the legs, others the right
+     arm (the picture's left), small slivers (between a double line) the torso. Check the --review picture.
   2. Layers, no cutting at all: a folder of six pictures, or an .ora file (GIMP: File > Export As > .ora; Krita: Save
      As > OpenRaster), or a .psd (needs the psd-tools package). One layer / file per part, all the same canvas, named
      head, torso, larm, rarm, lleg, rleg (any case; also "left arm", "arm_l", "body" ...). LEFT = the wearer's left,
@@ -11,6 +16,7 @@
 
     python3 cut_outline.py <picture | folder | file.ora | file.psd> <out dir> [--preview P.png] [--ora parts.ora]
     python3 cut_outline.py <...> --install <Name> [--preview P.png] [--ora parts.ora]
+    python3 cut_outline.py <picture> --seeds <file> ... [--review R.png]   (way 3; --review: each part in a colour)
 
 --install writes straight into the repo's B.O.N.E.R. mod: boner/textures/FORESKIN/Addons/BONER/figure/<Name>/*.dds and
 boner/config/FORESKIN/Addons/BONER/figure/<Name>/figure.ini (FillBox per part from the drawing) - the Figure option then
@@ -117,6 +123,72 @@ def from_picture(path):
                 lost += int(b.sum())
         print('small bits: %d pixels joined to the nearest part, %d pixels left out (specks)' % (kept, lost))
     return {k: (m, lum, rgb) for k, m in parts.items()}
+
+
+# ---- way 3: parts that touch, divided by white lines --------------------------------------------------------------
+def from_lines(path, seeds):
+    rgb = np.asarray(Image.open(path).convert('RGB')).astype(np.float32)
+    mx = rgb.max(axis=2)
+    lum = rgb.mean(axis=2) / 255
+    d = ndi.binary_closing(mx > 10, iterations=2)
+    holes = ndi.binary_fill_holes(d) & ~d
+    hl, hn = ndi.label(holes)
+    hs = ndi.sum(np.ones_like(mx), hl, range(1, hn + 1))
+    sil = d | np.isin(hl, [i + 1 for i in range(hn) if hs[i] < 3000])   # small holes only (a hand on the hip: open)
+    line = lum > 0.8
+    allowed = sil & ~line
+    lab, n = ndi.label(allowed)
+    sz = ndi.sum(np.ones_like(mx), lab, range(1, n + 1))
+    order = np.argsort(sz)[::-1]
+    hh, ww = mx.shape
+    ids = {p: i + 1 for i, p in enumerate(PARTS)}
+    mk = np.zeros((hh, ww), np.int16)
+    big = lab == order[0] + 1
+    for k in range(1, len(order)):
+        if sz[order[k]] < 3000:
+            break
+        m = lab == order[k] + 1
+        ys, xs = np.nonzero(m)
+        if ys.mean() > hh * 0.5 and m.sum() > 50000:
+            mk[m] = ids['rleg'] if xs.mean() < ww / 2 else ids['lleg']
+        elif m.sum() > 10000:
+            mk[m] = ids['rarm']
+        else:
+            mk[m] = ids['torso']
+    yy, xx = np.mgrid[0:hh, 0:ww]
+    for ln in open(seeds):
+        f = ln.split('#')[0].split()
+        if len(f) == 4 and f[0] in ids:
+            x, y, r = (float(v) for v in f[1:])
+            mk[big & ((xx - x) ** 2 + (yy - y) ** 2 < r * r)] = ids[f[0]]
+        elif len(f) == 3 and f[0] in ids and f[1] == 'above':      # "head above 300": every pixel above y=300
+            mk[big & (yy < float(f[2]))] = ids[f[0]]
+    cur = mk.copy()
+    for _ in range(5000):          # one step each at the same time, through the area between the white lines
+        g = ndi.grey_dilation(cur, size=(3, 3))
+        new = np.where((cur == 0) & allowed & (g > 0), g, cur)
+        if (new == cur).all():
+            break
+        cur = new
+    idx = ndi.distance_transform_edt(cur <= 0, return_distances=False, return_indices=True)
+    full = cur[idx[0], idx[1]]     # the white lines and what was not reached: the nearest part
+    full[~sil] = 0
+    parts = {p: full == i for p, i in ids.items()}
+    for p, m in parts.items():
+        if not m.any():
+            sys.exit('no %s - add a seed for it' % p)
+    return {p: (m, lum, rgb) for p, m in parts.items()}
+
+
+def write_review(parts, path):
+    cols = {'head': (255, 60, 60), 'torso': (60, 200, 255), 'larm': (255, 220, 60), 'rarm': (120, 255, 120),
+            'lleg': (220, 120, 255), 'rleg': (255, 150, 40)}
+    m0, lum, _ = parts['head']
+    img = np.zeros(m0.shape + (3,), np.float32)
+    for p, (m, l, _) in parts.items():
+        img[m] = np.array(cols[p]) * (0.35 + 0.65 * l[m, None])
+    Image.fromarray(img.astype(np.uint8)).save(path)
+    print('review:', path, '(head red, torso blue, larm yellow, rarm green, lleg violet, rleg orange)')
 
 
 # ---- way 2: layers -----------------------------------------------------------------------------------------------
@@ -294,11 +366,14 @@ def main():
         return None
 
     preview, ora, name = opt('--preview'), opt('--ora'), opt('--install')
+    seeds, review = opt('--seeds'), opt('--review')
     if len(args) < 1 or (not name and len(args) < 2):
         sys.exit(__doc__)
     src = args[0]
     layered = os.path.isdir(src) or src.lower().endswith(('.ora', '.psd', '.kra'))
-    parts = from_layers(src) if layered else from_picture(src)
+    parts = from_layers(src) if layered else from_lines(src, seeds) if seeds else from_picture(src)
+    if review:
+        write_review(parts, review)
     if ora:
         write_ora(parts, ora)
     if name:

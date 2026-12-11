@@ -1,0 +1,10 @@
+# seeds for cut_outline.py --seeds (way 3), figure_flatchest.jpg (1530 x 2720): part x y radius, or part above y
+head above 300
+head 690 380 15        # the neck: closed by the jaw line and the collar, reachable only from the sides
+head 620 420 10        # the hair in front of the left shoulder (the picture's left)
+torso 800 700 120
+torso 820 1250 80
+torso 700 1000 80
+larm 1220 720 40       # the arm on the hip (the picture's right): elbow, upper arm, forearm
+larm 1060 580 40
+larm 1150 880 40

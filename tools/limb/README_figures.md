@@ -42,3 +42,9 @@ Then:
     python3 tools/limb/cut_outline.py parts.ora --install <Name> --preview preview.png
 
 The tool works out FillBox (where each part's fill rises) from the drawing itself.
+
+## Way 3: an EFT-like picture whose parts touch
+Use this when the parts touch and only bright white lines divide them, as in `figure_flatchest.jpg` (OperatorEFT).
+Write a seeds file that marks where each part is (see `figure_flatchest.seeds`), then check the colour review:
+
+    python3 tools/limb/cut_outline.py pic.jpg --seeds pic.seeds --review review.png --install <Name> --preview preview.png
