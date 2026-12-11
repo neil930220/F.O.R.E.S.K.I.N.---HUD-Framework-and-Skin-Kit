@@ -78,13 +78,13 @@ Begin Function {}
 	; those are pixels of the skin's BaseHeight, so an addon writes X=EnemyScreenX * SkinScale * <its BaseHeight> / 960
 	SetUIFloat "HUDMainMenu/_HSF+SkinScale" fHSFScale
 
-	; the skin root; _t0.._t63 = the Text widgets with a {Channel} whose strings TextTick keeps up to date (a plain text
+	; the skin root; _t0.._t127 = the Text widgets with a {Channel} whose strings TextTick keeps up to date (a plain text
 	; takes no slot: nothing in it changes)
 	sHSFType = Sv_Construct "<rect name=%qHSF_Skin%q><locus>1</locus><x>0</x><y>0</y><visible>1</visible><_sw><copy src=%qscreen()%q trait=%qwidth%q/></_sw><_sv><copy src=%qscreen()%q trait=%qheight%q/></_sv><_sc>0</_sc><_fx>.</_fx><_fk>0</_fk><_tn>0</_tn>"
 	; _pf: "|" + the skin's file while addons are built (Pal.gek looks a palette name up there first), else "."
 	sHSFType += Sv_Construct "<_pf>.</_pf>"
 	Let iHSFLen := 0
-	While iHSFLen < 64
+	While iHSFLen < 128
 		sHSFType += Sv_Construct "<_t%g>.</_t%g>" iHSFLen iHSFLen
 		Let iHSFLen += 1
 	Loop

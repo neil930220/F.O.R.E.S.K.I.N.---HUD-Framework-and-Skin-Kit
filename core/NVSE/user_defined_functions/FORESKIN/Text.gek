@@ -267,14 +267,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
-	; a slot in HSF_Skin/_t0.._t63 (TextTick keeps the string up to date) only for a text with a {Channel}: a plain
+	; a slot in HSF_Skin/_t0.._t127 (1.5.0: was 64; TextTick keeps the string up to date) only for a text with a {Channel}: a plain
 	; text never changes (Text= changes need a restart, also in the editor)
 	If iHSFOk == 1 && iHSFHoles > 0
 		Let iHSFSlot := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
-		If iHSFSlot > 63
+		If iHSFSlot > 127
 			Let iHSFOk := 0
-			PrintC "[FORESKIN] [%z] too many Text widgets with a {Channel} (64 at most, plain texts do not count)" sHSFName
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] too many Text widgets with a {Channel} (64 at most, plain texts do not count)" sHSFName
+			PrintC "[FORESKIN] [%z] too many Text widgets with a {Channel} (128 at most, plain texts do not count)" sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] too many Text widgets with a {Channel} (128 at most, plain texts do not count)" sHSFName
 		EndIf
 	EndIf
 

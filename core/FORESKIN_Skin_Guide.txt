@@ -547,7 +547,7 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 - Widgets in a skin and its addons together: no fixed limit with the FORESKIN DLL on New Vegas 1.4.0.525 (it makes
   more slots when they run out); otherwise at most 512 (one past that cannot be dragged in the editor and cannot
   fade - the log says so). One HUD piece of a widget must stay under 15000 characters of XML (xNVSE limit; a larger
-  one is not built and FORESKIN.log says so). 64 Text widgets with a {Channel} (plain texts do not count), 60 pips per Pips widget,
+  one is not built and FORESKIN.log says so). 128 Text widgets with a {Channel} (64 before 1.5.0) (plain texts do not count), 60 pips per Pips widget,
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
