@@ -9,6 +9,7 @@ Begin Function {}
 	Array_Var aHSFEntry
 	Ref rHSFWidgetFn
 	Ref rHSFTickFn
+	Ref rHSFGrowFn
 	Ref rHSFIfFn
 	String_Var sHSFSkin
 	String_Var sHSFFile
@@ -93,7 +94,12 @@ Begin Function {}
 	If Eval IsFormValid rHSFTickFn
 		Call rHSFTickFn
 	EndIf
-	Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+	; the widget slot cap, larger when a list is full (SlotGrow.gek, the FORESKIN DLL); SlotCap.gek: the cap only
+	rHSFGrowFn = CompileScript "FORESKIN\SlotGrow.gek"
+	If Eval (IsFormValid rHSFGrowFn) == 0
+		rHSFGrowFn = CompileScript "FORESKIN\SlotCap.gek"
+	EndIf
+	Let iHSFCap := Call rHSFGrowFn 0
 	; HSFXc: the load timings and the load cache of this first build (LoadXc.gek)
 	rHSFTickFn = CompileScript "FORESKIN\LoadXc.gek"
 	If Eval IsFormValid rHSFTickFn
@@ -210,6 +216,7 @@ Begin Function {}
 				EndIf
 				Let iHSFFk := 0 - 1
 				Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+				Let iHSFCap := Call rHSFGrowFn iHSFLen
 				If iHSFLen < iHSFCap
 					Let iHSFFk := iHSFLen
 					SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFLen) (sHSFPre + sHSFName)

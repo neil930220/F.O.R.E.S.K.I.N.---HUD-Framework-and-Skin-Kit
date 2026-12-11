@@ -1,0 +1,10 @@
+Int iHSFNeed
+Int iHSFOk
+
+; HSF SlotCap { need }: SlotGrow.gek for an xNVSE without DispatchEventAlt - the cap, never more.
+Begin Function { iHSFNeed }
+
+	Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+	SetFunctionValue iHSFOk
+
+End

@@ -6,6 +6,7 @@ Float fHSFH
 Ref rHSFTopFn
 Ref rHSFVisFn
 Ref rHSFXcFn
+Ref rHSFGrowFn
 String_Var sHSFXk
 String_Var sHSFText
 String_Var sHSFNum
@@ -89,6 +90,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 
 	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
 	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	; the widget slot cap, larger when a list is full (SlotGrow.gek, the FORESKIN DLL); SlotCap.gek: the cap only
+	rHSFGrowFn = CompileScript "FORESKIN\SlotGrow.gek"
+	If Eval (IsFormValid rHSFGrowFn) == 0
+		rHSFGrowFn = CompileScript "FORESKIN\SlotCap.gek"
+	EndIf
 	Let aHSFIni := Ar_Construct "array"
 	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
 		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
@@ -328,7 +334,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Let iHSFReg := GetUIFloat (sHSFPPath + "/_di")
 				If iHSFReg < 0
 					Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-					Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+					Let iHSFCap := Call rHSFGrowFn iHSFReg
 					If iHSFReg < iHSFCap
 						SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegD/_d" + $iHSFReg) ("|" + sHSFParent)
 						SetUIFloat (sHSFPPath + "/_di") iHSFReg
@@ -391,7 +397,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let iHSFRegAt := 0 - 1
 		If iHSFScript == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn"
-			Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+			Let iHSFCap := Call rHSFGrowFn iHSFReg
 			If iHSFReg < iHSFCap
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegH/_h" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFRegAt := iHSFReg
@@ -428,7 +434,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 		If iHSFCand == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn"
-			Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+			Let iHSFCap := Call rHSFGrowFn iHSFReg
 			If iHSFReg < iHSFCap
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegG/_g" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFReg += 1
@@ -460,7 +466,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let iHSFFadeAt := 0 - 1
 		If iHSFFz == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-			Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+			Let iHSFCap := Call rHSFGrowFn iHSFReg
 			If iHSFReg < iHSFCap
 				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegD/_d" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFFadeAt := iHSFReg

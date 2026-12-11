@@ -25,8 +25,9 @@
 #include "font_cousine.inc"
 
 #define HSF_EDITOR_VERSION "1.4.0"
-// widget slots the Loader declares (HSFEd/_w*, HSFRegH/_h*, HSFRegD/_d*, HSFRegG/_g*, _HSF+Fade* in Channels.xml):
-// keep in step with iHSFCap in Loader.gek (HSFReg/_cap)
+// widget slots (HSFEd/_w*, HSFRegH/_h*, HSFRegD/_d*, HSFRegG/_g*, _HSF+Fade*): Slots.gek makes the first ones, HSFReg/_cap
+// says how many there are. With this DLL on FNV 1.4.0.525 they grow when they run out (MakeSlots below); without it
+// the cap is the fixed 512 of the script path (kMaxWidgets, Channels.xml _HSF+Fade0 .. 511).
 static const int kMaxWidgets = 512;
 
 // ---------------------------------------------------------------- log
@@ -45,6 +46,136 @@ static void Log(const char *fmt, ...)
 	fputc('\n', g_log);
 	fflush(g_log);
 }
+
+// ---------------------------------------------------------------- widget slots made by the DLL (chat/dll-slots)
+// A HUD trait must exist before SetUIString / SetUIFloat can write it. Scripts can only make traits with
+// InjectUIComponent "%z", and xNVSE copies that string into a 16 KB stack buffer with no length check
+// (GameAPI.cpp ExtractFormattedString, char fmtBuffer[0x4000]): a 24 KB inject hung the game (2026-12-11). Here the
+// engine's own tile calls make them, any number, no string. Scripts call it with DispatchEventAlt
+// "FORESKIN:MakeSlots" (Slots.gek at load, SlotGrow.gek when a list is full); the editor calls MakeSlots directly.
+// Game addresses, FNV 1.4.0.525 only (fnv_decomp @fnv tags; tested by SlotProbe 2026-12-11, docs/NOTES.md):
+//   0x00A00940 Tile_AddUserTrait(const char *name, int index)   cdecl: name -> trait id ("_name" traits >= 10000;
+//              -1 = next free id, an existing name gives its id). The name is kept in the engine's table.
+//   0x00A01350 Tile::Set(int trait, const char *str, bool)      thiscall } both make the trait when missing
+//   0x00A012D0 Tile::Set(int trait, float value, bool)          thiscall } (GetOrCreateTraitValue 0x00A01000)
+//   0x00A00E90 Tile::FindTraitValue(int trait) -> Value *       thiscall: nullptr when missing; Value +8 = float
+//   0x00A03DA0 Tile::GetChildByName(char *name)                 thiscall, depth-first
+//   0x011D96C0 HUDMainMenu *;  Menu +0x04 = its TileMenu (the io() of the HUD formulas)
+typedef int (__cdecl *TileAddUserTraitFn)(const char *, int);
+typedef void (__thiscall *TileSetStrFn)(void *, int, const char *, bool);
+typedef void (__thiscall *TileSetFltFn)(void *, int, float, bool);
+typedef void *(__thiscall *TileFindValueFn)(void *, int);
+typedef void *(__thiscall *TileChildByNameFn)(void *, const char *);
+static const uint32_t kRuntime_1_4_0_525 = 0x040020D0;
+static bool g_slotsGame = false;		// the game is 1.4.0.525: the addresses above are right
+static const int kSlotHardMax = 8192;	// a runaway grow stops here
+
+// Trait names given to Tile_AddUserTrait stay alive for the whole game (the engine keeps the pointer or a copy -
+// not worth finding out): made once, never freed.
+static const char *SlotTraitName(const char *pre, int i)
+{
+	static std::map<std::string, const char *> names;
+	char buf[48];
+	snprintf(buf, sizeof buf, "%s%d", pre, i);
+	auto it = names.find(buf);
+	if (it != names.end()) return it->second;
+	char *p = (char *)malloc(strlen(buf) + 1);
+	strcpy(p, buf);
+	names[buf] = p;
+	return p;
+}
+
+static int SlotId(const char *name) { return ((TileAddUserTraitFn)0x00A00940)(name, -1); }
+static void *SlotChild(void *tile, const char *name) { return tile ? ((TileChildByNameFn)0x00A03DA0)(tile, name) : nullptr; }
+static bool SlotHas(void *tile, int id) { return ((TileFindValueFn)0x00A00E90)(tile, id) != nullptr; }
+static float SlotGet(void *tile, const char *name, float fallback)
+{
+	int id = SlotId(name);
+	if (id < 10000) return fallback;
+	void *v = ((TileFindValueFn)0x00A00E90)(tile, id);
+	return v ? *(float *)((uint8_t *)v + 8) : fallback;
+}
+static void SlotSet(void *tile, const char *name, float v)
+{
+	int id = SlotId(name);
+	if (id >= 10000) ((TileSetFltFn)0x00A012D0)(tile, id, v, false);
+}
+
+// Make the slots up to want (or, when a list is full, to twice as many). Returns the slot count, 0 when the lists are
+// not there yet (HSFReg/_dll is set: "the DLL can do it"), -1 when it cannot (other game version, no HSFReg).
+static int MakeSlots(int want, const char *why)
+{
+	if (!g_slotsGame) return -1;
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? *(void **)(hud + 4) : nullptr;
+	void *reg = SlotChild(root, "HSFReg");
+	if (!reg)
+	{
+		Log("slots (%s): no HSFReg tile - nothing made", why);
+		return -1;
+	}
+	SlotSet(reg, "_dll", 1);
+	static const char *const kList[4] = { "HSFRegH", "HSFRegD", "HSFRegG", "HSFEd" };
+	static const char *const kPre[4] = { "_h", "_d", "_g", "_w" };
+	void *list[4];
+	for (int k = 0; k < 4; k++)
+	{
+		list[k] = SlotChild(root, kList[k]);
+		if (!list[k]) return 0;
+	}
+	int have = (int)SlotGet(reg, "_capok", 0), cap = (int)SlotGet(reg, "_cap", 0);
+	int used = (int)SlotGet(list[3], "_wn", 0);
+	static const char *const kCount[3] = { "_hn", "_dn", "_gn" };
+	for (int k = 0; k < 3; k++) used = std::max(used, (int)SlotGet(reg, kCount[k], 0));
+	int target = std::max(std::max(have, cap), want);
+	if (used >= target) target = std::max(used + 1, have * 2);	// a list is full (SlotGrow.gek)
+	if (target > kSlotHardMax) target = kSlotHardMax;
+	if (target <= have)
+	{
+		SlotSet(reg, "_cap", (float)have);
+		if (used >= have) Log("slots (%s): all %d slots are used and %d is the most - nothing made", why, have, kSlotHardMax);
+		return have;
+	}
+	LARGE_INTEGER f, t0, t1;
+	QueryPerformanceFrequency(&f);
+	QueryPerformanceCounter(&t0);
+	int made = 0, chans = 0;
+	for (int i = have; i < target; i++)
+	{
+		for (int k = 0; k < 4; k++)
+		{
+			int id = SlotId(SlotTraitName(kPre[k], i));
+			if (id < 10000)
+			{
+				Log("slots (%s): the engine gave no trait id for %s%d - stopped at %d", why, kPre[k], i, i);
+				target = i;
+				break;
+			}
+			if (!SlotHas(list[k], id))
+			{
+				((TileSetStrFn)0x00A01350)(list[k], id, ".", false);
+				made++;
+			}
+		}
+		if (target == i) break;
+		// the fade channel: 1 = shown, so a widget shows before FadeTick ever moves it (Channels.xml has 0 .. 511)
+		int id = SlotId(SlotTraitName("_HSF+Fade", i));
+		if (id >= 10000 && !SlotHas(root, id))
+		{
+			((TileSetFltFn)0x00A012D0)(root, id, 1.0f, false);
+			chans++;
+		}
+	}
+	QueryPerformanceCounter(&t1);
+	double ms = (double)(t1.QuadPart - t0.QuadPart) * 1000.0 / (double)f.QuadPart;
+	SlotSet(reg, "_capok", (float)target);
+	SlotSet(reg, "_cap", (float)target);
+	SlotSet(reg, "_capms", (float)ms);
+	Log("slots (%s): %d -> %d slots (%d used), %d list traits and %d fade channels made in %.2f ms", why, have, target, used, made, chans, ms);
+	return target;
+}
+
+static void MakeSlotsEvent(void *, void *) { MakeSlots(0, "script"); }
 
 // ---------------------------------------------------------------- game access (FNV 1.4.0.525)
 static void *Player() { return *(void **)0x11DEA3C; }
@@ -566,6 +697,16 @@ static bool UiExists(const std::string &path)
 }
 
 static std::string TilePath(const std::string &widget) { return kSkinTiles + "HSF_" + widget; }
+
+// How many widget slots there are, made larger first when slot `need` is past the end (DLL path; else the fixed 512).
+static int SlotCap(int need)
+{
+	int cap = (int)ReadUi(kSkinTiles + "HSFReg/_cap", kMaxWidgets);
+	if (need < cap) return cap;
+	int n = MakeSlots(std::max(need + 1, cap * 2), "editor");
+	return n > cap ? n : cap;
+}
+
 
 static std::string ScriptNum(double v)
 {
@@ -1092,7 +1233,7 @@ static void PushVis(LiveBatch &b, int i, int &nextSlot)
 	b.Num(tp + "/_hd", HideDelayOf(w.name) * 1000.0);
 	if (script && ReadUi(tp + "/_ri", -1) < 0)
 	{
-		if (nextSlot < kMaxWidgets)
+		if (nextSlot < SlotCap(nextSlot))
 		{
 			b.Str(kSkinTiles + "HSFRegH/_h" + std::to_string(nextSlot), "|" + w.name);
 			b.Num(tp + "/_ri", nextSlot);
@@ -1102,11 +1243,11 @@ static void PushVis(LiveBatch &b, int i, int &nextSlot)
 		else
 		{
 			script = false;
-			Log("live: %s - all %d hide-delay slots are used, it hides at once", w.name.c_str(), kMaxWidgets);
+			Log("live: %s - all %d hide-delay slots are used, it hides at once", w.name.c_str(), SlotCap(0));
 		}
 	}
 	b.Num(tp + "/_xc", script ? 1 : 0);
-	if (i < kMaxWidgets)
+	if (i < SlotCap(i))
 	{
 		const char *pre = VisOf(g_skin, w.name).e == 0 ? "!" : IniEquals(w.type, "Rect") ? "~" : "|";
 		b.Str(kSkinTiles + "HSFEd/_w" + std::to_string(i), pre + w.name);
@@ -1688,7 +1829,7 @@ static void PushFade(LiveBatch &b, int i, int &nextFade)
 	b.Num(tp + "/_fo", fo);
 	if (on && ReadUi(tp + "/_di", -1) < 0)
 	{
-		if (nextFade < kMaxWidgets)
+		if (nextFade < SlotCap(nextFade))
 		{
 			b.Str(kSkinTiles + "HSFRegD/_d" + std::to_string(nextFade), "|" + w.name);
 			b.Num(tp + "/_di", nextFade);
@@ -6480,54 +6621,26 @@ static void OnPresent(int loadingScreen)
 			lmb ? 1 : 0, g_wantCapture ? 1 : 0, g_wantText ? 1 : 0, g_chars, g_keys);
 }
 
-// ---------------------------------------------------------------- slot probe (2026-12-11, chat/dll-slots)
-// Can the DLL make HUD traits itself (no script string, no 16 KB xNVSE format buffer)? Scripts call it with
-// DispatchEventAlt "FORESKIN:Probe" (an xNVSE plugin event: no opcode needed) - Probe.gek, only with
-// FORESKIN.ini [Debug] SlotProbe=1. Game addresses: FNV 1.4.0.525 (fnv_decomp, @fnv tags):
-//   0x00A00940 Tile_AddUserTrait(const char *name, int index)   cdecl, src/bsmenu/tile_ob1_variant.cpp:644
-//              (the name -> id table the XML reader uses for "_name" traits; -1 = next free id >= 10000)
-//   0x00A01350 Tile::Set(int trait, const char *str, bool clear) thiscall, tile_ob1_variant.cpp:331
-//   0x00A012D0 Tile::Set(int trait, float value, bool clear)     thiscall, tile_ob1_variant.cpp:301
-//              (both call GetOrCreateTraitValue 0x00A01000, tile.cpp:700: the trait is made when missing)
-//   0x00A03DA0 Tile::GetChildByName(char *name)                  thiscall, depth-first, tile_ob1_variant.cpp:405
-//   0x011D96C0 HUDMainMenu *  (hudmainmenu.cpp:445); Menu +0x04 = its TileMenu (include/Menu.h:38)
-typedef int (__cdecl *TileAddUserTraitFn)(const char *, int);
-typedef void (__thiscall *TileSetStrFn)(void *, int, const char *, bool);
-typedef void (__thiscall *TileSetFltFn)(void *, int, float, bool);
-typedef void *(__thiscall *TileChildByNameFn)(void *, const char *);
+// ---------------------------------------------------------------- slot event
 static NVSEEventManagerInterface *g_events = nullptr;
 
-static void ProbeHandler(void *, void *)
+static void RegisterSlotEvent(NVSEInterface *nvse)
 {
-	Log("probe: FORESKIN:Probe called (game %s)", "1.4.0.525 addresses");
-	uint8_t *hud = *(uint8_t **)0x011D96C0;
-	if (!hud) { Log("probe: FAIL - no HUDMainMenu"); return; }
-	void *root = *(void **)(hud + 4);
-	if (!root) { Log("probe: FAIL - HUDMainMenu has no tile"); return; }
-	void *reg = ((TileChildByNameFn)0x00A03DA0)(root, "HSFReg");
-	if (!reg) { Log("probe: FAIL - tile HSFReg not found under HUDMainMenu"); return; }
-	int idS = ((TileAddUserTraitFn)0x00A00940)("_probe999", -1);
-	int idF = ((TileAddUserTraitFn)0x00A00940)("_probe998", -1);
-	int idR = ((TileAddUserTraitFn)0x00A00940)("_HSF+DllProbe", -1);
-	Log("probe: trait ids _probe999 %d, _probe998 %d, _HSF+DllProbe %d (user traits are >= 10000)", idS, idF, idR);
-	if (idS < 10000 || idF < 10000 || idR < 10000) { Log("probe: FAIL - a trait id was not given"); return; }
-	((TileSetStrFn)0x00A01350)(reg, idS, "|made by the DLL", false);
-	((TileSetFltFn)0x00A012D0)(reg, idF, 42.0f, false);
-	((TileSetFltFn)0x00A012D0)(root, idR, 7.0f, false);
-	Log("probe: set HSFReg/_probe999 = \"|made by the DLL\", HSFReg/_probe998 = 42, HUDMainMenu/_HSF+DllProbe = 7");
-}
-
-static void RegisterProbeEvent(NVSEInterface *nvse)
-{
+	if (nvse->runtimeVersion != kRuntime_1_4_0_525)
+	{
+		Log("slots: game %08X is not 1.4.0.525 - FORESKIN:MakeSlots not registered, the scripts make 512 slots", nvse->runtimeVersion);
+		return;
+	}
 	g_events = (NVSEEventManagerInterface *)nvse->QueryInterface(kInterface_EventManager);
 	if (!g_events || !g_events->RegisterEvent || !g_events->SetNativeEventHandler)
 	{
-		Log("probe: no xNVSE event interface - FORESKIN:Probe not registered");
+		Log("slots: no xNVSE event interface - FORESKIN:MakeSlots not registered, the scripts make 512 slots");
 		return;
 	}
-	bool a = g_events->RegisterEvent("FORESKIN:Probe", 0, nullptr, kEventFlag_AllowScriptDispatch);
-	bool b = g_events->SetNativeEventHandler("FORESKIN:Probe", ProbeHandler);
-	Log("probe: event FORESKIN:Probe register %d, handler %d", a ? 1 : 0, b ? 1 : 0);
+	bool a = g_events->RegisterEvent("FORESKIN:MakeSlots", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool b = a && g_events->SetNativeEventHandler("FORESKIN:MakeSlots", MakeSlotsEvent);
+	g_slotsGame = a && b;
+	Log("slots: event FORESKIN:MakeSlots register %d, handler %d", a ? 1 : 0, b ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- NVSE
@@ -6594,6 +6707,6 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 	}
 	bool ok = g_msg->RegisterListener(g_handle, "NVSE", OnMessage);
 	Log("listener %s", ok ? "registered" : "FAILED");
-	RegisterProbeEvent(nvse);
+	RegisterSlotEvent(nvse);
 	return true;
 }

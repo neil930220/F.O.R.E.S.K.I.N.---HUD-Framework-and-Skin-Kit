@@ -1,0 +1,22 @@
+Int iHSFNeed
+Int iHSFOk
+
+; HSF SlotGrow { need }: the widget slot cap (HSFReg/_cap), made larger first when slot `need` is past it: the FORESKIN
+; DLL makes twice as many (event FORESKIN:MakeSlots, editor/src/main.cpp MakeSlots). Without the DLL slot maker
+; (HSFReg/_dll 0) the cap stays and the caller logs that the widget gets no slot. need below 0 (Slots.gek): ask the DLL
+; whatever the cap. Only this file uses DispatchEventAlt (xNVSE 6.3+): with an older xNVSE it does not compile and the
+; callers take SlotCap.gek, the same without the DLL. Called by Slots.gek, Loader.gek, Addon.gek and Frame.gek.
+Begin Function { iHSFNeed }
+
+	Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+	If iHSFNeed < 0
+		DispatchEventAlt "FORESKIN:MakeSlots"
+	ElseIf iHSFNeed >= iHSFOk
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dll") == 1
+			DispatchEventAlt "FORESKIN:MakeSlots"
+		EndIf
+	EndIf
+	Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+	SetFunctionValue iHSFOk
+
+End

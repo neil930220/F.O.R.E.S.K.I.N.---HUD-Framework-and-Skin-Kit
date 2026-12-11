@@ -95,16 +95,6 @@ Begin Function {}
 	If Eval IsFormValid rHSFStage
 		Call rHSFStage
 		SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 1
-		; [Debug] SlotProbe=1: can widget slots be made without a fixed cap (Probe.gek, FORESKIN.log "probe")
-		Let fHSFCheck := GetINIFloat "Debug:SlotProbe" "FORESKIN/FORESKIN"
-		If fHSFCheck == 1
-			rHSFStage = CompileScript "FORESKIN\Probe.gek"
-			If Eval IsFormValid rHSFStage
-				Call rHSFStage
-			Else
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "probe: Probe.gek did not compile (DispatchEventAlt needs xNVSE 6.3+)"
-			EndIf
-		EndIf
 	Else
 		PrintC "[FORESKIN] Loader.gek did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Loader did not compile"
