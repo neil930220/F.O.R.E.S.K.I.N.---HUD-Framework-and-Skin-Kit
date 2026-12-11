@@ -132,13 +132,13 @@ Begin Function { sHSFAdd }
 						EndIf
 						Let iHSFFk := 0 - 1
 						Let iHSFUsed := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
-						If iHSFUsed < 512
+						If iHSFUsed < 256
 							Let iHSFFk := iHSFUsed
 							SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFUsed) (sHSFPre + sHSFName)
 							Let iHSFUsed += 1
 							SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFUsed
 						Else
-							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] more than 512 widgets with the skin's - the editor cannot drag this one and it cannot fade" sHSFAdd sHSFName
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] more than 256 widgets with the skin's - the editor cannot drag this one and it cannot fade" sHSFAdd sHSFName
 						EndIf
 						Let sHSFFx := ""
 						If iHSFFk >= 0

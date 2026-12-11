@@ -2913,16 +2913,3 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   - Hits taken in VATS: the event still fires. DxBody runs in game mode only, so the pulses stay up until VATS ends.
   - Does a blend colour work on a lib:white Icon used as a frame line?
 
-
-# 2026-12-11 widget slots 256 -> 512 (chat/limb, owner's choice)
-- Count before: EFT 78 + CONDOM 102 + SACK 1 + BONER 65 = 246 of 256.
-- What the limit is: pre-made slots only (a HUD trait must exist before SetUIFloat/SetUIString can write it): HSFEd/_w*
-  (editor list = fade channel index), HSFReg _h/_d/_g (Loader.gek loops), _HSF+Fade0..511 (static in Channels.xml),
-  editor kMaxWidgets. Empty slots cost ~nothing (per-frame ticks walk only the used counts _hn/_dn/_gn); the cost is
-  per BUILT widget (~17 ms load each for addons, plus its HUD traits every frame).
-- Raised in Addon.gek, Loader.gek, Frame.gek (checks + log texts), Channels.xml Fade256..511, DLL kMaxWidgets 512
-  (sha 5120afe7744725cb). Skin Guide: 512, and the stale "at most 96 can fade" line fixed.
-- Not raised: 64 Text widgets with a {Channel} (Loader _t0.._t63, Text.gek), 96 per-prompt-type moves (HSFTyW,
-  Frame.gek:525), 64 options, 600 load-cache slots (soft: overflow is computed again; 287 used). Not needed yet.
-- Alternatives not done: slots sized at load from the real count (Fade channels are static XML + DLL fixed array:
-  would need a probe), Enabled=0 widgets without a slot (could not be switched on live in the editor).
