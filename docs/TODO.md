@@ -10,6 +10,8 @@ Config/FORESKIN/Notify.ini, channels Ntf* / Qst* / NtfB* (Bnr was taken by B.O.N
 lib/notify (spin_0..11, box_0/1; tools/notify/make_tex.py), widgets tools/notify/skin_blocks.py (EFT: 45 widgets,
 HideStock+=Messages, Options NtfTracker / NtfBanner; Vanilla: same set, HideStock unchanged, tracker / banner options off).
 To test (user's profile has Smooth Notifications -> Auto steps back): Notify.ini Takeover=Force, or SN off in MO2.
+Tested 2026-12-12: cards show ("Game saved" screenshot) after the "" precompile fix (8e7472c). Text centred, TestKey (F7,
+NotifyTest.gek) and F11 re-reading Notify.ini added after that.
 Untested / to check in game:
 - the game's tile really hidden by StkMsgAlpha 0 (else: Messages x -9999 like the other HideStock parts)
 - SetDefaultMessageTime QueueTime 0.25 makes the event come quickly (messages arrive one by one otherwise)

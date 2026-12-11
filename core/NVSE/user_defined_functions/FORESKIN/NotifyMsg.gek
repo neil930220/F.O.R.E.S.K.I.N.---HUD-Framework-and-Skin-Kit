@@ -36,8 +36,11 @@ Int iHSFSlot
 ; other); DxNotify.gek shortens the game's own time per message (Notify.ini QueueTime) and hides the game's tile.
 Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 
+	; (the test key's samples come while FORESKIN has not taken the messages over, too)
 	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfOn") != 1
-		Return
+		If Eval (PlayerRef.AuxVarGetFlt "*NtfTestOn") != 1
+			Return
+		EndIf
 	EndIf
 	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfSkin") != 1
 		Return

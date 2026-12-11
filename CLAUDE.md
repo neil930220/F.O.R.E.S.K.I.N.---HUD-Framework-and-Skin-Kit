@@ -100,6 +100,8 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   "loading skin", 2026-12-11). Check `If Eval (Sv_Length sXml) < 15000` before `InjectUIComponent ... "%z"` of a built
   string, else call `SafeInject.gek { path, xml }` (logs the skip) - not SafeInject for every inject (~1 s of load); the same limit holds for
   `WriteStringToFile`. Widget slots past 512 are made by the DLL (FORESKIN:MakeSlots, Slots.gek / SlotGrow.gek).
+- No empty `""` as a command's argument (`PlayerRef.AuxVarSetStr "*X" ""`): "Failed to precompile" (DxNotify /
+  NotifyQuest, 2026-12-12). Put "" in a string_var and pass `(sVar)`. A UDF `Call` with "" is fine. gek_lint checks it.
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
   "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06).

@@ -87,6 +87,11 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bt" 0
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: started again (Ctrl + FORESKIN key)"
 			Else
+				; (1.5.0) Config\FORESKIN\Notify.ini again (NotifyStart.gek)
+				rHSFFn = CompileScript "FORESKIN\NotifyStart.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				EndIf
 				Set fHSFWas to GetUIFloat "HUDMainMenu/_HSF+SysHasDLL"
 				If fHSFWas == 1
 					SetUIFloat "HUDMainMenu/_HSF+SysReread" 1

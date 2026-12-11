@@ -127,6 +127,39 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*NtfQInit" 0
 	EndIf
 
+	; ---- the test key (Notify.ini TestKey): sample messages, one every 0.6 s (NotifyTest.gek)
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*NtfTestKey"
+	If iHSFN > 0
+		Let iHSFI := IsKeyPressed iHSFN
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfTestHeld"
+		If iHSFI != fHSFV
+			PlayerRef.AuxVarSetFlt "*NtfTestHeld" iHSFI
+			If iHSFI == 1
+				PlayerRef.AuxVarSetFlt "*NtfTestT" 0
+				PlayerRef.AuxVarSetFlt "*NtfTestStep" 0
+				PlayerRef.AuxVarSetFlt "*NtfTestOn" 1
+			EndIf
+		EndIf
+	EndIf
+	If Eval (PlayerRef.AuxVarGetFlt "*NtfTestOn") == 1
+		Let fHSFT := (PlayerRef.AuxVarGetFlt "*NtfTestT") + fHSFDt
+		PlayerRef.AuxVarSetFlt "*NtfTestT" fHSFT
+		Let iHSFI := PlayerRef.AuxVarGetFlt "*NtfTestStep"
+		Let fHSFV := iHSFI * 0.6
+		If fHSFT >= fHSFV
+			Let rHSFFn := CompileScript "FORESKIN\NotifyTest.gek"
+			Let iHSFN := 0
+			If Eval IsFormValid rHSFFn
+				Let iHSFN := Call rHSFFn iHSFI
+			EndIf
+			Let iHSFI += 1
+			PlayerRef.AuxVarSetFlt "*NtfTestStep" iHSFI
+			If iHSFN == 0
+				PlayerRef.AuxVarSetFlt "*NtfTestOn" 0
+			EndIf
+		EndIf
+	EndIf
+
 	; ---- the cards
 	Let iHSFSpin := 0
 	If Eval (GetUIFloat "HUDMainMenu/_HSF+NtfCount") > 0

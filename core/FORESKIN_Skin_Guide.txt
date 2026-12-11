@@ -701,4 +701,7 @@ The banner: a quest completed or failed (JohnnyGuitar NVSE's events; quests with
 NtfBOn for BannerSeconds with NtfBTitle (TASK COMPLETED / TASK FAILED) and the quest's name.
 
 In the editor, "Show all widgets while editing" fills the cards, the tracker and the banner with samples.
+To try the look in game: Notify.ini TestKey (F7) sends one of every kind of card through the same rules (a save
+with its spinner, a warning, a pickup merged to x3, a removal, a place, karma, a challenge, a quest card), flashes the
+tracker and shows the banner - nothing in the game changes. The FORESKIN key (F11) reads Notify.ini again.
 

@@ -224,6 +224,11 @@ Begin Function {}
 	PlayerRef.AuxVarSetFlt "*NtfSample" 0
 	PlayerRef.AuxVarSetFlt "*NtfFrame" 0
 	PlayerRef.AuxVarSetFlt "*NtfT" 0
+	PlayerRef.AuxVarSetFlt "*NtfTestOn" 0
+	PlayerRef.AuxVarSetFlt "*NtfTestHeld" 0
+	; the test key (NotifyTest.gek): sample cards, tracker and banner, 0 = none
+	Let fHSFV := GetINIFloat "General:TestKey" "FORESKIN/Notify"
+	PlayerRef.AuxVarSetFlt "*NtfTestKey" fHSFV
 
 	; ---- Smooth Notifications and the takeover
 	Let iHSFSn := 0

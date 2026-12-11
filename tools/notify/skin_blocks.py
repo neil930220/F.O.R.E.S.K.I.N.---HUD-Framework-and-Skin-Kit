@@ -26,9 +26,9 @@ def eft():
         w('NtfSpin%d'%i, Widget='Icon', Parent='NtfCard%d'%i, Anchor='Left', Pivot='Left', X='16', Y='0', Depth='21',
           Size='32x32', Texture='lib:notify/spin_#.dds', Frames='12', Frame='NtfSpin', Color='@Amber', ShowWhen='Ntf%dSpin'%i,
           Enabled='1', Immersive='1')
-        w('NtfTitle%d'%i, Widget='Text', Parent='NtfCard%d'%i, Anchor='TopLeft', X='62', Y='5 if Ntf%dHasSub else 14'%i,
+        w('NtfTitle%d'%i, Widget='Text', Parent='NtfCard%d'%i, Anchor='TopLeft', X='62', Y='10 if Ntf%dHasSub else 19'%i,
           Depth='22', Text='{Ntf%dTitle}'%i, Font='27', Size='19', Align='Left', Color='@Bone', Shadow='1', Enabled='1', Immersive='0')
-        w('NtfSub%d'%i, Widget='Text', Parent='NtfCard%d'%i, Anchor='TopLeft', X='62', Y='28', Depth='22',
+        w('NtfSub%d'%i, Widget='Text', Parent='NtfCard%d'%i, Anchor='TopLeft', X='62', Y='30', Depth='22',
           Text='{Ntf%dSub}'%i, Font='27', Size='15', Align='Left', Color='140,145,150', Shadow='1', ShowWhen='Ntf%dHasSub'%i,
           Enabled='1', Immersive='1')
         w('NtfBar%d'%i, Widget='Bar', Parent='NtfCard%d'%i, Anchor='BottomLeft', Pivot='BottomLeft', X='4', Y='0', Depth='22',
@@ -81,9 +81,9 @@ def vanilla():
         w('NtfSpin%d'%i, Widget='Icon', Parent='NtfCard%d'%i, Anchor='Left', Pivot='Left', X='10', Y='0', Depth='21',
           Size='24x24', Texture='lib:notify/spin_#.dds', Frames='12', Frame='NtfSpin', Color='@Hud', ShowWhen='Ntf%dSpin'%i,
           Enabled='1', Immersive='1')
-        w('NtfTitle%d'%i, Widget='Text', Parent='NtfCard%d'%i, Anchor='TopLeft', X='42', Y='2 if Ntf%dHasSub else 8'%i,
+        w('NtfTitle%d'%i, Widget='Text', Parent='NtfCard%d'%i, Anchor='TopLeft', X='42', Y='6 if Ntf%dHasSub else 12'%i,
           Depth='22', Text='{Ntf%dTitle}'%i, Font='7', Size='15', Align='Left', Color='@Hud', Shadow='0', Enabled='1', Immersive='0')
-        w('NtfSub%d'%i, Widget='Text', Parent='NtfCard%d'%i, Anchor='TopLeft', X='42', Y='18', Depth='22',
+        w('NtfSub%d'%i, Widget='Text', Parent='NtfCard%d'%i, Anchor='TopLeft', X='42', Y='20', Depth='22',
           Text='{Ntf%dSub}'%i, Font='7', Size='12', Align='Left', Color='@Dim', Shadow='0', ShowWhen='Ntf%dHasSub'%i,
           Enabled='1', Immersive='1')
         w('NtfBar%d'%i, Widget='Bar', Parent='NtfCard%d'%i, Anchor='BottomLeft', Pivot='BottomLeft', X='3', Y='0', Depth='22',

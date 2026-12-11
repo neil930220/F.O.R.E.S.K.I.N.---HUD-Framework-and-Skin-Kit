@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Quick checks for FORESKIN .gek scripts (no game needed). Not a compiler: it only finds the slips that cost a
 game start - an undeclared or twice declared variable, If / While / ForEach blocks that do not close, a line of 500
-characters or more, a ; inside a string, brackets that do not match on a line.
+characters or more, a ; inside a string, brackets that do not match on a line, an empty "" passed to a command.
     python3 tools/lint/gek_lint.py core/NVSE/user_defined_functions/FORESKIN/DxFloat.gek ...
     python3 tools/lint/gek_lint.py            (every .gek under core/, eft/, shaft*/)"""
 import glob, os, re, sys
@@ -60,6 +60,11 @@ def lint(path):
             probs.append((n, 'square brackets do not match'))
         w = bare.strip().split()
         k = w[0].lower() if w else ''
+        # 2026-12-12 (DxNotify / NotifyQuest): an empty "" as a command's argument fails to precompile
+        # (PlayerRef.AuxVarSetStr "*X" ""); a UDF Call takes one, Let / Set / If compare or assign one
+        if k not in ('let', 'set', 'if', 'elseif', 'while', 'call', 'return') and ':=' not in code \
+                and re.search(r'(^|\s)""(\s|$)', code.strip()):
+            probs.append((n, 'an empty "" as a command argument does not precompile - pass an empty string var'))
         if k == 'begin' and '{' in bare:
             # xNVSE: a function's parameters must be declared above its Begin line
             for prm in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', bare.split('{', 1)[1].split('}')[0]):
