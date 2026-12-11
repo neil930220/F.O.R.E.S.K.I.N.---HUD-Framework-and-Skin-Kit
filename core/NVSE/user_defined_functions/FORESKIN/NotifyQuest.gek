@@ -1,0 +1,199 @@
+Ref rHSFQ
+Ref rHSFSafe
+Ref rHSFFn
+Array_Var aHSFO
+Array_Var aHSFD
+String_Var sHSFKey
+String_Var sHSFOpen
+String_Var sHSFDone
+String_Var sHSFOldK
+String_Var sHSFOldO
+String_Var sHSFOldD
+String_Var sHSFId
+String_Var sHSFV
+String_Var sHSFT
+String_Var sHSFIc
+Int iHSFI
+Int iHSFN
+Int iHSFNo
+Int iHSFNd
+Int iHSFId
+Int iHSFRow
+Int iHSFCards
+Int iHSFFlash
+Int iHSFInit
+Float fHSFV
+Float fHSFSec
+
+; (1.5.0) the quest watch (DxNotify.gek, every 30 frames): the active quest (JIP GetActiveQuest) and its objectives
+; open / done (GetQuestObjectives q 0 / 1, ids). The game has no event for a new objective, so this looks and compares
+; with the last look (AuxVars *NtfQKey quest form id, *NtfQOpen / *NtfQDone as ",1,2,"). The first look after a load is
+; the baseline (no cards). A change rewrites the tracker (QstName, QstNameUp, Qst0..4 On / Done / Text, QstRows, QstOn:
+; open objectives first, then the done ones, newest first) and flashes it (QstAge 0); a done or new objective of the same
+; quest, or another active quest, becomes a card (Notify.ini ObjectiveCards) while FORESKIN has the messages.
+Begin Function {}
+
+	Let rHSFQ := GetActiveQuest
+	Let sHSFOldK := PlayerRef.AuxVarGetStr "*NtfQKey"
+	Let iHSFInit := PlayerRef.AuxVarGetFlt "*NtfQInit"
+	If Eval (IsFormValid rHSFQ) == 0
+		Let iHSFN := Sv_Length sHSFOldK
+		If iHSFN > 0 || iHSFInit == 0
+			PlayerRef.AuxVarSetStr "*NtfQKey" ""
+			PlayerRef.AuxVarSetStr "*NtfQOpen" ""
+			PlayerRef.AuxVarSetStr "*NtfQDone" ""
+			PlayerRef.AuxVarSetFlt "*NtfQInit" 1
+			SetUIFloat "HUDMainMenu/_HSF+QstOn" 0
+			SetUIFloat "HUDMainMenu/_HSF+QstRows" 0
+		EndIf
+		Sv_Destruct sHSFOldK
+		Return
+	EndIf
+
+	Let sHSFKey := GetFormIDString rHSFQ
+	Let aHSFO := GetQuestObjectives rHSFQ 0
+	Let aHSFD := GetQuestObjectives rHSFQ 1
+	Let iHSFNo := Ar_Size aHSFO
+	Let iHSFNd := Ar_Size aHSFD
+	If iHSFNo < 0
+		Let iHSFNo := 0
+	EndIf
+	If iHSFNd < 0
+		Let iHSFNd := 0
+	EndIf
+	Let sHSFOpen := ","
+	Let iHSFI := 0
+	While iHSFI < iHSFNo
+		Let iHSFId := aHSFO[iHSFI]
+		Let sHSFOpen += $iHSFId + ","
+		Let iHSFI += 1
+	Loop
+	Let sHSFDone := ","
+	Let iHSFI := 0
+	While iHSFI < iHSFNd
+		Let iHSFId := aHSFD[iHSFI]
+		Let sHSFDone += $iHSFId + ","
+		Let iHSFI += 1
+	Loop
+	Let sHSFOldO := PlayerRef.AuxVarGetStr "*NtfQOpen"
+	Let sHSFOldD := PlayerRef.AuxVarGetStr "*NtfQDone"
+	Let iHSFN := iHSFInit
+	If Eval sHSFKey != sHSFOldK
+		Let iHSFN := 0
+	ElseIf Eval sHSFOpen != sHSFOldO
+		Let iHSFN := 0
+	ElseIf Eval sHSFDone != sHSFOldD
+		Let iHSFN := 0
+	EndIf
+	If iHSFN == 1
+		Sv_Destruct sHSFKey, sHSFOpen, sHSFDone, sHSFOldK, sHSFOldO, sHSFOldD
+		Return
+	EndIf
+	PlayerRef.AuxVarSetStr "*NtfQKey" (sHSFKey)
+	PlayerRef.AuxVarSetStr "*NtfQOpen" (sHSFOpen)
+	PlayerRef.AuxVarSetStr "*NtfQDone" (sHSFDone)
+	PlayerRef.AuxVarSetFlt "*NtfQInit" 1
+	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
+
+	; ---- cards (not on the first look)
+	Let iHSFCards := 0
+	If iHSFInit == 1
+		Let iHSFFlash := 1
+		If Eval (PlayerRef.AuxVarGetFlt "*NtfObjCards") == 1
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysNtfOn"
+			Let fHSFSec := GetUIFloat "HUDMainMenu/_HSF+SysNtfSkin"
+			If fHSFV == 1 && fHSFSec == 1
+				Let iHSFCards := 1
+			EndIf
+		EndIf
+	Else
+		Let iHSFFlash := 0
+	EndIf
+	If iHSFCards == 1
+		Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
+		Let sHSFIc := PlayerRef.AuxVarGetStr "*NtfIcon8"
+		Let fHSFSec := PlayerRef.AuxVarGetFlt "*NtfSec"
+		If Eval sHSFKey != sHSFOldK
+			; another quest became the active one
+			Let sHSFV := GetName rHSFQ
+			Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtTrackingText"
+			Call rHSFFn sHSFV sHSFT sHSFIc 8 1 "qactive" fHSFSec 0
+		Else
+			; at most 2 cards a look: done objectives first, then new ones
+			Let iHSFN := 0
+			Let iHSFI := iHSFNd - 1
+			While iHSFI >= 0 && iHSFN < 2
+				Let iHSFId := aHSFD[iHSFI]
+				Let sHSFId := "," + $iHSFId + ","
+				If Eval (Sv_Find (sHSFId) sHSFOldD) < 0
+					Let sHSFV := GetObjectiveText rHSFQ iHSFId
+					Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtObjectiveDoneText"
+					Let sHSFId := "qdone" + $iHSFId
+					Call rHSFFn sHSFV sHSFT sHSFIc 8 1 sHSFId fHSFSec 0
+					Let iHSFN += 1
+				EndIf
+				Let iHSFI -= 1
+			Loop
+			Let iHSFI := 0
+			While iHSFI < iHSFNo && iHSFN < 2
+				Let iHSFId := aHSFO[iHSFI]
+				Let sHSFId := "," + $iHSFId + ","
+				If Eval (Sv_Find (sHSFId) sHSFOldO) < 0
+					Let sHSFV := GetObjectiveText rHSFQ iHSFId
+					Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtObjectiveNewText"
+					Let sHSFId := "qnew" + $iHSFId
+					Call rHSFFn sHSFV sHSFT sHSFIc 8 1 sHSFId fHSFSec 0
+					Let iHSFN += 1
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+	EndIf
+
+	; ---- the tracker: open objectives, then done ones (newest first), 5 rows at most
+	Let sHSFV := GetName rHSFQ
+	Let sHSFV := Call rHSFSafe sHSFV
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := " "
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+QstName" (sHSFV)
+	Let sHSFT := Sv_ToUpper sHSFV
+	SetUIString "HUDMainMenu/_HSF+QstNameUp" (sHSFT)
+	Let iHSFRow := 0
+	Let iHSFI := 0
+	While iHSFI < iHSFNo && iHSFRow < 5
+		Let iHSFId := aHSFO[iHSFI]
+		Let sHSFV := GetObjectiveText rHSFQ iHSFId
+		Let sHSFV := Call rHSFSafe sHSFV
+		SetUIString ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Text") (sHSFV)
+		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "On") 1
+		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Done") 0
+		Let iHSFRow += 1
+		Let iHSFI += 1
+	Loop
+	Let iHSFI := iHSFNd - 1
+	While iHSFI >= 0 && iHSFRow < 5
+		Let iHSFId := aHSFD[iHSFI]
+		Let sHSFV := GetObjectiveText rHSFQ iHSFId
+		Let sHSFV := Call rHSFSafe sHSFV
+		SetUIString ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Text") (sHSFV)
+		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "On") 1
+		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Done") 1
+		Let iHSFRow += 1
+		Let iHSFI -= 1
+	Loop
+	SetUIFloat "HUDMainMenu/_HSF+QstRows" iHSFRow
+	Let iHSFI := iHSFRow
+	While iHSFI < 5
+		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFI + "On") 0
+		SetUIString ("HUDMainMenu/_HSF+Qst" + $iHSFI + "Text") " "
+		Let iHSFI += 1
+	Loop
+	SetUIFloat "HUDMainMenu/_HSF+QstOn" 1
+	If iHSFFlash == 1
+		SetUIFloat "HUDMainMenu/_HSF+QstAge" 0
+	EndIf
+	Sv_Destruct sHSFKey, sHSFOpen, sHSFDone, sHSFOldK, sHSFOldO, sHSFOldD, sHSFId, sHSFV, sHSFT
+	Sv_Destruct sHSFIc
+
+End

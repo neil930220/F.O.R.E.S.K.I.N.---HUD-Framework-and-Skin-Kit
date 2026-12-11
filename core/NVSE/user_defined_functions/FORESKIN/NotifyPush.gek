@@ -1,0 +1,69 @@
+String_Var sHSFTitle
+String_Var sHSFSub
+String_Var sHSFIcon
+Int iHSFCat
+Int iHSFCount
+String_Var sHSFKey
+Float fHSFSec
+Int iHSFSpin
+Ref rHSFCopy
+Ref rHSFSafe
+String_Var sHSFV
+Int iHSFI
+Int iHSFN
+Float fHSFV
+
+; (1.5.0) NotifyPush { title, sub, picture, category, count, merge key, seconds, spin } - a new card in slot 0, the
+; others one slot down (the oldest of 4 drops off). Texts go through StrSafe (a % in a HUD string crashes the game).
+Begin Function { sHSFTitle, sHSFSub, sHSFIcon, iHSFCat, iHSFCount, sHSFKey, fHSFSec, iHSFSpin }
+
+	Let rHSFCopy := CompileScript "FORESKIN\NotifyCopy.gek"
+	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
+	Let iHSFI := 3
+	While iHSFI > 0
+		Let iHSFN := iHSFI - 1
+		Call rHSFCopy iHSFN iHSFI
+		Let iHSFI -= 1
+	Loop
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0On" 1
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Cat" iHSFCat
+	Let fHSFV := PlayerRef.AuxVarGetFlt ("*NtfHue" + $iHSFCat)
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Hue" fHSFV
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Count" iHSFCount
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Ratio" 1
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Age" 0
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Left" fHSFSec
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Dur" fHSFSec
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Spin" iHSFSpin
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Done" 0
+	Let sHSFV := Call rHSFSafe sHSFTitle
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := " "
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+Ntf0Title" (sHSFV)
+	Let sHSFV := Call rHSFSafe sHSFSub
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := " "
+		SetUIFloat "HUDMainMenu/_HSF+Ntf0HasSub" 0
+	Else
+		SetUIFloat "HUDMainMenu/_HSF+Ntf0HasSub" 1
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+Ntf0Sub" (sHSFV)
+	SetUIString "HUDMainMenu/_HSF+Ntf0Key" (sHSFKey)
+	Let sHSFV := sHSFIcon
+	If Eval (Sv_Find ".dds" sHSFV) < 0
+		Let sHSFV := "FORESKIN\Prompt\none.dds"
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+Ntf0Icon" (sHSFV)
+	Let iHSFN := 0
+	Let iHSFI := 0
+	While iHSFI < 4
+		If Eval (GetUIFloat ("HUDMainMenu/_HSF+Ntf" + $iHSFI + "On")) == 1
+			Let iHSFN += 1
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetUIFloat "HUDMainMenu/_HSF+NtfCount" iHSFN
+	Sv_Destruct sHSFV
+
+End

@@ -1,0 +1,86 @@
+Ref rHSFQ
+Int iHSFKind
+Ref rHSFSafe
+Ref rHSFFn
+String_Var sHSFName
+String_Var sHSFV
+String_Var sHSFT
+Array_Var aHSFA
+Array_Var aHSFB
+Int iHSFN
+Float fHSFV
+Float fHSFSec
+
+; (1.5.0) NotifyQEnd { quest, kind } - a quest was completed (kind 1) or failed (kind 2), from JohnnyGuitar's events
+; (NotifyQDone.gek / NotifyQFail.gek). Only quests the player sees: a name and at least one objective (the game
+; completes many hidden helper quests). Shows the banner (Notify.ini Banner, BnrOn / BnrKind / BnrAge / BnrTitle /
+; BnrName / BnrNameUp) and, while FORESKIN has the messages, a quest card (QuestCards).
+Begin Function { rHSFQ, iHSFKind }
+
+	If Eval (IsFormValid rHSFQ) == 0
+		Return
+	EndIf
+	Let sHSFName := GetName rHSFQ
+	If Eval (Sv_Length sHSFName) < 1
+		Sv_Destruct sHSFName
+		Return
+	EndIf
+	Let aHSFA := GetQuestObjectives rHSFQ 0
+	Let aHSFB := GetQuestObjectives rHSFQ 1
+	Let iHSFN := 0
+	If Eval (TypeOf aHSFA) == "Array"
+		Let iHSFN += Ar_Size aHSFA
+	EndIf
+	If Eval (TypeOf aHSFB) == "Array"
+		Let iHSFN += Ar_Size aHSFB
+	EndIf
+	If iHSFN < 1
+		Sv_Destruct sHSFName
+		Return
+	EndIf
+	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
+	Let sHSFName := Call rHSFSafe sHSFName
+
+	; ---- banner
+	If Eval (PlayerRef.AuxVarGetFlt "*NtfBanner") == 1
+		If iHSFKind == 2
+			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtFailedTitle"
+		Else
+			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtCompletedTitle"
+		EndIf
+		Let sHSFV := Call rHSFSafe sHSFV
+		SetUIString "HUDMainMenu/_HSF+BnrTitle" (sHSFV)
+		SetUIString "HUDMainMenu/_HSF+BnrName" (sHSFName)
+		Let sHSFT := Sv_ToUpper sHSFName
+		SetUIString "HUDMainMenu/_HSF+BnrNameUp" (sHSFT)
+		SetUIFloat "HUDMainMenu/_HSF+BnrKind" iHSFKind
+		SetUIFloat "HUDMainMenu/_HSF+BnrAge" 0
+		SetUIFloat "HUDMainMenu/_HSF+BnrOn" 1
+	EndIf
+
+	; ---- card (category quest = 8)
+	If Eval (PlayerRef.AuxVarGetFlt "*NtfQCards") == 1
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysNtfOn"
+		Let fHSFSec := GetUIFloat "HUDMainMenu/_HSF+SysNtfSkin"
+		If fHSFV == 1 && fHSFSec == 1
+			If iHSFKind == 2
+				Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtQuestFailedText"
+			Else
+				Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtQuestDoneText"
+			EndIf
+			Let sHSFT := PlayerRef.AuxVarGetStr "*NtfIcon8"
+			Let fHSFSec := PlayerRef.AuxVarGetFlt "*NtfSec"
+			Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
+			Call rHSFFn sHSFName sHSFV sHSFT 8 1 "quest" fHSFSec 0
+			If iHSFKind == 2
+				; a failed quest takes the warning colour
+				Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfHue2"
+				SetUIFloat "HUDMainMenu/_HSF+Ntf0Hue" fHSFV
+			EndIf
+		EndIf
+	EndIf
+	; the tracker shows the change too (NotifyQuest.gek rewrites it at its next look)
+	SetUIFloat "HUDMainMenu/_HSF+QstAge" 0
+	Sv_Destruct sHSFName, sHSFV, sHSFT
+
+End

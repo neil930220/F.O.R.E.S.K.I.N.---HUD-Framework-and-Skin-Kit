@@ -80,6 +80,22 @@ Begin Function {}
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "DxEffects did not compile - the Fx channels stay empty (JIP LN NVSE missing? see nvse.log)"
 	EndIf
+	; (1.5.0) notifications: Notify.ini, the corner message hook and the quest events (NotifyStart.gek), then the card
+	; timers, quest watch, tracker and banner every frame (DxNotify.gek)
+	Let rHSFDataFn := CompileScript "FORESKIN\NotifyStart.gek"
+	If Eval IsFormValid rHSFDataFn
+		Call rHSFDataFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "NotifyStart did not compile - the game keeps its messages (see nvse.log)"
+	EndIf
+	Let rHSFDataFn := CompileScript "FORESKIN\DxNotify.gek"
+	If Eval IsFormValid rHSFDataFn
+		SetGameMainLoopCallback rHSFDataFn 1 1 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data part DxNotify started"
+	Else
+		SetUIFloat "HUDMainMenu/_HSF+SysNtfOn" 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "DxNotify did not compile - no cards, tracker or banner (see nvse.log)"
+	EndIf
 	; the game's own HUD parts moved by the X / Y of their [Stock.*] section, every frame (StockTick.gek)
 	Let rHSFDataFn := CompileScript "FORESKIN\StockTick.gek"
 	If Eval (IsFormValid rHSFDataFn) == 0

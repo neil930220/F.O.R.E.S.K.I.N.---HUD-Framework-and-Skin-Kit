@@ -1,0 +1,296 @@
+Ref rHSFFn
+Ref rHSFSn
+Array_Var aHSFCat
+Array_Var aHSFE
+String_Var sHSFV
+String_Var sHSFK
+String_Var sHSFMode
+Float fHSFV
+Int iHSFI
+Int iHSFN
+Int iHSFSn
+Int iHSFOn
+Int iHSFC
+Int iHSFJ
+Ref rHSFTrim
+
+Begin Function {}
+
+	; (1.5.0) notifications, at every load (DataStart.gek): reads Config\FORESKIN\Notify.ini into AuxVars (the message
+	; handler and DxNotify.gek read those, not the file), decides whether FORESKIN takes the game's corner messages over
+	; (Takeover=Auto steps back when Smooth Notifications is installed) and hooks:
+	;   ShowOff:OnShowCornerMessage -> NotifyMsg.gek (text, picture, sound, seconds - the arguments run 1 of the
+	;     NTFPROBE showed, 2026-12-11), only when taking over
+	;   JohnnyGuitar quest completed / failed -> NotifyQDone.gek / NotifyQFail.gek (banner, card)
+	; Every hook is taken off first and put on again, so a load never doubles one. The cards only show when the skin
+	; says HideStock=Messages (SysNtfSkin, Loader.gek) - DxNotify.gek hides the game's own messages then.
+	Let aHSFCat := Ar_List "other", "save", "warn", "pickup", "removed", "location", "karma", "challenge", "quest"
+
+	; ---- [General]
+	Let fHSFV := GetINIFloat "General:Seconds" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 4
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfSec" fHSFV
+	Let fHSFV := GetINIFloat "General:WarnSeconds" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 3
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfWarnSec" fHSFV
+	Let fHSFV := GetINIFloat "General:MergeSeconds" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 2
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfMerge" fHSFV
+	Let fHSFV := GetINIFloat "General:DedupSeconds" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 3
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfDedup" fHSFV
+	Let fHSFV := GetINIFloat "General:SavedDelay" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 1.5
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfSavedDelay" fHSFV
+	Let fHSFV := GetINIFloat "General:SavedSeconds" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 2
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfSavedSec" fHSFV
+	Let fHSFV := GetINIFloat "General:QueueTime" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 0.25
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfQueue" fHSFV
+	Let sHSFV := GetINIString "General:SavingText" "FORESKIN/Notify"
+	PlayerRef.AuxVarSetStr "*NtfTxtSaving" (sHSFV)
+	Let sHSFV := GetINIString "General:SavedText" "FORESKIN/Notify"
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := "Game saved"
+	EndIf
+	PlayerRef.AuxVarSetStr "*NtfTxtSaved" (sHSFV)
+	Let sHSFV := GetINIString "General:AddedWord" "FORESKIN/Notify"
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := "added"
+	EndIf
+	PlayerRef.AuxVarSetStr "*NtfAddWord" (sHSFV)
+	Let sHSFV := GetINIString "General:RemovedWord" "FORESKIN/Notify"
+	If Eval (Sv_Length sHSFV) < 1
+		Let sHSFV := "removed"
+	EndIf
+	PlayerRef.AuxVarSetStr "*NtfRemWord" (sHSFV)
+
+	; ---- [Quest]
+	Let sHSFV := GetINIString "Quest:TrackerMode" "FORESKIN/Notify"
+	Let fHSFV := 0
+	If Eval sHSFV == "Always"
+		Let fHSFV := 1
+	ElseIf Eval sHSFV == "Key"
+		Let fHSFV := 2
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfTrkMode" fHSFV
+	Let fHSFV := GetINIFloat "Quest:TrackerSeconds" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 5
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfTrkSec" fHSFV
+	Let sHSFV := GetINIString "Quest:TrackerKey" "FORESKIN/Notify"
+	Let fHSFV := 36
+	If Eval (Sv_Length sHSFV) > 0
+		Let fHSFV := ToNumber sHSFV
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfTrkKey" fHSFV
+	Let sHSFV := GetINIString "Quest:ObjectiveCards" "FORESKIN/Notify"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfObjCards" fHSFV
+	Let sHSFV := GetINIString "Quest:QuestCards" "FORESKIN/Notify"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfQCards" fHSFV
+	Let sHSFV := GetINIString "Quest:Banner" "FORESKIN/Notify"
+	Let fHSFV := 1
+	If Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfBanner" fHSFV
+	Let fHSFV := GetINIFloat "Quest:BannerSeconds" "FORESKIN/Notify"
+	If fHSFV <= 0
+		Let fHSFV := 2.5
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfBnrSec" fHSFV
+	Let aHSFE := Ar_List "ObjectiveDoneText", "ObjectiveNewText", "CompletedTitle", "FailedTitle", "QuestDoneText", "QuestFailedText", "TrackingText"
+	Let iHSFI := 0
+	While iHSFI < 7
+		Let sHSFK := aHSFE[iHSFI]
+		Let sHSFV := GetINIString ("Quest:" + sHSFK) "FORESKIN/Notify"
+		If Eval (Sv_Length sHSFV) < 1
+			If iHSFI == 0
+				Let sHSFV := "Objective completed"
+			ElseIf iHSFI == 1
+				Let sHSFV := "New objective"
+			ElseIf iHSFI == 2
+				Let sHSFV := "TASK COMPLETED"
+			ElseIf iHSFI == 3
+				Let sHSFV := "TASK FAILED"
+			ElseIf iHSFI == 4
+				Let sHSFV := "Quest completed"
+			ElseIf iHSFI == 5
+				Let sHSFV := "Quest failed"
+			Else
+				Let sHSFV := "Active quest"
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetStr ("*NtfTxt" + sHSFK) (sHSFV)
+		Let iHSFI += 1
+	Loop
+
+	; ---- per category: [Icons] [Sub] [Hue] [Hide] (index = place in aHSFCat; saved = 9)
+	Let iHSFI := 0
+	While iHSFI < 10
+		If iHSFI < 9
+			Let sHSFK := aHSFCat[iHSFI]
+		Else
+			Let sHSFK := "saved"
+		EndIf
+		Let sHSFV := GetINIString ("Icons:" + sHSFK) "FORESKIN/Notify"
+		If Eval (Sv_Length sHSFV) < 1
+			Let sHSFV := "FORESKIN\Notify\" + sHSFK + ".dds"
+			If iHSFI == 0
+				Let sHSFV := "FORESKIN\Notify\info.dds"
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetStr ("*NtfIcon" + $iHSFI) (sHSFV)
+		Let sHSFV := GetINIString ("Sub:" + sHSFK) "FORESKIN/Notify"
+		PlayerRef.AuxVarSetStr ("*NtfSub" + $iHSFI) (sHSFV)
+		Let fHSFV := GetINIFloat ("Hue:" + sHSFK) "FORESKIN/Notify"
+		PlayerRef.AuxVarSetFlt ("*NtfHue" + $iHSFI) fHSFV
+		Let fHSFV := GetINIFloat ("Hide:" + sHSFK) "FORESKIN/Notify"
+		PlayerRef.AuxVarSetFlt ("*NtfHide" + $iHSFI) fHSFV
+		Let iHSFI += 1
+	Loop
+
+	Let rHSFTrim := CompileScript "FORESKIN\NotifyTrim.gek"
+	; ---- [Rules]: Rule1 .. Rule<n> as "category index|where|words" in *NtfRule<i>, *NtfRuleN of them
+	Let iHSFN := 0
+	Let iHSFI := 1
+	While iHSFI <= 64
+		Let sHSFV := GetINIString ("Rules:Rule" + $iHSFI) "FORESKIN/Notify"
+		If Eval (Sv_Length sHSFV) < 1
+			Break
+		EndIf
+		Let aHSFE := Sv_Split (sHSFV) "|"
+		If Eval (Ar_Size aHSFE) >= 3
+			Let sHSFK := Call rHSFTrim aHSFE[0]
+			Let iHSFC := 0 - 1
+			Let iHSFJ := 0
+			While iHSFJ < 9
+				If Eval sHSFK == aHSFCat[iHSFJ]
+					Let iHSFC := iHSFJ
+				EndIf
+				Let iHSFJ += 1
+			Loop
+			If iHSFC >= 0
+				Let sHSFMode := Call rHSFTrim aHSFE[1]
+				Let sHSFK := Call rHSFTrim aHSFE[2]
+				Let sHSFV := $iHSFC + "|" + sHSFMode + "|" + sHSFK
+				PlayerRef.AuxVarSetStr ("*NtfRule" + $iHSFN) (sHSFV)
+				Let iHSFN += 1
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Notify.ini Rule%g: no such category - skipped" iHSFI
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	PlayerRef.AuxVarSetFlt "*NtfRuleN" iHSFN
+
+	; ---- state reset for this load: no cards, the quest watch starts again (its first look is the baseline, no cards)
+	Let iHSFI := 0
+	While iHSFI < 4
+		SetUIFloat ("HUDMainMenu/_HSF+Ntf" + $iHSFI + "On") 0
+		SetUIFloat ("HUDMainMenu/_HSF+Ntf" + $iHSFI + "Spin") 0
+		Let iHSFI += 1
+	Loop
+	SetUIFloat "HUDMainMenu/_HSF+NtfCount" 0
+	SetUIFloat "HUDMainMenu/_HSF+BnrOn" 0
+	SetUIFloat "HUDMainMenu/_HSF+BnrAge" 999
+	SetUIFloat "HUDMainMenu/_HSF+QstAge" 999
+	PlayerRef.AuxVarSetFlt "*NtfQInit" 0
+	PlayerRef.AuxVarSetFlt "*NtfDmt" 0
+	PlayerRef.AuxVarSetFlt "*NtfSample" 0
+	PlayerRef.AuxVarSetFlt "*NtfFrame" 0
+	PlayerRef.AuxVarSetFlt "*NtfT" 0
+
+	; ---- Smooth Notifications and the takeover
+	Let iHSFSn := 0
+	If Eval (FileExists "nvse\plugins\scripts\ln_NotifySmoothly.txt") > 0
+		Let iHSFSn := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+SysNtfSN" iHSFSn
+	Let sHSFMode := GetINIString "General:Takeover" "FORESKIN/Notify"
+	Let iHSFOn := 0
+	If Eval sHSFMode == "Force"
+		Let iHSFOn := 1
+	ElseIf Eval sHSFMode != "Off"
+		If iHSFSn == 0
+			Let iHSFOn := 1
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+SysNtfOn" iHSFOn
+	Let rHSFFn := CompileScript "FORESKIN\NotifyMsg.gek"
+	If Eval (IsFormValid rHSFFn) == 0
+		Let iHSFOn := 0
+		SetUIFloat "HUDMainMenu/_HSF+SysNtfOn" 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "notifications: NotifyMsg.gek did not compile - the game keeps its messages (see nvse.log)"
+	Else
+		RemoveEventHandler "ShowOff:OnShowCornerMessage" rHSFFn
+		If iHSFOn == 1
+			SetEventHandlerAlt "ShowOff:OnShowCornerMessage" rHSFFn
+		EndIf
+	EndIf
+	If iHSFOn == 1 && iHSFSn == 1
+		; Force with Smooth Notifications: take its handler off (CompileScript gives the same script for the same file
+		; it compiled) and unload its boxes. Its own script runs again at the next load, before FORESKIN does this again.
+		Let aHSFE := Ar_List "Magnify", "Motion", "Expansion", "Extension"
+		Let iHSFJ := 0
+		While iHSFJ < 4
+			Let sHSFK := aHSFE[iHSFJ]
+			Let rHSFSn := CompileScript ("SmoothNotifications/NSM_" + sHSFK + "StyleUDF.txt")
+			If Eval IsFormValid rHSFSn
+				RemoveEventHandler "ShowOff:OnShowCornerMessage" rHSFSn
+			EndIf
+			Let iHSFJ += 1
+		Loop
+		Let iHSFI := 1
+		While iHSFI <= 7
+			Let sHSFK := "HudMainMenu\NSM_B" + $iHSFI
+			If Eval IsComponentLoaded (sHSFK)
+				UnloadUIComponent (sHSFK)
+			EndIf
+			Let iHSFI += 1
+		Loop
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "notifications: FORESKIN's (Takeover=Force) - Smooth Notifications switched off for this session"
+	ElseIf iHSFOn == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "notifications: FORESKIN's (Takeover=%z) - %g rules" sHSFMode iHSFN
+	ElseIf iHSFSn == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "notifications: Smooth Notifications keeps the messages (Notify.ini Takeover=Force for FORESKIN's) - tracker and banner still FORESKIN's"
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "notifications: the game keeps its messages (Takeover=Off)"
+	EndIf
+
+	; ---- quest completed / failed (JohnnyGuitar NVSE): in files of their own - without JohnnyGuitar they do not compile
+	Let rHSFFn := CompileScript "FORESKIN\NotifyQReg.gek"
+	Let iHSFI := 0
+	If Eval IsFormValid rHSFFn
+		Let iHSFI := Call rHSFFn
+	EndIf
+	If iHSFI != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "notifications: no quest completed / failed events (JohnnyGuitar NVSE missing? see nvse.log) - no banner"
+	EndIf
+	Sv_Destruct sHSFV, sHSFK, sHSFMode
+
+End

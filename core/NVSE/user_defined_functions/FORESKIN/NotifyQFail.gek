@@ -1,0 +1,12 @@
+Ref rHSFQ
+Ref rHSFFn
+
+Begin Function { rHSFQ }
+
+	; (1.5.0) JohnnyGuitar quest event (NotifyQReg.gek): NotifyQEnd.gek with kind 2 (1 completed, 2 failed)
+	Let rHSFFn := CompileScript "FORESKIN\NotifyQEnd.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn rHSFQ 2
+	EndIf
+
+End

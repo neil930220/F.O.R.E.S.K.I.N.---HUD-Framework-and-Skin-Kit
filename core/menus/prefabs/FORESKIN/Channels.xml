@@ -968,6 +968,35 @@
 <_HSF+Pic5>FORESKIN\Prompt\none.dds</_HSF+Pic5>
 <_HSF+Pic6>FORESKIN\Prompt\none.dds</_HSF+Pic6>
 <_HSF+Pic7>FORESKIN\Prompt\none.dds</_HSF+Pic7>
+<!-- (1.5.0) notifications (NotifyStart / NotifyMsg / NotifyPush / DxNotify .gek, Config\FORESKIN\Notify.ini). The game's corner
+     messages as up to 4 cards, slot 0 the newest: Ntf<i>On Cat (0 other 1 save 2 warn 3 pickup 4 removed 5 location 6 karma
+     7 challenge 8 quest) Hue (0..1, Notify.ini [Hue]) Count (pickups merged, x N) Ratio (time left / time) Age (seconds shown)
+     Left Dur Spin (1 while a save runs) Done (1 once it is saved) HasSub; texts Ntf<i>Title Ntf<i>Sub, picture Ntf<i>Icon;
+     Ntf<i>Key is the merge key. NtfCount cards on, NtfSpin 0..11 (spinner frame). SysNtfSkin: the skin draws the
+     messages (HideStock=Messages), SysNtfOn: FORESKIN took the messages over (Notify.ini Takeover), SysNtfSN: Smooth
+     Notifications is installed. Quest tracker: QstOn QstAge (seconds since the active quest or its objectives
+     changed, 999 = long ago) QstHold (tracker key held) QstShow (show it now, by TrackerMode) QstRows, per row i = 0..4
+     Qst<i>On Qst<i>Done, texts QstName QstNameUp Qst<i>Text. Banner: BnrOn BnrKind (1 completed 2 failed) BnrAge, texts
+     BnrTitle BnrName BnrNameUp -->
+<_HSF+SysNtfSkin> 0 </_HSF+SysNtfSkin><_HSF+SysNtfOn> 0 </_HSF+SysNtfOn><_HSF+SysNtfSN> 0 </_HSF+SysNtfSN>
+<_HSF+NtfCount> 0 </_HSF+NtfCount><_HSF+NtfSpin> 0 </_HSF+NtfSpin>
+<_HSF+Ntf0On> 0 </_HSF+Ntf0On><_HSF+Ntf0Cat> 0 </_HSF+Ntf0Cat><_HSF+Ntf0Hue> 0 </_HSF+Ntf0Hue><_HSF+Ntf0Count> 1 </_HSF+Ntf0Count><_HSF+Ntf0Ratio> 0 </_HSF+Ntf0Ratio><_HSF+Ntf0Age> 999 </_HSF+Ntf0Age><_HSF+Ntf0Left> 0 </_HSF+Ntf0Left><_HSF+Ntf0Dur> 1 </_HSF+Ntf0Dur><_HSF+Ntf0Spin> 0 </_HSF+Ntf0Spin><_HSF+Ntf0Done> 0 </_HSF+Ntf0Done><_HSF+Ntf0HasSub> 0 </_HSF+Ntf0HasSub>
+<_HSF+Ntf0Title>-</_HSF+Ntf0Title><_HSF+Ntf0Sub>-</_HSF+Ntf0Sub><_HSF+Ntf0Key>-</_HSF+Ntf0Key><_HSF+Ntf0Icon>FORESKIN\Prompt\none.dds</_HSF+Ntf0Icon>
+<_HSF+Ntf1On> 0 </_HSF+Ntf1On><_HSF+Ntf1Cat> 0 </_HSF+Ntf1Cat><_HSF+Ntf1Hue> 0 </_HSF+Ntf1Hue><_HSF+Ntf1Count> 1 </_HSF+Ntf1Count><_HSF+Ntf1Ratio> 0 </_HSF+Ntf1Ratio><_HSF+Ntf1Age> 999 </_HSF+Ntf1Age><_HSF+Ntf1Left> 0 </_HSF+Ntf1Left><_HSF+Ntf1Dur> 1 </_HSF+Ntf1Dur><_HSF+Ntf1Spin> 0 </_HSF+Ntf1Spin><_HSF+Ntf1Done> 0 </_HSF+Ntf1Done><_HSF+Ntf1HasSub> 0 </_HSF+Ntf1HasSub>
+<_HSF+Ntf1Title>-</_HSF+Ntf1Title><_HSF+Ntf1Sub>-</_HSF+Ntf1Sub><_HSF+Ntf1Key>-</_HSF+Ntf1Key><_HSF+Ntf1Icon>FORESKIN\Prompt\none.dds</_HSF+Ntf1Icon>
+<_HSF+Ntf2On> 0 </_HSF+Ntf2On><_HSF+Ntf2Cat> 0 </_HSF+Ntf2Cat><_HSF+Ntf2Hue> 0 </_HSF+Ntf2Hue><_HSF+Ntf2Count> 1 </_HSF+Ntf2Count><_HSF+Ntf2Ratio> 0 </_HSF+Ntf2Ratio><_HSF+Ntf2Age> 999 </_HSF+Ntf2Age><_HSF+Ntf2Left> 0 </_HSF+Ntf2Left><_HSF+Ntf2Dur> 1 </_HSF+Ntf2Dur><_HSF+Ntf2Spin> 0 </_HSF+Ntf2Spin><_HSF+Ntf2Done> 0 </_HSF+Ntf2Done><_HSF+Ntf2HasSub> 0 </_HSF+Ntf2HasSub>
+<_HSF+Ntf2Title>-</_HSF+Ntf2Title><_HSF+Ntf2Sub>-</_HSF+Ntf2Sub><_HSF+Ntf2Key>-</_HSF+Ntf2Key><_HSF+Ntf2Icon>FORESKIN\Prompt\none.dds</_HSF+Ntf2Icon>
+<_HSF+Ntf3On> 0 </_HSF+Ntf3On><_HSF+Ntf3Cat> 0 </_HSF+Ntf3Cat><_HSF+Ntf3Hue> 0 </_HSF+Ntf3Hue><_HSF+Ntf3Count> 1 </_HSF+Ntf3Count><_HSF+Ntf3Ratio> 0 </_HSF+Ntf3Ratio><_HSF+Ntf3Age> 999 </_HSF+Ntf3Age><_HSF+Ntf3Left> 0 </_HSF+Ntf3Left><_HSF+Ntf3Dur> 1 </_HSF+Ntf3Dur><_HSF+Ntf3Spin> 0 </_HSF+Ntf3Spin><_HSF+Ntf3Done> 0 </_HSF+Ntf3Done><_HSF+Ntf3HasSub> 0 </_HSF+Ntf3HasSub>
+<_HSF+Ntf3Title>-</_HSF+Ntf3Title><_HSF+Ntf3Sub>-</_HSF+Ntf3Sub><_HSF+Ntf3Key>-</_HSF+Ntf3Key><_HSF+Ntf3Icon>FORESKIN\Prompt\none.dds</_HSF+Ntf3Icon>
+<_HSF+QstOn> 0 </_HSF+QstOn><_HSF+QstAge> 999 </_HSF+QstAge><_HSF+QstHold> 0 </_HSF+QstHold><_HSF+QstShow> 0 </_HSF+QstShow><_HSF+QstRows> 0 </_HSF+QstRows>
+<_HSF+QstName>-</_HSF+QstName><_HSF+QstNameUp>-</_HSF+QstNameUp>
+<_HSF+Qst0On> 0 </_HSF+Qst0On><_HSF+Qst0Done> 0 </_HSF+Qst0Done><_HSF+Qst0Text>-</_HSF+Qst0Text>
+<_HSF+Qst1On> 0 </_HSF+Qst1On><_HSF+Qst1Done> 0 </_HSF+Qst1Done><_HSF+Qst1Text>-</_HSF+Qst1Text>
+<_HSF+Qst2On> 0 </_HSF+Qst2On><_HSF+Qst2Done> 0 </_HSF+Qst2Done><_HSF+Qst2Text>-</_HSF+Qst2Text>
+<_HSF+Qst3On> 0 </_HSF+Qst3On><_HSF+Qst3Done> 0 </_HSF+Qst3Done><_HSF+Qst3Text>-</_HSF+Qst3Text>
+<_HSF+Qst4On> 0 </_HSF+Qst4On><_HSF+Qst4Done> 0 </_HSF+Qst4Done><_HSF+Qst4Text>-</_HSF+Qst4Text>
+<_HSF+BnrOn> 0 </_HSF+BnrOn><_HSF+BnrKind> 0 </_HSF+BnrKind><_HSF+BnrAge> 999 </_HSF+BnrAge>
+<_HSF+BnrTitle>-</_HSF+BnrTitle><_HSF+BnrName>-</_HSF+BnrName><_HSF+BnrNameUp>-</_HSF+BnrNameUp>
 <_HSF+MkCount> 0 </_HSF+MkCount>
 <_HSF+MkNear> 99 </_HSF+MkNear>
 <_HSF+Mk0On> 0 </_HSF+Mk0On>

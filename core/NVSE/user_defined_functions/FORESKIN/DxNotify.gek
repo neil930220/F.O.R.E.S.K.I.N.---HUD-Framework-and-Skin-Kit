@@ -1,0 +1,263 @@
+Begin Function {}
+
+	; (1.5.0) notifications, every frame (no menu open, DataStart.gek): the card timers (NtfiLeft / Age / Ratio, a card
+	; whose time is up goes and the ones under it move up - NotifyCopy.gek), the save card turning from its spinner into
+	; "Game saved" after SavedDelay, the spinner frame NtfSpin (0..11, 12 a second), the quest watch every 30 frames
+	; (NotifyQuest.gek), the tracker's QstAge / QstHold / QstShow (Notify.ini TrackerMode) and the banner's BnrAge / BnrOn.
+	; While FORESKIN has the messages (SysNtfOn and the skin's HideStock=Messages, SysNtfSkin) the game's own message tile
+	; is kept invisible (StkMsgAlpha 0) and the game's time per message made short (QueueTime, once a load), so the
+	; messages come quickly one after the other. The editor's show-all fills the cards, tracker and banner with samples.
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFDt
+	Float fHSFV
+	Float fHSFA
+	Float fHSFL
+	Float fHSFD
+	Float fHSFPv
+	Float fHSFDel
+	Int iHSFOn
+	Int iHSFI
+	Int iHSFN
+	Int iHSFTo
+	Int iHSFGone
+	Int iHSFSpin
+	Int iHSFFr
+	Int iHSFMode
+	Int iHSFShow
+	Int iHSFHold
+	Int iHSFSmp
+	Ref rHSFFn
+	String_Var sHSFP
+	String_Var sHSFV
+
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFT := PlayerRef.AuxVarGetFlt "*NtfT"
+	PlayerRef.AuxVarSetFlt "*NtfT" fHSFNow
+	Let fHSFDt := (fHSFNow - fHSFT) / 1000
+	If fHSFDt < 0 || fHSFDt > 0.25
+		Let fHSFDt := 0.016
+	EndIf
+	Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+	If fHSFPv == 1
+		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
+	EndIf
+	Let iHSFSmp := PlayerRef.AuxVarGetFlt "*NtfSample"
+
+	; ---- FORESKIN has the messages: the game's tile stays invisible, its queue quick
+	Let iHSFOn := 0
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysNtfOn"
+	Let fHSFA := GetUIFloat "HUDMainMenu/_HSF+SysNtfSkin"
+	If fHSFV == 1 && fHSFA == 1
+		Let iHSFOn := 1
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+StkMsgAlpha"
+		If fHSFV != 0
+			SetUIFloat "HUDMainMenu/_HSF+StkMsgAlpha" 0
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*NtfDmt") == 0
+			PlayerRef.AuxVarSetFlt "*NtfDmt" 1
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfQueue"
+			SetDefaultMessageTime fHSFV
+		EndIf
+	EndIf
+
+	; ---- editor samples (show-all): cards again whenever none is left, a tracker when no quest is active, the banner
+	If fHSFPv == 1
+		If iHSFSmp == 0
+			Let iHSFSmp := 1
+			PlayerRef.AuxVarSetFlt "*NtfSample" 1
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+QstOn") == 0
+				SetUIString "HUDMainMenu/_HSF+QstName" "Sample quest"
+				SetUIString "HUDMainMenu/_HSF+QstNameUp" "SAMPLE QUEST"
+				SetUIString "HUDMainMenu/_HSF+Qst0Text" "Talk to the man at the bar"
+				SetUIString "HUDMainMenu/_HSF+Qst1Text" "(Optional) Find a way inside"
+				SetUIString "HUDMainMenu/_HSF+Qst2Text" "Reach the old radio tower"
+				SetUIFloat "HUDMainMenu/_HSF+Qst0On" 1
+				SetUIFloat "HUDMainMenu/_HSF+Qst1On" 1
+				SetUIFloat "HUDMainMenu/_HSF+Qst2On" 1
+				SetUIFloat "HUDMainMenu/_HSF+Qst0Done" 0
+				SetUIFloat "HUDMainMenu/_HSF+Qst1Done" 0
+				SetUIFloat "HUDMainMenu/_HSF+Qst2Done" 1
+				SetUIFloat "HUDMainMenu/_HSF+Qst3On" 0
+				SetUIFloat "HUDMainMenu/_HSF+Qst4On" 0
+				SetUIFloat "HUDMainMenu/_HSF+QstRows" 3
+				SetUIFloat "HUDMainMenu/_HSF+QstOn" 1
+			EndIf
+			SetUIString "HUDMainMenu/_HSF+BnrTitle" "TASK COMPLETED"
+			SetUIString "HUDMainMenu/_HSF+BnrName" "Sample quest"
+			SetUIString "HUDMainMenu/_HSF+BnrNameUp" "SAMPLE QUEST"
+			SetUIFloat "HUDMainMenu/_HSF+BnrKind" 1
+			SetUIFloat "HUDMainMenu/_HSF+BnrAge" 0
+			SetUIFloat "HUDMainMenu/_HSF+BnrOn" 1
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+NtfCount") == 0
+			Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
+			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfIcon2"
+			Call rHSFFn "You cannot save right now." "" sHSFV 2 1 "sample2" 7 0
+			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfIcon5"
+			Call rHSFFn "Goodsprings" "Discovered" sHSFV 5 1 "sample5" 8 0
+			Call rHSFFn "Stimpak" "Added" "Interface\Icons\Message Icons\glow_message_vaultboy_neutral.dds" 3 3 "sample3" 9 0
+			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfIcon1"
+			Call rHSFFn "Saving..." "" sHSFV 1 1 "save" 10 1
+		EndIf
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+BnrAge"
+		Let fHSFA := (PlayerRef.AuxVarGetFlt "*NtfBnrSec") + 2
+		If fHSFV > fHSFA
+			SetUIFloat "HUDMainMenu/_HSF+BnrAge" 0
+			SetUIFloat "HUDMainMenu/_HSF+BnrOn" 1
+		EndIf
+	ElseIf iHSFSmp == 1
+		; show-all off: the samples go, the quest watch looks again from scratch (no cards)
+		Let iHSFSmp := 0
+		PlayerRef.AuxVarSetFlt "*NtfSample" 0
+		Let rHSFFn := CompileScript "FORESKIN\NotifyCopy.gek"
+		Let iHSFN := 0 - 1
+		Let iHSFI := 0
+		While iHSFI < 4
+			Call rHSFFn iHSFN iHSFI
+			Let iHSFI += 1
+		Loop
+		SetUIFloat "HUDMainMenu/_HSF+NtfCount" 0
+		SetUIFloat "HUDMainMenu/_HSF+BnrOn" 0
+		SetUIFloat "HUDMainMenu/_HSF+BnrAge" 999
+		SetUIFloat "HUDMainMenu/_HSF+QstOn" 0
+		PlayerRef.AuxVarSetStr "*NtfQKey" ""
+		PlayerRef.AuxVarSetFlt "*NtfQInit" 0
+	EndIf
+
+	; ---- the cards
+	Let iHSFSpin := 0
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+NtfCount") > 0
+		Let fHSFDel := PlayerRef.AuxVarGetFlt "*NtfSavedDelay"
+		Let iHSFGone := 0
+		Let iHSFI := 0
+		While iHSFI < 4
+			Let sHSFP := "HUDMainMenu/_HSF+Ntf" + $iHSFI
+			If Eval (GetUIFloat (sHSFP + "On")) == 1
+				Let fHSFA := (GetUIFloat (sHSFP + "Age")) + fHSFDt
+				Let fHSFL := (GetUIFloat (sHSFP + "Left")) - fHSFDt
+				Let fHSFD := GetUIFloat (sHSFP + "Dur")
+				SetUIFloat (sHSFP + "Age") fHSFA
+				SetUIFloat (sHSFP + "Left") fHSFL
+				If Eval (GetUIFloat (sHSFP + "Spin")) == 1
+					If fHSFA >= fHSFDel
+						; the save is done: "Game saved"
+						SetUIFloat (sHSFP + "Spin") 0
+						SetUIFloat (sHSFP + "Done") 1
+						Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtSaved"
+						SetUIString (sHSFP + "Title") (sHSFV)
+						Let sHSFV := PlayerRef.AuxVarGetStr "*NtfIcon9"
+						SetUIString (sHSFP + "Icon") (sHSFV)
+						Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfHue9"
+						SetUIFloat (sHSFP + "Hue") fHSFV
+					Else
+						Let iHSFSpin := 1
+					EndIf
+				EndIf
+				If fHSFL <= 0
+					SetUIFloat (sHSFP + "On") 0
+					SetUIFloat (sHSFP + "Spin") 0
+					SetUIFloat (sHSFP + "Ratio") 0
+					Let iHSFGone := 1
+				Else
+					Let fHSFV := 1
+					If fHSFD > 0
+						Let fHSFV := fHSFL / fHSFD
+					EndIf
+					If fHSFV > 1
+						Let fHSFV := 1
+					EndIf
+					SetUIFloat (sHSFP + "Ratio") fHSFV
+				EndIf
+			EndIf
+			Let iHSFI += 1
+		Loop
+		; a card went: the ones under it move up, no gaps
+		Let iHSFTo := 0
+		Let iHSFI := 0
+		While iHSFI < 4
+			If Eval (GetUIFloat ("HUDMainMenu/_HSF+Ntf" + $iHSFI + "On")) == 1
+				If iHSFGone == 1 && iHSFI != iHSFTo
+					Let rHSFFn := CompileScript "FORESKIN\NotifyCopy.gek"
+					Call rHSFFn iHSFI iHSFTo
+					Let iHSFN := 0 - 1
+					Call rHSFFn iHSFN iHSFI
+				EndIf
+				Let iHSFTo += 1
+			EndIf
+			Let iHSFI += 1
+		Loop
+		SetUIFloat "HUDMainMenu/_HSF+NtfCount" iHSFTo
+	EndIf
+	If iHSFSpin == 1
+		Let fHSFV := (fHSFNow / 1000) * 12
+		Let iHSFFr := Floor fHSFV
+		Let iHSFFr := iHSFFr % 12
+		SetUIFloat "HUDMainMenu/_HSF+NtfSpin" iHSFFr
+	EndIf
+
+	; ---- the quest watch, every 30 frames (not while the editor shows samples)
+	Let iHSFN := (PlayerRef.AuxVarGetFlt "*NtfFrame") + 1
+	If iHSFN >= 30
+		Let iHSFN := 0
+		If iHSFSmp == 0
+			Let rHSFFn := CompileScript "FORESKIN\NotifyQuest.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			EndIf
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfFrame" iHSFN
+
+	; ---- the tracker: QstAge (999 = long ago), QstHold (the key), QstShow (TrackerMode 0 Flash, 1 Always, 2 Key)
+	Let fHSFA := GetUIFloat "HUDMainMenu/_HSF+QstAge"
+	If fHSFA < 999
+		Let fHSFA += fHSFDt
+		If fHSFA > 60
+			Let fHSFA := 999
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+QstAge" fHSFA
+	EndIf
+	Let iHSFHold := 0
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*NtfTrkKey"
+	If iHSFN > 0
+		Let iHSFHold := IsKeyPressed iHSFN
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+QstHold"
+	If fHSFV != iHSFHold
+		SetUIFloat "HUDMainMenu/_HSF+QstHold" iHSFHold
+	EndIf
+	Let iHSFMode := PlayerRef.AuxVarGetFlt "*NtfTrkMode"
+	Let iHSFShow := 0
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+QstOn") == 1
+		If iHSFMode == 1 || iHSFHold == 1 || iHSFSmp == 1
+			Let iHSFShow := 1
+		ElseIf iHSFMode == 0
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfTrkSec"
+			If fHSFA < fHSFV
+				Let iHSFShow := 1
+			ElseIf Eval (GetUIFloat "HUDMainMenu/_HSF+SysPeek") == 1
+				Let iHSFShow := 1
+			EndIf
+		EndIf
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+QstShow"
+	If fHSFV != iHSFShow
+		SetUIFloat "HUDMainMenu/_HSF+QstShow" iHSFShow
+	EndIf
+
+	; ---- the banner
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+BnrOn") == 1
+		Let fHSFA := (GetUIFloat "HUDMainMenu/_HSF+BnrAge") + fHSFDt
+		SetUIFloat "HUDMainMenu/_HSF+BnrAge" fHSFA
+		If iHSFSmp == 0
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfBnrSec"
+			If fHSFA > fHSFV
+				SetUIFloat "HUDMainMenu/_HSF+BnrOn" 0
+				SetUIFloat "HUDMainMenu/_HSF+BnrAge" 999
+			EndIf
+		EndIf
+	EndIf
+	Sv_Destruct sHSFP, sHSFV
+
+End

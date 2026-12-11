@@ -1,0 +1,23 @@
+Ref rHSFDone
+Ref rHSFFail
+
+Begin Function {}
+
+	; (1.5.0) hooks NotifyQDone.gek / NotifyQFail.gek to JohnnyGuitar NVSE's quest completed / failed events (every quest,
+	; FORESKIN filters). Taken off first, then put on again: a load never doubles them. Returns 1 when hooked. In a file of
+	; its own: without JohnnyGuitar it does not compile and only the banner is missing (NotifyStart.gek logs it).
+	Let rHSFDone := CompileScript "FORESKIN\NotifyQDone.gek"
+	Let rHSFFail := CompileScript "FORESKIN\NotifyQFail.gek"
+	If Eval (IsFormValid rHSFDone) == 0
+		SetFunctionValue 0
+		Return
+	EndIf
+	SetJohnnyOnCompleteQuestEventHandler 0 rHSFDone
+	SetJohnnyOnCompleteQuestEventHandler 1 rHSFDone
+	If Eval IsFormValid rHSFFail
+		SetJohnnyOnFailQuestEventHandler 0 rHSFFail
+		SetJohnnyOnFailQuestEventHandler 1 rHSFFail
+	EndIf
+	SetFunctionValue 1
+
+End

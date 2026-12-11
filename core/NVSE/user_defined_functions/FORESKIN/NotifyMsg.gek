@@ -1,0 +1,267 @@
+String_Var sHSFMsg
+String_Var sHSFIcon
+String_Var sHSFSnd
+Float fHSFTime
+Array_Var aHSFL
+Array_Var aHSFR
+Array_Var aHSFW
+String_Var sHSFL1
+String_Var sHSFL2
+String_Var sHSFR
+String_Var sHSFHow
+String_Var sHSFWd
+String_Var sHSFT
+String_Var sHSFKey
+String_Var sHSFSub
+String_Var sHSFPic
+String_Var sHSFP
+Ref rHSFFn
+Ref rHSFSafe
+Float fHSFV
+Float fHSFDur
+Float fHSFSec
+Int iHSFCat
+Int iHSFI
+Int iHSFN
+Int iHSFHit
+Int iHSFLm
+Int iHSFLw
+Int iHSFCount
+Int iHSFSlot
+
+; (1.5.0) ShowOff:OnShowCornerMessage handler (NotifyStart.gek hooks it while FORESKIN has the messages): the message
+; becomes a card - its category from Notify.ini [Rules] (*NtfRule<i>), pickups / removals of the same item merged into
+; x N, the same warning (or any same text) within DedupSeconds only kept longer, a save becomes a spinning card that
+; DxNotify.gek turns into "Game saved". The event comes when the game shows the message (its queue, one after the
+; other); DxNotify.gek shortens the game's own time per message (Notify.ini QueueTime) and hides the game's tile.
+Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
+
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfOn") != 1
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfSkin") != 1
+		Return
+	EndIf
+	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
+
+	; ---- the two lines of the message (the game's line break)
+	Let sHSFT := Sv_Construct "%r"
+	Let aHSFL := Sv_Split (sHSFMsg) (sHSFT)
+	Let sHSFL1 := ""
+	Let sHSFL2 := ""
+	Let iHSFN := Ar_Size aHSFL
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFT := aHSFL[iHSFI]
+		If Eval (Sv_Length sHSFT) > 0
+			If Eval (Sv_Length sHSFL1) < 1
+				Let sHSFL1 := sHSFT
+			ElseIf Eval (Sv_Length sHSFL2) < 1
+				Let sHSFL2 := sHSFT
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	If Eval (Sv_Length sHSFL1) < 1
+		Return
+	EndIf
+
+	; ---- category: the first rule that fits
+	Let iHSFCat := 0
+	Let iHSFLm := Sv_Length sHSFMsg
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*NtfRuleN"
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFR := PlayerRef.AuxVarGetStr ("*NtfRule" + $iHSFI)
+		Let aHSFR := Sv_Split (sHSFR) "|"
+		If Eval (Ar_Size aHSFR) >= 3
+			Let sHSFHow := aHSFR[1]
+			Let sHSFWd := aHSFR[2]
+			Let iHSFLw := Sv_Length sHSFWd
+			Let iHSFHit := 0
+			If Eval sHSFHow == "exact"
+				If Eval sHSFMsg == sHSFWd
+					Let iHSFHit := 1
+				EndIf
+			ElseIf Eval sHSFHow == "text"
+				If Eval (Sv_Find (sHSFWd) sHSFMsg) >= 0
+					Let iHSFHit := 1
+				EndIf
+			ElseIf Eval sHSFHow == "start"
+				If Eval (Sv_Find (sHSFWd) sHSFMsg) == 0
+					Let iHSFHit := 1
+				EndIf
+			ElseIf Eval sHSFHow == "end"
+				If iHSFLm >= iHSFLw && iHSFLw > 0
+					Let sHSFT := sHSFMsg[(iHSFLm - iHSFLw):(iHSFLm - 1)]
+					If Eval sHSFT == sHSFWd
+						Let iHSFHit := 1
+					EndIf
+				EndIf
+			ElseIf Eval sHSFHow == "line1"
+				If Eval (Sv_Find (sHSFWd) sHSFL1) >= 0
+					Let iHSFHit := 1
+				EndIf
+			ElseIf Eval sHSFHow == "line2"
+				If Eval (Sv_Length sHSFL2) > 0
+					If Eval (Sv_Find (sHSFWd) sHSFL2) >= 0
+						Let iHSFHit := 1
+					EndIf
+				EndIf
+			ElseIf Eval sHSFHow == "icon"
+				If Eval (Sv_Find (sHSFWd) sHSFIcon) >= 0
+					Let iHSFHit := 1
+				EndIf
+			ElseIf Eval sHSFHow == "sound"
+				If Eval (Sv_Find (sHSFWd) sHSFSnd) >= 0
+					Let iHSFHit := 1
+				EndIf
+			EndIf
+			If iHSFHit == 1
+				Let iHSFCat := ToNumber aHSFR[0]
+				Break
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	If Eval (PlayerRef.AuxVarGetFlt ("*NtfHide" + $iHSFCat)) == 1
+		Return
+	EndIf
+
+	; ---- picture, second line, seconds
+	Let sHSFPic := PlayerRef.AuxVarGetStr ("*NtfIcon" + $iHSFCat)
+	If Eval sHSFPic == "game"
+		Let sHSFPic := sHSFIcon
+	EndIf
+	Let sHSFSub := PlayerRef.AuxVarGetStr ("*NtfSub" + $iHSFCat)
+	If Eval (Sv_Length sHSFSub) < 1
+		Let sHSFSub := sHSFL2
+	EndIf
+	Let fHSFSec := PlayerRef.AuxVarGetFlt "*NtfSec"
+	If iHSFCat == 2
+		Let fHSFSec := PlayerRef.AuxVarGetFlt "*NtfWarnSec"
+	EndIf
+	Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
+
+	; ---- a save: one card for the whole save (Quicksaving... then Saving...), spinning again on a new save
+	If iHSFCat == 1
+		Let fHSFSec := (PlayerRef.AuxVarGetFlt "*NtfSavedDelay") + (PlayerRef.AuxVarGetFlt "*NtfSavedSec")
+		Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtSaving"
+		If Eval (Sv_Length sHSFT) < 1
+			Let sHSFT := Call rHSFSafe sHSFL1
+		EndIf
+		Let iHSFSlot := 0 - 1
+		Let iHSFI := 0
+		While iHSFI < 4
+			Let sHSFP := "HUDMainMenu/_HSF+Ntf" + $iHSFI
+			Let fHSFV := GetUIFloat (sHSFP + "On")
+			Let fHSFDur := GetUIFloat (sHSFP + "Cat")
+			If fHSFV == 1 && fHSFDur == 1
+				Let iHSFSlot := iHSFI
+				Break
+			EndIf
+			Let iHSFI += 1
+		Loop
+		If iHSFSlot >= 0
+			SetUIFloat (sHSFP + "Spin") 1
+			SetUIFloat (sHSFP + "Done") 0
+			SetUIFloat (sHSFP + "Age") 0
+			SetUIFloat (sHSFP + "Left") fHSFSec
+			SetUIFloat (sHSFP + "Dur") fHSFSec
+			SetUIFloat (sHSFP + "Ratio") 1
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfHue1"
+			SetUIFloat (sHSFP + "Hue") fHSFV
+			SetUIString (sHSFP + "Title") (sHSFT)
+			SetUIString (sHSFP + "Icon") (sHSFPic)
+		Else
+			Call rHSFFn sHSFT "" sHSFPic 1 1 "save" fHSFSec 1
+		EndIf
+		Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFHow
+		Return
+	EndIf
+
+	; ---- pickups / removals: "5 Stimpak(s) added" -> Stimpak, 5
+	Let iHSFCount := 1
+	Let sHSFKey := sHSFL1
+	If iHSFCat == 3 || iHSFCat == 4
+		If iHSFCat == 3
+			Let sHSFWd := " " + (PlayerRef.AuxVarGetStr "*NtfAddWord")
+		Else
+			Let sHSFWd := " " + (PlayerRef.AuxVarGetStr "*NtfRemWord")
+		EndIf
+		Let iHSFLm := Sv_Length sHSFKey
+		Let iHSFLw := Sv_Length sHSFWd
+		If iHSFLm > iHSFLw
+			Let sHSFT := sHSFKey[(iHSFLm - iHSFLw):(iHSFLm - 1)]
+			If Eval sHSFT == sHSFWd
+				Let sHSFKey := sHSFKey[0:(iHSFLm - iHSFLw - 1)]
+			EndIf
+		EndIf
+		Let iHSFI := Sv_Find " " sHSFKey
+		If iHSFI > 0
+			Let sHSFT := sHSFKey[0:(iHSFI - 1)]
+			; a number only when every letter of the first word is a digit
+			Let iHSFHit := 1
+			Let iHSFLw := 0
+			While iHSFLw < iHSFI
+				Let sHSFWd := sHSFT[iHSFLw:iHSFLw]
+				If Eval (Sv_Find (sHSFWd) "0123456789") < 0
+					Let iHSFHit := 0
+				EndIf
+				Let iHSFLw += 1
+			Loop
+			If iHSFHit == 1
+				Let iHSFCount := ToNumber sHSFT
+				Let iHSFLw := Sv_Length sHSFKey
+				Let sHSFKey := sHSFKey[(iHSFI + 1):(iHSFLw - 1)]
+			EndIf
+		EndIf
+		Let iHSFLm := Sv_Length sHSFKey
+		If iHSFLm > 3
+			Let sHSFT := sHSFKey[(iHSFLm - 3):(iHSFLm - 1)]
+			If Eval sHSFT == "(s)"
+				Let sHSFKey := sHSFKey[0:(iHSFLm - 4)]
+			EndIf
+		EndIf
+		Let sHSFL1 := sHSFKey
+	EndIf
+	Let sHSFKey := Call rHSFSafe sHSFKey
+	If iHSFCat != 3 && iHSFCat != 4
+		Let sHSFKey := Call rHSFSafe sHSFMsg
+	EndIf
+
+	; ---- the same card again: pickups add up (MergeSeconds since its last one), the rest only stays longer (DedupSeconds)
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfDedup"
+	If iHSFCat == 3 || iHSFCat == 4
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfMerge"
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < 4
+		Let sHSFP := "HUDMainMenu/_HSF+Ntf" + $iHSFI
+		Let fHSFDur := GetUIFloat (sHSFP + "On")
+		Let fHSFTime := GetUIFloat (sHSFP + "Cat")
+		If fHSFDur == 1 && fHSFTime == iHSFCat
+			Let sHSFT := GetUIString (sHSFP + "Key")
+			If Eval sHSFT == sHSFKey
+				Let fHSFDur := GetUIFloat (sHSFP + "Dur")
+				Let fHSFTime := GetUIFloat (sHSFP + "Left")
+				If (fHSFDur - fHSFTime) <= fHSFV
+					If iHSFCat == 3 || iHSFCat == 4
+						Let fHSFTime := GetUIFloat (sHSFP + "Count")
+						Let iHSFCount += fHSFTime
+						SetUIFloat (sHSFP + "Count") iHSFCount
+					EndIf
+					SetUIFloat (sHSFP + "Left") fHSFDur
+					SetUIFloat (sHSFP + "Ratio") 1
+					Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFHow
+					Return
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+
+	Call rHSFFn sHSFL1 sHSFSub sHSFPic iHSFCat iHSFCount sHSFKey fHSFSec 0
+	Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFHow
+
+End
