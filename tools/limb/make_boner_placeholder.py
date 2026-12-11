@@ -82,7 +82,8 @@ def main():
         m = re.match(r'\s*[^;\[][^=]*=([^,\s]+)', line)
         if m and m.group(1) != '-' and not os.path.exists(os.path.join(core, m.group(1) + '.dds')):
             names.add(m.group(1))
-    names.add('overweight')      # the column's over-encumbered tile (not an effect, so not in Effects.ini)
+    if not os.path.exists(os.path.join(core, 'overweight.dds')):
+        names.add('overweight')  # the column's over-encumbered tile (not an effect, so not in Effects.ini)
     for n in sorted(names):
         write_dds(os.path.join(eff, n + '.dds'), lettered(n[:3].upper()))
     print('->', OUT, '+', len(names), 'effect pictures')

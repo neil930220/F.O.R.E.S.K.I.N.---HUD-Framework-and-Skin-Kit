@@ -18,6 +18,7 @@ from PIL import Image
 SIZE = 128
 MARGIN = 0.06		# of the square's side, each edge
 THRESH = 40		# brightness that counts as icon when trimming
+BLACK = 8		# --color: the sheet's background (AI JPEG black is 0..3; dark frames are ~20, they must stay)
 
 
 def bc2(mask):
@@ -60,13 +61,24 @@ def cut(sheet_path, color=False):
 			x0, x1 = int(W * c / 4), int(W * (c + 1) / 4)
 			y0, y1 = int(H * r / 2), int(H * (r + 1) / 2)
 			cell = L[y0:y1, x0:x1]
-			ys, xs = np.nonzero(cell > THRESH)
+			if color:
+				# colour sheets draw each icon in its own (often dark) square frame: trim to the largest
+				# non-black blob, so a dark frame edge is not cut and stray JPEG noise does not count
+				from scipy import ndimage as ndi
+				lab, n = ndi.label(ndi.binary_opening(cell > BLACK, iterations=2))
+				if n == 0:
+					cells.append(None)
+					continue
+				big = np.argmax(ndi.sum(np.ones_like(cell), lab, range(1, n + 1))) + 1
+				ys, xs = np.nonzero(lab == big)
+			else:
+				ys, xs = np.nonzero(cell > THRESH)
 			if len(xs) == 0:
 				cells.append(None)
 				continue
 			bx0, bx1, by0, by1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
 			side = max(bx1 - bx0, by1 - by0)
-			side = int(side / (1 - 2 * MARGIN))
+			side = int(side / (1 - 2 * (0.01 if color else MARGIN)))
 			cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
 			sq = np.zeros((side, side), np.float32)
 			sx0, sy0 = int(round(cx - side / 2)), int(round(cy - side / 2))
@@ -89,13 +101,13 @@ def color_cell(cell, sx0, sy0, side):
 	ax0, ay0 = max(sx0, 0), max(sy0, 0)
 	ax1, ay1 = min(sx0 + side, cell.shape[1]), min(sy0 + side, cell.shape[0])
 	sq[ay0 - sy0:ay1 - sy0, ax0 - sx0:ax1 - sx0] = cell[ay0:ay1, ax0:ax1]
-	dark = sq.max(axis=2) <= 24
+	dark = sq.max(axis=2) <= BLACK
 	lab, n = ndi.label(dark)
 	edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
 	bg = np.isin(lab, list(edge))
 	a = ndi.gaussian_filter((~bg).astype(np.float32), max(0.6, side / 256.0))
 	# a pixel at the edge keeps its own brightness as alpha too, so a dark halo does not show
-	a = np.maximum(a * (~bg), np.clip((sq.max(axis=2) - 12) / 40, 0, 1)) * (~bg | (sq.max(axis=2) > 24))
+	a = np.maximum(a * (~bg), np.clip((sq.max(axis=2) - 2) / BLACK, 0, 1)) * (~bg | (sq.max(axis=2) > BLACK))
 	im = np.dstack([sq, np.clip(a, 0, 1) * 255]).astype(np.uint8)
 	return Image.fromarray(im, 'RGBA').resize((SIZE, SIZE), Image.LANCZOS)
 

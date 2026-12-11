@@ -29,6 +29,11 @@ own square frame, same cell order. Cut them with `tools/prompt_icons/slice.py --
   harmful effect.
 - The dark tile behind the icon is off by default (`BnrTile=0`), because the icons have their own frame.
 
+**Done 2026-12-11:** the owner's 6 colour sheets (img/eff1..6) are cut into `core/textures/FORESKIN/Effects/` (46
+pictures, DXT5, 128 x 128); preview: `docs/LIMB_ICONS_preview.png`. slice.py --color now trims each cell to its frame
+(the largest non-black blob, black = max channel <= 8) so dark frames stay whole. The lettered dev stand-ins are gone.
+The `withdrawal` badge is cut but not drawn yet (withdrawals show the chem's icon with the red line).
+
 ## Shared Gemini prompt (paste first, then the sheet's two rows)
 
 > A 4 by 2 grid of eight video-game HUD status icons on a pure black background. Each icon is centred in its own
