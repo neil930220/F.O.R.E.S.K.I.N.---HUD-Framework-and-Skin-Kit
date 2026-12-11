@@ -1,0 +1,55 @@
+Begin Function {}
+
+	; Every 60 frames: the active quest (JIP GetActiveQuest), its active objectives (GetActiveObjectives: ids) and
+	; all its objectives split open / done (GetQuestObjectives q 0 / 1), each with GetObjectiveText. Written to the
+	; log only when that text changes (AuxVar *NtfLast).
+	Ref rHSFNtfQ
+	Array_Var aHSFNtfA
+	Int iHSFNtfN
+	Int iHSFNtfI
+	Int iHSFNtfId
+	Int iHSFNtfF
+	String_Var sHSFNtfS
+	String_Var sHSFNtfL
+	String_Var sHSFNtfT
+
+	Let rHSFNtfQ := GetActiveQuest
+	If Eval IsFormValid rHSFNtfQ
+		Let sHSFNtfS := "QUEST [" + $rHSFNtfQ + "] active:"
+		Let aHSFNtfA := GetActiveObjectives
+		Let iHSFNtfN := Ar_Size aHSFNtfA
+		Let iHSFNtfI := 0
+		While iHSFNtfI < iHSFNtfN
+			Let iHSFNtfId := aHSFNtfA[iHSFNtfI]
+			Let sHSFNtfS += " #" + $iHSFNtfId + " [" + (GetObjectiveText rHSFNtfQ iHSFNtfId) + "]"
+			Let iHSFNtfI += 1
+		Loop
+		Let iHSFNtfF := 0
+		While iHSFNtfF < 2
+			If iHSFNtfF == 0
+				Let sHSFNtfS += " | open:"
+			Else
+				Let sHSFNtfS += " | done:"
+			EndIf
+			Let aHSFNtfA := GetQuestObjectives rHSFNtfQ iHSFNtfF
+			Let iHSFNtfN := Ar_Size aHSFNtfA
+			Let iHSFNtfI := 0
+			While iHSFNtfI < iHSFNtfN
+				Let iHSFNtfId := aHSFNtfA[iHSFNtfI]
+				Let sHSFNtfS += " #" + $iHSFNtfId + " [" + (GetObjectiveText rHSFNtfQ iHSFNtfId) + "]"
+				Let iHSFNtfI += 1
+			Loop
+			Let iHSFNtfF += 1
+		Loop
+	Else
+		Let sHSFNtfS := "QUEST none active"
+	EndIf
+	Let sHSFNtfL := PlayerRef.AuxVarGetStr "*NtfLast"
+	If Eval sHSFNtfS != sHSFNtfL
+		PlayerRef.AuxVarSetStr "*NtfLast" sHSFNtfS
+		Let sHSFNtfT := GetTimeStamp
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "%z %z" sHSFNtfT sHSFNtfS
+	EndIf
+	Sv_Destruct sHSFNtfS, sHSFNtfL, sHSFNtfT
+
+End

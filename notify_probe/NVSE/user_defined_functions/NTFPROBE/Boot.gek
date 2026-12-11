@@ -1,0 +1,30 @@
+Begin Function {}
+
+	; NTFPROBE start (every load / new game). Registers Msg.gek on ShowOff's corner message event and runs Quest.gek
+	; every 60 frames in game mode. Both registrations reuse their entry on the next load (same compiled script), so
+	; loading several saves does not double them.
+	Ref rHSFNtfMsg
+	Ref rHSFNtfQst
+	String_Var sHSFNtfT
+
+	Let sHSFNtfT := GetTimeStamp
+	WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "==== NTFPROBE boot %z ====" sHSFNtfT
+	Let rHSFNtfMsg := CompileScript "NTFPROBE\Msg.gek"
+	If Eval IsFormValid rHSFNtfMsg
+		SetEventHandlerAlt "ShowOff:OnShowCornerMessage" rHSFNtfMsg
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "Msg.gek compiled - listening to ShowOff:OnShowCornerMessage"
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "Msg.gek did NOT compile - see nvse.log"
+	EndIf
+	Let rHSFNtfQst := CompileScript "NTFPROBE\Quest.gek"
+	If Eval IsFormValid rHSFNtfQst
+		PlayerRef.AuxVarSetStr "*NtfLast" "-"
+		SetGameMainLoopCallback rHSFNtfQst 1 60 1
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "Quest.gek compiled - checking the active quest every 60 frames"
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "Quest.gek did NOT compile - see nvse.log"
+	EndIf
+	PrintC "[NTFPROBE] running"
+	Sv_Destruct sHSFNtfT
+
+End

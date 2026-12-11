@@ -1,0 +1,11 @@
+; NTFPROBE (dev only, chat/notify): a pure listener. Logs every corner message (ShowOff:OnShowCornerMessage) and
+; changes of the active quest / objectives to Data/Config/FORESKIN/NTFPROBE.log. Shows, hides and changes nothing.
+; Remove: delete this file and NVSE/user_defined_functions/NTFPROBE from the dev mod.
+Ref rHSFNtfBoot
+
+rHSFNtfBoot = CompileScript "NTFPROBE\Boot.gek"
+If Eval IsFormValid rHSFNtfBoot
+	CallAfterSeconds 4 rHSFNtfBoot
+Else
+	PrintC "[NTFPROBE] could not compile Boot.gek - see nvse.log"
+EndIf

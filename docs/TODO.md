@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## EFT notifications (chat/notify from chat/limb 792c69f, 2026-12-11) - step 1 PROBE, NOT RUN yet
+The corner messages in the user's game come from Smooth Notifications (ShowOff:OnShowCornerMessage handler; hides
+HUDMainMenu/Messages with y=-2000 and MUX_Message; own NSM_B1..7 boxes), font 3 = Bender via 'Bender Game Fonts
+(personal)'. User decision 2026-12-11: FORESKIN gives way when Smooth Notifications is there, with an option to take
+over anyway. Step 1: `notify_probe/` (NTFPROBE, dev only, a pure listener, no widgets) logs every corner message
+(text, icon, sound, time, menu, combat) and active quest / objective changes to Data/Config/FORESKIN/NTFPROBE.log.
+Remove from the dev mod after the test: NVSE/plugins/scripts/ln_FORESKIN_NTFPROBE.txt + user_defined_functions/NTFPROBE.
+
 ## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09/10) - TESTED in game (user "ok" 2026-12-10), MERGED into chat/condom (fast-forward); ships in 1.4.0
 First load EFT + CONDOM + SACK: 5.1-5.9 s -> 2.8-3.0 s (2026-12-10 18:50 / 18:52). F11 with no change 19 ms (was est. 2-3 s).
 What did it: skin.ini sections read once with JIP GetINISection (IniGet.gek) - GetINIString costs ~0.37 ms a call through
