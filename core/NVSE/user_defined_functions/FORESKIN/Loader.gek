@@ -25,6 +25,7 @@ Begin Function {}
 	Int iHSFLen
 	Int iHSFKeep
 	Int iHSFFk
+	Int iHSFCap
 	String_Var sHSFFx
 	String_Var sHSFPx
 	Float fHSFOv
@@ -87,19 +88,12 @@ Begin Function {}
 	Loop
 	sHSFType += Sv_Construct "</rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFType
-	sHSFType = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>"
-	Let iHSFLen := 0
-	While iHSFLen < 256
-		sHSFType += Sv_Construct "<_h%g>.</_h%g><_d%g>.</_d%g><_g%g>.</_g%g>" iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen iHSFLen
-		Let iHSFLen += 1
-	Loop
-	; Debug Bench=1 (Bench.gek): on, step, start time, frames counted, average frame ms, sum per frame, empty call ms
-	; generated tick scripts (Gen.gek): compile prefix _gp, in use _gt / _gh / _gf / _gc (text, hold, fade, change), where the
-	; generic scripts start (_hs, _ds, _gs) or skip the texts (_ts), the frame time for faders (_dd)
-	sHSFType += Sv_Construct "<_gp>.</_gp><_gt>0</_gt><_gh>0</_gh><_gf>0</_gf><_gc>0</_gc><_hs>0</_hs><_ds>0</_ds><_gs>0</_gs><_ts>0</_ts><_dd>16</_dd>"
-	sHSFType += Sv_Construct "<_bon>0</_bon><_bs>0</_bs><_bt>0</_bt><_bf>0</_bf><_bfa>0</_bfa><_bsum>0</_bsum><_bnop>0</_bnop>"
-	sHSFType += Sv_Construct "<_mk>.</_mk><_mu>0</_mu><_mq>0</_mq><_qo>0</_qo><_ql>0</_ql><_f0>.</_f0><_f1>.</_f1><_f2>.</_f2><_f3>.</_f3><_f4>.</_f4><_f5>.</_f5><_f6>.</_f6><_f7>.</_f7></rect>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	; the widget slots - HSFReg, HSFRegH / D / G, HSFEd - and THE widget cap (Slots.gek)
+	rHSFTickFn = CompileScript "FORESKIN\Slots.gek"
+	If Eval IsFormValid rHSFTickFn
+		Call rHSFTickFn
+	EndIf
+	Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
 	; HSFXc: the load timings and the load cache of this first build (LoadXc.gek)
 	rHSFTickFn = CompileScript "FORESKIN\LoadXc.gek"
 	If Eval IsFormValid rHSFTickFn
@@ -110,17 +104,6 @@ Begin Function {}
 	; HSFVui/_vf holds it, so the editor can switch a text to "VUI" while the game runs
 	sHSFPre = Sv_Construct "<copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><add><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><lt>1</lt><mul>3</mul></add>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFVui%q><visible>0</visible><_vf>%z</_vf></rect>" sHSFPre
-	sHSFType = Sv_Construct "<rect name=%qHSFEd%q><visible>0</visible><_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
-	sHSFType += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
-	; addons (Addons.gek): _al the addons that were loaded, in order ("|,A,B") - the editor reads it
-	sHSFType += Sv_Construct "<_al>.</_al>"
-	Let iHSFLen := 0
-	While iHSFLen < 256
-		sHSFType += Sv_Construct "<_w%g>.</_w%g>" iHSFLen iHSFLen
-		Let iHSFLen += 1
-	Loop
-	sHSFType += Sv_Construct "</rect>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
 	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf" ("|" + sHSFFile)
 	; skin options (Options.gek): HSFOpt holds the 64 slots (_w name, _s value), the skin's [Options] first, the addons'
 	; after; the player's values from Data\Config\FORESKIN\User\<skin>.ini
@@ -227,13 +210,13 @@ Begin Function {}
 				EndIf
 				Let iHSFFk := 0 - 1
 				Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
-				If iHSFLen < 256
+				If iHSFLen < iHSFCap
 					Let iHSFFk := iHSFLen
 					SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFLen) (sHSFPre + sHSFName)
 					Let iHSFLen += 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFLen
 				Else
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets in the skin - the editor cannot drag this one and it cannot fade" sHSFName
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than %g widgets in the skin - the editor cannot drag this one and it cannot fade" sHSFName iHSFCap
 				EndIf
 				; fade channel of this widget (_HSF+Fade<index>) and those of its parents: Color.gek multiplies every
 				; alpha by them, FadeTick moves them between 0 and 1.

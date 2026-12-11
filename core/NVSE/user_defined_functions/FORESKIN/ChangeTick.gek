@@ -22,7 +22,7 @@ Begin Function {}
 	; from _gs on: 0, or the first slot the generated zGenChange (Gen.gek) does not cover
 	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gs"
 	While iHSFI < fHSFN
-		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_g" + $iHSFI)
+		Let sHSFName := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegG/_g" + $iHSFI)
 		Let iHSFLen := Sv_Length sHSFName
 		If iHSFLen > 1
 			Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName[1:-1]

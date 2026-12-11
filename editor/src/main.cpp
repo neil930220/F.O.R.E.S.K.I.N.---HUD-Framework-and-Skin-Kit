@@ -25,8 +25,9 @@
 #include "font_cousine.inc"
 
 #define HSF_EDITOR_VERSION "1.4.0"
-// widget slots the Loader declares (HSFEd/_w*, HSFReg/_h* _d* _g*, _HSF+Fade* in Channels.xml): keep in step with Loader.gek
-static const int kMaxWidgets = 256;
+// widget slots the Loader declares (HSFEd/_w*, HSFRegH/_h*, HSFRegD/_d*, HSFRegG/_g*, _HSF+Fade* in Channels.xml):
+// keep in step with iHSFCap in Loader.gek (HSFReg/_cap)
+static const int kMaxWidgets = 512;
 
 // ---------------------------------------------------------------- log
 static FILE *g_log = nullptr;
@@ -1093,7 +1094,7 @@ static void PushVis(LiveBatch &b, int i, int &nextSlot)
 	{
 		if (nextSlot < kMaxWidgets)
 		{
-			b.Str(kSkinTiles + "HSFReg/_h" + std::to_string(nextSlot), "|" + w.name);
+			b.Str(kSkinTiles + "HSFRegH/_h" + std::to_string(nextSlot), "|" + w.name);
 			b.Num(tp + "/_ri", nextSlot);
 			nextSlot++;
 			b.Num(kSkinTiles + "HSFReg/_hn", nextSlot);
@@ -1689,7 +1690,7 @@ static void PushFade(LiveBatch &b, int i, int &nextFade)
 	{
 		if (nextFade < kMaxWidgets)
 		{
-			b.Str(kSkinTiles + "HSFReg/_d" + std::to_string(nextFade), "|" + w.name);
+			b.Str(kSkinTiles + "HSFRegD/_d" + std::to_string(nextFade), "|" + w.name);
 			b.Num(tp + "/_di", nextFade);
 			nextFade++;
 			b.Num(kSkinTiles + "HSFReg/_dn", nextFade);

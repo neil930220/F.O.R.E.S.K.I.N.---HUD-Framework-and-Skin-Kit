@@ -44,6 +44,7 @@ Float fHSFT1
 Float fHSFPv
 Int iHSFScript
 Int iHSFReg
+Int iHSFCap
 Int iHSFRegAt
 Int iHSFFk
 Int iHSFFz
@@ -327,8 +328,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Let iHSFReg := GetUIFloat (sHSFPPath + "/_di")
 				If iHSFReg < 0
 					Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-					If iHSFReg < 256
-						SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFReg) ("|" + sHSFParent)
+					Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+					If iHSFReg < iHSFCap
+						SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegD/_d" + $iHSFReg) ("|" + sHSFParent)
 						SetUIFloat (sHSFPPath + "/_di") iHSFReg
 						Let iHSFReg += 1
 						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn" iHSFReg
@@ -389,14 +391,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let iHSFRegAt := 0 - 1
 		If iHSFScript == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn"
-			If iHSFReg < 256
-				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_h" + $iHSFReg) ("|" + sHSFName)
+			Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+			If iHSFReg < iHSFCap
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegH/_h" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFRegAt := iHSFReg
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hn" iHSFReg
 			Else
 				Let iHSFScript := 0
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets use HideDelay - this one hides at once" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than %g widgets use HideDelay - this one hides at once" sHSFName iHSFCap
 			EndIf
 		EndIf
 		Let fHSFHold := fHSFHold * 1000
@@ -425,12 +428,13 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 		If iHSFCand == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn"
-			If iHSFReg < 256
-				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_g" + $iHSFReg) ("|" + sHSFName)
+			Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+			If iHSFReg < iHSFCap
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegG/_g" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gn" iHSFReg
 			Else
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets use ShowOn Changes - this one does not show when it changes" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than %g widgets use ShowOn Changes - this one does not show when it changes" sHSFName iHSFCap
 			EndIf
 		EndIf
 
@@ -456,14 +460,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let iHSFFadeAt := 0 - 1
 		If iHSFFz == 1
 			Let iHSFReg := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-			If iHSFReg < 256
-				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_d" + $iHSFReg) ("|" + sHSFName)
+			Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+			If iHSFReg < iHSFCap
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegD/_d" + $iHSFReg) ("|" + sHSFName)
 				Let iHSFFadeAt := iHSFReg
 				Let iHSFReg += 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn" iHSFReg
 			Else
 				Let iHSFFz := 0
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than 256 widgets fade - this one shows and hides at once" sHSFName
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than %g widgets fade - this one shows and hides at once" sHSFName iHSFCap
 			EndIf
 		EndIf
 
