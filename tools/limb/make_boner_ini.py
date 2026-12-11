@@ -85,12 +85,12 @@ def header():
         '; Custom colours: BnrBase (the figure and the effect column) and BnrLine (the outline) in [Palette] below.',
         '; Made by tools/limb/make_boner_ini.py (once - the editor keeps it from then on). Widgets per figure / colour mode',
         '; are written once each (names end in H / C); only the picked ones are built. A figure is a folder in',
-        '; textures\\FORESKIN\\Addons\\BONER\\figure with its pictures and a figure.ini ([FillBox] per part).',
+        '; config\\FORESKIN\\Addons\\BONER\\figure\\<Name>\\figure.ini ([FillBox] per part) + textures\\...\\figure\\<Name>\\ (pictures).',
         '',
         '[Addon]', 'Name=B.O.N.E.R.', 'Author=ImBald', 'Version=0.2', 'Api=0.9', 'BaseHeight=1440', '',
         '[Options]',
         'Option1=BnrShow | Show the panel | choice | Always,Hurt,Combat | Hurt',
-        'Option2=BnrFigure | Figure | folder | textures/FORESKIN/Addons/BONER/figure, figure.ini | EFT',
+        'Option2=BnrFigure | Figure | folder | config/FORESKIN/Addons/BONER/figure, figure.ini | EFT',
         'Option3=BnrColorMode | Colours | choice | Hud,Custom | Hud',
         'Option4=BnrHurtStyle | Hurt parts | choice | Shift,Dim | Shift',
         'Option5=BnrShake | Shake on hits | toggle | | 1',
@@ -109,7 +109,7 @@ def header():
         'Help.BnrTile=A dark rounded tile with a light frame behind each icon (for white icons, or icons without a frame of their own).',
         'Help.BnrNeedTiles=Four tiles at the top of the column (water, food and sleep in hardcore, rad sickness with rads): red from the first stage, the line under each = what is left of this stage. The game\'s stage effects then leave the column.',
         'Help.BnrShow=Always. Hurt = while a part or HP is below full; Combat = in combat. Any hit shows it for a few seconds.',
-        'Help.BnrFigure=A folder in textures\\FORESKIN\\Addons\\BONER\\figure (EFT = the X-ray, Operator = the line-art girl). A new figure: a folder with limb_head/torso/larm/rarm/lleg/rleg/line.dds and figure.ini (see EFT). Restart after a change.',
+        'Help.BnrFigure=EFT = the X-ray, Operator = the line-art girl. A new figure: a folder <Name> in Config\\FORESKIN\\Addons\\BONER\\figure with figure.ini (see EFT) and the same folder in textures\\FORESKIN\\Addons\\BONER\\figure with limb_head/torso/larm/rarm/lleg/rleg/line.dds. Restart after a change.',
         'Help.BnrColorMode=Hud follows the game\'s HUD colour; Custom uses BnrBase and BnrLine in addon.ini [Palette]. Restart after a change.',
         'Help.BnrHurtStyle=Shift: a hurt part turns amber, then red. Dim: it keeps its colour and only its fill drops (red when crippled).',
         '',
@@ -134,7 +134,7 @@ FIG_DIR = 'textures/FORESKIN/Addons/BONER/figure'
 def figure():
     """one set of widgets for every figure: the picked folder's pictures ([Opt.BnrFigure]) and FillBox from its
     figure.ini ([Ini:...], the EFT numbers when it cannot be read) - core IniSub.gek fills them in when they are built"""
-    ini = '../%s/[Opt.BnrFigure]/figure' % FIG_DIR
+    ini = 'FORESKIN/Addons/BONER/figure/[Opt.BnrFigure]/figure'   # Data\Config\... (GetINIString reads only there)
     for i, (part, chan, idx) in enumerate(PARTS):
         ch = 'Limb' + chan
         jolt = 'Opt.BnrShake * LimbHit%d * (Flicker - 1.5) * 4' % idx
@@ -270,10 +270,11 @@ def main():
         sys.exit('%s exists - the editor may have changed it; --force to write it again' % OUT)
     header(); panel(); figure(); ring()
     for fig, box in FILLBOX.items():
-        d = os.path.join(ROOT, 'boner', 'textures', 'FORESKIN', 'Addons', 'BONER', 'figure', fig)
+        d = os.path.join(ROOT, 'boner', 'config', 'FORESKIN', 'Addons', 'BONER', 'figure', fig)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'figure.ini'), 'w', newline='\r\n') as f:
-            f.write('; B.O.N.E.R. figure: the pictures limb_<part>.dds (and limb_line.dds) in this folder, 256 x 512 is fine.\n'
+            f.write('; B.O.N.E.R. figure: its pictures are limb_<part>.dds (and limb_line.dds) in the folder of the same name in\n'
+                    '; textures\\FORESKIN\\Addons\\BONER\\figure (256 x 512 is fine).\n'
                     '; FillBox = top,bottom of each part\'s drawing as parts of the picture\'s height (where the fill rises).\n'
                     '[Figure]\nName=%s\n\n[FillBox]\n' % NAMES[fig])
             for part, _, _ in PARTS:

@@ -773,8 +773,8 @@ too-old MessageEx, OnOpen / OnClose containers.
 ## B.O.N.E.R. figures as folders (2026-12-11, chat/limb) - untested in game
 - Figure= is a folder option (textures/FORESKIN/Addons/BONER/figure/<Name>/ + figure.ini); core [Opt.Name] /
   [Ini:file:Section:Key|default] in key values (IniSub.gek via IniGet.gek); editor lists the folders.
-- Untested: whether JIP GetINIString / GetINISectionNames read "../textures/..." (relative to Data\Config) through
-  MO2. If not: the log says "cannot read figure.ini", the picked figure is kept, FillBox falls back to EFT's.
+- Tested 2026-12-11: "../textures/..." is NOT read (GetINIString / GetINISectionNames) - figure.ini moved to
+  config/FORESKIN/Addons/BONER/figure/<Name>/figure.ini (pictures stay in textures/.../figure/<Name>/).
 - Idea, not done: effect icon packs the same way (DxEffects would need an Effects folder option in core; today it reads
   textures\FORESKIN\Effects\<icon>.dds directly).
 - VaultBoy / Anatomy placeholder figures have no figure.ini: no longer offered.

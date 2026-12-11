@@ -153,7 +153,7 @@ Begin Function { sHSFFile, sHSFUser }
 					EndIf
 					Let fHSFV := iHSFHit
 				ElseIf Eval sHSFKind == "folder"
-					; (1.5.0) a folder option: spec = a folder under Data, the file each choice has (Figures, figure.ini) -
+					; (1.5.0) a folder option: spec = a folder under Data, the file each choice has (config/FORESKIN/Addons/X/figure, figure.ini) -
 					; the choices are its subfolders that have the file (the editor lists them); the value is the folder's
 					; name, [Opt.Name] in a key puts it in (IniSub.gek). Not there (deleted, renamed): the default.
 					Let aHSFC := Sv_Split (sHSFSpec) ", "
@@ -164,9 +164,20 @@ Begin Function { sHSFFile, sHSFUser }
 							Let iHSFHit := (Sv_Find ".ini" sHSFT) - 1
 							Let sHSFT := sHSFT[0:iHSFHit]
 						EndIf
-						Let aHSFW := GetINISectionNames ("../" + sHSFSpec + "/" + sHSFVal + "/" + sHSFT)
+						; the file is read with GetINISectionNames, which reads under Data\Config only (../textures did not
+						; work in game 2026-12-11): a folder under config/ is checked, one elsewhere is taken as it is
+						Let iHSFHit := 0
+						If Eval (Sv_Find "config/" sHSFSpec) == 0
+							Let iHSFHit := 1
+							Let sHSFSpec := sHSFSpec[7:-1]
+						EndIf
+						Let aHSFW := Ar_Construct "array"
+						Ar_Append aHSFW "1"
+						If iHSFHit == 1
+							Let aHSFW := GetINISectionNames (sHSFSpec + "/" + sHSFVal + "/" + sHSFT)
+						EndIf
 						If Eval (Ar_Size aHSFW) < 1
-							Let aHSFW := GetINISectionNames ("../" + sHSFSpec + "/" + sHSFDef + "/" + sHSFT)
+							Let aHSFW := GetINISectionNames (sHSFSpec + "/" + sHSFDef + "/" + sHSFT)
 							If Eval (Ar_Size aHSFW) > 0
 								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Options] %z = %z: that folder (or its %z.ini) is not there - the default %z" sHSFName sHSFVal sHSFT sHSFDef
 								Let sHSFVal := sHSFDef
