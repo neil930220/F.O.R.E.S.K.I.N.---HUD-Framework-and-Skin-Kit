@@ -3013,3 +3013,4 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Design (chat/notify): FORESKIN hooks the event only when Notify.ini Takeover allows it (Auto: not with SN) and the skin
   has HideStock=Messages; DxNotify hides the game tile with StkMsgAlpha 0 and sets SetDefaultMessageTime once a load.
 
+- 2026-12-12 first game run: DxNotify.gek and NotifyQuest.gek "Failed to precompile" (all other Notify*.gek fine). The only construct both had and no compiled file has: an empty "" literal as a command argument (PlayerRef.AuxVarSetStr "*X" ""). Replaced by an empty string var (8e7472c). If it compiles now, add the rule to CLAUDE.md.
