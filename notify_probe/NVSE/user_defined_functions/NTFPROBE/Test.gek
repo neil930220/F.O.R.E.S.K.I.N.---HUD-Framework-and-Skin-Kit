@@ -1,0 +1,92 @@
+Begin Function {}
+
+	; NTFPROBE test key (F8, DIK 66), every frame in game mode. One press runs the steps below about 1.5 s apart
+	; (step 6 waits 8 s). Every step writes "TEST <n> ..." first, so the MSG / TILES / QUEST / JOHNNY lines that
+	; follow belong to it. Changes the save (items, carry weight, the active quest): use a throwaway save.
+	; AuxVars (not saved): *NtfStep (0 idle), *NtfWait (frames to the next step), *NtfKey (F8 held).
+	Ref rHSFNtfStim
+	Ref rHSFNtfQ
+	Array_Var aHSFNtfA
+	Int iHSFNtfStep
+	Int iHSFNtfWait
+	Int iHSFNtfId
+	Float fHSFNtfK
+
+	Let iHSFNtfStep := PlayerRef.AuxVarGetFlt "*NtfStep"
+	Let fHSFNtfK := IsKeyPressed 66
+	If iHSFNtfStep == 0
+		If Eval fHSFNtfK && (PlayerRef.AuxVarGetFlt "*NtfKey") == 0
+			PlayerRef.AuxVarSetFlt "*NtfStep" 1
+			PlayerRef.AuxVarSetFlt "*NtfWait" 30
+			WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "==== TEST start (F8) ===="
+			PrintC "[NTFPROBE] test started"
+		EndIf
+		PlayerRef.AuxVarSetFlt "*NtfKey" fHSFNtfK
+		Return
+	EndIf
+	Let iHSFNtfWait := PlayerRef.AuxVarGetFlt "*NtfWait"
+	If iHSFNtfWait > 0
+		PlayerRef.AuxVarSetFlt "*NtfWait" (iHSFNtfWait - 1)
+		Return
+	EndIf
+	Let rHSFNtfStim := Stimpak
+	Let iHSFNtfWait := 90
+	If iHSFNtfStep == 1
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 1 AddItem Stimpak x5 (one stack)"
+		PlayerRef.AddItem rHSFNtfStim 5
+	ElseIf iHSFNtfStep == 2
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 2 RemoveItem Stimpak x5"
+		PlayerRef.RemoveItem rHSFNtfStim 5
+	ElseIf iHSFNtfStep == 3
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 3 AddItem Stimpak x1, then caps x25, in the same frame"
+		PlayerRef.AddItem rHSFNtfStim 1
+		PlayerRef.AddItem Caps001 25
+	ElseIf iHSFNtfStep == 4
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 4 RemoveItem Stimpak x1 + caps x25 (back as before)"
+		PlayerRef.RemoveItem rHSFNtfStim 1
+		PlayerRef.RemoveItem Caps001 25
+	ElseIf iHSFNtfStep == 5
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 5 F5 quicksave (TapKey 63)"
+		TapKey 63
+		Let iHSFNtfWait := 180
+	ElseIf iHSFNtfStep == 6
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 6 carry weight -5000 for 8 s - hold Shift + W to try to run"
+		PlayerRef.ModAV CarryWeight -5000
+		Let iHSFNtfWait := 480
+	ElseIf iHSFNtfStep == 7
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 7 carry weight +5000 (restored)"
+		PlayerRef.ModAV CarryWeight 5000
+	ElseIf iHSFNtfStep == 8
+		Let rHSFNtfQ := GetActiveQuest
+		If IsFormValid rHSFNtfQ
+			Let aHSFNtfA := GetActiveObjectives
+			If Eval (Ar_Size aHSFNtfA) > 0
+				Let iHSFNtfId := aHSFNtfA[0]
+				WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 8 SetObjectiveCompleted [%n] #%g" rHSFNtfQ iHSFNtfId
+				SetObjectiveCompleted rHSFNtfQ iHSFNtfId 1
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 8 skipped - active quest has no active objective"
+			EndIf
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 8 skipped - no active quest (set one in the Pip-Boy)"
+		EndIf
+		Let iHSFNtfWait := 300
+	ElseIf iHSFNtfStep == 9
+		Let rHSFNtfQ := GetActiveQuest
+		If IsFormValid rHSFNtfQ
+			WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 9 CompleteQuest [%n]" rHSFNtfQ
+			CompleteQuest rHSFNtfQ
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "TEST 9 skipped - no active quest"
+		EndIf
+		Let iHSFNtfWait := 300
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/NTFPROBE.log" 1 "==== TEST end - quit WITHOUT saving ===="
+		PrintC "[NTFPROBE] test done - quit without saving"
+		PlayerRef.AuxVarSetFlt "*NtfStep" 0
+		Return
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfStep" (iHSFNtfStep + 1)
+	PlayerRef.AuxVarSetFlt "*NtfWait" iHSFNtfWait
+
+End

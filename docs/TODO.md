@@ -13,6 +13,10 @@ Remove from the dev mod after the test: NVSE/plugins/scripts/ln_FORESKIN_NTFPROB
 Run 1 (2026-12-11 23:41-23:53): 34 corner messages logged (see NOTES-style summary in the thread); quest line spammed
 (AuxVarSetStr without parentheses, fixed). Round 2 adds Tiles.gek (QuestReminder / QuestStages / QuestAdded every 15
 frames) and JohnnyGuitar quest start / complete / fail handlers (QStart / QDone / QFail.gek). NOT RUN yet.
+Round 3: Gmst.gek logs the message game settings at load; Test.gek = F8 test run (stack add/remove, two adds in one
+frame, F5 via TapKey, carry weight -5000 for 8 s, SetObjectiveCompleted + CompleteQuest on the active quest). Throwaway
+save only. Exe setting names: "Saving..." = sMenuDisplayShortXBoxSaveMessage, sQuickSaving, sAutoSaving, sSaveSuccessful,
+sQuestAddedText / sQuestUpdatedText / sQuestCompletedText (quest tiles, HUDMainMenu_DisplayQuestReminder @fnv).
 
 ## Load speed (chat/load-perf from chat/condom b13e914, 2026-12-09/10) - TESTED in game (user "ok" 2026-12-10), MERGED into chat/condom (fast-forward); ships in 1.4.0
 First load EFT + CONDOM + SACK: 5.1-5.9 s -> 2.8-3.0 s (2026-12-10 18:50 / 18:52). F11 with no change 19 ms (was est. 2-3 s).
