@@ -24,6 +24,8 @@ EXCLUDE = {
                'textures/FORESKIN/Addons/CONDOM/loadbox.dds', 'textures/FORESKIN/Addons/CONDOM/loadbox_glow.dds',
                'textures/FORESKIN/Addons/CONDOM/logo_condom.dds', 'textures/FORESKIN/Addons/CONDOM/crack_[0-9].dds',
                'textures/FORESKIN/Addons/CONDOM/scan_r.dds', 'sound/fx/CONDOM/boot.wav', 'sound/fx/CONDOM/shutdown.wav'],
+    # B.O.N.E.R.: the Vault Boy figure is dev-only until the owner decides whether it ships (2026-12-11)
+    'boner': ['textures/FORESKIN/Addons/BONER/figure/VaultBoy/*', 'config/FORESKIN/Addons/BONER/figure/VaultBoy/*'],
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

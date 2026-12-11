@@ -48,3 +48,11 @@ Use this when the parts touch and only bright white lines divide them, as in `fi
 Write a seeds file that marks where each part is (see `figure_flatchest.seeds`), then check the colour review:
 
     python3 tools/limb/cut_outline.py pic.jpg --seeds pic.seeds --review review.png --install <Name> --preview preview.png
+
+## Vault Boy (2026-12-11)
+The owner's own picture (img/vb.jpeg = tools/limb/figure_vaultboy.jpg), way 3 with figure_vaultboy.seeds. Changes to
+way 3 for it: a seed inside a closed area now names that whole area (the chest panels, the hair, the arms are closed by
+lines), "above" reaches every area, and the white lines go to the part beside them by growing (not the nearest part
+in a straight line - the neck took the shoulder outline). Flaw left: a few pixels of the collar line left of the neck
+belong to the head. Layers: img/vaultboy_parts.ora. Dev-only: package.py keeps figure/VaultBoy out of a release zip.
+(OperatorEFT was cut before these changes; cutting it again may differ a little.)

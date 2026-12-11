@@ -1,0 +1,20 @@
+# seeds for cut_outline.py --seeds (way 3), figure_vaultboy.jpg (the owner's vb.jpeg, 1530 x 2720): part x y radius, or part above y
+head above 700
+head 700 600 40
+torso 758 1166 60
+torso 738 1554 40
+rarm 389 1166 40       # the picture's left = the wearer's right
+rarm 330 1593 30
+larm 1166 1166 40
+larm 1185 1652 30
+rleg 622 1943 40
+rleg 544 2332 40
+lleg 952 1943 40
+lleg 1049 2332 40
+torso 640 1100 40      # the chest panels either side of the zip (closed areas of their own)
+torso 900 1100 40
+torso 640 1400 30
+torso 900 1400 30
+torso 760 1395 20      # the belt buckle
+torso 560 1380 20      # the belt
+torso 1000 1380 20

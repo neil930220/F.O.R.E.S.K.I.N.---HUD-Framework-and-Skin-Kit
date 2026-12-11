@@ -144,9 +144,21 @@ def from_lines(path, seeds):
     ids = {p: i + 1 for i, p in enumerate(PARTS)}
     mk = np.zeros((hh, ww), np.int16)
     big = lab == order[0] + 1
+    yy, xx = np.mgrid[0:hh, 0:ww]
+    seeded = np.zeros((hh, ww), np.int16)
+    for ln in open(seeds):
+        f = ln.split('#')[0].split()
+        if len(f) == 4 and f[0] in ids:
+            x, y, r = (float(v) for v in f[1:])
+            seeded[allowed & ((xx - x) ** 2 + (yy - y) ** 2 < r * r)] = ids[f[0]]
+        elif len(f) == 3 and f[0] in ids and f[1] == 'above':      # "head above 300": every pixel above y=300
+            seeded[allowed & (yy < float(f[2]))] = ids[f[0]]
+    has_seed = set(np.unique(lab[seeded > 0]).tolist())
     for k in range(1, len(order)):
         if sz[order[k]] < 3000:
             break
+        if order[k] + 1 in has_seed:
+            continue           # a closed area with a seed in it: the seed says which part (vault boy 2026-12-11)
         m = lab == order[k] + 1
         ys, xs = np.nonzero(m)
         if ys.mean() > hh * 0.5 and m.sum() > 50000:
@@ -155,14 +167,7 @@ def from_lines(path, seeds):
             mk[m] = ids['rarm']
         else:
             mk[m] = ids['torso']
-    yy, xx = np.mgrid[0:hh, 0:ww]
-    for ln in open(seeds):
-        f = ln.split('#')[0].split()
-        if len(f) == 4 and f[0] in ids:
-            x, y, r = (float(v) for v in f[1:])
-            mk[big & ((xx - x) ** 2 + (yy - y) ** 2 < r * r)] = ids[f[0]]
-        elif len(f) == 3 and f[0] in ids and f[1] == 'above':      # "head above 300": every pixel above y=300
-            mk[big & (yy < float(f[2]))] = ids[f[0]]
+    mk[seeded > 0] = seeded[seeded > 0]
     cur = mk.copy()
     for _ in range(5000):          # one step each at the same time, through the area between the white lines
         g = ndi.grey_dilation(cur, size=(3, 3))
@@ -170,8 +175,14 @@ def from_lines(path, seeds):
         if (new == cur).all():
             break
         cur = new
+    for _ in range(400):           # then into the white lines, all parts at once: a line goes to the part beside it
+        g = ndi.grey_dilation(cur, size=(3, 3))   # (not to a far part that only touches it: the vault boy's neck)
+        new = np.where((cur == 0) & sil & (g > 0), g, cur)
+        if (new == cur).all():
+            break
+        cur = new
     idx = ndi.distance_transform_edt(cur <= 0, return_distances=False, return_indices=True)
-    full = cur[idx[0], idx[1]]     # the white lines and what was not reached: the nearest part
+    full = cur[idx[0], idx[1]]     # what was not reached: the nearest part
     full[~sil] = 0
     parts = {p: full == i for p, i in ids.items()}
     for p, m in parts.items():
