@@ -39,18 +39,19 @@ Begin Function {}
 	If Eval (IsFormValid rHSFQ) == 0
 		Let iHSFN := Sv_Length sHSFOldK
 		If iHSFN > 0 || iHSFInit == 0
-			PlayerRef.AuxVarSetStr "*NtfQKey" ""
-			PlayerRef.AuxVarSetStr "*NtfQOpen" ""
-			PlayerRef.AuxVarSetStr "*NtfQDone" ""
+			Let sHSFV := ""
+			PlayerRef.AuxVarSetStr "*NtfQKey" (sHSFV)
+			PlayerRef.AuxVarSetStr "*NtfQOpen" (sHSFV)
+			PlayerRef.AuxVarSetStr "*NtfQDone" (sHSFV)
 			PlayerRef.AuxVarSetFlt "*NtfQInit" 1
 			SetUIFloat "HUDMainMenu/_HSF+QstOn" 0
 			SetUIFloat "HUDMainMenu/_HSF+QstRows" 0
 		EndIf
-		Sv_Destruct sHSFOldK
+		Sv_Destruct sHSFOldK, sHSFV
 		Return
 	EndIf
 
-	Let sHSFKey := GetFormIDString rHSFQ
+	Let sHSFKey := (GetFormIDString rHSFQ)
 	Let aHSFO := GetQuestObjectives rHSFQ 0
 	Let aHSFD := GetQuestObjectives rHSFQ 1
 	Let iHSFNo := Ar_Size aHSFO
