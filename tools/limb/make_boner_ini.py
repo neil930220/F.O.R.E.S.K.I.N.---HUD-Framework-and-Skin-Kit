@@ -36,6 +36,7 @@ SHAKE = 'Opt.BnrShake * HitPulse * (Flicker - 1.5) * 5'
 FIG_X, FIG_Y, FIG_W, FIG_H = 0, 0, 100, 200
 # the ring: a column right of the figure, a tile per slot with the picture on it and the time bar under it
 RING_X, RING_Y, TILE, STEP = 106, 0, 30, 36
+FRAME_IN = 3      # BnrFrame=Frame: the icon this much smaller on each side, inside the frame line (1.5 px + a gap)
 
 out = []
 
@@ -100,13 +101,13 @@ def header():
         'Option9=BnrRingMax | Effect slots | slider | 0,8,1 | 6',
         'Option10=BnrNeedTiles | Water, food, sleep and rad tiles | toggle | | 0',
         'Option11=BnrIconColor | Effect icons | choice | Original,Tint | Original',
-        'Option12=BnrTile | Dark tile behind each effect icon | toggle | | 0',
+        'Option12=BnrFrame | Effect icon frame | choice | Off,Frame,Tile | Frame',
         'Option13=BnrFigSize | Figure size (%) | slider | 50,200,10 | 100',
         'Option14=BnrIconSize | Effect icon size (%) | slider | 50,200,10 | 100',
         'Help.BnrFigSize=The body figure in percent (the effect column moves with its edge). Restart after a change.',
         'Help.BnrIconSize=The effect icons, their time lines, the withdrawal badge and the spacing in the column, in percent. Restart after a change.',
         'Help.BnrIconColor=Original: the icons keep their own colours (and frame). Tint: white icons take the HUD colour, red when harmful. Restart after a change.',
-        'Help.BnrTile=A dark rounded tile with a light frame behind each icon (for white icons, or icons without a frame of their own).',
+        'Help.BnrFrame=Frame: a thin rounded line round each icon in the HUD colour (the icon a little smaller inside it). Tile: a dark rounded tile with a light frame behind each icon (for white icons). Off: the icon alone. Restart after a change.',
         'Help.BnrNeedTiles=Four tiles at the top of the column (water, food and sleep in hardcore, rad sickness with rads): red from the first stage, the line under each = what is left of this stage. The game\'s stage effects then leave the column.',
         'Help.BnrShow=Always. Hurt = while a part or HP is below full; Combat = in combat. Any hit shows it for a few seconds.',
         'Help.BnrFigure=EFT = the X-ray, Operator = the line-art girl. A new figure: a folder <Name> in Config\\FORESKIN\\Addons\\BONER\\figure with figure.ini (see EFT) and the same folder in textures\\FORESKIN\\Addons\\BONER\\figure with limb_head/torso/larm/rarm/lleg/rleg/line.dds. Restart after a change.',
@@ -204,13 +205,23 @@ def glyph(name, keys, tint, extra=None, comment=None):
     frame); Tint - smaller, on the tile, tinted (white icons)"""
     x, above, base, place = keys
     common = [('Widget', 'Icon'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize')]
-    cond = 'Options:BnrIconColor=Original'
-    sec(name + 'O', common + [('X', '%d + %s' % (x, SHAKE)), ('Y', above + str(base)), ('Depth', '5'),
-                              ('Size', '%dx%d' % (TILE, TILE))] + place + [('Color', '255,255,255')] + extra +
-        [('IfSetting', cond)], comment)
+    for style in ('Off', 'Frame', 'Tile'):
+        d = FRAME_IN if style == 'Frame' else 0
+        cond = 'Options:BnrIconColor=Original & Options:BnrFrame=%s' % style
+        sec(name + 'O' + ('F' if d else style[0]), common + [('X', '%d + %s' % (x + d, SHAKE)), ('Y', above + str(base + d)),
+                                  ('Depth', '5'), ('Size', '%dx%d' % (TILE - 2 * d, TILE - 2 * d))] + place +
+            [('Color', '255,255,255')] + extra + [('IfSetting', cond)], comment if style == 'Off' else None)
     per_mode(name, common + [('X', '%d + %s' % (x + 5, SHAKE)), ('Y', above + str(base + 5)), ('Depth', '5'),
                              ('Size', '%dx%d' % (TILE - 10, TILE - 10))] + place + [('Color', tint)] + extra,
              extra_if='Options:BnrIconColor=Tint')
+
+
+def frame(name, x, y, show):
+    """BnrFrame=Frame: a thin rounded line (frame.dds, make_boner_tile.py) on the slot's edge in the HUD colour (not red
+    for a harmful effect: the red line under it says that); the icon sits FRAME_IN smaller inside it (glyph)"""
+    per_mode(name, [('Widget', 'Icon'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize'),
+                    ('X', '%d + %s' % (x, SHAKE)), ('Y', y), ('Depth', '6'), ('Size', '%dx%d' % (TILE, TILE)),
+                    ('Texture', 'frame.dds'), ('Color', '{BASE}'), ('ShowWhen', show)], extra_if='Options:BnrFrame=Frame')
 
 
 def ring():
@@ -230,7 +241,8 @@ def ring():
         per_mode('BnrTopTile%s' % name, [
             ('Widget', 'Icon'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize'), ('X', '%d + %s' % (0, SHAKE)),
             ('Y', above + str(RING_Y)), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'),
-            ('Color', col), ('ShowWhen', show + ' & Opt.BnrTile')], comment=comment)
+            ('Color', col), ('ShowWhen', show)], extra_if='Options:BnrFrame=Tile', comment=comment)
+        frame('BnrTopFrame%s' % name, 0, above + str(RING_Y), show)
         glyph('BnrTop%s' % name, (0, above, RING_Y, [('Texture', tex)]), col,
               extra=[('ShowWhen', show)])
         per_mode('BnrTopB%s' % name, [
@@ -244,12 +256,13 @@ def ring():
         per_mode('BnrFxTile%d' % i, [
             ('Widget', 'Icon'), ('Parent', 'BnrCol'), ('Anchor', 'TopLeft'), ('Scale', 'Opt.BnrIconSize'), ('X', '%d + %s' % (x, SHAKE)),
             ('Y', '%s + %d' % (SYN_SHIFT, y)), ('Depth', '4'), ('Size', '%dx%d' % (TILE, TILE)), ('Texture', 'tile.dds'),
-            ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show + ' & Opt.BnrTile')],
+            ('Color', '@Danger if Fx%dKind > 0 else {BASE}' % i), ('ShowWhen', show)], extra_if='Options:BnrFrame=Tile',
             comment=('active effects: a column of 8 slots (core Fx channels - harmful and withdrawal first, then by time '
                      'left; hardcore need stages and rad sickness are effects too). Each: the picture (on a tile with '
-                     'BnrTile=1), and under it a line - it runs down with the time left; red and full for a harmful '
+                     'BnrFrame=Tile, in a thin frame with BnrFrame=Frame), and under it a line - it runs down with the time left; red and full for a harmful '
                      'effect without a time, none for a helpful one')
             if i == 0 else None)
+        frame('BnrFxFrame%d' % i, x, '%s + %d' % (SYN_SHIFT, y), show)
         glyph('BnrFx%d' % i, (x, SYN_SHIFT + ' + ', y, [('Source', 'Fx%dIcon' % i)]),
               '@Danger if Fx%dKind > 0 else {BASE}' % i, extra=[('ShowWhen', show)])
         # withdrawal (Kind 2): the chem's own picture plus the red corner badge, top right (own colours, untinted)

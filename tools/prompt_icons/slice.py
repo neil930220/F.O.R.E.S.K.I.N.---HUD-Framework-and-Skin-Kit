@@ -1,7 +1,7 @@
 """Prompt icons from 4 x 2 icon sheets (light icons on black, e.g. made with an image AI) -> white BC2 (DXT3) .dds
 with the icon's brightness as alpha, so the HUD can tint it like any Icon widget.
 
-    python3 slice.py [--color] <out dir> <sheet.png> name1,name2,...,name8 [<sheet.png> names ...]
+    python3 slice.py [--color [--frame W,R]] <out dir> <sheet.png> name1,name2,...,name8 [<sheet.png> names ...]
 
 --color (B.O.N.E.R. effect icons, 2026-12-10): keep the picture's own colours. Only the black around the drawing is
 taken away (the near-black area that reaches the cell's edge), the rest stays as drawn, dark parts too; DXT5 with alpha.
@@ -18,6 +18,7 @@ from PIL import Image
 SIZE = 128
 MARGIN = 0.06		# of the square's side, each edge
 THRESH = 40		# brightness that counts as icon when trimming
+FRAME = None		# --frame W,R (--color): a W px border (at 128) with R px round corners round each icon
 BLACK = 8		# --color: the sheet's background (AI JPEG black is 0..3; dark frames are ~20, they must stay)
 
 
@@ -109,12 +110,39 @@ def color_cell(cell, sx0, sy0, side):
 	# a pixel at the edge keeps its own brightness as alpha too, so a dark halo does not show
 	a = np.maximum(a * (~bg), np.clip((sq.max(axis=2) - 2) / BLACK, 0, 1)) * (~bg | (sq.max(axis=2) > BLACK))
 	im = np.dstack([sq, np.clip(a, 0, 1) * 255]).astype(np.uint8)
-	return Image.fromarray(im, 'RGBA').resize((SIZE, SIZE), Image.LANCZOS)
+	im = Image.fromarray(im, 'RGBA').resize((SIZE, SIZE), Image.LANCZOS)
+	return framed(im) if FRAME else im
+
+
+def framed(im):
+	"""(owner 2026-12-11) the icon in a rounded square: corners cut round (R px), a light W px border along the edge,
+	drawn 4x and scaled down so the curve is smooth"""
+	from PIL import ImageDraw
+	w, r = FRAME
+	k = 4
+	S = SIZE * k
+	shape = Image.new('L', (S, S), 0)
+	ImageDraw.Draw(shape).rounded_rectangle((0, 0, S - 1, S - 1), radius=r * k, fill=255)
+	inner = Image.new('L', (S, S), 0)
+	ImageDraw.Draw(inner).rounded_rectangle((w * k, w * k, S - 1 - w * k, S - 1 - w * k), radius=max(1, (r - w) * k), fill=255)
+	shape, inner = shape.resize((SIZE, SIZE), Image.LANCZOS), inner.resize((SIZE, SIZE), Image.LANCZOS)
+	a = np.asarray(im, np.float32)
+	sh, inn = np.asarray(shape, np.float32) / 255, np.asarray(inner, np.float32) / 255
+	ring = np.clip(sh - inn, 0, 1)[..., None]
+	rgb = a[..., :3] * (1 - ring) + np.array([214, 218, 224]) * ring
+	alpha = np.maximum(a[..., 3] * inn, 235 * ring[..., 0]) * (sh > 0)
+	alpha = np.minimum(alpha, sh * 255)
+	return Image.fromarray(np.dstack([rgb, alpha]).astype(np.uint8), 'RGBA')
 
 
 def main():
+	global FRAME
 	color = '--color' in sys.argv
 	argv = [a for a in sys.argv if a != '--color']
+	if '--frame' in argv:
+		i = argv.index('--frame')
+		FRAME = tuple(int(v) for v in argv[i + 1].split(','))
+		del argv[i:i + 2]
 	out = argv[1]
 	os.makedirs(out, exist_ok=True)
 	made = []

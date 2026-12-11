@@ -48,7 +48,7 @@ replaces the need for Player Limb HUD (another author's mod: we only point to it
 - **Colour icons (2026-12-10 23:55):**
   - `BnrIconColor=Original|Tint` (default Original, restart to change): Original draws the icon at full tile size
     with Color=255,255,255. Tint is the old small white icon, tinted.
-  - `BnrTile` (default 0): the dark tile behind each icon.
+  - `BnrFrame` (Off / Frame / Tile, default Frame): a thin rounded HUD-colour line round each icon (icon 3 px smaller inside it), or the dark tile behind it, or nothing. frame.dds by make_boner_tile.py.
   - The line under an icon now also shows, full, for an untimed harmful effect (red). Channel tiles always have a
     line.
   - The channel tiles' pictures come from `textures/FORESKIN/Effects` (`game:`), like the effects, so one set of
