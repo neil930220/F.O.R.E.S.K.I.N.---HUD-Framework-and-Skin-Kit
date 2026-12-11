@@ -2913,3 +2913,12 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   - Hits taken in VATS: the event still fires. DxBody runs in game mode only, so the pulses stay up until VATS ends.
   - Does a blend colour work on a lib:white Icon used as a frame line?
 
+
+# 2026-12-11 widget slots 512 tried and reverted (7acafac -> d9768aa)
+- With 512 slots the game hung twice (21:29, 21:31) right after "---- loading skin EFT ----" (FORESKIN.log last line;
+  nothing in nvse.log; process left as a zombie). Same build otherwise worked at 256.
+- Suspect: Loader.gek builds the HSFReg rect (_h/_d/_g per slot, ~48 chars each) as ONE Sv string for
+  InjectUIComponent: 256 = ~12 KB worked, 512 = ~24 KB hung. A ~16 KB limit on the string / format buffer is likely
+  (compare the 15000-char limits in NOTES 417 / 2811). Not proven.
+- For a new try (own chat, owner 13:28 "for the widget limit and performance, open another chat"): keep every injected
+  string under ~12 KB - e.g. inject HSFReg's traits in parts, or _h / _d / _g in three rects - and test one start.
