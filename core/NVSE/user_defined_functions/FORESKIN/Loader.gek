@@ -89,8 +89,12 @@ Begin Function {}
 		Let iHSFLen += 1
 	Loop
 	sHSFType += Sv_Construct "</rect>"
-	rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-	Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFType
+	If Eval (Sv_Length sHSFType) < 15000
+		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFType
+	Else
+		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFType
+	EndIf
 	; the widget slots - HSFReg, HSFRegH / D / G, HSFEd - and THE widget cap (Slots.gek)
 	rHSFTickFn = CompileScript "FORESKIN\Slots.gek"
 	If Eval IsFormValid rHSFTickFn
@@ -123,8 +127,12 @@ Begin Function {}
 			Let iHSFLen += 1
 		Loop
 		sHSFType += Sv_Construct "</rect>"
-		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
+		If Eval (Sv_Length sHSFType) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
+		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n" 0
 	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_uf" ("|FORESKIN/User/" + sHSFSkin)
@@ -142,18 +150,30 @@ Begin Function {}
 	sHSFType = Sv_Construct "<image name=%qHSF_EditBox%q><filename>%z</filename><systemcolor>0</systemcolor><red>255</red><green>196</green><blue>30</blue><alpha>70</alpha>" sHSFName
 	sHSFType += Sv_Construct "<x>0</x><y>0</y><width>10</width><height>10</height><zoom>-1</zoom><depth>60</depth><_on>0</_on>"
 	sHSFType += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy src=%qme()%q trait=%q_on%q/></mul></visible></image>"
-	rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-	Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
+	If Eval (Sv_Length sHSFType) < 15000
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	Else
+		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
+	EndIf
 	sHSFType = Sv_Construct "<text name=%qHSF_EditName%q><string></string><font>%z</font><justify>1</justify>" sHSFPre
 	sHSFType += Sv_Construct "<systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><x>0</x><y>0</y><depth>61</depth><zoom>42</zoom><_on>0</_on>"
 	sHSFType += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy src=%qme()%q trait=%q_on%q/></mul></visible></text>"
-	rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-	Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
+	If Eval (Sv_Length sHSFType) < 15000
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	Else
+		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
+	EndIf
 	sHSFType = Sv_Construct "<text name=%qHSF_EditHint%q><string>FORESKIN EDITOR - drag a widget or use the panel - every change is saved at once - F11 or Esc closes</string><font>%z</font>" sHSFPre
 	sHSFType += Sv_Construct "<justify>2</justify><systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><y>60</y><depth>61</depth><zoom>56</zoom>"
 	sHSFType += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div></x><visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/></visible></text>"
-	rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-	Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
+	If Eval (Sv_Length sHSFType) < 15000
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+	Else
+		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
+	EndIf
 	; Generated/skin.xml (the XML of every widget, for reading only - nothing loads it): only with Debug Verbose=1,
 	; every line of it costs about half a millisecond at the first load
 	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1

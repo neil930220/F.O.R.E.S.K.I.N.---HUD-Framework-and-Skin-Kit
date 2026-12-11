@@ -501,8 +501,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		sHSFXml += Sv_Construct "</rect>"
 		Let fHSFQ := GetTimePlayed 0
-		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		If Eval (Sv_Length sHSFXml) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		EndIf
 		Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml

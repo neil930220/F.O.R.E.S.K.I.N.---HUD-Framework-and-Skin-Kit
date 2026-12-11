@@ -242,8 +242,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	If iHSFOk == 1
 		sHSFXml += Sv_Construct "<rect name=%qFillBox%q><locus>1</locus><_iw>%g</_iw><x>%g</x><y>%g</y><width>%z<max>0</max><min>1</min><mul src=%qme()%q trait=%q_iw%q/></width><height>%g</height><depth>5</depth></rect></rect>" fHSFInW fHSFIn fHSFIn sHSFValue fHSFInH
-		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		If Eval (Sv_Length sHSFXml) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		EndIf
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 		EndIf
@@ -269,8 +273,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Else
 				sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha></image>" (aHSFColA[0]) (aHSFColA[1]) (aHSFColA[2]) (aHSFColA[3])
 			EndIf
-			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-			Call rHSFSafeFn (sHSFPath) sHSFXml
+			If Eval (Sv_Length sHSFXml) < 15000
+				InjectUIComponent (sHSFPath) "%z" sHSFXml
+			Else
+				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+				Call rHSFSafeFn (sHSFPath) sHSFXml
+			EndIf
 			If iHSFSliceAt == 0
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 					WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first slice: %z" sHSFXml
@@ -315,8 +323,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFRaw = Sv_Construct "%z<max>0</max><min>1</min><mul src=%qme()%q trait=%q_iw%q/>" sHSFOvVal
 					sHSFXml = Sv_Construct "<image name=%qOv%q><filename>%z</filename>%z<systemcolor>0</systemcolor><zoom>-1</zoom><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" sHSFOvTex (aHSFColB[4]) (aHSFColB[0]) (aHSFColB[1]) (aHSFColB[2]) (aHSFColB[3])
 					sHSFXml += Sv_Construct "<_iw>%g</_iw><_ix>%g</_ix><x><copy src=%qme()%q trait=%q_ix%q/><sub>%z</sub></x><y>%g</y><width>%z</width><height>%g</height><depth>6</depth><visible>%z<gt>0</gt></visible></image>" fHSFInW (fHSFIn + fHSFInW) sHSFRaw fHSFIn sHSFRaw fHSFInH sHSFRaw
-					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-					Call rHSFSafeFn (sHSFPath) sHSFXml
+					If Eval (Sv_Length sHSFXml) < 15000
+						InjectUIComponent (sHSFPath) "%z" sHSFXml
+					Else
+						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+						Call rHSFSafeFn (sHSFPath) sHSFXml
+					EndIf
 					If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 						WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  bar overlay: %z" sHSFXml
 					EndIf
@@ -326,8 +338,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					If fHSFEdge > 0
 						sHSFXml = Sv_Construct "<image name=%qOvEdge%q><filename>%z</filename>%z<systemcolor>0</systemcolor><zoom>-1</zoom><red>0</red><green>0</green><blue>0</blue><alpha>%z</alpha>" sHSFTex (aHSFColB[4]) (aHSFColB[3])
 						sHSFXml += Sv_Construct "<_iw>%g</_iw><_ix>%g</_ix><x><copy src=%qme()%q trait=%q_ix%q/><sub>%z</sub></x><y>%g</y><width>%g</width><height>%g</height><depth>7</depth><visible>%z<gt>0</gt></visible></image>" fHSFInW (fHSFIn + fHSFInW - fHSFEdge) sHSFRaw fHSFIn fHSFEdge fHSFInH sHSFRaw
-						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-						Call rHSFSafeFn (sHSFPath) sHSFXml
+						If Eval (Sv_Length sHSFXml) < 15000
+							InjectUIComponent (sHSFPath) "%z" sHSFXml
+						Else
+							rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+							Call rHSFSafeFn (sHSFPath) sHSFXml
+						EndIf
 						Call rHSFRegFn sHSFName "OvEdge" 1 "o" "12" "OverlayColor" "all" "255,255,255"
 					EndIf
 				EndIf

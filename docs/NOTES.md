@@ -2973,3 +2973,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - skin.backup.ini: the DLL copies skin.ini (CopyFileA) when the editor opens; the script copy stays for < 15000 chars.
 - To test: normal load (EFT 246 widgets, "slots: made by the DLL - 512 per list"), editor drag / fade / HideDelay /
   ShowOn Changes, live-add a fader in the editor, SlotStress=2000 timing, editor open -> skin backup line.
+- 2026-12-11 22:4x / 22:52 in game: works. "slots (script): 0 -> 512 ... 5.35 ms"; SlotStress=2000: 512 -> 2512,
+  8000 list traits + 2000 fade channels in 60 ms (~30 ms per 1000 slots). 246 widgets, skin backup copied 3x.
+  BUT skin load 7972 -> 9712 / 9256 ms (InjectUIComponent 5106 -> 5913 / 5779, Frame 763 -> 993 / 884): SafeInject at
+  every inject = a CompileScript (file lookup) + a UDF call that copies the multi-KB string into its parameter, 44
+  sites x every widget. Now inline `If Eval (Sv_Length sX) < 15000` then the plain inject; SafeInject.gek only in the
+  Else (logs) - and Compass keeps its 8 calls (2 widgets; inline checks take it past its 23.5 KB allowance).

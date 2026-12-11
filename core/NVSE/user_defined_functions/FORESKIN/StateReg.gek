@@ -45,8 +45,12 @@ Begin Function { sHSFFile, fHSFScale }
 	Let iHSFMade := 0
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFSt") == 0
 		Let sHSFText := Sv_Construct "<rect name=%qHSFSt%q><visible>0</visible><_n>0</_n><_m>-1</_m><_dirty>1</_dirty></rect>"
-		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-		Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFText
+		If Eval (Sv_Length sHSFText) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFText
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFText
+		EndIf
 	EndIf
 	Let aHSFSections := GetINISectionNames (sHSFFile)
 	ForEach aHSFEntry <- aHSFSections
@@ -186,8 +190,12 @@ Begin Function { sHSFFile, fHSFScale }
 						Let iHSFI += 1
 					Loop
 					Let sHSFText += "</rect>"
-					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-					Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSFSt" sHSFText
+					If Eval (Sv_Length sHSFText) < 15000
+						InjectUIComponent "HUDMainMenu/HSF_Root/HSFSt" "%z" sHSFText
+					Else
+						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+						Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSFSt" sHSFText
+					EndIf
 					Let iHSFN += 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_n" iHSFN
 				EndIf

@@ -539,8 +539,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 					Let iHSFTwK += 1
 				Loop
 				Let sHSFTwV += "</rect>"
-				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-				Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
+				If Eval (Sv_Length sHSFTwV) < 15000
+					InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+				Else
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
+				EndIf
 			EndIf
 			Let iHSFTwK := GetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n"
 			If iHSFTwK < 96
@@ -564,8 +568,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 					Let iHSFPrK += 1
 				Loop
 				Let sHSFTwV += "</rect>"
-				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-				Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
+				If Eval (Sv_Length sHSFTwV) < 15000
+					InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+				Else
+					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+					Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
+				EndIf
 			EndIf
 			If iHSFPr < 32
 				SetUIString ("HUDMainMenu/HSF_Root/HSFPRow/_w" + $iHSFPr) ("|" + sHSFName)
