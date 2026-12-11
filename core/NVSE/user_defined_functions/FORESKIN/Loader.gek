@@ -242,7 +242,10 @@ Begin Function {}
 				EndIf
 				Let iHSFFk := 0 - 1
 				Let iHSFLen := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
-				Let iHSFCap := Call rHSFGrowFn iHSFLen
+				Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+				If iHSFLen >= iHSFCap
+					Let iHSFCap := Call rHSFGrowFn iHSFLen
+				EndIf
 				If iHSFLen < iHSFCap
 					Let iHSFFk := iHSFLen
 					SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFLen) (sHSFPre + sHSFName)
