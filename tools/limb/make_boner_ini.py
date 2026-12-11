@@ -163,8 +163,8 @@ def figure():
     per_mode('BnrLine', [
         ('Widget', 'Icon'), ('Parent', 'BnrPanel'), ('Anchor', 'TopLeft'), ('X', '%d + %s' % (FIG_X, SHAKE)),
         ('Y', str(FIG_Y)), ('Depth', '6'), ('Size', '%dx%d' % (FIG_W, FIG_H)),
-        ('Texture', 'figure/[Opt.BnrFigure]/limb_line.dds'), ('Color', '@Danger > {LINE} by min(1, LimbMin * 100)'),
-        ('Scale', 'Opt.BnrFigSize')], comment='the outline (red when a part is crippled)')
+        ('Texture', 'figure/[Opt.BnrFigure]/limb_line.dds'), ('Color', '{LINE}'),
+        ('Scale', 'Opt.BnrFigSize')], comment='the outline (keeps its colour - owner 2026-12-11: not red when a part is crippled)')
 
 
 # tiles from FORESKIN channels at the top of the column, before the game's effects; each moves the ones below it down a
