@@ -1,0 +1,41 @@
+String_Var sHSFAdd
+String_Var sHSFFile
+String_Var sHSFPx
+Ref rHSFOptFn
+Float fHSFBase
+Float fHSFScale
+Int iHSFLen
+
+; The start of one addon (Addon.gek, AddonDrain.gek - 1.5.0, the head Addon.gek had): its BaseHeight, the log line,
+; its [Options] (Options.gek), the skin.xml note; HSF_Skin/_sc set to the addon's scale (the caller keeps the skin's
+; and puts it back). Returns the addon's scale, 0 when there is no addon.ini / BaseHeight (logged here).
+Begin Function { sHSFAdd }
+
+	Let fHSFScale := 0
+	Let sHSFFile := "FORESKIN/Addons/" + sHSFAdd + "/addon"
+	Let fHSFBase := GetINIFloat "Addon:BaseHeight" (sHSFFile)
+	If fHSFBase < 1
+		PrintC "[FORESKIN] addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "---- loading addon %z ----" sHSFAdd
+		; its options ([Options], Options.gek; the player's values in Data\Config\FORESKIN\User\Addon-<addon>.ini)
+		rHSFOptFn = CompileScript "FORESKIN\Options.gek"
+		If Eval IsFormValid rHSFOptFn
+			Let sHSFPx := "FORESKIN/User/Addon-" + sHSFAdd
+			Let iHSFLen := Call rHSFOptFn sHSFFile sHSFPx
+			If iHSFLen > 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z options: %g (player values in Config/FORESKIN/User/Addon-%z.ini)" sHSFAdd iHSFLen sHSFAdd
+			EndIf
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "<!-- addon %z -->" sHSFAdd
+		EndIf
+		Let fHSFScale := 960 / fHSFBase
+		; Layout.gek reads the scale from HSF_Skin/_sc: the addon's while its widgets are built, then the skin's again
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
+	EndIf
+	SetFunctionValue fHSFScale
+	Sv_Destruct sHSFFile, sHSFPx
+
+End

@@ -1,0 +1,214 @@
+String_Var sHSFAdd
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+String_Var sHSFType
+String_Var sHSFPre
+String_Var sHSFFx
+String_Var sHSFPx
+Array_Var aHSFSections
+Array_Var aHSFEntry
+Ref rHSFWidgetFn
+Ref rHSFIfFn
+Ref rHSFOptFn
+Ref rHSFGrowFn
+Float fHSFBase
+Float fHSFSkinSc
+Int iHSFCount
+Int iHSFMade
+Int iHSFBad
+Int iHSFOk
+Int iHSFLen
+Int iHSFOff
+Int iHSFFk
+Int iHSFUsed
+Int iHSFCap
+Float fHSFTw
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
+Float fHSFWs
+Float fHSFPct
+Int iHSFOi
+Int iHSFOn
+Int iHSFRet
+
+; One section of an addon (Addon.gek; AddonDrain.gek when the addons are built after the load, 1.5.0): the loop body
+; Addon.gek had, unchanged. Returns 1 built, 2 skipped (counted as such), 3 both (a name the skin already has - as
+; before, it counted once each), 0 nothing to count (no Widget=, IfMod / UnlessMod / IfSetting, Enabled=0 that failed).
+Begin Function { sHSFAdd, sHSFFile, sHSFName, fHSFScale }
+
+	Let iHSFMade := 0
+	Let iHSFBad := 0
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	rHSFGrowFn = CompileScript "FORESKIN\SlotGrow.gek"
+	If Eval (IsFormValid rHSFGrowFn) == 0
+		rHSFGrowFn = CompileScript "FORESKIN\SlotCap.gek"
+	EndIf
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+	EndIf
+	Let sHSFType := Call rHSFIniFn aHSFIni "Widget" sHSFName sHSFFile
+	Let iHSFLen := Sv_Length sHSFType
+	; IfMod= / UnlessMod= (1.4.0): built only when that plugin is loaded / is not (e.g. a visor frame that makes
+	; way for Helmet Overlay: UnlessMod=Helmet Overlay.esm)
+	If iHSFLen > 0
+		Let sHSFPre := Call rHSFIniFn aHSFIni "UnlessMod" sHSFName sHSFFile
+		If Eval (Sv_Length sHSFPre) > 0
+			If Eval IsModLoaded (sHSFPre)
+				Let iHSFLen := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] not built - UnlessMod=%z is loaded" sHSFAdd sHSFName sHSFPre
+			EndIf
+		EndIf
+		Let sHSFPre := Call rHSFIniFn aHSFIni "IfMod" sHSFName sHSFFile
+		If Eval (Sv_Length sHSFPre) > 0
+			If Eval (IsModLoaded (sHSFPre)) == 0
+				Let iHSFLen := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] not built - IfMod=%z is not loaded" sHSFAdd sHSFName sHSFPre
+			EndIf
+		EndIf
+		; IfSetting= (1.4.0): only when a key of this file has one of the values (IfSetA.gek: from the section read above)
+		Let iHSFOk := 1
+		Let rHSFIfFn := CompileScript "FORESKIN\IfSetA.gek"
+		If Eval IsFormValid rHSFIfFn
+			Let iHSFOk := Call rHSFIfFn sHSFFile sHSFName aHSFIni
+		EndIf
+		If iHSFOk == 0
+			Let iHSFLen := 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] not built - IfSetting does not match" sHSFAdd sHSFName
+		EndIf
+	EndIf
+	If iHSFLen > 0
+		Let iHSFOff := 0
+		Let sHSFPre := Call rHSFIniFn aHSFIni "Enabled" sHSFName sHSFFile
+		If Eval sHSFPre == "0"
+			Let iHSFOff := 1
+		EndIf
+		Let iHSFOk := IsComponentLoaded ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName)
+		Let iHSFLen := 1
+		If iHSFOk == 1
+			Let iHSFLen := 0
+			Let iHSFBad += 1
+			PrintC "[FORESKIN] addon %z: [%z] - the skin or another addon already has a widget of this name, skipped" sHSFAdd sHSFName
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] - the skin or another addon already has a widget of this name, skipped" sHSFAdd sHSFName
+		EndIf
+		If iHSFLen == 1
+			; its slot in the editor's list = its fade channel; then the channels of its parents (as in Loader.gek)
+			Let sHSFPre := "|"
+			If Eval sHSFType == "Rect"
+				Let sHSFPre := "~"
+			EndIf
+			If iHSFOff == 1
+				Let sHSFPre := "!"
+			EndIf
+			Let iHSFFk := 0 - 1
+			Let iHSFUsed := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+			Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+			If iHSFUsed >= iHSFCap
+				Let iHSFCap := Call rHSFGrowFn iHSFUsed
+			EndIf
+			If iHSFUsed < iHSFCap
+				Let iHSFFk := iHSFUsed
+				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFUsed) (sHSFPre + sHSFName)
+				Let iHSFUsed += 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFUsed
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] more than %g widgets with the skin's - the editor cannot drag this one and it cannot fade" sHSFAdd sHSFName iHSFCap
+			EndIf
+			Let sHSFFx := ""
+			If iHSFFk >= 0
+				Let sHSFFx := "_HSF+Fade" + $iHSFFk
+			EndIf
+			Let sHSFPx := Call rHSFIniFn aHSFIni "Parent" sHSFName sHSFFile
+			Let iHSFOk := Sv_Length sHSFPx
+			If iHSFOk > 0
+				Let sHSFPx := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFPx
+				Let iHSFOk := IsComponentLoaded (sHSFPx)
+				If iHSFOk == 1
+					Let sHSFPx := GetUIString (sHSFPx + "/_fx")
+					Let iHSFOk := Sv_Length sHSFPx
+					If iHSFOk > 1
+						Let sHSFFx := sHSFFx + "," + sHSFPx[1:-1]
+					EndIf
+				EndIf
+			EndIf
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" ("|" + sHSFFx)
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_fk" iHSFFk
+			Let iHSFOk := 0
+			Let iHSFLen := 1
+			If Eval sHSFType == "Bar"
+				rHSFWidgetFn = CompileScript "FORESKIN\Bar.gek"
+			ElseIf Eval sHSFType == "Pips"
+				rHSFWidgetFn = CompileScript "FORESKIN\Pips.gek"
+			ElseIf Eval sHSFType == "Rect"
+				rHSFWidgetFn = CompileScript "FORESKIN\Rect.gek"
+			ElseIf Eval sHSFType == "Text"
+				rHSFWidgetFn = CompileScript "FORESKIN\Text.gek"
+			ElseIf Eval sHSFType == "Icon"
+				rHSFWidgetFn = CompileScript "FORESKIN\Icon.gek"
+			ElseIf Eval sHSFType == "Brackets"
+				rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
+			ElseIf Eval sHSFType == "CompassStrip"
+				rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
+			Else
+				Let iHSFLen := 0
+				PrintC "[FORESKIN] addon %z: [%z] Widget=%z is not for addons" sHSFAdd sHSFName sHSFType
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon, Brackets, CompassStrip are)" sHSFAdd sHSFName sHSFType
+			EndIf
+			If iHSFLen == 1
+				If Eval IsFormValid rHSFWidgetFn
+					; Scale= (1.5.0, B.O.N.E.R. 2026-12-11): this widget's size and its own X / Y (and the numbers of
+					; its formulas) in percent - a number or Opt.Name (a slider option's value, read when it is
+					; built: a change needs a restart). The parent's place does not change.
+					Let fHSFWs := fHSFScale
+					Let sHSFPre := Call rHSFIniFn aHSFIni "Scale" sHSFName sHSFFile
+					If Eval (Sv_Length sHSFPre) > 0
+						Let fHSFPct := 0
+						If Eval (Sv_Find "Opt." sHSFPre) == 0
+							Let sHSFPre := sHSFPre[4:-1]
+							Let iHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+							If iHSFOn > 0
+								Let iHSFOi := 0
+								While iHSFOi < iHSFOn
+									If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFOi)) == ("|" + sHSFPre)
+										Let fHSFPct := GetUIFloat ("HUDMainMenu/_HSF+Opt" + $iHSFOi)
+										Break
+									EndIf
+									Let iHSFOi += 1
+								Loop
+							EndIf
+						Else
+							Let fHSFPct := ToNumber sHSFPre
+						EndIf
+						If fHSFPct > 0
+							Let fHSFWs := fHSFScale * fHSFPct / 100
+						Else
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Scale=%z is not a percent or a slider option - 100" sHSFAdd sHSFName sHSFPre
+						EndIf
+					EndIf
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFWs
+					Let fHSFTw := GetTimePlayed 0
+					Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFWs
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
+					Let fHSFTw := (GetTimePlayed 0) - fHSFTw
+					Let fHSFTw += GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType)
+					SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType) fHSFTw
+					Let fHSFTw := 1 + GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_k" + sHSFType)
+					SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_k" + sHSFType) fHSFTw
+				Else
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "the script for Widget=%z did not compile" sHSFType
+				EndIf
+			EndIf
+			If iHSFOk == 1
+				Let iHSFMade += 1
+			ElseIf iHSFOff == 0
+				Let iHSFBad += 1
+			EndIf
+		EndIf
+	EndIf
+	Let iHSFRet := iHSFMade + 2 * iHSFBad
+	SetFunctionValue iHSFRet
+	Sv_Destruct sHSFFile, sHSFName, sHSFType, sHSFPre, sHSFFx, sHSFPx
+
+End

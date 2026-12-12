@@ -1,0 +1,23 @@
+String_Var sHSFAdd
+String_Var sHSFFile
+Float fHSFScale
+Float fHSFSkinSc
+Int iHSFMade
+Int iHSFBad
+Ref rHSFFn
+
+; The end of one addon (Addon.gek, AddonDrain.gek - 1.5.0, the tail Addon.gek had): its state layouts
+; ([<Widget>@<State>] - its own widgets or the skin's) at the addon's scale (StateReg.gek), the skin's _sc back, the log line.
+Begin Function { sHSFAdd, sHSFFile, fHSFScale, fHSFSkinSc, iHSFMade, iHSFBad }
+
+	rHSFFn = CompileScript "FORESKIN\StateReg.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn sHSFFile fHSFScale
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFSkinSc
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
+	PrintC "[FORESKIN] addon %z loaded - %g widgets, %g skipped" sHSFAdd iHSFMade iHSFBad
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z loaded - %g widgets, %g skipped" sHSFAdd iHSFMade iHSFBad
+	Sv_Destruct sHSFFile
+
+End
