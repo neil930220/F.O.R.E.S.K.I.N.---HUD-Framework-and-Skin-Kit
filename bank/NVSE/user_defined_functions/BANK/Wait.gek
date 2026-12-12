@@ -1,0 +1,35 @@
+Begin Function {}
+
+	; Main-loop callback (menu mode) from Open.gek: counts a few frames in the open trade menu, then builds B.A.N.K.
+	; (Make.gek) and removes itself. Waits while another menu (pause) is on top; gives up if the trade menu is gone.
+	Float fHSFN
+	Float fHSFMs
+	Ref rHSFSelf
+	Ref rHSFFn
+
+	Let rHSFSelf := CompileScript "BANK\Wait.gek"
+	If Eval (IsComponentLoaded "BarterMenu/NOGLOW_BRANCH") != 1
+		SetGameMainLoopCallback rHSFSelf 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: the trade menu closed before B.A.N.K. was built"
+		Return
+	EndIf
+	If Eval (GetActiveMenuMode) != 1053
+		Return
+	EndIf
+	Let fHSFN := PlayerRef.AuxVarGetFlt "*BkWt"
+	Let fHSFN -= 1
+	PlayerRef.AuxVarSetFlt "*BkWt" fHSFN
+	If fHSFN > 0
+		Return
+	EndIf
+	SetGameMainLoopCallback rHSFSelf 0
+	Let fHSFMs := GetTimePlayed 0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: building at %.0f ms (main loop, after the open)" fHSFMs
+	Let rHSFFn := CompileScript "BANK\Make.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 1053
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Make.gek did NOT compile - see nvse.log"
+	EndIf
+
+End

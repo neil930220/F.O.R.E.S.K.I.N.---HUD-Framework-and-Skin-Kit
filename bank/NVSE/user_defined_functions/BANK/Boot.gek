@@ -17,6 +17,6 @@ Begin Function {}
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Close.gek did NOT compile - see nvse.log"
 	EndIf
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M2i - trade menu handlers registered (LEAVE only, hands off after LEAVE, time stamps)"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M2j - trade menu handlers registered (build from the main loop after the open, no Shift valve)"
 
 End
