@@ -1,0 +1,217 @@
+Int iHSFOp
+Array_Var aHSFK
+String_Var sHSFQ
+String_Var sHSFC
+String_Var sHSFMap
+String_Var sHSFT
+Ref rHSFFn
+Int iHSFI
+Int iHSFN
+Int iHSFK
+Int iHSFDn
+Int iHSFWas
+Int iHSFCh
+Int iHSFGo
+Int iHSFOn
+Float fHSFF
+
+Begin Function { iHSFOp }
+
+	; The stash SEARCH box (static tiles StQ box, StQt text, StQx clear mark). Query in *BkQ (" " = empty), focus in
+	; *BkSF, a pending re-pack in *BkQn (frames left). Ops: 1 every frame while focused (Tick.gek): typed keys,
+	; 2 focus (click on the box), 3 unfocus (click elsewhere, Enter, another menu on top, LEAVE), 4 keys back only
+	; (the menu is gone - touches no tile), 5 clear (click on the X). While focused the typed keys are taken from the
+	; game with DisableKey (only keys that were not disabled already, list *BkKd) and read raw (IsKeyPressed k 2 sees
+	; disabled keys); every exit gives them back (op 3 / 4). A-Z, 0-9, space, Backspace, Enter.
+	Let aHSFK := Ar_Construct "array"
+	Let iHSFK := 16
+	While iHSFK <= 25
+		Ar_Append aHSFK iHSFK
+		Let iHSFK += 1
+	Loop
+	Let iHSFK := 30
+	While iHSFK <= 38
+		Ar_Append aHSFK iHSFK
+		Let iHSFK += 1
+	Loop
+	Let iHSFK := 44
+	While iHSFK <= 50
+		Ar_Append aHSFK iHSFK
+		Let iHSFK += 1
+	Loop
+	Let iHSFK := 2
+	While iHSFK <= 11
+		Ar_Append aHSFK iHSFK
+		Let iHSFK += 1
+	Loop
+	Ar_Append aHSFK 57
+	Ar_Append aHSFK 14
+	Ar_Append aHSFK 28
+	Let sHSFMap := "QWERTYUIOPASDFGHJKLZXCVBNM1234567890 "
+	Let iHSFN := Ar_Size aHSFK
+	Let fHSFF := PlayerRef.AuxVarGetFlt "*BkSF"
+	Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQ"
+	If Eval (Sv_Length sHSFQ) < 1
+		Let sHSFQ := " "
+	EndIf
+	Let iHSFCh := 0
+	Let iHSFGo := 0
+	; ---- 2: focus - take the keys (state now kept, so a key held while clicking does not type)
+	If iHSFOp == 2
+		If fHSFF == 1
+			Return
+		EndIf
+		PlayerRef.AuxVarErase "*BkKp"
+		PlayerRef.AuxVarErase "*BkKd"
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let iHSFK := aHSFK[iHSFI]
+			Let iHSFDn := IsKeyPressed iHSFK 2
+			PlayerRef.AuxVarSetFlt "*BkKp" iHSFDn iHSFI
+			If Eval (IsKeyDisabled iHSFK) == 0
+				DisableKey iHSFK 1
+				PlayerRef.AuxVarSetFlt "*BkKd" 1 iHSFI
+			Else
+				PlayerRef.AuxVarSetFlt "*BkKd" 0 iHSFI
+			EndIf
+			Let iHSFI += 1
+		Loop
+		PlayerRef.AuxVarSetFlt "*BkSF" 1
+		Let fHSFF := 1
+		Let iHSFCh := 1
+	EndIf
+	; ---- 1: typed keys, on the press only
+	If iHSFOp == 1
+		If fHSFF != 1
+			Return
+		EndIf
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let iHSFK := aHSFK[iHSFI]
+			Let iHSFDn := IsKeyPressed iHSFK 2
+			Let iHSFWas := PlayerRef.AuxVarGetFlt "*BkKp" iHSFI
+			If iHSFDn != iHSFWas
+				PlayerRef.AuxVarSetFlt "*BkKp" iHSFDn iHSFI
+				If iHSFDn == 1
+					If iHSFI < 37
+						Let sHSFC := sHSFMap[iHSFI:iHSFI]
+						If Eval (sHSFQ == " ")
+							If iHSFI < 36
+								Let sHSFQ := sHSFC
+								Let iHSFCh := 2
+							EndIf
+						ElseIf Eval (Sv_Length sHSFQ) < 20
+							Let sHSFQ := sHSFQ + sHSFC
+							Let iHSFCh := 2
+						EndIf
+					ElseIf iHSFI == 37
+						If Eval (Sv_Length sHSFQ) > 1
+							Let iHSFK := (Sv_Length sHSFQ) - 2
+							Let sHSFQ := sHSFQ[0:iHSFK]
+						Else
+							Let sHSFQ := " "
+						EndIf
+						Let iHSFCh := 2
+					ElseIf iHSFI == 38
+						Let iHSFOp := 3
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFI += 1
+		Loop
+		If iHSFCh == 2
+			PlayerRef.AuxVarSetStr "*BkQ" (sHSFQ)
+			; re-pack a moment after the last key (packing the stash takes a few frames)
+			PlayerRef.AuxVarSetFlt "*BkQn" 12
+		ElseIf iHSFOp == 1
+			Let iHSFK := PlayerRef.AuxVarGetFlt "*BkQn"
+			If iHSFK > 0
+				Let iHSFK -= 1
+				PlayerRef.AuxVarSetFlt "*BkQn" iHSFK
+				If iHSFK == 0
+					Let iHSFGo := 1
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	; ---- 3 / 4: unfocus - the keys back first, always
+	If iHSFOp == 3 || iHSFOp == 4
+		If fHSFF == 1
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				If Eval (PlayerRef.AuxVarGetFlt "*BkKd" iHSFI) == 1
+					Let iHSFK := aHSFK[iHSFI]
+					EnableKey iHSFK 1
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+		PlayerRef.AuxVarErase "*BkKd"
+		PlayerRef.AuxVarSetFlt "*BkSF" 0
+		Let fHSFF := 0
+		If iHSFOp == 4
+			Return
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*BkQn") > 0
+			Let iHSFGo := 1
+		EndIf
+		Let iHSFCh := 1
+	EndIf
+	; ---- 5: clear
+	If iHSFOp == 5
+		Let sHSFQ := " "
+		PlayerRef.AuxVarSetStr "*BkQ" (sHSFQ)
+		Let iHSFGo := 1
+		Let iHSFCh := 1
+	EndIf
+	; ---- the box: text + caret while focused, the dim word SEARCH when empty and unfocused, X when not empty
+	If iHSFCh > 0
+		Let iHSFOn := 1
+		If Eval (sHSFQ == " ")
+			Let iHSFOn := 0
+			If fHSFF == 1
+				Let sHSFT := "_"
+			Else
+				Let sHSFT := "SEARCH"
+			EndIf
+		ElseIf fHSFF == 1
+			Let sHSFT := sHSFQ + "_"
+		Else
+			Let sHSFT := sHSFQ
+		EndIf
+		SetUIString "BarterMenu/BANK/StQt/string" (sHSFT)
+		SetUIFloat "BarterMenu/BANK/StQx/visible" iHSFOn
+		If iHSFOn == 1 || fHSFF == 1
+			SetUIFloat "BarterMenu/BANK/StQt/red" 230
+			SetUIFloat "BarterMenu/BANK/StQt/green" 210
+			SetUIFloat "BarterMenu/BANK/StQt/blue" 140
+		Else
+			SetUIFloat "BarterMenu/BANK/StQt/red" 120
+			SetUIFloat "BarterMenu/BANK/StQt/green" 122
+			SetUIFloat "BarterMenu/BANK/StQt/blue" 120
+		EndIf
+		If fHSFF == 1
+			SetUIFloat "BarterMenu/BANK/StQ/red" 44
+			SetUIFloat "BarterMenu/BANK/StQ/green" 46
+			SetUIFloat "BarterMenu/BANK/StQ/blue" 40
+		Else
+			SetUIFloat "BarterMenu/BANK/StQ/red" 16
+			SetUIFloat "BarterMenu/BANK/StQ/green" 17
+			SetUIFloat "BarterMenu/BANK/StQ/blue" 18
+		EndIf
+	EndIf
+	; ---- the stash again, from page 1 (Pack.gek reads *BkQ)
+	If iHSFGo == 1
+		PlayerRef.AuxVarSetFlt "*BkQn" 0
+		SetUIFloat "BarterMenu/BANK/S/_pg" 0
+		Let rHSFFn := CompileScript "BANK\Pack.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 2
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+			Let iHSFK := GetUIFloat "BarterMenu/BANK/S/_cnt"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: search %z - %g items" sHSFQ iHSFK
+		EndIf
+	EndIf
+
+End

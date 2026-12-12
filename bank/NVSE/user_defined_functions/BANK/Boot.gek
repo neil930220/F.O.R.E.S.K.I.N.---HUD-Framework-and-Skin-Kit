@@ -4,6 +4,7 @@ Begin Function {}
 	; load, JIP keeps one entry for each.
 	Ref rHSFBkO
 	Ref rHSFBkC
+	Float fHSFBkD
 
 	Let rHSFBkO := CompileScript "BANK\Open.gek"
 	Let rHSFBkC := CompileScript "BANK\Close.gek"
@@ -17,6 +18,12 @@ Begin Function {}
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Close.gek did NOT compile - see nvse.log"
 	EndIf
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M4c - trade menu handlers registered (EP17 buy perk via the DLL, aid kinds, faction ownership)"
+	; quiet unless Debug=1 in Data/Config/FORESKIN/Addons/BANK/bank.ini (open / tick / click / close lines)
+	Let fHSFBkD := GetINIFloat "BANK:Debug" "FORESKIN/Addons/BANK/bank"
+	If fHSFBkD != 1
+		Let fHSFBkD := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*BkDbg" fHSFBkD
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M5a - trade menu handlers registered (stash SEARCH box, debug %g)" fHSFBkD
 
 End

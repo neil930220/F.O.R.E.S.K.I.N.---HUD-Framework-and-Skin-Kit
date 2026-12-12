@@ -10,7 +10,6 @@ Begin Function {}
 	Let rHSFSelf := CompileScript "BANK\Wait.gek"
 	If Eval (IsComponentLoaded "BarterMenu/NOGLOW_BRANCH") != 1
 		SetGameMainLoopCallback rHSFSelf 0
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: the trade menu closed before B.A.N.K. was built"
 		Return
 	EndIf
 	If Eval (GetActiveMenuMode) != 1053
@@ -23,8 +22,10 @@ Begin Function {}
 		Return
 	EndIf
 	SetGameMainLoopCallback rHSFSelf 0
-	Let fHSFMs := GetTimePlayed 0
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: building at %.0f ms (main loop, after the open)" fHSFMs
+	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+		Let fHSFMs := GetTimePlayed 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: building at %.0f ms (main loop, after the open)" fHSFMs
+	EndIf
 	Let rHSFFn := CompileScript "BANK\Make.gek"
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn 1053

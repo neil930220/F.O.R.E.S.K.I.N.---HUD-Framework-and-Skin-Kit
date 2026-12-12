@@ -249,10 +249,23 @@ Buy / sell through DEAL!, caps both ways (trader caps counted while the menu is 
 without caps, vendor type flags (Stewie), no buy-back of the merchant's own or its faction's items, quest items /
 caps / nameless left out, equipped items unequipped before a sale, EP17 buy perk, every transfer logged.
 
+### M5a: stash SEARCH box, debug code out (2026-12-12)
+- Search.gek, static tiles only (StQ box, StQt text, StQx "X" in Frame.xml). Click the box = focus (box lighter,
+  caret "_"); A-Z 0-9 space type, Backspace deletes, Enter or a click anywhere else lets go, the X clears. The stash
+  is packed again 12 frames after the last key (or at once on Enter / unfocus / X), from page 1. Pack.gek side 2
+  keeps only names with the query in them (`Sv_Find`, any case). The trader side is not filtered.
+- Keys while focused: `DisableKey k 1` for each of the 39 keys that was not already disabled (`IsKeyDisabled`,
+  list in `*BkKd`), read raw with `IsKeyPressed k 2` (edge state `*BkKp`). Given back (`EnableKey k 1`, op 3 / 4) on:
+  unfocus, Enter, another menu on top (pause), LEAVE (before the stock click), the tick ending (menu gone, op 4 touches
+  no tile) and every close event (op 4). Esc is never taken (pause menu works, and unfocuses).
+- AuxVars: `*BkQ` query (" " = empty), `*BkSF` focus, `*BkQn` frames to the re-pack. Make.gek resets them per menu.
+- Debug code removed: the BANKMode bisect switch (Open / Make / Tick), AutoLeave.gek, the 60-frame heartbeat. Open /
+  tick / click / LEAVE / close / timing lines only with `Debug=1` in `Config/FORESKIN/Addons/BANK/bank.ini`
+  (Boot.gek reads it into `*BkDbg` at every load). Always logged: the boot build line, the merchant / DLL discount,
+  the deals, errors. The crash rules stay: static tiles only, LEAVE-only close, nothing touched after LEAVE.
+
 ### M5 (left)
-- SEARCH: text input (keyboard capture in menu mode) or drop it from the layout
 - art: EFT look (panels, fonts, the DEAL! button states, ghost / dim), deal sounds, a pickup sound on drop
-- remove or hide the bisect switch (BANKMode) and the debug lines (heartbeat, click log)
 - restock label (section 7) or leave it out
 - packaging: B.A.N.K. as an add-on mod (bank/ = zip root) requiring FORESKIN 1.4.1 (BarterDiscount + BuyPerk
   events, the UIO include) + S.A.C.K. (pictures, ItemCat) + UIO; README, Nexus page, release zip in package.py
@@ -319,7 +332,7 @@ bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"
    menu's own mults.
 4. Equipped items in the stash grid: show them with a mark (EFT does) or hide them?
 5. Restock label: estimate or drop (M5).
-6. SEARCH text input: DLL key capture (the editor's WndProc already has WM_CHAR) or v1.1.
+6. SEARCH text input: done in script (M5a: DisableKey + raw IsKeyPressed), no DLL needed.
 
 ## Milestones (each tested in game before the next)
 | M | What | Done when |

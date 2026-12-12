@@ -1,7 +1,6 @@
 Int iHSFBkMenu
 Ref rHSFFn
 Float fHSFBkMs
-Float fHSFBkMd
 String_Var sHSFBkT
 Array_Var aHSFBkL
 Array_Var aHSFBkE
@@ -9,25 +8,15 @@ Array_Var aHSFBkE
 Begin Function { iHSFBkMenu }
 
 	; The trade menu opened (JIP menu open event - this runs INSIDE the engine's menu open). Only hide the stock
-	; menu's parts here (trait values, no new tiles) and let Wait.gek build B.A.N.K. a few frames later from the main
-	; loop (Make.gek) - see Make.gek for the crash this avoids. The stock Leave button BM_ButtonB stays shown (the
-	; LEAVE button clicks it). No Shift valve any more: a stuck Shift (in game 2026-12-12, after Tab) made B.A.N.K.
-	; step aside for the rest of the dialogue.
-	Let fHSFBkMs := GetTimePlayed 0
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open event at %.0f ms" fHSFBkMs
-	; bisect switch (crash hunt 2026-12-12), set in the console: player.AuxVarSetFlt "BANKMode" N - saved with the
-	; game. 1 = B.A.N.K. off (stock menu, nothing hidden, nothing injected), 2 = hide the stock parts only, 3 = hide +
-	; the frame without the grids (few tiles), 4 or never set = everything.
-	Let fHSFBkMd := PlayerRef.AuxVarGetFlt "BANKMode"
-	If fHSFBkMd < 1 || fHSFBkMd > 5
-		Let fHSFBkMd := 4
-	EndIf
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: mode %g (1 off, 2 hide only + auto leave, 3 frame without grids, 4 full, 5 frame over the stock menu + auto leave)" fHSFBkMd
-	If fHSFBkMd == 1
-		Return
+	; menu's parts here (trait values, no new tiles) and let Wait.gek show B.A.N.K. a few frames later from the main
+	; loop (Make.gek). The stock Leave button BM_ButtonB stays shown (the LEAVE button clicks it). The frame is a
+	; static include (Frame.xml through UIO): never inject into BarterMenu at run time (crash hunt 2026-12-12,
+	; BANK_DESIGN.md). Logging beyond errors: Debug=1 in Config/FORESKIN/Addons/BANK/bank.ini (*BkDbg, Boot.gek).
+	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+		Let fHSFBkMs := GetTimePlayed 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open event at %.0f ms" fHSFBkMs
 	EndIf
 	If Eval (GetUIFloat "BarterMenu/BANK/_on") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: B.A.N.K. is already on in this trade menu - nothing to do"
 		Return
 	EndIf
 	If Eval (IsComponentLoaded "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB") != 1
@@ -37,25 +26,12 @@ Begin Function { iHSFBkMenu }
 	Let aHSFBkL := Ar_List "BM_MainRect", "BM_Background", "BM_Items_FocusRect", "BM_Container_FocusRect", "BM_ItemsRect", "BM_ContainerRect", "BM_CapsFlow", "BM_ItemIcon", "BM_ItemData", "BM_BottomBracket"
 	Ar_Append aHSFBkL "BM_list_template_container"
 	Ar_Append aHSFBkL "BM_ButtonRect/BM_ButtonX"
-	If fHSFBkMd != 5
-		ForEach aHSFBkE <- aHSFBkL
-			Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
-			If Eval (IsComponentLoaded (sHSFBkT)) == 1
-				SetUIFloat (sHSFBkT + "/visible") 0
-			EndIf
-		Loop
-	EndIf
-	; bisect modes 2 and 5 leave by themselves after ~1.5 s (AutoLeave.gek), so a test needs no input
-	If fHSFBkMd == 2 || fHSFBkMd == 5
-		PlayerRef.AuxVarSetFlt "*BkAL" 90
-		Let rHSFFn := CompileScript "BANK\AutoLeave.gek"
-		If Eval IsFormValid rHSFFn
-			SetGameMainLoopCallback rHSFFn 1 1 2
+	ForEach aHSFBkE <- aHSFBkL
+		Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
+		If Eval (IsComponentLoaded (sHSFBkT)) == 1
+			SetUIFloat (sHSFBkT + "/visible") 0
 		EndIf
-	EndIf
-	If fHSFBkMd == 2
-		Return
-	EndIf
+	Loop
 	PlayerRef.AuxVarSetFlt "*BkWt" 4
 	Let rHSFFn := CompileScript "BANK\Wait.gek"
 	If Eval IsFormValid rHSFFn

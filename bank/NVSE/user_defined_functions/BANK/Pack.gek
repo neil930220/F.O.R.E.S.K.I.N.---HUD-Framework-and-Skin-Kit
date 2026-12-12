@@ -70,6 +70,9 @@ String_Var sHSFId
 Float fHSFHi
 Float fHSFLo
 
+String_Var sHSFQ
+Int iHSFQ
+
 Begin Function { iHSFSide }
 
 	; M2: the list of one side (1 trader: the merchant container, then the merchant's own unequipped things; 2 the
@@ -120,6 +123,18 @@ Begin Function { iHSFSide }
 			Let iHSFSv := 1
 		EndIf
 	EndIf
+	; M5: the stash SEARCH box (Search.gek) - a name part, any case (" " = no search)
+	Let iHSFQ := 0
+	If iHSFSide == 2
+		Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQ"
+		If Eval (Sv_Length sHSFQ) > 1
+			Let iHSFQ := 1
+		ElseIf Eval (Sv_Length sHSFQ) == 1
+			If Eval (sHSFQ != " ")
+				Let iHSFQ := 1
+			EndIf
+		EndIf
+	EndIf
 	Let aHSFB := Ar_Construct "array"
 	Let aHSFCn := Ar_Construct "array"
 	Let aHSFV := Ar_Construct "array"
@@ -164,6 +179,11 @@ Begin Function { iHSFSide }
 				Let sHSFNm := Sv_Construct "%n" rHSFB
 				If Eval (Sv_Length sHSFNm) < 1
 					Let iHSFOk := 0
+				EndIf
+				If iHSFOk == 1 && iHSFQ == 1
+					If Eval (Sv_Find (sHSFQ) sHSFNm) < 0
+						Let iHSFOk := 0
+					EndIf
 				EndIf
 				If iHSFOk == 1 && iHSFSide == 1 && iHSFSrc == 1
 					If Eval (rHSFM.GetEquipped rHSFB) == 1

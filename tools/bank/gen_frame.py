@@ -28,6 +28,7 @@ TXT = [  # name x y string zoom justify colour
     ("Info", 690, 190, "hover an item", 62, 1, 1), ("DlSum", 820, 826, " ", 85, 2, 2),
     ("DlCap", 820, 796, " ", 62, 2, 3), ("DlWarn", 820, 772, " ", 62, 2, 2),
     ("StT", 1040, 66, "STASH", 90, 1, 1), ("StQt", 1410, 68, "SEARCH", 75, 1, 3),
+    ("StQx", 1596, 67, "X", 75, 2, 1),
 ]
 COL = {1: (205, 208, 200), 2: (230, 210, 140), 3: (120, 122, 120)}
 TRAITS = ["_st 1", "_on 0", "_dll 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_mp 0", "_hz 0", "_quit 0", "_tk 0",
@@ -53,6 +54,8 @@ for n, x, y, w, h, c, a, d in BOX:
 for n, x, y, s, z, j, c in TXT:
     r, g, b = COL[c]
     wrap = '<wrapwidth>262</wrapwidth>' if n == "Info" else ''
+    if n == "StQx":
+        wrap += '<visible>0</visible>'
     out.append(f'\t<text name="{n}"><string>{s}</string><font>1</font><justify>{j}</justify><systemcolor>0</systemcolor>{wrap}'
                f'<red>{r}</red><green>{g}</green><blue>{b}</blue><alpha>255</alpha><x>{x}</x><y>{y}</y>'
                f'<zoom>{z}</zoom><depth>30</depth></text>')

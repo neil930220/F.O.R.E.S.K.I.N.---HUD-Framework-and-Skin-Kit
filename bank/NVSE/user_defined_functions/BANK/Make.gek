@@ -13,7 +13,7 @@ String_Var sHSFBkT
 Array_Var aHSFBkL
 Array_Var aHSFBkE
 Float fHSFBkMs
-Float fHSFBkMd
+Float fHSFBkDb
 
 Begin Function { iHSFBkMenu }
 
@@ -23,7 +23,6 @@ Begin Function { iHSFBkMenu }
 	; 0x00712690, ntdll fail-fast = heap corruption check) - injecting ~1000 tiles while the engine is still setting
 	; the new menu up is the suspect (not proven).
 	If Eval (GetUIFloat "BarterMenu/BANK/_on") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: B.A.N.K. is already on in this trade menu - nothing done again"
 		Return
 	EndIf
 	; Hide the stock menu's parts, but NOT its Leave button BM_ButtonB: the menu's cancel (<xbuttonb> = ESC / Tab /
@@ -34,21 +33,16 @@ Begin Function { iHSFBkMenu }
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: this barter_menu.xml has no BM_ButtonB - the stock trade menu this time"
 		Return
 	EndIf
-	Let fHSFBkMd := PlayerRef.AuxVarGetFlt "BANKMode"
-	If fHSFBkMd < 1 || fHSFBkMd > 5
-		Let fHSFBkMd := 4
-	EndIf
+	Let fHSFBkDb := PlayerRef.AuxVarGetFlt "*BkDbg"
 	Let aHSFBkL := Ar_List "BM_MainRect", "BM_Background", "BM_Items_FocusRect", "BM_Container_FocusRect", "BM_ItemsRect", "BM_ContainerRect", "BM_CapsFlow", "BM_ItemIcon", "BM_ItemData", "BM_BottomBracket"
 	Ar_Append aHSFBkL "BM_list_template_container"
 	Ar_Append aHSFBkL "BM_ButtonRect/BM_ButtonX"
-	If fHSFBkMd != 5
-		ForEach aHSFBkE <- aHSFBkL
-			Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
-			If Eval (IsComponentLoaded (sHSFBkT)) == 1
-				SetUIFloat (sHSFBkT + "/visible") 0
-			EndIf
-		Loop
-	EndIf
+	ForEach aHSFBkE <- aHSFBkL
+		Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
+		If Eval (IsComponentLoaded (sHSFBkT)) == 1
+			SetUIFloat (sHSFBkT + "/visible") 0
+		EndIf
+	Loop
 	; ---- place: 1640 x 880 units, centred on the screen (960 units = screen height), less the menu tile's own x / y
 	Let fHSFBkW := GetNumericIniSetting "iSize W:Display"
 	Let fHSFBkH := GetNumericIniSetting "iSize H:Display"
@@ -61,7 +55,9 @@ Begin Function { iHSFBkMenu }
 	Let fHSFBkB := GetUIFloat "BarterMenu/y"
 	Let fHSFBkX := Floor ((fHSFBkW - 1640) / 2) - fHSFBkA
 	Let fHSFBkY := 40 - fHSFBkB
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open - screen %g units wide, menu tile at %g %g, frame at %g %g" fHSFBkW fHSFBkA fHSFBkB fHSFBkX fHSFBkY
+	If fHSFBkDb == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open - screen %g units wide, menu tile at %g %g, frame at %g %g" fHSFBkW fHSFBkA fHSFBkB fHSFBkX fHSFBkY
+	EndIf
 	; The frame is a static include of BarterMenu (menus/prefabs/BANK/Frame.xml through UIO, _st 1): it exists from
 	; the menu's creation on and is only placed and shown here - no runtime inject (the bisect of 2026-12-12 put the
 	; crash on injecting the frame into the open menu). Build.gek (runtime inject) only when that file is missing.
@@ -71,7 +67,6 @@ Begin Function { iHSFBkMenu }
 		SetUIFloat "BarterMenu/BANK/_ox" fHSFBkX
 		SetUIFloat "BarterMenu/BANK/_oy" fHSFBkY
 		SetUIFloat "BarterMenu/BANK/visible" 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: static frame (Frame.xml) placed and shown - nothing injected"
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no static frame (UIO include BANK\Frame.xml missing) - injecting it"
 		Let rHSFFn := CompileScript "BANK\Build.gek"
@@ -80,12 +75,12 @@ Begin Function { iHSFBkMenu }
 		EndIf
 	EndIf
 	SetUIFloat "BarterMenu/BANK/_on" 1
-	SetUIFloat "BarterMenu/BANK/_md" fHSFBkMd
-	; mode 3 (bisect): the frame only, no grids
+	SetUIFloat "BarterMenu/BANK/_md" 4
+	; the search box starts empty and unfocused in every trade menu (Search.gek)
+	PlayerRef.AuxVarSetStr "*BkQ" " "
+	PlayerRef.AuxVarSetFlt "*BkSF" 0
 	; the grids are in the static Frame.xml too (T and S with 80 slots each): Grid.gek (runtime inject) only without it
-	If Eval (GetUIFloat "BarterMenu/BANK/_st") == 1
-		Let fHSFBkMd := fHSFBkMd
-	ElseIf fHSFBkMd != 3 && fHSFBkMd != 5
+	If Eval (GetUIFloat "BarterMenu/BANK/_st") != 1
 		Let rHSFFn := CompileScript "BANK\Grid.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn 1
@@ -125,14 +120,12 @@ Begin Function { iHSFBkMenu }
 		Call rHSFFn 3 0 0
 	EndIf
 	; ---- both lists (M2: read only)
-	If fHSFBkMd != 3 && fHSFBkMd != 5
-		Let rHSFFn := CompileScript "BANK\Pack.gek"
-		If Eval IsFormValid rHSFFn
-			Call rHSFFn 1
-			Call rHSFFn 2
-		Else
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Pack.gek did NOT compile - see nvse.log"
-		EndIf
+	Let rHSFFn := CompileScript "BANK\Pack.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 1
+		Call rHSFFn 2
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Pack.gek did NOT compile - see nvse.log"
 	EndIf
 	; ---- merchant, caps
 	Let rHSFBkM := GetMenuTargetRef 1053
@@ -157,8 +150,10 @@ Begin Function { iHSFBkMenu }
 	Let rHSFFn := CompileScript "BANK\Tick.gek"
 	If Eval IsFormValid rHSFFn
 		SetGameMainLoopCallback rHSFFn 1 1 2
-		Let fHSFBkMs := GetTimePlayed 0
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open done at %.0f ms - tick registered" fHSFBkMs
+		If fHSFBkDb == 1
+			Let fHSFBkMs := GetTimePlayed 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open done at %.0f ms - tick registered" fHSFBkMs
+		EndIf
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Tick.gek did NOT compile - see nvse.log"
 	EndIf

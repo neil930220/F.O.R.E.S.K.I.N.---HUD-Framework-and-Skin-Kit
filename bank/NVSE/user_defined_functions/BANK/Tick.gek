@@ -2,7 +2,8 @@ Begin Function {}
 
 	; Every frame while the trade menu is open (menu mode): the cursor in B.A.N.K. units, the zone under it (1 BUY
 	; tab, 2 SELL tab, 3 DEAL!, 4 trader grid, 5 deal area, 6 stash) shown by the Hov veil, and left clicks on the
-	; tabs / DEAL!. M1: proves the hit test; dragging comes in M3. Removes itself when the menu is gone.
+	; tabs / DEAL! / LEAVE, the grids (GridIn.gek), dragging (Drag.gek) and the SEARCH box (Search.gek). Removes
+	; itself when the menu is gone. Logs beyond errors only with Debug=1 (*BkDbg, Boot.gek).
 	Float fHSFMx
 	Float fHSFMy
 	Float fHSFH
@@ -17,13 +18,22 @@ Begin Function {}
 	Ref rHSFIn
 	Int iHSFWh
 	Int iHSFCl
+	Float fHSFDb
 
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		Let rHSFSelf := CompileScript "BANK\Tick.gek"
 		SetGameMainLoopCallback rHSFSelf 0
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick stops - BarterMenu/BANK is gone"
+		; the search box's keys back, whatever happened (no tile touched - the menu is gone)
+		Let rHSFIn := CompileScript "BANK\Search.gek"
+		If Eval IsFormValid rHSFIn
+			Call rHSFIn 4
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick stops - BarterMenu/BANK is gone"
+		EndIf
 		Return
 	EndIf
+	Let fHSFDb := PlayerRef.AuxVarGetFlt "*BkDbg"
 	; ---- leaving: only the LEAVE button (zone 7, below) - the owner keeps Tab and right click free for other jobs
 	; (2026-12-12). It presses the stock Leave button BM_ButtonB once (JIP ClickMenuButton = the stock click: the
 	; engine closes the menu its own way, back to the dialogue). Never a second close on top (CloseActiveMenu during
@@ -34,31 +44,44 @@ Begin Function {}
 		Return
 	ElseIf fHSFZ == 1
 		SetUIFloat "BarterMenu/BANK/_quit" 2
-		Let fHSFP := GetTimePlayed 0
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: LEAVE at %.0f ms - pressing the stock Leave button, hands off from now" fHSFP
+		Let rHSFIn := CompileScript "BANK\Search.gek"
+		If Eval IsFormValid rHSFIn
+			Call rHSFIn 4
+		EndIf
+		If fHSFDb == 1
+			Let fHSFP := GetTimePlayed 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: LEAVE at %.0f ms - pressing the stock Leave button, hands off from now" fHSFP
+		EndIf
 		ClickMenuButton "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB"
 		Return
 	EndIf
-	; first frame of this trade menu: say so
+	; first frame of this trade menu: say so (Debug=1)
 	If Eval (GetUIFloat "BarterMenu/BANK/_tk") == 0
 		SetUIFloat "BarterMenu/BANK/_tk" 1
-		Let fHSFP := GetTimePlayed 0
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick running at %.0f ms" fHSFP
+		If fHSFDb == 1
+			Let fHSFP := GetTimePlayed 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick running at %.0f ms" fHSFP
+		EndIf
 	EndIf
-	; heartbeat (diagnosis, 2026-12-12): every 60th frame one line - the tick is alive, which menu is on top
-	Let fHSFP := GetUIFloat "BarterMenu/BANK/_fc"
-	Let fHSFP += 1
-	SetUIFloat "BarterMenu/BANK/_fc" fHSFP
-	If Eval (fHSFP % 60) == 0
-		Let fHSFZ := GetActiveMenuMode
-		Let fHSFZw := IsKeyPressed 256 2
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick %g - active menu %g, left %g" fHSFP fHSFZ fHSFZw
-	EndIf
-	; another menu on top (the pause menu after ESC = 1013; heartbeat 2026-12-12 shows GetActiveMenuMode 1053 while
-	; trading): no hover, no clicks through it - a LEAVE click under the pause menu would close the trade menu behind it
+	; another menu on top (the pause menu after ESC = 1013; GetActiveMenuMode reads 1053 while trading): no hover, no
+	; clicks through it - a LEAVE click under the pause menu would close the trade menu behind it. The search box lets
+	; go of the keys.
 	If Eval (GetActiveMenuMode) != 1053
 		SetUIFloat "BarterMenu/BANK/_mp" 1
+		If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
+			Let rHSFIn := CompileScript "BANK\Search.gek"
+			If Eval IsFormValid rHSFIn
+				Call rHSFIn 3
+			EndIf
+		EndIf
 		Return
+	EndIf
+	; the search box: typed keys while focused
+	If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
+		Let rHSFIn := CompileScript "BANK\Search.gek"
+		If Eval IsFormValid rHSFIn
+			Call rHSFIn 1
+		EndIf
 	EndIf
 	Let fHSFMx := GetCursorPos X
 	Let fHSFMy := GetCursorPos Y
@@ -145,10 +168,7 @@ Begin Function {}
 		Let iHSFWh := 9
 	EndIf
 	; ---- the grids (M2): filter clicks, pages, item hover
-	Let fHSFH := GetUIFloat "BarterMenu/BANK/_md"
-	If fHSFH == 3 || fHSFH == 5
-		; bisect mode 3: no grids built
-	ElseIf fHSFZ == 4 || fHSFZ == 6
+	If fHSFZ == 4 || fHSFZ == 6
 		Let rHSFIn := CompileScript "BANK\GridIn.gek"
 		If Eval IsFormValid rHSFIn
 			If fHSFZ == 4
@@ -163,16 +183,33 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/T/_hj" (0 - 1)
 		SetUIFloat "BarterMenu/BANK/S/_hj" (0 - 1)
 	EndIf
-	; ---- M3: drag into the deal tray, right click removes a row (Drag.gek; not in the frame-only bisect modes)
-	If fHSFH != 3 && fHSFH != 5
-		Let rHSFIn := CompileScript "BANK\Drag.gek"
-		If Eval IsFormValid rHSFIn
-			Call rHSFIn fHSFMx fHSFMy fHSFP fHSFQ fHSFZ
-		EndIf
+	; ---- M3: drag into the deal tray, right click removes a row (Drag.gek)
+	Let rHSFIn := CompileScript "BANK\Drag.gek"
+	If Eval IsFormValid rHSFIn
+		Call rHSFIn fHSFMx fHSFMy fHSFP fHSFQ fHSFZ
 	EndIf
 	If fHSFP != fHSFQ
 		SetUIFloat "BarterMenu/BANK/_mp" fHSFP
 		If fHSFP == 1
+			; the SEARCH box (zone 0, x 1400 - 1610, y 64 - 92): a click on it focuses it, on its X (when not empty)
+			; clears it, anywhere else lets it go
+			Let iHSFWh := 0
+			If fHSFMx >= 1400 && fHSFMx < 1610 && fHSFMy >= 64 && fHSFMy < 92
+				Let iHSFWh := 2
+				If fHSFMx >= 1582
+					If Eval (GetUIFloat "BarterMenu/BANK/StQx/visible") == 1
+						Let iHSFWh := 5
+					EndIf
+				EndIf
+			ElseIf Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
+				Let iHSFWh := 3
+			EndIf
+			If iHSFWh > 0
+				Let rHSFIn := CompileScript "BANK\Search.gek"
+				If Eval IsFormValid rHSFIn
+					Call rHSFIn iHSFWh
+				EndIf
+			EndIf
 			Let fHSFZx := GetUIFloat "BarterMenu/BANK/_tab"
 			If fHSFZ == 1 || fHSFZ == 2
 				; BUY / SELL: a switch empties the deal tray (Tray.gek op 3, both grids redrawn)
@@ -189,7 +226,7 @@ Begin Function {}
 						Call rHSFIn 3 1 0
 					EndIf
 				EndIf
-			ElseIf fHSFZ == 3 && fHSFH != 3 && fHSFH != 5
+			ElseIf fHSFZ == 3
 				; M4: DEAL! carries out the deal tray
 				Let rHSFIn := CompileScript "BANK\Deal.gek"
 				If Eval IsFormValid rHSFIn
@@ -198,7 +235,9 @@ Begin Function {}
 			ElseIf fHSFZ == 7
 				SetUIFloat "BarterMenu/BANK/_quit" 1
 			EndIf
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: click at %.0f %.0f (B.A.N.K. units), zone %g" fHSFMx fHSFMy fHSFZ
+			If fHSFDb == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: click at %.0f %.0f (B.A.N.K. units), zone %g" fHSFMx fHSFMy fHSFZ
+			EndIf
 		EndIf
 	EndIf
 
