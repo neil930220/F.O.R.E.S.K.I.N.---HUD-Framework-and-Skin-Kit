@@ -1,0 +1,254 @@
+# B.A.N.K. — Barter And Negotiation Kit
+
+Design document, first draft 2026-12-12 (branch `chat/bank`). Status: **design only**. The only thing built is the
+probe `BANKPROBE` (`bank_probe/`, dev only), which ran in game on 2026-12-12.
+
+An EFT-style trader screen that replaces FNV's stock barter menu. It is a FORESKIN add-on, like S.A.C.K.
+
+## Decisions (the user, 2026-12-12)
+| Question | Chosen |
+|---|---|
+| How to replace the barter menu | **B: a fully custom grid** (built on S.A.C.K.'s grid and S.P.E.R.M. pictures), not a restyle of barter_menu.xml |
+| Loyalty levels | **None** |
+| Input | **Mouse drag** (keyboard extras optional) |
+| v1 scope | **BUY / SELL only** (no repair, no loyalty, no barter-for-items) |
+| Layout | **Layout B** of the mockup (artifact `NnmSzdNySEonbyfXgtWkFu`, "B.A.N.K. 交易畫面 mockup") |
+| How to read the dialogue discount | **A: a small read-only `FORESKIN.dll` call** that reads BarterMenu `+0x88`, with no hooks |
+
+### Layout B (from the mockup)
+- **Left: trader showcase grid.**
+  - The title row carries "Chet · caps · restock".
+  - A "REFRESH STORE" label.
+  - A category filter column on the grid's right side.
+  - A stock count of 20 or more is shown as **"A LOT"**.
+- **Centre:**
+  - BUY / SELL tabs and a **DEAL!** button at the top.
+  - Under them, the deal area. Items dragged in are listed there with their prices and the total.
+- **Right: player stash grid**, with its own category filter column and a **SEARCH** box.
+- **Cells:**
+  - The cell size in the mockup is 40 px.
+  - Each item shows its price tag in its top-left corner.
+  - Item sizes span several cells, with pictures from `items.ini` (S.P.E.R.M.).
+- **Restock:** the engine has no per-vendor timer (see Merchant data). It is shown as an estimate ("~"), or the
+  label is dropped. To be decided in M5.
+- **SEARCH:** typing text needs key capture (DLL or UIO). If that turns out to be too much, SEARCH moves to v1.1.
+
+## Probe evidence (BANKPROBE, 2026-12-12, Chet in Goodsprings, TTW + Nuclear Sunset, profile "M - Vegas Shaders Test")
+| What | Result |
+|---|---|
+| JIP `SetOnMenuOpenEventHandler (udf) 1 1053` and `SetOnMenuCloseEventHandler` | work. The open event fires with the menu already built. |
+| JIP `GetMenuTargetRef 1053` | **the merchant** (Chet 00104C79). Same as the dialogue speaker (`GetMenuTargetRef 1009`). |
+| Barter GMSTs at menu open | 2.5 / -1.0 / 0.15 / 0.45 (Buy Base / Buy Mult / Sell Base / Sell Mult). **Not** the esm values (1.55 / -0.45 / 0.45 / 0.45): something sets them while the game runs. |
+| JIP `GetBarterPriceMult 0` / `1` | 2.5 / 0.15, which matches the GMST formula at Barter 0. **The menu's real multipliers.** |
+| Dialogue discount (`ShowBarterMenu 50` after `setstage VMS16b 100`) | **not** in GetBarterPriceMult: it stayed 2.5 / 0.15. Shown prices were x1.5 (Power Grinder 24 -> 36). It lives only in BarterMenu `+0x88`. |
+| JIP `GetBarterGoldAlt` (on the merchant) | 548 = 48 on Chet + 500 in his container (the total the merchant can pay). Vanilla `GetBarterGold` returned 0. |
+| JIP `GetMerchantContainer` | "Chet Inventory" 00104C7A, 109 stacks. Chet himself carries 7 stacks. |
+| ShowOff `GetCalculatedItemValue` (on an inventory ref) | value after condition and mods (.357 revolver: base 165, calc 34). **-1 for a quest item** (Chet's Journal). |
+| Predicted sell prices vs the stock menu | Power Grinder 24.0 -> 24, Drill Bit 2.1 -> 2. With the discount: 36 and 3. **Exact.** |
+| `InjectUIComponent "BarterMenu" "%z" xml` | **works**. The box drew inside the trade window, on top of it, placed relative to the menu. |
+| A box injected into HUDMainMenu | drawn, but **under** the trade window. FORESKIN's own root has `visible 0` during menus. |
+| `mouseover` trait of the injected rect | -999 (no such trait), so the engine's hover gives nothing. `GetCursorPos X/Y` works in the menu (pixels). |
+
+## Architecture
+
+### 1. Opening: keep the stock menu, cover it
+- A JIP `SetOnMenuOpenEventHandler` on 1053 (registered at load by `ln_FORESKIN_BANK.txt`) calls `BANK\Open.gek`.
+- **The stock BarterMenu stays open.** It already holds everything B.A.N.K. needs:
+  - the merchant
+  - the multipliers and the discount
+  - the merged stock: merchant inventory + merchant container + loose items the merchant owns in the cell, with
+    leveled lists already rolled
+  - the "temporary GMST" dialogue scripts' values, which those scripts put back right after `ShowBarterMenu`
+- Closing it and opening our own would lose all of that and flash for a frame.
+- Open.gek hides the stock menu's children: `SetUIFloat "BarterMenu/<child>/visible" 0` for each top-level child,
+  so it does not depend on whose barter_menu.xml is loaded. Then it injects the B.A.N.K. root
+  `BarterMenu/BANK` (one full-screen rect, `locus 1`), with the stock menu's own position cancelled.
+- Esc and the stock "Leave" button still close the menu, which closes B.A.N.K. (close event -> `BANK\Close.gek`, which
+  only cleans up state: the tiles go away with the menu).
+- Opt-out: `[Bank] Enabled=0` in the add-on's ini, or hold a key while choosing Trade, opens the stock menu
+  unchanged. This is a safety valve while B.A.N.K. is young.
+
+### 2. Prices (exactly the engine's: decomp `BarterMenu_GetSortValue` 0x0072ED00)
+```
+value = GetCalculatedItemValue (inventory ref)      ; condition + weapon mods; -1 = not tradeable
+mult  = GetBarterPriceMult 0 (buy) / 1 (sell)       ; read once at open
+disc  = FORESKIN BarterDiscount (BarterMenu +0x88)  ; -100..100, read once at open
+BUY : a = value * buyMult;  disc > 0: a *= 1 - disc/100;  disc < 0: a *= 1 + |disc|/100
+      a = perk entry point "Calculate Buy Price" (17) applied  -> see Open questions
+      a = |a| > 1 ? round(a) : round(a, 0.1);  price = max(a, value)
+SELL: a = value * sellMult; disc > 0: a *= 1 + disc/100;  disc < 0: a *= 1 - |disc|/100
+      (no perk on sell)  a = |a| > 1 ? round(a) : round(a, 0.1);  price = min(a, value)
+casino chips / caravan money (form types 0x6C / 0x74): no mult.
+Shown: price <= 0 -> "--" (not sellable), < 1 -> "%.1f", else "%.0f".
+Deal total: sum(price * count), signed (buy +, sell -); caps moved = floor(total).
+```
+- Rounding is `RoundToNearestStep`: `int(x/s) + (frac >= .5)`. Script: `Floor (x / s + 0.5) * s` for x >= 0.
+- Stewie's `bNoFreeBarterItems=1` (`fFreeItemCost=0.25`): a zero-value item costs 0.25 to buy in the stock menu.
+  How Stewie applies it is not known. Check in M2 against the stock list, and copy it.
+
+### 3. The DLL call (the user's choice A): `FORESKIN:BarterDiscount`
+- FORESKIN.dll has no opcode range of its own. Its script-facing calls are NVSE events (`FORESKIN:MakeSlots`,
+  `RegisterEvent` + `SetNativeEventHandler`, `editor/src/main.cpp` ~6751). The same pattern applies here:
+  - a script does `DispatchEventAlt "FORESKIN:BarterDiscount"`
+  - the native handler reads `*(BarterMenu**)0x011D8FA4`. If that is not null, it writes `+0x88` (int, clamped
+    -100..100 by the engine) and the two multipliers `+0x94` / `+0x98` (floats) as traits `_disc` `_bm` `_sm` onto
+    the tile `BarterMenu/BANK`, using the Tile::Set function the DLL already calls (0x00A012D0)
+- Read only: no hooks, no writes to game memory except tile traits.
+  - ITR NVSE hooks BarterMenu::Close / TransferItem / RefreshListbox / CompleteTransaction, so the DLL must never
+    hook those addresses.
+- Offsets: confirm `+0x88` / `+0x94` / `+0x98` against `include/BarterMenu.h` and the BANKPROBE numbers (mults
+  must equal GetBarterPriceMult) before relying on them. Log the values once per open (with [Debug] Verbose).
+- Needs a DLL rebuild (cloud shell, `editor/build.sh`). The DLL version goes up with the next FORESKIN release.
+
+### 4. Mouse: own hit test, drag state machine
+- The stock menu already shows its own cursor. No `ToggleHUDCursor` and no DisableControl dance (that was HUD-only
+  for S.A.C.K.).
+- Every frame while 1053 is open: a `SetGameMainLoopCallback BANK\Tick.gek 1 1 2`. Menu-mode flag 2 worked in the
+  probe: Hover.gek ran in the menu.
+  - Read `GetCursorPos X/Y` (pixels) and convert to UI units (`x * 960 / iSize H`, as in SACK/TickMouse.gek),
+    minus the BANK root's offset.
+  - Hit test against the three areas (trader grid, deal area, stash grid) and the buttons (tabs, DEAL!, filters).
+  - Left button: `IsKeyPressed 256 2` (raw).
+- States: `idle -> press (on an item) -> drag (moved > 4 units or held > 150 ms) -> drop (released)`.
+  - While dragging, a ghost copy of the item follows the cursor (one rect, x / y set every frame) and the cell under
+    it is highlighted.
+  - Drop on the deal area adds the item. Drop on its own grid cancels the drag.
+  - Double-click also adds the item; right-click removes it from the deal area.
+- Count: a stack dragged in moves all of it. Shift-drop or a wheel turn on the deal row changes the count (v1:
+  the wheel, `GetMouseWheel` / keys 264 / 265 as in S.A.C.K.).
+- Hover shows the item's name, condition and price in the deal-area header (a small info line, no tooltip window
+  in v1).
+
+### 5. Two grids: S.A.C.K.'s Fill / BuildGrid, parent-path aware
+- S.A.C.K. today builds ONE grid at `HUDMainMenu/HSF_Root/SACK` and keeps its state in that tile's traits and in
+  `*SACK*` AuxVars. B.A.N.K. needs two, under `BarterMenu/BANK/Trader` and `BarterMenu/BANK/Stash`.
+- Plan: copy the parts into `BANK\` UDFs that take the grid's parent path and an AuxVar prefix (`*BkT` / `*BkS`):
+  - `Grid.gek {path, cols, rows, cell}` builds the cells G<n> + items C<k> (from BuildGrid.gek)
+  - `Pack.gek {container, prefix, filter, side}` lists, sorts and packs, big first, first fit (from Fill.gek)
+  - `Page.gek {path, prefix, page}` fills the item tiles
+  - S.A.C.K. itself is not changed in v1. Moving the shared code into core (`FORESKIN\Grid*.gek`) so S.A.C.K. and
+    B.A.N.K. share one copy is a later clean-up, and would need a FORESKIN release.
+- Pictures and sizes: S.A.C.K.'s `items.ini` [Icon] (`EditorID=picture,across,down,category`, 5887 entries) and
+  `textures\FORESKIN\Addons\SACK\Items`. B.A.N.K. reads S.A.C.K.'s files, so **B.A.N.K. requires S.A.C.K.**
+  (simplest, no 2nd copy of thousands of pictures). Items without a picture: the Pip-Boy icon in one cell, as S.A.C.K.
+  does.
+- Trader list source:
+  - 1st choice: the stock menu's own list (JIP `GetMenuItemListRefs` / `GetBarterItems`), so the merged stock and
+    the stock filters (quest items, caps, nameless, the vendor's buy/sell flags, Stewie's flags) come for free.
+  - Fallback: `GetAllItemRefs` on the merchant + `GetMerchantContainer`, with the filters copied (see 6). Pick in M2
+    by comparing with the stock list.
+- Player list: the same, from the stock menu's player list. That one already hides stolen-from-this-merchant items
+  (`BarterMenu_RemoveStolenItems`) and quest items.
+- Count >= 20 -> "A LOT" (trader side only, as in the mockup). Price tag top-left of each item (the side's price).
+- Category filters: S.A.C.K.'s 8 categories from `items.ini` (ItemCat), plus "All". One column per grid.
+- Paging: S.A.C.K. pages. The wheel over a grid turns its page.
+
+### 6. DEAL!: execution and the stock menu's rules
+- DEAL! is enabled when the deal area is not empty and caps allow:
+  - BUY: player caps >= total
+  - SELL: merchant's `GetBarterGoldAlt` >= total. The stock menu caps payment at the merchant's caps. B.A.N.K.
+    shows the total in red and disables DEAL! instead (EFT style).
+- Execution (one frame, script):
+  - **Buy:** each item `RemoveItemTarget` (JIP, keeps condition, mods, ownership) from where it lies (merchant or
+    the merchant container, as listed) to the player, with ownership cleared (clearOwnership 1, as the stock menu's
+    transfer flag 0x4000 does). Caps: player -> merchant container (or merchant when there is none).
+  - **Sell:** each item player -> merchant container (stock menu: `player->RemoveItem(.., target)`). Caps: from the
+    merchant's sources -> player, the merchant's own inventory first, then the container (as
+    CompleteBarterTransaction), up to what they have.
+- Rules copied from the stock menu (decomp `BarterMenu_PlayerFirstPassFilterFunc`, `IsFilteredFromBarter`,
+  `CompleteBarterTransaction`):
+  - never trade quest items (`GetCalculatedItemValue == -1` or the base form's flag 0x400, see SACK/ItemCat.gek), caps,
+    unplayable or nameless items
+  - the merchant does not take items it owns (stolen from it)
+  - the vendor's AI service flags per item type, plus Stewie's `bBarterCheckActorBuySellFlags=1`. Taken for free if
+    the list comes from the stock menu.
+  - selling the ammo the player has equipped clears it (the stock menu does this)
+  - equipped items: the stock menu lists them, and selling one unequips it. `RemoveItemTarget` on an equipped item
+    skips OnUnequip, so unequip first (`PlayerRef.UnequipItem`)
+  - items with scripts (OnAdd / OnDrop) run them as in a normal transfer
+- After a deal: rebuild both lists (or ask the stock menu to refresh: JIP `RefreshItemsList`), then clear the deal area.
+- One undo point: none in v1. The deal area is the "cart", nothing moves before DEAL!.
+
+### 7. Merchant data and restock
+- The merchant container is on the actor reference (`ExtraMerchantContainer`, `GetMerchantContainer`), not on a
+  faction.
+- Restock = cell reset: `iHoursToRespawnCell` GMST (vanilla 72 h; Nuclear Sunset's value not checked), JG
+  `IsCellExpired`. There is no per-vendor timer, so the title shows "restock ~Nh" counted from the first time
+  B.A.N.K. opened this merchant (AuxVar on the merchant, game time), or the label is left out. Decide in M5.
+- "REFRESH STORE" in the mockup is a label (EFT look), not a button, in v1.
+
+## Files
+```
+bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"
+  NVSE/plugins/scripts/ln_FORESKIN_BANK.txt          registers the 1053 open / close handlers (after FORESKIN boots)
+  NVSE/user_defined_functions/BANK/
+    Open.gek     hide stock children, inject root, read mult / discount / caps, start Tick        (< 10 KB)
+    Build.gek    root, panels, tabs, DEAL!, deal area, filter columns (XML in pieces < 15000 chars each)
+    Grid.gek     cells + item tiles for one grid {path, cols, rows, cell}
+    Pack.gek     list + sort + pack one side {source, prefix, filter, side}
+    Page.gek     fill one grid page
+    Price.gek    price of one inventory ref {ref, side} -> float (formula above)
+    Tick.gek     cursor, hit test, drag state machine (small: only state changes call other UDFs)
+    Drag.gek     ghost item follow / drop
+    Tray.gek     deal area rows, total, DEAL! enabled
+    Deal.gek     execute the deal + rules
+    Filter.gek   category / tab clicks
+    Close.gek    clean-up of AuxVars, Tick off
+  config/FORESKIN/Addons/BANK/addon.ini              [Bank] Enabled, cell size, columns, colours ([Palette], editor)
+  textures/FORESKIN/Addons/BANK/                     tab / button / frame art (EFT trader look)
+```
+- Every UDF stays far under 16 KB of built string per inject (CLAUDE.md 16 KB rule: `Sv_Length < 15000` check,
+  else SafeInject.gek). Tick-type scripts stay under ~10 KB total size: S.A.C.K. hung the game when Tick / Build
+  grew too large (NOTES 0.12 / 0.13.1).
+- No `;` `{` `}` in strings, no empty "" arguments, no bit operators, no negative literals (CLAUDE.md rules). Run
+  `tools/lint/gek_lint.py` before every deploy.
+
+## Changes to core FORESKIN
+- **FORESKIN.dll:** the `FORESKIN:BarterDiscount` event handler (above). That is the only core change v1 needs, so
+  **B.A.N.K. requires FORESKIN 1.4.1 or later** (whichever release first carries the DLL change).
+- Nothing else in core. B.A.N.K. lives in its own add-on folder like S.A.C.K. and does not use HSF_Root, because
+  the HUD is under the trade window.
+- Later (not v1): the shared grid code in core (see 5), which would need another FORESKIN release.
+
+## Conflicts to check
+- **VUIE / "[ALT] Vanilla UI Plus"**: they ship barter_menu.xml. B.A.N.K. hides children by enumerating them, so any
+  barter_menu.xml should work. Test with both. Never ship or copy VUI+ files (CLAUDE.md licence rule).
+- **Pip-Boy UI Tweaks**: registers its own 1053 open handler (`ln_PipBoyUITweaks.txt:336`) and ships barter prefabs.
+  Check the order of handlers and that its tiles get hidden too.
+- **Item Inspect Menu**: barter prefabs. Check its key does nothing harmful while B.A.N.K. is open.
+- **ITR NVSE 2.2.2**: hooks BarterMenu Close / TransferItem / ShouldHideItem / RefreshListbox / CompleteTransaction
+  and has `ShowBarterMenuWhitelist/Blacklist`. B.A.N.K. never calls those engine paths for moving items
+  (RemoveItemTarget), so ITR's TransferItem hook does not see B.A.N.K. trades. Check that this is acceptable
+  (e.g. whitelist barter must be respected: take the list from the stock menu, see 5).
+- **Stewie's Tweaks**: `[Menu Search] bBarterMenu=1` (its own search in the stock menu, hidden by B.A.N.K.),
+  `bBarterShowCapsChange`, `bNoFreeBarterItems` (see 2).
+- **NS.esm `BRWPreActivate`**: Nuclear Sunset's buy-in-world (ShowOff OnPreActivate). Not a barter menu, not
+  affected.
+
+## Open questions
+1. **Buy perks (entry point 17 "Calculate Buy Price").** There are many in this load order (S6S, EDGE, Vegas Elysium,
+   TTW bobblehead, Master Trader, Scoundrel). Options:
+   - (a) read the stock menu's shown price per item from its list tiles (exact, including perks and Stewie),
+   - (b) let the DLL call the engine's `BarterMenu_GetSortValue` 0x0072ED00 (exact, a call, still no hook),
+   - (c) drop perks (wrong when the player has one).
+   Lean (a) or (b). Decide in M2 after comparing with the stock list.
+2. **Speech-check discounts:** the vanilla ones go through `ShowBarterMenu N` (covered by the DLL read). Check one
+   that NS / EDGE run through temporary GMSTs (the mults read at open already include them: verify once).
+3. Charisma Tweaks (CHROverhaul) may change the Barter skill during dialogue. Covered, because B.A.N.K. reads the
+   menu's own mults.
+4. Equipped items in the stash grid: show them with a mark (EFT does) or hide them?
+5. Restock label: estimate or drop (M5).
+6. SEARCH text input: DLL key capture (the editor's WndProc already has WM_CHAR) or v1.1.
+
+## Milestones (each tested in game before the next)
+| M | What | Done when |
+|---|---|---|
+| **M1** | DLL `FORESKIN:BarterDiscount` + skeleton: open handler, stock children hidden, empty B.A.N.K. frame (3 panels, tabs, DEAL!), Esc closes | discount / mults logged = BANKPROBE numbers; the frame covers the stock menu with every barter_menu.xml in the profile |
+| **M2** | Two grids, read-only: trader + stash packed with S.P.E.R.M. pictures and sizes, price tags, "A LOT", paging | every price equals the stock menu's (incl. a discount vendor; perk decision made) |
+| **M3** | Mouse: hover info, drag with ghost, drop into the deal area, remove, count, BUY / SELL tabs, running total | drag feels right at 2560x1440. Nothing moves yet. |
+| **M4** | DEAL! execution + all rules of section 6 | buy / sell at 3 merchants (one with a container, one without, one with a discount) with caps and items matching what the stock menu would have done |
+| **M5** | Polish: category filters, SEARCH (or v1.1), restock label, sounds, EFT art, addon.ini options, README / Nexus page | release candidate |
+
+The BANKPROBE files stay in `FORESKIN (dev)` until M1 replaces them:
+- `NVSE/plugins/scripts/ln_FORESKIN_BANKPROBE.txt`
+- `NVSE/user_defined_functions/BANKPROBE/`
