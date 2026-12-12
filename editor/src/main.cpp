@@ -5842,14 +5842,45 @@ static bool IsPromptRootNow(int i)
 	return x.find("tgtprompt") != std::string::npos || y.find("tgtprompt") != std::string::npos;
 }
 
-static std::vector<char> g_promptRoot;	// IsPromptRootNow per widget, read again every 30 frames (skin.ini lookups)
+// IsPromptRootNow per widget, read again every 30 frames. (editor-lag) Once per 30 frames, not on every call in that
+// frame: the list asks for every widget, often several times, and each recount was 2 linear skin.ini lookups per
+// widget - ~1000 recounts x 630 lookups x thousands of lines, a hitch every half second while the editor was open.
+// The recount is now one pass over the lines (the first X / Y of each section, as SkinFile::Get gives it).
+static std::vector<char> g_promptRoot;
+static unsigned g_promptRootFrame = 0;
+static void RecountPromptRoots()
+{
+	std::map<std::string, std::pair<std::string, std::string>> xy;	// lower case section -> its X, Y (lower case)
+	std::set<std::string> hasX, hasY;
+	for (const IniLine &l : g_skin.lines)
+	{
+		if (l.kind != IniLine::kKey || l.key.size() != 1) continue;
+		char k = (char)tolower((unsigned char)l.key[0]);
+		if (k != 'x' && k != 'y') continue;
+		std::string s = Lower(l.section);
+		if (k == 'x' ? !hasX.insert(s).second : !hasY.insert(s).second) continue;	// the first one counts
+		(k == 'x' ? xy[s].first : xy[s].second) = Lower(l.value);
+	}
+	g_promptRoot.assign(g_widgets.size(), 0);
+	for (int j = 0; j < (int)g_widgets.size(); j++)
+	{
+		const WidgetInfo &w = g_widgets[j];
+		if (w.parentIndex >= 0) continue;
+		std::string n = Lower(w.name);
+		if (n.compare(0, 3, "tgt") == 0 || n.compare(0, 3, "prm") == 0)
+		{
+			g_promptRoot[j] = 1;
+			continue;
+		}
+		auto it = xy.find(n);
+		if (it != xy.end() && (it->second.first.find("tgtprompt") != std::string::npos || it->second.second.find("tgtprompt") != std::string::npos))
+			g_promptRoot[j] = 1;
+	}
+	g_promptRootFrame = g_frames;
+}
 static bool IsPromptRoot(int i)
 {
-	if (g_promptRoot.size() != g_widgets.size() || (g_frames % 30) == 0)
-	{
-		g_promptRoot.assign(g_widgets.size(), 0);
-		for (int j = 0; j < (int)g_widgets.size(); j++) g_promptRoot[j] = IsPromptRootNow(j) ? 1 : 0;
-	}
+	if (g_promptRoot.size() != g_widgets.size() || g_frames - g_promptRootFrame >= 30) RecountPromptRoots();
 	return i >= 0 && i < (int)g_promptRoot.size() && g_promptRoot[i];
 }
 
