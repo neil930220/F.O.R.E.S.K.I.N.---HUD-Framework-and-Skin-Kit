@@ -1,0 +1,51 @@
+String_Var sHSFIn
+String_Var sHSFFile
+String_Var sHSFOut
+String_Var sHSFT
+String_Var sHSFA
+Array_Var aHSFP
+Array_Var aHSFQ
+Ref rHSFPalFn
+Int iHSFN
+Int iHSFM
+
+; (1.4.1) A colour that names the palette - @Name or @Name,alpha - as the colour it stands for, its alpha kept:
+;   @Bone,210 -> 208,214,220,210     a palette entry that is HUD or @Opt.X (a colour option) stays that word: @Opt.X,210
+; Anything else (numbers, HUD, @Opt.X itself) comes back as it is; an unknown name comes back empty.
+; Called by Color.gek and ColorBy.gek (a gradient stop) - @Name,alpha used to lose its alpha, and a palette entry
+; @Opt.X did not work in a gradient.
+Begin Function { sHSFIn, sHSFFile }
+
+	Let sHSFOut := sHSFIn
+	Let aHSFP := Sv_Split (sHSFIn) ", "
+	Let iHSFN := Ar_Size aHSFP
+	If iHSFN > 0
+		Let sHSFT := aHSFP[0]
+		Let sHSFA := sHSFT[0]
+		Let iHSFM := Sv_Find "@opt." sHSFT
+		If iHSFM != 0
+			If Eval sHSFA == "@"
+				Let sHSFT := sHSFT[1:-1]
+				rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
+				If Eval IsFormValid rHSFPalFn
+					Let sHSFOut := Call rHSFPalFn sHSFT sHSFFile
+				Else
+					Let sHSFOut := GetINIString ("Palette:" + sHSFT) (sHSFFile)
+				EndIf
+				If iHSFN > 1
+					Let sHSFA := aHSFP[1]
+					Let aHSFQ := Sv_Split (sHSFOut) ", "
+					Let iHSFM := Ar_Size aHSFQ
+					If iHSFM >= 3
+						Let sHSFOut := aHSFQ[0] + "," + aHSFQ[1] + "," + aHSFQ[2] + "," + sHSFA
+					ElseIf iHSFM >= 1
+						Let sHSFOut := aHSFQ[0] + "," + sHSFA
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFOut, sHSFT, sHSFA
+
+End

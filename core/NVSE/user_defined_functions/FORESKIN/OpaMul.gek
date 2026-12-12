@@ -1,0 +1,44 @@
+String_Var sHSFFile
+String_Var sHSFF
+String_Var sHSFT
+String_Var sHSFOut
+Ref rHSFExprFn
+Int iHSFLen
+
+; (1.4.1) The skin's opacity: [Skin] Opacity= a formula from 0 to 1 (Opacity=Opt.Opacity / 100 for a slider option in
+; percent). Returns "<mul>its XML</mul>" for the end of every alpha (Color.gek, ColorBy.gek, Compass.gek, after the
+; fade channels), or nothing when the skin has no Opacity. The whole HUD follows a change of the option at once: the
+; alphas copy its channel, nothing runs per frame. An addon's widgets take the skin's (HSF_Skin/_pf while an addon is
+; built). The formula is compiled once (AuxVars *HSFOpaK = the formula, *HSFOpaX = its XML).
+Begin Function { sHSFFile }
+
+	Let sHSFOut := ""
+	Let sHSFT := GetINIString "Skin:Opacity" (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFT
+	If iHSFLen < 1
+		Let sHSFF := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf"
+		If Eval (Sv_Length sHSFF) > 1
+			Let sHSFF := sHSFF[1:-1]
+			Let sHSFT := GetINIString "Skin:Opacity" (sHSFF)
+			Let iHSFLen := Sv_Length sHSFT
+		EndIf
+	EndIf
+	If iHSFLen > 0
+		If Eval (PlayerRef.AuxVarGetStr "*HSFOpaK") == sHSFT
+			Let sHSFOut := PlayerRef.AuxVarGetStr "*HSFOpaX"
+		Else
+			rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+			Let sHSFF := Call rHSFExprFn sHSFT 1
+			If Eval (Sv_Length sHSFF) > 0
+				Let sHSFOut := "<mul>" + sHSFF + "</mul>"
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Skin] Opacity=%z cannot be read - left out" sHSFT
+			EndIf
+			PlayerRef.AuxVarSetStr "*HSFOpaK" (sHSFT)
+			PlayerRef.AuxVarSetStr "*HSFOpaX" (sHSFOut)
+		EndIf
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFF, sHSFT, sHSFOut
+
+End

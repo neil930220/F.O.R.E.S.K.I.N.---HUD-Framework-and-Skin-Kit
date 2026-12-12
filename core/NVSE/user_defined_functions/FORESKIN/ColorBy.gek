@@ -33,6 +33,9 @@ Int iHSFM
 Int iHSFG
 Int iHSFF
 Float fHSFV
+Int iHSFC
+Ref rHSFOptFn
+Ref rHSFOpaFn
 
 ; Colour "A > B > C by VALUE" (2 to 4 colours): a blend along VALUE from 0 (A) to 1 (the last one), e.g.
 ; @Danger > @Amber > @Bone by HelmetCndRatio. Same result shape as Color.gek (4 component expressions + the traits
@@ -81,6 +84,10 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				EndIf
 			Loop
 		EndIf
+		; (1.4.1) the skin's opacity ([Skin] Opacity=, OpaMul.gek) after the fades
+		rHSFOpaFn = CompileScript "FORESKIN\OpaMul.gek"
+		Let sHSFTok := Call rHSFOpaFn sHSFFile
+		Let sHSFMul += sHSFTok
 	EndIf
 
 	; the traits: every colour of the blend, as numbers or (HUD) links to the game's HUD colour
@@ -99,13 +106,13 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				Let sHSFText := aHSFC[0]
 				Let sHSFTok := sHSFText[0]
 				If Eval sHSFTok == "@"
-					Let sHSFPn := sHSFText[1:-1]
-					rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
-					If Eval IsFormValid rHSFPalFn
-						Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
-					Else
-						Let sHSFText := GetINIString ("Palette:" + sHSFPn) (sHSFFile)
+					; (1.4.1, PalCol.gek) the palette's colour, @Name,alpha with its alpha; @Opt.X stays (below)
+					Let sHSFPn := sHSFText
+					If iHSFM > 1
+						Let sHSFPn := sHSFText + "," + aHSFC[1]
 					EndIf
+					rHSFPalFn = CompileScript "FORESKIN\PalCol.gek"
+					Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
 					Let aHSFC := Sv_Split (sHSFText) ", "
 					Let iHSFM := Ar_Size aHSFC
 				EndIf
@@ -114,6 +121,14 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 			If iHSFM > 0
 				If Eval (aHSFC[0]) == "HUD"
 					Let iHSFG := 1
+				ElseIf Eval (Sv_Find "@opt." (aHSFC[0])) == 0
+					; (1.4.1) a colour option (@Opt.X, or a palette colour that is @Opt.X): its channels, live
+					rHSFOptFn = CompileScript "FORESKIN\OptCol.gek"
+					Let iHSFC := Call rHSFOptFn (aHSFC[0])
+					Let iHSFG := 3
+					If iHSFC < 0
+						Let iHSFOk := 0
+					EndIf
 				EndIf
 			EndIf
 			If iHSFM < 1
@@ -137,7 +152,7 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 						Let sHSFComp := "a"
 					EndIf
 					Let fHSFV := 255
-					If iHSFG == 1
+					If iHSFG >= 1
 						If iHSFK == 3 && iHSFM > 1
 							Let fHSFV := ToNumber (aHSFC[1])
 						EndIf
@@ -147,6 +162,10 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 					Let sHSFOne := Sv_Construct "%g" fHSFV
 					If iHSFG == 1 && iHSFK < 3
 						Let sHSFOne := Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
+					ElseIf iHSFG == 3
+						If iHSFK < 3 || iHSFM < 2
+							Let sHSFOne := Sv_Construct "<copy src=%qio()%q trait=%q_HSF+OptC%g%z%q/>" iHSFC sHSFComp
+						EndIf
 					EndIf
 					sHSFTr += Sv_Construct "<_%z%g%z>%z</_%z%g%z>" sHSFSlot iHSFS1 sHSFComp sHSFOne sHSFSlot iHSFS1 sHSFComp
 				EndIf

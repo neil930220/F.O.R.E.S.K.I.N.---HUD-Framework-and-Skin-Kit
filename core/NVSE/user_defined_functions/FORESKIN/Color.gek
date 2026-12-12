@@ -38,6 +38,7 @@ String_Var sHSFV2
 String_Var sHSFChan
 String_Var sHSFPn
 Ref rHSFPalFn
+Ref rHSFOpaFn
 Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 
 	Let aHSFRes := Ar_Construct "array"
@@ -85,14 +86,13 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				Let sHSFText := ""
 			EndIf
 			If Eval sHSFText == "@"
-				; (Pal.gek: for an addon's widget the skin's palette first)
-				Let sHSFPn := sHSFTok[1:-1]
-				rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
-				If Eval IsFormValid rHSFPalFn
-					Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
-				Else
-					Let sHSFText := GetINIString ("Palette:" + sHSFPn) (sHSFFile)
+				; (PalCol.gek, 1.4.1: Pal.gek - an addon's widget asks the skin's palette first - and @Name,alpha keeps its alpha)
+				Let sHSFPn := sHSFTok
+				If iHSFN > 1
+					Let sHSFPn := sHSFTok + "," + aHSFOne[1]
 				EndIf
+				rHSFPalFn = CompileScript "FORESKIN\PalCol.gek"
+				Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
 				Let aHSFOne := Sv_Split (sHSFText) ", "
 			EndIf
 		EndIf
@@ -105,14 +105,13 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				Let sHSFText := ""
 			EndIf
 			If Eval sHSFText == "@"
-				; (Pal.gek: for an addon's widget the skin's palette first)
-				Let sHSFPn := sHSFTok[1:-1]
-				rHSFPalFn = CompileScript "FORESKIN\Pal.gek"
-				If Eval IsFormValid rHSFPalFn
-					Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
-				Else
-					Let sHSFText := GetINIString ("Palette:" + sHSFPn) (sHSFFile)
+				; (PalCol.gek, 1.4.1: Pal.gek - an addon's widget asks the skin's palette first - and @Name,alpha keeps its alpha)
+				Let sHSFPn := sHSFTok
+				If iHSFM > 1
+					Let sHSFPn := sHSFTok + "," + aHSFTwo[1]
 				EndIf
+				rHSFPalFn = CompileScript "FORESKIN\PalCol.gek"
+				Let sHSFText := Call rHSFPalFn sHSFPn sHSFFile
 				Let aHSFTwo := Sv_Split (sHSFText) ", "
 			EndIf
 		EndIf
@@ -186,6 +185,10 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 				EndIf
 			Loop
 		EndIf
+		; (1.4.1) the skin's opacity ([Skin] Opacity=, OpaMul.gek) after the fades
+		rHSFOpaFn = CompileScript "FORESKIN\OpaMul.gek"
+		Let sHSFTok := Call rHSFOpaFn sHSFFile
+		Let sHSFMul += sHSFTok
 		Let sHSFTr := ""
 		Let iHSFK := 0
 		While iHSFK < 4

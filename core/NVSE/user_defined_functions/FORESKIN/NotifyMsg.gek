@@ -324,6 +324,8 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 					EndIf
 					SetUIFloat (sHSFP + "Left") fHSFDur
 					SetUIFloat (sHSFP + "Ratio") 1
+					; (1.4.1) Age = seconds since it came or was refreshed, so a skin's shorter card time (EFT NtfSeconds) holds it too
+					SetUIFloat (sHSFP + "Age") 0
 					Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
 					Return
 				EndIf
