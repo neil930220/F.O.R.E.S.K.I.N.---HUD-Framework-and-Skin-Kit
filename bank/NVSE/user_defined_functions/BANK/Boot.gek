@@ -1,0 +1,22 @@
+Begin Function {}
+
+	; B.A.N.K. start: JIP menu events on BarterMenu 1053. The same compiled scripts are registered again on every
+	; load, JIP keeps one entry for each.
+	Ref rHSFBkO
+	Ref rHSFBkC
+
+	Let rHSFBkO := CompileScript "BANK\Open.gek"
+	Let rHSFBkC := CompileScript "BANK\Close.gek"
+	If Eval IsFormValid rHSFBkO
+		SetOnMenuOpenEventHandler rHSFBkO 1 1053
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Open.gek did NOT compile - see nvse.log"
+	EndIf
+	If Eval IsFormValid rHSFBkC
+		SetOnMenuCloseEventHandler rHSFBkC 1 1053
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Close.gek did NOT compile - see nvse.log"
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: M1 ready - trade menu handlers registered"
+
+End

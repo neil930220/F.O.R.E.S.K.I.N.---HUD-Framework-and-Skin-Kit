@@ -1,0 +1,22 @@
+String_Var sHSFBkP
+String_Var sHSFBkN
+Float fHSFBkX
+Float fHSFBkY
+Float fHSFBkW
+Float fHSFBkH
+Float fHSFBkR
+Float fHSFBkG
+Float fHSFBkB
+Float fHSFBkA
+Float fHSFBkD
+String_Var sHSFBkX
+
+Begin Function { sHSFBkP, sHSFBkN, fHSFBkX, fHSFBkY, fHSFBkW, fHSFBkH, fHSFBkR, fHSFBkG, fHSFBkB, fHSFBkA, fHSFBkD }
+
+	; One flat coloured box (white.dds tinted) named sHSFBkN under sHSFBkP: place, size, colour, alpha, depth.
+	Let sHSFBkX := Sv_Construct "<image name=%q%z%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>%g</red><green>%g</green><blue>%g</blue><alpha>%g</alpha>" sHSFBkN fHSFBkR fHSFBkG fHSFBkB fHSFBkA
+	Let sHSFBkX += Sv_Construct "<x>%g</x><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>%g</depth></image>" fHSFBkX fHSFBkY fHSFBkW fHSFBkH fHSFBkD
+	InjectUIComponent (sHSFBkP) "%z" sHSFBkX
+	Sv_Destruct sHSFBkX
+
+End

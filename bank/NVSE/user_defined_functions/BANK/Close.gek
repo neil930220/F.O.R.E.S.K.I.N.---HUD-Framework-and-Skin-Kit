@@ -1,0 +1,13 @@
+Int iHSFBkMenu
+Ref rHSFFn
+
+Begin Function { iHSFBkMenu }
+
+	; The trade menu closed: its tiles (B.A.N.K. too) are gone with it. Stop the tick.
+	Let rHSFFn := CompileScript "BANK\Tick.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 0
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: close"
+
+End

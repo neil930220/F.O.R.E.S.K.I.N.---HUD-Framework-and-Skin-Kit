@@ -1,0 +1,105 @@
+Begin Function {}
+
+	; Every frame while the trade menu is open (menu mode): the cursor in B.A.N.K. units, the zone under it (1 BUY
+	; tab, 2 SELL tab, 3 DEAL!, 4 trader grid, 5 deal area, 6 stash) shown by the Hov veil, and left clicks on the
+	; tabs / DEAL!. M1: proves the hit test; dragging comes in M3. Removes itself when the menu is gone.
+	Float fHSFMx
+	Float fHSFMy
+	Float fHSFH
+	Float fHSFZ
+	Float fHSFZx
+	Float fHSFZy
+	Float fHSFZw
+	Float fHSFZh
+	Float fHSFP
+	Float fHSFQ
+	Ref rHSFSelf
+
+	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
+		Let rHSFSelf := CompileScript "BANK\Tick.gek"
+		SetGameMainLoopCallback rHSFSelf 0
+		Return
+	EndIf
+	Let fHSFMx := GetCursorPos X
+	Let fHSFMy := GetCursorPos Y
+	Let fHSFH := GetNumericIniSetting "iSize H:Display"
+	If fHSFH > 0
+		Let fHSFMx := fHSFMx * 960 / fHSFH
+		Let fHSFMy := fHSFMy * 960 / fHSFH
+	EndIf
+	Let fHSFP := GetUIFloat "BarterMenu/x"
+	Let fHSFQ := GetUIFloat "BarterMenu/BANK/_ox"
+	Let fHSFMx := fHSFMx - fHSFP - fHSFQ
+	Let fHSFP := GetUIFloat "BarterMenu/y"
+	Let fHSFQ := GetUIFloat "BarterMenu/BANK/_oy"
+	Let fHSFMy := fHSFMy - fHSFP - fHSFQ
+	; ---- the zone under the cursor
+	Let fHSFZ := 0
+	If fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 680 && fHSFMx < 818
+		Let fHSFZ := 1
+		Let fHSFZx := 680
+		Let fHSFZy := 60
+		Let fHSFZw := 138
+		Let fHSFZh := 44
+	ElseIf fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 822 && fHSFMx < 960
+		Let fHSFZ := 2
+		Let fHSFZx := 822
+		Let fHSFZy := 60
+		Let fHSFZw := 138
+		Let fHSFZh := 44
+	ElseIf fHSFMy >= 114 && fHSFMy < 170 && fHSFMx >= 680 && fHSFMx < 960
+		Let fHSFZ := 3
+		Let fHSFZx := 680
+		Let fHSFZy := 114
+		Let fHSFZw := 280
+		Let fHSFZh := 56
+	ElseIf fHSFMy >= 96 && fHSFMy < 860 && fHSFMx >= 20 && fHSFMx < 660
+		Let fHSFZ := 4
+		Let fHSFZx := 20
+		Let fHSFZy := 96
+		Let fHSFZw := 640
+		Let fHSFZh := 764
+	ElseIf fHSFMy >= 180 && fHSFMy < 860 && fHSFMx >= 680 && fHSFMx < 960
+		Let fHSFZ := 5
+		Let fHSFZx := 680
+		Let fHSFZy := 180
+		Let fHSFZw := 280
+		Let fHSFZh := 680
+	ElseIf fHSFMy >= 96 && fHSFMy < 860 && fHSFMx >= 980 && fHSFMx < 1620
+		Let fHSFZ := 6
+		Let fHSFZx := 980
+		Let fHSFZy := 96
+		Let fHSFZw := 640
+		Let fHSFZh := 764
+	EndIf
+	Let fHSFP := GetUIFloat "BarterMenu/BANK/_hz"
+	If fHSFZ != fHSFP
+		SetUIFloat "BarterMenu/BANK/_hz" fHSFZ
+		If fHSFZ > 0
+			SetUIFloat "BarterMenu/BANK/Hov/x" fHSFZx
+			SetUIFloat "BarterMenu/BANK/Hov/y" fHSFZy
+			SetUIFloat "BarterMenu/BANK/Hov/width" fHSFZw
+			SetUIFloat "BarterMenu/BANK/Hov/height" fHSFZh
+			SetUIFloat "BarterMenu/BANK/Hov/visible" 1
+		Else
+			SetUIFloat "BarterMenu/BANK/Hov/visible" 0
+		EndIf
+	EndIf
+	; ---- left button, on the press only
+	Let fHSFP := IsKeyPressed 256 2
+	Let fHSFQ := GetUIFloat "BarterMenu/BANK/_mp"
+	If fHSFP != fHSFQ
+		SetUIFloat "BarterMenu/BANK/_mp" fHSFP
+		If fHSFP == 1
+			If fHSFZ == 1
+				SetUIFloat "BarterMenu/BANK/_tab" 0
+				SetUIFloat "BarterMenu/BANK/TbOn/x" 680
+			ElseIf fHSFZ == 2
+				SetUIFloat "BarterMenu/BANK/_tab" 1
+				SetUIFloat "BarterMenu/BANK/TbOn/x" 822
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: click at %.0f %.0f (B.A.N.K. units), zone %g" fHSFMx fHSFMy fHSFZ
+		EndIf
+	EndIf
+
+End
