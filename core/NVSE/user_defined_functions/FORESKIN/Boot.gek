@@ -108,39 +108,27 @@ Begin Function {}
 	EndIf
 
 	rHSFStage = CompileScript "FORESKIN\Loader.gek"
+	Let fHSFCheck := 0
 	If Eval IsFormValid rHSFStage
 		Call rHSFStage
-		SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 1
+		Let fHSFCheck := 1
 	Else
 		PrintC "[FORESKIN] Loader.gek did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Loader did not compile"
 	EndIf
-	; lazy flip-book frames (1.5.0): the frame pictures the first build left out, a few per game frame (FlipDrain.gek,
-	; queue on HSFLz). At every load, so a save loaded before it is done carries on - it switches itself off when empty.
-	rHSFStage = CompileScript "FORESKIN\FlipDrain.gek"
-	If Eval IsFormValid rHSFStage
-		SetGameMainLoopCallback rHSFStage 1 1 1
-	EndIf
-
-	Let fHSFCheck := GetINIFloat "General:ReloadKey" "FORESKIN/FORESKIN"
-	SetUIFloat "HUDMainMenu/_HSF+SysReloadKey" fHSFCheck
-	SetUIFloat "HUDMainMenu/_HSF+SysKeyHeld" 0
-	SetUIFloat "HUDMainMenu/_HSF+SysIsEditing" 0
-	rHSFStage = CompileScript "FORESKIN\Hotkey.gek"
-	If Eval IsFormValid rHSFStage
-		SetGameMainLoopCallback rHSFStage 1 1 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "reload key = %g (0 = off)" fHSFCheck
+	; (1.5.0) the skin ready channel, lazy flip-books, reload key and editor (BootEnd.gek) - but while the addons are
+	; still built after the load frame (HSFAq/_pend, AddonDrain.gek) AddonDrain calls BootEnd when they are all there
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "start: the addons are built over the next game frames - skin ready, reload key and editor follow then"
 	Else
-		PrintC "[FORESKIN] Hotkey.gek did not compile - see nvse.log"
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Hotkey.gek did not compile"
-	EndIf
-
-	rHSFStage = CompileScript "FORESKIN\EditTick.gek"
-	If Eval IsFormValid rHSFStage
-		SetGameMainLoopCallback rHSFStage 1 1 1
-	Else
-		PrintC "[FORESKIN] EditTick.gek did not compile - see nvse.log"
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "EditTick.gek did not compile"
+		rHSFStage = CompileScript "FORESKIN\BootEnd.gek"
+		If Eval IsFormValid rHSFStage
+			Call rHSFStage fHSFCheck
+		Else
+			SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" fHSFCheck
+			PrintC "[FORESKIN] BootEnd.gek did not compile - see nvse.log"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "BootEnd.gek did not compile - no reload key, editor or lazy flip-books"
+		EndIf
 	EndIf
 
 End

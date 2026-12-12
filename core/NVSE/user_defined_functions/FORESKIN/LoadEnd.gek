@@ -1,0 +1,81 @@
+Int iHSFKeep
+String_Var sHSFSkin
+Int iHSFMade
+Int iHSFBad
+Float fHSFMs
+Float fHSFOv
+Ref rHSFTickFn
+Float fHSFT0
+Float fHSFT1
+Float fHSFPg
+Float fHSFPf
+Float fHSFPw
+Float fHSFPs
+Float fHSFPa
+Float fHSFPk
+Float fHSFPy
+
+; The end of a load (1.5.0, the tail Loader.gek had): Gen.gek (the generated tick scripts), Foreign.gek (other mods'
+; HUD parts), the "skin loaded" and load-times lines and LoadXc.gek 0 (first build only). Called by Loader.gek, or by
+; AddonDrain.gek when the addons were built after the load frame (then fHSFMs is the load frame's time and the line
+; says so). The phase times of the first build come from HSFXc (_pw _ps _pa _pk _py, Loader.gek / AddonDrain.gek).
+Begin Function { iHSFKeep, sHSFSkin, iHSFMade, iHSFBad, fHSFMs, fHSFOv }
+
+	Let fHSFT0 := GetTimePlayed 0
+	; tick scripts written for this skin with fixed paths (few new strings a frame - see Gen.gek), unless Debug NoGen=1
+	rHSFTickFn = CompileScript "FORESKIN\Gen.gek"
+	If Eval IsFormValid rHSFTickFn
+		Let fHSFT1 := GetTimePlayed 0
+		Call rHSFTickFn iHSFKeep
+		Let fHSFT1 := (GetTimePlayed 0) - fHSFT1
+		Let fHSFPg := fHSFT1
+		If fHSFT1 > 2
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off Gen in all %.1f ms" fHSFT1
+			EndIf
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Gen.gek did not compile - the generic tick scripts run"
+	EndIf
+
+	; other mods' HUD parts ([Foreign.*] in skin.ini): moved or hidden every frame by a tick (Foreign.gek, after Gen:
+	; it writes its tick where Gen found that CompileScript reads new files)
+	Let fHSFT1 := GetTimePlayed 0
+	rHSFTickFn = CompileScript "FORESKIN\Foreign.gek"
+	If fHSFOv == 1
+		; (overlay mode: no skin, so no [Foreign.*] either)
+		Let fHSFOv := 1
+	ElseIf Eval IsFormValid rHSFTickFn
+		Call rHSFTickFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Foreign.gek did not compile - [Foreign.*] parts stay where their mods put them"
+	EndIf
+	Let fHSFPf := (GetTimePlayed 0) - fHSFT1
+
+	Let fHSFT1 := fHSFMs + (GetTimePlayed 0) - fHSFT0
+	If iHSFKeep == 0
+		PrintC "[FORESKIN] skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_n") > 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z loaded - %g widgets, %g skipped, %g ms in the load frame (+ Gen / Foreign, the addons after it)" sHSFSkin iHSFMade iHSFBad fHSFT1
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
+		EndIf
+		; where that time went (first build only, three lines - LoadTimes.gek)
+		Let fHSFPw := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_pw"
+		Let fHSFPs := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ps"
+		Let fHSFPa := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_pa"
+		Let fHSFPk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_pk"
+		Let fHSFPy := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_py"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times (ms): skin widgets %.0f, state layouts %.0f, addons %.0f, ticks %.0f, StockStyle %.0f, Gen %.0f, Foreign %.0f" fHSFPw fHSFPs fHSFPa fHSFPk fHSFPy fHSFPg fHSFPf
+		rHSFTickFn = CompileScript "FORESKIN\LoadXc.gek"
+		If Eval IsFormValid rHSFTickFn
+			Call rHSFTickFn 0
+		EndIf
+	ElseIf fHSFT1 > 2
+		; (a later load, skin kept: Debug Bench=1 logs what Loader cost in all)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off Loader in all (skin kept) %.1f ms" fHSFT1
+		EndIf
+	EndIf
+
+End

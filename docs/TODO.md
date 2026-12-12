@@ -22,6 +22,16 @@ After the upload: merge release/1.4.0 into main (owner, terminal).
   at once, restart ones after a restart); 12 h clock + AM / PM position; opacity slider fades the whole HUD
   (B.O.N.E.R., compass markers too); Text colour changes the posture armour gradient and Bone texts; Accent colour
   the card glyphs and the done objectives; load time unchanged (OpaMul per colour).
+## First-load trim C: addons built after the load frame (chat/addon-defer from main 0e23074, owner 2026-12-13 "合併,接著做 C") - BUILT, NOT DEPLOYED, UNTESTED in game
+- Addons.gek queues the addons on HSF_Skin/HSFAq; AddonDrain.gek (main loop, game mode) builds them AddonBudgetMs a game
+  frame (AddonBeg / AddonOne per section / AddonEnd), then LoadEnd.gek (Gen, Foreign, load lines, LoadXc 0) and BootEnd.gek
+  (SysIsSkinReady 1, FlipDrain, Hotkey, EditTick). [Debug] NoAddonDefer=1 = old path, AddonBudgetMs=10. NOTES 2026-12-13.
+- C.O.N.D.O.M. Boot waits for SysIsSkinReady (chat/condom-ready from chat/condom).
+- Check in game: same widget / addon counts as before; "load frame done in" much under 3309 ms; "addons: built after the
+  load in N game frames ... longest game frame"; addon faders start hidden (no flash); quickload in the middle of the
+  build carries on ("addons: still being built"); F11 / editor work after it; editor colours (colours.txt, see NOTES risk);
+  C.O.N.D.O.M. visor cracks / HelmetOverlay switch; NoAddonDefer=1 gives the old log.
+
 ## First-load trim A + B (chat/load-trim from chat/bank c1e992d, owner 2026-12-12 "做 A+B") - DEPLOYED 2026-12-13 00:03 (chat/load-trim-dev 098ed05), TESTED in game 00:06 (owner "feel bit faster": 3917 -> 3309 ms, Gen 466 -> 34, same widgets / warnings), MERGED into main (cherry-picked onto main as chat/load-trim-main, without chat/bank)
 - A: fewer ini reads (IfSetA.gek, IniOnce.gek, Bar / Rect via section, Pal via load cache); B: Gen compiles one file a
   game frame after the load (GenDrain.gek, HSFGq). [Debug] NoReadTrim=1, NoGenDefer=1 = old paths. NOTES 2026-12-12 chat/load-trim.

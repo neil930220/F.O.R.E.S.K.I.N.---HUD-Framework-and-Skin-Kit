@@ -38,9 +38,8 @@ Begin Function {}
 	Float fHSFPa
 	Float fHSFPk
 	Float fHSFPy
-	Float fHSFPg
-	Float fHSFPf
 	Float fHSFWs
+	Int iHSFPend
 
 	Let fHSFT0 := GetTimePlayed 0
 
@@ -64,6 +63,19 @@ Begin Function {}
 	Let iHSFKeep := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
 	If iHSFKeep == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin already built in this game session - kept (F11 applies the live keys, the rest needs a restart)"
+	EndIf
+	; (1.5.0) a save loaded while the addons are still built after the first load (HSFAq/_pend): AddonDrain.gek carries
+	; on where it was, and calls LoadEnd.gek / BootEnd.gek when done
+	Let iHSFPend := 0
+	If iHSFKeep == 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend") == 1
+			Let iHSFPend := 1
+			rHSFTickFn = CompileScript "FORESKIN\AddonDrain.gek"
+			If Eval IsFormValid rHSFTickFn
+				SetGameMainLoopCallback rHSFTickFn 1 1 1
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: still being built - carried on after this load"
+		EndIf
 	EndIf
 	If iHSFKeep == 0
 
@@ -353,7 +365,8 @@ Begin Function {}
 	; addons: the widgets of every Data\Config\FORESKIN\Addons\<name>\addon.ini, on top of the skin's (Addons.gek)
 	rHSFWidgetFn = CompileScript "FORESKIN\Addons.gek"
 	If Eval IsFormValid rHSFWidgetFn
-		Call rHSFWidgetFn
+		; 1 = queued for AddonDrain.gek, built over the next game frames (Debug NoAddonDefer=1: here, 0)
+		Let iHSFPend := Call rHSFWidgetFn
 	Else
 		PrintC "[FORESKIN] Addons.gek did not compile - no addons (see nvse.log)"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Addons.gek did not compile - no addons"
@@ -534,51 +547,31 @@ Begin Function {}
 	EndIf
 
 	Let fHSFPy := (GetTimePlayed 0) - fHSFP0
-	; tick scripts written for this skin with fixed paths (few new strings a frame - see Gen.gek), unless Debug NoGen=1
-	rHSFTickFn = CompileScript "FORESKIN\Gen.gek"
-	If Eval IsFormValid rHSFTickFn
-		Let fHSFT1 := GetTimePlayed 0
-		Call rHSFTickFn iHSFKeep
-		Let fHSFT1 := (GetTimePlayed 0) - fHSFT1
-		Let fHSFPg := fHSFT1
-		If fHSFT1 > 2
-			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off Gen in all %.1f ms" fHSFT1
-			EndIf
-		EndIf
-	Else
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Gen.gek did not compile - the generic tick scripts run"
-	EndIf
-
-	; other mods' HUD parts ([Foreign.*] in skin.ini): moved or hidden every frame by a tick (Foreign.gek, after Gen:
-	; it writes its tick where Gen found that CompileScript reads new files)
-	Let fHSFP0 := GetTimePlayed 0
-	rHSFTickFn = CompileScript "FORESKIN\Foreign.gek"
-	If fHSFOv == 1
-		; (overlay mode: no skin, so no [Foreign.*] either)
-		Let fHSFOv := 1
-	ElseIf Eval IsFormValid rHSFTickFn
-		Call rHSFTickFn
-	Else
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Foreign.gek did not compile - [Foreign.*] parts stay where their mods put them"
-	EndIf
-
-	Let fHSFPf := (GetTimePlayed 0) - fHSFP0
-	Let fHSFT1 := GetTimePlayed 0
-	Let fHSFT1 := fHSFT1 - fHSFT0
 	If iHSFKeep == 0
-		PrintC "[FORESKIN] skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z loaded - %g widgets, %g skipped, %g ms" sHSFSkin iHSFMade iHSFBad fHSFT1
-		; where that time went (first build only, three lines - LoadTimes.gek)
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times (ms): skin widgets %.0f, state layouts %.0f, addons %.0f, ticks %.0f, StockStyle %.0f, Gen %.0f, Foreign %.0f" fHSFPw fHSFPs fHSFPa fHSFPk fHSFPy fHSFPg fHSFPf
-		rHSFTickFn = CompileScript "FORESKIN\LoadXc.gek"
-		If Eval IsFormValid rHSFTickFn
-			Call rHSFTickFn 0
+		; the phase times for LoadEnd.gek's load-times line
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_pw" fHSFPw
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ps" fHSFPs
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_pa" fHSFPa
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_pk" fHSFPk
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_py" fHSFPy
+	EndIf
+	Let fHSFT1 := (GetTimePlayed 0) - fHSFT0
+	; Gen, Foreign, the load lines, LoadXc 0 (LoadEnd.gek) - now, or after the addons (AddonDrain.gek)
+	If iHSFPend == 1
+		If iHSFKeep == 0
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_skn" ("|" + sHSFSkin)
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_lw" iHSFMade
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_lb" iHSFBad
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_lm" fHSFT1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ov" fHSFOv
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load frame done in %.0f ms (skin %z, %g widgets) - the addons follow over the next game frames" fHSFT1 sHSFSkin iHSFMade
 		EndIf
-	ElseIf fHSFT1 > 2
-		; (a later load, skin kept: Debug Bench=1 logs what Loader cost in all)
-		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: one-off Loader in all (skin kept) %.1f ms" fHSFT1
+	Else
+		rHSFTickFn = CompileScript "FORESKIN\LoadEnd.gek"
+		If Eval IsFormValid rHSFTickFn
+			Call rHSFTickFn iHSFKeep sHSFSkin iHSFMade iHSFBad fHSFT1 fHSFOv
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "LoadEnd.gek did not compile - no Gen, Foreign or load-times lines (see nvse.log)"
 		EndIf
 	EndIf
 

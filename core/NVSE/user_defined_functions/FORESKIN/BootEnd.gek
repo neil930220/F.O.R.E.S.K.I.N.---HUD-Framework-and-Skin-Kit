@@ -1,0 +1,42 @@
+Int iHSFReady
+Ref rHSFStage
+Float fHSFCheck
+
+; The end of the start (1.5.0, the tail Boot.gek had): the skin ready channel, the lazy flip-books, the reload key
+; and the editor. Called by Boot.gek after Loader.gek, or by AddonDrain.gek when the addons were built after the
+; load frame (HSFAq/_pend: the keys and the editor wait until every widget is there). iHSFReady 0: Loader.gek did not
+; compile - _HSF+SysIsSkinReady stays 0.
+Begin Function { iHSFReady }
+
+	If iHSFReady == 1
+		SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 1
+	EndIf
+	; lazy flip-book frames (1.5.0): the frame pictures the first build left out, a few per game frame (FlipDrain.gek,
+	; queue on HSFLz). At every load, so a save loaded before it is done carries on - it switches itself off when empty.
+	rHSFStage = CompileScript "FORESKIN\FlipDrain.gek"
+	If Eval IsFormValid rHSFStage
+		SetGameMainLoopCallback rHSFStage 1 1 1
+	EndIf
+
+	Let fHSFCheck := GetINIFloat "General:ReloadKey" "FORESKIN/FORESKIN"
+	SetUIFloat "HUDMainMenu/_HSF+SysReloadKey" fHSFCheck
+	SetUIFloat "HUDMainMenu/_HSF+SysKeyHeld" 0
+	SetUIFloat "HUDMainMenu/_HSF+SysIsEditing" 0
+	rHSFStage = CompileScript "FORESKIN\Hotkey.gek"
+	If Eval IsFormValid rHSFStage
+		SetGameMainLoopCallback rHSFStage 1 1 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "reload key = %g (0 = off)" fHSFCheck
+	Else
+		PrintC "[FORESKIN] Hotkey.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Hotkey.gek did not compile"
+	EndIf
+
+	rHSFStage = CompileScript "FORESKIN\EditTick.gek"
+	If Eval IsFormValid rHSFStage
+		SetGameMainLoopCallback rHSFStage 1 1 1
+	Else
+		PrintC "[FORESKIN] EditTick.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "EditTick.gek did not compile"
+	EndIf
+
+End

@@ -1,0 +1,217 @@
+Begin Function {}
+
+	Ref rHSFSelf
+	Ref rHSFFn
+	Ref rHSFOneFn
+	Ref rHSFZeroFn
+	Array_Var aHSFSec
+	String_Var sHSFAdd
+	String_Var sHSFFile
+	String_Var sHSFName
+	String_Var sHSFT
+	Float fHSFT0
+	Float fHSFNow
+	Float fHSFBm
+	Float fHSFAsc
+	Float fHSFSsc
+	Float fHSFG
+	Float fHSFV
+	Int iHSFI
+	Int iHSFN
+	Int iHSFS
+	Int iHSFCnt
+	Int iHSFAi
+	Int iHSFOk
+	Int iHSFW
+	Int iHSFGo
+
+	; Deferred addons (1.5.0): Addons.gek (first build of a game session) queued the addons to load on HSF_Skin/HSFAq
+	; (_a0.. "|" + name, _n of them) instead of building them in the load frame; this main-loop script (game mode, every
+	; frame - Addons.gek registers it, Loader.gek again at a load while _pend is 1) builds them a slice a game frame:
+	; per addon AddonBeg.gek (options, its scale), then its sections one AddonOne.gek call each, then AddonEnd.gek (state
+	; layouts, log) - until AddonBudgetMs is spent (at least one widget a frame). The skin's _sc / _pf / _fx / _fk are
+	; put back at the end of every slice (the per-frame scripts read _sc). New faders start hidden (LoadXc.gek 2). When
+	; the queue is empty: the addons log line, LoadEnd.gek (Gen, Foreign, the load lines, LoadXc 0), BootEnd.gek (skin
+	; ready, flip-books, keys, editor), the timings, _pend 0, off. Position on the tile (_i addon, _s 0 = not begun,
+	; else the next section + 1), so a save loaded before the end carries on.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq") == 0
+		rHSFSelf = CompileScript "FORESKIN\AddonDrain.gek"
+		SetGameMainLoopCallback rHSFSelf 0
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_on") != 1
+		rHSFSelf = CompileScript "FORESKIN\AddonDrain.gek"
+		SetGameMainLoopCallback rHSFSelf 0
+		Return
+	EndIf
+
+	Let fHSFT0 := GetTimePlayed 0
+	; the gap since the last call = that game frame (with the slice in it)
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_tl"
+	If fHSFV > 0
+		Let fHSFG := fHSFT0 - fHSFV
+		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_mx"
+		If fHSFG > fHSFV
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_mx" fHSFG
+		EndIf
+	EndIf
+	Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_gf"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_gf" fHSFV
+
+	Let fHSFBm := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_bm"
+	Let fHSFSsc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ssc"
+	Let fHSFAsc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_asc"
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_n"
+	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_i"
+	Let iHSFS := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_s"
+	; while addons are built a palette name is looked up in the skin first (Pal.gek)
+	Let sHSFT := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pf"
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" (sHSFT)
+	rHSFOneFn = CompileScript "FORESKIN\AddonOne.gek"
+	rHSFZeroFn = CompileScript "FORESKIN\LoadXc.gek"
+	Let iHSFAi := 0 - 1
+	Let iHSFW := 0
+	Let iHSFGo := 1
+	While iHSFGo == 1
+		If iHSFI >= iHSFN
+			Let iHSFGo := 0
+		Else
+			Let sHSFAdd := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_a" + $iHSFI)
+			Let sHSFAdd := sHSFAdd[1:-1]
+			Let sHSFFile := "FORESKIN/Addons/" + sHSFAdd + "/addon"
+			If iHSFS == 0
+				rHSFFn = CompileScript "FORESKIN\AddonBeg.gek"
+				Let fHSFAsc := Call rHSFFn sHSFAdd
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_asc" fHSFAsc
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_mk" 0
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_bd" 0
+				If fHSFAsc > 0
+					Let iHSFS := 1
+				Else
+					; (no addon.ini / BaseHeight any more - AddonBeg logged it)
+					Let iHSFI += 1
+				EndIf
+			Else
+				If iHSFAi != iHSFI
+					Let aHSFSec := GetINISectionNames (sHSFFile)
+					Let iHSFCnt := Ar_Size aHSFSec
+					Let iHSFAi := iHSFI
+				EndIf
+				If iHSFS <= iHSFCnt
+					Let sHSFName := aHSFSec[iHSFS - 1]
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFAsc
+					Let iHSFOk := Call rHSFOneFn sHSFAdd sHSFFile sHSFName fHSFAsc
+					If iHSFOk == 1 || iHSFOk == 3
+						Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_mk"
+						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_mk" fHSFV
+						Let iHSFW += 1
+					EndIf
+					If iHSFOk >= 2
+						Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_bd"
+						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_bd" fHSFV
+					EndIf
+					; its faders start hidden as the skin's (LoadXc.gek 2: the faders registered since the last call)
+					If Eval IsFormValid rHSFZeroFn
+						Call rHSFZeroFn 2
+					EndIf
+					Let iHSFS += 1
+				Else
+					Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_mk"
+					Let iHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_bd"
+					rHSFFn = CompileScript "FORESKIN\AddonEnd.gek"
+					Call rHSFFn sHSFAdd sHSFFile fHSFAsc fHSFSsc iHSFOk iHSFCnt
+					Let fHSFV := iHSFOk + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_tm"
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_tm" fHSFV
+					Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_cnt"
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_cnt" fHSFV
+					Let sHSFT := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ls"
+					Let sHSFT := sHSFT + "," + sHSFAdd
+					SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ls" (sHSFT)
+					Let iHSFI += 1
+					Let iHSFS := 0
+					Let iHSFAi := 0 - 1
+				EndIf
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_i" iHSFI
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_s" iHSFS
+			If iHSFW > 0
+				Let fHSFNow := (GetTimePlayed 0) - fHSFT0
+				If fHSFNow >= fHSFBm
+					Let iHSFGo := 0
+				EndIf
+			EndIf
+		EndIf
+	Loop
+	; the skin's again for the per-frame scripts (Layout, DxTarget, EnemyB ... read _sc)
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFSsc
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" "."
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_fk" 0
+
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFG := fHSFNow - fHSFT0
+	Let fHSFV := fHSFG + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ms"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ms" fHSFV
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_sx"
+	If fHSFG > fHSFV
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_sx" fHSFG
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_tl" fHSFNow
+	If iHSFI < iHSFN
+		Return
+	EndIf
+
+	; all built: off first (a script below that fails must not bring it back every frame)
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_on" 0
+	rHSFSelf = CompileScript "FORESKIN\AddonDrain.gek"
+	SetGameMainLoopCallback rHSFSelf 0
+	Let iHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_cnt"
+	Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_tm"
+	Let sHSFT := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ls"
+	If Eval (Sv_Length sHSFT) > 2
+		Let sHSFT := sHSFT[2:-1]
+	Else
+		Let sHSFT := ""
+	EndIf
+	If iHSFCnt > 0
+		PrintC "[FORESKIN] %g addons loaded (%z) - %g widgets" iHSFCnt sHSFT iHSFOk
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: %g loaded (%z) - %g widgets" iHSFCnt sHSFT iHSFOk
+	; the addons' time for the load-times line (LoadEnd.gek): the time in this script
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ms"
+	Let fHSFV += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_pa"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_pa" fHSFV
+
+	Let fHSFNow := GetTimePlayed 0
+	rHSFFn = CompileScript "FORESKIN\LoadEnd.gek"
+	If Eval IsFormValid rHSFFn
+		Let sHSFName := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_skn"
+		Let sHSFName := sHSFName[1:-1]
+		Let iHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_lw"
+		Let iHSFS := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_lb"
+		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_lm"
+		Let fHSFG := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ov"
+		Call rHSFFn 0 sHSFName iHSFW iHSFS fHSFV fHSFG
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "LoadEnd.gek did not compile - no Gen, Foreign or load-times lines (see nvse.log)"
+	EndIf
+	rHSFFn = CompileScript "FORESKIN\BootEnd.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 1
+	Else
+		SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "BootEnd.gek did not compile - no reload key, editor or lazy flip-books (see nvse.log)"
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend" 0
+
+	Let fHSFG := GetTimePlayed 0
+	Let fHSFV := fHSFG - fHSFNow
+	Let fHSFG := fHSFG - GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_t0"
+	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_gf"
+	Let fHSFAsc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_ms"
+	Let fHSFSsc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_sx"
+	Let fHSFBm := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_mx"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: built after the load in %g game frames, done %.0f ms after the load frame (%.0f ms of it in AddonDrain, longest slice %.0f ms, longest game frame meanwhile %.0f ms), then LoadEnd + BootEnd %.0f ms" iHSFI fHSFG fHSFAsc fHSFSsc fHSFBm fHSFV
+	Sv_Destruct sHSFAdd, sHSFFile, sHSFName, sHSFT
+
+End

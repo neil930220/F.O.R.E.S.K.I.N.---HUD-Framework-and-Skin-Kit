@@ -13,6 +13,10 @@ Begin Function {}
 	Int iHSFMade
 	Int iHSFOne
 	Int iHSFCnt
+	Int iHSFDef
+	Float fHSFBm
+	Float fHSFScale
+	String_Var sHSFXml
 
 	; HSF Addons (Loader.gek, once, after the skin's widgets): an addon is a mod of its own that adds widgets to
 	; whatever skin is active -
@@ -48,11 +52,40 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	SetFunctionValue 0
 	Let iHSFMade := 0
 	Let iHSFCnt := 0
 	Let sHSFList := ""
 	If iHSFN > 0
 		rHSFOneFn = CompileScript "FORESKIN\Addon.gek"
+		; (1.5.0) deferred: the addons are queued on HSF_Skin/HSFAq (up to 64) and built after the load frame, a slice of
+		; AddonBudgetMs a game frame (AddonDrain.gek); Debug NoAddonDefer=1: built here, in the load frame, as before
+		Let iHSFDef := 0
+		If Eval (GetINIFloat "Debug:NoAddonDefer" "FORESKIN/FORESKIN") != 1
+			rHSFFn = CompileScript "FORESKIN\AddonDrain.gek"
+			If Eval IsFormValid rHSFFn
+				Let iHSFDef := 1
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: AddonDrain.gek did not compile - built in the load frame (see nvse.log)"
+			EndIf
+		EndIf
+		If iHSFDef == 1
+			Let fHSFBm := GetINIFloat "Debug:AddonBudgetMs" "FORESKIN/FORESKIN"
+			If fHSFBm <= 0
+				Let fHSFBm := 10
+			EndIf
+			Let fHSFScale := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
+			sHSFXml = Sv_Construct "<rect name=%qHSFAq%q><visible>0</visible><_on>0</_on><_pend>0</_pend><_n>0</_n><_i>0</_i><_s>0</_s><_asc>0</_asc><_ssc>%g</_ssc><_bm>%g</_bm>" fHSFScale fHSFBm
+			sHSFXml += Sv_Construct "<_mk>0</_mk><_bd>0</_bd><_tm>0</_tm><_cnt>0</_cnt><_pf>.</_pf><_ls>|</_ls><_t0>0</_t0><_tl>0</_tl><_gf>0</_gf><_mx>0</_mx><_ms>0</_ms><_sx>0</_sx>"
+			sHSFXml += Sv_Construct "<_skn>.</_skn><_lw>0</_lw><_lb>0</_lb><_lm>0</_lm><_ov>0</_ov>"
+			Let iHSFLen := 0
+			While iHSFLen < 64
+				sHSFXml += Sv_Construct "<_a%g>.</_a%g>" iHSFLen iHSFLen
+				Let iHSFLen += 1
+			Loop
+			sHSFXml += Sv_Construct "</rect>"
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		EndIf
 		If Eval IsFormValid rHSFOneFn
 			; while addons are built a palette name is looked up in the skin first (Pal.gek)
 			Let sHSFText := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
@@ -77,7 +110,21 @@ Begin Function {}
 					ElseIf Eval (Sv_Find ("," + sHSFAdd + ",") sHSFInc) > -1
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z is not loaded: the skin has it built in ([Skin] Includes)" sHSFAdd
 					Else
-						Let iHSFOne := Call rHSFOneFn sHSFAdd
+						If iHSFDef == 1
+							Let iHSFOne := 0 - 1
+							Let fHSFBm := GetINIFloat "Addon:BaseHeight" ("FORESKIN/Addons/" + sHSFAdd + "/addon")
+							If fHSFBm < 1
+								PrintC "[FORESKIN] addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
+								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
+							ElseIf iHSFCnt >= 64
+								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z is not loaded: more than 64 addons (Debug NoAddonDefer=1 loads them all)" sHSFAdd
+							Else
+								SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_a" + $iHSFCnt) ("|" + sHSFAdd)
+								Let iHSFOne := 0
+							EndIf
+						Else
+							Let iHSFOne := Call rHSFOneFn sHSFAdd
+						EndIf
 						If iHSFOne >= 0
 							Let iHSFMade := iHSFMade + iHSFOne
 							Let iHSFCnt := iHSFCnt + 1
@@ -89,6 +136,28 @@ Begin Function {}
 			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" "."
 			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_fx" "."
 			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_al" ("|" + sHSFList)
+			If iHSFDef == 1
+				If iHSFCnt > 0
+					; queued: the skin's faders start hidden now (LoadXc.gek 2), AddonDrain from the next game frame on
+					SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pf" (sHSFText)
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_n" iHSFCnt
+					Let fHSFScale := GetTimePlayed 0
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_t0" fHSFScale
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend" 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_on" 1
+					rHSFFn = CompileScript "FORESKIN\LoadXc.gek"
+					If Eval IsFormValid rHSFFn
+						Call rHSFFn 2
+					EndIf
+					rHSFFn = CompileScript "FORESKIN\AddonDrain.gek"
+					SetGameMainLoopCallback rHSFFn 1 1 1
+					Let sHSFList := sHSFList[1:-1]
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: %g queued (%z) - built after the load, %g ms a game frame (Debug AddonBudgetMs)" iHSFCnt sHSFList fHSFBm
+					SetFunctionValue 1
+					Sv_Destruct sHSFAdd, sHSFText, sHSFList, sHSFInc, sHSFXml
+					Return
+				EndIf
+			EndIf
 		Else
 			PrintC "[FORESKIN] Addon.gek did not compile - no addons (see nvse.log)"
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Addon.gek did not compile - no addons"
@@ -102,6 +171,6 @@ Begin Function {}
 		PrintC "[FORESKIN] %g addons loaded (%z) - %g widgets" iHSFCnt sHSFList iHSFMade
 	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addons: %g loaded (%z) - %g widgets" iHSFCnt sHSFList iHSFMade
-	Sv_Destruct sHSFAdd, sHSFText, sHSFList, sHSFInc
+	Sv_Destruct sHSFAdd, sHSFText, sHSFList, sHSFInc, sHSFXml
 
 End

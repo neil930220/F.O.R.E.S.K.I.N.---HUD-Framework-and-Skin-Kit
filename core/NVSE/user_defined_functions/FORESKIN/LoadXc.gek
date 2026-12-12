@@ -18,6 +18,9 @@ Int iHSFFc
 ; - the load cache (XcGet.gek / XcPut.gek): on _ce, index _ci0 .. _ci3, used slots _cn, texts _c0 .. _c599
 ; Mode 1 (before the widgets): makes the tile, the cache on unless Debug NoExprCache=1.
 ; Mode 0 (after the build): the timing lines, the cache off and its texts let go.
+; Mode 2 (1.5.0, Addons.gek / AddonDrain.gek while the addons are built after the load frame): the faders registered
+; since the last call (HSFRegD _d<_fz0> .. _d<_dn - 1>) start hidden; mode 0 does the rest. _f0 1 = Debug NoFadeStart0.
+; _pw _ps _pa _pk _py: the phase times for LoadEnd.gek's load-times line.
 Begin Function { iHSFMode }
 
 	If iHSFMode == 1
@@ -27,7 +30,8 @@ Begin Function { iHSFMode }
 		sHSFXml += Sv_Construct "<_qk>0</_qk><_qf>0</_qf><_qc>0</_qc><_ql>0</_ql><_qx>0</_qx><_qo>0</_qo><_qi>0</_qi><_qr>0</_qr><_qn>0</_qn>"
 		sHSFXml += Sv_Construct "<_zt>0</_zt><_ze>0</_ze><_zv>0</_zv><_za>0</_za><_zn>0</_zn><_ns>0</_ns><_fe>1</_fe><_fb>.</_fb><_fk>0</_fk>"
 		sHSFXml += Sv_Construct "<_ce>0</_ce><_cn>0</_cn><_ci0>.</_ci0><_ci1>.</_ci1><_ci2>.</_ci2><_ci3>.</_ci3>"
-		sHSFXml += Sv_Construct "<_gw>0</_gw><_gk>0</_gk><_gc>0</_gc><_gb>0</_gb><_rt>0</_rt>"
+		sHSFXml += Sv_Construct "<_gw>0</_gw><_gk>0</_gk><_gc>0</_gc><_gb>0</_gb><_rt>0</_rt><_fz0>0</_fz0><_f0>0</_f0>"
+		sHSFXml += Sv_Construct "<_pw>0</_pw><_ps>0</_ps><_pa>0</_pa><_pk>0</_pk><_py>0</_py>"
 		Let iHSFI := 0
 		While iHSFI < 600
 			sHSFXml += Sv_Construct "<_c%g>.</_c%g>" iHSFI iHSFI
@@ -98,6 +102,10 @@ Begin Function { iHSFMode }
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_rt" 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "read trim OFF (Debug NoReadTrim) - IfSet, Bar, Rect, Prompt:Rows, palette read as before"
 		EndIf
+		Let fHSFNo := GetINIFloat "Debug:NoFadeStart0" "FORESKIN/FORESKIN"
+		If fHSFNo == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_f0" 1
+		EndIf
 		; Debug NoExprCache=1: no load cache (every formula worked out again - for an A/B of Generated/skin.xml)
 		Let fHSFNo := GetINIFloat "Debug:NoExprCache" "FORESKIN/FORESKIN"
 		If fHSFNo != 1
@@ -105,6 +113,24 @@ Begin Function { iHSFMode }
 		Else
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load cache OFF (Debug NoExprCache)"
 		EndIf
+	ElseIf iHSFMode == 2
+		Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
+		Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fz0"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_f0") != 1
+			If iHSFI < iHSFN
+				While iHSFI < iHSFN
+					Let sHSFNm := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegD/_d" + $iHSFI)
+					If Eval (Sv_Length sHSFNm) > 1
+						Let iHSFFc := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFNm[1:-1] + "/_fc")
+						If iHSFFc >= 0
+							SetUIFloat ("HUDMainMenu/_HSF+Fade" + $iHSFFc) 0
+						EndIf
+					EndIf
+					Let iHSFI += 1
+				Loop
+			EndIf
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fz0" iHSFN
 	Else
 		; the colours.txt lines still gathered, then each later line goes straight to the file
 		Let fHSFNo := GetTimePlayed 0
@@ -126,10 +152,11 @@ Begin Function { iHSFMode }
 		; (1.5.0) faders start hidden: their channels _HSF+Fade<_fc> are 1 from Channels.xml / the DLL, so after the first
 		; build every widget with FadeIn / FadeOut showed at once and then faded out. At 0 FadeTick / zGenFade fades in
 		; only the ones whose ShowWhen holds (Debug NoFadeStart0=1: as before)
-		If Eval (GetINIFloat "Debug:NoFadeStart0" "FORESKIN/FORESKIN") != 1
+		; (from _fz0: the ones before it were hidden when they were built - mode 2)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_f0") != 1
 			Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
-			Let iHSFI := 0
-			If iHSFN > 0
+			Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fz0"
+			If iHSFI < iHSFN
 				While iHSFI < iHSFN
 					Let sHSFNm := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegD/_d" + $iHSFI)
 					If Eval (Sv_Length sHSFNm) > 1

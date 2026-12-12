@@ -3204,3 +3204,31 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   (488 ms of it in this script), longest game frame meanwhile 177 ms" (overlaps the flip-book drain, its longest frame
   143 -> 217 ms). A saved only ~140 ms (Bar 279 -> 224, Rect 109 -> 99, Layer 127 -> 84, Color 58 -> 30): the repeated
   ini reads were not the big cost - InjectUIComponent (~890 ms), Frame, VisXml and the CONDOM addon (1.4 s) are.
+
+## 2026-12-13 chat/addon-defer: first-load trim C - addons built after the load frame (built, untested)
+- Why: after A + B the first load was 3309 ms in one frame; the addons (S.H.A.F.T., B.O.N.E.R., C.O.N.D.O.M. ...) are
+  ~1.1-1.4 s of it. The skin's widgets, its state layouts, the ticks, StockStyle and HideStock stay in the load frame.
+- Addon.gek split (same behaviour, still the NoAddonDefer path): AddonBeg.gek (BaseHeight, log, Options.gek, _sc = the
+  addon's scale; returns it, 0 = no addon), AddonOne.gek (one section, the old ForEach body; returns made + 2 * skipped),
+  AddonEnd.gek (StateReg at the addon's scale, the skin's _sc / _fx back, log).
+- Addons.gek (deferred, the default): same list and filters ([Addons] X=0, [Skin] Includes); an addon without
+  BaseHeight is left out at once, so HSFEd/_al ("|,A,B", the editor DLL's snapshot reads it) is written in the load frame
+  and right. Queue tile HSF_Skin/HSFAq: _a0.._a63 "|" + name, _n, position _i (addon) / _s (0 = not begun, else next
+  section + 1), _asc / _ssc addon / skin scale, _mk / _bd this addon's counts, _tm / _cnt / _ls totals, _bm budget ms,
+  _pf the skin file for Pal.gek, timings _t0 _tl _gf _mx _ms _sx, LoadEnd's arguments _skn _lw _lb _lm _ov, _on, _pend.
+  More than 64 addons: the rest are not loaded (logged; NoAddonDefer=1 loads them all). Returns 1 when queued.
+- AddonDrain.gek: per game frame AddonBeg / AddonOne / AddonEnd steps until AddonBudgetMs is spent (at least one widget);
+  GetINISectionNames once per addon per slice; skin _sc / _pf / _fx / _fk put back at the end of every slice (the
+  per-frame scripts read _sc). After each AddonOne LoadXc.gek 2 zeroes the faders registered since HSFXc/_fz0 (the
+  skin's are zeroed by Addons.gek's LoadXc 2 in the load frame; LoadXc 0 now starts at _fz0). When done: the "addons: N
+  loaded" line, HSFXc/_pa += the time in AddonDrain, LoadEnd.gek 0, BootEnd.gek 1, _pend 0, the timings line.
+- Loader.gek: Gen / Foreign / the "skin loaded" and load-times lines / LoadXc 0 moved to LoadEnd.gek (phase times via
+  HSFXc _pw _ps _pa _pk _py); with the queue it stores LoadEnd's arguments on HSFAq and logs "load frame done in". A load
+  with the skin kept and HSFAq/_pend 1 registers AddonDrain again and skips LoadEnd. Boot.gek: BootEnd.gek (ready
+  channel, FlipDrain, ReloadKey / Hotkey, EditTick) unless _pend - then AddonDrain calls it.
+- C.O.N.D.O.M. Boot.gek (5 s after a load) set the crack widgets' _so only if they existed: now waits (1 s, 30 tries)
+  for _HSF+SysIsSkinReady 1 (branch chat/condom-ready).
+- Not verified: the editor DLL's snapshot (TakeBuiltSnapshot, once HSFReg exists, checked every 120 loops) may read
+  Generated/colours.txt before LoadXc 0 flushed the addons' lines (editor colour names of addon widgets); the
+  "state layouts: N widget(s)" line is logged in the load frame (without the addons'); StateTick picking up addon
+  layouts registered later (HSFSt/_dirty); timings.
