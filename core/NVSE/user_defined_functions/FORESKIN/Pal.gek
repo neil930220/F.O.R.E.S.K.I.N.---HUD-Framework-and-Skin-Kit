@@ -3,24 +3,42 @@ String_Var sHSFFile
 String_Var sHSFSkinF
 String_Var sHSFOut
 Int iHSFLen
+Ref rHSFIoFn
+String_Var sHSFK
+Int iHSFIo
 
 ; A palette colour by name (@Name in a colour key) for a widget of the file sHSFFile. While an addon is being built
 ; (HSF_Skin/_pf = "|" + the skin's file, Addons.gek) the skin's [Palette] is asked first, so @Bone in an addon is the
 ; skin's Bone and the addon fits the skin. The addon's own [Palette] is used for a name the skin does not have.
+; (1.5.0) each read through IniOnce.gek: a palette name of a file is read once per first build, then from the load cache.
 Begin Function { sHSFPn, sHSFFile }
 
 	Let sHSFOut := ""
+	Let sHSFK := "Palette:" + sHSFPn
+	Let iHSFIo := 0
+	rHSFIoFn = CompileScript "FORESKIN\IniOnce.gek"
+	If Eval IsFormValid rHSFIoFn
+		Let iHSFIo := 1
+	EndIf
 	Let sHSFSkinF := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf"
 	Let iHSFLen := Sv_Length sHSFSkinF
 	If iHSFLen > 1
 		Let sHSFSkinF := sHSFSkinF[1:-1]
-		Let sHSFOut := GetINIString ("Palette:" + sHSFPn) (sHSFSkinF)
+		If iHSFIo == 1
+			Let sHSFOut := Call rHSFIoFn sHSFK sHSFSkinF
+		Else
+			Let sHSFOut := GetINIString (sHSFK) (sHSFSkinF)
+		EndIf
 	EndIf
 	Let iHSFLen := Sv_Length sHSFOut
 	If iHSFLen < 1
-		Let sHSFOut := GetINIString ("Palette:" + sHSFPn) (sHSFFile)
+		If iHSFIo == 1
+			Let sHSFOut := Call rHSFIoFn sHSFK sHSFFile
+		Else
+			Let sHSFOut := GetINIString (sHSFK) (sHSFFile)
+		EndIf
 	EndIf
 	SetFunctionValue sHSFOut
-	Sv_Destruct sHSFSkinF, sHSFOut
+	Sv_Destruct sHSFSkinF, sHSFOut, sHSFK
 
 End

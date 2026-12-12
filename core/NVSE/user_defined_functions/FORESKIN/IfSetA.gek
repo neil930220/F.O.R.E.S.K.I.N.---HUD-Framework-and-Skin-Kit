@@ -1,0 +1,99 @@
+String_Var sHSFFile
+String_Var sHSFSec
+Array_Var aHSFIni
+String_Var sHSFText
+String_Var sHSFOne
+String_Var sHSFKey
+String_Var sHSFVal
+String_Var sHSFHave
+Array_Var aHSFConds
+Array_Var aHSFVals
+Array_Var aHSFE
+Array_Var aHSFC
+Int iHSFAt
+Int iHSFOk
+Int iHSFHit
+Int iHSFK
+Int iHSFN
+Int iHSFRt
+
+; IfSetA (1.5.0): IfSet.gek for Loader.gek / Addon.gek, which have already read the section (GetINISection, aHSFIni):
+; IfSetting= is taken from that array instead of one more GetINIString, and an Options: condition does not read the
+; file first (the value came from HSFOpt anyway). Each GetINIString costs ~0.4 ms through MO2. Not a StringMap (Debug
+; NoIniSection=1) or HSFXc/_rt 1 (Debug NoReadTrim=1): read as IfSet.gek does. StateReg.gek still calls IfSet.gek.
+; IfSetting=Condom:Layout=Panels,Wings & Options:Layout=Wide  (see IfSet.gek). Returns 1 (use it) or 0 (skip it).
+Begin Function { sHSFFile, sHSFSec, aHSFIni }
+
+	Let iHSFOk := 1
+	Let iHSFRt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_rt"
+	Let sHSFText := ""
+	If Eval (TypeOf aHSFIni) != "StringMap"
+		Let iHSFRt := 1
+	EndIf
+	If iHSFRt == 1
+		Let sHSFText := GetINIString (sHSFSec + ":IfSetting") (sHSFFile)
+	ElseIf Eval (Ar_HasKey aHSFIni "IfSetting")
+		If Eval (TypeOf aHSFIni["IfSetting"]) == "String"
+			Let sHSFText := aHSFIni["IfSetting"]
+		Else
+			Let sHSFText := Sv_Construct "%g" (aHSFIni["IfSetting"])
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFText) > 0
+		Let aHSFConds := Sv_Split (sHSFText) "&"
+		If Eval (Ar_Size aHSFConds) > 0
+			ForEach aHSFC <- aHSFConds
+				Let sHSFOne := aHSFC["value"]
+				Let iHSFHit := 0
+				Let iHSFAt := Sv_Find "=" sHSFOne
+				If iHSFAt > 0
+					Let sHSFKey := sHSFOne[0:(iHSFAt - 1)]
+					; (spaces round " & " are not part of the key)
+					Let aHSFE := Sv_Split (sHSFKey) " "
+					If Eval (Ar_Size aHSFE) > 0
+						Let sHSFKey := aHSFE[0]
+					EndIf
+					Let sHSFVal := sHSFOne[(iHSFAt + 1):-1]
+					Let sHSFHave := ""
+					If iHSFRt == 1
+						Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
+					ElseIf Eval (Sv_Find "Options:" sHSFKey) != 0
+						Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
+					EndIf
+					; Options:Name = a skin option (Options.gek): the player's value (or the default), not a key of the file
+					If Eval (Sv_Find "Options:" sHSFKey) == 0
+						Let sHSFHave := ""
+						Let sHSFOne := sHSFKey[8:-1]
+						Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+						; (never a While that runs zero times here - Loader's ForEach calls this)
+						If iHSFN > 0
+							Let iHSFK := 0
+							While iHSFK < iHSFN
+								If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFK)) == ("|" + sHSFOne)
+									Let sHSFHave := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_s" + $iHSFK)
+									Let sHSFHave := sHSFHave[1:-1]
+									Break
+								EndIf
+								Let iHSFK += 1
+							Loop
+						EndIf
+					EndIf
+					Let aHSFVals := Sv_Split (sHSFVal) ", "
+					If Eval (Ar_Size aHSFVals) > 0
+						ForEach aHSFE <- aHSFVals
+							If Eval (aHSFE["value"]) == sHSFHave
+								Let iHSFHit := 1
+							EndIf
+						Loop
+					EndIf
+				EndIf
+				If iHSFHit == 0
+					Let iHSFOk := 0
+				EndIf
+			Loop
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOk
+	Sv_Destruct sHSFText, sHSFOne, sHSFKey, sHSFVal, sHSFHave
+
+End

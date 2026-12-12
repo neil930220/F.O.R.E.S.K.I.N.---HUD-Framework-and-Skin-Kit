@@ -103,11 +103,11 @@ Begin Function { sHSFAdd }
 							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] not built - IfMod=%z is not loaded" sHSFAdd sHSFName sHSFPre
 						EndIf
 					EndIf
-					; IfSetting= (1.4.0): only when a key of this file has one of the values (IfSet.gek)
+					; IfSetting= (1.4.0): only when a key of this file has one of the values (IfSetA.gek: from the section read above)
 					Let iHSFOk := 1
-					Let rHSFIfFn := CompileScript "FORESKIN\IfSet.gek"
+					Let rHSFIfFn := CompileScript "FORESKIN\IfSetA.gek"
 					If Eval IsFormValid rHSFIfFn
-						Let iHSFOk := Call rHSFIfFn sHSFFile sHSFName
+						Let iHSFOk := Call rHSFIfFn sHSFFile sHSFName aHSFIni
 					EndIf
 					If iHSFOk == 0
 						Let iHSFLen := 0

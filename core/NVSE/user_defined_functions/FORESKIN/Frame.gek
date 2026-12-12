@@ -207,7 +207,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	; the stack starts, so rows never overlap and a hidden row leaves no hole. iHSFPr = its place in the list.
 	Let iHSFPr := 0 - 1
 	If iHSFOk == 1
-		Let sHSFTwV := GetINIString "Prompt:Rows" (sHSFFile)
+		; (IniOnce.gek: read once per file and build, 1.5.0 - it was one GetINIString per widget)
+		Let sHSFTwV := Call (CompileScript "FORESKIN\IniOnce.gek") "Prompt:Rows" sHSFFile
 		If Eval (Sv_Length sHSFTwV) > 0
 			Let aHSFPrN := Sv_Split sHSFTwV ", "
 			; (never a While that runs zero times in a widget script - CLAUDE.md)

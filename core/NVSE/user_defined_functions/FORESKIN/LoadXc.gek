@@ -27,7 +27,7 @@ Begin Function { iHSFMode }
 		sHSFXml += Sv_Construct "<_qk>0</_qk><_qf>0</_qf><_qc>0</_qc><_ql>0</_ql><_qx>0</_qx><_qo>0</_qo><_qi>0</_qi><_qr>0</_qr><_qn>0</_qn>"
 		sHSFXml += Sv_Construct "<_zt>0</_zt><_ze>0</_ze><_zv>0</_zv><_za>0</_za><_zn>0</_zn><_ns>0</_ns><_fe>1</_fe><_fb>.</_fb><_fk>0</_fk>"
 		sHSFXml += Sv_Construct "<_ce>0</_ce><_cn>0</_cn><_ci0>.</_ci0><_ci1>.</_ci1><_ci2>.</_ci2><_ci3>.</_ci3>"
-		sHSFXml += Sv_Construct "<_gw>0</_gw><_gk>0</_gk><_gc>0</_gc><_gb>0</_gb>"
+		sHSFXml += Sv_Construct "<_gw>0</_gw><_gk>0</_gk><_gc>0</_gc><_gb>0</_gb><_rt>0</_rt>"
 		Let iHSFI := 0
 		While iHSFI < 600
 			sHSFXml += Sv_Construct "<_c%g>.</_c%g>" iHSFI iHSFI
@@ -90,6 +90,13 @@ Begin Function { iHSFMode }
 		If fHSFNo == 1
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns" 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ini sections OFF (Debug NoIniSection) - skin.ini read key by key"
+		EndIf
+		; Debug NoReadTrim=1 (1.5.0): IfSet / Bar / Rect / Frame Prompt:Rows / Pal read the ini as before 1.5.0 (key by key, no
+		; palette cache) - for an A/B of Generated/skin.xml and the load times
+		Let fHSFNo := GetINIFloat "Debug:NoReadTrim" "FORESKIN/FORESKIN"
+		If fHSFNo == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_rt" 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "read trim OFF (Debug NoReadTrim) - IfSet, Bar, Rect, Prompt:Rows, palette read as before"
 		EndIf
 		; Debug NoExprCache=1: no load cache (every formula worked out again - for an A/B of Generated/skin.xml)
 		Let fHSFNo := GetINIFloat "Debug:NoExprCache" "FORESKIN/FORESKIN"
