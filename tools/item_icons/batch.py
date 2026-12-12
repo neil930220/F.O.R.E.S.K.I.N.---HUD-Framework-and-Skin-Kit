@@ -295,6 +295,8 @@ def _studio(n):
     env = env * (1 - 0.50 * ss(-0.10, -0.50, ry))                              # floor
     return env
 
+METAL_TONE = (0.46, 0.84)        # cartridge metal: reflection strength, colour saturation (1 = as the colour is)
+
 def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
     import numpy as np
     cov = sid >= 0
@@ -354,7 +356,10 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
         expo = 0.80 / hi if hi > 0.80 or hi < 0.5 else 1.0
     if metal.any():                                    # metal: mostly the studio it reflects, tinted by its colour
         env = _studio(n) * (0.55 + 0.45 * diff)
-        refl = albedo * (env * ao)[..., None] * 0.62 + (0.30 * spec ** 2 * sp)[..., None]
+        g, sat = METAL_TONE
+        grey = (albedo @ np.array([0.30, 0.59, 0.11], np.float32))[..., None]
+        tint = grey + (albedo - grey) * sat
+        refl = tint * (env * ao)[..., None] * g + (0.30 * g / 0.46 * spec ** 2 * sp)[..., None]
         col = col * expo * (1 - 0.85 * metal[..., None]) + refl * (0.85 * metal[..., None]); expo = 1.0
     if cov.any():
         col = 0.04 + 0.96 * np.clip(col * expo, 0, 1)
