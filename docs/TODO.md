@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## RELEASE FORESKIN 1.4.0 + EFT 1.4.0 + B.O.N.E.R. 1.0 - packaged 2026-12-12 13:25 from release/1.4.0 (= chat/eft-boner a5d3020 + release commits), NOT uploaded
+## RELEASE FORESKIN 1.4.0 + EFT 1.4.0 + B.O.N.E.R. 1.0 - packaged 2026-12-12 13:25 from release/1.4.0 (= chat/eft-boner a5d3020 + release commits), UPLOADED to Nexus by the user 2026-12-12 14:50
 Zips + Nexus texts: HSF_dev_attic/release-1.4.0-candidate/zips/ (FORESKIN-1.4.0 625a7e27, FORESKIN-EFT-1.4.0 d1b95bb4,
 FORESKIN-BONER-1.0 c6b804e0). Tested in game by the owner 2026-12-12 ("OK": B.O.N.E.R. in EFT + quest cards); the
 packaged core / EFT files equal the dev mods except FORESKIN.ini (Skin=Vanilla, no test keys), Vanilla skin.ini (repo,
