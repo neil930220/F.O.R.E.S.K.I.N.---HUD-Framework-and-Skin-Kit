@@ -228,6 +228,27 @@ static void MakeSlotsEvent(void *, void *)
 	MakeTextSlots(0, "script");
 }
 
+// B.A.N.K. (FORESKIN:BarterDiscount, read only, no hooks): the open BarterMenu (singleton 0x011D8FA4, set by
+// InitInventoryMenu 0x0072D250) keeps the dialogue discount (ShowBarterMenu N, clamped -100..100) at +0x88 and the
+// skill price multipliers at +0x94 (buy) / +0x98 (sell) - decomp include/BarterMenu.h. Scripts cannot read +0x88
+// (BANKPROBE 2026-12-12: JIP GetBarterPriceMult gives the multipliers only). Written as traits _disc _bm _sm onto
+// the tile BarterMenu/BANK (made by BANK\Open.gek), _dll 1 = done. Nothing in the game is changed.
+static void BarterDiscountEvent(void *, void *)
+{
+	uint8_t *bm = *(uint8_t **)0x011D8FA4;
+	if (!bm) { Log("bank: BarterDiscount - no BarterMenu open"); return; }
+	void *menuTile = *(void **)(bm + 4);
+	void *bank = SlotChild(menuTile, "BANK");
+	if (!bank) { Log("bank: BarterDiscount - BarterMenu/BANK not there"); return; }
+	int disc = *(int *)(bm + 0x88);
+	float buy = *(float *)(bm + 0x94), sell = *(float *)(bm + 0x98);
+	SlotSet(bank, "_disc", (float)disc);
+	SlotSet(bank, "_bm", buy);
+	SlotSet(bank, "_sm", sell);
+	SlotSet(bank, "_dll", 1.0f);
+	Log("bank: BarterDiscount - discount %d, buy x%.4f, sell x%.4f", disc, buy, sell);
+}
+
 // ---------------------------------------------------------------- game access (FNV 1.4.0.525)
 static void *Player() { return *(void **)0x11DEA3C; }
 static uint8_t *InterfaceMgr() { return *(uint8_t **)0x11D8A80; }	// cursorX +0x38, cursorY +0x40 (pixels)
@@ -6752,6 +6773,9 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 	bool b = a && g_events->SetNativeEventHandler("FORESKIN:MakeSlots", MakeSlotsEvent);
 	g_slotsGame = a && b;
 	Log("slots: event FORESKIN:MakeSlots register %d, handler %d", a ? 1 : 0, b ? 1 : 0);
+	bool c = g_events->RegisterEvent("FORESKIN:BarterDiscount", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool d = c && g_events->SetNativeEventHandler("FORESKIN:BarterDiscount", BarterDiscountEvent);
+	Log("bank: event FORESKIN:BarterDiscount register %d, handler %d", c ? 1 : 0, d ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- NVSE
