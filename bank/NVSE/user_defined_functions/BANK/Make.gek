@@ -82,7 +82,10 @@ Begin Function { iHSFBkMenu }
 	SetUIFloat "BarterMenu/BANK/_on" 1
 	SetUIFloat "BarterMenu/BANK/_md" fHSFBkMd
 	; mode 3 (bisect): the frame only, no grids
-	If fHSFBkMd != 3 && fHSFBkMd != 5
+	; the grids are in the static Frame.xml too (T and S with 80 slots each): Grid.gek (runtime inject) only without it
+	If Eval (GetUIFloat "BarterMenu/BANK/_st") == 1
+		Let fHSFBkMd := fHSFBkMd
+	ElseIf fHSFBkMd != 3 && fHSFBkMd != 5
 		Let rHSFFn := CompileScript "BANK\Grid.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn 1

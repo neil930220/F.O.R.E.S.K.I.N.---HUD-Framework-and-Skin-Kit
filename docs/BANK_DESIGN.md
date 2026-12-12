@@ -204,6 +204,13 @@ by tools/bank/gen_frame.py, added to BarterMenu by UIO: uio/public/BANK.txt `BAN
 Next (after the frame passes): the grids as a fixed pre-built cell pool in the same kind of include (2 x 80 cells
 + their picture / price / count texts), the scripts only fill traits.
 
+Result M2m (2026-12-12 18:02): static frame, mode 3, 26 opens + LEAVE, no crash (the runtime-injected frame crashed
+on the 1st-2nd open). M2n: the grids moved into Frame.xml as well - T and S each with 25 grid lines, 80 item slots
+C0..C79 (rect + B background + I picture + P price + N count; multi-cell items = one slot resized by its traits,
+Page.gek, as before), Hv, 6 filter buttons + labels, the filter bar, the page label. ~900 tiles, 236 KB of XML,
+parsed by the engine with the menu. Grid.gek / Build.gek / Box.gek / Txt.gek stay only as the fallback when the
+include is missing.
+
 ## Files
 ```
 bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"

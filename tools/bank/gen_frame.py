@@ -50,6 +50,49 @@ for n, x, y, s, z, j, c in TXT:
     out.append(f'\t<text name="{n}"><string>{s}</string><font>1</font><justify>{j}</justify><systemcolor>0</systemcolor>'
                f'<red>{r}</red><green>{g}</green><blue>{b}</blue><alpha>255</alpha><x>{x}</x><y>{y}</y>'
                f'<zoom>{z}</zoom><depth>30</depth></text>')
+# ---- M2 grids (same tiles Grid.gek injected): T = trader showcase (x 20, filters at 610), S = stash (x 1030,
+# filters at 980). 10 x 13 cells of 56 lines, 80 item slots C0..C79 (Page.gek places, sizes and fills them by
+# traits), the hover frame Hv, 6 filter buttons + labels, the filter bar, the page label.
+def box(n, x, y, w, h, c, a, d, extra=''):
+    r, g, b = c // 65536, (c // 256) % 256, c % 256
+    return (f'<image name="{n}"><filename>FORESKIN\\white.dds</filename><systemcolor>0</systemcolor><red>{r}</red>'
+            f'<green>{g}</green><blue>{b}</blue><alpha>{a}</alpha><x>{x}</x><y>{y}</y><width>{w}</width>'
+            f'<height>{h}</height><zoom>-1</zoom><depth>{d}</depth>{extra}</image>')
+def txt(n, x, y, s, z, j, c):
+    r, g, b = COL[c]
+    return (f'<text name="{n}"><string>{s}</string><font>1</font><justify>{j}</justify><systemcolor>0</systemcolor>'
+            f'<red>{r}</red><green>{g}</green><blue>{b}</blue><alpha>255</alpha><x>{x}</x><y>{y}</y>'
+            f'<zoom>{z}</zoom><depth>30</depth></text>')
+PAR = '<copy src="parent()" trait="%s"/>'
+SLOT = ('<rect name="C%d"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><_ix>4</_ix><_iy>4</_iy><_iw>48</_iw>'
+        '<_ih>48</_ih><visible>0</visible><depth>4</depth>'
+        '<image name="B"><filename>FORESKIN\\white.dds</filename><systemcolor>0</systemcolor><red>60</red><green>62</green>'
+        '<blue>61</blue><alpha>200</alpha><x>1</x><y>1</y><width>' + PAR % '_w' + '<add>-1</add></width><height>'
+        + PAR % '_h' + '<add>-1</add></height><zoom>-1</zoom><depth>1</depth></image>'
+        '<image name="I"><filename>FORESKIN\\white.dds</filename><alpha>255</alpha><x>' + PAR % '_ix' + '</x><y>'
+        + PAR % '_iy' + '</y><width>' + PAR % '_iw' + '</width><height>' + PAR % '_ih' + '</height><zoom>-1</zoom>'
+        '<depth>2</depth></image>'
+        '<text name="P"><string>.</string><font>1</font><justify>1</justify><systemcolor>0</systemcolor><red>235</red>'
+        '<green>215</green><blue>145</blue><alpha>255</alpha><x>4</x><y>1</y><zoom>55</zoom><depth>5</depth></text>'
+        '<text name="N"><string>.</string><font>1</font><justify>4</justify><systemcolor>0</systemcolor><red>215</red>'
+        '<green>218</green><blue>210</blue><alpha>255</alpha><x>' + PAR % '_w' + '<add>-4</add></x><y>' + PAR % '_h'
+        + '<add>-19</add></y><zoom>55</zoom><depth>5</depth></text></rect>')
+for L, gx, fx in (("T", 20, 610), ("S", 1030, 980)):
+    out.append(f'\t<rect name="{L}"><locus>1</locus><x>{gx}</x><y>96</y><depth>5</depth><_pg>0</_pg><_pgn>1</_pgn>'
+               f'<_ft>0</_ft><_hj>-1</_hj>')
+    for i in range(11):
+        out.append('\t\t' + box(f'V{i}', i * 56, 0, 1, 728, 2895150, 255, 3))
+    for i in range(14):
+        out.append('\t\t' + box(f'H{i}', 0, i * 56, 561, 1, 2895150, 255, 3))
+    for k in range(80):
+        out.append('\t\t' + SLOT % k)
+    out.append('\t\t' + box('Hv', 0, 0, 56, 56, 16777215, 45, 8, '<visible>0</visible>'))
+    out.append('\t</rect>')
+    for i, lab in enumerate(("ALL", "WPN", "AMMO", "GEAR", "AID", "MISC")):
+        out.append('\t' + box(f'{L}F{i}', fx, 96 + i * 60, 50, 56, 2632486, 255, 4))
+        out.append('\t' + txt(f'{L}F{i}t', fx + 25, 114 + i * 60, lab, 48, 2, 1))
+    out.append('\t' + box(f'{L}FOn', fx, 96, 4, 56, 15127180, 255, 5))
+    out.append('\t' + txt(f'{L}Pg', gx + 280, 830, "1 / 1", 70, 2, 3))
 out.append('</rect>')
 root = os.path.join(os.path.dirname(__file__), '..', '..', 'bank')
 with open(os.path.join(root, 'menus', 'prefabs', 'BANK', 'Frame.xml'), 'w', newline='\r\n') as f:
