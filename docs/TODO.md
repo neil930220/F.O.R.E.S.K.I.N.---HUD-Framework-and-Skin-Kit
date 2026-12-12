@@ -33,6 +33,16 @@ After the upload: merge release/1.4.0 into main (owner, terminal).
   addon is not loaded ("addon BONER" absent in the log), load time.
 - After the OK: release candidate (EFT zip + core zip with the new DLL / Loader / WScale, README / Nexus EFT text).
 
+## S.H.A.F.T. 2.0 - six figures in one addon + in the EFT skin (chat/shaft-figures from chat/eft-options b336645, 2026-12-12) - BUILT, NOT DEPLOYED, UNTESTED in game
+- Folder option ShaftFigure (SHAFT, Operator, VaultBoy, SHAFTClear, OperatorClear, VaultBoyClear), ShaftShow, ShaftColors,
+  ShaftOff, ShaftSize; pictures 1.5x shown size DXT5 (35 MB a copy). IfSet.gek: [Opt.]/[Ini:] in IfSetting.
+- Test in game: each of the 6 figures (stand / crouch / prone, armour + helmet colours, Off layers on the Clear ones,
+  Operator's tone), Options page lists the 6, Size 50/150/200 (stays on its bottom-left corner), Show Combat / Weapon,
+  Colours Hud, FORESKIN.log has no "[Ini:...] not found" / "not built - IfSetting" lines for layers that should be
+  there, load time of the skin.
+- Replaces chat/posture-small (97ac542, not merged, not deployed). Old shaft_* folders stay in the repo; package.py still
+  packs them - decide before the next release (S.H.A.F.T. 2.0 = one zip; Nexus page text to rewrite).
+
 ## First-load hitch: lazy flip-book frames + Gen a file at a time + faders start hidden (chat/lazy-flip, 2026-12-12) - TESTED in game 11:47 (8.7 -> 4.2 s, no second freeze), MERGED into chat/limb d0eda76; dev runs LazyFlipPerFrame=2
 - Icon.gek: frame 0 of each flip-book at load, the rest queued on HSFLz and built by FlipDrain.gek (Boot.gek, every
   frame, LazyFlipPerFrame default 3), then the flip-book warm-up again. Gen: zGen files written once each (GenTxt, GenReg).

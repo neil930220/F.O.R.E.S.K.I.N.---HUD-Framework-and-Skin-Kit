@@ -3143,3 +3143,30 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - d2 drum (blank / 1, ClkRoll12H1): make_tex.py --d2, only d2_* copied (d3 / d6 regenerate within 1/15 alpha of the
   shipped ones - PIL rounding).
 - skin.ini is CRLF: an edit script that splits on \n and writes bare \n leaves mixed endings (fixed in 413a7c3).
+
+# 2026-12-12 Image-load bench result (chat/img-bench fe5d629, run twice 22:33 / 22:44, test BSA active)
+- 30 tiles each, timed at the inject (a visible tile's picture is read inside InjectUIComponent):
+  (a) one 4 KB picture 30x ~0 a tile; (b) 30 different 4 KB loose ~1.9-2.4 ms; (c) 30 different 812x456 DXT3 370 KB
+  loose ~43 ms (~8.5 MB/s); (d) 30 different 4 KB from a BSA ~0.9 ms. The cost follows the file size; a loose file via
+  MO2 adds ~1.5 ms over a BSA; sprite sheets would only save the per-file part.
+- The first-load hitch (skin EFT ~4.3 s) is mostly script (Frame ~1 s, Gen compile 0.43 s, widget building); only
+  4 posture pictures load in it. Shrinking pictures mainly helps the flip-book drain after the load.
+
+# 2026-12-12 S.H.A.F.T. 2.0: six figures in one addon / in the EFT skin (chat/shaft-figures from chat/eft-options b336645)
+- Figures (folder = option value, no spaces): SHAFT (was Smooth, 24 fr), Operator (Operator Smooth Classic, 12 fr,
+  tone layer), VaultBoy (Vault Boy Smooth Classic, 12), SHAFTClear (Smooth Clear, 24), OperatorClear (Operator Smooth,
+  12), VaultBoyClear (Vault Boy Smooth, 12). Old 9-frame SHAFT / Operator / VaultBoy dropped (user 2026-12-12 22:54).
+- Folder option like B.O.N.E.R.: ShaftFigure | folder | config/FORESKIN/Addons/SHAFT/figure, figure.ini (EFT:
+  config/FORESKIN/Skins/EFT/shaft/figure). figure.ini [Figure] Size, Frames, Crouch, Down, Back, Line, Tone, Off;
+  the widgets read them with [Ini:...] (IniGet -> IniSub: Size, Frames, Frame, Texture). NOT in Color (Icon registers
+  the Color key for live colour and may read it again raw) and not in a Rect's Size (Rect.gek reads GetINIString) -
+  so the root Rect is a fixed 270x152 and the layers anchor BottomLeft (they grow up/right with Scale).
+- Layers a figure lacks are not built: IfSet.gek (2026-12-12) fills [Opt.] / [Ini:] in IfSetting first and compares a
+  key without a colon as it is: IfSetting=[Ini:...:Figure:Tone|0]=1. Enabled=0 would still build the widget (hidden,
+  the editor can switch it on), so it does not save the build.
+- Options: ShaftFigure (SHAFT), ShaftShow Always/Combat/Weapon (root ShowWhen with Opt.ShaftShow, FadeIn/Out),
+  ShaftColors Skin/Hud (Line/Armor/Helmet and their ...H twins by IfSetting), ShaftOff (faint pieces, Clear figures),
+  ShaftSize 50-200 (Scale=Opt.ShaftSize on each layer). Back layer alpha 140 for all (the Clear shadows were 150).
+- Pictures: tools/img_shrink/shaft_figures.py, 1.5x the shown size at 1440p, DXT5, Lanczos (ImageMagick):
+  396 pictures, 35 MB per copy (the six old addons: ~128 MB). Widget block: tools/img_shrink/shaft_block.py addon|eft.
+- EFT [Skin] Includes lists every old S.H.A.F.T. folder name too, so an old figure addon still installed is not drawn.
