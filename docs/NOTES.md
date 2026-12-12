@@ -3236,5 +3236,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   name, same plugin first. Called by sperm.run_items, local.py and batch.jobs. Owner's load order: 5 items
   (Confederate Hat, Fedora, Joshua's Combat Vest NPC, Tesla Power Armor FX, Ulysses' Mask NPC) - _work/borrowed_models.png.
   Fedora borrows another "Fedora"'s SuitHat_Go (different hat colour) - a same-name match is not always the same item.
+  -> borrow only from the same folder as the worn model (Fedora keeps its own Armor\\MysteriousStranger hat). Tesla
+  Power Armor FX (Armor\\TeslaPowerArmor\\FXTesla.NIF = only the glow) then falls out: shipped sizes.ini [Model]
+  ArmorTeslaPowerFX=armor\\enclavepowerarmor\\go.nif. Now: 3 borrowed (Confederate Hat, Joshua's vest NPC, Ulysses' Mask NPC) + 1 [Model].
 - sizes.ini [Model] EditorID=<mesh path> (a leading meshes\ is taken off): any item's picture from that model; wins
   over the borrow.

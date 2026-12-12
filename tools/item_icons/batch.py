@@ -41,7 +41,7 @@ BORROW = {}            # EditorID -> a ground model borrowed from an item of the
 
 def borrow_models(items):
     """armour with only a worn model (an NPC's own copy, like Ulysses' Mask with his head in it) takes the ground
-    model of an armour of the same name that has one - from the same plugin if there is one"""
+    model of an armour of the same name that has one, in the same folder - from the same plugin if there is one"""
     BORROW.clear()
     ground = {}
     for r in items:
@@ -51,7 +51,10 @@ def borrow_models(items):
         if r['type'] != 'ARMO' or not r.get('name') or not r.get('edid'): continue
         m = r['models']
         if m.get('MOD2') or m.get('MOD4') or not (m.get('MODL') or m.get('MOD3')): continue
-        g = ground.get(r['name'].strip().lower())
+        folder = lambda p: p.replace('/', '\\').lower().rsplit('\\', 1)[0]
+        worn = folder(m.get('MODL') or m.get('MOD3'))       # only from the same folder: another "Fedora" is
+        g = [x for x in ground.get(r['name'].strip().lower(), [])     # not always the same hat
+             if folder(x['models'].get('MOD2') or x['models'].get('MOD4')) == worn]
         if not g: continue
         g = sorted(g, key=lambda x: (x['plugin'] != r['plugin'], x['edid'].lower()))[0]
         BORROW[r['edid'].lower()] = g['models'].get('MOD2') or g['models'].get('MOD4')
