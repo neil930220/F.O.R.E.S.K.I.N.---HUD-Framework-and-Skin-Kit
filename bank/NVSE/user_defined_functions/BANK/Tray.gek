@@ -162,11 +162,13 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 		SetUIString "BarterMenu/BANK/DlWarn/string" (sHSFR)
 	Else
 		SetUIFloat "BarterMenu/BANK/DlT/visible" 0
-		If fHSFSum < 1
-			Let sHSFT := Sv_Construct "%.1f" fHSFSum
+		; whole caps as DEAL! pays them (Deal.gek: a buy rounds down, a sale rounds up, as the stock menu)
+		If fHSFSide == 1
+			Let fHSFSum := Floor fHSFSum
 		Else
-			Let sHSFT := Sv_Construct "%.0f" fHSFSum
+			Let fHSFSum := 0 - (Floor (0 - fHSFSum))
 		EndIf
+		Let sHSFT := Sv_Construct "%.0f" fHSFSum
 		If fHSFSide == 1
 			Let fHSFCaps := GetUIFloat "BarterMenu/BANK/_pc"
 			SetUIString "BarterMenu/BANK/DlSum/string" ("YOU PAY  " + sHSFT)

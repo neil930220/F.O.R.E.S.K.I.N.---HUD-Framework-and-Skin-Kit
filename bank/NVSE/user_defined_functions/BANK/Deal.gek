@@ -52,7 +52,13 @@ Begin Function {}
 		Let fHSFSum += fHSFT
 		Let iHSFI += 1
 	Loop
-	Let fHSFSum := Floor (fHSFSum + 0.5)
+	; whole caps like the stock menu (CompleteBarterTransaction 0x0072fd10: floor of the signed total - a buy rounds
+	; down, a sale rounds up)
+	If fHSFSide == 1
+		Let fHSFSum := Floor fHSFSum
+	Else
+		Let fHSFSum := 0 - (Floor (0 - fHSFSum))
+	EndIf
 	; the trader's caps: GetBarterGoldAlt keeps its value while the menu is open (in game 2026-12-12: 116 after a buy
 	; of 325, 427 when the menu opened again), so B.A.N.K. counts them itself in BANK/_tc from the open on
 	Let fHSFPc := PlayerRef.GetItemCount Caps001

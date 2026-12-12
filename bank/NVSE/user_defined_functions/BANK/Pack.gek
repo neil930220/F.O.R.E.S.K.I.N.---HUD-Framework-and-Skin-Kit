@@ -60,6 +60,11 @@ Float fHSFS
 Float fHSFN
 Int iHSFT
 
+Ref rHSFMb
+Ref rHSFOw
+Int iHSFSv
+Int iHSFSf
+
 Begin Function { iHSFSide }
 
 	; M2: the list of one side (1 trader: the merchant container, then the merchant's own unequipped things; 2 the
@@ -91,6 +96,17 @@ Begin Function { iHSFSide }
 	If Eval IsFormValid rHSFPicFn
 	Else
 		Let iHSFPicOk := 0
+	EndIf
+	; M4: what the merchant takes on the SELL side - the vendor's buy / sell type flags (JIP GetServiceFlag, the
+	; stock rule IsFilteredFromBarter 0x0072e6c0, which Stewie's Tweaks bBarterCheckActorBuySellFlags=1 switches on -
+	; on in the owner's setup, so on here), and never the merchant's own things (stolen from it,
+	; BarterMenu_RemoveStolenItems 0x0072eac0; faction ownership not checked yet)
+	Let iHSFSv := 0
+	If iHSFSide == 2
+		If Eval IsFormValid rHSFM
+			Let rHSFMb := rHSFM.GetBaseObject
+			Let iHSFSv := 1
+		EndIf
 	EndIf
 	Let aHSFB := Ar_Construct "array"
 	Let aHSFCn := Ar_Construct "array"
@@ -145,6 +161,50 @@ Begin Function { iHSFSide }
 				If iHSFOk == 1
 					Let fHSFV := rHSFR.GetCalculatedItemValue
 					If fHSFV < 0
+						Let iHSFOk := 0
+					EndIf
+				EndIf
+				If iHSFOk == 1 && iHSFSv == 1
+					Let rHSFOw := rHSFR.GetOwner
+					If Eval IsFormValid rHSFOw
+						If rHSFOw == rHSFM || rHSFOw == rHSFMb
+							Let iHSFOk := 0
+						EndIf
+					EndIf
+				EndIf
+				If iHSFOk == 1 && iHSFSv == 1
+					Let iHSFTy := GetType rHSFB
+					Let iHSFSf := 1
+					If iHSFTy == 40 || iHSFTy == 41
+						Let iHSFSf := GetServiceFlag rHSFMb 1
+					ElseIf iHSFTy == 24
+						Let iHSFSf := GetServiceFlag rHSFMb 2
+					ElseIf iHSFTy == 25
+						Let iHSFSf := GetServiceFlag rHSFMb 8
+					ElseIf iHSFTy == 31 || iHSFTy == 50 || iHSFTy == 103
+						Let iHSFSf := GetServiceFlag rHSFMb 1024
+					ElseIf iHSFTy == 46
+						Let iHSFSf := 0
+					ElseIf iHSFTy == 49
+						Let iHSFSf := 0
+						If fHSFV > 0
+							Let iHSFSf := GetServiceFlag rHSFMb 1024
+						EndIf
+					ElseIf iHSFTy == 47
+						; aid: the stock rule asks one flag per kind (food 16, chems 4, stimpaks 64, alcohol 32) - the
+						; kind is not read yet, so any of them will do
+						Let iHSFSf := 0
+						If Eval (GetServiceFlag rHSFMb 4) == 1
+							Let iHSFSf := 1
+						ElseIf Eval (GetServiceFlag rHSFMb 16) == 1
+							Let iHSFSf := 1
+						ElseIf Eval (GetServiceFlag rHSFMb 32) == 1
+							Let iHSFSf := 1
+						ElseIf Eval (GetServiceFlag rHSFMb 64) == 1
+							Let iHSFSf := 1
+						EndIf
+					EndIf
+					If iHSFSf != 1
 						Let iHSFOk := 0
 					EndIf
 				EndIf

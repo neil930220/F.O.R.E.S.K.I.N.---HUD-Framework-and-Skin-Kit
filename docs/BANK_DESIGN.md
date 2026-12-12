@@ -227,6 +227,15 @@ merchant not taking items it owns (stolen from it), the vendor's buy/sell type f
 bBarterCheckActorBuySellFlags on the SELL list, the EP17 buy-price perk, the stock menu's rounding of fractional
 totals, the barter sound.
 
+
+M4b (2026-12-12), from fnv_src bartermenu.cpp: whole caps = floor of the signed float total (CompleteBarterTransaction
+0x0072fd10): a buy rounds down, a sale rounds up (tray total and DEAL! alike). SELL list: the merchant's buy / sell
+type flags (IsFilteredFromBarter 0x0072e6c0 via JIP GetServiceFlag: weapons + ammo 1, armour 2, books 8, misc 1024,
+keys never, aid = any of 4 / 16 / 32 / 64 - the aid kind is not read yet) and no items the merchant owns (stolen from
+it; faction ownership not yet). GetBarterGoldAlt keeps its value while the menu is open: the trader's caps are
+counted in BANK/_tc. Stock deal sounds: ITMBottlecapsUp (buy) / ITMBottlecapsDown (sale) - not played yet (an editor
+ID in a UDF that does not resolve breaks its compile). EP17 buy-price perk: not applied, not yet compared.
+
 ## Files
 ```
 bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"
