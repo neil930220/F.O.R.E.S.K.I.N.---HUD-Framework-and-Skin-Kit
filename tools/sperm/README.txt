@@ -48,6 +48,10 @@ To change an item, make sizes_local.ini next to SPERM.bat (S.P.E.R.M. never writ
      [SizeByName]
      Teddy Bear=1x1              (every item with this name)
 app\sizes.ini has the defaults and explains the rest.
+Weapons face left; one that comes out the wrong way: [Flip] EditorID=1 in sizes_local.ini.
+
+Ammo calibres: cartridges_local.ini next to SPERM.bat (never written) - [Map] EditorID=calibre or none (keep the
+game model), [MapByName] name=calibre, [Calibre] your own sizes / colours. app\cartridges.ini explains it.
 
 Without --mo2 / --data it looks for MO2 in the SPERM folder and the folders above it, and in MO2's global
 instances; if that finds nothing, give the folder as shown above.
@@ -70,6 +74,7 @@ PROBLEMS
 CHANGES
 -------
 1.2  New item sizes (fitted to reference items, up to 7 x 4; your own in sizes_local.ini). Ammo: one cartridge of
-     its calibre, mod calibres too (from the name). Pictures drawn at an old size are drawn again.
+     its calibre, mod calibres too (from the name), your own in cartridges_local.ini. Weapons face left. Armour
+     at most 4 x 3. Pictures drawn at an old size are drawn again.
 1.1  F.O.R.E.S.K.I.N. weapon icons for every weapon of your load order; --what to pick one kind.
 1.0  S.A.C.K. item pictures.

@@ -210,6 +210,8 @@ def signature(src, key):
     """where the model comes from - a changed mod makes its picture again"""
     import loadorder, cartridge
     if key.startswith('cartridge:'): return 'cartridge|' + cartridge.VERSION
+    import ibatch
+    key = ibatch.model_key(key)
     k = loadorder._norm(key)
     if k in src.over: p = src.over[k].path
     elif k in src.loose: p = src.loose[k]
@@ -276,12 +278,13 @@ def run_items(spec, src, a, t0):
     import loadorder, ibatch, shortname        # (shortname: lost when 1.1's run_items met main's short names)
     its = [r for r in loadorder.items(src, log=lambda s: None).values() if r['type'] in ibatch.KINDS and r['name'] and r['edid']]
     import sizes as sizes_mod
+    ib_model = ibatch.model_key
     paths = sizes_mod.default_paths(HERE) + ([a.sizes] if a.sizes else [])
     ibatch.SIZES = sizes_mod.load(paths)
     jobs = {}
     for r in its:
         k = ibatch.picture_key(r)
-        if k and (k.startswith('cartridge:') or k in src): jobs.setdefault(ibatch.picture_id(k), (k, []))[1].append(r)
+        if k and (ib_model(k) is None or ib_model(k) in src): jobs.setdefault(ibatch.picture_id(k), (k, []))[1].append(r)
     print('  %d plugins, %d items with a model, %d different pictures (%d ammo as one cartridge) (%.0f s)' % (
         len(src.plugins), len(its), len(jobs), sum(len(rs) for k, rs in jobs.values() if k.startswith('cartridge:')), time.time() - t0))
     print('  item sizes from:', ', '.join(paths) or '(built in)')

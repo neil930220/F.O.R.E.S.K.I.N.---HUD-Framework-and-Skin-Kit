@@ -145,22 +145,32 @@ def _inch(t):
     L = round(d * (3.2 if 'magnum' in t or 'casull' in t else 2.2), 1)
     return 'g_%.2f_%g_pistol_%s' % (d, L, rim)
 
-def calibre(r):
-    """(calibre, variant) or None for an AMMO record {'edid', 'name'} - None: keep its own model (energy cells, missiles,
-    mini nukes, fuel, darts, nails, boxes of rounds, caseless, ...)"""
-    if r.get('type', 'AMMO') != 'AMMO': return None
-    e, n = _clean(r.get('edid')), _clean(r.get('name'))
-    if re.search(NOT_ROUND, e) or re.search(NOT_ROUND, n): return None
-    cal = None
+def _match(e, n):
+    """a calibre from an EditorID / a name (lower case, cleaned), or None"""
     for text in (n, e):
         m = re.search(METRIC, text)
-        if m: cal = _metric(float(m.group(1)), int(m.group(2)), bool(m.group(3))); break
-    if not cal:
-        for text in (e, n):
-            for pat, c in RULES:
-                if re.search(pat, text): cal = c; break
-            if cal: break
-    if not cal: cal = _inch(n) or _inch(e)
+        if m: return _metric(float(m.group(1)), int(m.group(2)), bool(m.group(3)))
+    for text in (e, n):
+        for pat, c in RULES:
+            if re.search(pat, text): return c
+    return _inch(n) or _inch(e)
+
+def calibre(r):
+    """(calibre, variant) or None for an AMMO record {'edid', 'name', 'casing': (EditorID, name) of the case it leaves}.
+    None: keep its own model (energy cells, missiles, mini nukes, fuel, darts, nails, boxes of rounds, caseless, ...).
+    Order: cartridges.ini [Map] / [MapByName]; not a single round -> None; the name / EditorID; the case it leaves
+    (Case308, Hull12Ga, ...)."""
+    if r.get('type', 'AMMO') != 'AMMO': return None
+    e, n = _clean(r.get('edid')), _clean(r.get('name'))
+    forced = USER['map'].get(e) or (USER['byname'].get(n) if n else None)
+    if forced:
+        if forced[0] == 'none': return None
+        if forced[0] in CAL or forced[0].startswith('g_'): return forced
+    if re.search(NOT_ROUND, e) or re.search(NOT_ROUND, n): return None
+    cal = _match(e, n)
+    if not cal and r.get('casing'):
+        ce, cn = (_clean(x) for x in r['casing'])
+        if not re.search(r'drained|cell|tank|fuel', ce + ' ' + cn): cal = _match(ce, cn)
     if not cal: return None
     var = ''
     vs = VARIANTS + (SHELL_VARIANTS if spec(cal)['kind'] == 'shell' else [])
@@ -181,10 +191,60 @@ def spec(cal):
                 nose='flat' if rim == 'rim' else 'round', jacket=LEAD if L > 4 * B else COPPER)
 
 def key(cal, var):
-    return 'cartridge:%s:%s:%s' % (cal, var or '-', POSE)
+    """the picture's key: changes when the calibre's numbers change (cartridges.ini), so S.P.E.R.M. draws it again"""
+    sig = zlib.crc32(repr(sorted((k, str(v)) for k, v in spec(cal).items())).encode()) & 0xFFFF
+    return 'cartridge:%s:%s:%s:%04x' % (cal, var or '-', POSE, sig)
 
 def pid(cal, var):
     return 'c%07x' % (zlib.crc32(key(cal, var).encode()) & 0xFFFFFFF)
+
+# ---------------------------------------------------------------- cartridges.ini: the player's own calibres and mapping
+USER = {'map': {}, 'byname': {}}
+COLOURS = {'brass': BRASS, 'copper': COPPER, 'lead': LEAD, 'steel': STEEL, 'nickel': NICKEL, 'alu': ALU, 'olive': OLIVE,
+           'yellow': YELLOW, 'red': TIP_RED, 'blue': TIP_BLUE, 'black': BLACK}
+NUM = ('L', 'D', 'S', 'M', 'B', 'OAL', 'R', 'head', 'case')
+BASE = {'pistol': '9mm', 'rifle': '308', 'shell': '12ga', 'grenade': '40mm'}
+
+def read_ini(path):
+    """[Calibre] id = key=value ...   [Map] EditorID = calibre[,variant] | none   [MapByName] Item Name = (same)"""
+    import os
+    if not path or not os.path.isfile(path): return
+    sec = ''
+    for line in open(path, encoding='cp1252', errors='replace'):
+        line = line.split(';', 1)[0].strip()
+        if line.startswith('[') and line.endswith(']'): sec = line[1:-1].lower(); continue
+        if '=' not in line: continue
+        k, v = [x.strip() for x in line.split('=', 1)]
+        if not k or not v: continue
+        if sec == 'calibre':
+            f = dict(x.split('=', 1) for x in v.split() if '=' in x)
+            kind = f.get('kind', CAL[k]['kind'] if k in CAL else 'pistol')
+            c = dict(CAL.get(k) or CAL[BASE.get(kind, '9mm')]); c['kind'] = kind
+            for fk, fv in f.items():
+                if fk in NUM:
+                    try: c[fk] = float(fv)
+                    except ValueError: pass
+                elif fk in ('jacket', 'body', 'band', 'cas'): c[fk] = COLOURS.get(fv.lower(), c.get(fk))
+                elif fk in ('rim', 'nose', 'hull'): c[fk] = fv.lower()
+            CAL[k.lower()] = c
+        elif sec in ('map', 'mapbyname'):
+            parts = [x.strip().lower() for x in v.split(',')]
+            USER['map' if sec == 'map' else 'byname'][_clean(k)] = (parts[0], parts[1] if len(parts) > 1 else '')
+
+def default_paths(here):
+    import os
+    out = []
+    for c in (os.path.join(here, 'cartridges.ini'),
+              os.path.join(here, '..', '..', 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'cartridges.ini')):
+        if os.path.isfile(c): out.append(os.path.abspath(c)); break
+    for c in (os.path.join(here, 'cartridges_local.ini'), os.path.join(here, '..', 'cartridges_local.ini')):
+        if os.path.isfile(c): out.append(os.path.abspath(c)); break
+    return out
+
+def _load_defaults():
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in default_paths(here): read_ini(p)
 
 # ---------------------------------------------------------------- the mesh: profiles turned around Z
 SEG = 40
@@ -365,6 +425,8 @@ def measure(cal, var, pose=None):
     P = np.vstack([s['v'] for s in shp])
     X, Y = P @ h, P @ u
     return shp, h, u, X.max() - X.min(), Y.max() - Y.min()
+
+_load_defaults()                       # the shipped cartridges.ini, then the player's cartridges_local.ini
 
 if __name__ == '__main__':
     import os, sys

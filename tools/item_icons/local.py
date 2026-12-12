@@ -85,7 +85,7 @@ if __name__ == '__main__':
             if time.time() - t0 > a.seconds: break
             key = jobs[p][0]
             try:
-                if not key.startswith('cartridge:') and key not in src: raise KeyError('not in the game files')
+                if ib.model_key(key) and ib.model_key(key) not in src: raise KeyError('not in the game files')
                 _, _, _, sx, sy = ib.measure_key(src.read, key)
                 sizes[p] = [float(sx), float(sy)]
             except Exception as ex:

@@ -3147,3 +3147,24 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - tools/item_icons/sizes_preview.py -> _work/sizes_grid.png (old vs new, 33 items in an 8x5 grid) and
   _work/sizes_diff.txt (132 weapons, 83 armour pieces change). Armour without a ground model (T-pose, ~85 x 113 units,
   e.g. 1st Recon armour) goes 5x4 -> 6x4.
+
+## S.P.E.R.M. 1.2 round 2 - weapons face left, cartridges.ini, casing hint, armour cap (chat/sperm-sizes, 2026-12-12)
+- Owner: "i want weapon to face left side". Every WEAP picture (S.A.C.K. item pictures only; the F.O.R.E.S.K.I.N.
+  weapon HUD icons are not touched) is turned 180 deg about Z when its front points right - no mirroring, so text /
+  scopes stay right-handed. Picture key 'wl:<mesh>' (left) or 'wr:<mesh>' ([Flip] EditorID=1 in sizes.ini /
+  sizes_local.ini); batch.model_key() strips the prefix.
+- Front of a weapon: the ProjectileNode's side along the long level axis when it is off-centre (> 10 % of the extent)
+  and negative; else + along that axis (game convention: guns +X, melee / thrown +Y). Vanilla+DLC 366 weapons, 187 with
+  an off-centre ProjectileNode: X+ 167, X- 1, Y- 16 (launchers: Fat Man, missile launcher, Tesla cannon, Red Glare),
+  Y+ 3. The first rule (side the origin is nearer to) was wrong for launchers, bullpups and throwing spears.
+  Checked by eye: 79 vanilla weapons (_work/weapons_left.png) + 48 random Nuclear Sunset load-order weapons - all face
+  left. NVDLC01WeapKnifeSpearCleanHeated (NS) draws as a bare white bar (its model, not the turn).
+- cartridges.ini (app, shipped) + cartridges_local.ini next to SPERM.bat (never written): [Map] EditorID=calibre|none,
+  [MapByName] name=calibre|none, [Calibre] id=field=value ... (new calibres start from the base of their kind).
+  The calibre spec is in the picture key (crc16), so an edit draws those pictures again.
+- Casing hint: AMMO DAT2 offset 12 = the casing MISC item; its name is tried when the ammo's own name gives nothing
+  (energy 'drained cell/tank' skipped). Owner's load order: 398 ammo, 285 with a casing, 0 extra cartridges - every
+  round with a bullet casing already matched by name. Kept as a fallback for mods with odd names.
+- [Max] TYPE=WxH in sizes.ini: ARMO=4x3 (T-pose armour was 6x4). Coordinator's suggestion - revertible.
+- Full scratch run on the owner's profile (not MO2): 772 measured again, 825 drawn, 45 s, 2155 pictures.
+- NOT done: shipped Items regenerated, zip, anything in game.

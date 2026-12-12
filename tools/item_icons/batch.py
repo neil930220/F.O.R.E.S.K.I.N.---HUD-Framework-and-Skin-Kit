@@ -37,13 +37,22 @@ def model_of(r):
     return (m.get('MOD2') or m.get('MODL')) if r['type'] == 'ARMO' else m.get('MODL')
 
 def picture_key(r):
-    """what the picture is made from: 'cartridge:<calibre>:<variant>:<pose>' for ammo of a known calibre, else the
+    """what the picture is made from: 'cartridge:<calibre>:<variant>:<pose>:<sig>' for ammo of a known calibre; a
+    weapon 'wl:' + its model (muzzle / blade to the left; 'wr:' when sizes.ini [Flip] turns it the other way); else the
     model's path ('meshes\\...', lower case) or None"""
     if r['type'] == 'AMMO':
         c = cartridge.calibre(r)
         if c: return cartridge.key(*c)
     m = model_of(r)
-    return ('meshes\\' + m).lower().replace('/', '\\') if m else None
+    if not m: return None
+    k = ('meshes\\' + m).lower().replace('/', '\\')
+    if r['type'] == 'WEAP': return ('wr:' if SIZES.flipped(r) else 'wl:') + k
+    return k
+
+def model_key(k):
+    """the model's path in a picture key ('wl:' / 'wr:' taken off), None for a cartridge"""
+    if k.startswith('cartridge:'): return None
+    return k[3:] if k[:3] in ('wl:', 'wr:') else k
 
 def picture_id(k):
     return '%08x' % zlib.crc32(k.encode())
@@ -51,8 +60,11 @@ def picture_id(k):
 def measure_key(read, k):
     """measure() of a picture key: read(model key) -> bytes"""
     if k.startswith('cartridge:'):
-        _, cal, var, pose = k.split(':')
+        _, cal, var, pose = k.split(':')[:4]
         return cartridge.measure(cal, '' if var == '-' else var, pose)
+    if k[:3] in ('wl:', 'wr:'):
+        n = Nif(read(k[3:]))
+        return measure_shapes(shapes_of(n), face='left' if k[:3] == 'wl:' else 'right', front=projectile_node(n))
     return measure(Nif(read(k)))
 
 def jobs(data):
@@ -76,10 +88,42 @@ def shapes_of(nif):
 def measure(nif):
     return measure_shapes(shapes_of(nif))
 
-def measure_shapes(shapes):
+def projectile_node(nif):
+    """where a gun's ProjectileNode is (model space), or None - the muzzle"""
+    import numpy as np, nif as nifmod
+    found = []
+    def rec(i, M, depth):
+        if depth > 40 or nif.types[i] not in nifmod.NODES: return
+        name, flags, m, extra = nif.avobj(i); Wm = M @ m
+        if name.lower().startswith('projectilenode'): found.append(Wm[:3, 3].copy())
+        for c in extra:
+            if c >= 0 and not found: rec(c, Wm, depth + 1)
+    try: rec(0, np.eye(4), 0)
+    except Exception: return None
+    return found[0] if found else None
+
+def muzzle(P3, front=None):
+    """the weapon's front (muzzle, blade, hammer head) as a unit vector along its longest level axis: the side its
+    ProjectileNode is on (guns, launchers - 167 of the 168 game guns with one along X have it at +X, the launchers
+    lying along Y at -Y); without one, + along that axis - the game's own convention (melee and thrown weapons lie
+    along +Y, blade / head first; the hand-at-the-origin guess got the throwing spears wrong)"""
+    import numpy as np
+    ext = P3.max(0) - P3.min(0)
+    big = 0 if ext[0] >= ext[1] else 1
+    v = np.zeros(3); v[big] = 1
+    if front is not None and abs(front[big]) > 0.1 * ext[big] and front[big] < 0: v[big] = -1
+    return v
+
+def measure_shapes(shapes, face=None, front=None):
+    """face 'left' / 'right': a weapon, its front turned to that side of the picture (the camera goes round the
+    weapon - its other side shows, nothing is mirrored)"""
     import numpy as np
     P3 = np.vstack([s['v'] for s in shapes])
     h, u = sample.view(P3, 'item')
+    if face:
+        right = muzzle(P3, front) @ h > 0
+        if right == (face == 'left'):                  # turn the camera half round the vertical axis
+            Rz = np.diag([-1.0, -1.0, 1.0]); h, u = Rz @ h, Rz @ u
     X, Y = P3 @ h, P3 @ u
     return shapes, h, u, X.max() - X.min(), Y.max() - Y.min()
 
@@ -311,7 +355,7 @@ if __name__ == '__main__':
         read = lambda k: files[k].read(k)
         for pid, (key, rs) in sorted(J.items()):
             try:
-                if not key.startswith('cartridge:') and key not in files: raise KeyError('not in the BSAs')
+                if model_key(key) and model_key(key) not in files: raise KeyError('not in the BSAs')
                 meas[pid] = measure_key(read, key)[3:]
             except Exception as ex:
                 bad.append((key, repr(ex)[:100]))
@@ -353,7 +397,7 @@ if __name__ == '__main__':
                 # --alpha: made again when its model has alpha-tested shapes and it is older than _work/alpha_since
                 if not a.alpha or os.path.getmtime(path) > alpha_since: done += 1; continue
                 key = J[pid][0]
-                if key.startswith('cartridge:') or not uses_alpha(Nif(files[key].read(key))): done += 1; continue
+                if not model_key(key) or not uses_alpha(Nif(files[model_key(key)].read(model_key(key)))): done += 1; continue
             if time.time() - t0 > a.seconds: break
             key = J[pid][0]
             shapes, h, u, sx, sy = measure_key(lambda k: files[k].read(k), key)

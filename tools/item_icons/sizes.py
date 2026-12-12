@@ -12,6 +12,8 @@ VERSION = 'c2'                 # the cell rules: bump when they change (S.P.E.R.
 class Sizes:
     def __init__(self):
         self.anchor, self.size, self.byname = {}, {}, {}
+        self.flip = {}                          # [Flip] EditorID=1: the weapon's picture faces the other way
+        self.max = {}                           # [Max] ARMO=4x3: the most cells for a kind of item
         self.a, self.p = 0.1214, 0.875          # [Curve] fallback; fit() replaces them
         self.fitted = None
 
@@ -29,12 +31,16 @@ class Sizes:
                     if k.lower() == 'p': self.p = float(v)
                 except ValueError: pass
                 continue
+            if sec == 'flip':
+                self.flip[k.lower()] = v.strip() not in ('0', '')
+                continue
             m = re.match(r'^(\d+)\s*[xX]\s*(\d+)$', v)
             if not m or not k: continue
             wh = (int(m.group(1)), int(m.group(2)))
             if sec == 'anchor': self.anchor[k.lower()] = wh
             elif sec == 'size': self.size[k.lower()] = wh
             elif sec == 'sizebyname': self.byname[k.lower()] = wh
+            elif sec == 'max': self.max[k.upper()] = wh
         return self
 
     def fit(self, measured):
@@ -70,15 +76,19 @@ class Sizes:
         if e in self.size: return self.size[e]
         n = (r.get('name') or '').lower()
         if n and n in self.byname: return self.byname[n]
-        cw, ch = self.curve(sx, MAX_W), self.curve(sy, MAX_H)
+        mw, mh = self.max.get((r.get('type') or '').upper(), (MAX_W, MAX_H))
+        cw, ch = self.curve(sx, min(mw, MAX_W)), self.curve(sy, min(mh, MAX_H))
         if r.get('type') == 'ARMO' and r.get('biped', 0) & 0x4:      # upper body: at least 2 x 2
-            cw, ch = max(cw, 2), max(ch, 2)
+            cw, ch = max(cw, min(2, mw)), max(ch, min(2, mh))
         return cw, ch
+
+    def flipped(self, r):
+        return self.flip.get((r.get('edid') or '').lower(), False)
 
     def signature(self):
         """changes when the rules or the fitted curve change"""
-        return '%s|%.5f|%.5f|%s|%s|%s' % (VERSION, self.a, self.p, sorted(self.anchor.items()), sorted(self.size.items()),
-                                          sorted(self.byname.items()))
+        return '%s|%.5f|%.5f|%s|%s|%s|%s' % (VERSION, self.a, self.p, sorted(self.anchor.items()), sorted(self.size.items()),
+                                             sorted(self.byname.items()), sorted(self.max.items()))
 
 def default_paths(here):
     """the shipped sizes.ini (repo or S.P.E.R.M. app folder), then the player's sizes_local.ini"""

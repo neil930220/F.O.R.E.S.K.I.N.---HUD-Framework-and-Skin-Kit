@@ -3,6 +3,7 @@ the game's own models (FNV + DLC):
   _work/sizes_grid.png   ~30 items laid out as S.A.C.K. does (biggest first, first free place) in an 8 x 5 grid:
                          the old sizes and pictures (ammo: its box) on the left, the new ones (ammo: a cartridge) right
   _work/sizes_diff.txt   every weapon and armour piece whose size changes, and a count for every kind of item
+  _work/weapons_left.png every n-th weapon of the game (~60) as S.A.C.K. now draws it: front to the left
   python3 tools/item_icons/sizes_preview.py [--cols 8 --rows 5]"""
 import os, sys, json, math, argparse, collections, importlib.util
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -131,6 +132,8 @@ if __name__ == '__main__':
         m = ib.model_of(r); k = ('meshes\\' + m).lower().replace('/', '\\')
         if not meas.get(k): print('no model', e); continue
         sx, sy = meas[k]
+        if r['type'] == 'WEAP': k = ib.picture_key(r)          # old pictures: the same view as before, front right
+        if r['type'] == 'WEAP': k = 'wr:' + k[3:] if k.startswith('wl:') else 'wl:' + k[3:]
         o = old_cells(sx, sy, r); n = ib.cells(sx, sy, r)
         shp, h, u, mx, my = ib.measure_key(read, k)
         olds.append((ib.picture(shp, h, u, mx, my, o[0], o[1], textures), '%dx%d' % o, o[0], o[1]))
@@ -148,3 +151,27 @@ if __name__ == '__main__':
     ImageDraw.Draw(sheet).text((4, sheet.height - 18), head, fill=(200, 200, 200))
     out = os.path.join(work, 'sizes_grid.png')
     sheet.save(out); print('grid:', out)
+    # ---- weapons facing left: every n-th weapon with a name and a model, each in its new cells
+    ws = sorted({ib.model_of(r).lower(): r for r in named if r['type'] == 'WEAP' and ib.model_of(r)
+                 and meas.get(('meshes\\' + ib.model_of(r)).lower().replace('/', '\\'))}.values(), key=lambda r: r['edid'].lower())
+    ws = ws[::max(1, len(ws) // 60)]
+    cell, pad, colw = 40, 8, 7 * 40 + 8
+    tiles = []
+    for r in ws:
+        k = ib.picture_key(r)
+        shp, h, u, mx, my = ib.measure_key(read, k)
+        w, hh = ib.cells(mx, my, r)
+        tiles.append((ib.picture(shp, h, u, mx, my, w, hh, textures).resize((w * cell, hh * cell), Image.LANCZOS), r))
+    cols = 4
+    rowsh = []
+    for i in range(0, len(tiles), cols): rowsh.append(max(t[0].height for t in tiles[i:i + cols]) + 16)
+    sheet = Image.new('RGB', (cols * (colw + pad) + pad, sum(rowsh) + pad), (24, 26, 28)); d = ImageDraw.Draw(sheet)
+    y = pad
+    for i in range(0, len(tiles), cols):
+        for j, (im, r) in enumerate(tiles[i:i + cols]):
+            x = pad + j * (colw + pad)
+            d.rectangle([x, y, x + im.width - 1, y + im.height - 1], fill=(52, 55, 58))
+            sheet.paste(im, (x, y), im)
+            d.text((x, y + im.height + 1), r['edid'][:34], fill=(200, 200, 200))
+        y += rowsh[i // cols]
+    out = os.path.join(work, 'weapons_left.png'); sheet.save(out); print('weapons:', out, len(tiles))
