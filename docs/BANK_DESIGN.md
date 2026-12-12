@@ -264,6 +264,11 @@ caps / nameless left out, equipped items unequipped before a sale, EP17 buy perk
   (Boot.gek reads it into `*BkDbg` at every load). Always logged: the boot build line, the merchant / DLL discount,
   the deals, errors. The crash rules stay: static tiles only, LEAVE-only close, nothing touched after LEAVE.
 
+### M5c: icons of engine-made items (2026-12-12)
+- Bobby Pins (Lockpick 0000000A) and caps have no EditorID in game, so "Icon:"+EditorID missed and the Pip-Boy
+  picture showed. Pack.gek now also tries "Icon:Fid"+form id (`Sv_Construct "%i"`, 8 hex digits), items_local then
+  items - the same keys S.A.C.K. 1.2's index and Fill.gek use.
+
 ### M5 (left)
 - art: EFT look (panels, fonts, the DEAL! button states, ghost / dim), deal sounds, a pickup sound on drop
 - restock label (section 7) or leave it out
