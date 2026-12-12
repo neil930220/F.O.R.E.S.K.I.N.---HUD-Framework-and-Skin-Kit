@@ -34,15 +34,21 @@ Begin Function { iHSFBkMenu }
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: this barter_menu.xml has no BM_ButtonB - the stock trade menu this time"
 		Return
 	EndIf
+	Let fHSFBkMd := PlayerRef.AuxVarGetFlt "BANKMode"
+	If fHSFBkMd < 1 || fHSFBkMd > 5
+		Let fHSFBkMd := 4
+	EndIf
 	Let aHSFBkL := Ar_List "BM_MainRect", "BM_Background", "BM_Items_FocusRect", "BM_Container_FocusRect", "BM_ItemsRect", "BM_ContainerRect", "BM_CapsFlow", "BM_ItemIcon", "BM_ItemData", "BM_BottomBracket"
 	Ar_Append aHSFBkL "BM_list_template_container"
 	Ar_Append aHSFBkL "BM_ButtonRect/BM_ButtonX"
-	ForEach aHSFBkE <- aHSFBkL
-		Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
-		If Eval (IsComponentLoaded (sHSFBkT)) == 1
-			SetUIFloat (sHSFBkT + "/visible") 0
-		EndIf
-	Loop
+	If fHSFBkMd != 5
+		ForEach aHSFBkE <- aHSFBkL
+			Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
+			If Eval (IsComponentLoaded (sHSFBkT)) == 1
+				SetUIFloat (sHSFBkT + "/visible") 0
+			EndIf
+		Loop
+	EndIf
 	; ---- place: 1640 x 880 units, centred on the screen (960 units = screen height), less the menu tile's own x / y
 	Let fHSFBkW := GetNumericIniSetting "iSize W:Display"
 	Let fHSFBkH := GetNumericIniSetting "iSize H:Display"
@@ -60,13 +66,9 @@ Begin Function { iHSFBkMenu }
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn fHSFBkX fHSFBkY
 	EndIf
-	Let fHSFBkMd := PlayerRef.AuxVarGetFlt "BANKMode"
-	If fHSFBkMd < 1 || fHSFBkMd > 4
-		Let fHSFBkMd := 4
-	EndIf
 	SetUIFloat "BarterMenu/BANK/_md" fHSFBkMd
 	; mode 3 (bisect): the frame only, no grids
-	If fHSFBkMd != 3
+	If fHSFBkMd != 3 && fHSFBkMd != 5
 		Let rHSFFn := CompileScript "BANK\Grid.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn 1
@@ -101,7 +103,7 @@ Begin Function { iHSFBkMenu }
 		Let fHSFBkD := 0
 	EndIf
 	; ---- both lists (M2: read only)
-	If fHSFBkMd != 3
+	If fHSFBkMd != 3 && fHSFBkMd != 5
 		Let rHSFFn := CompileScript "BANK\Pack.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn 1

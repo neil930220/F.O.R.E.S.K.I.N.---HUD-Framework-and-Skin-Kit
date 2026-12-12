@@ -145,7 +145,8 @@ Begin Function {}
 		Let iHSFWh := 9
 	EndIf
 	; ---- the grids (M2): filter clicks, pages, item hover
-	If Eval (GetUIFloat "BarterMenu/BANK/_md") == 3
+	Let fHSFH := GetUIFloat "BarterMenu/BANK/_md"
+	If fHSFH == 3 || fHSFH == 5
 		; bisect mode 3: no grids built
 	ElseIf fHSFZ == 4 || fHSFZ == 6
 		Let rHSFIn := CompileScript "BANK\GridIn.gek"

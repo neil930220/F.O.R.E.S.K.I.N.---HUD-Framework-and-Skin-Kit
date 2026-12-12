@@ -19,10 +19,10 @@ Begin Function { iHSFBkMenu }
 	; game. 1 = B.A.N.K. off (stock menu, nothing hidden, nothing injected), 2 = hide the stock parts only, 3 = hide +
 	; the frame without the grids (few tiles), 4 or never set = everything.
 	Let fHSFBkMd := PlayerRef.AuxVarGetFlt "BANKMode"
-	If fHSFBkMd < 1 || fHSFBkMd > 4
+	If fHSFBkMd < 1 || fHSFBkMd > 5
 		Let fHSFBkMd := 4
 	EndIf
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: mode %g (1 off, 2 hide only, 3 frame without grids, 4 full)" fHSFBkMd
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: mode %g (1 off, 2 hide only + auto leave, 3 frame without grids, 4 full, 5 frame over the stock menu + auto leave)" fHSFBkMd
 	If fHSFBkMd == 1
 		Return
 	EndIf
@@ -37,12 +37,22 @@ Begin Function { iHSFBkMenu }
 	Let aHSFBkL := Ar_List "BM_MainRect", "BM_Background", "BM_Items_FocusRect", "BM_Container_FocusRect", "BM_ItemsRect", "BM_ContainerRect", "BM_CapsFlow", "BM_ItemIcon", "BM_ItemData", "BM_BottomBracket"
 	Ar_Append aHSFBkL "BM_list_template_container"
 	Ar_Append aHSFBkL "BM_ButtonRect/BM_ButtonX"
-	ForEach aHSFBkE <- aHSFBkL
-		Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
-		If Eval (IsComponentLoaded (sHSFBkT)) == 1
-			SetUIFloat (sHSFBkT + "/visible") 0
+	If fHSFBkMd != 5
+		ForEach aHSFBkE <- aHSFBkL
+			Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
+			If Eval (IsComponentLoaded (sHSFBkT)) == 1
+				SetUIFloat (sHSFBkT + "/visible") 0
+			EndIf
+		Loop
+	EndIf
+	; bisect modes 2 and 5 leave by themselves after ~1.5 s (AutoLeave.gek), so a test needs no input
+	If fHSFBkMd == 2 || fHSFBkMd == 5
+		PlayerRef.AuxVarSetFlt "*BkAL" 90
+		Let rHSFFn := CompileScript "BANK\AutoLeave.gek"
+		If Eval IsFormValid rHSFFn
+			SetGameMainLoopCallback rHSFFn 1 1 2
 		EndIf
-	Loop
+	EndIf
 	If fHSFBkMd == 2
 		Return
 	EndIf

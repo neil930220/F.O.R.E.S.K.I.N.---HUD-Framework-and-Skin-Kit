@@ -1,0 +1,36 @@
+Begin Function {}
+
+	; Bisect modes 2 / 5 (crash hunt 2026-12-12): ~90 frames after the trade menu opened, press the stock Leave button
+	; once (ClickMenuButton BM_ButtonB - the close path proven not to crash), so the owner can open Trade again and
+	; again with no input. Waits while another menu is on top; stops if the trade menu is gone. With B.A.N.K. built
+	; (mode 5) its _quit is set first, so the tick never presses Leave a second time.
+	Float fHSFN
+	Float fHSFMs
+	Ref rHSFSelf
+
+	Let rHSFSelf := CompileScript "BANK\AutoLeave.gek"
+	If Eval (IsComponentLoaded "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB") != 1
+		SetGameMainLoopCallback rHSFSelf 0
+		Return
+	EndIf
+	If Eval (GetActiveMenuMode) != 1053
+		Return
+	EndIf
+	Let fHSFN := PlayerRef.AuxVarGetFlt "*BkAL"
+	Let fHSFN -= 1
+	PlayerRef.AuxVarSetFlt "*BkAL" fHSFN
+	If fHSFN > 0
+		Return
+	EndIf
+	SetGameMainLoopCallback rHSFSelf 0
+	If Eval (IsComponentLoaded "BarterMenu/BANK") == 1
+		If Eval (GetUIFloat "BarterMenu/BANK/_quit") >= 1
+			Return
+		EndIf
+		SetUIFloat "BarterMenu/BANK/_quit" 2
+	EndIf
+	Let fHSFMs := GetTimePlayed 0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: auto leave at %.0f ms (bisect mode) - pressing the stock Leave button" fHSFMs
+	ClickMenuButton "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB"
+
+End
