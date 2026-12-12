@@ -38,6 +38,8 @@ to make and share (see the Permissions in FORESKIN_README.txt).
               (1.5.0) Messages: the skin draws the game's corner messages (Saving..., items added, places,
               karma ...) as notification cards - section 18. The game's own tile is then hidden while FORESKIN
               has taken the messages over (Notify.ini Takeover).
+              (1.5.0) Quest: the skin shows the quest messages (cards for a new quest, objectives, quest done /
+              failed; tracker and banner) and the game's quest popups (top left) are hidden (Notify.ini QuestTakeover).
 
   Includes=   addons (section 15) whose widgets this skin already has built in, by folder name, comma separated
               without spaces (Includes=SHAFT): FORESKIN does not load them on top of this skin.

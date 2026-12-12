@@ -112,6 +112,15 @@ Begin Function {}
 		Let fHSFV := 0
 	EndIf
 	PlayerRef.AuxVarSetFlt "*NtfQCards" fHSFV
+	; QuestTakeover (On): FORESKIN shows the quest messages in a skin with HideStock=Quest and hides the game's popups
+	Let sHSFV := GetINIString "Quest:QuestTakeover" "FORESKIN/Notify"
+	Let fHSFV := 1
+	If Eval sHSFV == "Off"
+		Let fHSFV := 0
+	ElseIf Eval sHSFV == "0"
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*NtfQTake" fHSFV
 	Let sHSFV := GetINIString "Quest:Banner" "FORESKIN/Notify"
 	Let fHSFV := 1
 	If Eval sHSFV == "0"
@@ -123,9 +132,9 @@ Begin Function {}
 		Let fHSFV := 2.5
 	EndIf
 	PlayerRef.AuxVarSetFlt "*NtfBnrSec" fHSFV
-	Let aHSFE := Ar_List "ObjectiveDoneText", "ObjectiveNewText", "CompletedTitle", "FailedTitle", "QuestDoneText", "QuestFailedText", "TrackingText"
+	Let aHSFE := Ar_List "ObjectiveDoneText", "ObjectiveNewText", "CompletedTitle", "FailedTitle", "QuestDoneText", "QuestFailedText", "TrackingText", "QuestNewText"
 	Let iHSFI := 0
-	While iHSFI < 7
+	While iHSFI < 8
 		Let sHSFK := aHSFE[iHSFI]
 		Let sHSFV := GetINIString ("Quest:" + sHSFK) "FORESKIN/Notify"
 		If Eval (Sv_Length sHSFV) < 1
@@ -141,8 +150,10 @@ Begin Function {}
 				Let sHSFV := "Quest completed"
 			ElseIf iHSFI == 5
 				Let sHSFV := "Quest failed"
-			Else
+			ElseIf iHSFI == 6
 				Let sHSFV := "Active quest"
+			Else
+				Let sHSFV := "New task"
 			EndIf
 		EndIf
 		PlayerRef.AuxVarSetStr ("*NtfTxt" + sHSFK) (sHSFV)
@@ -241,6 +252,7 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 999
 	SetUIFloat "HUDMainMenu/_HSF+QstAge" 999
 	PlayerRef.AuxVarSetFlt "*NtfQInit" 0
+	PlayerRef.AuxVarSetFlt "*NtfQAllInit" 0
 	PlayerRef.AuxVarSetFlt "*NtfDmt" 0
 	PlayerRef.AuxVarSetFlt "*NtfSample" 0
 	PlayerRef.AuxVarSetFlt "*NtfFrame" 0

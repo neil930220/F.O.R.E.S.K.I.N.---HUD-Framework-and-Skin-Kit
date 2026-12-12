@@ -3022,6 +3022,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   To centre a line on height C: Y = C - 0.3 * Size + 1. Lowercase x-height middle = Y + 6 at Size 18 (strike-through).
   Held for Size 15 / 18 / 22 (Bender) and 27 (Bold) within 1 px. Used for the tracker, cards and banner (tools/notify/skin_blocks.py).
 
+# 2026-12-12 chat/notify: the game's quest popups taken over, new-task cards
+- HideStock=Quest (skin) + Notify.ini [Quest] QuestTakeover=On -> SysNtfQst 1 (DxNotify every frame): StkQstAlpha 0 hides
+  QuestReminder (QuestStages / QuestAdded, texts and boxes through _sa), quest cards / banner shown whether or not
+  Smooth Notifications owns the corner messages (it does not touch the quest popups). Not tested yet.
+- New quests: NotifyQNew.gek (from NotifyQuest, every 30 frames) - JIP GetQuests as ",id," list (*NtfQAll), baseline after
+  a load, a named quest not in the last list = "New task" card (QuestNewText); the "Active quest" card is skipped for it.
+  GetQuests' exact list (current only? with done ones?) is unchecked: if it does not compile, NotifyQuest goes on without.
+- Objective changes of quests that are not the active one: no card (it would mean GetQuestObjectives for every quest).
+- JIP also has SuppressQuestMessages (not used: alpha 0 is the tested way, as for Messages).
 # 2026-12-12 chat/lazy-flip: first-load hitch - lazy flip-book frames, Gen writes a file at a time (NOT RUN)
 - Read-only look first (FORESKIN.prev.log, session before 11:05, EFT 147 + BONER/CONDOM/SACK 168 widgets): "skin EFT
   loaded ... 8680 ms", skin widgets 5707, addons 2247, Gen 626; Icon 6214 ms / 153; InjectUIComponent 5164 of 6806 ms

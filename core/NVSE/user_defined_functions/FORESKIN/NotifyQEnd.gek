@@ -60,9 +60,7 @@ Begin Function { rHSFQ, iHSFKind }
 
 	; ---- card (category quest = 8)
 	If Eval (PlayerRef.AuxVarGetFlt "*NtfQCards") == 1
-		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysNtfOn"
-		Let fHSFSec := GetUIFloat "HUDMainMenu/_HSF+SysNtfSkin"
-		If fHSFV == 1 && fHSFSec == 1
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfQst") == 1
 			If iHSFKind == 2
 				Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtQuestFailedText"
 			Else

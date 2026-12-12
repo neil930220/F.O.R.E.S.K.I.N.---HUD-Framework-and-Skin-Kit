@@ -1,0 +1,70 @@
+Ref rHSFQ
+Ref rHSFFn
+Array_Var aHSFQ
+String_Var sHSFAll
+String_Var sHSFOld
+String_Var sHSFId
+String_Var sHSFV
+String_Var sHSFT
+String_Var sHSFIc
+Int iHSFI
+Int iHSFN
+Int iHSFNew
+Int iHSFInit
+Float fHSFSec
+
+; (1.5.0) NotifyQNew - new quests in the quest log (NotifyQuest.gek calls it at every look, every 30 frames): JIP
+; GetQuests lists the player's quests, kept as ",id,id," (AuxVar *NtfQAll). The first look after a load is the
+; baseline (no cards). A quest with a name that was not there at the last look becomes a "New task" card (Notify.ini
+; QuestNewText), at most 2 a look, while FORESKIN has the quest messages (SysNtfQst). The form ids of this look's new
+; quests go to AuxVar *NtfQNew (",id," or empty), so NotifyQuest does not also show an "Active quest" card for one.
+Begin Function {}
+
+	Let sHSFAll := ","
+	Let aHSFQ := GetQuests
+	Let iHSFN := Ar_Size aHSFQ
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFQ := aHSFQ[iHSFI]
+		Let sHSFAll += (GetFormIDString rHSFQ) + ","
+		Let iHSFI += 1
+	Loop
+	Let sHSFOld := PlayerRef.AuxVarGetStr "*NtfQAll"
+	Let iHSFInit := PlayerRef.AuxVarGetFlt "*NtfQAllInit"
+	Let sHSFT := ","
+	If Eval sHSFAll == sHSFOld
+		PlayerRef.AuxVarSetStr "*NtfQNew" (sHSFT)
+		Sv_Destruct sHSFAll, sHSFOld, sHSFT
+		Return
+	EndIf
+	PlayerRef.AuxVarSetStr "*NtfQAll" (sHSFAll)
+	PlayerRef.AuxVarSetFlt "*NtfQAllInit" 1
+	Let iHSFNew := 0
+	If iHSFInit == 1 && iHSFN > 0
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfQst") == 1
+			Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
+			Let sHSFIc := PlayerRef.AuxVarGetStr "*NtfIcon8"
+			Let fHSFSec := PlayerRef.AuxVarGetFlt "*NtfSec"
+			Let iHSFI := 0
+			While iHSFI < iHSFN && iHSFNew < 2
+				Let rHSFQ := aHSFQ[iHSFI]
+				Let sHSFId := (GetFormIDString rHSFQ)
+				Let sHSFV := "," + sHSFId + ","
+				If Eval (Sv_Find (sHSFV) sHSFOld) < 0
+					Let sHSFV := GetName rHSFQ
+					If Eval (Sv_Length sHSFV) > 0
+						Let sHSFT += sHSFId + ","
+						Let sHSFId := "qadd" + sHSFId
+						Let sHSFAll := PlayerRef.AuxVarGetStr "*NtfTxtQuestNewText"
+						Call rHSFFn sHSFV sHSFAll sHSFIc 8 1 sHSFId fHSFSec 0
+						Let iHSFNew += 1
+					EndIf
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetStr "*NtfQNew" (sHSFT)
+	Sv_Destruct sHSFAll, sHSFOld, sHSFId, sHSFV, sHSFT, sHSFIc
+
+End

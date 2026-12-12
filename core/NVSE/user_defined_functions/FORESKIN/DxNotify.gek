@@ -61,6 +61,23 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; ---- FORESKIN has the quest messages (skin HideStock=Quest, Notify.ini QuestTakeover, Smooth Notifications or not):
+	; SysNtfQst 1, the game's quest popups (QuestReminder: Quest added / objectives) stay invisible (StkQstAlpha 0)
+	Let fHSFA := 0
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfQSkin") == 1
+		Let fHSFA := PlayerRef.AuxVarGetFlt "*NtfQTake"
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysNtfQst"
+	If fHSFV != fHSFA
+		SetUIFloat "HUDMainMenu/_HSF+SysNtfQst" fHSFA
+	EndIf
+	If fHSFA == 1
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+StkQstAlpha"
+		If fHSFV != 0
+			SetUIFloat "HUDMainMenu/_HSF+StkQstAlpha" 0
+		EndIf
+	EndIf
+
 	; ---- editor samples (show-all): cards again whenever none is left, a tracker when no quest is active, the banner
 	If fHSFPv == 1
 		If iHSFSmp == 0

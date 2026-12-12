@@ -453,11 +453,15 @@ Begin Function {}
 	Let sHSFType := GetINIString "Skin:HideStock" (sHSFFile)
 	Let iHSFLen := Sv_Length sHSFType
 	; (1.5.0) HideStock=Messages: the skin draws the game's corner messages itself (Ntf channels, DxNotify.gek hides the
-	; game's own while FORESKIN has taken them over - Notify.ini Takeover)
+	; game's own while FORESKIN has taken them over - Notify.ini Takeover); HideStock=Quest: the quest messages (QuestTakeover)
 	SetUIFloat "HUDMainMenu/_HSF+SysNtfSkin" 0
+	SetUIFloat "HUDMainMenu/_HSF+SysNtfQSkin" 0
 	If iHSFLen > 0
 		If Eval (Sv_Find "Messages" sHSFType) > -1
 			SetUIFloat "HUDMainMenu/_HSF+SysNtfSkin" 1
+		EndIf
+		If Eval (Sv_Find "Quest" sHSFType) > -1
+			SetUIFloat "HUDMainMenu/_HSF+SysNtfQSkin" 1
 		EndIf
 		If Eval (Sv_Find "EnemyHealth" sHSFType) > -1
 			Let fHSFT1 := 0 - 9999
@@ -472,12 +476,10 @@ Begin Function {}
 		If Eval (Sv_Find "XPMeter" sHSFType) > -1
 			Let fHSFT1 := 0 - 9999
 			SetUIFloat "HUDMainMenu/XPMeter/x" fHSFT1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock XPMeter hidden (HideStock)"
 		EndIf
 		If Eval (Sv_Find "SneakMeter" sHSFType) > -1
 			Let fHSFT1 := 0 - 9999
 			SetUIFloat "HUDMainMenu/SneakMeter/x" fHSFT1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock SneakMeter hidden (HideStock)"
 		EndIf
 	EndIf
 
