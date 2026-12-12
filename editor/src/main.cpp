@@ -2193,6 +2193,16 @@ static void TakeBuiltSnapshot()
 {
 	if (g_builtTaken || !g_script) return;
 	if (!UiExists(kSkinTiles + "HSFReg")) return;
+	// FORESKIN 1.5.0 builds the addons after the load frame (AddonDrain.gek) and sets _HSF+SysIsSkinReady to 1 when
+	// every widget is there and Generated/colours.txt is complete: wait for it (missing channel = ready, as before).
+	// After 30 checks (about a minute) it is taken anyway, so a start that never sets the channel still gets one.
+	static int notReady = 0;
+	if (ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) < 0.5 && notReady < 30)
+	{
+		if (notReady++ == 0) Log("built snapshot: waiting until the skin is ready (_HSF+SysIsSkinReady)");
+		return;
+	}
+	if (notReady > 0) Log("built snapshot: skin ready after %d checks%s", notReady, notReady >= 30 ? " - not ready, taken anyway" : "");
 	LoadSkin();
 	if (!g_skin.loaded) return;
 	g_built = g_skin;
