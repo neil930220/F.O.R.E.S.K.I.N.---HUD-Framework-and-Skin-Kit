@@ -3021,3 +3021,68 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   capital top = Y - 1 - 0.13 * Size, capital height = 0.86 * Size, so the capitals' middle = Y + 0.3 * Size - 1.
   To centre a line on height C: Y = C - 0.3 * Size + 1. Lowercase x-height middle = Y + 6 at Size 18 (strike-through).
   Held for Size 15 / 18 / 22 (Bender) and 27 (Bold) within 1 px. Used for the tracker, cards and banner (tools/notify/skin_blocks.py).
+
+# 2026-12-12 chat/lazy-flip: first-load hitch - lazy flip-book frames, Gen writes a file at a time (NOT RUN)
+- Read-only look first (FORESKIN.prev.log, session before 11:05, EFT 147 + BONER/CONDOM/SACK 168 widgets): "skin EFT
+  loaded ... 8680 ms", skin widgets 5707, addons 2247, Gen 626; Icon 6214 ms / 153; InjectUIComponent 5164 of 6806 ms
+  inside Text / Icon / Pips; "longest game frame 8739 ms" = one frozen frame. The EFT skin has 21 flip-books with 327
+  frame pictures (Posture 4 x 24, clock drums 4 x 30, notify glyph / spin 8 x 12, boxes 5 x 3), CONDOM 5 / 40, and
+  Icon.gek injected every frame picture on its own. Estimate (addons ~13 ms a widget, the skin's rest / 327): ~11.6 ms
+  a frame picture, ~3.8 s of the 8.7 s. Not measured per picture: whether that is the texture file read (MO2 VFS) or
+  the tile itself is still open (a 30-image-tile bench, same vs different DDS, visible 0 / 1, would tell).
+- Lazy flip-book frames: with HSFLz/_on (LoadXc.gek; Debug NoLazyFlip=1 = off, also off when FlipDrain / FlipJoin
+  do not compile) Icon.gek builds the frame tile once as a template with @@ for the frame number (Layer once instead
+  of n times), injects frame 0 (FlipJoin.gek) and queues the flip-book on HSF_Skin/HSFLz (_p path, _x template,
+  _c count; 64 flip-books, template < 8000 chars, else all frames now). FlipDrain.gek (registered by Boot.gek after the
+  Loader at every load, game mode, every frame) injects LazyFlipPerFrame (default 3) pictures a frame, copies F0's
+  width / height to each (F11 may have resized it), lets each template go when done, logs "flip-books: N frame
+  pictures built after the load in G game frames, T ms (B ms of it building them), longest game frame meanwhile M ms"
+  and sets _HSF+SysWarmN 0 so DxPosture's warm-up runs again for the new pictures, then switches itself off.
+  LoadXc mode 0 logs "flip-books: N frame pictures built at load, M left for later (...)".
+  Until the drain reaches a flip-book, it shows nothing if its Frame= picks another frame than 0 (posture figure,
+  clock drums: a second or two after the first load). The editor's colour push to F<k> tiles that do not exist yet
+  does nothing (SetUIFloat on a missing tile) - only in that window.
+- Gen: GenTxt / GenReg built each zGen file in memory and wrote it once (one write per widget block before - ~150
+  writes at 0.35 - 0.8 ms through MO2); same bytes (WriteStringToFile ends each write with a line break, the joins add
+  %r). Debug NoGenBatch=1 = block by block. "gen: written in N ms - K file writes W ms (...), compiles C ms, the rest
+  (building the text) R ms". A real cache (skip building) needs a trustworthy input key: the zGen text comes from the
+  registries the build fills (names, parents, fade channels, text segments), not just the ini files; comparing with
+  the old file (JIP ReadStringFromFile exists) would still build the text and cost a read per file, and every session
+  must CompileScript the files anyway. So: batch + split timing first, decide on a cache from the numbers.
+- To test in game (back to back A/B as in the 12-11 note): default, then NoLazyFlip=1 + NoGenBatch=1. Look at
+  "skin EFT loaded ... ms", the two "flip-books:" lines, "gen: written", that the posture figure / clock / notify
+  spinner animate after a couple of seconds, S.H.A.F.T. no lag on the first stance changes (warm-up again).
+- 2026-12-12 11:28 deployed (0096f5b), user loaded once (FORESKIN.log 11:30): "skin EFT loaded - 147 widgets, 0 skipped,
+  4080 ms" (was 8680): skin widgets 1033 (5707), addons 2444 (2247), Gen 501 (626); Icon 1666 / 153 (6214),
+  InjectUIComponent 901 (5164), Frame 881, Layer 122 (439). "flip-books: 26 frame pictures built at load, 341 left for
+  later"; drain "341 ... in 114 game frames, 4034 ms (816 ms of it building them), longest game frame meanwhile 168 ms"
+  = 2.4 ms a picture to build; then the warm-up again: "longest game frame meanwhile 3676 ms" = ~10.8 ms a picture.
+  "gen: written in 490 ms - 33 file writes 28 ms (a file at a time), compiles 457 ms, the rest 5 ms". No precompile errors.
+- => PROVEN: the ~11 ms of a flip-book picture is the game reading its texture when the tile is first DRAWN, not the
+  tile. The old build paid it inside InjectUIComponent because SysWarm was already 1 then (DataStart calls DxPosture
+  once in the same Boot call, before the Loader), so every frame tile was visible when injected. The lazy drain made
+  hidden tiles (cheap), and the one warm-up at its end loaded all 341 pictures in one frame (3.7 s).
+- Round 2 (built, NOT RUN): each frame tile has its own warm traits _wm (0) / _wa (1) (Icon.gek template; visible adds
+  me() _wm, the alpha factor is max(picked, min(SysWarmA, me() _wa))). FlipDrain sets _wm 1 / _wa 0.008 on the tiles it
+  just built (HSFLz/_w0.. list, _wn), sets them back at the next call, so a picture loads in the game frame after it is
+  built - LazyFlipPerFrame pictures a frame (~3 x 11 ms). No warm-up again at the end; done when the queue is empty and
+  the last ones are back (_fin 1, Boot's later registrations then switch it off at once). Log: "flip-books: N frame
+  pictures built and warmed up after the load in G game frames, T ms (S ms of it in this script), longest game frame
+  meanwhile (building + picture loads) M ms". Frame 0 tiles still warm with the load's global warm-up (26 pictures).
+- zGen compile deferred: NOT done. 457 ms of Gen is CompileScript of ~29 new files. Deferring means GenTxt / GenReg
+  split into write and compile phases, the _gt/_gh/_gf/_gc + _ts/_hs/_ds/_gs flags (the generic ticks skip what zGen
+  covers) set only at the swap, the swap done from a tick one file a frame, and Gen's every-load part and the editor's
+  live slot adds (_hs / _ds) coping with a half-swapped state after a save load. Not cleanly safe for ~0.45 s; design
+  it on its own if the remaining hitch needs it.
+- 2026-12-12 11:39 round 2 in game (f5d6b78): "skin EFT loaded ... 4169 ms" (skin widgets 1124, addons 2456, Gen 474);
+  load warm-up "longest game frame meanwhile 4248 ms" (= the build); drain "341 frame pictures built and warmed up after
+  the load in 115 game frames, 8093 ms (3430 ms of it in this script), longest game frame meanwhile 242 ms". The 3.7 s
+  second freeze is gone; the drain is ~30 ms of script a call (10 ms a picture now - the texture seems to load at the
+  _wm / _wa set or the next draw) and ~70 ms game frames for 8 s. User: "bit better, tho, why all hud display in load up?"
+- Why everything showed after the load: every fade channel _HSF+Fade<n> starts at 1 (Channels.xml 0..511 = 1, the DLL
+  makes missing ones 1), so each widget with FadeIn / FadeOut (EFT run: 44) was shown at full alpha after the build
+  and only then faded out (Frame.gek visible = _vw * max(Fade > 0, not _fz)); in the slow drain frames that lingered.
+  Older than today (the channels have always started at 1). Fix (NOT RUN): LoadXc mode 0 (end of the first build) sets
+  the channel of every registered fader (HSFRegD _d list -> HSF_<name>/_fc) to 0, so they fade in only when their
+  ShowWhen holds. Debug NoFadeStart0=1 = as before. (Frame.gek is at 20948 of gek_lint's 21000 bytes - no room there.)
+  Not covered: hide-delay widgets start with _ve 1 (shown one frame until HoldTick).

@@ -29,6 +29,13 @@ Int iHSFC
 Int iHSFH
 Int iHSFHoles
 Int iHSFDec
+Int iHSFBat
+Int iHSFWm
+String_Var sHSFAcc
+Float fHSFTw
+Float fHSFTk
+Float fHSFTc
+Float fHSFT0
 
 Begin Function { sHSFPre, sHSFDir }
 
@@ -49,13 +56,29 @@ Begin Function { sHSFPre, sHSFDir }
 	Let sHSFHead += "Let fHGPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysIsEditing" + sHSFQ + sHSFNL + "If fHGPv == 1" + sHSFNL
 	Let sHSFHead += "Let fHGPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysShowAll" + sHSFQ + sHSFNL + "EndIf" + sHSFNL
 
+	; (1.5.0) each file built in memory and written once - the same bytes as block by block (Debug NoGenBatch=1)
+	Let iHSFBat := 1
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gb") == 1
+		Let iHSFBat := 0
+	EndIf
+	Let fHSFTw := 0
+	Let fHSFTk := 0
+	Let fHSFTc := 0
 	Let iHSFChunks := 0
 	Let iHSFK := 0
 	While iHSFK < iHSFN
 		Let iHSFIn := iHSFK % 6
 		If iHSFIn == 0
 			Let sHSFF := sHSFDir + "zGenText" + $iHSFChunks + ".gek"
-			WriteStringToFile (sHSFF) 0 "%z" sHSFHead
+			If iHSFBat == 1
+				Let sHSFAcc := sHSFHead
+				Let iHSFWm := 0
+			Else
+				Let fHSFT0 := GetTimePlayed 0
+				WriteStringToFile (sHSFF) 0 "%z" sHSFHead
+				Let fHSFTw += (GetTimePlayed 0) - fHSFT0
+				Let fHSFTk += 1
+			EndIf
 		EndIf
 		Let sHSFNm := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/_t" + $iHSFK)
 		Let sHSFBlk := ""
@@ -175,16 +198,41 @@ Begin Function { sHSFPre, sHSFDir }
 			Let sHSFBlk += "EndIf" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
 		EndIf
 		If Eval (Sv_Length sHSFBlk) > 0
-			WriteStringToFile (sHSFF) 1 "%z" sHSFBlk
+			If iHSFBat == 1
+				If Eval (Sv_Length sHSFAcc) > 12000
+					Let fHSFT0 := GetTimePlayed 0
+					WriteStringToFile (sHSFF) iHSFWm "%z" sHSFAcc
+					Let fHSFTw += (GetTimePlayed 0) - fHSFT0
+					Let fHSFTk += 1
+					Let iHSFWm := 1
+					Let sHSFAcc := sHSFBlk
+				Else
+					Let sHSFAcc += sHSFNL + sHSFBlk
+				EndIf
+			Else
+				Let fHSFT0 := GetTimePlayed 0
+				WriteStringToFile (sHSFF) 1 "%z" sHSFBlk
+				Let fHSFTw += (GetTimePlayed 0) - fHSFT0
+				Let fHSFTk += 1
+			EndIf
 		EndIf
 		If iHSFIn == 5 || iHSFK == iHSFN - 1
 			Let sHSFS := "Sv_Destruct sHGA, sHGZ, sHGO, sHGT" + sHSFNL + "End"
-			WriteStringToFile (sHSFF) 1 "%z" sHSFS
+			Let fHSFT0 := GetTimePlayed 0
+			If iHSFBat == 1
+				Let sHSFAcc += sHSFNL + sHSFS
+				WriteStringToFile (sHSFF) iHSFWm "%z" sHSFAcc
+			Else
+				WriteStringToFile (sHSFF) 1 "%z" sHSFS
+			EndIf
+			Let fHSFTw += (GetTimePlayed 0) - fHSFT0
+			Let fHSFTk += 1
 			Let iHSFChunks += 1
 		EndIf
 		Let iHSFK += 1
 	Loop
 
+	Let fHSFT0 := GetTimePlayed 0
 	Let iHSFK := 0
 	While iHSFK < iHSFChunks
 		Let iHSFC := 0
@@ -198,6 +246,7 @@ Begin Function { sHSFPre, sHSFDir }
 		EndIf
 		Let iHSFK += 1
 	Loop
+	Let fHSFTc += (GetTimePlayed 0) - fHSFT0
 
 	; the driver: the parts every 6 frames, then TextTick for the FitTo rects (it skips the texts while _ts is 1)
 	If iHSFOk == 1
@@ -210,8 +259,13 @@ Begin Function { sHSFPre, sHSFDir }
 		Loop
 		Let sHSFBlk += "Let fHGN := GetUIFloat " + sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn" + sHSFQ + sHSFNL + "If fHGN > 0" + sHSFNL
 		Let sHSFBlk += "rHGC = CompileScript " + sHSFQ + "FORESKIN\TextTick.gek" + sHSFQ + sHSFNL + "Call rHGC" + sHSFNL + "EndIf" + sHSFNL + "End"
+		Let fHSFT0 := GetTimePlayed 0
 		WriteStringToFile (sHSFF) 0 "%z" sHSFBlk
+		Let fHSFTw += (GetTimePlayed 0) - fHSFT0
+		Let fHSFTk += 1
+		Let fHSFT0 := GetTimePlayed 0
 		rHSFFn = CompileScript (sHSFPre + "zGenText.gek")
+		Let fHSFTc += (GetTimePlayed 0) - fHSFT0
 		Let iHSFC := 0
 		If Eval IsFormValid rHSFFn
 			Let iHSFC := 1
@@ -222,11 +276,18 @@ Begin Function { sHSFPre, sHSFDir }
 		EndIf
 	EndIf
 
+	Let fHSFTw += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gw"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gw" fHSFTw
+	Let fHSFTk += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gk"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gk" fHSFTk
+	Let fHSFTc += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gc"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gc" fHSFTc
 	If iHSFOk == 1
 		SetFunctionValue iHSFN
 	Else
 		SetFunctionValue 0
 	EndIf
+	Sv_Destruct sHSFAcc
 	Sv_Destruct sHSFQ, sHSFNL, sHSFNm, sHSFX, sHSFP1, sHSFBlk, sHSFF, sHSFHead, sHSFS
 	Sv_Destruct sHSFSrc, sHSFCh, sHSFSmp, sHSFFv, sHSFSv, sHSFAB, sHSFFmt, sHSFBA, sHSFBB
 

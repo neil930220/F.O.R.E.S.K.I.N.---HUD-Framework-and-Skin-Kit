@@ -158,9 +158,10 @@ Icon - a picture
     Color=@Danger if Fx0Kind > 0 else HUD
   Frames= + Frame= : a flip-book. Texture= has a # where the frame number goes (posture\body_#.dds = body_0.dds,
   body_1.dds ...), Frames= says how many (2 to 32), Frame= is a formula: the picture round(Frame) shows (held
-  to 0 .. Frames-1). All the pictures load with the HUD and the HUD itself picks one, so an animation driven by
-  an eased channel (PostureAnim) costs nothing while it plays. Not with Source= or Atlas=. Example (9 frames,
-  0 stand, 4 crouch, 8 prone):
+  to 0 .. Frames-1). The HUD itself picks the picture, so an animation driven by an eased channel (PostureAnim)
+  costs nothing while it plays. (1.5.0) At the first load only frame 0 is built; the other pictures follow a few
+  per game frame right after (a second or two), so until then a flip-book that should show another frame is
+  empty. Not with Source= or Atlas=. Example (9 frames, 0 stand, 4 crouch, 8 prone):
     Texture=posture\body_#.dds
     Frames=9
     Frame=PostureAnim * 4
