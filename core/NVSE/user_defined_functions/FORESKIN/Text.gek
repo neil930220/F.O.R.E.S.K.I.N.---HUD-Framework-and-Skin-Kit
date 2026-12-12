@@ -67,6 +67,8 @@ Float fHSFQx
 Float fHSFQi
 Float fHSFQr
 Ref rHSFQFn
+Ref rHSFFitFn
+Float fHSFFit
 
 Array_Var aHSFIni
 Ref rHSFIniFn
@@ -426,6 +428,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let fHSFSize := ToNumber sHSFIv
 		If fHSFSize > 0
 			Let fHSFZoom := fHSFSize * fHSFScale / 0.19048
+			; a game font in a skin made for another one: [Fonts] Fit<n> (1.4.1, FontFit.gek)
+			If fHSFFont >= 1 && fHSFFont <= 8
+				Let rHSFFitFn := CompileScript "FORESKIN\FontFit.gek"
+				Let fHSFFit := Call rHSFFitFn fHSFFont sHSFFile
+				Let fHSFZoom := fHSFZoom * fHSFFit
+			EndIf
 		EndIf
 		If fHSFZoom > 0
 			sHSFZoom = Sv_Construct "<zoom>%g</zoom>" fHSFZoom

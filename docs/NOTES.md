@@ -3111,3 +3111,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Pickup / removal without the English "added" / "removed" word: the card shows the game's text as it is (no prefix).
 - Ini encoding unknown: GetINIString is GetPrivateProfileStringA (bytes as they are, ANSI). Whether a UTF-8 or GBK
   Notify.ini matches the Chinese game's text encoding is untested - ask the player to try.
+- Font size when a game font replaces Bender (Bald 2026-12-12: 7 / 8 came out ~1.6x / 2.3x). FORESKIN's Size -> zoom is
+  calibrated for 18 px capitals (font 3 / Bender 27, 28). Game .fnt (BSA, base = box top to baseline, glow ~4 px on
+  top): 1 Glow_Monofonto_Large line 31 base 25; 2 Monofonto_Large 31 / 24; 3 Glow_Monofonto_Medium 26 / 22;
+  4 Monofonto_VeryLarge02_Dialogs2 36 / 28; 5 Fixedsys 25 / 18; 6 Glow_Monofonto_VL_dialogs 34 / 27;
+  7 Baked-in_Monofonto_Large 36 / 30; 8 Glow_Futura_Caps_Large 52 / 47. Bender 27 / 28: 23 / 19.
+  Fix: skin.ini [Fonts] Fit<n> (FontFit.gek, from Text.gek and StockStyle.gek, only fonts 1..8, only a skin that lists
+  them - Vanilla unchanged). EFT: 0.86 0.82 1 0.69 1.2 0.78 0.69 0.42.
+- Chinese in FNV needs a text plugin (multibyte text through fonts 1..8); our xfonts 27 / 28 are not hooked - so Chinese
+  players must pick 1..8. Bald's profile has Bender Game Fonts (personal) over 1-4, 6-8: no CJK glyphs there, he cannot
+  see Chinese without such a plugin + font pack. Per-text font fallback (non-ASCII -> other font) not done: a Text
+  tile's font is fixed when built (would need a font channel per text); in a Chinese game nearly every text is Chinese
+  anyway, so the font option is the switch.

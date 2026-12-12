@@ -8,6 +8,8 @@ Array_Var aHSFSec
 Array_Var aHSFCode
 Array_Var aHSFP
 Ref rHSFTexFn
+Ref rHSFFitFn
+Float fHSFFit
 Int iHSFK
 Int iHSFI
 Float fHSFSc
@@ -111,6 +113,11 @@ Begin Function {}
 			Let fHSFA := ToNumber sHSFIv
 			If fHSFS > 0 && iHSFK != 0
 				Let fHSFZ := fHSFS * fHSFSc / 0.19048
+				If fHSFOn == 1
+					Let rHSFFitFn := CompileScript "FORESKIN\FontFit.gek"
+					Let fHSFFit := Call rHSFFitFn fHSFF sHSFFile
+					Let fHSFZ := fHSFZ * fHSFFit
+				EndIf
 			ElseIf fHSFA > 0
 				Let fHSFZ := fHSFA
 			EndIf
