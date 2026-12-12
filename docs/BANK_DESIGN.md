@@ -236,6 +236,28 @@ it; faction ownership not yet). GetBarterGoldAlt keeps its value while the menu 
 counted in BANK/_tc. Stock deal sounds: ITMBottlecapsUp (buy) / ITMBottlecapsDown (sale) - not played yet (an editor
 ID in a UDF that does not resolve breaks its compile). EP17 buy-price perk: not applied, not yet compared.
 
+
+M4c (2026-12-12): FORESKIN.dll event FORESKIN:BuyPerk (ApplyPerkModifiers 0x005E58F0, entry point 0x11, as
+BarterMenu_GetSortValue: after mult + discount, before rounding; the form id goes in as two 16-bit traits) -> a
+core DLL change, FORESKIN 1.4.1 needed. SELL list: aid by equip type (GetEquipType 10 chems -> flag 32, 11
+stimpaks 64, 12 food 16, 13 alcohol 4), faction-owned items left out when the merchant is in that faction (rank
+not checked). Not done: the deal sounds (ITMBottlecapsUp / Down - no safe way to name a sound in a UDF found yet;
+the DLL could play them), casino chips at mult 1 (form types 108 / 116 in GetSortValue).
+
+### M4 done
+Buy / sell through DEAL!, caps both ways (trader caps counted while the menu is open), stock rounding, refusal
+without caps, vendor type flags (Stewie), no buy-back of the merchant's own or its faction's items, quest items /
+caps / nameless left out, equipped items unequipped before a sale, EP17 buy perk, every transfer logged.
+
+### M5 (left)
+- SEARCH: text input (keyboard capture in menu mode) or drop it from the layout
+- art: EFT look (panels, fonts, the DEAL! button states, ghost / dim), deal sounds, a pickup sound on drop
+- remove or hide the bisect switch (BANKMode) and the debug lines (heartbeat, click log)
+- restock label (section 7) or leave it out
+- packaging: B.A.N.K. as an add-on mod (bank/ = zip root) requiring FORESKIN 1.4.1 (BarterDiscount + BuyPerk
+  events, the UIO include) + S.A.C.K. (pictures, ItemCat) + UIO; README, Nexus page, release zip in package.py
+- the fallback runtime-inject path (Build / Grid / Box / Txt) can go once the UIO include is required
+
 ## Files
 ```
 bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"

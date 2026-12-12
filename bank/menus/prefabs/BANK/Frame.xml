@@ -25,6 +25,10 @@
 	<_rq>0</_rq>
 	<_pc>0</_pc>
 	<_tc>0</_tc>
+	<_pfh>0</_pfh>
+	<_pfl>0</_pfl>
+	<_pa>0</_pa>
+	<_pok>0</_pok>
 	<image name="Bg"><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>12</red><green>13</green><blue>14</blue><alpha>246</alpha><x>0</x><y>0</y><width>1640</width><height>880</height><zoom>-1</zoom><depth>1</depth></image>
 	<image name="TtlBar"><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>24</red><green>25</green><blue>26</blue><alpha>255</alpha><x>0</x><y>0</y><width>1640</width><height>46</height><zoom>-1</zoom><depth>2</depth></image>
 	<image name="EscB"><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>64</red><green>64</green><blue>64</blue><alpha>255</alpha><x>1480</x><y>6</y><width>150</width><height>34</height><zoom>-1</zoom><depth>3</depth></image>

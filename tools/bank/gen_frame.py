@@ -33,7 +33,9 @@ COL = {1: (205, 208, 200), 2: (230, 210, 140), 3: (120, 122, 120)}
 TRAITS = ["_st 1", "_on 0", "_dll 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_mp 0", "_hz 0", "_quit 0", "_tk 0",
           "_fc 0", "_md 3", "_ow 0", "_kq 1", "_ox 0", "_oy 0",
           # M3: drag state (0 idle, 1 pressed, 2 dragging), item, press point, right button, caps
-          "_dg 0", "_dj -1", "_dx 0", "_dy 0", "_rq 0", "_pc 0", "_tc 0"]
+          "_dg 0", "_dj -1", "_dx 0", "_dy 0", "_rq 0", "_pc 0", "_tc 0",
+          # M4: FORESKIN:BuyPerk in / out
+          "_pfh 0", "_pfl 0", "_pa 0", "_pok 0"]
 
 out = ['<!-- B.A.N.K. frame, static include of BarterMenu (tools/bank/gen_frame.py writes this file). Hidden until',
        '     BANK\\Make.gek shows it. -->',

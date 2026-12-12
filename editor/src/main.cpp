@@ -249,6 +249,26 @@ static void BarterDiscountEvent(void *, void *)
 	Log("bank: BarterDiscount - discount %d, buy x%.4f, sell x%.4f", disc, buy, sell);
 }
 
+// B.A.N.K. M4 (FORESKIN:BuyPerk, read only): the buy-price perk entry point (EP17 "Calculate Buy Price", 0x11), applied
+// the way BarterMenu_GetSortValue 0x0072ED00 does: ApplyPerkModifiers 0x005E58F0 (cdecl, variadic: entry point, actor,
+// item form, &amount) after the mult and the discount, before the rounding. In: BarterMenu/BANK traits _pfh / _pfl
+// (the item's form id, high / low 16 bits - a float trait cannot hold 32 bits) and _pa (the amount); out: _pa, _pok 1.
+static void BuyPerkEvent(void *, void *)
+{
+	uint8_t *bm = *(uint8_t **)0x011D8FA4;
+	if (!bm) return;
+	void *bank = SlotChild(*(void **)(bm + 4), "BANK");
+	if (!bank) return;
+	uint32_t id = ((uint32_t)SlotGet(bank, "_pfh", 0) << 16) | ((uint32_t)SlotGet(bank, "_pfl", 0) & 0xFFFF);
+	void *form = ((void *(__cdecl *)(uint32_t))0x004839C0)(id);
+	void *player = *(void **)0x11DEA3C;
+	float amount = SlotGet(bank, "_pa", 0);
+	if (form && player)
+		((void (__cdecl *)(int, void *, ...))0x005E58F0)(0x11, player, form, &amount);
+	SlotSet(bank, "_pa", amount);
+	SlotSet(bank, "_pok", 1.0f);
+}
+
 // ---------------------------------------------------------------- game access (FNV 1.4.0.525)
 static void *Player() { return *(void **)0x11DEA3C; }
 static uint8_t *InterfaceMgr() { return *(uint8_t **)0x11D8A80; }	// cursorX +0x38, cursorY +0x40 (pixels)
@@ -6776,6 +6796,9 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 	bool c = g_events->RegisterEvent("FORESKIN:BarterDiscount", 0, nullptr, kEventFlag_AllowScriptDispatch);
 	bool d = c && g_events->SetNativeEventHandler("FORESKIN:BarterDiscount", BarterDiscountEvent);
 	Log("bank: event FORESKIN:BarterDiscount register %d, handler %d", c ? 1 : 0, d ? 1 : 0);
+	bool e = g_events->RegisterEvent("FORESKIN:BuyPerk", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool f = e && g_events->SetNativeEventHandler("FORESKIN:BuyPerk", BuyPerkEvent);
+	Log("bank: event FORESKIN:BuyPerk register %d, handler %d", e ? 1 : 0, f ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- NVSE

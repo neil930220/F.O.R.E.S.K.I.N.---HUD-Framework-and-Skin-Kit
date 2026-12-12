@@ -65,6 +65,11 @@ Ref rHSFOw
 Int iHSFSv
 Int iHSFSf
 
+Int iHSFPk
+String_Var sHSFId
+Float fHSFHi
+Float fHSFLo
+
 Begin Function { iHSFSide }
 
 	; M2: the list of one side (1 trader: the merchant container, then the merchant's own unequipped things; 2 the
@@ -101,6 +106,13 @@ Begin Function { iHSFSide }
 	; stock rule IsFilteredFromBarter 0x0072e6c0, which Stewie's Tweaks bBarterCheckActorBuySellFlags=1 switches on -
 	; on in the owner's setup, so on here), and never the merchant's own things (stolen from it,
 	; BarterMenu_RemoveStolenItems 0x0072eac0; faction ownership not checked yet)
+	; M4: the buy-price perk (EP17) through FORESKIN.dll's FORESKIN:BuyPerk - 1 = ask it, 0 = no DLL / no answer
+	Let iHSFPk := 0
+	If iHSFSide == 1
+		If Eval (GetUIFloat "BarterMenu/BANK/_dll") == 1
+			Let iHSFPk := 1
+		EndIf
+	EndIf
 	Let iHSFSv := 0
 	If iHSFSide == 2
 		If Eval IsFormValid rHSFM
@@ -169,6 +181,11 @@ Begin Function { iHSFSide }
 					If Eval IsFormValid rHSFOw
 						If rHSFOw == rHSFM || rHSFOw == rHSFMb
 							Let iHSFOk := 0
+						ElseIf Eval (GetType rHSFOw) == 8
+							; owned by a faction the merchant is in (the stock IsAnOwner also asks the rank - not here)
+							If Eval (rHSFM.GetInFaction rHSFOw) == 1
+								Let iHSFOk := 0
+							EndIf
 						EndIf
 					EndIf
 				EndIf
@@ -191,17 +208,17 @@ Begin Function { iHSFSide }
 							Let iHSFSf := GetServiceFlag rHSFMb 1024
 						EndIf
 					ElseIf iHSFTy == 47
-						; aid: the stock rule asks one flag per kind (food 16, chems 4, stimpaks 64, alcohol 32) - the
-						; kind is not read yet, so any of them will do
-						Let iHSFSf := 0
-						If Eval (GetServiceFlag rHSFMb 4) == 1
-							Let iHSFSf := 1
-						ElseIf Eval (GetServiceFlag rHSFMb 16) == 1
-							Let iHSFSf := 1
-						ElseIf Eval (GetServiceFlag rHSFMb 32) == 1
-							Let iHSFSf := 1
-						ElseIf Eval (GetServiceFlag rHSFMb 64) == 1
-							Let iHSFSf := 1
+						; aid by its equip type, as IsFilteredFromBarter: 10 chems 32, 11 stimpaks 64, 12 food 16,
+						; 13 alcohol 4; any other equip type is taken
+						Let iHSFT := GetEquipType rHSFB
+						If iHSFT == 10
+							Let iHSFSf := GetServiceFlag rHSFMb 32
+						ElseIf iHSFT == 11
+							Let iHSFSf := GetServiceFlag rHSFMb 64
+						ElseIf iHSFT == 12
+							Let iHSFSf := GetServiceFlag rHSFMb 16
+						ElseIf iHSFT == 13
+							Let iHSFSf := GetServiceFlag rHSFMb 4
 						EndIf
 					EndIf
 					If iHSFSf != 1
@@ -236,6 +253,23 @@ Begin Function { iHSFSide }
 					Else
 						If fHSFDisc != 0
 							Let fHSFP := fHSFP * (1 + fHSFDisc / 100)
+						EndIf
+					EndIf
+					; the buy-price perk entry point, as BarterMenu_GetSortValue: after the discount, before rounding
+					If iHSFPk == 1
+						Let sHSFId := Sv_Construct "%i" rHSFB
+						Let fHSFHi := ToNumber (sHSFId[0:3]) 1
+						Let fHSFLo := ToNumber (sHSFId[4:7]) 1
+						SetUIFloat "BarterMenu/BANK/_pfh" fHSFHi
+						SetUIFloat "BarterMenu/BANK/_pfl" fHSFLo
+						SetUIFloat "BarterMenu/BANK/_pa" fHSFP
+						SetUIFloat "BarterMenu/BANK/_pok" 0
+						DispatchEventAlt "FORESKIN:BuyPerk"
+						If Eval (GetUIFloat "BarterMenu/BANK/_pok") == 1
+							Let fHSFP := GetUIFloat "BarterMenu/BANK/_pa"
+						Else
+							Let iHSFPk := 0
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN.dll did not answer FORESKIN:BuyPerk (older DLL) - buy prices without the EP17 perk"
 						EndIf
 					EndIf
 					If fHSFP > 1
@@ -459,6 +493,6 @@ Begin Function { iHSFSide }
 	If Eval IsFormValid rHSFR
 		Call rHSFR iHSFSide
 	EndIf
-	Sv_Destruct sHSFG sHSFA sHSFNm sHSFV sHSFPic sHSFDir
+	Sv_Destruct sHSFG sHSFA sHSFNm sHSFV sHSFPic sHSFDir sHSFId
 
 End
