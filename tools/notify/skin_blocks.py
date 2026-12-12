@@ -32,7 +32,7 @@ def eft():
         w('NtfSpin%d'%i, Widget='Icon', Parent=c, Anchor='Left', Pivot='Left', X='16', Y='0', Depth='22', Size='28x28',
           Texture='lib:notify/spin_#.dds', Frames='12', Frame='NtfSpin', Color='@NtfLime', ShowWhen='Ntf%dSpin'%i,
           Enabled='1', Immersive='1')
-        w('NtfLine%d'%i, Widget='Text', Parent=c, Anchor='TopLeft', X='60', Y='17', Depth='23', Text='{Ntf%dLine}'%i,
+        w('NtfLine%d'%i, Widget='Text', Parent=c, Anchor='TopLeft', X='60', Y='20', Depth='23', Text='{Ntf%dLine}'%i,
           Font='27', Size='20', Align='Left', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
     o.append('; the task list: the active quest, its open objectives, then the done ones (a cross and a line through; done')
     o.append('; just now = a lime check). QstShow: Notify.ini TrackerMode (Flash = a few seconds after a change and while J is held)')
@@ -46,25 +46,26 @@ def eft():
           Texture='notify\\corner_%s.dds' % c.lower(), Color='208,214,220,210', Enabled='1', Immersive='0')
     w('NtfQBullet', Widget='Icon', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='16', Y='17', Depth='22', Size='48x18',
       Texture='notify\\bullet.dds', Color='@NtfGrey', Enabled='1', Immersive='0')
-    w('NtfQTasks', Widget='Text', Parent=q, Anchor='TopRight', X='-24', Y='9', Depth='23', Text='TASKS [{QstCount}]',
-      Font='28', Size='27', Align='Right', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
+    w('NtfQTasks', Widget='Text', Parent=q, Anchor='TopRight', X='-24', Y='20', Depth='23', Text='TASKS [{QstCount}]',
+      Font='28', Size='24', Align='Right', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
     w('NtfQBar', Widget='Rect', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='0', Y='52', Depth='21', Size='460x40',
       Fill='70,74,72,170', Enabled='1', Immersive='0')
-    w('NtfQName', Widget='Text', Parent=q, Anchor='TopLeft', X='16', Y='60', Depth='23', Text='{QstNameUp}',
+    w('NtfQName', Widget='Text', Parent=q, Anchor='TopLeft', X='16', Y='66', Depth='23', Text='{QstNameUp}',
       Font='27', Size='22', Align='Left', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
-    w('NtfQActive', Widget='Text', Parent=q, Anchor='TopRight', X='-16', Y='65', Depth='23', Text='[ACTIVE]',
+    w('NtfQActive', Widget='Text', Parent=q, Anchor='TopRight', X='-16', Y='68.5', Depth='23', Text='[ACTIVE]',
       Font='27', Size='15', Align='Right', Color='@NtfGrey', Shadow='1', Enabled='1', Immersive='0')
+    # text Y from the measured Bender look (1440p shot): the capitals' middle = Y + 0.3 * Size - 1
     for i in range(5):
         y = 92 + i*34
         w('NtfQRowBg%d'%i, Widget='Icon', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='0', Y=str(y), Depth='20',
           Size='460x34', Texture='notify\\plate.dds', Color='8,10,10,165', ShowWhen='Qst%dOn'%i, Enabled='1', Immersive='1')
-        w('NtfQBox%d'%i, Widget='Icon', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='16', Y=str(y+8), Depth='22',
-          Size='18x18', Texture='notify\\box_#.dds', Frames='3', Frame='Qst%dDone'%i,
+        w('NtfQBox%d'%i, Widget='Icon', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='14', Y=str(y+6), Depth='22',
+          Size='22x22', Texture='notify\\box_#.dds', Frames='3', Frame='Qst%dDone'%i,
           Color='@NtfWhite > @NtfGrey > @NtfLime by Qst%dDone * 0.5'%i, ShowWhen='Qst%dOn'%i, Enabled='1', Immersive='1')
-        w('NtfQRow%d'%i, Widget='Text', Parent=q, Anchor='TopLeft', X='46', Y=str(y+6), Depth='23', Text='{Qst%dText}'%i,
+        w('NtfQRow%d'%i, Widget='Text', Parent=q, Anchor='TopLeft', X='46', Y=str(y+12.5), Depth='23', Text='{Qst%dText}'%i,
           Font='27', Size='18', Align='Left', Color='@NtfWhite > @NtfGrey > @NtfLimeDim by Qst%dDone * 0.5'%i, Shadow='1',
           ShowWhen='Qst%dOn'%i, Enabled='1', Immersive='1')
-        w('NtfQStrike%d'%i, Widget='Bar', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='46', Y=str(y+13), Depth='24',
+        w('NtfQStrike%d'%i, Widget='Bar', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='46', Y=str(y+17.5), Depth='24',
           Size='400x2', Value='Qst%dLen * 0.024'%i, Fill='@NtfGrey', EmptyColor='0,0,0,0',
           ShowWhen='Qst%dOn & Qst%dDone == 1'%(i,i), Enabled='1', Immersive='1')
     o.append('; the task banner: a quest completed (NtfBKind 1) or failed (2), Notify.ini Banner / BannerSeconds')
@@ -82,9 +83,9 @@ def eft():
       Texture='notify\\glyph_10.dds', Color='@NtfLime', ShowWhen='NtfBKind != 2', Enabled='1', Immersive='1')
     w('NtfBMarkFail', Widget='Icon', Parent=b, Anchor='Left', Pivot='Left', X='28', Y='0', Depth='26', Size='44x44',
       Texture='notify\\glyph_11.dds', Color='@Danger', ShowWhen='NtfBKind == 2', Enabled='1', Immersive='1')
-    w('NtfBTitle', Widget='Text', Parent=b, Anchor='Top', X='24', Y='17', Depth='26', Text='{NtfBTitle}',
+    w('NtfBTitle', Widget='Text', Parent=b, Anchor='Top', X='24', Y='20.5', Depth='26', Text='{NtfBTitle}',
       Font='28', Size='36', Align='Center', Color='@NtfWhite', Shadow='2', Enabled='1', Immersive='0')
-    w('NtfBName', Widget='Text', Parent=b, Anchor='Top', X='24', Y='64', Depth='26', Text='{NtfBNameUp}',
+    w('NtfBName', Widget='Text', Parent=b, Anchor='Top', X='24', Y='67.5', Depth='26', Text='{NtfBNameUp}',
       Font='27', Size='20', Align='Center', Color='@NtfGrey', Shadow='1', Enabled='1', Immersive='0')
     w('NtfBOk', Widget='Text', Parent=b, Anchor='TopRight', X='-16', Y='10', Depth='26', Text='[ SUCCESS ]',
       Font='27', Size='14', Align='Right', Color='@NtfGrey', ShowWhen='NtfBKind != 2', Enabled='1', Immersive='1')

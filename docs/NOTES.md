@@ -3015,3 +3015,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 
 - 2026-12-12 first game run: DxNotify.gek and NotifyQuest.gek "Failed to precompile" (all other Notify*.gek fine). The only construct both had and no compiled file has: an empty "" literal as a command argument (PlayerRef.AuxVarSetStr "*X" ""). Replaced by an empty string var (8e7472c). If it compiles now, add the rule to CLAUDE.md.
 - 2026-12-12 EFT banner: Icon Frame=11 if NtfBKind == 2 else 10 -> FORESKIN.log "Frame=[...] cannot be read (Frames= needs a Frame= formula)": a Frame= formula with if ... else is not read (Icon.gek), though the guide says formulas take it. Worked round with two Icons + ShowWhen. Fix Icon.gek Frame parsing some day.
+
+# 2026-12-12 chat/notify: where a Text widget's letters land (Bender, fonts 27 / 28)
+- Measured on a 1440p shot of the EFT task list (icons land exactly at their Y; a Text draws its letters ABOVE Y):
+  capital top = Y - 1 - 0.13 * Size, capital height = 0.86 * Size, so the capitals' middle = Y + 0.3 * Size - 1.
+  To centre a line on height C: Y = C - 0.3 * Size + 1. Lowercase x-height middle = Y + 6 at Size 18 (strike-through).
+  Held for Size 15 / 18 / 22 (Bender) and 27 (Bold) within 1 px. Used for the tracker, cards and banner (tools/notify/skin_blocks.py).
