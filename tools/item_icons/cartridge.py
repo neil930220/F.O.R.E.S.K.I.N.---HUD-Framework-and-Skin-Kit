@@ -8,7 +8,7 @@ only boxes, piles of empty cases and ejected empty cases). Real dimensions in mi
 import math, re, zlib
 import numpy as np
 
-VERSION = 'k3'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
+VERSION = 'k4'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
 
 # ---------------------------------------------------------------- colours (linear-ish 0..1, before shading)
 BRASS = (0.80, 0.60, 0.28)
