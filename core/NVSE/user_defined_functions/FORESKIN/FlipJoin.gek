@@ -1,0 +1,32 @@
+String_Var sHSFTpl
+Int iHSFI
+String_Var sHSFOut
+String_Var sHSFNo
+Int iHSFP
+Int iHSFG
+
+; One flip-book frame tile from its template (Icon.gek, FlipDrain.gek): every @@ in the template becomes the frame
+; number - the tile name F@@, the picture <base>@@<rest>, and the two <eq>@@</eq> that pick the frame. The template
+; never starts or ends with @@ (it is an <image ...> ... </image>), so the slices below stay inside it.
+Begin Function { sHSFTpl, iHSFI }
+
+	Let sHSFNo := Sv_Construct "%g" iHSFI
+	Let sHSFOut := ""
+	Let iHSFP := Sv_Find "@@" sHSFTpl
+	Let iHSFG := 0
+	If iHSFP > 0
+		While iHSFG < 8
+			Let sHSFOut += sHSFTpl[0:(iHSFP - 1)] + sHSFNo
+			Let sHSFTpl := sHSFTpl[(iHSFP + 2):-1]
+			Let iHSFP := Sv_Find "@@" sHSFTpl
+			Let iHSFG += 1
+			If iHSFP < 1
+				Let iHSFG := 8
+			EndIf
+		Loop
+	EndIf
+	Let sHSFOut += sHSFTpl
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFOut, sHSFNo
+
+End

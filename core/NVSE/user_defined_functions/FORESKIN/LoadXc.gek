@@ -6,6 +6,7 @@ Float fHSFNo
 Int iHSFI
 Int iHSFN
 String_Var sHSFFb
+Float fHSFPer
 
 ; HSFXc, a tile of the first build of a game session (Loader.gek):
 ; - load timings (LoadTimes.gek logs them): _w<Widget> ms and _k<Widget> count per widget type (Loader.gek,
@@ -24,6 +25,7 @@ Begin Function { iHSFMode }
 		sHSFXml += Sv_Construct "<_qk>0</_qk><_qf>0</_qf><_qc>0</_qc><_ql>0</_ql><_qx>0</_qx><_qo>0</_qo><_qi>0</_qi><_qr>0</_qr><_qn>0</_qn>"
 		sHSFXml += Sv_Construct "<_zt>0</_zt><_ze>0</_ze><_zv>0</_zv><_za>0</_za><_zn>0</_zn><_ns>0</_ns><_fe>1</_fe><_fb>.</_fb><_fk>0</_fk>"
 		sHSFXml += Sv_Construct "<_ce>0</_ce><_cn>0</_cn><_ci0>.</_ci0><_ci1>.</_ci1><_ci2>.</_ci2><_ci3>.</_ci3>"
+		sHSFXml += Sv_Construct "<_gw>0</_gw><_gk>0</_gk><_gc>0</_gc><_gb>0</_gb>"
 		Let iHSFI := 0
 		While iHSFI < 600
 			sHSFXml += Sv_Construct "<_c%g>.</_c%g>" iHSFI iHSFI
@@ -35,6 +37,50 @@ Begin Function { iHSFMode }
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		EndIf
+		; Debug NoGenBatch=1: Gen writes its tick scripts a block at a time (one file write per widget) as before 1.5.0
+		Let fHSFNo := GetINIFloat "Debug:NoGenBatch" "FORESKIN/FORESKIN"
+		If fHSFNo == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gb" 1
+		EndIf
+		; HSFLz: the flip-book frames built after the first build, a few per game frame (Icon.gek queues them, FlipDrain.gek
+		; builds them): _on lazy on, _per frames per game frame, _n flip-books queued, _e / _k the one being built and its next
+		; frame, _b / _d frame pictures built at load / later, _t0 _tl _gf _mx _ms drain timings; per queued flip-book
+		; _p<i> its tile path, _x<i> the frame tile with @@ for the frame number (FlipJoin.gek), _c<i> its frame count
+		sHSFXml = Sv_Construct "<rect name=%qHSFLz%q><visible>0</visible><_on>0</_on><_per>3</_per><_n>0</_n><_e>0</_e><_k>1</_k>"
+		sHSFXml += Sv_Construct "<_b>0</_b><_d>0</_d><_t0>0</_t0><_tl>0</_tl><_gf>0</_gf><_mx>0</_mx><_ms>0</_ms>"
+		Let iHSFI := 0
+		While iHSFI < 64
+			sHSFXml += Sv_Construct "<_p%g>.</_p%g><_x%g>.</_x%g><_c%g>0</_c%g>" iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI
+			Let iHSFI += 1
+		Loop
+		sHSFXml += Sv_Construct "</rect>"
+		If Eval (Sv_Length sHSFXml) < 15000
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		Else
+			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		EndIf
+		; Debug NoLazyFlip=1: every frame picture in the first build as before; LazyFlipPerFrame (default 3, 1 - 64)
+		Let fHSFNo := GetINIFloat "Debug:LazyFlipPerFrame" "FORESKIN/FORESKIN"
+		If fHSFNo < 1
+			Let fHSFNo := 3
+		ElseIf fHSFNo > 64
+			Let fHSFNo := 64
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_per" fHSFNo
+		Let fHSFNo := GetINIFloat "Debug:NoLazyFlip" "FORESKIN/FORESKIN"
+		If fHSFNo != 1
+			rHSFFn = CompileScript "FORESKIN\FlipDrain.gek"
+			If Eval IsFormValid rHSFFn
+				rHSFFn = CompileScript "FORESKIN\FlipJoin.gek"
+				If Eval IsFormValid rHSFFn
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_on" 1
+				EndIf
+			EndIf
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_on") != 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "FlipDrain.gek or FlipJoin.gek did not compile - every flip-book frame is built at load (see nvse.log)"
+			EndIf
 		EndIf
 		; Debug NoIniSection=1: the widget scripts read skin.ini key by key (IniGet.gek)
 		Let fHSFNo := GetINIFloat "Debug:NoIniSection" "FORESKIN/FORESKIN"
@@ -66,6 +112,16 @@ Begin Function { iHSFMode }
 		rHSFFn = CompileScript "FORESKIN\LoadTimes.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
+		EndIf
+		; flip-book frame pictures: built now / left to FlipDrain.gek (a few per game frame from the next frame on)
+		Let fHSFNo := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_b"
+		Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_d"
+		Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_n"
+		Let fHSFPer := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_per"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_on") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "flip-books: %g frame pictures built at load, %g left for later (%g flip-books, %g pictures a game frame)" fHSFNo iHSFN iHSFI fHSFPer
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "flip-books: lazy frames OFF (Debug NoLazyFlip or a script did not compile) - every frame picture built at load"
 		EndIf
 		; (LoadBench.gek, the one-off micro-bench with the ini check, is not called any more: results in docs/NOTES.md
 		; 2026-12-10 - call it here again to measure)

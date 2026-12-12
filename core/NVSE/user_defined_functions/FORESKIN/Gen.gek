@@ -16,6 +16,10 @@ Int iHSFK
 Int iHSFLoc
 Int iHSFN
 Int iHSFEvery
+Float fHSFW
+Float fHSFK
+Float fHSFC
+Float fHSFR
 
 Begin Function { iHSFKeep }
 
@@ -104,7 +108,17 @@ Begin Function { iHSFKeep }
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: GenReg.gek did not compile"
 			EndIf
 			Let fHSFV := (GetTimePlayed 0) - fHSFV
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: written in %.0f ms" fHSFV
+			; where it went (GenTxt / GenReg add their file writes and compiles to HSFXc _gw _gk _gc)
+			Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gw"
+			Let fHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gk"
+			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gc"
+			Let fHSFR := fHSFV - fHSFW - fHSFC
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_gb") == 1
+				Let sHSFDbg := "block by block (Debug NoGenBatch)"
+			Else
+				Let sHSFDbg := "a file at a time"
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: written in %.0f ms - %g file writes %.0f ms (%z), compiles %.0f ms, the rest (building the text) %.0f ms" fHSFV fHSFK fHSFW sHSFDbg fHSFC fHSFR
 		EndIf
 	EndIf
 
