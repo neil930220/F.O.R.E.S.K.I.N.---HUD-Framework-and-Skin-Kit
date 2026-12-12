@@ -160,9 +160,10 @@ Icon - a picture
     Color=@Danger if Fx0Kind > 0 else HUD
   Frames= + Frame= : a flip-book. Texture= has a # where the frame number goes (posture\body_#.dds = body_0.dds,
   body_1.dds ...), Frames= says how many (2 to 32), Frame= is a formula: the picture round(Frame) shows (held
-  to 0 .. Frames-1). All the pictures load with the HUD and the HUD itself picks one, so an animation driven by
-  an eased channel (PostureAnim) costs nothing while it plays. Not with Source= or Atlas=. Example (9 frames,
-  0 stand, 4 crouch, 8 prone):
+  to 0 .. Frames-1). The HUD itself picks the picture, so an animation driven by an eased channel (PostureAnim)
+  costs nothing while it plays. (1.5.0) At the first load only frame 0 is built; the other pictures follow a few
+  per game frame right after (a second or two), so until then a flip-book that should show another frame is
+  empty. Not with Source= or Atlas=. Example (9 frames, 0 stand, 4 crouch, 8 prone):
     Texture=posture\body_#.dds
     Frames=9
     Frame=PostureAnim * 4
@@ -552,7 +553,7 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 - Widgets in a skin and its addons together: no fixed limit with the FORESKIN DLL on New Vegas 1.4.0.525 (it makes
   more slots when they run out); otherwise at most 512 (one past that cannot be dragged in the editor and cannot
   fade - the log says so). One HUD piece of a widget must stay under 15000 characters of XML (xNVSE limit; a larger
-  one is not built and FORESKIN.log says so). 128 Text widgets with a {Channel} (64 before 1.5.0) (plain texts do not count), 60 pips per Pips widget,
+  one is not built and FORESKIN.log says so). 128 Text widgets with a {Channel} (no fixed limit with the FORESKIN DLL; 64 before 1.5.0) (plain texts do not count), 60 pips per Pips widget,
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).

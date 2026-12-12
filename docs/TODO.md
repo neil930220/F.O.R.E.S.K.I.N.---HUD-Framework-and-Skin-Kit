@@ -3,6 +3,13 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## First-load hitch: lazy flip-book frames + Gen a file at a time + faders start hidden (chat/lazy-flip, 2026-12-12) - TESTED in game 11:47 (8.7 -> 4.2 s, no second freeze), MERGED into chat/limb d0eda76; dev runs LazyFlipPerFrame=2
+- Icon.gek: frame 0 of each flip-book at load, the rest queued on HSFLz and built by FlipDrain.gek (Boot.gek, every
+  frame, LazyFlipPerFrame default 3), then the flip-book warm-up again. Gen: zGen files written once each (GenTxt, GenReg).
+- [Debug] NoLazyFlip=1, LazyFlipPerFrame=N, NoGenBatch=1 (defaults need no ini change). NOTES 2026-12-12 chat/lazy-flip.
+- Check in game: load time A/B, "flip-books:" lines, posture / clock / notify spinner animate after ~1-2 s, no S.H.A.F.T.
+  lag on first stance changes, "gen: written" split; then decide a real Gen cache and the per-picture bench.
+
 ## EFT notifications (chat/notify from chat/limb 792c69f, 2026-12-11/12) - BUILT, UNTESTED in game
 Probe rounds 1-3 done (notify_probe/, results NOTES "2026-12-11/12 chat/notify"). The feature (Skin Guide section 18):
 core NotifyStart / NotifyMsg / NotifyPush / NotifyCopy / NotifyQuest / NotifyQEnd (+QDone/QFail/QReg/Trim) / DxNotify.gek,

@@ -50,6 +50,11 @@ Ref rHSFIniFn
 String_Var sHSFIv
 Int iHSFAp
 String_Var sHSFWa
+Int iHSFLz
+Int iHSFQn
+Float fHSFLz
+Ref rHSFJoinFn
+String_Var sHSFTpl
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
@@ -315,43 +320,111 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				If iHSFLen < 1
 					Let sHSFText := "255,255,255"
 				EndIf
-				Let iHSFI := 0
-				While iHSFI < iHSFFrames
-					Let sHSFLay := Sv_Construct "%z%g%z" sHSFPre iHSFI sHSFPost
-					Let sHSFTex := Sv_Construct "F%g" iHSFI
+				; lazy frames (HSFLz/_on, LoadXc.gek): frame 0 now, the others from the next game frame on, a few per frame
+				; (FlipDrain.gek) - one template with @@ for the frame number (FlipJoin.gek), so Layer runs once
+				Let iHSFLz := 0
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_on") == 1
+					Let iHSFLz := 1
+				EndIf
+				If iHSFLz == 1
+					Let sHSFLay := sHSFPre + "@@" + sHSFPost
 					Let fHSFQ := GetTimePlayed 0
-					Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile sHSFTex sHSFLay 0 0 fHSFW fHSFH 1 0
+					Let sHSFTpl := Call rHSFLayerFn sHSFText sHSFFile "F@@" sHSFLay 0 0 fHSFW fHSFH 1 0
 					Let fHSFQl += (GetTimePlayed 0) - fHSFQ
-					Let iHSFLen := Sv_Length sHSFPiece
+					Let iHSFLen := Sv_Length sHSFTpl
 					If iHSFLen > 9
-						Let sHSFPiece := sHSFPiece[0:(iHSFLen - 9)]
-						; warm-up (DxPosture.gek): while SysWarm is 1 every frame tile shows, and the alpha of the ones not
-						; picked is times SysWarmA (0.008), so the game loads all the pictures in the first game frames
-						; and not each one the first time it is picked (the S.H.A.F.T. figure lagged on its first changes)
-						Let iHSFAp := Sv_Find "</alpha>" sHSFPiece
+						Let sHSFTpl := sHSFTpl[0:(iHSFLen - 9)]
+						Let iHSFAp := Sv_Find "</alpha>" sHSFTpl
 						If iHSFAp > 0
-							Let sHSFWa := Sv_Construct "<mul>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq><max><copy src=%qio()%q trait=%q_HSF+SysWarmA%q/></max></mul>" sHSFFx iHSFLast iHSFI
-							Let sHSFPiece := (sHSFPiece[0:(iHSFAp - 1)]) + sHSFWa + (sHSFPiece[iHSFAp:-1])
+							Let sHSFWa := Sv_Construct "<mul>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>@@</eq><max><copy src=%qio()%q trait=%q_HSF+SysWarmA%q/><min><copy src=%qme()%q trait=%q_wa%q/></min></max></mul>" sHSFFx iHSFLast
+							Let sHSFTpl := (sHSFTpl[0:(iHSFAp - 1)]) + sHSFWa + (sHSFTpl[iHSFAp:-1])
 						EndIf
-						sHSFPiece += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq><add><copy src=%qio()%q trait=%q_HSF+SysWarm%q/></add><min>1</min></visible></image>" sHSFFx iHSFLast iHSFI
-						Let fHSFQ := GetTimePlayed 0
-						If Eval (Sv_Length sHSFPiece) < 15000
-							InjectUIComponent (sHSFNm) "%z" sHSFPiece
-						Else
-							rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
-							Call rHSFSafeFn (sHSFNm) sHSFPiece
+						sHSFTpl += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>@@</eq><add><copy src=%qio()%q trait=%q_HSF+SysWarm%q/></add><add><copy src=%qme()%q trait=%q_wm%q/></add><min>1</min></visible></image>" sHSFFx iHSFLast
+						; its own warm-up (FlipDrain.gek): _wm 1 shows the tile and _wa 0.008 draws it almost see-through for one
+						; game frame after it is built, so its picture loads then - a few a frame, not all at once later
+						Let iHSFAp := Sv_Find "</filename>" sHSFTpl
+						If iHSFAp > 0
+							Let sHSFTpl := (sHSFTpl[0:(iHSFAp + 10)]) + "<_wm>0</_wm><_wa>1</_wa>" + (sHSFTpl[(iHSFAp + 11):-1])
 						EndIf
-						Let fHSFQi += (GetTimePlayed 0) - fHSFQ
-						If iHSFI == 0
-							If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
-								WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  frame 0 of %g: %z" iHSFFrames sHSFPiece
+						rHSFJoinFn = CompileScript "FORESKIN\FlipJoin.gek"
+						Let iHSFQn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_n"
+						Let iHSFI := 0
+						Let iHSFLast := 1
+						; the queue holds 64 flip-books and templates under 8000 characters, else every frame is built now
+						Let iHSFLen := Sv_Length sHSFTpl
+						If iHSFQn >= 64 || iHSFLen >= 8000
+							Let iHSFLast := iHSFFrames
+						EndIf
+						While iHSFI < iHSFLast
+							Let sHSFPiece := Call rHSFJoinFn sHSFTpl iHSFI
+							Let fHSFQ := GetTimePlayed 0
+							If Eval (Sv_Length sHSFPiece) < 15000
+								InjectUIComponent (sHSFNm) "%z" sHSFPiece
+							Else
+								rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+								Call rHSFSafeFn (sHSFNm) sHSFPiece
 							EndIf
+							Let fHSFQi += (GetTimePlayed 0) - fHSFQ
+							If iHSFI == 0
+								If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+									WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  frame 0 of %g: %z" iHSFFrames sHSFPiece
+								EndIf
+							EndIf
+							Let iHSFI += 1
+						Loop
+						Let fHSFLz := iHSFLast + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_b"
+						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_b" fHSFLz
+						If iHSFLast < iHSFFrames
+							SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_p" + $iHSFQn) ("|" + sHSFNm)
+							SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_x" + $iHSFQn) ("|" + sHSFTpl)
+							SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_c" + $iHSFQn) iHSFFrames
+							Let fHSFLz := iHSFQn + 1
+							SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_n" fHSFLz
+							Let fHSFLz := iHSFFrames - 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_d"
+							SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_d" fHSFLz
 						EndIf
 					Else
-						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] frame %g not built (Color=[%z])" sHSFName iHSFI sHSFText
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] frames not built (Color=[%z])" sHSFName sHSFText
 					EndIf
-					Let iHSFI += 1
-				Loop
+				Else
+					Let iHSFI := 0
+					While iHSFI < iHSFFrames
+						Let sHSFLay := Sv_Construct "%z%g%z" sHSFPre iHSFI sHSFPost
+						Let sHSFTex := Sv_Construct "F%g" iHSFI
+						Let fHSFQ := GetTimePlayed 0
+						Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile sHSFTex sHSFLay 0 0 fHSFW fHSFH 1 0
+						Let fHSFQl += (GetTimePlayed 0) - fHSFQ
+						Let iHSFLen := Sv_Length sHSFPiece
+						If iHSFLen > 9
+							Let sHSFPiece := sHSFPiece[0:(iHSFLen - 9)]
+							; warm-up (DxPosture.gek): while SysWarm is 1 every frame tile shows, and the alpha of the ones not
+							; picked is times SysWarmA (0.008), so the game loads all the pictures in the first game frames
+							; and not each one the first time it is picked (the S.H.A.F.T. figure lagged on its first changes)
+							Let iHSFAp := Sv_Find "</alpha>" sHSFPiece
+							If iHSFAp > 0
+								Let sHSFWa := Sv_Construct "<mul>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq><max><copy src=%qio()%q trait=%q_HSF+SysWarmA%q/></max></mul>" sHSFFx iHSFLast iHSFI
+								Let sHSFPiece := (sHSFPiece[0:(iHSFAp - 1)]) + sHSFWa + (sHSFPiece[iHSFAp:-1])
+							EndIf
+							sHSFPiece += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq><add><copy src=%qio()%q trait=%q_HSF+SysWarm%q/></add><min>1</min></visible></image>" sHSFFx iHSFLast iHSFI
+							Let fHSFQ := GetTimePlayed 0
+							If Eval (Sv_Length sHSFPiece) < 15000
+								InjectUIComponent (sHSFNm) "%z" sHSFPiece
+							Else
+								rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+								Call rHSFSafeFn (sHSFNm) sHSFPiece
+							EndIf
+							Let fHSFQi += (GetTimePlayed 0) - fHSFQ
+							If iHSFI == 0
+								If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+									WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  frame 0 of %g: %z" iHSFFrames sHSFPiece
+								EndIf
+							EndIf
+						Else
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] frame %g not built (Color=[%z])" sHSFName iHSFI sHSFText
+						EndIf
+						Let iHSFI += 1
+					Loop
+				EndIf
 			ElseIf iHSFFill == 1
 				; the colour again (sHSFText held Atlas=), then the dim base and the clip box with the full picture
 				Let sHSFText := Call rHSFIniFn aHSFIni "Color" sHSFName sHSFFile
@@ -450,6 +523,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFTex, sHSFXml, sHSFPiece
 	Sv_Destruct sHSFFx, sHSFPre, sHSFPost, sHSFLay, sHSFNm
-	Sv_Destruct sHSFFill, sHSFBase, sHSFWa
+	Sv_Destruct sHSFFill, sHSFBase, sHSFWa, sHSFTpl
 
 End

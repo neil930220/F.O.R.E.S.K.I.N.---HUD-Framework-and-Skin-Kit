@@ -115,6 +115,12 @@ Begin Function {}
 		PrintC "[FORESKIN] Loader.gek did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Loader did not compile"
 	EndIf
+	; lazy flip-book frames (1.5.0): the frame pictures the first build left out, a few per game frame (FlipDrain.gek,
+	; queue on HSFLz). At every load, so a save loaded before it is done carries on - it switches itself off when empty.
+	rHSFStage = CompileScript "FORESKIN\FlipDrain.gek"
+	If Eval IsFormValid rHSFStage
+		SetGameMainLoopCallback rHSFStage 1 1 1
+	EndIf
 
 	Let fHSFCheck := GetINIFloat "General:ReloadKey" "FORESKIN/FORESKIN"
 	SetUIFloat "HUDMainMenu/_HSF+SysReloadKey" fHSFCheck
