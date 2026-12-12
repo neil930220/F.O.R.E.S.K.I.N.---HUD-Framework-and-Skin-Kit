@@ -189,6 +189,12 @@ Begin Function {}
 						Call rHSFIn 3 1 0
 					EndIf
 				EndIf
+			ElseIf fHSFZ == 3 && fHSFH != 3 && fHSFH != 5
+				; M4: DEAL! carries out the deal tray
+				Let rHSFIn := CompileScript "BANK\Deal.gek"
+				If Eval IsFormValid rHSFIn
+					Call rHSFIn
+				EndIf
 			ElseIf fHSFZ == 7
 				SetUIFloat "BarterMenu/BANK/_quit" 1
 			EndIf

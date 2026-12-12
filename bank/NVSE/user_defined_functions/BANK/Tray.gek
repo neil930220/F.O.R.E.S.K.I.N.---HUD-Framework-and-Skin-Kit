@@ -25,7 +25,7 @@ Ref rHSFFn
 Begin Function { iHSFOp, fHSFA, fHSFB }
 
 	; M3 (2026-12-12): the deal tray - what the owner dragged in, nothing moves before DEAL! (M4). Rows in the
-	; AuxVars *BkDB base, *BkDC count, *BkDP unit price (as shown in the grid), *BkDn[0] rows, *BkDs[0] side.
+	; AuxVars *BkDB base, *BkDC count, *BkDP line total (unit prices as shown in the grid x counts), *BkDn[0] rows, *BkDs[0] side.
 	; op 1 = add (fHSFA side, fHSFB list index): the whole stack - every entry of that base in the side's list; once
 	; per base. op 2 = remove row fHSFA. op 3 = clear (fHSFA 1: redraw both grids). Then the rows (R0..R12 in
 	; Frame.xml), the total, the caps after the deal and a warning when the caps do not cover it.
@@ -58,17 +58,22 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 		ElseIf iHSFN >= 13
 			SetUIString "BarterMenu/BANK/Info/string" "the deal is full (13 rows)"
 		Else
+			; count and line total over every list entry of this base (entries can differ in condition and price)
 			Let fHSFC := 0
+			Let fHSFP := 0
 			Let iHSFI := 0
 			While iHSFI < iHSFCnt
 				Let rHSFX := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFI
 				If rHSFX == rHSFB
 					Let fHSFT := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFI
 					Let fHSFC += fHSFT
+					Let fHSFSum := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFI
+					If fHSFSum > 0
+						Let fHSFP += fHSFSum * fHSFT
+					EndIf
 				EndIf
 				Let iHSFI += 1
 			Loop
-			Let fHSFP := PlayerRef.AuxVarGetFlt (sHSFA + "P") fHSFB
 			PlayerRef.AuxVarSetRef "*BkDB" rHSFB iHSFN
 			PlayerRef.AuxVarSetFlt "*BkDC" fHSFC iHSFN
 			PlayerRef.AuxVarSetFlt "*BkDP" fHSFP iHSFN
@@ -124,8 +129,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 		If iHSFI < iHSFN
 			Let rHSFX := PlayerRef.AuxVarGetRef "*BkDB" iHSFI
 			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkDC" iHSFI
-			Let fHSFP := PlayerRef.AuxVarGetFlt "*BkDP" iHSFI
-			Let fHSFT := fHSFP * fHSFC
+			Let fHSFT := PlayerRef.AuxVarGetFlt "*BkDP" iHSFI
 			If fHSFT < 0
 				Let fHSFT := 0
 			EndIf

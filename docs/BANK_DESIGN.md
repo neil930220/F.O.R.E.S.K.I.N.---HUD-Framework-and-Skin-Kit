@@ -218,6 +218,15 @@ R0..R12, total, caps after, warning; AuxVars *BkD*; once per base). BUY / SELL s
 tray are dimmed in their grid (Page.gek). All tiles static in Frame.xml. Open question for M4: the total is the sum
 of unit price x count as shown - check it against the stock menu's total with fractional unit prices.
 
+
+M4a (2026-12-12): Deal.gek on DEAL! (zone 3). BUY: container first, then the merchant, RemoveItemTarget .. 1 (clear
+ownership); caps player -> container (or merchant). SELL: unequip if equipped, player -> container (or merchant);
+caps merchant first, then container. Total = sum of the tray's line totals (unit price x count per list entry),
+rounded to whole caps; refused when the caps do not cover it. Everything logged ("bank: DEAL ..."). Deferred: the
+merchant not taking items it owns (stolen from it), the vendor's buy/sell type flags + Stewie's
+bBarterCheckActorBuySellFlags on the SELL list, the EP17 buy-price perk, the stock menu's rounding of fractional
+totals, the barter sound.
+
 ## Files
 ```
 bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"

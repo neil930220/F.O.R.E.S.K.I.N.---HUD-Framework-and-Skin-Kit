@@ -1,0 +1,168 @@
+Begin Function {}
+
+	; M4 (2026-12-12): DEAL! - carries out the deal tray (Tray.gek AuxVars *BkD*) like the stock menu would:
+	; BUY: each item from the merchant container first, then the merchant's own inventory, to the player (JIP
+	; RemoveItemTarget, condition / mods kept, ownership cleared as the stock transfer does); the caps player ->
+	; merchant container (or the merchant without one). SELL: an equipped item is unequipped first, then player ->
+	; merchant container (or merchant); the caps from the merchant's own inventory first, then the container, to the
+	; player. Total = the tray's line totals, rounded to whole caps. Refused when the caps do not cover it. Every
+	; transfer is logged. Then both lists are rebuilt, the tray emptied and the title's caps updated.
+	Int iHSFN
+	Int iHSFI
+	Float fHSFSide
+	Float fHSFSum
+	Float fHSFC
+	Float fHSFK
+	Float fHSFT
+	Float fHSFLine
+	Float fHSFHave
+	Float fHSFPc
+	Float fHSFTc
+	Ref rHSFM
+	Ref rHSFCt
+	Ref rHSFTo
+	Ref rHSFB
+	Ref rHSFCaps
+	Ref rHSFFn
+	String_Var sHSFT
+
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*BkDn" 0
+	If iHSFN < 1
+		Return
+	EndIf
+	Let fHSFSide := PlayerRef.AuxVarGetFlt "*BkDs" 0
+	Let rHSFM := GetMenuTargetRef 1053
+	If Eval IsFormValid rHSFM
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL - no merchant (GetMenuTargetRef 1053) - nothing done"
+		Return
+	EndIf
+	Let rHSFCaps := Caps001
+	Let rHSFCt := rHSFM.GetMerchantContainer
+	If Eval IsFormValid rHSFCt
+		Let rHSFTo := rHSFCt
+	Else
+		Let rHSFTo := rHSFM
+	EndIf
+	; ---- the total and the caps check
+	Let fHSFSum := 0
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let fHSFT := PlayerRef.AuxVarGetFlt "*BkDP" iHSFI
+		Let fHSFSum += fHSFT
+		Let iHSFI += 1
+	Loop
+	Let fHSFSum := Floor (fHSFSum + 0.5)
+	Let fHSFPc := PlayerRef.GetItemCount Caps001
+	Let fHSFTc := rHSFM.GetBarterGoldAlt
+	If fHSFSide == 1 && fHSFSum > fHSFPc
+		SetUIString "BarterMenu/BANK/Info/string" "DEAL refused - not enough caps"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - buy total %g, player caps %g" fHSFSum fHSFPc
+		Return
+	ElseIf fHSFSide == 2 && fHSFSum > fHSFTc
+		SetUIString "BarterMenu/BANK/Info/string" "DEAL refused - the trader has not enough caps"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - sell total %g, trader caps %g" fHSFSum fHSFTc
+		Return
+	EndIf
+	; ---- the items
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" iHSFI
+		Let fHSFC := PlayerRef.AuxVarGetFlt "*BkDC" iHSFI
+		Let fHSFLine := PlayerRef.AuxVarGetFlt "*BkDP" iHSFI
+		If fHSFSide == 1
+			Let fHSFT := fHSFC
+			If Eval IsFormValid rHSFCt
+				Let fHSFHave := rHSFCt.GetItemCount rHSFB
+				Let fHSFK := fHSFT
+				If fHSFK > fHSFHave
+					Let fHSFK := fHSFHave
+				EndIf
+				If fHSFK > 0
+					rHSFCt.RemoveItemTarget rHSFB PlayerRef fHSFK 1
+					Let fHSFT -= fHSFK
+				EndIf
+			EndIf
+			If fHSFT > 0
+				Let fHSFHave := rHSFM.GetItemCount rHSFB
+				Let fHSFK := fHSFT
+				If fHSFK > fHSFHave
+					Let fHSFK := fHSFHave
+				EndIf
+				If fHSFK > 0
+					rHSFM.RemoveItemTarget rHSFB PlayerRef fHSFK 1
+					Let fHSFT -= fHSFK
+				EndIf
+			EndIf
+			Let fHSFK := fHSFC - fHSFT
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL buy %n (%i) x%g of %g, line %.1f" rHSFB rHSFB fHSFK fHSFC fHSFLine
+		Else
+			If Eval (PlayerRef.GetEquipped rHSFB) == 1
+				PlayerRef.UnequipItem rHSFB 0 1
+			EndIf
+			Let fHSFHave := PlayerRef.GetItemCount rHSFB
+			Let fHSFK := fHSFC
+			If fHSFK > fHSFHave
+				Let fHSFK := fHSFHave
+			EndIf
+			If fHSFK > 0
+				PlayerRef.RemoveItemTarget rHSFB rHSFTo fHSFK 0
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL sell %n (%i) x%g of %g, line %.1f" rHSFB rHSFB fHSFK fHSFC fHSFLine
+		EndIf
+		Let iHSFI += 1
+	Loop
+	; ---- the caps
+	If fHSFSum > 0
+		If fHSFSide == 1
+			PlayerRef.RemoveItemTarget rHSFCaps rHSFTo fHSFSum 0
+		Else
+			Let fHSFT := fHSFSum
+			Let fHSFHave := rHSFM.GetItemCount Caps001
+			Let fHSFK := fHSFT
+			If fHSFK > fHSFHave
+				Let fHSFK := fHSFHave
+			EndIf
+			If fHSFK > 0
+				rHSFM.RemoveItemTarget rHSFCaps PlayerRef fHSFK 0
+				Let fHSFT -= fHSFK
+			EndIf
+			Let fHSFK := 0
+			If Eval IsFormValid rHSFCt
+				Let fHSFK := 1
+			EndIf
+			If fHSFT > 0 && fHSFK == 1
+				Let fHSFHave := rHSFCt.GetItemCount Caps001
+				Let fHSFK := fHSFT
+				If fHSFK > fHSFHave
+					Let fHSFK := fHSFHave
+				EndIf
+				If fHSFK > 0
+					rHSFCt.RemoveItemTarget rHSFCaps PlayerRef fHSFK 0
+					Let fHSFT -= fHSFK
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	Let fHSFPc := PlayerRef.GetItemCount Caps001
+	Let fHSFTc := rHSFM.GetBarterGoldAlt
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL done - side %g, %g rows, total %g caps - player caps now %g, trader caps now %g" fHSFSide iHSFN fHSFSum fHSFPc fHSFTc
+	; ---- refresh: caps, title, tray, both lists
+	SetUIFloat "BarterMenu/BANK/_pc" fHSFPc
+	SetUIFloat "BarterMenu/BANK/_tc" fHSFTc
+	Let fHSFT := GetUIFloat "BarterMenu/BANK/_disc"
+	Let sHSFT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFM fHSFTc fHSFPc fHSFT
+	SetUIString "BarterMenu/BANK/Ttl/string" (sHSFT)
+	Let rHSFFn := CompileScript "BANK\Tray.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 3 0 0
+	EndIf
+	Let rHSFFn := CompileScript "BANK\Pack.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 1
+		Call rHSFFn 2
+	EndIf
+	SetUIString "BarterMenu/BANK/Info/string" "DEAL done"
+	Sv_Destruct sHSFT
+
+End
