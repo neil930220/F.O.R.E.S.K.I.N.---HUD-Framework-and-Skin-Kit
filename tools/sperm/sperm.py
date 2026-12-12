@@ -22,6 +22,7 @@ MOD_NAME = 'S.A.C.K. Local Icons'
 REL_INI = os.path.join('config', 'FORESKIN', 'Addons', 'SACK', 'items_local.ini')
 REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
 CACHE = '_sperm_cache.json'
+PICVER = 'p2'          # S.P.E.R.M. 1.2: pictures drawn at the new sizes; bump to draw every picture again
 SHORT_OV = ({}, {})
 
 # ---------------------------------------------------------------- finding the game
@@ -161,7 +162,7 @@ def measure_one(job):
     from nif import Nif
     pid, key = job
     try:
-        _, _, _, sx, sy = ibatch.measure(Nif(W['src'].read(key)))
+        _, _, _, sx, sy = ibatch.measure_key(W['src'].read, key)
         return pid, [float(sx), float(sy)]
     except Exception as ex:
         return pid, 'FAIL ' + repr(ex)[:100]
@@ -171,7 +172,7 @@ def draw_one(job):
     from nif import Nif
     pid, key, w, h, path = job
     try:
-        shapes, hh, uu, sx, sy = ibatch.measure(Nif(W['src'].read(key)))
+        shapes, hh, uu, sx, sy = ibatch.measure_key(W['src'].read, key)
         ibatch.picture(shapes, hh, uu, sx, sy, w, h, W['tex']).save(path, pixel_format='DXT5')
         return pid, None
     except Exception as ex:
@@ -207,7 +208,8 @@ def run_pool(fn, jobs, n, spec, label, seconds):
 # ---------------------------------------------------------------- main
 def signature(src, key):
     """where the model comes from - a changed mod makes its picture again"""
-    import loadorder
+    import loadorder, cartridge
+    if key.startswith('cartridge:'): return 'cartridge|' + cartridge.VERSION
     k = loadorder._norm(key)
     if k in src.over: p = src.over[k].path
     elif k in src.loose: p = src.loose[k]
@@ -224,6 +226,7 @@ def main():
     ap.add_argument('--redo', action='store_true'); ap.add_argument('--seconds', type=float, default=0, help=argparse.SUPPRESS)
     ap.add_argument('--limit', type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument('--what', choices=('all', 'items', 'weapons'), default='all', help='only item pictures or only weapon icons')
+    ap.add_argument('--sizes', help='your own item sizes (like sizes.ini); default: sizes_local.ini next to SPERM.bat')
     a = ap.parse_args()
     print('S.P.E.R.M. - Static Prop & Equipment Render Module (S.A.C.K. item pictures, F.O.R.E.S.K.I.N. weapon icons)\n')
     spec = choose(a)
@@ -270,15 +273,18 @@ def run_weapons(spec, src, a, t0):
     return False
 
 def run_items(spec, src, a, t0):
-    import loadorder, ibatch
+    import loadorder, ibatch, shortname        # (shortname: lost when 1.1's run_items met main's short names)
     its = [r for r in loadorder.items(src, log=lambda s: None).values() if r['type'] in ibatch.KINDS and r['name'] and r['edid']]
+    import sizes as sizes_mod
+    paths = sizes_mod.default_paths(HERE) + ([a.sizes] if a.sizes else [])
+    ibatch.SIZES = sizes_mod.load(paths)
     jobs = {}
     for r in its:
-        m = ibatch.model_of(r)
-        if not m: continue
-        k = ('meshes\\' + m).lower().replace('/', '\\')
-        if k in src: jobs.setdefault('%08x' % zlib.crc32(k.encode()), (k, []))[1].append(r)
-    print('  %d plugins, %d items with a model, %d different models (%.0f s)' % (len(src.plugins), len(its), len(jobs), time.time() - t0))
+        k = ibatch.picture_key(r)
+        if k and (k.startswith('cartridge:') or k in src): jobs.setdefault(ibatch.picture_id(k), (k, []))[1].append(r)
+    print('  %d plugins, %d items with a model, %d different pictures (%d ammo as one cartridge) (%.0f s)' % (
+        len(src.plugins), len(its), len(jobs), sum(len(rs) for k, rs in jobs.values() if k.startswith('cartridge:')), time.time() - t0))
+    print('  item sizes from:', ', '.join(paths) or '(built in)')
     out = out_folder(spec, a)
     pics_dir = os.path.join(out, REL_PIC)
     os.makedirs(pics_dir, exist_ok=True)
@@ -302,7 +308,10 @@ def run_items(spec, src, a, t0):
         for p, v in res: cache[p] = {'size': v, 'sig': sig[p]}
         json.dump(cache, open(cp, 'w'))
         if stopped: return
-    # 2. the index
+    # 2. the index: the size curve fitted to the anchor items as this game's models are, then every item's cells
+    measured = {r['edid']: cache[p]['size'] for p, (key, rs) in jobs.items() if isinstance(cache.get(p, {}).get('size'), list) for r in rs}
+    fa, fp, pts = ibatch.SIZES.fit(measured)
+    print('  cells = %.4f x size ^ %.3f (from %d anchor items)' % (fa, fp, len(pts)))
     pics, lines = {}, []
     for p, (key, rs) in jobs.items():
         v = cache.get(p, {}).get('size')
@@ -321,9 +330,13 @@ def run_items(spec, src, a, t0):
         for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
         f.write('\n[Short]\n')
         for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, sn))
-    # 3. the pictures
+    # 3. the pictures - one that is there but was drawn at another size (or before this version) is drawn again
+    import cartridge
+    pv = '%s|%s|%d' % (PICVER, cartridge.VERSION, ibatch.STYLE)
+    want = lambda w, h: '%dx%d|%s' % (w, h, pv)
     todo = [(p, jobs[p][0], w, h, os.path.join(pics_dir, name(p, w, h) + '.dds'))
-            for p in sorted(pics) for w, h in sorted(pics[p]) if not os.path.isfile(os.path.join(pics_dir, name(p, w, h) + '.dds'))]
+            for p in sorted(pics) for w, h in sorted(pics[p])
+            if not os.path.isfile(os.path.join(pics_dir, name(p, w, h) + '.dds')) or cache[p].get('drawn', {}).get(name(p, w, h)) != want(w, h)]
     if a.limit: todo = todo[:a.limit]
     total = sum(len(s) for s in pics.values())
     bad = []
@@ -331,6 +344,10 @@ def run_items(spec, src, a, t0):
         print('Drawing %d pictures (%d already there) with %d processes ...' % (len(todo), total - len(todo), a.jobs))
         res, stopped = run_pool(draw_one, todo, a.jobs, spec, 'drawn', a.seconds)
         bad = [r for r in res if r[1]]
+        ok = {p for p, e in res if not e}
+        for p, key, w, h, path in todo:
+            if p in ok: cache[p].setdefault('drawn', {})[name(p, w, h)] = want(w, h)
+        json.dump(cache, open(cp, 'w'))
         if bad:
             with open(os.path.join(out, '_sperm_failed.txt'), 'w') as f:
                 for p, e in bad: f.write('%s %s %s\n' % (p, jobs[p][0], e))

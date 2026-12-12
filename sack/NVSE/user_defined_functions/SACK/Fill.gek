@@ -60,6 +60,8 @@ Begin Function {}
 	Array_Var aHSFW
 	Array_Var aHSFH
 	Array_Var aHSFIx
+	Array_Var aHSFOw
+	Array_Var aHSFOh
 	Array_Var aHSFOrd
 	Array_Var aHSFOcc
 	Array_Var aHSFP
@@ -85,6 +87,12 @@ Begin Function {}
 	Float fHSFCs
 	Float fHSFIn
 	Float fHSFV
+	Int iHSFOw
+	Int iHSFOh
+	Int iHSFMx
+	Float fHSFQ
+	Float fHSFTw
+	Float fHSFTh
 
 	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
 	If Eval IsFormValid rHSFC
@@ -146,6 +154,8 @@ Begin Function {}
 	Let aHSFW := Ar_Construct "array"
 	Let aHSFH := Ar_Construct "array"
 	Let aHSFIx := Ar_Construct "array"
+	Let aHSFOw := Ar_Construct "array"
+	Let aHSFOh := Ar_Construct "array"
 	; candidates: the inventory (stacks or kinds), then - for a body - the weapons it dropped when it died (JIP
 	; GetDroppedRefs: world references lying near it; the game's own loot menu does not show them, GetAllItemRefs
 	; cannot see them either). aHSFWr: the world reference of a dropped one, else the player (= in the inventory).
@@ -275,6 +285,9 @@ Begin Function {}
 					Let sHSFPic := Call rHSFPicFn rHSFB
 				EndIf
 			EndIf
+			; 1.1: the picture's own size, before it is cut down to the grid (drawn letterboxed then, not stretched)
+			Let iHSFOw := iHSFW
+			Let iHSFOh := iHSFH
 			If iHSFW > fHSFCols
 				Let iHSFW := fHSFCols
 			EndIf
@@ -294,6 +307,8 @@ Begin Function {}
 			Ar_Append aHSFW iHSFW
 			Ar_Append aHSFH iHSFH
 			Ar_Append aHSFIx iHSFOn
+			Ar_Append aHSFOw iHSFOw
+			Ar_Append aHSFOh iHSFOh
 			Ar_Append aHSFCw rHSFW
 			If iHSFCat < 0
 				Let iHSFCat := 0
@@ -306,10 +321,19 @@ Begin Function {}
 		EndIf
 		Let iHSFI += 1
 	Loop
-	; sorted: the biggest first (cells across x down, 20 .. 1), the game's order among the same size - always the same
-	; order for the same contents (a stable layout)
+	; sorted: the biggest first (cells across x down, the biggest there is .. 1), the game's order among the same size -
+	; always the same order for the same contents (a stable layout)
+	Let iHSFMx := 1
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let iHSFAr := aHSFW[iHSFI] * aHSFH[iHSFI]
+		If iHSFAr > iHSFMx
+			Let iHSFMx := iHSFAr
+		EndIf
+		Let iHSFI += 1
+	Loop
 	Let aHSFOrd := Ar_Construct "array"
-	Let iHSFAr := 20
+	Let iHSFAr := iHSFMx
 	While iHSFAr > 0
 		Let iHSFI := 0
 		While iHSFI < iHSFN
@@ -667,13 +691,31 @@ Begin Function {}
 			Let sHSFPic := aHSFPic[iHSFJ]
 			Let iHSFOn := aHSFIx[iHSFJ]
 			If iHSFOn == 1
-				; a made picture: the whole item (it has its own margin)
-				SetUIFloat (sHSFCell + "/_ix") 0
-				SetUIFloat (sHSFCell + "/_iy") 0
-				Let fHSFV := iHSFW * fHSFCs - 1
-				SetUIFloat (sHSFCell + "/_iw") fHSFV
-				Let fHSFV := iHSFH * fHSFCs - 1
-				SetUIFloat (sHSFCell + "/_ih") fHSFV
+				; a made picture: the whole item (it has its own margin). 1.1: cut down to the grid (Cols / Rows smaller
+				; than the item), it keeps its shape - as big as fits, in the middle of its cells
+				Let fHSFTw := iHSFW * fHSFCs - 1
+				Let fHSFTh := iHSFH * fHSFCs - 1
+				Let iHSFOw := aHSFOw[iHSFJ]
+				Let iHSFOh := aHSFOh[iHSFJ]
+				If iHSFOw == iHSFW && iHSFOh == iHSFH
+					SetUIFloat (sHSFCell + "/_ix") 0
+					SetUIFloat (sHSFCell + "/_iy") 0
+					SetUIFloat (sHSFCell + "/_iw") fHSFTw
+					SetUIFloat (sHSFCell + "/_ih") fHSFTh
+				Else
+					Let fHSFQ := fHSFTw / iHSFOw
+					If fHSFTh / iHSFOh < fHSFQ
+						Let fHSFQ := fHSFTh / iHSFOh
+					EndIf
+					Let fHSFV := (fHSFTw - iHSFOw * fHSFQ) / 2
+					SetUIFloat (sHSFCell + "/_ix") fHSFV
+					Let fHSFV := (fHSFTh - iHSFOh * fHSFQ) / 2
+					SetUIFloat (sHSFCell + "/_iy") fHSFV
+					Let fHSFV := iHSFOw * fHSFQ
+					SetUIFloat (sHSFCell + "/_iw") fHSFV
+					Let fHSFV := iHSFOh * fHSFQ
+					SetUIFloat (sHSFCell + "/_ih") fHSFV
+				EndIf
 			Else
 				; a Pip-Boy picture: square, inset; a weapon icon (252 x 96) centred and as wide
 				SetUIFloat (sHSFCell + "/_ix") 4

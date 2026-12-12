@@ -1,0 +1,396 @@
+"""S.A.C.K. ammo pictures: one cartridge of the calibre, made here as a mesh (the game has no model of a single round -
+only boxes, piles of empty cases and ejected empty cases). Real dimensions in millimetres; the picture is fitted to its
+1 x 1 cell anyway, so only the proportions count.
+  calibre(r)            -> (calibre, variant) for an AMMO record (EditorID, then name), or None: keep its own model
+  shapes(cal, var)      -> shapes for batch.rasterise_fast / shade_sperm (each with a flat 'color', no texture)
+  view(pose)            -> (h, u) the camera; POSE is the one S.P.E.R.M. uses
+  python3 tools/item_icons/cartridge.py   -> _work/cartridges.png (every calibre in every pose)"""
+import math, re, zlib
+import numpy as np
+
+VERSION = 'k1'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
+
+# ---------------------------------------------------------------- colours (linear-ish 0..1, before shading)
+BRASS = (0.80, 0.60, 0.28)
+BRASS_DULL = (0.55, 0.43, 0.24)          # junk rounds: tarnished
+NICKEL = (0.72, 0.72, 0.70)
+STEEL = (0.42, 0.42, 0.36)               # surplus: lacquered steel case
+COPPER = (0.78, 0.42, 0.24)
+LEAD = (0.46, 0.46, 0.49)
+BLACK = (0.08, 0.08, 0.08)
+HOLLOW = (0.14, 0.09, 0.06)
+TIP_RED = (0.70, 0.12, 0.10)
+TIP_BLUE = (0.30, 0.55, 0.80)
+OLIVE = (0.30, 0.33, 0.20)
+ALU = (0.70, 0.71, 0.72)
+YELLOW = (0.85, 0.70, 0.15)
+HULL = {'red': (0.70, 0.13, 0.10), 'green': (0.18, 0.45, 0.20), 'yellow': (0.86, 0.70, 0.16), 'blue': (0.18, 0.35, 0.70),
+        'orange': (0.90, 0.42, 0.10), 'black': (0.12, 0.12, 0.12), 'purple': (0.42, 0.20, 0.55)}
+
+# ---------------------------------------------------------------- calibres (mm)
+# kind: 'pistol' straight case, 'rifle' bottleneck, 'shell' shotgun, 'grenade'
+# L case length, D body diameter (base), M mouth / neck diameter, B bullet diameter, OAL, rim: 'groove' / 'rim' (+R rim
+# diameter), S shoulder diameter (rifle), nose: 'round' / 'flat' / 'spitzer' / 'wadcutter', jacket COPPER / LEAD
+CAL = {
+    '22lr':  dict(kind='pistol', L=15.6, D=5.7, M=5.7, B=5.7, OAL=25.4, rim='rim', R=6.9, nose='round', jacket=LEAD),
+    '9mm':   dict(kind='pistol', L=19.2, D=9.9, M=9.6, B=9.0, OAL=29.7, rim='groove', nose='round', jacket=COPPER),
+    '10mm':  dict(kind='pistol', L=25.2, D=10.8, M=10.7, B=10.2, OAL=32.0, rim='groove', nose='flat', jacket=COPPER),
+    '45auto': dict(kind='pistol', L=22.8, D=12.0, M=12.0, B=11.5, OAL=32.4, rim='groove', nose='round', jacket=COPPER),
+    '127mm': dict(kind='pistol', L=32.6, D=13.9, M=13.5, B=12.7, OAL=40.0, rim='groove', nose='flat', jacket=COPPER),
+    '38spl': dict(kind='pistol', L=29.3, D=9.6, M=9.6, B=9.1, OAL=39.4, rim='rim', R=11.2, nose='round', jacket=LEAD),
+    '357':   dict(kind='pistol', L=33.0, D=9.6, M=9.6, B=9.1, OAL=40.0, rim='rim', R=11.2, nose='flat', jacket=COPPER),
+    '44spl': dict(kind='pistol', L=29.5, D=11.6, M=11.6, B=10.9, OAL=37.0, rim='rim', R=13.1, nose='round', jacket=LEAD),
+    '44mag': dict(kind='pistol', L=32.6, D=11.6, M=11.6, B=10.9, OAL=40.9, rim='rim', R=13.1, nose='flat', jacket=COPPER),
+    '4570':  dict(kind='pistol', L=53.5, D=12.7, M=12.2, B=11.6, OAL=64.8, rim='rim', R=15.2, nose='flat', jacket=LEAD),
+    '5mm':   dict(kind='rifle', L=28.0, D=7.9, S=7.7, M=5.7, B=5.7, OAL=40.0, rim='groove', nose='spitzer', jacket=COPPER),
+    '556':   dict(kind='rifle', L=44.7, D=9.6, S=9.0, M=6.4, B=5.7, OAL=57.4, rim='groove', nose='spitzer', jacket=COPPER),
+    '308':   dict(kind='rifle', L=51.2, D=11.9, S=11.5, M=8.7, B=7.8, OAL=71.1, rim='groove', nose='spitzer', jacket=COPPER),
+    '50mg':  dict(kind='rifle', L=99.0, D=20.4, S=18.0, M=14.2, B=13.0, OAL=138.0, rim='groove', nose='spitzer', jacket=COPPER),
+    '12ga':  dict(kind='shell', L=70.0, D=18.5, R=20.5, head=12.0, hull='red'),
+    '20ga':  dict(kind='shell', L=70.0, D=15.6, R=17.5, head=11.0, hull='yellow'),
+    '25mm':  dict(kind='grenade', D=25.0, case=18.0, OAL=46.0, body=OLIVE, band=YELLOW, cas=ALU),
+    '40mm':  dict(kind='grenade', D=40.0, case=46.0, OAL=99.0, body=OLIVE, band=YELLOW, cas=ALU),
+}
+CAL.update({
+    '22250': dict(kind='rifle', L=48.6, D=12.0, S=10.3, M=6.4, B=5.7, OAL=61.0, rim='groove', nose='spitzer', jacket=COPPER),
+    '45lc':  dict(kind='pistol', L=32.6, D=12.2, M=12.1, B=11.5, OAL=41.0, rim='rim', R=13.0, nose='flat', jacket=LEAD),
+})
+
+# ---------------------------------------------------------------- which calibre an AMMO record is
+# 1. not a single round: boxes, packs, caseless -> keep the item's own model
+NOT_ROUND = r'\bbox\b|ammobox|\[\d+\]|\bpack\b|caseless|\bcase\b'
+# 2. a metric designation "<bullet> x <case> mm" (9x19mm, 5.45x39, 7.62x54R): one of ours when it is close, else made
+#    from the two numbers
+METRIC = r'(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*x\s*(\d{2,3})\s*(r\b|mm r\b)?'
+KNOWN_METRIC = {(9.0, 19): '9mm', (5.56, 45): '556', (7.62, 51): '308', (12.7, 99): '50mg', (10.0, 25): '10mm'}
+# 3. names of our calibres (EditorID or name, lower case) - the more specific first
+RULES = [
+    (r'shotgun\s*shell', '12ga'),
+    (r'50\s*mg|\.50\s*(mg|cal|bmg)|50\s*bmg|50cal', '50mg'),
+    (r'12\.?7\s*mm|127mm', '127mm'),
+    (r'45[\s-]*70|4570', '4570'),
+    (r'45\s*(lc|colt|long\s*colt)', '45lc'),
+    (r'45\s*(auto|acp|super)|\.45(?![\d-])', '45auto'),
+    (r'44\s*spec', '44spl'),
+    (r'44\s*mag|\.44(?![\d-])', '44mag'),
+    (r'38\s*spec|\.38(?![\d-])', '38spl'),
+    (r'(?<![\d.])357', '357'),
+    (r'22\s*-\s*250|22250', '22250'),
+    (r'(?<![\d.x])25\s*mm', '25mm'),
+    (r'(?<![\d.x])40\s*mm', '40mm'),
+    (r'(?<![\d])308|7\.62(?!\s*x)|(?<![\d])762(?!x)', '308'),
+    (r'5\.56|(?<![\d])556|\.223|ammo223', '556'),
+    (r'22\s*lr|\.22(?![\d-])', '22lr'),
+    (r'(?<![\d.x])10\s*mm', '10mm'),
+    (r'(?<![\d.x])9\s*mm', '9mm'),
+    (r'(?<![\d.x])5\s*mm', '5mm'),
+    (r'(?<![\d.])12\s*-?\s*ga(uge)?|12ga', '12ga'),
+    (r'(?<![\d.])20\s*-?\s*ga(uge)?|20ga', '20ga'),
+]
+# 4. any other inch calibre ".338 Lapua", ".40 S&W", ".50-70": made from the diameter and a word for its kind
+INCH = r'(?<![\d])\.(\d{2,3})(?:\s*-\s*(\d{2,3}))?'
+RIFLE_WORDS = [('win mag', 67.0), ('lapua', 69.0), ('chey', 77.0), ('barrett', 82.0), ('h&h', 72.0), ('hh', 72.0),
+               ('grend', 44.7), ('spc', 42.6), ('weatherby', 72.0), ('british', 56.4), ('swiss', 55.6), ('mauser', 57.0),
+               ('win', 51.0), ('rem', 51.0), ('norma', 64.0), ('blackout', 34.7), ('blk', 34.7)]
+STRAIGHT_LONG = [('carbine', 32.8), ('socom', 40.0), ('marlin', 57.0), ('s&w', 41.0)]   # (s&w: only the big ones)
+RIMMED_WORDS = ('colt', 'webley', 'casull', 'magnum', 'special', 'marlin', 'sharps', 'gov')
+# variants: (pattern, variant) on the EditorID + name
+VARIANTS = [
+    (r'armou?r\s*piercing|armorpiercing|\bap\+?\b|\bap\)|ammo\w*ap$', 'ap'),
+    (r'hollow\s*point|hollowpoint|jhp|jhc|\bhp\b|ammo\w*hp$', 'hp'),
+    (r'jsp|jfp|jfn|swc|soft\s*point|hcfn|lead', 'sp'),
+    (r'junk', 'junk'),
+    (r'surplus|bulk', 'surplus'),
+    (r'incendiary|\binc\b', 'incendiary'),
+    (r'explosive', 'explosive'),
+    (r'dragon', 'dragon'),
+    (r'flechette', 'flechette'),
+    (r'pulse', 'pulse'),
+    (r'plasma', 'plasma'),
+    (r'slug', 'slug'),
+    (r'coin', 'coin'),
+    (r'bean', 'bean'),
+]
+SHELL_VARIANTS = [(r'magnum|40buck|30buck', 'magnum')]
+
+def _clean(t):
+    return re.sub(r'[\x00-\x1f]', '', t or '').lower().strip()
+
+def _metric(a, b, rimmed):
+    for (ka, kb), c in KNOWN_METRIC.items():
+        if abs(ka - a) < 0.15 and abs(kb - b) <= 1: return c
+    return 'g_%g_%g_%s_%s' % (a, b, 'rifle' if b / a >= 3.6 else 'pistol', 'rim' if rimmed else 'groove')
+
+def _inch(t):
+    """an inch calibre (.338 Lapua, .40 S&W, .30-06, .40-70) or a bare "<d>mm" one (6.8mm SPC, 14mm) - made from the
+    bullet's diameter and a word for its kind; None when there is no number"""
+    m = re.search(INCH, t)
+    if m:
+        d = int(m.group(1)) / (100.0 if len(m.group(1)) == 2 else 1000.0) * 25.4    # .40 -> 10.2 mm, .338 -> 8.6 mm
+    else:
+        m = re.search(r'(?<![\d.x])(?:(\d{1,2}\.\d)\s*(?:mm)?\b|(\d{1,2})\s*mm\b)', t)
+        if not m: return None
+        d = float(m.group(1) or m.group(2))
+    if not 4.0 <= d <= 14.5: return None
+    dash = m.group(2) if m.re.pattern == INCH else None
+    if dash:
+        if d < 8.5:                                   # .30-06, .30-30, .25-35: a rifle case
+            return 'g_%.2f_%g_rifle_%s' % (d, {'06': 63.3, '30': 51.8}.get(dash, 50.0), 'rim' if dash == '30' else 'groove')
+        return 'g_%.2f_%g_pistol_rim' % (d, round(d * 4.4, 1))       # .40-70, .50-70: black powder, straight, rimmed
+    for w, L in RIFLE_WORDS:
+        if re.search(r'\b' + re.escape(w), t): return 'g_%.2f_%g_rifle_groove' % (d, L)
+    for w, L in STRAIGHT_LONG:
+        if w in t and (w != 's&w' or d > 11): return 'g_%.2f_%g_pistol_%s' % (d, L, 'rim' if w in ('marlin', 's&w') else 'groove')
+    rim = 'rim' if any(w in t for w in RIMMED_WORDS) else 'groove'
+    L = round(d * (3.2 if 'magnum' in t or 'casull' in t else 2.2), 1)
+    return 'g_%.2f_%g_pistol_%s' % (d, L, rim)
+
+def calibre(r):
+    """(calibre, variant) or None for an AMMO record {'edid', 'name'} - None: keep its own model (energy cells, missiles,
+    mini nukes, fuel, darts, nails, boxes of rounds, caseless, ...)"""
+    if r.get('type', 'AMMO') != 'AMMO': return None
+    e, n = _clean(r.get('edid')), _clean(r.get('name'))
+    if re.search(NOT_ROUND, e) or re.search(NOT_ROUND, n): return None
+    cal = None
+    for text in (n, e):
+        m = re.search(METRIC, text)
+        if m: cal = _metric(float(m.group(1)), int(m.group(2)), bool(m.group(3))); break
+    if not cal:
+        for text in (e, n):
+            for pat, c in RULES:
+                if re.search(pat, text): cal = c; break
+            if cal: break
+    if not cal: cal = _inch(n) or _inch(e)
+    if not cal: return None
+    var = ''
+    vs = VARIANTS + (SHELL_VARIANTS if spec(cal)['kind'] == 'shell' else [])
+    for pat, v in vs:
+        if re.search(pat, e) or re.search(pat, n): var = v; break
+    return cal, var
+
+def spec(cal):
+    """the calibre's dimensions: one of CAL, or 'g_<bullet mm>_<case mm>_<rifle|pistol>_<rim|groove>' made here"""
+    if cal in CAL: return CAL[cal]
+    _, b, L, kind, rim = cal.split('_')
+    B, L = float(b), float(L)
+    if kind == 'rifle':
+        D = B * 1.55; return dict(kind='rifle', L=L, D=D, S=D * 0.94, M=B * 1.12, B=B, OAL=L + B * 3.3, rim=rim,
+                                  R=D * 1.15, nose='spitzer', jacket=COPPER)
+    D = B * 1.06
+    return dict(kind='pistol', L=L, D=D, M=D * 0.99, B=B, OAL=L + B * 1.2, rim=rim, R=D * 1.17,
+                nose='flat' if rim == 'rim' else 'round', jacket=LEAD if L > 4 * B else COPPER)
+
+def key(cal, var):
+    return 'cartridge:%s:%s:%s' % (cal, var or '-', POSE)
+
+def pid(cal, var):
+    return 'c%07x' % (zlib.crc32(key(cal, var).encode()) & 0xFFFFFFF)
+
+# ---------------------------------------------------------------- the mesh: profiles turned around Z
+SEG = 40
+
+def lathe(prof, color, spec=1.0, n=SEG):
+    """prof: [(r, z, smooth), ...] bottom to top; a point with smooth=True shares its normal between its two segments,
+    else the edge is sharp. One shape (dict like Nif.shapes3d's) with a flat colour."""
+    ang = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    ca, sa = np.cos(ang), np.sin(ang)
+    seg_n = []
+    for (r0, z0, _), (r1, z1, _) in zip(prof, prof[1:]):
+        dr, dz = r1 - r0, z1 - z0
+        l = math.hypot(dr, dz) or 1.0
+        seg_n.append((dz / l, -dr / l))                   # (radial, z) outward
+    V, N, T = [], [], []
+    for i, ((r0, z0, _), (r1, z1, sm1)) in enumerate(zip(prof, prof[1:])):
+        sm0 = prof[i][2]
+        if math.hypot(r1 - r0, z1 - z0) < 1e-9: continue
+        def nrm(j, at_start):
+            a = seg_n[j]
+            k = j - 1 if at_start else j + 1
+            share = (sm0 if at_start else sm1) and 0 <= k < len(seg_n)
+            if share:
+                b = seg_n[k]; a = (a[0] + b[0], a[1] + b[1])
+            l = math.hypot(*a) or 1.0
+            return a[0] / l, a[1] / l
+        n0, n1 = nrm(i, True), nrm(i, False)
+        base = len(V)
+        for (r, z, (nr, nz)) in ((r0, z0, n0), (r1, z1, n1)):
+            for c, s in zip(ca, sa):
+                V.append((r * c, r * s, z)); N.append((nr * c, nr * s, nz))
+        for k in range(n):
+            a0, a1 = base + k, base + (k + 1) % n
+            b0, b1 = a0 + n, a1 + n
+            T.append((a0, a1, b1)); T.append((a0, b1, b0))
+    return dict(v=np.array(V, float), n=np.array(N, float), uv=None, tris=np.array(T, np.int64), tex='', alpha=False,
+                path='cartridge', color=np.array(color, np.float32), spec=spec)
+
+def nose_profile(R, z0, length, kind, meplat=0.0, steps=14):
+    """the bullet's nose from radius R at z0 up to the tip (r = meplat, then a flat top to 0)"""
+    pts = []
+    for i in range(steps + 1):
+        t = i / steps
+        if kind == 'spitzer':                          # tangent ogive: d from the nose's base, r(d) = sqrt(rho^2 - d^2) + R - rho
+            rho = (R * R + length * length) / (2 * R)
+            r = max(0.0, math.sqrt(max(rho * rho - (length * t) ** 2, 0.0)) + R - rho)
+        else:                                          # round: half an ellipse
+            r = R * math.sqrt(max(1 - t * t, 0.0))
+        pts.append([max(r, meplat), z0 + length * t, True])
+    # cut at the meplat: the first point at the meplat ends the curve
+    out = []
+    for p in pts:
+        out.append(p)
+        if p[0] <= meplat + 1e-9: break
+    out[0][2] = False
+    out[-1][2] = False
+    return out
+
+def bullet(c, var, z0):
+    """shapes of the bullet from the case mouth (z0) to OAL"""
+    R = c['B'] / 2
+    total = c['OAL'] - z0
+    nose = c['nose']
+    jacket = c['jacket']
+    if var in ('hp', 'sp') and nose in ('round', 'spitzer'): nose = 'flat'
+    if var == 'junk' and jacket is COPPER: jacket = LEAD
+    nl = total * (0.75 if nose == 'spitzer' else 0.55)
+    bearing = total - nl
+    meplat = {'flat': 0.55, 'round': 0.0, 'spitzer': 0.0}[nose] * R
+    if var == 'hp': meplat = max(meplat, 0.6 * R)
+    if var == 'sp': meplat = max(meplat, 0.55 * R)
+    base = [[R, z0, False], [R, z0 + bearing, nose == 'spitzer']]
+    curve = nose_profile(R, z0 + bearing, nl, 'spitzer' if nose == 'spitzer' else 'round', meplat)
+    shapes = []
+    tip_col = {'ap': BLACK, 'incendiary': TIP_BLUE, 'explosive': TIP_RED}.get(var)
+    if tip_col:                                       # a painted tip: the last third of the nose
+        cut = max(2, int(len(curve) * 0.45))
+        shapes.append(lathe(base + curve[1:cut + 1], jacket, 1.3))
+        tip = [[p[0], p[1], p[2]] for p in curve[cut:]]
+        tip[0][2] = False
+        if meplat > 0: tip.append([0.0, tip[-1][1], False])
+        shapes.append(lathe(tip, tip_col, 0.6))
+    else:
+        prof = base + curve[1:]
+        if meplat > 0: prof.append([0.0, prof[-1][1], False])
+        shapes.append(lathe(prof, jacket, 1.3 if jacket is COPPER else 0.7))
+    if var == 'hp':                                   # the hollow: a dark dimple in the flat nose
+        zt = c['OAL']
+        shapes.append(lathe([[meplat * 0.75, zt + 0.01, False], [meplat * 0.35, zt - 0.6 * R, True], [0.0, zt - 0.7 * R, False]],
+                            HOLLOW, 0.2))
+    return shapes
+
+def case_base(c):
+    """rim / extractor groove: the profile points from the centre of the base up to the start of the body"""
+    D = c['D'] / 2
+    if c['rim'] == 'rim':
+        R = c['R'] / 2; h = max(1.0, 0.11 * c['D'])
+        return [[0.0, 0.0, False], [R, 0.0, False], [R, h, False], [D, h, False]]
+    h = 0.12 * c['D']; g = 0.08 * c['D']
+    return [[0.0, 0.0, False], [D * 0.99, 0.0, False], [D * 0.99, h, False], [D * 0.80, h + 0.15 * g, False],
+            [D * 0.80, h + g, False], [D, h + 2.0 * g, False]]
+
+def shapes(cal, var=''):
+    c = spec(cal)
+    if c['kind'] == 'shell': return shell(c, var)
+    if c['kind'] == 'grenade': return grenade(c, var)
+    col = {'junk': BRASS_DULL, 'surplus': STEEL}.get(var, NICKEL if cal in ('38spl', '357', '44mag', '44spl') and var == 'hp' else BRASS)
+    shine = 0.8 if var in ('junk', 'surplus') else 1.6
+    prof = case_base(c)
+    D, M, L = c['D'] / 2, c['M'] / 2, c['L']
+    if c['kind'] == 'rifle':
+        S = c['S'] / 2
+        zs = L * 0.80; zn = L * 0.86
+        prof += [[S, zs, False], [M, zn, False], [M, L, False]]
+    else:
+        prof += [[M, L, False]]
+    prof += [[c['B'] / 2, L, False]]                  # the mouth's edge
+    out = [lathe(prof, col, shine)]
+    out += bullet(c, var, L)
+    return out
+
+def shell(c, var):
+    hull = HULL[c['hull']]
+    hull = HULL.get({'slug': 'green', 'magnum': 'black', 'dragon': 'orange', 'flechette': 'purple', 'pulse': 'blue',
+                     'coin': 'green', 'bean': 'yellow'}.get(var, ''), hull) if var else hull
+    R, D, L, hd = c['R'] / 2, c['D'] / 2, c['L'], c['head']
+    head = [[0.0, 0.0, False], [R, 0.0, False], [R, 1.4, False], [D + 0.25, 1.4, False], [D + 0.25, hd, False], [D, hd, False]]
+    body = [[D, hd, False], [D, L - 2.5, True], [D * 0.93, L - 0.8, True], [D * 0.80, L, False], [0.0, L - 1.0, False]]
+    return [lathe(head, BRASS, 1.6), lathe(body, hull, 0.5)]
+
+def grenade(c, var):
+    R, cl, oal = c['D'] / 2, c['case'], c['OAL']
+    body = {'plasma': (0.25, 0.60, 0.25), 'pulse': (0.25, 0.40, 0.75)}.get(var, c['body'])
+    band = {'incendiary': TIP_RED, 'plasma': (0.6, 0.95, 0.5), 'pulse': (0.6, 0.8, 1.0)}.get(var, c['band'])
+    case = [[0.0, 0.0, False], [R * 1.04, 0.0, False], [R * 1.04, 0.07 * R, False], [R, 0.1 * R, False], [R, cl, False]]
+    p = oal - cl
+    z1 = cl + 0.18 * p; z2 = z1 + 0.08 * p; zd = cl + 0.45 * p
+    lower = [[R, cl, False], [R * 0.98, z1, False]]
+    mid = [[R * 0.98, z1, False], [R * 0.98, z2, False]]
+    dome = [[R * 0.98, z2, False], [R * 0.98, zd, True]]
+    steps = 12
+    for i in range(1, steps + 1):
+        t = i / steps
+        dome.append([R * 0.98 * math.sqrt(max(1 - t * t, 0)), zd + (oal - zd) * t, True])
+    dome[-1][2] = False
+    return [lathe(case, c['cas'], 1.4), lathe(lower, body, 0.5), lathe(mid, band, 0.5), lathe(dome, body, 0.5)]
+
+# ---------------------------------------------------------------- poses: the round is turned, the camera stays
+def _rot(axis, deg):
+    a = np.asarray(axis, float); a /= np.linalg.norm(a); t = math.radians(deg)
+    c, s = math.cos(t), math.sin(t); x, y, z = a
+    return np.array([[c + x*x*(1-c), x*y*(1-c) - z*s, x*z*(1-c) + y*s], [y*x*(1-c) + z*s, c + y*y*(1-c), y*z*(1-c) - x*s],
+                     [z*x*(1-c) - y*s, z*y*(1-c) + x*s, c + z*z*(1-c)]])
+
+POSES = {
+    'upright':  _rot((1, 0, 0), -18),                                   # standing, the top tipped towards the camera
+    'diagonal': _rot((0, 1, 0), 42) @ _rot((1, 0, 0), -16),             # lying across the cell, tip to the top right
+    'lying':    _rot((1, 0, 0), -22) @ _rot((0, 0, 1), -28) @ _rot((0, 1, 0), 90),   # on its side, base towards us
+}
+POSE = 'diagonal'
+
+def posed(shp, pose=None):
+    R = POSES[pose or POSE]
+    out = []
+    for s in shp:
+        t = dict(s); t['v'] = s['v'] @ R.T; t['n'] = s['n'] @ R.T
+        out.append(t)
+    return out
+
+def view(pose=None):
+    """camera: image right = X, image up = Z (looking along +Y)"""
+    return np.array([1.0, 0, 0]), np.array([0, 0, 1.0])
+
+def measure(cal, var, pose=None):
+    """like batch.measure: (shapes, h, u, sx, sy)"""
+    shp = posed(shapes(cal, var), pose)
+    h, u = view(pose)
+    P = np.vstack([s['v'] for s in shp])
+    X, Y = P @ h, P @ u
+    return shp, h, u, X.max() - X.min(), Y.max() - Y.min()
+
+if __name__ == '__main__':
+    import os, sys
+    from PIL import Image, ImageDraw
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, HERE)
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('item_batch', os.path.join(HERE, 'batch.py'))
+    ib = importlib.util.module_from_spec(sp); sp.loader.exec_module(ib)
+    cals = [(c, '') for c in CAL] + [('308', 'ap'), ('9mm', 'hp'), ('556', 'surplus'), ('10mm', 'junk'), ('12ga', 'slug'),
+                                     ('40mm', 'incendiary'), ('50mg', 'incendiary'), ('12ga', 'dragon'), ('25mm', 'plasma')]
+    cals += [(calibre(dict(edid='', name=n))[0], calibre(dict(edid='', name=n))[1]) for n in (   # mod calibres, made from the name
+        '5.45x39mm (7N10, AP)', '5.7x28mm (FMJ)', '7.62x54R (FMJ)', '.338 Lapua Magnum', '.40 S&W (JFP)', '.500 S&W',
+        '.30-30 (FN)', '.50-70 Gov\'t')]
+    cell = 2 * ib.PX
+    sheet = Image.new('RGB', (len(POSES) * (cell + 10) + 140, len(cals) * (cell + 10) + 30), (28, 30, 32))
+    d = ImageDraw.Draw(sheet)
+    for j, p in enumerate(POSES): d.text((140 + j * (cell + 10), 8), p, fill=(220, 220, 220))
+    for i, (c, v) in enumerate(cals):
+        d.text((8, 20 + i * (cell + 10) + cell // 2), '%s %s' % (c.replace('_pistol', '\npistol').replace('_rifle', '\nrifle'), v), fill=(220, 220, 220))
+        for j, p in enumerate(POSES):
+            shp, h, u, sx, sy = measure(c, v, p)
+            img = ib.picture(shp, h, u, sx, sy, 1, 1, None).resize((cell, cell), Image.LANCZOS)
+            x, y = 140 + j * (cell + 10), 20 + i * (cell + 10)
+            d.rectangle([x, y, x + cell - 1, y + cell - 1], fill=(58, 61, 64), outline=(90, 94, 98))
+            sheet.paste(img, (x, y), img)
+    out = os.path.join(HERE, '_work', 'cartridges.png')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    sheet.save(out); print(out)

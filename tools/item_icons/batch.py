@@ -2,15 +2,17 @@
 S.A.C.K. reads (Config\\FORESKIN\\Addons\\SACK\\items.ini: [Icon] EditorID=<picture id>,<cells across>,<cells down>).
 Pictures: textures\\FORESKIN\\Addons\\SACK\\Items\\<id>.dds, DXT5, 84 px a cell (one S.A.C.K. cell at 1440p).
 One picture per model (+ view): 3761 items share 971 models. Armour: its ground model (the user's pick, 2026-12-05).
-Cells: the model's size seen from the icon's view, 12 game units a cell, 1..5 across, 1..4 down; body armour at least 2x2.
+Cells: sizes.py - the model's size seen from the icon's view through a curve fitted to the anchor items of sizes.ini
+(1..7 across, 1..4 down; anchors / [Size] lines exact; body armour at least 2x2). Ammo: one cartridge (cartridge.py), 1x1.
   python3 tools/item_icons/batch.py --index          sizes of every model (fast, no pictures) -> items.ini
   python3 tools/item_icons/batch.py --part 0/2 [--seconds 38] [--preview]   pictures, skipping those already made
                                                      (run again until it says "all done"; two parts at once use both cores)
+  New sizes (sizes.ini / sizes.py changed): --index, then touch _work/style2_since - every picture older is made again.
   --alpha: make again the pictures of models with alpha-tested shapes that are older than _work/alpha_since (touch it)"""
 import os, sys, time, zlib, argparse, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import count, sample
+import count, sample, sizes as sizes_mod, cartridge
 import batch as wbatch, render, render3d                # tools/weapon_icons (detail-icons version)
 from nif import Nif
 from PIL import Image
@@ -18,30 +20,50 @@ from PIL import Image
 ROOT = os.path.join(HERE, '..', '..', 'sack')
 OUT = os.path.join(ROOT, 'textures', 'FORESKIN', 'Addons', 'SACK', 'Items')
 INDEX = os.path.join(ROOT, 'config', 'FORESKIN', 'Addons', 'SACK', 'items.ini')
-UNIT, PX = 12.0, 84
+PX = 84                                     # pixels a cell (one S.A.C.K. cell at 1440p)
 KINDS = ('ARMO', 'AMMO', 'ALCH', 'MISC', 'BOOK', 'KEYM', 'NOTE', 'IMOD', 'CHIP', 'CCRD', 'CMNY', 'WEAP')
 
+SIZES = sizes_mod.load(sizes_mod.default_paths(HERE))   # fit_sizes() fits its curve to the measured anchors
+
+def fit_sizes(measured):
+    """measured: {editor id: (sx, sy)}; returns (a, p, anchor points)"""
+    return SIZES.fit(measured)
+
 def cells(sx, sy, r):
-    cw = max(1, min(5, int(round(sx / UNIT)))); ch = max(1, min(4, int(round(sy / UNIT))))
-    if r['type'] == 'ARMO' and r.get('biped', 0) & 0x4:       # upper body: at least 2 x 2
-        cw, ch = max(cw, 2), max(ch, 2)
-    return cw, ch
+    return SIZES.cells(sx, sy, r)
 
 def model_of(r):
     m = r['models']
     return (m.get('MOD2') or m.get('MODL')) if r['type'] == 'ARMO' else m.get('MODL')
 
+def picture_key(r):
+    """what the picture is made from: 'cartridge:<calibre>:<variant>:<pose>' for ammo of a known calibre, else the
+    model's path ('meshes\\...', lower case) or None"""
+    if r['type'] == 'AMMO':
+        c = cartridge.calibre(r)
+        if c: return cartridge.key(*c)
+    m = model_of(r)
+    return ('meshes\\' + m).lower().replace('/', '\\') if m else None
+
+def picture_id(k):
+    return '%08x' % zlib.crc32(k.encode())
+
+def measure_key(read, k):
+    """measure() of a picture key: read(model key) -> bytes"""
+    if k.startswith('cartridge:'):
+        _, cal, var, pose = k.split(':')
+        return cartridge.measure(cal, '' if var == '-' else var, pose)
+    return measure(Nif(read(k)))
+
 def jobs(data):
-    """{picture id: (mesh key, [items])} - one picture per mesh"""
+    """{picture id: (picture key, [items])} - one picture per mesh (or per cartridge)"""
     items = count.items(data, wbatch.PLUGINS)
     out = {}
     for r in items.values():
         if r['type'] not in KINDS or not r['name'] or not r['edid']: continue
-        m = model_of(r)
-        if not m: continue
-        key = ('meshes\\' + m).lower().replace('/', '\\')
-        pid = '%08x' % zlib.crc32(key.encode())
-        out.setdefault(pid, (key, []))[1].append(r)
+        key = picture_key(r)
+        if not key: continue
+        out.setdefault(picture_id(key), (key, []))[1].append(r)
     return out
 
 def shapes_of(nif):
@@ -52,8 +74,10 @@ def shapes_of(nif):
     return [s for s in every if render.keep_shape(s['path'], len(s['tris']))] or every
 
 def measure(nif):
+    return measure_shapes(shapes_of(nif))
+
+def measure_shapes(shapes):
     import numpy as np
-    shapes = shapes_of(nif)
     P3 = np.vstack([s['v'] for s in shapes])
     h, u = sample.view(P3, 'item')
     X, Y = P3 @ h, P3 @ u
@@ -209,9 +233,13 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
     light = 0.16 + 0.84 * diff ** 1.15 + 0.10 * fill
     H, W = sid.shape
     albedo = np.full((H, W, 3), 0.6, np.float32)
+    sp = np.ones((H, W), np.float32)
     for k, s in enumerate(shapes):
         m = sid == k
-        if not m.any() or not s['tex']: continue
+        if not m.any(): continue
+        if s.get('color') is not None:                 # a made mesh (cartridge.py): a flat colour, its own shine
+            albedo[m] = s['color']; sp[m] = s.get('spec', 1.0); continue
+        if not s['tex']: continue
         img = textures.get_for(s)
         if img is None: continue
         th, tw = img.shape[:2]
@@ -229,7 +257,7 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
         avg = _box(np.where(cov, zf, 0), 4 * ss) / np.maximum(wgt, 1e-6)
         occl = np.clip((avg - zf) / (0.06 * zr), 0, 1)
         ao = 1 - 0.5 * occl
-    col = albedo * (light * ao)[..., None] + (0.22 * spec + 0.05 * rim)[..., None]
+    col = albedo * (light * ao)[..., None] + (0.22 * spec * sp + 0.05 * rim)[..., None]
     if cov.any():
         lum = (col @ np.array([0.30, 0.59, 0.11], np.float32))[cov]
         hi = max(float(np.percentile(lum, 95)), 0.05)
@@ -279,17 +307,23 @@ if __name__ == '__main__':
     _, files = wbatch.load(data)
     J = jobs(data)
     if a.index:
-        lines, sizes, bad = [], {}, []
+        lines, sizes, bad, meas = [], {}, [], {}
+        read = lambda k: files[k].read(k)
         for pid, (key, rs) in sorted(J.items()):
             try:
-                if key not in files: raise KeyError('not in the BSAs')
-                shapes, h, u, sx, sy = measure(Nif(files[key].read(key)))
-                for r in rs:
-                    cw, ch = cells(sx, sy, r)
-                    lines.append((r['edid'], pid, cw, ch, r.get('cat', 0)))
-                    sizes.setdefault(pid, set()).add((cw, ch))
+                if not key.startswith('cartridge:') and key not in files: raise KeyError('not in the BSAs')
+                meas[pid] = measure_key(read, key)[3:]
             except Exception as ex:
                 bad.append((key, repr(ex)[:100]))
+        fa, fp, pts = fit_sizes({r['edid']: meas[p] for p, (k, rs) in J.items() if p in meas for r in rs})
+        print('cells = %.4f x size ^ %.3f, from %s' % (fa, fp, ', '.join('%s %.1f -> %d' % x for x in pts)))
+        for pid, (key, rs) in sorted(J.items()):
+            if pid not in meas: continue
+            sx, sy = meas[pid]
+            for r in rs:
+                cw, ch = cells(sx, sy, r)
+                lines.append((r['edid'], pid, cw, ch, r.get('cat', 0)))
+                sizes.setdefault(pid, set()).add((cw, ch))
         # the picture's file: <id> for the model's first size, <id>_<w>x<h> for another (as the picture pass names them)
         first = {p: sorted(s)[0] for p, s in sizes.items()}
         lines = [(e, '%s,%d,%d,%d' % (p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h), w, h, c)) for e, p, w, h, c in lines]
@@ -319,10 +353,10 @@ if __name__ == '__main__':
                 # --alpha: made again when its model has alpha-tested shapes and it is older than _work/alpha_since
                 if not a.alpha or os.path.getmtime(path) > alpha_since: done += 1; continue
                 key = J[pid][0]
-                if not uses_alpha(Nif(files[key].read(key))): done += 1; continue
+                if key.startswith('cartridge:') or not uses_alpha(Nif(files[key].read(key))): done += 1; continue
             if time.time() - t0 > a.seconds: break
             key = J[pid][0]
-            shapes, h, u, sx, sy = measure(Nif(files[key].read(key)))
+            shapes, h, u, sx, sy = measure_key(lambda k: files[k].read(k), key)
             img = picture(shapes, h, u, sx, sy, cw, ch, textures)
             os.makedirs(OUT, exist_ok=True)
             img.save(path, pixel_format='DXT5')

@@ -3117,3 +3117,33 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - build.py: WEAP now prefers the repo's own tools/weapon_icons (it took the old detail-icons worktree first).
   _dl (embeddable Python 3.12.8, numpy 2.5.5, Pillow 13 wheels) copied from FORESKIN-wt/sack. SPERM-1.1.zip 30.9 MB
   -> HSF_dev_attic/release/sperm-1.1/. NOT run on Windows.
+
+# S.P.E.R.M. 1.2 - sizes from anchor items, one cartridge per ammo (chat/sperm-sizes, 2026-12-12)
+- Owner 2026-12-12: Nuka-Cola 1x2, 10mm pistol 2x1, hunting rifle 6x1, anti-materiel rifle 7x2 (at least 2 rows);
+  ammo = our own cartridge models ("C").
+- tools/item_icons/sizes.py + sack/config/FORESKIN/Addons/SACK/sizes.ini: cells = round(a * size^p), a / p fitted by
+  least squares in log space to each [Anchor]'s LONGER side (the AMR's 2 rows are pinned, not fitted - with its
+  15.6-unit height in the fit p drops to 0.75 and stimpak / 9mm / books grow to 2 cells). Vanilla fit: a 0.1210,
+  p 0.875; the owner's load order (Nuclear Sunset) 0.1283 / 0.865. Cap 7x4. [Anchor] / [Size] / [SizeByName] exact;
+  upper-body armour still at least 2x2 (else body armour is 3x1). Ammo always 1x1. S.P.E.R.M. reads app\sizes.ini then
+  sizes_local.ini next to SPERM.bat (never written) or --sizes.
+- tools/item_icons/cartridge.py: lathe meshes (rim / extractor groove, straight or bottleneck case, tangent-ogive or
+  round / flat nose, HP dimple, AP black / incendiary blue / explosive red tip, junk = dull brass + lead, surplus =
+  steel case; shotgun shells: brass head + hull - 12ga red, 20ga yellow, slug green, magnum black, dragon orange...;
+  25 / 40 mm grenades: alu case + olive body + band). Flat colours via shape['color'] / ['spec'] in shade_sperm
+  (other items unchanged). Poses tried: upright, diagonal, lying - diagonal used (fills a square cell, reads as a
+  round). Mapping: boxes / packs / caseless keep their model; "AxB mm" names -> ours when close (9x19, 5.56x45,
+  7.62x51, 12.7x99, 10x25) else made from the numbers; then name rules; then inch calibres (".338 Lapua", ".40 S&W",
+  ".30-06", ".50-70") made from the diameter + a word. Owner's load order: 217 single-round AMMO as cartridges, 55
+  calibres; the rest (energy, missiles, darts, boxes, caseless, 2mm EC) keep their model.
+- The game has NO single-round model (only boxes, piles of empty cases = the hand-load case MISC items via AMMO DAT2,
+  and ejected empty cases). AMMO DAT2's projectile is empty for every bullet calibre.
+- sperm.py: picture keys 'cartridge:<cal>:<var>:<pose>' next to mesh keys; the cache keeps each picture's drawn size
+  ('drawn', PICVER p2) - a picture drawn at another size is drawn again; measurements are kept. Second run on the
+  owner's profile: 79 new measured, 81 drawn, 8 s. FIX: the 1.1 merge lost `import shortname` in run_items (NameError
+  on any items run) - put back.
+- Fill.gek: the sort starts at the biggest area there is (was 20); an item cut down to Cols / Rows keeps its picture's
+  shape (letterboxed in its cells) instead of stretching. NOT RUN in game.
+- tools/item_icons/sizes_preview.py -> _work/sizes_grid.png (old vs new, 33 items in an 8x5 grid) and
+  _work/sizes_diff.txt (132 weapons, 83 armour pieces change). Armour without a ground model (T-pose, ~85 x 113 units,
+  e.g. 1st Recon armour) goes 5x4 -> 6x4.
