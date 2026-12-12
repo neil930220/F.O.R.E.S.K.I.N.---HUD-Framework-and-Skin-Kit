@@ -476,7 +476,6 @@ Begin Function {}
 		If Eval (Sv_Find "SneakMeter" sHSFType) > -1
 			Let fHSFT1 := 0 - 9999
 			SetUIFloat "HUDMainMenu/SneakMeter/x" fHSFT1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock SneakMeter hidden (HideStock)"
 		EndIf
 	EndIf
 
