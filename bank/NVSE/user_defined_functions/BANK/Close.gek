@@ -2,6 +2,7 @@ Int iHSFBkMenu
 Ref rHSFFn
 Int iHSFBkUp
 Int iHSFBkAm
+Float fHSFBkMs
 
 Begin Function { iHSFBkMenu }
 
@@ -11,6 +12,7 @@ Begin Function { iHSFBkMenu }
 	; removes itself once BarterMenu/BANK is really gone. Only log what the event saw.
 	Let iHSFBkUp := IsComponentLoaded "BarterMenu/BANK"
 	Let iHSFBkAm := GetActiveMenuMode
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: close event - BANK still loaded %g, active menu %g" iHSFBkUp iHSFBkAm
+	Let fHSFBkMs := GetTimePlayed 0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: close event at %.0f ms - BANK still loaded %g, active menu %g" fHSFBkMs iHSFBkUp iHSFBkAm
 
 End

@@ -12,6 +12,7 @@ Float fHSFBkD
 String_Var sHSFBkT
 Array_Var aHSFBkL
 Array_Var aHSFBkE
+Float fHSFBkMs
 
 Begin Function { iHSFBkMenu }
 
@@ -24,7 +25,11 @@ Begin Function { iHSFBkMenu }
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Shift held - the stock trade menu this time"
 		Return
 	EndIf
+	; time stamps (ms) on open / open done / close: a crash between two of them says which phase it was in
+	Let fHSFBkMs := GetTimePlayed 0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open event at %.0f ms" fHSFBkMs
 	If Eval (IsComponentLoaded "BarterMenu/BANK") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: B.A.N.K. is already built in this trade menu - nothing injected again"
 		Return
 	EndIf
 	; Hide the stock menu's parts, but NOT its Leave button BM_ButtonB: the menu's cancel (<xbuttonb> = ESC / Tab /
@@ -122,6 +127,8 @@ Begin Function { iHSFBkMenu }
 	Let rHSFFn := CompileScript "BANK\Tick.gek"
 	If Eval IsFormValid rHSFFn
 		SetGameMainLoopCallback rHSFFn 1 1 2
+		Let fHSFBkMs := GetTimePlayed 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open done at %.0f ms - tick registered" fHSFBkMs
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Tick.gek did NOT compile - see nvse.log"
 	EndIf
