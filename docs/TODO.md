@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## RELEASE FORESKIN 1.4.0 + EFT 1.4.0 + B.O.N.E.R. 1.0 - packaged 2026-12-12 13:25 from release/1.4.0 (= chat/eft-boner a5d3020 + release commits), NOT uploaded
+Zips + Nexus texts: HSF_dev_attic/release-1.4.0-candidate/zips/ (FORESKIN-1.4.0 625a7e27, FORESKIN-EFT-1.4.0 d1b95bb4,
+FORESKIN-BONER-1.0 c6b804e0). Tested in game by the owner 2026-12-12 ("OK": B.O.N.E.R. in EFT + quest cards); the
+packaged core / EFT files equal the dev mods except FORESKIN.ini (Skin=Vanilla, no test keys), Vanilla skin.ini (repo,
+owner's choice), version / comment lines and docs. TTW icons, S.H.A.F.T., S.A.C.K.: no new upload (S.A.C.K. on this
+branch has unreleased log changes = a later 1.0.4). CONDOM is NOT in this branch (stays on chat/condom).
+After the upload: merge release/1.4.0 into main (owner, terminal).
+
 ## B.O.N.E.R. built into the EFT skin (chat/eft-boner from chat/limb, owner 2026-12-12 "內建,照 S.H.A.F.T. 的做法") - DEPLOYED 13:10, UNTESTED in game
 - Core: Scale= also for skin widgets (Loader.gek -> WScale.gek; editor ScaleOf / RunLayouts), DLL d90dfec51eed9185.
   Loader.gek is ~20990 of the 21000-byte limit (three log lines shortened to fit) - move something out before adding.
