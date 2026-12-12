@@ -3,6 +3,16 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## B.O.N.E.R. built into the EFT skin (chat/eft-boner from chat/limb, owner 2026-12-12 "內建,照 S.H.A.F.T. 的做法") - DEPLOYED 13:10, UNTESTED in game
+- Core: Scale= also for skin widgets (Loader.gek -> WScale.gek; editor ScaleOf / RunLayouts), DLL d90dfec51eed9185.
+  Loader.gek is ~20990 of the 21000-byte limit (three log lines shortened to fit) - move something out before adding.
+- EFT skin.ini = dev copy + 178 Bnr* widgets, Options 5-18 (defaults: Show Always, 4 slots, figure 130 %), Includes+=BONER;
+  pictures textures\FORESKIN\Skins\EFT\boner, figures config\FORESKIN\Skins\EFT\boner\figure\<EFT|UMP45|VaultBoy>.
+- To check: panel shows (FORESKIN.log no Scale= / Texture errors), figure 130 % and the size sliders after a restart,
+  Figure option lists EFT / UMP45 / VaultBoy, drags of the panel and of a child in the editor land right, the separate
+  addon is not loaded ("addon BONER" absent in the log), load time.
+- After the OK: release candidate (EFT zip + core zip with the new DLL / Loader / WScale, README / Nexus EFT text).
+
 ## First-load hitch: lazy flip-book frames + Gen a file at a time + faders start hidden (chat/lazy-flip, 2026-12-12) - TESTED in game 11:47 (8.7 -> 4.2 s, no second freeze), MERGED into chat/limb d0eda76; dev runs LazyFlipPerFrame=2
 - Icon.gek: frame 0 of each flip-book at load, the rest queued on HSFLz and built by FlipDrain.gek (Boot.gek, every
   frame, LazyFlipPerFrame default 3), then the flip-book warm-up again. Gen: zGen files written once each (GenTxt, GenReg).
