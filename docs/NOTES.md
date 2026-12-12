@@ -3232,3 +3232,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Generated/colours.txt before LoadXc 0 flushed the addons' lines (editor colour names of addon widgets); the
   "state layouts: N widget(s)" line is logged in the load frame (without the addons'); StateTick picking up addon
   layouts registered later (HSFSt/_dirty); timings.
+- In game 2026-12-13 00:55 (EFT, CONDOM + SACK): load frame 1723 ms (was 3309), longest game frame 1798 (3370), addons in
+  101 game frames, done 4784 ms after the load frame (2470 ms in AddonDrain, longest slice 172 ms = one CONDOM widget,
+  longest game frame meanwhile 115 ms); same widget / warning counts. Found: (1) the profile runs CONDOM from the copy
+  inside FORESKIN (dev) (the CONDOM dev mod is off) - the ready wait went there 00:59; (2) the editor DLL's snapshot came
+  ~3 s after the load, mid-build (251 widgets, 280 colour slots; 308 at editor open) - the skin's colours.txt lines are
+  now written in the load frame (LoadXc 3) and chat/editor-snapready makes the DLL wait for _HSF+SysIsSkinReady;
+  (3) the "queued" log line printed the last addon's BaseHeight as the budget (fixed).
