@@ -49,6 +49,8 @@ To change an item, make sizes_local.ini next to SPERM.bat (S.P.E.R.M. never writ
      Teddy Bear=1x1              (every item with this name)
 app\sizes.ini has the defaults and explains the rest.
 Weapons face left; one that comes out the wrong way: [Flip] EditorID=1 in sizes_local.ini.
+Keys, notes, holotapes and caravan cards that have no model get a made-up picture; their look: [Generic] in
+sizes_local.ini (see app\sizes.ini), none = no picture. One item without a picture: [Model] EditorID=none.
 
 Ammo calibres: cartridges_local.ini next to SPERM.bat (never written) - [Map] EditorID=calibre or none (keep the
 game model), [MapByName] name=calibre, [Calibre] your own sizes / colours. app\cartridges.ini explains it.
@@ -76,5 +78,6 @@ CHANGES
 1.2  New item sizes (fitted to reference items, up to 7 x 4; your own in sizes_local.ini). Ammo: one cartridge of
      its calibre (metal look; soft point, tracer, surplus, junk shown), mod calibres too (from the name), your own in
      cartridges_local.ini. Weapons face left. Armour at most 4 x 3. Pictures drawn at an old size are drawn again.
+     Made-up pictures for keys, notes, holotapes and caravan cards without a model.
 1.1  F.O.R.E.S.K.I.N. weapon icons for every weapon of your load order; --what to pick one kind.
 1.0  S.A.C.K. item pictures.
