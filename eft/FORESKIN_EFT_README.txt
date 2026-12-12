@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.3.1
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.4.0
 by ImBald
 =====================================================================================================
 
@@ -9,7 +9,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.3.1 or newer (and its requirements)
+- F.O.R.E.S.K.I.N. 1.4.0 or newer (and its requirements)
 - Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
 INSTALL
@@ -50,6 +50,18 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
+1.4.0
+- New: the game's corner messages as cards in the Escape From Tarkov look (lime pictures, a framed task list, a
+  TASK COMPLETED / TASK FAILED banner) - FORESKIN 1.4.0's notifications. Notify.ini Takeover=Force if Smooth
+  Notifications is installed and you want these instead.
+- New: options on the editor's Options page: Plates (the dark plates behind the texts on / off) and the plate colour.
+- Changed: the rows under the prompt (VAL/WG, CARRYING, TOO HEAVY, locks ...) stack and close up when one is not
+  shown; the prompt widgets were laid out again on the new prompt anchor.
+- Changed: the ammo count, the weapon condition bar and the weapon picture are switched off by default (turn them
+  on in the editor).
+- Fixed: no "<no name>" over nameless things (a scope's Hold Breath line).
+- Needs F.O.R.E.S.K.I.N. 1.4.0.
+
 1.3.1
 - The posture figure is the new smooth drawing in 24 frames (the one of S.H.A.F.T. Smooth): it moves much
   more smoothly between standing, crouching and prone. The figure is a bit wider - drag it in the editor if it
