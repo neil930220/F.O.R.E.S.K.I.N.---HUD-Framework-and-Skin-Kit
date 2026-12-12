@@ -3101,3 +3101,13 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Slots.gek sets HSFReg/_tcap = _tcapok = 128. Text.gek: slot >= _tcap -> TextGrow.gek { need } (DispatchEventAlt,
   only with HSFReg/_dll 1) -> the DLL's MakeTextSlots makes max(used+1, 2*have) on HSF_Skin. FORESKIN:MakeSlots now
   runs MakeSlots and MakeTextSlots (each does nothing unless its list is full). Without the DLL: fixed 128 as before.
+
+# 2026-12-12 chat/notify-l10n (for 1.4.1): other languages (a Chinese player, Nexus)
+- EFT skin: every Font=27 / 28 is now Font=[Opt.FontText] / [Opt.FontBold] (choice options of font numbers, default
+  27 / 28 = Bender, Latin only; 7 / 8 = the game's fonts that language patches replace). [Opt.] works in any key read
+  through IniGet (Text widgets, [Stock.*]); not in Compass LetterFont / Brackets TextFont (GetINIString direct) - left 27.
+- TASKS / [ACTIVE] / [ SUCCESS ] / [ FAILED ]: text channels NtfLbl* (Channels.xml English default), Notify.ini [Labels].
+- Rules in any language: warn | icon | vaultboy_sad, removed | sound | Down; new rule kind noicon (commented save example).
+  Pickup / removal without the English "added" / "removed" word: the card shows the game's text as it is (no prefix).
+- Ini encoding unknown: GetINIString is GetPrivateProfileStringA (bytes as they are, ANSI). Whether a UTF-8 or GBK
+  Notify.ini matches the Chinese game's text encoding is untested - ask the player to try.

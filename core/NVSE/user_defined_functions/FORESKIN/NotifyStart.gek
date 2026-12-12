@@ -159,6 +159,17 @@ Begin Function {}
 		PlayerRef.AuxVarSetStr ("*NtfTxt" + sHSFK) (sHSFV)
 		Let iHSFI += 1
 	Loop
+	; [Labels]: the words the skin writes itself (Text={NtfLblTasks} ...), empty = the English one in Channels.xml
+	Let aHSFE := Ar_List "Tasks", "Active", "Ok", "Fail"
+	Let iHSFI := 0
+	While iHSFI < 4
+		Let sHSFK := aHSFE[iHSFI]
+		Let sHSFV := GetINIString ("Labels:" + sHSFK) "FORESKIN/Notify"
+		If Eval (Sv_Length sHSFV) > 0
+			SetUIString ("HUDMainMenu/_HSF+NtfLbl" + sHSFK) (sHSFV)
+		EndIf
+		Let iHSFI += 1
+	Loop
 
 	; ---- per category: [Icons] [Sub] [Hue] [Hide] (index = place in aHSFCat; saved = 9)
 	Let iHSFI := 0

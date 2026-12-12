@@ -1,6 +1,7 @@
 """Skin widget blocks for the notifications (1.5.0), appended to the end of a skin.ini:
   python3 tools/notify/skin_blocks.py eft|vanilla  (prints the block; the EFT file uses CRLF line ends)"""
 import sys
+F27, F28 = '[Opt.FontText]', '[Opt.FontBold]'   # the EFT skin's font options (Bender 27 / 28, or a game font)
 def eft():
     # (1.5.0) the concept look: lime icons on dark fading plates, one-line cards, a framed task list, the task banner
     o=[]
@@ -33,7 +34,7 @@ def eft():
           Texture='lib:notify/spin_#.dds', Frames='12', Frame='NtfSpin', Color='@NtfLime', ShowWhen='Ntf%dSpin'%i,
           Enabled='1', Immersive='1')
         w('NtfLine%d'%i, Widget='Text', Parent=c, Anchor='TopLeft', X='60', Y='20', Depth='23', Text='{Ntf%dLine}'%i,
-          Font='27', Size='20', Align='Left', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
+          Font=F27, Size='20', Align='Left', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
     o.append('; the task list: the active quest, its open objectives, then the done ones (a cross and a line through; done')
     o.append('; just now = a lime check). QstShow: Notify.ini TrackerMode (Flash = a few seconds after a change and while J is held)')
     q = 'NtfQuest'
@@ -46,14 +47,14 @@ def eft():
           Texture='notify\\corner_%s.dds' % c.lower(), Color='208,214,220,210', Enabled='1', Immersive='0')
     w('NtfQBullet', Widget='Icon', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='16', Y='17', Depth='22', Size='48x18',
       Texture='notify\\bullet.dds', Color='@NtfGrey', Enabled='1', Immersive='0')
-    w('NtfQTasks', Widget='Text', Parent=q, Anchor='TopRight', X='-24', Y='20', Depth='23', Text='TASKS [{QstCount}]',
-      Font='28', Size='24', Align='Right', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
+    w('NtfQTasks', Widget='Text', Parent=q, Anchor='TopRight', X='-24', Y='20', Depth='23', Text='{NtfLblTasks} [{QstCount}]',
+      Font=F28, Size='24', Align='Right', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
     w('NtfQBar', Widget='Rect', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='0', Y='52', Depth='21', Size='460x40',
       Fill='70,74,72,170', Enabled='1', Immersive='0')
     w('NtfQName', Widget='Text', Parent=q, Anchor='TopLeft', X='16', Y='66', Depth='23', Text='{QstNameUp}',
-      Font='27', Size='22', Align='Left', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
-    w('NtfQActive', Widget='Text', Parent=q, Anchor='TopRight', X='-16', Y='68.5', Depth='23', Text='[ACTIVE]',
-      Font='27', Size='15', Align='Right', Color='@NtfGrey', Shadow='1', Enabled='1', Immersive='0')
+      Font=F27, Size='22', Align='Left', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
+    w('NtfQActive', Widget='Text', Parent=q, Anchor='TopRight', X='-16', Y='68.5', Depth='23', Text='{NtfLblActive}',
+      Font=F27, Size='15', Align='Right', Color='@NtfGrey', Shadow='1', Enabled='1', Immersive='0')
     # text Y from the measured Bender look (1440p shot): the capitals' middle = Y + 0.3 * Size - 1
     for i in range(5):
         y = 92 + i*34
@@ -63,7 +64,7 @@ def eft():
           Size='22x22', Texture='notify\\box_#.dds', Frames='3', Frame='Qst%dDone'%i,
           Color='@NtfWhite > @NtfGrey > @NtfLime by Qst%dDone * 0.5'%i, ShowWhen='Qst%dOn'%i, Enabled='1', Immersive='1')
         w('NtfQRow%d'%i, Widget='Text', Parent=q, Anchor='TopLeft', X='46', Y=str(y+12.5), Depth='23', Text='{Qst%dText}'%i,
-          Font='27', Size='18', Align='Left', Color='@NtfWhite > @NtfGrey > @NtfLimeDim by Qst%dDone * 0.5'%i, Shadow='1',
+          Font=F27, Size='18', Align='Left', Color='@NtfWhite > @NtfGrey > @NtfLimeDim by Qst%dDone * 0.5'%i, Shadow='1',
           ShowWhen='Qst%dOn'%i, Enabled='1', Immersive='1')
         w('NtfQStrike%d'%i, Widget='Bar', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='46', Y=str(y+17.5), Depth='24',
           Size='400x2', Value='Qst%dLen * 0.024'%i, Fill='@NtfGrey', EmptyColor='0,0,0,0',
@@ -84,13 +85,13 @@ def eft():
     w('NtfBMarkFail', Widget='Icon', Parent=b, Anchor='Left', Pivot='Left', X='28', Y='0', Depth='26', Size='44x44',
       Texture='notify\\glyph_11.dds', Color='@Danger', ShowWhen='NtfBKind == 2', Enabled='1', Immersive='1')
     w('NtfBTitle', Widget='Text', Parent=b, Anchor='Top', X='24', Y='20.5', Depth='26', Text='{NtfBTitle}',
-      Font='28', Size='36', Align='Center', Color='@NtfWhite', Shadow='2', Enabled='1', Immersive='0')
+      Font=F28, Size='36', Align='Center', Color='@NtfWhite', Shadow='2', Enabled='1', Immersive='0')
     w('NtfBName', Widget='Text', Parent=b, Anchor='Top', X='24', Y='67.5', Depth='26', Text='{NtfBNameUp}',
-      Font='27', Size='20', Align='Center', Color='@NtfGrey', Shadow='1', Enabled='1', Immersive='0')
-    w('NtfBOk', Widget='Text', Parent=b, Anchor='TopRight', X='-16', Y='10', Depth='26', Text='[ SUCCESS ]',
-      Font='27', Size='14', Align='Right', Color='@NtfGrey', ShowWhen='NtfBKind != 2', Enabled='1', Immersive='1')
-    w('NtfBFail', Widget='Text', Parent=b, Anchor='TopRight', X='-16', Y='10', Depth='26', Text='[ FAILED ]',
-      Font='27', Size='14', Align='Right', Color='@Danger', ShowWhen='NtfBKind == 2', Enabled='1', Immersive='1')
+      Font=F27, Size='20', Align='Center', Color='@NtfGrey', Shadow='1', Enabled='1', Immersive='0')
+    w('NtfBOk', Widget='Text', Parent=b, Anchor='TopRight', X='-16', Y='10', Depth='26', Text='{NtfLblOk}',
+      Font=F27, Size='14', Align='Right', Color='@NtfGrey', ShowWhen='NtfBKind != 2', Enabled='1', Immersive='1')
+    w('NtfBFail', Widget='Text', Parent=b, Anchor='TopRight', X='-16', Y='10', Depth='26', Text='{NtfLblFail}',
+      Font=F27, Size='14', Align='Right', Color='@Danger', ShowWhen='NtfBKind == 2', Enabled='1', Immersive='1')
     sys.stdout.write('\n'.join(o))
 def vanilla():
     o=[]

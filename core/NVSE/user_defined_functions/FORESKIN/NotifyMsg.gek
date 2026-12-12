@@ -21,6 +21,7 @@ Float fHSFV
 Float fHSFDur
 Float fHSFSec
 Int iHSFCat
+Int iHSFRaw
 Int iHSFI
 Int iHSFN
 Int iHSFHit
@@ -115,6 +116,10 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 				EndIf
 			ElseIf Eval sHSFHow == "icon"
 				If Eval (Sv_Find (sHSFWd) sHSFIcon) >= 0
+					Let iHSFHit := 1
+				EndIf
+			ElseIf Eval sHSFHow == "noicon"
+				If Eval (Sv_Length sHSFIcon) < 1
 					Let iHSFHit := 1
 				EndIf
 			ElseIf Eval sHSFHow == "sound"
@@ -232,9 +237,12 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 	EndIf
 
 	; ---- pickups / removals: "5 Stimpak(s) added" -> Stimpak, 5
+	; (a game in another language: no "added" / "removed" word at the end = the game's text as it is, no prefix)
 	Let iHSFCount := 1
+	Let iHSFRaw := 0
 	Let sHSFKey := sHSFL1
 	If iHSFCat == 3 || iHSFCat == 4
+		Let iHSFRaw := 1
 		If iHSFCat == 3
 			Let sHSFWd := " " + (PlayerRef.AuxVarGetStr "*NtfAddWord")
 		Else
@@ -246,10 +254,11 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 			Let sHSFT := sHSFKey[(iHSFLm - iHSFLw):(iHSFLm - 1)]
 			If Eval sHSFT == sHSFWd
 				Let sHSFKey := sHSFKey[0:(iHSFLm - iHSFLw - 1)]
+				Let iHSFRaw := 0
 			EndIf
 		EndIf
 		Let iHSFI := Sv_Find " " sHSFKey
-		If iHSFI > 0
+		If iHSFI > 0 && iHSFRaw == 0
 			Let sHSFT := sHSFKey[0:(iHSFI - 1)]
 			; a number only when every letter of the first word is a digit
 			Let iHSFHit := 1
@@ -308,6 +317,9 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 						Let sHSFWd := GetUIString (sHSFP + "Sub")
 						Let rHSFLine := CompileScript "FORESKIN\NotifyLine.gek"
 						Let sHSFLn := Call rHSFLine iHSFCat sHSFT sHSFWd
+						If iHSFRaw == 1
+							Let sHSFLn := sHSFT
+						EndIf
 						SetUIString (sHSFP + "Line") (sHSFLn)
 					EndIf
 					SetUIFloat (sHSFP + "Left") fHSFDur
@@ -324,6 +336,10 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 		Let sHSFL1 += " x" + $iHSFCount
 	EndIf
 	Call rHSFFn sHSFL1 sHSFSub sHSFPic iHSFCat iHSFCount sHSFKey fHSFSec 0
+	If iHSFRaw == 1
+		Let sHSFT := Call rHSFSafe sHSFL1
+		SetUIString "HUDMainMenu/_HSF+Ntf0Line" (sHSFT)
+	EndIf
 	Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
 
 End
