@@ -14,6 +14,7 @@ class Sizes:
         self.anchor, self.size, self.byname = {}, {}, {}
         self.flip = {}                          # [Flip] EditorID=1: the weapon's picture faces the other way
         self.max = {}                           # [Max] ARMO=4x3: the most cells for a kind of item
+        self.model = {}                         # [Model] EditorID=mesh path: the picture is made from this model
         self.a, self.p = 0.1214, 0.875          # [Curve] fallback; fit() replaces them
         self.fitted = None
 
@@ -30,6 +31,9 @@ class Sizes:
                     if k.lower() == 'a': self.a = float(v)
                     if k.lower() == 'p': self.p = float(v)
                 except ValueError: pass
+                continue
+            if sec == 'model':
+                if k and v: self.model[k.lower()] = re.sub(r'^meshes[\\/]', '', v.strip(), flags=re.I)
                 continue
             if sec == 'flip':
                 self.flip[k.lower()] = v.strip() not in ('0', '')

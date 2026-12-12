@@ -3226,3 +3226,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   NSBOSFatigues (NSNPCs.esp, RedMenace\Clothing\BOS\FatiguesM.nif) still has none (model not found / not drawable).
   Odd data: WeapKnifeCombatCass has only a MOD4 = the brass knuckles world model, so it shows brass knuckles.
 - Previews: _work/fallback_models.png (the 39 new), _work/worn_armour_front.png (the 62 redrawn). NOT deployed.
+
+## S.P.E.R.M. 1.2 - borrowed ground models + [Model] (owner asked about Ulysses' Mask, 2026-12-12 21:32)
+- NVDLC04HelmetUlysessNPC "Ulysses' Mask" (STAR TTW 2.esp) has only MODL Ulysses_maskface.NIF = his head + hair + mask;
+  its face/hair textures are not under characters\, so the skin filter keeps them. The playable
+  NVDLC04HelmetBreathingMaskUnique has MOD2 Ulysses_mask_GO.NIF. Other meshes in the load order: ulysses_mask.nif,
+  NS 'Faces and Bodies' ulysses\ulyssesmask(go|npc).nif (_work/ulysses_mask_options.png).
+- batch.borrow_models(items): ARMO with only a worn model takes the ground model (MOD2/MOD4) of an ARMO with the same
+  name, same plugin first. Called by sperm.run_items, local.py and batch.jobs. Owner's load order: 5 items
+  (Confederate Hat, Fedora, Joshua's Combat Vest NPC, Tesla Power Armor FX, Ulysses' Mask NPC) - _work/borrowed_models.png.
+  Fedora borrows another "Fedora"'s SuitHat_Go (different hat colour) - a same-name match is not always the same item.
+- sizes.ini [Model] EditorID=<mesh path> (a leading meshes\ is taken off): any item's picture from that model; wins
+  over the borrow.

@@ -283,6 +283,7 @@ def run_items(spec, src, a, t0):
     ib_model = ibatch.model_key
     paths = sizes_mod.default_paths(HERE) + ([a.sizes] if a.sizes else [])
     ibatch.SIZES = sizes_mod.load(paths)
+    ibatch.borrow_models(its)
     jobs = {}
     for r in its:
         k = ibatch.picture_key(r)

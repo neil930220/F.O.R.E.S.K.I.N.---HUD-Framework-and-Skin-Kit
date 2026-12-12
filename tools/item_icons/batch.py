@@ -37,12 +37,37 @@ def cells(sx, sy, r):
 # like Brass Knuckles have only that); never MOD2 (the shell casing) or MOD3 (the scope)
 MODEL_FIELDS = {'ARMO': ('MOD2', 'MOD4', 'MODL', 'MOD3'), 'WEAP': ('MODL', 'MOD4')}
 
+BORROW = {}            # EditorID -> a ground model borrowed from an item of the same name (borrow_models)
+
+def borrow_models(items):
+    """armour with only a worn model (an NPC's own copy, like Ulysses' Mask with his head in it) takes the ground
+    model of an armour of the same name that has one - from the same plugin if there is one"""
+    BORROW.clear()
+    ground = {}
+    for r in items:
+        if r['type'] == 'ARMO' and r.get('name') and (r['models'].get('MOD2') or r['models'].get('MOD4')):
+            ground.setdefault(r['name'].strip().lower(), []).append(r)
+    for r in items:
+        if r['type'] != 'ARMO' or not r.get('name') or not r.get('edid'): continue
+        m = r['models']
+        if m.get('MOD2') or m.get('MOD4') or not (m.get('MODL') or m.get('MOD3')): continue
+        g = ground.get(r['name'].strip().lower())
+        if not g: continue
+        g = sorted(g, key=lambda x: (x['plugin'] != r['plugin'], x['edid'].lower()))[0]
+        BORROW[r['edid'].lower()] = g['models'].get('MOD2') or g['models'].get('MOD4')
+
 def model_field(r):
+    """where the picture's model comes from: 'INI' (sizes.ini [Model]), 'NAME' (borrowed, borrow_models) or a field"""
+    e = (r.get('edid') or '').lower()
+    if e in SIZES.model: return 'INI'
+    if e in BORROW: return 'NAME'
     m = r['models']
     return next((f for f in MODEL_FIELDS.get(r['type'], ('MODL',)) if m.get(f)), None)
 
 def model_of(r):
     f = model_field(r)
+    if f == 'INI': return SIZES.model[r['edid'].lower()]
+    if f == 'NAME': return BORROW[r['edid'].lower()]
     return r['models'][f] if f else None
 
 def picture_key(r):
@@ -84,6 +109,7 @@ def measure_key(read, k):
 def jobs(data):
     """{picture id: (picture key, [items])} - one picture per mesh (or per cartridge)"""
     items = count.items(data, wbatch.PLUGINS)
+    borrow_models([r for r in items.values() if r['name'] and r['edid']])
     out = {}
     for r in items.values():
         if r['type'] not in KINDS or not r['name'] or not r['edid']: continue

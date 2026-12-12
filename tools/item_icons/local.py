@@ -69,6 +69,7 @@ if __name__ == '__main__':
     prof = a.profile or re.search(r'selected_profile=@ByteArray\((.*)\)', open(os.path.join(GAME, 'ModOrganizer.ini'), encoding='utf-8', errors='replace').read()).group(1)
     src = loadorder.MO2(GAME, prof, wbatch.find_data())
     its = [r for r in loadorder.items(src, log=lambda s: None).values() if r['type'] in ib.KINDS and r['name'] and r['edid']]
+    ib.borrow_models(its)
     jobs = {}
     for r in its:
         k = ib.picture_key(r)                                   # a mesh, or one cartridge for ammo (cartridge.py)
