@@ -210,6 +210,8 @@ def signature(src, key):
     """where the model comes from - a changed mod makes its picture again"""
     import loadorder, cartridge
     if key.startswith('cartridge:'): return 'cartridge|' + cartridge.VERSION
+    if key.startswith('generic:'):
+        import generic; return 'generic|' + generic.VERSION
     import ibatch
     if key.startswith(('wl:', 'wr:')):              # weapons: measured again after the facing fix (w2: upright)
         return signature(src, ibatch.model_key(key)) + '|w2'
@@ -288,8 +290,9 @@ def run_items(spec, src, a, t0):
     for r in its:
         k = ibatch.picture_key(r)
         if k and (ib_model(k) is None or ib_model(k) in src): jobs.setdefault(ibatch.picture_id(k), (k, []))[1].append(r)
-    print('  %d plugins, %d items with a model, %d different pictures (%d ammo as one cartridge) (%.0f s)' % (
-        len(src.plugins), len(its), len(jobs), sum(len(rs) for k, rs in jobs.values() if k.startswith('cartridge:')), time.time() - t0))
+    print('  %d plugins, %d items, %d different pictures (%d ammo as one cartridge, %d keys / notes / cards without a model as a made-up one) (%.0f s)' % (
+        len(src.plugins), len(its), len(jobs), sum(len(rs) for k, rs in jobs.values() if k.startswith('cartridge:')),
+        sum(len(rs) for k, rs in jobs.values() if k.startswith('generic:')), time.time() - t0))
     print('  item sizes from:', ', '.join(paths) or '(built in)')
     out = out_folder(spec, a)
     pics_dir = os.path.join(out, REL_PIC)
@@ -339,7 +342,9 @@ def run_items(spec, src, a, t0):
     # 3. the pictures - one that is there but was drawn at another size (or before this version) is drawn again
     import cartridge
     pv = '%s|%d' % (PICVER, ibatch.STYLE)            # a new cartridge VERSION draws only the cartridges again
-    want = lambda w, h, p: '%dx%d|%s%s' % (w, h, pv, ('|' + cartridge.VERSION) if jobs[p][0].startswith('cartridge:') else '')
+    import generic
+    ver = lambda k: ('|' + cartridge.VERSION) if k.startswith('cartridge:') else ('|' + generic.VERSION) if k.startswith('generic:') else ''
+    want = lambda w, h, p: '%dx%d|%s%s' % (w, h, pv, ver(jobs[p][0]))
     todo = [(p, jobs[p][0], w, h, os.path.join(pics_dir, name(p, w, h) + '.dds'))
             for p in sorted(pics) for w, h in sorted(pics[p])
             if not os.path.isfile(os.path.join(pics_dir, name(p, w, h) + '.dds')) or cache[p].get('drawn', {}).get(name(p, w, h)) != want(w, h, p)]

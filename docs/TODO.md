@@ -844,3 +844,5 @@ too-old MessageEx, OnOpen / OnClose containers.
 - Idea, not done: effect icon packs the same way (DxEffects would need an Effects folder option in core; today it reads
   textures\FORESKIN\Effects\<icon>.dds directly).
 - VaultBoy / Anatomy placeholder figures have no figure.ini: no longer offered.
+- S.A.C.K. made-up pictures (generic.py): owner picks the looks from _work/generic_items.png, then make the shipped
+  items.ini again + S.P.E.R.M. zip. Untested in game: whether notes / holotapes appear in the grid at all.

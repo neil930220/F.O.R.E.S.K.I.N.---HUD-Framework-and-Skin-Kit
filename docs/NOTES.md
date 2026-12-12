@@ -3241,3 +3241,18 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   ArmorTeslaPowerFX=armor\\enclavepowerarmor\\go.nif. Now: 3 borrowed (Confederate Hat, Joshua's vest NPC, Ulysses' Mask NPC) + 1 [Model].
 - sizes.ini [Model] EditorID=<mesh path> (a leading meshes\ is taken off): any item's picture from that model; wins
   over the borrow.
+
+### Made-up pictures for keys / notes / holotapes / caravan cards without a model (chat/sperm-sizes, 2026-12-12)
+- tools/item_icons/generic.py (VERSION g1): flat meshes like cartridge.py, shaded by batch.shade_sperm; a face can carry a
+  PIL-drawn image (shape['image'], looked up by uv - paper text, card faces, labels; new in shade_sperm). Picture key
+  'generic:<kind>:<look>[:<card face>]', always 1x1 (r['generic'] set by picture_key; [Size] lines still win).
+- Only when there is no model after every fallback (fields, borrow, [Model]). KEYM -> key (keycard when name/EditorID says
+  key card / access card / pass / id card), NOTE -> paper (DATA 1 text, 2 image) or holotape (DATA 0 sound, 3 voice;
+  loadorder/count now keep NOTE DATA as r['note']), CCRD -> card face, rank + suit read from the name (suits drawn as
+  shapes, rank in Arial bold on Windows / DejaVu / Pillow's own font). Quest MISC, creature weapons, tokens: no picture.
+- sizes.ini [Generic] Key=brass|steel|tag Keycard=white|blue Note=plain|old|clip Holotape=grey|olive|orange Card=face|red|blue
+  (none = no picture); [Model] EditorID=none = no picture for one item.
+- Owner's load order (MO2): 1208 items get one - 1095 notes, 26 holotapes, 55 caravan cards (all "... - Black Chip";
+  the other caravan cards have models), 27 keys, 5 keycards. Test S.P.E.R.M. run on a copy of the last output: 7636 items,
+  2234 pictures (was 6428 / 2177). Preview: tools/item_icons/_work/generic_items.png. Shipped items.ini NOT made again yet.
+- Do notes show in S.A.C.K.'s grid at all? Untested (the game keeps notes in the Pip-Boy's Data tab).

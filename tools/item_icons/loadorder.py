@@ -167,6 +167,8 @@ def items(src, log=print):
             if t == b'AMMO' and len(subs.get(b'DAT2', b'')) >= 16:          # the case it leaves (hand-load MISC item)
                 cf = struct.unpack_from('<I', subs[b'DAT2'], 12)[0]
                 if cf: out[key]['casing_key'] = origin(cf)
+            if t == b'NOTE' and subs.get(b'DATA'):                         # 0 sound, 1 text, 2 image, 3 voice
+                out[key]['note'] = subs[b'DATA'][0]
     for r in out.values():                     # the case's EditorID / name (S.P.E.R.M. ammo: a hint at the calibre)
         c = out.get(r.pop('casing_key', None))
         if c: r['casing'] = (c['edid'], c['name'])

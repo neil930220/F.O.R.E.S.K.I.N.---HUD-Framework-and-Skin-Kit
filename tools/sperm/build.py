@@ -44,6 +44,7 @@ def build_app():
     shutil.copy(os.path.join(ITEM, 'shortname.py'), APP)
     shutil.copy(os.path.join(ITEM, 'sizes.py'), APP)                     # item sizes (curve fitted to anchors)
     shutil.copy(os.path.join(ITEM, 'cartridge.py'), APP)                 # ammo: one cartridge per calibre
+    shutil.copy(os.path.join(ITEM, 'generic.py'), APP)                   # keys, notes, holotapes, cards with no model
     shutil.copy(os.path.join(REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'sizes.ini'), APP)
     shutil.copy(os.path.join(REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'cartridges.ini'), APP)
     shutil.copy(os.path.join(REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'shortnames.ini'), APP)

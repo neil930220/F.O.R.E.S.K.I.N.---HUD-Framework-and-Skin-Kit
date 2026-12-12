@@ -15,6 +15,7 @@ class Sizes:
         self.flip = {}                          # [Flip] EditorID=1: the weapon's picture faces the other way
         self.max = {}                           # [Max] ARMO=4x3: the most cells for a kind of item
         self.model = {}                         # [Model] EditorID=mesh path: the picture is made from this model
+        self.generic = {}                       # [Generic] Key=brass: the look of the made-up pictures (generic.py)
         self.a, self.p = 0.1214, 0.875          # [Curve] fallback; fit() replaces them
         self.fitted = None
 
@@ -34,6 +35,9 @@ class Sizes:
                 continue
             if sec == 'model':
                 if k and v: self.model[k.lower()] = re.sub(r'^meshes[\\/]', '', v.strip(), flags=re.I)
+                continue
+            if sec == 'generic':
+                if k and v: self.generic[k.lower()] = v.strip().lower()
                 continue
             if sec == 'flip':
                 self.flip[k.lower()] = v.strip() not in ('0', '')
@@ -80,6 +84,7 @@ class Sizes:
         if e in self.size: return self.size[e]
         n = (r.get('name') or '').lower()
         if n and n in self.byname: return self.byname[n]
+        if r.get('generic'): return 1, 1               # a made-up key / note / holotape / card (generic.py)
         mw, mh = self.max.get((r.get('type') or '').upper(), (MAX_W, MAX_H))
         cw, ch = self.curve(sx, min(mw, MAX_W)), self.curve(sy, min(mh, MAX_H))
         if r.get('type') == 'ARMO' and r.get('biped', 0) & 0x4:      # upper body: at least 2 x 2

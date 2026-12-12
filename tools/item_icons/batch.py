@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import count, sample, sizes as sizes_mod, cartridge
 import batch as wbatch, render, render3d                # tools/weapon_icons (detail-icons version)
+import generic                                         # keys, notes, holotapes, cards with no model
 from nif import Nif
 from PIL import Image
 
@@ -81,7 +82,11 @@ def picture_key(r):
         c = cartridge.calibre(r)
         if c: return cartridge.key(*c)
     m = model_of(r)
-    if not m: return None
+    if m and m.strip().lower() == 'none': return None   # sizes.ini [Model] EditorID=none: no picture
+    if not m:                                          # no model at all: a made-up key / note / holotape / card
+        k = generic.key(r, SIZES.generic)
+        if k: r['generic'] = True
+        return k
     k = ('meshes\\' + m).lower().replace('/', '\\')
     if r['type'] == 'WEAP': return ('wr:' if SIZES.flipped(r) else 'wl:') + k
     if r['type'] == 'ARMO' and model_field(r) in ('MODL', 'MOD3'): return 'wo:' + k     # only a worn model
@@ -89,7 +94,7 @@ def picture_key(r):
 
 def model_key(k):
     """the model's path in a picture key ('wl:' / 'wr:' / 'wo:' taken off), None for a cartridge"""
-    if k.startswith('cartridge:'): return None
+    if k.startswith(('cartridge:', 'generic:')): return None
     return k[3:] if k[:3] in ('wl:', 'wr:', 'wo:') else k
 
 def picture_id(k):
@@ -100,6 +105,7 @@ def measure_key(read, k):
     if k.startswith('cartridge:'):
         _, cal, var, pose = k.split(':')[:4]
         return cartridge.measure(cal, '' if var == '-' else var, pose)
+    if k.startswith('generic:'): return generic.measure(k)
     if k[:3] in ('wl:', 'wr:'):
         n = Nif(read(k[3:]))
         return measure_shapes(shapes_of(n), face='left' if k[:3] == 'wl:' else 'right', front=projectile_node(n))
@@ -373,6 +379,10 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
             if look.get('folds'):                      # star crimp: dark fold lines
                 f = np.clip(np.cos(2 * np.pi * uu * look['folds']), 0, 1) ** 6
                 albedo[m] = albedo[m] * (1 - 0.55 * f)[:, None]
+            if s.get('image') is not None:             # a picture on it (generic.py: paper, card faces, labels)
+                im = s['image']; ih, iw = im.shape[:2]
+                tx = (np.clip(uu, 0, 1) * (iw - 1)).astype(int); ty = (np.clip(vv, 0, 1) * (ih - 1)).astype(int)
+                albedo[m] = im[ty, tx] * np.asarray(s['color'], np.float32)
             continue
         if not s['tex']: continue
         img = textures.get_for(s)
