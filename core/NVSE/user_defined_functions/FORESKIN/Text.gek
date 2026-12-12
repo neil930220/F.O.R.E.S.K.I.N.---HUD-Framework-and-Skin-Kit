@@ -1,4 +1,6 @@
 Ref rHSFSafeFn
+Ref rHSFGrowFn
+Int iHSFTcap
 String_Var sHSFFile
 String_Var sHSFName
 Float fHSFScale
@@ -267,14 +269,22 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
-	; a slot in HSF_Skin/_t0.._t127 (1.5.0: was 64; TextTick keeps the string up to date) only for a text with a {Channel}: a plain
+	; a slot in HSF_Skin/_t0.._t<HSFReg/_tcap - 1> (128, more with the FORESKIN DLL; 1.5.0: was 64; TextTick keeps the string up to date) only for a text with a {Channel}: a plain
 	; text never changes (Text= changes need a restart, also in the editor)
 	If iHSFOk == 1 && iHSFHoles > 0
 		Let iHSFSlot := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_tn"
-		If iHSFSlot > 127
+		Let iHSFTcap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcap"
+		If iHSFSlot >= iHSFTcap
+			; all slots used: more from the FORESKIN DLL (TextGrow.gek, xNVSE 6.3+), else the cap stays
+			rHSFGrowFn = CompileScript "FORESKIN\TextGrow.gek"
+			If Eval IsFormValid rHSFGrowFn
+				Let iHSFTcap := Call rHSFGrowFn iHSFSlot
+			EndIf
+		EndIf
+		If iHSFSlot >= iHSFTcap
 			Let iHSFOk := 0
-			PrintC "[FORESKIN] [%z] too many Text widgets with a {Channel} (128 at most, plain texts do not count)" sHSFName
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] too many Text widgets with a {Channel} (128 at most, plain texts do not count)" sHSFName
+			PrintC "[FORESKIN] [%z] too many Text widgets with a {Channel} (%g at most, plain texts do not count)" sHSFName iHSFTcap
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] too many Text widgets with a {Channel} (%g at most, plain texts do not count)" sHSFName iHSFTcap
 		EndIf
 	EndIf
 
