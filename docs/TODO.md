@@ -3,7 +3,9 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - preview only, NOT regenerated, NOT run in game
+## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
+- Next: deploy S.A.C.K. items.ini + Items + Fill.gek to the dev mod (game closed, owner's go) and test in game; then
+  S.A.C.K. / S.P.E.R.M. release texts.
 - Previews: tools/item_icons/_work/sizes_grid.png, sizes_diff.txt, cartridges.png, weapons_left.png (git-ignored;
   remake with sizes_preview.py / cartridge.py). Waiting for the owner's look (round 2: weapons face left,
   cartridges_local.ini, [Flip], [Max] ARMO=4x3).

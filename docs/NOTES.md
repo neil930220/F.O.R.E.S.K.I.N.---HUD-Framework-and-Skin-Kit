@@ -3186,3 +3186,18 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - sperm.py: the 'drawn' stamp holds cartridge.VERSION only for cartridge pictures, so a new cartridge VERSION draws
   only the ~150 cartridge pictures again (it drew all 2155 before). Changing the stamp drew everything once (110 s).
 - Previews: _work/cartridge_compare.png (16 rounds before / after, 1x and 3x), cartridges.png, ammo_all_1..4.png.
+
+## S.P.E.R.M. 1.2 shipped set regenerated + SPERM-1.2.zip (chat/sperm-sizes, 2026-12-12 20:35, owner's "現在重畫並打包")
+- Cartridge metal tone: owner picked "between B and C" of cartridge_dark_steps.png -> batch.METAL_TONE = (0.46, 0.84)
+  (reflection strength, saturation), ~30 % darker than the first metal version. Cartridge VERSION k5.
+- PITFALL: a one-number edit (0.80 -> 0.62, same file size) in the same second as the last run made Python use the
+  stale __pycache__ .pyc - the before/after preview columns came out identical. Clear tools/item_icons/__pycache__
+  (or wait a second) before comparing renders made by importing batch.py.
+- batch.py --index: 2941 items, 1035 pictures (1 failed: fxnullexplosionart.nif, an effect), vanilla fit a 0.1210 p 0.875.
+  Then touch _work/style2_since + 30 --part runs (all pictures drawn again, ~25 s each in parallel).
+- sack/textures/FORESKIN/Addons/SACK/Items: 1037 files now (was 971 + 309 new = 1280 before cleanup); 309 added
+  (weapons 'wl:' keys + cartridges), 92 changed, 243 no longer named in items.ini removed with git rm (git shows 218 D + 25 R).
+- Spot check: hunting rifle 6x1, AMR 7x2, 10mm pistol 2x1, fire axe 5x2, missile launcher 6x2, throwing spear 7x1
+  (all facing left), combat armour 3x2, T-51b 3x2, Nuka-Cola 1x2, stimpak 1x2, ammo 1x1 cartridges.
+- tools/sperm/dist/SPERM-1.2.zip 30.9 MB (sha256 2cd5031fda9047d3), _dl copied from the sperm-weapons worktree.
+- NOT RUN in game: Fill.gek, the new items.ini sizes, the pictures. Not deployed, not pushed, not uploaded.
