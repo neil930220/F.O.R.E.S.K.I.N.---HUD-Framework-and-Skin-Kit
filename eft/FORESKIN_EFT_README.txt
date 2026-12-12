@@ -54,6 +54,12 @@ CHANGES
 - New: the game's corner messages as cards in the Escape From Tarkov look (lime pictures, a framed task list, a
   TASK COMPLETED / TASK FAILED banner) - FORESKIN 1.4.0's notifications. Notify.ini Takeover=Force if Smooth
   Notifications is installed and you want these instead.
+- New: B.O.N.E.R. built in (like S.H.A.F.T.): the Escape From Tarkov style body panel - six parts that fill with
+  their condition, the hit part flashes, healing pulses green, and a column of your active effects with their time
+  left. Figures EFT, UMP45 and VaultBoy; all its options are on the editor's Options page. You do not need the
+  separate B.O.N.E.R. download with this skin (if it is installed, this skin skips it).
+- New: the quest messages as cards too (NEW TASK, objectives, quest done / failed); the game's quest popups are
+  hidden.
 - New: options on the editor's Options page: Plates (the dark plates behind the texts on / off) and the plate colour.
 - Changed: the rows under the prompt (VAL/WG, CARRYING, TOO HEAVY, locks ...) stack and close up when one is not
   shown; the prompt widgets were laid out again on the new prompt anchor.

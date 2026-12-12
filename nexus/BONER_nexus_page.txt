@@ -1,0 +1,108 @@
+=== NEXUS PAGE FOR B.O.N.E.R. (new page - paste the parts into the matching Nexus fields) ===
+Page: https://www.nexusmods.com/newvegas/mods/101020 - release 1.0 (the page exists; links in the FORESKIN / EFT pages are filled in)
+
+--- Mod name ---
+B.O.N.E.R. - Biometric Overlay: Needs, Effects and Radiation (F.O.R.E.S.K.I.N. addon)
+
+--- Brief overview (summary, 350 characters max) ---
+An Escape from Tarkov style body health panel for your HUD: six body parts fill with their condition, the part that is hit flashes and jolts, healing refills it with a green pulse, and a column shows your active effects with their time left. An addon for F.O.R.E.S.K.I.N. - on any skin, or on top of the HUD mod you already use.
+
+--- Category ---
+User Interfaces
+
+--- Requirements (Nexus requirement fields) ---
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework  (100740)   note: "1.4.0 or newer, and its requirements (JIP LN NVSE, JohnnyGuitar NVSE)"
+
+--- AI disclosure (asked in the upload form) ---
+Fits Nexus's "AI-Generated Content". Your call - the facts:
+Explanation:  The figures (EFT, UMP45, Vault Boy) and the effect icons were made with AI image tools and cut into their parts with my own scripts. The addon file and FORESKIN's code behind it were written with an AI coding assistant (Claude).
+
+--- Permissions (Nexus permission settings, 2026 layout) ---
+Re-upload:                              Allowed with credit
+Conversion (other games):               Allowed with credit
+Modification:                           Allowed with credit
+Asset use:                              Allowed with credit
+Earning donation points (using assets): Allowed
+Monetisation (third-party):             Not allowed
+AI Modification & Training:             (your call - the default is Ask me)
+Forks/Parallel versions:                Allowed with credit
+Author notes:   Change it, make your own figure for it, share it. Credit ImBald if you upload it. Vault Boy is Bethesda's character.
+
+--- Credits (Nexus Credits field) ---
+Inspired by the health panel of Escape from Tarkov (Battlestate Games) - not affiliated, no assets from that game. Limb hit / heal events from JohnnyGuitar NVSE, active effects read with JIP LN NVSE. Made from scratch - not based on Player Limb HUD or its Condition Boy figure. Vault Boy is a character of Bethesda Softworks. UMP45 is fan art of the character from Girls' Frontline, (c) Sunborn / MICA Team.
+
+--- Description (BBCode) ---
+[center][size=6][b]B.O.N.E.R.[/b][/size]
+[size=3]Biometric Overlay: Needs, Effects & Radiation[/size]
+[i]an addon for [url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url][/i]
+
+[b]Shows up when you get hurt. Goes down when you heal.[/b][/center]
+
+[line]
+A body health panel in the corner of your HUD, the way Escape from Tarkov shows it: a figure of six parts that tells you at a glance what was hit, what is crippled and what is on you right now.
+
+[size=4][b]What it does[/b][/size]
+[list]
+[*][b]Six body parts[/b] - head, torso, both arms and both legs fill up with their condition: amber, then red as they drop, blinking when crippled. Or keep their colour and only lose fill ("Hurt parts: Dim").
+[*][b]Hits[/b] - the part that was hit flashes white and jolts, and the whole panel shakes.
+[*][b]Healing[/b] - a part that heals refills with a green pulse (Stimpaks, Doctor's Bag, sleep ...).
+[*][b]Active effects[/b] - a column beside the figure with what is on you: chems with the time left, addiction and withdrawal, poison, Well Rested, Stimpak healing, hardcore stages ... each on its own picture with a line under it that runs down with the time left.
+[*][b]Needs tiles[/b] (optional) - water, food and sleep in hardcore, and rad sickness, at the top of the column: red from the first stage, the line under each showing what is left of the stage.
+[*][b]Only when it matters[/b] - shown always, only while hurt (the default), or only in combat. Any hit shows it for a few seconds. Hidden in power armour.
+[*][b]Any skin, any HUD[/b] - it is an addon, not a skin: it shows on top of the FORESKIN skin you use, or on top of a HUD that is not FORESKIN's at all (see below). It follows the game's HUD colour, or colours of your own.
+[/list]
+
+[b]Using the EFT skin?[/b] [url=https://www.nexusmods.com/newvegas/mods/100741]F.O.R.E.S.K.I.N. - Escape From Tarkov Hud[/url] 1.4.0 has B.O.N.E.R. built in - you do not need this download with it.
+
+[size=4][b]Pick your figure[/b][/size]
+[list]
+[*][b]EFT[/b] - an X-ray style soldier.
+[*][b]UMP45[/b] - an anime girl in a natural pose, her parts split by thin lines.
+[*][b]VaultBoy[/b] - Vault Boy.
+[/list]
+Switch on the editor's Options page (Shift + F11), restart the game after a change.
+
+[size=4][b]Options[/b][/size]
+All on the Options page of FORESKIN's editor, no ini editing: Show (Always / Hurt / Combat), Figure, Colours (HUD colour or your own), Hurt parts (Shift / Dim), Shake on hits, Flash the part that was hit, Green pulse while healing, Active effects column, Effect slots (0 - 8), Water / food / sleep / rad tiles, Effect icons (original colours or tinted), Effect icon frame (Off / Frame / Tile), Figure size and Effect icon size (50 - 200 percent).
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.0 or newer and its requirements - [url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE[/url] reads the active effects, [url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] the hits and healing per body part
+[/list]
+
+[size=4][b]With another HUD mod[/b][/size]
+You do not have to use a FORESKIN skin. In FORESKIN's installer pick [b]Circumcised (addons only - keep your HUD)[/b]: your HUD stays what it is and FORESKIN only puts B.O.N.E.R. on top of it. Needs [url=https://www.nexusmods.com/newvegas/mods/57174]UIO[/url], which FORESKIN needs anyway.
+
+[size=4][b]Install[/b][/size]
+Mod manager, start the game - nothing to switch on.
+[list]
+[*][b]Move it:[/b] open FORESKIN's editor (Shift + F11) - the panel is listed under "Addon BONER" - and drag it.
+[*][b]Change it:[/b] the editor's Options page.
+[*][b]Switch it off[/b] without uninstalling: [Addons] BONER=0 in FORESKIN.ini.
+[/list]
+
+[size=4][b]Make your own figure[/b][/size]
+A figure is a folder: six pictures (limb_head, limb_torso, limb_larm, limb_rarm, limb_lleg, limb_rleg .dds) and an outline (limb_line.dds) on one shared canvas in textures\FORESKIN\Addons\BONER\figure\<Name>\, plus a small figure.ini in config\FORESKIN\Addons\BONER\figure\<Name>\ that says where each part's drawing starts and ends. The new folder shows up on the Options page by itself. Which picture an effect gets is set in FORESKIN's Config\FORESKIN\Effects.ini. See the README in the download. Share yours freely.
+
+[size=4][b]Credits[/b][/size]
+[list]
+[*]Inspired by the health panel of Escape from Tarkov (Battlestate Games). Not affiliated; no assets from that game are used.
+[*]Made from scratch - not based on Player Limb HUD or its Condition Boy figure.
+[*]Vault Boy is a character of Bethesda Softworks.
+[*]UMP45 is fan art of the character from Girls' Frontline, (c) Sunborn / MICA Team.
+[*]The figures and effect icons were made with AI image tools and cut up by hand and with my own scripts.
+[*]jazzisparis and LuthienAnarion - JIP LN NVSE; carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE.
+[/list]
+
+--- Files tab: 1.0 upload ---
+Main file
+  Name:        B.O.N.E.R.
+  Version:     1.0
+  File:        FORESKIN-BONER-1.0.zip
+  Description: The body health panel with three figures (EFT, UMP45, VaultBoy). Needs F.O.R.E.S.K.I.N. 1.4.0 or newer.
+
+--- Changelog (Nexus changelog, version 1.0) ---
+First release: body health panel with three figures, hit flash, heal pulse, active effects column, optional needs tiles, options on the editor's Options page.
+
+--- Images (suggestion) ---
+Main image: the EFT figure on the EFT skin with one arm red and two chems in the column. Then: a hit flash, the green heal pulse, the three figures (EFT, UMP45, VaultBoy) side by side, the Options page, and one shot on top of another HUD mod (Circumcised install).

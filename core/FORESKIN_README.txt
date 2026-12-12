@@ -167,6 +167,9 @@ CHANGES
   and a TASK COMPLETED / TASK FAILED banner. Config\FORESKIN\Notify.ini: which card a message becomes, colours,
   times, and Takeover (Auto steps back when Smooth Notifications is installed, Force takes over). The EFT skin has
   them; the Vanilla skin has them switched off. Skin Guide section 18.
+- New: the quest messages too. A skin with Quest in HideStock shows them as cards (NEW TASK for a quest added to
+  your log, objectives, quest done / failed) and hides the game's quest popups (Notify.ini QuestTakeover, works
+  with or without Smooth Notifications). The EFT skin does it.
 - New: active effects as channels (Fx0..Fx11: picture, time left, name; Config\FORESKIN\Effects.ini picks the
   picture), limb hit / heal pulses (LimbHit / LimbHeal, LimbMin, HealOn) and the game hours to the next hardcore
   stage (HcWaterNext ...). An Icon can show any picture channel (Source=Fx0Icon). First user: B.O.N.E.R., the body
@@ -178,7 +181,8 @@ CHANGES
 - New: Widget=Brackets - a box round every enemy on the screen (up to 8), with its distance, a health bar and a
   box that stays on a corpse for a while. Mark channels Mk0..Mk7. Skin Guide section 6.
 - New: Icon Fill= - the picture fills up live with a formula (a limb figure, a battery), FillBox / FillDim /
-  FillFrom. Scale= for addon widgets. Skin Guide sections 6 / 15.
+  FillFrom. Scale= (a widget's size in percent, also from a slider option) for skins and addons. Skin Guide
+  sections 5 / 6.
 - New: the colour word Tint (TintR / TintG / TintB, written by an addon) and many channels: power armour (StPAAge,
   StPAOffAge, PATrained, PAModel, PAFaction, DtValue), load, limbs, hit pulse, rad rate, kill confirm, clip size,
   view sway, Flicker / Blink, SkinScale, Var0..Var7, AmmoNameUp / AmmoBaseUp / AmmoVarUp. Skin Guide section 12.

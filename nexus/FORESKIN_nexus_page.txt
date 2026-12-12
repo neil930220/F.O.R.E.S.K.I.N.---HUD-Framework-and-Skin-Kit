@@ -1,13 +1,12 @@
 === NEXUS PAGE FOR F.O.R.E.S.K.I.N. (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.3.1
-Placeholders to fill: LINK-TO-SHAFT (the S.H.A.F.T. page's address - it exists since 1.2.0), LINK-TO-SACK (the new
-S.A.C.K. page - create it first, then paste its address here)
+Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.0
+Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020.
 
 --- Mod name ---
 F.O.R.E.S.K.I.N. - HUD Framework   (keep the name the page has now)
 
 --- Brief overview (summary, 350 characters max) ---
-A HUD framework for New Vegas and TTW: the HUD is a skin - one INI file and its pictures. Move, resize and recolour every part in game with a live editor. Comes with a Vanilla skin. Addons like S.H.A.F.T. and S.A.C.K. sit on top of any skin - or on top of the HUD mod you already use. Skins and addons are free to make and share.
+A HUD framework for New Vegas and TTW: the HUD is a skin - one INI file and its pictures. Move, resize and recolour every part in game with a live editor, pick skin options like in an MCM. Comes with a Vanilla skin. Addons like S.H.A.F.T., S.A.C.K. and B.O.N.E.R. sit on top of any skin - or on top of the HUD mod you already use.
 
 --- Category ---
 User Interfaces
@@ -15,13 +14,14 @@ User Interfaces
 --- Requirements (Nexus requirement fields) ---
 Nexus:     New Vegas Script Extender (NVSE xNVSE)  (67883)
            JIP LN NVSE Plugin                      (58277)
-           JohnnyGuitar NVSE                       (66927)   note: "for skins with a floating enemy bar"
+           JohnnyGuitar NVSE                       (66927)   note: "floating enemy bar, quest banner, limb hit / heal data"
+           ShowOff xNVSE Plugin                    (72541)   note: "optional - for notification cards"
            UIO - User Interface Organizer          (57174)
 Off-site:  REMOVE the Vanilla UI Plus requirement (it is optional since 1.2.0 - the description says so)
 
 --- AI disclosure (asked in the upload form since 3 Nov 2026) ---
 Fits Nexus's "AI-Generated Content" (AI-made code / interface parts / in-game assets). Your call - the facts:
-Explanation:  Designed, tested and put together by ImBald. Most of the code (the NVSE scripts, the in-game editor DLL, the tools) was written with an AI coding assistant (Claude by Anthropic). The prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are not AI: a script renders them (silhouettes and detailed pictures) from the game's own models and textures.
+Explanation:  Designed, tested and put together by ImBald. Most of the code (the NVSE scripts, the in-game editor DLL, the tools) was written with an AI coding assistant (Claude by Anthropic). The prompt-type icons were generated with Google Gemini and cleaned up by hand. The active-effect icons were made with AI image tools. The weapon pictures are not AI: a script renders them (silhouettes and detailed pictures) from the game's own models and textures.
 
 --- Permissions (Nexus permission settings, 2026 layout) ---
 Re-upload:                            Allowed with credit
@@ -45,6 +45,19 @@ A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
 
+[size=4][b]New in 1.4.0[/b][/size]
+[list]
+[*][b]Skin options, like an MCM[/b] - a skin or addon lists its choices (switches, lists, sliders, colours) and you pick them on the editor's new Options page. Your choices are kept apart from the skin, so an update does not reset them. "Options only" shows just that page.
+[*][b]The prompt, redone[/b] - what you drag in the editor now lands exactly where the game shows it, and the rows under the prompt close up when one of them is not shown. A new Prompt page in the editor: the anchor, the row order, every prompt type at a glance.
+[*][b]Notifications[/b] - a skin can draw the game's corner messages as its own cards ("Game saved" with a spinner, "Stimpak x5" instead of five lines, places, karma, challenges), plus a quest tracker and a TASK COMPLETED / FAILED banner. Steps back by itself when Smooth Notifications is installed. Quest messages too: NEW TASK, objectives, done / failed, with the game's quest popups hidden.
+[*][b]Active effects and limbs as data[/b] - chems with their time left, addictions, Well Rested, hardcore stages, and which body part was just hit or is healing. The first addon that uses them: [url=https://www.nexusmods.com/newvegas/mods/101020]B.O.N.E.R.[/url], an Escape from Tarkov style body health panel.
+[*][b]Editor:[/b] undo and redo (Ctrl + Z / Ctrl + Y), arrow keys move the selected widget, Ctrl + F finds one, the window remembers its place and size, a size setting, folding rows, and name tags on groups - drag one to move the whole group.
+[*][b]Fixed:[/b] the editor stuttered twice a second while it was open.
+[*][b]No widget limit[/b] - the editor's DLL makes room as a skin and its addons need it.
+[*][b]Faster:[/b] the first load takes about half as long, and a fight costs less than half the frame time it did.
+[*][b]For skin makers:[/b] state sections (move or hide a widget in power armour, while aiming, in combat ...), IfMod / IfSetting, enemy brackets, pictures that fill up with a value, many new channels. All in the Skin Guide.
+[/list]
+
 [size=4][b]New in 1.3.1[/b][/size]
 [list]
 [*][b]PlateY=[/b] for Text plates: centres the letters in their plate. The EFT skin uses it.
@@ -53,13 +66,13 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [size=4][b]New in 1.3.0[/b][/size]
 [list]
 [*][b]Detailed weapon pictures[/b] - the equipped weapon as a grey, lit picture with ink lines instead of a flat silhouette, rendered from each weapon's own model and texture (Source=WpnIconDetail). The EFT skin uses them.
-[*][b]S.A.C.K.[/b] - a new addon: an [url=LINK-TO-SACK]Escape from Tarkov style loot grid[/url] - search a container, examine what turns up, take it, without a menu.
+[*][b]S.A.C.K.[/b] - a new addon: an [url=https://www.nexusmods.com/newvegas/mods/100857]Escape from Tarkov style loot grid[/url] - search a container, examine what turns up, take it, without a menu.
 [*][b]For addon makers:[/b] a script library for addons that build their own HUD parts (item pictures, condition, sounds, keys, palette colours). Skin Guide section 17.
 [/list]
 
 [size=4][b]New in 1.2.0[/b][/size]
 [list]
-[*][b]Addons[/b] - small HUD pieces that sit on top of any skin. Install one and it shows; no skin has to know about it. The first one is [url=LINK-TO-SHAFT]S.H.A.F.T.[/url], a Tarkov-style posture figure.
+[*][b]Addons[/b] - small HUD pieces that sit on top of any skin. Install one and it shows; no skin has to know about it. The first one is [url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T.[/url], a Tarkov-style posture figure.
 [*][b]Circumcised install[/b] - keep the HUD mod you already use and only add FORESKIN's addons on top of it.
 [*][b]Floating prompt[/b] - the game's prompt can sit over the thing you look at instead of the screen centre.
 [*][b]Other mods' HUD parts[/b] - move or hide what other mods put on the HUD (B42 Inspect's text, for example).
@@ -69,13 +82,14 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [size=4][b]Features[/b][/size]
 [list]
 [*][b]Skins are plain INI files.[/b] Bars, pips, text, labels, icons, flip-book animations and a scrolling compass, placed from any screen edge, with conditions, fades and formulas. No ESP, no scripting, nothing in your saves - completely painless to remove at any time.
-[*][b]Live in-game editor[/b] (Shift + F11): drag widgets with the mouse (snapping and grid), change every key in a panel, colour pickers, undo, switch skins. Handle your F.O.R.E.S.K.I.N. as gently or aggressively as you like.
+[*][b]Live in-game editor[/b] (Shift + F11): drag widgets with the mouse (snapping and grid), change every key in a panel, colour pickers, undo and redo, arrow-key nudges, find, group tags, switch skins. Handle your F.O.R.E.S.K.I.N. as gently or aggressively as you like.
+[*][b]Skin options:[/b] the choices a skin or addon offers (switches, lists, sliders, colours) on the editor's Options page - no ini editing.
 [*][b]See everything while you edit:[/b] pull back the curtain - hidden widgets show with sample values, and samples of the game's own HUD parts can be dragged too.
 [*][b]The game's own HUD parts[/b] - crosshair, prompt, messages, quest updates, subtitles, hotkeys, location name, hit indicator - can be restyled and moved by the skin. The prompt can float over what you look at. Mods that replace those parts keep working.
 [*][b]Addons[/b] - an addon.ini and its pictures, drawn on top of whatever skin is in use (or on top of another HUD mod). Their widgets show up in the editor like the skin's own. Switch one off without uninstalling it.
 [*][b]Other mods' HUD parts[/b] - a skin can move or hide HUD elements that other mods add, from the editor's "Other mods' HUD" page.
 [*][b]Follows your HUD colour:[/b] skin colours set to HUD follow the game's setting, also when it changes in game - mods that switch the HUD colour between the Capital Wasteland and the Mojave recolour the skin with it.
-[*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour, stance (standing / crouching / prone with Enhanced Movement), the game time and date, the place you are in and when you arrived. AP lost to RAD's needs is available too.
+[*][b]Data from the game:[/b] HP, AP, ammo, weapon / armour / helmet condition, hardcore needs, radiation, breath, damage threshold, enemy health, XP, sneak, combat, aiming, power armour, stance (standing / crouching / prone with Enhanced Movement), the game time and date, the place you are in and when you arrived, active effects with their time left, each limb's condition and the part just hit. AP lost to RAD's needs is available too.
 [*][b]Weapon pictures:[/b] the equipped weapon as a silhouette or as a detailed black and white picture, generated from the game's own models for every New Vegas and DLC weapon (TTW weapons: optional file below).
 [*][b]What you look at:[/b] value, weight, value per weight, how many you carry, over-encumbered if taken, stealing, pickpocketing, lock level against your skill, key needed, empty container, an actor's health - as data for skins. Both skins show extra rows under the game's prompt.
 [*][b]Prompt types:[/b] FORESKIN knows what the crosshair is on (item, container, door, terminal, person, merchant, corpse, water, bed, workbench, radio, casino ...). Lay the game's prompt and the extra rows out differently per type - pick the type in the editor and drag. With an icon per type and state badges (locked, key, hack, empty, stealing ...).
@@ -87,8 +101,9 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [list]
 [*]Fallout: New Vegas 1.4.0.525 (Steam or GOG) with [url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url]
 [*][url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE Plugin[/url]
-[*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] (skins with a floating enemy bar)
+[*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] (the floating enemy bar, the quest banner, limb hit / heal data)
 [*][url=https://www.nexusmods.com/newvegas/mods/57174]UIO - User Interface Organizer[/url]
+[*]Optional: [url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for notification cards (skins that draw the corner messages)
 [*]Optional: [url=https://www.moddb.com/mods/vanilla-ui-plus]Vanilla UI Plus[/url] (ModDB) - works with it and without it
 [/list]
 
@@ -105,7 +120,7 @@ Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 [*][b]Full install: not compatible[/b] with other mods that replace the HUD file (menus\main\hud_main_menu.xml): other HUD frameworks and HUD skins. You can't wear two F.O.R.E.S.K.I.N.s at once. Menu mods are not affected.
 [*][b]Circumcised install:[/b] works with any HUD mod - it only adds addons on top.
 [*]Vanilla UI Plus: supported, not required. With it, its menus keep working and Font=VUI is its HUD font.
-[*]Prompt, subtitle, notification and crosshair replacers: compatible - they keep drawing their part.
+[*]Prompt, subtitle, notification and crosshair replacers: compatible - they keep drawing their part. With Smooth Notifications FORESKIN leaves the corner messages to it (Notify.ini Takeover=Force to use the skin's cards instead).
 [*]HUD texture replacers that change the layout of the game's HUD atlas (Clean Vanilla HUD): the Vanilla skin's compass shows huge letters with them - switch them off while you use a skin.
 [*]Tale of Two Wastelands: supported.
 [*]Made and tested at 16:9. Skins are placed from the screen edges and scale with the screen height - other aspect ratios should work but are untested.
@@ -118,8 +133,9 @@ Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 [/list]
 [size=4][b]Addons[/b][/size]
 [list]
-[*][url=LINK-TO-SHAFT]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Three figures to pick from.
-[*][url=LINK-TO-SACK]S.A.C.K. - Search & Asset Container Kit[/url] - an Escape from Tarkov style loot grid: search, examine, take - every item drawn from its own model and as big as it is.
+[*][url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Three figures to pick from.
+[*][url=https://www.nexusmods.com/newvegas/mods/100857]S.A.C.K. - Search & Asset Container Kit[/url] - an Escape from Tarkov style loot grid: search, examine, take - every item drawn from its own model and as big as it is.
+[*][url=https://www.nexusmods.com/newvegas/mods/101020]B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation[/url] - an Escape from Tarkov style body panel: the part that is hit flashes, healing refills it, and a column of your active effects with their time left.
 [/list]
 [size=4][b]Optional files[/b][/size]
 [list]
@@ -147,6 +163,27 @@ Make your own skin: open the editor, Skins page, "Save a copy", and change the c
 
 [size=4][b]How it was made[/b][/size]
 Designed, tested and put together by me. Most of the code was written with an AI coding assistant (Claude), and the prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are rendered by a script from the game's own models.
+
+--- Files tab: 1.4.0 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N.
+  Version:     1.4.0
+  File:        FORESKIN-1.4.0.zip
+  Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Requires UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
+  Old 1.3.1 file: move to Old files.
+TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload.
+
+--- Changelog (Nexus changelog, version 1.4.0) ---
+New: skin options like an MCM - [Options] in a skin or addon (toggle, choice, slider, colour, folder), picked on the editor's Options page, kept in Config\FORESKIN\User\. Skin Guide section 15.
+New: the prompt redone - the hidden game prompt is a fixed anchor, [Prompt] Rows / Gap stack the rows under it, editor Prompt page; no "<no name>" on nameless things. Skin Guide section 10.
+New: notifications - the game's corner messages as cards, a quest tracker and a task banner (Notify.ini; steps back for Smooth Notifications); HideStock=Quest also takes over the quest popups (NEW TASK cards, QuestTakeover). Skin Guide section 18.
+New: active effects (Fx channels, Effects.ini), limb hit / heal pulses, hours to the next hardcore stage; Icon Source= any picture channel. First user: B.O.N.E.R.
+New: state sections [Widget@State], IfMod / UnlessMod / IfSetting, Widget=Brackets, Icon Fill=, Tint, Scale= (skins and addons), [Opt.Name] / [Ini:...] in values, many channels.
+Editor: undo / redo, arrow-key nudge, Ctrl+F, window place and size kept, size setting, folding rows, group tags.
+Fixed: editor stutter every 30 frames; the editor moved the wrong widgets when one was not built; a dark plate behind an empty text.
+No fixed widget limit with the FORESKIN DLL (widget and text slots grow).
+Faster: first load about half; compass markers, Recent channels and enemy marks much cheaper per frame.
+StartDelay= in FORESKIN.ini (default 2 s) for big load orders. FORESKIN.log starts new each game start; play is only logged with [Debug] Verbose=1.
 
 --- Files tab: 1.3.1 upload ---
 Main file

@@ -1,25 +1,25 @@
 === NEXUS PAGE FOR THE EFT SKIN (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100741 - release 1.3.1
-Placeholder to fill: LINK-TO-SACK (the new S.A.C.K. page's address)
-Placeholder to fill: LINK-TO-SHAFT (the S.H.A.F.T. page)
+Page: https://www.nexusmods.com/newvegas/mods/100741 - release 1.4.0
+Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020.
 
 --- Mod name ---
 F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
 
 --- Brief overview (summary, 350 characters max) ---
-An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K.I.N.: health pips, a posture figure, a compass with distances, a big ammo count, a floating enemy bar, an EFT-style floating prompt, a mechanical clock on arrival - in Tarkov's own font. Every part can be moved in game.
+An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K.I.N.: health pips, a posture figure, a compass with distances, a big ammo count, a floating enemy bar, an EFT-style floating prompt, a body health panel, notification cards - in Tarkov's own font. Every part can be moved in game.
 
 --- Category ---
 User Interfaces
 
 --- Requirements (Nexus requirement fields) ---
-Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.3.1 or newer, and its requirements"
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.0 or newer, and its requirements"
            JohnnyGuitar NVSE                   note: "for the floating enemy health bar"
            Enhanced Movement (85459)           note: "optional - the prone pose of the posture figure"
+           ShowOff xNVSE Plugin (72541)        note: "for the notification cards"
 
 --- AI disclosure (asked in the upload form since 3 Nov 2026) ---
 Fits Nexus's "AI-Generated Content" (AI-made in-game assets). Your call - the facts:
-Explanation:  The compass markers, the prompt icons and the posture figure's frames were generated with Google Gemini from my own prompts, then cleaned up by hand and with my own scripts. The skin's layout was made by hand in FORESKIN's editor. The scripts behind it (FORESKIN) were written with an AI coding assistant (Claude).
+Explanation:  The compass markers, the prompt icons, the posture figure's frames were generated with Google Gemini from my own prompts, then cleaned up by hand and with my own scripts. The skin's layout was made by hand in FORESKIN's editor. The scripts behind it (FORESKIN) were written with an AI coding assistant (Claude).
 
 --- Permissions (Nexus permission settings, 2026 layout) ---
 Re-upload:                              Allowed with credit
@@ -33,7 +33,7 @@ Forks/Parallel versions:                Allowed with credit
 Author notes:   Change it, build your own skin on it, share it. Credit ImBald if you upload it. The Bender font files are under the SIL Open Font License (FORESKIN_EFT_Fonts_OFL.txt), not under these permissions.
 
 --- Credits (Nexus Credits field) ---
-The look is inspired by the HUD of Escape from Tarkov by Battlestate Games. No assets from that game are used, and this mod is not affiliated with Battlestate Games. Bender font by Oleg Zhuravlev and Ivan Gladkikh (Jovanny Lemonad), SIL Open Font License 1.1. The compass markers, prompt icons and posture figure were made for this skin (generated with Google Gemini, cleaned up by ImBald); the weapon pictures are rendered from the games' own weapon models and textures.
+The look is inspired by the HUD of Escape from Tarkov by Battlestate Games. No assets from that game are used, and this mod is not affiliated with Battlestate Games. Bender font by Oleg Zhuravlev and Ivan Gladkikh (Jovanny Lemonad), SIL Open Font License 1.1. The compass markers, prompt icons and posture figure were made for this skin (generated with Google Gemini, cleaned up by ImBald); the weapon pictures are rendered from the games' own weapon models and textures. B.O.N.E.R. figures: Vault Boy (Bethesda Softworks); UMP45 is fan art of Girls' Frontline, (c) Sunborn / MICA Team.
 
 --- Description (BBCode) ---
 [center][size=6][b]EFT HUD[/b][/size]
@@ -41,6 +41,16 @@ The look is inspired by the HUD of Escape from Tarkov by Battlestate Games. No a
 
 [line]
 An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wastelands: clean, low and out of the way - status and your posture in the bottom left, ammo in the bottom right, the enemy's health floating above their head, and every text in Bender, the font Tarkov uses.
+
+[size=4][b]New in 1.4.0[/b][/size]
+[list]
+[*][b]Notifications in the Tarkov look[/b] - the game's corner messages become one-line cards with lime pictures, bottom right ("Game saved" with a spinner, items added merged into one line), a framed task list for your active quest, and a TASK COMPLETED / TASK FAILED banner. With Smooth Notifications installed, FORESKIN leaves the messages to it (Notify.ini Takeover=Force for these cards).
+[*][b]Options[/b] on the editor's Options page: the dark plates behind the texts on or off, and their colour.
+[*][b]Prompt[/b] - the rows under it (VAL/WG, CARRYING, TOO HEAVY, locks ...) close up when one is not shown, and what you drag in the editor lands where the game shows it. No "<no name>" over nameless things.
+[*][b]Cleaner by default[/b] - the big clip count, the weapon picture and its condition bar are switched off; tick them in the editor to bring them back.
+[*][b]B.O.N.E.R. built in[/b] - the EFT-style body panel: six parts that fill with their condition, the hit part flashes, healing pulses green, and a column of your active effects with their time left. Figures EFT, UMP45 and Vault Boy; every option on the editor's Options page. You do not need the separate [url=https://www.nexusmods.com/newvegas/mods/101020]B.O.N.E.R.[/url] download with this skin.
+[*][b]Quest cards[/b] - NEW TASK when a quest is added, objectives, quest done / failed, in the same look; the game's quest popups are hidden.
+[/list]
 
 [size=4][b]New in 1.3.1[/b][/size]
 [list]
@@ -51,7 +61,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [size=4][b]New in 1.3.0[/b][/size]
 [list]
 [*][b]Detailed weapon picture[/b] - the gun above the ammo count is now a black and white picture with ink lines, rendered from the weapon's own model and texture, instead of a flat silhouette.
-[*][b]Loot like in Tarkov:[/b] [url=LINK-TO-SACK]S.A.C.K.[/url], a new FORESKIN addon - an EFT-style loot grid with searching, examining and items as big as they are.
+[*][b]Loot like in Tarkov:[/b] [url=https://www.nexusmods.com/newvegas/mods/100857]S.A.C.K.[/url], a new FORESKIN addon - an EFT-style loot grid with searching, examining and items as big as they are.
 [/list]
 
 [size=4][b]New in 1.2.0[/b][/size]
@@ -68,20 +78,23 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][b]Posture[/b] - a soldier figure that stands, crouches and goes prone with you (prone needs [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url]), animated in between. Its helmet and body armour show the condition of what you wear: bone = good, amber = worn, red = about to break.
 [*][b]Action points[/b] - a framed blue-to-teal bar; the frame turns red below 30 percent. AP held back by hunger, thirst and sleep (RAD - Radiation (is) Actually Dangerous) shows as a dim yellow trough.
 [*][b]Compass[/b] - under the AP bar: a 90 degree view, yellow letters, and icons of its own for places, doors, quest targets and people, with their distance. Hostiles in red.
-[*][b]Ammo[/b] - a big clip count with the reserve and the ammo type, bottom right, while a weapon that uses ammo is equipped. The count turns red when the clip is empty. A detailed black and white picture of the equipped weapon above it and a thin condition bar, red below 25 percent.
+[*][b]Ammo[/b] - the reserve and the ammo type, bottom right, while a weapon that uses ammo is equipped. In the skin but switched off (tick them in the editor): a big clip count that turns red when the clip is empty, a detailed black and white picture of the equipped weapon above it and a thin condition bar, red below 25 percent.
 [*][b]Enemy[/b] - a health bar and name floating above the enemy you are fighting.
 [*][b]Radiation[/b] - an icon with the current rads per second, while you take rads.
-[*][b]Hardcore needs[/b] - in the EFT look: an icon per need (water, a lightning bolt for food, zzz for sleep), what is left out of 100 and the change per game hour, red from the advanced stage. Armour and helmet condition next to them, red below 25 percent.
+[*][b]Hardcore needs[/b] - in the EFT look: an icon per need (water, a lightning bolt for food, zzz for sleep), what is left out of 100 and the change per game hour, red from the advanced stage. Armour and helmet condition next to them, red below 25 percent (switched off by default).
 [*][b]XP[/b] - a gold bar with both level numbers and the XP gained, bottom centre, after you earn XP; plus the level-up notice.
-[*][b]Sneak[/b] - EFT's posture scale: a vertical dotted scale with a marker that slides with how well you are seen (hidden - caution - detected - danger), and how close the next level is.
-[*][b]What you look at[/b] - the prompt in the EFT look, floating over the thing: the action on a light plate (red while stealing), the name on a dark one, an icon for what it is and badges for its state (locked, key, hack, empty ...). Extra rows per type (door, container, terminal ...): value per weight, how many you carry, over-encumbered if taken, lock level against your skill, key needed, owned.
+[*][b]Sneak[/b] (switched off by default) - EFT's posture scale: a vertical dotted scale with a marker that slides with how well you are seen (hidden - caution - detected - danger), and how close the next level is.
+[*][b]What you look at[/b] - the prompt in the EFT look, floating over the thing: the action on a light plate (red while stealing), the name on a dark one, an icon for what it is and badges for its state (locked, key, hack, empty ...). Extra rows per type (door, container, terminal ...): value per weight, how many you carry, over-encumbered if taken, lock level against your skill, key needed.
 [*][b]Location and clock[/b] - top right, for a few seconds after a load, a door, a named place, fast travel, waiting or sleeping: the game time as a mechanical clock whose digit drums spin up and roll each minute, the date, the area and the place's name on a dark brush stroke.
-[*][b]The game's own HUD parts[/b] - crosshair, messages (without the Vault Boy icons), quest updates and subtitles restyled in the same font and colours. The hotkey bar is hidden (untick Hide in the editor to bring it back).
+[*][b]Body[/b] - B.O.N.E.R. built in, on the left: a figure whose six parts fill with their condition (amber, then red, blinking when crippled), the part that is hit flashes and jolts, healing refills it with a green pulse, and beside it a column of your active effects (chems, addiction, Well Rested ...) with their time left. Hidden in power armour.
+[*][b]Notifications[/b] - the game's corner messages and quest messages (NEW TASK, objectives, done / failed) as cards with lime pictures, a framed task list (the active quest and its objectives) and a TASK COMPLETED / TASK FAILED banner. Needs ShowOff xNVSE for the cards.
+[*][b]The game's own HUD parts[/b] - crosshair, quest updates and subtitles restyled in the same font and colours. The hotkey bar is hidden (untick Hide in the editor to bring it back).
 [/list]
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.3.1 or newer and its requirements (UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.0 or newer and its requirements (UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
+[*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for the notification cards
 [*]Optional: [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] - for the prone pose of the posture figure
 [/list]
 
@@ -93,17 +106,19 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [/list]
 
 [size=4][b]Make it yours[/b][/size]
-Everything can be moved, resized and recoloured in the editor - drag it on the HUD or change it in the panel; pick a prompt type in the editor to arrange the prompt for doors, containers, people ... one by one. Your changes are saved in the skin at once. The damage threshold shield is in the skin but switched off; tick it in the editor to use it.
+Everything can be moved, resized and recoloured in the editor - drag it on the HUD or change it in the panel; pick a prompt type in the editor to arrange the prompt for doors, containers, people ... one by one. Your changes are saved in the skin at once. The damage threshold shield, the sneak scale, the armour and helmet condition, the clip count, the weapon picture and its condition bar are in the skin but switched off; tick them in the editor to use them. The plates and their colour are on the Options page.
 
-[size=4][b]S.H.A.F.T.[/b][/size]
-The posture figure is also an addon of its own, [url=LINK-TO-SHAFT]S.H.A.F.T.[/url], for other skins and other HUD mods. You do not need it with this skin - the figure is built in. The built-in figure is the one of S.H.A.F.T. Smooth, so that one is skipped on this skin too. If you install one of S.H.A.F.T.'s other figures (Operator, Vault Boy) and want only that one, switch this skin's figure off in the editor ([Posture], Enabled).
+[size=4][b]S.H.A.F.T. and B.O.N.E.R.[/b][/size]
+B.O.N.E.R. is built in the same way: you do not need its own download with this skin (if it is installed, this skin skips it).
+
+The posture figure is also an addon of its own, [url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T.[/url], for other skins and other HUD mods. You do not need it with this skin - the figure is built in. The built-in figure is the one of S.H.A.F.T. Smooth, so that one is skipped on this skin too. If you install one of S.H.A.F.T.'s other figures (Operator, Vault Boy) and want only that one, switch this skin's figure off in the editor ([Posture], Enabled).
 
 [size=4][b]The limb figure in the screenshots[/b][/size]
 The Condition Boy style limb figure is [b]not part of this mod[/b] and not made by me. It is Player Limb HUD with a Condition Boy figure, shared here: [url=https://arca.live/b/tullius/66153856]arca.live post[/url]. Get it from there if you want the same look - it works next to F.O.R.E.S.K.I.N.
 
 [size=4][b]Compatibility[/b][/size]
 [list]
-[*]Same as F.O.R.E.S.K.I.N.: not together with other HUD replacers; subtitle, notification and crosshair replacers keep working. A prompt replacer still works, but this skin draws the prompt with its own labels.
+[*]Same as F.O.R.E.S.K.I.N.: not together with other HUD replacers; subtitle and crosshair replacers keep working. Notification mods: with Smooth Notifications the skin leaves the corner messages to it (the task list and banner still show). A prompt replacer still works, but this skin draws the prompt with its own labels.
 [*]The Bender font uses game font slots 27 and 28 (through xNVSE's xfonts). Another mod that uses those slots would clash.
 [*]Tale of Two Wastelands: supported.
 [*]Made and tested at 2560 x 1440 (16:9).
@@ -114,7 +129,25 @@ The Condition Boy style limb figure is [b]not part of this mod[/b] and not made 
 [*]Inspired by the HUD of Escape from Tarkov (Battlestate Games). Not affiliated with Battlestate Games; no assets from that game are used.
 [*]Bender font by Oleg Zhuravlev and Ivan Gladkikh (Jovanny Lemonad) - SIL Open Font License 1.1.
 [*]The compass markers, prompt icons and posture figure were made for this skin with Google Gemini and cleaned up by hand.
+[*]B.O.N.E.R. figures: Vault Boy is a character of Bethesda Softworks; UMP45 is fan art of the character from Girls' Frontline, (c) Sunborn / MICA Team.
 [/list]
+
+--- Files tab: 1.4.0 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
+  Version:     1.4.0
+  File:        FORESKIN-EFT-1.4.0.zip
+  Description: The EFT skin. Needs F.O.R.E.S.K.I.N. 1.4.0 or newer (Full install). ShowOff xNVSE for the notification cards, Enhanced Movement for the prone pose.
+  Old 1.3.1 file: move to Old files.
+
+--- Changelog (Nexus changelog, version 1.4.0) ---
+New: notification cards in the EFT look (lime pictures, bottom right), a framed task list and a TASK COMPLETED / FAILED banner (FORESKIN 1.4.0; ShowOff xNVSE for the cards; steps back for Smooth Notifications).
+New: B.O.N.E.R. built in like S.H.A.F.T. - the body health panel (figures EFT / UMP45 / VaultBoy, options on the Options page); the separate B.O.N.E.R. is not needed with this skin.
+New: quest messages as cards (NEW TASK, objectives, done / failed); the game's quest popups hidden.
+New: options on the editor's Options page - plates on / off and the plate colour.
+Changed: the prompt rows stack and close up; the prompt was laid out again on FORESKIN 1.4.0's prompt anchor. No "<no name>" over nameless things.
+Changed: the clip count, the weapon picture and the weapon condition bar are switched off by default (tick them in the editor).
+Needs F.O.R.E.S.K.I.N. 1.4.0.
 
 --- Files tab: 1.3.1 upload ---
 Main file

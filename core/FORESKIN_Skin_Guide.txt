@@ -88,8 +88,8 @@ that uses it changes.
               all hold: IfSetting=MyHud:Layout=Wide & MyHud:Frame=Open. Works on state sections too.
   Scale=      (1.4.0) this widget's size, its own X / Y and the numbers in its formulas, in percent:
               Scale=150, or Scale=Opt.Name for a slider option (read when the widget is built - restart after a
-              change). Its parent does not change; its children take their own Scale. B.O.N.E.R. (also built into the EFT skin) uses it for its
-              figure and icon size options.
+              change). Its parent does not change; its children take their own Scale. Works in skins and addons -
+              B.O.N.E.R. (also built into the EFT skin) uses it for its figure and icon size options.
   Preview=0   (1.4.0) left out of the editor's "show every widget" - full-screen layers, flashes, boot screens.
               Pick it alone in the editor (Show all of: the selected widget) to see it.
 
