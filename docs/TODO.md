@@ -22,7 +22,7 @@ After the upload: merge release/1.4.0 into main (owner, terminal).
   at once, restart ones after a restart); 12 h clock + AM / PM position; opacity slider fades the whole HUD
   (B.O.N.E.R., compass markers too); Text colour changes the posture armour gradient and Bone texts; Accent colour
   the card glyphs and the done objectives; load time unchanged (OpaMul per colour).
-## First-load trim C: addons built after the load frame (chat/addon-defer from main 0e23074, owner 2026-12-13 "合併,接著做 C") - DEPLOYED 2026-12-13 00:51 (chat/addon-defer-dev), TESTED 00:55 (owner "seem ok": load frame 3309 -> 1723 ms, longest frame 3370 -> 1798, same counts); fixes deployed 00:59; DLL snapshot wait on chat/editor-snapready e4c41e4 (DLL b5404e639ba9314c, NOT deployed)
+## First-load trim C: addons built after the load frame (chat/addon-defer from main 0e23074, owner 2026-12-13 "合併,接著做 C") - DEPLOYED 2026-12-13 00:51 (chat/addon-defer-dev), TESTED 00:55 (owner "seem ok": load frame 3309 -> 1723 ms, longest frame 3370 -> 1798, same counts); fixes deployed 00:59; DLL snapshot wait chat/editor-snapready e4c41e4 (DLL b5404e639ba9314c) DEPLOYED 01:06, TESTED 01:12 (owner "seem ok": snapshot after the build, 308 widgets, 464 colour slots; CONDOM starts after the addons)
 - Addons.gek queues the addons on HSF_Skin/HSFAq; AddonDrain.gek (main loop, game mode) builds them AddonBudgetMs a game
   frame (AddonBeg / AddonOne per section / AddonEnd), then LoadEnd.gek (Gen, Foreign, load lines, LoadXc 0) and BootEnd.gek
   (SysIsSkinReady 1, FlipDrain, Hotkey, EditTick). [Debug] NoAddonDefer=1 = old path, AddonBudgetMs=10. NOTES 2026-12-13.
