@@ -20,6 +20,10 @@ Array_Var aHSFIx
 Array_Var aHSFCt
 Array_Var aHSFOrd
 Array_Var aHSFOcc
+Array_Var aHSFKn
+Array_Var aHSFFc
+Int iHSFPn
+Int iHSFB0
 String_Var sHSFG
 String_Var sHSFA
 String_Var sHSFNm
@@ -279,23 +283,25 @@ Begin Function { iHSFSide }
 	PlayerRef.AuxVarErase (sHSFA + "K")
 	PlayerRef.AuxVarErase (sHSFA + "Ct")
 	PlayerRef.AuxVarErase (sHSFA + "Ix")
+	; first fit over every page so far (2026-12-12: packing only into the last page left holes on the earlier pages
+	; that later, smaller items could have filled). aHSFOcc = 130 cells per page (page p at p * 130), aHSFKn = slots
+	; used per page (at most 80), aHSFFc = free cells per page (pages without room for the item are skipped).
 	Let aHSFOcc := Ar_Construct "array"
-	Let iHSFI := 0
-	While iHSFI < 130
-		Ar_Append aHSFOcc 0
-		Let iHSFI += 1
-	Loop
-	Let iHSFPg := 0
-	Let iHSFK := 0
+	Let aHSFKn := Ar_Construct "array"
+	Let aHSFFc := Ar_Construct "array"
+	Let iHSFPn := 0
 	Let iHSFJ := 0
 	While iHSFJ < iHSFN
 		Let iHSFI := aHSFOrd[iHSFJ]
 		Let iHSFW := aHSFW[iHSFI]
 		Let iHSFH := aHSFH[iHSFI]
-		Let iHSFFit := 0
-		While iHSFFit < 2
-			Let iHSFOn := 0
-			If iHSFK < 80
+		Let iHSFOn := 0
+		Let iHSFPg := 0
+		While iHSFPg < iHSFPn && iHSFOn == 0
+			Let iHSFT := aHSFKn[iHSFPg]
+			Let iHSFC := aHSFFc[iHSFPg]
+			If iHSFT < 80 && iHSFC >= iHSFW * iHSFH
+				Let iHSFB0 := iHSFPg * 130
 				Let iHSFY := 0
 				While iHSFY <= 13 - iHSFH && iHSFOn == 0
 					Let iHSFX := 0
@@ -305,7 +311,7 @@ Begin Function { iHSFSide }
 						While iHSFR < iHSFY + iHSFH && iHSFFree == 1
 							Let iHSFC := iHSFX
 							While iHSFC < iHSFX + iHSFW && iHSFFree == 1
-								Let iHSFT := aHSFOcc[iHSFR * 10 + iHSFC]
+								Let iHSFT := aHSFOcc[iHSFB0 + iHSFR * 10 + iHSFC]
 								If iHSFT != 0
 									Let iHSFFree := 0
 								EndIf
@@ -324,32 +330,38 @@ Begin Function { iHSFSide }
 					EndIf
 				Loop
 			EndIf
-			If iHSFOn == 1
-				Let iHSFFit := 2
-			Else
+			If iHSFOn == 0
 				Let iHSFPg += 1
-				Let iHSFK := 0
-				Let iHSFR := 0
-				While iHSFR < 130
-					Let aHSFOcc[iHSFR] := 0
-					Let iHSFR += 1
-				Loop
-				Let iHSFFit += 1
 			EndIf
 		Loop
 		If iHSFOn == 0
+			; a new page: the item goes top left (it always fits an empty page - sizes are at most 10 x 13)
+			Let iHSFPg := iHSFPn
+			Let iHSFPn += 1
+			Let iHSFR := 0
+			While iHSFR < 130
+				Ar_Append aHSFOcc 0
+				Let iHSFR += 1
+			Loop
+			Ar_Append aHSFKn 0
+			Ar_Append aHSFFc 130
 			Let iHSFX := 0
 			Let iHSFY := 0
 		EndIf
+		Let iHSFB0 := iHSFPg * 130
 		Let iHSFR := iHSFY
 		While iHSFR < iHSFY + iHSFH
 			Let iHSFC := iHSFX
 			While iHSFC < iHSFX + iHSFW
-				Let aHSFOcc[iHSFR * 10 + iHSFC] := 1
+				Let aHSFOcc[iHSFB0 + iHSFR * 10 + iHSFC] := 1
 				Let iHSFC += 1
 			Loop
 			Let iHSFR += 1
 		Loop
+		Let iHSFK := aHSFKn[iHSFPg]
+		Let aHSFKn[iHSFPg] := iHSFK + 1
+		Let iHSFT := aHSFFc[iHSFPg]
+		Let aHSFFc[iHSFPg] := iHSFT - iHSFW * iHSFH
 		Let rHSFB := aHSFB[iHSFI]
 		PlayerRef.AuxVarSetRef (sHSFA + "B") rHSFB iHSFJ
 		Let fHSFN := aHSFCn[iHSFI]
@@ -370,10 +382,12 @@ Begin Function { iHSFSide }
 		PlayerRef.AuxVarSetFlt (sHSFA + "Ct") fHSFN iHSFJ
 		Let fHSFN := aHSFIx[iHSFI]
 		PlayerRef.AuxVarSetFlt (sHSFA + "Ix") fHSFN iHSFJ
-		Let iHSFK += 1
 		Let iHSFJ += 1
 	Loop
-	Let fHSFS := iHSFPg + 1
+	Let fHSFS := iHSFPn
+	If fHSFS < 1
+		Let fHSFS := 1
+	EndIf
 	SetUIFloat (sHSFG + "/_pgn") fHSFS
 	SetUIFloat (sHSFG + "/_cnt") iHSFN
 	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
