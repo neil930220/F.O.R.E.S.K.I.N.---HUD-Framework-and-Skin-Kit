@@ -35,10 +35,10 @@ to make and share (see the Permissions in FORESKIN_README.txt).
               files (the Vanilla skin uses it).
   HideStock=  game HUD parts your skin draws itself, so the game must not: any of
               EnemyHealth, XPMeter, SneakMeter (comma separated). Empty = the game draws them.
-              (1.5.0) Messages: the skin draws the game's corner messages (Saving..., items added, places,
+              (1.4.0) Messages: the skin draws the game's corner messages (Saving..., items added, places,
               karma ...) as notification cards - section 18. The game's own tile is then hidden while FORESKIN
               has taken the messages over (Notify.ini Takeover).
-              (1.5.0) Quest: the skin shows the quest messages (cards for a new quest, objectives, quest done /
+              (1.4.0) Quest: the skin shows the quest messages (cards for a new quest, objectives, quest done /
               failed; tracker and banner) and the game's quest popups (top left) are hidden (Notify.ini QuestTakeover).
 
   Includes=   addons (section 15) whose widgets this skin already has built in, by folder name, comma separated
@@ -63,7 +63,7 @@ that uses it changes.
                       also when a mod changes it (for example a Tale of Two Wastelands HUD colour switch
                       between the wastelands). Going from a plain colour to HUD needs a game restart.
   Tint  /  Tint,130   (1.4.0) the colour in the channels TintR / TintG / TintB, which an addon or script writes
-                      (C.O.N.D.O.M.: its faction colour) - like HUD it changes live, and works inside
+                      (for example a faction colour) - like HUD it changes live, and works inside
                       A if COND else B, e.g.  @Danger if HPRatio < 0.25 else Tint
   A if COND else B    two colours and a condition, e.g.  @Danger if HPRatio < 0.3 else @Bone
   A > B               (Bar Fill only) a gradient from the empty end to the full end
@@ -86,7 +86,7 @@ that uses it changes.
   IfSetting=  (1.4.0) built only when a key of the same file has one of the values - for layouts or styles to pick
               in your own ini: IfSetting=MyHud:Layout=Wide,Tall (section MyHud, key Layout); several that must
               all hold: IfSetting=MyHud:Layout=Wide & MyHud:Frame=Open. Works on state sections too.
-  Scale=      (1.5.0) this widget's size, its own X / Y and the numbers in its formulas, in percent:
+  Scale=      (1.4.0) this widget's size, its own X / Y and the numbers in its formulas, in percent:
               Scale=150, or Scale=Opt.Name for a slider option (read when the widget is built - restart after a
               change). Its parent does not change; its children take their own Scale. B.O.N.E.R. (also built into the EFT skin) uses it for its
               figure and icon size options.
@@ -122,7 +122,7 @@ Text
   Color=, Shadow= (pixels).
   Besides number channels, these text sources work in {}: AmmoName, AmmoNameUp, AmmoBaseUp, AmmoVarUp, EnemyName, SneakText, XPGain,
   XPLevel, XPNextLevel, XPLevelUp, RadRateText, RadRateLabel, TgtName, TgtAction, TgtKey, TgtLockText,
-  TgtPrmName, ClkDate, ClkAmPm, LocName, LocArea, LocNameUp, LocAreaUp, (1.5.0) Fx0Time .. Fx11Time, Fx0Name .. Fx11Name. AmmoName is the name of the ammo in
+  TgtPrmName, ClkDate, ClkAmPm, LocName, LocArea, LocNameUp, LocAreaUp, (1.4.0) Fx0Time .. Fx11Time, Fx0Name .. Fx11Name. AmmoName is the name of the ammo in
   the weapon (FORESKIN reads it itself; the game's own label is only filled for a second ammo type), AmmoNameUp
   the same in capitals. AmmoBaseUp / AmmoVarUp split it at a bracket (5.56 NATO (Match) = 5.56 NATO and MATCH,
   at most 16 / 12 letters) for a small box; the number channel AmmoHasVar is 1 when there is a bracket part.
@@ -151,7 +151,7 @@ Icon - a picture
   (state_pickpocket / state_steal). Source=TgtBadge: a small state picture for the lock or box - your key, a
   terminal to hack, a key-only lock, a lock to pick, an empty box (state_*.dds). Use
   ShowWhen=TgtOn & TgtHasIcon / TgtOn & TgtHasBadge. All are white 128 x 128, so Color= tints them.
-  (1.5.0) Source=Fx0Icon .. Fx11Icon: the picture of active-effect slot 0 .. 11 (a chem, a hardcore need stage, a
+  (1.4.0) Source=Fx0Icon .. Fx11Icon: the picture of active-effect slot 0 .. 11 (a chem, a hardcore need stage, a
   poison ... - section 12, Effects). Source=Pic0 .. Pic7: free picture channels an addon script fills with
   SetUIString "HUDMainMenu/_HSF+Pic0" "FORESKIN\Addons\<You>\x.dds" (a path under textures\). The HUD copies the
   path itself, so the picture changes only when the channel does; an empty slot holds an empty picture. A status
@@ -161,7 +161,7 @@ Icon - a picture
   Frames= + Frame= : a flip-book. Texture= has a # where the frame number goes (posture\body_#.dds = body_0.dds,
   body_1.dds ...), Frames= says how many (2 to 32), Frame= is a formula: the picture round(Frame) shows (held
   to 0 .. Frames-1). The HUD itself picks the picture, so an animation driven by an eased channel (PostureAnim)
-  costs nothing while it plays. (1.5.0) At the first load only frame 0 is built; the other pictures follow a few
+  costs nothing while it plays. (1.4.0) At the first load only frame 0 is built; the other pictures follow a few
   per game frame right after (a second or two), so until then a flip-book that should show another frame is
   empty. Not with Source= or Atlas=. Example (9 frames, 0 stand, 4 crouch, 8 prone):
     Texture=posture\body_#.dds
@@ -172,7 +172,7 @@ Icon - a picture
   (default 28, 0 = nothing). FillBox=top,bottom says where the drawing sits in the picture, as parts of its height
   (default 0,1), so 50 percent is half the drawing and not half the empty margin around it. FillFrom=Bottom
   (default), Top or Left (FillBox is then left,right). Color= colours both copies. Not with Frames= or Atlas=.
-  Example (the C.O.N.D.O.M. limb figure - one part of a shared canvas, red when crippled):
+  Example (a limb figure - one part of a shared canvas, red when crippled):
     Texture=limb_head.dds
     Fill=LimbHead
     FillBox=0.016,0.180
@@ -424,7 +424,7 @@ Needs        HcIsActive  HcWater HcFood HcSleep (0 to 1000)  HcWaterRatio HcFood
              HcWaterLeft HcFoodLeft HcSleepLeft (what is left, 0 to 100 = 100 - need / 10)
              HcWaterRate HcFoodRate HcSleepRate (change of ..Left per game hour, negative = draining, measured
              over a game hour while the need rises by itself)  HcWaterRateAbs HcFoodRateAbs HcSleepRateAbs
-             (1.5.0) HcWaterNext HcFoodNext HcSleepNext (game hours to the next stage at that rate, 999 = none)
+             (1.4.0) HcWaterNext HcFoodNext HcSleepNext (game hours to the next stage at that rate, 999 = none)
 Radiation    RadValue RadRatio (value / 1000) RadStageId (0 to 5, a stage per 200)
              RadIsActive RadAlpha (while / how strongly the game shows its rad meter)
 Breath       BreathIsActive BreathSec BreathMax BreathRatio
@@ -448,7 +448,7 @@ Power armour (1.4.0) StPAAge (seconds since the power armour went on, 0 when not
 Load         (1.4.0) LoadCur LoadMax LoadRatio (carried weight, carry weight, above 1 = over-encumbered)
 Limbs        (1.4.0) LimbHead LimbTorso LimbLArm LimbRArm LimbLLeg LimbRLeg (0 to 1, 0 = crippled), LimbCrippled
              (how many are at 0)
-             (1.5.0) LimbMin (the lowest of the six)  LimbLastHit (the part that went down last: 0 head, 1 torso,
+             (1.4.0) LimbMin (the lowest of the six)  LimbLastHit (the part that went down last: 0 head, 1 torso,
              2 left arm, 3 right arm, 4 left leg, 5 right leg, -1 none)  LimbHitAge (seconds since then, 999 none)
              LimbHit0 .. LimbHit5 (1 when that part goes down, back to 0 in 0.6 s - a flash per part:
              X=40 + LimbHit2 * (Flicker - 1.5) * 4 jolts it)  LimbHeal0 .. LimbHeal5 (1 while that part goes up,
@@ -461,7 +461,7 @@ Ammo, more   (1.4.0) WpnClipSize (rounds in a full magazine) AmmoClipRatio (Ammo
              Text: AmmoNameUp AmmoBaseUp AmmoVarUp, number AmmoHasVar (section 6, Text)
 View         (1.4.0) ViewSwayX ViewSwayY (-1 to 1: offset a part by them and it trails behind a turn of the view and
              springs back, e.g. X=40 + ViewSwayX * 30)
-Effects      (1.5.0) the player's active effects, every 15 frames (needs JIP LN NVSE): FxCount (slots in use, 0 to 12),
+Effects      (1.4.0) the player's active effects, every 15 frames (needs JIP LN NVSE): FxCount (slots in use, 0 to 12),
              per slot i = 0 to 11 (harmful and withdrawal first, then the rest, each by time left): Fx<i>On (1 used),
              Fx<i>Timed (1 when it runs out), Fx<i>Left (seconds left), Fx<i>Ratio (left / full time, 1 without a time),
              Fx<i>Kind (0 helpful, 1 harmful, 2 withdrawal, 3 need or rad stage - those come last); picture
@@ -494,7 +494,7 @@ Place        LocAge (seconds since the last ARRIVAL - a load, going into or out 
              the worldspace in the open wasteland), LocArea (around it: the worldspace outside, the place you came
              in from inside; empty in the open wasteland), LocNameUp / LocAreaUp the same in capitals. Needs
              JohnnyGuitar NVSE's GetLocationName.
-Notify       (1.5.0, section 18) cards, slot 0 the newest of up to 4 (i = 0..3): Ntf<i>On Ntf<i>Cat (0 other, 1 save,
+Notify       (1.4.0, section 18) cards, slot 0 the newest of up to 4 (i = 0..3): Ntf<i>On Ntf<i>Cat (0 other, 1 save,
              2 warn, 3 pickup, 4 removed, 5 location, 6 karma, 7 challenge, 8 quest) Ntf<i>Hue (0..1, Notify.ini [Hue],
              for A > B > C > D by Ntf<i>Hue) Ntf<i>Count (items merged) Ntf<i>Ratio (time left, 1 -> 0) Ntf<i>Age
              (seconds shown) Ntf<i>Spin (1 while a save runs - a spinner) Ntf<i>Done (1 once saved) Ntf<i>HasSub;
@@ -553,7 +553,7 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 - Widgets in a skin and its addons together: no fixed limit with the FORESKIN DLL on New Vegas 1.4.0.525 (it makes
   more slots when they run out); otherwise at most 512 (one past that cannot be dragged in the editor and cannot
   fade - the log says so). One HUD piece of a widget must stay under 15000 characters of XML (xNVSE limit; a larger
-  one is not built and FORESKIN.log says so). 128 Text widgets with a {Channel} (no fixed limit with the FORESKIN DLL; 64 before 1.5.0) (plain texts do not count), 60 pips per Pips widget,
+  one is not built and FORESKIN.log says so). 128 Text widgets with a {Channel} (no fixed limit with the FORESKIN DLL; 64 before 1.4.0) (plain texts do not count), 60 pips per Pips widget,
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
@@ -619,15 +619,15 @@ Use them:
                               "A if COND else B" too:  Plate=@Opt.Accent if Opt.Plates else 20,22,24,0
                               and in [Palette] (Accent=@Opt.Accent, then @Accent everywhere) - changes show at once.
                               Not in a gradient (A > B by VALUE). The editor's colour picker lists the colour options.
-  as text in any key          [Opt.Name] - the option's value as written (1.5.0), read when the widget is built:
+  as text in any key          [Opt.Name] - the option's value as written (1.4.0), read when the widget is built:
                               Texture=figure/[Opt.Figure]/limb_head.dds   - shown after a game restart
-Folder options (1.5.0): kind folder, spec = a folder under Data and the file each choice must have:
+Folder options (1.4.0): kind folder, spec = a folder under Data and the file each choice must have:
   Option2=Figure | Figure | folder | config/FORESKIN/Addons/BONER/figure, figure.ini | EFT
   The choices are that folder's subfolders that have the file (names without spaces) - a player drops in a new
   folder and it is on the list, no ini to edit. A value whose folder is gone falls back to the default (checked
   only for a folder under config/: the game reads ini files only there, ../textures does not work).
   Opt.Name is 0 for a folder option; use [Opt.Name].
-A key of another ini, read when the widget is built (1.5.0):
+A key of another ini, read when the widget is built (1.4.0):
   [Ini:file:Section:Key|default]   file as GetINIString takes it (under Data\Config, without .ini - not outside
                                    it), [Opt.Name] may be in it. Not there: default.
   FillBox=[Ini:FORESKIN/Addons/BONER/figure/[Opt.Figure]/figure:FillBox:head|0,1]
@@ -676,7 +676,7 @@ using them and tell the player to update FORESKIN when they do not.
                    the skin's [Palette] first, then your addon's, else the default.
 
 
-18. NOTIFICATIONS - THE GAME'S CORNER MESSAGES AS CARDS (1.5.0)
+18. NOTIFICATIONS - THE GAME'S CORNER MESSAGES AS CARDS (1.4.0)
 ---------------------------------------------------------------
 The game's messages at the top left (Saving..., "Stimpak added", a place discovered, karma, challenges ...) can be
 drawn by the skin. Put Messages in [Skin] HideStock: FORESKIN then catches every message (ShowOff xNVSE's corner

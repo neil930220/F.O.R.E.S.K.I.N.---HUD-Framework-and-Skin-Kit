@@ -152,35 +152,51 @@ CREDITS
 
 CHANGES
 -------
-1.5.0 (in progress)
+1.4.0
+- New: skin options, like MCM. A skin or addon lists its choices in [Options] (toggle, choice, slider, colour,
+  folder); you pick them on the editor's Options page and they are kept in Config\FORESKIN\User\ (a skin update
+  does not reset them). "Options only" in the editor shows just that page. The EFT skin has Plates on / off and
+  the plate colour. For skin makers: Opt.Name in formulas, @Opt.Name colours, IfSetting=Options:Name=A,
+  [Opt.Name] and [Ini:file:Section:Key|default] in key values. Skin Guide section 15.
+- New: the prompt, redone. The hidden game prompt is a fixed anchor now (its place, or the floating box), so what
+  you drag in the editor lands where the game shows it. [Prompt] Rows= / Gap= stack the rows under the prompt:
+  a row that is not shown leaves no gap. The editor has a Prompt page (anchor, row stack, a table of the prompt
+  types). Things without a name (a scope's Hold Breath line) no longer show "<no name>". Skin Guide section 10.
 - New: notifications. A skin with Messages in HideStock draws the game's corner messages as cards (Saving... with a
   spinner then "Game saved", items added merged into "Stimpak x5", places, karma, challenges), plus a quest tracker
   and a TASK COMPLETED / TASK FAILED banner. Config\FORESKIN\Notify.ini: which card a message becomes, colours,
   times, and Takeover (Auto steps back when Smooth Notifications is installed, Force takes over). The EFT skin has
   them; the Vanilla skin has them switched off. Skin Guide section 18.
-
-1.4.0
+- New: active effects as channels (Fx0..Fx11: picture, time left, name; Config\FORESKIN\Effects.ini picks the
+  picture), limb hit / heal pulses (LimbHit / LimbHeal, LimbMin, HealOn) and the game hours to the next hardcore
+  stage (HcWaterNext ...). An Icon can show any picture channel (Source=Fx0Icon). First user: B.O.N.E.R., the body
+  health panel (its own download). Skin Guide sections 6 / 12.
 - New: state sections. [<Widget>@<State>] moves or hides a widget while you are in power armour, aiming, in combat,
   sneaking or have a weapon out - an addon can move or hide a skin's widgets this way. Skin Guide section 9.
 - New: IfMod= / UnlessMod= (built only with or without a plugin), IfSetting= (built only when a key of the same file
-  has a value - layouts and styles to pick in your own ini), Preview=0 (left out of the editor's "show every
-  widget"). Skin Guide section 5.
+  has a value), Preview=0 (left out of the editor's "show every widget"). Skin Guide section 5.
 - New: Widget=Brackets - a box round every enemy on the screen (up to 8), with its distance, a health bar and a
   box that stays on a corpse for a while. Mark channels Mk0..Mk7. Skin Guide section 6.
 - New: Icon Fill= - the picture fills up live with a formula (a limb figure, a battery), FillBox / FillDim /
-  FillFrom. Skin Guide section 6.
+  FillFrom. Scale= for addon widgets. Skin Guide sections 6 / 15.
 - New: the colour word Tint (TintR / TintG / TintB, written by an addon) and many channels: power armour (StPAAge,
   StPAOffAge, PATrained, PAModel, PAFaction, DtValue), load, limbs, hit pulse, rad rate, kill confirm, clip size,
   view sway, Flicker / Blink, SkinScale, Var0..Var7, AmmoNameUp / AmmoBaseUp / AmmoVarUp. Skin Guide section 12.
-- Editor: the widget list is grouped by skin and addon with a find box; "show" picks everything, the skin, one
-  addon or the selected widget; hidden widgets cannot be grabbed any more. Fixed: with a widget that is not built
-  (IfMod / IfSetting) the editor moved and saved the wrong widgets.
-- Up to 256 widgets (was 160) for a skin and its addons together.
-- Faster: the compass markers, the Recent channels and the enemy marks cost much less frame time (a fight went
-  from about 2.5 to about 1 ms a frame).
+- Editor: Ctrl+Z undo and Ctrl+Y / Ctrl+Shift+Z redo, arrow keys move the selected widget (Shift = 10 pixels),
+  Ctrl+F find, the window keeps its place and size, a Size setting, folding rows in the widget list, and group
+  boxes: a name tag on every widget that holds others - drag it to move the whole group. The widget list is grouped
+  by skin and addon; "show" picks everything, the skin, one addon or the selected widget.
+- Fixed: the editor stuttered every half second while it was open. With a widget that is not built (IfMod /
+  IfSetting) the editor moved and saved the wrong widgets. No more dark plate behind an empty text.
+- No fixed widget limit with the FORESKIN DLL: widget slots and Text {Channel} slots are made as they are needed
+  (512 widgets and 128 channel texts without it). Skin Guide section 13.
+- Faster first load (about half): skin.ini is read a section at a time, flip-book frames are built in the frames
+  after the load, the generated scripts are written a file at a time. F11 pushes only what changed.
+- Faster while playing: the compass markers, the Recent channels and the enemy marks cost much less frame time (a
+  fight went from about 2.5 to about 1 ms a frame).
+- StartDelay= in FORESKIN.ini (default 2 seconds) and retries while the HUD is not ready, for big load orders.
 - FORESKIN.log starts new at every game start (the last one kept as FORESKIN.prev.log, the editor's too); what
   happens while playing is only logged with [Debug] Verbose=1 in FORESKIN.ini.
-- First user: C.O.N.D.O.M., the power armour HUD (its own download).
 
 1.3.1
 - New: Text widget key PlateY= moves a Plate up or down, so the letters sit in its middle (a font's letters

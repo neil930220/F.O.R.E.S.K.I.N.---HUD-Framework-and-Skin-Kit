@@ -11,7 +11,7 @@ FORESKIN-<v>.zip is a FOMOD installer (MO2 / Vortex ask one question):
              no skin, only the addons on top of that HUD. In the repo the file stays in core/ (dev mod = full).
 
 The zip roots are the contents of core/, eft/, ttw/ and the addon folders (what MO2 installs as a mod).
-Addons (condom/, shaft/, shaft_operator/, shaft_vaultboy/, sack/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
+Addons (boner/, shaft/, shaft_operator/, shaft_vaultboy/, sack/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
 e.g. FORESKIN-SHAFT-1.0.zip, FORESKIN-SHAFT-Operator-1.0.zip.
 """
 import os, sys, zipfile, fnmatch
@@ -24,8 +24,7 @@ EXCLUDE = {
                'textures/FORESKIN/Addons/CONDOM/loadbox.dds', 'textures/FORESKIN/Addons/CONDOM/loadbox_glow.dds',
                'textures/FORESKIN/Addons/CONDOM/logo_condom.dds', 'textures/FORESKIN/Addons/CONDOM/crack_[0-9].dds',
                'textures/FORESKIN/Addons/CONDOM/scan_r.dds', 'sound/fx/CONDOM/boot.wav', 'sound/fx/CONDOM/shutdown.wav'],
-    # B.O.N.E.R.: the Vault Boy figure is dev-only until the owner decides whether it ships (2026-12-11)
-    'boner': ['textures/FORESKIN/Addons/BONER/figure/VaultBoy/*', 'config/FORESKIN/Addons/BONER/figure/VaultBoy/*'],
+    # B.O.N.E.R.: the Vault Boy figure ships since 1.0 (owner 2026-12-12)
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -119,10 +118,12 @@ REL = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, 'release')
 os.makedirs(REL, exist_ok=True)
 pack_fomod(os.path.join(ROOT, 'core'), os.path.join(REL, 'FORESKIN-%s.zip' % v), v)
 pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % v))
-pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
+if os.path.isdir(os.path.join(ROOT, 'ttw')): pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
 # an addon has its own page and its own version ([Addon] Version= in its addon.ini)
-for mod in ('condom', 'shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth', 'shaft_vaultboy_smooth', 'shaft_smooth', 'shaft_smooth_clear', 'shaft_operator_smooth_classic', 'shaft_vaultboy_smooth_classic', 'sack'):
+for mod in ('boner', 'shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth', 'shaft_vaultboy_smooth', 'shaft_smooth', 'shaft_smooth_clear', 'shaft_operator_smooth_classic', 'shaft_vaultboy_smooth_classic', 'sack'):
     base = os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Addons')
+    if not os.path.isdir(base):
+        continue
     for name in sorted(os.listdir(base)):
         ini = os.path.join(base, name, 'addon.ini')
         if not os.path.isfile(ini):
