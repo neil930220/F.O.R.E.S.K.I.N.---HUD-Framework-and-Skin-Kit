@@ -3271,3 +3271,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   falloutnv.esm items with form index < 0x800 (batch.hard_id); Fill.gek tries "Icon:Fid" + Sv_Construct "%i" when the
   EditorID lookup finds nothing, ShortName.gek when GetEditorID is empty. Assumes %i gives 8 upper-case hex digits.
   Only Lockpick and Caps001 are named items of that kind in the owner's load order.
+- In game (owner 2026-12-12 23:55, "it works", Verbose log): GetEditorID of Lockpick 0000000A returns "BobbyPin" (the
+  engine's own name, not the plugin's EDID "Lockpick"); the Fid0000000A key matched (b5cbd09b). Caps did not log (found
+  or not in the inventory). B.A.N.K.'s Pack.gek has its own EditorID-only lookup (lines ~305-320): needs the same Fid
+  fallback (or the index could carry a BobbyPin= alias). Temporary log line removed again.
