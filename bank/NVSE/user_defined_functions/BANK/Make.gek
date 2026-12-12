@@ -13,6 +13,7 @@ String_Var sHSFBkT
 Array_Var aHSFBkL
 Array_Var aHSFBkE
 Float fHSFBkMs
+Float fHSFBkMd
 
 Begin Function { iHSFBkMenu }
 
@@ -59,12 +60,20 @@ Begin Function { iHSFBkMenu }
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn fHSFBkX fHSFBkY
 	EndIf
-	Let rHSFFn := CompileScript "BANK\Grid.gek"
-	If Eval IsFormValid rHSFFn
-		Call rHSFFn 1
-		Call rHSFFn 2
-	Else
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Grid.gek did NOT compile - see nvse.log"
+	Let fHSFBkMd := PlayerRef.AuxVarGetFlt "BANKMode"
+	If fHSFBkMd < 1 || fHSFBkMd > 4
+		Let fHSFBkMd := 4
+	EndIf
+	SetUIFloat "BarterMenu/BANK/_md" fHSFBkMd
+	; mode 3 (bisect): the frame only, no grids
+	If fHSFBkMd != 3
+		Let rHSFFn := CompileScript "BANK\Grid.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 1
+			Call rHSFFn 2
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Grid.gek did NOT compile - see nvse.log"
+		EndIf
 	EndIf
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		ForEach aHSFBkE <- aHSFBkL
@@ -92,12 +101,14 @@ Begin Function { iHSFBkMenu }
 		Let fHSFBkD := 0
 	EndIf
 	; ---- both lists (M2: read only)
-	Let rHSFFn := CompileScript "BANK\Pack.gek"
-	If Eval IsFormValid rHSFFn
-		Call rHSFFn 1
-		Call rHSFFn 2
-	Else
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Pack.gek did NOT compile - see nvse.log"
+	If fHSFBkMd != 3
+		Let rHSFFn := CompileScript "BANK\Pack.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 1
+			Call rHSFFn 2
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Pack.gek did NOT compile - see nvse.log"
+		EndIf
 	EndIf
 	; ---- merchant, caps
 	Let rHSFBkM := GetMenuTargetRef 1053

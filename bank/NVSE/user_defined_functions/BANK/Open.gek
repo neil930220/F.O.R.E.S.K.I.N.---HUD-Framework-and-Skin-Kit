@@ -1,6 +1,7 @@
 Int iHSFBkMenu
 Ref rHSFFn
 Float fHSFBkMs
+Float fHSFBkMd
 String_Var sHSFBkT
 Array_Var aHSFBkL
 Array_Var aHSFBkE
@@ -14,6 +15,17 @@ Begin Function { iHSFBkMenu }
 	; step aside for the rest of the dialogue.
 	Let fHSFBkMs := GetTimePlayed 0
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open event at %.0f ms" fHSFBkMs
+	; bisect switch (crash hunt 2026-12-12), set in the console: player.AuxVarSetFlt "BANKMode" N - saved with the
+	; game. 1 = B.A.N.K. off (stock menu, nothing hidden, nothing injected), 2 = hide the stock parts only, 3 = hide +
+	; the frame without the grids (few tiles), 4 or never set = everything.
+	Let fHSFBkMd := PlayerRef.AuxVarGetFlt "BANKMode"
+	If fHSFBkMd < 1 || fHSFBkMd > 4
+		Let fHSFBkMd := 4
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: mode %g (1 off, 2 hide only, 3 frame without grids, 4 full)" fHSFBkMd
+	If fHSFBkMd == 1
+		Return
+	EndIf
 	If Eval (IsComponentLoaded "BarterMenu/BANK") == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: B.A.N.K. is already built in this trade menu - nothing to do"
 		Return
@@ -31,6 +43,9 @@ Begin Function { iHSFBkMenu }
 			SetUIFloat (sHSFBkT + "/visible") 0
 		EndIf
 	Loop
+	If fHSFBkMd == 2
+		Return
+	EndIf
 	PlayerRef.AuxVarSetFlt "*BkWt" 4
 	Let rHSFFn := CompileScript "BANK\Wait.gek"
 	If Eval IsFormValid rHSFFn
