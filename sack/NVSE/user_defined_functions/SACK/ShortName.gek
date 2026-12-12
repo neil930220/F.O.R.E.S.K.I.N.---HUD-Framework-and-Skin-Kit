@@ -14,6 +14,9 @@ Begin Function { rHSFB, iHSFW }
 	; the Bender font - tools/item_icons/shortname.py; "-" = nothing), else the full name cut to fit. With another font
 	; an index name is checked by length too. A cut ends in "…".
 	Let sHSFId := GetEditorID rHSFB
+	If Eval (Sv_Length sHSFId) < 1
+		Let sHSFId := "Fid" + (Sv_Construct "%i" rHSFB)
+	EndIf
 	Let sHSFV := ""
 	If Eval (Sv_Length sHSFId) > 0
 		Let sHSFV := GetINIString ("Short:" + sHSFId) "FORESKIN/Addons/SACK/shortnames"

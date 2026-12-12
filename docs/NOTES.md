@@ -3261,3 +3261,13 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   A test run with the app copied into the scratchpad picked up an old test sizes_local.ini there (NukaCola=1x3 anchor):
   1044 Local pictures came out at bigger sizes. Mirrored again from a clean run 22:14 (+57 pictures, nothing else changed).
   Run test copies of the app from a folder with no sizes_local.ini above it.
+
+### Bobby Pin without a picture in game (owner, 2026-12-12 22:50)
+- Lockpick (falloutnv.esm 0000000A, winning override Sweet Consumables.esp, MODL Clutter\BobbyPin\BobbyPinBox.NIF) HAS
+  an index line and a picture (items.ini, items_local.ini Lockpick=b5cbd09b, the DDS is fine). So Fill.gek's lookup
+  by GetEditorID fails for it in game. Likely cause (NOT confirmed by a log): the engine makes forms < 0x800 itself
+  (hard-coded: Lockpick 0A, Caps001 0F, Fists 1F4, GasTrapDummy 1F6), and GetEditorID does not give their EditorID.
+- Fix (untested in game): the index writers (batch --index, local.py, sperm.py) also write Fid<8 hex form id> for
+  falloutnv.esm items with form index < 0x800 (batch.hard_id); Fill.gek tries "Icon:Fid" + Sv_Construct "%i" when the
+  EditorID lookup finds nothing, ShortName.gek when GetEditorID is empty. Assumes %i gives 8 upper-case hex digits.
+  Only Lockpick and Caps001 are named items of that kind in the owner's load order.

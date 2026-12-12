@@ -92,6 +92,13 @@ def picture_key(r):
     if r['type'] == 'ARMO' and model_field(r) in ('MODL', 'MOD3'): return 'wo:' + k     # only a worn model
     return k
 
+def hard_id(r):
+    """'Fid0000000A' for an item the engine makes itself (falloutnv.esm form index < 0x800: Lockpick = the Bobby Pin,
+    Caps001): GetEditorID does not give their EditorID in game, so Fill.gek / ShortName.gek look them up by form id"""
+    k = r.get('fid')
+    if k and k[0].lower() == 'falloutnv.esm' and k[1] < 0x800: return 'Fid%08X' % k[1]
+    return None
+
 def model_key(k):
     """the model's path in a picture key ('wl:' / 'wr:' / 'wo:' taken off), None for a cartridge"""
     if k.startswith(('cartridge:', 'generic:')): return None
@@ -479,6 +486,7 @@ if __name__ == '__main__':
             for r in rs:
                 cw, ch = cells(sx, sy, r)
                 lines.append((r['edid'], pid, cw, ch, r.get('cat', 0)))
+                if hard_id(r): lines.append((hard_id(r), pid, cw, ch, r.get('cat', 0)))
                 sizes.setdefault(pid, set()).add((cw, ch))
         # the picture's file: <id> for the model's first size, <id>_<w>x<h> for another (as the picture pass names them)
         first = {p: sorted(s)[0] for p, s in sizes.items()}

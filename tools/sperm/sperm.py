@@ -328,6 +328,7 @@ def run_items(spec, src, a, t0):
         for r in rs:
             w, h = ibatch.cells(v[0], v[1], r)
             lines.append((r['edid'], p, w, h, r.get('cat', 0), shortname.for_item(r, w, SHORT_OV) or '-')); pics.setdefault(p, set()).add((w, h))
+            if ibatch.hard_id(r): lines.append((ibatch.hard_id(r),) + lines[-1][1:])  # Bobby Pin, caps: by form id too
     first = {p: sorted(s)[0] for p, s in pics.items()}
     name = lambda p, w, h: p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h)
     ini = os.path.join(out, REL_INI)

@@ -267,6 +267,17 @@ Begin Function {}
 					Let sHSFDir := "Items"
 				EndIf
 			EndIf
+			; 1.2: the items the engine makes itself (Bobby Pin = Lockpick 0000000A, caps) give no EditorID in game:
+			; the index has them as Fid<form id> too
+			If Eval (Sv_Length sHSFV) < 5
+				Let sHSFNm := "Fid" + (Sv_Construct "%i" rHSFB)
+				Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+				Let sHSFDir := "Local"
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+					Let sHSFDir := "Items"
+				EndIf
+			EndIf
 			If Eval (Sv_Length sHSFV) > 4
 				Let aHSFP := Sv_Split (sHSFV) ","
 				If Eval (Ar_Size aHSFP) >= 3
