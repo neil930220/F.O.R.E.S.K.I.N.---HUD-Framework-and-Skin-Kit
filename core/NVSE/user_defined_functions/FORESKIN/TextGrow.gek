@@ -1,0 +1,19 @@
+Int iHSFNeed
+Int iHSFOk
+
+; HSF TextGrow { need }: the cap of the Text-with-{Channel} slots (HSFReg/_tcap, HSF_Skin/_t<n>), made larger first when
+; slot `need` is past it - the FORESKIN DLL makes twice as many (event FORESKIN:MakeSlots, MakeTextSlots in
+; editor/src/main.cpp). Without the DLL slot maker (HSFReg/_dll 0) the cap stays (128). Called by Text.gek; only this
+; file uses DispatchEventAlt (xNVSE 6.3+), so Text.gek still compiles on an older xNVSE.
+Begin Function { iHSFNeed }
+
+	Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcap"
+	If iHSFNeed >= iHSFOk
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dll") == 1
+			DispatchEventAlt "FORESKIN:MakeSlots"
+		EndIf
+	EndIf
+	Let iHSFOk := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcap"
+	SetFunctionValue iHSFOk
+
+End

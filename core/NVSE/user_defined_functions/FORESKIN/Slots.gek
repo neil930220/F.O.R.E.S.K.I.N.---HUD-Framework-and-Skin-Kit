@@ -22,12 +22,14 @@ String_Var sHSFRt
 ;    char fmtBuffer[0x4000]): one 24 KB string hung the game at "loading skin" (2026-12-11). At 512 each list is ~8 KB;
 ;    a list that would pass 15000 bytes is not injected (logged). Keep 512 in step with Channels.xml (_HSF+Fade0 .. 511)
 ;    and kMaxWidgets in the DLL.
+; Text widgets with a {Channel}: Loader.gek injects HSF_Skin/_t0 .. _t127 (HSFReg/_tcap, _tcapok = 128); with the DLL
+; TextGrow.gek makes more when they run out.
 ; [Debug] SlotStress=N (DLL path): N more slots at once, the time goes to FORESKIN.log - how slow are many widgets?
 Begin Function {}
 
 	Let iHSFCap := 512
 
-	sHSFXml = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_cap>0</_cap><_capok>0</_capok><_capms>0</_capms><_dll>0</_dll><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>"
+	sHSFXml = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_cap>0</_cap><_capok>0</_capok><_capms>0</_capms><_dll>0</_dll><_tcap>128</_tcap><_tcapok>128</_tcapok><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>"
 	; Debug Bench=1 (Bench.gek): on, step, start time, frames counted, average frame ms, sum per frame, empty call ms
 	; generated tick scripts (Gen.gek): compile prefix _gp, in use _gt / _gh / _gf / _gc (text, hold, fade, change), where the
 	; generic scripts start (_hs, _ds, _gs) or skip the texts (_ts), the frame time for faders (_dd)

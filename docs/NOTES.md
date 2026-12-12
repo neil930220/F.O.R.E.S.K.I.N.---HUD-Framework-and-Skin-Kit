@@ -3086,3 +3086,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the channel of every registered fader (HSFRegD _d list -> HSF_<name>/_fc) to 0, so they fade in only when their
   ShowWhen holds. Debug NoFadeStart0=1 = as before. (Frame.gek is at 20948 of gek_lint's 21000 bytes - no room there.)
   Not covered: hide-delay widgets start with _ve 1 (shown one frame until HoldTick).
+
+# 2026-12-12 Text {Channel} slots grow too (chat/text-slots, NOT RUN)
+- HSF_Skin/_t<n> (Text widgets with a {Channel}, counter HSF_Skin/_tn): Loader still injects _t0.._t127 (2.3 KB);
+  Slots.gek sets HSFReg/_tcap = _tcapok = 128. Text.gek: slot >= _tcap -> TextGrow.gek { need } (DispatchEventAlt,
+  only with HSFReg/_dll 1) -> the DLL's MakeTextSlots makes max(used+1, 2*have) on HSF_Skin. FORESKIN:MakeSlots now
+  runs MakeSlots and MakeTextSlots (each does nothing unless its list is full). Without the DLL: fixed 128 as before.

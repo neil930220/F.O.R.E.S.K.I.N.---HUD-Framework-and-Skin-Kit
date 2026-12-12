@@ -175,7 +175,58 @@ static int MakeSlots(int want, const char *why)
 	return target;
 }
 
-static void MakeSlotsEvent(void *, void *) { MakeSlots(0, "script"); }
+// The Text widgets with a {Channel}: HSF_Skin/_t<n> (TextTick keeps their strings), counter HSF_Skin/_tn. Loader.gek
+// injects the first 128 (HSFReg/_tcap, _tcapok = 128, Slots.gek); when they run out (TextGrow.gek) this makes twice as many.
+static int MakeTextSlots(int want, const char *why)
+{
+	if (!g_slotsGame) return -1;
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? *(void **)(hud + 4) : nullptr;
+	void *reg = SlotChild(root, "HSFReg"), *skin = SlotChild(root, "HSF_Skin");
+	if (!reg || !skin) return -1;
+	int have = (int)SlotGet(reg, "_tcapok", 0), cap = (int)SlotGet(reg, "_tcap", 0);
+	if (have <= 0) return 0;	// Slots.gek has not set them yet
+	int used = (int)SlotGet(skin, "_tn", 0);
+	int target = std::max(std::max(have, cap), want);
+	if (used >= target) target = std::max(used + 1, have * 2);
+	if (target > kSlotHardMax) target = kSlotHardMax;
+	if (target <= have)
+	{
+		SlotSet(reg, "_tcap", (float)have);
+		return have;
+	}
+	LARGE_INTEGER f, t0, t1;
+	QueryPerformanceFrequency(&f);
+	QueryPerformanceCounter(&t0);
+	int made = 0;
+	for (int i = have; i < target; i++)
+	{
+		int id = SlotId(SlotTraitName("_t", i));
+		if (id < 10000)
+		{
+			Log("text slots (%s): the engine gave no trait id for _t%d - stopped", why, i);
+			target = i;
+			break;
+		}
+		if (!SlotHas(skin, id))
+		{
+			((TileSetStrFn)0x00A01350)(skin, id, ".", false);
+			made++;
+		}
+	}
+	QueryPerformanceCounter(&t1);
+	double ms = (double)(t1.QuadPart - t0.QuadPart) * 1000.0 / (double)f.QuadPart;
+	SlotSet(reg, "_tcapok", (float)target);
+	SlotSet(reg, "_tcap", (float)target);
+	Log("text slots (%s): %d -> %d (%d used), %d made in %.2f ms", why, have, target, used, made, ms);
+	return target;
+}
+
+static void MakeSlotsEvent(void *, void *)
+{
+	MakeSlots(0, "script");
+	MakeTextSlots(0, "script");
+}
 
 // ---------------------------------------------------------------- game access (FNV 1.4.0.525)
 static void *Player() { return *(void **)0x11DEA3C; }
