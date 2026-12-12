@@ -23,39 +23,39 @@ Begin Function { fHSFBkX, fHSFBkY }
 	Let rHSFBx := CompileScript "BANK\Box.gek"
 	Let rHSFTx := CompileScript "BANK\Txt.gek"
 	; ---- background and title
-	Call rHSFBx sHSFBkR "Bg" 0 0 1640 880 12 13 14 246 1
-	Call rHSFBx sHSFBkR "TtlBar" 0 0 1640 46 24 25 26 255 2
+	Call rHSFBx sHSFBkR "Bg" 0 0 1640 880 789774 246 1
+	Call rHSFBx sHSFBkR "TtlBar" 0 0 1640 46 1579290 255 2
 	Call rHSFTx sHSFBkR "Logo" 20 10 "B.A.N.K." 110 1 2
 	Call rHSFTx sHSFBkR "Ttl" 170 12 "." 95 1 1
 	Call rHSFTx sHSFBkR "Esc" 1620 12 "ESC  LEAVE" 85 2 3
 	; ---- trader showcase (left), filter column on its right side
-	Call rHSFBx sHSFBkR "TrPl" 20 60 640 800 26 27 28 255 2
-	Call rHSFBx sHSFBkR "TrHd" 20 60 640 36 36 37 38 255 3
+	Call rHSFBx sHSFBkR "TrPl" 20 60 640 800 1710876 255 2
+	Call rHSFBx sHSFBkR "TrHd" 20 60 640 36 2368806 255 3
 	Call rHSFTx sHSFBkR "TrT" 32 66 "SHOWCASE" 90 1 1
 	Call rHSFTx sHSFBkR "TrR" 596 68 "REFRESH STORE" 75 2 3
-	Call rHSFBx sHSFBkR "TrF" 610 96 50 764 20 21 22 255 3
+	Call rHSFBx sHSFBkR "TrF" 610 96 50 764 1316118 255 3
 	Call rHSFTx sHSFBkR "TrE" 315 460 "trader grid - M2" 85 4 3
 	; ---- centre: tabs, DEAL!, deal area
-	Call rHSFBx sHSFBkR "TbB" 680 60 138 44 40 41 42 255 3
-	Call rHSFBx sHSFBkR "TbS" 822 60 138 44 40 41 42 255 3
-	Call rHSFBx sHSFBkR "TbOn" 680 100 138 4 230 210 140 255 4
+	Call rHSFBx sHSFBkR "TbB" 680 60 138 44 2631978 255 3
+	Call rHSFBx sHSFBkR "TbS" 822 60 138 44 2631978 255 3
+	Call rHSFBx sHSFBkR "TbOn" 680 100 138 4 15127180 255 4
 	Call rHSFTx sHSFBkR "TbBt" 749 70 "BUY" 95 4 1
 	Call rHSFTx sHSFBkR "TbSt" 891 70 "SELL" 95 4 1
-	Call rHSFBx sHSFBkR "Deal" 680 114 280 56 70 64 40 255 3
+	Call rHSFBx sHSFBkR "Deal" 680 114 280 56 4603944 255 3
 	Call rHSFTx sHSFBkR "DealT" 820 126 "DEAL!" 120 4 2
-	Call rHSFBx sHSFBkR "DlPl" 680 180 280 680 26 27 28 255 2
+	Call rHSFBx sHSFBkR "DlPl" 680 180 280 680 1710876 255 2
 	Call rHSFTx sHSFBkR "DlT" 820 500 "drag items here - M3" 80 4 3
 	Call rHSFTx sHSFBkR "DlSum" 820 830 "0" 95 4 2
 	; ---- stash (right), filter column on its left side, SEARCH
-	Call rHSFBx sHSFBkR "StPl" 980 60 640 800 26 27 28 255 2
-	Call rHSFBx sHSFBkR "StHd" 980 60 640 36 36 37 38 255 3
+	Call rHSFBx sHSFBkR "StPl" 980 60 640 800 1710876 255 2
+	Call rHSFBx sHSFBkR "StHd" 980 60 640 36 2368806 255 3
 	Call rHSFTx sHSFBkR "StT" 1040 66 "STASH" 90 1 1
-	Call rHSFBx sHSFBkR "StQ" 1400 64 210 28 16 17 18 255 4
+	Call rHSFBx sHSFBkR "StQ" 1400 64 210 28 1052946 255 4
 	Call rHSFTx sHSFBkR "StQt" 1410 68 "SEARCH" 75 1 3
-	Call rHSFBx sHSFBkR "StF" 980 96 50 764 20 21 22 255 3
+	Call rHSFBx sHSFBkR "StF" 980 96 50 764 1316118 255 3
 	Call rHSFTx sHSFBkR "StE" 1325 460 "stash grid - M2" 85 4 3
 	; ---- the hover veil (Tick.gek)
-	Call rHSFBx sHSFBkR "Hov" 0 0 10 10 255 255 255 28 20
+	Call rHSFBx sHSFBkR "Hov" 0 0 10 10 16777215 28 20
 	SetUIFloat "BarterMenu/BANK/Hov/visible" 0
 	Sv_Destruct sHSFBkR
 

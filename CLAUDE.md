@@ -102,6 +102,8 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   `WriteStringToFile`. Widget slots past 512 are made by the DLL (FORESKIN:MakeSlots, Slots.gek / SlotGrow.gek).
 - No empty `""` as a command's argument (`PlayerRef.AuxVarSetStr "*X" ""`): "Failed to precompile" (DxNotify /
   NotifyQuest, 2026-12-12). Put "" in a string_var and pass `(sVar)`. A UDF `Call` with "" is fine. gek_lint checks it.
+- A UDF `Call` takes at most 10 arguments after the script: more is "More args provided than expected by function or
+  command" and the CALLER fails to precompile (B.A.N.K. Build.gek, 2026-12-12). Pack values (colour = r*65536+g*256+b).
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
   "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06).
