@@ -23,6 +23,36 @@ Begin Function {}
 		SetGameMainLoopCallback rHSFSelf 0
 		Return
 	EndIf
+	; ---- leaving (always first, nothing else may stop it): ESC / Tab / the LEAVE button set _quit. The stock menu's
+	; own ESC / Tab is gone with its hidden tiles (owner 2026-12-12: could not leave), so B.A.N.K. closes it (JIP
+	; CloseActiveMenu). Still open 30 frames later: give up, show the stock menu again (its Leave works) and hide B.A.N.K.
+	Let fHSFP := IsKeyPressed 1
+	Let fHSFQ := IsKeyPressed 15
+	Let fHSFZ := GetUIFloat "BarterMenu/BANK/_kq"
+	If fHSFP == 1 || fHSFQ == 1
+		If fHSFZ == 0
+			SetUIFloat "BarterMenu/BANK/_quit" 1
+		EndIf
+		SetUIFloat "BarterMenu/BANK/_kq" 1
+	ElseIf fHSFZ == 1
+		SetUIFloat "BarterMenu/BANK/_kq" 0
+	EndIf
+	Let fHSFZ := GetUIFloat "BarterMenu/BANK/_quit"
+	If fHSFZ >= 1
+		If fHSFZ == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: leave - closing the trade menu"
+			CloseActiveMenu
+		ElseIf fHSFZ >= 30
+			SetUIFloat "BarterMenu/NOGLOW_BRANCH/visible" 1
+			SetUIFloat "BarterMenu/BANK/visible" 0
+			Let rHSFSelf := CompileScript "BANK\Tick.gek"
+			SetGameMainLoopCallback rHSFSelf 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: the trade menu did not close - the stock menu is shown again"
+			Return
+		EndIf
+		SetUIFloat "BarterMenu/BANK/_quit" (fHSFZ + 1)
+		Return
+	EndIf
 	Let fHSFMx := GetCursorPos X
 	Let fHSFMy := GetCursorPos Y
 	Let fHSFH := GetNumericIniSetting "iSize H:Display"
@@ -133,10 +163,7 @@ Begin Function {}
 				SetUIFloat "BarterMenu/BANK/_tab" 1
 				SetUIFloat "BarterMenu/BANK/TbOn/x" 822
 			ElseIf fHSFZ == 7
-				; LEAVE: close the trade menu like the stock Leave button (JIP), back to the dialogue
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: LEAVE clicked"
-				CloseActiveMenu
-				Return
+				SetUIFloat "BarterMenu/BANK/_quit" 1
 			EndIf
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: click at %.0f %.0f (B.A.N.K. units), zone %g" fHSFMx fHSFMy fHSFZ
 		EndIf
