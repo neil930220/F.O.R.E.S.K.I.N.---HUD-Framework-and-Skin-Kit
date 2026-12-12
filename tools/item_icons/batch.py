@@ -122,8 +122,9 @@ def measure_shapes(shapes, face=None, front=None):
     h, u = sample.view(P3, 'item')
     if face:
         right = muzzle(P3, front) @ h > 0
-        if right == (face == 'left'):                  # turn the camera half round the vertical axis
-            Rz = np.diag([-1.0, -1.0, 1.0]); h, u = Rz @ h, Rz @ u
+        if right == (face == 'left'):                  # the camera goes half round the picture's up axis: right
+            h = -h                                     # becomes left, up stays up (turning round the world Z put
+                                                       # the item view's guns upside down - grips and scopes on top)
     X, Y = P3 @ h, P3 @ u
     return shapes, h, u, X.max() - X.min(), Y.max() - Y.min()
 

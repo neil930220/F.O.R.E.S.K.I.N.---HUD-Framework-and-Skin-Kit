@@ -22,7 +22,7 @@ MOD_NAME = 'S.A.C.K. Local Icons'
 REL_INI = os.path.join('config', 'FORESKIN', 'Addons', 'SACK', 'items_local.ini')
 REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
 CACHE = '_sperm_cache.json'
-PICVER = 'p2'          # S.P.E.R.M. 1.2: pictures drawn at the new sizes; bump to draw every picture again
+PICVER = 'p3'          # S.P.E.R.M. 1.2: pictures drawn at the new sizes; bump to draw every picture again
 SHORT_OV = ({}, {})
 
 # ---------------------------------------------------------------- finding the game

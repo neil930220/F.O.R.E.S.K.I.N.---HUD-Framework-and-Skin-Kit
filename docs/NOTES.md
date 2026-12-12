@@ -3201,3 +3201,16 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   (all facing left), combat armour 3x2, T-51b 3x2, Nuka-Cola 1x2, stimpak 1x2, ammo 1x1 cartridges.
 - tools/sperm/dist/SPERM-1.2.zip 30.9 MB (sha256 2cd5031fda9047d3), _dl copied from the sperm-weapons worktree.
 - NOT RUN in game: Fill.gek, the new items.ini sizes, the pictures. Not deployed, not pushed, not uploaded.
+
+## S.P.E.R.M. 1.2 fix - weapons were upside down (owner's in-game screenshot 2026-12-12 20:55)
+- Cause: the "face left" turn rotated the camera 180 deg about world Z (h, u = Rz h, Rz u). sample.view(..., 'item')
+  does not have world Z as the picture's up, so for guns that turn also flipped up/down: muzzle left but grips and
+  scopes on top. I missed it on the preview sheets (looked only at which end the muzzle was).
+- Fix: h = -h only (the camera goes half round the picture's up axis): left/right swap, up stays, the other side of
+  the weapon shows, nothing mirrored. PICVER p3 so every picture is drawn again (the keys did not change).
+- Checked upright + left: 79 vanilla/DLC (_work/weapons_left.png) and 60 random Nuclear Sunset load-order weapons
+  (pistols grip down, scoped rifles scope up, launchers, heavy weapons, melee, thrown).
+- Side finding: 1503 named items have no picture (Pip-Boy icon in S.A.C.K.): 1121 notes, 55 caravan cards, 32 keys,
+  86 MISC quest items and 133 weapons without any model (creature / turret weapons, tokens) - nothing to draw. But 42
+  WEAP have only MOD4 (unarmed: Brass Knuckles, Spiked Knuckles, Deathclaw Gauntlet ...WorldObject.NIF) and 15 ARMO
+  only MOD3 (companion outfits) - batch.model_of does not use those; could be added.
