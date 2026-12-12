@@ -1555,8 +1555,18 @@ static bool ParseRGBA(const std::string &text, float out[4], int depth = 0, bool
 			if (!a.empty()) out[3] = (float)atof(a.c_str());
 			return true;
 		}
-		v = PaletteGet(TrimStr(t.substr(1)));
-		return !v.empty() && ParseRGBA(v, out, depth + 1, game);
+		// (1.4.1) @Name,alpha: the palette colour with its own alpha
+		std::string pn = t.substr(1), pa;
+		size_t pc = pn.find(',');
+		if (pc != std::string::npos)
+		{
+			pa = TrimStr(pn.substr(pc + 1));
+			pn = pn.substr(0, pc);
+		}
+		v = PaletteGet(TrimStr(pn));
+		if (v.empty() || !ParseRGBA(v, out, depth + 1, game)) return false;
+		if (!pa.empty()) out[3] = (float)atof(pa.c_str());
+		return true;
 	}
 	if (t.size() >= 3 && IniEquals(t.substr(0, 3), "HUD") && (t.size() == 3 || t[3] == ',' || isspace((unsigned char)t[3])))
 	{
@@ -5261,7 +5271,7 @@ static std::vector<SkinOption> ReadOptions()
 	std::vector<SkinOption> out;
 	int files = 1 + (int)g_addonNames.size();
 	for (int f = 0; f < files; f++)
-		for (int i = 1; i <= 64; i++)
+		for (int i = 1; i <= 128; i++)
 		{
 			std::string line = g_skin.GetIn(f, "Options", "Option" + std::to_string(i));
 			if (TrimStr(line).empty()) break;
@@ -5273,10 +5283,20 @@ static std::vector<SkinOption> ReadOptions()
 				else cur += c;
 			}
 			p.push_back(TrimStr(cur));
+			// (1.4.1) a heading: OptionN=- | Ammo & weapon | heading - a header on the Options page, no option (no slot)
+			if (p.size() >= 3 && IniEquals(p[2], "heading"))
+			{
+				SkinOption h;
+				h.file = f;
+				h.kind = "heading";
+				h.label = p[1];
+				out.push_back(h);
+				continue;
+			}
 			if (p.size() < 5 || p[0].empty()) continue;
 			bool dup = false;
 			for (auto &o : out)
-				if (IniEquals(o.name, p[0])) dup = true;
+				if (o.kind != "heading" && IniEquals(o.name, p[0])) dup = true;
 			if (dup) continue;
 			SkinOption o;
 			o.file = f;
@@ -5410,9 +5430,16 @@ static std::string ExpandOpts(const std::string &s)
 static bool OptBuildsWidgets(const SkinOption &o)
 {
 	if (o.kind == "folder") return true;
-	std::string needle = Lower("Options:" + o.name);
+	std::string needle = Lower("Options:" + o.name), text = Lower("[Opt." + o.name + "]"), word = Lower("Opt." + o.name);
 	for (auto &l : g_skin.lines)
-		if (l.kind == IniLine::kKey && IniEquals(l.key, "IfSetting") && Lower(l.value).find(needle) != std::string::npos) return true;
+	{
+		if (l.kind != IniLine::kKey) continue;
+		std::string v = Lower(l.value);
+		if (IniEquals(l.key, "IfSetting") && v.find(needle) != std::string::npos) return true;
+		// (1.4.1) [Opt.Name] is put in when the widget is built (Font=, Texture= ...), Scale= is read then too
+		if (v.find(text) != std::string::npos) return true;
+		if (IniEquals(l.key, "Scale") && v.find(word) != std::string::npos) return true;
+	}
 	return false;
 }
 
@@ -5519,7 +5546,8 @@ static void DrawOptions()
 	}
 	// the label column as wide as the longest label (the usual 150 px cut long ones under the control)
 	float col = 150.0f * g_scale;
-	for (auto &o : opts) col = std::max(col, ImGui::CalcTextSize(o.label.c_str()).x + 16.0f * g_scale);
+	for (auto &o : opts)
+		if (o.kind != "heading") col = std::max(col, ImGui::CalcTextSize(o.label.c_str()).x + 16.0f * g_scale);
 	col = std::min(col, ImGui::GetContentRegionAvail().x * 0.6f);
 	int lastFile = -1;
 	for (size_t k = 0; k < opts.size(); k++)
@@ -5529,6 +5557,18 @@ static void DrawOptions()
 		{
 			lastFile = o.file;
 			Section(o.file == 0 ? ("Skin: " + g_skinName).c_str() : ("Addon: " + g_addonNames[o.file - 1]).c_str());
+		}
+		if (o.kind == "heading")
+		{
+			// (1.4.1) a group of the skin's options (by widget): a lighter header under the file's own
+			ImGui::Spacing();
+			ImGui::TextColored(ImVec4(kAmber.x, kAmber.y, kAmber.z, 0.75f), "  %s", o.label.c_str());
+			ImGui::SameLine();
+			float y = ImGui::GetCursorScreenPos().y + ImGui::GetTextLineHeight() * 0.5f, x = ImGui::GetCursorScreenPos().x;
+			float x2 = x + ImGui::GetContentRegionAvail().x;
+			if (x2 > x) ImGui::GetWindowDrawList()->AddLine(ImVec2(x, y), ImVec2(x2, y), ImGui::GetColorU32(ImGuiCol_Separator));
+			ImGui::NewLine();
+			continue;
 		}
 		ImGui::PushID((int)k);
 		std::string v = OptValue(o);
