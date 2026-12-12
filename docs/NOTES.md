@@ -3214,3 +3214,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   86 MISC quest items and 133 weapons without any model (creature / turret weapons, tokens) - nothing to draw. But 42
   WEAP have only MOD4 (unarmed: Brass Knuckles, Spiked Knuckles, Deathclaw Gauntlet ...WorldObject.NIF) and 15 ARMO
   only MOD3 (companion outfits) - batch.model_of does not use those; could be added.
+
+## S.P.E.R.M. 1.2 - pictures from the other model fields (chat/sperm-sizes, 2026-12-12 21:15)
+- batch.MODEL_FIELDS / model_field(): ARMO MOD2 (male ground) -> MOD4 (female ground) -> MODL (male worn) -> MOD3
+  (female worn); WEAP MODL -> MOD4 (world model: unarmed weapons have only that). Never WEAP MOD2 (shell casing) /
+  MOD3 (scope).
+- An ARMO drawn from a worn model gets key 'wo:<mesh>': seen from the front (sample.view 'front') with the body's
+  skin (textures\characters\...) left out - before, T-pose armour was drawn from behind with skin.
+- Owner's load order: 39 items get a picture they did not have (27 unarmed WEAP from MOD4, 12 companion / mod outfits
+  from MOD3), +26 pictures; 62 MODL-only armours (1st Recon, DamWar, hats, backpacks...) drawn again from the front.
+  NSBOSFatigues (NSNPCs.esp, RedMenace\Clothing\BOS\FatiguesM.nif) still has none (model not found / not drawable).
+  Odd data: WeapKnifeCombatCass has only a MOD4 = the brass knuckles world model, so it shows brass knuckles.
+- Previews: _work/fallback_models.png (the 39 new), _work/worn_armour_front.png (the 62 redrawn). NOT deployed.

@@ -32,9 +32,18 @@ def fit_sizes(measured):
 def cells(sx, sy, r):
     return SIZES.cells(sx, sy, r)
 
-def model_of(r):
+# which model field a picture is made from, the first one there is. ARMO: male ground, female ground, male worn,
+# female worn (companion outfits have only a worn one). WEAP: the model, then MOD4 (the world model - unarmed weapons
+# like Brass Knuckles have only that); never MOD2 (the shell casing) or MOD3 (the scope)
+MODEL_FIELDS = {'ARMO': ('MOD2', 'MOD4', 'MODL', 'MOD3'), 'WEAP': ('MODL', 'MOD4')}
+
+def model_field(r):
     m = r['models']
-    return (m.get('MOD2') or m.get('MODL')) if r['type'] == 'ARMO' else m.get('MODL')
+    return next((f for f in MODEL_FIELDS.get(r['type'], ('MODL',)) if m.get(f)), None)
+
+def model_of(r):
+    f = model_field(r)
+    return r['models'][f] if f else None
 
 def picture_key(r):
     """what the picture is made from: 'cartridge:<calibre>:<variant>:<pose>:<sig>' for ammo of a known calibre; a
@@ -47,12 +56,13 @@ def picture_key(r):
     if not m: return None
     k = ('meshes\\' + m).lower().replace('/', '\\')
     if r['type'] == 'WEAP': return ('wr:' if SIZES.flipped(r) else 'wl:') + k
+    if r['type'] == 'ARMO' and model_field(r) in ('MODL', 'MOD3'): return 'wo:' + k     # only a worn model
     return k
 
 def model_key(k):
-    """the model's path in a picture key ('wl:' / 'wr:' taken off), None for a cartridge"""
+    """the model's path in a picture key ('wl:' / 'wr:' / 'wo:' taken off), None for a cartridge"""
     if k.startswith('cartridge:'): return None
-    return k[3:] if k[:3] in ('wl:', 'wr:') else k
+    return k[3:] if k[:3] in ('wl:', 'wr:', 'wo:') else k
 
 def picture_id(k):
     return '%08x' % zlib.crc32(k.encode())
@@ -65,6 +75,10 @@ def measure_key(read, k):
     if k[:3] in ('wl:', 'wr:'):
         n = Nif(read(k[3:]))
         return measure_shapes(shapes_of(n), face='left' if k[:3] == 'wl:' else 'right', front=projectile_node(n))
+    if k[:3] == 'wo:':                                 # a worn outfit (T-pose): from the front, the body's skin left out
+        shp = shapes_of(Nif(read(k[3:])))
+        shp = [s for s in shp if 'characters\\' not in s['tex'].lower() and 'characters/' not in s['tex'].lower()] or shp
+        return measure_shapes(shp, how='front')
     return measure(Nif(read(k)))
 
 def jobs(data):
@@ -114,12 +128,12 @@ def muzzle(P3, front=None):
     if front is not None and abs(front[big]) > 0.1 * ext[big] and front[big] < 0: v[big] = -1
     return v
 
-def measure_shapes(shapes, face=None, front=None):
+def measure_shapes(shapes, face=None, front=None, how='item'):
     """face 'left' / 'right': a weapon, its front turned to that side of the picture (the camera goes round the
     weapon - its other side shows, nothing is mirrored)"""
     import numpy as np
     P3 = np.vstack([s['v'] for s in shapes])
-    h, u = sample.view(P3, 'item')
+    h, u = sample.view(P3, how)
     if face:
         right = muzzle(P3, front) @ h > 0
         if right == (face == 'left'):                  # the camera goes half round the picture's up axis: right
