@@ -7,6 +7,8 @@ Int iHSFI
 Int iHSFN
 String_Var sHSFFb
 Float fHSFPer
+String_Var sHSFNm
+Int iHSFFc
 
 ; HSFXc, a tile of the first build of a game session (Loader.gek):
 ; - load timings (LoadTimes.gek logs them): _w<Widget> ms and _k<Widget> count per widget type (Loader.gek,
@@ -114,6 +116,26 @@ Begin Function { iHSFMode }
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
 		EndIf
+		; (1.5.0) faders start hidden: their channels _HSF+Fade<_fc> are 1 from Channels.xml / the DLL, so after the first
+		; build every widget with FadeIn / FadeOut showed at once and then faded out. At 0 FadeTick / zGenFade fades in
+		; only the ones whose ShowWhen holds (Debug NoFadeStart0=1: as before)
+		If Eval (GetINIFloat "Debug:NoFadeStart0" "FORESKIN/FORESKIN") != 1
+			Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
+			Let iHSFI := 0
+			If iHSFN > 0
+				While iHSFI < iHSFN
+					Let sHSFNm := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFRegD/_d" + $iHSFI)
+					If Eval (Sv_Length sHSFNm) > 1
+						Let iHSFFc := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFNm[1:-1] + "/_fc")
+						If iHSFFc >= 0
+							SetUIFloat ("HUDMainMenu/_HSF+Fade" + $iHSFFc) 0
+						EndIf
+					EndIf
+					Let iHSFI += 1
+				Loop
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "faders: %g start hidden and fade in when their ShowWhen holds" iHSFN
+		EndIf
 		; flip-book frame pictures: built now / left to FlipDrain.gek (a few per game frame from the next frame on)
 		Let fHSFNo := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_b"
 		Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_d"
@@ -142,6 +164,6 @@ Begin Function { iHSFMode }
 		Loop
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_cn" 0
 	EndIf
-	Sv_Destruct sHSFXml, sHSFFb
+	Sv_Destruct sHSFXml, sHSFFb, sHSFNm
 
 End

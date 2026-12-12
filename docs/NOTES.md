@@ -3074,3 +3074,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   covers) set only at the swap, the swap done from a tick one file a frame, and Gen's every-load part and the editor's
   live slot adds (_hs / _ds) coping with a half-swapped state after a save load. Not cleanly safe for ~0.45 s; design
   it on its own if the remaining hitch needs it.
+- 2026-12-12 11:39 round 2 in game (f5d6b78): "skin EFT loaded ... 4169 ms" (skin widgets 1124, addons 2456, Gen 474);
+  load warm-up "longest game frame meanwhile 4248 ms" (= the build); drain "341 frame pictures built and warmed up after
+  the load in 115 game frames, 8093 ms (3430 ms of it in this script), longest game frame meanwhile 242 ms". The 3.7 s
+  second freeze is gone; the drain is ~30 ms of script a call (10 ms a picture now - the texture seems to load at the
+  _wm / _wa set or the next draw) and ~70 ms game frames for 8 s. User: "bit better, tho, why all hud display in load up?"
+- Why everything showed after the load: every fade channel _HSF+Fade<n> starts at 1 (Channels.xml 0..511 = 1, the DLL
+  makes missing ones 1), so each widget with FadeIn / FadeOut (EFT run: 44) was shown at full alpha after the build
+  and only then faded out (Frame.gek visible = _vw * max(Fade > 0, not _fz)); in the slow drain frames that lingered.
+  Older than today (the channels have always started at 1). Fix (NOT RUN): LoadXc mode 0 (end of the first build) sets
+  the channel of every registered fader (HSFRegD _d list -> HSF_<name>/_fc) to 0, so they fade in only when their
+  ShowWhen holds. Debug NoFadeStart0=1 = as before. (Frame.gek is at 20948 of gek_lint's 21000 bytes - no room there.)
+  Not covered: hide-delay widgets start with _ve 1 (shown one frame until HoldTick).
