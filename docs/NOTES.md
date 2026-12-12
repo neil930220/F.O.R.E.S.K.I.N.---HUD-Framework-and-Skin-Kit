@@ -3170,3 +3170,37 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Pictures: tools/img_shrink/shaft_figures.py, 1.5x the shown size at 1440p, DXT5, Lanczos (ImageMagick):
   396 pictures, 35 MB per copy (the six old addons: ~128 MB). Widget block: tools/img_shrink/shaft_block.py addon|eft.
 - EFT [Skin] Includes lists every old S.H.A.F.T. folder name too, so an old figure addon still installed is not drawn.
+
+# 2026-12-12 chat/load-trim (from chat/bank c1e992d): first-load trim A + B (BUILT, NOT RUN)
+- Second-opinion study (same day, read-only): of the 4317 ms single-frame build (EFT + CONDOM + SACK), ~780 ms is
+  loop overhead outside the widget scripts and much of Frame's "rest" 552 ms is repeated ini reads (~0.4 ms each
+  through MO2): IfSet.gek read IfSetting= with GetINIString for every section (~500 sections, Loader already had the
+  section array) and read the file for Options: conditions only to throw the value away; Frame.gek read [Prompt] Rows
+  on every call (306); Bar.gek (~15 keys) and Rect.gek still read key by key; Pal.gek 2 reads per palette colour while
+  addons build. Gen: ~170 KB of zGen source compiled in 427 ms (~2.5 ms / KB, so fewer bigger chunks would not help; a
+  cache across sessions saves only the ~35 ms of writes, CompileScript must compile again every game session).
+- A (read trim): IfSetA.gek (Loader / Addon; IfSet.gek stays for StateReg) takes IfSetting= from the array and skips the
+  Options: read; IniOnce.gek = GetINIString through the load cache (XcGet / XcPut, key "ini|file|Section:Key", value
+  "|" + text so an empty one is cached) for Frame's Prompt:Rows and Pal.gek; Bar / Rect read their section once and
+  their keys through IniGet.gek (no Bar / Rect key in any repo skin / addon or CONDOM dev uses [Opt. / [Ini:, so
+  IniGet's IniSub does not change anything there). [Debug] NoReadTrim=1 (HSFXc/_rt) = all of it as before.
+  NOT done: passing the section array into Text / Icon / Pips / Frame / VisXml / Layout (5 reads a widget -> 1, est.
+  250-350 ms): Frame.gek is at 20977 of gek_lint's 21000 bytes and Loader at 20943, and the DLL calls Layout with 2 args.
+- B (Gen deferred): Gen.gek still writes every zGen file at the load (and zGenCheck / _gp there - Foreign needs it),
+  but with HSF_Skin/HSFGq/_on 1 GenTxt / GenReg skip their compiles and leave chunk counts in HSFGq/_c<Kind>, Gen leaves
+  slot counts in _n<Kind> instead of the HSFReg flags; GenDrain.gek (main loop, game mode, every frame, registered by
+  Gen at every load while _fin is 0) compiles one file a frame, Text, Hold, Fade, Change, parts then driver, and
+  swaps a kind (HSFReg _g? flag + _ts / _hs / _ds / _gs + callbacks) in one call only when all its files compiled -
+  the generic ticks (Loader registers them before Gen) run until then. A save loaded mid-way: Loader re-registers the
+  generic ticks, Gen swaps the done kinds again and starts GenDrain again, which goes on from _k / _i. Log:
+  "gen: zGen<K> runs instead of <K>Tick (compiled after the load ...)" and "gen: deferred compiles done - N files in
+  F game frames, T ms after the load (S ms of it in this script), longest game frame meanwhile M ms".
+  [Debug] NoGenDefer=1 = compiled in the load frame as before.
+- Expected (estimate): 4.3 s -> about 2.9-3.4 s for the load frame; ~32 later frames +10-15 ms each (overlapping the
+  flip-book drain).
+- 2026-12-13 00:06 IN GAME (deployed from chat/load-trim-dev 098ed05, owner "feel bit faster"): 206 widgets, 1 skipped,
+  the 150 warning lines identical to the load before; total 3917 -> 3309 ms (skin widgets 1881 -> 1740, addons 1419 ->
+  1403, Gen 466 -> 34); load frame 3370 ms; "deferred compiles done - 32 files in 32 game frames, 2469 ms after the load
+  (488 ms of it in this script), longest game frame meanwhile 177 ms" (overlaps the flip-book drain, its longest frame
+  143 -> 217 ms). A saved only ~140 ms (Bar 279 -> 224, Rect 109 -> 99, Layer 127 -> 84, Color 58 -> 30): the repeated
+  ini reads were not the big cost - InjectUIComponent (~890 ms), Frame, VisXml and the CONDOM addon (1.4 s) are.

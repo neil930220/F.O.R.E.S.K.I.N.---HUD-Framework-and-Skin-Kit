@@ -41,8 +41,21 @@ Float fHSFEdge
 Ref rHSFTexFn
 Ref rHSFRegFn
 
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
+
+; (1.5.0) the section in one file read (GetINISection), its keys from that (IniGet.gek) - it was one GetINIString
+; (~0.4 ms through MO2) per key. Debug NoIniSection=1 or NoReadTrim=1: key by key as before.
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_rt") != 1
+			Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+		EndIf
+	EndIf
 	Let iHSFOk := 1
 	Let iHSFMade := 0
 	Let sHSFValue := ""
@@ -57,7 +70,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	Let sHSFRaw := ""
 	Let sHSFTex := "FORESKIN\white.dds"
 
-	Let sHSFText := GetINIString (sHSFName + ":Size") (sHSFFile)
+	Let sHSFText := Call rHSFIniFn aHSFIni "Size" sHSFName sHSFFile
 	Let iHSFLen := Sv_Length sHSFText
 	If iHSFLen > 0
 		Let aHSFParts := Sv_Split (sHSFText) "xX"
@@ -72,10 +85,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let fHSFH := ToNumber (aHSFParts[1])
 		Let fHSFW := fHSFW * fHSFScale
 		Let fHSFH := fHSFH * fHSFScale
-		Let fHSFOutline := GetINIFloat (sHSFName + ":Outline") (sHSFFile)
-		Let fHSFFrame := GetINIFloat (sHSFName + ":Frame") (sHSFFile)
-		Let fHSFRecess := GetINIFloat (sHSFName + ":Recess") (sHSFFile)
-		Let fHSFShadow := GetINIFloat (sHSFName + ":Shadow") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Outline" sHSFName sHSFFile
+		Let fHSFOutline := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Frame" sHSFName sHSFFile
+		Let fHSFFrame := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Recess" sHSFName sHSFFile
+		Let fHSFRecess := ToNumber sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Shadow" sHSFName sHSFFile
+		Let fHSFShadow := ToNumber sHSFIv
 		Let fHSFOutline := fHSFOutline * fHSFScale
 		Let fHSFFrame := fHSFFrame * fHSFScale
 		Let fHSFRecess := fHSFRecess * fHSFScale
@@ -91,7 +108,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFValText := GetINIString (sHSFName + ":Value") (sHSFFile)
+		Let sHSFValText := Call rHSFIniFn aHSFIni "Value" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFValText
 		If iHSFLen > 0
 			Let sHSFValue := Call rHSFTopFn sHSFValText 1
@@ -118,7 +135,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1 && fHSFOutline > 0
-		Let sHSFText := GetINIString (sHSFName + ":OutlineColor") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "OutlineColor" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "0,0,0"
@@ -136,15 +153,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1 && fHSFFrame > 0
-		Let sHSFText := GetINIString (sHSFName + ":FrameColor") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "FrameColor" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
 		EndIf
-		Let sHSFLow := GetINIString (sHSFName + ":FrameLowColor") (sHSFFile)
+		Let sHSFLow := Call rHSFIniFn aHSFIni "FrameLowColor" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFLow
 		If iHSFLen > 0
-			Let sHSFPiece := GetINIString (sHSFName + ":LowAt") (sHSFFile)
+			Let sHSFPiece := Call rHSFIniFn aHSFIni "LowAt" sHSFName sHSFFile
 			Let iHSFLen := Sv_Length sHSFPiece
 			If iHSFLen < 1
 				Let sHSFPiece := "0.3"
@@ -170,7 +187,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1 && fHSFRecess > 0
-		Let sHSFText := GetINIString (sHSFName + ":RecessColor") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "RecessColor" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "0,0,0"
@@ -188,7 +205,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":EmptyColor") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "EmptyColor" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Empty" "FORESKIN\white.dds" fHSFIn fHSFIn fHSFInW fHSFInH 4 0
@@ -205,7 +222,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":Fill") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Fill" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
@@ -293,7 +310,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Call rHSFRegFn sHSFName "FillBox/G#" 1 "a" "12" "Fill" "all" "255,255,255"
 		EndIf
 		Let iHSFMade := 1
-		Let sHSFText := GetINIString (sHSFName + ":OverlayValue") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "OverlayValue" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let sHSFOvVal := Call rHSFTopFn sHSFText 1
@@ -302,7 +319,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				PrintC "[FORESKIN] [%z] OverlayValue=[%z] cannot be read - bar made without overlay" sHSFName sHSFText
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] OverlayValue=[%z] cannot be read - bar made without overlay" sHSFName sHSFText
 			Else
-				Let sHSFLow := GetINIString (sHSFName + ":OverlayColor") (sHSFFile)
+				Let sHSFLow := Call rHSFIniFn aHSFIni "OverlayColor" sHSFName sHSFFile
 				Let iHSFLen := Sv_Length sHSFLow
 				If iHSFLen < 1
 					Let sHSFLow := "255,255,255"
@@ -314,7 +331,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] OverlayColor=[%z] cannot be read - bar made without overlay" sHSFName sHSFLow
 				Else
 					Let sHSFOvTex := "FORESKIN\white.dds"
-					Let sHSFText := GetINIString (sHSFName + ":OverlayTexture") (sHSFFile)
+					Let sHSFText := Call rHSFIniFn aHSFIni "OverlayTexture" sHSFName sHSFFile
 					Let iHSFLen := Sv_Length sHSFText
 					If iHSFLen > 0
 						Let sHSFOvTex := Call rHSFTexFn sHSFText sHSFFile
@@ -333,7 +350,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  bar overlay: %z" sHSFXml
 					EndIf
 					Call rHSFRegFn sHSFName "Ov" 1 "o" "12" "OverlayColor" "all" "255,255,255"
-					Let fHSFEdge := GetINIFloat (sHSFName + ":OverlayEdge") (sHSFFile)
+					Let sHSFIv := Call rHSFIniFn aHSFIni "OverlayEdge" sHSFName sHSFFile
+					Let fHSFEdge := ToNumber sHSFIv
 					Let fHSFEdge := fHSFEdge * fHSFScale
 					If fHSFEdge > 0
 						sHSFXml = Sv_Construct "<image name=%qOvEdge%q><filename>%z</filename>%z<systemcolor>0</systemcolor><zoom>-1</zoom><red>0</red><green>0</green><blue>0</blue><alpha>%z</alpha>" sHSFTex (aHSFColB[4]) (aHSFColB[3])
@@ -357,6 +375,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFLow, sHSFValText, sHSFValue, sHSFXml, sHSFPiece
-	Sv_Destruct sHSFTex, sHSFPath, sHSFOvVal, sHSFOvTex, sHSFRaw
+	Sv_Destruct sHSFTex, sHSFPath, sHSFOvVal, sHSFOvTex, sHSFRaw, sHSFIv
 
 End

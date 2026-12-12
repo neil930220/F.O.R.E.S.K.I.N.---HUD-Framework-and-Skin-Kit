@@ -36,8 +36,13 @@ Float fHSFTw
 Float fHSFTk
 Float fHSFTc
 Float fHSFT0
+Int iHSFDf
 
 Begin Function { sHSFPre, sHSFDir }
+
+	; (1.5.0) Gen.gek with HSFGq/_on 1 (deferred compiles): only write the files - GenDrain.gek compiles them one a game
+	; frame later; the chunk count goes to HSFGq/_c<Kind>
+	Let iHSFDf := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_on"
 
 	; HSF GenTxt (Gen.gek): writes zGenText0.gek, zGenText1.gek .. (6 texts each) and the driver zGenText.gek - TextTick
 	; for the texts of this skin with every path written out. A {Channel} number is read as a number and compared with
@@ -232,21 +237,25 @@ Begin Function { sHSFPre, sHSFDir }
 		Let iHSFK += 1
 	Loop
 
-	Let fHSFT0 := GetTimePlayed 0
-	Let iHSFK := 0
-	While iHSFK < iHSFChunks
-		Let iHSFC := 0
-		rHSFFn = CompileScript (sHSFPre + "zGenText" + $iHSFK + ".gek")
-		If Eval IsFormValid rHSFFn
-			Let iHSFC := 1
-		EndIf
-		If iHSFC == 0
-			Let iHSFOk := 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenText%g.gek did not compile - see nvse.log" iHSFK
-		EndIf
-		Let iHSFK += 1
-	Loop
-	Let fHSFTc += (GetTimePlayed 0) - fHSFT0
+	If iHSFDf != 1
+		Let fHSFT0 := GetTimePlayed 0
+		Let iHSFK := 0
+		While iHSFK < iHSFChunks
+			Let iHSFC := 0
+			rHSFFn = CompileScript (sHSFPre + "zGenText" + $iHSFK + ".gek")
+			If Eval IsFormValid rHSFFn
+				Let iHSFC := 1
+			EndIf
+			If iHSFC == 0
+				Let iHSFOk := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenText%g.gek did not compile - see nvse.log" iHSFK
+			EndIf
+			Let iHSFK += 1
+		Loop
+		Let fHSFTc += (GetTimePlayed 0) - fHSFT0
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_cText" iHSFChunks
+	EndIf
 
 	; the driver: the parts every 6 frames, then TextTick for the FitTo rects (it skips the texts while _ts is 1)
 	If iHSFOk == 1
@@ -263,16 +272,18 @@ Begin Function { sHSFPre, sHSFDir }
 		WriteStringToFile (sHSFF) 0 "%z" sHSFBlk
 		Let fHSFTw += (GetTimePlayed 0) - fHSFT0
 		Let fHSFTk += 1
-		Let fHSFT0 := GetTimePlayed 0
-		rHSFFn = CompileScript (sHSFPre + "zGenText.gek")
-		Let fHSFTc += (GetTimePlayed 0) - fHSFT0
-		Let iHSFC := 0
-		If Eval IsFormValid rHSFFn
-			Let iHSFC := 1
-		EndIf
-		If iHSFC == 0
-			Let iHSFOk := 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenText.gek did not compile - see nvse.log"
+		If iHSFDf != 1
+			Let fHSFT0 := GetTimePlayed 0
+			rHSFFn = CompileScript (sHSFPre + "zGenText.gek")
+			Let fHSFTc += (GetTimePlayed 0) - fHSFT0
+			Let iHSFC := 0
+			If Eval IsFormValid rHSFFn
+				Let iHSFC := 1
+			EndIf
+			If iHSFC == 0
+				Let iHSFOk := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenText.gek did not compile - see nvse.log"
+			EndIf
 		EndIf
 	EndIf
 

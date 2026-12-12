@@ -22,6 +22,14 @@ After the upload: merge release/1.4.0 into main (owner, terminal).
   at once, restart ones after a restart); 12 h clock + AM / PM position; opacity slider fades the whole HUD
   (B.O.N.E.R., compass markers too); Text colour changes the posture armour gradient and Bone texts; Accent colour
   the card glyphs and the done objectives; load time unchanged (OpaMul per colour).
+## First-load trim A + B (chat/load-trim from chat/bank c1e992d, owner 2026-12-12 "做 A+B") - DEPLOYED 2026-12-13 00:03 (chat/load-trim-dev 098ed05), TESTED in game 00:06 (owner "feel bit faster": 3917 -> 3309 ms, Gen 466 -> 34, same widgets / warnings), MERGED into main (cherry-picked onto main as chat/load-trim-main, without chat/bank)
+- A: fewer ini reads (IfSetA.gek, IniOnce.gek, Bar / Rect via section, Pal via load cache); B: Gen compiles one file a
+  game frame after the load (GenDrain.gek, HSFGq). [Debug] NoReadTrim=1, NoGenDefer=1 = old paths. NOTES 2026-12-12 chat/load-trim.
+- Check in game: same widget count / warnings in FORESKIN.log; Verbose=1 Generated/skin.xml identical with and without
+  NoReadTrim=1; "load times" lines vs 4317 / 2310 / 1395 / 470; four "gen: zGen<K> runs instead of" lines + "gen: deferred
+  compiles done"; texts / fades / hide delays still work; quickload right after a load still ends with all four swapped.
+- Next (not approved): pass the section array to the widget scripts (needs room in Frame / Loader), addons built in
+  slices over later frames (see NOTES study).
 
 ## B.O.N.E.R. built into the EFT skin (chat/eft-boner from chat/limb, owner 2026-12-12 "內建,照 S.H.A.F.T. 的做法") - DEPLOYED 13:10, UNTESTED in game
 - Core: Scale= also for skin widgets (Loader.gek -> WScale.gek; editor ScaleOf / RunLayouts), DLL d90dfec51eed9185.

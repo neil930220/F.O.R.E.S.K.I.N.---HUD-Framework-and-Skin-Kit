@@ -1,0 +1,43 @@
+String_Var sHSFKey
+String_Var sHSFFile
+String_Var sHSFCk
+String_Var sHSFOut
+String_Var sHSFV
+Int iHSFLen
+Ref rHSFXcFn
+
+; IniOnce (1.5.0): GetINIString "Section:Key" of a file, read once per first build - the same key of the same file again
+; comes from the load cache (XcGet.gek / XcPut.gek on HSFXc, only while the Loader builds the HUD; Debug NoExprCache=1
+; switches it off). For keys every widget asks again: Frame.gek's [Prompt] Rows (306 calls a load), Pal.gek's palette
+; colours (1 - 2 reads a colour key). One GetINIString costs ~0.4 ms through MO2. Stored as "|" + the value, so an
+; empty value is cached too. Debug NoReadTrim=1 (HSFXc/_rt 1): every call reads the file, as before 1.5.0.
+Begin Function { sHSFKey, sHSFFile }
+
+	Let sHSFOut := ""
+	Let sHSFCk := ""
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_rt") != 1
+		Let sHSFCk := "ini|" + sHSFFile + "|" + sHSFKey
+		rHSFXcFn = CompileScript "FORESKIN\XcGet.gek"
+		If Eval IsFormValid rHSFXcFn
+			Let sHSFOut := Call rHSFXcFn sHSFCk
+		EndIf
+	EndIf
+	Let iHSFLen := Sv_Length sHSFOut
+	If iHSFLen > 1
+		Let sHSFOut := sHSFOut[1:-1]
+	ElseIf iHSFLen == 1
+		Let sHSFOut := ""
+	Else
+		Let sHSFOut := GetINIString (sHSFKey) (sHSFFile)
+		If Eval (Sv_Length sHSFCk) > 0
+			rHSFXcFn = CompileScript "FORESKIN\XcPut.gek"
+			If Eval IsFormValid rHSFXcFn
+				Let sHSFV := "|" + sHSFOut
+				Call rHSFXcFn sHSFCk sHSFV
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFCk, sHSFOut, sHSFV
+
+End

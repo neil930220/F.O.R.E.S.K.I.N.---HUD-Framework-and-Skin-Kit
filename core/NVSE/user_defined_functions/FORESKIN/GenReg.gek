@@ -28,8 +28,13 @@ Float fHSFTw
 Float fHSFTk
 Float fHSFTc
 Float fHSFT0
+Int iHSFDf
 
 Begin Function { iHSFKind, sHSFPre, sHSFDir }
+
+	; (1.5.0) Gen.gek with HSFGq/_on 1 (deferred compiles): only write the files - GenDrain.gek compiles them one a game
+	; frame later; the chunk count goes to HSFGq/_c<Kind>
+	Let iHSFDf := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_on"
 
 	; HSF GenReg (Gen.gek): writes zGen<Kind>0.gek, zGen<Kind>1.gek .. (8 widgets each) and the driver zGen<Kind>.gek for
 	; one registry - 1 HideDelay (HSFReg _h, as HoldTick), 2 fades (_d, as FadeTick), 3 show-when-changes (_g, as
@@ -170,21 +175,25 @@ Begin Function { iHSFKind, sHSFPre, sHSFDir }
 	Loop
 
 	; every part must compile, else the generic script keeps the whole registry
-	Let fHSFT0 := GetTimePlayed 0
-	Let iHSFK := 0
-	While iHSFK < iHSFChunks
-		Let iHSFC := 0
-		rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + $iHSFK + ".gek")
-		If Eval IsFormValid rHSFFn
-			Let iHSFC := 1
-		EndIf
-		If iHSFC == 0
-			Let iHSFOk := 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z%g.gek did not compile - see nvse.log" sHSFKn iHSFK
-		EndIf
-		Let iHSFK += 1
-	Loop
-	Let fHSFTc += (GetTimePlayed 0) - fHSFT0
+	If iHSFDf != 1
+		Let fHSFT0 := GetTimePlayed 0
+		Let iHSFK := 0
+		While iHSFK < iHSFChunks
+			Let iHSFC := 0
+			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + $iHSFK + ".gek")
+			If Eval IsFormValid rHSFFn
+				Let iHSFC := 1
+			EndIf
+			If iHSFC == 0
+				Let iHSFOk := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z%g.gek did not compile - see nvse.log" sHSFKn iHSFK
+			EndIf
+			Let iHSFK += 1
+		Loop
+		Let fHSFTc += (GetTimePlayed 0) - fHSFT0
+	Else
+		SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_c" + sHSFKn) iHSFChunks
+	EndIf
 
 	; the driver: the parts, then the generic script for slots added after this
 	If iHSFOk == 1
@@ -213,16 +222,18 @@ Begin Function { iHSFKind, sHSFPre, sHSFDir }
 			Let fHSFTk += 2
 		EndIf
 		Let fHSFTw += (GetTimePlayed 0) - fHSFT0
-		Let fHSFT0 := GetTimePlayed 0
-		rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek")
-		Let fHSFTc += (GetTimePlayed 0) - fHSFT0
-		Let iHSFC := 0
-		If Eval IsFormValid rHSFFn
-			Let iHSFC := 1
-		EndIf
-		If iHSFC == 0
-			Let iHSFOk := 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z.gek did not compile - see nvse.log" sHSFKn
+		If iHSFDf != 1
+			Let fHSFT0 := GetTimePlayed 0
+			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek")
+			Let fHSFTc += (GetTimePlayed 0) - fHSFT0
+			Let iHSFC := 0
+			If Eval IsFormValid rHSFFn
+				Let iHSFC := 1
+			EndIf
+			If iHSFC == 0
+				Let iHSFOk := 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z.gek did not compile - see nvse.log" sHSFKn
+			EndIf
 		EndIf
 	EndIf
 

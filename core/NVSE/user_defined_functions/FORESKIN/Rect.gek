@@ -22,8 +22,21 @@ Float fHSFPad
 String_Var sHSFFit
 String_Var sHSFPath
 
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFIv
+
+; (1.5.0) the section in one file read (GetINISection), its keys from that (IniGet.gek) - it was one GetINIString
+; (~0.4 ms through MO2) per key. Debug NoIniSection=1 or NoReadTrim=1: key by key as before.
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let aHSFIni := Ar_Construct "array"
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_rt") != 1
+			Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+		EndIf
+	EndIf
 	Let iHSFOk := 1
 	Let iHSFMade := 0
 	Let sHSFValue := ""
@@ -34,13 +47,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	Let iHSFFit := 0
 	Let fHSFPad := 0
-	Let sHSFFit := GetINIString (sHSFName + ":FitTo") (sHSFFile)
+	Let sHSFFit := Call rHSFIniFn aHSFIni "FitTo" sHSFName sHSFFile
 	Let iHSFLen := Sv_Length sHSFFit
 	If iHSFLen > 0
 		Let iHSFFit := 1
 		Let fHSFW := 0
 		Let fHSFH := 0
-		Let fHSFPad := GetINIFloat (sHSFName + ":Padding") (sHSFFile)
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Padding" sHSFName sHSFFile
+		Let fHSFPad := ToNumber sHSFIv
 		Let fHSFPad := fHSFPad * fHSFScale
 		Let iHSFSlot := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn"
 		If iHSFSlot > 7 || iHSFSlot < 0
@@ -49,7 +63,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] too many Rect widgets with FitTo (8 at most for now)" sHSFName
 		EndIf
 	Else
-		Let sHSFText := GetINIString (sHSFName + ":Size") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Size" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen > 0
 			Let aHSFParts := Sv_Split (sHSFText) "xX"
@@ -76,7 +90,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	EndIf
 
 	If iHSFOk == 1
-		Let sHSFText := GetINIString (sHSFName + ":Fill") (sHSFFile)
+		Let sHSFText := Call rHSFIniFn aHSFIni "Fill" sHSFName sHSFFile
 		Let iHSFLen := Sv_Length sHSFText
 		If iHSFLen < 1
 			Let sHSFText := "255,255,255"
@@ -122,6 +136,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Call rHSFRegFn sHSFFile sHSFName
 	EndIf
 	SetFunctionValue iHSFMade
-	Sv_Destruct sHSFText, sHSFValue, sHSFXml, sHSFFit, sHSFPath
+	Sv_Destruct sHSFText, sHSFValue, sHSFXml, sHSFFit, sHSFPath, sHSFIv
 
 End
