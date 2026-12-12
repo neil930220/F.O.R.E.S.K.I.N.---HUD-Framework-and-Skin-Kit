@@ -32,8 +32,14 @@ Float fHSFSec
 ; with the last look (AuxVars *NtfQKey quest form id, *NtfQOpen / *NtfQDone as ",1,2,"). The first look after a load is
 ; the baseline (no cards). A change rewrites the tracker (QstName, QstNameUp, Qst0..4 On / Done / Text, QstRows, QstOn:
 ; open objectives first, then the done ones, newest first) and flashes it (QstAge 0); a done or new objective of the same
-; quest, or another active quest, becomes a card (Notify.ini ObjectiveCards) while FORESKIN has the messages.
+; quest, or another active quest, becomes a card (Notify.ini ObjectiveCards) while FORESKIN has the quest messages
+; (SysNtfQst: skin HideStock=Quest and Notify.ini QuestTakeover). New quests in the log: NotifyQNew.gek, first.
 Begin Function {}
+
+	Let rHSFFn := CompileScript "FORESKIN\NotifyQNew.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
 
 	Let rHSFQ := GetActiveQuest
 	Let sHSFOldK := PlayerRef.AuxVarGetStr "*NtfQKey"
@@ -103,9 +109,7 @@ Begin Function {}
 	If iHSFInit == 1
 		Let iHSFFlash := 1
 		If Eval (PlayerRef.AuxVarGetFlt "*NtfObjCards") == 1
-			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysNtfOn"
-			Let fHSFSec := GetUIFloat "HUDMainMenu/_HSF+SysNtfSkin"
-			If fHSFV == 1 && fHSFSec == 1
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfQst") == 1
 				Let iHSFCards := 1
 			EndIf
 		EndIf
@@ -117,10 +121,14 @@ Begin Function {}
 		Let sHSFIc := PlayerRef.AuxVarGetStr "*NtfIcon8"
 		Let fHSFSec := PlayerRef.AuxVarGetFlt "*NtfSec"
 		If Eval sHSFKey != sHSFOldK
-			; another quest became the active one
-			Let sHSFV := GetName rHSFQ
-			Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtTrackingText"
-			Call rHSFFn sHSFV sHSFT sHSFIc 8 1 "qactive" fHSFSec 0
+			; another quest became the active one (not one NotifyQNew just showed as a new task)
+			Let sHSFId := PlayerRef.AuxVarGetStr "*NtfQNew"
+			Let sHSFV := "," + sHSFKey + ","
+			If Eval (Sv_Find (sHSFV) sHSFId) < 0
+				Let sHSFV := GetName rHSFQ
+				Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtTrackingText"
+				Call rHSFFn sHSFV sHSFT sHSFIc 8 1 "qactive" fHSFSec 0
+			EndIf
 		Else
 			; at most 2 cards a look: done objectives first, then new ones
 			Let iHSFN := 0

@@ -974,12 +974,12 @@
      Left Dur Spin (1 while a save runs) Done (1 once it is saved) HasSub; texts Ntf<i>Title Ntf<i>Sub, picture Ntf<i>Icon;
      Ntf<i>Line (title and sub as one line, Notify.ini [Prefix]), Ntf<i>Glyph (picture number: the category 0..8, 10
      done / saved, 11 failed). Ntf<i>Key is the merge key. NtfCount cards on, NtfSpin 0..11 (spinner frame). SysNtfSkin: the skin draws the
-     messages (HideStock=Messages), SysNtfOn: FORESKIN took the messages over (Notify.ini Takeover), SysNtfSN: Smooth
+     messages (HideStock=Messages), SysNtfOn: FORESKIN took the messages over (Notify.ini Takeover), SysNtfQSkin: the skin draws the quest messages (HideStock=Quest), SysNtfQst: FORESKIN has them (QuestTakeover), SysNtfSN: Smooth
      Notifications is installed. Quest tracker: QstOn QstAge (seconds since the active quest or its objectives
      changed, 999 = long ago) QstHold (tracker key held) QstShow (show it now, by TrackerMode) QstRows, per row i = 0..4
      Qst<i>On Qst<i>Done (0 open, 1 done, 2 done just now) Qst<i>Len (letters), QstCount (open objectives), texts QstName QstNameUp Qst<i>Text. Banner: NtfBOn NtfBKind (1 completed 2 failed) NtfBAge, texts
      NtfBTitle NtfBName NtfBNameUp -->
-<_HSF+SysNtfSkin> 0 </_HSF+SysNtfSkin><_HSF+SysNtfOn> 0 </_HSF+SysNtfOn><_HSF+SysNtfSN> 0 </_HSF+SysNtfSN>
+<_HSF+SysNtfSkin> 0 </_HSF+SysNtfSkin><_HSF+SysNtfOn> 0 </_HSF+SysNtfOn><_HSF+SysNtfSN> 0 </_HSF+SysNtfSN><_HSF+SysNtfQSkin> 0 </_HSF+SysNtfQSkin><_HSF+SysNtfQst> 0 </_HSF+SysNtfQst>
 <_HSF+NtfCount> 0 </_HSF+NtfCount><_HSF+NtfSpin> 0 </_HSF+NtfSpin>
 <_HSF+Ntf0On> 0 </_HSF+Ntf0On><_HSF+Ntf0Cat> 0 </_HSF+Ntf0Cat><_HSF+Ntf0Hue> 0 </_HSF+Ntf0Hue><_HSF+Ntf0Count> 1 </_HSF+Ntf0Count><_HSF+Ntf0Ratio> 0 </_HSF+Ntf0Ratio><_HSF+Ntf0Age> 999 </_HSF+Ntf0Age><_HSF+Ntf0Left> 0 </_HSF+Ntf0Left><_HSF+Ntf0Dur> 1 </_HSF+Ntf0Dur><_HSF+Ntf0Spin> 0 </_HSF+Ntf0Spin><_HSF+Ntf0Done> 0 </_HSF+Ntf0Done><_HSF+Ntf0HasSub> 0 </_HSF+Ntf0HasSub><_HSF+Ntf0Glyph> 0 </_HSF+Ntf0Glyph>
 <_HSF+Ntf0Title>-</_HSF+Ntf0Title><_HSF+Ntf0Sub>-</_HSF+Ntf0Sub><_HSF+Ntf0Key>-</_HSF+Ntf0Key><_HSF+Ntf0Icon>FORESKIN\Prompt\none.dds</_HSF+Ntf0Icon><_HSF+Ntf0Line>-</_HSF+Ntf0Line>

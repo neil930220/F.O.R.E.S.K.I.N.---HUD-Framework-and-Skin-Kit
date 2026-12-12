@@ -8,7 +8,7 @@ Float fHSFV
 
 ; (1.5.0) NotifyTest ( step ) - the test key (Notify.ini TestKey, DxNotify.gek calls one step every 0.6 s): sample
 ; messages through the same handler as the game's (NotifyMsg.gek - its rules, merging, the save spinner), then a quest
-; card with a tracker flash and the task banner. Nothing in the game changes (no items, no save, no quest). Returns 0
+; card with a tracker flash, the task banner, a new task card. Nothing in the game changes (no items, no save, no quest). Returns 0
 ; when the run is over.
 Begin Function { iHSFStep }
 
@@ -91,6 +91,13 @@ Begin Function { iHSFStep }
 			SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0
 			SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 1
 		EndIf
+	ElseIf iHSFStep == 11
+		; a new quest in the log (NotifyQNew.gek)
+		Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
+		Let sHSFI := PlayerRef.AuxVarGetStr "*NtfIcon8"
+		Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtQuestNewText"
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfSec"
+		Call rHSFFn "Sample quest" sHSFV sHSFI 8 1 "qtestn" fHSFV 0
 	ElseIf iHSFStep == 14
 		; a failed quest: its card and the banner (NotifyQEnd.gek does both for a real one)
 		Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
