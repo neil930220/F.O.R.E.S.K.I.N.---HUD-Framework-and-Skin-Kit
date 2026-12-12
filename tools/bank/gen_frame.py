@@ -79,7 +79,7 @@ SLOT = ('<rect name="C%d"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h>
         + '<add>-19</add></y><zoom>55</zoom><depth>5</depth></text></rect>')
 for L, gx, fx in (("T", 20, 610), ("S", 1030, 980)):
     out.append(f'\t<rect name="{L}"><locus>1</locus><x>{gx}</x><y>96</y><depth>5</depth><_pg>0</_pg><_pgn>1</_pgn>'
-               f'<_ft>0</_ft><_hj>-1</_hj>')
+               f'<_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt>')
     for i in range(11):
         out.append('\t\t' + box(f'V{i}', i * 56, 0, 1, 728, 2895150, 255, 3))
     for i in range(14):
