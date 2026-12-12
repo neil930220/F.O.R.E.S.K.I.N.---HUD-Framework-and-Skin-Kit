@@ -300,6 +300,11 @@ bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"
 ## Changes to core FORESKIN
 - **FORESKIN.dll:** the `FORESKIN:BarterDiscount` event handler (above). That is the only core change v1 needs, so
   **B.A.N.K. requires FORESKIN 1.4.1 or later** (whichever release first carries the DLL change).
+- **DLL lineage (2026-12-12):** chat/bank built de20a2472497d4f6 (BarterDiscount + BuyPerk). The EFT-options thread
+  built a combined DLL on chat/eft-options-dll ca250f7 = chat/bank c1e992d + its editor heading-kind changes
+  (editor/src/main.cpp only), sha d743566b; it may replace de20a247 in the dev mod. Any further B.A.N.K. DLL change
+  (e.g. deal sounds) must be built from chat/eft-options-dll or carry ca250f7's main.cpp changes, else the editor's
+  Options headings disappear.
 - Nothing else in core. B.A.N.K. lives in its own add-on folder like S.A.C.K. and does not use HSF_Root, because
   the HUD is under the trade window.
 - Later (not v1): the shared grid code in core (see 5), which would need another FORESKIN release.
