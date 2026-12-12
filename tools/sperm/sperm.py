@@ -211,6 +211,8 @@ def signature(src, key):
     import loadorder, cartridge
     if key.startswith('cartridge:'): return 'cartridge|' + cartridge.VERSION
     import ibatch
+    if key.startswith(('wl:', 'wr:')):              # weapons: measured again after the facing fix (w2: upright)
+        return signature(src, ibatch.model_key(key)) + '|w2'
     key = ibatch.model_key(key)
     k = loadorder._norm(key)
     if k in src.over: p = src.over[k].path
