@@ -251,10 +251,10 @@ caps / nameless left out, equipped items unequipped before a sale, EP17 buy perk
 
 ### M5a: stash SEARCH box, debug code out (2026-12-12)
 - Search.gek, static tiles only (StQ box, StQt text, StQx "X" in Frame.xml). Click the box = focus (box lighter,
-  caret "_"); A-Z 0-9 space type, Backspace deletes, Enter or a click anywhere else lets go, the X clears. The stash
+  caret "_"); A-Z 0-9 space type, M5b: . , - ' / = : (numpad . - too), Shift+9 0 = ( ), Shift+= = +, Backspace deletes, Enter or a click anywhere else lets go, the X clears. The stash
   is packed again 12 frames after the last key (or at once on Enter / unfocus / X), from page 1. Pack.gek side 2
   keeps only names with the query in them (`Sv_Find`, any case). The trader side is not filtered.
-- Keys while focused: `DisableKey k 1` for each of the 39 keys that was not already disabled (`IsKeyDisabled`,
+- Keys while focused: `DisableKey k 1` for each of the 48 keys (Shift only read, never taken) that was not already disabled (`IsKeyDisabled`,
   list in `*BkKd`), read raw with `IsKeyPressed k 2` (edge state `*BkKp`). Given back (`EnableKey k 1`, op 3 / 4) on:
   unfocus, Enter, another menu on top (pause), LEAVE (before the stock click), the tick ending (menu gone, op 4 touches
   no tile) and every close event (op 4). Esc is never taken (pause menu works, and unfocuses).

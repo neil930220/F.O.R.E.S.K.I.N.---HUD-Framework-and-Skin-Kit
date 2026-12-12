@@ -1,5 +1,7 @@
 Int iHSFOp
 Array_Var aHSFK
+Array_Var aHSFP
+Array_Var aHSFE
 String_Var sHSFQ
 String_Var sHSFC
 String_Var sHSFMap
@@ -22,7 +24,7 @@ Begin Function { iHSFOp }
 	; 2 focus (click on the box), 3 unfocus (click elsewhere, Enter, another menu on top, LEAVE), 4 keys back only
 	; (the menu is gone - touches no tile), 5 clear (click on the X). While focused the typed keys are taken from the
 	; game with DisableKey (only keys that were not disabled already, list *BkKd) and read raw (IsKeyPressed k 2 sees
-	; disabled keys); every exit gives them back (op 3 / 4). A-Z, 0-9, space, Backspace, Enter.
+	; disabled keys); every exit gives them back (op 3 / 4). A-Z, 0-9, punctuation, space, Backspace, Enter.
 	Let aHSFK := Ar_Construct "array"
 	Let iHSFK := 16
 	While iHSFK <= 25
@@ -44,10 +46,22 @@ Begin Function { iHSFOp }
 		Ar_Append aHSFK iHSFK
 		Let iHSFK += 1
 	Loop
-	Ar_Append aHSFK 57
+	; . , - ' / numpad . numpad - = ;
+	Let aHSFP := Ar_List 52, 51, 12, 40, 53, 83, 74, 13, 39, 57
+	ForEach aHSFE <- aHSFP
+		Let iHSFK := aHSFE["value"]
+		Ar_Append aHSFK iHSFK
+	Loop
 	Ar_Append aHSFK 14
 	Ar_Append aHSFK 28
-	Let sHSFMap := "QWERTYUIOPASDFGHJKLZXCVBNM1234567890 "
+	; one character per key above (index 0 - 44, 45 = space), the second with Shift held: ( ) on 9 0, + on =, the
+	; semicolon key gives a colon both ways (a semicolon cannot stand in a script string)
+	Let sHSFMap := "QWERTYUIOPASDFGHJKLZXCVBNM1234567890.,-'/.-=: "
+	If IsKeyPressed 42 2
+		Let sHSFMap := "QWERTYUIOPASDFGHJKLZXCVBNM12345678().,-'/.-+: "
+	ElseIf IsKeyPressed 54 2
+		Let sHSFMap := "QWERTYUIOPASDFGHJKLZXCVBNM12345678().,-'/.-+: "
+	EndIf
 	Let iHSFN := Ar_Size aHSFK
 	Let fHSFF := PlayerRef.AuxVarGetFlt "*BkSF"
 	Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQ"
@@ -93,10 +107,10 @@ Begin Function { iHSFOp }
 			If iHSFDn != iHSFWas
 				PlayerRef.AuxVarSetFlt "*BkKp" iHSFDn iHSFI
 				If iHSFDn == 1
-					If iHSFI < 37
+					If iHSFI < 46
 						Let sHSFC := sHSFMap[iHSFI:iHSFI]
 						If Eval (sHSFQ == " ")
-							If iHSFI < 36
+							If iHSFI < 45
 								Let sHSFQ := sHSFC
 								Let iHSFCh := 2
 							EndIf
@@ -104,7 +118,7 @@ Begin Function { iHSFOp }
 							Let sHSFQ := sHSFQ + sHSFC
 							Let iHSFCh := 2
 						EndIf
-					ElseIf iHSFI == 37
+					ElseIf iHSFI == 46
 						If Eval (Sv_Length sHSFQ) > 1
 							Let iHSFK := (Sv_Length sHSFQ) - 2
 							Let sHSFQ := sHSFQ[0:iHSFK]
@@ -112,7 +126,7 @@ Begin Function { iHSFOp }
 							Let sHSFQ := " "
 						EndIf
 						Let iHSFCh := 2
-					ElseIf iHSFI == 38
+					ElseIf iHSFI == 47
 						Let iHSFOp := 3
 					EndIf
 				EndIf
