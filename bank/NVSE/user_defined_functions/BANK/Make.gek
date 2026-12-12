@@ -22,8 +22,8 @@ Begin Function { iHSFBkMenu }
 	; open built everything inside the open event (log: "open done", never "tick running"; CrashLogger C0000409 from
 	; 0x00712690, ntdll fail-fast = heap corruption check) - injecting ~1000 tiles while the engine is still setting
 	; the new menu up is the suspect (not proven).
-	If Eval (IsComponentLoaded "BarterMenu/BANK") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: B.A.N.K. is already built in this trade menu - nothing injected again"
+	If Eval (GetUIFloat "BarterMenu/BANK/_on") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: B.A.N.K. is already on in this trade menu - nothing done again"
 		Return
 	EndIf
 	; Hide the stock menu's parts, but NOT its Leave button BM_ButtonB: the menu's cancel (<xbuttonb> = ESC / Tab /
@@ -62,10 +62,24 @@ Begin Function { iHSFBkMenu }
 	Let fHSFBkX := Floor ((fHSFBkW - 1640) / 2) - fHSFBkA
 	Let fHSFBkY := 40 - fHSFBkB
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open - screen %g units wide, menu tile at %g %g, frame at %g %g" fHSFBkW fHSFBkA fHSFBkB fHSFBkX fHSFBkY
-	Let rHSFFn := CompileScript "BANK\Build.gek"
-	If Eval IsFormValid rHSFFn
-		Call rHSFFn fHSFBkX fHSFBkY
+	; The frame is a static include of BarterMenu (menus/prefabs/BANK/Frame.xml through UIO, _st 1): it exists from
+	; the menu's creation on and is only placed and shown here - no runtime inject (the bisect of 2026-12-12 put the
+	; crash on injecting the frame into the open menu). Build.gek (runtime inject) only when that file is missing.
+	If Eval (GetUIFloat "BarterMenu/BANK/_st") == 1
+		SetUIFloat "BarterMenu/BANK/x" fHSFBkX
+		SetUIFloat "BarterMenu/BANK/y" fHSFBkY
+		SetUIFloat "BarterMenu/BANK/_ox" fHSFBkX
+		SetUIFloat "BarterMenu/BANK/_oy" fHSFBkY
+		SetUIFloat "BarterMenu/BANK/visible" 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: static frame (Frame.xml) placed and shown - nothing injected"
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no static frame (UIO include BANK\Frame.xml missing) - injecting it"
+		Let rHSFFn := CompileScript "BANK\Build.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn fHSFBkX fHSFBkY
+		EndIf
 	EndIf
+	SetUIFloat "BarterMenu/BANK/_on" 1
 	SetUIFloat "BarterMenu/BANK/_md" fHSFBkMd
 	; mode 3 (bisect): the frame only, no grids
 	If fHSFBkMd != 3 && fHSFBkMd != 5

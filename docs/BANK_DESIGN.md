@@ -177,6 +177,33 @@ Deal total: sum(price * count), signed (buy +, sell -); caps moved = floor(total
   B.A.N.K. opened this merchant (AuxVar on the merchant, game time), or the label is left out. Decide in M5.
 - "REFRESH STORE" in the mockup is a label (EFT look), not a button, in v1.
 
+## Crash hunt and the static-frame decision (2026-12-12)
+
+Evidence (logs + CrashLogger copies in HSF_dev_attic/incoming/crash-2026121217*-bank*):
+| Time | Build | Stage | Crash |
+|---|---|---|---|
+| 17:03 | M2 (double close) | closing | SetNodeAlpha 0x007124B2 <- 0x00712690, BANK tiles on the stack |
+| 17:28 | M2h | 5th open, after "open done", before the first tick | C0000409, caller 0x00712690 |
+| 17:37 | M2i | 3rd open, 1.2 s after a LEAVE | same |
+| 17:45 | M2j (build from the main loop) | 1st open, same stage | 0x00A5C6AF, NiNode "BANK" + a refcount-0 NiNode |
+| 17:51 | M2k mode 3 (frame, no grids) | 2nd open, same stage | C0000409, caller 0x00712690 |
+| 17:56 | M2l mode 5 (frame injected, stock NOT hidden) | 1st open, same stage | (same family) |
+
+Bisect (BANKMode, console `player.AuxVarSetFlt "BANKMode" N`): 1 = off: 33 opens, no crash. 2 = hide the stock
+parts only (auto leave): 10 opens, no crash. 3 = frame without grids: crash. 5 = frame injected over the visible
+stock menu: crash on the first open. So neither the grids nor the hiding: injecting the frame into the open
+BarterMenu at runtime (InjectUIComponent, ~30 tiles) is enough.
+
+fnv_src: 0x00712690 is inside AlphaInterface::SetNodeAlpha (0x00712450..0x007126c0), the recursive call over the
+node's children - the menu fade walks the menu's node tree and reaches a freed child node. Why a runtime-injected
+tile leaves a freed node there is NOT proven (the engine source of JIP's inject is not in fnv_src).
+
+Decision: no runtime inject into BarterMenu. The frame is a static include (menus/prefabs/BANK/Frame.xml, written
+by tools/bank/gen_frame.py, added to BarterMenu by UIO: uio/public/BANK.txt `BANK\Frame.xml::BarterMenu`), hidden
+(visible 0) until Make.gek places and shows it; scripts only set traits. UIO is already a FORESKIN requirement.
+Next (after the frame passes): the grids as a fixed pre-built cell pool in the same kind of include (2 x 80 cells
++ their picture / price / count texts), the scripts only fill traits.
+
 ## Files
 ```
 bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"

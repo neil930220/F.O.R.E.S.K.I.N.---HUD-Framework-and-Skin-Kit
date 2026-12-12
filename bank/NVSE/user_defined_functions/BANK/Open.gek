@@ -26,8 +26,8 @@ Begin Function { iHSFBkMenu }
 	If fHSFBkMd == 1
 		Return
 	EndIf
-	If Eval (IsComponentLoaded "BarterMenu/BANK") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: B.A.N.K. is already built in this trade menu - nothing to do"
+	If Eval (GetUIFloat "BarterMenu/BANK/_on") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: B.A.N.K. is already on in this trade menu - nothing to do"
 		Return
 	EndIf
 	If Eval (IsComponentLoaded "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB") != 1
