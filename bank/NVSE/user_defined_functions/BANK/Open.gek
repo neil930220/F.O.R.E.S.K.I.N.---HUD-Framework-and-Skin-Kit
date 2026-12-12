@@ -50,6 +50,13 @@ Begin Function { iHSFBkMenu }
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn fHSFBkX fHSFBkY
 	EndIf
+	Let rHSFFn := CompileScript "BANK\Grid.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 1
+		Call rHSFFn 2
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Grid.gek did NOT compile - see nvse.log"
+	EndIf
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		SetUIFloat "BarterMenu/NOGLOW_BRANCH/visible" 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: frame not built - the stock menu is shown again"
@@ -67,6 +74,18 @@ Begin Function { iHSFBkMenu }
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DLL discount %g, buy x%.4f sell x%.4f (JIP %.4f %.4f)" fHSFBkD fHSFBkW fHSFBkH fHSFBkX fHSFBkY
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN.dll did not answer FORESKIN:BarterDiscount (old DLL?) - discount unknown, JIP mults %.4f %.4f" fHSFBkX fHSFBkY
+		SetUIFloat "BarterMenu/BANK/_bm" fHSFBkX
+		SetUIFloat "BarterMenu/BANK/_sm" fHSFBkY
+		SetUIFloat "BarterMenu/BANK/_disc" 0
+		Let fHSFBkD := 0
+	EndIf
+	; ---- both lists (M2: read only)
+	Let rHSFFn := CompileScript "BANK\Pack.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 1
+		Call rHSFFn 2
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Pack.gek did NOT compile - see nvse.log"
 	EndIf
 	; ---- merchant, caps
 	Let rHSFBkM := GetMenuTargetRef 1053

@@ -14,6 +14,9 @@ Begin Function {}
 	Float fHSFP
 	Float fHSFQ
 	Ref rHSFSelf
+	Ref rHSFIn
+	Int iHSFWh
+	Int iHSFCl
 
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		Let rHSFSelf := CompileScript "BANK\Tick.gek"
@@ -75,7 +78,7 @@ Begin Function {}
 	Let fHSFP := GetUIFloat "BarterMenu/BANK/_hz"
 	If fHSFZ != fHSFP
 		SetUIFloat "BarterMenu/BANK/_hz" fHSFZ
-		If fHSFZ > 0
+		If fHSFZ > 0 && fHSFZ != 4 && fHSFZ != 6
 			SetUIFloat "BarterMenu/BANK/Hov/x" fHSFZx
 			SetUIFloat "BarterMenu/BANK/Hov/y" fHSFZy
 			SetUIFloat "BarterMenu/BANK/Hov/width" fHSFZw
@@ -85,9 +88,35 @@ Begin Function {}
 			SetUIFloat "BarterMenu/BANK/Hov/visible" 0
 		EndIf
 	EndIf
-	; ---- left button, on the press only
+	; ---- left button, on the press only; the wheel (8 up / 9 down)
+	Let iHSFCl := 0
 	Let fHSFP := IsKeyPressed 256 2
 	Let fHSFQ := GetUIFloat "BarterMenu/BANK/_mp"
+	If fHSFP != fHSFQ && fHSFP == 1
+		Let iHSFCl := 1
+	EndIf
+	Let iHSFWh := 0
+	If IsKeyPressed 264 2
+		Let iHSFWh := 8
+	ElseIf IsKeyPressed 265 2
+		Let iHSFWh := 9
+	EndIf
+	; ---- the grids (M2): filter clicks, pages, item hover
+	If fHSFZ == 4 || fHSFZ == 6
+		Let rHSFIn := CompileScript "BANK\GridIn.gek"
+		If Eval IsFormValid rHSFIn
+			If fHSFZ == 4
+				Call rHSFIn 1 fHSFMx fHSFMy iHSFCl iHSFWh
+			Else
+				Call rHSFIn 2 fHSFMx fHSFMy iHSFCl iHSFWh
+			EndIf
+		EndIf
+	Else
+		SetUIFloat "BarterMenu/BANK/T/Hv/visible" 0
+		SetUIFloat "BarterMenu/BANK/S/Hv/visible" 0
+		SetUIFloat "BarterMenu/BANK/T/_hj" (0 - 1)
+		SetUIFloat "BarterMenu/BANK/S/_hj" (0 - 1)
+	EndIf
 	If fHSFP != fHSFQ
 		SetUIFloat "BarterMenu/BANK/_mp" fHSFP
 		If fHSFP == 1

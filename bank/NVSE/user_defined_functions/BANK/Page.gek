@@ -1,0 +1,156 @@
+Int iHSFSide
+String_Var sHSFG
+String_Var sHSFA
+String_Var sHSFS
+String_Var sHSFT
+Int iHSFPg
+Int iHSFN
+Int iHSFJ
+Int iHSFK
+Int iHSFX
+Int iHSFY
+Int iHSFW
+Int iHSFH
+Int iHSFR
+Int iHSFC
+Int iHSFCt
+Float fHSFV
+Float fHSFP
+Float fHSFR
+Float fHSFG
+Float fHSFB
+
+Begin Function { iHSFSide }
+
+	; M2: show the grid's page (_pg) of the side's list (Pack.gek): slots C<k> placed, sized, coloured by the S.A.C.K.
+	; colour category, picture, price tag (top left: "--" at 0 or less, one decimal under 1, else whole caps, as the
+	; stock menu), count (bottom right, the trader's 20 or more = "A LOT"). Also the cell map *BkTM / *BkSM (cell -> list
+	; index + 1) the hover uses, and the page label.
+	If iHSFSide == 1
+		Let sHSFG := "BarterMenu/BANK/T"
+		Let sHSFA := "*BkT"
+		Let sHSFS := "BarterMenu/BANK/TPg/string"
+	Else
+		Let sHSFG := "BarterMenu/BANK/S"
+		Let sHSFA := "*BkS"
+		Let sHSFS := "BarterMenu/BANK/SPg/string"
+	EndIf
+	Let iHSFPg := GetUIFloat (sHSFG + "/_pg")
+	Let iHSFN := GetUIFloat (sHSFG + "/_cnt")
+	Let fHSFV := GetUIFloat (sHSFG + "/_pgn")
+	Let fHSFP := iHSFPg + 1
+	Let sHSFT := Sv_Construct "%g / %g" fHSFP fHSFV
+	SetUIString (sHSFS) (sHSFT)
+	Let iHSFK := 0
+	While iHSFK < 80
+		Let sHSFS := Sv_Construct "%z/C%g/visible" sHSFG iHSFK
+		SetUIFloat (sHSFS) 0
+		Let iHSFK += 1
+	Loop
+	PlayerRef.AuxVarErase (sHSFA + "M")
+	SetUIFloat (sHSFG + "/_hj") (0 - 1)
+	If iHSFN > 0
+		Let iHSFJ := 0
+		While iHSFJ < iHSFN
+			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "Pg") iHSFJ
+			If fHSFV == iHSFPg
+				Let iHSFK := PlayerRef.AuxVarGetFlt (sHSFA + "K") iHSFJ
+				Let iHSFX := PlayerRef.AuxVarGetFlt (sHSFA + "X") iHSFJ
+				Let iHSFY := PlayerRef.AuxVarGetFlt (sHSFA + "Y") iHSFJ
+				Let iHSFW := PlayerRef.AuxVarGetFlt (sHSFA + "W") iHSFJ
+				Let iHSFH := PlayerRef.AuxVarGetFlt (sHSFA + "H") iHSFJ
+				Let sHSFS := Sv_Construct "%z/C%g/" sHSFG iHSFK
+				SetUIFloat (sHSFS + "x") (iHSFX * 56)
+				SetUIFloat (sHSFS + "y") (iHSFY * 56)
+				SetUIFloat (sHSFS + "_w") (iHSFW * 56)
+				SetUIFloat (sHSFS + "_h") (iHSFH * 56)
+				Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "Ix") iHSFJ
+				If fHSFV == 1
+					SetUIFloat (sHSFS + "_ix") 4
+					SetUIFloat (sHSFS + "_iy") 4
+					SetUIFloat (sHSFS + "_iw") (iHSFW * 56 - 7)
+					SetUIFloat (sHSFS + "_ih") (iHSFH * 56 - 7)
+				Else
+					SetUIFloat (sHSFS + "_ix") (iHSFW * 28 - 22)
+					SetUIFloat (sHSFS + "_iy") (iHSFH * 28 - 22)
+					SetUIFloat (sHSFS + "_iw") 44
+					SetUIFloat (sHSFS + "_ih") 44
+				EndIf
+				Let sHSFT := PlayerRef.AuxVarGetStr (sHSFA + "Pic") iHSFJ
+				SetUIString (sHSFS + "I/filename") (sHSFT)
+				; cell colour: S.A.C.K.'s categories (addon.ini SackCat*), 0 default .. 8 red
+				Let iHSFCt := PlayerRef.AuxVarGetFlt (sHSFA + "Ct") iHSFJ
+				Let fHSFR := 60
+				Let fHSFG := 62
+				Let fHSFB := 61
+				If iHSFCt == 1
+					Let fHSFR := 22
+					Let fHSFG := 38
+					Let fHSFB := 52
+				ElseIf iHSFCt == 2
+					Let fHSFR := 54
+					Let fHSFG := 50
+					Let fHSFB := 22
+				ElseIf iHSFCt == 3
+					Let fHSFR := 8
+					Let fHSFG := 8
+					Let fHSFB := 8
+				ElseIf iHSFCt == 4
+					Let fHSFR := 40
+					Let fHSFG := 40
+					Let fHSFB := 40
+				ElseIf iHSFCt == 5
+					Let fHSFR := 66
+					Let fHSFG := 40
+					Let fHSFB := 20
+				ElseIf iHSFCt == 6
+					Let fHSFR := 46
+					Let fHSFG := 28
+					Let fHSFB := 62
+				ElseIf iHSFCt == 7
+					Let fHSFR := 24
+					Let fHSFG := 48
+					Let fHSFB := 28
+				ElseIf iHSFCt == 8
+					Let fHSFR := 62
+					Let fHSFG := 22
+					Let fHSFB := 22
+				EndIf
+				SetUIFloat (sHSFS + "B/red") fHSFR
+				SetUIFloat (sHSFS + "B/green") fHSFG
+				SetUIFloat (sHSFS + "B/blue") fHSFB
+				Let fHSFP := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFJ
+				If fHSFP <= 0
+					Let sHSFT := "--"
+				ElseIf fHSFP < 1
+					Let sHSFT := Sv_Construct "%.1f" fHSFP
+				Else
+					Let sHSFT := Sv_Construct "%.0f" fHSFP
+				EndIf
+				SetUIString (sHSFS + "P/string") (sHSFT)
+				Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFJ
+				If iHSFSide == 1 && fHSFV >= 20
+					Let sHSFT := "A LOT"
+				ElseIf fHSFV > 1
+					Let sHSFT := Sv_Construct "%g" fHSFV
+				Else
+					Let sHSFT := " "
+				EndIf
+				SetUIString (sHSFS + "N/string") (sHSFT)
+				SetUIFloat (sHSFS + "visible") 1
+				Let iHSFR := iHSFY
+				While iHSFR < iHSFY + iHSFH
+					Let iHSFC := iHSFX
+					While iHSFC < iHSFX + iHSFW
+						PlayerRef.AuxVarSetFlt (sHSFA + "M") (iHSFJ + 1) (iHSFR * 10 + iHSFC)
+						Let iHSFC += 1
+					Loop
+					Let iHSFR += 1
+				Loop
+			EndIf
+			Let iHSFJ += 1
+		Loop
+	EndIf
+	Sv_Destruct sHSFG sHSFA sHSFS sHSFT
+
+End

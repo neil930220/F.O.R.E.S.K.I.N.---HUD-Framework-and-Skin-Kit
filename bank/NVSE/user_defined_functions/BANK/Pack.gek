@@ -1,0 +1,390 @@
+Int iHSFSide
+Ref rHSFM
+Ref rHSFC
+Ref rHSFSrc
+Ref rHSFR
+Ref rHSFB
+Ref rHSFCaps
+Ref rHSFPicFn
+Ref rHSFCatFn
+Array_Var aHSFIt
+Array_Var aHSFP
+Array_Var aHSFB
+Array_Var aHSFCn
+Array_Var aHSFV
+Array_Var aHSFPr
+Array_Var aHSFPic
+Array_Var aHSFW
+Array_Var aHSFH
+Array_Var aHSFIx
+Array_Var aHSFCt
+Array_Var aHSFOrd
+Array_Var aHSFOcc
+String_Var sHSFG
+String_Var sHSFA
+String_Var sHSFNm
+String_Var sHSFV
+String_Var sHSFPic
+String_Var sHSFDir
+Int iHSFSrc
+Int iHSFLen
+Int iHSFI
+Int iHSFJ
+Int iHSFN
+Int iHSFTy
+Int iHSFFt
+Int iHSFOk
+Int iHSFW
+Int iHSFH
+Int iHSFX
+Int iHSFY
+Int iHSFR
+Int iHSFC
+Int iHSFOn
+Int iHSFFree
+Int iHSFFit
+Int iHSFAr
+Int iHSFPg
+Int iHSFK
+Int iHSFCat
+Int iHSFPicOk
+Float fHSFDisc
+Float fHSFMult
+Float fHSFV
+Float fHSFP
+Float fHSFS
+Float fHSFN
+Int iHSFT
+
+Begin Function { iHSFSide }
+
+	; M2: the list of one side (1 trader: the merchant container, then the merchant's own unequipped things; 2 the
+	; player), filtered (grid _ft: 0 all, 1 weapons, 2 ammo, 3 apparel, 4 aid, 5 the rest), priced like the stock
+	; menu (BarterMenu_GetSortValue 0x0072ED00, perks left out - BANK_DESIGN open question 1), sorted big first and
+	; packed into pages of 10 x 13 cells, at most 80 items a page (the grid's slots). Left out like the stock menu:
+	; caps, nameless things, quest items (GetCalculatedItemValue -1). Kept as temporary AuxVar arrays on the player,
+	; prefix *BkT / *BkS: B base, C count, V value, P price, Pic picture, W H cells, X Y place, Pg page, K slot, Ct colour
+	; category, Ix 1 = a made picture (fills the item). Then Page.gek shows the grid's page.
+	If iHSFSide == 1
+		Let sHSFG := "BarterMenu/BANK/T"
+		Let sHSFA := "*BkT"
+	Else
+		Let sHSFG := "BarterMenu/BANK/S"
+		Let sHSFA := "*BkS"
+	EndIf
+	Let iHSFFt := GetUIFloat (sHSFG + "/_ft")
+	Let fHSFDisc := GetUIFloat "BarterMenu/BANK/_disc"
+	If iHSFSide == 1
+		Let fHSFMult := GetUIFloat "BarterMenu/BANK/_bm"
+	Else
+		Let fHSFMult := GetUIFloat "BarterMenu/BANK/_sm"
+	EndIf
+	Let rHSFM := GetMenuTargetRef 1053
+	Let rHSFCaps := Caps001
+	Let rHSFCatFn := CompileScript "SACK\ItemCat.gek"
+	Let iHSFPicOk := 1
+	Let rHSFPicFn := CompileScript "FORESKIN\LibItemIcon.gek"
+	If Eval IsFormValid rHSFPicFn
+	Else
+		Let iHSFPicOk := 0
+	EndIf
+	Let aHSFB := Ar_Construct "array"
+	Let aHSFCn := Ar_Construct "array"
+	Let aHSFV := Ar_Construct "array"
+	Let aHSFPr := Ar_Construct "array"
+	Let aHSFPic := Ar_Construct "array"
+	Let aHSFW := Ar_Construct "array"
+	Let aHSFH := Ar_Construct "array"
+	Let aHSFIx := Ar_Construct "array"
+	Let aHSFCt := Ar_Construct "array"
+	Let iHSFN := 0
+	; ---- the sources
+	Let iHSFSrc := 0
+	While iHSFSrc < 2
+		Let iHSFOk := 0
+		If iHSFSide == 1 && iHSFSrc == 0
+			If Eval IsFormValid rHSFM
+				Let rHSFSrc := rHSFM.GetMerchantContainer
+				If Eval IsFormValid rHSFSrc
+					Let iHSFOk := 1
+				EndIf
+			EndIf
+		ElseIf iHSFSide == 1
+			If Eval IsFormValid rHSFM
+				Let rHSFSrc := rHSFM
+				Let iHSFOk := 1
+			EndIf
+		ElseIf iHSFSrc == 0
+			Let rHSFSrc := PlayerRef
+			Let iHSFOk := 1
+		EndIf
+		If iHSFOk == 1
+			Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
+			Let iHSFLen := Ar_Size aHSFIt
+			Let iHSFI := 0
+			While iHSFI < iHSFLen
+				Let rHSFR := aHSFIt[iHSFI]
+				Let rHSFB := rHSFR.GetBaseObject
+				Let iHSFOk := 1
+				If Eval (rHSFB == rHSFCaps)
+					Let iHSFOk := 0
+				EndIf
+				Let sHSFNm := Sv_Construct "%n" rHSFB
+				If Eval (Sv_Length sHSFNm) < 1
+					Let iHSFOk := 0
+				EndIf
+				If iHSFOk == 1 && iHSFSide == 1 && iHSFSrc == 1
+					If Eval (rHSFM.GetEquipped rHSFB) == 1
+						Let iHSFOk := 0
+					EndIf
+				EndIf
+				If iHSFOk == 1
+					Let fHSFV := rHSFR.GetCalculatedItemValue
+					If fHSFV < 0
+						Let iHSFOk := 0
+					EndIf
+				EndIf
+				If iHSFOk == 1 && iHSFFt > 0
+					Let iHSFTy := GetType rHSFB
+					Let iHSFOk := 0
+					If iHSFFt == 1 && iHSFTy == 40
+						Let iHSFOk := 1
+					ElseIf iHSFFt == 2 && iHSFTy == 41
+						Let iHSFOk := 1
+					ElseIf iHSFFt == 3 && iHSFTy == 24
+						Let iHSFOk := 1
+					ElseIf iHSFFt == 4 && iHSFTy == 47
+						Let iHSFOk := 1
+					ElseIf iHSFFt == 5 && iHSFTy != 40 && iHSFTy != 41 && iHSFTy != 24 && iHSFTy != 47
+						Let iHSFOk := 1
+					EndIf
+				EndIf
+				If iHSFOk == 1
+					; the price, as the stock menu: value x mult, the dialogue discount, rounded (to 1 over 1, else to
+					; 0.1), never under the value when buying nor over it when selling
+					Let fHSFP := fHSFV * fHSFMult
+					If iHSFSide == 1
+						If fHSFDisc > 0
+							Let fHSFP := fHSFP * (1 - fHSFDisc / 100)
+						ElseIf fHSFDisc < 0
+							Let fHSFP := fHSFP * (1 - fHSFDisc / 100)
+						EndIf
+					Else
+						If fHSFDisc != 0
+							Let fHSFP := fHSFP * (1 + fHSFDisc / 100)
+						EndIf
+					EndIf
+					If fHSFP > 1
+						Let fHSFP := Floor (fHSFP + 0.5)
+					Else
+						Let fHSFP := Floor (fHSFP * 10 + 0.5) / 10
+					EndIf
+					If iHSFSide == 1 && fHSFP < fHSFV
+						Let fHSFP := fHSFV
+					ElseIf iHSFSide == 2 && fHSFP > fHSFV
+						Let fHSFP := fHSFV
+					EndIf
+					; picture and size: S.A.C.K.'s items_local.ini, then items.ini, else the Pip-Boy picture in one cell
+					Let iHSFW := 1
+					Let iHSFH := 1
+					Let iHSFOn := 0
+					Let iHSFCat := 0 - 1
+					Let sHSFV := "-"
+					Let sHSFDir := "Local"
+					Let sHSFNm := GetEditorID rHSFB
+					If Eval (Sv_Length sHSFNm) > 0
+						Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+						If Eval (Sv_Length sHSFV) < 5
+							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+							Let sHSFDir := "Items"
+						EndIf
+					EndIf
+					If Eval (Sv_Length sHSFV) > 4
+						Let aHSFP := Sv_Split (sHSFV) ","
+						If Eval (Ar_Size aHSFP) >= 3
+							Let sHSFPic := "FORESKIN\Addons\SACK\" + sHSFDir + "\" + aHSFP[0] + ".dds"
+							Let iHSFW := ToNumber (aHSFP[1])
+							Let iHSFH := ToNumber (aHSFP[2])
+							Let iHSFOn := 1
+						EndIf
+						If Eval (Ar_Size aHSFP) >= 4
+							Let iHSFCat := ToNumber (aHSFP[3])
+						EndIf
+					EndIf
+					If iHSFOn == 0
+						Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
+						If iHSFPicOk == 1
+							Let sHSFPic := Call rHSFPicFn rHSFB
+						EndIf
+					EndIf
+					If iHSFW > 10
+						Let iHSFW := 10
+					ElseIf iHSFW < 1
+						Let iHSFW := 1
+					EndIf
+					If iHSFH > 13
+						Let iHSFH := 13
+					ElseIf iHSFH < 1
+						Let iHSFH := 1
+					EndIf
+					If iHSFCat < 0
+						Let iHSFCat := 0
+						If Eval IsFormValid rHSFCatFn
+							Let iHSFCat := Call rHSFCatFn rHSFB
+						EndIf
+					EndIf
+					Ar_Append aHSFB rHSFB
+					Let fHSFN := rHSFR.GetRefCount
+					Ar_Append aHSFCn fHSFN
+					Ar_Append aHSFV fHSFV
+					Ar_Append aHSFPr fHSFP
+					Ar_Append aHSFPic sHSFPic
+					Ar_Append aHSFW iHSFW
+					Ar_Append aHSFH iHSFH
+					Ar_Append aHSFIx iHSFOn
+					Ar_Append aHSFCt iHSFCat
+					Let iHSFN += 1
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
+		Let iHSFSrc += 1
+	Loop
+	; ---- sorted: biggest first, then the game's order
+	Let aHSFOrd := Ar_Construct "array"
+	Let iHSFAr := 40
+	While iHSFAr > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let iHSFW := aHSFW[iHSFI]
+			Let iHSFH := aHSFH[iHSFI]
+			If iHSFW * iHSFH == iHSFAr
+				Ar_Append aHSFOrd iHSFI
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Let iHSFAr -= 1
+	Loop
+	; ---- packed: first free place, rows top down; a new page when nothing fits or the 80 slots are used
+	PlayerRef.AuxVarErase (sHSFA + "B")
+	PlayerRef.AuxVarErase (sHSFA + "C")
+	PlayerRef.AuxVarErase (sHSFA + "V")
+	PlayerRef.AuxVarErase (sHSFA + "P")
+	PlayerRef.AuxVarErase (sHSFA + "Pic")
+	PlayerRef.AuxVarErase (sHSFA + "W")
+	PlayerRef.AuxVarErase (sHSFA + "H")
+	PlayerRef.AuxVarErase (sHSFA + "X")
+	PlayerRef.AuxVarErase (sHSFA + "Y")
+	PlayerRef.AuxVarErase (sHSFA + "Pg")
+	PlayerRef.AuxVarErase (sHSFA + "K")
+	PlayerRef.AuxVarErase (sHSFA + "Ct")
+	PlayerRef.AuxVarErase (sHSFA + "Ix")
+	Let aHSFOcc := Ar_Construct "array"
+	Let iHSFI := 0
+	While iHSFI < 130
+		Ar_Append aHSFOcc 0
+		Let iHSFI += 1
+	Loop
+	Let iHSFPg := 0
+	Let iHSFK := 0
+	Let iHSFJ := 0
+	While iHSFJ < iHSFN
+		Let iHSFI := aHSFOrd[iHSFJ]
+		Let iHSFW := aHSFW[iHSFI]
+		Let iHSFH := aHSFH[iHSFI]
+		Let iHSFFit := 0
+		While iHSFFit < 2
+			Let iHSFOn := 0
+			If iHSFK < 80
+				Let iHSFY := 0
+				While iHSFY <= 13 - iHSFH && iHSFOn == 0
+					Let iHSFX := 0
+					While iHSFX <= 10 - iHSFW && iHSFOn == 0
+						Let iHSFFree := 1
+						Let iHSFR := iHSFY
+						While iHSFR < iHSFY + iHSFH && iHSFFree == 1
+							Let iHSFC := iHSFX
+							While iHSFC < iHSFX + iHSFW && iHSFFree == 1
+								Let iHSFT := aHSFOcc[iHSFR * 10 + iHSFC]
+								If iHSFT != 0
+									Let iHSFFree := 0
+								EndIf
+								Let iHSFC += 1
+							Loop
+							Let iHSFR += 1
+						Loop
+						If iHSFFree == 1
+							Let iHSFOn := 1
+						Else
+							Let iHSFX += 1
+						EndIf
+					Loop
+					If iHSFOn == 0
+						Let iHSFY += 1
+					EndIf
+				Loop
+			EndIf
+			If iHSFOn == 1
+				Let iHSFFit := 2
+			Else
+				Let iHSFPg += 1
+				Let iHSFK := 0
+				Let iHSFR := 0
+				While iHSFR < 130
+					Let aHSFOcc[iHSFR] := 0
+					Let iHSFR += 1
+				Loop
+				Let iHSFFit += 1
+			EndIf
+		Loop
+		If iHSFOn == 0
+			Let iHSFX := 0
+			Let iHSFY := 0
+		EndIf
+		Let iHSFR := iHSFY
+		While iHSFR < iHSFY + iHSFH
+			Let iHSFC := iHSFX
+			While iHSFC < iHSFX + iHSFW
+				Let aHSFOcc[iHSFR * 10 + iHSFC] := 1
+				Let iHSFC += 1
+			Loop
+			Let iHSFR += 1
+		Loop
+		Let rHSFB := aHSFB[iHSFI]
+		PlayerRef.AuxVarSetRef (sHSFA + "B") rHSFB iHSFJ
+		Let fHSFN := aHSFCn[iHSFI]
+		PlayerRef.AuxVarSetFlt (sHSFA + "C") fHSFN iHSFJ
+		Let fHSFN := aHSFV[iHSFI]
+		PlayerRef.AuxVarSetFlt (sHSFA + "V") fHSFN iHSFJ
+		Let fHSFN := aHSFPr[iHSFI]
+		PlayerRef.AuxVarSetFlt (sHSFA + "P") fHSFN iHSFJ
+		Let sHSFPic := aHSFPic[iHSFI]
+		PlayerRef.AuxVarSetStr (sHSFA + "Pic") (sHSFPic) iHSFJ
+		PlayerRef.AuxVarSetFlt (sHSFA + "W") iHSFW iHSFJ
+		PlayerRef.AuxVarSetFlt (sHSFA + "H") iHSFH iHSFJ
+		PlayerRef.AuxVarSetFlt (sHSFA + "X") iHSFX iHSFJ
+		PlayerRef.AuxVarSetFlt (sHSFA + "Y") iHSFY iHSFJ
+		PlayerRef.AuxVarSetFlt (sHSFA + "Pg") iHSFPg iHSFJ
+		PlayerRef.AuxVarSetFlt (sHSFA + "K") iHSFK iHSFJ
+		Let fHSFN := aHSFCt[iHSFI]
+		PlayerRef.AuxVarSetFlt (sHSFA + "Ct") fHSFN iHSFJ
+		Let fHSFN := aHSFIx[iHSFI]
+		PlayerRef.AuxVarSetFlt (sHSFA + "Ix") fHSFN iHSFJ
+		Let iHSFK += 1
+		Let iHSFJ += 1
+	Loop
+	Let fHSFS := iHSFPg + 1
+	SetUIFloat (sHSFG + "/_pgn") fHSFS
+	SetUIFloat (sHSFG + "/_cnt") iHSFN
+	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
+	If fHSFV >= fHSFS
+		SetUIFloat (sHSFG + "/_pg") 0
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: side %g filter %g - %g items on %g pages (mult %.4f, discount %g)" iHSFSide iHSFFt iHSFN fHSFS fHSFMult fHSFDisc
+	Let rHSFR := CompileScript "BANK\Page.gek"
+	If Eval IsFormValid rHSFR
+		Call rHSFR iHSFSide
+	EndIf
+	Sv_Destruct sHSFG sHSFA sHSFNm sHSFV sHSFPic sHSFDir
+
+End
