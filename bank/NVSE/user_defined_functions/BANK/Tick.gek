@@ -21,7 +21,31 @@ Begin Function {}
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		Let rHSFSelf := CompileScript "BANK\Tick.gek"
 		SetGameMainLoopCallback rHSFSelf 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick stops - BarterMenu/BANK is gone"
 		Return
+	EndIf
+	; first frame of this trade menu: say so (the owner's LEAVE did nothing after an ESC / pause - is the tick alive?)
+	If Eval (GetUIFloat "BarterMenu/BANK/_tk") == 0
+		SetUIFloat "BarterMenu/BANK/_tk" 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick running"
+	EndIf
+	; another menu on top (the pause menu after ESC): wait, and forget the mouse button so its clicks do not count here
+	If MenuMode 1053
+	Else
+		SetUIFloat "BarterMenu/BANK/_mp" 1
+		Return
+	EndIf
+	Let fHSFH := GetActiveMenuMode
+	If fHSFH != 1053
+		If Eval (GetUIFloat "BarterMenu/BANK/_ow") == 0
+			SetUIFloat "BarterMenu/BANK/_ow" 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: another menu is on top (%g) - waiting" fHSFH
+		EndIf
+		SetUIFloat "BarterMenu/BANK/_mp" 1
+		Return
+	ElseIf Eval (GetUIFloat "BarterMenu/BANK/_ow") == 1
+		SetUIFloat "BarterMenu/BANK/_ow" 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: back on top"
 	EndIf
 	; ---- leaving: ESC / Tab / right click are the stock menu's own cancel (its Leave button BM_ButtonB stays shown,
 	; Open.gek) - nothing to do here. The LEAVE button presses that same stock button once (JIP ClickMenuButton) and
