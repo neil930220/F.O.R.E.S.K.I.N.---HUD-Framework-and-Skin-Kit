@@ -9,9 +9,16 @@ Int iHSFLen
 ; percent). Returns "<mul>its XML</mul>" for the end of every alpha (Color.gek, ColorBy.gek, Compass.gek, after the
 ; fade channels), or nothing when the skin has no Opacity. The whole HUD follows a change of the option at once: the
 ; alphas copy its channel, nothing runs per frame. An addon's widgets take the skin's (HSF_Skin/_pf while an addon is
-; built). The formula is compiled once (AuxVars *HSFOpaK = the formula, *HSFOpaX = its XML).
+; built). Read once per file and compiled once (AuxVars *HSFOpaF = the file asked last, *HSFOpaX = its XML): a
+; GetINIString reads the whole skin.ini, and Color.gek asks for every colour.
 Begin Function { sHSFFile }
 
+	Let sHSFOut := PlayerRef.AuxVarGetStr "*HSFOpaX"
+	If Eval (PlayerRef.AuxVarGetStr "*HSFOpaF") == sHSFFile
+		SetFunctionValue sHSFOut
+		Sv_Destruct sHSFOut
+		Return
+	EndIf
 	Let sHSFOut := ""
 	Let sHSFT := GetINIString "Skin:Opacity" (sHSFFile)
 	Let iHSFLen := Sv_Length sHSFT
@@ -24,20 +31,17 @@ Begin Function { sHSFFile }
 		EndIf
 	EndIf
 	If iHSFLen > 0
-		If Eval (PlayerRef.AuxVarGetStr "*HSFOpaK") == sHSFT
-			Let sHSFOut := PlayerRef.AuxVarGetStr "*HSFOpaX"
+		rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+		Let sHSFF := Call rHSFExprFn sHSFT 1
+		If Eval (Sv_Length sHSFF) > 0
+			Let sHSFOut := "<mul>" + sHSFF + "</mul>"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "opacity: [Skin] Opacity=%z for %z" sHSFT sHSFFile
 		Else
-			rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
-			Let sHSFF := Call rHSFExprFn sHSFT 1
-			If Eval (Sv_Length sHSFF) > 0
-				Let sHSFOut := "<mul>" + sHSFF + "</mul>"
-			Else
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Skin] Opacity=%z cannot be read - left out" sHSFT
-			EndIf
-			PlayerRef.AuxVarSetStr "*HSFOpaK" (sHSFT)
-			PlayerRef.AuxVarSetStr "*HSFOpaX" (sHSFOut)
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[Skin] Opacity=%z cannot be read - left out" sHSFT
 		EndIf
 	EndIf
+	PlayerRef.AuxVarSetStr "*HSFOpaF" (sHSFFile)
+	PlayerRef.AuxVarSetStr "*HSFOpaX" (sHSFOut)
 	SetFunctionValue sHSFOut
 	Sv_Destruct sHSFF, sHSFT, sHSFOut
 
