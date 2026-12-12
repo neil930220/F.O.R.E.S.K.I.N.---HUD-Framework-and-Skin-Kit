@@ -43,13 +43,22 @@ Begin Function { sHSFFile, sHSFUser }
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_nc" 0
 	EndIf
 	Let iHSFI := 1
-	While iHSFI <= 64
+	While iHSFI <= 128
 		Let sHSFLine := GetINIString ("Options:Option" + $iHSFI) (sHSFFile)
 		If Eval (Sv_Length sHSFLine) < 1
 			Break
 		EndIf
 		Let aHSFP := Sv_Split (sHSFLine) "|"
-		If Eval (Ar_Size aHSFP) >= 5
+		; (1.4.1) a heading (OptionN=- | Ammo & weapon | heading): a header on the editor's Options page - no slot
+		Let iHSFHit := 0
+		If Eval (Ar_Size aHSFP) >= 3
+			If Eval (Sv_Find "heading" (aHSFP[2])) >= 0
+				Let iHSFHit := 1
+			EndIf
+		EndIf
+		If iHSFHit == 1
+			Let iHSFHit := 0
+		ElseIf Eval (Ar_Size aHSFP) >= 5
 			; the name, the kind and the default without spaces round them
 			Let aHSFW := Sv_Split (aHSFP[0]) " "
 			Let sHSFName := ""
