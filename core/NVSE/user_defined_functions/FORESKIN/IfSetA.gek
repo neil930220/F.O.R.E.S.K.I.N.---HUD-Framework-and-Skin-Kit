@@ -16,12 +16,15 @@ Int iHSFHit
 Int iHSFK
 Int iHSFN
 Int iHSFRt
+Ref rHSFSubFn
 
 ; IfSetA (1.5.0): IfSet.gek for Loader.gek / Addon.gek, which have already read the section (GetINISection, aHSFIni):
 ; IfSetting= is taken from that array instead of one more GetINIString, and an Options: condition does not read the
 ; file first (the value came from HSFOpt anyway). Each GetINIString costs ~0.4 ms through MO2. Not a StringMap (Debug
 ; NoIniSection=1) or HSFXc/_rt 1 (Debug NoReadTrim=1): read as IfSet.gek does. StateReg.gek still calls IfSet.gek.
 ; IfSetting=Condom:Layout=Panels,Wings & Options:Layout=Wide  (see IfSet.gek). Returns 1 (use it) or 0 (skip it).
+; As IfSet.gek of chat/shaft-figures (2026-12-12): [Opt.] / [Ini:] in the value are filled in first (IniSub.gek), and a
+; key without a colon is compared as it is (a figure folder's own switch).
 Begin Function { sHSFFile, sHSFSec, aHSFIni }
 
 	Let iHSFOk := 1
@@ -39,6 +42,12 @@ Begin Function { sHSFFile, sHSFSec, aHSFIni }
 			Let sHSFText := Sv_Construct "%g" (aHSFIni["IfSetting"])
 		EndIf
 	EndIf
+	If Eval (Sv_Find "[" sHSFText) >= 0
+		rHSFSubFn = CompileScript "FORESKIN\IniSub.gek"
+		If Eval IsFormValid rHSFSubFn
+			Let sHSFText := Call rHSFSubFn sHSFText
+		EndIf
+	EndIf
 	If Eval (Sv_Length sHSFText) > 0
 		Let aHSFConds := Sv_Split (sHSFText) "&"
 		If Eval (Ar_Size aHSFConds) > 0
@@ -54,11 +63,13 @@ Begin Function { sHSFFile, sHSFSec, aHSFIni }
 						Let sHSFKey := aHSFE[0]
 					EndIf
 					Let sHSFVal := sHSFOne[(iHSFAt + 1):-1]
-					Let sHSFHave := ""
-					If iHSFRt == 1
-						Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
-					ElseIf Eval (Sv_Find "Options:" sHSFKey) != 0
-						Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
+					Let sHSFHave := sHSFKey
+					If Eval (Sv_Find ":" sHSFKey) >= 0
+						If iHSFRt == 1
+							Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
+						ElseIf Eval (Sv_Find "Options:" sHSFKey) != 0
+							Let sHSFHave := GetINIString (sHSFKey) (sHSFFile)
+						EndIf
 					EndIf
 					; Options:Name = a skin option (Options.gek): the player's value (or the default), not a key of the file
 					If Eval (Sv_Find "Options:" sHSFKey) == 0
