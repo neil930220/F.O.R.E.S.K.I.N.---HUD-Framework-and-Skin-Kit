@@ -18,6 +18,7 @@ Int iHSFFc
 ; - the load cache (XcGet.gek / XcPut.gek): on _ce, index _ci0 .. _ci3, used slots _cn, texts _c0 .. _c599
 ; Mode 1 (before the widgets): makes the tile, the cache on unless Debug NoExprCache=1.
 ; Mode 0 (after the build): the timing lines, the cache off and its texts let go.
+; Mode 3 (Addons.gek): first the skin's colours.txt lines gathered so far, then as mode 2.
 ; Mode 2 (1.5.0, Addons.gek / AddonDrain.gek while the addons are built after the load frame): the faders registered
 ; since the last call (HSFRegD _d<_fz0> .. _d<_dn - 1>) start hidden; mode 0 does the rest. _f0 1 = Debug NoFadeStart0.
 ; _pw _ps _pa _pk _py: the phase times for LoadEnd.gek's load-times line.
@@ -113,7 +114,21 @@ Begin Function { iHSFMode }
 		Else
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load cache OFF (Debug NoExprCache)"
 		EndIf
-	ElseIf iHSFMode == 2
+	ElseIf iHSFMode >= 2
+		If iHSFMode == 3
+			; (Addons.gek, the load frame) the skin's colours.txt lines gathered so far; the addons' are still gathered
+			Let fHSFNo := GetTimePlayed 0
+			Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fk"
+			If iHSFN > 0
+				Let sHSFFb := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fb"
+				WriteStringToFile "Data/Config/FORESKIN/Generated/colours.txt" 1 "%z" sHSFFb
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fk" 0
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fb" "."
+			Let fHSFNo := (GetTimePlayed 0) - fHSFNo
+			Let fHSFNo += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft"
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ft" fHSFNo
+		EndIf
 		Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dn"
 		Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_fz0"
 		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_f0") != 1

@@ -15,6 +15,7 @@ Begin Function {}
 	Int iHSFCnt
 	Int iHSFDef
 	Float fHSFBm
+	Float fHSFBh
 	Float fHSFScale
 	String_Var sHSFXml
 
@@ -112,8 +113,8 @@ Begin Function {}
 					Else
 						If iHSFDef == 1
 							Let iHSFOne := 0 - 1
-							Let fHSFBm := GetINIFloat "Addon:BaseHeight" ("FORESKIN/Addons/" + sHSFAdd + "/addon")
-							If fHSFBm < 1
+							Let fHSFBh := GetINIFloat "Addon:BaseHeight" ("FORESKIN/Addons/" + sHSFAdd + "/addon")
+							If fHSFBh < 1
 								PrintC "[FORESKIN] addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
 								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
 							ElseIf iHSFCnt >= 64
@@ -138,7 +139,8 @@ Begin Function {}
 			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_al" ("|" + sHSFList)
 			If iHSFDef == 1
 				If iHSFCnt > 0
-					; queued: the skin's faders start hidden now (LoadXc.gek 2), AddonDrain from the next game frame on
+					; queued: the skin's faders start hidden now and its colours.txt lines are written (LoadXc.gek 3, so the
+					; editor DLL's snapshot has them), AddonDrain from the next game frame on
 					SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pf" (sHSFText)
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_n" iHSFCnt
 					Let fHSFScale := GetTimePlayed 0
@@ -147,7 +149,7 @@ Begin Function {}
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_on" 1
 					rHSFFn = CompileScript "FORESKIN\LoadXc.gek"
 					If Eval IsFormValid rHSFFn
-						Call rHSFFn 2
+						Call rHSFFn 3
 					EndIf
 					rHSFFn = CompileScript "FORESKIN\AddonDrain.gek"
 					SetGameMainLoopCallback rHSFFn 1 1 1
