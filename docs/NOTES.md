@@ -3256,3 +3256,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the other caravan cards have models), 27 keys, 5 keycards. Test S.P.E.R.M. run on a copy of the last output: 7636 items,
   2234 pictures (was 6428 / 2177). Preview: tools/item_icons/_work/generic_items.png. Shipped items.ini NOT made again yet.
 - Do notes show in S.A.C.K.'s grid at all? Untested (the game keeps notes in the Pip-Boy's Data tab).
+- Deployed 2026-12-12 22:12 (owner's card 22:07), backup HSF_dev_attic/incoming/deploy-20261212-221201-sperm-generic.
+  Pitfall: sizes.default_paths also reads sizes_local.ini in the folder ABOVE the app (= the SPERM folder for players).
+  A test run with the app copied into the scratchpad picked up an old test sizes_local.ini there (NukaCola=1x3 anchor):
+  1044 Local pictures came out at bigger sizes. Mirrored again from a clean run 22:14 (+57 pictures, nothing else changed).
+  Run test copies of the app from a folder with no sizes_local.ini above it.
