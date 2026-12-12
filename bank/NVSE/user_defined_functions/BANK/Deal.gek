@@ -53,8 +53,10 @@ Begin Function {}
 		Let iHSFI += 1
 	Loop
 	Let fHSFSum := Floor (fHSFSum + 0.5)
+	; the trader's caps: GetBarterGoldAlt keeps its value while the menu is open (in game 2026-12-12: 116 after a buy
+	; of 325, 427 when the menu opened again), so B.A.N.K. counts them itself in BANK/_tc from the open on
 	Let fHSFPc := PlayerRef.GetItemCount Caps001
-	Let fHSFTc := rHSFM.GetBarterGoldAlt
+	Let fHSFTc := GetUIFloat "BarterMenu/BANK/_tc"
 	If fHSFSide == 1 && fHSFSum > fHSFPc
 		SetUIString "BarterMenu/BANK/Info/string" "DEAL refused - not enough caps"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - buy total %g, player caps %g" fHSFSum fHSFPc
@@ -145,7 +147,11 @@ Begin Function {}
 		EndIf
 	EndIf
 	Let fHSFPc := PlayerRef.GetItemCount Caps001
-	Let fHSFTc := rHSFM.GetBarterGoldAlt
+	If fHSFSide == 1
+		Let fHSFTc += fHSFSum
+	Else
+		Let fHSFTc -= fHSFSum
+	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL done - side %g, %g rows, total %g caps - player caps now %g, trader caps now %g" fHSFSide iHSFN fHSFSum fHSFPc fHSFTc
 	; ---- refresh: caps, title, tray, both lists
 	SetUIFloat "BarterMenu/BANK/_pc" fHSFPc
