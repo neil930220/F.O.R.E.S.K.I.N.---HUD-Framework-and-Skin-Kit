@@ -23,9 +23,12 @@ Begin Function {}
 		SetGameMainLoopCallback rHSFSelf 0
 		Return
 	EndIf
-	; ---- leaving (always first, nothing else may stop it): ESC / Tab / the LEAVE button set _quit. The stock menu's
-	; own ESC / Tab is gone with its hidden tiles (owner 2026-12-12: could not leave), so B.A.N.K. closes it (JIP
-	; CloseActiveMenu). Still open 30 frames later: give up, show the stock menu again (its Leave works) and hide B.A.N.K.
+	; ---- leaving (always first, nothing else may stop it): ESC / Tab / the LEAVE button set _quit. The stock cancel
+	; (<xbuttonb> = BM_ButtonB clicked) lives in the hidden NOGLOW_BRANCH, so it never fires by itself (owner
+	; 2026-12-12: could not leave; then JIP CloseActiveMenu did not close the trade menu either). So: show the stock
+	; menu again and press its own Leave button (JIP ClickMenuButton) - the engine closes the menu its normal way and
+	; goes back to the dialogue. Frame 10: CloseActiveMenu as a second try. Frame 30: B.A.N.K. hides itself and the
+	; stock menu stays (its ESC works).
 	Let fHSFP := IsKeyPressed 1
 	Let fHSFQ := IsKeyPressed 15
 	Let fHSFZ := GetUIFloat "BarterMenu/BANK/_kq"
@@ -40,14 +43,17 @@ Begin Function {}
 	Let fHSFZ := GetUIFloat "BarterMenu/BANK/_quit"
 	If fHSFZ >= 1
 		If fHSFZ == 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: leave - closing the trade menu"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: leave - pressing the stock Leave button"
+			SetUIFloat "BarterMenu/BANK/visible" 0
+			SetUIFloat "BarterMenu/NOGLOW_BRANCH/visible" 1
+			ClickMenuButton "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB"
+		ElseIf fHSFZ == 10
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: leave - still open after the Leave button, CloseActiveMenu"
 			CloseActiveMenu
 		ElseIf fHSFZ >= 30
-			SetUIFloat "BarterMenu/NOGLOW_BRANCH/visible" 1
-			SetUIFloat "BarterMenu/BANK/visible" 0
 			Let rHSFSelf := CompileScript "BANK\Tick.gek"
 			SetGameMainLoopCallback rHSFSelf 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: the trade menu did not close - the stock menu is shown again"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: the trade menu did not close - the stock menu stays, use its Leave"
 			Return
 		EndIf
 		SetUIFloat "BarterMenu/BANK/_quit" (fHSFZ + 1)
