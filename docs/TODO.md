@@ -824,3 +824,5 @@ too-old MessageEx, OnOpen / OnClose containers.
 - Idea, not done: effect icon packs the same way (DxEffects would need an Effects folder option in core; today it reads
   textures\FORESKIN\Effects\<icon>.dds directly).
 - VaultBoy / Anatomy placeholder figures have no figure.ini: no longer offered.
+
+- 2026-12-12 chat/notify-l10n: font options + [Fonts] Fit tested OK in game by Bald (fonts 7 / 8 keep the Bender letter size). Chinese itself untested (needs a CJK plugin + fonts - ask the Nexus player).
