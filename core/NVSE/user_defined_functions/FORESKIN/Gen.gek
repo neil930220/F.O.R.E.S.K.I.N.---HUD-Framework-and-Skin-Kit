@@ -20,6 +20,7 @@ Float fHSFW
 Float fHSFK
 Float fHSFC
 Float fHSFR
+Int iHSFDf
 
 Begin Function { iHSFKeep }
 
@@ -71,6 +72,23 @@ Begin Function { iHSFKeep }
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: CompileScript reads no new file in either place - the generic tick scripts run"
 		Else
 			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gp" ("|" + sHSFPre)
+			; (1.5.0) deferred compiles: GenTxt / GenReg only write the files here; GenDrain.gek compiles one a game frame from
+			; the next frame on and puts each kind's driver in place of its generic tick when all its files compiled (the
+			; generic TextTick / HoldTick / FadeTick / ChangeTick run until then). Compiling was ~0.43 s of the load frame.
+			; HSFGq: _on 1 = deferred, _k kind (1 Text 2 Hold 3 Fade 4 Change) / _i next file of it (= _c<Kind>: the driver),
+			; _c<Kind> files, _n<Kind> slots it covers (0 = none), _ok<Kind> 0 once a file did not compile, _fin 1 = done,
+			; _nc compiles, _t0 _tl _gf _mx _ms timings. Debug NoGenDefer=1: everything compiled here, as before 1.5.0.
+			Let iHSFDf := 1
+			If Eval (GetINIFloat "Debug:NoGenDefer" "FORESKIN/FORESKIN") == 1
+				Let iHSFDf := 0
+			EndIf
+			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq") == 0
+				sHSFX = Sv_Construct "<rect name=%qHSFGq%q><visible>0</visible><_on>%g</_on><_k>1</_k><_i>0</_i><_fin>0</_fin><_nc>0</_nc>" iHSFDf
+				sHSFX += Sv_Construct "<_t0>0</_t0><_tl>0</_tl><_gf>0</_gf><_mx>0</_mx><_ms>0</_ms>"
+				sHSFX += Sv_Construct "<_cText>0</_cText><_nText>0</_nText><_okText>1</_okText><_cHold>0</_cHold><_nHold>0</_nHold><_okHold>1</_okHold>"
+				sHSFX += Sv_Construct "<_cFade>0</_cFade><_nFade>0</_nFade><_okFade>1</_okFade><_cChange>0</_cChange><_nChange>0</_nChange><_okChange>1</_okChange></rect>"
+				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFX
+			EndIf
 			Let fHSFV := GetTimePlayed 0
 			rHSFFn = CompileScript "FORESKIN\GenTxt.gek"
 			Let iHSFN := 0
@@ -79,7 +97,9 @@ Begin Function { iHSFKeep }
 			Else
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: GenTxt.gek did not compile"
 			EndIf
-			If iHSFN > 0
+			If iHSFDf == 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_nText" iHSFN
+			ElseIf iHSFN > 0
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gt" 1
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ts" 1
 			EndIf
@@ -87,19 +107,25 @@ Begin Function { iHSFKeep }
 			rHSFFn = CompileScript "FORESKIN\GenReg.gek"
 			If Eval IsFormValid rHSFFn
 				Let iHSFN := Call rHSFFn 1 sHSFPre sHSFDir
-				If iHSFN > 0
+				If iHSFDf == 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_nHold" iHSFN
+				ElseIf iHSFN > 0
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gh" 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_hs" iHSFN
 				EndIf
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenHold covers %g hide delays" iHSFN
 				Let iHSFN := Call rHSFFn 2 sHSFPre sHSFDir
-				If iHSFN > 0
+				If iHSFDf == 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_nFade" iHSFN
+				ElseIf iHSFN > 0
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gf" 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ds" iHSFN
 				EndIf
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGenFade covers %g faders" iHSFN
 				Let iHSFN := Call rHSFFn 3 sHSFPre sHSFDir
-				If iHSFN > 0
+				If iHSFDf == 1
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_nChange" iHSFN
+				ElseIf iHSFN > 0
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gc" 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gs" iHSFN
 				EndIf
@@ -119,6 +145,24 @@ Begin Function { iHSFKeep }
 				Let sHSFDbg := "a file at a time"
 			EndIf
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: written in %.0f ms - %g file writes %.0f ms (%z), compiles %.0f ms, the rest (building the text) %.0f ms" fHSFV fHSFK fHSFW sHSFDbg fHSFC fHSFR
+			If iHSFDf == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: compiled later, one file a game frame (GenDrain.gek) - the generic tick scripts run until then"
+			EndIf
+		EndIf
+	EndIf
+
+	; every load: the deferred compiles go on (GenDrain.gek, from the next game frame; a save loaded before they are done
+	; carries on where they were - a kind is put in place of its generic tick only when all its files compiled)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq") == 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_on") == 1
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_fin") == 0
+				rHSFFn = CompileScript "FORESKIN\GenDrain.gek"
+				If Eval IsFormValid rHSFFn
+					SetGameMainLoopCallback rHSFFn 1 1 1
+				Else
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: GenDrain.gek did not compile - the generic tick scripts stay (see nvse.log)"
+				EndIf
+			EndIf
 		EndIf
 	EndIf
 

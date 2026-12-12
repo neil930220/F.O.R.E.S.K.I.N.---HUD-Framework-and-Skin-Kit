@@ -1,0 +1,173 @@
+Begin Function {}
+
+	Ref rHSFSelf
+	Ref rHSFFn
+	Ref rHSFOld
+	String_Var sHSFPre
+	String_Var sHSFKn
+	String_Var sHSFT
+	String_Var sHSFS
+	String_Var sHSFDbg
+	Int iHSFK
+	Int iHSFI
+	Int iHSFC
+	Int iHSFN
+	Int iHSFOk
+	Int iHSFEvery
+	Int iHSFDone
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFG
+	Float fHSFV
+	Float fHSFOff
+
+	; Deferred Gen compiles (1.5.0): Gen.gek (first build of a game session) wrote the zGen*.gek files and queued them
+	; on HSF_Skin/HSFGq; this main-loop script (game mode, every frame - Gen.gek registers it at every load) compiles ONE
+	; of them a game frame, kind by kind: 1 Text, 2 Hold, 3 Fade, 4 Change - the parts zGen<Kind>0.. first, then the
+	; driver zGen<Kind>.gek. When the driver compiled and every part of that kind did, the driver takes the main-loop
+	; slot of the generic tick (HSFReg flags and slot counts set in the same call, as Gen.gek did at the load - so a kind
+	; is either all generic or all generated, never half). A part that does not compile: that kind stays generic. When all
+	; four are done it logs the timings and switches itself off (_fin 1). State lives on the tile, so a save loaded
+	; before the end carries on (CompileScript keeps what it compiled for the game session).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq") == 0
+		rHSFSelf = CompileScript "FORESKIN\GenDrain.gek"
+		SetGameMainLoopCallback rHSFSelf 0
+		Return
+	EndIf
+	Let iHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_on"
+	Let iHSFC := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_fin"
+	If iHSFK != 1 || iHSFC != 0
+		rHSFSelf = CompileScript "FORESKIN\GenDrain.gek"
+		SetGameMainLoopCallback rHSFSelf 0
+		Return
+	EndIf
+
+	Let fHSFNow := GetTimePlayed 0
+	; the gap since the last call = that game frame (with the compile in it)
+	Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_tl"
+	If fHSFT > 0
+		Let fHSFG := fHSFNow - fHSFT
+		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_mx"
+		If fHSFG > fHSFV
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_mx" fHSFG
+		EndIf
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_t0") == 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_t0" fHSFNow
+	EndIf
+	Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_gf"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_gf" fHSFV
+
+	Let sHSFPre := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gp"
+	If Eval (Sv_Length sHSFPre) > 1
+		Let sHSFPre := sHSFPre[1:-1]
+		Let iHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_k"
+		Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_i"
+	Else
+		; (no place CompileScript reads: nothing was queued)
+		Let iHSFK := 5
+		Let iHSFI := 0
+	EndIf
+	Let iHSFDone := 0
+	While iHSFK <= 4
+		If iHSFK == 1
+			Let sHSFKn := "Text"
+			Let sHSFT := "_gt"
+			Let sHSFS := "_ts"
+			Let sHSFDbg := "Debug:NoText"
+			Let iHSFEvery := 6
+		ElseIf iHSFK == 2
+			Let sHSFKn := "Hold"
+			Let sHSFT := "_gh"
+			Let sHSFS := "_hs"
+			Let sHSFDbg := "Debug:NoHold"
+			Let iHSFEvery := 1
+		ElseIf iHSFK == 3
+			Let sHSFKn := "Fade"
+			Let sHSFT := "_gf"
+			Let sHSFS := "_ds"
+			Let sHSFDbg := "Debug:NoFade"
+			Let iHSFEvery := 1
+		Else
+			Let sHSFKn := "Change"
+			Let sHSFT := "_gc"
+			Let sHSFS := "_gs"
+			Let sHSFDbg := "Debug:NoChange"
+			Let iHSFEvery := 1
+		EndIf
+		Let iHSFN := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_n" + sHSFKn)
+		Let iHSFC := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_c" + sHSFKn)
+		Let iHSFOk := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_ok" + sHSFKn)
+		If iHSFDone == 1
+			; one compile a game frame: the next one at the next call
+			Break
+		ElseIf iHSFN < 1
+			; this kind has nothing (or GenTxt / GenReg gave up): on to the next
+			Let iHSFK += 1
+			Let iHSFI := 0
+		ElseIf iHSFI < iHSFC
+			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + $iHSFI + ".gek")
+			If Eval (IsFormValid rHSFFn) == 0
+				SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_ok" + sHSFKn) 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z%g.gek did not compile - see nvse.log" sHSFKn iHSFI
+			EndIf
+			Let iHSFI += 1
+			Let iHSFDone := 1
+		Else
+			; the driver, then it takes the generic script's place
+			If iHSFOk == 1
+				rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek")
+				If Eval IsFormValid rHSFFn
+					SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFT) 1
+					If iHSFK == 1
+						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ts" 1
+					Else
+						SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFS) iHSFN
+					EndIf
+					Let fHSFOff := GetINIFloat (sHSFDbg) "FORESKIN/FORESKIN"
+					If fHSFOff != 1
+						rHSFOld = CompileScript ("FORESKIN\" + sHSFKn + "Tick.gek")
+						If Eval IsFormValid rHSFOld
+							SetGameMainLoopCallback rHSFOld 0
+						EndIf
+						SetGameMainLoopCallback rHSFFn 1 iHSFEvery 1
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z runs instead of %zTick (compiled after the load, %g texts / slots)" sHSFKn sHSFKn iHSFN
+					EndIf
+				Else
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z.gek did not compile - %zTick stays (see nvse.log)" sHSFKn sHSFKn
+				EndIf
+				Let iHSFDone := 1
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: a part of zGen%z did not compile - %zTick stays" sHSFKn sHSFKn
+			EndIf
+			Let iHSFK += 1
+			Let iHSFI := 0
+		EndIf
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_k" iHSFK
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_i" iHSFI
+	If iHSFDone == 1
+		Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_nc"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_nc" fHSFV
+	EndIf
+	Let fHSFT := GetTimePlayed 0
+	Let fHSFV := fHSFT - fHSFNow
+	Let fHSFV += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_ms"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_ms" fHSFV
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_tl" fHSFT
+
+	; done: log (load times of the deferred part) and off
+	If iHSFK > 4
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_fin" 1
+		Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_nc"
+		Let iHSFC := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_gf"
+		Let fHSFV := fHSFT - GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_t0"
+		Let fHSFG := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_mx"
+		Let fHSFOff := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_ms"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: deferred compiles done - %g files in %g game frames, %.0f ms after the load (%.0f ms of it in this script), longest game frame meanwhile %.0f ms" iHSFN iHSFC fHSFV fHSFOff fHSFG
+		rHSFSelf = CompileScript "FORESKIN\GenDrain.gek"
+		SetGameMainLoopCallback rHSFSelf 0
+	EndIf
+	Sv_Destruct sHSFPre, sHSFKn, sHSFT, sHSFS, sHSFDbg
+
+End
