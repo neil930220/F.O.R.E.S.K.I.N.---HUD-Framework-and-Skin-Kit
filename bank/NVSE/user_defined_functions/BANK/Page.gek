@@ -53,6 +53,14 @@ Begin Function { iHSFSide }
 		Let iHSFK += 1
 	Loop
 	PlayerRef.AuxVarErase (sHSFA + "M")
+	; the cell map (cell -> list index + 1) gets all 130 cells first, in order: a JIP AuxVar array only grows by
+	; appending, so setting cell 10 before 0..9 exist did nothing - only the first row was mapped (in game
+	; 2026-12-12: hover and drag worked on the first row only)
+	Let iHSFDd := 0
+	While iHSFDd < 130
+		PlayerRef.AuxVarSetFlt (sHSFA + "M") 0 iHSFDd
+		Let iHSFDd += 1
+	Loop
 	SetUIFloat (sHSFG + "/_hj") (0 - 1)
 	If iHSFN > 0
 		Let iHSFJ := 0
