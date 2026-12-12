@@ -29,32 +29,30 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/_tk" 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick running"
 	EndIf
-	; another menu on top (the pause menu after ESC): wait, and forget the mouse button so its clicks do not count here
-	If MenuMode 1053
-	Else
-		SetUIFloat "BarterMenu/BANK/_mp" 1
-		Return
-	EndIf
-	Let fHSFH := GetActiveMenuMode
-	If fHSFH != 1053
-		If Eval (GetUIFloat "BarterMenu/BANK/_ow") == 0
-			SetUIFloat "BarterMenu/BANK/_ow" 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: another menu is on top (%g) - waiting" fHSFH
+	; ---- leaving. The stock cancel keys (Tab / right click) never reach the stock Leave button BM_ButtonB while the
+	; rest of the stock menu is hidden, even with that button shown (in game 2026-12-12), and ESC is the game's pause
+	; menu as always. So Tab, right click and the LEAVE button press BM_ButtonB once (JIP ClickMenuButton = the
+	; stock click: the engine closes the menu its own way and goes back to the dialogue; LEAVE worked in game). Never
+	; a second close on top (CloseActiveMenu during the fade-out crashed the game). _kq: a key still held from before
+	; the menu opened does not count.
+	Let fHSFP := IsKeyPressed 15
+	Let fHSFQ := IsKeyPressed 257 2
+	Let fHSFZ := GetUIFloat "BarterMenu/BANK/_kq"
+	If fHSFP == 1 || fHSFQ == 1
+		If fHSFZ == 0
+			If Eval (GetUIFloat "BarterMenu/BANK/_quit") == 0
+				SetUIFloat "BarterMenu/BANK/_quit" 1
+			EndIf
 		EndIf
-		SetUIFloat "BarterMenu/BANK/_mp" 1
-		Return
-	ElseIf Eval (GetUIFloat "BarterMenu/BANK/_ow") == 1
-		SetUIFloat "BarterMenu/BANK/_ow" 0
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: back on top"
+		SetUIFloat "BarterMenu/BANK/_kq" 1
+	ElseIf fHSFZ == 1
+		SetUIFloat "BarterMenu/BANK/_kq" 0
 	EndIf
-	; ---- leaving: ESC / Tab / right click are the stock menu's own cancel (its Leave button BM_ButtonB stays shown,
-	; Open.gek) - nothing to do here. The LEAVE button presses that same stock button once (JIP ClickMenuButton) and
-	; nothing more: no CloseActiveMenu on top (2026-12-12: a second close during the menu's fade-out crashed the game).
 	Let fHSFZ := GetUIFloat "BarterMenu/BANK/_quit"
 	If fHSFZ >= 1
 		If fHSFZ == 1
 			SetUIFloat "BarterMenu/BANK/_quit" 2
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: LEAVE - pressing the stock Leave button"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: leave (Tab / right click / LEAVE) - pressing the stock Leave button"
 			ClickMenuButton "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB"
 		EndIf
 		Return
