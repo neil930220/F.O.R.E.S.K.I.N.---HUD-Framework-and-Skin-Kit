@@ -47,7 +47,8 @@ for n, x, y, w, h, c, a, d in BOX:
                f'<height>{h}</height><zoom>-1</zoom><depth>{d}</depth>{vis}</image>')
 for n, x, y, s, z, j, c in TXT:
     r, g, b = COL[c]
-    out.append(f'\t<text name="{n}"><string>{s}</string><font>1</font><justify>{j}</justify><systemcolor>0</systemcolor>'
+    wrap = '<wrapwidth>262</wrapwidth>' if n == "Info" else ''
+    out.append(f'\t<text name="{n}"><string>{s}</string><font>1</font><justify>{j}</justify><systemcolor>0</systemcolor>{wrap}'
                f'<red>{r}</red><green>{g}</green><blue>{b}</blue><alpha>255</alpha><x>{x}</x><y>{y}</y>'
                f'<zoom>{z}</zoom><depth>30</depth></text>')
 # ---- M2 grids (same tiles Grid.gek injected): T = trader showcase (x 20, filters at 610), S = stash (x 1030,
