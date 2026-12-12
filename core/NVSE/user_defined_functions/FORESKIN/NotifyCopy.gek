@@ -12,8 +12,8 @@ Float fHSFV
 ; (1.5.0) NotifyCopy ( from, to ) - card slot <from> to slot <to> (every Ntf<i> channel). from < 0 empties <to>.
 Begin Function { iHSFFrom, iHSFTo }
 
-	Let aHSFNum := Ar_List "On", "Cat", "Hue", "Count", "Ratio", "Age", "Left", "Dur", "Spin", "Done", "HasSub"
-	Let aHSFStr := Ar_List "Title", "Sub", "Key", "Icon"
+	Let aHSFNum := Ar_List "On", "Cat", "Hue", "Count", "Ratio", "Age", "Left", "Dur", "Spin", "Done", "HasSub", "Glyph"
+	Let aHSFStr := Ar_List "Title", "Sub", "Key", "Icon", "Line"
 	Let sHSFB := "HUDMainMenu/_HSF+Ntf" + $iHSFTo
 	If iHSFFrom < 0
 		SetUIFloat (sHSFB + "On") 0
@@ -26,14 +26,14 @@ Begin Function { iHSFFrom, iHSFTo }
 	EndIf
 	Let sHSFA := "HUDMainMenu/_HSF+Ntf" + $iHSFFrom
 	Let iHSFI := 0
-	While iHSFI < 11
+	While iHSFI < 12
 		Let sHSFV := aHSFNum[iHSFI]
 		Let fHSFV := GetUIFloat (sHSFA + sHSFV)
 		SetUIFloat (sHSFB + sHSFV) fHSFV
 		Let iHSFI += 1
 	Loop
 	Let iHSFI := 0
-	While iHSFI < 4
+	While iHSFI < 5
 		Let sHSFKn := aHSFStr[iHSFI]
 		Let sHSFV := GetUIString (sHSFA + sHSFKn)
 		SetUIString (sHSFB + sHSFKn) (sHSFV)

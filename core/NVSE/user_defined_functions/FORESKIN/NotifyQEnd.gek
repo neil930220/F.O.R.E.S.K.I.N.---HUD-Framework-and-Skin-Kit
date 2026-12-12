@@ -72,10 +72,13 @@ Begin Function { rHSFQ, iHSFKind }
 			Let fHSFSec := PlayerRef.AuxVarGetFlt "*NtfSec"
 			Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
 			Call rHSFFn sHSFName sHSFV sHSFT 8 1 "quest" fHSFSec 0
+			; the picture: a check (Glyph 10) or, failed, a cross (11) in the warning colour
+			SetUIFloat "HUDMainMenu/_HSF+Ntf0Done" iHSFKind
+			SetUIFloat "HUDMainMenu/_HSF+Ntf0Glyph" 10
 			If iHSFKind == 2
-				; a failed quest takes the warning colour
 				Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfHue2"
 				SetUIFloat "HUDMainMenu/_HSF+Ntf0Hue" fHSFV
+				SetUIFloat "HUDMainMenu/_HSF+Ntf0Glyph" 11
 			EndIf
 		EndIf
 	EndIf

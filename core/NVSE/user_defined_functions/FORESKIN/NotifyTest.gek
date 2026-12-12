@@ -52,6 +52,8 @@ Begin Function { iHSFStep }
 		Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtObjectiveDoneText"
 		Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfSec"
 		Call rHSFFn "Talk to the man at the bar" sHSFV sHSFI 8 1 "qtest" fHSFV 0
+		SetUIFloat "HUDMainMenu/_HSF+Ntf0Done" 1
+		SetUIFloat "HUDMainMenu/_HSF+Ntf0Glyph" 10
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+QstOn") == 0
 			PlayerRef.AuxVarSetFlt "*NtfTestTrk" 1
 			SetUIString "HUDMainMenu/_HSF+QstName" "Sample quest"
@@ -62,9 +64,14 @@ Begin Function { iHSFStep }
 			SetUIFloat "HUDMainMenu/_HSF+Qst0On" 1
 			SetUIFloat "HUDMainMenu/_HSF+Qst1On" 1
 			SetUIFloat "HUDMainMenu/_HSF+Qst2On" 1
-			SetUIFloat "HUDMainMenu/_HSF+Qst0Done" 0
+			SetUIFloat "HUDMainMenu/_HSF+Qst0Done" 1
 			SetUIFloat "HUDMainMenu/_HSF+Qst1Done" 0
-			SetUIFloat "HUDMainMenu/_HSF+Qst2Done" 1
+			SetUIFloat "HUDMainMenu/_HSF+Qst2Done" 2
+			SetUIFloat "HUDMainMenu/_HSF+Qst0Len" 17
+			SetUIFloat "HUDMainMenu/_HSF+Qst1Len" 25
+			SetUIFloat "HUDMainMenu/_HSF+Qst2Len" 26
+			SetUIFloat "HUDMainMenu/_HSF+QstCount" 1
+			PlayerRef.AuxVarSetFlt "*NtfQJust" 1
 			SetUIFloat "HUDMainMenu/_HSF+Qst3On" 0
 			SetUIFloat "HUDMainMenu/_HSF+Qst4On" 0
 			SetUIFloat "HUDMainMenu/_HSF+QstRows" 3
@@ -84,7 +91,25 @@ Begin Function { iHSFStep }
 			SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0
 			SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 1
 		EndIf
-	ElseIf iHSFStep >= 20
+	ElseIf iHSFStep == 14
+		; a failed quest: its card and the banner (NotifyQEnd.gek does both for a real one)
+		Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
+		Let sHSFI := PlayerRef.AuxVarGetStr "*NtfIcon8"
+		Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtQuestFailedText"
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfSec"
+		Call rHSFFn "Sample quest" sHSFV sHSFI 8 1 "qtestf" fHSFV 0
+		SetUIFloat "HUDMainMenu/_HSF+Ntf0Done" 2
+		SetUIFloat "HUDMainMenu/_HSF+Ntf0Glyph" 11
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfHue2"
+		SetUIFloat "HUDMainMenu/_HSF+Ntf0Hue" fHSFV
+		If Eval (PlayerRef.AuxVarGetFlt "*NtfBanner") == 1
+			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtFailedTitle"
+			SetUIString "HUDMainMenu/_HSF+NtfBTitle" (sHSFV)
+			SetUIFloat "HUDMainMenu/_HSF+NtfBKind" 2
+			SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0
+			SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 1
+		EndIf
+	ElseIf iHSFStep >= 22
 		; over: a sample tracker goes (the quest watch looks again from scratch)
 		If Eval (PlayerRef.AuxVarGetFlt "*NtfTestTrk") == 1
 			PlayerRef.AuxVarSetFlt "*NtfTestTrk" 0

@@ -495,12 +495,15 @@ Notify       (1.5.0, section 18) cards, slot 0 the newest of up to 4 (i = 0..3):
              2 warn, 3 pickup, 4 removed, 5 location, 6 karma, 7 challenge, 8 quest) Ntf<i>Hue (0..1, Notify.ini [Hue],
              for A > B > C > D by Ntf<i>Hue) Ntf<i>Count (items merged) Ntf<i>Ratio (time left, 1 -> 0) Ntf<i>Age
              (seconds shown) Ntf<i>Spin (1 while a save runs - a spinner) Ntf<i>Done (1 once saved) Ntf<i>HasSub;
-             texts Ntf<i>Title Ntf<i>Sub; picture for Source=: Ntf<i>Icon. NtfCount (cards shown), NtfSpin (spinner
+             texts Ntf<i>Title Ntf<i>Sub, Ntf<i>Line (both as one line - Notify.ini
+             [Prefix]: DISCOVERED: Goodsprings, STIMPAK X3 ADDED ...); picture for Source=: Ntf<i>Icon; Ntf<i>Glyph (a
+             picture number for your own set, Frames=12: the category 0..8, 10 done / saved, 11 failed). NtfCount (cards shown), NtfSpin (spinner
              frame 0..11, for Frames=12 - textures\FORESKIN\lib\notify\spin_#.dds = lib:notify/spin_#.dds).
              SysNtfOn (1 while FORESKIN has the messages) SysNtfSN (1 when Smooth Notifications is installed).
              Quest tracker: QstOn (a quest is active) QstShow (show the tracker now, by Notify.ini TrackerMode) QstAge
              (seconds since the active quest or its objectives changed) QstHold (tracker key held) QstRows, rows
-             i = 0..4 (open objectives first): Qst<i>On Qst<i>Done; texts QstName QstNameUp Qst<i>Text. Checkbox
+             i = 0..4 (open objectives first): Qst<i>On Qst<i>Done (0 open, 1 done, 2 done just now -
+             until the flash ends) Qst<i>Len (letters, for a line through a done one), QstCount (open objectives); texts QstName QstNameUp Qst<i>Text. Checkbox
              pictures lib:notify/box_#.dds (Frames=2, Frame=Qst<i>Done). Banner: NtfBOn NtfBKind (1 completed,
              2 failed) NtfBAge; texts NtfBTitle NtfBName NtfBNameUp.
 Changes      HPRecent APRecent AmmoRecent RadRecent (seconds since the value last changed, in steps of 0.1; 999 after a minute)
@@ -686,6 +689,8 @@ What FORESKIN does with a message (Config\FORESKIN\Notify.ini, read at every loa
   [Hide] category=1 drops that kind of message.
 - items: "5 Stimpak(s) added" becomes the card "Stimpak x5", sub "Added"; the same item again within MergeSeconds
   adds up on the same card. The same message again within DedupSeconds only keeps its card longer.
+- [Prefix]: the card as one line (Ntf<i>Line) per category - <T> the text, <TU> in capitals, <S> / <SU> the
+  second line ("<SU> - <T>" makes INFAMY GAINED! - Megaton). A challenge comes as Questin' Mark (6/10).
 - a save: one card that spins (Ntf<i>Spin) and turns into "Game saved" (Ntf<i>Done) after SavedDelay seconds - the
   game says nothing when a save is done.
 - Takeover=Auto (default) steps back when Smooth Notifications is installed (it restyles the same messages);

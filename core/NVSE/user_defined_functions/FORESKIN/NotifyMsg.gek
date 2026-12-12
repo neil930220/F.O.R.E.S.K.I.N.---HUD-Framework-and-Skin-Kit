@@ -28,6 +28,8 @@ Int iHSFLm
 Int iHSFLw
 Int iHSFCount
 Int iHSFSlot
+Ref rHSFLine
+String_Var sHSFLn
 
 ; (1.5.0) ShowOff:OnShowCornerMessage handler (NotifyStart.gek hooks it while FORESKIN has the messages): the message
 ; becomes a card - its category from Notify.ini [Rules] (*NtfRule<i>), pickups / removals of the same item merged into
@@ -131,6 +133,48 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 		Return
 	EndIf
 
+	; ---- a place: "Goodsprings Cemetery." -> no full stop; a challenge: "Questin' Mark   6\10" -> "Questin' Mark (6/10)"
+	If iHSFCat == 5
+		Let iHSFLm := Sv_Length sHSFL1
+		If iHSFLm > 1
+			Let sHSFT := sHSFL1[(iHSFLm - 1):(iHSFLm - 1)]
+			If Eval sHSFT == "."
+				Let sHSFL1 := sHSFL1[0:(iHSFLm - 2)]
+			EndIf
+		EndIf
+	ElseIf iHSFCat == 7
+		Let iHSFI := Sv_Find "\" sHSFL1
+		If iHSFI > 0
+			Let iHSFLm := Sv_Length sHSFL1
+			; the number starts after the last space before the backslash
+			Let iHSFN := iHSFI - 1
+			Let iHSFHit := 0 - 1
+			While iHSFN >= 0
+				Let sHSFT := sHSFL1[iHSFN:iHSFN]
+				If Eval sHSFT == " "
+					Let iHSFHit := iHSFN
+					Break
+				EndIf
+				Let iHSFN -= 1
+			Loop
+			If iHSFHit > 0
+				Let sHSFWd := sHSFL1[(iHSFHit + 1):(iHSFI - 1)] + "/" + sHSFL1[(iHSFI + 1):(iHSFLm - 1)]
+				Let iHSFN := iHSFHit
+				; the name without the spaces before the number
+				While iHSFN > 0
+					Let sHSFT := sHSFL1[(iHSFN - 1):(iHSFN - 1)]
+					If Eval sHSFT != " "
+						Break
+					EndIf
+					Let iHSFN -= 1
+				Loop
+				If iHSFN > 0
+					Let sHSFL1 := sHSFL1[0:(iHSFN - 1)] + " (" + sHSFWd + ")"
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+
 	; ---- picture, second line, seconds
 	Let sHSFPic := PlayerRef.AuxVarGetStr ("*NtfIcon" + $iHSFCat)
 	If Eval sHSFPic == "game"
@@ -176,10 +220,14 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 			SetUIFloat (sHSFP + "Hue") fHSFV
 			SetUIString (sHSFP + "Title") (sHSFT)
 			SetUIString (sHSFP + "Icon") (sHSFPic)
+			Let rHSFLine := CompileScript "FORESKIN\NotifyLine.gek"
+			Let sHSFLn := Call rHSFLine 1 sHSFT " "
+			SetUIString (sHSFP + "Line") (sHSFLn)
+			SetUIFloat (sHSFP + "Glyph") 1
 		Else
 			Call rHSFFn sHSFT "" sHSFPic 1 1 "save" fHSFSec 1
 		EndIf
-		Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFHow
+		Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
 		Return
 	EndIf
 
@@ -257,10 +305,14 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 						Let sHSFT := sHSFL1 + " x" + $iHSFCount
 						Let sHSFT := Call rHSFSafe sHSFT
 						SetUIString (sHSFP + "Title") (sHSFT)
+						Let sHSFWd := GetUIString (sHSFP + "Sub")
+						Let rHSFLine := CompileScript "FORESKIN\NotifyLine.gek"
+						Let sHSFLn := Call rHSFLine iHSFCat sHSFT sHSFWd
+						SetUIString (sHSFP + "Line") (sHSFLn)
 					EndIf
 					SetUIFloat (sHSFP + "Left") fHSFDur
 					SetUIFloat (sHSFP + "Ratio") 1
-					Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFHow
+					Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
 					Return
 				EndIf
 			EndIf
@@ -272,6 +324,6 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 		Let sHSFL1 += " x" + $iHSFCount
 	EndIf
 	Call rHSFFn sHSFL1 sHSFSub sHSFPic iHSFCat iHSFCount sHSFKey fHSFSec 0
-	Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFHow
+	Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
 
 End

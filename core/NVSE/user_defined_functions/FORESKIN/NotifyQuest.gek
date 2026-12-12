@@ -22,6 +22,8 @@ Int iHSFRow
 Int iHSFCards
 Int iHSFFlash
 Int iHSFInit
+Int iHSFLen
+Int iHSFSame
 Float fHSFV
 Float fHSFSec
 
@@ -131,6 +133,9 @@ Begin Function {}
 					Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtObjectiveDoneText"
 					Let sHSFId := "qdone" + $iHSFId
 					Call rHSFFn sHSFV sHSFT sHSFIc 8 1 sHSFId fHSFSec 0
+					; done: the check picture (Glyph 10)
+					SetUIFloat "HUDMainMenu/_HSF+Ntf0Done" 1
+					SetUIFloat "HUDMainMenu/_HSF+Ntf0Glyph" 10
 					Let iHSFN += 1
 				EndIf
 				Let iHSFI -= 1
@@ -160,6 +165,14 @@ Begin Function {}
 	SetUIString "HUDMainMenu/_HSF+QstName" (sHSFV)
 	Let sHSFT := Sv_ToUpper sHSFV
 	SetUIString "HUDMainMenu/_HSF+QstNameUp" (sHSFT)
+	SetUIFloat "HUDMainMenu/_HSF+QstCount" iHSFNo
+	; the same quest as at the last look: an objective done since then is "done just now" (Done 2) until the flash ends
+	Let iHSFSame := 0
+	If iHSFInit == 1
+		If Eval sHSFKey == sHSFOldK
+			Let iHSFSame := 1
+		EndIf
+	EndIf
 	Let iHSFRow := 0
 	Let iHSFI := 0
 	While iHSFI < iHSFNo && iHSFRow < 5
@@ -167,6 +180,8 @@ Begin Function {}
 		Let sHSFV := GetObjectiveText rHSFQ iHSFId
 		Let sHSFV := Call rHSFSafe sHSFV
 		SetUIString ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Text") (sHSFV)
+		Let iHSFLen := Sv_Length sHSFV
+		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Len") iHSFLen
 		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "On") 1
 		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Done") 0
 		Let iHSFRow += 1
@@ -178,8 +193,18 @@ Begin Function {}
 		Let sHSFV := GetObjectiveText rHSFQ iHSFId
 		Let sHSFV := Call rHSFSafe sHSFV
 		SetUIString ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Text") (sHSFV)
+		Let iHSFLen := Sv_Length sHSFV
+		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Len") iHSFLen
 		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "On") 1
-		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Done") 1
+		Let iHSFLen := 1
+		If iHSFSame == 1
+			Let sHSFId := "," + $iHSFId + ","
+			If Eval (Sv_Find (sHSFId) sHSFOldD) < 0
+				Let iHSFLen := 2
+				PlayerRef.AuxVarSetFlt "*NtfQJust" 1
+			EndIf
+		EndIf
+		SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFRow + "Done") iHSFLen
 		Let iHSFRow += 1
 		Let iHSFI -= 1
 	Loop

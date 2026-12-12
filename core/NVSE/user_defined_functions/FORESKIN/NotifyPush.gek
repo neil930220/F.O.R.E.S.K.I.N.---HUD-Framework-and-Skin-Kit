@@ -12,6 +12,8 @@ String_Var sHSFV
 Int iHSFI
 Int iHSFN
 Float fHSFV
+String_Var sHSFT
+Ref rHSFLine
 
 ; (1.5.0) NotifyPush ( title, sub, picture, category, count, merge key, seconds, spin ) - a new card in slot 0, the
 ; others one slot down (the oldest of 4 drops off). Texts go through StrSafe (a % in a HUD string crashes the game).
@@ -41,6 +43,7 @@ Begin Function { sHSFTitle, sHSFSub, sHSFIcon, iHSFCat, iHSFCount, sHSFKey, fHSF
 		Let sHSFV := " "
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+Ntf0Title" (sHSFV)
+	Let sHSFT := sHSFV
 	Let sHSFV := Call rHSFSafe sHSFSub
 	If Eval (Sv_Length sHSFV) < 1
 		Let sHSFV := " "
@@ -49,6 +52,11 @@ Begin Function { sHSFTitle, sHSFSub, sHSFIcon, iHSFCat, iHSFCount, sHSFKey, fHSF
 		SetUIFloat "HUDMainMenu/_HSF+Ntf0HasSub" 1
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+Ntf0Sub" (sHSFV)
+	; one line for skins that draw the card as one (Notify.ini [Prefix]) and its picture number (the category)
+	Let rHSFLine := CompileScript "FORESKIN\NotifyLine.gek"
+	Let sHSFT := Call rHSFLine iHSFCat sHSFT sHSFV
+	SetUIString "HUDMainMenu/_HSF+Ntf0Line" (sHSFT)
+	SetUIFloat "HUDMainMenu/_HSF+Ntf0Glyph" iHSFCat
 	SetUIString "HUDMainMenu/_HSF+Ntf0Key" (sHSFKey)
 	Let sHSFV := sHSFIcon
 	If Eval (Sv_Find ".dds" sHSFV) < 0
@@ -64,6 +72,6 @@ Begin Function { sHSFTitle, sHSFSub, sHSFIcon, iHSFCat, iHSFCount, sHSFKey, fHSF
 		Let iHSFI += 1
 	Loop
 	SetUIFloat "HUDMainMenu/_HSF+NtfCount" iHSFN
-	Sv_Destruct sHSFV
+	Sv_Destruct sHSFV, sHSFT
 
 End

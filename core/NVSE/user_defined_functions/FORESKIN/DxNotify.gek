@@ -75,9 +75,14 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/_HSF+Qst0On" 1
 				SetUIFloat "HUDMainMenu/_HSF+Qst1On" 1
 				SetUIFloat "HUDMainMenu/_HSF+Qst2On" 1
-				SetUIFloat "HUDMainMenu/_HSF+Qst0Done" 0
+				SetUIFloat "HUDMainMenu/_HSF+Qst0Done" 1
 				SetUIFloat "HUDMainMenu/_HSF+Qst1Done" 0
-				SetUIFloat "HUDMainMenu/_HSF+Qst2Done" 1
+				SetUIFloat "HUDMainMenu/_HSF+Qst2Done" 2
+				SetUIFloat "HUDMainMenu/_HSF+Qst0Len" 17
+				SetUIFloat "HUDMainMenu/_HSF+Qst1Len" 25
+				SetUIFloat "HUDMainMenu/_HSF+Qst2Len" 26
+				SetUIFloat "HUDMainMenu/_HSF+QstCount" 1
+				PlayerRef.AuxVarSetFlt "*NtfQJust" 1
 				SetUIFloat "HUDMainMenu/_HSF+Qst3On" 0
 				SetUIFloat "HUDMainMenu/_HSF+Qst4On" 0
 				SetUIFloat "HUDMainMenu/_HSF+QstRows" 3
@@ -96,7 +101,7 @@ Begin Function {}
 			Call rHSFFn "You cannot save right now." "" sHSFV 2 1 "sample2" 7 0
 			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfIcon5"
 			Call rHSFFn "Goodsprings" "Discovered" sHSFV 5 1 "sample5" 8 0
-			Call rHSFFn "Stimpak" "Added" "Interface\Icons\Message Icons\glow_message_vaultboy_neutral.dds" 3 3 "sample3" 9 0
+			Call rHSFFn "Stimpak x3" "Added" "Interface\Icons\PipboyImages_small\Items_small\glow_items_stimpack.dds" 3 3 "sample3" 9 0
 			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfIcon1"
 			Call rHSFFn "Saving..." "" sHSFV 1 1 "save" 10 1
 		EndIf
@@ -181,6 +186,10 @@ Begin Function {}
 						SetUIFloat (sHSFP + "Done") 1
 						Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtSaved"
 						SetUIString (sHSFP + "Title") (sHSFV)
+						Let rHSFFn := CompileScript "FORESKIN\NotifyLine.gek"
+						Let sHSFV := Call rHSFFn 1 sHSFV " "
+						SetUIString (sHSFP + "Line") (sHSFV)
+						SetUIFloat (sHSFP + "Glyph") 10
 						Let sHSFV := PlayerRef.AuxVarGetStr "*NtfIcon9"
 						SetUIString (sHSFP + "Icon") (sHSFV)
 						Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfHue9"
@@ -252,6 +261,20 @@ Begin Function {}
 			Let fHSFA := 999
 		EndIf
 		SetUIFloat "HUDMainMenu/_HSF+QstAge" fHSFA
+	EndIf
+	; an objective done just now (Qst<i>Done 2, lime) is a plain done one (1) once the flash is over
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfTrkSec"
+	If fHSFA >= fHSFV
+		If Eval (PlayerRef.AuxVarGetFlt "*NtfQJust") == 1
+			PlayerRef.AuxVarSetFlt "*NtfQJust" 0
+			Let iHSFI := 0
+			While iHSFI < 5
+				If Eval (GetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFI + "Done")) == 2
+					SetUIFloat ("HUDMainMenu/_HSF+Qst" + $iHSFI + "Done") 1
+				EndIf
+				Let iHSFI += 1
+			Loop
+		EndIf
 	EndIf
 	Let iHSFHold := 0
 	Let iHSFN := PlayerRef.AuxVarGetFlt "*NtfTrkKey"

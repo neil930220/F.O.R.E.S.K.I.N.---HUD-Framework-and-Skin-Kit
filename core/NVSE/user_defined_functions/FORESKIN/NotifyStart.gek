@@ -174,6 +174,27 @@ Begin Function {}
 		Let iHSFI += 1
 	Loop
 
+	; ---- [Prefix]: each category's card as one line (NotifyLine.gek), <category> and <category>.nosub
+	Let aHSFE := Ar_List "<T> - <S>", "<TU>", "<T>", "<TU> ADDED", "<TU> REMOVED", "DISCOVERED: <T>", "<SU> - <T>", "PROGRESS: <T>", "<SU>: <T>"
+	Let iHSFI := 0
+	While iHSFI < 9
+		Let sHSFK := aHSFCat[iHSFI]
+		Let sHSFV := GetINIString ("Prefix:" + sHSFK) "FORESKIN/Notify"
+		If Eval (Sv_Length sHSFV) < 1
+			Let sHSFV := aHSFE[iHSFI]
+		EndIf
+		PlayerRef.AuxVarSetStr ("*NtfFmt" + $iHSFI) (sHSFV)
+		Let sHSFV := GetINIString ("Prefix:" + sHSFK + ".nosub") "FORESKIN/Notify"
+		If Eval (Sv_Length sHSFV) < 1
+			Let sHSFV := "<T>"
+			If iHSFI == 6
+				Let sHSFV := "KARMA: <T>"
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetStr ("*NtfFmtNS" + $iHSFI) (sHSFV)
+		Let iHSFI += 1
+	Loop
+
 	Let rHSFTrim := CompileScript "FORESKIN\NotifyTrim.gek"
 	; ---- [Rules]: Rule1 .. Rule<n> as "category index|where|words" in *NtfRule<i>, *NtfRuleN of them
 	Let iHSFN := 0

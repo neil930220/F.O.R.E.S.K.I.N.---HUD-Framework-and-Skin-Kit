@@ -1,0 +1,72 @@
+Int iHSFCat
+String_Var sHSFTitle
+String_Var sHSFSub
+String_Var sHSFFmt
+String_Var sHSFOut
+String_Var sHSFTok
+String_Var sHSFRep
+Array_Var aHSFTok
+Int iHSFK
+Int iHSFP
+Int iHSFN
+Int iHSFL
+Int iHSFT
+
+; (1.5.0) NotifyLine ( category, title, sub ) -> the card as one line (channel Ntf<i>Line), from Notify.ini [Prefix]:
+; <T> the title, <TU> the title in capitals, <S> / <SU> the second line. A category whose line uses <S> / <SU> takes
+; its <category>.nosub form when the message has no second line. Texts went through StrSafe already.
+Begin Function { iHSFCat, sHSFTitle, sHSFSub }
+
+	Let iHSFL := Sv_Length sHSFSub
+	If Eval sHSFSub == " "
+		Let iHSFL := 0
+	EndIf
+	Let sHSFFmt := PlayerRef.AuxVarGetStr ("*NtfFmt" + $iHSFCat)
+	If iHSFL < 1
+		If Eval (Sv_Find "<S" sHSFFmt) >= 0
+			Let sHSFFmt := PlayerRef.AuxVarGetStr ("*NtfFmtNS" + $iHSFCat)
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFFmt) < 1
+		Let sHSFFmt := "<T>"
+	EndIf
+	Let sHSFOut := sHSFFmt
+	Let aHSFTok := Ar_List "<TU>", "<SU>", "<T>", "<S>"
+	Let iHSFK := 0
+	While iHSFK < 4
+		Let sHSFTok := aHSFTok[iHSFK]
+		If iHSFK == 0
+			Let sHSFRep := Sv_ToUpper sHSFTitle
+		ElseIf iHSFK == 1
+			Let sHSFRep := Sv_ToUpper sHSFSub
+		ElseIf iHSFK == 2
+			Let sHSFRep := sHSFTitle
+		Else
+			Let sHSFRep := sHSFSub
+		EndIf
+		Let iHSFT := Sv_Length sHSFTok
+		Let iHSFN := 0
+		Let iHSFP := Sv_Find (sHSFTok) sHSFOut
+		While iHSFP >= 0 && iHSFN < 4
+			Let iHSFL := Sv_Length sHSFOut
+			If iHSFP == 0
+				Let sHSFFmt := sHSFRep
+			Else
+				Let sHSFFmt := sHSFOut[0:(iHSFP - 1)] + sHSFRep
+			EndIf
+			If (iHSFP + iHSFT) < iHSFL
+				Let sHSFFmt += sHSFOut[(iHSFP + iHSFT):(iHSFL - 1)]
+			EndIf
+			Let sHSFOut := sHSFFmt
+			Let iHSFN += 1
+			Let iHSFP := Sv_Find (sHSFTok) sHSFOut
+		Loop
+		Let iHSFK += 1
+	Loop
+	If Eval (Sv_Length sHSFOut) < 1
+		Let sHSFOut := " "
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFFmt, sHSFTok, sHSFRep
+
+End
