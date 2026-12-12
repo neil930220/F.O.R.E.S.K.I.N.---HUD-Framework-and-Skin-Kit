@@ -20,6 +20,11 @@ Float fHSFR
 Float fHSFG
 Float fHSFB
 
+Int iHSFDn
+Int iHSFDd
+Ref rHSFIb
+Ref rHSFIx
+
 Begin Function { iHSFSide }
 
 	; M2: show the grid's page (_pg) of the side's list (Pack.gek): slots C<k> placed, sized, coloured by the S.A.C.K.
@@ -78,6 +83,23 @@ Begin Function { iHSFSide }
 				EndIf
 				Let sHSFT := PlayerRef.AuxVarGetStr (sHSFA + "Pic") iHSFJ
 				SetUIString (sHSFS + "I/filename") (sHSFT)
+				; M3: an item already in the deal tray (Tray.gek) is dimmed
+				Let fHSFV := 255
+				Let iHSFDn := PlayerRef.AuxVarGetFlt "*BkDn" 0
+				If iHSFDn > 0
+					If Eval (PlayerRef.AuxVarGetFlt "*BkDs" 0) == iHSFSide
+						Let rHSFIb := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
+						Let iHSFDd := 0
+						While iHSFDd < iHSFDn
+							Let rHSFIx := PlayerRef.AuxVarGetRef "*BkDB" iHSFDd
+							If rHSFIx == rHSFIb
+								Let fHSFV := 70
+							EndIf
+							Let iHSFDd += 1
+						Loop
+					EndIf
+				EndIf
+				SetUIFloat (sHSFS + "I/alpha") fHSFV
 				; cell colour: S.A.C.K.'s categories (addon.ini SackCat*), 0 default .. 8 red
 				Let iHSFCt := PlayerRef.AuxVarGetFlt (sHSFA + "Ct") iHSFJ
 				Let fHSFR := 60

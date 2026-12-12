@@ -119,6 +119,11 @@ Begin Function { iHSFBkMenu }
 		SetUIFloat "BarterMenu/BANK/_disc" 0
 		Let fHSFBkD := 0
 	EndIf
+	; ---- M3: an empty deal tray for this trade (its AuxVars outlive the menu)
+	Let rHSFFn := CompileScript "BANK\Tray.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 3 0 0
+	EndIf
 	; ---- both lists (M2: read only)
 	If fHSFBkMd != 3 && fHSFBkMd != 5
 		Let rHSFFn := CompileScript "BANK\Pack.gek"
@@ -134,6 +139,8 @@ Begin Function { iHSFBkMenu }
 	If Eval IsFormValid rHSFBkM
 		Let fHSFBkA := rHSFBkM.GetBarterGoldAlt
 		Let fHSFBkB := PlayerRef.GetItemCount Caps001
+		SetUIFloat "BarterMenu/BANK/_tc" fHSFBkA
+		SetUIFloat "BarterMenu/BANK/_pc" fHSFBkB
 		Let rHSFBkC := rHSFBkM.GetMerchantContainer
 		Let sHSFBkT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFBkM fHSFBkA fHSFBkB fHSFBkD
 		SetUIString "BarterMenu/BANK/Ttl/string" (sHSFBkT)

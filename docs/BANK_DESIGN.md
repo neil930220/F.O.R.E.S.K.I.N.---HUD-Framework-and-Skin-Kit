@@ -211,6 +211,13 @@ Page.gek, as before), Hv, 6 filter buttons + labels, the filter bar, the page la
 parsed by the engine with the menu. Grid.gek / Build.gek / Box.gek / Txt.gek stay only as the fallback when the
 include is missing.
 
+
+M3a (2026-12-12): Drag.gek (called by Tick every frame: press on an item of the active side, drag after 6 units with
+the ghost Gh, drop on the deal area adds the whole stack, right click on a deal row removes it) and Tray.gek (rows
+R0..R12, total, caps after, warning; AuxVars *BkD*; once per base). BUY / SELL switch empties the tray; items in the
+tray are dimmed in their grid (Page.gek). All tiles static in Frame.xml. Open question for M4: the total is the sum
+of unit price x count as shown - check it against the stock menu's total with fractional unit prices.
+
 ## Files
 ```
 bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"

@@ -163,15 +163,32 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/T/_hj" (0 - 1)
 		SetUIFloat "BarterMenu/BANK/S/_hj" (0 - 1)
 	EndIf
+	; ---- M3: drag into the deal tray, right click removes a row (Drag.gek; not in the frame-only bisect modes)
+	If fHSFH != 3 && fHSFH != 5
+		Let rHSFIn := CompileScript "BANK\Drag.gek"
+		If Eval IsFormValid rHSFIn
+			Call rHSFIn fHSFMx fHSFMy fHSFP fHSFQ fHSFZ
+		EndIf
+	EndIf
 	If fHSFP != fHSFQ
 		SetUIFloat "BarterMenu/BANK/_mp" fHSFP
 		If fHSFP == 1
-			If fHSFZ == 1
-				SetUIFloat "BarterMenu/BANK/_tab" 0
-				SetUIFloat "BarterMenu/BANK/TbOn/x" 680
-			ElseIf fHSFZ == 2
-				SetUIFloat "BarterMenu/BANK/_tab" 1
-				SetUIFloat "BarterMenu/BANK/TbOn/x" 822
+			Let fHSFZx := GetUIFloat "BarterMenu/BANK/_tab"
+			If fHSFZ == 1 || fHSFZ == 2
+				; BUY / SELL: a switch empties the deal tray (Tray.gek op 3, both grids redrawn)
+				If fHSFZ == 1
+					SetUIFloat "BarterMenu/BANK/_tab" 0
+					SetUIFloat "BarterMenu/BANK/TbOn/x" 680
+				Else
+					SetUIFloat "BarterMenu/BANK/_tab" 1
+					SetUIFloat "BarterMenu/BANK/TbOn/x" 822
+				EndIf
+				If fHSFZx != fHSFZ - 1
+					Let rHSFIn := CompileScript "BANK\Tray.gek"
+					If Eval IsFormValid rHSFIn
+						Call rHSFIn 3 1 0
+					EndIf
+				EndIf
 			ElseIf fHSFZ == 7
 				SetUIFloat "BarterMenu/BANK/_quit" 1
 			EndIf

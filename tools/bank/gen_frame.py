@@ -25,12 +25,15 @@ TXT = [  # name x y string zoom justify colour
     ("TrT", 32, 66, "SHOWCASE", 90, 1, 1), ("TrR", 596, 68, "REFRESH STORE", 75, 4, 3),
     ("TbBt", 749, 70, "BUY", 95, 2, 1), ("TbSt", 891, 70, "SELL", 95, 2, 1),
     ("DealT", 820, 126, "DEAL!", 120, 2, 2), ("DlT", 820, 500, "drag items here - M3", 80, 2, 3),
-    ("Info", 690, 190, "hover an item", 62, 1, 1), ("DlSum", 820, 830, "0", 95, 2, 2),
+    ("Info", 690, 190, "hover an item", 62, 1, 1), ("DlSum", 820, 826, " ", 85, 2, 2),
+    ("DlCap", 820, 796, " ", 62, 2, 3), ("DlWarn", 820, 772, " ", 62, 2, 2),
     ("StT", 1040, 66, "STASH", 90, 1, 1), ("StQt", 1410, 68, "SEARCH", 75, 1, 3),
 ]
 COL = {1: (205, 208, 200), 2: (230, 210, 140), 3: (120, 122, 120)}
 TRAITS = ["_st 1", "_on 0", "_dll 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_mp 0", "_hz 0", "_quit 0", "_tk 0",
-          "_fc 0", "_md 3", "_ow 0", "_kq 1", "_ox 0", "_oy 0"]
+          "_fc 0", "_md 3", "_ow 0", "_kq 1", "_ox 0", "_oy 0",
+          # M3: drag state (0 idle, 1 pressed, 2 dragging), item, press point, right button, caps
+          "_dg 0", "_dj -1", "_dx 0", "_dy 0", "_rq 0", "_pc 0", "_tc 0"]
 
 out = ['<!-- B.A.N.K. frame, static include of BarterMenu (tools/bank/gen_frame.py writes this file). Hidden until',
        '     BANK\\Make.gek shows it. -->',
@@ -94,6 +97,22 @@ for L, gx, fx in (("T", 20, 610), ("S", 1030, 980)):
         out.append('\t' + txt(f'{L}F{i}t', fx + 25, 114 + i * 60, lab, 48, 2, 1))
     out.append('\t' + box(f'{L}FOn', fx, 96, 4, 56, 15127180, 255, 5))
     out.append('\t' + txt(f'{L}Pg', gx + 280, 830, "1 / 1", 70, 2, 3))
+# ---- M3: the deal tray rows (13, Tray.gek fills them) and the drag ghost (Drag.gek moves it)
+for i in range(13):
+    out.append(f'\t<rect name="R{i}"><locus>1</locus><x>686</x><y>{240 + i * 40}</y><visible>0</visible><depth>6</depth>'
+               + box('B', 0, 0, 268, 36, 2631978, 255, 1)
+               + '<text name="Nm"><string>.</string><font>1</font><justify>1</justify><systemcolor>0</systemcolor>'
+                 '<wrapwidth>190</wrapwidth><red>205</red><green>208</green><blue>200</blue><alpha>255</alpha><x>8</x>'
+                 '<y>6</y><zoom>58</zoom><depth>3</depth></text>'
+               + '<text name="Pr"><string>.</string><font>1</font><justify>4</justify><systemcolor>0</systemcolor>'
+                 '<red>235</red><green>215</green><blue>145</blue><alpha>255</alpha><x>262</x><y>6</y><zoom>62</zoom>'
+                 '<depth>3</depth></text></rect>')
+out.append('\t<rect name="Gh"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><visible>0</visible><depth>60</depth>'
+           '<image name="B"><filename>FORESKIN\\white.dds</filename><systemcolor>0</systemcolor><red>230</red><green>210</green>'
+           '<blue>140</blue><alpha>60</alpha><x>0</x><y>0</y><width>' + PAR % '_w' + '</width><height>' + PAR % '_h'
+           + '</height><zoom>-1</zoom><depth>1</depth></image>'
+           '<image name="I"><filename>FORESKIN\\white.dds</filename><alpha>210</alpha><x>4</x><y>4</y><width>' + PAR % '_w'
+           + '<add>-8</add></width><height>' + PAR % '_h' + '<add>-8</add></height><zoom>-1</zoom><depth>2</depth></image></rect>')
 out.append('</rect>')
 root = os.path.join(os.path.dirname(__file__), '..', '..', 'bank')
 with open(os.path.join(root, 'menus', 'prefabs', 'BANK', 'Frame.xml'), 'w', newline='\r\n') as f:
