@@ -10,7 +10,7 @@ String_Var sHSFBkX
 
 Begin Function { sHSFBkP, sHSFBkN, fHSFBkX, fHSFBkY, sHSFBkS, fHSFBkZ, fHSFBkJ, fHSFBkC }
 
-	; One text named sHSFBkN under sHSFBkP at x / y, zoom, justify (1 left, 2 right, 4 centre), colour 1 = light
+	; One text named sHSFBkN under sHSFBkP at x / y, zoom, justify (1 left, 2 centre, 4 right - in game 2026-12-12), colour 1 = light
 	; grey, 2 = EFT yellow, 3 = dim grey. Depth 30: over every box.
 	Let sHSFBkX := Sv_Construct "<text name=%q%z%q><string>%z</string><font>1</font><justify>%g</justify><systemcolor>0</systemcolor>" sHSFBkN sHSFBkS fHSFBkJ
 	If fHSFBkC == 2
