@@ -25,9 +25,9 @@ def eft():
         w('NtfSep%d'%i, Widget='Rect', Parent=c, Anchor='BottomLeft', Pivot='BottomLeft', X='0', Y='0', Depth='21',
           Size='540x1', Fill='232,232,224,45', Enabled='1', Immersive='0')
         w('NtfGlyph%d'%i, Widget='Icon', Parent=c, Anchor='Left', Pivot='Left', X='16', Y='0', Depth='22', Size='28x28',
-          Texture='notify\\glyph_#.dds', Frames='12', Frame='Ntf%dGlyph'%i, Color='@Danger if Ntf%dGlyph == 11 else @NtfLime'%i,
+          Texture='notify\\glyph_#.dds', Frames='12', Frame='Ntf%dGlyph'%i, Color='@NtfLime > @NtfWarn > @NtfBad by (Ntf%dHue > 0.9) * 0.5 + (Ntf%dGlyph == 11) * 0.5'%(i,i),
           ShowWhen='!Ntf%dSpin & Ntf%dCat != 3'%(i,i), Enabled='1', Immersive='1')
-        w('NtfItem%d'%i, Widget='Icon', Parent=c, Anchor='Left', Pivot='Left', X='14', Y='0', Depth='22', Size='32x32',
+        w('NtfItem%d'%i, Widget='Icon', Parent=c, Anchor='Left', Pivot='Left', X='12', Y='0', Depth='22', Size='36x36',
           Source='Ntf%dIcon'%i, Color='@NtfLime', ShowWhen='Ntf%dCat == 3'%i, Enabled='1', Immersive='1')
         w('NtfSpin%d'%i, Widget='Icon', Parent=c, Anchor='Left', Pivot='Left', X='16', Y='0', Depth='22', Size='28x28',
           Texture='lib:notify/spin_#.dds', Frames='12', Frame='NtfSpin', Color='@NtfLime', ShowWhen='Ntf%dSpin'%i,
@@ -46,7 +46,7 @@ def eft():
           Texture='notify\\corner_%s.dds' % c.lower(), Color='208,214,220,210', Enabled='1', Immersive='0')
     w('NtfQBullet', Widget='Icon', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='16', Y='17', Depth='22', Size='48x18',
       Texture='notify\\bullet.dds', Color='@NtfGrey', Enabled='1', Immersive='0')
-    w('NtfQTasks', Widget='Text', Parent=q, Anchor='TopRight', X='-16', Y='9', Depth='23', Text='TASKS [{QstCount}]',
+    w('NtfQTasks', Widget='Text', Parent=q, Anchor='TopRight', X='-24', Y='9', Depth='23', Text='TASKS [{QstCount}]',
       Font='28', Size='27', Align='Right', Color='@NtfWhite', Shadow='1', Enabled='1', Immersive='0')
     w('NtfQBar', Widget='Rect', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='0', Y='52', Depth='21', Size='460x40',
       Fill='70,74,72,170', Enabled='1', Immersive='0')
@@ -62,31 +62,33 @@ def eft():
           Size='18x18', Texture='notify\\box_#.dds', Frames='3', Frame='Qst%dDone'%i,
           Color='@NtfWhite > @NtfGrey > @NtfLime by Qst%dDone * 0.5'%i, ShowWhen='Qst%dOn'%i, Enabled='1', Immersive='1')
         w('NtfQRow%d'%i, Widget='Text', Parent=q, Anchor='TopLeft', X='46', Y=str(y+6), Depth='23', Text='{Qst%dText}'%i,
-          Font='27', Size='18', Align='Left', Color='@NtfWhite > @NtfGrey > @NtfLime by Qst%dDone * 0.5'%i, Shadow='1',
+          Font='27', Size='18', Align='Left', Color='@NtfWhite > @NtfGrey > @NtfLimeDim by Qst%dDone * 0.5'%i, Shadow='1',
           ShowWhen='Qst%dOn'%i, Enabled='1', Immersive='1')
-        w('NtfQStrike%d'%i, Widget='Bar', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='46', Y=str(y+17), Depth='24',
+        w('NtfQStrike%d'%i, Widget='Bar', Parent=q, Anchor='TopLeft', Pivot='TopLeft', X='46', Y=str(y+13), Depth='24',
           Size='400x2', Value='Qst%dLen * 0.024'%i, Fill='@NtfGrey', EmptyColor='0,0,0,0',
           ShowWhen='Qst%dOn & Qst%dDone == 1'%(i,i), Enabled='1', Immersive='1')
     o.append('; the task banner: a quest completed (NtfBKind 1) or failed (2), Notify.ini Banner / BannerSeconds')
     b = 'NtfBanner'
-    w(b, Widget='Rect', Anchor='Top', Pivot='Top', X='0', Y='160', Depth='24', Size='660x96',
+    w(b, Widget='Rect', Anchor='Top', Pivot='Top', X='0', Y='160', Depth='24', Size='760x96',
       Fill='8,10,10,205', ShowWhen='NtfBOn & Opt.NtfBanner', FadeIn='0.25', FadeOut='0.7', Enabled='1', Immersive='1')
-    w('NtfBTop', Widget='Rect', Parent=b, Anchor='TopLeft', Pivot='TopLeft', X='0', Y='0', Depth='25', Size='660x2',
+    w('NtfBTop', Widget='Rect', Parent=b, Anchor='TopLeft', Pivot='TopLeft', X='0', Y='0', Depth='25', Size='760x2',
       Fill='232,232,224,110', Enabled='1', Immersive='0')
-    w('NtfBBottom', Widget='Rect', Parent=b, Anchor='BottomLeft', Pivot='BottomLeft', X='0', Y='0', Depth='25', Size='660x2',
+    w('NtfBBottom', Widget='Rect', Parent=b, Anchor='BottomLeft', Pivot='BottomLeft', X='0', Y='0', Depth='25', Size='760x2',
       Fill='232,232,224,110', Enabled='1', Immersive='0')
     w('NtfBBox', Widget='Icon', Parent=b, Anchor='Left', Pivot='Left', X='14', Y='0', Depth='26', Size='72x72',
       Texture='notify\\bracket.dds', Color='@Danger if NtfBKind == 2 else @NtfLime', Enabled='1', Immersive='0')
+    # (a Frame= formula cannot hold an if: two pictures, each with its own ShowWhen)
     w('NtfBMark', Widget='Icon', Parent=b, Anchor='Left', Pivot='Left', X='28', Y='0', Depth='26', Size='44x44',
-      Texture='notify\\glyph_#.dds', Frames='12', Frame='11 if NtfBKind == 2 else 10',
-      Color='@Danger if NtfBKind == 2 else @NtfLime', Enabled='1', Immersive='0')
-    w('NtfBTitle', Widget='Text', Parent=b, Anchor='Top', X='24', Y='10', Depth='26', Text='{NtfBTitle}',
+      Texture='notify\\glyph_10.dds', Color='@NtfLime', ShowWhen='NtfBKind != 2', Enabled='1', Immersive='1')
+    w('NtfBMarkFail', Widget='Icon', Parent=b, Anchor='Left', Pivot='Left', X='28', Y='0', Depth='26', Size='44x44',
+      Texture='notify\\glyph_11.dds', Color='@Danger', ShowWhen='NtfBKind == 2', Enabled='1', Immersive='1')
+    w('NtfBTitle', Widget='Text', Parent=b, Anchor='Top', X='24', Y='17', Depth='26', Text='{NtfBTitle}',
       Font='28', Size='36', Align='Center', Color='@NtfWhite', Shadow='2', Enabled='1', Immersive='0')
-    w('NtfBName', Widget='Text', Parent=b, Anchor='Top', X='24', Y='58', Depth='26', Text='{NtfBNameUp}',
+    w('NtfBName', Widget='Text', Parent=b, Anchor='Top', X='24', Y='64', Depth='26', Text='{NtfBNameUp}',
       Font='27', Size='20', Align='Center', Color='@NtfGrey', Shadow='1', Enabled='1', Immersive='0')
-    w('NtfBOk', Widget='Text', Parent=b, Anchor='TopRight', X='-14', Y='8', Depth='26', Text='[ SUCCESS ]',
+    w('NtfBOk', Widget='Text', Parent=b, Anchor='TopRight', X='-16', Y='10', Depth='26', Text='[ SUCCESS ]',
       Font='27', Size='14', Align='Right', Color='@NtfGrey', ShowWhen='NtfBKind != 2', Enabled='1', Immersive='1')
-    w('NtfBFail', Widget='Text', Parent=b, Anchor='TopRight', X='-14', Y='8', Depth='26', Text='[ FAILED ]',
+    w('NtfBFail', Widget='Text', Parent=b, Anchor='TopRight', X='-16', Y='10', Depth='26', Text='[ FAILED ]',
       Font='27', Size='14', Align='Right', Color='@Danger', ShowWhen='NtfBKind == 2', Enabled='1', Immersive='1')
     sys.stdout.write('\n'.join(o))
 def vanilla():

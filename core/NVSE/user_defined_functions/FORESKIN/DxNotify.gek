@@ -262,8 +262,12 @@ Begin Function {}
 		EndIf
 		SetUIFloat "HUDMainMenu/_HSF+QstAge" fHSFA
 	EndIf
-	; an objective done just now (Qst<i>Done 2, lime) is a plain done one (1) once the flash is over
+	; an objective done just now (Qst<i>Done 2, lime) is a plain done one (1) after 2 s (shorter flash: when it ends),
+	; so the tracker shows it settled for the rest of the flash
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfTrkSec"
+	If fHSFV > 2
+		Let fHSFV := 2
+	EndIf
 	If fHSFA >= fHSFV
 		If Eval (PlayerRef.AuxVarGetFlt "*NtfQJust") == 1
 			PlayerRef.AuxVarSetFlt "*NtfQJust" 0
