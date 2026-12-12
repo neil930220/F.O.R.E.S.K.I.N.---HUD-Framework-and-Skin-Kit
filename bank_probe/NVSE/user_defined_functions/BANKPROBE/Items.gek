@@ -1,0 +1,59 @@
+Ref rHSFBkC
+Int iHSFBkW
+Array_Var aHSFBkIt
+Ref rHSFBkI
+Ref rHSFBkB
+Int iHSFBkN
+Int iHSFBkK
+Int iHSFBkL
+Float fHSFBkV
+Float fHSFBkG
+Float fHSFBkCnt
+Float fHSFBkP
+Float fHSFBkQ
+Float fHSFBkBv
+String_Var sHSFBkNm
+
+Begin Function { rHSFBkC, iHSFBkW }
+
+	; The first 8 stacks with a name in rHSFBkC (iHSFBkW: 1 merchant container, 2 merchant, 3 player): count, base
+	; value, ShowOff GetCalculatedItemValue (condition + weapon mods), and the price from the GMST formula without
+	; perks or the dialogue discount - buy = max(value x buy, value), sell = min(value x sell, value).
+	Let aHSFBkIt := rHSFBkC.GetAllItemRefs 0 1 0 0
+	Let iHSFBkN := Ar_Size aHSFBkIt
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "items in %n (%g = 1 container 2 merchant 3 player): %g stacks" rHSFBkC iHSFBkW iHSFBkN
+	If iHSFBkN > 0
+		Let fHSFBkP := PlayerRef.AuxVarGetFlt "*BankBuy"
+		Let fHSFBkQ := PlayerRef.AuxVarGetFlt "*BankSell"
+		Let iHSFBkK := 0
+		Let iHSFBkL := 0
+		While iHSFBkK < iHSFBkN && iHSFBkL < 8
+			Let rHSFBkI := aHSFBkIt[iHSFBkK]
+			Let rHSFBkB := rHSFBkI.GetBaseObject
+			Let sHSFBkNm := GetName rHSFBkB
+			If Eval (Sv_Length sHSFBkNm) > 0
+				Let fHSFBkCnt := rHSFBkI.GetRefCount
+				Let fHSFBkBv := GetValue rHSFBkB
+				Let fHSFBkV := rHSFBkI.GetCalculatedItemValue
+				If iHSFBkW == 3
+					Let fHSFBkG := fHSFBkV * fHSFBkQ
+					If fHSFBkG > fHSFBkV
+						Let fHSFBkG := fHSFBkV
+					EndIf
+					WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "  %n x%g base %g calc %g -> sell %.1f" rHSFBkB fHSFBkCnt fHSFBkBv fHSFBkV fHSFBkG
+				Else
+					Let fHSFBkG := fHSFBkV * fHSFBkP
+					If fHSFBkG < fHSFBkV
+						Let fHSFBkG := fHSFBkV
+					EndIf
+					WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "  %n x%g base %g calc %g -> buy %.1f" rHSFBkB fHSFBkCnt fHSFBkBv fHSFBkV fHSFBkG
+				EndIf
+				Let iHSFBkL += 1
+			EndIf
+			Let iHSFBkK += 1
+		Loop
+	EndIf
+	Let aHSFBkIt := Ar_Null
+	Sv_Destruct sHSFBkNm
+
+End

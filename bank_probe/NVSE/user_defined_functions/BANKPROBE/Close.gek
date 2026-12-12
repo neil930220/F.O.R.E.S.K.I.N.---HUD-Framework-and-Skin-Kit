@@ -1,0 +1,11 @@
+Int iHSFBkMenu
+Float fHSFBkA
+
+Begin Function { iHSFBkMenu }
+
+	; BarterMenu closed: hide the HUD test box, log the player's caps (did a trade go through).
+	SetUIFloat "HUDMainMenu/BANKProbeHud/_on" 0
+	Let fHSFBkA := PlayerRef.GetItemCount Caps001
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "---- BarterMenu CLOSE (menu %g), player caps now %g ----" iHSFBkMenu fHSFBkA
+
+End

@@ -824,3 +824,10 @@ too-old MessageEx, OnOpen / OnClose containers.
 - Idea, not done: effect icon packs the same way (DxEffects would need an Effects folder option in core; today it reads
   textures\FORESKIN\Effects\<icon>.dds directly).
 - VaultBoy / Anatomy placeholder figures have no figure.ini: no longer offered.
+
+## chat/bank: B.A.N.K. (EFT trader screen) - BANKPROBE (2026-12-12, NOT RUN in game)
+Dev-only listener `bank_probe/` (deployed into FORESKIN (dev)): on BarterMenu 1053 open logs merchant
+(GetMenuTargetRef 1053 / 1009), barter GMSTs at that moment, Barter skill, JIP GetBarterPriceMult 0/1, caps
+(GetBarterGold, GetBarterGoldAlt), GetMerchantContainer, 8 stacks per side with ShowOff GetCalculatedItemValue, HUD
+visibility; injects a red "B.A.N.K. PROBE" box into BarterMenu (logs mouseover) and shows a blue HUD box while
+trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the report in the project thread.

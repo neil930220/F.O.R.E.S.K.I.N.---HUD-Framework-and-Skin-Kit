@@ -1,0 +1,12 @@
+; BANKPROBE (dev only, chat/bank): a listener for the B.A.N.K. feasibility check. When the trade menu (BarterMenu
+; 1053) opens it logs the merchant, price multipliers, caps and a few items to Data/Config/FORESKIN/BANKPROBE.log
+; and shows two red test boxes (one inside the trade menu, one on the HUD). Changes no prices, items or caps.
+; Remove: delete this file and NVSE/user_defined_functions/BANKPROBE from the dev mod.
+Ref rHSFBankBoot
+
+rHSFBankBoot = CompileScript "BANKPROBE\Boot.gek"
+If Eval IsFormValid rHSFBankBoot
+	CallAfterSeconds 4 rHSFBankBoot
+Else
+	PrintC "[BANKPROBE] could not compile Boot.gek - see nvse.log"
+EndIf

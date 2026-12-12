@@ -1,0 +1,109 @@
+Int iHSFBkMenu
+Ref rHSFBkM
+Ref rHSFBkC
+Ref rHSFBkD
+Ref rHSFBkFn
+Float fHSFBkA
+Float fHSFBkB
+Float fHSFBkE
+Float fHSFBkF
+String_Var sHSFBkX
+
+Begin Function { iHSFBkMenu }
+
+	; BarterMenu opened: log the merchant, the price settings at this moment (dialogue scripts change them for a
+	; moment around ShowBarterMenu), caps, a few items, and inject a red test box into the trade menu itself.
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "---- BarterMenu OPEN (menu %g) ----" iHSFBkMenu
+	Let rHSFBkM := GetMenuTargetRef 1053
+	If Eval IsFormValid rHSFBkM
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "GetMenuTargetRef 1053 = %n (%i)" rHSFBkM rHSFBkM
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "GetMenuTargetRef 1053 = nothing"
+	EndIf
+	Let rHSFBkD := PlayerRef.AuxVarGetRef "*BankDlg"
+	If Eval IsFormValid rHSFBkD
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "last dialogue speaker (1009) = %n (%i)" rHSFBkD rHSFBkD
+		If Eval IsFormValid rHSFBkM
+		Else
+			Let rHSFBkM := rHSFBkD
+		EndIf
+	EndIf
+	; ---- price settings and the Barter skill right now
+	Let fHSFBkA := GetNumericGameSetting "fBarterBuyBase"
+	Let fHSFBkB := GetNumericGameSetting "fBarterBuyMult"
+	Let fHSFBkE := GetNumericGameSetting "fBarterSellBase"
+	Let fHSFBkF := GetNumericGameSetting "fBarterSellMult"
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "GMST now: fBarterBuyBase %.3f fBarterBuyMult %.3f fBarterSellBase %.3f fBarterSellMult %.3f" fHSFBkA fHSFBkB fHSFBkE fHSFBkF
+	Let fHSFBkA := PlayerRef.GetActorValue Barter
+	Let fHSFBkB := PlayerRef.GetBaseActorValue Barter
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "player Barter now %g (base %g)" fHSFBkA fHSFBkB
+	Let fHSFBkB := GetNumericGameSetting "fBarterBuyMult"
+	Let fHSFBkE := GetNumericGameSetting "fBarterBuyBase"
+	Let fHSFBkE := fHSFBkE + fHSFBkB * fHSFBkA / 100
+	Let fHSFBkB := GetNumericGameSetting "fBarterSellMult"
+	Let fHSFBkF := GetNumericGameSetting "fBarterSellBase"
+	Let fHSFBkF := fHSFBkF + fHSFBkB * fHSFBkA / 100
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "formula from GMST + Barter: buy x%.3f sell x%.3f (compare with GetBarterPriceMult below)" fHSFBkE fHSFBkF
+	PlayerRef.AuxVarSetFlt "*BankBuy" fHSFBkE
+	PlayerRef.AuxVarSetFlt "*BankSell" fHSFBkF
+	Let rHSFBkFn := CompileScript "BANKPROBE\Mult.gek"
+	If Eval IsFormValid rHSFBkFn
+		Call rHSFBkFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "Mult.gek did NOT compile (GetBarterPriceMult syntax) - see nvse.log"
+	EndIf
+	; ---- merchant, its container, caps
+	Let fHSFBkA := PlayerRef.GetItemCount Caps001
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "player caps %g" fHSFBkA
+	If Eval IsFormValid rHSFBkM
+		Let fHSFBkA := rHSFBkM.GetItemCount Caps001
+		Let fHSFBkB := rHSFBkM.GetBarterGold
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "merchant %n: caps on self %g, GetBarterGold %g" rHSFBkM fHSFBkA fHSFBkB
+		Let rHSFBkFn := CompileScript "BANKPROBE\Gold.gek"
+		If Eval IsFormValid rHSFBkFn
+			Call rHSFBkFn rHSFBkM
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "Gold.gek did NOT compile (GetBarterGoldAlt syntax) - see nvse.log"
+		EndIf
+		Let rHSFBkC := rHSFBkM.GetMerchantContainer
+		Let rHSFBkFn := CompileScript "BANKPROBE\Items.gek"
+		If Eval IsFormValid rHSFBkC
+			Let fHSFBkA := rHSFBkC.GetItemCount Caps001
+			WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "GetMerchantContainer = %n (%i), caps in it %g" rHSFBkC rHSFBkC fHSFBkA
+			If Eval IsFormValid rHSFBkFn
+				Call rHSFBkFn rHSFBkC 1
+			EndIf
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "GetMerchantContainer = nothing (the merchant sells from its own inventory only)"
+		EndIf
+		If Eval IsFormValid rHSFBkFn
+			Call rHSFBkFn rHSFBkM 2
+			Call rHSFBkFn PlayerRef 3
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "Items.gek did NOT compile (GetCalculatedItemValue syntax) - see nvse.log"
+		EndIf
+	EndIf
+	; ---- the HUD while trading
+	Let fHSFBkA := GetUIFloat "HUDMainMenu/visible"
+	Let fHSFBkB := IsComponentLoaded "HUDMainMenu/HSF_Root"
+	Let fHSFBkE := GetUIFloat "HUDMainMenu/HSF_Root/visible"
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "HUDMainMenu visible trait %g, FORESKIN root loaded %g, its visible %g" fHSFBkA fHSFBkB fHSFBkE
+	SetUIFloat "HUDMainMenu/BANKProbeHud/_on" 1
+	; ---- the test box inside the trade menu
+	Let fHSFBkA := IsComponentLoaded "BarterMenu/BANKProbe"
+	If fHSFBkA != 1
+		Let sHSFBkX := Sv_Construct "<rect name=%qBANKProbe%q><locus>1</locus><x>40</x><y>40</y><width>360</width><height>90</height><target>1</target><depth>200</depth>"
+		Let sHSFBkX += Sv_Construct "<image name=%qBG%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>230</red><green>30</green><blue>30</blue><alpha>230</alpha><x>0</x><y>0</y><width>360</width><height>90</height><zoom>-1</zoom><depth>1</depth></image>"
+		Let sHSFBkX += Sv_Construct "<text name=%qT%q><font>1</font><string>B.A.N.K. PROBE</string><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><x>16</x><y>28</y><depth>2</depth></text></rect>"
+		InjectUIComponent "BarterMenu" "%z" sHSFBkX
+		Sv_Destruct sHSFBkX
+	EndIf
+	Let fHSFBkA := IsComponentLoaded "BarterMenu/BANKProbe"
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "test box injected into BarterMenu: %g (1 = yes) - hover it with the cursor" fHSFBkA
+	PlayerRef.AuxVarSetFlt "*BankHov" 0
+	Let rHSFBkFn := CompileScript "BANKPROBE\Hover.gek"
+	If Eval IsFormValid rHSFBkFn
+		SetGameMainLoopCallback rHSFBkFn 1 5 2
+	EndIf
+
+End
