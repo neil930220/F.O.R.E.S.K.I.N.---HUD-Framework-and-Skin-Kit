@@ -11,6 +11,18 @@ owner's choice), version / comment lines and docs. TTW icons, S.H.A.F.T., S.A.C.
 branch has unreleased log changes = a later 1.0.4). CONDOM is NOT in this branch (stays on chat/condom).
 After the upload: merge release/1.4.0 into main (owner, terminal).
 
+## EFT skin options for 1.4.1, split by widget (chat/eft-options from chat/notify-l10n ad05bc5, 2026-12-12) - NOT DEPLOYED, NOT RUN in game
+- Owner picked options 1,2,3,4,6,8,10,11,12,13,14,15 and "headings on one Options page". EFT [Options] now 37 options
+  under 12 headings: AmmoMode (Off default, = the old Enabled=0), Needs, ShowLoc + Clock 12h (clock\d2_#.dds,
+  LocH1x12, LocAmPm), ShowCompass, ShowSneak, ShowEnemyBar / ShowEnemyName, ApShow / ApBelow, HpLow, NtfCards /
+  NtfSeconds / NtfTrackerMode (Notify.ini default), AccentColor (NtfLime), TextColor (Bone), Opacity.
+- Core: heading kind (Options.gek + editor, DLL 9bd673557e421149), PalCol.gek (@Name,alpha; @Opt palette in
+  gradients - ColorBy), OpaMul.gek ([Skin] Opacity= in Color / ColorBy / Compass), NotifyMsg Age reset on merge.
+- To check: FORESKIN.log has no "cannot be read" / "is not an option"; Options page headers; each option (live ones
+  at once, restart ones after a restart); 12 h clock + AM / PM position; opacity slider fades the whole HUD
+  (B.O.N.E.R., compass markers too); Text colour changes the posture armour gradient and Bone texts; Accent colour
+  the card glyphs and the done objectives; load time unchanged (OpaMul per colour).
+
 ## B.O.N.E.R. built into the EFT skin (chat/eft-boner from chat/limb, owner 2026-12-12 "內建,照 S.H.A.F.T. 的做法") - DEPLOYED 13:10, UNTESTED in game
 - Core: Scale= also for skin widgets (Loader.gek -> WScale.gek; editor ScaleOf / RunLayouts), DLL d90dfec51eed9185.
   Loader.gek is ~20990 of the 21000-byte limit (three log lines shortened to fit) - move something out before adding.

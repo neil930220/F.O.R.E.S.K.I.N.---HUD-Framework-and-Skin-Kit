@@ -3123,3 +3123,23 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   see Chinese without such a plugin + font pack. Per-text font fallback (non-ASCII -> other font) not done: a Text
   tile's font is fixed when built (would need a font channel per text); in a Chinese game nearly every text is Chinese
   anyway, so the font option is the switch.
+
+## 2026-12-12 chat/eft-options: EFT options by widget (1.4.1)
+- Options page grouping: there was only one header per file (Skin / Addon), so built-in B.O.N.E.R. sat with the rest.
+  New kind heading (OptionN=- | Title | heading): editor draws a sub-header with a line, Options.gek skips it before
+  the 5-part check, so it costs no slot / channel. Lines are scanned up to Option128 (editor and Options.gek).
+- Enabled= is only a literal "0" check (Loader / VisXml) - options cannot switch it; use IfSetting (restart) or
+  ShowWhen & Opt.X (live, but Immersive=0 turns ShowWhen off and the peek key shows it). ShowBelow / ShowAbove are
+  ToNumber only. Pips LowAt is pasted into the colour condition, so LowAt=Opt.HpLow / 100 works live.
+- ColorBy (gradients) took a palette colour by its numbers only: a palette entry @Opt.X failed ("cannot be read").
+  PalCol.gek resolves @Name / @Name,alpha for Color and ColorBy (alpha used to be dropped), ColorBy links @Opt stops
+  to _HSF+OptC<c> like the HUD word. That is why B.O.N.E.R. had IfSetting pairs for Hud / Custom colours.
+- Opacity: every alpha already multiplies the fade channels of the widget and its parents (Color / ColorBy / Compass
+  sHSFFm); OpaMul.gek appends <mul>(Expr of [Skin] Opacity)</mul> there, compiled once per formula (AuxVars
+  *HSFOpaK / *HSFOpaX). No per-frame script; the tiles recompute only when the option channel changes. Compass.gek
+  is at 23500 of its 23500 SIZE_OK (one log line shortened).
+- Ntf<i>Age was "since it came"; a merge / repeat refreshes Left and Ratio only. Age now restarts there too (NotifyMsg),
+  so a skin's shorter card time (ShowWhen Ntf<i>Age < Opt.NtfSeconds) holds merged cards. No skin used Age before.
+- d2 drum (blank / 1, ClkRoll12H1): make_tex.py --d2, only d2_* copied (d3 / d6 regenerate within 1/15 alpha of the
+  shipped ones - PIL rounding).
+- skin.ini is CRLF: an edit script that splits on \n and writes bare \n leaves mixed endings (fixed in 413a7c3).
