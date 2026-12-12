@@ -7,6 +7,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Previews: tools/item_icons/_work/sizes_grid.png, sizes_diff.txt, cartridges.png, weapons_left.png (git-ignored;
   remake with sizes_preview.py / cartridge.py). Waiting for the owner's look (round 2: weapons face left,
   cartridges_local.ini, [Flip], [Max] ARMO=4x3).
+- Round 3 (cartridge metal look / parts / variants): previews cartridge_compare.png, ammo_all_1..4.png - waiting for the owner.
 - Then: batch.py --index + touch _work/style2_since + --part runs (shipped items.ini / Items\*.dds), build.py zip,
   Fill.gek in game (letterbox only shows with Cols < 7 or Rows < 4).
 - Armour cap [Max] ARMO=4x3 was the coordinator's suggestion, not the owner's ask - drop the line if he wants big armour.

@@ -74,7 +74,8 @@ PROBLEMS
 CHANGES
 -------
 1.2  New item sizes (fitted to reference items, up to 7 x 4; your own in sizes_local.ini). Ammo: one cartridge of
-     its calibre, mod calibres too (from the name), your own in cartridges_local.ini. Weapons face left. Armour
+     its calibre (metal look; soft point, tracer, surplus, junk shown), mod calibres too (from the name), your own in
+     cartridges_local.ini. Weapons face left. Armour
      at most 4 x 3. Pictures drawn at an old size are drawn again.
 1.1  F.O.R.E.S.K.I.N. weapon icons for every weapon of your load order; --what to pick one kind.
 1.0  S.A.C.K. item pictures.

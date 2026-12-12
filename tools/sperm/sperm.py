@@ -335,11 +335,11 @@ def run_items(spec, src, a, t0):
         for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, sn))
     # 3. the pictures - one that is there but was drawn at another size (or before this version) is drawn again
     import cartridge
-    pv = '%s|%s|%d' % (PICVER, cartridge.VERSION, ibatch.STYLE)
-    want = lambda w, h: '%dx%d|%s' % (w, h, pv)
+    pv = '%s|%d' % (PICVER, ibatch.STYLE)            # a new cartridge VERSION draws only the cartridges again
+    want = lambda w, h, p: '%dx%d|%s%s' % (w, h, pv, ('|' + cartridge.VERSION) if jobs[p][0].startswith('cartridge:') else '')
     todo = [(p, jobs[p][0], w, h, os.path.join(pics_dir, name(p, w, h) + '.dds'))
             for p in sorted(pics) for w, h in sorted(pics[p])
-            if not os.path.isfile(os.path.join(pics_dir, name(p, w, h) + '.dds')) or cache[p].get('drawn', {}).get(name(p, w, h)) != want(w, h)]
+            if not os.path.isfile(os.path.join(pics_dir, name(p, w, h) + '.dds')) or cache[p].get('drawn', {}).get(name(p, w, h)) != want(w, h, p)]
     if a.limit: todo = todo[:a.limit]
     total = sum(len(s) for s in pics.values())
     bad = []
@@ -349,7 +349,7 @@ def run_items(spec, src, a, t0):
         bad = [r for r in res if r[1]]
         ok = {p for p, e in res if not e}
         for p, key, w, h, path in todo:
-            if p in ok: cache[p].setdefault('drawn', {})[name(p, w, h)] = want(w, h)
+            if p in ok: cache[p].setdefault('drawn', {})[name(p, w, h)] = want(w, h, p)
         json.dump(cache, open(cp, 'w'))
         if bad:
             with open(os.path.join(out, '_sperm_failed.txt'), 'w') as f:

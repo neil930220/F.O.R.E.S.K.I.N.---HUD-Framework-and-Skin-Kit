@@ -8,24 +8,26 @@ only boxes, piles of empty cases and ejected empty cases). Real dimensions in mi
 import math, re, zlib
 import numpy as np
 
-VERSION = 'k1'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
+VERSION = 'k3'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
 
 # ---------------------------------------------------------------- colours (linear-ish 0..1, before shading)
 BRASS = (0.80, 0.60, 0.28)
 BRASS_DULL = (0.55, 0.43, 0.24)          # junk rounds: tarnished
 NICKEL = (0.72, 0.72, 0.70)
-STEEL = (0.42, 0.42, 0.36)               # surplus: lacquered steel case
+STEEL = (0.30, 0.35, 0.22)               # surplus: green-lacquered steel case
 COPPER = (0.78, 0.42, 0.24)
 LEAD = (0.46, 0.46, 0.49)
 BLACK = (0.08, 0.08, 0.08)
 HOLLOW = (0.14, 0.09, 0.06)
 TIP_RED = (0.70, 0.12, 0.10)
 TIP_BLUE = (0.30, 0.55, 0.80)
+TIP_GREEN = (0.22, 0.72, 0.25)           # tracer
 OLIVE = (0.30, 0.33, 0.20)
 ALU = (0.70, 0.71, 0.72)
 YELLOW = (0.85, 0.70, 0.15)
 HULL = {'red': (0.70, 0.13, 0.10), 'green': (0.18, 0.45, 0.20), 'yellow': (0.86, 0.70, 0.16), 'blue': (0.18, 0.35, 0.70),
-        'orange': (0.90, 0.42, 0.10), 'black': (0.12, 0.12, 0.12), 'purple': (0.42, 0.20, 0.55)}
+        'orange': (0.90, 0.42, 0.10), 'black': (0.12, 0.12, 0.12), 'purple': (0.42, 0.20, 0.55),
+        'bronze': (0.62, 0.40, 0.18)}
 
 # ---------------------------------------------------------------- calibres (mm)
 # kind: 'pistol' straight case, 'rifle' bottleneck, 'shell' shotgun, 'grenade'
@@ -101,6 +103,7 @@ VARIANTS = [
     (r'jsp|jfp|jfn|swc|soft\s*point|hcfn|lead', 'sp'),
     (r'junk', 'junk'),
     (r'surplus|bulk', 'surplus'),
+    (r'tracer', 'tracer'),
     (r'incendiary|\binc\b', 'incendiary'),
     (r'explosive', 'explosive'),
     (r'dragon', 'dragon'),
@@ -249,17 +252,19 @@ def _load_defaults():
 # ---------------------------------------------------------------- the mesh: profiles turned around Z
 SEG = 40
 
-def lathe(prof, color, spec=1.0, n=SEG):
+def lathe(prof, color, spec=1.0, n=SEG, metal=0.0, **look):
     """prof: [(r, z, smooth), ...] bottom to top; a point with smooth=True shares its normal between its two segments,
-    else the edge is sharp. One shape (dict like Nif.shapes3d's) with a flat colour."""
-    ang = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    else the edge is sharp. One shape (dict like Nif.shapes3d's) with a flat colour. uv = (around 0..1, height in mm),
+    for batch.shade_sperm's look: metal 0..1 (reflects the studio), look: wear 0..1 + seed (tarnish spots, dents),
+    ribs N (ribbed hull), folds N (star crimp)."""
+    ang = np.linspace(0, 2 * math.pi, n + 1)
     ca, sa = np.cos(ang), np.sin(ang)
     seg_n = []
     for (r0, z0, _), (r1, z1, _) in zip(prof, prof[1:]):
         dr, dz = r1 - r0, z1 - z0
         l = math.hypot(dr, dz) or 1.0
         seg_n.append((dz / l, -dr / l))                   # (radial, z) outward
-    V, N, T = [], [], []
+    V, N, T, UV = [], [], [], []
     for i, ((r0, z0, _), (r1, z1, sm1)) in enumerate(zip(prof, prof[1:])):
         sm0 = prof[i][2]
         if math.hypot(r1 - r0, z1 - z0) < 1e-9: continue
@@ -274,14 +279,30 @@ def lathe(prof, color, spec=1.0, n=SEG):
         n0, n1 = nrm(i, True), nrm(i, False)
         base = len(V)
         for (r, z, (nr, nz)) in ((r0, z0, n0), (r1, z1, n1)):
-            for c, s in zip(ca, sa):
-                V.append((r * c, r * s, z)); N.append((nr * c, nr * s, nz))
+            for j, (c, s) in enumerate(zip(ca, sa)):
+                V.append((r * c, r * s, z)); N.append((nr * c, nr * s, nz)); UV.append((j / n, z))
         for k in range(n):
-            a0, a1 = base + k, base + (k + 1) % n
-            b0, b1 = a0 + n, a1 + n
+            a0, a1 = base + k, base + k + 1
+            b0, b1 = a0 + n + 1, a1 + n + 1
             T.append((a0, a1, b1)); T.append((a0, b1, b0))
-    return dict(v=np.array(V, float), n=np.array(N, float), uv=None, tris=np.array(T, np.int64), tex='', alpha=False,
-                path='cartridge', color=np.array(color, np.float32), spec=spec)
+    N = np.array(N, float)
+    if look.get('wear'):                              # dents: the normals pushed about a little, the same every time
+        rng = np.random.default_rng(look.get('seed', 0))
+        N = N + rng.normal(0, 0.10 * look['wear'], N.shape)
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    return dict(v=np.array(V, float), n=N, uv=np.array(UV, float), tris=np.array(T, np.int64), tex='', alpha=False,
+                path='cartridge', color=np.array(color, np.float32), spec=spec, metal=metal, look=look)
+
+def fine(prof, k=6):
+    """straight segments cut into k (so per-vertex dents have somewhere to show)"""
+    out = [prof[0]]
+    for a, b in zip(prof, prof[1:]):
+        for j in range(1, k):
+            t = j / k; out.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, True])
+        out.append(b)
+    return out
+
+METAL = {BRASS: 1.0, BRASS_DULL: 0.75, NICKEL: 1.0, COPPER: 0.9, LEAD: 0.35, STEEL: 0.25, ALU: 0.8}
 
 def nose_profile(R, z0, length, kind, meplat=0.0, steps=14):
     """the bullet's nose from radius R at z0 up to the tip (r = meplat, then a flat top to 0)"""
@@ -309,28 +330,36 @@ def bullet(c, var, z0):
     total = c['OAL'] - z0
     nose = c['nose']
     jacket = c['jacket']
-    if var in ('hp', 'sp') and nose in ('round', 'spitzer'): nose = 'flat'
+    if var == 'hp' and nose in ('round', 'spitzer'): nose = 'flat'
     if var == 'junk' and jacket is COPPER: jacket = LEAD
     nl = total * (0.75 if nose == 'spitzer' else 0.55)
     bearing = total - nl
     meplat = {'flat': 0.55, 'round': 0.0, 'spitzer': 0.0}[nose] * R
     if var == 'hp': meplat = max(meplat, 0.6 * R)
-    if var == 'sp': meplat = max(meplat, 0.55 * R)
-    base = [[R, z0, False], [R, z0 + bearing, nose == 'spitzer']]
+    soft = var == 'sp' and jacket is COPPER           # soft point: the lead core shows at the tip
+    if var == 'sp' and not soft: meplat = max(meplat, 0.55 * R)
+    if soft and nose == 'flat': meplat = 0.35 * R
+    base = [[R, z0, False]]
+    if c['kind'] == 'rifle' and bearing > 1.2 and jacket is COPPER:            # cannelure: a rolled groove just above the case mouth
+        zc = z0 + min(0.45 * bearing, 0.25 * R + 0.6); w = max(0.18, 0.05 * R)
+        base += [[R, zc - w, False], [R * 0.94, zc, False], [R, zc + w, False]]
+    base += [[R, z0 + bearing, nose == 'spitzer']]
     curve = nose_profile(R, z0 + bearing, nl, 'spitzer' if nose == 'spitzer' else 'round', meplat)
     shapes = []
-    tip_col = {'ap': BLACK, 'incendiary': TIP_BLUE, 'explosive': TIP_RED}.get(var)
-    if tip_col:                                       # a painted tip: the last third of the nose
-        cut = max(2, int(len(curve) * 0.45))
-        shapes.append(lathe(base + curve[1:cut + 1], jacket, 1.3))
+    tip_col = {'ap': BLACK, 'incendiary': TIP_BLUE, 'explosive': TIP_RED, 'tracer': TIP_GREEN}.get(var)
+    if soft: tip_col = LEAD
+    jm, js = METAL.get(jacket, 0.3), 1.3 if jacket is COPPER else 0.7
+    if tip_col:                                       # a painted tip (the last half of the nose) or the soft point's lead
+        cut = max(2, int(len(curve) * (0.18 if soft else 0.45)))
+        shapes.append(lathe(base + curve[1:cut + 1], jacket, js, metal=jm))
         tip = [[p[0], p[1], p[2]] for p in curve[cut:]]
         tip[0][2] = False
         if meplat > 0: tip.append([0.0, tip[-1][1], False])
-        shapes.append(lathe(tip, tip_col, 0.6))
+        shapes.append(lathe(tip, tip_col, 0.7 if soft else 0.6, metal=0.35 if soft else 0.1))
     else:
         prof = base + curve[1:]
         if meplat > 0: prof.append([0.0, prof[-1][1], False])
-        shapes.append(lathe(prof, jacket, 1.3 if jacket is COPPER else 0.7))
+        shapes.append(lathe(prof, jacket, js, metal=jm))
     if var == 'hp':                                   # the hollow: a dark dimple in the flat nose
         zt = c['OAL']
         shapes.append(lathe([[meplat * 0.75, zt + 0.01, False], [meplat * 0.35, zt - 0.6 * R, True], [0.0, zt - 0.7 * R, False]],
@@ -341,11 +370,17 @@ def case_base(c):
     """rim / extractor groove: the profile points from the centre of the base up to the start of the body"""
     D = c['D'] / 2
     if c['rim'] == 'rim':
-        R = c['R'] / 2; h = max(1.0, 0.11 * c['D'])
-        return [[0.0, 0.0, False], [R, 0.0, False], [R, h, False], [D, h, False]]
-    h = 0.12 * c['D']; g = 0.08 * c['D']
-    return [[0.0, 0.0, False], [D * 0.99, 0.0, False], [D * 0.99, h, False], [D * 0.80, h + 0.15 * g, False],
-            [D * 0.80, h + g, False], [D, h + 2.0 * g, False]]
+        R = c['R'] / 2; h = max(1.0, 0.11 * c['D']); b = 0.18 * h
+        return [[0.0, 0.0, False], [R - b, 0.0, False], [R, b, False], [R, h - b, False], [R - b, h, False], [D, h, False]]
+    h = 0.12 * c['D']; g = 0.08 * c['D']; b = 0.25 * h
+    return [[0.0, 0.0, False], [D * 0.99 - b, 0.0, False], [D * 0.99, b, False], [D * 0.99, h, False],
+            [D * 0.80, h + 0.15 * g, False], [D * 0.80, h + g, False], [D, h + 2.0 * g, False]]
+
+def primer(c, col):
+    """the primer cup in the case head (only seen from below) - its pocket ring dark"""
+    P = 0.22 * c['D']
+    return [lathe([[0.0, -0.04, False], [P, -0.04, False]], col, 1.2, metal=1.0),
+            lathe([[P, -0.03, False], [P * 1.12, -0.03, False]], HOLLOW, 0.2)]
 
 def shapes(cal, var=''):
     c = spec(cal)
@@ -353,27 +388,34 @@ def shapes(cal, var=''):
     if c['kind'] == 'grenade': return grenade(c, var)
     col = {'junk': BRASS_DULL, 'surplus': STEEL}.get(var, NICKEL if cal in ('38spl', '357', '44mag', '44spl') and var == 'hp' else BRASS)
     shine = 0.8 if var in ('junk', 'surplus') else 1.6
+    seed = zlib.crc32(('%s:%s' % (cal, var)).encode()) & 0xFFFFFFF
+    look = dict(wear=0.9, seed=seed) if var == 'junk' else dict(wear=0.15, seed=seed) if var == 'surplus' else {}
     prof = case_base(c)
     D, M, L = c['D'] / 2, c['M'] / 2, c['L']
+    k = 0.7 if c['kind'] == 'rifle' else 0.9         # the crimp: the mouth rolled in a little
     if c['kind'] == 'rifle':
         S = c['S'] / 2
         zs = L * 0.80; zn = L * 0.86
-        prof += [[S, zs, False], [M, zn, False], [M, L, False]]
+        prof += [[S, zs, False], [M, zn, False], [M, L - k, False], [M * 0.97, L, False]]
     else:
-        prof += [[M, L, False]]
+        prof += [[M, L - k, False], [M * 0.97, L, False]]
     prof += [[c['B'] / 2, L, False]]                  # the mouth's edge
-    out = [lathe(prof, col, shine)]
+    if look: prof = fine(prof)
+    out = [lathe(prof, col, shine, metal=METAL.get(col, 0.3), **look)]
+    out += primer(c, NICKEL if col is NICKEL else BRASS)
     out += bullet(c, var, L)
     return out
 
 def shell(c, var):
     hull = HULL[c['hull']]
     hull = HULL.get({'slug': 'green', 'magnum': 'black', 'dragon': 'orange', 'flechette': 'purple', 'pulse': 'blue',
-                     'coin': 'green', 'bean': 'yellow'}.get(var, ''), hull) if var else hull
+                     'coin': 'bronze', 'bean': 'yellow'}.get(var, ''), hull) if var else hull
     R, D, L, hd = c['R'] / 2, c['D'] / 2, c['L'], c['head']
     head = [[0.0, 0.0, False], [R, 0.0, False], [R, 1.4, False], [D + 0.25, 1.4, False], [D + 0.25, hd, False], [D, hd, False]]
-    body = [[D, hd, False], [D, L - 2.5, True], [D * 0.93, L - 0.8, True], [D * 0.80, L, False], [0.0, L - 1.0, False]]
-    return [lathe(head, BRASS, 1.6), lathe(body, hull, 0.5)]
+    body = [[D, hd, False], [D, L - 2.5, True], [D * 0.93, L - 0.8, True], [D * 0.80, L, False]]
+    top = [[D * 0.80, L, False], [D * 0.35, L - 0.9, True], [0.0, L - 1.6, False]]       # the star crimp, folded in
+    return [lathe(head, BRASS, 1.6, metal=1.0), lathe(fine(body, 4), hull, 0.5, ribs=20), lathe(top, hull, 0.4, folds=6),
+            lathe([[0.0, -0.04, False], [0.16 * c['D'], -0.04, False]], BRASS, 1.2, metal=1.0)]
 
 def grenade(c, var):
     R, cl, oal = c['D'] / 2, c['case'], c['OAL']
@@ -390,7 +432,7 @@ def grenade(c, var):
         t = i / steps
         dome.append([R * 0.98 * math.sqrt(max(1 - t * t, 0)), zd + (oal - zd) * t, True])
     dome[-1][2] = False
-    return [lathe(case, c['cas'], 1.4), lathe(lower, body, 0.5), lathe(mid, band, 0.5), lathe(dome, body, 0.5)]
+    return [lathe(case, c['cas'], 1.4, metal=0.8), lathe(lower, body, 0.5), lathe(mid, band, 0.5), lathe(dome, body, 0.5)]
 
 # ---------------------------------------------------------------- poses: the round is turned, the camera stays
 def _rot(axis, deg):
@@ -436,7 +478,7 @@ if __name__ == '__main__':
     import importlib.util
     sp = importlib.util.spec_from_file_location('item_batch', os.path.join(HERE, 'batch.py'))
     ib = importlib.util.module_from_spec(sp); sp.loader.exec_module(ib)
-    cals = [(c, '') for c in CAL] + [('308', 'ap'), ('9mm', 'hp'), ('556', 'surplus'), ('10mm', 'junk'), ('12ga', 'slug'),
+    cals = [(c, '') for c in CAL] + [('308', 'ap'), ('308', 'tracer'), ('357', 'sp'), ('12ga', 'coin'), ('9mm', 'hp'), ('556', 'surplus'), ('10mm', 'junk'), ('12ga', 'slug'),
                                      ('40mm', 'incendiary'), ('50mg', 'incendiary'), ('12ga', 'dragon'), ('25mm', 'plasma')]
     cals += [(calibre(dict(edid='', name=n))[0], calibre(dict(edid='', name=n))[1]) for n in (   # mod calibres, made from the name
         '5.45x39mm (7N10, AP)', '5.7x28mm (FMJ)', '7.62x54R (FMJ)', '.338 Lapua Magnum', '.40 S&W (JFP)', '.500 S&W',

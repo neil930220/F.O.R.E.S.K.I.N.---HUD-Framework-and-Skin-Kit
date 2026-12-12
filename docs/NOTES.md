@@ -3168,3 +3168,21 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - [Max] TYPE=WxH in sizes.ini: ARMO=4x3 (T-pose armour was 6x4). Coordinator's suggestion - revertible.
 - Full scratch run on the owner's profile (not MO2): 772 measured again, 825 drawn, 45 s, 2155 pictures.
 - NOT done: shipped Items regenerated, zip, anything in game.
+
+## S.P.E.R.M. 1.2 round 3 - cartridge pictures: metal, small parts, variants (chat/sperm-sizes, 2026-12-12)
+- Owner asked "what is the very limit" of the bullets: the hard limit is the 84 px cell (= the screen pixels of one cell
+  at 1440p); he chose metal look + wear + small parts ("1 2 3 first").
+- batch.shade_sperm: shapes with 'metal' (cartridge.py only; every other item has 0 and shades exactly as before)
+  reflect a made-up studio (_studio: soft box above, strip light left, darker floor) tinted by their colour; exposure
+  is taken from the plain shading only (taking it after the metal made the shotgun hulls dark, taking it for the
+  metal too blew the brass out). +-0.5/255 dither where metal is. Lathe uv = (around 0..1, height mm) feeds
+  'look': wear (value-noise tarnish spots + dulling + per-vertex normal jitter = dents, seeded per calibre:variant -
+  pictures are shared per calibre, so not per EditorID), ribs (shotgun hull), folds (star crimp - NOT visible in the
+  diagonal pose, which shows the base end; kept for other poses).
+- cartridge.py k3: primer cup + dark pocket ring (in the base, seen as a small dot at most), mouth crimp, cannelure
+  on rifle bullets (on pistol noses it looked like stripes - rifles only), rim / groove bevels; soft point = copper
+  jacket with a lead tip; tracer (new variant 'tracer') = green tip; surplus = green-lacquered steel; junk = dull brass
+  with tarnish spots and dents; 12ga Coin Shot = bronze hull (was the slug's green).
+- sperm.py: the 'drawn' stamp holds cartridge.VERSION only for cartridge pictures, so a new cartridge VERSION draws
+  only the ~150 cartridge pictures again (it drew all 2155 before). Changing the stamp drew everything once (110 s).
+- Previews: _work/cartridge_compare.png (16 rounds before / after, 1x and 3x), cartridges.png, ammo_all_1..4.png.

@@ -266,6 +266,35 @@ def _box(a, r):
     c = np.pad(np.cumsum(np.cumsum(p, 0), 1), ((1, 0), (1, 0)))
     return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
 
+def _vnoise(u, v, fu, cell, seed, oct=3):
+    """value noise on a lathe's (around 0..1, height mm): periodic around, smooth; 0..1"""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(u); amp = 1.0; tot = 0.0
+    for o in range(oct):
+        nu, sz = fu * 2 ** o, cell / 2 ** o
+        tab = rng.random((nu, 512)).astype(np.float32)
+        x = u * nu; y = v / sz + 256
+        x0 = np.floor(x).astype(int); y0 = np.floor(y).astype(int)
+        fx = x - x0; fy = y - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy)
+        a = tab[x0 % nu, y0 % 512]; b = tab[(x0 + 1) % nu, y0 % 512]
+        c = tab[x0 % nu, (y0 + 1) % 512]; d = tab[(x0 + 1) % nu, (y0 + 1) % 512]
+        out += amp * ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy); tot += amp; amp *= 0.5
+    return out / tot
+
+def _studio(n):
+    """the made-up photo studio a metal reflects (view space: x right, y up, z to the camera): a big soft box above,
+    a strip light on the left, a dark floor, grey walls"""
+    import numpy as np
+    r = 2 * n[..., 2:3] * n - np.array([0, 0, 1.0], np.float32)
+    rx, ry = r[..., 0], r[..., 1]
+    ss = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
+    env = 0.48 + 0.10 * ry
+    env = env + 1.10 * ss(0.30, 0.55, ry) * (1 - 0.35 * ss(0.85, 1.0, ry))     # soft box
+    env = env + 0.75 * ss(-0.55, -0.70, rx) * (1 - ss(-0.88, -0.97, rx)) * (ry > -0.3)   # strip on the left
+    env = env * (1 - 0.50 * ss(-0.10, -0.50, ry))                              # floor
+    return env
+
 def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
     import numpy as np
     cov = sid >= 0
@@ -278,11 +307,27 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
     H, W = sid.shape
     albedo = np.full((H, W, 3), 0.6, np.float32)
     sp = np.ones((H, W), np.float32)
+    metal = np.zeros((H, W), np.float32)
     for k, s in enumerate(shapes):
         m = sid == k
         if not m.any(): continue
         if s.get('color') is not None:                 # a made mesh (cartridge.py): a flat colour, its own shine
-            albedo[m] = s['color']; sp[m] = s.get('spec', 1.0); continue
+            albedo[m] = s['color']; sp[m] = s.get('spec', 1.0); metal[m] = s.get('metal', 0.0)
+            look = s.get('look') or {}
+            uu, vv = uvbuf[m][:, 0], uvbuf[m][:, 1]
+            if look.get('wear'):                       # tarnish and spots
+                w = look['wear']; nz = _vnoise(uu, vv, 18, 1.4, look.get('seed', 0))
+                spot = np.clip((nz - 0.58) / 0.12, 0, 1) * w
+                dull = 1 - 0.35 * w * _vnoise(uu, vv, 4, 8.0, look.get('seed', 0) + 1, 2)
+                a = albedo[m] * dull[:, None]
+                albedo[m] = a * (1 - spot[:, None]) + np.array([0.26, 0.20, 0.11], np.float32) * spot[:, None]
+                metal[m] = metal[m] * (1 - 0.9 * spot) * (1 - 0.3 * w); sp[m] = sp[m] * (1 - 0.8 * spot)
+            if look.get('ribs'):                       # ribbed hull
+                albedo[m] = albedo[m] * (0.88 + 0.12 * np.cos(2 * np.pi * uu * look['ribs']))[:, None]
+            if look.get('folds'):                      # star crimp: dark fold lines
+                f = np.clip(np.cos(2 * np.pi * uu * look['folds']), 0, 1) ** 6
+                albedo[m] = albedo[m] * (1 - 0.55 * f)[:, None]
+            continue
         if not s['tex']: continue
         img = textures.get_for(s)
         if img is None: continue
@@ -302,16 +347,24 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
         occl = np.clip((avg - zf) / (0.06 * zr), 0, 1)
         ao = 1 - 0.5 * occl
     col = albedo * (light * ao)[..., None] + (0.22 * spec * sp + 0.05 * rim)[..., None]
-    if cov.any():
+    expo = 1.0
+    if cov.any():                                      # exposure from the plain shading only (metal has its own)
         lum = (col @ np.array([0.30, 0.59, 0.11], np.float32))[cov]
         hi = max(float(np.percentile(lum, 95)), 0.05)
-        col = col * (0.80 / hi) if hi > 0.80 or hi < 0.5 else col
-        col = 0.04 + 0.96 * np.clip(col, 0, 1)
+        expo = 0.80 / hi if hi > 0.80 or hi < 0.5 else 1.0
+    if metal.any():                                    # metal: mostly the studio it reflects, tinted by its colour
+        env = _studio(n) * (0.55 + 0.45 * diff)
+        refl = albedo * (env * ao)[..., None] * 0.80 + (0.30 * spec ** 2 * sp)[..., None]
+        col = col * expo * (1 - 0.85 * metal[..., None]) + refl * (0.85 * metal[..., None]); expo = 1.0
+    if cov.any():
+        col = 0.04 + 0.96 * np.clip(col * expo, 0, 1)
     col = np.clip(col, 0, 1) * cov[..., None]
     def down(a):
         return a.reshape(H // ss, ss, W // ss, ss, *a.shape[2:]).mean((1, 3))
     alpha = down(cov.astype(np.float32))
     rgb = down(col) / np.maximum(alpha[..., None], 1e-6)
+    if metal.any():                                    # a touch of dither against banding in DXT5
+        rgb = rgb + (np.random.default_rng(7).random(rgb.shape, np.float32) - 0.5) / 255
     out = np.dstack([np.clip(rgb, 0, 1), alpha]) * 255
     return Image.fromarray(out.round().astype(np.uint8), 'RGBA')
 
