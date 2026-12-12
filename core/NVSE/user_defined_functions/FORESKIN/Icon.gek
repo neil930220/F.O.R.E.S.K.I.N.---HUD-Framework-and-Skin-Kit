@@ -336,10 +336,16 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						Let sHSFTpl := sHSFTpl[0:(iHSFLen - 9)]
 						Let iHSFAp := Sv_Find "</alpha>" sHSFTpl
 						If iHSFAp > 0
-							Let sHSFWa := Sv_Construct "<mul>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>@@</eq><max><copy src=%qio()%q trait=%q_HSF+SysWarmA%q/></max></mul>" sHSFFx iHSFLast
+							Let sHSFWa := Sv_Construct "<mul>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>@@</eq><max><copy src=%qio()%q trait=%q_HSF+SysWarmA%q/><min><copy src=%qme()%q trait=%q_wa%q/></min></max></mul>" sHSFFx iHSFLast
 							Let sHSFTpl := (sHSFTpl[0:(iHSFAp - 1)]) + sHSFWa + (sHSFTpl[iHSFAp:-1])
 						EndIf
-						sHSFTpl += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>@@</eq><add><copy src=%qio()%q trait=%q_HSF+SysWarm%q/></add><min>1</min></visible></image>" sHSFFx iHSFLast
+						sHSFTpl += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>@@</eq><add><copy src=%qio()%q trait=%q_HSF+SysWarm%q/></add><add><copy src=%qme()%q trait=%q_wm%q/></add><min>1</min></visible></image>" sHSFFx iHSFLast
+						; its own warm-up (FlipDrain.gek): _wm 1 shows the tile and _wa 0.008 draws it almost see-through for one
+						; game frame after it is built, so its picture loads then - a few a frame, not all at once later
+						Let iHSFAp := Sv_Find "</filename>" sHSFTpl
+						If iHSFAp > 0
+							Let sHSFTpl := (sHSFTpl[0:(iHSFAp + 10)]) + "<_wm>0</_wm><_wa>1</_wa>" + (sHSFTpl[(iHSFAp + 11):-1])
+						EndIf
 						rHSFJoinFn = CompileScript "FORESKIN\FlipJoin.gek"
 						Let iHSFQn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_n"
 						Let iHSFI := 0

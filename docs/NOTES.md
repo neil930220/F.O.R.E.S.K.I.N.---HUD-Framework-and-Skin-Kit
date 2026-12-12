@@ -3052,3 +3052,25 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - To test in game (back to back A/B as in the 12-11 note): default, then NoLazyFlip=1 + NoGenBatch=1. Look at
   "skin EFT loaded ... ms", the two "flip-books:" lines, "gen: written", that the posture figure / clock / notify
   spinner animate after a couple of seconds, S.H.A.F.T. no lag on the first stance changes (warm-up again).
+- 2026-12-12 11:28 deployed (0096f5b), user loaded once (FORESKIN.log 11:30): "skin EFT loaded - 147 widgets, 0 skipped,
+  4080 ms" (was 8680): skin widgets 1033 (5707), addons 2444 (2247), Gen 501 (626); Icon 1666 / 153 (6214),
+  InjectUIComponent 901 (5164), Frame 881, Layer 122 (439). "flip-books: 26 frame pictures built at load, 341 left for
+  later"; drain "341 ... in 114 game frames, 4034 ms (816 ms of it building them), longest game frame meanwhile 168 ms"
+  = 2.4 ms a picture to build; then the warm-up again: "longest game frame meanwhile 3676 ms" = ~10.8 ms a picture.
+  "gen: written in 490 ms - 33 file writes 28 ms (a file at a time), compiles 457 ms, the rest 5 ms". No precompile errors.
+- => PROVEN: the ~11 ms of a flip-book picture is the game reading its texture when the tile is first DRAWN, not the
+  tile. The old build paid it inside InjectUIComponent because SysWarm was already 1 then (DataStart calls DxPosture
+  once in the same Boot call, before the Loader), so every frame tile was visible when injected. The lazy drain made
+  hidden tiles (cheap), and the one warm-up at its end loaded all 341 pictures in one frame (3.7 s).
+- Round 2 (built, NOT RUN): each frame tile has its own warm traits _wm (0) / _wa (1) (Icon.gek template; visible adds
+  me() _wm, the alpha factor is max(picked, min(SysWarmA, me() _wa))). FlipDrain sets _wm 1 / _wa 0.008 on the tiles it
+  just built (HSFLz/_w0.. list, _wn), sets them back at the next call, so a picture loads in the game frame after it is
+  built - LazyFlipPerFrame pictures a frame (~3 x 11 ms). No warm-up again at the end; done when the queue is empty and
+  the last ones are back (_fin 1, Boot's later registrations then switch it off at once). Log: "flip-books: N frame
+  pictures built and warmed up after the load in G game frames, T ms (S ms of it in this script), longest game frame
+  meanwhile (building + picture loads) M ms". Frame 0 tiles still warm with the load's global warm-up (26 pictures).
+- zGen compile deferred: NOT done. 457 ms of Gen is CompileScript of ~29 new files. Deferring means GenTxt / GenReg
+  split into write and compile phases, the _gt/_gh/_gf/_gc + _ts/_hs/_ds/_gs flags (the generic ticks skip what zGen
+  covers) set only at the swap, the swap done from a tick one file a frame, and Gen's every-load part and the editor's
+  live slot adds (_hs / _ds) coping with a half-swapped state after a save load. Not cleanly safe for ~0.45 s; design
+  it on its own if the remaining hitch needs it.

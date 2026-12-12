@@ -46,12 +46,13 @@ Begin Function { iHSFMode }
 		; HSFLz: the flip-book frames built after the first build, a few per game frame (Icon.gek queues them, FlipDrain.gek
 		; builds them): _on lazy on, _per frames per game frame, _n flip-books queued, _e / _k the one being built and its next
 		; frame, _b / _d frame pictures built at load / later, _t0 _tl _gf _mx _ms drain timings; per queued flip-book
-		; _p<i> its tile path, _x<i> the frame tile with @@ for the frame number (FlipJoin.gek), _c<i> its frame count
+		; _p<i> its tile path, _x<i> the frame tile with @@ for the frame number (FlipJoin.gek), _c<i> its frame count;
+		; _w0 .. _w<_wn - 1> the frame tiles warming up this game frame (FlipDrain.gek), _fin 1 = the queue is done
 		sHSFXml = Sv_Construct "<rect name=%qHSFLz%q><visible>0</visible><_on>0</_on><_per>3</_per><_n>0</_n><_e>0</_e><_k>1</_k>"
-		sHSFXml += Sv_Construct "<_b>0</_b><_d>0</_d><_t0>0</_t0><_tl>0</_tl><_gf>0</_gf><_mx>0</_mx><_ms>0</_ms>"
+		sHSFXml += Sv_Construct "<_b>0</_b><_d>0</_d><_t0>0</_t0><_tl>0</_tl><_gf>0</_gf><_mx>0</_mx><_ms>0</_ms><_wn>0</_wn><_fin>0</_fin>"
 		Let iHSFI := 0
 		While iHSFI < 64
-			sHSFXml += Sv_Construct "<_p%g>.</_p%g><_x%g>.</_x%g><_c%g>0</_c%g>" iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI
+			sHSFXml += Sv_Construct "<_p%g>.</_p%g><_x%g>.</_x%g><_c%g>0</_c%g><_w%g>.</_w%g>" iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI iHSFI
 			Let iHSFI += 1
 		Loop
 		sHSFXml += Sv_Construct "</rect>"

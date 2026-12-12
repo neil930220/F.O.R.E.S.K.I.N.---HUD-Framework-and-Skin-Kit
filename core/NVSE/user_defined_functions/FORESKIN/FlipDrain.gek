@@ -7,6 +7,7 @@ Begin Function {}
 	String_Var sHSFTpl
 	String_Var sHSFXml
 	String_Var sHSFF
+	String_Var sHSFW
 	Int iHSFN
 	Int iHSFE
 	Int iHSFK
@@ -14,6 +15,8 @@ Begin Function {}
 	Int iHSFPer
 	Int iHSFDone
 	Int iHSFOk
+	Int iHSFW
+	Int iHSFJ
 	Float fHSFNow
 	Float fHSFT
 	Float fHSFG
@@ -22,19 +25,22 @@ Begin Function {}
 
 	; Lazy flip-book frames (1.5.0): the first build makes only frame 0 of each flip-book (Icon.gek) and queues the rest
 	; on HSF_Skin/HSFLz (LoadXc.gek). This main-loop script (Boot.gek, game mode, every frame) builds HSFLz/_per of
-	; them a game frame, in build order, then logs the drain, starts the flip-book warm-up again (DxPosture.gek, so the
-	; new pictures load now and not on their first show) and switches itself off. Boot registers it at every load, so a
-	; save loaded before the queue is empty carries on. Nothing queued (or no HSFLz) = off at once.
+	; them a game frame, in build order. Each new frame tile warms up for one game frame (its own _wm 1 / _wa 0.008:
+	; drawn almost see-through, so its picture loads then - the game reads a HUD picture the first time the tile is
+	; drawn, about 11 ms each through MO2) and is set back at the next call. When the queue is done and the last ones
+	; are set back it logs the drain and switches itself off (_fin 1). Boot registers it at every load, so a save loaded
+	; before the queue is done carries on. Nothing queued (or no HSFLz) = off at once.
 	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_n"
 	Let iHSFE := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_e"
-	If iHSFN < 1 || iHSFE >= iHSFN
+	Let iHSFJ := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_fin"
+	If iHSFN < 1 || iHSFJ != 0
 		rHSFSelf = CompileScript "FORESKIN\FlipDrain.gek"
 		SetGameMainLoopCallback rHSFSelf 0
 		Return
 	EndIf
 
 	Let fHSFNow := GetTimePlayed 0
-	; the gap since the last call = that game frame (with the pictures built in it)
+	; the gap since the last call = that game frame (with the pictures built and loaded in it)
 	Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_tl"
 	If fHSFT > 0
 		Let fHSFG := fHSFNow - fHSFT
@@ -49,91 +55,118 @@ Begin Function {}
 	Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_gf"
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_gf" fHSFV
 
-	Let iHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_k"
-	If iHSFK < 1
-		Let iHSFK := 1
+	; the tiles of the last call have been drawn once (their pictures are loaded): back to normal
+	Let iHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_wn"
+	If iHSFW > 0
+		Let iHSFJ := 0
+		While iHSFJ < iHSFW
+			Let sHSFW := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_w" + $iHSFJ)
+			If Eval (Sv_Length sHSFW) > 1
+				Let sHSFW := sHSFW[1:-1]
+				SetUIFloat (sHSFW + "/_wm") 0
+				SetUIFloat (sHSFW + "/_wa") 1
+			EndIf
+			Let iHSFJ += 1
+		Loop
 	EndIf
-	Let iHSFPer := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_per"
-	If iHSFPer < 1
-		Let iHSFPer := 3
-	EndIf
-	rHSFJoin = CompileScript "FORESKIN\FlipJoin.gek"
-	Let iHSFC := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_c" + $iHSFE)
-	Let sHSFPath := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_p" + $iHSFE)
-	Let sHSFTpl := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_x" + $iHSFE)
-	Let iHSFOk := 0
-	If Eval (Sv_Length sHSFPath) > 1
-		If Eval (Sv_Length sHSFTpl) > 1
-			Let iHSFOk := 1
-			Let sHSFF := sHSFPath[1:-1]
-			Let sHSFTpl := sHSFTpl[1:-1]
+	Let iHSFW := 0
+
+	If iHSFE < iHSFN
+		Let iHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_k"
+		If iHSFK < 1
+			Let iHSFK := 1
 		EndIf
-	EndIf
-	Let iHSFDone := 0
-	While iHSFDone < iHSFPer
-		If iHSFE < iHSFN
-			If iHSFK < iHSFC
-				If iHSFOk == 1
-					If Eval (IsComponentLoaded (sHSFF)) == 1
-						Let sHSFXml := Call rHSFJoin sHSFTpl iHSFK
-						If Eval (Sv_Length sHSFXml) < 15000
-							InjectUIComponent (sHSFF) "%z" sHSFXml
-						Else
-							rHSFSafe = CompileScript "FORESKIN\SafeInject.gek"
-							Call rHSFSafe (sHSFF) sHSFXml
+		Let iHSFPer := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_per"
+		If iHSFPer < 1
+			Let iHSFPer := 3
+		ElseIf iHSFPer > 64
+			Let iHSFPer := 64
+		EndIf
+		rHSFJoin = CompileScript "FORESKIN\FlipJoin.gek"
+		Let iHSFC := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_c" + $iHSFE)
+		Let sHSFPath := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_p" + $iHSFE)
+		Let sHSFTpl := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_x" + $iHSFE)
+		Let iHSFOk := 0
+		If Eval (Sv_Length sHSFPath) > 1
+			If Eval (Sv_Length sHSFTpl) > 1
+				Let iHSFOk := 1
+				Let sHSFF := sHSFPath[1:-1]
+				Let sHSFTpl := sHSFTpl[1:-1]
+			EndIf
+		EndIf
+		Let iHSFDone := 0
+		While iHSFDone < iHSFPer
+			If iHSFE < iHSFN
+				If iHSFK < iHSFC
+					If iHSFOk == 1
+						If Eval (IsComponentLoaded (sHSFF)) == 1
+							Let sHSFXml := Call rHSFJoin sHSFTpl iHSFK
+							If Eval (Sv_Length sHSFXml) < 15000
+								InjectUIComponent (sHSFF) "%z" sHSFXml
+							Else
+								rHSFSafe = CompileScript "FORESKIN\SafeInject.gek"
+								Call rHSFSafe (sHSFF) sHSFXml
+							EndIf
+							; the size of frame 0: F11 / the editor may have resized the flip-book since the template was made
+							Let sHSFW := sHSFF + "/F" + $iHSFK
+							Let fHSFV := GetUIFloat (sHSFF + "/F0/width")
+							SetUIFloat (sHSFW + "/width") fHSFV
+							Let fHSFV := GetUIFloat (sHSFF + "/F0/height")
+							SetUIFloat (sHSFW + "/height") fHSFV
+							; its warm-up: drawn almost see-through in the coming game frame, set back at the next call
+							SetUIFloat (sHSFW + "/_wa") 0.008
+							SetUIFloat (sHSFW + "/_wm") 1
+							SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_w" + $iHSFW) ("|" + sHSFW)
+							Let iHSFW += 1
 						EndIf
-						; the size of frame 0: F11 / the editor may have resized the flip-book since the template was made
-						Let fHSFV := GetUIFloat (sHSFF + "/F0/width")
-						SetUIFloat (sHSFF + "/F" + $iHSFK + "/width") fHSFV
-						Let fHSFV := GetUIFloat (sHSFF + "/F0/height")
-						SetUIFloat (sHSFF + "/F" + $iHSFK + "/height") fHSFV
+					EndIf
+					Let iHSFK += 1
+					Let iHSFDone += 1
+				EndIf
+				If iHSFK >= iHSFC
+					; this flip-book is complete: let its template go, on to the next
+					SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_x" + $iHSFE) "."
+					Let iHSFE += 1
+					Let iHSFK := 1
+					If iHSFE < iHSFN
+						Let iHSFC := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_c" + $iHSFE)
+						Let sHSFPath := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_p" + $iHSFE)
+						Let sHSFTpl := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_x" + $iHSFE)
+						Let iHSFOk := 0
+						If Eval (Sv_Length sHSFPath) > 1
+							If Eval (Sv_Length sHSFTpl) > 1
+								Let iHSFOk := 1
+								Let sHSFF := sHSFPath[1:-1]
+								Let sHSFTpl := sHSFTpl[1:-1]
+							EndIf
+						EndIf
 					EndIf
 				EndIf
-				Let iHSFK += 1
-				Let iHSFDone += 1
+			Else
+				Let iHSFDone := iHSFPer
 			EndIf
-			If iHSFK >= iHSFC
-				; this flip-book is complete: let its template go, on to the next
-				SetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_x" + $iHSFE) "."
-				Let iHSFE += 1
-				Let iHSFK := 1
-				If iHSFE < iHSFN
-					Let iHSFC := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_c" + $iHSFE)
-					Let sHSFPath := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_p" + $iHSFE)
-					Let sHSFTpl := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_x" + $iHSFE)
-					Let iHSFOk := 0
-					If Eval (Sv_Length sHSFPath) > 1
-						If Eval (Sv_Length sHSFTpl) > 1
-							Let iHSFOk := 1
-							Let sHSFF := sHSFPath[1:-1]
-							Let sHSFTpl := sHSFTpl[1:-1]
-						EndIf
-					EndIf
-				EndIf
-			EndIf
-		Else
-			Let iHSFDone := iHSFPer
-		EndIf
-	Loop
-	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_e" iHSFE
-	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_k" iHSFK
+		Loop
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_e" iHSFE
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_k" iHSFK
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_wn" iHSFW
 	Let fHSFT := GetTimePlayed 0
 	Let fHSFMs := fHSFT - fHSFNow
 	Let fHSFMs += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_ms"
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_ms" fHSFMs
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_tl" fHSFT
 
-	If iHSFE >= iHSFN
+	; done: every queued picture built, and the last ones drawn once and set back (nothing warming any more)
+	If iHSFE >= iHSFN && iHSFW == 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_fin" 1
 		Let iHSFK := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_d"
 		Let iHSFC := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_gf"
 		Let fHSFV := fHSFT - GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_t0"
 		Let fHSFG := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_mx"
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "flip-books: %g frame pictures built after the load in %g game frames, %.0f ms (%.0f ms of it building them), longest game frame meanwhile %.0f ms - flip-book warm-up again" iHSFK iHSFC fHSFV fHSFMs fHSFG
-		; the warm-up (DxPosture.gek) once more, now that every frame picture is there
-		SetUIFloat "HUDMainMenu/_HSF+SysWarmN" 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "flip-books: %g frame pictures built and warmed up after the load in %g game frames, %.0f ms (%.0f ms of it in this script), longest game frame meanwhile (building + picture loads) %.0f ms" iHSFK iHSFC fHSFV fHSFMs fHSFG
 		rHSFSelf = CompileScript "FORESKIN\FlipDrain.gek"
 		SetGameMainLoopCallback rHSFSelf 0
 	EndIf
-	Sv_Destruct sHSFPath, sHSFTpl, sHSFXml, sHSFF
+	Sv_Destruct sHSFPath, sHSFTpl, sHSFXml, sHSFF, sHSFW
 
 End
