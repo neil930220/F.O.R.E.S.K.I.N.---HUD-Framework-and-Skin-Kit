@@ -7,8 +7,11 @@ S.A.C.K. how many cells each one takes.
   SPERM.bat --data "C:\\...\\Data"  a game Data folder (Vortex, a manual install) [--plugins plugins.txt]
   more: --out FOLDER  --jobs N (default: all cores but one)  --redo (draw everything again)
 
-Output - a mod of its own (MO2: "S.A.C.K. Local Icons" in your mods folder; else straight into Data):
-  config\\FORESKIN\\Addons\\SACK\\items_local.ini   textures\\FORESKIN\\Addons\\SACK\\Local\\*.dds
+  --what items | weapons   only the S.A.C.K. item pictures / only the F.O.R.E.S.K.I.N. weapon icons (default: both)
+
+Output - mods of their own (MO2: in your mods folder; else straight into Data):
+  "S.A.C.K. Local Icons":           config\\FORESKIN\\Addons\\SACK\\items_local.ini   textures\\FORESKIN\\Addons\\SACK\\Local\\*.dds
+  "FORESKIN Local Weapon Icons":    textures\\FORESKIN\\Weapon\\ and WeaponDetail\\ (the weapon icon of FORESKIN skins)
 It stops and goes on where it stopped: close it whenever you like. Run it again after you add or change mods.
 The pictures are made from your mods' own files: for your own game, do not upload them."""
 import os, sys, re, json, time, zlib, argparse, multiprocessing as mp
@@ -123,7 +126,8 @@ def _mo2(loadorder, spec):
             mods = [l.rstrip('\r\n')[1:] for l in open(os.path.join(prof, 'modlist.txt'), encoding='utf-8', errors='replace') if l.startswith('+')]
             self.mods = mods
             self.plugins = loadorder._read_plugins(os.path.join(prof, 'plugins.txt'))
-            roots = [stock] + [os.path.join(spec['mods'], m) for m in reversed(mods) if m != MOD_NAME]
+            import weapons
+            roots = [stock] + [os.path.join(spec['mods'], m) for m in reversed(mods) if m not in (MOD_NAME, weapons.MOD_NAME)]
             bsas, over = {}, set()
             for r in roots:
                 if not os.path.isdir(r): continue
@@ -141,9 +145,9 @@ def _mo2(loadorder, spec):
             self._load_archives(bsas, order, over)
     return M()
 
-def out_folder(spec, a):
+def out_folder(spec, a, name=MOD_NAME):
     if a.out: return a.out
-    return os.path.join(spec['mods'], MOD_NAME) if spec['mode'] == 'mo2' else spec['data']
+    return os.path.join(spec['mods'], name) if spec['mode'] == 'mo2' else spec['data']
 
 # ---------------------------------------------------------------- the work, in worker processes
 W = {}
@@ -173,6 +177,15 @@ def draw_one(job):
     except Exception as ex:
         return pid, repr(ex)[:120]
 
+def draw_weapon(job):
+    import weapons
+    e, key, anim, ov, out = job
+    try:
+        weapons.draw(W['src'].read, W['tex'], e, key, anim, ov, out)
+        return e, None
+    except Exception as ex:
+        return e, repr(ex)[:120]
+
 def run_pool(fn, jobs, n, spec, label, seconds):
     t0, done, bad, last = time.time(), 0, [], 0
     if not jobs: return [], False
@@ -180,7 +193,7 @@ def run_pool(fn, jobs, n, spec, label, seconds):
     with mp.Pool(n, initializer=init, initargs=(spec,)) as pool:
         for r in pool.imap_unordered(fn, jobs, chunksize=4):
             out.append(r); done += 1
-            if isinstance(r[1], str) and fn is draw_one: bad.append(r)
+            if isinstance(r[1], str) and fn in (draw_one, draw_weapon): bad.append(r)
             if time.time() - last > 1 or done == len(jobs):
                 last = time.time()
                 el = last - t0
@@ -210,8 +223,9 @@ def main():
     ap.add_argument('--out'); ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--redo', action='store_true'); ap.add_argument('--seconds', type=float, default=0, help=argparse.SUPPRESS)
     ap.add_argument('--limit', type=int, default=0, help=argparse.SUPPRESS)
+    ap.add_argument('--what', choices=('all', 'items', 'weapons'), default='all', help='only item pictures or only weapon icons')
     a = ap.parse_args()
-    print('S.P.E.R.M. - Static Prop & Equipment Render Module (S.A.C.K. item pictures)\n')
+    print('S.P.E.R.M. - Static Prop & Equipment Render Module (S.A.C.K. item pictures, F.O.R.E.S.K.I.N. weapon icons)\n')
     spec = choose(a)
     if a.game_data: spec['game'] = os.path.dirname(os.path.abspath(a.game_data))
     t0 = time.time()
@@ -220,6 +234,43 @@ def main():
     global SHORT_OV
     SHORT_OV = shortname.overrides(os.path.join(HERE, 'shortnames.ini'))
     src = open_source(spec)
+    if a.what in ('all', 'weapons'):
+        if run_weapons(spec, src, a, t0): return       # stopped (--seconds)
+        if a.what == 'weapons': return
+    run_items(spec, src, a, t0)
+
+def run_weapons(spec, src, a, t0):
+    """F.O.R.E.S.K.I.N. weapon icons; True when stopped before the end"""
+    import weapons
+    ws = weapons.collect(src)
+    out = out_folder(spec, a, weapons.MOD_NAME)
+    cp = os.path.join(out, weapons.CACHE)
+    os.makedirs(out, exist_ok=True)
+    cache = {} if a.redo or not os.path.isfile(cp) else json.load(open(cp))
+    ov = weapons.overrides()
+    want = {e: '%s|%s|%s' % (weapons.VERSION, signature(src, k), json.dumps(ov.get(e, {}), sort_keys=True)) for e, (k, _) in ws.items()}
+    todo = [(e, ws[e][0], ws[e][1], ov.get(e, {}), out) for e in sorted(ws)
+            if cache.get(e) != want[e] or not all(os.path.isfile(p) for p in weapons.paths(out, e))]
+    if a.limit: todo = todo[:a.limit]
+    print('Weapon icons: %d weapons, %d to draw' % (len(ws), len(todo)))
+    bad, stopped = [], False
+    if todo:
+        res, stopped = run_pool(draw_weapon, todo, a.jobs, spec, 'weapons drawn', a.seconds)
+        for e, err in res:
+            if err: bad.append((e, err))
+            else: cache[e] = want[e]
+        json.dump(cache, open(cp, 'w'))
+        if bad:
+            with open(os.path.join(out, '_sperm_failed_weapons.txt'), 'w') as f:
+                for e, err in bad: f.write('%s %s %s\n' % (e, ws[e][0], err))
+    if stopped: return True
+    print('Weapon icons done: %d%s. Written to: %s' % (len(ws) - len(bad), (', %d failed - see _sperm_failed_weapons.txt' % len(bad)) if bad else '', out))
+    if spec['mode'] == 'mo2':
+        print('In Mod Organizer 2: press F5, tick "%s" and place it below F.O.R.E.S.K.I.N. (and its TTW Weapon Icons).\n' % weapons.MOD_NAME)
+    return False
+
+def run_items(spec, src, a, t0):
+    import loadorder, ibatch
     its = [r for r in loadorder.items(src, log=lambda s: None).values() if r['type'] in ibatch.KINDS and r['name'] and r['edid']]
     jobs = {}
     for r in its:

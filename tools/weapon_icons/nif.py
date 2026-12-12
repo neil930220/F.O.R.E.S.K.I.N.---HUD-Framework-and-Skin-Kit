@@ -73,7 +73,7 @@ class Nif:
         nt = r.u16()
         if typ == 'NiTriShapeData':
             r.u32()
-            tris = r.us(3 * nt).reshape(-1, 3) if r.u8() else np.zeros((0, 3), int)
+            tris = r.us(3 * nt).reshape(-1, 3).astype(np.int64) if r.u8() else np.zeros((0, 3), np.int64)
         else:
             ns = r.u16(); lens = [r.u16() for _ in range(ns)]
             tris = []
@@ -84,7 +84,7 @@ class Nif:
                         a, b, c = pts[k], pts[k + 1], pts[k + 2]
                         if a == b or b == c or a == c: continue
                         tris.append((a, b, c) if k % 2 == 0 else (a, c, b))
-            tris = np.array(tris, int).reshape(-1, 3)
+            tris = np.array(tris, np.int64).reshape(-1, 3)
         return v, tris
 
     def walk(self, skip=lambda name, typ: False):
