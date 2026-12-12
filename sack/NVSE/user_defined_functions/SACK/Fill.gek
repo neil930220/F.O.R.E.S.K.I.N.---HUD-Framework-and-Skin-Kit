@@ -38,6 +38,7 @@ Begin Function {}
 	Float fHSFRows
 	Float fHSFLog
 	String_Var sHSFNm
+	String_Var sHSFEd
 	String_Var sHSFPic
 	String_Var sHSFCell
 	String_Var sHSFV
@@ -276,6 +277,10 @@ Begin Function {}
 				If Eval (Sv_Length sHSFV) < 5
 					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
 					Let sHSFDir := "Items"
+				EndIf
+				If fHSFLog == 1
+					Let sHSFEd := GetEditorID rHSFB
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: %n - no picture by EditorID [%z], by form id [%z] = [%z]" rHSFB sHSFEd sHSFNm sHSFV
 				EndIf
 			EndIf
 			If Eval (Sv_Length sHSFV) > 4
