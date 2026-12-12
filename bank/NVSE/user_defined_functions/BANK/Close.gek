@@ -1,13 +1,16 @@
 Int iHSFBkMenu
 Ref rHSFFn
+Int iHSFBkUp
+Int iHSFBkAm
 
 Begin Function { iHSFBkMenu }
 
-	; The trade menu closed: its tiles (B.A.N.K. too) are gone with it. Stop the tick.
-	Let rHSFFn := CompileScript "BANK\Tick.gek"
-	If Eval IsFormValid rHSFFn
-		SetGameMainLoopCallback rHSFFn 0
-	EndIf
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: close"
+	; A trade menu close event. It also fires while the menu is still open (logs 2026-12-12: one open, then three
+	; "close" lines, e.g. around the pause menu), and this used to remove the tick then - the frame stayed on screen
+	; with nothing alive behind it (LEAVE / Tab / right click dead). So the tick is NOT removed here any more: Tick.gek
+	; removes itself once BarterMenu/BANK is really gone. Only log what the event saw.
+	Let iHSFBkUp := IsComponentLoaded "BarterMenu/BANK"
+	Let iHSFBkAm := GetActiveMenuMode
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: close event - BANK still loaded %g, active menu %g" iHSFBkUp iHSFBkAm
 
 End

@@ -29,6 +29,20 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/_tk" 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick running"
 	EndIf
+	; heartbeat (diagnosis, 2026-12-12): every 60th frame one line - is the tick alive, which menu is on top, which
+	; keys it sees (Tab, right, left mouse), the leave state
+	Let fHSFP := GetUIFloat "BarterMenu/BANK/_fc"
+	Let fHSFP += 1
+	SetUIFloat "BarterMenu/BANK/_fc" fHSFP
+	If Eval (fHSFP % 60) == 0
+		Let fHSFZ := GetActiveMenuMode
+		Let fHSFZx := IsKeyPressed 15
+		Let fHSFZy := IsKeyPressed 257 2
+		Let fHSFZw := IsKeyPressed 256 2
+		Let fHSFZh := GetUIFloat "BarterMenu/BANK/_quit"
+		Let fHSFH := GetUIFloat "BarterMenu/BANK/_kq"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick %g - active menu %g, Tab %g, right %g, left %g, quit %g, kq %g" fHSFP fHSFZ fHSFZx fHSFZy fHSFZw fHSFZh fHSFH
+	EndIf
 	; ---- leaving. The stock cancel keys (Tab / right click) never reach the stock Leave button BM_ButtonB while the
 	; rest of the stock menu is hidden, even with that button shown (in game 2026-12-12), and ESC is the game's pause
 	; menu as always. So Tab, right click and the LEAVE button press BM_ButtonB once (JIP ClickMenuButton = the
