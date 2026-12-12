@@ -40,6 +40,7 @@ Begin Function {}
 	Float fHSFPy
 	Float fHSFPg
 	Float fHSFPf
+	Float fHSFWs
 
 	Let fHSFT0 := GetTimePlayed 0
 
@@ -62,7 +63,7 @@ Begin Function {}
 	; runs corrupts memory (crash tests 2026-11-29). Later save loads keep it; the editor and F11 change it live.
 	Let iHSFKeep := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
 	If iHSFKeep == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin already built in this game session - kept as it is (F11 applies the skin.ini keys that can change live, the rest needs a restart)"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin already built in this game session - kept (F11 applies the live keys, the rest needs a restart)"
 	EndIf
 	If iHSFKeep == 0
 
@@ -252,7 +253,7 @@ Begin Function {}
 					Let iHSFLen += 1
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn" iHSFLen
 				Else
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than %g widgets in the skin - the editor cannot drag this one and it cannot fade" sHSFName iHSFCap
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] more than %g widgets in the skin - not draggable in the editor, no fade" sHSFName iHSFCap
 				EndIf
 				; fade channel of this widget (_HSF+Fade<index>) and those of its parents: Color.gek multiplies every
 				; alpha by them, FadeTick moves them between 0 and 1.
@@ -298,8 +299,11 @@ Begin Function {}
 				EndIf
 				If iHSFLen == 1
 					If Eval IsFormValid rHSFWidgetFn
+						; Scale= (2026-12-12, as in addons - EFT's built-in B.O.N.E.R.): WScale.gek sets HSF_Skin/_sc for this widget
+						Let fHSFWs := Call (CompileScript "FORESKIN\WScale.gek") aHSFIni rHSFIniFn sHSFName sHSFFile fHSFScale
 						Let fHSFTw := GetTimePlayed 0
-						Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFScale
+						Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFWs
+						SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
 						Let fHSFTw := (GetTimePlayed 0) - fHSFTw
 						Let fHSFTw += GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType)
 						SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType) fHSFTw
@@ -507,7 +511,7 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bs" 0
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bt" 0
 			SetGameMainLoopCallback rHSFTickFn 1 1 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench on (Debug Bench) - measures in a few seconds, Ctrl + FORESKIN key measures again"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench on (Debug Bench) - measures soon, Ctrl + FORESKIN key again"
 		Else
 			SetGameMainLoopCallback rHSFTickFn 0
 		EndIf

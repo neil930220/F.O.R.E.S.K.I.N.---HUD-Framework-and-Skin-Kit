@@ -1,0 +1,45 @@
+; WScale ( ini cache, ini getter, name, file, base ) -> the scale for building a skin widget (Loader.gek, 2026-12-12:
+; a skin widget with its own Scale=, as in addons - EFT's built-in B.O.N.E.R.). Scale= is a percent or Opt.Name (a
+; slider option: its value now, so a change needs a restart). No Scale= or not a positive percent: base. Also writes
+; the result into HSF_Skin/_sc (the widget scripts read it there); Loader.gek puts the skin's back after the widget.
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFNm
+String_Var sHSFFl
+Float fHSFBase
+String_Var sHSFSc
+Float fHSFPct
+Float fHSFWs
+Int iHSFOn
+Int iHSFOi
+Begin Function { aHSFIni, rHSFIniFn, sHSFNm, sHSFFl, fHSFBase }
+	Let fHSFWs := fHSFBase
+	Let sHSFSc := Call rHSFIniFn aHSFIni "Scale" sHSFNm sHSFFl
+	If Eval (Sv_Length sHSFSc) > 0
+		Let fHSFPct := 0
+		If Eval (Sv_Find "Opt." sHSFSc) == 0
+			Let sHSFSc := sHSFSc[4:-1]
+			Let iHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+			If iHSFOn > 0
+				Let iHSFOi := 0
+				While iHSFOi < iHSFOn
+					If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFOi)) == ("|" + sHSFSc)
+						Let fHSFPct := GetUIFloat ("HUDMainMenu/_HSF+Opt" + $iHSFOi)
+						Break
+					EndIf
+					Let iHSFOi += 1
+				Loop
+			EndIf
+		Else
+			Let fHSFPct := ToNumber sHSFSc
+		EndIf
+		If fHSFPct > 0
+			Let fHSFWs := fHSFBase * fHSFPct / 100
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Scale=%z is not a percent or a slider option - 100" sHSFNm sHSFSc
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFWs
+	SetFunctionValue fHSFWs
+	Sv_Destruct sHSFNm, sHSFFl, sHSFSc
+End

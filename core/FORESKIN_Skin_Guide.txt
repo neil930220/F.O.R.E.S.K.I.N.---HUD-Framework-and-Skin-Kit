@@ -84,7 +84,7 @@ that uses it changes.
   IfSetting=  (1.4.0) built only when a key of the same file has one of the values - for layouts or styles to pick
               in your own ini: IfSetting=MyHud:Layout=Wide,Tall (section MyHud, key Layout); several that must
               all hold: IfSetting=MyHud:Layout=Wide & MyHud:Frame=Open. Works on state sections too.
-  Scale=      (1.5.0, addons only) this widget's size, its own X / Y and the numbers in its formulas, in percent:
+  Scale=      (1.5.0) this widget's size, its own X / Y and the numbers in its formulas, in percent:
               Scale=150, or Scale=Opt.Name for a slider option (read when the widget is built - restart after a
               change). Its parent does not change; its children take their own Scale. B.O.N.E.R. uses it for its
               figure and icon size options.

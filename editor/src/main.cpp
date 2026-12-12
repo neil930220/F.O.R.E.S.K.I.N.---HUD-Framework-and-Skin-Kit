@@ -462,6 +462,34 @@ static double SkinScale()
 	return sc > 0 ? sc : 1;
 }
 
+// Scale= of a widget in percent (Addon.gek / Loader.gek): a number or Opt.Name (a slider option, its slot's channel)
+static double ScalePct(int f, const std::string &section)
+{
+	double pct = 100;
+	std::string sc = g_skin.GetIn(f, section, "Scale");
+	if (sc.size() > 4 && (sc.compare(0, 4, "Opt.") == 0 || sc.compare(0, 4, "opt.") == 0))
+	{
+		const std::string P = "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/";
+		int n = (int)ReadUi(P + "_n", 0);
+		for (int i = 0; i < n && i < 64; i++)
+			if (IniEquals(ReadUiText(P + "_w" + std::to_string(i)), "|" + sc.substr(4)))
+			{
+				pct = ReadUi("HUDMainMenu/_HSF+Opt" + std::to_string(i), 100);
+				break;
+			}
+	}
+	else if (!sc.empty())
+		pct = atof(sc.c_str());
+	if (pct <= 0) pct = 100;
+	return pct;
+}
+
+// true when a widget of the skin itself has its own Scale= (EFT's built-in B.O.N.E.R., 2026-12-12)
+static bool SkinScaled(const std::string &section)
+{
+	return g_skin.FileOf(section) == 0 && !g_skin.GetIn(0, section, "Scale").empty();
+}
+
 static double ScaleOf(const std::string &section)
 {
 	int f = g_skin.FileOf(section);
@@ -469,28 +497,11 @@ static double ScaleOf(const std::string &section)
 	{
 		double b = atof(g_skin.GetIn(f, "Addon", "BaseHeight").c_str());
 		if (b >= 1)
-		{
-			// Scale= (Addon.gek, 2026-12-11): a percent or Opt.Name (a slider option, its slot's channel)
-			double pct = 100;
-			std::string sc = g_skin.GetIn(f, section, "Scale");
-			if (sc.size() > 4 && (sc.compare(0, 4, "Opt.") == 0 || sc.compare(0, 4, "opt.") == 0))
-			{
-				const std::string P = "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/";
-				int n = (int)ReadUi(P + "_n", 0);
-				for (int i = 0; i < n && i < 64; i++)
-					if (IniEquals(ReadUiText(P + "_w" + std::to_string(i)), "|" + sc.substr(4)))
-					{
-						pct = ReadUi("HUDMainMenu/_HSF+Opt" + std::to_string(i), 100);
-						break;
-					}
-			}
-			else if (!sc.empty())
-				pct = atof(sc.c_str());
-			if (pct <= 0) pct = 100;
-			return 960.0 / b * pct / 100.0;
-		}
+			return 960.0 / b * ScalePct(f, section) / 100.0;
+		return SkinScale();
 	}
-	return SkinScale();
+	// a skin widget: the skin's scale, times its own Scale= (Loader.gek, 2026-12-12)
+	return SkinScale() * ScalePct(0, section) / 100.0;
 }
 
 static void CommitChange(const std::string &what)
@@ -1142,7 +1153,7 @@ static PosCalc &CalcPos(int i)
 	std::string xs = g_skin.Get(w.name, "X"), ys = g_skin.Get(w.name, "Y");
 	if (xs.empty()) xs = "0";
 	if (ys.empty()) ys = "0";
-	double ws = w.file > 0 ? ScaleOf(w.name) : g_hudScale;	// an addon's widget: its own BaseHeight
+	double ws = (w.file > 0 || SkinScaled(w.name)) ? ScaleOf(w.name) : g_hudScale;	// an addon's widget: its own BaseHeight; a skin widget with Scale=
 	p.lx = IsPlainNumber(xs) && ReadUi(tp + "/_lx") > 0.5;
 	p.ly = IsPlainNumber(ys) && ReadUi(tp + "/_ly") > 0.5;
 	if (!IsPlainNumber(xs) && ReadUi(tp + "/_lx") < 0.5)
@@ -1969,6 +1980,13 @@ static void RunLayouts(const std::set<int> &which, bool all)
 			// Layout.gek reads the scale from HSF_Skin/_sc: the addon's for this call, then the skin's again
 			std::string scp = "\tSetUIFloat \"" + kSkinTiles + "_sc\" ";
 			calls.push_back(scp + ScriptNum(ScaleOf(w.name)) + "\n\tCall rHSFL \"FORESKIN/Addons/" + g_addonNames[w.file - 1] + "/addon\" \"" + w.name + "\"\n" +
+				scp + ScriptNum(SkinScale()) + "\n");
+		}
+		else if (SkinScaled(w.name))
+		{
+			// a skin widget with its own Scale= (Loader.gek): its scale for this call, then the skin's again
+			std::string scp = "\tSetUIFloat \"" + kSkinTiles + "_sc\" ";
+			calls.push_back(scp + ScriptNum(ScaleOf(w.name)) + "\n\tCall rHSFL \"FORESKIN/Skins/" + g_skinName + "/skin\" \"" + w.name + "\"\n" +
 				scp + ScriptNum(SkinScale()) + "\n");
 		}
 		else
