@@ -56,6 +56,12 @@ Begin Function {}
 		Let fHSFZy := 114
 		Let fHSFZw := 280
 		Let fHSFZh := 56
+	ElseIf fHSFMy >= 6 && fHSFMy < 40 && fHSFMx >= 1480 && fHSFMx < 1630
+		Let fHSFZ := 7
+		Let fHSFZx := 1480
+		Let fHSFZy := 6
+		Let fHSFZw := 150
+		Let fHSFZh := 34
 	ElseIf fHSFMy >= 96 && fHSFMy < 860 && fHSFMx >= 20 && fHSFMx < 660
 		Let fHSFZ := 4
 		Let fHSFZx := 20
@@ -126,6 +132,11 @@ Begin Function {}
 			ElseIf fHSFZ == 2
 				SetUIFloat "BarterMenu/BANK/_tab" 1
 				SetUIFloat "BarterMenu/BANK/TbOn/x" 822
+			ElseIf fHSFZ == 7
+				; LEAVE: close the trade menu like the stock Leave button (JIP), back to the dialogue
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: LEAVE clicked"
+				CloseActiveMenu
+				Return
 			EndIf
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: click at %.0f %.0f (B.A.N.K. units), zone %g" fHSFMx fHSFMy fHSFZ
 		EndIf

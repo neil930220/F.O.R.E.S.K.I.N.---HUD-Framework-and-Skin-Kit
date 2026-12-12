@@ -27,7 +27,8 @@ Begin Function { fHSFBkX, fHSFBkY }
 	Call rHSFBx sHSFBkR "TtlBar" 0 0 1640 46 1579290 255 2
 	Call rHSFTx sHSFBkR "Logo" 20 10 "B.A.N.K." 110 1 2
 	Call rHSFTx sHSFBkR "Ttl" 170 12 "." 95 1 1
-	Call rHSFTx sHSFBkR "Esc" 1620 12 "ESC  LEAVE" 85 4 3
+	Call rHSFBx sHSFBkR "EscB" 1480 6 150 34 4210752 255 3
+	Call rHSFTx sHSFBkR "Esc" 1555 11 "LEAVE  (ESC)" 75 2 1
 	; ---- trader showcase (left), filter column on its right side
 	Call rHSFBx sHSFBkR "TrPl" 20 60 640 800 1710876 255 2
 	Call rHSFBx sHSFBkR "TrHd" 20 60 640 36 2368806 255 3
