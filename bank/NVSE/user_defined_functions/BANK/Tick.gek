@@ -235,6 +235,7 @@ Begin Function {}
 	If Eval (GetUIFloat "BarterMenu/BANK/Tip/visible") != iHSFSk
 		SetUIFloat "BarterMenu/BANK/Tip/visible" iHSFSk
 		SetUIFloat "BarterMenu/BANK/Inf/visible" iHSFSk
+		SetUIFloat "BarterMenu/BANK/InfHint/visible" (1 - iHSFSk)
 	EndIf
 	If fHSFP != fHSFQ
 		SetUIFloat "BarterMenu/BANK/_mp" fHSFP

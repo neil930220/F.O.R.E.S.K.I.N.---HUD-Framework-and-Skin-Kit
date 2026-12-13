@@ -769,6 +769,7 @@ INFO_SAMPLES = {
 def fill_info(top, kind):
     d, P = INFO_SAMPLES[kind], 'BANK/Inf/'
     setv(top, 'BANK/Inf', 'visible', 1)
+    setv(top, 'BANK/InfHint', 'visible', 0)
     y = 0
     l0, v0, l1, v1 = d['r1']
     for n, l, v in (('R1/S0/', l0, v0), ('R1/S1/', l1, v1)):

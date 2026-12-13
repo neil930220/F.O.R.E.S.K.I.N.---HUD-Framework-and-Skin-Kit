@@ -173,7 +173,7 @@ LAYOUT['A'].update(
     SearchX=1276, SearchY=49, SearchW=284, SearchH=21, SearchClearW=26,
     TZoneX=14, TZoneY=78, TZoneW=630, TZoneH=755,
     SZoneX=946, SZoneY=78, SZoneW=630, SZoneH=755,
-    DZoneX=650, DZoneY=136, DZoneW=290, DZoneH=696,
+    DZoneX=650, DZoneY=136, DZoneW=290, DZoneH=465,   # owner fix 18:48x: the 8-row deal grid only (was 696, 12 rows - the hover lit the info panel too)
     TGridX=14, TGridY=78, TCell=58, SGridX=986, SGridY=78, SCell=58,
     DGridX=650, DGridY=136, DCell=58,
     TFiltX=599, SFiltX=948, FiltY=78, FiltPitch=38, FiltW=34, FiltH=34,
@@ -943,6 +943,18 @@ def frame(style):
                   + box('ET', 0, 0, IW, 1, 'INF_RULE', 255, 1) + box('ER', IW-1, 0, 1, 56, 'INF_RULE', 255, 1)
                   + txt('EL', 5, 6, 'EFFECTS', 1, 'INF_DIM', 'Info', d=2)
                   + txt('EV', 70, 6, ' ', 1, 'INF_INK', 'Info', f'<wrapwidth>{IW-78}</wrapwidth>', d=2) + '</rect>')
+        # Owner fix 18:48x (Bald's crop: the area under the grid looked empty): an opaque well like the deal well
+        # under the panel, and a dim hint while nothing is hovered (Tick.gek hides InfHint when Inf shows).
+        wy = L['DGridY'] + DROWS['A']*L['DCell'] + 5
+        wh = FRAME['A'][1] - 36 - wy
+        out.append('\t' + box('InfWell', ix, wy, IW+1, wh, 'WELL', 255, 10.45)
+                   + box('InfWellT', ix, wy, IW+1, 1, 'WELL_RIM', 255, 10.5)
+                   + box('InfWellB', ix, wy+wh-1, IW+1, 1, 'WELL_RIM', 255, 10.5)
+                   + box('InfWellL', ix, wy, 1, wh, 'WELL_RIM', 255, 10.5)
+                   + box('InfWellR', ix+IW, wy, 1, wh, 'WELL_RIM', 255, 10.5))
+        out.append(f'\t<rect name="InfHint"><locus>1</locus><x>{ix}</x><y>{wy}</y><depth>11</depth>'
+                   + txt('HT', IW//2, mid_y(wh/2, 'Info'), 'HOVER AN ITEM FOR DETAILS', 2, 'INF_DIM', 'Info', d=1)
+                   + '</rect>')
         out.append(f'\t<rect name="Inf"><locus>1</locus><x>{ix}</x><y>{iy}</y><_w>{IW}</_w><_cw>{CW}</_cw>'
                    f'<visible>0</visible><depth>12</depth>{parts}</rect>')
 
