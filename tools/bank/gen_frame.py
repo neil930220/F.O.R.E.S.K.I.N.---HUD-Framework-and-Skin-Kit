@@ -290,8 +290,10 @@ def classic_layout(L):
         ('DlPl', gx, gy, 5*dc+1, 9*dc+1, 'TRAY', 255, 2),
         ('DlT', mid, gy+(9*dc)//2-8, 'DRAG ITEMS HERE', 2, 'MUTED'),
         ('Info', L['TGridX']+122, 838, 'hover an item', 1, 'DIM', None, '<wrapwidth>445</wrapwidth>'),
-        ('DlSum', mid, 833, ' ', 2, 'PAPER', None, nonempty),
-        ('DlCap', mid, 855, ' ', 2, 'DIM', None, nonempty),
+        # Owner fix 18:15x (Bald: "remove it"): no YOU PAY / caps-after lines under the deal grid; the total is in the
+        # DEAL bar. The tiles stay (Tray.gek writes them), always hidden.
+        ('DlSum', mid, 833, ' ', 2, 'PAPER', None, HIDDEN),
+        ('DlCap', mid, 855, ' ', 2, 'DIM', None, HIDDEN),
         ('DlWarn', L['SGridX']+4, 844, ' ', 1, 'WarningText', None, '<wrapwidth>440</wrapwidth>'),
     ]
     for side, prefix in (('T', 'Tr'), ('S', 'St')):
