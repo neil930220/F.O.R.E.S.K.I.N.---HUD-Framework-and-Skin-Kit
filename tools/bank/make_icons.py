@@ -237,7 +237,9 @@ def write_dds(path, alpha):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in NAMES:
+    # every PNG in icons_src too, not only the built-in names (new art textures need no edit here)
+    extra = sorted(p.stem for p in SRC.glob('*.png') if p.stem not in NAMES) if SRC.is_dir() else []
+    for name in tuple(NAMES) + tuple(extra):
         src = SRC / f'{name}.png'
         if src.exists():
             w, h, alpha = read_png(src)
