@@ -199,6 +199,42 @@ Begin Function {}
 	If Eval IsFormValid rHSFIn
 		Call rHSFIn fHSFMx fHSFMy fHSFP fHSFQ fHSFZ
 	EndIf
+	; ---- owner fix 18:32x: the item tooltip at the cursor - over a hovered item of the zone's grid, not while
+	; dragging; flipped left / up to stay inside the frame. GridIn / Drag write its text when the item changes.
+	Let iHSFSk := 0
+	If fHSFZ == 4
+		If Eval (GetUIFloat "BarterMenu/BANK/T/_hj") >= 0
+			Let iHSFSk := 1
+		EndIf
+	ElseIf fHSFZ == 6
+		If Eval (GetUIFloat "BarterMenu/BANK/S/_hj") >= 0
+			Let iHSFSk := 1
+		EndIf
+	ElseIf fHSFZ == 5
+		If Eval (GetUIFloat "BarterMenu/BANK/D/_hj") >= 0
+			Let iHSFSk := 1
+		EndIf
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/_dg") == 2
+		Let iHSFSk := 0
+	EndIf
+	If iHSFSk == 1
+		Let fHSFZw := GetUIFloat "BarterMenu/BANK/Tip/_w"
+		Let fHSFZh := GetUIFloat "BarterMenu/BANK/Tip/_h"
+		Let fHSFZx := fHSFMx + 12
+		If fHSFZx + fHSFZw > (GetUIFloat "BarterMenu/BANK/width")
+			Let fHSFZx := fHSFMx - 6 - fHSFZw
+		EndIf
+		Let fHSFZy := fHSFMy + 16
+		If fHSFZy + fHSFZh > (GetUIFloat "BarterMenu/BANK/height")
+			Let fHSFZy := fHSFMy - 4 - fHSFZh
+		EndIf
+		SetUIFloat "BarterMenu/BANK/Tip/x" fHSFZx
+		SetUIFloat "BarterMenu/BANK/Tip/y" fHSFZy
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/Tip/visible") != iHSFSk
+		SetUIFloat "BarterMenu/BANK/Tip/visible" iHSFSk
+	EndIf
 	If fHSFP != fHSFQ
 		SetUIFloat "BarterMenu/BANK/_mp" fHSFP
 		If fHSFP == 1

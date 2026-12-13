@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8, WIN=0x0A0C0D, WIN_EDGE=0x3A3E42, WELL=0x090A0B, STATUS=0x111314,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, WIN=0x0A0C0D, WIN_EDGE=0x3A3E42, WELL=0x090A0B, STATUS=0x111314,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -842,6 +842,22 @@ def frame(style):
     out.append('\t<rect name="Gh"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><visible>0</visible><depth>60</depth>'
                + box('B', 0, 0, PAR % '_w', PAR % '_h', 'GHOST', 'ghost', 1)
                + box('I', 4, 4, PAR % '_w' + '<add>-8</add>', PAR % '_h' + '<add>-8</add>', None, 210, 2) + '</rect>')
+
+    if style == 'A':
+        # Owner fix 18:32x (Bald: "when hover a item, display this at the mouse", EFT tooltip): name over the cap
+        # glyph and unit price in gold, on a black plate with a WIN_EDGE rim, as wide as the longer line. GridIn /
+        # Drag write TipN / TipP and show it on a hovered item; Tick.gek moves it with the cursor (_w, _h for flips).
+        w = '<copy src="child(TipP)" trait="width"/><add>17</add><max src="child(TipN)" trait="width"/><add>12</add>'
+        out.append(f'\t<rect name="Tip"><locus>1</locus><x>0</x><y>0</y><_w>{w}</_w><_h>36</_h>'
+                   '<visible>0</visible><depth>70</depth>'
+                   + box('TipBg', 0, 0, PAR % '_w', PAR % '_h', 'TIP_BG', 235, 1)
+                   + box('TipRimT', 0, 0, PAR % '_w', 1, 'WIN_EDGE', 255, 2)
+                   + box('TipRimB', 0, PAR % '_h' + '<sub>1</sub>', PAR % '_w', 1, 'WIN_EDGE', 255, 2)
+                   + box('TipRimL', 0, 0, 1, PAR % '_h', 'WIN_EDGE', 255, 2)
+                   + box('TipRimR', PAR % '_w' + '<sub>1</sub>', 0, 1, PAR % '_h', 'WIN_EDGE', 255, 2)
+                   + txt('TipN', 6, 4, ' ', 1, 'TIP_NAME', 'Info', '<wrapwidth>320</wrapwidth>', d=3)
+                   + box('TipCu', 6, 21, 11, 11, 'TIP_GOLD', 255, 3, 'i_cur')
+                   + txt('TipP', 23, 17, ' ', 1, 'TIP_GOLD', 'Info', d=3) + '</rect>')
 
     # These static BANK children read only existing state. Tick.gek maps _hz=3
     # to DEAL. BANK/_dn = 0 (Tray.gek): the deal is empty, so the disabled face

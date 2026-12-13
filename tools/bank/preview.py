@@ -547,6 +547,13 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
                     setv(top, 'BANK/T/Hv', t, v)
                 setv(top, 'BANK/Info', 'string', 'BUY  %s  x%d  -  %s caps each  (value %.0f)' % (
                     r.get('name', 'item'), r['count'], price_str(r['price']), r['price']))
+                # owner fix 18:32x: the tooltip as Tick.gek places it (cursor in the cell's middle, +12 / +16)
+                gx0, gy0 = layout.get('TGridX', 14), layout.get('TGridY', 78)
+                setv(top, 'BANK/Tip/TipN', 'string', r.get('label') or r.get('name', 'item'))
+                setv(top, 'BANK/Tip/TipP', 'string', price_str(r['price']))
+                setv(top, 'BANK/Tip', 'x', gx0 + x * cs + r['w'] * cs / 2 + 12)
+                setv(top, 'BANK/Tip', 'y', gy0 + (tp - off) * cs + (bt - tp) * cs / 2 + 16)
+                setv(top, 'BANK/Tip', 'visible', 1)
         setv(top, 'BANK/%sPg' % g, 'string', ' ')
         setv(top, 'BANK/%s' % g, '_rows', nrows)
         setv(top, 'BANK/%s' % g, '_pgn', max(1.0, nrows / 13.0))
@@ -779,6 +786,21 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
         cv.img[:] = background
     else:
         cv.img[:] = (0.07, 0.065, 0.06)
+    # owner fix 18:32x: a text tile's width trait is its rendered width in game (the tooltip box reads it)
+    def walk(t):
+        yield t
+        for k in t.kids:
+            yield from walk(k)
+    for t in walk(top):
+        if t.tag == 'text' and 'width' not in t.traits:
+            f = cv.font(int(num(get(t, 'font', 1.0))))
+            st = str(get(t, 'string', ''))
+            if f is not None and st.strip():
+                el = ET.Element('width')
+                el.text = str(f.width(st) * num(get(t, 'zoom', 100.0)) / 100.0 * TEXT_K)
+                t.traits['width'] = el
+    for t in walk(top):
+        t.memo.clear()
     for depth, order, t, x, y in collect(top):
         x += FRAME_X
         y += FRAME_Y

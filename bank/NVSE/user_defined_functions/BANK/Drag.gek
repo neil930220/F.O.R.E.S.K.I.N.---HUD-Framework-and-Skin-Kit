@@ -82,6 +82,18 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 			Let fHSFP := PlayerRef.AuxVarGetFlt "*BkDP" fHSFJ
 			Let sHSFT := Sv_Construct "IN THE DEAL  %n  x%g  -  %.0f caps  (right click or drag back to take it out)" rHSFX fHSFC fHSFP
 			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
+			; owner fix 18:32x: the tooltip (name, unit price as on the cell)
+			Let sHSFT := Sv_Construct "%n" rHSFX
+			SetUIString "BarterMenu/BANK/Tip/TipN/string" (sHSFT)
+			Let fHSFP := PlayerRef.AuxVarGetFlt "*BkDU" fHSFJ
+			If fHSFP <= 0
+				Let sHSFT := "--"
+			ElseIf fHSFP < 1
+				Let sHSFT := Sv_Construct "%.1f" fHSFP
+			Else
+				Let sHSFT := Sv_Construct "%.0f" fHSFP
+			EndIf
+			SetUIString "BarterMenu/BANK/Tip/TipP/string" (sHSFT)
 		Else
 			SetUIFloat "BarterMenu/BANK/D/Hv/visible" 0
 		EndIf
