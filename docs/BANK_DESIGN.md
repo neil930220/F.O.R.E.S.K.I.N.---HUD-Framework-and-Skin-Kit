@@ -312,6 +312,17 @@ doubled tiles. Everything is in `tools/bank/gen_frame.py`:
 - Check after a new design: a tile-tree diff of each Frame_<key>.xml against the last tested one (names, traits,
   geometry) and the texture paths against the BSAs (tools/bsa_extract.py).
 
+### M5g: ChatGPT's styles A and C (2026-12-13)
+- gen_frame.py from ChatGPT (edited in the worktree; notes in release/BANK-Styles.md, preview PNGs and two
+  "skin pack" zips in release/, not in git). Checked here: regenerates byte-identical; against the tested M5f frame
+  0 missing tiles, 0 changed x / y / size / depth / visible / locus, 0 changed "_" traits; A 1323 tiles (+290,
+  incl. PriceShade in every slot), C 1242 (+209); no target; CRLF; no new tile at depth >= 30. Textures: the seven
+  of M5d + (A) icons\pipboyimages\items\items_nuka_cola_cap.dds and five icons\typeicons\hot_keys_icon_*.dds,
+  all found in Fallout - Textures(2).bsa. RUNTIME has 6 more keys (Accent, HoverVeil, WarningText, DealNormal,
+  DealHover, DealDisabled): baked into the XML, no script reads them yet.
+- Deployed: A (ACTIVE) as Frame.xml + style.ini. C: Frame_C.xml + Style_C.ini -> copy over Frame.xml / style.ini
+  of the dev mod (or ChatGPT's BANK-Mojave.zip as an MO2 mod below B.A.N.K.), restart.
+
 ### M5 (left)
 - art: EFT look (panels, fonts, the DEAL! button states, ghost / dim), deal sounds, a pickup sound on drop
 - restock label (section 7) or leave it out
