@@ -33,6 +33,8 @@ String_Var sHSFcSh
 String_Var sHSFcKd
 Array_Var aHSFKc
 Array_Var aHSFKn
+Int iHSFVb
+Ref rHSFCnt
 
 Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 
@@ -45,6 +47,14 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		Return
 	EndIf
 	PlayerRef.AuxVarSetFlt "*SACKBldG" 1
+	; FORESKIN [Debug] Verbose=1 (1.5.0 memory trim): count the tiles / traits of the grid (FORESKIN\CountXml.gek)
+	Let iHSFVb := 0
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+		rHSFCnt = CompileScript "FORESKIN\CountXml.gek"
+		If Eval IsFormValid rHSFCnt
+			Let iHSFVb := 1
+		EndIf
+	EndIf
 	Let iHSFN := fHSFCols * fHSFRows
 	; 1.0: the short name grows and shrinks with the cells (38 at 56 units) - shortname.py fits names to that
 	Let fHSFKz := 38 * fHSFCs / 56
@@ -102,6 +112,9 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		sHSFXml += Sv_Construct "<image name=%qSX%q><filename>FORESKIN\Addons\SACK\hatch.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>33</depth>" sHSFcSh fHSFIn fHSFIn
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>2</eq></visible></image></rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+		If iHSFVb == 1
+			Call rHSFCnt sHSFXml 2
+		EndIf
 		Let iHSFI += 1
 	Loop
 
@@ -196,6 +209,9 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		sHSFXml += Sv_Construct "<alpha>255</alpha><zoom>-1</zoom><depth>37</depth><x>4</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-4</add></y><height>2</height><width><copy src=%qparent()%q trait=%q_w%q/><add>-8</add><mul src=%qparent()%q trait=%q_hp%q/></width>"
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_hp%q/><gt>-0.5</gt><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></image></rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+		If iHSFVb == 1
+			Call rHSFCnt sHSFXml 2
+		EndIf
 		Let iHSFI += 1
 	Loop
 
@@ -213,6 +229,9 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	sHSFXml += Sv_Construct "<image name=%qL%q>%z<x>0</x><y>0</y><width>2</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>" sHSFCol
 	sHSFXml += Sv_Construct "<image name=%qR%q>%z<x><copy src=%qparent()%q trait=%q_w%q/><add>-2</add></x><y>0</y><width>2</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image></rect>" sHSFCol
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	If iHSFVb == 1
+		Call rHSFCnt sHSFXml 2
+	EndIf
 	; ---- the mark on the item being searched (_qx _qy _qw _qh): a light veil, a bar along its bottom that fills up
 	; (_sp), and in its middle a blue ring turning (_sa -> ring_00..23) with how far it is, in percent
 	sHSFXml = Sv_Construct "<rect name=%qSrch%q><locus>1</locus><x><copy src=%qparent()%q trait=%q_qx%q/><add>1</add></x><y><copy src=%qparent()%q trait=%q_qy%q/><add>1</add></y><visible><copy src=%qparent()%q trait=%q_qv%q/></visible><_p><copy src=%qparent()%q trait=%q_sp%q/></_p>"
@@ -243,6 +262,9 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	sHSFXml += Sv_Construct "<text name=%qPc%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>42</depth><zoom>46</zoom>" fHSFBold sHSFcNu
 	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cx%q/><add>-1.5</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cy%q/><add>3.7</add></y></text></rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	If iHSFVb == 1
+		Call rHSFCnt sHSFXml 2
+	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: grid built - %g cells" iHSFN
 	Sv_Destruct sHSFXml, sHSFCol, sHSFcSc, sHSFcSh, sHSFcKd
 	Sv_Destruct sHSFcCe, sHSFcUn, sHSFcHa, sHSFcTx, sHSFcSe, sHSFcSv, sHSFcRi, sHSFcGl, sHSFcNu

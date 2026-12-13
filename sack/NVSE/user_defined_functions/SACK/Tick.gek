@@ -93,6 +93,10 @@ Begin Function {}
 					Call rHSFFn
 				EndIf
 			EndIf
+			rHSFFn = CompileScript "SACK\Grid.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			EndIf
 			rHSFFn = CompileScript "SACK\Preview.gek"
 			If Eval IsFormValid rHSFFn
 				Call rHSFFn
@@ -228,6 +232,13 @@ Begin Function {}
 		Let iHSFNew := 1
 	EndIf
 	If iHSFNew == 1
+		; (1.1) the cells and items, the first time the grid shows in this game session (Grid.gek)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_gb") == 0
+			rHSFFn = CompileScript "SACK\Grid.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn
+			EndIf
+		EndIf
 		; the container opened before is left: its OnClose (Shut.gek)
 		rHSFFn = CompileScript "SACK\Shut.gek"
 		If Eval IsFormValid rHSFFn

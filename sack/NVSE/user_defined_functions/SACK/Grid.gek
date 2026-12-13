@@ -1,0 +1,52 @@
+Begin Function {}
+
+	; S.A.C.K. 1.1 (memory trim): the grid cells, items, selection frame and search mark (BuildGrid.gek, about 1100
+	; tiles) the first time the grid shows in a game session - Tick.gek calls this before a container opens and before
+	; the editor's preview. Build.gek left them out (FORESKIN.ini [Debug] NoLazyGrid=1 builds them at the load as
+	; before). _gb on the SACK tile: 1 built (tiles stay for the session, a save load keeps them).
+	Ref rHSFFn
+	Float fHSFCols
+	Float fHSFRows
+	Float fHSFCs
+	Float fHSFFont
+	Float fHSFBold
+	Float fHSFT
+	Float fHSFV
+
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_gb") != 0
+		Return
+	EndIf
+	; never twice, also when BuildGrid stops half way: it is not tried again this session (the log says why)
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_gb" 2
+	Let fHSFT := GetTimePlayed 0
+	Let fHSFCols := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cols"
+	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
+	Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
+	Let fHSFFont := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_fnt"
+	Let fHSFBold := fHSFFont
+	If fHSFFont == 27
+		If FileExists "textures\fonts\FORESKIN_Bender_Bold.fnt"
+			Let fHSFBold := 28
+		EndIf
+	EndIf
+	rHSFFn = CompileScript "SACK\BuildGrid.gek"
+	If Eval IsFormValid rHSFFn
+		PlayerRef.AuxVarSetFlt "*SACKBldG" 0
+		Call rHSFFn fHSFCols fHSFRows fHSFCs fHSFFont fHSFBold
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: BuildGrid.gek did not compile - see nvse.log"
+		Return
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/SACK/Sel") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_gb" 1
+	EndIf
+	Let fHSFV := (GetTimePlayed 0) - fHSFT
+	Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_gb"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: grid cells / items built the first time the grid shows, %.0f ms (_gb %g: 1 = done)" fHSFV fHSFT
+	; FORESKIN [Debug] Verbose=1: the tile / trait totals with the grid (FORESKIN 1.5.0 CountLog.gek)
+	rHSFFn = CompileScript "FORESKIN\CountLog.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn "S.A.C.K. grid built"
+	EndIf
+
+End

@@ -70,6 +70,10 @@ Begin Function {}
 			Return
 		EndIf
 		Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK/Sel"
+		; (1.1) the cells and Sel wait for the first time the grid shows (Grid.gek): then the last tile of Build.gek
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_gb") == 0
+			Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK/Us"
+		EndIf
 		If fHSFC != 1
 			PrintC "[S.A.C.K.] the grid could not be built - see FORESKIN.log"
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the grid tiles are not there after Build - S.A.C.K. is off"
@@ -136,7 +140,7 @@ Begin Function {}
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "BuildGrid", "Fill", "ItemCat", "ShortName", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "TickMouse", "Act", "Scripted", "Open", "Shut"
+	Let aHSFParts := Ar_List "Keys", "BuildGrid", "Grid", "Fill", "ItemCat", "ShortName", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "TickMouse", "Act", "Scripted", "Open", "Shut"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")
