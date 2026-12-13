@@ -4,8 +4,8 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
-- k12 (2026-12-13) changes only the 12.7x55 artwork. See tools/item_icons/_work/k12_127x55.png for the comparison.
-  Test build SPERM-1.2-k12.zip is separate. Refresh the shipped icons after visual review, before deployment.
+- k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
+  S.A.C.K. Local Icons 11:3x. NOT seen in game yet: ammo pictures/primers, variant colours, short names, CaliberX/ZL.
 - Next: deploy S.A.C.K. items.ini + Items + Fill.gek to the dev mod (game closed, owner's go) and test in game; then
   S.A.C.K. / S.P.E.R.M. release texts.
 - Previews: tools/item_icons/_work/sizes_grid.png, sizes_diff.txt, cartridges.png, weapons_left.png (git-ignored;

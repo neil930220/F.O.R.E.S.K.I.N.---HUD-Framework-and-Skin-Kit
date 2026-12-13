@@ -3339,3 +3339,6 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Compared k11 and k12 across 318 CaliberX and CaliberZL records. Only the three 127x55 DDS images changed.
   All 201 others were byte-identical. Five regression tests and reversed plugin order / warm cache checks passed.
   SPERM-1.2-k12.zip is a separate test build. No in-game test or deployment.
+- k12 shipped (2026-12-13): batch --index changed 89 Ammo lines (new key sig = new picture id), so --part drew the 71
+  new ids and the 71 old ones became orphans (git rm). No style2_since touch needed when a sig changes.
+  Local Icons clean run: +153 -152 dds, 216 [Short] lines lost their \x07 sort chars.
