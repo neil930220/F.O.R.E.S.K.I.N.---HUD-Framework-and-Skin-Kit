@@ -657,6 +657,10 @@ def frame(style):
     # so a line shows through an item by ~3 levels only and the item reads as one card. Empty cells keep the lines.
     if style == 'A':
         LINE_D = 4.5
+        # Owner fix 18:42x (Bald: "is the grid line transparent? it follow the bg color"): under B (alpha 225) the
+        # line took the item's colour. Now solid #232323 everywhere: above B (5) and the slot light (5.3), below
+        # the item outline (5.6), the picture (6) and the price. Supersedes 18:28x - Bald wants each slot visible.
+        LINE_D = 5.4
     # Owner fix 18:39x (Bald picked "light at top" and gave the Tarkov colours: slot top #1E1F1F, bottom #141415,
     # item border #414344, grid line #232323): no big ambient light any more (AMB_A 0), opaque #141415 floor, each
     # slot a #1E1F1F tile fading linearly from alpha 255 at its top to 0 at its bottom.
