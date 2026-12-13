@@ -28,6 +28,8 @@ Ref rHSFFn
 Ref rHSFSn
 Float fHSFDr
 
+Ref rHSFIf
+
 Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 
 	; Drag (M3, deal grid M6 2026-12-13). States in BANK/_dg: 0 idle, 1 pressed on an item (_dj index, _dx / _dy
@@ -94,6 +96,11 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 				Let sHSFT := Sv_Construct "%.0f" fHSFP
 			EndIf
 			SetUIString "BarterMenu/BANK/Tip/TipP/string" (sHSFT)
+			; owner request 2026-12-13: the item info panel (Info.gek) - the deal's side, the entry's unit value
+			Let rHSFIf := CompileScript "BANK\Info.gek"
+			If Eval IsFormValid rHSFIf
+				Call rHSFIf (PlayerRef.AuxVarGetFlt "*BkDs" 0) rHSFX (PlayerRef.AuxVarGetFlt "*BkDV" fHSFJ)
+			EndIf
 		Else
 			SetUIFloat "BarterMenu/BANK/D/Hv/visible" 0
 		EndIf

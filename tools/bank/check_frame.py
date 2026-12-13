@@ -141,7 +141,11 @@ def check_style(key, xml_path, ini_path, icons):
         n = find(root, t)
         if n is not None and n.tag != 'text':
             errors.append(f'{xml_path.name}: {t} must be a <text> tile')
-    for grid, count in (('T', 80), ('S', 80), ('D', 45)):
+    # owner fix 18:47x: the deal grid has 5 x D/_dr cells (style A 8 rows = 40, C 9 = 45)
+    dg = find(root, 'D')
+    dr = dg.find('_dr') if dg is not None else None
+    dcount = 5 * int(float(dr.text)) if dr is not None and dr.text else 45
+    for grid, count in (('T', 80), ('S', 80), ('D', dcount)):
         g = find(root, grid)
         if g is None:
             errors.append(f'{xml_path.name}: grid {grid} missing')

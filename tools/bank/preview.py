@@ -754,6 +754,43 @@ def bright_scene():
 BACKDROP = [None]
 
 
+INFO = [None]
+# owner request 2026-12-13: --info armor|aid|weapon fills the Inf panel the way Info.gek does (sample numbers)
+INFO_SAMPLES = {
+    'armor': dict(r1=('DR', '13', 'DT', '9'), cnd=(0.7, '532'), s3='Medium',
+                  r3=('9.4', '14.00', '132'), eff='Fire Resis. +20, Crit. Chan. +5, Sneak +5'),
+    'aid': dict(r1=('ADD', '4%', None, None), cnd=None, s3=None, r3=('20.0', '1.00', '20'),
+                eff='H2O +100, PER -1, INT -1, Rad. Resis. +10, Rads -75 (-1x1.2m), STR +2'),
+    'weapon': dict(r1=('DAM', '34', 'DPS', '98'), cnd=(0.55, '412'), s3='5.56mm Round',
+                   r3=('16.4', '7.00', '115'), eff=''),
+}
+
+
+def fill_info(top, kind):
+    d, P = INFO_SAMPLES[kind], 'BANK/Inf/'
+    setv(top, 'BANK/Inf', 'visible', 1)
+    y = 0
+    l0, v0, l1, v1 = d['r1']
+    for n, l, v in (('R1/S0/', l0, v0), ('R1/S1/', l1, v1)):
+        setv(top, P + n + 'L', 'string', l or ' ')
+        setv(top, P + n + 'V', 'string', v or ' ')
+    setv(top, P + 'R1/S1', 'visible', 1 if l1 else 0)
+    setv(top, P + 'R1', 'visible', 1); setv(top, P + 'R1', 'y', y); y += 34
+    if d['cnd']:
+        frac, num = d['cnd']
+        cw = float(top.child('BANK').child('Inf').traits['_cw'].text)
+        setv(top, P + 'R2/S2/CndF', 'width', cw * frac)
+        setv(top, P + 'R2/S2/V', 'string', num)
+        setv(top, P + 'R2/S3/L', 'string', d['s3'])
+        setv(top, P + 'R2', 'visible', 1); setv(top, P + 'R2', 'y', y); y += 34
+    for n, v in zip(('S4', 'S5', 'S6'), d['r3']):
+        setv(top, P + 'R3/%s/V' % n, 'string', v)
+    setv(top, P + 'R3', 'visible', 1); setv(top, P + 'R3', 'y', y); y += 34
+    if d['eff']:
+        setv(top, P + 'E/EV', 'string', d['eff'])
+        setv(top, P + 'E', 'visible', 1); setv(top, P + 'E', 'y', y)
+
+
 def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover=None, background=None):
     global FRAME_X, FRAME_Y
     src = open(frame_xml, encoding='cp1252', errors='replace').read()
@@ -774,6 +811,8 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
     lay['SCell'] = layout.get('SCell', 56)
     lay['DCell'] = layout.get('DCell', 76)
     apply_state(top, snap, runtime, lay, tab, deal, hover)
+    if INFO[0]:
+        fill_info(top, INFO[0])
     cv = Canvas(assets, *SCREEN)
     bd = BACKDROP[0] or os.path.join(assets.cache, 'backdrop.jpg')
     if background is None and bd == 'bright':
@@ -838,6 +877,7 @@ def main():
     ap.add_argument('--scroll', type=int, default=0, help='first row shown in the trader and stash grids (M8)')
     ap.add_argument('--deal', action='store_true', help='put three items into the deal (DEAL active, deal grid)')
     ap.add_argument('--hover', type=int, help='hover frame on trader cell N')
+    ap.add_argument('--info', choices=('armor', 'aid', 'weapon'), help='show the item info panel with sample stats')
     ap.add_argument('--snapshot', help='snapshot.ini from the game')
     ap.add_argument('--sample', action='store_true', help='use the bundled / built-in sample, not the game snapshot')
     ap.add_argument('--out')
@@ -850,6 +890,7 @@ def main():
     ap.add_argument('--no-sheet', action='store_true', help='skip render_<X>_all.png (four states in one picture)')
     a = ap.parse_args()
     SCROLL[0] = a.scroll
+    INFO[0] = a.info
     ZONE[0] = a.zone
 
     folder = a.folder

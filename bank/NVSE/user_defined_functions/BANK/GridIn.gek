@@ -33,6 +33,8 @@ Int iHSFBar
 Int iHSFTp
 Int iHSFBt
 
+Ref rHSFIf
+
 Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 
 	; M2: the cursor over one side (fHSFMx / fHSFMy in B.A.N.K. units): a click on a filter button re-packs the list,
@@ -193,6 +195,11 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 			Let sHSFT := Sv_Construct "%n" rHSFB
 			SetUIString "BarterMenu/BANK/Tip/TipN/string" (sHSFT)
 			SetUIString "BarterMenu/BANK/Tip/TipP/string" (sHSFP)
+			; owner request 2026-12-13: the item info panel under the deal grid (Info.gek)
+			Let rHSFIf := CompileScript "BANK\Info.gek"
+			If Eval IsFormValid rHSFIf
+				Call rHSFIf iHSFSide rHSFB fHSFV
+			EndIf
 		Else
 			SetUIFloat (sHSFG + "/Hv/visible") 0
 		EndIf
