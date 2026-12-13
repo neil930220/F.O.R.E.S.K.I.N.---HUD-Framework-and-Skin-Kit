@@ -1,0 +1,90 @@
+Ref rHSFSrc
+Ref rHSFDst
+Ref rHSFB
+Float fHSFV
+Float fHSFK
+Int iHSFClr
+Int iHSFOwn
+Ref rHSFM
+Ref rHSFMb
+Ref rHSFR
+Ref rHSFX
+Ref rHSFOw
+Array_Var aHSFIt
+Int iHSFI
+Int iHSFLen
+Int iHSFGo
+Int iHSFOk
+Int iHSFTry
+Float fHSFLeft
+Float fHSFN
+Float fHSFD
+Float fHSFW
+
+Begin Function { rHSFSrc, rHSFDst, rHSFB, fHSFV, fHSFK, iHSFClr, iHSFOwn }
+
+	; M5e: moves up to fHSFK of base rHSFB WITH unit value fHSFV from rHSFSrc to rHSFDst - the exact inventory
+	; entries of the B.A.N.K. cell (a weapon / armour piece of another condition has another value and is left
+	; alone). JIP RemoveMeIRAlt count clearOwner target on the entry's inventory reference (as S.A.C.K. TakeIR: the
+	; game's own RemoveItem, at once). The list is read again after every move (inventory references live only
+	; until the inventory changes). iHSFOwn 1 = skip entries owned by the trader (its base or a faction it is in),
+	; as Pack.gek hides them on the SELL side. Returns how many were moved.
+	Let rHSFM := GetMenuTargetRef 1053
+	If iHSFOwn == 1
+		If Eval IsFormValid rHSFM
+			Let rHSFMb := rHSFM.GetBaseObject
+		Else
+			Let iHSFOwn := 0
+		EndIf
+	EndIf
+	Let fHSFLeft := fHSFK
+	Let iHSFTry := 0
+	While fHSFLeft > 0 && iHSFTry < 40
+		Let iHSFTry += 1
+		Let iHSFGo := 0
+		Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
+		Let iHSFLen := Ar_Size aHSFIt
+		Let iHSFI := 0
+		While iHSFI < iHSFLen && iHSFGo == 0
+			Let rHSFR := aHSFIt[iHSFI]
+			Let rHSFX := rHSFR.GetBaseObject
+			If rHSFX == rHSFB
+				Let fHSFW := rHSFR.GetCalculatedItemValue
+				Let fHSFD := (fHSFW - fHSFV) * (fHSFW - fHSFV)
+				If fHSFD < 0.0001
+					Let iHSFOk := 1
+					If iHSFOwn == 1
+						Let rHSFOw := rHSFR.GetOwner
+						If Eval IsFormValid rHSFOw
+							If rHSFOw == rHSFM || rHSFOw == rHSFMb
+								Let iHSFOk := 0
+							ElseIf Eval (GetType rHSFOw) == 8
+								If Eval (rHSFM.GetInFaction rHSFOw) == 1
+									Let iHSFOk := 0
+								EndIf
+							EndIf
+						EndIf
+					EndIf
+					If iHSFOk == 1
+						Let iHSFGo := 1
+					EndIf
+				EndIf
+			EndIf
+			If iHSFGo == 0
+				Let iHSFI += 1
+			EndIf
+		Loop
+		If iHSFGo == 1
+			Let fHSFN := rHSFR.GetRefCount
+			If fHSFN > fHSFLeft
+				Let fHSFN := fHSFLeft
+			EndIf
+			rHSFR.RemoveMeIRAlt fHSFN iHSFClr rHSFDst
+			Let fHSFLeft -= fHSFN
+		Else
+			Let iHSFTry := 99
+		EndIf
+	Loop
+	SetFunctionValue (fHSFK - fHSFLeft)
+
+End

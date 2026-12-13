@@ -72,6 +72,9 @@ Float fHSFLo
 
 String_Var sHSFQ
 Int iHSFQ
+Array_Var aHSFMap
+String_Var sHSFKy
+Float fHSFAdd
 
 Begin Function { iHSFSide }
 
@@ -135,6 +138,10 @@ Begin Function { iHSFSide }
 			EndIf
 		EndIf
 	EndIf
+	; M5e: one cell per base form AND unit value - the game keeps separate entries for the same thing (owner, hotkey,
+	; merchant container vs merchant), those are merged here with their counts summed; a different condition gives
+	; a different value and stays its own cell. Key "<form id> <value>" -> list index.
+	Let aHSFMap := Ar_Construct "stringmap"
 	Let aHSFB := Ar_Construct "array"
 	Let aHSFCn := Ar_Construct "array"
 	Let aHSFV := Ar_Construct "array"
@@ -261,6 +268,16 @@ Begin Function { iHSFSide }
 					EndIf
 				EndIf
 				If iHSFOk == 1
+					Let sHSFKy := Sv_Construct "%i %.2f" rHSFB fHSFV
+					If Eval (Ar_HasKey aHSFMap sHSFKy)
+						Let iHSFT := aHSFMap[sHSFKy]
+						Let fHSFAdd := aHSFCn[iHSFT]
+						Let fHSFN := rHSFR.GetRefCount
+						Let aHSFCn[iHSFT] := fHSFAdd + fHSFN
+						Let iHSFOk := 0
+					EndIf
+				EndIf
+				If iHSFOk == 1
 					; the price, as the stock menu: value x mult, the dialogue discount, rounded (to 1 over 1, else to
 					; 0.1), never under the value when buying nor over it when selling
 					Let fHSFP := fHSFV * fHSFMult
@@ -372,6 +389,7 @@ Begin Function { iHSFSide }
 					Ar_Append aHSFH iHSFH
 					Ar_Append aHSFIx iHSFOn
 					Ar_Append aHSFCt iHSFCat
+					Let aHSFMap[sHSFKy] := iHSFN
 					Let iHSFN += 1
 				EndIf
 				Let iHSFI += 1

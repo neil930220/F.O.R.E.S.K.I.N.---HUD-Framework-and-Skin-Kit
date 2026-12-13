@@ -277,6 +277,20 @@ caps / nameless left out, equipped items unequipped before a sale, EP17 buy perk
   (a UI mod replacing them changes the look). Fonts 1, 2, 5, 8 (8 = the setup's Bender font). Copies with
   <copy src="sibling(..)"> for the tab wash, filter light, hover rim, page thumb.
 
+### M5e: stacks merged, exact entries moved (2026-12-13)
+- Why things did not stack: GetAllItemRefs gives one inventory reference per entry, and the game keeps separate
+  entries for the same base form when the extra data differs (owner / stolen, hotkey, condition, worn) and per source
+  (merchant container vs merchant). Pack.gek now merges entries with the same base form AND the same unit value
+  (stringmap "<form id> <value %.2f>" -> list index, counts summed). A different condition = a different value = its
+  own cell.
+- The deal tray keys rows by base + value (*BkDV), Page dims only that cell. DEAL moves the exact entries through
+  Move.gek {src, dst, base, value, count, clearOwner, skipTraderOwned}: GetAllItemRefs again, first entry with that
+  base and value (within 0.01), JIP `ref.RemoveMeIRAlt n clr dst`, read again after each move (max 40). BUY: the
+  container first, then the merchant (not when it wears that base), owner cleared. SELL: unequip the base first,
+  owner kept, entries owned by the trader skipped (same rule as Pack.gek). Logged counts are the player's count change.
+- Still by base form: the unequip before a sale (if the player wears the other copy of a weapon, that one is taken
+  off too, but the right copy is sold).
+
 ### M5 (left)
 - art: EFT look (panels, fonts, the DEAL! button states, ghost / dim), deal sounds, a pickup sound on drop
 - restock label (section 7) or leave it out

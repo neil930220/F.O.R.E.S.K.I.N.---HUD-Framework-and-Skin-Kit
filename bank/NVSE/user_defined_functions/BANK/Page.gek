@@ -24,6 +24,7 @@ Int iHSFDn
 Int iHSFDd
 Ref rHSFIb
 Ref rHSFIx
+Float fHSFDv
 
 Begin Function { iHSFSide }
 
@@ -97,11 +98,14 @@ Begin Function { iHSFSide }
 				If iHSFDn > 0
 					If Eval (PlayerRef.AuxVarGetFlt "*BkDs" 0) == iHSFSide
 						Let rHSFIb := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
+						Let fHSFDv := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFJ
 						Let iHSFDd := 0
 						While iHSFDd < iHSFDn
 							Let rHSFIx := PlayerRef.AuxVarGetRef "*BkDB" iHSFDd
 							If rHSFIx == rHSFIb
-								Let fHSFV := 70
+								If Eval (PlayerRef.AuxVarGetFlt "*BkDV" iHSFDd) == fHSFDv
+									Let fHSFV := 70
+								EndIf
 							EndIf
 							Let iHSFDd += 1
 						Loop
