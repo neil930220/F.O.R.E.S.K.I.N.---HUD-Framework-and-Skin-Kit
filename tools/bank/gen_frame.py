@@ -436,7 +436,7 @@ def classic_trim(L):
     yield ('BarEdge', 0, BAR_H-1, FW, 1, 'HEAD_RULE', 255, 3)  # owner fix 18:34x
     # Owner fix 18:23x (Bald: "remove the B.A.N.K"): no brand plate (BrandBand / Cut / Bevel / Top / Lip) and no
     # logo text; the trader caption, title and its rule moved left by TITLE_SHIFT into the free place.
-    yield ('AccountRule', 304-TITLE_SHIFT, 12, 210, 1, 'BRASS', 92, 3, 'right')
+    yield ('AccountRule', 304-TITLE_SHIFT, 12, 210, 1, 'BRASS', 0, 3, 'right')  # owner fix 18:46x (Bald: "remove the line")
     yield ('ExitFrame', L['LeaveX']-1, L['LeaveY']-1, L['LeaveW']+2, L['LeaveH']+2, 'BAR', 204, 2.8)
     for side, name in (('T', 'Show'), ('S', 'Store')):
         x, y, size = L[side+'GridX'], L[side+'GridY'], L[side+'Cell']
