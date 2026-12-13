@@ -114,42 +114,14 @@ Begin Function { iHSFSide }
 				SetUIFloat (sHSFS + "I/alpha") fHSFV
 				; cell colour: S.A.C.K.'s categories (addon.ini SackCat*), 0 default .. 8 red
 				Let iHSFCt := PlayerRef.AuxVarGetFlt (sHSFA + "Ct") iHSFJ
-				Let fHSFR := 60
-				Let fHSFG := 62
-				Let fHSFB := 61
-				If iHSFCt == 1
-					Let fHSFR := 22
-					Let fHSFG := 38
-					Let fHSFB := 52
-				ElseIf iHSFCt == 2
-					Let fHSFR := 54
-					Let fHSFG := 50
-					Let fHSFB := 22
-				ElseIf iHSFCt == 3
-					Let fHSFR := 8
-					Let fHSFG := 8
-					Let fHSFB := 8
-				ElseIf iHSFCt == 4
-					Let fHSFR := 40
-					Let fHSFG := 40
-					Let fHSFB := 40
-				ElseIf iHSFCt == 5
-					Let fHSFR := 66
-					Let fHSFG := 40
-					Let fHSFB := 20
-				ElseIf iHSFCt == 6
-					Let fHSFR := 46
-					Let fHSFG := 28
-					Let fHSFB := 62
-				ElseIf iHSFCt == 7
-					Let fHSFR := 24
-					Let fHSFG := 48
-					Let fHSFB := 28
-				ElseIf iHSFCt == 8
-					Let fHSFR := 62
-					Let fHSFG := 22
-					Let fHSFB := 22
+				; from the style (*BkSty 4 + category, Make.gek / style.ini CellCat0 - 8)
+				If iHSFCt < 0 || iHSFCt > 8
+					Let iHSFCt := 0
 				EndIf
+				Let fHSFP := PlayerRef.AuxVarGetFlt "*BkSty" (iHSFCt + 4)
+				Let fHSFR := Floor (fHSFP / 65536)
+				Let fHSFG := (Floor (fHSFP / 256)) % 256
+				Let fHSFB := fHSFP % 256
 				SetUIFloat (sHSFS + "B/red") fHSFR
 				SetUIFloat (sHSFS + "B/green") fHSFG
 				SetUIFloat (sHSFS + "B/blue") fHSFB

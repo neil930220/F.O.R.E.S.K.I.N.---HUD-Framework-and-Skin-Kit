@@ -291,6 +291,27 @@ caps / nameless left out, equipped items unequipped before a sale, EP17 buy perk
 - Still by base form: the unequip before a sale (if the player wears the other copy of a weapon, that one is taken
   off too, but the right copy is sold).
 
+### Styles (M5f, 2026-12-13): A EFT Classic, C Mojave Edition
+Bald's choice: two looks, picked at install time (FOMOD option later), a restart to switch - no in-game switch, no
+doubled tiles. Everything is in `tools/bank/gen_frame.py`:
+- `STYLE_NAMES` (key -> name), `ACTIVE` (the style written as Frame.xml / style.ini in the repo, now 'A').
+- `PALETTE[key]`: the static colours `frame()` builds with (WHITE PAPER DIM EDGE LINE PANEL TAB DARK STRIP).
+- `RUNTIME[key]`: the colours the scripts set, 0xRRGGBB: `SearchBox`, `SearchBoxFocus`, `SearchText`,
+  `SearchTextActive` (Search.gek), `CellCat0` - `CellCat8` (Page.gek; S.A.C.K. categories 0 none, 1 blue, 2 yellow,
+  3 black, 4 grey, 5 orange, 6 purple, 7 green, 8 red). 0 / missing = built-in default (style A's values).
+- `frame(style)`: builds every tile of one style. Per style may differ: colours, fonts (1-8), textures (vanilla
+  archive paths or FORESKIN\white.dds), decoration tiles (`trim(...)`, new unique names, depth below text 30 and
+  items). Must NOT differ: functional tile names, parents, "_" traits, x / y / width / height / depth / visible,
+  the click rects (BUY 680,60,138,44 / SELL 822,60,138,44 / DEAL! 680,114,280,56 / LEAVE 1480,6,150,34 / grids
+  20,96,640,764 and 980,96,640,764 / deal area 680,180,280,680 / search 1400,64,210,28 / cells 56 x 56 / tray rows
+  x 686, y 240 + i*40, 268 x 36); StQ, StQt, cell B, I, TbOn, Hov stay single plain rectangles. Static tiles only,
+  no target, CRLF, standard-library Python, < ~300 decoration tiles per style.
+- Output per style: `bank/menus/prefabs/BANK/Frame_<key>.xml`, `bank/Config/FORESKIN/Addons/BANK/Style_<key>.ini`;
+  the ACTIVE one also as `Frame.xml` (UIO includes only that one) and `style.ini` (Make.gek reads [Runtime] at every
+  trade open into *BkSty: 0-3 the search colours, 4-12 the categories).
+- Check after a new design: a tile-tree diff of each Frame_<key>.xml against the last tested one (names, traits,
+  geometry) and the texture paths against the BSAs (tools/bsa_extract.py).
+
 ### M5 (left)
 - art: EFT look (panels, fonts, the DEAL! button states, ghost / dim), deal sounds, a pickup sound on drop
 - restock label (section 7) or leave it out

@@ -16,6 +16,7 @@ Int iHSFCh
 Int iHSFGo
 Int iHSFOn
 Float fHSFF
+Float fHSFC
 
 Begin Function { iHSFOp }
 
@@ -195,24 +196,23 @@ Begin Function { iHSFOp }
 		EndIf
 		SetUIString "BarterMenu/BANK/StQt/string" (sHSFT)
 		SetUIFloat "BarterMenu/BANK/StQx/visible" iHSFOn
+		; colours from the style (*BkSty, Make.gek): text 3 active / 2 placeholder, box 1 focused / 0
 		If iHSFOn == 1 || fHSFF == 1
-			SetUIFloat "BarterMenu/BANK/StQt/red" 230
-			SetUIFloat "BarterMenu/BANK/StQt/green" 210
-			SetUIFloat "BarterMenu/BANK/StQt/blue" 140
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSty" 3
 		Else
-			SetUIFloat "BarterMenu/BANK/StQt/red" 120
-			SetUIFloat "BarterMenu/BANK/StQt/green" 122
-			SetUIFloat "BarterMenu/BANK/StQt/blue" 120
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSty" 2
 		EndIf
+		SetUIFloat "BarterMenu/BANK/StQt/red" (Floor (fHSFC / 65536))
+		SetUIFloat "BarterMenu/BANK/StQt/green" ((Floor (fHSFC / 256)) % 256)
+		SetUIFloat "BarterMenu/BANK/StQt/blue" (fHSFC % 256)
 		If fHSFF == 1
-			SetUIFloat "BarterMenu/BANK/StQ/red" 44
-			SetUIFloat "BarterMenu/BANK/StQ/green" 46
-			SetUIFloat "BarterMenu/BANK/StQ/blue" 40
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSty" 1
 		Else
-			SetUIFloat "BarterMenu/BANK/StQ/red" 16
-			SetUIFloat "BarterMenu/BANK/StQ/green" 17
-			SetUIFloat "BarterMenu/BANK/StQ/blue" 18
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSty" 0
 		EndIf
+		SetUIFloat "BarterMenu/BANK/StQ/red" (Floor (fHSFC / 65536))
+		SetUIFloat "BarterMenu/BANK/StQ/green" ((Floor (fHSFC / 256)) % 256)
+		SetUIFloat "BarterMenu/BANK/StQ/blue" (fHSFC % 256)
 	EndIf
 	; ---- the stash again, from page 1 (Pack.gek reads *BkQ)
 	If iHSFGo == 1

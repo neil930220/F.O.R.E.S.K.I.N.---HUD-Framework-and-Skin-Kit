@@ -14,6 +14,9 @@ Array_Var aHSFBkL
 Array_Var aHSFBkE
 Float fHSFBkMs
 Float fHSFBkDb
+Int iHSFBkI
+Array_Var aHSFBkS
+Array_Var aHSFBkK
 
 Begin Function { iHSFBkMenu }
 
@@ -76,6 +79,22 @@ Begin Function { iHSFBkMenu }
 	EndIf
 	SetUIFloat "BarterMenu/BANK/_on" 1
 	SetUIFloat "BarterMenu/BANK/_md" 4
+	; ---- the style's runtime colours (M5f): Config/FORESKIN/Addons/BANK/style.ini [Runtime] (gen_frame.py writes it per
+	; style) -> *BkSty, 0xRRGGBB as a number: 0 SearchBox, 1 SearchBoxFocus, 2 SearchText, 3 SearchTextActive,
+	; 4 - 12 CellCat0 - 8. A missing key (0) keeps the built-in value (style A).
+	Let aHSFBkK := Ar_List "SearchBox", "SearchBoxFocus", "SearchText", "SearchTextActive", "CellCat0", "CellCat1", "CellCat2", "CellCat3", "CellCat4", "CellCat5", "CellCat6", "CellCat7", "CellCat8"
+	Let aHSFBkS := Ar_List 1052946, 2895400, 7895672, 15127180, 3948093, 1451572, 3551766, 526344, 2631720, 4335636, 3021886, 1585180, 4068886
+	PlayerRef.AuxVarErase "*BkSty"
+	Let iHSFBkI := 0
+	While iHSFBkI < 13
+		Let sHSFBkT := "Runtime:" + aHSFBkK[iHSFBkI]
+		Let fHSFBkA := GetINIFloat (sHSFBkT) "FORESKIN/Addons/BANK/style"
+		If fHSFBkA <= 0 || fHSFBkA > 16777215
+			Let fHSFBkA := aHSFBkS[iHSFBkI]
+		EndIf
+		PlayerRef.AuxVarSetFlt "*BkSty" fHSFBkA iHSFBkI
+		Let iHSFBkI += 1
+	Loop
 	; the search box starts empty and unfocused in every trade menu (Search.gek)
 	PlayerRef.AuxVarSetStr "*BkQ" " "
 	PlayerRef.AuxVarSetFlt "*BkSF" 0
