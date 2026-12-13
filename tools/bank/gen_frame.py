@@ -441,7 +441,8 @@ SLOT_TRIM = {
     'A': (
         ('ItemRim', 0, 0, W, H, 'FRAME', 187, 0.75),
         ('ItemShade', 1, 1, W+'<sub>2</sub>', H+'<sub>2</sub>', 'BLACK', 104, 1.5, 'i_vignette'),
-        ('PriceShade', *PRICE_PLATE, 'CHIP', 'tag', 3.5, 'right'),
+        # Owner fix 18:3x: no dark price plate (PriceShade / CuB) and no black count shadow - Bald: "black shadow is
+        # still there". The price and the count sit straight on the item. Keep them out.
     ),
     'C': (),
 }
@@ -552,12 +553,9 @@ def frame(style):
         # offset copies behind their source even as a footprint resizes.
         nx, ny = W+'<sub>3</sub>', H+'<sub>14</sub>'
         ink = skin['item_ink']
-        price = (box('CuB', *PRICE_PLATE, 'CHIP', 107, 4)
-                 + box('Cu', CAP_X, CAP_Y, 14, 14, 'PAPER', 'currency', 4.6, 'i_cur')
+        price = (box('Cu', CAP_X, CAP_Y, 14, 14, 'PAPER', 'currency', 4.6, 'i_cur')
                  + txt('P', PRICE_X, PRICE_Y, '.', 1, 'PRICE', d=5, alpha=ink)
-                 + txt('N', nx, ny, '.', 4, 'COUNT', d=5, alpha=ink)
-                 + txt('CountShadow', nx+'<add>1</add>', ny+'<add>1</add>', sibling('N', 'string'),
-                       4, 'BLACK', 'N', d=4.7, alpha=ink))
+                 + txt('N', nx, ny, '.', 4, 'COUNT', d=5, alpha=ink))
     else:
         fill = box('B', 1, 1, W+'<add>-1</add>', H+'<add>-1</add>', 'CellCat0', 'cell', 1)
         price = (box('CuB', 2, 3, 13, 13, 'BACK', 200, 4.5)

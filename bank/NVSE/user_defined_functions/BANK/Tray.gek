@@ -203,6 +203,12 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 	EndIf
 	PlayerRef.AuxVarSetFlt "*BkDn" iHSFN 0
 	PlayerRef.AuxVarSetFlt "*BkDs" fHSFSide 0
+	Let fHSFW := GetUIFloat "BarterMenu/BANK/_dn"
+	If fHSFW == 0
+		If iHSFN == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: deal grid got its first item"
+		EndIf
+	EndIf
 	SetUIFloat "BarterMenu/BANK/_dn" iHSFN
 	; ---- the deal grid
 	If Eval IsFormValid rHSFFn
