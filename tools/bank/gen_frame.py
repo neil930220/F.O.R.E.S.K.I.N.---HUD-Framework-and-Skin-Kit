@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E,  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
+        GLASS=0x1A1C1E, ITEM_RIM=0x484846,  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
         BLUE_TOP=0x243A4A, BLUE_BASE=0x111E28, BLUE_EDGE=0x3A556A, HEADER=0x303435,
@@ -447,7 +447,9 @@ PRICE_X, PRICE_Y = CAP_X+15, CAP_Y+6
 PRICE_PLATE = (1, 1, 54, 18)
 SLOT_TRIM = {
     'A': (
-        ('ItemRim', 0, 0, W, H, 'FRAME', 187, 0.75),
+        # Owner fix 18:8x: a 2-unit outline round the item's whole footprint in S.A.C.K.'s SackBorder 72,72,70
+        # (Bald: "lightly thicc line around the item's block, like S.A.C.K"); B is inset 2 so it shows. Keep it.
+        ('ItemRim', 0, 0, W, H, 'ITEM_RIM', 255, 0.75),
         # Owner fix 18:4x: no ItemShade vignette - Bald: "remove the shadow" (dark edges around every item).
         # Owner fix 18:3x: no dark price plate (PriceShade / CuB) and no black count shadow - Bald: "black shadow is
         # still there". The price and the count sit straight on the item. Keep them out.
@@ -569,7 +571,7 @@ def frame(style):
     LINE_D = 5.5 if style == 'A' else 3
     # Page.gek sets B's category colour and I's filename/alpha. Both are leaves.
     if style == 'A':
-        fill = box('B', 1, 1, W+'<sub>2</sub>', H+'<sub>2</sub>', 'CellCat0', 'cell', 1)
+        fill = box('B', 2, 2, W+'<sub>4</sub>', H+'<sub>4</sub>', 'CellCat0', 'cell', 1)  # owner fix 18:8x
         # Mirror the live strings after P/N exist. Lower depth puts the
         # offset copies behind their source even as a footprint resizes.
         nx, ny = W+'<sub>3</sub>', H+'<sub>14</sub>'
@@ -586,7 +588,7 @@ def frame(style):
 
     def slots(size, count, showcase=False):
         def slot_box(name, x, y, w, h, colour, *rest):
-            if showcase and name == 'ItemRim':
+            if showcase and name == 'ItemRim' and colour != 'ITEM_RIM':
                 colour = 'SHOW_LINE'
             return box(name, x, y, w, h, colour, *rest)
 
