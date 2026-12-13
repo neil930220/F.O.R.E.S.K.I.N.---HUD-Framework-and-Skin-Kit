@@ -46,7 +46,8 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x484846,  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
+        GLASS=0x1A1C1E, ITEM_RIM=0x484846,
+        FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
         BLUE_TOP=0x243A4A, BLUE_BASE=0x111E28, BLUE_EDGE=0x3A556A, HEADER=0x303435,
@@ -229,6 +230,12 @@ DEAL_INK = (HAS_DEAL, 'IDLE_INK', 'GOLD_INK')
 def filter_ink(side, index):
     selected = sibling(side, '_ft') + f'<eq>{index}</eq>'
     return selected, 'KEY_INK', 'ACTIVE_ICON'
+
+
+def filter_ink_a(side, index):
+    # owner fix 18:10x: dark icon on the light grey selected button, white otherwise
+    selected = sibling(side, '_ft') + f'<eq>{index}</eq>'
+    return selected, 'ACTIVE_ICON', 'FILT_SEL_INK'
 
 
 def mid_y(centre, role):
@@ -463,7 +470,7 @@ TINTS = {
 }
 for side, _, _ in GRIDS:
     for i in range(6):
-        TINTS['A'][f'{side}F{i}i'] = filter_ink(side, i)
+        TINTS['A'][f'{side}F{i}i'] = filter_ink_a(side, i)
 
 ITEM_INK = {'A': sibling('I', 'alpha') + '<mul>0.8</mul><add>51</add>', 'C': 255}
 PLACE = {'A': classic_layout(LAYOUT['A']), 'C': {}}
@@ -500,7 +507,7 @@ def frame(style):
 
     def box(n, x, y, w, h, c, a, d, tex='solid', extra=''):
         colour = '<systemcolor>0</systemcolor>' + rgb(n, c) if c else ''
-        alpha = alphas[a] if isinstance(a, str) else a
+        alpha = a if isinstance(a, str) and a.startswith('<') else alphas[a] if isinstance(a, str) else a
         return (f'<image name="{n}"><filename>{textures[tex]}</filename>{colour}'
                 f'<alpha>{alpha}</alpha><x>{x}</x><y>{y}</y><width>{w}</width><height>{h}</height>'
                 f'<zoom>-1</zoom><depth>{d}</depth>{extra}</image>')
@@ -621,7 +628,8 @@ def frame(style):
         gw, gh = 10*cs, 13*cs
         fy, fp, fw, fh = L['FiltY'], L['FiltPitch'], L['FiltW'], L['FiltH']
         out.append(f'\t<rect name="{side}"><locus>1</locus><x>{gx}</x><y>{gy}</y><depth>5</depth><_pg>0</_pg>'
-                   '<_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>')
+                   '<_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>'
+                   '<_h0>1</_h0><_h1>1</_h1><_h2>1</_h2><_h3>1</_h3><_h4>1</_h4><_h5>1</_h5>')
         showcase = style == 'A' and side == 'T'
         # Keep the trader lines quieter than a solid stroke on empty cells.
         inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
@@ -651,12 +659,20 @@ def frame(style):
 
         for i, ico in enumerate(FILTER_ICONS):
             y = fy + i*fp
-            trim(f'{side}F{i}', fx, y, fw, fh, 'FILTER', 0 if style == 'A' else 255, 4)
+            if style == 'A':
+                # Owner fix 18:10x (Bald: "what dont have is dark, have but not chose is not so dark grey, chose is
+                # light grey"): F = dark, FHas (Pack.gek sets the grid's _h<i>) = mid grey, FOn = light grey.
+                trim(f'{side}F{i}', fx, y, fw, fh, 'FILT_NONE', 255, 4)
+                trim(f'{side}F{i}Has', fx, y, fw, fh, 'FILT_HAS', 255, 4.1,
+                     extra='<visible>' + sibling(side, f'_h{i}') + '</visible>')
+            else:
+                trim(f'{side}F{i}', fx, y, fw, fh, 'FILTER', 255, 4)
             if style == 'A':
                 # GridIn already shows the long name on hover.
                 trim(f'{side}Focus{i}', fx, y, fw, fh, 'PAPER', 13, 4.3,
                      extra='<visible>' + sibling(side, '_hf') + f'<eq>{i}</eq></visible>')
-                trim(f'{side}F{i}i', fx+(fw-25)//2, y+(fh-25)//2, 25, 25, 'PAPER', 255, 4.7, 'i_'+ico)
+                trim(f'{side}F{i}i', fx+(fw-25)//2, y+(fh-25)//2, 25, 25, 'PAPER',
+                     sibling(side, f'_h{i}') + '<mul>175</mul><add>80</add>', 4.7, 'i_'+ico)
             else:
                 trim(f'{side}F{i}i', fx+(fw-22)//2, y+fh//2, 22, 22, 'PAPER', 255, 4.7, 'i_'+ico)
                 lab = FILTER_NAMES[i]
@@ -664,7 +680,7 @@ def frame(style):
                                        'AmmoFilter' if lab == 'AMMO' else 'Filter'))
         # GridIn.gek moves FOn to FiltY + filter * FiltPitch.
         if style == 'A':
-            trim(side+'FOn', fx, fy, fw, fh, 'SELECTED', 213, 4.2)
+            trim(side+'FOn', fx, fy, fw, fh, 'FILT_SEL', 255, 4.2)  # owner fix 18:10x
             px = gx+55 if side == 'T' else gx+gw-45
             out.append('\t' + txt(side+'Pg', px, gy+gh+17, '1 / 1', 2, 'PAPER', 'Page'))
             trim(side+'PageLeft', px-54, gy+gh+25, 22, 1, 'DIM', 'page', 4, 'left')

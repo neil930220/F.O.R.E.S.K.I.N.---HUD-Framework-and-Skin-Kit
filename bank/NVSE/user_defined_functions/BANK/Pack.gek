@@ -76,6 +76,12 @@ Array_Var aHSFMap
 String_Var sHSFKy
 Float fHSFAdd
 
+Int iHSFHa1
+Int iHSFHa2
+Int iHSFHa3
+Int iHSFHa4
+Int iHSFHa5
+
 Begin Function { iHSFSide }
 
 	; M2: the list of one side (1 trader: the merchant container, then the merchant's own unequipped things; 2 the
@@ -152,6 +158,12 @@ Begin Function { iHSFSide }
 	Let aHSFIx := Ar_Construct "array"
 	Let aHSFCt := Ar_Construct "array"
 	Let iHSFN := 0
+	; owner 18:9x: which filters have items on this side (the filter buttons' three states, grid _h0 - _h5)
+	Let iHSFHa1 := 0
+	Let iHSFHa2 := 0
+	Let iHSFHa3 := 0
+	Let iHSFHa4 := 0
+	Let iHSFHa5 := 0
 	; ---- the sources
 	Let iHSFSrc := 0
 	While iHSFSrc < 2
@@ -250,6 +262,20 @@ Begin Function { iHSFSide }
 					EndIf
 					If iHSFSf != 1
 						Let iHSFOk := 0
+					EndIf
+				EndIf
+				If iHSFOk == 1
+					Let iHSFTy := GetType rHSFB
+					If iHSFTy == 40
+						Let iHSFHa1 := 1
+					ElseIf iHSFTy == 41
+						Let iHSFHa2 := 1
+					ElseIf iHSFTy == 24
+						Let iHSFHa3 := 1
+					ElseIf iHSFTy == 47
+						Let iHSFHa4 := 1
+					Else
+						Let iHSFHa5 := 1
 					EndIf
 				EndIf
 				If iHSFOk == 1 && iHSFFt > 0
@@ -533,6 +559,16 @@ Begin Function { iHSFSide }
 	EndIf
 	SetUIFloat (sHSFG + "/_pgn") fHSFS
 	SetUIFloat (sHSFG + "/_cnt") iHSFN
+	SetUIFloat (sHSFG + "/_h1") iHSFHa1
+	SetUIFloat (sHSFG + "/_h2") iHSFHa2
+	SetUIFloat (sHSFG + "/_h3") iHSFHa3
+	SetUIFloat (sHSFG + "/_h4") iHSFHa4
+	SetUIFloat (sHSFG + "/_h5") iHSFHa5
+	If iHSFHa1 + iHSFHa2 + iHSFHa3 + iHSFHa4 + iHSFHa5 > 0
+		SetUIFloat (sHSFG + "/_h0") 1
+	Else
+		SetUIFloat (sHSFG + "/_h0") 0
+	EndIf
 	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
 	If fHSFV >= fHSFS
 		SetUIFloat (sHSFG + "/_pg") 0
