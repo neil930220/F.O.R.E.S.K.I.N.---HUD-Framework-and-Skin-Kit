@@ -21,11 +21,11 @@ ACTIVE = 'A'
 # DlWarn. DealNormal is the base, DealHover and DealDisabled are static faces.
 RUNTIME = {
     'A': dict(
-        SearchBox=0x0B0C0D, SearchBoxFocus=0x293E4B, SearchText=0xC0C0BB, SearchTextActive=0xFFFFFF,
-        CellCat0=0x323436, CellCat1=0x203542, CellCat2=0x474322, CellCat3=0x0A0B0B,
-        CellCat4=0x292D30, CellCat5=0x51321F, CellCat6=0x3B2844, CellCat7=0x293C24, CellCat8=0x4A2521,
-        Accent=0xD4D4CE, HoverVeil=0xFFFCEE, WarningText=0xFF7661,
-        DealNormal=0x392D09, DealHover=0x685015, DealDisabled=0x1D1E1D,
+        SearchBox=0x101111, SearchBoxFocus=0x233844, SearchText=0xB1B3B4, SearchTextActive=0xF9FBFB,
+        CellCat0=0x252729, CellCat1=0x1C2C34, CellCat2=0x38371D, CellCat3=0x090A0B,
+        CellCat4=0x25282B, CellCat5=0x3B2B1F, CellCat6=0x31243A, CellCat7=0x262F21, CellCat8=0x481B19,
+        Accent=0xD8DBDC, HoverVeil=0xEEF4F6, WarningText=0xF4725F,
+        DealNormal=0x302705, DealHover=0x594810, DealDisabled=0x1B1C1D,
     ),
     'C': dict(
         SearchBox=0x0C120D, SearchBoxFocus=0x423514, SearchText=0xC2AF74, SearchTextActive=0xFFE599,
@@ -38,14 +38,14 @@ RUNTIME = {
 
 PALETTE = {
     'A': dict(
-        WHITE=0xFFFFFF, PAPER=0xECECE8, DIM=0xC2C3BD, COUNT=0xCECEC8,
-        EDGE=0x585956, LINE=0x303132, PANEL=0x141516, TAB=0x454641, DARK=0x0C0D0E,
-        STRIP=0x181919, BACK=0x080909, SWITCH=0x1A1B1A, FILTER=0x303130, BAR=0x747571,
-        INPUT_RIM=0x767975, BUTTON_FOOT=0x8C804F, BUTTON_SIDE=0xA39463, INFO=0x252622,
-        LANE=0x252628, SUMMARY=0x56451A, ROW=0x292B2B, RAIL=0x080809, SHADE=0x666663,
-        ICON=0xDADADA, HIGHLIGHT=0xFFFFF4, GHOST=0xC2C7BE, PRICE=0xFFFFFF,
-        SILVER=0xA8A9A5, GOLD=0xF3CE57, BRASS=0xCEB572, EXIT=0x304553,
-        INK=0x1B1C19, KEY_INK=0xD9D9D4,
+        WHITE=0xF7F7F5, PAPER=0xE4E6E5, DIM=0xB8BBB9, COUNT=0xC6CACB,
+        EDGE=0x545655, LINE=0x292929, PANEL=0x1A1A1A, TAB=0x2E3030, DARK=0x090A0A,
+        STRIP=0x111314, BACK=0x060707, SWITCH=0x191A19, FILTER=0x323435, BAR=0x515452,
+        INPUT_RIM=0x4D5151, BUTTON_FOOT=0x7A703E, BUTTON_SIDE=0x938A61, INFO=0x252725,
+        LANE=0x292929, SUMMARY=0x393322, ROW=0x253037, RAIL=0x070809, SHADE=0x777572,
+        ICON=0xD0D0D0, HIGHLIGHT=0xFAFEFF, GHOST=0xCBD5D7, PRICE=0xFFFFFF,
+        SILVER=0xB7B7B3, GOLD=0xDCBA46, BRASS=0xB7AA73, EXIT=0x203B4B,
+        INK=0x181A19, KEY_INK=0xD5D9D8, DARK_BAND=0x050505, MUTED=0xB9BFBC,
     ),
     'C': dict(
         WHITE=0xFFE6A0, PAPER=0xF1DC9B, DIM=0xD2BB7F, COUNT=0xECDFAB,
@@ -60,10 +60,10 @@ PALETTE = {
 
 # Unlisted opacities default to 255. The tray rim is base + drag * _dg.
 ALPHAS = {
-    'A': dict(veil=20, cell=188, hover=36, outline=235, ghost=53, row=248, shade=16,
-              tab=206, filter=36, thumb=235, page=104, bar=150, input=180, arrow=240,
-              gloss=15, lip=220, rim=72, drag=73, metal=145, reflection=52,
-              key=242, tag=196, edge=180, sheen=42, gold=74),
+    'A': dict(veil=17, cell=204, hover=27, outline=221, ghost=43, row=229, shade=8,
+              tab=212, filter=27, thumb=241, page=83, bar=124, input=123, arrow=150,
+              gloss=9, lip=214, rim=72, drag=73, metal=76, reflection=47,
+              key=255, tag=169, edge=185, sheen=36, gold=54, stripe=83),
     'C': dict(veil=25, cell=193, hover=41, outline=236, ghost=67, row=249, shade=21,
               tab=75, filter=80, thumb=252, page=146, bar=216, input=220, arrow=240,
               gloss=31, lip=245, rim=101, drag=69, metal=218, reflection=54, scan=10, slot=186),
@@ -71,14 +71,15 @@ ALPHAS = {
 
 # (FNV font slot, zoom percent). Font 8 is for capitals and digits only.
 # Font 5 at 48% fits the 20-character query plus caret before the clear X.
-# Page = TPg / SPg. (Filter / AmmoFilter: unused since M6 - the filter buttons are icons.)
+# Page = TPg / SPg. Filter = TF0t..TF5t / SF0t..SF5t (label above the icon), AmmoFilter = TF2t / SF2t.
+# DealQuote (A) = the DlSum text repeated under DEAL! (ChatGPT's EFT Classic look).
 # P and N are slot price / quantity (trader, stash and deal grids). SpKt = the SPACE chip, DlTot = the total on DEAL!.
 FONTS = {
-    'A': dict(Logo=(8, 57), Ttl=(1, 82), Esc=(8, 44), TrT=(8, 48), TrR=(2, 68),
-              TbBt=(8, 43), TbSt=(8, 43), DealT=(8, 48), SpKt=(8, 16), DlTot=(8, 40), DlT=(8, 42), Info=(2, 58),
-              DlSum=(8, 48), DlCap=(2, 55), DlWarn=(8, 31), StT=(8, 48), StQt=(5, 48),
-              StQx=(1, 70), Filter=(8, 32), AmmoFilter=(8, 29), Page=(1, 66),
-              P=(8, 29), N=(1, 44)),
+    'A': dict(Logo=(8, 47), Ttl=(2, 68), Esc=(8, 38), TrT=(8, 37), TrR=(2, 52),
+              TbBt=(8, 38), TbSt=(8, 38), DealT=(8, 46), DealQuote=(8, 28), SpKt=(8, 16), DlTot=(8, 40),
+              DlT=(8, 33), Info=(2, 51), DlSum=(8, 42), DlCap=(2, 52), DlWarn=(8, 31), StT=(8, 37), StQt=(5, 48),
+              StQx=(1, 65), Filter=(8, 26), AmmoFilter=(8, 25), Page=(1, 53),
+              P=(8, 26), N=(2, 40)),
     'C': dict(Logo=(8, 58), Ttl=(5, 81), Esc=(5, 88), TrT=(8, 48), TrR=(5, 65),
               TbBt=(5, 89), TbSt=(5, 89), DealT=(8, 61), SpKt=(5, 40), DlTot=(8, 44), DlT=(5, 76), Info=(2, 58),
               DlSum=(8, 48), DlCap=(2, 55), DlWarn=(8, 31), StT=(8, 48), StQt=(5, 48),
@@ -102,7 +103,9 @@ FILTER_ICONS = ('cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_mi
 FILTER_NAMES = ('ALL', 'WPN', 'AMMO', 'GEAR', 'AID', 'MISC')
 TEXTURES = {
     'A': dict(solid=SOLID, down=DOWN, left=LEFT, right=RIGHT, cut=CUT, buy=BUY, sell=SELL,
-              tab=DOWN, filter=RIGHT, summary=LEFT,
+              tab=DOWN, filter=DOWN, summary=LEFT,
+              idle=r'interface\shared\button\frame_idle.dds',
+              cap=r'interface\icons\pipboyimages\items\items_nuka_cola_cap.dds',
               **ICON_TEX),
     'C': dict(solid=SOLID, down=DOWN, left=LEFT, right=RIGHT, cut=CUT, buy=BUY, sell=SELL,
               tab=RIGHT, filter=DOWN, summary=DOWN, **ICON_TEX),
@@ -192,9 +195,18 @@ def trade_controls():
 
 
 def classic_trim():
-    """Thin steel edges, stacked category pictograms, and a dark page rail."""
-    yield ('TitleLight', 151, 0, 1329, 44, 'PAPER', 9, 2.5, 'down')
-    yield ('RefreshLight', 371, 60, 239, 36, 'PAPER', 29, 3.5, 'left')
+    """Thin steel edges, banded stock rows, and a dark page rail (ChatGPT's EFT Classic pass, ported onto M6)."""
+    # The two grids start at y=96. One stripe every other 56-unit row
+    # spans the three wells beneath the dividers, art, captions and input.
+    for i in range(6):
+        yield (f'StockBand{i}', 20, 152+112*i, 1600, 56, 'DARK_BAND', 'stripe', 2.5)
+    yield ('TitleLight', 151, 0, 1329, 44, 'PAPER', 12, 2.5, 'right')
+    yield ('RefreshRim', 431, 65, 178, 24, 'DIM', 77, 3.7, 'idle')
+    yield ('RefreshCut', 431, 65, 23, 35, 'STRIP', 255, 3.9, 'cut')
+    yield ('StashRule', 1146, 88, 247, 1, 'BAR', 153, 3.8, 'right')
+    yield ('RefreshLight', 371, 60, 239, 36, 'PAPER', 19, 3.5, 'left')
+    # DEAL! as in her preview: the big bottle cap on the right (the quote line is CAPTIONS below)
+    yield ('DealCap', 888, 107, 64, 64, 'WHITE', 255, 4.5, 'cap')
     yield ('ExitLight', 1500, 6, 130, 1, 'WHITE', 'metal', 4)
     yield ('SumCut', 681, 820, 27, 56, 'PANEL', 255, 3.5, 'cut')
     for name, x, y, w, _ in BADGES:
@@ -263,21 +275,36 @@ DECORATIONS = {'A': tuple(classic_trim()), 'C': tuple(mojave_trim())}
 SLOT_TRIM = {'A': (('PriceShade', 1, 1, 54, 18, 'BACK', 'tag', 1.5, 'right'),), 'C': ()}
 # Tray.gek already formats both direction and amount in DlSum. Mirror that
 # string as-is so rounding and perk discounts never diverge from the tray.
-CAPTIONS = {'A': (), 'C': ()}
+CAPTIONS = {'A': (('DealQuote', 820, 150, sibling('DlSum', 'string'), 2, 'PAPER'),), 'C': ()}
 TINTS = {
     'A': dict(TbBt=BUY_INK, BuyMark=BUY_INK, TbBi=BUY_INK, TbSt=SELL_INK, SellMark=SELL_INK, TbSi=SELL_INK,
-              TabWash='WHITE', DealEdge='BRASS', Logo='INK', BrandBand='Accent', BrandCut='Accent', EscB='EXIT'),
+              TabWash='WHITE', DealEdge='BRASS', EscB='EXIT', Ttl='MUTED', TrT='PAPER', StT='PAPER',
+              TrR='PAPER', DlT='MUTED', TrHd='BACK', StHd='BACK'),
     'C': {},
 }
 for side, _, _ in GRIDS:
     for i in range(6):
         TINTS['A'][f'{side}F{i}'] = filter_ink(side, i, background=True)
         TINTS['A'][f'{side}F{i}i'] = filter_ink(side, i)
+        TINTS['A'][f'{side}F{i}t'] = filter_ink(side, i)
+
+# Page.gek sets I/alpha to 70 for a stack already in the deal, 255 otherwise.
+# Read that existing value so the price and count dim with the item.
+ITEM_INK = {'A': sibling('I', 'alpha') + '<mul>0.8</mul><add>51</add>', 'C': 255}
+# Per-style replacements of shared BOX / TXT entries (same name, same parent; scripts only set their text / visible).
+# A: DEAL! centred with the total quoted under it (DealQuote) and the big cap, so the small total + coin go.
+PLACE = {
+    'A': {'DealT': ('DealT', 820, 124, 'DEAL!', 2, 'WHITE'),
+          'DlTot': ('DlTot', 952, 128, ' ', 4, 'WHITE', None, HIDDEN),
+          'DlCuB': ('DlCuB', 858, 131, 18, 18, 'BACK', 230, 5, 'solid', HIDDEN),
+          'DlCu': ('DlCu', 859, 132, 16, 16, 'WHITE', 255, 5.5, 'i_cur', HIDDEN)},
+    'C': {},
+}
 
 STYLES = {
     key: dict(colours=PALETTE[key], runtime=RUNTIME[key], alphas=ALPHAS[key], fonts=FONTS[key],
               textures=TEXTURES[key], decorations=DECORATIONS[key], tints=TINTS[key],
-              slot_trim=SLOT_TRIM[key], captions=CAPTIONS[key])
+              slot_trim=SLOT_TRIM[key], captions=CAPTIONS[key], item_ink=ITEM_INK[key], place=PLACE[key])
     for key in STYLE_NAMES
 }
 
@@ -309,10 +336,10 @@ def frame(style):
                 f'<alpha>{alpha}</alpha><x>{x}</x><y>{y}</y><width>{w}</width><height>{h}</height>'
                 f'<zoom>-1</zoom><depth>{d}</depth>{extra}</image>')
 
-    def txt(n, x, y, s, j, c, role=None, extra='', d=30):
+    def txt(n, x, y, s, j, c, role=None, extra='', d=30, alpha=255):
         font, z = skin['fonts'][role or n]
         return (f'<text name="{n}"><string>{s}</string><font>{font}</font><justify>{j}</justify>'
-                f'<systemcolor>0</systemcolor>{extra}{rgb(n, c)}<alpha>255</alpha><x>{x}</x><y>{y}</y>'
+                f'<systemcolor>0</systemcolor>{extra}{rgb(n, c)}<alpha>{alpha}</alpha><x>{x}</x><y>{y}</y>'
                 f'<zoom>{z}</zoom><depth>{d}</depth></text>')
 
     out = [f'<!-- B.A.N.K. {style} / {STYLE_NAMES[style]} (tools/bank/gen_frame.py). Static BarterMenu include. -->',
@@ -321,8 +348,9 @@ def frame(style):
     for trait in TRAITS:
         k, v = trait.split()
         out.append(f'\t<{k}>{v}</{k}>')
-    out.extend('\t' + box(*args) for args in BOX)
-    out.extend('\t' + txt(*args) for args in TXT)
+    place = skin['place']
+    out.extend('\t' + box(*place.get(args[0], args)) for args in BOX)
+    out.extend('\t' + txt(*place.get(args[0], args)) for args in TXT)
 
     def trim(*args, **kwargs):
         out.append('\t' + box(*args, **kwargs))
@@ -358,8 +386,9 @@ def frame(style):
             + ''.join(box(*args) for args in skin['slot_trim'])
             + box('I', PAR % '_ix', PAR % '_iy', PAR % '_iw', PAR % '_ih', 'ICON', 255, 2)
             + box('CuB', 2, 3, 13, 13, 'BACK', 200, 4.5) + box('Cu', 3, 4, 11, 11, 'WHITE', 255, 4.6, 'i_cur')
-            + txt('P', 17, 1, '.', 1, 'PRICE', d=5)
-            + txt('N', PAR % '_w' + '<add>-4</add>', PAR % '_h' + '<add>-19</add>', '.', 4, 'COUNT', d=5)
+            + txt('P', 17, 1, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
+            + txt('N', PAR % '_w' + '<add>-4</add>', PAR % '_h' + '<add>-19</add>', '.', 4, 'COUNT', d=5,
+                  alpha=skin['item_ink'])
             # M6: the item is in the deal (Page.gek shows it): the swap mark in the middle of the item
             + box('Sw', PAR % '_w' + '<div>2</div><sub>14</sub>', PAR % '_h' + '<div>2</div><sub>14</sub>', 28, 28,
                   'WHITE', 235, 6, 'i_swap', HIDDEN)
@@ -390,9 +419,12 @@ def frame(style):
         out.append('\t</rect>')
 
         for i, ico in enumerate(FILTER_ICONS):
-            # M6: icon buttons (GridIn.gek shows the filter's name in the info line on hover)
+            # M6: icon buttons with their label above (ChatGPT's preview); GridIn.gek shows the long name on hover
             trim(f'{side}F{i}', fx, 96 + i*60, 50, 56, 'FILTER', 255, 4)
-            trim(f'{side}F{i}i', fx+11, 110 + i*60, 28, 28, 'PAPER', 255, 4.7, 'i_' + ico)
+            trim(f'{side}F{i}i', fx+14, 124 + i*60, 22, 22, 'PAPER', 255, 4.7, 'i_' + ico)
+            lab = FILTER_NAMES[i]
+            out.append('\t' + txt(f'{side}F{i}t', fx+25, 102 + i*60, lab, 2, 'PAPER',
+                                   'AmmoFilter' if lab == 'AMMO' else 'Filter'))
         trim(side + 'FOn', fx, 96, 4, 56, 'Accent', 255, 5)
         out.append('\t' + txt(side+'Pg', gx+280, 830, '1 / 1', 2, 'PAPER', 'Page'))
         trim(side + 'FilterLight', fx+4, sibling(side+'FOn', 'y'), 46, 56, 'Accent', 'filter', 5, 'filter')
