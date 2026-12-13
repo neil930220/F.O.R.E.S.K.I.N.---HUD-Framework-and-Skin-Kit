@@ -139,7 +139,9 @@ BOX = (
     ('TbBi', 770, 70, 24, 24, 'WHITE', 255, 5, 'i_cart'), ('TbSi', 892, 70, 24, 24, 'WHITE', 255, 5, 'i_cart'),
     ('TbCi', 930, 70, 24, 24, 'PAPER', 255, 5, 'i_clear'),
     ('SpK', 684, 117, 38, 13, 'BACK', 220, 5), ('DlHs', 712, 124, 36, 36, 'WHITE', 255, 5, 'i_deal'),
-    ('DlCuB', 858, 131, 18, 18, 'BACK', 230, 5), ('DlCu', 859, 132, 16, 16, 'WHITE', 255, 5.5, 'i_cur'),
+    # the total's currency icon only while the deal holds something (M6b: it stood alone on an empty DEAL bar)
+    ('DlCuB', 858, 131, 18, 18, 'BACK', 230, 5, 'solid', '<visible>' + PAR % '_dn' + '<gt>0</gt></visible>'),
+    ('DlCu', 859, 132, 16, 16, 'WHITE', 255, 5.5, 'i_cur', '<visible>' + PAR % '_dn' + '<gt>0</gt></visible>'),
 )
 # Text: name, x, y, initial string, justification, colour key, [font role], [extra XML].
 TXT = (
