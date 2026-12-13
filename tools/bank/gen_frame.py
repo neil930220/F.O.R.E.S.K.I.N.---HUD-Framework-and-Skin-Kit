@@ -859,7 +859,8 @@ def frame(style):
                    + box('TipRimR', PAR % '_w' + '<sub>1</sub>', 0, 1, PAR % '_h', 'WIN_EDGE', 255, 2)
                    + txt('TipN', 6, 4, ' ', 1, 'TIP_NAME', 'Info', '<wrapwidth>320</wrapwidth>', d=3)
                    + box('TipCu', 6, 21, 11, 11, 'TIP_GOLD', 255, 3, 'i_cur')
-                   + txt('TipP', 23, 17, ' ', 1, 'TIP_GOLD', 'Info', d=3) + '</rect>')
+                   + txt('TipP', 23, 24,  # owner fix 18:33x (Bald: "align the num"): digits were ~7 units above the cap
+                        ' ', 1, 'TIP_GOLD', 'Info', d=3) + '</rect>')
 
     # These static BANK children read only existing state. Tick.gek maps _hz=3
     # to DEAL. BANK/_dn = 0 (Tray.gek): the deal is empty, so the disabled face
