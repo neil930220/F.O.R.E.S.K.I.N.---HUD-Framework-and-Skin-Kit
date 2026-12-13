@@ -172,6 +172,10 @@ def check_style(key, xml_path, ini_path, icons):
     if len(L) != len(LAYOUT_KEYS):
         return errors
 
+    # owner fix 18:29x: the frame size comes from the BANK rect (style A 1680 x 872, C 1640 x 880)
+    m = re.search(r'<rect name="BANK">.*?<width>(\d+)</width><height>(\d+)</height>', xml_path.read_text(errors='replace'))
+    FRAME_W, FRAME_H = (int(m.group(1)), int(m.group(2))) if m else (1640, 880)
+
     def inside(label, x, y, w, h):
         if x < 0 or y < 0 or x + w > FRAME_W or y + h > FRAME_H:
             errors.append(f'{ini_path.name}: {label} ({x}, {y}, {w} x {h}) leaves the {FRAME_W} x {FRAME_H} frame')

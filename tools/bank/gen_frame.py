@@ -158,18 +158,23 @@ LAYOUT_KEYS = (
 LAYOUT = {key: dict(LAYOUT_KEYS) for key in ('A', 'C')}
 # The three wells share a bottom edge at y=828. Leave the 10-unit scroll
 # gutters outside the cell areas and keep the sidebar hit boxes disjoint.
+# Owner fix 18:29x (Bald, EFT critique 5: "nearly touching the screen edges, flatter top bar, flatter / wider
+# BUY / SELL"): style A frame 1680 x 872 (was 1640 x 880), cells 58 (was 56), deal cells 78 (was 76), title bar 40
+# (was 54), tabs 166 x 30 (were 154 x 35). Height is bound by the 10 x 13 grids at a 16:9 width.
 LAYOUT['A'].update(
-    BuyX=630, BuyY=61, BuyW=154, BuyH=35, SellX=787, SellY=61, SellW=154, SellH=35,
-    ClearX=946, ClearY=61, ClearW=64, ClearH=35, DealX=630, DealY=100, DealW=380, DealH=40,
-    LeaveX=1508, LeaveY=10, LeaveW=118, LeaveH=34,
-    SearchX=1326, SearchY=65, SearchW=290, SearchH=28, SearchClearW=26,
-    TZoneX=14, TZoneY=100, TZoneW=610, TZoneH=729,
-    SZoneX=1016, SZoneY=100, SZoneW=610, SZoneH=729,
-    DZoneX=630, DZoneY=144, DZoneW=380, DZoneH=684,
-    TGridX=14, TGridY=100, TCell=56, SGridX=1056, SGridY=100, SCell=56,
-    DGridX=630, DGridY=144, DCell=76,
-    TFiltX=579, SFiltX=1018, FiltY=100, FiltPitch=38, FiltW=34, FiltH=34,
+    BuyX=650, BuyY=44, BuyW=166, BuyH=30, SellX=819, SellY=44, SellW=166, SellH=30,
+    ClearX=990, ClearY=44, ClearW=50, ClearH=30, DealX=650, DealY=78, DealW=390, DealH=48,
+    LeaveX=1558, LeaveY=5, LeaveW=118, LeaveH=30,
+    SearchX=1376, SearchY=46, SearchW=290, SearchH=26, SearchClearW=26,
+    TZoneX=14, TZoneY=78, TZoneW=630, TZoneH=755,
+    SZoneX=1046, SZoneY=78, SZoneW=630, SZoneH=755,
+    DZoneX=650, DZoneY=130, DZoneW=390, DZoneH=702,
+    TGridX=14, TGridY=78, TCell=58, SGridX=1086, SGridY=78, SCell=58,
+    DGridX=650, DGridY=130, DCell=78,
+    TFiltX=599, SFiltX=1048, FiltY=78, FiltPitch=38, FiltW=34, FiltH=34,
 )
+FRAME = {'A': (1680, 872), 'C': (1640, 880)}
+BAR_H = 40   # style A title bar height (owner fix 18:29x, was 54)
 
 HIDDEN = '<visible>0</visible>'
 PAR = '<copy src="parent()" trait="%s"/>'
@@ -261,21 +266,26 @@ def classic_layout(L):
     gx, gy, dc = L['DGridX'], L['DGridY'], L['DCell']
     key_x, key_y, key_w, key_h = space_plate(L)
     nonempty = '<visible>' + HAS_DEAL + '</visible>'
+    FW, FH = FRAME['A']
+    # header titles on their bar's centre line (owner fix 18:24x: by+15 for the 61..97 bar), footer under the grids
+    head_y = by + (L['TGridY'] - 3 - by)//2 - 3
+    foot = L['TGridY'] + 13*L['TCell'] + 10
     # Ttl is one formatted runtime string, including the merchant's name.
     # Keep it whole, with a distinct title above it and a quiet exit key.
     entries = [
-        ('TtlBar', 0, 0, 1640, 54, 'STRIP', 255, 2),
+        ('Bg', 0, 0, FW, FH, 'BACK', 255, 1),
+        ('TtlBar', 0, 0, FW, BAR_H, 'STRIP', 255, 2),
         ('Logo', 32, 14, 'B.A.N.K.', 1, 'WHITE', None, HIDDEN),  # owner fix 18:23x: removed (kept hidden)
-        ('Ttl', 190-TITLE_SHIFT, 23, '.', 1, 'PAPER'),
+        ('Ttl', 190-TITLE_SHIFT, 16, '.', 1, 'PAPER'),
         # owner fix 18:23x: LEAVE on its button's centre line (Bald: "center the leave"; was 6 units high)
         ('Esc', L['LeaveX'] + L['LeaveW']//2, mid_y(L['LeaveY'] + L['LeaveH']/2, 'Esc'), 'LEAVE', 2, 'PAPER'),
         # Owner fix 18:24x (Bald: "center the text, vertically. remove the refresh store"): the header titles and the
         # search text 5 units lower, on their bars' centre line (y 79, measured in the preview); REFRESH STORE hidden.
-        ('TrT', L['TGridX']+10, by+15, 'SHOWCASE', 1, 'PAPER'),
+        ('TrT', L['TGridX']+10, head_y, 'SHOWCASE', 1, 'PAPER'),
         ('TrR', L['TGridX']+10*L['TCell']-10, by+11, 'REFRESH STORE', 4, 'DIM', None, HIDDEN),
-        ('StT', L['SGridX']+10, by+15, 'STASH', 1, 'PAPER'),
-        ('StQt', qx+10, qy+12, 'SEARCH', 1, 'SearchText'),
-        ('StQx', qx+qw-L['SearchClearW']//2, qy+12, 'X', 2, 'PAPER', None, HIDDEN),
+        ('StT', L['SGridX']+10, head_y, 'STASH', 1, 'PAPER'),
+        ('StQt', qx+10, qy+L['SearchH']//2-2, 'SEARCH', 1, 'SearchText'),
+        ('StQx', qx+qw-L['SearchClearW']//2, qy+L['SearchH']//2-2, 'X', 2, 'PAPER', None, HIDDEN),
         # TbOn stays a movable leaf. The faces and ink follow _tab directly.
         ('TbOn', bx, by+bh-1, bw, 1, 'Accent', 0, 4),
         # Owner fix 18:2x: BUY / SELL on the cart icons' centre line (was by+bh//2-9, 7 units high)
@@ -294,12 +304,12 @@ def classic_layout(L):
         # owner fix 18:2x: opaque, so the stock menu art no longer shows through the empty deal grid
         ('DlPl', gx, gy, 5*dc+1, 9*dc+1, 'TRAY', 255, 2),
         ('DlT', mid, gy+(9*dc)//2-8, 'DRAG ITEMS HERE', 2, 'MUTED'),
-        ('Info', L['TGridX']+122, 838, 'hover an item', 1, 'DIM', None, '<wrapwidth>445</wrapwidth>'),
+        ('Info', L['TGridX']+122, foot, 'hover an item', 1, 'DIM', None, '<wrapwidth>445</wrapwidth>'),
         # Owner fix 18:15x (Bald: "remove it"): no YOU PAY / caps-after lines under the deal grid; the total is in the
         # DEAL bar. The tiles stay (Tray.gek writes them), always hidden.
-        ('DlSum', mid, 833, ' ', 2, 'PAPER', None, HIDDEN),
-        ('DlCap', mid, 855, ' ', 2, 'DIM', None, HIDDEN),
-        ('DlWarn', L['SGridX']+4, 844, ' ', 1, 'WarningText', None, '<wrapwidth>440</wrapwidth>'),
+        ('DlSum', mid, foot-5, ' ', 2, 'PAPER', None, HIDDEN),
+        ('DlCap', mid, foot+17, ' ', 2, 'DIM', None, HIDDEN),
+        ('DlWarn', L['SGridX']+4, foot+6, ' ', 1, 'WarningText', None, '<wrapwidth>440</wrapwidth>'),
     ]
     for side, prefix in (('T', 'Tr'), ('S', 'St')):
         x, y, size = L[side+'GridX'], L[side+'GridY'], L[side+'Cell']
@@ -384,11 +394,12 @@ def classic_controls(L):
 
 def classic_trim(L):
     """Keep the empty tray quiet and let the controls carry the contrast."""
-    yield ('TitleLight', 0, 0, 1640, 53, 'PAPER', 9, 2.5, 'down')
-    yield ('BarEdge', 0, 53, 1640, 1, 'BAR', 152, 3)
+    FW = FRAME['A'][0]
+    yield ('TitleLight', 0, 0, FW, BAR_H-1, 'PAPER', 9, 2.5, 'down')
+    yield ('BarEdge', 0, BAR_H-1, FW, 1, 'BAR', 152, 3)
     # Owner fix 18:23x (Bald: "remove the B.A.N.K"): no brand plate (BrandBand / Cut / Bevel / Top / Lip) and no
     # logo text; the trader caption, title and its rule moved left by TITLE_SHIFT into the free place.
-    yield ('AccountRule', 304-TITLE_SHIFT, 14, 210, 1, 'BRASS', 92, 3, 'right')
+    yield ('AccountRule', 304-TITLE_SHIFT, 10, 210, 1, 'BRASS', 92, 3, 'right')
     yield ('ExitFrame', L['LeaveX']-1, L['LeaveY']-1, L['LeaveW']+2, L['LeaveH']+2, 'BAR', 204, 2.8)
     for side, name in (('T', 'Show'), ('S', 'Store')):
         x, y, size = L[side+'GridX'], L[side+'GridY'], L[side+'Cell']
@@ -410,7 +421,7 @@ def classic_trim(L):
         ('Top', gx-2, gy-2, w+5, 2), ('Bottom', gx-2, gy+h+1, w+5, 2),
         ('Left', gx-2, gy, 2, h+1), ('Right', gx+w+1, gy, 2, h+1)):
         yield ('Tray'+name, x, y, width, height, 'Accent', 'rim', 4.8)
-    yield ('FooterRule', 14, gy+h+5, 1612, 1, 'BAR', 91, 3)
+    yield ('FooterRule', 14, gy+h+5, FW-28, 1, 'BAR', 91, 3)
 
 
 def mojave_trim():
@@ -496,7 +507,7 @@ SLOT_TRIM = {
     ),
     'C': (),
 }
-CAPTIONS = {'A': (('TraderLabel', 190-TITLE_SHIFT, 7, 'TRADER PROFILE', 1, 'BRASS'),), 'C': ()}
+CAPTIONS = {'A': (('TraderLabel', 190-TITLE_SHIFT, 3, 'TRADER PROFILE', 1, 'BRASS'),), 'C': ()}
 TINTS = {
     'A': dict(TbBt=BUY_INK, TbBi=BUY_INK, TbSt=SELL_INK, TbSi=SELL_INK, EscB='EXIT'),
     'C': {},
@@ -552,7 +563,7 @@ def frame(style):
                 f'<zoom>{z}</zoom><depth>{d}</depth></text>')
 
     out = [f'<!-- B.A.N.K. {style} / {STYLE_NAMES[style]} (tools/bank/gen_frame.py). Static BarterMenu include. -->',
-           '<rect name="BANK"><locus>1</locus><visible>0</visible><x>0</x><y>0</y><width>1640</width><height>880</height>'
+           '<rect name="BANK"><locus>1</locus><visible>0</visible><x>0</x><y>0</y><width>%d</width><height>%d</height>' % FRAME[style] +
            '<depth>150</depth>']
     for trait in TRAITS:
         k, v = trait.split()

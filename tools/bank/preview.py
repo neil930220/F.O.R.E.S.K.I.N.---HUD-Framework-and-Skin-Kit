@@ -748,7 +748,13 @@ BACKDROP = [None]
 
 
 def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover=None, background=None):
-    top = parse(open(frame_xml, encoding='cp1252', errors='replace').read())
+    global FRAME_X, FRAME_Y
+    src = open(frame_xml, encoding='cp1252', errors='replace').read()
+    # owner fix 18:29x: placed like Make.gek - centred on the screen by the BANK rect's own width and height
+    m = re.search(r'<rect name="BANK">.*?<width>(\d+)</width><height>(\d+)</height>', src)
+    fw, fh = (int(m.group(1)), int(m.group(2))) if m else (1640, 880)
+    FRAME_X, FRAME_Y = (SCREEN[0] / PX - fw) // 2, (960 - fh) // 2
+    top = parse(src)
     sty = read_ini(style_ini_path) if style_ini_path and os.path.isfile(style_ini_path) else None
     runtime = dict(sty.items('Runtime')) if sty and sty.has_section('Runtime') else {}
     layout = {k: num(v) for k, v in sty.items('Layout')} if sty and sty.has_section('Layout') else {}

@@ -9,6 +9,7 @@ Float fHSFBkH
 Float fHSFBkX
 Float fHSFBkY
 Float fHSFBkD
+Float fHSFBkC
 String_Var sHSFBkT
 Array_Var aHSFBkL
 Array_Var aHSFBkE
@@ -56,8 +57,15 @@ Begin Function { iHSFBkMenu }
 	EndIf
 	Let fHSFBkA := GetUIFloat "BarterMenu/x"
 	Let fHSFBkB := GetUIFloat "BarterMenu/y"
-	Let fHSFBkX := Floor ((fHSFBkW - 1640) / 2) - fHSFBkA
-	Let fHSFBkY := 40 - fHSFBkB
+	; owner fix 18:29x: centred by the frame's own size (style A 1680 x 872, C 1640 x 880), 1640 x 880 if unknown
+	Let fHSFBkC := GetUIFloat "BarterMenu/BANK/width"
+	Let fHSFBkD := GetUIFloat "BarterMenu/BANK/height"
+	If fHSFBkC <= 0 || fHSFBkD <= 0
+		Let fHSFBkC := 1640
+		Let fHSFBkD := 880
+	EndIf
+	Let fHSFBkX := Floor ((fHSFBkW - fHSFBkC) / 2) - fHSFBkA
+	Let fHSFBkY := Floor ((960 - fHSFBkD) / 2) - fHSFBkB
 	If fHSFBkDb == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open - screen %g units wide, menu tile at %g %g, frame at %g %g" fHSFBkW fHSFBkA fHSFBkB fHSFBkX fHSFBkY
 	EndIf
