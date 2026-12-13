@@ -21,11 +21,11 @@ ACTIVE = 'A'
 # DlWarn. DealNormal is the base, DealHover and DealDisabled are static faces.
 RUNTIME = {
     'A': dict(
-        SearchBox=0x101111, SearchBoxFocus=0x233844, SearchText=0xB1B3B4, SearchTextActive=0xF9FBFB,
-        CellCat0=0x252729, CellCat1=0x1C2C34, CellCat2=0x38371D, CellCat3=0x090A0B,
-        CellCat4=0x25282B, CellCat5=0x3B2B1F, CellCat6=0x31243A, CellCat7=0x262F21, CellCat8=0x481B19,
-        Accent=0xD8DBDC, HoverVeil=0xEEF4F6, WarningText=0xF4725F,
-        DealNormal=0x302705, DealHover=0x594810, DealDisabled=0x1B1C1D,
+        SearchBox=0x121415, SearchBoxFocus=0x313431, SearchText=0xA6A9A6, SearchTextActive=0xF1F1E8,
+        CellCat0=0x1D1E20, CellCat1=0x18272E, CellCat2=0x34331C, CellCat3=0x0C0D0E,
+        CellCat4=0x202325, CellCat5=0x33231D, CellCat6=0x2A2030, CellCat7=0x212C1C, CellCat8=0x3A181A,
+        Accent=0xE4E4DC, HoverVeil=0xF5F6F0, WarningText=0xFF876B,
+        DealNormal=0x62521A, DealHover=0x806A22, DealDisabled=0x38341F,
     ),
     'C': dict(
         SearchBox=0x0C120D, SearchBoxFocus=0x423514, SearchText=0xC2AF74, SearchTextActive=0xFFE599,
@@ -38,14 +38,14 @@ RUNTIME = {
 
 PALETTE = {
     'A': dict(
-        WHITE=0xF7F7F5, PAPER=0xE4E6E5, DIM=0xB8BBB9, COUNT=0xC6CACB,
-        EDGE=0x545655, LINE=0x292929, PANEL=0x1A1A1A, TAB=0x2E3030, DARK=0x090A0A,
-        STRIP=0x111314, BACK=0x060707, SWITCH=0x191A19, FILTER=0x323435, BAR=0x515452,
-        INPUT_RIM=0x4D5151, BUTTON_FOOT=0x7A703E, BUTTON_SIDE=0x938A61, INFO=0x252725,
-        LANE=0x292929, SUMMARY=0x393322, ROW=0x253037, RAIL=0x070809, SHADE=0x777572,
-        ICON=0xD0D0D0, HIGHLIGHT=0xFAFEFF, GHOST=0xCBD5D7, PRICE=0xFFFFFF,
-        SILVER=0xB7B7B3, GOLD=0xDCBA46, BRASS=0xB7AA73, EXIT=0x203B4B,
-        INK=0x181A19, KEY_INK=0xD5D9D8, DARK_BAND=0x050505, MUTED=0xB9BFBC,
+        WHITE=0xF5F5F0, PAPER=0xDDDFDB, DIM=0xAFB1AC, COUNT=0xB1B4AF,
+        EDGE=0x505250, LINE=0x27292A, PANEL=0x191A1B, TAB=0x343634, DARK=0x090A0B,
+        STRIP=0x151718, BACK=0x090A0A, SWITCH=0x1D1F1E, FILTER=0x282B2C, BAR=0x606259,
+        INPUT_RIM=0x454845, BUTTON_FOOT=0x837443, BUTTON_SIDE=0x938555, INFO=0x202222,
+        RAIL=0x121314, SHADE=0x696962, ICON=0xDADADA, HIGHLIGHT=0xF8F9F2, GHOST=0xB1BBC0,
+        PRICE=0xDADBD5, SILVER=0xAEAFAB, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x151717,
+        KEY_INK=0xC6C9C7, DARK_BAND=0x070809, MUTED=0x9FA29D, FRAME=0x4B5050,
+        CHIP=0x060708, CHIP_INK=0xD5D6D2, SELECTED=0x626560, ACTIVE_ICON=0xFFFFFF,
     ),
     'C': dict(
         WHITE=0xFFE6A0, PAPER=0xF1DC9B, DIM=0xD2BB7F, COUNT=0xECDFAB,
@@ -60,10 +60,8 @@ PALETTE = {
 
 # Unlisted opacities default to 255. The tray rim is base + drag * _dg.
 ALPHAS = {
-    'A': dict(veil=17, cell=204, hover=27, outline=221, ghost=43, row=229, shade=8,
-              tab=212, filter=27, thumb=241, page=83, bar=124, input=123, arrow=150,
-              gloss=9, lip=214, rim=72, drag=73, metal=76, reflection=47,
-              key=255, tag=169, edge=185, sheen=36, gold=54, stripe=83),
+    'A': dict(veil=15, cell=255, hover=29, outline=235, ghost=54, shade=7, tab=194,
+              filter=31, thumb=232, page=95, rim=62, drag=74, stripe=78, tag=212),
     'C': dict(veil=25, cell=193, hover=41, outline=236, ghost=67, row=249, shade=21,
               tab=75, filter=80, thumb=252, page=146, bar=216, input=220, arrow=240,
               gloss=31, lip=245, rim=101, drag=69, metal=218, reflection=54, scan=10, slot=186),
@@ -71,15 +69,14 @@ ALPHAS = {
 
 # (FNV font slot, zoom percent). Font 8 is for capitals and digits only.
 # Font 5 at 48% fits the 20-character query plus caret before the clear X.
-# Page = TPg / SPg. Filter = TF0t..TF5t / SF0t..SF5t (label above the icon), AmmoFilter = TF2t / SF2t.
-# DealQuote (A) = the DlSum text repeated under DEAL! (ChatGPT's EFT Classic look).
+# A uses icon-only filters. Filter / AmmoFilter are the C labels. Page is TPg / SPg.
 # P and N are slot price / quantity (trader, stash and deal grids). SpKt = the SPACE chip, DlTot = the total on DEAL!.
 FONTS = {
-    'A': dict(Logo=(8, 47), Ttl=(2, 68), Esc=(8, 38), TrT=(8, 37), TrR=(2, 52),
-              TbBt=(8, 38), TbSt=(8, 38), DealT=(8, 46), DealQuote=(8, 28), SpKt=(8, 16), DlTot=(8, 40),
-              DlT=(8, 33), Info=(2, 51), DlSum=(8, 42), DlCap=(2, 52), DlWarn=(8, 31), StT=(8, 37), StQt=(5, 48),
-              StQx=(1, 65), Filter=(8, 26), AmmoFilter=(8, 25), Page=(1, 53),
-              P=(8, 26), N=(2, 40)),
+    'A': dict(Logo=(8, 49), Ttl=(1, 64), Esc=(8, 35), TrT=(8, 33), TrR=(2, 46),
+              TbBt=(8, 35), TbSt=(8, 35), DealT=(8, 43), SpKt=(8, 21), DlTot=(8, 30),
+              DlT=(8, 31), Info=(2, 46), DlSum=(8, 35), DlCap=(2, 48), DlWarn=(8, 29),
+              StT=(8, 33), StQt=(2, 46), StQx=(8, 27), Page=(1, 48), TraderLabel=(8, 22),
+              P=(8, 20), N=(2, 33)),
     'C': dict(Logo=(8, 58), Ttl=(5, 81), Esc=(5, 88), TrT=(8, 48), TrR=(5, 65),
               TbBt=(5, 89), TbSt=(5, 89), DealT=(8, 61), SpKt=(5, 40), DlTot=(8, 44), DlT=(5, 76), Info=(2, 58),
               DlSum=(8, 48), DlCap=(2, 55), DlWarn=(8, 31), StT=(8, 48), StQt=(5, 48),
@@ -103,10 +100,7 @@ FILTER_ICONS = ('cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_mi
 FILTER_NAMES = ('ALL', 'WPN', 'AMMO', 'GEAR', 'AID', 'MISC')
 TEXTURES = {
     'A': dict(solid=SOLID, down=DOWN, left=LEFT, right=RIGHT, cut=CUT, buy=BUY, sell=SELL,
-              tab=DOWN, filter=DOWN, summary=LEFT,
-              idle=r'interface\shared\button\frame_idle.dds',
-              cap=r'interface\icons\pipboyimages\items\items_nuka_cola_cap.dds',
-              **ICON_TEX),
+              tab=DOWN, filter=DOWN, up=r'interface\shared\line\fade_to_top.dds', **ICON_TEX),
     'C': dict(solid=SOLID, down=DOWN, left=LEFT, right=RIGHT, cut=CUT, buy=BUY, sell=SELL,
               tab=RIGHT, filter=DOWN, summary=DOWN, **ICON_TEX),
 }
@@ -144,6 +138,20 @@ LAYOUT_KEYS = (
     ('TFiltX', 610), ('SFiltX', 980), ('FiltY', 96), ('FiltPitch', 60), ('FiltW', 50), ('FiltH', 56),
 )
 LAYOUT = {key: dict(LAYOUT_KEYS) for key in ('A', 'C')}
+# The three wells share a bottom edge at y=828. Leave the 10-unit scroll
+# gutters outside the cell areas and keep the sidebar hit boxes disjoint.
+LAYOUT['A'].update(
+    BuyX=630, BuyY=61, BuyW=159, BuyH=35, SellX=792, SellY=61, SellW=159, SellH=35,
+    ClearX=954, ClearY=61, ClearW=56, ClearH=35, DealX=630, DealY=100, DealW=380, DealH=40,
+    LeaveX=1508, LeaveY=10, LeaveW=118, LeaveH=34,
+    SearchX=1326, SearchY=65, SearchW=290, SearchH=28, SearchClearW=26,
+    TZoneX=14, TZoneY=100, TZoneW=610, TZoneH=729,
+    SZoneX=1016, SZoneY=100, SZoneW=610, SZoneH=729,
+    DZoneX=630, DZoneY=144, DZoneW=380, DZoneH=684,
+    TGridX=14, TGridY=100, TCell=56, SGridX=1056, SGridY=100, SCell=56,
+    DGridX=630, DGridY=144, DCell=76,
+    TFiltX=590, SFiltX=1016, FiltY=100, FiltPitch=38, FiltW=34, FiltH=34,
+)
 
 HIDDEN = '<visible>0</visible>'
 PAR = '<copy src="parent()" trait="%s"/>'
@@ -200,50 +208,113 @@ SELL_INK = (PAR % '_tab', 'PAPER', 'INK')
 
 def filter_ink(side, index, background=False):
     selected = sibling(side, '_ft') + f'<eq>{index}</eq>'
-    return (selected, 'FILTER', 'SILVER') if background else (selected, 'KEY_INK', 'INK')
+    return (selected, 'FILTER', 'SELECTED') if background else (selected, 'KEY_INK', 'ACTIVE_ICON')
 
 
-def trade_controls():
-    """Silver active tab, twin carts, and the brass transaction button."""
-    # The original underline moves with the scripts. Keep both skins' hit
-    # boxes intact, and follow its x for the entire selected surface.
-    yield ('TabSilver', sibling('TbOn', 'x'), 60, 118, 40, 'SILVER', 255, 3.7)
-    yield ('TabSheen', 680, 60, 240, 42, 'PAPER', 'sheen', 3.6, 'down')
-    yield ('TabLip', 680, 60, 280, 1, 'PAPER', 'reflection', 4.2)
-    yield ('TabGap', 798, 60, 4, 44, 'BACK', 255, 4.3)
-    yield ('TabGap2', 920, 60, 4, 44, 'BACK', 255, 4.3)
-    yield ('TabCut', 680, 60, 30, 64, 'BACK', 255, 4.8, 'cut')
-    # the gold sheen only while the deal holds something (BANK/_dn, Tray.gek)
-    yield ('DealGold', 683, 117, 274, 50, 'GOLD', 'gold', 4.1, 'down',
-           '<visible>' + PAR % '_dn' + '<gt>0</gt></visible>')
-    for name, x, y, w, h in (('Top', 682, 116, 276, 1), ('Foot', 682, 167, 276, 1),
-                             ('Left', 682, 117, 1, 50), ('Right', 957, 117, 1, 50)):
-        yield ('DealInset'+name, x, y, w, h, 'BACK', 'edge', 4.3)
+def classic_layout(L):
+    """Non-clickable surfaces and labels anchored to the M7 click layout."""
+    bx, by, bw, bh = (L['Buy'+k] for k in 'XYWH')
+    sx, cx = L['SellX'], L['ClearX']
+    dx, dy, dw, dh = (L['Deal'+k] for k in 'XYWH')
+    mid, cy = dx + dw//2, dy + dh//2
+    qx, qy, qw = L['SearchX'], L['SearchY'], L['SearchW']
+    gx, gy, dc = L['DGridX'], L['DGridY'], L['DCell']
+    nonempty = '<visible>' + PAR % '_dn' + '<gt>0</gt></visible>'
+    # Ttl is one formatted runtime string, including the merchant's name.
+    # Keep it whole, with a distinct title above it and a quiet exit key.
+    entries = [
+        ('TtlBar', 0, 0, 1640, 54, 'STRIP', 255, 2),
+        ('Logo', 32, 14, 'B.A.N.K.', 1, 'WHITE'),
+        ('Ttl', 190, 23, '.', 1, 'PAPER'),
+        ('Esc', L['LeaveX'] + L['LeaveW']//2, L['LeaveY'] + L['LeaveH']//2 - 9, 'LEAVE', 2, 'PAPER'),
+        ('TrT', L['TGridX']+10, by+10, 'SHOWCASE', 1, 'PAPER'),
+        ('TrR', L['TGridX']+10*L['TCell']-10, by+11, 'REFRESH STORE', 4, 'DIM'),
+        ('StT', L['SGridX']+10, by+10, 'STASH', 1, 'PAPER'),
+        ('StQt', qx+10, qy+7, 'SEARCH', 1, 'SearchText'),
+        ('StQx', qx+qw-L['SearchClearW']//2, qy+7, 'X', 2, 'PAPER', None, HIDDEN),
+        ('TbOn', bx, by+bh-2, bw, 2, 'Accent', 255, 4),
+        ('TbBt', bx+bw//2-3, by+bh//2-9, 'BUY', 2, 'WHITE'),
+        ('TbSt', sx+bw//2+3, by+bh//2-9, 'SELL', 2, 'WHITE'),
+        ('TbBi', bx+bw-37, by+(bh-25)//2, 25, 25, 'WHITE', 255, 5, 'i_cart'),
+        ('TbSi', sx+12, by+(bh-25)//2, 25, 25, 'WHITE', 255, 5, 'i_cart'),
+        ('TbCi', cx+(L['ClearW']-24)//2, by+(bh-24)//2, 24, 24, 'PAPER', 255, 5, 'i_clear'),
+        ('SpK', dx+4, dy+4, 53, 17, 'CHIP_INK', 255, 5),
+        ('SpKt', dx+30, dy+7, 'SPACE', 2, 'INK'),
+        ('DlHs', mid-74, cy-16, 32, 32, 'WHITE', 255, 5, 'i_deal'),
+        ('DealT', mid, cy-11, 'DEAL!', 2, 'WHITE'),
+        ('DlCuB', dx+dw-130, dy+9, 1, dh-18, 'BRASS', 125, 5, 'solid', nonempty),
+        ('DlCu', dx+dw-119, cy-10, 20, 20, 'WHITE', 255, 5.5, 'i_cur', nonempty),
+        ('DlTot', dx+dw-96, cy-8, ' ', 1, 'WHITE', None, nonempty),
+        ('DlPl', gx, gy, 5*dc+1, 9*dc+1, 'PANEL', 255, 2),
+        ('DlT', mid, gy+(9*dc)//2-8, 'DRAG ITEMS HERE', 2, 'MUTED'),
+        ('Info', L['TGridX']+122, 838, 'hover an item', 1, 'DIM', None, '<wrapwidth>445</wrapwidth>'),
+        ('DlSum', mid, 833, ' ', 2, 'PAPER', None, nonempty),
+        ('DlCap', mid, 855, ' ', 2, 'DIM', None, nonempty),
+        ('DlWarn', L['SGridX']+4, 844, ' ', 1, 'WarningText', None, '<wrapwidth>440</wrapwidth>'),
+    ]
+    for side, prefix in (('T', 'Tr'), ('S', 'St')):
+        x, y, size = L[side+'GridX'], L[side+'GridY'], L[side+'Cell']
+        entries.extend([
+            (prefix+'Pl', x, y, size*10+1, size*13+1, 'PANEL', 255, 2),
+            (prefix+'Hd', x, by, size*10+1, y-by-3, 'STRIP', 255, 3),
+            (prefix+'F', L[side+'FiltX'], L['FiltY'], L['FiltW'], size*13, 'DARK', 255, 3),
+        ])
+    return {entry[0]: entry for entry in entries}
 
 
-def classic_trim():
-    """Thin steel edges, banded stock rows, and a dark page rail (ChatGPT's EFT Classic pass, ported onto M6)."""
-    # The two grids start at y=96. One stripe every other 56-unit row
-    # spans the three wells beneath the dividers, art, captions and input.
-    for i in range(6):
-        yield (f'StockBand{i}', 20, 152+112*i, 1600, 56, 'DARK_BAND', 'stripe', 2.5)
-    yield ('TitleLight', 151, 0, 1329, 44, 'PAPER', 12, 2.5, 'right')
-    yield ('RefreshRim', 431, 65, 178, 24, 'DIM', 77, 3.7, 'idle')
-    yield ('RefreshCut', 431, 65, 23, 35, 'STRIP', 255, 3.9, 'cut')
-    yield ('StashRule', 1146, 88, 247, 1, 'BAR', 153, 3.8, 'right')
-    yield ('RefreshLight', 371, 60, 239, 36, 'PAPER', 19, 3.5, 'left')
-    # DEAL! as in her preview: the big bottle cap on the right (the quote line is CAPTIONS below)
-    yield ('DealCap', 888, 107, 64, 64, 'WHITE', 255, 4.5, 'cap')
-    yield ('ExitLight', 1500, 6, 130, 1, 'WHITE', 'metal', 4)
-    yield ('SumCut', 681, 820, 27, 56, 'PANEL', 255, 3.5, 'cut')
-    for name, x, y, w, _ in BADGES:
-        yield (name + 'Lip', x, y, w, 1, 'PAPER', 'metal', 4.5)
-    for side, gx, fx in GRIDS:
-        yield (side + 'Shelf', gx, 825, 561, 35, 'PAPER', 9, 3, 'down')
-        yield (side + 'Recess', gx + 561, 96, 29, 728, 'BACK', 183, 3, 'right')
-        for i in range(6):
-            yield (f'{side}Key{i}', fx, 96 + 60 * i, 50, 1, 'PAPER', 'reflection', 4.5)
-    yield from trade_controls()
+def classic_trim(L):
+    """Metal header, independent alternating grid rows and a solid gold action bar."""
+    yield ('TitleLight', 0, 0, 1640, 53, 'PAPER', 9, 2.5, 'down')
+    yield ('BarEdge', 0, 53, 1640, 1, 'BAR', 152, 3)
+    yield ('BrandBand', 14, 5, 134, 44, 'TAB', 255, 3)
+    yield ('BrandCut', 148, 5, 31, 64, 'TAB', 255, 3, 'cut')
+    yield ('BrandLip', 14, 5, 3, 44, 'BRASS', 255, 4)
+    yield ('AccountRule', 304, 14, 210, 1, 'BRASS', 92, 3, 'right')
+    yield ('ExitFrame', L['LeaveX']-1, L['LeaveY']-1, L['LeaveW']+2, L['LeaveH']+2, 'BAR', 204, 2.8)
+    for side, cols, rows in (('T', 10, 13), ('S', 10, 13), ('D', 5, 9)):
+        x, y, size = L[side+'GridX'], L[side+'GridY'], L[side+'Cell']
+        for row in range(1, rows, 2):
+            yield (f'{side}Band{row}', x, y+size*row, cols*size, size, 'DARK_BAND', 'stripe', 2.5)
+    for side, name, width in (('T', 'Show', 118), ('S', 'Store', 82)):
+        x, y = L[side+'GridX'], L[side+'GridY']
+        yield (name+'Band', x, y-35, width, 31, 'TAB', 255, 4)
+        yield (name+'Cut', x+width, y-35, 32, 45, 'TAB', 255, 4, 'cut')
+        yield (name+'Lip', x, y-35, width, 1, 'PAPER', 59, 4.5)
+    edge = L['TGridX'] + 10*L['TCell']
+    yield ('RefreshLight', edge-168, L['BuyY']+4, 168, 31, 'PAPER', 15, 3.6, 'left')
+    yield ('RefreshRule', edge-136, L['BuyY']+8, 1, 20, 'BAR', 174, 4)
+    qx, qy, qw, qh = (L['Search'+k] for k in 'XYWH')
+    yield ('QueryRim', qx-1, qy-1, qw+2, qh+2, 'INPUT_RIM', 255, 3.5)
+    yield ('QueryLine', qx, qy+qh-1, qw, 1, 'DIM', 107, 4.5)
+    # The script moves TbOn. Both selected surfaces follow its x.
+    bx, by, bw, bh = (L['Buy'+k] for k in 'XYWH')
+    edge = L['SellX'] + L['SellW']
+    yield ('TabSheen', bx, by, edge-bx, bh, 'PAPER', 37, 3.5, 'down')
+    yield ('TabSilver', sibling('TbOn', 'x'), by, bw, bh-2, 'SILVER', 255, 3.7)
+    yield ('TabWash', sibling('TbOn', 'x'), by, bw, bh-2, 'WHITE', 'tab', 4, 'tab')
+    yield ('TabLip', bx, by, edge-bx, 1, 'PAPER', 84, 4.2)
+    yield ('TabGap', bx+bw, by, L['SellX']-bx-bw, bh, 'BACK', 255, 4.3)
+    yield ('TabCut', bx, by, 33, round(bh*16/11), 'BACK', 255, 4.8, 'cut')
+    # A mirrored bevel for the right tab. The vanilla cut only faces left.
+    for i in range(12):
+        yield (f'TabBevel{i}', edge-24+i*2, by+3*i, 24-i*2, min(3, bh-3*i), 'BACK', 255, 4.8)
+    yield ('ClearLip', L['ClearX'], by, L['ClearW'], 1, 'PAPER', 74, 4)
+    dx, dy, dw, dh = (L['Deal'+k] for k in 'XYWH')
+    # Solid normal, hover and empty faces share a fine double edge.
+    for name, x, y, w, h, tint in (
+        ('DealEdge', dx, dy, dw, 1, 'BRASS'), ('DealFoot', dx, dy+dh-1, dw, 1, 'BUTTON_FOOT'),
+        ('DealLeft', dx, dy+1, 1, dh-2, 'BUTTON_SIDE'), ('DealRight', dx+dw-1, dy+1, 1, dh-2, 'BUTTON_SIDE'),
+        ('DealInsetTop', dx+1, dy+1, dw-2, 1, 'BACK'), ('DealInsetFoot', dx+1, dy+dh-2, dw-2, 1, 'BACK'),
+        ('DealInsetLeft', dx+1, dy+2, 1, dh-4, 'BACK'), ('DealInsetRight', dx+dw-2, dy+2, 1, dh-4, 'BACK')):
+        yield (name, x, y, w, h, tint, 227, 4.5)
+    yield ('SpaceTip', dx+57, dy+4, 11, 25, 'CHIP_INK', 255, 5, 'cut')
+    gx, gy, dc = L['DGridX'], L['DGridY'], L['DCell']
+    w, h = 5*dc, 9*dc
+    for name, x, y, width, height in (
+        ('Top', gx-1, gy-1, w+2, 1), ('Bottom', gx-1, gy+h+1, w+2, 1),
+        ('Left', gx-1, gy, 1, h+1), ('Right', gx+w+1, gy, 1, h+1)):
+        yield ('Tray'+name, x, y, width, height, 'Accent', 'rim', 4.8)
+    yield ('FooterRule', 14, gy+h+5, 1612, 1, 'BAR', 91, 3)
 
 
 def mojave_trim():
@@ -296,40 +367,36 @@ def mojave_trim():
         yield (f'Bolt{i}Slot', x-3, y-1, 6, 2, 'RECESS', 'slot', 4.9)
 
 
-DECORATIONS = {'A': tuple(classic_trim()), 'C': tuple(mojave_trim())}
+DECORATIONS = {'A': tuple(classic_trim(LAYOUT['A'])), 'C': tuple(mojave_trim())}
 # M7: decoration INSIDE every item cell (trader, stash and deal grids: rect C<k>, the runtime tile the scripts
 # place). Any number of extra image children, any depth, sized from the cell with PAR % '_w' / PAR % '_h' (the
 # item's footprint in units; also _ix _iy _iw _ih = the picture's box). The scripts only set the cell's own x y _w
 # _h _ix _iy _iw _ih visible and, by name, B (red green blue), I (filename alpha), P / N (string), Sw (visible), and
 # never walk a cell's children, so new names are safe - just never B, I, P, N, Sw, Cu, CuB.
-SLOT_TRIM = {'A': (('PriceShade', 1, 1, 54, 18, 'BACK', 'tag', 1.5, 'right'),), 'C': ()}
-# Tray.gek already formats both direction and amount in DlSum. Mirror that
-# string as-is so rounding and perk discounts never diverge from the tray.
-CAPTIONS = {'A': (('DealQuote', 820, 150, sibling('DlSum', 'string'), 2, 'PAPER'),), 'C': ()}
+# Opaque inset B covers the stock lines, so there is a single unbroken
+# outline around the entire footprint even on a multi-cell item. PriceShade
+# and CuB are above the item, below the cap and the small price numerals.
+W, H = PAR % '_w', PAR % '_h'
+SLOT_TRIM = {
+    'A': (
+        ('ItemRim', 0, 0, W, H, 'FRAME', 255, 0.75),
+        ('ItemShade', 1, 1, W+'<sub>2</sub>', H+'<sub>2</sub>', 'CHIP', 77, 1.5, 'up'),
+        ('PriceShade', 1, 1, 52, 14, 'CHIP', 'tag', 3.5, 'right'),
+    ),
+    'C': (),
+}
+CAPTIONS = {'A': (('TraderLabel', 190, 7, 'TRADER PROFILE', 1, 'BRASS'),), 'C': ()}
 TINTS = {
-    'A': dict(TbBt=BUY_INK, BuyMark=BUY_INK, TbBi=BUY_INK, TbSt=SELL_INK, SellMark=SELL_INK, TbSi=SELL_INK,
-              TabWash='WHITE', DealEdge='BRASS', EscB='EXIT', Ttl='MUTED', TrT='PAPER', StT='PAPER',
-              TrR='PAPER', DlT='MUTED', TrHd='BACK', StHd='BACK'),
+    'A': dict(TbBt=BUY_INK, TbBi=BUY_INK, TbSt=SELL_INK, TbSi=SELL_INK, EscB='EXIT', TbC='TAB'),
     'C': {},
 }
 for side, _, _ in GRIDS:
     for i in range(6):
         TINTS['A'][f'{side}F{i}'] = filter_ink(side, i, background=True)
         TINTS['A'][f'{side}F{i}i'] = filter_ink(side, i)
-        TINTS['A'][f'{side}F{i}t'] = filter_ink(side, i)
 
-# Page.gek sets I/alpha to 70 for a stack already in the deal, 255 otherwise.
-# Read that existing value so the price and count dim with the item.
 ITEM_INK = {'A': sibling('I', 'alpha') + '<mul>0.8</mul><add>51</add>', 'C': 255}
-# Per-style replacements of shared BOX / TXT entries (same name, same parent; scripts only set their text / visible).
-# A: DEAL! centred with the total quoted under it (DealQuote) and the big cap, so the small total + coin go.
-PLACE = {
-    'A': {'DealT': ('DealT', 820, 124, 'DEAL!', 2, 'WHITE'),
-          'DlTot': ('DlTot', 952, 128, ' ', 4, 'WHITE', None, HIDDEN),
-          'DlCuB': ('DlCuB', 858, 131, 18, 18, 'BACK', 230, 5, 'solid', HIDDEN),
-          'DlCu': ('DlCu', 859, 132, 16, 16, 'WHITE', 255, 5.5, 'i_cur', HIDDEN)},
-    'C': {},
-}
+PLACE = {'A': classic_layout(LAYOUT['A']), 'C': {}}
 
 STYLES = {
     key: dict(colours=PALETTE[key], runtime=RUNTIME[key], alphas=ALPHAS[key], fonts=FONTS[key],
@@ -345,6 +412,8 @@ def frame(style):
     colours = {**skin['colours'], **skin['runtime']}
     textures, alphas = skin['textures'], skin['alphas'].copy()
     alphas['rim'] = PAR % '_dg' + f'<mul>{alphas["drag"]}</mul><add>{alphas["rim"]}</add>'
+
+    alphas['currency'] = sibling('I', 'alpha') + '<mul>0.7</mul><add>48</add>'
 
     def rgb(name, key):
         key = skin['tints'].get(name, key)
@@ -381,8 +450,8 @@ def frame(style):
     place = dict(skin['place'])
     L = LAYOUT[style]
     # the click areas' own tiles from the layout (M7)
-    for name, k, c in (('TbB', 'Buy', 'SWITCH'), ('TbS', 'Sell', 'SWITCH'), ('TbC', 'Clear', 'SWITCH'),
-                       ('Deal', 'Deal', 'DealNormal'), ('EscB', 'Leave', 'TAB'), ('StQ', 'Search', 'SearchBox')):
+    for name, k in (('TbB', 'Buy'), ('TbS', 'Sell'), ('TbC', 'Clear'),
+                    ('Deal', 'Deal'), ('EscB', 'Leave'), ('StQ', 'Search')):
         old = next(a for a in BOX if a[0] == name)
         place.setdefault(name, (name, L[k+'X'], L[k+'Y'], L[k+'W'], L[k+'H']) + tuple(old[5:]))
     place.setdefault('TbOn', ('TbOn', L['BuyX'], L['BuyY'] + L['BuyH'] - 4, L['BuyW'], 4, 'Accent', 255, 4))
@@ -392,44 +461,69 @@ def frame(style):
     def trim(*args, **kwargs):
         out.append('\t' + box(*args, **kwargs))
 
-    # 11 of the 16 texels in the stock triangle form the slanted edge.
-    for name, x, y, w, h in BADGES:
-        trim(name + 'Band', x, y, w, h, 'TAB', 255, 4)
-        trim(name + 'Cut', x+w, y, 28, round(h*16/11), 'TAB', 255, 4, 'cut')
-    trim('ExitCut', 1480, 6, 24, 49, 'STRIP', 255, 4, 'cut')
-    trim('BarEdge', 0, 45, 1640, 1, 'BAR', 'bar', 5)
-    trim('QueryRim', 1399, 63, 212, 30, 'INPUT_RIM', 255, 3.5)
-    trim('QueryLine', 1400, 91, 210, 1, 'DIM', 'input', 5)
-    trim('TabWash', sibling('TbOn', 'x'), 60, 118, 40, 'Accent', 'tab', 4, 'tab')
-    trim('BuyMark', 684, 74, 30, 28, 'WHITE', 'arrow', 5, 'buy')
-    trim('SellMark', 806, 74, 30, 28, 'WHITE', 'arrow', 5, 'sell')
-    trim('DealLight', 680, 114, 280, 56, 'PAPER', 'gloss', 4, 'down')
-    trim('DealEdge', 680, 114, 280, 1, 'DIM', 'lip', 5)
-    trim('DealFoot', 680, 169, 280, 1, 'BUTTON_FOOT', 255, 4)
-    trim('DealLeft', 680, 115, 1, 54, 'BUTTON_SIDE', 255, 4)
-    trim('DealRight', 959, 115, 1, 54, 'BUTTON_SIDE', 255, 4)
+    if style == 'C':
+        # 11 of the 16 texels in the stock triangle form the slanted edge.
+        for name, x, y, w, h in BADGES:
+            trim(name + 'Band', x, y, w, h, 'TAB', 255, 4)
+            trim(name + 'Cut', x+w, y, 28, round(h*16/11), 'TAB', 255, 4, 'cut')
+        trim('ExitCut', 1480, 6, 24, 49, 'STRIP', 255, 4, 'cut')
+        trim('BarEdge', 0, 45, 1640, 1, 'BAR', 'bar', 5)
+        trim('QueryRim', 1399, 63, 212, 30, 'INPUT_RIM', 255, 3.5)
+        trim('QueryLine', 1400, 91, 210, 1, 'DIM', 'input', 5)
+        trim('TabWash', sibling('TbOn', 'x'), 60, 118, 40, 'Accent', 'tab', 4, 'tab')
+        trim('BuyMark', 684, 74, 30, 28, 'WHITE', 'arrow', 5, 'buy')
+        trim('SellMark', 806, 74, 30, 28, 'WHITE', 'arrow', 5, 'sell')
+        trim('DealLight', 680, 114, 280, 56, 'PAPER', 'gloss', 4, 'down')
+        trim('DealEdge', 680, 114, 280, 1, 'DIM', 'lip', 5)
+        trim('DealFoot', 680, 169, 280, 1, 'BUTTON_FOOT', 255, 4)
+        trim('DealLeft', 680, 115, 1, 54, 'BUTTON_SIDE', 255, 4)
+        trim('DealRight', 959, 115, 1, 54, 'BUTTON_SIDE', 255, 4)
 
-    trim('TrayInfo', 681, 181, 278, 56, 'INFO', 255, 3, 'down')
-    trim('SumBand', 681, 820, 278, 39, 'SUMMARY', 255, 3, 'summary')
-    trim('SumEdge', 681, 820, 278, 1, 'EDGE', 255, 4)
-    for name, x, y, w, h in (('Top', 680, 180, 280, 1), ('Bottom', 680, 859, 280, 1),
-                             ('Left', 680, 181, 1, 678), ('Right', 959, 181, 1, 678)):
-        trim('Tray' + name, x, y, w, h, 'Accent', 'rim', 5)
+        trim('TrayInfo', 681, 181, 278, 56, 'INFO', 255, 3, 'down')
+        trim('SumBand', 681, 820, 278, 39, 'SUMMARY', 255, 3, 'summary')
+        trim('SumEdge', 681, 820, 278, 1, 'EDGE', 255, 4)
+        for name, x, y, w, h in (('Top', 680, 180, 280, 1), ('Bottom', 680, 859, 280, 1),
+                                 ('Left', 680, 181, 1, 678), ('Right', 959, 181, 1, 678)):
+            trim('Tray' + name, x, y, w, h, 'Accent', 'rim', 5)
 
     # Page.gek sets B's category colour and I's filename/alpha. Both are leaves.
-    slot = ('<rect name="C%d"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><_ix>4</_ix><_iy>4</_iy>'
-            '<_iw>48</_iw><_ih>48</_ih><visible>0</visible><depth>4</depth>'
-            + box('B', 1, 1, PAR % '_w' + '<add>-1</add>', PAR % '_h' + '<add>-1</add>', 'CellCat0', 'cell', 1)
-            + ''.join(box(*args) for args in skin['slot_trim'])
-            + box('I', PAR % '_ix', PAR % '_iy', PAR % '_iw', PAR % '_ih', 'ICON', 255, 2)
-            + box('CuB', 2, 3, 13, 13, 'BACK', 200, 4.5) + box('Cu', 3, 4, 11, 11, 'WHITE', 255, 4.6, 'i_cur')
-            + txt('P', 17, 1, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
-            + txt('N', PAR % '_w' + '<add>-4</add>', PAR % '_h' + '<add>-19</add>', '.', 4, 'COUNT', d=5,
-                  alpha=skin['item_ink'])
-            # M6: the item is in the deal (Page.gek shows it): the swap mark in the middle of the item
-            + box('Sw', PAR % '_w' + '<div>2</div><sub>14</sub>', PAR % '_h' + '<div>2</div><sub>14</sub>', 28, 28,
-                  'WHITE', 235, 6, 'i_swap', HIDDEN)
-            + '</rect>')
+    if style == 'A':
+        fill = box('B', 1, 1, W+'<sub>2</sub>', H+'<sub>2</sub>', 'CellCat0', 'cell', 1)
+        price = (box('CuB', 1, 1, 52, 14, 'CHIP', 111, 4)
+                 + box('Cu', 2, 1, 14, 14, 'PAPER', 'currency', 4.6, 'i_cur')
+                 + txt('P', 17, 2, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
+                 + txt('N', W+'<sub>3</sub>', H+'<sub>13</sub>', '.', 4, 'COUNT', d=5, alpha=skin['item_ink']))
+    else:
+        fill = box('B', 1, 1, W+'<add>-1</add>', H+'<add>-1</add>', 'CellCat0', 'cell', 1)
+        price = (box('CuB', 2, 3, 13, 13, 'BACK', 200, 4.5)
+                 + box('Cu', 3, 4, 11, 11, 'WHITE', 255, 4.6, 'i_cur')
+                 + txt('P', 17, 1, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
+                 + txt('N', W+'<add>-4</add>', H+'<add>-19</add>', '.', 4, 'COUNT', d=5, alpha=skin['item_ink']))
+
+    def slots(size, count):
+        # The initial dimensions must agree with this grid before scripts
+        # supply the actual footprint and artwork bounds.
+        item = ('<rect name="C%d"><locus>1</locus><x>0</x><y>0</y>'
+                f'<_w>{size}</_w><_h>{size}</_h><_ix>4</_ix><_iy>4</_iy>'
+                f'<_iw>{size-8}</_iw><_ih>{size-8}</_ih><visible>0</visible><depth>4</depth>'
+                + fill + ''.join(box(*args) for args in skin['slot_trim'])
+                + box('I', PAR % '_ix', PAR % '_iy', PAR % '_iw', PAR % '_ih', 'ICON', 255, 2)
+                + price
+                + box('Sw', W+'<div>2</div><sub>14</sub>', H+'<div>2</div><sub>14</sub>', 28, 28,
+                      'WHITE', 235, 6, 'i_swap', HIDDEN)
+                + '</rect>')
+        out.extend('\t\t' + item % k for k in range(count))
+
+    def hover_rim():
+        # The same relative expressions work under all three grid parents.
+        hx, hy, hw, hh = (sibling('Hv', key) for key in ('x', 'y', 'width', 'height'))
+        right = hx + '<add src="sibling(Hv)" trait="width"/><sub>1</sub>'
+        bottom = hy + '<add src="sibling(Hv)" trait="height"/><sub>1</sub>'
+        for name, x, y, w, h in (('Top', hx, hy, hw, 1), ('Bottom', hx, bottom, hw, 1),
+                                 ('Left', hx, hy, 1, hh), ('Right', right, hy, 1, hh)):
+            out.append('\t\t' + box('Rim' + name, x, y, w, h, 'Accent', 'outline', 9,
+                                    extra='<visible>' + sibling('Hv', 'visible') + '</visible>'))
+
     for side, _, _ in GRIDS:
         gx, gy, cs, fx = L[side+'GridX'], L[side+'GridY'], L[side+'Cell'], L[side+'FiltX']
         gw, gh = 10*cs, 13*cs
@@ -440,17 +534,12 @@ def frame(style):
             out.append('\t\t' + box(f'V{i}', i*cs, 0, 1, gh, 'EDGE' if i in (0, 10) else 'LINE', 255, 3))
         for i in range(14):
             out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, 'EDGE' if i in (0, 13) else 'LINE', 255, 3))
-        out.extend('\t\t' + slot % k for k in range(80))
+        slots(cs, 80)
         out.append('\t\t' + box('Hv', 0, 0, cs, cs, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
 
-        # Original hover edges and zero-based page indicator. Pack.gek guarantees _pgn >= 1.
-        hx, hy, hw, hh = (sibling('Hv', key) for key in ('x', 'y', 'width', 'height'))
-        right = hx + '<add src="sibling(Hv)" trait="width"/><sub>1</sub>'
-        bottom = hy + '<add src="sibling(Hv)" trait="height"/><sub>1</sub>'
-        for name, x, y, w, h in (('Top', hx, hy, hw, 1), ('Bottom', hx, bottom, hw, 1),
-                                 ('Left', hx, hy, 1, hh), ('Right', right, hy, 1, hh)):
-            out.append('\t\t' + box('Rim' + name, x, y, w, h, 'Accent', 'outline', 9,
-                                    extra='<visible>' + sibling('Hv', 'visible') + '</visible>'))
+        hover_rim()
+
+        # Zero-based page indicator. Pack.gek guarantees _pgn >= 1.
         step = f'<copy>{gh}</copy><div src="parent()" trait="_pgn"/>'
         out.append('\t\t' + box('Rail', gw+4, 0, 5, gh, 'RAIL', 255, 2))
         out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_pg"/>', 5, step,
@@ -459,29 +548,44 @@ def frame(style):
         out.append('\t</rect>')
 
         for i, ico in enumerate(FILTER_ICONS):
-            # M6: icon buttons with their label above (ChatGPT's preview); GridIn.gek shows the long name on hover
-            trim(f'{side}F{i}', fx, fy + i*fp, fw, fh, 'FILTER', 255, 4)
-            trim(f'{side}F{i}i', fx + (fw-22)//2, fy + i*fp + fh//2, 22, 22, 'PAPER', 255, 4.7, 'i_' + ico)
-            lab = FILTER_NAMES[i]
-            out.append('\t' + txt(f'{side}F{i}t', fx + fw//2, fy + i*fp + 6, lab, 2, 'PAPER',
-                                   'AmmoFilter' if lab == 'AMMO' else 'Filter'))
-        # GridIn.gek moves FOn to FiltY + filter * FiltPitch
-        trim(side + 'FOn', fx, fy, 4, fh, 'Accent', 255, 5)
-        out.append('\t' + txt(side+'Pg', gx+280, 830, '1 / 1', 2, 'PAPER', 'Page'))
-        trim(side + 'FilterLight', fx+4, sibling(side+'FOn', 'y'), fw-4, fh, 'Accent', 'filter', 5, 'filter')
-        trim(side + 'PageLeft', gx+40, 841, 191, 1, 'DIM', 'page', 4, 'left')
-        trim(side + 'PageRight', gx+330, 841, 191, 1, 'DIM', 'page', 4, 'right')
+            y = fy + i*fp
+            trim(f'{side}F{i}', fx, y, fw, fh, 'FILTER', 255, 4)
+            if style == 'A':
+                # GridIn already shows the long name on hover.
+                trim(f'{side}Focus{i}', fx, y, fw, fh, 'PAPER', 37, 4.3,
+                     extra='<visible>' + sibling(side, '_hf') + f'<eq>{i}</eq></visible>')
+                trim(f'{side}F{i}i', fx+(fw-25)//2, y+(fh-25)//2, 25, 25, 'PAPER', 255, 4.7, 'i_'+ico)
+            else:
+                trim(f'{side}F{i}i', fx+(fw-22)//2, y+fh//2, 22, 22, 'PAPER', 255, 4.7, 'i_'+ico)
+                lab = FILTER_NAMES[i]
+                out.append('\t' + txt(f'{side}F{i}t', fx+fw//2, y+6, lab, 2, 'PAPER',
+                                       'AmmoFilter' if lab == 'AMMO' else 'Filter'))
+        # GridIn.gek moves FOn to FiltY + filter * FiltPitch.
+        if style == 'A':
+            trim(side+'FOn', fx if side == 'T' else fx+fw-2, fy, 2, fh, 'Accent', 240, 5)
+            trim(side+'FilterLight', fx, sibling(side+'FOn', 'y'), fw, fh, 'Accent', 'filter', 4.5, 'filter')
+            px = gx+55 if side == 'T' else gx+gw-45
+            out.append('\t' + txt(side+'Pg', px, gy+gh+17, '1 / 1', 2, 'PAPER', 'Page'))
+            trim(side+'PageLeft', px-54, gy+gh+25, 22, 1, 'DIM', 'page', 4, 'left')
+            trim(side+'PageRight', px+32, gy+gh+25, 22, 1, 'DIM', 'page', 4, 'right')
+        else:
+            trim(side + 'FOn', fx, fy, 4, fh, 'Accent', 255, 5)
+            out.append('\t' + txt(side+'Pg', gx+280, 830, '1 / 1', 2, 'PAPER', 'Page'))
+            trim(side + 'FilterLight', fx+4, sibling(side+'FOn', 'y'), fw-4, fh, 'Accent', 'filter', 5, 'filter')
+            trim(side + 'PageLeft', gx+40, 841, 191, 1, 'DIM', 'page', 4, 'left')
+            trim(side + 'PageRight', gx+330, 841, 191, 1, 'DIM', 'page', 4, 'right')
 
-    # M6: the deal grid D (5 x 9 cells of 56 at 680, 240; Tray.gek packs the deal into it, 45 slots C0..C44 like the
-    # trader / stash grids). Items wider than 5 cells are shown scaled down to 5 (Tray.gek).
+    # The deal grid has its own pitch, with the same slot template.
     dc = L['DCell']
     out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj>')
     for i in range(6):
         out.append('\t\t' + box(f'V{i}', i*dc, 0, 1, 9*dc, 'EDGE' if i in (0, 5) else 'LINE', 255, 3))
     for i in range(10):
         out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1, 'EDGE' if i in (0, 9) else 'LINE', 255, 3))
-    out.extend('\t\t' + slot % k for k in range(45))
+    slots(dc, 45)
     out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
+    if style == 'A':
+        hover_rim()
     out.append('\t</rect>')
     out.append('\t<rect name="Gh"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><visible>0</visible><depth>60</depth>'
                + box('B', 0, 0, PAR % '_w', PAR % '_h', 'GHOST', 'ghost', 1)
