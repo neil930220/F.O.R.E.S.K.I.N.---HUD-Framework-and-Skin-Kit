@@ -299,7 +299,7 @@ def classic_layout(L):
         entries.extend([
             (prefix+'Pl', x, y, size*10+1, size*13+1, 'PANEL', 255, 2),
             (prefix+'Hd', x, by, size*10+1, y-by-3, 'BACK', 255, 3),
-            (prefix+'F', L[side+'FiltX'], L['FiltY'], L['FiltW'], size*13, 'BLACK', 154, 3),
+            (prefix+'F', L[side+'FiltX'], L['FiltY'], L['FiltW'], size*13, 'BLACK', 0, 3),  # owner fix 18:11x: no strip
         ])
     # Slanted art extends half a bevel past the rectangular hit split.
     for name, key in (('TbB', 'Buy'), ('TbS', 'Sell'), ('TbC', 'Clear')):
@@ -657,14 +657,29 @@ def frame(style):
         out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
         out.append('\t</rect>')
 
+        # Owner fix 18:11x: trapezoid filter buttons, slant on the side away from the grid (the trader column is right
+        # of its grid, the stash column left of it). WEDGE units of the button's width are the slant.
+        WEDGE = 7
+        away_right = fx > gx
+
+        def trap(name, x, y, w, h, colour, alpha, depth, extra='', yv=None):
+            yy = yv if yv is not None else y
+            if away_right:
+                trim(name, x, yy, w-WEDGE, h, colour, alpha, depth, extra=extra)
+                trim(name+'Cut', x+w-WEDGE, yy, WEDGE, h, colour, alpha, depth, 'i_cut_l', extra=extra)
+            else:
+                trim(name, x+WEDGE, yy, w-WEDGE, h, colour, alpha, depth, extra=extra)
+                trim(name+'Cut', x, yy, WEDGE, h, colour, alpha, depth, 'i_cut_r', extra=extra)
+
         for i, ico in enumerate(FILTER_ICONS):
             y = fy + i*fp
             if style == 'A':
                 # Owner fix 18:10x (Bald: "what dont have is dark, have but not chose is not so dark grey, chose is
                 # light grey"): F = dark, FHas (Pack.gek sets the grid's _h<i>) = mid grey, FOn = light grey.
-                trim(f'{side}F{i}', fx, y, fw, fh, 'FILT_NONE', 255, 4)
-                trim(f'{side}F{i}Has', fx, y, fw, fh, 'FILT_HAS', 255, 4.1,
-                     extra='<visible>' + sibling(side, f'_h{i}') + '</visible>')
+                # Owner fix 18:11x: trapezoids - the side away from the grid is a slant (cut_l / cut_r wedge).
+                vis = '<visible>' + sibling(side, f'_h{i}') + '</visible>'
+                trap(f'{side}F{i}', fx, y, fw, fh, 'FILT_NONE', 255, 4)
+                trap(f'{side}F{i}Has', fx, y, fw, fh, 'FILT_HAS', 255, 4.1, vis)
             else:
                 trim(f'{side}F{i}', fx, y, fw, fh, 'FILTER', 255, 4)
             if style == 'A':
@@ -680,7 +695,19 @@ def frame(style):
                                        'AmmoFilter' if lab == 'AMMO' else 'Filter'))
         # GridIn.gek moves FOn to FiltY + filter * FiltPitch.
         if style == 'A':
-            trim(side+'FOn', fx, fy, fw, fh, 'FILT_SEL', 255, 4.2)  # owner fix 18:10x
+            # Owner fix 18:11x: the selected button reaches its grid (widened toward it, not moved) with a soft dark
+            # shadow where they meet. GridIn.gek moves FOn's y; the rest copies it. Click areas stay the layout's.
+            fon_y = sibling(side+'FOn', 'y')
+            if away_right:
+                edge = gx + gw + 1
+                trim(side+'FOn', edge, fy, fx+fw-WEDGE-edge, fh, 'FILT_SEL', 255, 4.2)
+                trim(side+'FOnCut', fx+fw-WEDGE, fon_y, WEDGE, fh, 'FILT_SEL', 255, 4.2, 'i_cut_l')
+                trim(side+'FOnShade', edge, fon_y, 10, fh, 'BLACK', 95, 4.25, 'right')
+            else:
+                edge = gx
+                trim(side+'FOn', fx+WEDGE, fy, edge-fx-WEDGE, fh, 'FILT_SEL', 255, 4.2)
+                trim(side+'FOnCut', fx, fon_y, WEDGE, fh, 'FILT_SEL', 255, 4.2, 'i_cut_r')
+                trim(side+'FOnShade', edge-10, fon_y, 10, fh, 'BLACK', 95, 4.25, 'left')
             px = gx+55 if side == 'T' else gx+gw-45
             out.append('\t' + txt(side+'Pg', px, gy+gh+17, '1 / 1', 2, 'PAPER', 'Page'))
             trim(side+'PageLeft', px-54, gy+gh+25, 22, 1, 'DIM', 'page', 4, 'left')

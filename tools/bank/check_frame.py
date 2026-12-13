@@ -205,7 +205,17 @@ def check_style(key, xml_path, ini_path, icons):
         at(g, L[g+'GridX'], L[g+'GridY'])
     for side in 'TS':
         for i in range(6):
-            at(f'{side}F{i}', L[side+'FiltX'], L['FiltY'] + i*L['FiltPitch'], L['FiltW'], L['FiltH'])
+            want = [L[side+'FiltX'], L['FiltY'] + i*L['FiltPitch'], L['FiltW'], L['FiltH']]
+            n, cut = find(root, f'{side}F{i}'), find(root, f'{side}F{i}Cut')
+            if n is not None and cut is not None:
+                # a trapezoid button (owner fix 18:11x): the body and its slanted wedge together fill the rectangle
+                a, b = ([num(t, k) for k in ('x', 'y', 'width', 'height')] for t in (n, cut))
+                x0, x1 = min(a[0], b[0]), max(a[0] + a[2], b[0] + b[2])
+                got = [x0, a[1], x1 - x0, a[3]]
+                if got != want or b[1] != a[1] or b[3] != a[3]:
+                    errors.append(f'{xml_path.name}: {side}F{i} + Cut cover {got}, the layout says {want}')
+            else:
+                at(f'{side}F{i}', *want)
     return errors
 
 
