@@ -891,7 +891,7 @@ def frame(style):
         w = '<copy src="child(TipP)" trait="width"/><add>17</add><max src="child(TipN)" trait="width"/><add>19</add>'
         out.append(f'\t<rect name="Tip"><locus>1</locus><x>0</x><y>0</y><_w>{w}</_w><_h>36</_h>'
                    '<visible>0</visible><depth>70</depth>'
-                   + box('TipBg', 0, 0, PAR % '_w', PAR % '_h', 'TIP_BG', 235, 1)
+                   + box('TipBg', 0, 0, PAR % '_w', PAR % '_h', 'TIP_BG', 255, 1)  # owner fix 18:41x: opaque - in game the prices under it showed through at 235
                    + box('TipRimT', 0, 0, PAR % '_w', 1, 'TIP_RIM', 255, 2)
                    + box('TipRimB', 0, PAR % '_h' + '<sub>1</sub>', PAR % '_w', 1, 'TIP_RIM', 255, 2)
                    + box('TipRimL', 0, 0, 1, PAR % '_h', 'TIP_RIM', 255, 2)
