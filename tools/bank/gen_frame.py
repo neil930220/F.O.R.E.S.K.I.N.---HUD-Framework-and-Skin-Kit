@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x414344, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
+        GLASS=0x1A1C1E, ITEM_RIM=0x5B565D, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
         HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
@@ -526,10 +526,11 @@ SLOT_TRIM = {
         # colour"): the outline is four 1-unit strips in ITEM_RIM on the grid lines round the footprint (right and
         # bottom at W / H, where the neighbour's left / top is, so two items share one line), above the thin lines
         # (cell 4 + 1.6 > LINE_D 5.5), below the picture. B is inset 1.
-        ('ItemRimT', 0, 0, W+'<add>1</add>', 1, 'ITEM_RIM', 255, 1.6),
-        ('ItemRimB', 0, H, W+'<add>1</add>', 1, 'ITEM_RIM', 255, 1.6),
-        ('ItemRimL', 0, 0, 1, H+'<add>1</add>', 'ITEM_RIM', 255, 1.6),
-        ('ItemRimR', W, 0, 1, H+'<add>1</add>', 'ITEM_RIM', 255, 1.6),
+        # Owner fix 18:40x (Bald: "#5b565d, thicc a bit too"): 1.34 units = 2 px (was 1).
+        ('ItemRimT', 0, 0, W+'<add>1.34</add>', 1.34, 'ITEM_RIM', 255, 1.6),
+        ('ItemRimB', 0, H, W+'<add>1.34</add>', 1.34, 'ITEM_RIM', 255, 1.6),
+        ('ItemRimL', 0, 0, 1.34, H+'<add>1.34</add>', 'ITEM_RIM', 255, 1.6),
+        ('ItemRimR', W, 0, 1.34, H+'<add>1.34</add>', 'ITEM_RIM', 255, 1.6),
         # Owner fix 18:4x: no ItemShade vignette - Bald: "remove the shadow" (dark edges around every item).
         # Owner fix 18:3x: no dark price plate (PriceShade / CuB) and no black count shadow - Bald: "black shadow is
         # still there". The price and the count sit straight on the item. Keep them out.
@@ -661,10 +662,11 @@ def frame(style):
     # slot a #1E1F1F tile fading linearly from alpha 255 at its top to 0 at its bottom.
     AMB_A = 0
     SLOT_TEX = 'slot_down'
+    SLOT_LIGHT = 11   # owner fix 18:40x: 20 + 11/255 * 235 = 30 (#141415 -> #1E1F1F)
     LINE_LIGHT = 34   # owner fix 18:9x: alpha of the white thin lines (style A)
     # Owner fix 18:26x (Bald: "make inner line thinner ... grid line"): the inner grid lines of style A are 2/3 unit,
     # 1 px at 1440p; the grid edges and the item outline stay 1 unit.
-    LW = 0.66 if style == 'A' else 1
+    LW = 1.34 if style == 'A' else 1   # owner fix 18:40x (Bald: grid line "not display, thicc a bit"): 2 px (was 0.66)
     # Page.gek sets B's category colour and I's filename/alpha. Both are leaves.
     if style == 'A':
         fill = box('B', 1, 1, W+'<sub>1</sub>', H+'<sub>1</sub>', 'CellCat0', 'cell', 1)  # owner fix 18:8x, 18:20x
@@ -686,6 +688,18 @@ def frame(style):
                  + box('Cu', 3, 4, 11, 11, 'WHITE', 255, 4.6, 'i_cur')
                  + txt('P', 17, 1, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
                  + txt('N', W+'<add>-4</add>', H+'<add>-19</add>', '.', 4, 'COUNT', d=5, alpha=skin['item_ink']))
+
+    def slot_light(cols, rows, cs):
+        # Owner fix 18:40x (Bald: "make all item slot got the light at top 漸層, each slot, not whole item"): every
+        # 1 x 1 cell, empty or under an item, gets a white light-at-top tile (slot_down: texture alpha 255 at its
+        # top -> 0 at its bottom, tile alpha SLOT_LIGHT). Above the item backing B (cell 4 + 1 = 5), below the
+        # outline (5.6), the picture (6) and the price. It starts LW past the cell's top / left grid line, so the
+        # lines (LINE_D 4.5, under the items) keep #232323 and the lines inside an item stay hidden. Over the
+        # #141415 floor an empty cell reads #1E1F1F at the top, #141415 at the bottom. Static: rows scroll whole.
+        for rr in range(rows):
+            for cc in range(cols):
+                out.append('\t\t' + box(f'Sl{cc}_{rr}', cc*cs+LW, rr*cs+LW, cs-LW, cs-LW, 'WHITE', SLOT_LIGHT, 5.3,
+                                          tex='i_' + SLOT_TEX))
 
     def ambient(w, h, base=True):
         # Owner fix 18:37x (Bald: "did you add this yet?" - in game it was only ~9 levels from top to bottom, the
@@ -748,14 +762,7 @@ def frame(style):
         showcase = style == 'A' and side == 'T'
         if style == 'A':
             ambient(gw, gh)
-            # Owner fix 18:38x (Bald: "every slot has its own 金屬漸層", "down to up"): each cell of the showcase /
-            # stash grid is a small metal plate - one SLOT_TINT tile whose texture alpha runs vertically 0.88 .. 0.14
-            # over the #121314 floor: ~44,42,38 at the light end, ~22,23,24 at the dark end. Over the (weak) big
-            # light, under the cell backing (4) and lines. Static like the lines; the grids scroll by whole rows.
-            for rr in range(13):
-                for cc in range(10):
-                    out.append('\t\t' + box(f'Sl{cc}_{rr}', cc*cs, rr*cs, cs, cs, 'SLOT_TINT', 255, 0.4,
-                                              tex='i_' + SLOT_TEX))
+            slot_light(10, 13, cs)
         # Keep the trader lines quieter than a solid stroke on empty cells.
         inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
         if style == 'A':
@@ -859,6 +866,7 @@ def frame(style):
     out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj><_dr>{DR}</_dr>')
     if style == 'A':
         ambient(5*dc+1, DR*dc, base=False)
+        slot_light(5, DR, dc)
     grid_alpha = alphas.get('tray_line', 255)
     grid_tint = 'TRAY_LINE' if style == 'A' else 'LINE'
     if style == 'A':
