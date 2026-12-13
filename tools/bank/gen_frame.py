@@ -348,6 +348,18 @@ def classic_controls(L):
     # Reuse the SELL cut as the leading edge of the blue clear key.
     start, end = L['ClearX']-bevel//2, L['ClearX']+L['ClearW']
     flat = start+bevel
+    # Owner fix 18:25x (Bald: "hover didnt fit the shape, its just block"): the hover veil of BUY / SELL / clear in
+    # the tab's own shape - its flat part plus its slope through the same mask as the face (zones 1 / 2 / 8 in _hz,
+    # BANK/_hsh 1 tells Tick.gek to leave the rectangular Hov off for them).
+    def veil(name, zone, fx, fw, cx, mask):
+        vis = f'<visible><copy src="parent()" trait="_hz"/><eq>{zone}</eq></visible>'
+        yield (name, fx, y, fw, h, 'HoverVeil', 'veil', 20, 'solid', vis)
+        yield (name+'Cut', cx, y, bevel, h, 'HoverVeil', 'veil', 20, mask, vis)
+    bx, bw = L['BuyX'], L['BuyW']
+    sx, sw = L['SellX'], L['SellW'] + bevel//2
+    yield from veil('HovBuy', 1, bx+bevel, bw-bevel, bx, 'i_cut_br')
+    yield from veil('HovSell', 2, sx, sw-bevel, sx+sw-bevel, 'i_cut_bl')
+    yield from veil('HovClear', 8, flat, end-flat, start, 'i_cut_r')
     yield ('ClearTip', start, y, bevel, h, 'BLUE_BASE', 255, 4, 'i_cut_r')
     yield ('ClearFace', flat, y, end-flat, h, 'BLUE_BASE', 255, 4)
     yield ('ClearTipWash', start, y, bevel, h, 'BLUE_TOP', 255, 4.1, 'i_clear_wash')
@@ -544,6 +556,8 @@ def frame(style):
     for trait in TRAITS:
         k, v = trait.split()
         out.append(f'\t<{k}>{v}</{k}>')
+    # Owner fix 18:25x: 1 = this frame has its own shaped hovers for BUY / SELL / clear (Tick.gek leaves Hov off)
+    out.append(f'\t<_hsh>{1 if style == "A" else 0}</_hsh>')
     place = dict(skin['place'])
     L = LAYOUT[style]
     # the click areas' own tiles from the layout (M7)

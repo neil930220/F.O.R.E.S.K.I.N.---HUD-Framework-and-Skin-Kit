@@ -148,7 +148,12 @@ Begin Function {}
 	Let fHSFP := GetUIFloat "BarterMenu/BANK/_hz"
 	If fHSFZ != fHSFP
 		SetUIFloat "BarterMenu/BANK/_hz" fHSFZ
-		If fHSFZ > 0 && fHSFZ != 4 && fHSFZ != 6
+		; owner fix 18:25x: a frame with shaped tab hovers (_hsh 1) shows its own for BUY / SELL / clear (1 2 8)
+		Let iHSFWh := 0
+		If fHSFZ == 1 || fHSFZ == 2 || fHSFZ == 8
+			Let iHSFWh := GetUIFloat "BarterMenu/BANK/_hsh"
+		EndIf
+		If fHSFZ > 0 && fHSFZ != 4 && fHSFZ != 6 && iHSFWh == 0
 			SetUIFloat "BarterMenu/BANK/Hov/x" fHSFZx
 			SetUIFloat "BarterMenu/BANK/Hov/y" fHSFZy
 			SetUIFloat "BarterMenu/BANK/Hov/width" fHSFZw

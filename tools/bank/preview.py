@@ -466,6 +466,7 @@ def pack(rows, cols=10):
 
 
 SCROLL = [0]
+ZONE = [0]
 
 
 def price_str(p):
@@ -480,6 +481,7 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
     B = 'BANK'
     setv(top, B, 'visible', 1)
     setv(top, B, '_tab', 0 if tab == 'buy' else 1)
+    setv(top, B, '_hz', ZONE[0])
     setv(top, 'BANK/TbOn', 'x', layout.get('BuyX' if tab == 'buy' else 'SellX', 630))
     setv(top, 'BANK/Ttl', 'string', snap['title'])
     cat = [int(style_ini.get('CellCat%d' % i, 0x1A1C1E)) for i in range(9)]
@@ -777,6 +779,7 @@ def main():
     ap.add_argument('folder', nargs='?')
     ap.add_argument('--style', default='A')
     ap.add_argument('--tab', default='buy', choices=('buy', 'sell'))
+    ap.add_argument('--zone', type=int, default=0, help='hover zone _hz (1 BUY, 2 SELL, 8 clear; shaped hovers)')
     ap.add_argument('--scroll', type=int, default=0, help='first row shown in the trader and stash grids (M8)')
     ap.add_argument('--deal', action='store_true', help='put three items into the deal (DEAL active, deal grid)')
     ap.add_argument('--hover', type=int, help='hover frame on trader cell N')
@@ -792,6 +795,7 @@ def main():
     ap.add_argument('--no-sheet', action='store_true', help='skip render_<X>_all.png (four states in one picture)')
     a = ap.parse_args()
     SCROLL[0] = a.scroll
+    ZONE[0] = a.zone
 
     folder = a.folder
     BACKDROP[0] = a.backdrop

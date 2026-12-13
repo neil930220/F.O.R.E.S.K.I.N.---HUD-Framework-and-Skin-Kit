@@ -31,6 +31,7 @@
 	<_dn>0</_dn>
 	<_sp>0</_sp>
 	<_ds>0</_ds>
+	<_hsh>0</_hsh>
 	<image name="Bg"><filename>interface\shared\solid.dds</filename><systemcolor>0</systemcolor><red>10</red><green>14</green><blue>8</blue><alpha>255</alpha><x>0</x><y>0</y><width>1640</width><height>880</height><zoom>-1</zoom><depth>1</depth></image>
 	<image name="TtlBar"><filename>interface\shared\solid.dds</filename><systemcolor>0</systemcolor><red>39</red><green>43</green><blue>28</blue><alpha>255</alpha><x>0</x><y>0</y><width>1640</width><height>46</height><zoom>-1</zoom><depth>2</depth></image>
 	<image name="EscB"><filename>interface\shared\solid.dds</filename><systemcolor>0</systemcolor><red>85</red><green>72</green><blue>39</blue><alpha>255</alpha><x>1480</x><y>6</y><width>150</width><height>34</height><zoom>-1</zoom><depth>3</depth></image>
