@@ -67,7 +67,7 @@ PALETTE = {
 # Unlisted opacities default to 255. The tray rim is base + drag * _dg.
 ALPHAS = {
     'A': dict(veil=15, cell=255, hover=29, outline=235, ghost=54, shade=0, thumb=232,
-              page=95, rim=12, drag=86, stripe=19, tag=204, tray_line=22),
+              page=95, rim=150, drag=50, stripe=19, tag=204, tray_line=90),  # rim / tray_line: owner fix 18:2x
     'C': dict(veil=25, cell=193, hover=41, outline=236, ghost=67, row=249, shade=21,
               tab=75, filter=80, thumb=252, page=146, bar=216, input=220, arrow=240,
               gloss=31, lip=245, rim=101, drag=69, metal=218, reflection=54, scan=10, slot=186),
@@ -223,6 +223,12 @@ def filter_ink(side, index):
     return selected, 'KEY_INK', 'ACTIVE_ICON'
 
 
+def mid_y(centre, role):
+    """Owner fix 18:2x: y for a style-A text whose visible middle should sit on centre. FNV has no vertical justify;
+    measured in game, font 8's capitals / digits have their middle about 0.08 x zoom below the text's y."""
+    return round(centre - 0.08 * FONTS['A'][role][1])
+
+
 def space_plate(L):
     # The base and its gloss share a single inset from the one-unit perimeter.
     return L['DealX']+1, L['DealY']+1, 58, 19
@@ -252,19 +258,21 @@ def classic_layout(L):
         ('StQx', qx+qw-L['SearchClearW']//2, qy+7, 'X', 2, 'PAPER', None, HIDDEN),
         # TbOn stays a movable leaf. The faces and ink follow _tab directly.
         ('TbOn', bx, by+bh-1, bw, 1, 'Accent', 0, 4),
-        ('TbBt', bx+bw//2-3, by+bh//2-9, 'BUY', 2, 'WHITE'),
-        ('TbSt', sx+bw//2+3, by+bh//2-9, 'SELL', 2, 'WHITE'),
+        # Owner fix 18:2x: BUY / SELL on the cart icons' centre line (was by+bh//2-9, 7 units high)
+        ('TbBt', bx+bw//2-3, mid_y(by+(bh-27)//2+13.5, 'TbBt'), 'BUY', 2, 'WHITE'),
+        ('TbSt', sx+bw//2+3, mid_y(by+(bh-27)//2+13.5, 'TbSt'), 'SELL', 2, 'WHITE'),
         ('TbBi', bx+bw-38, by+(bh-27)//2, 27, 27, 'WHITE', 255, 5, 'i_cart_buy'),
         ('TbSi', sx+11, by+(bh-27)//2, 27, 27, 'WHITE', 255, 5, 'i_cart_sell'),
         ('TbCi', cx+(L['ClearW']-24)//2, by+(bh-24)//2, 24, 24, 'PAPER', 255, 5, 'i_clear'),
         ('SpK', key_x, key_y, key_w, key_h, 'KEY_BASE', 255, 5, 'i_keycap'),
         ('SpKt', key_x+key_w//2-2, key_y+5, 'SPACE', 2, 'INK'),
         ('DlHs', mid-77, cy-17, 34, 34, DEAL_INK, 255, 5, 'i_deal'),
-        ('DealT', mid, cy-11, 'DEAL!', 2, DEAL_INK),
+        ('DealT', mid, mid_y(cy, 'DealT'), 'DEAL!', 2, DEAL_INK),  # owner fix 18:2x: on the handshake's centre line
         ('DlCuB', dx+dw-130, dy+9, 1, dh-18, 'GOLD_INK', 81, 5, 'solid', nonempty),
         ('DlCu', dx+dw-119, cy-10, 20, 20, 'GOLD_INK', 255, 5.5, 'i_cur', nonempty),
-        ('DlTot', dx+dw-15, cy-8, ' ', 4, 'GOLD_INK', None, nonempty),
-        ('DlPl', gx, gy, 5*dc+1, 9*dc+1, 'TRAY', 217, 2),
+        ('DlTot', dx+dw-15, mid_y(cy, 'DlTot'), ' ', 4, 'GOLD_INK', None, nonempty),
+        # owner fix 18:2x: opaque, so the stock menu art no longer shows through the empty deal grid
+        ('DlPl', gx, gy, 5*dc+1, 9*dc+1, 'TRAY', 255, 2),
         ('DlT', mid, gy+(9*dc)//2-8, 'DRAG ITEMS HERE', 2, 'MUTED'),
         ('Info', L['TGridX']+122, 838, 'hover an item', 1, 'DIM', None, '<wrapwidth>445</wrapwidth>'),
         ('DlSum', mid, 833, ' ', 2, 'PAPER', None, nonempty),
@@ -356,9 +364,10 @@ def classic_trim(L):
     yield from classic_controls(L)
     gx, gy, dc = L['DGridX'], L['DGridY'], L['DCell']
     w, h = 5*dc, 9*dc
+    # owner fix 18:2x: a clearly visible 2-unit border instead of the near-black 1-unit rim
     for name, x, y, width, height in (
-        ('Top', gx-1, gy-1, w+2, 1), ('Bottom', gx-1, gy+h+1, w+2, 1),
-        ('Left', gx-1, gy, 1, h+1), ('Right', gx+w+1, gy, 1, h+1)):
+        ('Top', gx-2, gy-2, w+5, 2), ('Bottom', gx-2, gy+h+1, w+5, 2),
+        ('Left', gx-2, gy, 2, h+1), ('Right', gx+w+1, gy, 2, h+1)):
         yield ('Tray'+name, x, y, width, height, 'Accent', 'rim', 4.8)
     yield ('FooterRule', 14, gy+h+5, 1612, 1, 'BAR', 91, 3)
 
