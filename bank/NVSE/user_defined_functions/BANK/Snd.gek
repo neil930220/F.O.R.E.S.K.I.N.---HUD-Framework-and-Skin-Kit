@@ -46,8 +46,18 @@ Begin Function { iHSFK, rHSFB }
 			Let rHSFS := UIItemGenericDown
 		EndIf
 	EndIf
+	; Fix 2026-12-13 (Bald: "sound dont work tho"): PlaySound's second argument 1 plays it 2D (as a UI sound) - without
+	; it the sound is placed in the world at the player and stays silent while BarterMenu is open. Menu mods call it the
+	; same way (Dialogue History OnButtonDown.gek, Character Build Presets: PlaySound UIMenuOk 1).
 	If Eval IsFormValid rHSFS
-		PlaySound rHSFS
+		PlaySound rHSFS 1
+		If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: sound %g - played %i" iHSFK rHSFS
+		EndIf
+	Else
+		If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: sound %g - no sound form" iHSFK
+		EndIf
 	EndIf
 
 End
