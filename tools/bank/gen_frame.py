@@ -657,14 +657,18 @@ def frame(style):
 
         # Zero-based page indicator. Pack.gek guarantees _pgn >= 1.
         step = f'<copy>{gh}</copy><div src="parent()" trait="_pgn"/>'
-        # Owner fix 18:13x: in style A the trader grid's rail sits on its far (left) side, so nothing stands between
-        # the grid and its filter column (Bald saw it as a black line between the grid and the selected button).
-        rx = (0 - 9) if style == 'A' and fx > gx else gw+4
-        # Owner fix 18:16x: no dark rail track in style A, only the thumb (shown when there is more than one page).
-        out.append('\t\t' + box('Rail', rx, 0, 5, gh, 'RAIL', 0 if style == 'A' else 255, 2))
-        thumb_x, thumb_w, thumb_tint = (rx+1, 3, 'SCROLL') if showcase else (rx, 5, 'Accent')
-        out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/>', thumb_w, step,
-                                thumb_tint, 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
+        if style == 'A':
+            # Owner fix 18:17x (Bald: "put the scroll bar inside the inv, of the side close to right and left"): the
+            # thumb sits inside the grid along its outer edge (trader: left, stash: right), 3 units in, 4 wide, above
+            # the item cells. No track (18:16x); shown only with more than one page.
+            thumb_x = 3 if fx > gx else gw-7
+            out.append('\t\t' + box('Rail', thumb_x, 0, 4, gh, 'RAIL', 0, 2))
+            out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/>', 4, step,
+                                    'FILT_SEL', 'thumb', 7, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
+        else:
+            out.append('\t\t' + box('Rail', gw+4, 0, 5, gh, 'RAIL', 255, 2))
+            out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_pg"/>', 5, step,
+                                    'Accent', 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
         out.append('\t</rect>')
 

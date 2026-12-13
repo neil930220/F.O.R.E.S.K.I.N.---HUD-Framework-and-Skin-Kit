@@ -518,6 +518,8 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
                 setv(top, 'BANK/Info', 'string', 'BUY  %s  x%d  -  %s caps each  (value %.0f)' % (
                     r.get('name', 'item'), r['count'], price_str(r['price']), r['price']))
         setv(top, 'BANK/%sPg' % g, 'string', '1 / %d' % npages)
+        setv(top, 'BANK/%s' % g, '_pgn', max(npages, int(os.environ.get('BANK_PREVIEW_PAGES', '0'))))
+        setv(top, 'BANK/%s' % g, '_pg', 0)
         # filter buttons (Pack.gek): which filters have items on this side, guessed from the EditorID
         has = [0] * 6
         for r in snap[key]:
