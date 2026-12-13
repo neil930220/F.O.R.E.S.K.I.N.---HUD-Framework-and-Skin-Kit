@@ -28,6 +28,10 @@ REQUIREMENTS
     https://www.nexusmods.com/newvegas/mods/57174
 - ShowOff xNVSE (for notification cards: a skin with HideStock=Messages draws the game's corner messages)
     https://www.nexusmods.com/newvegas/mods/72541
+- A heap replacer for large load orders: New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the
+  game's own memory heap is fixed at 500 MB; a load order of 1000+ mods can fill it before FORESKIN is built, and
+  the game then crashes while the HUD loads (Crash Logger: "Default Heap" near 500 MB). FORESKIN itself uses only
+  a few MB of it.
 Optional: Vanilla UI Plus (VUI+). FORESKIN works with it (its menus keep their settings, and Font=VUI in a skin is
 your VUI+ HUD font) and without it (Font=VUI is a game font then). VUI+ is not on Nexus - ModDB:
     https://www.moddb.com/mods/vanilla-ui-plus

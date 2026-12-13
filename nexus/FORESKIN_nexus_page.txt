@@ -105,6 +105,7 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [*][url=https://www.nexusmods.com/newvegas/mods/57174]UIO - User Interface Organizer[/url]
 [*]Optional: [url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for notification cards (skins that draw the corner messages)
 [*]Optional: [url=https://www.moddb.com/mods/vanilla-ui-plus]Vanilla UI Plus[/url] (ModDB) - works with it and without it
+[*]For large load orders (1000+ mods): a heap replacer - New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the game's memory heap is fixed at 500 MB and a big load order can fill it before the HUD is built (crash while loading a save, Crash Logger shows "Default Heap" near 500 MB). FORESKIN itself uses only a few MB.
 [/list]
 
 [size=4][b]Installation[/b][/size]

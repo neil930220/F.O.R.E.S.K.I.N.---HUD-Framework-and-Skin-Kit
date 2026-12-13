@@ -10,6 +10,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 REQUIREMENTS
 ------------
 - F.O.R.E.S.K.I.N. 1.4.0 or newer (and its requirements)
+- A heap replacer for large load orders (NVHR or Psycho Engine Fixes) - see the FORESKIN readme
 - Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
 INSTALL

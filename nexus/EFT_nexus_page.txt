@@ -96,6 +96,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.0 or newer and its requirements (UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
 [*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for the notification cards
 [*]Optional: [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] - for the prone pose of the posture figure
+[*]For large load orders (1000+ mods): a heap replacer - New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the game's memory heap is fixed at 500 MB and a big load order can fill it before the HUD is built (crash while loading a save, Crash Logger shows "Default Heap" near 500 MB). FORESKIN itself uses only a few MB.
 [/list]
 
 [size=4][b]Installation[/b][/size]
