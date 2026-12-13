@@ -3118,3 +3118,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Snd.gek called `PlaySound rHSFS` (no 2nd argument): nothing heard while the trade menu was open. Fix: `PlaySound rHSFS 1`
   (2D / UI sound), the way menu mods do it (Dialogue History OnButtonDown.gek, Character Build Presets: `PlaySound UIMenuOk 1`).
   22:56 Bald: sounds work in game with `PlaySound x 1`. Debug=1 logs "bank: sound <kind> - played <formid>" per sound.
+- 2026-12-13 B.A.N.K. smooth scroll (Bald: "can it be a smooth real scroll?"): grid traits _sc (view, rows, fractional),
+  _tg (target), _pg = Floor _sc, _fo = (_sc - _pg) x cell. Scroll.gek (every frame from Tick) eases _sc 35 % a frame
+  towards _tg, re-packs (Page.gek) only when _pg changes, writes _fo. Page fills 14 rows and gives each slot _cy / _ch;
+  the frame's formulas move and cut cells, slot lights, inner row lines and the hover frame (_hy / _hh) by _fo, hide a
+  slot wholly outside (_on x (_h > 0)) and show a picture only while it is wholly inside (no image crop used).
+  Wheel = 2 rows a notch (as before), thumb drag sets _sc directly. UNTESTED in game: FNV formula recompute cost per
+  frame (~1500 traits per grid while moving) and me() / lt / gte support in our tiles.

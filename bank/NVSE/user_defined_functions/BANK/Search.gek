@@ -223,6 +223,8 @@ Begin Function { iHSFOp }
 	If iHSFGo == 1
 		PlayerRef.AuxVarSetFlt "*BkQn" 0
 		SetUIFloat "BarterMenu/BANK/S/_pg" 0
+		SetUIFloat "BarterMenu/BANK/S/_sc" 0
+		SetUIFloat "BarterMenu/BANK/S/_tg" 0
 		Let rHSFFn := CompileScript "BANK\Pack.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn 2

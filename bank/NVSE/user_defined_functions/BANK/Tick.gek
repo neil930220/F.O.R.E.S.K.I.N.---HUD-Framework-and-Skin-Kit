@@ -178,6 +178,12 @@ Begin Function {}
 	ElseIf IsKeyPressed 265 2
 		Let iHSFWh := 9
 	EndIf
+	; ---- smooth scroll (Scroll.gek): ease each grid's view towards its target
+	Let rHSFIn := CompileScript "BANK\Scroll.gek"
+	If Eval IsFormValid rHSFIn
+		Call rHSFIn 1
+		Call rHSFIn 2
+	EndIf
 	; ---- the grids (M2): filter clicks, pages, item hover
 	If fHSFZ == 4 || fHSFZ == 6
 		Let rHSFIn := CompileScript "BANK\GridIn.gek"

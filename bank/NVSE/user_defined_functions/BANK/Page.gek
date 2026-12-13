@@ -62,7 +62,7 @@ Begin Function { iHSFSide }
 	SetUIString (sHSFS) (sHSFT)
 	Let iHSFK := 0
 	While iHSFK < 140
-		Let sHSFS := Sv_Construct "%z/C%g/visible" sHSFG iHSFK
+		Let sHSFS := Sv_Construct "%z/C%g/_on" sHSFG iHSFK
 		SetUIFloat (sHSFS) 0
 		Let iHSFK += 1
 	Loop
@@ -71,21 +71,22 @@ Begin Function { iHSFSide }
 	; appending, so setting cell 10 before 0..9 exist did nothing - only the first row was mapped (in game
 	; 2026-12-12: hover and drag worked on the first row only)
 	Let iHSFDd := 0
-	While iHSFDd < 130
+	While iHSFDd < 140
 		PlayerRef.AuxVarSetFlt (sHSFA + "M") 0 iHSFDd
 		Let iHSFDd += 1
 	Loop
 	SetUIFloat (sHSFG + "/_hj") (0 - 1)
 	If iHSFN > 0
-		; M8: _pg is the first row shown; the items touching rows _pg .. _pg + 12 take the slots C0.. in list order
-		; (140 slots: 13 full rows of single cells plus a cut row). An item cut by the top or bottom edge shows the
-		; part inside (_ct / _cb: its picture, price or count are hidden by the frame).
+		; M8: _pg is the first row shown; the items touching rows _pg .. _pg + 13 take the slots C0.. in list order
+		; (140 slots: 14 rows of single cells - smooth scroll, owner request 2026-12-13: the view moves up by the
+		; grid's _fo, Tick.gek). Each slot gets _cy (its top below row _pg, negative when it starts above) and _ch;
+		; the frame cuts it to the view and sets _ct / _cb itself.
 		Let iHSFSl := 0
 		Let iHSFJ := 0
 		While iHSFJ < iHSFN && iHSFSl < 140
 			Let iHSFY := PlayerRef.AuxVarGetFlt (sHSFA + "Y") iHSFJ
 			Let iHSFH := PlayerRef.AuxVarGetFlt (sHSFA + "H") iHSFJ
-			If iHSFY < iHSFPg + 13 && iHSFY + iHSFH > iHSFPg
+			If iHSFY < iHSFPg + 14 && iHSFY + iHSFH > iHSFPg
 				Let iHSFK := iHSFSl
 				Let iHSFSl += 1
 				Let iHSFX := PlayerRef.AuxVarGetFlt (sHSFA + "X") iHSFJ
@@ -95,24 +96,14 @@ Begin Function { iHSFSide }
 					Let iHSFTp := iHSFPg
 				EndIf
 				Let iHSFBt := iHSFY + iHSFH
-				If iHSFBt > iHSFPg + 13
-					Let iHSFBt := iHSFPg + 13
+				If iHSFBt > iHSFPg + 14
+					Let iHSFBt := iHSFPg + 14
 				EndIf
 				Let sHSFS := Sv_Construct "%z/C%g/" sHSFG iHSFK
 				SetUIFloat (sHSFS + "x") (iHSFX * fHSFCs)
-				SetUIFloat (sHSFS + "y") ((iHSFTp - iHSFPg) * fHSFCs)
+				SetUIFloat (sHSFS + "_cy") ((iHSFY - iHSFPg) * fHSFCs)
 				SetUIFloat (sHSFS + "_w") (iHSFW * fHSFCs)
-				SetUIFloat (sHSFS + "_h") ((iHSFBt - iHSFTp) * fHSFCs)
-				If iHSFY < iHSFPg
-					SetUIFloat (sHSFS + "_ct") 1
-				Else
-					SetUIFloat (sHSFS + "_ct") 0
-				EndIf
-				If iHSFY + iHSFH > iHSFPg + 13
-					SetUIFloat (sHSFS + "_cb") 1
-				Else
-					SetUIFloat (sHSFS + "_cb") 0
-				EndIf
+				SetUIFloat (sHSFS + "_ch") (iHSFH * fHSFCs)
 				Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "Ix") iHSFJ
 				If fHSFV == 1
 					SetUIFloat (sHSFS + "_ix") 4
@@ -184,7 +175,7 @@ Begin Function { iHSFSide }
 					Let sHSFT := " "
 				EndIf
 				SetUIString (sHSFS + "N/string") (sHSFT)
-				SetUIFloat (sHSFS + "visible") 1
+				SetUIFloat (sHSFS + "_on") 1
 				Let iHSFR := iHSFTp
 				While iHSFR < iHSFBt
 					Let iHSFC := iHSFX

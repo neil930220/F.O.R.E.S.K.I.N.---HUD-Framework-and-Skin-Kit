@@ -515,17 +515,19 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
     in_deal = []
     for g, key, cs in (('T', 'trader', layout.get('TCell', 56)), ('S', 'stash', layout.get('SCell', 56))):
         allp, nrows = pack(snap[key])
-        off = max(0, min(SCROLL[0], nrows - 13))
-        # M8, like Page.gek: the items touching rows off .. off + 12, cut to the view
-        placed = [(r, x, y) for r, x, y in allp if y < off + 13 and y + r['h'] > off][:140]
+        sc = max(0.0, min(float(SCROLL[0]), nrows - 13.0))
+        off = int(sc)
+        fo = (sc - off) * cs
+        # smooth scroll, like Page.gek / Scroll.gek: the items touching rows off .. off + 13 get _cy / _ch, the
+        # frame moves them up by _fo and cuts them to the view
+        placed = [(r, x, y) for r, x, y in allp if y < off + 14 and y + r['h'] > off][:140]
         side = 0 if g == 'T' else 1
         cheap = sorted(range(len(placed)), key=lambda k: placed[k][0]['price'] * placed[k][0]['count'])[:3]
         for k, (r, x, y) in enumerate(placed):
             c = 'BANK/%s/C%d' % (g, k)
             tp, bt = max(y, off), min(y + r['h'], off + 13)
-            setv(top, c, 'x', x * cs); setv(top, c, 'y', (tp - off) * cs)
-            setv(top, c, '_w', r['w'] * cs); setv(top, c, '_h', (bt - tp) * cs)
-            setv(top, c, '_ct', 1 if y < off else 0); setv(top, c, '_cb', 1 if y + r['h'] > off + 13 else 0)
+            setv(top, c, 'x', x * cs); setv(top, c, '_cy', (y - off) * cs)
+            setv(top, c, '_w', r['w'] * cs); setv(top, c, '_ch', r['h'] * cs)
             setv(top, c, '_ix', 4); setv(top, c, '_iy', 4)
             setv(top, c, '_iw', r['w'] * cs - 7); setv(top, c, '_ih', r['h'] * cs - 7)
             setv(top, c + '/I', 'filename', r['pic'])
@@ -540,11 +542,11 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
             setv(top, c + '/P', 'string', price_str(r['price']))
             n = r['count']
             setv(top, c + '/N', 'string', 'A LOT' if side == 0 and n >= 20 else (str(n) if n > 1 else ' '))
-            setv(top, c, 'visible', 1)
+            setv(top, c, '_on', 1)
             if hover is not None and g == 'T' and k == hover:
-                for t, v in (('x', x * cs), ('y', (tp - off) * cs), ('width', r['w'] * cs), ('height', (bt - tp) * cs),
-                             ('visible', 1)):
+                for t, v in (('x', x * cs), ('width', r['w'] * cs), ('visible', 1)):
                     setv(top, 'BANK/T/Hv', t, v)
+                setv(top, 'BANK/T', '_hy', (y - off) * cs); setv(top, 'BANK/T', '_hh', r['h'] * cs)
                 setv(top, 'BANK/Info', 'string', 'BUY  %s  x%d  -  %s caps each  (value %.0f)' % (
                     r.get('name', 'item'), r['count'], price_str(r['price']), r['price']))
                 # owner fix 18:32x: the tooltip as Tick.gek places it (cursor in the cell's middle, +12 / +16)
@@ -558,6 +560,8 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
         setv(top, 'BANK/%s' % g, '_rows', nrows)
         setv(top, 'BANK/%s' % g, '_pgn', max(1.0, nrows / 13.0))
         setv(top, 'BANK/%s' % g, '_pg', off)
+        setv(top, 'BANK/%s' % g, '_sc', sc)
+        setv(top, 'BANK/%s' % g, '_fo', fo)
         # filter buttons (Pack.gek): which filters have items on this side, guessed from the EditorID
         has = [0] * 6
         for r in snap[key]:
@@ -875,7 +879,7 @@ def main():
     ap.add_argument('--style', default='A')
     ap.add_argument('--tab', default='buy', choices=('buy', 'sell'))
     ap.add_argument('--zone', type=int, default=0, help='hover zone _hz (1 BUY, 2 SELL, 8 clear; shaped hovers)')
-    ap.add_argument('--scroll', type=int, default=0, help='first row shown in the trader and stash grids (M8)')
+    ap.add_argument('--scroll', type=float, default=0, help='rows scrolled in the trader and stash grids, may be fractional (smooth scroll)')
     ap.add_argument('--deal', action='store_true', help='put three items into the deal (DEAL active, deal grid)')
     ap.add_argument('--hover', type=int, help='hover frame on trader cell N')
     ap.add_argument('--info', choices=('armor', 'aid', 'weapon'), help='show the item info panel with sample stats')

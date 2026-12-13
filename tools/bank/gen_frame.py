@@ -708,7 +708,7 @@ def frame(style):
                  # Owner fix 18:35x (Bald: "price text black border"): four black copies of P's live string,
                  # 1 unit left / right / up / down, under it - a thin outline, no plate.
                  + ''.join(txt(f'PO{k}', PRICE_X+dx, PRICE_Y+dy, sibling('P', 'string'), 1, 'BLACK', 'P',
-                               d=4.9, alpha=ink)
+                               '<visible>' + sibling('P', 'visible') + '</visible>', d=4.9, alpha=ink)
                            for k, (dx, dy) in enumerate(((-1, 0), (1, 0), (0, -1), (0, 1))))
                  + txt('N', nx, ny, '.', 4, 'COUNT', d=5, alpha=ink))
     else:
@@ -718,16 +718,29 @@ def frame(style):
                  + txt('P', 17, 1, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
                  + txt('N', W+'<add>-4</add>', H+'<add>-19</add>', '.', 4, 'COUNT', d=5, alpha=skin['item_ink']))
 
-    def slot_light(cols, rows, cs):
+    def clip_y(top, gh):
+        # owner request 2026-12-13 (Bald: "can it be a smooth real scroll?"): content at `top` units below the
+        # view's first row moves up by the grid's _fo (the part of a row scrolled past) and is cut to 0 .. gh
+        return f'{top}<sub src="parent()" trait="_fo"/><max>0</max><min>{gh}</min>'
+
+    def clip_h(bottom, gh):
+        return f'{bottom}<sub src="parent()" trait="_fo"/><max>0</max><min>{gh}</min><sub src="me()" trait="y"/>'
+
+    def slot_light(cols, rows, cs, scroll=False):
         # Owner fix 18:40x (Bald: "make all item slot got the light at top 漸層, each slot, not whole item"): every
         # 1 x 1 cell, empty or under an item, gets a white light-at-top tile (slot_down: texture alpha 255 at its
         # top -> 0 at its bottom, tile alpha SLOT_LIGHT). Above the item backing B (cell 4 + 1 = 5), below the
         # outline (5.6), the picture (6) and the price. It starts LW past the cell's top / left grid line, so the
         # lines (LINE_D 4.5, under the items) keep #232323 and the lines inside an item stay hidden. Over the
         # #141415 floor an empty cell reads #1E1F1F at the top, #141415 at the bottom. Static: rows scroll whole.
-        for rr in range(rows):
+        # Smooth scroll: a 14th row, every tile moved by _fo and cut to the view (clip_y / clip_h).
+        for rr in range(rows + (1 if scroll else 0)):
             for cc in range(cols):
-                out.append('\t\t' + box(f'Sl{cc}_{rr}', cc*cs+LW, rr*cs+LW, cs-LW, cs-LW, 'WHITE', SLOT_LIGHT, 5.3,
+                if scroll:
+                    y, h = clip_y(f'<copy>{rr*cs+LW}</copy>', rows*cs), clip_h(f'<copy>{rr*cs+cs}</copy>', rows*cs)
+                else:
+                    y, h = rr*cs+LW, cs-LW
+                out.append('\t\t' + box(f'Sl{cc}_{rr}', cc*cs+LW, y, cs-LW, h, 'WHITE', SLOT_LIGHT, 5.3,
                                           tex='i_' + SLOT_TEX))
 
     def ambient(w, h, base=True):
@@ -744,7 +757,7 @@ def frame(style):
         out.append('\t\t' + box('AmbW', 0, 0, w, h, 'AMB_WARM', AMB_A, 0.2, tex='i_glow_tl'))
         out.append('\t\t' + box('AmbC', 0, 0, w, h, 'AMB_COOL', AMB_A, 0.3, tex='i_glow_tr'))
 
-    def slots(size, count, showcase=False):
+    def slots(size, count, showcase=False, scroll=False):
         def slot_box(name, x, y, w, h, colour, *rest):
             if showcase and name == 'ItemRim' and colour != 'ITEM_RIM':
                 colour = 'SHOW_LINE'
@@ -752,11 +765,32 @@ def frame(style):
 
         # The initial dimensions must agree with this grid before scripts
         # supply the actual footprint and artwork bounds.
-        item = ('<rect name="C%d"><locus>1</locus><x>0</x><y>0</y>'
-                f'<_w>{size}</_w><_h>{size}</_h><_ix>4</_ix><_iy>4</_iy>'
-                f'<_iw>{size-8}</_iw><_ih>{size-8}</_ih><_ct>0</_ct><_cb>0</_cb><visible>0</visible><depth>4</depth>'
+        if scroll:
+            # Smooth scroll: Page.gek sets _cy (the item's top, units below the view's first row _pg, negative when
+            # it starts above) and _ch (its full height); y, _h and the cut flags follow the grid's _fo here.
+            gh = 13*size
+            geo = (f'<_cy>0</_cy><_ch>{size}</_ch><x>0</x>'
+                   f'<y>{clip_y(chr(60) + "copy src=\"me()\" trait=\"_cy\"/>", gh)}</y><_w>{size}</_w>'
+                   f'<_h>{clip_h(chr(60) + "copy src=\"me()\" trait=\"_cy\"/><add src=\"me()\" trait=\"_ch\"/>", gh)}</_h>'
+                   '<_ct><copy src="me()" trait="_cy"/><sub src="parent()" trait="_fo"/><lt>0</lt></_ct>'
+                   f'<_cb><copy src="me()" trait="_cy"/><add src="me()" trait="_ch"/><sub src="parent()" trait="_fo"/><gt>{gh}</gt></_cb>'
+                   # _sh: how much of the item's top is cut off (the picture moves up by it)
+                   '<_sh><copy src="me()" trait="y"/><sub src="me()" trait="_cy"/><add src="parent()" trait="_fo"/></_sh>')
+        else:
+            geo = f'<x>0</x><y>0</y><_w>{size}</_w><_h>{size}</_h><_ct>0</_ct><_cb>0</_cb>'
+        item = ('<rect name="C%d"><locus>1</locus>' + geo
+                + f'<_ix>4</_ix><_iy>4</_iy><_iw>{size-8}</_iw><_ih>{size-8}</_ih>'
+                + ('<_p1><copy src="me()" trait="_iy"/><sub src="me()" trait="_sh"/><gte>0</gte></_p1>'
+                   '<_p2><copy src="me()" trait="_iy"/><sub src="me()" trait="_sh"/><add src="me()" trait="_ih"/>'
+                   '<lte src="me()" trait="_h"/></_p2><_pv><copy src="me()" trait="_p1"/><mul src="me()" trait="_p2"/></_pv>'
+                   if scroll else '')
+                # smooth scroll: Page.gek sets _on; a slot wholly outside the view (_h 0) hides itself
+                + ('<_on>0</_on><visible><copy src="me()" trait="_h"/><gt>0</gt><mul src="me()" trait="_on"/></visible>'
+                   if scroll else '<visible>0</visible>')
+                + '<depth>4</depth>'
                 + fill + ''.join(slot_box(*args) for args in skin['slot_trim'])
-                + box('I', PAR % '_ix', PAR % '_iy', PAR % '_iw', PAR % '_ih', 'ICON', 255, 2)
+                + box('I', PAR % '_ix', PAR % '_iy' + ('<sub src="parent()" trait="_sh"/>' if scroll else ''),
+                      PAR % '_iw', PAR % '_ih', 'ICON', 255, 2)
                 + price
                 + box('Sw', W+'<div>2</div><sub>14</sub>', H+'<div>2</div><sub>14</sub>', 28, 28,
                       'WHITE', 235, 6, 'i_swap', HIDDEN)
@@ -765,6 +799,9 @@ def frame(style):
         # its picture and swap mark (Page.gek sets both).
         cut = lambda e: f'<visible><copy src="parent()" trait="{e}"/><eq>0</eq></visible>'
         both = '<visible><copy src="parent()" trait="_ct"/><add src="parent()" trait="_cb"/><eq>0</eq></visible>'
+        if scroll:
+            # the picture shows while it is wholly inside the view (it is not cropped)
+            both = '<visible><copy src="parent()" trait="_pv"/></visible>'
         for tag, vis in (('image name="I"', both), ('image name="Cu"', cut('_ct')), ('image name="CuB"', cut('_ct')),
                          ('text name="P"', cut('_ct')), ('text name="N"', cut('_cb'))):
             if ('<' + tag + '>') in item:
@@ -786,12 +823,13 @@ def frame(style):
         gw, gh = 10*cs, 13*cs
         fy, fp, fw, fh = L['FiltY'], L['FiltPitch'], L['FiltW'], L['FiltH']
         out.append(f'\t<rect name="{side}"><locus>1</locus><x>{gx}</x><y>{gy}</y><depth>5</depth><_pg>0</_pg>'
-                   '<_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>'
+                   '<_pgn>1</_pgn><_sc>0</_sc><_tg>0</_tg><_fo>0</_fo><_hy>0</_hy><_hh>0</_hh>'
+                   '<_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>'
                    '<_h0>1</_h0><_h1>1</_h1><_h2>1</_h2><_h3>1</_h3><_h4>1</_h4><_h5>1</_h5><_rows>0</_rows>')
         showcase = style == 'A' and side == 'T'
         if style == 'A':
             ambient(gw, gh)
-            slot_light(10, 13, cs)
+            slot_light(10, 13, cs, scroll=True)
         # Keep the trader lines quieter than a solid stroke on empty cells.
         inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
         if style == 'A':
@@ -801,11 +839,18 @@ def frame(style):
         for i in range(11):
             tint, opacity = ('EDGE', 255) if i in (0, 10) else inner
             out.append('\t\t' + box(f'V{i}', i*cs, 0, 1 if i in (0, 10) else LW, gh, tint, opacity, LINE_D))
-        for i in range(14):
-            tint, opacity = ('EDGE', 255) if i in (0, 13) else inner
-            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1 if i in (0, 13) else LW, tint, opacity, LINE_D))
-        slots(cs, 140, showcase)  # M8: 13 rows of single cells plus a cut row
-        out.append('\t\t' + box('Hv', 0, 0, cs, cs, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
+        for i in (0, 13):
+            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, 'EDGE', 255, LINE_D))
+        # Smooth scroll: the inner row lines move up by _fo (the 13th sits on the bottom edge at rest, hidden)
+        for i in range(1, 14):
+            out.append('\t\t' + box(f'H{i}m', 0, f'<copy>{i*cs}</copy><sub src="parent()" trait="_fo"/>', gw+1, LW,
+                                      *inner, LINE_D,
+                                      extra=f'<visible><copy src="me()" trait="y"/><lt>{gh-LW}</lt></visible>'))
+        slots(cs, 140, showcase, scroll=True)  # 14 rows (13 and the one coming in) of single cells
+        # GridIn sets the hovered item's _hy / _hh (like a cell's _cy / _ch); the frame follows the scroll
+        out.append('\t\t' + box('Hv', 0, clip_y(PAR % '_hy', gh), cs,
+                                  clip_h(PAR % '_hy' + '<add src="parent()" trait="_hh"/>', gh),
+                                  'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
 
         hover_rim()
 
@@ -818,11 +863,11 @@ def frame(style):
             thumb_x = 3 if fx > gx else gw-7
             out.append('\t\t' + box('Rail', thumb_x, 0, 4, gh, 'RAIL', 0, 2))
             # owner fix 18:34x: dimmer, 3 wide (was FILT_SEL, 4)
-            out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/><div>13</div>', 3, step,
+            out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_sc"/><div>13</div>', 3, step,
                                     'THUMB', 255, 7, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         else:
             out.append('\t\t' + box('Rail', gw+4, 0, 5, gh, 'RAIL', 255, 2))
-            out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_pg"/><div>13</div>', 5, step,
+            out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_sc"/><div>13</div>', 5, step,
                                     'Accent', 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
         out.append('\t</rect>')

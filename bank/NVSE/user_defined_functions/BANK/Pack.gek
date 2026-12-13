@@ -574,6 +574,11 @@ Begin Function { iHSFSide }
 	If fHSFV > fHSFP
 		SetUIFloat (sHSFG + "/_pg") fHSFP
 	EndIf
+	; smooth scroll (Tick.gek): the view and its target stay inside the list too, at the shown row
+	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
+	SetUIFloat (sHSFG + "/_sc") fHSFV
+	SetUIFloat (sHSFG + "/_tg") fHSFV
+	SetUIFloat (sHSFG + "/_fo") 0
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: side %g filter %g - %g items in %g rows (mult %.4f, discount %g)" iHSFSide iHSFFt iHSFN iHSFPn fHSFMult fHSFDisc
 	Let rHSFR := CompileScript "BANK\Page.gek"
 	If Eval IsFormValid rHSFR
