@@ -3304,3 +3304,38 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Every picture fills its tile, so absolute size (9mm vs .45) never shows; only proportions do. Still alike at 84 px:
   9mm/.45 ACP, 10mm/12.7mm, .38/.44 Spl/.45 LC, .357/.44 Mag, 25mm/40mm, 5.56/.308 (close).
 - Previews: _work/calibre_compare.png (1x), calibre_compare_3x.png, ammo_all_1/2.png.
+
+### Cartridge k9 inventory art (2026-12-13)
+- tools/item_icons/cartridge.py sets fill, width and a metal tint per calibre. Mod profiles use a compressed scale
+  and a stable tint. Loads keep the same proportions. The head pose and 1 x 1 slot are unchanged.
+- batch.picture applies icon_fill to the padded tile before rasterising. Cartridge metal gets a strip reflection,
+  a faint edge light and grain. Style and cache signatures for other items stay the same.
+- Replayed 398 saved EditorID/name pairs from _work/ammo_short_names.txt without plugins or casing hints. 217 records
+  selected the procedural renderer (55 calibres, 152 distinct DXT5 pictures). Upgrading a temporary k8 cache redrew
+  those 152 only, leaving the 3 generic control images untouched. A second k9 pass redrew nothing.
+- Local previews in tools/item_icons/_work/k9_compare.png, k9_variants.png and k9_inventory.png. Separate test build
+  in tools/sperm/dist/SPERM-1.2-k9.zip. No live deployment or shipped Items refresh.
+
+### Cartridge k10 (2026-12-13)
+- Adjusted only the .50 MG inventory silhouette and tint after visual review. The k9 vs k10 cache replay changed
+  the five .50 MG DDS outputs in the sample. The other 147 cartridge images and three controls matched byte for byte.
+  The shared VERSION bump causes a one-time redraw of all procedural cartridges. A second pass drew nothing.
+- Preview tools/item_icons/_work/k10_50mg.png. Verified tools/sperm/dist/SPERM-1.2-k10.zip against the tested app.
+
+### Cartridge k11 - CaliberX and CaliberZL (2026-12-13)
+- MOD_ART in tools/item_icons/cartridge.py adds 41 inventory styles based on existing silhouettes. Same-name items
+  share an icon across mods. Matching uses display names and EditorID stems after local overrides and exclusions.
+  The installed CaliberX has .32 ACP. The requested .32 S&W has its own style too.
+- Tested both ESMs with stock/DLC and mod assets in a temporary output folder. Caliber.esm had 237 named AMMO
+  records, zl_caliber.esm 81. Of 318 records, 274 used generated shapes and 44 retained game models. Three repeated
+  EditorIDs in CaliberX resolve to the same pictures. Checked 315 index entries and 204 distinct 84 px DDS files.
+  Reversing the plugins reused every picture. All 20 k10 base renders were byte-identical.
+- Run python3 tools/item_icons/test_cartridge.py for alias, profile, variant and fallback tests without a game install.
+  See _work/k11_calibers.png and _work/k11_compare.png for previews. No deployment or in-game test.
+
+### Cartridge k12 (2026-12-13)
+- Changed the 127x55 inventory template and visual weight, retaining the pale finish. The mod model is a box.
+  The new single-item silhouette is an art choice. Preview in tools/item_icons/_work/k12_127x55.png.
+- Compared k11 and k12 across 318 CaliberX and CaliberZL records. Only the three 127x55 DDS images changed.
+  All 201 others were byte-identical. Five regression tests and reversed plugin order / warm cache checks passed.
+  SPERM-1.2-k12.zip is a separate test build. No in-game test or deployment.

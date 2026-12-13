@@ -1,6 +1,6 @@
 """S.A.C.K. ammo pictures: one cartridge of the calibre, made here as a mesh (the game has no model of a single round -
-only boxes, piles of empty cases and ejected empty cases). Real dimensions in millimetres; the picture is fitted to its
-1 x 1 cell anyway, so only the proportions count.
+only boxes, piles of empty cases and ejected empty cases). The display profile controls visual weight inside a 1 x 1
+cell, independently of the model dimensions and the load.
   calibre(r)            -> (calibre, variant) for an AMMO record (EditorID, then name), or None: keep its own model
   shapes(cal, var)      -> shapes for batch.rasterise_fast / shade_sperm (each with a flat 'color', no texture)
   view(pose)            -> (h, u) the camera; POSE is the one S.P.E.R.M. uses
@@ -8,7 +8,7 @@ only boxes, piles of empty cases and ejected empty cases). Real dimensions in mi
 import math, re, zlib
 import numpy as np
 
-VERSION = 'k8'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
+VERSION = 'k12'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
 
 # ---------------------------------------------------------------- colours (linear-ish 0..1, before shading)
 BRASS = (0.80, 0.60, 0.28)
@@ -27,7 +27,7 @@ ALU = (0.70, 0.71, 0.72)
 YELLOW = (0.85, 0.70, 0.15)
 HULL = {'red': (0.70, 0.13, 0.10), 'green': (0.18, 0.45, 0.20), 'yellow': (0.86, 0.70, 0.16), 'blue': (0.18, 0.35, 0.70),
         'orange': (0.90, 0.42, 0.10), 'black': (0.12, 0.12, 0.12), 'purple': (0.42, 0.20, 0.55),
-        'bronze': (0.62, 0.40, 0.18)}
+        'bronze': (0.62, 0.40, 0.18), 'crimson': (0.48, 0.035, 0.14)}
 
 # ---------------------------------------------------------------- calibres (mm)
 # kind: 'pistol' straight case, 'rifle' bottleneck, 'shell' shotgun, 'grenade'
@@ -76,7 +76,7 @@ RULES = [
     (r'44\s*spec', '44spl'),
     (r'44\s*mag|\.44(?![\d-])', '44mag'),
     (r'38\s*spec|\.38(?![\d-])', '38spl'),
-    (r'(?<![\d.])357', '357'),
+    (r'(?<![\d.])\.?357(?!\d)', '357'),
     (r'22\s*-\s*250|22250', '22250'),
     (r'(?<![\d.x])25\s*mm', '25mm'),
     (r'(?<![\d.x])40\s*mm', '40mm'),
@@ -148,10 +148,28 @@ def _inch(t):
     L = round(d * (3.2 if 'magnum' in t or 'casull' in t else 2.2), 1)
     return 'g_%.2f_%g_pistol_%s' % (d, L, rim)
 
+def _mod_icon(e, n):
+    # Prefer the displayed name. Don't feed compact IDs like ZLAmmo762x39mm
+    # through the generic metric parser, which would see a different number.
+    label = re.sub(r'\s+', '', n.replace('×', 'x'))
+    for pattern, icon in MOD_NAMES:
+        if pattern.search(label): return icon
+    stem = re.fullmatch(r'(?:zl)?ammo(.+)', e)
+    if stem:
+        text = stem[1]
+        for prefix, icon in MOD_IDS.items():
+            if text.startswith(prefix) and re.fullmatch(
+                    r'(?:p|hp|jhp(?:plus)?|jsp|jhc|jfp|ap(?:plus)?|armorpiercing|hollowpoint|surplus|junkrounds|'
+                    r'match|incendiary|explosive|slug|000buckshot|dp|fn|lead\d+|600)?(?:handload)?', text[len(prefix):]):
+                return icon
+    return None
+
 def _match(e, n):
     """a calibre from an EditorID / a name (lower case, cleaned), or None"""
+    icon = _mod_icon(e, n)
+    if icon: return icon
     for text in (n, e):
-        m = re.search(METRIC, text)
+        m = re.search(METRIC, text.replace('×', 'x'))
         if m: return _metric(float(m.group(1)), int(m.group(2)), bool(m.group(3)))
     for text in (e, n):
         for pat, c in RULES:
@@ -179,6 +197,8 @@ def calibre(r):
     vs = VARIANTS + (SHELL_VARIANTS if spec(cal)['kind'] == 'shell' else [])
     for pat, v in vs:
         if re.search(pat, e) or re.search(pat, n): var = v; break
+    if cal == '9x39' and not var and re.search(r'\bsp[- ]?6\b', n): var = 'ap'
+    if cal == '410ga' and not var and ('000buck' in e or '000buck' in n.replace(' ', '')): var = 'buck'
     return cal, var
 
 # k8: the differences between calibres made a little larger than life, so two calibres do not share one silhouette at
@@ -370,8 +390,9 @@ def bullet(c, var, z0):
     base += [[R, z0 + bearing, nose == 'spitzer']]
     curve = nose_profile(R, z0 + bearing, nl, 'spitzer' if nose == 'spitzer' else 'round', meplat)
     shapes = []
-    tip_col = {'ap': BLACK, 'incendiary': TIP_BLUE, 'explosive': TIP_RED, 'tracer': TIP_GREEN}.get(var)
-    if soft: tip_col = LEAD
+    tip_col = {'ap': BLACK, 'incendiary': TIP_BLUE, 'explosive': TIP_RED, 'tracer': TIP_GREEN,
+               'flechette': HULL['purple']}.get(var)
+    if var == 'sp': tip_col = LEAD if soft else NICKEL  # light accent when the base icon already has a grey tip
     jm, js = METAL.get(jacket, 0.3), 1.3 if jacket is COPPER else 0.7
     if tip_col:                                       # a painted tip (the last half of the nose) or the soft point's lead
         pistol = c['kind'] != 'rifle'                # a short pistol nose: the paint / lead on (nearly) all of it
@@ -415,11 +436,110 @@ def primer(c, col, var=''):
     return [lathe([[0.0, -0.04, False], [P, -0.04, False]], col, 1.2, metal=1.0),
             lathe([[P, -0.03, False], [P * (1.30 if ring else 1.12), -0.03, False]], ring or HOLLOW, 0.4 if ring else 0.2)]
 
+# Inventory art direction only. Fraction of the padded tile, transverse stretch, brass finish.
+# Similar silhouettes get different visual weights even with the same load paint or no text.
+GOLD = (0.88, 0.70, 0.33)
+PALE = (0.82, 0.74, 0.55)
+UMBER = (0.68, 0.43, 0.24)
+KHAKI = (0.61, 0.59, 0.34)
+ROSE = (0.81, 0.49, 0.34)
+DISPLAY = {
+    '22lr':   (0.70, 0.91, PALE),  '9mm':    (0.76, 0.92, GOLD),
+    '10mm':   (0.86, 0.88, KHAKI), '45auto': (0.81, 1.10, ROSE),
+    '127mm':  (0.94, 1.17, PALE),  '38spl':  (0.79, 0.88, KHAKI),
+    '357':    (0.91, 0.97, GOLD),  '44spl':  (0.84, 1.15, BRASS),
+    '44mag':  (0.97, 1.14, ROSE),  '45lc':   (0.93, 0.93, UMBER),
+    '4570':   (1.00, 1.21, GOLD),  '5mm':    (0.76, 1.14, KHAKI),
+    '556':    (0.86, 0.92, PALE),  '22250':  (0.91, 1.00, ROSE),
+    '308':    (0.94, 1.09, GOLD),  '50mg':   (1.00, 1.39, (0.92, 0.76, 0.295)),
+    '12ga':   (0.98, 1.08, BRASS), '20ga':   (0.85, 0.95, BRASS),
+    '25mm':   (0.76, 0.94, BRASS), '40mm':   (1.00, 1.13, BRASS),
+}
+
+# Inventory art for CaliberX / CaliberZL. Borrow an existing icon silhouette, then
+# set its tile fill, width and finish. No plugin files or game assets are bundled.
+# Names are matched without spaces. EditorID stems cover translated display names.
+MOD_ART = [
+    # id          template  fill  width finish  display name pattern          Ammo / ZLAmmo stems
+    ('9x18',       '9mm',    .70, 1.03, KHAKI, r'9x18',                      '9x18mm'),
+    ('9x39',       '5mm',    .86, 1.26, UMBER, r'9x39',                      '9x39mm 9x39'),
+    ('762x25',     '5mm',    .72, 1.19, PALE,  r'7\.62x25',                  '762x25mm 762x25'),
+    ('762x39',     '308',    .86, 1.24, ROSE,  r'7\.62x39',                  '762x39mm 762x39'),
+    ('762x54r',    '308',    .99, 1.02, KHAKI, r'7\.62x54(?:mm)?r(?:immed)?','762x54r 762r'),
+    ('545x39',     '556',    .81, 1.03, KHAKI, r'5\.45x39',                  '545x39mm 545x39'),
+    ('127x42',     '10mm',   .93,  .92, GOLD,  r'12\.7x42',                  '127x42mm'),
+    ('127x55',     '9mm',   1.00,  .76, PALE,  r'12\.7x55',                  '127x55mm'),
+    ('40sw',       '10mm',   .79,  .94, ROSE,  r'\.40s&?w',                  '40sw'),
+    ('410ga',      '20ga',   .82,  .72, BRASS, r'\.?410(?:bore|ga(?:uge)?)', '410ga'),
+    ('338lapua',   '308',    .99, 1.19, PALE,  r'\.338lapua',                '338lapua 338'),
+    ('408chey',    '50mg',  1.00, 1.32, ROSE,  r'\.408chey(?:tac)?',         '408cheytac 408'),
+    ('3006',       '556',    .98, 1.08, BRASS, r'\.30-06',                   '3006'),
+    ('300blk',     '5mm',    .81, 1.17, GOLD,  r'\.300(?:blackout|blk)',      '300blk'),
+    ('57x28',      '556',    .74, 1.14, GOLD,  r'5\.7x28',                   '57x28mm 57x28'),
+    ('46x30',      '556',    .76,  .86, ROSE,  r'4\.6x30',                   '46x30mm'),
+    ('458socom',   '5mm',    .92, 1.56, UMBER, r'\.458socom',                '458socom'),
+    ('30carbine',  '10mm',   .81,  .71, GOLD,  r'\.30carbine',               '30carbine'),
+    ('3030',       '22250',  .88,  .99, GOLD,  r'\.30-30',                   '3030'),
+    ('32sw',       '38spl',  .71, 1.19, ROSE,  r'\.32s&?w',                  '32sw'),
+    ('32acp',      '9mm',    .70,  .80, UMBER, r'\.32acp',                   '32caliber 32junkrounds'),
+    ('300win',     '50mg',   .96, 1.17, GOLD,  r'\.300winmag(?:num)?',       '300win'),
+    ('303brit',    '308',    .92, 1.01, UMBER, r'\.303brit(?:ish)?',         '303british 303'),
+    ('375hh',      '308',   1.00, 1.34, GOLD,  r'\.375h&?h',                 '375hhmagnum'),
+    ('380acp',     '45auto', .73,  .88, PALE,  r'\.380acp',                  '380'),
+    ('4070',       '4570',   .91,  .97, PALE,  r'\.40-70',                   '4070'),
+    ('416barrett', '50mg',  1.00, 1.22, KHAKI, r'\.416barrett',              '416barrett'),
+    ('444marlin',  '357',    .98,  .87, ROSE,  r'\.444marlin',               '444'),
+    ('454casull',  '44mag',  .94, 1.02, PALE,  r'\.454casull',               '454'),
+    ('460rowland', '10mm',   .88, 1.07, UMBER, r'\.460rowland',              '460rowland'),
+    ('50ae',       '127mm',  .89, 1.24, GOLD,  r'\.50(?:actionexpress|ae)',  '50ae'),
+    ('500sw',      '44mag', 1.00, 1.34, UMBER, r'\.500s&?w',                 '500sw'),
+    ('5070',       '4570',   .98, 1.39, ROSE,  r'\.50-70',                   '5070'),
+    ('65grendel',  '22250',  .85,  .95, PALE,  r'6\.5(?:mm)?grend[ae]l',     '65grendal 65grendel'),
+    ('68spc',      '308',    .88, 1.03, GOLD,  r'6\.8(?:mm)?spc',            '68spc'),
+    ('75x55',      '556',    .92, 1.02, PALE,  r'7\.5x55',                   '75x55'),
+    ('8x57',       '308',    .96, 1.13, ROSE,  r'8x57',                      '8x57'),
+    ('9x25',       '10mm',   .83,  .83, PALE,  r'9x25',                      '9x25mmdillon'),
+    ('14mm',       '127mm',  .98, 1.26, ROSE,  r'14mm',                      '14mm'),
+    ('455webley',  '44spl',  .82, 1.03, PALE,  r'\.455webley',               '455webley'),
+    ('20x102',     '50mg',  1.00, 1.68, KHAKI,  r'\.?20x102',                 '20x102mm'),
+]
+MOD_NAMES, MOD_IDS = [], {'762x51mm': '308'}
+for icon, base, fill, width, tone, pattern, stems in MOD_ART:
+    CAL[icon] = dict(CAL[base])
+    DISPLAY[icon] = fill, width, tone
+    MOD_NAMES.append((re.compile(r'(?<![\d.])(?:' + pattern + r')(?!\d)'), icon))
+    for stem in stems.split(): MOD_IDS[stem] = icon
+CAL['410ga']['hull'] = 'blue'
+
+def display_profile(cal):
+    if cal in DISPLAY: return DISPLAY[cal]
+    # Mod icons: compress the range, keeping small items legible and the largest inside the tile.
+    c = _spec(cal)
+    length = c.get('OAL', c.get('L'))
+    fill = min(1.0, max(0.70, 0.88 + 0.20 * math.log(max(length, 1) / 50)))
+    stretch = min(1.45, max(0.88, 1.0 + 0.04 * (c['D'] - 10)))
+    tones = (BRASS, PALE, UMBER, KHAKI, GOLD, ROSE)
+    return fill, stretch, tones[zlib.crc32(cal.encode()) % len(tones)]
+
 def shapes(cal, var=''):
+    fill, stretch, tone = display_profile(cal)
+    out = _mesh(cal, var, tone)
+    # Stretch the finished art before posing. Transform normals by the inverse transpose.
+    for s in out:
+        s['v'][:, :2] *= stretch
+        s['n'][:, :2] /= stretch
+        s['n'] /= np.maximum(np.linalg.norm(s['n'], axis=1, keepdims=True), 1e-9)
+        s['icon_fill'] = fill
+    return out
+
+def _mesh(cal, var, tone):
     c = spec(cal)
+    if cal == '50mg' and c['kind'] == 'rifle':
+        # Keep the break in the silhouette readable at 84 px, even in single-colour variants.
+        c = dict(c, S=c['S'] * 1.08, M=c['M'] * 0.88, B=c['B'] * 0.88)
     if c['kind'] == 'shell': return shell(c, var)
     if c['kind'] == 'grenade': return grenade(c, var)
-    col = {'junk': BRASS_DULL, 'surplus': STEEL}.get(var, NICKEL if var == 'hp' and c['kind'] != 'rifle' else BRASS)   # (k7: every pistol HP nickel)
+    col = {'junk': BRASS_DULL, 'surplus': STEEL}.get(var, NICKEL if var == 'hp' and c['kind'] != 'rifle' else tone)   # load finishes take priority
     shine = 0.8 if var in ('junk', 'surplus') else 1.6
     seed = zlib.crc32(('%s:%s' % (cal, var)).encode()) & 0xFFFFFFF
     look = dict(wear=0.9, seed=seed) if var == 'junk' else dict(wear=0.15, seed=seed) if var == 'surplus' else {}
@@ -434,15 +554,16 @@ def shapes(cal, var=''):
         prof += [[M, L - k, False], [M * 0.97, L, False]]
     prof += [[c['B'] / 2, L, False]]                  # the mouth's edge
     if look: prof = fine(prof)
-    out = [lathe(prof, col, shine, metal=METAL.get(col, 0.3), **look)]
+    out = [lathe(prof, col, shine, metal=METAL.get(col, 1.0), **look)]
     out += primer(c, NICKEL if col is NICKEL else BRASS, var)
     out += bullet(c, var, L)
     return out
 
 def shell(c, var):
     hull = HULL[c['hull']]
-    hull = HULL.get({'slug': 'green', 'magnum': 'black', 'dragon': 'orange', 'flechette': 'purple', 'pulse': 'blue',
-                     'coin': 'bronze', 'bean': 'yellow'}.get(var, ''), hull) if var else hull
+    paint = {'slug': 'green', 'magnum': 'black', 'dragon': 'orange', 'flechette': 'purple', 'pulse': 'blue',
+             'coin': 'bronze', 'bean': 'yellow', 'explosive': 'crimson', 'buck': 'bronze'}
+    hull = HULL.get(paint.get(var), hull)
     R, D, L, hd = c['R'] / 2, c['D'] / 2, c['L'], c['head']
     head = [[0.0, 0.0, False], [R, 0.0, False], [R, 1.4, False], [D + 0.25, 1.4, False], [D + 0.25, hd, False], [D, hd, False]]
     body = [[D, hd, False], [D, L - 2.5, True], [D * 0.93, L - 0.8, True], [D * 0.80, L, False]]
@@ -454,7 +575,8 @@ def shell(c, var):
 
 def grenade(c, var):
     R, cl, oal = c['D'] / 2, c['case'], c['OAL']
-    body = {'plasma': (0.25, 0.60, 0.25), 'pulse': (0.25, 0.40, 0.75)}.get(var, c['body'])
+    body = {'plasma': (0.25, 0.60, 0.25), 'pulse': (0.25, 0.40, 0.75),
+            'bean': YELLOW, 'slug': HULL['green'], 'explosive': HULL['crimson']}.get(var, c['body'])
     band = {'incendiary': TIP_RED, 'plasma': (0.6, 0.95, 0.5), 'pulse': (0.6, 0.8, 1.0)}.get(var, c['band'])
     case = [[0.0, 0.0, False], [R * 1.04, 0.0, False], [R * 1.04, 0.07 * R, False], [R, 0.1 * R, False], [R, cl, False]]
     p = oal - cl

@@ -52,6 +52,9 @@ Weapons face left; one that comes out the wrong way: [Flip] EditorID=1 in sizes_
 Keys, notes, holotapes and caravan cards that have no model get a made-up picture; their look: [Generic] in
 sizes_local.ini (see app\sizes.ini), none = no picture. One item without a picture: [Model] EditorID=none.
 
+CaliberX and CaliberZL have dedicated inventory icon styles. Shared calibres use the same style in both mods.
+Other mods still use automatic matching. Special items such as cells and rockets keep their own models.
+
 Ammo calibres: cartridges_local.ini next to SPERM.bat (never written) - [Map] EditorID=calibre or none (keep the
 game model), [MapByName] name=calibre, [Calibre] your own sizes / colours. app\cartridges.ini explains it.
 

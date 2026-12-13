@@ -433,6 +433,17 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
         grey = (albedo @ np.array([0.30, 0.59, 0.11], np.float32))[..., None]
         tint = grey + (albedo - grey) * sat
         refl = tint * (env * ao)[..., None] * g + (0.30 * g / 0.46 * spec ** 2 * sp)[..., None]
+        if cart:
+            # A narrow strip reflection and a dim return on the shadow edge. Break up
+            # the polish at tile scale so the grain survives supersampling and DXT5.
+            across = (n[..., 1] - n[..., 0]) * 0.7071
+            strip = np.exp(-((across - 0.55) / 0.125) ** 2)
+            edge = np.exp(-((across + 0.86) / 0.07) ** 2)
+            refl += ((0.20 * strip + 0.12 * edge) * ao * sp)[..., None]
+            y, x = np.nonzero(cov)
+            grain = _vnoise(x.astype(np.float32) / W, y.astype(np.float32) / ss,
+                            max(2, W // (3 * ss)), 3, 19) - 0.5
+            refl[cov] *= (1.0 + 0.80 * grain[:, None])
         col = col * expo * (1 - 0.85 * metal[..., None]) + refl * (0.85 * metal[..., None]); expo = 1.0
     if cov.any():
         col = 0.04 + 0.96 * np.clip(col * expo, 0, 1)
@@ -460,6 +471,7 @@ def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     W, H = cw * PX, ch * PX
     pad = 6 if style >= 2 else 5
     sc = min((W - 2 * pad) / sx, (H - 2 * pad) / sy)
+    sc *= shapes[0].get('icon_fill', 1.0)
     tw, th = max(4, int(math.ceil(sx * sc))), max(4, int(math.ceil(sy * sc)))
     sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shapes, h, u, tw, th, canvas=(tw, th))
     cut_alpha(shapes, sid, uvbuf, textures)
