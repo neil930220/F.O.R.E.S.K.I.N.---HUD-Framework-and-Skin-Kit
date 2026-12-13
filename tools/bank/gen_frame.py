@@ -305,7 +305,8 @@ def classic_layout(L):
         ])
     # Slanted art extends half a bevel past the rectangular hit split.
     for name, key in (('TbB', 'Buy'), ('TbS', 'Sell'), ('TbC', 'Clear')):
-        entries.append((name, *(L[key+k] for k in 'XYWH'), 'BACK', 255, 3))
+        # Owner fix 18:16x: the click tiles under the tabs were opaque BACK, black around the slopes; now invisible.
+        entries.append((name, *(L[key+k] for k in 'XYWH'), 'BACK', 0, 3))
     return {entry[0]: entry for entry in entries}
 
 
@@ -322,11 +323,15 @@ def classic_controls(L):
             return (PAR % '_tab', light, dark) if key == 'Buy' else (PAR % '_tab', dark, light)
 
         half = h//2
-        yield (tag+'Face', x, y, w, h, metal('MID'), 255, 3.2)
-        yield (tag+'Crown', x, y, w, half, metal('TOP'), 255, 3.4, 'i_polish')
-        yield (tag+'Foot', x, y+half, w, h-half, metal('BASE'), 255, 3.4, 'i_reflect')
         wedge = x if side == 'l' else x+w-bevel
-        yield (tag+'Cut', wedge, y, bevel, h, 'BACK', 255, 3.6, 'i_cut_'+side)
+        # Owner fix 18:16x (Bald: "remove these black stuff"): the slope was the face with a BACK-coloured cut_l / cut_r
+        # painted over it, a black triangle on the glass. Now the faces cover only the flat part and the slope is
+        # drawn in the face colour through the opposite mask (cut_br / cut_bl), so nothing black is left.
+        flat_x = x+bevel if side == 'l' else x
+        yield (tag+'Face', flat_x, y, w-bevel, h, metal('MID'), 255, 3.2)
+        yield (tag+'Crown', flat_x, y, w-bevel, half, metal('TOP'), 255, 3.4, 'i_polish')
+        yield (tag+'Foot', flat_x, y+half, w-bevel, h-half, metal('BASE'), 255, 3.4, 'i_reflect')
+        yield (tag+'Cut', wedge, y, bevel, h, metal('MID'), 255, 3.6, 'i_cut_br' if side == 'l' else 'i_cut_bl')
         yield (tag+'Bevel', wedge, y, bevel, h, metal('EDGE'), 183, 3.7, 'i_glint_'+side)
         yield (tag+'Lip', x+bevel if side == 'l' else x, y, w-bevel, 1, metal('EDGE'), 255, 3.8)
 
@@ -655,7 +660,8 @@ def frame(style):
         # Owner fix 18:13x: in style A the trader grid's rail sits on its far (left) side, so nothing stands between
         # the grid and its filter column (Bald saw it as a black line between the grid and the selected button).
         rx = (0 - 9) if style == 'A' and fx > gx else gw+4
-        out.append('\t\t' + box('Rail', rx, 0, 5, gh, 'RAIL', 255, 2))
+        # Owner fix 18:16x: no dark rail track in style A, only the thumb (shown when there is more than one page).
+        out.append('\t\t' + box('Rail', rx, 0, 5, gh, 'RAIL', 0 if style == 'A' else 255, 2))
         thumb_x, thumb_w, thumb_tint = (rx+1, 3, 'SCROLL') if showcase else (rx, 5, 'Accent')
         out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/>', thumb_w, step,
                                 thumb_tint, 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
