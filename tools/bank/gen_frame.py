@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -111,7 +111,7 @@ SELL = r'interface\barter\barter_arrow_sell_on.dds'
 # glyph on transparent, 64 x 64 with mips, tinted by the tile). Texture keys 'i_<name>' in every style.
 ICONS = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc',
          'cart_buy', 'cart_sell', 'cut_l', 'cut_r', 'cut_bl', 'cut_br', 'crown_bl', 'crown_br', 'foot_bl', 'foot_br', 'glint_l', 'glint_r', 'clear_wash', 'polish', 'reflect',
-         'keycap', 'keycap_wash', 'vignette')
+         'keycap', 'keycap_wash', 'vignette', 'glow_tl', 'glow_tr')
 ICON_TEX = {'i_' + n: 'FORESKIN\\Addons\\BANK\\icons\\' + n + '.dds' for n in ICONS}
 FILTER_ICONS = ('cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc')
 FILTER_NAMES = ('ALL', 'WPN', 'AMMO', 'GEAR', 'AID', 'MISC')
@@ -631,6 +631,12 @@ def frame(style):
                  + txt('P', 17, 1, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
                  + txt('N', W+'<add>-4</add>', H+'<add>-19</add>', '.', 4, 'COUNT', d=5, alpha=skin['item_ink']))
 
+    def ambient(w, h):
+        # Owner fix 18:27x (Bald, EFT reference "light gradient at empty slot"): a warm light from the upper left
+        # and a cool one from the upper right over the grid, under the cells (cell 4) and lines (5.5).
+        out.append('\t\t' + box('AmbW', 0, 0, w, h, 'AMB_WARM', 255, 0.2, tex='i_glow_tl'))
+        out.append('\t\t' + box('AmbC', 0, 0, w, h, 'AMB_COOL', 255, 0.3, tex='i_glow_tr'))
+
     def slots(size, count, showcase=False):
         def slot_box(name, x, y, w, h, colour, *rest):
             if showcase and name == 'ItemRim' and colour != 'ITEM_RIM':
@@ -676,6 +682,8 @@ def frame(style):
                    '<_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>'
                    '<_h0>1</_h0><_h1>1</_h1><_h2>1</_h2><_h3>1</_h3><_h4>1</_h4><_h5>1</_h5><_rows>0</_rows>')
         showcase = style == 'A' and side == 'T'
+        if style == 'A':
+            ambient(gw, gh)
         # Keep the trader lines quieter than a solid stroke on empty cells.
         inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
         if style == 'A':
@@ -775,6 +783,8 @@ def frame(style):
     # The deal grid has its own pitch, with the same slot template.
     dc = L['DCell']
     out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj>')
+    if style == 'A':
+        ambient(5*dc+1, 9*dc)
     grid_alpha = alphas.get('tray_line', 255)
     grid_tint = 'TRAY_LINE' if style == 'A' else 'LINE'
     if style == 'A':
