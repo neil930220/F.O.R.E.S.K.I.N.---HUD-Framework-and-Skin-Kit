@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x121314, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
+        GLASS=0x1A1C1E, ITEM_RIM=0x414344, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
         HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
@@ -115,7 +115,7 @@ SELL = r'interface\barter\barter_arrow_sell_on.dds'
 # glyph on transparent, 64 x 64 with mips, tinted by the tile). Texture keys 'i_<name>' in every style.
 ICONS = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc',
          'cart_buy', 'cart_sell', 'cut_l', 'cut_r', 'cut_bl', 'cut_br', 'crown_bl', 'crown_br', 'foot_bl', 'foot_br', 'glint_l', 'glint_r', 'clear_wash', 'polish', 'reflect',
-         'keycap', 'keycap_wash', 'vignette', 'glow_tl', 'glow_tr')
+         'keycap', 'keycap_wash', 'vignette', 'glow_tl', 'glow_tr', 'slot_up', 'slot_down')
 ICON_TEX = {'i_' + n: 'FORESKIN\\Addons\\BANK\\icons\\' + n + '.dds' for n in ICONS}
 FILTER_ICONS = ('cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc')
 FILTER_NAMES = ('ALL', 'WPN', 'AMMO', 'GEAR', 'AID', 'MISC')
@@ -656,6 +656,11 @@ def frame(style):
     # so a line shows through an item by ~3 levels only and the item reads as one card. Empty cells keep the lines.
     if style == 'A':
         LINE_D = 4.5
+    # Owner fix 18:39x (Bald picked "light at top" and gave the Tarkov colours: slot top #1E1F1F, bottom #141415,
+    # item border #414344, grid line #232323): no big ambient light any more (AMB_A 0), opaque #141415 floor, each
+    # slot a #1E1F1F tile fading linearly from alpha 255 at its top to 0 at its bottom.
+    AMB_A = 0
+    SLOT_TEX = 'slot_down'
     LINE_LIGHT = 34   # owner fix 18:9x: alpha of the white thin lines (style A)
     # Owner fix 18:26x (Bald: "make inner line thinner ... grid line"): the inner grid lines of style A are 2/3 unit,
     # 1 px at 1440p; the grid edges and the item outline stay 1 unit.
@@ -688,11 +693,13 @@ def frame(style):
         # and wider, stronger glows (icons_src/glow_*.png, radial): empty cells read TL ~46,42,34 / TR ~28,32,38 /
         # bottom ~18,19,20 like the Tarkov stash.
         if base:
-            out.append('\t\t' + box('AmbB', 0, 0, w, h, 'AMB_BASE', 245, 0.1))
+            out.append('\t\t' + box('AmbB', 0, 0, w, h, 'AMB_BASE', 255, 0.1))
+        if not AMB_A:
+            return
         # Owner fix 18:27x (Bald, EFT reference "light gradient at empty slot"): a warm light from the upper left
         # and a cool one from the upper right over the grid, under the cells (cell 4) and lines (5.5).
-        out.append('\t\t' + box('AmbW', 0, 0, w, h, 'AMB_WARM', 255, 0.2, tex='i_glow_tl'))
-        out.append('\t\t' + box('AmbC', 0, 0, w, h, 'AMB_COOL', 255, 0.3, tex='i_glow_tr'))
+        out.append('\t\t' + box('AmbW', 0, 0, w, h, 'AMB_WARM', AMB_A, 0.2, tex='i_glow_tl'))
+        out.append('\t\t' + box('AmbC', 0, 0, w, h, 'AMB_COOL', AMB_A, 0.3, tex='i_glow_tr'))
 
     def slots(size, count, showcase=False):
         def slot_box(name, x, y, w, h, colour, *rest):
@@ -741,12 +748,20 @@ def frame(style):
         showcase = style == 'A' and side == 'T'
         if style == 'A':
             ambient(gw, gh)
+            # Owner fix 18:38x (Bald: "every slot has its own 金屬漸層", "down to up"): each cell of the showcase /
+            # stash grid is a small metal plate - one SLOT_TINT tile whose texture alpha runs vertically 0.88 .. 0.14
+            # over the #121314 floor: ~44,42,38 at the light end, ~22,23,24 at the dark end. Over the (weak) big
+            # light, under the cell backing (4) and lines. Static like the lines; the grids scroll by whole rows.
+            for rr in range(13):
+                for cc in range(10):
+                    out.append('\t\t' + box(f'Sl{cc}_{rr}', cc*cs, rr*cs, cs, cs, 'SLOT_TINT', 255, 0.4,
+                                              tex='i_' + SLOT_TEX))
         # Keep the trader lines quieter than a solid stroke on empty cells.
         inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
         if style == 'A':
             # Owner fix 18:9x (Bald: "the thin line need to has color"): the thin lines are white at a low alpha, so
             # over an item they are a lighter shade of its category tint and over an empty cell a light grey.
-            inner = ('WHITE', LINE_LIGHT)
+            inner = ('GRID_LINE', 255)   # owner fix 18:39x: #232323 (was white at alpha 34)
         for i in range(11):
             tint, opacity = ('EDGE', 255) if i in (0, 10) else inner
             out.append('\t\t' + box(f'V{i}', i*cs, 0, 1 if i in (0, 10) else LW, gh, tint, opacity, LINE_D))
@@ -847,7 +862,7 @@ def frame(style):
     grid_alpha = alphas.get('tray_line', 255)
     grid_tint = 'TRAY_LINE' if style == 'A' else 'LINE'
     if style == 'A':
-        grid_tint, grid_alpha = 'WHITE', LINE_LIGHT  # owner fix 18:9x
+        grid_tint, grid_alpha = 'GRID_LINE', 255  # owner fix 18:39x (was white, alpha LINE_LIGHT)
     for i in range(6):
         out.append('\t\t' + box(f'V{i}', i*dc, 0, 1 if i in (0, 5) else LW, DR*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, LINE_D))
     for i in range(DR+1):
