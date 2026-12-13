@@ -809,6 +809,9 @@ def frame(style):
         item = ('<rect name="C%d"><locus>1</locus>' + geo
                 + f'<_ix>4</_ix><_iy>4</_iy><_iw>{size-8}</_iw><_ih>{size-8}</_ih>'
                 # smooth scroll: Page.gek sets _on; a slot wholly outside the view (_h 0) hides itself
+                + ('<_vt><copy src="me()" trait="_h"/><gte>20</gte><sub src="me()" trait="_ct"/><gt>0</gt></_vt>'
+                   '<_vb><copy src="me()" trait="_h"/><gte>20</gte><sub src="me()" trait="_cb"/><gt>0</gt></_vb>'
+                   if scroll else '')
                 + ('<_on>0</_on><visible><copy src="me()" trait="_h"/><gt>0</gt><mul src="me()" trait="_on"/></visible>'
                    if scroll else '<visible>0</visible>')
                 + '<depth>4</depth>'
@@ -821,6 +824,10 @@ def frame(style):
         # M8: an item cut by the view's top edge (_ct) hides its price, by the bottom edge (_cb) its count, by either
         # its picture and swap mark (Page.gek sets both).
         cut = lambda e: f'<visible><copy src="parent()" trait="{e}"/><eq>0</eq></visible>'
+        if scroll:
+            # owner fix 18:52x (Bald's crop "when scrolling": price caps of the row coming in showed under the grid):
+            # the price / count also need room - a cut cell under 20 units high shows neither (_vt / _vb)
+            cut = lambda e: f'<visible><copy src="parent()" trait="{"_vt" if e == "_ct" else "_vb"}"/></visible>'
         both = '<visible><copy src="parent()" trait="_ct"/><add src="parent()" trait="_cb"/><eq>0</eq></visible>'
         for tag, vis in (('image name="I"', both), ('image name="Cu"', cut('_ct')), ('image name="CuB"', cut('_ct')),
                          ('text name="P"', cut('_ct')), ('text name="N"', cut('_cb'))):
