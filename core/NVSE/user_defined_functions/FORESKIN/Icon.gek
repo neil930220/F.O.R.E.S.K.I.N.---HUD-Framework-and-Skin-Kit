@@ -57,6 +57,7 @@ Ref rHSFJoinFn
 String_Var sHSFTpl
 Int iHSFVb
 Ref rHSFCnt
+Int iHSFSh
 Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	; [Debug] Verbose=1: count the tiles and traits made (CountXml.gek, memory trim)
@@ -337,7 +338,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_on") == 1
 					Let iHSFLz := 1
 				EndIf
-				If iHSFLz == 1
+				; (memory trim) a sprite sheet: ONE tile F0 picks the frame (FlipSheet.gek) - no frame tiles, no queue, no warm-up
+				rHSFJoinFn = CompileScript "FORESKIN\FlipSheet.gek"
+				Let iHSFSh := Call rHSFJoinFn sHSFFile sHSFNm sHSFPre sHSFPost sHSFFx iHSFFrames fHSFW fHSFH sHSFText
+				If iHSFSh == 1
+					Let iHSFLz := 2
+				ElseIf iHSFLz == 1
 					Let sHSFLay := sHSFPre + "@@" + sHSFPost
 					Let fHSFQ := GetTimePlayed 0
 					Let sHSFTpl := Call rHSFLayerFn sHSFText sHSFFile "F@@" sHSFLay 0 0 fHSFW fHSFH 1 0
@@ -400,7 +406,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					Else
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] frames not built (Color=[%z])" sHSFName sHSFText
 					EndIf
-				Else
+				ElseIf iHSFLz == 0
 					Let iHSFI := 0
 					While iHSFI < iHSFFrames
 						Let sHSFLay := Sv_Construct "%z%g%z" sHSFPre iHSFI sHSFPost
@@ -513,6 +519,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			EndIf
 			If iHSFFrames > 1
 				Let fHSFQ := GetTimePlayed 0
+				If iHSFSh == 1
+					Let iHSFFrames := 1
+				EndIf
 				Call rHSFRegFn sHSFName "F#" iHSFFrames "c" "12" "Color" "all" "255,255,255"
 				Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 			ElseIf iHSFFill == 1

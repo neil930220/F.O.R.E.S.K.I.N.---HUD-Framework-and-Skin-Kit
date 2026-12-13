@@ -32,7 +32,7 @@ Begin Function { iHSFMode }
 		sHSFXml += Sv_Construct "<_zt>0</_zt><_ze>0</_ze><_zv>0</_zv><_za>0</_za><_zn>0</_zn><_ns>0</_ns><_fe>1</_fe><_fb>.</_fb><_fk>0</_fk>"
 		sHSFXml += Sv_Construct "<_ce>0</_ce><_cn>0</_cn><_ci0>.</_ci0><_ci1>.</_ci1><_ci2>.</_ci2><_ci3>.</_ci3>"
 		sHSFXml += Sv_Construct "<_gw>0</_gw><_gk>0</_gk><_gc>0</_gc><_gb>0</_gb><_rt>0</_rt><_fz0>0</_fz0><_f0>0</_f0>"
-		sHSFXml += Sv_Construct "<_pw>0</_pw><_ps>0</_ps><_pa>0</_pa><_pk>0</_pk><_py>0</_py>"
+		sHSFXml += Sv_Construct "<_pw>0</_pw><_ps>0</_ps><_pa>0</_pa><_pk>0</_pk><_py>0</_py><_ss>1</_ss>"
 		Let iHSFI := 0
 		While iHSFI < 600
 			sHSFXml += Sv_Construct "<_c%g>.</_c%g>" iHSFI iHSFI
@@ -89,6 +89,12 @@ Begin Function { iHSFMode }
 			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_on") != 1
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "FlipDrain.gek or FlipJoin.gek did not compile - every flip-book frame is built at load (see nvse.log)"
 			EndIf
+		EndIf
+		; Debug NoSpriteSheet=1 (memory trim): flip-books as one tile per frame even when a sheet is there (FlipSheet.gek)
+		Let fHSFNo := GetINIFloat "Debug:NoSpriteSheet" "FORESKIN/FORESKIN"
+		If fHSFNo == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ss" 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sprite sheets OFF (Debug NoSpriteSheet) - flip-books build a tile per frame"
 		EndIf
 		; Debug NoIniSection=1: the widget scripts read skin.ini key by key (IniGet.gek)
 		Let fHSFNo := GetINIFloat "Debug:NoIniSection" "FORESKIN/FORESKIN"
