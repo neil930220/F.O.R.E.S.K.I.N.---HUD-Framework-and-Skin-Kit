@@ -282,9 +282,27 @@ def ref(tile, src):
     return None
 
 
+def nested(tile, el):
+    # evaluate el's child operators like a trait of tile (a temporary trait holding them)
+    key = '__n%d' % id(el)
+    tile.traits[key] = el
+    tile.memo.pop(key, None)
+    v = get(tile, key, 0.0)
+    del tile.traits[key]
+    tile.memo.pop(key, None)
+    return v
+
+
+TEXSIZE = [None]   # fn -> (w, h) of the texture, for filewidth / fileheight
+
+
 def get(tile, trait, default=0.0):
     if tile is None:
         return default
+    if trait in ('filewidth', 'fileheight') and TEXSIZE[0]:
+        fn = get(tile, 'filename', '')
+        wh = TEXSIZE[0](fn) if fn else None
+        return float(wh[0 if trait == 'filewidth' else 1]) if wh else 0.0
     if trait in tile.memo:
         return tile.memo[trait]
     el = tile.traits.get(trait)
@@ -299,6 +317,8 @@ def get(tile, trait, default=0.0):
     for op in el:
         if op.get('src') is not None:
             arg = get(ref(tile, op.get('src')), op.get('trait'), '' if op.get('trait') in ('string', 'filename') else 0.0)
+        elif len(op):
+            arg = nested(tile, op)   # an operator holding operators (VUI+ style): their value
         else:
             arg = op.text.strip() if op.text else ''
             if not is_str or op.tag != 'copy':
@@ -654,7 +674,7 @@ class Canvas:
         d *= 1 - a
         d += s[..., :3] * a
 
-    def image(self, fn, x, y, w, h, rgb, alpha):
+    def image(self, fn, x, y, w, h, rgb, alpha, zoom=-1.0, cx=0.0, cy=0.0):
         t = self.texture(fn)
         X0, Y0 = round(x * PX), round(y * PX)
         X1, Y1 = round((x + w) * PX), round((y + h) * PX)
@@ -665,7 +685,17 @@ class Canvas:
             src = np.ones((ph, pw, 4), np.float32)
             src[..., :3] = (1, 0, 1)
         else:
-            im = Image.fromarray((t * 255).astype(np.uint8), 'RGBA').resize((pw, ph), Image.BILINEAR)
+            im = Image.fromarray((t * 255).astype(np.uint8), 'RGBA')
+            if zoom >= 0:
+                # a fixed zoom: the texture at zoom / 100 units per texture pixel, moved by cropx / cropy, cut to w x h
+                k = zoom / 100.0 * PX
+                im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.BILINEAR)
+                ox, oy = round(cx * PX), round(cy * PX)
+                canvas = Image.new('RGBA', (pw, ph), (0, 0, 0, 0))
+                canvas.paste(im, (-ox, -oy))
+                im = canvas
+            else:
+                im = im.resize((pw, ph), Image.BILINEAR)
             src = np.asarray(im, np.float32) / 255.0
             src = src.copy()
         src[..., :3] *= np.array(rgb, np.float32) / 255.0
@@ -819,6 +849,7 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
     if INFO[0]:
         fill_info(top, INFO[0])
     cv = Canvas(assets, *SCREEN)
+    TEXSIZE[0] = lambda fn: (lambda t: (t.shape[1], t.shape[0]) if t is not None else None)(cv.texture(fn))
     bd = BACKDROP[0] or os.path.join(assets.cache, 'backdrop.jpg')
     if background is None and bd == 'bright':
         background = bright_scene()
@@ -853,7 +884,8 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
             fn = get(t, 'filename', '')
             if not fn:
                 continue
-            cv.image(fn, x, y, num(get(t, 'width', 0.0)), num(get(t, 'height', 0.0)), colour(t), a)
+            cv.image(fn, x, y, num(get(t, 'width', 0.0)), num(get(t, 'height', 0.0)), colour(t), a,
+                     num(get(t, 'zoom', -1.0)), num(get(t, 'cropx', 0.0)), num(get(t, 'cropy', 0.0)))
         else:
             s = get(t, 'string', '')
             cv.text(str(s), num(get(t, 'font', 1.0)), x, y, num(get(t, 'zoom', 100.0)), num(get(t, 'justify', 1.0)),

@@ -757,6 +757,34 @@ def frame(style):
         out.append('\t\t' + box('AmbW', 0, 0, w, h, 'AMB_WARM', AMB_A, 0.2, tex='i_glow_tl'))
         out.append('\t\t' + box('AmbC', 0, 0, w, h, 'AMB_COOL', AMB_A, 0.3, tex='i_glow_tr'))
 
+    def pic_crop():
+        # Smooth scroll (Bald: "so it real cant be done? cover by mask?"): the picture is cropped, not hidden, at the
+        # view's edges. An image at a fixed zoom shows its texture at filewidth x zoom / 100 units and cuts it to its
+        # width / height; cropy moves the texture up (the cut-off top). zoom fits the texture into _iw x _ih keeping
+        # its shape (centred); _py = the whole picture's top in the cut cell (it goes up by the cell's _sh). The
+        # texture size comes from a hidden child with the same file (filewidth / fileheight, the way VUI+'s crop
+        # prefab reads it).
+        P = lambda t: f'<copy src="parent()" trait="{t}"/>'
+        fw, fh = '<copy src="child(Fd)" trait="filewidth"/>', '<copy src="child(Fd)" trait="fileheight"/>'
+        return ('<image name="I"><filename>' + textures['solid'] + '</filename><systemcolor>0</systemcolor>'
+                + rgb('I', 'ICON')
+                + '<_fw>' + fw + '<max>1</max></_fw><_fh>' + fh + '<max>1</max></_fh>'
+                + '<zoom>' + P('_iw') + '<div src="me()" trait="_fw"/><min>' + P('_ih')
+                + '<div src="me()" trait="_fh"/></min><mul>100</mul></zoom>'
+                + '<_dw><copy src="me()" trait="_fw"/><mul src="me()" trait="zoom"/><div>100</div></_dw>'
+                + '<_dh><copy src="me()" trait="_fh"/><mul src="me()" trait="zoom"/><div>100</div></_dh>'
+                + '<_py>' + P('_ih') + '<sub src="me()" trait="_dh"/><div>2</div><add src="parent()" trait="_iy"/>'
+                + '<sub src="parent()" trait="_sh"/></_py>'
+                + '<x>' + P('_iw') + '<sub src="me()" trait="_dw"/><div>2</div><add src="parent()" trait="_ix"/></x>'
+                + '<y><copy src="me()" trait="_py"/><max>0</max></y>'
+                + '<cropy><copy src="me()" trait="y"/><sub src="me()" trait="_py"/></cropy>'
+                + '<width><copy src="me()" trait="_dw"/></width>'
+                + '<height><copy src="me()" trait="_py"/><add src="me()" trait="_dh"/><min src="parent()" trait="_h"/>'
+                + '<sub src="me()" trait="y"/><max>0</max></height>'
+                + '<alpha>255</alpha><depth>2</depth>'
+                + '<image name="Fd"><filename><copy src="parent()" trait="filename"/></filename><alpha>0</alpha>'
+                + '<width>0</width><height>0</height></image></image>')
+
     def slots(size, count, showcase=False, scroll=False):
         def slot_box(name, x, y, w, h, colour, *rest):
             if showcase and name == 'ItemRim' and colour != 'ITEM_RIM':
@@ -780,17 +808,12 @@ def frame(style):
             geo = f'<x>0</x><y>0</y><_w>{size}</_w><_h>{size}</_h><_ct>0</_ct><_cb>0</_cb>'
         item = ('<rect name="C%d"><locus>1</locus>' + geo
                 + f'<_ix>4</_ix><_iy>4</_iy><_iw>{size-8}</_iw><_ih>{size-8}</_ih>'
-                + ('<_p1><copy src="me()" trait="_iy"/><sub src="me()" trait="_sh"/><gte>0</gte></_p1>'
-                   '<_p2><copy src="me()" trait="_iy"/><sub src="me()" trait="_sh"/><add src="me()" trait="_ih"/>'
-                   '<lte src="me()" trait="_h"/></_p2><_pv><copy src="me()" trait="_p1"/><mul src="me()" trait="_p2"/></_pv>'
-                   if scroll else '')
                 # smooth scroll: Page.gek sets _on; a slot wholly outside the view (_h 0) hides itself
                 + ('<_on>0</_on><visible><copy src="me()" trait="_h"/><gt>0</gt><mul src="me()" trait="_on"/></visible>'
                    if scroll else '<visible>0</visible>')
                 + '<depth>4</depth>'
                 + fill + ''.join(slot_box(*args) for args in skin['slot_trim'])
-                + box('I', PAR % '_ix', PAR % '_iy' + ('<sub src="parent()" trait="_sh"/>' if scroll else ''),
-                      PAR % '_iw', PAR % '_ih', 'ICON', 255, 2)
+                + (pic_crop() if scroll else box('I', PAR % '_ix', PAR % '_iy', PAR % '_iw', PAR % '_ih', 'ICON', 255, 2))
                 + price
                 + box('Sw', W+'<div>2</div><sub>14</sub>', H+'<div>2</div><sub>14</sub>', 28, 28,
                       'WHITE', 235, 6, 'i_swap', HIDDEN)
@@ -799,11 +822,10 @@ def frame(style):
         # its picture and swap mark (Page.gek sets both).
         cut = lambda e: f'<visible><copy src="parent()" trait="{e}"/><eq>0</eq></visible>'
         both = '<visible><copy src="parent()" trait="_ct"/><add src="parent()" trait="_cb"/><eq>0</eq></visible>'
-        if scroll:
-            # the picture shows while it is wholly inside the view (it is not cropped)
-            both = '<visible><copy src="parent()" trait="_pv"/></visible>'
         for tag, vis in (('image name="I"', both), ('image name="Cu"', cut('_ct')), ('image name="CuB"', cut('_ct')),
                          ('text name="P"', cut('_ct')), ('text name="N"', cut('_cb'))):
+            if scroll and tag == 'image name="I"':
+                continue   # the cropped picture cuts itself
             if ('<' + tag + '>') in item:
                 item = item.replace('<' + tag + '>', '<' + tag + '>' + vis, 1)
         out.extend('\t\t' + item % k for k in range(count))

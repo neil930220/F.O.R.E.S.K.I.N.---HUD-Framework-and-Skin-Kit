@@ -3125,3 +3125,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   slot wholly outside (_on x (_h > 0)) and show a picture only while it is wholly inside (no image crop used).
   Wheel = 2 rows a notch (as before), thumb drag sets _sc directly. UNTESTED in game: FNV formula recompute cost per
   frame (~1500 traits per grid while moving) and me() / lt / gte support in our tiles.
+- 2026-12-13 smooth scroll, pictures cropped at the view edges (Bald: "cover by mask?"): image tiles DO crop. Evidence:
+  VUI+ Menus/Prefabs/VUI+/cropratio.xml (read only): at a fixed zoom an image shows its texture at filewidth x zoom/100
+  units, cut to its width / height, cropx / cropy (units) move the texture; filewidth / fileheight are read from a
+  child image with the same filename; operators may hold operators. Our picture I: zoom = min(_iw/fw, _ih/fh) x 100
+  (keeps the shape, centred), y = max(0, _py), cropy = y - _py, height cut to the cell's _h. No masks needed.
+  preview.py now renders zoom / cropx / cropy, filewidth / fileheight and nested operators. UNTESTED in game.

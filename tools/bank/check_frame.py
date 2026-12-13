@@ -125,6 +125,8 @@ def check_style(key, xml_path, ini_path, icons):
             fn = (fe.text or '') if fe is not None else ''
             low = fn.lower()
             ok = low.startswith('interface\\') or low.endswith('white.dds')
+            if fe is not None and not fn.strip() and fe.find('copy') is not None:
+                ok = True   # a filename copied from another tile (the picture's size probe, Fd)
             if low.startswith('foreskin\\addons\\bank\\icons\\'):
                 name = fn.split('\\')[-1][:-4]
                 ok = icons is None or name in icons
