@@ -28,7 +28,15 @@ String_Var sHSFIv
 
 ; (1.5.0) the section in one file read (GetINISection), its keys from that (IniGet.gek) - it was one GetINIString
 ; (~0.4 ms through MO2) per key. Debug NoIniSection=1 or NoReadTrim=1: key by key as before.
+Int iHSFVb
+Ref rHSFCnt
 Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	; [Debug] Verbose=1: count the tiles and traits made (CountXml.gek, memory trim)
+	Let iHSFVb := GetUIFloat "HUDMainMenu/_HSF+SysVerbose"
+	If iHSFVb == 1
+		rHSFCnt = CompileScript "FORESKIN\CountXml.gek"
+	EndIf
 
 	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
 	Let aHSFIni := Ar_Construct "array"
@@ -116,6 +124,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		EndIf
+		If iHSFVb == 1
+			Call rHSFCnt sHSFXml 0
 		EndIf
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml

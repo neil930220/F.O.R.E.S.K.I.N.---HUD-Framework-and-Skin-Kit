@@ -56,7 +56,15 @@ Ref rHSFQFn
 Array_Var aHSFIni
 Ref rHSFIniFn
 String_Var sHSFIv
+Int iHSFVb
+Ref rHSFCnt
 Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	; [Debug] Verbose=1: count the tiles and traits made (CountXml.gek, memory trim)
+	Let iHSFVb := GetUIFloat "HUDMainMenu/_HSF+SysVerbose"
+	If iHSFVb == 1
+		rHSFCnt = CompileScript "FORESKIN\CountXml.gek"
+	EndIf
 
 	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
 	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
@@ -259,6 +267,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
 		EndIf
+		If iHSFVb == 1
+			Call rHSFCnt sHSFXml 0
+		EndIf
 		Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
@@ -286,6 +297,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 					Call rHSFSafeFn (sHSFPath) sHSFXml
 				EndIf
+				If iHSFVb == 1
+					Call rHSFCnt sHSFXml 0
+				EndIf
 				Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 			EndIf
 			sHSFXml = Sv_Construct "<image name=%qP%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" iHSFI sHSFPipTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
@@ -296,6 +310,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Else
 				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 				Call rHSFSafeFn (sHSFPath) sHSFXml
+			EndIf
+			If iHSFVb == 1
+				Call rHSFCnt sHSFXml 0
 			EndIf
 			Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 			If iHSFI == 0
@@ -332,6 +349,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 					Call rHSFSafeFn (sHSFPath) sHSFXml
 				EndIf
+				If iHSFVb == 1
+					Call rHSFCnt sHSFXml 0
+				EndIf
 				Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 			EndIf
 			sHSFXml = Sv_Construct "<image name=%qO%g%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z</alpha>" iHSFI sHSFOvTex (aHSFOvCol[4]) (aHSFOvCol[0]) (aHSFOvCol[1]) (aHSFOvCol[2]) (aHSFOvCol[3])
@@ -346,6 +366,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Else
 				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 				Call rHSFSafeFn (sHSFPath) sHSFXml
+			EndIf
+			If iHSFVb == 1
+				Call rHSFCnt sHSFXml 0
 			EndIf
 			Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 			If iHSFI == 0

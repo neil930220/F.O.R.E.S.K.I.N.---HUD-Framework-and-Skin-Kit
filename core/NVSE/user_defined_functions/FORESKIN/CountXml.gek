@@ -1,0 +1,30 @@
+String_Var sHSFX
+Int iHSFK
+Int iHSFT
+Int iHSFN
+Int iHSFC
+Float fHSFV
+
+; Memory trim (1.5.0): counts what one InjectUIComponent makes - tiles (<image / <rect / <text with a name) and
+; nodes (every other element: traits and the pieces of their formulas, each one a Tile::Value or an action on the
+; game's heap) - into kind iHSFK (0 widgets of the skin and the addons, 1 flip-book frame tiles, 2 S.A.C.K. grid,
+; 3 widgets built later on first need). Callers only call it with [Debug] Verbose=1 (_HSF+SysVerbose); CountLog.gek
+; writes the totals. Kept in non-saved aux vars *FSKCnt (2 x kind = tiles, 2 x kind + 1 = nodes), so they add up
+; over the game session like the tiles do (built once a session; F11 / editor rebuilds add theirs).
+Begin Function { sHSFX, iHSFK }
+
+	; Sv_Replace gives back how many it replaced: the same text for the same text only counts
+	Let iHSFT := Sv_Replace "<image name|<image name" sHSFX
+	Let iHSFT += Sv_Replace "<rect name|<rect name" sHSFX
+	Let iHSFT += Sv_Replace "<text name|<text name" sHSFX
+	Let iHSFN := Sv_Replace "<|<" sHSFX
+	Let iHSFC := Sv_Replace "</|</" sHSFX
+	Let iHSFN := iHSFN - iHSFC - iHSFT
+	Let iHSFC := iHSFK * 2
+	Let fHSFV := iHSFT + PlayerRef.AuxVarGetFlt "*FSKCnt" iHSFC
+	PlayerRef.AuxVarSetFlt "*FSKCnt" fHSFV iHSFC
+	Let iHSFC += 1
+	Let fHSFV := iHSFN + PlayerRef.AuxVarGetFlt "*FSKCnt" iHSFC
+	PlayerRef.AuxVarSetFlt "*FSKCnt" fHSFV iHSFC
+
+End

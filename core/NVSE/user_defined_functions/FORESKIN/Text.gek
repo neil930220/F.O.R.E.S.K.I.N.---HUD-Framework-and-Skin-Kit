@@ -73,7 +73,15 @@ Float fHSFFit
 Array_Var aHSFIni
 Ref rHSFIniFn
 String_Var sHSFIv
+Int iHSFVb
+Ref rHSFCnt
 Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	; [Debug] Verbose=1: count the tiles and traits made (CountXml.gek, memory trim)
+	Let iHSFVb := GetUIFloat "HUDMainMenu/_HSF+SysVerbose"
+	If iHSFVb == 1
+		rHSFCnt = CompileScript "FORESKIN\CountXml.gek"
+	EndIf
 
 	; the widget's section in one file read, its keys from that (IniGet.gek - [Debug] NoIniSection=1: key by key)
 	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
@@ -527,6 +535,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
+		EndIf
+		If iHSFVb == 1
+			Call rHSFCnt sHSFXml 0
 		EndIf
 		Let fHSFQi += (GetTimePlayed 0) - fHSFQ
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1

@@ -71,6 +71,11 @@ Begin Function { iHSFKeep, sHSFSkin, iHSFMade, iHSFBad, fHSFMs, fHSFOv }
 		If Eval IsFormValid rHSFTickFn
 			Call rHSFTickFn 0
 		EndIf
+		; [Debug] Verbose=1: how many tiles / traits the build made (CountLog.gek, memory trim)
+		rHSFTickFn = CompileScript "FORESKIN\CountLog.gek"
+		If Eval IsFormValid rHSFTickFn
+			Call rHSFTickFn "skin and addons built"
+		EndIf
 	ElseIf fHSFT1 > 2
 		; (a later load, skin kept: Debug Bench=1 logs what Loader cost in all)
 		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bon") == 1

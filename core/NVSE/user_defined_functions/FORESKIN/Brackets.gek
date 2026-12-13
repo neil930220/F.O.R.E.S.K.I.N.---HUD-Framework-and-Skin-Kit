@@ -70,7 +70,15 @@ Int iHSFCnt
 ; writes the distance only under the one under the crosshair and the nearest (MkNear).
 ; GlowTL= GlowTR= GlowBL= GlowBR= (pictures) + GlowScale= (their size against the corner, 1.75) + GlowColor=: a soft
 ; glow under each living box's corners, centred on them.
+Int iHSFVb
+Ref rHSFCnt
 Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	; [Debug] Verbose=1: count the tiles and traits made (CountXml.gek, memory trim)
+	Let iHSFVb := GetUIFloat "HUDMainMenu/_HSF+SysVerbose"
+	If iHSFVb == 1
+		rHSFCnt = CompileScript "FORESKIN\CountXml.gek"
+	EndIf
 
 	Let iHSFOk := 1
 	Let iHSFMade := 0
@@ -268,6 +276,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
 		EndIf
+		If iHSFVb == 1
+			Call rHSFCnt sHSFXml 0
+		EndIf
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 			WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "%z" sHSFXml
 		EndIf
@@ -300,6 +311,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Else
 				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 				Call rHSFSafeFn (sHSFPath) sHSFXml
+			EndIf
+			If iHSFVb == 1
+				Call rHSFCnt sHSFXml 0
 			EndIf
 			If iHSFI == 0
 				If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
@@ -402,6 +416,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 								rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 								Call rHSFSafeFn (sHSFT) sHSFXml
 							EndIf
+							If iHSFVb == 1
+								Call rHSFCnt sHSFXml 0
+							EndIf
 						EndIf
 						sHSFXml = Sv_Construct "<image name=%q%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFNm sHSFTex (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
 						sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><zoom>-1</zoom><depth>2</depth>" (aHSFCol[2]) (aHSFCol[3])
@@ -422,6 +439,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 							rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 							Call rHSFSafeFn (sHSFT) sHSFXml
 						EndIf
+						If iHSFVb == 1
+							Call rHSFCnt sHSFXml 0
+						EndIf
 						Let iHSFLen += 1
 					Loop
 				ElseIf iHSFK < 3 && fHSFBw > 0 && fHSFBh > 0
@@ -439,6 +459,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					Else
 						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 						Call rHSFSafeFn (sHSFT) sHSFXml
+					EndIf
+					If iHSFVb == 1
+						Call rHSFCnt sHSFXml 0
 					EndIf
 				ElseIf iHSFK == 3 && fHSFZoom > 0
 					; the distance under the bar (alive), the dead word over the box (corpse)
@@ -462,6 +485,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 						Call rHSFSafeFn (sHSFT) sHSFXml
 					EndIf
+					If iHSFVb == 1
+						Call rHSFCnt sHSFXml 0
+					EndIf
 					If iHSFCnt == 5
 						; the dead word in DeadColor
 						Let aHSFParts := Call rHSFColorFn sHSFDCol sHSFFile "c"
@@ -478,6 +504,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					Else
 						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 						Call rHSFSafeFn (sHSFT) sHSFXml
+					EndIf
+					If iHSFVb == 1
+						Call rHSFCnt sHSFXml 0
 					EndIf
 				EndIf
 				Let iHSFK += 1

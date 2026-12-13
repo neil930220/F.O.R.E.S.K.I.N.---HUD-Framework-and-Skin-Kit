@@ -22,6 +22,8 @@ Begin Function {}
 	Float fHSFG
 	Float fHSFV
 	Float fHSFMs
+	Int iHSFVb
+	Ref rHSFCnt
 
 	; Lazy flip-book frames (1.5.0): the first build makes only frame 0 of each flip-book (Icon.gek) and queues the rest
 	; on HSF_Skin/HSFLz (LoadXc.gek). This main-loop script (Boot.gek, game mode, every frame) builds HSFLz/_per of
@@ -40,6 +42,11 @@ Begin Function {}
 	EndIf
 
 	Let fHSFNow := GetTimePlayed 0
+	; [Debug] Verbose=1: count the tiles and traits made (CountXml.gek, memory trim)
+	Let iHSFVb := GetUIFloat "HUDMainMenu/_HSF+SysVerbose"
+	If iHSFVb == 1
+		rHSFCnt = CompileScript "FORESKIN\CountXml.gek"
+	EndIf
 	; the gap since the last call = that game frame (with the pictures built and loaded in it)
 	Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_tl"
 	If fHSFT > 0
@@ -107,6 +114,9 @@ Begin Function {}
 								rHSFSafe = CompileScript "FORESKIN\SafeInject.gek"
 								Call rHSFSafe (sHSFF) sHSFXml
 							EndIf
+							If iHSFVb == 1
+								Call rHSFCnt sHSFXml 1
+							EndIf
 							; the size of frame 0: F11 / the editor may have resized the flip-book since the template was made
 							Let sHSFW := sHSFF + "/F" + $iHSFK
 							Let fHSFV := GetUIFloat (sHSFF + "/F0/width")
@@ -164,6 +174,10 @@ Begin Function {}
 		Let fHSFV := fHSFT - GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_t0"
 		Let fHSFG := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFLz/_mx"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "flip-books: %g frame pictures built and warmed up after the load in %g game frames, %.0f ms (%.0f ms of it in this script), longest game frame meanwhile (building + picture loads) %.0f ms" iHSFK iHSFC fHSFV fHSFMs fHSFG
+		rHSFSelf = CompileScript "FORESKIN\CountLog.gek"
+		If Eval IsFormValid rHSFSelf
+			Call rHSFSelf "flip-book frames built"
+		EndIf
 		rHSFSelf = CompileScript "FORESKIN\FlipDrain.gek"
 		SetGameMainLoopCallback rHSFSelf 0
 	EndIf

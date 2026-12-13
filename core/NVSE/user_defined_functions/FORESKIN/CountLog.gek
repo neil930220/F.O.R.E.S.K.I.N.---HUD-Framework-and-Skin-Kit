@@ -1,0 +1,35 @@
+String_Var sHSFL
+Float fHSFT0
+Float fHSFN0
+Float fHSFT1
+Float fHSFN1
+Float fHSFT2
+Float fHSFN2
+Float fHSFT3
+Float fHSFN3
+
+; Memory trim (1.5.0): one log line with the totals CountXml.gek added up so far (only with [Debug] Verbose=1, the
+; callers check). sHSFL says when (after the load frame, after the addons, flip-books done, S.A.C.K. grid built...).
+; "nodes" = traits and formula pieces (Tile::Value / actions). Not counted: the compass (Compass.gek is at its size
+; limit), the framework's own state tiles (Loader / LoadXc / Slots, a few dozen).
+Begin Function { sHSFL }
+
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 1
+		Return
+	EndIf
+	Let fHSFT0 := PlayerRef.AuxVarGetFlt "*FSKCnt" 0
+	Let fHSFN0 := PlayerRef.AuxVarGetFlt "*FSKCnt" 1
+	Let fHSFT1 := PlayerRef.AuxVarGetFlt "*FSKCnt" 2
+	Let fHSFN1 := PlayerRef.AuxVarGetFlt "*FSKCnt" 3
+	Let fHSFT2 := PlayerRef.AuxVarGetFlt "*FSKCnt" 4
+	Let fHSFN2 := PlayerRef.AuxVarGetFlt "*FSKCnt" 5
+	Let fHSFT3 := PlayerRef.AuxVarGetFlt "*FSKCnt" 6
+	Let fHSFN3 := PlayerRef.AuxVarGetFlt "*FSKCnt" 7
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "count (%z): widgets %g tiles / %g nodes, flip-book frames %g / %g, S.A.C.K. grid %g / %g, built on first need %g / %g" sHSFL fHSFT0 fHSFN0 fHSFT1 fHSFN1 fHSFT2 fHSFN2 fHSFT3 fHSFN3
+	Let fHSFT0 += fHSFT1 + fHSFT2 + fHSFT3
+	Let fHSFN0 += fHSFN1 + fHSFN2 + fHSFN3
+	Let fHSFT1 := (fHSFT0 * 1024 + fHSFN0 * 28) / 1048576
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "count (%z): all %g tiles, %g nodes - about %.1f MiB of the game's heap (~1 KB a tile, ~28 bytes a node)" sHSFL fHSFT0 fHSFN0 fHSFT1
+	Sv_Destruct sHSFL
+
+End
