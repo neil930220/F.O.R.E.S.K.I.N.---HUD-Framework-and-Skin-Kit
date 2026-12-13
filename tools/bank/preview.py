@@ -466,6 +466,31 @@ def pack(rows, cols=10):
 
 
 SCROLL = [0]
+SACK_CAT = [None]   # the item cells' colours from S.A.C.K.'s addon.ini, mixed as SackCol.gek does
+
+
+def sack_cell_colours(assets):
+    raw = assets.get('config/FORESKIN/Addons/SACK/addon.ini')
+    if not raw:
+        return None
+    pal = {}
+    for line in raw.decode('latin-1').splitlines():
+        m = re.match(r'\s*(Sack\w+)\s*=\s*([\d, ]+)$', line)
+        if m:
+            pal[m.group(1)] = [int(v) for v in re.split(r'[, ]+', m.group(2).strip())]
+    def mix(v, under):
+        a = v[3] / 255 if len(v) > 3 else 1
+        return [c * a + u * (1 - a) for c, u in zip(v[:3], under)]
+    under = mix(pal.get('SackCell', [16, 18, 20, 180]), [20, 20, 20])
+    out = []
+    for k in ('Default', 'Blue', 'Yellow', 'Black', 'Grey', 'Orange', 'Violet', 'Green', 'Red'):
+        v = pal.get('SackCat' + k)
+        if not v or len(v) < 3:
+            out.append(None)
+            continue
+        r, g, b = (int(x + 0.5) for x in mix(v, under))
+        out.append(r * 65536 + g * 256 + b)
+    return out
 ZONE = [0]
 
 
@@ -485,6 +510,8 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
     setv(top, 'BANK/TbOn', 'x', layout.get('BuyX' if tab == 'buy' else 'SellX', 630))
     setv(top, 'BANK/Ttl', 'string', snap['title'])
     cat = [int(style_ini.get('CellCat%d' % i, 0x1A1C1E)) for i in range(9)]
+    if SACK_CAT[0]:
+        cat = [s if s is not None else c for s, c in zip(SACK_CAT[0], cat)]
     in_deal = []
     for g, key, cs in (('T', 'trader', layout.get('TCell', 56)), ('S', 'stash', layout.get('SCell', 56))):
         allp, nrows = pack(snap[key])
@@ -804,6 +831,7 @@ def main():
             os.path.join(HERE, '..', '..'))
     frame, style_ini = find_inputs(folder, a.style)
     assets = Assets(a.assets or os.path.join(HERE, 'preview_assets'))
+    SACK_CAT[0] = sack_cell_colours(assets)
     out = a.out or os.path.join(folder if os.path.isfile(os.path.join(folder, 'Frame_%s.xml' % a.style)) else HERE,
                                 'render_%s.png' % a.style)
 

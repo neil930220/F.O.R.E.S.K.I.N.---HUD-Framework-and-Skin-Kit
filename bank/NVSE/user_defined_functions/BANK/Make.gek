@@ -95,6 +95,11 @@ Begin Function { iHSFBkMenu }
 		PlayerRef.AuxVarSetFlt "*BkSty" fHSFBkA iHSFBkI
 		Let iHSFBkI += 1
 	Loop
+	; the item cells' category colours from S.A.C.K. when it is there (owner choice 2026-12-13, SackCol.gek)
+	Let rHSFFn := CompileScript "BANK\SackCol.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
 	; ---- M7: the style's layout numbers (style.ini [Layout] -> *BkLy, Layout.gek), before anything is packed or drawn
 	Let rHSFFn := CompileScript "BANK\Layout.gek"
 	If Eval IsFormValid rHSFFn
