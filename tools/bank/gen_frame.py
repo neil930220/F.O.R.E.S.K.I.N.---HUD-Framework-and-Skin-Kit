@@ -463,7 +463,12 @@ SLOT_TRIM = {
     'A': (
         # Owner fix 18:8x: a 2-unit outline round the item's whole footprint in S.A.C.K.'s SackBorder 72,72,70
         # (Bald: "lightly thicc line around the item's block, like S.A.C.K"); B is inset 2 so it shows. Keep it.
-        ('ItemRim', 0, 0, W, H, 'ITEM_RIM', 255, 0.75),
+        # Owner fix 18:19x (Bald: "the thick line should be solid"): the outline is four 2-unit strips above the grid
+        # lines (cell 4 + 1.6 > LINE_D 5.5, below the picture at 6), so the thin lines no longer cross it.
+        ('ItemRimT', 0, 0, W, 2, 'ITEM_RIM', 255, 1.6),
+        ('ItemRimB', 0, H+'<sub>2</sub>', W, 2, 'ITEM_RIM', 255, 1.6),
+        ('ItemRimL', 0, 0, 2, H, 'ITEM_RIM', 255, 1.6),
+        ('ItemRimR', W+'<sub>2</sub>', 0, 2, H, 'ITEM_RIM', 255, 1.6),
         # Owner fix 18:4x: no ItemShade vignette - Bald: "remove the shadow" (dark edges around every item).
         # Owner fix 18:3x: no dark price plate (PriceShade / CuB) and no black count shadow - Bald: "black shadow is
         # still there". The price and the count sit straight on the item. Keep them out.
