@@ -34,7 +34,7 @@ Begin Function { iHSFMode }
 		sHSFXml += Sv_Construct "<_ce>0</_ce><_cn>0</_cn><_ci0>.</_ci0><_ci1>.</_ci1><_ci2>.</_ci2><_ci3>.</_ci3>"
 		sHSFXml += Sv_Construct "<_gw>0</_gw><_gk>0</_gk><_gc>0</_gc><_gb>0</_gb><_rt>0</_rt><_fz0>0</_fz0><_f0>0</_f0>"
 		sHSFXml += Sv_Construct "<_pw>0</_pw><_ps>0</_ps><_pa>0</_pa><_pk>0</_pk><_py>0</_py><_ss>1</_ss>"
-		sHSFXml += Sv_Construct "<_sn>0</_sn><_s1>0</_s1><_s2>0</_s2><_s3>0</_s3><_s4>0</_s4><_sl>1</_sl><_sq>0</_sq><_sw>0</_sw><_st>0</_st><_sx>0</_sx>"
+		sHSFXml += Sv_Construct "<_sn>0</_sn><_s1>0</_s1><_s2>0</_s2><_s3>0</_s3><_s4>0</_s4><_sl>1</_sl><_sq>0</_sq><_sw>0</_sw><_st>0</_st><_sx>0</_sx><_sm>2048</_sm>"
 		Let iHSFI := 0
 		While iHSFI < 600
 			sHSFXml += Sv_Construct "<_c%g>.</_c%g>" iHSFI iHSFI
@@ -102,6 +102,12 @@ Begin Function { iHSFMode }
 		; SheetLateTex=0 = the picture is read when the tile is built (in the load frame). A missing key reads 0 with
 		; GetINIFloat, so the key is read as text
 		PlayerRef.AuxVarErase "*FSKShQ"
+		; Debug SheetMaxSide: the biggest sheet side used (default 2048, bigger sheets = frame tiles; -1 = no limit)
+		Let fHSFNo := GetINIFloat "Debug:SheetMaxSide" "FORESKIN/FORESKIN"
+		If fHSFNo != 0
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sm" fHSFNo
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sprite sheets up to %g pixels a side (Debug SheetMaxSide)" fHSFNo
+		EndIf
 		Let sHSFNo := GetINIString "Debug:SheetLateTex" "FORESKIN/FORESKIN"
 		If Eval sHSFNo == "0"
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sl" 0

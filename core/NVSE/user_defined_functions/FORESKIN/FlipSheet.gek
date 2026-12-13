@@ -84,6 +84,15 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 		Return
 	EndIf
 	; the widget's shape must be the frame's (2 percent): one zoom serves both directions
+	; a big sheet costs one long game frame when its picture is read (~8 MB/s through MO2: the S.H.A.F.T. figure sheets
+	; 3296x696 took ~0.5 s each) - over SheetMaxSide (HSFXc _sm, 2048) the flip-book keeps its frame tiles (lazy)
+	Let fHSFA := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sm"
+	Let iHSFE := (iHSFN + iHSFC - 1) / iHSFC
+	If fHSFA > 0
+		If iHSFC * fHSFCw > fHSFA || iHSFE * fHSFCh > fHSFA
+			Return
+		EndIf
+	EndIf
 	Let fHSFA := fHSFW * fHSFFh - fHSFH * fHSFFw
 	If fHSFA < 0
 		Let fHSFA := 0 - fHSFA
