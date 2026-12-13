@@ -180,6 +180,10 @@ Begin Function {}
 	Let fHSFT := GetUIFloat "BarterMenu/BANK/_disc"
 	Let sHSFT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFM fHSFTc fHSFPc fHSFT
 	SetUIString "BarterMenu/BANK/Ttl/string" (sHSFT)
+	Let rHSFFn := CompileScript "BANK\Wt.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
 	Let rHSFFn := CompileScript "BANK\Tray.gek"
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn 3 0 0

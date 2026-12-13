@@ -30,6 +30,8 @@ Array_Var aHSFFw
 Array_Var aHSFFh
 String_Var sHSFS
 String_Var sHSFT
+Int iHSFDr
+Int iHSFDc
 
 Begin Function { iHSFDraw }
 
@@ -39,13 +41,19 @@ Begin Function { iHSFDraw }
 	; keep its shape. Returns 1 when every row fits, else 0. iHSFDraw 1 = also place and fill the slots and write
 	; the cell map *BkDM (45 cells, row + 1) the hover / right click / drag use. 0 = only the check (Tray.gek op 1).
 	Let iHSFN := PlayerRef.AuxVarGetFlt "*BkDn" 0
+	; owner fix 18:31x: rows of the deal grid from the frame (D/_dr: style A 12 at 58 units, C 9), cells = 5 x rows
+	Let iHSFDr := GetUIFloat "BarterMenu/BANK/D/_dr"
+	If iHSFDr < 1
+		Let iHSFDr := 9
+	EndIf
+	Let iHSFDc := 5 * iHSFDr
 	Let aHSFOcc := Ar_Construct "array"
 	Let aHSFX := Ar_Construct "array"
 	Let aHSFY := Ar_Construct "array"
 	Let aHSFFw := Ar_Construct "array"
 	Let aHSFFh := Ar_Construct "array"
 	Let iHSFK := 0
-	While iHSFK < 45
+	While iHSFK < iHSFDc
 		Ar_Append aHSFOcc 0
 		Let iHSFK += 1
 	Loop
@@ -66,14 +74,14 @@ Begin Function { iHSFDraw }
 			Let iHSFFw := 5
 			Let iHSFFh := Floor ((iHSFH * 5 + iHSFW - 1) / iHSFW)
 		EndIf
-		If iHSFFh > 9
-			Let iHSFFh := 9
+		If iHSFFh > iHSFDr
+			Let iHSFFh := iHSFDr
 		ElseIf iHSFFh < 1
 			Let iHSFFh := 1
 		EndIf
 		Let iHSFFit := 0
 		Let iHSFY := 0
-		While iHSFY <= 9 - iHSFFh && iHSFFit == 0
+		While iHSFY <= iHSFDr - iHSFFh && iHSFFit == 0
 			Let iHSFX := 0
 			While iHSFX <= 5 - iHSFFw && iHSFFit == 0
 				Let iHSFOk := 1
@@ -129,7 +137,7 @@ Begin Function { iHSFDraw }
 	; ---- the cell map, all 45 in order (AuxVar arrays only grow by appending)
 	PlayerRef.AuxVarErase "*BkDM"
 	Let iHSFK := 0
-	While iHSFK < 45
+	While iHSFK < iHSFDc
 		Let iHSFC := aHSFOcc[iHSFK]
 		PlayerRef.AuxVarSetFlt "*BkDM" iHSFC iHSFK
 		Let iHSFK += 1
@@ -143,7 +151,7 @@ Begin Function { iHSFDraw }
 	If fHSFCs <= 0
 		Let fHSFCs := 56
 	EndIf
-	While iHSFI < 45
+	While iHSFI < iHSFDc
 		Let sHSFS := Sv_Construct "BarterMenu/BANK/D/C%g/" iHSFI
 		Let iHSFOk := 0
 		If iHSFI < iHSFN

@@ -176,6 +176,10 @@ Begin Function { iHSFBkMenu }
 		Let rHSFBkC := rHSFBkM.GetMerchantContainer
 		Let sHSFBkT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFBkM fHSFBkA fHSFBkB fHSFBkD
 		SetUIString "BarterMenu/BANK/Ttl/string" (sHSFBkT)
+		Let rHSFFn := CompileScript "BANK\Wt.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
 		If Eval IsFormValid rHSFBkC
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, container %n (%i)" rHSFBkM rHSFBkM fHSFBkA rHSFBkC rHSFBkC
 		Else

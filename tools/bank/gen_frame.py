@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8, WIN=0x0A0C0D, WIN_EDGE=0x3A3E42, WELL=0x090A0B, STATUS=0x111314,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -79,7 +79,8 @@ ALPHAS = {
 
 # Owner fix 18:5x: glass surfaces (name -> colour key or None, alpha), see frame().
 GLASS = {
-    'A': dict(Bg=('GLASS', 150), TrPl=(None, 180), StPl=(None, 180), DlPl=(None, 180),
+    'A': dict(Bg=('WIN', 235),  # owner fix 18:31x: a floating window, rgba(10,12,13,0.92) (was GLASS 150)
+              TrPl=(None, 180), StPl=(None, 180), DlPl=(None, 180),
               TtlBar=(None, 235), TrHd=(None, 235), StHd=(None, 235)),
 }
 
@@ -161,19 +162,22 @@ LAYOUT = {key: dict(LAYOUT_KEYS) for key in ('A', 'C')}
 # Owner fix 18:29x (Bald, EFT critique 5: "nearly touching the screen edges, flatter top bar, flatter / wider
 # BUY / SELL"): style A frame 1680 x 872 (was 1640 x 880), cells 58 (was 56), deal cells 78 (was 76), title bar 40
 # (was 54), tabs 166 x 30 (were 154 x 35). Height is bound by the 10 x 13 grids at a 16:9 width.
+# Owner fix 18:31x (Bald, ChatGPT "direction A: floating window"): the deal column narrower - 5 x 12 cells of 58
+# (was 5 x 9 of 78), so the window is 1580 x 868 with a margin round it; tabs 120 / 120 / clear 42 over it.
 LAYOUT['A'].update(
-    BuyX=650, BuyY=44, BuyW=166, BuyH=30, SellX=819, SellY=44, SellW=166, SellH=30,
-    ClearX=990, ClearY=44, ClearW=50, ClearH=30, DealX=650, DealY=78, DealW=390, DealH=48,
-    LeaveX=1558, LeaveY=5, LeaveW=118, LeaveH=30,
-    SearchX=1376, SearchY=46, SearchW=290, SearchH=26, SearchClearW=26,
+    BuyX=650, BuyY=44, BuyW=120, BuyH=30, SellX=773, SellY=44, SellW=120, SellH=30,
+    ClearX=898, ClearY=44, ClearW=42, ClearH=30, DealX=650, DealY=78, DealW=290, DealH=54,
+    LeaveX=1458, LeaveY=5, LeaveW=118, LeaveH=30,
+    SearchX=1276, SearchY=46, SearchW=290, SearchH=26, SearchClearW=26,
     TZoneX=14, TZoneY=78, TZoneW=630, TZoneH=755,
-    SZoneX=1046, SZoneY=78, SZoneW=630, SZoneH=755,
-    DZoneX=650, DZoneY=130, DZoneW=390, DZoneH=702,
-    TGridX=14, TGridY=78, TCell=58, SGridX=1086, SGridY=78, SCell=58,
-    DGridX=650, DGridY=130, DCell=78,
-    TFiltX=599, SFiltX=1048, FiltY=78, FiltPitch=38, FiltW=34, FiltH=34,
+    SZoneX=946, SZoneY=78, SZoneW=630, SZoneH=755,
+    DZoneX=650, DZoneY=136, DZoneW=290, DZoneH=696,
+    TGridX=14, TGridY=78, TCell=58, SGridX=986, SGridY=78, SCell=58,
+    DGridX=650, DGridY=136, DCell=58,
+    TFiltX=599, SFiltX=948, FiltY=78, FiltPitch=38, FiltW=34, FiltH=34,
 )
-FRAME = {'A': (1680, 872), 'C': (1640, 880)}
+FRAME = {'A': (1580, 868), 'C': (1640, 880)}
+DROWS = {'A': 12, 'C': 9}   # deal grid rows (5 columns); BANK/D/_dr for DGrid / Drag / Tray
 BAR_H = 40   # style A title bar height (owner fix 18:29x, was 54)
 
 HIDDEN = '<visible>0</visible>'
@@ -269,7 +273,7 @@ def classic_layout(L):
     FW, FH = FRAME['A']
     # header titles on their bar's centre line (owner fix 18:24x: by+15 for the 61..97 bar), footer under the grids
     head_y = by + (L['TGridY'] - 3 - by)//2 - 3
-    foot = L['TGridY'] + 13*L['TCell'] + 10
+    foot = L['TGridY'] + 13*L['TCell'] + 6 + 7   # status bar top + 7 (owner fix 18:31x)
     # Ttl is one formatted runtime string, including the merchant's name.
     # Keep it whole, with a distinct title above it and a quiet exit key.
     entries = [
@@ -296,20 +300,24 @@ def classic_layout(L):
         ('TbCi', cx+(L['ClearW']-24)//2, by+(bh-24)//2, 24, 24, 'PAPER', 255, 5, 'i_clear'),
         ('SpK', key_x, key_y, key_w, key_h, 'KEY_BASE', 255, 5, 'i_keycap'),
         ('SpKt', key_x+key_w//2-2, key_y+5, 'SPACE', 2, 'INK'),
-        ('DlHs', mid-77, cy-17, 34, 34, DEAL_INK, 255, 5, 'i_deal'),
-        ('DealT', mid, mid_y(cy, 'DealT'), 'DEAL!', 2, DEAL_INK),  # owner fix 18:2x: on the handshake's centre line
-        ('DlCuB', dx+dw-130, dy+9, 1, dh-18, 'GOLD_INK', 81, 5, 'solid', nonempty),
-        ('DlCu', dx+dw-119, cy-10, 20, 20, 'GOLD_INK', 255, 5.5, 'i_cur', nonempty),
+        ('DlHs', mid-72, cy-17, 34, 34, DEAL_INK, 255, 5, 'i_deal'),
+        ('DealT', mid-8, mid_y(cy, 'DealT'), 'DEAL!', 2, DEAL_INK),  # owner fix 18:2x: on the handshake's centre line
+        ('DlCuB', dx+dw-88, dy+9, 1, dh-18, 'GOLD_INK', 81, 5, 'solid', nonempty),
+        ('DlCu', dx+dw-80, cy-10, 20, 20, 'GOLD_INK', 255, 5.5, 'i_cur', nonempty),
         ('DlTot', dx+dw-15, mid_y(cy, 'DlTot'), ' ', 4, 'GOLD_INK', None, nonempty),
         # owner fix 18:2x: opaque, so the stock menu art no longer shows through the empty deal grid
-        ('DlPl', gx, gy, 5*dc+1, 9*dc+1, 'TRAY', 255, 2),
-        ('DlT', mid, gy+(9*dc)//2-8, 'DRAG ITEMS HERE', 2, 'MUTED'),
-        ('Info', L['TGridX']+122, foot, 'hover an item', 1, 'DIM', None, '<wrapwidth>445</wrapwidth>'),
+        ('DlPl', gx, gy, 5*dc+1, DROWS['A']*dc+1, 'TRAY', 255, 2),
+        ('DlT', mid, gy+(DROWS['A']*dc)//2-8, 'DRAG ITEMS HERE', 2, 'MUTED'),
+        # Owner fix 18:31x (Bald, "direction A: floating window"): hover text and warnings in one 24-unit status bar
+        # across the window's foot - hover text left, warnings right.
+        ('Info', L['TGridX']+10, foot, 'hover an item', 1, 'DIM', None, '<wrapwidth>900</wrapwidth>'),
         # Owner fix 18:15x (Bald: "remove it"): no YOU PAY / caps-after lines under the deal grid; the total is in the
         # DEAL bar. The tiles stay (Tray.gek writes them), always hidden.
         ('DlSum', mid, foot-5, ' ', 2, 'PAPER', None, HIDDEN),
         ('DlCap', mid, foot+17, ' ', 2, 'DIM', None, HIDDEN),
-        ('DlWarn', L['SGridX']+4, foot+6, ' ', 1, 'WarningText', None, '<wrapwidth>440</wrapwidth>'),
+        ('DlWarn', FW-230, foot, ' ', 4, 'WarningText', None, '<wrapwidth>600</wrapwidth>'),
+        # the player's carry weight at the status bar's right end (Make.gek on open, Deal.gek after a deal)
+        ('Wt', FW-24, foot, ' ', 4, 'DIM', 'Info'),
     ]
     for side, prefix in (('T', 'Tr'), ('S', 'St')):
         x, y, size = L[side+'GridX'], L[side+'GridY'], L[side+'Cell']
@@ -415,13 +423,28 @@ def classic_trim(L):
     yield ('QueryLine', qx, qy+qh-1, qw, 1, 'DIM', 107, 4.5)
     yield from classic_controls(L)
     gx, gy, dc = L['DGridX'], L['DGridY'], L['DCell']
-    w, h = 5*dc, 9*dc
+    w, h = 5*dc, DROWS['A']*dc
     # owner fix 18:2x: a clearly visible 2-unit border instead of the near-black 1-unit rim
     for name, x, y, width, height in (
         ('Top', gx-2, gy-2, w+5, 2), ('Bottom', gx-2, gy+h+1, w+5, 2),
         ('Left', gx-2, gy, 2, h+1), ('Right', gx+w+1, gy, 2, h+1)):
         yield ('Tray'+name, x, y, width, height, 'Accent', 'rim', 4.8)
-    yield ('FooterRule', 14, gy+h+5, FW-28, 1, 'BAR', 91, 3)
+    # Owner fix 18:31x (Bald, ChatGPT "direction A: floating window"): a 1-unit WIN_EDGE outline round the window, a
+    # soft shadow outside it, a 24-unit status bar across its foot, and the deal grid an empty dark well (WELL, a
+    # faint inner shadow) whose lines and light only show once something is in the deal (DlWell hides them).
+    FH = FRAME['A'][1]
+    for name, ex, ey, ew, eh in (('Top', 0, 0, FW, 1), ('Bottom', 0, FH-1, FW, 1),
+                                 ('Left', 0, 1, 1, FH-2), ('Right', FW-1, 1, 1, FH-2)):
+        yield ('WinEdge'+name, ex, ey, ew, eh, 'WIN_EDGE', 255, 6)
+    for i, (k, a) in enumerate(((2, 70), (5, 38), (9, 18))):
+        yield (f'WinShadow{i}', -k, -k+2, FW+2*k, FH+2*k, 'BLACK', a, 0.5)
+    sy = L['TGridY'] + 13*L['TCell'] + 6
+    yield ('StatusBar', 14, sy, FW-28, 24, 'STATUS', 235, 3)
+    yield ('StatusLip', 14, sy, FW-28, 1, 'BAR', 120, 3.5)
+    dn0 = '<visible>' + PAR % '_dn' + '<eq>0</eq></visible>'
+    yield ('DlWell', gx, gy, w+1, h+1, 'WELL', 255, 9.8, 'solid', dn0)
+    yield ('DlWellShade', gx, gy, w+1, 18, 'BLACK', 120, 9.9, 'down', dn0)
+    yield ('DlWellShadeL', gx, gy, 12, h+1, 'BLACK', 90, 9.9, 'right', dn0)
 
 
 def mojave_trim():
@@ -799,18 +822,19 @@ def frame(style):
 
     # The deal grid has its own pitch, with the same slot template.
     dc = L['DCell']
-    out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj>')
+    DR = DROWS[style]
+    out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj><_dr>{DR}</_dr>')
     if style == 'A':
-        ambient(5*dc+1, 9*dc)
+        ambient(5*dc+1, DR*dc)
     grid_alpha = alphas.get('tray_line', 255)
     grid_tint = 'TRAY_LINE' if style == 'A' else 'LINE'
     if style == 'A':
         grid_tint, grid_alpha = 'WHITE', LINE_LIGHT  # owner fix 18:9x
     for i in range(6):
-        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1 if i in (0, 5) else LW, 9*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, LINE_D))
-    for i in range(10):
-        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1 if i in (0, 9) else LW, 'EDGE' if i in (0, 9) else grid_tint, grid_alpha, LINE_D))
-    slots(dc, 45)
+        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1 if i in (0, 5) else LW, DR*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, LINE_D))
+    for i in range(DR+1):
+        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1 if i in (0, DR) else LW, 'EDGE' if i in (0, DR) else grid_tint, grid_alpha, LINE_D))
+    slots(dc, 5*DR)
     out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
     if style == 'A':
         hover_rim()

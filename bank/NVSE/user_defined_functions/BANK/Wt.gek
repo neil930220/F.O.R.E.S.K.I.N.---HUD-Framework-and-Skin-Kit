@@ -1,0 +1,15 @@
+Begin Function {}
+
+	; Owner fix 18:31x (Bald, ChatGPT "direction A"): the player's carry weight at the right end of the status bar,
+	; "WEIGHT 123 / 250" (actor values InventoryWeight / CarryWeight). Make.gek on open, Deal.gek after a deal.
+	Float fHSFW
+	Float fHSFC
+	String_Var sHSFT
+
+	Let fHSFW := PlayerRef.GetActorValue InventoryWeight
+	Let fHSFC := PlayerRef.GetActorValue CarryWeight
+	Let sHSFT := Sv_Construct "WEIGHT %.0f / %.0f" fHSFW fHSFC
+	SetUIString "BarterMenu/BANK/Wt/string" (sHSFT)
+	Sv_Destruct sHSFT
+
+End

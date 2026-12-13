@@ -26,6 +26,7 @@ String_Var sHSFT
 String_Var sHSFS
 Ref rHSFFn
 Ref rHSFSn
+Float fHSFDr
 
 Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 
@@ -52,9 +53,13 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 	EndIf
 	Let iHSFCell := 0 - 1
 	Let fHSFJ := 0 - 1
-	If fHSFZ == 5 && fHSFMx >= fHSFDx && fHSFMx < fHSFDx + 5 * fHSFDc && fHSFMy >= fHSFDy && fHSFMy < fHSFDy + 9 * fHSFDc
+	Let fHSFDr := GetUIFloat "BarterMenu/BANK/D/_dr"
+	If fHSFDr < 1
+		Let fHSFDr := 9
+	EndIf
+	If fHSFZ == 5 && fHSFMx >= fHSFDx && fHSFMx < fHSFDx + 5 * fHSFDc && fHSFMy >= fHSFDy && fHSFMy < fHSFDy + fHSFDr * fHSFDc
 		Let iHSFCell := (Floor ((fHSFMy - fHSFDy) / fHSFDc)) * 5 + Floor ((fHSFMx - fHSFDx) / fHSFDc)
-		If iHSFCell >= 0 && iHSFCell < 45
+		If iHSFCell >= 0 && iHSFCell < 5 * fHSFDr
 			If Eval (PlayerRef.AuxVarGetFlt "*BkDn" 0) > 0
 				Let fHSFJ := PlayerRef.AuxVarGetFlt "*BkDM" iHSFCell
 				Let fHSFJ -= 1
