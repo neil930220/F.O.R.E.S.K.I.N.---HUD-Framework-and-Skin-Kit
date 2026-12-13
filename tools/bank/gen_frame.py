@@ -49,7 +49,7 @@ PALETTE = {
         GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
         HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
-        FILT_NONE=0x111315, FILT_HAS=0x1E2124, FILT_SEL=0x363A3E, FILT_SEL_INK=0xE6E8EA,  # filter option R (coordinator rec.)  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
+        FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
         BLUE_TOP=0x243A4A, BLUE_BASE=0x111E28, BLUE_EDGE=0x3A556A, HEADER=0x303435,
@@ -250,7 +250,7 @@ def filter_ink(side, index):
 def filter_ink_a(side, index):
     # owner fix 18:10x: dark icon on the light grey selected button, white otherwise
     selected = sibling(side, '_ft') + f'<eq>{index}</eq>'
-    return selected, 'FILT_IDLE_INK', 'FILT_SEL_INK'
+    return selected, 'ACTIVE_ICON', 'FILT_SEL_INK'
 
 
 def mid_y(centre, role):
@@ -795,9 +795,8 @@ def frame(style):
                 # GridIn already shows the long name on hover.
                 trim(f'{side}Focus{i}', fx, y, fw, fh, 'PAPER', 13, 4.3,
                      extra='<visible>' + sibling(side, '_hf') + f'<eq>{i}</eq></visible>')
-                # option R: glyph 21 (was 25); grey #5C6064, #E6E8EA when selected; dim when the category is empty
-                trim(f'{side}F{i}i', fx+(fw-21)//2, y+(fh-21)//2, 21, 21, filter_ink_a(side, i),
-                     sibling(side, f'_h{i}') + '<mul>165</mul><add>90</add>', 4.7, 'i_'+ico)
+                trim(f'{side}F{i}i', fx+(fw-25)//2, y+(fh-25)//2, 25, 25, 'PAPER',
+                     sibling(side, f'_h{i}') + '<mul>175</mul><add>80</add>', 4.7, 'i_'+ico)
             else:
                 trim(f'{side}F{i}i', fx+(fw-22)//2, y+fh//2, 22, 22, 'PAPER', 255, 4.7, 'i_'+ico)
                 lab = FILTER_NAMES[i]
