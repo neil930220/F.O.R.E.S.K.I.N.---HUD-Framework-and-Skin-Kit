@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -68,7 +68,8 @@ PALETTE = {
 
 # Unlisted opacities default to 255. The tray rim is base + drag * _dg.
 ALPHAS = {
-    'A': dict(veil=15, cell=255,  # owner fix 18:6x: items are one solid block, no grid lines through them
+    'A': dict(veil=15, cell=225,  # owner fix 18:28x: was 255
+                # owner fix 18:6x: items are one solid block, no grid lines through them
               hover=29, outline=235, ghost=54, shade=0, thumb=232,
               page=95, rim=150, drag=50, stripe=19, tag=204, tray_line=90),  # rim / tray_line: owner fix 18:2x
     'C': dict(veil=25, cell=193, hover=41, outline=236, ghost=67, row=249, shade=21,
@@ -610,6 +611,11 @@ def frame(style):
     # Owner fix 18:7x: the grid lines show inside a multi-cell item, like EFT (Bald: "need to got line instead of
     # one big block"). Style A draws them above the item backing (cell 4 + B 1) and below its picture (cell 4 + I 2).
     LINE_D = 5.5 if style == 'A' else 3
+    # Owner fix 18:28x (Bald, EFT reference: inner lines of a big item should be almost gone, only the outline
+    # stays): style A draws the lines under the item backing (cell 4 + B 1 = 5) again, and B is alpha 'cell' 225,
+    # so a line shows through an item by ~3 levels only and the item reads as one card. Empty cells keep the lines.
+    if style == 'A':
+        LINE_D = 4.5
     LINE_LIGHT = 34   # owner fix 18:9x: alpha of the white thin lines (style A)
     # Owner fix 18:26x (Bald: "make inner line thinner ... grid line"): the inner grid lines of style A are 2/3 unit,
     # 1 px at 1440p; the grid edges and the item outline stay 1 unit.
@@ -621,7 +627,7 @@ def frame(style):
         # offset copies behind their source even as a footprint resizes.
         nx, ny = W+'<sub>3</sub>', H+'<sub>14</sub>'
         ink = skin['item_ink']
-        price = (box('Cu', CAP_X, CAP_Y, 14, 14, 'PAPER', 'currency', 4.6, 'i_cur')
+        price = (box('Cu', CAP_X, CAP_Y, 14, 14, 'CAP', 'currency', 4.6, 'i_cur')  # owner fix 18:28x: warm dim cap
                  + txt('P', PRICE_X, PRICE_Y, '.', 1, 'PRICE', d=5, alpha=ink)
                  + txt('N', nx, ny, '.', 4, 'COUNT', d=5, alpha=ink))
     else:
