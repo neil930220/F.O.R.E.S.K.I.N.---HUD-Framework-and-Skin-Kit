@@ -650,8 +650,11 @@ def frame(style):
 
         # Zero-based page indicator. Pack.gek guarantees _pgn >= 1.
         step = f'<copy>{gh}</copy><div src="parent()" trait="_pgn"/>'
-        out.append('\t\t' + box('Rail', gw+4, 0, 5, gh, 'RAIL', 255, 2))
-        thumb_x, thumb_w, thumb_tint = (gw+5, 3, 'SCROLL') if showcase else (gw+4, 5, 'Accent')
+        # Owner fix 18:13x: in style A the trader grid's rail sits on its far (left) side, so nothing stands between
+        # the grid and its filter column (Bald saw it as a black line between the grid and the selected button).
+        rx = (0 - 9) if style == 'A' and fx > gx else gw+4
+        out.append('\t\t' + box('Rail', rx, 0, 5, gh, 'RAIL', 255, 2))
+        thumb_x, thumb_w, thumb_tint = (rx+1, 3, 'SCROLL') if showcase else (rx, 5, 'Accent')
         out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/>', thumb_w, step,
                                 thumb_tint, 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
