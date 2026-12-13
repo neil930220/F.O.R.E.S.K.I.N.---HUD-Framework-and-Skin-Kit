@@ -48,7 +48,7 @@ PALETTE = {
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
         GLASS=0x1A1C1E, ITEM_RIM=0x5B565D, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
-        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -303,8 +303,10 @@ def classic_layout(L):
         ('TbSi', sx+11, by+(bh-27)//2, 27, 27, 'WHITE', 255, 5, 'i_cart_sell'),
         # owner fix 18:34x: SPACE and the clear key idle (dim) while the deal is empty, like DEAL!
         ('TbCi', cx+(L['ClearW']-24)//2, by+(bh-24)//2, 24, 24, (HAS_DEAL, 'CLR_IDLE_INK', 'PAPER'), 255, 5, 'i_clear'),
-        ('SpK', key_x, key_y, key_w, key_h, (HAS_DEAL, 'SPACE_IDLE', 'KEY_BASE'), 255, 5, 'i_keycap'),
-        ('SpKt', key_x+key_w//2-2, key_y+5, 'SPACE', 2, (HAS_DEAL, 'SPACE_INK_IDLE', 'INK')),
+        # Owner fix 18:44x (Bald: "and this" - EFT SPACE keycap): one look in every state - a dark frame, a raised
+        # 3A3A38 face (keycap chamfer) with a light top edge and left side, a 262722 lip under it, light grey ink.
+        ('SpK', key_x+1, key_y+1, key_w-2, key_h-5, 'KEYF_FACE', 255, 5.1, 'i_keycap'),
+        ('SpKt', key_x+key_w//2-1, mid_y(key_y+1+(key_h-5)/2, 'SpKt'), 'SPACE', 2, 'KEYF_INK'),
         ('DlHs', mid-72, cy-17, 34, 34, DEAL_INK, 255, 5, 'i_deal'),
         ('DealT', mid-8, mid_y(cy, 'DealT'), 'DEAL!', 2, DEAL_INK),  # owner fix 18:2x: on the handshake's centre line
         ('DlCuB', dx+dw-88, dy+9, 1, dh-18, 'GOLD_INK', 81, 5, 'solid', nonempty),
@@ -402,7 +404,13 @@ def classic_controls(L):
         ('Top', x, y, w, 1), ('Foot', x, y+h-1, w, 1),
         ('Left', x, y+1, 1, h-2), ('Right', x+w-1, y+1, 1, h-2)):
         yield ('DealInset'+name, left, up, width, height, edge, 255, 4.5)
-    yield ('SpaceShine', *space_plate(L), (HAS_DEAL, 'SPACE_IDLE', 'KEY_TOP'), 255, 5.2, 'i_keycap_wash')
+    # owner fix 18:44x: the keycap's frame, lip and edges (SpK is its face); SpaceShine off
+    kx, ky, kw, kh = space_plate(L)
+    yield ('SpaceShine', kx, ky, kw, kh, 'KEYF_FACE', 0, 5.2, 'i_keycap_wash')
+    yield ('SpFrame', kx, ky, kw, kh, 'KEYF_FRAME', 255, 4.9)
+    yield ('SpLip', kx+1, ky+3, kw-2, kh-4, 'KEYF_LIP', 255, 5.0)
+    yield ('SpHi', kx+1, ky+1, kw-6, 1, 'KEYF_HI', 255, 5.2)
+    yield ('SpSide', kx+1, ky+2, 1, kh-7, 'KEYF_SIDE', 255, 5.2)
 
 
 def plate(name, x, y, w, h, d=3.1, inset=3):
