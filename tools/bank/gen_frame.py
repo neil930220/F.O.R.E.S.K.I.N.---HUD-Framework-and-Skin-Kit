@@ -46,7 +46,9 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, WIN=0x0A0C0D, WIN_EDGE=0x3A3E42, WELL=0x090A0B, STATUS=0x111314,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
+        SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
+        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -259,7 +261,7 @@ def mid_y(centre, role):
 
 def space_plate(L):
     # The base and its gloss share a single inset from the one-unit perimeter.
-    return L['DealX']+1, L['DealY']+1, 58, 19
+    return L['DealX']+2, L['DealY']+2, 57, 18   # owner fix 18:34x: inside DEAL!'s 1-unit outline (was +1)
 
 
 def classic_layout(L):
@@ -282,7 +284,7 @@ def classic_layout(L):
         ('Bg', 0, 0, FW, FH, 'BACK', 255, 1),
         ('TtlBar', 0, 0, FW, BAR_H, 'STRIP', 255, 2),
         ('Logo', 32, 14, 'B.A.N.K.', 1, 'WHITE', None, HIDDEN),  # owner fix 18:23x: removed (kept hidden)
-        ('Ttl', 190-TITLE_SHIFT, 16, '.', 1, 'PAPER'),
+        ('Ttl', 190-TITLE_SHIFT, 17, '.', 1, 'PAPER'),
         # owner fix 18:23x: LEAVE on its button's centre line (Bald: "center the leave"; was 6 units high)
         ('Esc', L['LeaveX'] + L['LeaveW']//2, mid_y(L['LeaveY'] + L['LeaveH']/2, 'Esc'), 'LEAVE', 2, 'PAPER'),
         # Owner fix 18:24x (Bald: "center the text, vertically. remove the refresh store"): the header titles and the
@@ -299,9 +301,10 @@ def classic_layout(L):
         ('TbSt', sx+bw//2+3, mid_y(by+(bh-27)//2+13.5, 'TbSt'), 'SELL', 2, 'WHITE'),
         ('TbBi', bx+bw-38, by+(bh-27)//2, 27, 27, 'WHITE', 255, 5, 'i_cart_buy'),
         ('TbSi', sx+11, by+(bh-27)//2, 27, 27, 'WHITE', 255, 5, 'i_cart_sell'),
-        ('TbCi', cx+(L['ClearW']-24)//2, by+(bh-24)//2, 24, 24, 'PAPER', 255, 5, 'i_clear'),
-        ('SpK', key_x, key_y, key_w, key_h, 'KEY_BASE', 255, 5, 'i_keycap'),
-        ('SpKt', key_x+key_w//2-2, key_y+5, 'SPACE', 2, 'INK'),
+        # owner fix 18:34x: SPACE and the clear key idle (dim) while the deal is empty, like DEAL!
+        ('TbCi', cx+(L['ClearW']-24)//2, by+(bh-24)//2, 24, 24, (HAS_DEAL, 'CLR_IDLE_INK', 'PAPER'), 255, 5, 'i_clear'),
+        ('SpK', key_x, key_y, key_w, key_h, (HAS_DEAL, 'SPACE_IDLE', 'KEY_BASE'), 255, 5, 'i_keycap'),
+        ('SpKt', key_x+key_w//2-2, key_y+5, 'SPACE', 2, (HAS_DEAL, 'SPACE_INK_IDLE', 'INK')),
         ('DlHs', mid-72, cy-17, 34, 34, DEAL_INK, 255, 5, 'i_deal'),
         ('DealT', mid-8, mid_y(cy, 'DealT'), 'DEAL!', 2, DEAL_INK),  # owner fix 18:2x: on the handshake's centre line
         ('DlCuB', dx+dw-88, dy+9, 1, dh-18, 'GOLD_INK', 81, 5, 'solid', nonempty),
@@ -381,12 +384,12 @@ def classic_controls(L):
     yield from veil('HovBuy', 1, bx+bevel, bw-bevel, bx, 'i_cut_br')
     yield from veil('HovSell', 2, sx, sw-bevel, sx+sw-bevel, 'i_cut_bl')
     yield from veil('HovClear', 8, flat, end-flat, start, 'i_cut_r')
-    yield ('ClearTip', start, y, bevel, h, 'BLUE_BASE', 255, 4, 'i_cut_r')
-    yield ('ClearFace', flat, y, end-flat, h, 'BLUE_BASE', 255, 4)
-    yield ('ClearTipWash', start, y, bevel, h, 'BLUE_TOP', 255, 4.1, 'i_clear_wash')
-    yield ('ClearWash', flat, y, end-flat, h, 'BLUE_TOP', 255, 4.1, 'i_polish')
-    yield ('ClearLip', start, y, end-start, 1, 'BLUE_EDGE', 255, 4.2)
-    yield ('ClearBevel', start+1, y, bevel, h, 'BLUE_EDGE', 184, 4.2, 'i_glint_r')
+    yield ('ClearTip', start, y, bevel, h, (HAS_DEAL, 'CLR_IDLE', 'BLUE_BASE'), 255, 4, 'i_cut_r')
+    yield ('ClearFace', flat, y, end-flat, h, (HAS_DEAL, 'CLR_IDLE', 'BLUE_BASE'), 255, 4)
+    yield ('ClearTipWash', start, y, bevel, h, (HAS_DEAL, 'CLR_IDLE', 'BLUE_TOP'), 255, 4.1, 'i_clear_wash')
+    yield ('ClearWash', flat, y, end-flat, h, (HAS_DEAL, 'CLR_IDLE', 'BLUE_TOP'), 255, 4.1, 'i_polish')
+    yield ('ClearLip', start, y, end-start, 1, (HAS_DEAL, 'CLR_IDLE_EDGE', 'BLUE_EDGE'), 255, 4.2)
+    yield ('ClearBevel', start+1, y, bevel, h, (HAS_DEAL, 'CLR_IDLE_EDGE', 'BLUE_EDGE'), 184, 4.2, 'i_glint_r')
 
     x, y, w, h = (L['Deal'+k] for k in 'XYWH')
     # Deal / DealHot / DealOff supply the centre stop. Empty covers hover.
@@ -399,17 +402,17 @@ def classic_controls(L):
         ('Top', x, y, w, 1), ('Foot', x, y+h-1, w, 1),
         ('Left', x, y+1, 1, h-2), ('Right', x+w-1, y+1, 1, h-2)):
         yield ('DealInset'+name, left, up, width, height, edge, 255, 4.5)
-    yield ('SpaceShine', *space_plate(L), 'KEY_TOP', 255, 5.2, 'i_keycap_wash')
+    yield ('SpaceShine', *space_plate(L), (HAS_DEAL, 'SPACE_IDLE', 'KEY_TOP'), 255, 5.2, 'i_keycap_wash')
 
 
 def classic_trim(L):
     """Keep the empty tray quiet and let the controls carry the contrast."""
     FW = FRAME['A'][0]
     yield ('TitleLight', 0, 0, FW, BAR_H-1, 'PAPER', 9, 2.5, 'down')
-    yield ('BarEdge', 0, BAR_H-1, FW, 1, 'BAR', 152, 3)
+    yield ('BarEdge', 0, BAR_H-1, FW, 1, 'HEAD_RULE', 255, 3)  # owner fix 18:34x
     # Owner fix 18:23x (Bald: "remove the B.A.N.K"): no brand plate (BrandBand / Cut / Bevel / Top / Lip) and no
     # logo text; the trader caption, title and its rule moved left by TITLE_SHIFT into the free place.
-    yield ('AccountRule', 304-TITLE_SHIFT, 10, 210, 1, 'BRASS', 92, 3, 'right')
+    yield ('AccountRule', 304-TITLE_SHIFT, 12, 210, 1, 'BRASS', 92, 3, 'right')
     yield ('ExitFrame', L['LeaveX']-1, L['LeaveY']-1, L['LeaveW']+2, L['LeaveH']+2, 'BAR', 204, 2.8)
     for side, name in (('T', 'Show'), ('S', 'Store')):
         x, y, size = L[side+'GridX'], L[side+'GridY'], L[side+'Cell']
@@ -428,9 +431,10 @@ def classic_trim(L):
     w, h = 5*dc, DROWS['A']*dc
     # owner fix 18:2x: a clearly visible 2-unit border instead of the near-black 1-unit rim
     for name, x, y, width, height in (
-        ('Top', gx-2, gy-2, w+5, 2), ('Bottom', gx-2, gy+h+1, w+5, 2),
-        ('Left', gx-2, gy, 2, h+1), ('Right', gx+w+1, gy, 2, h+1)):
-        yield ('Tray'+name, x, y, width, height, 'Accent', 'rim', 4.8)
+        ('Top', gx-1, gy-1, w+3, 1), ('Bottom', gx-1, gy+h+1, w+3, 1),
+        ('Left', gx-1, gy, 1, h+1), ('Right', gx+w+1, gy, 1, h+1)):
+        # owner fix 18:34x (Bald: "tone down the DRAG ITEMS HERE border"): WELL_RIM 34,37,40, not the bright accent
+        yield ('Tray'+name, x, y, width, height, 'WELL_RIM', 255, 4.8)
     # Owner fix 18:31x (Bald, ChatGPT "direction A: floating window"): a 1-unit WIN_EDGE outline round the window, a
     # soft shadow outside it, a 24-unit status bar across its foot, and the deal grid an empty dark well (WELL, a
     # faint inner shadow) whose lines and light only show once something is in the deal (DlWell hides them).
@@ -438,11 +442,11 @@ def classic_trim(L):
     for name, ex, ey, ew, eh in (('Top', 0, 0, FW, 1), ('Bottom', 0, FH-1, FW, 1),
                                  ('Left', 0, 1, 1, FH-2), ('Right', FW-1, 1, 1, FH-2)):
         yield ('WinEdge'+name, ex, ey, ew, eh, 'WIN_EDGE', 255, 6)
-    for i, (k, a) in enumerate(((2, 70), (5, 38), (9, 18))):
+    for i, (k, a) in enumerate(((3, 34), (6, 22), (10, 12))):  # owner fix 18:34x: softer (was 2/70 5/38 9/18)
         yield (f'WinShadow{i}', -k, -k+2, FW+2*k, FH+2*k, 'BLACK', a, 0.5)
     sy = L['TGridY'] + 13*L['TCell'] + 6
     yield ('StatusBar', 14, sy, FW-28, 24, 'STATUS', 235, 3)
-    yield ('StatusLip', 14, sy, FW-28, 1, 'BAR', 120, 3.5)
+    yield ('StatusLip', 14, sy, FW-28, 1, 'FOOT_RULE', 255, 3.5)
     dn0 = '<visible>' + PAR % '_dn' + '<eq>0</eq></visible>'
     yield ('DlWell', gx, gy, w+1, h+1, 'WELL', 255, 9.8, 'solid', dn0)
     yield ('DlWellShade', gx, gy, w+1, 18, 'BLACK', 120, 9.9, 'down', dn0)
@@ -509,7 +513,7 @@ DECORATIONS = {'A': tuple(classic_trim(LAYOUT['A'])), 'C': tuple(mojave_trim())}
 # outline around the entire footprint even on a multi-cell item. PriceShade
 # and CuB are above the item, below the cap and the small price numerals.
 W, H = PAR % '_w', PAR % '_h'
-CAP_X, CAP_Y = 5, 4
+CAP_X, CAP_Y = 6, 5   # owner fix 18:34x: 1 more unit from the cell's top / left (was 5, 4)
 # Owner fix 18:1x: the price text's middle lines up with the coin's middle (measured in game at CAP_Y+1: the
 # font-8 digits' middle sat ~4.7 units above the coin glyph's middle), price and coin shadows removed - keep this.
 PRICE_X, PRICE_Y = CAP_X+15, CAP_Y+6
@@ -532,7 +536,7 @@ SLOT_TRIM = {
     ),
     'C': (),
 }
-CAPTIONS = {'A': (('TraderLabel', 190-TITLE_SHIFT, 3, 'TRADER PROFILE', 1, 'BRASS'),), 'C': ()}
+CAPTIONS = {'A': (('TraderLabel', 190-TITLE_SHIFT, 5, 'TRADER PROFILE', 1, 'BRASS'),), 'C': ()}
 TINTS = {
     'A': dict(TbBt=BUY_INK, TbBi=BUY_INK, TbSt=SELL_INK, TbSi=SELL_INK, EscB='EXIT'),
     'C': {},
@@ -751,8 +755,9 @@ def frame(style):
             # the item cells. No track (18:16x); shown only with more than one page.
             thumb_x = 3 if fx > gx else gw-7
             out.append('\t\t' + box('Rail', thumb_x, 0, 4, gh, 'RAIL', 0, 2))
-            out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/><div>13</div>', 4, step,
-                                    'FILT_SEL', 'thumb', 7, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
+            # owner fix 18:34x: dimmer, 3 wide (was FILT_SEL, 4)
+            out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/><div>13</div>', 3, step,
+                                    'THUMB', 255, 7, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         else:
             out.append('\t\t' + box('Rail', gw+4, 0, 5, gh, 'RAIL', 255, 2))
             out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_pg"/><div>13</div>', 5, step,
@@ -849,17 +854,17 @@ def frame(style):
         # Owner fix 18:32x (Bald: "when hover a item, display this at the mouse", EFT tooltip): name over the cap
         # glyph and unit price in gold, on a black plate with a WIN_EDGE rim, as wide as the longer line. GridIn /
         # Drag write TipN / TipP and show it on a hovered item; Tick.gek moves it with the cursor (_w, _h for flips).
-        w = '<copy src="child(TipP)" trait="width"/><add>17</add><max src="child(TipN)" trait="width"/><add>12</add>'
+        w = '<copy src="child(TipP)" trait="width"/><add>17</add><max src="child(TipN)" trait="width"/><add>19</add>'
         out.append(f'\t<rect name="Tip"><locus>1</locus><x>0</x><y>0</y><_w>{w}</_w><_h>36</_h>'
                    '<visible>0</visible><depth>70</depth>'
                    + box('TipBg', 0, 0, PAR % '_w', PAR % '_h', 'TIP_BG', 235, 1)
-                   + box('TipRimT', 0, 0, PAR % '_w', 1, 'WIN_EDGE', 255, 2)
-                   + box('TipRimB', 0, PAR % '_h' + '<sub>1</sub>', PAR % '_w', 1, 'WIN_EDGE', 255, 2)
-                   + box('TipRimL', 0, 0, 1, PAR % '_h', 'WIN_EDGE', 255, 2)
-                   + box('TipRimR', PAR % '_w' + '<sub>1</sub>', 0, 1, PAR % '_h', 'WIN_EDGE', 255, 2)
-                   + txt('TipN', 6, 4, ' ', 1, 'TIP_NAME', 'Info', '<wrapwidth>320</wrapwidth>', d=3)
-                   + box('TipCu', 6, 21, 11, 11, 'TIP_GOLD', 255, 3, 'i_cur')
-                   + txt('TipP', 23, 24,  # owner fix 18:33x (Bald: "align the num"): digits were ~7 units above the cap
+                   + box('TipRimT', 0, 0, PAR % '_w', 1, 'TIP_RIM', 255, 2)
+                   + box('TipRimB', 0, PAR % '_h' + '<sub>1</sub>', PAR % '_w', 1, 'TIP_RIM', 255, 2)
+                   + box('TipRimL', 0, 0, 1, PAR % '_h', 'TIP_RIM', 255, 2)
+                   + box('TipRimR', PAR % '_w' + '<sub>1</sub>', 0, 1, PAR % '_h', 'TIP_RIM', 255, 2)
+                   + txt('TipN', 8, 4, ' ', 1, 'TIP_NAME', 'Info', '<wrapwidth>320</wrapwidth>', d=3)
+                   + box('TipCu', 8, 21, 11, 11, 'TIP_GOLD', 255, 3, 'i_cur')
+                   + txt('TipP', 25, 24,  # owner fix 18:33x (Bald: "align the num"): digits were ~7 units above the cap
                         ' ', 1, 'TIP_GOLD', 'Info', d=3) + '</rect>')
 
     # These static BANK children read only existing state. Tick.gek maps _hz=3
