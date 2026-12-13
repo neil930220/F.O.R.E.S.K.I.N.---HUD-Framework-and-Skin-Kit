@@ -692,6 +692,18 @@ def colour(t):
     return (num(get(t, 'red', 255.0)), num(get(t, 'green', 255.0)), num(get(t, 'blue', 255.0)))
 
 
+def bright_scene():
+    y = np.linspace(0, 1, SCREEN[1])[:, None, None]
+    x = np.linspace(0, 1, SCREEN[0])[None, :, None]
+    sky = np.array([0.55, 0.72, 0.92]) * (1 - y) + np.array([0.95, 0.9, 0.8]) * y
+    sand = np.array([0.86, 0.74, 0.55]) * (0.85 + 0.15 * np.sin(x * 40 + y * 9))
+    img = np.where(y < 0.45, sky, sand)
+    return np.broadcast_to(img, (SCREEN[1], SCREEN[0], 3)).astype(np.float32)
+
+
+BACKDROP = [None]
+
+
 def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover=None, background=None):
     top = parse(open(frame_xml, encoding='cp1252', errors='replace').read())
     sty = read_ini(style_ini_path) if style_ini_path and os.path.isfile(style_ini_path) else None
@@ -707,8 +719,10 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
     lay['DCell'] = layout.get('DCell', 76)
     apply_state(top, snap, runtime, lay, tab, deal, hover)
     cv = Canvas(assets, *SCREEN)
-    bd = os.path.join(assets.cache, 'backdrop.jpg')
-    if background is None and os.path.isfile(bd):
+    bd = BACKDROP[0] or os.path.join(assets.cache, 'backdrop.jpg')
+    if background is None and bd == 'bright':
+        background = bright_scene()
+    elif background is None and os.path.isfile(bd):
         b = Image.open(bd).convert('RGB')
         if b.size == SCREEN:
             background = np.asarray(b, np.float32) / 255.0
@@ -759,10 +773,12 @@ def main():
     ap.add_argument('--assets', help='asset cache folder (default preview_assets next to this script)')
     ap.add_argument('--watch', action='store_true', help='render again whenever an input changes (opens imv too)')
     ap.add_argument('--show', action='store_true', help='open the pictures in imv (auto-reloads when they change)')
+    ap.add_argument('--backdrop', help='picture behind the frame (default preview_assets/backdrop.jpg); "bright" = a sunny test scene')
     ap.add_argument('--no-sheet', action='store_true', help='skip render_<X>_all.png (four states in one picture)')
     a = ap.parse_args()
 
     folder = a.folder
+    BACKDROP[0] = a.backdrop
     if not folder:
         folder = HERE if os.path.isfile(os.path.join(HERE, 'Frame_%s.xml' % a.style)) else os.path.normpath(
             os.path.join(HERE, '..', '..'))

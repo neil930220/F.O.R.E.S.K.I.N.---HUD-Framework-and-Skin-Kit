@@ -46,6 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
+        GLASS=0x1A1C1E,  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
         BLUE_TOP=0x243A4A, BLUE_BASE=0x111E28, BLUE_EDGE=0x3A556A, HEADER=0x303435,
@@ -66,11 +67,17 @@ PALETTE = {
 
 # Unlisted opacities default to 255. The tray rim is base + drag * _dg.
 ALPHAS = {
-    'A': dict(veil=15, cell=255, hover=29, outline=235, ghost=54, shade=0, thumb=232,
+    'A': dict(veil=15, cell=200, hover=29, outline=235, ghost=54, shade=0, thumb=232,
               page=95, rim=150, drag=50, stripe=19, tag=204, tray_line=90),  # rim / tray_line: owner fix 18:2x
     'C': dict(veil=25, cell=193, hover=41, outline=236, ghost=67, row=249, shade=21,
               tab=75, filter=80, thumb=252, page=146, bar=216, input=220, arrow=240,
               gloss=31, lip=245, rim=101, drag=69, metal=218, reflection=54, scan=10, slot=186),
+}
+
+# Owner fix 18:5x: glass surfaces (name -> colour key or None, alpha), see frame().
+GLASS = {
+    'A': dict(Bg=('GLASS', 150), TrPl=(None, 180), StPl=(None, 180), DlPl=(None, 180),
+              TtlBar=(None, 235), TrHd=(None, 235), StHd=(None, 235)),
 }
 
 # (FNV font slot, zoom percent). Font 8 is for capitals and digits only.
@@ -515,7 +522,17 @@ def frame(style):
         old = next(a for a in BOX if a[0] == name)
         place.setdefault(name, (name, L[k+'X'], L[k+'Y'], L[k+'W'], L[k+'H']) + tuple(old[5:]))
     place.setdefault('TbOn', ('TbOn', L['BuyX'], L['BuyY'] + L['BuyH'] - 4, L['BuyW'], 4, 'Accent', 255, 4))
-    out.extend('\t' + box(*place.get(args[0], args)) for args in BOX)
+    def glassy(args):
+        # Owner fix 18:5x: glass like S.A.C.K. (Bald: "make the bg glass like sack"). S.A.C.K. has no real blur:
+        # a plate 26,28,30 at alpha 150 over the game, cells at 180, strips at 235, buttons opaque. Here the frame
+        # background is that plate, the panels under the grids take the cell's 180 (together 0.88 opaque, as in
+        # S.A.C.K.), the header strips 235. The stock BarterMenu art is hidden by Make.gek. Keep this.
+        g = GLASS.get(style, {}).get(args[0])
+        if not g:
+            return args
+        colour, alpha = g
+        return args[:5] + (colour or args[5], alpha) + args[7:]
+    out.extend('\t' + box(*glassy(place.get(args[0], args))) for args in BOX)
     out.extend('\t' + txt(*place.get(args[0], args)) for args in TXT)
 
     def trim(*args, **kwargs):
