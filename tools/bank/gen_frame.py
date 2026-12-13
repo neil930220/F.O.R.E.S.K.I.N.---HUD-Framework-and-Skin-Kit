@@ -67,7 +67,8 @@ PALETTE = {
 
 # Unlisted opacities default to 255. The tray rim is base + drag * _dg.
 ALPHAS = {
-    'A': dict(veil=15, cell=200, hover=29, outline=235, ghost=54, shade=0, thumb=232,
+    'A': dict(veil=15, cell=255,  # owner fix 18:6x: items are one solid block, no grid lines through them
+              hover=29, outline=235, ghost=54, shade=0, thumb=232,
               page=95, rim=150, drag=50, stripe=19, tag=204, tray_line=90),  # rim / tray_line: owner fix 18:2x
     'C': dict(veil=25, cell=193, hover=41, outline=236, ghost=67, row=249, shade=21,
               tab=75, filter=80, thumb=252, page=146, bar=216, input=220, arrow=240,
@@ -526,7 +527,7 @@ def frame(style):
         # Owner fix 18:5x: glass like S.A.C.K. (Bald: "make the bg glass like sack"). S.A.C.K. has no real blur:
         # a plate 26,28,30 at alpha 150 over the game, cells at 180, strips at 235, buttons opaque. Here the frame
         # background is that plate, the panels under the grids take the cell's 180 (together 0.88 opaque, as in
-        # S.A.C.K.), the header strips 235. The stock BarterMenu art is hidden by Make.gek. Keep this.
+        # S.A.C.K.), the header strips 235. Item cells stay opaque (owner fix 18:6x). Stock BarterMenu art: Make.gek.
         g = GLASS.get(style, {}).get(args[0])
         if not g:
             return args
