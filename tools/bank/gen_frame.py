@@ -48,7 +48,7 @@ PALETTE = {
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
         GLASS=0x1A1C1E, ITEM_RIM=0x5B565D, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
-        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x2E3133, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x15181A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -918,18 +918,20 @@ def frame(style):
         # in the stock item-info look - a box per stat with a rule on its top and right, label left, value right.
         # Info.gek fills the strings and stacks the visible rows (R1 two boxes, R2 CND bar + class / ammo, R3 V/W,
         # WG, VAL, E effects); Inf is hidden while nothing is hovered.
-        ix, iy = L['DGridX'], L['DGridY'] + DROWS['A']*L['DCell'] + 10
-        IW, BH = 5*L['DCell'], 28
+        # owner fix 18:50x (Bald: "整塊外面套一個大方框"): one SHOWCASE plate round the whole panel (the well), the
+        # stats back to thin top / right rules, inset 8 units inside the plate
+        PW = 5*L['DCell']
+        wy = L['DGridY'] + DROWS['A']*L['DCell'] + 5
+        wh = FRAME['A'][1] - 36 - wy
+        ix, iy = L['DGridX'] + 8, wy + 9
+        IW, BH = PW - 16, 28
 
         def stat_box(n, x, w, label, extra=''):
             # one stat: a rect (Info.gek hides single boxes) with its top / right rule, label left, value right
             return (f'<rect name="{n}"><locus>1</locus><x>{x}</x><y>0</y>'
-                    + pbox(w, BH)
+                    + box('T', 0, 0, w, 1, 'INF_RULE', 255, 1) + box('R', w-1, 0, 1, BH, 'INF_RULE', 255, 1)
                     + txt('L', 5, mid_y(BH/2+1, 'Info'), label, 1, 'INF_DIM', 'Info', d=2)
                     + txt('V', w-6, mid_y(BH/2+1, 'Info'), ' ', 4, 'INF_INK', 'Info', d=2) + extra + '</rect>')
-        def pbox(w, h):
-            # owner fix 18:49x (Bald: "use box like" the SHOWCASE header): each stat is a small header plate
-            return ''.join(box(*t) for t in plate('P', 0, 0, w, h, d=1, inset=2))
         half, third = (IW-6)//2, (IW-12)//3
         CW = half-84   # the condition bar between "CND" and the number
         rows = [
@@ -943,18 +945,12 @@ def frame(style):
         parts = ''.join(f'<rect name="{n}"><locus>1</locus><x>0</x><y>{k*34}</y><visible>0</visible>{inner}</rect>'
                         for k, (n, inner) in enumerate(rows))
         parts += ('<rect name="E"><locus>1</locus><x>0</x><y>102</y><visible>0</visible>'
-                  + pbox(IW, 56)
+                  + box('ET', 0, 0, IW, 1, 'INF_RULE', 255, 1) + box('ER', IW-1, 0, 1, 56, 'INF_RULE', 255, 1)
                   + txt('EL', 5, 6, 'EFFECTS', 1, 'INF_DIM', 'Info', d=2)
                   + txt('EV', 70, 6, ' ', 1, 'INF_INK', 'Info', f'<wrapwidth>{IW-78}</wrapwidth>', d=2) + '</rect>')
         # Owner fix 18:48x (Bald's crop: the area under the grid looked empty): an opaque well like the deal well
         # under the panel, and a dim hint while nothing is hovered (Tick.gek hides InfHint when Inf shows).
-        wy = L['DGridY'] + DROWS['A']*L['DCell'] + 5
-        wh = FRAME['A'][1] - 36 - wy
-        out.append('\t' + box('InfWell', ix, wy, IW+1, wh, 'WELL', 255, 10.45)
-                   + box('InfWellT', ix, wy, IW+1, 1, 'WELL_RIM', 255, 10.5)
-                   + box('InfWellB', ix, wy+wh-1, IW+1, 1, 'WELL_RIM', 255, 10.5)
-                   + box('InfWellL', ix, wy, 1, wh, 'WELL_RIM', 255, 10.5)
-                   + box('InfWellR', ix+IW, wy, 1, wh, 'WELL_RIM', 255, 10.5))
+        out.append('\t' + ''.join(box(*t) for t in plate('InfWell', L['DGridX'], wy, PW+1, wh, d=10.45)))
         out.append(f'\t<rect name="InfHint"><locus>1</locus><x>{ix}</x><y>{wy}</y><depth>11</depth>'
                    + txt('HT', IW//2, mid_y(wh/2, 'Info'), 'HOVER AN ITEM FOR DETAILS', 2, 'INF_DIM', 'Info', d=1)
                    + '</rect>')
