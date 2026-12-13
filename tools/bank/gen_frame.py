@@ -669,6 +669,11 @@ def frame(style):
         ink = skin['item_ink']
         price = (box('Cu', CAP_X, CAP_Y, 14, 14, 'CAP', 'currency', 4.6, 'i_cur')  # owner fix 18:28x: warm dim cap
                  + txt('P', PRICE_X, PRICE_Y, '.', 1, 'PRICE', d=5, alpha=ink)
+                 # Owner fix 18:35x (Bald: "price text black border"): four black copies of P's live string,
+                 # 1 unit left / right / up / down, under it - a thin outline, no plate.
+                 + ''.join(txt(f'PO{k}', PRICE_X+dx, PRICE_Y+dy, sibling('P', 'string'), 1, 'BLACK', 'P',
+                               d=4.9, alpha=ink)
+                           for k, (dx, dy) in enumerate(((-1, 0), (1, 0), (0, -1), (0, 1))))
                  + txt('N', nx, ny, '.', 4, 'COUNT', d=5, alpha=ink))
     else:
         fill = box('B', 1, 1, W+'<add>-1</add>', H+'<add>-1</add>', 'CellCat0', 'cell', 1)
