@@ -11,6 +11,13 @@ owner's choice), version / comment lines and docs. TTW icons, S.H.A.F.T., S.A.C.
 branch has unreleased log changes = a later 1.0.4). CONDOM is NOT in this branch (stays on chat/condom).
 After the upload: merge release/1.4.0 into main (owner, terminal).
 
+## Memory cuts for big load orders without a heap replacer (2026-12-13, owner "說明 + 全部減量") - BUILT, NOT DEPLOYED, UNTESTED in game
+- chat/mem-trim (from main f9ec9dc): f23f9bb heap replacer note (READMEs + Nexus texts); a91a885 Verbose "count (...)" log lines (CountXml/CountLog); 9dae2c4 flip-books on sprite sheets (FlipSheet.gek, 33 sheets + Sheets/*.ini sidecars, Debug:NoSpriteSheet=1 = old frames).
+- chat/sack-lazy (from chat/sperm-sizes 102acf9): 80128ae unsearched/halo DXT5; b3a6d8d grid built on first open (Grid.gek, Debug:NoLazyGrid=1 = old).
+- chat/condom-mem (from chat/condom 50e8b01): 4161db5 crack_l1..3 at 1024x572 (lines look softer).
+- Skipped: lazy notifications (clashes with Gen/faders/slots/DLL snapshot, ~0.2 MiB left after sheets); trait trim (the DLL PushVis live-sets every _xsL_k/_xhL_k; needs a DLL change; Frame.gek 20977/21000 bytes).
+- Test: sheets show the right frame (clock, notify spin, posture figures), crop/zoom as decomp says, S.A.C.K. first-open hitch, Verbose count lines.
+
 ## EFT skin options for 1.4.1, split by widget (chat/eft-options from chat/notify-l10n ad05bc5, 2026-12-12) - NOT DEPLOYED, NOT RUN in game
 - Owner picked options 1,2,3,4,6,8,10,11,12,13,14,15 and "headings on one Options page". EFT [Options] now 37 options
   under 12 headings: AmmoMode (Off default, = the old Enabled=0), Needs, ShowLoc + Clock 12h (clock\d2_#.dds,

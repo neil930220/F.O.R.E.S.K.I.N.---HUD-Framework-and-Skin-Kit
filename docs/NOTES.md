@@ -3239,3 +3239,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   ~3 s after the load, mid-build (251 widgets, 280 colour slots; 308 at editor open) - the skin's colours.txt lines are
   now written in the load frame (LoadXc 3) and chat/editor-snapready makes the DLL wait for _HSF+SysIsSkinReady;
   (3) the "queued" log line printed the last addon's BaseHeight as the budget (fixed).
+
+- 2026-12-13 TileImage crop maths (decomp Tile_UpdateTile): ids cropx 4032, cropy 4031 (aliases of cropoffsetx/y), zoom
+  4024. With zoom >= 0 the texture is px*zoom/100 tile units, u0 = cropx / that, visible = width / that; crop/width/height
+  changes only set flag 0x10 (cheap UV update). FlipSheet.gek uses it: zoom = width*100/frameW, cropx/cropy from the frame
+  index with mod/div/floor. Vanilla Default Heap is fixed 500 MiB + 132 MiB pools; the owner's own 2026-11-25 crash log
+  without FORESKIN already showed 441/500, FORESKIN uses ~6 MiB heap (textures are outside it).
