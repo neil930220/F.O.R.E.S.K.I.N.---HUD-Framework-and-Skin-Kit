@@ -1,0 +1,222 @@
+Int iHSFDraw
+Int iHSFN
+Int iHSFI
+Int iHSFK
+Int iHSFC
+Int iHSFX
+Int iHSFY
+Int iHSFW
+Int iHSFH
+Int iHSFFw
+Int iHSFFh
+Int iHSFOk
+Int iHSFFit
+Int iHSFA
+Int iHSFB
+Int iHSFAll
+Int iHSFCt
+Float fHSFV
+Float fHSFIw
+Float fHSFIh
+Float fHSFP
+Float fHSFR
+Float fHSFG
+Float fHSFBl
+Array_Var aHSFOcc
+Array_Var aHSFX
+Array_Var aHSFY
+Array_Var aHSFFw
+Array_Var aHSFFh
+String_Var sHSFS
+String_Var sHSFT
+
+Begin Function { iHSFDraw }
+
+	; M6 (2026-12-13): the deal grid D - 5 x 9 cells of 56 at 680, 240 in Frame.xml, slots C0..C44. Packs the deal
+	; rows (Tray.gek AuxVars *BkD*: W H the item's S.A.C.K. footprint) first fit, in the order they were added.
+	; An item wider than 5 cells takes 5 and its height scaled the same way (7 x 2 -> 5 x 2), its picture shrunk to
+	; keep its shape. Returns 1 when every row fits, else 0. iHSFDraw 1 = also place and fill the slots and write
+	; the cell map *BkDM (45 cells, row + 1) the hover / right click / drag use. 0 = only the check (Tray.gek op 1).
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*BkDn" 0
+	Let aHSFOcc := Ar_Construct "array"
+	Let aHSFX := Ar_Construct "array"
+	Let aHSFY := Ar_Construct "array"
+	Let aHSFFw := Ar_Construct "array"
+	Let aHSFFh := Ar_Construct "array"
+	Let iHSFK := 0
+	While iHSFK < 45
+		Ar_Append aHSFOcc 0
+		Let iHSFK += 1
+	Loop
+	Let iHSFAll := 1
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let iHSFW := PlayerRef.AuxVarGetFlt "*BkDW" iHSFI
+		Let iHSFH := PlayerRef.AuxVarGetFlt "*BkDH" iHSFI
+		If iHSFW < 1
+			Let iHSFW := 1
+		EndIf
+		If iHSFH < 1
+			Let iHSFH := 1
+		EndIf
+		Let iHSFFw := iHSFW
+		Let iHSFFh := iHSFH
+		If iHSFW > 5
+			Let iHSFFw := 5
+			Let iHSFFh := Floor ((iHSFH * 5 + iHSFW - 1) / iHSFW)
+		EndIf
+		If iHSFFh > 9
+			Let iHSFFh := 9
+		ElseIf iHSFFh < 1
+			Let iHSFFh := 1
+		EndIf
+		Let iHSFFit := 0
+		Let iHSFY := 0
+		While iHSFY <= 9 - iHSFFh && iHSFFit == 0
+			Let iHSFX := 0
+			While iHSFX <= 5 - iHSFFw && iHSFFit == 0
+				Let iHSFOk := 1
+				Let iHSFA := 0
+				While iHSFA < iHSFFh && iHSFOk == 1
+					Let iHSFB := 0
+					While iHSFB < iHSFFw && iHSFOk == 1
+						Let iHSFK := (iHSFY + iHSFA) * 5 + iHSFX + iHSFB
+						Let iHSFC := aHSFOcc[iHSFK]
+						If iHSFC != 0
+							Let iHSFOk := 0
+						EndIf
+						Let iHSFB += 1
+					Loop
+					Let iHSFA += 1
+				Loop
+				If iHSFOk == 1
+					Let iHSFFit := 1
+				Else
+					Let iHSFX += 1
+				EndIf
+			Loop
+			If iHSFFit == 0
+				Let iHSFY += 1
+			EndIf
+		Loop
+		If iHSFFit == 1
+			Let iHSFA := 0
+			While iHSFA < iHSFFh
+				Let iHSFB := 0
+				While iHSFB < iHSFFw
+					Let iHSFK := (iHSFY + iHSFA) * 5 + iHSFX + iHSFB
+					Let aHSFOcc[iHSFK] := iHSFI + 1
+					Let iHSFB += 1
+				Loop
+				Let iHSFA += 1
+			Loop
+			Ar_Append aHSFX iHSFX
+			Ar_Append aHSFY iHSFY
+		Else
+			Let iHSFAll := 0
+			Ar_Append aHSFX (0 - 1)
+			Ar_Append aHSFY (0 - 1)
+		EndIf
+		Ar_Append aHSFFw iHSFFw
+		Ar_Append aHSFFh iHSFFh
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue iHSFAll
+	If iHSFDraw != 1
+		Return
+	EndIf
+	; ---- the cell map, all 45 in order (AuxVar arrays only grow by appending)
+	PlayerRef.AuxVarErase "*BkDM"
+	Let iHSFK := 0
+	While iHSFK < 45
+		Let iHSFC := aHSFOcc[iHSFK]
+		PlayerRef.AuxVarSetFlt "*BkDM" iHSFC iHSFK
+		Let iHSFK += 1
+	Loop
+	SetUIFloat "BarterMenu/BANK/D/_hj" (0 - 1)
+	SetUIFloat "BarterMenu/BANK/D/Hv/visible" 0
+	; ---- the slots
+	Let iHSFI := 0
+	While iHSFI < 45
+		Let sHSFS := Sv_Construct "BarterMenu/BANK/D/C%g/" iHSFI
+		Let iHSFOk := 0
+		If iHSFI < iHSFN
+			Let iHSFX := aHSFX[iHSFI]
+			If iHSFX >= 0
+				Let iHSFOk := 1
+			EndIf
+		EndIf
+		If iHSFOk == 1
+			Let iHSFY := aHSFY[iHSFI]
+			Let iHSFFw := aHSFFw[iHSFI]
+			Let iHSFFh := aHSFFh[iHSFI]
+			Let iHSFW := PlayerRef.AuxVarGetFlt "*BkDW" iHSFI
+			Let iHSFH := PlayerRef.AuxVarGetFlt "*BkDH" iHSFI
+			SetUIFloat (sHSFS + "x") (iHSFX * 56)
+			SetUIFloat (sHSFS + "y") (iHSFY * 56)
+			SetUIFloat (sHSFS + "_w") (iHSFFw * 56)
+			SetUIFloat (sHSFS + "_h") (iHSFFh * 56)
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDIx" iHSFI
+			If fHSFV == 1
+				; a made picture fills the item; scaled down (keeping its shape) when the item is wider than 5
+				Let fHSFIw := iHSFFw * 56 - 7
+				Let fHSFIh := iHSFFh * 56 - 7
+				If iHSFW > 5
+					Let fHSFIh := fHSFIw * iHSFH / iHSFW
+					If fHSFIh > iHSFFh * 56 - 7
+						Let fHSFIh := iHSFFh * 56 - 7
+						Let fHSFIw := fHSFIh * iHSFW / iHSFH
+					EndIf
+				EndIf
+				SetUIFloat (sHSFS + "_ix") (Floor ((iHSFFw * 56 - fHSFIw) / 2))
+				SetUIFloat (sHSFS + "_iy") (Floor ((iHSFFh * 56 - fHSFIh) / 2))
+				SetUIFloat (sHSFS + "_iw") fHSFIw
+				SetUIFloat (sHSFS + "_ih") fHSFIh
+			Else
+				SetUIFloat (sHSFS + "_ix") (iHSFFw * 28 - 22)
+				SetUIFloat (sHSFS + "_iy") (iHSFFh * 28 - 22)
+				SetUIFloat (sHSFS + "_iw") 44
+				SetUIFloat (sHSFS + "_ih") 44
+			EndIf
+			Let sHSFT := PlayerRef.AuxVarGetStr "*BkDPic" iHSFI
+			SetUIString (sHSFS + "I/filename") (sHSFT)
+			SetUIFloat (sHSFS + "I/alpha") 255
+			SetUIFloat (sHSFS + "Sw/visible") 0
+			; cell colour from the style (*BkSty 4 + S.A.C.K. category, Make.gek)
+			Let iHSFCt := PlayerRef.AuxVarGetFlt "*BkDCt" iHSFI
+			If iHSFCt < 0 || iHSFCt > 8
+				Let iHSFCt := 0
+			EndIf
+			Let fHSFP := PlayerRef.AuxVarGetFlt "*BkSty" (iHSFCt + 4)
+			Let fHSFR := Floor (fHSFP / 65536)
+			Let fHSFG := (Floor (fHSFP / 256)) % 256
+			Let fHSFBl := fHSFP % 256
+			SetUIFloat (sHSFS + "B/red") fHSFR
+			SetUIFloat (sHSFS + "B/green") fHSFG
+			SetUIFloat (sHSFS + "B/blue") fHSFBl
+			; unit price top left, count bottom right
+			Let fHSFP := PlayerRef.AuxVarGetFlt "*BkDU" iHSFI
+			If fHSFP <= 0
+				Let sHSFT := "--"
+			ElseIf fHSFP < 1
+				Let sHSFT := Sv_Construct "%.1f" fHSFP
+			Else
+				Let sHSFT := Sv_Construct "%.0f" fHSFP
+			EndIf
+			SetUIString (sHSFS + "P/string") (sHSFT)
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDC" iHSFI
+			If fHSFV > 1
+				Let sHSFT := Sv_Construct "%g" fHSFV
+			Else
+				Let sHSFT := " "
+			EndIf
+			SetUIString (sHSFS + "N/string") (sHSFT)
+			SetUIFloat (sHSFS + "visible") 1
+		Else
+			SetUIFloat (sHSFS + "visible") 0
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFS sHSFT
+
+End

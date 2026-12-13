@@ -112,6 +112,12 @@ Begin Function { iHSFSide }
 					EndIf
 				EndIf
 				SetUIFloat (sHSFS + "I/alpha") fHSFV
+				; M6: the swap mark on an item that is in the deal (it stays in place, dimmed)
+				If fHSFV < 255
+					SetUIFloat (sHSFS + "Sw/visible") 1
+				Else
+					SetUIFloat (sHSFS + "Sw/visible") 0
+				EndIf
 				; cell colour: S.A.C.K.'s categories (addon.ini SackCat*), 0 default .. 8 red
 				Let iHSFCt := PlayerRef.AuxVarGetFlt (sHSFA + "Ct") iHSFJ
 				; from the style (*BkSty 4 + category, Make.gek / style.ini CellCat0 - 8)

@@ -1,7 +1,7 @@
 Begin Function {}
 
 	; Every frame while the trade menu is open (menu mode): the cursor in B.A.N.K. units, the zone under it (1 BUY
-	; tab, 2 SELL tab, 3 DEAL!, 4 trader grid, 5 deal area, 6 stash) shown by the Hov veil, and left clicks on the
+	; tab, 2 SELL tab, 3 DEAL!, 4 trader grid, 5 deal area, 6 stash, 7 LEAVE, 8 clear the deal) shown by the Hov veil, and left clicks on the
 	; tabs / DEAL! / LEAVE, the grids (GridIn.gek), dragging (Drag.gek) and the SEARCH box (Search.gek). Removes
 	; itself when the menu is gone. Logs beyond errors only with Debug=1 (*BkDbg, Boot.gek).
 	Float fHSFMx
@@ -68,6 +68,11 @@ Begin Function {}
 	; go of the keys.
 	If Eval (GetActiveMenuMode) != 1053
 		SetUIFloat "BarterMenu/BANK/_mp" 1
+		; Space back to the game while another menu is on top (M6)
+		If Eval (PlayerRef.AuxVarGetFlt "*BkSpD") == 1
+			PlayerRef.AuxVarSetFlt "*BkSpD" 0
+			EnableKey 57 1
+		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
 			Let rHSFIn := CompileScript "BANK\Search.gek"
 			If Eval IsFormValid rHSFIn
@@ -81,6 +86,31 @@ Begin Function {}
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
 			Call rHSFIn 1
+		EndIf
+	EndIf
+	; ---- M6: Space = DEAL! The stock menu binds no Space to anything visible (barter_menu.xml: only xbuttonx /
+	; xbuttonb), but the hidden stock lists could still take it, so Space is held disabled while trading (raw read
+	; with IsKeyPressed 57 2) and given back on LEAVE / another menu / the menu gone (Search.gek op 4, *BkSpD).
+	; Not while the SEARCH box is focused (Space is a typed blank there), and only with something in the deal.
+	If Eval (PlayerRef.AuxVarGetFlt "*BkSpD") == 0
+		If Eval (IsKeyDisabled 57) == 0
+			DisableKey 57 1
+			PlayerRef.AuxVarSetFlt "*BkSpD" 1
+		EndIf
+	EndIf
+	Let fHSFP := IsKeyPressed 57 2
+	Let fHSFQ := GetUIFloat "BarterMenu/BANK/_sp"
+	If fHSFP != fHSFQ
+		SetUIFloat "BarterMenu/BANK/_sp" fHSFP
+		If fHSFP == 1
+			If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 0
+				If Eval (GetUIFloat "BarterMenu/BANK/_dn") > 0
+					Let rHSFIn := CompileScript "BANK\Deal.gek"
+					If Eval IsFormValid rHSFIn
+						Call rHSFIn
+					EndIf
+				EndIf
+			EndIf
 		EndIf
 	EndIf
 	Let fHSFMx := GetCursorPos X
@@ -98,17 +128,23 @@ Begin Function {}
 	Let fHSFMy := fHSFMy - fHSFP - fHSFQ
 	; ---- the zone under the cursor
 	Let fHSFZ := 0
-	If fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 680 && fHSFMx < 818
+	If fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 680 && fHSFMx < 798
 		Let fHSFZ := 1
 		Let fHSFZx := 680
 		Let fHSFZy := 60
-		Let fHSFZw := 138
+		Let fHSFZw := 118
 		Let fHSFZh := 44
-	ElseIf fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 822 && fHSFMx < 960
+	ElseIf fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 802 && fHSFMx < 920
 		Let fHSFZ := 2
-		Let fHSFZx := 822
+		Let fHSFZx := 802
 		Let fHSFZy := 60
-		Let fHSFZw := 138
+		Let fHSFZw := 118
+		Let fHSFZh := 44
+	ElseIf fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 924 && fHSFMx < 960
+		Let fHSFZ := 8
+		Let fHSFZx := 924
+		Let fHSFZy := 60
+		Let fHSFZw := 36
 		Let fHSFZh := 44
 	ElseIf fHSFMy >= 114 && fHSFMy < 170 && fHSFMx >= 680 && fHSFMx < 960
 		Let fHSFZ := 3
@@ -218,7 +254,7 @@ Begin Function {}
 					SetUIFloat "BarterMenu/BANK/TbOn/x" 680
 				Else
 					SetUIFloat "BarterMenu/BANK/_tab" 1
-					SetUIFloat "BarterMenu/BANK/TbOn/x" 822
+					SetUIFloat "BarterMenu/BANK/TbOn/x" 802
 				EndIf
 				If fHSFZx != fHSFZ - 1
 					Let rHSFIn := CompileScript "BANK\Tray.gek"
@@ -231,6 +267,12 @@ Begin Function {}
 				Let rHSFIn := CompileScript "BANK\Deal.gek"
 				If Eval IsFormValid rHSFIn
 					Call rHSFIn
+				EndIf
+			ElseIf fHSFZ == 8
+				; M6: the clear button at the end of the tab row empties the deal (both grids redrawn)
+				Let rHSFIn := CompileScript "BANK\Tray.gek"
+				If Eval IsFormValid rHSFIn
+					Call rHSFIn 3 1 0
 				EndIf
 			ElseIf fHSFZ == 7
 				SetUIFloat "BarterMenu/BANK/_quit" 1

@@ -410,3 +410,24 @@ bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"
 The BANKPROBE files stay in `FORESKIN (dev)` until M1 replaces them:
 - `NVSE/plugins/scripts/ln_FORESKIN_BANKPROBE.txt`
 - `NVSE/user_defined_functions/BANKPROBE/`
+
+## M6 — EFT trader layout: deal grid, swap mark, Space, icons (2026-12-13)
+- **Deal grid** (`D`, 680,240, 5 x 9 cells of 56, 45 slots, same cell look as the side grids): Tray.gek keeps the
+  rows (*BkDB/C/P/V/U/W/H/Ix/Ct/Pic), DGrid.gek packs them first-fit with the true S.A.C.K. footprints and writes the
+  cell map `*BkDM` (row+1 per cell). Items wider than 5 are scaled to 5 columns keeping the aspect
+  (h = ceil(H*5/W), clamped 1..9); the centre column was not widened (frame 1640 must fit 1706 at 16:9). A row that
+  does not fit is refused ("the deal is full - no room for that one"). Price top-left with the currency icon, count
+  bottom-right. Remove: right click on it, or drag it back onto its own side's grid (Drag.gek `_ds` 1).
+- **Swap mark**: an item in the deal stays in its grid, dimmed (alpha 70), with `Sw` (swap.dds) centred (Page.gek).
+- **DEAL bar**: handshake, "DEAL!", total with the currency icon on the right, a SPACE chip.
+- **Space = DEAL!**: barter_menu.xml binds only `<xbuttonx>`/`<xbuttonb>`, but the hidden stock lists could still
+  react, so Tick.gek holds key 57 disabled while trading (`*BkSpD`) and reads it raw (`IsKeyPressed 57 2`). Fires
+  only when the SEARCH box is not focused and the deal is not empty. Given back by Search.gek op 4 (LEAVE, menu
+  gone, every close event) and when another menu is on top.
+- **Tabs**: BUY 680-798 / SELL 802-920 with cart icons; clear button 924-960 (zone 8) = Tray op 3.
+- **Filters**: icon buttons; hovering one writes its name in the info line (grid trait `_hf`).
+- **Icons**: `tools/bank/make_icons.py` turns `tools/bank/icons_src/<name>.png` (64x64 RGBA, white glyph on fully
+  transparent background) into `textures/FORESKIN/Addons/BANK/icons/<name>.dds` (A8R8G8B8 64x64, full mips);
+  placeholder glyphs when a PNG is missing. Names: cur swap deal cart clear cat_all cat_wpn cat_ammo cat_gear
+  cat_aid cat_misc. In-game sizes: cur 11-16, swap 28, deal 36, cart 24, clear 24, cat_* 28. The current set is
+  ChatGPT's (HSF_dev_attic/incoming/bank-icons-chatgpt, cur = a bottle cap).
