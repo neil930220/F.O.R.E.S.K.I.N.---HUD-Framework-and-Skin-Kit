@@ -268,11 +268,13 @@ def classic_layout(L):
         ('Ttl', 190-TITLE_SHIFT, 23, '.', 1, 'PAPER'),
         # owner fix 18:23x: LEAVE on its button's centre line (Bald: "center the leave"; was 6 units high)
         ('Esc', L['LeaveX'] + L['LeaveW']//2, mid_y(L['LeaveY'] + L['LeaveH']/2, 'Esc'), 'LEAVE', 2, 'PAPER'),
-        ('TrT', L['TGridX']+10, by+10, 'SHOWCASE', 1, 'PAPER'),
-        ('TrR', L['TGridX']+10*L['TCell']-10, by+11, 'REFRESH STORE', 4, 'DIM'),
-        ('StT', L['SGridX']+10, by+10, 'STASH', 1, 'PAPER'),
-        ('StQt', qx+10, qy+7, 'SEARCH', 1, 'SearchText'),
-        ('StQx', qx+qw-L['SearchClearW']//2, qy+7, 'X', 2, 'PAPER', None, HIDDEN),
+        # Owner fix 18:24x (Bald: "center the text, vertically. remove the refresh store"): the header titles and the
+        # search text 5 units lower, on their bars' centre line (y 79, measured in the preview); REFRESH STORE hidden.
+        ('TrT', L['TGridX']+10, by+15, 'SHOWCASE', 1, 'PAPER'),
+        ('TrR', L['TGridX']+10*L['TCell']-10, by+11, 'REFRESH STORE', 4, 'DIM', None, HIDDEN),
+        ('StT', L['SGridX']+10, by+15, 'STASH', 1, 'PAPER'),
+        ('StQt', qx+10, qy+12, 'SEARCH', 1, 'SearchText'),
+        ('StQx', qx+qw-L['SearchClearW']//2, qy+12, 'X', 2, 'PAPER', None, HIDDEN),
         # TbOn stays a movable leaf. The faces and ink follow _tab directly.
         ('TbOn', bx, by+bh-1, bw, 1, 'Accent', 0, 4),
         # Owner fix 18:2x: BUY / SELL on the cart icons' centre line (was by+bh//2-9, 7 units high)
@@ -383,7 +385,7 @@ def classic_trim(L):
         yield (name+'Band', x, top, 10*size, y-top-3, 'HEADER', 216, 3.5, 'right')
         yield (name+'Lip', x, top, 10*size, 1, 'PAPER', 47, 3.6, 'right')
     edge = L['TGridX'] + 10*L['TCell']
-    yield ('RefreshRule', edge-136, L['BuyY']+8, 1, 20, 'BAR', 130, 4)
+    yield ('RefreshRule', edge-136, L['BuyY']+8, 1, 20, 'BAR', 0, 4)  # owner fix 18:24x: with REFRESH STORE
     qx, qy, qw, qh = (L['Search'+k] for k in 'XYWH')
     yield ('QueryRim', qx-1, qy-1, qw+2, qh+2, 'INPUT_RIM', 255, 3.5)
     yield ('QueryLine', qx, qy+qh-1, qw, 1, 'DIM', 107, 4.5)
