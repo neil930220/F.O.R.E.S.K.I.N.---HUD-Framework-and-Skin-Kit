@@ -8,7 +8,7 @@ only boxes, piles of empty cases and ejected empty cases). Real dimensions in mi
 import math, re, zlib
 import numpy as np
 
-VERSION = 'k5'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
+VERSION = 'k6'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
 
 # ---------------------------------------------------------------- colours (linear-ish 0..1, before shading)
 BRASS = (0.80, 0.60, 0.28)
@@ -449,9 +449,10 @@ def _rot(axis, deg):
 POSES = {
     'upright':  _rot((1, 0, 0), -18),                                   # standing, the top tipped towards the camera
     'diagonal': _rot((0, 1, 0), 42) @ _rot((1, 0, 0), -16),             # lying across the cell, tip to the top right
+    'head':     _rot((0, 1, 0), 42) @ _rot((1, 0, 0), -35),             # the same, its head 35 deg to the camera (primer seen)
     'lying':    _rot((1, 0, 0), -22) @ _rot((0, 0, 1), -28) @ _rot((0, 1, 0), 90),   # on its side, base towards us
 }
-POSE = 'diagonal'
+POSE = 'head'                          # 2026-12-13 owner's pick (c): the primer shows
 
 def posed(shp, pose=None):
     R = POSES[pose or POSE]
