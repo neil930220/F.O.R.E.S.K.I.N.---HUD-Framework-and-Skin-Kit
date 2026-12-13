@@ -167,7 +167,7 @@ LAYOUT['A'].update(
     DZoneX=630, DZoneY=144, DZoneW=380, DZoneH=684,
     TGridX=14, TGridY=100, TCell=56, SGridX=1056, SGridY=100, SCell=56,
     DGridX=630, DGridY=144, DCell=76,
-    TFiltX=590, SFiltX=1016, FiltY=100, FiltPitch=38, FiltW=34, FiltH=34,
+    TFiltX=579, SFiltX=1018, FiltY=100, FiltPitch=38, FiltW=34, FiltH=34,
 )
 
 HIDDEN = '<visible>0</visible>'
