@@ -472,9 +472,10 @@ def classic_trim(L):
     # owner fix 18:43x: the status bar is the same boxed plate (was a flat STATUS strip and a rule)
     yield from plate('Status', 14, sy, FW-28, 24)
     dn0 = '<visible>' + PAR % '_dn' + '<eq>0</eq></visible>'
-    yield ('DlWell', gx, gy, w+1, h+1, 'WELL', 255, 9.8, 'solid', dn0)
-    yield ('DlWellShade', gx, gy, w+1, 18, 'BLACK', 120, 9.9, 'down', dn0)
-    yield ('DlWellShadeL', gx, gy, 12, h+1, 'BLACK', 90, 9.9, 'right', dn0)
+    # owner fix 18:45x: above the deal grid's lines (D 5 + LINE_D 5.4) and slot light (5 + 5.3) since 18:40x / 18:42x
+    yield ('DlWell', gx, gy, w+1, h+1, 'WELL', 255, 10.45, 'solid', dn0)
+    yield ('DlWellShade', gx, gy, w+1, 18, 'BLACK', 120, 10.5, 'down', dn0)
+    yield ('DlWellShadeL', gx, gy, 12, h+1, 'BLACK', 90, 10.5, 'right', dn0)
 
 
 def mojave_trim():
