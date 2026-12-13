@@ -5,7 +5,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
-  S.A.C.K. Local Icons 11:3x. NOT seen in game yet: ammo pictures/primers, variant colours, short names, CaliberX/ZL.
+  S.A.C.K. Local Icons 11:30. Owner tested in game 2026-12-13 13:39: works.
 - Next: deploy S.A.C.K. items.ini + Items + Fill.gek to the dev mod (game closed, owner's go) and test in game; then
   S.A.C.K. / S.P.E.R.M. release texts.
 - Previews: tools/item_icons/_work/sizes_grid.png, sizes_diff.txt, cartridges.png, weapons_left.png (git-ignored;
