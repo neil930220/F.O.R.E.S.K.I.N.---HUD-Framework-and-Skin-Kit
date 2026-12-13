@@ -269,6 +269,14 @@ caps / nameless left out, equipped items unequipped before a sale, EP17 buy perk
   picture showed. Pack.gek now also tries "Icon:Fid"+form id (`Sv_Construct "%i"`, 8 hex digits), items_local then
   items - the same keys S.A.C.K. 1.2's index and Fill.gek use.
 
+### M5d: art pass (2026-12-13)
+- gen_frame.py restyled with ChatGPT (Bald's choice), reviewed here: every old tile name, parent, "_" trait, x / y /
+  size / depth / visible kept (script diff of the tile tree: 0 changes), 63 new decoration tiles (1033 in all), no
+  target, CRLF. Boxes now use vanilla interface\shared\solid.dds; decoration also uses shared\line\fade_to_*.dds,
+  barter\barter_arrow_buy_on / sell_on.dds, stats\cond_triangle.dds - all seven found in Fallout - Textures(2).bsa
+  (a UI mod replacing them changes the look). Fonts 1, 2, 5, 8 (8 = the setup's Bender font). Copies with
+  <copy src="sibling(..)"> for the tab wash, filter light, hover rim, page thumb.
+
 ### M5 (left)
 - art: EFT look (panels, fonts, the DEAL! button states, ghost / dim), deal sounds, a pickup sound on drop
 - restock label (section 7) or leave it out

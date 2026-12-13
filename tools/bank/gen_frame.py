@@ -1,42 +1,86 @@
 #!/usr/bin/env python3
-"""Writes bank/menus/prefabs/BANK/Frame.xml: the B.A.N.K. frame as a static include of BarterMenu (UIO line in
-bank/uio/public/BANK.txt). The tiles exist from the menu's creation on; scripts only set traits (visible, x, y,
-string). Runtime InjectUIComponent into BarterMenu crashed the game in the menu fade (SetNodeAlpha 0x00712450 walking
-a freed NiNode; bisect 2026-12-12: hide only = no crash, frame inject without hiding = crash on the first open).
-Same tiles, names and values Build.gek injected (Box: colour r*65536+g*256+b, alpha, depth; Txt: zoom, justify,
-colour 1 light / 2 yellow / 3 dim)."""
-import os
+"""Generate the static B.A.N.K. BarterMenu include and its UIO entry.
+
+All named elements exist when the game creates the menu. Keep the fixed hit
+boxes in sync with Tick.gek and GridIn.gek. Page.gek and Tray.gek reuse the
+slot and row pools. Decorations only read existing traits.
+"""
+from pathlib import Path
+
+SOLID = r'interface\shared\solid.dds'
+DOWN = r'interface\shared\line\fade_to_bottom.dds'
+LEFT = r'interface\shared\line\fade_to_left.dds'
+RIGHT = r'interface\shared\line\fade_to_right.dds'
+CUT = r'interface\stats\cond_triangle.dds'
+HIDDEN = '<visible>0</visible>'
+PAR = '<copy src="parent()" trait="%s"/>'
+
+WHITE, PAPER, DIM = 0xFCFCF7, 0xE3E3DC, 0xB5B6AD
+EDGE, LINE, PANEL, TAB = 0x52524D, 0x292927, 0x171716, 0x50504B
+DARK, STRIP = 0x10100F, 0x1B1B19
 
 BOX = [  # name x y w h colour alpha depth
-    ("Bg", 0, 0, 1640, 880, 789774, 246, 1), ("TtlBar", 0, 0, 1640, 46, 1579290, 255, 2),
-    ("EscB", 1480, 6, 150, 34, 4210752, 255, 3),
-    ("TrPl", 20, 60, 640, 800, 1710876, 255, 2), ("TrHd", 20, 60, 640, 36, 2368806, 255, 3),
-    ("TrF", 610, 96, 50, 764, 1316118, 255, 3),
-    ("TbB", 680, 60, 138, 44, 2631978, 255, 3), ("TbS", 822, 60, 138, 44, 2631978, 255, 3),
-    ("TbOn", 680, 100, 138, 4, 15127180, 255, 4), ("Deal", 680, 114, 280, 56, 4603944, 255, 3),
-    ("DlPl", 680, 180, 280, 680, 1710876, 255, 2),
-    ("StPl", 980, 60, 640, 800, 1710876, 255, 2), ("StHd", 980, 60, 640, 36, 2368806, 255, 3),
-    ("StQ", 1400, 64, 210, 28, 1052946, 255, 4), ("StF", 980, 96, 50, 764, 1316118, 255, 3),
-    ("Hov", 0, 0, 10, 10, 16777215, 28, 20),
+    # Make.gek keeps BM_ButtonB alive behind the frame for the stock cancel path.
+    ("Bg", 0, 0, 1640, 880, 0x0A0A09, 255, 1), ("TtlBar", 0, 0, 1640, 46, STRIP, 255, 2),
+    ("EscB", 1480, 6, 150, 34, TAB, 255, 3),
+    ("TrPl", 20, 60, 640, 800, PANEL, 255, 2), ("TrHd", 20, 60, 640, 36, STRIP, 255, 3),
+    ("TrF", 610, 96, 50, 764, DARK, 255, 3),
+    ("TbB", 680, 60, 138, 44, 0x282825, 255, 3), ("TbS", 822, 60, 138, 44, 0x282825, 255, 3),
+    ("TbOn", 680, 100, 138, 4, PAPER, 255, 4), ("Deal", 680, 114, 280, 56, 0x494943, 255, 3),
+    ("DlPl", 680, 180, 280, 680, PANEL, 255, 2),
+    ("StPl", 980, 60, 640, 800, PANEL, 255, 2), ("StHd", 980, 60, 640, 36, STRIP, 255, 3),
+    ("StQ", 1400, 64, 210, 28, 0x101112, 255, 4), ("StF", 980, 96, 50, 764, DARK, 255, 3),
+    ("Hov", 0, 0, 10, 10, 0xFFFFF4, 21, 20),
 ]
-TXT = [  # name x y string zoom justify colour
-    ("Logo", 20, 10, "B.A.N.K.", 110, 1, 2), ("Ttl", 170, 12, ".", 95, 1, 1),
-    ("Esc", 1555, 11, "LEAVE", 75, 2, 1),
-    ("TrT", 32, 66, "SHOWCASE", 90, 1, 1), ("TrR", 596, 68, "REFRESH STORE", 75, 4, 3),
-    ("TbBt", 749, 70, "BUY", 95, 2, 1), ("TbSt", 891, 70, "SELL", 95, 2, 1),
-    ("DealT", 820, 126, "DEAL!", 120, 2, 2), ("DlT", 820, 500, "drag items here - M3", 80, 2, 3),
-    ("Info", 690, 190, "hover an item", 62, 1, 1), ("DlSum", 820, 826, " ", 85, 2, 2),
-    ("DlCap", 820, 796, " ", 62, 2, 3), ("DlWarn", 820, 772, " ", 62, 2, 2),
-    ("StT", 1040, 66, "STASH", 90, 1, 1), ("StQt", 1410, 68, "SEARCH", 75, 1, 3),
-    ("StQx", 1596, 67, "X", 75, 2, 1),
+TXT = [  # name x y string zoom justify colour font
+    ("Logo", 20, 10, "B.A.N.K.", 57, 1, WHITE, 8), ("Ttl", 170, 12, ".", 82, 1, PAPER, 1),
+    ("Esc", 1555, 11, "LEAVE", 44, 2, WHITE, 8),
+    ("TrT", 32, 66, "SHOWCASE", 48, 1, WHITE, 8), ("TrR", 596, 68, "REFRESH STORE", 68, 4, DIM, 2),
+    ("TbBt", 749, 70, "BUY", 46, 2, WHITE, 8), ("TbSt", 891, 70, "SELL", 46, 2, WHITE, 8),
+    ("DealT", 820, 126, "DEAL!", 60, 2, WHITE, 8), ("DlT", 820, 500, "DRAG ITEMS HERE", 42, 2, DIM, 8),
+    ("Info", 690, 190, "hover an item", 58, 1, PAPER, 2), ("DlSum", 820, 826, " ", 48, 2, WHITE, 8),
+    ("DlCap", 820, 796, " ", 55, 2, DIM, 2), ("DlWarn", 820, 772, " ", 31, 2, 0xFF8570, 8),
+    ("StT", 1040, 66, "STASH", 48, 1, WHITE, 8),
+    # Font 5 fits the 20-character query and the caret before the X hit area.
+    ("StQt", 1410, 68, "SEARCH", 48, 1, 0x787A78, 5),
+    ("StQx", 1596, 67, "X", 70, 2, PAPER, 1),
 ]
-COL = {1: (205, 208, 200), 2: (230, 210, 140), 3: (120, 122, 120)}
 TRAITS = ["_st 1", "_on 0", "_dll 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_mp 0", "_hz 0", "_quit 0", "_tk 0",
           "_fc 0", "_md 3", "_ow 0", "_kq 1", "_ox 0", "_oy 0",
           # M3: drag state (0 idle, 1 pressed, 2 dragging), item, press point, right button, caps
           "_dg 0", "_dj -1", "_dx 0", "_dy 0", "_rq 0", "_pc 0", "_tc 0",
           # M4: FORESKIN:BuyPerk in / out
           "_pfh 0", "_pfl 0", "_pa 0", "_pok 0"]
+
+
+def rgb(c):
+    return f'<red>{c >> 16}</red><green>{c >> 8 & 255}</green><blue>{c & 255}</blue>'
+
+
+def box(n, x, y, w, h, c, a, d, extra='', tex=SOLID):
+    return (f'<image name="{n}"><filename>{tex}</filename><systemcolor>0</systemcolor>{rgb(c)}'
+            f'<alpha>{a}</alpha><x>{x}</x><y>{y}</y><width>{w}</width><height>{h}</height>'
+            f'<zoom>-1</zoom><depth>{d}</depth>{extra}</image>')
+
+
+def txt(n, x, y, s, z, j, c, font, d=30, extra=''):
+    return (f'<text name="{n}"><string>{s}</string><font>{font}</font><justify>{j}</justify>'
+            f'<systemcolor>0</systemcolor>{extra}{rgb(c)}<alpha>255</alpha><x>{x}</x><y>{y}</y>'
+            f'<zoom>{z}</zoom><depth>{d}</depth></text>')
+
+
+def icon(x, y, w, h, alpha, tint=None):
+    # Page.gek / Drag.gek replace the placeholder before showing the slot.
+    # Tone down bright inventory art beneath the white numerals without
+    # changing the alpha used to signal items already in the tray.
+    colour = '<systemcolor>0</systemcolor>' + rgb(tint) if tint is not None else ''
+    return (f'<image name="I"><filename>{SOLID}</filename>{colour}<alpha>{alpha}</alpha><x>{x}</x><y>{y}</y>'
+            f'<width>{w}</width><height>{h}</height><zoom>-1</zoom><depth>2</depth></image>')
+
+
+def sibling(name, trait):
+    return f'<copy src="sibling({name})" trait="{trait}"/>'
+
 
 out = ['<!-- B.A.N.K. frame, static include of BarterMenu (tools/bank/gen_frame.py writes this file). Hidden until',
        '     BANK\\Make.gek shows it. -->',
@@ -45,83 +89,111 @@ out = ['<!-- B.A.N.K. frame, static include of BarterMenu (tools/bank/gen_frame.
 for t in TRAITS:
     k, v = t.split()
     out.append(f'\t<{k}>{v}</{k}>')
-for n, x, y, w, h, c, a, d in BOX:
-    r, g, b = c // 65536, (c // 256) % 256, c % 256
-    vis = '<visible>0</visible>' if n == "Hov" else ''
-    out.append(f'\t<image name="{n}"><filename>FORESKIN\\white.dds</filename><systemcolor>0</systemcolor><red>{r}</red>'
-               f'<green>{g}</green><blue>{b}</blue><alpha>{a}</alpha><x>{x}</x><y>{y}</y><width>{w}</width>'
-               f'<height>{h}</height><zoom>-1</zoom><depth>{d}</depth>{vis}</image>')
-for n, x, y, s, z, j, c in TXT:
-    r, g, b = COL[c]
-    wrap = '<wrapwidth>262</wrapwidth>' if n == "Info" else ''
-    if n == "StQx":
-        wrap += '<visible>0</visible>'
-    out.append(f'\t<text name="{n}"><string>{s}</string><font>1</font><justify>{j}</justify><systemcolor>0</systemcolor>{wrap}'
-               f'<red>{r}</red><green>{g}</green><blue>{b}</blue><alpha>255</alpha><x>{x}</x><y>{y}</y>'
-               f'<zoom>{z}</zoom><depth>30</depth></text>')
-# ---- M2 grids (same tiles Grid.gek injected): T = trader showcase (x 20, filters at 610), S = stash (x 1030,
-# filters at 980). 10 x 13 cells of 56 lines, 80 item slots C0..C79 (Page.gek places, sizes and fills them by
-# traits), the hover frame Hv, 6 filter buttons + labels, the filter bar, the page label.
-def box(n, x, y, w, h, c, a, d, extra=''):
-    r, g, b = c // 65536, (c // 256) % 256, c % 256
-    return (f'<image name="{n}"><filename>FORESKIN\\white.dds</filename><systemcolor>0</systemcolor><red>{r}</red>'
-            f'<green>{g}</green><blue>{b}</blue><alpha>{a}</alpha><x>{x}</x><y>{y}</y><width>{w}</width>'
-            f'<height>{h}</height><zoom>-1</zoom><depth>{d}</depth>{extra}</image>')
-def txt(n, x, y, s, z, j, c):
-    r, g, b = COL[c]
-    return (f'<text name="{n}"><string>{s}</string><font>1</font><justify>{j}</justify><systemcolor>0</systemcolor>'
-            f'<red>{r}</red><green>{g}</green><blue>{b}</blue><alpha>255</alpha><x>{x}</x><y>{y}</y>'
-            f'<zoom>{z}</zoom><depth>30</depth></text>')
-PAR = '<copy src="parent()" trait="%s"/>'
+for args in BOX:
+    out.append('\t' + box(*args, extra=HIDDEN if args[0] == 'Hov' else ''))
+for args in TXT:
+    extra = {'Info': '<wrapwidth>262</wrapwidth>', 'StQx': HIDDEN}.get(args[0], '')
+    out.append('\t' + txt(*args, extra=extra))
+
+
+def trim(n, x, y, w, h, colour, alpha=255, depth=4, tex=SOLID):
+    out.append('\t' + box(n, x, y, w, h, colour, alpha, depth, tex=tex))
+
+
+# Cond_triangle contains an upper-left wedge in 11 of its 16 texels.
+# Only the small ends need this texture. The solid part stays crisp at any scale.
+for name, x, y, w, h in (('Brand', 0, 0, 135, 46), ('Show', 20, 60, 146, 36), ('Store', 1030, 60, 96, 36)):
+    trim(name + 'Band', x, y, w, h, TAB)
+    trim(name + 'Cut', x + w, y, 28, round(h * 16 / 11), TAB, tex=CUT)
+trim('ExitCut', 1480, 6, 24, 49, STRIP, tex=CUT)
+trim('BarEdge', 0, 45, 1640, 1, 0x85857B, 150, 5)
+trim('QueryRim', 1399, 63, 212, 30, 0x64645C, 255, 3.5)
+trim('QueryLine', 1400, 91, 210, 1, DIM, 180, 5)
+
+# The wash follows the script-controlled underline. The arrows use the stock
+# barter textures, whose visible art occupies about 2/3 x 1/2 of each canvas.
+trim('TabWash', sibling('TbOn', 'x'), 60, 138, 40, PAPER, 86, 4, DOWN)
+trim('BuyMark', 698, 74, 30, 28, WHITE, 224, 5, r'interface\barter\barter_arrow_buy_on.dds')
+trim('SellMark', 839, 74, 30, 28, WHITE, 224, 5, r'interface\barter\barter_arrow_sell_on.dds')
+trim('DealLight', 680, 114, 280, 56, PAPER, 38, 4, DOWN)
+trim('DealEdge', 680, 114, 280, 1, DIM, 210, 5)
+trim('DealFoot', 680, 169, 280, 1, 0x77776F)
+trim('DealLeft', 680, 115, 1, 54, 0x828279)
+trim('DealRight', 959, 115, 1, 54, 0x828279)
+
+# The tray grid follows the 40-unit row pitch. Keep the info and settlement
+# lines outside the grid. A dragged item lights the drop area at its rim.
+trim('TrayInfo', 681, 181, 278, 56, 0x272725, 255, 3, DOWN)
+for i in range(1, 5):
+    trim(f'TrayV{i}', 680 + 56 * i, 237, 1, 520, 0x232321, depth=3)
+for i in range(14):
+    trim(f'TrayH{i}', 681, 237 + 40 * i, 278, 1, LINE if 0 < i < 13 else EDGE, depth=3)
+trim('SumBand', 681, 820, 278, 39, 0x373733, 255, 3, LEFT)
+trim('SumEdge', 681, 820, 278, 1, EDGE)
+for name, x, y, w, h in (('Top', 680, 180, 280, 1), ('Bottom', 680, 859, 280, 1),
+                         ('Left', 680, 181, 1, 678), ('Right', 959, 181, 1, 678)):
+    trim('Tray' + name, x, y, w, h, PAPER, PAR % '_dg' + '<mul>73</mul><add>72</add>', 5)
+
+# Both grids keep the same 80 reusable slots. Page.gek sets B's category
+# colour and I's picture/alpha. No extra per-item tiles or runtime components.
 SLOT = ('<rect name="C%d"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><_ix>4</_ix><_iy>4</_iy><_iw>48</_iw>'
         '<_ih>48</_ih><visible>0</visible><depth>4</depth>'
-        '<image name="B"><filename>FORESKIN\\white.dds</filename><systemcolor>0</systemcolor><red>60</red><green>62</green>'
-        '<blue>61</blue><alpha>200</alpha><x>1</x><y>1</y><width>' + PAR % '_w' + '<add>-1</add></width><height>'
-        + PAR % '_h' + '<add>-1</add></height><zoom>-1</zoom><depth>1</depth></image>'
-        '<image name="I"><filename>FORESKIN\\white.dds</filename><alpha>255</alpha><x>' + PAR % '_ix' + '</x><y>'
-        + PAR % '_iy' + '</y><width>' + PAR % '_iw' + '</width><height>' + PAR % '_ih' + '</height><zoom>-1</zoom>'
-        '<depth>2</depth></image>'
-        '<text name="P"><string>.</string><font>1</font><justify>1</justify><systemcolor>0</systemcolor><red>235</red>'
-        '<green>215</green><blue>145</blue><alpha>255</alpha><x>4</x><y>1</y><zoom>55</zoom><depth>5</depth></text>'
-        '<text name="N"><string>.</string><font>1</font><justify>4</justify><systemcolor>0</systemcolor><red>215</red>'
-        '<green>218</green><blue>210</blue><alpha>255</alpha><x>' + PAR % '_w' + '<add>-4</add></x><y>' + PAR % '_h'
-        + '<add>-19</add></y><zoom>55</zoom><depth>5</depth></text></rect>')
+        + box('B', 1, 1, PAR % '_w' + '<add>-1</add>', PAR % '_h' + '<add>-1</add>', 0x3C3E3D, 164, 1)
+        + icon(PAR % '_ix', PAR % '_iy', PAR % '_iw', PAR % '_ih', 255, 0xC9C9C9)
+        + txt('P', 4, 1, '.', 32, 1, WHITE, 8, 5)
+        + txt('N', PAR % '_w' + '<add>-4</add>', PAR % '_h' + '<add>-19</add>', '.', 29, 4, 0xD3D8D4, 8, 5)
+        + '</rect>')
 for L, gx, fx in (("T", 20, 610), ("S", 1030, 980)):
     out.append(f'\t<rect name="{L}"><locus>1</locus><x>{gx}</x><y>96</y><depth>5</depth><_pg>0</_pg><_pgn>1</_pgn>'
                f'<_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt>')
     for i in range(11):
-        out.append('\t\t' + box(f'V{i}', i * 56, 0, 1, 728, 2895150, 255, 3))
+        out.append('\t\t' + box(f'V{i}', i * 56, 0, 1, 728, EDGE if i in (0, 10) else LINE, 255, 3))
     for i in range(14):
-        out.append('\t\t' + box(f'H{i}', 0, i * 56, 561, 1, 2895150, 255, 3))
+        out.append('\t\t' + box(f'H{i}', 0, i * 56, 561, 1, EDGE if i in (0, 13) else LINE, 255, 3))
     for k in range(80):
         out.append('\t\t' + SLOT % k)
-    out.append('\t\t' + box('Hv', 0, 0, 56, 56, 16777215, 45, 8, '<visible>0</visible>'))
+    out.append('\t\t' + box('Hv', 0, 0, 56, 56, 0xF4F5EA, 33, 8, HIDDEN))
+
+    # One outline per grid, bound to the whole item even for multi-cell icons.
+    hx, hy, hw, hh = (sibling('Hv', key) for key in ('x', 'y', 'width', 'height'))
+    right = hx + '<add src="sibling(Hv)" trait="width"/><sub>1</sub>'
+    bottom = hy + '<add src="sibling(Hv)" trait="height"/><sub>1</sub>'
+    for name, x, y, w, h in (('Top', hx, hy, hw, 1), ('Bottom', hx, bottom, hw, 1),
+                             ('Left', hx, hy, 1, hh), ('Right', right, hy, 1, hh)):
+        out.append('\t\t' + box('Rim' + name, x, y, w, h, WHITE, 215, 9,
+                                '<visible>' + sibling('Hv', 'visible') + '</visible>'))
+
+    # Pack.gek clamps _pgn to at least one. Page numbers are zero-based.
+    step = '<copy>728</copy><div src="parent()" trait="_pgn"/>'
+    out.append('\t\t' + box('Rail', 564, 0, 5, 728, 0x080808, 255, 2))
+    out.append('\t\t' + box('Thumb', 564, step + '<mul src="parent()" trait="_pg"/>', 5, step, PAPER, 235, 3,
+                            '<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
+    out.append('\t\t' + box('Shade', 1, 1, 559, 727, 0x686867, 14, 2, tex=DOWN))
     out.append('\t</rect>')
+
     for i, lab in enumerate(("ALL", "WPN", "AMMO", "GEAR", "AID", "MISC")):
-        out.append('\t' + box(f'{L}F{i}', fx, 96 + i * 60, 50, 56, 2632486, 255, 4))
-        out.append('\t' + txt(f'{L}F{i}t', fx + 25, 114 + i * 60, lab, 48, 2, 1))
-    out.append('\t' + box(f'{L}FOn', fx, 96, 4, 56, 15127180, 255, 5))
-    out.append('\t' + txt(f'{L}Pg', gx + 280, 830, "1 / 1", 70, 2, 3))
-# ---- M3: the deal tray rows (13, Tray.gek fills them) and the drag ghost (Drag.gek moves it)
+        out.append('\t' + box(f'{L}F{i}', fx, 96 + i * 60, 50, 56, 0x343431, 255, 4))
+        out.append('\t' + txt(f'{L}F{i}t', fx + 25, 114 + i * 60, lab, 42 if lab == "AMMO" else 48, 2, PAPER, 1))
+    out.append('\t' + box(f'{L}FOn', fx, 96, 4, 56, WHITE, 255, 5))
+    out.append('\t' + txt(f'{L}Pg', gx + 280, 830, "1 / 1", 66, 2, PAPER, 1))
+    trim(L + 'FilterLight', fx + 4, sibling(L + 'FOn', 'y'), 46, 56, PAPER, 82, 5, RIGHT)
+    trim(L + 'PageLeft', gx + 40, 841, 191, 1, DIM, 104, 4, LEFT)
+    trim(L + 'PageRight', gx + 330, 841, 191, 1, DIM, 104, 4, RIGHT)
+
+# Tray.gek fills R0..R12. Drag.gek controls the ghost.
 for i in range(13):
     out.append(f'\t<rect name="R{i}"><locus>1</locus><x>686</x><y>{240 + i * 40}</y><visible>0</visible><depth>6</depth>'
-               + box('B', 0, 0, 268, 36, 2631978, 255, 1)
-               + '<text name="Nm"><string>.</string><font>1</font><justify>1</justify><systemcolor>0</systemcolor>'
-                 '<wrapwidth>190</wrapwidth><red>205</red><green>208</green><blue>200</blue><alpha>255</alpha><x>8</x>'
-                 '<y>6</y><zoom>58</zoom><depth>3</depth></text>'
-               + '<text name="Pr"><string>.</string><font>1</font><justify>4</justify><systemcolor>0</systemcolor>'
-                 '<red>235</red><green>215</green><blue>145</blue><alpha>255</alpha><x>262</x><y>6</y><zoom>62</zoom>'
-                 '<depth>3</depth></text></rect>')
+               + box('B', 0, 0, 268, 36, 0x303433, 242, 1)
+               + txt('Nm', 8, 6, '.', 54, 1, PAPER, 2, 3, '<wrapwidth>190</wrapwidth>')
+               + txt('Pr', 262, 6, '.', 36, 4, WHITE, 8, 3) + '</rect>')
 out.append('\t<rect name="Gh"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><visible>0</visible><depth>60</depth>'
-           '<image name="B"><filename>FORESKIN\\white.dds</filename><systemcolor>0</systemcolor><red>230</red><green>210</green>'
-           '<blue>140</blue><alpha>60</alpha><x>0</x><y>0</y><width>' + PAR % '_w' + '</width><height>' + PAR % '_h'
-           + '</height><zoom>-1</zoom><depth>1</depth></image>'
-           '<image name="I"><filename>FORESKIN\\white.dds</filename><alpha>210</alpha><x>4</x><y>4</y><width>' + PAR % '_w'
-           + '<add>-8</add></width><height>' + PAR % '_h' + '<add>-8</add></height><zoom>-1</zoom><depth>2</depth></image></rect>')
+           + box('B', 0, 0, PAR % '_w', PAR % '_h', 0xBDC5B9, 53, 1)
+           + icon(4, 4, PAR % '_w' + '<add>-8</add>', PAR % '_h' + '<add>-8</add>', 210) + '</rect>')
 out.append('</rect>')
-root = os.path.join(os.path.dirname(__file__), '..', '..', 'bank')
-with open(os.path.join(root, 'menus', 'prefabs', 'BANK', 'Frame.xml'), 'w', newline='\r\n') as f:
+
+root = Path(__file__).resolve().parents[2] / 'bank'
+with (root / 'menus/prefabs/BANK/Frame.xml').open('w', encoding='ascii', newline='\r\n') as f:
     f.write('\n'.join(out) + '\n')
-with open(os.path.join(root, 'uio', 'public', 'BANK.txt'), 'w', newline='\r\n') as f:
+with (root / 'uio/public/BANK.txt').open('w', encoding='ascii', newline='\r\n') as f:
     f.write('BANK\\Frame.xml::BarterMenu\ntrue\n')
 print('ok', len(BOX), 'boxes', len(TXT), 'texts')
