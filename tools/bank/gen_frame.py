@@ -48,7 +48,7 @@ PALETTE = {
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
         GLASS=0x1A1C1E, ITEM_RIM=0x5B565D, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
-        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -170,7 +170,7 @@ LAYOUT['A'].update(
     BuyX=650, BuyY=44, BuyW=120, BuyH=30, SellX=773, SellY=44, SellW=120, SellH=30,
     ClearX=898, ClearY=44, ClearW=42, ClearH=30, DealX=650, DealY=78, DealW=290, DealH=54,
     LeaveX=1458, LeaveY=5, LeaveW=118, LeaveH=30,
-    SearchX=1276, SearchY=46, SearchW=290, SearchH=26, SearchClearW=26,
+    SearchX=1276, SearchY=49, SearchW=284, SearchH=21, SearchClearW=26,
     TZoneX=14, TZoneY=78, TZoneW=630, TZoneH=755,
     SZoneX=946, SZoneY=78, SZoneW=630, SZoneH=755,
     DZoneX=650, DZoneY=136, DZoneW=290, DZoneH=696,
@@ -405,6 +405,22 @@ def classic_controls(L):
     yield ('SpaceShine', *space_plate(L), (HAS_DEAL, 'SPACE_IDLE', 'KEY_TOP'), 255, 5.2, 'i_keycap_wash')
 
 
+def plate(name, x, y, w, h, d=3.1, inset=3):
+    # Owner fix 18:43x (Bald: "make a box, like last image" - the EFT STASH header): a raised plate in a dark frame -
+    # 1-unit near-black outline, a dark surround, then the inner box with a 2-step light top bevel, a flat slate
+    # fill, dark sides and a dark foot. Measured from his reference: 8,10,10 / 23,27,29 / 60,64,67 / 40,44,47 / 18,23,23.
+    yield (name+'Sur', x, y, w, h, 'PLATE_SUR', 255, d)
+    for side, ex, ey, ew, eh in (('T', x, y, w, 1), ('B', x, y+h-1, w, 1), ('L', x, y, 1, h), ('R', x+w-1, y, 1, h)):
+        yield (name+'Out'+side, ex, ey, ew, eh, 'PLATE_OUT', 255, d+0.05)
+    ix, iy, iw, ih = x+inset, y+inset, w-2*inset, h-2*inset
+    yield (name+'Fill', ix, iy, iw, ih, 'PLATE_FILL', 255, d+0.1)
+    yield (name+'Hi', ix, iy, iw, 1, 'PLATE_HI', 255, d+0.2)
+    yield (name+'Hi2', ix, iy+1, iw, 1, 'PLATE_HI2', 255, d+0.2)
+    yield (name+'Lo', ix, iy+ih-1, iw, 1, 'PLATE_LO', 255, d+0.2)
+    yield (name+'EdL', ix, iy+2, 1, ih-3, 'PLATE_EDGE', 255, d+0.2)
+    yield (name+'EdR', ix+iw-1, iy+2, 1, ih-3, 'PLATE_EDGE', 255, d+0.2)
+
+
 def classic_trim(L):
     """Keep the empty tray quiet and let the controls carry the contrast."""
     FW = FRAME['A'][0]
@@ -419,8 +435,8 @@ def classic_trim(L):
         for row in range(1, 13, 2):
             yield (f'{side}Band{row}', x, y+size*row, 10*size, size, 'DARK_BAND', 'stripe', 2.5)
         top = L['BuyY']
-        yield (name+'Band', x, top, 10*size, y-top-3, 'HEADER', 216, 3.5, 'right')
-        yield (name+'Lip', x, top, 10*size, 1, 'PAPER', 47, 3.6, 'right')
+        # owner fix 18:43x: the SHOWCASE / STASH header is a boxed plate (was a HEADER gradient band and a lip)
+        yield from plate(name+'Hd', x, top, 10*size+1, y-top-3)
     edge = L['TGridX'] + 10*L['TCell']
     yield ('RefreshRule', edge-136, L['BuyY']+8, 1, 20, 'BAR', 0, 4)  # owner fix 18:24x: with REFRESH STORE
     qx, qy, qw, qh = (L['Search'+k] for k in 'XYWH')
@@ -445,8 +461,8 @@ def classic_trim(L):
     for i, (k, a) in enumerate(((3, 34), (6, 22), (10, 12))):  # owner fix 18:34x: softer (was 2/70 5/38 9/18)
         yield (f'WinShadow{i}', -k, -k+2, FW+2*k, FH+2*k, 'BLACK', a, 0.5)
     sy = L['TGridY'] + 13*L['TCell'] + 6
-    yield ('StatusBar', 14, sy, FW-28, 24, 'STATUS', 235, 3)
-    yield ('StatusLip', 14, sy, FW-28, 1, 'FOOT_RULE', 255, 3.5)
+    # owner fix 18:43x: the status bar is the same boxed plate (was a flat STATUS strip and a rule)
+    yield from plate('Status', 14, sy, FW-28, 24)
     dn0 = '<visible>' + PAR % '_dn' + '<eq>0</eq></visible>'
     yield ('DlWell', gx, gy, w+1, h+1, 'WELL', 255, 9.8, 'solid', dn0)
     yield ('DlWellShade', gx, gy, w+1, 18, 'BLACK', 120, 9.9, 'down', dn0)
