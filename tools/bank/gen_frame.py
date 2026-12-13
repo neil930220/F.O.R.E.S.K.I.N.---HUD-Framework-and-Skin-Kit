@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
+        GLASS=0x1A1C1E, ITEM_RIM=0x5C5C59, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x121314, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
         HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
@@ -682,7 +682,13 @@ def frame(style):
                  + txt('P', 17, 1, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
                  + txt('N', W+'<add>-4</add>', H+'<add>-19</add>', '.', 4, 'COUNT', d=5, alpha=skin['item_ink']))
 
-    def ambient(w, h):
+    def ambient(w, h, base=True):
+        # Owner fix 18:37x (Bald: "did you add this yet?" - in game it was only ~9 levels from top to bottom, the
+        # items cover the corners): an opaque #121314 floor under the stash / showcase grids (not the deal well),
+        # and wider, stronger glows (icons_src/glow_*.png, radial): empty cells read TL ~46,42,34 / TR ~28,32,38 /
+        # bottom ~18,19,20 like the Tarkov stash.
+        if base:
+            out.append('\t\t' + box('AmbB', 0, 0, w, h, 'AMB_BASE', 245, 0.1))
         # Owner fix 18:27x (Bald, EFT reference "light gradient at empty slot"): a warm light from the upper left
         # and a cool one from the upper right over the grid, under the cells (cell 4) and lines (5.5).
         out.append('\t\t' + box('AmbW', 0, 0, w, h, 'AMB_WARM', 255, 0.2, tex='i_glow_tl'))
@@ -837,7 +843,7 @@ def frame(style):
     DR = DROWS[style]
     out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj><_dr>{DR}</_dr>')
     if style == 'A':
-        ambient(5*dc+1, DR*dc)
+        ambient(5*dc+1, DR*dc, base=False)
     grid_alpha = alphas.get('tray_line', 255)
     grid_tint = 'TRAY_LINE' if style == 'A' else 'LINE'
     if style == 'A':
