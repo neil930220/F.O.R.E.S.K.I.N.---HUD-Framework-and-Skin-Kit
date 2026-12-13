@@ -1,0 +1,811 @@
+#!/usr/bin/env python3
+"""B.A.N.K. offline preview: draw a generated Frame_<X>.xml the way the game does, to a PNG, without the game.
+
+usage:
+  python3 preview.py [FOLDER] [--style A] [--tab buy|sell] [--deal] [--hover N] [--out render_A.png]
+                     [--crop X,Y,W,H] [--zoom 4] [--watch] [--sample | --snapshot FILE] [--assets DIR]
+
+FOLDER: the ChatGPT hand-off folder (flat Frame_A.xml / Style_A.ini) or the repo root (bank/menus/prefabs/BANK/).
+Default: the folder this script is in if it holds Frame_<X>.xml, else the repo.
+
+What it does (the parts of bethXML that gen_frame.py writes): rect / image / text tiles, copy (parent() /
+sibling(X) / me()), add sub mul div eq gt min max, user traits (_w ...), visible, depth (added up through the
+parents, ties in file order), alpha, red green blue, zoom -1 images stretched to width x height, text with the
+game's own bitmap fonts (.fnt + .tex, Bald's load order), justify 1 / 2 / 4, wrapwidth.
+
+Assets: looked up in preview_assets/ (next to this script) first, then in the game (MO2 mods in the active
+profile's priority, overwrite, then the stock BSAs). Anything found in the game is copied into preview_assets/,
+so a folder that was run once on Bald's PC works anywhere (python3 + Pillow + numpy).
+
+Runtime data (what the scripts set when the trade screen opens) comes from a snapshot: --snapshot FILE (written
+by the game, Config/FORESKIN/Addons/BANK/snapshot.ini, when there is one), else the bundled sample
+(preview_sample.ini), else a built-in sample from S.A.C.K.'s items.ini.
+
+Screen: 2560x1440 (Bald's), 960 units = screen height, so 1.5 px per unit; the frame sits at
+((width_units - 1640) / 2, 40) like Make.gek puts it.
+"""
+import argparse, os, re, struct, sys, time, zlib, shutil, configparser
+import xml.etree.ElementTree as ET
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = '/mnt/win-extra2/fallout_nuclear_sunset/game'
+SCREEN = (2560, 1440)
+PX = SCREEN[1] / 960.0                  # px per unit
+FRAME_X = (SCREEN[0] / PX - 1640) / 2   # units
+FRAME_Y = 40
+# text: units per font pixel at zoom 100, and where the line's top sits against the tile's y (font px, x zoom/100).
+# Calibrated against in-game shots (see CALIBRATION in the README / docs).
+TEXT_K = 1.0
+# Measured on Bald's 2560x1440 shot of 2026-12-13 08:28 (M6 frame, Bender Game Fonts): text matches within 1 px.
+TEXT_TOP = {8: -24.83, 1: -10.88, 2: -11.1}   # font -> font px from the tile's y to the line top
+TEXT_TOP_DEFAULT = -0.41                      # x line height, for fonts not measured yet
+
+# ---------------------------------------------------------------- assets
+class Assets:
+    def __init__(self, cache):
+        self.cache = cache
+        self.mods = None
+        self.bsas = None
+        self.listing = {}
+        self.mem = {}
+
+    def _game_mods(self):
+        if self.mods is not None:
+            return self.mods
+        self.mods = []
+        ini = os.path.join(GAME, 'ModOrganizer.ini')
+        if not os.path.isfile(ini):
+            return self.mods
+        prof = None
+        for line in open(ini, encoding='utf-8', errors='replace'):
+            if line.startswith('selected_profile='):
+                prof = re.sub(r'^selected_profile=(@ByteArray\()?(.*?)\)?\s*$', r'\2', line)
+        ml = os.path.join(GAME, 'profiles', prof or '', 'modlist.txt')
+        self.profile = os.path.join(GAME, 'profiles', prof or '')
+        self.mods.append(os.path.join(GAME, 'overwrite'))
+        if os.path.isfile(ml):
+            for line in open(ml, encoding='utf-8', errors='replace'):
+                line = line.rstrip('\n')
+                if line.startswith('+'):
+                    self.mods.append(os.path.join(GAME, 'mods', line[1:]))
+        return self.mods
+
+    def _ci(self, base, rel):
+        """case-insensitive path below base, or None"""
+        cur = base
+        for part in rel.split('/'):
+            if cur not in self.listing:
+                try:
+                    self.listing[cur] = {n.lower(): n for n in os.listdir(cur)}
+                except OSError:
+                    self.listing[cur] = {}
+            n = self.listing[cur].get(part.lower())
+            if n is None:
+                return None
+            cur = os.path.join(cur, n)
+        return cur
+
+    def _bsa_index(self):
+        if self.bsas is not None:
+            return self.bsas
+        self.bsas = {}
+        data = os.path.join(GAME, '[NoDelete] Stock New Vegas', 'Data')
+        if not os.path.isdir(data):
+            return self.bsas
+        for f in sorted(os.listdir(data)):
+            if not f.lower().endswith('.bsa'):
+                continue
+            p = os.path.join(data, f)
+            try:
+                self._read_bsa(p)
+            except Exception as e:
+                print('bsa skipped', f, e)
+        return self.bsas
+
+    def _read_bsa(self, path):
+        with open(path, 'rb') as fh:
+            hd = fh.read(36)
+            magic, ver, off, aflags, nfold, nfile, lfold, lfile, fflags = struct.unpack('<4sIIIIIIII', hd)
+            fh.seek(off)
+            folders = [struct.unpack('<QII', fh.read(16))[1] for _ in range(nfold)]
+            recs = []
+            for cnt in folders:
+                n = fh.read(1)[0]
+                name = fh.read(n)[:-1].decode('cp1252')
+                for _ in range(cnt):
+                    h, size, o = struct.unpack('<QII', fh.read(16))
+                    recs.append((name, size, o))
+            names = fh.read(lfile).split(b'\0')
+        for (folder, size, o), nm in zip(recs, names):
+            full = (folder + '\\' + nm.decode('cp1252')).lower().replace('\\', '/')
+            self.bsas.setdefault(full, (path, size, o, aflags))
+
+    def _from_bsa(self, rel):
+        e = self._bsa_index().get(rel)
+        if not e:
+            return None
+        path, size, o, aflags = e
+        comp = bool(aflags & 4) ^ bool(size & 0x40000000)
+        size &= 0x3fffffff
+        with open(path, 'rb') as fh:
+            fh.seek(o)
+            raw = fh.read(size)
+        if aflags & 0x100:
+            n = raw[0]
+            raw = raw[1 + n:]
+        if comp:
+            raw = zlib.decompress(raw[4:])
+        return raw
+
+    def get(self, rel):
+        """bytes of data/<rel> (rel like textures/interface/shared/solid.dds), or None"""
+        rel = rel.replace('\\', '/').lower()
+        if rel in self.mem:
+            return self.mem[rel]
+        raw = None
+        c = os.path.join(self.cache, rel)
+        if os.path.isfile(c):
+            raw = open(c, 'rb').read()
+        else:
+            for m in self._game_mods():
+                p = self._ci(m, rel)
+                if p and os.path.isfile(p):
+                    raw = open(p, 'rb').read()
+                    break
+            if raw is None:
+                raw = self._from_bsa(rel)
+            if raw is not None:
+                os.makedirs(os.path.dirname(c), exist_ok=True)
+                open(c, 'wb').write(raw)
+        self.mem[rel] = raw
+        return raw
+
+    def font_files(self):
+        """font number -> .fnt path below data (from the profile's Fallout.ini, else the stock names)"""
+        names = {1: 'Glow_Monofonto_Large', 2: 'Monofonto_Large', 3: 'Glow_Monofonto_Medium',
+                 4: 'Monofonto_VeryLarge02_Dialogs2', 5: 'Fixedsys_Comp_uniform_width', 6: 'Glow_Monofonto_VL_dialogs',
+                 7: 'Baked-in_Monofonto_Large', 8: 'Glow_Futura_Caps_Large'}
+        out = {k: 'textures/fonts/%s.fnt' % v for k, v in names.items()}
+        self._game_mods()
+        prof = getattr(self, 'profile', None)
+        if prof:
+            ini = self._ci(prof, 'fallout.ini')
+            if ini:
+                for line in open(ini, encoding='utf-8', errors='replace'):
+                    m = re.match(r'\s*sFontFile_(\d)\s*=\s*(.+?)\s*$', line, re.I)
+                    if m and 1 <= int(m.group(1)) <= 8:
+                        out[int(m.group(1))] = m.group(2).replace('\\', '/')
+        return out
+
+
+def load_texture(raw):
+    """RGBA float32 array (0..1) from DDS / .tex bytes"""
+    import io
+    if raw[:4] == b'DDS ':
+        im = Image.open(io.BytesIO(raw)).convert('RGBA')
+        return np.asarray(im, np.float32) / 255.0
+    w, h = struct.unpack_from('<II', raw)
+    return np.frombuffer(raw, np.uint8, offset=8, count=w * h * 4).reshape(h, w, 4).astype(np.float32) / 255.0
+
+
+class Font:
+    def __init__(self, assets, fnt_rel):
+        raw = assets.get(fnt_rel)
+        if raw is None:
+            raise FileNotFoundError(fnt_rel)
+        self.line = struct.unpack_from('<f', raw)[0]
+        tex = raw[12:12 + 0x104].split(b'\0')[0].decode('cp1252')
+        traw = assets.get(os.path.dirname(fnt_rel) + '/' + tex + '.tex')
+        if traw is None:
+            raise FileNotFoundError(tex)
+        self.tex = load_texture(traw)
+        H, W = self.tex.shape[:2]
+        self.g = {}
+        for c in range(256):
+            v = struct.unpack_from('<14f', raw, 0x128 + 56 * c)
+            self.g[c] = dict(box=(v[1] * W, v[2] * H, v[7] * W, v[8] * H), w=v[9], h=v[10], kl=v[11], kr=v[12],
+                             base=v[13])
+        self.asc = max(self.g[c]['base'] for c in range(33, 127))
+
+    def adv(self, ch):
+        g = self.g.get(ch)
+        return g['kl'] + g['w'] + g['kr'] if g else 0
+
+    def width(self, s):
+        return sum(self.adv(c) for c in s.encode('cp1252', 'replace'))
+
+# ---------------------------------------------------------------- tiles
+class Tile:
+    __slots__ = ('tag', 'name', 'parent', 'kids', 'traits', 'order', 'memo')
+
+    def __init__(self, tag, name, parent, order):
+        self.tag, self.name, self.parent, self.order = tag, name, parent, order
+        self.kids, self.traits, self.memo = [], {}, {}
+
+    def child(self, name):
+        for k in self.kids:
+            if k.name == name:
+                return k
+        return None
+
+    def path(self):
+        p, t = [], self
+        while t is not None:
+            p.append(t.name)
+            t = t.parent
+        return '/'.join(reversed(p))
+
+
+def parse(xml_text):
+    s = re.sub(r'<!--.*?-->', '', xml_text, flags=re.S)
+    root = ET.fromstring('<root>' + s + '</root>')
+    order = [0]
+    def build(el, parent):
+        t = Tile(el.tag, el.get('name') or '', parent, order[0])
+        order[0] += 1
+        for c in el:
+            if c.tag in ('rect', 'image', 'text'):
+                t.kids.append(build(c, t))
+            else:
+                t.traits[c.tag] = c
+        return t
+    top = Tile('root', '', None, 0)
+    for el in root:
+        if el.tag in ('rect', 'image', 'text'):
+            top.kids.append(build(el, top))
+    return top
+
+
+def num(v):
+    if isinstance(v, (int, float)):
+        return v
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def ref(tile, src):
+    src = src.strip()
+    if src.startswith('parent('):
+        return tile.parent
+    if src.startswith('me('):
+        return tile
+    m = re.match(r'sibling\((.*)\)', src)
+    if m and tile.parent is not None:
+        return tile.parent.child(m.group(1))
+    m = re.match(r'child\((.*)\)', src)
+    if m:
+        return tile.child(m.group(1))
+    return None
+
+
+def get(tile, trait, default=0.0):
+    if tile is None:
+        return default
+    if trait in tile.memo:
+        return tile.memo[trait]
+    el = tile.traits.get(trait)
+    if el is None:
+        tile.memo[trait] = default
+        return default
+    tile.memo[trait] = default      # loop guard
+    val = el.text.strip() if el.text and el.text.strip() else None
+    is_str = trait in ('string', 'filename')
+    if val is not None and not is_str:
+        val = num(val)
+    for op in el:
+        if op.get('src') is not None:
+            arg = get(ref(tile, op.get('src')), op.get('trait'), '' if op.get('trait') in ('string', 'filename') else 0.0)
+        else:
+            arg = op.text.strip() if op.text else ''
+            if not is_str or op.tag != 'copy':
+                arg = num(arg)
+        t = op.tag
+        if t == 'copy':
+            val = arg
+        elif t == 'add':
+            val = num(val) + num(arg)
+        elif t == 'sub':
+            val = num(val) - num(arg)
+        elif t in ('mul', 'mult'):
+            val = num(val) * num(arg)
+        elif t == 'div':
+            val = num(val) / num(arg) if num(arg) else 0.0
+        elif t == 'eq':
+            val = 1.0 if num(val) == num(arg) else 0.0
+        elif t == 'neq':
+            val = 1.0 if num(val) != num(arg) else 0.0
+        elif t == 'gt':
+            val = 1.0 if num(val) > num(arg) else 0.0
+        elif t == 'gte':
+            val = 1.0 if num(val) >= num(arg) else 0.0
+        elif t == 'lt':
+            val = 1.0 if num(val) < num(arg) else 0.0
+        elif t == 'lte':
+            val = 1.0 if num(val) <= num(arg) else 0.0
+        elif t == 'min':
+            val = min(num(val), num(arg))
+        elif t == 'max':
+            val = max(num(val), num(arg))
+        elif t == 'onlyif':
+            val = val if num(arg) else 0.0
+        elif t == 'not':
+            val = 0.0 if num(val) else 1.0
+        elif t == 'and':
+            val = 1.0 if num(val) and num(arg) else 0.0
+        elif t == 'or':
+            val = 1.0 if num(val) or num(arg) else 0.0
+        else:
+            print('unknown op', t, 'in', tile.path(), trait)
+    if val is None:
+        val = default
+    tile.memo[trait] = val
+    return val
+
+
+def setv(top, path, trait, value):
+    t = top
+    for part in path.split('/'):
+        if not part:
+            continue
+        t = t.child(part)
+        if t is None:
+            return False
+    el = ET.Element(trait)
+    el.text = str(value)
+    t.traits[trait] = el
+    return True
+
+# ---------------------------------------------------------------- runtime state (what the scripts set)
+def read_ini(path):
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    cp.read_string(open(path, encoding='utf-8', errors='replace').read())
+    return cp
+
+
+def builtin_sample(assets):
+    """a trader and a stash of S.A.C.K. items (the first ones that have a picture)"""
+    raw = assets.get('config/FORESKIN/Addons/SACK/items.ini')
+    want_t = ['WeapNVHuntingRifle', 'WeapNV357Revolver', 'WeapNVMachete', 'Stimpak', 'RadAway', 'WeapNVVarmintRifle',
+              'Ammo10mm', 'Ammo357Magnum', 'NukaCola', 'Purified Water', 'WeapNV9mmPistol', 'WeapLaserPistol',
+              'ArmorLeather', 'Ammo12Ga', 'Ammo556mm', 'MedX', 'Buffout', 'WeapNVCattleProd']
+    want_s = ['Ammo308', 'WeapNVCaravanShotgun', 'Ammo44Magnum', 'NukaColaQuartz', 'Cigarettes', 'Ammo10mm',
+              'Stimpak', 'Psycho', 'Jet', 'ScrapMetal', 'WeapNVSledgehammer', 'Sunset Sarsaparilla', 'BobbyPin',
+              'Mentats', 'AmmoEnergyCell', 'WeapNVBrushGun', 'PurifiedWater', 'Whiskey', 'CateyeFlavor']
+    items = {}
+    if raw:
+        sec = None
+        for line in raw.decode('utf-8', 'replace').splitlines():
+            line = line.strip()
+            if line.startswith('['):
+                sec = line
+            elif sec == '[Icon]' and '=' in line and not line.startswith(';'):
+                k, v = line.split('=', 1)
+                p = v.split(',')
+                if len(p) >= 4:
+                    items[k] = (p[0], int(p[1]), int(p[2]), int(p[3]))
+    keys = list(items)
+    def pick(want, n):
+        out = [k for k in want if k in items]
+        i = 0
+        while len(out) < n and i < len(keys):
+            if keys[i] not in out:
+                out.append(keys[i])
+            i += 7
+        return out[:n]
+    rnd = np.random.default_rng(7)
+    def side(names, mult, many):
+        rows = []
+        for k in names:
+            pic, w, h, cat = items[k]
+            v = float(rnd.integers(1, 400)) if w * h > 1 else round(float(rnd.uniform(0.1, 6)), 1)
+            c = int(rnd.integers(1, 60)) if w * h == 1 else 1
+            rows.append(dict(pic='FORESKIN\\Addons\\SACK\\Items\\%s.dds' % pic, w=min(w, 10), h=min(h, 13), cat=cat,
+                             price=round(v * mult, 1), count=c))
+        return rows
+    return dict(title='Moira Brown   -   TRADER CAPS 497   -   YOUR CAPS 1804   -   DISCOUNT 0',
+                trader=side(pick(want_t, 22), 2.5, True), stash=side(pick(want_s, 34), 0.15, False))
+
+
+def read_snapshot(path):
+    """snapshot.ini (game) / preview_sample.ini: [Bank] Title=..., [T] / [S] Item<n>=pic|w|h|cat|price|count"""
+    cp = read_ini(path)
+    snap = dict(title=cp.get('Bank', 'Title', fallback='.'), trader=[], stash=[])
+    for sec, key in (('T', 'trader'), ('S', 'stash')):
+        if not cp.has_section(sec):
+            continue
+        for k, v in cp.items(sec):
+            p = v.split('|')
+            if len(p) >= 6:
+                snap[key].append(dict(pic=p[0], w=int(float(p[1])), h=int(float(p[2])), cat=int(float(p[3])),
+                                      price=float(p[4]), count=int(float(p[5])),
+                                      x=int(float(p[6])) if len(p) > 7 else None,
+                                      y=int(float(p[7])) if len(p) > 7 else None))
+    return snap
+
+
+def write_sample(snap, path):
+    lines = ['; B.A.N.K. preview sample (tools/bank/preview.py). [T] trader, [S] stash:',
+             '; Item<n>=picture|cells across|cells down|colour category 0-8|price|count', '[Bank]',
+             'Title=' + snap['title']]
+    for sec, key in (('T', 'trader'), ('S', 'stash')):
+        lines.append('[%s]' % sec)
+        for i, r in enumerate(snap[key]):
+            lines.append('Item%d=%s|%d|%d|%d|%g|%d' % (i, r['pic'], r['w'], r['h'], r['cat'], r['price'], r['count']))
+    open(path, 'w').write('\n'.join(lines) + '\n')
+
+
+def pack(rows, cols=10, rows_n=13):
+    """first fit, biggest first (like Pack.gek: rows of 10, a page of 13)"""
+    grid = np.zeros((rows_n, cols), bool)
+    out = []
+    for r in sorted(rows, key=lambda r: -(r['w'] * r['h'])):
+        if r.get('x') is not None:
+            out.append((r, r['x'], r['y']))
+            continue
+        done = False
+        for y in range(rows_n - r['h'] + 1):
+            for x in range(cols - r['w'] + 1):
+                if not grid[y:y + r['h'], x:x + r['w']].any():
+                    grid[y:y + r['h'], x:x + r['w']] = True
+                    out.append((r, x, y))
+                    done = True
+                    break
+            if done:
+                break
+    return out
+
+
+def price_str(p):
+    if p <= 0:
+        return '--'
+    if p < 1:
+        return '%.1f' % p
+    return '%.0f' % p
+
+
+def apply_state(top, snap, style_ini, layout, tab, deal, hover):
+    B = 'BANK'
+    setv(top, B, 'visible', 1)
+    setv(top, B, '_tab', 0 if tab == 'buy' else 1)
+    setv(top, 'BANK/TbOn', 'x', layout.get('BuyX' if tab == 'buy' else 'SellX', 630))
+    setv(top, 'BANK/Ttl', 'string', snap['title'])
+    cat = [int(style_ini.get('CellCat%d' % i, 0x1A1C1E)) for i in range(9)]
+    in_deal = []
+    for g, key, cs in (('T', 'trader', layout.get('TCell', 56)), ('S', 'stash', layout.get('SCell', 56))):
+        placed = pack(snap[key])
+        side = 0 if g == 'T' else 1
+        cheap = sorted(range(min(80, len(placed))), key=lambda k: placed[k][0]['price'] * placed[k][0]['count'])[:3]
+        for k, (r, x, y) in enumerate(placed[:80]):
+            c = 'BANK/%s/C%d' % (g, k)
+            setv(top, c, 'x', x * cs); setv(top, c, 'y', y * cs)
+            setv(top, c, '_w', r['w'] * cs); setv(top, c, '_h', r['h'] * cs)
+            made = r['w'] * r['h'] > 1 or True
+            setv(top, c, '_ix', 4); setv(top, c, '_iy', 4)
+            setv(top, c, '_iw', r['w'] * cs - 7); setv(top, c, '_ih', r['h'] * cs - 7)
+            setv(top, c + '/I', 'filename', r['pic'])
+            dimmed = deal and side == (0 if tab == 'buy' else 1) and k in cheap
+            if dimmed:
+                in_deal.append(r)
+            setv(top, c + '/I', 'alpha', 70 if dimmed else 255)
+            setv(top, c + '/Sw', 'visible', 1 if dimmed else 0)
+            col = cat[r['cat'] if 0 <= r['cat'] <= 8 else 0]
+            setv(top, c + '/B', 'red', col >> 16); setv(top, c + '/B', 'green', (col >> 8) & 255)
+            setv(top, c + '/B', 'blue', col & 255)
+            setv(top, c + '/P', 'string', price_str(r['price']))
+            n = r['count']
+            setv(top, c + '/N', 'string', 'A LOT' if side == 0 and n >= 20 else (str(n) if n > 1 else ' '))
+            setv(top, c, 'visible', 1)
+            if hover is not None and g == 'T' and k == hover:
+                for t, v in (('x', x * cs), ('y', y * cs), ('width', r['w'] * cs), ('height', r['h'] * cs), ('visible', 1)):
+                    setv(top, 'BANK/T/Hv', t, v)
+        setv(top, 'BANK/%sPg' % g, 'string', '1 / 1')
+    # the deal
+    dc = layout.get('DCell', 76)
+    if in_deal:
+        rows = [dict(r, w=min(r['w'], 5), h=min(r['h'], 9), x=None) for r in in_deal]
+        total = 0
+        for k, (r, x, y) in enumerate(pack(rows, 5, 9)[:45]):
+            c = 'BANK/D/C%d' % k
+            setv(top, c, 'x', x * dc); setv(top, c, 'y', y * dc)
+            setv(top, c, '_w', r['w'] * dc); setv(top, c, '_h', r['h'] * dc)
+            setv(top, c, '_ix', 4); setv(top, c, '_iy', 4)
+            setv(top, c, '_iw', r['w'] * dc - 7); setv(top, c, '_ih', r['h'] * dc - 7)
+            setv(top, c + '/I', 'filename', r['pic']); setv(top, c + '/I', 'alpha', 255)
+            setv(top, c + '/Sw', 'visible', 0)
+            col = cat[r['cat'] if 0 <= r['cat'] <= 8 else 0]
+            setv(top, c + '/B', 'red', col >> 16); setv(top, c + '/B', 'green', (col >> 8) & 255)
+            setv(top, c + '/B', 'blue', col & 255)
+            line = r['price'] * r['count']
+            total += line
+            setv(top, c + '/P', 'string', price_str(line))
+            setv(top, c + '/N', 'string', str(r['count']) if r['count'] > 1 else ' ')
+            setv(top, c, 'visible', 1)
+        setv(top, B, '_dn', len(in_deal))
+        setv(top, 'BANK/DlT', 'visible', 0)
+        t = '%.0f' % total
+        setv(top, 'BANK/DlTot', 'string', t)
+        if tab == 'buy':
+            setv(top, 'BANK/DlSum', 'string', 'YOU PAY  ' + t)
+            setv(top, 'BANK/DlCap', 'string', 'your caps after the deal: %.0f' % (1804 - total))
+        else:
+            setv(top, 'BANK/DlSum', 'string', 'YOU RECEIVE  ' + t)
+            setv(top, 'BANK/DlCap', 'string', 'trader caps after the deal: %.0f' % (497 - total))
+        setv(top, 'BANK/Info', 'string', 'IN THE DEAL - drag more items, SPACE or DEAL! to trade')
+
+# ---------------------------------------------------------------- drawing
+class Canvas:
+    def __init__(self, assets, w, h):
+        self.a = assets
+        self.img = np.zeros((h, w, 3), np.float32)
+        self.tex = {}
+        self.fonts = {}
+        self.missing = set()
+        self.font_rel = assets.font_files()
+
+    def texture(self, fn):
+        key = fn.lower()
+        if key not in self.tex:
+            raw = self.a.get('textures/' + fn.replace('\\', '/'))
+            if raw is None:
+                self.missing.add(fn)
+                self.tex[key] = None
+            else:
+                try:
+                    self.tex[key] = load_texture(raw)
+                except Exception as e:
+                    self.missing.add(fn + ' (%s)' % e)
+                    self.tex[key] = None
+        return self.tex[key]
+
+    def font(self, n):
+        if n not in self.fonts:
+            try:
+                self.fonts[n] = Font(self.a, self.font_rel.get(n, ''))
+            except Exception as e:
+                self.missing.add('font %d (%s)' % (n, e))
+                self.fonts[n] = None
+        return self.fonts[n]
+
+    def blit(self, rgba, x, y):
+        """premultiplied-free 'over' of an RGBA float array at pixel x, y"""
+        h, w = rgba.shape[:2]
+        H, W = self.img.shape[:2]
+        x0, y0 = max(0, x), max(0, y)
+        x1, y1 = min(W, x + w), min(H, y + h)
+        if x1 <= x0 or y1 <= y0:
+            return
+        s = rgba[y0 - y:y1 - y, x0 - x:x1 - x]
+        a = s[..., 3:4]
+        d = self.img[y0:y1, x0:x1]
+        d *= 1 - a
+        d += s[..., :3] * a
+
+    def image(self, fn, x, y, w, h, rgb, alpha):
+        t = self.texture(fn)
+        X0, Y0 = round(x * PX), round(y * PX)
+        X1, Y1 = round((x + w) * PX), round((y + h) * PX)
+        pw, ph = X1 - X0, Y1 - Y0
+        if pw <= 0 or ph <= 0 or alpha <= 0:
+            return
+        if t is None:
+            src = np.ones((ph, pw, 4), np.float32)
+            src[..., :3] = (1, 0, 1)
+        else:
+            im = Image.fromarray((t * 255).astype(np.uint8), 'RGBA').resize((pw, ph), Image.BILINEAR)
+            src = np.asarray(im, np.float32) / 255.0
+            src = src.copy()
+        src[..., :3] *= np.array(rgb, np.float32) / 255.0
+        src[..., 3] *= min(255, max(0, alpha)) / 255.0
+        self.blit(src, X0, Y0)
+
+    def text(self, s, fontn, x, y, zoom, justify, rgb, alpha, wrap):
+        f = self.font(int(fontn))
+        if f is None or alpha <= 0 or not s:
+            return
+        sc = zoom / 100.0 * TEXT_K          # units per font px
+        lines = []
+        for para in s.split('\n'):
+            if wrap and wrap > 0:
+                cur = ''
+                for word in para.split(' '):
+                    t = (cur + ' ' + word) if cur else word
+                    if cur and f.width(t) * sc > wrap:
+                        lines.append(cur)
+                        cur = word
+                    else:
+                        cur = t
+                lines.append(cur)
+            else:
+                lines.append(para)
+        top = y + TEXT_TOP.get(int(fontn), TEXT_TOP_DEFAULT * f.line) * sc
+        col = np.array(rgb, np.float32) / 255.0
+        H, W = f.tex.shape[:2]
+        for li, line in enumerate(lines):
+            bs = line.encode('cp1252', 'replace')
+            lw = f.width(line) * sc
+            if int(justify) == 2:
+                px = x - lw / 2
+            elif int(justify) == 4:
+                px = x - lw
+            else:
+                px = x
+            ly = top + li * f.line * sc
+            for ch in bs:
+                g = f.g[ch]
+                if g['w'] > 0 and g['h'] > 0:
+                    u0, v0, u1, v1 = g['box']
+                    gx = px + g['kl'] * sc
+                    gy = ly + (f.asc - g['base']) * sc
+                    X0, Y0 = round(gx * PX), round(gy * PX)
+                    pw = max(1, round(g['w'] * sc * PX))
+                    ph = max(1, round(g['h'] * sc * PX))
+                    crop = f.tex[int(round(v0)):int(round(v1)), int(round(u0)):int(round(u1))]
+                    if crop.size:
+                        im = Image.fromarray((crop[..., 3] * 255).astype(np.uint8), 'L').resize((pw, ph), Image.LANCZOS)
+                        a = np.asarray(im, np.float32)[..., None] / 255.0 * (min(255, alpha) / 255.0)
+                        src = np.concatenate([np.broadcast_to(col, (ph, pw, 3)), a], 2)
+                        self.blit(src, X0, Y0)
+                px += f.adv(ch) * sc
+
+
+def collect(top):
+    """visible drawable tiles with absolute x, y and summed depth"""
+    out = []
+    def walk(t, ox, oy, od, vis):
+        if t.tag != 'root':
+            v = get(t, 'visible', 1.0)
+            if num(v) == 0:
+                return
+            ox += num(get(t, 'x', 0.0))
+            oy += num(get(t, 'y', 0.0))
+            od += num(get(t, 'depth', 0.0))
+            if t.tag in ('image', 'text'):
+                out.append((od, t.order, t, ox, oy))
+        for k in t.kids:
+            walk(k, ox, oy, od, vis)
+    walk(top, 0, 0, 0, True)
+    out.sort(key=lambda e: (e[0], e[1]))
+    return out
+
+
+def colour(t):
+    return (num(get(t, 'red', 255.0)), num(get(t, 'green', 255.0)), num(get(t, 'blue', 255.0)))
+
+
+def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover=None, background=None):
+    top = parse(open(frame_xml, encoding='cp1252', errors='replace').read())
+    sty = read_ini(style_ini_path) if style_ini_path and os.path.isfile(style_ini_path) else None
+    runtime = dict(sty.items('Runtime')) if sty and sty.has_section('Runtime') else {}
+    layout = {k: num(v) for k, v in sty.items('Layout')} if sty and sty.has_section('Layout') else {}
+    layout.setdefault('TCell', layout.get('TGridCell', 56))
+    for k in list(layout):
+        if k.endswith('Cell') or k.endswith('GridCell'):
+            pass
+    lay = dict(layout)
+    lay['TCell'] = layout.get('TCell', 56)
+    lay['SCell'] = layout.get('SCell', 56)
+    lay['DCell'] = layout.get('DCell', 76)
+    apply_state(top, snap, runtime, lay, tab, deal, hover)
+    cv = Canvas(assets, *SCREEN)
+    if background is not None:
+        cv.img[:] = background
+    else:
+        cv.img[:] = (0.07, 0.065, 0.06)
+    for depth, order, t, x, y in collect(top):
+        x += FRAME_X
+        y += FRAME_Y
+        a = num(get(t, 'alpha', 255.0))
+        if t.tag == 'image':
+            fn = get(t, 'filename', '')
+            if not fn:
+                continue
+            cv.image(fn, x, y, num(get(t, 'width', 0.0)), num(get(t, 'height', 0.0)), colour(t), a)
+        else:
+            s = get(t, 'string', '')
+            cv.text(str(s), num(get(t, 'font', 1.0)), x, y, num(get(t, 'zoom', 100.0)), num(get(t, 'justify', 1.0)),
+                    colour(t), a, num(get(t, 'wrapwidth', 0.0)))
+    img = Image.fromarray((np.clip(cv.img, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB')
+    return img, cv.missing
+
+
+def find_inputs(folder, style):
+    cands = [(os.path.join(folder, 'Frame_%s.xml' % style), os.path.join(folder, 'Style_%s.ini' % style)),
+             (os.path.join(folder, 'bank/menus/prefabs/BANK/Frame_%s.xml' % style),
+              os.path.join(folder, 'bank/Config/FORESKIN/Addons/BANK/Style_%s.ini' % style))]
+    for f, s in cands:
+        if os.path.isfile(f):
+            return f, s
+    sys.exit('no Frame_%s.xml in %s' % (style, folder))
+
+
+def main():
+    sys.stdout.reconfigure(line_buffering=True)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('folder', nargs='?')
+    ap.add_argument('--style', default='A')
+    ap.add_argument('--tab', default='buy', choices=('buy', 'sell'))
+    ap.add_argument('--deal', action='store_true', help='put three items into the deal (DEAL active, deal grid)')
+    ap.add_argument('--hover', type=int, help='hover frame on trader cell N')
+    ap.add_argument('--snapshot', help='snapshot.ini from the game')
+    ap.add_argument('--sample', action='store_true', help='use the bundled / built-in sample, not the game snapshot')
+    ap.add_argument('--out')
+    ap.add_argument('--crop', help='X,Y,W,H in frame units: also write <out>_crop.png, zoomed')
+    ap.add_argument('--zoom', type=int, default=4)
+    ap.add_argument('--assets', help='asset cache folder (default preview_assets next to this script)')
+    ap.add_argument('--watch', action='store_true', help='render again whenever an input changes')
+    a = ap.parse_args()
+
+    folder = a.folder
+    if not folder:
+        folder = HERE if os.path.isfile(os.path.join(HERE, 'Frame_%s.xml' % a.style)) else os.path.normpath(
+            os.path.join(HERE, '..', '..'))
+    frame, style_ini = find_inputs(folder, a.style)
+    assets = Assets(a.assets or os.path.join(HERE, 'preview_assets'))
+    out = a.out or os.path.join(folder if os.path.isfile(os.path.join(folder, 'Frame_%s.xml' % a.style)) else HERE,
+                                'render_%s.png' % a.style)
+
+    def snapshot():
+        game_snap = os.path.join(GAME, 'overwrite', 'config', 'FORESKIN', 'Addons', 'BANK', 'snapshot.ini')
+        for p in ([a.snapshot] if a.snapshot else []) + ([] if a.sample else [game_snap]):
+            if p and os.path.isfile(p):
+                return read_snapshot(p), p
+        for p in (os.path.join(HERE, 'preview_sample.ini'), os.path.join(folder, 'preview_sample.ini')):
+            if os.path.isfile(p):
+                return read_snapshot(p), p
+        s = builtin_sample(assets)
+        p = os.path.join(HERE, 'preview_sample.ini')
+        write_sample(s, p)
+        return s, p + ' (new)'
+
+    def once():
+        snap, src = snapshot()
+        t0 = time.time()
+        img, missing = render(frame, style_ini, snap, assets, a.tab, a.deal, a.hover)
+        img.save(out)
+        msg = 'wrote %s (%.1f s, %s, data %s)' % (out, time.time() - t0, os.path.basename(frame), src)
+        if a.crop:
+            x, y, w, h = [float(v) for v in a.crop.split(',')]
+            box = [round((x + FRAME_X) * PX), round((y + FRAME_Y) * PX), round((x + w + FRAME_X) * PX),
+                   round((y + h + FRAME_Y) * PX)]
+            c = img.crop(box)
+            c = c.resize((c.width * a.zoom, c.height * a.zoom), Image.NEAREST)
+            cp = os.path.splitext(out)[0] + '_crop.png'
+            c.save(cp)
+            msg += ', crop ' + cp
+        print(msg)
+        for m in sorted(missing):
+            print('  missing:', m)
+
+    if not a.watch:
+        once()
+        return
+    gen = os.path.join(folder, 'gen_frame.py') if os.path.isfile(os.path.join(folder, 'gen_frame.py')) \
+        else os.path.join(folder, 'tools', 'bank', 'gen_frame.py')
+    watched = [frame, style_ini, gen]
+    stamp = None
+    print('watching', ', '.join(os.path.basename(p) for p in watched), '- Ctrl+C stops')
+    while True:
+        cur = tuple(os.path.getmtime(p) if os.path.isfile(p) else 0 for p in watched)
+        if cur != stamp:
+            if stamp is not None and cur[2] != stamp[2] and os.path.isfile(gen):
+                # gen_frame.py changed: write the frame first (flat into a hand-off folder, else the repo)
+                import subprocess
+                args = [sys.executable, gen] + ([folder] if os.path.dirname(gen) == folder else [])
+                r = subprocess.run(args, capture_output=True, text=True)
+                print((r.stdout + r.stderr).strip()[-400:])
+                cur = tuple(os.path.getmtime(p) if os.path.isfile(p) else 0 for p in watched)
+            stamp = cur
+            try:
+                once()
+            except Exception as e:
+                print('render failed:', e)
+        time.sleep(1)
+
+
+if __name__ == '__main__':
+    main()
