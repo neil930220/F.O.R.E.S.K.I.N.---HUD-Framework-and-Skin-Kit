@@ -564,6 +564,9 @@ def frame(style):
                                  ('Left', 680, 181, 1, 678), ('Right', 959, 181, 1, 678)):
             trim('Tray' + name, x, y, w, h, 'Accent', 'rim', 5)
 
+    # Owner fix 18:7x: the grid lines show inside a multi-cell item, like EFT (Bald: "need to got line instead of
+    # one big block"). Style A draws them above the item backing (cell 4 + B 1) and below its picture (cell 4 + I 2).
+    LINE_D = 5.5 if style == 'A' else 3
     # Page.gek sets B's category colour and I's filename/alpha. Both are leaves.
     if style == 'A':
         fill = box('B', 1, 1, W+'<sub>2</sub>', H+'<sub>2</sub>', 'CellCat0', 'cell', 1)
@@ -621,10 +624,10 @@ def frame(style):
         inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
         for i in range(11):
             tint, opacity = ('EDGE', 255) if i in (0, 10) else inner
-            out.append('\t\t' + box(f'V{i}', i*cs, 0, 1, gh, tint, opacity, 3))
+            out.append('\t\t' + box(f'V{i}', i*cs, 0, 1, gh, tint, opacity, LINE_D))
         for i in range(14):
             tint, opacity = ('EDGE', 255) if i in (0, 13) else inner
-            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, tint, opacity, 3))
+            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, tint, opacity, LINE_D))
         slots(cs, 80, showcase)
         out.append('\t\t' + box('Hv', 0, 0, cs, cs, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
 
@@ -672,9 +675,9 @@ def frame(style):
     grid_alpha = alphas.get('tray_line', 255)
     grid_tint = 'TRAY_LINE' if style == 'A' else 'LINE'
     for i in range(6):
-        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1, 9*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, 3))
+        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1, 9*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, LINE_D))
     for i in range(10):
-        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1, 'EDGE' if i in (0, 9) else grid_tint, grid_alpha, 3))
+        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1, 'EDGE' if i in (0, 9) else grid_tint, grid_alpha, LINE_D))
     slots(dc, 45)
     out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
     if style == 'A':
