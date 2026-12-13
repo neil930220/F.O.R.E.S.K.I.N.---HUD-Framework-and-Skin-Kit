@@ -569,6 +569,7 @@ def frame(style):
     # Owner fix 18:7x: the grid lines show inside a multi-cell item, like EFT (Bald: "need to got line instead of
     # one big block"). Style A draws them above the item backing (cell 4 + B 1) and below its picture (cell 4 + I 2).
     LINE_D = 5.5 if style == 'A' else 3
+    LINE_LIGHT = 34   # owner fix 18:9x: alpha of the white thin lines (style A)
     # Page.gek sets B's category colour and I's filename/alpha. Both are leaves.
     if style == 'A':
         fill = box('B', 2, 2, W+'<sub>4</sub>', H+'<sub>4</sub>', 'CellCat0', 'cell', 1)  # owner fix 18:8x
@@ -624,6 +625,10 @@ def frame(style):
         showcase = style == 'A' and side == 'T'
         # Keep the trader lines quieter than a solid stroke on empty cells.
         inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
+        if style == 'A':
+            # Owner fix 18:9x (Bald: "the thin line need to has color"): the thin lines are white at a low alpha, so
+            # over an item they are a lighter shade of its category tint and over an empty cell a light grey.
+            inner = ('WHITE', LINE_LIGHT)
         for i in range(11):
             tint, opacity = ('EDGE', 255) if i in (0, 10) else inner
             out.append('\t\t' + box(f'V{i}', i*cs, 0, 1, gh, tint, opacity, LINE_D))
@@ -676,6 +681,8 @@ def frame(style):
     out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj>')
     grid_alpha = alphas.get('tray_line', 255)
     grid_tint = 'TRAY_LINE' if style == 'A' else 'LINE'
+    if style == 'A':
+        grid_tint, grid_alpha = 'WHITE', LINE_LIGHT  # owner fix 18:9x
     for i in range(6):
         out.append('\t\t' + box(f'V{i}', i*dc, 0, 1, 9*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, LINE_D))
     for i in range(10):
