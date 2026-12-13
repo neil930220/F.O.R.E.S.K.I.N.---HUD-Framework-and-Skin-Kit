@@ -39,15 +39,16 @@ RUNTIME = {
 PALETTE = {
     'A': dict(
         WHITE=0xF5F5F0, PAPER=0xDDDFDB, DIM=0xAFB1AC, COUNT=0xB8BCBA,
-        EDGE=0x373B3C, LINE=0x222527, PANEL=0x121416, TAB=0x343634, DARK=0x090A0B,
+        EDGE=0x373B3C, LINE=0x222527, SHOW_LINE=0x2C3033, SCROLL=0x595E62,
+        TRAY_LINE=0x16181A, PANEL=0x121416, TAB=0x343634, DARK=0x090A0B,
         STRIP=0x151718, BACK=0x090A0A, SWITCH=0x1D1F1E, FILTER=0x000000, BAR=0x606259,
         INPUT_RIM=0x454845, RAIL=0x121314, SHADE=0x696962, ICON=0xDADADA, HIGHLIGHT=0xF8F9F2,
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x585C5E,
+        IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
-        BLUE_TOP=0x243A4A, BLUE_BASE=0x111E28, BLUE_EDGE=0x425967, HEADER=0x303435,
+        BLUE_TOP=0x243A4A, BLUE_BASE=0x111E28, BLUE_EDGE=0x3A556A, HEADER=0x303435,
         GOLD_TOP=0xFFF5A8, GOLD_BASE=0xB88635, GOLD_EDGE=0xFFFCE0, GOLD_INK=0x1B160C,
         IDLE_TOP=0x1D1D18, IDLE_EDGE=0x34332A, IDLE_INK=0x898472,
         KEY_TOP=0xE2E4E3, KEY_BASE=0xB5B9B8,
@@ -66,7 +67,7 @@ PALETTE = {
 # Unlisted opacities default to 255. The tray rim is base + drag * _dg.
 ALPHAS = {
     'A': dict(veil=15, cell=255, hover=29, outline=235, ghost=54, shade=0, thumb=232,
-              page=95, rim=26, drag=86, stripe=19, tag=204, tray_line=105),
+              page=95, rim=12, drag=86, stripe=19, tag=204, tray_line=22),
     'C': dict(veil=25, cell=193, hover=41, outline=236, ghost=67, row=249, shade=21,
               tab=75, filter=80, thumb=252, page=146, bar=216, input=220, arrow=240,
               gloss=31, lip=245, rim=101, drag=69, metal=218, reflection=54, scan=10, slot=186),
@@ -222,6 +223,11 @@ def filter_ink(side, index):
     return selected, 'KEY_INK', 'ACTIVE_ICON'
 
 
+def space_plate(L):
+    # The base and its gloss share a single inset from the one-unit perimeter.
+    return L['DealX']+1, L['DealY']+1, 58, 19
+
+
 def classic_layout(L):
     """Non-clickable surfaces and labels anchored to the M7 click layout."""
     bx, by, bw, bh = (L['Buy'+k] for k in 'XYWH')
@@ -230,6 +236,7 @@ def classic_layout(L):
     mid, cy = dx + dw//2, dy + dh//2
     qx, qy, qw = L['SearchX'], L['SearchY'], L['SearchW']
     gx, gy, dc = L['DGridX'], L['DGridY'], L['DCell']
+    key_x, key_y, key_w, key_h = space_plate(L)
     nonempty = '<visible>' + HAS_DEAL + '</visible>'
     # Ttl is one formatted runtime string, including the merchant's name.
     # Keep it whole, with a distinct title above it and a quiet exit key.
@@ -250,8 +257,8 @@ def classic_layout(L):
         ('TbBi', bx+bw-38, by+(bh-27)//2, 27, 27, 'WHITE', 255, 5, 'i_cart_buy'),
         ('TbSi', sx+11, by+(bh-27)//2, 27, 27, 'WHITE', 255, 5, 'i_cart_sell'),
         ('TbCi', cx+(L['ClearW']-24)//2, by+(bh-24)//2, 24, 24, 'PAPER', 255, 5, 'i_clear'),
-        ('SpK', dx, dy, 58, 19, 'KEY_BASE', 255, 5, 'i_keycap'),
-        ('SpKt', dx+27, dy+4, 'SPACE', 2, 'INK'),
+        ('SpK', key_x, key_y, key_w, key_h, 'KEY_BASE', 255, 5, 'i_keycap'),
+        ('SpKt', key_x+key_w//2-2, key_y+5, 'SPACE', 2, 'INK'),
         ('DlHs', mid-77, cy-17, 34, 34, DEAL_INK, 255, 5, 'i_deal'),
         ('DealT', mid, cy-11, 'DEAL!', 2, DEAL_INK),
         ('DlCuB', dx+dw-130, dy+9, 1, dh-18, 'GOLD_INK', 81, 5, 'solid', nonempty),
@@ -316,10 +323,10 @@ def classic_controls(L):
     yield ('DealLight', x, y, w, h//2, top, 255, 3.8, 'i_polish')
     yield ('DealBase', x, y+h//2, w, h-h//2, bottom, 255, 3.8, 'i_reflect')
     for name, left, up, width, height in (
-        ('Top', x+1, y+1, w-2, 1), ('Foot', x+1, y+h-2, w-2, 1),
-        ('Left', x+1, y+2, 1, h-4), ('Right', x+w-2, y+2, 1, h-4)):
+        ('Top', x, y, w, 1), ('Foot', x, y+h-1, w, 1),
+        ('Left', x, y+1, 1, h-2), ('Right', x+w-1, y+1, 1, h-2)):
         yield ('DealInset'+name, left, up, width, height, edge, 255, 4.5)
-    yield ('SpaceShine', x, y, 58, 19, 'KEY_TOP', 255, 5.2, 'i_keycap_wash')
+    yield ('SpaceShine', *space_plate(L), 'KEY_TOP', 255, 5.2, 'i_keycap_wash')
 
 
 def classic_trim(L):
@@ -327,7 +334,10 @@ def classic_trim(L):
     yield ('TitleLight', 0, 0, 1640, 53, 'PAPER', 9, 2.5, 'down')
     yield ('BarEdge', 0, 53, 1640, 1, 'BAR', 152, 3)
     yield ('BrandBand', 14, 5, 134, 44, 'TAB', 255, 3)
-    yield ('BrandCut', 148, 5, 31, 64, 'TAB', 255, 3, 'cut')
+    # Use the tab's 18:35 cut, with the glint just inside the metal.
+    yield ('BrandCut', 148, 5, 23, 44, 'TAB', 255, 3, 'i_cut_l')
+    yield ('BrandBevel', 147, 5, 23, 44, 'IRON_EDGE', 205, 3.7, 'i_glint_l')
+    yield ('BrandTop', 17, 5, 153, 1, 'IRON_EDGE', 255, 3.8)
     yield ('BrandLip', 14, 5, 3, 44, 'BRASS', 255, 4)
     yield ('AccountRule', 304, 14, 210, 1, 'BRASS', 92, 3, 'right')
     yield ('ExitFrame', L['LeaveX']-1, L['LeaveY']-1, L['LeaveW']+2, L['LeaveH']+2, 'BAR', 204, 2.8)
@@ -413,12 +423,15 @@ DECORATIONS = {'A': tuple(classic_trim(LAYOUT['A'])), 'C': tuple(mojave_trim())}
 # outline around the entire footprint even on a multi-cell item. PriceShade
 # and CuB are above the item, below the cap and the small price numerals.
 W, H = PAR % '_w', PAR % '_h'
+CAP_X, CAP_Y = 5, 4
+PRICE_X, PRICE_Y = CAP_X+15, CAP_Y+1
+PRICE_PLATE = (1, 1, 54, 18)
 SLOT_TRIM = {
     'A': (
         ('ItemRim', 0, 0, W, H, 'FRAME', 187, 0.75),
         ('ItemShade', 1, 1, W+'<sub>2</sub>', H+'<sub>2</sub>', 'BLACK', 104, 1.5, 'i_vignette'),
-        ('PriceShade', 1, 1, 53, 16, 'CHIP', 'tag', 3.5, 'right'),
-        ('CuShadow', 4, 3, 14, 14, 'BLACK', 'currency', 4.4, 'i_cur'),
+        ('PriceShade', *PRICE_PLATE, 'CHIP', 'tag', 3.5, 'right'),
+        ('CuShadow', CAP_X+1, CAP_Y+1, 14, 14, 'BLACK', 'currency', 4.4, 'i_cur'),
     ),
     'C': (),
 }
@@ -529,11 +542,11 @@ def frame(style):
         # offset copies behind their source even as a footprint resizes.
         nx, ny = W+'<sub>3</sub>', H+'<sub>14</sub>'
         ink = skin['item_ink']
-        price = (box('CuB', 1, 1, 53, 16, 'CHIP', 107, 4)
-                 + box('Cu', 3, 2, 14, 14, 'PAPER', 'currency', 4.6, 'i_cur')
-                 + txt('P', 18, 3, '.', 1, 'PRICE', d=5, alpha=ink)
+        price = (box('CuB', *PRICE_PLATE, 'CHIP', 107, 4)
+                 + box('Cu', CAP_X, CAP_Y, 14, 14, 'PAPER', 'currency', 4.6, 'i_cur')
+                 + txt('P', PRICE_X, PRICE_Y, '.', 1, 'PRICE', d=5, alpha=ink)
                  + txt('N', nx, ny, '.', 4, 'COUNT', d=5, alpha=ink)
-                 + txt('PriceShadow', 19, 4, sibling('P', 'string'), 1, 'BLACK', 'P', d=4.7, alpha=ink)
+                 + txt('PriceShadow', PRICE_X+1, PRICE_Y+1, sibling('P', 'string'), 1, 'BLACK', 'P', d=4.7, alpha=ink)
                  + txt('CountShadow', nx+'<add>1</add>', ny+'<add>1</add>', sibling('N', 'string'),
                        4, 'BLACK', 'N', d=4.7, alpha=ink))
     else:
@@ -543,13 +556,18 @@ def frame(style):
                  + txt('P', 17, 1, '.', 1, 'PRICE', d=5, alpha=skin['item_ink'])
                  + txt('N', W+'<add>-4</add>', H+'<add>-19</add>', '.', 4, 'COUNT', d=5, alpha=skin['item_ink']))
 
-    def slots(size, count):
+    def slots(size, count, showcase=False):
+        def slot_box(name, x, y, w, h, colour, *rest):
+            if showcase and name == 'ItemRim':
+                colour = 'SHOW_LINE'
+            return box(name, x, y, w, h, colour, *rest)
+
         # The initial dimensions must agree with this grid before scripts
         # supply the actual footprint and artwork bounds.
         item = ('<rect name="C%d"><locus>1</locus><x>0</x><y>0</y>'
                 f'<_w>{size}</_w><_h>{size}</_h><_ix>4</_ix><_iy>4</_iy>'
                 f'<_iw>{size-8}</_iw><_ih>{size-8}</_ih><visible>0</visible><depth>4</depth>'
-                + fill + ''.join(box(*args) for args in skin['slot_trim'])
+                + fill + ''.join(slot_box(*args) for args in skin['slot_trim'])
                 + box('I', PAR % '_ix', PAR % '_iy', PAR % '_iw', PAR % '_ih', 'ICON', 255, 2)
                 + price
                 + box('Sw', W+'<div>2</div><sub>14</sub>', H+'<div>2</div><sub>14</sub>', 28, 28,
@@ -573,11 +591,16 @@ def frame(style):
         fy, fp, fw, fh = L['FiltY'], L['FiltPitch'], L['FiltW'], L['FiltH']
         out.append(f'\t<rect name="{side}"><locus>1</locus><x>{gx}</x><y>{gy}</y><depth>5</depth><_pg>0</_pg>'
                    '<_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>')
+        showcase = style == 'A' and side == 'T'
+        # Keep the trader lines quieter than a solid stroke on empty cells.
+        inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
         for i in range(11):
-            out.append('\t\t' + box(f'V{i}', i*cs, 0, 1, gh, 'EDGE' if i in (0, 10) else 'LINE', 255, 3))
+            tint, opacity = ('EDGE', 255) if i in (0, 10) else inner
+            out.append('\t\t' + box(f'V{i}', i*cs, 0, 1, gh, tint, opacity, 3))
         for i in range(14):
-            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, 'EDGE' if i in (0, 13) else 'LINE', 255, 3))
-        slots(cs, 80)
+            tint, opacity = ('EDGE', 255) if i in (0, 13) else inner
+            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, tint, opacity, 3))
+        slots(cs, 80, showcase)
         out.append('\t\t' + box('Hv', 0, 0, cs, cs, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
 
         hover_rim()
@@ -585,8 +608,9 @@ def frame(style):
         # Zero-based page indicator. Pack.gek guarantees _pgn >= 1.
         step = f'<copy>{gh}</copy><div src="parent()" trait="_pgn"/>'
         out.append('\t\t' + box('Rail', gw+4, 0, 5, gh, 'RAIL', 255, 2))
-        out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_pg"/>', 5, step,
-                                'Accent', 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
+        thumb_x, thumb_w, thumb_tint = (gw+5, 3, 'SCROLL') if showcase else (gw+4, 5, 'Accent')
+        out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/>', thumb_w, step,
+                                thumb_tint, 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
         out.append('\t</rect>')
 
@@ -621,10 +645,11 @@ def frame(style):
     dc = L['DCell']
     out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj>')
     grid_alpha = alphas.get('tray_line', 255)
+    grid_tint = 'TRAY_LINE' if style == 'A' else 'LINE'
     for i in range(6):
-        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1, 9*dc, 'EDGE' if i in (0, 5) else 'LINE', grid_alpha, 3))
+        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1, 9*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, 3))
     for i in range(10):
-        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1, 'EDGE' if i in (0, 9) else 'LINE', grid_alpha, 3))
+        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1, 'EDGE' if i in (0, 9) else grid_tint, grid_alpha, 3))
     slots(dc, 45)
     out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
     if style == 'A':
