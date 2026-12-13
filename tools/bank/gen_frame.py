@@ -611,6 +611,9 @@ def frame(style):
     # one big block"). Style A draws them above the item backing (cell 4 + B 1) and below its picture (cell 4 + I 2).
     LINE_D = 5.5 if style == 'A' else 3
     LINE_LIGHT = 34   # owner fix 18:9x: alpha of the white thin lines (style A)
+    # Owner fix 18:26x (Bald: "make inner line thinner ... grid line"): the inner grid lines of style A are 2/3 unit,
+    # 1 px at 1440p; the grid edges and the item outline stay 1 unit.
+    LW = 0.66 if style == 'A' else 1
     # Page.gek sets B's category colour and I's filename/alpha. Both are leaves.
     if style == 'A':
         fill = box('B', 1, 1, W+'<sub>1</sub>', H+'<sub>1</sub>', 'CellCat0', 'cell', 1)  # owner fix 18:8x, 18:20x
@@ -681,10 +684,10 @@ def frame(style):
             inner = ('WHITE', LINE_LIGHT)
         for i in range(11):
             tint, opacity = ('EDGE', 255) if i in (0, 10) else inner
-            out.append('\t\t' + box(f'V{i}', i*cs, 0, 1, gh, tint, opacity, LINE_D))
+            out.append('\t\t' + box(f'V{i}', i*cs, 0, 1 if i in (0, 10) else LW, gh, tint, opacity, LINE_D))
         for i in range(14):
             tint, opacity = ('EDGE', 255) if i in (0, 13) else inner
-            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, tint, opacity, LINE_D))
+            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1 if i in (0, 13) else LW, tint, opacity, LINE_D))
         slots(cs, 140, showcase)  # M8: 13 rows of single cells plus a cut row
         out.append('\t\t' + box('Hv', 0, 0, cs, cs, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
 
@@ -777,9 +780,9 @@ def frame(style):
     if style == 'A':
         grid_tint, grid_alpha = 'WHITE', LINE_LIGHT  # owner fix 18:9x
     for i in range(6):
-        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1, 9*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, LINE_D))
+        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1 if i in (0, 5) else LW, 9*dc, 'EDGE' if i in (0, 5) else grid_tint, grid_alpha, LINE_D))
     for i in range(10):
-        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1, 'EDGE' if i in (0, 9) else grid_tint, grid_alpha, LINE_D))
+        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1 if i in (0, 9) else LW, 'EDGE' if i in (0, 9) else grid_tint, grid_alpha, LINE_D))
     slots(dc, 45)
     out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
     if style == 'A':
