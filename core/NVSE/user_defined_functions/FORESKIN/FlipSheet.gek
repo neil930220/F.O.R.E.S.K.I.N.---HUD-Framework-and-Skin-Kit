@@ -111,7 +111,7 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 	; cropx = (K mod Cols) x CellW x width / FrameW, cropy = floor(K / Cols) x CellH x width / FrameW
 	sHSFX += Sv_Construct "<cropx>%z<mod>%g</mod><mul>%g</mul><mul><copy src=%qme()%q trait=%qwidth%q/></mul></cropx>" sHSFK iHSFC (fHSFCw / fHSFFw)
 	sHSFX += Sv_Construct "<cropy>%z<div>%g</div><floor>0</floor><mul>%g</mul><mul><copy src=%qme()%q trait=%qwidth%q/></mul></cropy></image>" sHSFK iHSFC (fHSFCh / fHSFFw)
-	; Debug SheetLateTex=1 (HSFXc _sl): the tile starts with no picture, FlipLate.gek gives it the sheet a game frame
+	; HSFXc _sl 1 (default, Debug SheetLateTex=0 = off): the tile starts with no picture, FlipLate.gek gives it the sheet
 	; later (one sheet a frame), so the big picture is not read in the load frame
 	Let iHSFQ := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sl"
 	If iHSFQ == 1

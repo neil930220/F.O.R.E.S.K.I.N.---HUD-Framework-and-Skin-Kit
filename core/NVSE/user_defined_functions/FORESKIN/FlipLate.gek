@@ -1,27 +1,47 @@
-; FlipLate.gek (memory trim 2, Debug SheetLateTex=1) - a game-frame callback started by FlipSheet.gek: gives the sheet
-; tiles queued in the temporary AuxVar *FSKShQ (entries "tile path|picture") their picture, one a game frame, and logs
-; how long each picture took to set (the picture is read when it is set). HSFXc _sq = the next entry, _sw the ms summed.
-; Stops itself when the queue is done or gone (a new load erases it, LoadXc.gek mode 1).
+; FlipLate.gek (memory trim 2, on unless Debug SheetLateTex=0) - a game-frame callback started by FlipSheet.gek: gives
+; the sheet tiles queued in the temporary AuxVar *FSKShQ (entries "tile path|picture") their picture, one a game frame,
+; once the addons are built (_HSF+SysIsSkinReady 1), so the picture reads do not pile onto the addon build. Setting
+; the filename costs nothing - the game reads the picture later in that frame (or at the next inject), so the time
+; logged per picture is the game frame after it was set. HSFXc: _sq the next entry, _sw the ms summed, _st the last
+; call's time, _sx the longest frame. Stops itself when the queue is done or gone (a new load erases it, LoadXc.gek).
 Begin Function {}
 
 	Ref rHSFSelf
 	Int iHSFN
 	Int iHSFI
 	Int iHSFK
+	Float fHSFNow
 	Float fHSFT
 	Float fHSFW
 	String_Var sHSFE
 	String_Var sHSFP
 	String_Var sHSFTex
 
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady") != 1
+		Return
+	EndIf
 	Let iHSFN := PlayerRef.AuxVarSize "*FSKShQ"
 	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sq"
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_st"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_st" fHSFNow
+	If fHSFT > 0 && iHSFI > 0
+		Let fHSFT := fHSFNow - fHSFT
+		Let fHSFW := fHSFT + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sw"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sw" fHSFW
+		If Eval fHSFT > (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sx")
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sx" fHSFT
+		EndIf
+		Let sHSFE := PlayerRef.AuxVarGetStr "*FSKShQ" (iHSFI - 1)
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sheets: game frame after setting %z: %.0f ms" sHSFE fHSFT
+	EndIf
 	If iHSFI >= iHSFN
 		rHSFSelf = CompileScript "FORESKIN\FlipLate.gek"
 		SetGameMainLoopCallback rHSFSelf 0
 		If iHSFN > 0
 			Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sw"
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sheets: %g pictures set after the load (Debug SheetLateTex), %.0f ms setting them" iHSFN fHSFW
+			Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sx"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sheets: %g pictures set after the addons, one a game frame - %.0f ms of game frames, longest %.0f ms (Debug SheetLateTex=0 = read at the build)" iHSFN fHSFW fHSFT
 			PlayerRef.AuxVarErase "*FSKShQ"
 		EndIf
 		Return
@@ -33,14 +53,7 @@ Begin Function {}
 		Let sHSFP := sHSFE[0:(iHSFK - 1)]
 		Let sHSFTex := sHSFE[(iHSFK + 1):-1]
 		If Eval (IsComponentLoaded (sHSFP)) == 1
-			Let fHSFT := GetTimePlayed 0
 			SetUIString (sHSFP + "/filename") (sHSFTex)
-			Let fHSFT := (GetTimePlayed 0) - fHSFT
-			Let fHSFW := fHSFT + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sw"
-			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sw" fHSFW
-			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sheets: %z set in %.1f ms" sHSFTex fHSFT
-			EndIf
 		EndIf
 	EndIf
 	Sv_Destruct sHSFE, sHSFP, sHSFTex
