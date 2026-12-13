@@ -3117,4 +3117,4 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 # 2026-12-13 22:44 (chat/bank): B.A.N.K. sounds silent in BarterMenu
 - Snd.gek called `PlaySound rHSFS` (no 2nd argument): nothing heard while the trade menu was open. Fix: `PlaySound rHSFS 1`
   (2D / UI sound), the way menu mods do it (Dialogue History OnButtonDown.gek, Character Build Presets: `PlaySound UIMenuOk 1`).
-  Untested in game at the time of writing. Debug=1 logs "bank: sound <kind> - played <formid>" per sound.
+  22:56 Bald: sounds work in game with `PlaySound x 1`. Debug=1 logs "bank: sound <kind> - played <formid>" per sound.
