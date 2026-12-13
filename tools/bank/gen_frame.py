@@ -119,12 +119,39 @@ TRAITS = ["_st 1", "_on 0", "_dll 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_m
           # M6: deal entries (0 = empty; DEAL! faces), Space last frame, drag source (0 grid, 1 deal grid)
           "_dn 0", "_sp 0", "_ds 0"]
 
+# M7: every number the scripts hit-test or position by. gen_frame.py writes them into Style_<X>.ini [Layout];
+# Make.gek reads them once per trade menu into *BkLy (index = position in this list), and Tick / GridIn / Drag /
+# Page / DGrid use them instead of constants. The tiles that ARE those areas are built from the same numbers below
+# (tabs, DEAL!, LEAVE, search box, grids, filter buttons), so a change here moves the art and the click area together.
+# Rules (tools/bank/check_frame.py): every key present, > 0, whole numbers, rectangles inside the 1640 x 880 frame.
+# Pools stay fixed: trader / stash grids 10 x 13 cells (80 slots a page), deal grid 5 x 9 (45 slots), 6 filters.
+LAYOUT_KEYS = (
+    ('BuyX', 680), ('BuyY', 60), ('BuyW', 118), ('BuyH', 44),
+    ('SellX', 802), ('SellY', 60), ('SellW', 118), ('SellH', 44),
+    ('ClearX', 924), ('ClearY', 60), ('ClearW', 36), ('ClearH', 44),
+    ('DealX', 680), ('DealY', 114), ('DealW', 280), ('DealH', 56),
+    ('LeaveX', 1480), ('LeaveY', 6), ('LeaveW', 150), ('LeaveH', 34),
+    ('SearchX', 1400), ('SearchY', 64), ('SearchW', 210), ('SearchH', 28), ('SearchClearW', 28),
+    # hover / drop zones: 4 trader side, 6 stash side, 5 deal side (Tick.gek)
+    ('TZoneX', 20), ('TZoneY', 96), ('TZoneW', 640), ('TZoneH', 764),
+    ('SZoneX', 980), ('SZoneY', 96), ('SZoneW', 640), ('SZoneH', 764),
+    ('DZoneX', 680), ('DZoneY', 180), ('DZoneW', 280), ('DZoneH', 680),
+    # grid origins and cell sizes (T trader 10 x 13, S stash 10 x 13, D deal 5 x 9)
+    ('TGridX', 20), ('TGridY', 96), ('TCell', 56),
+    ('SGridX', 1030), ('SGridY', 96), ('SCell', 56),
+    ('DGridX', 680), ('DGridY', 240), ('DCell', 56),
+    # filter buttons: column x per side, first y, pitch, button size
+    ('TFiltX', 610), ('SFiltX', 980), ('FiltY', 96), ('FiltPitch', 60), ('FiltW', 50), ('FiltH', 56),
+)
+LAYOUT = {key: dict(LAYOUT_KEYS) for key in ('A', 'C')}
+
 HIDDEN = '<visible>0</visible>'
 PAR = '<copy src="parent()" trait="%s"/>'
 GRIDS = (('T', 20, 610), ('S', 1030, 980))
 BADGES = (('Brand', 0, 0, 135, 46), ('Show', 20, 60, 146, 36), ('Store', 1030, 60, 96, 36))
 
-# Shared geometry. Click rectangles are also hard-coded in Tick.gek and GridIn.gek.
+# Shared geometry. The click areas' own tiles (TbB TbS TbC TbOn Deal EscB StQ, grids, filters) are rebuilt from
+# LAYOUT in frame(), so their numbers here are only the M6 defaults.
 # Images: name, x, y, w, h, colour key, alpha or alpha key, depth, [texture], [extra XML].
 BOX = (
     ('Bg', 0, 0, 1640, 880, 'BACK', 255, 1), ('TtlBar', 0, 0, 1640, 46, 'STRIP', 255, 2),
@@ -270,8 +297,11 @@ def mojave_trim():
 
 
 DECORATIONS = {'A': tuple(classic_trim()), 'C': tuple(mojave_trim())}
-# Optional decoration inside the slot itself, below the art (depth 2). A
-# single shared template covers all 80 slots per side, including large items.
+# M7: decoration INSIDE every item cell (trader, stash and deal grids: rect C<k>, the runtime tile the scripts
+# place). Any number of extra image children, any depth, sized from the cell with PAR % '_w' / PAR % '_h' (the
+# item's footprint in units; also _ix _iy _iw _ih = the picture's box). The scripts only set the cell's own x y _w
+# _h _ix _iy _iw _ih visible and, by name, B (red green blue), I (filename alpha), P / N (string), Sw (visible), and
+# never walk a cell's children, so new names are safe - just never B, I, P, N, Sw, Cu, CuB.
 SLOT_TRIM = {'A': (('PriceShade', 1, 1, 54, 18, 'BACK', 'tag', 1.5, 'right'),), 'C': ()}
 # Tray.gek already formats both direction and amount in DlSum. Mirror that
 # string as-is so rounding and perk discounts never diverge from the tray.
@@ -348,7 +378,14 @@ def frame(style):
     for trait in TRAITS:
         k, v = trait.split()
         out.append(f'\t<{k}>{v}</{k}>')
-    place = skin['place']
+    place = dict(skin['place'])
+    L = LAYOUT[style]
+    # the click areas' own tiles from the layout (M7)
+    for name, k, c in (('TbB', 'Buy', 'SWITCH'), ('TbS', 'Sell', 'SWITCH'), ('TbC', 'Clear', 'SWITCH'),
+                       ('Deal', 'Deal', 'DealNormal'), ('EscB', 'Leave', 'TAB'), ('StQ', 'Search', 'SearchBox')):
+        old = next(a for a in BOX if a[0] == name)
+        place.setdefault(name, (name, L[k+'X'], L[k+'Y'], L[k+'W'], L[k+'H']) + tuple(old[5:]))
+    place.setdefault('TbOn', ('TbOn', L['BuyX'], L['BuyY'] + L['BuyH'] - 4, L['BuyW'], 4, 'Accent', 255, 4))
     out.extend('\t' + box(*place.get(args[0], args)) for args in BOX)
     out.extend('\t' + txt(*place.get(args[0], args)) for args in TXT)
 
@@ -393,15 +430,18 @@ def frame(style):
             + box('Sw', PAR % '_w' + '<div>2</div><sub>14</sub>', PAR % '_h' + '<div>2</div><sub>14</sub>', 28, 28,
                   'WHITE', 235, 6, 'i_swap', HIDDEN)
             + '</rect>')
-    for side, gx, fx in GRIDS:
-        out.append(f'\t<rect name="{side}"><locus>1</locus><x>{gx}</x><y>96</y><depth>5</depth><_pg>0</_pg>'
+    for side, _, _ in GRIDS:
+        gx, gy, cs, fx = L[side+'GridX'], L[side+'GridY'], L[side+'Cell'], L[side+'FiltX']
+        gw, gh = 10*cs, 13*cs
+        fy, fp, fw, fh = L['FiltY'], L['FiltPitch'], L['FiltW'], L['FiltH']
+        out.append(f'\t<rect name="{side}"><locus>1</locus><x>{gx}</x><y>{gy}</y><depth>5</depth><_pg>0</_pg>'
                    '<_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>')
         for i in range(11):
-            out.append('\t\t' + box(f'V{i}', i*56, 0, 1, 728, 'EDGE' if i in (0, 10) else 'LINE', 255, 3))
+            out.append('\t\t' + box(f'V{i}', i*cs, 0, 1, gh, 'EDGE' if i in (0, 10) else 'LINE', 255, 3))
         for i in range(14):
-            out.append('\t\t' + box(f'H{i}', 0, i*56, 561, 1, 'EDGE' if i in (0, 13) else 'LINE', 255, 3))
+            out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, 'EDGE' if i in (0, 13) else 'LINE', 255, 3))
         out.extend('\t\t' + slot % k for k in range(80))
-        out.append('\t\t' + box('Hv', 0, 0, 56, 56, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
+        out.append('\t\t' + box('Hv', 0, 0, cs, cs, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
 
         # Original hover edges and zero-based page indicator. Pack.gek guarantees _pgn >= 1.
         hx, hy, hw, hh = (sibling('Hv', key) for key in ('x', 'y', 'width', 'height'))
@@ -411,35 +451,37 @@ def frame(style):
                                  ('Left', hx, hy, 1, hh), ('Right', right, hy, 1, hh)):
             out.append('\t\t' + box('Rim' + name, x, y, w, h, 'Accent', 'outline', 9,
                                     extra='<visible>' + sibling('Hv', 'visible') + '</visible>'))
-        step = '<copy>728</copy><div src="parent()" trait="_pgn"/>'
-        out.append('\t\t' + box('Rail', 564, 0, 5, 728, 'RAIL', 255, 2))
-        out.append('\t\t' + box('Thumb', 564, step + '<mul src="parent()" trait="_pg"/>', 5, step,
+        step = f'<copy>{gh}</copy><div src="parent()" trait="_pgn"/>'
+        out.append('\t\t' + box('Rail', gw+4, 0, 5, gh, 'RAIL', 255, 2))
+        out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_pg"/>', 5, step,
                                 'Accent', 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
-        out.append('\t\t' + box('Shade', 1, 1, 559, 727, 'SHADE', 'shade', 2, 'down'))
+        out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
         out.append('\t</rect>')
 
         for i, ico in enumerate(FILTER_ICONS):
             # M6: icon buttons with their label above (ChatGPT's preview); GridIn.gek shows the long name on hover
-            trim(f'{side}F{i}', fx, 96 + i*60, 50, 56, 'FILTER', 255, 4)
-            trim(f'{side}F{i}i', fx+14, 124 + i*60, 22, 22, 'PAPER', 255, 4.7, 'i_' + ico)
+            trim(f'{side}F{i}', fx, fy + i*fp, fw, fh, 'FILTER', 255, 4)
+            trim(f'{side}F{i}i', fx + (fw-22)//2, fy + i*fp + fh//2, 22, 22, 'PAPER', 255, 4.7, 'i_' + ico)
             lab = FILTER_NAMES[i]
-            out.append('\t' + txt(f'{side}F{i}t', fx+25, 102 + i*60, lab, 2, 'PAPER',
+            out.append('\t' + txt(f'{side}F{i}t', fx + fw//2, fy + i*fp + 6, lab, 2, 'PAPER',
                                    'AmmoFilter' if lab == 'AMMO' else 'Filter'))
-        trim(side + 'FOn', fx, 96, 4, 56, 'Accent', 255, 5)
+        # GridIn.gek moves FOn to FiltY + filter * FiltPitch
+        trim(side + 'FOn', fx, fy, 4, fh, 'Accent', 255, 5)
         out.append('\t' + txt(side+'Pg', gx+280, 830, '1 / 1', 2, 'PAPER', 'Page'))
-        trim(side + 'FilterLight', fx+4, sibling(side+'FOn', 'y'), 46, 56, 'Accent', 'filter', 5, 'filter')
+        trim(side + 'FilterLight', fx+4, sibling(side+'FOn', 'y'), fw-4, fh, 'Accent', 'filter', 5, 'filter')
         trim(side + 'PageLeft', gx+40, 841, 191, 1, 'DIM', 'page', 4, 'left')
         trim(side + 'PageRight', gx+330, 841, 191, 1, 'DIM', 'page', 4, 'right')
 
     # M6: the deal grid D (5 x 9 cells of 56 at 680, 240; Tray.gek packs the deal into it, 45 slots C0..C44 like the
     # trader / stash grids). Items wider than 5 cells are shown scaled down to 5 (Tray.gek).
-    out.append('\t<rect name="D"><locus>1</locus><x>680</x><y>240</y><depth>5</depth><_hj>-1</_hj>')
+    dc = L['DCell']
+    out.append(f'\t<rect name="D"><locus>1</locus><x>{L["DGridX"]}</x><y>{L["DGridY"]}</y><depth>5</depth><_hj>-1</_hj>')
     for i in range(6):
-        out.append('\t\t' + box(f'V{i}', i*56, 0, 1, 504, 'EDGE' if i in (0, 5) else 'LINE', 255, 3))
+        out.append('\t\t' + box(f'V{i}', i*dc, 0, 1, 9*dc, 'EDGE' if i in (0, 5) else 'LINE', 255, 3))
     for i in range(10):
-        out.append('\t\t' + box(f'H{i}', 0, i*56, 281, 1, 'EDGE' if i in (0, 9) else 'LINE', 255, 3))
+        out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1, 'EDGE' if i in (0, 9) else 'LINE', 255, 3))
     out.extend('\t\t' + slot % k for k in range(45))
-    out.append('\t\t' + box('Hv', 0, 0, 56, 56, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
+    out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
     out.append('\t</rect>')
     out.append('\t<rect name="Gh"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><visible>0</visible><depth>60</depth>'
                + box('B', 0, 0, PAR % '_w', PAR % '_h', 'GHOST', 'ghost', 1)
@@ -448,9 +490,9 @@ def frame(style):
     # These static BANK children read only existing state. Tick.gek maps _hz=3
     # to DEAL. BANK/_dn = 0 (Tray.gek): the deal is empty, so the disabled face
     # covers the hover face. Deal.gek still owns all payment checks and input.
-    trim('DealHot', 680, 114, 280, 56, 'DealHover', 255, 3.25,
+    trim('DealHot', L['DealX'], L['DealY'], L['DealW'], L['DealH'], 'DealHover', 255, 3.25,
          extra='<visible>' + PAR % '_hz' + '<eq>3</eq></visible>')
-    trim('DealOff', 680, 114, 280, 56, 'DealDisabled', 255, 3.5,
+    trim('DealOff', L['DealX'], L['DealY'], L['DealW'], L['DealH'], 'DealDisabled', 255, 3.5,
          extra='<visible>' + PAR % '_dn' + '<eq>0</eq></visible>')
     for decoration in skin['decorations']:
         trim(*decoration)
@@ -473,7 +515,8 @@ def build(root):
     for key, skin in STYLES.items():
         xml = crlf(frame(key))
         ini = crlf([f'; B.A.N.K. style {key} - {STYLE_NAMES[key]} (tools/bank/gen_frame.py writes this file)',
-                    '[Runtime]'] + [f'{k}={v}' for k, v in skin['runtime'].items()])
+                    '[Runtime]'] + [f'{k}={v}' for k, v in skin['runtime'].items()]
+                   + ['', '[Layout]'] + [f'{k}={LAYOUT[key][k]}' for k, _ in LAYOUT_KEYS])
         (menus / f'Frame_{key}.xml').write_bytes(xml)
         (cfg / f'Style_{key}.ini').write_bytes(ini)
         if key == ACTIVE:
@@ -482,6 +525,21 @@ def build(root):
     (uio / 'BANK.txt').write_bytes(crlf([r'BANK\Frame.xml::BarterMenu', 'true']))
 
 
+def build_flat(folder):
+    """Hand-off mode: Frame_<X>.xml, Style_<X>.ini, Frame.xml and style.ini side by side in one folder."""
+    import tempfile, shutil
+    folder = Path(folder)
+    with tempfile.TemporaryDirectory() as tmp:
+        build(Path(tmp))
+        for f in Path(tmp).rglob('*'):
+            if f.is_file() and f.suffix in ('.xml', '.ini'):
+                shutil.copyfile(f, folder / f.name)
+
+
 if __name__ == '__main__':
-    build(Path(__file__).resolve().parents[2] / 'bank')
+    import sys
+    if len(sys.argv) > 1:
+        build_flat(sys.argv[1])
+    else:
+        build(Path(__file__).resolve().parents[2] / 'bank')
     print('ok - styles', ', '.join(STYLES), '- active', ACTIVE)

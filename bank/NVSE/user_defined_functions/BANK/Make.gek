@@ -95,6 +95,13 @@ Begin Function { iHSFBkMenu }
 		PlayerRef.AuxVarSetFlt "*BkSty" fHSFBkA iHSFBkI
 		Let iHSFBkI += 1
 	Loop
+	; ---- M7: the style's layout numbers (style.ini [Layout] -> *BkLy, Layout.gek), before anything is packed or drawn
+	Let rHSFFn := CompileScript "BANK\Layout.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Layout.gek did NOT compile - see nvse.log"
+	EndIf
 	; the search box starts empty and unfocused in every trade menu (Search.gek)
 	PlayerRef.AuxVarSetStr "*BkQ" " "
 	PlayerRef.AuxVarSetFlt "*BkSF" 0

@@ -24,6 +24,6 @@ Begin Function {}
 		Let fHSFBkD := 0
 	EndIf
 	PlayerRef.AuxVarSetFlt "*BkDbg" fHSFBkD
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M6 - trade menu handlers registered (deal grid, swap mark, Space = DEAL, clear button, icon filters, styles from style.ini, debug %g)" fHSFBkD
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M7 - trade menu handlers registered (layout from style.ini [Layout], deal grid, Space = DEAL, styles from style.ini, debug %g)" fHSFBkD
 
 End

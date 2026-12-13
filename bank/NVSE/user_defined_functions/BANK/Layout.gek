@@ -1,0 +1,66 @@
+Int iHSFI
+Int iHSFN
+Float fHSFV
+String_Var sHSFT
+Array_Var aHSFLn
+Array_Var aHSFLd
+Array_Var aHSFLp
+Array_Var aHSFLq
+
+Begin Function {}
+
+	; M7 (2026-12-13): the layout numbers of the active style (Config/FORESKIN/Addons/BANK/style.ini [Layout], written
+	; by tools/bank/gen_frame.py from LAYOUT_KEYS - same order) -> *BkLy, index = position in that list. Called once
+	; per trade menu by Make.gek. A missing key, 0 or less, or a value over 2000 keeps the built-in number (the M6
+	; layout). Index list: 0-3 Buy XYWH, 4-7 Sell, 8-11 Clear, 12-15 Deal, 16-19 Leave, 20-23 Search XYWH, 24 SearchClearW,
+	; 25-28 TZone, 29-32 SZone, 33-36 DZone, 37-39 TGridX TGridY TCell, 40-42 SGrid, 43-45 DGrid, 46 TFiltX, 47 SFiltX,
+	; 48 FiltY, 49 FiltPitch, 50 FiltW, 51 FiltH.
+	Let aHSFLn := Ar_Construct "array"
+	Let aHSFLd := Ar_Construct "array"
+	Let aHSFLp := Ar_List "BuyX", "BuyY", "BuyW", "BuyH", "SellX", "SellY", "SellW", "SellH", "ClearX", "ClearY", "ClearW", "ClearH", "DealX"
+	Let aHSFLq := Ar_List 680, 60, 118, 44, 802, 60, 118, 44, 924, 60, 36, 44, 680
+	Let iHSFI := 0
+	While iHSFI < 13
+		Ar_Append aHSFLn aHSFLp[iHSFI]
+		Ar_Append aHSFLd aHSFLq[iHSFI]
+		Let iHSFI += 1
+	Loop
+	Let aHSFLp := Ar_List "DealY", "DealW", "DealH", "LeaveX", "LeaveY", "LeaveW", "LeaveH", "SearchX", "SearchY", "SearchW", "SearchH", "SearchClearW", "TZoneX"
+	Let aHSFLq := Ar_List 114, 280, 56, 1480, 6, 150, 34, 1400, 64, 210, 28, 28, 20
+	Let iHSFI := 0
+	While iHSFI < 13
+		Ar_Append aHSFLn aHSFLp[iHSFI]
+		Ar_Append aHSFLd aHSFLq[iHSFI]
+		Let iHSFI += 1
+	Loop
+	Let aHSFLp := Ar_List "TZoneY", "TZoneW", "TZoneH", "SZoneX", "SZoneY", "SZoneW", "SZoneH", "DZoneX", "DZoneY", "DZoneW", "DZoneH", "TGridX", "TGridY"
+	Let aHSFLq := Ar_List 96, 640, 764, 980, 96, 640, 764, 680, 180, 280, 680, 20, 96
+	Let iHSFI := 0
+	While iHSFI < 13
+		Ar_Append aHSFLn aHSFLp[iHSFI]
+		Ar_Append aHSFLd aHSFLq[iHSFI]
+		Let iHSFI += 1
+	Loop
+	Let aHSFLp := Ar_List "TCell", "SGridX", "SGridY", "SCell", "DGridX", "DGridY", "DCell", "TFiltX", "SFiltX", "FiltY", "FiltPitch", "FiltW", "FiltH"
+	Let aHSFLq := Ar_List 56, 1030, 96, 56, 680, 240, 56, 610, 980, 96, 60, 50, 56
+	Let iHSFI := 0
+	While iHSFI < 13
+		Ar_Append aHSFLn aHSFLp[iHSFI]
+		Ar_Append aHSFLd aHSFLq[iHSFI]
+		Let iHSFI += 1
+	Loop
+	PlayerRef.AuxVarErase "*BkLy"
+	Let iHSFN := Ar_Size aHSFLn
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFT := "Layout:" + aHSFLn[iHSFI]
+		Let fHSFV := GetINIFloat (sHSFT) "FORESKIN/Addons/BANK/style"
+		If fHSFV <= 0 || fHSFV > 2000
+			Let fHSFV := aHSFLd[iHSFI]
+		EndIf
+		PlayerRef.AuxVarSetFlt "*BkLy" fHSFV iHSFI
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFT
+
+End

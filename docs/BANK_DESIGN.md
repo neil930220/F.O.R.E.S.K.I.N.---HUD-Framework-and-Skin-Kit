@@ -431,3 +431,20 @@ The BANKPROBE files stay in `FORESKIN (dev)` until M1 replaces them:
   placeholder glyphs when a PNG is missing. Names: cur swap deal cart clear cat_all cat_wpn cat_ammo cat_gear
   cat_aid cat_misc. In-game sizes: cur 11-16, swap 28, deal 36, cart 24, clear 24, cat_* 28. The current set is
   ChatGPT's (HSF_dev_attic/incoming/bank-icons-chatgpt, cur = a bottle cap).
+
+## M7 — layout unlocked for the art pass (2026-12-13)
+- `gen_frame.py` LAYOUT_KEYS (52 numbers) are written to `Style_<X>.ini [Layout]`; `Layout.gek` (called by Make.gek
+  once per trade menu) reads them into `*BkLy` (index = position in LAYOUT_KEYS; a missing key, <= 0 or > 2000 keeps
+  the M6 number). Keys: Buy/Sell/Clear/Deal/Leave XYWH, Search XYWH + SearchClearW, hover/drop zones TZone/SZone/DZone
+  XYWH, TGridX/Y + TCell, SGridX/Y + SCell, DGridX/Y + DCell, TFiltX, SFiltX, FiltY, FiltPitch, FiltW, FiltH.
+- Readers: Tick.gek (all zones in a loop, search box + its X, TbOn x), GridIn.gek (grid origin / cell, filter
+  buttons, FOn y), Drag.gek (deal grid hit test, ghost size by the source grid's cell), Page.gek and DGrid.gek (cell
+  size: positions, footprints, picture boxes; small pictures are cell - 12). Pools stay 10 x 13 / 5 x 9 / 6 filters.
+- The click-area tiles (TbB TbS TbC TbOn Deal DealHot DealOff EscB StQ, grids T S D with their lines, rail and
+  hover, filter buttons + FOn + labels + icons) are built from the same numbers, so art and hit area move together.
+- Item cells (T/S/D C<k>) accept any extra children via SLOT_TRIM (sized from the cell's _w/_h); the scripts only
+  touch B I P N Sw by name and never walk children.
+- `tools/bank/check_frame.py [folder]` enforces the crash rules (ASCII/CRLF, no target, unique names, fonts 1-8,
+  allowed textures, every script path and the cell pools, [Layout] complete and inside 1640 x 880, click tiles on
+  their rectangles). `gen_frame.py FOLDER` writes the style files flat into a hand-off folder.
+- Verified: with the default layout the generated Frame_A.xml / Frame_C.xml are byte-identical to 2acc7b5.

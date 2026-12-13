@@ -22,6 +22,7 @@ Float fHSFP
 Float fHSFR
 Float fHSFG
 Float fHSFBl
+Float fHSFCs
 Array_Var aHSFOcc
 Array_Var aHSFX
 Array_Var aHSFY
@@ -137,6 +138,11 @@ Begin Function { iHSFDraw }
 	SetUIFloat "BarterMenu/BANK/D/Hv/visible" 0
 	; ---- the slots
 	Let iHSFI := 0
+	; M7: the deal grid's cell size from the layout (*BkLy 45)
+	Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 45
+	If fHSFCs <= 0
+		Let fHSFCs := 56
+	EndIf
 	While iHSFI < 45
 		Let sHSFS := Sv_Construct "BarterMenu/BANK/D/C%g/" iHSFI
 		Let iHSFOk := 0
@@ -152,31 +158,31 @@ Begin Function { iHSFDraw }
 			Let iHSFFh := aHSFFh[iHSFI]
 			Let iHSFW := PlayerRef.AuxVarGetFlt "*BkDW" iHSFI
 			Let iHSFH := PlayerRef.AuxVarGetFlt "*BkDH" iHSFI
-			SetUIFloat (sHSFS + "x") (iHSFX * 56)
-			SetUIFloat (sHSFS + "y") (iHSFY * 56)
-			SetUIFloat (sHSFS + "_w") (iHSFFw * 56)
-			SetUIFloat (sHSFS + "_h") (iHSFFh * 56)
+			SetUIFloat (sHSFS + "x") (iHSFX * fHSFCs)
+			SetUIFloat (sHSFS + "y") (iHSFY * fHSFCs)
+			SetUIFloat (sHSFS + "_w") (iHSFFw * fHSFCs)
+			SetUIFloat (sHSFS + "_h") (iHSFFh * fHSFCs)
 			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDIx" iHSFI
 			If fHSFV == 1
 				; a made picture fills the item; scaled down (keeping its shape) when the item is wider than 5
-				Let fHSFIw := iHSFFw * 56 - 7
-				Let fHSFIh := iHSFFh * 56 - 7
+				Let fHSFIw := iHSFFw * fHSFCs - 7
+				Let fHSFIh := iHSFFh * fHSFCs - 7
 				If iHSFW > 5
 					Let fHSFIh := fHSFIw * iHSFH / iHSFW
-					If fHSFIh > iHSFFh * 56 - 7
-						Let fHSFIh := iHSFFh * 56 - 7
+					If fHSFIh > iHSFFh * fHSFCs - 7
+						Let fHSFIh := iHSFFh * fHSFCs - 7
 						Let fHSFIw := fHSFIh * iHSFW / iHSFH
 					EndIf
 				EndIf
-				SetUIFloat (sHSFS + "_ix") (Floor ((iHSFFw * 56 - fHSFIw) / 2))
-				SetUIFloat (sHSFS + "_iy") (Floor ((iHSFFh * 56 - fHSFIh) / 2))
+				SetUIFloat (sHSFS + "_ix") (Floor ((iHSFFw * fHSFCs - fHSFIw) / 2))
+				SetUIFloat (sHSFS + "_iy") (Floor ((iHSFFh * fHSFCs - fHSFIh) / 2))
 				SetUIFloat (sHSFS + "_iw") fHSFIw
 				SetUIFloat (sHSFS + "_ih") fHSFIh
 			Else
-				SetUIFloat (sHSFS + "_ix") (iHSFFw * 28 - 22)
-				SetUIFloat (sHSFS + "_iy") (iHSFFh * 28 - 22)
-				SetUIFloat (sHSFS + "_iw") 44
-				SetUIFloat (sHSFS + "_ih") 44
+				SetUIFloat (sHSFS + "_ix") ((iHSFFw * fHSFCs - fHSFCs + 12) / 2)
+				SetUIFloat (sHSFS + "_iy") ((iHSFFh * fHSFCs - fHSFCs + 12) / 2)
+				SetUIFloat (sHSFS + "_iw") (fHSFCs - 12)
+				SetUIFloat (sHSFS + "_ih") (fHSFCs - 12)
 			EndIf
 			Let sHSFT := PlayerRef.AuxVarGetStr "*BkDPic" iHSFI
 			SetUIString (sHSFS + "I/filename") (sHSFT)

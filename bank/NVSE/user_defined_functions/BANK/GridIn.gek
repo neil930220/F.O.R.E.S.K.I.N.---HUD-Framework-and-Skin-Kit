@@ -9,6 +9,12 @@ String_Var sHSFT
 String_Var sHSFP
 Float fHSFX0
 Float fHSFF0
+Float fHSFY0
+Float fHSFCs
+Float fHSFFy
+Float fHSFFp
+Float fHSFFw
+Float fHSFFh
 Float fHSFV
 Float fHSFP
 Float fHSFC
@@ -29,24 +35,33 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 	If iHSFSide == 1
 		Let sHSFG := "BarterMenu/BANK/T"
 		Let sHSFA := "*BkT"
-		Let fHSFX0 := 20
-		Let fHSFF0 := 610
+		Let fHSFX0 := PlayerRef.AuxVarGetFlt "*BkLy" 37
+		Let fHSFY0 := PlayerRef.AuxVarGetFlt "*BkLy" 38
+		Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 39
+		Let fHSFF0 := PlayerRef.AuxVarGetFlt "*BkLy" 46
 	Else
 		Let sHSFG := "BarterMenu/BANK/S"
 		Let sHSFA := "*BkS"
-		Let fHSFX0 := 1030
-		Let fHSFF0 := 980
+		Let fHSFX0 := PlayerRef.AuxVarGetFlt "*BkLy" 40
+		Let fHSFY0 := PlayerRef.AuxVarGetFlt "*BkLy" 41
+		Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 42
+		Let fHSFF0 := PlayerRef.AuxVarGetFlt "*BkLy" 47
 	EndIf
+	; M7: filter buttons from the layout (FiltY, FiltPitch, FiltW, FiltH)
+	Let fHSFFy := PlayerRef.AuxVarGetFlt "*BkLy" 48
+	Let fHSFFp := PlayerRef.AuxVarGetFlt "*BkLy" 49
+	Let fHSFFw := PlayerRef.AuxVarGetFlt "*BkLy" 50
+	Let fHSFFh := PlayerRef.AuxVarGetFlt "*BkLy" 51
 	; ---- filter column
-	If iHSFClick == 1 && fHSFMx >= fHSFF0 && fHSFMx < fHSFF0 + 50 && fHSFMy >= 96
-		Let iHSFI := Floor ((fHSFMy - 96) / 60)
-		If iHSFI < 6 && fHSFMy - 96 - iHSFI * 60 < 56
+	If iHSFClick == 1 && fHSFMx >= fHSFF0 && fHSFMx < fHSFF0 + fHSFFw && fHSFMy >= fHSFFy
+		Let iHSFI := Floor ((fHSFMy - fHSFFy) / fHSFFp)
+		If iHSFI < 6 && fHSFMy - fHSFFy - iHSFI * fHSFFp < fHSFFh
 			SetUIFloat (sHSFG + "/_ft") iHSFI
 			SetUIFloat (sHSFG + "/_pg") 0
 			If iHSFSide == 1
-				SetUIFloat "BarterMenu/BANK/TFOn/y" (96 + iHSFI * 60)
+				SetUIFloat "BarterMenu/BANK/TFOn/y" (fHSFFy + iHSFI * fHSFFp)
 			Else
-				SetUIFloat "BarterMenu/BANK/SFOn/y" (96 + iHSFI * 60)
+				SetUIFloat "BarterMenu/BANK/SFOn/y" (fHSFFy + iHSFI * fHSFFp)
 			EndIf
 			Let rHSFFn := CompileScript "BANK\Pack.gek"
 			If Eval IsFormValid rHSFFn
@@ -58,9 +73,9 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 	EndIf
 	; ---- filter hover (M6: the buttons are icons now): the filter's name in the info line, once per change
 	Let iHSFI := 0 - 1
-	If fHSFMx >= fHSFF0 && fHSFMx < fHSFF0 + 50 && fHSFMy >= 96
-		Let iHSFI := Floor ((fHSFMy - 96) / 60)
-		If iHSFI > 5 || fHSFMy - 96 - iHSFI * 60 >= 56
+	If fHSFMx >= fHSFF0 && fHSFMx < fHSFF0 + fHSFFw && fHSFMy >= fHSFFy
+		Let iHSFI := Floor ((fHSFMy - fHSFFy) / fHSFFp)
+		If iHSFI > 5 || fHSFMy - fHSFFy - iHSFI * fHSFFp >= fHSFFh
 			Let iHSFI := 0 - 1
 		EndIf
 	EndIf
@@ -94,9 +109,9 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 	EndIf
 	; ---- hover: the item under the cursor
 	Let iHSFJ := 0 - 1
-	If fHSFMx >= fHSFX0 && fHSFMx < fHSFX0 + 560 && fHSFMy >= 96 && fHSFMy < 824
-		Let iHSFCol := Floor ((fHSFMx - fHSFX0) / 56)
-		Let iHSFRow := Floor ((fHSFMy - 96) / 56)
+	If fHSFMx >= fHSFX0 && fHSFMx < fHSFX0 + 10 * fHSFCs && fHSFMy >= fHSFY0 && fHSFMy < fHSFY0 + 13 * fHSFCs
+		Let iHSFCol := Floor ((fHSFMx - fHSFX0) / fHSFCs)
+		Let iHSFRow := Floor ((fHSFMy - fHSFY0) / fHSFCs)
 		Let iHSFJ := PlayerRef.AuxVarGetFlt (sHSFA + "M") (iHSFRow * 10 + iHSFCol)
 		Let iHSFJ -= 1
 	EndIf
@@ -105,13 +120,13 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 		SetUIFloat (sHSFG + "/_hj") iHSFJ
 		If iHSFJ >= 0
 			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "X") iHSFJ
-			SetUIFloat (sHSFG + "/Hv/x") (fHSFV * 56)
+			SetUIFloat (sHSFG + "/Hv/x") (fHSFV * fHSFCs)
 			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "Y") iHSFJ
-			SetUIFloat (sHSFG + "/Hv/y") (fHSFV * 56)
+			SetUIFloat (sHSFG + "/Hv/y") (fHSFV * fHSFCs)
 			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "W") iHSFJ
-			SetUIFloat (sHSFG + "/Hv/width") (fHSFV * 56)
+			SetUIFloat (sHSFG + "/Hv/width") (fHSFV * fHSFCs)
 			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "H") iHSFJ
-			SetUIFloat (sHSFG + "/Hv/height") (fHSFV * 56)
+			SetUIFloat (sHSFG + "/Hv/height") (fHSFV * fHSFCs)
 			SetUIFloat (sHSFG + "/Hv/visible") 1
 			Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
 			Let fHSFP := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFJ

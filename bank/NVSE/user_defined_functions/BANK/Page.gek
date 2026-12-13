@@ -25,6 +25,7 @@ Int iHSFDd
 Ref rHSFIb
 Ref rHSFIx
 Float fHSFDv
+Float fHSFCs
 
 Begin Function { iHSFSide }
 
@@ -40,6 +41,15 @@ Begin Function { iHSFSide }
 		Let sHSFG := "BarterMenu/BANK/S"
 		Let sHSFA := "*BkS"
 		Let sHSFS := "BarterMenu/BANK/SPg/string"
+	EndIf
+	; M7: the grid's cell size from the layout (*BkLy 39 trader / 42 stash); small pictures are cell - 12 square
+	If iHSFSide == 1
+		Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 39
+	Else
+		Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 42
+	EndIf
+	If fHSFCs <= 0
+		Let fHSFCs := 56
 	EndIf
 	Let iHSFPg := GetUIFloat (sHSFG + "/_pg")
 	Let iHSFN := GetUIFloat (sHSFG + "/_cnt")
@@ -74,21 +84,21 @@ Begin Function { iHSFSide }
 				Let iHSFW := PlayerRef.AuxVarGetFlt (sHSFA + "W") iHSFJ
 				Let iHSFH := PlayerRef.AuxVarGetFlt (sHSFA + "H") iHSFJ
 				Let sHSFS := Sv_Construct "%z/C%g/" sHSFG iHSFK
-				SetUIFloat (sHSFS + "x") (iHSFX * 56)
-				SetUIFloat (sHSFS + "y") (iHSFY * 56)
-				SetUIFloat (sHSFS + "_w") (iHSFW * 56)
-				SetUIFloat (sHSFS + "_h") (iHSFH * 56)
+				SetUIFloat (sHSFS + "x") (iHSFX * fHSFCs)
+				SetUIFloat (sHSFS + "y") (iHSFY * fHSFCs)
+				SetUIFloat (sHSFS + "_w") (iHSFW * fHSFCs)
+				SetUIFloat (sHSFS + "_h") (iHSFH * fHSFCs)
 				Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "Ix") iHSFJ
 				If fHSFV == 1
 					SetUIFloat (sHSFS + "_ix") 4
 					SetUIFloat (sHSFS + "_iy") 4
-					SetUIFloat (sHSFS + "_iw") (iHSFW * 56 - 7)
-					SetUIFloat (sHSFS + "_ih") (iHSFH * 56 - 7)
+					SetUIFloat (sHSFS + "_iw") (iHSFW * fHSFCs - 7)
+					SetUIFloat (sHSFS + "_ih") (iHSFH * fHSFCs - 7)
 				Else
-					SetUIFloat (sHSFS + "_ix") (iHSFW * 28 - 22)
-					SetUIFloat (sHSFS + "_iy") (iHSFH * 28 - 22)
-					SetUIFloat (sHSFS + "_iw") 44
-					SetUIFloat (sHSFS + "_ih") 44
+					SetUIFloat (sHSFS + "_ix") ((iHSFW * fHSFCs - fHSFCs + 12) / 2)
+					SetUIFloat (sHSFS + "_iy") ((iHSFH * fHSFCs - fHSFCs + 12) / 2)
+					SetUIFloat (sHSFS + "_iw") (fHSFCs - 12)
+					SetUIFloat (sHSFS + "_ih") (fHSFCs - 12)
 				EndIf
 				Let sHSFT := PlayerRef.AuxVarGetStr (sHSFA + "Pic") iHSFJ
 				SetUIString (sHSFS + "I/filename") (sHSFT)
