@@ -1,0 +1,48 @@
+; FlipLate.gek (memory trim 2, Debug SheetLateTex=1) - a game-frame callback started by FlipSheet.gek: gives the sheet
+; tiles queued in the temporary AuxVar *FSKShQ (entries "tile path|picture") their picture, one a game frame, and logs
+; how long each picture took to set (the picture is read when it is set). HSFXc _sq = the next entry, _sw the ms summed.
+; Stops itself when the queue is done or gone (a new load erases it, LoadXc.gek mode 1).
+Begin Function {}
+
+	Ref rHSFSelf
+	Int iHSFN
+	Int iHSFI
+	Int iHSFK
+	Float fHSFT
+	Float fHSFW
+	String_Var sHSFE
+	String_Var sHSFP
+	String_Var sHSFTex
+
+	Let iHSFN := PlayerRef.AuxVarSize "*FSKShQ"
+	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sq"
+	If iHSFI >= iHSFN
+		rHSFSelf = CompileScript "FORESKIN\FlipLate.gek"
+		SetGameMainLoopCallback rHSFSelf 0
+		If iHSFN > 0
+			Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sw"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sheets: %g pictures set after the load (Debug SheetLateTex), %.0f ms setting them" iHSFN fHSFW
+			PlayerRef.AuxVarErase "*FSKShQ"
+		EndIf
+		Return
+	EndIf
+	Let sHSFE := PlayerRef.AuxVarGetStr "*FSKShQ" iHSFI
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sq" (iHSFI + 1)
+	Let iHSFK := Sv_Find "|" sHSFE
+	If iHSFK > 0
+		Let sHSFP := sHSFE[0:(iHSFK - 1)]
+		Let sHSFTex := sHSFE[(iHSFK + 1):-1]
+		If Eval (IsComponentLoaded (sHSFP)) == 1
+			Let fHSFT := GetTimePlayed 0
+			SetUIString (sHSFP + "/filename") (sHSFTex)
+			Let fHSFT := (GetTimePlayed 0) - fHSFT
+			Let fHSFW := fHSFT + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sw"
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sw" fHSFW
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sheets: %z set in %.1f ms" sHSFTex fHSFT
+			EndIf
+		EndIf
+	EndIf
+	Sv_Destruct sHSFE, sHSFP, sHSFTex
+
+End

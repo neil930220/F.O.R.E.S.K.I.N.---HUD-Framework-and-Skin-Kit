@@ -24,6 +24,13 @@ Float fHSFFh
 Float fHSFCw
 Float fHSFCh
 Float fHSFA
+Float fHSFT0
+Float fHSFT1
+Float fHSFV
+Int iHSFQ
+Int iHSFE
+String_Var sHSFQ
+Ref rHSFLate
 
 ; Memory trim (1.5.0): a flip-book (Frames= + Texture=..._#.dds) as ONE tile, F0, on a sprite sheet <base>_sheet.dds
 ; (tools/sheets/make_sheets.py) instead of a tile per frame. The game picks the frame: zoom makes the sheet's size in
@@ -40,6 +47,9 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 		Return
 	EndIf
 	; FORESKIN\Skins\EFT\clock\d3_#.dds -> sheet FORESKIN\Skins\EFT\clock\d3_sheet.dds, its ini FORESKIN/Sheets/FORESKIN/Skins/EFT/clock/d3_sheet
+	; times (memory trim 2): HSFXc _sn calls, _s1 ini read, _s2 Layer, _s3 inject, _s4 the whole call (LoadTimes.gek line)
+	Let fHSFT0 := GetTimePlayed 0
+	Let fHSFT1 := fHSFT0
 	Let sHSFTex := sHSFPre + "sheet" + sHSFPost
 	Let iHSFL := Sv_Length sHSFTex
 	If iHSFL < 6
@@ -52,6 +62,9 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 		Let sHSFIni := sHSFIni + "/" + sHSFP
 	Loop
 	Let sHSFG := GetINIString "Sheet:Grid" (sHSFIni)
+	Let fHSFV := (GetTimePlayed 0) - fHSFT1
+	Let fHSFV += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s1"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s1" fHSFV
 	If Eval (Sv_Length sHSFG) < 11
 		Return
 	EndIf
@@ -80,8 +93,12 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 		Return
 	EndIf
 
+	Let fHSFT1 := GetTimePlayed 0
 	rHSFFn = CompileScript "FORESKIN\Layer.gek"
 	Let sHSFX := Call rHSFFn sHSFCol sHSFFile "F0" sHSFTex 0 0 fHSFW fHSFH 1 0
+	Let fHSFV := (GetTimePlayed 0) - fHSFT1
+	Let fHSFV += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s2"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s2" fHSFV
 	Let iHSFL := Sv_Length sHSFX
 	Let iHSFN := Sv_Find "<zoom>-1</zoom>" sHSFX
 	If iHSFL < 10 || iHSFN < 1
@@ -94,6 +111,20 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 	; cropx = (K mod Cols) x CellW x width / FrameW, cropy = floor(K / Cols) x CellH x width / FrameW
 	sHSFX += Sv_Construct "<cropx>%z<mod>%g</mod><mul>%g</mul><mul><copy src=%qme()%q trait=%qwidth%q/></mul></cropx>" sHSFK iHSFC (fHSFCw / fHSFFw)
 	sHSFX += Sv_Construct "<cropy>%z<div>%g</div><floor>0</floor><mul>%g</mul><mul><copy src=%qme()%q trait=%qwidth%q/></mul></cropy></image>" sHSFK iHSFC (fHSFCh / fHSFFw)
+	; Debug SheetLateTex=1 (HSFXc _sl): the tile starts with no picture, FlipLate.gek gives it the sheet a game frame
+	; later (one sheet a frame), so the big picture is not read in the load frame
+	Let iHSFQ := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sl"
+	If iHSFQ == 1
+		Let iHSFN := Sv_Find "<filename>" sHSFX
+		Let iHSFE := Sv_Find "</filename>" sHSFX
+		Let iHSFL := Sv_Length sHSFX
+		If iHSFN < 0 || iHSFE <= iHSFN
+			Let iHSFQ := 0
+		Else
+			Let sHSFX := (sHSFX[0:(iHSFN + 9)]) + (sHSFX[iHSFE:(iHSFL - 1)])
+		EndIf
+	EndIf
+	Let fHSFT1 := GetTimePlayed 0
 	If Eval (Sv_Length sHSFX) < 15000
 		InjectUIComponent (sHSFNm) "%z" sHSFX
 	Else
@@ -104,12 +135,34 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] the sheet tile could not be injected - frame tiles" sHSFNm
 		Return
 	EndIf
+	Let fHSFV := (GetTimePlayed 0) - fHSFT1
+	Let fHSFV += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s3"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s3" fHSFV
+	If iHSFQ == 1
+		Let iHSFE := PlayerRef.AuxVarSize "*FSKShQ"
+		Let sHSFQ := sHSFNm + "/F0|" + sHSFTex
+		PlayerRef.AuxVarSetStr "*FSKShQ" (sHSFQ) iHSFE
+		If iHSFE == 0
+			rHSFLate = CompileScript "FORESKIN\FlipLate.gek"
+			If Eval IsFormValid rHSFLate
+				SetGameMainLoopCallback rHSFLate 1 1 1
+			EndIf
+		EndIf
+	EndIf
 	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
 		WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  sheet of %g frames: %z" iHSFFrames sHSFX
 		rHSFFn = CompileScript "FORESKIN\CountXml.gek"
 		Call rHSFFn sHSFX 1
 	EndIf
+	Let fHSFV := (GetTimePlayed 0) - fHSFT0
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] sheet %z: %.1f ms" sHSFNm sHSFTex fHSFV
+	EndIf
+	Let fHSFV += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s4"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s4" fHSFV
+	Let fHSFV := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sn"
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sn" fHSFV
 	SetFunctionValue 1
-	Sv_Destruct sHSFTex, sHSFIni, sHSFG, sHSFP, sHSFK, sHSFX
+	Sv_Destruct sHSFTex, sHSFIni, sHSFG, sHSFP, sHSFK, sHSFX, sHSFQ
 
 End

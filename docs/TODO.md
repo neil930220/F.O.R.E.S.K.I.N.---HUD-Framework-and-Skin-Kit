@@ -16,6 +16,8 @@ After the upload: merge release/1.4.0 into main (owner, terminal).
 - chat/sack-lazy (from chat/sperm-sizes 102acf9): 80128ae unsearched/halo DXT5; b3a6d8d grid built on first open (Grid.gek, Debug:NoLazyGrid=1 = old).
 - chat/condom-mem (from chat/condom 50e8b01): 4161db5 crack_l1..3 at 1024x572 (lines look softer).
 - Skipped: lazy notifications (clashes with Gen/faders/slots/DLL snapshot, ~0.2 MiB left after sheets); trait trim (the DLL PushVis live-sets every _xsL_k/_xhL_k; needs a DLL change; Frame.gek 20977/21000 bytes).
+- DEPLOYED 2026-12-13 12:31 (backup deploy-20261213-123109-mem-trim); owner "feel ok". Runs 12:34 / 12:38: load frame 2204 -> 3255 / 3369 ms (Icon "rest" +1.7 s, not a cold cache), flip-book drain after the load 5928 -> 669 ms, S.A.C.K. grid 98 ms on first open, same widgets / warnings.
+- Step 2 (BUILT, NOT DEPLOYED): FlipSheet timing line "load times of the sprite sheets" (ini read / Layer / inject / rest, always on; per sheet with Verbose) + [Debug] SheetLateTex=1 (default off): sheet tile injected without a picture, FlipLate.gek sets it one a game frame after the load and logs the ms. No Sheets ini cache: GetINIString is ~0.4 ms through MO2 (NOTES 2026-12-10), 28 reads ~12 ms - not the 1.1 s.
 - Test: sheets show the right frame (clock, notify spin, posture figures), crop/zoom as decomp says, S.A.C.K. first-open hitch, Verbose count lines.
 
 ## EFT skin options for 1.4.1, split by widget (chat/eft-options from chat/notify-l10n ad05bc5, 2026-12-12) - NOT DEPLOYED, NOT RUN in game

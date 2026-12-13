@@ -32,6 +32,12 @@ Float fHSFQt
 Float fHSFQe
 Float fHSFQv
 Float fHSFQa
+Float fHSFS1
+Float fHSFS2
+Float fHSFS3
+Float fHSFS4
+Float fHSFSn
+Float fHSFSr
 
 ; Two FORESKIN.log lines after the first build of a game session: what the widget scripts of each type cost in all
 ; (skin and addons, ms / how many), and inside them the formula parser (Expr.gek: ms, calls, answers from its cache)
@@ -73,6 +79,16 @@ Begin Function {}
 	Let fHSFQw := fHSFW1 + fHSFW2 + fHSFW4
 	Let fHSFQt := fHSFQw - fHSFQk - fHSFQf - fHSFQc - fHSFQl - fHSFQx - fHSFQo - fHSFQi - fHSFQr
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times inside Text, Icon, Pips (%g widgets, %.0f ms): CompileScript %.0f, Frame %.0f, Color %.0f, Layer %.0f, Tex %.0f, Layout %.0f, InjectUIComponent %.0f, ColReg %.0f - rest (INI reads, strings, own formulas) %.0f" fHSFQn fHSFQw fHSFQk fHSFQf fHSFQc fHSFQl fHSFQx fHSFQo fHSFQi fHSFQr fHSFQt
+	; memory trim 2: the sprite-sheet part of Icon (FlipSheet.gek), inside the Icon time and its "rest" above
+	Let fHSFSn := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sn"
+	If fHSFSn > 0
+		Let fHSFS1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s1"
+		Let fHSFS2 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s2"
+		Let fHSFS3 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s3"
+		Let fHSFS4 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_s4"
+		Let fHSFSr := fHSFS4 - fHSFS1 - fHSFS2 - fHSFS3
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "load times of the sprite sheets (%g flip-books, %.0f ms): Sheets ini read %.0f, Layer %.0f, inject (picture read) %.0f - rest %.0f" fHSFSn fHSFS4 fHSFS1 fHSFS2 fHSFS3 fHSFSr
+	EndIf
 	; inside Frame.gek (every widget type)
 	Let fHSFQw := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zt"
 	Let fHSFQe := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ze"
