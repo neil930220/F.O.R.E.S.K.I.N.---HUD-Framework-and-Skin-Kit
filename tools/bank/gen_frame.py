@@ -924,9 +924,12 @@ def frame(style):
         def stat_box(n, x, w, label, extra=''):
             # one stat: a rect (Info.gek hides single boxes) with its top / right rule, label left, value right
             return (f'<rect name="{n}"><locus>1</locus><x>{x}</x><y>0</y>'
-                    + box('T', 0, 0, w, 1, 'INF_RULE', 255, 1) + box('R', w-1, 0, 1, BH, 'INF_RULE', 255, 1)
+                    + pbox(w, BH)
                     + txt('L', 5, mid_y(BH/2+1, 'Info'), label, 1, 'INF_DIM', 'Info', d=2)
                     + txt('V', w-6, mid_y(BH/2+1, 'Info'), ' ', 4, 'INF_INK', 'Info', d=2) + extra + '</rect>')
+        def pbox(w, h):
+            # owner fix 18:49x (Bald: "use box like" the SHOWCASE header): each stat is a small header plate
+            return ''.join(box(*t) for t in plate('P', 0, 0, w, h, d=1, inset=2))
         half, third = (IW-6)//2, (IW-12)//3
         CW = half-84   # the condition bar between "CND" and the number
         rows = [
@@ -940,7 +943,7 @@ def frame(style):
         parts = ''.join(f'<rect name="{n}"><locus>1</locus><x>0</x><y>{k*34}</y><visible>0</visible>{inner}</rect>'
                         for k, (n, inner) in enumerate(rows))
         parts += ('<rect name="E"><locus>1</locus><x>0</x><y>102</y><visible>0</visible>'
-                  + box('ET', 0, 0, IW, 1, 'INF_RULE', 255, 1) + box('ER', IW-1, 0, 1, 56, 'INF_RULE', 255, 1)
+                  + pbox(IW, 56)
                   + txt('EL', 5, 6, 'EFFECTS', 1, 'INF_DIM', 'Info', d=2)
                   + txt('EV', 70, 6, ' ', 1, 'INF_INK', 'Info', f'<wrapwidth>{IW-78}</wrapwidth>', d=2) + '</rect>')
         # Owner fix 18:48x (Bald's crop: the area under the grid looked empty): an opaque well like the deal well
