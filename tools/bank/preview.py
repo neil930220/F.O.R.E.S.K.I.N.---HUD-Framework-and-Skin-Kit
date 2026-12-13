@@ -388,27 +388,29 @@ def builtin_sample(assets):
                 p = v.split(',')
                 if len(p) >= 4:
                     items[k] = (p[0], int(p[1]), int(p[2]), int(p[3]))
-    keys = list(items)
-    def pick(want, n):
-        out = [k for k in want if k in items]
-        i = 0
-        while len(out) < n and i < len(keys):
-            if keys[i] not in out:
-                out.append(keys[i])
-            i += 7
-        return out[:n]
     rnd = np.random.default_rng(7)
-    def side(names, mult, many):
+    keys = sorted(items)
+    big = [k for k in keys if items[k][1] * items[k][2] > 1 and items[k][1] <= 6 and items[k][2] <= 4]
+    small = [k for k in keys if items[k][1] * items[k][2] == 1]
+    good = re.compile(r'^(Ammo|Nuka|Stim|MedX|RadAway|RadX|Buffout|Psycho|Jet|Mentats|Food|Whiskey|Beer|Scotch|Vodka|'
+                      r'Sunset|Cig|Grenade|Mine|Scrap|Sensor|Fission|Duct|Wonderglue|Purified|Water|Dirty|Iguana|'
+                      r'Pork|Cram|Fancy|Salisbury|Instamash|Dandy|Bloatfly|Gecko|Microfusion|EnergyCell|Electron)', re.I)
+    small = [k for k in small if good.match(k)] or small
+    def side(nbig, nsmall, mult, seed):
+        r = np.random.default_rng(seed)
+        names = list(r.choice(big, nbig, replace=False)) + list(r.choice(small, nsmall, replace=False))
         rows = []
         for k in names:
             pic, w, h, cat = items[k]
-            v = float(rnd.integers(1, 400)) if w * h > 1 else round(float(rnd.uniform(0.1, 6)), 1)
-            c = int(rnd.integers(1, 60)) if w * h == 1 else 1
-            rows.append(dict(pic='FORESKIN\\Addons\\SACK\\Items\\%s.dds' % pic, w=min(w, 10), h=min(h, 13), cat=cat,
-                             price=round(v * mult, 1), count=c))
+            v = float(r.integers(20, 900)) if w * h > 1 else round(float(r.uniform(0.2, 25)), 1)
+            c = 1 if w * h > 1 else int(r.integers(1, 80))
+            rows.append(dict(pic='FORESKIN\\Addons\\SACK\\Items\\%s.dds' % pic, w=w, h=h, cat=cat,
+                             price=round(v * mult, 1), count=c, name=k))
         return rows
+    if not items:
+        return dict(title='no S.A.C.K. items.ini found', trader=[], stash=[])
     return dict(title='Moira Brown   -   TRADER CAPS 497   -   YOUR CAPS 1804   -   DISCOUNT 0',
-                trader=side(pick(want_t, 22), 2.5, True), stash=side(pick(want_s, 34), 0.15, False))
+                trader=side(14, 40, 1.0, 3), stash=side(22, 110, 0.15, 5))
 
 
 def read_snapshot(path):
@@ -423,41 +425,51 @@ def read_snapshot(path):
             if len(p) >= 6:
                 snap[key].append(dict(pic=p[0], w=int(float(p[1])), h=int(float(p[2])), cat=int(float(p[3])),
                                       price=float(p[4]), count=int(float(p[5])),
-                                      x=int(float(p[6])) if len(p) > 7 else None,
-                                      y=int(float(p[7])) if len(p) > 7 else None))
+                                      name=p[6] if len(p) > 6 else 'item',
+                                      x=int(float(p[7])) if len(p) > 8 else None,
+                                      y=int(float(p[8])) if len(p) > 8 else None))
     return snap
 
 
 def write_sample(snap, path):
     lines = ['; B.A.N.K. preview sample (tools/bank/preview.py). [T] trader, [S] stash:',
-             '; Item<n>=picture|cells across|cells down|colour category 0-8|price|count', '[Bank]',
+             '; Item<n>=picture|cells across|cells down|colour category 0-8|price|count|name', '[Bank]',
              'Title=' + snap['title']]
     for sec, key in (('T', 'trader'), ('S', 'stash')):
         lines.append('[%s]' % sec)
         for i, r in enumerate(snap[key]):
-            lines.append('Item%d=%s|%d|%d|%d|%g|%d' % (i, r['pic'], r['w'], r['h'], r['cat'], r['price'], r['count']))
+            lines.append('Item%d=%s|%d|%d|%d|%g|%d|%s' % (i, r['pic'], r['w'], r['h'], r['cat'], r['price'], r['count'],
+                                                         r.get('name', 'item')))
     open(path, 'w').write('\n'.join(lines) + '\n')
 
 
-def pack(rows, cols=10, rows_n=13):
-    """first fit, biggest first (like Pack.gek: rows of 10, a page of 13)"""
-    grid = np.zeros((rows_n, cols), bool)
+def pack(rows, cols=10, rows_n=13, pages=20):
+    """first fit, biggest first, page after page (like Pack.gek: rows of 10, a page of 13 rows).
+    Returns [(row, x, y, page)], page count."""
+    grids = []
     out = []
-    for r in sorted(rows, key=lambda r: -(r['w'] * r['h'])):
+    for r in sorted(rows, key=lambda r: (-(r['w'] * r['h']), -r['h'])):
+        w, h = min(r['w'], cols), min(r['h'], rows_n)
         if r.get('x') is not None:
-            out.append((r, r['x'], r['y']))
+            out.append((r, r['x'], r['y'], 0))
             continue
         done = False
-        for y in range(rows_n - r['h'] + 1):
-            for x in range(cols - r['w'] + 1):
-                if not grid[y:y + r['h'], x:x + r['w']].any():
-                    grid[y:y + r['h'], x:x + r['w']] = True
-                    out.append((r, x, y))
-                    done = True
+        for pg in range(pages):
+            if pg == len(grids):
+                grids.append(np.zeros((rows_n, cols), bool))
+            g = grids[pg]
+            for y in range(rows_n - h + 1):
+                for x in range(cols - w + 1):
+                    if not g[y:y + h, x:x + w].any():
+                        g[y:y + h, x:x + w] = True
+                        out.append((dict(r, w=w, h=h), x, y, pg))
+                        done = True
+                        break
+                if done:
                     break
             if done:
                 break
-    return out
+    return out, max(1, len(grids))
 
 
 def price_str(p):
@@ -477,14 +489,14 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
     cat = [int(style_ini.get('CellCat%d' % i, 0x1A1C1E)) for i in range(9)]
     in_deal = []
     for g, key, cs in (('T', 'trader', layout.get('TCell', 56)), ('S', 'stash', layout.get('SCell', 56))):
-        placed = pack(snap[key])
+        allp, npages = pack(snap[key])
+        placed = [(r, x, y) for r, x, y, pg in allp if pg == 0][:80]
         side = 0 if g == 'T' else 1
-        cheap = sorted(range(min(80, len(placed))), key=lambda k: placed[k][0]['price'] * placed[k][0]['count'])[:3]
-        for k, (r, x, y) in enumerate(placed[:80]):
+        cheap = sorted(range(len(placed)), key=lambda k: placed[k][0]['price'] * placed[k][0]['count'])[:3]
+        for k, (r, x, y) in enumerate(placed):
             c = 'BANK/%s/C%d' % (g, k)
             setv(top, c, 'x', x * cs); setv(top, c, 'y', y * cs)
             setv(top, c, '_w', r['w'] * cs); setv(top, c, '_h', r['h'] * cs)
-            made = r['w'] * r['h'] > 1 or True
             setv(top, c, '_ix', 4); setv(top, c, '_iy', 4)
             setv(top, c, '_iw', r['w'] * cs - 7); setv(top, c, '_ih', r['h'] * cs - 7)
             setv(top, c + '/I', 'filename', r['pic'])
@@ -503,13 +515,16 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
             if hover is not None and g == 'T' and k == hover:
                 for t, v in (('x', x * cs), ('y', y * cs), ('width', r['w'] * cs), ('height', r['h'] * cs), ('visible', 1)):
                     setv(top, 'BANK/T/Hv', t, v)
-        setv(top, 'BANK/%sPg' % g, 'string', '1 / 1')
+                setv(top, 'BANK/Info', 'string', 'BUY  %s  x%d  -  %s caps each  (value %.0f)' % (
+                    r.get('name', 'item'), r['count'], price_str(r['price']), r['price']))
+        setv(top, 'BANK/%sPg' % g, 'string', '1 / %d' % npages)
     # the deal
     dc = layout.get('DCell', 76)
     if in_deal:
         rows = [dict(r, w=min(r['w'], 5), h=min(r['h'], 9), x=None) for r in in_deal]
         total = 0
-        for k, (r, x, y) in enumerate(pack(rows, 5, 9)[:45]):
+        dp, _ = pack(rows, 5, 9, 1)
+        for k, (r, x, y, pg) in enumerate(dp[:45]):
             c = 'BANK/D/C%d' % k
             setv(top, c, 'x', x * dc); setv(top, c, 'y', y * dc)
             setv(top, c, '_w', r['w'] * dc); setv(top, c, '_h', r['h'] * dc)
@@ -692,6 +707,11 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
     lay['DCell'] = layout.get('DCell', 76)
     apply_state(top, snap, runtime, lay, tab, deal, hover)
     cv = Canvas(assets, *SCREEN)
+    bd = os.path.join(assets.cache, 'backdrop.jpg')
+    if background is None and os.path.isfile(bd):
+        b = Image.open(bd).convert('RGB')
+        if b.size == SCREEN:
+            background = np.asarray(b, np.float32) / 255.0
     if background is not None:
         cv.img[:] = background
     else:
@@ -737,7 +757,9 @@ def main():
     ap.add_argument('--crop', help='X,Y,W,H in frame units: also write <out>_crop.png, zoomed')
     ap.add_argument('--zoom', type=int, default=4)
     ap.add_argument('--assets', help='asset cache folder (default preview_assets next to this script)')
-    ap.add_argument('--watch', action='store_true', help='render again whenever an input changes')
+    ap.add_argument('--watch', action='store_true', help='render again whenever an input changes (opens imv too)')
+    ap.add_argument('--show', action='store_true', help='open the pictures in imv (auto-reloads when they change)')
+    ap.add_argument('--no-sheet', action='store_true', help='skip render_<X>_all.png (four states in one picture)')
     a = ap.parse_args()
 
     folder = a.folder
@@ -767,7 +789,23 @@ def main():
         t0 = time.time()
         img, missing = render(frame, style_ini, snap, assets, a.tab, a.deal, a.hover)
         img.save(out)
-        msg = 'wrote %s (%.1f s, %s, data %s)' % (out, time.time() - t0, os.path.basename(frame), src)
+        msg = 'wrote %s' % out
+        if not a.no_sheet:
+            states = (('BUY', 'buy', False, None), ('SELL', 'sell', False, None),
+                      ('BUY + 3 items in the deal', 'buy', True, None), ('hover on an item', 'buy', False, 0))
+            sheet = Image.new('RGB', SCREEN, (0, 0, 0))
+            hw, hh = SCREEN[0] // 2, SCREEN[1] // 2
+            from PIL import ImageDraw
+            for i, (label, tab, deal, hov) in enumerate(states):
+                im, m2 = render(frame, style_ini, snap, assets, tab, deal, hov)
+                missing |= m2
+                im = im.resize((hw, hh), Image.LANCZOS)
+                ImageDraw.Draw(im).text((10, 6), label, fill=(255, 210, 60), font_size=26)
+                sheet.paste(im, ((i % 2) * hw, (i // 2) * hh))
+            sp = os.path.splitext(out)[0] + '_all.png'
+            sheet.save(sp)
+            msg += ' and ' + sp
+        msg += ' (%.1f s, %s, data %s)' % (time.time() - t0, os.path.basename(frame), src)
         if a.crop:
             x, y, w, h = [float(v) for v in a.crop.split(',')]
             box = [round((x + FRAME_X) * PX), round((y + FRAME_Y) * PX), round((x + w + FRAME_X) * PX),
@@ -781,13 +819,27 @@ def main():
         for m in sorted(missing):
             print('  missing:', m)
 
+    def show():
+        import subprocess
+        viewer = shutil.which('imv') or shutil.which('imv-wayland')
+        pics = [out] + ([] if a.no_sheet else [os.path.splitext(out)[0] + '_all.png'])
+        if viewer:
+            subprocess.Popen([viewer] + pics, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            print('opened in imv (left / right arrow: next picture; it reloads when the file changes)')
+        else:
+            print('open', ' and '.join(pics), 'in an image viewer')
+
     if not a.watch:
         once()
+        if a.show:
+            show()
         return
     gen = os.path.join(folder, 'gen_frame.py') if os.path.isfile(os.path.join(folder, 'gen_frame.py')) \
         else os.path.join(folder, 'tools', 'bank', 'gen_frame.py')
     watched = [frame, style_ini, gen]
     stamp = None
+    shown = False
     print('watching', ', '.join(os.path.basename(p) for p in watched), '- Ctrl+C stops')
     while True:
         cur = tuple(os.path.getmtime(p) if os.path.isfile(p) else 0 for p in watched)
@@ -804,6 +856,9 @@ def main():
                 once()
             except Exception as e:
                 print('render failed:', e)
+            if not shown:
+                show()
+                shown = True
         time.sleep(1)
 
 
