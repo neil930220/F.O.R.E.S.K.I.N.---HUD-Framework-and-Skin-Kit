@@ -440,7 +440,7 @@ PRICE_PLATE = (1, 1, 54, 18)
 SLOT_TRIM = {
     'A': (
         ('ItemRim', 0, 0, W, H, 'FRAME', 187, 0.75),
-        ('ItemShade', 1, 1, W+'<sub>2</sub>', H+'<sub>2</sub>', 'BLACK', 104, 1.5, 'i_vignette'),
+        # Owner fix 18:4x: no ItemShade vignette - Bald: "remove the shadow" (dark edges around every item).
         # Owner fix 18:3x: no dark price plate (PriceShade / CuB) and no black count shadow - Bald: "black shadow is
         # still there". The price and the count sit straight on the item. Keep them out.
     ),
