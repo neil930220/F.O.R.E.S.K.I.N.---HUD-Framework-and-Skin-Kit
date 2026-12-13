@@ -354,7 +354,12 @@ def _studio(n):
     env = env + 1.10 * ss(0.30, 0.55, ry) * (1 - 0.35 * ss(0.85, 1.0, ry))     # soft box
     env = env + 0.75 * ss(-0.55, -0.70, rx) * (1 - ss(-0.88, -0.97, rx)) * (ry > -0.3)   # strip on the left
     env = env * (1 - 0.50 * ss(-0.10, -0.50, ry))                              # floor
+    if STUDIO_CARD:                                    # a white bounce card low on the left: lights a case head
+        env = env + STUDIO_CARD * ss(-0.15, -0.55, rx) * ss(-0.15, -0.55, ry)   # turned down-left to the camera
     return env
+
+STUDIO_CARD = 0.0
+EXPO_MAX = 0.0
 
 METAL_TONE = (0.46, 0.84)        # cartridge metal: reflection strength, colour saturation (1 = as the colour is)
 
@@ -419,6 +424,8 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
         lum = (col @ np.array([0.30, 0.59, 0.11], np.float32))[cov]
         hi = max(float(np.percentile(lum, 95)), 0.05)
         expo = 0.80 / hi if hi > 0.80 or hi < 0.5 else 1.0
+        if EXPO_MAX and any(s.get('color') is not None for s in shapes):
+            expo = min(expo, EXPO_MAX)                 # a made mesh (cartridge): a hull turned from the light stays dark
     if metal.any():                                    # metal: mostly the studio it reflects, tinted by its colour
         env = _studio(n) * (0.55 + 0.45 * diff)
         g, sat = METAL_TONE

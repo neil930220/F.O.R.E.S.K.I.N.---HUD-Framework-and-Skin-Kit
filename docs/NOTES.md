@@ -3275,3 +3275,12 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   engine's own name, not the plugin's EDID "Lockpick"); the Fid0000000A key matched (b5cbd09b). Caps did not log (found
   or not in the inventory). B.A.N.K.'s Pack.gek has its own EditorID-only lookup (lines ~305-320): needs the same Fid
   fallback (or the index could carry a BobbyPin= alias). Temporary log line removed again.
+
+### Cartridge primer not seen (owner 2026-12-13)
+- Not the shading alone: in POSE 'diagonal' (case tipped only 16 deg to the camera) the case head is nearly edge-on, and
+  where it shows it faces down-left = the studio's dark floor in the metal reflection, so it comes out black.
+- batch.STUDIO_CARD (a white bounce card low left in _studio; 0 = off) lights a head turned down-left to the camera;
+  batch.EXPO_MAX caps the auto exposure for made meshes (a hull turned from the light was blown out red). Shotgun shell
+  and 40mm grenade had no visible primer: now a nickel / brass cup with a dark pocket ring. Preview of poses (now,
+  head 26 / 35 deg, mirrored, EFT-like Ry55 Rx-40) with the card: tools/item_icons/_work/cartridge_poses_v2.png.
+  Defaults unchanged until the owner picks (then POSE + STUDIO_CARD 0.8 + EXPO_MAX 1.25, cartridge VERSION bump).

@@ -414,8 +414,10 @@ def shell(c, var):
     head = [[0.0, 0.0, False], [R, 0.0, False], [R, 1.4, False], [D + 0.25, 1.4, False], [D + 0.25, hd, False], [D, hd, False]]
     body = [[D, hd, False], [D, L - 2.5, True], [D * 0.93, L - 0.8, True], [D * 0.80, L, False]]
     top = [[D * 0.80, L, False], [D * 0.35, L - 0.9, True], [0.0, L - 1.6, False]]       # the star crimp, folded in
+    P = 0.16 * c['D']
     return [lathe(head, BRASS, 1.6, metal=1.0), lathe(fine(body, 4), hull, 0.5, ribs=20), lathe(top, hull, 0.4, folds=6),
-            lathe([[0.0, -0.04, False], [0.16 * c['D'], -0.04, False]], BRASS, 1.2, metal=1.0)]
+            lathe([[0.0, -0.04, False], [P, -0.04, False]], NICKEL, 1.2, metal=1.0),       # the primer, its pocket ring dark
+            lathe([[P, -0.03, False], [P * 1.18, -0.03, False]], HOLLOW, 0.2)]
 
 def grenade(c, var):
     R, cl, oal = c['D'] / 2, c['case'], c['OAL']
@@ -432,7 +434,10 @@ def grenade(c, var):
         t = i / steps
         dome.append([R * 0.98 * math.sqrt(max(1 - t * t, 0)), zd + (oal - zd) * t, True])
     dome[-1][2] = False
-    return [lathe(case, c['cas'], 1.4, metal=0.8), lathe(lower, body, 0.5), lathe(mid, band, 0.5), lathe(dome, body, 0.5)]
+    P = 0.12 * c['D']
+    return [lathe(case, c['cas'], 1.4, metal=0.8), lathe(lower, body, 0.5), lathe(mid, band, 0.5), lathe(dome, body, 0.5),
+            lathe([[0.0, -0.04, False], [P, -0.04, False]], BRASS, 1.2, metal=1.0),        # the primer, its pocket ring dark
+            lathe([[P, -0.03, False], [P * 1.2, -0.03, False]], HOLLOW, 0.2)]
 
 # ---------------------------------------------------------------- poses: the round is turned, the camera stays
 def _rot(axis, deg):
