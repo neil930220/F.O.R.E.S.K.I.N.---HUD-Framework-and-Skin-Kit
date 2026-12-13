@@ -206,14 +206,15 @@ def check_style(key, xml_path, ini_path, icons):
     for side in 'TS':
         for i in range(6):
             want = [L[side+'FiltX'], L['FiltY'] + i*L['FiltPitch'], L['FiltW'], L['FiltH']]
-            n, cut = find(root, f'{side}F{i}'), find(root, f'{side}F{i}Cut')
-            if n is not None and cut is not None:
-                # a trapezoid button (owner fix 18:11x): the body and its slanted wedge together fill the rectangle
-                a, b = ([num(t, k) for k in ('x', 'y', 'width', 'height')] for t in (n, cut))
-                x0, x1 = min(a[0], b[0]), max(a[0] + a[2], b[0] + b[2])
-                got = [x0, a[1], x1 - x0, a[3]]
-                if got != want or b[1] != a[1] or b[3] != a[3]:
-                    errors.append(f'{xml_path.name}: {side}F{i} + Cut cover {got}, the layout says {want}')
+            parts = [find(root, f'{side}F{i}' + s) for s in ('', 'Low', 'Cut')]
+            if all(p is not None for p in parts):
+                # a chamfered button (owner fix 18:12x): top strip + lower body + corner fill the rectangle
+                r = [[num(t, k) for k in ('x', 'y', 'width', 'height')] for t in parts]
+                x0, y0 = min(q[0] for q in r), r[0][1]
+                x1 = max(q[0] + q[2] for q in r)
+                got = [x0, y0, x1 - x0, r[0][3] + r[1][3]]
+                if got != want or r[2][1] != y0:
+                    errors.append(f'{xml_path.name}: {side}F{i} + Low + Cut cover {got}, the layout says {want}')
             else:
                 at(f'{side}F{i}', *want)
     return errors

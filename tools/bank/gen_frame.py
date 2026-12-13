@@ -110,7 +110,7 @@ SELL = r'interface\barter\barter_arrow_sell_on.dds'
 # M6: B.A.N.K.'s own icons (tools/bank/make_icons.py -> bank/textures/FORESKIN/Addons/BANK/icons/<name>.dds: white
 # glyph on transparent, 64 x 64 with mips, tinted by the tile). Texture keys 'i_<name>' in every style.
 ICONS = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc',
-         'cart_buy', 'cart_sell', 'cut_l', 'cut_r', 'glint_l', 'glint_r', 'clear_wash', 'polish', 'reflect',
+         'cart_buy', 'cart_sell', 'cut_l', 'cut_r', 'cut_bl', 'cut_br', 'glint_l', 'glint_r', 'clear_wash', 'polish', 'reflect',
          'keycap', 'keycap_wash', 'vignette')
 ICON_TEX = {'i_' + n: 'FORESKIN\\Addons\\BANK\\icons\\' + n + '.dds' for n in ICONS}
 FILTER_ICONS = ('cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc')
@@ -657,26 +657,27 @@ def frame(style):
         out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
         out.append('\t</rect>')
 
-        # Owner fix 18:11x: trapezoid filter buttons, slant on the side away from the grid (the trader column is right
-        # of its grid, the stash column left of it). WEDGE units of the button's width are the slant.
-        WEDGE = 7
-        away_right = fx > gx
+        # Owner fix 18:11x: no strip behind the filter columns. Owner fix 18:12x (Bald: "a block, and the upper side
+        # that face the middle, the corner is gone"): each button is a block with ONE chamfered corner, the top corner
+        # on the side facing the screen's middle (trader column: top right, stash column: top left). Drawn as three
+        # tiles: <name> = top strip (its y is the button's y), <name>Low = the rest, <name>Cut = the corner triangle.
+        CHAMFER = 10
+        mid_right = fx > gx
 
         def trap(name, x, y, w, h, colour, alpha, depth, extra='', yv=None):
             yy = yv if yv is not None else y
-            if away_right:
-                trim(name, x, yy, w-WEDGE, h, colour, alpha, depth, extra=extra)
-                trim(name+'Cut', x+w-WEDGE, yy, WEDGE, h, colour, alpha, depth, 'i_cut_l', extra=extra)
-            else:
-                trim(name, x+WEDGE, yy, w-WEDGE, h, colour, alpha, depth, extra=extra)
-                trim(name+'Cut', x, yy, WEDGE, h, colour, alpha, depth, 'i_cut_r', extra=extra)
+            low = sibling(name, 'y') + f'<add>{CHAMFER}</add>'
+            top_x, cut_x, cut = (x, x+w-CHAMFER, 'i_cut_bl') if mid_right else (x+CHAMFER, x, 'i_cut_br')
+            trim(name, top_x, y, w-CHAMFER, CHAMFER, colour, alpha, depth, extra=extra)
+            trim(name+'Low', x, low, w, h-CHAMFER, colour, alpha, depth, extra=extra)
+            trim(name+'Cut', cut_x, yy, CHAMFER, CHAMFER, colour, alpha, depth, cut, extra=extra)
 
         for i, ico in enumerate(FILTER_ICONS):
             y = fy + i*fp
             if style == 'A':
                 # Owner fix 18:10x (Bald: "what dont have is dark, have but not chose is not so dark grey, chose is
                 # light grey"): F = dark, FHas (Pack.gek sets the grid's _h<i>) = mid grey, FOn = light grey.
-                # Owner fix 18:11x: trapezoids - the side away from the grid is a slant (cut_l / cut_r wedge).
+                # Owner fix 18:12x: one chamfered top corner, facing the middle (trap() above).
                 vis = '<visible>' + sibling(side, f'_h{i}') + '</visible>'
                 trap(f'{side}F{i}', fx, y, fw, fh, 'FILT_NONE', 255, 4)
                 trap(f'{side}F{i}Has', fx, y, fw, fh, 'FILT_HAS', 255, 4.1, vis)
@@ -698,15 +699,13 @@ def frame(style):
             # Owner fix 18:11x: the selected button reaches its grid (widened toward it, not moved) with a soft dark
             # shadow where they meet. GridIn.gek moves FOn's y; the rest copies it. Click areas stay the layout's.
             fon_y = sibling(side+'FOn', 'y')
-            if away_right:
+            if mid_right:
                 edge = gx + gw + 1
-                trim(side+'FOn', edge, fy, fx+fw-WEDGE-edge, fh, 'FILT_SEL', 255, 4.2)
-                trim(side+'FOnCut', fx+fw-WEDGE, fon_y, WEDGE, fh, 'FILT_SEL', 255, 4.2, 'i_cut_l')
+                trap(side+'FOn', edge, fy, fx+fw-edge, fh, 'FILT_SEL', 255, 4.2, yv=fon_y)
                 trim(side+'FOnShade', edge, fon_y, 10, fh, 'BLACK', 95, 4.25, 'right')
             else:
                 edge = gx
-                trim(side+'FOn', fx+WEDGE, fy, edge-fx-WEDGE, fh, 'FILT_SEL', 255, 4.2)
-                trim(side+'FOnCut', fx, fon_y, WEDGE, fh, 'FILT_SEL', 255, 4.2, 'i_cut_r')
+                trap(side+'FOn', fx, fy, edge-fx, fh, 'FILT_SEL', 255, 4.2, yv=fon_y)
                 trim(side+'FOnShade', edge-10, fon_y, 10, fh, 'BLACK', 95, 4.25, 'left')
             px = gx+55 if side == 'T' else gx+gw-45
             out.append('\t' + txt(side+'Pg', px, gy+gh+17, '1 / 1', 2, 'PAPER', 'Page'))
