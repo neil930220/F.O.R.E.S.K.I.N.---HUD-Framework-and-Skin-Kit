@@ -3284,3 +3284,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   and 40mm grenade had no visible primer: now a nickel / brass cup with a dark pocket ring. Preview of poses (now,
   head 26 / 35 deg, mirrored, EFT-like Ry55 Rx-40) with the card: tools/item_icons/_work/cartridge_poses_v2.png.
   Defaults unchanged until the owner picks (then POSE + STUDIO_CARD 0.8 + EXPO_MAX 1.25, cartridge VERSION bump).
+
+### Ammo easier to tell apart (owner 2026-12-13: "1,2")
+- Short names (shortname.py): an ammo name's load - in "(...)", after a comma, or a load word at the end (".380 ACP
+  JHP"); grain weights, FMJ and "Obsolete" left out - is kept when calibre + load do not fit one cell: "10mm AP" fits,
+  ".308 Winchester (AP)" -> "AP", "5.56 NATO (SS109, AP)" -> "SS109 AP". Ammo boxes as their rounds. Control characters
+  are taken out of every short name: many names in the owner's order start with \x07 x5 (a sorting mod) - 216 [Short]
+  lines in the deployed items_local.ini carry them (shown as boxes?). Table: tools/item_icons/_work/ammo_short_names.txt.
+- Cartridges k7: painted tips on 3/4 of a rifle nose (was 1/2), brighter tracer / incendiary / explosive paint; a pistol
+  bullet painted / lead all over (only its side shows in pose 'head'); every pistol HP in a nickel case; a coloured
+  primer ring by load (AP violet, HP red, tracer green, incendiary blue, explosive yellow); junk shotgun hull tarnished.
+  Preview: _work/ammo_variants_compare.png (old k6 / new k7), _work/ammo_all_1..2.png (with the short names).

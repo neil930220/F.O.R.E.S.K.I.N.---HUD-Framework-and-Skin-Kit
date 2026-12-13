@@ -8,7 +8,7 @@ only boxes, piles of empty cases and ejected empty cases). Real dimensions in mi
 import math, re, zlib
 import numpy as np
 
-VERSION = 'k6'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
+VERSION = 'k7'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
 
 # ---------------------------------------------------------------- colours (linear-ish 0..1, before shading)
 BRASS = (0.80, 0.60, 0.28)
@@ -19,9 +19,9 @@ COPPER = (0.78, 0.42, 0.24)
 LEAD = (0.46, 0.46, 0.49)
 BLACK = (0.08, 0.08, 0.08)
 HOLLOW = (0.14, 0.09, 0.06)
-TIP_RED = (0.70, 0.12, 0.10)
-TIP_BLUE = (0.30, 0.55, 0.80)
-TIP_GREEN = (0.22, 0.72, 0.25)           # tracer
+TIP_RED = (0.85, 0.10, 0.08)
+TIP_BLUE = (0.20, 0.50, 0.95)
+TIP_GREEN = (0.15, 0.85, 0.25)           # tracer
 OLIVE = (0.30, 0.33, 0.20)
 ALU = (0.70, 0.71, 0.72)
 YELLOW = (0.85, 0.70, 0.15)
@@ -350,9 +350,13 @@ def bullet(c, var, z0):
     if soft: tip_col = LEAD
     jm, js = METAL.get(jacket, 0.3), 1.3 if jacket is COPPER else 0.7
     if tip_col:                                       # a painted tip (the last half of the nose) or the soft point's lead
-        cut = max(2, int(len(curve) * (0.18 if soft else 0.45)))
-        shapes.append(lathe(base + curve[1:cut + 1], jacket, js, metal=jm))
-        tip = [[p[0], p[1], p[2]] for p in curve[cut:]]
+        pistol = c['kind'] != 'rifle'                # a short pistol nose: the paint / lead on (nearly) all of it
+        cut = max(1, int(len(curve) * ((0.05 if pistol else 0.18) if soft else (0.0 if pistol else 0.22))))     # (k7: the paint on 3/4 of the nose - readable at 84 px)
+        if pistol:                                   # (k7) only the bullet's side shows in pose 'head': all of it
+            tip = [[p[0], p[1], p[2]] for p in base + curve[1:]]
+        else:
+            shapes.append(lathe(base + curve[1:cut + 1], jacket, js, metal=jm))
+            tip = [[p[0], p[1], p[2]] for p in curve[cut:]]
         tip[0][2] = False
         if meplat > 0: tip.append([0.0, tip[-1][1], False])
         shapes.append(lathe(tip, tip_col, 0.7 if soft else 0.6, metal=0.35 if soft else 0.1))
@@ -362,7 +366,7 @@ def bullet(c, var, z0):
         shapes.append(lathe(prof, jacket, js, metal=jm))
     if var == 'hp':                                   # the hollow: a dark dimple in the flat nose
         zt = c['OAL']
-        shapes.append(lathe([[meplat * 0.75, zt + 0.01, False], [meplat * 0.35, zt - 0.6 * R, True], [0.0, zt - 0.7 * R, False]],
+        shapes.append(lathe([[meplat * 0.88, zt + 0.01, False], [meplat * 0.35, zt - 0.6 * R, True], [0.0, zt - 0.7 * R, False]],
                             HOLLOW, 0.2))
     return shapes
 
@@ -376,17 +380,22 @@ def case_base(c):
     return [[0.0, 0.0, False], [D * 0.99 - b, 0.0, False], [D * 0.99, b, False], [D * 0.99, h, False],
             [D * 0.80, h + 0.15 * g, False], [D * 0.80, h + g, False], [D, h + 2.0 * g, False]]
 
-def primer(c, col):
-    """the primer cup in the case head (only seen from below) - its pocket ring dark"""
+# the primer's sealant ring by load (k7: a mark on the case head, now that the head shows) - else dark
+RING = {'ap': (0.55, 0.20, 0.70), 'hp': (0.80, 0.12, 0.10), 'tracer': TIP_GREEN, 'incendiary': TIP_BLUE,
+        'explosive': (0.95, 0.75, 0.10)}
+
+def primer(c, col, var=''):
+    """the primer cup in the case head - its pocket ring dark, or coloured by the load (RING)"""
     P = 0.22 * c['D']
+    ring = RING.get(var)
     return [lathe([[0.0, -0.04, False], [P, -0.04, False]], col, 1.2, metal=1.0),
-            lathe([[P, -0.03, False], [P * 1.12, -0.03, False]], HOLLOW, 0.2)]
+            lathe([[P, -0.03, False], [P * (1.30 if ring else 1.12), -0.03, False]], ring or HOLLOW, 0.4 if ring else 0.2)]
 
 def shapes(cal, var=''):
     c = spec(cal)
     if c['kind'] == 'shell': return shell(c, var)
     if c['kind'] == 'grenade': return grenade(c, var)
-    col = {'junk': BRASS_DULL, 'surplus': STEEL}.get(var, NICKEL if cal in ('38spl', '357', '44mag', '44spl') and var == 'hp' else BRASS)
+    col = {'junk': BRASS_DULL, 'surplus': STEEL}.get(var, NICKEL if var == 'hp' and c['kind'] != 'rifle' else BRASS)   # (k7: every pistol HP nickel)
     shine = 0.8 if var in ('junk', 'surplus') else 1.6
     seed = zlib.crc32(('%s:%s' % (cal, var)).encode()) & 0xFFFFFFF
     look = dict(wear=0.9, seed=seed) if var == 'junk' else dict(wear=0.15, seed=seed) if var == 'surplus' else {}
@@ -402,7 +411,7 @@ def shapes(cal, var=''):
     prof += [[c['B'] / 2, L, False]]                  # the mouth's edge
     if look: prof = fine(prof)
     out = [lathe(prof, col, shine, metal=METAL.get(col, 0.3), **look)]
-    out += primer(c, NICKEL if col is NICKEL else BRASS)
+    out += primer(c, NICKEL if col is NICKEL else BRASS, var)
     out += bullet(c, var, L)
     return out
 
@@ -415,7 +424,7 @@ def shell(c, var):
     body = [[D, hd, False], [D, L - 2.5, True], [D * 0.93, L - 0.8, True], [D * 0.80, L, False]]
     top = [[D * 0.80, L, False], [D * 0.35, L - 0.9, True], [0.0, L - 1.6, False]]       # the star crimp, folded in
     P = 0.16 * c['D']
-    return [lathe(head, BRASS, 1.6, metal=1.0), lathe(fine(body, 4), hull, 0.5, ribs=20), lathe(top, hull, 0.4, folds=6),
+    return [lathe(head, BRASS, 1.6, metal=1.0), lathe(fine(body, 4), hull, 0.5, ribs=20, **(dict(wear=0.9, seed=7) if var == 'junk' else {})), lathe(top, hull, 0.4, folds=6),
             lathe([[0.0, -0.04, False], [P, -0.04, False]], NICKEL, 1.2, metal=1.0),       # the primer, its pocket ring dark
             lathe([[P, -0.03, False], [P * 1.18, -0.03, False]], HOLLOW, 0.2)]
 

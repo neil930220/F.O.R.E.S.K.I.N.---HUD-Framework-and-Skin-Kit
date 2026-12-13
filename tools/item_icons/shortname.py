@@ -60,12 +60,51 @@ def _ammo(name):
         out += ' ' + var.strip()
     return out
 
+LOAD_DROP = re.compile(r'^(\d+\s*gr\.?|\d+\s*grain)$', re.I)
+LOAD_TOKENS = {'FMJ', 'JHP', 'JSP', 'JHC', 'JFP', 'JFN', 'HP', 'SP', 'AP', 'SWC', 'API', 'HEAB', 'MATCH', 'TRACER', 'SLUG'}
+LOAD_WORDS = {'hand load': 'HL', 'handload': 'HL', 'hollow point': 'HP', 'armor piercing': 'AP', 'armour piercing': 'AP', 'soft point': 'SP',
+              'jacketed soft point': 'JSP', 'jacketed hollow point': 'JHP', 'buckshot': 'Buck', 'birdshot': 'Bird',
+              'explosive': 'Exp.', 'incendiary': 'Inc.', 'surplus': 'Surplus', 'plinking': 'Plink', 'max charge': 'MC',
+              'over charge': 'OC', 'optimized': 'Opt.', 'bean bag': 'Bean', 'coin shot': 'Coin', "dragon's breath": 'DB'}
+
+def _load_parts(name):
+    """(calibre, [load parts]) of an ammo name: '10mm (JHP)' -> ('10mm', ['JHP']); '5.56 NATO (SS109, AP)' ->
+    ('5.56 NATO', ['SS109', 'AP']); '12 Gauge, Bean Bag' -> ('12 Gauge', ['Bean Bag']); no load -> (name, [])"""
+    name = re.sub(r'\s*\bammo\s*box\b.*$|\s*\[\d+\]\s*$', '', name, flags=re.I).strip()    # a box: as its rounds
+    m = re.match(r'^(.*?)\s*\((.*)\)\s*$', name)
+    if m: base, var = m.group(1), m.group(2)
+    elif ',' in name: base, var = name.split(',', 1)
+    else:                                            # '.380 ACP JHP', '10mm Auto AP': a load word at the end
+        w = name.split()
+        if len(w) > 1 and w[-1].upper().strip('+') in LOAD_TOKENS: base, var = ' '.join(w[:-1]), w[-1]
+        else: return name, []
+    parts = [x.strip() for x in re.split(r',|(?<!\d)/(?!\d)', var) if x.strip()]
+    parts = [re.sub(r'\s*\(.*?\)|\s+obsolete\b', '', x, flags=re.I).strip() for x in parts]
+    parts = [LOAD_WORDS.get(x.lower(), x) for x in parts if x and not LOAD_DROP.match(x)]
+    return base.strip(), [x for x in parts if x.lower() not in ('fmj',)] or ([] if any(x.lower() == 'fmj' for x in parts) else [])
+
+def _ammo_load(name, b):
+    """the short name of an ammo with a load in its name: calibre + load when it fits, else the load alone (all parts,
+    then the last, then the first); '' = no load (the calibre rules go on)"""
+    base, parts = _load_parts(name.strip())
+    if not parts: return ''
+    cal = _apply_words(_ammo(base)).strip()
+    for t in (cal + ' ' + ' '.join(parts), ' '.join(parts), parts[-1], parts[0]):
+        t = re.sub(r'\s+', ' ', t).strip()
+        if t and width(t) <= b: return t
+        t2 = _apply_words(t)
+        if t2 and width(t2) <= b: return t2
+    return ''
+
 def make(name, kind, cells, override=None):
     """kind: record type ('AMMO', 'WEAP', ...). Returns '' when nothing fits a 1-cell item."""
     b = budget(cells)
-    t = (override or name or '').strip()
+    t = re.sub(r'[\x00-\x1f]', '', override or name or '').strip()   # sorting marks some mods put in front (\x07)
     if override:
         return t if width(t) <= b else _cut(t, b, cells)
+    if kind == 'AMMO':                               # the load first when calibre + load do not fit (as EFT: "JHP")
+        v = _ammo_load(t, b)
+        if v: return v
     t = re.sub(r'\s*\(.*?\)', '', t).strip()
     if t.lower().startswith('the '): t = t[4:]
     if kind == 'AMMO': t = _ammo(t)
