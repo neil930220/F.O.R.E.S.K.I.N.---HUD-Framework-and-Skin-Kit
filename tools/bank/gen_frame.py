@@ -221,6 +221,8 @@ TXT = (
     ('DlSum', 820, 826, ' ', 2, 'WHITE'), ('DlCap', 820, 796, ' ', 2, 'DIM'),
     ('DlWarn', 820, 772, ' ', 2, 'WarningText'), ('StT', 1040, 66, 'STASH', 1, 'WHITE'),
     ('StQt', 1410, 68, 'SEARCH', 1, 'SearchText'), ('StQx', 1596, 67, 'X', 2, 'PAPER', None, HIDDEN),
+    # owner fix 18:31x: carry weight (Wt.gek); placed in style A's status bar by classic_layout, hidden elsewhere
+    ('Wt', 1600, 860, ' ', 4, 'DIM', 'Info', HIDDEN),
 )
 
 
