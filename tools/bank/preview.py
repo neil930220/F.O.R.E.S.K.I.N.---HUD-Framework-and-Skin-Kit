@@ -443,33 +443,29 @@ def write_sample(snap, path):
     open(path, 'w').write('\n'.join(lines) + '\n')
 
 
-def pack(rows, cols=10, rows_n=13, pages=20):
-    """first fit, biggest first, page after page (like Pack.gek: rows of 10, a page of 13 rows).
-    Returns [(row, x, y, page)], page count."""
-    grids = []
+def pack(rows, cols=10):
+    """first fit, biggest first, in one tall grid 10 wide (like Pack.gek since M8). Returns [(row, x, y)], rows."""
+    g = np.zeros((0, cols), bool)
     out = []
     for r in sorted(rows, key=lambda r: (-(r['w'] * r['h']), -r['h'])):
-        w, h = min(r['w'], cols), min(r['h'], rows_n)
+        w, h = min(r['w'], cols), r['h']
         if r.get('x') is not None:
-            out.append((r, r['x'], r['y'], 0))
+            out.append((r, r['x'], r['y']))
             continue
-        done = False
-        for pg in range(pages):
-            if pg == len(grids):
-                grids.append(np.zeros((rows_n, cols), bool))
-            g = grids[pg]
-            for y in range(rows_n - h + 1):
-                for x in range(cols - w + 1):
-                    if not g[y:y + h, x:x + w].any():
-                        g[y:y + h, x:x + w] = True
-                        out.append((dict(r, w=w, h=h), x, y, pg))
-                        done = True
-                        break
-                if done:
-                    break
-            if done:
+        y = 0
+        while True:
+            if len(g) < y + h:
+                g = np.vstack([g, np.zeros((y + h - len(g), cols), bool)])
+            hit = next((x for x in range(cols - w + 1) if not g[y:y + h, x:x + w].any()), None)
+            if hit is not None:
+                g[y:y + h, hit:hit + w] = True
+                out.append((dict(r, w=w, h=h), hit, y))
                 break
-    return out, max(1, len(grids))
+            y += 1
+    return out, len(g)
+
+
+SCROLL = [0]
 
 
 def price_str(p):
@@ -489,14 +485,18 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
     cat = [int(style_ini.get('CellCat%d' % i, 0x1A1C1E)) for i in range(9)]
     in_deal = []
     for g, key, cs in (('T', 'trader', layout.get('TCell', 56)), ('S', 'stash', layout.get('SCell', 56))):
-        allp, npages = pack(snap[key])
-        placed = [(r, x, y) for r, x, y, pg in allp if pg == 0][:80]
+        allp, nrows = pack(snap[key])
+        off = max(0, min(SCROLL[0], nrows - 13))
+        # M8, like Page.gek: the items touching rows off .. off + 12, cut to the view
+        placed = [(r, x, y) for r, x, y in allp if y < off + 13 and y + r['h'] > off][:140]
         side = 0 if g == 'T' else 1
         cheap = sorted(range(len(placed)), key=lambda k: placed[k][0]['price'] * placed[k][0]['count'])[:3]
         for k, (r, x, y) in enumerate(placed):
             c = 'BANK/%s/C%d' % (g, k)
-            setv(top, c, 'x', x * cs); setv(top, c, 'y', y * cs)
-            setv(top, c, '_w', r['w'] * cs); setv(top, c, '_h', r['h'] * cs)
+            tp, bt = max(y, off), min(y + r['h'], off + 13)
+            setv(top, c, 'x', x * cs); setv(top, c, 'y', (tp - off) * cs)
+            setv(top, c, '_w', r['w'] * cs); setv(top, c, '_h', (bt - tp) * cs)
+            setv(top, c, '_ct', 1 if y < off else 0); setv(top, c, '_cb', 1 if y + r['h'] > off + 13 else 0)
             setv(top, c, '_ix', 4); setv(top, c, '_iy', 4)
             setv(top, c, '_iw', r['w'] * cs - 7); setv(top, c, '_ih', r['h'] * cs - 7)
             setv(top, c + '/I', 'filename', r['pic'])
@@ -513,13 +513,15 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
             setv(top, c + '/N', 'string', 'A LOT' if side == 0 and n >= 20 else (str(n) if n > 1 else ' '))
             setv(top, c, 'visible', 1)
             if hover is not None and g == 'T' and k == hover:
-                for t, v in (('x', x * cs), ('y', y * cs), ('width', r['w'] * cs), ('height', r['h'] * cs), ('visible', 1)):
+                for t, v in (('x', x * cs), ('y', (tp - off) * cs), ('width', r['w'] * cs), ('height', (bt - tp) * cs),
+                             ('visible', 1)):
                     setv(top, 'BANK/T/Hv', t, v)
                 setv(top, 'BANK/Info', 'string', 'BUY  %s  x%d  -  %s caps each  (value %.0f)' % (
                     r.get('name', 'item'), r['count'], price_str(r['price']), r['price']))
-        setv(top, 'BANK/%sPg' % g, 'string', '1 / %d' % npages)
-        setv(top, 'BANK/%s' % g, '_pgn', max(npages, int(os.environ.get('BANK_PREVIEW_PAGES', '0'))))
-        setv(top, 'BANK/%s' % g, '_pg', 0)
+        setv(top, 'BANK/%sPg' % g, 'string', ' ')
+        setv(top, 'BANK/%s' % g, '_rows', nrows)
+        setv(top, 'BANK/%s' % g, '_pgn', max(1.0, nrows / 13.0))
+        setv(top, 'BANK/%s' % g, '_pg', off)
         # filter buttons (Pack.gek): which filters have items on this side, guessed from the EditorID
         has = [0] * 6
         for r in snap[key]:
@@ -535,8 +537,8 @@ def apply_state(top, snap, style_ini, layout, tab, deal, hover):
     if in_deal:
         rows = [dict(r, w=min(r['w'], 5), h=min(r['h'], 9), x=None) for r in in_deal]
         total = 0
-        dp, _ = pack(rows, 5, 9, 1)
-        for k, (r, x, y, pg) in enumerate(dp[:45]):
+        dp, _ = pack(rows, 5)
+        for k, (r, x, y) in enumerate([e for e in dp if e[2] + e[0]['h'] <= 9][:45]):
             c = 'BANK/D/C%d' % k
             setv(top, c, 'x', x * dc); setv(top, c, 'y', y * dc)
             setv(top, c, '_w', r['w'] * dc); setv(top, c, '_h', r['h'] * dc)
@@ -775,6 +777,7 @@ def main():
     ap.add_argument('folder', nargs='?')
     ap.add_argument('--style', default='A')
     ap.add_argument('--tab', default='buy', choices=('buy', 'sell'))
+    ap.add_argument('--scroll', type=int, default=0, help='first row shown in the trader and stash grids (M8)')
     ap.add_argument('--deal', action='store_true', help='put three items into the deal (DEAL active, deal grid)')
     ap.add_argument('--hover', type=int, help='hover frame on trader cell N')
     ap.add_argument('--snapshot', help='snapshot.ini from the game')
@@ -788,6 +791,7 @@ def main():
     ap.add_argument('--backdrop', help='picture behind the frame (default preview_assets/backdrop.jpg); "bright" = a sunny test scene')
     ap.add_argument('--no-sheet', action='store_true', help='skip render_<X>_all.png (four states in one picture)')
     a = ap.parse_args()
+    SCROLL[0] = a.scroll
 
     folder = a.folder
     BACKDROP[0] = a.backdrop

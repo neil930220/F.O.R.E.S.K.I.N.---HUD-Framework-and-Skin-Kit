@@ -611,13 +611,21 @@ def frame(style):
         # supply the actual footprint and artwork bounds.
         item = ('<rect name="C%d"><locus>1</locus><x>0</x><y>0</y>'
                 f'<_w>{size}</_w><_h>{size}</_h><_ix>4</_ix><_iy>4</_iy>'
-                f'<_iw>{size-8}</_iw><_ih>{size-8}</_ih><visible>0</visible><depth>4</depth>'
+                f'<_iw>{size-8}</_iw><_ih>{size-8}</_ih><_ct>0</_ct><_cb>0</_cb><visible>0</visible><depth>4</depth>'
                 + fill + ''.join(slot_box(*args) for args in skin['slot_trim'])
                 + box('I', PAR % '_ix', PAR % '_iy', PAR % '_iw', PAR % '_ih', 'ICON', 255, 2)
                 + price
                 + box('Sw', W+'<div>2</div><sub>14</sub>', H+'<div>2</div><sub>14</sub>', 28, 28,
                       'WHITE', 235, 6, 'i_swap', HIDDEN)
                 + '</rect>')
+        # M8: an item cut by the view's top edge (_ct) hides its price, by the bottom edge (_cb) its count, by either
+        # its picture and swap mark (Page.gek sets both).
+        cut = lambda e: f'<visible><copy src="parent()" trait="{e}"/><eq>0</eq></visible>'
+        both = '<visible><copy src="parent()" trait="_ct"/><add src="parent()" trait="_cb"/><eq>0</eq></visible>'
+        for tag, vis in (('image name="I"', both), ('image name="Cu"', cut('_ct')), ('image name="CuB"', cut('_ct')),
+                         ('text name="P"', cut('_ct')), ('text name="N"', cut('_cb'))):
+            if ('<' + tag + '>') in item:
+                item = item.replace('<' + tag + '>', '<' + tag + '>' + vis, 1)
         out.extend('\t\t' + item % k for k in range(count))
 
     def hover_rim():
@@ -636,7 +644,7 @@ def frame(style):
         fy, fp, fw, fh = L['FiltY'], L['FiltPitch'], L['FiltW'], L['FiltH']
         out.append(f'\t<rect name="{side}"><locus>1</locus><x>{gx}</x><y>{gy}</y><depth>5</depth><_pg>0</_pg>'
                    '<_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>'
-                   '<_h0>1</_h0><_h1>1</_h1><_h2>1</_h2><_h3>1</_h3><_h4>1</_h4><_h5>1</_h5>')
+                   '<_h0>1</_h0><_h1>1</_h1><_h2>1</_h2><_h3>1</_h3><_h4>1</_h4><_h5>1</_h5><_rows>0</_rows>')
         showcase = style == 'A' and side == 'T'
         # Keep the trader lines quieter than a solid stroke on empty cells.
         inner = ('SHOW_LINE', 146) if showcase else ('LINE', 255)
@@ -650,12 +658,12 @@ def frame(style):
         for i in range(14):
             tint, opacity = ('EDGE', 255) if i in (0, 13) else inner
             out.append('\t\t' + box(f'H{i}', 0, i*cs, gw+1, 1, tint, opacity, LINE_D))
-        slots(cs, 80, showcase)
+        slots(cs, 140, showcase)  # M8: 13 rows of single cells plus a cut row
         out.append('\t\t' + box('Hv', 0, 0, cs, cs, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
 
         hover_rim()
 
-        # Zero-based page indicator. Pack.gek guarantees _pgn >= 1.
+        # M8: _pgn = rows / 13 (Pack.gek, at least 1): the thumb is 13 / rows of the grid high, at _pg / rows.
         step = f'<copy>{gh}</copy><div src="parent()" trait="_pgn"/>'
         if style == 'A':
             # Owner fix 18:17x (Bald: "put the scroll bar inside the inv, of the side close to right and left"): the
@@ -663,11 +671,11 @@ def frame(style):
             # the item cells. No track (18:16x); shown only with more than one page.
             thumb_x = 3 if fx > gx else gw-7
             out.append('\t\t' + box('Rail', thumb_x, 0, 4, gh, 'RAIL', 0, 2))
-            out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/>', 4, step,
+            out.append('\t\t' + box('Thumb', thumb_x, step + '<mul src="parent()" trait="_pg"/><div>13</div>', 4, step,
                                     'FILT_SEL', 'thumb', 7, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         else:
             out.append('\t\t' + box('Rail', gw+4, 0, 5, gh, 'RAIL', 255, 2))
-            out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_pg"/>', 5, step,
+            out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_pg"/><div>13</div>', 5, step,
                                     'Accent', 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
         out.append('\t</rect>')
@@ -723,15 +731,16 @@ def frame(style):
                 trap(side+'FOn', fx, fy, edge-fx, fh, 'FILT_SEL', 255, 4.2, yv=fon_y)
                 trim(side+'FOnShade', edge-10, fon_y, 10, fh, 'BLACK', 95, 4.25, 'left')
             px = gx+55 if side == 'T' else gx+gw-45
-            out.append('\t' + txt(side+'Pg', px, gy+gh+17, '1 / 1', 2, 'PAPER', 'Page'))
-            trim(side+'PageLeft', px-54, gy+gh+25, 22, 1, 'DIM', 'page', 4, 'left')
-            trim(side+'PageRight', px+32, gy+gh+25, 22, 1, 'DIM', 'page', 4, 'right')
+            # M8: the grids scroll, no page label (the tiles stay for Page.gek, hidden)
+            out.append('\t' + txt(side+'Pg', px, gy+gh+17, '1 / 1', 2, 'PAPER', 'Page', HIDDEN))
+            trim(side+'PageLeft', px-54, gy+gh+25, 22, 1, 'DIM', 'page', 4, 'left', extra=HIDDEN)
+            trim(side+'PageRight', px+32, gy+gh+25, 22, 1, 'DIM', 'page', 4, 'right', extra=HIDDEN)
         else:
             trim(side + 'FOn', fx, fy, 4, fh, 'Accent', 255, 5)
-            out.append('\t' + txt(side+'Pg', gx+280, 830, '1 / 1', 2, 'PAPER', 'Page'))
+            out.append('\t' + txt(side+'Pg', gx+280, 830, '1 / 1', 2, 'PAPER', 'Page', HIDDEN))
             trim(side + 'FilterLight', fx+4, sibling(side+'FOn', 'y'), fw-4, fh, 'Accent', 'filter', 5, 'filter')
-            trim(side + 'PageLeft', gx+40, 841, 191, 1, 'DIM', 'page', 4, 'left')
-            trim(side + 'PageRight', gx+330, 841, 191, 1, 'DIM', 'page', 4, 'right')
+            trim(side + 'PageLeft', gx+40, 841, 191, 1, 'DIM', 'page', 4, 'left', extra=HIDDEN)
+            trim(side + 'PageRight', gx+330, 841, 191, 1, 'DIM', 'page', 4, 'right', extra=HIDDEN)
 
     # The deal grid has its own pitch, with the same slot template.
     dc = L['DCell']

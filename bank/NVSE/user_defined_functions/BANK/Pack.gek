@@ -87,7 +87,7 @@ Begin Function { iHSFSide }
 	; M2: the list of one side (1 trader: the merchant container, then the merchant's own unequipped things; 2 the
 	; player), filtered (grid _ft: 0 all, 1 weapons, 2 ammo, 3 apparel, 4 aid, 5 the rest), priced like the stock
 	; menu (BarterMenu_GetSortValue 0x0072ED00, perks left out - BANK_DESIGN open question 1), sorted big first and
-	; packed into pages of 10 x 13 cells, at most 80 items a page (the grid's slots). Left out like the stock menu:
+	; packed into one tall grid 10 cells wide (M8: it scrolls, Page.gek shows 13 rows). Left out like the stock menu:
 	; caps, nameless things, quest items (GetCalculatedItemValue -1). Kept as temporary AuxVar arrays on the player,
 	; prefix *BkT / *BkS: B base, C count, V value, P price, Pic picture, W H cells, X Y place, Pg page, K slot, Ct colour
 	; category, Ix 1 = a made picture (fills the item). Then Page.gek shows the grid's page.
@@ -438,7 +438,7 @@ Begin Function { iHSFSide }
 		Loop
 		Let iHSFAr -= 1
 	Loop
-	; ---- packed: first free place, rows top down; a new page when nothing fits or the 80 slots are used
+	; ---- packed: first free place, rows top down, in one tall grid (M8)
 	PlayerRef.AuxVarErase (sHSFA + "B")
 	PlayerRef.AuxVarErase (sHSFA + "C")
 	PlayerRef.AuxVarErase (sHSFA + "V")
@@ -452,85 +452,79 @@ Begin Function { iHSFSide }
 	PlayerRef.AuxVarErase (sHSFA + "K")
 	PlayerRef.AuxVarErase (sHSFA + "Ct")
 	PlayerRef.AuxVarErase (sHSFA + "Ix")
-	; first fit over every page so far (2026-12-12: packing only into the last page left holes on the earlier pages
-	; that later, smaller items could have filled). aHSFOcc = 130 cells per page (page p at p * 130), aHSFKn = slots
-	; used per page (at most 80), aHSFFc = free cells per page (pages without room for the item are skipped).
+	; M8 (owner: scroll instead of pages): one tall grid 10 wide, as many rows as needed. First fit from the top:
+	; aHSFOcc = 10 cells per row, aHSFKn = free cells per row, iHSFPn = rows so far, iHSFB0 = first row with room.
+	; Rows are added (empty) while a candidate place reaches below the last row, so the search always ends.
 	Let aHSFOcc := Ar_Construct "array"
 	Let aHSFKn := Ar_Construct "array"
-	Let aHSFFc := Ar_Construct "array"
 	Let iHSFPn := 0
+	Let iHSFB0 := 0
 	Let iHSFJ := 0
 	While iHSFJ < iHSFN
 		Let iHSFI := aHSFOrd[iHSFJ]
 		Let iHSFW := aHSFW[iHSFI]
 		Let iHSFH := aHSFH[iHSFI]
 		Let iHSFOn := 0
-		Let iHSFPg := 0
-		While iHSFPg < iHSFPn && iHSFOn == 0
-			Let iHSFT := aHSFKn[iHSFPg]
-			Let iHSFC := aHSFFc[iHSFPg]
-			If iHSFT < 80 && iHSFC >= iHSFW * iHSFH
-				Let iHSFB0 := iHSFPg * 130
-				Let iHSFY := 0
-				While iHSFY <= 13 - iHSFH && iHSFOn == 0
-					Let iHSFX := 0
-					While iHSFX <= 10 - iHSFW && iHSFOn == 0
-						Let iHSFFree := 1
-						Let iHSFR := iHSFY
-						While iHSFR < iHSFY + iHSFH && iHSFFree == 1
-							Let iHSFC := iHSFX
-							While iHSFC < iHSFX + iHSFW && iHSFFree == 1
-								Let iHSFT := aHSFOcc[iHSFB0 + iHSFR * 10 + iHSFC]
-								If iHSFT != 0
-									Let iHSFFree := 0
-								EndIf
-								Let iHSFC += 1
-							Loop
-							Let iHSFR += 1
+		Let iHSFY := iHSFB0
+		While iHSFOn == 0
+			While iHSFPn < iHSFY + iHSFH
+				Let iHSFR := 0
+				While iHSFR < 10
+					Ar_Append aHSFOcc 0
+					Let iHSFR += 1
+				Loop
+				Ar_Append aHSFKn 10
+				Let iHSFPn += 1
+			Loop
+			Let iHSFT := aHSFKn[iHSFY]
+			If iHSFT >= iHSFW
+				Let iHSFX := 0
+				While iHSFX <= 10 - iHSFW && iHSFOn == 0
+					Let iHSFFree := 1
+					Let iHSFR := iHSFY
+					While iHSFR < iHSFY + iHSFH && iHSFFree == 1
+						Let iHSFC := iHSFX
+						While iHSFC < iHSFX + iHSFW && iHSFFree == 1
+							Let iHSFT := aHSFOcc[iHSFR * 10 + iHSFC]
+							If iHSFT != 0
+								Let iHSFFree := 0
+							EndIf
+							Let iHSFC += 1
 						Loop
-						If iHSFFree == 1
-							Let iHSFOn := 1
-						Else
-							Let iHSFX += 1
-						EndIf
+						Let iHSFR += 1
 					Loop
-					If iHSFOn == 0
-						Let iHSFY += 1
+					If iHSFFree == 1
+						Let iHSFOn := 1
+					Else
+						Let iHSFX += 1
 					EndIf
 				Loop
 			EndIf
 			If iHSFOn == 0
-				Let iHSFPg += 1
+				Let iHSFY += 1
 			EndIf
 		Loop
-		If iHSFOn == 0
-			; a new page: the item goes top left (it always fits an empty page - sizes are at most 10 x 13)
-			Let iHSFPg := iHSFPn
-			Let iHSFPn += 1
-			Let iHSFR := 0
-			While iHSFR < 130
-				Ar_Append aHSFOcc 0
-				Let iHSFR += 1
-			Loop
-			Ar_Append aHSFKn 0
-			Ar_Append aHSFFc 130
-			Let iHSFX := 0
-			Let iHSFY := 0
-		EndIf
-		Let iHSFB0 := iHSFPg * 130
 		Let iHSFR := iHSFY
 		While iHSFR < iHSFY + iHSFH
 			Let iHSFC := iHSFX
 			While iHSFC < iHSFX + iHSFW
-				Let aHSFOcc[iHSFB0 + iHSFR * 10 + iHSFC] := 1
+				Let aHSFOcc[iHSFR * 10 + iHSFC] := 1
 				Let iHSFC += 1
 			Loop
+			Let iHSFT := aHSFKn[iHSFR]
+			Let aHSFKn[iHSFR] := iHSFT - iHSFW
 			Let iHSFR += 1
 		Loop
-		Let iHSFK := aHSFKn[iHSFPg]
-		Let aHSFKn[iHSFPg] := iHSFK + 1
-		Let iHSFT := aHSFFc[iHSFPg]
-		Let aHSFFc[iHSFPg] := iHSFT - iHSFW * iHSFH
+		Let iHSFT := 1
+		While iHSFB0 < iHSFPn && iHSFT == 1
+			If Eval (aHSFKn[iHSFB0]) > 0
+				Let iHSFT := 0
+			Else
+				Let iHSFB0 += 1
+			EndIf
+		Loop
+		Let iHSFPg := 0
+		Let iHSFK := 0
 		Let rHSFB := aHSFB[iHSFI]
 		PlayerRef.AuxVarSetRef (sHSFA + "B") rHSFB iHSFJ
 		Let fHSFN := aHSFCn[iHSFI]
@@ -553,7 +547,10 @@ Begin Function { iHSFSide }
 		PlayerRef.AuxVarSetFlt (sHSFA + "Ix") fHSFN iHSFJ
 		Let iHSFJ += 1
 	Loop
-	Let fHSFS := iHSFPn
+	; M8: _rows = rows of the tall grid, _pg = the first row shown (scroll), _pgn = rows / 13 (the thumb's
+	; size and step; more than 1 = it scrolls). The scroll stays where it was (after a deal), at most rows - 13.
+	SetUIFloat (sHSFG + "/_rows") iHSFPn
+	Let fHSFS := iHSFPn / 13
 	If fHSFS < 1
 		Let fHSFS := 1
 	EndIf
@@ -570,10 +567,14 @@ Begin Function { iHSFSide }
 		SetUIFloat (sHSFG + "/_h0") 0
 	EndIf
 	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
-	If fHSFV >= fHSFS
-		SetUIFloat (sHSFG + "/_pg") 0
+	Let fHSFP := iHSFPn - 13
+	If fHSFP < 0
+		Let fHSFP := 0
 	EndIf
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: side %g filter %g - %g items on %g pages (mult %.4f, discount %g)" iHSFSide iHSFFt iHSFN fHSFS fHSFMult fHSFDisc
+	If fHSFV > fHSFP
+		SetUIFloat (sHSFG + "/_pg") fHSFP
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: side %g filter %g - %g items in %g rows (mult %.4f, discount %g)" iHSFSide iHSFFt iHSFN iHSFPn fHSFMult fHSFDisc
 	Let rHSFR := CompileScript "BANK\Page.gek"
 	If Eval IsFormValid rHSFR
 		Call rHSFR iHSFSide
