@@ -3295,3 +3295,12 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   bullet painted / lead all over (only its side shows in pose 'head'); every pistol HP in a nickel case; a coloured
   primer ring by load (AP violet, HP red, tracer green, incendiary blue, explosive yellow); junk shotgun hull tarnished.
   Preview: _work/ammo_variants_compare.png (old k6 / new k7), _work/ammo_all_1..2.png (with the short names).
+
+### Cartridge k8: calibre differences exaggerated (2026-12-13)
+- Owner kept the k7 'head' pose (primer clearest) and wants loads told apart by colour, calibres by shape.
+- cartridge.spec() now returns _exag(_spec(cal)): for pistol and rifle, case length/D, bullet-out/D and rifle neck/D
+  are pushed away from a per-kind mean by power EXAG=1.6, clamped to x0.75..x1.3; rim width x1.6. Shells/grenades true.
+  Key sig changes with it, VERSION k8.
+- Every picture fills its tile, so absolute size (9mm vs .45) never shows; only proportions do. Still alike at 84 px:
+  9mm/.45 ACP, 10mm/12.7mm, .38/.44 Spl/.45 LC, .357/.44 Mag, 25mm/40mm, 5.56/.308 (close).
+- Previews: _work/calibre_compare.png (1x), calibre_compare_3x.png, ammo_all_1/2.png.

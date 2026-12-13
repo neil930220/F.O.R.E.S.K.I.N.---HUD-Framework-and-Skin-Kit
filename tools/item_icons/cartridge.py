@@ -8,7 +8,7 @@ only boxes, piles of empty cases and ejected empty cases). Real dimensions in mi
 import math, re, zlib
 import numpy as np
 
-VERSION = 'k7'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
+VERSION = 'k8'          # bump when the cartridge pictures change (S.P.E.R.M. draws them again)
 
 # ---------------------------------------------------------------- colours (linear-ish 0..1, before shading)
 BRASS = (0.80, 0.60, 0.28)
@@ -181,8 +181,32 @@ def calibre(r):
         if re.search(pat, e) or re.search(pat, n): var = v; break
     return cal, var
 
+# k8: the differences between calibres made a little larger than life, so two calibres do not share one silhouette at
+# 84 px: case length / diameter, bullet out of the case / diameter, rifle neck / body (bottleneck) and rim width are
+# each pushed away from the mean of their kind by the power EXAG (1 = true to life). Shells and grenades stay true.
+EXAG = 1.6
+MEAN = {'pistol': dict(case=2.45, out=0.75, neck=0.99), 'rifle': dict(case=4.55, out=1.30, neck=0.68)}
+
+def _exag(c):
+    m = MEAN.get(c['kind'])
+    if not m or EXAG == 1: return c
+    c = dict(c); D = c['D']
+    push = lambda v, mean: v * min(1.3, max(0.75, (v / mean) ** (EXAG - 1)))   # mild: at most 30 % longer, 25 % shorter
+    out = c['OAL'] - c['L']
+    c['L'] = round(D * push(c['L'] / D, m['case']), 2)
+    c['OAL'] = round(c['L'] + D * push(max(out, 0.1) / D, m['out']), 2)
+    if c['kind'] == 'rifle':
+        M = min(D * 0.92, D * push(c['M'] / D, m['neck']))
+        c['B'] = round(c['B'] * M / c['M'], 2); c['M'] = round(M, 2)
+    if c.get('rim') == 'rim' and c.get('R'):
+        c['R'] = round(D + (c['R'] - D) * 1.6, 2)
+    return c
+
 def spec(cal):
-    """the calibre's dimensions: one of CAL, or 'g_<bullet mm>_<case mm>_<rifle|pistol>_<rim|groove>' made here"""
+    """the calibre's dimensions (k8: exaggerated, see EXAG): one of CAL, or 'g_<bullet mm>_<case mm>_<rifle|pistol>_<rim|groove>' made here"""
+    return _exag(_spec(cal))
+
+def _spec(cal):
     if cal in CAL: return CAL[cal]
     _, b, L, kind, rim = cal.split('_')
     B, L = float(b), float(L)
