@@ -172,6 +172,7 @@ LAYOUT['A'].update(
 
 HIDDEN = '<visible>0</visible>'
 PAR = '<copy src="parent()" trait="%s"/>'
+TITLE_SHIFT = 170  # owner fix 18:23x: the header text starts where the brand plate began (x 20)
 GRIDS = (('T', 20, 610), ('S', 1030, 980))
 BADGES = (('Brand', 0, 0, 135, 46), ('Show', 20, 60, 146, 36), ('Store', 1030, 60, 96, 36))
 
@@ -263,9 +264,10 @@ def classic_layout(L):
     # Keep it whole, with a distinct title above it and a quiet exit key.
     entries = [
         ('TtlBar', 0, 0, 1640, 54, 'STRIP', 255, 2),
-        ('Logo', 32, 14, 'B.A.N.K.', 1, 'WHITE'),
-        ('Ttl', 190, 23, '.', 1, 'PAPER'),
-        ('Esc', L['LeaveX'] + L['LeaveW']//2, L['LeaveY'] + L['LeaveH']//2 - 9, 'LEAVE', 2, 'PAPER'),
+        ('Logo', 32, 14, 'B.A.N.K.', 1, 'WHITE', None, HIDDEN),  # owner fix 18:23x: removed (kept hidden)
+        ('Ttl', 190-TITLE_SHIFT, 23, '.', 1, 'PAPER'),
+        # owner fix 18:23x: LEAVE on its button's centre line (Bald: "center the leave"; was 6 units high)
+        ('Esc', L['LeaveX'] + L['LeaveW']//2, mid_y(L['LeaveY'] + L['LeaveH']/2, 'Esc'), 'LEAVE', 2, 'PAPER'),
         ('TrT', L['TGridX']+10, by+10, 'SHOWCASE', 1, 'PAPER'),
         ('TrR', L['TGridX']+10*L['TCell']-10, by+11, 'REFRESH STORE', 4, 'DIM'),
         ('StT', L['SGridX']+10, by+10, 'STASH', 1, 'PAPER'),
@@ -369,13 +371,9 @@ def classic_trim(L):
     """Keep the empty tray quiet and let the controls carry the contrast."""
     yield ('TitleLight', 0, 0, 1640, 53, 'PAPER', 9, 2.5, 'down')
     yield ('BarEdge', 0, 53, 1640, 1, 'BAR', 152, 3)
-    yield ('BrandBand', 14, 5, 134, 44, 'TAB', 255, 3)
-    # Use the tab's 18:35 cut, with the glint just inside the metal.
-    yield ('BrandCut', 148, 5, 23, 44, 'TAB', 255, 3, 'i_cut_l')
-    yield ('BrandBevel', 147, 5, 23, 44, 'IRON_EDGE', 205, 3.7, 'i_glint_l')
-    yield ('BrandTop', 17, 5, 153, 1, 'IRON_EDGE', 255, 3.8)
-    yield ('BrandLip', 14, 5, 3, 44, 'BRASS', 255, 4)
-    yield ('AccountRule', 304, 14, 210, 1, 'BRASS', 92, 3, 'right')
+    # Owner fix 18:23x (Bald: "remove the B.A.N.K"): no brand plate (BrandBand / Cut / Bevel / Top / Lip) and no
+    # logo text; the trader caption, title and its rule moved left by TITLE_SHIFT into the free place.
+    yield ('AccountRule', 304-TITLE_SHIFT, 14, 210, 1, 'BRASS', 92, 3, 'right')
     yield ('ExitFrame', L['LeaveX']-1, L['LeaveY']-1, L['LeaveW']+2, L['LeaveH']+2, 'BAR', 204, 2.8)
     for side, name in (('T', 'Show'), ('S', 'Store')):
         x, y, size = L[side+'GridX'], L[side+'GridY'], L[side+'Cell']
@@ -483,7 +481,7 @@ SLOT_TRIM = {
     ),
     'C': (),
 }
-CAPTIONS = {'A': (('TraderLabel', 190, 7, 'TRADER PROFILE', 1, 'BRASS'),), 'C': ()}
+CAPTIONS = {'A': (('TraderLabel', 190-TITLE_SHIFT, 7, 'TRADER PROFILE', 1, 'BRASS'),), 'C': ()}
 TINTS = {
     'A': dict(TbBt=BUY_INK, TbBi=BUY_INK, TbSt=SELL_INK, TbSi=SELL_INK, EscB='EXIT'),
     'C': {},
