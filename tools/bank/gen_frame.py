@@ -110,7 +110,7 @@ SELL = r'interface\barter\barter_arrow_sell_on.dds'
 # M6: B.A.N.K.'s own icons (tools/bank/make_icons.py -> bank/textures/FORESKIN/Addons/BANK/icons/<name>.dds: white
 # glyph on transparent, 64 x 64 with mips, tinted by the tile). Texture keys 'i_<name>' in every style.
 ICONS = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc',
-         'cart_buy', 'cart_sell', 'cut_l', 'cut_r', 'cut_bl', 'cut_br', 'glint_l', 'glint_r', 'clear_wash', 'polish', 'reflect',
+         'cart_buy', 'cart_sell', 'cut_l', 'cut_r', 'cut_bl', 'cut_br', 'crown_bl', 'crown_br', 'foot_bl', 'foot_br', 'glint_l', 'glint_r', 'clear_wash', 'polish', 'reflect',
          'keycap', 'keycap_wash', 'vignette')
 ICON_TEX = {'i_' + n: 'FORESKIN\\Addons\\BANK\\icons\\' + n + '.dds' for n in ICONS}
 FILTER_ICONS = ('cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc')
@@ -331,7 +331,13 @@ def classic_controls(L):
         yield (tag+'Face', flat_x, y, w-bevel, h, metal('MID'), 255, 3.2)
         yield (tag+'Crown', flat_x, y, w-bevel, half, metal('TOP'), 255, 3.4, 'i_polish')
         yield (tag+'Foot', flat_x, y+half, w-bevel, h-half, metal('BASE'), 255, 3.4, 'i_reflect')
-        yield (tag+'Cut', wedge, y, bevel, h, metal('MID'), 255, 3.6, 'i_cut_br' if side == 'l' else 'i_cut_bl')
+        mask = 'br' if side == 'l' else 'bl'
+        yield (tag+'Cut', wedge, y, bevel, h, metal('MID'), 255, 3.2, 'i_cut_'+mask)
+        # Owner fix 18:22x (Bald: "why blue one dont have this color issue"): the slope also gets the face's top
+        # polish and bottom reflection, each through the slope mask (crown_ / foot_ = cut mask x polish / reflect),
+        # as the clear key's tip has its own wash (clear_wash). Before, the slope was the flat MID colour only.
+        yield (tag+'CutCrown', wedge, y, bevel, half, metal('TOP'), 255, 3.4, 'i_crown_'+mask)
+        yield (tag+'CutFoot', wedge, y+half, bevel, h-half, metal('BASE'), 255, 3.4, 'i_foot_'+mask)
         yield (tag+'Bevel', wedge, y, bevel, h, metal('EDGE'), 183, 3.7, 'i_glint_'+side)
         yield (tag+'Lip', x+bevel if side == 'l' else x, y, w-bevel, 1, metal('EDGE'), 255, 3.8)
 
