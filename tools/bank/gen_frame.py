@@ -424,14 +424,15 @@ DECORATIONS = {'A': tuple(classic_trim(LAYOUT['A'])), 'C': tuple(mojave_trim())}
 # and CuB are above the item, below the cap and the small price numerals.
 W, H = PAR % '_w', PAR % '_h'
 CAP_X, CAP_Y = 5, 4
-PRICE_X, PRICE_Y = CAP_X+15, CAP_Y+1
+# Owner fix 18:1x: the price text's middle lines up with the coin's middle (measured in game at CAP_Y+1: the
+# font-8 digits' middle sat ~4.7 units above the coin glyph's middle), price and coin shadows removed - keep this.
+PRICE_X, PRICE_Y = CAP_X+15, CAP_Y+6
 PRICE_PLATE = (1, 1, 54, 18)
 SLOT_TRIM = {
     'A': (
         ('ItemRim', 0, 0, W, H, 'FRAME', 187, 0.75),
         ('ItemShade', 1, 1, W+'<sub>2</sub>', H+'<sub>2</sub>', 'BLACK', 104, 1.5, 'i_vignette'),
         ('PriceShade', *PRICE_PLATE, 'CHIP', 'tag', 3.5, 'right'),
-        ('CuShadow', CAP_X+1, CAP_Y+1, 14, 14, 'BLACK', 'currency', 4.4, 'i_cur'),
     ),
     'C': (),
 }
@@ -546,7 +547,6 @@ def frame(style):
                  + box('Cu', CAP_X, CAP_Y, 14, 14, 'PAPER', 'currency', 4.6, 'i_cur')
                  + txt('P', PRICE_X, PRICE_Y, '.', 1, 'PRICE', d=5, alpha=ink)
                  + txt('N', nx, ny, '.', 4, 'COUNT', d=5, alpha=ink)
-                 + txt('PriceShadow', PRICE_X+1, PRICE_Y+1, sibling('P', 'string'), 1, 'BLACK', 'P', d=4.7, alpha=ink)
                  + txt('CountShadow', nx+'<add>1</add>', ny+'<add>1</add>', sibling('N', 'string'),
                        4, 'BLACK', 'N', d=4.7, alpha=ink))
     else:
