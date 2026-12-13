@@ -24,6 +24,8 @@ Array_Var aHSFKeys
 Array_Var aHSFE
 Array_Var aHSFTmp
 Ref rHSFFn
+Ref rHSFSn
+Int iHSFSk
 
 Begin Function { iHSFOp, fHSFA, fHSFB }
 
@@ -37,6 +39,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 	Let fHSFSide := PlayerRef.AuxVarGetFlt "*BkDs" 0
 	Let iHSFRm := 0 - 1
 	Let rHSFFn := CompileScript "BANK\DGrid.gek"
+	; sound of this op (Snd.gek): 9 the item put into / back out of the deal, 5 refused, 0 none
+	Let iHSFSk := 0
 	If iHSFOp == 1
 		If iHSFN > 0 && fHSFSide != fHSFA
 			Let iHSFN := 0
@@ -66,9 +70,12 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 		Loop
 		If iHSFK == 1
 			SetUIString "BarterMenu/BANK/Info/string" "already in the deal - right click it there or drag it back to take it out"
+			Let iHSFSk := 5
 		ElseIf iHSFN >= 45
 			SetUIString "BarterMenu/BANK/Info/string" "the deal is full"
+			Let iHSFSk := 5
 		Else
+			Let iHSFSk := 9
 			If iHSFN == 0
 				PlayerRef.AuxVarErase "*BkDB"
 				PlayerRef.AuxVarErase "*BkDC"
@@ -123,12 +130,15 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 				If Eval (Call rHSFFn 0) == 0
 					SetUIString "BarterMenu/BANK/Info/string" "the deal is full - no room for that one"
 					Let iHSFRm := iHSFN - 1
+					Let iHSFSk := 5
 				EndIf
 			EndIf
 		EndIf
 	ElseIf iHSFOp == 2
 		If fHSFA >= 0 && fHSFA < iHSFN
 			Let iHSFRm := fHSFA
+			Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" fHSFA
+			Let iHSFSk := 9
 		EndIf
 	Else
 		Let iHSFN := 0
@@ -275,6 +285,16 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 			EndIf
 		Else
 			Call rHSFFn fHSFSide
+		EndIf
+	EndIf
+	If iHSFSk > 0
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			If iHSFSk == 9
+				Call rHSFSn 9 rHSFB
+			Else
+				Call rHSFSn iHSFSk PlayerRef
+			EndIf
 		EndIf
 	EndIf
 	Sv_Destruct sHSFA sHSFK sHSFT sHSFR

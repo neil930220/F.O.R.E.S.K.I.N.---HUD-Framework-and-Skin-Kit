@@ -25,6 +25,7 @@ Int iHSFCol
 Int iHSFRow
 Ref rHSFB
 Ref rHSFFn
+Ref rHSFSn
 Array_Var aHSFNm
 Float fHSFRw
 Float fHSFLx
@@ -63,6 +64,10 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 		If iHSFI < 6 && fHSFMy - fHSFFy - iHSFI * fHSFFp < fHSFFh
 			SetUIFloat (sHSFG + "/_ft") iHSFI
 			SetUIFloat (sHSFG + "/_pg") 0
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 2 PlayerRef
+			EndIf
 			If iHSFSide == 1
 				SetUIFloat "BarterMenu/BANK/TFOn/y" (fHSFFy + iHSFI * fHSFFp)
 			Else

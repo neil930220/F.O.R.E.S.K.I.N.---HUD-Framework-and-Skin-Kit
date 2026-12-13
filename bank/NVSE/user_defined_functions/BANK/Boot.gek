@@ -5,6 +5,8 @@ Begin Function {}
 	Ref rHSFBkO
 	Ref rHSFBkC
 	Float fHSFBkD
+	Float fHSFBkM
+	String_Var sHSFBkS
 
 	Let rHSFBkO := CompileScript "BANK\Open.gek"
 	Let rHSFBkC := CompileScript "BANK\Close.gek"
@@ -24,6 +26,14 @@ Begin Function {}
 		Let fHSFBkD := 0
 	EndIf
 	PlayerRef.AuxVarSetFlt "*BkDbg" fHSFBkD
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M7 - trade menu handlers registered (layout from style.ini [Layout], deal grid, Space = DEAL, styles from style.ini, debug %g)" fHSFBkD
+	; sounds (owner request 2026-12-13): on unless Sounds=0 in bank.ini (a missing key keeps them on)
+	Let sHSFBkS := GetINIString "BANK:Sounds" "FORESKIN/Addons/BANK/bank"
+	Let fHSFBkM := 1
+	If Eval sHSFBkS == "0"
+		Let fHSFBkM := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*BkSnd" fHSFBkM
+	Sv_Destruct sHSFBkS
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M7 - trade menu handlers registered (layout from style.ini [Layout], deal grid, Space = DEAL, styles from style.ini, debug %g, sounds %g)" fHSFBkD fHSFBkM
 
 End

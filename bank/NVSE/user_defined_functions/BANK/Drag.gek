@@ -25,6 +25,7 @@ String_Var sHSFA
 String_Var sHSFT
 String_Var sHSFS
 Ref rHSFFn
+Ref rHSFSn
 
 Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 
@@ -135,6 +136,16 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 				SetUIFloat "BarterMenu/BANK/Gh/_h" (fHSFH * fHSFGc)
 				SetUIFloat "BarterMenu/BANK/Gh/visible" 1
 				Let fHSFDg := 2
+				; the item's own pick-up sound, once at the drag start (Snd.gek 8)
+				If fHSFDs == 1
+					Let rHSFX := PlayerRef.AuxVarGetRef "*BkDB" fHSFA
+				Else
+					Let rHSFX := PlayerRef.AuxVarGetRef (sHSFA + "B") fHSFA
+				EndIf
+				Let rHSFSn := CompileScript "BANK\Snd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn 8 rHSFX
+				EndIf
 			EndIf
 		EndIf
 		If fHSFDg == 2

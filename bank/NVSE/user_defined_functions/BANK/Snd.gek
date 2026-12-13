@@ -1,0 +1,53 @@
+Int iHSFK
+Ref rHSFB
+Ref rHSFS
+
+Begin Function { iHSFK, rHSFB }
+
+	; Owner request 2026-12-13 ("did you add the sound effect yet?"): B.A.N.K.'s sounds, the game's own only (no new
+	; files). Called once per action (press edge / state change), never every frame, never after LEAVE (Tick.gek
+	; returns before any click once _quit is set). Off with Sounds=0 in Config/FORESKIN/Addons/BANK/bank.ini (*BkSnd).
+	; iHSFK: 1 BUY / SELL tab UIMenuTab, 2 filter UIMenuPrevNext, 3 search box UIMenuFocus, 4 clear UIMenuCancel,
+	; 5 refused UIActivateNothing, 6 deal done, the player gets caps ITMBottlecapsUp, 7 pays caps ITMBottlecapsDown,
+	; 8 item picked up (its own pick-up sound, else UIItemGenericUp), 9 item put down (its put-down sound, else
+	; UIItemGenericDown). rHSFB: the item's base form for 8 / 9, anything for the others.
+	If Eval (PlayerRef.AuxVarGetFlt "*BkSnd") != 1
+		Return
+	EndIf
+	Let rHSFS := 0
+	If iHSFK == 1
+		Let rHSFS := UIMenuTab
+	ElseIf iHSFK == 2
+		Let rHSFS := UIMenuPrevNext
+	ElseIf iHSFK == 3
+		Let rHSFS := UIMenuFocus
+	ElseIf iHSFK == 4
+		Let rHSFS := UIMenuCancel
+	ElseIf iHSFK == 5
+		Let rHSFS := UIActivateNothing
+	ElseIf iHSFK == 6
+		Let rHSFS := ITMBottlecapsUp
+	ElseIf iHSFK == 7
+		Let rHSFS := ITMBottlecapsDown
+	ElseIf iHSFK == 8
+		If Eval IsFormValid rHSFB
+			Let rHSFS := GetPickupSound rHSFB
+		EndIf
+		If Eval IsFormValid rHSFS
+		Else
+			Let rHSFS := UIItemGenericUp
+		EndIf
+	ElseIf iHSFK == 9
+		If Eval IsFormValid rHSFB
+			Let rHSFS := GetPutdownSound rHSFB
+		EndIf
+		If Eval IsFormValid rHSFS
+		Else
+			Let rHSFS := UIItemGenericDown
+		EndIf
+	EndIf
+	If Eval IsFormValid rHSFS
+		PlaySound rHSFS
+	EndIf
+
+End

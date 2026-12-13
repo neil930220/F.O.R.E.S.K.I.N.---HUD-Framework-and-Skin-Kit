@@ -25,6 +25,7 @@ Begin Function {}
 	Ref rHSFCaps
 	Ref rHSFFn
 	Ref rHSFMv
+	Ref rHSFSn
 	Float fHSFV
 	String_Var sHSFT
 
@@ -68,10 +69,18 @@ Begin Function {}
 	If fHSFSide == 1 && fHSFSum > fHSFPc
 		SetUIString "BarterMenu/BANK/Info/string" "DEAL refused - not enough caps"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - buy total %g, player caps %g" fHSFSum fHSFPc
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 5 PlayerRef
+		EndIf
 		Return
 	ElseIf fHSFSide == 2 && fHSFSum > fHSFTc
 		SetUIString "BarterMenu/BANK/Info/string" "DEAL refused - the trader has not enough caps"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - sell total %g, trader caps %g" fHSFSum fHSFTc
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 5 PlayerRef
+		EndIf
 		Return
 	EndIf
 	; ---- the items (M5e: the exact entries of each row - base form AND unit value - through Move.gek, so a weapon of
@@ -156,6 +165,15 @@ Begin Function {}
 		Let fHSFTc -= fHSFSum
 	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL done - side %g, %g rows, total %g caps - player caps now %g, trader caps now %g" fHSFSide iHSFN fHSFSum fHSFPc fHSFTc
+	; the caps sound of the stock menu: down when the player paid (buy), up when they got caps (sell)
+	Let rHSFSn := CompileScript "BANK\Snd.gek"
+	If Eval IsFormValid rHSFSn
+		If fHSFSide == 1
+			Call rHSFSn 7 PlayerRef
+		Else
+			Call rHSFSn 6 PlayerRef
+		EndIf
+	EndIf
 	; ---- refresh: caps, title, tray, both lists
 	SetUIFloat "BarterMenu/BANK/_pc" fHSFPc
 	SetUIFloat "BarterMenu/BANK/_tc" fHSFTc
