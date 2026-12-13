@@ -70,7 +70,7 @@ PALETTE = {
 
 # Unlisted opacities default to 255. The tray rim is base + drag * _dg.
 ALPHAS = {
-    'A': dict(veil=15, cell=225,  # owner fix 18:28x: was 255
+    'A': dict(veil=15, cell=150,  # owner fix 18:28x: was 255; 18:53x glass (Bald: "get the glass look"): 225 -> 200
                 # owner fix 18:6x: items are one solid block, no grid lines through them
               hover=29, outline=235, ghost=54, shade=0, thumb=232,
               page=95, rim=150, drag=50, stripe=19, tag=204, tray_line=90),  # rim / tray_line: owner fix 18:2x
@@ -79,10 +79,15 @@ ALPHAS = {
               gloss=31, lip=245, rim=101, drag=69, metal=218, reflection=54, scan=10, slot=186),
 }
 
+# Owner fix 18:53x (Bald: "whole background, mid drag item here, item color bg, except the box, get the glass look"):
+# translucent window, grid floor, deal well and item backings over the game world (no blur); boxes, buttons, lines,
+# outlines and the tooltip stay opaque.
+GLASS_BG, GLASS_FLOOR, GLASS_WELL = 150, 70, 100   # per layer: over Bg the floor reads ~0.70 opaque, the well ~0.75
 # Owner fix 18:5x: glass surfaces (name -> colour key or None, alpha), see frame().
 GLASS = {
-    'A': dict(Bg=('WIN', 235),  # owner fix 18:31x: a floating window, rgba(10,12,13,0.92) (was GLASS 150)
-              TrPl=(None, 180), StPl=(None, 180), DlPl=(None, 180),
+    'A': dict(Bg=('WIN', GLASS_BG),  # owner fix 18:31x: a floating window (235); 18:53x glass 150
+              # owner fix 18:53x: no plates under the grids / deal (were 180) - the floor (AmbB) and well carry the glass
+              TrPl=(None, 0), StPl=(None, 0), DlPl=(None, 0),
               TtlBar=(None, 235), TrHd=(None, 235), StHd=(None, 235)),
 }
 
@@ -281,7 +286,7 @@ def classic_layout(L):
     # Ttl is one formatted runtime string, including the merchant's name.
     # Keep it whole, with a distinct title above it and a quiet exit key.
     entries = [
-        ('Bg', 0, 0, FW, FH, 'BACK', 255, 1),
+        ('Bg', 0, 0, FW, FH, 'BACK', GLASS_BG, 1),   # owner fix 18:53x: glass, the world shows through
         ('TtlBar', 0, 0, FW, BAR_H, 'STRIP', 255, 2),
         ('Logo', 32, 14, 'B.A.N.K.', 1, 'WHITE', None, HIDDEN),  # owner fix 18:23x: removed (kept hidden)
         ('Ttl', 190-TITLE_SHIFT, 17, '.', 1, 'PAPER'),
@@ -473,7 +478,7 @@ def classic_trim(L):
     yield from plate('Status', 14, sy, FW-28, 24)
     dn0 = '<visible>' + PAR % '_dn' + '<eq>0</eq></visible>'
     # owner fix 18:45x: above the deal grid's lines (D 5 + LINE_D 5.4) and slot light (5 + 5.3) since 18:40x / 18:42x
-    yield ('DlWell', gx, gy, w+1, h+1, 'WELL', 255, 10.45, 'solid', dn0)
+    yield ('DlWell', gx, gy, w+1, h+1, 'WELL', GLASS_WELL, 10.45, 'solid', dn0)
     yield ('DlWellShade', gx, gy, w+1, 18, 'BLACK', 120, 10.5, 'down', dn0)
     yield ('DlWellShadeL', gx, gy, 12, h+1, 'BLACK', 90, 10.5, 'right', dn0)
 
@@ -749,7 +754,7 @@ def frame(style):
         # and wider, stronger glows (icons_src/glow_*.png, radial): empty cells read TL ~46,42,34 / TR ~28,32,38 /
         # bottom ~18,19,20 like the Tarkov stash.
         if base:
-            out.append('\t\t' + box('AmbB', 0, 0, w, h, 'AMB_BASE', 255, 0.1))
+            out.append('\t\t' + box('AmbB', 0, 0, w, h, 'AMB_BASE', GLASS_FLOOR, 0.1))
         if not AMB_A:
             return
         # Owner fix 18:27x (Bald, EFT reference "light gradient at empty slot"): a warm light from the upper left
