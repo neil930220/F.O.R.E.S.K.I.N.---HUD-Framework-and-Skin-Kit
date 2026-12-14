@@ -179,6 +179,10 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 12
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 13
 		PlayerRef.AuxVarSetRef "*BkI3R" rHSFC
+		; its form id for FORESKIN.dll (the overlay camera is found through this reference's 3D), high / low 16 bits
+		Let sHSFT := Sv_Construct "%i" rHSFC
+		SetUIFloat "BarterMenu/BANK/Isp/_rfh" (ToNumber (sHSFT[0:3]) 1)
+		SetUIFloat "BarterMenu/BANK/Isp/_rfl" (ToNumber (sHSFT[4:7]) 1)
 		; light of its own for the PostUI overlay (bit 8): a warm-white key light (the overlay's sun: colour,
 		; direction - set every frame below) and a soft ambient fill; both switches back to 0 in op 4
 		SetNumericGameSetting "fJG_Overlay_SunlightColor_R" 1.25
@@ -353,9 +357,14 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 	SetUIFloat "BarterMenu/BANK/Isp/_vp" 1
 	DispatchEventAlt "FORESKIN:BankIspPort"
 	Let iHSFK := GetUIFloat "BarterMenu/BANK/Isp/_vok"
-	If iHSFK != iHSFCut
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*BkI3" 12
+	If iHSFK != iHSFCut || iHSFN == 2
 		PlayerRef.AuxVarSetFlt "*BkI3" iHSFK 13
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - camera cut to the picture %g (0 = no FORESKIN.dll event: zoom up to 1.15, no pan)" iHSFK
+		If iHSFK == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - camera cut to the picture: full zoom (6x) and pan"
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - camera NOT cut (FORESKIN.dll FORESKIN:BankIspPort did not answer, see FORESKIN_editor.log): zoom capped at 1.15, no pan"
+		EndIf
 	EndIf
 	Let iHSFK := PlayerRef.AuxVarGetFlt "*BkI3" 12
 	If iHSFK < 5

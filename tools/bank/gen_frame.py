@@ -1179,8 +1179,8 @@ def frame(style):
         out.append(f'\t<rect name="Isp"><locus>1</locus><x>0</x><y>0</y><_w>{ISP_W}</_w><_h>{ISP_SY + 100}</_h>'
                    '<visible>0</visible><depth>66</depth>'
                    # the 3D model's camera cut (Isp3d.gek -> FORESKIN.dll FORESKIN:BankIspPort): on, the picture area
-                   # 0..1 of the screen from the bottom left, the DLL's answer
-                   '<_vp>0</_vp><_vl>0</_vl><_vr>1</_vr><_vt>1</_vt><_vb>0</_vb><_vok>0</_vok>'
+                   # 0..1 of the screen from the bottom left, the DLL's answer, the overlay reference's form id (high / low)
+                   '<_vp>0</_vp><_vl>0</_vl><_vr>1</_vr><_vt>1</_vt><_vb>0</_vb><_vok>0</_vok><_rfh>0</_rfh><_rfl>0</_rfl>'
                    + box('Bg', 0, 0, PAR % '_w', PAR % '_h', 'ISP_BG', 250, 1)
                    + box('Rim', 0, 0, PAR % '_w', 1, 'ISP_RULE', 255, 1.1)
                    + box('TB', 1, 1, iw, ISP_TH - 1, 'ISP_TITLE', 255, 1.1)
