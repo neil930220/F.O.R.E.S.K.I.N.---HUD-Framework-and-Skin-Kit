@@ -65,6 +65,13 @@ Begin Function { rHSFSrc, rHSFDst, rHSFB, fHSFV, fHSFK, iHSFClr, iHSFOwn }
 							EndIf
 						EndIf
 					EndIf
+					; owner request 2026-12-14: never an entry that is worn / held (xNVSE IsEquipped on the inventory
+					; reference: "returns 1 if the calling object is currently being worn") - no sale unequips anything
+					If iHSFOk == 1
+						If Eval (rHSFR.IsEquipped) == 1
+							Let iHSFOk := 0
+						EndIf
+					EndIf
 					If iHSFOk == 1
 						Let iHSFGo := 1
 					EndIf

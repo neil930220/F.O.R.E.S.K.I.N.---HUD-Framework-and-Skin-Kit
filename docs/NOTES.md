@@ -3153,7 +3153,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - 2026-12-14 trader SEARCH box (Bald: "add search to trader too"): tiles TrQ / TrQt / TrQx (+ TrQueryRim / Line) copy
   the stash's, layout TSearchX/Y/W/H (*BkLy 52 - 55; W 0 = none, style C). Search.gek takes { op, side } (0 = the
   focused one); query *BkQ stash / *BkQT trader, focused side *BkSS; focusing the other box lets the first go.
-- 2026-12-14 equipped items left out of the stash (Bald: "dont display the equiped item"): Pack.gek reads the player's
-  equip slots 0 - 19 (GetEquippedItemRef, one per base) and takes that many off the "<base> <value>" entry. Limit:
-  Move.gek still picks inventory entries by base + value, so with a worn piece AND an identical spare, selling the
-  spare could take the worn entry (the game then unequips it). Untested in game.
+- 2026-12-14 equipped items left out of the stash (Bald: "dont display the equiped item"): a worn / held entry is its
+  own inventory reference (GetAllItemRefs gives one per extra-data list); xNVSE IsEquipped on it ("returns 1 if the
+  calling object is currently being worn", nvse_1_4.dll; Pip-Boy UI Tweaks GetModStats.gek uses rWeap.IsEquipped).
+  Pack.gek skips such refs on the stash side, Move.gek never moves one - a sale never unequips. Untested in game.

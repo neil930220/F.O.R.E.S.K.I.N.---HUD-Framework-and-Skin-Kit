@@ -73,8 +73,6 @@ Float fHSFLo
 String_Var sHSFQ
 Int iHSFQ
 Array_Var aHSFMap
-Array_Var aHSFEq
-Array_Var aHSFEs
 Float fHSFRc
 String_Var sHSFKy
 Float fHSFAdd
@@ -170,33 +168,6 @@ Begin Function { iHSFSide }
 	Let iHSFHa3 := 0
 	Let iHSFHa4 := 0
 	Let iHSFHa5 := 0
-	; owner request 2026-12-14 ("dont display the equiped item"): what the player wears or holds is left out of the
-	; stash - per "<base> <unit value>" key how many to skip (one per equipped base, from the equip slots 0 - 19, a
-	; piece over several slots counted once). A stack with a spare of the same value keeps the spare.
-	Let aHSFEq := Ar_Construct "stringmap"
-	If iHSFSide == 2
-		Let aHSFEs := Ar_Construct "stringmap"
-		Let iHSFI := 0
-		While iHSFI < 20
-			Let rHSFR := PlayerRef.GetEquippedItemRef iHSFI
-			If Eval IsFormValid rHSFR
-				Let rHSFB := rHSFR.GetBaseObject
-				Let sHSFKy := Sv_Construct "%i" rHSFB
-				If Eval (Ar_HasKey aHSFEs sHSFKy) == 0
-					Let aHSFEs[sHSFKy] := 1
-					Let fHSFV := rHSFR.GetCalculatedItemValue
-					Let sHSFKy := Sv_Construct "%i %.2f" rHSFB fHSFV
-					If Eval (Ar_HasKey aHSFEq sHSFKy)
-						Let fHSFN := aHSFEq[sHSFKy]
-						Let aHSFEq[sHSFKy] := fHSFN + 1
-					Else
-						Let aHSFEq[sHSFKy] := 1
-					EndIf
-				EndIf
-			EndIf
-			Let iHSFI += 1
-		Loop
-	EndIf
 	; ---- the sources
 	Let iHSFSrc := 0
 	While iHSFSrc < 2
@@ -248,23 +219,12 @@ Begin Function { iHSFSide }
 						Let iHSFOk := 0
 					EndIf
 				EndIf
-				; the equipped pieces out (aHSFEq above): the entry's count less what is worn / held
+				; owner request 2026-12-14 ("dont display the equiped item"): a worn / held entry of the player is its own
+				; inventory reference (its own extra data), left out (xNVSE IsEquipped); Move.gek never takes one either
 				Let fHSFRc := rHSFR.GetRefCount
 				If iHSFOk == 1 && iHSFSide == 2
-					Let sHSFKy := Sv_Construct "%i %.2f" rHSFB fHSFV
-					If Eval (Ar_HasKey aHSFEq sHSFKy)
-						Let fHSFN := aHSFEq[sHSFKy]
-						If fHSFN > fHSFRc
-							Let fHSFN := fHSFRc
-						EndIf
-						If fHSFN > 0
-							Let fHSFAdd := aHSFEq[sHSFKy]
-							Let aHSFEq[sHSFKy] := fHSFAdd - fHSFN
-							Let fHSFRc -= fHSFN
-							If fHSFRc <= 0
-								Let iHSFOk := 0
-							EndIf
-						EndIf
+					If Eval (rHSFR.IsEquipped) == 1
+						Let iHSFOk := 0
 					EndIf
 				EndIf
 				If iHSFOk == 1 && iHSFSv == 1
