@@ -150,6 +150,13 @@ Begin Function {}
 	Let fHSFP := GetUIFloat "BarterMenu/BANK/_hz"
 	If fHSFZ != fHSFP
 		SetUIFloat "BarterMenu/BANK/_hz" fHSFZ
+		; owner request 2026-12-14: a tick when the cursor reaches a button (BUY SELL DEAL! LEAVE clear)
+		If fHSFZ == 1 || fHSFZ == 2 || fHSFZ == 3 || fHSFZ == 7 || fHSFZ == 8
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 11 PlayerRef
+			EndIf
+		EndIf
 		; owner fix 18:25x: a frame with shaped tab hovers (_hsh 1) shows its own for BUY / SELL / clear (1 2 8)
 		Let iHSFWh := 0
 		If fHSFZ == 1 || fHSFZ == 2 || fHSFZ == 8
@@ -270,7 +277,7 @@ Begin Function {}
 			EndIf
 			If fHSFZ == 1 || fHSFZ == 2
 				Let iHSFSk := 1
-			ElseIf fHSFZ == 8
+			ElseIf fHSFZ == 8 || fHSFZ == 7
 				Let iHSFSk := 4
 			EndIf
 			If iHSFSk > 0

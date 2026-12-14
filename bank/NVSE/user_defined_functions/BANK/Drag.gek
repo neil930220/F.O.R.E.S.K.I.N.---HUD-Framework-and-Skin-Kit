@@ -185,11 +185,15 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 			If Eval IsFormValid rHSFFn
 				Call rHSFFn 1 fHSFSide fHSFA
 			EndIf
-		ElseIf fHSFDg == 2 && fHSFDs == 1
-			If (fHSFZ == 4 && fHSFSide == 1) || (fHSFZ == 6 && fHSFSide == 2)
-				If Eval IsFormValid rHSFFn
-					Call rHSFFn 2 fHSFA 0
-				EndIf
+		ElseIf fHSFDg == 2 && fHSFDs == 1 && ((fHSFZ == 4 && fHSFSide == 1) || (fHSFZ == 6 && fHSFSide == 2))
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 2 fHSFA 0
+			EndIf
+		ElseIf fHSFDg == 2
+			; owner request 2026-12-14: dropped where nothing happens - the generic put-down sound (Snd.gek 9)
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 9 PlayerRef
 			EndIf
 		EndIf
 		SetUIFloat "BarterMenu/BANK/_dg" 0

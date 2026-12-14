@@ -99,6 +99,10 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 	If iHSFI != iHSFOld
 		SetUIFloat (sHSFG + "/_hf") iHSFI
 		If iHSFI >= 0
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 11 PlayerRef
+			EndIf
 			Let aHSFNm := Ar_List "ALL ITEMS", "WEAPONS", "AMMO", "GEAR  (armor and clothing)", "AID  (food, chems, meds)", "MISC"
 			Let sHSFP := aHSFNm[iHSFI]
 			Let sHSFT := "FILTER  -  " + sHSFP
@@ -146,6 +150,13 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 	EndIf
 	If fHSFV != fHSFP
 		SetUIFloat (sHSFG + "/_tg") fHSFV
+		; owner request 2026-12-14: a scroll tick per wheel notch that moves the view (not every thumb-drag frame)
+		If iHSFWheel > 0
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 12 PlayerRef
+			EndIf
+		EndIf
 		; the thumb follows the cursor at once (no easing)
 		If iHSFBar == 1
 			SetUIFloat (sHSFG + "/_sc") fHSFV
@@ -164,6 +175,13 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 	If iHSFJ != iHSFOld
 		SetUIFloat (sHSFG + "/_hj") iHSFJ
 		If iHSFJ >= 0
+			; owner request 2026-12-14: a soft tick on each new item under the cursor (not while dragging)
+			If Eval (GetUIFloat "BarterMenu/BANK/_dg") != 2
+				Let rHSFSn := CompileScript "BANK\Snd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn 10 PlayerRef
+				EndIf
+			EndIf
 			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "X") iHSFJ
 			SetUIFloat (sHSFG + "/Hv/x") (fHSFV * fHSFCs)
 			; the frame's top / height below row _pg (_hy / _hh): the frame cuts it to the view and moves it with _fo

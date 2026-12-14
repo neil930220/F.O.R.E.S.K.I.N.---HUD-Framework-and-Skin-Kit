@@ -33,6 +33,13 @@ Begin Function {}
 		Let fHSFBkM := 0
 	EndIf
 	PlayerRef.AuxVarSetFlt "*BkSnd" fHSFBkM
+	; owner request 2026-12-14: the hover / scroll ticks alone off with HoverSounds=0
+	Let sHSFBkS := GetINIString "BANK:HoverSounds" "FORESKIN/Addons/BANK/bank"
+	If Eval sHSFBkS == "0"
+		PlayerRef.AuxVarSetFlt "*BkSnH" 0
+	Else
+		PlayerRef.AuxVarSetFlt "*BkSnH" 1
+	EndIf
 	Sv_Destruct sHSFBkS
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M7 - trade menu handlers registered (layout from style.ini [Layout], deal grid, Space = DEAL, styles from style.ini, debug %g, sounds %g)" fHSFBkD fHSFBkM
 

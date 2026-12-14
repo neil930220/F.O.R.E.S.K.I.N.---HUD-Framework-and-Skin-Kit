@@ -3131,3 +3131,22 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   child image with the same filename; operators may hold operators. Our picture I: zoom = min(_iw/fw, _ih/fh) x 100
   (keeps the shape, centred), y = max(0, _py), cropy = y - _py, height cut to the cell's _h. No masks needed.
   preview.py now renders zoom / cropx / cropy, filewidth / fileheight and nested operators. UNTESTED in game.
+- 2026-12-14 B.A.N.K. sounds (Bald: "a bit of interaction still lack of sfx"), all vanilla, PlaySound x 1 (Snd.gek):
+  | interaction | sound |
+  |---|---|
+  | BUY / SELL tab click | UIMenuTab |
+  | filter click | UIMenuPrevNext |
+  | search box / its X click | UIMenuFocus |
+  | clear-deal click, LEAVE click | UIMenuCancel |
+  | refused (deal empty / caps short / weight) | UIActivateNothing |
+  | DEAL! done (click or Space), player gets / pays caps | ITMBottlecapsUp / ITMBottlecapsDown |
+  | drag start | the item's pick-up sound, else UIItemGenericUp |
+  | drop into the deal / back out / right-click remove | the item's put-down sound, else UIItemGenericDown |
+  | drop where nothing happens | UIItemGenericDown |
+  | hover a new item (not while dragging) | UIMenuFocus (HoverSounds) |
+  | cursor reaches BUY SELL DEAL! LEAVE clear, or a filter | UIMenuFocus (HoverSounds) |
+  | wheel notch that moves a grid | UIPipBoyScroll (HoverSounds) |
+  | search: a key typed / Backspace | UIHackingCharSingle |
+  | search: Enter | UIHackingCharEnter |
+  Sounds=0 turns all off, HoverSounds=0 only the hover / scroll ticks. Opening the menu keeps the game's own sound.
+  The new sound forms were found by EditorID in FalloutNV.esm; not heard in game yet.

@@ -10,9 +10,17 @@ Begin Function { iHSFK, rHSFB }
 	; iHSFK: 1 BUY / SELL tab UIMenuTab, 2 filter UIMenuPrevNext, 3 search box UIMenuFocus, 4 clear UIMenuCancel,
 	; 5 refused UIActivateNothing, 6 deal done, the player gets caps ITMBottlecapsUp, 7 pays caps ITMBottlecapsDown,
 	; 8 item picked up (its own pick-up sound, else UIItemGenericUp), 9 item put down (its put-down sound, else
-	; UIItemGenericDown). rHSFB: the item's base form for 8 / 9, anything for the others.
+	; UIItemGenericDown). Owner request 2026-12-14 ("a bit of interaction still lack of sfx"): 10 hover a new item
+	; UIMenuFocus, 11 hover a button or filter UIMenuFocus, 12 the grid scrolls (a wheel notch / the thumb grabbed)
+	; UIPipBoyScroll (10 - 12 off with HoverSounds=0), 13 a key typed / erased in the search box UIHackingCharSingle,
+	; 14 Enter in the search box UIHackingCharEnter. rHSFB: the item's base form for 8 / 9, anything for the others.
 	If Eval (PlayerRef.AuxVarGetFlt "*BkSnd") != 1
 		Return
+	EndIf
+	If iHSFK >= 10 && iHSFK <= 12
+		If Eval (PlayerRef.AuxVarGetFlt "*BkSnH") == 0
+			Return
+		EndIf
 	EndIf
 	Let rHSFS := 0
 	If iHSFK == 1
@@ -29,6 +37,14 @@ Begin Function { iHSFK, rHSFB }
 		Let rHSFS := ITMBottlecapsUp
 	ElseIf iHSFK == 7
 		Let rHSFS := ITMBottlecapsDown
+	ElseIf iHSFK == 10 || iHSFK == 11
+		Let rHSFS := UIMenuFocus
+	ElseIf iHSFK == 12
+		Let rHSFS := UIPipBoyScroll
+	ElseIf iHSFK == 13
+		Let rHSFS := UIHackingCharSingle
+	ElseIf iHSFK == 14
+		Let rHSFS := UIHackingCharEnter
 	ElseIf iHSFK == 8
 		If Eval IsFormValid rHSFB
 			Let rHSFS := GetPickupSound rHSFB
