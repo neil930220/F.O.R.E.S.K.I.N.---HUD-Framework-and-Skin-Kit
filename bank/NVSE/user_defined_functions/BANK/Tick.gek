@@ -95,7 +95,7 @@ Begin Function {}
 	; ---- M6: Space = DEAL! The stock menu binds no Space to anything visible (barter_menu.xml: only xbuttonx /
 	; xbuttonb), but the hidden stock lists could still take it, so Space is held disabled while trading (raw read
 	; with IsKeyPressed 57 2) and given back on LEAVE / another menu / the menu gone (Search.gek op 4, *BkSpD).
-	; Not while the SEARCH box is focused (Space is a typed blank there), and only with something in the deal.
+	; Not while the SEARCH box is focused (Space is a typed blank there).
 	If Eval (PlayerRef.AuxVarGetFlt "*BkSpD") == 0
 		If Eval (IsKeyDisabled 57) == 0
 			DisableKey 57 1
@@ -108,11 +108,10 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/_sp" fHSFP
 		If fHSFP == 1
 			If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 0
-				If Eval (GetUIFloat "BarterMenu/BANK/_dn") > 0
-					Let rHSFIn := CompileScript "BANK\Deal.gek"
-					If Eval IsFormValid rHSFIn
-						Call rHSFIn
-					EndIf
+				; owner fix 2026-12-14: also with an empty deal - Deal.gek then plays the refusal (Snd.gek 5)
+				Let rHSFIn := CompileScript "BANK\Deal.gek"
+				If Eval IsFormValid rHSFIn
+					Call rHSFIn
 				EndIf
 			EndIf
 		EndIf

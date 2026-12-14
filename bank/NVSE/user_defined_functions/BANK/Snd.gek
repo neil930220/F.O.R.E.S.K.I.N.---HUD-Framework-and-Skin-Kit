@@ -14,6 +14,10 @@ Begin Function { iHSFK, rHSFB }
 	; UIMenuFocus, 11 hover a button or filter UIMenuFocus, 12 the grid scrolls (a wheel notch / the thumb grabbed)
 	; UIPipBoyScroll (10 - 12 off with HoverSounds=0), 13 a key typed / erased in the search box UIHackingCharSingle,
 	; 14 Enter in the search box UIHackingCharEnter. rHSFB: the item's base form for 8 / 9, anything for the others.
+	; Owner fix 2026-12-14 (Bald: "click btn need to got sound too"): UIMenuTab is fx\xxx_placeholder_silence.wav in
+	; FalloutNV.esm (BUY / SELL clicks were silent) and UIMenuFocus is the hover tick (a search box click sounded like a
+	; hover) - 1 BUY / SELL and 3 a search box / its X now play UIMenuOK (fx\ui\menu\ui_menu_ok.wav), and 15 the
+	; scroll thumb grabbed UIMenuOK too (not off with HoverSounds=0, like every click).
 	If Eval (PlayerRef.AuxVarGetFlt "*BkSnd") != 1
 		Return
 	EndIf
@@ -23,12 +27,10 @@ Begin Function { iHSFK, rHSFB }
 		EndIf
 	EndIf
 	Let rHSFS := 0
-	If iHSFK == 1
-		Let rHSFS := UIMenuTab
+	If iHSFK == 1 || iHSFK == 3 || iHSFK == 15
+		Let rHSFS := UIMenuOK
 	ElseIf iHSFK == 2
 		Let rHSFS := UIMenuPrevNext
-	ElseIf iHSFK == 3
-		Let rHSFS := UIMenuFocus
 	ElseIf iHSFK == 4
 		Let rHSFS := UIMenuCancel
 	ElseIf iHSFK == 5

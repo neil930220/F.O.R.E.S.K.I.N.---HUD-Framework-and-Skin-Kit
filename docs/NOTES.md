@@ -3134,9 +3134,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - 2026-12-14 B.A.N.K. sounds (Bald: "a bit of interaction still lack of sfx"), all vanilla, PlaySound x 1 (Snd.gek):
   | interaction | sound |
   |---|---|
-  | BUY / SELL tab click | UIMenuTab |
+  | BUY / SELL tab click (also the active one) | UIMenuOK (was UIMenuTab: silent, see below) |
   | filter click | UIMenuPrevNext |
-  | search box / its X click | UIMenuFocus |
+  | search box / its X click | UIMenuOK (was UIMenuFocus = the hover tick) |
+  | scroll thumb grabbed (press on its strip) | UIMenuOK |
   | clear-deal click, LEAVE click | UIMenuCancel |
   | refused (deal empty / caps short / weight) | UIActivateNothing |
   | DEAL! done (click or Space), player gets / pays caps | ITMBottlecapsUp / ITMBottlecapsDown |
@@ -3150,6 +3151,11 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   | search: Enter | UIHackingCharEnter |
   Sounds=0 turns all off, HoverSounds=0 only the hover / scroll ticks. Opening the menu keeps the game's own sound.
   The new sound forms were found by EditorID in FalloutNV.esm; not heard in game yet.
+- 2026-12-14 click sounds (Bald: "click btn need to got sound too"): FalloutNV.esm SOUN FNAM (read with a small
+  parser): UIMenuTab = fx\xxx_placeholder_silence.wav (silent - the BUY / SELL clicks), UIMenuFocus and UIPipBoyScroll
+  = ui_menu_focus.wav (the hover tick), UIMenuOK = ui_menu_ok.wav, UIMenuPrevNext = ui_menu_prevnext.wav, UIMenuCancel
+  and UIActivateNothing = ui_menu_cancel.wav. Clicks now: tabs / search boxes / X / thumb UIMenuOK, filters PrevNext,
+  clear and LEAVE Cancel, DEAL! and Space with an empty deal UIActivateNothing (was silent), deal done the caps sound.
 - 2026-12-14 trader SEARCH box (Bald: "add search to trader too"): tiles TrQ / TrQt / TrQx (+ TrQueryRim / Line) copy
   the stash's, layout TSearchX/Y/W/H (*BkLy 52 - 55; W 0 = none, style C). Search.gek takes { op, side } (0 = the
   focused one); query *BkQ stash / *BkQT trader, focused side *BkSS; focusing the other box lets the first go.

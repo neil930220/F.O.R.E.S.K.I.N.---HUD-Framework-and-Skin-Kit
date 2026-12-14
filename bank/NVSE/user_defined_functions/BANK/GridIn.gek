@@ -137,6 +137,13 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 			Let iHSFBar := 1
 		EndIf
 	EndIf
+	If iHSFBar == 1 && iHSFClick == 1
+		; owner fix 2026-12-14 ("click btn need to got sound too"): a click when the thumb's strip is grabbed (Snd.gek 15)
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 15 PlayerRef
+		EndIf
+	EndIf
 	If iHSFBar == 1
 		If IsKeyPressed 256 2
 			Let fHSFV := (fHSFMy - fHSFY0) / (13 * fHSFCs) * fHSFRw - 6.5

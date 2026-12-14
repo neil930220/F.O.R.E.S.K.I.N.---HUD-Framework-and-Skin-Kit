@@ -31,6 +31,11 @@ Begin Function {}
 
 	Let iHSFN := PlayerRef.AuxVarGetFlt "*BkDn" 0
 	If iHSFN < 1
+		; owner fix 2026-12-14 ("click btn need to got sound too"): DEAL! / Space with an empty deal - refused
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 5 PlayerRef
+		EndIf
 		Return
 	EndIf
 	Let fHSFSide := PlayerRef.AuxVarGetFlt "*BkDs" 0
