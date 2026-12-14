@@ -103,11 +103,13 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				EndIf
 			EndIf
 		EndIf
-		; owner fix 22:2x (Bald: "undragable") - every press on the window is logged until the drag is confirmed
+		; owner fix 22:2x (Bald: "undragable") - presses on the window logged; the drag works (22:43), Debug=1 only now
 		If fHSFC == 1
-			Let fHSFQ := GetUIFloat "BarterMenu/BANK/Isp/x"
-			Let fHSFR := GetUIFloat "BarterMenu/BANK/Isp/y"
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect press at %.0f %.0f - window %.0f %.0f h %.0f, in %g, X %g" fHSFA fHSFB fHSFQ fHSFR fHSFH iHSFIn iHSFHv
+			If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+				Let fHSFQ := GetUIFloat "BarterMenu/BANK/Isp/x"
+				Let fHSFR := GetUIFloat "BarterMenu/BANK/Isp/y"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect press at %.0f %.0f - window %.0f %.0f h %.0f, in %g, X %g" fHSFA fHSFB fHSFQ fHSFR fHSFH iHSFIn iHSFHv
+			EndIf
 		EndIf
 		If fHSFC == 1 && iHSFIn == 1
 			If iHSFHv == 1
@@ -157,9 +159,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				SetUIFloat "BarterMenu/BANK/Isp/y" fHSFY
 			Else
 				PlayerRef.AuxVarSetFlt "*BkIw" 0 0
-				Let fHSFQ := GetUIFloat "BarterMenu/BANK/Isp/x"
-				Let fHSFR := GetUIFloat "BarterMenu/BANK/Isp/y"
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect dragged to %.0f %.0f" fHSFQ fHSFR
+				If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+					Let fHSFQ := GetUIFloat "BarterMenu/BANK/Isp/x"
+					Let fHSFR := GetUIFloat "BarterMenu/BANK/Isp/y"
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect dragged to %.0f %.0f" fHSFQ fHSFR
+				EndIf
 			EndIf
 		EndIf
 		; ---- the 3D model (Isp3d.gek op 3): turned by a left drag in the picture, zoomed by the wheel there, double click
@@ -425,7 +429,9 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	SetUIFloat "BarterMenu/BANK/Isp/x" fHSFX
 	SetUIFloat "BarterMenu/BANK/Isp/y" fHSFY
 	Let fHSFS := GetUIFloat "BarterMenu/BANK/Isp/x"
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect open - frame %.0f x %.0f, window at %.0f %.0f (reads x %.0f), h %.0f" fHSFQ fHSFR fHSFX fHSFY fHSFS fHSFH
+	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect open - frame %.0f x %.0f, window at %.0f %.0f (reads x %.0f), h %.0f" fHSFQ fHSFR fHSFX fHSFY fHSFS fHSFH
+	EndIf
 	; (the click sound: Ctx.gek's, the INSPECT row)
 	SetUIFloat "BarterMenu/BANK/Isp/visible" 1
 	; owner request 14:44 (Bald: "換成可以轉的 3D 模型"): the item's 3D model over the picture area (Isp3d.gek); the

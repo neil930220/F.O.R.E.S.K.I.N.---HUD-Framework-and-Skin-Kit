@@ -51,7 +51,8 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 	; 0.75 x tan 42.5 at any screen shape, near plane 0.001.
 	; State *BkI3 (written in order at open): 0 shown, 1 radius, 2 yaw, 3 pitch, 4 magnification (0.75 - 6), 5 tan of
 	; half the vertical FOV, 6 screen width in menu units, 7 frames until the blocks are unhidden, 8 the start yaw,
-	; 9 the start pitch, 10 / 11 pan x / y (menu units), 12 frames since open, 13 the DLL cut the camera
+	; 9 the start pitch, 10 / 11 pan x / y (menu units), 12 frames since open, 14 frames waited for a bound (1 radius 0 =
+	; not measured yet), 13 the DLL cut the camera
 	; to the picture last frame (owner fix 15:10, Bald: "keep it in window" - the zoomed rifle spilled over the grids):
 	; FORESKIN.dll FORESKIN:BankIspPort sets the overlay camera's viewport and frustum to the picture area (traits
 	; Isp/_vp _vl _vr _vt _vb, answer _vok), so the model is cropped at the picture's edges. Without that DLL the zoom
@@ -65,14 +66,28 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 
 	; ---- 4: remove
 	If iHSFOp == 4
-		; the overlay camera back to the full screen (FORESKIN.dll, no tile touched)
-		DispatchEventAlt "FORESKIN:BankIspPortOff"
+		; owner report 15:37 ("after open some inspect, lag start stack"): JIP InsertNode / AttachModel with 3 also
+		; REGISTER the node / model for the form (JIP jip_fn_misc_ref.h RegisterInsertObject: s_insertNodeMap /
+		; s_attachModelMap, unless the reference is a created one) - every inspect added one more entry. Each is
+		; taken back the same way with 2 (remove, also from the loaded 3D), the model first, then the nodes.
 		Let rHSFC := PlayerRef.AuxVarGetRef "*BkI3R"
 		If Eval IsFormValid rHSFC
+			If Eval (PlayerRef.AuxVarType "*BkI3P") == 4
+				Let sHSFT := PlayerRef.AuxVarGetStr "*BkI3P"
+				AttachModel rHSFC 2 (sHSFT)
+			EndIf
+			InsertNode rHSFC 2 "BankIspYaw|BankIspOff"
+			InsertNode rHSFC 2 "BankIsp|BankIspYaw"
+			InsertNode rHSFC 2 "BankIspR|BankIspL"
+			InsertNode rHSFC 2 "BankIspR|BankIsp"
+			InsertNode rHSFC 2 "BankIspR"
 			If Eval ModelHasBlock rHSFC "BankIspR"
 				rHSFC.RemoveNifBlock "BankIspR"
 			EndIf
 		EndIf
+		PlayerRef.AuxVarErase "*BkI3P"
+		; the overlay camera back to the full screen (FORESKIN.dll, no tile touched; it logs what stays on the overlay)
+		DispatchEventAlt "FORESKIN:BankIspPortOff"
 		If Eval (PlayerRef.AuxVarGetFlt "*BkI3" 0) == 1
 			SetNumericGameSetting "iJG_OverrideLightingValues" 0
 			SetNumericGameSetting "iJG_Overlay_OverrideLighting" 0
@@ -94,6 +109,8 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - no JohnnyGuitar overlay reference, the flat picture stays"
 			Return
 		EndIf
+		; kept at once: op 4 (every close, also after a failed open) takes our nodes off this reference
+		PlayerRef.AuxVarSetRef "*BkI3R" rHSFC
 		; the model: apparel - its male ground model, else the form's own (world) model
 		Let iHSFTy := GetType rHSFB
 		Let sHSFP := ""
@@ -124,6 +141,7 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 		InsertNode rHSFC 3 "BankIspYaw|BankIspOff"
 		Let sHSFT := "BankIspOff|" + sHSFP
 		AttachModel rHSFC 3 (sHSFT)
+		PlayerRef.AuxVarSetStr "*BkI3P" (sHSFT)
 		If Eval (ModelHasBlock rHSFC "BankIspOff") == 0
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - the nodes did not appear on the overlay, the flat picture stays"
 			If Eval ModelHasBlock rHSFC "BankIspR"
@@ -131,21 +149,33 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 			EndIf
 			Return
 		EndIf
-		; its size and middle
+		; every block shown first (owner fix 15:3x, log: "P6Classic9mmPack\P69mmPistol.nif did not load (no bounds)" -
+		; modular weapon models ship with every part culled, and a culled block has no bound), a backpack hidden
+		Let aHSFT := rHSFC.GetChildBlocks "BankIspOff"
+		Let iHSFN := Ar_Size aHSFT
+		Let iHSFK := 0
+		While iHSFK < iHSFN
+			Let sHSFT := aHSFT[iHSFK]
+			rHSFC.SetNifFlag (sHSFT) 0 0
+			Let iHSFK += 1
+		Loop
+		If Eval ModelHasBlock rHSFC "Backpack"
+			rHSFC.SetNifFlag "Backpack" 0 1
+		EndIf
+		; its size and middle; no bound yet = measured again on the next frames (op 3, up to 30), out of sight meanwhile
 		Let aHSFT := rHSFC.GetNiBound "BankIspOff" 1
 		Let fHSFR := 0
 		If Eval (Ar_Size aHSFT) >= 4
 			Let fHSFR := aHSFT[3]
 		EndIf
-		If fHSFR <= 0.01
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - %z did not load (no bounds), the flat picture stays" sHSFP
-			rHSFC.RemoveNifBlock "BankIspR"
-			Return
+		If fHSFR > 0.01
+			Let fHSFX := 0 - aHSFT[0]
+			Let fHSFV := 0 - aHSFT[1]
+			Let fHSFZ := 0 - aHSFT[2]
+			rHSFC.SetNifTrans "BankIspOff" fHSFX fHSFV fHSFZ
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - %z has no bounds yet (%g blocks), measured again on the next frames" sHSFP iHSFN
 		EndIf
-		Let fHSFX := 0 - aHSFT[0]
-		Let fHSFV := 0 - aHSFT[1]
-		Let fHSFZ := 0 - aHSFT[2]
-		rHSFC.SetNifTrans "BankIspOff" fHSFX fHSFV fHSFZ
 		; the light's direction as a point in camera space (x right, y forward, z up): from the viewer's upper left
 		; forward and down onto the model
 		rHSFC.SetNifTrans "BankIspL" 45 40 (0 - 60)
@@ -178,6 +208,7 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 11
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 12
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 13
+		PlayerRef.AuxVarSetFlt "*BkI3" 0 14
 		PlayerRef.AuxVarSetRef "*BkI3R" rHSFC
 		; its form id for FORESKIN.dll (the overlay camera is found through this reference's 3D), high / low 16 bits
 		Let sHSFT := Sv_Construct "%i" rHSFC
@@ -239,6 +270,32 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 		EndIf
 	EndIf
 	Let fHSFR := PlayerRef.AuxVarGetFlt "*BkI3" 1
+	If fHSFR <= 0.01
+		; the bound again (a model that came without one at open); 30 frames, then the flat picture
+		Let aHSFT := rHSFC.GetNiBound "BankIspOff" 1
+		If Eval (Ar_Size aHSFT) >= 4
+			Let fHSFR := aHSFT[3]
+		EndIf
+		Let iHSFK := PlayerRef.AuxVarGetFlt "*BkI3" 14
+		If fHSFR > 0.01
+			Let fHSFX := 0 - aHSFT[0]
+			Let fHSFV := 0 - aHSFT[1]
+			Let fHSFZ := 0 - aHSFT[2]
+			rHSFC.SetNifTrans "BankIspOff" fHSFX fHSFV fHSFZ
+			PlayerRef.AuxVarSetFlt "*BkI3" fHSFR 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - bound after %g frames: radius %.1f" iHSFK fHSFR
+		ElseIf iHSFK >= 30
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - still no bound after 30 frames, the flat picture back"
+			rHSFC.RemoveNifBlock "BankIspR"
+			SetFunctionValue 0
+			Return
+		Else
+			PlayerRef.AuxVarSetFlt "*BkI3" (iHSFK + 1) 14
+			rHSFC.SetNifTrans "BankIsp" 0 (0 - 1000) 0
+			SetFunctionValue 1
+			Return
+		EndIf
+	EndIf
 	Let fHSFYw := PlayerRef.AuxVarGetFlt "*BkI3" 2
 	Let fHSFPt := PlayerRef.AuxVarGetFlt "*BkI3" 3
 	Let fHSFZm := PlayerRef.AuxVarGetFlt "*BkI3" 4
