@@ -15,7 +15,7 @@ import zlib
 from pathlib import Path
 
 NAMES = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid',
-         'cat_misc', 'st_shield', 'st_cnd', 'st_wg', 'st_vw', 'st_dmg', 'st_dps', 'st_fx', 'st_add', 'ctx_info', 'ctx_add', 'ctx_amt', 'ctx_rm', 'ctx_more')
+         'cat_misc', 'st_shield', 'st_cnd', 'st_wg', 'st_vw', 'st_dmg', 'st_dps', 'st_fx', 'st_add', 'ctx_info', 'ctx_add', 'ctx_amt', 'ctx_rm', 'ctx_more', 'isp_glass')
 SIZE = 64
 HERE = Path(__file__).resolve().parent
 SRC = HERE / 'icons_src'
@@ -213,6 +213,8 @@ GLYPHS = {
     'ctx_add': [rect(26, 8, 12, 48), rect(8, 26, 48, 12)],
     'ctx_amt': [rect(10, 8, 44, 12), rect(10, 26, 44, 12), rect(10, 44, 44, 12)],
     'ctx_rm': [rect(8, 26, 48, 12)],
+    # owner request 2026-12-14: the INSPECT window's title glyph (Bald's Tarkov crop: a magnifying glass)
+    'isp_glass': [ring(26, 26, 17, 7), line((38, 38), (56, 56), w=10)],
     # ">" - the row opens something
     'ctx_more': [line((18, 8), (44, 32), (18, 56), w=10)],
 }

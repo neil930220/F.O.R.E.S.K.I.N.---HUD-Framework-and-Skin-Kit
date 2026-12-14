@@ -20,6 +20,8 @@ Int iHSFI
 Int iHSFK
 Int iHSFTy
 Int iHSFE
+Int iHSFPn
+Int iHSFMx
 Float fHSFT
 Float fHSFW
 Float fHSFC
@@ -37,11 +39,14 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	; (GetCalculatedItemValue, as Pack.gek keyed it), used to find the very stack for its condition and effects.
 	; Commands as the Item Cards mod reads them in game: GetItemEffectString, GetCalculatedWeaponDPS /
 	; GetCalculatedWeaponDamage, GetArmorEffectiveDR / DT, GetItemRefCurrentHealth, GetAC.
-	; M9: INSPECT (Ctx.gek) pins the panel - side + 10 fills it, a hover (GridIn / Drag) leaves it alone meanwhile
+	; Owner request 2026-12-14 (the INSPECT window, Isp.gek): side + 10 fills the window's rows (InfRow.gek panel 1,
+	; up to 16) instead of the panel, and returns how many rows it filled.
+	Let iHSFPn := 0
+	Let iHSFMx := 10
 	If iHSFSide >= 10
 		Let iHSFSide -= 10
-	ElseIf Eval (GetUIFloat "BarterMenu/BANK/_pin") == 1
-		Return
+		Let iHSFPn := 1
+		Let iHSFMx := 16
 	EndIf
 	If Eval (IsFormValid rHSFB) == 0
 		Return
@@ -105,14 +110,14 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 			Let fHSFT := GetAttackDamage rHSFB
 		EndIf
 		Let sHSFT := Sv_Construct "%.0f" fHSFT
-		Call rHSFRw iHSFRow "Damage" sHSFT 4 0
+		Call rHSFRw iHSFRow "Damage" sHSFT 4 0 iHSFPn
 		Let iHSFRow += 1
 		Let sHSFT := "--"
 		If iHSFOk == 1
 			Let fHSFT := rHSFR.GetCalculatedWeaponDPS
 			Let sHSFT := Sv_Construct "%.0f" fHSFT
 		EndIf
-		Call rHSFRw iHSFRow "DPS" sHSFT 5 0
+		Call rHSFRw iHSFRow "DPS" sHSFT 5 0 iHSFPn
 		Let iHSFRow += 1
 	; ---- armour: DAMAGE RESIST, DAMAGE THRESHOLD
 	ElseIf iHSFTy == 24
@@ -122,7 +127,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 			Let fHSFT := GetArmorAR rHSFB
 		EndIf
 		Let sHSFT := Sv_Construct "%.0f" fHSFT
-		Call rHSFRw iHSFRow "Damage resist" sHSFT 0 0
+		Call rHSFRw iHSFRow "Damage resist" sHSFT 0 0 iHSFPn
 		Let iHSFRow += 1
 		If iHSFOk == 1
 			Let fHSFT := rHSFR.GetArmorEffectiveDT
@@ -130,7 +135,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 			Let fHSFT := GetArmorDT rHSFB
 		EndIf
 		Let sHSFT := Sv_Construct "%.0f" fHSFT
-		Call rHSFRw iHSFRow "Damage threshold" sHSFT 0 0
+		Call rHSFRw iHSFRow "Damage threshold" sHSFT 0 0 iHSFPn
 		Let iHSFRow += 1
 	; ---- aid: addiction chance (InfAdd.gek, its own file in case the command is missing)
 	ElseIf iHSFTy == 47
@@ -144,7 +149,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 				Let sHSFT := Sv_Construct "%.0f %%" (fHSFT * 100)
 			EndIf
 		EndIf
-		Call rHSFRw iHSFRow "Addiction chance" sHSFT 7 0
+		Call rHSFRw iHSFRow "Addiction chance" sHSFT 7 0 iHSFPn
 		Let iHSFRow += 1
 	EndIf
 	; ---- condition (weapons, armour): current / most
@@ -157,7 +162,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 				Let sHSFT := Sv_Construct "%.0f/%.0f" fHSFT fHSFC
 			EndIf
 		EndIf
-		Call rHSFRw iHSFRow "Condition" sHSFT 1 0
+		Call rHSFRw iHSFRow "Condition" sHSFT 1 0 iHSFPn
 		Let iHSFRow += 1
 	EndIf
 	If iHSFTy == 40
@@ -171,7 +176,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 				Let sHSFT := Sv_Construct "%n" rHSFA
 			EndIf
 		EndIf
-		Call rHSFRw iHSFRow "Ammo" sHSFT 9 0
+		Call rHSFRw iHSFRow "Ammo" sHSFT 9 0 iHSFPn
 		Let iHSFRow += 1
 	ElseIf iHSFTy == 24
 		Let iHSFI := GetAC rHSFB
@@ -183,27 +188,27 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 		ElseIf iHSFI == 3
 			Let sHSFT := "Heavy"
 		EndIf
-		Call rHSFRw iHSFRow "Armor class" sHSFT 0 0
+		Call rHSFRw iHSFRow "Armor class" sHSFT 0 0 iHSFPn
 		Let iHSFRow += 1
 	EndIf
 	; ---- every item: WEIGHT, VALUE, VALUE / WEIGHT
 	Let fHSFW := GetWeight rHSFB
 	Let sHSFT := Sv_Construct "%.2f" fHSFW
-	Call rHSFRw iHSFRow "Weight" sHSFT 2 0
+	Call rHSFRw iHSFRow "Weight" sHSFT 2 0 iHSFPn
 	Let iHSFRow += 1
 	If fHSFV < 1
 		Let sHSFT := Sv_Construct "%.1f" fHSFV
 	Else
 		Let sHSFT := Sv_Construct "%.0f" fHSFV
 	EndIf
-	Call rHSFRw iHSFRow "Value" sHSFT 8 0
+	Call rHSFRw iHSFRow "Value" sHSFT 8 0 iHSFPn
 	Let iHSFRow += 1
 	If fHSFW > 0
 		Let sHSFT := Sv_Construct "%.1f" (fHSFV / fHSFW)
 	Else
 		Let sHSFT := "--"
 	EndIf
-	Call rHSFRw iHSFRow "Value / weight" sHSFT 3 0
+	Call rHSFRw iHSFRow "Value / weight" sHSFT 3 0 iHSFPn
 	Let iHSFRow += 1
 
 	; ---- effects: the game's own effect text of this stack, one row a part ("SLP -100, H2O +10, Rads +10"):
@@ -216,7 +221,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 			Let aHSFEf := Sv_Split (sHSFE) ","
 			Let iHSFN := Ar_Size aHSFEf
 			Let iHSFI := 0
-			While iHSFI < iHSFN && iHSFRow < 10
+			While iHSFI < iHSFN && iHSFRow < iHSFMx
 				Let sHSFQ := aHSFEf[iHSFI]
 				Let iHSFX := Sv_Find " " sHSFQ
 				While iHSFX == 0
@@ -245,7 +250,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 						Let sHSFT := " "
 						Let iHSFTn := 0
 					EndIf
-					Call rHSFRw iHSFRow sHSFN sHSFT 6 iHSFTn
+					Call rHSFRw iHSFRow sHSFN sHSFT 6 iHSFTn iHSFPn
 					Let iHSFRow += 1
 					Let iHSFE += 1
 				EndIf
@@ -256,13 +261,18 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 
 	; ---- the rows left over
 	Let iHSFI := iHSFRow
-	While iHSFI < 10
-		SetUIFloat (Sv_Construct "BarterMenu/BANK/Inf/K%g/visible" iHSFI) 0
+	While iHSFI < iHSFMx
+		If iHSFPn == 1
+			SetUIFloat (Sv_Construct "BarterMenu/BANK/Isp/Rows/K%g/visible" iHSFI) 0
+		Else
+			SetUIFloat (Sv_Construct "BarterMenu/BANK/Inf/K%g/visible" iHSFI) 0
+		EndIf
 		Let iHSFI += 1
 	Loop
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: info %n - type %g, stack found %g, %g rows, %g effects" rHSFB iHSFTy iHSFOk iHSFRow iHSFE
 	EndIf
 	Sv_Destruct sHSFT sHSFE sHSFP sHSFQ sHSFN
+	SetFunctionValue iHSFRow
 
 End

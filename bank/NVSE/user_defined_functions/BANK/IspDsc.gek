@@ -1,0 +1,47 @@
+Ref rHSFB
+Int iHSFA
+Int iHSFB
+Int iHSFN
+Int iHSFL
+String_Var sHSFD
+
+Begin Function { rHSFB }
+
+	; Owner request 2026-12-14 (the INSPECT window, Isp.gek): the item's description text, or nothing. Its own file
+	; so a missing command fails only here. JIP GetFormDescription reads the form's description (a book's text, an
+	; item's description when a mod gives it one); most FNV items have none. The book markup (<font ...>, <br>, <p>)
+	; is taken out and the text cut to about four lines of the window.
+	Let sHSFD := GetFormDescription rHSFB
+	Let iHSFL := Sv_Length sHSFD
+	If iHSFL > 0
+		Let iHSFN := 0
+		Let iHSFA := Sv_Find "<" sHSFD
+		While iHSFA >= 0 && iHSFN < 300
+			Let iHSFB := Sv_Find ">" sHSFD
+			If iHSFB < 0
+				Sv_Erase sHSFD iHSFA 1
+			ElseIf iHSFB < iHSFA
+				Sv_Erase sHSFD iHSFB 1
+			Else
+				Sv_Erase sHSFD iHSFA (iHSFB - iHSFA + 1)
+				Sv_Insert " " sHSFD iHSFA
+			EndIf
+			Let iHSFA := Sv_Find "<" sHSFD
+			Let iHSFN += 1
+		Loop
+		; the leading blanks
+		Let iHSFN := 0
+		While iHSFN < 300 && (Sv_Find " " sHSFD) == 0
+			Sv_Erase sHSFD 0 1
+			Let iHSFN += 1
+		Loop
+		Let iHSFL := Sv_Length sHSFD
+		If iHSFL > 330
+			Let sHSFD := Sv_SubString sHSFD 0 327
+			Let sHSFD := sHSFD + "..."
+		EndIf
+	EndIf
+	SetFunctionValue sHSFD
+	Sv_Destruct sHSFD
+
+End

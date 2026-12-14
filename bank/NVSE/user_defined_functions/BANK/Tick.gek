@@ -77,11 +77,14 @@ Begin Function {}
 	; go of the keys.
 	If Eval (GetActiveMenuMode) != 1053
 		SetUIFloat "BarterMenu/BANK/_mp" 1
-		; M9: the item menu / amount picker close (its keys back)
-		If Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
-			Let rHSFCx := CompileScript "BANK\Ctx.gek"
-			If Eval IsFormValid rHSFCx
+		; M9: the item menu / amount picker close (its keys back), and the INSPECT window (Ctx op 4)
+		Let rHSFCx := CompileScript "BANK\Ctx.gek"
+		If Eval IsFormValid rHSFCx
+			If Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
 				Call rHSFCx 3 0 0 0 0 0
+			EndIf
+			If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 1
+				Call rHSFCx 4 0 0 0 0 0
 			EndIf
 		EndIf
 		; Space back to the game while another menu is on top (M6)
@@ -120,7 +123,7 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/_sp" fHSFP
 		If fHSFP == 1
 			If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 0
-				; M9: Space closes the item menu / picker and un-pins the info panel first
+				; M9: Space closes the item menu / picker and the INSPECT window first
 				Let rHSFCx := CompileScript "BANK\Ctx.gek"
 				If Eval IsFormValid rHSFCx
 					Call rHSFCx 3 0 0 0 0 0
@@ -224,6 +227,22 @@ Begin Function {}
 			EndIf
 		EndIf
 	EndIf
+	; owner request 2026-12-14: the INSPECT window (Isp.gek) - its X and title drag; while the cursor is over it (or it
+	; is dragged) the click, wheel and right press stop there and the grids under it see no hover (zone 0)
+	If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 1
+		Let rHSFIn := CompileScript "BANK\Isp.gek"
+		If Eval IsFormValid rHSFIn
+			If iHSFCx == 0
+				Let iHSFCx := Call rHSFIn 1 fHSFMx fHSFMy iHSFCl 0 0
+				If iHSFCx == 1
+					Let iHSFCl := 0
+					Let iHSFWh := 0
+					Let iHSFRc := 0
+					Let fHSFZ := 0
+				EndIf
+			EndIf
+		EndIf
+	EndIf
 	; ---- smooth scroll (Scroll.gek): ease each grid's view towards its target
 	Let rHSFIn := CompileScript "BANK\Scroll.gek"
 	If Eval IsFormValid rHSFIn
@@ -255,11 +274,10 @@ Begin Function {}
 	If Eval IsFormValid rHSFIn
 		Call rHSFIn fHSFMx fHSFMy fHSFDp fHSFQ fHSFZ
 	EndIf
-	; ---- M9: a right press un-pins the info panel and opens the item menu on an item of the active side's grid
+	; ---- M9: a right press opens the item menu on an item of the active side's grid
 	; (BUY: the showcase, SELL: the stash - nothing on the hatched side) or of the deal grid
 	If iHSFRc == 1 && iHSFCx == 0
 		If Eval IsFormValid rHSFCx
-			Call rHSFCx 4 0 0 0 0 0
 			Let fHSFZx := GetUIFloat "BarterMenu/BANK/_tab"
 			If fHSFZ == 4 && fHSFZx == 0
 				Let fHSFZy := GetUIFloat "BarterMenu/BANK/T/_hj"
@@ -318,25 +336,16 @@ Begin Function {}
 	If Eval (GetUIFloat "BarterMenu/BANK/Tip/visible") != iHSFSk
 		SetUIFloat "BarterMenu/BANK/Tip/visible" iHSFSk
 	EndIf
-	; M9: the info panel shows the hovered item, or the INSPECTed one while pinned (BANK/_pin)
-	If Eval (GetUIFloat "BarterMenu/BANK/_pin") == 1
-		Let iHSFSk := 1
-	EndIf
+	; the info panel shows the hovered item
 	If Eval (GetUIFloat "BarterMenu/BANK/Inf/visible") != iHSFSk
 		SetUIFloat "BarterMenu/BANK/Inf/visible" iHSFSk
 		SetUIFloat "BarterMenu/BANK/InfHint/visible" (1 - iHSFSk)
 	EndIf
 	If fHSFP != fHSFQ
 		SetUIFloat "BarterMenu/BANK/_mp" fHSFP
-		; M9: a click the item menu / picker took goes no further; any other click un-pins the info panel
+		; M9: a click the item menu / picker / INSPECT window took goes no further
 		If fHSFP == 1 && iHSFCx == 1
 			Let fHSFP := 2
-		ElseIf fHSFP == 1
-			If Eval (GetUIFloat "BarterMenu/BANK/_pin") == 1
-				If Eval IsFormValid rHSFCx
-					Call rHSFCx 4 0 0 0 0 0
-				EndIf
-			EndIf
 		EndIf
 		If fHSFP == 1
 			; the SEARCH box (zone 0, layout Search*): a click on it focuses it, on its X (when not empty)
@@ -413,6 +422,11 @@ Begin Function {}
 					Let rHSFIn := CompileScript "BANK\Tray.gek"
 					If Eval IsFormValid rHSFIn
 						Call rHSFIn 3 1 0
+					EndIf
+					; owner request 2026-12-14: a tab switch closes the INSPECT window
+					Let rHSFIn := CompileScript "BANK\Isp.gek"
+					If Eval IsFormValid rHSFIn
+						Call rHSFIn 3 0 0 0 0 0
 					EndIf
 				EndIf
 			ElseIf fHSFZ == 3

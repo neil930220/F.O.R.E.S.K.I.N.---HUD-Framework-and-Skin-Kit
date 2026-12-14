@@ -3,10 +3,11 @@ String_Var sHSFL
 String_Var sHSFV
 Int iHSFIc
 Int iHSFTn
+Int iHSFPn
 String_Var sHSFP
 String_Var sHSFF
 
-Begin Function { iHSFRow, sHSFL, sHSFV, iHSFIc, iHSFTn }
+Begin Function { iHSFRow, sHSFL, sHSFV, iHSFIc, iHSFTn, iHSFPn }
 
 	; Owner fix 2026-12-14 (Bald, a Tarkov crop: "i need to make info look like this"): one stat row K<iHSFRow> of
 	; the info panel (gen_frame.py, INF_ROWS rows): its glyph, its name (in capitals), its value and the value's tone,
@@ -14,10 +15,22 @@ Begin Function { iHSFRow, sHSFL, sHSFV, iHSFIc, iHSFTn }
 	; iHSFIc: 0 shield, 1 wrench (condition), 2 weight, 3 dots (value / weight), 4 crosshair (damage), 5 bolt (DPS),
 	; 6 star (an effect), 7 capsule (addiction), 8 cap (value), 9 cartridges (ammo).
 	; iHSFTn: 0 plain, 1 lowers something (red), 2 raises something (soft green).
-	If iHSFRow < 0 || iHSFRow > 9
+	; iHSFPn (owner request 2026-12-14, the INSPECT window): 0 the info panel (rows K0 - K9), 1 the window Isp's rows
+	; (K0 - K15, Isp.gek places them in two columns).
+	If iHSFRow < 0
 		Return
 	EndIf
-	Let sHSFP := Sv_Construct "BarterMenu/BANK/Inf/K%g/" iHSFRow
+	If iHSFPn == 1
+		If iHSFRow > 15
+			Return
+		EndIf
+		Let sHSFP := Sv_Construct "BarterMenu/BANK/Isp/Rows/K%g/" iHSFRow
+	Else
+		If iHSFRow > 9
+			Return
+		EndIf
+		Let sHSFP := Sv_Construct "BarterMenu/BANK/Inf/K%g/" iHSFRow
+	EndIf
 	Let sHSFF := "FORESKIN\Addons\BANK\icons\st_fx.dds"
 	If iHSFIc == 0
 		Let sHSFF := "FORESKIN\Addons\BANK\icons\st_shield.dds"

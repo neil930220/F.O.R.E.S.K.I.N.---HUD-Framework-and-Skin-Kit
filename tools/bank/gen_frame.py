@@ -48,7 +48,7 @@ PALETTE = {
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
         GLASS=0x1A1C1E, ITEM_RIM=0x5B565D, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
-        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, INF_ROW=0x111212, CTX_GAP=0x0A0B0B, CTX_BAR=0x242625, CTX_CELL=0x1B1C1C, CTX_HOT=0x3E0806, CTX_HOT2=0x5A0E0A, CTX_INK=0xB4B6B5, CTX_INK_HOT=0xEADADA, AMT_TITLE=0x2B2F33, AMT_TITLE_HI=0x3C4247, AMT_RULE=0x0B0A0D, AMT_BODY=0x151718, AMT_FOOT=0x1C1F22, AMT_FOOT_RULE=0x2C2F31, AMT_TRACK=0x0C0E0F, AMT_TRACK_EDGE=0x2A2D30, AMT_FILL=0xBBA069, AMT_KNOB_RIM=0xB4B8BC, AMT_KNOB=0x60666C, AMT_KNOB_HI=0xA3A7AC, AMT_BTN=0x23272A, AMT_BTN_EDGE=0x3A3E42, AMT_BTN_HOT=0x353B40, AMT_NUM=0x090B0D, AMT_NUM_EDGE=0x24272A, AMT_INK=0xE2E4E4, AMT_DIM=0x8C9093, AMT_CAP=0x8C8478, AMT_OK=0x8E949A, AMT_OK_HI=0xD6DADC, AMT_OK_HOT=0xB4BABF, AMT_OK_EDGE=0xC2C6C9, AMT_OK_INK=0x26282B, INF_ICON=0xA8B0B4, INF_LABEL=0xD2D2D2, INF_NEG=0xB01818, INF_POS=0x6E9A5A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x15181A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, INF_ROW=0x111212, CTX_GAP=0x0A0B0B, CTX_BAR=0x242625, CTX_CELL=0x1B1C1C, CTX_HOT=0x3E0806, CTX_HOT2=0x5A0E0A, CTX_INK=0xB4B6B5, CTX_INK_HOT=0xEADADA, ISP_BG=0x000000, ISP_TITLE=0x191B1B, ISP_NAME=0xD6D8D8, ISP_ICON=0x9A9C9C, ISP_X=0x410C0C, ISP_X_HOT=0x7A1712, ISP_X_INK=0xC8CACA, ISP_PATH=0x6E7272, ISP_STRIPE=0x101212, ISP_RULE=0x191B1B, ISP_DESC=0xA8AAAA, AMT_TITLE=0x2B2F33, AMT_TITLE_HI=0x3C4247, AMT_RULE=0x0B0A0D, AMT_BODY=0x151718, AMT_FOOT=0x1C1F22, AMT_FOOT_RULE=0x2C2F31, AMT_TRACK=0x0C0E0F, AMT_TRACK_EDGE=0x2A2D30, AMT_FILL=0xBBA069, AMT_KNOB_RIM=0xB4B8BC, AMT_KNOB=0x60666C, AMT_KNOB_HI=0xA3A7AC, AMT_BTN=0x23272A, AMT_BTN_EDGE=0x3A3E42, AMT_BTN_HOT=0x353B40, AMT_NUM=0x090B0D, AMT_NUM_EDGE=0x24272A, AMT_INK=0xE2E4E4, AMT_DIM=0x8C9093, AMT_CAP=0x8C8478, AMT_OK=0x8E949A, AMT_OK_HI=0xD6DADC, AMT_OK_HOT=0xB4BABF, AMT_OK_EDGE=0xC2C6C9, AMT_OK_INK=0x26282B, INF_ICON=0xA8B0B4, INF_LABEL=0xD2D2D2, INF_NEG=0xB01818, INF_POS=0x6E9A5A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x15181A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -120,7 +120,7 @@ SELL = r'interface\barter\barter_arrow_sell_on.dds'
 # glyph on transparent, 64 x 64 with mips, tinted by the tile). Texture keys 'i_<name>' in every style.
 ICONS = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc',
          'cart_buy', 'cart_sell', 'cut_l', 'cut_r', 'cut_bl', 'cut_br', 'crown_bl', 'crown_br', 'foot_bl', 'foot_br', 'glint_l', 'glint_r', 'clear_wash', 'polish', 'reflect',
-         'keycap', 'keycap_wash', 'vignette', 'glow_tl', 'glow_tr', 'slot_up', 'slot_down', 'hatch', 'st_shield', 'st_cnd', 'st_wg', 'st_vw', 'st_dmg', 'st_dps', 'st_fx', 'st_add', 'ctx_info', 'ctx_add', 'ctx_amt', 'ctx_rm', 'ctx_more')
+         'keycap', 'keycap_wash', 'vignette', 'glow_tl', 'glow_tr', 'slot_up', 'slot_down', 'hatch', 'st_shield', 'st_cnd', 'st_wg', 'st_vw', 'st_dmg', 'st_dps', 'st_fx', 'st_add', 'ctx_info', 'ctx_add', 'ctx_amt', 'ctx_rm', 'ctx_more', 'istripe', 'isp_glass')
 ICON_TEX = {'i_' + n: 'FORESKIN\\Addons\\BANK\\icons\\' + n + '.dds' for n in ICONS}
 FILTER_ICONS = ('cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc')
 FILTER_NAMES = ('ALL', 'WPN', 'AMMO', 'GEAR', 'AID', 'MISC')
@@ -200,6 +200,12 @@ AMT_SX, AMT_SY, AMT_SW, AMT_SH, AMT_KW, AMT_KH = 12, 47, 168, 7, 7, 15
 AMT_BTN = (('HALF', 12, 101, 44, 16), ('ALL', 60, 101, 44, 16), ('OK', 216, 100, 72, 18),
            ('-', 192, 42, 17, 17), ('+', 248, 42, 17, 17), ('X', 281, 5, 14, 14))
 INF_ROWS = 10   # the info panel's stat rows (Info.gek: InfRow.gek stops at this many)
+# Owner request 2026-12-14 (Bald's Tarkov inspect crop): the INSPECT window Isp - ISP_W wide, title ISP_TH, the
+# path / weight line under it, the picture area at ISP_PY (ISP_PH high, the stripes istripe.dds 1 texel a unit), the
+# stat rows from ISP_SY in two columns (ISP_ROWS rows K0.., ISP_CW wide, 18 high at a 21 pitch), the description
+# (ISP_DH high) under them. Isp.gek: the same numbers.
+ISP_W, ISP_TH, ISP_PY, ISP_PH, ISP_SY, ISP_ROWS, ISP_DH = 480, 20, 40, 230, 278, 16, 70
+ISP_CW = (ISP_W - 2 - 3*8) // 2
 LOCK_ALPHA = 120   # the dim under the hatch on the grid the deal does not take from
 LOCK_HATCH_ALPHA = 90   # the stripes over it
 PAR = '<copy src="parent()" trait="%s"/>'
@@ -1156,11 +1162,41 @@ def frame(style):
                          + box('Cu', AMT_SX, AMT_SY + 17, 10, 10, 'AMT_CAP', 255, 3, 'i_cur')
                          + txt('P', AMT_SX + 14, mid_y(AMT_SY + 22, 'Info'), ' ', 1, 'AMT_DIM', 'Info', d=3)
                          + knob + btns))
-        # INSPECT pins the info panel (BANK/_pin): a small tag on the panel's top edge
-        out.append(f'\t<rect name="InfPin"><locus>1</locus><x>{ix + IW - 52}</x><y>{wy - 6}</y><depth>13</depth>'
-                   '<visible>' + PAR % '_pin' + '</visible>'
-                   + box('PinB', 0, 0, 52, 13, 'TIP_RIM', 255, 1)
-                   + txt('PinT', 26, mid_y(7, 'Info'), 'PINNED', 2, 'TIP_NAME', 'Info', d=2) + '</rect>')
+        # Owner request 2026-12-14 (Bald's Tarkov inspect crop, "a inpsect window, dragble"): INSPECT (Ctx.gek) opens
+        # the window Isp (Isp.gek: one at a time, dragged by its title, X / Esc / a tab switch / DEAL close it). Title
+        # bar: a glass glyph, the name, a dark red X; the path ("Apparel > Headgear") and the weight; the S.A.C.K.
+        # picture centred on dark stripes (never stretched: Isp.gek keeps its cells' shape); the info rows in two
+        # columns (InfRow.gek panel 1); a description when the item has one. Isp.gek sets _h, the rows' places, the
+        # picture's place / size and every string.
+        iw = ISP_W - 2
+        irows = ''.join(f'<rect name="K{k}"><locus>1</locus><x>8</x><y>{ISP_SY}</y><visible>0</visible>'
+                        + box('B', 0, 0, ISP_CW, 18, 'INF_ROW', 255, 1)
+                        + box('Ic', 5, 3, 12, 12, 'INF_ICON', 255, 2, 'i_st_fx')
+                        + txt('L', 23, mid_y(10, 'Info'), ' ', 1, 'INF_LABEL', 'Info', d=3)
+                        + txt('V', ISP_CW-6, mid_y(10, 'Info'), ' ', 4, 'INF_INK', 'Info', d=3) + '</rect>'
+                        for k in range(ISP_ROWS))
+        out.append(f'\t<rect name="Isp"><locus>1</locus><x>0</x><y>0</y><_w>{ISP_W}</_w><_h>{ISP_SY + 100}</_h>'
+                   '<visible>0</visible><depth>70</depth>'
+                   + box('Bg', 0, 0, PAR % '_w', PAR % '_h', 'ISP_BG', 250, 1)
+                   + box('Rim', 0, 0, PAR % '_w', 1, 'ISP_RULE', 255, 1.1)
+                   + box('TB', 1, 1, iw, ISP_TH - 1, 'ISP_TITLE', 255, 1.1)
+                   + box('Gl', 5, 4, 12, 12, 'ISP_ICON', 255, 2, 'i_isp_glass')
+                   + txt('N', 22, mid_y(ISP_TH/2 + 1, 'Info'), ' ', 1, 'ISP_NAME', 'Info', f'<wrapwidth>{iw - 50}</wrapwidth>', d=3)
+                   + f'<rect name="X"><locus>1</locus><x>{ISP_W - 19}</x><y>2</y><depth>2</depth>'
+                   + box('F', 0, 0, 16, 16, 'ISP_X', 255, 1)
+                   + box('H', 0, 0, 16, 16, 'ISP_X_HOT', 255, 1.2, extra=HIDDEN)
+                   + txt('T', 8, mid_y(8, 'Info'), 'X', 2, 'ISP_X_INK', 'Info', d=2) + '</rect>'
+                   + txt('Pa', 6, mid_y(ISP_TH + 10, 'Info'), ' ', 1, 'ISP_PATH', 'Info', d=3)
+                   + box('WgI', ISP_W - 70, ISP_TH + 4, 11, 11, 'ISP_ICON', 255, 2, 'i_st_wg')
+                   + txt('Wg', ISP_W - 6, mid_y(ISP_TH + 10, 'Info'), ' ', 4, 'ISP_NAME', 'Info', d=3)
+                   + box('PB', 1, ISP_PY, iw, ISP_PH, 'ISP_BG', 255, 1.1)
+                   + box('PS', 1, ISP_PY, iw, ISP_PH, 'ISP_STRIPE', 255, 1.2, 'i_istripe')
+                   + box('PR', 1, ISP_PY + ISP_PH, iw, 1, 'ISP_RULE', 255, 1.3)
+                   + box('I', 0, 0, 64, 64, None, 255, 4)
+                   + f'<rect name="Rows"><locus>1</locus><x>0</x><y>0</y><depth>2</depth>{irows}</rect>'
+                   + box('DR', 1, ISP_SY, iw, 1, 'ISP_RULE', 255, 1.3, extra=HIDDEN)
+                   + txt('D', 8, ISP_SY, ' ', 1, 'ISP_DESC', 'Info', f'<wrapwidth>{iw - 16}</wrapwidth>' + HIDDEN, d=3)
+                   + '</rect>')
 
     # These static BANK children read only existing state. Tick.gek maps _hz=3
     # to DEAL. BANK/_dn = 0 (Tray.gek): the deal is empty, so the disabled face

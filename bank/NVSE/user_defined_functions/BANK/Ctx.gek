@@ -56,7 +56,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	; row / button, 6 picker for (1 add, 2 change), 7 fresh (the next digit replaces), 8 rows. *BkCxE enabled rows.
 	; Ops: 1 every frame (Tick.gek: fHSFA / fHSFB cursor, fHSFC left press, fHSFD right press, fHSFE wheel 8 / 9),
 	; returns 1 when it took the input; 2 open (fHSFA kind, fHSFB side or deal row, fHSFC list index, fHSFD / fHSFE
-	; cursor); 3 close; 4 un-pin the info panel (INSPECT pins it: BANK/_pin).
+	; cursor); 3 close; 4 close the INSPECT window (Isp.gek).
 	; Rows: grid item ADD TO DEAL (the whole stack), ADD AMOUNT... (grey for a single item), INSPECT; deal item
 	; CHANGE AMOUNT... (grey for a single item), REMOVE.
 	; Owner fix 21:5x (Bald: "use this", a Tarkov split dialog): the picker is 300 x 124 - buttons B0 HALF, B1 ALL,
@@ -72,13 +72,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	Let aHSFDg := Ar_List 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0
 	Let iHSFN := Ar_Size aHSFK
 
-	; ---- 4: un-pin (the hovered item's own info comes back: the grids see a new hover)
+	; ---- 4: close the INSPECT window (owner request 2026-12-14: it replaced the pinned info panel - Isp.gek)
 	If iHSFOp == 4
-		If Eval (GetUIFloat "BarterMenu/BANK/_pin") == 1
-			SetUIFloat "BarterMenu/BANK/_pin" 0
-			SetUIFloat "BarterMenu/BANK/T/_hj" (0 - 1)
-			SetUIFloat "BarterMenu/BANK/S/_hj" (0 - 1)
-			SetUIFloat "BarterMenu/BANK/D/_hj" (0 - 1)
+		Let rHSFFn := CompileScript "BANK\Isp.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 3 0 0 0 0 0
 		EndIf
 		Return
 	EndIf
@@ -551,17 +549,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			Let iHSFI += 1
 		Loop
 	ElseIf iHSFAct == 12
-		; INSPECT: the info panel stays on this item (Info.gek side + 10 = pinned fill)
-		Let rHSFB := PlayerRef.AuxVarGetRef "*BkCxB"
-		Let fHSFV := PlayerRef.AuxVarGetFlt "*BkCxV"
-		SetUIFloat "BarterMenu/BANK/_pin" 0
-		Let rHSFFn := CompileScript "BANK\Info.gek"
+		; INSPECT (owner request 2026-12-14, Bald's Tarkov crop): the inspect window on this item (Isp.gek op 2)
+		Let rHSFFn := CompileScript "BANK\Isp.gek"
 		If Eval IsFormValid rHSFFn
-			Call rHSFFn (iHSFSd + 10) rHSFB fHSFV
+			Call rHSFFn 2 iHSFSd iHSFIx 0 0 0
 		EndIf
-		SetUIFloat "BarterMenu/BANK/_pin" 1
-		SetUIFloat "BarterMenu/BANK/Inf/visible" 1
-		SetUIFloat "BarterMenu/BANK/InfHint/visible" 0
 		Let iHSFAct := 99
 	ElseIf iHSFAct == 10
 		Let iHSFAct := 99

@@ -11,6 +11,7 @@ at 45 degrees on screen. White, the alpha carries the stripes; the XML tints it.
 grid is shown at about 1 : 1.4 at 1440p).
 
   python3 tools/bank/make_hatch.py              # the shipped texture
+  python3 tools/bank/make_hatch.py --inspect    # the INSPECT window's picture backing (istripe.dds)
   python3 tools/bank/make_hatch.py --thick OUT  # a variant for comparison: SACK spacing, stripes twice as wide
 """
 import math
@@ -61,6 +62,24 @@ def build(thick):
     return w, h, alpha
 
 
+def build_inspect(w=478, h=230, period=13):
+    """Owner request 2026-12-14 (Bald's Tarkov inspect crop): the INSPECT window's picture backing, istripe.dds -
+    one texel per unit of the 478 x 230 picture area (gen_frame.py ISP_*), so the stripes stay at 45 degrees; wide
+    soft stripes (about half the period), period 13 units like the crop's ~20 px at 724 px."""
+    alpha = bytearray(w * h)
+    for y in range(h):
+        for x in range(w):
+            s = 0.0
+            for oy in (0.25, 0.75):
+                for ox in (0.25, 0.75):
+                    t = ((x + ox) - (y + oy)) / period
+                    t -= math.floor(t)
+                    d = min(t, 1 - t)
+                    s += 255 if d <= 0.2 else 0 if d >= 0.3 else 255 * (0.3 - d) / 0.1
+            alpha[y * w + x] = int(s / 4 + 0.5)
+    return w, h, alpha
+
+
 def write_dds(path, w, h, alpha):
     head = struct.pack('<4sIIIIIII44x', b'DDS ', 124, 0x1 | 0x2 | 0x4 | 0x1000 | 0x8, h, w, w * 4, 0, 1)
     pf = struct.pack('<IIIIIIII', 32, 0x41, 0, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000)
@@ -75,6 +94,13 @@ def write_dds(path, w, h, alpha):
 
 
 def main(argv):
+    if '--inspect' in argv:
+        rest = [a for a in argv if a != '--inspect']
+        out = Path(rest[0]) if rest else OUT.with_name('istripe.dds')
+        w, h, alpha = build_inspect()
+        write_dds(out, w, h, alpha)
+        print(f'{out}  {w} x {h}  inspect stripes')
+        return
     thick = '--thick' in argv
     rest = [a for a in argv if a != '--thick']
     out = Path(rest[0]) if rest else OUT

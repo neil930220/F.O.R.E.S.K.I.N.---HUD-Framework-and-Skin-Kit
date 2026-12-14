@@ -790,6 +790,15 @@ BACKDROP = [None]
 
 INFO = [None]
 MENU = [None]   # M9: 'grid' / 'deal' item menu, 'amount' picker (Ctx.gek)
+FRAME_WH = [1640, 880]   # the BANK rect's width / height (render)
+INSPECT = [None]   # owner request 2026-12-14: the INSPECT window (Isp.gek) with an armor / aid / weapon sample
+ISP_SAMPLES = {
+    'armor': ('NCR Trooper Armor', 'Apparel > Body', 'FORESKIN\\Addons\\SACK\\Items\\ac0bedca.dds', 3, 2, ''),
+    'aid': ('Salisbury Steak', 'Aid > Food', 'FORESKIN\\Addons\\SACK\\Items\\8e9cf7c3.dds', 1, 1, ''),
+    'weapon': ('Proton Axe', 'Weapons > Melee', 'FORESKIN\\Addons\\SACK\\Items\\347b1424.dds', 6, 2,
+               'A heavy axe whose blade is wrapped in a proton field. Every hit drains a little charge and the '
+               'target\'s energy weapons spark and fail.'),
+}
 TSEARCH = [None]
 # owner request 2026-12-13: --info armor|aid|weapon fills the Inf panel the way Info.gek does (sample numbers)
 INFO_SAMPLES = {
@@ -829,6 +838,60 @@ def fill_info(top, kind):
         for ch, c in zip(('red', 'green', 'blue'), TONES[tone]):
             setv(top, q + 'V', ch, c)
         setv(top, P + 'K%d' % k, 'visible', 1)
+
+
+def info_rows(kind):
+    d = INFO_SAMPLES[kind]
+    rows = [(n, v, ic, 0) for n, v, ic in d['rows']]
+    rows += [(n, v, ic, 0) for n, v, ic in zip(('Weight', 'Value', 'Value / weight'), d['r3'], ('st_wg', 'cur', 'st_vw'))]
+    for part in (p.strip() for p in d['eff'].split(',') if p.strip()):
+        cut = [i for i in (part.find(' +'), part.find(' -')) if i > 0]
+        if cut:
+            i = min(cut)
+            tone = 1 if part[i+1] == '-' else 2
+            if part[:i] == 'Rads':
+                tone = 3 - tone
+            rows.append((part[:i], part[i+1:], 'st_fx', tone))
+        else:
+            rows.append((part, ' ', 'st_fx', 0))
+    return rows
+
+
+def fill_inspect(top, kind):
+    """what Isp.gek writes: name, path, weight, the picture (cells' shape kept), the rows in two columns, the
+    description when there is one; centred on the frame"""
+    name, path, pic, w, h, desc = ISP_SAMPLES[kind]
+    P = 'BANK/Isp'
+    setv(top, P + '/N', 'string', name)
+    setv(top, P + '/Pa', 'string', path)
+    setv(top, P + '/Wg', 'string', INFO_SAMPLES[kind]['r3'][0])
+    s = min(406 / w, 195 / h, 110)
+    iw, ih = int(w * s), int(h * s)
+    for k, v in (('filename', pic), ('width', iw), ('height', ih), ('x', 1 + (478 - iw) // 2), ('y', 40 + (230 - ih) // 2)):
+        setv(top, P + '/I', k, v)
+    rows = info_rows(kind)[:16]
+    half = (len(rows) + 1) // 2
+    for k, (n, v, ic, tone) in enumerate(rows):
+        q = P + '/Rows/K%d' % k
+        setv(top, q + '/Ic', 'filename', 'FORESKIN\\Addons\\BANK\\icons\\%s.dds' % ic)
+        setv(top, q + '/L', 'string', n.upper())
+        setv(top, q + '/V', 'string', v)
+        for ch, c in zip(('red', 'green', 'blue'), TONES[tone]):
+            setv(top, q + '/V', ch, c)
+        setv(top, q, 'x', 8 if k < half else 243)
+        setv(top, q, 'y', 278 + 21 * (k if k < half else k - half))
+        setv(top, q, 'visible', 1)
+    hh = 278 + 21 * half + 4
+    if desc:
+        setv(top, P + '/DR', 'y', hh); setv(top, P + '/D', 'y', hh + 6)
+        setv(top, P + '/D', 'string', desc)
+        setv(top, P + '/DR', 'visible', 1); setv(top, P + '/D', 'visible', 1)
+        hh += 70
+    hh += 4
+    setv(top, P, '_h', hh)
+    setv(top, P, 'x', (FRAME_WH[0] - 480) // 2)
+    setv(top, P, 'y', max(0, (FRAME_WH[1] - hh) // 2 - 20))
+    setv(top, P, 'visible', 1)
 
 
 def fill_menu(top, kind):
@@ -871,6 +934,7 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
     # owner fix 18:29x: placed like Make.gek - centred on the screen by the BANK rect's own width and height
     m = re.search(r'<rect name="BANK">.*?<width>(\d+)</width><height>(\d+)</height>', src)
     fw, fh = (int(m.group(1)), int(m.group(2))) if m else (1640, 880)
+    FRAME_WH[:] = [fw, fh]
     FRAME_X, FRAME_Y = (SCREEN[0] / PX - fw) // 2, (960 - fh) // 2
     top = parse(src)
     sty = read_ini(style_ini_path) if style_ini_path and os.path.isfile(style_ini_path) else None
@@ -897,6 +961,8 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
         fill_info(top, INFO[0])
     if MENU[0]:
         fill_menu(top, MENU[0])
+    if INSPECT[0]:
+        fill_inspect(top, INSPECT[0])
     cv = Canvas(assets, *SCREEN)
     TEXSIZE[0] = lambda fn: (lambda t: (t.shape[1], t.shape[0]) if t is not None else None)(cv.texture(fn))
     bd = BACKDROP[0] or os.path.join(assets.cache, 'backdrop.jpg')
@@ -965,6 +1031,7 @@ def main():
     ap.add_argument('--hover', type=int, help='hover frame on trader cell N')
     ap.add_argument('--tsearch', help="text typed into the trader's SEARCH box")
     ap.add_argument('--menu', choices=('grid', 'deal', 'amount'), help='M9: the item menu or the amount picker')
+    ap.add_argument('--inspect', choices=('armor', 'aid', 'weapon'), help='the INSPECT window with a sample item')
     ap.add_argument('--info', choices=('armor', 'aid', 'weapon'), help='show the item info panel with sample stats')
     ap.add_argument('--snapshot', help='snapshot.ini from the game')
     ap.add_argument('--sample', action='store_true', help='use the bundled / built-in sample, not the game snapshot')
@@ -980,6 +1047,7 @@ def main():
     SCROLL[0] = a.scroll
     INFO[0] = a.info
     MENU[0] = a.menu
+    INSPECT[0] = a.inspect
     TSEARCH[0] = a.tsearch
     ZONE[0] = a.zone
 

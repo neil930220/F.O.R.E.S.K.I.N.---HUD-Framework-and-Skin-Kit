@@ -29,6 +29,11 @@ Begin Function {}
 	Float fHSFV
 	String_Var sHSFT
 
+	; owner request 2026-12-14: DEAL! closes the INSPECT window (its item may leave the grid)
+	Let rHSFFn := CompileScript "BANK\Isp.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 3 0 0 0 0 0
+	EndIf
 	Let iHSFN := PlayerRef.AuxVarGetFlt "*BkDn" 0
 	If iHSFN < 1
 		; owner fix 2026-12-14 ("click btn need to got sound too"): DEAL! / Space with an empty deal - refused

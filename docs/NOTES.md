@@ -3177,3 +3177,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   shows nothing - write it from script. The picker is now Bald's Tarkov split dialog (300 x 124: title + X, slider
   with click / drag, - amount + "/ max", cap + price, HALF / ALL / OK); gen_frame.py AMT_* and Ctx.gek's hit tables
   must agree.
+- 2026-12-14 INSPECT window (Bald's Tarkov inspect crop; he chose the big-picture version, 3D later / maybe never):
+  static BANK/Isp (depth 70, under the Ctx popups at 80) - title (glass glyph, name, dark red X), path + weight, the
+  S.A.C.K. picture centred on istripe.dds (make_hatch.py --inspect, 1 texel a unit so the stripes stay at 45 deg),
+  16 rows K0-K15 in two columns (Info.gek side + 10 -> InfRow.gek panel 1; Info returns the row count), a
+  description when JIP GetFormDescription gives one (IspDsc.gek: markup taken out, ~330 chars). Isp.gek op 1 each
+  frame (X, title drag kept inside the frame; returns 1 over the window and Tick then drops click / wheel / right
+  press and sets zone 0, so no hover under it), op 2 open, op 3 close. Closed by X, Esc / pause, a tab switch,
+  DEAL! (Deal.gek, also Space via Ctx op 4). The pinned info panel (_pin, InfPin) is gone. Untested in game.
+  3D feasibility (read only): TileImage holds an NiTexture* at +0x3C (fnv_decomp bsmenu/tileimage.cpp) and
+  UpdateTileImage pulls from a BSRenderedTexture, so a DLL could render a NiNode into a texture and set it on Isp/I;
+  XML / script alone cannot. No item-inspect mod is installed (the "* Inspect" mods are weapon animations).
