@@ -6,19 +6,20 @@ Int iHSFN
 ; (1.4.1) FontFit ( font, skin file ) - the size factor of a game font in this skin: [Fonts] Fit<n>= of the skin.ini
 ; (0 or none = 1). A skin written for its own font (the EFT skin: Bender 27 / 28) lists how much smaller each game font
 ; must be drawn so a player who picks one (for letters Bender has not, Chinese ...) gets the same letter size. Only
-; fonts 1..8; read once a game (AuxVar *HSFFit<n>, -1 = none) - a change needs a restart, like the font itself.
+; fonts 1..8; read once a game for each ini (AuxVar *HSFFit<n><file>, -1 = none: an addon's texts in font 7 do not take
+; the skin's Fit7) - a change needs a restart, like the font itself.
 Begin Function { fHSFFont, sHSFFile }
 
 	Let fHSFK := 1
 	If fHSFFont >= 1 && fHSFFont <= 8
 		Let iHSFN := fHSFFont
-		Let fHSFK := PlayerRef.AuxVarGetFlt ("*HSFFit" + $iHSFN)
+		Let fHSFK := PlayerRef.AuxVarGetFlt ("*HSFFit" + $iHSFN + sHSFFile)
 		If fHSFK == 0
 			Let fHSFK := GetINIFloat ("Fonts:Fit" + $iHSFN) (sHSFFile)
 			If fHSFK <= 0
 				Let fHSFK := 0 - 1
 			EndIf
-			PlayerRef.AuxVarSetFlt ("*HSFFit" + $iHSFN) fHSFK
+			PlayerRef.AuxVarSetFlt ("*HSFFit" + $iHSFN + sHSFFile) fHSFK
 		EndIf
 		If fHSFK <= 0
 			Let fHSFK := 1
