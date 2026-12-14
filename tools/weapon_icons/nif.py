@@ -195,6 +195,18 @@ def _texture(self, shape):
 def _alpha_tested(self, shape):
     return any(p >= 0 and self.types[p] == 'NiAlphaProperty' for p in _props(self, shape))
 
+def _alpha_blended(self, shape):
+    """True when the shape's NiAlphaProperty blends (flag bit 0) and does not test (bit 9): see-through, the way the
+    game draws a plastic bag or glass - not cut at an alpha threshold (S.P.E.R.M., the Blood Draw Kit's bag)"""
+    for p in _props(self, shape):
+        if p >= 0 and self.types[p] == 'NiAlphaProperty':
+            r = R(self.data, self.offs[p]); r.i32(); ne = r.u32(); r.p += 4 * ne; r.i32()
+            f = r.u16()
+            # additive (destination factor ONE: glows, sparks, energy fields) stays cut as before - drawn see-through
+            # they became grey slabs (Shock Baton field, Radioactive Gore, Plasma Mine)
+            return bool(f & 1) and not (f & 0x200) and (f >> 5) & 15 != 0
+    return False
+
 def _geom_full(self, i):
     """vertices, normals (or None), uvs (or None), triangles"""
     r = R(self.data, self.offs[i]); typ = self.types[i]
@@ -234,7 +246,7 @@ def shapes3d(self, skip=lambda name, typ: False):
                 if n is not None:
                     nw = (R3 @ n.T).T
                     nw /= np.maximum(np.linalg.norm(nw, axis=1, keepdims=True), 1e-9)
-                out.append(dict(path=p, v=vw, n=nw, uv=uv, tris=t, tex=_texture(self, i), alpha=_alpha_tested(self, i)))
+                out.append(dict(path=p, v=vw, n=nw, uv=uv, tris=t, tex=_texture(self, i), alpha=_alpha_tested(self, i), blend=_alpha_blended(self, i)))
     rec(self.root, np.eye(4), '')
     return out
 

@@ -26,7 +26,7 @@ REL_PIC = os.path.join('textures', 'FORESKIN', 'SPERM')
 OLD_MOD_NAME = 'S.A.C.K. Local Icons'
 OLD_REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
 CACHE = '_sperm_cache.json'
-PICVER = 'p3'          # S.P.E.R.M. 1.2: pictures drawn at the new sizes; bump to draw every picture again
+PICVER = 'p4'          # 1.2 p3: the new sizes; 1.3 p4: see-through shapes (alpha blend). Bump to draw every picture again
 SHORT_OV = ({}, {})
 
 # ---------------------------------------------------------------- finding the game

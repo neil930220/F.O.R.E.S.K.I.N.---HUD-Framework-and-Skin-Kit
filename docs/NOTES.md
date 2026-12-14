@@ -3367,3 +3367,12 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - sperm.py tries FAIL models again every run, and _sperm_failed.txt now lists models that could not be read too
   (with the EditorIDs left without a picture). Left: meshes\effects\fxnullexplosionart.nif (no geometry:
   AlienDisintegrationToken, AmmoNVArchimedesII) - Pip-Boy picture, correct.
+- See-through shapes (owner: "sperm seems to ignore some texture", the Blood Draw Kit). NiAlphaProperty with blend on
+  (flag bit 0), test off (bit 9) and a normal destination factor was cut at texture alpha 0.5 like an alpha-tested
+  shape: the bag (alpha 0.35-0.5 around a 1.0 label) got holes, poster glass hid the poster (frame empty), Nuka bottles
+  and the Space Suit helmet fell apart. Now (batch.see_through): drawn a second time without those shapes, same framing;
+  where something is behind a see-through surface it shows through by (1 - alpha), where nothing is (the dark grid) the
+  surface is solid at alpha >= 0.25 and gone below. Fully see-through drawn on the grid looked like dark ghosts (bulbs,
+  glasses, holograms); additive ones (destination ONE: glows, energy fields) stay cut - drawn they became grey slabs.
+  His load order: 301 models / 481 items have such shapes, 48 pictures change visibly (mean pixel diff > 2).
+  Before / after: HSF_dev_attic/incoming/sperm_seethrough_before_after.png. PICVER p4: every picture drawn again once.

@@ -208,7 +208,7 @@ def cut_alpha(shapes, sid, uvbuf, textures):
     """alpha-tested shapes (NiAlphaProperty): drop the pixels the game would not draw (texture alpha < 0.5)"""
     import numpy as np
     for k, s in enumerate(shapes):
-        if not s.get('alpha') or not s['tex']: continue
+        if not s.get('alpha') or s.get('blend') or not s['tex']: continue
         a = tex_alpha(textures, s['tex'])
         if a is None: continue
         m = sid == k
@@ -465,6 +465,36 @@ def drop_shadow(img, dx=2, dy=3, blur=3, strength=0.55):
     sh.alpha_composite(img)
     return sh
 
+def see_through(img, sid, uvbuf, ss, shapes, draw, textures):
+    """alpha-blended shapes (a plastic bag, glass): the picture without them shows through each of their pixels as
+    much as the texture's alpha lets it (S.P.E.R.M. 1.3 - they were cut at alpha 0.5 like alpha-tested ones, which
+    left holes in the Blood Draw Kit's bag). Same framing: the blended shapes stay in, with no triangles"""
+    import numpy as np
+    back, _, _, _ = draw([dict(s, tris=np.zeros((0, 3), np.int64)) if s.get('blend') else s for s in shapes])
+    t = np.zeros(sid.shape, np.float32)                # how much of what is behind shows, per sample
+    for k, s in enumerate(shapes):
+        if not s.get('blend'): continue
+        m = sid == k
+        if not m.any(): continue
+        a = tex_alpha(textures, s['tex']) if s['tex'] else None
+        if a is None: continue
+        th, tw = a.shape; uv = uvbuf[m]
+        tx = (np.mod(uv[:, 0], 1) * tw).astype(int).clip(0, tw - 1)
+        ty = (np.mod(uv[:, 1], 1) * th).astype(int).clip(0, th - 1)
+        t[m] = 1 - a[ty, tx]
+    H, W = sid.shape
+    t = t.reshape(H // ss, ss, W // ss, ss).mean((1, 3))[..., None]
+    f = np.asarray(img, np.float32) / 255; b = np.asarray(back, np.float32) / 255
+    fa, ba = f[..., 3:], b[..., 3:]
+    # with something behind it (a poster in its frame, a skull in a helmet) the surface is as see-through as the game
+    # draws it; with nothing behind it (a bulb, a glass, the Blood Draw Kit's bag on the dark grid) it is solid where its
+    # alpha is 0.25 or more and gone below - see-through there it was a dark ghost of itself, and cut at 0.5 it had holes
+    t = np.where(ba > 0.5, t, np.where(t <= 0.75, 0.0, 1.0))
+    pm = f[..., :3] * fa * (1 - t) + b[..., :3] * ba * t       # premultiplied: the bag over what is behind it
+    al = fa * (1 - t) + ba * t
+    out = np.dstack([pm / np.maximum(al, 1e-6), al])
+    return Image.fromarray((out.clip(0, 1) * 255).round().astype(np.uint8), 'RGBA')
+
 def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     import math
     style = STYLE if style is None else style
@@ -473,12 +503,14 @@ def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     sc = min((W - 2 * pad) / sx, (H - 2 * pad) / sy)
     sc *= shapes[0].get('icon_fill', 1.0)
     tw, th = max(4, int(math.ceil(sx * sc))), max(4, int(math.ceil(sy * sc)))
-    sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shapes, h, u, tw, th, canvas=(tw, th))
-    cut_alpha(shapes, sid, uvbuf, textures)
-    if style >= 2:
-        img = shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures)
-    else:
-        img = render3d.shade(shapes, sid, nbuf, uvbuf, ss, 'color', textures)
+    def draw(shp):
+        sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shp, h, u, tw, th, canvas=(tw, th))
+        cut_alpha(shp, sid, uvbuf, textures)
+        if style >= 2: return shade_sperm(shp, sid, nbuf, uvbuf, ss, zbuf, textures), sid, uvbuf, ss
+        return render3d.shade(shp, sid, nbuf, uvbuf, ss, 'color', textures), sid, uvbuf, ss
+    img, sid, uvbuf, ss = draw(shapes)
+    if any(s.get('blend') for s in shapes):
+        img = see_through(img, sid, uvbuf, ss, shapes, draw, textures)
     out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     out.paste(img, ((W - tw) // 2, (H - th) // 2), img)
     return drop_shadow(out) if style >= 2 else out
