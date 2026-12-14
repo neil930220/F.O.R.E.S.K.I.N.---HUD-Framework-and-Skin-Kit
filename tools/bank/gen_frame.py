@@ -1164,7 +1164,7 @@ def frame(style):
                          + knob + btns))
         # Owner request 2026-12-14 (Bald's Tarkov inspect crop, "a inpsect window, dragble"): INSPECT (Ctx.gek) opens
         # the window Isp (Isp.gek: one at a time, dragged by its title, X / Esc / a tab switch / DEAL close it). Title
-        # bar: a glass glyph, the name, a dark red X; the path ("Apparel > Headgear") and the weight; the S.A.C.K.
+        # bar: a glass glyph, the name, a dark red X (the rect Cls: a child named "X" hid the window's x trait - paths ignore case); the path ("Apparel > Headgear") and the weight; the S.A.C.K.
         # picture centred on dark stripes (never stretched: Isp.gek keeps its cells' shape); the info rows in two
         # columns (InfRow.gek panel 1); a description when the item has one. Isp.gek sets _h, the rows' places, the
         # picture's place / size and every string.
@@ -1182,7 +1182,7 @@ def frame(style):
                    + box('TB', 1, 1, iw, ISP_TH - 1, 'ISP_TITLE', 255, 1.1)
                    + box('Gl', 5, 4, 12, 12, 'ISP_ICON', 255, 2, 'i_isp_glass')
                    + txt('N', 22, mid_y(ISP_TH/2 + 1, 'Info'), ' ', 1, 'ISP_NAME', 'Info', f'<wrapwidth>{iw - 50}</wrapwidth>', d=3)
-                   + f'<rect name="X"><locus>1</locus><x>{ISP_W - 19}</x><y>2</y><depth>2</depth>'
+                   + f'<rect name="Cls"><locus>1</locus><x>{ISP_W - 19}</x><y>2</y><depth>2</depth>'
                    + box('F', 0, 0, 16, 16, 'ISP_X', 255, 1)
                    + box('H', 0, 0, 16, 16, 'ISP_X_HOT', 255, 1.2, extra=HIDDEN)
                    + txt('T', 8, mid_y(8, 'Info'), 'X', 2, 'ISP_X_INK', 'Info', d=2) + '</rect>'

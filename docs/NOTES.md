@@ -3184,7 +3184,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   description when JIP GetFormDescription gives one (IspDsc.gek: markup taken out, ~330 chars). Isp.gek op 1 each
   frame (X, title drag kept inside the frame; returns 1 over the window and Tick then drops click / wheel / right
   press and sets zone 0, so no hover under it), op 2 open, op 3 close. The slot mask is NVSE GetEquipmentSlotsMask
-  (there is no GetBipedSlotMask: Isp.gek failed to precompile, "no window out"). Closed by X, Esc / pause, a tab switch,
+  (there is no GetBipedSlotMask: Isp.gek failed to precompile, "no window out"). Tile paths ignore case: a child
+  named "X" made "Isp/x" name that child (GetUIFloat -999, SetUIFloat did nothing) - the window could not move.
+  Never name a child x / y / width / height or after a trait a script reads. Closed by X, Esc / pause, a tab switch,
   DEAL! (Deal.gek, also Space via Ctx op 4). The pinned info panel (_pin, InfPin) is gone. Untested in game.
   3D feasibility (read only): TileImage holds an NiTexture* at +0x3C (fnv_decomp bsmenu/tileimage.cpp) and
   UpdateTileImage pulls from a BSRenderedTexture, so a DLL could render a NiNode into a texture and set it on Isp/I;
