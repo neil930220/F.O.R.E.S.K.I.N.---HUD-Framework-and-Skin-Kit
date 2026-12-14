@@ -25,6 +25,9 @@ Float fHSFH
 Float fHSFLx
 Float fHSFLy
 Float fHSFLz
+Float fHSFCx
+Float fHSFCy
+Int iHSFCut
 Ref rHSFC
 Array_Var aHSFT
 String_Var sHSFP
@@ -48,7 +51,11 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 	; 0.75 x tan 42.5 at any screen shape, near plane 0.001.
 	; State *BkI3 (written in order at open): 0 shown, 1 radius, 2 yaw, 3 pitch, 4 magnification (0.75 - 6), 5 tan of
 	; half the vertical FOV, 6 screen width in menu units, 7 frames until the blocks are unhidden, 8 the start yaw,
-	; 9 the start pitch, 10 / 11 pan x / y (menu units), 12 frames since open. *BkI3R: the overlay reference.
+	; 9 the start pitch, 10 / 11 pan x / y (menu units), 12 frames since open, 13 the DLL cut the camera
+	; to the picture last frame (owner fix 15:10, Bald: "keep it in window" - the zoomed rifle spilled over the grids):
+	; FORESKIN.dll FORESKIN:BankIspPort sets the overlay camera's viewport and frustum to the picture area (traits
+	; Isp/_vp _vl _vr _vt _vb, answer _vok), so the model is cropped at the picture's edges. Without that DLL the zoom
+	; stops at 1.15 and there is no pan (the bounding sphere then stays inside the picture). *BkI3R: the overlay reference.
 	; Ops: 1 open (rHSFB the base form; fHSFA / fHSFB the picture's middle on the screen in menu units) - returns 1
 	; when the model is shown, 0 = keep the flat picture (no model path, no overlay, the load failed);
 	; 3 every frame (fHSFA / fHSFB the picture's middle, fHSFC / fHSFD the cursor's move while turning, fHSFE wheel
@@ -58,6 +65,8 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 
 	; ---- 4: remove
 	If iHSFOp == 4
+		; the overlay camera back to the full screen (FORESKIN.dll, no tile touched)
+		DispatchEventAlt "FORESKIN:BankIspPortOff"
 		Let rHSFC := PlayerRef.AuxVarGetRef "*BkI3R"
 		If Eval IsFormValid rHSFC
 			If Eval ModelHasBlock rHSFC "BankIspR"
@@ -168,6 +177,7 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 10
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 11
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 12
+		PlayerRef.AuxVarSetFlt "*BkI3" 0 13
 		PlayerRef.AuxVarSetRef "*BkI3R" rHSFC
 		; light of its own for the PostUI overlay (bit 8): a warm-white key light (the overlay's sun: colour,
 		; direction - set every frame below) and a soft ambient fill; both switches back to 0 in op 4
@@ -230,6 +240,9 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 	Let fHSFZm := PlayerRef.AuxVarGetFlt "*BkI3" 4
 	Let fHSFTn := PlayerRef.AuxVarGetFlt "*BkI3" 5
 	Let fHSFWu := PlayerRef.AuxVarGetFlt "*BkI3" 6
+	Let fHSFCx := fHSFA
+	Let fHSFCy := fHSFB
+	Let iHSFCut := PlayerRef.AuxVarGetFlt "*BkI3" 13
 	Let fHSFLx := PlayerRef.AuxVarGetFlt "*BkI3" 10
 	Let fHSFLy := PlayerRef.AuxVarGetFlt "*BkI3" 11
 	If fHSFF == 1
@@ -279,9 +292,18 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 	ElseIf fHSFZm > 6
 		Let fHSFZm := 6
 	EndIf
+	If iHSFCut != 1
+		If fHSFZm > 1.15
+			Let fHSFZm := 1.15
+		EndIf
+		Let fHSFLx := 0
+		Let fHSFLy := 0
+	EndIf
 	PlayerRef.AuxVarSetFlt "*BkI3" fHSFYw 2
 	PlayerRef.AuxVarSetFlt "*BkI3" fHSFPt 3
 	PlayerRef.AuxVarSetFlt "*BkI3" fHSFZm 4
+	PlayerRef.AuxVarSetFlt "*BkI3" fHSFLx 10
+	PlayerRef.AuxVarSetFlt "*BkI3" fHSFLy 11
 	; place: the picture's middle (fHSFA, fHSFB menu units) as a direction of the camera - x right, y forward, z up.
 	; The radius over (distance x tan of the half vertical FOV) = 98 / 480 of the screen's half height at zoom 1.
 	; fHSFTn = the half-height tangent, fHSFV the half-width one. Never nearer than 0.6 x the radius (the camera
@@ -320,6 +342,20 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 		SetNumericGameSetting "fJG_Overlay_SunlightDir_X" fHSFLx
 		SetNumericGameSetting "fJG_Overlay_SunlightDir_Y" fHSFLy
 		SetNumericGameSetting "fJG_Overlay_SunlightDir_Z" fHSFLz
+	EndIf
+	; the camera cut to the picture area (1, 40, 478 x 230 of the window = its middle +- 239 / 115), 0..1 of the
+	; screen from the bottom left
+	SetUIFloat "BarterMenu/BANK/Isp/_vl" ((fHSFCx - 239) / fHSFWu)
+	SetUIFloat "BarterMenu/BANK/Isp/_vr" ((fHSFCx + 239) / fHSFWu)
+	SetUIFloat "BarterMenu/BANK/Isp/_vt" (1 - (fHSFCy - 115) / 960)
+	SetUIFloat "BarterMenu/BANK/Isp/_vb" (1 - (fHSFCy + 115) / 960)
+	SetUIFloat "BarterMenu/BANK/Isp/_vok" 0
+	SetUIFloat "BarterMenu/BANK/Isp/_vp" 1
+	DispatchEventAlt "FORESKIN:BankIspPort"
+	Let iHSFK := GetUIFloat "BarterMenu/BANK/Isp/_vok"
+	If iHSFK != iHSFCut
+		PlayerRef.AuxVarSetFlt "*BkI3" iHSFK 13
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - camera cut to the picture %g (0 = no FORESKIN.dll event: zoom up to 1.15, no pan)" iHSFK
 	EndIf
 	Let iHSFK := PlayerRef.AuxVarGetFlt "*BkI3" 12
 	If iHSFK < 5

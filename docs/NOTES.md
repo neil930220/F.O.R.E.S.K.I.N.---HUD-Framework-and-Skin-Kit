@@ -3214,3 +3214,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Removed (Isp3d op 4) on: X / Esc-pause / tab / DEAL / another inspect (all Isp op 3 or op 2), LEAVE (Tick), the
   tick stopping, the BarterMenu close event (Close.gek) and Boot (load). Isp op 1 shows the flat picture again when
   the node is gone.
+- Owner fix 15:10 ("keep it in window"): the overlay camera draws to the whole screen, so a zoomed model spilled over
+  the grids. FORESKIN.dll FORESKIN:BankIspPort (branch chat/bank-ispclip, from chat/editor-snapready e4c41e4) finds
+  NiCamera "JG_OverlayCamera" (scene graph 0x011DEB7C > child 0 = camera root > "JG_CameraOverlaySceneRoot" >
+  camera) and sets m_kPort (+0x100) and the frustum (+0xDC) to the picture area's part of JG's own values; restored
+  by FORESKIN:BankIspPortOff (Isp3d op 4, every close path). Isp traits _vp _vl _vr _vt _vb _vok. Without the event
+  (_vok 0) the zoom stops at 1.15 and there is no pan. NOTE: while cut, other users of that camera (Item Inspect
+  Menu) would also be cropped - they never run at the same time as our window.
