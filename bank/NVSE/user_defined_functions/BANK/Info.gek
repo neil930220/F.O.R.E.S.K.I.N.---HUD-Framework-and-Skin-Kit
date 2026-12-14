@@ -7,23 +7,27 @@ Ref rHSFR
 Ref rHSFX
 Ref rHSFA
 Ref rHSFFn
+Ref rHSFRw
+Array_Var aHSFEf
+Int iHSFRow
+Int iHSFX
+Int iHSFL
+Int iHSFTn
 Array_Var aHSFIt
 Int iHSFOk
 Int iHSFN
 Int iHSFI
 Int iHSFK
 Int iHSFTy
-Int iHSFR1
-Int iHSFR2
 Int iHSFE
-Int iHSFS1
-Float fHSFY
 Float fHSFT
 Float fHSFW
 Float fHSFC
 String_Var sHSFT
 String_Var sHSFE
 String_Var sHSFP
+String_Var sHSFQ
+String_Var sHSFN
 
 Begin Function { iHSFSide, rHSFB, fHSFV }
 
@@ -36,7 +40,6 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	If Eval (IsFormValid rHSFB) == 0
 		Return
 	EndIf
-	Let sHSFP := "BarterMenu/BANK/Inf/"
 	; ---- the stack's inventory reference: same base, same unit value (trader: container, then the merchant)
 	Let iHSFOk := 0
 	Let iHSFK := 0
@@ -81,45 +84,77 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	Loop
 
 	Let iHSFTy := GetType rHSFB
-	Let iHSFR1 := 0
-	Let iHSFR2 := 0
-	Let iHSFS1 := 1
-	; ---- row 3, every item: V/W, weight, value
-	Let fHSFW := GetWeight rHSFB
-	If fHSFW > 0
-		Let sHSFT := Sv_Construct "%.1f" (fHSFV / fHSFW)
-	Else
-		Let sHSFT := "--"
+	; Owner fix 2026-12-14 (Bald, a Tarkov crop: "i need to make info look like this"): one row per stat, from the
+	; top (InfRow.gek: row, name, value, glyph, tone), then one row per effect, the rows left over hidden.
+	Let rHSFRw := CompileScript "BANK\InfRow.gek"
+	If Eval (IsFormValid rHSFRw) == 0
+		Return
 	EndIf
-	SetUIString (sHSFP + "R3/S4/V/string") (sHSFT)
-	Let sHSFT := Sv_Construct "%.2f" fHSFW
-	SetUIString (sHSFP + "R3/S5/V/string") (sHSFT)
-	If fHSFV < 1
-		Let sHSFT := Sv_Construct "%.1f" fHSFV
-	Else
-		Let sHSFT := Sv_Construct "%.0f" fHSFV
-	EndIf
-	SetUIString (sHSFP + "R3/S6/V/string") (sHSFT)
-
-	; ---- weapons: DAM, DPS / CND, ammo
+	Let iHSFRow := 0
+	; ---- weapons: DAMAGE, DPS, CONDITION, AMMO
 	If iHSFTy == 40
-		Let iHSFR1 := 1
-		Let iHSFR2 := 1
-		SetUIString (sHSFP + "R1/S0/L/string") "DAM"
-		SetUIString (sHSFP + "R1/S1/L/string") "DPS"
 		If iHSFOk == 1
 			Let fHSFT := rHSFR.GetCalculatedWeaponDamage
-			Let sHSFT := Sv_Construct "%.0f" fHSFT
-			SetUIString (sHSFP + "R1/S0/V/string") (sHSFT)
-			Let fHSFT := rHSFR.GetCalculatedWeaponDPS
-			Let sHSFT := Sv_Construct "%.0f" fHSFT
-			SetUIString (sHSFP + "R1/S1/V/string") (sHSFT)
 		Else
 			Let fHSFT := GetAttackDamage rHSFB
-			Let sHSFT := Sv_Construct "%.0f" fHSFT
-			SetUIString (sHSFP + "R1/S0/V/string") (sHSFT)
-			SetUIString (sHSFP + "R1/S1/V/string") "--"
 		EndIf
+		Let sHSFT := Sv_Construct "%.0f" fHSFT
+		Call rHSFRw iHSFRow "Damage" sHSFT 4 0
+		Let iHSFRow += 1
+		Let sHSFT := "--"
+		If iHSFOk == 1
+			Let fHSFT := rHSFR.GetCalculatedWeaponDPS
+			Let sHSFT := Sv_Construct "%.0f" fHSFT
+		EndIf
+		Call rHSFRw iHSFRow "DPS" sHSFT 5 0
+		Let iHSFRow += 1
+	; ---- armour: DAMAGE RESIST, DAMAGE THRESHOLD
+	ElseIf iHSFTy == 24
+		If iHSFOk == 1
+			Let fHSFT := rHSFR.GetArmorEffectiveDR
+		Else
+			Let fHSFT := GetArmorAR rHSFB
+		EndIf
+		Let sHSFT := Sv_Construct "%.0f" fHSFT
+		Call rHSFRw iHSFRow "Damage resist" sHSFT 0 0
+		Let iHSFRow += 1
+		If iHSFOk == 1
+			Let fHSFT := rHSFR.GetArmorEffectiveDT
+		Else
+			Let fHSFT := GetArmorDT rHSFB
+		EndIf
+		Let sHSFT := Sv_Construct "%.0f" fHSFT
+		Call rHSFRw iHSFRow "Damage threshold" sHSFT 0 0
+		Let iHSFRow += 1
+	; ---- aid: addiction chance (InfAdd.gek, its own file in case the command is missing)
+	ElseIf iHSFTy == 47
+		Let sHSFT := "--"
+		Let rHSFFn := CompileScript "BANK\InfAdd.gek"
+		If Eval IsFormValid rHSFFn
+			Let fHSFT := Call rHSFFn rHSFB
+			If fHSFT > 1
+				Let sHSFT := Sv_Construct "%.0f %%" fHSFT
+			ElseIf fHSFT >= 0
+				Let sHSFT := Sv_Construct "%.0f %%" (fHSFT * 100)
+			EndIf
+		EndIf
+		Call rHSFRw iHSFRow "Addiction chance" sHSFT 7 0
+		Let iHSFRow += 1
+	EndIf
+	; ---- condition (weapons, armour): current / most
+	If iHSFTy == 40 || iHSFTy == 24
+		Let sHSFT := "--"
+		If iHSFOk == 1
+			Let fHSFC := GetHealth rHSFB
+			If fHSFC > 0
+				Let fHSFT := rHSFR.GetItemRefCurrentHealth 0
+				Let sHSFT := Sv_Construct "%.0f/%.0f" fHSFT fHSFC
+			EndIf
+		EndIf
+		Call rHSFRw iHSFRow "Condition" sHSFT 1 0
+		Let iHSFRow += 1
+	EndIf
+	If iHSFTy == 40
 		Let sHSFT := "--"
 		Let rHSFA := GetWeaponAmmo rHSFB
 		If Eval IsFormValid rHSFA
@@ -130,27 +165,9 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 				Let sHSFT := Sv_Construct "%n" rHSFA
 			EndIf
 		EndIf
-		SetUIString (sHSFP + "R2/S3/L/string") (sHSFT)
-	; ---- armour: DR, DT / CND, class
+		Call rHSFRw iHSFRow "Ammo" sHSFT 9 0
+		Let iHSFRow += 1
 	ElseIf iHSFTy == 24
-		Let iHSFR1 := 1
-		Let iHSFR2 := 1
-		SetUIString (sHSFP + "R1/S0/L/string") "DR"
-		SetUIString (sHSFP + "R1/S1/L/string") "DT"
-		If iHSFOk == 1
-			Let fHSFT := rHSFR.GetArmorEffectiveDR
-		Else
-			Let fHSFT := GetArmorAR rHSFB
-		EndIf
-		Let sHSFT := Sv_Construct "%.0f" fHSFT
-		SetUIString (sHSFP + "R1/S0/V/string") (sHSFT)
-		If iHSFOk == 1
-			Let fHSFT := rHSFR.GetArmorEffectiveDT
-		Else
-			Let fHSFT := GetArmorDT rHSFB
-		EndIf
-		Let sHSFT := Sv_Construct "%.0f" fHSFT
-		SetUIString (sHSFP + "R1/S1/V/string") (sHSFT)
 		Let iHSFI := GetAC rHSFB
 		Let sHSFT := "--"
 		If iHSFI == 1
@@ -160,81 +177,86 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 		ElseIf iHSFI == 3
 			Let sHSFT := "Heavy"
 		EndIf
-		SetUIString (sHSFP + "R2/S3/L/string") (sHSFT)
-	; ---- aid: addiction chance (InfAdd.gek, its own file in case the command is missing)
-	ElseIf iHSFTy == 47
-		Let iHSFR1 := 1
-		Let iHSFS1 := 0
-		SetUIString (sHSFP + "R1/S0/L/string") "ADD"
+		Call rHSFRw iHSFRow "Armor class" sHSFT 0 0
+		Let iHSFRow += 1
+	EndIf
+	; ---- every item: WEIGHT, VALUE, VALUE / WEIGHT
+	Let fHSFW := GetWeight rHSFB
+	Let sHSFT := Sv_Construct "%.2f" fHSFW
+	Call rHSFRw iHSFRow "Weight" sHSFT 2 0
+	Let iHSFRow += 1
+	If fHSFV < 1
+		Let sHSFT := Sv_Construct "%.1f" fHSFV
+	Else
+		Let sHSFT := Sv_Construct "%.0f" fHSFV
+	EndIf
+	Call rHSFRw iHSFRow "Value" sHSFT 8 0
+	Let iHSFRow += 1
+	If fHSFW > 0
+		Let sHSFT := Sv_Construct "%.1f" (fHSFV / fHSFW)
+	Else
 		Let sHSFT := "--"
-		Let rHSFFn := CompileScript "BANK\InfAdd.gek"
-		If Eval IsFormValid rHSFFn
-			Let fHSFT := Call rHSFFn rHSFB
-			If fHSFT > 1
-				Let sHSFT := Sv_Construct "%.0f%%" fHSFT
-			ElseIf fHSFT >= 0
-				Let sHSFT := Sv_Construct "%.0f%%" (fHSFT * 100)
-			EndIf
-		EndIf
-		SetUIString (sHSFP + "R1/S0/V/string") (sHSFT)
 	EndIf
+	Call rHSFRw iHSFRow "Value / weight" sHSFT 3 0
+	Let iHSFRow += 1
 
-	; ---- condition bar (weapons, armour): number right, bar width _cw x the 0..1 condition
-	If iHSFR2 == 1
-		Let fHSFC := 0 - 1
-		If iHSFOk == 1
-			If Eval (GetHealth rHSFB) > 0
-				Let fHSFC := rHSFR.GetItemRefCurrentHealth 1
-				Let fHSFT := rHSFR.GetItemRefCurrentHealth 0
-			EndIf
-		EndIf
-		If fHSFC >= 0
-			If fHSFC > 1
-				Let fHSFC := 1
-			EndIf
-			Let sHSFT := Sv_Construct "%.0f" fHSFT
-			SetUIFloat (sHSFP + "R2/S2/CndF/width") ((GetUIFloat (sHSFP + "_cw")) * fHSFC)
-			SetUIFloat (sHSFP + "R2/S2/CndF/visible") 1
-			SetUIFloat (sHSFP + "R2/S2/CndB/visible") 1
-		Else
-			Let sHSFT := "--"
-			SetUIFloat (sHSFP + "R2/S2/CndF/visible") 0
-			SetUIFloat (sHSFP + "R2/S2/CndB/visible") 0
-		EndIf
-		SetUIString (sHSFP + "R2/S2/V/string") (sHSFT)
-	EndIf
-
-	; ---- effects: the game's own effect text of this stack
+	; ---- effects: the game's own effect text of this stack, one row a part ("SLP -100, H2O +10, Rads +10"):
+	; the name up to the first " +" / " -", the value after it (red when it lowers, green when it raises - Rads the
+	; other way round); a part with no sign ("Restores one limb by 55%") is a name alone.
 	Let iHSFE := 0
 	If iHSFOk == 1
 		Let sHSFE := rHSFR.GetItemEffectString
 		If Eval (Sv_Length sHSFE) > 0
-			Let iHSFE := 1
-			SetUIString (sHSFP + "E/EV/string") (sHSFE)
+			Let aHSFEf := Sv_Split (sHSFE) ","
+			Let iHSFN := Ar_Size aHSFEf
+			Let iHSFI := 0
+			While iHSFI < iHSFN && iHSFRow < 10
+				Let sHSFQ := aHSFEf[iHSFI]
+				Let iHSFX := Sv_Find " " sHSFQ
+				While iHSFX == 0
+					Sv_Erase sHSFQ 0 1
+					Let iHSFX := Sv_Find " " sHSFQ
+				Loop
+				Let iHSFL := Sv_Length sHSFQ
+				If iHSFL > 0
+					Let iHSFX := Sv_Find " +" sHSFQ
+					Let iHSFTn := 2
+					Let iHSFK := Sv_Find " -" sHSFQ
+					If iHSFK >= 0
+						If iHSFX < 0 || iHSFK < iHSFX
+							Let iHSFX := iHSFK
+							Let iHSFTn := 1
+						EndIf
+					EndIf
+					If iHSFX > 0
+						Let sHSFN := Sv_SubString sHSFQ 0 iHSFX
+						Let sHSFT := Sv_SubString sHSFQ (iHSFX + 1) (iHSFL - iHSFX - 1)
+						If Eval sHSFN == "Rads"
+							Let iHSFTn := 3 - iHSFTn
+						EndIf
+					Else
+						Let sHSFN := sHSFQ
+						Let sHSFT := " "
+						Let iHSFTn := 0
+					EndIf
+					Call rHSFRw iHSFRow sHSFN sHSFT 6 iHSFTn
+					Let iHSFRow += 1
+					Let iHSFE += 1
+				EndIf
+				Let iHSFI += 1
+			Loop
 		EndIf
 	EndIf
 
-	; ---- stack the visible rows from the top
-	Let fHSFY := 0
-	SetUIFloat (sHSFP + "R1/visible") iHSFR1
-	SetUIFloat (sHSFP + "R1/S1/visible") iHSFS1
-	If iHSFR1 == 1
-		SetUIFloat (sHSFP + "R1/y") fHSFY
-		Let fHSFY += 34
-	EndIf
-	SetUIFloat (sHSFP + "R2/visible") iHSFR2
-	If iHSFR2 == 1
-		SetUIFloat (sHSFP + "R2/y") fHSFY
-		Let fHSFY += 34
-	EndIf
-	SetUIFloat (sHSFP + "R3/visible") 1
-	SetUIFloat (sHSFP + "R3/y") fHSFY
-	Let fHSFY += 34
-	SetUIFloat (sHSFP + "E/visible") iHSFE
-	SetUIFloat (sHSFP + "E/y") fHSFY
+	; ---- the rows left over
+	Let iHSFI := iHSFRow
+	While iHSFI < 10
+		SetUIFloat (Sv_Construct "BarterMenu/BANK/Inf/K%g/visible" iHSFI) 0
+		Let iHSFI += 1
+	Loop
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: info %n - type %g, stack found %g, effects %g" rHSFB iHSFTy iHSFOk iHSFE
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: info %n - type %g, stack found %g, %g rows, %g effects" rHSFB iHSFTy iHSFOk iHSFRow iHSFE
 	EndIf
-	Sv_Destruct sHSFT sHSFE sHSFP
+	Sv_Destruct sHSFT sHSFE sHSFP sHSFQ sHSFN
 
 End

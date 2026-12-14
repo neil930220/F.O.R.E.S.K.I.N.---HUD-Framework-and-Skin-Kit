@@ -15,7 +15,7 @@ import zlib
 from pathlib import Path
 
 NAMES = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid',
-         'cat_misc')
+         'cat_misc', 'st_shield', 'st_cnd', 'st_wg', 'st_vw', 'st_dmg', 'st_dps', 'st_fx', 'st_add')
 SIZE = 64
 HERE = Path(__file__).resolve().parent
 SRC = HERE / 'icons_src'
@@ -190,6 +190,24 @@ GLYPHS = {
     'cat_misc': [p for i in range(8) for p in [line((32 + 18 * math.cos(i * math.pi / 4), 32 + 18 * math.sin(i * math.pi / 4)),
                                                      (32 + 27 * math.cos(i * math.pi / 4), 32 + 27 * math.sin(i * math.pi / 4)), w=9)]]
                 + [disc(32, 32, 20), hole(disc(32, 32, 8))],
+    # info panel stat rows (owner fix 2026-12-14, Bald's Tarkov crop: a small grey glyph before each stat name)
+    # shield (resist / threshold / class)
+    'st_shield': [poly((32, 4), (56, 12), (54, 34), (32, 60), (10, 34), (8, 12))],
+    # wrench (condition)
+    'st_cnd': [line((14, 50), (40, 24), w=9), ring(44, 20, 11, 7), hole(poly((44, 20), (60, 4), (62, 20)))],
+    # kettlebell (weight)
+    'st_wg': [ring(32, 18, 10, 6), poly((14, 30), (50, 30), (56, 58), (8, 58))],
+    # 3 x 3 dots (value per weight)
+    'st_vw': [disc(x, y, 6) for x in (14, 32, 50) for y in (14, 32, 50)],
+    # crosshair (damage)
+    'st_dmg': [ring(32, 32, 20, 5), line((32, 2), (32, 22)), line((32, 42), (32, 62)), line((2, 32), (22, 32)),
+               line((42, 32), (62, 32)), disc(32, 32, 4)],
+    # bolt (damage per second)
+    'st_dps': [poly((38, 2), (12, 36), (30, 36), (24, 62), (52, 26), (34, 26), (44, 2))],
+    # four-point star (an effect)
+    'st_fx': [poly((32, 2), (39, 25), (62, 32), (39, 39), (32, 62), (25, 39), (2, 32), (25, 25))],
+    # capsule (addiction)
+    'st_add': [line((18, 46), (46, 18), w=20), hole(line((31, 33), (33, 31), w=3))],
 }
 
 

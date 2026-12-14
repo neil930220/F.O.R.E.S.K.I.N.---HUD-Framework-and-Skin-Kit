@@ -792,39 +792,42 @@ INFO = [None]
 TSEARCH = [None]
 # owner request 2026-12-13: --info armor|aid|weapon fills the Inf panel the way Info.gek does (sample numbers)
 INFO_SAMPLES = {
-    'armor': dict(r1=('DR', '13', 'DT', '9'), cnd=(0.7, '532'), s3='Medium',
-                  r3=('9.4', '14.00', '132'), eff='Fire Resis. +20, Crit. Chan. +5, Sneak +5'),
-    'aid': dict(r1=('ADD', '4%', None, None), cnd=None, s3=None, r3=('20.0', '1.00', '20'),
+    'armor': dict(rows=[('Damage resist', '13', 'st_shield'), ('Damage threshold', '9', 'st_shield'),
+                        ('Condition', '532/760', 'st_cnd'), ('Armor class', 'Medium', 'st_shield')],
+                  r3=('14.00', '132', '9.4'), eff='Fire Resis. +20, Crit. Chan. +5, Sneak -5'),
+    'aid': dict(rows=[('Addiction chance', '4 %', 'st_add')], r3=('1.00', '20', '20.0'),
                 eff='H2O +100, PER -1, INT -1, Rad. Resis. +10, Rads -75 (-1x1.2m), STR +2'),
-    'weapon': dict(r1=('DAM', '34', 'DPS', '98'), cnd=(0.55, '412'), s3='5.56mm Round',
-                   r3=('16.4', '7.00', '115'), eff=''),
+    'weapon': dict(rows=[('Damage', '34', 'st_dmg'), ('DPS', '98', 'st_dps'), ('Condition', '412/750', 'st_cnd'),
+                         ('Ammo', '5.56mm Round', 'cat_ammo')], r3=('7.00', '115', '16.4'), eff=''),
 }
+TONES = {0: (200, 202, 202), 1: (176, 24, 24), 2: (110, 154, 90)}
 
 
 def fill_info(top, kind):
+    """what Info.gek / InfRow.gek write: rows K0.. from the top (glyph, NAME, value, tone), the rest hidden"""
     d, P = INFO_SAMPLES[kind], 'BANK/Inf/'
     setv(top, 'BANK/Inf', 'visible', 1)
     setv(top, 'BANK/InfHint', 'visible', 0)
-    y = 0
-    l0, v0, l1, v1 = d['r1']
-    for n, l, v in (('R1/S0/', l0, v0), ('R1/S1/', l1, v1)):
-        setv(top, P + n + 'L', 'string', l or ' ')
-        setv(top, P + n + 'V', 'string', v or ' ')
-    setv(top, P + 'R1/S1', 'visible', 1 if l1 else 0)
-    setv(top, P + 'R1', 'visible', 1); setv(top, P + 'R1', 'y', y); y += 34
-    if d['cnd']:
-        frac, num = d['cnd']
-        cw = float(top.child('BANK').child('Inf').traits['_cw'].text)
-        setv(top, P + 'R2/S2/CndF', 'width', cw * frac)
-        setv(top, P + 'R2/S2/V', 'string', num)
-        setv(top, P + 'R2/S3/L', 'string', d['s3'])
-        setv(top, P + 'R2', 'visible', 1); setv(top, P + 'R2', 'y', y); y += 34
-    for n, v in zip(('S4', 'S5', 'S6'), d['r3']):
-        setv(top, P + 'R3/%s/V' % n, 'string', v)
-    setv(top, P + 'R3', 'visible', 1); setv(top, P + 'R3', 'y', y); y += 34
-    if d['eff']:
-        setv(top, P + 'E/EV', 'string', d['eff'])
-        setv(top, P + 'E', 'visible', 1); setv(top, P + 'E', 'y', y)
+    rows = [(n, v, ic, 0) for n, v, ic in d['rows']]
+    rows += [(n, v, ic, 0) for n, v, ic in zip(('Weight', 'Value', 'Value / weight'), d['r3'], ('st_wg', 'cur', 'st_vw'))]
+    for part in (p.strip() for p in d['eff'].split(',') if p.strip()):
+        cut = [i for i in (part.find(' +'), part.find(' -')) if i > 0]
+        if cut:
+            i = min(cut)
+            tone = 1 if part[i+1] == '-' else 2
+            if part[:i] == 'Rads':
+                tone = 3 - tone
+            rows.append((part[:i], part[i+1:], 'st_fx', tone))
+        else:
+            rows.append((part, ' ', 'st_fx', 0))
+    for k, (n, v, ic, tone) in enumerate(rows[:10]):
+        q = P + 'K%d/' % k
+        setv(top, q + 'Ic', 'filename', 'FORESKIN\\Addons\\BANK\\icons\\%s.dds' % ic)
+        setv(top, q + 'L', 'string', n.upper())
+        setv(top, q + 'V', 'string', v)
+        for ch, c in zip(('red', 'green', 'blue'), TONES[tone]):
+            setv(top, q + 'V', ch, c)
+        setv(top, P + 'K%d' % k, 'visible', 1)
 
 
 def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover=None, background=None):
