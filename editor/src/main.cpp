@@ -269,6 +269,93 @@ static void BuyPerkEvent(void *, void *)
 	SlotSet(bank, "_pok", 1.0f);
 }
 
+// B.A.N.K. INSPECT 3D (FORESKIN:BankIspPort, owner request 2026-12-14 "keep it in window"): the item model of the
+// INSPECT window is drawn by JohnnyGuitar's camera overlay (PostUI) with its own NiCamera "JG_OverlayCamera", a child
+// of "JG_CameraOverlaySceneRoot" under the world scene graph's camera root (JG CameraOverlay.cpp). That camera draws
+// to the whole screen; here its viewport (NiCamera::m_kPort +0x100, left right top bottom, 0..1 from the bottom left)
+// is cut to the picture area and its frustum (+0xDC left right top bottom) to the same part of the original one, so
+// the projection stays the same and the model is cropped at the picture's edges. In: BarterMenu/BANK/Isp traits _vp
+// (1 = cut, else restore) and _vl _vr _vt _vb (the area, 0..1 of the screen, from the bottom left). Out: _vok 1 = cut.
+// Restored (the values JohnnyGuitar made, saved on the first cut) whenever _vp is not 1 or the menu is gone, so Item
+// Inspect Menu and other overlay users get the full screen back. Offsets: JG internal/Game/Gamebryo NiCamera.hpp
+// (size 0x114), NiNode children NiTArray at +0x9C (data +0xA0, size +0xA6), NiObjectNET name +0x08; scene graph
+// 0x011DEB7C (TESMain::GetWorldSceneGraph), camera root = its child 0.
+static uint8_t *g_ispCam = nullptr;
+static bool g_ispSaved = false, g_ispCut = false;
+static float g_ispFrus[4], g_ispPort[4];
+
+static uint8_t *NiChildNamed(uint8_t *node, const char *name)
+{
+	if (!node) return nullptr;
+	uint8_t **base = *(uint8_t ***)(node + 0xA0);
+	uint16_t n = *(uint16_t *)(node + 0xA6);
+	if (!base) return nullptr;
+	for (uint16_t i = 0; i < n; i++)
+	{
+		uint8_t *c = base[i];
+		if (!c) continue;
+		const char *nm = *(const char **)(c + 8);
+		if (nm && !_stricmp(nm, name)) return c;
+	}
+	return nullptr;
+}
+
+static uint8_t *IspCamera()
+{
+	uint8_t *sg = *(uint8_t **)0x011DEB7C;
+	if (!sg) return nullptr;
+	uint8_t **base = *(uint8_t ***)(sg + 0xA0);
+	if (!base || *(uint16_t *)(sg + 0xA6) == 0) return nullptr;
+	uint8_t *root = NiChildNamed(base[0], "JG_CameraOverlaySceneRoot");
+	return NiChildNamed(root, "JG_OverlayCamera");
+}
+
+static void IspRestore()
+{
+	if (g_ispSaved && g_ispCam && g_ispCut)
+	{
+		memcpy(g_ispCam + 0xDC, g_ispFrus, sizeof g_ispFrus);
+		memcpy(g_ispCam + 0x100, g_ispPort, sizeof g_ispPort);
+		Log("bank: inspect port - overlay camera back to the full screen");
+	}
+	g_ispCut = false;
+}
+
+// FORESKIN:BankIspPortOff: back to the full screen, no tile read (every close path, also while the menu fades out)
+static void BankIspPortOffEvent(void *, void *) { IspRestore(); }
+
+static void BankIspPortEvent(void *, void *)
+{
+	uint8_t *bm = *(uint8_t **)0x011D8FA4;
+	void *isp = bm ? SlotChild(SlotChild(*(void **)(bm + 4), "BANK"), "Isp") : nullptr;
+	if (!isp || SlotGet(isp, "_vp", 0) != 1.0f) { IspRestore(); return; }
+	uint8_t *cam = IspCamera();
+	if (!cam) { Log("bank: inspect port - no JG_OverlayCamera found"); SlotSet(isp, "_vok", 0); return; }
+	if (!g_ispSaved || cam != g_ispCam)
+	{
+		g_ispCam = cam;
+		memcpy(g_ispFrus, cam + 0xDC, sizeof g_ispFrus);
+		memcpy(g_ispPort, cam + 0x100, sizeof g_ispPort);
+		g_ispSaved = true;
+		Log("bank: inspect port - camera frustum %.4f %.4f %.4f %.4f, port %.3f %.3f %.3f %.3f", g_ispFrus[0], g_ispFrus[1],
+			g_ispFrus[2], g_ispFrus[3], g_ispPort[0], g_ispPort[1], g_ispPort[2], g_ispPort[3]);
+	}
+	float l = SlotGet(isp, "_vl", 0), r = SlotGet(isp, "_vr", 1), t = SlotGet(isp, "_vt", 1), b = SlotGet(isp, "_vb", 0);
+	l = l < 0 ? 0 : (l > 1 ? 1 : l); r = r < 0 ? 0 : (r > 1 ? 1 : r);
+	t = t < 0 ? 0 : (t > 1 ? 1 : t); b = b < 0 ? 0 : (b > 1 ? 1 : b);
+	if (r - l < 0.001f || t - b < 0.001f) { IspRestore(); SlotSet(isp, "_vok", 0); return; }
+	// the original frustum and port (JG: port 0 1 1 0) map the whole screen; the same fractions of both
+	float fl = g_ispFrus[0], fr = g_ispFrus[1], ft = g_ispFrus[2], fb = g_ispFrus[3];
+	float pl = g_ispPort[0], pr = g_ispPort[1], pt = g_ispPort[2], pb = g_ispPort[3];
+	float frus[4] = { fl + (fr - fl) * l, fl + (fr - fl) * r, fb + (ft - fb) * t, fb + (ft - fb) * b };
+	float port[4] = { pl + (pr - pl) * l, pl + (pr - pl) * r, pb + (pt - pb) * t, pb + (pt - pb) * b };
+	memcpy(cam + 0xDC, frus, sizeof frus);
+	memcpy(cam + 0x100, port, sizeof port);
+	if (!g_ispCut) Log("bank: inspect port - cut to %.3f %.3f %.3f %.3f", l, r, t, b);
+	g_ispCut = true;
+	SlotSet(isp, "_vok", 1.0f);
+}
+
 // ---------------------------------------------------------------- game access (FNV 1.4.0.525)
 static void *Player() { return *(void **)0x11DEA3C; }
 static uint8_t *InterfaceMgr() { return *(uint8_t **)0x11D8A80; }	// cursorX +0x38, cursorY +0x40 (pixels)
@@ -6849,6 +6936,12 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 	bool e = g_events->RegisterEvent("FORESKIN:BuyPerk", 0, nullptr, kEventFlag_AllowScriptDispatch);
 	bool f = e && g_events->SetNativeEventHandler("FORESKIN:BuyPerk", BuyPerkEvent);
 	Log("bank: event FORESKIN:BuyPerk register %d, handler %d", e ? 1 : 0, f ? 1 : 0);
+	bool g = g_events->RegisterEvent("FORESKIN:BankIspPort", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool h = g && g_events->SetNativeEventHandler("FORESKIN:BankIspPort", BankIspPortEvent);
+	Log("bank: event FORESKIN:BankIspPort register %d, handler %d", g ? 1 : 0, h ? 1 : 0);
+	bool i = g_events->RegisterEvent("FORESKIN:BankIspPortOff", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool j = i && g_events->SetNativeEventHandler("FORESKIN:BankIspPortOff", BankIspPortOffEvent);
+	Log("bank: event FORESKIN:BankIspPortOff register %d, handler %d", i ? 1 : 0, j ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- NVSE
