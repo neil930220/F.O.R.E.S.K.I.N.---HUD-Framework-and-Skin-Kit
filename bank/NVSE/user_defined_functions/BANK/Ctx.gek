@@ -441,6 +441,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			SetUIFloat (Sv_Construct "BarterMenu/BANK/Amt/B%g/H/visible" iHSFI) 0
 			Let iHSFI += 1
 		Loop
+		Let sHSFT := "1"
+		SetUIString "BarterMenu/BANK/Amt/B0/T/string" (sHSFT)
 		SetUIFloat "BarterMenu/BANK/Amt/visible" 1
 		SetUIFloat "BarterMenu/BANK/_cx" 2
 		; the search box lets go first, then the picker takes its keys (only those not taken already)

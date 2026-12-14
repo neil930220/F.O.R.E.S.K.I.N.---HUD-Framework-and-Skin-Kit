@@ -1091,7 +1091,7 @@ def frame(style):
                     '<visible>0</visible><depth>80</depth>'
                     + box(name+'Bg', 0, 0, PAR % '_w', PAR % '_h', 'CTX_GAP', 235, 1) + inner + '</rect>')
         bw = CTX_W - 2
-        rows = ''.join(f'<rect name="R{i}"><locus>1</locus><x>1</x><y>{1 + i*CTX_RP}</y><visible>0</visible>'
+        rows = ''.join(f'<rect name="R{i}"><locus>1</locus><x>1</x><y>{1 + i*CTX_RP}</y><depth>2</depth><visible>0</visible>'
                        + box('B', 0, 0, bw, CTX_RH, 'CTX_BAR', 235, 1)
                        + box('Cell', 0, 0, CTX_RH, CTX_RH, 'CTX_CELL', 235, 1.2)
                        + box('H', 0, 0, bw, CTX_RH, 'CTX_HOT', 255, 1.5, extra=HIDDEN)
@@ -1104,10 +1104,13 @@ def frame(style):
                        for i in range(CTX_ROWS))
         out.append(popup('Ctx', CTX_W, 1 + CTX_ROWS*CTX_RP, rows))
         # Amt (owner fix 21:4x, the same bars): the item's name, the amount (big) with "OF <max>" right, then the
-        # buttons B0..B3 = 1 / HALF / ALL / OK (OK red, every button dark red under the cursor)
+        # buttons B0..B3 = 1 / HALF / ALL / OK (OK red, every button dark red under the cursor). Owner fix 21:5x (in
+        # game the button bars and the row bars did not show): a sub-rect without a depth put its bars level with the
+        # popup's backing (depth 1 + 0 + 1) - the rows and buttons sit at depth 2 now. "1" as an XML string showed
+        # nothing (read as a number): Ctx.gek writes B0's label.
         aw = AMT_W - 2
         btw = (aw - 3) // 4
-        btns = ''.join(f'<rect name="B{i}"><locus>1</locus><x>{1 + i*(btw+1)}</x><y>{AMT_BY}</y>'
+        btns = ''.join(f'<rect name="B{i}"><locus>1</locus><x>{1 + i*(btw+1)}</x><y>{AMT_BY}</y><depth>2</depth>'
                        + box('F', 0, 0, btw, CTX_RH+2, 'CTX_HOT' if lab == 'OK' else 'CTX_BAR', 235, 1)
                        + box('H', 0, 0, btw, CTX_RH+2, 'CTX_HOT2' if lab == 'OK' else 'CTX_HOT', 255, 1.5, extra=HIDDEN)
                        + txt('T', btw//2, mid_y(CTX_RH/2+2, 'Info'), lab, 2, 'CTX_INK', 'Info', d=2) + '</rect>'
