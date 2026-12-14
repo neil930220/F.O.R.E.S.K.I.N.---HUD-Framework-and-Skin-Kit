@@ -836,10 +836,15 @@ def fill_menu(top, kind):
     x, y = 300, 330
     if kind == 'amount':
         setv(top, 'BANK/Amt', 'x', x); setv(top, 'BANK/Amt', 'y', y)
-        setv(top, 'BANK/Amt/N', 'string', 'Mercenary Combat Vest')
+        # owner fix 21:5x: the Tarkov split dialog - Ctx.gek's knob / fill placement (12 of 40, 38 caps each)
+        setv(top, 'BANK/Amt/N', 'string', 'MERCENARY COMBAT VEST')
         setv(top, 'BANK/Amt/Q', 'string', '12')
-        setv(top, 'BANK/Amt/M', 'string', 'OF 40')
-        setv(top, 'BANK/Amt/B3/H', 'visible', 1)
+        setv(top, 'BANK/Amt/M', 'string', '/ 40')
+        setv(top, 'BANK/Amt/P', 'string', '456')
+        kx = 12 + round(11 / 39 * (168 - 7))
+        setv(top, 'BANK/Amt/Kn', 'x', kx)
+        setv(top, 'BANK/Amt/Fl', 'width', kx - 12 + 3)
+        setv(top, 'BANK/Amt/B2/H', 'visible', 1)
         setv(top, 'BANK/Amt', 'visible', 1)
         return
     rows = (('ADD TO DEAL', 1, 'ctx_add', 0), ('ADD AMOUNT', 1, 'ctx_amt', 1), ('INSPECT', 1, 'ctx_info', 0)) \

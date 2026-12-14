@@ -3171,3 +3171,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   source cell is still dimmed whole and shows its full count); Tray op 5 sets a deal row's count. INSPECT pins the
   info panel (BANK/_pin, Info.gek side + 10); any click, right press, Space or tab switch un-pins. The picker takes
   1-9 0 / numpad digits / Backspace / Enter with DisableKey while open (only keys not already disabled). Untested.
+  Owner fixes 21:4x-21:5x: an AuxVar array only grows by appending (*BkCx index 8 written before 6 / 7 was dropped:
+  the menu read 0 rows, "cant click"); a sub-rect without <depth> puts its depth-1 images level with the parent's
+  depth-1 backing (the picker's button bars were hidden): sub-rects at depth 2; a purely numeric XML <string> ("1")
+  shows nothing - write it from script. The picker is now Bald's Tarkov split dialog (300 x 124: title + X, slider
+  with click / drag, - amount + "/ max", cap + price, HALF / ALL / OK); gen_frame.py AMT_* and Ctx.gek's hit tables
+  must agree.

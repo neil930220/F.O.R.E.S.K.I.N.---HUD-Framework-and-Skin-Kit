@@ -48,7 +48,7 @@ PALETTE = {
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
         GLASS=0x1A1C1E, ITEM_RIM=0x5B565D, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
-        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, INF_ROW=0x111212, CTX_GAP=0x0A0B0B, CTX_BAR=0x242625, CTX_CELL=0x1B1C1C, CTX_HOT=0x3E0806, CTX_HOT2=0x5A0E0A, CTX_INK=0xB4B6B5, CTX_INK_HOT=0xEADADA, INF_ICON=0xA8B0B4, INF_LABEL=0xD2D2D2, INF_NEG=0xB01818, INF_POS=0x6E9A5A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x15181A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, INF_ROW=0x111212, CTX_GAP=0x0A0B0B, CTX_BAR=0x242625, CTX_CELL=0x1B1C1C, CTX_HOT=0x3E0806, CTX_HOT2=0x5A0E0A, CTX_INK=0xB4B6B5, CTX_INK_HOT=0xEADADA, AMT_TITLE=0x2B2F33, AMT_TITLE_HI=0x3C4247, AMT_RULE=0x0B0A0D, AMT_BODY=0x151718, AMT_FOOT=0x1C1F22, AMT_FOOT_RULE=0x2C2F31, AMT_TRACK=0x0C0E0F, AMT_TRACK_EDGE=0x2A2D30, AMT_FILL=0xBBA069, AMT_KNOB_RIM=0xB4B8BC, AMT_KNOB=0x60666C, AMT_KNOB_HI=0xA3A7AC, AMT_BTN=0x23272A, AMT_BTN_EDGE=0x3A3E42, AMT_BTN_HOT=0x353B40, AMT_NUM=0x090B0D, AMT_NUM_EDGE=0x24272A, AMT_INK=0xE2E4E4, AMT_DIM=0x8C9093, AMT_CAP=0x8C8478, AMT_OK=0x8E949A, AMT_OK_HI=0xD6DADC, AMT_OK_HOT=0xB4BABF, AMT_OK_EDGE=0xC2C6C9, AMT_OK_INK=0x26282B, INF_ICON=0xA8B0B4, INF_LABEL=0xD2D2D2, INF_NEG=0xB01818, INF_POS=0x6E9A5A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x15181A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -192,7 +192,13 @@ BAR_H = 40   # style A title bar height (owner fix 18:29x, was 54)
 
 HIDDEN = '<visible>0</visible>'
 CTX_ROWS, CTX_RH, CTX_RP, CTX_W = 3, 18, 19, 160   # M9 item menu (Ctx.gek: rows 1 unit in, CTX_RP apart)
-AMT_W, AMT_H, AMT_BY = 220, 76, 55   # M9 amount picker (Ctx.gek: buttons at y AMT_BY, 53 wide, 1 apart)
+# M9 amount picker (owner fix 21:5x, Bald's Tarkov split dialog): AMT_W x AMT_H, title bar AMT_TH high, footer from
+# AMT_FY; slider track at AMT_SX / AMT_SY, AMT_SW x AMT_SH, knob AMT_KW x AMT_KH. AMT_BTN = the buttons (name, x, y, w,
+# h): B0 HALF, B1 ALL, B2 OK, B3 minus, B4 plus, B5 close - Ctx.gek hit-tests the same numbers.
+AMT_W, AMT_H, AMT_TH, AMT_FY = 300, 124, 24, 90
+AMT_SX, AMT_SY, AMT_SW, AMT_SH, AMT_KW, AMT_KH = 12, 47, 168, 7, 7, 15
+AMT_BTN = (('HALF', 12, 101, 44, 16), ('ALL', 60, 101, 44, 16), ('OK', 216, 100, 72, 18),
+           ('-', 192, 42, 17, 17), ('+', 248, 42, 17, 17), ('X', 281, 5, 14, 14))
 INF_ROWS = 10   # the info panel's stat rows (Info.gek: InfRow.gek stops at this many)
 LOCK_ALPHA = 120   # the dim under the hatch on the grid the deal does not take from
 LOCK_HATCH_ALPHA = 90   # the stripes over it
@@ -1103,24 +1109,53 @@ def frame(style):
                        + '</rect>'
                        for i in range(CTX_ROWS))
         out.append(popup('Ctx', CTX_W, 1 + CTX_ROWS*CTX_RP, rows))
-        # Amt (owner fix 21:4x, the same bars): the item's name, the amount (big) with "OF <max>" right, then the
-        # buttons B0..B3 = 1 / HALF / ALL / OK (OK red, every button dark red under the cursor). Owner fix 21:5x (in
-        # game the button bars and the row bars did not show): a sub-rect without a depth put its bars level with the
-        # popup's backing (depth 1 + 0 + 1) - the rows and buttons sit at depth 2 now. "1" as an XML string showed
-        # nothing (read as a number): Ctx.gek writes B0's label.
+        # Amt (owner fix 21:5x, Bald: "use this" - a Tarkov split dialog): a title bar (the name in caps, a square X),
+        # a body with a slider (dark track, tan fill up to a metal knob), - / the amount / + / "/ most", a cap and the
+        # price under the slider, and a footer with HALF / ALL left and a light metal OK right. Sub-rects sit at depth
+        # 2 (owner fix 21:5x: a sub-rect without a depth put its bars level with the backing). Ctx.gek writes every
+        # string (a numeric XML string showed nothing) and moves the fill / knob.
         aw = AMT_W - 2
-        btw = (aw - 3) // 4
-        btns = ''.join(f'<rect name="B{i}"><locus>1</locus><x>{1 + i*(btw+1)}</x><y>{AMT_BY}</y><depth>2</depth>'
-                       + box('F', 0, 0, btw, CTX_RH+2, 'CTX_HOT' if lab == 'OK' else 'CTX_BAR', 235, 1)
-                       + box('H', 0, 0, btw, CTX_RH+2, 'CTX_HOT2' if lab == 'OK' else 'CTX_HOT', 255, 1.5, extra=HIDDEN)
-                       + txt('T', btw//2, mid_y(CTX_RH/2+2, 'Info'), lab, 2, 'CTX_INK', 'Info', d=2) + '</rect>'
-                       for i, lab in enumerate(('1', 'HALF', 'ALL', 'OK')))
+        def abtn(i, lab, x, y, w, h):
+            ok, sym = lab == 'OK', lab in ('-', '+')
+            face, edge, hot = ('AMT_OK', 'AMT_OK_EDGE', 'AMT_OK_HOT') if ok else ('AMT_BTN', 'AMT_BTN_EDGE', 'AMT_BTN_HOT')
+            r = (f'<rect name="B{i}"><locus>1</locus><x>{x}</x><y>{y}</y><depth>2</depth>'
+                 + box('E', 0, 0, w, h, edge, 255, 1)
+                 + box('F', 1, 1, w-2, h-2, face, 255, 1.1)
+                 + box('H', 1, 1, w-2, h-2, hot, 255, 1.2, extra=HIDDEN)
+                 + (box('G', 1, 1, w-2, (h-2)*3//4, 'AMT_OK_HI', 255, 1.3, 'down') if ok else ''))
+            if sym:
+                r += box('S1', w//2 - 4, h//2 - 1, 8, 2, 'AMT_INK', 255, 2)
+                if lab == '+':
+                    r += box('S2', w//2 - 1, h//2 - 4, 2, 8, 'AMT_INK', 255, 2)
+            else:
+                r += txt('T', w//2, mid_y(h/2, 'Info'), lab, 2, 'AMT_OK_INK' if ok else 'AMT_INK', 'Info', d=2)
+            return r + '</rect>'
+        btns = ''.join(abtn(i, *b) for i, b in enumerate(AMT_BTN))
+        nx = AMT_BTN[3][1] + AMT_BTN[3][3] + 3          # the amount box between - and +
+        nw = AMT_BTN[4][1] - 3 - nx
+        ny, nh = AMT_BTN[3][2], AMT_BTN[3][4]
+        knob = (f'<rect name="Kn"><locus>1</locus><x>{AMT_SX}</x><y>{AMT_SY + AMT_SH//2 - AMT_KH//2}</y><depth>2</depth>'
+                + box('R', 0, 0, AMT_KW, AMT_KH, 'AMT_KNOB_RIM', 255, 1)
+                + box('F', 1, 1, AMT_KW-2, AMT_KH-2, 'AMT_KNOB', 255, 1.1)
+                + box('G', 1, 1, AMT_KW-2, (AMT_KH-2)//2, 'AMT_KNOB_HI', 255, 1.2, 'down') + '</rect>')
         out.append(popup('Amt', AMT_W, AMT_H,
-                         box('NB', 1, 1, aw, CTX_RH, 'CTX_BAR', 235, 1.1)
-                         + txt('N', 8, mid_y(CTX_RH/2+2, 'Info'), ' ', 1, 'CTX_INK', 'Info', f'<wrapwidth>{aw - 12}</wrapwidth>', d=3)
-                         + box('QB', 1, 2 + CTX_RH, aw, 34, 'CTX_BAR', 235, 1.1)
-                         + txt('Q', AMT_W//2, 4 + CTX_RH, '1', 2, 'CTX_INK_HOT', 'DealT', d=3)
-                         + txt('M', aw - 6, mid_y(CTX_RH + 19, 'Info'), ' ', 4, 'INF_DIM', 'Info', d=3) + btns))
+                         box('TB', 1, 1, aw, AMT_TH - 1, 'AMT_TITLE', 255, 1.1)
+                         + box('TG', 1, 1, aw, AMT_TH - 1, 'AMT_TITLE_HI', 160, 1.15, 'down')
+                         + box('TR', 1, AMT_TH, aw, 1, 'AMT_RULE', 255, 1.1)
+                         + txt('N', 10, mid_y(AMT_TH/2 + 1, 'Info'), ' ', 1, 'AMT_INK', 'Info', f'<wrapwidth>{aw - 40}</wrapwidth>', d=3)
+                         + box('BD', 1, AMT_TH + 1, aw, AMT_FY - AMT_TH - 2, 'AMT_BODY', 255, 1.1)
+                         + box('FR', 1, AMT_FY - 1, aw, 1, 'AMT_FOOT_RULE', 255, 1.1)
+                         + box('FT', 1, AMT_FY, aw, AMT_H - AMT_FY - 1, 'AMT_FOOT', 255, 1.1)
+                         + box('SE', AMT_SX - 1, AMT_SY - 1, AMT_SW + 2, AMT_SH + 2, 'AMT_TRACK_EDGE', 255, 1.2)
+                         + box('ST', AMT_SX, AMT_SY, AMT_SW, AMT_SH, 'AMT_TRACK', 255, 1.3)
+                         + box('Fl', AMT_SX, AMT_SY, AMT_SW, AMT_SH, 'AMT_FILL', 255, 1.4)
+                         + box('QE', nx, ny, nw, nh, 'AMT_NUM_EDGE', 255, 1.2)
+                         + box('QB', nx + 1, ny + 1, nw - 2, nh - 2, 'AMT_NUM', 255, 1.3)
+                         + txt('Q', nx + nw//2, mid_y(ny + nh/2, 'Info'), ' ', 2, 'AMT_INK', 'Info', d=3)
+                         + txt('M', AMT_BTN[4][1] + AMT_BTN[4][3] + 4, mid_y(ny + nh/2, 'Info'), ' ', 1, 'AMT_DIM', 'Info', d=3)
+                         + box('Cu', AMT_SX, AMT_SY + 17, 10, 10, 'AMT_CAP', 255, 3, 'i_cur')
+                         + txt('P', AMT_SX + 14, mid_y(AMT_SY + 22, 'Info'), ' ', 1, 'AMT_DIM', 'Info', d=3)
+                         + knob + btns))
         # INSPECT pins the info panel (BANK/_pin): a small tag on the panel's top edge
         out.append(f'\t<rect name="InfPin"><locus>1</locus><x>{ix + IW - 52}</x><y>{wy - 6}</y><depth>13</depth>'
                    '<visible>' + PAR % '_pin' + '</visible>'

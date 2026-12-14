@@ -27,6 +27,12 @@ Float fHSFW
 Float fHSFH
 Float fHSFV
 Float fHSFT
+Float fHSFU
+Float fHSFQx
+Float fHSFQy
+Float fHSFQw
+Float fHSFQh
+Int iHSFCn
 Ref rHSFB
 Ref rHSFX
 Ref rHSFFn
@@ -36,6 +42,10 @@ String_Var sHSFT
 String_Var sHSFP
 Array_Var aHSFK
 Array_Var aHSFDg
+Array_Var aHSFBx
+Array_Var aHSFBy
+Array_Var aHSFBw
+Array_Var aHSFBh
 
 Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 
@@ -49,8 +59,13 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	; cursor); 3 close; 4 un-pin the info panel (INSPECT pins it: BANK/_pin).
 	; Rows: grid item ADD TO DEAL (the whole stack), ADD AMOUNT... (grey for a single item), INSPECT; deal item
 	; CHANGE AMOUNT... (grey for a single item), REMOVE.
+	; Owner fix 21:5x (Bald: "use this", a Tarkov split dialog): the picker is 300 x 124 - buttons B0 HALF, B1 ALL,
+	; B2 OK, B3 minus, B4 plus, B5 X (gen_frame.py AMT_BTN, the same numbers below) and a slider (track 12, 47, 168 x 7,
+	; knob 7 wide: click or drag it). *BkCx 9 dragging, 10 unit price, 11 redraw. A cancel (X, a click outside, a
+	; right press, op 3) plays UIMenuCancel.
 	Let iHSFRet := 0
 	Let iHSFAct := 0
+	Let iHSFCn := 0
 	Let iHSFSt := GetUIFloat "BarterMenu/BANK/_cx"
 	; the picker's keys: 1 - 9, 0, numpad 1 - 9, 0, Backspace, Enter, numpad Enter
 	Let aHSFK := Ar_List 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 79, 80, 81, 75, 76, 77, 71, 72, 73, 82, 14, 28, 156
@@ -74,6 +89,9 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			Return
 		EndIf
 		Let iHSFAct := 99
+		If iHSFSt == 2
+			Let iHSFCn := 1
+		EndIf
 	EndIf
 
 	; ---- 2: open the menu on an item
@@ -94,12 +112,14 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFIx
 				Let fHSFMax := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFIx
 				Let fHSFAm := fHSFMax
+				Let fHSFU := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFIx
 			Else
 				Let iHSFIx := fHSFB
 				Let iHSFSd := PlayerRef.AuxVarGetFlt "*BkDs" 0
 				Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" iHSFIx
 				Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDV" iHSFIx
 				Let fHSFAm := PlayerRef.AuxVarGetFlt "*BkDC" iHSFIx
+				Let fHSFU := PlayerRef.AuxVarGetFlt "*BkDU" iHSFIx
 				; the most: the whole stack of its grid (what is in the deal + what is left there)
 				Let fHSFMax := fHSFAm
 				If iHSFSd == 1
@@ -139,6 +159,9 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			PlayerRef.AuxVarSetFlt "*BkCx" 0 6
 			PlayerRef.AuxVarSetFlt "*BkCx" 0 7
 			PlayerRef.AuxVarSetFlt "*BkCx" 0 8
+			PlayerRef.AuxVarSetFlt "*BkCx" 0 9
+			PlayerRef.AuxVarSetFlt "*BkCx" fHSFU 10
+			PlayerRef.AuxVarSetFlt "*BkCx" 0 11
 			PlayerRef.AuxVarSetRef "*BkCxB" rHSFB
 			PlayerRef.AuxVarSetFlt "*BkCxV" fHSFV
 			; the rows
@@ -248,6 +271,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			Let iHSFAct := 99
 			If iHSFSt == 1
 				Let iHSFRet := 0
+			Else
+				Let iHSFCn := 1
 			EndIf
 		ElseIf iHSFSt == 1
 			; the row under the cursor
@@ -284,17 +309,25 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				EndIf
 			EndIf
 		Else
-			; ---- the picker: buttons 1 / HALF / ALL / OK, the wheel, typed digits
+			; ---- the picker: HALF / ALL / OK / - / + / X, the slider, the wheel, typed digits
 			Let fHSFX := fHSFA - (GetUIFloat "BarterMenu/BANK/Amt/x")
 			Let fHSFY := fHSFB - (GetUIFloat "BarterMenu/BANK/Amt/y")
+			Let aHSFBx := Ar_List 12, 60, 216, 192, 248, 281
+			Let aHSFBy := Ar_List 101, 101, 100, 42, 42, 5
+			Let aHSFBw := Ar_List 44, 44, 72, 17, 17, 14
+			Let aHSFBh := Ar_List 16, 16, 18, 17, 17, 14
 			Let iHSFR := 0 - 1
-			; buttons 53 x 20 at x 1 + i x 54, y 55 (gen_frame.py AMT_BY)
-			If fHSFY >= 55 && fHSFY < 75 && fHSFX >= 1 && fHSFX < 217
-				Let iHSFR := Floor ((fHSFX - 1) / 54)
-				If fHSFX - 1 - 54 * iHSFR >= 53
-					Let iHSFR := 0 - 1
+			Let iHSFI := 0
+			While iHSFI < 6
+				Let fHSFQx := aHSFBx[iHSFI]
+				Let fHSFQy := aHSFBy[iHSFI]
+				Let fHSFQw := aHSFBw[iHSFI]
+				Let fHSFQh := aHSFBh[iHSFI]
+				If fHSFX >= fHSFQx && fHSFY >= fHSFQy && fHSFX < fHSFQx + fHSFQw && fHSFY < fHSFQy + fHSFQh
+					Let iHSFR := iHSFI
 				EndIf
-			EndIf
+				Let iHSFI += 1
+			Loop
 			If iHSFR != iHSFOld
 				PlayerRef.AuxVarSetFlt "*BkCx" iHSFR 5
 				If iHSFOld >= 0
@@ -309,34 +342,61 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				EndIf
 			EndIf
 			Let fHSFT := fHSFAm
+			; a step: 1, 10 with Shift (the - / + buttons and the wheel)
+			Let fHSFW := 1
+			If IsKeyPressed 42 2
+				Let fHSFW := 10
+			ElseIf IsKeyPressed 54 2
+				Let fHSFW := 10
+			EndIf
 			If fHSFC == 1
-				If fHSFX < 0 || fHSFY < 0 || fHSFX >= 220 || fHSFY >= 76
+				If fHSFX < 0 || fHSFY < 0 || fHSFX >= 300 || fHSFY >= 124
 					Let iHSFAct := 99
+					Let iHSFCn := 1
 				ElseIf iHSFR == 0
-					Let fHSFAm := 1
-				ElseIf iHSFR == 1
 					Let fHSFAm := Floor (fHSFMax / 2)
-				ElseIf iHSFR == 2
+				ElseIf iHSFR == 1
 					Let fHSFAm := fHSFMax
-				ElseIf iHSFR == 3
+				ElseIf iHSFR == 2
 					Let iHSFAct := 50
+				ElseIf iHSFR == 3
+					Let fHSFAm -= fHSFW
+				ElseIf iHSFR == 4
+					Let fHSFAm += fHSFW
+				ElseIf iHSFR == 5
+					Let iHSFAct := 99
+					Let iHSFCn := 1
+				ElseIf fHSFX >= 8 && fHSFX < 184 && fHSFY >= 41 && fHSFY < 60
+					; the slider: jump to the cursor, then follow it while the button is held
+					PlayerRef.AuxVarSetFlt "*BkCx" 1 9
 				EndIf
-				If iHSFR >= 0 && iHSFR < 3
+				If iHSFR == 0 || iHSFR == 1 || iHSFR == 3 || iHSFR == 4
 					PlayerRef.AuxVarSetFlt "*BkCx" 1 7
+					If fHSFAm < 1
+						Let fHSFAm := 1
+					EndIf
 					Let rHSFSn := CompileScript "BANK\Snd.gek"
 					If Eval IsFormValid rHSFSn
 						Call rHSFSn 3 PlayerRef
 					EndIf
 				EndIf
 			EndIf
+			If Eval (PlayerRef.AuxVarGetFlt "*BkCx" 9) == 1
+				If IsKeyPressed 256 2
+					Let fHSFQx := (fHSFX - 15.5) / 161
+					If fHSFQx < 0
+						Let fHSFQx := 0
+					ElseIf fHSFQx > 1
+						Let fHSFQx := 1
+					EndIf
+					Let fHSFAm := Floor (fHSFQx * (fHSFMax - 1) + 1.5)
+					PlayerRef.AuxVarSetFlt "*BkCx" 1 7
+				Else
+					PlayerRef.AuxVarSetFlt "*BkCx" 0 9
+				EndIf
+			EndIf
 			; the wheel: 1 a notch, 10 with Shift
 			If fHSFE == 8 || fHSFE == 9
-				Let fHSFW := 1
-				If IsKeyPressed 42 2
-					Let fHSFW := 10
-				ElseIf IsKeyPressed 54 2
-					Let fHSFW := 10
-				EndIf
 				If fHSFE == 8
 					Let fHSFAm += fHSFW
 				Else
@@ -391,10 +451,34 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 					Let fHSFAm := 1
 				EndIf
 			EndIf
+			Let iHSFDn := PlayerRef.AuxVarGetFlt "*BkCx" 11
 			If fHSFAm != fHSFT
+				Let iHSFDn := 1
+			EndIf
+			If iHSFDn == 1
 				PlayerRef.AuxVarSetFlt "*BkCx" fHSFAm 4
+				PlayerRef.AuxVarSetFlt "*BkCx" 0 11
 				Let sHSFT := Sv_Construct "%.0f" fHSFAm
 				SetUIString "BarterMenu/BANK/Amt/Q/string" (sHSFT)
+				; the knob and the fill (track 12 .. 180, knob 7 wide), the price (unit price x amount, whole caps)
+				Let fHSFQx := 1
+				If fHSFMax > 1
+					Let fHSFQx := (fHSFAm - 1) / (fHSFMax - 1)
+				EndIf
+				If fHSFQx < 0
+					Let fHSFQx := 0
+				EndIf
+				Let fHSFQx := 12 + Floor (fHSFQx * 161 + 0.5)
+				SetUIFloat "BarterMenu/BANK/Amt/Kn/x" fHSFQx
+				SetUIFloat "BarterMenu/BANK/Amt/Fl/width" (fHSFQx - 9)
+				Let fHSFU := PlayerRef.AuxVarGetFlt "*BkCx" 10
+				Let fHSFQy := fHSFU * fHSFAm
+				If fHSFQy < 0
+					Let fHSFQy := 0 - fHSFQy
+				EndIf
+				Let fHSFQy := Floor fHSFQy
+				Let sHSFT := Sv_Construct "%.0f" fHSFQy
+				SetUIString "BarterMenu/BANK/Amt/P/string" (sHSFT)
 			EndIf
 		EndIf
 	EndIf
@@ -419,30 +503,29 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		EndIf
 		PlayerRef.AuxVarSetFlt "*BkCx" 1 7
 		PlayerRef.AuxVarSetFlt "*BkCx" (0 - 1) 5
+		PlayerRef.AuxVarSetFlt "*BkCx" 0 9
+		PlayerRef.AuxVarSetFlt "*BkCx" 1 11
 		Let fHSFX := GetUIFloat "BarterMenu/BANK/Ctx/x"
 		Let fHSFY := GetUIFloat "BarterMenu/BANK/Ctx/y"
-		If fHSFX + 220 > (GetUIFloat "BarterMenu/BANK/width")
-			Let fHSFX := (GetUIFloat "BarterMenu/BANK/width") - 224
+		If fHSFX + 300 > (GetUIFloat "BarterMenu/BANK/width")
+			Let fHSFX := (GetUIFloat "BarterMenu/BANK/width") - 304
 		EndIf
-		If fHSFY + 76 > (GetUIFloat "BarterMenu/BANK/height")
-			Let fHSFY := (GetUIFloat "BarterMenu/BANK/height") - 80
+		If fHSFY + 124 > (GetUIFloat "BarterMenu/BANK/height")
+			Let fHSFY := (GetUIFloat "BarterMenu/BANK/height") - 128
 		EndIf
 		SetUIFloat "BarterMenu/BANK/Amt/x" fHSFX
 		SetUIFloat "BarterMenu/BANK/Amt/y" fHSFY
 		Let rHSFB := PlayerRef.AuxVarGetRef "*BkCxB"
 		Let sHSFT := Sv_Construct "%n" rHSFB
+		Let sHSFT := Sv_ToUpper (sHSFT)
 		SetUIString "BarterMenu/BANK/Amt/N/string" (sHSFT)
-		Let sHSFT := Sv_Construct "%.0f" fHSFAm
-		SetUIString "BarterMenu/BANK/Amt/Q/string" (sHSFT)
-		Let sHSFT := Sv_Construct "OF %.0f" fHSFMax
+		Let sHSFT := Sv_Construct "/ %.0f" fHSFMax
 		SetUIString "BarterMenu/BANK/Amt/M/string" (sHSFT)
 		Let iHSFI := 0
-		While iHSFI < 4
+		While iHSFI < 6
 			SetUIFloat (Sv_Construct "BarterMenu/BANK/Amt/B%g/H/visible" iHSFI) 0
 			Let iHSFI += 1
 		Loop
-		Let sHSFT := "1"
-		SetUIString "BarterMenu/BANK/Amt/B0/T/string" (sHSFT)
 		SetUIFloat "BarterMenu/BANK/Amt/visible" 1
 		SetUIFloat "BarterMenu/BANK/_cx" 2
 		; the search box lets go first, then the picker takes its keys (only those not taken already)
@@ -511,6 +594,12 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 
 	; ---- close: both popups hidden, the picker's keys back
 	If iHSFAct >= 98
+		If iHSFCn == 1
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 4 PlayerRef
+			EndIf
+		EndIf
 		SetUIFloat "BarterMenu/BANK/Ctx/visible" 0
 		SetUIFloat "BarterMenu/BANK/Amt/visible" 0
 		Let iHSFI := 0
