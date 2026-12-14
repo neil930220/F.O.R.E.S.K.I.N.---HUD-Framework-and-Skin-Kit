@@ -310,6 +310,14 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 							Let iHSFTn := 3 - iHSFTn
 						ElseIf Eval sHSFN == "SLP"
 							Let iHSFTn := 3 - iHSFTn
+						ElseIf Eval sHSFN == "Hunger"
+							Let iHSFTn := 3 - iHSFTn
+						ElseIf Eval sHSFN == "Dehydration"
+							Let iHSFTn := 3 - iHSFTn
+						ElseIf Eval sHSFN == "Sleep Deprivation"
+							Let iHSFTn := 3 - iHSFTn
+						ElseIf Eval sHSFN == "Sleep"
+							Let iHSFTn := 3 - iHSFTn
 						EndIf
 						; ammo lowering the target's DT / DR is good
 						If iHSFTy == 41
