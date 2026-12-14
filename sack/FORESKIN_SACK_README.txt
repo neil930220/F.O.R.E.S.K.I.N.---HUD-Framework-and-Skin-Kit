@@ -16,11 +16,11 @@ next to the crosshair - no menu, the game keeps running:
   Keyboard: arrow keys / mouse wheel move the selection, Enter searches or takes it (Shift + Enter one, Ctrl +
   Enter half). The Activate key again ends mouse mode, a right click stops the search.
 - killed enemies: the weapon they dropped when they died is in the grid too.
-- every item of the game and its DLC has a full-colour picture made from its own model, and takes as many cells as
-  it is big (a stimpak 1x2, a rifle 5x1, armour 3x2 ...). The biggest are placed first; what does not fit goes to
-  the next page. Items of other mods show their Pip-Boy picture in one cell - or run S.P.E.R.M. (a separate
-  download, see the S.A.C.K. page) once on your own load order: it draws a picture for every item of every mod
-  you have, into a mod folder of its own.
+- every item has a full-colour picture made from its own model, and takes as many cells as it is big (a stimpak
+  1x2, a rifle 5x1, armour 3x2 ...). The biggest are placed first; what does not fit goes to the next page.
+  The pictures come from S.P.E.R.M. (a separate download, see the S.A.C.K. page): run it once on your own load
+  order and it draws a picture for every item of every mod you have, into a mod of its own ("S.P.E.R.M. Item
+  Pictures"). Without it every item shows its Pip-Boy picture in one cell.
 - one entry per stack: the same weapon or armour in another condition is its own item with a condition bar.
 - taking from an owned container is stealing, as in the game (the title turns red).
 It is an addon, not a skin: it shows with whatever FORESKIN skin you use, or with another HUD mod (overlay mode).
@@ -43,6 +43,7 @@ older than 1.3.0.
 REQUIREMENTS
 ------------
 - F.O.R.E.S.K.I.N. 1.3.0 or newer (S.A.C.K. uses its script library) and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+- S.P.E.R.M. for the item pictures (run it once; without it: Pip-Boy pictures in one cell)
 - Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 
 INSTALL
@@ -71,12 +72,16 @@ FILES
   Data\Config\FORESKIN\Addons\SACK\addon.ini
   Data\NVSE\plugins\scripts\ln_FORESKIN_SACK.txt  (starts it)
   Data\NVSE\user_defined_functions\SACK\  (the scripts)
-  Data\Config\FORESKIN\Addons\SACK\items.ini  (each item's picture and size)
-  Data\Textures\FORESKIN\Addons\SACK\  (stripes, rings; Items\ = the item pictures)
+  Data\Config\FORESKIN\Addons\SACK\shortnames.ini  (your own short names)
+  Data\Textures\FORESKIN\Addons\SACK\  (stripes, rings)
+  The item pictures are S.P.E.R.M.'s: Data\Config\FORESKIN\SPERM\items.ini, Data\Textures\FORESKIN\SPERM\
+  (older S.P.E.R.M. output and older S.A.C.K. pictures under Addons\SACK are still read after those).
   Data\Sound\fx\foreskin\sack\  (rummaging sound)
 
 CHANGES
 -------
+next  - No premade item pictures in the download any more: S.P.E.R.M. draws them for your own load order, into its
+        own folder (FORESKIN\SPERM), which B.A.N.K. reads too. Pictures from older S.P.E.R.M. / S.A.C.K. keep working.
 1.0.3 - Mouse mode takes back controls and mouse buttons that another mod switches on in the middle of it (for
         example Realtime Pip-Boy Map does when its arm animation ends): a click on an item could still fire the gun.
 1.0.2 - In mouse mode the mouse buttons are hidden from the game too, not only its attack control: on some

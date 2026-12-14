@@ -3342,3 +3342,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - k12 shipped (2026-12-13): batch --index changed 89 Ammo lines (new key sig = new picture id), so --part drew the 71
   new ids and the 71 old ones became orphans (git rm). No style2_since touch needed when a sig changes.
   Local Icons clean run: +153 -152 dds, 216 [Short] lines lost their \x07 sort chars.
+
+## 2026-12-15 chat/sperm-pack: S.P.E.R.M. output in its own folder, no premade pictures in the uploads
+- Owner: "put sperm output in its own folder, and mod upload no longer pack premade". S.P.E.R.M. writes
+  config\FORESKIN\SPERM\items.ini + textures\FORESKIN\SPERM\*.dds into the MO2 mod "S.P.E.R.M. Item Pictures"
+  (was "S.A.C.K. Local Icons": Addons\SACK\items_local.ini + Local\). First run takes over the 1.2 output once
+  (take_over_old: cache + pictures copied, nothing drawn again); the old mod is skipped as a source like the new one.
+- Lookup in S.A.C.K. Fill.gek (and B.A.N.K. Pack.gek, chat/bank 65aa684), EditorID then Fid<form id>:
+  FORESKIN/SPERM/items -> Addons/SACK/items_local -> Addons/SACK/items -> Pip-Boy picture; sHSFDir holds the whole
+  folder. ShortName.gek: shortnames -> SPERM/items -> SACK/items_local -> SACK/items.
+- tools/package.py leaves sack/'s items.ini, Items\, sizes.ini, cartridges.ini out of the S.A.C.K. zip (286 KB now);
+  the repo keeps them for the tools. Folders whose files are all left out are not written into the zip.

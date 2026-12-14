@@ -10,7 +10,7 @@ S.A.C.K. how many cells each one takes.
   --what items | weapons   only the S.A.C.K. item pictures / only the F.O.R.E.S.K.I.N. weapon icons (default: both)
 
 Output - mods of their own (MO2: in your mods folder; else straight into Data):
-  "S.A.C.K. Local Icons":           config\\FORESKIN\\Addons\\SACK\\items_local.ini   textures\\FORESKIN\\Addons\\SACK\\Local\\*.dds
+  "S.P.E.R.M. Item Pictures":       config\\FORESKIN\\SPERM\\items.ini   textures\\FORESKIN\\SPERM\\*.dds (S.A.C.K., B.A.N.K.)
   "FORESKIN Local Weapon Icons":    textures\\FORESKIN\\Weapon\\ and WeaponDetail\\ (the weapon icon of FORESKIN skins)
 It stops and goes on where it stopped: close it whenever you like. Run it again after you add or change mods.
 The pictures are made from your mods' own files: for your own game, do not upload them."""
@@ -18,9 +18,13 @@ import os, sys, re, json, time, zlib, argparse, multiprocessing as mp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-MOD_NAME = 'S.A.C.K. Local Icons'
-REL_INI = os.path.join('config', 'FORESKIN', 'Addons', 'SACK', 'items_local.ini')
-REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
+MOD_NAME = 'S.P.E.R.M. Item Pictures'
+REL_INI = os.path.join('config', 'FORESKIN', 'SPERM', 'items.ini')
+REL_PIC = os.path.join('textures', 'FORESKIN', 'SPERM')
+# 1.2 and older wrote the item pictures under S.A.C.K.'s folders, in a mod of this name: still read by S.A.C.K. /
+# B.A.N.K. after the new folder; its pictures and cache are taken over once (nothing is drawn again)
+OLD_MOD_NAME = 'S.A.C.K. Local Icons'
+OLD_REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
 CACHE = '_sperm_cache.json'
 PICVER = 'p3'          # S.P.E.R.M. 1.2: pictures drawn at the new sizes; bump to draw every picture again
 SHORT_OV = ({}, {})
@@ -128,7 +132,7 @@ def _mo2(loadorder, spec):
             self.mods = mods
             self.plugins = loadorder._read_plugins(os.path.join(prof, 'plugins.txt'))
             import weapons
-            roots = [stock] + [os.path.join(spec['mods'], m) for m in reversed(mods) if m not in (MOD_NAME, weapons.MOD_NAME)]
+            roots = [stock] + [os.path.join(spec['mods'], m) for m in reversed(mods) if m not in (MOD_NAME, OLD_MOD_NAME, weapons.MOD_NAME)]
             bsas, over = {}, set()
             for r in roots:
                 if not os.path.isdir(r): continue
@@ -145,6 +149,21 @@ def _mo2(loadorder, spec):
                 order = loadorder._ini_archives(os.path.join(prof, 'fallout.ini'))
             self._load_archives(bsas, order, over)
     return M()
+
+def take_over_old(spec, a, out, pics_dir, cp):
+    """S.P.E.R.M. 1.2 output (S.A.C.K. Local Icons, under Addons\\SACK) -> the new folders, once, so that nothing is
+    drawn again: its cache and pictures are copied (the old mod is left as it is)"""
+    if os.path.isfile(cp) or a.redo: return
+    old = os.path.join(spec['mods'], OLD_MOD_NAME) if spec['mode'] == 'mo2' and not a.out else out
+    ocp, opic = os.path.join(old, CACHE), os.path.join(old, OLD_REL_PIC)
+    if not (os.path.isfile(ocp) and os.path.isdir(opic)): return
+    import shutil
+    n = 0
+    for f in os.listdir(opic):
+        if f.lower().endswith('.dds') and not os.path.isfile(os.path.join(pics_dir, f)):
+            shutil.copy2(os.path.join(opic, f), os.path.join(pics_dir, f)); n += 1
+    shutil.copy2(ocp, cp)
+    print('  took over %d pictures of S.P.E.R.M. 1.2 from %s' % (n, old))
 
 def out_folder(spec, a, name=MOD_NAME):
     if a.out: return a.out
@@ -298,6 +317,7 @@ def run_items(spec, src, a, t0):
     pics_dir = os.path.join(out, REL_PIC)
     os.makedirs(pics_dir, exist_ok=True)
     cp = os.path.join(out, CACHE)
+    take_over_old(spec, a, out, pics_dir, cp)
     cache = {} if a.redo or not os.path.isfile(cp) else json.load(open(cp))
     sig = {p: signature(src, k) for p, (k, _) in jobs.items()}
     stale = [p for p in cache if p in sig and cache[p].get('sig') != sig[p]]
@@ -336,7 +356,7 @@ def run_items(spec, src, a, t0):
     seen = {}
     for e, p, w, h, c, sn in lines: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c), sn)
     with open(ini, 'w', encoding='cp1252', errors='replace', newline='\r\n') as f:
-        f.write('; S.A.C.K. pictures for this load order, made by S.P.E.R.M. - from your own game files, do not share.\n[Icon]\n')
+        f.write('; Item pictures for this load order (S.A.C.K., B.A.N.K.), made by S.P.E.R.M. - from your own game files, do not share.\n[Icon]\n')
         for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))
         f.write('\n[Short]\n')
         for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, sn))
@@ -367,7 +387,9 @@ def run_items(spec, src, a, t0):
     print('\nDone: %d items, %d pictures%s (%.0f s).' % (len(seen), total - len(bad), (', %d failed - see _sperm_failed.txt' % len(bad)) if bad else '', time.time() - t0))
     print('Written to:', out)
     if spec['mode'] == 'mo2':
-        print('In Mod Organizer 2: press F5 (refresh), tick "%s" and place it below S.A.C.K.' % MOD_NAME)
+        print('In Mod Organizer 2: press F5 (refresh) and tick "%s" (anywhere below F.O.R.E.S.K.I.N.).' % MOD_NAME)
+        if os.path.isdir(os.path.join(spec['mods'], OLD_MOD_NAME)):
+            print('Its pictures are in the new mod now: you can untick (or remove) the old "%s".' % OLD_MOD_NAME)
 
 if __name__ == '__main__':
     mp.freeze_support()

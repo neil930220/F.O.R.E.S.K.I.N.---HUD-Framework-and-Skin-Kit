@@ -3,7 +3,8 @@ by ImBald
 =====================================================================================================
 
 Draws pictures from YOUR load order - every mod you have, TTW included - from each item's own model and textures:
-- S.A.C.K. item pictures (and how many grid cells each item takes)
+- item pictures for S.A.C.K. and B.A.N.K. (and how many grid cells each item takes) - they ship no pictures of
+  their own: without S.P.E.R.M. every item shows its Pip-Boy picture
 - F.O.R.E.S.K.I.N. weapon icons: the white silhouette (Source=WpnIcon) and the detailed black-and-white
   picture (Source=WpnIconDetail), both sides. New in 1.1; you do not need S.A.C.K. for these.
 
@@ -17,14 +18,16 @@ HOW TO USE
    Replace the path with your MO2 folder (the one with ModOrganizer.ini in it).
 3. Wait until it says Done. You can close it any time: run it again and it goes on where it stopped.
 4. In MO2, press F5 and tick the new mods:
-     "S.A.C.K. Local Icons"           below S.A.C.K.
+     "S.P.E.R.M. Item Pictures"       anywhere below F.O.R.E.S.K.I.N.
+     (S.P.E.R.M. 1.2 made "S.A.C.K. Local Icons": its pictures are taken over the first time, nothing is drawn
+     again - then untick the old mod)
      "FORESKIN Local Weapon Icons"    below F.O.R.E.S.K.I.N. (and its TTW Weapon Icons)
 
 Run it again after you add or change mods: it only draws what is new or changed.
 
 Only one kind:
      .\SPERM.bat --mo2 "E:\fallout_nuclear_sunset\game" --what weapons     only the F.O.R.E.S.K.I.N. weapon icons
-     .\SPERM.bat --mo2 "E:\fallout_nuclear_sunset\game" --what items       only the S.A.C.K. item pictures
+     .\SPERM.bat --mo2 "E:\fallout_nuclear_sunset\game" --what items       only the item pictures
 
 Vortex / manual install - use the game's Data folder instead of --mo2 (the files go straight into Data):
      .\SPERM.bat --data "C:\Games\Fallout New Vegas\Data"
@@ -72,12 +75,14 @@ The pictures are made from your own game files: they are for your own game. Do n
 PROBLEMS
 --------
 - _sperm_failed.txt (in the output folder) lists the models that could not be drawn - those items show their
-  Pip-Boy icon in S.A.C.K.
+  Pip-Boy icon in S.A.C.K. / B.A.N.K.
 - _sperm_failed_weapons.txt does the same for weapons - those show F.O.R.E.S.K.I.N.'s picture for their weapon type.
 - A mod weapon whose model is built in an unusual way can come out turned or with a stray part.
 
 CHANGES
 -------
+next Item pictures go to a folder of their own (Config\FORESKIN\SPERM\items.ini, Textures\FORESKIN\SPERM\), in
+     the mod "S.P.E.R.M. Item Pictures": S.A.C.K. and B.A.N.K. both read it. The 1.2 output is taken over once.
 1.2  New item sizes (fitted to reference items, up to 7 x 4; your own in sizes_local.ini). Ammo: one cartridge of
      its calibre (metal look; soft point, tracer, surplus, junk shown), mod calibres too (from the name), your own in
      cartridges_local.ini. Weapons face left. Armour at most 4 x 3. Pictures drawn at an old size are drawn again.
