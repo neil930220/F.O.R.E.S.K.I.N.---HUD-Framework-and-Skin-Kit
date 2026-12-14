@@ -40,8 +40,8 @@ Array_Var aHSFDg
 Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 
 	; M9 (2026-12-14, Bald picked the right-click actions): the item menu BANK/Ctx and the amount picker BANK/Amt
-	; (static tiles, gen_frame.py: CTX_ROWS 3 rows of 20 at pad 8, 160 wide - Amt 220 x 110, buttons 46 x 22 at
-	; x 8 + i x 52, y 80). State BANK/_cx: 0 closed, 1 menu, 2 picker. *BkCx: 0 kind (1 an item of the active
+	; (static tiles, gen_frame.py: CTX_ROWS 3 rows of 18 at a 19 pitch, 1 in, 160 wide - Amt 220 x 76, buttons 53 x 20
+	; at x 1 + i x 54, y 55). State BANK/_cx: 0 closed, 1 menu, 2 picker. *BkCx: 0 kind (1 an item of the active
 	; side's grid, 2 a deal row), 1 side (1 trader, 2 player), 2 list index / deal row, 3 most, 4 amount, 5 hovered
 	; row / button, 6 picker for (1 add, 2 change), 7 fresh (the next digit replaces), 8 rows. *BkCxE enabled rows.
 	; Ops: 1 every frame (Tick.gek: fHSFA / fHSFB cursor, fHSFC left press, fHSFD right press, fHSFE wheel 8 / 9),
@@ -134,6 +134,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			PlayerRef.AuxVarSetFlt "*BkCx" fHSFMax 3
 			PlayerRef.AuxVarSetFlt "*BkCx" fHSFAm 4
 			PlayerRef.AuxVarSetFlt "*BkCx" (0 - 1) 5
+			; owner fix 21:4x (Bald: "cant click"): an AuxVar array only grows by appending - index 8 set before 6 and
+			; 7 was never stored, so the row count read 0 and every click counted as outside. Every index in order.
+			PlayerRef.AuxVarSetFlt "*BkCx" 0 6
+			PlayerRef.AuxVarSetFlt "*BkCx" 0 7
+			PlayerRef.AuxVarSetFlt "*BkCx" 0 8
 			PlayerRef.AuxVarSetRef "*BkCxB" rHSFB
 			PlayerRef.AuxVarSetFlt "*BkCxV" fHSFV
 			; the rows
@@ -142,11 +147,17 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				Let sHSFP := Sv_Construct "BarterMenu/BANK/Ctx/R%g/" iHSFI
 				Let iHSFEn := 1
 				Let iHSFR := 1
+				; owner fix 21:4x (Bald's Tarkov crop): a glyph per row (sHSFA), ">" on the rows that open the picker
+				Let iHSFK := 0
+				Let sHSFA := "ctx_info"
 				If iHSFMd == 1
 					If iHSFI == 0
 						Let sHSFT := "ADD TO DEAL"
+						Let sHSFA := "ctx_add"
 					ElseIf iHSFI == 1
-						Let sHSFT := "ADD AMOUNT..."
+						Let sHSFT := "ADD AMOUNT"
+						Let sHSFA := "ctx_amt"
+						Let iHSFK := 1
 						If fHSFMax <= 1
 							Let iHSFEn := 0
 						EndIf
@@ -155,12 +166,15 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 					EndIf
 				Else
 					If iHSFI == 0
-						Let sHSFT := "CHANGE AMOUNT..."
+						Let sHSFT := "CHANGE AMOUNT"
+						Let sHSFA := "ctx_amt"
+						Let iHSFK := 1
 						If fHSFMax <= 1
 							Let iHSFEn := 0
 						EndIf
 					ElseIf iHSFI == 1
 						Let sHSFT := "REMOVE"
+						Let sHSFA := "ctx_rm"
 					Else
 						Let iHSFR := 0
 					EndIf
@@ -170,11 +184,18 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				SetUIFloat (sHSFP + "H/visible") 0
 				If iHSFR == 1
 					SetUIString (sHSFP + "T/string") (sHSFT)
+					SetUIString (sHSFP + "TH/string") (sHSFT)
+					Let sHSFA := "FORESKIN\Addons\BANK\icons\" + sHSFA + ".dds"
+					SetUIString (sHSFP + "Ic/filename") (sHSFA)
+					SetUIFloat (sHSFP + "Gt/visible") iHSFK
 					If iHSFEn == 1
-						SetUIFloat (sHSFP + "T/alpha") 255
+						Let fHSFT := 255
 					Else
-						SetUIFloat (sHSFP + "T/alpha") 90
+						Let fHSFT := 100
 					EndIf
+					SetUIFloat (sHSFP + "T/alpha") fHSFT
+					SetUIFloat (sHSFP + "Ic/alpha") fHSFT
+					SetUIFloat (sHSFP + "Gt/alpha") fHSFT
 				EndIf
 				Let iHSFI += 1
 			Loop
@@ -184,7 +205,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			EndIf
 			PlayerRef.AuxVarSetFlt "*BkCx" iHSFR 8
 			Let fHSFW := 160
-			Let fHSFH := 16 + 20 * iHSFR
+			Let fHSFH := 1 + 19 * iHSFR
 			SetUIFloat "BarterMenu/BANK/Ctx/_h" fHSFH
 			; at the cursor, flipped left / up to stay inside the frame
 			Let fHSFX := fHSFD + 4
@@ -230,12 +251,13 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			EndIf
 		ElseIf iHSFSt == 1
 			; the row under the cursor
-			Let fHSFX := fHSFA - (GetUIFloat "BarterMenu/BANK/Ctx/x") - 8
-			Let fHSFY := fHSFB - (GetUIFloat "BarterMenu/BANK/Ctx/y") - 8
+			; rows 18 high, 19 apart, 1 unit in (gen_frame.py CTX_RH / CTX_RP), 158 wide
+			Let fHSFX := fHSFA - (GetUIFloat "BarterMenu/BANK/Ctx/x") - 1
+			Let fHSFY := fHSFB - (GetUIFloat "BarterMenu/BANK/Ctx/y") - 1
 			Let iHSFR := 0 - 1
 			Let iHSFK := PlayerRef.AuxVarGetFlt "*BkCx" 8
-			If fHSFX >= 0 && fHSFX < 144 && fHSFY >= 0 && fHSFY < 20 * iHSFK
-				Let iHSFR := Floor (fHSFY / 20)
+			If fHSFX >= 0 && fHSFX < 158 && fHSFY >= 0 && fHSFY < 19 * iHSFK
+				Let iHSFR := Floor (fHSFY / 19)
 			EndIf
 			Let iHSFEn := 0
 			If iHSFR >= 0
@@ -266,9 +288,10 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			Let fHSFX := fHSFA - (GetUIFloat "BarterMenu/BANK/Amt/x")
 			Let fHSFY := fHSFB - (GetUIFloat "BarterMenu/BANK/Amt/y")
 			Let iHSFR := 0 - 1
-			If fHSFY >= 80 && fHSFY < 102 && fHSFX >= 8 && fHSFX < 212
-				Let iHSFR := Floor ((fHSFX - 8) / 52)
-				If fHSFX - 8 - 52 * iHSFR >= 46
+			; buttons 53 x 20 at x 1 + i x 54, y 55 (gen_frame.py AMT_BY)
+			If fHSFY >= 55 && fHSFY < 75 && fHSFX >= 1 && fHSFX < 217
+				Let iHSFR := Floor ((fHSFX - 1) / 54)
+				If fHSFX - 1 - 54 * iHSFR >= 53
 					Let iHSFR := 0 - 1
 				EndIf
 			EndIf
@@ -287,7 +310,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			EndIf
 			Let fHSFT := fHSFAm
 			If fHSFC == 1
-				If fHSFX < 0 || fHSFY < 0 || fHSFX >= 220 || fHSFY >= 110
+				If fHSFX < 0 || fHSFY < 0 || fHSFX >= 220 || fHSFY >= 76
 					Let iHSFAct := 99
 				ElseIf iHSFR == 0
 					Let fHSFAm := 1
@@ -401,8 +424,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		If fHSFX + 220 > (GetUIFloat "BarterMenu/BANK/width")
 			Let fHSFX := (GetUIFloat "BarterMenu/BANK/width") - 224
 		EndIf
-		If fHSFY + 110 > (GetUIFloat "BarterMenu/BANK/height")
-			Let fHSFY := (GetUIFloat "BarterMenu/BANK/height") - 114
+		If fHSFY + 76 > (GetUIFloat "BarterMenu/BANK/height")
+			Let fHSFY := (GetUIFloat "BarterMenu/BANK/height") - 80
 		EndIf
 		SetUIFloat "BarterMenu/BANK/Amt/x" fHSFX
 		SetUIFloat "BarterMenu/BANK/Amt/y" fHSFY

@@ -839,17 +839,22 @@ def fill_menu(top, kind):
         setv(top, 'BANK/Amt/N', 'string', 'Mercenary Combat Vest')
         setv(top, 'BANK/Amt/Q', 'string', '12')
         setv(top, 'BANK/Amt/M', 'string', 'OF 40')
-        setv(top, 'BANK/Amt/B1/H', 'visible', 1)
+        setv(top, 'BANK/Amt/B3/H', 'visible', 1)
         setv(top, 'BANK/Amt', 'visible', 1)
         return
-    rows = (('ADD TO DEAL', 1), ('ADD AMOUNT...', 1), ('INSPECT', 1)) if kind == 'grid' else \
-        (('CHANGE AMOUNT...', 0), ('REMOVE', 1))
-    for i, (t, on) in enumerate(rows):
-        setv(top, 'BANK/Ctx/R%d' % i, 'visible', 1)
-        setv(top, 'BANK/Ctx/R%d/T' % i, 'string', t)
-        setv(top, 'BANK/Ctx/R%d/T' % i, 'alpha', 255 if on else 90)
-    setv(top, 'BANK/Ctx/R1/H', 'visible', 1)
-    setv(top, 'BANK/Ctx', '_h', 16 + 20 * len(rows))
+    rows = (('ADD TO DEAL', 1, 'ctx_add', 0), ('ADD AMOUNT', 1, 'ctx_amt', 1), ('INSPECT', 1, 'ctx_info', 0)) \
+        if kind == 'grid' else (('CHANGE AMOUNT', 0, 'ctx_amt', 1), ('REMOVE', 1, 'ctx_rm', 0))
+    for i, (t, on, ic, more) in enumerate(rows):
+        q = 'BANK/Ctx/R%d' % i
+        setv(top, q, 'visible', 1)
+        for n in ('T', 'TH'):
+            setv(top, q + '/' + n, 'string', t)
+        setv(top, q + '/Ic', 'filename', 'FORESKIN\\Addons\\BANK\\icons\\%s.dds' % ic)
+        setv(top, q + '/Gt', 'visible', more)
+        for n in ('T', 'Ic', 'Gt'):
+            setv(top, q + '/' + n, 'alpha', 255 if on else 100)
+    setv(top, 'BANK/Ctx/R%d/H' % (len(rows) - 1), 'visible', 1)
+    setv(top, 'BANK/Ctx', '_h', 1 + 19 * len(rows))
     setv(top, 'BANK/Ctx', 'x', x); setv(top, 'BANK/Ctx', 'y', y)
     setv(top, 'BANK/Ctx', 'visible', 1)
     setv(top, 'BANK', '_pin', 1)

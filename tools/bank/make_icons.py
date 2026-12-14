@@ -15,7 +15,7 @@ import zlib
 from pathlib import Path
 
 NAMES = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid',
-         'cat_misc', 'st_shield', 'st_cnd', 'st_wg', 'st_vw', 'st_dmg', 'st_dps', 'st_fx', 'st_add')
+         'cat_misc', 'st_shield', 'st_cnd', 'st_wg', 'st_vw', 'st_dmg', 'st_dps', 'st_fx', 'st_add', 'ctx_info', 'ctx_add', 'ctx_amt', 'ctx_rm', 'ctx_more')
 SIZE = 64
 HERE = Path(__file__).resolve().parent
 SRC = HERE / 'icons_src'
@@ -208,6 +208,13 @@ GLYPHS = {
     'st_fx': [poly((32, 2), (39, 25), (62, 32), (39, 39), (32, 62), (25, 39), (2, 32), (25, 25))],
     # capsule (addiction)
     'st_add': [line((18, 46), (46, 18), w=20), hole(line((31, 33), (33, 31), w=3))],
+    # item menu rows (M9, owner fix 21:4x): "i" (INSPECT), plus (ADD TO DEAL), a stack (AMOUNT), minus (REMOVE)
+    'ctx_info': [disc(32, 12, 7), rect(25, 24, 14, 32), rect(19, 24, 8, 6), rect(19, 50, 26, 8)],
+    'ctx_add': [rect(26, 8, 12, 48), rect(8, 26, 48, 12)],
+    'ctx_amt': [rect(10, 8, 44, 12), rect(10, 26, 44, 12), rect(10, 44, 44, 12)],
+    'ctx_rm': [rect(8, 26, 48, 12)],
+    # ">" - the row opens something
+    'ctx_more': [line((18, 8), (44, 32), (18, 56), w=10)],
 }
 
 
