@@ -3224,3 +3224,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - RELEASE DEPENDENCY: B.A.N.K.'s INSPECT clipping needs FORESKIN.dll with FORESKIN:BankIspPort / BankIspPortOff
   (branch chat/bank-ispclip b56058e, DLL 01a8a6212af596c2, on top of chat/editor-snapready e4c41e4). The next
   FORESKIN release must ship a DLL built from source that includes it; with an older DLL the model only zooms to 1.15x.
+
+## 2026-12-15 B.A.N.K. item pictures without S.A.C.K. (S.P.E.R.M. output in its own folder)
+- Owner's choice: S.P.E.R.M. writes to its own folder - config\FORESKIN\SPERM\items.ini and textures\FORESKIN\SPERM\*.dds,
+  MO2 mod "S.P.E.R.M. Item Pictures" (was "S.A.C.K. Local Icons" at Addons\SACK\items_local.ini + Local\) - and no
+  mod upload ships premade pictures anymore (S.A.C.K. drops items.ini + Items\; branch chat/sperm-pack).
+- Pack.gek lookup (EditorID, then Fid<form id>): FORESKIN/SPERM/items -> Addons/SACK/items_local (older S.P.E.R.M.
+  output) -> Addons/SACK/items (older S.A.C.K. installs) -> Pip-Boy picture. sHSFDir now holds the whole folder.
+  Same order in S.A.C.K. Fill.gek / ShortName.gek (chat/sperm-pack).
+- ItemCat.gek copied into BANK\ (Pack compiled SACK\ItemCat): B.A.N.K. no longer needs S.A.C.K. at all; S.A.C.K.'s
+  addon.ini [Palette] is still read when present (SackCol.gek), else built-in cell colours.
+- Release: B.A.N.K. requires FORESKIN (next version, the BankIspPort DLL) + S.P.E.R.M. for pictures; S.A.C.K. optional.
