@@ -284,9 +284,10 @@ static uint8_t *g_ispCam = nullptr;
 static bool g_ispSaved = false, g_ispCut = false;
 static float g_ispFrus[4], g_ispPort[4];
 
+static bool NiIsNode(uint8_t *o);
 static uint8_t *NiChildNamed(uint8_t *node, const char *name)
 {
-	if (!node) return nullptr;
+	if (!node || !NiIsNode(node)) return nullptr;
 	uint8_t **base = *(uint8_t ***)(node + 0xA0);
 	uint16_t n = *(uint16_t *)(node + 0xA6);
 	if (!base) return nullptr;
@@ -300,14 +301,84 @@ static uint8_t *NiChildNamed(uint8_t *node, const char *name)
 	return nullptr;
 }
 
-static uint8_t *IspCamera()
+// NiObject virtuals (JG NiObject.hpp): slot 2 GetRTTI (NiRTTI: name +0, base +4), slot 3 IsNode (this or nullptr).
+// Only nodes are walked: other objects have no children array at +0x9C.
+typedef void *(__thiscall *NiVirtFn)(void *);
+static bool NiIsNode(uint8_t *o) { return o && ((NiVirtFn)((*(void ***)o)[3]))(o) != nullptr; }
+static const char *NiRtti(uint8_t *o)
 {
-	uint8_t *sg = *(uint8_t **)0x011DEB7C;
-	if (!sg) return nullptr;
-	uint8_t **base = *(uint8_t ***)(sg + 0xA0);
-	if (!base || *(uint16_t *)(sg + 0xA6) == 0) return nullptr;
-	uint8_t *root = NiChildNamed(base[0], "JG_CameraOverlaySceneRoot");
-	return NiChildNamed(root, "JG_OverlayCamera");
+	if (!o) return "";
+	void *r = ((NiVirtFn)((*(void ***)o)[2]))(o);
+	return r && *(const char **)r ? *(const char **)r : "";
+}
+
+static uint8_t *NiFindNamed(uint8_t *node, const char *name, int depth)
+{
+	if (!node || depth < 0) return nullptr;
+	const char *nm = *(const char **)(node + 8);
+	if (nm && !_stricmp(nm, name)) return node;
+	if (depth == 0 || !NiIsNode(node)) return nullptr;
+	uint8_t **base = *(uint8_t ***)(node + 0xA0);
+	uint16_t mx = *(uint16_t *)(node + 0xA4), n = *(uint16_t *)(node + 0xA6);
+	if (!base || n == 0 || n > mx || mx > 4096) return nullptr;
+	for (uint16_t i = 0; i < n; i++)
+	{
+		uint8_t *r = NiFindNamed(base[i], name, depth - 1);
+		if (r) return r;
+	}
+	return nullptr;
+}
+
+static bool g_ispDumped = false;
+static void IspDump(uint8_t *node, int depth, int indent)
+{
+	if (!node || indent > depth) return;
+	const char *nm = *(const char **)(node + 8);
+	if (!NiIsNode(node)) { Log("bank: inspect port - %*s%s (%s)", indent * 2, "", nm ? nm : "<no name>", NiRtti(node)); return; }
+	uint8_t **base = *(uint8_t ***)(node + 0xA0);
+	uint16_t mx = *(uint16_t *)(node + 0xA4), n = *(uint16_t *)(node + 0xA6);
+	Log("bank: inspect port - %*s%s (%s, %u / %u)", indent * 2, "", nm ? nm : "<no name>", NiRtti(node), n, mx);
+	if (!base || n == 0 || n > mx || mx > 64) return;
+	for (uint16_t i = 0; i < n; i++) IspDump(base[i], depth, indent + 1);
+}
+
+// The overlay root ("JG_CameraOverlaySceneRoot") is the parent of every overlay reference's 3D and of the two
+// cameras. It hangs under the world camera root only between JG's Update and its render (AutoObjectOffset detaches
+// it for the render and Update attaches it again), so a search from the world scene graph misses it at script time
+// (log 23:18: "no JG_OverlayCamera found" every frame). The script gives the overlay reference's form id instead
+// (Isp traits _rfh / _rfl, high / low 16 bits): its 3D (TESObjectREFR +0x64 RenderState, +0x14 NiNode) has the
+// overlay root as its parent (NiAVObject +0x18). The scene graph search stays as a second way.
+static uint8_t *IspCamera(void *isp)
+{
+	uint8_t *root = nullptr;
+	uint32_t id = ((uint32_t)SlotGet(isp, "_rfh", 0) << 16) | ((uint32_t)SlotGet(isp, "_rfl", 0) & 0xFFFF);
+	uint8_t *ref = id ? ((uint8_t *(__cdecl *)(uint32_t))0x004839C0)(id) : nullptr;
+	uint8_t ty = ref ? ref[4] : 0;	// TESForm +4 type: 0x3A REFR (0x3B ACHR, 0x3C ACRE)
+	if (ty < 0x3A || ty > 0x3C) ref = nullptr;
+	uint8_t *rs = ref ? *(uint8_t **)(ref + 0x64) : nullptr;
+	uint8_t *ref3d = rs ? *(uint8_t **)(rs + 0x14) : nullptr;
+	uint8_t *par = ref3d ? *(uint8_t **)(ref3d + 0x18) : nullptr;
+	if (par && !_stricmp(*(const char **)(par + 8) ? *(const char **)(par + 8) : "", "JG_CameraOverlaySceneRoot")) root = par;
+	if (!root)
+	{
+		uint8_t *sg = *(uint8_t **)0x011DEB7C;
+		root = sg ? NiFindNamed(sg, "JG_CameraOverlaySceneRoot", 4) : nullptr;
+	}
+	uint8_t *cam = root ? NiChildNamed(root, "JG_OverlayCamera") : nullptr;
+	if (cam && strcmp(NiRtti(cam), "NiCamera") != 0)
+	{
+		if (!g_ispDumped) Log("bank: inspect port - JG_OverlayCamera is a %s, not a NiCamera - left alone", NiRtti(cam));
+		g_ispDumped = true;
+		return nullptr;
+	}
+	if (!cam && !g_ispDumped)
+	{
+		g_ispDumped = true;
+		Log("bank: inspect port - no overlay camera: ref %08X type %02X -> %p, 3D %p, its parent %p (%s), root %p", id, ty, ref, ref3d, par,
+			par && *(const char **)(par + 8) ? *(const char **)(par + 8) : "-", root);
+		if (root) IspDump(root, 1, 0);
+	}
+	return cam;
 }
 
 static void IspRestore()
@@ -329,8 +400,8 @@ static void BankIspPortEvent(void *, void *)
 	uint8_t *bm = *(uint8_t **)0x011D8FA4;
 	void *isp = bm ? SlotChild(SlotChild(*(void **)(bm + 4), "BANK"), "Isp") : nullptr;
 	if (!isp || SlotGet(isp, "_vp", 0) != 1.0f) { IspRestore(); return; }
-	uint8_t *cam = IspCamera();
-	if (!cam) { Log("bank: inspect port - no JG_OverlayCamera found"); SlotSet(isp, "_vok", 0); return; }
+	uint8_t *cam = IspCamera(isp);
+	if (!cam) { SlotSet(isp, "_vok", 0); return; }
 	if (!g_ispSaved || cam != g_ispCam)
 	{
 		g_ispCam = cam;
