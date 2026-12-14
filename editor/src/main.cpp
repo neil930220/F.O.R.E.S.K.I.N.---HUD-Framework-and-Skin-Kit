@@ -280,7 +280,7 @@ static void BuyPerkEvent(void *, void *)
 // Inspect Menu and other overlay users get the full screen back. Offsets: JG internal/Game/Gamebryo NiCamera.hpp
 // (size 0x114), NiNode children NiTArray at +0x9C (data +0xA0, size +0xA6), NiObjectNET name +0x08; scene graph
 // 0x011DEB7C (TESMain::GetWorldSceneGraph), camera root = its child 0.
-static uint8_t *g_ispCam = nullptr;
+static uint8_t *g_ispCam = nullptr, *g_ispRef3d = nullptr;
 static bool g_ispSaved = false, g_ispCut = false;
 static float g_ispFrus[4], g_ispPort[4];
 
@@ -358,6 +358,7 @@ static uint8_t *IspCamera(void *isp)
 	uint8_t *rs = ref ? *(uint8_t **)(ref + 0x64) : nullptr;
 	uint8_t *ref3d = rs ? *(uint8_t **)(rs + 0x14) : nullptr;
 	uint8_t *par = ref3d ? *(uint8_t **)(ref3d + 0x18) : nullptr;
+	if (ref3d) g_ispRef3d = ref3d;
 	if (par && !_stricmp(*(const char **)(par + 8) ? *(const char **)(par + 8) : "", "JG_CameraOverlaySceneRoot")) root = par;
 	if (!root)
 	{
@@ -392,8 +393,38 @@ static void IspRestore()
 	g_ispCut = false;
 }
 
-// FORESKIN:BankIspPortOff: back to the full screen, no tile read (every close path, also while the menu fades out)
-static void BankIspPortOffEvent(void *, void *) { IspRestore(); }
+// objects below a node (the node itself not counted; children of nodes only)
+static int NiCountBelow(uint8_t *node, int depth)
+{
+	if (!node || depth > 64 || !NiIsNode(node)) return 0;
+	uint8_t **base = *(uint8_t ***)(node + 0xA0);
+	uint16_t mx = *(uint16_t *)(node + 0xA4), n = *(uint16_t *)(node + 0xA6);
+	if (!base || n > mx) return 0;
+	int c = 0;
+	for (uint16_t i = 0; i < n; i++)
+		if (base[i]) c += 1 + NiCountBelow(base[i], depth + 1);
+	return c;
+}
+
+// FORESKIN:BankIspPortOff: back to the full screen, no tile read (every close path, also while the menu fades out).
+// Owner report 15:37 ("after open some inspect, lag start stack"): also logs what is left on the overlay reference's
+// 3D after the close - it must be the same number every time.
+// Counted only while the cut is on (the reference was live this frame): after a load JG deletes its references, so
+// the pointer is dropped here and never read again.
+static void BankIspPortOffEvent(void *, void *)
+{
+	bool live = g_ispCut;
+	IspRestore();
+	if (live && g_ispRef3d)
+	{
+		uint8_t **base = *(uint8_t ***)(g_ispRef3d + 0xA0);
+		uint16_t n = *(uint16_t *)(g_ispRef3d + 0xA6);
+		int direct = 0;
+		for (uint16_t i = 0; base && i < n; i++) if (base[i]) direct++;
+		Log("bank: inspect close - overlay reference 3D keeps %d children, %d objects in all", direct, NiCountBelow(g_ispRef3d, 0));
+	}
+	g_ispRef3d = nullptr;
+}
 
 static void BankIspPortEvent(void *, void *)
 {
