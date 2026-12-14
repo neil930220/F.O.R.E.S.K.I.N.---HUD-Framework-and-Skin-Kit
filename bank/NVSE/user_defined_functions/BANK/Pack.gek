@@ -82,6 +82,10 @@ Int iHSFHa2
 Int iHSFHa3
 Int iHSFHa4
 Int iHSFHa5
+Int iHSFNpS
+Int iHSFNpL
+Int iHSFNpO
+Int iHSFNpP
 
 Begin Function { iHSFSide }
 
@@ -162,6 +166,10 @@ Begin Function { iHSFSide }
 	Let aHSFIx := Ar_Construct "array"
 	Let aHSFCt := Ar_Construct "array"
 	Let iHSFN := 0
+	Let iHSFNpS := 0
+	Let iHSFNpL := 0
+	Let iHSFNpO := 0
+	Let iHSFNpP := 0
 	; owner 18:9x: which filters have items on this side (the filter buttons' three states, grid _h0 - _h5)
 	Let iHSFHa1 := 0
 	Let iHSFHa2 := 0
@@ -405,6 +413,16 @@ Begin Function { iHSFSide }
 							Let iHSFCat := ToNumber (aHSFP[3])
 						EndIf
 					EndIf
+					; which folder the picture came from (the log line below)
+					If iHSFOn == 0
+						Let iHSFNpP += 1
+					ElseIf Eval (sHSFDir == "FORESKIN\SPERM")
+						Let iHSFNpS += 1
+					ElseIf Eval (sHSFDir == "FORESKIN\Addons\SACK\Local")
+						Let iHSFNpL += 1
+					Else
+						Let iHSFNpO += 1
+					EndIf
 					If iHSFOn == 0
 						Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
 						If iHSFPicOk == 1
@@ -601,7 +619,7 @@ Begin Function { iHSFSide }
 	SetUIFloat (sHSFG + "/_sc") fHSFV
 	SetUIFloat (sHSFG + "/_tg") fHSFV
 	SetUIFloat (sHSFG + "/_fo") 0
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: side %g filter %g - %g items in %g rows (mult %.4f, discount %g)" iHSFSide iHSFFt iHSFN iHSFPn fHSFMult fHSFDisc
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: side %g filter %g - %g items in %g rows (mult %.4f, discount %g), pictures %g S.P.E.R.M. %g old-local %g old-sack %g pip-boy" iHSFSide iHSFFt iHSFN iHSFPn fHSFMult fHSFDisc iHSFNpS iHSFNpL iHSFNpO iHSFNpP
 	Let rHSFR := CompileScript "BANK\Page.gek"
 	If Eval IsFormValid rHSFR
 		Call rHSFR iHSFSide
