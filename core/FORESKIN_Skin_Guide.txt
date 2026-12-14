@@ -517,6 +517,10 @@ Notify       (1.4.0, section 18) cards, slot 0 the newest of up to 4 (i = 0..3):
              Labels (Notify.ini [Labels], translatable): NtfLblTasks NtfLblActive NtfLblOk NtfLblFail.
              Fonts for other languages: Font=[Opt.Name] with a choice option of font numbers (the EFT skin:
              FontText / FontBold on the Options page; its Bender fonts have Latin letters only).
+             A skin made for its own font lists in [Fonts] Fit<n>=factor (n = 1..8) how much smaller game font n is
+             drawn when a text's size comes from Size=, so a picked game font keeps the letter size (EFT: Fit7=0.69).
+             Each ini has its own table (an addon's texts do not take the skin's). S.A.C.K. Font=0 reads the
+             options FontText / FontBold of the skin.
 Changes      HPRecent APRecent AmmoRecent RadRecent (seconds since the value last changed, in steps of 0.1; 999 after a minute)
 Crosshair    what the game's prompt is about (0 while there is no prompt):
              TgtOn  TgtKind (1 item, 2 container, 3 door, 4 terminal, 5 person or creature, 6 other)
