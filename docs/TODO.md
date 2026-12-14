@@ -21,6 +21,17 @@ After the upload: merge release/1.4.0 into main (owner, terminal).
 - Run 13:15 (64f79b9 deployed 12:50): load frame 1794 ms, addons 4839 ms (longest 76), sheet picture frames: figure sheets 3296x696 449-518 ms each, clock 65-70, notify 24-87. Step 4 (BUILT): [Debug] SheetMaxSide (default 2048, -1 = no limit) - the figure sheets fall back to lazy frame tiles; sheet files kept.
 - Test: sheets show the right frame (clock, notify spin, posture figures), crop/zoom as decomp says, S.A.C.K. first-open hitch, Verbose count lines.
 
+## Non-English text / CJK fonts (chat/cjk-fonts from main 5acd219, 2026-12-14) - BUILT, NOT DEPLOYED, UNTESTED in game
+- S.A.C.K. Font=0 follows the skin's FontText / FontBold (SACK/OptFont.gek) at the skin's [Fonts] Fit (zooms x Fit,
+  grid names via *SACKFz). FontFit cache per ini (*HSFFit<n><file>). Editor: FontOf expands [Opt.*] (live pushes set
+  font 3 on every EFT text before), Fit in live text zoom, font combos: 27 / 28 + "follow option" entries.
+  READMEs (core, EFT, S.A.C.K.) "Non-English text / 中文", Skin Guide [Fonts] Fit<n>.
+- DLL a31bfd490bf34db4 (main-based). Dev stack (chat/bank-ispclip f0da767) + the same patch: 9eb651c2659b4551 in
+  HSF_dev_attic/cjk-fonts/. editor-snapready / bank-ispclip need the patch (applies with offset 209).
+- Check: EFT FontText=7 / FontBold=8 -> S.A.C.K. title, item names, SEARCH, UNSEARCHED in font 7/8 at Bender size;
+  F11 drag of an EFT text keeps Bender (or the option's font); font combo shows "[Opt.FontText] = 27 Bender";
+  chat/sack-lazy builds the grid later - *SACKFz is set in Build.gek, still there.
+
 ## EFT skin options for 1.4.1, split by widget (chat/eft-options from chat/notify-l10n ad05bc5, 2026-12-12) - NOT DEPLOYED, NOT RUN in game
 - Owner picked options 1,2,3,4,6,8,10,11,12,13,14,15 and "headings on one Options page". EFT [Options] now 37 options
   under 12 headings: AmmoMode (Off default, = the old Enabled=0), Needs, ShowLoc + Clock 12h (clock\d2_#.dds,
