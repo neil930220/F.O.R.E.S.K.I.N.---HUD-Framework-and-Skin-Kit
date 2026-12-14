@@ -117,7 +117,9 @@ Begin Function { iHSFBkMenu }
 	EndIf
 	; the search box starts empty and unfocused in every trade menu (Search.gek)
 	PlayerRef.AuxVarSetStr "*BkQ" " "
+	PlayerRef.AuxVarSetStr "*BkQT" " "
 	PlayerRef.AuxVarSetFlt "*BkSF" 0
+	PlayerRef.AuxVarSetFlt "*BkSS" 2
 	; the grids are in the static Frame.xml too (T and S with 80 slots each): Grid.gek (runtime inject) only without it
 	If Eval (GetUIFloat "BarterMenu/BANK/_st") != 1
 		Let rHSFFn := CompileScript "BANK\Grid.gek"

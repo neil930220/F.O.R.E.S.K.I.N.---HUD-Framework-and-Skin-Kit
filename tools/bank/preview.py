@@ -789,6 +789,7 @@ BACKDROP = [None]
 
 
 INFO = [None]
+TSEARCH = [None]
 # owner request 2026-12-13: --info armor|aid|weapon fills the Inf panel the way Info.gek does (sample numbers)
 INFO_SAMPLES = {
     'armor': dict(r1=('DR', '13', 'DT', '9'), cnd=(0.7, '532'), s3='Medium',
@@ -845,7 +846,15 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
     lay['TCell'] = layout.get('TCell', 56)
     lay['SCell'] = layout.get('SCell', 56)
     lay['DCell'] = layout.get('DCell', 76)
+    if TSEARCH[0]:
+        # owner request 2026-12-14: the trader's SEARCH box typed (Pack.gek keeps names containing it, any case)
+        q = TSEARCH[0].upper()
+        snap = dict(snap, trader=[r for r in snap['trader']
+                                  if q in (r.get('label') or r.get('name', '')).upper()])
     apply_state(top, snap, runtime, lay, tab, deal, hover)
+    if TSEARCH[0]:
+        setv(top, 'BANK/TrQt', 'string', TSEARCH[0].upper())
+        setv(top, 'BANK/TrQx', 'visible', 1)
     if INFO[0]:
         fill_info(top, INFO[0])
     cv = Canvas(assets, *SCREEN)
@@ -914,6 +923,7 @@ def main():
     ap.add_argument('--scroll', type=float, default=0, help='rows scrolled in the trader and stash grids, may be fractional (smooth scroll)')
     ap.add_argument('--deal', action='store_true', help='put three items into the deal (DEAL active, deal grid)')
     ap.add_argument('--hover', type=int, help='hover frame on trader cell N')
+    ap.add_argument('--tsearch', help="text typed into the trader's SEARCH box")
     ap.add_argument('--info', choices=('armor', 'aid', 'weapon'), help='show the item info panel with sample stats')
     ap.add_argument('--snapshot', help='snapshot.ini from the game')
     ap.add_argument('--sample', action='store_true', help='use the bundled / built-in sample, not the game snapshot')
@@ -928,6 +938,7 @@ def main():
     a = ap.parse_args()
     SCROLL[0] = a.scroll
     INFO[0] = a.info
+    TSEARCH[0] = a.tsearch
     ZONE[0] = a.zone
 
     folder = a.folder

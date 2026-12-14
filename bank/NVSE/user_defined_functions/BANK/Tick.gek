@@ -30,7 +30,7 @@ Begin Function {}
 		; the search box's keys back, whatever happened (no tile touched - the menu is gone)
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 4
+			Call rHSFIn 4 0
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick stops - BarterMenu/BANK is gone"
@@ -50,7 +50,7 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/_quit" 2
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 4
+			Call rHSFIn 4 0
 		EndIf
 		If fHSFDb == 1
 			Let fHSFP := GetTimePlayed 0
@@ -80,7 +80,7 @@ Begin Function {}
 		If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
 			Let rHSFIn := CompileScript "BANK\Search.gek"
 			If Eval IsFormValid rHSFIn
-				Call rHSFIn 3
+				Call rHSFIn 3 0
 			EndIf
 		EndIf
 		Return
@@ -89,7 +89,7 @@ Begin Function {}
 	If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 1
+			Call rHSFIn 1 0
 		EndIf
 	EndIf
 	; ---- M6: Space = DEAL! The stock menu binds no Space to anything visible (barter_menu.xml: only xbuttonx /
@@ -256,19 +256,40 @@ Begin Function {}
 			; the SEARCH box (zone 0, layout Search*): a click on it focuses it, on its X (when not empty)
 			; clears it, anywhere else lets it go
 			Let iHSFWh := 0
+			Let iHSFCl := 0
 			Let fHSFZx := PlayerRef.AuxVarGetFlt "*BkLy" 20
 			Let fHSFZy := PlayerRef.AuxVarGetFlt "*BkLy" 21
 			Let fHSFZw := PlayerRef.AuxVarGetFlt "*BkLy" 22
 			Let fHSFZh := PlayerRef.AuxVarGetFlt "*BkLy" 23
 			If fHSFMx >= fHSFZx && fHSFMx < fHSFZx + fHSFZw && fHSFMy >= fHSFZy && fHSFMy < fHSFZy + fHSFZh
 				Let iHSFWh := 2
+				Let iHSFCl := 2
 				If fHSFMx >= fHSFZx + fHSFZw - (PlayerRef.AuxVarGetFlt "*BkLy" 24)
 					If Eval (GetUIFloat "BarterMenu/BANK/StQx/visible") == 1
 						Let iHSFWh := 5
 					EndIf
 				EndIf
-			ElseIf Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
-				Let iHSFWh := 3
+			EndIf
+			; owner request 2026-12-14: the trader's SEARCH box (layout TSearch*, *BkLy 52 - 55, W 0 = none)
+			Let fHSFZx := PlayerRef.AuxVarGetFlt "*BkLy" 52
+			Let fHSFZy := PlayerRef.AuxVarGetFlt "*BkLy" 53
+			Let fHSFZw := PlayerRef.AuxVarGetFlt "*BkLy" 54
+			Let fHSFZh := PlayerRef.AuxVarGetFlt "*BkLy" 55
+			If iHSFWh == 0 && fHSFZw > 0
+				If fHSFMx >= fHSFZx && fHSFMx < fHSFZx + fHSFZw && fHSFMy >= fHSFZy && fHSFMy < fHSFZy + fHSFZh
+					Let iHSFWh := 2
+					Let iHSFCl := 1
+					If fHSFMx >= fHSFZx + fHSFZw - (PlayerRef.AuxVarGetFlt "*BkLy" 24)
+						If Eval (GetUIFloat "BarterMenu/BANK/TrQx/visible") == 1
+							Let iHSFWh := 5
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			If iHSFWh == 0
+				If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
+					Let iHSFWh := 3
+				EndIf
 			EndIf
 			; sounds (Snd.gek), once per press: 1 BUY / SELL, 4 clear, 3 the search box
 			Let iHSFSk := 0
@@ -289,7 +310,7 @@ Begin Function {}
 			If iHSFWh > 0
 				Let rHSFIn := CompileScript "BANK\Search.gek"
 				If Eval IsFormValid rHSFIn
-					Call rHSFIn iHSFWh
+					Call rHSFIn iHSFWh iHSFCl
 				EndIf
 			EndIf
 			Let fHSFZx := GetUIFloat "BarterMenu/BANK/_tab"

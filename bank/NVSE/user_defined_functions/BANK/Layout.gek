@@ -14,7 +14,7 @@ Begin Function {}
 	; per trade menu by Make.gek. A missing key, 0 or less, or a value over 2000 keeps the built-in number (the M6
 	; layout). Index list: 0-3 Buy XYWH, 4-7 Sell, 8-11 Clear, 12-15 Deal, 16-19 Leave, 20-23 Search XYWH, 24 SearchClearW,
 	; 25-28 TZone, 29-32 SZone, 33-36 DZone, 37-39 TGridX TGridY TCell, 40-42 SGrid, 43-45 DGrid, 46 TFiltX, 47 SFiltX,
-	; 48 FiltY, 49 FiltPitch, 50 FiltW, 51 FiltH.
+	; 48 FiltY, 49 FiltPitch, 50 FiltW, 51 FiltH, 52-55 TSearch XYWH (the trader's SEARCH box, W 0 = none).
 	Let aHSFLn := Ar_Construct "array"
 	Let aHSFLd := Ar_Construct "array"
 	Let aHSFLp := Ar_List "BuyX", "BuyY", "BuyW", "BuyH", "SellX", "SellY", "SellW", "SellH", "ClearX", "ClearY", "ClearW", "ClearH", "DealX"
@@ -45,6 +45,14 @@ Begin Function {}
 	Let aHSFLq := Ar_List 56, 1030, 96, 56, 680, 240, 56, 610, 980, 96, 60, 50, 56
 	Let iHSFI := 0
 	While iHSFI < 13
+		Ar_Append aHSFLn aHSFLp[iHSFI]
+		Ar_Append aHSFLd aHSFLq[iHSFI]
+		Let iHSFI += 1
+	Loop
+	Let aHSFLp := Ar_List "TSearchX", "TSearchY", "TSearchW", "TSearchH"
+	Let aHSFLq := Ar_List 0, 0, 0, 0
+	Let iHSFI := 0
+	While iHSFI < 4
 		Ar_Append aHSFLn aHSFLp[iHSFI]
 		Ar_Append aHSFLd aHSFLq[iHSFI]
 		Let iHSFI += 1

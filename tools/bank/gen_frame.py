@@ -162,6 +162,8 @@ LAYOUT_KEYS = (
     ('DGridX', 680), ('DGridY', 240), ('DCell', 56),
     # filter buttons: column x per side, first y, pitch, button size
     ('TFiltX', 610), ('SFiltX', 980), ('FiltY', 96), ('FiltPitch', 60), ('FiltW', 50), ('FiltH', 56),
+    # owner request 2026-12-14 ("add search to trader too"): the trader's SEARCH box (W 0 = none, style C)
+    ('TSearchX', 0), ('TSearchY', 0), ('TSearchW', 0), ('TSearchH', 0),
 )
 LAYOUT = {key: dict(LAYOUT_KEYS) for key in ('A', 'C')}
 # The three wells share a bottom edge at y=828. Leave the 10-unit scroll
@@ -176,6 +178,7 @@ LAYOUT['A'].update(
     ClearX=898, ClearY=44, ClearW=42, ClearH=30, DealX=650, DealY=78, DealW=290, DealH=54,
     LeaveX=1458, LeaveY=5, LeaveW=118, LeaveH=30,
     SearchX=1276, SearchY=49, SearchW=284, SearchH=21, SearchClearW=26,
+    TSearchX=304, TSearchY=49, TSearchW=284, TSearchH=21,   # the stash box mirrored into the SHOWCASE header
     TZoneX=14, TZoneY=78, TZoneW=630, TZoneH=755,
     SZoneX=946, SZoneY=78, SZoneW=630, SZoneH=755,
     DZoneX=650, DZoneY=136, DZoneW=290, DZoneH=465,   # owner fix 18:48x: the 8-row deal grid only (was 696, 12 rows - the hover lit the info panel too)
@@ -650,6 +653,23 @@ def frame(style):
         return args[:5] + (colour or args[5], alpha) + args[7:]
     out.extend('\t' + box(*glassy(place.get(args[0], args))) for args in BOX)
     out.extend('\t' + txt(*place.get(args[0], args)) for args in TXT)
+    if L['TSearchW'] > 0:
+        # owner request 2026-12-14 ("add search to trader too"): TrQ / TrQt / TrQx copy the stash's StQ / StQt / StQx
+        # (Search.gek writes either by side), with its rim and underline
+        tx, ty, tw, th = (L['TSearch'+k] for k in 'XYWH')
+        dx, dy = tx - L['SearchX'], ty - L['SearchY']
+        q = place['StQ']
+        out.append('\t' + box('TrQ', tx, ty, tw, th, *q[5:]))
+        for args in TXT:
+            if args[0] in ('StQt', 'StQx'):
+                a = list(place.get(args[0], args))
+                a += [None] * (7 - len(a))
+                a[6] = a[6] or a[0]   # the stash text's font role
+                a[0], a[1], a[2] = 'Tr' + a[0][2:], a[1] + dx, a[2] + dy
+                out.append('\t' + txt(*a))
+        for d in skin['decorations']:
+            if d[0] in ('QueryRim', 'QueryLine'):
+                out.append('\t' + box('Tr' + d[0], d[1] + dx, d[2] + dy, *d[3:]))
 
     def trim(*args, **kwargs):
         out.append('\t' + box(*args, **kwargs))

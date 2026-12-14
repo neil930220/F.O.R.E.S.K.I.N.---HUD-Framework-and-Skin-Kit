@@ -13,7 +13,7 @@ Begin Function { iHSFBkMenu }
 	; Always: op 4 also gives Space back (M6, Tick.gek takes it again next frame if the menu is still open)
 	Let rHSFFn := CompileScript "BANK\Search.gek"
 	If Eval IsFormValid rHSFFn
-		Call rHSFFn 4
+		Call rHSFFn 4 0
 	EndIf
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 		Let iHSFBkUp := IsComponentLoaded "BarterMenu/BANK"
