@@ -1035,7 +1035,7 @@ def frame(style):
     if style == 'A':
         hover_rim()
     out.append('\t</rect>')
-    out.append('\t<rect name="Gh"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><visible>0</visible><depth>60</depth>'
+    out.append('\t<rect name="Gh"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><visible>0</visible><depth>75</depth>'
                + box('B', 0, 0, PAR % '_w', PAR % '_h', 'GHOST', 'ghost', 1)
                + box('I', 4, 4, PAR % '_w' + '<add>-8</add>', PAR % '_h' + '<add>-8</add>', None, 210, 2) + '</rect>')
 
@@ -1167,7 +1167,8 @@ def frame(style):
         # bar: a glass glyph, the name, a dark red X (the rect Cls: a child named "X" hid the window's x trait - paths ignore case); the path ("Apparel > Headgear") and the weight; the S.A.C.K.
         # picture centred on dark stripes (never stretched: Isp.gek keeps its cells' shape); the info rows in two
         # columns (InfRow.gek panel 1); a description when the item has one. Isp.gek sets _h, the rows' places, the
-        # picture's place / size and every string.
+        # picture's place / size and every string. Depth 66 (owner fix 22:4x): above the grids (5) and their hover, under
+        # the tooltip (70, only shown while the cursor is outside the window), the drag ghost (75) and the item menu (80).
         iw = ISP_W - 2
         irows = ''.join(f'<rect name="K{k}"><locus>1</locus><x>8</x><y>{ISP_SY}</y><visible>0</visible>'
                         + box('B', 0, 0, ISP_CW, 18, 'INF_ROW', 255, 1)
@@ -1176,7 +1177,7 @@ def frame(style):
                         + txt('V', ISP_CW-6, mid_y(10, 'Info'), ' ', 4, 'INF_INK', 'Info', d=3) + '</rect>'
                         for k in range(ISP_ROWS))
         out.append(f'\t<rect name="Isp"><locus>1</locus><x>0</x><y>0</y><_w>{ISP_W}</_w><_h>{ISP_SY + 100}</_h>'
-                   '<visible>0</visible><depth>70</depth>'
+                   '<visible>0</visible><depth>66</depth>'
                    + box('Bg', 0, 0, PAR % '_w', PAR % '_h', 'ISP_BG', 250, 1)
                    + box('Rim', 0, 0, PAR % '_w', 1, 'ISP_RULE', 255, 1.1)
                    + box('TB', 1, 1, iw, ISP_TH - 1, 'ISP_TITLE', 255, 1.1)
