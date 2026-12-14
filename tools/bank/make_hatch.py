@@ -65,7 +65,11 @@ def build(thick):
 def build_inspect(w=478, h=230, period=13):
     """Owner request 2026-12-14 (Bald's Tarkov inspect crop): the INSPECT window's picture backing, istripe.dds -
     one texel per unit of the 478 x 230 picture area (gen_frame.py ISP_*), so the stripes stay at 45 degrees; wide
-    soft stripes (about half the period), period 13 units like the crop's ~20 px at 724 px."""
+    soft stripes (about half the period), period 13 units like the crop's ~20 px at 724 px.
+    Owner fix 22:2x (Bald: "make middle this bit white"): a soft light behind the item - measured in the crop, the
+    stripes are ~45 grey at the middle (a little below it), ~5 at 80 % of the half width, ~2 at the top / bottom:
+    glow = exp(-(2.6 dx^2 + 4.2 dy^2)) (a little wider than measured: in the preview it read darker), dx / dy from the middle in half sizes; alpha = glow x (0.25 + 0.75 stripe), so
+    the gaps get a faint light too. Tinted by ISP_STRIPE."""
     alpha = bytearray(w * h)
     for y in range(h):
         for x in range(w):
@@ -76,7 +80,10 @@ def build_inspect(w=478, h=230, period=13):
                     t -= math.floor(t)
                     d = min(t, 1 - t)
                     s += 255 if d <= 0.2 else 0 if d >= 0.3 else 255 * (0.3 - d) / 0.1
-            alpha[y * w + x] = int(s / 4 + 0.5)
+            dx = (x + 0.5 - w / 2) / (w / 2)
+            dy = (y + 0.5 - h * 0.55) / (h / 2)
+            glow = math.exp(-(2.6 * dx * dx + 4.2 * dy * dy))
+            alpha[y * w + x] = int(glow * (0.25 * 255 + 0.75 * s / 4) + 0.5)
     return w, h, alpha
 
 

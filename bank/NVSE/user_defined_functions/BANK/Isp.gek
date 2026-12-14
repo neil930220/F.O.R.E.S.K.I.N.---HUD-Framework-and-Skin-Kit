@@ -21,6 +21,8 @@ Float fHSFV
 Float fHSFT
 Float fHSFS
 Float fHSFM
+Float fHSFQ
+Float fHSFR
 Ref rHSFB
 Ref rHSFFn
 Ref rHSFSn
@@ -81,6 +83,12 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				EndIf
 			EndIf
 		EndIf
+		; owner fix 22:2x (Bald: "undragable") - every press on the window is logged until the drag is confirmed
+		If fHSFC == 1
+			Let fHSFQ := GetUIFloat "BarterMenu/BANK/Isp/x"
+			Let fHSFR := GetUIFloat "BarterMenu/BANK/Isp/y"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect press at %.0f %.0f - window %.0f %.0f h %.0f, in %g, X %g" fHSFA fHSFB fHSFQ fHSFR fHSFH iHSFIn iHSFHv
+		EndIf
 		If fHSFC == 1 && iHSFIn == 1
 			If iHSFHv == 1
 				Let rHSFFn := CompileScript "BANK\Isp.gek"
@@ -119,6 +127,9 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				SetUIFloat "BarterMenu/BANK/Isp/y" fHSFY
 			Else
 				PlayerRef.AuxVarSetFlt "*BkIw" 0 0
+				Let fHSFQ := GetUIFloat "BarterMenu/BANK/Isp/x"
+				Let fHSFR := GetUIFloat "BarterMenu/BANK/Isp/y"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect dragged to %.0f %.0f" fHSFQ fHSFR
 			EndIf
 		EndIf
 		SetFunctionValue iHSFIn
