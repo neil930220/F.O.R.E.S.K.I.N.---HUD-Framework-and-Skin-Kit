@@ -73,6 +73,9 @@ Float fHSFLo
 String_Var sHSFQ
 Int iHSFQ
 Array_Var aHSFMap
+Array_Var aHSFEq
+Array_Var aHSFEs
+Float fHSFRc
 String_Var sHSFKy
 Float fHSFAdd
 
@@ -132,16 +135,19 @@ Begin Function { iHSFSide }
 			Let iHSFSv := 1
 		EndIf
 	EndIf
-	; M5: the stash SEARCH box (Search.gek) - a name part, any case (" " = no search)
+	; M5: the stash SEARCH box (Search.gek) - a name part, any case (" " = no search); the trader's own box
+	; (owner request 2026-12-14) in *BkQT
 	Let iHSFQ := 0
 	If iHSFSide == 2
 		Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQ"
-		If Eval (Sv_Length sHSFQ) > 1
+	Else
+		Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQT"
+	EndIf
+	If Eval (Sv_Length sHSFQ) > 1
+		Let iHSFQ := 1
+	ElseIf Eval (Sv_Length sHSFQ) == 1
+		If Eval (sHSFQ != " ")
 			Let iHSFQ := 1
-		ElseIf Eval (Sv_Length sHSFQ) == 1
-			If Eval (sHSFQ != " ")
-				Let iHSFQ := 1
-			EndIf
 		EndIf
 	EndIf
 	; M5e: one cell per base form AND unit value - the game keeps separate entries for the same thing (owner, hotkey,
@@ -164,6 +170,33 @@ Begin Function { iHSFSide }
 	Let iHSFHa3 := 0
 	Let iHSFHa4 := 0
 	Let iHSFHa5 := 0
+	; owner request 2026-12-14 ("dont display the equiped item"): what the player wears or holds is left out of the
+	; stash - per "<base> <unit value>" key how many to skip (one per equipped base, from the equip slots 0 - 19, a
+	; piece over several slots counted once). A stack with a spare of the same value keeps the spare.
+	Let aHSFEq := Ar_Construct "stringmap"
+	If iHSFSide == 2
+		Let aHSFEs := Ar_Construct "stringmap"
+		Let iHSFI := 0
+		While iHSFI < 20
+			Let rHSFR := PlayerRef.GetEquippedItemRef iHSFI
+			If Eval IsFormValid rHSFR
+				Let rHSFB := rHSFR.GetBaseObject
+				Let sHSFKy := Sv_Construct "%i" rHSFB
+				If Eval (Ar_HasKey aHSFEs sHSFKy) == 0
+					Let aHSFEs[sHSFKy] := 1
+					Let fHSFV := rHSFR.GetCalculatedItemValue
+					Let sHSFKy := Sv_Construct "%i %.2f" rHSFB fHSFV
+					If Eval (Ar_HasKey aHSFEq sHSFKy)
+						Let fHSFN := aHSFEq[sHSFKy]
+						Let aHSFEq[sHSFKy] := fHSFN + 1
+					Else
+						Let aHSFEq[sHSFKy] := 1
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
 	; ---- the sources
 	Let iHSFSrc := 0
 	While iHSFSrc < 2
@@ -213,6 +246,25 @@ Begin Function { iHSFSide }
 					Let fHSFV := rHSFR.GetCalculatedItemValue
 					If fHSFV < 0
 						Let iHSFOk := 0
+					EndIf
+				EndIf
+				; the equipped pieces out (aHSFEq above): the entry's count less what is worn / held
+				Let fHSFRc := rHSFR.GetRefCount
+				If iHSFOk == 1 && iHSFSide == 2
+					Let sHSFKy := Sv_Construct "%i %.2f" rHSFB fHSFV
+					If Eval (Ar_HasKey aHSFEq sHSFKy)
+						Let fHSFN := aHSFEq[sHSFKy]
+						If fHSFN > fHSFRc
+							Let fHSFN := fHSFRc
+						EndIf
+						If fHSFN > 0
+							Let fHSFAdd := aHSFEq[sHSFKy]
+							Let aHSFEq[sHSFKy] := fHSFAdd - fHSFN
+							Let fHSFRc -= fHSFN
+							If fHSFRc <= 0
+								Let iHSFOk := 0
+							EndIf
+						EndIf
 					EndIf
 				EndIf
 				If iHSFOk == 1 && iHSFSv == 1
@@ -298,7 +350,7 @@ Begin Function { iHSFSide }
 					If Eval (Ar_HasKey aHSFMap sHSFKy)
 						Let iHSFT := aHSFMap[sHSFKy]
 						Let fHSFAdd := aHSFCn[iHSFT]
-						Let fHSFN := rHSFR.GetRefCount
+						Let fHSFN := fHSFRc
 						Let aHSFCn[iHSFT] := fHSFAdd + fHSFN
 						Let iHSFOk := 0
 					EndIf
@@ -406,7 +458,7 @@ Begin Function { iHSFSide }
 						EndIf
 					EndIf
 					Ar_Append aHSFB rHSFB
-					Let fHSFN := rHSFR.GetRefCount
+					Let fHSFN := fHSFRc
 					Ar_Append aHSFCn fHSFN
 					Ar_Append aHSFV fHSFV
 					Ar_Append aHSFPr fHSFP
