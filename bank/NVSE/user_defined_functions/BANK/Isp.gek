@@ -307,13 +307,22 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	SetUIFloat "BarterMenu/BANK/Isp/_h" fHSFH
 
 	; near the middle of the frame (a little up), shown
-	Let fHSFX := Floor (((GetUIFloat "BarterMenu/BANK/width") - 480) / 2)
-	Let fHSFY := Floor (((GetUIFloat "BarterMenu/BANK/height") - fHSFH) / 2) - 20
+	; owner fix 22:3x (Bald: "undragable"): in game the window read x -999 (drawn at the frame's left edge) and every
+	; press counted as outside it - the size is read into a variable first, the place kept inside the frame, logged
+	Let fHSFQ := GetUIFloat "BarterMenu/BANK/width"
+	Let fHSFR := GetUIFloat "BarterMenu/BANK/height"
+	Let fHSFX := Floor ((fHSFQ - 480) / 2)
+	Let fHSFY := Floor ((fHSFR - fHSFH) / 2) - 20
+	If fHSFX < 0
+		Let fHSFX := 0
+	EndIf
 	If fHSFY < 0
 		Let fHSFY := 0
 	EndIf
 	SetUIFloat "BarterMenu/BANK/Isp/x" fHSFX
 	SetUIFloat "BarterMenu/BANK/Isp/y" fHSFY
+	Let fHSFS := GetUIFloat "BarterMenu/BANK/Isp/x"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect open - frame %.0f x %.0f, window at %.0f %.0f (reads x %.0f), h %.0f" fHSFQ fHSFR fHSFX fHSFY fHSFS fHSFH
 	; (the click sound: Ctx.gek's, the INSPECT row)
 	SetUIFloat "BarterMenu/BANK/Isp/visible" 1
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
