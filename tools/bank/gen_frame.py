@@ -42,7 +42,7 @@ PALETTE = {
         EDGE=0x373B3C, LINE=0x222527, SHOW_LINE=0x2C3033, SCROLL=0x595E62,
         TRAY_LINE=0x16181A, PANEL=0x121416, TAB=0x343634, DARK=0x090A0B,
         STRIP=0x151718, BACK=0x090A0A, SWITCH=0x1D1F1E, FILTER=0x000000, BAR=0x606259,
-        INPUT_RIM=0x454845, RAIL=0x121314, SHADE=0x696962, ICON=0xDADADA, HIGHLIGHT=0xF8F9F2,
+        INPUT_RIM=0x454845, RAIL=0x121314, SHADE=0x696962, LOCK=0x0B0C0C, LOCK_HATCH=0x5A5B57, ICON=0xDADADA, HIGHLIGHT=0xF8F9F2,
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
@@ -62,7 +62,7 @@ PALETTE = {
         EDGE=0x756740, LINE=0x353B24, PANEL=0x12190F, TAB=0x554827, DARK=0x0E140C,
         STRIP=0x272B1C, BACK=0x0A0E08, SWITCH=0x323523, FILTER=0x363A25, BAR=0xCEAA5A,
         INPUT_RIM=0x9E8647, BUTTON_FOOT=0x3B2C12, BUTTON_SIDE=0xB68B3D, INFO=0x313824,
-        LANE=0x2A311C, SUMMARY=0x54421B, ROW=0x313922, RAIL=0x090E08, SHADE=0x64652E,
+        LANE=0x2A311C, SUMMARY=0x54421B, ROW=0x313922, RAIL=0x090E08, SHADE=0x64652E, LOCK=0x050804, LOCK_HATCH=0x4A4F33,
         ICON=0xCCC4AB, HIGHLIGHT=0xFFD676, GHOST=0xF7B84A, PRICE=0xFFDA74,
         PHOSPHOR=0xEDC962, BRASS=0xBC984D, LIP=0x817544, RECESS=0x070A05, STEEL=0x55563A,
     ),
@@ -120,7 +120,7 @@ SELL = r'interface\barter\barter_arrow_sell_on.dds'
 # glyph on transparent, 64 x 64 with mips, tinted by the tile). Texture keys 'i_<name>' in every style.
 ICONS = ('cur', 'swap', 'deal', 'cart', 'clear', 'cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc',
          'cart_buy', 'cart_sell', 'cut_l', 'cut_r', 'cut_bl', 'cut_br', 'crown_bl', 'crown_br', 'foot_bl', 'foot_br', 'glint_l', 'glint_r', 'clear_wash', 'polish', 'reflect',
-         'keycap', 'keycap_wash', 'vignette', 'glow_tl', 'glow_tr', 'slot_up', 'slot_down')
+         'keycap', 'keycap_wash', 'vignette', 'glow_tl', 'glow_tr', 'slot_up', 'slot_down', 'hatch')
 ICON_TEX = {'i_' + n: 'FORESKIN\\Addons\\BANK\\icons\\' + n + '.dds' for n in ICONS}
 FILTER_ICONS = ('cat_all', 'cat_wpn', 'cat_ammo', 'cat_gear', 'cat_aid', 'cat_misc')
 FILTER_NAMES = ('ALL', 'WPN', 'AMMO', 'GEAR', 'AID', 'MISC')
@@ -191,6 +191,8 @@ DROWS = {'A': 8, 'C': 9}   # owner fix 18:47x: A 8 (was 12) - the item info pane
 BAR_H = 40   # style A title bar height (owner fix 18:29x, was 54)
 
 HIDDEN = '<visible>0</visible>'
+LOCK_ALPHA = 120   # the dim under the hatch on the grid the deal does not take from
+LOCK_HATCH_ALPHA = 90   # the stripes over it
 PAR = '<copy src="parent()" trait="%s"/>'
 TITLE_SHIFT = 170  # owner fix 18:23x: the header text starts where the brand plate began (x 20)
 GRIDS = (('T', 20, 610), ('S', 1030, 980))
@@ -879,7 +881,8 @@ def frame(style):
         out.append(f'\t<rect name="{side}"><locus>1</locus><x>{gx}</x><y>{gy}</y><depth>5</depth><_pg>0</_pg>'
                    '<_pgn>1</_pgn><_sc>0</_sc><_tg>0</_tg><_fo>0</_fo><_hy>0</_hy><_hh>0</_hh>'
                    '<_ft>0</_ft><_hj>-1</_hj><_cnt>0</_cnt><_hf>-1</_hf>'
-                   '<_h0>1</_h0><_h1>1</_h1><_h2>1</_h2><_h3>1</_h3><_h4>1</_h4><_h5>1</_h5><_rows>0</_rows>')
+                   '<_h0>1</_h0><_h1>1</_h1><_h2>1</_h2><_h3>1</_h3><_h4>1</_h4><_h5>1</_h5><_rows>0</_rows>'
+                   '<_tab><copy src="parent()" trait="_tab"/></_tab>')  # BANK's tab, for the Lock cover
         showcase = style == 'A' and side == 'T'
         if style == 'A':
             ambient(gw, gh)
@@ -924,6 +927,15 @@ def frame(style):
             out.append('\t\t' + box('Thumb', gw+4, step + '<mul src="parent()" trait="_sc"/><div>13</div>', 5, step,
                                     'Accent', 'thumb', 3, extra='<visible>' + PAR % '_pgn' + '<gt>1</gt></visible>'))
         out.append('\t\t' + box('Shade', 1, 1, gw-1, gh-1, 'SHADE', 'shade', 2, 'down'))
+        # Owner fix 20:5x (Bald, a Tarkov crop: "when buy or sell, other side cover with this, same stuff of the sack
+        # unsearch stuff, but 2 times the line"): the grid the deal does not take from is dimmed and hatched - BUY
+        # (_tab 0) covers the stash, SELL (_tab 1) the showcase. Fixed to the grid window (no scroll), above the items,
+        # lines, thumb and hover frame (depth 9.5 / 9.6), below the tooltip and the info panel (other rects). The
+        # hover / info still work: these tiles take no mouse. tools/bank/make_hatch.py makes the stripes.
+        lock = PAR % '_tab' + ('<eq>0</eq>' if side == 'S' else '<eq>1</eq>')
+        out.append('\t\t' + box('Lock', 1, 1, gw-1, gh-1, 'LOCK', LOCK_ALPHA, 9.5, extra=f'<visible>{lock}</visible>'))
+        out.append('\t\t' + box('LockH', 1, 1, gw-1, gh-1, 'LOCK_HATCH', LOCK_HATCH_ALPHA, 9.6, 'i_hatch',
+                                  extra=f'<visible>{lock}</visible>'))
         out.append('\t</rect>')
 
         # Owner fix 18:11x: no strip behind the filter columns. Owner fix 18:12x (Bald: "a block, and the upper side
