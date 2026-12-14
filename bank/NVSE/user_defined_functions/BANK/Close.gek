@@ -19,7 +19,7 @@ Begin Function { iHSFBkMenu }
 	; in fact still open, Isp.gek sees the model gone next frame and shows the flat picture again.
 	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
 	If Eval IsFormValid rHSFFn
-		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0
+		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0 0 0
 	EndIf
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 		Let iHSFBkUp := IsComponentLoaded "BarterMenu/BANK"

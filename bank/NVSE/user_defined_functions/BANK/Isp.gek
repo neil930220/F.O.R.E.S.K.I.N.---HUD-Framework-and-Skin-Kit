@@ -29,6 +29,8 @@ Float fHSFDy
 Float fHSFZw
 Float fHSFRs
 Float fHSFP
+Float fHSFPx
+Float fHSFPy
 Ref rHSFB
 Ref rHSFFn
 Ref rHSFSn
@@ -49,7 +51,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		; the 3D model off first (Isp3d.gek op 4, also when the window is already hidden)
 		Let rHSFFn := CompileScript "BANK\Isp3d.gek"
 		If Eval IsFormValid rHSFFn
-			Call rHSFFn 4 PlayerRef 0 0 0 0 0 0
+			Call rHSFFn 4 PlayerRef 0 0 0 0 0 0 0 0
 		EndIf
 		PlayerRef.AuxVarSetFlt "*BkIw" 0 8
 		If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 1
@@ -176,6 +178,24 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 					PlayerRef.AuxVarSetFlt "*BkIw" 0 4
 				EndIf
 			EndIf
+			; middle drag in the picture = pan (owner request 14:56, for a close look); *BkIw 9 panning, 10 / 11 last cursor
+			Let fHSFPx := 0
+			Let fHSFPy := 0
+			If IsKeyPressed 258 2
+				If Eval (PlayerRef.AuxVarGetFlt "*BkIw" 9) == 1
+					Let fHSFPx := fHSFA - (PlayerRef.AuxVarGetFlt "*BkIw" 10)
+					Let fHSFPy := fHSFB - (PlayerRef.AuxVarGetFlt "*BkIw" 11)
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFA 10
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFB 11
+					Let iHSFIn := 1
+				ElseIf iHSFPc == 1
+					PlayerRef.AuxVarSetFlt "*BkIw" 1 9
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFA 10
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFB 11
+				EndIf
+			Else
+				PlayerRef.AuxVarSetFlt "*BkIw" 0 9
+			EndIf
 			Let fHSFZw := 0
 			If iHSFPc == 1
 				If fHSFD == 8
@@ -189,7 +209,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			Let iHSFHv := 0
 			Let rHSFFn := CompileScript "BANK\Isp3d.gek"
 			If Eval IsFormValid rHSFFn
-				Let iHSFHv := Call rHSFFn 3 PlayerRef fHSFQ fHSFR fHSFDx fHSFDy fHSFZw fHSFRs
+				Let iHSFHv := Call rHSFFn 3 PlayerRef fHSFQ fHSFR fHSFDx fHSFDy fHSFZw fHSFRs fHSFPx fHSFPy
 			EndIf
 			If iHSFHv == 0
 				; the model is gone (a close event, the overlay reset) - the flat picture back
@@ -230,10 +250,13 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	PlayerRef.AuxVarSetFlt "*BkIw" 0 6
 	PlayerRef.AuxVarSetFlt "*BkIw" 0 7
 	PlayerRef.AuxVarSetFlt "*BkIw" 0 8
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 9
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 10
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 11
 	; a model of an earlier inspect off
 	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
 	If Eval IsFormValid rHSFFn
-		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0
+		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0 0 0
 	EndIf
 	SetUIFloat "BarterMenu/BANK/Isp/Cls/H/visible" 0
 
@@ -413,7 +436,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	Let iHSFK := 0
 	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
 	If Eval IsFormValid rHSFFn
-		Let iHSFK := Call rHSFFn 1 rHSFB fHSFQ fHSFR 0 0 0 0
+		Let iHSFK := Call rHSFFn 1 rHSFB fHSFQ fHSFR 0 0 0 0 0 0
 	EndIf
 	If iHSFK == 1
 		SetUIFloat "BarterMenu/BANK/Isp/I/visible" 0

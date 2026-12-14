@@ -20,35 +20,48 @@ Float fHSFDs
 Float fHSFX
 Float fHSFZ
 Float fHSFV
+Float fHSFG
+Float fHSFH
+Float fHSFLx
+Float fHSFLy
+Float fHSFLz
 Ref rHSFC
 Array_Var aHSFT
 String_Var sHSFP
 String_Var sHSFT
 
-Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF }
+Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG, fHSFH }
 
 	; Owner request 2026-12-14 (Bald: "換成可以轉的 3D 模型"): the INSPECT window's picture as a turnable 3D model.
 	; Our own code on the same engine pieces Item Inspect Menu uses (not its files, not needed): JohnnyGuitar's camera
 	; overlay reference (a scene drawn with its own camera) and JIP InsertNode / AttachModel on it. We use the PostUI
 	; overlay ("JG_CameraOverlayRef_PostUI" - drawn AFTER the menus), so the trade menu stays shown and the model sits
 	; on top of the window's picture area: no hidden menu, no blur, nothing see-through to make.
-	; Nodes on the overlay reference: BankIsp (place + pitch) > BankIspYaw (yaw) > BankIspOff (minus the model's
-	; centre) > the item's world model (an apparel's male ground model).
-	; State *BkI3 (written in order at open): 0 shown, 1 radius, 2 yaw, 3 pitch, 4 zoom, 5 tan of half the horizontal
-	; FOV, 6 screen width in menu units, 7 blocks still to unhide (the frame after the attach), 8 the start yaw,
-	; 9 the start pitch. *BkI3R: the overlay reference.
+	; Nodes on the overlay reference: BankIspR (no transform) > BankIsp (place + pitch) > BankIspYaw (yaw) >
+	; BankIspOff (minus the model's centre) > the item's world model (an apparel's male ground model); BankIspR >
+	; BankIspL, the key light's direction as a point in camera space: its world place minus BankIspR's = that direction
+	; in world space (JohnnyGuitar's overlay sun direction is a world one, the overlay turns with the game camera).
+	; Owner fix 14:54 (Bald: "give some light will be good"): JohnnyGuitar CameraOverlay.cpp (carxt/JohnnyGuitarNVSE):
+	; iJG_Overlay_OverrideLighting is one bit per overlay - 1 PreIS, 2 PostIS, 4 PreUI, 8 PostUI (Item Inspect Menu's 5
+	; = PreIS + PreUI, so our PostUI model got the room's light: near black); iJG_OverrideLightingValues bits 1 sun
+	; colour, 2 ambient, 4 sun direction. The overlay camera is a fixed 85 degree one: half-height tangent
+	; 0.75 x tan 42.5 at any screen shape, near plane 0.001.
+	; State *BkI3 (written in order at open): 0 shown, 1 radius, 2 yaw, 3 pitch, 4 magnification (0.75 - 6), 5 tan of
+	; half the vertical FOV, 6 screen width in menu units, 7 frames until the blocks are unhidden, 8 the start yaw,
+	; 9 the start pitch, 10 / 11 pan x / y (menu units), 12 frames since open. *BkI3R: the overlay reference.
 	; Ops: 1 open (rHSFB the base form; fHSFA / fHSFB the picture's middle on the screen in menu units) - returns 1
 	; when the model is shown, 0 = keep the flat picture (no model path, no overlay, the load failed);
 	; 3 every frame (fHSFA / fHSFB the picture's middle, fHSFC / fHSFD the cursor's move while turning, fHSFE wheel
-	; +1 nearer / -1 farther, fHSFF 1 = back to the start) - returns 0 once the model is gone;
+	; +1 nearer / -1 farther, fHSFF 1 = back to the start, fHSFG / fHSFH the cursor's move while panning) - returns 0
+	; once the model is gone;
 	; 4 remove (every close path; also safe when nothing is shown - Boot.gek on load).
 
 	; ---- 4: remove
 	If iHSFOp == 4
 		Let rHSFC := PlayerRef.AuxVarGetRef "*BkI3R"
 		If Eval IsFormValid rHSFC
-			If Eval ModelHasBlock rHSFC "BankIsp"
-				rHSFC.RemoveNifBlock "BankIsp"
+			If Eval ModelHasBlock rHSFC "BankIspR"
+				rHSFC.RemoveNifBlock "BankIspR"
 			EndIf
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkI3" 0) == 1
@@ -92,18 +105,20 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF }
 				Sv_Erase sHSFP 0 7
 			EndIf
 		EndIf
-		If Eval ModelHasBlock rHSFC "BankIsp"
-			rHSFC.RemoveNifBlock "BankIsp"
+		If Eval ModelHasBlock rHSFC "BankIspR"
+			rHSFC.RemoveNifBlock "BankIspR"
 		EndIf
-		InsertNode rHSFC 3 "BankIsp"
+		InsertNode rHSFC 3 "BankIspR"
+		InsertNode rHSFC 3 "BankIspR|BankIsp"
+		InsertNode rHSFC 3 "BankIspR|BankIspL"
 		InsertNode rHSFC 3 "BankIsp|BankIspYaw"
 		InsertNode rHSFC 3 "BankIspYaw|BankIspOff"
 		Let sHSFT := "BankIspOff|" + sHSFP
 		AttachModel rHSFC 3 (sHSFT)
 		If Eval (ModelHasBlock rHSFC "BankIspOff") == 0
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - the nodes did not appear on the overlay, the flat picture stays"
-			If Eval ModelHasBlock rHSFC "BankIsp"
-				rHSFC.RemoveNifBlock "BankIsp"
+			If Eval ModelHasBlock rHSFC "BankIspR"
+				rHSFC.RemoveNifBlock "BankIspR"
 			EndIf
 			Return
 		EndIf
@@ -115,19 +130,20 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF }
 		EndIf
 		If fHSFR <= 0.01
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - %z did not load (no bounds), the flat picture stays" sHSFP
-			rHSFC.RemoveNifBlock "BankIsp"
+			rHSFC.RemoveNifBlock "BankIspR"
 			Return
 		EndIf
 		Let fHSFX := 0 - aHSFT[0]
 		Let fHSFV := 0 - aHSFT[1]
 		Let fHSFZ := 0 - aHSFT[2]
 		rHSFC.SetNifTrans "BankIspOff" fHSFX fHSFV fHSFZ
-		; the camera: FNV's world FOV is horizontal (fDefaultWorldFOV, 75 if unset); 960 menu units = screen height
-		Let fHSFTn := GetNumericIniSetting "fDefaultWorldFOV:Display"
-		If fHSFTn < 30
-			Let fHSFTn := 75
-		EndIf
-		Let fHSFTn := Tan (fHSFTn / 2)
+		; the light's direction as a point in camera space (x right, y forward, z up): from the viewer's upper left
+		; forward and down onto the model
+		rHSFC.SetNifTrans "BankIspL" 45 40 (0 - 60)
+		; the camera: JohnnyGuitar's overlay camera, 85 degrees, half height tangent 0.75 x tan 42.5 (log 22:54 read
+		; fDefaultWorldFOV's tan 0.916 as the half width - the model came out 25 % small and pulled to the middle)
+		Let fHSFTn := Tan 42.5
+		Let fHSFTn := fHSFTn * 0.75
 		Let fHSFWu := GetNumericIniSetting "iSize W:Display"
 		Let fHSFAs := GetNumericIniSetting "iSize H:Display"
 		If fHSFAs > 0
@@ -146,23 +162,34 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF }
 		PlayerRef.AuxVarSetFlt "*BkI3" 1 4
 		PlayerRef.AuxVarSetFlt "*BkI3" fHSFTn 5
 		PlayerRef.AuxVarSetFlt "*BkI3" fHSFWu 6
-		PlayerRef.AuxVarSetFlt "*BkI3" 1 7
+		PlayerRef.AuxVarSetFlt "*BkI3" 2 7
 		PlayerRef.AuxVarSetFlt "*BkI3" fHSFYw 8
 		PlayerRef.AuxVarSetFlt "*BkI3" fHSFPt 9
+		PlayerRef.AuxVarSetFlt "*BkI3" 0 10
+		PlayerRef.AuxVarSetFlt "*BkI3" 0 11
+		PlayerRef.AuxVarSetFlt "*BkI3" 0 12
 		PlayerRef.AuxVarSetRef "*BkI3R" rHSFC
-		; light of its own while the menus are up (the values Item Inspect Menu uses: lighting override 2 / 5, a
-		; neutral ambient); both switches back to 0 in op 4
-		SetNumericGameSetting "fJG_Overlay_AmbientColor_R" 0.7
-		SetNumericGameSetting "fJG_Overlay_AmbientColor_G" 0.7
-		SetNumericGameSetting "fJG_Overlay_AmbientColor_B" 0.7
-		SetNumericGameSetting "iJG_OverrideLightingValues" 2
-		SetNumericGameSetting "iJG_Overlay_OverrideLighting" 5
+		; light of its own for the PostUI overlay (bit 8): a warm-white key light (the overlay's sun: colour,
+		; direction - set every frame below) and a soft ambient fill; both switches back to 0 in op 4
+		SetNumericGameSetting "fJG_Overlay_SunlightColor_R" 1.25
+		SetNumericGameSetting "fJG_Overlay_SunlightColor_G" 1.2
+		SetNumericGameSetting "fJG_Overlay_SunlightColor_B" 1.1
+		SetNumericGameSetting "fJG_Overlay_AmbientColor_R" 0.5
+		SetNumericGameSetting "fJG_Overlay_AmbientColor_G" 0.52
+		SetNumericGameSetting "fJG_Overlay_AmbientColor_B" 0.56
+		SetNumericGameSetting "fJG_Overlay_SunlightDir_X" 0.45
+		SetNumericGameSetting "fJG_Overlay_SunlightDir_Y" 0.4
+		SetNumericGameSetting "fJG_Overlay_SunlightDir_Z" (0 - 0.6)
+		SetNumericGameSetting "iJG_OverrideLightingValues" 7
+		SetNumericGameSetting "iJG_Overlay_OverrideLighting" 8
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - %z radius %.1f, middle %.1f %.1f %.1f, tan %.3f, screen %.0f units" sHSFP fHSFR fHSFX fHSFV fHSFZ fHSFTn fHSFWu
 		Let iHSFOp := 3
 		Let fHSFC := 0
 		Let fHSFD := 0
 		Let fHSFE := 0
 		Let fHSFF := 0
+		Let fHSFG := 0
+		Let fHSFH := 0
 		SetFunctionValue 1
 	EndIf
 
@@ -175,12 +202,15 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF }
 		SetFunctionValue 0
 		Return
 	EndIf
-	If Eval (ModelHasBlock rHSFC "BankIsp") == 0
+	If Eval (ModelHasBlock rHSFC "BankIspR") == 0
 		SetFunctionValue 0
 		Return
 	EndIf
 	; the frame after the attach: every block shown (some models come with parts culled), a backpack hidden
-	If Eval (PlayerRef.AuxVarGetFlt "*BkI3" 7) == 1
+	Let iHSFK := PlayerRef.AuxVarGetFlt "*BkI3" 7
+	If iHSFK > 1
+		PlayerRef.AuxVarSetFlt "*BkI3" (iHSFK - 1) 7
+	ElseIf iHSFK == 1
 		PlayerRef.AuxVarSetFlt "*BkI3" 0 7
 		Let aHSFT := rHSFC.GetChildBlocks "BankIspOff"
 		Let iHSFN := Ar_Size aHSFT
@@ -200,11 +230,30 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF }
 	Let fHSFZm := PlayerRef.AuxVarGetFlt "*BkI3" 4
 	Let fHSFTn := PlayerRef.AuxVarGetFlt "*BkI3" 5
 	Let fHSFWu := PlayerRef.AuxVarGetFlt "*BkI3" 6
+	Let fHSFLx := PlayerRef.AuxVarGetFlt "*BkI3" 10
+	Let fHSFLy := PlayerRef.AuxVarGetFlt "*BkI3" 11
 	If fHSFF == 1
 		Let fHSFYw := PlayerRef.AuxVarGetFlt "*BkI3" 8
 		Let fHSFPt := PlayerRef.AuxVarGetFlt "*BkI3" 9
 		Let fHSFZm := 1
+		Let fHSFLx := 0
+		Let fHSFLy := 0
 	EndIf
+	; pan (middle drag): the model's place moves with the cursor, kept within 400 units of the picture's middle
+	Let fHSFLx := fHSFLx + fHSFG
+	Let fHSFLy := fHSFLy + fHSFH
+	If fHSFLx > 400
+		Let fHSFLx := 400
+	ElseIf fHSFLx < (0 - 400)
+		Let fHSFLx := 0 - 400
+	EndIf
+	If fHSFLy > 400
+		Let fHSFLy := 400
+	ElseIf fHSFLy < (0 - 400)
+		Let fHSFLy := 0 - 400
+	EndIf
+	PlayerRef.AuxVarSetFlt "*BkI3" fHSFLx 10
+	PlayerRef.AuxVarSetFlt "*BkI3" fHSFLy 11
 	; turn: left / right = yaw, up / down = pitch (kept between -90 and 90)
 	Let fHSFYw := fHSFYw + fHSFC * 0.6
 	If fHSFYw >= 360
@@ -218,33 +267,67 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF }
 	ElseIf fHSFPt < (0 - 90)
 		Let fHSFPt := 0 - 90
 	EndIf
-	; zoom: 1 = the bounding sphere fills about 85 % of the picture's height; 0.75 nearest, 2.5 farthest
+	; zoom (owner request 14:56, Bald: "able to get more close"): magnification 1 = the bounding sphere fills about
+	; 85 % of the picture's height; 0.75 - 6, 15 % a wheel notch; overflowing the picture is fine
 	If fHSFE > 0
-		Let fHSFZm := fHSFZm * 0.9
+		Let fHSFZm := fHSFZm * 1.15
 	ElseIf fHSFE < 0
-		Let fHSFZm := fHSFZm / 0.9
+		Let fHSFZm := fHSFZm / 1.15
 	EndIf
 	If fHSFZm < 0.75
 		Let fHSFZm := 0.75
-	ElseIf fHSFZm > 2.5
-		Let fHSFZm := 2.5
+	ElseIf fHSFZm > 6
+		Let fHSFZm := 6
 	EndIf
 	PlayerRef.AuxVarSetFlt "*BkI3" fHSFYw 2
 	PlayerRef.AuxVarSetFlt "*BkI3" fHSFPt 3
 	PlayerRef.AuxVarSetFlt "*BkI3" fHSFZm 4
 	; place: the picture's middle (fHSFA, fHSFB menu units) as a direction of the camera - x right, y forward, z up.
 	; The radius over (distance x tan of the half vertical FOV) = 98 / 480 of the screen's half height at zoom 1.
+	; fHSFTn = the half-height tangent, fHSFV the half-width one. Never nearer than 0.6 x the radius (the camera
+	; would cut into the model; the near plane itself is 0.001).
 	Let fHSFAs := fHSFWu / 960
-	Let fHSFV := fHSFTn / fHSFAs
-	Let fHSFDs := fHSFR * fHSFZm / (0.204 * fHSFV)
-	If fHSFDs < (fHSFR + 8)
-		Let fHSFDs := fHSFR + 8
+	Let fHSFV := fHSFTn * fHSFAs
+	Let fHSFDs := fHSFR / (0.204 * fHSFTn * fHSFZm)
+	If fHSFDs < (fHSFR * 0.6)
+		Let fHSFDs := fHSFR * 0.6
 	EndIf
-	Let fHSFX := (fHSFA / (fHSFWu / 2) - 1) * fHSFDs * fHSFTn
-	Let fHSFZ := (1 - fHSFB / 480) * fHSFDs * fHSFV
+	Let fHSFA := fHSFA + fHSFLx
+	Let fHSFB := fHSFB + fHSFLy
+	Let fHSFX := (fHSFA / (fHSFWu / 2) - 1) * fHSFDs * fHSFV
+	Let fHSFZ := (1 - fHSFB / 480) * fHSFDs * fHSFTn
 	rHSFC.SetNifTrans "BankIsp" fHSFX fHSFDs fHSFZ
 	rHSFC.SetNifRot "BankIsp" fHSFPt 0 0 0
 	rHSFC.SetNifRot "BankIspYaw" 0 0 fHSFYw 0
+	; the key light: BankIspL's world place minus BankIspR's = its camera-space direction in world space
+	Let aHSFT := rHSFC.GetNifTrans "BankIspL" 1
+	Let fHSFLx := 0
+	Let fHSFLy := 0
+	Let fHSFLz := 0
+	If Eval (Ar_Size aHSFT) >= 3
+		Let fHSFLx := aHSFT[0]
+		Let fHSFLy := aHSFT[1]
+		Let fHSFLz := aHSFT[2]
+	EndIf
+	Let aHSFT := rHSFC.GetNifTrans "BankIspR" 1
+	If Eval (Ar_Size aHSFT) >= 3
+		Let fHSFLx := fHSFLx - aHSFT[0]
+		Let fHSFLy := fHSFLy - aHSFT[1]
+		Let fHSFLz := fHSFLz - aHSFT[2]
+	EndIf
+	Let fHSFV := fHSFLx * fHSFLx + fHSFLy * fHSFLy + fHSFLz * fHSFLz
+	If fHSFV > 100
+		SetNumericGameSetting "fJG_Overlay_SunlightDir_X" fHSFLx
+		SetNumericGameSetting "fJG_Overlay_SunlightDir_Y" fHSFLy
+		SetNumericGameSetting "fJG_Overlay_SunlightDir_Z" fHSFLz
+	EndIf
+	Let iHSFK := PlayerRef.AuxVarGetFlt "*BkI3" 12
+	If iHSFK < 5
+		PlayerRef.AuxVarSetFlt "*BkI3" (iHSFK + 1) 12
+		If iHSFK == 3
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - light %.1f %.1f %.1f (length2 %.0f), distance %.1f, place %.1f %.1f" fHSFLx fHSFLy fHSFLz fHSFV fHSFDs fHSFX fHSFZ
+		EndIf
+	EndIf
 	SetFunctionValue 1
 
 End

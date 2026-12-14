@@ -35,7 +35,7 @@ Begin Function {}
 		; the INSPECT window's 3D model off (Isp3d.gek op 4 - the overlay only, no menu tile)
 		Let rHSFIn := CompileScript "BANK\Isp3d.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 4 PlayerRef 0 0 0 0 0 0
+			Call rHSFIn 4 PlayerRef 0 0 0 0 0 0 0 0
 		EndIf
 		; the search box's keys back, whatever happened (no tile touched - the menu is gone)
 		Let rHSFIn := CompileScript "BANK\Search.gek"
@@ -61,7 +61,7 @@ Begin Function {}
 		; the INSPECT window's 3D model off (Isp3d.gek op 4 - the overlay only, no menu tile)
 		Let rHSFIn := CompileScript "BANK\Isp3d.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 4 PlayerRef 0 0 0 0 0 0
+			Call rHSFIn 4 PlayerRef 0 0 0 0 0 0 0 0
 		EndIf
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn

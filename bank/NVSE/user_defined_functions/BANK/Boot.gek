@@ -23,7 +23,7 @@ Begin Function {}
 	; a 3D model of the INSPECT window left on the JohnnyGuitar overlay (a load from the trade menu) - off
 	Let rHSFBkO := CompileScript "BANK\Isp3d.gek"
 	If Eval IsFormValid rHSFBkO
-		Call rHSFBkO 4 PlayerRef 0 0 0 0 0 0
+		Call rHSFBkO 4 PlayerRef 0 0 0 0 0 0 0 0
 	EndIf
 	; quiet unless Debug=1 in Data/Config/FORESKIN/Addons/BANK/bank.ini (open / tick / click / close lines)
 	Let fHSFBkD := GetINIFloat "BANK:Debug" "FORESKIN/Addons/BANK/bank"
