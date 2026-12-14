@@ -23,6 +23,12 @@ Float fHSFS
 Float fHSFM
 Float fHSFQ
 Float fHSFR
+Int iHSFPc
+Float fHSFDx
+Float fHSFDy
+Float fHSFZw
+Float fHSFRs
+Float fHSFP
 Ref rHSFB
 Ref rHSFFn
 Ref rHSFSn
@@ -40,6 +46,12 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	; window or it is being dragged (the caller then drops the click / wheel / hover); 2 open (fHSFA side 1 trader,
 	; 2 player, fHSFB list index); 3 close (fHSFA 1 = with the cancel sound).
 	If iHSFOp == 3
+		; the 3D model off first (Isp3d.gek op 4, also when the window is already hidden)
+		Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 4 PlayerRef 0 0 0 0 0 0
+		EndIf
+		PlayerRef.AuxVarSetFlt "*BkIw" 0 8
 		If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 1
 			SetUIFloat "BarterMenu/BANK/Isp/visible" 0
 			SetUIFloat "BarterMenu/BANK/Isp/Cls/H/visible" 0
@@ -56,6 +68,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 
 	; ---- 1: every frame - the X, the title drag
 	If iHSFOp == 1
+		Let fHSFRs := 0
 		If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 0
 			SetFunctionValue 0
 			Return
@@ -66,6 +79,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		Let iHSFIn := 0
 		If fHSFX >= 0 && fHSFY >= 0 && fHSFX < 480 && fHSFY < fHSFH
 			Let iHSFIn := 1
+		EndIf
+		; the picture area (1, 40, 478 x 230) - where the 3D model turns and zooms
+		Let iHSFPc := 0
+		If fHSFX >= 1 && fHSFX < 479 && fHSFY >= 40 && fHSFY < 270
+			Let iHSFPc := 1
 		EndIf
 		; the X: 16 x 16 at 461, 2
 		Let iHSFHv := 0
@@ -101,6 +119,16 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				PlayerRef.AuxVarSetFlt "*BkIw" 1 0
 				PlayerRef.AuxVarSetFlt "*BkIw" fHSFX 1
 				PlayerRef.AuxVarSetFlt "*BkIw" fHSFY 2
+			ElseIf iHSFPc == 1
+				; a press on the model starts turning it; a second press within 350 ms puts it back to the start
+				PlayerRef.AuxVarSetFlt "*BkIw" 1 4
+				PlayerRef.AuxVarSetFlt "*BkIw" fHSFA 5
+				PlayerRef.AuxVarSetFlt "*BkIw" fHSFB 6
+				Let fHSFP := GetTimePlayed 0
+				If Eval (fHSFP - (PlayerRef.AuxVarGetFlt "*BkIw" 7)) < 350
+					Let fHSFRs := 1
+				EndIf
+				PlayerRef.AuxVarSetFlt "*BkIw" fHSFP 7
 			EndIf
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkIw" 0) == 1
@@ -132,6 +160,45 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect dragged to %.0f %.0f" fHSFQ fHSFR
 			EndIf
 		EndIf
+		; ---- the 3D model (Isp3d.gek op 3): turned by a left drag in the picture, zoomed by the wheel there, double click
+		; = back to the start; placed on the picture's middle every frame (it follows the window)
+		If Eval (PlayerRef.AuxVarGetFlt "*BkIw" 8) == 1
+			Let fHSFDx := 0
+			Let fHSFDy := 0
+			If Eval (PlayerRef.AuxVarGetFlt "*BkIw" 4) == 1
+				If IsKeyPressed 256 2
+					Let fHSFDx := fHSFA - (PlayerRef.AuxVarGetFlt "*BkIw" 5)
+					Let fHSFDy := fHSFB - (PlayerRef.AuxVarGetFlt "*BkIw" 6)
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFA 5
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFB 6
+					Let iHSFIn := 1
+				Else
+					PlayerRef.AuxVarSetFlt "*BkIw" 0 4
+				EndIf
+			EndIf
+			Let fHSFZw := 0
+			If iHSFPc == 1
+				If fHSFD == 8
+					Let fHSFZw := 1
+				ElseIf fHSFD == 9
+					Let fHSFZw := 0 - 1
+				EndIf
+			EndIf
+			Let fHSFQ := (GetUIFloat "BarterMenu/x") + (GetUIFloat "BarterMenu/BANK/x") + (GetUIFloat "BarterMenu/BANK/Isp/x") + 240
+			Let fHSFR := (GetUIFloat "BarterMenu/y") + (GetUIFloat "BarterMenu/BANK/y") + (GetUIFloat "BarterMenu/BANK/Isp/y") + 155
+			Let iHSFHv := 0
+			Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+			If Eval IsFormValid rHSFFn
+				Let iHSFHv := Call rHSFFn 3 PlayerRef fHSFQ fHSFR fHSFDx fHSFDy fHSFZw fHSFRs
+			EndIf
+			If iHSFHv == 0
+				; the model is gone (a close event, the overlay reset) - the flat picture back
+				PlayerRef.AuxVarSetFlt "*BkIw" 0 8
+				PlayerRef.AuxVarSetFlt "*BkIw" 0 4
+				SetUIFloat "BarterMenu/BANK/Isp/I/visible" 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - the model is gone, the flat picture back"
+			EndIf
+		EndIf
 		SetFunctionValue iHSFIn
 		Return
 	EndIf
@@ -158,6 +225,16 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	PlayerRef.AuxVarSetFlt "*BkIw" 0 1
 	PlayerRef.AuxVarSetFlt "*BkIw" 0 2
 	PlayerRef.AuxVarSetFlt "*BkIw" 0 3
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 4
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 5
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 6
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 7
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 8
+	; a model of an earlier inspect off
+	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0
+	EndIf
 	SetUIFloat "BarterMenu/BANK/Isp/Cls/H/visible" 0
 
 	; the name, the weight
@@ -328,6 +405,20 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect open - frame %.0f x %.0f, window at %.0f %.0f (reads x %.0f), h %.0f" fHSFQ fHSFR fHSFX fHSFY fHSFS fHSFH
 	; (the click sound: Ctx.gek's, the INSPECT row)
 	SetUIFloat "BarterMenu/BANK/Isp/visible" 1
+	; owner request 14:44 (Bald: "換成可以轉的 3D 模型"): the item's 3D model over the picture area (Isp3d.gek); the
+	; flat picture stays when there is no model, no JohnnyGuitar overlay or the load fails
+	SetUIFloat "BarterMenu/BANK/Isp/I/visible" 1
+	Let fHSFQ := (GetUIFloat "BarterMenu/x") + (GetUIFloat "BarterMenu/BANK/x") + fHSFX + 240
+	Let fHSFR := (GetUIFloat "BarterMenu/y") + (GetUIFloat "BarterMenu/BANK/y") + fHSFY + 155
+	Let iHSFK := 0
+	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+	If Eval IsFormValid rHSFFn
+		Let iHSFK := Call rHSFFn 1 rHSFB fHSFQ fHSFR 0 0 0 0
+	EndIf
+	If iHSFK == 1
+		SetUIFloat "BarterMenu/BANK/Isp/I/visible" 0
+		PlayerRef.AuxVarSetFlt "*BkIw" 1 8
+	EndIf
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect %n - side %g, index %g, %g rows, height %g" rHSFB iHSFSd iHSFIx iHSFN fHSFH
 	EndIf

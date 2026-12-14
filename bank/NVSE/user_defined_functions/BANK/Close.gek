@@ -15,6 +15,12 @@ Begin Function { iHSFBkMenu }
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn 4 0
 	EndIf
+	; the INSPECT window's 3D model off (Isp3d.gek op 4: the JohnnyGuitar overlay only, no menu tile). If the menu is
+	; in fact still open, Isp.gek sees the model gone next frame and shows the flat picture again.
+	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0
+	EndIf
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 		Let iHSFBkUp := IsComponentLoaded "BarterMenu/BANK"
 		Let iHSFBkAm := GetActiveMenuMode

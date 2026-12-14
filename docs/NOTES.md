@@ -3191,3 +3191,21 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   3D feasibility (read only): TileImage holds an NiTexture* at +0x3C (fnv_decomp bsmenu/tileimage.cpp) and
   UpdateTileImage pulls from a BSRenderedTexture, so a DLL could render a NiNode into a texture and set it on Isp/I;
   XML / script alone cannot. No item-inspect mod is installed (the "* Inspect" mods are weapon animations).
+
+### INSPECT 3D model (2026-12-14, Isp3d.gek)
+- Owner request 14:44 ("換成可以轉的 3D 模型"). Same engine pieces as Item Inspect Menu (Nexus 97721), own code, not
+  required: JohnnyGuitar's camera overlay reference `JG_CameraOverlayRef_<mode>` (johnnyguitar.dll builds the name
+  with "%s_%s%s": modes PreUI / PostUI / PreIS / PostIS, "_O" suffix = the ortho camera). IIM uses PreUI and hides
+  the menus; B.A.N.K. uses **PostUI** (drawn after the menus) so the trade menu stays and the model sits over the
+  window's picture area - no see-through hole, no blur. It also draws over tooltips / popups that overlap it.
+- Nodes on the overlay ref: BankIsp (place + pitch, SetNifRot method 0) > BankIspYaw (yaw) > BankIspOff (minus the
+  GetNiBound centre) > AttachModel of the world model (apparel: GetBipedModelPath 2 = male ground model). Two single-
+  axis nodes instead of IIM's quaternions (its Q*Ex commands come from a plugin we do not require).
+- Placement: perspective, camera x right / y forward / z up; the picture middle in menu units -> NDC with
+  tan(fDefaultWorldFOV / 2) as the horizontal half-FOV tangent and 960 units = screen height. UNVERIFIED that the
+  overlay camera uses that FOV - the open line logs tan and the radius.
+- Lighting: fJG_Overlay_AmbientColor_R/G/B 0.7, iJG_OverrideLightingValues 2, iJG_Overlay_OverrideLighting 5 (IIM's
+  switches); both back to 0 on remove. IIM resets the same two to 0 when its own inspect closes.
+- Removed (Isp3d op 4) on: X / Esc-pause / tab / DEAL / another inspect (all Isp op 3 or op 2), LEAVE (Tick), the
+  tick stopping, the BarterMenu close event (Close.gek) and Boot (load). Isp op 1 shows the flat picture again when
+  the node is gone.

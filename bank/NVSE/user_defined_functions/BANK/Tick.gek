@@ -32,6 +32,11 @@ Begin Function {}
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		Let rHSFSelf := CompileScript "BANK\Tick.gek"
 		SetGameMainLoopCallback rHSFSelf 0
+		; the INSPECT window's 3D model off (Isp3d.gek op 4 - the overlay only, no menu tile)
+		Let rHSFIn := CompileScript "BANK\Isp3d.gek"
+		If Eval IsFormValid rHSFIn
+			Call rHSFIn 4 PlayerRef 0 0 0 0 0 0
+		EndIf
 		; the search box's keys back, whatever happened (no tile touched - the menu is gone)
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
@@ -53,6 +58,11 @@ Begin Function {}
 		Return
 	ElseIf fHSFZ == 1
 		SetUIFloat "BarterMenu/BANK/_quit" 2
+		; the INSPECT window's 3D model off (Isp3d.gek op 4 - the overlay only, no menu tile)
+		Let rHSFIn := CompileScript "BANK\Isp3d.gek"
+		If Eval IsFormValid rHSFIn
+			Call rHSFIn 4 PlayerRef 0 0 0 0 0 0
+		EndIf
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
 			Call rHSFIn 4 0
@@ -233,7 +243,7 @@ Begin Function {}
 		Let rHSFIn := CompileScript "BANK\Isp.gek"
 		If Eval IsFormValid rHSFIn
 			If iHSFCx == 0
-				Let iHSFCx := Call rHSFIn 1 fHSFMx fHSFMy iHSFCl 0 0
+				Let iHSFCx := Call rHSFIn 1 fHSFMx fHSFMy iHSFCl iHSFWh 0
 				If iHSFCx == 1
 					Let iHSFCl := 0
 					Let iHSFWh := 0
