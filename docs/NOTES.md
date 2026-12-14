@@ -3221,3 +3221,6 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   by FORESKIN:BankIspPortOff (Isp3d op 4, every close path). Isp traits _vp _vl _vr _vt _vb _vok. Without the event
   (_vok 0) the zoom stops at 1.15 and there is no pan. NOTE: while cut, other users of that camera (Item Inspect
   Menu) would also be cropped - they never run at the same time as our window.
+- RELEASE DEPENDENCY: B.A.N.K.'s INSPECT clipping needs FORESKIN.dll with FORESKIN:BankIspPort / BankIspPortOff
+  (branch chat/bank-ispclip b56058e, DLL 01a8a6212af596c2, on top of chat/editor-snapready e4c41e4). The next
+  FORESKIN release must ship a DLL built from source that includes it; with an older DLL the model only zooms to 1.15x.
