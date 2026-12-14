@@ -329,7 +329,9 @@ def run_items(spec, src, a, t0):
         for f in os.listdir(pics_dir):
             if f.endswith('.dds'): os.remove(os.path.join(pics_dir, f))
     # 1. sizes
-    todo = [(p, jobs[p][0]) for p in sorted(jobs) if p not in cache]
+    # a model that could not be read is tried again every run (a newer S.P.E.R.M. may read it: 1.3 the Nuclear
+    # Sunset Jet and the STARS Daniel's hat)
+    todo = [(p, jobs[p][0]) for p in sorted(jobs) if not isinstance(cache.get(p, {}).get('size'), list)]
     if a.limit: todo = todo[:a.limit]
     if todo:
         print('Measuring %d models ...' % len(todo))
@@ -380,10 +382,18 @@ def run_items(spec, src, a, t0):
         for p, key, w, h, path in todo:
             if p in ok: cache[p].setdefault('drawn', {})[name(p, w, h)] = want(w, h, p)
         json.dump(cache, open(cp, 'w'))
-        if bad:
-            with open(os.path.join(out, '_sperm_failed.txt'), 'w') as f:
-                for p, e in bad: f.write('%s %s %s\n' % (p, jobs[p][0], e))
         if stopped: return
+    # every item left without a picture, and why (models that could not be read or drawn) - also the old file goes
+    unread = [(p, cache[p]['size']) for p in sorted(jobs) if isinstance(cache.get(p, {}).get('size'), str)]
+    gaps = unread + bad
+    fp = os.path.join(out, '_sperm_failed.txt')
+    if gaps or os.path.isfile(fp):
+        with open(fp, 'w') as f:
+            f.write('; items S.P.E.R.M. could not make a picture for - they show their Pip-Boy picture\n')
+            for p, e in gaps:
+                f.write('%s %s %s - %s\n' % (p, jobs[p][0], e, ', '.join(sorted(r['edid'] for r in jobs[p][1]))))
+    if unread:
+        print('  %d models could not be read (%d items without a picture) - see _sperm_failed.txt' % (len(unread), sum(len(jobs[p][1]) for p, _ in unread)))
     print('\nDone: %d items, %d pictures%s (%.0f s).' % (len(seen), total - len(bad), (', %d failed - see _sperm_failed.txt' % len(bad)) if bad else '', time.time() - t0))
     print('Written to:', out)
     if spec['mode'] == 'mo2':

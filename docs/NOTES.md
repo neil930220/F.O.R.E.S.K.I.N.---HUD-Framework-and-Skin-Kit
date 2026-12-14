@@ -3353,3 +3353,17 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   folder. ShortName.gek: shortnames -> SPERM/items -> SACK/items_local -> SACK/items.
 - tools/package.py leaves sack/'s items.ini, Items\, sizes.ini, cartridges.ini out of the S.A.C.K. zip (286 KB now);
   the repo keeps them for the tools. Folders whose files are all left out are not written into the zip.
+- 15 items of the old premade set had no picture in the owner's S.P.E.R.M. output. 9 are not in his load order at all
+  (Nuclear Sunset / TTW: ammoFatMan instead of AmmoFatMans, ...; NVDLC02ArmorJGrahamHeadwrap is an NPC copy with no
+  model) - never looked up in game. The rest were 2 models S.P.E.R.M. could not read, cached as FAIL and never tried again:
+  - meshes\clutter\chems\jet01.nif (Nuclear Sunset BSA; Jet, Ultrajet, Dixon's Jet, Rocket, Spiked Ultrajet): the
+    header's size of NiTriStripsData block 10 is 5992 bytes short, so block 11 was read inside the strips. nif.py
+    checks that the header sizes end at the footer; if not, _fix_offsets() measures each geometry data block itself
+    and moves the later blocks (kept only when the sizes then add up). 1 of 2232 models in his load order needs it.
+  - meshes\nvdlc02\armor\daniel\nvdlc01danielhatgo.nif (STARS TTW; Daniel's Hat, Rustler hat): block 0 is BSXFlags,
+    the scene root is block 1. Nif.root = the first node / shape; walk / shapes3d / projectile_node start there.
+  Regression: 2019 already-measured models give the same sizes as before (only with the repo's tools/weapon_icons -
+  with chat/detail-icons' render modules first on the path 14 anothermil guns differ, which is the harness, not this).
+- sperm.py tries FAIL models again every run, and _sperm_failed.txt now lists models that could not be read too
+  (with the EditorIDs left without a picture). Left: meshes\effects\fxnullexplosionart.nif (no geometry:
+  AlienDisintegrationToken, AmmoNVArchimedesII) - Pip-Boy picture, correct.

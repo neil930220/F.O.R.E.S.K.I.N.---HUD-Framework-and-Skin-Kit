@@ -22,6 +22,7 @@ Begin Function {}
 	Int iHSFNpO
 	Int iHSFNpP
 	Float fHSFNpF
+	Int iHSFNpF
 	Int iHSFCndOk
 	Int iHSFA
 	Array_Var aHSFIt
@@ -309,7 +310,7 @@ Begin Function {}
 					Let iHSFCat := ToNumber (aHSFP[3])
 				EndIf
 			EndIf
-			; which folder the picture came from (logged at the first fill of a game start)
+			; which folder the picture came from (logged at the first fill with items of a game start)
 			If iHSFOn == 0
 				Let iHSFNpP += 1
 			ElseIf Eval (sHSFDir == "FORESKIN\SPERM")
@@ -657,6 +658,10 @@ Begin Function {}
 	EndIf
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Pg/string" (sHSFNm)
 	Let fHSFNpF := PlayerRef.AuxVarGetFlt "*SACKPl"
+	Let iHSFNpF := iHSFNpS + iHSFNpL + iHSFNpO + iHSFNpP
+	If iHSFNpF == 0
+		Let fHSFNpF := 1
+	EndIf
 	If fHSFLog == 1 || fHSFNpF == 0
 		PlayerRef.AuxVarSetFlt "*SACKPl" 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: pictures %g S.P.E.R.M. %g old-local %g old-sack %g pip-boy" iHSFNpS iHSFNpL iHSFNpO iHSFNpP

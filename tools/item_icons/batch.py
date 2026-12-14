@@ -158,7 +158,7 @@ def projectile_node(nif):
         if name.lower().startswith('projectilenode'): found.append(Wm[:3, 3].copy())
         for c in extra:
             if c >= 0 and not found: rec(c, Wm, depth + 1)
-    try: rec(0, np.eye(4), 0)
+    try: rec(getattr(nif, 'root', 0), np.eye(4), 0)
     except Exception: return None
     return found[0] if found else None
 

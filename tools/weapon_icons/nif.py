@@ -34,6 +34,61 @@ class Nif:
         for s in sizes: self.offs.append(r.p); r.p += s
         self.data, self.sizes = data, sizes
         self.flags32 = self.bsver > 26
+        # the scene root: the first node / shape (a few models start with BSXFlags or extra data - the Daniel's hat
+        # ground model of STARS TTW, 2026-12-15)
+        self.root = next((i for i, t in enumerate(self.types) if t in NODES or t in SHAPES), 0)
+        if not self._sizes_add_up():
+            self._fix_offsets()
+
+    def _sizes_add_up(self):
+        """the block sizes of the header end where the footer (roots) does: the end of the file"""
+        if not self.offs: return True
+        end = self.offs[-1] + self.sizes[-1]
+        if end + 4 > len(self.data): return False
+        n, = struct.unpack_from('<I', self.data, end)
+        return end + 4 + 4 * n == len(self.data)
+
+    def _fix_offsets(self):
+        """a header whose geometry data sizes are wrong (the engine reads blocks one after the other and never uses
+        them; Nuclear Sunset's Jet: 5992 bytes short): the real end of each NiTriShapeData / NiTriStripsData moves
+        the blocks after it. Kept only when the sizes then add up"""
+        offs0, sizes0 = list(self.offs), list(self.sizes)
+        shift = 0
+        try:
+            for i, t in enumerate(self.types):
+                self.offs[i] = offs0[i] + shift
+                if t in ('NiTriShapeData', 'NiTriStripsData'):
+                    real = self._geom_end(i) - self.offs[i]
+                    shift += real - sizes0[i]; self.sizes[i] = real
+            if self._sizes_add_up(): return
+        except Exception:
+            pass
+        self.offs, self.sizes = offs0, sizes0
+
+    def _geom_end(self, i):
+        """where a NiTriShapeData / NiTriStripsData block really ends (geom() read to the end)"""
+        r = R(self.data, self.offs[i]); typ = self.types[i]
+        r.i32(); nv = r.u16(); r.u8(); r.u8()
+        if r.u8(): r.p += 12 * nv
+        vf = r.u16()
+        if self.bsver > 34: r.u32()
+        if r.u8():
+            r.p += 12 * nv
+            if vf & 4096: r.p += 24 * nv
+        r.p += 16
+        if r.u8(): r.p += 16 * nv
+        if vf & 1: r.p += 8 * nv
+        r.u16(); r.i32()
+        nt = r.u16()
+        if typ == 'NiTriShapeData':
+            r.u32()
+            if r.u8(): r.p += 6 * nt
+            for _ in range(r.u16()):
+                r.p += 2 * r.u16()
+        else:
+            ns = r.u16(); lens = [r.u16() for _ in range(ns)]
+            if r.u8(): r.p += 2 * sum(lens)
+        return r.p
 
     def s(self, i): return self.strings[i] if 0 <= i < len(self.strings) else ''
 
@@ -107,7 +162,7 @@ class Nif:
                 if len(v) and len(t):
                     vw = (W[:3, :3] @ v.T).T + W[:3, 3]
                     out.append((p, typ, vw, t))
-        rec(0, np.eye(4), '')
+        rec(self.root, np.eye(4), '')
         return out
 
 
@@ -180,7 +235,7 @@ def shapes3d(self, skip=lambda name, typ: False):
                     nw = (R3 @ n.T).T
                     nw /= np.maximum(np.linalg.norm(nw, axis=1, keepdims=True), 1e-9)
                 out.append(dict(path=p, v=vw, n=nw, uv=uv, tris=t, tex=_texture(self, i), alpha=_alpha_tested(self, i)))
-    rec(0, np.eye(4), '')
+    rec(self.root, np.eye(4), '')
     return out
 
 Nif.shapes3d = shapes3d
