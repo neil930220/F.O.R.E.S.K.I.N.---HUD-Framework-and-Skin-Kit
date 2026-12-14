@@ -1729,11 +1729,32 @@ static std::string FontName(int n)
 	static const char *std8[8] = {"Glow_Monofonto_Large", "Monofonto_Large", "Glow_Monofonto_Medium", "Monofonto_VeryLarge02_Dialogs2",
 		"Fixedsys_Comp_uniform_width", "Glow_Monofonto_VL_dialogs", "Baked-in_Monofonto_Large", "Glow_Futura_Caps_Large"};
 	if (n >= 1 && n <= 8) return g_fontNames[n].empty() ? std::string(std8[n - 1]) : g_fontNames[n];
+	if (n == 27) return "Bender (EFT skin, Latin letters only)";
+	if (n == 28) return "Bender Bold (EFT skin, Latin letters only)";
 	return "font " + std::to_string(n);
 }
 
-static int FontOf(const std::string &v)
+static std::string ExpandOpts(const std::string &s);
+
+// A Font= value as the game builds it. (1.4.1) [Opt.Name] first (the EFT skin's Font=[Opt.FontText] - IniGet.gek
+// fills it in), else it read as 3 and every live push turned the skin's texts into game font 3. Kept a moment per
+// value: a push of the whole skin asks it for every text and ExpandOpts reads all options.
+static int FontOf(const std::string &raw)
 {
+	static DWORD at = 0;
+	static std::map<std::string, std::string> memo;
+	std::string v = raw;
+	if (raw.find("[Opt.") != std::string::npos)
+	{
+		DWORD now = GetTickCount();
+		if (now - at > 250)
+		{
+			memo.clear();
+			at = now;
+		}
+		auto it = memo.find(raw);
+		v = it != memo.end() ? it->second : (memo[raw] = ExpandOpts(raw));
+	}
 	if (IniEquals(TrimStr(v), "VUI"))
 	{
 		double vf = ReadUi(kSkinTiles + "HSFVui/_vf", 0);
@@ -1742,6 +1763,19 @@ static int FontOf(const std::string &v)
 	int n = atoi(v.c_str());
 	return (n >= 1 && n <= 30) ? n : 3;
 }
+
+// (1.4.1) [Fonts] Fit<n> of the widget's own ini (FontFit.gek): a game font 1..8 drawn smaller in a skin made for another
+// font, when the size comes from Size= (as Text.gek)
+static double FontFitOf(int file, int font)
+{
+	if (font < 1 || font > 8) return 1;
+	std::string v = g_skin.GetIn(file, "Fonts", "Fit" + std::to_string(font));
+	double k = v.empty() ? 0 : atof(v.c_str());
+	return k > 0 ? k : 1;
+}
+
+static std::string FontPreview(const std::string &cur);
+static void FontComboItems(const std::string &sec, const char *key, const std::string &cur);
 
 static double TextZoomOf(const std::string &w)
 {
@@ -1812,6 +1846,8 @@ static void PushLook(LiveBatch &b, int i)
 		bool hasS = UiExists(tp + "/S");
 		int font = FontOf(g_skin.Get(w.name, "Font"));
 		double z = TextZoomOf(w.name);
+		std::string sz = g_skin.Get(w.name, "Size");
+		if (z > 0 && !sz.empty() && atof(sz.c_str()) > 0) z *= FontFitOf(w.file, font);
 		int j = JustifyOf(g_skin.Get(w.name, "Align"));
 		for (int k = 0; k < (hasS ? 2 : 1); k++)
 		{
@@ -4907,19 +4943,14 @@ static void DrawStock()
 			{
 				std::string cur = g_skin.Get(p.sec, "Font");
 				bool vui = IniEquals(TrimStr(cur), "VUI");
-				int n = atoi(cur.c_str());
 				Label("Font", "");
-				std::string preview = TrimStr(cur).empty() ? "the game's" : vui ? "VUI - your HUD font" : std::to_string(n) + "  " + FontName(n);
+				std::string preview = TrimStr(cur).empty() ? "the game's" : FontPreview(cur);
 				ImGui::SetNextItemWidth(320 * g_scale);
 				if (ImGui::BeginCombo("##font", preview.c_str()))
 				{
 					if (ImGui::Selectable("the game's", TrimStr(cur).empty())) SetKey(p.sec, "Font", "");
 					if (ImGui::Selectable("VUI - your HUD font", vui)) SetKey(p.sec, "Font", "VUI");
-					for (int f = 1; f <= 8; f++)
-					{
-						std::string l = std::to_string(f) + "  " + FontName(f);
-						if (ImGui::Selectable(l.c_str(), !vui && n == f)) SetKey(p.sec, "Font", std::to_string(f));
-					}
+					FontComboItems(p.sec, "Font", cur);
 					ImGui::EndCombo();
 				}
 				StockNumber(p.sec, "Size", "Size", 0, 0.1f, "Text size like a Text widget's Size (0 = the game's size).");
@@ -5385,6 +5416,40 @@ static std::string ExpandOpts(const std::string &s)
 	return out;
 }
 
+// (1.4.1) a font combo's text: the number and its font, an [Opt.Name] value with the font the option holds now
+static std::string FontPreview(const std::string &cur)
+{
+	std::string t = TrimStr(cur);
+	if (IniEquals(t, "VUI")) return "VUI - your HUD font";
+	int n = FontOf(t);
+	std::string f = std::to_string(n) + "  " + FontName(n);
+	return t.find("[Opt.") != std::string::npos ? t + " = " + f : f;
+}
+
+// (1.4.1) the choices of a font combo below "VUI": the skin's / addons' font options (an option with "font" in its
+// name: picking it writes [Opt.Name], so the player's Text font / Bold font keeps ruling the widget - a number would
+// fix it), then the game's fonts 1..8 and FORESKIN's Bender 27 / 28
+static void FontComboItems(const std::string &sec, const char *key, const std::string &cur)
+{
+	std::string t = TrimStr(cur);
+	bool isOpt = t.find("[Opt.") != std::string::npos;
+	for (auto &o : ReadOptions())
+	{
+		if (IniEquals(o.kind, "heading") || Lower(o.name).find("font") == std::string::npos) continue;
+		std::string v = "[Opt." + o.name + "]", val = OptValue(o);
+		int n = atoi(val.c_str());
+		std::string l = "follow option: " + o.label + "  " + v + " = " + val + (n > 0 ? "  " + FontName(n) : std::string());
+		if (ImGui::Selectable(l.c_str(), IniEquals(t, v))) SetKey(sec, key, v);
+	}
+	bool vui = IniEquals(t, "VUI");
+	int n = atoi(t.c_str());
+	for (int f : {1, 2, 3, 4, 5, 6, 7, 8, 27, 28})
+	{
+		std::string l = std::to_string(f) + "  " + FontName(f);
+		if (ImGui::Selectable(l.c_str(), !vui && !isOpt && n == f)) SetKey(sec, key, std::to_string(f));
+	}
+}
+
 // an IfSetting somewhere tests it: widgets are built by it, so a change shows after a restart
 static bool OptBuildsWidgets(const SkinOption &o)
 {
@@ -5712,17 +5777,12 @@ static void FontCombo(const WidgetInfo &w, const char *label, const char *key, c
 	std::string cur = g_skin.Get(w.name, key);
 	Label(label, key);
 	bool vui = IniEquals(TrimStr(cur), "VUI");
-	int n = atoi(cur.c_str());
-	std::string preview = cur.empty() ? std::string(defName) : vui ? "VUI - your HUD font" : std::to_string(n) + "  " + FontName(n);
+	std::string preview = cur.empty() ? std::string(defName) : FontPreview(cur);
 	ImGui::SetNextItemWidth(320 * g_scale);
 	if (ImGui::BeginCombo(("##font" + w.name + key).c_str(), preview.c_str()))
 	{
 		if (ImGui::Selectable("VUI - your HUD font", vui)) SetKey(w.name, key, "VUI");
-		for (int f = 1; f <= 8; f++)
-		{
-			std::string l = std::to_string(f) + "  " + FontName(f);
-			if (ImGui::Selectable(l.c_str(), !vui && n == f)) SetKey(w.name, key, std::to_string(f));
-		}
+		FontComboItems(w.name, key, cur);
 		ImGui::EndCombo();
 	}
 	HoverHelp(key);
