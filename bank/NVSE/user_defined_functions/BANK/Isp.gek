@@ -184,7 +184,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			Let sHSFP := "Weapons > Explosives"
 		EndIf
 	ElseIf iHSFTy == 24
-		Let fHSFM := GetBipedSlotMask rHSFB
+		Let fHSFM := GetEquipmentSlotsMask rHSFB
 		Let sHSFP := "Apparel > Accessories"
 		If Eval ((Floor (fHSFM / 4)) % 2) == 1
 			Let sHSFP := "Apparel > Body"
