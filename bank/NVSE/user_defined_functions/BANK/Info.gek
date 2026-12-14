@@ -301,7 +301,14 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 					If iHSFX > 0
 						Let sHSFN := Sv_SubString sHSFQ 0 iHSFX
 						Let sHSFT := Sv_SubString sHSFQ (iHSFX + 1) (iHSFL - iHSFX - 1)
+						; owner fix 15:07 (Bald: "need add is bad"): raising a need (hardcore FOD / H2O / SLP) is red, like Rads
 						If Eval sHSFN == "Rads"
+							Let iHSFTn := 3 - iHSFTn
+						ElseIf Eval sHSFN == "FOD"
+							Let iHSFTn := 3 - iHSFTn
+						ElseIf Eval sHSFN == "H2O"
+							Let iHSFTn := 3 - iHSFTn
+						ElseIf Eval sHSFN == "SLP"
 							Let iHSFTn := 3 - iHSFTn
 						EndIf
 						; ammo lowering the target's DT / DR is good
