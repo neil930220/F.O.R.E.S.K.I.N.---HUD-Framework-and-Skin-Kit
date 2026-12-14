@@ -17,6 +17,11 @@ Begin Function {}
 	Ref rHSFCndFn
 	Array_Var aHSFWp
 	Int iHSFStk
+	Int iHSFNpS
+	Int iHSFNpL
+	Int iHSFNpO
+	Int iHSFNpP
+	Float fHSFNpF
 	Int iHSFCndOk
 	Int iHSFA
 	Array_Var aHSFIt
@@ -131,6 +136,10 @@ Begin Function {}
 	PlayerRef.AuxVarErase "*SACKCt"
 	Let iHSFN := 0
 	Let iHSFCnt := rHSFC.GetNumItems
+	Let iHSFNpS := 0
+	Let iHSFNpL := 0
+	Let iHSFNpO := 0
+	Let iHSFNpP := 0
 	Let fHSFSk := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk"
 	Let iHSFCndOk := 0
 	rHSFCndFn = CompileScript "FORESKIN\LibItemCnd.gek"
@@ -299,6 +308,16 @@ Begin Function {}
 				If Eval (Ar_Size aHSFP) >= 4
 					Let iHSFCat := ToNumber (aHSFP[3])
 				EndIf
+			EndIf
+			; which folder the picture came from (logged at the first fill of a game start)
+			If iHSFOn == 0
+				Let iHSFNpP += 1
+			ElseIf Eval (sHSFDir == "FORESKIN\SPERM")
+				Let iHSFNpS += 1
+			ElseIf Eval (sHSFDir == "FORESKIN\Addons\SACK\Local")
+				Let iHSFNpL += 1
+			Else
+				Let iHSFNpO += 1
 			EndIf
 			If iHSFOn == 0
 				Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
@@ -637,6 +656,11 @@ Begin Function {}
 		Let sHSFNm := " "
 	EndIf
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Pg/string" (sHSFNm)
+	Let fHSFNpF := PlayerRef.AuxVarGetFlt "*SACKPl"
+	If fHSFLog == 1 || fHSFNpF == 0
+		PlayerRef.AuxVarSetFlt "*SACKPl" 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: pictures %g S.P.E.R.M. %g old-local %g old-sack %g pip-boy" iHSFNpS iHSFNpL iHSFNpO iHSFNpP
+	EndIf
 	If fHSFLog == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: fill %n - %g kinds in it, %g shown, page %g of %g" rHSFC iHSFCnt iHSFN iHSFI iHSFPgs
 	EndIf
