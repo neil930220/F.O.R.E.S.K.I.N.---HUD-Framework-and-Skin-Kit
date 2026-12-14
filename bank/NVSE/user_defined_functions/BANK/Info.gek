@@ -30,6 +30,8 @@ String_Var sHSFE
 String_Var sHSFP
 String_Var sHSFQ
 String_Var sHSFN
+String_Var sHSFD
+Float fHSFMu
 
 Begin Function { iHSFSide, rHSFB, fHSFV }
 
@@ -218,7 +220,14 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	If iHSFOk == 1
 		Let sHSFE := rHSFR.GetItemEffectString
 		If Eval (Sv_Length sHSFE) > 0
-			Let aHSFEf := Sv_Split (sHSFE) ","
+			; owner fix 15:02 (Bald, a crop: one bar "CND X 1.50 ... -7.00" with "DAM X 1.25" / "DT" spilling under it):
+			; ammo effect text is one part a LINE ("CND x 1.50", "DAM x 1.25", "DT -7.00") - split on commas and line
+			; breaks (10, 13) alike
+			Let sHSFD := ASCIIToChar 10
+			Let sHSFD := "," + sHSFD
+			Let sHSFT := ASCIIToChar 13
+			Let sHSFD := sHSFD + sHSFT
+			Let aHSFEf := Sv_Split (sHSFE) (sHSFD)
 			Let iHSFN := Ar_Size aHSFEf
 			Let iHSFI := 0
 			While iHSFI < iHSFN && iHSFRow < iHSFMx
@@ -229,7 +238,57 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 					Let iHSFX := Sv_Find " " sHSFQ
 				Loop
 				Let iHSFL := Sv_Length sHSFQ
-				If iHSFL > 0
+				; trailing blanks off
+				While iHSFL > 0
+					If Eval (Sv_Find " " sHSFQ (iHSFL - 1) 1) == (iHSFL - 1)
+						Sv_Erase sHSFQ (iHSFL - 1) 1
+						Let iHSFL -= 1
+					Else
+						Break
+					EndIf
+				Loop
+				; a multiplier ("DAM x 1.25", "CND x1.5"): the x into the value, neutral - for ammo DAM over 1 good,
+				; CND over 1 bad
+				; (only " x" + a blank or a digit: "Bonus XP +10" stays a plain part)
+				Let iHSFK := Sv_Find " x" sHSFQ
+				If iHSFK > 0 && iHSFK < (iHSFL - 2)
+					Let iHSFX := Sv_GetChar sHSFQ (iHSFK + 2)
+					If iHSFX != 32 && iHSFX != 46
+						If iHSFX < 48 || iHSFX > 57
+							Let iHSFK := 0
+						EndIf
+					EndIf
+				Else
+					Let iHSFK := 0
+				EndIf
+				If iHSFL > 0 && iHSFK > 0
+					Let sHSFN := Sv_SubString sHSFQ 0 iHSFK
+					Let sHSFT := Sv_SubString sHSFQ (iHSFK + 2) (iHSFL - iHSFK - 2)
+					Let iHSFX := Sv_Find " " sHSFT
+					While iHSFX == 0
+						Sv_Erase sHSFT 0 1
+						Let iHSFX := Sv_Find " " sHSFT
+					Loop
+					Let fHSFMu := ToNumber sHSFT
+					Let sHSFT := Sv_Construct "x%.2f" fHSFMu
+					Let iHSFTn := 0
+					If iHSFTy == 41 && fHSFMu != 1
+						If Eval sHSFN == "DAM"
+							Let iHSFTn := 1
+							If fHSFMu > 1
+								Let iHSFTn := 2
+							EndIf
+						ElseIf Eval sHSFN == "CND"
+							Let iHSFTn := 2
+							If fHSFMu > 1
+								Let iHSFTn := 1
+							EndIf
+						EndIf
+					EndIf
+					Call rHSFRw iHSFRow sHSFN sHSFT 6 iHSFTn iHSFPn
+					Let iHSFRow += 1
+					Let iHSFE += 1
+				ElseIf iHSFL > 0
 					Let iHSFX := Sv_Find " +" sHSFQ
 					Let iHSFTn := 2
 					Let iHSFK := Sv_Find " -" sHSFQ
@@ -244,6 +303,14 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 						Let sHSFT := Sv_SubString sHSFQ (iHSFX + 1) (iHSFL - iHSFX - 1)
 						If Eval sHSFN == "Rads"
 							Let iHSFTn := 3 - iHSFTn
+						EndIf
+						; ammo lowering the target's DT / DR is good
+						If iHSFTy == 41
+							If Eval sHSFN == "DT"
+								Let iHSFTn := 3 - iHSFTn
+							ElseIf Eval sHSFN == "DR"
+								Let iHSFTn := 3 - iHSFTn
+							EndIf
 						EndIf
 					Else
 						Let sHSFN := sHSFQ
@@ -272,7 +339,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: info %n - type %g, stack found %g, %g rows, %g effects" rHSFB iHSFTy iHSFOk iHSFRow iHSFE
 	EndIf
-	Sv_Destruct sHSFT sHSFE sHSFP sHSFQ sHSFN
+	Sv_Destruct sHSFD sHSFT sHSFE sHSFP sHSFQ sHSFN
 	SetFunctionValue iHSFRow
 
 End
