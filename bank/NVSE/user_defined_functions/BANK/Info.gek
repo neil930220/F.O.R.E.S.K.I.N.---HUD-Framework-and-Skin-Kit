@@ -37,6 +37,12 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	; (GetCalculatedItemValue, as Pack.gek keyed it), used to find the very stack for its condition and effects.
 	; Commands as the Item Cards mod reads them in game: GetItemEffectString, GetCalculatedWeaponDPS /
 	; GetCalculatedWeaponDamage, GetArmorEffectiveDR / DT, GetItemRefCurrentHealth, GetAC.
+	; M9: INSPECT (Ctx.gek) pins the panel - side + 10 fills it, a hover (GridIn / Drag) leaves it alone meanwhile
+	If iHSFSide >= 10
+		Let iHSFSide -= 10
+	ElseIf Eval (GetUIFloat "BarterMenu/BANK/_pin") == 1
+		Return
+	EndIf
 	If Eval (IsFormValid rHSFB) == 0
 		Return
 	EndIf

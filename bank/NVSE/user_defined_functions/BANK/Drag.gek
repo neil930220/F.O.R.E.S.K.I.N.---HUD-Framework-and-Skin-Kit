@@ -36,7 +36,7 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 	; press point, _ds source: 0 the active side's grid - _dj list index, 1 the deal grid - _dj deal row), 2 dragging
 	; (the ghost Gh follows the cursor). Released: from a grid over the deal area (zone 5) = add the whole cell
 	; (Tray.gek op 1); from the deal grid over its own side's grid (zone 4 trader / 6 stash) = take it out (op 2);
-	; anywhere else = nothing. Right click on a deal item takes it out. Hovering the deal grid frames the item and
+	; anywhere else = nothing. Right click on a deal item opens its menu (Ctx.gek, M9). Hovering the deal grid frames the item and
 	; shows it in the info line. fHSFLm / fHSFLp = left button now / last frame, fHSFZ = the zone (Tick.gek).
 	Let fHSFSide := GetUIFloat "BarterMenu/BANK/_tab"
 	Let fHSFSide += 1
@@ -199,18 +199,7 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 		SetUIFloat "BarterMenu/BANK/_dg" 0
 		SetUIFloat "BarterMenu/BANK/Gh/visible" 0
 	EndIf
-	; ---- right click on a deal item: take it out (right click stays free everywhere else)
-	Let fHSFB := IsKeyPressed 257 2
-	Let fHSFR := GetUIFloat "BarterMenu/BANK/_rq"
-	If fHSFB != fHSFR
-		SetUIFloat "BarterMenu/BANK/_rq" fHSFB
-		If fHSFB == 1 && fHSFJ >= 0
-			Let rHSFFn := CompileScript "BANK\Tray.gek"
-			If Eval IsFormValid rHSFFn
-				Call rHSFFn 2 fHSFJ 0
-			EndIf
-		EndIf
-	EndIf
+	; M9: the right press (a deal item's menu: CHANGE AMOUNT... / REMOVE) is Tick.gek's and Ctx.gek's now
 	Sv_Destruct sHSFA sHSFT sHSFS
 
 End

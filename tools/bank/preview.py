@@ -789,6 +789,7 @@ BACKDROP = [None]
 
 
 INFO = [None]
+MENU = [None]   # M9: 'grid' / 'deal' item menu, 'amount' picker (Ctx.gek)
 TSEARCH = [None]
 # owner request 2026-12-13: --info armor|aid|weapon fills the Inf panel the way Info.gek does (sample numbers)
 INFO_SAMPLES = {
@@ -830,6 +831,30 @@ def fill_info(top, kind):
         setv(top, P + 'K%d' % k, 'visible', 1)
 
 
+def fill_menu(top, kind):
+    """what Ctx.gek writes: the item menu at a showcase item (BUY), or the amount picker, the second row hovered"""
+    x, y = 300, 330
+    if kind == 'amount':
+        setv(top, 'BANK/Amt', 'x', x); setv(top, 'BANK/Amt', 'y', y)
+        setv(top, 'BANK/Amt/N', 'string', 'Mercenary Combat Vest')
+        setv(top, 'BANK/Amt/Q', 'string', '12')
+        setv(top, 'BANK/Amt/M', 'string', 'OF 40')
+        setv(top, 'BANK/Amt/B1/H', 'visible', 1)
+        setv(top, 'BANK/Amt', 'visible', 1)
+        return
+    rows = (('ADD TO DEAL', 1), ('ADD AMOUNT...', 1), ('INSPECT', 1)) if kind == 'grid' else \
+        (('CHANGE AMOUNT...', 0), ('REMOVE', 1))
+    for i, (t, on) in enumerate(rows):
+        setv(top, 'BANK/Ctx/R%d' % i, 'visible', 1)
+        setv(top, 'BANK/Ctx/R%d/T' % i, 'string', t)
+        setv(top, 'BANK/Ctx/R%d/T' % i, 'alpha', 255 if on else 90)
+    setv(top, 'BANK/Ctx/R1/H', 'visible', 1)
+    setv(top, 'BANK/Ctx', '_h', 16 + 20 * len(rows))
+    setv(top, 'BANK/Ctx', 'x', x); setv(top, 'BANK/Ctx', 'y', y)
+    setv(top, 'BANK/Ctx', 'visible', 1)
+    setv(top, 'BANK', '_pin', 1)
+
+
 def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover=None, background=None):
     global FRAME_X, FRAME_Y
     src = open(frame_xml, encoding='cp1252', errors='replace').read()
@@ -860,6 +885,8 @@ def render(frame_xml, style_ini_path, snap, assets, tab='buy', deal=False, hover
         setv(top, 'BANK/TrQx', 'visible', 1)
     if INFO[0]:
         fill_info(top, INFO[0])
+    if MENU[0]:
+        fill_menu(top, MENU[0])
     cv = Canvas(assets, *SCREEN)
     TEXSIZE[0] = lambda fn: (lambda t: (t.shape[1], t.shape[0]) if t is not None else None)(cv.texture(fn))
     bd = BACKDROP[0] or os.path.join(assets.cache, 'backdrop.jpg')
@@ -927,6 +954,7 @@ def main():
     ap.add_argument('--deal', action='store_true', help='put three items into the deal (DEAL active, deal grid)')
     ap.add_argument('--hover', type=int, help='hover frame on trader cell N')
     ap.add_argument('--tsearch', help="text typed into the trader's SEARCH box")
+    ap.add_argument('--menu', choices=('grid', 'deal', 'amount'), help='M9: the item menu or the amount picker')
     ap.add_argument('--info', choices=('armor', 'aid', 'weapon'), help='show the item info panel with sample stats')
     ap.add_argument('--snapshot', help='snapshot.ini from the game')
     ap.add_argument('--sample', action='store_true', help='use the bundled / built-in sample, not the game snapshot')
@@ -941,6 +969,7 @@ def main():
     a = ap.parse_args()
     SCROLL[0] = a.scroll
     INFO[0] = a.info
+    MENU[0] = a.menu
     TSEARCH[0] = a.tsearch
     ZONE[0] = a.zone
 

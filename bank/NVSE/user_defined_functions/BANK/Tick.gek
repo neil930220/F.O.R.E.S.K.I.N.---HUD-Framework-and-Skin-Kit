@@ -23,6 +23,11 @@ Begin Function {}
 	Array_Var aHSFZn
 	Array_Var aHSFZi
 	Float fHSFDb
+	Float fHSFRb
+	Float fHSFDp
+	Int iHSFRc
+	Int iHSFCx
+	Ref rHSFCx
 
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		Let rHSFSelf := CompileScript "BANK\Tick.gek"
@@ -72,6 +77,13 @@ Begin Function {}
 	; go of the keys.
 	If Eval (GetActiveMenuMode) != 1053
 		SetUIFloat "BarterMenu/BANK/_mp" 1
+		; M9: the item menu / amount picker close (its keys back)
+		If Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
+			Let rHSFCx := CompileScript "BANK\Ctx.gek"
+			If Eval IsFormValid rHSFCx
+				Call rHSFCx 3 0 0 0 0 0
+			EndIf
+		EndIf
 		; Space back to the game while another menu is on top (M6)
 		If Eval (PlayerRef.AuxVarGetFlt "*BkSpD") == 1
 			PlayerRef.AuxVarSetFlt "*BkSpD" 0
@@ -108,6 +120,12 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/_sp" fHSFP
 		If fHSFP == 1
 			If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 0
+				; M9: Space closes the item menu / picker and un-pins the info panel first
+				Let rHSFCx := CompileScript "BANK\Ctx.gek"
+				If Eval IsFormValid rHSFCx
+					Call rHSFCx 3 0 0 0 0 0
+					Call rHSFCx 4 0 0 0 0 0
+				EndIf
 				; owner fix 2026-12-14: also with an empty deal - Deal.gek then plays the refusal (Snd.gek 5)
 				Let rHSFIn := CompileScript "BANK\Deal.gek"
 				If Eval IsFormValid rHSFIn
@@ -184,6 +202,28 @@ Begin Function {}
 	ElseIf IsKeyPressed 265 2
 		Let iHSFWh := 9
 	EndIf
+	; ---- M9: the right button, on the press only; the item menu / amount picker (Ctx.gek) takes the clicks and the
+	; wheel while open (nothing falls through to the grids, tabs or buttons under it)
+	Let iHSFRc := 0
+	Let fHSFRb := IsKeyPressed 257 2
+	If fHSFRb != (GetUIFloat "BarterMenu/BANK/_rq")
+		SetUIFloat "BarterMenu/BANK/_rq" fHSFRb
+		If fHSFRb == 1
+			Let iHSFRc := 1
+		EndIf
+	EndIf
+	Let iHSFCx := 0
+	Let rHSFCx := CompileScript "BANK\Ctx.gek"
+	If Eval IsFormValid rHSFCx
+		If Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
+			Let iHSFCx := Call rHSFCx 1 fHSFMx fHSFMy iHSFCl iHSFRc iHSFWh
+			If iHSFCx == 1
+				Let iHSFCl := 0
+				Let iHSFWh := 0
+				Let iHSFRc := 0
+			EndIf
+		EndIf
+	EndIf
 	; ---- smooth scroll (Scroll.gek): ease each grid's view towards its target
 	Let rHSFIn := CompileScript "BANK\Scroll.gek"
 	If Eval IsFormValid rHSFIn
@@ -207,9 +247,37 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/S/_hj" (0 - 1)
 	EndIf
 	; ---- M3: drag into the deal tray, right click removes a row (Drag.gek)
+	Let fHSFDp := fHSFP
+	If iHSFCx == 1
+		Let fHSFDp := fHSFQ
+	EndIf
 	Let rHSFIn := CompileScript "BANK\Drag.gek"
 	If Eval IsFormValid rHSFIn
-		Call rHSFIn fHSFMx fHSFMy fHSFP fHSFQ fHSFZ
+		Call rHSFIn fHSFMx fHSFMy fHSFDp fHSFQ fHSFZ
+	EndIf
+	; ---- M9: a right press un-pins the info panel and opens the item menu on an item of the active side's grid
+	; (BUY: the showcase, SELL: the stash - nothing on the hatched side) or of the deal grid
+	If iHSFRc == 1 && iHSFCx == 0
+		If Eval IsFormValid rHSFCx
+			Call rHSFCx 4 0 0 0 0 0
+			Let fHSFZx := GetUIFloat "BarterMenu/BANK/_tab"
+			If fHSFZ == 4 && fHSFZx == 0
+				Let fHSFZy := GetUIFloat "BarterMenu/BANK/T/_hj"
+				If fHSFZy >= 0
+					Call rHSFCx 2 1 1 fHSFZy fHSFMx fHSFMy
+				EndIf
+			ElseIf fHSFZ == 6 && fHSFZx == 1
+				Let fHSFZy := GetUIFloat "BarterMenu/BANK/S/_hj"
+				If fHSFZy >= 0
+					Call rHSFCx 2 1 2 fHSFZy fHSFMx fHSFMy
+				EndIf
+			ElseIf fHSFZ == 5
+				Let fHSFZy := GetUIFloat "BarterMenu/BANK/D/_hj"
+				If fHSFZy >= 0
+					Call rHSFCx 2 2 fHSFZy 0 fHSFMx fHSFMy
+				EndIf
+			EndIf
+		EndIf
 	EndIf
 	; ---- owner fix 18:32x: the item tooltip at the cursor - over a hovered item of the zone's grid, not while
 	; dragging; flipped left / up to stay inside the frame. GridIn / Drag write its text when the item changes.
@@ -230,6 +298,9 @@ Begin Function {}
 	If Eval (GetUIFloat "BarterMenu/BANK/_dg") == 2
 		Let iHSFSk := 0
 	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
+		Let iHSFSk := 0
+	EndIf
 	If iHSFSk == 1
 		Let fHSFZw := GetUIFloat "BarterMenu/BANK/Tip/_w"
 		Let fHSFZh := GetUIFloat "BarterMenu/BANK/Tip/_h"
@@ -246,11 +317,27 @@ Begin Function {}
 	EndIf
 	If Eval (GetUIFloat "BarterMenu/BANK/Tip/visible") != iHSFSk
 		SetUIFloat "BarterMenu/BANK/Tip/visible" iHSFSk
+	EndIf
+	; M9: the info panel shows the hovered item, or the INSPECTed one while pinned (BANK/_pin)
+	If Eval (GetUIFloat "BarterMenu/BANK/_pin") == 1
+		Let iHSFSk := 1
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/Inf/visible") != iHSFSk
 		SetUIFloat "BarterMenu/BANK/Inf/visible" iHSFSk
 		SetUIFloat "BarterMenu/BANK/InfHint/visible" (1 - iHSFSk)
 	EndIf
 	If fHSFP != fHSFQ
 		SetUIFloat "BarterMenu/BANK/_mp" fHSFP
+		; M9: a click the item menu / picker took goes no further; any other click un-pins the info panel
+		If fHSFP == 1 && iHSFCx == 1
+			Let fHSFP := 2
+		ElseIf fHSFP == 1
+			If Eval (GetUIFloat "BarterMenu/BANK/_pin") == 1
+				If Eval IsFormValid rHSFCx
+					Call rHSFCx 4 0 0 0 0 0
+				EndIf
+			EndIf
+		EndIf
 		If fHSFP == 1
 			; the SEARCH box (zone 0, layout Search*): a click on it focuses it, on its X (when not empty)
 			; clears it, anywhere else lets it go

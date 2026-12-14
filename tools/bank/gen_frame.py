@@ -48,7 +48,7 @@ PALETTE = {
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
         GLASS=0x1A1C1E, ITEM_RIM=0x5B565D, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
-        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, INF_ROW=0x111212, INF_ICON=0xA8B0B4, INF_LABEL=0xD2D2D2, INF_NEG=0xB01818, INF_POS=0x6E9A5A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x15181A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
+        HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, INF_ROW=0x111212, CTX_HI=0x2E3236, CTX_BTN=0x1A1D1F, INF_ICON=0xA8B0B4, INF_LABEL=0xD2D2D2, INF_NEG=0xB01818, INF_POS=0x6E9A5A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x15181A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
         IRON_TOP=0x343739, IRON_MID=0x252829, IRON_BASE=0x161819, IRON_EDGE=0x45494C,
         SILVER_TOP=0xEAECEB, SILVER_MID=0xC2C5C4, SILVER_BASE=0x8C908F, SILVER_EDGE=0xFBFCFC,
@@ -130,7 +130,7 @@ TEXTURES = {
     'C': dict(solid=SOLID, down=DOWN, left=LEFT, right=RIGHT, cut=CUT, buy=BUY, sell=SELL,
               tab=RIGHT, filter=DOWN, summary=DOWN, **ICON_TEX),
 }
-TRAITS = ["_st 1", "_on 0", "_dll 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_mp 0", "_hz 0", "_quit 0", "_tk 0",
+TRAITS = ["_st 1", "_on 0", "_dll 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_cx 0", "_pin 0", "_mp 0", "_hz 0", "_quit 0", "_tk 0",
           "_fc 0", "_md 3", "_ow 0", "_kq 1", "_ox 0", "_oy 0",
           # M3: drag state (0 idle, 1 pressed, 2 dragging), item, press point, right button, caps
           "_dg 0", "_dj -1", "_dx 0", "_dy 0", "_rq 0", "_pc 0", "_tc 0",
@@ -191,6 +191,8 @@ DROWS = {'A': 8, 'C': 9}   # owner fix 18:47x: A 8 (was 12) - the item info pane
 BAR_H = 40   # style A title bar height (owner fix 18:29x, was 54)
 
 HIDDEN = '<visible>0</visible>'
+CTX_ROWS, CTX_RH, CTX_W, CTX_PAD = 3, 20, 160, 8   # M9 item menu (Ctx.gek)
+AMT_W, AMT_H = 220, 110   # M9 amount picker
 INF_ROWS = 10   # the info panel's stat rows (Info.gek: InfRow.gek stops at this many)
 LOCK_ALPHA = 120   # the dim under the hatch on the grid the deal does not take from
 LOCK_HATCH_ALPHA = 90   # the stripes over it
@@ -1078,6 +1080,40 @@ def frame(style):
                    + box('TipCu', 8, 21, 11, 11, 'TIP_GOLD', 255, 3, 'i_cur')
                    + txt('TipP', 25, 24,  # owner fix 18:33x (Bald: "align the num"): digits were ~7 units above the cap
                         ' ', 1, 'TIP_GOLD', 'Info', d=3) + '</rect>')
+
+        # M9 (2026-12-14, Bald picked the right-click actions): the item menu Ctx and the amount picker Amt, both in the
+        # tooltip's look (opaque, TIP_RIM outline), above everything (depth 80). Ctx.gek opens / fills / moves them.
+        # Ctx: CTX_ROWS rows R<i> (hover bar H, text T, grey when the row cannot be used), _w / _h set by Ctx.gek.
+        def popup(name, w, h, inner):
+            return (f'\t<rect name="{name}"><locus>1</locus><x>0</x><y>0</y><_w>{w}</_w><_h>{h}</_h>'
+                    '<visible>0</visible><depth>80</depth>'
+                    + box(name+'Bg', 0, 0, PAR % '_w', PAR % '_h', 'TIP_BG', 255, 1)
+                    + box(name+'RimT', 0, 0, PAR % '_w', 1, 'TIP_RIM', 255, 2)
+                    + box(name+'RimB', 0, PAR % '_h' + '<sub>1</sub>', PAR % '_w', 1, 'TIP_RIM', 255, 2)
+                    + box(name+'RimL', 0, 0, 1, PAR % '_h', 'TIP_RIM', 255, 2)
+                    + box(name+'RimR', PAR % '_w' + '<sub>1</sub>', 0, 1, PAR % '_h', 'TIP_RIM', 255, 2)
+                    + inner + '</rect>')
+        rows = ''.join(f'<rect name="R{i}"><locus>1</locus><x>{CTX_PAD}</x><y>{CTX_PAD + i*CTX_RH}</y><visible>0</visible>'
+                       + box('H', 0, 0, CTX_W - 2*CTX_PAD, CTX_RH, 'CTX_HI', 255, 1, extra=HIDDEN)
+                       + txt('T', 6, mid_y(CTX_RH/2+1, 'Info'), ' ', 1, 'TIP_NAME', 'Info', d=2) + '</rect>'
+                       for i in range(CTX_ROWS))
+        out.append(popup('Ctx', CTX_W, 2*CTX_PAD + CTX_ROWS*CTX_RH, rows))
+        # Amt: the item's name, the amount (big), "of <max>", buttons B0..B3 = 1 / HALF / ALL / OK (hover bar H)
+        bw = (AMT_W - 2*CTX_PAD - 3*6) // 4
+        btns = ''.join(f'<rect name="B{i}"><locus>1</locus><x>{CTX_PAD + i*(bw+6)}</x><y>{AMT_H - CTX_PAD - 22}</y>'
+                       + box('F', 0, 0, bw, 22, 'CTX_BTN', 255, 1)
+                       + box('H', 0, 0, bw, 22, 'CTX_HI', 255, 1.5, extra=HIDDEN)
+                       + txt('T', bw//2, mid_y(12, 'Info'), lab, 2, 'TIP_NAME', 'Info', d=2) + '</rect>'
+                       for i, lab in enumerate(('1', 'HALF', 'ALL', 'OK')))
+        out.append(popup('Amt', AMT_W, AMT_H,
+                         txt('N', CTX_PAD, CTX_PAD, ' ', 1, 'INF_DIM', 'Info', f'<wrapwidth>{AMT_W - 2*CTX_PAD}</wrapwidth>', d=3)
+                         + txt('Q', AMT_W//2, 30, '1', 2, 'TIP_NAME', 'DealT', d=3)
+                         + txt('M', AMT_W//2, 62, ' ', 2, 'INF_DIM', 'Info', d=3) + btns))
+        # INSPECT pins the info panel (BANK/_pin): a small tag on the panel's top edge
+        out.append(f'\t<rect name="InfPin"><locus>1</locus><x>{ix + IW - 52}</x><y>{wy - 6}</y><depth>13</depth>'
+                   '<visible>' + PAR % '_pin' + '</visible>'
+                   + box('PinB', 0, 0, 52, 13, 'TIP_RIM', 255, 1)
+                   + txt('PinT', 26, mid_y(7, 'Info'), 'PINNED', 2, 'TIP_NAME', 'Info', d=2) + '</rect>')
 
     # These static BANK children read only existing state. Tick.gek maps _hz=3
     # to DEAL. BANK/_dn = 0 (Tray.gek): the deal is empty, so the disabled face

@@ -3163,3 +3163,11 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   own inventory reference (GetAllItemRefs gives one per extra-data list); xNVSE IsEquipped on it ("returns 1 if the
   calling object is currently being worn", nvse_1_4.dll; Pip-Boy UI Tweaks GetModStats.gek uses rWeap.IsEquipped).
   Pack.gek skips such refs on the stash side, Move.gek never moves one - a sale never unequips. Untested in game.
+- 2026-12-14 M9 right-click menu (Bald picked from the coordinator's list: whole stack, amount, inspect, the same on
+  SELL, change amount in the deal, REMOVE): static tiles Ctx (3 rows) / Amt (name, amount, OF max, 1 HALF ALL OK) /
+  InfPin, depth 80; Ctx.gek (state BANK/_cx 0 / 1 menu / 2 picker, data *BkCx, enabled rows *BkCxE). Tick.gek owns
+  the right press now (_rq; Drag.gek's right-click-removes moved into the deal menu's REMOVE), calls Ctx op 1 first
+  each frame while open and drops the click / wheel when it took them. Partial add: Tray op 1 reads *BkAq (the
+  source cell is still dimmed whole and shows its full count); Tray op 5 sets a deal row's count. INSPECT pins the
+  info panel (BANK/_pin, Info.gek side + 10); any click, right press, Space or tab switch un-pins. The picker takes
+  1-9 0 / numpad digits / Backspace / Enter with DisableKey while open (only keys not already disabled). Untested.

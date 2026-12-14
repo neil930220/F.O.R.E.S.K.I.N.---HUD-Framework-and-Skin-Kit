@@ -113,6 +113,12 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 				EndIf
 				Let iHSFI += 1
 			Loop
+			; M9: ADD AMOUNT... (Ctx.gek) puts only *BkAq of the stack in the deal, its share of the line total
+			Let fHSFT := PlayerRef.AuxVarGetFlt "*BkAq"
+			If fHSFT >= 1 && fHSFT < fHSFC
+				Let fHSFP := fHSFP * fHSFT / fHSFC
+				Let fHSFC := fHSFT
+			EndIf
 			PlayerRef.AuxVarSetRef "*BkDB" rHSFB iHSFN
 			PlayerRef.AuxVarSetFlt "*BkDC" fHSFC iHSFN
 			PlayerRef.AuxVarSetFlt "*BkDP" fHSFP iHSFN
@@ -143,6 +149,15 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 	ElseIf iHSFOp == 2
 		If fHSFA >= 0 && fHSFA < iHSFN
 			Let iHSFRm := fHSFA
+			Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" fHSFA
+			Let iHSFSk := 9
+		EndIf
+	ElseIf iHSFOp == 5
+		; M9: CHANGE AMOUNT... (Ctx.gek) - row fHSFA now holds fHSFB of its stack, the line total its unit price x that
+		If fHSFA >= 0 && fHSFA < iHSFN && fHSFB >= 1
+			PlayerRef.AuxVarSetFlt "*BkDC" fHSFB fHSFA
+			Let fHSFT := PlayerRef.AuxVarGetFlt "*BkDU" fHSFA
+			PlayerRef.AuxVarSetFlt "*BkDP" (fHSFT * fHSFB) fHSFA
 			Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" fHSFA
 			Let iHSFSk := 9
 		EndIf
@@ -303,6 +318,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 			EndIf
 		EndIf
 	EndIf
+	PlayerRef.AuxVarErase "*BkAq"
 	Sv_Destruct sHSFA sHSFK sHSFT sHSFR
 
 End
