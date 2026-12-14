@@ -299,7 +299,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 	; ---- the grids: items in the deal are dimmed with the swap mark (Page.gek)
 	Let rHSFFn := CompileScript "BANK\Page.gek"
 	If Eval IsFormValid rHSFFn
-		If iHSFOp >= 3
+		If iHSFOp >= 3 && iHSFOp != 5
 			If fHSFA == 1 || iHSFOp == 4
 				Call rHSFFn 1
 				Call rHSFFn 2

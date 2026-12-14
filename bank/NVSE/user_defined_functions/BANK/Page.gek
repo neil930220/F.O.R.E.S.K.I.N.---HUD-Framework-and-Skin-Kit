@@ -25,6 +25,7 @@ Int iHSFDd
 Ref rHSFIb
 Ref rHSFIx
 Float fHSFDv
+Float fHSFDq
 Float fHSFCs
 Int iHSFTp
 Int iHSFBt
@@ -118,8 +119,10 @@ Begin Function { iHSFSide }
 				EndIf
 				Let sHSFT := PlayerRef.AuxVarGetStr (sHSFA + "Pic") iHSFJ
 				SetUIString (sHSFS + "I/filename") (sHSFT)
-				; M3: an item already in the deal tray (Tray.gek) is dimmed
+				; M3: an item already in the deal tray (Tray.gek) is dimmed. M9: only when the whole stack is in it - a
+				; part (ADD AMOUNT / CHANGE AMOUNT) leaves it bright and its count shows what is left (fHSFDq in the deal)
 				Let fHSFV := 255
+				Let fHSFDq := 0
 				Let iHSFDn := PlayerRef.AuxVarGetFlt "*BkDn" 0
 				If iHSFDn > 0
 					If Eval (PlayerRef.AuxVarGetFlt "*BkDs" 0) == iHSFSide
@@ -130,11 +133,16 @@ Begin Function { iHSFSide }
 							Let rHSFIx := PlayerRef.AuxVarGetRef "*BkDB" iHSFDd
 							If rHSFIx == rHSFIb
 								If Eval (PlayerRef.AuxVarGetFlt "*BkDV" iHSFDd) == fHSFDv
-									Let fHSFV := 70
+									Let fHSFDq += PlayerRef.AuxVarGetFlt "*BkDC" iHSFDd
 								EndIf
 							EndIf
 							Let iHSFDd += 1
 						Loop
+					EndIf
+				EndIf
+				If fHSFDq > 0
+					If fHSFDq >= (PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFJ)
+						Let fHSFV := 70
 					EndIf
 				EndIf
 				SetUIFloat (sHSFS + "I/alpha") fHSFV
@@ -167,6 +175,9 @@ Begin Function { iHSFSide }
 				EndIf
 				SetUIString (sHSFS + "P/string") (sHSFT)
 				Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFJ
+				If fHSFDq > 0 && fHSFDq < fHSFV
+					Let fHSFV -= fHSFDq
+				EndIf
 				If iHSFSide == 1 && fHSFV >= 20
 					Let sHSFT := "A LOT"
 				ElseIf fHSFV > 1
