@@ -426,11 +426,26 @@ static void BankIspPortOffEvent(void *, void *)
 	g_ispRef3d = nullptr;
 }
 
-static void BankIspPortEvent(void *, void *)
+// S.A.C.K. 1.2 (owner request 2026-12-15, Bald: "add right click to sack as well, and inspect, note, sack and bank can
+// work without other"): S.A.C.K. has its own copy of the INSPECT window on the HUD (HUDMainMenu/HSF_Root/SACK/Isp,
+// the same traits). The window asking for the cut is B.A.N.K.'s (BarterMenu/BANK/Isp) when its _vp is 1, else
+// S.A.C.K.'s; neither = back to the full screen. The events are also registered as FORESKIN:IspPort / IspPortOff
+// (S.A.C.K. dispatches those), the Bank* names stay for B.A.N.K.
+static void *IspTile()
 {
 	uint8_t *bm = *(uint8_t **)0x011D8FA4;
 	void *isp = bm ? SlotChild(SlotChild(*(void **)(bm + 4), "BANK"), "Isp") : nullptr;
-	if (!isp || SlotGet(isp, "_vp", 0) != 1.0f) { IspRestore(); return; }
+	if (isp && SlotGet(isp, "_vp", 0) == 1.0f) return isp;
+	uint8_t *hm = *(uint8_t **)0x011D96C0;
+	isp = hm ? SlotChild(SlotChild(SlotChild(*(void **)(hm + 4), "HSF_Root"), "SACK"), "Isp") : nullptr;
+	if (isp && SlotGet(isp, "_vp", 0) == 1.0f) return isp;
+	return nullptr;
+}
+
+static void BankIspPortEvent(void *, void *)
+{
+	void *isp = IspTile();
+	if (!isp) { IspRestore(); return; }
 	uint8_t *cam = IspCamera(isp);
 	if (!cam) { SlotSet(isp, "_vok", 0); return; }
 	if (!g_ispSaved || cam != g_ispCam)
@@ -7044,6 +7059,11 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 	bool i = g_events->RegisterEvent("FORESKIN:BankIspPortOff", 0, nullptr, kEventFlag_AllowScriptDispatch);
 	bool j = i && g_events->SetNativeEventHandler("FORESKIN:BankIspPortOff", BankIspPortOffEvent);
 	Log("bank: event FORESKIN:BankIspPortOff register %d, handler %d", i ? 1 : 0, j ? 1 : 0);
+	bool k = g_events->RegisterEvent("FORESKIN:IspPort", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool l = k && g_events->SetNativeEventHandler("FORESKIN:IspPort", BankIspPortEvent);
+	bool m = g_events->RegisterEvent("FORESKIN:IspPortOff", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool n = m && g_events->SetNativeEventHandler("FORESKIN:IspPortOff", BankIspPortOffEvent);
+	Log("sack: events FORESKIN:IspPort register %d handler %d, IspPortOff register %d handler %d", k ? 1 : 0, l ? 1 : 0, m ? 1 : 0, n ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- NVSE
