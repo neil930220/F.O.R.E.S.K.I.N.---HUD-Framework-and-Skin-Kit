@@ -46,7 +46,7 @@ PALETTE = {
         GHOST=0xB1BBC0, PRICE=0xDADBD5, BRASS=0xC7B786, EXIT=0x292B2A, INK=0x1A1B1C,
         KEY_INK=0x777D80, DARK_BAND=0x070809, MUTED=0x515659, FRAME=0x3A3E40,
         CHIP=0x060708, SELECTED=0x303435, ACTIVE_ICON=0xFFFFFF, BLACK=0x000000, TRAY=0x080A0B,
-        GLASS=0x1A1C1E, ITEM_RIM=0x4C5354, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
+        GLASS=0x1A1C1E, ITEM_RIM=0x4C5354, HOVER_FILL=0x605B5C, GRID_LINE=0x232323, AMB_WARM=0x353026, AMB_COOL=0x1E2229, AMB_BASE=0x141415, SLOT_TINT=0x1E1F1F, CAP=0xB8B4A8, TRACK=0x111315, FILT_IDLE_INK=0x5C6064, THUMB=0x484C50, WELL_RIM=0x222528,
         SPACE_IDLE=0x343635, SPACE_INK_IDLE=0x161716, CLR_IDLE=0x1B2329, CLR_IDLE_EDGE=0x252D33, CLR_IDLE_INK=0x5C646A,
         HEAD_RULE=0x26292C, FOOT_RULE=0x24272A, TIP_RIM=0x3E4246, TIP_BG=0x000000, TIP_NAME=0xC8CACA, TIP_GOLD=0xD8D08A, INF_ROW=0x111212, CTX_GAP=0x0A0B0B, CTX_BAR=0x242625, CTX_CELL=0x1B1C1C, CTX_HOT=0x3E0806, CTX_HOT2=0x5A0E0A, CTX_INK=0xB4B6B5, CTX_INK_HOT=0xEADADA, ISP_BG=0x000000, ISP_TITLE=0x191B1B, ISP_NAME=0xD6D8D8, ISP_ICON=0x9A9C9C, ISP_X=0x410C0C, ISP_X_HOT=0x7A1712, ISP_X_INK=0xC8CACA, ISP_PATH=0x6E7272, ISP_STRIPE=0x3C3E40, ISP_EDGE=0x4B4F52, ISP_RULE=0x191B1B, ISP_DESC=0xA8AAAA, AMT_TITLE=0x2B2F33, AMT_TITLE_HI=0x3C4247, AMT_RULE=0x0B0A0D, AMT_BODY=0x151718, AMT_FOOT=0x1C1F22, AMT_FOOT_RULE=0x2C2F31, AMT_TRACK=0x0C0E0F, AMT_TRACK_EDGE=0x2A2D30, AMT_FILL=0xBBA069, AMT_KNOB_RIM=0xB4B8BC, AMT_KNOB=0x60666C, AMT_KNOB_HI=0xA3A7AC, AMT_BTN=0x23272A, AMT_BTN_EDGE=0x3A3E42, AMT_BTN_HOT=0x353B40, AMT_NUM=0x090B0D, AMT_NUM_EDGE=0x24272A, AMT_INK=0xE2E4E4, AMT_DIM=0x8C9093, AMT_CAP=0x8C8478, AMT_OK=0x8E949A, AMT_OK_HI=0xD6DADC, AMT_OK_HOT=0xB4BABF, AMT_OK_EDGE=0xC2C6C9, AMT_OK_INK=0x26282B, INF_ICON=0xA8B0B4, INF_LABEL=0xD2D2D2, INF_NEG=0xB01818, INF_POS=0x6E9A5A, PLATE_OUT=0x080A0A, PLATE_SUR=0x171B1D, PLATE_EDGE=0x111618, PLATE_FILL=0x282C2F, PLATE_HI=0x3C4043, PLATE_HI2=0x32363A, PLATE_LO=0x121717, KEYF_FRAME=0x161816, KEYF_FACE=0x3A3A38, KEYF_HI=0x555855, KEYF_SIDE=0x464643, KEYF_LIP=0x262722, KEYF_INK=0x8C8E89, INF_RULE=0x8A8D8F, INF_INK=0xC8CACA, INF_DIM=0x8A8D8F, INF_BAR=0xC8CACA, INF_BAR_BG=0x15181A, WIN=0x0A0C0D, WIN_EDGE=0x383C40, WELL=0x090A0B, STATUS=0x0D0F10,  # owner fix 18:21x: was 0x484846 (Bald: slightly more bright)
         FILT_NONE=0x111314, FILT_HAS=0x3A3D3F, FILT_SEL=0xB4B8B9, FILT_SEL_INK=0x17191A,  # owner fix 18:10x  # owner fix 18:5x: S.A.C.K.'s SackPlate 26,28,30
@@ -920,11 +920,17 @@ def frame(style):
                                       extra=f'<visible><copy src="me()" trait="y"/><lt>{gh-LW}</lt></visible>'))
         slots(cs, 140, showcase, scroll=True)  # 14 rows (13 and the one coming in) of single cells
         # GridIn sets the hovered item's _hy / _hh (like a cell's _cy / _ch); the frame follows the scroll
+        # Owner fix 2026-12-15 12:30Z (Bald: "hover will change to sack style but color is a fixed #605b5c not a
+        # transparent stuff that mix with og bg"): style A's hover is S.A.C.K.'s - an opaque HOVER_FILL block over the
+        # item's backing B (grid 5 + C 4 + B 1 = 5 in this rect), under the slot light (5.3), the lines (5.4), the outline
+        # (5.6) and the picture / price / count (6+); no frame (hover_rim). Was HIGHLIGHT at alpha 'hover' over the picture.
+        hv_col, hv_a, hv_d = ('HOVER_FILL', 255, 5.1) if style == 'A' else ('HIGHLIGHT', 'hover', 8)
         out.append('\t\t' + box('Hv', 0, clip_y(PAR % '_hy', gh), cs,
                                   clip_h(PAR % '_hy' + '<add src="parent()" trait="_hh"/>', gh),
-                                  'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
+                                  hv_col, hv_a, hv_d, extra=HIDDEN))
 
-        hover_rim()
+        if style != 'A':
+            hover_rim()
 
         # M8: _pgn = rows / 13 (Pack.gek, at least 1): the thumb is 13 / rows of the grid high, at _pg / rows.
         step = f'<copy>{gh}</copy><div src="parent()" trait="_pgn"/>'
@@ -1031,9 +1037,11 @@ def frame(style):
     for i in range(DR+1):
         out.append('\t\t' + box(f'H{i}', 0, i*dc, 5*dc+1, 1 if i in (0, DR) else LW, 'EDGE' if i in (0, DR) else grid_tint, grid_alpha, LINE_D))
     slots(dc, 5*DR)
-    out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
+    # owner fix 2026-12-15 12:30Z: the deal grid's drop mark the same opaque HOVER_FILL block under the picture, no frame
     if style == 'A':
-        hover_rim()
+        out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HOVER_FILL', 255, 5.1, extra=HIDDEN))
+    else:
+        out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
     out.append('\t</rect>')
     out.append('\t<rect name="Gh"><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><visible>0</visible><depth>75</depth>'
                + box('B', 0, 0, PAR % '_w', PAR % '_h', 'GHOST', 'ghost', 1)
