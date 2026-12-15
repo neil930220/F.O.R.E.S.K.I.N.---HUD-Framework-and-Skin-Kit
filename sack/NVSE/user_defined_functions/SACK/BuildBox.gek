@@ -26,8 +26,8 @@ Begin Function {fHSFGw, fHSFGh, fHSFCols, fHSFRows, fHSFCs, fHSFFnt}
 	Let sHSFcGd := Call rHSFColFn "SackGridLine" "FORESKIN/Addons/SACK/addon" "35,35,35,255"
 
 	; 1.2 (B.A.N.K. style): the grid lines - solid SackGridLine, 1.34 units (2 px at 1440), on the 1-unit gaps between
-	; the cells, over the item colours and the cell light, under the item outline and the pictures (depth 34.4)
-	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<zoom>-1</zoom><depth>34.4</depth>" sHSFcGd
+	; the cells, over the item colours and the cell light, under the hatching, the hover veil, the item outline and the pictures (depth 34.1)
+	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<zoom>-1</zoom><depth>34.1</depth>" sHSFcGd
 	; owner 2026-12-15 13:02Z (Bald: "no grid line in unsearch"): hidden while the container is UNSEARCHED (_us 1, Fill.gek)
 	sHSFXml = Sv_Construct "<rect name=%qGl%q><locus>1</locus><x>0</x><y>0</y><visible><copy src=%qparent()%q trait=%q_us%q/><eq>0</eq></visible>"
 	Let iHSFK := 1

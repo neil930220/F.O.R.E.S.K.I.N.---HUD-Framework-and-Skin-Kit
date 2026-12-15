@@ -542,7 +542,16 @@ def fill(bp, top, ini, look, sp, short):
     hv = look.hover
     if look.menu == 'amount' or look.menu == 'ctx':
         hv = next((k for k, it in enumerate(placed) if it['n'] > 1), 0)
-    if placed and hv is not None and 0 <= hv < len(placed) and look.state in ('found', 'searching') and \
+    if placed and hv is not None and 0 <= hv < len(placed) and look.state == 'turnedup':
+        # turned up, not examined (???): Sel.gek puts the veil on it but names nothing
+        sel = placed[hv]
+        for t, v in (('_sx', sel['x'] * cs), ('_sy', sel['y'] * cs), ('_sw', sel['w'] * cs - 1),
+                     ('_sh', sel['h'] * cs - 1), ('_sv', 1)):
+            bp.setv(top, 'SACK', t, v)
+        sel = None
+        bp.setv(top, 'SACK/Nm', 'string', ' ')
+        bp.setv(top, 'SACK', '_iv', 0)
+    elif placed and hv is not None and 0 <= hv < len(placed) and look.state in ('found', 'searching') and \
             (look.state == 'found' or hv < half):
         sel = placed[hv]
         for t, v in (('_sx', sel['x'] * cs), ('_sy', sel['y'] * cs), ('_sw', sel['w'] * cs - 1),
@@ -754,7 +763,7 @@ def main():
     sys.stdout.reconfigure(line_buffering=True)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('folder', nargs='?', help='a hand-off folder (made by --export); default: the repo + the game')
-    ap.add_argument('--state', default='found', choices=('found', 'unsearched', 'searching', 'empty'))
+    ap.add_argument('--state', default='found', choices=('found', 'unsearched', 'searching', 'turnedup', 'empty'))
     ap.add_argument('--hover', type=int, default=0, help='select / hover item N (-1: none)')
     ap.add_argument('--menu', choices=('ctx', 'amount'), help='the right-click menu or the TAKE AMOUNT dialog')
     ap.add_argument('--inspect', action='store_true', help='the INSPECT window for the biggest item')

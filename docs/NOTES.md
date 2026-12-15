@@ -3490,3 +3490,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   pictures 7.5 degrees apart are half a turn (the glyph looks the same turned 180 degrees). The rim breathing now uses
   `_sa` (smooth) instead of `_ak` (stepped). PopTick sets the X/time alpha to 255 (170 for the shadow), overriding a
   palette alpha for SackCancel / SackText on those.
+- 14:05Z, Bald "the hover is bit weird" (Moira Brown, a 3x2 ??? item hovered: some of its cells showed the veil, some
+  the hatching on top). Cause: 3cf849f put the hatch at 34.401 / 34.402 and the veil at 34.41 - the game drew them in
+  either order per cell (the same as the 0.6.3 same-depth lesson: 0.008 apart is not apart). Layers now 0.1 apart:
+  grid lines 34.1 (BuildBox), hatch XB/SB 34.2, X/SX 34.3, veil 34.4 (BuildMark), cell light 34.5, outline 34.6,
+  shadows 35, picture 36. Lesson: keep stacked depths at least 0.1 apart (B.A.N.K. uses 0.1 - 0.2 and is fine).
+  SEARCHED with every item ??? is by design: SEARCHED = everything turned up; a click examines one item.
+  preview.py: --state turnedup (all ???, SEARCHED; --hover puts the veil on a ??? item).
