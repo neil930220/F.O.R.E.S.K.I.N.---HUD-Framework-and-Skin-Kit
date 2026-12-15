@@ -3,6 +3,7 @@ Int iHSFVb
 Float fHSFDx
 Float fHSFDy
 Float fHSFG
+Float fHSFBz
 Int iHSFJ
 String_Var sHSFXml
 String_Var sHSFCol
@@ -15,6 +16,12 @@ String_Var sHSFcGl
 String_Var sHSFcNu
 
 Begin Function {fHSFBold, iHSFVb}
+
+	; (1.4.1) the skin's Fit for its Bold font (Build.gek)
+	Let fHSFBz := PlayerRef.AuxVarGetFlt "*SACKBz"
+	If fHSFBz <= 0
+		Let fHSFBz := 1
+	EndIf
 
 	; S.A.C.K. 1.2: the last part of BuildGrid.gek (its step 4) - the selection frame Sel and the search mark Srch.
 	; Called once by BuildGrid.gek with the bold font and whether to count tiles (FORESKIN [Debug] Verbose).
@@ -73,13 +80,13 @@ Begin Function {fHSFBold, iHSFVb}
 		Let fHSFDx := ((iHSFJ % 3) - 1) * 1.5 - 1.5
 		Let fHSFDy := (Floor (iHSFJ / 3) - 1) * 1.5 + 3.7
 		If iHSFJ != 4
-			sHSFXml += Sv_Construct "<text name=%qPg%g%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>41</depth><zoom>46</zoom>" iHSFJ fHSFBold sHSFcGl
+			sHSFXml += Sv_Construct "<text name=%qPg%g%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>41</depth><zoom>%g</zoom>" iHSFJ fHSFBold sHSFcGl (46 * fHSFBz)
 			sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cx%q/><add>%g</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cy%q/><add>%g</add></y></text>" fHSFDx fHSFDy
 		EndIf
 		Let iHSFJ += 1
 	Loop
 	; (-1.5 / +3.7: measured off-centre on the user's 22:53 shot, scaled from zoom 56 to 46)
-	sHSFXml += Sv_Construct "<text name=%qPc%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>42</depth><zoom>46</zoom>" fHSFBold sHSFcNu
+	sHSFXml += Sv_Construct "<text name=%qPc%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>42</depth><zoom>%g</zoom>" fHSFBold sHSFcNu (46 * fHSFBz)
 	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cx%q/><add>-1.5</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cy%q/><add>3.7</add></y></text></rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	If iHSFVb == 1
