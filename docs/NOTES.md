@@ -3386,6 +3386,434 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   EditorID=text, not shipped) -> B42 Descriptions (Config/B42Descriptions/<plugin>/<0..4>.ini [All], as Item
   Inspect Menu reads it) -> GetFormDescription -> an auto line from the item's kind. Never empty, so the block
   under the stat rows always shows; Isp.gek sizes it from D/height (estimate 17 per 75 characters when < 10).
+# S.P.E.R.M. 1.1 - weapon icons for the player's load order (chat/sperm-weapons, 2026-12-05)
+- tools/sperm/weapons.py: WEAP of every active plugin (esm.weapons: anim type, non-playable flag), minus the batch
+  EXCLUDE lists; draws Weapon\{Right,Left} (BC2 silhouette) + WeaponDetail\{Right,Left} (bw_ink, BC3) per EditorID
+  into the MO2 mod "FORESKIN Local Weapon Icons" (or Data). Cache _sperm_weapons.json: VERSION | model source + mtime
+  | overrides. --what all|items|weapons. The game's own weapons are drawn too (a replacer's model shows).
+- The user's profile: 781 weapons, all drawn (2 cores: ~0.5 s a weapon, three renders each).
+- Fixes found on mod weapons: uint16 triangle indices overflowed when shapes were joined (numpy 2) -> int64; NaN UVs;
+  laser beam shapes (Laser / LaserBeam / Beam, e.g. Another Millenia's 1911 / Glock: 40 units in front of the gun)
+  shrank the picture -> skipped; a weapon standing upright with the usual axes (height > 1.6 x width; not fists,
+  grenades, mines) is laid on its two longest axes (Another Millenia RPG-7 is modelled along X, not Y like the
+  game's launchers). The game's own pictures do not change (checked: 0 files differ); NVCamera / NVWeapMS22Camera
+  pinned with axes in overrides.json.
+- Known odd one: arcWeapTokarevUnique2 (a long bar). The test output is in HSF_dev_attic/incoming/sperm_weapons_test.
+- build.py: WEAP now prefers the repo's own tools/weapon_icons (it took the old detail-icons worktree first).
+  _dl (embeddable Python 3.12.8, numpy 2.5.5, Pillow 13 wheels) copied from FORESKIN-wt/sack. SPERM-1.1.zip 30.9 MB
+  -> HSF_dev_attic/release/sperm-1.1/. NOT run on Windows.
+
+# S.P.E.R.M. 1.2 - sizes from anchor items, one cartridge per ammo (chat/sperm-sizes, 2026-12-12)
+- Owner 2026-12-12: Nuka-Cola 1x2, 10mm pistol 2x1, hunting rifle 6x1, anti-materiel rifle 7x2 (at least 2 rows);
+  ammo = our own cartridge models ("C").
+- tools/item_icons/sizes.py + sack/config/FORESKIN/Addons/SACK/sizes.ini: cells = round(a * size^p), a / p fitted by
+  least squares in log space to each [Anchor]'s LONGER side (the AMR's 2 rows are pinned, not fitted - with its
+  15.6-unit height in the fit p drops to 0.75 and stimpak / 9mm / books grow to 2 cells). Vanilla fit: a 0.1210,
+  p 0.875; the owner's load order (Nuclear Sunset) 0.1283 / 0.865. Cap 7x4. [Anchor] / [Size] / [SizeByName] exact;
+  upper-body armour still at least 2x2 (else body armour is 3x1). Ammo always 1x1. S.P.E.R.M. reads app\sizes.ini then
+  sizes_local.ini next to SPERM.bat (never written) or --sizes.
+- tools/item_icons/cartridge.py: lathe meshes (rim / extractor groove, straight or bottleneck case, tangent-ogive or
+  round / flat nose, HP dimple, AP black / incendiary blue / explosive red tip, junk = dull brass + lead, surplus =
+  steel case; shotgun shells: brass head + hull - 12ga red, 20ga yellow, slug green, magnum black, dragon orange...;
+  25 / 40 mm grenades: alu case + olive body + band). Flat colours via shape['color'] / ['spec'] in shade_sperm
+  (other items unchanged). Poses tried: upright, diagonal, lying - diagonal used (fills a square cell, reads as a
+  round). Mapping: boxes / packs / caseless keep their model; "AxB mm" names -> ours when close (9x19, 5.56x45,
+  7.62x51, 12.7x99, 10x25) else made from the numbers; then name rules; then inch calibres (".338 Lapua", ".40 S&W",
+  ".30-06", ".50-70") made from the diameter + a word. Owner's load order: 217 single-round AMMO as cartridges, 55
+  calibres; the rest (energy, missiles, darts, boxes, caseless, 2mm EC) keep their model.
+- The game has NO single-round model (only boxes, piles of empty cases = the hand-load case MISC items via AMMO DAT2,
+  and ejected empty cases). AMMO DAT2's projectile is empty for every bullet calibre.
+- sperm.py: picture keys 'cartridge:<cal>:<var>:<pose>' next to mesh keys; the cache keeps each picture's drawn size
+  ('drawn', PICVER p2) - a picture drawn at another size is drawn again; measurements are kept. Second run on the
+  owner's profile: 79 new measured, 81 drawn, 8 s. FIX: the 1.1 merge lost `import shortname` in run_items (NameError
+  on any items run) - put back.
+- Fill.gek: the sort starts at the biggest area there is (was 20); an item cut down to Cols / Rows keeps its picture's
+  shape (letterboxed in its cells) instead of stretching. NOT RUN in game.
+- tools/item_icons/sizes_preview.py -> _work/sizes_grid.png (old vs new, 33 items in an 8x5 grid) and
+  _work/sizes_diff.txt (132 weapons, 83 armour pieces change). Armour without a ground model (T-pose, ~85 x 113 units,
+  e.g. 1st Recon armour) goes 5x4 -> 6x4.
+
+## S.P.E.R.M. 1.2 round 2 - weapons face left, cartridges.ini, casing hint, armour cap (chat/sperm-sizes, 2026-12-12)
+- Owner: "i want weapon to face left side". Every WEAP picture (S.A.C.K. item pictures only; the F.O.R.E.S.K.I.N.
+  weapon HUD icons are not touched) is turned 180 deg about Z when its front points right - no mirroring, so text /
+  scopes stay right-handed. Picture key 'wl:<mesh>' (left) or 'wr:<mesh>' ([Flip] EditorID=1 in sizes.ini /
+  sizes_local.ini); batch.model_key() strips the prefix.
+- Front of a weapon: the ProjectileNode's side along the long level axis when it is off-centre (> 10 % of the extent)
+  and negative; else + along that axis (game convention: guns +X, melee / thrown +Y). Vanilla+DLC 366 weapons, 187 with
+  an off-centre ProjectileNode: X+ 167, X- 1, Y- 16 (launchers: Fat Man, missile launcher, Tesla cannon, Red Glare),
+  Y+ 3. The first rule (side the origin is nearer to) was wrong for launchers, bullpups and throwing spears.
+  Checked by eye: 79 vanilla weapons (_work/weapons_left.png) + 48 random Nuclear Sunset load-order weapons - all face
+  left. NVDLC01WeapKnifeSpearCleanHeated (NS) draws as a bare white bar (its model, not the turn).
+- cartridges.ini (app, shipped) + cartridges_local.ini next to SPERM.bat (never written): [Map] EditorID=calibre|none,
+  [MapByName] name=calibre|none, [Calibre] id=field=value ... (new calibres start from the base of their kind).
+  The calibre spec is in the picture key (crc16), so an edit draws those pictures again.
+- Casing hint: AMMO DAT2 offset 12 = the casing MISC item; its name is tried when the ammo's own name gives nothing
+  (energy 'drained cell/tank' skipped). Owner's load order: 398 ammo, 285 with a casing, 0 extra cartridges - every
+  round with a bullet casing already matched by name. Kept as a fallback for mods with odd names.
+- [Max] TYPE=WxH in sizes.ini: ARMO=4x3 (T-pose armour was 6x4). Coordinator's suggestion - revertible.
+- Full scratch run on the owner's profile (not MO2): 772 measured again, 825 drawn, 45 s, 2155 pictures.
+- NOT done: shipped Items regenerated, zip, anything in game.
+
+## S.P.E.R.M. 1.2 round 3 - cartridge pictures: metal, small parts, variants (chat/sperm-sizes, 2026-12-12)
+- Owner asked "what is the very limit" of the bullets: the hard limit is the 84 px cell (= the screen pixels of one cell
+  at 1440p); he chose metal look + wear + small parts ("1 2 3 first").
+- batch.shade_sperm: shapes with 'metal' (cartridge.py only; every other item has 0 and shades exactly as before)
+  reflect a made-up studio (_studio: soft box above, strip light left, darker floor) tinted by their colour; exposure
+  is taken from the plain shading only (taking it after the metal made the shotgun hulls dark, taking it for the
+  metal too blew the brass out). +-0.5/255 dither where metal is. Lathe uv = (around 0..1, height mm) feeds
+  'look': wear (value-noise tarnish spots + dulling + per-vertex normal jitter = dents, seeded per calibre:variant -
+  pictures are shared per calibre, so not per EditorID), ribs (shotgun hull), folds (star crimp - NOT visible in the
+  diagonal pose, which shows the base end; kept for other poses).
+- cartridge.py k3: primer cup + dark pocket ring (in the base, seen as a small dot at most), mouth crimp, cannelure
+  on rifle bullets (on pistol noses it looked like stripes - rifles only), rim / groove bevels; soft point = copper
+  jacket with a lead tip; tracer (new variant 'tracer') = green tip; surplus = green-lacquered steel; junk = dull brass
+  with tarnish spots and dents; 12ga Coin Shot = bronze hull (was the slug's green).
+- sperm.py: the 'drawn' stamp holds cartridge.VERSION only for cartridge pictures, so a new cartridge VERSION draws
+  only the ~150 cartridge pictures again (it drew all 2155 before). Changing the stamp drew everything once (110 s).
+- Previews: _work/cartridge_compare.png (16 rounds before / after, 1x and 3x), cartridges.png, ammo_all_1..4.png.
+
+## S.P.E.R.M. 1.2 shipped set regenerated + SPERM-1.2.zip (chat/sperm-sizes, 2026-12-12 20:35, owner's "現在重畫並打包")
+- Cartridge metal tone: owner picked "between B and C" of cartridge_dark_steps.png -> batch.METAL_TONE = (0.46, 0.84)
+  (reflection strength, saturation), ~30 % darker than the first metal version. Cartridge VERSION k5.
+- PITFALL: a one-number edit (0.80 -> 0.62, same file size) in the same second as the last run made Python use the
+  stale __pycache__ .pyc - the before/after preview columns came out identical. Clear tools/item_icons/__pycache__
+  (or wait a second) before comparing renders made by importing batch.py.
+- batch.py --index: 2941 items, 1035 pictures (1 failed: fxnullexplosionart.nif, an effect), vanilla fit a 0.1210 p 0.875.
+  Then touch _work/style2_since + 30 --part runs (all pictures drawn again, ~25 s each in parallel).
+- sack/textures/FORESKIN/Addons/SACK/Items: 1037 files now (was 971 + 309 new = 1280 before cleanup); 309 added
+  (weapons 'wl:' keys + cartridges), 92 changed, 243 no longer named in items.ini removed with git rm (git shows 218 D + 25 R).
+- Spot check: hunting rifle 6x1, AMR 7x2, 10mm pistol 2x1, fire axe 5x2, missile launcher 6x2, throwing spear 7x1
+  (all facing left), combat armour 3x2, T-51b 3x2, Nuka-Cola 1x2, stimpak 1x2, ammo 1x1 cartridges.
+- tools/sperm/dist/SPERM-1.2.zip 30.9 MB (sha256 2cd5031fda9047d3), _dl copied from the sperm-weapons worktree.
+- NOT RUN in game: Fill.gek, the new items.ini sizes, the pictures. Not deployed, not pushed, not uploaded.
+
+## S.P.E.R.M. 1.2 fix - weapons were upside down (owner's in-game screenshot 2026-12-12 20:55)
+- Cause: the "face left" turn rotated the camera 180 deg about world Z (h, u = Rz h, Rz u). sample.view(..., 'item')
+  does not have world Z as the picture's up, so for guns that turn also flipped up/down: muzzle left but grips and
+  scopes on top. I missed it on the preview sheets (looked only at which end the muzzle was).
+- Fix: h = -h only (the camera goes half round the picture's up axis): left/right swap, up stays, the other side of
+  the weapon shows, nothing mirrored. PICVER p3 so every picture is drawn again (the keys did not change).
+- Checked upright + left: 79 vanilla/DLC (_work/weapons_left.png) and 60 random Nuclear Sunset load-order weapons
+  (pistols grip down, scoped rifles scope up, launchers, heavy weapons, melee, thrown).
+- Side finding: 1503 named items have no picture (Pip-Boy icon in S.A.C.K.): 1121 notes, 55 caravan cards, 32 keys,
+  86 MISC quest items and 133 weapons without any model (creature / turret weapons, tokens) - nothing to draw. But 42
+  WEAP have only MOD4 (unarmed: Brass Knuckles, Spiked Knuckles, Deathclaw Gauntlet ...WorldObject.NIF) and 15 ARMO
+  only MOD3 (companion outfits) - batch.model_of does not use those; could be added.
+
+## S.P.E.R.M. 1.2 - pictures from the other model fields (chat/sperm-sizes, 2026-12-12 21:15)
+- batch.MODEL_FIELDS / model_field(): ARMO MOD2 (male ground) -> MOD4 (female ground) -> MODL (male worn) -> MOD3
+  (female worn); WEAP MODL -> MOD4 (world model: unarmed weapons have only that). Never WEAP MOD2 (shell casing) /
+  MOD3 (scope).
+- An ARMO drawn from a worn model gets key 'wo:<mesh>': seen from the front (sample.view 'front') with the body's
+  skin (textures\characters\...) left out - before, T-pose armour was drawn from behind with skin.
+- Owner's load order: 39 items get a picture they did not have (27 unarmed WEAP from MOD4, 12 companion / mod outfits
+  from MOD3), +26 pictures; 62 MODL-only armours (1st Recon, DamWar, hats, backpacks...) drawn again from the front.
+  NSBOSFatigues (NSNPCs.esp, RedMenace\Clothing\BOS\FatiguesM.nif) still has none (model not found / not drawable).
+  Odd data: WeapKnifeCombatCass has only a MOD4 = the brass knuckles world model, so it shows brass knuckles.
+- Previews: _work/fallback_models.png (the 39 new), _work/worn_armour_front.png (the 62 redrawn). NOT deployed.
+
+## S.P.E.R.M. 1.2 - borrowed ground models + [Model] (owner asked about Ulysses' Mask, 2026-12-12 21:32)
+- NVDLC04HelmetUlysessNPC "Ulysses' Mask" (STAR TTW 2.esp) has only MODL Ulysses_maskface.NIF = his head + hair + mask;
+  its face/hair textures are not under characters\, so the skin filter keeps them. The playable
+  NVDLC04HelmetBreathingMaskUnique has MOD2 Ulysses_mask_GO.NIF. Other meshes in the load order: ulysses_mask.nif,
+  NS 'Faces and Bodies' ulysses\ulyssesmask(go|npc).nif (_work/ulysses_mask_options.png).
+- batch.borrow_models(items): ARMO with only a worn model takes the ground model (MOD2/MOD4) of an ARMO with the same
+  name, same plugin first. Called by sperm.run_items, local.py and batch.jobs. Owner's load order: 5 items
+  (Confederate Hat, Fedora, Joshua's Combat Vest NPC, Tesla Power Armor FX, Ulysses' Mask NPC) - _work/borrowed_models.png.
+  Fedora borrows another "Fedora"'s SuitHat_Go (different hat colour) - a same-name match is not always the same item.
+  -> borrow only from the same folder as the worn model (Fedora keeps its own Armor\\MysteriousStranger hat). Tesla
+  Power Armor FX (Armor\\TeslaPowerArmor\\FXTesla.NIF = only the glow) then falls out: shipped sizes.ini [Model]
+  ArmorTeslaPowerFX=armor\\enclavepowerarmor\\go.nif. Now: 3 borrowed (Confederate Hat, Joshua's vest NPC, Ulysses' Mask NPC) + 1 [Model].
+- sizes.ini [Model] EditorID=<mesh path> (a leading meshes\ is taken off): any item's picture from that model; wins
+  over the borrow.
+
+### Made-up pictures for keys / notes / holotapes / caravan cards without a model (chat/sperm-sizes, 2026-12-12)
+- tools/item_icons/generic.py (VERSION g1): flat meshes like cartridge.py, shaded by batch.shade_sperm; a face can carry a
+  PIL-drawn image (shape['image'], looked up by uv - paper text, card faces, labels; new in shade_sperm). Picture key
+  'generic:<kind>:<look>[:<card face>]', always 1x1 (r['generic'] set by picture_key; [Size] lines still win).
+- Only when there is no model after every fallback (fields, borrow, [Model]). KEYM -> key (keycard when name/EditorID says
+  key card / access card / pass / id card), NOTE -> paper (DATA 1 text, 2 image) or holotape (DATA 0 sound, 3 voice;
+  loadorder/count now keep NOTE DATA as r['note']), CCRD -> card face, rank + suit read from the name (suits drawn as
+  shapes, rank in Arial bold on Windows / DejaVu / Pillow's own font). Quest MISC, creature weapons, tokens: no picture.
+- sizes.ini [Generic] Key=brass|steel|tag Keycard=white|blue Note=plain|old|clip Holotape=grey|olive|orange Card=face|red|blue
+  (none = no picture); [Model] EditorID=none = no picture for one item.
+- Owner's load order (MO2): 1208 items get one - 1095 notes, 26 holotapes, 55 caravan cards (all "... - Black Chip";
+  the other caravan cards have models), 27 keys, 5 keycards. Test S.P.E.R.M. run on a copy of the last output: 7636 items,
+  2234 pictures (was 6428 / 2177). Preview: tools/item_icons/_work/generic_items.png. Shipped items.ini NOT made again yet.
+- Do notes show in S.A.C.K.'s grid at all? Untested (the game keeps notes in the Pip-Boy's Data tab).
+- Deployed 2026-12-12 22:12 (owner's card 22:07), backup HSF_dev_attic/incoming/deploy-20261212-221201-sperm-generic.
+  Pitfall: sizes.default_paths also reads sizes_local.ini in the folder ABOVE the app (= the SPERM folder for players).
+  A test run with the app copied into the scratchpad picked up an old test sizes_local.ini there (NukaCola=1x3 anchor):
+  1044 Local pictures came out at bigger sizes. Mirrored again from a clean run 22:14 (+57 pictures, nothing else changed).
+  Run test copies of the app from a folder with no sizes_local.ini above it.
+
+### Bobby Pin without a picture in game (owner, 2026-12-12 22:50)
+- Lockpick (falloutnv.esm 0000000A, winning override Sweet Consumables.esp, MODL Clutter\BobbyPin\BobbyPinBox.NIF) HAS
+  an index line and a picture (items.ini, items_local.ini Lockpick=b5cbd09b, the DDS is fine). So Fill.gek's lookup
+  by GetEditorID fails for it in game. Likely cause (NOT confirmed by a log): the engine makes forms < 0x800 itself
+  (hard-coded: Lockpick 0A, Caps001 0F, Fists 1F4, GasTrapDummy 1F6), and GetEditorID does not give their EditorID.
+- Fix (untested in game): the index writers (batch --index, local.py, sperm.py) also write Fid<8 hex form id> for
+  falloutnv.esm items with form index < 0x800 (batch.hard_id); Fill.gek tries "Icon:Fid" + Sv_Construct "%i" when the
+  EditorID lookup finds nothing, ShortName.gek when GetEditorID is empty. Assumes %i gives 8 upper-case hex digits.
+  Only Lockpick and Caps001 are named items of that kind in the owner's load order.
+- In game (owner 2026-12-12 23:55, "it works", Verbose log): GetEditorID of Lockpick 0000000A returns "BobbyPin" (the
+  engine's own name, not the plugin's EDID "Lockpick"); the Fid0000000A key matched (b5cbd09b). Caps did not log (found
+  or not in the inventory). B.A.N.K.'s Pack.gek has its own EditorID-only lookup (lines ~305-320): needs the same Fid
+  fallback (or the index could carry a BobbyPin= alias). Temporary log line removed again.
+
+### Cartridge primer not seen (owner 2026-12-13)
+- Not the shading alone: in POSE 'diagonal' (case tipped only 16 deg to the camera) the case head is nearly edge-on, and
+  where it shows it faces down-left = the studio's dark floor in the metal reflection, so it comes out black.
+- batch.STUDIO_CARD (a white bounce card low left in _studio; 0 = off) lights a head turned down-left to the camera;
+  batch.EXPO_MAX caps the auto exposure for made meshes (a hull turned from the light was blown out red). Shotgun shell
+  and 40mm grenade had no visible primer: now a nickel / brass cup with a dark pocket ring. Preview of poses (now,
+  head 26 / 35 deg, mirrored, EFT-like Ry55 Rx-40) with the card: tools/item_icons/_work/cartridge_poses_v2.png.
+  Defaults unchanged until the owner picks (then POSE + STUDIO_CARD 0.8 + EXPO_MAX 1.25, cartridge VERSION bump).
+
+### Ammo easier to tell apart (owner 2026-12-13: "1,2")
+- Short names (shortname.py): an ammo name's load - in "(...)", after a comma, or a load word at the end (".380 ACP
+  JHP"); grain weights, FMJ and "Obsolete" left out - is kept when calibre + load do not fit one cell: "10mm AP" fits,
+  ".308 Winchester (AP)" -> "AP", "5.56 NATO (SS109, AP)" -> "SS109 AP". Ammo boxes as their rounds. Control characters
+  are taken out of every short name: many names in the owner's order start with \x07 x5 (a sorting mod) - 216 [Short]
+  lines in the deployed items_local.ini carry them (shown as boxes?). Table: tools/item_icons/_work/ammo_short_names.txt.
+- Cartridges k7: painted tips on 3/4 of a rifle nose (was 1/2), brighter tracer / incendiary / explosive paint; a pistol
+  bullet painted / lead all over (only its side shows in pose 'head'); every pistol HP in a nickel case; a coloured
+  primer ring by load (AP violet, HP red, tracer green, incendiary blue, explosive yellow); junk shotgun hull tarnished.
+  Preview: _work/ammo_variants_compare.png (old k6 / new k7), _work/ammo_all_1..2.png (with the short names).
+
+### Cartridge k8: calibre differences exaggerated (2026-12-13)
+- Owner kept the k7 'head' pose (primer clearest) and wants loads told apart by colour, calibres by shape.
+- cartridge.spec() now returns _exag(_spec(cal)): for pistol and rifle, case length/D, bullet-out/D and rifle neck/D
+  are pushed away from a per-kind mean by power EXAG=1.6, clamped to x0.75..x1.3; rim width x1.6. Shells/grenades true.
+  Key sig changes with it, VERSION k8.
+- Every picture fills its tile, so absolute size (9mm vs .45) never shows; only proportions do. Still alike at 84 px:
+  9mm/.45 ACP, 10mm/12.7mm, .38/.44 Spl/.45 LC, .357/.44 Mag, 25mm/40mm, 5.56/.308 (close).
+- Previews: _work/calibre_compare.png (1x), calibre_compare_3x.png, ammo_all_1/2.png.
+
+### Cartridge k9 inventory art (2026-12-13)
+- tools/item_icons/cartridge.py sets fill, width and a metal tint per calibre. Mod profiles use a compressed scale
+  and a stable tint. Loads keep the same proportions. The head pose and 1 x 1 slot are unchanged.
+- batch.picture applies icon_fill to the padded tile before rasterising. Cartridge metal gets a strip reflection,
+  a faint edge light and grain. Style and cache signatures for other items stay the same.
+- Replayed 398 saved EditorID/name pairs from _work/ammo_short_names.txt without plugins or casing hints. 217 records
+  selected the procedural renderer (55 calibres, 152 distinct DXT5 pictures). Upgrading a temporary k8 cache redrew
+  those 152 only, leaving the 3 generic control images untouched. A second k9 pass redrew nothing.
+- Local previews in tools/item_icons/_work/k9_compare.png, k9_variants.png and k9_inventory.png. Separate test build
+  in tools/sperm/dist/SPERM-1.2-k9.zip. No live deployment or shipped Items refresh.
+
+### Cartridge k10 (2026-12-13)
+- Adjusted only the .50 MG inventory silhouette and tint after visual review. The k9 vs k10 cache replay changed
+  the five .50 MG DDS outputs in the sample. The other 147 cartridge images and three controls matched byte for byte.
+  The shared VERSION bump causes a one-time redraw of all procedural cartridges. A second pass drew nothing.
+- Preview tools/item_icons/_work/k10_50mg.png. Verified tools/sperm/dist/SPERM-1.2-k10.zip against the tested app.
+
+### Cartridge k11 - CaliberX and CaliberZL (2026-12-13)
+- MOD_ART in tools/item_icons/cartridge.py adds 41 inventory styles based on existing silhouettes. Same-name items
+  share an icon across mods. Matching uses display names and EditorID stems after local overrides and exclusions.
+  The installed CaliberX has .32 ACP. The requested .32 S&W has its own style too.
+- Tested both ESMs with stock/DLC and mod assets in a temporary output folder. Caliber.esm had 237 named AMMO
+  records, zl_caliber.esm 81. Of 318 records, 274 used generated shapes and 44 retained game models. Three repeated
+  EditorIDs in CaliberX resolve to the same pictures. Checked 315 index entries and 204 distinct 84 px DDS files.
+  Reversing the plugins reused every picture. All 20 k10 base renders were byte-identical.
+- Run python3 tools/item_icons/test_cartridge.py for alias, profile, variant and fallback tests without a game install.
+  See _work/k11_calibers.png and _work/k11_compare.png for previews. No deployment or in-game test.
+
+### Cartridge k12 (2026-12-13)
+- Changed the 127x55 inventory template and visual weight, retaining the pale finish. The mod model is a box.
+  The new single-item silhouette is an art choice. Preview in tools/item_icons/_work/k12_127x55.png.
+- Compared k11 and k12 across 318 CaliberX and CaliberZL records. Only the three 127x55 DDS images changed.
+  All 201 others were byte-identical. Five regression tests and reversed plugin order / warm cache checks passed.
+  SPERM-1.2-k12.zip is a separate test build. No in-game test or deployment.
+- k12 shipped (2026-12-13): batch --index changed 89 Ammo lines (new key sig = new picture id), so --part drew the 71
+  new ids and the 71 old ones became orphans (git rm). No style2_since touch needed when a sig changes.
+  Local Icons clean run: +153 -152 dds, 216 [Short] lines lost their \x07 sort chars.
+
+## 2026-12-15 chat/sperm-pack: S.P.E.R.M. output in its own folder, no premade pictures in the uploads
+- Owner: "put sperm output in its own folder, and mod upload no longer pack premade". S.P.E.R.M. writes
+  config\FORESKIN\SPERM\items.ini + textures\FORESKIN\SPERM\*.dds into the MO2 mod "S.P.E.R.M. Item Pictures"
+  (was "S.A.C.K. Local Icons": Addons\SACK\items_local.ini + Local\). First run takes over the 1.2 output once
+  (take_over_old: cache + pictures copied, nothing drawn again); the old mod is skipped as a source like the new one.
+- Lookup in S.A.C.K. Fill.gek (and B.A.N.K. Pack.gek, chat/bank 65aa684), EditorID then Fid<form id>:
+  FORESKIN/SPERM/items -> Addons/SACK/items_local -> Addons/SACK/items -> Pip-Boy picture; sHSFDir holds the whole
+  folder. ShortName.gek: shortnames -> SPERM/items -> SACK/items_local -> SACK/items.
+- tools/package.py leaves sack/'s items.ini, Items\, sizes.ini, cartridges.ini out of the S.A.C.K. zip (286 KB now);
+  the repo keeps them for the tools. Folders whose files are all left out are not written into the zip.
+- 15 items of the old premade set had no picture in the owner's S.P.E.R.M. output. 9 are not in his load order at all
+  (Nuclear Sunset / TTW: ammoFatMan instead of AmmoFatMans, ...; NVDLC02ArmorJGrahamHeadwrap is an NPC copy with no
+  model) - never looked up in game. The rest were 2 models S.P.E.R.M. could not read, cached as FAIL and never tried again:
+  - meshes\clutter\chems\jet01.nif (Nuclear Sunset BSA; Jet, Ultrajet, Dixon's Jet, Rocket, Spiked Ultrajet): the
+    header's size of NiTriStripsData block 10 is 5992 bytes short, so block 11 was read inside the strips. nif.py
+    checks that the header sizes end at the footer; if not, _fix_offsets() measures each geometry data block itself
+    and moves the later blocks (kept only when the sizes then add up). 1 of 2232 models in his load order needs it.
+  - meshes\nvdlc02\armor\daniel\nvdlc01danielhatgo.nif (STARS TTW; Daniel's Hat, Rustler hat): block 0 is BSXFlags,
+    the scene root is block 1. Nif.root = the first node / shape; walk / shapes3d / projectile_node start there.
+  Regression: 2019 already-measured models give the same sizes as before (only with the repo's tools/weapon_icons -
+  with chat/detail-icons' render modules first on the path 14 anothermil guns differ, which is the harness, not this).
+- sperm.py tries FAIL models again every run, and _sperm_failed.txt now lists models that could not be read too
+  (with the EditorIDs left without a picture). Left: meshes\effects\fxnullexplosionart.nif (no geometry:
+  AlienDisintegrationToken, AmmoNVArchimedesII) - Pip-Boy picture, correct.
+- See-through shapes (owner: "sperm seems to ignore some texture", the Blood Draw Kit). NiAlphaProperty with blend on
+  (flag bit 0), test off (bit 9) and a normal destination factor was cut at texture alpha 0.5 like an alpha-tested
+  shape: the bag (alpha 0.35-0.5 around a 1.0 label) got holes, poster glass hid the poster (frame empty), Nuka bottles
+  and the Space Suit helmet fell apart. Now (batch.see_through): drawn a second time without those shapes, same framing;
+  where something is behind a see-through surface it shows through by (1 - alpha), where nothing is (the dark grid) the
+  surface is solid at alpha >= 0.25 and gone below. Fully see-through drawn on the grid looked like dark ghosts (bulbs,
+  glasses, holograms); additive ones (destination ONE: glows, energy fields) stay cut - drawn they became grey slabs.
+  His load order: 301 models / 481 items have such shapes, 48 pictures change visibly (mean pixel diff > 2).
+  Before / after: HSF_dev_attic/incoming/sperm_seethrough_before_after.png. PICVER p4: every picture drawn again once.
+- EditorID aliases (B.A.N.K. log "216 S.P.E.R.M. 0 old-local 4 old-sack"): in game GetEditorID returns the first
+  plugin's EditorID even when a later override renames the record (Caliber.esm: AmmoFatMans -> ammoFatMan; STARS:
+  OutfitWastelandHat01 -> HelmetMotorcycle; also BoxCase9mm, NVDLC02Ammo45Auto/Case45Auto, NVDLC05Ammo556mm...).
+  loadorder.py keeps the older EditorIDs as 'aliases'; sperm.py writes an extra items.ini line per alias unless
+  that name is some record's current EditorID. 36 lines added, none removed.
+
+## S.A.C.K. in B.A.N.K.'s look (owner 2026-12-15, "Align the style, using B.A.N.K. to fix S.A.C.K.")
+- Visual only (Fill / Tick / keys / search untouched). Taken from B.A.N.K. style A (tools/bank/gen_frame.py, chat/bank):
+  glass under the grid (SackPlate 10,12,13,150), empty cells #141415 at alpha 70 (SackCell) with a light at each
+  cell's top (slot_down.dds copied from B.A.N.K., SackSlotLight white alpha 11, on cells with _uf 0), solid grid lines
+  #232323 1.34 units over the item colours and under the pictures (Build: rect Gl, depth 34.4), a 2 px item outline
+  #4C5354 on the lines round each item, shared with its neighbours (C<k>/Rt Rb Rl Rr, 34.45), header and footer as
+  boxed plates (outline 8,10,10, fill 40,44,47, light top 60,64,67, dark foot 18,23,23), a soft 3-layer shadow
+  (black 34 / 22 / 12 at 3 / 6 / 10 units) instead of halo.dds (SackHalo alpha 0), border #383C40, selection = B.A.N.K.
+  hover (veil 248,249,242,29 above the picture, 1-unit frame 228,228,220,235), short name outline 4-direction black
+  (was 4 diagonal at 150), no fog under the short name / count (Ft / Fb gone), count #B8BCBA (SackCount), texts
+  PAPER / DIM, title tab off (SackTab alpha 0; the plate carries the title), button / cancel B.A.N.K. greys / red.
+- SackCat* kept as they were (B.A.N.K. reads them, SackCol.gek); SackCell 16,18,20,180 -> 20,20,21,70 moves B.A.N.K.'s
+  mixed cell colours by about one level.
+- Build.gek reached 22750 bytes without comments (gek_lint limit 21000, the 0.12.1 hang): the plates, lines and shadow
+  are their own UDF, SACK\BuildBox.gek.
+- Tiles: about +3.5 per cell (light + 4 outline - 2 fog) and ~25 fixed: 8 x 5 grid 1610 -> 1754. Largest inject
+  13515 bytes (an item cell, BuildGrid), under the 15000 check.
+- tools/sack/preview.py: offline render - runs Build / BuildBox / BuildGrid through a small .gek interpreter, places
+  sample loot like Fill.gek, draws with chat/bank's tools/bank/preview.py. --gek / --ini / --textures for an older copy.
+- In game (2026-12-15 first open): "sack: BuildGrid.gek came back to its start ... (last step 4)" and no "grid built"
+  line - the 0.12.1 jump again, after the item loop grew (rims). BuildGrid 18598 bytes (no comments) - under
+  gek_lint's 21000, so that limit is not the whole story. Fix: step 4 (Sel + Srch) moved to SACK\BuildMark.gek
+  {bold, verbose}; BuildGrid now 13422 bytes. The preview renders the same.
+- Owner 2026-12-15 12:20Z after seeing it: "change back", but keep (1) no fog on items + the short name's 4-direction
+  black outline, (2) solid #232323 grid lines + #4C5354 item outline, (3) glass grid + per-cell top light. Back to
+  the 1.1 look: header / footer strips, tab + slant, halo, border 72,72,70, selection (veil 255,255,255,60 under the
+  picture, no frame), texts / button / cancel / count colours. BuildBox.gek now only draws the grid lines. Palette:
+  SackPlate 10,12,13,150, SackCell 20,20,21,70, new SackSlotLight / SackGridLine / SackItemRim; the rest as 1.1.
+- Owner 2026-12-15 12:30Z, both addons: hover / selection in S.A.C.K.'s style with a fixed opaque #605B5C. S.A.C.K.:
+  SackSelectVeil 96,91,92,255 at depth 34.2 (over the item colour, under the cell light, lines, outline, picture),
+  frame still off. B.A.N.K. (chat/bank c33293c): Hv = HOVER_FILL #605B5C alpha 255 at 5.1 in the grid rect (over B,
+  under Sl 5.3 / lines 5.4 / rim 5.6 / picture 6), hover_rim off in style A; the deal grid's drop mark too.
+- Owner 2026-12-15 12:38Z: "make the search sfx louder, and play sfx for item after it's reveal".
+  - rummage_0..2.wav were -36 / -34 / -30 dBFS RMS (peaks 6218 / 8994 / 17319): now each to about -22.5 dBFS RMS
+    (+14.0 / +11.8 / +7.3 dB, soft limit above 0.6 full scale on ~0.3 % of samples, peaks <= 29196), so the three
+    pieces are also even. Still played as before (LibPlayWav, PlaySound without the 2D flag - S.A.C.K. is on the HUD,
+    not in a menu, and Bald heard it that way since 0.6; B.A.N.K.'s "PlaySound x 1" lesson was for BarterMenu).
+  - Found.gek {base form}: when an item is found (examined, Tick mode 1) the item's own pick-up sound (GetPickupSound),
+    else UIItemGenericUp - [SACK] RevealSound=1 (*SACKRvS); RevealSound=0 falls back to the old SearchSound tick. At
+    most one every 90 ms (*SACKRvT). Log=1 writes "sack: found sound <form> for <name>". The turning-up phase
+    (UNSEARCHED plate) plays nothing per item - items are only counted there, not revealed.
+- Owner asked 12:41Z "does take stuff got sound?": yes since 0.x (Take.gek: the item's pick-up sound, once per take). 1.2 (coordinator relay): items without a pick-up sound now play UIItemGenericUp, as Found.gek does; inline in Take.gek (LibPickupSound no longer used there).
+
+## S.A.C.K. 1.2: right-click menu and INSPECT window (2026-12-15, Bald: "add right click to sack as well, and inspect, note, sack and bank can work without other")
+- S.A.C.K. got its own copies of B.A.N.K.'s item menu / amount picker / INSPECT window. Nothing of B.A.N.K. is read at run
+  time, and B.A.N.K. was not touched. Each needs only FORESKIN, plus S.P.E.R.M. for pictures. B.A.N.K. only *optionally*
+  reads S.A.C.K.'s palette ini and old picture folders (SackCol.gek, Pack.gek), as before.
+- Tiles: tools/sack/gen_pop.py takes Ctx / Amt / Isp from B.A.N.K.'s generated Frame_A.xml (chat/bank) and writes
+  SACK\PopCtx.gek, PopAmt.gek and PopIsp.gek: plain inject strings, icons pointing at S.A.C.K.'s own copies
+  (textures/FORESKIN/Addons/SACK/icons).
+  - The INSPECT window shell is one inject; its 16 stat rows go one per inject (one tile per string, as everywhere).
+  - Built the first time a menu / window opens, never at load. B.A.N.K. restyled: run gen_pop.py again.
+- Scripts:
+  - Pop.gek: the item menu and the picker, B.A.N.K.'s Ctx.gek for one kind of item. Rows: TAKE, TAKE AMOUNT..., INSPECT.
+  - Isp.gek: the window; it stays open in keyboard mode, without input.
+  - Isp3d.gek: the 3D model; nodes SackIsp*, state *SkI3.
+  - Info.gek / InfRow.gek / InfAdd.gek / IspDsc.gek: the stats. The stack's reference is found in the container by base +
+    count + condition, as TakeIR.gek does; a weapon the body dropped (*SACKWr) is itself the reference.
+  - PopTick.gek: per frame; it returns at once when nothing is open.
+  - PopSnd.gek: the sounds.
+- Input:
+  - Tick.gek calls PopTick before TickMouse. *SkPk 1 = a popup took the input: TickMouse keeps only _mp / _mr, and Tick
+    acts on no key but the take key.
+  - A right press on a found item opens the menu, except while searching: then it still stops the search.
+  - Mouse mode off closes the menu / picker (Mouse.gek). Close.gek closes everything (Pop op 5), Boot.gek too, through Close.
+- Unlike B.A.N.K., the picker does not DisableKey the digit keys: mouse mode already holds the hotkey controls. With the
+  state in temporary AuxVars, a save loaded while it was open would have left keys switched off.
+- Take.gek mode 4 = *SkAq of the selected stack (the picker's OK).
+- [SACK] InspectKey (23 = I, 0 = none): the selected found item's window in either mode, or closes it.
+- FORESKIN.dll chat/sack-ispport 7cff2b6: the camera cut event finds B.A.N.K.'s window (_vp 1), else S.A.C.K.'s
+  (HUDMainMenu/HSF_Root/SACK/Isp), and is also registered as FORESKIN:IspPort / IspPortOff, which S.A.C.K. dispatches.
+  With an older DLL: zoom capped at 1.15, no pan.
+
+## S.A.C.K. black header bar + outline (2026-12-15)
+- Bald: "change the top to this black block / line around the whole box / remove the top black / also take off, the hover should cover the grid line".
+- Halo (dark fog round the box) and the Tab/TabS header gone. New header Hd in BuildBox: SackHead 22,24,24 bar + slot_down gradient SackHeadLight, grip SackHeadGrip, name upper case (Tick). SEARCH button now a flat white.dds block, SackHeadButton 40,43,44.
+- Outline Ol round header+grid+footer, SackOutline 76,83,84 (#4C5354), depth 38.
+- Hatch XB/SB/X/SX now cover the whole cell (x/y -1, size cs) at 34.401/34.402, so grid lines (34.4) under hatched cells are hidden. Veil V 34.41 and slot light L 34.43 sit over the lines.
+- New ini key names (LibPalXml: ini value wins, so old SackButton/SackTab values in Bald's ini are no longer read for these).
+
+## S.A.C.K. offline preview like B.A.N.K.'s (2026-12-15)
+- tools/sack/preview.py rewritten: full 2560x1440 screen on B.A.N.K.'s blurred backdrop, Bald's dev addon.ini, PopCtx/PopAmt/PopIsp built too (injects nested by path), states --state/--hover/--menu ctx|amount/--inspect/--mode/--stolen, --crop/--zoom/--bright/--watch/--show, render_sack_all.png (9 states). --export DIR makes a hand-off folder (bank_render.py = B.A.N.K.'s preview.py, gek/, addon.ini, textures/, preview_assets/ with fonts.txt + sperm_items.ini so it runs without the game - checked: same pixels with the game paths hidden). Hand-off: HSF_dev_attic/incoming/sack-preview/.
+- Calibrated on Bald's shot of an empty Metal Box (hyprshot 21:22): box / grid / lines 0-1 px, flat colours equal, texts were 2-3 px high -> TEXT_DY 2 px, now 0-2 px; text widths within 1 % (mouse key line 604 vs 609 px). Page label "1 / 2" only with 2+ pages (Fill.gek).
+
+## S.A.C.K. mockup look (2026-12-15 13:38Z, Bald "Ok, try this" + 3 crops of his mockup)
+- Header 32 units (was 19): SackHead / SackHeadLight bar, 3.4-unit accent at the left (SackAccent/SackAccentLight grey, SackAccentSteal/SackAccentStealLight red #A42923-#D43E3A while _st), name in bold zoom 95 (Ttl SackText, TtlS SackTitleSteal #D1393A while stealing; Tick writes both).
+- SEARCH button = rounded pill (pill.dds + pill_rim.dds, tools/sack/make_pill.py) 86 x 17 at Gw - 90 (root _bx, set in Build now, not Tick), check.dds when all found (_sbv, _qs, _us all 0), ring while searching, red X + time left of it. TickMouse hit boxes moved (y -28, 18 high).
+- Info bar under the grid (BuildBox): SackInfoLine / SackInfo / SackInfoLineLow, name left, right-aligned value (cur.dds), weight (st_wg.dds), condition % (st_cnd.dds, only with condition) - Sel.gek writes Wv / Vl / Cn, _iv / _cn; the old Inf text is gone. Weight and value are of ONE item (as before). Key line + page under it.
+- Grid now starts 40 units under the [SackFrame] top (was 26) so the box top stays where Bald put it. Outline -36.34 .. Gh + 61.
+- Multi-root injects split (one root tile per inject; check_xml found 6).
+
+## S.A.C.K. small animations (2026-12-15, Bald "hm,can we do bit anim?")
+- Spinner: 24 pre-rotated refresh glyphs `rfr_00..23.dds` (make_pill.py, 15 deg each); Tick already steps `_ak` 0..23
+  and swaps the Sp filename only when the frame changes (one SetUIString per frame change).
+- Searching layout: the pill moves 56 left while `_qs`; "1.5s" (`%.1fs`) and the red X sit at the bar's right end.
+  TickMouse tests the X box [_bx+68, _bx+86) while searching, the pill [_bx, _bx+86) otherwise.
+- Breathing rim: `SbG` (pill_rim.dds, light grey) alpha = 90 - 7.5*|_ak-12|, a pure XML formula, no script cost.
+- SEARCHED flash: `SbF` (white pill, depth 33.5). PopTick notes the rise of `Ck/visible` (`_ckl`), stores the time in
+  `_fl`, and fades SbF alpha 110 -> 0 over 300 ms. Untested in game: GetUIFloat of a computed `visible`, the nested
+  max formula.
+- Preview: `render_sack_anim.png` strip (spin frames, rim, flash 110/55/0).
+- 14:01Z, Bald "more smooth? bit sliding?": `_sl` (0..1) follows `_qs` over 250 ms, eased out (1-(1-t)^3), in
+  PopTick.gek (work only on a `_qs` change and while sliding). The button, its glyph, check, text and flash slide 56
+  units with `_sl`. The X and the time show while `_sl > 0.8`; PopTick fades them in over that last fifth, so they do
+  not cross the moving button. The glyph frame moved from Tick to PopTick and is taken from `_sa` every frame: 24
+  pictures 7.5 degrees apart are half a turn (the glyph looks the same turned 180 degrees). The rim breathing now uses
+  `_sa` (smooth) instead of `_ak` (stepped). PopTick sets the X/time alpha to 255 (170 for the shadow), overriding a
+  palette alpha for SackCancel / SackText on those.
+- 14:05Z, Bald "the hover is bit weird" (Moira Brown, a 3x2 ??? item hovered: some of its cells showed the veil, some
+  the hatching on top). Cause: 3cf849f put the hatch at 34.401 / 34.402 and the veil at 34.41 - the game drew them in
+  either order per cell (the same as the 0.6.3 same-depth lesson: 0.008 apart is not apart). Layers now 0.1 apart:
+  grid lines 34.1 (BuildBox), hatch XB/SB 34.2, X/SX 34.3, veil 34.4 (BuildMark), cell light 34.5, outline 34.6,
+  shadows 35, picture 36. Lesson: keep stacked depths at least 0.1 apart (B.A.N.K. uses 0.1 - 0.2 and is fine).
+  SEARCHED with every item ??? is by design: SEARCHED = everything turned up; a click examines one item.
+  preview.py: --state turnedup (all ???, SEARCHED; --hover puts the veil on a ??? item).
+- 14:15Z, Bald "center the text" / "these too" / "and these" (3 crops), measured in px on them: bold capitals sit
+  about 0.086 x zoom units above their text box's middle. Sbt -18 -> -15, St/Sts -18/-17 -> -15/-14, Cxt -17.5 ->
+  -16.5, Ck -24.5 -> -24; info bar texts (Nm, Vl, Wv, Cn) Gh+25 -> Gh+27.7; Hint / Pg (top-anchored y) Gh+43 ->
+  Gh+46.3. The preview draws these ~2 px lower than the game (within its calibration), so trust the in-game crops.
+- "0,1s" / "0,2": Sv_Construct "%.1f" follows Bald's Windows locale (comma). Time (Tick) and weight (Sel) are now
+  written as two integers "%g.%g". Info.gek still uses "%.1f" (not shown in these crops).
+- EMPTY left the last item's weight and value on screen, the weight even outside the box (its x follows the hidden
+  value icon). Vl / Wv now visible with _iv, Cn with _iv * _cn.
+- 14:19Z, Bald "after reveal the stuff, the shadow of ??? stay, no shadow of item name" (Ashtray, .22 Long): Rev.gek
+  (an item examined while its page shows) set only K/string, with the full name cut to a length - the black outline
+  copies Kd0..Kd3 kept "???". Now Rev uses ShortName.gek like Fill.gek and sets K and Kd0..Kd3. Fill.gek (page change,
+  re-open, take) already set all five.
+- 14:36Z, Bald "these still here tho" (weight glyph + 0.0 left of the box with an item selected): Wv read
+  sibling(VlI) and Cn sibling(WgI) before those tiles were injected. In game a `sibling(X)` src must already exist
+  when the tile is parsed (it reads 0 otherwise); the preview resolves any order, so it hid this. Order now Vl, VlI,
+  Wv, WgI, Cn, CnI. Lesson: inject a tile after every sibling it copies from (Sbt after Ck already was).
+- Same message, "right click dont work": no S.A.C.K. log has ever had a line from the item menu (Pop.gek), so it may
+  never have opened in game. TickMouse.gek now logs every right press (item under the cursor, found, searching) and
+  Pop.gek op 2 logs the ask, each early return and the menu place - unconditional lines, to find where it stops.
+- Right-click cause (log 14:40Z: "item menu asked - Ctx/_w -999"): Pop.gek built the menu only when
+  GetUIFloat "Ctx/_w" == 0, but a tile that does not exist reads -999 - so PopCtx/PopAmt never ran and the menu
+  "opened" with nothing to draw. Isp.gek had the same check for the INSPECT window. Now `< 1`. Lesson: test a missing
+  tile with `< 1` (or `== -999`), never `== 0`.
+- 14:41Z, Bald "and this" (mouse-mode key line past the right border): "DOUBLE CLICK" -> "DBL CLICK", "RIGHT CLICK" -> "RMB" (81 -> 69 characters). Preview at 8 columns: line end 2271 -> 2185 px, border ~2243. A grid with fewer columns can still overflow - no auto-fit.
+- 2026-12-15, Bald "need description to inspect, both bank and sack": INSPECT now has a full-width description
+  block under the stat rows (IspDsc.gek). Source order: Config/FORESKIN/Descriptions/items_local.ini then items.ini
+  ([Desc] EditorID=text, not shipped) -> B42 Descriptions (Config/B42Descriptions/<plugin>/<0..4>.ini, [All],
+  same lookup as Item Inspect Menu; 0 weap, 1 armo, 2 alch/book, 3 misc, 4 ammo) -> GetFormDescription (markup
+  stripped) -> auto line from type (weapon type + ammo, apparel slot, chem/food/drink, key, note...). Cut at 600.
+  Row height from the D tile's height (font 2, wrap 462), estimate 17 per 75 characters if it reads < 10.
+  Measured on the 252-plugin profile: ~5232 named items (no notes/cards); B42 covers ~2748; IMOD DESC 168 real;
+  ~2300 still only get the auto line (578 keys). B42 text median 78, p99 307, max 578 characters.
 - 2026-12-15 15:44Z, owner "Descriptions got a small issue" (B.A.N.K. L96: B42 text on 3 lines, window only 2 lines
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to

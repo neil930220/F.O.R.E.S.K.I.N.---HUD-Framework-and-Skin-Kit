@@ -10,13 +10,19 @@ Float fHSFF
 Begin Function { rHSFB, iHSFW }
 
 	; S.A.C.K. 1.0: the short name for the top right of an item's tile, inside its own cells (EFT's ShortName).
-	; shortnames.ini [Short] EditorID= (the player's), else the index's [Short] (made with the pictures, fitted to
+	; shortnames.ini [Short] EditorID= (the player's), else the index's [Short] (S.P.E.R.M.'s folder, then the older ones; made with the pictures, fitted to
 	; the Bender font - tools/item_icons/shortname.py; "-" = nothing), else the full name cut to fit. With another font
 	; an index name is checked by length too. A cut ends in "…".
 	Let sHSFId := GetEditorID rHSFB
+	If Eval (Sv_Length sHSFId) < 1
+		Let sHSFId := "Fid" + (Sv_Construct "%i" rHSFB)
+	EndIf
 	Let sHSFV := ""
 	If Eval (Sv_Length sHSFId) > 0
 		Let sHSFV := GetINIString ("Short:" + sHSFId) "FORESKIN/Addons/SACK/shortnames"
+		If Eval (Sv_Length sHSFV) < 1
+			Let sHSFV := GetINIString ("Short:" + sHSFId) "FORESKIN/SPERM/items"
+		EndIf
 		If Eval (Sv_Length sHSFV) < 1
 			Let sHSFV := GetINIString ("Short:" + sHSFId) "FORESKIN/Addons/SACK/items_local"
 		EndIf

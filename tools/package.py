@@ -25,6 +25,11 @@ EXCLUDE = {
                'textures/FORESKIN/Addons/CONDOM/logo_condom.dds', 'textures/FORESKIN/Addons/CONDOM/crack_[0-9].dds',
                'textures/FORESKIN/Addons/CONDOM/scan_r.dds', 'sound/fx/CONDOM/boot.wav', 'sound/fx/CONDOM/shutdown.wav'],
     # B.O.N.E.R.: the Vault Boy figure ships since 1.0 (owner 2026-12-12)
+    # S.A.C.K.: no premade item pictures since 1.1 (owner 2026-12-15) - S.P.E.R.M. draws them into its own folder
+    # (config/FORESKIN/SPERM, textures/FORESKIN/SPERM); the repo keeps them for the tools only. sizes / cartridges.ini
+    # are S.P.E.R.M.'s inputs (tools/sperm/build.py), never read in game
+    'sack': ['config/FORESKIN/Addons/SACK/items.ini', 'textures/FORESKIN/Addons/SACK/Items/*',
+             'config/FORESKIN/Addons/SACK/sizes.ini', 'config/FORESKIN/Addons/SACK/cartridges.ini'],
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,7 +41,9 @@ def pack(src, out):
             dirs.sort()
             rel = os.path.relpath(d, src)
             # (a folder with nothing in it is left out: the sandbox cannot delete emptied folders)
-            if rel != '.' and any(fs for _, _, fs in os.walk(d)):
+            kept = lambda dd: any(not any(fnmatch.fnmatch(os.path.relpath(os.path.join(r, f), src).replace(os.sep, '/'), pat)
+                                          for pat in skip) for r, _, fs in os.walk(dd) for f in fs)
+            if rel != '.' and kept(d):
                 z.write(d, rel + '/')
             for f in sorted(files):
                 p = os.path.join(d, f)

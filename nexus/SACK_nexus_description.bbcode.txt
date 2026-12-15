@@ -20,7 +20,7 @@ What you searched and examined is kept in your save.
 
 [size=4][b]What it looks like[/b][/size]
 [list]
-[*][b]A picture of every item[/b] of the game and its DLC, rendered in full colour from the item's own model - armour as it lies on the ground.
+[*][b]A picture of every item[/b] of your load order, rendered in full colour from the item's own model by S.P.E.R.M. - armour as it lies on the ground.
 [*][b]Items are as big as they are[/b] - a stimpak takes 1x2 cells, a rifle 5x1, armour 3x2. The biggest go in first; what does not fit goes to the next page. (Size matters in a S.A.C.K.)
 [*][b]Coloured cells like in Tarkov[/b] - guns black, ammo and quest items yellow, medicine orange, weapon mods and junk blue, valuables violet, money green.
 [*][b]Short names like in Tarkov[/b] - every item gets a short name that stays inside its own cells (.308 JSP, Water, MFC); the full name shows under the grid. Make your own in shortnames.ini.
@@ -28,12 +28,13 @@ What you searched and examined is kept in your save.
 [*]A see-through frosted panel with soft stripes, an EFT title bar, a countdown - all colours in its addon.ini.
 [/list]
 
-[size=4][b]Items from your other mods - S.P.E.R.M.[/b][/size]
-Items of other mods show their Pip-Boy picture in one cell. For a picture and a size for [b]every[/b] item of [b]your[/b] load order (TTW included), give your S.A.C.K. some [url=LINK-TO-SPERM]S.P.E.R.M. - Static Prop & Equipment Render Module[/url] so it never shoots blanks. Run it once: unpack it anywhere, double-click SPERM.bat - it finds Mod Organizer 2 or your game by itself and discharges every rendered icon into a mod of its own. Run it again after adding mods; it only draws what is new. No installer and no packed exe: it ships the official Python from python.org. It is a separate download because the pictures are made from [i]your[/i] mods' files - for your own game only.
+[size=4][b]Item pictures - S.P.E.R.M. (required for pictures)[/b][/size]
+Without it every item shows its Pip-Boy picture in one cell. For a picture and a size for [b]every[/b] item of [b]your[/b] load order (game, DLC, TTW and every mod), give your S.A.C.K. some [url=LINK-TO-SPERM]S.P.E.R.M. - Static Prop & Equipment Render Module[/url] so it never shoots blanks. Run it once: unpack it anywhere, double-click SPERM.bat - it finds Mod Organizer 2 or your game by itself and discharges every rendered icon into a mod of its own. Run it again after adding mods; it only draws what is new. No installer and no packed exe: it ships the official Python from python.org. It is a separate download because the pictures are made from [i]your[/i] mods' files - for your own game only.
 
 [size=4][b]Requirements[/b][/size]
 [list]
 [*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.3.0[/b] or newer and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+[*][url=LINK-TO-SPERM]S.P.E.R.M.[/url] for the item pictures (run it once; without it every item shows its Pip-Boy picture)
 [*]Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 [/list]
 

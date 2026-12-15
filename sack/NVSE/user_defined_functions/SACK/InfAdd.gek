@@ -1,0 +1,12 @@
+Ref rHSFB
+Float fHSFA
+
+Begin Function { rHSFB }
+
+	; Info.gek: the addiction chance of an aid item (JIP GetAddictionChance), in its own file - if the command were
+	; missing only this file fails to precompile and the panel shows "--".
+	; S.A.C.K. 1.2: S.A.C.K.'s own copy of B.A.N.K. InfAdd.gek - its own file in case GetAddictionChance is missing (Info.gek)
+	Let fHSFA := GetAddictionChance rHSFB
+	SetFunctionValue fHSFA
+
+End

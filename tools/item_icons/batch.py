@@ -2,46 +2,140 @@
 S.A.C.K. reads (Config\\FORESKIN\\Addons\\SACK\\items.ini: [Icon] EditorID=<picture id>,<cells across>,<cells down>).
 Pictures: textures\\FORESKIN\\Addons\\SACK\\Items\\<id>.dds, DXT5, 84 px a cell (one S.A.C.K. cell at 1440p).
 One picture per model (+ view): 3761 items share 971 models. Armour: its ground model (the user's pick, 2026-12-05).
-Cells: the model's size seen from the icon's view, 12 game units a cell, 1..5 across, 1..4 down; body armour at least 2x2.
+Cells: sizes.py - the model's size seen from the icon's view through a curve fitted to the anchor items of sizes.ini
+(1..7 across, 1..4 down; anchors / [Size] lines exact; body armour at least 2x2). Ammo: one cartridge (cartridge.py), 1x1.
   python3 tools/item_icons/batch.py --index          sizes of every model (fast, no pictures) -> items.ini
   python3 tools/item_icons/batch.py --part 0/2 [--seconds 38] [--preview]   pictures, skipping those already made
                                                      (run again until it says "all done"; two parts at once use both cores)
+  New sizes (sizes.ini / sizes.py changed): --index, then touch _work/style2_since - every picture older is made again.
   --alpha: make again the pictures of models with alpha-tested shapes that are older than _work/alpha_since (touch it)"""
 import os, sys, time, zlib, argparse, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import count, sample
+import count, sample, sizes as sizes_mod, cartridge
 import batch as wbatch, render, render3d                # tools/weapon_icons (detail-icons version)
+import generic                                         # keys, notes, holotapes, cards with no model
 from nif import Nif
 from PIL import Image
 
 ROOT = os.path.join(HERE, '..', '..', 'sack')
 OUT = os.path.join(ROOT, 'textures', 'FORESKIN', 'Addons', 'SACK', 'Items')
 INDEX = os.path.join(ROOT, 'config', 'FORESKIN', 'Addons', 'SACK', 'items.ini')
-UNIT, PX = 12.0, 84
+PX = 84                                     # pixels a cell (one S.A.C.K. cell at 1440p)
 KINDS = ('ARMO', 'AMMO', 'ALCH', 'MISC', 'BOOK', 'KEYM', 'NOTE', 'IMOD', 'CHIP', 'CCRD', 'CMNY', 'WEAP')
 
+SIZES = sizes_mod.load(sizes_mod.default_paths(HERE))   # fit_sizes() fits its curve to the measured anchors
+
+def fit_sizes(measured):
+    """measured: {editor id: (sx, sy)}; returns (a, p, anchor points)"""
+    return SIZES.fit(measured)
+
 def cells(sx, sy, r):
-    cw = max(1, min(5, int(round(sx / UNIT)))); ch = max(1, min(4, int(round(sy / UNIT))))
-    if r['type'] == 'ARMO' and r.get('biped', 0) & 0x4:       # upper body: at least 2 x 2
-        cw, ch = max(cw, 2), max(ch, 2)
-    return cw, ch
+    return SIZES.cells(sx, sy, r)
+
+# which model field a picture is made from, the first one there is. ARMO: male ground, female ground, male worn,
+# female worn (companion outfits have only a worn one). WEAP: the model, then MOD4 (the world model - unarmed weapons
+# like Brass Knuckles have only that); never MOD2 (the shell casing) or MOD3 (the scope)
+MODEL_FIELDS = {'ARMO': ('MOD2', 'MOD4', 'MODL', 'MOD3'), 'WEAP': ('MODL', 'MOD4')}
+
+BORROW = {}            # EditorID -> a ground model borrowed from an item of the same name (borrow_models)
+
+def borrow_models(items):
+    """armour with only a worn model (an NPC's own copy, like Ulysses' Mask with his head in it) takes the ground
+    model of an armour of the same name that has one, in the same folder - from the same plugin if there is one"""
+    BORROW.clear()
+    ground = {}
+    for r in items:
+        if r['type'] == 'ARMO' and r.get('name') and (r['models'].get('MOD2') or r['models'].get('MOD4')):
+            ground.setdefault(r['name'].strip().lower(), []).append(r)
+    for r in items:
+        if r['type'] != 'ARMO' or not r.get('name') or not r.get('edid'): continue
+        m = r['models']
+        if m.get('MOD2') or m.get('MOD4') or not (m.get('MODL') or m.get('MOD3')): continue
+        folder = lambda p: p.replace('/', '\\').lower().rsplit('\\', 1)[0]
+        worn = folder(m.get('MODL') or m.get('MOD3'))       # only from the same folder: another "Fedora" is
+        g = [x for x in ground.get(r['name'].strip().lower(), [])     # not always the same hat
+             if folder(x['models'].get('MOD2') or x['models'].get('MOD4')) == worn]
+        if not g: continue
+        g = sorted(g, key=lambda x: (x['plugin'] != r['plugin'], x['edid'].lower()))[0]
+        BORROW[r['edid'].lower()] = g['models'].get('MOD2') or g['models'].get('MOD4')
+
+def model_field(r):
+    """where the picture's model comes from: 'INI' (sizes.ini [Model]), 'NAME' (borrowed, borrow_models) or a field"""
+    e = (r.get('edid') or '').lower()
+    if e in SIZES.model: return 'INI'
+    if e in BORROW: return 'NAME'
+    m = r['models']
+    return next((f for f in MODEL_FIELDS.get(r['type'], ('MODL',)) if m.get(f)), None)
 
 def model_of(r):
-    m = r['models']
-    return (m.get('MOD2') or m.get('MODL')) if r['type'] == 'ARMO' else m.get('MODL')
+    f = model_field(r)
+    if f == 'INI': return SIZES.model[r['edid'].lower()]
+    if f == 'NAME': return BORROW[r['edid'].lower()]
+    return r['models'][f] if f else None
+
+def picture_key(r):
+    """what the picture is made from: 'cartridge:<calibre>:<variant>:<pose>:<sig>' for ammo of a known calibre; a
+    weapon 'wl:' + its model (muzzle / blade to the left; 'wr:' when sizes.ini [Flip] turns it the other way); else the
+    model's path ('meshes\\...', lower case) or None"""
+    if r['type'] == 'AMMO':
+        c = cartridge.calibre(r)
+        if c: return cartridge.key(*c)
+    m = model_of(r)
+    if m and m.strip().lower() == 'none': return None   # sizes.ini [Model] EditorID=none: no picture
+    if not m:                                          # no model at all: a made-up key / note / holotape / card
+        k = generic.key(r, SIZES.generic)
+        if k: r['generic'] = True
+        return k
+    k = ('meshes\\' + m).lower().replace('/', '\\')
+    if r['type'] == 'WEAP': return ('wr:' if SIZES.flipped(r) else 'wl:') + k
+    if r['type'] == 'ARMO' and model_field(r) in ('MODL', 'MOD3'): return 'wo:' + k     # only a worn model
+    return k
+
+# the names GetEditorID gives in game to forms the engine makes itself (seen in FORESKIN.log, 2026-12-12)
+ENGINE_NAMES = {0x0A: 'BobbyPin'}
+
+def hard_ids(r):
+    """more index keys for an item the engine makes itself (falloutnv.esm form index < 0x800: Lockpick = the Bobby Pin,
+    Caps001): GetEditorID does not give their plugin EditorID in game (Lockpick -> 'BobbyPin'). 'Fid0000000A' for
+    Fill.gek / ShortName.gek's lookup by form id, and the engine's own name (ENGINE_NAMES) for B.A.N.K.'s lookup"""
+    k = r.get('fid')
+    if not (k and k[0].lower() == 'falloutnv.esm' and k[1] < 0x800): return []
+    return ['Fid%08X' % k[1]] + ([ENGINE_NAMES[k[1]]] if k[1] in ENGINE_NAMES else [])
+
+def model_key(k):
+    """the model's path in a picture key ('wl:' / 'wr:' / 'wo:' taken off), None for a cartridge"""
+    if k.startswith(('cartridge:', 'generic:')): return None
+    return k[3:] if k[:3] in ('wl:', 'wr:', 'wo:') else k
+
+def picture_id(k):
+    return '%08x' % zlib.crc32(k.encode())
+
+def measure_key(read, k):
+    """measure() of a picture key: read(model key) -> bytes"""
+    if k.startswith('cartridge:'):
+        _, cal, var, pose = k.split(':')[:4]
+        return cartridge.measure(cal, '' if var == '-' else var, pose)
+    if k.startswith('generic:'): return generic.measure(k)
+    if k[:3] in ('wl:', 'wr:'):
+        n = Nif(read(k[3:]))
+        return measure_shapes(shapes_of(n), face='left' if k[:3] == 'wl:' else 'right', front=projectile_node(n))
+    if k[:3] == 'wo:':                                 # a worn outfit (T-pose): from the front, the body's skin left out
+        shp = shapes_of(Nif(read(k[3:])))
+        shp = [s for s in shp if 'characters\\' not in s['tex'].lower() and 'characters/' not in s['tex'].lower()] or shp
+        return measure_shapes(shp, how='front')
+    return measure(Nif(read(k)))
 
 def jobs(data):
-    """{picture id: (mesh key, [items])} - one picture per mesh"""
+    """{picture id: (picture key, [items])} - one picture per mesh (or per cartridge)"""
     items = count.items(data, wbatch.PLUGINS)
+    borrow_models([r for r in items.values() if r['name'] and r['edid']])
     out = {}
     for r in items.values():
         if r['type'] not in KINDS or not r['name'] or not r['edid']: continue
-        m = model_of(r)
-        if not m: continue
-        key = ('meshes\\' + m).lower().replace('/', '\\')
-        pid = '%08x' % zlib.crc32(key.encode())
-        out.setdefault(pid, (key, []))[1].append(r)
+        key = picture_key(r)
+        if not key: continue
+        out.setdefault(picture_id(key), (key, []))[1].append(r)
     return out
 
 def shapes_of(nif):
@@ -52,10 +146,45 @@ def shapes_of(nif):
     return [s for s in every if render.keep_shape(s['path'], len(s['tris']))] or every
 
 def measure(nif):
+    return measure_shapes(shapes_of(nif))
+
+def projectile_node(nif):
+    """where a gun's ProjectileNode is (model space), or None - the muzzle"""
+    import numpy as np, nif as nifmod
+    found = []
+    def rec(i, M, depth):
+        if depth > 40 or nif.types[i] not in nifmod.NODES: return
+        name, flags, m, extra = nif.avobj(i); Wm = M @ m
+        if name.lower().startswith('projectilenode'): found.append(Wm[:3, 3].copy())
+        for c in extra:
+            if c >= 0 and not found: rec(c, Wm, depth + 1)
+    try: rec(getattr(nif, 'root', 0), np.eye(4), 0)
+    except Exception: return None
+    return found[0] if found else None
+
+def muzzle(P3, front=None):
+    """the weapon's front (muzzle, blade, hammer head) as a unit vector along its longest level axis: the side its
+    ProjectileNode is on (guns, launchers - 167 of the 168 game guns with one along X have it at +X, the launchers
+    lying along Y at -Y); without one, + along that axis - the game's own convention (melee and thrown weapons lie
+    along +Y, blade / head first; the hand-at-the-origin guess got the throwing spears wrong)"""
     import numpy as np
-    shapes = shapes_of(nif)
+    ext = P3.max(0) - P3.min(0)
+    big = 0 if ext[0] >= ext[1] else 1
+    v = np.zeros(3); v[big] = 1
+    if front is not None and abs(front[big]) > 0.1 * ext[big] and front[big] < 0: v[big] = -1
+    return v
+
+def measure_shapes(shapes, face=None, front=None, how='item'):
+    """face 'left' / 'right': a weapon, its front turned to that side of the picture (the camera goes round the
+    weapon - its other side shows, nothing is mirrored)"""
+    import numpy as np
     P3 = np.vstack([s['v'] for s in shapes])
-    h, u = sample.view(P3, 'item')
+    h, u = sample.view(P3, how)
+    if face:
+        right = muzzle(P3, front) @ h > 0
+        if right == (face == 'left'):                  # the camera goes half round the picture's up axis: right
+            h = -h                                     # becomes left, up stays up (turning round the world Z put
+                                                       # the item view's guns upside down - grips and scopes on top)
     X, Y = P3 @ h, P3 @ u
     return shapes, h, u, X.max() - X.min(), Y.max() - Y.min()
 
@@ -79,7 +208,7 @@ def cut_alpha(shapes, sid, uvbuf, textures):
     """alpha-tested shapes (NiAlphaProperty): drop the pixels the game would not draw (texture alpha < 0.5)"""
     import numpy as np
     for k, s in enumerate(shapes):
-        if not s.get('alpha') or not s['tex']: continue
+        if not s.get('alpha') or s.get('blend') or not s['tex']: continue
         a = tex_alpha(textures, s['tex'])
         if a is None: continue
         m = sid == k
@@ -198,8 +327,45 @@ def _box(a, r):
     c = np.pad(np.cumsum(np.cumsum(p, 0), 1), ((1, 0), (1, 0)))
     return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
 
+def _vnoise(u, v, fu, cell, seed, oct=3):
+    """value noise on a lathe's (around 0..1, height mm): periodic around, smooth; 0..1"""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(u); amp = 1.0; tot = 0.0
+    for o in range(oct):
+        nu, sz = fu * 2 ** o, cell / 2 ** o
+        tab = rng.random((nu, 512)).astype(np.float32)
+        x = u * nu; y = v / sz + 256
+        x0 = np.floor(x).astype(int); y0 = np.floor(y).astype(int)
+        fx = x - x0; fy = y - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy)
+        a = tab[x0 % nu, y0 % 512]; b = tab[(x0 + 1) % nu, y0 % 512]
+        c = tab[x0 % nu, (y0 + 1) % 512]; d = tab[(x0 + 1) % nu, (y0 + 1) % 512]
+        out += amp * ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy); tot += amp; amp *= 0.5
+    return out / tot
+
+def _studio(n, card=0.0):
+    """the made-up photo studio a metal reflects (view space: x right, y up, z to the camera): a big soft box above,
+    a strip light on the left, a dark floor, grey walls"""
+    import numpy as np
+    r = 2 * n[..., 2:3] * n - np.array([0, 0, 1.0], np.float32)
+    rx, ry = r[..., 0], r[..., 1]
+    ss = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
+    env = 0.48 + 0.10 * ry
+    env = env + 1.10 * ss(0.30, 0.55, ry) * (1 - 0.35 * ss(0.85, 1.0, ry))     # soft box
+    env = env + 0.75 * ss(-0.55, -0.70, rx) * (1 - ss(-0.88, -0.97, rx)) * (ry > -0.3)   # strip on the left
+    env = env * (1 - 0.50 * ss(-0.10, -0.50, ry))                              # floor
+    if card:                                           # a white bounce card low on the left: lights a case head
+        env = env + card * ss(-0.15, -0.55, rx) * ss(-0.15, -0.55, ry)   # turned down-left to the camera
+    return env
+
+STUDIO_CARD = 0.8      # cartridges only (their head, turned to the camera, would mirror the dark floor)
+EXPO_MAX = 1.25        # cartridges only: a hull turned from the light is not blown out
+
+METAL_TONE = (0.46, 0.84)        # cartridge metal: reflection strength, colour saturation (1 = as the colour is)
+
 def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
     import numpy as np
+    cart = any(s.get('path') == 'cartridge' for s in shapes)
     cov = sid >= 0
     n = nbuf / np.maximum(np.linalg.norm(nbuf, axis=2, keepdims=True), 1e-9)
     n[n[..., 2] < 0] *= -1
@@ -209,9 +375,33 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
     light = 0.16 + 0.84 * diff ** 1.15 + 0.10 * fill
     H, W = sid.shape
     albedo = np.full((H, W, 3), 0.6, np.float32)
+    sp = np.ones((H, W), np.float32)
+    metal = np.zeros((H, W), np.float32)
     for k, s in enumerate(shapes):
         m = sid == k
-        if not m.any() or not s['tex']: continue
+        if not m.any(): continue
+        if s.get('color') is not None:                 # a made mesh (cartridge.py): a flat colour, its own shine
+            albedo[m] = s['color']; sp[m] = s.get('spec', 1.0); metal[m] = s.get('metal', 0.0)
+            look = s.get('look') or {}
+            uu, vv = uvbuf[m][:, 0], uvbuf[m][:, 1]
+            if look.get('wear'):                       # tarnish and spots
+                w = look['wear']; nz = _vnoise(uu, vv, 18, 1.4, look.get('seed', 0))
+                spot = np.clip((nz - 0.58) / 0.12, 0, 1) * w
+                dull = 1 - 0.35 * w * _vnoise(uu, vv, 4, 8.0, look.get('seed', 0) + 1, 2)
+                a = albedo[m] * dull[:, None]
+                albedo[m] = a * (1 - spot[:, None]) + np.array([0.26, 0.20, 0.11], np.float32) * spot[:, None]
+                metal[m] = metal[m] * (1 - 0.9 * spot) * (1 - 0.3 * w); sp[m] = sp[m] * (1 - 0.8 * spot)
+            if look.get('ribs'):                       # ribbed hull
+                albedo[m] = albedo[m] * (0.88 + 0.12 * np.cos(2 * np.pi * uu * look['ribs']))[:, None]
+            if look.get('folds'):                      # star crimp: dark fold lines
+                f = np.clip(np.cos(2 * np.pi * uu * look['folds']), 0, 1) ** 6
+                albedo[m] = albedo[m] * (1 - 0.55 * f)[:, None]
+            if s.get('image') is not None:             # a picture on it (generic.py: paper, card faces, labels)
+                im = s['image']; ih, iw = im.shape[:2]
+                tx = (np.clip(uu, 0, 1) * (iw - 1)).astype(int); ty = (np.clip(vv, 0, 1) * (ih - 1)).astype(int)
+                albedo[m] = im[ty, tx] * np.asarray(s['color'], np.float32)
+            continue
+        if not s['tex']: continue
         img = textures.get_for(s)
         if img is None: continue
         th, tw = img.shape[:2]
@@ -229,17 +419,41 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
         avg = _box(np.where(cov, zf, 0), 4 * ss) / np.maximum(wgt, 1e-6)
         occl = np.clip((avg - zf) / (0.06 * zr), 0, 1)
         ao = 1 - 0.5 * occl
-    col = albedo * (light * ao)[..., None] + (0.22 * spec + 0.05 * rim)[..., None]
-    if cov.any():
+    col = albedo * (light * ao)[..., None] + (0.22 * spec * sp + 0.05 * rim)[..., None]
+    expo = 1.0
+    if cov.any():                                      # exposure from the plain shading only (metal has its own)
         lum = (col @ np.array([0.30, 0.59, 0.11], np.float32))[cov]
         hi = max(float(np.percentile(lum, 95)), 0.05)
-        col = col * (0.80 / hi) if hi > 0.80 or hi < 0.5 else col
-        col = 0.04 + 0.96 * np.clip(col, 0, 1)
+        expo = 0.80 / hi if hi > 0.80 or hi < 0.5 else 1.0
+        if EXPO_MAX and cart:
+            expo = min(expo, EXPO_MAX)                 # a made mesh (cartridge): a hull turned from the light stays dark
+    if metal.any():                                    # metal: mostly the studio it reflects, tinted by its colour
+        env = _studio(n, STUDIO_CARD if cart else 0.0) * (0.55 + 0.45 * diff)
+        g, sat = METAL_TONE
+        grey = (albedo @ np.array([0.30, 0.59, 0.11], np.float32))[..., None]
+        tint = grey + (albedo - grey) * sat
+        refl = tint * (env * ao)[..., None] * g + (0.30 * g / 0.46 * spec ** 2 * sp)[..., None]
+        if cart:
+            # A narrow strip reflection and a dim return on the shadow edge. Break up
+            # the polish at tile scale so the grain survives supersampling and DXT5.
+            across = (n[..., 1] - n[..., 0]) * 0.7071
+            strip = np.exp(-((across - 0.55) / 0.125) ** 2)
+            edge = np.exp(-((across + 0.86) / 0.07) ** 2)
+            refl += ((0.20 * strip + 0.12 * edge) * ao * sp)[..., None]
+            y, x = np.nonzero(cov)
+            grain = _vnoise(x.astype(np.float32) / W, y.astype(np.float32) / ss,
+                            max(2, W // (3 * ss)), 3, 19) - 0.5
+            refl[cov] *= (1.0 + 0.80 * grain[:, None])
+        col = col * expo * (1 - 0.85 * metal[..., None]) + refl * (0.85 * metal[..., None]); expo = 1.0
+    if cov.any():
+        col = 0.04 + 0.96 * np.clip(col * expo, 0, 1)
     col = np.clip(col, 0, 1) * cov[..., None]
     def down(a):
         return a.reshape(H // ss, ss, W // ss, ss, *a.shape[2:]).mean((1, 3))
     alpha = down(cov.astype(np.float32))
     rgb = down(col) / np.maximum(alpha[..., None], 1e-6)
+    if metal.any():                                    # a touch of dither against banding in DXT5
+        rgb = rgb + (np.random.default_rng(7).random(rgb.shape, np.float32) - 0.5) / 255
     out = np.dstack([np.clip(rgb, 0, 1), alpha]) * 255
     return Image.fromarray(out.round().astype(np.uint8), 'RGBA')
 
@@ -251,19 +465,52 @@ def drop_shadow(img, dx=2, dy=3, blur=3, strength=0.55):
     sh.alpha_composite(img)
     return sh
 
+def see_through(img, sid, uvbuf, ss, shapes, draw, textures):
+    """alpha-blended shapes (a plastic bag, glass): the picture without them shows through each of their pixels as
+    much as the texture's alpha lets it (S.P.E.R.M. 1.3 - they were cut at alpha 0.5 like alpha-tested ones, which
+    left holes in the Blood Draw Kit's bag). Same framing: the blended shapes stay in, with no triangles"""
+    import numpy as np
+    back, _, _, _ = draw([dict(s, tris=np.zeros((0, 3), np.int64)) if s.get('blend') else s for s in shapes])
+    t = np.zeros(sid.shape, np.float32)                # how much of what is behind shows, per sample
+    for k, s in enumerate(shapes):
+        if not s.get('blend'): continue
+        m = sid == k
+        if not m.any(): continue
+        a = tex_alpha(textures, s['tex']) if s['tex'] else None
+        if a is None: continue
+        th, tw = a.shape; uv = uvbuf[m]
+        tx = (np.mod(uv[:, 0], 1) * tw).astype(int).clip(0, tw - 1)
+        ty = (np.mod(uv[:, 1], 1) * th).astype(int).clip(0, th - 1)
+        t[m] = 1 - a[ty, tx]
+    H, W = sid.shape
+    t = t.reshape(H // ss, ss, W // ss, ss).mean((1, 3))[..., None]
+    f = np.asarray(img, np.float32) / 255; b = np.asarray(back, np.float32) / 255
+    fa, ba = f[..., 3:], b[..., 3:]
+    # with something behind it (a poster in its frame, a skull in a helmet) the surface is as see-through as the game
+    # draws it; with nothing behind it (a bulb, a glass, the Blood Draw Kit's bag on the dark grid) it is solid where its
+    # alpha is 0.25 or more and gone below - see-through there it was a dark ghost of itself, and cut at 0.5 it had holes
+    t = np.where(ba > 0.5, t, np.where(t <= 0.75, 0.0, 1.0))
+    pm = f[..., :3] * fa * (1 - t) + b[..., :3] * ba * t       # premultiplied: the bag over what is behind it
+    al = fa * (1 - t) + ba * t
+    out = np.dstack([pm / np.maximum(al, 1e-6), al])
+    return Image.fromarray((out.clip(0, 1) * 255).round().astype(np.uint8), 'RGBA')
+
 def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     import math
     style = STYLE if style is None else style
     W, H = cw * PX, ch * PX
     pad = 6 if style >= 2 else 5
     sc = min((W - 2 * pad) / sx, (H - 2 * pad) / sy)
+    sc *= shapes[0].get('icon_fill', 1.0)
     tw, th = max(4, int(math.ceil(sx * sc))), max(4, int(math.ceil(sy * sc)))
-    sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shapes, h, u, tw, th, canvas=(tw, th))
-    cut_alpha(shapes, sid, uvbuf, textures)
-    if style >= 2:
-        img = shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures)
-    else:
-        img = render3d.shade(shapes, sid, nbuf, uvbuf, ss, 'color', textures)
+    def draw(shp):
+        sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shp, h, u, tw, th, canvas=(tw, th))
+        cut_alpha(shp, sid, uvbuf, textures)
+        if style >= 2: return shade_sperm(shp, sid, nbuf, uvbuf, ss, zbuf, textures), sid, uvbuf, ss
+        return render3d.shade(shp, sid, nbuf, uvbuf, ss, 'color', textures), sid, uvbuf, ss
+    img, sid, uvbuf, ss = draw(shapes)
+    if any(s.get('blend') for s in shapes):
+        img = see_through(img, sid, uvbuf, ss, shapes, draw, textures)
     out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     out.paste(img, ((W - tw) // 2, (H - th) // 2), img)
     return drop_shadow(out) if style >= 2 else out
@@ -279,17 +526,24 @@ if __name__ == '__main__':
     _, files = wbatch.load(data)
     J = jobs(data)
     if a.index:
-        lines, sizes, bad = [], {}, []
+        lines, sizes, bad, meas = [], {}, [], {}
+        read = lambda k: files[k].read(k)
         for pid, (key, rs) in sorted(J.items()):
             try:
-                if key not in files: raise KeyError('not in the BSAs')
-                shapes, h, u, sx, sy = measure(Nif(files[key].read(key)))
-                for r in rs:
-                    cw, ch = cells(sx, sy, r)
-                    lines.append((r['edid'], pid, cw, ch, r.get('cat', 0)))
-                    sizes.setdefault(pid, set()).add((cw, ch))
+                if model_key(key) and model_key(key) not in files: raise KeyError('not in the BSAs')
+                meas[pid] = measure_key(read, key)[3:]
             except Exception as ex:
                 bad.append((key, repr(ex)[:100]))
+        fa, fp, pts = fit_sizes({r['edid']: meas[p] for p, (k, rs) in J.items() if p in meas for r in rs})
+        print('cells = %.4f x size ^ %.3f, from %s' % (fa, fp, ', '.join('%s %.1f -> %d' % x for x in pts)))
+        for pid, (key, rs) in sorted(J.items()):
+            if pid not in meas: continue
+            sx, sy = meas[pid]
+            for r in rs:
+                cw, ch = cells(sx, sy, r)
+                lines.append((r['edid'], pid, cw, ch, r.get('cat', 0)))
+                for e in hard_ids(r): lines.append((e, pid, cw, ch, r.get('cat', 0)))
+                sizes.setdefault(pid, set()).add((cw, ch))
         # the picture's file: <id> for the model's first size, <id>_<w>x<h> for another (as the picture pass names them)
         first = {p: sorted(s)[0] for p, s in sizes.items()}
         lines = [(e, '%s,%d,%d,%d' % (p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h), w, h, c)) for e, p, w, h, c in lines]
@@ -319,10 +573,10 @@ if __name__ == '__main__':
                 # --alpha: made again when its model has alpha-tested shapes and it is older than _work/alpha_since
                 if not a.alpha or os.path.getmtime(path) > alpha_since: done += 1; continue
                 key = J[pid][0]
-                if not uses_alpha(Nif(files[key].read(key))): done += 1; continue
+                if not model_key(key) or not uses_alpha(Nif(files[model_key(key)].read(model_key(key)))): done += 1; continue
             if time.time() - t0 > a.seconds: break
             key = J[pid][0]
-            shapes, h, u, sx, sy = measure(Nif(files[key].read(key)))
+            shapes, h, u, sx, sy = measure_key(lambda k: files[k].read(k), key)
             img = picture(shapes, h, u, sx, sy, cw, ch, textures)
             os.makedirs(OUT, exist_ok=True)
             img.save(path, pixel_format='DXT5')

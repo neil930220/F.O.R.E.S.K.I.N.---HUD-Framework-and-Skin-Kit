@@ -17,6 +17,12 @@ Begin Function {}
 	Ref rHSFCndFn
 	Array_Var aHSFWp
 	Int iHSFStk
+	Int iHSFNpS
+	Int iHSFNpL
+	Int iHSFNpO
+	Int iHSFNpP
+	Float fHSFNpF
+	Int iHSFNpF
 	Int iHSFCndOk
 	Int iHSFA
 	Array_Var aHSFIt
@@ -60,6 +66,8 @@ Begin Function {}
 	Array_Var aHSFW
 	Array_Var aHSFH
 	Array_Var aHSFIx
+	Array_Var aHSFOw
+	Array_Var aHSFOh
 	Array_Var aHSFOrd
 	Array_Var aHSFOcc
 	Array_Var aHSFP
@@ -85,6 +93,12 @@ Begin Function {}
 	Float fHSFCs
 	Float fHSFIn
 	Float fHSFV
+	Int iHSFOw
+	Int iHSFOh
+	Int iHSFMx
+	Float fHSFQ
+	Float fHSFTw
+	Float fHSFTh
 
 	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
 	If Eval IsFormValid rHSFC
@@ -123,6 +137,10 @@ Begin Function {}
 	PlayerRef.AuxVarErase "*SACKCt"
 	Let iHSFN := 0
 	Let iHSFCnt := rHSFC.GetNumItems
+	Let iHSFNpS := 0
+	Let iHSFNpL := 0
+	Let iHSFNpO := 0
+	Let iHSFNpP := 0
 	Let fHSFSk := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sk"
 	Let iHSFCndOk := 0
 	rHSFCndFn = CompileScript "FORESKIN\LibItemCnd.gek"
@@ -146,6 +164,8 @@ Begin Function {}
 	Let aHSFW := Ar_Construct "array"
 	Let aHSFH := Ar_Construct "array"
 	Let aHSFIx := Ar_Construct "array"
+	Let aHSFOw := Ar_Construct "array"
+	Let aHSFOh := Ar_Construct "array"
 	; candidates: the inventory (stacks or kinds), then - for a body - the weapons it dropped when it died (JIP
 	; GetDroppedRefs: world references lying near it; the game's own loot menu does not show them, GetAllItemRefs
 	; cannot see them either). aHSFWr: the world reference of a dropped one, else the player (= in the inventory).
@@ -248,19 +268,40 @@ Begin Function {}
 			Let iHSFOn := 0
 			Let iHSFCat := 0 - 1
 			Let sHSFV := ""
-			Let sHSFDir := "Local"
 			Let sHSFNm := GetEditorID rHSFB
 			If Eval (Sv_Length sHSFNm) > 0
-				Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+				; S.P.E.R.M. 1.3 output (its own folder), else the older S.P.E.R.M. output and the pictures S.A.C.K. used to ship
+				Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/SPERM/items"
+				Let sHSFDir := "FORESKIN\SPERM"
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+					Let sHSFDir := "FORESKIN\Addons\SACK\Local"
+				EndIf
 				If Eval (Sv_Length sHSFV) < 5
 					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
-					Let sHSFDir := "Items"
+					Let sHSFDir := "FORESKIN\Addons\SACK\Items"
+				EndIf
+			EndIf
+			; 1.2: the items the engine makes itself (Bobby Pin = Lockpick 0000000A, caps) give no EditorID in game:
+			; the index has them as Fid<form id> too
+			If Eval (Sv_Length sHSFV) < 5
+				Let sHSFNm := "Fid" + (Sv_Construct "%i" rHSFB)
+				; S.P.E.R.M. 1.3 output (its own folder), else the older S.P.E.R.M. output and the pictures S.A.C.K. used to ship
+				Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/SPERM/items"
+				Let sHSFDir := "FORESKIN\SPERM"
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+					Let sHSFDir := "FORESKIN\Addons\SACK\Local"
+				EndIf
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+					Let sHSFDir := "FORESKIN\Addons\SACK\Items"
 				EndIf
 			EndIf
 			If Eval (Sv_Length sHSFV) > 4
 				Let aHSFP := Sv_Split (sHSFV) ","
 				If Eval (Ar_Size aHSFP) >= 3
-					Let sHSFPic := "FORESKIN\Addons\SACK\" + sHSFDir + "\" + aHSFP[0] + ".dds"
+					Let sHSFPic := sHSFDir + "\" + aHSFP[0] + ".dds"
 					Let iHSFW := ToNumber (aHSFP[1])
 					Let iHSFH := ToNumber (aHSFP[2])
 					Let iHSFOn := 1
@@ -269,12 +310,25 @@ Begin Function {}
 					Let iHSFCat := ToNumber (aHSFP[3])
 				EndIf
 			EndIf
+			; which folder the picture came from (logged at the first fill with items of a game start)
+			If iHSFOn == 0
+				Let iHSFNpP += 1
+			ElseIf Eval (sHSFDir == "FORESKIN\SPERM")
+				Let iHSFNpS += 1
+			ElseIf Eval (sHSFDir == "FORESKIN\Addons\SACK\Local")
+				Let iHSFNpL += 1
+			Else
+				Let iHSFNpO += 1
+			EndIf
 			If iHSFOn == 0
 				Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
 				If iHSFPicOk == 1
 					Let sHSFPic := Call rHSFPicFn rHSFB
 				EndIf
 			EndIf
+			; 1.1: the picture's own size, before it is cut down to the grid (drawn letterboxed then, not stretched)
+			Let iHSFOw := iHSFW
+			Let iHSFOh := iHSFH
 			If iHSFW > fHSFCols
 				Let iHSFW := fHSFCols
 			EndIf
@@ -294,6 +348,8 @@ Begin Function {}
 			Ar_Append aHSFW iHSFW
 			Ar_Append aHSFH iHSFH
 			Ar_Append aHSFIx iHSFOn
+			Ar_Append aHSFOw iHSFOw
+			Ar_Append aHSFOh iHSFOh
 			Ar_Append aHSFCw rHSFW
 			If iHSFCat < 0
 				Let iHSFCat := 0
@@ -306,10 +362,19 @@ Begin Function {}
 		EndIf
 		Let iHSFI += 1
 	Loop
-	; sorted: the biggest first (cells across x down, 20 .. 1), the game's order among the same size - always the same
-	; order for the same contents (a stable layout)
+	; sorted: the biggest first (cells across x down, the biggest there is .. 1), the game's order among the same size -
+	; always the same order for the same contents (a stable layout)
+	Let iHSFMx := 1
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let iHSFAr := aHSFW[iHSFI] * aHSFH[iHSFI]
+		If iHSFAr > iHSFMx
+			Let iHSFMx := iHSFAr
+		EndIf
+		Let iHSFI += 1
+	Loop
 	Let aHSFOrd := Ar_Construct "array"
-	Let iHSFAr := 20
+	Let iHSFAr := iHSFMx
 	While iHSFAr > 0
 		Let iHSFI := 0
 		While iHSFI < iHSFN
@@ -592,6 +657,15 @@ Begin Function {}
 		Let sHSFNm := " "
 	EndIf
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Pg/string" (sHSFNm)
+	Let fHSFNpF := PlayerRef.AuxVarGetFlt "*SACKPl"
+	Let iHSFNpF := iHSFNpS + iHSFNpL + iHSFNpO + iHSFNpP
+	If iHSFNpF == 0
+		Let fHSFNpF := 1
+	EndIf
+	If fHSFLog == 1 || fHSFNpF == 0
+		PlayerRef.AuxVarSetFlt "*SACKPl" 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: pictures %g S.P.E.R.M. %g old-local %g old-sack %g pip-boy" iHSFNpS iHSFNpL iHSFNpO iHSFNpP
+	EndIf
 	If fHSFLog == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: fill %n - %g kinds in it, %g shown, page %g of %g" rHSFC iHSFCnt iHSFN iHSFI iHSFPgs
 	EndIf
@@ -667,13 +741,31 @@ Begin Function {}
 			Let sHSFPic := aHSFPic[iHSFJ]
 			Let iHSFOn := aHSFIx[iHSFJ]
 			If iHSFOn == 1
-				; a made picture: the whole item (it has its own margin)
-				SetUIFloat (sHSFCell + "/_ix") 0
-				SetUIFloat (sHSFCell + "/_iy") 0
-				Let fHSFV := iHSFW * fHSFCs - 1
-				SetUIFloat (sHSFCell + "/_iw") fHSFV
-				Let fHSFV := iHSFH * fHSFCs - 1
-				SetUIFloat (sHSFCell + "/_ih") fHSFV
+				; a made picture: the whole item (it has its own margin). 1.1: cut down to the grid (Cols / Rows smaller
+				; than the item), it keeps its shape - as big as fits, in the middle of its cells
+				Let fHSFTw := iHSFW * fHSFCs - 1
+				Let fHSFTh := iHSFH * fHSFCs - 1
+				Let iHSFOw := aHSFOw[iHSFJ]
+				Let iHSFOh := aHSFOh[iHSFJ]
+				If iHSFOw == iHSFW && iHSFOh == iHSFH
+					SetUIFloat (sHSFCell + "/_ix") 0
+					SetUIFloat (sHSFCell + "/_iy") 0
+					SetUIFloat (sHSFCell + "/_iw") fHSFTw
+					SetUIFloat (sHSFCell + "/_ih") fHSFTh
+				Else
+					Let fHSFQ := fHSFTw / iHSFOw
+					If fHSFTh / iHSFOh < fHSFQ
+						Let fHSFQ := fHSFTh / iHSFOh
+					EndIf
+					Let fHSFV := (fHSFTw - iHSFOw * fHSFQ) / 2
+					SetUIFloat (sHSFCell + "/_ix") fHSFV
+					Let fHSFV := (fHSFTh - iHSFOh * fHSFQ) / 2
+					SetUIFloat (sHSFCell + "/_iy") fHSFV
+					Let fHSFV := iHSFOw * fHSFQ
+					SetUIFloat (sHSFCell + "/_iw") fHSFV
+					Let fHSFV := iHSFOh * fHSFQ
+					SetUIFloat (sHSFCell + "/_ih") fHSFV
+				EndIf
 			Else
 				; a Pip-Boy picture: square, inset; a weapon icon (252 x 96) centred and as wide
 				SetUIFloat (sHSFCell + "/_ix") 4

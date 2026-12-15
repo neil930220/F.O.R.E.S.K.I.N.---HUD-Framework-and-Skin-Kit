@@ -1,0 +1,50 @@
+Float fHSFFont
+Float fHSFBold
+Float fHSFFz
+Float fHSFBz
+Ref rHSFFn
+String_Var sHSFFile
+Int iHSFAuto
+
+; (1.4.1) S.A.C.K.'s fonts, for Build.gek (it is at its size limit): AuxVars *SACKFn (text font) *SACKBd (bold font)
+; *SACKFz *SACKBz (their size factors). addon.ini [SACK] Font = a number: that font for both, size as made. Font=0:
+; Bender 27 / 28 when the EFT skin's fonts are there, else game font 3 - and then the skin's Text font / Bold font
+; options (FontText / FontBold, SACK\OptFont.gek) when it has them, drawn at its [Fonts] Fit<n> (FORESKIN\FontFit.gek),
+; so a player who picked a game font for Chinese, Japanese, Korean, Russian ... gets it in S.A.C.K. too.
+Begin Function {}
+
+	Let fHSFFz := 1
+	Let fHSFBz := 1
+	Let fHSFFont := GetINIFloat "SACK:Font" "FORESKIN/Addons/SACK/addon"
+	Let iHSFAuto := 0
+	If fHSFFont < 1 || fHSFFont > 30
+		Let iHSFAuto := 1
+		Let fHSFFont := 3
+		If FileExists "textures\fonts\FORESKIN_Bender.fnt"
+			Let fHSFFont := 27
+		EndIf
+	EndIf
+	Let fHSFBold := fHSFFont
+	If fHSFFont == 27
+		If FileExists "textures\fonts\FORESKIN_Bender_Bold.fnt"
+			Let fHSFBold := 28
+		EndIf
+	EndIf
+	If iHSFAuto == 1
+		Let rHSFFn := CompileScript "SACK\OptFont.gek"
+		Let fHSFFont := Call rHSFFn "FontText" fHSFFont
+		Let fHSFBold := Call rHSFFn "FontBold" fHSFBold
+		Let sHSFFile := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+		Let sHSFFile := "FORESKIN/Skins/" + sHSFFile + "/skin"
+		Let rHSFFn := CompileScript "FORESKIN\FontFit.gek"
+		Let fHSFFz := Call rHSFFn fHSFFont sHSFFile
+		Let fHSFBz := Call rHSFFn fHSFBold sHSFFile
+	EndIf
+	PlayerRef.AuxVarSetFlt "*SACKFn" fHSFFont
+	PlayerRef.AuxVarSetFlt "*SACKBd" fHSFBold
+	PlayerRef.AuxVarSetFlt "*SACKFz" fHSFFz
+	PlayerRef.AuxVarSetFlt "*SACKBz" fHSFBz
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: fonts %g / %g (bold), size x %g / %g" fHSFFont fHSFBold fHSFFz fHSFBz
+	Sv_Destruct sHSFFile
+
+End

@@ -69,10 +69,11 @@ if __name__ == '__main__':
     prof = a.profile or re.search(r'selected_profile=@ByteArray\((.*)\)', open(os.path.join(GAME, 'ModOrganizer.ini'), encoding='utf-8', errors='replace').read()).group(1)
     src = loadorder.MO2(GAME, prof, wbatch.find_data())
     its = [r for r in loadorder.items(src, log=lambda s: None).values() if r['type'] in ib.KINDS and r['name'] and r['edid']]
+    ib.borrow_models(its)
     jobs = {}
     for r in its:
-        k = model_key(r)
-        if k: jobs.setdefault('%08x' % zlib.crc32(k.encode()), (k, []))[1].append(r)
+        k = ib.picture_key(r)                                   # a mesh, or one cartridge for ammo (cartridge.py)
+        if k: jobs.setdefault(ib.picture_id(k), (k, []))[1].append(r)
     # 1. sizes of every model (the view's width / height in game units), kept between runs
     sp = os.path.join(WORK, 'sizes.json')
     sizes = json.load(open(sp)) if os.path.isfile(sp) else {}
@@ -85,8 +86,8 @@ if __name__ == '__main__':
             if time.time() - t0 > a.seconds: break
             key = jobs[p][0]
             try:
-                if key not in src: raise KeyError('not in the game files')
-                _, _, _, sx, sy = ib.measure(Nif(src.read(key)))
+                if ib.model_key(key) and ib.model_key(key) not in src: raise KeyError('not in the game files')
+                _, _, _, sx, sy = ib.measure_key(src.read, key)
                 sizes[p] = [float(sx), float(sy)]
             except Exception as ex:
                 sizes[p] = 'FAIL ' + repr(ex)[:100]
@@ -97,12 +98,14 @@ if __name__ == '__main__':
     # 2. the index (every run writes it again - cheap)
     pics = {}
     lines = []
+    ib.fit_sizes({r['edid']: sizes[p] for p, (key, rs) in jobs.items() if isinstance(sizes.get(p), list) for r in rs})
     for p, (key, rs) in jobs.items():
         if not isinstance(sizes.get(p), list): continue
         sx, sy = sizes[p]
         for r in rs:
             w, h = ib.cells(sx, sy, r)
             lines.append((r['edid'], p, w, h, r.get('cat', 0), shortname.for_item(r, w, SHORT_OV) or '-')); pics.setdefault(p, set()).add((w, h))
+            for e in ib.hard_ids(r): lines.append((e,) + lines[-1][1:])           # Bobby Pin, caps: by form id too
     first = {p: sorted(s)[0] for p, s in pics.items()}
     name = lambda p, w, h: p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h)
     ini = os.path.join(a.out, 'config', 'FORESKIN', 'Addons', 'SACK', 'items_local.ini')
@@ -129,7 +132,7 @@ if __name__ == '__main__':
             if os.path.isfile(path) and os.path.getmtime(path) > style_since: done += 1; continue   # else: older than WORK/style2_since - made again
             if time.time() - t0 > a.seconds: break
             try:
-                shapes, hh, uu, sx, sy = ib.measure(Nif(src.read(jobs[p][0])))
+                shapes, hh, uu, sx, sy = ib.measure_key(src.read, jobs[p][0])
                 ib.picture(shapes, hh, uu, sx, sy, w, h, textures).save(path, pixel_format='DXT5')
                 made += 1
             except Exception as ex:

@@ -8,6 +8,7 @@ Float fHSFA
 Float fHSFB
 Float fHSFP
 Float fHSFK
+Ref rHSFFn
 
 Begin Function { iHSFOn }
 
@@ -130,6 +131,11 @@ Begin Function { iHSFOn }
 			EndIf
 		EndIf
 	Else
+		; 1.2: the item menu / amount picker closed (the INSPECT window stays, without input)
+		Let rHSFFn := CompileScript "SACK\Pop.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 3 0 0 0 0 0
+		EndIf
 		ToggleHUDCursor 0
 		Let fHSFA := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ca"
 		Let fHSFB := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cb"

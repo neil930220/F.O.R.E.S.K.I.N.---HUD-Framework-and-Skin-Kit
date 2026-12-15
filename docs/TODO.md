@@ -3,6 +3,20 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
+- k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
+  S.A.C.K. Local Icons 11:30. Owner tested in game 2026-12-13 13:39: works.
+- Next: deploy S.A.C.K. items.ini + Items + Fill.gek to the dev mod (game closed, owner's go) and test in game; then
+  S.A.C.K. / S.P.E.R.M. release texts.
+- Previews: tools/item_icons/_work/sizes_grid.png, sizes_diff.txt, cartridges.png, weapons_left.png (git-ignored;
+  remake with sizes_preview.py / cartridge.py). Waiting for the owner's look (round 2: weapons face left,
+  cartridges_local.ini, [Flip], [Max] ARMO=4x3).
+- Round 3 (cartridge metal look / parts / variants): previews cartridge_compare.png, ammo_all_1..4.png - waiting for the owner.
+- Then: batch.py --index + touch _work/style2_since + --part runs (shipped items.ini / Items\*.dds), build.py zip,
+  Fill.gek in game (letterbox only shows with Cols < 7 or Rows < 4).
+- Armour cap [Max] ARMO=4x3 was the coordinator's suggestion, not the owner's ask - drop the line if he wants big armour.
+- Open: 1x1 ammo boxes ("Ammo Box [50]") keep the box picture.
+
 ## RELEASE FORESKIN 1.4.0 + EFT 1.4.0 + B.O.N.E.R. 1.0 - packaged 2026-12-12 13:25 from release/1.4.0 (= chat/eft-boner a5d3020 + release commits), UPLOADED to Nexus by the user 2026-12-12 14:50
 Zips + Nexus texts: HSF_dev_attic/release-1.4.0-candidate/zips/ (FORESKIN-1.4.0 625a7e27, FORESKIN-EFT-1.4.0 d1b95bb4,
 FORESKIN-BONER-1.0 c6b804e0). Tested in game by the owner 2026-12-12 ("OK": B.O.N.E.R. in EFT + quest cards); the
@@ -283,6 +297,14 @@ HSF_EDITOR_VERSION stays 1.4.0 (part of the unreleased 1.4.0, user 2026-12-09). 
 To test: see the report in the project thread.
 
 ## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, UPLOADED - user 2026-12-09)
+
+## S.P.E.R.M. 1.1 (branch chat/sperm-weapons, 2026-12-05) - packaged, NOT run on Windows, NOT merged
+- Weapon icons (silhouette + detail, both sides) for every weapon of the load order -> MO2 mod "FORESKIN Local Weapon
+  Icons". Ran on the user's profile with the system Python: 781 / 781. Zip: HSF_dev_attic/release/sperm-1.1/SPERM-1.1.zip.
+- Before upload: run SPERM.bat on Windows (or the user's Proton/Wine); GitHub release sperm-v1.1; S.A.C.K. / FORESKIN
+  page texts: mention weapon icons (no S.A.C.K. needed for them). After it: the TTW Weapon Icons file is optional
+  (S.P.E.R.M. makes the same for a TTW player).
+## Release 1.3.1 (chat/release-1.3.1, packaged 2026-12-05 20:2x, NOT uploaded yet)
 Content: PlateY= (FORESKIN), EFT skin with the S.H.A.F.T. Smooth figure + PlateY=-3. Version strings 1.3.1: Boot.gek,
 README, main.cpp, DLL (its one "1.3.0" string patched again - editor source unchanged), EFT README (needs 1.3.1).
 Nexus texts: FORESKIN + EFT (New in 1.3.1, Files tab, changelog). Zips: HSF_dev_attic/release/1.3.1/ - upload
@@ -893,3 +915,5 @@ trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the 
 - Items cut by the view's edge show the part inside; picture hidden when cut, price on a top cut, count on a bottom
   cut (_ct / _cb). Picture cropping (FNV cropoffsety / cropy) not tried yet.
 - 140 slots a grid: Frame.xml is ~1 MB (was 600 KB). Watch the menu's open time.
+- S.A.C.K. made-up pictures (generic.py): owner picks the looks from _work/generic_items.png, then make the shipped
+  items.ini again + S.P.E.R.M. zip. Untested in game: whether notes / holotapes appear in the grid at all.

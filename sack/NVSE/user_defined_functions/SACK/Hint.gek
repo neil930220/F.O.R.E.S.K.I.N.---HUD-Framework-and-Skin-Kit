@@ -13,7 +13,8 @@ Begin Function { iHSFMode }
 	If iHSFMode == 0
 		Let sHSFTxt := Sv_Construct "%k  SEARCH      %k  OPEN" iHSFA iHSFC
 	ElseIf iHSFMode == 2
-		Let sHSFTxt := Sv_Construct "CLICK  SEARCH   DOUBLE CLICK  TAKE   RIGHT CLICK  STOP   %k  ALL   %k  DONE" iHSFB iHSFA
+		; 14:41Z (Bald: "and this" - the mouse line ran past the box at 8 columns): DBL CLICK, RMB (81 -> 69 characters)
+		Let sHSFTxt := Sv_Construct "CLICK  SEARCH   DBL CLICK  TAKE   RMB  MENU / STOP   %k  ALL   %k  DONE" iHSFB iHSFA
 	Else
 		Let sHSFTxt := Sv_Construct "%k  LOOT      %k  ALL      %k  OPEN" iHSFA iHSFB iHSFC
 	EndIf

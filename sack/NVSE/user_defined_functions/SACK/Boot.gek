@@ -70,6 +70,10 @@ Begin Function {}
 			Return
 		EndIf
 		Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK/Sel"
+		; (1.1) the cells and Sel wait for the first time the grid shows (Grid.gek): then the last tile of Build.gek
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_gb") == 0
+			Let fHSFC := IsComponentLoaded "HUDMainMenu/HSF_Root/SACK/Us"
+		EndIf
 		If fHSFC != 1
 			PrintC "[S.A.C.K.] the grid could not be built - see FORESKIN.log"
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the grid tiles are not there after Build - S.A.C.K. is off"
@@ -127,6 +131,16 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_or" fHSFV
 	Let fHSFV := GetINIFloat "SACK:SearchSound" "FORESKIN/Addons/SACK/addon"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_os" fHSFV
+	; 1.2: the item's own pick-up sound when it is found (RevealSound=1)
+	Let fHSFV := GetINIFloat "SACK:RevealSound" "FORESKIN/Addons/SACK/addon"
+	PlayerRef.AuxVarSetFlt "*SACKRvS" fHSFV
+	PlayerRef.AuxVarSetFlt "*SACKRvT" 0
+	; 1.2: the INSPECT key (a DirectX scan code, 0 = none): the selected found item's INSPECT window (PopTick.gek)
+	Let fHSFV := GetINIFloat "SACK:InspectKey" "FORESKIN/Addons/SACK/addon"
+	PlayerRef.AuxVarSetFlt "*SkKi" fHSFV
+	PlayerRef.AuxVarSetFlt "*SkKiP" 0
+	PlayerRef.AuxVarSetFlt "*SkCs" 0
+	PlayerRef.AuxVarSetFlt "*SkIsp" 0
 	; Just Assorted Mods' loot menu installed: S.A.C.K. steps aside while that one shows (Tick.gek)
 	Let fHSFV := IsComponentLoaded "HUDMainMenu/JLM"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl" fHSFV
@@ -136,7 +150,7 @@ Begin Function {}
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "BuildGrid", "Fill", "ItemCat", "ShortName", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "TickMouse", "Act", "Scripted", "Open", "Shut"
+	Let aHSFParts := Ar_List "Keys", "BuildGrid", "Grid", "Fill", "ItemCat", "ShortName", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "TickMouse", "Act", "Scripted", "Open", "Shut", "Pop", "PopTick", "PopSnd", "PopCtx", "PopAmt", "PopIsp", "Isp", "Isp3d", "IspDsc", "Info", "InfRow", "InfAdd"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")

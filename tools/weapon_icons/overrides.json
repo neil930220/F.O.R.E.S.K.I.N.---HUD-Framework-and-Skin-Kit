@@ -24,5 +24,17 @@
  },
  "dlc04shovel": {
   "melee": true
+ },
+ "NVCamera": {
+  "axes": [
+   0,
+   1
+  ]
+ },
+ "NVWeapMS22Camera": {
+  "axes": [
+   0,
+   1
+  ]
  }
 }

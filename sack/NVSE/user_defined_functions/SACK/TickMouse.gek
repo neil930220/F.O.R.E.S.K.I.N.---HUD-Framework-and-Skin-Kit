@@ -20,6 +20,8 @@ Int iHSFN
 Int iHSFNew
 Int iHSFNow
 Int iHSFPgA
+Int iHSFRe
+Int iHSFQs
 Int iHSFW
 Int iHSFX
 Int iHSFY
@@ -64,17 +66,30 @@ Begin Function { fHSFLog }
 			Let fHSFCs := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cs"
 			Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
 			Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+			; 1.2: the item menu / INSPECT window took this frame's input (PopTick.gek): only the buttons' last state kept
+			If Eval (PlayerRef.AuxVarGetFlt "*SkPk") == 1
+				Let iHSFNow := IsKeyPressed 256 2
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp" iHSFNow
+				Let iHSFN := IsKeyPressed 257 2
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mr" iHSFN
+				Return
+			EndIf
 			; the header buttons: SEARCH (go on turning up) and the red X (stop); a right click stops as well
 			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_bx"
 			Let fHSFX += fHSFSx
-			Let fHSFY := fHSFSy - 21
+			; 1.2 (13:38Z mockup): the button 86 x 17 at the bar's right end (y -27.5); while searching (13:51Z crop) it moves
+			; 56 left and the X 18 x 18 takes the bar's right end (x + 68), the time between them
+			Let fHSFY := fHSFSy - 28
 			Let iHSFI := 0
 			Let iHSFJ := 0
+			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
 			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 18
-				If fHSFMx >= fHSFX && fHSFMx < fHSFX + 100
+				If fHSFC == 1
+					If fHSFMx >= fHSFX + 68 && fHSFMx < fHSFX + 86
+						Let iHSFJ := 1
+					EndIf
+				ElseIf fHSFMx >= fHSFX && fHSFMx < fHSFX + 86
 					Let iHSFI := 1
-				ElseIf fHSFMx >= fHSFX + 102 && fHSFMx < fHSFX + 120
-					Let iHSFJ := 1
 				EndIf
 			EndIf
 			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_hs"
@@ -92,7 +107,12 @@ Begin Function { fHSFLog }
 			If fHSFX != iHSFN
 				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mr" iHSFN
 			EndIf
+			Let iHSFRe := 0
+			If iHSFN == 1 && fHSFX == 0
+				Let iHSFRe := 1
+			EndIf
 			Let fHSFDt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
+			Let iHSFQs := fHSFDt
 			If fHSFDt == 1
 				If (iHSFN == 1 && fHSFX == 0) || (iHSFJ == 1 && iHSFNow == 1 && fHSFC == 0)
 					; stop: nothing searched, nothing turned up
@@ -149,6 +169,24 @@ Begin Function { fHSFLog }
 				rHSFFn = CompileScript "SACK\Sel.gek"
 				If Eval IsFormValid rHSFFn
 					Call rHSFFn
+				EndIf
+			EndIf
+			; 1.2: a right press on a found item (not while searching - that right press stops the search): its menu
+			; (Pop.gek - TAKE, TAKE AMOUNT..., INSPECT)
+			; 14:36Z (Bald: "right click dont work", the item menu never wrote a line in any log): what a right press saw (Log=1)
+			If iHSFRe == 1 && fHSFLog == 1
+				Let fHSFX := 0 - 1
+				If iHSFHov >= 0
+					Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFHov
+				EndIf
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: right press - item %g, found %g, searching %g" iHSFHov fHSFX iHSFQs
+			EndIf
+			If iHSFRe == 1 && iHSFQs != 1 && iHSFHov >= 0
+				If Eval (PlayerRef.AuxVarGetFlt "*SACKFd" iHSFHov) == 1
+					rHSFFn = CompileScript "SACK\Pop.gek"
+					If Eval IsFormValid rHSFFn
+						Call rHSFFn 2 iHSFHov fHSFMx fHSFMy 0 0
+					EndIf
 				EndIf
 			EndIf
 			Let iHSFNow := IsKeyPressed 256 2

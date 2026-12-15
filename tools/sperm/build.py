@@ -9,9 +9,9 @@ import os, sys, re, shutil, zipfile, glob, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 ITEM = os.path.join(REPO, 'tools', 'item_icons')
-WEAP = next(c for c in [os.path.join(REPO, '..', 'detail-icons', 'tools', 'weapon_icons'), os.path.join(REPO, 'tools', 'weapon_icons')]
+WEAP = next(c for c in [os.path.join(REPO, 'tools', 'weapon_icons'), os.path.join(REPO, '..', 'detail-icons', 'tools', 'weapon_icons')]
             if os.path.isfile(os.path.join(c, 'render3d.py')))
-VERSION = '1.0'
+VERSION = '1.2'
 # built in a new temp folder each time (nothing is deleted - the sandbox this was made in could not delete files)
 DIST = os.path.join(tempfile.mkdtemp(prefix='sperm_'), 'SPERM')
 APP = os.path.join(DIST, 'app')
@@ -31,8 +31,8 @@ def build_app():
         ('import count                                  # puts the detail-icons tools on the path\nimport batch, render, render3d\n',
          'import render, render3d\n')])
     patched(os.path.join(ITEM, 'batch.py'), os.path.join(APP, 'ibatch.py'), [
-        ('import count, sample\nimport batch as wbatch, render, render3d                # tools/weapon_icons (detail-icons version)\n',
-         'import sample, render, render3d\ncount = wbatch = None                                  # (S.P.E.R.M.: the dev pipeline\'s parts are not used)\n')])
+        ('import count, sample, sizes as sizes_mod, cartridge\nimport batch as wbatch, render, render3d                # tools/weapon_icons (detail-icons version)\n',
+         'import sample, sizes as sizes_mod, cartridge, render, render3d\ncount = wbatch = None                                  # (S.P.E.R.M.: the dev pipeline\'s parts are not used)\n')])
     patched(os.path.join(ITEM, 'loadorder.py'), os.path.join(APP, 'loadorder.py'), [
         ('import count                                   # the detail-icons tools on the path\n', '')])
     # MipTextures (local.py) as a module of its own
@@ -42,8 +42,16 @@ def build_app():
         '"""MipTextures from tools/item_icons/local.py"""\nimport render3d\n\n' + cls.rstrip() + '\n')
     shutil.copy(os.path.join(ITEM, 'itemcat.py'), APP)
     shutil.copy(os.path.join(ITEM, 'shortname.py'), APP)
+    shutil.copy(os.path.join(ITEM, 'sizes.py'), APP)                     # item sizes (curve fitted to anchors)
+    shutil.copy(os.path.join(ITEM, 'cartridge.py'), APP)                 # ammo: one cartridge per calibre
+    shutil.copy(os.path.join(ITEM, 'generic.py'), APP)                   # keys, notes, holotapes, cards with no model
+    shutil.copy(os.path.join(REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'sizes.ini'), APP)
+    shutil.copy(os.path.join(REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'cartridges.ini'), APP)
     shutil.copy(os.path.join(REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'shortnames.ini'), APP)
     shutil.copy(os.path.join(HERE, 'sperm.py'), APP)
+    shutil.copy(os.path.join(HERE, 'weapons.py'), APP)                  # F.O.R.E.S.K.I.N. weapon icons
+    shutil.copy(os.path.join(WEAP, 'batch.py'), os.path.join(APP, 'wbatch.py'))
+    shutil.copy(os.path.join(WEAP, 'overrides.json'), APP)
     print('app written to', APP, sorted(os.listdir(APP)))
 
 def build_all():
