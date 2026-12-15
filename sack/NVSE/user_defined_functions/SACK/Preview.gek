@@ -24,7 +24,7 @@ Begin Function {}
 	SetUIString "HUDMainMenu/HSF_Root/SACK/St/string" " "
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Pg/string" " "
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "Drag the grid to move it"
-	SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_iv" 0
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Hint/string" " "
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qv" 0
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0

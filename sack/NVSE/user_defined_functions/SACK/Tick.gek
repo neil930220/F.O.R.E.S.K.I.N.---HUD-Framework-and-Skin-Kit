@@ -73,12 +73,12 @@ Begin Function {}
 	EndIf
 	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_on"
 
-	; ---- follow the addon's [SackFrame] (FORESKIN's editor drags it): the grid starts 26 units under its top
+	; ---- follow the addon's [SackFrame] (FORESKIN's editor drags it): the grid starts 40 units under its top (26 before the 1.2 header of 13:38Z)
 	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rf"
 	If fHSFC == 1
 		rHSFFn = CompileScript "FORESKIN\LibFollow.gek"
 		If Eval IsFormValid rHSFFn
-			Call rHSFFn "HUDMainMenu/HSF_Root/SACK" "SackFrame" 26
+			Call rHSFFn "HUDMainMenu/HSF_Root/SACK" "SackFrame" 40
 		EndIf
 	EndIf
 
@@ -291,11 +291,8 @@ Begin Function {}
 		; 1.2 (owner 2026-12-15, the dark header bar of Bald's crop): the name in capitals, its width for capitals
 		Let sHSFNm := Sv_ToUpper (sHSFNm)
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Ttl/string" (sHSFNm)
-		Let fHSFX := (Sv_Length sHSFNm) * 8.4 + 22
-		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_tw" fHSFX
-		; the search block right after the tab (0.13): its left edge, for the clicks
-		Let fHSFX += 2
-		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_bx" fHSFX
+		; 1.2 (13:38Z mockup): the red copy shown while stealing; the SEARCH button's place (_bx) is Build.gek's now
+		SetUIString "HUDMainMenu/HSF_Root/SACK/TtlS/string" (sHSFNm)
 		; the width of UNSEARCHED (its ring sits right of it)
 		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Us/width"
 		If fHSFX > 10

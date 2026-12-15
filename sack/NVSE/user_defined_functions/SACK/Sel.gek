@@ -25,13 +25,13 @@ Begin Function {}
 		; not searched yet: no frame, nothing to name
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
-		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_iv" 0
 		Return
 	EndIf
 	If fHSFCnt < 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" "EMPTY"
-		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_iv" 0
 		Return
 	EndIf
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
@@ -48,7 +48,7 @@ Begin Function {}
 		; not turned up by the search yet
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sv" 0
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
-		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_iv" 0
 		Return
 	EndIf
 	Let iHSFCol := PlayerRef.AuxVarGetFlt "*SACKX" iHSFK
@@ -74,7 +74,7 @@ Begin Function {}
 		Else
 			SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" " "
 		EndIf
-		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" " "
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_iv" 0
 		Return
 	EndIf
 	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
@@ -87,17 +87,26 @@ Begin Function {}
 		Else
 			Let sHSFNm := Sv_Construct "%n" rHSFB
 		EndIf
+		; 1.2 (owner 2026-12-15 13:38Z, Bald's mockup "Bottle Cap (7)  0.0  1"): the info bar's right side - weight of one
+		; item (one decimal), value of one item, condition in percent when it has one (BuildBox.gek: Wv, Vl, Cn, _iv, _cn)
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" (sHSFNm)
 		Let fHSFW := GetWeight rHSFB
-		Let fHSFW := (Floor (fHSFW * 100 + 0.5)) / 100
+		Let sHSFInf := Sv_Construct "%.1f" fHSFW
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Wv/string" (sHSFInf)
 		Let fHSFV := GetValue rHSFB
-		Let sHSFInf := Sv_Construct "WG %g      VAL %g" fHSFW fHSFV
+		Let sHSFInf := Sv_Construct "%.0f" fHSFV
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Vl/string" (sHSFInf)
 		Let fHSFV := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFK
 		If fHSFV >= 0
 			Let fHSFV := Floor (fHSFV * 100 + 0.5)
-			Let sHSFInf := Sv_Construct "%z      CND %g / 100" sHSFInf fHSFV
+			Let sHSFInf := Sv_Construct "%.0f" fHSFV
+			Let sHSFInf += "%"
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Cn/string" (sHSFInf)
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cn" 1
+		Else
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_cn" 0
 		EndIf
-		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" (sHSFNm)
-		SetUIString "HUDMainMenu/HSF_Root/SACK/Inf/string" (sHSFInf)
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_iv" 1
 	EndIf
 	Sv_Destruct sHSFNm, sHSFInf
 

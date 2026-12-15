@@ -492,11 +492,11 @@ def fill(bp, top, ini, look, sp, short):
     sack = top.kids[0]
     cols, rows = int(bp.num(bp.get(sack, '_cols'))), int(bp.num(bp.get(sack, '_rows')))
     cs = bp.num(bp.get(sack, '_cs'))
-    # where on the screen: [SackFrame] X / Y (centre anchor, pixels at 1440), the grid 26 units under its top
+    # where on the screen: [SackFrame] X / Y (centre anchor, pixels at 1440), the grid 40 units under its top (1.2)
     fx = float(ini.get('sackframe:x', '225')) * 960 / 1440
     fy = float(ini.get('sackframe:y', '-294')) * 960 / 1440
     sw = bp.SCREEN[0] / bp.PX
-    ox, oy = sw / 2 + fx, 480 + fy + 26
+    ox, oy = sw / 2 + fx, 480 + fy + 40
     bp.setv(top, 'SACK', 'x', ox)
     bp.setv(top, 'SACK', 'y', oy)
     bp.setv(top, 'SACK', '_on', 1)
@@ -545,21 +545,30 @@ def fill(bp, top, ini, look, sp, short):
                      ('_sh', sel['h'] * cs - 1), ('_sv', 1)):
             bp.setv(top, 'SACK', t, v)
         nm = '%s (%d)' % (sel['name'], sel['n']) if sel['n'] > 1 else sel['name']
-        inf = 'WG %g      VAL %g' % (sel['wg'], sel['val'])
-        if sel['cnd'] is not None:
-            inf += '      CND %g / 100' % math.floor(sel['cnd'] * 100 + 0.5)
+        # Sel.gek 1.2: the info bar's right side - weight, value of one item, condition in percent
         bp.setv(top, 'SACK/Nm', 'string', nm)
-        bp.setv(top, 'SACK/Inf', 'string', inf)
+        bp.setv(top, 'SACK/Wv', 'string', '%.1f' % sel['wg'])
+        bp.setv(top, 'SACK/Vl', 'string', '%.0f' % sel['val'])
+        if sel['cnd'] is not None:
+            bp.setv(top, 'SACK/Cn', 'string', '%.0f%%' % math.floor(sel['cnd'] * 100 + 0.5))
+        bp.setv(top, 'SACK', '_cn', 1 if sel['cnd'] is not None else 0)
+        bp.setv(top, 'SACK', '_iv', 1)
     else:
         bp.setv(top, 'SACK/Nm', 'string', 'EMPTY' if look.state == 'empty' else ' ')
-        bp.setv(top, 'SACK/Inf', 'string', ' ')
+        bp.setv(top, 'SACK', '_iv', 0)
     title = (look.title or 'DESK').upper()
     bp.setv(top, 'SACK/Ttl', 'string', title)
-    bp.setv(top, 'SACK', '_tw', len(title) * 8.4 + 22)   # Tick.gek (1.2: the name in capitals)
+    bp.setv(top, 'SACK/TtlS', 'string', title)   # Tick.gek 1.2: the red copy shown while stealing
     bp.setv(top, 'SACK', '_so', 1)
+    # Tick.gek: _qs searching (ring, SEARCHING, X, time), _sbv the button active (something left to turn up)
+    srch = look.state == 'searching'
+    bp.setv(top, 'SACK', '_qs', 1 if srch else 0)
+    bp.setv(top, 'SACK', '_sbv', 1 if srch else (-1 if look.state == 'unsearched' else 0))
+    bp.setv(top, 'SACK/St', 'string', '0:07')
+    bp.setv(top, 'SACK/Sts', 'string', '0:07')
     bp.setv(top, 'SACK', '_st', 1 if look.stolen else 0)
     bp.setv(top, 'SACK', '_us', 1 if look.state == 'unsearched' else 0)
-    bp.setv(top, 'SACK/Sbt', 'string', 'SEARCH' if look.state in ('unsearched', 'searching') else 'SEARCHED')
+    bp.setv(top, 'SACK/Sbt', 'string', {'unsearched': 'SEARCH', 'searching': 'SEARCHING'}.get(look.state, 'SEARCHED'))
     bp.setv(top, 'SACK/Hint', 'string', hint(look))
     bp.setv(top, 'SACK/Pg', 'string', ' ')   # Fill.gek: '1 / 2' only with more than one page
 
@@ -650,7 +659,7 @@ def fill(bp, top, ini, look, sp, short):
         bp.setv(top, P, 'y', max(0, math.floor((960 - hh) / 2) - 40) - oy)
         bp.setv(top, P, 'visible', 1)
     gw, gh = cols * cs + 1, rows * cs + 1
-    box = [ox - 12, oy - 34, ox + gw + 12, oy + gh + 66]
+    box = [ox - 12, oy - 48, ox + gw + 12, oy + gh + 74]
     for p, w in (('SACK/Ctx', 160), ('SACK/Amt', 190), ('SACK/Isp', 480)):
         t = top.kids[0]
         for n in p.split('/')[1:]:
