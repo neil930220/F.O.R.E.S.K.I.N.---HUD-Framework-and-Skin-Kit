@@ -90,7 +90,9 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	; ---- 2: open the menu on an item
 	If iHSFOp == 2
 		Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_w"
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: item menu asked - item %g, state %g, Ctx/_w %g" fHSFA iHSFSt fHSFT
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: item menu asked - item %g, state %g, Ctx/_w %g" fHSFA iHSFSt fHSFT
+		EndIf
 		If iHSFSt > 0
 			Let iHSFAct := 98
 		Else
@@ -200,7 +202,9 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/y" (fHSFY - fHSFSy)
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/visible" 1
 			PlayerRef.AuxVarSetFlt "*SkCs" 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: menu on %n - index %g, most %g, at %g %g" rHSFB iHSFIx fHSFMax fHSFX fHSFY
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: menu on %n - index %g, most %g, at %g %g" rHSFB iHSFIx fHSFMax fHSFX fHSFY
+			EndIf
 			Sv_Destruct sHSFA sHSFT sHSFP
 			Return
 		EndIf
