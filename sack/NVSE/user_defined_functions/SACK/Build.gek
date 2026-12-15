@@ -227,10 +227,17 @@ Begin Function {}
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: build step 4 - texts"
 	; ---- the texts. 1.2 (owner 2026-12-15 13:38Z, Bald's mockup "FILING CABINET"): the name big and bold on BuildBox.gek's
 	; 32-unit bar after its accent - SackText, or SackTitleSteal (red) in TtlS while taking is stealing (_st, Tick.gek
-	; writes both). Measured on the mockup: letters 16 of its 37 px bar (zoom 95 in the preview), 16 px in from the outline.
-	sHSFXml = Sv_Construct "<text name=%qTtl%q><string>.</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>10</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-12</add></y><depth>33</depth><zoom>95</zoom><visible><copy src=%qparent()%q trait=%q_st%q/><eq>0</eq></visible></text>" fHSFBold sHSFcTx
+	; writes both). Measured on the mockup: letters 16 of its 37 px bar (zoom 95; 75 since 13:50Z, Bald: "smaller the title text"), 16 px in from the outline.
+	; the name's size: [SACK] TitleSize (a zoom, 75 by default since 13:50Z - Bald: "smaller the title text"), kept in
+	; the middle of the bar (the letters sit high in their box: 0.1125 units per zoom step, measured in the preview)
+	Let fHSFA := GetINIFloat "SACK:TitleSize" "FORESKIN/Addons/SACK/addon"
+	If fHSFA < 30 || fHSFA > 120
+		Let fHSFA := 75
+	EndIf
+	Let fHSFB := fHSFA * 0.1125 - 22.6875
+	sHSFXml = Sv_Construct "<text name=%qTtl%q><string>.</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>10</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>%g</add></y><depth>33</depth><zoom>%g</zoom><visible><copy src=%qparent()%q trait=%q_st%q/><eq>0</eq></visible></text>" fHSFBold sHSFcTx fHSFB fHSFA
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<text name=%qTtlS%q><string>.</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>10</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-12</add></y><depth>33</depth><zoom>95</zoom><visible><copy src=%qparent()%q trait=%q_st%q/></visible></text>" fHSFBold sHSFcSt
+	sHSFXml = Sv_Construct "<text name=%qTtlS%q><string>.</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>10</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>%g</add></y><depth>33</depth><zoom>%g</zoom><visible><copy src=%qparent()%q trait=%q_st%q/></visible></text>" fHSFBold sHSFcSt fHSFB fHSFA
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	PlayerRef.AuxVarSetFlt "*SACKBld" 5
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: build step 5 - header buttons"
