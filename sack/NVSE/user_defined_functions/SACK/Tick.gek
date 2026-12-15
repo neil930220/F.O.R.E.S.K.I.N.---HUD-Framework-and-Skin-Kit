@@ -528,7 +528,8 @@ Begin Function {}
 		Let fHSFX := fHSFSe * 0.006
 		Let fHSFX := fHSFX - (Floor (fHSFX / 6.2832)) * 6.2832
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sa" fHSFX
-		; both rings turn by picture: frame 0..23 (15 degrees each), the file names change only on a new frame
+		; both rings turn by picture: frame 0..23 (15 degrees each), the file names change only on a new frame. 1.2 (13:51Z,
+		; Bald's "SEARCHING 1.5s" crop): the header's is the refresh glyph (rfr_*.dds, tools/sack/make_pill.py)
 		Let iHSFAk := Floor (fHSFX * 3.8197)
 		If iHSFAk > 23
 			Let iHSFAk := 23
@@ -537,11 +538,11 @@ Begin Function {}
 		If fHSFX != iHSFAk
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ak" iHSFAk
 			If iHSFAk < 10
-				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_0%g.dds" iHSFAk
+				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\rfr_0%g.dds" iHSFAk
 				SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
 				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_0%g.dds" iHSFAk
 			Else
-				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_%g.dds" iHSFAk
+				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\rfr_%g.dds" iHSFAk
 				SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
 				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\ring_%g.dds" iHSFAk
 			EndIf
@@ -579,7 +580,7 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rs" iHSFSec
 			If iHSFSec < 100
 				Let fHSFX := iHSFSec / 10
-				Let sHSFNm := Sv_Construct "%.1f" fHSFX
+				Let sHSFNm := Sv_Construct "%.1fs" fHSFX
 			Else
 				Let iHSFSec := Floor ((iHSFSec + 9) / 10)
 				Let iHSFMin := Floor (iHSFSec / 60)

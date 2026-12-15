@@ -3472,3 +3472,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Info bar under the grid (BuildBox): SackInfoLine / SackInfo / SackInfoLineLow, name left, right-aligned value (cur.dds), weight (st_wg.dds), condition % (st_cnd.dds, only with condition) - Sel.gek writes Wv / Vl / Cn, _iv / _cn; the old Inf text is gone. Weight and value are of ONE item (as before). Key line + page under it.
 - Grid now starts 40 units under the [SackFrame] top (was 26) so the box top stays where Bald put it. Outline -36.34 .. Gh + 61.
 - Multi-root injects split (one root tile per inject; check_xml found 6).
+
+## S.A.C.K. small animations (2026-12-15, Bald "hm,can we do bit anim?")
+- Spinner: 24 pre-rotated refresh glyphs `rfr_00..23.dds` (make_pill.py, 15 deg each); Tick already steps `_ak` 0..23
+  and swaps the Sp filename only when the frame changes (one SetUIString per frame change).
+- Searching layout: the pill moves 56 left while `_qs`; "1.5s" (`%.1fs`) and the red X sit at the bar's right end.
+  TickMouse tests the X box [_bx+68, _bx+86) while searching, the pill [_bx, _bx+86) otherwise.
+- Breathing rim: `SbG` (pill_rim.dds, light grey) alpha = 90 - 7.5*|_ak-12|, a pure XML formula, no script cost.
+- SEARCHED flash: `SbF` (white pill, depth 33.5). PopTick notes the rise of `Ck/visible` (`_ckl`), stores the time in
+  `_fl`, and fades SbF alpha 110 -> 0 over 300 ms. Untested in game: GetUIFloat of a computed `visible`, the nested
+  max formula.
+- Preview: `render_sack_anim.png` strip (spin frames, rim, flash 110/55/0).

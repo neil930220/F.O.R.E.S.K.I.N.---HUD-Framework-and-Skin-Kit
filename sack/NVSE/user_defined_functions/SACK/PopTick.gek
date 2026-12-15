@@ -20,6 +20,27 @@ Begin Function { fHSFLog }
 	; key. The inspect key (*SkKi, [SACK] InspectKey, 0 = none) works in both modes: the selected found item's window,
 	; or the window closed. In keyboard mode the window takes no input; the 3D model still follows it.
 	; Called every frame of the grid; returns at once when nothing is open and the key did not change.
+	; 1.2 (owner 2026-12-15 13:51Z, Bald: "can we do bit anim?"): a short white flash of the header button when it turns
+	; to SEARCHED (its check shows): _ckl = the check shown last frame, _fl = when the flash began (ms), SbF the overlay
+	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ck/visible"
+	If Eval fHSFX != (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ckl")
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ckl" fHSFX
+		If fHSFX == 1
+			Let fHSFW := GetTimePlayed 0
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_fl" fHSFW
+		EndIf
+	EndIf
+	Let fHSFL := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_fl"
+	If fHSFL > 0
+		Let fHSFW := GetTimePlayed 0
+		Let fHSFW := fHSFW - fHSFL
+		If fHSFW >= 300
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_fl" 0
+			Let fHSFW := 300
+		EndIf
+		Let fHSFW := 110 - fHSFW * 0.3667
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/SbF/alpha" fHSFW
+	EndIf
 	Let iHSFTk := 0
 	Let iHSFK := PlayerRef.AuxVarGetFlt "*SkKi"
 	Let iHSFNow := 0

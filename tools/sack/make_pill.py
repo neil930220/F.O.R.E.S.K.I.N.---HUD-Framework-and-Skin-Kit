@@ -29,3 +29,24 @@ im = Image.new('L', (64 * SS, 64 * SS), 0)
 ImageDraw.Draw(im).line([(8 * SS, 34 * SS), (24 * SS, 50 * SS), (56 * SS, 14 * SS)], fill=255, width=10 * SS, joint='curve')
 write_dds(os.path.join(out, 'check.dds'), im.resize((64, 64), Image.LANCZOS))
 print('written pill.dds, pill_rim.dds, check.dds to', os.path.normpath(out))
+
+# rfr_00 .. rfr_23.dds 32x32 (owner 2026-12-15 13:51Z, Bald's "SEARCHING 1.5s" crop, "can we do bit anim?"): the
+# refresh glyph (two arcs with arrow heads) turned 15 degrees clockwise a frame; Tick.gek picks the frame
+import math
+B = 32 * SS
+g = Image.new('L', (B, B), 0)
+d = ImageDraw.Draw(g)
+c, r, wd = B / 2, 11 * SS, int(3 * SS)
+for start in (200, 20):
+    d.arc([c - r, c - r, c + r, c + r], start=start, end=start + 125, fill=255, width=wd)
+    a = math.radians(start + 125)
+    tip = (c + r * math.cos(a), c + r * math.sin(a))
+    tang = a + math.pi / 2
+    h = 6 * SS
+    pts = [(tip[0] + h * math.cos(tang), tip[1] + h * math.sin(tang)),
+           (tip[0] + h * 0.9 * math.cos(a), tip[1] + h * 0.9 * math.sin(a)),
+           (tip[0] - h * 0.9 * math.cos(a), tip[1] - h * 0.9 * math.sin(a))]
+    d.polygon(pts, fill=255)
+for k in range(24):
+    write_dds(os.path.join(out, 'rfr_%02d.dds' % k), g.rotate(-15 * k, resample=Image.BICUBIC).resize((32, 32), Image.LANCZOS))
+print('written rfr_00..23.dds')

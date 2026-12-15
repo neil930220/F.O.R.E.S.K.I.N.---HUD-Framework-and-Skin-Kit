@@ -77,15 +77,19 @@ Begin Function { fHSFLog }
 			; the header buttons: SEARCH (go on turning up) and the red X (stop); a right click stops as well
 			Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_bx"
 			Let fHSFX += fHSFSx
-			; 1.2 (13:38Z mockup): the button 86 x 17 at the bar's right end (y -27.5), the X 18 x 18 left of it (x - 22)
+			; 1.2 (13:38Z mockup): the button 86 x 17 at the bar's right end (y -27.5); while searching (13:51Z crop) it moves
+			; 56 left and the X 18 x 18 takes the bar's right end (x + 68), the time between them
 			Let fHSFY := fHSFSy - 28
 			Let iHSFI := 0
 			Let iHSFJ := 0
+			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
 			If fHSFMy >= fHSFY && fHSFMy < fHSFY + 18
-				If fHSFMx >= fHSFX && fHSFMx < fHSFX + 86
+				If fHSFC == 1
+					If fHSFMx >= fHSFX + 68 && fHSFMx < fHSFX + 86
+						Let iHSFJ := 1
+					EndIf
+				ElseIf fHSFMx >= fHSFX && fHSFMx < fHSFX + 86
 					Let iHSFI := 1
-				ElseIf fHSFMx >= fHSFX - 22 && fHSFMx < fHSFX - 4
-					Let iHSFJ := 1
 				EndIf
 			EndIf
 			Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_hs"

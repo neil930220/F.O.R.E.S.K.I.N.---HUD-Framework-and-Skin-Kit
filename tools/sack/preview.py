@@ -459,7 +459,9 @@ def setup_assets(bp, inp):
 # ---------------------------------------------------------------- one picture
 class Look:
     """what one picture shows"""
-    def __init__(self, state='found', hover=0, menu=None, inspect=False, mode='key', stolen=False, title=None):
+    def __init__(self, state='found', hover=0, menu=None, inspect=False, mode='key', stolen=False, title=None,
+                 ak=2, flash=0):
+        self.ak, self.flash = ak, flash
         self.state, self.hover, self.menu, self.inspect = state, hover, menu, inspect
         self.mode, self.stolen, self.title = mode, stolen, title
 
@@ -564,8 +566,12 @@ def fill(bp, top, ini, look, sp, short):
     srch = look.state == 'searching'
     bp.setv(top, 'SACK', '_qs', 1 if srch else 0)
     bp.setv(top, 'SACK', '_sbv', 1 if srch else (-1 if look.state == 'unsearched' else 0))
-    bp.setv(top, 'SACK/St', 'string', '0:07')
-    bp.setv(top, 'SACK/Sts', 'string', '0:07')
+    bp.setv(top, 'SACK/St', 'string', '1.5s')
+    bp.setv(top, 'SACK/Sts', 'string', '1.5s')
+    # the turning glyph's frame and the rim's breathing (_ak, Tick.gek), the SEARCHED flash (PopTick.gek)
+    bp.setv(top, 'SACK', '_ak', look.ak)
+    bp.setv(top, 'SACK/Sp', 'filename', 'FORESKIN\\Addons\\SACK\\rfr_%02d.dds' % look.ak)
+    bp.setv(top, 'SACK/SbF', 'alpha', look.flash)
     bp.setv(top, 'SACK', '_st', 1 if look.stolen else 0)
     bp.setv(top, 'SACK', '_us', 1 if look.state == 'unsearched' else 0)
     bp.setv(top, 'SACK/Sbt', 'string', {'unsearched': 'SEARCH', 'searching': 'SEARCHING'}.get(look.state, 'SEARCHED'))
@@ -810,6 +816,22 @@ def main():
             sp_ = os.path.splitext(out)[0] + '_all.png'
             sheet.save(sp_)
             msg += ' and ' + sp_
+            # the header's animation: the glyph turning and the rim breathing (frames 0, 4 .. 20), the SEARCHED flash
+            # (its start, half way, gone)
+            strip = []
+            for kw in [dict(state='searching', ak=k) for k in range(0, 24, 4)] + \
+                      [dict(state='found', flash=f) for f in (110, 55, 0)]:
+                im, m2, inf2 = render(bp, inp, ini, assets, Look(**kw), sp, short, backdrop)
+                x1 = (inf2['ox'] + inf2['cols'] * inf2['cs'] + 4) * bp.PX
+                y0 = (inf2['oy'] - 37) * bp.PX
+                strip.append(im.crop((round(x1 - 160 * bp.PX), round(y0), round(x1), round(y0 + 34 * bp.PX))))
+            an = Image.new('RGB', (strip[0].width * 3, strip[0].height * 3), (0, 0, 0))
+            for i, p in enumerate(strip):
+                an.paste(p, ((i % 3) * p.width, (i // 3) * p.height))
+            an = an.resize((an.width * 2, an.height * 2), Image.NEAREST)
+            ap_ = os.path.splitext(out)[0] + '_anim.png'
+            an.save(ap_)
+            msg += ' and ' + ap_
         msg += ' (%.1f s; grid %d x %d, cell %g units, %d items, %d injects, largest %d bytes; ini %s)' % (
             time.time() - t0, info['cols'], info['rows'], info['cs'], info['n'], info['injects'], info['largest'], inp.ini)
         print(msg)
