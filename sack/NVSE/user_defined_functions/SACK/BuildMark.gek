@@ -33,11 +33,13 @@ Begin Function {fHSFBold, iHSFVb}
 	; ---- the selection frame: four bright lines around the selected item (_sx _sy its place, _sw _sh its size)
 	sHSFXml = Sv_Construct "<rect name=%qSel%q><locus>1</locus><x><copy src=%qparent()%q trait=%q_sx%q/><add>1</add></x><y><copy src=%qparent()%q trait=%q_sy%q/><add>1</add></y><visible><copy src=%qparent()%q trait=%q_sv%q/></visible>"
 	sHSFXml += Sv_Construct "<_w><copy src=%qparent()%q trait=%q_sw%q/></_w><_h><copy src=%qparent()%q trait=%q_sh%q/></_h>"
+	; 1.2 (owner 2026-12-15 13:06Z, Bald: "the hover should cover the grid line"): the veil lies over the grid lines (34.4),
+	; under the cell light (34.43), the item outline (34.45) and the picture.
 	; 1.2 (owner 2026-12-15 12:30Z: "color is a fixed #605b5c not a transparent stuff that mix with og bg"): the veil is
 	; opaque SackSelectVeil #605B5C over the item colour (34), under the cell light (34.3), the grid lines (34.4), the
 	; item outline (34.45) and the picture - B.A.N.K.'s hover is the same block.
 	; 0.15.2: the veil sits under the picture (depth 34.5, over the cell colour) and is brighter. 0.14.7: no white frame by default (SackSelect alpha 0) - a light veil over the item instead (SackSelectVeil)
-	sHSFXml += Sv_Construct "<image name=%qV%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><zoom>-1</zoom><depth>34.2</depth>" sHSFcSv
+	sHSFXml += Sv_Construct "<image name=%qV%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><zoom>-1</zoom><depth>34.41</depth>" sHSFcSv
 	sHSFXml += Sv_Construct "<width><copy src=%qparent()%q trait=%q_w%q/></width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>"
 	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<zoom>-1</zoom><depth>40</depth>" sHSFcSe
 	sHSFXml += Sv_Construct "<image name=%qT%q>%z<x>0</x><y>0</y><width><copy src=%qparent()%q trait=%q_w%q/></width><height>2</height></image>" sHSFCol

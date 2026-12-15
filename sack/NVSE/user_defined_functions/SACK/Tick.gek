@@ -288,9 +288,10 @@ Begin Function {}
 		If Eval (Sv_Length sHSFNm) < 1
 			Let sHSFNm := "CONTAINER"
 		EndIf
+		; 1.2 (owner 2026-12-15, the dark header bar of Bald's crop): the name in capitals, its width for capitals
+		Let sHSFNm := Sv_ToUpper (sHSFNm)
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Ttl/string" (sHSFNm)
-		Let fHSFX := Sv_Length sHSFNm
-		Let fHSFX := fHSFX * 7.2 + 18
+		Let fHSFX := (Sv_Length sHSFNm) * 8.4 + 22
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_tw" fHSFX
 		; the search block right after the tab (0.13): its left edge, for the clicks
 		Let fHSFX += 2

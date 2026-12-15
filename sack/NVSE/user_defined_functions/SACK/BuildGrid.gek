@@ -98,17 +98,19 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		Let fHSFY := iHSFRow * fHSFCs + 1
 		sHSFXml = Sv_Construct "<rect name=%qG%g%q><locus>1</locus><x>%g</x><y>%g</y><_uf>0</_uf>" iHSFI fHSFX fHSFY
 		sHSFXml += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>31</depth><visible><copy src=%qparent()%q trait=%q_uf%q/><eq>0</eq></visible></image>" sHSFcCe fHSFIn fHSFIn
-		sHSFXml += Sv_Construct "<image name=%qXB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>32</depth>" sHSFcUn fHSFIn fHSFIn
+		sHSFXml += Sv_Construct "<image name=%qXB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>-1</x><y>-1</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>34.401</depth>" sHSFcUn fHSFCs fHSFCs
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>1</eq></visible></image>"
-		sHSFXml += Sv_Construct "<image name=%qX%q><filename>FORESKIN\Addons\SACK\hatch_soft.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>33</depth>" sHSFcHa fHSFIn fHSFIn
+		sHSFXml += Sv_Construct "<image name=%qX%q><filename>FORESKIN\Addons\SACK\hatch_soft.dds</filename><systemcolor>0</systemcolor>%z<x>-1</x><y>-1</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>34.402</depth>" sHSFcHa fHSFCs fHSFCs
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>1</eq></visible></image>"
 		; 0.14.14: _uf 1 = an item not examined yet lies on it (light frosted stripes), 2 = the item being turned up now
-		; (darker stripes, SackScan / SackScanHatch)
-		sHSFXml += Sv_Construct "<image name=%qSB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>32</depth>" sHSFcSc fHSFIn fHSFIn
+		; (darker stripes, SackScan / SackScanHatch). 1.2 (owner 2026-12-15 13:06Z, Bald: "also take off" - no grid lines on
+		; hatched cells): the stripes cover a whole cell from the line on its left / top (x / y -1, cs square) and lie over
+		; the grid lines (34.4): between hatched cells no line shows, next to a found item's cell its own line does.
+		sHSFXml += Sv_Construct "<image name=%qSB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>-1</x><y>-1</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>34.401</depth>" sHSFcSc fHSFCs fHSFCs
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>2</eq></visible></image>"
-		sHSFXml += Sv_Construct "<image name=%qSX%q><filename>FORESKIN\Addons\SACK\hatch.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>33</depth>" sHSFcSh fHSFIn fHSFIn
+		sHSFXml += Sv_Construct "<image name=%qSX%q><filename>FORESKIN\Addons\SACK\hatch.dds</filename><systemcolor>0</systemcolor>%z<x>-1</x><y>-1</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>34.402</depth>" sHSFcSh fHSFCs fHSFCs
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>2</eq></visible></image>"
-		sHSFXml += Sv_Construct "<image name=%qL%q><filename>FORESKIN\Addons\SACK\slot_down.dds</filename><systemcolor>0</systemcolor>%z<x>0.34</x><y>0.34</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>34.3</depth>" sHSFcSl fHSFIn fHSFIn
+		sHSFXml += Sv_Construct "<image name=%qL%q><filename>FORESKIN\Addons\SACK\slot_down.dds</filename><systemcolor>0</systemcolor>%z<x>0.34</x><y>0.34</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>34.43</depth>" sHSFcSl fHSFIn fHSFIn
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>0</eq></visible></image></rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 		If iHSFVb == 1

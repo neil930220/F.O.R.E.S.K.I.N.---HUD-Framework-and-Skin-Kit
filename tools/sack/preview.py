@@ -393,7 +393,7 @@ def main():
             bp.setv(top, 'SACK', t, v)
     title = 'DESK'
     bp.setv(top, 'SACK/Ttl', 'string', title)
-    bp.setv(top, 'SACK', '_tw', len(title) * 7.2 + 18)
+    bp.setv(top, 'SACK', '_tw', len(title) * 8.4 + 22)   # Tick.gek (1.2: the name in capitals)
     bp.setv(top, 'SACK', '_so', 1)
     bp.setv(top, 'SACK', '_us', 1 if a.state == 'unsearched' else 0)
     bp.setv(top, 'SACK/Sbt', 'string', 'SEARCHED' if a.state == 'found' else 'SEARCH')

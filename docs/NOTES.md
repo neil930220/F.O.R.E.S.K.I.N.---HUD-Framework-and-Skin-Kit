@@ -3454,3 +3454,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - FORESKIN.dll chat/sack-ispport 7cff2b6: the camera cut event finds B.A.N.K.'s window (_vp 1), else S.A.C.K.'s
   (HUDMainMenu/HSF_Root/SACK/Isp), and is also registered as FORESKIN:IspPort / IspPortOff, which S.A.C.K. dispatches.
   With an older DLL: zoom capped at 1.15, no pan.
+
+## S.A.C.K. black header bar + outline (2026-12-15)
+- Bald: "change the top to this black block / line around the whole box / remove the top black / also take off, the hover should cover the grid line".
+- Halo (dark fog round the box) and the Tab/TabS header gone. New header Hd in BuildBox: SackHead 22,24,24 bar + slot_down gradient SackHeadLight, grip SackHeadGrip, name upper case (Tick). SEARCH button now a flat white.dds block, SackHeadButton 40,43,44.
+- Outline Ol round header+grid+footer, SackOutline 76,83,84 (#4C5354), depth 38.
+- Hatch XB/SB/X/SX now cover the whole cell (x/y -1, size cs) at 34.401/34.402, so grid lines (34.4) under hatched cells are hidden. Veil V 34.41 and slot light L 34.43 sit over the lines.
+- New ini key names (LibPalXml: ini value wins, so old SackButton/SackTab values in Bald's ini are no longer read for these).

@@ -6,16 +6,21 @@ Float fHSFCs
 Float fHSFX
 Float fHSFY
 Float fHSFA
+Float fHSFB
 Int iHSFK
 String_Var sHSFXml
 String_Var sHSFCol
 Ref rHSFColFn
 String_Var sHSFcGd
+String_Var sHSFcHd
+String_Var sHSFcHg
+String_Var sHSFcGp
+String_Var sHSFcOt
 
 Begin Function {fHSFGw, fHSFGh, fHSFCols, fHSFRows, fHSFCs}
 
-	; S.A.C.K. 1.2 (owner 2026-12-15, kept from B.A.N.K.'s look): the grid lines, called once by Build.gek with the
-	; grid's size (units). Colour: the skin's [Palette], then the addon's.
+	; S.A.C.K. 1.2 (owner 2026-12-15, kept from B.A.N.K.'s look): the grid lines, the header bar and the line round the
+	; whole box, called once by Build.gek with the grid's size (units). Colour: the skin's [Palette], then the addon's.
 	Let rHSFColFn := CompileScript "FORESKIN\LibPalXml.gek"
 	Let sHSFcGd := Call rHSFColFn "SackGridLine" "FORESKIN/Addons/SACK/addon" "35,35,35,255"
 
@@ -40,6 +45,38 @@ Begin Function {fHSFGw, fHSFGh, fHSFCols, fHSFRows, fHSFCs}
 	sHSFXml += Sv_Construct "</rect>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 
-	Sv_Destruct sHSFXml, sHSFCol, sHSFcGd
+
+	; 1.2 (owner 2026-12-15 13:06Z, Bald's crop of a dark "BACKPACK" bar: "change the top to this black block"): the header
+	; is one dark bar as wide as the box (-2 .. Gw + 2, y -21, 19 high) - SackHead, lighter at the top (slot_down.dds, white
+	; fading to nothing, tinted SackHeadLight: #303232 at the top, #161818 at the bottom as in the crop), a grip on its
+	; left (SackHeadGrip, 5 units, a dark line after it). The name (Build.gek Ttl, in capitals - Tick.gek) and the SEARCH
+	; button sit on it. New keys, so the shipped SackStrip / SackTab of an older addon.ini do not paint it.
+	Let sHSFcHd := Call rHSFColFn "SackHead" "FORESKIN/Addons/SACK/addon" "22,24,24,255"
+	Let sHSFcHg := Call rHSFColFn "SackHeadLight" "FORESKIN/Addons/SACK/addon" "48,50,50,255"
+	Let sHSFcGp := Call rHSFColFn "SackHeadGrip" "FORESKIN/Addons/SACK/addon" "47,47,45,255"
+	Let fHSFX := fHSFGw + 4
+	sHSFXml = Sv_Construct "<rect name=%qHd%q><locus>1</locus><x>-2</x><y>-21</y>"
+	sHSFXml += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>19</height><zoom>-1</zoom><depth>30</depth></image>" sHSFcHd fHSFX
+	sHSFXml += Sv_Construct "<image name=%qG%q><filename>FORESKIN\Addons\SACK\slot_down.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>19</height><zoom>-1</zoom><depth>30.5</depth></image>" sHSFcHg fHSFX
+	sHSFXml += Sv_Construct "<image name=%qP%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>5</width><height>19</height><zoom>-1</zoom><depth>31</depth></image>" sHSFcGp
+	sHSFXml += Sv_Construct "<image name=%qS%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>13</red><green>13</green><blue>13</blue><alpha>255</alpha><x>5</x><y>0</y><width>1</width><height>19</height><zoom>-1</zoom><depth>31</depth></image></rect>"
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+
+	; 1.2 (owner 2026-12-15 13:06Z, Bald: "line around the whole box"): one line round header, grid and footer together
+	; (-2 .. Gw + 2, -21 .. Gh + 53), 1.34 units outside it - SackOutline, #4C5354 as the items' outline
+	Let sHSFcOt := Call rHSFColFn "SackOutline" "FORESKIN/Addons/SACK/addon" "76,83,84,255"
+	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<zoom>-1</zoom><depth>38</depth>" sHSFcOt
+	Let fHSFX := fHSFGw + 6.68
+	Let fHSFY := fHSFGh + 76.68
+	Let fHSFA := fHSFGh + 53
+	Let fHSFB := fHSFGw + 2
+	sHSFXml = Sv_Construct "<rect name=%qOl%q><locus>1</locus><x>0</x><y>0</y>"
+	sHSFXml += Sv_Construct "<image name=%qT%q>%z<x>-3.34</x><y>-22.34</y><width>%g</width><height>1.34</height></image>" sHSFCol fHSFX
+	sHSFXml += Sv_Construct "<image name=%qB%q>%z<x>-3.34</x><y>%g</y><width>%g</width><height>1.34</height></image>" sHSFCol fHSFA fHSFX
+	sHSFXml += Sv_Construct "<image name=%qL%q>%z<x>-3.34</x><y>-22.34</y><width>1.34</width><height>%g</height></image>" sHSFCol fHSFY
+	sHSFXml += Sv_Construct "<image name=%qR%q>%z<x>%g</x><y>-22.34</y><width>1.34</width><height>%g</height></image></rect>" sHSFCol fHSFB fHSFY
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+
+	Sv_Destruct sHSFXml, sHSFCol, sHSFcGd, sHSFcHd, sHSFcHg, sHSFcGp, sHSFcOt
 
 End
