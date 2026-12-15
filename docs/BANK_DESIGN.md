@@ -264,6 +264,65 @@ caps / nameless left out, equipped items unequipped before a sale, EP17 buy perk
   (Boot.gek reads it into `*BkDbg` at every load). Always logged: the boot build line, the merchant / DLL discount,
   the deals, errors. The crash rules stay: static tiles only, LEAVE-only close, nothing touched after LEAVE.
 
+### M5c: icons of engine-made items (2026-12-12)
+- Bobby Pins (Lockpick 0000000A) and caps have no EditorID in game, so "Icon:"+EditorID missed and the Pip-Boy
+  picture showed. Pack.gek now also tries "Icon:Fid"+form id (`Sv_Construct "%i"`, 8 hex digits), items_local then
+  items - the same keys S.A.C.K. 1.2's index and Fill.gek use.
+
+### M5d: art pass (2026-12-13)
+- gen_frame.py restyled with ChatGPT (Bald's choice), reviewed here: every old tile name, parent, "_" trait, x / y /
+  size / depth / visible kept (script diff of the tile tree: 0 changes), 63 new decoration tiles (1033 in all), no
+  target, CRLF. Boxes now use vanilla interface\shared\solid.dds; decoration also uses shared\line\fade_to_*.dds,
+  barter\barter_arrow_buy_on / sell_on.dds, stats\cond_triangle.dds - all seven found in Fallout - Textures(2).bsa
+  (a UI mod replacing them changes the look). Fonts 1, 2, 5, 8 (8 = the setup's Bender font). Copies with
+  <copy src="sibling(..)"> for the tab wash, filter light, hover rim, page thumb.
+
+### M5e: stacks merged, exact entries moved (2026-12-13)
+- Why things did not stack: GetAllItemRefs gives one inventory reference per entry, and the game keeps separate
+  entries for the same base form when the extra data differs (owner / stolen, hotkey, condition, worn) and per source
+  (merchant container vs merchant). Pack.gek now merges entries with the same base form AND the same unit value
+  (stringmap "<form id> <value %.2f>" -> list index, counts summed). A different condition = a different value = its
+  own cell.
+- The deal tray keys rows by base + value (*BkDV), Page dims only that cell. DEAL moves the exact entries through
+  Move.gek {src, dst, base, value, count, clearOwner, skipTraderOwned}: GetAllItemRefs again, first entry with that
+  base and value (within 0.01), JIP `ref.RemoveMeIRAlt n clr dst`, read again after each move (max 40). BUY: the
+  container first, then the merchant (not when it wears that base), owner cleared. SELL: unequip the base first,
+  owner kept, entries owned by the trader skipped (same rule as Pack.gek). Logged counts are the player's count change.
+- Still by base form: the unequip before a sale (if the player wears the other copy of a weapon, that one is taken
+  off too, but the right copy is sold).
+
+### Styles (M5f, 2026-12-13): A EFT Classic, C Mojave Edition
+Bald's choice: two looks, picked at install time (FOMOD option later), a restart to switch - no in-game switch, no
+doubled tiles. Everything is in `tools/bank/gen_frame.py`:
+- `STYLE_NAMES` (key -> name), `ACTIVE` (the style written as Frame.xml / style.ini in the repo, now 'A').
+- `PALETTE[key]`: the static colours `frame()` builds with (WHITE PAPER DIM EDGE LINE PANEL TAB DARK STRIP).
+- `RUNTIME[key]`: the colours the scripts set, 0xRRGGBB: `SearchBox`, `SearchBoxFocus`, `SearchText`,
+  `SearchTextActive` (Search.gek), `CellCat0` - `CellCat8` (Page.gek; S.A.C.K. categories 0 none, 1 blue, 2 yellow,
+  3 black, 4 grey, 5 orange, 6 purple, 7 green, 8 red). 0 / missing = built-in default (style A's values).
+- `frame(style)`: builds every tile of one style. Per style may differ: colours, fonts (1-8), textures (vanilla
+  archive paths or FORESKIN\white.dds), decoration tiles (`trim(...)`, new unique names, depth below text 30 and
+  items). Must NOT differ: functional tile names, parents, "_" traits, x / y / width / height / depth / visible,
+  the click rects (BUY 680,60,138,44 / SELL 822,60,138,44 / DEAL! 680,114,280,56 / LEAVE 1480,6,150,34 / grids
+  20,96,640,764 and 980,96,640,764 / deal area 680,180,280,680 / search 1400,64,210,28 / cells 56 x 56 / tray rows
+  x 686, y 240 + i*40, 268 x 36); StQ, StQt, cell B, I, TbOn, Hov stay single plain rectangles. Static tiles only,
+  no target, CRLF, standard-library Python, < ~300 decoration tiles per style.
+- Output per style: `bank/menus/prefabs/BANK/Frame_<key>.xml`, `bank/Config/FORESKIN/Addons/BANK/Style_<key>.ini`;
+  the ACTIVE one also as `Frame.xml` (UIO includes only that one) and `style.ini` (Make.gek reads [Runtime] at every
+  trade open into *BkSty: 0-3 the search colours, 4-12 the categories).
+- Check after a new design: a tile-tree diff of each Frame_<key>.xml against the last tested one (names, traits,
+  geometry) and the texture paths against the BSAs (tools/bsa_extract.py).
+
+### M5g: ChatGPT's styles A and C (2026-12-13)
+- gen_frame.py from ChatGPT (edited in the worktree; notes in release/BANK-Styles.md, preview PNGs and two
+  "skin pack" zips in release/, not in git). Checked here: regenerates byte-identical; against the tested M5f frame
+  0 missing tiles, 0 changed x / y / size / depth / visible / locus, 0 changed "_" traits; A 1323 tiles (+290,
+  incl. PriceShade in every slot), C 1242 (+209); no target; CRLF; no new tile at depth >= 30. Textures: the seven
+  of M5d + (A) icons\pipboyimages\items\items_nuka_cola_cap.dds and five icons\typeicons\hot_keys_icon_*.dds,
+  all found in Fallout - Textures(2).bsa. RUNTIME has 6 more keys (Accent, HoverVeil, WarningText, DealNormal,
+  DealHover, DealDisabled): baked into the XML, no script reads them yet.
+- Deployed: A (ACTIVE) as Frame.xml + style.ini. C: Frame_C.xml + Style_C.ini -> copy over Frame.xml / style.ini
+  of the dev mod (or ChatGPT's BANK-Mojave.zip as an MO2 mod below B.A.N.K.), restart.
+
 ### M5 (left)
 - art: EFT look (panels, fonts, the DEAL! button states, ghost / dim), deal sounds, a pickup sound on drop
 - restock label (section 7) or leave it out
@@ -300,6 +359,11 @@ bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"
 ## Changes to core FORESKIN
 - **FORESKIN.dll:** the `FORESKIN:BarterDiscount` event handler (above). That is the only core change v1 needs, so
   **B.A.N.K. requires FORESKIN 1.4.1 or later** (whichever release first carries the DLL change).
+- **DLL lineage (2026-12-12):** chat/bank built de20a2472497d4f6 (BarterDiscount + BuyPerk). The EFT-options thread
+  built a combined DLL on chat/eft-options-dll ca250f7 = chat/bank c1e992d + its editor heading-kind changes
+  (editor/src/main.cpp only), sha d743566b; it may replace de20a247 in the dev mod. Any further B.A.N.K. DLL change
+  (e.g. deal sounds) must be built from chat/eft-options-dll or carry ca250f7's main.cpp changes, else the editor's
+  Options headings disappear.
 - Nothing else in core. B.A.N.K. lives in its own add-on folder like S.A.C.K. and does not use HSF_Root, because
   the HUD is under the trade window.
 - Later (not v1): the shared grid code in core (see 5), which would need another FORESKIN release.
@@ -346,3 +410,41 @@ bank/ (repo)  ->  dev mod "FORESKIN - BANK (dev)"
 The BANKPROBE files stay in `FORESKIN (dev)` until M1 replaces them:
 - `NVSE/plugins/scripts/ln_FORESKIN_BANKPROBE.txt`
 - `NVSE/user_defined_functions/BANKPROBE/`
+
+## M6 — EFT trader layout: deal grid, swap mark, Space, icons (2026-12-13)
+- **Deal grid** (`D`, 680,240, 5 x 9 cells of 56, 45 slots, same cell look as the side grids): Tray.gek keeps the
+  rows (*BkDB/C/P/V/U/W/H/Ix/Ct/Pic), DGrid.gek packs them first-fit with the true S.A.C.K. footprints and writes the
+  cell map `*BkDM` (row+1 per cell). Items wider than 5 are scaled to 5 columns keeping the aspect
+  (h = ceil(H*5/W), clamped 1..9); the centre column was not widened (frame 1640 must fit 1706 at 16:9). A row that
+  does not fit is refused ("the deal is full - no room for that one"). Price top-left with the currency icon, count
+  bottom-right. Remove: right click on it, or drag it back onto its own side's grid (Drag.gek `_ds` 1).
+- **Swap mark**: an item in the deal stays in its grid, dimmed (alpha 70), with `Sw` (swap.dds) centred (Page.gek).
+- **DEAL bar**: handshake, "DEAL!", total with the currency icon on the right, a SPACE chip.
+- **Space = DEAL!**: barter_menu.xml binds only `<xbuttonx>`/`<xbuttonb>`, but the hidden stock lists could still
+  react, so Tick.gek holds key 57 disabled while trading (`*BkSpD`) and reads it raw (`IsKeyPressed 57 2`). Fires
+  only when the SEARCH box is not focused and the deal is not empty. Given back by Search.gek op 4 (LEAVE, menu
+  gone, every close event) and when another menu is on top.
+- **Tabs**: BUY 680-798 / SELL 802-920 with cart icons; clear button 924-960 (zone 8) = Tray op 3.
+- **Filters**: icon buttons; hovering one writes its name in the info line (grid trait `_hf`).
+- **Icons**: `tools/bank/make_icons.py` turns `tools/bank/icons_src/<name>.png` (64x64 RGBA, white glyph on fully
+  transparent background) into `textures/FORESKIN/Addons/BANK/icons/<name>.dds` (A8R8G8B8 64x64, full mips);
+  placeholder glyphs when a PNG is missing. Names: cur swap deal cart clear cat_all cat_wpn cat_ammo cat_gear
+  cat_aid cat_misc. In-game sizes: cur 11-16, swap 28, deal 36, cart 24, clear 24, cat_* 28. The current set is
+  ChatGPT's (HSF_dev_attic/incoming/bank-icons-chatgpt, cur = a bottle cap).
+
+## M7 — layout unlocked for the art pass (2026-12-13)
+- `gen_frame.py` LAYOUT_KEYS (52 numbers) are written to `Style_<X>.ini [Layout]`; `Layout.gek` (called by Make.gek
+  once per trade menu) reads them into `*BkLy` (index = position in LAYOUT_KEYS; a missing key, <= 0 or > 2000 keeps
+  the M6 number). Keys: Buy/Sell/Clear/Deal/Leave XYWH, Search XYWH + SearchClearW, hover/drop zones TZone/SZone/DZone
+  XYWH, TGridX/Y + TCell, SGridX/Y + SCell, DGridX/Y + DCell, TFiltX, SFiltX, FiltY, FiltPitch, FiltW, FiltH.
+- Readers: Tick.gek (all zones in a loop, search box + its X, TbOn x), GridIn.gek (grid origin / cell, filter
+  buttons, FOn y), Drag.gek (deal grid hit test, ghost size by the source grid's cell), Page.gek and DGrid.gek (cell
+  size: positions, footprints, picture boxes; small pictures are cell - 12). Pools stay 10 x 13 / 5 x 9 / 6 filters.
+- The click-area tiles (TbB TbS TbC TbOn Deal DealHot DealOff EscB StQ, grids T S D with their lines, rail and
+  hover, filter buttons + FOn + labels + icons) are built from the same numbers, so art and hit area move together.
+- Item cells (T/S/D C<k>) accept any extra children via SLOT_TRIM (sized from the cell's _w/_h); the scripts only
+  touch B I P N Sw by name and never walk children.
+- `tools/bank/check_frame.py [folder]` enforces the crash rules (ASCII/CRLF, no target, unique names, fonts 1-8,
+  allowed textures, every script path and the cell pools, [Layout] complete and inside 1640 x 880, click tiles on
+  their rectangles). `gen_frame.py FOLDER` writes the style files flat into a hand-off folder.
+- Verified: with the default layout the generated Frame_A.xml / Frame_C.xml are byte-identical to 2acc7b5.

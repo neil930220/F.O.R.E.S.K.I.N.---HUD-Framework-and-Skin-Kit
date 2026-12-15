@@ -3256,3 +3256,137 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   GetMerchantContainer works. GetCalculatedItemValue on an inventory ref: -1 for a quest item (Chet's Journal).
 - InjectUIComponent "BarterMenu" works (IsComponentLoaded 1). Its rect's mouseover trait read -999 (missing);
   GetCursorPos works in the menu -> own hit test like S.A.C.K. HUDMainMenu visible 1, FORESKIN root visible 0.
+
+# 2026-12-13 22:44 (chat/bank): B.A.N.K. sounds silent in BarterMenu
+- Snd.gek called `PlaySound rHSFS` (no 2nd argument): nothing heard while the trade menu was open. Fix: `PlaySound rHSFS 1`
+  (2D / UI sound), the way menu mods do it (Dialogue History OnButtonDown.gek, Character Build Presets: `PlaySound UIMenuOk 1`).
+  22:56 Bald: sounds work in game with `PlaySound x 1`. Debug=1 logs "bank: sound <kind> - played <formid>" per sound.
+- 2026-12-13 B.A.N.K. smooth scroll (Bald: "can it be a smooth real scroll?"): grid traits _sc (view, rows, fractional),
+  _tg (target), _pg = Floor _sc, _fo = (_sc - _pg) x cell. Scroll.gek (every frame from Tick) eases _sc 35 % a frame
+  towards _tg, re-packs (Page.gek) only when _pg changes, writes _fo. Page fills 14 rows and gives each slot _cy / _ch;
+  the frame's formulas move and cut cells, slot lights, inner row lines and the hover frame (_hy / _hh) by _fo, hide a
+  slot wholly outside (_on x (_h > 0)) and show a picture only while it is wholly inside (no image crop used).
+  Wheel = 2 rows a notch (as before), thumb drag sets _sc directly. UNTESTED in game: FNV formula recompute cost per
+  frame (~1500 traits per grid while moving) and me() / lt / gte support in our tiles.
+- 2026-12-13 smooth scroll, pictures cropped at the view edges (Bald: "cover by mask?"): image tiles DO crop. Evidence:
+  VUI+ Menus/Prefabs/VUI+/cropratio.xml (read only): at a fixed zoom an image shows its texture at filewidth x zoom/100
+  units, cut to its width / height, cropx / cropy (units) move the texture; filewidth / fileheight are read from a
+  child image with the same filename; operators may hold operators. Our picture I: zoom = min(_iw/fw, _ih/fh) x 100
+  (keeps the shape, centred), y = max(0, _py), cropy = y - _py, height cut to the cell's _h. No masks needed.
+  preview.py now renders zoom / cropx / cropy, filewidth / fileheight and nested operators. UNTESTED in game.
+- 2026-12-14 B.A.N.K. sounds (Bald: "a bit of interaction still lack of sfx"), all vanilla, PlaySound x 1 (Snd.gek):
+  | interaction | sound |
+  |---|---|
+  | BUY / SELL tab click (also the active one) | UIMenuOK (was UIMenuTab: silent, see below) |
+  | filter click | UIMenuPrevNext |
+  | search box / its X click | UIMenuOK (was UIMenuFocus = the hover tick) |
+  | scroll thumb grabbed (press on its strip) | UIMenuOK |
+  | clear-deal click, LEAVE click | UIMenuCancel |
+  | refused (deal empty / caps short / weight) | UIActivateNothing |
+  | DEAL! done (click or Space), player gets / pays caps | ITMBottlecapsUp / ITMBottlecapsDown |
+  | drag start | the item's pick-up sound, else UIItemGenericUp |
+  | drop into the deal / back out / right-click remove | the item's put-down sound, else UIItemGenericDown |
+  | drop where nothing happens | UIItemGenericDown |
+  | hover a new item (not while dragging) | UIMenuFocus (HoverSounds) |
+  | cursor reaches BUY SELL DEAL! LEAVE clear, or a filter | UIMenuFocus (HoverSounds) |
+  | wheel notch that moves a grid | UIPipBoyScroll (HoverSounds) |
+  | search: a key typed / Backspace | UIHackingCharSingle |
+  | search: Enter | UIHackingCharEnter |
+  Sounds=0 turns all off, HoverSounds=0 only the hover / scroll ticks. Opening the menu keeps the game's own sound.
+  The new sound forms were found by EditorID in FalloutNV.esm; not heard in game yet.
+- 2026-12-14 click sounds (Bald: "click btn need to got sound too"): FalloutNV.esm SOUN FNAM (read with a small
+  parser): UIMenuTab = fx\xxx_placeholder_silence.wav (silent - the BUY / SELL clicks), UIMenuFocus and UIPipBoyScroll
+  = ui_menu_focus.wav (the hover tick), UIMenuOK = ui_menu_ok.wav, UIMenuPrevNext = ui_menu_prevnext.wav, UIMenuCancel
+  and UIActivateNothing = ui_menu_cancel.wav. Clicks now: tabs / search boxes / X / thumb UIMenuOK, filters PrevNext,
+  clear and LEAVE Cancel, DEAL! and Space with an empty deal UIActivateNothing (was silent), deal done the caps sound.
+- 2026-12-14 trader SEARCH box (Bald: "add search to trader too"): tiles TrQ / TrQt / TrQx (+ TrQueryRim / Line) copy
+  the stash's, layout TSearchX/Y/W/H (*BkLy 52 - 55; W 0 = none, style C). Search.gek takes { op, side } (0 = the
+  focused one); query *BkQ stash / *BkQT trader, focused side *BkSS; focusing the other box lets the first go.
+- 2026-12-14 equipped items left out of the stash (Bald: "dont display the equiped item"): a worn / held entry is its
+  own inventory reference (GetAllItemRefs gives one per extra-data list); xNVSE IsEquipped on it ("returns 1 if the
+  calling object is currently being worn", nvse_1_4.dll; Pip-Boy UI Tweaks GetModStats.gek uses rWeap.IsEquipped).
+  Pack.gek skips such refs on the stash side, Move.gek never moves one - a sale never unequips. Untested in game.
+- 2026-12-14 M9 right-click menu (Bald picked from the coordinator's list: whole stack, amount, inspect, the same on
+  SELL, change amount in the deal, REMOVE): static tiles Ctx (3 rows) / Amt (name, amount, OF max, 1 HALF ALL OK) /
+  InfPin, depth 80; Ctx.gek (state BANK/_cx 0 / 1 menu / 2 picker, data *BkCx, enabled rows *BkCxE). Tick.gek owns
+  the right press now (_rq; Drag.gek's right-click-removes moved into the deal menu's REMOVE), calls Ctx op 1 first
+  each frame while open and drops the click / wheel when it took them. Partial add: Tray op 1 reads *BkAq (the
+  source cell is still dimmed whole and shows its full count); Tray op 5 sets a deal row's count. INSPECT pins the
+  info panel (BANK/_pin, Info.gek side + 10); any click, right press, Space or tab switch un-pins. The picker takes
+  1-9 0 / numpad digits / Backspace / Enter with DisableKey while open (only keys not already disabled). Untested.
+  Owner fixes 21:4x-21:5x: an AuxVar array only grows by appending (*BkCx index 8 written before 6 / 7 was dropped:
+  the menu read 0 rows, "cant click"); a sub-rect without <depth> puts its depth-1 images level with the parent's
+  depth-1 backing (the picker's button bars were hidden): sub-rects at depth 2; a purely numeric XML <string> ("1")
+  shows nothing - write it from script. The picker is now Bald's Tarkov split dialog (300 x 124: title + X, slider
+  with click / drag, - amount + "/ max", cap + price, HALF / ALL / OK); gen_frame.py AMT_* and Ctx.gek's hit tables
+  must agree.
+- 2026-12-14 INSPECT window (Bald's Tarkov inspect crop; he chose the big-picture version, 3D later / maybe never):
+  static BANK/Isp (depth 70, under the Ctx popups at 80) - title (glass glyph, name, dark red X), path + weight, the
+  S.A.C.K. picture centred on istripe.dds (make_hatch.py --inspect, 1 texel a unit so the stripes stay at 45 deg),
+  16 rows K0-K15 in two columns (Info.gek side + 10 -> InfRow.gek panel 1; Info returns the row count), a
+  description when JIP GetFormDescription gives one (IspDsc.gek: markup taken out, ~330 chars). Isp.gek op 1 each
+  frame (X, title drag kept inside the frame; returns 1 over the window and Tick then drops click / wheel / right
+  press and sets zone 0, so no hover under it), op 2 open, op 3 close. The slot mask is NVSE GetEquipmentSlotsMask
+  (there is no GetBipedSlotMask: Isp.gek failed to precompile, "no window out"). Tile paths ignore case: a child
+  named "X" made "Isp/x" name that child (GetUIFloat -999, SetUIFloat did nothing) - the window could not move.
+  Never name a child x / y / width / height or after a trait a script reads. Closed by X, Esc / pause, a tab switch,
+  DEAL! (Deal.gek, also Space via Ctx op 4). The pinned info panel (_pin, InfPin) is gone. Untested in game.
+  3D feasibility (read only): TileImage holds an NiTexture* at +0x3C (fnv_decomp bsmenu/tileimage.cpp) and
+  UpdateTileImage pulls from a BSRenderedTexture, so a DLL could render a NiNode into a texture and set it on Isp/I;
+  XML / script alone cannot. No item-inspect mod is installed (the "* Inspect" mods are weapon animations).
+
+### INSPECT 3D model (2026-12-14, Isp3d.gek)
+- Owner request 14:44 ("換成可以轉的 3D 模型"). Same engine pieces as Item Inspect Menu (Nexus 97721), own code, not
+  required: JohnnyGuitar's camera overlay reference `JG_CameraOverlayRef_<mode>` (johnnyguitar.dll builds the name
+  with "%s_%s%s": modes PreUI / PostUI / PreIS / PostIS, "_O" suffix = the ortho camera). IIM uses PreUI and hides
+  the menus; B.A.N.K. uses **PostUI** (drawn after the menus) so the trade menu stays and the model sits over the
+  window's picture area - no see-through hole, no blur. It also draws over tooltips / popups that overlap it.
+- Nodes on the overlay ref: BankIspR > BankIsp (place + pitch, SetNifRot method 0) > BankIspYaw (yaw) > BankIspOff (minus the
+  GetNiBound centre) > AttachModel of the world model (apparel: GetBipedModelPath 2 = male ground model). Two single-
+  axis nodes instead of IIM's quaternions (its Q*Ex commands come from a plugin we do not require).
+- JG source (carxt/JohnnyGuitarNVSE, JG/internal/JG/Features/CameraOverlay.cpp): the overlay camera is a fixed
+  85 degree frustum - half-height tangent 0.75 x tan 42.5 (0.687) at any aspect, half-width that x aspect, near
+  0.001, far 10000, looking +Y with +Z up. (First try used fDefaultWorldFOV as the half width: model 25 % small,
+  pulled towards the screen middle.)
+- Lighting: iJG_Overlay_OverrideLighting is a bit per overlay: 1 PreIS, 2 PostIS, 4 PreUI, 8 PostUI (IIM's 5 =
+  PreIS + PreUI - with it our PostUI model was near black). iJG_OverrideLightingValues bits: 1 sun diffuse colour,
+  2 ambient, 4 sun direction (column 0 of the sun's rotation, unitized, world space). The overlay root renders
+  with its parent's world rotation (= the game camera), so a camera-relative light needs the world direction:
+  BankIspL (a child of BankIspR set to the camera-space direction) world place minus BankIspR's, every frame
+  (GetNifTrans mode 1 - assumed world; the 4th frame logs it). Both switches back to 0 on remove.
+- Removed (Isp3d op 4) on: X / Esc-pause / tab / DEAL / another inspect (all Isp op 3 or op 2), LEAVE (Tick), the
+  tick stopping, the BarterMenu close event (Close.gek) and Boot (load). Isp op 1 shows the flat picture again when
+  the node is gone.
+- Owner fix 15:10 ("keep it in window"): the overlay camera draws to the whole screen, so a zoomed model spilled over
+  the grids. FORESKIN.dll FORESKIN:BankIspPort (branch chat/bank-ispclip, from chat/editor-snapready e4c41e4) finds
+  NiCamera "JG_OverlayCamera" (scene graph 0x011DEB7C > child 0 = camera root > "JG_CameraOverlaySceneRoot" >
+  camera) and sets m_kPort (+0x100) and the frustum (+0xDC) to the picture area's part of JG's own values; restored
+  by FORESKIN:BankIspPortOff (Isp3d op 4, every close path). Isp traits _vp _vl _vr _vt _vb _vok. Without the event
+  (_vok 0) the zoom stops at 1.15 and there is no pan. NOTE: while cut, other users of that camera (Item Inspect
+  Menu) would also be cropped - they never run at the same time as our window.
+- RELEASE DEPENDENCY: B.A.N.K.'s INSPECT clipping needs FORESKIN.dll with FORESKIN:BankIspPort / BankIspPortOff
+  (branch chat/bank-ispclip b56058e, DLL 01a8a6212af596c2, on top of chat/editor-snapready e4c41e4). The next
+  FORESKIN release must ship a DLL built from source that includes it; with an older DLL the model only zooms to 1.15x.
+
+## 2026-12-15 B.A.N.K. item pictures without S.A.C.K. (S.P.E.R.M. output in its own folder)
+- Owner's choice: S.P.E.R.M. writes to its own folder - config\FORESKIN\SPERM\items.ini and textures\FORESKIN\SPERM\*.dds,
+  MO2 mod "S.P.E.R.M. Item Pictures" (was "S.A.C.K. Local Icons" at Addons\SACK\items_local.ini + Local\) - and no
+  mod upload ships premade pictures anymore (S.A.C.K. drops items.ini + Items\; branch chat/sperm-pack).
+- Pack.gek lookup (EditorID, then Fid<form id>): FORESKIN/SPERM/items -> Addons/SACK/items_local (older S.P.E.R.M.
+  output) -> Addons/SACK/items (older S.A.C.K. installs) -> Pip-Boy picture. sHSFDir now holds the whole folder.
+  Same order in S.A.C.K. Fill.gek / ShortName.gek (chat/sperm-pack).
+- ItemCat.gek copied into BANK\ (Pack compiled SACK\ItemCat): B.A.N.K. no longer needs S.A.C.K. at all; S.A.C.K.'s
+  addon.ini [Palette] is still read when present (SackCol.gek), else built-in cell colours.
+- Release: B.A.N.K. requires FORESKIN (next version, the BankIspPort DLL) + S.P.E.R.M. for pictures; S.A.C.K. optional.
+
+## B.A.N.K. hover over the grid lines (2026-12-15 13:17Z)
+- Bald said "要" to making the #605B5C hover cover the grid lines like S.A.C.K. Hv (trader, stash, deal drop mark) depth 5.1 -> 5.45: over the slot light (5.3) and lines (5.4), under the item outline (5.6) and picture / price / count (6+). Style C unchanged.
+- 2026-12-15, owner "need description to inspect, both bank and sack": IspDsc.gek is now the S.A.C.K. file
+  (same but for its header line): Config/FORESKIN/Descriptions/items_local.ini then items.ini ([Desc]
+  EditorID=text, not shipped) -> B42 Descriptions (Config/B42Descriptions/<plugin>/<0..4>.ini [All], as Item
+  Inspect Menu reads it) -> GetFormDescription -> an auto line from the item's kind. Never empty, so the block
+  under the stat rows always shows; Isp.gek sizes it from D/height (estimate 17 per 75 characters when < 10).
+- 2026-12-15 15:44Z, owner "Descriptions got a small issue" (B.A.N.K. L96: B42 text on 3 lines, window only 2 lines
+  tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
+  late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
+  DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.

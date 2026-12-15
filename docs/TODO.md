@@ -886,3 +886,10 @@ trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the 
   new dev mod `FORESKIN - BANK (dev)` (must be ticked in MO2), BANKPROBE moved out of FORESKIN (dev) into
   HSF_dev_attic/incoming/deploy-20261212-160838-bank-m1. Check: frame covers the stock menu, discount 0 / 50 at Chet,
   ESC closes, zones / tab clicks in FORESKIN.log, frame placement on 16:9 (4:3 would overflow: 1640 units wide).
+
+### B.A.N.K. M8: scrolling grids (2026-12-13, untested in game)
+- Trader and stash grids scroll instead of paging: Pack.gek packs one tall grid (_rows), _pg = first row shown,
+  wheel 2 rows a notch, hold the left button on the outer 10 units inside a grid to drag the view (GridIn.gek).
+- Items cut by the view's edge show the part inside; picture hidden when cut, price on a top cut, count on a bottom
+  cut (_ct / _cb). Picture cropping (FNV cropoffsety / cropy) not tried yet.
+- 140 slots a grid: Frame.xml is ~1 MB (was 600 KB). Watch the menu's open time.

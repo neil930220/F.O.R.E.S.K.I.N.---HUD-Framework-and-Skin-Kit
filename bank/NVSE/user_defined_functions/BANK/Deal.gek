@@ -24,10 +24,23 @@ Begin Function {}
 	Ref rHSFB
 	Ref rHSFCaps
 	Ref rHSFFn
+	Ref rHSFMv
+	Ref rHSFSn
+	Float fHSFV
 	String_Var sHSFT
 
+	; owner request 2026-12-14: DEAL! closes the INSPECT window (its item may leave the grid)
+	Let rHSFFn := CompileScript "BANK\Isp.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 3 0 0 0 0 0
+	EndIf
 	Let iHSFN := PlayerRef.AuxVarGetFlt "*BkDn" 0
 	If iHSFN < 1
+		; owner fix 2026-12-14 ("click btn need to got sound too"): DEAL! / Space with an empty deal - refused
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 5 PlayerRef
+		EndIf
 		Return
 	EndIf
 	Let fHSFSide := PlayerRef.AuxVarGetFlt "*BkDs" 0
@@ -66,57 +79,60 @@ Begin Function {}
 	If fHSFSide == 1 && fHSFSum > fHSFPc
 		SetUIString "BarterMenu/BANK/Info/string" "DEAL refused - not enough caps"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - buy total %g, player caps %g" fHSFSum fHSFPc
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 5 PlayerRef
+		EndIf
 		Return
 	ElseIf fHSFSide == 2 && fHSFSum > fHSFTc
 		SetUIString "BarterMenu/BANK/Info/string" "DEAL refused - the trader has not enough caps"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - sell total %g, trader caps %g" fHSFSum fHSFTc
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 5 PlayerRef
+		EndIf
 		Return
 	EndIf
-	; ---- the items
+	; ---- the items (M5e: the exact entries of each row - base form AND unit value - through Move.gek, so a weapon of
+	; another condition than the dragged one stays where it is; the moved count is read back from the player's count)
+	Let rHSFMv := CompileScript "BANK\Move.gek"
+	If Eval IsFormValid rHSFMv
+	Else
+		SetUIString "BarterMenu/BANK/Info/string" "DEAL refused - Move.gek did not compile"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - Move.gek did NOT compile - see nvse.log"
+		Return
+	EndIf
 	Let iHSFI := 0
 	While iHSFI < iHSFN
 		Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" iHSFI
 		Let fHSFC := PlayerRef.AuxVarGetFlt "*BkDC" iHSFI
 		Let fHSFLine := PlayerRef.AuxVarGetFlt "*BkDP" iHSFI
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDV" iHSFI
+		Let fHSFHave := PlayerRef.GetItemCount rHSFB
 		If fHSFSide == 1
 			Let fHSFT := fHSFC
 			If Eval IsFormValid rHSFCt
-				Let fHSFHave := rHSFCt.GetItemCount rHSFB
-				Let fHSFK := fHSFT
-				If fHSFK > fHSFHave
-					Let fHSFK := fHSFHave
-				EndIf
-				If fHSFK > 0
-					rHSFCt.RemoveItemTarget rHSFB PlayerRef fHSFK 1
-					Let fHSFT -= fHSFK
-				EndIf
+				Let fHSFK := Call rHSFMv rHSFCt PlayerRef rHSFB fHSFV fHSFT 1 0
+				Let fHSFT -= fHSFK
 			EndIf
+			; the merchant's own things, never what it wears (Pack.gek leaves those out too)
 			If fHSFT > 0
-				Let fHSFHave := rHSFM.GetItemCount rHSFB
-				Let fHSFK := fHSFT
-				If fHSFK > fHSFHave
-					Let fHSFK := fHSFHave
-				EndIf
-				If fHSFK > 0
-					rHSFM.RemoveItemTarget rHSFB PlayerRef fHSFK 1
+				If Eval (rHSFM.GetEquipped rHSFB) != 1
+					Let fHSFK := Call rHSFMv rHSFM PlayerRef rHSFB fHSFV fHSFT 1 0
 					Let fHSFT -= fHSFK
 				EndIf
 			EndIf
-			Let fHSFK := fHSFC - fHSFT
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL buy %n (%i) x%g of %g, line %.1f" rHSFB rHSFB fHSFK fHSFC fHSFLine
+			Let fHSFK := PlayerRef.GetItemCount rHSFB
+			Let fHSFK -= fHSFHave
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL buy %n (%i) value %g x%g of %g, line %.1f" rHSFB rHSFB fHSFV fHSFK fHSFC fHSFLine
 		Else
 			If Eval (PlayerRef.GetEquipped rHSFB) == 1
 				PlayerRef.UnequipItem rHSFB 0 1
 			EndIf
-			Let fHSFHave := PlayerRef.GetItemCount rHSFB
-			Let fHSFK := fHSFC
-			If fHSFK > fHSFHave
-				Let fHSFK := fHSFHave
-			EndIf
-			If fHSFK > 0
-				PlayerRef.RemoveItemTarget rHSFB rHSFTo fHSFK 0
-			EndIf
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL sell %n (%i) x%g of %g, line %.1f" rHSFB rHSFB fHSFK fHSFC fHSFLine
+			Let fHSFK := Call rHSFMv PlayerRef rHSFTo rHSFB fHSFV fHSFC 0 1
+			Let fHSFK := PlayerRef.GetItemCount rHSFB
+			Let fHSFK := fHSFHave - fHSFK
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL sell %n (%i) value %g x%g of %g, line %.1f" rHSFB rHSFB fHSFV fHSFK fHSFC fHSFLine
 		EndIf
 		Let iHSFI += 1
 	Loop
@@ -159,12 +175,25 @@ Begin Function {}
 		Let fHSFTc -= fHSFSum
 	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL done - side %g, %g rows, total %g caps - player caps now %g, trader caps now %g" fHSFSide iHSFN fHSFSum fHSFPc fHSFTc
+	; the caps sound of the stock menu: down when the player paid (buy), up when they got caps (sell)
+	Let rHSFSn := CompileScript "BANK\Snd.gek"
+	If Eval IsFormValid rHSFSn
+		If fHSFSide == 1
+			Call rHSFSn 7 PlayerRef
+		Else
+			Call rHSFSn 6 PlayerRef
+		EndIf
+	EndIf
 	; ---- refresh: caps, title, tray, both lists
 	SetUIFloat "BarterMenu/BANK/_pc" fHSFPc
 	SetUIFloat "BarterMenu/BANK/_tc" fHSFTc
 	Let fHSFT := GetUIFloat "BarterMenu/BANK/_disc"
 	Let sHSFT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFM fHSFTc fHSFPc fHSFT
 	SetUIString "BarterMenu/BANK/Ttl/string" (sHSFT)
+	Let rHSFFn := CompileScript "BANK\Wt.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
 	Let rHSFFn := CompileScript "BANK\Tray.gek"
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn 3 0 0

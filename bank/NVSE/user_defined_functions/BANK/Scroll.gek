@@ -1,0 +1,57 @@
+Int iHSFSide
+String_Var sHSFG
+Float fHSFS
+Float fHSFT
+Float fHSFCs
+Int iHSFPg
+Int iHSFOld
+Ref rHSFPn
+Begin Function { iHSFSide }
+
+	; Smooth scroll (owner request 2026-12-13, Bald: "can it be a smooth real scroll?"), every frame from Tick.gek:
+	; the view _sc (rows, may be fractional) eases towards the target _tg (GridIn.gek: wheel 2 rows a notch, thumb
+	; drag sets both). The first row shown _pg = Floor _sc re-packs the slots (Page.gek) only when it changes; the
+	; rest is _fo, the part of a row scrolled past in units, which the frame's formulas use to move and cut the
+	; cells, slot lights and row lines (one trait write a frame while it moves).
+	If iHSFSide == 1
+		Let sHSFG := "BarterMenu/BANK/T"
+	Else
+		Let sHSFG := "BarterMenu/BANK/S"
+	EndIf
+	Let fHSFS := GetUIFloat (sHSFG + "/_sc")
+	Let fHSFT := GetUIFloat (sHSFG + "/_tg")
+	Let iHSFOld := GetUIFloat (sHSFG + "/_pg")
+	If fHSFS == fHSFT && (Floor fHSFS) == iHSFOld
+		Sv_Destruct sHSFG
+		Return
+	EndIf
+	If fHSFS != fHSFT
+		Let fHSFS += (fHSFT - fHSFS) * 0.35
+		If Eval (Abs (fHSFT - fHSFS)) < 0.02
+			Let fHSFS := fHSFT
+		EndIf
+		SetUIFloat (sHSFG + "/_sc") fHSFS
+	EndIf
+	If iHSFSide == 1
+		Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 39
+	Else
+		Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 42
+	EndIf
+	If fHSFCs <= 0
+		Let fHSFCs := 56
+	EndIf
+	Let iHSFPg := Floor fHSFS
+	If iHSFPg != iHSFOld
+		SetUIFloat (sHSFG + "/_pg") iHSFPg
+		; the hovered item's frame is placed from _pg: GridIn places it again
+		SetUIFloat (sHSFG + "/_hj") (0 - 1)
+		SetUIFloat (sHSFG + "/Hv/visible") 0
+		Let rHSFPn := CompileScript "BANK\Page.gek"
+		If Eval IsFormValid rHSFPn
+			Call rHSFPn iHSFSide
+		EndIf
+	EndIf
+	SetUIFloat (sHSFG + "/_fo") ((fHSFS - iHSFPg) * fHSFCs)
+	Sv_Destruct sHSFG
+
+End

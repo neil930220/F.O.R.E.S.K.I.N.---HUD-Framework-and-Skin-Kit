@@ -10,11 +10,16 @@ Begin Function { iHSFBkMenu }
 	; "close" lines, e.g. around the pause menu), so the tick is NOT removed here: Tick.gek removes itself once
 	; BarterMenu/BANK is really gone. Only the search box's keys are given back here (Search.gek op 4 touches no
 	; tile), in case the tick never sees the end.
-	If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
-		Let rHSFFn := CompileScript "BANK\Search.gek"
-		If Eval IsFormValid rHSFFn
-			Call rHSFFn 4
-		EndIf
+	; Always: op 4 also gives Space back (M6, Tick.gek takes it again next frame if the menu is still open)
+	Let rHSFFn := CompileScript "BANK\Search.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 4 0
+	EndIf
+	; the INSPECT window's 3D model off (Isp3d.gek op 4: the JohnnyGuitar overlay only, no menu tile). If the menu is
+	; in fact still open, Isp.gek sees the model gone next frame and shows the flat picture again.
+	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0 0 0
 	EndIf
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 		Let iHSFBkUp := IsComponentLoaded "BarterMenu/BANK"

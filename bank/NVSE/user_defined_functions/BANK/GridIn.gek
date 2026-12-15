@@ -9,6 +9,12 @@ String_Var sHSFT
 String_Var sHSFP
 Float fHSFX0
 Float fHSFF0
+Float fHSFY0
+Float fHSFCs
+Float fHSFFy
+Float fHSFFp
+Float fHSFFw
+Float fHSFFh
 Float fHSFV
 Float fHSFP
 Float fHSFC
@@ -19,33 +25,59 @@ Int iHSFCol
 Int iHSFRow
 Ref rHSFB
 Ref rHSFFn
+Ref rHSFSn
+Array_Var aHSFNm
+Float fHSFRw
+Float fHSFLx
+Int iHSFBar
+Int iHSFTp
+Int iHSFBt
+Float fHSFFo
+
+Ref rHSFIf
 
 Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 
 	; M2: the cursor over one side (fHSFMx / fHSFMy in B.A.N.K. units): a click on a filter button re-packs the list,
-	; the wheel turns the page (8 up, 9 down), hovering an item frames it and shows name, count and price in the
+	; the wheel scrolls (8 up, 9 down, M8), hovering an item frames it and shows name, count and price in the
 	; info line above the deal area.
 	If iHSFSide == 1
 		Let sHSFG := "BarterMenu/BANK/T"
 		Let sHSFA := "*BkT"
-		Let fHSFX0 := 20
-		Let fHSFF0 := 610
+		Let fHSFX0 := PlayerRef.AuxVarGetFlt "*BkLy" 37
+		Let fHSFY0 := PlayerRef.AuxVarGetFlt "*BkLy" 38
+		Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 39
+		Let fHSFF0 := PlayerRef.AuxVarGetFlt "*BkLy" 46
 	Else
 		Let sHSFG := "BarterMenu/BANK/S"
 		Let sHSFA := "*BkS"
-		Let fHSFX0 := 1030
-		Let fHSFF0 := 980
+		Let fHSFX0 := PlayerRef.AuxVarGetFlt "*BkLy" 40
+		Let fHSFY0 := PlayerRef.AuxVarGetFlt "*BkLy" 41
+		Let fHSFCs := PlayerRef.AuxVarGetFlt "*BkLy" 42
+		Let fHSFF0 := PlayerRef.AuxVarGetFlt "*BkLy" 47
 	EndIf
+	; M7: filter buttons from the layout (FiltY, FiltPitch, FiltW, FiltH)
+	Let fHSFFy := PlayerRef.AuxVarGetFlt "*BkLy" 48
+	Let fHSFFp := PlayerRef.AuxVarGetFlt "*BkLy" 49
+	Let fHSFFw := PlayerRef.AuxVarGetFlt "*BkLy" 50
+	Let fHSFFh := PlayerRef.AuxVarGetFlt "*BkLy" 51
 	; ---- filter column
-	If iHSFClick == 1 && fHSFMx >= fHSFF0 && fHSFMx < fHSFF0 + 50 && fHSFMy >= 96
-		Let iHSFI := Floor ((fHSFMy - 96) / 60)
-		If iHSFI < 6 && fHSFMy - 96 - iHSFI * 60 < 56
+	If iHSFClick == 1 && fHSFMx >= fHSFF0 && fHSFMx < fHSFF0 + fHSFFw && fHSFMy >= fHSFFy
+		Let iHSFI := Floor ((fHSFMy - fHSFFy) / fHSFFp)
+		If iHSFI < 6 && fHSFMy - fHSFFy - iHSFI * fHSFFp < fHSFFh
 			SetUIFloat (sHSFG + "/_ft") iHSFI
 			SetUIFloat (sHSFG + "/_pg") 0
+			SetUIFloat (sHSFG + "/_sc") 0
+			SetUIFloat (sHSFG + "/_tg") 0
+			SetUIFloat (sHSFG + "/_fo") 0
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 2 PlayerRef
+			EndIf
 			If iHSFSide == 1
-				SetUIFloat "BarterMenu/BANK/TFOn/y" (96 + iHSFI * 60)
+				SetUIFloat "BarterMenu/BANK/TFOn/y" (fHSFFy + iHSFI * fHSFFp)
 			Else
-				SetUIFloat "BarterMenu/BANK/SFOn/y" (96 + iHSFI * 60)
+				SetUIFloat "BarterMenu/BANK/SFOn/y" (fHSFFy + iHSFI * fHSFFp)
 			EndIf
 			Let rHSFFn := CompileScript "BANK\Pack.gek"
 			If Eval IsFormValid rHSFFn
@@ -55,29 +87,94 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 			Return
 		EndIf
 	EndIf
-	; ---- wheel: pages
-	If iHSFWheel != 0
-		Let fHSFP := GetUIFloat (sHSFG + "/_pg")
-		Let fHSFC := GetUIFloat (sHSFG + "/_pgn")
-		Let fHSFV := fHSFP
-		If iHSFWheel == 8 && fHSFP > 0
-			Let fHSFV := fHSFP - 1
-		ElseIf iHSFWheel == 9 && fHSFP < fHSFC - 1
-			Let fHSFV := fHSFP + 1
+	; ---- filter hover (M6: the buttons are icons now): the filter's name in the info line, once per change
+	Let iHSFI := 0 - 1
+	If fHSFMx >= fHSFF0 && fHSFMx < fHSFF0 + fHSFFw && fHSFMy >= fHSFFy
+		Let iHSFI := Floor ((fHSFMy - fHSFFy) / fHSFFp)
+		If iHSFI > 5 || fHSFMy - fHSFFy - iHSFI * fHSFFp >= fHSFFh
+			Let iHSFI := 0 - 1
 		EndIf
-		If fHSFV != fHSFP
-			SetUIFloat (sHSFG + "/_pg") fHSFV
-			Let rHSFFn := CompileScript "BANK\Page.gek"
-			If Eval IsFormValid rHSFFn
-				Call rHSFFn iHSFSide
+	EndIf
+	Let iHSFOld := GetUIFloat (sHSFG + "/_hf")
+	If iHSFI != iHSFOld
+		SetUIFloat (sHSFG + "/_hf") iHSFI
+		If iHSFI >= 0
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 11 PlayerRef
 			EndIf
+			Let aHSFNm := Ar_List "ALL ITEMS", "WEAPONS", "AMMO", "GEAR  (armor and clothing)", "AID  (food, chems, meds)", "MISC"
+			Let sHSFP := aHSFNm[iHSFI]
+			Let sHSFT := "FILTER  -  " + sHSFP
+			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
+		EndIf
+	EndIf
+	; ---- M8: scrolling. Smooth scroll (owner request 2026-12-13): the wheel moves the target _tg 2 rows a notch and
+	; Tick.gek eases the view _sc towards it (re-packing at row changes, _fo = the part of a row scrolled past);
+	; holding the left button on the thumb's strip (the outer
+	; 10 units inside the grid: the trader's left edge, the stash's right edge) drags the view there. The strip is no
+	; item place while the grid scrolls, so a press there never starts an item drag.
+	Let fHSFRw := GetUIFloat (sHSFG + "/_rows")
+	Let fHSFC := fHSFRw - 13
+	If fHSFC < 0
+		Let fHSFC := 0
+	EndIf
+	Let fHSFP := GetUIFloat (sHSFG + "/_tg")
+	Let fHSFV := fHSFP
+	If iHSFWheel == 8
+		Let fHSFV := (Floor (fHSFP + 0.5)) - 2
+	ElseIf iHSFWheel == 9
+		Let fHSFV := (Floor (fHSFP + 0.5)) + 2
+	EndIf
+	Let iHSFBar := 0
+	If fHSFC > 0 && fHSFMy >= fHSFY0 && fHSFMy < fHSFY0 + 13 * fHSFCs
+		Let fHSFLx := fHSFMx - fHSFX0
+		If iHSFSide == 1
+			If fHSFLx >= 0 && fHSFLx < 10
+				Let iHSFBar := 1
+			EndIf
+		ElseIf fHSFLx >= 10 * fHSFCs - 10 && fHSFLx < 10 * fHSFCs
+			Let iHSFBar := 1
+		EndIf
+	EndIf
+	If iHSFBar == 1 && iHSFClick == 1
+		; owner fix 2026-12-14 ("click btn need to got sound too"): a click when the thumb's strip is grabbed (Snd.gek 15)
+		Let rHSFSn := CompileScript "BANK\Snd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 15 PlayerRef
+		EndIf
+	EndIf
+	If iHSFBar == 1
+		If IsKeyPressed 256 2
+			Let fHSFV := (fHSFMy - fHSFY0) / (13 * fHSFCs) * fHSFRw - 6.5
+		EndIf
+	EndIf
+	If fHSFV > fHSFC
+		Let fHSFV := fHSFC
+	EndIf
+	If fHSFV < 0
+		Let fHSFV := 0
+	EndIf
+	If fHSFV != fHSFP
+		SetUIFloat (sHSFG + "/_tg") fHSFV
+		; owner request 2026-12-14: a scroll tick per wheel notch that moves the view (not every thumb-drag frame)
+		If iHSFWheel > 0
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 12 PlayerRef
+			EndIf
+		EndIf
+		; the thumb follows the cursor at once (no easing)
+		If iHSFBar == 1
+			SetUIFloat (sHSFG + "/_sc") fHSFV
 		EndIf
 	EndIf
 	; ---- hover: the item under the cursor
 	Let iHSFJ := 0 - 1
-	If fHSFMx >= fHSFX0 && fHSFMx < fHSFX0 + 560 && fHSFMy >= 96 && fHSFMy < 824
-		Let iHSFCol := Floor ((fHSFMx - fHSFX0) / 56)
-		Let iHSFRow := Floor ((fHSFMy - 96) / 56)
+	If iHSFBar == 0 && fHSFMx >= fHSFX0 && fHSFMx < fHSFX0 + 10 * fHSFCs && fHSFMy >= fHSFY0 && fHSFMy < fHSFY0 + 13 * fHSFCs
+		Let iHSFCol := Floor ((fHSFMx - fHSFX0) / fHSFCs)
+		Let fHSFFo := GetUIFloat (sHSFG + "/_fo")
+		Let iHSFRow := Floor ((fHSFMy - fHSFY0 + fHSFFo) / fHSFCs)
 		Let iHSFJ := PlayerRef.AuxVarGetFlt (sHSFA + "M") (iHSFRow * 10 + iHSFCol)
 		Let iHSFJ -= 1
 	EndIf
@@ -85,14 +182,23 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 	If iHSFJ != iHSFOld
 		SetUIFloat (sHSFG + "/_hj") iHSFJ
 		If iHSFJ >= 0
+			; owner request 2026-12-14: a soft tick on each new item under the cursor (not while dragging)
+			If Eval (GetUIFloat "BarterMenu/BANK/_dg") != 2
+				Let rHSFSn := CompileScript "BANK\Snd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn 10 PlayerRef
+				EndIf
+			EndIf
 			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "X") iHSFJ
-			SetUIFloat (sHSFG + "/Hv/x") (fHSFV * 56)
-			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "Y") iHSFJ
-			SetUIFloat (sHSFG + "/Hv/y") (fHSFV * 56)
+			SetUIFloat (sHSFG + "/Hv/x") (fHSFV * fHSFCs)
+			; the frame's top / height below row _pg (_hy / _hh): the frame cuts it to the view and moves it with _fo
+			Let fHSFP := GetUIFloat (sHSFG + "/_pg")
+			Let iHSFTp := PlayerRef.AuxVarGetFlt (sHSFA + "Y") iHSFJ
+			Let iHSFBt := PlayerRef.AuxVarGetFlt (sHSFA + "H") iHSFJ
+			SetUIFloat (sHSFG + "/_hy") ((iHSFTp - fHSFP) * fHSFCs)
 			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "W") iHSFJ
-			SetUIFloat (sHSFG + "/Hv/width") (fHSFV * 56)
-			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "H") iHSFJ
-			SetUIFloat (sHSFG + "/Hv/height") (fHSFV * 56)
+			SetUIFloat (sHSFG + "/Hv/width") (fHSFV * fHSFCs)
+			SetUIFloat (sHSFG + "/_hh") (iHSFBt * fHSFCs)
 			SetUIFloat (sHSFG + "/Hv/visible") 1
 			Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
 			Let fHSFP := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFJ
@@ -111,6 +217,15 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 				Let sHSFT := Sv_Construct "SELL  %n  x%g  -  %z caps each  (value %g)" rHSFB fHSFC sHSFP fHSFV
 			EndIf
 			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
+			; owner fix 18:32x: the tooltip's name and unit price (Tick.gek shows and moves it)
+			Let sHSFT := Sv_Construct "%n" rHSFB
+			SetUIString "BarterMenu/BANK/Tip/TipN/string" (sHSFT)
+			SetUIString "BarterMenu/BANK/Tip/TipP/string" (sHSFP)
+			; owner request 2026-12-13: the item info panel under the deal grid (Info.gek)
+			Let rHSFIf := CompileScript "BANK\Info.gek"
+			If Eval IsFormValid rHSFIf
+				Call rHSFIf iHSFSide rHSFB fHSFV
+			EndIf
 		Else
 			SetUIFloat (sHSFG + "/Hv/visible") 0
 		EndIf

@@ -72,13 +72,27 @@ Float fHSFLo
 
 String_Var sHSFQ
 Int iHSFQ
+Array_Var aHSFMap
+Float fHSFRc
+String_Var sHSFKy
+Float fHSFAdd
+
+Int iHSFHa1
+Int iHSFHa2
+Int iHSFHa3
+Int iHSFHa4
+Int iHSFHa5
+Int iHSFNpS
+Int iHSFNpL
+Int iHSFNpO
+Int iHSFNpP
 
 Begin Function { iHSFSide }
 
 	; M2: the list of one side (1 trader: the merchant container, then the merchant's own unequipped things; 2 the
 	; player), filtered (grid _ft: 0 all, 1 weapons, 2 ammo, 3 apparel, 4 aid, 5 the rest), priced like the stock
 	; menu (BarterMenu_GetSortValue 0x0072ED00, perks left out - BANK_DESIGN open question 1), sorted big first and
-	; packed into pages of 10 x 13 cells, at most 80 items a page (the grid's slots). Left out like the stock menu:
+	; packed into one tall grid 10 cells wide (M8: it scrolls, Page.gek shows 13 rows). Left out like the stock menu:
 	; caps, nameless things, quest items (GetCalculatedItemValue -1). Kept as temporary AuxVar arrays on the player,
 	; prefix *BkT / *BkS: B base, C count, V value, P price, Pic picture, W H cells, X Y place, Pg page, K slot, Ct colour
 	; category, Ix 1 = a made picture (fills the item). Then Page.gek shows the grid's page.
@@ -98,7 +112,7 @@ Begin Function { iHSFSide }
 	EndIf
 	Let rHSFM := GetMenuTargetRef 1053
 	Let rHSFCaps := Caps001
-	Let rHSFCatFn := CompileScript "SACK\ItemCat.gek"
+	Let rHSFCatFn := CompileScript "BANK\ItemCat.gek"
 	Let iHSFPicOk := 1
 	Let rHSFPicFn := CompileScript "FORESKIN\LibItemIcon.gek"
 	If Eval IsFormValid rHSFPicFn
@@ -123,18 +137,25 @@ Begin Function { iHSFSide }
 			Let iHSFSv := 1
 		EndIf
 	EndIf
-	; M5: the stash SEARCH box (Search.gek) - a name part, any case (" " = no search)
+	; M5: the stash SEARCH box (Search.gek) - a name part, any case (" " = no search); the trader's own box
+	; (owner request 2026-12-14) in *BkQT
 	Let iHSFQ := 0
 	If iHSFSide == 2
 		Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQ"
-		If Eval (Sv_Length sHSFQ) > 1
+	Else
+		Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQT"
+	EndIf
+	If Eval (Sv_Length sHSFQ) > 1
+		Let iHSFQ := 1
+	ElseIf Eval (Sv_Length sHSFQ) == 1
+		If Eval (sHSFQ != " ")
 			Let iHSFQ := 1
-		ElseIf Eval (Sv_Length sHSFQ) == 1
-			If Eval (sHSFQ != " ")
-				Let iHSFQ := 1
-			EndIf
 		EndIf
 	EndIf
+	; M5e: one cell per base form AND unit value - the game keeps separate entries for the same thing (owner, hotkey,
+	; merchant container vs merchant), those are merged here with their counts summed; a different condition gives
+	; a different value and stays its own cell. Key "<form id> <value>" -> list index.
+	Let aHSFMap := Ar_Construct "stringmap"
 	Let aHSFB := Ar_Construct "array"
 	Let aHSFCn := Ar_Construct "array"
 	Let aHSFV := Ar_Construct "array"
@@ -145,6 +166,16 @@ Begin Function { iHSFSide }
 	Let aHSFIx := Ar_Construct "array"
 	Let aHSFCt := Ar_Construct "array"
 	Let iHSFN := 0
+	Let iHSFNpS := 0
+	Let iHSFNpL := 0
+	Let iHSFNpO := 0
+	Let iHSFNpP := 0
+	; owner 18:9x: which filters have items on this side (the filter buttons' three states, grid _h0 - _h5)
+	Let iHSFHa1 := 0
+	Let iHSFHa2 := 0
+	Let iHSFHa3 := 0
+	Let iHSFHa4 := 0
+	Let iHSFHa5 := 0
 	; ---- the sources
 	Let iHSFSrc := 0
 	While iHSFSrc < 2
@@ -193,6 +224,14 @@ Begin Function { iHSFSide }
 				If iHSFOk == 1
 					Let fHSFV := rHSFR.GetCalculatedItemValue
 					If fHSFV < 0
+						Let iHSFOk := 0
+					EndIf
+				EndIf
+				; owner request 2026-12-14 ("dont display the equiped item"): a worn / held entry of the player is its own
+				; inventory reference (its own extra data), left out (xNVSE IsEquipped); Move.gek never takes one either
+				Let fHSFRc := rHSFR.GetRefCount
+				If iHSFOk == 1 && iHSFSide == 2
+					If Eval (rHSFR.IsEquipped) == 1
 						Let iHSFOk := 0
 					EndIf
 				EndIf
@@ -245,6 +284,20 @@ Begin Function { iHSFSide }
 						Let iHSFOk := 0
 					EndIf
 				EndIf
+				If iHSFOk == 1
+					Let iHSFTy := GetType rHSFB
+					If iHSFTy == 40
+						Let iHSFHa1 := 1
+					ElseIf iHSFTy == 41
+						Let iHSFHa2 := 1
+					ElseIf iHSFTy == 24
+						Let iHSFHa3 := 1
+					ElseIf iHSFTy == 47
+						Let iHSFHa4 := 1
+					Else
+						Let iHSFHa5 := 1
+					EndIf
+				EndIf
 				If iHSFOk == 1 && iHSFFt > 0
 					Let iHSFTy := GetType rHSFB
 					Let iHSFOk := 0
@@ -258,6 +311,16 @@ Begin Function { iHSFSide }
 						Let iHSFOk := 1
 					ElseIf iHSFFt == 5 && iHSFTy != 40 && iHSFTy != 41 && iHSFTy != 24 && iHSFTy != 47
 						Let iHSFOk := 1
+					EndIf
+				EndIf
+				If iHSFOk == 1
+					Let sHSFKy := Sv_Construct "%i %.2f" rHSFB fHSFV
+					If Eval (Ar_HasKey aHSFMap sHSFKy)
+						Let iHSFT := aHSFMap[sHSFKy]
+						Let fHSFAdd := aHSFCn[iHSFT]
+						Let fHSFN := fHSFRc
+						Let aHSFCn[iHSFT] := fHSFAdd + fHSFN
+						Let iHSFOk := 0
 					EndIf
 				EndIf
 				If iHSFOk == 1
@@ -308,19 +371,40 @@ Begin Function { iHSFSide }
 					Let iHSFOn := 0
 					Let iHSFCat := 0 - 1
 					Let sHSFV := "-"
-					Let sHSFDir := "Local"
 					Let sHSFNm := GetEditorID rHSFB
 					If Eval (Sv_Length sHSFNm) > 0
-						Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+						; S.P.E.R.M. 1.3 output (its own folder), else the older S.P.E.R.M. output and the pictures S.A.C.K. used to ship
+						Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/SPERM/items"
+						Let sHSFDir := "FORESKIN\SPERM"
+						If Eval (Sv_Length sHSFV) < 5
+							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+							Let sHSFDir := "FORESKIN\Addons\SACK\Local"
+						EndIf
 						If Eval (Sv_Length sHSFV) < 5
 							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
-							Let sHSFDir := "Items"
+							Let sHSFDir := "FORESKIN\Addons\SACK\Items"
+						EndIf
+					EndIf
+					; the items the engine makes itself (Bobby Pin = Lockpick 0000000A, caps) give no EditorID in
+					; game: S.A.C.K.'s index has them as Fid<form id> too (same key as S.A.C.K. Fill.gek 1.2)
+					If Eval (Sv_Length sHSFV) < 5
+						Let sHSFNm := "Fid" + (Sv_Construct "%i" rHSFB)
+						; S.P.E.R.M. 1.3 output (its own folder), else the older S.P.E.R.M. output and the pictures S.A.C.K. used to ship
+						Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/SPERM/items"
+						Let sHSFDir := "FORESKIN\SPERM"
+						If Eval (Sv_Length sHSFV) < 5
+							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+							Let sHSFDir := "FORESKIN\Addons\SACK\Local"
+						EndIf
+						If Eval (Sv_Length sHSFV) < 5
+							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+							Let sHSFDir := "FORESKIN\Addons\SACK\Items"
 						EndIf
 					EndIf
 					If Eval (Sv_Length sHSFV) > 4
 						Let aHSFP := Sv_Split (sHSFV) ","
 						If Eval (Ar_Size aHSFP) >= 3
-							Let sHSFPic := "FORESKIN\Addons\SACK\" + sHSFDir + "\" + aHSFP[0] + ".dds"
+							Let sHSFPic := sHSFDir + "\" + aHSFP[0] + ".dds"
 							Let iHSFW := ToNumber (aHSFP[1])
 							Let iHSFH := ToNumber (aHSFP[2])
 							Let iHSFOn := 1
@@ -328,6 +412,16 @@ Begin Function { iHSFSide }
 						If Eval (Ar_Size aHSFP) >= 4
 							Let iHSFCat := ToNumber (aHSFP[3])
 						EndIf
+					EndIf
+					; which folder the picture came from (the log line below)
+					If iHSFOn == 0
+						Let iHSFNpP += 1
+					ElseIf Eval (sHSFDir == "FORESKIN\SPERM")
+						Let iHSFNpS += 1
+					ElseIf Eval (sHSFDir == "FORESKIN\Addons\SACK\Local")
+						Let iHSFNpL += 1
+					Else
+						Let iHSFNpO += 1
 					EndIf
 					If iHSFOn == 0
 						Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
@@ -352,7 +446,7 @@ Begin Function { iHSFSide }
 						EndIf
 					EndIf
 					Ar_Append aHSFB rHSFB
-					Let fHSFN := rHSFR.GetRefCount
+					Let fHSFN := fHSFRc
 					Ar_Append aHSFCn fHSFN
 					Ar_Append aHSFV fHSFV
 					Ar_Append aHSFPr fHSFP
@@ -361,6 +455,7 @@ Begin Function { iHSFSide }
 					Ar_Append aHSFH iHSFH
 					Ar_Append aHSFIx iHSFOn
 					Ar_Append aHSFCt iHSFCat
+					Let aHSFMap[sHSFKy] := iHSFN
 					Let iHSFN += 1
 				EndIf
 				Let iHSFI += 1
@@ -383,7 +478,7 @@ Begin Function { iHSFSide }
 		Loop
 		Let iHSFAr -= 1
 	Loop
-	; ---- packed: first free place, rows top down; a new page when nothing fits or the 80 slots are used
+	; ---- packed: first free place, rows top down, in one tall grid (M8)
 	PlayerRef.AuxVarErase (sHSFA + "B")
 	PlayerRef.AuxVarErase (sHSFA + "C")
 	PlayerRef.AuxVarErase (sHSFA + "V")
@@ -397,85 +492,79 @@ Begin Function { iHSFSide }
 	PlayerRef.AuxVarErase (sHSFA + "K")
 	PlayerRef.AuxVarErase (sHSFA + "Ct")
 	PlayerRef.AuxVarErase (sHSFA + "Ix")
-	; first fit over every page so far (2026-12-12: packing only into the last page left holes on the earlier pages
-	; that later, smaller items could have filled). aHSFOcc = 130 cells per page (page p at p * 130), aHSFKn = slots
-	; used per page (at most 80), aHSFFc = free cells per page (pages without room for the item are skipped).
+	; M8 (owner: scroll instead of pages): one tall grid 10 wide, as many rows as needed. First fit from the top:
+	; aHSFOcc = 10 cells per row, aHSFKn = free cells per row, iHSFPn = rows so far, iHSFB0 = first row with room.
+	; Rows are added (empty) while a candidate place reaches below the last row, so the search always ends.
 	Let aHSFOcc := Ar_Construct "array"
 	Let aHSFKn := Ar_Construct "array"
-	Let aHSFFc := Ar_Construct "array"
 	Let iHSFPn := 0
+	Let iHSFB0 := 0
 	Let iHSFJ := 0
 	While iHSFJ < iHSFN
 		Let iHSFI := aHSFOrd[iHSFJ]
 		Let iHSFW := aHSFW[iHSFI]
 		Let iHSFH := aHSFH[iHSFI]
 		Let iHSFOn := 0
-		Let iHSFPg := 0
-		While iHSFPg < iHSFPn && iHSFOn == 0
-			Let iHSFT := aHSFKn[iHSFPg]
-			Let iHSFC := aHSFFc[iHSFPg]
-			If iHSFT < 80 && iHSFC >= iHSFW * iHSFH
-				Let iHSFB0 := iHSFPg * 130
-				Let iHSFY := 0
-				While iHSFY <= 13 - iHSFH && iHSFOn == 0
-					Let iHSFX := 0
-					While iHSFX <= 10 - iHSFW && iHSFOn == 0
-						Let iHSFFree := 1
-						Let iHSFR := iHSFY
-						While iHSFR < iHSFY + iHSFH && iHSFFree == 1
-							Let iHSFC := iHSFX
-							While iHSFC < iHSFX + iHSFW && iHSFFree == 1
-								Let iHSFT := aHSFOcc[iHSFB0 + iHSFR * 10 + iHSFC]
-								If iHSFT != 0
-									Let iHSFFree := 0
-								EndIf
-								Let iHSFC += 1
-							Loop
-							Let iHSFR += 1
+		Let iHSFY := iHSFB0
+		While iHSFOn == 0
+			While iHSFPn < iHSFY + iHSFH
+				Let iHSFR := 0
+				While iHSFR < 10
+					Ar_Append aHSFOcc 0
+					Let iHSFR += 1
+				Loop
+				Ar_Append aHSFKn 10
+				Let iHSFPn += 1
+			Loop
+			Let iHSFT := aHSFKn[iHSFY]
+			If iHSFT >= iHSFW
+				Let iHSFX := 0
+				While iHSFX <= 10 - iHSFW && iHSFOn == 0
+					Let iHSFFree := 1
+					Let iHSFR := iHSFY
+					While iHSFR < iHSFY + iHSFH && iHSFFree == 1
+						Let iHSFC := iHSFX
+						While iHSFC < iHSFX + iHSFW && iHSFFree == 1
+							Let iHSFT := aHSFOcc[iHSFR * 10 + iHSFC]
+							If iHSFT != 0
+								Let iHSFFree := 0
+							EndIf
+							Let iHSFC += 1
 						Loop
-						If iHSFFree == 1
-							Let iHSFOn := 1
-						Else
-							Let iHSFX += 1
-						EndIf
+						Let iHSFR += 1
 					Loop
-					If iHSFOn == 0
-						Let iHSFY += 1
+					If iHSFFree == 1
+						Let iHSFOn := 1
+					Else
+						Let iHSFX += 1
 					EndIf
 				Loop
 			EndIf
 			If iHSFOn == 0
-				Let iHSFPg += 1
+				Let iHSFY += 1
 			EndIf
 		Loop
-		If iHSFOn == 0
-			; a new page: the item goes top left (it always fits an empty page - sizes are at most 10 x 13)
-			Let iHSFPg := iHSFPn
-			Let iHSFPn += 1
-			Let iHSFR := 0
-			While iHSFR < 130
-				Ar_Append aHSFOcc 0
-				Let iHSFR += 1
-			Loop
-			Ar_Append aHSFKn 0
-			Ar_Append aHSFFc 130
-			Let iHSFX := 0
-			Let iHSFY := 0
-		EndIf
-		Let iHSFB0 := iHSFPg * 130
 		Let iHSFR := iHSFY
 		While iHSFR < iHSFY + iHSFH
 			Let iHSFC := iHSFX
 			While iHSFC < iHSFX + iHSFW
-				Let aHSFOcc[iHSFB0 + iHSFR * 10 + iHSFC] := 1
+				Let aHSFOcc[iHSFR * 10 + iHSFC] := 1
 				Let iHSFC += 1
 			Loop
+			Let iHSFT := aHSFKn[iHSFR]
+			Let aHSFKn[iHSFR] := iHSFT - iHSFW
 			Let iHSFR += 1
 		Loop
-		Let iHSFK := aHSFKn[iHSFPg]
-		Let aHSFKn[iHSFPg] := iHSFK + 1
-		Let iHSFT := aHSFFc[iHSFPg]
-		Let aHSFFc[iHSFPg] := iHSFT - iHSFW * iHSFH
+		Let iHSFT := 1
+		While iHSFB0 < iHSFPn && iHSFT == 1
+			If Eval (aHSFKn[iHSFB0]) > 0
+				Let iHSFT := 0
+			Else
+				Let iHSFB0 += 1
+			EndIf
+		Loop
+		Let iHSFPg := 0
+		Let iHSFK := 0
 		Let rHSFB := aHSFB[iHSFI]
 		PlayerRef.AuxVarSetRef (sHSFA + "B") rHSFB iHSFJ
 		Let fHSFN := aHSFCn[iHSFI]
@@ -498,17 +587,39 @@ Begin Function { iHSFSide }
 		PlayerRef.AuxVarSetFlt (sHSFA + "Ix") fHSFN iHSFJ
 		Let iHSFJ += 1
 	Loop
-	Let fHSFS := iHSFPn
+	; M8: _rows = rows of the tall grid, _pg = the first row shown (scroll), _pgn = rows / 13 (the thumb's
+	; size and step; more than 1 = it scrolls). The scroll stays where it was (after a deal), at most rows - 13.
+	SetUIFloat (sHSFG + "/_rows") iHSFPn
+	Let fHSFS := iHSFPn / 13
 	If fHSFS < 1
 		Let fHSFS := 1
 	EndIf
 	SetUIFloat (sHSFG + "/_pgn") fHSFS
 	SetUIFloat (sHSFG + "/_cnt") iHSFN
-	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
-	If fHSFV >= fHSFS
-		SetUIFloat (sHSFG + "/_pg") 0
+	SetUIFloat (sHSFG + "/_h1") iHSFHa1
+	SetUIFloat (sHSFG + "/_h2") iHSFHa2
+	SetUIFloat (sHSFG + "/_h3") iHSFHa3
+	SetUIFloat (sHSFG + "/_h4") iHSFHa4
+	SetUIFloat (sHSFG + "/_h5") iHSFHa5
+	If iHSFHa1 + iHSFHa2 + iHSFHa3 + iHSFHa4 + iHSFHa5 > 0
+		SetUIFloat (sHSFG + "/_h0") 1
+	Else
+		SetUIFloat (sHSFG + "/_h0") 0
 	EndIf
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: side %g filter %g - %g items on %g pages (mult %.4f, discount %g)" iHSFSide iHSFFt iHSFN fHSFS fHSFMult fHSFDisc
+	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
+	Let fHSFP := iHSFPn - 13
+	If fHSFP < 0
+		Let fHSFP := 0
+	EndIf
+	If fHSFV > fHSFP
+		SetUIFloat (sHSFG + "/_pg") fHSFP
+	EndIf
+	; smooth scroll (Tick.gek): the view and its target stay inside the list too, at the shown row
+	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
+	SetUIFloat (sHSFG + "/_sc") fHSFV
+	SetUIFloat (sHSFG + "/_tg") fHSFV
+	SetUIFloat (sHSFG + "/_fo") 0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: side %g filter %g - %g items in %g rows (mult %.4f, discount %g), pictures %g S.P.E.R.M. %g old-local %g old-sack %g pip-boy" iHSFSide iHSFFt iHSFN iHSFPn fHSFMult fHSFDisc iHSFNpS iHSFNpL iHSFNpO iHSFNpP
 	Let rHSFR := CompileScript "BANK\Page.gek"
 	If Eval IsFormValid rHSFR
 		Call rHSFR iHSFSide

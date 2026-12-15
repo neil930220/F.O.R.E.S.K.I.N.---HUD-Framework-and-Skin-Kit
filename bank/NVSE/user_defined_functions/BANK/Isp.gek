@@ -1,0 +1,466 @@
+Int iHSFOp
+Float fHSFA
+Float fHSFB
+Float fHSFC
+Float fHSFD
+Float fHSFE
+Int iHSFSd
+Int iHSFIx
+Int iHSFTy
+Int iHSFN
+Int iHSFI
+Int iHSFK
+Int iHSFIn
+Int iHSFHv
+Int iHSFOld
+Float fHSFX
+Float fHSFY
+Float fHSFW
+Float fHSFH
+Float fHSFV
+Float fHSFT
+Float fHSFS
+Float fHSFM
+Float fHSFQ
+Float fHSFR
+Int iHSFPc
+Float fHSFDx
+Float fHSFDy
+Float fHSFZw
+Float fHSFRs
+Float fHSFP
+Float fHSFPx
+Float fHSFPy
+Ref rHSFB
+Ref rHSFFn
+Ref rHSFSn
+String_Var sHSFA
+String_Var sHSFT
+String_Var sHSFP
+
+Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
+
+	; Owner request 2026-12-14 (Bald, a Tarkov inspect crop: "a inpsect window, dragble"; the big-picture version, no
+	; 3D): the INSPECT window BANK/Isp (static, gen_frame.py ISP_*: 480 wide, title 20, path / weight line, picture
+	; area 1, 40, 478 x 230, stat rows from y 278 in two columns 227 wide at x 8 / 243, 21 apart, description 70).
+	; One at a time. State *BkIw: 0 dragging, 1 / 2 the grab point in the window, 3 X hovered.
+	; Ops: 1 every frame (Tick.gek: fHSFA / fHSFB cursor, fHSFC left press) - returns 1 while the cursor is over the
+	; window or it is being dragged (the caller then drops the click / wheel / hover); 2 open (fHSFA side 1 trader,
+	; 2 player, fHSFB list index); 3 close (fHSFA 1 = with the cancel sound).
+	If iHSFOp == 3
+		; the 3D model off first (Isp3d.gek op 4, also when the window is already hidden)
+		Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 4 PlayerRef 0 0 0 0 0 0 0 0
+		EndIf
+		PlayerRef.AuxVarSetFlt "*BkIw" 0 8
+		If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 1
+			SetUIFloat "BarterMenu/BANK/Isp/visible" 0
+			SetUIFloat "BarterMenu/BANK/Isp/Cls/H/visible" 0
+			PlayerRef.AuxVarSetFlt "*BkIw" 0 0
+			If fHSFA == 1
+				Let rHSFSn := CompileScript "BANK\Snd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn 4 PlayerRef
+				EndIf
+			EndIf
+		EndIf
+		Return
+	EndIf
+
+	; ---- 1: every frame - the X, the title drag
+	If iHSFOp == 1
+		Let fHSFRs := 0
+		If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 0
+			SetFunctionValue 0
+			Return
+		EndIf
+		Let fHSFX := fHSFA - (GetUIFloat "BarterMenu/BANK/Isp/x")
+		Let fHSFY := fHSFB - (GetUIFloat "BarterMenu/BANK/Isp/y")
+		Let fHSFH := GetUIFloat "BarterMenu/BANK/Isp/_h"
+		; the window fits the description's real height (laid out after the open)
+		If Eval (GetUIFloat "BarterMenu/BANK/Isp/D/visible") == 1
+			Let fHSFW := (GetUIFloat "BarterMenu/BANK/Isp/DR/y") + (GetUIFloat "BarterMenu/BANK/Isp/D/height") + 16
+			If fHSFW > 300 && (fHSFW - fHSFH > 0.5 || fHSFH - fHSFW > 0.5)
+				Let fHSFH := fHSFW
+				SetUIFloat "BarterMenu/BANK/Isp/_h" fHSFH
+			EndIf
+		EndIf
+		Let iHSFIn := 0
+		If fHSFX >= 0 && fHSFY >= 0 && fHSFX < 480 && fHSFY < fHSFH
+			Let iHSFIn := 1
+		EndIf
+		; the picture area (1, 40, 478 x 230) - where the 3D model turns and zooms
+		Let iHSFPc := 0
+		If fHSFX >= 1 && fHSFX < 479 && fHSFY >= 40 && fHSFY < 270
+			Let iHSFPc := 1
+		EndIf
+		; the X: 16 x 16 at 461, 2
+		Let iHSFHv := 0
+		If fHSFX >= 461 && fHSFX < 477 && fHSFY >= 2 && fHSFY < 18
+			Let iHSFHv := 1
+		EndIf
+		Let iHSFOld := PlayerRef.AuxVarGetFlt "*BkIw" 3
+		If iHSFHv != iHSFOld
+			PlayerRef.AuxVarSetFlt "*BkIw" iHSFHv 3
+			SetUIFloat "BarterMenu/BANK/Isp/Cls/H/visible" iHSFHv
+			If iHSFHv == 1
+				Let rHSFSn := CompileScript "BANK\Snd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn 11 PlayerRef
+				EndIf
+			EndIf
+		EndIf
+		; owner fix 22:2x (Bald: "undragable") - presses on the window logged; the drag works (22:43), Debug=1 only now
+		If fHSFC == 1
+			If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+				Let fHSFQ := GetUIFloat "BarterMenu/BANK/Isp/x"
+				Let fHSFR := GetUIFloat "BarterMenu/BANK/Isp/y"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect press at %.0f %.0f - window %.0f %.0f h %.0f, in %g, X %g" fHSFA fHSFB fHSFQ fHSFR fHSFH iHSFIn iHSFHv
+			EndIf
+		EndIf
+		If fHSFC == 1 && iHSFIn == 1
+			If iHSFHv == 1
+				Let rHSFFn := CompileScript "BANK\Isp.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn 3 1 0 0 0 0
+				EndIf
+				SetFunctionValue 1
+				Return
+			ElseIf fHSFY < 20
+				PlayerRef.AuxVarSetFlt "*BkIw" 1 0
+				PlayerRef.AuxVarSetFlt "*BkIw" fHSFX 1
+				PlayerRef.AuxVarSetFlt "*BkIw" fHSFY 2
+			ElseIf iHSFPc == 1
+				; a press on the model starts turning it; a second press within 350 ms puts it back to the start
+				PlayerRef.AuxVarSetFlt "*BkIw" 1 4
+				PlayerRef.AuxVarSetFlt "*BkIw" fHSFA 5
+				PlayerRef.AuxVarSetFlt "*BkIw" fHSFB 6
+				Let fHSFP := GetTimePlayed 0
+				If Eval (fHSFP - (PlayerRef.AuxVarGetFlt "*BkIw" 7)) < 350
+					Let fHSFRs := 1
+				EndIf
+				PlayerRef.AuxVarSetFlt "*BkIw" fHSFP 7
+			EndIf
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*BkIw" 0) == 1
+			If IsKeyPressed 256 2
+				Let iHSFIn := 1
+				Let fHSFX := fHSFA - (PlayerRef.AuxVarGetFlt "*BkIw" 1)
+				Let fHSFY := fHSFB - (PlayerRef.AuxVarGetFlt "*BkIw" 2)
+				; kept inside the B.A.N.K. frame
+				Let fHSFW := (GetUIFloat "BarterMenu/BANK/width") - 480
+				If fHSFX > fHSFW
+					Let fHSFX := fHSFW
+				EndIf
+				If fHSFX < 0
+					Let fHSFX := 0
+				EndIf
+				Let fHSFW := (GetUIFloat "BarterMenu/BANK/height") - fHSFH
+				If fHSFY > fHSFW
+					Let fHSFY := fHSFW
+				EndIf
+				If fHSFY < 0
+					Let fHSFY := 0
+				EndIf
+				SetUIFloat "BarterMenu/BANK/Isp/x" fHSFX
+				SetUIFloat "BarterMenu/BANK/Isp/y" fHSFY
+			Else
+				PlayerRef.AuxVarSetFlt "*BkIw" 0 0
+				If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+					Let fHSFQ := GetUIFloat "BarterMenu/BANK/Isp/x"
+					Let fHSFR := GetUIFloat "BarterMenu/BANK/Isp/y"
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect dragged to %.0f %.0f" fHSFQ fHSFR
+				EndIf
+			EndIf
+		EndIf
+		; ---- the 3D model (Isp3d.gek op 3): turned by a left drag in the picture, zoomed by the wheel there, double click
+		; = back to the start; placed on the picture's middle every frame (it follows the window)
+		If Eval (PlayerRef.AuxVarGetFlt "*BkIw" 8) == 1
+			Let fHSFDx := 0
+			Let fHSFDy := 0
+			If Eval (PlayerRef.AuxVarGetFlt "*BkIw" 4) == 1
+				If IsKeyPressed 256 2
+					Let fHSFDx := fHSFA - (PlayerRef.AuxVarGetFlt "*BkIw" 5)
+					Let fHSFDy := fHSFB - (PlayerRef.AuxVarGetFlt "*BkIw" 6)
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFA 5
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFB 6
+					Let iHSFIn := 1
+				Else
+					PlayerRef.AuxVarSetFlt "*BkIw" 0 4
+				EndIf
+			EndIf
+			; middle drag in the picture = pan (owner request 14:56, for a close look); *BkIw 9 panning, 10 / 11 last cursor
+			Let fHSFPx := 0
+			Let fHSFPy := 0
+			If IsKeyPressed 258 2
+				If Eval (PlayerRef.AuxVarGetFlt "*BkIw" 9) == 1
+					Let fHSFPx := fHSFA - (PlayerRef.AuxVarGetFlt "*BkIw" 10)
+					Let fHSFPy := fHSFB - (PlayerRef.AuxVarGetFlt "*BkIw" 11)
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFA 10
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFB 11
+					Let iHSFIn := 1
+				ElseIf iHSFPc == 1
+					PlayerRef.AuxVarSetFlt "*BkIw" 1 9
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFA 10
+					PlayerRef.AuxVarSetFlt "*BkIw" fHSFB 11
+				EndIf
+			Else
+				PlayerRef.AuxVarSetFlt "*BkIw" 0 9
+			EndIf
+			Let fHSFZw := 0
+			If iHSFPc == 1
+				If fHSFD == 8
+					Let fHSFZw := 1
+				ElseIf fHSFD == 9
+					Let fHSFZw := 0 - 1
+				EndIf
+			EndIf
+			Let fHSFQ := (GetUIFloat "BarterMenu/x") + (GetUIFloat "BarterMenu/BANK/x") + (GetUIFloat "BarterMenu/BANK/Isp/x") + 240
+			Let fHSFR := (GetUIFloat "BarterMenu/y") + (GetUIFloat "BarterMenu/BANK/y") + (GetUIFloat "BarterMenu/BANK/Isp/y") + 155
+			Let iHSFHv := 0
+			Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+			If Eval IsFormValid rHSFFn
+				Let iHSFHv := Call rHSFFn 3 PlayerRef fHSFQ fHSFR fHSFDx fHSFDy fHSFZw fHSFRs fHSFPx fHSFPy
+			EndIf
+			If iHSFHv == 0
+				; the model is gone (a close event, the overlay reset) - the flat picture back
+				PlayerRef.AuxVarSetFlt "*BkIw" 0 8
+				PlayerRef.AuxVarSetFlt "*BkIw" 0 4
+				SetUIFloat "BarterMenu/BANK/Isp/I/visible" 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - the model is gone, the flat picture back"
+			EndIf
+		EndIf
+		SetFunctionValue iHSFIn
+		Return
+	EndIf
+
+	; ---- 2: open on an item of a grid
+	If iHSFOp != 2
+		Return
+	EndIf
+	Let iHSFSd := fHSFA
+	Let iHSFIx := fHSFB
+	If iHSFSd == 1
+		Let sHSFA := "*BkT"
+	Else
+		Let sHSFA := "*BkS"
+	EndIf
+	Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFIx
+	If Eval (IsFormValid rHSFB) == 0
+		Sv_Destruct sHSFA
+		Return
+	EndIf
+	Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFIx
+	PlayerRef.AuxVarErase "*BkIw"
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 0
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 1
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 2
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 3
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 4
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 5
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 6
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 7
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 8
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 9
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 10
+	PlayerRef.AuxVarSetFlt "*BkIw" 0 11
+	; a model of an earlier inspect off
+	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0 0 0
+	EndIf
+	SetUIFloat "BarterMenu/BANK/Isp/Cls/H/visible" 0
+
+	; the name, the weight
+	Let sHSFT := Sv_Construct "%n" rHSFB
+	SetUIString "BarterMenu/BANK/Isp/N/string" (sHSFT)
+	Let fHSFW := GetWeight rHSFB
+	Let sHSFT := Sv_Construct "%.2f" fHSFW
+	SetUIString "BarterMenu/BANK/Isp/Wg/string" (sHSFT)
+
+	; the path: the kind, then what it is (weapon type / the apparel's slots / the aid's equip type)
+	Let iHSFTy := GetType rHSFB
+	Let sHSFP := "Misc"
+	If iHSFTy == 40
+		Let iHSFK := GetWeaponType rHSFB
+		Let sHSFP := "Weapons"
+		If iHSFK == 0
+			Let sHSFP := "Weapons > Unarmed"
+		ElseIf iHSFK <= 2
+			Let sHSFP := "Weapons > Melee"
+		ElseIf iHSFK == 3
+			Let sHSFP := "Weapons > Pistols"
+		ElseIf iHSFK == 4
+			Let sHSFP := "Weapons > Energy pistols"
+		ElseIf iHSFK == 5
+			Let sHSFP := "Weapons > Rifles"
+		ElseIf iHSFK == 6
+			Let sHSFP := "Weapons > Automatic rifles"
+		ElseIf iHSFK == 7
+			Let sHSFP := "Weapons > Energy rifles"
+		ElseIf iHSFK == 8
+			Let sHSFP := "Weapons > Big guns"
+		ElseIf iHSFK == 9
+			Let sHSFP := "Weapons > Launchers"
+		ElseIf iHSFK >= 10
+			Let sHSFP := "Weapons > Explosives"
+		EndIf
+	ElseIf iHSFTy == 24
+		Let fHSFM := GetEquipmentSlotsMask rHSFB
+		Let sHSFP := "Apparel > Accessories"
+		If Eval ((Floor (fHSFM / 4)) % 2) == 1
+			Let sHSFP := "Apparel > Body"
+		ElseIf Eval ((Floor fHSFM) % 2) == 1
+			Let sHSFP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFM / 1024)) % 2) == 1
+			Let sHSFP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFM / 512)) % 2) == 1
+			Let sHSFP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFM / 2048)) % 2) == 1
+			Let sHSFP := "Apparel > Eyewear"
+		ElseIf Eval ((Floor (fHSFM / 16384)) % 2) == 1
+			Let sHSFP := "Apparel > Masks"
+		EndIf
+	ElseIf iHSFTy == 41
+		Let sHSFP := "Ammo"
+	ElseIf iHSFTy == 47
+		Let iHSFK := GetEquipType rHSFB
+		Let sHSFP := "Aid"
+		If iHSFK == 10
+			Let sHSFP := "Aid > Chems"
+		ElseIf iHSFK == 11
+			Let sHSFP := "Aid > Stimpaks"
+		ElseIf iHSFK == 12
+			Let sHSFP := "Aid > Food"
+		ElseIf iHSFK == 13
+			Let sHSFP := "Aid > Alcohol"
+		EndIf
+	ElseIf iHSFTy == 25
+		Let sHSFP := "Misc > Books"
+	ElseIf iHSFTy == 46
+		Let sHSFP := "Misc > Keys"
+	ElseIf iHSFTy == 49
+		Let sHSFP := "Misc > Notes"
+	EndIf
+	SetUIString "BarterMenu/BANK/Isp/Pa/string" (sHSFP)
+
+	; the picture: the grid's own (S.A.C.K.), its cells' shape kept, at most 85 % of the area and 110 units a cell;
+	; a plain icon (no made picture) square
+	Let sHSFT := PlayerRef.AuxVarGetStr (sHSFA + "Pic") iHSFIx
+	SetUIString "BarterMenu/BANK/Isp/I/filename" (sHSFT)
+	If Eval (PlayerRef.AuxVarGetFlt (sHSFA + "Ix") iHSFIx) == 1
+		Let fHSFW := PlayerRef.AuxVarGetFlt (sHSFA + "W") iHSFIx
+		Let fHSFH := PlayerRef.AuxVarGetFlt (sHSFA + "H") iHSFIx
+		If fHSFW < 1
+			Let fHSFW := 1
+		EndIf
+		If fHSFH < 1
+			Let fHSFH := 1
+		EndIf
+		Let fHSFS := 406 / fHSFW
+		Let fHSFT := 195 / fHSFH
+		If fHSFT < fHSFS
+			Let fHSFS := fHSFT
+		EndIf
+		If fHSFS > 110
+			Let fHSFS := 110
+		EndIf
+		Let fHSFW := Floor (fHSFW * fHSFS)
+		Let fHSFH := Floor (fHSFH * fHSFS)
+	Else
+		Let fHSFW := 120
+		Let fHSFH := 120
+	EndIf
+	SetUIFloat "BarterMenu/BANK/Isp/I/width" fHSFW
+	SetUIFloat "BarterMenu/BANK/Isp/I/height" fHSFH
+	SetUIFloat "BarterMenu/BANK/Isp/I/x" (1 + Floor ((478 - fHSFW) / 2))
+	SetUIFloat "BarterMenu/BANK/Isp/I/y" (40 + Floor ((230 - fHSFH) / 2))
+
+	; the stat rows (Info.gek side + 10 -> InfRow.gek panel 1), the first half left, the rest right
+	Let iHSFN := 0
+	Let rHSFFn := CompileScript "BANK\Info.gek"
+	If Eval IsFormValid rHSFFn
+		Let iHSFN := Call rHSFFn (iHSFSd + 10) rHSFB fHSFV
+	EndIf
+	Let iHSFK := Floor ((iHSFN + 1) / 2)
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFT := Sv_Construct "BarterMenu/BANK/Isp/Rows/K%g/" iHSFI
+		If iHSFI < iHSFK
+			SetUIFloat (sHSFT + "x") 8
+			SetUIFloat (sHSFT + "y") (278 + 21 * iHSFI)
+		Else
+			SetUIFloat (sHSFT + "x") 243
+			SetUIFloat (sHSFT + "y") (278 + 21 * (iHSFI - iHSFK))
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Let fHSFH := 278 + 21 * iHSFK + 4
+
+	; the description (IspDsc.gek: table ini, B42 Descriptions, form text or an auto line), sized to its lines
+	Let sHSFT := ""
+	Let rHSFFn := CompileScript "BANK\IspDsc.gek"
+	If Eval IsFormValid rHSFFn
+		Let sHSFT := Call rHSFFn rHSFB
+	EndIf
+	If Eval (Sv_Length sHSFT) > 0
+		SetUIFloat "BarterMenu/BANK/Isp/DR/y" fHSFH
+		SetUIFloat "BarterMenu/BANK/Isp/D/y" (fHSFH + 6)
+		SetUIString "BarterMenu/BANK/Isp/D/string" (sHSFT)
+		SetUIFloat "BarterMenu/BANK/Isp/DR/visible" 1
+		SetUIFloat "BarterMenu/BANK/Isp/D/visible" 1
+		; D/height is laid out a frame later (owner 2026-12-15: 3 lines in a 2-line box): a wide guess here, op 1 fits it
+		Let fHSFW := 17 * (Floor (((Sv_Length sHSFT) + 59) / 60))
+		Let fHSFH += fHSFW + 12
+	Else
+		SetUIFloat "BarterMenu/BANK/Isp/DR/visible" 0
+		SetUIFloat "BarterMenu/BANK/Isp/D/visible" 0
+	EndIf
+	Let fHSFH += 4
+	SetUIFloat "BarterMenu/BANK/Isp/_h" fHSFH
+
+	; near the middle of the frame (a little up), shown
+	; owner fix 22:3x (Bald: "undragable"): the real cause - the close button was a child tile named "X", and tile
+	; paths ignore case, so "Isp/x" named that child, not the window's x trait (GetUIFloat read -999, SetUIFloat
+	; moved nothing). It is "Cls" now: never name a child x, y, width, height or a trait the scripts read.
+	; Before that fix: in game the window read x -999 (drawn at the frame's left edge) and every
+	; press counted as outside it - the size is read into a variable first, the place kept inside the frame, logged
+	Let fHSFQ := GetUIFloat "BarterMenu/BANK/width"
+	Let fHSFR := GetUIFloat "BarterMenu/BANK/height"
+	Let fHSFX := Floor ((fHSFQ - 480) / 2)
+	Let fHSFY := Floor ((fHSFR - fHSFH) / 2) - 20
+	If fHSFX < 0
+		Let fHSFX := 0
+	EndIf
+	If fHSFY < 0
+		Let fHSFY := 0
+	EndIf
+	SetUIFloat "BarterMenu/BANK/Isp/x" fHSFX
+	SetUIFloat "BarterMenu/BANK/Isp/y" fHSFY
+	Let fHSFS := GetUIFloat "BarterMenu/BANK/Isp/x"
+	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect open - frame %.0f x %.0f, window at %.0f %.0f (reads x %.0f), h %.0f" fHSFQ fHSFR fHSFX fHSFY fHSFS fHSFH
+	EndIf
+	; (the click sound: Ctx.gek's, the INSPECT row)
+	SetUIFloat "BarterMenu/BANK/Isp/visible" 1
+	; owner request 14:44 (Bald: "換成可以轉的 3D 模型"): the item's 3D model over the picture area (Isp3d.gek); the
+	; flat picture stays when there is no model, no JohnnyGuitar overlay or the load fails
+	SetUIFloat "BarterMenu/BANK/Isp/I/visible" 1
+	Let fHSFQ := (GetUIFloat "BarterMenu/x") + (GetUIFloat "BarterMenu/BANK/x") + fHSFX + 240
+	Let fHSFR := (GetUIFloat "BarterMenu/y") + (GetUIFloat "BarterMenu/BANK/y") + fHSFY + 155
+	Let iHSFK := 0
+	Let rHSFFn := CompileScript "BANK\Isp3d.gek"
+	If Eval IsFormValid rHSFFn
+		Let iHSFK := Call rHSFFn 1 rHSFB fHSFQ fHSFR 0 0 0 0 0 0
+	EndIf
+	If iHSFK == 1
+		SetUIFloat "BarterMenu/BANK/Isp/I/visible" 0
+		PlayerRef.AuxVarSetFlt "*BkIw" 1 8
+	EndIf
+	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect %n - side %g, index %g, %g rows, height %g" rHSFB iHSFSd iHSFIx iHSFN fHSFH
+	EndIf
+	Sv_Destruct sHSFA sHSFT sHSFP
+
+End

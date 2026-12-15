@@ -9,11 +9,15 @@ Float fHSFBkH
 Float fHSFBkX
 Float fHSFBkY
 Float fHSFBkD
+Float fHSFBkC
 String_Var sHSFBkT
 Array_Var aHSFBkL
 Array_Var aHSFBkE
 Float fHSFBkMs
 Float fHSFBkDb
+Int iHSFBkI
+Array_Var aHSFBkS
+Array_Var aHSFBkK
 
 Begin Function { iHSFBkMenu }
 
@@ -53,8 +57,15 @@ Begin Function { iHSFBkMenu }
 	EndIf
 	Let fHSFBkA := GetUIFloat "BarterMenu/x"
 	Let fHSFBkB := GetUIFloat "BarterMenu/y"
-	Let fHSFBkX := Floor ((fHSFBkW - 1640) / 2) - fHSFBkA
-	Let fHSFBkY := 40 - fHSFBkB
+	; owner fix 18:29x: centred by the frame's own size (style A 1680 x 872, C 1640 x 880), 1640 x 880 if unknown
+	Let fHSFBkC := GetUIFloat "BarterMenu/BANK/width"
+	Let fHSFBkD := GetUIFloat "BarterMenu/BANK/height"
+	If fHSFBkC <= 0 || fHSFBkD <= 0
+		Let fHSFBkC := 1640
+		Let fHSFBkD := 880
+	EndIf
+	Let fHSFBkX := Floor ((fHSFBkW - fHSFBkC) / 2) - fHSFBkA
+	Let fHSFBkY := Floor ((960 - fHSFBkD) / 2) - fHSFBkB
 	If fHSFBkDb == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open - screen %g units wide, menu tile at %g %g, frame at %g %g" fHSFBkW fHSFBkA fHSFBkB fHSFBkX fHSFBkY
 	EndIf
@@ -76,9 +87,39 @@ Begin Function { iHSFBkMenu }
 	EndIf
 	SetUIFloat "BarterMenu/BANK/_on" 1
 	SetUIFloat "BarterMenu/BANK/_md" 4
+	; ---- the style's runtime colours (M5f): Config/FORESKIN/Addons/BANK/style.ini [Runtime] (gen_frame.py writes it per
+	; style) -> *BkSty, 0xRRGGBB as a number: 0 SearchBox, 1 SearchBoxFocus, 2 SearchText, 3 SearchTextActive,
+	; 4 - 12 CellCat0 - 8. A missing key (0) keeps the built-in value (style A).
+	Let aHSFBkK := Ar_List "SearchBox", "SearchBoxFocus", "SearchText", "SearchTextActive", "CellCat0", "CellCat1", "CellCat2", "CellCat3", "CellCat4", "CellCat5", "CellCat6", "CellCat7", "CellCat8"
+	Let aHSFBkS := Ar_List 1052946, 2895400, 7895672, 15127180, 3948093, 1451572, 3551766, 526344, 2631720, 4335636, 3021886, 1585180, 4068886
+	PlayerRef.AuxVarErase "*BkSty"
+	Let iHSFBkI := 0
+	While iHSFBkI < 13
+		Let sHSFBkT := "Runtime:" + aHSFBkK[iHSFBkI]
+		Let fHSFBkA := GetINIFloat (sHSFBkT) "FORESKIN/Addons/BANK/style"
+		If fHSFBkA <= 0 || fHSFBkA > 16777215
+			Let fHSFBkA := aHSFBkS[iHSFBkI]
+		EndIf
+		PlayerRef.AuxVarSetFlt "*BkSty" fHSFBkA iHSFBkI
+		Let iHSFBkI += 1
+	Loop
+	; the item cells' category colours from S.A.C.K. when it is there (owner choice 2026-12-13, SackCol.gek)
+	Let rHSFFn := CompileScript "BANK\SackCol.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
+	; ---- M7: the style's layout numbers (style.ini [Layout] -> *BkLy, Layout.gek), before anything is packed or drawn
+	Let rHSFFn := CompileScript "BANK\Layout.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Layout.gek did NOT compile - see nvse.log"
+	EndIf
 	; the search box starts empty and unfocused in every trade menu (Search.gek)
 	PlayerRef.AuxVarSetStr "*BkQ" " "
+	PlayerRef.AuxVarSetStr "*BkQT" " "
 	PlayerRef.AuxVarSetFlt "*BkSF" 0
+	PlayerRef.AuxVarSetFlt "*BkSS" 2
 	; the grids are in the static Frame.xml too (T and S with 80 slots each): Grid.gek (runtime inject) only without it
 	If Eval (GetUIFloat "BarterMenu/BANK/_st") != 1
 		Let rHSFFn := CompileScript "BANK\Grid.gek"
@@ -137,6 +178,10 @@ Begin Function { iHSFBkMenu }
 		Let rHSFBkC := rHSFBkM.GetMerchantContainer
 		Let sHSFBkT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFBkM fHSFBkA fHSFBkB fHSFBkD
 		SetUIString "BarterMenu/BANK/Ttl/string" (sHSFBkT)
+		Let rHSFFn := CompileScript "BANK\Wt.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
 		If Eval IsFormValid rHSFBkC
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, container %n (%i)" rHSFBkM rHSFBkM fHSFBkA rHSFBkC rHSFBkC
 		Else

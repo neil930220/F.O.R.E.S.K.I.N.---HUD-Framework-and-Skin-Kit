@@ -1,10 +1,12 @@
 Begin Function {}
 
 	; Every frame while the trade menu is open (menu mode): the cursor in B.A.N.K. units, the zone under it (1 BUY
-	; tab, 2 SELL tab, 3 DEAL!, 4 trader grid, 5 deal area, 6 stash) shown by the Hov veil, and left clicks on the
+	; tab, 2 SELL tab, 3 DEAL!, 4 trader grid, 5 deal area, 6 stash, 7 LEAVE, 8 clear the deal) shown by the Hov veil, and left clicks on the
 	; tabs / DEAL! / LEAVE, the grids (GridIn.gek), dragging (Drag.gek) and the SEARCH box (Search.gek). Removes
 	; itself when the menu is gone. Logs beyond errors only with Debug=1 (*BkDbg, Boot.gek).
 	Float fHSFMx
+	Ref rHSFSn
+	Int iHSFSk
 	Float fHSFMy
 	Float fHSFH
 	Float fHSFZ
@@ -18,15 +20,27 @@ Begin Function {}
 	Ref rHSFIn
 	Int iHSFWh
 	Int iHSFCl
+	Array_Var aHSFZn
+	Array_Var aHSFZi
 	Float fHSFDb
+	Float fHSFRb
+	Float fHSFDp
+	Int iHSFRc
+	Int iHSFCx
+	Ref rHSFCx
 
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		Let rHSFSelf := CompileScript "BANK\Tick.gek"
 		SetGameMainLoopCallback rHSFSelf 0
+		; the INSPECT window's 3D model off (Isp3d.gek op 4 - the overlay only, no menu tile)
+		Let rHSFIn := CompileScript "BANK\Isp3d.gek"
+		If Eval IsFormValid rHSFIn
+			Call rHSFIn 4 PlayerRef 0 0 0 0 0 0 0 0
+		EndIf
 		; the search box's keys back, whatever happened (no tile touched - the menu is gone)
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 4
+			Call rHSFIn 4 0
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: tick stops - BarterMenu/BANK is gone"
@@ -44,9 +58,14 @@ Begin Function {}
 		Return
 	ElseIf fHSFZ == 1
 		SetUIFloat "BarterMenu/BANK/_quit" 2
+		; the INSPECT window's 3D model off (Isp3d.gek op 4 - the overlay only, no menu tile)
+		Let rHSFIn := CompileScript "BANK\Isp3d.gek"
+		If Eval IsFormValid rHSFIn
+			Call rHSFIn 4 PlayerRef 0 0 0 0 0 0 0 0
+		EndIf
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 4
+			Call rHSFIn 4 0
 		EndIf
 		If fHSFDb == 1
 			Let fHSFP := GetTimePlayed 0
@@ -68,10 +87,25 @@ Begin Function {}
 	; go of the keys.
 	If Eval (GetActiveMenuMode) != 1053
 		SetUIFloat "BarterMenu/BANK/_mp" 1
+		; M9: the item menu / amount picker close (its keys back), and the INSPECT window (Ctx op 4)
+		Let rHSFCx := CompileScript "BANK\Ctx.gek"
+		If Eval IsFormValid rHSFCx
+			If Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
+				Call rHSFCx 3 0 0 0 0 0
+			EndIf
+			If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 1
+				Call rHSFCx 4 0 0 0 0 0
+			EndIf
+		EndIf
+		; Space back to the game while another menu is on top (M6)
+		If Eval (PlayerRef.AuxVarGetFlt "*BkSpD") == 1
+			PlayerRef.AuxVarSetFlt "*BkSpD" 0
+			EnableKey 57 1
+		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
 			Let rHSFIn := CompileScript "BANK\Search.gek"
 			If Eval IsFormValid rHSFIn
-				Call rHSFIn 3
+				Call rHSFIn 3 0
 			EndIf
 		EndIf
 		Return
@@ -80,7 +114,37 @@ Begin Function {}
 	If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 1
+			Call rHSFIn 1 0
+		EndIf
+	EndIf
+	; ---- M6: Space = DEAL! The stock menu binds no Space to anything visible (barter_menu.xml: only xbuttonx /
+	; xbuttonb), but the hidden stock lists could still take it, so Space is held disabled while trading (raw read
+	; with IsKeyPressed 57 2) and given back on LEAVE / another menu / the menu gone (Search.gek op 4, *BkSpD).
+	; Not while the SEARCH box is focused (Space is a typed blank there).
+	If Eval (PlayerRef.AuxVarGetFlt "*BkSpD") == 0
+		If Eval (IsKeyDisabled 57) == 0
+			DisableKey 57 1
+			PlayerRef.AuxVarSetFlt "*BkSpD" 1
+		EndIf
+	EndIf
+	Let fHSFP := IsKeyPressed 57 2
+	Let fHSFQ := GetUIFloat "BarterMenu/BANK/_sp"
+	If fHSFP != fHSFQ
+		SetUIFloat "BarterMenu/BANK/_sp" fHSFP
+		If fHSFP == 1
+			If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 0
+				; M9: Space closes the item menu / picker and the INSPECT window first
+				Let rHSFCx := CompileScript "BANK\Ctx.gek"
+				If Eval IsFormValid rHSFCx
+					Call rHSFCx 3 0 0 0 0 0
+					Call rHSFCx 4 0 0 0 0 0
+				EndIf
+				; owner fix 2026-12-14: also with an empty deal - Deal.gek then plays the refusal (Snd.gek 5)
+				Let rHSFIn := CompileScript "BANK\Deal.gek"
+				If Eval IsFormValid rHSFIn
+					Call rHSFIn
+				EndIf
+			EndIf
 		EndIf
 	EndIf
 	Let fHSFMx := GetCursorPos X
@@ -96,55 +160,39 @@ Begin Function {}
 	Let fHSFP := GetUIFloat "BarterMenu/y"
 	Let fHSFQ := GetUIFloat "BarterMenu/BANK/_oy"
 	Let fHSFMy := fHSFMy - fHSFP - fHSFQ
-	; ---- the zone under the cursor
+	; ---- the zone under the cursor. M7: the rectangles come from the style's layout (*BkLy, Layout.gek), in this
+	; order of priority: 1 BUY, 2 SELL, 8 clear, 3 DEAL!, 7 LEAVE, 4 trader side, 5 deal side, 6 stash side.
 	Let fHSFZ := 0
-	If fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 680 && fHSFMx < 818
-		Let fHSFZ := 1
-		Let fHSFZx := 680
-		Let fHSFZy := 60
-		Let fHSFZw := 138
-		Let fHSFZh := 44
-	ElseIf fHSFMy >= 60 && fHSFMy < 104 && fHSFMx >= 822 && fHSFMx < 960
-		Let fHSFZ := 2
-		Let fHSFZx := 822
-		Let fHSFZy := 60
-		Let fHSFZw := 138
-		Let fHSFZh := 44
-	ElseIf fHSFMy >= 114 && fHSFMy < 170 && fHSFMx >= 680 && fHSFMx < 960
-		Let fHSFZ := 3
-		Let fHSFZx := 680
-		Let fHSFZy := 114
-		Let fHSFZw := 280
-		Let fHSFZh := 56
-	ElseIf fHSFMy >= 6 && fHSFMy < 40 && fHSFMx >= 1480 && fHSFMx < 1630
-		Let fHSFZ := 7
-		Let fHSFZx := 1480
-		Let fHSFZy := 6
-		Let fHSFZw := 150
-		Let fHSFZh := 34
-	ElseIf fHSFMy >= 96 && fHSFMy < 860 && fHSFMx >= 20 && fHSFMx < 660
-		Let fHSFZ := 4
-		Let fHSFZx := 20
-		Let fHSFZy := 96
-		Let fHSFZw := 640
-		Let fHSFZh := 764
-	ElseIf fHSFMy >= 180 && fHSFMy < 860 && fHSFMx >= 680 && fHSFMx < 960
-		Let fHSFZ := 5
-		Let fHSFZx := 680
-		Let fHSFZy := 180
-		Let fHSFZw := 280
-		Let fHSFZh := 680
-	ElseIf fHSFMy >= 96 && fHSFMy < 860 && fHSFMx >= 980 && fHSFMx < 1620
-		Let fHSFZ := 6
-		Let fHSFZx := 980
-		Let fHSFZy := 96
-		Let fHSFZw := 640
-		Let fHSFZh := 764
-	EndIf
+	Let aHSFZn := Ar_List 1, 2, 8, 3, 7, 4, 5, 6
+	Let aHSFZi := Ar_List 0, 4, 8, 12, 16, 25, 33, 29
+	Let iHSFWh := 0
+	While iHSFWh < 8 && fHSFZ == 0
+		Let iHSFCl := aHSFZi[iHSFWh]
+		Let fHSFZx := PlayerRef.AuxVarGetFlt "*BkLy" iHSFCl
+		Let fHSFZy := PlayerRef.AuxVarGetFlt "*BkLy" (iHSFCl + 1)
+		Let fHSFZw := PlayerRef.AuxVarGetFlt "*BkLy" (iHSFCl + 2)
+		Let fHSFZh := PlayerRef.AuxVarGetFlt "*BkLy" (iHSFCl + 3)
+		If fHSFMx >= fHSFZx && fHSFMx < fHSFZx + fHSFZw && fHSFMy >= fHSFZy && fHSFMy < fHSFZy + fHSFZh
+			Let fHSFZ := aHSFZn[iHSFWh]
+		EndIf
+		Let iHSFWh += 1
+	Loop
 	Let fHSFP := GetUIFloat "BarterMenu/BANK/_hz"
 	If fHSFZ != fHSFP
 		SetUIFloat "BarterMenu/BANK/_hz" fHSFZ
-		If fHSFZ > 0 && fHSFZ != 4 && fHSFZ != 6
+		; owner request 2026-12-14: a tick when the cursor reaches a button (BUY SELL DEAL! LEAVE clear)
+		If fHSFZ == 1 || fHSFZ == 2 || fHSFZ == 3 || fHSFZ == 7 || fHSFZ == 8
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 11 PlayerRef
+			EndIf
+		EndIf
+		; owner fix 18:25x: a frame with shaped tab hovers (_hsh 1) shows its own for BUY / SELL / clear (1 2 8)
+		Let iHSFWh := 0
+		If fHSFZ == 1 || fHSFZ == 2 || fHSFZ == 8
+			Let iHSFWh := GetUIFloat "BarterMenu/BANK/_hsh"
+		EndIf
+		If fHSFZ > 0 && fHSFZ != 4 && fHSFZ != 6 && iHSFWh == 0
 			SetUIFloat "BarterMenu/BANK/Hov/x" fHSFZx
 			SetUIFloat "BarterMenu/BANK/Hov/y" fHSFZy
 			SetUIFloat "BarterMenu/BANK/Hov/width" fHSFZw
@@ -167,6 +215,50 @@ Begin Function {}
 	ElseIf IsKeyPressed 265 2
 		Let iHSFWh := 9
 	EndIf
+	; ---- M9: the right button, on the press only; the item menu / amount picker (Ctx.gek) takes the clicks and the
+	; wheel while open (nothing falls through to the grids, tabs or buttons under it)
+	Let iHSFRc := 0
+	Let fHSFRb := IsKeyPressed 257 2
+	If fHSFRb != (GetUIFloat "BarterMenu/BANK/_rq")
+		SetUIFloat "BarterMenu/BANK/_rq" fHSFRb
+		If fHSFRb == 1
+			Let iHSFRc := 1
+		EndIf
+	EndIf
+	Let iHSFCx := 0
+	Let rHSFCx := CompileScript "BANK\Ctx.gek"
+	If Eval IsFormValid rHSFCx
+		If Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
+			Let iHSFCx := Call rHSFCx 1 fHSFMx fHSFMy iHSFCl iHSFRc iHSFWh
+			If iHSFCx == 1
+				Let iHSFCl := 0
+				Let iHSFWh := 0
+				Let iHSFRc := 0
+			EndIf
+		EndIf
+	EndIf
+	; owner request 2026-12-14: the INSPECT window (Isp.gek) - its X and title drag; while the cursor is over it (or it
+	; is dragged) the click, wheel and right press stop there and the grids under it see no hover (zone 0)
+	If Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 1
+		Let rHSFIn := CompileScript "BANK\Isp.gek"
+		If Eval IsFormValid rHSFIn
+			If iHSFCx == 0
+				Let iHSFCx := Call rHSFIn 1 fHSFMx fHSFMy iHSFCl iHSFWh 0
+				If iHSFCx == 1
+					Let iHSFCl := 0
+					Let iHSFWh := 0
+					Let iHSFRc := 0
+					Let fHSFZ := 0
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	; ---- smooth scroll (Scroll.gek): ease each grid's view towards its target
+	Let rHSFIn := CompileScript "BANK\Scroll.gek"
+	If Eval IsFormValid rHSFIn
+		Call rHSFIn 1
+		Call rHSFIn 2
+	EndIf
 	; ---- the grids (M2): filter clicks, pages, item hover
 	If fHSFZ == 4 || fHSFZ == 6
 		Let rHSFIn := CompileScript "BANK\GridIn.gek"
@@ -184,30 +276,146 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/S/_hj" (0 - 1)
 	EndIf
 	; ---- M3: drag into the deal tray, right click removes a row (Drag.gek)
+	Let fHSFDp := fHSFP
+	If iHSFCx == 1
+		Let fHSFDp := fHSFQ
+	EndIf
 	Let rHSFIn := CompileScript "BANK\Drag.gek"
 	If Eval IsFormValid rHSFIn
-		Call rHSFIn fHSFMx fHSFMy fHSFP fHSFQ fHSFZ
+		Call rHSFIn fHSFMx fHSFMy fHSFDp fHSFQ fHSFZ
+	EndIf
+	; ---- M9: a right press opens the item menu on an item of the active side's grid
+	; (BUY: the showcase, SELL: the stash - nothing on the hatched side) or of the deal grid
+	If iHSFRc == 1 && iHSFCx == 0
+		If Eval IsFormValid rHSFCx
+			Let fHSFZx := GetUIFloat "BarterMenu/BANK/_tab"
+			If fHSFZ == 4 && fHSFZx == 0
+				Let fHSFZy := GetUIFloat "BarterMenu/BANK/T/_hj"
+				If fHSFZy >= 0
+					Call rHSFCx 2 1 1 fHSFZy fHSFMx fHSFMy
+				EndIf
+			ElseIf fHSFZ == 6 && fHSFZx == 1
+				Let fHSFZy := GetUIFloat "BarterMenu/BANK/S/_hj"
+				If fHSFZy >= 0
+					Call rHSFCx 2 1 2 fHSFZy fHSFMx fHSFMy
+				EndIf
+			ElseIf fHSFZ == 5
+				Let fHSFZy := GetUIFloat "BarterMenu/BANK/D/_hj"
+				If fHSFZy >= 0
+					Call rHSFCx 2 2 fHSFZy 0 fHSFMx fHSFMy
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	; ---- owner fix 18:32x: the item tooltip at the cursor - over a hovered item of the zone's grid, not while
+	; dragging; flipped left / up to stay inside the frame. GridIn / Drag write its text when the item changes.
+	Let iHSFSk := 0
+	If fHSFZ == 4
+		If Eval (GetUIFloat "BarterMenu/BANK/T/_hj") >= 0
+			Let iHSFSk := 1
+		EndIf
+	ElseIf fHSFZ == 6
+		If Eval (GetUIFloat "BarterMenu/BANK/S/_hj") >= 0
+			Let iHSFSk := 1
+		EndIf
+	ElseIf fHSFZ == 5
+		If Eval (GetUIFloat "BarterMenu/BANK/D/_hj") >= 0
+			Let iHSFSk := 1
+		EndIf
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/_dg") == 2
+		Let iHSFSk := 0
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
+		Let iHSFSk := 0
+	EndIf
+	If iHSFSk == 1
+		Let fHSFZw := GetUIFloat "BarterMenu/BANK/Tip/_w"
+		Let fHSFZh := GetUIFloat "BarterMenu/BANK/Tip/_h"
+		Let fHSFZx := fHSFMx + 12
+		If fHSFZx + fHSFZw > (GetUIFloat "BarterMenu/BANK/width")
+			Let fHSFZx := fHSFMx - 6 - fHSFZw
+		EndIf
+		Let fHSFZy := fHSFMy + 16
+		If fHSFZy + fHSFZh > (GetUIFloat "BarterMenu/BANK/height")
+			Let fHSFZy := fHSFMy - 4 - fHSFZh
+		EndIf
+		SetUIFloat "BarterMenu/BANK/Tip/x" fHSFZx
+		SetUIFloat "BarterMenu/BANK/Tip/y" fHSFZy
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/Tip/visible") != iHSFSk
+		SetUIFloat "BarterMenu/BANK/Tip/visible" iHSFSk
+	EndIf
+	; the info panel shows the hovered item
+	If Eval (GetUIFloat "BarterMenu/BANK/Inf/visible") != iHSFSk
+		SetUIFloat "BarterMenu/BANK/Inf/visible" iHSFSk
+		SetUIFloat "BarterMenu/BANK/InfHint/visible" (1 - iHSFSk)
 	EndIf
 	If fHSFP != fHSFQ
 		SetUIFloat "BarterMenu/BANK/_mp" fHSFP
+		; M9: a click the item menu / picker / INSPECT window took goes no further
+		If fHSFP == 1 && iHSFCx == 1
+			Let fHSFP := 2
+		EndIf
 		If fHSFP == 1
-			; the SEARCH box (zone 0, x 1400 - 1610, y 64 - 92): a click on it focuses it, on its X (when not empty)
+			; the SEARCH box (zone 0, layout Search*): a click on it focuses it, on its X (when not empty)
 			; clears it, anywhere else lets it go
 			Let iHSFWh := 0
-			If fHSFMx >= 1400 && fHSFMx < 1610 && fHSFMy >= 64 && fHSFMy < 92
+			Let iHSFCl := 0
+			Let fHSFZx := PlayerRef.AuxVarGetFlt "*BkLy" 20
+			Let fHSFZy := PlayerRef.AuxVarGetFlt "*BkLy" 21
+			Let fHSFZw := PlayerRef.AuxVarGetFlt "*BkLy" 22
+			Let fHSFZh := PlayerRef.AuxVarGetFlt "*BkLy" 23
+			If fHSFMx >= fHSFZx && fHSFMx < fHSFZx + fHSFZw && fHSFMy >= fHSFZy && fHSFMy < fHSFZy + fHSFZh
 				Let iHSFWh := 2
-				If fHSFMx >= 1582
+				Let iHSFCl := 2
+				If fHSFMx >= fHSFZx + fHSFZw - (PlayerRef.AuxVarGetFlt "*BkLy" 24)
 					If Eval (GetUIFloat "BarterMenu/BANK/StQx/visible") == 1
 						Let iHSFWh := 5
 					EndIf
 				EndIf
-			ElseIf Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
-				Let iHSFWh := 3
+			EndIf
+			; owner request 2026-12-14: the trader's SEARCH box (layout TSearch*, *BkLy 52 - 55, W 0 = none)
+			Let fHSFZx := PlayerRef.AuxVarGetFlt "*BkLy" 52
+			Let fHSFZy := PlayerRef.AuxVarGetFlt "*BkLy" 53
+			Let fHSFZw := PlayerRef.AuxVarGetFlt "*BkLy" 54
+			Let fHSFZh := PlayerRef.AuxVarGetFlt "*BkLy" 55
+			If iHSFWh == 0 && fHSFZw > 0
+				If fHSFMx >= fHSFZx && fHSFMx < fHSFZx + fHSFZw && fHSFMy >= fHSFZy && fHSFMy < fHSFZy + fHSFZh
+					Let iHSFWh := 2
+					Let iHSFCl := 1
+					If fHSFMx >= fHSFZx + fHSFZw - (PlayerRef.AuxVarGetFlt "*BkLy" 24)
+						If Eval (GetUIFloat "BarterMenu/BANK/TrQx/visible") == 1
+							Let iHSFWh := 5
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			If iHSFWh == 0
+				If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
+					Let iHSFWh := 3
+				EndIf
+			EndIf
+			; sounds (Snd.gek), once per press: 1 BUY / SELL, 4 clear, 3 the search box
+			Let iHSFSk := 0
+			If iHSFWh == 2 || iHSFWh == 5
+				Let iHSFSk := 3
+			EndIf
+			If fHSFZ == 1 || fHSFZ == 2
+				Let iHSFSk := 1
+			ElseIf fHSFZ == 8 || fHSFZ == 7
+				Let iHSFSk := 4
+			EndIf
+			If iHSFSk > 0
+				Let rHSFSn := CompileScript "BANK\Snd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn iHSFSk PlayerRef
+				EndIf
 			EndIf
 			If iHSFWh > 0
 				Let rHSFIn := CompileScript "BANK\Search.gek"
 				If Eval IsFormValid rHSFIn
-					Call rHSFIn iHSFWh
+					Call rHSFIn iHSFWh iHSFCl
 				EndIf
 			EndIf
 			Let fHSFZx := GetUIFloat "BarterMenu/BANK/_tab"
@@ -215,15 +423,20 @@ Begin Function {}
 				; BUY / SELL: a switch empties the deal tray (Tray.gek op 3, both grids redrawn)
 				If fHSFZ == 1
 					SetUIFloat "BarterMenu/BANK/_tab" 0
-					SetUIFloat "BarterMenu/BANK/TbOn/x" 680
+					SetUIFloat "BarterMenu/BANK/TbOn/x" (PlayerRef.AuxVarGetFlt "*BkLy" 0)
 				Else
 					SetUIFloat "BarterMenu/BANK/_tab" 1
-					SetUIFloat "BarterMenu/BANK/TbOn/x" 822
+					SetUIFloat "BarterMenu/BANK/TbOn/x" (PlayerRef.AuxVarGetFlt "*BkLy" 4)
 				EndIf
 				If fHSFZx != fHSFZ - 1
 					Let rHSFIn := CompileScript "BANK\Tray.gek"
 					If Eval IsFormValid rHSFIn
 						Call rHSFIn 3 1 0
+					EndIf
+					; owner request 2026-12-14: a tab switch closes the INSPECT window
+					Let rHSFIn := CompileScript "BANK\Isp.gek"
+					If Eval IsFormValid rHSFIn
+						Call rHSFIn 3 0 0 0 0 0
 					EndIf
 				EndIf
 			ElseIf fHSFZ == 3
@@ -231,6 +444,12 @@ Begin Function {}
 				Let rHSFIn := CompileScript "BANK\Deal.gek"
 				If Eval IsFormValid rHSFIn
 					Call rHSFIn
+				EndIf
+			ElseIf fHSFZ == 8
+				; M6: the clear button at the end of the tab row empties the deal (both grids redrawn)
+				Let rHSFIn := CompileScript "BANK\Tray.gek"
+				If Eval IsFormValid rHSFIn
+					Call rHSFIn 3 1 0
 				EndIf
 			ElseIf fHSFZ == 7
 				SetUIFloat "BarterMenu/BANK/_quit" 1

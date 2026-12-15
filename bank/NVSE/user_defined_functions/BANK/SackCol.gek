@@ -1,0 +1,77 @@
+Array_Var aHSFKn
+Array_Var aHSFP
+String_Var sHSFV
+String_Var sHSFK
+Float fHSFU0
+Float fHSFU1
+Float fHSFU2
+Float fHSFA
+Float fHSFR
+Float fHSFG
+Float fHSFB
+Int iHSFI
+Int iHSFN
+Ref rHSFPal
+String_Var sHSFSf
+
+Begin Function {}
+
+	; Owner choice 2026-12-13 ("follow the S.A.C.K. settings"): the item cells' category colours come from S.A.C.K.'s
+	; [Palette] SackCatDefault .. SackCatRed (R,G,B,A), read each time the trade menu opens, so a colour
+	; changed in S.A.C.K. changes here too. B.A.N.K.'s cells are opaque, so each colour is mixed as S.A.C.K. shows
+	; it: the colour at its alpha over SackCell, which is at its own alpha over a dark scene (20,20,20). Category
+	; numbers as S.A.C.K. (0 default, 1 blue, 2 yellow, 3 black, 4 grey, 5 orange, 6 violet, 7 green, 8 red) ->
+	; *BkSty 4 + n. A missing file or key keeps the style's colour (Make.gek read it first).
+	; looked up as S.A.C.K. does (FORESKIN LibPalXml: the active skin's [Palette] first, then S.A.C.K.'s addon.ini)
+	Let rHSFPal := CompileScript "FORESKIN\Pal.gek"
+	If Eval IsFormValid rHSFPal
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN Pal.gek missing - item cell colours from the style"
+		Return
+	EndIf
+	Let sHSFSf := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" (sHSFSf)
+	Let fHSFU0 := 17
+	Let fHSFU1 := 18
+	Let fHSFU2 := 20
+	Let sHSFK := "SackCell"
+	Let sHSFV := Call rHSFPal sHSFK "FORESKIN/Addons/SACK/addon"
+	If Eval (Sv_Length sHSFV) >= 5
+		Let aHSFP := Sv_Split (sHSFV) ", "
+		If Eval (Ar_Size aHSFP) >= 3
+			Let fHSFA := 1
+			If Eval (Ar_Size aHSFP) >= 4
+				Let fHSFA := (ToNumber (aHSFP[3])) / 255
+			EndIf
+			Let fHSFU0 := (ToNumber (aHSFP[0])) * fHSFA + 20 * (1 - fHSFA)
+			Let fHSFU1 := (ToNumber (aHSFP[1])) * fHSFA + 20 * (1 - fHSFA)
+			Let fHSFU2 := (ToNumber (aHSFP[2])) * fHSFA + 20 * (1 - fHSFA)
+		EndIf
+	EndIf
+	Let aHSFKn := Ar_List "SackCatDefault", "SackCatBlue", "SackCatYellow", "SackCatBlack", "SackCatGrey", "SackCatOrange", "SackCatViolet", "SackCatGreen", "SackCatRed"
+	Let iHSFN := 0
+	Let iHSFI := 0
+	While iHSFI < 9
+		Let sHSFK := aHSFKn[iHSFI]
+		Let sHSFV := Call rHSFPal sHSFK "FORESKIN/Addons/SACK/addon"
+		If Eval (Sv_Length sHSFV) >= 5
+			Let aHSFP := Sv_Split (sHSFV) ", "
+			If Eval (Ar_Size aHSFP) >= 3
+				Let fHSFA := 1
+				If Eval (Ar_Size aHSFP) >= 4
+					Let fHSFA := (ToNumber (aHSFP[3])) / 255
+				EndIf
+				Let fHSFR := Floor ((ToNumber (aHSFP[0])) * fHSFA + fHSFU0 * (1 - fHSFA) + 0.5)
+				Let fHSFG := Floor ((ToNumber (aHSFP[1])) * fHSFA + fHSFU1 * (1 - fHSFA) + 0.5)
+				Let fHSFB := Floor ((ToNumber (aHSFP[2])) * fHSFA + fHSFU2 * (1 - fHSFA) + 0.5)
+				PlayerRef.AuxVarSetFlt "*BkSty" (fHSFR * 65536 + fHSFG * 256 + fHSFB) (iHSFI + 4)
+				Let iHSFN += 1
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" "."
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: item cell colours from S.A.C.K. addon.ini - %g of 9 (the rest from the style)" iHSFN
+	Sv_Destruct sHSFV sHSFK sHSFSf
+
+End

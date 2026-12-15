@@ -1,4 +1,8 @@
 Int iHSFOp
+Int iHSFSide
+String_Var sHSFQK
+String_Var sHSFBx
+String_Var sHSFG
 Array_Var aHSFK
 Array_Var aHSFP
 Array_Var aHSFE
@@ -7,6 +11,8 @@ String_Var sHSFC
 String_Var sHSFMap
 String_Var sHSFT
 Ref rHSFFn
+Int iHSFSd
+Ref rHSFSn
 Int iHSFI
 Int iHSFN
 Int iHSFK
@@ -16,8 +22,9 @@ Int iHSFCh
 Int iHSFGo
 Int iHSFOn
 Float fHSFF
+Float fHSFC
 
-Begin Function { iHSFOp }
+Begin Function { iHSFOp, iHSFSide }
 
 	; The stash SEARCH box (static tiles StQ box, StQt text, StQx clear mark). Query in *BkQ (" " = empty), focus in
 	; *BkSF, a pending re-pack in *BkQn (frames left). Ops: 1 every frame while focused (Tick.gek): typed keys,
@@ -64,7 +71,37 @@ Begin Function { iHSFOp }
 	EndIf
 	Let iHSFN := Ar_Size aHSFK
 	Let fHSFF := PlayerRef.AuxVarGetFlt "*BkSF"
-	Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQ"
+	; owner request 2026-12-14 ("add search to trader too"): two boxes, the stash's (side 2: *BkQ, tiles StQ*) and
+	; the trader's (side 1: *BkQT, TrQ*); one focused at a time, *BkSS = its side. iHSFSide 0 = the focused one.
+	; Focusing the other box first lets the focused one go (op 3 on it).
+	If iHSFSide == 0
+		Let iHSFSide := PlayerRef.AuxVarGetFlt "*BkSS"
+	EndIf
+	If iHSFSide != 1
+		Let iHSFSide := 2
+	EndIf
+	If iHSFOp == 2 && fHSFF == 1
+		If Eval (PlayerRef.AuxVarGetFlt "*BkSS") != iHSFSide
+			Let rHSFFn := CompileScript "BANK\Search.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 3 0
+			EndIf
+			Let fHSFF := 0
+		EndIf
+	EndIf
+	If iHSFOp == 2 || iHSFOp == 5
+		PlayerRef.AuxVarSetFlt "*BkSS" iHSFSide
+	EndIf
+	If iHSFSide == 1
+		Let sHSFQK := "*BkQT"
+		Let sHSFBx := "BarterMenu/BANK/TrQ"
+		Let sHSFG := "BarterMenu/BANK/T"
+	Else
+		Let sHSFQK := "*BkQ"
+		Let sHSFBx := "BarterMenu/BANK/StQ"
+		Let sHSFG := "BarterMenu/BANK/S"
+	EndIf
+	Let sHSFQ := PlayerRef.AuxVarGetStr (sHSFQK)
 	If Eval (Sv_Length sHSFQ) < 1
 		Let sHSFQ := " "
 	EndIf
@@ -99,6 +136,7 @@ Begin Function { iHSFOp }
 		If fHSFF != 1
 			Return
 		EndIf
+		Let iHSFSd := 0
 		Let iHSFI := 0
 		While iHSFI < iHSFN
 			Let iHSFK := aHSFK[iHSFI]
@@ -107,6 +145,11 @@ Begin Function { iHSFOp }
 			If iHSFDn != iHSFWas
 				PlayerRef.AuxVarSetFlt "*BkKp" iHSFDn iHSFI
 				If iHSFDn == 1
+					; owner request 2026-12-14: a terminal key click per key, Enter its own (Snd.gek 13 / 14)
+					Let iHSFSd := 13
+					If iHSFI == 47
+						Let iHSFSd := 14
+					EndIf
 					If iHSFI < 46
 						Let sHSFC := sHSFMap[iHSFI:iHSFI]
 						If Eval (sHSFQ == " ")
@@ -133,8 +176,14 @@ Begin Function { iHSFOp }
 			EndIf
 			Let iHSFI += 1
 		Loop
+		If iHSFSd > 0
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn iHSFSd PlayerRef
+			EndIf
+		EndIf
 		If iHSFCh == 2
-			PlayerRef.AuxVarSetStr "*BkQ" (sHSFQ)
+			PlayerRef.AuxVarSetStr (sHSFQK) (sHSFQ)
 			; re-pack a moment after the last key (packing the stash takes a few frames)
 			PlayerRef.AuxVarSetFlt "*BkQn" 12
 		ElseIf iHSFOp == 1
@@ -164,6 +213,11 @@ Begin Function { iHSFOp }
 		PlayerRef.AuxVarSetFlt "*BkSF" 0
 		Let fHSFF := 0
 		If iHSFOp == 4
+			; M6: Space back too (Tick.gek holds it disabled while trading as the DEAL! key)
+			If Eval (PlayerRef.AuxVarGetFlt "*BkSpD") == 1
+				PlayerRef.AuxVarSetFlt "*BkSpD" 0
+				EnableKey 57 1
+			EndIf
 			Return
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkQn") > 0
@@ -174,7 +228,7 @@ Begin Function { iHSFOp }
 	; ---- 5: clear
 	If iHSFOp == 5
 		Let sHSFQ := " "
-		PlayerRef.AuxVarSetStr "*BkQ" (sHSFQ)
+		PlayerRef.AuxVarSetStr (sHSFQK) (sHSFQ)
 		Let iHSFGo := 1
 		Let iHSFCh := 1
 	EndIf
@@ -193,37 +247,38 @@ Begin Function { iHSFOp }
 		Else
 			Let sHSFT := sHSFQ
 		EndIf
-		SetUIString "BarterMenu/BANK/StQt/string" (sHSFT)
-		SetUIFloat "BarterMenu/BANK/StQx/visible" iHSFOn
+		SetUIString (sHSFBx + "t/string") (sHSFT)
+		SetUIFloat (sHSFBx + "x/visible") iHSFOn
+		; colours from the style (*BkSty, Make.gek): text 3 active / 2 placeholder, box 1 focused / 0
 		If iHSFOn == 1 || fHSFF == 1
-			SetUIFloat "BarterMenu/BANK/StQt/red" 230
-			SetUIFloat "BarterMenu/BANK/StQt/green" 210
-			SetUIFloat "BarterMenu/BANK/StQt/blue" 140
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSty" 3
 		Else
-			SetUIFloat "BarterMenu/BANK/StQt/red" 120
-			SetUIFloat "BarterMenu/BANK/StQt/green" 122
-			SetUIFloat "BarterMenu/BANK/StQt/blue" 120
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSty" 2
 		EndIf
+		SetUIFloat (sHSFBx + "t/red") (Floor (fHSFC / 65536))
+		SetUIFloat (sHSFBx + "t/green") ((Floor (fHSFC / 256)) % 256)
+		SetUIFloat (sHSFBx + "t/blue") (fHSFC % 256)
 		If fHSFF == 1
-			SetUIFloat "BarterMenu/BANK/StQ/red" 44
-			SetUIFloat "BarterMenu/BANK/StQ/green" 46
-			SetUIFloat "BarterMenu/BANK/StQ/blue" 40
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSty" 1
 		Else
-			SetUIFloat "BarterMenu/BANK/StQ/red" 16
-			SetUIFloat "BarterMenu/BANK/StQ/green" 17
-			SetUIFloat "BarterMenu/BANK/StQ/blue" 18
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSty" 0
 		EndIf
+		SetUIFloat (sHSFBx + "/red") (Floor (fHSFC / 65536))
+		SetUIFloat (sHSFBx + "/green") ((Floor (fHSFC / 256)) % 256)
+		SetUIFloat (sHSFBx + "/blue") (fHSFC % 256)
 	EndIf
 	; ---- the stash again, from page 1 (Pack.gek reads *BkQ)
 	If iHSFGo == 1
 		PlayerRef.AuxVarSetFlt "*BkQn" 0
-		SetUIFloat "BarterMenu/BANK/S/_pg" 0
+		SetUIFloat (sHSFG + "/_pg") 0
+		SetUIFloat (sHSFG + "/_sc") 0
+		SetUIFloat (sHSFG + "/_tg") 0
 		Let rHSFFn := CompileScript "BANK\Pack.gek"
 		If Eval IsFormValid rHSFFn
-			Call rHSFFn 2
+			Call rHSFFn iHSFSide
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
-			Let iHSFK := GetUIFloat "BarterMenu/BANK/S/_cnt"
+			Let iHSFK := GetUIFloat (sHSFG + "/_cnt")
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: search %z - %g items" sHSFQ iHSFK
 		EndIf
 	EndIf
