@@ -266,13 +266,15 @@ Begin Function {}
 	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_qs%q/></visible></image>"
 	Let fHSFX := fHSFPx + 7
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<image name=%qCk%q><filename>FORESKIN\Addons\SACK\check.dds</filename><systemcolor>0</systemcolor>%z<x><copy src=%qparent()%q trait=%q_sl%q/><mul>-56</mul><add>%g</add></x><y>-24.5</y><width>10</width><height>10</height><zoom>-1</zoom><depth>34</depth>" sHSFcHf fHSFX
+	sHSFXml = Sv_Construct "<image name=%qCk%q><filename>FORESKIN\Addons\SACK\check.dds</filename><systemcolor>0</systemcolor>%z<x><copy src=%qparent()%q trait=%q_sl%q/><mul>-56</mul><add>%g</add></x><y>-24</y><width>10</width><height>10</height><zoom>-1</zoom><depth>34</depth>" sHSFcHf fHSFX
 	sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_sbv%q/><eq>0</eq><mul><copy src=%qparent()%q trait=%q_qs%q/><eq>0</eq></mul><mul><copy src=%qparent()%q trait=%q_us%q/><eq>0</eq></mul><mul><copy src=%qparent()%q trait=%q_so%q/></mul></visible></image>"
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFX := fHSFPx + 43
-	sHSFXml = Sv_Construct "<text name=%qSbt%q><string>SEARCH</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>34</depth><zoom>43</zoom><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-18</add></y>" fHSFBold sHSFcHf
+	sHSFXml = Sv_Construct "<text name=%qSbt%q><string>SEARCH</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>34</depth><zoom>43</zoom><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-15</add></y>" fHSFBold sHSFcHf
 	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add>%g</add><add><copy src=%qparent()%q trait=%q_qs%q/><add src=%qsibling(Ck)%q trait=%qvisible%q/><mul>5</mul></add><add><copy src=%qparent()%q trait=%q_sl%q/><mul>-56</mul></add></x><visible><copy src=%qparent()%q trait=%q_so%q/></visible></text>" fHSFX
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	; 14:15Z (Bald: "center the text", "these too", measured on his crops): the bold capitals sit about 3 units
+	; above their box's middle - SEARCHED / SEARCHING, the time 3 units lower, the X 1, the check 0.5.
 	; 13:51Z (Bald's crop "SEARCHING 1.5s X"): while searching the button moves 56 left, the time (tenths and "s",
 	; bold) and the red X at the bar's right end
 	Let fHSFX := fHSFPx + 68
@@ -284,24 +286,25 @@ Begin Function {}
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFX := fHSFPx + 77
 	sHSFXml = Sv_Construct "<text name=%qCxt%q><string>X</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha>255</alpha><depth>34</depth><zoom>44</zoom>" fHSFBold
-	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add>%g</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-17.5</add></y><visible><copy src=%qparent()%q trait=%q_sl%q/><gt>0.8</gt></visible></text>" fHSFX
+	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add>%g</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-16.5</add></y><visible><copy src=%qparent()%q trait=%q_sl%q/><gt>0.8</gt></visible></text>" fHSFX
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	; the time, right-aligned before the X: bold, with a dark copy one unit down-right under it (Tick.gek sets both)
 	Let fHSFX := fHSFPx + 64
 	sHSFXml = Sv_Construct "<text name=%qSts%q><string> </string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue><alpha>170</alpha><depth>32</depth><zoom>50</zoom>" fHSFBold
-	sHSFXml += Sv_Construct "<x>%g</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-17</add></y><visible><copy src=%qparent()%q trait=%q_sl%q/><gt>0.8</gt></visible></text>" fHSFX
+	sHSFXml += Sv_Construct "<x>%g</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-14</add></y><visible><copy src=%qparent()%q trait=%q_sl%q/><gt>0.8</gt></visible></text>" fHSFX
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFX := fHSFPx + 63
 	sHSFXml = Sv_Construct "<text name=%qSt%q><string> </string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<depth>33</depth><zoom>50</zoom>" fHSFBold sHSFcTx
-	sHSFXml += Sv_Construct "<x>%g</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-18</add></y><visible><copy src=%qparent()%q trait=%q_sl%q/><gt>0.8</gt></visible></text>" fHSFX
+	sHSFXml += Sv_Construct "<x>%g</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>-15</add></y><visible><copy src=%qparent()%q trait=%q_sl%q/><gt>0.8</gt></visible></text>" fHSFX
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	; ---- under the grid (13:38Z mockup "Bottle Cap (7)"): BuildBox.gek's framed info bar (Gh + 10 .. Gh + 36) with the
-	; name on its left (here) and weight / value on its right (BuildBox.gek, Sel.gek fills them), the key line under it
-	Let fHSFY := fHSFGh + 25
+	; name on its left (here) and weight / value on its right (BuildBox.gek, Sel.gek fills them), the key line under it.
+	; 14:16Z (Bald's crop): the name 2.7 units lower (centred in the bar), the key line and page 3.3 (centred under it)
+	Let fHSFY := fHSFGh + 27.7
 	sHSFXml = Sv_Construct "<text name=%qNm%q><string>.</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>7</x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>%g</add></y><depth>33</depth><zoom>55</zoom></text>" fHSFFont sHSFcTx fHSFY
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	Let fHSFX := fHSFGw - 7
-	Let fHSFY := fHSFGh + 43
+	Let fHSFY := fHSFGh + 46.3
 	sHSFXml = Sv_Construct "<text name=%qPg%q><string>.</string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<x>%g</x><y>%g</y><depth>33</depth><zoom>46</zoom></text>" fHSFFont sHSFcTd fHSFX fHSFY
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<text name=%qHint%q><string>.</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>7</x><y>%g</y><depth>33</depth><zoom>42</zoom></text>" fHSFFont sHSFcHi fHSFY

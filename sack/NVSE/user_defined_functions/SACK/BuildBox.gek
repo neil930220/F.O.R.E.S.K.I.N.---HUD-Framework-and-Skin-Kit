@@ -107,14 +107,16 @@ Begin Function {fHSFGw, fHSFGh, fHSFCols, fHSFRows, fHSFCs, fHSFFnt}
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<image name=%qIfB%q>%z%z<y>%g</y><height>1.34</height></image>" sHSFCol sHSFcGp fHSFB
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	; 14:16Z (Bald: "and these", measured on his crop): the capitals sat 2.7 units above the bar's middle - 27.7 now.
+	; The texts show only with the icons (_iv): EMPTY left the last item's "0.2" and "5" (Wv went out of the box)
 	Let fHSFX := fHSFGw - 7
-	Let fHSFY := fHSFGh + 25
+	Let fHSFY := fHSFGh + 27.7
 	sHSFCol = Sv_Construct "<font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<depth>33</depth><zoom>55</zoom><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>%g</add></y>" fHSFFnt sHSFcOt fHSFY
-	sHSFXml = Sv_Construct "<text name=%qVl%q><string> </string>%z<x>%g</x></text>" sHSFCol fHSFX
+	sHSFXml = Sv_Construct "<text name=%qVl%q><string> </string>%z<x>%g</x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></text>" sHSFCol fHSFX
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<text name=%qWv%q><string> </string>%z<x><copy src=%qsibling(VlI)%q trait=%qx%q/><add>-9</add></x></text>" sHSFCol
+	sHSFXml = Sv_Construct "<text name=%qWv%q><string> </string>%z<x><copy src=%qsibling(VlI)%q trait=%qx%q/><add>-9</add></x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></text>" sHSFCol
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<text name=%qCn%q><string> </string>%z<x><copy src=%qsibling(WgI)%q trait=%qx%q/><add>-9</add></x><visible><copy src=%qparent()%q trait=%q_cn%q/></visible></text>" sHSFCol
+	sHSFXml = Sv_Construct "<text name=%qCn%q><string> </string>%z<x><copy src=%qsibling(WgI)%q trait=%qx%q/><add>-9</add></x><visible><copy src=%qparent()%q trait=%q_cn%q/><mul><copy src=%qparent()%q trait=%q_iv%q/></mul></visible></text>" sHSFCol
 	Let fHSFX := fHSFGw - 21
 	Let fHSFY := fHSFGh + 17.5
 	sHSFCol = Sv_Construct "<systemcolor>0</systemcolor>%z<y>%g</y><width>11</width><height>11</height><zoom>-1</zoom><depth>33</depth>" sHSFcOt fHSFY

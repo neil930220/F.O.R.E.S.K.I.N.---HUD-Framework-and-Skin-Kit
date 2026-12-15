@@ -3497,3 +3497,11 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   shadows 35, picture 36. Lesson: keep stacked depths at least 0.1 apart (B.A.N.K. uses 0.1 - 0.2 and is fine).
   SEARCHED with every item ??? is by design: SEARCHED = everything turned up; a click examines one item.
   preview.py: --state turnedup (all ???, SEARCHED; --hover puts the veil on a ??? item).
+- 14:15Z, Bald "center the text" / "these too" / "and these" (3 crops), measured in px on them: bold capitals sit
+  about 0.086 x zoom units above their text box's middle. Sbt -18 -> -15, St/Sts -18/-17 -> -15/-14, Cxt -17.5 ->
+  -16.5, Ck -24.5 -> -24; info bar texts (Nm, Vl, Wv, Cn) Gh+25 -> Gh+27.7; Hint / Pg (top-anchored y) Gh+43 ->
+  Gh+46.3. The preview draws these ~2 px lower than the game (within its calibration), so trust the in-game crops.
+- "0,1s" / "0,2": Sv_Construct "%.1f" follows Bald's Windows locale (comma). Time (Tick) and weight (Sel) are now
+  written as two integers "%g.%g". Info.gek still uses "%.1f" (not shown in these crops).
+- EMPTY left the last item's weight and value on screen, the weight even outside the box (its x follows the hidden
+  value icon). Vl / Wv now visible with _iv, Cn with _iv * _cn.

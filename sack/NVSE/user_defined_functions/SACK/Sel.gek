@@ -90,8 +90,12 @@ Begin Function {}
 		; 1.2 (owner 2026-12-15 13:38Z, Bald's mockup "Bottle Cap (7)  0.0  1"): the info bar's right side - weight of one
 		; item (one decimal), value of one item, condition in percent when it has one (BuildBox.gek: Wv, Vl, Cn, _iv, _cn)
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Nm/string" (sHSFNm)
+		; (14:16Z: "%.1f" wrote "0,1" with a comma on Bald's Windows locale - whole and tenth as integers)
 		Let fHSFW := GetWeight rHSFB
-		Let sHSFInf := Sv_Construct "%.1f" fHSFW
+		Let iHSFRow := Floor (fHSFW * 10 + 0.5)
+		Let iHSFCol := Floor (iHSFRow / 10)
+		Let iHSFRow := iHSFRow - iHSFCol * 10
+		Let sHSFInf := Sv_Construct "%g.%g" iHSFCol iHSFRow
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Wv/string" (sHSFInf)
 		Let fHSFV := GetValue rHSFB
 		Let sHSFInf := Sv_Construct "%.0f" fHSFV

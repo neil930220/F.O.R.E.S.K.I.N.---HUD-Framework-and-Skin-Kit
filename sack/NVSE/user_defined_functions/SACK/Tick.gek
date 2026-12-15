@@ -575,8 +575,9 @@ Begin Function {}
 		If fHSFX != iHSFSec
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rs" iHSFSec
 			If iHSFSec < 100
-				Let fHSFX := iHSFSec / 10
-				Let sHSFNm := Sv_Construct "%.1fs" fHSFX
+				Let iHSFMin := Floor (iHSFSec / 10)
+				Let iHSFSec := iHSFSec - iHSFMin * 10
+				Let sHSFNm := Sv_Construct "%g.%gs" iHSFMin iHSFSec
 			Else
 				Let iHSFSec := Floor ((iHSFSec + 9) / 10)
 				Let iHSFMin := Floor (iHSFSec / 60)
