@@ -3376,3 +3376,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   glasses, holograms); additive ones (destination ONE: glows, energy fields) stay cut - drawn they became grey slabs.
   His load order: 301 models / 481 items have such shapes, 48 pictures change visibly (mean pixel diff > 2).
   Before / after: HSF_dev_attic/incoming/sperm_seethrough_before_after.png. PICVER p4: every picture drawn again once.
+- EditorID aliases (B.A.N.K. log "216 S.P.E.R.M. 0 old-local 4 old-sack"): in game GetEditorID returns the first
+  plugin's EditorID even when a later override renames the record (Caliber.esm: AmmoFatMans -> ammoFatMan; STARS:
+  OutfitWastelandHat01 -> HelmetMotorcycle; also BoxCase9mm, NVDLC02Ammo45Auto/Case45Auto, NVDLC05Ammo556mm...).
+  loadorder.py keeps the older EditorIDs as 'aliases'; sperm.py writes an extra items.ini line per alias unless
+  that name is some record's current EditorID. 36 lines added, none removed.

@@ -343,7 +343,7 @@ def run_items(spec, src, a, t0):
     measured = {r['edid']: cache[p]['size'] for p, (key, rs) in jobs.items() if isinstance(cache.get(p, {}).get('size'), list) for r in rs}
     fa, fp, pts = ibatch.SIZES.fit(measured)
     print('  cells = %.4f x size ^ %.3f (from %d anchor items)' % (fa, fp, len(pts)))
-    pics, lines = {}, []
+    pics, lines, renamed = {}, [], []
     for p, (key, rs) in jobs.items():
         v = cache.get(p, {}).get('size')
         if not isinstance(v, list): continue
@@ -351,12 +351,15 @@ def run_items(spec, src, a, t0):
             w, h = ibatch.cells(v[0], v[1], r)
             lines.append((r['edid'], p, w, h, r.get('cat', 0), shortname.for_item(r, w, SHORT_OV) or '-')); pics.setdefault(p, set()).add((w, h))
             for e in ibatch.hard_ids(r): lines.append((e,) + lines[-1][1:])   # Bobby Pin, caps: by form id too
+            for e in sorted(r.get('aliases', ())): renamed.append((e,) + lines[-1][1:])   # an EditorID an override changed
     first = {p: sorted(s)[0] for p, s in pics.items()}
     name = lambda p, w, h: p if (w, h) == first[p] else '%s_%dx%d' % (p, w, h)
     ini = os.path.join(out, REL_INI)
     os.makedirs(os.path.dirname(ini), exist_ok=True)
     seen = {}
     for e, p, w, h, c, sn in lines: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c), sn)
+    for e, p, w, h, c, sn in renamed:                  # never over a form that has this EditorID now
+        if e and e.lower() not in seen: seen[e.lower()] = (e, '%s,%d,%d,%d' % (name(p, w, h), w, h, c), sn)
     with open(ini, 'w', encoding='cp1252', errors='replace', newline='\r\n') as f:
         f.write('; Item pictures for this load order (S.A.C.K., B.A.N.K.), made by S.P.E.R.M. - from your own game files, do not share.\n[Icon]\n')
         for e, v, sn in sorted(seen.values(), key=lambda x: x[0].lower()): f.write('%s=%s\n' % (e, v))

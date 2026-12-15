@@ -162,12 +162,18 @@ def items(src, log=print):
             e = subs.get(b'EDID', b'').rstrip(b'\0').decode('cp1252')
             m = {k.decode(): subs[k].rstrip(b'\0').decode('cp1252') for k in (b'MODL', b'MOD2', b'MOD3', b'MOD4') if k in subs}
             biped = struct.unpack_from('<I', subs[b'BMDT'], 0)[0] if t == b'ARMO' and len(subs.get(b'BMDT', b'')) >= 4 else 0
+            # the EditorIDs this form had in earlier plugins: an override may rename it (Caliber.esm AmmoFatMans ->
+            # ammoFatMan, STARS OutfitWastelandHat01 -> HelmetMotorcycle) while GetEditorID in game still gives the old
+            # one (B.A.N.K. found 4 such items only in the old S.A.C.K. set, 2026-12-15) - the index has them too
+            old = out.get(key)
+            alias = (old.get('aliases', set()) | {old['edid']}) - {e} if old and old.get('edid') else set()
             out[key] = dict(type=t.decode(), edid=e, name=subs.get(b'FULL', b'').rstrip(b'\0').decode('cp1252', 'replace'),
                             models=m, plugin=p, biped=biped, cat=itemcat.category(t, subs, flags))
             if t == b'AMMO' and len(subs.get(b'DAT2', b'')) >= 16:          # the case it leaves (hand-load MISC item)
                 cf = struct.unpack_from('<I', subs[b'DAT2'], 12)[0]
                 if cf: out[key]['casing_key'] = origin(cf)
             out[key]['fid'] = key                                          # (origin plugin, form index)
+            if alias: out[key]['aliases'] = alias
             if t == b'NOTE' and subs.get(b'DATA'):                         # 0 sound, 1 text, 2 image, 3 voice
                 out[key]['note'] = subs[b'DATA'][0]
     for r in out.values():                     # the case's EditorID / name (S.P.E.R.M. ammo: a hint at the calibre)
