@@ -105,7 +105,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				Return
 			EndIf
 			; the tiles, once (they are not made at load)
-			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_w") == 0
+			; 14:45Z (log: "Ctx/_w -999"): a missing tile reads -999, not 0 - "< 1" builds it (it never was before)
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_w") < 1
 				Let rHSFFn := CompileScript "SACK\PopCtx.gek"
 				If Eval IsFormValid rHSFFn
 					Call rHSFFn
@@ -114,7 +115,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				If Eval IsFormValid rHSFFn
 					Call rHSFFn
 				EndIf
-				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_w") == 0
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_w") < 1
 					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the item menu could not be made (PopCtx.gek / PopAmt.gek - see nvse.log)"
 					Return
 				EndIf

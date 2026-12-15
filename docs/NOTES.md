@@ -3516,3 +3516,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Same message, "right click dont work": no S.A.C.K. log has ever had a line from the item menu (Pop.gek), so it may
   never have opened in game. TickMouse.gek now logs every right press (item under the cursor, found, searching) and
   Pop.gek op 2 logs the ask, each early return and the menu place - unconditional lines, to find where it stops.
+- Right-click cause (log 14:40Z: "item menu asked - Ctx/_w -999"): Pop.gek built the menu only when
+  GetUIFloat "Ctx/_w" == 0, but a tile that does not exist reads -999 - so PopCtx/PopAmt never ran and the menu
+  "opened" with nothing to draw. Isp.gek had the same check for the INSPECT window. Now `< 1`. Lesson: test a missing
+  tile with `< 1` (or `== -999`), never `== 0`.

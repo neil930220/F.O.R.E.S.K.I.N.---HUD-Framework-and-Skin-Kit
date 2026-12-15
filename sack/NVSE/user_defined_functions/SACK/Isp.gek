@@ -246,12 +246,12 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		Return
 	EndIf
 	; the tile, once (it is not made at load)
-	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_w") == 0
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_w") < 1
 		Let rHSFFn := CompileScript "SACK\PopIsp.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
 		EndIf
-		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_w") == 0
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_w") < 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the INSPECT window could not be made (PopIsp.gek - see nvse.log)"
 			Return
 		EndIf
