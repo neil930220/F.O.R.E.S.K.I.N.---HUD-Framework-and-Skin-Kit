@@ -29,6 +29,10 @@ Begin Function {}
 			Let fHSFBold := 28
 		EndIf
 	EndIf
+	; (1.4.1) the bold font Build.gek chose (the skin's Bold font option)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_fbd") > 0
+		Let fHSFBold := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_fbd"
+	EndIf
 	rHSFFn = CompileScript "SACK\BuildGrid.gek"
 	If Eval IsFormValid rHSFFn
 		PlayerRef.AuxVarSetFlt "*SACKBldG" 0

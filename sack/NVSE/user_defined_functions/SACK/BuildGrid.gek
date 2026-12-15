@@ -55,6 +55,11 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	Let iHSFN := fHSFCols * fHSFRows
 	; 1.0: the short name grows and shrinks with the cells (38 at 56 units) - shortname.py fits names to that
 	Let fHSFKz := 38 * fHSFCs / 56
+	; (1.4.1) the skin's Fit for its Text font (Build.gek, *SACKFz)
+	Let fHSFA := PlayerRef.AuxVarGetFlt "*SACKFz"
+	If fHSFA > 0
+		Let fHSFKz := fHSFKz * fHSFA
+	EndIf
 	Let fHSFG := 0
 	Let rHSFColFn := CompileScript "FORESKIN\LibPalXml.gek"
 	Let sHSFcCe := Call rHSFColFn "SackCell" "FORESKIN/Addons/SACK/addon" "20,20,21,70"

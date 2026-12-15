@@ -8,6 +8,7 @@ Float fHSFX
 Float fHSFY
 Float fHSFA
 Float fHSFB
+Float fHSFFz
 Int iHSFK
 String_Var sHSFXml
 String_Var sHSFCol
@@ -19,6 +20,12 @@ String_Var sHSFcGp
 String_Var sHSFcOt
 
 Begin Function {fHSFGw, fHSFGh, fHSFCols, fHSFRows, fHSFCs, fHSFFnt}
+
+	; (1.4.1) the skin's Fit for its Text font (Build.gek)
+	Let fHSFFz := PlayerRef.AuxVarGetFlt "*SACKFz"
+	If fHSFFz <= 0
+		Let fHSFFz := 1
+	EndIf
 
 	; S.A.C.K. 1.2 (owner 2026-12-15, kept from B.A.N.K.'s look): the grid lines, the header bar and the line round the
 	; whole box, called once by Build.gek with the grid's size (units). Colour: the skin's [Palette], then the addon's.
@@ -114,7 +121,7 @@ Begin Function {fHSFGw, fHSFGh, fHSFCols, fHSFRows, fHSFCs, fHSFFnt}
 	; 0 - 9. Now each tile comes after the one it reads: Vl, VlI, Wv, WgI, Cn, CnI (texts sHSFCol, icons sHSFcGd).
 	Let fHSFX := fHSFGw - 7
 	Let fHSFY := fHSFGh + 27.7
-	sHSFCol = Sv_Construct "<font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<depth>33</depth><zoom>55</zoom><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>%g</add></y>" fHSFFnt sHSFcOt fHSFY
+	sHSFCol = Sv_Construct "<font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<depth>33</depth><zoom>%g</zoom><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>%g</add></y>" fHSFFnt sHSFcOt (55 * fHSFFz) fHSFY
 	Let fHSFY := fHSFGh + 17.5
 	sHSFcGd = Sv_Construct "<systemcolor>0</systemcolor>%z<y>%g</y><width>11</width><height>11</height><zoom>-1</zoom><depth>33</depth>" sHSFcOt fHSFY
 	sHSFXml = Sv_Construct "<text name=%qVl%q><string> </string>%z<x>%g</x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></text>" sHSFCol fHSFX

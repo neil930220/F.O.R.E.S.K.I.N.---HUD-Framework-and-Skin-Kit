@@ -1,0 +1,33 @@
+String_Var sHSFOpt
+Float fHSFDef
+Float fHSFV
+Int iHSFN
+Int iHSFI
+String_Var sHSFT
+
+; (1.4.1) OptFont ( option name, font ) - the font number a skin option holds (the EFT skin's FontText / FontBold:
+; the player's Text font / Bold font), or the font given when the skin has no such option or it is not a font (1..30).
+; Build.gek asks it when addon.ini [SACK] Font=0, so S.A.C.K. follows the skin's font choice (Chinese ... on a game font).
+Begin Function { sHSFOpt, fHSFDef }
+
+	Let fHSFV := fHSFDef
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+	If iHSFN > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			If Eval (GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFI)) == ("|" + sHSFOpt)
+				Let sHSFT := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_s" + $iHSFI)
+				Let sHSFT := sHSFT[1:-1]
+				Let fHSFV := ToNumber sHSFT
+				Break
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	If fHSFV < 1 || fHSFV > 30
+		Let fHSFV := fHSFDef
+	EndIf
+	SetFunctionValue fHSFV
+	Sv_Destruct sHSFT
+
+End

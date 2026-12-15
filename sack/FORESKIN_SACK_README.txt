@@ -71,6 +71,13 @@ Off without uninstalling: in Data\Config\FORESKIN\FORESKIN.ini write
   SACK=0
 or Enabled=0 in [SACK] of addon.ini.
 
+NON-ENGLISH TEXT / 中文
+-----------------------
+Font=0 (the default) uses the skin's Text font / Bold font options: in the EFT skin pick 7 / 8 on the editor's
+Options page (Fonts) for Chinese, Japanese, Korean, Russian ... item names, and S.A.C.K. follows after a restart.
+With another skin, or to fix it yourself: Font=7 in [SACK] of addon.ini (7 = the game's font, which language
+patches replace). 中文亂碼: addon.ini 的 Font=7。
+
 FILES
 -----
   Data\Config\FORESKIN\Addons\SACK\addon.ini
