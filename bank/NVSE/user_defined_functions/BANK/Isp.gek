@@ -78,6 +78,14 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		Let fHSFX := fHSFA - (GetUIFloat "BarterMenu/BANK/Isp/x")
 		Let fHSFY := fHSFB - (GetUIFloat "BarterMenu/BANK/Isp/y")
 		Let fHSFH := GetUIFloat "BarterMenu/BANK/Isp/_h"
+		; the window fits the description's real height (laid out after the open)
+		If Eval (GetUIFloat "BarterMenu/BANK/Isp/D/visible") == 1
+			Let fHSFW := (GetUIFloat "BarterMenu/BANK/Isp/DR/y") + (GetUIFloat "BarterMenu/BANK/Isp/D/height") + 16
+			If fHSFW > 300 && (fHSFW - fHSFH > 0.5 || fHSFH - fHSFW > 0.5)
+				Let fHSFH := fHSFW
+				SetUIFloat "BarterMenu/BANK/Isp/_h" fHSFH
+			EndIf
+		EndIf
 		Let iHSFIn := 0
 		If fHSFX >= 0 && fHSFY >= 0 && fHSFX < 480 && fHSFY < fHSFH
 			Let iHSFIn := 1
@@ -402,10 +410,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		SetUIString "BarterMenu/BANK/Isp/D/string" (sHSFT)
 		SetUIFloat "BarterMenu/BANK/Isp/DR/visible" 1
 		SetUIFloat "BarterMenu/BANK/Isp/D/visible" 1
-		Let fHSFW := GetUIFloat "BarterMenu/BANK/Isp/D/height"
-		If fHSFW < 10
-			Let fHSFW := 17 * (Floor (((Sv_Length sHSFT) + 74) / 75))
-		EndIf
+		; D/height is laid out a frame later (owner 2026-12-15: 3 lines in a 2-line box): a wide guess here, op 1 fits it
+		Let fHSFW := 17 * (Floor (((Sv_Length sHSFT) + 59) / 60))
 		Let fHSFH += fHSFW + 12
 	Else
 		SetUIFloat "BarterMenu/BANK/Isp/DR/visible" 0

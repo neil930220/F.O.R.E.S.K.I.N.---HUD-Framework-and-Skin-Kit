@@ -3243,3 +3243,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   EditorID=text, not shipped) -> B42 Descriptions (Config/B42Descriptions/<plugin>/<0..4>.ini [All], as Item
   Inspect Menu reads it) -> GetFormDescription -> an auto line from the item's kind. Never empty, so the block
   under the stat rows always shows; Isp.gek sizes it from D/height (estimate 17 per 75 characters when < 10).
+- 2026-12-15 15:44Z, owner "Descriptions got a small issue" (B.A.N.K. L96: B42 text on 3 lines, window only 2 lines
+  tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
+  late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
+  DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
