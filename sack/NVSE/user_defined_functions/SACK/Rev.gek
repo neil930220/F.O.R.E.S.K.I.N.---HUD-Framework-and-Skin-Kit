@@ -20,6 +20,7 @@ Begin Function {}
 	Int iHSFI
 	Int iHSFLen
 	String_Var sHSFNm
+	String_Var sHSFP
 
 	Let fHSFRv := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rv"
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
@@ -47,14 +48,21 @@ Begin Function {}
 				Let iHSFR += 1
 			Loop
 			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIdx
+			; 14:19Z (Bald: "the shadow of ??? stay, no shadow of item name"): the same short name as Fill.gek
+			; (ShortName.gek) into K and its four black outline copies Kd0..Kd3 - only K was set, Kd kept "???"
 			If Eval IsFormValid rHSFB
-				Let sHSFNm := Sv_Construct "%n" rHSFB
-				Let iHSFLen := 4 + iHSFW * 6
-				If Eval (Sv_Length sHSFNm) > iHSFLen
-					Let sHSFNm := sHSFNm[0:(iHSFLen - 1)]
+				Let sHSFNm := ""
+				rHSFFn = CompileScript "SACK\ShortName.gek"
+				If Eval IsFormValid rHSFFn
+					Let sHSFNm := Call rHSFFn rHSFB iHSFW
 				EndIf
-				SetUIString ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/K/string") (sHSFNm)
-				Sv_Destruct sHSFNm
+				Let sHSFP := "HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/"
+				SetUIString (sHSFP + "K/string") (sHSFNm)
+				SetUIString (sHSFP + "Kd0/string") (sHSFNm)
+				SetUIString (sHSFP + "Kd1/string") (sHSFNm)
+				SetUIString (sHSFP + "Kd2/string") (sHSFNm)
+				SetUIString (sHSFP + "Kd3/string") (sHSFNm)
+				Sv_Destruct sHSFNm sHSFP
 			EndIf
 		EndIf
 	EndIf

@@ -3505,3 +3505,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   written as two integers "%g.%g". Info.gek still uses "%.1f" (not shown in these crops).
 - EMPTY left the last item's weight and value on screen, the weight even outside the box (its x follows the hidden
   value icon). Vl / Wv now visible with _iv, Cn with _iv * _cn.
+- 14:19Z, Bald "after reveal the stuff, the shadow of ??? stay, no shadow of item name" (Ashtray, .22 Long): Rev.gek
+  (an item examined while its page shows) set only K/string, with the full name cut to a length - the black outline
+  copies Kd0..Kd3 kept "???". Now Rev uses ShortName.gek like Fill.gek and sets K and Kd0..Kd3. Fill.gek (page change,
+  re-open, take) already set all five.
