@@ -24,6 +24,7 @@ Int iHSFHas
 Int iHSFDone
 Int iHSFIROk
 Ref rHSFW
+Ref rHSFS
 
 Begin Function { iHSFMode }
 
@@ -76,7 +77,6 @@ Begin Function { iHSFMode }
 	EndIf
 	Let iHSFTook := 0
 	Let iHSFGone := 0
-	Let rHSFFn := CompileScript "FORESKIN\LibPickupSound.gek"
 	Let iHSFIROk := 0
 	Let rHSFIRFn := CompileScript "SACK\TakeIR.gek"
 	If Eval IsFormValid rHSFIRFn
@@ -114,9 +114,14 @@ Begin Function { iHSFMode }
 				EndIf
 				Let iHSFHas := PlayerRef.GetItemCount rHSFB
 				If iHSFTook == 0
-					If Eval IsFormValid rHSFFn
-						Call rHSFFn rHSFB
+					; the item's own pick-up sound, once per take (take all: the first item's). 1.2: items without one
+					; play the game's UIItemGenericUp, as the found sound does (Found.gek)
+					Let rHSFS := GetPickupSound rHSFB
+					If Eval IsFormValid rHSFS
+					Else
+						Let rHSFS := UIItemGenericUp
 					EndIf
+					PlaySound rHSFS
 				EndIf
 				Let iHSFTook += 1
 				If iHSFN == iHSFStk

@@ -3423,3 +3423,4 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
     else UIItemGenericUp - [SACK] RevealSound=1 (*SACKRvS); RevealSound=0 falls back to the old SearchSound tick. At
     most one every 90 ms (*SACKRvT). Log=1 writes "sack: found sound <form> for <name>". The turning-up phase
     (UNSEARCHED plate) plays nothing per item - items are only counted there, not revealed.
+- Owner asked 12:41Z "does take stuff got sound?": yes since 0.x (Take.gek: the item's pick-up sound, once per take). 1.2 (coordinator relay): items without a pick-up sound now play UIItemGenericUp, as Found.gek does; inline in Take.gek (LibPickupSound no longer used there).
