@@ -1,0 +1,109 @@
+Int iHSFSide
+String_Var sHSFP
+String_Var sHSFX
+String_Var sHSFR
+String_Var sHSFL
+Ref rHSFBx
+Ref rHSFTx
+Float fHSFGx
+Float fHSFFx
+Int iHSFI
+Int iHSFK
+Int iHSFJ
+Float fHSFA
+Float fHSFB
+String_Var sHSFT
+
+Begin Function { iHSFSide }
+
+	; M2: one item grid (iHSFSide 1 = trader showcase BarterMenu/BANK/T, 2 = player stash BarterMenu/BANK/S) - 10 x 13
+	; cells of 56 units (lines only), 80 item slots C0..C79 (Page.gek places and fills them), its filter column (6
+	; buttons ALL WPN AMMO GEAR AID MISC) and the page label. State traits on the grid rect: _pg page, _pgn pages,
+	; _ft filter 0..5, _hj hovered list index.
+	If iHSFSide == 1
+		Let sHSFP := "BarterMenu/BANK/T"
+		Let fHSFGx := 20
+		Let fHSFFx := 610
+		Let sHSFL := "T"
+	Else
+		Let sHSFP := "BarterMenu/BANK/S"
+		Let fHSFGx := 1030
+		Let fHSFFx := 980
+		Let sHSFL := "S"
+	EndIf
+	Let sHSFX := Sv_Construct "<rect name=%q%z%q><locus>1</locus><x>%g</x><y>96</y><depth>5</depth><_pg>0</_pg><_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj></rect>" sHSFL fHSFGx
+	InjectUIComponent "BarterMenu/BANK" "%z" sHSFX
+	Let rHSFBx := CompileScript "BANK\Box.gek"
+	Let rHSFTx := CompileScript "BANK\Txt.gek"
+	; ---- grid lines (11 down, 14 across)
+	Let iHSFI := 0
+	While iHSFI <= 10
+		Let sHSFR := Sv_Construct "V%g" iHSFI
+		Let fHSFA := iHSFI * 56
+		Call rHSFBx sHSFP sHSFR fHSFA 0 1 728 2895150 255 3
+		Let iHSFI += 1
+	Loop
+	Let iHSFI := 0
+	While iHSFI <= 13
+		Let sHSFR := Sv_Construct "H%g" iHSFI
+		Let fHSFA := iHSFI * 56
+		Call rHSFBx sHSFP sHSFR 0 fHSFA 561 1 2895150 255 3
+		Let iHSFI += 1
+	Loop
+	; ---- 80 item slots, 8 per inject (each slot about 1300 characters: well under the 15000 limit)
+	Let iHSFK := 0
+	While iHSFK < 80
+		Let sHSFX := ""
+		Let iHSFJ := 0
+		While iHSFJ < 8
+			Let sHSFX += Sv_Construct "<rect name=%qC%g%q><locus>1</locus><x>0</x><y>0</y><_w>56</_w><_h>56</_h><_ix>4</_ix><_iy>4</_iy><_iw>48</_iw><_ih>48</_ih><visible>0</visible><depth>4</depth>" iHSFK
+			Let sHSFX += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>60</red><green>62</green><blue>61</blue><alpha>200</alpha><x>1</x><y>1</y><width><copy src=%qparent()%q trait=%q_w%q/><add>-1</add></width><height><copy src=%qparent()%q trait=%q_h%q/><add>-1</add></height><zoom>-1</zoom><depth>1</depth></image>"
+			Let sHSFX += Sv_Construct "<image name=%qI%q><filename>FORESKIN\white.dds</filename><alpha>255</alpha><x><copy src=%qparent()%q trait=%q_ix%q/></x><y><copy src=%qparent()%q trait=%q_iy%q/></y><width><copy src=%qparent()%q trait=%q_iw%q/></width><height><copy src=%qparent()%q trait=%q_ih%q/></height><zoom>-1</zoom><depth>2</depth></image>"
+			Let sHSFX += Sv_Construct "<text name=%qP%q><string>.</string><font>1</font><justify>1</justify><systemcolor>0</systemcolor><red>235</red><green>215</green><blue>145</blue><alpha>255</alpha><x>4</x><y>1</y><zoom>55</zoom><depth>5</depth></text>"
+			Let sHSFX += Sv_Construct "<text name=%qN%q><string>.</string><font>1</font><justify>4</justify><systemcolor>0</systemcolor><red>215</red><green>218</green><blue>210</blue><alpha>255</alpha><x><copy src=%qparent()%q trait=%q_w%q/><add>-4</add></x><y><copy src=%qparent()%q trait=%q_h%q/><add>-19</add></y><zoom>55</zoom><depth>5</depth></text></rect>"
+			Let iHSFK += 1
+			Let iHSFJ += 1
+		Loop
+		If Eval (Sv_Length sHSFX) < 15000
+			InjectUIComponent (sHSFP) "%z" sHSFX
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: grid slot block too long - skipped"
+		EndIf
+	Loop
+	; ---- the hover frame (GridIn.gek)
+	Call rHSFBx sHSFP "Hv" 0 0 56 56 16777215 45 8
+	SetUIFloat (sHSFP + "/Hv/visible") 0
+	; ---- filter column and page label (in BarterMenu/BANK)
+	Let sHSFR := "BarterMenu/BANK"
+	Let iHSFI := 0
+	While iHSFI < 6
+		Let fHSFA := 96 + iHSFI * 60
+		Let sHSFX := Sv_Construct "%zF%g" sHSFL iHSFI
+		Call rHSFBx sHSFR sHSFX fHSFFx fHSFA 50 56 2632486 255 4
+		Let sHSFX := Sv_Construct "%zF%gt" sHSFL iHSFI
+		If iHSFI == 0
+			Let sHSFT := "ALL"
+		ElseIf iHSFI == 1
+			Let sHSFT := "WPN"
+		ElseIf iHSFI == 2
+			Let sHSFT := "AMMO"
+		ElseIf iHSFI == 3
+			Let sHSFT := "GEAR"
+		ElseIf iHSFI == 4
+			Let sHSFT := "AID"
+		Else
+			Let sHSFT := "MISC"
+		EndIf
+		Let fHSFA := fHSFFx + 25
+		Let fHSFB := 114 + iHSFI * 60
+		Call rHSFTx sHSFR sHSFX fHSFA fHSFB sHSFT 48 2 1
+		Let iHSFI += 1
+	Loop
+	Let sHSFX := Sv_Construct "%zFOn" sHSFL
+	Call rHSFBx sHSFR sHSFX fHSFFx 96 4 56 15127180 255 5
+	Let sHSFX := Sv_Construct "%zPg" sHSFL
+	Let fHSFA := fHSFGx + 280
+	Call rHSFTx sHSFR sHSFX fHSFA 830 "1 / 1" 70 2 3
+	Sv_Destruct sHSFP sHSFX sHSFR sHSFL sHSFT
+
+End

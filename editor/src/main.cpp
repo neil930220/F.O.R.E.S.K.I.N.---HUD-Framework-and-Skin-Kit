@@ -5,6 +5,7 @@
 // Round 3: no rebuilds. The HUD is built once per game session; every change that can be shown live is
 // written to traits on the widget tiles (Frame.gek / VisXml.gek), the rest is saved and needs a restart.
 #include <windows.h>
+#include <shlobj.h>
 #include <d3d9.h>
 #include <cstdio>
 #include <cstdarg>
@@ -226,6 +227,382 @@ static void MakeSlotsEvent(void *, void *)
 {
 	MakeSlots(0, "script");
 	MakeTextSlots(0, "script");
+}
+
+// B.A.N.K. (FORESKIN:BarterDiscount, read only, no hooks): the open BarterMenu (singleton 0x011D8FA4, set by
+// InitInventoryMenu 0x0072D250) keeps the dialogue discount (ShowBarterMenu N, clamped -100..100) at +0x88 and the
+// skill price multipliers at +0x94 (buy) / +0x98 (sell) - decomp include/BarterMenu.h. Scripts cannot read +0x88
+// (BANKPROBE 2026-12-12: JIP GetBarterPriceMult gives the multipliers only). Written as traits _disc _bm _sm onto
+// the tile BarterMenu/BANK (made by BANK\Open.gek), _dll 1 = done. Nothing in the game is changed.
+static void BarterDiscountEvent(void *, void *)
+{
+	uint8_t *bm = *(uint8_t **)0x011D8FA4;
+	if (!bm) { Log("bank: BarterDiscount - no BarterMenu open"); return; }
+	void *menuTile = *(void **)(bm + 4);
+	void *bank = SlotChild(menuTile, "BANK");
+	if (!bank) { Log("bank: BarterDiscount - BarterMenu/BANK not there"); return; }
+	int disc = *(int *)(bm + 0x88);
+	float buy = *(float *)(bm + 0x94), sell = *(float *)(bm + 0x98);
+	SlotSet(bank, "_disc", (float)disc);
+	SlotSet(bank, "_bm", buy);
+	SlotSet(bank, "_sm", sell);
+	SlotSet(bank, "_dll", 1.0f);
+	Log("bank: BarterDiscount - discount %d, buy x%.4f, sell x%.4f", disc, buy, sell);
+}
+
+// (1.4.1) Font cap heights (FORESKIN:FontCaps): how tall the capitals of each font the game loaded are, so a skin made
+// for one font (EFT: Bender 27 / 28) draws a text that the player switched to another font (Chinese, Japanese ... patches
+// replace 1..8) at the same letter size: Fit = cap(design font) / cap(chosen font) (FontFit.gek). Checked in game
+// 2026-12-15: fonts 7 / 8 at 18/22 and 18/34 (Bald's Bender Game Fonts) matched Bender 27 / 28 within 2 %.
+// Fonts 1..8 from Fallout.ini [Fonts] sFontFile_N (MO2 gives the profile's copy), 9.. from Data\NVSE\plugins\xfonts\*.txt
+// (id=path). Measured from the loose .fnt + .tex (the 'H' glyph: rows of its box with alpha > 240, in the .fnt's box
+// pixels, so a 2x / 8x atlas gives the same number); a font only in a BSA (stock 1..8 without a font mod) takes the
+// vanilla value of its file name. Written as traits _fc<n> (0 = unknown) and _fcok 1 onto HUDMainMenu/HSF_Root.
+static std::string Lower(std::string s);
+static std::string TrimStr(const std::string &s);
+static float g_fontCap[90];
+static bool g_fontCapDone = false;
+
+static float StockFontCap(std::string file)
+{
+	file = Lower(file);
+	size_t sl = file.find_last_of("\\/");
+	if (sl != std::string::npos) file = file.substr(sl + 1);
+	if (file.size() > 4 && file.compare(file.size() - 4, 4, ".fnt") == 0) file = file.substr(0, file.size() - 4);
+	static const struct { const char *n; float c; } kStock[] = {
+		{"glow_monofonto_large", 22.5f}, {"monofonto_large", 22.0f}, {"glow_monofonto_medium", 17.5f},
+		{"monofonto_verylarge02_dialogs2", 26.0f}, {"fixedsys_comp_uniform_width", 18.0f}, {"glow_monofonto_vl_dialogs", 25.0f},
+		{"baked-in_monofonto_large", 23.0f}, {"glow_futura_caps_large", 37.5f}, {"foreskin_bender", 18.0f}, {"foreskin_bender_bold", 18.0f}};
+	for (auto &k : kStock)
+		if (file == k.n) return k.c;
+	return 0;
+}
+
+static float MeasureFontCap(const std::string &rel)
+{
+	std::string path = "Data\\" + rel;
+	FILE *f = fopen(path.c_str(), "rb");
+	if (!f) return StockFontCap(rel);
+	unsigned char head[0x128];
+	float g[14];
+	bool ok = fread(head, 1, sizeof head, f) == sizeof head && fseek(f, 0x128 + 'H' * 56, SEEK_SET) == 0 && fread(g, 4, 14, f) == 14;
+	fseek(f, 0, SEEK_END);
+	long size = ftell(f);
+	fclose(f);
+	if (!ok || size != 14632 || g[0] != 0 || g[10] <= 0) return StockFontCap(rel);
+	char name[0x105];
+	memcpy(name, head + 12, 0x104);
+	name[0x104] = 0;
+	FILE *t = fopen(("Data\\textures\\fonts\\" + std::string(name) + ".tex").c_str(), "rb");
+	if (!t) return StockFontCap(rel);
+	uint32_t wh[2] = {0, 0};
+	float cap = 0;
+	if (fread(wh, 4, 2, t) == 2 && wh[0] > 0 && wh[1] > 0 && wh[0] <= 16384 && wh[1] <= 16384)
+	{
+		int x0 = (int)(g[1] * wh[0]), x1 = (int)ceilf(g[7] * wh[0]), y0 = (int)(g[2] * wh[1]), y1 = (int)ceilf(g[8] * wh[1]);
+		x0 = std::max(0, x0); y0 = std::max(0, y0);
+		x1 = std::min((int)wh[0], x1); y1 = std::min((int)wh[1], y1);
+		int top = -1, bottom = -1;
+		std::vector<unsigned char> row((size_t)std::max(0, x1 - x0) * 4);
+		for (int y = y0; y < y1 && !row.empty(); y++)
+		{
+			if (fseek(t, 8 + ((long)y * wh[0] + x0) * 4, SEEK_SET) != 0 || fread(row.data(), 1, row.size(), t) != row.size()) break;
+			for (size_t i = 3; i < row.size(); i += 4)
+				if (row[i] > 240)
+				{
+					if (top < 0) top = y;
+					bottom = y;
+					break;
+				}
+		}
+		if (top >= 0 && y1 > y0) cap = (bottom - top + 1) * g[10] / (y1 - y0);
+	}
+	fclose(t);
+	return cap > 0 ? cap : StockFontCap(rel);
+}
+
+static void MeasureFontCaps()
+{
+	if (g_fontCapDone) return;
+	g_fontCapDone = true;
+	static const char *std8[8] = {"Glow_Monofonto_Large", "Monofonto_Large", "Glow_Monofonto_Medium", "Monofonto_VeryLarge02_Dialogs2",
+		"Fixedsys_Comp_uniform_width", "Glow_Monofonto_VL_dialogs", "Baked-in_Monofonto_Large", "Glow_Futura_Caps_Large"};
+	std::string ini;
+	char docs[MAX_PATH];
+	if (SUCCEEDED(SHGetFolderPathA(nullptr, CSIDL_PERSONAL, nullptr, 0, docs))) ini = std::string(docs) + "\\My Games\\FalloutNV\\Fallout.ini";
+	std::string line = "fonts: capitals";
+	for (int n = 1; n <= 8; n++)
+	{
+		char buf[MAX_PATH] = "";
+		std::string def = std::string("Textures\\Fonts\\") + std8[n - 1] + ".fnt";
+		if (!ini.empty()) GetPrivateProfileStringA("Fonts", ("sFontFile_" + std::to_string(n)).c_str(), def.c_str(), buf, sizeof buf, ini.c_str());
+		std::string rel = buf[0] ? buf : def;
+		g_fontCap[n] = MeasureFontCap(rel);
+		char one[64];
+		snprintf(one, sizeof one, " %d=%.1f", n, g_fontCap[n]);
+		line += one;
+	}
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA("Data\\NVSE\\plugins\\xfonts\\*.txt", &fd);
+	if (h != INVALID_HANDLE_VALUE)
+	{
+		do
+		{
+			FILE *f = fopen((std::string("Data\\NVSE\\plugins\\xfonts\\") + fd.cFileName).c_str(), "r");
+			if (!f) continue;
+			char l[512];
+			while (fgets(l, sizeof l, f))
+			{
+				char *eq = strchr(l, '=');
+				if (!eq) continue;
+				int id = atoi(l);
+				if (id < 9 || id >= 90) continue;
+				std::string rel = TrimStr(std::string(eq + 1));
+				g_fontCap[id] = MeasureFontCap(rel);
+				char one[64];
+				snprintf(one, sizeof one, " %d=%.1f", id, g_fontCap[id]);
+				line += one;
+			}
+			fclose(f);
+		} while (FindNextFileA(h, &fd));
+		FindClose(h);
+	}
+	Log("%s", line.c_str());
+}
+
+static void FontCapsEvent(void *, void *)
+{
+	MeasureFontCaps();
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? SlotChild(*(void **)(hud + 4), "HSF_Root") : nullptr;
+	if (!root) { Log("fonts: FontCaps - no HUDMainMenu/HSF_Root"); return; }
+	for (int n = 1; n < 90; n++)
+		if (g_fontCap[n] > 0) SlotSet(root, SlotTraitName("_fc", n), g_fontCap[n]);
+	SlotSet(root, "_fcok", 1.0f);
+}
+
+// B.A.N.K. M4 (FORESKIN:BuyPerk, read only): the buy-price perk entry point (EP17 "Calculate Buy Price", 0x11), applied
+// the way BarterMenu_GetSortValue 0x0072ED00 does: ApplyPerkModifiers 0x005E58F0 (cdecl, variadic: entry point, actor,
+// item form, &amount) after the mult and the discount, before the rounding. In: BarterMenu/BANK traits _pfh / _pfl
+// (the item's form id, high / low 16 bits - a float trait cannot hold 32 bits) and _pa (the amount); out: _pa, _pok 1.
+static void BuyPerkEvent(void *, void *)
+{
+	uint8_t *bm = *(uint8_t **)0x011D8FA4;
+	if (!bm) return;
+	void *bank = SlotChild(*(void **)(bm + 4), "BANK");
+	if (!bank) return;
+	uint32_t id = ((uint32_t)SlotGet(bank, "_pfh", 0) << 16) | ((uint32_t)SlotGet(bank, "_pfl", 0) & 0xFFFF);
+	void *form = ((void *(__cdecl *)(uint32_t))0x004839C0)(id);
+	void *player = *(void **)0x11DEA3C;
+	float amount = SlotGet(bank, "_pa", 0);
+	if (form && player)
+		((void (__cdecl *)(int, void *, ...))0x005E58F0)(0x11, player, form, &amount);
+	SlotSet(bank, "_pa", amount);
+	SlotSet(bank, "_pok", 1.0f);
+}
+
+// B.A.N.K. INSPECT 3D (FORESKIN:BankIspPort, owner request 2026-12-14 "keep it in window"): the item model of the
+// INSPECT window is drawn by JohnnyGuitar's camera overlay (PostUI) with its own NiCamera "JG_OverlayCamera", a child
+// of "JG_CameraOverlaySceneRoot" under the world scene graph's camera root (JG CameraOverlay.cpp). That camera draws
+// to the whole screen; here its viewport (NiCamera::m_kPort +0x100, left right top bottom, 0..1 from the bottom left)
+// is cut to the picture area and its frustum (+0xDC left right top bottom) to the same part of the original one, so
+// the projection stays the same and the model is cropped at the picture's edges. In: BarterMenu/BANK/Isp traits _vp
+// (1 = cut, else restore) and _vl _vr _vt _vb (the area, 0..1 of the screen, from the bottom left). Out: _vok 1 = cut.
+// Restored (the values JohnnyGuitar made, saved on the first cut) whenever _vp is not 1 or the menu is gone, so Item
+// Inspect Menu and other overlay users get the full screen back. Offsets: JG internal/Game/Gamebryo NiCamera.hpp
+// (size 0x114), NiNode children NiTArray at +0x9C (data +0xA0, size +0xA6), NiObjectNET name +0x08; scene graph
+// 0x011DEB7C (TESMain::GetWorldSceneGraph), camera root = its child 0.
+static uint8_t *g_ispCam = nullptr, *g_ispRef3d = nullptr;
+static bool g_ispSaved = false, g_ispCut = false;
+static float g_ispFrus[4], g_ispPort[4];
+
+static bool NiIsNode(uint8_t *o);
+static uint8_t *NiChildNamed(uint8_t *node, const char *name)
+{
+	if (!node || !NiIsNode(node)) return nullptr;
+	uint8_t **base = *(uint8_t ***)(node + 0xA0);
+	uint16_t n = *(uint16_t *)(node + 0xA6);
+	if (!base) return nullptr;
+	for (uint16_t i = 0; i < n; i++)
+	{
+		uint8_t *c = base[i];
+		if (!c) continue;
+		const char *nm = *(const char **)(c + 8);
+		if (nm && !_stricmp(nm, name)) return c;
+	}
+	return nullptr;
+}
+
+// NiObject virtuals (JG NiObject.hpp): slot 2 GetRTTI (NiRTTI: name +0, base +4), slot 3 IsNode (this or nullptr).
+// Only nodes are walked: other objects have no children array at +0x9C.
+typedef void *(__thiscall *NiVirtFn)(void *);
+static bool NiIsNode(uint8_t *o) { return o && ((NiVirtFn)((*(void ***)o)[3]))(o) != nullptr; }
+static const char *NiRtti(uint8_t *o)
+{
+	if (!o) return "";
+	void *r = ((NiVirtFn)((*(void ***)o)[2]))(o);
+	return r && *(const char **)r ? *(const char **)r : "";
+}
+
+static uint8_t *NiFindNamed(uint8_t *node, const char *name, int depth)
+{
+	if (!node || depth < 0) return nullptr;
+	const char *nm = *(const char **)(node + 8);
+	if (nm && !_stricmp(nm, name)) return node;
+	if (depth == 0 || !NiIsNode(node)) return nullptr;
+	uint8_t **base = *(uint8_t ***)(node + 0xA0);
+	uint16_t mx = *(uint16_t *)(node + 0xA4), n = *(uint16_t *)(node + 0xA6);
+	if (!base || n == 0 || n > mx || mx > 4096) return nullptr;
+	for (uint16_t i = 0; i < n; i++)
+	{
+		uint8_t *r = NiFindNamed(base[i], name, depth - 1);
+		if (r) return r;
+	}
+	return nullptr;
+}
+
+static bool g_ispDumped = false;
+static void IspDump(uint8_t *node, int depth, int indent)
+{
+	if (!node || indent > depth) return;
+	const char *nm = *(const char **)(node + 8);
+	if (!NiIsNode(node)) { Log("bank: inspect port - %*s%s (%s)", indent * 2, "", nm ? nm : "<no name>", NiRtti(node)); return; }
+	uint8_t **base = *(uint8_t ***)(node + 0xA0);
+	uint16_t mx = *(uint16_t *)(node + 0xA4), n = *(uint16_t *)(node + 0xA6);
+	Log("bank: inspect port - %*s%s (%s, %u / %u)", indent * 2, "", nm ? nm : "<no name>", NiRtti(node), n, mx);
+	if (!base || n == 0 || n > mx || mx > 64) return;
+	for (uint16_t i = 0; i < n; i++) IspDump(base[i], depth, indent + 1);
+}
+
+// The overlay root ("JG_CameraOverlaySceneRoot") is the parent of every overlay reference's 3D and of the two
+// cameras. It hangs under the world camera root only between JG's Update and its render (AutoObjectOffset detaches
+// it for the render and Update attaches it again), so a search from the world scene graph misses it at script time
+// (log 23:18: "no JG_OverlayCamera found" every frame). The script gives the overlay reference's form id instead
+// (Isp traits _rfh / _rfl, high / low 16 bits): its 3D (TESObjectREFR +0x64 RenderState, +0x14 NiNode) has the
+// overlay root as its parent (NiAVObject +0x18). The scene graph search stays as a second way.
+static uint8_t *IspCamera(void *isp)
+{
+	uint8_t *root = nullptr;
+	uint32_t id = ((uint32_t)SlotGet(isp, "_rfh", 0) << 16) | ((uint32_t)SlotGet(isp, "_rfl", 0) & 0xFFFF);
+	uint8_t *ref = id ? ((uint8_t *(__cdecl *)(uint32_t))0x004839C0)(id) : nullptr;
+	uint8_t ty = ref ? ref[4] : 0;	// TESForm +4 type: 0x3A REFR (0x3B ACHR, 0x3C ACRE)
+	if (ty < 0x3A || ty > 0x3C) ref = nullptr;
+	uint8_t *rs = ref ? *(uint8_t **)(ref + 0x64) : nullptr;
+	uint8_t *ref3d = rs ? *(uint8_t **)(rs + 0x14) : nullptr;
+	uint8_t *par = ref3d ? *(uint8_t **)(ref3d + 0x18) : nullptr;
+	if (ref3d) g_ispRef3d = ref3d;
+	if (par && !_stricmp(*(const char **)(par + 8) ? *(const char **)(par + 8) : "", "JG_CameraOverlaySceneRoot")) root = par;
+	if (!root)
+	{
+		uint8_t *sg = *(uint8_t **)0x011DEB7C;
+		root = sg ? NiFindNamed(sg, "JG_CameraOverlaySceneRoot", 4) : nullptr;
+	}
+	uint8_t *cam = root ? NiChildNamed(root, "JG_OverlayCamera") : nullptr;
+	if (cam && strcmp(NiRtti(cam), "NiCamera") != 0)
+	{
+		if (!g_ispDumped) Log("bank: inspect port - JG_OverlayCamera is a %s, not a NiCamera - left alone", NiRtti(cam));
+		g_ispDumped = true;
+		return nullptr;
+	}
+	if (!cam && !g_ispDumped)
+	{
+		g_ispDumped = true;
+		Log("bank: inspect port - no overlay camera: ref %08X type %02X -> %p, 3D %p, its parent %p (%s), root %p", id, ty, ref, ref3d, par,
+			par && *(const char **)(par + 8) ? *(const char **)(par + 8) : "-", root);
+		if (root) IspDump(root, 1, 0);
+	}
+	return cam;
+}
+
+static void IspRestore()
+{
+	if (g_ispSaved && g_ispCam && g_ispCut)
+	{
+		memcpy(g_ispCam + 0xDC, g_ispFrus, sizeof g_ispFrus);
+		memcpy(g_ispCam + 0x100, g_ispPort, sizeof g_ispPort);
+		Log("bank: inspect port - overlay camera back to the full screen");
+	}
+	g_ispCut = false;
+}
+
+// objects below a node (the node itself not counted; children of nodes only)
+static int NiCountBelow(uint8_t *node, int depth)
+{
+	if (!node || depth > 64 || !NiIsNode(node)) return 0;
+	uint8_t **base = *(uint8_t ***)(node + 0xA0);
+	uint16_t mx = *(uint16_t *)(node + 0xA4), n = *(uint16_t *)(node + 0xA6);
+	if (!base || n > mx) return 0;
+	int c = 0;
+	for (uint16_t i = 0; i < n; i++)
+		if (base[i]) c += 1 + NiCountBelow(base[i], depth + 1);
+	return c;
+}
+
+// FORESKIN:BankIspPortOff: back to the full screen, no tile read (every close path, also while the menu fades out).
+// Owner report 15:37 ("after open some inspect, lag start stack"): also logs what is left on the overlay reference's
+// 3D after the close - it must be the same number every time.
+// Counted only while the cut is on (the reference was live this frame): after a load JG deletes its references, so
+// the pointer is dropped here and never read again.
+static void BankIspPortOffEvent(void *, void *)
+{
+	bool live = g_ispCut;
+	IspRestore();
+	if (live && g_ispRef3d)
+	{
+		uint8_t **base = *(uint8_t ***)(g_ispRef3d + 0xA0);
+		uint16_t n = *(uint16_t *)(g_ispRef3d + 0xA6);
+		int direct = 0;
+		for (uint16_t i = 0; base && i < n; i++) if (base[i]) direct++;
+		Log("bank: inspect close - overlay reference 3D keeps %d children, %d objects in all", direct, NiCountBelow(g_ispRef3d, 0));
+	}
+	g_ispRef3d = nullptr;
+}
+
+// S.A.C.K. 1.2 (owner request 2026-12-15, Bald: "add right click to sack as well, and inspect, note, sack and bank can
+// work without other"): S.A.C.K. has its own copy of the INSPECT window on the HUD (HUDMainMenu/HSF_Root/SACK/Isp,
+// the same traits). The window asking for the cut is B.A.N.K.'s (BarterMenu/BANK/Isp) when its _vp is 1, else
+// S.A.C.K.'s; neither = back to the full screen. The events are also registered as FORESKIN:IspPort / IspPortOff
+// (S.A.C.K. dispatches those), the Bank* names stay for B.A.N.K.
+static void *IspTile()
+{
+	uint8_t *bm = *(uint8_t **)0x011D8FA4;
+	void *isp = bm ? SlotChild(SlotChild(*(void **)(bm + 4), "BANK"), "Isp") : nullptr;
+	if (isp && SlotGet(isp, "_vp", 0) == 1.0f) return isp;
+	uint8_t *hm = *(uint8_t **)0x011D96C0;
+	isp = hm ? SlotChild(SlotChild(SlotChild(*(void **)(hm + 4), "HSF_Root"), "SACK"), "Isp") : nullptr;
+	if (isp && SlotGet(isp, "_vp", 0) == 1.0f) return isp;
+	return nullptr;
+}
+
+static void BankIspPortEvent(void *, void *)
+{
+	void *isp = IspTile();
+	if (!isp) { IspRestore(); return; }
+	uint8_t *cam = IspCamera(isp);
+	if (!cam) { SlotSet(isp, "_vok", 0); return; }
+	if (!g_ispSaved || cam != g_ispCam)
+	{
+		g_ispCam = cam;
+		memcpy(g_ispFrus, cam + 0xDC, sizeof g_ispFrus);
+		memcpy(g_ispPort, cam + 0x100, sizeof g_ispPort);
+		g_ispSaved = true;
+		Log("bank: inspect port - camera frustum %.4f %.4f %.4f %.4f, port %.3f %.3f %.3f %.3f", g_ispFrus[0], g_ispFrus[1],
+			g_ispFrus[2], g_ispFrus[3], g_ispPort[0], g_ispPort[1], g_ispPort[2], g_ispPort[3]);
+	}
+	float l = SlotGet(isp, "_vl", 0), r = SlotGet(isp, "_vr", 1), t = SlotGet(isp, "_vt", 1), b = SlotGet(isp, "_vb", 0);
+	l = l < 0 ? 0 : (l > 1 ? 1 : l); r = r < 0 ? 0 : (r > 1 ? 1 : r);
+	t = t < 0 ? 0 : (t > 1 ? 1 : t); b = b < 0 ? 0 : (b > 1 ? 1 : b);
+	if (r - l < 0.001f || t - b < 0.001f) { IspRestore(); SlotSet(isp, "_vok", 0); return; }
+	// the original frustum and port (JG: port 0 1 1 0) map the whole screen; the same fractions of both
+	float fl = g_ispFrus[0], fr = g_ispFrus[1], ft = g_ispFrus[2], fb = g_ispFrus[3];
+	float pl = g_ispPort[0], pr = g_ispPort[1], pt = g_ispPort[2], pb = g_ispPort[3];
+	float frus[4] = { fl + (fr - fl) * l, fl + (fr - fl) * r, fb + (ft - fb) * t, fb + (ft - fb) * b };
+	float port[4] = { pl + (pr - pl) * l, pl + (pr - pl) * r, pb + (pt - pb) * t, pb + (pt - pb) * b };
+	memcpy(cam + 0xDC, frus, sizeof frus);
+	memcpy(cam + 0x100, port, sizeof port);
+	if (!g_ispCut) Log("bank: inspect port - cut to %.3f %.3f %.3f %.3f", l, r, t, b);
+	g_ispCut = true;
+	SlotSet(isp, "_vok", 1.0f);
 }
 
 // ---------------------------------------------------------------- game access (FNV 1.4.0.525)
@@ -1729,11 +2106,32 @@ static std::string FontName(int n)
 	static const char *std8[8] = {"Glow_Monofonto_Large", "Monofonto_Large", "Glow_Monofonto_Medium", "Monofonto_VeryLarge02_Dialogs2",
 		"Fixedsys_Comp_uniform_width", "Glow_Monofonto_VL_dialogs", "Baked-in_Monofonto_Large", "Glow_Futura_Caps_Large"};
 	if (n >= 1 && n <= 8) return g_fontNames[n].empty() ? std::string(std8[n - 1]) : g_fontNames[n];
+	if (n == 27) return "Bender (EFT skin, Latin letters only)";
+	if (n == 28) return "Bender Bold (EFT skin, Latin letters only)";
 	return "font " + std::to_string(n);
 }
 
-static int FontOf(const std::string &v)
+static std::string ExpandOpts(const std::string &s);
+
+// A Font= value as the game builds it. (1.4.1) [Opt.Name] first (the EFT skin's Font=[Opt.FontText] - IniGet.gek
+// fills it in), else it read as 3 and every live push turned the skin's texts into game font 3. Kept a moment per
+// value: a push of the whole skin asks it for every text and ExpandOpts reads all options.
+static int FontOf(const std::string &raw)
 {
+	static DWORD at = 0;
+	static std::map<std::string, std::string> memo;
+	std::string v = raw;
+	if (raw.find("[Opt.") != std::string::npos)
+	{
+		DWORD now = GetTickCount();
+		if (now - at > 250)
+		{
+			memo.clear();
+			at = now;
+		}
+		auto it = memo.find(raw);
+		v = it != memo.end() ? it->second : (memo[raw] = ExpandOpts(raw));
+	}
 	if (IniEquals(TrimStr(v), "VUI"))
 	{
 		double vf = ReadUi(kSkinTiles + "HSFVui/_vf", 0);
@@ -1742,6 +2140,27 @@ static int FontOf(const std::string &v)
 	int n = atoi(v.c_str());
 	return (n >= 1 && n <= 30) ? n : 3;
 }
+
+// (1.4.1) [Fonts] Fit<n> of the widget's own ini (FontFit.gek): a game font 1..8 drawn smaller in a skin made for another
+// font, when the size comes from Size= (as Text.gek)
+static void MeasureFontCaps();
+
+static double FontFitOf(int file, int font)
+{
+	if (font < 1 || font >= 90) return 1;
+	std::string v = g_skin.GetIn(file, "Fonts", "Fit" + std::to_string(font));
+	double k = v.empty() ? 0 : atof(v.c_str());
+	if (k > 0) return k;
+	// (1.4.1) automatic: [Fonts] Design=<the font the skin was made for>, cap heights measured (FontFit.gek does the same)
+	std::string d = g_skin.GetIn(file, "Fonts", "Design");
+	int design = d.empty() ? 0 : atoi(d.c_str());
+	if (design < 1 || design >= 90 || design == font) return 1;
+	MeasureFontCaps();
+	return g_fontCap[design] > 0 && g_fontCap[font] > 0 ? g_fontCap[design] / g_fontCap[font] : 1;
+}
+
+static std::string FontPreview(const std::string &cur);
+static void FontComboItems(const std::string &sec, const char *key, const std::string &cur);
 
 static double TextZoomOf(const std::string &w)
 {
@@ -1812,6 +2231,8 @@ static void PushLook(LiveBatch &b, int i)
 		bool hasS = UiExists(tp + "/S");
 		int font = FontOf(g_skin.Get(w.name, "Font"));
 		double z = TextZoomOf(w.name);
+		std::string sz = g_skin.Get(w.name, "Size");
+		if (z > 0 && !sz.empty() && atof(sz.c_str()) > 0) z *= FontFitOf(w.file, font);
 		int j = JustifyOf(g_skin.Get(w.name, "Align"));
 		for (int k = 0; k < (hasS ? 2 : 1); k++)
 		{
@@ -2152,6 +2573,16 @@ static void TakeBuiltSnapshot()
 {
 	if (g_builtTaken || !g_script) return;
 	if (!UiExists(kSkinTiles + "HSFReg")) return;
+	// FORESKIN 1.5.0 builds the addons after the load frame (AddonDrain.gek) and sets _HSF+SysIsSkinReady to 1 when
+	// every widget is there and Generated/colours.txt is complete: wait for it (missing channel = ready, as before).
+	// After 30 checks (about a minute) it is taken anyway, so a start that never sets the channel still gets one.
+	static int notReady = 0;
+	if (ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) < 0.5 && notReady < 30)
+	{
+		if (notReady++ == 0) Log("built snapshot: waiting until the skin is ready (_HSF+SysIsSkinReady)");
+		return;
+	}
+	if (notReady > 0) Log("built snapshot: skin ready after %d checks%s", notReady, notReady >= 30 ? " - not ready, taken anyway" : "");
 	LoadSkin();
 	if (!g_skin.loaded) return;
 	g_built = g_skin;
@@ -4907,19 +5338,14 @@ static void DrawStock()
 			{
 				std::string cur = g_skin.Get(p.sec, "Font");
 				bool vui = IniEquals(TrimStr(cur), "VUI");
-				int n = atoi(cur.c_str());
 				Label("Font", "");
-				std::string preview = TrimStr(cur).empty() ? "the game's" : vui ? "VUI - your HUD font" : std::to_string(n) + "  " + FontName(n);
+				std::string preview = TrimStr(cur).empty() ? "the game's" : FontPreview(cur);
 				ImGui::SetNextItemWidth(320 * g_scale);
 				if (ImGui::BeginCombo("##font", preview.c_str()))
 				{
 					if (ImGui::Selectable("the game's", TrimStr(cur).empty())) SetKey(p.sec, "Font", "");
 					if (ImGui::Selectable("VUI - your HUD font", vui)) SetKey(p.sec, "Font", "VUI");
-					for (int f = 1; f <= 8; f++)
-					{
-						std::string l = std::to_string(f) + "  " + FontName(f);
-						if (ImGui::Selectable(l.c_str(), !vui && n == f)) SetKey(p.sec, "Font", std::to_string(f));
-					}
+					FontComboItems(p.sec, "Font", cur);
 					ImGui::EndCombo();
 				}
 				StockNumber(p.sec, "Size", "Size", 0, 0.1f, "Text size like a Text widget's Size (0 = the game's size).");
@@ -5385,6 +5811,40 @@ static std::string ExpandOpts(const std::string &s)
 	return out;
 }
 
+// (1.4.1) a font combo's text: the number and its font, an [Opt.Name] value with the font the option holds now
+static std::string FontPreview(const std::string &cur)
+{
+	std::string t = TrimStr(cur);
+	if (IniEquals(t, "VUI")) return "VUI - your HUD font";
+	int n = FontOf(t);
+	std::string f = std::to_string(n) + "  " + FontName(n);
+	return t.find("[Opt.") != std::string::npos ? t + " = " + f : f;
+}
+
+// (1.4.1) the choices of a font combo below "VUI": the skin's / addons' font options (an option with "font" in its
+// name: picking it writes [Opt.Name], so the player's Text font / Bold font keeps ruling the widget - a number would
+// fix it), then the game's fonts 1..8 and FORESKIN's Bender 27 / 28
+static void FontComboItems(const std::string &sec, const char *key, const std::string &cur)
+{
+	std::string t = TrimStr(cur);
+	bool isOpt = t.find("[Opt.") != std::string::npos;
+	for (auto &o : ReadOptions())
+	{
+		if (IniEquals(o.kind, "heading") || Lower(o.name).find("font") == std::string::npos) continue;
+		std::string v = "[Opt." + o.name + "]", val = OptValue(o);
+		int n = atoi(val.c_str());
+		std::string l = "follow option: " + o.label + "  " + v + " = " + val + (n > 0 ? "  " + FontName(n) : std::string());
+		if (ImGui::Selectable(l.c_str(), IniEquals(t, v))) SetKey(sec, key, v);
+	}
+	bool vui = IniEquals(t, "VUI");
+	int n = atoi(t.c_str());
+	for (int f : {1, 2, 3, 4, 5, 6, 7, 8, 27, 28})
+	{
+		std::string l = std::to_string(f) + "  " + FontName(f);
+		if (ImGui::Selectable(l.c_str(), !vui && !isOpt && n == f)) SetKey(sec, key, std::to_string(f));
+	}
+}
+
 // an IfSetting somewhere tests it: widgets are built by it, so a change shows after a restart
 static bool OptBuildsWidgets(const SkinOption &o)
 {
@@ -5712,17 +6172,12 @@ static void FontCombo(const WidgetInfo &w, const char *label, const char *key, c
 	std::string cur = g_skin.Get(w.name, key);
 	Label(label, key);
 	bool vui = IniEquals(TrimStr(cur), "VUI");
-	int n = atoi(cur.c_str());
-	std::string preview = cur.empty() ? std::string(defName) : vui ? "VUI - your HUD font" : std::to_string(n) + "  " + FontName(n);
+	std::string preview = cur.empty() ? std::string(defName) : FontPreview(cur);
 	ImGui::SetNextItemWidth(320 * g_scale);
 	if (ImGui::BeginCombo(("##font" + w.name + key).c_str(), preview.c_str()))
 	{
 		if (ImGui::Selectable("VUI - your HUD font", vui)) SetKey(w.name, key, "VUI");
-		for (int f = 1; f <= 8; f++)
-		{
-			std::string l = std::to_string(f) + "  " + FontName(f);
-			if (ImGui::Selectable(l.c_str(), !vui && n == f)) SetKey(w.name, key, std::to_string(f));
-		}
+		FontComboItems(w.name, key, cur);
 		ImGui::EndCombo();
 	}
 	HoverHelp(key);
@@ -6792,6 +7247,26 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 	bool b = a && g_events->SetNativeEventHandler("FORESKIN:MakeSlots", MakeSlotsEvent);
 	g_slotsGame = a && b;
 	Log("slots: event FORESKIN:MakeSlots register %d, handler %d", a ? 1 : 0, b ? 1 : 0);
+	bool c = g_events->RegisterEvent("FORESKIN:BarterDiscount", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool d = c && g_events->SetNativeEventHandler("FORESKIN:BarterDiscount", BarterDiscountEvent);
+	Log("bank: event FORESKIN:BarterDiscount register %d, handler %d", c ? 1 : 0, d ? 1 : 0);
+	bool e = g_events->RegisterEvent("FORESKIN:BuyPerk", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool f = e && g_events->SetNativeEventHandler("FORESKIN:BuyPerk", BuyPerkEvent);
+	Log("bank: event FORESKIN:BuyPerk register %d, handler %d", e ? 1 : 0, f ? 1 : 0);
+	bool g = g_events->RegisterEvent("FORESKIN:BankIspPort", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool h = g && g_events->SetNativeEventHandler("FORESKIN:BankIspPort", BankIspPortEvent);
+	Log("bank: event FORESKIN:BankIspPort register %d, handler %d", g ? 1 : 0, h ? 1 : 0);
+	bool i = g_events->RegisterEvent("FORESKIN:BankIspPortOff", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool j = i && g_events->SetNativeEventHandler("FORESKIN:BankIspPortOff", BankIspPortOffEvent);
+	Log("bank: event FORESKIN:BankIspPortOff register %d, handler %d", i ? 1 : 0, j ? 1 : 0);
+	bool k = g_events->RegisterEvent("FORESKIN:IspPort", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool l = k && g_events->SetNativeEventHandler("FORESKIN:IspPort", BankIspPortEvent);
+	bool m = g_events->RegisterEvent("FORESKIN:IspPortOff", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool n = m && g_events->SetNativeEventHandler("FORESKIN:IspPortOff", BankIspPortOffEvent);
+	Log("sack: events FORESKIN:IspPort register %d handler %d, IspPortOff register %d handler %d", k ? 1 : 0, l ? 1 : 0, m ? 1 : 0, n ? 1 : 0);
+	bool o = g_events->RegisterEvent("FORESKIN:FontCaps", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool q = o && g_events->SetNativeEventHandler("FORESKIN:FontCaps", FontCapsEvent);
+	Log("fonts: event FORESKIN:FontCaps register %d, handler %d", o ? 1 : 0, q ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- NVSE

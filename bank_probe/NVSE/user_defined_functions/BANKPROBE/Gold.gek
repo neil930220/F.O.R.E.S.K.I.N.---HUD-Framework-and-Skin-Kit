@@ -1,0 +1,10 @@
+Ref rHSFBkM
+Float fHSFBkA
+
+Begin Function { rHSFBkM }
+
+	; JIP GetBarterGoldAlt on the merchant. Own file: if the syntax is wrong only this part fails to compile.
+	Let fHSFBkA := rHSFBkM.GetBarterGoldAlt
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "JIP GetBarterGoldAlt = %g" fHSFBkA
+
+End

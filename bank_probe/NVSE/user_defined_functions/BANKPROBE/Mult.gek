@@ -1,0 +1,12 @@
+Float fHSFBkA
+Float fHSFBkB
+
+Begin Function {}
+
+	; JIP GetBarterPriceMult: what the open trade menu really uses (guess: 0 = buy, 1 = sell). Own file: if the
+	; syntax is wrong only this part fails to compile.
+	Let fHSFBkA := GetBarterPriceMult 0
+	Let fHSFBkB := GetBarterPriceMult 1
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "JIP GetBarterPriceMult 0 = %.4f, 1 = %.4f" fHSFBkA fHSFBkB
+
+End

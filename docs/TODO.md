@@ -876,3 +876,13 @@ too-old MessageEx, OnOpen / OnClose containers.
 - VaultBoy / Anatomy placeholder figures have no figure.ini: no longer offered.
 
 - 2026-12-12 chat/notify-l10n: font options + [Fonts] Fit tested OK in game by Bald (fonts 7 / 8 keep the Bender letter size). Chinese itself untested (needs a CJK plugin + fonts - ask the Nexus player).
+## chat/bank: B.A.N.K. (EFT trader screen) - BANKPROBE (2026-12-12, NOT RUN in game)
+Dev-only listener `bank_probe/` (deployed into FORESKIN (dev)): on BarterMenu 1053 open logs merchant
+(GetMenuTargetRef 1053 / 1009), barter GMSTs at that moment, Barter skill, JIP GetBarterPriceMult 0/1, caps
+(GetBarterGold, GetBarterGoldAlt), GetMerchantContainer, 8 stacks per side with ShowOff GetCalculatedItemValue, HUD
+visibility; injects a red "B.A.N.K. PROBE" box into BarterMenu (logs mouseover) and shows a blue HUD box while
+trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the report in the project thread.
+- 2026-12-12 16:08 M1 deployed, NOT RUN in game: FORESKIN (dev) FORESKIN.dll 1d547dbbef7b5cab (BarterDiscount event),
+  new dev mod `FORESKIN - BANK (dev)` (must be ticked in MO2), BANKPROBE moved out of FORESKIN (dev) into
+  HSF_dev_attic/incoming/deploy-20261212-160838-bank-m1. Check: frame covers the stock menu, discount 0 / 50 at Chet,
+  ESC closes, zones / tab clicks in FORESKIN.log, frame placement on 16:9 (4:3 would overflow: 1640 units wide).

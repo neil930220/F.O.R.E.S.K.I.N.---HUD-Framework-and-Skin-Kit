@@ -1,0 +1,26 @@
+Int iHSFBkMenu
+Ref rHSFFn
+Int iHSFBkUp
+Int iHSFBkAm
+Float fHSFBkMs
+
+Begin Function { iHSFBkMenu }
+
+	; A trade menu close event. It also fires while the menu is still open (logs 2026-12-12: one open, then three
+	; "close" lines, e.g. around the pause menu), so the tick is NOT removed here: Tick.gek removes itself once
+	; BarterMenu/BANK is really gone. Only the search box's keys are given back here (Search.gek op 4 touches no
+	; tile), in case the tick never sees the end.
+	If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
+		Let rHSFFn := CompileScript "BANK\Search.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 4
+		EndIf
+	EndIf
+	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+		Let iHSFBkUp := IsComponentLoaded "BarterMenu/BANK"
+		Let iHSFBkAm := GetActiveMenuMode
+		Let fHSFBkMs := GetTimePlayed 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: close event at %.0f ms - BANK still loaded %g, active menu %g" fHSFBkMs iHSFBkUp iHSFBkAm
+	EndIf
+
+End

@@ -3245,3 +3245,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   changes only set flag 0x10 (cheap UV update). FlipSheet.gek uses it: zoom = width*100/frameW, cropx/cropy from the frame
   index with mod/div/floor. Vanilla Default Heap is fixed 500 MiB + 132 MiB pools; the owner's own 2026-11-25 crash log
   without FORESKIN already showed 441/500, FORESKIN uses ~6 MiB heap (textures are outside it).
+# 2026-12-12 (chat/bank): B.A.N.K. feasibility + BANKPROBE round 1 (in game, Chet, Goodsprings)
+- Engine price (decomp bartermenu.cpp BarterMenu_GetSortValue 0x0072ED00): value = GetStackRecordValue (= ShowOff
+  GetCalculatedItemValue: condition + weapon mods); buy = value x buyMult x (1 - disc/100) x perk EP17, rounded,
+  max(.., value); sell = value x sellMult x (1 + disc/100), no perk, min(.., value). disc = ShowBarterMenu N (+0x88).
+- IN GAME: JIP GetBarterPriceMult 0 / 1 = the open menu's buy / sell mult (2.5 / 0.15 at Barter 0 = GMST formula).
+  GMSTs at menu open were 2.5 / -1.0 / 0.15 / 0.45, NOT the esm values (1.55 / -0.45 / 0.45 / 0.45) - something sets
+  them at run time (NS / EDGE guess). So read the mult from the open menu.
+- GetMenuTargetRef 1053 = the merchant. GetBarterGoldAlt = merchant caps + its container's (48 + 500); GetBarterGold 0.
+  GetMerchantContainer works. GetCalculatedItemValue on an inventory ref: -1 for a quest item (Chet's Journal).
+- InjectUIComponent "BarterMenu" works (IsComponentLoaded 1). Its rect's mouseover trait read -999 (missing);
+  GetCursorPos works in the menu -> own hit test like S.A.C.K. HUDMainMenu visible 1, FORESKIN root visible 0.

@@ -1,0 +1,15 @@
+Int iHSFBkMenu
+Ref rHSFBkS
+
+Begin Function { iHSFBkMenu }
+
+	; DialogMenu opened: remember and log who the player talks to (fallback for the merchant if 1053 has no target).
+	Let rHSFBkS := GetMenuTargetRef 1009
+	If Eval IsFormValid rHSFBkS
+		PlayerRef.AuxVarSetRef "*BankDlg" rHSFBkS
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "dialogue opened with %n (%i)" rHSFBkS rHSFBkS
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "dialogue opened - GetMenuTargetRef 1009 gave nothing"
+	EndIf
+
+End

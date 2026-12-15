@@ -1,0 +1,99 @@
+Float fHSFMx
+Float fHSFMy
+Float fHSFLm
+Float fHSFLp
+Float fHSFZ
+Float fHSFDg
+Float fHSFSide
+Float fHSFJ
+Float fHSFA
+Float fHSFB
+Float fHSFW
+Float fHSFH
+Float fHSFR
+String_Var sHSFA
+String_Var sHSFT
+Ref rHSFFn
+
+Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
+
+	; M3 (2026-12-12): drag an item of the active side (BUY tab = trader showcase, SELL tab = stash) into the deal
+	; area. States in BANK/_dg: 0 idle, 1 pressed on an item (_dj list index, _dx / _dy press point), 2 dragging
+	; (the ghost Gh follows the cursor). Released over the deal area (zone 5) = add the whole stack (Tray.gek op 1),
+	; anywhere else = cancel. Right click on a deal row removes it (Tray.gek op 2). fHSFLm / fHSFLp = left button
+	; now / last frame, fHSFZ = the zone under the cursor (Tick.gek).
+	Let fHSFSide := GetUIFloat "BarterMenu/BANK/_tab"
+	Let fHSFSide += 1
+	If fHSFSide == 1
+		Let sHSFA := "*BkT"
+	Else
+		Let sHSFA := "*BkS"
+	EndIf
+	Let fHSFDg := GetUIFloat "BarterMenu/BANK/_dg"
+	If fHSFLm == 1 && fHSFLp == 0
+		; ---- press: on an item of the active side
+		If (fHSFZ == 4 && fHSFSide == 1) || (fHSFZ == 6 && fHSFSide == 2)
+			If fHSFSide == 1
+				Let fHSFJ := GetUIFloat "BarterMenu/BANK/T/_hj"
+			Else
+				Let fHSFJ := GetUIFloat "BarterMenu/BANK/S/_hj"
+			EndIf
+			If fHSFJ >= 0
+				SetUIFloat "BarterMenu/BANK/_dg" 1
+				SetUIFloat "BarterMenu/BANK/_dj" fHSFJ
+				SetUIFloat "BarterMenu/BANK/_dx" fHSFMx
+				SetUIFloat "BarterMenu/BANK/_dy" fHSFMy
+			EndIf
+		EndIf
+	ElseIf fHSFLm == 1 && fHSFDg >= 1
+		Let fHSFJ := GetUIFloat "BarterMenu/BANK/_dj"
+		Let fHSFW := PlayerRef.AuxVarGetFlt (sHSFA + "W") fHSFJ
+		Let fHSFH := PlayerRef.AuxVarGetFlt (sHSFA + "H") fHSFJ
+		If fHSFDg == 1
+			; ---- held: a drag once it moved more than 6 units
+			Let fHSFA := fHSFMx - (GetUIFloat "BarterMenu/BANK/_dx")
+			Let fHSFB := fHSFMy - (GetUIFloat "BarterMenu/BANK/_dy")
+			If fHSFA * fHSFA + fHSFB * fHSFB > 36
+				SetUIFloat "BarterMenu/BANK/_dg" 2
+				Let sHSFT := PlayerRef.AuxVarGetStr (sHSFA + "Pic") fHSFJ
+				SetUIString "BarterMenu/BANK/Gh/I/filename" (sHSFT)
+				SetUIFloat "BarterMenu/BANK/Gh/_w" (fHSFW * 56)
+				SetUIFloat "BarterMenu/BANK/Gh/_h" (fHSFH * 56)
+				SetUIFloat "BarterMenu/BANK/Gh/visible" 1
+				Let fHSFDg := 2
+			EndIf
+		EndIf
+		If fHSFDg == 2
+			SetUIFloat "BarterMenu/BANK/Gh/x" (fHSFMx - fHSFW * 28)
+			SetUIFloat "BarterMenu/BANK/Gh/y" (fHSFMy - fHSFH * 28)
+		EndIf
+	ElseIf fHSFLm == 0 && fHSFDg >= 1
+		; ---- released
+		If fHSFDg == 2 && fHSFZ == 5
+			Let fHSFJ := GetUIFloat "BarterMenu/BANK/_dj"
+			Let rHSFFn := CompileScript "BANK\Tray.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 1 fHSFSide fHSFJ
+			EndIf
+		EndIf
+		SetUIFloat "BarterMenu/BANK/_dg" 0
+		SetUIFloat "BarterMenu/BANK/Gh/visible" 0
+	EndIf
+	; ---- right click on a deal row: remove it (right click stays free everywhere else)
+	Let fHSFA := IsKeyPressed 257 2
+	Let fHSFB := GetUIFloat "BarterMenu/BANK/_rq"
+	If fHSFA != fHSFB
+		SetUIFloat "BarterMenu/BANK/_rq" fHSFA
+		If fHSFA == 1 && fHSFZ == 5 && fHSFMy >= 240 && fHSFMx >= 686 && fHSFMx < 954
+			Let fHSFR := Floor ((fHSFMy - 240) / 40)
+			If fHSFR < 13 && fHSFMy - 240 - fHSFR * 40 < 36
+				Let rHSFFn := CompileScript "BANK\Tray.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn 2 fHSFR 0
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	Sv_Destruct sHSFA sHSFT
+
+End

@@ -1,0 +1,43 @@
+Int iHSFBkMenu
+Ref rHSFFn
+Float fHSFBkMs
+String_Var sHSFBkT
+Array_Var aHSFBkL
+Array_Var aHSFBkE
+
+Begin Function { iHSFBkMenu }
+
+	; The trade menu opened (JIP menu open event - this runs INSIDE the engine's menu open). Only hide the stock
+	; menu's parts here (trait values, no new tiles) and let Wait.gek show B.A.N.K. a few frames later from the main
+	; loop (Make.gek). The stock Leave button BM_ButtonB stays shown (the LEAVE button clicks it). The frame is a
+	; static include (Frame.xml through UIO): never inject into BarterMenu at run time (crash hunt 2026-12-12,
+	; BANK_DESIGN.md). Logging beyond errors: Debug=1 in Config/FORESKIN/Addons/BANK/bank.ini (*BkDbg, Boot.gek).
+	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+		Let fHSFBkMs := GetTimePlayed 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: open event at %.0f ms" fHSFBkMs
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/_on") == 1
+		Return
+	EndIf
+	If Eval (IsComponentLoaded "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: this barter_menu.xml has no BM_ButtonB - the stock trade menu this time"
+		Return
+	EndIf
+	Let aHSFBkL := Ar_List "BM_MainRect", "BM_Background", "BM_Items_FocusRect", "BM_Container_FocusRect", "BM_ItemsRect", "BM_ContainerRect", "BM_CapsFlow", "BM_ItemIcon", "BM_ItemData", "BM_BottomBracket"
+	Ar_Append aHSFBkL "BM_list_template_container"
+	Ar_Append aHSFBkL "BM_ButtonRect/BM_ButtonX"
+	ForEach aHSFBkE <- aHSFBkL
+		Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"]
+		If Eval (IsComponentLoaded (sHSFBkT)) == 1
+			SetUIFloat (sHSFBkT + "/visible") 0
+		EndIf
+	Loop
+	PlayerRef.AuxVarSetFlt "*BkWt" 4
+	Let rHSFFn := CompileScript "BANK\Wait.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 2
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Wait.gek did NOT compile - see nvse.log"
+	EndIf
+
+End

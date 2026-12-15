@@ -1,0 +1,25 @@
+Float fHSFBkA
+Float fHSFBkB
+Float fHSFBkX
+Float fHSFBkY
+Ref rHSFBkFn
+
+Begin Function {}
+
+	; Every 5 frames in menu mode while the trade menu is open: log when the native cursor goes onto / off the test
+	; box (its mouseover trait) with the cursor position. Removes itself when the trade menu is gone.
+	If MenuMode 1053
+		Let fHSFBkA := GetUIFloat "BarterMenu/BANKProbe/mouseover"
+		Let fHSFBkB := PlayerRef.AuxVarGetFlt "*BankHov"
+		If fHSFBkA != fHSFBkB
+			PlayerRef.AuxVarSetFlt "*BankHov" fHSFBkA
+			Let fHSFBkX := GetCursorPos X
+			Let fHSFBkY := GetCursorPos Y
+			WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "test box mouseover %g (cursor %g, %g px)" fHSFBkA fHSFBkX fHSFBkY
+		EndIf
+	Else
+		Let rHSFBkFn := CompileScript "BANKPROBE\Hover.gek"
+		SetGameMainLoopCallback rHSFBkFn 0
+	EndIf
+
+End

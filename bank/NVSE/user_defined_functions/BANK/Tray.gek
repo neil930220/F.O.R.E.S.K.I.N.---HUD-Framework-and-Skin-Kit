@@ -1,0 +1,210 @@
+Int iHSFOp
+Float fHSFA
+Float fHSFB
+Int iHSFN
+Int iHSFI
+Int iHSFK
+Int iHSFCnt
+Float fHSFSide
+Float fHSFC
+Float fHSFP
+Float fHSFT
+Float fHSFSum
+Float fHSFCaps
+Ref rHSFB
+Ref rHSFX
+String_Var sHSFA
+String_Var sHSFS
+String_Var sHSFT
+String_Var sHSFR
+Array_Var aHSFB
+Array_Var aHSFC
+Array_Var aHSFP
+Ref rHSFFn
+
+Begin Function { iHSFOp, fHSFA, fHSFB }
+
+	; M3 (2026-12-12): the deal tray - what the owner dragged in, nothing moves before DEAL! (M4). Rows in the
+	; AuxVars *BkDB base, *BkDC count, *BkDP line total (unit prices as shown in the grid x counts), *BkDn[0] rows, *BkDs[0] side.
+	; op 1 = add (fHSFA side, fHSFB list index): the whole stack - every entry of that base in the side's list; once
+	; per base. op 2 = remove row fHSFA. op 3 = clear (fHSFA 1: redraw both grids). Then the rows (R0..R12 in
+	; Frame.xml), the total, the caps after the deal and a warning when the caps do not cover it.
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*BkDn" 0
+	Let fHSFSide := PlayerRef.AuxVarGetFlt "*BkDs" 0
+	If iHSFOp == 1
+		If iHSFN > 0 && fHSFSide != fHSFA
+			Let iHSFN := 0
+		EndIf
+		Let fHSFSide := fHSFA
+		If fHSFA == 1
+			Let sHSFA := "*BkT"
+			Let iHSFCnt := GetUIFloat "BarterMenu/BANK/T/_cnt"
+		Else
+			Let sHSFA := "*BkS"
+			Let iHSFCnt := GetUIFloat "BarterMenu/BANK/S/_cnt"
+		EndIf
+		Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") fHSFB
+		Let iHSFK := 0
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let rHSFX := PlayerRef.AuxVarGetRef "*BkDB" iHSFI
+			If rHSFX == rHSFB
+				Let iHSFK := 1
+			EndIf
+			Let iHSFI += 1
+		Loop
+		If iHSFK == 1
+			SetUIString "BarterMenu/BANK/Info/string" "already in the deal - right click its row to take it out"
+		ElseIf iHSFN >= 13
+			SetUIString "BarterMenu/BANK/Info/string" "the deal is full (13 rows)"
+		Else
+			; count and line total over every list entry of this base (entries can differ in condition and price)
+			Let fHSFC := 0
+			Let fHSFP := 0
+			Let iHSFI := 0
+			While iHSFI < iHSFCnt
+				Let rHSFX := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFI
+				If rHSFX == rHSFB
+					Let fHSFT := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFI
+					Let fHSFC += fHSFT
+					Let fHSFSum := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFI
+					If fHSFSum > 0
+						Let fHSFP += fHSFSum * fHSFT
+					EndIf
+				EndIf
+				Let iHSFI += 1
+			Loop
+			PlayerRef.AuxVarSetRef "*BkDB" rHSFB iHSFN
+			PlayerRef.AuxVarSetFlt "*BkDC" fHSFC iHSFN
+			PlayerRef.AuxVarSetFlt "*BkDP" fHSFP iHSFN
+			Let iHSFN += 1
+		EndIf
+	ElseIf iHSFOp == 2
+		If fHSFA < iHSFN
+			Let aHSFB := Ar_Construct "array"
+			Let aHSFC := Ar_Construct "array"
+			Let aHSFP := Ar_Construct "array"
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				If iHSFI != fHSFA
+					Let rHSFX := PlayerRef.AuxVarGetRef "*BkDB" iHSFI
+					Ar_Append aHSFB rHSFX
+					Let fHSFC := PlayerRef.AuxVarGetFlt "*BkDC" iHSFI
+					Ar_Append aHSFC fHSFC
+					Let fHSFP := PlayerRef.AuxVarGetFlt "*BkDP" iHSFI
+					Ar_Append aHSFP fHSFP
+				EndIf
+				Let iHSFI += 1
+			Loop
+			PlayerRef.AuxVarErase "*BkDB"
+			PlayerRef.AuxVarErase "*BkDC"
+			PlayerRef.AuxVarErase "*BkDP"
+			Let iHSFN -= 1
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				Let rHSFX := aHSFB[iHSFI]
+				PlayerRef.AuxVarSetRef "*BkDB" rHSFX iHSFI
+				Let fHSFC := aHSFC[iHSFI]
+				PlayerRef.AuxVarSetFlt "*BkDC" fHSFC iHSFI
+				Let fHSFP := aHSFP[iHSFI]
+				PlayerRef.AuxVarSetFlt "*BkDP" fHSFP iHSFI
+				Let iHSFI += 1
+			Loop
+		EndIf
+	Else
+		Let iHSFN := 0
+	EndIf
+	If iHSFN == 0
+		PlayerRef.AuxVarErase "*BkDB"
+		PlayerRef.AuxVarErase "*BkDC"
+		PlayerRef.AuxVarErase "*BkDP"
+	EndIf
+	PlayerRef.AuxVarSetFlt "*BkDn" iHSFN 0
+	PlayerRef.AuxVarSetFlt "*BkDs" fHSFSide 0
+	; ---- the rows and the total
+	Let fHSFSum := 0
+	Let iHSFI := 0
+	While iHSFI < 13
+		Let sHSFS := Sv_Construct "BarterMenu/BANK/R%g/" iHSFI
+		If iHSFI < iHSFN
+			Let rHSFX := PlayerRef.AuxVarGetRef "*BkDB" iHSFI
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkDC" iHSFI
+			Let fHSFT := PlayerRef.AuxVarGetFlt "*BkDP" iHSFI
+			If fHSFT < 0
+				Let fHSFT := 0
+			EndIf
+			Let fHSFSum += fHSFT
+			If fHSFC > 1
+				Let sHSFT := Sv_Construct "%n  x%g" rHSFX fHSFC
+			Else
+				Let sHSFT := Sv_Construct "%n" rHSFX
+			EndIf
+			SetUIString (sHSFS + "Nm/string") (sHSFT)
+			If fHSFT <= 0
+				Let sHSFT := "--"
+			ElseIf fHSFT < 1
+				Let sHSFT := Sv_Construct "%.1f" fHSFT
+			Else
+				Let sHSFT := Sv_Construct "%.0f" fHSFT
+			EndIf
+			SetUIString (sHSFS + "Pr/string") (sHSFT)
+			SetUIFloat (sHSFS + "visible") 1
+		Else
+			SetUIFloat (sHSFS + "visible") 0
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Let sHSFR := " "
+	If iHSFN == 0
+		SetUIFloat "BarterMenu/BANK/DlT/visible" 1
+		SetUIString "BarterMenu/BANK/DlSum/string" (sHSFR)
+		SetUIString "BarterMenu/BANK/DlCap/string" (sHSFR)
+		SetUIString "BarterMenu/BANK/DlWarn/string" (sHSFR)
+	Else
+		SetUIFloat "BarterMenu/BANK/DlT/visible" 0
+		; whole caps as DEAL! pays them (Deal.gek: a buy rounds down, a sale rounds up, as the stock menu)
+		If fHSFSide == 1
+			Let fHSFSum := Floor fHSFSum
+		Else
+			Let fHSFSum := 0 - (Floor (0 - fHSFSum))
+		EndIf
+		Let sHSFT := Sv_Construct "%.0f" fHSFSum
+		If fHSFSide == 1
+			Let fHSFCaps := GetUIFloat "BarterMenu/BANK/_pc"
+			SetUIString "BarterMenu/BANK/DlSum/string" ("YOU PAY  " + sHSFT)
+			Let fHSFT := fHSFCaps - fHSFSum
+			Let sHSFT := Sv_Construct "your caps after the deal: %.0f" fHSFT
+			SetUIString "BarterMenu/BANK/DlCap/string" (sHSFT)
+			If fHSFSum > fHSFCaps
+				SetUIString "BarterMenu/BANK/DlWarn/string" "NOT ENOUGH CAPS"
+			Else
+				SetUIString "BarterMenu/BANK/DlWarn/string" (sHSFR)
+			EndIf
+		Else
+			Let fHSFCaps := GetUIFloat "BarterMenu/BANK/_tc"
+			SetUIString "BarterMenu/BANK/DlSum/string" ("YOU RECEIVE  " + sHSFT)
+			Let fHSFT := fHSFCaps - fHSFSum
+			Let sHSFT := Sv_Construct "trader caps after the deal: %.0f" fHSFT
+			SetUIString "BarterMenu/BANK/DlCap/string" (sHSFT)
+			If fHSFSum > fHSFCaps
+				SetUIString "BarterMenu/BANK/DlWarn/string" "THE TRADER HAS NOT ENOUGH CAPS"
+			Else
+				SetUIString "BarterMenu/BANK/DlWarn/string" (sHSFR)
+			EndIf
+		EndIf
+	EndIf
+	; ---- the grids: items in the deal are dimmed (Page.gek)
+	Let rHSFFn := CompileScript "BANK\Page.gek"
+	If Eval IsFormValid rHSFFn
+		If iHSFOp == 3
+			If fHSFA == 1
+				Call rHSFFn 1
+				Call rHSFFn 2
+			EndIf
+		Else
+			Call rHSFFn fHSFSide
+		EndIf
+	EndIf
+	Sv_Destruct sHSFA sHSFS sHSFT sHSFR
+
+End

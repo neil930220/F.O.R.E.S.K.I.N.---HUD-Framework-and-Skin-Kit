@@ -1,0 +1,120 @@
+Int iHSFSide
+Float fHSFMx
+Float fHSFMy
+Int iHSFClick
+Int iHSFWheel
+String_Var sHSFG
+String_Var sHSFA
+String_Var sHSFT
+String_Var sHSFP
+Float fHSFX0
+Float fHSFF0
+Float fHSFV
+Float fHSFP
+Float fHSFC
+Int iHSFI
+Int iHSFJ
+Int iHSFOld
+Int iHSFCol
+Int iHSFRow
+Ref rHSFB
+Ref rHSFFn
+
+Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
+
+	; M2: the cursor over one side (fHSFMx / fHSFMy in B.A.N.K. units): a click on a filter button re-packs the list,
+	; the wheel turns the page (8 up, 9 down), hovering an item frames it and shows name, count and price in the
+	; info line above the deal area.
+	If iHSFSide == 1
+		Let sHSFG := "BarterMenu/BANK/T"
+		Let sHSFA := "*BkT"
+		Let fHSFX0 := 20
+		Let fHSFF0 := 610
+	Else
+		Let sHSFG := "BarterMenu/BANK/S"
+		Let sHSFA := "*BkS"
+		Let fHSFX0 := 1030
+		Let fHSFF0 := 980
+	EndIf
+	; ---- filter column
+	If iHSFClick == 1 && fHSFMx >= fHSFF0 && fHSFMx < fHSFF0 + 50 && fHSFMy >= 96
+		Let iHSFI := Floor ((fHSFMy - 96) / 60)
+		If iHSFI < 6 && fHSFMy - 96 - iHSFI * 60 < 56
+			SetUIFloat (sHSFG + "/_ft") iHSFI
+			SetUIFloat (sHSFG + "/_pg") 0
+			If iHSFSide == 1
+				SetUIFloat "BarterMenu/BANK/TFOn/y" (96 + iHSFI * 60)
+			Else
+				SetUIFloat "BarterMenu/BANK/SFOn/y" (96 + iHSFI * 60)
+			EndIf
+			Let rHSFFn := CompileScript "BANK\Pack.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn iHSFSide
+			EndIf
+			Sv_Destruct sHSFG sHSFA
+			Return
+		EndIf
+	EndIf
+	; ---- wheel: pages
+	If iHSFWheel != 0
+		Let fHSFP := GetUIFloat (sHSFG + "/_pg")
+		Let fHSFC := GetUIFloat (sHSFG + "/_pgn")
+		Let fHSFV := fHSFP
+		If iHSFWheel == 8 && fHSFP > 0
+			Let fHSFV := fHSFP - 1
+		ElseIf iHSFWheel == 9 && fHSFP < fHSFC - 1
+			Let fHSFV := fHSFP + 1
+		EndIf
+		If fHSFV != fHSFP
+			SetUIFloat (sHSFG + "/_pg") fHSFV
+			Let rHSFFn := CompileScript "BANK\Page.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn iHSFSide
+			EndIf
+		EndIf
+	EndIf
+	; ---- hover: the item under the cursor
+	Let iHSFJ := 0 - 1
+	If fHSFMx >= fHSFX0 && fHSFMx < fHSFX0 + 560 && fHSFMy >= 96 && fHSFMy < 824
+		Let iHSFCol := Floor ((fHSFMx - fHSFX0) / 56)
+		Let iHSFRow := Floor ((fHSFMy - 96) / 56)
+		Let iHSFJ := PlayerRef.AuxVarGetFlt (sHSFA + "M") (iHSFRow * 10 + iHSFCol)
+		Let iHSFJ -= 1
+	EndIf
+	Let iHSFOld := GetUIFloat (sHSFG + "/_hj")
+	If iHSFJ != iHSFOld
+		SetUIFloat (sHSFG + "/_hj") iHSFJ
+		If iHSFJ >= 0
+			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "X") iHSFJ
+			SetUIFloat (sHSFG + "/Hv/x") (fHSFV * 56)
+			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "Y") iHSFJ
+			SetUIFloat (sHSFG + "/Hv/y") (fHSFV * 56)
+			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "W") iHSFJ
+			SetUIFloat (sHSFG + "/Hv/width") (fHSFV * 56)
+			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "H") iHSFJ
+			SetUIFloat (sHSFG + "/Hv/height") (fHSFV * 56)
+			SetUIFloat (sHSFG + "/Hv/visible") 1
+			Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
+			Let fHSFP := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFJ
+			Let fHSFC := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFJ
+			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFJ
+			If fHSFP <= 0
+				Let sHSFP := "--"
+			ElseIf fHSFP < 1
+				Let sHSFP := Sv_Construct "%.1f" fHSFP
+			Else
+				Let sHSFP := Sv_Construct "%.0f" fHSFP
+			EndIf
+			If iHSFSide == 1
+				Let sHSFT := Sv_Construct "BUY  %n  x%g  -  %z caps each  (value %g)" rHSFB fHSFC sHSFP fHSFV
+			Else
+				Let sHSFT := Sv_Construct "SELL  %n  x%g  -  %z caps each  (value %g)" rHSFB fHSFC sHSFP fHSFV
+			EndIf
+			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
+		Else
+			SetUIFloat (sHSFG + "/Hv/visible") 0
+		EndIf
+	EndIf
+	Sv_Destruct sHSFG sHSFA sHSFT sHSFP
+
+End
