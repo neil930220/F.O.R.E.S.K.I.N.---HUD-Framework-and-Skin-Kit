@@ -3410,3 +3410,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the 1.1 look: header / footer strips, tab + slant, halo, border 72,72,70, selection (veil 255,255,255,60 under the
   picture, no frame), texts / button / cancel / count colours. BuildBox.gek now only draws the grid lines. Palette:
   SackPlate 10,12,13,150, SackCell 20,20,21,70, new SackSlotLight / SackGridLine / SackItemRim; the rest as 1.1.
+- Owner 2026-12-15 12:30Z, both addons: hover / selection in S.A.C.K.'s style with a fixed opaque #605B5C. S.A.C.K.:
+  SackSelectVeil 96,91,92,255 at depth 34.2 (over the item colour, under the cell light, lines, outline, picture),
+  frame still off. B.A.N.K. (chat/bank c33293c): Hv = HOVER_FILL #605B5C alpha 255 at 5.1 in the grid rect (over B,
+  under Sl 5.3 / lines 5.4 / rim 5.6 / picture 6), hover_rim off in style A; the deal grid's drop mark too.
