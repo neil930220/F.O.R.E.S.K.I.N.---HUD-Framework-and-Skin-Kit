@@ -3414,3 +3414,12 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   SackSelectVeil 96,91,92,255 at depth 34.2 (over the item colour, under the cell light, lines, outline, picture),
   frame still off. B.A.N.K. (chat/bank c33293c): Hv = HOVER_FILL #605B5C alpha 255 at 5.1 in the grid rect (over B,
   under Sl 5.3 / lines 5.4 / rim 5.6 / picture 6), hover_rim off in style A; the deal grid's drop mark too.
+- Owner 2026-12-15 12:38Z: "make the search sfx louder, and play sfx for item after it's reveal".
+  - rummage_0..2.wav were -36 / -34 / -30 dBFS RMS (peaks 6218 / 8994 / 17319): now each to about -22.5 dBFS RMS
+    (+14.0 / +11.8 / +7.3 dB, soft limit above 0.6 full scale on ~0.3 % of samples, peaks <= 29196), so the three
+    pieces are also even. Still played as before (LibPlayWav, PlaySound without the 2D flag - S.A.C.K. is on the HUD,
+    not in a menu, and Bald heard it that way since 0.6; B.A.N.K.'s "PlaySound x 1" lesson was for BarterMenu).
+  - Found.gek {base form}: when an item is found (examined, Tick mode 1) the item's own pick-up sound (GetPickupSound),
+    else UIItemGenericUp - [SACK] RevealSound=1 (*SACKRvS); RevealSound=0 falls back to the old SearchSound tick. At
+    most one every 90 ms (*SACKRvT). Log=1 writes "sack: found sound <form> for <name>". The turning-up phase
+    (UNSEARCHED plate) plays nothing per item - items are only counted there, not revealed.

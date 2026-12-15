@@ -1,6 +1,39 @@
-Begin Function {}
+Ref rHSFB
+Ref rHSFS
+Float fHSFNow
+Float fHSFLast
+Float fHSFOn
 
-	; S.A.C.K.: the sound of one more item found (the game's menu tick).
-	PlaySound UIMenuFocus
+Begin Function { rHSFB }
+
+	; S.A.C.K.: an item was found (examined, Tick.gek). 1.2 (owner 2026-12-15: "play sfx for item after it's reveal"):
+	; the item's own pick-up sound (the one the game plays when it is taken), else the game's UIItemGenericUp - [SACK]
+	; RevealSound=1 (*SACKRvS, Boot.gek). Else the older tick (SearchSound=1: the menu focus sound). At most one sound
+	; every 90 ms (*SACKRvT, play time in ms). Only called while the grid shows, so nothing after it closes.
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFLast := PlayerRef.AuxVarGetFlt "*SACKRvT"
+	If fHSFNow - fHSFLast < 90 && fHSFNow >= fHSFLast
+		Return
+	EndIf
+	Let rHSFS := 0
+	Let fHSFOn := PlayerRef.AuxVarGetFlt "*SACKRvS"
+	If fHSFOn == 1
+		If Eval IsFormValid rHSFB
+			Let rHSFS := GetPickupSound rHSFB
+		EndIf
+		If Eval IsFormValid rHSFS
+		Else
+			Let rHSFS := UIItemGenericUp
+		EndIf
+	ElseIf Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_os") == 1
+		Let rHSFS := UIMenuFocus
+	EndIf
+	If Eval IsFormValid rHSFS
+		PlayerRef.AuxVarSetFlt "*SACKRvT" fHSFNow
+		PlaySound rHSFS
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: found sound %i for %n" rHSFS rHSFB
+		EndIf
+	EndIf
 
 End

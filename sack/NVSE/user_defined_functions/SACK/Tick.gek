@@ -495,12 +495,10 @@ Begin Function {}
 					If Eval IsFormValid rHSFFn
 						Call rHSFFn
 					EndIf
-					Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_os"
-					If fHSFX == 1
-						rHSFFn = CompileScript "SACK\Found.gek"
-						If Eval IsFormValid rHSFFn
-							Call rHSFFn
-						EndIf
+					; 1.2: the found sound (the item's own, RevealSound; or the older tick, SearchSound) - Found.gek decides
+					rHSFFn = CompileScript "SACK\Found.gek"
+					If Eval IsFormValid rHSFFn
+						Call rHSFFn rHSFB
 					EndIf
 			EndIf
 		EndIf
