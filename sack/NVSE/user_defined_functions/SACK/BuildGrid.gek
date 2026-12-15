@@ -28,7 +28,6 @@ String_Var sHSFcSh
 String_Var sHSFcKd
 String_Var sHSFcSl
 String_Var sHSFcIr
-String_Var sHSFcCn
 Array_Var aHSFKc
 Array_Var aHSFKn
 Int iHSFVb
@@ -75,13 +74,12 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	Loop
 	Let sHSFcSc := Call rHSFColFn "SackScan" "FORESKIN/Addons/SACK/addon" "50,50,47,180"
 	Let sHSFcSh := Call rHSFColFn "SackScanHatch" "FORESKIN/Addons/SACK/addon" "33,33,31,255"
-	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "221,223,219,255"
+	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "208,214,220,255"
 	; 1.2 (owner 2026-12-15, "align the style, using B.A.N.K."): each cell a light at its top fading out (slot_down.dds,
 	; white at a low alpha: #141415 -> #1E1F1F over the floor), a 2 px outline round each item shared with its
-	; neighbours (SackItemRim, B.A.N.K.'s #4C5354), the count in B.A.N.K.'s count colour (SackCount)
+	; neighbours (SackItemRim, B.A.N.K.'s #4C5354)
 	Let sHSFcSl := Call rHSFColFn "SackSlotLight" "FORESKIN/Addons/SACK/addon" "255,255,255,11"
 	Let sHSFcIr := Call rHSFColFn "SackItemRim" "FORESKIN/Addons/SACK/addon" "76,83,84,255"
-	Let sHSFcCn := Call rHSFColFn "SackCount" "FORESKIN/Addons/SACK/addon" "184,188,186,255"
 
 	PlayerRef.AuxVarSetFlt "*SACKBldG" 2
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: build step 2 - cells"
@@ -181,7 +179,7 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_ix%q/></x><y><copy src=%qparent()%q trait=%q_iy%q/></y><width><copy src=%qparent()%q trait=%q_iw%q/></width><height><copy src=%qparent()%q trait=%q_ih%q/></height>"
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_nq%q/></visible></image>"
 		sHSFCol = Sv_Construct "<font>%g</font><justify>4</justify><systemcolor>0</systemcolor><depth>37</depth><x><copy src=%qparent()%q trait=%q_w%q/><add>-4</add></x>" fHSFFont
-		sHSFXml += Sv_Construct "<text name=%qN%q><string>1</string>%z%z<y><copy src=%qparent()%q trait=%q_h%q/><add>-13</add></y><zoom>44</zoom><visible><copy src=%qparent()%q trait=%q_cv%q/><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></text>" sHSFCol sHSFcCn
+		sHSFXml += Sv_Construct "<text name=%qN%q><string>1</string>%z%z<y><copy src=%qparent()%q trait=%q_h%q/><add>-13</add></y><zoom>44</zoom><visible><copy src=%qparent()%q trait=%q_cv%q/><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></text>" sHSFCol sHSFcTx
 		sHSFXml += Sv_Construct "<text name=%qK%q><string>???</string>%z%z<y>2</y><zoom>%g</zoom><visible><copy src=%qparent()%q trait=%q_rv%q/></visible></text>" sHSFCol sHSFcTx fHSFKz
 		; 1.0: a soft dark shadow under the short name - four see-through black copies one unit around it
 		Let iHSFJ := 0
@@ -239,7 +237,7 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: BuildMark.gek did not compile - see nvse.log"
 	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: grid built - %g cells" iHSFN
-	Sv_Destruct sHSFXml, sHSFCol, sHSFcSc, sHSFcSh, sHSFcKd, sHSFcSl, sHSFcIr, sHSFcCn
+	Sv_Destruct sHSFXml, sHSFCol, sHSFcSc, sHSFcSh, sHSFcKd, sHSFcSl, sHSFcIr
 	Sv_Destruct sHSFcCe, sHSFcUn, sHSFcHa, sHSFcTx
 
 End

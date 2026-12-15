@@ -23,8 +23,8 @@ Begin Function {fHSFBold, iHSFVb}
 		rHSFCnt = CompileScript "FORESKIN\CountXml.gek"
 	EndIf
 	Let rHSFColFn := CompileScript "FORESKIN\LibPalXml.gek"
-	Let sHSFcSv := Call rHSFColFn "SackSelectVeil" "FORESKIN/Addons/SACK/addon" "248,249,242,29"
-	Let sHSFcSe := Call rHSFColFn "SackSelect" "FORESKIN/Addons/SACK/addon" "228,228,220,235"
+	Let sHSFcSv := Call rHSFColFn "SackSelectVeil" "FORESKIN/Addons/SACK/addon" "255,255,255,60"
+	Let sHSFcSe := Call rHSFColFn "SackSelect" "FORESKIN/Addons/SACK/addon" "208,214,220,0"
 	Let sHSFcRi := Call rHSFColFn "SackRing" "FORESKIN/Addons/SACK/addon" "100,190,245,255"
 	Let sHSFcGl := Call rHSFColFn "SackGlow" "FORESKIN/Addons/SACK/addon" "70,165,235,70"
 	Let sHSFcNu := Call rHSFColFn "SackNumber" "FORESKIN/Addons/SACK/addon" "165,222,255,255"
@@ -33,15 +33,14 @@ Begin Function {fHSFBold, iHSFVb}
 	; ---- the selection frame: four bright lines around the selected item (_sx _sy its place, _sw _sh its size)
 	sHSFXml = Sv_Construct "<rect name=%qSel%q><locus>1</locus><x><copy src=%qparent()%q trait=%q_sx%q/><add>1</add></x><y><copy src=%qparent()%q trait=%q_sy%q/><add>1</add></y><visible><copy src=%qparent()%q trait=%q_sv%q/></visible>"
 	sHSFXml += Sv_Construct "<_w><copy src=%qparent()%q trait=%q_sw%q/></_w><_h><copy src=%qparent()%q trait=%q_sh%q/></_h>"
-	; 1.2 (B.A.N.K. style): the veil over the picture (36.2) at B.A.N.K.'s hover alpha, and a 1-unit light frame on.
 	; 0.15.2: the veil sits under the picture (depth 34.5, over the cell colour) and is brighter. 0.14.7: no white frame by default (SackSelect alpha 0) - a light veil over the item instead (SackSelectVeil)
-	sHSFXml += Sv_Construct "<image name=%qV%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><zoom>-1</zoom><depth>36.2</depth>" sHSFcSv
+	sHSFXml += Sv_Construct "<image name=%qV%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><zoom>-1</zoom><depth>34.5</depth>" sHSFcSv
 	sHSFXml += Sv_Construct "<width><copy src=%qparent()%q trait=%q_w%q/></width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>"
 	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<zoom>-1</zoom><depth>40</depth>" sHSFcSe
-	sHSFXml += Sv_Construct "<image name=%qT%q>%z<x>0</x><y>0</y><width><copy src=%qparent()%q trait=%q_w%q/></width><height>1</height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qB%q>%z<x>0</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-1</add></y><width><copy src=%qparent()%q trait=%q_w%q/></width><height>1</height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qL%q>%z<x>0</x><y>0</y><width>1</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qR%q>%z<x><copy src=%qparent()%q trait=%q_w%q/><add>-1</add></x><y>0</y><width>1</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image></rect>" sHSFCol
+	sHSFXml += Sv_Construct "<image name=%qT%q>%z<x>0</x><y>0</y><width><copy src=%qparent()%q trait=%q_w%q/></width><height>2</height></image>" sHSFCol
+	sHSFXml += Sv_Construct "<image name=%qB%q>%z<x>0</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-2</add></y><width><copy src=%qparent()%q trait=%q_w%q/></width><height>2</height></image>" sHSFCol
+	sHSFXml += Sv_Construct "<image name=%qL%q>%z<x>0</x><y>0</y><width>2</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>" sHSFCol
+	sHSFXml += Sv_Construct "<image name=%qR%q>%z<x><copy src=%qparent()%q trait=%q_w%q/><add>-2</add></x><y>0</y><width>2</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image></rect>" sHSFCol
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	If iHSFVb == 1
 		Call rHSFCnt sHSFXml 2

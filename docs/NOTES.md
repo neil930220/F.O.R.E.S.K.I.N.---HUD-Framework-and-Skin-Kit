@@ -3405,3 +3405,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   line - the 0.12.1 jump again, after the item loop grew (rims). BuildGrid 18598 bytes (no comments) - under
   gek_lint's 21000, so that limit is not the whole story. Fix: step 4 (Sel + Srch) moved to SACK\BuildMark.gek
   {bold, verbose}; BuildGrid now 13422 bytes. The preview renders the same.
+- Owner 2026-12-15 12:20Z after seeing it: "change back", but keep (1) no fog on items + the short name's 4-direction
+  black outline, (2) solid #232323 grid lines + #4C5354 item outline, (3) glass grid + per-cell top light. Back to
+  the 1.1 look: header / footer strips, tab + slant, halo, border 72,72,70, selection (veil 255,255,255,60 under the
+  picture, no frame), texts / button / cancel / count colours. BuildBox.gek now only draws the grid lines. Palette:
+  SackPlate 10,12,13,150, SackCell 20,20,21,70, new SackSlotLight / SackGridLine / SackItemRim; the rest as 1.1.
