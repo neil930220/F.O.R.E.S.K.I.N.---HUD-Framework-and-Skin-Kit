@@ -5,6 +5,7 @@
 // Round 3: no rebuilds. The HUD is built once per game session; every change that can be shown live is
 // written to traits on the widget tiles (Frame.gek / VisXml.gek), the rest is saved and needs a restart.
 #include <windows.h>
+#include <shlobj.h>
 #include <d3d9.h>
 #include <cstdio>
 #include <cstdarg>
@@ -247,6 +248,137 @@ static void BarterDiscountEvent(void *, void *)
 	SlotSet(bank, "_sm", sell);
 	SlotSet(bank, "_dll", 1.0f);
 	Log("bank: BarterDiscount - discount %d, buy x%.4f, sell x%.4f", disc, buy, sell);
+}
+
+// (1.4.1) Font cap heights (FORESKIN:FontCaps): how tall the capitals of each font the game loaded are, so a skin made
+// for one font (EFT: Bender 27 / 28) draws a text that the player switched to another font (Chinese, Japanese ... patches
+// replace 1..8) at the same letter size: Fit = cap(design font) / cap(chosen font) (FontFit.gek). Checked in game
+// 2026-12-15: fonts 7 / 8 at 18/22 and 18/34 (Bald's Bender Game Fonts) matched Bender 27 / 28 within 2 %.
+// Fonts 1..8 from Fallout.ini [Fonts] sFontFile_N (MO2 gives the profile's copy), 9.. from Data\NVSE\plugins\xfonts\*.txt
+// (id=path). Measured from the loose .fnt + .tex (the 'H' glyph: rows of its box with alpha > 240, in the .fnt's box
+// pixels, so a 2x / 8x atlas gives the same number); a font only in a BSA (stock 1..8 without a font mod) takes the
+// vanilla value of its file name. Written as traits _fc<n> (0 = unknown) and _fcok 1 onto HUDMainMenu/HSF_Root.
+static std::string Lower(std::string s);
+static std::string TrimStr(const std::string &s);
+static float g_fontCap[90];
+static bool g_fontCapDone = false;
+
+static float StockFontCap(std::string file)
+{
+	file = Lower(file);
+	size_t sl = file.find_last_of("\\/");
+	if (sl != std::string::npos) file = file.substr(sl + 1);
+	if (file.size() > 4 && file.compare(file.size() - 4, 4, ".fnt") == 0) file = file.substr(0, file.size() - 4);
+	static const struct { const char *n; float c; } kStock[] = {
+		{"glow_monofonto_large", 22.5f}, {"monofonto_large", 22.0f}, {"glow_monofonto_medium", 17.5f},
+		{"monofonto_verylarge02_dialogs2", 26.0f}, {"fixedsys_comp_uniform_width", 18.0f}, {"glow_monofonto_vl_dialogs", 25.0f},
+		{"baked-in_monofonto_large", 23.0f}, {"glow_futura_caps_large", 37.5f}, {"foreskin_bender", 18.0f}, {"foreskin_bender_bold", 18.0f}};
+	for (auto &k : kStock)
+		if (file == k.n) return k.c;
+	return 0;
+}
+
+static float MeasureFontCap(const std::string &rel)
+{
+	std::string path = "Data\\" + rel;
+	FILE *f = fopen(path.c_str(), "rb");
+	if (!f) return StockFontCap(rel);
+	unsigned char head[0x128];
+	float g[14];
+	bool ok = fread(head, 1, sizeof head, f) == sizeof head && fseek(f, 0x128 + 'H' * 56, SEEK_SET) == 0 && fread(g, 4, 14, f) == 14;
+	fseek(f, 0, SEEK_END);
+	long size = ftell(f);
+	fclose(f);
+	if (!ok || size != 14632 || g[0] != 0 || g[10] <= 0) return StockFontCap(rel);
+	char name[0x105];
+	memcpy(name, head + 12, 0x104);
+	name[0x104] = 0;
+	FILE *t = fopen(("Data\\textures\\fonts\\" + std::string(name) + ".tex").c_str(), "rb");
+	if (!t) return StockFontCap(rel);
+	uint32_t wh[2] = {0, 0};
+	float cap = 0;
+	if (fread(wh, 4, 2, t) == 2 && wh[0] > 0 && wh[1] > 0 && wh[0] <= 16384 && wh[1] <= 16384)
+	{
+		int x0 = (int)(g[1] * wh[0]), x1 = (int)ceilf(g[7] * wh[0]), y0 = (int)(g[2] * wh[1]), y1 = (int)ceilf(g[8] * wh[1]);
+		x0 = std::max(0, x0); y0 = std::max(0, y0);
+		x1 = std::min((int)wh[0], x1); y1 = std::min((int)wh[1], y1);
+		int top = -1, bottom = -1;
+		std::vector<unsigned char> row((size_t)std::max(0, x1 - x0) * 4);
+		for (int y = y0; y < y1 && !row.empty(); y++)
+		{
+			if (fseek(t, 8 + ((long)y * wh[0] + x0) * 4, SEEK_SET) != 0 || fread(row.data(), 1, row.size(), t) != row.size()) break;
+			for (size_t i = 3; i < row.size(); i += 4)
+				if (row[i] > 240)
+				{
+					if (top < 0) top = y;
+					bottom = y;
+					break;
+				}
+		}
+		if (top >= 0 && y1 > y0) cap = (bottom - top + 1) * g[10] / (y1 - y0);
+	}
+	fclose(t);
+	return cap > 0 ? cap : StockFontCap(rel);
+}
+
+static void MeasureFontCaps()
+{
+	if (g_fontCapDone) return;
+	g_fontCapDone = true;
+	static const char *std8[8] = {"Glow_Monofonto_Large", "Monofonto_Large", "Glow_Monofonto_Medium", "Monofonto_VeryLarge02_Dialogs2",
+		"Fixedsys_Comp_uniform_width", "Glow_Monofonto_VL_dialogs", "Baked-in_Monofonto_Large", "Glow_Futura_Caps_Large"};
+	std::string ini;
+	char docs[MAX_PATH];
+	if (SUCCEEDED(SHGetFolderPathA(nullptr, CSIDL_PERSONAL, nullptr, 0, docs))) ini = std::string(docs) + "\\My Games\\FalloutNV\\Fallout.ini";
+	std::string line = "fonts: capitals";
+	for (int n = 1; n <= 8; n++)
+	{
+		char buf[MAX_PATH] = "";
+		std::string def = std::string("Textures\\Fonts\\") + std8[n - 1] + ".fnt";
+		if (!ini.empty()) GetPrivateProfileStringA("Fonts", ("sFontFile_" + std::to_string(n)).c_str(), def.c_str(), buf, sizeof buf, ini.c_str());
+		std::string rel = buf[0] ? buf : def;
+		g_fontCap[n] = MeasureFontCap(rel);
+		char one[64];
+		snprintf(one, sizeof one, " %d=%.1f", n, g_fontCap[n]);
+		line += one;
+	}
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA("Data\\NVSE\\plugins\\xfonts\\*.txt", &fd);
+	if (h != INVALID_HANDLE_VALUE)
+	{
+		do
+		{
+			FILE *f = fopen((std::string("Data\\NVSE\\plugins\\xfonts\\") + fd.cFileName).c_str(), "r");
+			if (!f) continue;
+			char l[512];
+			while (fgets(l, sizeof l, f))
+			{
+				char *eq = strchr(l, '=');
+				if (!eq) continue;
+				int id = atoi(l);
+				if (id < 9 || id >= 90) continue;
+				std::string rel = TrimStr(std::string(eq + 1));
+				g_fontCap[id] = MeasureFontCap(rel);
+				char one[64];
+				snprintf(one, sizeof one, " %d=%.1f", id, g_fontCap[id]);
+				line += one;
+			}
+			fclose(f);
+		} while (FindNextFileA(h, &fd));
+		FindClose(h);
+	}
+	Log("%s", line.c_str());
+}
+
+static void FontCapsEvent(void *, void *)
+{
+	MeasureFontCaps();
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? SlotChild(*(void **)(hud + 4), "HSF_Root") : nullptr;
+	if (!root) { Log("fonts: FontCaps - no HUDMainMenu/HSF_Root"); return; }
+	for (int n = 1; n < 90; n++)
+		if (g_fontCap[n] > 0) SlotSet(root, SlotTraitName("_fc", n), g_fontCap[n]);
+	SlotSet(root, "_fcok", 1.0f);
 }
 
 // B.A.N.K. M4 (FORESKIN:BuyPerk, read only): the buy-price perk entry point (EP17 "Calculate Buy Price", 0x11), applied
@@ -2011,12 +2143,20 @@ static int FontOf(const std::string &raw)
 
 // (1.4.1) [Fonts] Fit<n> of the widget's own ini (FontFit.gek): a game font 1..8 drawn smaller in a skin made for another
 // font, when the size comes from Size= (as Text.gek)
+static void MeasureFontCaps();
+
 static double FontFitOf(int file, int font)
 {
-	if (font < 1 || font > 8) return 1;
+	if (font < 1 || font >= 90) return 1;
 	std::string v = g_skin.GetIn(file, "Fonts", "Fit" + std::to_string(font));
 	double k = v.empty() ? 0 : atof(v.c_str());
-	return k > 0 ? k : 1;
+	if (k > 0) return k;
+	// (1.4.1) automatic: [Fonts] Design=<the font the skin was made for>, cap heights measured (FontFit.gek does the same)
+	std::string d = g_skin.GetIn(file, "Fonts", "Design");
+	int design = d.empty() ? 0 : atoi(d.c_str());
+	if (design < 1 || design >= 90 || design == font) return 1;
+	MeasureFontCaps();
+	return g_fontCap[design] > 0 && g_fontCap[font] > 0 ? g_fontCap[design] / g_fontCap[font] : 1;
 }
 
 static std::string FontPreview(const std::string &cur);
@@ -7124,6 +7264,9 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 	bool m = g_events->RegisterEvent("FORESKIN:IspPortOff", 0, nullptr, kEventFlag_AllowScriptDispatch);
 	bool n = m && g_events->SetNativeEventHandler("FORESKIN:IspPortOff", BankIspPortOffEvent);
 	Log("sack: events FORESKIN:IspPort register %d handler %d, IspPortOff register %d handler %d", k ? 1 : 0, l ? 1 : 0, m ? 1 : 0, n ? 1 : 0);
+	bool o = g_events->RegisterEvent("FORESKIN:FontCaps", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool q = o && g_events->SetNativeEventHandler("FORESKIN:FontCaps", FontCapsEvent);
+	Log("fonts: event FORESKIN:FontCaps register %d, handler %d", o ? 1 : 0, q ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- NVSE

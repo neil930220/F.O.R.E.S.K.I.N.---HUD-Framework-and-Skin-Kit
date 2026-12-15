@@ -9,4 +9,4 @@ for f in imgui/imgui.cpp imgui/imgui_draw.cpp imgui/imgui_tables.cpp imgui/imgui
   o=build/$(basename $f .cpp).o
   if [ ! -f $o ] || [ $f -nt $o ] || [ src/nvse_min.h -nt $o ]; then $CXX $FLAGS -c $f -o $o; fi
 done
-$CXX -shared -static -s -o build/HSFEditor.dll build/*.o -luser32
+$CXX -shared -static -s -o build/HSFEditor.dll build/*.o -luser32 -lshell32
