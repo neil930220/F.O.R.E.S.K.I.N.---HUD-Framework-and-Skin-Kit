@@ -3381,3 +3381,23 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   OutfitWastelandHat01 -> HelmetMotorcycle; also BoxCase9mm, NVDLC02Ammo45Auto/Case45Auto, NVDLC05Ammo556mm...).
   loadorder.py keeps the older EditorIDs as 'aliases'; sperm.py writes an extra items.ini line per alias unless
   that name is some record's current EditorID. 36 lines added, none removed.
+
+## S.A.C.K. in B.A.N.K.'s look (owner 2026-12-15, "Align the style, using B.A.N.K. to fix S.A.C.K.")
+- Visual only (Fill / Tick / keys / search untouched). Taken from B.A.N.K. style A (tools/bank/gen_frame.py, chat/bank):
+  glass under the grid (SackPlate 10,12,13,150), empty cells #141415 at alpha 70 (SackCell) with a light at each
+  cell's top (slot_down.dds copied from B.A.N.K., SackSlotLight white alpha 11, on cells with _uf 0), solid grid lines
+  #232323 1.34 units over the item colours and under the pictures (Build: rect Gl, depth 34.4), a 2 px item outline
+  #4C5354 on the lines round each item, shared with its neighbours (C<k>/Rt Rb Rl Rr, 34.45), header and footer as
+  boxed plates (outline 8,10,10, fill 40,44,47, light top 60,64,67, dark foot 18,23,23), a soft 3-layer shadow
+  (black 34 / 22 / 12 at 3 / 6 / 10 units) instead of halo.dds (SackHalo alpha 0), border #383C40, selection = B.A.N.K.
+  hover (veil 248,249,242,29 above the picture, 1-unit frame 228,228,220,235), short name outline 4-direction black
+  (was 4 diagonal at 150), no fog under the short name / count (Ft / Fb gone), count #B8BCBA (SackCount), texts
+  PAPER / DIM, title tab off (SackTab alpha 0; the plate carries the title), button / cancel B.A.N.K. greys / red.
+- SackCat* kept as they were (B.A.N.K. reads them, SackCol.gek); SackCell 16,18,20,180 -> 20,20,21,70 moves B.A.N.K.'s
+  mixed cell colours by about one level.
+- Build.gek reached 22750 bytes without comments (gek_lint limit 21000, the 0.12.1 hang): the plates, lines and shadow
+  are their own UDF, SACK\BuildBox.gek.
+- Tiles: about +3.5 per cell (light + 4 outline - 2 fog) and ~25 fixed: 8 x 5 grid 1610 -> 1754. Largest inject
+  13515 bytes (an item cell, BuildGrid), under the 15000 check.
+- tools/sack/preview.py: offline render - runs Build / BuildBox / BuildGrid through a small .gek interpreter, places
+  sample loot like Fill.gek, draws with chat/bank's tools/bank/preview.py. --gek / --ini / --textures for an older copy.
