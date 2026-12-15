@@ -52,6 +52,26 @@ def gfmt(v):
 
 
 # ---------------------------------------------------------------- the interpreter
+def split_args(text):
+    """a command's arguments: split on blanks, but a (...) group or a "..." string stays one argument"""
+    out, cur, depth, q = [], '', 0, False
+    for ch in text.strip():
+        if ch == '"':
+            q = not q
+        if not q and ch == '(':
+            depth += 1
+        elif not q and ch == ')':
+            depth -= 1
+        if ch.isspace() and depth == 0 and not q:
+            if cur:
+                out.append(cur); cur = ''
+        else:
+            cur += ch
+    if cur:
+        out.append(cur)
+    return out
+
+
 class Script:
     def __init__(self, path, env):
         self.lines = [l.rstrip('\r\n') for l in open(path, encoding='latin-1')]
@@ -95,6 +115,7 @@ class Script:
         e = re.sub(r'\b(_floor|_len|_true)\s+(\w+)', r'\1(\2)', e)
         e = re.sub(r'GetINIFloat\s+"([^"]+)"\s+"([^"]+)"', lambda m: repr(self.env.ini_float(m.group(1))), e)
         e = re.sub(r'GetUIFloat\s+"([^"]+)"', lambda m: repr(self.env.ui_float(m.group(1))), e)
+        e = re.sub(r'GetINIString\s+"([^"]+)"\s+"([^"]+)"', "''", e)
         e = re.sub(r'IsComponentLoaded\s+"([^"]+)"', lambda m: repr(self.env.loaded(m.group(1))), e)
         e = re.sub(r'FileExists\s+"([^"]+)"', '1', e)
         e = re.sub(r'PlayerRef\.AuxVarGetFlt\s+"[^"]+"', '0', e)
@@ -107,7 +128,7 @@ class Script:
 
     def construct(self, rest):
         m = re.match(r'"((?:[^"\\]|\\.)*)"(.*)$', rest)
-        fmt, args = m.group(1), m.group(2).split()
+        fmt, args = m.group(1), split_args(m.group(2))
         out, i = '', 0
         for tok in re.split(r'(%[qgz])', fmt):
             if tok == '%q':
@@ -129,6 +150,11 @@ class Script:
             fn, a = parts[0], parts[1:]
             a = [x[1:-1] if x.startswith('"') else self.v.get(x, x) for x in a]
             return self.env.call(self.v.get(fn), a)
+        if rhs.startswith('GetINIString'):
+            # the font scripts (Fonts.gek / OptFont.gek) ask the skin's ini: the addon.ini's value when it has the key,
+            # else "" (the preview has no skin ini - the scripts then keep their defaults)
+            m = re.match(r'GetINIString\s+"([^"]+)"\s+"([^"]+)"', rhs)
+            return str(self.env.ini.get(m.group(1).lower(), '')) if m and 'Addons/SACK' in m.group(2) else ''
         if rhs.startswith('CompileScript'):
             return re.search(r'"([^"]+)"', rhs).group(1)
         if rhs.startswith('Ar_List'):
@@ -460,9 +486,10 @@ def setup_assets(bp, inp):
 class Look:
     """what one picture shows"""
     def __init__(self, state='found', hover=0, menu=None, inspect=False, mode='key', stolen=False, title=None,
-                 ak=2, flash=0, sl=None):
+                 ak=2, flash=0, sl=None, desc=None):
         # ak: the glyph's frame 0..23 (7.5 degrees each); sl: the slide 0..1 (None = 1 while searching, else 0)
         self.ak, self.flash = ak, flash
+        self.desc = desc   # INSPECT description (None: B42 Descriptions' text from the game folder if there, else made)
         self.sl = sl if sl is not None else (1 if state == 'searching' else 0)
         self.state, self.hover, self.menu, self.inspect = state, hover, menu, inspect
         self.mode, self.stolen, self.title = mode, stolen, title
@@ -672,11 +699,15 @@ def fill(bp, top, ini, look, sp, short):
         hh = 278 + 21 * half_r + 4
         bp.setv(top, P + '/DR', 'y', hh)
         bp.setv(top, P + '/D', 'y', hh + 6)
-        bp.setv(top, P + '/D', 'string', 'Sample text: the item\'s description (JIP GetFormDescription) shows here '
-                                         'when the item has one; without one this part is left out.')
+        # IspDsc.gek: own table, B42 Descriptions, the form's, else a line made from the kind (never empty)
+        desc = look.desc if look.desc is not None else b42_text(it['edid'])
+        if not desc:
+            desc = 'An energy rifle. Uses Microfusion Cell.' if it['edid'].startswith('Weap') else 'Miscellaneous item.'
+        desc = desc if len(desc) <= 600 else desc[:597] + '...'
+        bp.setv(top, P + '/D', 'string', desc)
         bp.setv(top, P + '/DR', 'visible', 1)
         bp.setv(top, P + '/D', 'visible', 1)
-        hh += 70 + 4
+        hh += 17 * ((len(desc) + 74) // 75) + 12 + 4   # Isp.gek's estimate (the game measures the text if it can)
         bp.setv(top, P, '_h', hh)
         bp.setv(top, P, 'x', math.floor((sw - 480) / 2) - ox)
         bp.setv(top, P, 'y', max(0, math.floor((960 - hh) / 2) - 40) - oy)
@@ -692,6 +723,21 @@ def fill(bp, top, ini, look, sp, short):
             hgt = bp.num(bp.get(t, '_h', 0.0)) or 140
             box = [min(box[0], x0 - 12), min(box[1], y0 - 12), max(box[2], x0 + w + 12), max(box[3], y0 + hgt + 12)]
     return dict(ox=ox, oy=oy, cs=cs, cols=cols, rows=rows, box=box, n=len(placed))
+
+
+def b42_text(edid):
+    """B42 Descriptions' text for an EditorID from the game folder's mods (repo mode, preview only), else None"""
+    import glob
+    root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', 'game', 'mods'))
+    for f in sorted(glob.glob(os.path.join(root, '*', '[Cc]onfig', 'B42Descriptions', '*', '*.ini'))):
+        try:
+            for line in open(f, encoding='cp1252', errors='replace'):
+                k, _, v = line.partition('=')
+                if v and k.strip().lower() == edid.lower():
+                    return v.strip()
+        except OSError:
+            pass
+    return None
 
 
 def render(bp, inp, ini, assets, look, sp, short, backdrop=None):
@@ -765,6 +811,7 @@ def main():
     ap.add_argument('folder', nargs='?', help='a hand-off folder (made by --export); default: the repo + the game')
     ap.add_argument('--state', default='found', choices=('found', 'unsearched', 'searching', 'turnedup', 'empty'))
     ap.add_argument('--hover', type=int, default=0, help='select / hover item N (-1: none)')
+    ap.add_argument('--desc', help='the INSPECT description text (default: B42 Descriptions from the game folder, else made)')
     ap.add_argument('--menu', choices=('ctx', 'amount'), help='the right-click menu or the TAKE AMOUNT dialog')
     ap.add_argument('--inspect', action='store_true', help='the INSPECT window for the biggest item')
     ap.add_argument('--mode', default='key', choices=('key', 'mouse'), help='key line under the grid')
@@ -794,7 +841,7 @@ def main():
     bp = load_bank(inp.bank)
     os.makedirs(inp.out_dir, exist_ok=True)
     out = a.out or os.path.join(inp.out_dir, 'render_sack.png')
-    look = Look(a.state, None if a.hover < 0 else a.hover, a.menu, a.inspect, a.mode, a.stolen, a.title)
+    look = Look(a.state, None if a.hover < 0 else a.hover, a.menu, a.inspect, a.mode, a.stolen, a.title, desc=a.desc)
     backdrop = 'bright' if a.bright else a.backdrop
 
     def once():

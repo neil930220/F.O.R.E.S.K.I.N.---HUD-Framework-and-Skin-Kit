@@ -3521,3 +3521,11 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   "opened" with nothing to draw. Isp.gek had the same check for the INSPECT window. Now `< 1`. Lesson: test a missing
   tile with `< 1` (or `== -999`), never `== 0`.
 - 14:41Z, Bald "and this" (mouse-mode key line past the right border): "DOUBLE CLICK" -> "DBL CLICK", "RIGHT CLICK" -> "RMB" (81 -> 69 characters). Preview at 8 columns: line end 2271 -> 2185 px, border ~2243. A grid with fewer columns can still overflow - no auto-fit.
+- 2026-12-15, Bald "need description to inspect, both bank and sack": INSPECT now has a full-width description
+  block under the stat rows (IspDsc.gek). Source order: Config/FORESKIN/Descriptions/items_local.ini then items.ini
+  ([Desc] EditorID=text, not shipped) -> B42 Descriptions (Config/B42Descriptions/<plugin>/<0..4>.ini, [All],
+  same lookup as Item Inspect Menu; 0 weap, 1 armo, 2 alch/book, 3 misc, 4 ammo) -> GetFormDescription (markup
+  stripped) -> auto line from type (weapon type + ammo, apparel slot, chem/food/drink, key, note...). Cut at 600.
+  Row height from the D tile's height (font 2, wrap 462), estimate 17 per 75 characters if it reads < 10.
+  Measured on the 252-plugin profile: ~5232 named items (no notes/cards); B42 covers ~2748; IMOD DESC 168 real;
+  ~2300 still only get the auto line (578 keys). B42 text median 78, p99 307, max 578 characters.

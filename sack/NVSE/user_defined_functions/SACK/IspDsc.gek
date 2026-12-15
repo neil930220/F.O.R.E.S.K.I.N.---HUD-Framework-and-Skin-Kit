@@ -1,20 +1,53 @@
 Ref rHSFB
+Ref rHSFA
 Int iHSFA
 Int iHSFB
 Int iHSFN
 Int iHSFL
+Int iHSFT
+Float fHSFM
 String_Var sHSFD
+String_Var sHSFE
 
 Begin Function { rHSFB }
 
-	; S.A.C.K. 1.2: S.A.C.K.'s own copy of B.A.N.K. IspDsc.gek (its INSPECT window, Isp.gek).
-	; Owner request 2026-12-14 (the INSPECT window, Isp.gek): the item's description text, or nothing. Its own file
-	; so a missing command fails only here. JIP GetFormDescription reads the form's description (a book's text, an
-	; item's description when a mod gives it one); most FNV items have none. The book markup (<font ...>, <br>, <p>)
-	; is taken out and the text cut to about four lines of the window.
-	Let sHSFD := GetFormDescription rHSFB
-	Let iHSFL := Sv_Length sHSFD
-	If iHSFL > 0
+	; S.A.C.K. 1.2: S.A.C.K.'s own copy of B.A.N.K. IspDsc.gek (its INSPECT window, Isp.gek) - the two files are the
+	; same but for this line; neither add-on reads the other's.
+	; Owner 2026-12-15 15:29Z ("need description to inspect, both bank and sack ofc", a Tarkov INSPECT shot): the
+	; item's description, never empty. Taken from the first of:
+	;   1. Config\FORESKIN\Descriptions\items_local.ini, then items.ini - [Desc] EditorID=text (the player's own,
+	;      shared by S.A.C.K. and B.A.N.K.; neither add-on ships or writes these files)
+	;   2. B42 Descriptions (B42Descriptions.esp loaded): Config\B42Descriptions\<source plugin>\<0..4>.ini [All],
+	;      read the way Item Inspect Menu reads it (0 weapons, 1 apparel, 2 aid and books, 4 ammo, 3 the rest)
+	;   3. JIP GetFormDescription (weapon mods have one, a book its text - its markup taken out)
+	;   4. a short line made from the kind of item (weapon type and its ammo, apparel slot, aid type)
+	; Cut to 600 characters. Its own file so a missing command fails only here.
+	Let sHSFD := ""
+	Let sHSFE := GetEditorID rHSFB
+	If Eval (Sv_Length sHSFE) > 0
+		Let sHSFD := GetINIString ("Desc:" + sHSFE) "FORESKIN/Descriptions/items_local"
+		If Eval (Sv_Length sHSFD) < 1
+			Let sHSFD := GetINIString ("Desc:" + sHSFE) "FORESKIN/Descriptions/items"
+		EndIf
+		If Eval (Sv_Length sHSFD) < 1
+			If IsModLoaded "B42Descriptions.esp"
+				Let iHSFT := GetType rHSFB
+				Let iHSFA := 3
+				If iHSFT == 40
+					Let iHSFA := 0
+				ElseIf iHSFT == 24
+					Let iHSFA := 1
+				ElseIf iHSFT == 47 || iHSFT == 25
+					Let iHSFA := 2
+				ElseIf iHSFT == 41
+					Let iHSFA := 4
+				EndIf
+				Let sHSFD := GetINIString ("All\" + sHSFE) ("B42Descriptions\" + (GetModName (GetSourceModIndex rHSFB)) + "\" + $iHSFA)
+			EndIf
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFD) < 1
+		Let sHSFD := GetFormDescription rHSFB
 		Let iHSFN := 0
 		Let iHSFA := Sv_Find "<" sHSFD
 		While iHSFA >= 0 && iHSFN < 300
@@ -30,19 +63,104 @@ Begin Function { rHSFB }
 			Let iHSFA := Sv_Find "<" sHSFD
 			Let iHSFN += 1
 		Loop
-		; the leading blanks
-		Let iHSFN := 0
-		While iHSFN < 300 && (Sv_Find " " sHSFD) == 0
-			Sv_Erase sHSFD 0 1
-			Let iHSFN += 1
-		Loop
-		Let iHSFL := Sv_Length sHSFD
-		If iHSFL > 330
-			Let sHSFD := Sv_SubString sHSFD 0 327
-			Let sHSFD := sHSFD + "..."
+	EndIf
+	; the leading blanks
+	Let iHSFN := 0
+	While iHSFN < 300 && (Sv_Find " " sHSFD) == 0
+		Sv_Erase sHSFD 0 1
+		Let iHSFN += 1
+	Loop
+	If Eval (Sv_Length sHSFD) < 1
+		Let iHSFT := GetType rHSFB
+		Let sHSFD := "An item."
+		If iHSFT == 40
+			Let iHSFA := GetWeaponType rHSFB
+			Let sHSFD := "A weapon."
+			If iHSFA == 0
+				Let sHSFD := "An unarmed weapon."
+			ElseIf iHSFA <= 2
+				Let sHSFD := "A melee weapon."
+			ElseIf iHSFA == 3
+				Let sHSFD := "A pistol."
+			ElseIf iHSFA == 4
+				Let sHSFD := "An energy pistol."
+			ElseIf iHSFA == 5
+				Let sHSFD := "A rifle."
+			ElseIf iHSFA == 6
+				Let sHSFD := "An automatic rifle."
+			ElseIf iHSFA == 7
+				Let sHSFD := "An energy rifle."
+			ElseIf iHSFA == 8
+				Let sHSFD := "A heavy weapon."
+			ElseIf iHSFA == 9
+				Let sHSFD := "A launcher."
+			ElseIf iHSFA == 10
+				Let sHSFD := "A grenade."
+			ElseIf iHSFA <= 12
+				Let sHSFD := "A mine."
+			Else
+				Let sHSFD := "A throwing weapon."
+			EndIf
+			Let rHSFA := GetWeaponAmmo rHSFB
+			If Eval IsFormValid rHSFA
+				If Eval (GetType rHSFA) == 85
+					Let rHSFA := ListGetNthForm rHSFA 0
+				EndIf
+			EndIf
+			If Eval IsFormValid rHSFA
+				If Eval (GetType rHSFA) == 41
+					Let sHSFD := sHSFD + (Sv_Construct " Uses %n." rHSFA)
+				EndIf
+			EndIf
+		ElseIf iHSFT == 24
+			Let fHSFM := GetEquipmentSlotsMask rHSFB
+			Let sHSFD := "An accessory."
+			If Eval ((Floor (fHSFM / 4)) % 2) == 1
+				Let sHSFD := "Body wear."
+			ElseIf Eval ((Floor fHSFM) % 2) == 1
+				Let sHSFD := "Headwear."
+			ElseIf Eval ((Floor (fHSFM / 1024)) % 2) == 1
+				Let sHSFD := "Headwear."
+			ElseIf Eval ((Floor (fHSFM / 512)) % 2) == 1
+				Let sHSFD := "Headwear."
+			ElseIf Eval ((Floor (fHSFM / 2048)) % 2) == 1
+				Let sHSFD := "Eyewear."
+			ElseIf Eval ((Floor (fHSFM / 16384)) % 2) == 1
+				Let sHSFD := "A mask."
+			EndIf
+		ElseIf iHSFT == 41
+			Let sHSFD := "Ammunition."
+		ElseIf iHSFT == 47
+			Let iHSFA := GetEquipType rHSFB
+			Let sHSFD := "An aid item."
+			If iHSFA == 10
+				Let sHSFD := "A chem."
+			ElseIf iHSFA == 11
+				Let sHSFD := "A medicine."
+			ElseIf iHSFA == 12
+				Let sHSFD := "Food."
+			ElseIf iHSFA == 13
+				Let sHSFD := "A drink."
+			EndIf
+		ElseIf iHSFT == 25
+			Let sHSFD := "A book."
+		ElseIf iHSFT == 46
+			Let sHSFD := "A key."
+		ElseIf iHSFT == 49
+			Let sHSFD := "A note."
+		ElseIf iHSFT == 31
+			Let sHSFD := "Miscellaneous item."
+			If Eval (GetValue rHSFB) >= 150
+				Let sHSFD := "A valuable item."
+			EndIf
 		EndIf
 	EndIf
+	Let iHSFL := Sv_Length sHSFD
+	If iHSFL > 600
+		Let sHSFD := Sv_SubString sHSFD 0 597
+		Let sHSFD := sHSFD + "..."
+	EndIf
 	SetFunctionValue sHSFD
-	Sv_Destruct sHSFD
+	Sv_Destruct sHSFD sHSFE
 
 End

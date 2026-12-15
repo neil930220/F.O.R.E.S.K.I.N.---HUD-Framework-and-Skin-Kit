@@ -403,7 +403,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	Loop
 	Let fHSFH := 278 + 21 * iHSFK + 4
 
-	; the description (IspDsc.gek, its own file: JIP GetFormDescription), only when there is one
+	; the description (IspDsc.gek, its own file: own table, B42 Descriptions, the form's, or a made line - never empty).
+	; 15:29Z: as tall as its text - the text's height once the game measured it, else about 75 characters a line
 	Let sHSFT := ""
 	Let rHSFFn := CompileScript "SACK\IspDsc.gek"
 	If Eval IsFormValid rHSFFn
@@ -415,7 +416,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/D/string" (sHSFT)
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/DR/visible" 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/visible" 1
-		Let fHSFH += 70
+		Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/height"
+		If fHSFW < 10
+			Let fHSFW := 17 * (Floor (((Sv_Length sHSFT) + 74) / 75))
+		EndIf
+		Let fHSFH += fHSFW + 12
 	Else
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/DR/visible" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/visible" 0
