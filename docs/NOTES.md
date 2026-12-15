@@ -3483,3 +3483,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   `_fl`, and fades SbF alpha 110 -> 0 over 300 ms. Untested in game: GetUIFloat of a computed `visible`, the nested
   max formula.
 - Preview: `render_sack_anim.png` strip (spin frames, rim, flash 110/55/0).
+- 14:01Z, Bald "more smooth? bit sliding?": `_sl` (0..1) follows `_qs` over 250 ms, eased out (1-(1-t)^3), in
+  PopTick.gek (work only on a `_qs` change and while sliding). The button, its glyph, check, text and flash slide 56
+  units with `_sl`. The X and the time show while `_sl > 0.8`; PopTick fades them in over that last fifth, so they do
+  not cross the moving button. The glyph frame moved from Tick to PopTick and is taken from `_sa` every frame: 24
+  pictures 7.5 degrees apart are half a turn (the glyph looks the same turned 180 degrees). The rim breathing now uses
+  `_sa` (smooth) instead of `_ak` (stepped). PopTick sets the X/time alpha to 255 (170 for the shadow), overriding a
+  palette alpha for SackCancel / SackText on those.

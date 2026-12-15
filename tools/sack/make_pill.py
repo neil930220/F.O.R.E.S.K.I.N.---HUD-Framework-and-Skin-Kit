@@ -31,7 +31,8 @@ write_dds(os.path.join(out, 'check.dds'), im.resize((64, 64), Image.LANCZOS))
 print('written pill.dds, pill_rim.dds, check.dds to', os.path.normpath(out))
 
 # rfr_00 .. rfr_23.dds 32x32 (owner 2026-12-15 13:51Z, Bald's "SEARCHING 1.5s" crop, "can we do bit anim?"): the
-# refresh glyph (two arcs with arrow heads) turned 15 degrees clockwise a frame; Tick.gek picks the frame
+# refresh glyph (two arcs with arrow heads) turned 7.5 degrees clockwise a frame (14:01Z "more smooth?": the glyph looks
+# the same turned 180 degrees, so 24 frames are half a turn; PopTick.gek picks the frame every game frame)
 import math
 B = 32 * SS
 g = Image.new('L', (B, B), 0)
@@ -48,5 +49,5 @@ for start in (200, 20):
            (tip[0] - h * 0.9 * math.cos(a), tip[1] - h * 0.9 * math.sin(a))]
     d.polygon(pts, fill=255)
 for k in range(24):
-    write_dds(os.path.join(out, 'rfr_%02d.dds' % k), g.rotate(-15 * k, resample=Image.BICUBIC).resize((32, 32), Image.LANCZOS))
+    write_dds(os.path.join(out, 'rfr_%02d.dds' % k), g.rotate(-7.5 * k, resample=Image.BICUBIC).resize((32, 32), Image.LANCZOS))
 print('written rfr_00..23.dds')

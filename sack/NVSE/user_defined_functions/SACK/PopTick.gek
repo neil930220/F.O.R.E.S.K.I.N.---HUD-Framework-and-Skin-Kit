@@ -11,6 +11,8 @@ Float fHSFL
 Float fHSFR
 Float fHSFW
 Ref rHSFFn
+Int iHSFRk
+String_Var sHSFNm
 
 Begin Function { fHSFLog }
 
@@ -22,6 +24,63 @@ Begin Function { fHSFLog }
 	; Called every frame of the grid; returns at once when nothing is open and the key did not change.
 	; 1.2 (owner 2026-12-15 13:51Z, Bald: "can we do bit anim?"): a short white flash of the header button when it turns
 	; to SEARCHED (its check shows): _ckl = the check shown last frame, _fl = when the flash began (ms), SbF the overlay
+	; 14:01Z ("more smooth? bit sliding?"): _sl follows _qs (searching) over 250 ms, eased out (1 - (1 - t) cubed) - the
+	; button slides 56 left and back (Build.gek), the X and the time fade in at its end. _qsl = _qs last frame, _sl0 where the
+	; slide began, _slt when (ms), _slg 1 while sliding. Work only on a change and while sliding.
+	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qs"
+	If Eval fHSFX != (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qsl")
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qsl" fHSFX
+		Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sl"
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sl0" fHSFW
+		Let fHSFW := GetTimePlayed 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_slt" fHSFW
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_slg" 1
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_slg") == 1
+		Let fHSFW := GetTimePlayed 0
+		Let fHSFW := (fHSFW - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_slt")) / 250
+		If fHSFW >= 1
+			Let fHSFW := 1
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_slg" 0
+		EndIf
+		If fHSFW < 0
+			Let fHSFW := 0
+		EndIf
+		Let fHSFW := 1 - fHSFW
+		Let fHSFW := 1 - fHSFW * fHSFW * fHSFW
+		Let fHSFL := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sl0"
+		Let fHSFR := fHSFX - fHSFL
+		Let fHSFW := fHSFL + fHSFR * fHSFW
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sl" fHSFW
+		; the X and the time only over the slide's last fifth, when the button is out of their way
+		Let fHSFW := fHSFW * 5 - 4
+		If fHSFW < 0
+			Let fHSFW := 0
+		EndIf
+		Let fHSFR := fHSFW * 255
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Cx/alpha" fHSFR
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Cxt/alpha" fHSFR
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/St/alpha" fHSFR
+		Let fHSFR := fHSFW * 170
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Sts/alpha" fHSFR
+	EndIf
+	; the turning glyph: 24 pictures 7.5 degrees apart are half a turn (it looks the same turned 180 degrees), from the
+	; angle _sa Tick.gek sets each frame - a new picture nearly every frame (about one turn a second)
+	If fHSFX == 1
+		Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sa"
+		Let iHSFRk := Floor (fHSFW * 7.6394)
+		Let iHSFRk := iHSFRk - (Floor (iHSFRk / 24)) * 24
+		If Eval iHSFRk != (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rk")
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rk" iHSFRk
+			If iHSFRk < 10
+				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\rfr_0%g.dds" iHSFRk
+			Else
+				Let sHSFNm := Sv_Construct "FORESKIN\Addons\SACK\rfr_%g.dds" iHSFRk
+			EndIf
+			SetUIString "HUDMainMenu/HSF_Root/SACK/Sp/filename" (sHSFNm)
+			Sv_Destruct sHSFNm
+		EndIf
+	EndIf
 	Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ck/visible"
 	If Eval fHSFX != (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_ckl")
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ckl" fHSFX

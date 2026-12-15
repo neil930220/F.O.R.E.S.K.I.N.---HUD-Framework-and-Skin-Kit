@@ -460,8 +460,10 @@ def setup_assets(bp, inp):
 class Look:
     """what one picture shows"""
     def __init__(self, state='found', hover=0, menu=None, inspect=False, mode='key', stolen=False, title=None,
-                 ak=2, flash=0):
+                 ak=2, flash=0, sl=None):
+        # ak: the glyph's frame 0..23 (7.5 degrees each); sl: the slide 0..1 (None = 1 while searching, else 0)
         self.ak, self.flash = ak, flash
+        self.sl = sl if sl is not None else (1 if state == 'searching' else 0)
         self.state, self.hover, self.menu, self.inspect = state, hover, menu, inspect
         self.mode, self.stolen, self.title = mode, stolen, title
 
@@ -568,10 +570,16 @@ def fill(bp, top, ini, look, sp, short):
     bp.setv(top, 'SACK', '_sbv', 1 if srch else (-1 if look.state == 'unsearched' else 0))
     bp.setv(top, 'SACK/St', 'string', '1.5s')
     bp.setv(top, 'SACK/Sts', 'string', '1.5s')
-    # the turning glyph's frame and the rim's breathing (_ak, Tick.gek), the SEARCHED flash (PopTick.gek)
-    bp.setv(top, 'SACK', '_ak', look.ak)
+    # PopTick.gek: the turning glyph's frame (7.5 degrees, from the angle _sa that also drives the rim's breathing),
+    # the slide _sl with the X and time faded by it, the SEARCHED flash
+    bp.setv(top, 'SACK', '_sa', look.ak * 7.5 * 3.14159265 / 180 * 2 % 6.2832)
     bp.setv(top, 'SACK/Sp', 'filename', 'FORESKIN\\Addons\\SACK\\rfr_%02d.dds' % look.ak)
     bp.setv(top, 'SACK/SbF', 'alpha', look.flash)
+    bp.setv(top, 'SACK', '_sl', look.sl)
+    fade = max(0.0, look.sl * 5 - 4)   # the X and the time: only over the slide's last fifth
+    for t in ('Cx', 'Cxt', 'St'):
+        bp.setv(top, 'SACK/' + t, 'alpha', 255 * fade)
+    bp.setv(top, 'SACK/Sts', 'alpha', 170 * fade)
     bp.setv(top, 'SACK', '_st', 1 if look.stolen else 0)
     bp.setv(top, 'SACK', '_us', 1 if look.state == 'unsearched' else 0)
     bp.setv(top, 'SACK/Sbt', 'string', {'unsearched': 'SEARCH', 'searching': 'SEARCHING'}.get(look.state, 'SEARCHED'))
@@ -816,11 +824,12 @@ def main():
             sp_ = os.path.splitext(out)[0] + '_all.png'
             sheet.save(sp_)
             msg += ' and ' + sp_
-            # the header's animation: the glyph turning and the rim breathing (frames 0, 4 .. 20), the SEARCHED flash
-            # (its start, half way, gone)
+            # the header's animation: the slide into SEARCHING (eased 0 .. 1), the glyph turning and the rim breathing,
+            # the slide back with the SEARCHED flash
             strip = []
-            for kw in [dict(state='searching', ak=k) for k in range(0, 24, 4)] + \
-                      [dict(state='found', flash=f) for f in (110, 55, 0)]:
+            for kw in [dict(state='searching', sl=v, ak=0) for v in (0.0, 0.6, 0.9)] + \
+                      [dict(state='searching', ak=k) for k in (0, 8, 16)] + \
+                      [dict(state='found', sl=v, flash=f) for v, f in ((0.9, 105), (0.4, 60), (0.0, 0))]:
                 im, m2, inf2 = render(bp, inp, ini, assets, Look(**kw), sp, short, backdrop)
                 x1 = (inf2['ox'] + inf2['cols'] * inf2['cs'] + 4) * bp.PX
                 y0 = (inf2['oy'] - 37) * bp.PX
