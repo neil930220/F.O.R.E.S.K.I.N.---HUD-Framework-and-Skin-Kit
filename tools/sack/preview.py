@@ -473,7 +473,7 @@ def hint(look):
     if look.state == 'unsearched':
         return 'E  SEARCH      F  OPEN'
     if look.mode == 'mouse':
-        return 'CLICK  SEARCH   DOUBLE CLICK  TAKE   RIGHT CLICK  MENU / STOP   R  ALL   E  DONE'
+        return 'CLICK  SEARCH   DBL CLICK  TAKE   RMB  MENU / STOP   R  ALL   E  DONE'
     return 'E  LOOT      R  ALL      F  OPEN'
 
 

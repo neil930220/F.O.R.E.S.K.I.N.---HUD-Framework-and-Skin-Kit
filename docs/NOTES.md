@@ -3520,3 +3520,4 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   GetUIFloat "Ctx/_w" == 0, but a tile that does not exist reads -999 - so PopCtx/PopAmt never ran and the menu
   "opened" with nothing to draw. Isp.gek had the same check for the INSPECT window. Now `< 1`. Lesson: test a missing
   tile with `< 1` (or `== -999`), never `== 0`.
+- 14:41Z, Bald "and this" (mouse-mode key line past the right border): "DOUBLE CLICK" -> "DBL CLICK", "RIGHT CLICK" -> "RMB" (81 -> 69 characters). Preview at 8 columns: line end 2271 -> 2185 px, border ~2243. A grid with fewer columns can still overflow - no auto-fit.
