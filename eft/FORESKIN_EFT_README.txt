@@ -45,8 +45,8 @@ NON-ENGLISH TEXT / 中文
 Bender has Latin letters only: Chinese, Japanese, Korean, Russian ... item, place and quest names come out garbled.
 中文 / 日本語 / 한국어 / Русский 亂碼: Options 裡 Text font 選 7、Bold font 選 8,重開遊戲。
 - Shift + F11, Options page, Fonts: Text font 7 and Bold font 8 (the game's fonts, which your language patch
-  replaces; another number if your patch replaced others). Restart the game. The letters keep Bender's size
-  ([Fonts] Fit<n> in skin.ini - change a number there if your patch's font is bigger or smaller).
+  replaces; another number if your patch replaced others). Restart the game. The letters keep Bender's size:
+  FORESKIN measures the capitals of the fonts the game loaded. To set a size by hand: [Fonts] Fit<n> in skin.ini.
 - The compass letters N / E / S / W stay in Bender.
 - S.A.C.K. follows the same choice. TASKS / [ACTIVE] / [ SUCCESS ] / [ FAILED ] of the notification cards:
   Data\Config\FORESKIN\Notify.ini, [Labels].
