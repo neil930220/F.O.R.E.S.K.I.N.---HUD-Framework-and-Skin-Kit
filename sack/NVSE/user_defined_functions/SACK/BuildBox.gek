@@ -109,23 +109,26 @@ Begin Function {fHSFGw, fHSFGh, fHSFCols, fHSFRows, fHSFCs, fHSFFnt}
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	; 14:16Z (Bald: "and these", measured on his crop): the capitals sat 2.7 units above the bar's middle - 27.7 now.
 	; The texts show only with the icons (_iv): EMPTY left the last item's "0.2" and "5" (Wv went out of the box)
+	; 14:36Z (Bald: "these still here tho" - the weight outside the box left of the bar, an item selected): Wv read
+	; sibling(VlI) and Cn sibling(WgI) before those were injected - the game does not find a later sibling, x was
+	; 0 - 9. Now each tile comes after the one it reads: Vl, VlI, Wv, WgI, Cn, CnI (texts sHSFCol, icons sHSFcGd).
 	Let fHSFX := fHSFGw - 7
 	Let fHSFY := fHSFGh + 27.7
 	sHSFCol = Sv_Construct "<font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<depth>33</depth><zoom>55</zoom><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add>%g</add></y>" fHSFFnt sHSFcOt fHSFY
+	Let fHSFY := fHSFGh + 17.5
+	sHSFcGd = Sv_Construct "<systemcolor>0</systemcolor>%z<y>%g</y><width>11</width><height>11</height><zoom>-1</zoom><depth>33</depth>" sHSFcOt fHSFY
 	sHSFXml = Sv_Construct "<text name=%qVl%q><string> </string>%z<x>%g</x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></text>" sHSFCol fHSFX
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	Let fHSFX := fHSFGw - 21
+	sHSFXml = Sv_Construct "<image name=%qVlI%q><filename>FORESKIN\Addons\SACK\icons\cur.dds</filename>%z<x><copy src=%qsibling(Vl)%q trait=%qwidth%q/><mul>-1</mul><add>%g</add></x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></image>" sHSFcGd fHSFX
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<text name=%qWv%q><string> </string>%z<x><copy src=%qsibling(VlI)%q trait=%qx%q/><add>-9</add></x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></text>" sHSFCol
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	sHSFXml = Sv_Construct "<image name=%qWgI%q><filename>FORESKIN\Addons\SACK\icons\st_wg.dds</filename>%z<x><copy src=%qsibling(Wv)%q trait=%qx%q/><sub src=%qsibling(Wv)%q trait=%qwidth%q/><add>-14</add></x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></image>" sHSFcGd
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 	sHSFXml = Sv_Construct "<text name=%qCn%q><string> </string>%z<x><copy src=%qsibling(WgI)%q trait=%qx%q/><add>-9</add></x><visible><copy src=%qparent()%q trait=%q_cn%q/><mul><copy src=%qparent()%q trait=%q_iv%q/></mul></visible></text>" sHSFCol
-	Let fHSFX := fHSFGw - 21
-	Let fHSFY := fHSFGh + 17.5
-	sHSFCol = Sv_Construct "<systemcolor>0</systemcolor>%z<y>%g</y><width>11</width><height>11</height><zoom>-1</zoom><depth>33</depth>" sHSFcOt fHSFY
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<image name=%qVlI%q><filename>FORESKIN\Addons\SACK\icons\cur.dds</filename>%z<x><copy src=%qsibling(Vl)%q trait=%qwidth%q/><mul>-1</mul><add>%g</add></x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></image>" sHSFCol fHSFX
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<image name=%qWgI%q><filename>FORESKIN\Addons\SACK\icons\st_wg.dds</filename>%z<x><copy src=%qsibling(Wv)%q trait=%qx%q/><sub src=%qsibling(Wv)%q trait=%qwidth%q/><add>-14</add></x><visible><copy src=%qparent()%q trait=%q_iv%q/></visible></image>" sHSFCol
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	sHSFXml = Sv_Construct "<image name=%qCnI%q><filename>FORESKIN\Addons\SACK\icons\st_cnd.dds</filename>%z<x><copy src=%qsibling(Cn)%q trait=%qx%q/><sub src=%qsibling(Cn)%q trait=%qwidth%q/><add>-14</add></x><visible><copy src=%qparent()%q trait=%q_iv%q/><mul><copy src=%qparent()%q trait=%q_cn%q/></mul></visible></image>" sHSFCol
+	sHSFXml = Sv_Construct "<image name=%qCnI%q><filename>FORESKIN\Addons\SACK\icons\st_cnd.dds</filename>%z<x><copy src=%qsibling(Cn)%q trait=%qx%q/><sub src=%qsibling(Cn)%q trait=%qwidth%q/><add>-14</add></x><visible><copy src=%qparent()%q trait=%q_iv%q/><mul><copy src=%qparent()%q trait=%q_cn%q/></mul></visible></image>" sHSFcGd
 	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
 
 	Sv_Destruct sHSFXml, sHSFCol, sHSFcGd, sHSFcHd, sHSFcHg, sHSFcGp, sHSFcOt

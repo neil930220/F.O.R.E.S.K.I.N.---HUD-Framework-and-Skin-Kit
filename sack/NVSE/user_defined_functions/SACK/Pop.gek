@@ -89,15 +89,19 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 
 	; ---- 2: open the menu on an item
 	If iHSFOp == 2
+		Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_w"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: item menu asked - item %g, state %g, Ctx/_w %g" fHSFA iHSFSt fHSFT
 		If iHSFSt > 0
 			Let iHSFAct := 98
 		Else
 			Let iHSFIx := fHSFA
 			If Eval (PlayerRef.AuxVarGetFlt "*SACKFd" iHSFIx) != 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: item menu - item %g not found yet" fHSFA
 				Return
 			EndIf
 			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIx
 			If Eval (IsFormValid rHSFB) == 0
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: item menu - item %g has no base form" fHSFA
 				Return
 			EndIf
 			; the tiles, once (they are not made at load)
@@ -195,9 +199,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/y" (fHSFY - fHSFSy)
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/visible" 1
 			PlayerRef.AuxVarSetFlt "*SkCs" 1
-			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: menu on %n - index %g, most %g" rHSFB iHSFIx fHSFMax
-			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: menu on %n - index %g, most %g, at %g %g" rHSFB iHSFIx fHSFMax fHSFX fHSFY
 			Sv_Destruct sHSFA sHSFT sHSFP
 			Return
 		EndIf

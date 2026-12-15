@@ -3509,3 +3509,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   (an item examined while its page shows) set only K/string, with the full name cut to a length - the black outline
   copies Kd0..Kd3 kept "???". Now Rev uses ShortName.gek like Fill.gek and sets K and Kd0..Kd3. Fill.gek (page change,
   re-open, take) already set all five.
+- 14:36Z, Bald "these still here tho" (weight glyph + 0.0 left of the box with an item selected): Wv read
+  sibling(VlI) and Cn sibling(WgI) before those tiles were injected. In game a `sibling(X)` src must already exist
+  when the tile is parsed (it reads 0 otherwise); the preview resolves any order, so it hid this. Order now Vl, VlI,
+  Wv, WgI, Cn, CnI. Lesson: inject a tile after every sibling it copies from (Sbt after Ck already was).
+- Same message, "right click dont work": no S.A.C.K. log has ever had a line from the item menu (Pop.gek), so it may
+  never have opened in game. TickMouse.gek now logs every right press (item under the cursor, found, searching) and
+  Pop.gek op 2 logs the ask, each early return and the menu place - unconditional lines, to find where it stops.

@@ -173,6 +173,14 @@ Begin Function { fHSFLog }
 			EndIf
 			; 1.2: a right press on a found item (not while searching - that right press stops the search): its menu
 			; (Pop.gek - TAKE, TAKE AMOUNT..., INSPECT)
+			; 14:36Z (Bald: "right click dont work", the item menu never wrote a line in any log): what a right press saw
+			If iHSFRe == 1
+				Let fHSFX := 0 - 1
+				If iHSFHov >= 0
+					Let fHSFX := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFHov
+				EndIf
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: right press - item %g, found %g, searching %g" iHSFHov fHSFX iHSFQs
+			EndIf
 			If iHSFRe == 1 && iHSFQs != 1 && iHSFHov >= 0
 				If Eval (PlayerRef.AuxVarGetFlt "*SACKFd" iHSFHov) == 1
 					rHSFFn = CompileScript "SACK\Pop.gek"
