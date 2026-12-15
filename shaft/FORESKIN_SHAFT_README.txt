@@ -26,7 +26,7 @@ draws its own figure on top of this one.
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. with addon support (the version after 1.1.0) and its requirements
+- F.O.R.E.S.K.I.N. 1.4.1 or newer (the figure picked by an option needs it) and its requirements
 - Enhanced Movement (Nexus 85459) for the prone pose. Without it the figure only stands and crouches.
 
 INSTALL
@@ -74,6 +74,14 @@ FILES
   Data\Config\FORESKIN\Addons\SHAFT\addon.ini
   Data\Config\FORESKIN\Addons\SHAFT\figure\<6 figures>\figure.ini
   Data\Textures\FORESKIN\Addons\SHAFT\figure\<6 figures>\  (396 pictures)
+
+CHANGES
+-------
+2.0   - Six figures in one download (S.H.A.F.T., Operator, Vault Boy, each also in the clear style), picked on the
+        Options page; options Show (always / combat / weapon out), Colours (skin / HUD), Faint armour, Size.
+        Only the picked figure is built. Smaller pictures (35 MB for all six; the old downloads were ~128 MB).
+        Replaces the separate S.H.A.F.T. downloads - uninstall them (see UPDATING FROM 1.x). Needs FORESKIN 1.4.1.
+1.x   - One figure a download.
 
 PERMISSIONS
 -----------

@@ -1,0 +1,93 @@
+=== NEXUS PAGE FOR B.A.N.K. (new page - paste the parts into the matching Nexus fields) ===
+One page, one main file. Create this page FIRST: its address goes into the FORESKIN page (LINK-TO-BANK there).
+LINK-TO-SPERM below: the S.P.E.R.M. 1.3 GitHub release (the same link as on the S.A.C.K. page).
+
+--- Mod name ---
+B.A.N.K. - Barter And Negotiation Kit (F.O.R.E.S.K.I.N. addon)
+
+--- Brief overview (summary, 350 characters max) ---
+An Escape from Tarkov style trader screen in place of the game's trade menu: the trader's goods, your stash and the deal side by side, every item drawn from its own model and as big as it is. Drag what you want into the deal, press DEAL!. The game's exact prices, filters, search, inspect. An addon for F.O.R.E.S.K.I.N.
+
+--- Category ---
+User Interfaces
+
+--- Requirements (Nexus requirement fields) ---
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework  (100740)   note: "1.4.1 or newer, and its requirements"
+           ShowOff xNVSE Plugin             (72541)    note: "item values after condition"
+Off-site:  S.P.E.R.M.  LINK-TO-SPERM   note: "optional - draws the item pictures; without it, Pip-Boy pictures"
+
+--- Permissions (Nexus permission settings, 2026 layout) ---
+Re-upload:                              Allowed with credit
+Conversion (other games):               Allowed with credit
+Modification:                           Allowed with credit
+Asset use:                              Allowed with credit
+Earning donation points (using assets): Allowed
+Monetisation (third-party):             Not allowed
+AI Modification & Training:             (your call - the default is Ask me)
+Forks/Parallel versions:                Allowed with credit
+Author notes:   Change it, restyle it, share it. Credit ImBald if you upload it.
+
+--- Credits (Nexus Credits field) ---
+Inspired by the trader screen of Escape from Tarkov (Battlestate Games) - not affiliated, no assets from that game.
+
+--- Description (BBCode) ---
+[center][size=6][b]B.A.N.K.[/b][/size]
+[size=3]Barter And Negotiation Kit[/size]
+[i]an addon for [url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url][/i]
+
+[b]Your B.A.N.K. needs F.O.R.E.S.K.I.N. - no framework, no transactions.[/b][/center]
+
+[line]
+Trading the way Escape from Tarkov does it. Talk to a trader, pick Trade: instead of two long lists you get the trader's goods on the left, your stash on the right and the deal in the middle - every item a picture, as big as it is.
+
+[size=4][b]How it works[/b][/size]
+[list]
+[*][b]BUY / SELL[/b] - pick a side, then drag items into the deal (or right click: ADD TO DEAL, ADD AMOUNT..., INSPECT). A right click on a deal item, or dragging it back, takes it out again.
+[*][b]DEAL![/b] - press it (or Space) and the trade is done. The total and the caps both of you have after it are shown before you commit; a deal you cannot pay is refused. No overdraft at this B.A.N.K.
+[*][b]Real prices[/b] - exactly what the game asks: your Barter skill, speech-check discounts and buy-price perks, the game's rounding. Nothing is made up and nothing is cheaper than it should be.
+[*][b]Find things[/b] - filters (all, weapons, ammo, gear, aid, misc) on both sides, a SEARCH box over your stash, the mouse wheel scrolls. A pile of 20 or more just says A LOT.
+[*][b]INSPECT[/b] - a window with the item's 3D model (turn it, zoom it), its stats and its description, before you put your caps down.
+[*][b]LEAVE[/b] - back to the conversation.
+[/list]
+The game's own trade menu stays open under B.A.N.K. and does the bookkeeping, so the trader's caps, stolen goods and what a trader will buy all work the game's way.
+
+[size=4][b]Item pictures - S.P.E.R.M.[/b][/size]
+B.A.N.K. uses the pictures [url=LINK-TO-SPERM]S.P.E.R.M.[/url] draws for your own load order - the same ones S.A.C.K. uses. Run it once; without it every item shows its Pip-Boy picture in one cell. You do [b]not[/b] need S.A.C.K. for B.A.N.K. - if you have it, B.A.N.K.'s cell colours follow S.A.C.K.'s settings.
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.4.1[/b] or newer and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+[*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url]
+[*]Optional: [url=LINK-TO-SPERM]S.P.E.R.M.[/url] for the item pictures
+[/list]
+
+[size=4][b]Other mods[/b][/size]
+[list]
+[*][b]Other trade menu mods[/b] (Vanilla UI Plus, Pip-Boy UI Tweaks, any barter_menu.xml): B.A.N.K. covers whichever trade menu is loaded, so they can stay installed - their trade screen is just not seen.
+[*][b]ITR NVSE:[/b] B.A.N.K. moves the items itself, so ITR's trade-menu changes do not apply to B.A.N.K. deals.
+[*][b]Stewie's Tweaks:[/b] its search in the trade menu is hidden; B.A.N.K. has its own.
+[/list]
+
+[size=4][b]Install[/b][/size]
+Mod manager, start the game, talk to a trader. Settings in Data\Config\FORESKIN\Addons\BANK\bank.ini: Sounds, HoverSounds, Debug. To go back to the game's trade menu, untick B.A.N.K. - nothing is kept in your save.
+
+[size=4][b]Credits[/b][/size]
+[list]
+[*]Inspired by the trader screen of Escape from Tarkov (Battlestate Games). Not affiliated; no assets from that game are used.
+[*]jazzisparis and LuthienAnarion - JIP LN NVSE (the menu events and item moves B.A.N.K. is built on)
+[*]Demorome - ShowOff xNVSE (item values)
+[/list]
+
+--- Files tab: 1.0 upload (one MAIN file) ---
+Main file
+  Name:        B.A.N.K. - Barter And Negotiation Kit
+  Version:     1.0
+  File:        FORESKIN-BANK-1.0.zip
+  Description: The EFT-style trader screen. Needs F.O.R.E.S.K.I.N. 1.4.1 or newer and ShowOff xNVSE. Item pictures: run S.P.E.R.M. (link in the description).
+Mod version (page): 1.0
+
+--- Changelog (Nexus changelog, version 1.0) ---
+First release (style: EFT Classic).
+
+--- Images (suggestion) ---
+Main image: a trade with Chet - both grids full of pictures, two items in the deal, the total and caps after. Then: SELL with a filter on, the SEARCH box, the INSPECT window, the ADD AMOUNT slider.

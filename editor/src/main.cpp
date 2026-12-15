@@ -25,7 +25,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.4.0"
+#define HSF_EDITOR_VERSION "1.4.1"
 // widget slots (HSFEd/_w*, HSFRegH/_h*, HSFRegD/_d*, HSFRegG/_g*, _HSF+Fade*): Slots.gek makes the first ones, HSFReg/_cap
 // says how many there are. With this DLL on FNV 1.4.0.525 they grow when they run out (MakeSlots below); without it
 // the cap is the fixed 512 of the script path (kMaxWidgets, Channels.xml _HSF+Fade0 .. 511).

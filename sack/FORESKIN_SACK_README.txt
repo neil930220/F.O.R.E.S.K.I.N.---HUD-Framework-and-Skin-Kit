@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.0.3
+S.A.C.K. - Search & Asset Container Kit, 1.1.0
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -46,7 +46,8 @@ older than 1.3.0.
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.3.0 or newer (S.A.C.K. uses its script library) and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+- F.O.R.E.S.K.I.N. 1.3.0 or newer, 1.4.1 recommended (S.A.C.K. uses its script library; 1.4.1 keeps the INSPECT
+  model in its window and has the font options) and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
 - S.P.E.R.M. for the item pictures (run it once; without it: Pip-Boy pictures in one cell)
 - Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 
@@ -91,10 +92,19 @@ FILES
 
 CHANGES
 -------
-next  - Right-click menu on found items (TAKE / TAKE AMOUNT... / INSPECT) and the INSPECT window, B.A.N.K.'s look
-        (S.A.C.K. does not need B.A.N.K. for it). New setting InspectKey (23 = I).
+1.1.0 - Right-click menu on found items (TAKE / TAKE AMOUNT... / INSPECT) and the INSPECT window: the item's 3D
+        model, its stats and its description (S.A.C.K. does not need B.A.N.K. for it). New setting InspectKey
+        (23 = I). With F.O.R.E.S.K.I.N. 1.4.1 the 3D model stays inside the window's frame.
+      - New look: a tall header with the container's name (red while stealing), a SEARCHED button, a framed info bar
+        with weight and value, a glass grid; small animations while searching. [SACK] TitleSize for the name.
+      - Sounds: the rummaging is louder, and each item you find plays its own pick-up sound (RevealSound=1).
+      - Font=0 follows the skin's Text font / Bold font options (other languages, see NON-ENGLISH TEXT).
       - No premade item pictures in the download any more: S.P.E.R.M. draws them for your own load order, into its
         own folder (FORESKIN\SPERM), which B.A.N.K. reads too. Pictures from older S.P.E.R.M. / S.A.C.K. keep working.
+      - Less memory: the grid is built the first time it shows, and two big pictures are compressed.
+      - Fixed: the Bobby Pin and caps find their pictures (looked up by form id); texts no longer use the locale's
+        decimal comma; no stale weight / value on an empty container.
+      - Log=0 by default (1.0.x shipped with Log=1: every log line costs a little time).
 1.0.3 - Mouse mode takes back controls and mouse buttons that another mod switches on in the middle of it (for
         example Realtime Pip-Boy Map does when its arm animation ends): a click on an item could still fire the gun.
 1.0.2 - In mouse mode the mouse buttons are hidden from the game too, not only its attack control: on some

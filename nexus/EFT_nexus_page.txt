@@ -1,5 +1,5 @@
 === NEXUS PAGE FOR THE EFT SKIN (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100741 - release 1.4.0
+Page: https://www.nexusmods.com/newvegas/mods/100741 - release 1.4.1
 Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020.
 
 --- Mod name ---
@@ -12,7 +12,7 @@ An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K
 User Interfaces
 
 --- Requirements (Nexus requirement fields) ---
-Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.0 or newer, and its requirements"
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.1 or newer, and its requirements"
            JohnnyGuitar NVSE                   note: "for the floating enemy health bar"
            Enhanced Movement (85459)           note: "optional - the prone pose of the posture figure"
            ShowOff xNVSE Plugin (72541)        note: "for the notification cards"
@@ -41,6 +41,14 @@ The look is inspired by the HUD of Escape from Tarkov by Battlestate Games. No a
 
 [line]
 An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wastelands: clean, low and out of the way - status and your posture in the bottom left, ammo in the bottom right, the enemy's health floating above their head, and every text in Bender, the font Tarkov uses.
+
+[size=4][b]New in 1.4.1[/b][/size]
+[list]
+[*][b]Many more options[/b] on the editor's Options page, grouped under headings: ammo count style, hardcore needs, location and a 12-hour clock, compass, sneak, the enemy bar and name, AP bar, low HP warning, the notification cards (how many, how long, the task list), text colour, accent colour and HUD opacity.
+[*][b]Other languages[/b] - pick the game's fonts as Text font / Bold font for Chinese, Japanese, Korean, Russian ... (your language patch's font). They are drawn at the Bender letter size by themselves.
+[*][b]S.H.A.F.T. 2.0 built in[/b] - six posture figures (the soldier, the operator, Vault Boy, each also in a clear style) picked on the Options page, with show always / in combat / weapon out, colours, faint armour and size.
+[*][b]Less memory[/b] - the clock drums, notification pictures and posture figures use sprite sheets.
+[/list]
 
 [size=4][b]New in 1.4.0[/b][/size]
 [list]
@@ -93,7 +101,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.0 or newer and its requirements (UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.1 or newer and its requirements (UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
 [*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for the notification cards
 [*]Optional: [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] - for the prone pose of the posture figure
 [*]For large load orders (1000+ mods): a heap replacer - New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the game's memory heap is fixed at 500 MB and a big load order can fill it before the HUD is built (crash while loading a save, Crash Logger shows "Default Heap" near 500 MB). FORESKIN itself uses only a few MB.
@@ -112,7 +120,7 @@ Everything can be moved, resized and recoloured in the editor - drag it on the H
 [size=4][b]S.H.A.F.T. and B.O.N.E.R.[/b][/size]
 B.O.N.E.R. is built in the same way: you do not need its own download with this skin (if it is installed, this skin skips it).
 
-The posture figure is also an addon of its own, [url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T.[/url], for other skins and other HUD mods. You do not need it with this skin - the figure is built in. The built-in figure is the one of S.H.A.F.T. Smooth, so that one is skipped on this skin too. If you install one of S.H.A.F.T.'s other figures (Operator, Vault Boy) and want only that one, switch this skin's figure off in the editor ([Posture], Enabled).
+The posture figure is also an addon of its own, [url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T.[/url], for other skins and other HUD mods. You do not need it with this skin: S.H.A.F.T. 2.0's six figures are built in - pick one on the Options page. If an old S.H.A.F.T. download (1.x) is still installed, uninstall it, or it draws a second figure.
 
 [size=4][b]The limb figure in the screenshots[/b][/size]
 The Condition Boy style limb figure is [b]not part of this mod[/b] and not made by me. It is Player Limb HUD with a Condition Boy figure, shared here: [url=https://arca.live/b/tullius/66153856]arca.live post[/url]. Get it from there if you want the same look - it works next to F.O.R.E.S.K.I.N.
@@ -132,6 +140,21 @@ The Condition Boy style limb figure is [b]not part of this mod[/b] and not made 
 [*]The compass markers, prompt icons and posture figure were made for this skin with Google Gemini and cleaned up by hand.
 [*]B.O.N.E.R. figures: Vault Boy is a character of Bethesda Softworks; UMP45 is fan art of the character from Girls' Frontline, (c) Sunborn / MICA Team.
 [/list]
+
+--- Files tab: 1.4.1 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
+  Version:     1.4.1
+  File:        FORESKIN-EFT-1.4.1.zip
+  Description: The EFT skin. Needs F.O.R.E.S.K.I.N. 1.4.1 or newer (Full install). ShowOff xNVSE for the notification cards, Enhanced Movement for the prone pose.
+  Old 1.4.0 file: move to Old files.
+
+--- Changelog (Nexus changelog, version 1.4.1) ---
+New: Options page grouped under headings, with many new options: ammo count style, hardcore needs, location + 12-hour clock, compass, sneak, enemy bar / name, AP bar, low HP, notification cards (count, time, task list), text colour, accent colour, HUD opacity.
+New: other languages - Text font / Bold font options (the game's fonts 7 / 8 for language patches), drawn at the Bender letter size ([Fonts] Design=27).
+New: S.H.A.F.T. 2.0 built in - six figures by option (Figure, Show, Colours, Faint armour, Size); old S.H.A.F.T. downloads not needed with this skin.
+Less memory: clock drums, notification pictures and posture figures on sprite sheets.
+Needs F.O.R.E.S.K.I.N. 1.4.1.
 
 --- Files tab: 1.4.0 upload ---
 Main file

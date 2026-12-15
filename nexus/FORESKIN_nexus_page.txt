@@ -1,12 +1,12 @@
 === NEXUS PAGE FOR F.O.R.E.S.K.I.N. (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.0
-Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020.
+Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.1
+Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020. LINK-TO-BANK: the new B.A.N.K. page (fill in after it is made).
 
 --- Mod name ---
 F.O.R.E.S.K.I.N. - HUD Framework   (keep the name the page has now)
 
 --- Brief overview (summary, 350 characters max) ---
-A HUD framework for New Vegas and TTW: the HUD is a skin - one INI file and its pictures. Move, resize and recolour every part in game with a live editor, pick skin options like in an MCM. Comes with a Vanilla skin. Addons like S.H.A.F.T., S.A.C.K. and B.O.N.E.R. sit on top of any skin - or on top of the HUD mod you already use.
+A HUD framework for New Vegas and TTW: the HUD is a skin - one INI file and its pictures. Move, resize and recolour every part in game with a live editor, pick skin options like in an MCM. Comes with a Vanilla skin. Addons like S.H.A.F.T., S.A.C.K., B.O.N.E.R. and B.A.N.K. sit on top of any skin - or on top of the HUD mod you already use.
 
 --- Category ---
 User Interfaces
@@ -44,6 +44,15 @@ File credits:                 Axonis (Vanilla UI Plus), jazzisparis and LuthienA
 A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD in a [b]skin[/b]: one skin.ini file plus its pictures. Switch skins, and stretch, shrink, pull back, or recolour every part of the HUD in game - every change is saved to the skin at once.
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
+
+[size=4][b]New in 1.4.1[/b][/size]
+[list]
+[*][b]Other languages[/b] - skins can offer their fonts as options, and a text drawn in another font (the game's fonts that Chinese, Japanese, Korean, Russian ... patches replace) keeps the letter size the skin was made for: FORESKIN measures the fonts your game loaded. The words of the task list and banner are in Notify.ini, and the notification cards no longer depend on English text.
+[*][b]Options page:[/b] headings that group the options, more of them per skin, (restart) marked where it is needed. Skins can fade the whole HUD with one option and let you pick their colours.
+[*][b]Faster first load[/b] - fewer file reads, and the addons are built right after the load instead of in it.
+[*][b]Less memory[/b] - animated pictures (clock drums, notification glyphs, posture figures) are on sprite sheets: one picture per animation instead of one per frame.
+[*][b]For addons:[/b] the INSPECT windows of S.A.C.K. and B.A.N.K. keep their 3D model inside the frame, B.A.N.K. gets the trade menu's real prices, and S.H.A.F.T. 2.0 picks its figure by an option.
+[/list]
 
 [size=4][b]New in 1.4.0[/b][/size]
 [list]
@@ -134,9 +143,10 @@ Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 [/list]
 [size=4][b]Addons[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Three figures to pick from.
+[*][url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Six figures in one download, picked on the Options page.
 [*][url=https://www.nexusmods.com/newvegas/mods/100857]S.A.C.K. - Search & Asset Container Kit[/url] - an Escape from Tarkov style loot grid: search, examine, take - every item drawn from its own model and as big as it is.
 [*][url=https://www.nexusmods.com/newvegas/mods/101020]B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation[/url] - an Escape from Tarkov style body panel: the part that is hit flashes, healing refills it, and a column of your active effects with their time left.
+[*][url=LINK-TO-BANK]B.A.N.K. - Barter And Negotiation Kit[/url] - an Escape from Tarkov style trader screen: drag items into the deal, the game's exact prices, filters and search.
 [/list]
 [size=4][b]Optional files[/b][/size]
 [list]
@@ -164,6 +174,24 @@ Make your own skin: open the editor, Skins page, "Save a copy", and change the c
 
 [size=4][b]How it was made[/b][/size]
 Designed, tested and put together by me. Most of the code was written with an AI coding assistant (Claude), and the prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are rendered by a script from the game's own models.
+
+--- Files tab: 1.4.1 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N.
+  Version:     1.4.1
+  File:        FORESKIN-1.4.1.zip
+  Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Requires UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
+  Old 1.4.0 file: move to Old files.
+TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload.
+
+--- Changelog (Nexus changelog, version 1.4.1) ---
+New: other languages - font options in skins ([Opt.] fonts), [Fonts] Design= draws another font at the design font's letter size (the DLL measures the loaded fonts), Fit<n>= by hand; Notify.ini [Labels]; notification rules without English words.
+New: option headings on the Options page (OptionN=- | Title), up to 128 option lines, (restart) marks; [Skin] Opacity=, @Opt colours in gradients, @Name,alpha.
+Faster first load: fewer ini reads, the skin's tick scripts compiled one a frame after the load, addons built right after the load ([Debug] NoAddonDefer=1 = old way).
+Less memory: flip-books on sprite sheets (one tile per animation).
+Editor: waits for the built skin before reading the HUD; live text size follows [Fonts]; option fonts in the font lists.
+For addons: IfSetting with [Opt.] / [Ini:] (S.H.A.F.T. 2.0); INSPECT 3D kept inside its window (S.A.C.K., B.A.N.K.); trade-menu prices for B.A.N.K.
+Docs: a heap replacer (NVHR or Psycho Engine Fixes) recommended for large load orders.
 
 --- Files tab: 1.4.0 upload ---
 Main file

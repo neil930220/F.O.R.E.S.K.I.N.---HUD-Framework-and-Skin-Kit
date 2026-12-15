@@ -1,6 +1,6 @@
 ; B.A.N.K. (Barter And Negotiation Kit) - the EFT trader screen for F.O.R.E.S.K.I.N. Runs every time a save is loaded
-; or a new game starts: registers the trade menu (BarterMenu 1053) open / close handlers. M1 (dev): an empty frame
-; over the stock trade menu, the dialogue discount read by FORESKIN.dll. Hold Shift while choosing Trade = stock menu.
+; or a new game starts: registers the trade menu (BarterMenu 1053) open / close handlers; B.A.N.K. then covers the
+; stock trade menu (which stays open underneath) with its own screen. Needs F.O.R.E.S.K.I.N. 1.4.1 (FORESKIN.dll).
 Ref rHSFBankBoot
 
 rHSFBankBoot = CompileScript "BANK\Boot.gek"

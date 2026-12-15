@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.4.0
+F.O.R.E.S.K.I.N. 1.4.1
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -176,6 +176,25 @@ CREDITS
 
 CHANGES
 -------
+1.4.1
+- New: other languages. Skins can offer their fonts as options (Font=[Opt.FontText]); with [Fonts] Design= in
+  skin.ini a text in another font (the game's font 7 / 8, which Chinese, Japanese, Korean, Russian ... patches
+  replace) is drawn at the same letter size as the font the skin was made for - FORESKIN measures the fonts the
+  game loaded. Fit<n>= sets a size by hand. Notify.ini [Labels] for the TASKS / ACTIVE / SUCCESS / FAILED words;
+  the notification rules no longer depend on English words. See NON-ENGLISH TEXT above.
+- New: headings on the editor's Options page (OptionN=- | Title), up to 128 option lines, (restart) shown on the
+  options that need it. [Skin] Opacity= fades the whole skin; @Opt.X colours work in gradients; @Name,alpha keeps
+  its alpha. Skin Guide section 15.
+- Faster first load: fewer ini reads, the skin's tick scripts compiled one a frame after the load, and the addons
+  built right after the load instead of in it ([Debug] NoAddonDefer=1 in FORESKIN.ini = the old way).
+- Less memory: animated pictures are on sprite sheets - one picture per animation instead of one per frame.
+- Editor: waits until the skin is built before it reads the HUD (with addons built after the load it could read a
+  half-built HUD); live text sizes follow [Fonts]; the font lists name the option fonts.
+- For addons: IfSetting can test options and other ini files ([Opt.] / [Ini:]) - S.H.A.F.T. 2.0's figures use it;
+  the DLL keeps an INSPECT window's 3D model inside its frame (S.A.C.K., B.A.N.K.) and gives B.A.N.K. the trade
+  menu's prices.
+- Docs: a heap replacer (NVHR or Psycho Engine Fixes) is recommended for large load orders.
+
 1.4.0
 - New: skin options, like MCM. A skin or addon lists its choices in [Options] (toggle, choice, slider, colour,
   folder); you pick them on the editor's Options page and they are kept in Config\FORESKIN\User\ (a skin update

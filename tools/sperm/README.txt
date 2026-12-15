@@ -1,4 +1,4 @@
-S.P.E.R.M. - Static Prop & Equipment Render Module  1.2
+S.P.E.R.M. - Static Prop & Equipment Render Module  1.3
 by ImBald
 =====================================================================================================
 
@@ -81,8 +81,11 @@ PROBLEMS
 
 CHANGES
 -------
-next Item pictures go to a folder of their own (Config\FORESKIN\SPERM\items.ini, Textures\FORESKIN\SPERM\), in
+1.3  Item pictures go to a folder of their own (Config\FORESKIN\SPERM\items.ini, Textures\FORESKIN\SPERM\), in
      the mod "S.P.E.R.M. Item Pictures": S.A.C.K. and B.A.N.K. both read it. The 1.2 output is taken over once.
+     See-through parts (bottles, bags, framed posters) are drawn see-through, not cut. Reads models with broken
+     headers; models it cannot read are listed in _sperm_failed.txt and tried again next run. Pictures also
+     under an item's older EditorID.
 1.2  New item sizes (fitted to reference items, up to 7 x 4; your own in sizes_local.ini). Ammo: one cartridge of
      its calibre (metal look; soft point, tracer, surplus, junk shown), mod calibres too (from the name), your own in
      cartridges_local.ini. Weapons face left. Armour at most 4 x 3. Pictures drawn at an old size are drawn again.

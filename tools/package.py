@@ -11,8 +11,9 @@ FORESKIN-<v>.zip is a FOMOD installer (MO2 / Vortex ask one question):
              no skin, only the addons on top of that HUD. In the repo the file stays in core/ (dev mod = full).
 
 The zip roots are the contents of core/, eft/, ttw/ and the addon folders (what MO2 installs as a mod).
-Addons (boner/, shaft/, shaft_operator/, shaft_vaultboy/, sack/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
-e.g. FORESKIN-SHAFT-1.0.zip, FORESKIN-SHAFT-Operator-1.0.zip.
+Addons (boner/, shaft/, sack/, bank/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
+e.g. FORESKIN-SHAFT-2.0.zip. The version is [Addon] Version= of its addon.ini (B.A.N.K.: [BANK] Version= of bank.ini).
+The old S.H.A.F.T. figure folders (shaft_operator/ ...) are not packed since S.H.A.F.T. 2.0 (six figures in shaft/).
 """
 import os, sys, zipfile, fnmatch
 
@@ -30,6 +31,9 @@ EXCLUDE = {
     # are S.P.E.R.M.'s inputs (tools/sperm/build.py), never read in game
     'sack': ['config/FORESKIN/Addons/SACK/items.ini', 'textures/FORESKIN/Addons/SACK/Items/*',
              'config/FORESKIN/Addons/SACK/sizes.ini', 'config/FORESKIN/Addons/SACK/cartridges.ini'],
+    # B.A.N.K.: only the active style ships (Frame.xml + style.ini = style A, EFT Classic); the per-style copies
+    # Frame_<X>.xml / Style_<X>.ini are gen_frame.py's (style C on hold, owner 2026-12-15)
+    'bank': ['menus/prefabs/BANK/Frame_*.xml', 'Config/FORESKIN/Addons/BANK/Style_*.ini'],
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -127,12 +131,16 @@ pack_fomod(os.path.join(ROOT, 'core'), os.path.join(REL, 'FORESKIN-%s.zip' % v),
 pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % v))
 if os.path.isdir(os.path.join(ROOT, 'ttw')): pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
 # an addon has its own page and its own version ([Addon] Version= in its addon.ini)
-for mod in ('boner', 'shaft', 'shaft_operator', 'shaft_vaultboy', 'shaft_operator_smooth', 'shaft_vaultboy_smooth', 'shaft_smooth', 'shaft_smooth_clear', 'shaft_operator_smooth_classic', 'shaft_vaultboy_smooth_classic', 'sack'):
+for mod in ('boner', 'shaft', 'sack', 'bank'):
     base = os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Addons')
+    if not os.path.isdir(base):
+        base = os.path.join(ROOT, mod, 'Config', 'FORESKIN', 'Addons')
     if not os.path.isdir(base):
         continue
     for name in sorted(os.listdir(base)):
         ini = os.path.join(base, name, 'addon.ini')
+        if not os.path.isfile(ini):
+            ini = os.path.join(base, name, name.lower() + '.ini')
         if not os.path.isfile(ini):
             continue
         sv = '?'

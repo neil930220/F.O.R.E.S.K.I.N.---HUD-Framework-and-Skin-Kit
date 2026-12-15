@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.4.0
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.4.1
 by ImBald
 =====================================================================================================
 
@@ -9,7 +9,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.4.0 or newer (and its requirements)
+- F.O.R.E.S.K.I.N. 1.4.1 or newer (and its requirements)
 - A heap replacer for large load orders (NVHR or Psycho Engine Fixes) - see the FORESKIN readme
 - Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
@@ -63,6 +63,18 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
+1.4.1
+- New: many more options on the editor's Options page, grouped under headings: ammo count style, hardcore needs,
+  location and a 12-hour clock, compass, sneak, the enemy bar and name, AP bar, low HP warning, notification cards
+  (how many, how long, the task list), text colour, accent colour, HUD opacity, and the fonts.
+- New: other languages - pick the game's fonts 7 / 8 as Text font / Bold font for Chinese, Japanese, Korean,
+  Russian ... (your language patch's font); they are drawn at the Bender letter size by themselves.
+- New: S.H.A.F.T. 2.0 built in: six figures (S.H.A.F.T., Operator, Vault Boy, each also clear style) picked on the
+  Options page, with Show (always / combat / weapon out), Colours, Faint armour and Size. Old S.H.A.F.T. downloads
+  are no longer needed with this skin.
+- Less memory: the clock drums, notification pictures and the posture figures use sprite sheets.
+- Needs F.O.R.E.S.K.I.N. 1.4.1.
+
 1.4.0
 - New: the game's corner messages as cards in the Escape From Tarkov look (lime pictures, a framed task list, a
   TASK COMPLETED / TASK FAILED banner) - FORESKIN 1.4.0's notifications. Notify.ini Takeover=Force if Smooth
