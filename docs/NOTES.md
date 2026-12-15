@@ -3529,3 +3529,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Row height from the D tile's height (font 2, wrap 462), estimate 17 per 75 characters if it reads < 10.
   Measured on the 252-plugin profile: ~5232 named items (no notes/cards); B42 covers ~2748; IMOD DESC 168 real;
   ~2300 still only get the auto line (578 keys). B42 text median 78, p99 307, max 578 characters.
+- 2026-12-15 15:44Z, owner "Descriptions got a small issue" (B.A.N.K. L96: B42 text on 3 lines, window only 2 lines
+  tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
+  late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
+  DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.

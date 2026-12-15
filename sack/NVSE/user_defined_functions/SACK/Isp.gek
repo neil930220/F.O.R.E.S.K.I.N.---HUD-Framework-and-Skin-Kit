@@ -87,6 +87,14 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		Let fHSFX := fHSFA - fHSFSx - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/x")
 		Let fHSFY := fHSFB - fHSFSy - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/y")
 		Let fHSFH := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_h"
+		; the window fits the description's real height (laid out after the open)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/visible") == 1
+			Let fHSFW := (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/DR/y") + (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/height") + 16
+			If fHSFW > 300 && (fHSFW - fHSFH > 0.5 || fHSFH - fHSFW > 0.5)
+				Let fHSFH := fHSFW
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_h" fHSFH
+			EndIf
+		EndIf
 		Let iHSFIn := 0
 		Let iHSFPc := 0
 		Let iHSFHv := 0
@@ -416,10 +424,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/D/string" (sHSFT)
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/DR/visible" 1
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/visible" 1
-		Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/height"
-		If fHSFW < 10
-			Let fHSFW := 17 * (Floor (((Sv_Length sHSFT) + 74) / 75))
-		EndIf
+		; D/height is laid out a frame later (B.A.N.K. 2026-12-15: 3 lines in a 2-line box): a wide guess, op 1 fits it
+		Let fHSFW := 17 * (Floor (((Sv_Length sHSFT) + 59) / 60))
 		Let fHSFH += fHSFW + 12
 	Else
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/DR/visible" 0
