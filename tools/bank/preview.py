@@ -793,8 +793,8 @@ MENU = [None]   # M9: 'grid' / 'deal' item menu, 'amount' picker (Ctx.gek)
 FRAME_WH = [1640, 880]   # the BANK rect's width / height (render)
 INSPECT = [None]   # owner request 2026-12-14: the INSPECT window (Isp.gek) with an armor / aid / weapon sample
 ISP_SAMPLES = {
-    'armor': ('NCR Trooper Armor', 'Apparel > Body', 'FORESKIN\\Addons\\SACK\\Items\\ac0bedca.dds', 3, 2, ''),
-    'aid': ('Salisbury Steak', 'Aid > Food', 'FORESKIN\\Addons\\SACK\\Items\\8e9cf7c3.dds', 1, 1, ''),
+    'armor': ('NCR Trooper Armor', 'Apparel > Body', 'FORESKIN\\Addons\\SACK\\Items\\ac0bedca.dds', 3, 2, 'Body wear.'),
+    'aid': ('Salisbury Steak', 'Aid > Food', 'FORESKIN\\Addons\\SACK\\Items\\8e9cf7c3.dds', 1, 1, 'Food.'),
     'weapon': ('Proton Axe', 'Weapons > Melee', 'FORESKIN\\Addons\\SACK\\Items\\347b1424.dds', 6, 2,
                'A heavy axe whose blade is wrapped in a proton field. Every hit drains a little charge and the '
                'target\'s energy weapons spark and fail.'),
@@ -882,11 +882,11 @@ def fill_inspect(top, kind):
         setv(top, q, 'y', 278 + 21 * (k if k < half else k - half))
         setv(top, q, 'visible', 1)
     hh = 278 + 21 * half + 4
-    if desc:
-        setv(top, P + '/DR', 'y', hh); setv(top, P + '/D', 'y', hh + 6)
-        setv(top, P + '/D', 'string', desc)
-        setv(top, P + '/DR', 'visible', 1); setv(top, P + '/D', 'visible', 1)
-        hh += 70
+    # 2026-12-15: always a description (IspDsc.gek falls back to an auto line); height as Isp.gek estimates it
+    setv(top, P + '/DR', 'y', hh); setv(top, P + '/D', 'y', hh + 6)
+    setv(top, P + '/D', 'string', desc or 'An item.')
+    setv(top, P + '/DR', 'visible', 1); setv(top, P + '/D', 'visible', 1)
+    hh += 17 * ((len(desc or 'An item.') + 74) // 75) + 12
     hh += 4
     setv(top, P, '_h', hh)
     setv(top, P, 'x', (FRAME_WH[0] - 480) // 2)

@@ -3238,3 +3238,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 
 ## B.A.N.K. hover over the grid lines (2026-12-15 13:17Z)
 - Bald said "要" to making the #605B5C hover cover the grid lines like S.A.C.K. Hv (trader, stash, deal drop mark) depth 5.1 -> 5.45: over the slot light (5.3) and lines (5.4), under the item outline (5.6) and picture / price / count (6+). Style C unchanged.
+- 2026-12-15, owner "need description to inspect, both bank and sack": IspDsc.gek is now the S.A.C.K. file
+  (same but for its header line): Config/FORESKIN/Descriptions/items_local.ini then items.ini ([Desc]
+  EditorID=text, not shipped) -> B42 Descriptions (Config/B42Descriptions/<plugin>/<0..4>.ini [All], as Item
+  Inspect Menu reads it) -> GetFormDescription -> an auto line from the item's kind. Never empty, so the block
+  under the stat rows always shows; Isp.gek sizes it from D/height (estimate 17 per 75 characters when < 10).

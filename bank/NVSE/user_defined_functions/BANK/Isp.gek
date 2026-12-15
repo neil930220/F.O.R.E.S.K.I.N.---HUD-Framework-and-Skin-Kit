@@ -390,7 +390,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	Loop
 	Let fHSFH := 278 + 21 * iHSFK + 4
 
-	; the description (IspDsc.gek, its own file: JIP GetFormDescription), only when there is one
+	; the description (IspDsc.gek: table ini, B42 Descriptions, form text or an auto line), sized to its lines
 	Let sHSFT := ""
 	Let rHSFFn := CompileScript "BANK\IspDsc.gek"
 	If Eval IsFormValid rHSFFn
@@ -402,7 +402,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		SetUIString "BarterMenu/BANK/Isp/D/string" (sHSFT)
 		SetUIFloat "BarterMenu/BANK/Isp/DR/visible" 1
 		SetUIFloat "BarterMenu/BANK/Isp/D/visible" 1
-		Let fHSFH += 70
+		Let fHSFW := GetUIFloat "BarterMenu/BANK/Isp/D/height"
+		If fHSFW < 10
+			Let fHSFW := 17 * (Floor (((Sv_Length sHSFT) + 74) / 75))
+		EndIf
+		Let fHSFH += fHSFW + 12
 	Else
 		SetUIFloat "BarterMenu/BANK/Isp/DR/visible" 0
 		SetUIFloat "BarterMenu/BANK/Isp/D/visible" 0
