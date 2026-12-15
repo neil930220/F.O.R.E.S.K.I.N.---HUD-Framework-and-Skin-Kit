@@ -924,7 +924,9 @@ def frame(style):
         # transparent stuff that mix with og bg"): style A's hover is S.A.C.K.'s - an opaque HOVER_FILL block over the
         # item's backing B (grid 5 + C 4 + B 1 = 5 in this rect), under the slot light (5.3), the lines (5.4), the outline
         # (5.6) and the picture / price / count (6+); no frame (hover_rim). Was HIGHLIGHT at alpha 'hover' over the picture.
-        hv_col, hv_a, hv_d = ('HOVER_FILL', 255, 5.1) if style == 'A' else ('HIGHLIGHT', 'hover', 8)
+        # Owner fix 2026-12-15 13:17Z (Bald "要" to: the hover covers the grid lines, like S.A.C.K.): 5.1 -> 5.45, over
+        # the slot light (5.3) and lines (5.4), still under the item outline (5.6) and the picture / price / count (6+).
+        hv_col, hv_a, hv_d = ('HOVER_FILL', 255, 5.45) if style == 'A' else ('HIGHLIGHT', 'hover', 8)
         out.append('\t\t' + box('Hv', 0, clip_y(PAR % '_hy', gh), cs,
                                   clip_h(PAR % '_hy' + '<add src="parent()" trait="_hh"/>', gh),
                                   hv_col, hv_a, hv_d, extra=HIDDEN))
@@ -1039,7 +1041,7 @@ def frame(style):
     slots(dc, 5*DR)
     # owner fix 2026-12-15 12:30Z: the deal grid's drop mark the same opaque HOVER_FILL block under the picture, no frame
     if style == 'A':
-        out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HOVER_FILL', 255, 5.1, extra=HIDDEN))
+        out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HOVER_FILL', 255, 5.45, extra=HIDDEN))  # 13:17Z: over the lines too
     else:
         out.append('\t\t' + box('Hv', 0, 0, dc, dc, 'HIGHLIGHT', 'hover', 8, extra=HIDDEN))
     out.append('\t</rect>')

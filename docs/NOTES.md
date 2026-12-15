@@ -3235,3 +3235,6 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - ItemCat.gek copied into BANK\ (Pack compiled SACK\ItemCat): B.A.N.K. no longer needs S.A.C.K. at all; S.A.C.K.'s
   addon.ini [Palette] is still read when present (SackCol.gek), else built-in cell colours.
 - Release: B.A.N.K. requires FORESKIN (next version, the BankIspPort DLL) + S.P.E.R.M. for pictures; S.A.C.K. optional.
+
+## B.A.N.K. hover over the grid lines (2026-12-15 13:17Z)
+- Bald said "要" to making the #605B5C hover cover the grid lines like S.A.C.K. Hv (trader, stash, deal drop mark) depth 5.1 -> 5.45: over the slot light (5.3) and lines (5.4), under the item outline (5.6) and picture / price / count (6+). Style C unchanged.
