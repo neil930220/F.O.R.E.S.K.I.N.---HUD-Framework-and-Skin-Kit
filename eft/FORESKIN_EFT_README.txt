@@ -40,6 +40,18 @@ Not included in this mod. It is Player Limb HUD, with the body figure taken from
 shared on a Korean forum (https://arca.live/b/tullius/66153856). The SWF is not ready to use: the figure
 has to be extracted from it and converted into textures for Player Limb HUD.
 
+NON-ENGLISH TEXT / 中文
+-----------------------
+Bender has Latin letters only: Chinese, Japanese, Korean, Russian ... item, place and quest names come out garbled.
+中文 / 日本語 / 한국어 / Русский 亂碼: Options 裡 Text font 選 7、Bold font 選 8,重開遊戲。
+- Shift + F11, Options page, Fonts: Text font 7 and Bold font 8 (the game's fonts, which your language patch
+  replaces; another number if your patch replaced others). Restart the game. The letters keep Bender's size:
+  FORESKIN measures the capitals of the fonts the game loaded. To set a size by hand: [Fonts] Fit<n> in skin.ini.
+- The compass letters N / E / S / W stay in Bender.
+- S.A.C.K. follows the same choice. TASKS / [ACTIVE] / [ SUCCESS ] / [ FAILED ] of the notification cards:
+  Data\Config\FORESKIN\Notify.ini, [Labels].
+- By hand: Data\Config\FORESKIN\User\EFT.ini, [Options] FontText=7 and FontBold=8.
+
 FONT
 ----
 Bender by Oleg Zhuravlev and Ivan Gladkikh (Jovanny Lemonad), SIL Open Font License 1.1 - see

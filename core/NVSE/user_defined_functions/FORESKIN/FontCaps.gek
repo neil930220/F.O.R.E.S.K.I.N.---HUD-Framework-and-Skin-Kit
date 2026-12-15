@@ -1,0 +1,5 @@
+; (1.4.1) FontCaps - asks FORESKIN.dll to measure the capitals of every font the game loaded (traits _fc<n> and
+; _fcok on HUDMainMenu/HSF_Root). Its own file: DispatchEventAlt needs xNVSE 6.3+, FontFit.gek still compiles without.
+Begin Function {}
+	DispatchEventAlt "FORESKIN:FontCaps"
+End

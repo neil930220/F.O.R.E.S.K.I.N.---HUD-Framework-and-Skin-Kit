@@ -115,6 +115,26 @@ COMPATIBILITY
   edges and scaled by the screen height.
 
 
+NON-ENGLISH TEXT / 中文
+-----------------------
+The skins draw the game's own words (item, place and quest names, messages) in the font the skin picks. Game
+fonts 1 - 8 are the ones a language patch (Chinese, Japanese, Korean, Russian ...) replaces, so a skin that uses
+them shows your language. A skin with its own font - the EFT skin's Bender (fonts 27 / 28), Latin letters only -
+shows garbled or empty letters there. 中文 / 日本語 / 한국어 / Русский 亂碼: 改用遊戲字型 (7 / 8)。
+- EFT skin: Shift + F11, Options page, Fonts: Text font 7 and Bold font 8 (or the fonts your patch replaced),
+  then restart the game. The letters keep their size ([Fonts] Design=27 in the skin.ini: FORESKIN measures the capitals of the fonts
+  the game loaded and draws the picked font at Bender's height; Fit<n>=factor sets one by hand).
+  The player's choice is saved in Data\Config\FORESKIN\User\EFT.ini ([Options] FontText=7, FontBold=8).
+- S.A.C.K. (Font=0 in its addon.ini) follows those two options.
+- The words the notification cards write themselves (TASKS, [ACTIVE], [ SUCCESS ], [ FAILED ]) are in
+  Data\Config\FORESKIN\Notify.ini, [Labels] - translate them there.
+- Another skin with its own font: in its skin.ini change the Font= of the texts to 7 (bold ones 8); the editor's
+  Font list does the same per widget. A skin maker can offer the choice like the EFT skin does (Skin Guide: Options,
+  Font=[Opt.FontText], [Fonts] Design=).
+- The editor's Font list shows "follow option" entries: pick those to keep a widget on the player's choice;
+  a number fixes the widget to that font.
+
+
 UNINSTALL
 ---------
 Untick or remove it in your mod manager; safe at any time, nothing is in your saves. Your settings and
