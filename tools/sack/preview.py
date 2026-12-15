@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
-"""S.A.C.K. offline preview: run Build.gek + BuildGrid.gek's XML building (a small interpreter for the parts of the
-script language they use), fill the grid with sample loot the way Fill.gek places it, and draw it with B.A.N.K.'s
-renderer (tools/bank/preview.py of chat/bank: tiles, copy / add / mul ..., bitmap fonts, the game's textures).
+"""S.A.C.K. offline preview (like B.A.N.K.'s): build the grid the way Build.gek does (a small interpreter for the
+script language it uses), fill it with sample loot the way Fill.gek places it, and draw it with B.A.N.K.'s renderer
+(bitmap fonts, the game's textures, S.P.E.R.M.'s pictures) on a 2560 x 1440 screen - no game needed.
 
-  python3 tools/sack/preview.py [--out sack.png] [--ini addon.ini] [--state found|unsearched|searching]
-                                [--crop] [--gek DIR] [--bank DIR]
+  python3 preview.py .                      in a hand-off folder (made by --export)
+  python3 tools/sack/preview.py             in the repo (reads Bald's dev addon.ini and the game)
 
---ini: the addon.ini read for [Palette], [SACK] and [SackFrame] (default: the repo's sack/config/...).
---gek: the folder with Build.gek / BuildGrid.gek (default: the repo's) - point it at an older copy for a before shot.
-Pictures: S.P.E.R.M.'s mod in the game (S.P.E.R.M. Item Pictures) - items.ini sizes and categories.
+  --state found|unsearched|searching|empty  --hover N  --menu ctx|amount  --inspect  --mode key|mouse
+  --stolen  --title NAME  --crop X,Y,W,H --zoom 4  --bright  --watch  --show  --no-sheet  --out FILE
+  --export DIR                              make a hand-off folder (runs anywhere: python3 + Pillow + numpy)
+
+Writes render_sack.png (the screen) and render_sack_all.png (every state cut out: UNSEARCHED, searching, found,
+hover, right-click menu, TAKE AMOUNT, INSPECT, empty, mouse mode + stealing).
+What it cannot show: the 3D model in INSPECT (the flat picture is drawn), sounds, animation (search ring turns).
 """
-import argparse, math, os, re, sys, random
+import argparse, math, os, re, shutil, sys, time
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
-GAME = '/mnt/win-extra2/fallout_nuclear_sunset/game'
+ROOT = '/mnt/win-extra2/fallout_nuclear_sunset'
+GAME = ROOT + '/game'
 SPERM = os.path.join(GAME, 'mods', 'S.P.E.R.M. Item Pictures')
+DEV_INI = os.path.join(GAME, 'mods', 'FORESKIN - SACK (dev)', 'config', 'FORESKIN', 'Addons', 'SACK', 'addon.ini')
+HANDOFF = os.path.join(ROOT, 'HSF_dev_attic', 'incoming', 'sack-preview')
+HANDOFF_ASSETS = os.path.join(HANDOFF, 'preview_assets')
+TEXT_DY = 2 / 1.5   # units (2 px at 1440)
+HANDOFF_BANK = os.path.join(ROOT, 'HSF_dev_attic', 'incoming', 'bank-art-chatgpt')
 
 
 # ---------------------------------------------------------------- ini
@@ -260,35 +270,53 @@ class Env:
         self.injected.append((path, xml))
 
     def xml(self):
-        """one document: SACK's root rect with every later inject as its child"""
+        """one document: SACK's root rect, every later inject put into the tile its path names (SACK, SACK/Isp/Rows)"""
         root = None
-        kids = []
+        rest = []
         for path, x in self.injected:
             if path.endswith('HSF_Root'):
-                root = x
+                root = ET.fromstring(x)
             else:
-                kids.append(x)
-        return root.replace('</rect>', ''.join(kids) + '</rect>', 1) if root.endswith('</rect>') else root
+                rest.append((path, x))
+        for path, x in rest:
+            node = root
+            for name in path.split('HSF_Root/', 1)[1].split('/')[1:]:
+                node = next(c for c in node if c.get('name') == name)
+            for el in ET.fromstring('<w>' + x + '</w>'):
+                node.append(el)
+        return ET.tostring(root, encoding='unicode')
 
 
 # ---------------------------------------------------------------- sample loot
-def sperm_items():
-    ini = os.path.join(SPERM, 'config', 'FORESKIN', 'SPERM', 'items.ini')
-    out = {}
-    if not os.path.isfile(ini):
-        return out
-    for line in open(ini, encoding='latin-1'):
-        m = re.match(r'(\w+)=([0-9a-f]{8}),(\d+),(\d+),(\d+)', line.strip())
-        if m:
-            out[m.group(1)] = (m.group(2), int(m.group(3)), int(m.group(4)), int(m.group(5)))
-    return out
+def sperm_items(path):
+    """S.P.E.R.M.'s items.ini: EditorID -> (picture, w, h, category), and [Short] names"""
+    out, short, sec = {}, {}, None
+    if not path or not os.path.isfile(path):
+        return out, short
+    for line in open(path, encoding='latin-1'):
+        line = line.strip()
+        if line.startswith('['):
+            sec = line.lower()
+            continue
+        m = re.match(r'(\w+)=([0-9a-fx_]+),(\d+),(\d+),(\d+)$', line)
+        if m and sec == '[icon]':
+            out[m.group(1).lower()] = (m.group(2), int(m.group(3)), int(m.group(4)), int(m.group(5)))
+        elif sec == '[short]' and '=' in line:
+            k, v = line.split('=', 1)
+            short[k.strip().lower()] = v.strip()
+    return out, short
 
 
-SAMPLE = [  # EditorID, count, short name
-    ('WeapNV9mmPistol', 1, '9mm'), ('Ammo9mm', 42, '9mm'), ('Stimpak', 3, 'Stim'), ('NukaCola', 2, 'Nuka'),
-    ('WeapHuntingRifle', 1, 'Hunting'), ('OutfitWastelandHat01', 1, 'Hat'), ('Caps001', 57, 'Caps'),
-    ('BoxCase9mm', 1, 'Case'), ('RadAway', 1, 'RadAway'), ('Jet', 2, 'Jet'), ('FoodCram', 1, 'Cram'),
-    ('AmmoFatMans', 1, 'Nuke'), ('BobbyPin', 6, 'Pin'), ('Scrapmetal', 4, 'Scrap'),
+# EditorID, count, name (as %n gives it), weight, value, condition 0..1 or None
+SAMPLE = [
+    ('WeapLaserRifle', 1, 'Laser Rifle', 8, 1200, 0.62), ('ArmorLeather', 1, 'Leather Armor', 15, 160, 0.8),
+    ('WeapHuntingRifle', 1, 'Hunting Rifle', 10, 2000, 0.45), ('WeapNVMachete', 1, 'Machete', 2, 50, 0.9),
+    ('WeapNV9mmPistol', 1, '9mm Pistol', 2, 75, 0.7), ('OutfitWastelandHat01', 1, 'Motorcycle Helmet', 2, 10, 0.5),
+    ('RadAway', 1, 'RadAway', 0, 20, None), ('DuctTape', 2, 'Duct Tape', 0.5, 5, None),
+    ('Stimpak', 3, 'Stimpak', 0, 75, None), ('NukaCola', 2, 'Nuka-Cola', 1, 20, None),
+    ('Whiskey', 1, 'Whiskey', 1, 10, None), ('Ammo9mm', 42, '9mm Round', 0, 1, None),
+    ('Caps001', 57, 'Bottle Cap', 0, 1, None), ('Jet', 2, 'Jet', 0, 20, None), ('BobbyPin', 6, 'Bobby Pin', 0, 1, None),
+    ('AmmoMicroFusionCell', 24, 'Microfusion Cell', 0, 1, None),
 ]
 
 
@@ -313,62 +341,181 @@ def pack(items, cols, rows):
     return out
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default='sack_preview.png')
-    ap.add_argument('--ini', default=os.path.join(REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'addon.ini'))
-    ap.add_argument('--gek', default=os.path.join(REPO, 'sack', 'NVSE', 'user_defined_functions', 'SACK'))
-    ap.add_argument('--bank', default=os.path.join(REPO, '..', 'bank', 'tools', 'bank'))
-    ap.add_argument('--state', default='found', choices=('found', 'unsearched', 'searching'))
-    ap.add_argument('--crop', action='store_true', help='cut the picture to the grid and its margin')
-    ap.add_argument('--textures', default=os.path.join(REPO, 'sack', 'textures'),
-                    help='S.A.C.K.\'s own textures folder (looked up before the game)')
-    a = ap.parse_args()
-    sys.path.insert(0, os.path.abspath(a.bank))
-    import preview as bp
-    import numpy as np
-    from PIL import Image
+# ---------------------------------------------------------------- inputs (hand-off folder or the repo)
+class Inputs:
+    """where everything comes from. A hand-off folder (made by --export) holds: preview.py, bank_render.py, gek/,
+    addon.ini, textures/, preview_assets/ (cache: fonts, game textures, S.P.E.R.M. pictures, backdrop.jpg)."""
+    def __init__(self, folder, a):
+        flat = folder and os.path.isdir(os.path.join(folder, 'gek')) and \
+            os.path.isfile(os.path.join(folder, 'bank_render.py'))
+        self.flat = flat
+        if flat:
+            self.gek = os.path.join(folder, 'gek')
+            self.ini = os.path.join(folder, 'addon.ini')
+            self.textures = os.path.join(folder, 'textures')
+            self.bank = os.path.join(folder, 'bank_render.py')
+            self.cache = os.path.join(folder, 'preview_assets')
+            self.out_dir = folder
+        else:
+            self.gek = os.path.join(REPO, 'sack', 'NVSE', 'user_defined_functions', 'SACK')
+            self.ini = DEV_INI if os.path.isfile(DEV_INI) else os.path.join(
+                REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'addon.ini')
+            self.textures = os.path.join(REPO, 'sack', 'textures')
+            self.bank = os.path.join(REPO, '..', 'bank', 'tools', 'bank', 'preview.py')
+            self.cache = HANDOFF_ASSETS
+            self.out_dir = HANDOFF
+        self.gek = a.gek or self.gek
+        self.ini = a.ini or self.ini
+        self.textures = a.textures or self.textures
+        self.bank = a.bank or self.bank
+        if os.path.isdir(self.bank):
+            self.bank = os.path.join(self.bank, 'preview.py')
+        self.cache = a.assets or self.cache
 
-    ini = read_ini(a.ini)
+    def watched(self):
+        out = [self.ini]
+        for d in (self.gek, self.textures):
+            for base, _, files in os.walk(d):
+                out += [os.path.join(base, f) for f in files if f.lower().endswith(('.gek', '.dds'))]
+        return out
+
+
+def load_bank(path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('bank_render', path)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules['bank_render'] = m
+    spec.loader.exec_module(m)
+    return m
+
+
+def setup_assets(bp, inp):
+    """B.A.N.K.'s asset finder (cache, then the game) with S.A.C.K.'s own textures and S.P.E.R.M.'s pictures first;
+    the font list kept in the cache so a folder without the game draws the same fonts"""
+    assets = bp.Assets(inp.cache)
+    get0 = assets.get
+
+    def own(rel):
+        cur = inp.textures
+        for part in rel.replace('\\', '/').split('/')[1:]:
+            try:
+                names = {n.lower(): n for n in os.listdir(cur)}
+            except OSError:
+                return None
+            if part.lower() not in names:
+                return None
+            cur = os.path.join(cur, names[part.lower()])
+        return open(cur, 'rb').read() if os.path.isfile(cur) else None
+
+    def get(rel):
+        r = rel.lower().replace('\\', '/')
+        if r.startswith('textures/'):
+            raw = own(rel)
+            if raw is not None:
+                return raw
+            if r.startswith('textures/foreskin/sperm/'):
+                c = os.path.join(inp.cache, r)
+                if os.path.isfile(c):
+                    return open(c, 'rb').read()
+                f = os.path.join(SPERM, 'textures', 'FORESKIN', 'SPERM', os.path.basename(r))
+                if os.path.isfile(f):
+                    raw = open(f, 'rb').read()
+                    os.makedirs(os.path.dirname(c), exist_ok=True)
+                    open(c, 'wb').write(raw)
+                    return raw
+        return get0(rel)
+    assets.get = get
+
+    fl = os.path.join(inp.cache, 'fonts.txt')
+    fonts0 = assets.font_files()
+    if getattr(assets, 'profile', None):
+        os.makedirs(inp.cache, exist_ok=True)
+        open(fl, 'w').write(''.join('%d=%s\n' % kv for kv in sorted(fonts0.items())))
+    elif os.path.isfile(fl):
+        fonts0 = {int(k): v.strip() for k, v in (l.split('=', 1) for l in open(fl) if '=' in l)}
+    fonts0[27] = 'textures/fonts/FORESKIN_Bender.fnt'
+    fonts0[28] = 'textures/fonts/FORESKIN_Bender_Bold.fnt'
+    assets.font_files = lambda: dict(fonts0)
+
+    # S.P.E.R.M.'s list, kept in the cache too
+    items = os.path.join(inp.cache, 'sperm_items.ini')
+    src = os.path.join(SPERM, 'config', 'FORESKIN', 'SPERM', 'items.ini')
+    if os.path.isfile(src):
+        os.makedirs(inp.cache, exist_ok=True)
+        if not os.path.isfile(items) or os.path.getmtime(src) > os.path.getmtime(items):
+            shutil.copyfile(src, items)
+    # the blurred game picture behind (B.A.N.K.'s)
+    bd = os.path.join(inp.cache, 'backdrop.jpg')
+    if not os.path.isfile(bd):
+        for p in (os.path.join(HANDOFF_BANK, 'preview_assets', 'backdrop.jpg'),
+                  os.path.join(os.path.dirname(inp.bank), 'preview_assets', 'backdrop.jpg')):
+            if os.path.isfile(p):
+                os.makedirs(inp.cache, exist_ok=True)
+                shutil.copyfile(p, bd)
+                break
+    return assets, items
+
+
+# ---------------------------------------------------------------- one picture
+class Look:
+    """what one picture shows"""
+    def __init__(self, state='found', hover=0, menu=None, inspect=False, mode='key', stolen=False, title=None):
+        self.state, self.hover, self.menu, self.inspect = state, hover, menu, inspect
+        self.mode, self.stolen, self.title = mode, stolen, title
+
+
+def hint(look):
+    """Hint.gek (E take, R all, F open: the addon.ini's keys)"""
+    if look.state == 'unsearched':
+        return 'E  SEARCH      F  OPEN'
+    if look.mode == 'mouse':
+        return 'CLICK  SEARCH   DOUBLE CLICK  TAKE   RIGHT CLICK  MENU / STOP   R  ALL   E  DONE'
+    return 'E  LOOT      R  ALL      F  OPEN'
+
+
+def build(bp, inp, ini):
     size = ini.get('sackframe:size', '674x540').split('x')
     frame = (float(size[0]) * 960 / 1440, float(size[1]) * 960 / 1440)
-    env = Env(ini, a.gek, frame)
-    env.ini[('debug:nolazygrid')] = '1'
-    ini_dbg = dict(env.ini)
-    # NoLazyGrid is read from FORESKIN.ini: treat it as 1 so BuildGrid runs at once
+    env = Env(ini, inp.gek, frame)
     real = env.ini_float
+    # NoLazyGrid is read from FORESKIN.ini: treat it as 1 so BuildGrid runs at once
     env.ini_float = lambda k: 1.0 if k.lower() == 'debug:nolazygrid' else real(k)
-    Script(os.path.join(a.gek, 'Build.gek'), env).run()
-    doc = env.xml()
-    top = bp.parse(doc)
+    Script(os.path.join(inp.gek, 'Build.gek'), env).run()
+    # the menu, the amount picker and the INSPECT window (Pop.gek makes them the first time they are needed)
+    for g in ('PopCtx.gek', 'PopAmt.gek', 'PopIsp.gek'):
+        if os.path.isfile(os.path.join(inp.gek, g)):
+            Script(os.path.join(inp.gek, g), env).run()
+    return env
+
+
+def fill(bp, top, ini, look, sp, short):
     sack = top.kids[0]
     cols, rows = int(bp.num(bp.get(sack, '_cols'))), int(bp.num(bp.get(sack, '_rows')))
     cs = bp.num(bp.get(sack, '_cs'))
-    print('grid %d x %d, cell %g units, %d injects (largest %d bytes)' % (cols, rows, cs, len(env.injected), env.max_inject))
-
-    # where on the screen: the frame's own place ([SackFrame] X / Y, centre anchor, pixels at 1440)
+    # where on the screen: [SackFrame] X / Y (centre anchor, pixels at 1440), the grid 26 units under its top
     fx = float(ini.get('sackframe:x', '225')) * 960 / 1440
     fy = float(ini.get('sackframe:y', '-294')) * 960 / 1440
-    ox = bp.SCREEN[0] / bp.PX / 2 + fx
-    oy = 480 + fy + 26
+    sw = bp.SCREEN[0] / bp.PX
+    ox, oy = sw / 2 + fx, 480 + fy + 26
     bp.setv(top, 'SACK', 'x', ox)
     bp.setv(top, 'SACK', 'y', oy)
     bp.setv(top, 'SACK', '_on', 1)
 
-    # the loot
-    sp = sperm_items()
     items = []
-    for edid, n, short in SAMPLE:
-        e = sp.get(edid.lower()) or next((v for k, v in sp.items() if k.lower() == edid.lower()), None)
-        if not e:
-            continue
-        h, w, hh, cat = e
-        items.append(dict(edid=edid, pic='FORESKIN\\SPERM\\%s.dds' % h, w=w, h=hh, cat=cat, n=n, short=short))
+    if look.state != 'empty':
+        for edid, n, name, wg, val, cnd in SAMPLE:
+            e = sp.get(edid.lower())
+            if not e:
+                continue
+            pic, w, h, cat = e
+            items.append(dict(edid=edid, pic='FORESKIN\\SPERM\\%s.dds' % pic, w=w, h=h, cat=cat, n=n, name=name,
+                              wg=wg, val=val, cnd=cnd, short=short.get(edid.lower(), name)))
     items.sort(key=lambda i: -i['w'] * i['h'])
     placed = pack(items, cols, rows)
+    half = len(placed) // 2
     for k, it in enumerate(placed):
         c = 'SACK/C%d' % k
-        found = a.state == 'found' or (a.state == 'searching' and k < len(placed) // 2)
+        found = look.state == 'found' or (look.state == 'searching' and k < half)
         for t, v in (('x', it['x'] * cs + 1), ('y', it['y'] * cs + 1), ('_w', it['w'] * cs - 1), ('_h', it['h'] * cs - 1),
                      ('_ix', 0), ('_iy', 0), ('_iw', it['w'] * cs - 1), ('_ih', it['h'] * cs - 1),
                      ('_has', 1), ('_rv', 1 if found else 0), ('_kc', it['cat']), ('_cv', 1 if it['n'] > 1 else 0),
@@ -385,61 +532,150 @@ def main():
             for j in range(it['h']):
                 for i in range(it['w']):
                     bp.setv(top, 'SACK/G%d' % ((it['y'] + j) * cols + it['x'] + i), '_uf',
-                            2 if (a.state == 'searching' and k == len(placed) // 2) else 1)
-    sel = placed[0] if placed else None
-    if sel:
+                            2 if (look.state == 'searching' and k == half) else 1)
+    # the selection / hover (Sel.gek): the name and the weight / value / condition line under the grid
+    sel = None
+    hv = look.hover
+    if look.menu == 'amount' or look.menu == 'ctx':
+        hv = next((k for k, it in enumerate(placed) if it['n'] > 1), 0)
+    if placed and hv is not None and 0 <= hv < len(placed) and look.state in ('found', 'searching') and \
+            (look.state == 'found' or hv < half):
+        sel = placed[hv]
         for t, v in (('_sx', sel['x'] * cs), ('_sy', sel['y'] * cs), ('_sw', sel['w'] * cs - 1),
                      ('_sh', sel['h'] * cs - 1), ('_sv', 1)):
             bp.setv(top, 'SACK', t, v)
-    title = 'DESK'
+        nm = '%s (%d)' % (sel['name'], sel['n']) if sel['n'] > 1 else sel['name']
+        inf = 'WG %g      VAL %g' % (sel['wg'], sel['val'])
+        if sel['cnd'] is not None:
+            inf += '      CND %g / 100' % math.floor(sel['cnd'] * 100 + 0.5)
+        bp.setv(top, 'SACK/Nm', 'string', nm)
+        bp.setv(top, 'SACK/Inf', 'string', inf)
+    else:
+        bp.setv(top, 'SACK/Nm', 'string', 'EMPTY' if look.state == 'empty' else ' ')
+        bp.setv(top, 'SACK/Inf', 'string', ' ')
+    title = (look.title or 'DESK').upper()
     bp.setv(top, 'SACK/Ttl', 'string', title)
     bp.setv(top, 'SACK', '_tw', len(title) * 8.4 + 22)   # Tick.gek (1.2: the name in capitals)
     bp.setv(top, 'SACK', '_so', 1)
-    bp.setv(top, 'SACK', '_us', 1 if a.state == 'unsearched' else 0)
-    bp.setv(top, 'SACK/Sbt', 'string', 'SEARCHED' if a.state == 'found' else 'SEARCH')
-    bp.setv(top, 'SACK/Nm', 'string', placed[0]['edid'].upper() if placed else 'EMPTY')
-    bp.setv(top, 'SACK/Inf', 'string', 'WEIGHT 3.5   VALUE 120   CONDITION 80%')
-    bp.setv(top, 'SACK/Hint', 'string', 'E TAKE   R TAKE ALL   F OPEN')
-    bp.setv(top, 'SACK/Pg', 'string', '1/1')
+    bp.setv(top, 'SACK', '_st', 1 if look.stolen else 0)
+    bp.setv(top, 'SACK', '_us', 1 if look.state == 'unsearched' else 0)
+    bp.setv(top, 'SACK/Sbt', 'string', 'SEARCH' if look.state in ('unsearched', 'searching') else 'SEARCHED')
+    bp.setv(top, 'SACK/Hint', 'string', hint(look))
+    bp.setv(top, 'SACK/Pg', 'string', ' ')   # Fill.gek: '1 / 2' only with more than one page
 
-    # render with B.A.N.K.'s canvas; its frame offset is not used here (the SACK rect carries the place)
+    # the cursor where a menu opens: the middle of the selected item
+    cx = ox + (sel['x'] + sel['w'] / 2) * cs if sel else ox + cs
+    cy = oy + (sel['y'] + sel['h'] / 2) * cs if sel else oy + cs
+    if look.menu == 'ctx' and sel:
+        # Pop.gek: TAKE / TAKE AMOUNT (">" opens the picker, off for a single item) / INSPECT, the second row hovered
+        for i, (t, ic, more) in enumerate((('TAKE', 'ctx_add', 0), ('TAKE AMOUNT', 'ctx_amt', 1), ('INSPECT', 'ctx_info', 0))):
+            q = 'SACK/Ctx/R%d' % i
+            on = 0 if (i == 1 and sel['n'] <= 1) else 1
+            bp.setv(top, q, 'visible', 1)
+            bp.setv(top, q + '/H', 'visible', 1 if i == 1 else 0)
+            for n in ('T', 'TH'):
+                bp.setv(top, q + '/' + n, 'string', t)
+            bp.setv(top, q + '/Ic', 'filename', 'FORESKIN\\Addons\\SACK\\icons\\%s.dds' % ic)
+            bp.setv(top, q + '/Gt', 'visible', more)
+            for n in ('T', 'Ic', 'Gt'):
+                bp.setv(top, q + '/' + n, 'alpha', 255 if on else 100)
+        h = 1 + 19 * 3
+        x, y = cx + 4, cy + 4
+        if x + 160 > sw:
+            x = cx - 4 - 160
+        if y + h > 960:
+            y = cy - 4 - h
+        bp.setv(top, 'SACK/Ctx', '_h', h)
+        bp.setv(top, 'SACK/Ctx', 'x', x - ox)
+        bp.setv(top, 'SACK/Ctx', 'y', y - oy)
+        bp.setv(top, 'SACK/Ctx', 'visible', 1)
+    if look.menu == 'amount' and sel:
+        # Pop.gek: the split dialog at the cursor - name, amount, "/ most", value, knob and fill (12 of most)
+        am = max(1, round(sel['n'] * 0.3))
+        mx = sel['n']
+        bp.setv(top, 'SACK/Amt', 'x', cx + 4 - ox)
+        bp.setv(top, 'SACK/Amt', 'y', cy + 4 - oy)
+        bp.setv(top, 'SACK/Amt/N', 'string', sel['name'].upper())
+        bp.setv(top, 'SACK/Amt/Q', 'string', '%d' % am)
+        bp.setv(top, 'SACK/Amt/M', 'string', '/ %d' % mx)
+        bp.setv(top, 'SACK/Amt/P', 'string', '%d' % math.floor(sel['val'] * am))
+        kx = 12 + math.floor((am - 1) / max(1, mx - 1) * 161 + 0.5)
+        bp.setv(top, 'SACK/Amt/Kn', 'x', kx)
+        bp.setv(top, 'SACK/Amt/Fl', 'width', kx - 9)
+        bp.setv(top, 'SACK/Amt/B2/H', 'visible', 1)
+        bp.setv(top, 'SACK/Amt', 'visible', 1)
+    if look.inspect and placed:
+        it = placed[0]   # the biggest item (Isp.gek: the grid tile's own picture, its shape kept)
+        k = 0
+        P = 'SACK/Isp'
+        bp.setv(top, P + '/N', 'string', it['name'])
+        bp.setv(top, P + '/Pa', 'string', 'Weapons > Energy' if it['edid'].startswith('Weap') else 'Misc')
+        bp.setv(top, P + '/Wg', 'string', '%.2f' % it['wg'])
+        bp.setv(top, P + '/I', 'filename', it['pic'])
+        iw, ih = it['w'] * cs - 1, it['h'] * cs - 1
+        s = min(406 / iw, 195 / ih, 110 * it['w'] / iw)
+        iw, ih = math.floor(iw * s), math.floor(ih * s)
+        for t, v in (('width', iw), ('height', ih), ('x', 1 + math.floor((478 - iw) / 2)),
+                     ('y', 40 + math.floor((230 - ih) / 2)), ('visible', 1)):
+            bp.setv(top, P + '/I', t, v)
+        # Info.gek -> InfRow.gek: name, value, glyph, tone (0 ink, 1 red, 2 green)
+        irows = [('Damage', '22', 'st_dmg', 0), ('DPS', '63', 'st_dps', 0),
+                ('Condition', '%d/%d' % (round(it['cnd'] * 500) if it['cnd'] else 500, 500), 'st_cnd', 0),
+                ('Ammo', 'Microfusion Cell', 'cat_ammo', 0), ('Weight', '%.2f' % it['wg'], 'st_wg', 0),
+                ('Value', '%d' % it['val'], 'cur', 0), ('Value / weight', '%.1f' % (it['val'] / max(it['wg'], 0.01)),
+                                                         'st_vw', 0),
+                ('Crit. chance', 'x1.5', 'st_fx', 2), ('Weapon spread', '+0.4', 'st_fx', 1)]
+        half_r = (len(irows) + 1) // 2
+        tones = {0: (200, 202, 202), 1: (176, 24, 24), 2: (110, 154, 90)}
+        for k, (n, v, ic, tone) in enumerate(irows):
+            q = P + '/Rows/K%d' % k
+            bp.setv(top, q + '/Ic', 'filename', 'FORESKIN\\Addons\\SACK\\icons\\%s.dds' % ic)
+            bp.setv(top, q + '/L', 'string', n.upper())
+            bp.setv(top, q + '/V', 'string', v)
+            for ch, c in zip(('red', 'green', 'blue'), tones[tone]):
+                bp.setv(top, q + '/V', ch, c)
+            bp.setv(top, q, 'x', 8 if k < half_r else 243)
+            bp.setv(top, q, 'y', 278 + 21 * (k if k < half_r else k - half_r))
+            bp.setv(top, q, 'visible', 1)
+        hh = 278 + 21 * half_r + 4
+        bp.setv(top, P + '/DR', 'y', hh)
+        bp.setv(top, P + '/D', 'y', hh + 6)
+        bp.setv(top, P + '/D', 'string', 'Sample text: the item\'s description (JIP GetFormDescription) shows here '
+                                         'when the item has one; without one this part is left out.')
+        bp.setv(top, P + '/DR', 'visible', 1)
+        bp.setv(top, P + '/D', 'visible', 1)
+        hh += 70 + 4
+        bp.setv(top, P, '_h', hh)
+        bp.setv(top, P, 'x', math.floor((sw - 480) / 2) - ox)
+        bp.setv(top, P, 'y', max(0, math.floor((960 - hh) / 2) - 40) - oy)
+        bp.setv(top, P, 'visible', 1)
+    gw, gh = cols * cs + 1, rows * cs + 1
+    box = [ox - 12, oy - 34, ox + gw + 12, oy + gh + 66]
+    for p, w in (('SACK/Ctx', 160), ('SACK/Amt', 190), ('SACK/Isp', 480)):
+        t = top.kids[0]
+        for n in p.split('/')[1:]:
+            t = t.child(n) if t is not None else None
+        if t is not None and bp.num(bp.get(t, 'visible', 0.0)):
+            x0, y0 = ox + bp.num(bp.get(t, 'x', 0.0)), oy + bp.num(bp.get(t, 'y', 0.0))
+            hgt = bp.num(bp.get(t, '_h', 0.0)) or 140
+            box = [min(box[0], x0 - 12), min(box[1], y0 - 12), max(box[2], x0 + w + 12), max(box[3], y0 + hgt + 12)]
+    return dict(ox=ox, oy=oy, cs=cs, cols=cols, rows=rows, box=box, n=len(placed))
+
+
+def render(bp, inp, ini, assets, look, sp, short, backdrop=None):
+    import numpy as np
+    from PIL import Image
+    env = build(bp, inp, ini)
+    top = bp.parse(env.xml())
+    info = fill(bp, top, ini, look, sp, short)
+    info['injects'], info['largest'] = len(env.injected), env.max_inject
     bp.FRAME_X, bp.FRAME_Y = 0, 0
-    assets = bp.Assets(os.path.join(os.path.abspath(a.bank), 'preview_assets'))
-    own = a.textures
-    get0 = assets.get
-
-    def get(rel):
-        p = os.path.join(own, *rel.replace('\\', '/').split('/')[1:]) if rel.lower().startswith('textures/') else None
-        if p:
-            # case-insensitive walk below sack/textures
-            cur = own
-            for part in rel.replace('\\', '/').split('/')[1:]:
-                try:
-                    names = {n.lower(): n for n in os.listdir(cur)}
-                except OSError:
-                    names = {}
-                if part.lower() not in names:
-                    cur = None
-                    break
-                cur = os.path.join(cur, names[part.lower()])
-            if cur and os.path.isfile(cur):
-                return open(cur, 'rb').read()
-            sp_rel = rel.lower().replace('\\', '/')
-            if sp_rel.startswith('textures/foreskin/sperm/'):
-                f = os.path.join(SPERM, 'textures', 'FORESKIN', 'SPERM', os.path.basename(sp_rel))
-                if os.path.isfile(f):
-                    return open(f, 'rb').read()
-        return get0(rel)
-    assets.get = get
-    fonts = assets.font_files()
-    fonts[27] = 'textures/fonts/FORESKIN_Bender.fnt'
-    fonts[28] = 'textures/fonts/FORESKIN_Bender_Bold.fnt'
-    assets.font_files = lambda: fonts
-
     cv = bp.Canvas(assets, *bp.SCREEN)
     bp.TEXSIZE[0] = lambda fn: (lambda t: (t.shape[1], t.shape[0]) if t is not None else None)(cv.texture(fn))
-    bd = os.path.join(assets.cache, 'backdrop.jpg')
-    if os.path.isfile(bd):
+    bd = backdrop or os.path.join(assets.cache, 'backdrop.jpg')
+    if bd == 'bright':
+        cv.img[:] = bp.bright_scene()
+    elif os.path.isfile(bd):
         b = Image.open(bd).convert('RGB').resize(bp.SCREEN)
         cv.img[:] = np.asarray(b, np.float32) / 255.0
     else:
@@ -462,8 +698,7 @@ def main():
                 t.traits['height'] = el
     for t in walk(top):
         t.memo.clear()
-    ntiles = sum(1 for t in walk(top) if t.tag in ('image', 'text', 'rect'))
-    print('tiles: %d' % ntiles)
+    info['tiles'] = sum(1 for t in walk(top) if t.tag in ('image', 'text', 'rect'))
     for depth, order, t, x, y in bp.collect(top):
         al = bp.num(bp.get(t, 'alpha', 255.0))
         if t.tag == 'image':
@@ -472,17 +707,159 @@ def main():
                 continue
             cv.image(fn, x, y, bp.num(bp.get(t, 'width', 0.0)), bp.num(bp.get(t, 'height', 0.0)), bp.colour(t), al)
         else:
-            cv.text(str(bp.get(t, 'string', '')), bp.num(bp.get(t, 'font', 1.0)), x, y, bp.num(bp.get(t, 'zoom', 100.0)),
+            # calibrated on an in-game shot (Metal Box, 2026-12-15): the game draws S.A.C.K.'s texts 2 px lower
+            cv.text(str(bp.get(t, 'string', '')), bp.num(bp.get(t, 'font', 1.0)), x, y + TEXT_DY, bp.num(bp.get(t, 'zoom', 100.0)),
                     bp.num(bp.get(t, 'justify', 1.0)), bp.colour(t), al, bp.num(bp.get(t, 'wrapwidth', 0.0)))
     img = Image.fromarray((np.clip(cv.img, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB')
-    if a.crop:
-        gw, gh = cols * cs + 1, rows * cs + 1
-        x0, y0 = (ox - 30) * bp.PX, (oy - 50) * bp.PX
-        img = img.crop((int(x0), int(y0), int((ox + gw + 30) * bp.PX), int((oy + gh + 80) * bp.PX)))
-    img.save(a.out)
-    if cv.missing:
-        print('missing:', ', '.join(sorted(cv.missing)))
-    print('written', a.out)
+    return img, cv.missing, info
+
+
+SHEET = [
+    ('UNSEARCHED', dict(state='unsearched')),
+    ('searching (half found, ??? cells)', dict(state='searching', hover=0)),
+    ('found, the first item selected', dict(state='found', hover=0)),
+    ('hover / selection on a small item', dict(state='found', hover=9)),
+    ('right-click menu', dict(state='found', menu='ctx')),
+    ('TAKE AMOUNT', dict(state='found', menu='amount')),
+    ('INSPECT (flat picture)', dict(state='found', inspect=True)),
+    ('empty container', dict(state='empty', title='Metal Box')),
+    ('mouse mode, stealing', dict(state='found', hover=2, mode='mouse', stolen=True, title='Filing Cabinet')),
+]
+
+
+def main():
+    sys.stdout.reconfigure(line_buffering=True)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('folder', nargs='?', help='a hand-off folder (made by --export); default: the repo + the game')
+    ap.add_argument('--state', default='found', choices=('found', 'unsearched', 'searching', 'empty'))
+    ap.add_argument('--hover', type=int, default=0, help='select / hover item N (-1: none)')
+    ap.add_argument('--menu', choices=('ctx', 'amount'), help='the right-click menu or the TAKE AMOUNT dialog')
+    ap.add_argument('--inspect', action='store_true', help='the INSPECT window for the biggest item')
+    ap.add_argument('--mode', default='key', choices=('key', 'mouse'), help='key line under the grid')
+    ap.add_argument('--stolen', action='store_true', help='taking is stealing (red title)')
+    ap.add_argument('--title', help='container name (default DESK)')
+    ap.add_argument('--out', help='picture (default <folder>/render_sack.png)')
+    ap.add_argument('--crop', help='X,Y,W,H in units from the grid\'s top left: also write <out>_crop.png, zoomed')
+    ap.add_argument('--zoom', type=int, default=4)
+    ap.add_argument('--bright', action='store_true', help='a sunny test scene behind instead of the game picture')
+    ap.add_argument('--backdrop', help='picture behind (default preview_assets/backdrop.jpg)')
+    ap.add_argument('--no-sheet', action='store_true', help='skip render_sack_all.png (every state in one picture)')
+    ap.add_argument('--watch', action='store_true', help='render again when a .gek / .dds / the ini changes (opens imv)')
+    ap.add_argument('--show', action='store_true', help='open the pictures in imv (it reloads when they change)')
+    ap.add_argument('--export', metavar='DIR', help='make a hand-off folder: this script, B.A.N.K.\'s renderer, the '
+                                                   '.gek files, the ini, the textures and the asset cache')
+    ap.add_argument('--ini', help='addon.ini (default: the folder\'s, else Bald\'s dev mod, else the repo\'s)')
+    ap.add_argument('--gek', help='folder with Build.gek ... (default: the folder\'s gek/, else the repo\'s)')
+    ap.add_argument('--bank', help='B.A.N.K.\'s preview.py (bank_render.py in a hand-off folder)')
+    ap.add_argument('--textures', help='S.A.C.K.\'s own textures folder (looked up before the game)')
+    ap.add_argument('--assets', help='asset cache folder (default preview_assets)')
+    a = ap.parse_args()
+
+    if a.export:
+        export(a)
+        return
+    inp = Inputs(a.folder, a)
+    bp = load_bank(inp.bank)
+    os.makedirs(inp.out_dir, exist_ok=True)
+    out = a.out or os.path.join(inp.out_dir, 'render_sack.png')
+    look = Look(a.state, None if a.hover < 0 else a.hover, a.menu, a.inspect, a.mode, a.stolen, a.title)
+    backdrop = 'bright' if a.bright else a.backdrop
+
+    def once():
+        from PIL import Image, ImageDraw
+        t0 = time.time()
+        ini = read_ini(inp.ini)
+        assets, items_ini = setup_assets(bp, inp)
+        sp, short = sperm_items(items_ini)
+        img, missing, info = render(bp, inp, ini, assets, look, sp, short, backdrop)
+        img.save(out)
+        msg = 'wrote %s' % out
+        if a.crop:
+            x, y, w, h = [float(v) for v in a.crop.split(',')]
+            px = bp.PX
+            c = img.crop((round((info['ox'] + x) * px), round((info['oy'] + y) * px),
+                          round((info['ox'] + x + w) * px), round((info['oy'] + y + h) * px)))
+            c = c.resize((c.width * a.zoom, c.height * a.zoom), Image.NEAREST)
+            cp = os.path.splitext(out)[0] + '_crop.png'
+            c.save(cp)
+            msg += ', crop ' + cp
+        if not a.no_sheet:
+            panels = []
+            for label, kw in SHEET:
+                im, m2, inf2 = render(bp, inp, ini, assets, Look(**kw), sp, short, backdrop)
+                missing |= m2
+                b = [round(v * bp.PX) for v in inf2['box']]
+                panels.append((label, im.crop(b)))
+            cw = [max(p.width for _, p in panels[c::3]) for c in range(3)]
+            rh = [max(p.height for _, p in panels[r * 3:r * 3 + 3]) + 34 for r in range(3)]
+            sheet = Image.new('RGB', (sum(cw), sum(rh)), (0, 0, 0))
+            d = ImageDraw.Draw(sheet)
+            for i, (label, p) in enumerate(panels):
+                x0, y0 = sum(cw[:i % 3]), sum(rh[:i // 3])
+                sheet.paste(p, (x0, y0 + 34))
+                d.text((x0 + 10, y0 + 4), label, fill=(255, 210, 60), font_size=24)
+            sp_ = os.path.splitext(out)[0] + '_all.png'
+            sheet.save(sp_)
+            msg += ' and ' + sp_
+        msg += ' (%.1f s; grid %d x %d, cell %g units, %d items, %d injects, largest %d bytes; ini %s)' % (
+            time.time() - t0, info['cols'], info['rows'], info['cs'], info['n'], info['injects'], info['largest'], inp.ini)
+        print(msg)
+        for m in sorted(missing):
+            print('  missing:', m)
+
+    def show():
+        import subprocess
+        viewer = shutil.which('imv') or shutil.which('imv-wayland')
+        pics = [out] + ([] if a.no_sheet else [os.path.splitext(out)[0] + '_all.png'])
+        if viewer:
+            subprocess.Popen([viewer] + pics, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            print('opened in imv (left / right arrow: next picture; it reloads when the file changes)')
+        else:
+            print('open', ' and '.join(pics), 'in an image viewer')
+
+    if not a.watch:
+        once()
+        if a.show:
+            show()
+        return
+    stamp, shown = None, False
+    print('watching', inp.gek, inp.textures, inp.ini, '- Ctrl+C stops')
+    while True:
+        files = inp.watched()
+        cur = tuple(sorted((p, os.path.getmtime(p)) for p in files if os.path.isfile(p)))
+        if cur != stamp:
+            stamp = cur
+            try:
+                once()
+            except Exception as e:
+                print('render failed:', e)
+            if not shown:
+                show()
+                shown = True
+        time.sleep(1)
+
+
+def export(a):
+    """a hand-off folder like B.A.N.K.'s bank-art-chatgpt: runs anywhere with python3 + Pillow + numpy"""
+    d = os.path.abspath(a.export)
+    inp = Inputs(None, a)
+    os.makedirs(os.path.join(d, 'gek'), exist_ok=True)
+    shutil.copyfile(os.path.abspath(__file__), os.path.join(d, 'preview.py'))
+    shutil.copyfile(inp.bank, os.path.join(d, 'bank_render.py'))
+    readme = os.path.join(HERE, 'README_preview.txt')
+    if os.path.isfile(readme):
+        shutil.copyfile(readme, os.path.join(d, 'README.txt'))
+    for f in os.listdir(inp.gek):
+        if f.lower().endswith('.gek'):
+            shutil.copyfile(os.path.join(inp.gek, f), os.path.join(d, 'gek', f))
+    shutil.copyfile(inp.ini, os.path.join(d, 'addon.ini'))
+    if os.path.isdir(os.path.join(d, 'textures')):
+        shutil.rmtree(os.path.join(d, 'textures'))
+    shutil.copytree(inp.textures, os.path.join(d, 'textures'))
+    if os.path.abspath(inp.cache) != os.path.join(d, 'preview_assets') and os.path.isdir(inp.cache):
+        shutil.copytree(inp.cache, os.path.join(d, 'preview_assets'), dirs_exist_ok=True)
+    print('hand-off folder', d, '- run: python3 preview.py .  (in that folder)')
 
 
 if __name__ == '__main__':

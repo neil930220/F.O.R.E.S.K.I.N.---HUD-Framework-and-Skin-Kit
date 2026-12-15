@@ -3461,3 +3461,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Outline Ol round header+grid+footer, SackOutline 76,83,84 (#4C5354), depth 38.
 - Hatch XB/SB/X/SX now cover the whole cell (x/y -1, size cs) at 34.401/34.402, so grid lines (34.4) under hatched cells are hidden. Veil V 34.41 and slot light L 34.43 sit over the lines.
 - New ini key names (LibPalXml: ini value wins, so old SackButton/SackTab values in Bald's ini are no longer read for these).
+
+## S.A.C.K. offline preview like B.A.N.K.'s (2026-12-15)
+- tools/sack/preview.py rewritten: full 2560x1440 screen on B.A.N.K.'s blurred backdrop, Bald's dev addon.ini, PopCtx/PopAmt/PopIsp built too (injects nested by path), states --state/--hover/--menu ctx|amount/--inspect/--mode/--stolen, --crop/--zoom/--bright/--watch/--show, render_sack_all.png (9 states). --export DIR makes a hand-off folder (bank_render.py = B.A.N.K.'s preview.py, gek/, addon.ini, textures/, preview_assets/ with fonts.txt + sperm_items.ini so it runs without the game - checked: same pixels with the game paths hidden). Hand-off: HSF_dev_attic/incoming/sack-preview/.
+- Calibrated on Bald's shot of an empty Metal Box (hyprshot 21:22): box / grid / lines 0-1 px, flat colours equal, texts were 2-3 px high -> TEXT_DY 2 px, now 0-2 px; text widths within 1 % (mouse key line 604 vs 609 px). Page label "1 / 2" only with 2+ pages (Fill.gek).
