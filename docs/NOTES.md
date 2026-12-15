@@ -3401,3 +3401,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   13515 bytes (an item cell, BuildGrid), under the 15000 check.
 - tools/sack/preview.py: offline render - runs Build / BuildBox / BuildGrid through a small .gek interpreter, places
   sample loot like Fill.gek, draws with chat/bank's tools/bank/preview.py. --gek / --ini / --textures for an older copy.
+- In game (2026-12-15 first open): "sack: BuildGrid.gek came back to its start ... (last step 4)" and no "grid built"
+  line - the 0.12.1 jump again, after the item loop grew (rims). BuildGrid 18598 bytes (no comments) - under
+  gek_lint's 21000, so that limit is not the whole story. Fix: step 4 (Sel + Srch) moved to SACK\BuildMark.gek
+  {bold, verbose}; BuildGrid now 13422 bytes. The preview renders the same.

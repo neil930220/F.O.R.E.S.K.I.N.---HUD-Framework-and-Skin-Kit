@@ -23,11 +23,6 @@ String_Var sHSFcCe
 String_Var sHSFcUn
 String_Var sHSFcHa
 String_Var sHSFcTx
-String_Var sHSFcSe
-String_Var sHSFcSv
-String_Var sHSFcRi
-String_Var sHSFcGl
-String_Var sHSFcNu
 String_Var sHSFcSc
 String_Var sHSFcSh
 String_Var sHSFcKd
@@ -81,11 +76,6 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	Let sHSFcSc := Call rHSFColFn "SackScan" "FORESKIN/Addons/SACK/addon" "50,50,47,180"
 	Let sHSFcSh := Call rHSFColFn "SackScanHatch" "FORESKIN/Addons/SACK/addon" "33,33,31,255"
 	Let sHSFcTx := Call rHSFColFn "SackText" "FORESKIN/Addons/SACK/addon" "221,223,219,255"
-	Let sHSFcSv := Call rHSFColFn "SackSelectVeil" "FORESKIN/Addons/SACK/addon" "248,249,242,29"
-	Let sHSFcSe := Call rHSFColFn "SackSelect" "FORESKIN/Addons/SACK/addon" "228,228,220,235"
-	Let sHSFcRi := Call rHSFColFn "SackRing" "FORESKIN/Addons/SACK/addon" "100,190,245,255"
-	Let sHSFcGl := Call rHSFColFn "SackGlow" "FORESKIN/Addons/SACK/addon" "70,165,235,70"
-	Let sHSFcNu := Call rHSFColFn "SackNumber" "FORESKIN/Addons/SACK/addon" "165,222,255,255"
 	; 1.2 (owner 2026-12-15, "align the style, using B.A.N.K."): each cell a light at its top fading out (slot_down.dds,
 	; white at a low alpha: #141415 -> #1E1F1F over the floor), a 2 px outline round each item shared with its
 	; neighbours (SackItemRim, B.A.N.K.'s #4C5354), the count in B.A.N.K.'s count colour (SackCount)
@@ -240,58 +230,16 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 	Loop
 
 	PlayerRef.AuxVarSetFlt "*SACKBldG" 4
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: build step 4 - selection frame and search mark"
-	; ---- the selection frame: four bright lines around the selected item (_sx _sy its place, _sw _sh its size)
-	sHSFXml = Sv_Construct "<rect name=%qSel%q><locus>1</locus><x><copy src=%qparent()%q trait=%q_sx%q/><add>1</add></x><y><copy src=%qparent()%q trait=%q_sy%q/><add>1</add></y><visible><copy src=%qparent()%q trait=%q_sv%q/></visible>"
-	sHSFXml += Sv_Construct "<_w><copy src=%qparent()%q trait=%q_sw%q/></_w><_h><copy src=%qparent()%q trait=%q_sh%q/></_h>"
-	; 1.2 (B.A.N.K. style): the veil over the picture (36.2) at B.A.N.K.'s hover alpha, and a 1-unit light frame on.
-	; 0.15.2: the veil sits under the picture (depth 34.5, over the cell colour) and is brighter. 0.14.7: no white frame by default (SackSelect alpha 0) - a light veil over the item instead (SackSelectVeil)
-	sHSFXml += Sv_Construct "<image name=%qV%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><zoom>-1</zoom><depth>36.2</depth>" sHSFcSv
-	sHSFXml += Sv_Construct "<width><copy src=%qparent()%q trait=%q_w%q/></width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>"
-	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<zoom>-1</zoom><depth>40</depth>" sHSFcSe
-	sHSFXml += Sv_Construct "<image name=%qT%q>%z<x>0</x><y>0</y><width><copy src=%qparent()%q trait=%q_w%q/></width><height>1</height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qB%q>%z<x>0</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-1</add></y><width><copy src=%qparent()%q trait=%q_w%q/></width><height>1</height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qL%q>%z<x>0</x><y>0</y><width>1</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qR%q>%z<x><copy src=%qparent()%q trait=%q_w%q/><add>-1</add></x><y>0</y><width>1</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image></rect>" sHSFCol
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	If iHSFVb == 1
-		Call rHSFCnt sHSFXml 2
-	EndIf
-	; ---- the mark on the item being searched (_qx _qy _qw _qh): a light veil, a bar along its bottom that fills up
-	; (_sp), and in its middle a blue ring turning (_sa -> ring_00..23) with how far it is, in percent
-	sHSFXml = Sv_Construct "<rect name=%qSrch%q><locus>1</locus><x><copy src=%qparent()%q trait=%q_qx%q/><add>1</add></x><y><copy src=%qparent()%q trait=%q_qy%q/><add>1</add></y><visible><copy src=%qparent()%q trait=%q_qv%q/></visible><_p><copy src=%qparent()%q trait=%q_sp%q/></_p>"
-	sHSFXml += Sv_Construct "<_w><copy src=%qparent()%q trait=%q_qw%q/></_w><_h><copy src=%qparent()%q trait=%q_qh%q/></_h><_cx><copy src=%qme()%q trait=%q_w%q/><mul>0.5</mul></_cx><_cy><copy src=%qme()%q trait=%q_h%q/><mul>0.5</mul></_cy>"
-	sHSFCol = Sv_Construct "<filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>208</red><green>214</green><blue>220</blue><zoom>-1</zoom>"
-	sHSFXml += Sv_Construct "<image name=%qV%q>%z<alpha>22</alpha><depth>37</depth><x>0</x><y>0</y><width><copy src=%qparent()%q trait=%q_w%q/></width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qG%q>%z<alpha>60</alpha><depth>40</depth><x>4</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-7</add></y><width><copy src=%qparent()%q trait=%q_w%q/><add>-8</add></width><height>3</height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qF%q>%z<alpha>255</alpha><depth>41</depth><x>4</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-7</add></y><width><copy src=%qparent()%q trait=%q_w%q/><add>-8</add><mul src=%qparent()%q trait=%q_p%q/></width><height>3</height></image>" sHSFCol
-	sHSFXml += Sv_Construct "<image name=%qR%q><filename>FORESKIN\Addons\SACK\ring_00.dds</filename><systemcolor>0</systemcolor>%z<zoom>-1</zoom><depth>40</depth><width>40</width><height>40</height>" sHSFcRi
-	sHSFXml += Sv_Construct "<x><copy src=%qparent()%q trait=%q_cx%q/><add>-20</add></x><y><copy src=%qparent()%q trait=%q_cy%q/><add>-20</add></y></image>"
-	; glow: eight faint blue copies of the number one and a half units around it (their string is set with Pc's)
-	Let iHSFJ := 0
-	While iHSFJ < 9
-		Let fHSFG += 1
-		If fHSFG > 5000
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: BuildGrid.gek looped too long - stopped so the game does not hang"
-			Return
-		EndIf
-		Let fHSFDx := ((iHSFJ % 3) - 1) * 1.5 - 1.5
-		Let fHSFDy := (Floor (iHSFJ / 3) - 1) * 1.5 + 3.7
-		If iHSFJ != 4
-			sHSFXml += Sv_Construct "<text name=%qPg%g%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>41</depth><zoom>46</zoom>" iHSFJ fHSFBold sHSFcGl
-			sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cx%q/><add>%g</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cy%q/><add>%g</add></y></text>" fHSFDx fHSFDy
-		EndIf
-		Let iHSFJ += 1
-	Loop
-	; (-1.5 / +3.7: measured off-centre on the user's 22:53 shot, scaled from zoom 56 to 46)
-	sHSFXml += Sv_Construct "<text name=%qPc%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>42</depth><zoom>46</zoom>" fHSFBold sHSFcNu
-	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cx%q/><add>-1.5</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cy%q/><add>3.7</add></y></text></rect>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
-	If iHSFVb == 1
-		Call rHSFCnt sHSFXml 2
+	; 1.2: the selection frame and the search mark are BuildMark.gek - with the B.A.N.K. look in, this script came back
+	; to its start once after step 4 in game (2026-12-15, the 0.12.1 jump), so it is kept smaller
+	Let rHSFColFn := CompileScript "SACK\BuildMark.gek"
+	If Eval IsFormValid rHSFColFn
+		Call rHSFColFn fHSFBold iHSFVb
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: BuildMark.gek did not compile - see nvse.log"
 	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: grid built - %g cells" iHSFN
 	Sv_Destruct sHSFXml, sHSFCol, sHSFcSc, sHSFcSh, sHSFcKd, sHSFcSl, sHSFcIr, sHSFcCn
-	Sv_Destruct sHSFcCe, sHSFcUn, sHSFcHa, sHSFcTx, sHSFcSe, sHSFcSv, sHSFcRi, sHSFcGl, sHSFcNu
+	Sv_Destruct sHSFcCe, sHSFcUn, sHSFcHa, sHSFcTx
 
 End
