@@ -4,7 +4,7 @@ F.O.R.E.S.K.I.N. (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) is a 
 by **ImBald** (Nexus). A skin is a plain `skin.ini`; NVSE scripts build the widgets at load time; an in-game editor
 (ImGui DLL) edits skins live. Released on Nexus as two mods: **FORESKIN** (framework + Vanilla skin, newvegas/mods/100740) and
 **F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon pages **S.H.A.F.T.** (100823), **B.O.N.E.R.** (101020) and **S.A.C.K.** (100857).
-Current release: FORESKIN 1.4.0 + EFT 1.4.0 + B.O.N.E.R. 1.0 (uploaded 2026-12-12).
+Current release: FORESKIN 1.4.1 + EFT 1.4.1 + S.H.A.F.T. 2.0 + S.A.C.K. 1.1.0 + S.P.E.R.M. 1.3 + B.A.N.K. 1.0 (uploaded 2026-12-16; B.O.N.E.R. 1.0 unchanged).
 
 The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 2560x1440 (16:9).
 
