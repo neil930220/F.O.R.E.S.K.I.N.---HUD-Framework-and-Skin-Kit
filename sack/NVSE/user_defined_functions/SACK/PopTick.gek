@@ -1,0 +1,109 @@
+Float fHSFLog
+Int iHSFMm
+Int iHSFK
+Int iHSFNow
+Int iHSFTk
+Int iHSFIx
+Float fHSFMx
+Float fHSFMy
+Float fHSFX
+Float fHSFL
+Float fHSFR
+Float fHSFW
+Ref rHSFFn
+
+Begin Function { fHSFLog }
+
+	; S.A.C.K. 1.2: the item menu / amount picker (Pop.gek) and the INSPECT window (Isp.gek) while one is open, and the
+	; inspect key (Tick.gek calls it every frame, before TickMouse.gek). Sets *SkPk 1 when they took this frame's input:
+	; TickMouse.gek then leaves the grid alone (no hover, click, right click) and Tick.gek acts on no key but the take
+	; key. The inspect key (*SkKi, [SACK] InspectKey, 0 = none) works in both modes: the selected found item's window,
+	; or the window closed. In keyboard mode the window takes no input; the 3D model still follows it.
+	; Called every frame of the grid; returns at once when nothing is open and the key did not change.
+	Let iHSFTk := 0
+	Let iHSFK := PlayerRef.AuxVarGetFlt "*SkKi"
+	Let iHSFNow := 0
+	If iHSFK > 0
+		Let iHSFNow := IsKeyPressed iHSFK 2
+	EndIf
+	If Eval (iHSFNow == (PlayerRef.AuxVarGetFlt "*SkKiP")) && ((PlayerRef.AuxVarGetFlt "*SkCs") == 0) && ((PlayerRef.AuxVarGetFlt "*SkIsp") == 0)
+		PlayerRef.AuxVarSetFlt "*SkPk" 0
+		Return
+	EndIf
+	Let iHSFMm := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
+	If iHSFK > 0
+		If Eval iHSFNow != (PlayerRef.AuxVarGetFlt "*SkKiP")
+			PlayerRef.AuxVarSetFlt "*SkKiP" iHSFNow
+			If Eval (iHSFNow == 1) && ((PlayerRef.AuxVarGetFlt "*SkCs") == 0)
+				Let iHSFTk := 1
+				Let rHSFFn := CompileScript "SACK\Isp.gek"
+				If Eval (PlayerRef.AuxVarGetFlt "*SkIsp") == 1
+					If Eval IsFormValid rHSFFn
+						Call rHSFFn 3 1 0 0 0 0
+					EndIf
+				Else
+					Let iHSFIx := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
+					If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_us") == 0
+						If Eval (PlayerRef.AuxVarGetFlt "*SACKFd" iHSFIx) == 1
+							If Eval IsFormValid rHSFFn
+								Let rHSFFn := CompileScript "SACK\PopSnd.gek"
+								Call rHSFFn 3
+								Let rHSFFn := CompileScript "SACK\Isp.gek"
+								Call rHSFFn 2 iHSFIx 0 0 0 0
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If iHSFMm == 1
+		; the cursor in screen units, the presses (the grid's own last state _mp / _mr: TickMouse.gek keeps them)
+		Let fHSFMx := GetCursorPos X
+		Let fHSFMy := GetCursorPos Y
+		Let fHSFX := GetNumericIniSetting "iSize H:Display"
+		If fHSFX > 0
+			Let fHSFMx := fHSFMx * 960 / fHSFX
+			Let fHSFMy := fHSFMy * 960 / fHSFX
+		EndIf
+		Let fHSFL := 0
+		If IsKeyPressed 256 2
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mp") == 0
+				Let fHSFL := 1
+			EndIf
+		EndIf
+		Let fHSFR := 0
+		If IsKeyPressed 257 2
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mr") == 0
+				Let fHSFR := 1
+			EndIf
+		EndIf
+		Let fHSFW := 0
+		If IsKeyPressed 264 2
+			Let fHSFW := 8
+		ElseIf IsKeyPressed 265 2
+			Let fHSFW := 9
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*SkCs") > 0
+			Let rHSFFn := CompileScript "SACK\Pop.gek"
+			If Eval IsFormValid rHSFFn
+				Let iHSFTk := Call rHSFFn 1 fHSFMx fHSFMy fHSFL fHSFR fHSFW
+			EndIf
+		EndIf
+		If iHSFTk == 0
+			If Eval (PlayerRef.AuxVarGetFlt "*SkIsp") == 1
+				Let rHSFFn := CompileScript "SACK\Isp.gek"
+				If Eval IsFormValid rHSFFn
+					Let iHSFTk := Call rHSFFn 1 fHSFMx fHSFMy fHSFL fHSFW 1
+				EndIf
+			EndIf
+		EndIf
+	ElseIf Eval (PlayerRef.AuxVarGetFlt "*SkIsp") == 1
+		Let rHSFFn := CompileScript "SACK\Isp.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 1 0 0 0 0 0
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetFlt "*SkPk" iHSFTk
+
+End

@@ -3424,3 +3424,33 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
     most one every 90 ms (*SACKRvT). Log=1 writes "sack: found sound <form> for <name>". The turning-up phase
     (UNSEARCHED plate) plays nothing per item - items are only counted there, not revealed.
 - Owner asked 12:41Z "does take stuff got sound?": yes since 0.x (Take.gek: the item's pick-up sound, once per take). 1.2 (coordinator relay): items without a pick-up sound now play UIItemGenericUp, as Found.gek does; inline in Take.gek (LibPickupSound no longer used there).
+
+## S.A.C.K. 1.2: right-click menu and INSPECT window (2026-12-15, Bald: "add right click to sack as well, and inspect, note, sack and bank can work without other")
+- S.A.C.K. got its own copies of B.A.N.K.'s item menu / amount picker / INSPECT window. Nothing of B.A.N.K. is read at run
+  time, and B.A.N.K. was not touched. Each needs only FORESKIN, plus S.P.E.R.M. for pictures. B.A.N.K. only *optionally*
+  reads S.A.C.K.'s palette ini and old picture folders (SackCol.gek, Pack.gek), as before.
+- Tiles: tools/sack/gen_pop.py takes Ctx / Amt / Isp from B.A.N.K.'s generated Frame_A.xml (chat/bank) and writes
+  SACK\PopCtx.gek, PopAmt.gek and PopIsp.gek: plain inject strings, icons pointing at S.A.C.K.'s own copies
+  (textures/FORESKIN/Addons/SACK/icons).
+  - The INSPECT window shell is one inject; its 16 stat rows go one per inject (one tile per string, as everywhere).
+  - Built the first time a menu / window opens, never at load. B.A.N.K. restyled: run gen_pop.py again.
+- Scripts:
+  - Pop.gek: the item menu and the picker, B.A.N.K.'s Ctx.gek for one kind of item. Rows: TAKE, TAKE AMOUNT..., INSPECT.
+  - Isp.gek: the window; it stays open in keyboard mode, without input.
+  - Isp3d.gek: the 3D model; nodes SackIsp*, state *SkI3.
+  - Info.gek / InfRow.gek / InfAdd.gek / IspDsc.gek: the stats. The stack's reference is found in the container by base +
+    count + condition, as TakeIR.gek does; a weapon the body dropped (*SACKWr) is itself the reference.
+  - PopTick.gek: per frame; it returns at once when nothing is open.
+  - PopSnd.gek: the sounds.
+- Input:
+  - Tick.gek calls PopTick before TickMouse. *SkPk 1 = a popup took the input: TickMouse keeps only _mp / _mr, and Tick
+    acts on no key but the take key.
+  - A right press on a found item opens the menu, except while searching: then it still stops the search.
+  - Mouse mode off closes the menu / picker (Mouse.gek). Close.gek closes everything (Pop op 5), Boot.gek too, through Close.
+- Unlike B.A.N.K., the picker does not DisableKey the digit keys: mouse mode already holds the hotkey controls. With the
+  state in temporary AuxVars, a save loaded while it was open would have left keys switched off.
+- Take.gek mode 4 = *SkAq of the selected stack (the picker's OK).
+- [SACK] InspectKey (23 = I, 0 = none): the selected found item's window in either mode, or closes it.
+- FORESKIN.dll chat/sack-ispport 7cff2b6: the camera cut event finds B.A.N.K.'s window (_vp 1), else S.A.C.K.'s
+  (HUDMainMenu/HSF_Root/SACK/Isp), and is also registered as FORESKIN:IspPort / IspPortOff, which S.A.C.K. dispatches.
+  With an older DLL: zoom capped at 1.15, no pan.

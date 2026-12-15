@@ -29,7 +29,7 @@ Ref rHSFS
 Begin Function { iHSFMode }
 
 	; S.A.C.K.: move things from the container to the player. Mode 0 = the selected stack, 1 = every found stack,
-	; 2 = one of the selected stack, 3 = half of it (rounded up). Only what the search has found (*SACKFd) can be
+	; 2 = one of the selected stack, 3 = half of it (rounded up), 4 = *SkAq of it (1.2, the item menu's amount picker). Only what the search has found (*SACKFd) can be
 	; taken.
 	; JIP RemoveItemTarget moves the things as they are (condition, mods, ownership). From an owned container the
 	; ownership stays on them and the game is told about the theft (Steal.gek), otherwise ownership is cleared. A whole
@@ -97,6 +97,12 @@ Begin Function { iHSFMode }
 				Let iHSFN := 1
 			ElseIf iHSFMode == 3
 				Let iHSFN := Floor ((iHSFStk + 1) / 2)
+			ElseIf iHSFMode == 4
+				; 1.2: the amount picker's number (Pop.gek)
+				Let iHSFN := PlayerRef.AuxVarGetFlt "*SkAq"
+				If iHSFN > iHSFStk
+					Let iHSFN := iHSFStk
+				EndIf
 			EndIf
 			If iHSFN > 0
 				Let iHSFWas := PlayerRef.GetItemCount rHSFB

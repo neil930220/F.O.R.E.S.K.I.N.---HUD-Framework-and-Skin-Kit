@@ -5,6 +5,11 @@ Begin Function {}
 	Float fHSFC
 
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 0
+	; 1.2: the item menu, the amount picker and the INSPECT window (its 3D model too) closed
+	rHSFFn = CompileScript "SACK\Pop.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 5 0 0 0 0 0
+	EndIf
 	; the container is left: its OnClose (Shut.gek)
 	rHSFFn = CompileScript "SACK\Shut.gek"
 	If Eval IsFormValid rHSFFn

@@ -609,6 +609,13 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	; ---- 1.2: the item menu / INSPECT window (PopTick.gek: *SkPk 1 = they took this frame's input - TickMouse.gek
+	; leaves the grid alone, no key below acts but the take key)
+	rHSFFn = CompileScript "SACK\PopTick.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn fHSFLog
+	EndIf
+
 	; ---- mouse mode (TickMouse.gek, 0.13.1)
 	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
 	If fHSFC == 1
@@ -678,6 +685,9 @@ Begin Function {}
 		EndIf
 	EndIf
 	If iHSFAct < 0
+		Return
+	EndIf
+	If Eval (iHSFAct > 0) && ((PlayerRef.AuxVarGetFlt "*SkPk") == 1)
 		Return
 	EndIf
 

@@ -15,6 +15,10 @@ next to the crosshair - no menu, the game keeps running:
 - take: double click a found item takes the stack; R takes everything found; F opens the game's own menu.
   Keyboard: arrow keys / mouse wheel move the selection, Enter searches or takes it (Shift + Enter one, Ctrl +
   Enter half). The Activate key again ends mouse mode, a right click stops the search.
+- right click a found item: TAKE (the stack), TAKE AMOUNT... (a split dialog: slider, - / +, HALF, ALL, typed
+  digits, Enter) and INSPECT. INSPECT (also the I key, in mouse and keyboard mode) opens a window you can drag by its
+  title: the item's 3D model (left drag turns it, the wheel zooms, middle drag moves it, double click resets), its
+  stats and description. The 3D model needs JohnnyGuitar NVSE; without it the picture shows.
 - killed enemies: the weapon they dropped when they died is in the grid too.
 - every item has a full-colour picture made from its own model, and takes as many cells as it is big (a stimpak
   1x2, a rifle 5x1, armour 3x2 ...). The biggest are placed first; what does not fit goes to the next page.
@@ -80,7 +84,9 @@ FILES
 
 CHANGES
 -------
-next  - No premade item pictures in the download any more: S.P.E.R.M. draws them for your own load order, into its
+next  - Right-click menu on found items (TAKE / TAKE AMOUNT... / INSPECT) and the INSPECT window, B.A.N.K.'s look
+        (S.A.C.K. does not need B.A.N.K. for it). New setting InspectKey (23 = I).
+      - No premade item pictures in the download any more: S.P.E.R.M. draws them for your own load order, into its
         own folder (FORESKIN\SPERM), which B.A.N.K. reads too. Pictures from older S.P.E.R.M. / S.A.C.K. keep working.
 1.0.3 - Mouse mode takes back controls and mouse buttons that another mod switches on in the middle of it (for
         example Realtime Pip-Boy Map does when its arm animation ends): a click on an item could still fire the gun.

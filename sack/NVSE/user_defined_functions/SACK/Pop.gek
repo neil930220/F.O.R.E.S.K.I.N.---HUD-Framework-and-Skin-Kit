@@ -1,0 +1,544 @@
+Int iHSFOp
+Float fHSFA
+Float fHSFB
+Float fHSFC
+Float fHSFD
+Float fHSFE
+Int iHSFSt
+Int iHSFIx
+Int iHSFN
+Int iHSFI
+Int iHSFK
+Int iHSFR
+Int iHSFOld
+Int iHSFEn
+Int iHSFAct
+Int iHSFRet
+Int iHSFDn
+Int iHSFWas
+Int iHSFDg
+Int iHSFCn
+Float fHSFMax
+Float fHSFAm
+Float fHSFX
+Float fHSFY
+Float fHSFW
+Float fHSFH
+Float fHSFT
+Float fHSFU
+Float fHSFSx
+Float fHSFSy
+Float fHSFQx
+Float fHSFQy
+Float fHSFQw
+Float fHSFQh
+Ref rHSFB
+Ref rHSFFn
+Ref rHSFSn
+String_Var sHSFA
+String_Var sHSFT
+String_Var sHSFP
+Array_Var aHSFK
+Array_Var aHSFDg
+Array_Var aHSFBx
+Array_Var aHSFBy
+Array_Var aHSFBw
+Array_Var aHSFBh
+
+Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
+
+	; S.A.C.K. 1.2 (owner request 2026-12-15, Bald: "add right click to sack as well, and inspect, note, sack and bank
+	; can work without other"): B.A.N.K.'s item menu and amount picker on S.A.C.K.'s grid - S.A.C.K.'s own copy of
+	; B.A.N.K. Ctx.gek (nothing of B.A.N.K. is used). The tiles SACK/Ctx and SACK/Amt are B.A.N.K.'s style A
+	; (PopCtx.gek / PopAmt.gek, tools/sack/gen_pop.py), made the first time a menu opens.
+	; Rows: TAKE (the whole stack, as a double click), TAKE AMOUNT... (the picker - grey for a single item), INSPECT
+	; (Isp.gek). Only found items get a menu, only in mouse mode (TickMouse.gek opens it on a right press).
+	; State *SkCs: 0 closed, 1 menu, 2 picker. *SkCx (every index written in order - an AuxVar array only grows by
+	; appending): 0 -, 1 -, 2 list index, 3 most, 4 amount, 5 hovered row / button, 6 -, 7 fresh (the next digit
+	; replaces), 8 rows, 9 dragging the slider, 10 unit value, 11 redraw. *SkCxB the item's base form. *SkCxE enabled rows.
+	; Ops: 1 every frame (PopTick.gek: fHSFA / fHSFB cursor in screen units, fHSFC left press, fHSFD right press,
+	; fHSFE wheel 8 / 9) - returns 1 when it took the input; 2 open (fHSFA list index, fHSFB / fHSFC cursor); 3 close
+	; the menu / picker; 5 close everything (the INSPECT window too: Close.gek, Boot.gek).
+	; Places: cursor in screen units (960 = the screen's height), the tiles are children of SACK (its x / y).
+	Let iHSFRet := 0
+	Let iHSFAct := 0
+	Let iHSFCn := 0
+	Let iHSFSt := PlayerRef.AuxVarGetFlt "*SkCs"
+	Let fHSFSx := GetUIFloat "HUDMainMenu/HSF_Root/SACK/x"
+	Let fHSFSy := GetUIFloat "HUDMainMenu/HSF_Root/SACK/y"
+	; the picker's keys: 1 - 9, 0, numpad 1 - 9, 0, Backspace, Enter, numpad Enter
+	Let aHSFK := Ar_List 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 79, 80, 81, 75, 76, 77, 71, 72, 73, 82, 14, 28, 156
+	Let aHSFDg := Ar_List 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0
+	Let iHSFN := Ar_Size aHSFK
+
+	; ---- 5: everything closed (the INSPECT window first)
+	If iHSFOp == 5
+		Let rHSFFn := CompileScript "SACK\Isp.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 3 0 0 0 0 0
+		EndIf
+		Let iHSFOp := 3
+	EndIf
+	; ---- 3: close
+	If iHSFOp == 3
+		If iHSFSt == 0
+			Return
+		EndIf
+		Let iHSFAct := 99
+	EndIf
+
+	; ---- 2: open the menu on an item
+	If iHSFOp == 2
+		If iHSFSt > 0
+			Let iHSFAct := 98
+		Else
+			Let iHSFIx := fHSFA
+			If Eval (PlayerRef.AuxVarGetFlt "*SACKFd" iHSFIx) != 1
+				Return
+			EndIf
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIx
+			If Eval (IsFormValid rHSFB) == 0
+				Return
+			EndIf
+			; the tiles, once (they are not made at load)
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_w") == 0
+				Let rHSFFn := CompileScript "SACK\PopCtx.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				EndIf
+				Let rHSFFn := CompileScript "SACK\PopAmt.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn
+				EndIf
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_w") == 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the item menu could not be made (PopCtx.gek / PopAmt.gek - see nvse.log)"
+					Return
+				EndIf
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: item menu and amount picker made"
+				EndIf
+			EndIf
+			Let fHSFMax := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFIx
+			Let fHSFU := GetValue rHSFB
+			PlayerRef.AuxVarErase "*SkCx"
+			PlayerRef.AuxVarErase "*SkCxE"
+			PlayerRef.AuxVarSetFlt "*SkCx" 1 0
+			PlayerRef.AuxVarSetFlt "*SkCx" 0 1
+			PlayerRef.AuxVarSetFlt "*SkCx" iHSFIx 2
+			PlayerRef.AuxVarSetFlt "*SkCx" fHSFMax 3
+			PlayerRef.AuxVarSetFlt "*SkCx" fHSFMax 4
+			PlayerRef.AuxVarSetFlt "*SkCx" (0 - 1) 5
+			PlayerRef.AuxVarSetFlt "*SkCx" 0 6
+			PlayerRef.AuxVarSetFlt "*SkCx" 0 7
+			PlayerRef.AuxVarSetFlt "*SkCx" 3 8
+			PlayerRef.AuxVarSetFlt "*SkCx" 0 9
+			PlayerRef.AuxVarSetFlt "*SkCx" fHSFU 10
+			PlayerRef.AuxVarSetFlt "*SkCx" 0 11
+			PlayerRef.AuxVarSetRef "*SkCxB" rHSFB
+			; the rows: a glyph, the name, ">" on the one that opens the picker
+			Let iHSFI := 0
+			While iHSFI < 3
+				Let sHSFP := Sv_Construct "HUDMainMenu/HSF_Root/SACK/Ctx/R%g/" iHSFI
+				Let iHSFEn := 1
+				Let iHSFK := 0
+				If iHSFI == 0
+					Let sHSFT := "TAKE"
+					Let sHSFA := "ctx_add"
+				ElseIf iHSFI == 1
+					Let sHSFT := "TAKE AMOUNT"
+					Let sHSFA := "ctx_amt"
+					Let iHSFK := 1
+					If fHSFMax <= 1
+						Let iHSFEn := 0
+					EndIf
+				Else
+					Let sHSFT := "INSPECT"
+					Let sHSFA := "ctx_info"
+				EndIf
+				PlayerRef.AuxVarSetFlt "*SkCxE" iHSFEn iHSFI
+				SetUIFloat (sHSFP + "visible") 1
+				SetUIFloat (sHSFP + "H/visible") 0
+				SetUIString (sHSFP + "T/string") (sHSFT)
+				SetUIString (sHSFP + "TH/string") (sHSFT)
+				Let sHSFA := "FORESKIN\Addons\SACK\icons\" + sHSFA + ".dds"
+				SetUIString (sHSFP + "Ic/filename") (sHSFA)
+				SetUIFloat (sHSFP + "Gt/visible") iHSFK
+				Let fHSFT := 100
+				If iHSFEn == 1
+					Let fHSFT := 255
+				EndIf
+				SetUIFloat (sHSFP + "T/alpha") fHSFT
+				SetUIFloat (sHSFP + "Ic/alpha") fHSFT
+				SetUIFloat (sHSFP + "Gt/alpha") fHSFT
+				Let iHSFI += 1
+			Loop
+			Let fHSFW := 160
+			Let fHSFH := 1 + 19 * 3
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/_h" fHSFH
+			; at the cursor, flipped left / up to stay on the screen
+			Let fHSFQw := GetNumericIniSetting "iSize W:Display"
+			Let fHSFQh := GetNumericIniSetting "iSize H:Display"
+			If fHSFQh > 0
+				Let fHSFQw := fHSFQw * 960 / fHSFQh
+			Else
+				Let fHSFQw := 1706
+			EndIf
+			Let fHSFX := fHSFB + 4
+			If fHSFX + fHSFW > fHSFQw
+				Let fHSFX := fHSFB - 4 - fHSFW
+			EndIf
+			Let fHSFY := fHSFC + 4
+			If fHSFY + fHSFH > 960
+				Let fHSFY := fHSFC - 4 - fHSFH
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/x" (fHSFX - fHSFSx)
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/y" (fHSFY - fHSFSy)
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/visible" 1
+			PlayerRef.AuxVarSetFlt "*SkCs" 1
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: menu on %n - index %g, most %g" rHSFB iHSFIx fHSFMax
+			EndIf
+			Sv_Destruct sHSFA sHSFT sHSFP
+			Return
+		EndIf
+	EndIf
+
+	; ---- 1: every frame while open
+	If iHSFOp == 1
+		If iHSFSt == 0
+			SetFunctionValue 0
+			Return
+		EndIf
+		Let iHSFRet := 1
+		Let iHSFIx := PlayerRef.AuxVarGetFlt "*SkCx" 2
+		Let fHSFMax := PlayerRef.AuxVarGetFlt "*SkCx" 3
+		Let fHSFAm := PlayerRef.AuxVarGetFlt "*SkCx" 4
+		Let iHSFOld := PlayerRef.AuxVarGetFlt "*SkCx" 5
+		; a right press anywhere closes it; the caller then opens a new menu when it was on an item (the picker keeps
+		; the right press: cancel only)
+		If fHSFD == 1
+			Let iHSFAct := 99
+			If iHSFSt == 1
+				Let iHSFRet := 0
+			Else
+				Let iHSFCn := 1
+			EndIf
+		ElseIf iHSFSt == 1
+			; the row under the cursor: rows 18 high, 19 apart, 1 unit in, 158 wide
+			Let fHSFX := fHSFA - fHSFSx - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/x") - 1
+			Let fHSFY := fHSFB - fHSFSy - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/y") - 1
+			Let iHSFR := 0 - 1
+			If fHSFX >= 0 && fHSFX < 158 && fHSFY >= 0 && fHSFY < 57
+				Let iHSFR := Floor (fHSFY / 19)
+			EndIf
+			Let iHSFEn := 0
+			If iHSFR >= 0
+				Let iHSFEn := PlayerRef.AuxVarGetFlt "*SkCxE" iHSFR
+			EndIf
+			If iHSFR != iHSFOld
+				PlayerRef.AuxVarSetFlt "*SkCx" iHSFR 5
+				If iHSFOld >= 0
+					SetUIFloat (Sv_Construct "HUDMainMenu/HSF_Root/SACK/Ctx/R%g/H/visible" iHSFOld) 0
+				EndIf
+				If iHSFR >= 0 && iHSFEn == 1
+					SetUIFloat (Sv_Construct "HUDMainMenu/HSF_Root/SACK/Ctx/R%g/H/visible" iHSFR) 1
+					Let rHSFSn := CompileScript "SACK\PopSnd.gek"
+					If Eval IsFormValid rHSFSn
+						Call rHSFSn 11
+					EndIf
+				EndIf
+			EndIf
+			If fHSFC == 1
+				If iHSFR < 0
+					Let iHSFAct := 99
+				ElseIf iHSFEn == 1
+					Let iHSFAct := 10 + iHSFR
+				EndIf
+			EndIf
+		Else
+			; ---- the picker: HALF / ALL / OK / - / + / X (B0 - B5), the slider, the wheel, typed digits
+			Let fHSFX := fHSFA - fHSFSx - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/x")
+			Let fHSFY := fHSFB - fHSFSy - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/y")
+			Let aHSFBx := Ar_List 12, 60, 216, 192, 248, 281
+			Let aHSFBy := Ar_List 101, 101, 100, 42, 42, 5
+			Let aHSFBw := Ar_List 44, 44, 72, 17, 17, 14
+			Let aHSFBh := Ar_List 16, 16, 18, 17, 17, 14
+			Let iHSFR := 0 - 1
+			Let iHSFI := 0
+			While iHSFI < 6
+				Let fHSFQx := aHSFBx[iHSFI]
+				Let fHSFQy := aHSFBy[iHSFI]
+				Let fHSFQw := aHSFBw[iHSFI]
+				Let fHSFQh := aHSFBh[iHSFI]
+				If fHSFX >= fHSFQx && fHSFY >= fHSFQy && fHSFX < fHSFQx + fHSFQw && fHSFY < fHSFQy + fHSFQh
+					Let iHSFR := iHSFI
+				EndIf
+				Let iHSFI += 1
+			Loop
+			If iHSFR != iHSFOld
+				PlayerRef.AuxVarSetFlt "*SkCx" iHSFR 5
+				If iHSFOld >= 0
+					SetUIFloat (Sv_Construct "HUDMainMenu/HSF_Root/SACK/Amt/B%g/H/visible" iHSFOld) 0
+				EndIf
+				If iHSFR >= 0
+					SetUIFloat (Sv_Construct "HUDMainMenu/HSF_Root/SACK/Amt/B%g/H/visible" iHSFR) 1
+					Let rHSFSn := CompileScript "SACK\PopSnd.gek"
+					If Eval IsFormValid rHSFSn
+						Call rHSFSn 11
+					EndIf
+				EndIf
+			EndIf
+			Let fHSFT := fHSFAm
+			; a step: 1, 10 with Shift (the - / + buttons and the wheel)
+			Let fHSFW := 1
+			If IsKeyPressed 42 2
+				Let fHSFW := 10
+			ElseIf IsKeyPressed 54 2
+				Let fHSFW := 10
+			EndIf
+			If fHSFC == 1
+				If fHSFX < 0 || fHSFY < 0 || fHSFX >= 300 || fHSFY >= 124
+					Let iHSFAct := 99
+					Let iHSFCn := 1
+				ElseIf iHSFR == 0
+					Let fHSFAm := Floor (fHSFMax / 2)
+				ElseIf iHSFR == 1
+					Let fHSFAm := fHSFMax
+				ElseIf iHSFR == 2
+					Let iHSFAct := 50
+				ElseIf iHSFR == 3
+					Let fHSFAm -= fHSFW
+				ElseIf iHSFR == 4
+					Let fHSFAm += fHSFW
+				ElseIf iHSFR == 5
+					Let iHSFAct := 99
+					Let iHSFCn := 1
+				ElseIf fHSFX >= 8 && fHSFX < 184 && fHSFY >= 41 && fHSFY < 60
+					; the slider: jump to the cursor, then follow it while the button is held
+					PlayerRef.AuxVarSetFlt "*SkCx" 1 9
+				EndIf
+				If iHSFR == 0 || iHSFR == 1 || iHSFR == 3 || iHSFR == 4
+					PlayerRef.AuxVarSetFlt "*SkCx" 1 7
+					If fHSFAm < 1
+						Let fHSFAm := 1
+					EndIf
+					Let rHSFSn := CompileScript "SACK\PopSnd.gek"
+					If Eval IsFormValid rHSFSn
+						Call rHSFSn 3
+					EndIf
+				EndIf
+			EndIf
+			If Eval (PlayerRef.AuxVarGetFlt "*SkCx" 9) == 1
+				If IsKeyPressed 256 2
+					Let fHSFQx := (fHSFX - 15.5) / 161
+					If fHSFQx < 0
+						Let fHSFQx := 0
+					ElseIf fHSFQx > 1
+						Let fHSFQx := 1
+					EndIf
+					Let fHSFAm := Floor (fHSFQx * (fHSFMax - 1) + 1.5)
+					PlayerRef.AuxVarSetFlt "*SkCx" 1 7
+				Else
+					PlayerRef.AuxVarSetFlt "*SkCx" 0 9
+				EndIf
+			EndIf
+			; the wheel: 1 a notch, 10 with Shift
+			If fHSFE == 8 || fHSFE == 9
+				If fHSFE == 8
+					Let fHSFAm += fHSFW
+				Else
+					Let fHSFAm -= fHSFW
+				EndIf
+				PlayerRef.AuxVarSetFlt "*SkCx" 1 7
+			EndIf
+			; typed digits (on the press), Backspace, Enter
+			Let iHSFDg := 0
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				Let iHSFK := aHSFK[iHSFI]
+				Let iHSFDn := IsKeyPressed iHSFK 2
+				Let iHSFWas := PlayerRef.AuxVarGetFlt "*SkCkp" iHSFI
+				If iHSFDn != iHSFWas
+					PlayerRef.AuxVarSetFlt "*SkCkp" iHSFDn iHSFI
+					If iHSFDn == 1
+						Let iHSFDg := 13
+						If iHSFI < 20
+							Let iHSFK := aHSFDg[iHSFI]
+							If Eval (PlayerRef.AuxVarGetFlt "*SkCx" 7) == 1
+								Let fHSFAm := iHSFK
+							Else
+								Let fHSFAm := fHSFAm * 10 + iHSFK
+							EndIf
+							PlayerRef.AuxVarSetFlt "*SkCx" 0 7
+						ElseIf iHSFI == 20
+							Let fHSFAm := Floor (fHSFAm / 10)
+							PlayerRef.AuxVarSetFlt "*SkCx" 0 7
+						Else
+							Let iHSFDg := 14
+							Let iHSFAct := 50
+						EndIf
+					EndIf
+				EndIf
+				Let iHSFI += 1
+			Loop
+			If iHSFDg > 0
+				Let rHSFSn := CompileScript "SACK\PopSnd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn iHSFDg
+				EndIf
+			EndIf
+			If fHSFAm > fHSFMax
+				Let fHSFAm := fHSFMax
+			EndIf
+			If fHSFAm < 0
+				Let fHSFAm := 0
+			EndIf
+			If fHSFE == 8 || fHSFE == 9
+				If fHSFAm < 1
+					Let fHSFAm := 1
+				EndIf
+			EndIf
+			Let iHSFDn := PlayerRef.AuxVarGetFlt "*SkCx" 11
+			If fHSFAm != fHSFT
+				Let iHSFDn := 1
+			EndIf
+			If iHSFDn == 1
+				PlayerRef.AuxVarSetFlt "*SkCx" fHSFAm 4
+				PlayerRef.AuxVarSetFlt "*SkCx" 0 11
+				Let sHSFT := Sv_Construct "%.0f" fHSFAm
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/Q/string" (sHSFT)
+				; the knob and the fill (track 12 .. 180, knob 7 wide), the value (unit value x amount, whole caps)
+				Let fHSFQx := 1
+				If fHSFMax > 1
+					Let fHSFQx := (fHSFAm - 1) / (fHSFMax - 1)
+				EndIf
+				If fHSFQx < 0
+					Let fHSFQx := 0
+				EndIf
+				Let fHSFQx := 12 + Floor (fHSFQx * 161 + 0.5)
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/Kn/x" fHSFQx
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/Fl/width" (fHSFQx - 9)
+				Let fHSFU := PlayerRef.AuxVarGetFlt "*SkCx" 10
+				Let fHSFQy := Floor (fHSFU * fHSFAm)
+				Let sHSFT := Sv_Construct "%.0f" fHSFQy
+				SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/P/string" (sHSFT)
+			EndIf
+		EndIf
+	EndIf
+
+	; ---- the menu rows' actions (10 + row) and the picker's OK (50); the item must still be the one the menu is on
+	; (the list is made again when something is taken)
+	If iHSFAct == 10 || iHSFAct == 11 || iHSFAct == 12 || iHSFAct == 50
+		Let rHSFSn := CompileScript "SACK\PopSnd.gek"
+		If Eval IsFormValid rHSFSn
+			Call rHSFSn 3
+		EndIf
+		Let rHSFB := PlayerRef.AuxVarGetRef "*SkCxB"
+		If Eval (rHSFB != (PlayerRef.AuxVarGetRef "*SACKIt" iHSFIx))
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: menu - the list changed under it, nothing done"
+			Let iHSFAct := 99
+		EndIf
+	EndIf
+	If iHSFAct == 11
+		; open the picker where the menu is (kept on the screen)
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/visible" 0
+		If iHSFOld >= 0
+			SetUIFloat (Sv_Construct "HUDMainMenu/HSF_Root/SACK/Ctx/R%g/H/visible" iHSFOld) 0
+		EndIf
+		PlayerRef.AuxVarSetFlt "*SkCx" 1 7
+		PlayerRef.AuxVarSetFlt "*SkCx" (0 - 1) 5
+		PlayerRef.AuxVarSetFlt "*SkCx" 0 9
+		PlayerRef.AuxVarSetFlt "*SkCx" 1 11
+		Let fHSFQw := GetNumericIniSetting "iSize W:Display"
+		Let fHSFQh := GetNumericIniSetting "iSize H:Display"
+		If fHSFQh > 0
+			Let fHSFQw := fHSFQw * 960 / fHSFQh
+		Else
+			Let fHSFQw := 1706
+		EndIf
+		Let fHSFX := fHSFSx + (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/x")
+		Let fHSFY := fHSFSy + (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/y")
+		If fHSFX + 304 > fHSFQw
+			Let fHSFX := fHSFQw - 304
+		EndIf
+		If fHSFY + 128 > 960
+			Let fHSFY := 960 - 128
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/x" (fHSFX - fHSFSx)
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/y" (fHSFY - fHSFSy)
+		Let sHSFT := Sv_Construct "%n" rHSFB
+		Let sHSFT := Sv_ToUpper (sHSFT)
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/N/string" (sHSFT)
+		Let sHSFT := Sv_Construct "/ %.0f" fHSFMax
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/M/string" (sHSFT)
+		Let iHSFI := 0
+		While iHSFI < 6
+			SetUIFloat (Sv_Construct "HUDMainMenu/HSF_Root/SACK/Amt/B%g/H/visible" iHSFI) 0
+			Let iHSFI += 1
+		Loop
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/visible" 1
+		PlayerRef.AuxVarSetFlt "*SkCs" 2
+		; the typed keys' state now (a key held while it opens does not count). Unlike B.A.N.K. no key is switched off:
+		; mouse mode already took the game's controls (the hotkeys 1 - 8 among them, Mouse.gek), and nothing is left
+		; switched off when a save is loaded while the picker is open.
+		PlayerRef.AuxVarErase "*SkCkp"
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let iHSFK := aHSFK[iHSFI]
+			Let iHSFDn := IsKeyPressed iHSFK 2
+			PlayerRef.AuxVarSetFlt "*SkCkp" iHSFDn iHSFI
+			Let iHSFI += 1
+		Loop
+	ElseIf iHSFAct == 12
+		; INSPECT: the window on this item (Isp.gek op 2)
+		Let rHSFFn := CompileScript "SACK\Isp.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 2 iHSFIx 0 0 0 0
+		EndIf
+		Let iHSFAct := 99
+	ElseIf iHSFAct == 10 || iHSFAct == 50
+		; TAKE: the whole stack (Take.gek mode 0); the picker's OK: that many (mode 4 reads *SkAq)
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel" iHSFIx
+		Let rHSFFn := CompileScript "SACK\Take.gek"
+		If Eval IsFormValid rHSFFn
+			If iHSFAct == 10
+				Call rHSFFn 0
+			Else
+				If fHSFAm < 1
+					Let fHSFAm := 1
+				EndIf
+				PlayerRef.AuxVarSetFlt "*SkAq" fHSFAm
+				Call rHSFFn 4
+			EndIf
+		EndIf
+		Let iHSFAct := 99
+	EndIf
+
+	; ---- close: both popups hidden
+	If iHSFAct >= 98
+		If iHSFCn == 1
+			Let rHSFSn := CompileScript "SACK\PopSnd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 4
+			EndIf
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/visible" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/visible" 0
+		Let iHSFI := 0
+		While iHSFI < 3
+			SetUIFloat (Sv_Construct "HUDMainMenu/HSF_Root/SACK/Ctx/R%g/H/visible" iHSFI) 0
+			Let iHSFI += 1
+		Loop
+		PlayerRef.AuxVarSetFlt "*SkCs" 0
+		If iHSFAct == 98
+			; op 2 while one was open: close it, then open the new one
+			Let rHSFFn := CompileScript "SACK\Pop.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 2 fHSFA fHSFB fHSFC 0 0
+			EndIf
+		EndIf
+	EndIf
+	Sv_Destruct sHSFA sHSFT sHSFP
+	SetFunctionValue iHSFRet
+
+End

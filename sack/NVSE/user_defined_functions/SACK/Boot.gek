@@ -135,6 +135,12 @@ Begin Function {}
 	Let fHSFV := GetINIFloat "SACK:RevealSound" "FORESKIN/Addons/SACK/addon"
 	PlayerRef.AuxVarSetFlt "*SACKRvS" fHSFV
 	PlayerRef.AuxVarSetFlt "*SACKRvT" 0
+	; 1.2: the INSPECT key (a DirectX scan code, 0 = none): the selected found item's INSPECT window (PopTick.gek)
+	Let fHSFV := GetINIFloat "SACK:InspectKey" "FORESKIN/Addons/SACK/addon"
+	PlayerRef.AuxVarSetFlt "*SkKi" fHSFV
+	PlayerRef.AuxVarSetFlt "*SkKiP" 0
+	PlayerRef.AuxVarSetFlt "*SkCs" 0
+	PlayerRef.AuxVarSetFlt "*SkIsp" 0
 	; Just Assorted Mods' loot menu installed: S.A.C.K. steps aside while that one shows (Tick.gek)
 	Let fHSFV := IsComponentLoaded "HUDMainMenu/JLM"
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_jl" fHSFV
@@ -144,7 +150,7 @@ Begin Function {}
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "BuildGrid", "Grid", "Fill", "ItemCat", "ShortName", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "TickMouse", "Act", "Scripted", "Open", "Shut"
+	Let aHSFParts := Ar_List "Keys", "BuildGrid", "Grid", "Fill", "ItemCat", "ShortName", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "TickMouse", "Act", "Scripted", "Open", "Shut", "Pop", "PopTick", "PopSnd", "PopCtx", "PopAmt", "PopIsp", "Isp", "Isp3d", "IspDsc", "Info", "InfRow", "InfAdd"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")

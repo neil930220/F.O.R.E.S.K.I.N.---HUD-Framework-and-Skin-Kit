@@ -1,0 +1,462 @@
+Int iHSFOp
+Float fHSFA
+Float fHSFB
+Float fHSFC
+Float fHSFD
+Float fHSFE
+Int iHSFIx
+Int iHSFTy
+Int iHSFN
+Int iHSFI
+Int iHSFK
+Int iHSFIn
+Int iHSFHv
+Int iHSFOld
+Int iHSFPc
+Float fHSFX
+Float fHSFY
+Float fHSFW
+Float fHSFH
+Float fHSFT
+Float fHSFS
+Float fHSFM
+Float fHSFQ
+Float fHSFR
+Float fHSFSx
+Float fHSFSy
+Float fHSFSw
+Float fHSFDx
+Float fHSFDy
+Float fHSFZw
+Float fHSFRs
+Float fHSFP
+Float fHSFPx
+Float fHSFPy
+Ref rHSFB
+Ref rHSFFn
+Ref rHSFSn
+String_Var sHSFT
+String_Var sHSFP
+String_Var sHSFC
+
+Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
+
+	; S.A.C.K. 1.2 (owner request 2026-12-15, Bald: "add right click to sack as well, and inspect"): B.A.N.K.'s INSPECT
+	; window on S.A.C.K.'s grid - S.A.C.K.'s own copy of B.A.N.K. Isp.gek (nothing of B.A.N.K. is used). The tile
+	; SACK/Isp is B.A.N.K.'s style A (PopIsp.gek, tools/sack/gen_pop.py: 480 wide, title 20, path / weight line,
+	; picture area 1, 40, 478 x 230, stat rows from y 278 in two columns 227 wide at x 8 / 243, 21 apart, description
+	; 70), made the first time it opens. One at a time; it stays open in keyboard mode (no input then) and closes with
+	; the grid (Close.gek -> Pop.gek op 5). State *SkIw: 0 dragging, 1 / 2 the grab point, 3 X hovered, 4 turning,
+	; 5 / 6 last cursor, 7 last press time, 8 the 3D model is shown, 9 panning, 10 / 11 last cursor.
+	; Ops: 1 every frame (PopTick.gek: fHSFA / fHSFB cursor in screen units, fHSFC left press, fHSFD wheel 8 / 9,
+	; fHSFE 1 = mouse mode, 0 = no input, the model only follows) - returns 1 while the cursor is over the window or
+	; it is being dragged (the grid then gets no click / wheel / hover); 2 open (fHSFA list index); 3 close (fHSFA 1 =
+	; with the cancel sound).
+	; Places: the window is a child of SACK; on the screen it is SACK x / y + its own, kept on the screen.
+	Let fHSFSx := GetUIFloat "HUDMainMenu/HSF_Root/SACK/x"
+	Let fHSFSy := GetUIFloat "HUDMainMenu/HSF_Root/SACK/y"
+	If iHSFOp == 3
+		; the 3D model off first (Isp3d.gek op 4, also when the window is already hidden)
+		Let rHSFFn := CompileScript "SACK\Isp3d.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 4 PlayerRef 0 0 0 0 0 0 0 0
+		EndIf
+		PlayerRef.AuxVarSetFlt "*SkIw" 0 8
+		PlayerRef.AuxVarSetFlt "*SkIsp" 0
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/visible") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/visible" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/Cls/H/visible" 0
+			PlayerRef.AuxVarSetFlt "*SkIw" 0 0
+			If fHSFA == 1
+				Let rHSFSn := CompileScript "SACK\PopSnd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn 4
+				EndIf
+			EndIf
+		EndIf
+		Return
+	EndIf
+
+	; ---- 1: every frame - the X, the title drag, the model
+	If iHSFOp == 1
+		Let fHSFRs := 0
+		If Eval (PlayerRef.AuxVarGetFlt "*SkIsp") == 0
+			SetFunctionValue 0
+			Return
+		EndIf
+		Let fHSFX := fHSFA - fHSFSx - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/x")
+		Let fHSFY := fHSFB - fHSFSy - (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/y")
+		Let fHSFH := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_h"
+		Let iHSFIn := 0
+		Let iHSFPc := 0
+		Let iHSFHv := 0
+		If fHSFE == 1
+			If fHSFX >= 0 && fHSFY >= 0 && fHSFX < 480 && fHSFY < fHSFH
+				Let iHSFIn := 1
+			EndIf
+			; the picture area (1, 40, 478 x 230) - where the 3D model turns and zooms
+			If fHSFX >= 1 && fHSFX < 479 && fHSFY >= 40 && fHSFY < 270
+				Let iHSFPc := 1
+			EndIf
+			; the X: 16 x 16 at 461, 2
+			If fHSFX >= 461 && fHSFX < 477 && fHSFY >= 2 && fHSFY < 18
+				Let iHSFHv := 1
+			EndIf
+		Else
+			PlayerRef.AuxVarSetFlt "*SkIw" 0 0
+			PlayerRef.AuxVarSetFlt "*SkIw" 0 4
+			PlayerRef.AuxVarSetFlt "*SkIw" 0 9
+		EndIf
+		Let iHSFOld := PlayerRef.AuxVarGetFlt "*SkIw" 3
+		If iHSFHv != iHSFOld
+			PlayerRef.AuxVarSetFlt "*SkIw" iHSFHv 3
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/Cls/H/visible" iHSFHv
+			If iHSFHv == 1
+				Let rHSFSn := CompileScript "SACK\PopSnd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn 11
+				EndIf
+			EndIf
+		EndIf
+		If fHSFC == 1 && iHSFIn == 1
+			If iHSFHv == 1
+				Let rHSFFn := CompileScript "SACK\Isp.gek"
+				If Eval IsFormValid rHSFFn
+					Call rHSFFn 3 1 0 0 0 0
+				EndIf
+				SetFunctionValue 1
+				Return
+			ElseIf fHSFY < 20
+				PlayerRef.AuxVarSetFlt "*SkIw" 1 0
+				PlayerRef.AuxVarSetFlt "*SkIw" fHSFX 1
+				PlayerRef.AuxVarSetFlt "*SkIw" fHSFY 2
+			ElseIf iHSFPc == 1
+				; a press on the model starts turning it; a second press within 350 ms puts it back to the start
+				PlayerRef.AuxVarSetFlt "*SkIw" 1 4
+				PlayerRef.AuxVarSetFlt "*SkIw" fHSFA 5
+				PlayerRef.AuxVarSetFlt "*SkIw" fHSFB 6
+				Let fHSFP := GetTimePlayed 0
+				If Eval (fHSFP - (PlayerRef.AuxVarGetFlt "*SkIw" 7)) < 350
+					Let fHSFRs := 1
+				EndIf
+				PlayerRef.AuxVarSetFlt "*SkIw" fHSFP 7
+			EndIf
+		EndIf
+		; the screen's width in units (960 = its height)
+		Let fHSFSw := GetNumericIniSetting "iSize W:Display"
+		Let fHSFT := GetNumericIniSetting "iSize H:Display"
+		If fHSFT > 0
+			Let fHSFSw := fHSFSw * 960 / fHSFT
+		Else
+			Let fHSFSw := 1706
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*SkIw" 0) == 1
+			If IsKeyPressed 256 2
+				Let iHSFIn := 1
+				; the window's new place on the screen, kept on it
+				Let fHSFX := fHSFA - (PlayerRef.AuxVarGetFlt "*SkIw" 1)
+				Let fHSFY := fHSFB - (PlayerRef.AuxVarGetFlt "*SkIw" 2)
+				If fHSFX > fHSFSw - 480
+					Let fHSFX := fHSFSw - 480
+				EndIf
+				If fHSFX < 0
+					Let fHSFX := 0
+				EndIf
+				If fHSFY > 960 - fHSFH
+					Let fHSFY := 960 - fHSFH
+				EndIf
+				If fHSFY < 0
+					Let fHSFY := 0
+				EndIf
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/x" (fHSFX - fHSFSx)
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/y" (fHSFY - fHSFSy)
+			Else
+				PlayerRef.AuxVarSetFlt "*SkIw" 0 0
+			EndIf
+		EndIf
+		; ---- the 3D model (Isp3d.gek op 3): turned by a left drag in the picture, zoomed by the wheel there, double click
+		; = back to the start, middle drag = pan; placed on the picture's middle every frame (it follows the window)
+		If Eval (PlayerRef.AuxVarGetFlt "*SkIw" 8) == 1
+			Let fHSFDx := 0
+			Let fHSFDy := 0
+			If Eval (PlayerRef.AuxVarGetFlt "*SkIw" 4) == 1
+				If IsKeyPressed 256 2
+					Let fHSFDx := fHSFA - (PlayerRef.AuxVarGetFlt "*SkIw" 5)
+					Let fHSFDy := fHSFB - (PlayerRef.AuxVarGetFlt "*SkIw" 6)
+					PlayerRef.AuxVarSetFlt "*SkIw" fHSFA 5
+					PlayerRef.AuxVarSetFlt "*SkIw" fHSFB 6
+					Let iHSFIn := 1
+				Else
+					PlayerRef.AuxVarSetFlt "*SkIw" 0 4
+				EndIf
+			EndIf
+			Let fHSFPx := 0
+			Let fHSFPy := 0
+			If fHSFE == 1
+				If IsKeyPressed 258 2
+					If Eval (PlayerRef.AuxVarGetFlt "*SkIw" 9) == 1
+						Let fHSFPx := fHSFA - (PlayerRef.AuxVarGetFlt "*SkIw" 10)
+						Let fHSFPy := fHSFB - (PlayerRef.AuxVarGetFlt "*SkIw" 11)
+						PlayerRef.AuxVarSetFlt "*SkIw" fHSFA 10
+						PlayerRef.AuxVarSetFlt "*SkIw" fHSFB 11
+						Let iHSFIn := 1
+					ElseIf iHSFPc == 1
+						PlayerRef.AuxVarSetFlt "*SkIw" 1 9
+						PlayerRef.AuxVarSetFlt "*SkIw" fHSFA 10
+						PlayerRef.AuxVarSetFlt "*SkIw" fHSFB 11
+					EndIf
+				Else
+					PlayerRef.AuxVarSetFlt "*SkIw" 0 9
+				EndIf
+			EndIf
+			Let fHSFZw := 0
+			If iHSFPc == 1
+				If fHSFD == 8
+					Let fHSFZw := 1
+				ElseIf fHSFD == 9
+					Let fHSFZw := 0 - 1
+				EndIf
+			EndIf
+			Let fHSFQ := fHSFSx + (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/x") + 240
+			Let fHSFR := fHSFSy + (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/y") + 155
+			Let iHSFHv := 0
+			Let rHSFFn := CompileScript "SACK\Isp3d.gek"
+			If Eval IsFormValid rHSFFn
+				Let iHSFHv := Call rHSFFn 3 PlayerRef fHSFQ fHSFR fHSFDx fHSFDy fHSFZw fHSFRs fHSFPx fHSFPy
+			EndIf
+			If iHSFHv == 0
+				; the model is gone (the overlay reset) - the flat picture back
+				PlayerRef.AuxVarSetFlt "*SkIw" 0 8
+				PlayerRef.AuxVarSetFlt "*SkIw" 0 4
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/I/visible" 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect 3D - the model is gone, the flat picture back"
+			EndIf
+		EndIf
+		SetFunctionValue iHSFIn
+		Return
+	EndIf
+
+	; ---- 2: open on an item of the grid
+	If iHSFOp != 2
+		Return
+	EndIf
+	Let iHSFIx := fHSFA
+	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFIx
+	If Eval (IsFormValid rHSFB) == 0
+		Return
+	EndIf
+	; the tile, once (it is not made at load)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_w") == 0
+		Let rHSFFn := CompileScript "SACK\PopIsp.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_w") == 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the INSPECT window could not be made (PopIsp.gek - see nvse.log)"
+			Return
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: INSPECT window made"
+		EndIf
+	EndIf
+	PlayerRef.AuxVarErase "*SkIw"
+	Let iHSFI := 0
+	While iHSFI < 12
+		PlayerRef.AuxVarSetFlt "*SkIw" 0 iHSFI
+		Let iHSFI += 1
+	Loop
+	; a model of an earlier inspect off
+	Let rHSFFn := CompileScript "SACK\Isp3d.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 4 PlayerRef 0 0 0 0 0 0 0 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/Cls/H/visible" 0
+
+	; the name, the weight
+	Let sHSFT := Sv_Construct "%n" rHSFB
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/N/string" (sHSFT)
+	Let fHSFW := GetWeight rHSFB
+	Let sHSFT := Sv_Construct "%.2f" fHSFW
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/Wg/string" (sHSFT)
+
+	; the path: the kind, then what it is (weapon type / the apparel's slots / the aid's equip type)
+	Let iHSFTy := GetType rHSFB
+	Let sHSFP := "Misc"
+	If iHSFTy == 40
+		Let iHSFK := GetWeaponType rHSFB
+		Let sHSFP := "Weapons"
+		If iHSFK == 0
+			Let sHSFP := "Weapons > Unarmed"
+		ElseIf iHSFK <= 2
+			Let sHSFP := "Weapons > Melee"
+		ElseIf iHSFK == 3
+			Let sHSFP := "Weapons > Pistols"
+		ElseIf iHSFK == 4
+			Let sHSFP := "Weapons > Energy pistols"
+		ElseIf iHSFK == 5
+			Let sHSFP := "Weapons > Rifles"
+		ElseIf iHSFK == 6
+			Let sHSFP := "Weapons > Automatic rifles"
+		ElseIf iHSFK == 7
+			Let sHSFP := "Weapons > Energy rifles"
+		ElseIf iHSFK == 8
+			Let sHSFP := "Weapons > Big guns"
+		ElseIf iHSFK == 9
+			Let sHSFP := "Weapons > Launchers"
+		ElseIf iHSFK >= 10
+			Let sHSFP := "Weapons > Explosives"
+		EndIf
+	ElseIf iHSFTy == 24
+		Let fHSFM := GetEquipmentSlotsMask rHSFB
+		Let sHSFP := "Apparel > Accessories"
+		If Eval ((Floor (fHSFM / 4)) % 2) == 1
+			Let sHSFP := "Apparel > Body"
+		ElseIf Eval ((Floor fHSFM) % 2) == 1
+			Let sHSFP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFM / 1024)) % 2) == 1
+			Let sHSFP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFM / 512)) % 2) == 1
+			Let sHSFP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFM / 2048)) % 2) == 1
+			Let sHSFP := "Apparel > Eyewear"
+		ElseIf Eval ((Floor (fHSFM / 16384)) % 2) == 1
+			Let sHSFP := "Apparel > Masks"
+		EndIf
+	ElseIf iHSFTy == 41
+		Let sHSFP := "Ammo"
+	ElseIf iHSFTy == 47
+		Let iHSFK := GetEquipType rHSFB
+		Let sHSFP := "Aid"
+		If iHSFK == 10
+			Let sHSFP := "Aid > Chems"
+		ElseIf iHSFK == 11
+			Let sHSFP := "Aid > Stimpaks"
+		ElseIf iHSFK == 12
+			Let sHSFP := "Aid > Food"
+		ElseIf iHSFK == 13
+			Let sHSFP := "Aid > Alcohol"
+		EndIf
+	ElseIf iHSFTy == 25
+		Let sHSFP := "Misc > Books"
+	ElseIf iHSFTy == 46
+		Let sHSFP := "Misc > Keys"
+	ElseIf iHSFTy == 49
+		Let sHSFP := "Misc > Notes"
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/Pa/string" (sHSFP)
+
+	; the picture: the grid tile's own (C<k>, the item is on the page shown), its shape kept; a made picture at most
+	; 85 % of the area and 110 units a cell, a Pip-Boy picture 120 high (Fill.gek places those 4 units in)
+	Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIx
+	Let sHSFC := Sv_Construct "HUDMainMenu/HSF_Root/SACK/C%g/" iHSFK
+	Let sHSFT := GetUIString (sHSFC + "I/filename")
+	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/I/filename" (sHSFT)
+	Let fHSFW := GetUIFloat (sHSFC + "_iw")
+	Let fHSFH := GetUIFloat (sHSFC + "_ih")
+	If fHSFW < 1
+		Let fHSFW := 1
+	EndIf
+	If fHSFH < 1
+		Let fHSFH := 1
+	EndIf
+	If Eval (GetUIFloat (sHSFC + "_ix")) != 4
+		Let fHSFS := 406 / fHSFW
+		Let fHSFT := 195 / fHSFH
+		If fHSFT < fHSFS
+			Let fHSFS := fHSFT
+		EndIf
+		Let fHSFT := 110 * (PlayerRef.AuxVarGetFlt "*SACKW" iHSFIx) / fHSFW
+		If fHSFT < fHSFS
+			Let fHSFS := fHSFT
+		EndIf
+	Else
+		Let fHSFS := 120 / fHSFH
+		If fHSFW * fHSFS > 406
+			Let fHSFS := 406 / fHSFW
+		EndIf
+	EndIf
+	Let fHSFW := Floor (fHSFW * fHSFS)
+	Let fHSFH := Floor (fHSFH * fHSFS)
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/I/width" fHSFW
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/I/height" fHSFH
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/I/x" (1 + Floor ((478 - fHSFW) / 2))
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/I/y" (40 + Floor ((230 - fHSFH) / 2))
+
+	; the stat rows (Info.gek -> InfRow.gek), the first half left, the rest right
+	Let iHSFN := 0
+	Let rHSFFn := CompileScript "SACK\Info.gek"
+	If Eval IsFormValid rHSFFn
+		Let iHSFN := Call rHSFFn rHSFB iHSFIx
+	EndIf
+	Let iHSFK := Floor ((iHSFN + 1) / 2)
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFT := Sv_Construct "HUDMainMenu/HSF_Root/SACK/Isp/Rows/K%g/" iHSFI
+		If iHSFI < iHSFK
+			SetUIFloat (sHSFT + "x") 8
+			SetUIFloat (sHSFT + "y") (278 + 21 * iHSFI)
+		Else
+			SetUIFloat (sHSFT + "x") 243
+			SetUIFloat (sHSFT + "y") (278 + 21 * (iHSFI - iHSFK))
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Let fHSFH := 278 + 21 * iHSFK + 4
+
+	; the description (IspDsc.gek, its own file: JIP GetFormDescription), only when there is one
+	Let sHSFT := ""
+	Let rHSFFn := CompileScript "SACK\IspDsc.gek"
+	If Eval IsFormValid rHSFFn
+		Let sHSFT := Call rHSFFn rHSFB
+	EndIf
+	If Eval (Sv_Length sHSFT) > 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/DR/y" fHSFH
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/y" (fHSFH + 6)
+		SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/D/string" (sHSFT)
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/DR/visible" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/visible" 1
+		Let fHSFH += 70
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/DR/visible" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/D/visible" 0
+	EndIf
+	Let fHSFH += 4
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/_h" fHSFH
+
+	; in the middle of the screen (a little up), shown
+	Let fHSFSw := GetNumericIniSetting "iSize W:Display"
+	Let fHSFT := GetNumericIniSetting "iSize H:Display"
+	If fHSFT > 0
+		Let fHSFSw := fHSFSw * 960 / fHSFT
+	Else
+		Let fHSFSw := 1706
+	EndIf
+	Let fHSFX := Floor ((fHSFSw - 480) / 2)
+	Let fHSFY := Floor ((960 - fHSFH) / 2) - 40
+	If fHSFY < 0
+		Let fHSFY := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/x" (fHSFX - fHSFSx)
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/y" (fHSFY - fHSFSy)
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/visible" 1
+	PlayerRef.AuxVarSetFlt "*SkIsp" 1
+	; the item's 3D model over the picture area (Isp3d.gek); the flat picture stays when there is no model, no
+	; JohnnyGuitar overlay or the load fails
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/I/visible" 1
+	Let fHSFQ := fHSFX + 240
+	Let fHSFR := fHSFY + 155
+	Let iHSFK := 0
+	Let rHSFFn := CompileScript "SACK\Isp3d.gek"
+	If Eval IsFormValid rHSFFn
+		Let iHSFK := Call rHSFFn 1 rHSFB fHSFQ fHSFR 0 0 0 0 0 0
+	EndIf
+	If iHSFK == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/I/visible" 0
+		PlayerRef.AuxVarSetFlt "*SkIw" 1 8
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect %n - index %g, %g rows, height %g, 3D %g" rHSFB iHSFIx iHSFN fHSFH iHSFK
+	EndIf
+	Sv_Destruct sHSFT sHSFP sHSFC
+
+End

@@ -1,0 +1,25 @@
+Int iHSFK
+Ref rHSFS
+
+Begin Function { iHSFK }
+
+	; S.A.C.K. 1.2: the sounds of the item menu, the amount picker and the INSPECT window (B.A.N.K.'s Snd.gek numbers):
+	; 3 a click (UIMenuOK), 4 a cancel, 11 a row / button under the cursor, 13 a digit typed, 14 Enter. On the HUD a
+	; plain PlaySound is heard (Found.gek, Take.gek do the same).
+	Let rHSFS := 0
+	If iHSFK == 3
+		Let rHSFS := UIMenuOK
+	ElseIf iHSFK == 4
+		Let rHSFS := UIMenuCancel
+	ElseIf iHSFK == 11
+		Let rHSFS := UIMenuFocus
+	ElseIf iHSFK == 13
+		Let rHSFS := UIHackingCharSingle
+	ElseIf iHSFK == 14
+		Let rHSFS := UIHackingCharEnter
+	EndIf
+	If Eval IsFormValid rHSFS
+		PlaySound rHSFS
+	EndIf
+
+End
