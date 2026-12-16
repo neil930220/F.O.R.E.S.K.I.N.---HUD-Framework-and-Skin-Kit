@@ -3837,3 +3837,11 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - 2026-12-16 StressTick.gek (Debug StressRebuild=N / StressGap): the in-game test for the teardown above. Unload +
   full Loader + BootEnd from a game-mode main-loop callback. NOT RUN yet. Every HSF_Root sibling inject (HSFSt, HSFFgn,
   HSFFlt, HSFStk, HSFPrmT, HSFTyW, HSFPRow, HSFBench) is guarded by IsComponentLoaded, so a rebuild adds none twice.
+- 2026-12-16 StressRebuild results (EFT 208 + CONDOM/SACK 100 widgets, dev): run 1 rebuilds 1-6 clean, crash at 19:56
+  while rebuild 6's addons were built as combat with Brock (Rivet City) started: AI Linear Task Thread 1, stewie
+  Actor::GetCombatController, no FORESKIN/tile in stack. StressRebuild=0 + same fight: no crash. 20 rebuilds then fight:
+  no crash, every rebuild 3.3-3.6 s, unload always clean, counts identical (259 per type sum), longest addon frame
+  40-64 ms. Fight during rebuilds again: no crash in 5 rebuilds, but each took ~11 s (heavy combat frames), first one
+  had a 1966 ms frame. Verdict: teardown + rebuild leaves no broken state; the single crash is unproven (combat start
+  during a multi-second hitch, or stewie's own). For the real switch: refuse in combat / spread the build.
+  Log bug: after a rebuild the LoadEnd summary says "skin  loaded - 0 widgets" (name and count lost).
