@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.1.0
+S.A.C.K. - Search & Asset Container Kit, 1.1.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -92,6 +92,8 @@ FILES
 
 CHANGES
 -------
+1.1.1 - Fix: a crash a second after S.A.C.K. started when the EFT skin's font file was there but another skin
+        was in use. Font=0 now takes the Bender font only with the EFT skin, else game font 3.
 1.1.0 - Right-click menu on found items (TAKE / TAKE AMOUNT... / INSPECT) and the INSPECT window: the item's 3D
         model, its stats and its description (S.A.C.K. does not need B.A.N.K. for it). New setting InspectKey
         (23 = I). With F.O.R.E.S.K.I.N. 1.4.1 the 3D model stays inside the window's frame.

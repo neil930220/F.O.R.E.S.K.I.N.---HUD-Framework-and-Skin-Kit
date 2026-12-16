@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## 1.4.2: S.A.C.K. crash with the EFT font (Nexus report 2026-12-16, fixed for the reporter by Font=3) - BUILT on claude/project-thread-u2habr, NOT DEPLOYED, UNTESTED in game
+## 1.4.2: S.A.C.K. crash with the EFT font (Nexus report 2026-12-16, fixed for the reporter by Font=3) - BUILT, packed as FORESKIN-SACK-1.1.1.zip (sha e0a8054cdddc61e0, project files release-1.4.1-fix/), UNTESTED in game
 - Reporter (Windows, Vanilla skin, EFT files present) crashed ~1 s after "S.A.C.K. active" (CrashLogger: freed child of a
   text tile under HSF_Root/SACK, render pass). addon.ini [SACK] Font=3 stopped it. NoAddonDefer=1 alone did not.
 - Cause: SACK\Fonts.gek picks 27/28 when textures\fonts\FORESKIN_Bender*.fnt exists, without checking that the game
