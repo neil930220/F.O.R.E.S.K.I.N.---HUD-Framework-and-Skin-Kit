@@ -3818,3 +3818,12 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
   DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
+
+# 2026-12-16 Nexus crash on 1.4.1: S.A.C.K. with the EFT font on the Vanilla skin
+- Windows player, Vanilla skin, EFT files present: crash ~1 s after "==== S.A.C.K. 1.0.3 active" (CrashLogger
+  EXCEPTION_PRIV_INSTRUCTION, eip in the stack, ecx = a text tile's NiNode under HSF_Root/SACK whose child was freed,
+  render pass). FORESKIN.log: "sack: fonts 27 / 28". addon.ini [SACK] Font=3 stopped it; NoAddonDefer=1 did not.
+- Fonts.gek chose 27 from FileExists of the .fnt only. Now also needs xfonts\FORESKIN_EFT.txt and skin [Fonts]
+  Design=27. Why 27 crashed on his game (txt missing? left-over .fnt?) was not confirmed.
+- Text tiles show as "(null)" NiNodes in CrashLogger's child lists.
+- WriteStringToFile log: the reporter first sent FORESKIN_editor.log; the script log is Data\Config\FORESKIN\FORESKIN.log.

@@ -5,10 +5,11 @@ Float fHSFBz
 Ref rHSFFn
 String_Var sHSFFile
 Int iHSFAuto
+Float fHSFD
 
 ; (1.4.1) S.A.C.K.'s fonts, for Build.gek (it is at its size limit): AuxVars *SACKFn (text font) *SACKBd (bold font)
 ; *SACKFz *SACKBz (their size factors). addon.ini [SACK] Font = a number: that font for both, size as made. Font=0:
-; Bender 27 / 28 when the EFT skin's fonts are there, else game font 3 - and then the skin's Text font / Bold font
+; Bender 27 / 28 with the EFT skin (its [Fonts] Design=27, xfonts loaded - 1.4.2), else game font 3 - and then the skin's Text font / Bold font
 ; options (FontText / FontBold, SACK\OptFont.gek) when it has them, drawn at its [Fonts] Fit<n> (FORESKIN\FontFit.gek),
 ; so a player who picked a game font for Chinese, Japanese, Korean, Russian ... gets it in S.A.C.K. too.
 Begin Function {}
@@ -17,11 +18,21 @@ Begin Function {}
 	Let fHSFBz := 1
 	Let fHSFFont := GetINIFloat "SACK:Font" "FORESKIN/Addons/SACK/addon"
 	Let iHSFAuto := 0
+	Let sHSFFile := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	Let sHSFFile := "FORESKIN/Skins/" + sHSFFile + "/skin"
 	If fHSFFont < 1 || fHSFFont > 30
 		Let iHSFAuto := 1
 		Let fHSFFont := 3
+		; (1.4.2) Bender only for a skin made for it ([Fonts] Design=27: the EFT skin) and only when the game loaded it
+		; (xfonts\FORESKIN_EFT.txt registers 27 / 28). The .fnt alone (Vanilla skin with the EFT files there, a left-over
+		; file) crashed a player's game ~1 s after S.A.C.K. started (Nexus 2026-12-16, CrashLogger: a SACK text tile).
 		If FileExists "textures\fonts\FORESKIN_Bender.fnt"
-			Let fHSFFont := 27
+			If FileExists "NVSE\plugins\xfonts\FORESKIN_EFT.txt"
+				Let fHSFD := GetINIFloat "Fonts:Design" (sHSFFile)
+				If fHSFD == 27
+					Let fHSFFont := 27
+				EndIf
+			EndIf
 		EndIf
 	EndIf
 	Let fHSFBold := fHSFFont
@@ -34,8 +45,6 @@ Begin Function {}
 		Let rHSFFn := CompileScript "SACK\OptFont.gek"
 		Let fHSFFont := Call rHSFFn "FontText" fHSFFont
 		Let fHSFBold := Call rHSFFn "FontBold" fHSFBold
-		Let sHSFFile := GetINIString "General:Skin" "FORESKIN/FORESKIN"
-		Let sHSFFile := "FORESKIN/Skins/" + sHSFFile + "/skin"
 		Let rHSFFn := CompileScript "FORESKIN\FontFit.gek"
 		Let fHSFFz := Call rHSFFn fHSFFont sHSFFile
 		Let fHSFBz := Call rHSFFn fHSFBold sHSFFile
