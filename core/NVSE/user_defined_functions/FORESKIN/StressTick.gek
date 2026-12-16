@@ -46,23 +46,12 @@ Begin Function {}
 	Let fHSFT0 := GetTimePlayed 0
 	Let fHSFAfter := fHSFLeft - 1
 	; (a log line before every step: after a crash the last one names the step)
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: rebuild %g (%g left after it) - unloading HSF_Skin" fHSFDone fHSFAfter
-	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
-	UnloadUIComponent "HUDMainMenu/HSF_Root/HSF_Skin"
-	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: unloaded (still there: %g, 0 = gone) - building again" fHSFLoaded
-	rHSFFn = CompileScript "FORESKIN\Loader.gek"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: rebuild %g (%g left after it)" fHSFDone fHSFAfter
+	rHSFFn = CompileScript "FORESKIN\Rebuild.gek"
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn
 	EndIf
-	; as Boot.gek: BootEnd now, or AddonDrain.gek calls it when the addons are built over the next frames
 	Let fHSFPend := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend"
-	If fHSFPend != 1
-		rHSFFn = CompileScript "FORESKIN\BootEnd.gek"
-		If Eval IsFormValid rHSFFn
-			Call rHSFFn 1
-		EndIf
-	EndIf
 	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
 	Let fHSFLeft -= 1
 	PlayerRef.AuxVarSetFlt "*HSFStressLeft" fHSFLeft

@@ -3845,3 +3845,6 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   had a 1966 ms frame. Verdict: teardown + rebuild leaves no broken state; the single crash is unproven (combat start
   during a multi-second hitch, or stewie's own). For the real switch: refuse in combat / spread the build.
   Log bug: after a rebuild the LoadEnd summary says "skin  loaded - 0 widgets" (name and count lost).
+- 2026-12-16 LIVE SKIN SWITCH built (not run): Rebuild.gek, HSFRb, Hotkey queue (editor closes, waits out combat),
+  DLL SwitchSkin -> _r, CheckRebuilt snapshot, StockHide.gek (HideStock undo via HSFStkO). Loader.gek was 20804 of the
+  21000-byte lint limit: the HideStock block moved to StockHide.gek (Loader now ~20.2 KB). Details: docs/TODO.md.

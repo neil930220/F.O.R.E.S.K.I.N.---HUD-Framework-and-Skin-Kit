@@ -1113,6 +1113,10 @@ static const std::string kSkinTiles = "HUDMainMenu/HSF_Root/HSF_Skin/";
 static SkinFile g_built;
 static std::vector<WidgetInfo> g_builtWidgets;
 static bool g_builtTaken = false;
+static std::string g_builtSkin;	// the skin folder HSF_Skin was built from (the snapshot's)
+static double g_snapGen = 0;	// HSF_Root/HSFRb/_g when the snapshot was taken: Rebuild.gek counts it up
+static int g_snapNotReady = 0;
+static const std::string kRebuildTile = "HUDMainMenu/HSF_Root/HSFRb";
 static std::map<std::string, void *> g_exprCache;
 
 static void *CachedExpr(const std::string &text)
@@ -2576,7 +2580,7 @@ static void TakeBuiltSnapshot()
 	// FORESKIN 1.5.0 builds the addons after the load frame (AddonDrain.gek) and sets _HSF+SysIsSkinReady to 1 when
 	// every widget is there and Generated/colours.txt is complete: wait for it (missing channel = ready, as before).
 	// After 30 checks (about a minute) it is taken anyway, so a start that never sets the channel still gets one.
-	static int notReady = 0;
+	int &notReady = g_snapNotReady;
 	if (ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) < 0.5 && notReady < 30)
 	{
 		if (notReady++ == 0) Log("built snapshot: waiting until the skin is ready (_HSF+SysIsSkinReady)");
@@ -2588,6 +2592,8 @@ static void TakeBuiltSnapshot()
 	g_built = g_skin;
 	g_builtWidgets = g_widgets;
 	g_builtTaken = true;
+	g_builtSkin = g_skinName;
+	g_snapGen = ReadUi(kRebuildTile + "/_g", 0);
 	PushedAll();	// the HUD was just built from this skin.ini
 	LoadColourRegistry();
 	ReadFontNames();
@@ -2826,6 +2832,26 @@ static void SwitchSkin(const std::string &folder)
 {
 	std::string old = g_skinName;
 	if (!g_pickId.empty()) FinishPick();
+	// FORESKIN 1.4.2: a skin other than the one the HUD was built from is built from scratch - Hotkey.gek closes the
+	// editor, waits for the end of a fight and calls Rebuild.gek (destroys HSF_Skin, Loader.gek again). Without
+	// HSFRb (older scripts) the live apply below, with its restart list.
+	if (g_builtTaken && !IniEquals(folder, g_builtSkin) && UiExists(kRebuildTile))
+	{
+		std::string pathIni = g_root + "Data\\Config\\FORESKIN\\Skins\\" + folder + "\\skin.ini";
+		if (GetFileAttributesA(pathIni.c_str()) == INVALID_FILE_ATTRIBUTES)
+		{
+			g_status = "Cannot open the skin " + folder + " - staying on " + old;
+			return;
+		}
+		SetHsfIni("Skin", folder);
+		LiveBatch b;
+		b.Num(kRebuildTile + "/_r", 1);
+		b.Run("rebuild request");
+		g_skinListDirty = true;
+		g_status = "Switching to " + folder + ": the editor closes and the HUD is built again (a few seconds, after the fight if you are in one). Shift + F11 opens the editor again.";
+		Log("skin switch: %s -> %s, the HUD is built again (Rebuild.gek)", old.c_str(), folder.c_str());
+		return;
+	}
 	SetHsfIni("Skin", folder);
 	LoadSkin();
 	if (!g_skin.loaded)
@@ -3277,9 +3303,23 @@ static void ApplyStockDrag()
 	g_stkDragClear = true;
 }
 
+// The HUD was built again (Rebuild.gek: a skin switch, or the StressRebuild test): the snapshot of what it was built
+// from is out of date - take a new one once the new HUD is ready.
+static void CheckRebuilt()
+{
+	if (!g_builtTaken || !g_script) return;
+	double gen = ReadUi(kRebuildTile + "/_g", 0);
+	if (gen == g_snapGen) return;
+	Log("HUD built again (rebuild %g) - a new built snapshot follows", gen);
+	g_builtTaken = false;
+	g_snapNotReady = 0;
+	g_restart.clear();
+}
+
 static void OnMainLoop()
 {
 	g_loopCount++;
+	CheckRebuilt();
 	if ((g_loopCount % 120) == 1)
 	{
 		if (g_br.exHudR)
@@ -6114,7 +6154,7 @@ static void DrawSkins()
 		else if (ImGui::SmallButton("Use"))
 			g_switchTo = e.folder;
 		if (ImGui::IsItemHovered() && !cur)
-			g_help = "Switch to this skin now: what can change while the game runs changes at once, the rest (new widgets, counts, HideStock, BaseHeight ...) after a restart.";
+			g_help = "Switch to this skin now: the editor closes and the HUD is built again from this skin (a few seconds; in a fight it waits until the fight is over).";
 		ImGui::PopID();
 	}
 	if (g_skinList.empty()) ImGui::TextDisabled("No skins found");

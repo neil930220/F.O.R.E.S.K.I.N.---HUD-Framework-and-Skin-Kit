@@ -1,0 +1,51 @@
+Ref rHSFFn
+Float fHSFT0
+Float fHSFLoaded
+Float fHSFPend
+Float fHSFGen
+String_Var sHSFSkin
+
+; Builds the whole HUD again from skin.ini (FORESKIN.ini Skin=): destroys HSF_Skin and every widget in it, then
+; Loader.gek and BootEnd.gek as at a game start. A live skin switch (editor Skins page "Use", or Skin= changed and the
+; FORESKIN key) and the StressRebuild test call it.
+; Safe only from a game-mode main-loop script with no menu open: destroying a tile is the engine's own removal
+; (Destroy(true), the same call inventory lists use), except while the engine drags a tile or runs a menu event of
+; that tile - both only in menu mode (docs/NOTES.md 2026-12-16). Hotkey.gek waits for: editor closed, not in combat.
+; HSF_Root/HSFRb (Loader.gek): _r = a rebuild is asked for, _s = "|" + the skin built now, _g = rebuilds so far (the
+; editor DLL takes a new snapshot of the skin when _g changes).
+Begin Function {}
+
+	Let fHSFT0 := GetTimePlayed 0
+	Let sHSFSkin := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	; (a log line before every step: after a crash the last one names the step)
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: the HUD is built again (skin %z) - unloading HSF_Skin" sHSFSkin
+	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
+	UnloadUIComponent "HUDMainMenu/HSF_Root/HSF_Skin"
+	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: unloaded (still there: %g, 0 = gone) - building" fHSFLoaded
+	rHSFFn = CompileScript "FORESKIN\Loader.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: Loader.gek did not compile (see nvse.log)"
+	EndIf
+	; as Boot.gek: BootEnd now, or AddonDrain.gek calls it when the addons are built over the next frames
+	Let fHSFPend := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend"
+	If fHSFPend != 1
+		rHSFFn = CompileScript "FORESKIN\BootEnd.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 1
+		EndIf
+	EndIf
+	Let fHSFGen := GetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_g"
+	If fHSFGen < 0
+		Let fHSFGen := 0
+	EndIf
+	Let fHSFGen += 1
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_g" fHSFGen
+	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
+	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: done in %.0f ms (skin there: %g, addons pending: %g, rebuild %g)" fHSFT0 fHSFLoaded fHSFPend fHSFGen
+	Sv_Destruct sHSFSkin
+
+End
