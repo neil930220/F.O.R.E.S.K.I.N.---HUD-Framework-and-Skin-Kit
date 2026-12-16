@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## 1.4.2: S.A.C.K. crash with the EFT font (Nexus report 2026-12-16, fixed for the reporter by Font=3) - NOT BUILT
+- Reporter (Windows, Vanilla skin, EFT files present) crashed ~1 s after "S.A.C.K. active" (CrashLogger: freed child of a
+  text tile under HSF_Root/SACK, render pass). addon.ini [SACK] Font=3 stopped it. NoAddonDefer=1 alone did not.
+- Cause: SACK\Fonts.gek picks 27/28 when textures\fonts\FORESKIN_Bender*.fnt exists, without checking that the game
+  registered them (NVSE\plugins\xfonts\FORESKIN_EFT.txt). Grid.gek has the same Bender_Bold check.
+- Fix (in dev, owner 2026-12-16): Bender only when the xfonts txt exists too (and only with the EFT skin, i.e. its
+  [Fonts] Design=27), else font 3. Also list NoLazyGrid=0 in the shipped FORESKIN.ini [Debug].
+
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
   S.A.C.K. Local Icons 11:30. Owner tested in game 2026-12-13 13:39: works.
