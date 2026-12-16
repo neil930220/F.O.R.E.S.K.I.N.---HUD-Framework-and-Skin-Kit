@@ -1,6 +1,7 @@
 Int iHSFReady
 Ref rHSFStage
 Float fHSFCheck
+Float fHSFNow
 
 ; The end of the start (1.5.0, the tail Boot.gek had): the skin ready channel, the lazy flip-books, the reload key
 ; and the editor. Called by Boot.gek after Loader.gek, or by AddonDrain.gek when the addons were built after the
@@ -37,6 +38,27 @@ Begin Function { iHSFReady }
 	Else
 		PrintC "[FORESKIN] EditTick.gek did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "EditTick.gek did not compile"
+	EndIf
+
+	; developer test (FORESKIN.ini [Debug] StressRebuild=N): StressTick.gek destroys and rebuilds the skin N times,
+	; starting 10 s after this. Once per load (BootEnd runs again after every rebuild).
+	Let fHSFCheck := GetINIFloat "Debug:StressRebuild" "FORESKIN/FORESKIN"
+	If fHSFCheck > 0
+		If Eval (PlayerRef.AuxVarGetFlt "*HSFStressInit") == 0
+			PlayerRef.AuxVarSetFlt "*HSFStressInit" 1
+			PlayerRef.AuxVarSetFlt "*HSFStressLeft" fHSFCheck
+			PlayerRef.AuxVarSetFlt "*HSFStressDone" 0
+			Let fHSFNow := (GetTimePlayed 0) + 10000
+			PlayerRef.AuxVarSetFlt "*HSFStressAt" fHSFNow
+			rHSFStage = CompileScript "FORESKIN\StressTick.gek"
+			If Eval IsFormValid rHSFStage
+				SetGameMainLoopCallback rHSFStage 1 1 1
+				PrintC "[FORESKIN] stress: %g skin rebuilds start in 10 s" fHSFCheck
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: %g skin rebuilds start in 10 s" fHSFCheck
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: StressTick.gek did not compile (see nvse.log)"
+			EndIf
+		EndIf
 	EndIf
 
 End

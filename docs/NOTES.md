@@ -3834,3 +3834,6 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   cause then stays unknown (HUD cursor era, Psycho heap). NotifyStart.gek already unloads NSM_B1..7 at runtime.
   Remaining risk for a live skin switch is FORESKIN's own state (HSFReg / slots / ticks / addons / DLL snapshot), not
   the engine. Next step proposed: in-game stress test (unload + rebuild HSF_Skin N times, then play) before building it.
+- 2026-12-16 StressTick.gek (Debug StressRebuild=N / StressGap): the in-game test for the teardown above. Unload +
+  full Loader + BootEnd from a game-mode main-loop callback. NOT RUN yet. Every HSF_Root sibling inject (HSFSt, HSFFgn,
+  HSFFlt, HSFStk, HSFPrmT, HSFTyW, HSFPRow, HSFBench) is guarded by IsComponentLoaded, so a rebuild adds none twice.

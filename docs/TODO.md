@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Live skin switch, step 1: teardown stress test (branch claude/project-thread-p7a56d, 2026-12-16, owner "做 1 的壓力測試版") - BUILT, NOT DEPLOYED, UNTESTED in game
+- FORESKIN.ini [Debug] StressRebuild=N, StressGap=s: BootEnd.gek starts StressTick.gek (once per load, 10 s later);
+  each step (game mode only, editor closed, addons not pending): UnloadUIComponent HSF_Skin, Loader.gek, BootEnd.gek.
+- Test: StressRebuild=20 on EFT + addons, then play ~10 min in Megaton with grenades (the 2026-11-29 repro); A/B with
+  and without the heap replacer. Check FORESKIN.log "stress:" lines, widget counts equal each rebuild, editor still works.
+- Not handled yet (only matters for the real switch): addon roots outside HSF_Skin (HSF_Root/SACK, BANK ...), HSFSt
+  entries, DLL built snapshot (g_builtTaken never retaken), HideStock un-hide.
+
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
   S.A.C.K. Local Icons 11:30. Owner tested in game 2026-12-13 13:39: works.

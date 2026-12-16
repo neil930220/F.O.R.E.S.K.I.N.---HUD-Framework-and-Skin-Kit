@@ -1,0 +1,80 @@
+Ref rHSFFn
+Float fHSFLeft
+Float fHSFDone
+Float fHSFAt
+Float fHSFNow
+Float fHSFGap
+Float fHSFT0
+Float fHSFLoaded
+Float fHSFPend
+Float fHSFAfter
+
+; Developer test (FORESKIN.ini [Debug] StressRebuild=N): destroys the whole skin (HSF_Skin and every widget in it)
+; and builds it again from skin.ini, N times, StressGap seconds apart - the teardown a live skin switch would need.
+; Started by BootEnd.gek once per load. Runs from the game main loop in game mode only (no menu open, so no drag
+; and no menu event on a HUD tile is in progress - the two cases the engine does not cover, docs/NOTES.md
+; 2026-12-16), never while the editor is open or the addons are still being built.
+Begin Function {}
+
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady") != 1
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysIsEditing") == 1
+		Return
+	EndIf
+	Let fHSFPend := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend"
+	If fHSFPend == 1
+		Return
+	EndIf
+	Let fHSFLeft := PlayerRef.AuxVarGetFlt "*HSFStressLeft"
+	If fHSFLeft < 1
+		rHSFFn = CompileScript "FORESKIN\StressTick.gek"
+		SetGameMainLoopCallback rHSFFn 0
+		Let fHSFDone := PlayerRef.AuxVarGetFlt "*HSFStressDone"
+		PrintC "[FORESKIN] stress: done, %g rebuilds - keep playing a few minutes to see whether it holds" fHSFDone
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: done, %g rebuilds" fHSFDone
+		Return
+	EndIf
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFAt := PlayerRef.AuxVarGetFlt "*HSFStressAt"
+	If fHSFNow < fHSFAt
+		Return
+	EndIf
+
+	Let fHSFDone := PlayerRef.AuxVarGetFlt "*HSFStressDone"
+	Let fHSFDone += 1
+	Let fHSFT0 := GetTimePlayed 0
+	Let fHSFAfter := fHSFLeft - 1
+	; (a log line before every step: after a crash the last one names the step)
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: rebuild %g (%g left after it) - unloading HSF_Skin" fHSFDone fHSFAfter
+	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
+	UnloadUIComponent "HUDMainMenu/HSF_Root/HSF_Skin"
+	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: unloaded (still there: %g, 0 = gone) - building again" fHSFLoaded
+	rHSFFn = CompileScript "FORESKIN\Loader.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
+	; as Boot.gek: BootEnd now, or AddonDrain.gek calls it when the addons are built over the next frames
+	Let fHSFPend := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend"
+	If fHSFPend != 1
+		rHSFFn = CompileScript "FORESKIN\BootEnd.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 1
+		EndIf
+	EndIf
+	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
+	Let fHSFLeft -= 1
+	PlayerRef.AuxVarSetFlt "*HSFStressLeft" fHSFLeft
+	PlayerRef.AuxVarSetFlt "*HSFStressDone" fHSFDone
+	Let fHSFGap := GetINIFloat "Debug:StressGap" "FORESKIN/FORESKIN"
+	If fHSFGap < 1
+		Let fHSFGap := 3
+	EndIf
+	Let fHSFAt := (GetTimePlayed 0) + fHSFGap * 1000
+	PlayerRef.AuxVarSetFlt "*HSFStressAt" fHSFAt
+	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
+	PrintC "[FORESKIN] stress: rebuild %g done in %.0f ms, %g left" fHSFDone fHSFT0 fHSFLeft
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stress: rebuild %g done in %.0f ms (skin there: %g, addons pending: %g), %g left" fHSFDone fHSFT0 fHSFLoaded fHSFPend fHSFLeft
+
+End
