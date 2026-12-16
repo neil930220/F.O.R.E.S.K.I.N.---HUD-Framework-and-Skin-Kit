@@ -3848,3 +3848,11 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - 2026-12-16 LIVE SKIN SWITCH built (not run): Rebuild.gek, HSFRb, Hotkey queue (editor closes, waits out combat),
   DLL SwitchSkin -> _r, CheckRebuilt snapshot, StockHide.gek (HideStock undo via HSFStkO). Loader.gek was 20804 of the
   21000-byte lint limit: the HideStock block moved to StockHide.gek (Loader now ~20.2 KB). Details: docs/TODO.md.
+- 2026-12-16 live switch test 1 (EFT -> Vanilla -> EFT, b1b8fad): rebuilds OK (77 / 208 widgets, snapshots 310/183/310),
+  but EFT notification cards dead after switching back. Cause: xNVSE CompileScript keeps one script per path for the
+  session ("gen: ... CompileScript reads no new file in either place") and Rebuild left the first build's zGen drivers
+  registered, so old zGenHold/Fade/Change (old paths) ran beside the generic ticks on the same widgets. Fix: Rebuild
+  stops the zGen drivers (CompileScript returns the running form) + GenDrain / AddonDrain / FlipDrain before the unload;
+  Gen/GenDrain/GenTxt/GenReg compile zGen files with CompileScript <path> 1 (forceRecompile, xNVSE 6.3.3+, 2023).
+  Also reset on rebuild: HSFTyW/_n (grew by every build, cap 96) and HSFPRow names.
+  Open: a small dark box with a down and an up triangle appeared on Vanilla and stayed on EFT - not identified yet.

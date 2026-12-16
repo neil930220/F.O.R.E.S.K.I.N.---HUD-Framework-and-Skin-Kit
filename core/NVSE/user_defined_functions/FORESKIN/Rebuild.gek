@@ -4,6 +4,10 @@ Float fHSFLoaded
 Float fHSFPend
 Float fHSFGen
 String_Var sHSFSkin
+String_Var sHSFPre
+String_Var sHSFK
+Array_Var aHSFK
+Int iHSFI
 
 ; Builds the whole HUD again from skin.ini (FORESKIN.ini Skin=): destroys HSF_Skin and every widget in it, then
 ; Loader.gek and BootEnd.gek as at a game start. A live skin switch (editor Skins page "Use", or Skin= changed and the
@@ -20,6 +24,48 @@ Begin Function {}
 	; (a log line before every step: after a crash the last one names the step)
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: the HUD is built again (skin %z) - unloading HSF_Skin" sHSFSkin
 	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
+	; what runs on the old HUD stops first: the generated tick drivers (Gen.gek - every path in them is an old widget;
+	; CompileScript gives the running one, it keeps a script per file for the session), the drains of the old build
+	; (addons, Gen compiles, flip-book frames). Loader / Gen / BootEnd start the new ones.
+	Let sHSFPre := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gp"
+	If Eval (Sv_Length sHSFPre) > 1
+		Let sHSFPre := sHSFPre[1:-1]
+		Let aHSFK := Ar_List "Text", "Hold", "Fade", "Change"
+		Let iHSFI := 0
+		While iHSFI < 4
+			Let sHSFK := aHSFK[iHSFI]
+			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFK + ".gek")
+			If Eval IsFormValid rHSFFn
+				SetGameMainLoopCallback rHSFFn 0
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	rHSFFn = CompileScript "FORESKIN\GenDrain.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 0
+	EndIf
+	rHSFFn = CompileScript "FORESKIN\AddonDrain.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 0
+	EndIf
+	rHSFFn = CompileScript "FORESKIN\FlipDrain.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 0
+	EndIf
+	; the lists outside HSF_Skin that name widgets (Frame.gek): the new build fills them again
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty" 1
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPRow") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFPRow/_n" 0
+		Let iHSFI := 0
+		While iHSFI < 32
+			SetUIString ("HUDMainMenu/HSF_Root/HSFPRow/_w" + $iHSFI) "."
+			Let iHSFI += 1
+		Loop
+	EndIf
 	UnloadUIComponent "HUDMainMenu/HSF_Root/HSF_Skin"
 	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: unloaded (still there: %g, 0 = gone) - building" fHSFLoaded
@@ -46,6 +92,6 @@ Begin Function {}
 	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
 	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: done in %.0f ms (skin there: %g, addons pending: %g, rebuild %g)" fHSFT0 fHSFLoaded fHSFPend fHSFGen
-	Sv_Destruct sHSFSkin
+	Sv_Destruct sHSFSkin, sHSFPre, sHSFK
 
 End

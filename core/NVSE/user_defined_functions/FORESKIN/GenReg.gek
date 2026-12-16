@@ -180,7 +180,7 @@ Begin Function { iHSFKind, sHSFPre, sHSFDir }
 		Let iHSFK := 0
 		While iHSFK < iHSFChunks
 			Let iHSFC := 0
-			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + $iHSFK + ".gek")
+			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + $iHSFK + ".gek") 1
 			If Eval IsFormValid rHSFFn
 				Let iHSFC := 1
 			EndIf
