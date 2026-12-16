@@ -3818,3 +3818,19 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
   DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
+- 2026-12-16 SAFE TILE TEARDOWN (read-only research for live skin switching; fnv_decomp + JIP + xNVSE source):
+  JIP UnloadUIComponent = component->Destroy(true) (vtable 0, deleting dtor) - the same call the engine uses for
+  ListBox RemoveAll 0x730950 / RemoveItemNode 0x7D9AC0 and Menu::~Menu 0xA1C520. Tile_Release 0x9FF690: SetParent(0,0)
+  (unlink + parent trait 0xFB6 -1), ~Value 0xA09330 (reactions in 0x11F3358 cleared both ways, src= of other tiles ->
+  null), RemoveFadeItemsForTile (0x11F3348), NiNode RemoveObject from its parent + NiObjectGarbage (flushed in Main_Swap,
+  time-limited), children destroyed recursively. Tile::~Tile 0x9FF340: ClearInterfaceRefs 0x706C20 (IM +0xBC +0xCC +0xD0
+  +0xD4 +0xD8), dirty list 0x11F3318, hibernate list 0x11F3324. xNVSE's GetUIFloat/SetUIFloat Value* cache
+  (s_memoizedTileValues) is cleared by its hooks at 0x9FF5FB (= ~Tile epilogue) and 0x709910 (= Tile::Tile end) -> not
+  a dangling source. TileText has no global list. Destroy then ReadFile in the same frame is fine.
+  NOT cleared by Destroy: IM +0x4C (drag tile; engine writes traits 0xFEA.. through it every frame while LMB is held,
+  only tiles with trait 0xFE9, only in menu mode block of UpdateInterface 0x70C4A0). IM +0xB4/+0xB8 unused.
+  Rules: tear down from the main loop / a script frame, never inside a menu event of that tile, never during a drag.
+  So the 2026-11-29 "inject + unload corrupts the heap" conclusion is not supported by the engine code; the crash
+  cause then stays unknown (HUD cursor era, Psycho heap). NotifyStart.gek already unloads NSM_B1..7 at runtime.
+  Remaining risk for a live skin switch is FORESKIN's own state (HSFReg / slots / ticks / addons / DLL snapshot), not
+  the engine. Next step proposed: in-game stress test (unload + rebuild HSF_Skin N times, then play) before building it.
