@@ -12,6 +12,8 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   xfonts\FORESKIN_EFT.txt exist AND the active skin has [Fonts] Design=27 (EFT), else font 3. Grid.gek needs no change
   (it takes _fbd from Build). FORESKIN.ini [Debug] now lists NoLazyGrid=0. addon.ini comment updated.
 - Test: EFT skin -> FORESKIN.log "sack: fonts 27 / 28"; Vanilla skin with EFT files -> "sack: fonts 3 / 3", no crash.
+- 2026-12-17: tested OK on dev, 1.1.1 uploaded. Reporter crashed again on the EFT skin (SACK still 27/28 there). Owner: keep
+  Bender, Font=3 note added to README / addon.ini / Nexus texts (next S.A.C.K. zip). Second report -> stop auto Bender in SACK.
 
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
