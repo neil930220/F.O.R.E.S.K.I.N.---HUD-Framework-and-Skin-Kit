@@ -977,3 +977,12 @@ trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the 
 - (chat/update-rate, done, tested in game 2026-12-19) ammo count every frame, AmmoReserve without the magazine,
   AmmoTotal, reload flicker fix. Ideas: editor Settings page sliders for TextEvery / MarkerEvery (needs DLL); measure
   MarkerEvery=3/5 cost (Bench) and maybe lower the default.
+
+## Editor click fires the weapon (QQ report 2026-12-17, branch claude/project-thread-cofs78) - UNTESTED
+- Cause found: EditStart never DisableKey'd 256 (LMB), only control 4, so an attack/animation mod that reads the button
+  itself still fired on a click in F11 (the same bug S.A.C.K. fixed in 1.0.2). Fix: 256 frozen too (in _pk, so EditKeys
+  gives it back under a game menu), and EditTick takes back control 4 / key 256 when another mod switches them on again.
+- Test: F11, click and drag widgets and ImGui panel (DLL reads GetAsyncKeyState, should still work), open a container
+  over the editor (LMB must work in it), close F11 (LMB/attack back).
+- S.A.C.K. already does both; if it still fires there, the other mod reads raw input (IsKeyPressed 256 2 / DLL).
+  Waiting on the player's mod list, mouse vs controller, keyboard vs mouse mode.
