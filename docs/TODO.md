@@ -3,6 +3,12 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+
+## [Foreign.*] Fixed=1 - B42 Inspect text jumping (branch claude/project-thread-694t62 from main, 2026-12-17) - BUILT, NOT DEPLOYED, UNTESTED
+- Foreign.gek / ForeignTick.gek: slot _fx, X / Y = the place when Fixed=1. Editor DLL d52b9237548d6437 (from main):
+  Fixed place checkbox, Place X / Y, B42Inspect added fixed. Skin Guide section 11. NOTES "2026-12-17 [Foreign.*] Fixed=1".
+- Dev EFT skin needs Fixed=1, X=1822, Y=1043 (= 300,500 base / 0.667 + 1372, 293: the spot the user dragged it to).
+- The DLL is built from main: do not deploy it over a dev DLL from another branch (OVUM etc.) - merge first.
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
   S.A.C.K. Local Icons 11:30. Owner tested in game 2026-12-13 13:39: works.
