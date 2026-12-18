@@ -10,6 +10,7 @@ Begin Function {}
 	Float fHSFEdit
 	Float fHSFPc
 	Float fHSFRb
+	Float fHSFRbT
 	String_Var sHSFNow
 	String_Var sHSFWas
 
@@ -48,6 +49,19 @@ Begin Function {}
 			If Eval IsFormValid rHSFFn
 				Call rHSFFn 1
 			EndIf
+			; the HUD cursor was on: the engine and other plugins (Stewie's Tweaks) still point at the HSF tile the
+			; mouse was over for a moment - destroying it now crashed the game (2026-12-18 22:58, a call through a freed
+			; HSF_CdmTargets right in UnloadUIComponent). Wait 1.5 s of game mode first.
+			Let fHSFRbT := (GetTimePlayed 0) + 1500
+			PlayerRef.AuxVarSetFlt "*HSFRbAt" fHSFRbT
+			Return
+		EndIf
+		If MenuMode
+			Return
+		EndIf
+		Let fHSFRbT := PlayerRef.AuxVarGetFlt "*HSFRbAt"
+		Let fHSFRbT -= GetTimePlayed 0
+		If fHSFRbT > 0
 			Return
 		EndIf
 		If PlayerRef.IsInCombat

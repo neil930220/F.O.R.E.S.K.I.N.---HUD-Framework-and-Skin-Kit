@@ -3868,3 +3868,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   node flags +0x30, all trait values by id incl. filename strings) to FORESKIN_tiles.txt, 20 s after skin ready and
   after each rebuild. Tile layout used: children DList +0x04, values BSSimpleArray data +0x14 / size +0x18 (Value id +0,
   num +8, str +0xC), name +0x20, NiNode +0x2C. Pointers checked with IsBadReadPtr. DLL cc16fda629bd496a. Untested.
+- 2026-12-18 22:58 crash on a live switch from the editor Skins page (EFT -> Vanilla): EXCEPTION_ACCESS_VIOLATION inside
+  Rebuild.gek's UnloadUIComponent ("unloaded" line never written), eip/ecx = float data (call through a freed tile),
+  nvse_stewie_tweaks.dll +0x3362E on top of the stack, HSF_CdmTargets (C.O.N.D.O.M. Brackets, last child of HSF_Skin)
+  being torn down. The unload ran in the same frame as EditEnd ("rebuild: closing the editor first", "edit mode ended",
+  then unload): the HUD cursor had just been on, and something (engine mouse-over / Stewie's Tweaks) still pointed at
+  an HSF tile. The 20+ StressRebuild runs never had the editor open. Fix: Hotkey.gek waits 1.5 s of game mode after
+  EditEnd (AuxVar *HSFRbAt) and never rebuilds in MenuMode. Untested.
