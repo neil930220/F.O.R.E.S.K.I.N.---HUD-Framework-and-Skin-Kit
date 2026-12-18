@@ -3818,6 +3818,88 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
   DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
+- 2026-12-16 SAFE TILE TEARDOWN (read-only research for live skin switching; fnv_decomp + JIP + xNVSE source):
+  JIP UnloadUIComponent = component->Destroy(true) (vtable 0, deleting dtor) - the same call the engine uses for
+  ListBox RemoveAll 0x730950 / RemoveItemNode 0x7D9AC0 and Menu::~Menu 0xA1C520. Tile_Release 0x9FF690: SetParent(0,0)
+  (unlink + parent trait 0xFB6 -1), ~Value 0xA09330 (reactions in 0x11F3358 cleared both ways, src= of other tiles ->
+  null), RemoveFadeItemsForTile (0x11F3348), NiNode RemoveObject from its parent + NiObjectGarbage (flushed in Main_Swap,
+  time-limited), children destroyed recursively. Tile::~Tile 0x9FF340: ClearInterfaceRefs 0x706C20 (IM +0xBC +0xCC +0xD0
+  +0xD4 +0xD8), dirty list 0x11F3318, hibernate list 0x11F3324. xNVSE's GetUIFloat/SetUIFloat Value* cache
+  (s_memoizedTileValues) is cleared by its hooks at 0x9FF5FB (= ~Tile epilogue) and 0x709910 (= Tile::Tile end) -> not
+  a dangling source. TileText has no global list. Destroy then ReadFile in the same frame is fine.
+  NOT cleared by Destroy: IM +0x4C (drag tile; engine writes traits 0xFEA.. through it every frame while LMB is held,
+  only tiles with trait 0xFE9, only in menu mode block of UpdateInterface 0x70C4A0). IM +0xB4/+0xB8 unused.
+  Rules: tear down from the main loop / a script frame, never inside a menu event of that tile, never during a drag.
+  So the 2026-11-29 "inject + unload corrupts the heap" conclusion is not supported by the engine code; the crash
+  cause then stays unknown (HUD cursor era, Psycho heap). NotifyStart.gek already unloads NSM_B1..7 at runtime.
+  Remaining risk for a live skin switch is FORESKIN's own state (HSFReg / slots / ticks / addons / DLL snapshot), not
+  the engine. Next step proposed: in-game stress test (unload + rebuild HSF_Skin N times, then play) before building it.
+- 2026-12-16 StressTick.gek (Debug StressRebuild=N / StressGap): the in-game test for the teardown above. Unload +
+  full Loader + BootEnd from a game-mode main-loop callback. NOT RUN yet. Every HSF_Root sibling inject (HSFSt, HSFFgn,
+  HSFFlt, HSFStk, HSFPrmT, HSFTyW, HSFPRow, HSFBench) is guarded by IsComponentLoaded, so a rebuild adds none twice.
+- 2026-12-16 StressRebuild results (EFT 208 + CONDOM/SACK 100 widgets, dev): run 1 rebuilds 1-6 clean, crash at 19:56
+  while rebuild 6's addons were built as combat with Brock (Rivet City) started: AI Linear Task Thread 1, stewie
+  Actor::GetCombatController, no FORESKIN/tile in stack. StressRebuild=0 + same fight: no crash. 20 rebuilds then fight:
+  no crash, every rebuild 3.3-3.6 s, unload always clean, counts identical (259 per type sum), longest addon frame
+  40-64 ms. Fight during rebuilds again: no crash in 5 rebuilds, but each took ~11 s (heavy combat frames), first one
+  had a 1966 ms frame. Verdict: teardown + rebuild leaves no broken state; the single crash is unproven (combat start
+  during a multi-second hitch, or stewie's own). For the real switch: refuse in combat / spread the build.
+  Log bug: after a rebuild the LoadEnd summary says "skin  loaded - 0 widgets" (name and count lost).
+- 2026-12-16 LIVE SKIN SWITCH built (not run): Rebuild.gek, HSFRb, Hotkey queue (editor closes, waits out combat),
+  DLL SwitchSkin -> _r, CheckRebuilt snapshot, StockHide.gek (HideStock undo via HSFStkO). Loader.gek was 20804 of the
+  21000-byte lint limit: the HideStock block moved to StockHide.gek (Loader now ~20.2 KB). Details: docs/TODO.md.
+- 2026-12-16 live switch test 1 (EFT -> Vanilla -> EFT, b1b8fad): rebuilds OK (77 / 208 widgets, snapshots 310/183/310),
+  but EFT notification cards dead after switching back. Cause: xNVSE CompileScript keeps one script per path for the
+  session ("gen: ... CompileScript reads no new file in either place") and Rebuild left the first build's zGen drivers
+  registered, so old zGenHold/Fade/Change (old paths) ran beside the generic ticks on the same widgets. Fix: Rebuild
+  stops the zGen drivers (CompileScript returns the running form) + GenDrain / AddonDrain / FlipDrain before the unload;
+  Gen/GenDrain/GenTxt/GenReg compile zGen files with CompileScript <path> 1 (forceRecompile, xNVSE 6.3.3+, 2023).
+  Also reset on rebuild: HSFTyW/_n (grew by every build, cap 96) and HSFPRow names.
+  Open: a small dark box with a down and an up triangle appeared on Vanilla and stayed on EFT - not identified yet.
+
+## 2026-12-18 Unknown HUD triangles after a skin switch; TileDump debug
+- Bald: two ~8 px black triangles (down above up, in a small dark box) bottom right, x~2163 y~1378/1400 at 2560x1440,
+  near the stock AP meter area. A texture scan of every enabled mod's menus XML (391 small textures) found no match
+  except HeightIndicator.dds (Modern Minimap, Another Millenia Heartbeat), whose places do not fit.
+- StockHide.gek wrote `EnemyHealth/meter/HSF_Draw/visible` with SetUIFloat, which replaces its `_HSFHide` formula with
+  a fixed number for the session (a switch back to a skin without HideStock=EnemyHealth then forced it to 1). Removed
+  (572a498): the formula already follows EnemyHealth/_HSFHide.
+- New FORESKIN.ini [Debug] TileDump=1: the DLL writes every tile under HUDMainMenu (path, NiNode world translate +0x8C,
+  node flags +0x30, all trait values by id incl. filename strings) to FORESKIN_tiles.txt, 20 s after skin ready and
+  after each rebuild. Tile layout used: children DList +0x04, values BSSimpleArray data +0x14 / size +0x18 (Value id +0,
+  num +8, str +0xC), name +0x20, NiNode +0x2C. Pointers checked with IsBadReadPtr. DLL cc16fda629bd496a. Untested.
+- 2026-12-18 22:58 crash on a live switch from the editor Skins page (EFT -> Vanilla): EXCEPTION_ACCESS_VIOLATION inside
+  Rebuild.gek's UnloadUIComponent ("unloaded" line never written), eip/ecx = float data (call through a freed tile),
+  nvse_stewie_tweaks.dll +0x3362E on top of the stack, HSF_CdmTargets (C.O.N.D.O.M. Brackets, last child of HSF_Skin)
+  being torn down. The unload ran in the same frame as EditEnd ("rebuild: closing the editor first", "edit mode ended",
+  then unload): the HUD cursor had just been on, and something (engine mouse-over / Stewie's Tweaks) still pointed at
+  an HSF tile. The 20+ StressRebuild runs never had the editor open. Fix: Hotkey.gek waits 1.5 s of game mode after
+  EditEnd (AuxVar *HSFRbAt) and never rebuilds in MenuMode. Untested.
+- 2026-12-18 empty notification cards after a live switch (Vanilla -> EFT): the card text WAS written (NtfLine0/T string
+  set, visible 1) but alpha 0. The root fade channels _HSF+Fade0..511 outlive HSF_Skin; Vanilla's faders had left theirs
+  at 0, EFT numbers its widgets anew, and EFT's NtfLine0 (fc 79, not a fader) sat on Vanilla's hidden CdmLine2 channel.
+  32 such stray zeros after the switch (NtfPlate/Item/Spin/Line, NtfQ rows, Loc colon, ...). LoadXc only ever sets
+  channels to 0 (it assumes the 1 of Channels.xml / the DLL = a game start). Fix: Rebuild.gek sets every channel up to
+  HSFReg/_cap (at least 512) back to 1 before the unload. Found with the TileDump card dumps.
+- 2026-12-18 23:26 second crash, same place (editor Skins page switch, even with the 1.5 s wait): CrashLogger now names
+  nvse_stewie_tweaks Inlines::UI::Tile__Value__RemoveFromReactionMap+0x14 (UI.cpp:58), HSF_CdmTargets on the stack.
+  A switch with the plain FORESKIN key and the editor never opened did not crash. Widgets point at widgets built
+  before them (Frame.gek: Parent= adds HSF_<parent>/_sdx, stacks read HSF_<prev>/_sk + visible). Rebuild.gek now
+  unloads the widgets one by one, last built first (HSFEd/_w list), then HSF_Skin; each name goes to
+  Generated/rebuild_last.txt before its unload. Untested.
+- 2026-12-18 23:39 third crash, same flow (Shift+F11, Skins page, picked None): Tile__Value__RemoveFromReactionMap+0x19
+  (eax 0, edi 0 = a lookup that found nothing), rebuild_last.txt "299 .../HSF_CdmTargets" = the FIRST widget unloaded.
+  So the order of the widgets is not it; CdmTargets itself is. What sets it apart: Brackets.gek is the only builder
+  whose children read their parent's values (T<i> x/y read parent() x/y, every corner/bar/text reads parent() _hw _hh
+  _fa: 18 parent() formulas; elsewhere Icon/Layer 1 each), and with the editor open DxMarks shows two sample boxes
+  (Mk0On 1, Mk1On 2, Ds "24m"/"31m"), the only time T0/T1 and their texts are ever shown when no enemy is marked.
+  Stewie's Tweaks source is not public, so the map's rules are unknown. Next build: UnloadBox.gek takes a Brackets
+  widget (any widget with a T0 child) down leaf first (box pictures and texts, the box, then the widget), each path
+  to rebuild_last.txt first - fixes it if the parent-before-child order was the problem, else names the exact tile.
+  Also Rebuild.gek resets _HSF+SysMkWn to 0 (Brackets.gek appends to that list, it grew by one per rebuild). Untested.
+- 2026-12-18 23:53 TESTED OK in game (164f575 deployed 23:47): editor Skins page EFT -> Vanilla, no crash; the
+  notification cards show their text after the switch (a33dd69 fade reset). Leaf-first unload of the Brackets widget
+  fixed the Stewie's Tweaks crash.
 
 ## 2026-12-18 SAVING card spinner showed the stock compass strip (late sheet pictures)
 - EFT notify card while saving: the NtfSpin# tile (sprite sheet lib/notify/spin_sheet.dds, one F0 tile, FlipSheet.gek)

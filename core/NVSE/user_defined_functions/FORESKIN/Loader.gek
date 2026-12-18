@@ -40,6 +40,7 @@ Begin Function {}
 	Float fHSFPy
 	Float fHSFWs
 	Int iHSFPend
+Int iHSFSt
 
 	Let fHSFT0 := GetTimePlayed 0
 
@@ -61,6 +62,14 @@ Begin Function {}
 	; The HUD is built once per game session and never destroyed: destroying injected tiles while the game
 	; runs corrupts memory (crash tests 2026-11-29). Later save loads keep it; the editor and F11 change it live.
 	Let iHSFKeep := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
+	; HSFRb (Rebuild.gek, a live skin switch): _r rebuild asked for, _m "waits for the end of combat" said, _g rebuilds
+	; so far, _s "|" + the skin HSF_Skin was built from. Outside HSF_Skin, so it stays over a rebuild.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFRb") == 0
+		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFRb%q><visible>0</visible><_r>0</_r><_m>0</_m><_g>0</_g><_s>.</_s></rect>"
+	EndIf
+	If iHSFKeep == 0
+		SetUIString "HUDMainMenu/HSF_Root/HSFRb/_s" ("|" + sHSFSkin)
+	EndIf
 	If iHSFKeep == 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin already built in this game session - kept (F11 applies the live keys, the rest needs a restart)"
 	EndIf
@@ -344,10 +353,11 @@ Begin Function {}
 	If iHSFLen > 0
 		Let iHSFOk := 0
 		While iHSFOk < iHSFLen
-			Let iHSFKeep := 1
-			While iHSFKeep < 6
-				SetUIFloat ("HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFOk + "/_h" + $iHSFKeep) 0
-				Let iHSFKeep += 1
+			; (not iHSFKeep: it must stay 0 for a build, else a rebuild - Rebuild.gek - lost its load-times line)
+			Let iHSFSt := 1
+			While iHSFSt < 6
+				SetUIFloat ("HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFOk + "/_h" + $iHSFSt) 0
+				Let iHSFSt += 1
 			Loop
 			Let iHSFOk += 1
 		Loop
@@ -463,37 +473,12 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "EnemyB.gek did not compile"
 	EndIf
 
-	Let sHSFType := GetINIString "Skin:HideStock" (sHSFFile)
-	Let iHSFLen := Sv_Length sHSFType
-	; (1.5.0) HideStock=Messages: the skin draws the game's corner messages itself (Ntf channels, DxNotify.gek hides the
-	; game's own while FORESKIN has taken them over - Notify.ini Takeover); HideStock=Quest: the quest messages (QuestTakeover)
-	SetUIFloat "HUDMainMenu/_HSF+SysNtfSkin" 0
-	SetUIFloat "HUDMainMenu/_HSF+SysNtfQSkin" 0
-	If iHSFLen > 0
-		If Eval (Sv_Find "Messages" sHSFType) > -1
-			SetUIFloat "HUDMainMenu/_HSF+SysNtfSkin" 1
-		EndIf
-		If Eval (Sv_Find "Quest" sHSFType) > -1
-			SetUIFloat "HUDMainMenu/_HSF+SysNtfQSkin" 1
-		EndIf
-		If Eval (Sv_Find "EnemyHealth" sHSFType) > -1
-			Let fHSFT1 := 0 - 9999
-			SetUIFloat "HUDMainMenu/EnemyHealth/_HSFHide" 1
-			SetUIFloat "HUDMainMenu/EnemyHealth/meter/HSF_Draw/visible" 0
-			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/alpha" 0
-			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/x" fHSFT1
-			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/alpha" 0
-			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/x" fHSFT1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock EnemyHealth hidden (HideStock)"
-		EndIf
-		If Eval (Sv_Find "XPMeter" sHSFType) > -1
-			Let fHSFT1 := 0 - 9999
-			SetUIFloat "HUDMainMenu/XPMeter/x" fHSFT1
-		EndIf
-		If Eval (Sv_Find "SneakMeter" sHSFType) > -1
-			Let fHSFT1 := 0 - 9999
-			SetUIFloat "HUDMainMenu/SneakMeter/x" fHSFT1
-		EndIf
+	; HideStock (StockHide.gek): the stock parts the skin hides, and those a skin before it hid shown again
+	rHSFTickFn = CompileScript "FORESKIN\StockHide.gek"
+	If Eval IsFormValid rHSFTickFn
+		Call rHSFTickFn sHSFFile
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "StockHide.gek did not compile - HideStock ignored (see nvse.log)"
 	EndIf
 
 	rHSFTickFn = CompileScript "FORESKIN\MarkerTick.gek"

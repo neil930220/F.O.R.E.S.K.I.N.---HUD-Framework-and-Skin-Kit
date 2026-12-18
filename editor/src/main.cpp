@@ -1113,6 +1113,10 @@ static const std::string kSkinTiles = "HUDMainMenu/HSF_Root/HSF_Skin/";
 static SkinFile g_built;
 static std::vector<WidgetInfo> g_builtWidgets;
 static bool g_builtTaken = false;
+static std::string g_builtSkin;	// the skin folder HSF_Skin was built from (the snapshot's)
+static double g_snapGen = 0;	// HSF_Root/HSFRb/_g when the snapshot was taken: Rebuild.gek counts it up
+static int g_snapNotReady = 0;
+static const std::string kRebuildTile = "HUDMainMenu/HSF_Root/HSFRb";
 static std::map<std::string, void *> g_exprCache;
 
 static void *CachedExpr(const std::string &text)
@@ -2576,7 +2580,7 @@ static void TakeBuiltSnapshot()
 	// FORESKIN 1.5.0 builds the addons after the load frame (AddonDrain.gek) and sets _HSF+SysIsSkinReady to 1 when
 	// every widget is there and Generated/colours.txt is complete: wait for it (missing channel = ready, as before).
 	// After 30 checks (about a minute) it is taken anyway, so a start that never sets the channel still gets one.
-	static int notReady = 0;
+	int &notReady = g_snapNotReady;
 	if (ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) < 0.5 && notReady < 30)
 	{
 		if (notReady++ == 0) Log("built snapshot: waiting until the skin is ready (_HSF+SysIsSkinReady)");
@@ -2588,6 +2592,8 @@ static void TakeBuiltSnapshot()
 	g_built = g_skin;
 	g_builtWidgets = g_widgets;
 	g_builtTaken = true;
+	g_builtSkin = g_skinName;
+	g_snapGen = ReadUi(kRebuildTile + "/_g", 0);
 	PushedAll();	// the HUD was just built from this skin.ini
 	LoadColourRegistry();
 	ReadFontNames();
@@ -2826,6 +2832,26 @@ static void SwitchSkin(const std::string &folder)
 {
 	std::string old = g_skinName;
 	if (!g_pickId.empty()) FinishPick();
+	// FORESKIN 1.4.2: a skin other than the one the HUD was built from is built from scratch - Hotkey.gek closes the
+	// editor, waits for the end of a fight and calls Rebuild.gek (destroys HSF_Skin, Loader.gek again). Without
+	// HSFRb (older scripts) the live apply below, with its restart list.
+	if (g_builtTaken && !IniEquals(folder, g_builtSkin) && UiExists(kRebuildTile))
+	{
+		std::string pathIni = g_root + "Data\\Config\\FORESKIN\\Skins\\" + folder + "\\skin.ini";
+		if (GetFileAttributesA(pathIni.c_str()) == INVALID_FILE_ATTRIBUTES)
+		{
+			g_status = "Cannot open the skin " + folder + " - staying on " + old;
+			return;
+		}
+		SetHsfIni("Skin", folder);
+		LiveBatch b;
+		b.Num(kRebuildTile + "/_r", 1);
+		b.Run("rebuild request");
+		g_skinListDirty = true;
+		g_status = "Switching to " + folder + ": the editor closes and the HUD is built again (a few seconds, after the fight if you are in one). Shift + F11 opens the editor again.";
+		Log("skin switch: %s -> %s, the HUD is built again (Rebuild.gek)", old.c_str(), folder.c_str());
+		return;
+	}
 	SetHsfIni("Skin", folder);
 	LoadSkin();
 	if (!g_skin.loaded)
@@ -3277,9 +3303,160 @@ static void ApplyStockDrag()
 	g_stkDragClear = true;
 }
 
+// ---------------------------------------------------------------- HUD tile dump (FORESKIN.ini [Debug] TileDump=1)
+// Writes every tile under HUDMainMenu to FORESKIN_tiles.txt in the game folder: its path, where its NiNode is drawn
+// (world translate, screen pixels), the node's flags (bit 0 = culled, not drawn) and all its trait values (built-in
+// ids 0xFA1.. by number, "_name" user traits >= 10000, strings such as filename). Made to find which mod draws an
+// unknown piece of the HUD: look for the tile at its screen place. Once 20 s after the skin is ready and again after
+// every rebuild (skin switch). Read-only; every pointer is checked before it is read.
+// Tile layout (FNV 1.4.0.525, JIP Tile): +0x04 children DList (first +4, last +8, count +C; node: next, prev, data),
+// +0x10 values BSSimpleArray (data +0x14, size +0x18; Value: id +0, parent +4, num +8, str +0xC), +0x20 name (char *),
+// +0x28 parent, +0x2C NiNode. NiAVObject: flags +0x30, world translate +0x8C.
+static int g_tileDumpWant = -1;		// -1 = not read yet, 0 = off, 1 = on
+static DWORD g_tileDumpDue = 0;		// GetTickCount when the next dump runs, 0 = none planned
+static double g_tileDumpGen = -1;
+
+static bool CanRead(const void *p, size_t n) { return p && !IsBadReadPtr(p, n); }
+static const char *SafeStr(const char *s)
+{
+	if (!CanRead(s, 1)) return "";
+	for (int i = 0; i < 256; i++)
+	{
+		if (!CanRead(s + i, 1)) return "";
+		if (!s[i]) return s;
+	}
+	return "(long)";
+}
+
+static void DumpTile(FILE *f, uint8_t *t, const std::string &parentPath, int depth, int &count)
+{
+	if (count >= 60000 || depth > 64 || !CanRead(t, 0x30)) return;
+	count++;
+	const char *nm = SafeStr(*(const char **)(t + 0x20));
+	std::string path = parentPath.empty() ? std::string(nm) : parentPath + "/" + nm;
+	fprintf(f, "%s", path.c_str());
+	uint8_t *node = *(uint8_t **)(t + 0x2C);
+	if (CanRead(node, 0x98))
+	{
+		float *w = (float *)(node + 0x8C);
+		fprintf(f, "\tat %.1f %.1f\tflags %X", w[0], w[1], *(uint32_t *)(node + 0x30));
+	}
+	else fprintf(f, "\tno node");
+	uint8_t **vals = *(uint8_t ***)(t + 0x14);
+	uint32_t nv = *(uint32_t *)(t + 0x18);
+	if (nv > 4096) nv = 0;
+	if (nv && CanRead(vals, nv * 4))
+		for (uint32_t i = 0; i < nv; i++)
+		{
+			uint8_t *v = vals[i];
+			if (!CanRead(v, 0x10)) continue;
+			uint32_t id = *(uint32_t *)v;
+			const char *s = *(const char **)(v + 0xC);
+			if (s && CanRead(s, 1) && *s) fprintf(f, "\t%X=\"%s\"", id, SafeStr(s));
+			else fprintf(f, "\t%X=%g", id, *(float *)(v + 8));
+		}
+	fputc('\n', f);
+	uint8_t *n = *(uint8_t **)(t + 0x04);
+	for (int k = 0; n && k < 20000 && CanRead(n, 0xC); k++)
+	{
+		uint8_t *child = *(uint8_t **)(n + 8);
+		if (child) DumpTile(f, child, path, depth + 1, count);
+		n = *(uint8_t **)n;
+	}
+}
+
+static void TileDump(const char *why)
+{
+	if (!g_slotsGame) return;
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	uint8_t *root = hud ? *(uint8_t **)(hud + 4) : nullptr;
+	if (!CanRead(root, 0x30))
+	{
+		Log("tile dump (%s): no HUDMainMenu tile", why);
+		return;
+	}
+	std::string file = g_root + "FORESKIN_tiles.txt";
+	FILE *f = fopen(file.c_str(), "a");
+	if (!f)
+	{
+		Log("tile dump (%s): cannot write %s", why, file.c_str());
+		return;
+	}
+	SYSTEMTIME st;
+	GetLocalTime(&st);
+	fprintf(f, "==== %02d:%02d:%02d tile dump (%s), screen %d x %d\n", st.wHour, st.wMinute, st.wSecond, why,
+		GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+	int count = 0;
+	DumpTile(f, root, "", 0, count);
+	fprintf(f, "==== %d tiles\n", count);
+	fclose(f);
+	Log("tile dump (%s): %d tiles written to FORESKIN_tiles.txt", why, count);
+}
+
+static void TileDumpTick()
+{
+	if (g_tileDumpWant < 0)
+	{
+		std::string v = ReadIniValue(g_root + "Data\\Config\\FORESKIN\\FORESKIN.ini", "Debug", "TileDump");
+		g_tileDumpWant = atoi(v.c_str()) > 0 ? 1 : 0;
+		if (g_tileDumpWant) Log("tile dump: on (FORESKIN.ini [Debug] TileDump) - 20 s after the skin is ready and after every rebuild");
+	}
+	if (!g_tileDumpWant || !g_script) return;
+	if (ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) < 0.5) return;
+	double gen = ReadUi(kRebuildTile + "/_g", 0);
+	if (gen != g_tileDumpGen)
+	{
+		g_tileDumpGen = gen;
+		g_tileDumpDue = GetTickCount() + 20000;
+	}
+	if (g_tileDumpDue && GetTickCount() >= g_tileDumpDue)
+	{
+		g_tileDumpDue = 0;
+		char why[32];
+		snprintf(why, sizeof why, "rebuild %g", gen);
+		TileDump(why);
+	}
+	// a notification card comes up (_HSF+Ntf0On 0 -> 1, NotifyPush.gek): one dump 1 s later, while it is on screen -
+	// up to 5 a session (FORESKIN_tiles.txt grows ~1 MB a dump)
+	static bool cardWasOn = false;
+	static int cardDumps = 0;
+	static DWORD cardDue = 0;
+	bool cardOn = ReadUi("HUDMainMenu/_HSF+Ntf0On", 0) > 0.5;
+	if (cardOn && !cardWasOn && cardDumps < 5 && !cardDue) cardDue = GetTickCount() + 1000;
+	cardWasOn = cardOn;
+	if (cardDue && GetTickCount() >= cardDue)
+	{
+		cardDue = 0;
+		cardDumps++;
+		std::string line = ReadUiText("HUDMainMenu/_HSF+Ntf0Line"), title = ReadUiText("HUDMainMenu/_HSF+Ntf0Title");
+		std::string shown = ReadUiText(kSkinTiles + "HSF_NtfLine0/T/string");
+		Log("tile dump: card %d up - Ntf0Line \"%s\", Ntf0Title \"%s\", NtfLine0/T \"%s\", NtfCard0 visible %g alpha %g, NtfLine0 visible %g alpha %g",
+			cardDumps, line.c_str(), title.c_str(), shown.c_str(), ReadUi(kSkinTiles + "HSF_NtfCard0/visible", -1),
+			ReadUi(kSkinTiles + "HSF_NtfCard0/alpha", -1), ReadUi(kSkinTiles + "HSF_NtfLine0/visible", -1), ReadUi(kSkinTiles + "HSF_NtfLine0/alpha", -1));
+		char why[32];
+		snprintf(why, sizeof why, "card %d", cardDumps);
+		TileDump(why);
+	}
+}
+
+// The HUD was built again (Rebuild.gek: a skin switch, or the StressRebuild test): the snapshot of what it was built
+// from is out of date - take a new one once the new HUD is ready.
+static void CheckRebuilt()
+{
+	if (!g_builtTaken || !g_script) return;
+	double gen = ReadUi(kRebuildTile + "/_g", 0);
+	if (gen == g_snapGen) return;
+	Log("HUD built again (rebuild %g) - a new built snapshot follows", gen);
+	g_builtTaken = false;
+	g_snapNotReady = 0;
+	g_restart.clear();
+}
+
 static void OnMainLoop()
 {
 	g_loopCount++;
+	CheckRebuilt();
+	if ((g_loopCount % 10) == 1) TileDumpTick();
 	if ((g_loopCount % 120) == 1)
 	{
 		if (g_br.exHudR)
@@ -6114,7 +6291,7 @@ static void DrawSkins()
 		else if (ImGui::SmallButton("Use"))
 			g_switchTo = e.folder;
 		if (ImGui::IsItemHovered() && !cur)
-			g_help = "Switch to this skin now: what can change while the game runs changes at once, the rest (new widgets, counts, HideStock, BaseHeight ...) after a restart.";
+			g_help = "Switch to this skin now: the editor closes and the HUD is built again from this skin (a few seconds; in a fight it waits until the fight is over).";
 		ImGui::PopID();
 	}
 	if (g_skinList.empty()) ImGui::TextDisabled("No skins found");

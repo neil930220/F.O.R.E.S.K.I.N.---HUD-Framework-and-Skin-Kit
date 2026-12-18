@@ -106,7 +106,7 @@ Begin Function {}
 			Let iHSFK += 1
 			Let iHSFI := 0
 		ElseIf iHSFI < iHSFC
-			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + $iHSFI + ".gek")
+			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + $iHSFI + ".gek") 1
 			If Eval (IsFormValid rHSFFn) == 0
 				SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_ok" + sHSFKn) 0
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "gen: zGen%z%g.gek did not compile - see nvse.log" sHSFKn iHSFI
@@ -116,7 +116,7 @@ Begin Function {}
 		Else
 			; the driver, then it takes the generic script's place
 			If iHSFOk == 1
-				rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek")
+				rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek") 1
 				If Eval IsFormValid rHSFFn
 					SetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFT) 1
 					If iHSFK == 1

@@ -1,0 +1,88 @@
+String_Var sHSFFile
+String_Var sHSFType
+Int iHSFLen
+Float fHSFT1
+Float fHSFS
+Float fHSFB
+Float fHSFX
+
+; HideStock= of the skin (Loader.gek, at every load and every rebuild): the stock HUD parts the skin draws itself are
+; moved away; those an earlier skin of this game session hid and this one does not are put back (a live skin switch,
+; Rebuild.gek). Messages / Quest are channels (DxNotify.gek), set again here every time.
+Begin Function { sHSFFile }
+
+	Let sHSFType := GetINIString "Skin:HideStock" (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFType
+	; the stock parts HideStock moves away, as they were before the first hide of this game session (HSFStkO, made
+	; once): a skin switch (Rebuild.gek) to a skin that does not hide them puts them back. _he/_hx/_hs 1 = hidden now.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFStkO") == 0
+		Let fHSFT1 := GetUIFloat "HUDMainMenu/XPMeter/x"
+		Let fHSFS := GetUIFloat "HUDMainMenu/SneakMeter/x"
+		Let fHSFB := GetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/x"
+		Let fHSFX := GetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/x"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFStkO%q><visible>0</visible><_he>0</_he><_hx>0</_hx><_hs>0</_hs><_xx>%g</_xx><_sx>%g</_sx><_bx>%g</_bx><_tx>%g</_tx></rect>" fHSFT1 fHSFS fHSFB fHSFX
+	EndIf
+	; (EnemyHealth's meter picture HSF_Draw follows EnemyHealth/_HSFHide by its own formula: never SetUIFloat its
+	; visible - that replaces the formula with a fixed number for the rest of the session)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_he") == 1
+		If Eval (Sv_Find "EnemyHealth" sHSFType) < 0
+			SetUIFloat "HUDMainMenu/EnemyHealth/_HSFHide" 0
+			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/alpha" 255
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_bx"
+			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/x" fHSFT1
+			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/alpha" 255
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_tx"
+			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/x" fHSFT1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_he" 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock EnemyHealth shown again (not in this skin's HideStock)"
+		EndIf
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_hx") == 1
+		If Eval (Sv_Find "XPMeter" sHSFType) < 0
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_xx"
+			SetUIFloat "HUDMainMenu/XPMeter/x" fHSFT1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_hx" 0
+		EndIf
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_hs") == 1
+		If Eval (Sv_Find "SneakMeter" sHSFType) < 0
+			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_sx"
+			SetUIFloat "HUDMainMenu/SneakMeter/x" fHSFT1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_hs" 0
+		EndIf
+	EndIf
+	; (1.5.0) HideStock=Messages: the skin draws the game's corner messages itself (Ntf channels, DxNotify.gek hides the
+	; game's own while FORESKIN has taken them over - Notify.ini Takeover); HideStock=Quest: the quest messages (QuestTakeover)
+	SetUIFloat "HUDMainMenu/_HSF+SysNtfSkin" 0
+	SetUIFloat "HUDMainMenu/_HSF+SysNtfQSkin" 0
+	If iHSFLen > 0
+		If Eval (Sv_Find "Messages" sHSFType) > -1
+			SetUIFloat "HUDMainMenu/_HSF+SysNtfSkin" 1
+		EndIf
+		If Eval (Sv_Find "Quest" sHSFType) > -1
+			SetUIFloat "HUDMainMenu/_HSF+SysNtfQSkin" 1
+		EndIf
+		If Eval (Sv_Find "EnemyHealth" sHSFType) > -1
+			Let fHSFT1 := 0 - 9999
+			SetUIFloat "HUDMainMenu/EnemyHealth/_HSFHide" 1
+			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/alpha" 0
+			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/x" fHSFT1
+			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/alpha" 0
+			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/x" fHSFT1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_he" 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "stock EnemyHealth hidden (HideStock)"
+		EndIf
+		If Eval (Sv_Find "XPMeter" sHSFType) > -1
+			Let fHSFT1 := 0 - 9999
+			SetUIFloat "HUDMainMenu/XPMeter/x" fHSFT1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_hx" 1
+		EndIf
+		If Eval (Sv_Find "SneakMeter" sHSFType) > -1
+			Let fHSFT1 := 0 - 9999
+			SetUIFloat "HUDMainMenu/SneakMeter/x" fHSFT1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_hs" 1
+		EndIf
+	EndIf
+	Sv_Destruct sHSFType
+
+End

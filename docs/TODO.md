@@ -3,6 +3,28 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Live skin switch, step 2: the real switch (branch claude/project-thread-p7a56d, 2026-12-16, owner "ok") - BUILT, NOT DEPLOYED, UNTESTED in game
+- Rebuild.gek: unload HSF_Skin + Loader + BootEnd, counts HSF_Root/HSFRb/_g. HSFRb (Loader, outside HSF_Skin): _r ask,
+  _m combat message said, _s "|" + built skin. Hotkey.gek: _r=1 -> EditEnd 1 if editing, wait while IsInCombat, then
+  Rebuild; FORESKIN key with Skin= different from _s -> _r=1 (works without the DLL).
+- DLL (51faeb49): Skins page "Use" with another skin than the built one -> Skin= + _r=1 (old live path when HSFRb is
+  missing); CheckRebuilt() retakes the built snapshot when _g changes.
+- StockHide.gek (out of Loader, which was at 20.8 of 21 KB): HideStock + HSFStkO keeps the stock x values from before
+  the first hide; a skin without EnemyHealth/XPMeter/SneakMeter in HideStock puts them back.
+- Loader fix: the state-layout reset loop used iHSFKeep as its counter, so a rebuild skipped the HSFAq load-times values
+  ("skin  loaded - 0 widgets").
+- Test: EFT -> Vanilla -> EFT on the Skins page, and Skin= + F11; in combat (waits, message); stock XP / sneak / enemy
+  health back on Vanilla; editor opens on the new skin with an empty restart list; S.A.C.K./B.A.N.K. still work.
+- Not handled: addons' own roots outside HSF_Skin stay as they are (they do not depend on the skin).
+
+## Live skin switch, step 1: teardown stress test (branch claude/project-thread-p7a56d, 2026-12-16, owner "做 1 的壓力測試版") - BUILT, NOT DEPLOYED, UNTESTED in game
+- FORESKIN.ini [Debug] StressRebuild=N, StressGap=s: BootEnd.gek starts StressTick.gek (once per load, 10 s later);
+  each step (game mode only, editor closed, addons not pending): UnloadUIComponent HSF_Skin, Loader.gek, BootEnd.gek.
+- Test: StressRebuild=20 on EFT + addons, then play ~10 min in Megaton with grenades (the 2026-11-29 repro); A/B with
+  and without the heap replacer. Check FORESKIN.log "stress:" lines, widget counts equal each rebuild, editor still works.
+- Not handled yet (only matters for the real switch): addon roots outside HSF_Skin (HSF_Root/SACK, BANK ...), HSFSt
+  entries, DLL built snapshot (g_builtTaken never retaken), HideStock un-hide.
+
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
   S.A.C.K. Local Icons 11:30. Owner tested in game 2026-12-13 13:39: works.
