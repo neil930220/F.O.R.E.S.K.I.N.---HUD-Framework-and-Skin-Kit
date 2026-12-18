@@ -123,7 +123,7 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 	; HSFXc _sl 1 (default, Debug SheetLateTex=0 = off): the tile starts with no picture, FlipLate.gek gives it the sheet
 	; later (one sheet a frame), so the big picture is not read in the load frame
 	Let iHSFQ := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sl"
-	; only a big sheet (HSFXc _sp pixels, default 1000000 = the S.H.A.F.T. figures) waits for FlipLate: a small one (spinner,
+	; only a big sheet (HSFXc _sp pixels, default 500000 = every figure sheet) waits for FlipLate: a small one (spinner,
 	; glyphs, clock digits) is read now - a late picture set on a tile that is hidden then (the notify cards) was never
 	; read by the game, the tile drew whatever texture was bound last (the stock compass strip on the SAVING card, 12-18)
 	If iHSFQ == 1

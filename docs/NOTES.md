@@ -3825,8 +3825,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   injected with an empty <filename> and FlipLate.gek sets it later; the log shows the set happened, but the picture
   never showed: the cards are hidden at that time, so the guess is the game does not read a filename set on a hidden
   tile, and the tile draws the texture bound last (the stock HUD compass). Not proven by decomp.
-- Fix: only sheets of at least HSFXc _sp pixels (default 1000000, Debug SheetLateMinPixels) wait for FlipLate. The
+- Fix: only sheets of at least HSFXc _sp pixels (default 500000, Debug SheetLateMinPixels) wait for FlipLate. The
   spinner / glyph / box / clock sheets (<= 0.21 MP) are read at the build again (they cost ~6 ms all together before
-  the late set); the Operator (1.1 MP) and S.H.A.F.T. (2.3 MP) figure sheets stay late, the Vault Boy ones (0.99 MP)
-  fall just under the line and are read at the build. The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
+  the late set); every figure sheet stays late (Vault Boy 0.99 MP, Operator 1.1 MP, S.H.A.F.T. 2.3 MP).
+  The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
   <zoom> find position by then, not the frame count. Untested in game.
