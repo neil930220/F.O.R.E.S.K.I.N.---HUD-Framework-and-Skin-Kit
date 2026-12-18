@@ -3843,3 +3843,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   never below 0. Editor preview sample 30 / 120 (total 150). Channels.xml declares _HSF+AmmoTotal.
 - UNTESTED in game: the number after the slash with a gun out; the reload moment (count and clip are read in the same
   frame, so no wrong number is expected).
+- Owner test of eaf707d: reserve flickers 116 > 120 > 116 during a reload. No "is reloading" query exists (JIP has only
+  SetOnReloadWeaponEventHandler), so Data.gek / DataAlt.gek hold the last AmmoClip / AmmoTotal / AmmoReserve for up to
+  1 s while the weapon (GetEquippedObject 5) and ammo are unchanged and either the clip drops with the count unchanged
+  or the reserve rises. Last values in aux vars *HSFAmW/A/C/N/R, hold start *HSFAmH (GetTimePlayed 0, ms).
+  UNTESTED: whether the flicker is a low clip read or a high count read (both are covered), and that it lasts < 1 s.

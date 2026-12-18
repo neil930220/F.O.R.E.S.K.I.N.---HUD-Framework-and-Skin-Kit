@@ -8,6 +8,15 @@ Begin Function {}
 	Float fHSFRad
 	Int iHSFRad
 	Float fHSFPv
+	Float fHSFRes
+	Float fHSFLc
+	Float fHSFLn
+	Float fHSFLr
+	Float fHSFNow
+	Float fHSFHld
+	Int iHSFHold
+	Ref rHSFWpn
+	Ref rHSFWas
 
 	Set iHSFRad to IsModLoaded "RAD.esp"
 
@@ -91,13 +100,58 @@ Begin Function {}
 	EndIf
 	; GetItemCount counts the rounds in the weapon too: AmmoTotal = all you carry, AmmoReserve = in your pack only
 	; (what the game's own HUD shows after the slash)
+	Set fHSFRes to fHSFMax - fHSFCur
+	If fHSFRes < 0
+		Set fHSFRes to 0
+	EndIf
+	; Reload flicker (owner 2026-12-18: reserve 116 > 120 > 116 in a reload). With the same weapon and ammo, a clip that
+	; drops while the count stays (rounds cannot leave the magazine but by firing), or a reserve that rises, keeps the
+	; last numbers for up to 1 s. Firing (count drops), the reload itself (clip up, reserve down), a pickup after 1 s and
+	; a new weapon or ammo type show at once. Last values in aux vars *HSFAm* (not saved).
+	Set iHSFHold to 0
+	Set rHSFWpn to Player.GetEquippedObject 5
+	If rHSFAmmo
+		Set rHSFWas to PlayerRef.AuxVarGetRef "*HSFAmW"
+		If rHSFWpn == rHSFWas
+			Set rHSFWas to PlayerRef.AuxVarGetRef "*HSFAmA"
+			If rHSFAmmo == rHSFWas
+				Let fHSFLc := PlayerRef.AuxVarGetFlt "*HSFAmC"
+				Let fHSFLn := PlayerRef.AuxVarGetFlt "*HSFAmN"
+				Let fHSFLr := PlayerRef.AuxVarGetFlt "*HSFAmR"
+				If fHSFCur < fHSFLc && fHSFMax == fHSFLn
+					Set iHSFHold to 1
+				ElseIf fHSFRes > fHSFLr
+					Set iHSFHold to 1
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If iHSFHold == 1
+		Let fHSFNow := GetTimePlayed 0
+		Let fHSFHld := PlayerRef.AuxVarGetFlt "*HSFAmH"
+		If fHSFHld == 0
+			Set fHSFHld to fHSFNow
+			PlayerRef.AuxVarSetFlt "*HSFAmH" fHSFNow
+		EndIf
+		If fHSFNow - fHSFHld < 1000
+			Set fHSFCur to fHSFLc
+			Set fHSFMax to fHSFLn
+			Set fHSFRes to fHSFLr
+		Else
+			Set iHSFHold to 0
+		EndIf
+	EndIf
+	If iHSFHold == 0
+		PlayerRef.AuxVarSetFlt "*HSFAmH" 0
+	EndIf
+	PlayerRef.AuxVarSetRef "*HSFAmW" rHSFWpn
+	PlayerRef.AuxVarSetRef "*HSFAmA" rHSFAmmo
+	PlayerRef.AuxVarSetFlt "*HSFAmC" fHSFCur
+	PlayerRef.AuxVarSetFlt "*HSFAmN" fHSFMax
+	PlayerRef.AuxVarSetFlt "*HSFAmR" fHSFRes
 	SetUIFloat "HUDMainMenu/_HSF+AmmoClip" fHSFCur
 	SetUIFloat "HUDMainMenu/_HSF+AmmoTotal" fHSFMax
-	Set fHSFMax to fHSFMax - fHSFCur
-	If fHSFMax < 0
-		Set fHSFMax to 0
-	EndIf
-	SetUIFloat "HUDMainMenu/_HSF+AmmoReserve" fHSFMax
+	SetUIFloat "HUDMainMenu/_HSF+AmmoReserve" fHSFRes
 	SetUIFloat "HUDMainMenu/_HSF+AmmoUsesAmmo" fHSFRatio
 	Set fHSFCur to Player.IsWeaponOut
 	SetUIFloat "HUDMainMenu/_HSF+WpnIsOut" fHSFCur
