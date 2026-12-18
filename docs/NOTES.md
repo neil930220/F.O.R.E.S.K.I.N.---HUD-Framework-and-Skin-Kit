@@ -3848,3 +3848,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   1 s while the weapon (GetEquippedObject 5) and ammo are unchanged and either the clip drops with the count unchanged
   or the reserve rises. Last values in aux vars *HSFAmW/A/C/N/R, hold start *HSFAmH (GetTimePlayed 0, ms).
   UNTESTED: whether the flicker is a low clip read or a high count read (both are covered), and that it lasts < 1 s.
+- AmmoProbe result (CZ57 Avenger, owner 2026-12-18): reload start = raw clip 120 for ONE frame (27 ms), then the old
+  clip (16) for the whole reload (~6 s), then 120 at the end; the count never changes (886). The 1 s hold of 7e76a70
+  kept the one-frame 120 on screen. Replaced: with the same weapon / ammo / count a rising clip is shown only after it
+  has lasted 100 ms (aux *HSFAmQ pending value, *HSFAmH first seen). The probe stays in the code (AmmoProbe=0 = off).

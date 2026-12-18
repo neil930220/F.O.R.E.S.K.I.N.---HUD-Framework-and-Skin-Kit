@@ -104,10 +104,11 @@ Begin Function {}
 	If fHSFRes < 0
 		Set fHSFRes to 0
 	EndIf
-	; Reload flicker (owner 2026-12-18: reserve 116 > 120 > 116 in a reload). With the same weapon and ammo, a clip that
-	; drops while the count stays (rounds cannot leave the magazine but by firing), or a reserve that rises, keeps the
-	; last numbers for up to 1 s. Firing (count drops), the reload itself (clip up, reserve down), a pickup after 1 s and
-	; a new weapon or ammo type show at once. Last values in aux vars *HSFAm* (not saved).
+	; Reload flicker (owner 2026-12-18: reserve 116 > 120 > 116). AmmoProbe log of a CZ57 reload: the first frame of the
+	; reload reads the full clip (120) for ONE frame, then the old clip (16) for the whole animation, then 120 at the end.
+	; So with the same weapon, ammo and count, a clip that went UP is shown only once it has lasted 100 ms (the real
+	; end of the reload shows 0.1 s late). Firing, a pickup, a new weapon or ammo type show at once. Aux vars *HSFAm*
+	; (not saved): W weapon, A ammo, C clip shown, N count, Q pending clip, H when Q was first seen (GetTimePlayed 0, ms).
 	Set iHSFHold to 0
 	Set rHSFWpn to Player.GetEquippedObject 5
 	If rHSFAmmo
@@ -117,10 +118,7 @@ Begin Function {}
 			If rHSFAmmo == rHSFWas
 				Let fHSFLc := PlayerRef.AuxVarGetFlt "*HSFAmC"
 				Let fHSFLn := PlayerRef.AuxVarGetFlt "*HSFAmN"
-				Let fHSFLr := PlayerRef.AuxVarGetFlt "*HSFAmR"
-				If fHSFCur < fHSFLc && fHSFMax == fHSFLn
-					Set iHSFHold to 1
-				ElseIf fHSFRes > fHSFLr
+				If fHSFCur > fHSFLc && fHSFMax == fHSFLn
 					Set iHSFHold to 1
 				EndIf
 			EndIf
@@ -128,21 +126,25 @@ Begin Function {}
 	EndIf
 	If iHSFHold == 1
 		Let fHSFNow := GetTimePlayed 0
+		Let fHSFLr := PlayerRef.AuxVarGetFlt "*HSFAmQ"
 		Let fHSFHld := PlayerRef.AuxVarGetFlt "*HSFAmH"
-		If fHSFHld == 0
-			Set fHSFHld to fHSFNow
+		If fHSFLr != fHSFCur
+			PlayerRef.AuxVarSetFlt "*HSFAmQ" fHSFCur
 			PlayerRef.AuxVarSetFlt "*HSFAmH" fHSFNow
+			Set fHSFHld to fHSFNow
 		EndIf
-		If fHSFNow - fHSFHld < 1000
+		If fHSFNow - fHSFHld < 100
 			Set fHSFCur to fHSFLc
-			Set fHSFMax to fHSFLn
-			Set fHSFRes to fHSFLr
+			Set fHSFRes to fHSFMax - fHSFCur
+			If fHSFRes < 0
+				Set fHSFRes to 0
+			EndIf
 		Else
 			Set iHSFHold to 0
 		EndIf
 	EndIf
 	If iHSFHold == 0
-		PlayerRef.AuxVarSetFlt "*HSFAmH" 0
+		PlayerRef.AuxVarSetFlt "*HSFAmQ" 0
 	EndIf
 	; PROBE (temporary, 2026-12-18, FORESKIN.ini [Debug] AmmoProbe=1): when the raw clip, count, ammo or weapon change,
 	; log every frame for 3 s (FORESKIN.log "ammoprobe:"), to see what a reload reports. *HSFAmPi 0 unread, 1 off, 2 on.
@@ -182,7 +184,6 @@ Begin Function {}
 	PlayerRef.AuxVarSetRef "*HSFAmA" rHSFAmmo
 	PlayerRef.AuxVarSetFlt "*HSFAmC" fHSFCur
 	PlayerRef.AuxVarSetFlt "*HSFAmN" fHSFMax
-	PlayerRef.AuxVarSetFlt "*HSFAmR" fHSFRes
 	SetUIFloat "HUDMainMenu/_HSF+AmmoClip" fHSFCur
 	SetUIFloat "HUDMainMenu/_HSF+AmmoTotal" fHSFMax
 	SetUIFloat "HUDMainMenu/_HSF+AmmoReserve" fHSFRes
