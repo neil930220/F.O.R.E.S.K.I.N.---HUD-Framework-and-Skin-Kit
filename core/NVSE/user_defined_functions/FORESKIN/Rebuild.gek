@@ -33,7 +33,7 @@ Begin Function {}
 		DispatchEventAlt "FORESKIN:ValueCheck"
 		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_bad") == 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: NOT done - broken tile values in the HUD (FORESKIN_editor.log, value check) - restart the game to switch to %z" sHSFSkin
-			MessageEx "FORESKIN: restart the game to finish the skin switch"
+			MessageBoxEx "FORESKIN: a HUD tile value is broken (FORESKIN_editor.log) - restart the game to finish the skin switch."
 			Sv_Destruct sHSFSkin
 			Return
 		EndIf

@@ -32,6 +32,7 @@ Float fHSFPct
 Int iHSFOi
 Int iHSFOn
 Int iHSFRet
+Int iHSFVc
 
 ; One section of an addon (Addon.gek; AddonDrain.gek when the addons are built after the load, 1.5.0): the loop body
 ; Addon.gek had, unchanged. Returns 1 built, 2 skipped (counted as such), 3 both (a name the skin already has - as
@@ -190,6 +191,11 @@ Begin Function { sHSFAdd, sHSFFile, sHSFName, fHSFScale }
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFWs
 					Let fHSFTw := GetTimePlayed 0
 					Let iHSFOk := Call rHSFWidgetFn sHSFFile sHSFName fHSFWs
+					; [Debug] ValueCheck=2: the editor DLL checks every tile value after each widget
+					Let iHSFVc := GetINIFloat "Debug:ValueCheck" "FORESKIN/FORESKIN"
+					If iHSFVc == 2
+						DispatchEventAlt "FORESKIN:ValueStep"
+					EndIf
 					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc" fHSFScale
 					Let fHSFTw := (GetTimePlayed 0) - fHSFTw
 					Let fHSFTw += GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_w" + sHSFType)

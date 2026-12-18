@@ -3940,3 +3940,18 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   HSF_Skin sets HSF_Root/HSFRb/_bad 1 and Rebuild.gek does not destroy the HUD ("restart the game to finish the skin
   switch"). [Debug] ValueCheck=1 also checks the Brackets widgets every 10 frames and logs the first broken value with
   the HUD state (editing, show all, Mk0On / Mk1On / Mk0Ds), plus full checks at editor open / close. Untested.
+- 2026-12-19 01:50 value check run (bMenus=1): no crash - every rebuild refused. Broken already at "skin ready" (fresh
+  EFT start, editor never open): HSF_LocPanel values slot 0 = 0xC1A7FC00, not a Value (+0 = the tile's own address,
+  +4 = 0, +0x10 = 0x40B2), while LocPanel's real x value (formula on screen() width and me() _ax/width/_px...) lives at
+  0xC1A7FC24 and is missing from the array (6 reaction-map dependents point at it). 0 values out of order. So a slot of
+  a values array is overwritten, at or soon after the build, and not only on Brackets widgets.
+- Engine (fnv_decomp): GetOrCreateTraitValue 0x00A01000 takes critical section 0x011F3330, BinarySearch with a static
+  key value (0x011F338C), creates with Allocate(0x14) and BSSimpleArray::InsertInSortedOrder -> Insert 0x00A0CD50
+  (grows to cap+8 / cap*2 into a NEW buffer and FREES the old one; no bounds check). Stewie's 27 bytes at 0xA0101B call
+  its TileGetValue_ (no lock) and jump to the create (0xA010B9) / found (0xA0113D) paths. FalloutNV.exe on disk is
+  SteamStub-encrypted, so the original bytes come from the live game: ValueCheck>=1 now hex-dumps 0xA01000-0xA01160,
+  0xA0CD50 (Insert) and 0xA09200 once at the start.
+- Value check v2: [Debug] ValueCheck=1 checks all of HSF_Skin every 10 frames (also during the build), =2 also after
+  every widget (FORESKIN:ValueStep from Loader.gek / AddonOne.gek) and logs the first broken value with the widget just
+  built, the values array header (buffer, size, capacity), its first slots and 0xA0 bytes round the bad pointer.
+  Rebuild.gek's refusal is a MessageBoxEx now (Bald did not see the MessageEx line).

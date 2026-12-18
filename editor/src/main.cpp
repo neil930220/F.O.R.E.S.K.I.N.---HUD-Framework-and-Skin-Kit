@@ -3476,6 +3476,8 @@ static bool InGameImage(uint32_t a) { return a >= 0x00400000 && a < 0x01400000; 
 struct ValStats
 {
 	int tiles = 0, values = 0, broken = 0, order = 0;
+	uint8_t *badTile = nullptr, *badVal = nullptr;	// the first broken value: its tile, slot, pointer
+	uint32_t badSlot = 0;
 	std::vector<std::string> notes;
 	std::unordered_set<uint8_t *> tileSet;
 	void Note(const std::string &s) { if (notes.size() < 16) notes.push_back(s); }
@@ -3546,6 +3548,7 @@ static void CheckTileValues(uint8_t *t, const std::string &parentPath, int depth
 		s.values++;
 		if (ValueBroken(v, t, why, sizeof why))
 		{
+			if (!s.badTile) { s.badTile = t; s.badSlot = i; s.badVal = v; }
 			s.broken++;
 			s.Note(path + ": value " + std::to_string(i) + " of " + std::to_string(nv) + ": " + why);
 			continue;
@@ -3630,6 +3633,47 @@ static void CheckReactionMap(ValStats &s, int &entries, int &nodes, int &stale, 
 		}
 }
 
+static void HexDump(const char *what, uintptr_t a, size_t n)
+{
+	Log("  %s: %u bytes at %08X", what, (unsigned)n, (unsigned)a);
+	for (size_t o = 0; o < n; o += 16)
+	{
+		char line[100];
+		int k = snprintf(line, sizeof line, "    %08X:", (unsigned)(a + o));
+		for (size_t j = 0; j < 16 && o + j < n; j++)
+		{
+			const uint8_t *b = (const uint8_t *)(a + o + j);
+			if (CanReadFast(b, 1)) k += snprintf(line + k, sizeof line - k, " %02X", *b);
+			else k += snprintf(line + k, sizeof line - k, " ??");
+		}
+		Log("%s", line);
+	}
+}
+
+// what the first broken value looks like: the tile's values array (BSSimpleArray at +0x10: vtable, buffer +0x14, size
+// +0x18, capacity +0x1C), its first slots with their ids, and the memory round the bad pointer
+static void DumpBroken(const ValStats &s)
+{
+	if (!s.badTile || !CanReadFast(s.badTile, 0x30)) return;
+	uint8_t *t = s.badTile;
+	uint8_t **vals = *(uint8_t ***)(t + 0x14);
+	uint32_t nv = *(uint32_t *)(t + 0x18), cap = *(uint32_t *)(t + 0x1C);
+	Log("  broken: tile %p %s, slot %u, pointer %p; values array vtable %08X buffer %p size %u capacity %u",
+		(void *)t, TilePathOf(t).c_str(), s.badSlot, (void *)s.badVal, *(uint32_t *)(t + 0x10), (void *)vals, nv, cap);
+	if (nv <= 4096 && CanReadFast(vals, nv * 4))
+		for (uint32_t i = 0; i < nv && i < 24; i++)
+		{
+			uint8_t *v = vals[i];
+			if (CanReadFast(v, 0x14))
+				Log("    slot %u: %p id %X tile %p float %g str %p actions %p", i, (void *)v, *(uint32_t *)v, *(void **)(v + 4),
+					*(float *)(v + 8), *(void **)(v + 0xC), *(void **)(v + 0x10));
+			else
+				Log("    slot %u: %p (not readable)", i, (void *)v);
+		}
+	HexDump("buffer", (uintptr_t)vals, std::min<size_t>(nv * 4 + 32, 160));
+	HexDump("round the bad pointer", (uintptr_t)s.badVal - 0x40, 0xA0);
+}
+
 static void SetRebuildBad(bool bad)
 {
 	uint8_t *hud = *(uint8_t **)0x011D96C0;
@@ -3677,6 +3721,11 @@ static bool ValueCheckAll(const char *why, bool withState)
 	if (bad)
 	{
 		if (withState) Log("  HUD state: %s", HudState().c_str());
+		static double dumpedGen = -2;
+		double gen = -1;
+		uint8_t *rb = (uint8_t *)SlotChild(root, "HSFRb");
+		if (rb) gen = SlotGet(rb, "_g", -1);
+		if (gen != dumpedGen) { dumpedGen = gen; DumpBroken(s); }
 		if (!g_valChkBad) SetRebuildBad(true);
 		g_valChkBad = true;
 	}
@@ -3688,53 +3737,95 @@ static void ValueCheckEvent(void *, void *)
 	ValueCheckAll("before rebuild", false);
 }
 
-// FORESKIN.ini [Debug] ValueCheck=1: the Brackets widgets every 10 frames
+static std::string SlotGetStr(void *tile, const char *name)
+{
+	int id = SlotId(name);
+	if (id < 10000 || !tile) return "";
+	uint8_t *v = (uint8_t *)((TileFindValueFn)0x00A00E90)(tile, id);
+	if (!v) return "";
+	const char *str = *(const char **)(v + 0xC);
+	std::string r;
+	for (int i = 0; str && i < 128 && CanReadFast(str + i, 1) && str[i]; i++) r += str[i];
+	return r;
+}
+
+// One check of the tiles under HSF_Skin (no reaction map, ~2 ms): on the first broken value it logs where, dumps it and
+// sets HSFRb/_bad. where = what just happened (a widget built, a frame).
+static bool ValueWatch(const std::string &where)
+{
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? *(void **)(hud + 4) : nullptr;
+	uint8_t *skin = (uint8_t *)SlotChild(root, "HSF_Skin");
+	if (!skin) return false;
+	g_okPages.clear();
+	ValStats s;
+	CheckTileValues(skin, "HSF_Skin", 0, s);
+	g_okPages.clear();
+	if (s.broken == 0) return false;
+	Log("value check: FIRST BROKEN value seen %s (frame %u) - %d broken of %d values in %d tiles", where.c_str(), g_loopCount,
+		s.broken, s.values, s.tiles);
+	for (auto &n : s.notes) Log("  %s", n.c_str());
+	DumpBroken(s);
+	SetRebuildBad(true);
+	g_valChkBad = true;
+	return true;
+}
+
+// [Debug] ValueCheck=2: Loader.gek / AddonOne.gek dispatch FORESKIN:ValueStep after every widget they build
+static void ValueStepEvent(void *, void *)
+{
+	if (g_valChkWant < 2 || g_valChkBad || !g_slotsGame) return;
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? *(void **)(hud + 4) : nullptr;
+	uint8_t *ed = (uint8_t *)SlotChild(root, "HSFEd");
+	int n = ed ? (int)SlotGet(ed, "_wn", 0) : 0;
+	std::string name = n > 0 ? SlotGetStr(ed, SlotTraitName("_w", n - 1)) : "";
+	ValueWatch("right after building widget " + std::to_string(n - 1) + " (" + name + ")");
+}
+
+// FORESKIN.ini [Debug] ValueCheck=1 / 2: every tile under HSF_Skin every 10 frames (also while it is being built)
 static void ValueCheckTick()
 {
 	if (!g_slotsGame || !g_script) return;
 	if (g_valChkWant < 0)
 	{
 		std::string v = ReadIniValue(g_root + "Data\\Config\\FORESKIN\\FORESKIN.ini", "Debug", "ValueCheck");
-		g_valChkWant = atoi(v.c_str()) > 0 ? 1 : 0;
+		g_valChkWant = atoi(v.c_str());
+		if (g_valChkWant < 0) g_valChkWant = 0;
 		Log("value check: %s (FORESKIN.ini [Debug] ValueCheck) - the whole check also runs before every rebuild",
-			g_valChkWant ? "on, Brackets widgets every 10 frames" : "off");
+			g_valChkWant >= 2 ? "on, HSF_Skin every 10 frames and after every widget built" : g_valChkWant ? "on, HSF_Skin every 10 frames" : "off");
+		if (g_valChkWant)
+		{
+			// the engine code Stewie's Tweaks bMenus patches (GetOrCreateTraitValue 0xA01000, its 27 bytes at 0xA0101B),
+			// the array insert it calls (0xA0CD50) and RemoveFromReactions (0xA09200) - live, decrypted
+			HexDump("code GetOrCreateTraitValue", 0x00A01000, 0x160);
+			HexDump("code BSSimpleArray::Insert", 0x00A0CD50, 0x1B0);
+			HexDump("code Value::RemoveFromReactions", 0x00A09200, 0x20);
+		}
 	}
-	if (ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) < 0.5) return;
-	double gen = ReadUi(kRebuildTile + "/_g", 0);
-	if (gen != g_valChkGen)
+	if (!g_valChkWant) return;
+	bool ready = ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) > 0.5;
+	if (ready)
 	{
-		// a new HUD: the old broken tile is gone with the old one (the rebuild did run) - start clean
-		g_valChkGen = gen;
-		g_valChkBad = false;
-		SetRebuildBad(false);
-		if (g_valChkWant) ValueCheckAll("skin ready", true);
+		double gen = ReadUi(kRebuildTile + "/_g", 0);
+		if (gen != g_valChkGen)
+		{
+			// a new HUD: the old broken tile went with the old one (the rebuild did run) - start clean
+			bool first = g_valChkGen < 0;
+			g_valChkGen = gen;
+			if (!first || !g_valChkBad)
+			{
+				g_valChkBad = false;
+				SetRebuildBad(false);
+			}
+			ValueCheckAll("skin ready", true);
+		}
 	}
-	if (!g_valChkWant || g_valChkBad) return;
-	uint8_t *hud = *(uint8_t **)0x011D96C0;
-	void *root = hud ? *(void **)(hud + 4) : nullptr;
-	uint8_t *skin = (uint8_t *)SlotChild(root, "HSF_Skin");
-	if (!skin) return;
-	int nw = (int)ReadUi("HUDMainMenu/_HSF+SysMkWn", 0);
-	if (nw <= 0 || nw > 4) return;
-	for (int i = 0; i < nw; i++)
+	if (g_valChkBad) return;
+	if (ValueWatch(ready ? "in a game frame" : "while the HUD is built (skin not ready yet)"))
 	{
-		std::string p = ReadUiText("HUDMainMenu/_HSF+SysMkW" + std::to_string(i));
-		size_t cut = p.find_last_of('/');
-		if (cut == std::string::npos) continue;
-		uint8_t *w = (uint8_t *)SlotChild(skin, p.substr(cut + 1).c_str());
-		if (!w) continue;
-		g_okPages.clear();
-		ValStats s;
-		CheckTileValues(w, p.substr(cut + 1), 0, s);
-		g_okPages.clear();
-		if (s.broken == 0) continue;
-		Log("value check: %s BROKE (frame %u) - %d of %d values in %d tiles", p.c_str(), g_loopCount, s.broken, s.values, s.tiles);
-		for (auto &n : s.notes) Log("  %s", n.c_str());
 		Log("  HUD state: %s", HudState().c_str());
-		ValueCheckAll("after the Brackets widget broke", true);
-		if (!g_valChkBad) SetRebuildBad(true);
-		g_valChkBad = true;
-		return;
+		ValueCheckAll("after the first broken value", true);
 	}
 }
 
@@ -7743,6 +7834,9 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 	bool m = g_events->RegisterEvent("FORESKIN:IspPortOff", 0, nullptr, kEventFlag_AllowScriptDispatch);
 	bool n = m && g_events->SetNativeEventHandler("FORESKIN:IspPortOff", BankIspPortOffEvent);
 	Log("sack: events FORESKIN:IspPort register %d handler %d, IspPortOff register %d handler %d", k ? 1 : 0, l ? 1 : 0, m ? 1 : 0, n ? 1 : 0);
+	bool vs = g_events->RegisterEvent("FORESKIN:ValueStep", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool vsh = vs && g_events->SetNativeEventHandler("FORESKIN:ValueStep", ValueStepEvent);
+	Log("value check: event FORESKIN:ValueStep register %d, handler %d", vs ? 1 : 0, vsh ? 1 : 0);
 	bool vc = g_events->RegisterEvent("FORESKIN:ValueCheck", 0, nullptr, kEventFlag_AllowScriptDispatch);
 	bool vh = vc && g_events->SetNativeEventHandler("FORESKIN:ValueCheck", ValueCheckEvent);
 	Log("value check: event FORESKIN:ValueCheck register %d, handler %d", vc ? 1 : 0, vh ? 1 : 0);
