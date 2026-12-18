@@ -141,6 +141,16 @@ Text
     Text={TgtKey} {TgtAction}
     Color=20,22,24
     Plate=@Danger if TgtSteal else @Bone
+  (1.5.0) MaxWidth= (pixels): the longest the text may be - a quest name, a notification, any text that can run
+  past its frame. Fit= says what a longer text does: Shrink (when left out) - the letters get smaller until it fits,
+  down to MinFit= percent of Size (50), past that it runs on; Wrap - full size, it goes on in the next line; Both -
+  smaller down to MinFit (70 when left out), then the next line. The line keeps its middle where a full-size line
+  has it, so a smaller or a two-line text stays centred on the same spot. Plate= follows. Adding or removing
+  MaxWidth needs a restart (F11 changes to Size work at once).
+    Text={QstNameUp}
+    Size=22
+    MaxWidth=330
+    MinFit=55
 
 Icon - a picture
   Size=WxH, Texture= (section 7), Color= (tints it; white pictures take the colour fully),

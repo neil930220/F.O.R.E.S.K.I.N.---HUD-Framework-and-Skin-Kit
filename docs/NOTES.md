@@ -3818,3 +3818,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
   DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
+- 2026-12-18, owner "need some next line or auto width" (screenshots: EFT card "FORESKIN editor: changes are saved at"
+  cut off; tracker quest name "WAS THERE A CALL FOR ME?" over [ACTIVE]; objective past the frame). New Text keys
+  MaxWidth= / Fit=Shrink|Wrap|Both / MinFit= (TextFit.gek builds T's zoom; Text.gek over 21000 bytes otherwise).
+  How: tile M (alpha 0, no wrap) copies T's string at the full zoom, so M/width = the width the text needs; T zoom =
+  M zoom * clamp(MaxWidth / M width, MinFit, 1) (+ SysStkN*0, text widths change silently); wrapwidth = MaxWidth in
+  x units (B.A.N.K. Inspect D wrap 462 in a 480 window at zoom 46 worked, so wrapwidth is NOT in unzoomed units);
+  T y = (M height - T height) / 2 keeps the line's middle; S copies T zoom / wrapwidth, y = T y + S x; Plate y adds
+  T y. Editor PushLook writes M/zoom (not T/S zoom, not S/y) when M exists - needs a DLL rebuild, until then an F11
+  Size change on such a text replaces the formula until restart. Set in EFT (cards Both 465/70, quest name 330,
+  rows 400, banner 560) and Vanilla (cards 296, tracker 310/292, banner 400). UNTESTED in game: <min>/<max> and a
+  nested <div> in a text zoom, M width updating when its copied string changes, the wrap look.
