@@ -3919,3 +3919,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   a binary search over the values array (TileGetValue_ 0x10033A30). If anything puts values in that array out of
   order, the search misses and a duplicate value is made. Suspect, unproven.
 - A/B set up: Stewie [Inlines] bMenus=0 (all UI inlines off), same editor switch flow twice.
+
+## 2026-12-18 SAVING card spinner showed the stock compass strip (late sheet pictures)
+- EFT notify card while saving: the NtfSpin# tile (sprite sheet lib/notify/spin_sheet.dds, one F0 tile, FlipSheet.gek)
+  drew a piece of the game's compass strip (ticks + "SW"), tinted lime. With Debug SheetLateTex=1 (default) the tile is
+  injected with an empty <filename> and FlipLate.gek sets it later; the log shows the set happened, but the picture
+  never showed: the cards are hidden at that time, so the guess is the game does not read a filename set on a hidden
+  tile, and the tile draws the texture bound last (the stock HUD compass). Not proven by decomp.
+- Fix: only sheets of at least HSFXc _sp pixels (default 500000, Debug SheetLateMinPixels) wait for FlipLate. The
+  spinner / glyph / box / clock sheets (<= 0.21 MP) are read at the build again (they cost ~6 ms all together before
+  the late set); every figure sheet stays late (Vault Boy 0.99 MP, Operator 1.1 MP, S.H.A.F.T. 2.3 MP).
+  The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
+  <zoom> find position by then, not the frame count. Tested OK in game 2026-12-19 00:08 Taipei.
