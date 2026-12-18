@@ -3416,6 +3416,27 @@ static void TileDumpTick()
 		snprintf(why, sizeof why, "rebuild %g", gen);
 		TileDump(why);
 	}
+	// a notification card comes up (_HSF+Ntf0On 0 -> 1, NotifyPush.gek): one dump 1 s later, while it is on screen -
+	// up to 5 a session (FORESKIN_tiles.txt grows ~1 MB a dump)
+	static bool cardWasOn = false;
+	static int cardDumps = 0;
+	static DWORD cardDue = 0;
+	bool cardOn = ReadUi("HUDMainMenu/_HSF+Ntf0On", 0) > 0.5;
+	if (cardOn && !cardWasOn && cardDumps < 5 && !cardDue) cardDue = GetTickCount() + 1000;
+	cardWasOn = cardOn;
+	if (cardDue && GetTickCount() >= cardDue)
+	{
+		cardDue = 0;
+		cardDumps++;
+		std::string line = ReadUiText("HUDMainMenu/_HSF+Ntf0Line"), title = ReadUiText("HUDMainMenu/_HSF+Ntf0Title");
+		std::string shown = ReadUiText(kSkinTiles + "HSF_NtfLine0/T/string");
+		Log("tile dump: card %d up - Ntf0Line \"%s\", Ntf0Title \"%s\", NtfLine0/T \"%s\", NtfCard0 visible %g alpha %g, NtfLine0 visible %g alpha %g",
+			cardDumps, line.c_str(), title.c_str(), shown.c_str(), ReadUi(kSkinTiles + "HSF_NtfCard0/visible", -1),
+			ReadUi(kSkinTiles + "HSF_NtfCard0/alpha", -1), ReadUi(kSkinTiles + "HSF_NtfLine0/visible", -1), ReadUi(kSkinTiles + "HSF_NtfLine0/alpha", -1));
+		char why[32];
+		snprintf(why, sizeof why, "card %d", cardDumps);
+		TileDump(why);
+	}
 }
 
 // The HUD was built again (Rebuild.gek: a skin switch, or the StressRebuild test): the snapshot of what it was built
@@ -3435,9 +3456,9 @@ static void OnMainLoop()
 {
 	g_loopCount++;
 	CheckRebuilt();
+	if ((g_loopCount % 10) == 1) TileDumpTick();
 	if ((g_loopCount % 120) == 1)
 	{
-		TileDumpTick();
 		if (g_br.exHudR)
 		{
 			g_hudRGB[0] = (float)ReadNumber(g_br.exHudR, 255);
