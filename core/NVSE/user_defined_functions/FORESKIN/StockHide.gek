@@ -22,10 +22,11 @@ Begin Function { sHSFFile }
 		Let fHSFX := GetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/x"
 		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFStkO%q><visible>0</visible><_he>0</_he><_hx>0</_hx><_hs>0</_hs><_xx>%g</_xx><_sx>%g</_sx><_bx>%g</_bx><_tx>%g</_tx></rect>" fHSFT1 fHSFS fHSFB fHSFX
 	EndIf
+	; (EnemyHealth's meter picture HSF_Draw follows EnemyHealth/_HSFHide by its own formula: never SetUIFloat its
+	; visible - that replaces the formula with a fixed number for the rest of the session)
 	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_he") == 1
 		If Eval (Sv_Find "EnemyHealth" sHSFType) < 0
 			SetUIFloat "HUDMainMenu/EnemyHealth/_HSFHide" 0
-			SetUIFloat "HUDMainMenu/EnemyHealth/meter/HSF_Draw/visible" 1
 			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/alpha" 255
 			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSFStkO/_bx"
 			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/x" fHSFT1
@@ -64,7 +65,6 @@ Begin Function { sHSFFile }
 		If Eval (Sv_Find "EnemyHealth" sHSFType) > -1
 			Let fHSFT1 := 0 - 9999
 			SetUIFloat "HUDMainMenu/EnemyHealth/_HSFHide" 1
-			SetUIFloat "HUDMainMenu/EnemyHealth/meter/HSF_Draw/visible" 0
 			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/alpha" 0
 			SetUIFloat "HUDMainMenu/EnemyHealth/enemy_health_bracket/x" fHSFT1
 			SetUIFloat "HUDMainMenu/EnemyHealth/justify_center_text/alpha" 0
