@@ -3931,3 +3931,12 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the late set); every figure sheet stays late (Vault Boy 0.99 MP, Operator 1.1 MP, S.H.A.F.T. 2.3 MP).
   The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
   <zoom> find position by then, not the frame count. Tested OK in game 2026-12-19 00:08 Taipei.
+- 2026-12-19 01:24 A/B with Stewie [Inlines] bMenus=0: 4 editor switches (2x EFT -> Vanilla, 2x Vanilla -> EFT), no
+  crash. With bMenus=1 the editor path crashed 4 of 5 sessions; without the editor (20+ StressRebuild, plain F11) never.
+  Bald picked "keep digging". Value check in the editor DLL (28bb31c06fa4d881): FORESKIN:ValueCheck (Rebuild.gek, at
+  its start and again right before the unload) checks every tile value under HSF_Skin (readable, Value +4 = its tile,
+  action list +0x10 only game-image vtables) and every reaction-map entry (key and dependents live, i.e. listed in their
+  tile's values); also counts values out of id order (Stewie's binary search needs sorted arrays). A broken one under
+  HSF_Skin sets HSF_Root/HSFRb/_bad 1 and Rebuild.gek does not destroy the HUD ("restart the game to finish the skin
+  switch"). [Debug] ValueCheck=1 also checks the Brackets widgets every 10 frames and logs the first broken value with
+  the HUD state (editing, show all, Mk0On / Mk1On / Mk0Ds), plus full checks at editor open / close. Untested.
