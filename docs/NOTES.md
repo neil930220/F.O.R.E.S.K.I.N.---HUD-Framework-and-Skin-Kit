@@ -3835,3 +3835,11 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - A text that mixes a number and a game string ({AmmoClip} {AmmoName}) stays on the slow rate.
 - UNTESTED in game: compile of the new GenTxt / driver, the per-frame cost of zGenText (Bench), the ammo count
   keeping up, MarkerEvery 3-5 cost in the wasteland (MarkerTick 0.43 ms a call there, NOTES perf2).
+
+# 2026-12-18 (chat/update-rate): AmmoReserve without the loaded rounds, new AmmoTotal
+- Owner report: the ammo text showed mag / total instead of mag / (total - mag) like the game's HUD. Player.GetItemCount
+  of GetPlayerCurrentAmmo counts the rounds in the weapon too.
+- Data.gek / DataAlt.gek: AmmoTotal = item count (the old AmmoReserve value), AmmoReserve = item count - AmmoClip,
+  never below 0. Editor preview sample 30 / 120 (total 150). Channels.xml declares _HSF+AmmoTotal.
+- UNTESTED in game: the number after the slash with a gun out; the reload moment (count and clip are read in the same
+  frame, so no wrong number is expected).

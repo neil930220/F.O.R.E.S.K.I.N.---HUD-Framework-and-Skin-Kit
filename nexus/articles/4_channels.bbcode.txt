@@ -26,7 +26,8 @@ A [b]channel[/b] is a value the HUD can show: your health, the ammo in the clip,
 [/list]
 [b]Ammo[/b]
 [list]
-[*][b]AmmoClip AmmoReserve[/b] - in the clip, in your pack
+[*][b]AmmoClip AmmoReserve[/b] - in the weapon, in your pack (not counting the weapon - like the game's HUD)
+[*][b]AmmoTotal[/b] - all the rounds you carry (AmmoClip + AmmoReserve)
 [*][b]AmmoUsesAmmo[/b] - the weapon uses ammo
 [*]Text: [b]{AmmoName}[/b]
 [/list]

@@ -87,9 +87,16 @@ Begin Function {}
 	If fHSFPv == 1 && fHSFRatio == 0
 		; editor preview: sample ammo when no weapon with ammo is out
 		Set fHSFCur to 30
-		Set fHSFMax to 120
+		Set fHSFMax to 150
 	EndIf
+	; GetItemCount counts the rounds in the weapon too: AmmoTotal = all you carry, AmmoReserve = in your pack only
+	; (what the game's own HUD shows after the slash)
 	SetUIFloat "HUDMainMenu/_HSF+AmmoClip" fHSFCur
+	SetUIFloat "HUDMainMenu/_HSF+AmmoTotal" fHSFMax
+	Set fHSFMax to fHSFMax - fHSFCur
+	If fHSFMax < 0
+		Set fHSFMax to 0
+	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+AmmoReserve" fHSFMax
 	SetUIFloat "HUDMainMenu/_HSF+AmmoUsesAmmo" fHSFRatio
 	Set fHSFCur to Player.IsWeaponOut
