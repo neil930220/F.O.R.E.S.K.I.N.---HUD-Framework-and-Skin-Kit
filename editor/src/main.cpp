@@ -3303,6 +3303,121 @@ static void ApplyStockDrag()
 	g_stkDragClear = true;
 }
 
+// ---------------------------------------------------------------- HUD tile dump (FORESKIN.ini [Debug] TileDump=1)
+// Writes every tile under HUDMainMenu to FORESKIN_tiles.txt in the game folder: its path, where its NiNode is drawn
+// (world translate, screen pixels), the node's flags (bit 0 = culled, not drawn) and all its trait values (built-in
+// ids 0xFA1.. by number, "_name" user traits >= 10000, strings such as filename). Made to find which mod draws an
+// unknown piece of the HUD: look for the tile at its screen place. Once 20 s after the skin is ready and again after
+// every rebuild (skin switch). Read-only; every pointer is checked before it is read.
+// Tile layout (FNV 1.4.0.525, JIP Tile): +0x04 children DList (first +4, last +8, count +C; node: next, prev, data),
+// +0x10 values BSSimpleArray (data +0x14, size +0x18; Value: id +0, parent +4, num +8, str +0xC), +0x20 name (char *),
+// +0x28 parent, +0x2C NiNode. NiAVObject: flags +0x30, world translate +0x8C.
+static int g_tileDumpWant = -1;		// -1 = not read yet, 0 = off, 1 = on
+static DWORD g_tileDumpDue = 0;		// GetTickCount when the next dump runs, 0 = none planned
+static double g_tileDumpGen = -1;
+
+static bool CanRead(const void *p, size_t n) { return p && !IsBadReadPtr(p, n); }
+static const char *SafeStr(const char *s)
+{
+	if (!CanRead(s, 1)) return "";
+	for (int i = 0; i < 256; i++)
+	{
+		if (!CanRead(s + i, 1)) return "";
+		if (!s[i]) return s;
+	}
+	return "(long)";
+}
+
+static void DumpTile(FILE *f, uint8_t *t, const std::string &parentPath, int depth, int &count)
+{
+	if (count >= 60000 || depth > 64 || !CanRead(t, 0x30)) return;
+	count++;
+	const char *nm = SafeStr(*(const char **)(t + 0x20));
+	std::string path = parentPath.empty() ? std::string(nm) : parentPath + "/" + nm;
+	fprintf(f, "%s", path.c_str());
+	uint8_t *node = *(uint8_t **)(t + 0x2C);
+	if (CanRead(node, 0x98))
+	{
+		float *w = (float *)(node + 0x8C);
+		fprintf(f, "\tat %.1f %.1f\tflags %X", w[0], w[1], *(uint32_t *)(node + 0x30));
+	}
+	else fprintf(f, "\tno node");
+	uint8_t **vals = *(uint8_t ***)(t + 0x14);
+	uint32_t nv = *(uint32_t *)(t + 0x18);
+	if (nv > 4096) nv = 0;
+	if (nv && CanRead(vals, nv * 4))
+		for (uint32_t i = 0; i < nv; i++)
+		{
+			uint8_t *v = vals[i];
+			if (!CanRead(v, 0x10)) continue;
+			uint32_t id = *(uint32_t *)v;
+			const char *s = *(const char **)(v + 0xC);
+			if (s && CanRead(s, 1) && *s) fprintf(f, "\t%X=\"%s\"", id, SafeStr(s));
+			else fprintf(f, "\t%X=%g", id, *(float *)(v + 8));
+		}
+	fputc('\n', f);
+	uint8_t *n = *(uint8_t **)(t + 0x04);
+	for (int k = 0; n && k < 20000 && CanRead(n, 0xC); k++)
+	{
+		uint8_t *child = *(uint8_t **)(n + 8);
+		if (child) DumpTile(f, child, path, depth + 1, count);
+		n = *(uint8_t **)n;
+	}
+}
+
+static void TileDump(const char *why)
+{
+	if (!g_slotsGame) return;
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	uint8_t *root = hud ? *(uint8_t **)(hud + 4) : nullptr;
+	if (!CanRead(root, 0x30))
+	{
+		Log("tile dump (%s): no HUDMainMenu tile", why);
+		return;
+	}
+	std::string file = g_root + "FORESKIN_tiles.txt";
+	FILE *f = fopen(file.c_str(), "a");
+	if (!f)
+	{
+		Log("tile dump (%s): cannot write %s", why, file.c_str());
+		return;
+	}
+	SYSTEMTIME st;
+	GetLocalTime(&st);
+	fprintf(f, "==== %02d:%02d:%02d tile dump (%s), screen %d x %d\n", st.wHour, st.wMinute, st.wSecond, why,
+		GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+	int count = 0;
+	DumpTile(f, root, "", 0, count);
+	fprintf(f, "==== %d tiles\n", count);
+	fclose(f);
+	Log("tile dump (%s): %d tiles written to FORESKIN_tiles.txt", why, count);
+}
+
+static void TileDumpTick()
+{
+	if (g_tileDumpWant < 0)
+	{
+		std::string v = ReadIniValue(g_root + "Data\\Config\\FORESKIN\\FORESKIN.ini", "Debug", "TileDump");
+		g_tileDumpWant = atoi(v.c_str()) > 0 ? 1 : 0;
+		if (g_tileDumpWant) Log("tile dump: on (FORESKIN.ini [Debug] TileDump) - 20 s after the skin is ready and after every rebuild");
+	}
+	if (!g_tileDumpWant || !g_script) return;
+	if (ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) < 0.5) return;
+	double gen = ReadUi(kRebuildTile + "/_g", 0);
+	if (gen != g_tileDumpGen)
+	{
+		g_tileDumpGen = gen;
+		g_tileDumpDue = GetTickCount() + 20000;
+	}
+	if (g_tileDumpDue && GetTickCount() >= g_tileDumpDue)
+	{
+		g_tileDumpDue = 0;
+		char why[32];
+		snprintf(why, sizeof why, "rebuild %g", gen);
+		TileDump(why);
+	}
+}
+
 // The HUD was built again (Rebuild.gek: a skin switch, or the StressRebuild test): the snapshot of what it was built
 // from is out of date - take a new one once the new HUD is ready.
 static void CheckRebuilt()
@@ -3322,6 +3437,7 @@ static void OnMainLoop()
 	CheckRebuilt();
 	if ((g_loopCount % 120) == 1)
 	{
+		TileDumpTick();
 		if (g_br.exHudR)
 		{
 			g_hudRGB[0] = (float)ReadNumber(g_br.exHudR, 255);

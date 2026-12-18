@@ -3856,3 +3856,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Gen/GenDrain/GenTxt/GenReg compile zGen files with CompileScript <path> 1 (forceRecompile, xNVSE 6.3.3+, 2023).
   Also reset on rebuild: HSFTyW/_n (grew by every build, cap 96) and HSFPRow names.
   Open: a small dark box with a down and an up triangle appeared on Vanilla and stayed on EFT - not identified yet.
+
+## 2026-12-18 Unknown HUD triangles after a skin switch; TileDump debug
+- Bald: two ~8 px black triangles (down above up, in a small dark box) bottom right, x~2163 y~1378/1400 at 2560x1440,
+  near the stock AP meter area. A texture scan of every enabled mod's menus XML (391 small textures) found no match
+  except HeightIndicator.dds (Modern Minimap, Another Millenia Heartbeat), whose places do not fit.
+- StockHide.gek wrote `EnemyHealth/meter/HSF_Draw/visible` with SetUIFloat, which replaces its `_HSFHide` formula with
+  a fixed number for the session (a switch back to a skin without HideStock=EnemyHealth then forced it to 1). Removed
+  (572a498): the formula already follows EnemyHealth/_HSFHide.
+- New FORESKIN.ini [Debug] TileDump=1: the DLL writes every tile under HUDMainMenu (path, NiNode world translate +0x8C,
+  node flags +0x30, all trait values by id incl. filename strings) to FORESKIN_tiles.txt, 20 s after skin ready and
+  after each rebuild. Tile layout used: children DList +0x04, values BSSimpleArray data +0x14 / size +0x18 (Value id +0,
+  num +8, str +0xC), name +0x20, NiNode +0x2C. Pointers checked with IsBadReadPtr. DLL cc16fda629bd496a. Untested.
