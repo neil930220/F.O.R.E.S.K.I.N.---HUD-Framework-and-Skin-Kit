@@ -3829,4 +3829,4 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   spinner / glyph / box / clock sheets (<= 0.21 MP) are read at the build again (they cost ~6 ms all together before
   the late set); every figure sheet stays late (Vault Boy 0.99 MP, Operator 1.1 MP, S.H.A.F.T. 2.3 MP).
   The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
-  <zoom> find position by then, not the frame count. Untested in game.
+  <zoom> find position by then, not the frame count. Tested OK in game 2026-12-19 00:08 Taipei.
