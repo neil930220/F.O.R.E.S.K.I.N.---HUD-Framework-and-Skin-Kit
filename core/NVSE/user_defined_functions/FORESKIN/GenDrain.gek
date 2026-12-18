@@ -75,7 +75,11 @@ Begin Function {}
 			Let sHSFT := "_gt"
 			Let sHSFS := "_ts"
 			Let sHSFDbg := "Debug:NoText"
-			Let iHSFEvery := 6
+			; (1.4.2) the driver itself counts frames for the slow part (Loader.gek _tev / _tcb)
+			Let iHSFEvery := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcb"
+			If iHSFEvery < 1
+				Let iHSFEvery := 1
+			EndIf
 		ElseIf iHSFK == 2
 			Let sHSFKn := "Hold"
 			Let sHSFT := "_gh"

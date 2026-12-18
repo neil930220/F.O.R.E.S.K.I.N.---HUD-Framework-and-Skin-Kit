@@ -77,6 +77,9 @@ Settings: Data\Config\FORESKIN\FORESKIN.ini (the editor's Settings page changes 
   PeekKey       hold it to show widgets that are hidden by their own conditions (0 = off)
   EditorFreeze  1 = freeze the player while the editor is open
   Snap / Grid   snapping distance (screen pixels) and grid size (skin pixels), 0 = off
+  TextEvery     how often texts with a game string (ammo name, enemy name ...) refresh, in frames (default 6);
+                number texts such as the ammo count follow every frame
+  MarkerEvery   how often the compass markers are looked for, in frames (default 10; lower = smoother markers)
 
 
 SKINS

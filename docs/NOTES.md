@@ -3818,3 +3818,20 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
   DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
+
+# 2026-12-18 (chat/update-rate): faster ammo counter and compass markers (Nexus request)
+- Request (Nexus user): "ammo counter can't keep up with fast shooting weapons, compass should be smoother".
+- Findings: the channels are already every frame (Data.gek: AmmoClip = GetPlayerCurrentAmmoRounds, PlayerHeading =
+  GetAngle Z). The lag is in the display: Text strings were rebuilt every 6 frames (TextTick / zGenText driver
+  `1 6 1`), so at 60 fps a gun faster than 10 rounds/s skipped numbers. Compass letters / strip / markers move in XML
+  from the live PlayerHeading (smooth turning); only MarkerTick (scan, bearing _b, visibility, distance text) runs
+  every 10 frames - markers pop in late on fast turns and step when the player or a target moves.
+- Change: zGenText driver runs every frame and counts frames itself (HSFReg _tcn up to _tev = TextEvery, _tsl 1 on
+  the slow frame). Number-only texts run every frame (two literal GetUIFloat a text when nothing changed - no new
+  strings); texts with a game string (_pa/_pb source) are wrapped in `If fHGS == 1` and run on slow frames only, as
+  does TextTick's FitTo part. FORESKIN.ini [General] TextEvery=6 / MarkerEvery=10 (1 - 30); Debug NoFastText=1 =
+  the old behaviour (driver every TextEvery frames, _tcb). HSFReg new traits _tev _tcn _tsl _tcb _mev (Slots.gek);
+  Bench reads the intervals from them. The generic TextTick (NoGen) runs every TextEvery frames, no fast path.
+- A text that mixes a number and a game string ({AmmoClip} {AmmoName}) stays on the slow rate.
+- UNTESTED in game: compile of the new GenTxt / driver, the per-frame cost of zGenText (Bench), the ammo count
+  keeping up, MarkerEvery 3-5 cost in the wasteland (MarkerTick 0.43 ms a call there, NOTES perf2).

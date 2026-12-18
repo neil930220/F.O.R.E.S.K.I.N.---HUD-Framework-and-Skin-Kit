@@ -252,7 +252,13 @@ Begin Function {}
 		Let iHSFN += 1
 	Loop
 	Let sHSFList += "|StockTick|Preview|Hotkey|EditTick|HoldTick|FadeTick|ChangeTick|EnemyB|TextTick|MarkerTick|DxHud"
-	Let sHSFEv += "|1|1|1|1|1|1|1|1|6|10|15"
+	; (1.4.2) the text / marker intervals come from FORESKIN.ini (Loader.gek): the generated text driver runs every _tcb
+	; frames, the generic TextTick every _tev * _tcb, MarkerTick every _mev
+	Let fHSFV := GetUIFloat (sHSFReg + "_tcb")
+	If Eval (GetUIFloat (sHSFReg + "_gt")) != 1
+		Let fHSFV := fHSFV * (GetUIFloat (sHSFReg + "_tev"))
+	EndIf
+	Let sHSFEv += Sv_Construct "|1|1|1|1|1|1|1|1|%g|%g|15" fHSFV (GetUIFloat (sHSFReg + "_mev"))
 	Let sHSFOf += "|-|-|-|-|NoHold|NoFade|NoChange|NoEnemy|NoText|NoMarkers|-"
 	Let sHSFGr += "|e|e|e|e|e|e|e|e|i|i|i"
 	; state layouts (FORESKIN 1.4.0, chat/condom: StateTick.gek, its tile HSFSt)

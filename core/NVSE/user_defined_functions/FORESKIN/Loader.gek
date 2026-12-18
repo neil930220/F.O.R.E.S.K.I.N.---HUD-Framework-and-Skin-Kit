@@ -40,6 +40,8 @@ Begin Function {}
 	Float fHSFPy
 	Float fHSFWs
 	Int iHSFPend
+	Int iHSFTxEv
+	Int iHSFMkEv
 
 	Let fHSFT0 := GetTimePlayed 0
 
@@ -433,6 +435,11 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ChangeTick.gek did not compile"
 	EndIf
 
+	; (1.4.2) text / marker rates from FORESKIN.ini (Rates.gek returns the generic TextTick's interval, HSFReg _mev)
+	rHSFTickFn = CompileScript "FORESKIN\Rates.gek"
+	Let iHSFTxEv := Call rHSFTickFn
+	Let iHSFMkEv := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mev"
+
 	rHSFTickFn = CompileScript "FORESKIN\TextTick.gek"
 	Let fHSFT1 := GetINIFloat "Debug:NoText" "FORESKIN/FORESKIN"
 	If Eval IsFormValid rHSFTickFn
@@ -441,7 +448,7 @@ Begin Function {}
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "text ticker OFF (Debug NoText)"
 		Else
 			Call rHSFTickFn
-			SetGameMainLoopCallback rHSFTickFn 1 6 1
+			SetGameMainLoopCallback rHSFTickFn 1 iHSFTxEv 1
 		EndIf
 	Else
 		PrintC "[FORESKIN] TextTick.gek did not compile - see nvse.log"
@@ -508,7 +515,7 @@ Begin Function {}
 			SetGameMainLoopCallback rHSFTickFn 0
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "compass markers OFF (Debug NoMarkers)"
 		Else
-			SetGameMainLoopCallback rHSFTickFn 1 10 1
+			SetGameMainLoopCallback rHSFTickFn 1 iHSFMkEv 1
 		EndIf
 	Else
 		PrintC "[FORESKIN] MarkerTick.gek did not compile - see nvse.log"

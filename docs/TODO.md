@@ -928,3 +928,6 @@ trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the 
 - 140 slots a grid: Frame.xml is ~1 MB (was 600 KB). Watch the menu's open time.
 - S.A.C.K. made-up pictures (generic.py): owner picks the looks from _work/generic_items.png, then make the shipped
   items.ini again + S.P.E.R.M. zip. Untested in game: whether notes / holotapes appear in the grid at all.
+- (chat/update-rate) Test in game: ammo count every frame, Bench zGenText per-frame cost, MarkerEvery=3/5 cost.
+  If cheap, maybe default MarkerEvery lower; editor Settings page sliders for TextEvery / MarkerEvery (needs DLL).
+  README CHANGES line at release.
