@@ -3881,3 +3881,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   32 such stray zeros after the switch (NtfPlate/Item/Spin/Line, NtfQ rows, Loc colon, ...). LoadXc only ever sets
   channels to 0 (it assumes the 1 of Channels.xml / the DLL = a game start). Fix: Rebuild.gek sets every channel up to
   HSFReg/_cap (at least 512) back to 1 before the unload. Found with the TileDump card dumps.
+- 2026-12-18 23:26 second crash, same place (editor Skins page switch, even with the 1.5 s wait): CrashLogger now names
+  nvse_stewie_tweaks Inlines::UI::Tile__Value__RemoveFromReactionMap+0x14 (UI.cpp:58), HSF_CdmTargets on the stack.
+  A switch with the plain FORESKIN key and the editor never opened did not crash. Widgets point at widgets built
+  before them (Frame.gek: Parent= adds HSF_<parent>/_sdx, stacks read HSF_<prev>/_sk + visible). Rebuild.gek now
+  unloads the widgets one by one, last built first (HSFEd/_w list), then HSF_Skin; each name goes to
+  Generated/rebuild_last.txt before its unload. Untested.

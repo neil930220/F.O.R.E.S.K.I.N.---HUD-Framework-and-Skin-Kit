@@ -80,6 +80,27 @@ Begin Function {}
 		SetUIFloat ("HUDMainMenu/_HSF+Fade" + $iHSFI) 1
 		Let iHSFI += 1
 	Loop
+	; the widgets one by one, the last built first, then HSF_Skin with the rest: widgets point at others built before
+	; them (Parent= adds HSF_<parent>/_sdx, stacks read HSF_<previous>/_sk and visible - Frame.gek). Destroyed in file
+	; order, a widget's formula still pointed at an already freed one, and Stewie's Tweaks crashed in its
+	; Tile__Value__RemoveFromReactionMap (2026-12-18 22:58 / 23:26, HSF_CdmTargets, after the editor had shown every
+	; widget). The name of each one goes to Generated/rebuild_last.txt first: after a crash it names the widget.
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+	If iHSFN > 0
+		Let iHSFI := iHSFN - 1
+		While iHSFI >= 0
+			Let sHSFK := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFI)
+			If Eval (Sv_Length sHSFK) > 1
+				Let sHSFK := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFK[1:-1]
+				If Eval (IsComponentLoaded (sHSFK)) == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/rebuild_last.txt" 0 "%g %z" iHSFI sHSFK
+					UnloadUIComponent (sHSFK)
+				EndIf
+			EndIf
+			Let iHSFI -= 1
+		Loop
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: %g widgets unloaded one by one - now HSF_Skin" iHSFN
 	UnloadUIComponent "HUDMainMenu/HSF_Root/HSF_Skin"
 	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: unloaded (still there: %g, 0 = gone) - building" fHSFLoaded
