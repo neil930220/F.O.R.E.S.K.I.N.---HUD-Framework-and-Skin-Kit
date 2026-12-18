@@ -3897,3 +3897,6 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   widget (any widget with a T0 child) down leaf first (box pictures and texts, the box, then the widget), each path
   to rebuild_last.txt first - fixes it if the parent-before-child order was the problem, else names the exact tile.
   Also Rebuild.gek resets _HSF+SysMkWn to 0 (Brackets.gek appends to that list, it grew by one per rebuild). Untested.
+- 2026-12-18 23:53 TESTED OK in game (164f575 deployed 23:47): editor Skins page EFT -> Vanilla, no crash; the
+  notification cards show their text after the switch (a33dd69 fade reset). Leaf-first unload of the Brackets widget
+  fixed the Stewie's Tweaks crash.
