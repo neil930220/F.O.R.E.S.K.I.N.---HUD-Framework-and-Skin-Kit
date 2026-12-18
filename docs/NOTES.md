@@ -3887,3 +3887,13 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   before them (Frame.gek: Parent= adds HSF_<parent>/_sdx, stacks read HSF_<prev>/_sk + visible). Rebuild.gek now
   unloads the widgets one by one, last built first (HSFEd/_w list), then HSF_Skin; each name goes to
   Generated/rebuild_last.txt before its unload. Untested.
+- 2026-12-18 23:39 third crash, same flow (Shift+F11, Skins page, picked None): Tile__Value__RemoveFromReactionMap+0x19
+  (eax 0, edi 0 = a lookup that found nothing), rebuild_last.txt "299 .../HSF_CdmTargets" = the FIRST widget unloaded.
+  So the order of the widgets is not it; CdmTargets itself is. What sets it apart: Brackets.gek is the only builder
+  whose children read their parent's values (T<i> x/y read parent() x/y, every corner/bar/text reads parent() _hw _hh
+  _fa: 18 parent() formulas; elsewhere Icon/Layer 1 each), and with the editor open DxMarks shows two sample boxes
+  (Mk0On 1, Mk1On 2, Ds "24m"/"31m"), the only time T0/T1 and their texts are ever shown when no enemy is marked.
+  Stewie's Tweaks source is not public, so the map's rules are unknown. Next build: UnloadBox.gek takes a Brackets
+  widget (any widget with a T0 child) down leaf first (box pictures and texts, the box, then the widget), each path
+  to rebuild_last.txt first - fixes it if the parent-before-child order was the problem, else names the exact tile.
+  Also Rebuild.gek resets _HSF+SysMkWn to 0 (Brackets.gek appends to that list, it grew by one per rebuild). Untested.

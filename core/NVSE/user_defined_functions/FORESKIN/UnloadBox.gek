@@ -1,0 +1,43 @@
+String_Var sHSFW
+String_Var sHSFT
+String_Var sHSFC
+Array_Var aHSFN
+Int iHSFI
+Int iHSFJ
+Int iHSFM
+
+; Rebuild.gek: takes a Brackets widget (Brackets.gek: boxes T0, T1, ... each with corners TL TR BL BR, glow G..., dead
+; corners D..., bars BarF BarE, texts Dist Dead) down leaf first - every box's pictures and texts, then the box, then
+; Rebuild.gek unloads the widget. The children's formulas read their box (parent() _hw _hh _fa) and the box reads the
+; widget (parent() x y): taken down as one tree the widget went first and Stewie's Tweaks crashed in
+; Tile__Value__RemoveFromReactionMap (2026-12-18 23:26 / 23:39, HSF_CdmTargets, after the editor had shown its sample
+; boxes). Each path goes to Generated/rebuild_last.txt before it is unloaded: after a crash the file names the tile.
+; Returns how many tiles it unloaded.
+Begin Function { sHSFW }
+
+	Let iHSFM := 0
+	Let aHSFN := Ar_List "Dist", "Dead", "BarF", "BarE", "GTL", "GTR", "GBL", "GBR", "TL", "TR", "BL", "BR", "DTL", "DTR", "DBL", "DBR"
+	Let iHSFI := 0
+	While iHSFI < 16
+		Let sHSFT := sHSFW + "/T" + $iHSFI
+		If Eval (IsComponentLoaded (sHSFT)) == 1
+			Let iHSFJ := 0
+			While iHSFJ < 16
+				Let sHSFC := sHSFT + "/" + aHSFN[iHSFJ]
+				If Eval (IsComponentLoaded (sHSFC)) == 1
+					WriteStringToFile "Data/Config/FORESKIN/Generated/rebuild_last.txt" 0 "%z" sHSFC
+					UnloadUIComponent (sHSFC)
+					Let iHSFM += 1
+				EndIf
+				Let iHSFJ += 1
+			Loop
+			WriteStringToFile "Data/Config/FORESKIN/Generated/rebuild_last.txt" 0 "%z" sHSFT
+			UnloadUIComponent (sHSFT)
+			Let iHSFM += 1
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue iHSFM
+	Sv_Destruct sHSFT, sHSFC
+
+End
