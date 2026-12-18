@@ -3900,3 +3900,22 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - 2026-12-18 23:53 TESTED OK in game (164f575 deployed 23:47): editor Skins page EFT -> Vanilla, no crash; the
   notification cards show their text after the switch (a33dd69 fade reset). Leaf-first unload of the Brackets widget
   fixed the Stewie's Tweaks crash.
+- 2026-12-19 01:01 crash again (editor Skins page, Vanilla built at load -> EFT, 5 s of edit mode): UnloadBox took
+  the 136 Brackets tiles down fine, then HSF_CdmTargets itself crashed (NiNode had no children left). So 164f575 is
+  not the fix; 23:52 was luck.
+- Stewie's Tweaks (nvse_stewie_tweaks.dll 10.00, sha c19007b47f39df2c, pdb next to it; read on Bald's PC):
+  Inlines::UI::InitHooks (0x10033D30) runs when [Inlines] bMenus=1 (g_bInlineUI) and bInlineVanillaFunctions=1.
+  Tile__Value__RemoveFromReactionMap (0x10033610) replaces engine Value::RemoveFromReactions 0x00A09200 (also the call
+  at 0xA09343 in ~Value 0x00A09330) and is the same algorithm. It crashed on its first read, this->actions
+  (Value +0x10): the "Value" held 0xFA2 (23:26) / 0xFB3 (01:01) there = a trait id. So the Value in HSF_CdmTargets'
+  values array was already freed and reused (or overwritten) before the rebuild; the reaction map is only where it shows.
+- Engine facts (fnv_decomp): Tile::Value = +0 id, +4 tile, +8 float, +0xC string, +0x10 action list (action: vtable
+  slot 1 GetRef = source Value*, +8 next). One global reaction map at 0x11F3358 (key = source Value*, list {item,next} of
+  dependents); Stewie resizes it to 5701 buckets. AddRefValueAction 0x00A09130 creates the source value if missing
+  (GetOrCreateTraitValue) and adds the reaction (Tile_AddReaction 0x00A0A130; Stewie's Append dedups every node).
+  ~Value: RemoveFromReactions, then nulls dependents' actions that point at it, map.Remove. Tile_Release 0x009FF690
+  deletes the tile's values BEFORE its children. No engine path frees a Value outside ~Value.
+- Stewie also replaces Tile_ValueSortFunc 0xA01160 (unsigned id compare) and makes GetOrCreateTraitValue (0xA0101B) use
+  a binary search over the values array (TileGetValue_ 0x10033A30). If anything puts values in that array out of
+  order, the search misses and a duplicate value is made. Suspect, unproven.
+- A/B set up: Stewie [Inlines] bMenus=0 (all UI inlines off), same editor switch flow twice.
