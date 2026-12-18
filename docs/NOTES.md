@@ -3818,3 +3818,15 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
   DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
+
+## 2026-12-18 SAVING card spinner showed the stock compass strip (late sheet pictures)
+- EFT notify card while saving: the NtfSpin# tile (sprite sheet lib/notify/spin_sheet.dds, one F0 tile, FlipSheet.gek)
+  drew a piece of the game's compass strip (ticks + "SW"), tinted lime. With Debug SheetLateTex=1 (default) the tile is
+  injected with an empty <filename> and FlipLate.gek sets it later; the log shows the set happened, but the picture
+  never showed: the cards are hidden at that time, so the guess is the game does not read a filename set on a hidden
+  tile, and the tile draws the texture bound last (the stock HUD compass). Not proven by decomp.
+- Fix: only sheets of at least HSFXc _sp pixels (default 1000000, Debug SheetLateMinPixels) wait for FlipLate. The
+  spinner / glyph / box / clock sheets (<= 0.21 MP) are read at the build again (they cost ~6 ms all together before
+  the late set); the Operator (1.1 MP) and S.H.A.F.T. (2.3 MP) figure sheets stay late, the Vault Boy ones (0.99 MP)
+  fall just under the line and are read at the build. The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
+  <zoom> find position by then, not the frame count. Untested in game.

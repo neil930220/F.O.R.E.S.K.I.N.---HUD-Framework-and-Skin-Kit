@@ -34,7 +34,7 @@ Begin Function { iHSFMode }
 		sHSFXml += Sv_Construct "<_ce>0</_ce><_cn>0</_cn><_ci0>.</_ci0><_ci1>.</_ci1><_ci2>.</_ci2><_ci3>.</_ci3>"
 		sHSFXml += Sv_Construct "<_gw>0</_gw><_gk>0</_gk><_gc>0</_gc><_gb>0</_gb><_rt>0</_rt><_fz0>0</_fz0><_f0>0</_f0>"
 		sHSFXml += Sv_Construct "<_pw>0</_pw><_ps>0</_ps><_pa>0</_pa><_pk>0</_pk><_py>0</_py><_ss>1</_ss>"
-		sHSFXml += Sv_Construct "<_sn>0</_sn><_s1>0</_s1><_s2>0</_s2><_s3>0</_s3><_s4>0</_s4><_sl>1</_sl><_sq>0</_sq><_sw>0</_sw><_st>0</_st><_sx>0</_sx><_sm>2048</_sm>"
+		sHSFXml += Sv_Construct "<_sn>0</_sn><_s1>0</_s1><_s2>0</_s2><_s3>0</_s3><_s4>0</_s4><_sl>1</_sl><_sq>0</_sq><_sw>0</_sw><_st>0</_st><_sx>0</_sx><_sm>2048</_sm><_sp>1000000</_sp>"
 		Let iHSFI := 0
 		While iHSFI < 600
 			sHSFXml += Sv_Construct "<_c%g>.</_c%g>" iHSFI iHSFI
@@ -112,6 +112,14 @@ Begin Function { iHSFMode }
 		If Eval sHSFNo == "0"
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sl" 0
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sheet pictures read at the build (Debug SheetLateTex=0)"
+		EndIf
+		; Debug SheetLateMinPixels: only sheets with at least this many pixels get their picture late (default 1000000;
+		; 0 = every sheet late, as before)
+		Let sHSFNo := GetINIString "Debug:SheetLateMinPixels" "FORESKIN/FORESKIN"
+		If Eval (Sv_Length sHSFNo) > 0
+			Let fHSFNo := ToNumber (sHSFNo)
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sp" fHSFNo
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "late sheet pictures only from %g pixels (Debug SheetLateMinPixels)" fHSFNo
 		EndIf
 		; Debug NoIniSection=1: the widget scripts read skin.ini key by key (IniGet.gek)
 		Let fHSFNo := GetINIFloat "Debug:NoIniSection" "FORESKIN/FORESKIN"
