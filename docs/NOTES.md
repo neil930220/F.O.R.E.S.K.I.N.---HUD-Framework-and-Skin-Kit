@@ -3875,3 +3875,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   then unload): the HUD cursor had just been on, and something (engine mouse-over / Stewie's Tweaks) still pointed at
   an HSF tile. The 20+ StressRebuild runs never had the editor open. Fix: Hotkey.gek waits 1.5 s of game mode after
   EditEnd (AuxVar *HSFRbAt) and never rebuilds in MenuMode. Untested.
+- 2026-12-18 empty notification cards after a live switch (Vanilla -> EFT): the card text WAS written (NtfLine0/T string
+  set, visible 1) but alpha 0. The root fade channels _HSF+Fade0..511 outlive HSF_Skin; Vanilla's faders had left theirs
+  at 0, EFT numbers its widgets anew, and EFT's NtfLine0 (fc 79, not a fader) sat on Vanilla's hidden CdmLine2 channel.
+  32 such stray zeros after the switch (NtfPlate/Item/Spin/Line, NtfQ rows, Loc colon, ...). LoadXc only ever sets
+  channels to 0 (it assumes the 1 of Channels.xml / the DLL = a game start). Fix: Rebuild.gek sets every channel up to
+  HSFReg/_cap (at least 512) back to 1 before the unload. Found with the TileDump card dumps.

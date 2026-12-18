@@ -8,6 +8,7 @@ String_Var sHSFPre
 String_Var sHSFK
 Array_Var aHSFK
 Int iHSFI
+Int iHSFN
 
 ; Builds the whole HUD again from skin.ini (FORESKIN.ini Skin=): destroys HSF_Skin and every widget in it, then
 ; Loader.gek and BootEnd.gek as at a game start. A live skin switch (editor Skins page "Use", or Skin= changed and the
@@ -66,6 +67,19 @@ Begin Function {}
 			Let iHSFI += 1
 		Loop
 	EndIf
+	; the fade channels _HSF+Fade<n> sit at the HUD root and outlive HSF_Skin: the old skin's faders left theirs at 0, and
+	; the new skin numbers its widgets anew - a widget that is no fader there sat on a 0 for good (2026-12-18: EFT card
+	; texts on Vanilla's hidden channels, alpha 0 after Vanilla -> EFT). Every channel back to 1, as at a game start
+	; (Channels.xml / the DLL); LoadXc.gek then hides the new skin's faders again.
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+	If iHSFN < 512
+		Let iHSFN := 512
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		SetUIFloat ("HUDMainMenu/_HSF+Fade" + $iHSFI) 1
+		Let iHSFI += 1
+	Loop
 	UnloadUIComponent "HUDMainMenu/HSF_Root/HSF_Skin"
 	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: unloaded (still there: %g, 0 = gone) - building" fHSFLoaded
