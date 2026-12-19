@@ -16,6 +16,7 @@ String_Var sHSFOut
 String_Var sHSFPar
 Float fHSFRot
 Int iHSFPt
+Int iHSFPl
 Begin Function { aHSFIni, rHSFIniFn, sHSFNm, sHSFFl }
 	; _ro 1 makes Layer.gek give its pictures the rotate traits: a widget script sets it from _rq after this call,
 	; and every one puts it back to 0 at its end
@@ -23,6 +24,7 @@ Begin Function { aHSFIni, rHSFIniFn, sHSFNm, sHSFFl }
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq" 0
 	Let sHSFOut := ""
 	Let sHSFPc := ""
+	Let iHSFPl := 0
 	Let sHSFTx := Call rHSFIniFn aHSFIni "Rotate" sHSFNm sHSFFl
 	If Eval (Sv_Length sHSFTx) > 0
 		Let fHSFRot := ToNumber sHSFTx
@@ -32,6 +34,7 @@ Begin Function { aHSFIni, rHSFIniFn, sHSFNm, sHSFFl }
 			If fHSFRot != 0
 				Let fHSFRot := (0 - fHSFRot) * 0.01745329
 				Let sHSFPc := Sv_Construct "<copy>%.6f</copy>" fHSFRot
+				Let iHSFPl := 1
 			EndIf
 		Else
 			Let sHSFPc := Call (CompileScript "FORESKIN\ExprTop.gek") sHSFTx 1
@@ -59,6 +62,10 @@ Begin Function { aHSFIni, rHSFIniFn, sHSFNm, sHSFFl }
 		Let sHSFOut += Sv_Construct "<_cy><copy src=%qHSF_%z%q trait=%qy%q/><add src=%qHSF_%z%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></_cy>" sHSFPar sHSFPar
 	ElseIf Eval (Sv_Length sHSFPc) > 0
 		Let sHSFOut := Sv_Construct "<_rt>1</_rt><_ra>%z</_ra>" sHSFPc
+		If iHSFPl == 1
+			; a plain number: _ra a plain value and _rl 1, so the editor can change it live (PushLook)
+			Let sHSFOut := Sv_Construct "<_rt>1</_rt><_rl>1</_rl><_ra>%.6f</_ra>" fHSFRot
+		EndIf
 		Let sHSFOut += Sv_Construct "<_cx><copy src=%qme()%q trait=%qwidth%q/><mul>0.5</mul></_cx><_cy><copy src=%qme()%q trait=%qheight%q/><mul>0.5</mul></_cy>"
 	EndIf
 	If Eval (Sv_Length sHSFOut) > 0

@@ -2229,6 +2229,11 @@ static void PushLook(LiveBatch &b, int i)
 {
 	const WidgetInfo &w = g_widgets[i];
 	std::string tp = TilePath(w.name);
+	if (ReadUi(tp + "/_rl", 0) > 0.5)	// Rotate= built as a plain number: radians, counter-clockwise (RotRead.gek)
+	{
+		std::string v = g_skin.Get(w.name, "Rotate");
+		if (v.empty() || IsPlainNumber(v)) b.Num(tp + "/_ra", -atof(v.c_str()) * 0.017453293);
+	}
 	if (IniEquals(w.type, "Text"))
 	{
 		if (!UiExists(tp + "/T")) return;
@@ -2304,6 +2309,12 @@ static bool LookKeyLive(const std::string &w, const std::string &k)
 	if (IniEquals(type, "Icon") && IniEquals(k, "Texture")) return UiExists(tp + "/Image") && !g_skin.Get(w, "Texture").empty();
 	if (IniEquals(type, "Bar") && IniEquals(k, "OverlayTexture")) return UiExists(tp + "/Ov");
 	if (IniEquals(type, "Pips") && IniEquals(k, "OverlayTexture")) return UiExists(tp + "/O0");
+	// Rotate= (RotRead.gek): built with a plain number it has a plain _ra and _rl 1 - another number goes in live
+	if (IniEquals(k, "Rotate") && ReadUi(tp + "/_rl", 0) > 0.5)
+	{
+		std::string v = g_skin.Get(w, "Rotate");
+		return v.empty() || IsPlainNumber(v);
+	}
 	return false;
 }
 
@@ -3902,6 +3913,7 @@ static const char *HelpFor(const std::string &key)
 		{"Reverse", "1 = the pips light from the right end, the left ones go out first."},
 		{"OverlayTexture", "Picture for the overlay part, inside the skin folder. Empty = plain."},
 		{"Depth", "Drawing order: higher numbers are drawn on top."},
+		{"Rotate", "Turns the widget about its middle, in degrees, clockwise (30; -90 stands a bar upright). A formula turns it live (HPRatio * 180). Its children turn with it. A number changes live; adding or removing it needs a restart."},
 		{"Parent", "Widget this one is placed inside; it moves and hides with it."},
 		{"Value", "Channel or formula that fills the bar, 0 to 1."},
 		{"Fill", "Fill colour; A > B makes a gradient from empty to full."},
