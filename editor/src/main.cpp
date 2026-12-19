@@ -25,7 +25,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.4.1"
+#define HSF_EDITOR_VERSION "1.4.2"
 // widget slots (HSFEd/_w*, HSFRegH/_h*, HSFRegD/_d*, HSFRegG/_g*, _HSF+Fade*): Slots.gek makes the first ones, HSFReg/_cap
 // says how many there are. With this DLL on FNV 1.4.0.525 they grow when they run out (MakeSlots below); without it
 // the cap is the fixed 512 of the script path (kMaxWidgets, Channels.xml _HSF+Fade0 .. 511).
@@ -3941,6 +3941,108 @@ static void CheckRebuilt()
 	g_rebuildAsked = false;
 }
 
+// ---------------------------------------------------------------- mouse buttons kept from the game (S.A.C.K. mouse mode, F11)
+// DisableControl 4 / DisableKey 256 are one shared on/off flag per key in xNVSE: any mod's EnableControl 4 clears both,
+// and TapControl / HoldControl only need it clear - a player's gun fired on clicks in the loot grid and the editor
+// (QQ report 2026-12-17). Psycho Engine Fixes' dashboard (psycho-engine-fixes-helper/src/input.rs) shows the way that
+// holds: the game's DirectInput mouse (OSInputGlobals 0x011F35CC +0x30 = xNVSE's wrapper device) gets a vtable hook on
+// GetDeviceState (slot 9) that calls the original first - xNVSE has then read the real buttons (IsKeyPressed 256 2 still
+// sees them) and applied its own taps / holds - and clears rgbButtons before the game reads them (fnv_decomp: the attack
+// reads only this state, Controls_UpdateValues 0xA23010 -> +0x1B30). Movement and the wheel stay. After the block
+// ends the buttons stay cleared until they are all up, else a button still held would reach the game as a fresh press.
+// Not covered: a pad (XInput), VATS ForceUserAction, UseWeapon / FireWeapon.
+typedef HRESULT(__stdcall *DIGetStateFn)(void *, DWORD, void *);
+static DIGetStateFn g_origDIGetState = nullptr;
+static void *volatile g_diMouse = nullptr;
+static volatile LONG g_mouseBlock = 0;		// 1 = clear the buttons (set by the main loop)
+static volatile LONG g_mouseLinger = 0;	// 1 = block over, buttons cleared until all are up
+static volatile LONG g_mouseEaten = 0;		// presses kept from the game (for the log)
+static BYTE g_mousePrev[8] = {};
+static bool g_mouseHookTried = false;
+
+static HRESULT __stdcall HookDIGetState(void *dev, DWORD size, void *data)
+{
+	HRESULT hr = g_origDIGetState(dev, size, data);
+	if (FAILED(hr) || !data || dev != g_diMouse || size < 16) return hr;
+	if (!g_mouseBlock && !g_mouseLinger) return hr;
+	BYTE *b = (BYTE *)data + 12;	// DIMOUSESTATE(2): lX lY lZ, then rgbButtons[4] / [8]
+	int n = size >= 20 ? 8 : 4;
+	bool any = false;
+	for (int i = 0; i < n; i++)
+	{
+		if (b[i] && !g_mousePrev[i]) InterlockedIncrement(&g_mouseEaten);
+		g_mousePrev[i] = b[i];
+		if (b[i]) any = true;
+		b[i] = 0;
+	}
+	if (!g_mouseBlock && !any) g_mouseLinger = 0;
+	return hr;
+}
+
+static void *GameMouseDevice()
+{
+	uint8_t *in = *(uint8_t **)0x011F35CC;	// OSInputGlobals *
+	return in ? *(void **)(in + 0x30) : nullptr;
+}
+
+static void HookMouseDevice(void *dev)
+{
+	g_mouseHookTried = true;
+	void **vt = dev ? *(void ***)dev : nullptr;
+	if (!vt)
+	{
+		Log("mouse block: no game mouse device - clicks are not kept from the game");
+		return;
+	}
+	if (vt[9] == (void *)&HookDIGetState) return;
+	DWORD old;
+	if (!VirtualProtect(&vt[9], sizeof(void *), PAGE_EXECUTE_READWRITE, &old))
+	{
+		Log("mouse block: hook failed (%lu) - clicks are not kept from the game", GetLastError());
+		return;
+	}
+	g_origDIGetState = (DIGetStateFn)vt[9];
+	vt[9] = (void *)&HookDIGetState;
+	VirtualProtect(&vt[9], sizeof(void *), old, &old);
+	Log("mouse block: GetDeviceState hooked (device %p, was %p)", dev, (void *)g_origDIGetState);
+}
+
+// Every frame: the buttons are kept from the game while F11 edits (no game menu over it) or S.A.C.K. is in mouse mode.
+static void UpdateMouseBlock()
+{
+	if (!g_slotsGame) return;	// the addresses above are 1.4.0.525's
+	static bool sack = false;
+	static int why = 0;
+	if ((g_loopCount % 120) == 1) sack = UiExists("HUDMainMenu/HSF_Root/SACK");
+	int want = 0;
+	if (ReadNumber(CachedExpr("MenuMode"), 0) < 0.5)
+	{
+		if (g_editing && !g_paused) want = 1;
+		else if (sack && ReadUi("HUDMainMenu/HSF_Root/SACK/_mm", 0) > 0.5) want = 2;
+	}
+	void *dev = GameMouseDevice();
+	if (want && (!g_mouseHookTried || dev != g_diMouse)) HookMouseDevice(dev);
+	g_diMouse = dev;
+	if (want && !g_origDIGetState) want = 0;
+	if ((want != 0) != (g_mouseBlock != 0))
+	{
+		if (want)
+		{
+			g_mouseLinger = 0;
+			g_mouseEaten = 0;
+			Log("mouse block: buttons kept from the game (%s)", want == 1 ? "editor" : "S.A.C.K. mouse mode");
+		}
+		else
+		{
+			g_mouseLinger = 1;
+			Log("mouse block: buttons given back once let go (%s, %ld presses kept from the game)",
+				why == 1 ? "editor" : "S.A.C.K. mouse mode", (long)g_mouseEaten);
+		}
+		g_mouseBlock = want ? 1 : 0;
+	}
+	if (want) why = want;
+}
+
 static void OnMainLoop()
 {
 	g_loopCount++;
@@ -4007,6 +4109,7 @@ static void OnMainLoop()
 		g_wantCapture = false;
 		g_wantText = false;
 	}
+	UpdateMouseBlock();
 
 	SetKeysBlocked(g_editing && g_wantText);
 
