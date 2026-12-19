@@ -3,11 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## RELEASE FORESKIN 1.4.2 + EFT 1.4.2 (addons unchanged) - PACKAGED 2026-12-19 17:19 from release/1.4.2 (= main d00f8d6 + release commits), NOT uploaded, UNTESTED as a whole in game
+## RELEASE FORESKIN 1.4.2 + EFT 1.4.2 + S.A.C.K. 1.1.2 (B.A.N.K. waits: its injects only run without the UIO include) - PACKAGED 2026-12-19 17:19 from release/1.4.2 (= main d00f8d6 + release commits), NOT uploaded, UNTESTED as a whole in game
 - Candidate: HSF_dev_attic/release-1.4.2-candidate/FORESKIN-1.4.2.zip, sha256 95cfea5dacb2829b, FORESKIN.dll 61d137356a0f1a79
   (built from main 6386c57). vs the 1.4.1 zip: 14 new .gek, none removed, 48 changed. Deployed to FORESKIN (dev) 17:20.
 - Before upload: Bald starts the game on the dev mod (log "FORESKIN 1.4.2 active", no "addon BANK: ..." line, the F11
   editor, a skin switch, Rebuild the HUD now). Then the Nexus texts in nexus/FORESKIN_nexus_page.txt (1.4.2 parts).
+- 17:3x: chat/sack-font-crash-1.1.1 merged (16b4a55; core FORESKIN.ini now lists NoLazyGrid=0), S.A.C.K. 1.1.2 (8a4472f).
+  Zips now: FORESKIN-1.4.2.zip 5f53c1e78dc96a89 (old 95cfea5d in candidate/old), FORESKIN-EFT-1.4.2.zip da870483b97876d9,
+  FORESKIN-SACK-1.1.2.zip d673fef99714c015.
 - RotProbe.gek / StressTick.gek ship inert (gated by [Debug] RotProbe / SlotStress / StressRebuild = 0), like the Bench files.
 - nexus/FORESKIN_nexus_description.bbcode.txt is stale since 1.3.1; FORESKIN_nexus_page.txt is the one kept current.
 
