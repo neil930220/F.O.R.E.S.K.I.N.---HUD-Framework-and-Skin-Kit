@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.1.1
+S.A.C.K. - Search & Asset Container Kit, 1.1.2
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -98,6 +98,10 @@ FILES
 
 CHANGES
 -------
+1.1.2 - Fix: S.A.C.K. could damage the game's memory a little every time it built its grid, menus and INSPECT
+        window (one byte past each piece it added), which could crash the game later, mostly with Psycho Engine Fixes.
+        Every piece now leaves room for it. Works with F.O.R.E.S.K.I.N. 1.3.0 or newer; with 1.4.2 F.O.R.E.S.K.I.N.'s
+        own HUD has the same fix. Includes the 1.1.1 font fix.
 1.1.1 - Fix: a crash a second after S.A.C.K. started when the EFT skin's font file was there but another skin
         was in use. Font=0 now takes the Bender font only with the EFT skin, else game font 3.
 1.1.0 - Right-click menu on found items (TAKE / TAKE AMOUNT... / INSPECT) and the INSPECT window: the item's 3D
