@@ -11,6 +11,14 @@
 //                     docs/NOTES.md "stock barter sources"). Out: _fsok 1 allow sell, 0 not, -1 no such form or not a
 //                     faction, -3 the traits were just made (ask again). The scripts set _fsok to -2 first: still -2 = no BANK.dll.
 //
+//   BANK:StockRef     is a world ref part of the trader's stock by the stock trade menu's own owner test? The exact
+//                     TESObjectCELL::FillBarterContainer 0x0054B260 test: TESObjectREFR::GetOwner 0x00567790 (own
+//                     owner, linked ref, encounter zone, then the cell's owner) not null and IsAnOwner 0x005785E0
+//                     (merchant, false). In: _skrh / _skrl = the ref, _skmh / _skml = the merchant (actor ref).
+//                     Out: _skok 1 stock, 0 an owner but not the merchant's, 2 no owner, -1 bad ref / merchant,
+//                     -3 traits just made (ask again). 0.3, 2026-12-19: xNVSE GetOwner has no cell fallback and JIP
+//                     GetOwnerOfCell gave NULL for Craterside Supply (Moira, TTW), so the scripts missed cell-owned stock.
+//
 // Later candidates: FORESKIN.dll's FORESKIN:BarterDiscount and FORESKIN:BuyPerk (B.A.N.K. only) could move here.
 // FNV 1.4.0.525 only.
 #include <windows.h>
@@ -20,7 +28,7 @@
 #include <string>
 #include "../src/nvse_min.h"
 
-#define BANK_DLL_VERSION "0.2"
+#define BANK_DLL_VERSION "0.3"
 
 static FILE *g_log = nullptr;
 static void Log(const char *fmt, ...)
@@ -101,6 +109,69 @@ static void FactionSellEvent(void *, void *)
 	Log("FactionSell %08X - flags %08X, allow sell %d", id, flags, ok);
 }
 
+// world ref / actor ref by id (TESForm +4 type 0x3A REFR, 0x3B ACHR, 0x3C ACRE)
+static uint8_t *RefById(uint32_t id)
+{
+	uint8_t *f = id ? (uint8_t *)((void *(__cdecl *)(uint32_t))0x004839C0)(id) : nullptr;
+	return (f && f[4] >= 0x3A && f[4] <= 0x3C) ? f : nullptr;
+}
+static uint32_t IdOf(void *bank, const char *h, const char *l)
+{
+	uint32_t hi = (uint32_t)GetF(bank, h, 0), lo = (uint32_t)GetF(bank, l, 0);
+	return ((hi & 0xFFFF) << 16) | (lo & 0xFFFF);
+}
+static bool HasTraits(void *bank, const char *const *n, int c)
+{
+	for (int i = 0; i < c; i++)
+	{
+		int id = TraitId(n[i]);
+		if (id < 10000 || !((FindValFn)0x00A00E90)(bank, id)) return false;
+	}
+	return true;
+}
+
+typedef void *(__thiscall *GetOwnerFn)(void *);
+typedef bool (__thiscall *IsAnOwnerFn)(void *, void *, bool);
+static int g_skLogged = 0;
+static void StockRefEvent(void *, void *)
+{
+	void *bank = BankTile();
+	if (!bank) { Log("StockRef - BarterMenu/BANK not there"); return; }
+	static const char *const tr[] = { "_skrh", "_skrl", "_skmh", "_skml", "_skok" };
+	if (!HasTraits(bank, tr, 5))
+	{
+		for (int i = 0; i < 4; i++) SetF(bank, tr[i], 0);
+		SetF(bank, "_skok", -3);
+		g_skLogged = 0;
+		Log("StockRef - traits _skrh _skrl _skmh _skml _skok made on BarterMenu/BANK, ask again");
+		return;
+	}
+	uint32_t rid = IdOf(bank, "_skrh", "_skrl"), mid = IdOf(bank, "_skmh", "_skml");
+	uint8_t *ref = RefById(rid), *mer = RefById(mid);
+	if (!ref || !mer || mer[4] == 0x3A)
+	{
+		SetF(bank, "_skok", -1);
+		Log("StockRef %08X merchant %08X - bad ref or merchant", rid, mid);
+		return;
+	}
+	uint8_t *own = (uint8_t *)((GetOwnerFn)0x00567790)(ref);
+	int ok = 2;
+	if (own) ok = ((IsAnOwnerFn)0x005785E0)(ref, mer, false) ? 1 : 0;
+	SetF(bank, "_skok", (float)ok);
+	// a new trade screen (2 s quiet) logs again
+	static DWORD last = 0;
+	DWORD now = GetTickCount();
+	if (now - last > 2000) g_skLogged = 0;
+	last = now;
+	// the first answers, enough to see the owner chain at work without a line per ref
+	if (g_skLogged < 24)
+	{
+		g_skLogged++;
+		Log("StockRef %08X merchant %08X - owner %08X (type %d), stock %d", rid, mid,
+			own ? *(uint32_t *)(own + 0x0C) : 0, own ? own[4] : 0, ok);
+	}
+}
+
 // ---------------------------------------------------------------- plugin
 extern "C" __declspec(dllexport) bool NVSEPlugin_Query(const NVSEInterface *nvse, PluginInfo *info)
 {
@@ -130,7 +201,7 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 		return true;
 	}
 	struct { const char *name; NVSEEventManagerInterface::NativeEventHandler fn; } evs[] = {
-		{ "BANK:FactionSell", FactionSellEvent } };
+		{ "BANK:FactionSell", FactionSellEvent }, { "BANK:StockRef", StockRefEvent } };
 	for (auto &e : evs)
 	{
 		bool a = ev->RegisterEvent(e.name, 0, nullptr, kEventFlag_AllowScriptDispatch);

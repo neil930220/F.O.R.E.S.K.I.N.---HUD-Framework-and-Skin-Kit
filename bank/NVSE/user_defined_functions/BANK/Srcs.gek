@@ -21,6 +21,9 @@ Int iHSFDo
 Int iHSFDl
 Int iHSFDf
 Ref rHSFFs
+Ref rHSFSr
+Int iHSFSk
+Int iHSFDe
 
 Begin Function {}
 
@@ -37,6 +40,12 @@ Begin Function {}
 	PlayerRef.AuxVarErase "*BkSrc"
 	Let iHSFN := 0
 	Let iHSFFd := 0
+	Let iHSFSk := 0
+	Let iHSFDe := 0
+	Let rHSFSr := CompileScript "BANK\StockRef.gek"
+	If Eval (IsFormValid rHSFSr) == 0
+		Let iHSFSk := 1
+	EndIf
 	Let rHSFFs := CompileScript "BANK\FacSell.gek"
 	If Eval (IsFormValid rHSFFs) == 0
 		Let iHSFFd := 2
@@ -101,8 +110,20 @@ Begin Function {}
 							EndIf
 						EndIf
 					EndIf
+					; the engine's own owner test (BANK.dll StockRef: GetOwner with the encounter-zone and cell-owner
+					; chain, then IsAnOwner) when the script test above said no - GetOwnerOfCell gave NULL at Moira (2026-12-19)
+					If iHSFOk == 0 && iHSFSk == 0
+						Let fHSFK := Call rHSFSr rHSFR rHSFM
+						If fHSFK == 1
+							Let iHSFOk := 1
+							Let iHSFDe += 1
+						ElseIf fHSFK < (0 - 1)
+							Let iHSFSk := 1
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:StockRef) - only the script owner test"
+						EndIf
+					EndIf
 					Let iHSFDs += 1
-					If Eval (IsFormValid rHSFOw) == 0
+					If Eval iHSFOk == 0 && (IsFormValid rHSFOw) == 0
 						Let iHSFDn += 1
 					ElseIf iHSFOk == 0
 						Let iHSFDo += 1
@@ -177,8 +198,20 @@ Begin Function {}
 							EndIf
 						EndIf
 					EndIf
+					; the engine's own owner test (BANK.dll StockRef: GetOwner with the encounter-zone and cell-owner
+					; chain, then IsAnOwner) when the script test above said no - GetOwnerOfCell gave NULL at Moira (2026-12-19)
+					If iHSFOk == 0 && iHSFSk == 0
+						Let fHSFK := Call rHSFSr rHSFR rHSFM
+						If fHSFK == 1
+							Let iHSFOk := 1
+							Let iHSFDe += 1
+						ElseIf fHSFK < (0 - 1)
+							Let iHSFSk := 1
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:StockRef) - only the script owner test"
+						EndIf
+					EndIf
 					Let iHSFDs += 1
-					If Eval (IsFormValid rHSFOw) == 0
+					If Eval iHSFOk == 0 && (IsFormValid rHSFOw) == 0
 						Let iHSFDn += 1
 					ElseIf iHSFOk == 0
 						Let iHSFDo += 1
@@ -201,7 +234,7 @@ Begin Function {}
 			Let iHSFT += 1
 		Loop
 	EndIf
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock source - %g owned loose items in the cell (owner test on %g refs: %g without an owner, %g other owner)" iHSFL iHSFDs iHSFDn iHSFDo
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock source - %g owned loose items in the cell (owner test on %g refs: %g without an owner, %g other owner, %g taken by the engine test of BANK.dll)" iHSFL iHSFDs iHSFDn iHSFDo iHSFDe
 	PlayerRef.AuxVarSetRef "*BkSrc" rHSFM iHSFN
 	SetFunctionValue fHSFCp
 
