@@ -50,6 +50,8 @@ Trading the way Escape from Tarkov does it. Talk to a trader, pick Trade: instea
 [*][b]INSPECT[/b] - a window with the item's 3D model (turn it, zoom it), its stats and its description, before you put your caps down. Because nothing says smart wasteland shopper like rotating a mouldy tin of Cram in 3D before committing.
 [*][b]LEAVE[/b] - back to the conversation, ideally before you buy 400 rounds of ammo for a gun you do not own.
 [/list]
+The trader's goods are what the game's own trade menu would offer: the merchant container, the containers the trader owns in its shop (vending machine mods such as Ammo Vending Machines), the things on the shop's shelves that belong to the trader or its faction, and what the trader carries. Buy a thing from a shelf and it comes off the shelf.
+
 The game's own trade menu stays open under B.A.N.K. and does the bookkeeping, so the trader's caps, stolen goods and what a trader will buy all work the game's way.
 
 [size=4][b]Item pictures - S.P.E.R.M.[/b][/size]
@@ -79,13 +81,18 @@ Mod manager, start the game, talk to a trader. Settings in Data\Config\FORESKIN\
 [*]Demorome - ShowOff xNVSE (item values)
 [/list]
 
---- Files tab: 1.0 upload (one MAIN file) ---
+--- Files tab: 1.1 upload (one MAIN file; 1.0 -> old versions) ---
 Main file
   Name:        B.A.N.K. - Barter And Negotiation Kit
-  Version:     1.0
-  File:        FORESKIN-BANK-1.0.zip
+  Version:     1.1
+  File:        FORESKIN-BANK-1.1.zip
   Description: The EFT-style trader screen. Needs F.O.R.E.S.K.I.N. 1.4.1 or newer and ShowOff xNVSE. Item pictures: run S.P.E.R.M. (link in the description).
-Mod version (page): 1.0
+Mod version (page): 1.1
+
+--- Changelog (Nexus changelog, version 1.1) ---
+- The trader's goods now match the game's own trade menu: the containers the trader owns in its shop (fixes the empty stock with Ammo Vending Machines and other vending machine mods), and the things lying in the shop that belong to the trader or to a faction the trader sells for (Moira Brown, Gloria Van Graff ...). A bought shelf item is taken off the shelf.
+- New BANK.dll (small helper plugin, part of B.A.N.K.; it only asks the game who owns what).
+- Every screen part added to a menu ends with a space (the fix of a rare crash, as in F.O.R.E.S.K.I.N. 1.4.2).
 
 --- Changelog (Nexus changelog, version 1.0) ---
 First release (style: EFT Classic).

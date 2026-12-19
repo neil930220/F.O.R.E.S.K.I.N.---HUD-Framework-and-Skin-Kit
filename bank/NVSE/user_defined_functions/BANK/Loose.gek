@@ -1,0 +1,70 @@
+Ref rHSFB
+Float fHSFV
+Float fHSFK
+Ref rHSFR
+Ref rHSFX
+Ref rHSFNo
+Int iHSFN
+Int iHSFI
+Float fHSFLeft
+Float fHSFW
+Float fHSFD
+Float fHSFC
+Float fHSFH
+Float fHSFG
+
+Begin Function { rHSFB, fHSFV, fHSFK }
+
+	; A buy of up to fHSFK of base rHSFB with unit value fHSFV from the trader's owned loose items (*BkLoose world refs,
+	; Srcs.gek). Stock (ProcessInventoryRecords 0x0046f640, an entry whose original reference has no container): the
+	; ref's ownership is removed and the player takes the world ref itself. Here: SetOwnership (no owner = the player,
+	; so the pick-up is no theft), then the ref's default activation by the player (Activate without the OnActivate
+	; flag, like the stock pick-up that runs no script). Fewer than the ref's count: the ref keeps the rest
+	; (SetRefCount) and the player gets the bought part (AddItem, silent). Each pick-up is logged. Returns how many.
+	Let fHSFLeft := fHSFK
+	Let rHSFNo := 0
+	Let iHSFN := PlayerRef.AuxVarSize "*BkLoose"
+	Let iHSFI := 0
+	While iHSFI < iHSFN && fHSFLeft > 0
+		Let rHSFR := PlayerRef.AuxVarGetRef "*BkLoose" iHSFI
+		If Eval IsFormValid rHSFR
+			Let rHSFX := 0
+			If Eval (rHSFR.GetDisabled) == 0
+				Let rHSFX := rHSFR.GetBaseObject
+			EndIf
+			If rHSFX == rHSFB
+				Let fHSFW := rHSFR.GetCalculatedItemValue
+				Let fHSFD := (fHSFW - fHSFV) * (fHSFW - fHSFV)
+				If fHSFD < 0.0001
+					Let fHSFC := rHSFR.GetRefCount
+					If fHSFC < 1
+						Let fHSFC := 1
+					EndIf
+					Let fHSFH := PlayerRef.GetItemCount rHSFB
+					If fHSFC <= fHSFLeft
+						rHSFR.SetOwnership
+						rHSFR.Activate PlayerRef
+						PlayerRef.AuxVarSetRef "*BkLoose" rHSFNo iHSFI
+						Let fHSFG := PlayerRef.GetItemCount rHSFB
+						Let fHSFG -= fHSFH
+						If fHSFG < fHSFC
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: loose buy %n (%i) - picked up but the player count rose only %g of %g (activation late or refused)" rHSFB rHSFR fHSFG fHSFC
+						Else
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: loose buy %n - picked up world ref %i x%g" rHSFB rHSFR fHSFC
+						EndIf
+						Let fHSFLeft -= fHSFC
+					Else
+						Let fHSFG := fHSFC - fHSFLeft
+						rHSFR.SetRefCount fHSFG
+						PlayerRef.AddItem rHSFB fHSFLeft 1
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: loose buy %n - %g of world ref %i (x%g left there)" rHSFB fHSFLeft rHSFR fHSFG
+						Let fHSFLeft := 0
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue (fHSFK - fHSFLeft)
+
+End

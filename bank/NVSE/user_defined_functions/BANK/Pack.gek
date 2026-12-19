@@ -33,6 +33,9 @@ String_Var sHSFDir
 Int iHSFSrc
 Int iHSFNs
 Int iHSFMe
+Int iHSFLs
+Int iHSFLn
+Int iHSFLsN
 Int iHSFLen
 Int iHSFI
 Int iHSFJ
@@ -180,15 +183,20 @@ Begin Function { iHSFSide }
 	Let iHSFHa5 := 0
 	; ---- the sources: trader = *BkSrc (Srcs.gek, from Make.gek: merchant container, the containers the merchant
 	; owns in its cell, the merchant last - the stock rule, NOTES "stock barter sources"), player = the player
+	; One more trader pass after them: the owned loose items of the cell (*BkLoose world refs, Srcs.gek), with the
+	; stock merchant filter (IsFilteredFromBarter 0x0072e6c0: the service flags, as the SELL side below).
 	Let iHSFNs := 1
+	Let iHSFLn := 0
 	If iHSFSide == 1
-		Let iHSFNs := PlayerRef.AuxVarSize "*BkSrc"
+		Let iHSFLn := PlayerRef.AuxVarSize "*BkSrc"
+		Let iHSFNs := iHSFLn + 1
 	EndIf
 	Let iHSFSrc := 0
 	While iHSFSrc < iHSFNs
 		Let iHSFOk := 0
 		Let iHSFMe := 0
-		If iHSFSide == 1
+		Let iHSFLs := 0
+		If iHSFSide == 1 && iHSFSrc < iHSFLn
 			Let rHSFSrc := PlayerRef.AuxVarGetRef "*BkSrc" iHSFSrc
 			If Eval IsFormValid rHSFSrc
 				Let iHSFOk := 1
@@ -196,12 +204,34 @@ Begin Function { iHSFSide }
 					Let iHSFMe := 1
 				EndIf
 			EndIf
+		ElseIf iHSFSide == 1
+			Let iHSFLs := 1
+			If Eval IsFormValid rHSFM
+				Let rHSFMb := rHSFM.GetBaseObject
+				Let aHSFIt := Ar_Construct "array"
+				Let iHSFLsN := PlayerRef.AuxVarSize "*BkLoose"
+				Let iHSFJ := 0
+				While iHSFJ < iHSFLsN
+					Let rHSFR := PlayerRef.AuxVarGetRef "*BkLoose" iHSFJ
+					If Eval IsFormValid rHSFR
+						If Eval (rHSFR.GetDisabled) == 0
+							Ar_Append aHSFIt rHSFR
+						EndIf
+					EndIf
+					Let iHSFJ += 1
+				Loop
+				If Eval (Ar_Size aHSFIt) > 0
+					Let iHSFOk := 1
+				EndIf
+			EndIf
 		Else
 			Let rHSFSrc := PlayerRef
 			Let iHSFOk := 1
 		EndIf
 		If iHSFOk == 1
-			Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
+			If iHSFLs == 0
+				Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
+			EndIf
 			Let iHSFLen := Ar_Size aHSFIt
 			Let iHSFI := 0
 			While iHSFI < iHSFLen
@@ -252,7 +282,7 @@ Begin Function { iHSFSide }
 						EndIf
 					EndIf
 				EndIf
-				If iHSFOk == 1 && iHSFSv == 1
+				If iHSFOk == 1 && (iHSFSv == 1 || iHSFLs == 1)
 					Let iHSFTy := GetType rHSFB
 					Let iHSFSf := 1
 					If iHSFTy == 40 || iHSFTy == 41

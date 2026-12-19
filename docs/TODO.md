@@ -3,6 +3,20 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## B.A.N.K. 1.1 (chat/bank-loose-stock, 2026-12-19): owned loose items + faction stock + BANK.dll - TESTED in game, release candidate
+- Srcs.gek -> *BkLoose (world refs: item types of TESObjectCELL::FillBarterContainer, keys out, carryable lights only).
+  Owner test: script (XOWN else GetOwnerOfCell; merchant base / leveled base, or a faction with allow-sell the merchant
+  is in, FacSell.gek -> BANK:FactionSell), and when that says no, the engine's own test (StockRef.gek -> BANK:StockRef:
+  TESObjectREFR::GetOwner 0x00567790 + IsAnOwner 0x005785E0). Loose.gek buys (SetOwnership + Activate PlayerRef).
+- Tested: Chet 82 loose items, a shelf buy picked up the world ref (21:2x); Moira at night (22:08): FactionSell
+  0001FEFD allow sell 1, 64 loose items, 33 stock sources (TV, Brahmin Skull, Plunger shown). Moira by day: the cell has
+  no owner at runtime (TTW TTWMegatonDoor01Script sets MegatonCratersideSupplyFaction only 20-08 h; the engine's
+  GetOwner also says none) -> nothing, the same as the stock trade menu. Not seen yet: a ref that only BANK:StockRef
+  takes (owner from an encounter zone / linked ref) - the summary line counts them ("by the BANK.dll engine test").
+- Diagnosis lines (srcs - merchant / not stock / owned container, BANK_dll.log per answer) only with Debug=1 (0.4).
+- Later: FORESKIN.dll's FORESKIN:BarterDiscount / FORESKIN:BuyPerk (B.A.N.K. only) could move into BANK.dll. The stock
+  merchant service filter is applied to the loose items only, not yet to the merchant's / containers' own items.
+
 ## B.A.N.K.: trader stock from containers the merchant owns in its cell (chat/bank-owned-stock 593f211, 2026-12-19) - DEPLOYED 21:02, TESTED in game 21:05 (owner: "販賣機 work"; log: 14 AVM opens, "stock source - owned container AVM Container", 2 stock sources, 4-12 ammo kinds listed), MERGED into main
 - Nexus report (Ashcrow22): Ammo Vending Machines shows no stock in B.A.N.K. Fix copies the stock rule (NOTES "stock barter
   sources"): new BANK/Srcs.gek, Make/Pack/Info/Deal use *BkSrc. Test: an AVM machine with B.A.N.K. on (ammo listed, buy

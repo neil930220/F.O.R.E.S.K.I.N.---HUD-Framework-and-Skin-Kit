@@ -19,6 +19,7 @@ Int iHSFN
 Int iHSFI
 Int iHSFK
 Int iHSFKn
+Int iHSFKl
 Int iHSFTy
 Int iHSFE
 Int iHSFPn
@@ -60,6 +61,8 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	Let iHSFKn := 1
 	If iHSFSide != 2
 		Let iHSFKn := PlayerRef.AuxVarSize "*BkSrc"
+		Let iHSFKl := iHSFKn
+		Let iHSFKn += 1
 	EndIf
 	Let iHSFK := 0
 	While iHSFK < iHSFKn
@@ -67,6 +70,19 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 		If iHSFOk == 0
 			If iHSFSide == 2
 				Let aHSFIt := PlayerRef.GetAllItemRefs 0 1 0 0
+				Let iHSFN := Ar_Size aHSFIt
+			ElseIf iHSFK == iHSFKl
+				; the owned loose items of the cell (*BkLoose world refs, Srcs.gek)
+				Let aHSFIt := Ar_Construct "array"
+				Let iHSFE := PlayerRef.AuxVarSize "*BkLoose"
+				Let iHSFI := 0
+				While iHSFI < iHSFE
+					Let rHSFX := PlayerRef.AuxVarGetRef "*BkLoose" iHSFI
+					If Eval IsFormValid rHSFX
+						Ar_Append aHSFIt rHSFX
+					EndIf
+					Let iHSFI += 1
+				Loop
 				Let iHSFN := Ar_Size aHSFIt
 			Else
 				Let rHSFSrc := PlayerRef.AuxVarGetRef "*BkSrc" iHSFK

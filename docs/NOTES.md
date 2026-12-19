@@ -4229,3 +4229,40 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - Tested in game 2026-12-19 21:05 (owner "販賣機 work"): FORESKIN.log shows 14 opens of AVM machines, each
   "stock source - owned container AVM Container (FC000AEA)" + "no merchant container, 2 stock sources", side 1 4-12
   items. No DEAL line in that log (no buy logged). No normal trader was opened in that session.
+
+## 2026-12-19 - B.A.N.K. loose owned items + load-order scan (chat/bank-loose-stock)
+- Scan of the owner's 254 plugins (profile "M - Vegas Shaders Test", scratch script lo_scan.py, not in the repo):
+  612 actors with vendor service flags or XMRC. A) owned loose items in their cell, after the stock merchant filter:
+  54 traders, 2613 refs (Mick 168 ~18k caps incl. Functional Post Game Ending uniques, Gloria Van Graff 95 (Van Graff
+  Overhaul: 39 weapons 56 ammo), Contreras 51, Cliff Briscoe 102, Miguel 97, Chet 83, TTW Pronto 37 / Haley 106 / Karl
+  106); Gun Runners none. B) faction owner with allow-sell (FACT DATA dword flag 0x200 = TESFaction_GetAllowSell
+  0x00578770, +0x34) and the merchant in it: 10 real traders (Gloria Van Graff: VanGraffFaction 66 weapons 109 ammo 50
+  mods; TTW Moira, Shakes, Anthony Ling, Lydia Montenegro, Murphy; 3DNPC Volt / Johnson; TLD Harry Van Graff), plus 13
+  generic scavenger entries. C) merchant-owned containers: 68 traders, 379 containers.
+- Merchant list filter in the stock menu: RebuildInventoryLists fills the merchant side with IsFilteredFromBarter
+  0x0072e6c0 (service flags: 40/41 flag 1, 24 flag 2, 31/50/103 flag 0x400, 46 keys never, 49 value>0 and 0x400, 25
+  flag 8, 47 by equip type 10/11/12/13 -> 0x20/0x40/0x10/0x4; plus playable / name / gold) and the player side with
+  BarterMenu_PlayerFirstPassFilterFunc 0x0072e570 (playable, quest, gold, name, keys). B.A.N.K. Pack.gek uses its
+  service block for the SELL side and now for the loose items; the trader's own / container items still skip it.
+- Loose buy: stock removes ownership and adds the world ref to the player (vtable+0x3d0). Loose.gek: SetOwnership
+  (no owner = player) + Activate PlayerRef (default activation, no OnActivate), logs if the player count did not rise.
+- BANK.dll 0.1 (2026-12-19): B.A.N.K.'s own helper plugin like OVUM.dll. BANK:FactionSell reads traits _fsh/_fsl
+  (form id halves) on BarterMenu/BANK, LookupFormByID 0x004839C0, form type byte +4 == 8, flags dword +0x34 & 0x200
+  (TESFaction_GetAllowSell 0x00578770) -> _fsok 1/0/-1. FacSell.gek splits the id from Sv_Construct "%i" (ToNumber
+  hex of the two 4-char halves). IsAnOwner checks no faction rank for this (only membership + allow-sell). Built in the
+  sandbox with the main checkout's llvm-mingw (editor/llvm-mingw-20241217): sha256 be815003aceb7f88.
+
+## 2026-12-19 - B.A.N.K. owner chain: GetOwnerOfCell NULL at Moira by day, BANK.dll 0.3/0.4 BANK:StockRef
+- Moira (TTW Craterside Supply 06003A2A) by day: JIP GetOwnerOfCell -> NULL, 85 of 97 refs without XOWN, xNVSE GetOwner has
+  no cell fallback. BANK.dll 0.3 BANK:StockRef (traits _skrh _skrl _skmh _skml -> _skok) calls TESObjectREFR::GetOwner
+  0x00567790 (thiscall: own ExtraOwnership, linked ref, encounter zone owner unless furniture / base type 0x1C/0x15, then
+  the parent cell's DoorCell::GetOwner 0x00546A40 = cell ExtraOwnership, else the cell's zone owner) and IsAnOwner
+  0x005785E0 (ref, actor, false) - FillBarterContainer's exact test. Result: owner 00000000 for every shop ref too, so
+  the cell really has no owner at runtime (the plugins all give it XOWN MegatonCratersideSupplyFaction). TTW's
+  TTWMegatonDoor01Script: at 20-08 h SetCellPublicFlag 0 + SetCellOwnership ... MegatonCratersideSupplyFaction; by day
+  public flag 1 and the SetCellOwnership-clear is commented out - something else clears it (not found in a script scan).
+  At night (22:08) GetOwnerOfCell gave the faction: FactionSell 0001FEFD flags 00000200 -> 64 loose items. So the stock
+  menu sells her shelves only while the cell has the owner; B.A.N.K. does the same.
+- BANK.dll 0.4: per-answer lines only with [BANK] Debug=1 in Data\Config\FORESKIN\Addons\BANK\bank.ini (read once at
+  load with GetPrivateProfileIntA through the MO2 VFS); load / event / error lines always.
+

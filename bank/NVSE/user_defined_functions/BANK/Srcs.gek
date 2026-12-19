@@ -11,6 +11,20 @@ Int iHSFT
 Int iHSFOk
 Float fHSFCp
 Float fHSFK
+Ref rHSFB
+Int iHSFTy
+Int iHSFL
+Int iHSFFd
+Int iHSFDs
+Int iHSFDn
+Int iHSFDo
+Int iHSFDl
+Int iHSFDf
+Ref rHSFFs
+Ref rHSFSr
+Int iHSFDb
+Int iHSFSk
+Int iHSFDe
 
 Begin Function {}
 
@@ -22,10 +36,25 @@ Begin Function {}
 	; in the owned cell containers (the stock caps total counts them too, UpdateCapsLabels 0x0072db60).
 	; Owner request 2026-12-19 (Nexus report, Ammo Vending Machines: its vendor has no merchant container, the ammo is
 	; in a container in the vendor's cell owned by the vendor's base NPC).
-	; Left out: owned loose items in the cell (stock lists them and a buy picks the world ref up) and faction owners
-	; (stock needs the faction's allow-sell flag, no JIP / xNVSE command reads it).
+	; Also the owned loose items of the cell (*BkLoose, below). Faction owners count when the merchant is in the
+	; faction and the faction has the allow-sell flag (FacSell.gek asks BANK.dll; without it they are left out).
 	PlayerRef.AuxVarErase "*BkSrc"
 	Let iHSFN := 0
+	Let iHSFFd := 0
+	Let iHSFDb := 0
+	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
+		Let iHSFDb := 1
+	EndIf
+	Let iHSFSk := 0
+	Let iHSFDe := 0
+	Let rHSFSr := CompileScript "BANK\StockRef.gek"
+	If Eval (IsFormValid rHSFSr) == 0
+		Let iHSFSk := 1
+	EndIf
+	Let rHSFFs := CompileScript "BANK\FacSell.gek"
+	If Eval (IsFormValid rHSFFs) == 0
+		Let iHSFFd := 2
+	EndIf
 	Let fHSFCp := 0
 	Let rHSFM := GetMenuTargetRef 1053
 	If Eval (IsFormValid rHSFM) == 0
@@ -46,6 +75,16 @@ Begin Function {}
 	If Eval IsFormValid rHSFCl
 		; the owner of a ref without its own owner is the cell's owner (TESObjectREFR::GetOwner 0x00567790)
 		Let rHSFCo := GetOwnerOfCell rHSFCl
+		; Debug=1 in bank.ini (diagnosis 2026-12-19, Moira): the cell's owner and the merchant's place in it
+		Let iHSFDf := 0 - 1
+		If Eval IsFormValid rHSFCo
+			If Eval (GetType rHSFCo) == 8
+				Let iHSFDf := rHSFM.GetInFaction rHSFCo
+			EndIf
+		EndIf
+		If iHSFDb == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: srcs - merchant %n (%i), cell %n (%i), cell owner %n (%i), merchant in it %g (-1 = not a faction)" rHSFM rHSFM rHSFCl rHSFCl rHSFCo rHSFCo iHSFDf
+		EndIf
 		Let rHSFR := GetFirstRefInCell rHSFCl 27 0 0
 		Let iHSFT := 0
 		While iHSFT < 4000
@@ -62,6 +101,48 @@ Begin Function {}
 					If Eval IsFormValid rHSFOw
 						If rHSFOw == rHSFMb || rHSFOw == rHSFMl
 							Let iHSFOk := 1
+						ElseIf Eval (GetType rHSFOw) == 8
+							; a faction owner: the merchant in it and the faction's allow-sell flag (BANK.dll)
+							If Eval (rHSFM.GetInFaction rHSFOw) == 1
+								Let fHSFK := 0
+								If iHSFFd != 2
+									Let fHSFK := Call rHSFFs rHSFOw
+								EndIf
+								If fHSFK == 1
+									Let iHSFOk := 1
+								ElseIf fHSFK < (0 - 1) && iHSFFd == 0
+									Let iHSFFd := 2
+									WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:FactionSell) - faction-owned stock left out"
+								EndIf
+							EndIf
+						EndIf
+					EndIf
+					; the engine's own owner test (BANK.dll StockRef: GetOwner with the encounter-zone and cell-owner
+					; chain, then IsAnOwner) when the script test above said no - GetOwnerOfCell gave NULL at Moira (2026-12-19)
+					If iHSFOk == 0 && iHSFSk == 0
+						Let fHSFK := Call rHSFSr rHSFR rHSFM
+						If fHSFK == 1
+							Let iHSFOk := 1
+							Let iHSFDe += 1
+						ElseIf fHSFK < (0 - 1)
+							Let iHSFSk := 1
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:StockRef) - only the script owner test"
+						EndIf
+					EndIf
+					Let iHSFDs += 1
+					If Eval iHSFOk == 0 && (IsFormValid rHSFOw) == 0
+						Let iHSFDn += 1
+					ElseIf iHSFOk == 0
+						Let iHSFDo += 1
+						If iHSFDl < 8
+							Let iHSFDl += 1
+							Let iHSFDf := 0 - 1
+							If Eval (GetType rHSFOw) == 8
+								Let iHSFDf := rHSFM.GetInFaction rHSFOw
+							EndIf
+							If iHSFDb == 1
+								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: srcs - not stock: %n (%i), owner %n (%i), merchant in it %g" rHSFR rHSFR rHSFOw rHSFOw iHSFDf
+							EndIf
 						EndIf
 					EndIf
 				EndIf
@@ -71,12 +152,102 @@ Begin Function {}
 				Let iHSFN += 1
 				Let fHSFK := rHSFR.GetItemCount Caps001
 				Let fHSFCp += fHSFK
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock source - owned container %n (%i), caps %g" rHSFR rHSFR fHSFK
+				If iHSFDb == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock source - owned container %n (%i), caps %g" rHSFR rHSFR fHSFK
+				EndIf
 			EndIf
 			Let rHSFR := GetNextRef
 			Let iHSFT += 1
 		Loop
 	EndIf
+	; ---- owned loose items in the cell (FillBarterContainer form types 0x18 0x19 0x1D 0x1E 0x1F 0x28 0x29 0x32 0x67 0x6C
+	; 0x73 0x74 - keys 0x2E left out, the stock merchant filter drops them too), same owner test. Kept as *BkLoose
+	; (world refs): Pack.gek lists them with the stock merchant filter (name, service flags), Loose.gek takes them on a buy.
+	PlayerRef.AuxVarErase "*BkLoose"
+	Let iHSFL := 0
+	If Eval IsFormValid rHSFCl
+		Let rHSFR := GetFirstRefInCell rHSFCl 0 0 0
+		Let iHSFT := 0
+		While iHSFT < 8000
+			If Eval (IsFormValid rHSFR) == 0
+				Break
+			EndIf
+			Let iHSFOk := 0
+			Let rHSFB := rHSFR.GetBaseObject
+			Let iHSFTy := GetType rHSFB
+			If iHSFTy == 24 || iHSFTy == 25 || iHSFTy == 29 || iHSFTy == 31 || iHSFTy == 40 || iHSFTy == 41 || iHSFTy == 47
+				Let iHSFOk := 1
+			ElseIf iHSFTy == 50 || iHSFTy == 103 || iHSFTy == 108 || iHSFTy == 115 || iHSFTy == 116
+				Let iHSFOk := 1
+			ElseIf iHSFTy == 30
+				; only a light that can be carried (LIGH flag 2)
+				Let iHSFOk := GetLightFlag rHSFB 2
+			EndIf
+			If iHSFOk == 1
+				Let iHSFOk := 0
+				If Eval (rHSFR.GetDisabled) == 0
+					Let rHSFOw := rHSFR.GetOwner
+					If Eval (IsFormValid rHSFOw) == 0
+						Let rHSFOw := rHSFCo
+					EndIf
+					If Eval IsFormValid rHSFOw
+						If rHSFOw == rHSFMb || rHSFOw == rHSFMl
+							Let iHSFOk := 1
+						ElseIf Eval (GetType rHSFOw) == 8
+							; a faction owner: the merchant in it and the faction's allow-sell flag (BANK.dll)
+							If Eval (rHSFM.GetInFaction rHSFOw) == 1
+								Let fHSFK := 0
+								If iHSFFd != 2
+									Let fHSFK := Call rHSFFs rHSFOw
+								EndIf
+								If fHSFK == 1
+									Let iHSFOk := 1
+								ElseIf fHSFK < (0 - 1) && iHSFFd == 0
+									Let iHSFFd := 2
+									WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:FactionSell) - faction-owned stock left out"
+								EndIf
+							EndIf
+						EndIf
+					EndIf
+					; the engine's own owner test (BANK.dll StockRef: GetOwner with the encounter-zone and cell-owner
+					; chain, then IsAnOwner) when the script test above said no - GetOwnerOfCell gave NULL at Moira (2026-12-19)
+					If iHSFOk == 0 && iHSFSk == 0
+						Let fHSFK := Call rHSFSr rHSFR rHSFM
+						If fHSFK == 1
+							Let iHSFOk := 1
+							Let iHSFDe += 1
+						ElseIf fHSFK < (0 - 1)
+							Let iHSFSk := 1
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:StockRef) - only the script owner test"
+						EndIf
+					EndIf
+					Let iHSFDs += 1
+					If Eval iHSFOk == 0 && (IsFormValid rHSFOw) == 0
+						Let iHSFDn += 1
+					ElseIf iHSFOk == 0
+						Let iHSFDo += 1
+						If iHSFDl < 8
+							Let iHSFDl += 1
+							Let iHSFDf := 0 - 1
+							If Eval (GetType rHSFOw) == 8
+								Let iHSFDf := rHSFM.GetInFaction rHSFOw
+							EndIf
+							If iHSFDb == 1
+								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: srcs - not stock: %n (%i), owner %n (%i), merchant in it %g" rHSFR rHSFR rHSFOw rHSFOw iHSFDf
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			If iHSFOk == 1
+				PlayerRef.AuxVarSetRef "*BkLoose" rHSFR iHSFL
+				Let iHSFL += 1
+			EndIf
+			Let rHSFR := GetNextRef
+			Let iHSFT += 1
+		Loop
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock sources - %g containers (merchant container included), caps %g, %g owned loose items (owner test on %g refs: %g without an owner, %g other owner, %g by the BANK.dll engine test)" iHSFN fHSFCp iHSFL iHSFDs iHSFDn iHSFDo iHSFDe
 	PlayerRef.AuxVarSetRef "*BkSrc" rHSFM iHSFN
 	SetFunctionValue fHSFCp
 
