@@ -8,7 +8,7 @@ Begin Function { rHSFF }
 
 	; Does faction rHSFF let its owned things be sold (TESFaction allow-sell flag 0x200, the stock trade menu's rule
 	; for faction-owned stock, NOTES "stock barter sources")? Asks BANK.dll (BANK:FactionSell, traits _fsh _fsl _fsok
-	; on BarterMenu/BANK). Returns 1 yes, 0 no, -1 not a faction, -2 no answer (BANK.dll missing / old).
+	; on BarterMenu/BANK). Returns 1 yes, 0 no, -1 not a faction, -2 no answer (BANK.dll missing / old), -3 still no traits.
 	Let fHSFR := 0 - 2
 	SetFunctionValue fHSFR
 	If Eval (IsFormValid rHSFF) == 0
@@ -23,6 +23,13 @@ Begin Function { rHSFF }
 		SetUIFloat "BarterMenu/BANK/_fsok" fHSFR
 		DispatchEventAlt "BANK:FactionSell"
 		Let fHSFR := GetUIFloat "BarterMenu/BANK/_fsok"
+		; -3: BANK.dll 0.2 has just made the traits (a SetUIFloat does not make one) - write the id again, ask again
+		If fHSFR < (0 - 2.5)
+			SetUIFloat "BarterMenu/BANK/_fsh" iHSFH
+			SetUIFloat "BarterMenu/BANK/_fsl" iHSFL
+			DispatchEventAlt "BANK:FactionSell"
+			Let fHSFR := GetUIFloat "BarterMenu/BANK/_fsok"
+		EndIf
 		SetFunctionValue fHSFR
 	EndIf
 	Sv_Destruct sHSFI

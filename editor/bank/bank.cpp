@@ -9,7 +9,7 @@
 //                     TESFaction_GetAllowSell 0x00578770, used by TESObjectREFR::IsAnOwner 0x005785E0 when the
 //                     stock BarterMenu gathers the trader's stock (TESObjectCELL::FillBarterContainer 0x0054B260,
 //                     docs/NOTES.md "stock barter sources"). Out: _fsok 1 allow sell, 0 not, -1 no such form or not a
-//                     faction. The scripts set _fsok to -2 first: still -2 afterwards = no BANK.dll.
+//                     faction, -3 the traits were just made (ask again). The scripts set _fsok to -2 first: still -2 = no BANK.dll.
 //
 // Later candidates: FORESKIN.dll's FORESKIN:BarterDiscount and FORESKIN:BuyPerk (B.A.N.K. only) could move here.
 // FNV 1.4.0.525 only.
@@ -20,7 +20,7 @@
 #include <string>
 #include "../src/nvse_min.h"
 
-#define BANK_DLL_VERSION "0.1"
+#define BANK_DLL_VERSION "0.2"
 
 static FILE *g_log = nullptr;
 static void Log(const char *fmt, ...)
@@ -75,6 +75,17 @@ static void FactionSellEvent(void *, void *)
 {
 	void *bank = BankTile();
 	if (!bank) { Log("FactionSell - BarterMenu/BANK not there"); return; }
+	// 0.2: a script's SetUIFloat does not make a trait the tile does not have (21:19 in game: id 00000000) - the
+	// first call makes _fsh / _fsl / _fsok and answers -3, FacSell.gek then writes the id again and asks again
+	int idh = TraitId("_fsh");
+	if (idh < 10000 || !((FindValFn)0x00A00E90)(bank, idh) || !((FindValFn)0x00A00E90)(bank, TraitId("_fsl")))
+	{
+		SetF(bank, "_fsh", 0);
+		SetF(bank, "_fsl", 0);
+		SetF(bank, "_fsok", -3);
+		Log("FactionSell - traits _fsh _fsl _fsok made on BarterMenu/BANK, ask again");
+		return;
+	}
 	uint32_t hi = (uint32_t)GetF(bank, "_fsh", 0), lo = (uint32_t)GetF(bank, "_fsl", 0);
 	uint32_t id = ((hi & 0xFFFF) << 16) | (lo & 0xFFFF);
 	uint8_t *f = id ? (uint8_t *)((void *(__cdecl *)(uint32_t))0x004839C0)(id) : nullptr;
