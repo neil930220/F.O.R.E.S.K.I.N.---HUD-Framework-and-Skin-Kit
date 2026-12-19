@@ -119,7 +119,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	; (1.4.1) and the skin's opacity (OpaMul.gek)
 	rHSFSafeFn = CompileScript "FORESKIN\OpaMul.gek"
 	Let sHSFFm += Call rHSFSafeFn sHSFFile
-	rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
+	rHSFSafeFn = CompileScript "FORESKIN\CompInj.gek"
 
 	Let fHSFW := GetINIFloat (sHSFName + ":Width") (sHSFFile)
 	Let fHSFH := GetINIFloat (sHSFName + ":Height") (sHSFFile)

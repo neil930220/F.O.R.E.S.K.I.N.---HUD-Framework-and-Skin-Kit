@@ -2229,6 +2229,11 @@ static void PushLook(LiveBatch &b, int i)
 {
 	const WidgetInfo &w = g_widgets[i];
 	std::string tp = TilePath(w.name);
+	if (ReadUi(tp + "/_rl", 0) > 0.5)	// Rotate= built as a plain number: radians, counter-clockwise (RotRead.gek)
+	{
+		std::string v = g_skin.Get(w.name, "Rotate");
+		if (v.empty() || IsPlainNumber(v)) b.Num(tp + "/_ra", -atof(v.c_str()) * 0.017453293);
+	}
 	if (IniEquals(w.type, "Text"))
 	{
 		if (!UiExists(tp + "/T")) return;
@@ -2304,6 +2309,12 @@ static bool LookKeyLive(const std::string &w, const std::string &k)
 	if (IniEquals(type, "Icon") && IniEquals(k, "Texture")) return UiExists(tp + "/Image") && !g_skin.Get(w, "Texture").empty();
 	if (IniEquals(type, "Bar") && IniEquals(k, "OverlayTexture")) return UiExists(tp + "/Ov");
 	if (IniEquals(type, "Pips") && IniEquals(k, "OverlayTexture")) return UiExists(tp + "/O0");
+	// Rotate= (RotRead.gek): built with a plain number it has a plain _ra and _rl 1 - another number goes in live
+	if (IniEquals(k, "Rotate") && ReadUi(tp + "/_rl", 0) > 0.5)
+	{
+		std::string v = g_skin.Get(w, "Rotate");
+		return v.empty() || IsPlainNumber(v);
+	}
 	return false;
 }
 
@@ -4295,6 +4306,7 @@ static const char *HelpFor(const std::string &key)
 		{"Reverse", "1 = the pips light from the right end, the left ones go out first."},
 		{"OverlayTexture", "Picture for the overlay part, inside the skin folder. Empty = plain."},
 		{"Depth", "Drawing order: higher numbers are drawn on top."},
+		{"Rotate", "Turns the widget about its middle, in degrees, clockwise (30; -90 stands a bar upright). A formula turns it live (HPRatio * 180). Its children turn with it. A number changes live; adding or removing it needs a restart."},
 		{"Parent", "Widget this one is placed inside; it moves and hides with it."},
 		{"Value", "Channel or formula that fills the bar, 0 to 1."},
 		{"Fill", "Fill colour; A > B makes a gradient from empty to full."},
@@ -5455,7 +5467,7 @@ struct FgnSlot
 {
 	std::string name, path;
 	bool exists = false, on = false;
-	double x = 0, y = 0, w = 0, h = 0, bx = 0, by = 0, ox = 0, oy = 0, hd = 0, justify = 0;
+	double x = 0, y = 0, w = 0, h = 0, bx = 0, by = 0, ox = 0, oy = 0, hd = 0, fx = 0, justify = 0;
 };
 
 static std::string FgnStrip(const std::string &s) { return (s.size() > 1 && s[0] == '|') ? s.substr(1) : std::string(); }
@@ -5472,6 +5484,7 @@ static bool ReadFgnSlot(int i, FgnSlot &o)
 	o.ox = ReadUi(kFgn + "_ox" + n);
 	o.oy = ReadUi(kFgn + "_oy" + n);
 	o.hd = ReadUi(kFgn + "_hd" + n);
+	o.fx = ReadUi(kFgn + "_fx" + n);	// Fixed=1: _ox / _oy are the place itself, not added to _bx / _by
 	o.exists = UiExists(o.path);
 	if (o.exists)
 	{
@@ -5577,11 +5590,13 @@ static void RemoveSection(const std::string &section)
 }
 
 // parts of other mods FORESKIN knows by name: offered on the page when they are on the HUD and not added yet
-static const struct { const char *name, *path, *what; } kKnownFgn[] = {
-	{"B42Inspect", "B42InsText", "B42 Inspect - the ammo / weapon condition text (its frame follows it)"},
+// fixed: added with Fixed=1 (B42 Inspect's own place jumps between 300, 500 and 1360, 773 with the font it sets at
+// every inspect - an offset on top of that lands in two places)
+static const struct { const char *name, *path, *what; bool fixed; } kKnownFgn[] = {
+	{"B42Inspect", "B42InsText", "B42 Inspect - the ammo / weapon condition text (its frame follows it)", true},
 };
 
-static bool FgnAdd(const std::string &nameIn, const std::string &pathIn)
+static bool FgnAdd(const std::string &nameIn, const std::string &pathIn, bool fixed = false)
 {
 	std::string name = TrimStr(nameIn), why;
 	std::string path = FgnNormPath(pathIn, why);
@@ -5614,6 +5629,20 @@ static bool FgnAdd(const std::string &nameIn, const std::string &pathIn)
 			g_status = "[" + s + "] already moves " + path;
 			return false;
 		}
+	}
+	if (fixed)
+	{
+		// start where it is now: its place in skin pixels
+		double sc = ReadUi(kSkinTiles + "_sc", 1), px = 0, py = 0;
+		if (sc <= 0) sc = 1;
+		std::string full = FgnFull(path);
+		if (UiExists(full))
+		{
+			px = floor(ReadUi(full + "/x") / sc + 0.5);
+			py = floor(ReadUi(full + "/y") / sc + 0.5);
+		}
+		SetKeys(sec, {{"Path", path}, {"X", FormatNumber(px)}, {"Y", FormatNumber(py)}, {"Fixed", "1"}}, "added (another mod's HUD part, fixed place)");
+		return true;
 	}
 	SetKeys(sec, {{"Path", path}, {"X", "0"}, {"Y", "0"}}, "added (another mod's HUD part)");
 	return true;
@@ -5654,6 +5683,8 @@ static void DrawForeign()
 			ImGui::TextColored(ImVec4(0.9f, 0.4f, 0.35f, 1.0f), "Not read yet, or no Path");
 		else if (!st.exists)
 			ImGui::TextColored(ImVec4(0.9f, 0.4f, 0.35f, 1.0f), "Not on the HUD now - its mod has not made it yet, or the path is wrong");
+		else if (st.fx != 0)
+			ImGui::TextColored(ImVec4(0.45f, 0.8f, 0.45f, 1.0f), "On the HUD - fixed place (its mod puts it at %.0f, %.0f)", st.on ? st.bx : st.x, st.on ? st.by : st.y);
 		else
 			ImGui::TextColored(ImVec4(0.45f, 0.8f, 0.45f, 1.0f), "On the HUD - its mod puts it at %.0f, %.0f", st.on ? st.bx : st.x, st.on ? st.by : st.y);
 		if (ImGui::IsItemHovered())
@@ -5672,16 +5703,44 @@ static void DrawForeign()
 		}
 		if (ImGui::IsItemHovered())
 			g_help = "The tile under HUDMainMenu - its name= in that mod's menu XML. Children: Parent/Child, the n-th of a name: name:n.";
-		StockNumber(sec.c_str(), "X", "Move X", 0, 0.5f, "Move it sideways (pixels at BaseHeight; its mod still places it, this is added).");
-		StockNumber(sec.c_str(), "Y", "Move Y", 0, 0.5f, "Move it up (-) or down (+).");
+		bool fixed = atof(g_skin.Get(sec, "Fixed").c_str()) != 0;
+		if (fixed)
+		{
+			StockNumber(sec.c_str(), "X", "Place X", 0, 0.5f, "Where it sits from the left edge (pixels at BaseHeight). Fixed: its mod's own place does not count.");
+			StockNumber(sec.c_str(), "Y", "Place Y", 0, 0.5f, "Where it sits from the top (pixels at BaseHeight).");
+		}
+		else
+		{
+			StockNumber(sec.c_str(), "X", "Move X", 0, 0.5f, "Move it sideways (pixels at BaseHeight; its mod still places it, this is added).");
+			StockNumber(sec.c_str(), "Y", "Move Y", 0, 0.5f, "Move it up (-) or down (+).");
+		}
+		Label("Fixed place", "");
+		if (ImGui::Checkbox("##fixed", &fixed))
+		{
+			// keep it where it is on the screen: the mod's place (skin pixels) goes into X / Y or comes out of them
+			double sc = ReadUi(kSkinTiles + "_sc", 1);
+			if (sc <= 0) sc = 1;
+			double bx = st.on ? st.bx : st.x, by = st.on ? st.by : st.y;
+			double x = atof(g_skin.Get(sec, "X").c_str()), y = atof(g_skin.Get(sec, "Y").c_str());
+			double d = fixed ? 1 : -1;
+			if (slot >= 0 && st.exists)
+			{
+				x = floor(x + d * bx / sc + 0.5);
+				y = floor(y + d * by / sc + 0.5);
+			}
+			SetKeys(sec, {{"X", FormatNumber(x)}, {"Y", FormatNumber(y)}, {"Fixed", fixed ? "1" : "0"}}, fixed ? "fixed place" : "follows its mod again");
+		}
+		if (ImGui::IsItemHovered())
+			g_help = "On: X / Y are its place on the screen and its mod's place no longer counts - for a mod that moves it "
+				"itself now and then (B42 Inspect jumps with its font). Off: X / Y are added to where its mod puts it.";
 		bool hide = atof(g_skin.Get(sec, "Hide").c_str()) != 0;
 		Label("Hide", "");
 		if (ImGui::Checkbox("##hide", &hide)) SetKey(sec, "Hide", hide ? "1" : "0");
 		if (ImGui::IsItemHovered())
 			g_help = "Move it off the screen (everything that follows its place goes with it).";
 		ImGui::SameLine();
-		if (ImGui::Button("Reset place")) SetKeys(sec, {{"X", "0"}, {"Y", "0"}}, "place reset");
-		if (ImGui::IsItemHovered()) g_help = "Back to where its mod puts it (X and Y 0).";
+		if (ImGui::Button("Reset place")) SetKeys(sec, {{"X", "0"}, {"Y", "0"}, {"Fixed", "0"}}, "place reset");
+		if (ImGui::IsItemHovered()) g_help = "Back to where its mod puts it (X and Y 0, Fixed place off).";
 		ImGui::SameLine();
 		if (ImGui::Button("Remove")) RemoveSection(sec);
 		if (ImGui::IsItemHovered()) g_help = "Drop this section: the part goes back to its mod's place (undo brings it back).";
@@ -5703,7 +5762,7 @@ static void DrawForeign()
 			if (!known) ImGui::TextDisabled("Found on the HUD now:");
 			known = true;
 			ImGui::PushID(k.name);
-			if (ImGui::Button("Add")) FgnAdd(k.name, k.path);
+			if (ImGui::Button("Add")) FgnAdd(k.name, k.path, k.fixed);
 			ImGui::SameLine();
 			ImGui::TextUnformatted(k.what);
 			ImGui::PopID();
@@ -5754,8 +5813,8 @@ static void DrawForeignBoxes(float W, float H, bool interactive)
 		double px, py;
 		if (st.on)
 		{
-			px = st.bx + st.ox;
-			py = st.by + st.oy;
+			px = (st.fx != 0 ? 0 : st.bx) + st.ox;
+			py = (st.fx != 0 ? 0 : st.by) + st.oy;
 		}
 		else if (st.exists)
 		{

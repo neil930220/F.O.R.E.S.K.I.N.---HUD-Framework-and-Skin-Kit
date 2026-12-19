@@ -3818,6 +3818,31 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
   DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
+
+# 2026-12-17 [Foreign.*] Fixed=1 (B42 Inspect text "keeps moving to a spot")
+- Report: the user's B42 Inspect text (dev EFT skin [Foreign.B42Inspect] X=1372 Y=293) kept jumping to one place.
+- Cause (read on the user's PC, winning copy mods/B42 Inspect/menus/prefabs/B42Inspect/B42Inspect.xml 2023-07-28):
+  B42InsText x = 300 + (1060 when its font != 2), y = 500 + (273 when font != 2). B42Inspect.esp writes
+  HudMainmenu\B42InsText\font (twice) - so the formula runs again and the MOD'S OWN place flips between 300, 500 and
+  1360, 773. The tick takes the new place as the base (as designed) and adds the offset: two different screen places
+  (the user had dragged it once with X=-18 Y=-133 against the 1360 base, then X=1372 Y=293 against the 300 base - the
+  same spot both times). B42InsR (the frame) shows only when font == 2; its lines follow B42InsText x / y.
+  [OP] Item Cards B42Callback.gek only sets B42InsText visible; Assorted UI Textures UITweaks\B42Inspect.gek only moves
+  B42InsR\CleanBackground. No B42 position option (config has Blacklist.ini / opr.ini only).
+- Fix: Fixed=1 in a [Foreign.*] section: X / Y are the place itself (pixels at BaseHeight), the tick writes _ox / _oy
+  without the base (slot trait _fx; zGenForeign and ForeignTick read it every frame, so it switches live). _bx / _by
+  are still tracked (give-back on Remove). Editor: "Fixed place" checkbox converts X / Y by the mod's place so the part
+  stays put; Move X/Y labels become Place X/Y; boxes drawn at _ox when fixed; Reset place also clears Fixed; the known
+  B42Inspect part is added with Fixed=1 at its current place. Drag math is the same in both modes (X * _sc = _ox), so
+  an older DLL can still drag a fixed part (its box is drawn in the wrong place).
+- Expected: after each font write the text sits one frame at the mod's place, then the tick puts it back (same as
+  before). UNTESTED in game.
+- 2026-12-19 deploy: 12:09 scripts + skin only -> BROKE: the old DLL (no Fixed) reset X/Y to 0 and saved a drag offset
+  (-166, -102) as a fixed place (text off the screen). Lesson: Fixed needs the matching editor DLL. 12:29 DLL deployed
+  (dev source c9e16e7 + rot.patch + the Fixed patch, 2bf2b3b08fc17648; patches in HSF_dev_attic/incoming/
+  deploy-20261219-120948-foreign-fixed/dll-not-deployed/), start X=2022 Y=1027 Fixed=1.
+  1822 / 1043 was the WRONG spot the text kept snapping to (300 base + offset), not the user's target.
+- 2026-12-19 12:37 IN GAME (user): "ok, it work" - fixed place holds through inspects.
 - 2026-12-16 SAFE TILE TEARDOWN (read-only research for live skin switching; fnv_decomp + JIP + xNVSE source):
   JIP UnloadUIComponent = component->Destroy(true) (vtable 0, deleting dtor) - the same call the engine uses for
   ListBox RemoveAll 0x730950 / RemoveItemNode 0x7D9AC0 and Menu::~Menu 0xA1C520. Tile_Release 0x9FF690: SetParent(0,0)
@@ -3955,3 +3980,66 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   every widget (FORESKIN:ValueStep from Loader.gek / AddonOne.gek) and logs the first broken value with the widget just
   built, the values array header (buffer, size, capacity), its first slots and 0xA0 bytes round the bad pointer.
   Rebuild.gek's refusal is a MessageBoxEx now (Bald did not see the MessageEx line).
+
+## 2026-12-19 rotateangle on injected HUD pictures (Debug RotProbe=1, tested in game 11:07 Taipei)
+- Works on pictures injected under HUDMainMenu (FORESKIN\white.dds, 120 x 40 units, 1440p screenshot).
+- `<rotateangle>` is in **radians**, positive = **counter-clockwise** on screen. 45 gave ~58 deg
+  (45 rad mod 2 pi = 1.018 rad = 58.3 deg); 0.7854 gave 45 deg.
+- `<rotateaxisx>` / `<rotateaxisy>` = the pivot in **HUD units from the picture's top-left** (same units as
+  x / y / width / height; the engine scales them like everything else). Axis 0/0 turns about the top-left corner;
+  60/20 (half of 120 x 40) turned the bar about its middle exactly. 90/30 and 40/13.3 were off-centre.
+- So a skin key Rotate=<deg> needs: rotateangle = deg * pi / 180 (negate for clockwise), axis = width/2, height/2.
+- Rotate= built on this (chat/widget-rotate, 2026-12-19): the widget rect is NOT turned (a parent rect passing its
+  rotation to children is unproven); each picture turns, with rotateaxisx = <copy src=parent() trait=_cx/><sub
+  src=me() trait=x/>, so all layers share the widget's middle and a formula x (bar overlay) or a shrinking fill width
+  still turns about the same point. A box in between (Bar FillBox, Icon FC) passes _ra / _cx - own x down.
+  Frame.gek is at 21 KB without comments (gek_lint limit), so Rotate= is read in RotRead.gek by the widget scripts.
+- 2026-12-19 test of 9849b20 (Bald's screenshot): rotateangle works on text tiles too (HcFood "67" tilted), Pips and
+  Bar turn with all layers. "Rotate =30" (space before =) is read.
+- Full Rotate= (a61ec5f): Icon Fill= turned = the picture cut by its own width / height at a fixed zoom (FillRot.gek)
+  instead of a clipwindow box (scissor, square to the screen). Compass.gek is at its 23.5 KB cap, so its Rotate lives
+  in CompInj.gek (its SafeInject): the rect drops clipwindow, pieces get the axis + alpha x inside-the-box.
+  Children: RotRead gives a child of a turned rect (_rt 1) _ra = own + parent's and the parent's point
+  (HSF_P x + HSF_P _cx - own x; widget rects are siblings in HSF_Skin).
+- Turned Icon Fill= first drew nothing (a61ec5f): decomp Tile update (tile_ob1_variant.cpp ~4680): filewidth (0xfcd) /
+  fileheight (0xfce) are set ONCE when the picture is read (flag 0x20, filename set), = texture px x zoom/100 / texture
+  scale, only if zoom >= 0 (0 = 100). Before that they are 0, so zoom = W x 100 / filewidth was infinite when the picture
+  was read -> UV width 0 -> one texel. A zoom (0xfb8) change sets no change flag (only width 0xfb1, height 0xfb0,
+  cropx 0xfc0, cropy 0xfbf redraw the UVs). Fix 620bf30: zoom = (filewidth > 0) x W x 100 / max(filewidth, 1), and
+  + zoom x 0.00001 in the fill size formula so the picture redraws once zoom is set. Works in game (11:55).
+  Also seen there: rotateangle (0xfae) set on an image / text is copied to its children; rects do not pass it on.
+# 2026-12-18 (chat/update-rate): faster ammo counter and compass markers (Nexus request)
+- Request (Nexus user): "ammo counter can't keep up with fast shooting weapons, compass should be smoother".
+- Findings: the channels are already every frame (Data.gek: AmmoClip = GetPlayerCurrentAmmoRounds, PlayerHeading =
+  GetAngle Z). The lag is in the display: Text strings were rebuilt every 6 frames (TextTick / zGenText driver
+  `1 6 1`), so at 60 fps a gun faster than 10 rounds/s skipped numbers. Compass letters / strip / markers move in XML
+  from the live PlayerHeading (smooth turning); only MarkerTick (scan, bearing _b, visibility, distance text) runs
+  every 10 frames - markers pop in late on fast turns and step when the player or a target moves.
+- Change: zGenText driver runs every frame and counts frames itself (HSFReg _tcn up to _tev = TextEvery, _tsl 1 on
+  the slow frame). Number-only texts run every frame (two literal GetUIFloat a text when nothing changed - no new
+  strings); texts with a game string (_pa/_pb source) are wrapped in `If fHGS == 1` and run on slow frames only, as
+  does TextTick's FitTo part. FORESKIN.ini [General] TextEvery=6 / MarkerEvery=10 (1 - 30); Debug NoFastText=1 =
+  the old behaviour (driver every TextEvery frames, _tcb). HSFReg new traits _tev _tcn _tsl _tcb _mev (Slots.gek);
+  Bench reads the intervals from them. The generic TextTick (NoGen) runs every TextEvery frames, no fast path.
+- A text that mixes a number and a game string ({AmmoClip} {AmmoName}) stays on the slow rate.
+- UNTESTED in game: compile of the new GenTxt / driver, the per-frame cost of zGenText (Bench), the ammo count
+  keeping up, MarkerEvery 3-5 cost in the wasteland (MarkerTick 0.43 ms a call there, NOTES perf2).
+
+# 2026-12-18 (chat/update-rate): AmmoReserve without the loaded rounds, new AmmoTotal
+- Owner report: the ammo text showed mag / total instead of mag / (total - mag) like the game's HUD. Player.GetItemCount
+  of GetPlayerCurrentAmmo counts the rounds in the weapon too.
+- Data.gek / DataAlt.gek: AmmoTotal = item count (the old AmmoReserve value), AmmoReserve = item count - AmmoClip,
+  never below 0. Editor preview sample 30 / 120 (total 150). Channels.xml declares _HSF+AmmoTotal.
+- UNTESTED in game: the number after the slash with a gun out; the reload moment (count and clip are read in the same
+  frame, so no wrong number is expected).
+- Owner test of eaf707d: reserve flickers 116 > 120 > 116 during a reload. No "is reloading" query exists (JIP has only
+  SetOnReloadWeaponEventHandler), so Data.gek / DataAlt.gek hold the last AmmoClip / AmmoTotal / AmmoReserve for up to
+  1 s while the weapon (GetEquippedObject 5) and ammo are unchanged and either the clip drops with the count unchanged
+  or the reserve rises. Last values in aux vars *HSFAmW/A/C/N/R, hold start *HSFAmH (GetTimePlayed 0, ms).
+  UNTESTED: whether the flicker is a low clip read or a high count read (both are covered), and that it lasts < 1 s.
+- AmmoProbe result (CZ57 Avenger, owner 2026-12-18): reload start = raw clip 120 for ONE frame (27 ms), then the old
+  clip (16) for the whole reload (~6 s), then 120 at the end; the count never changes (886). The 1 s hold of 7e76a70
+  kept the one-frame 120 on screen. Replaced: with the same weapon / ammo / count a rising clip is shown only after it
+  has lasted 100 ms (aux *HSFAmQ pending value, *HSFAmH first seen). The probe was removed after the owner tested the fix OK in game (2026-12-19).
+- FINAL (owner tested OK in game 2026-12-19): cause = one fake full-clip frame at the start of a reload (the game's
+  GetPlayerCurrentAmmoRounds), fix = a rising clip with the same weapon / ammo / count is shown only after 100 ms.

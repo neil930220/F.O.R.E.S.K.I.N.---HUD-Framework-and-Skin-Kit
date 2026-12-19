@@ -34,13 +34,16 @@ Float fHSFW
 Float fHSFX
 Float fHSFY
 Float fHSFH
+Float fHSFFx
 
 Begin Function {}
 
 	; HSF Foreign: HUD parts that OTHER mods add to the HUD (B42 Inspect's text, a mod's own meter ...), named in the
 	; skin's [Foreign.<name>] sections. FORESKIN does not draw them - their mod still does - it only moves them by
 	; X / Y (pixels at BaseHeight, added to the place their mod gives them) or moves them off the screen (Hide=1).
-	; Keys: Path = the tile, under HUDMainMenu ("B42InsText", "SomeMenu/part", name:index works), X, Y, Hide.
+	; Keys: Path = the tile, under HUDMainMenu ("B42InsText", "SomeMenu/part", name:index works), X, Y, Hide, Fixed.
+	; Fixed=1: X / Y are the place on the screen, not an offset - for a mod whose own place jumps (B42 Inspect puts its
+	; text at 300, 500 or 1360, 773 by its font, which it sets at every inspect).
 	; Runs at every load (Loader.gek) and when the editor changed a [Foreign.*] key. Up to 8 parts.
 	; The per-frame work is a tick script (like StockTick: keeps the place the mod last gave, adds the offset):
 	; written for these paths with every path spelled out (zGenForeign<n>.gek, few new strings a frame - see Gen.gek),
@@ -61,7 +64,7 @@ Begin Function {}
 	EndIf
 	Let sHSFR := "HUDMainMenu/HSF_Root/HSFFgn/"
 
-	; per slot: _s section name, _p tile path, _ox / _oy offset (HUD units), _hd hide, and for the tick: _on (has a
+	; per slot: _s section name, _p tile path, _ox / _oy offset (HUD units), _hd hide, _fx fixed, and for the tick: _on (has a
 	; base), _ok (tile there), _bx / _by (where its mod put it), _lx / _ly (what FORESKIN wrote last)
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFFgn") == 0
 		Let sHSFXml := Sv_Construct "<rect name=%qHSFFgn%q><visible>0</visible><_n>0</_n><_gn>0</_gn><_tk>.</_tk><_pl>.</_pl>"
@@ -69,7 +72,7 @@ Begin Function {}
 		While iHSFK < 8
 			Let sHSFXml += Sv_Construct "<_s%g>.</_s%g><_p%g>.</_p%g><_ox%g>0</_ox%g><_oy%g>0</_oy%g><_hd%g>0</_hd%g>" iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK
 			Let sHSFXml += Sv_Construct "<_on%g>0</_on%g><_ok%g>0</_ok%g><_bx%g>0</_bx%g><_by%g>0</_by%g>" iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK
-			Let sHSFXml += Sv_Construct "<_lx%g>0</_lx%g><_ly%g>0</_ly%g>" iHSFK iHSFK iHSFK iHSFK
+			Let sHSFXml += Sv_Construct "<_lx%g>0</_lx%g><_ly%g>0</_ly%g><_fx%g>0</_fx%g>" iHSFK iHSFK iHSFK iHSFK iHSFK iHSFK
 			Let iHSFK += 1
 		Loop
 		Let sHSFXml += "</rect>"
@@ -164,18 +167,24 @@ Begin Function {}
 			If fHSFH != 0
 				Let fHSFH := 1
 			EndIf
+			Let fHSFFx := GetINIFloat (sHSFName + ":Fixed") (sHSFFile)
+			If fHSFFx != 0
+				Let fHSFFx := 1
+			EndIf
 			Let sHSFV := sHSFName[8:-1]
 			SetUIString (sHSFR + "_p" + $iHSFK) ("|" + sHSFPath)
 			SetUIString (sHSFR + "_s" + $iHSFK) ("|" + sHSFV)
 			SetUIFloat (sHSFR + "_ox" + $iHSFK) fHSFX
 			SetUIFloat (sHSFR + "_oy" + $iHSFK) fHSFY
 			SetUIFloat (sHSFR + "_hd" + $iHSFK) fHSFH
+			SetUIFloat (sHSFR + "_fx" + $iHSFK) fHSFFx
 		Else
 			SetUIString (sHSFR + "_p" + $iHSFK) "."
 			SetUIString (sHSFR + "_s" + $iHSFK) "."
 			SetUIFloat (sHSFR + "_ox" + $iHSFK) 0
 			SetUIFloat (sHSFR + "_oy" + $iHSFK) 0
 			SetUIFloat (sHSFR + "_hd" + $iHSFK) 0
+			SetUIFloat (sHSFR + "_fx" + $iHSFK) 0
 		EndIf
 		Let iHSFK += 1
 	Loop
@@ -235,7 +244,8 @@ Begin Function {}
 				Let sHSFBlk += "Let fHGt := GetUIFloat " + sHSFR1 + "_lx" + sHSFV + sHSFQ + sHSFNL + "If fHGcx != fHGt" + sHSFNL + "Let fHGbx := fHGcx" + sHSFNL + "EndIf" + sHSFNL
 				Let sHSFBlk += "Let fHGt := GetUIFloat " + sHSFR1 + "_ly" + sHSFV + sHSFQ + sHSFNL + "If fHGcy != fHGt" + sHSFNL + "Let fHGby := fHGcy" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
 				Let sHSFBlk += "Let fHGtx := GetUIFloat " + sHSFR1 + "_ox" + sHSFV + sHSFQ + sHSFNL + "Let fHGty := GetUIFloat " + sHSFR1 + "_oy" + sHSFV + sHSFQ + sHSFNL
-				Let sHSFBlk += "Let fHGtx := fHGbx + fHGtx" + sHSFNL + "Let fHGty := fHGby + fHGty" + sHSFNL
+				Let sHSFBlk += "Let fHGt := GetUIFloat " + sHSFR1 + "_fx" + sHSFV + sHSFQ + sHSFNL + "If fHGt == 0" + sHSFNL
+				Let sHSFBlk += "Let fHGtx := fHGbx + fHGtx" + sHSFNL + "Let fHGty := fHGby + fHGty" + sHSFNL + "EndIf" + sHSFNL
 				Let sHSFBlk += "Let fHGt := GetUIFloat " + sHSFR1 + "_hd" + sHSFV + sHSFQ + sHSFNL + "If fHGt != 0" + sHSFNL + "Let fHGtx := 0 - 9999" + sHSFNL + "EndIf" + sHSFNL
 				Let sHSFBlk += "If fHGcx != fHGtx" + sHSFNL + "SetUIFloat " + sHSFP1 + "/x" + sHSFQ + " fHGtx" + sHSFNL + "EndIf" + sHSFNL
 				Let sHSFBlk += "If fHGcy != fHGty" + sHSFNL + "SetUIFloat " + sHSFP1 + "/y" + sHSFQ + " fHGty" + sHSFNL + "EndIf" + sHSFNL

@@ -3,6 +3,20 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game, merged into main 2026-12-19
+- Tested in game 2026-12-19 (9849b20): [HP] Pips, [AP] Bar (with its gradient fill and overlay), [HcFood] Text turn.
+- Tested 2026-12-19 11:55 Taipei (620bf30, owner "ok, seem work"): Icon (WeaponIcon), Icon Fill= turned (B.O.N.E.R.
+  figure, bright fill along the slant), Parent= children (the whole B.O.N.E.R. panel with its effect icons).
+- Tested 2026-12-19 12:01 (owner "ok, it work"): CompassStrip (letters / ticks mode), Rect as a parent ([HcNeeds]),
+  the editor's live change of a plain-number Rotate.
+- Not seen in game yet: Fill= from Top / Left turned (EFT fills from the bottom only), a StripTexture compass, a Rect's
+  own visible fill turned (EFT's rects are see-through).
+- Not done: Brackets (boxes sit on enemies on the screen - nothing to turn), the editor's drag box stays square
+  (drawn by the edit scripts from the unturned rect), a StripTexture compass is not cut when turned, an addon's
+  compass reads Rotate from the skin file only (CompInj.gek has no file), a child with its own Rotate inside a turned
+  parent turns by both angles about the parent's middle (not a true composition).
+- Text pivot: X / Y point (a Text rect is 0 x 0; where the engine puts the axis for Align=Center / Right is unknown).
+
 ## Live skin switch, step 2: the real switch (branch claude/project-thread-p7a56d, 2026-12-16, owner "ok") - BUILT, NOT DEPLOYED, UNTESTED in game
 - Rebuild.gek: unload HSF_Skin + Loader + BootEnd, counts HSF_Root/HSFRb/_g. HSFRb (Loader, outside HSF_Skin): _r ask,
   _m combat message said, _s "|" + built skin. Hotkey.gek: _r=1 -> EditEnd 1 if editing, wait while IsInCombat, then
@@ -24,6 +38,16 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   and without the heap replacer. Check FORESKIN.log "stress:" lines, widget counts equal each rebuild, editor still works.
 - Not handled yet (only matters for the real switch): addon roots outside HSF_Skin (HSF_Root/SACK, BANK ...), HSFSt
   entries, DLL built snapshot (g_builtTaken never retaken), HideStock un-hide.
+
+
+## [Foreign.*] Fixed=1 - B42 Inspect text jumping (2026-12-17/19) - TESTED in game 2026-12-19 (owner "ok, it work"), merged into main
+- Foreign.gek / ForeignTick.gek: slot _fx, X / Y = the place when Fixed=1. Editor: Fixed place checkbox, Place X / Y,
+  B42Inspect added fixed. Skin Guide section 11. NOTES "2026-12-17 [Foreign.*] Fixed=1".
+- Deployed 2026-12-19: scripts 12:09, DLL 12:29 (2bf2b3b08fc17648 = c9e16e7 value-check v2 + Rotate editor patch +
+  this editor patch; patches in HSF_dev_attic/incoming/deploy-20261219-120948-foreign-fixed/dll-not-deployed).
+  The DLL in main is built from main (no value-check v2) - same as before for that branch.
+- Lesson: the .gek change and the editor DLL must go in together - the old editor saves X / Y as an offset, the new
+  tick read it as a place with Fixed=1 and the text went off the screen (owner saw nothing on inspect).
 
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
@@ -950,3 +974,6 @@ trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the 
 - 140 slots a grid: Frame.xml is ~1 MB (was 600 KB). Watch the menu's open time.
 - S.A.C.K. made-up pictures (generic.py): owner picks the looks from _work/generic_items.png, then make the shipped
   items.ini again + S.P.E.R.M. zip. Untested in game: whether notes / holotapes appear in the grid at all.
+- (chat/update-rate, done, tested in game 2026-12-19) ammo count every frame, AmmoReserve without the magazine,
+  AmmoTotal, reload flicker fix. Ideas: editor Settings page sliders for TextEvery / MarkerEvery (needs DLL); measure
+  MarkerEvery=3/5 cost (Bench) and maybe lower the default.

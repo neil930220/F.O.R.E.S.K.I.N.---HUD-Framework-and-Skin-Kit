@@ -43,7 +43,7 @@ Begin Function {}
 	Int iHSFRow
 	Int iHSFDn
 
-	; HSF MarkerTick (Loader.gek, every 10 frames): the compass markers - quest targets, people, doors, map markers, in that
+	; HSF MarkerTick (Loader.gek, every MarkerEvery frames - FORESKIN.ini, default 10): the compass markers - quest targets, people, doors, map markers, in that
 	; order, first come first served up to MarkerCount. Round 2 (chat/perf2 WP2 A): the four scans only collect numbers in
 	; ONE array (7 a marker: bearing, hostile, quest, picture code, distance, relative angle, kind), then one loop writes
 	; the slots with the paths built inside the command arguments - no MarkerSlot.gek call, no string var per marker. The

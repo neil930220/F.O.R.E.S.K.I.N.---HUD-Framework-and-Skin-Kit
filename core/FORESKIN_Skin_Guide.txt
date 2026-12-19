@@ -95,6 +95,13 @@ that uses it changes.
               Scale=150, or Scale=Opt.Name for a slider option (read when the widget is built - restart after a
               change). Its parent does not change; its children take their own Scale. Works in skins and addons -
               B.O.N.E.R. (also built into the EFT skin) uses it for its figure and icon size options.
+  Rotate=     (1.5.0) turns the widget about its middle, in degrees, clockwise (Rotate=30; Rotate=-90 stands a bar
+              upright). Every widget type. A formula turns it live: a needle, Rotate=HPRatio * 180. A number can be
+              changed in the editor at once; adding or removing Rotate needs a restart. Children (Parent=) turn with
+              their parent about the parent's middle (their own Rotate is added). A Text turns about its X / Y point.
+              A turned Icon with Fill= cuts its picture itself - its Size should be the picture's shape. A turned
+              CompassStrip has no square clip: its ticks, letters and markers fade out at the ends (a StripTexture
+              is not cut). The box the editor drags stays square.
   Preview=0   (1.4.0) left out of the editor's "show every widget" - full-screen layers, flashes, boot screens.
               Pick it alone in the editor (Show all of: the selected widget) to see it.
 
@@ -410,6 +417,11 @@ Keys:
   X=, Y=      move it (pixels at BaseHeight), added to where its mod puts it - when the mod moves it (another
               mode, another resolution), it keeps the offset. Plain numbers only.
   Hide=1      move it off the screen. What follows its place (a frame drawn around it ...) goes with it.
+  Fixed=1     X / Y are its place on the screen (pixels at BaseHeight from the top left), not an offset: its
+              mod's own place no longer counts. For a mod that moves the part itself now and then - B42 Inspect
+              puts its text at one of two places by the font it sets at every inspect, so an offset on top of
+              that lands in two places. The editor's "Fixed place" box switches it and keeps the part where it is
+              (B42 Inspect is added fixed).
 Pick the tile that holds the whole part: tiles placed on their own (not from the one you move) stay.
 A mod that sets the place again every frame wins now and then (the part may flicker): move it in that mod
 instead. Parts that only exist after their mod made them (B42 Inspect: in the game, not in the main menu) are
@@ -423,7 +435,8 @@ What the HUD can show. Ratios are 0 to 1.
 Player       HPRatio HPCur HPMax  APRatio APCur APMax  APLossRatio (AP lost to the needs of RAD)
 Weapon       WpnIsOut  WpnHasCnd WpnCnd WpnCndRatio
              WpnHasIcon (1 when there is a picture for the weapon); pictures: WpnIcon WpnIconFlip (Source=)
-Ammo         AmmoClip AmmoReserve AmmoUsesAmmo
+Ammo         AmmoClip (in the weapon) AmmoReserve (in your pack, not in the weapon - like the game's HUD)
+             AmmoTotal (1.4.2: all you carry = AmmoClip + AmmoReserve) AmmoUsesAmmo
 Armour       ArmorHasCnd ArmorCnd ArmorCndRatio  HelmetHasCnd HelmetCnd HelmetCndRatio
 Needs        HcIsActive  HcWater HcFood HcSleep (0 to 1000)  HcWaterRatio HcFoodRatio HcSleepRatio
              HcWaterLeft HcFoodLeft HcSleepLeft (what is left, 0 to 100 = 100 - need / 10)
@@ -571,7 +584,7 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
-- A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame= / Fill= / FillBox=, HideStock, BaseHeight, Atlas, PipTexture
+- A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame= / Fill= / FillBox= / Rotate=, HideStock, BaseHeight, Atlas, PipTexture
   and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
 
 
