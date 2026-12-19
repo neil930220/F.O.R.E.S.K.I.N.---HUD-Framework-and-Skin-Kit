@@ -3651,13 +3651,16 @@ static void HexDump(const char *what, uintptr_t a, size_t n)
 	{
 		char line[100];
 		int k = snprintf(line, sizeof line, "    %08X:", (unsigned)(a + o));
+		char text[17] = {};
 		for (size_t j = 0; j < 16 && o + j < n; j++)
 		{
 			const uint8_t *b = (const uint8_t *)(a + o + j);
-			if (CanReadFast(b, 1)) k += snprintf(line + k, sizeof line - k, " %02X", *b);
+			bool ok = CanReadFast(b, 1);
+			if (ok) k += snprintf(line + k, sizeof line - k, " %02X", *b);
 			else k += snprintf(line + k, sizeof line - k, " ??");
+			text[j] = ok && *b >= 0x20 && *b < 0x7F ? (char)*b : '.';
 		}
-		Log("%s", line);
+		Log("%s  %s", line, text);
 	}
 }
 
@@ -3672,7 +3675,7 @@ static void DumpBroken(const ValStats &s)
 	Log("  broken: tile %p %s, slot %u, pointer %p; values array vtable %08X buffer %p size %u capacity %u",
 		(void *)t, TilePathOf(t).c_str(), s.badSlot, (void *)s.badVal, *(uint32_t *)(t + 0x10), (void *)vals, nv, cap);
 	if (nv <= 4096 && CanReadFast(vals, nv * 4))
-		for (uint32_t i = 0; i < nv && i < 24; i++)
+		for (uint32_t i = 0; i < nv && i < 128; i++)
 		{
 			uint8_t *v = vals[i];
 			if (CanReadFast(v, 0x14))
@@ -3681,8 +3684,58 @@ static void DumpBroken(const ValStats &s)
 			else
 				Log("    slot %u: %p (not readable)", i, (void *)v);
 		}
-	HexDump("buffer", (uintptr_t)vals, std::min<size_t>(nv * 4 + 32, 160));
+	// what sits just BEFORE the buffer: 12-19 01:50 slot 0 had only its low byte zeroed (0xC1A7FC24 -> 0xC1A7FC00), the
+	// mark of a string terminator written one byte past the block in front - its text names the writer
+	HexDump("before the buffer", (uintptr_t)vals - 0x100, 0x100);
+	HexDump("buffer (to capacity + 0x40)", (uintptr_t)vals, std::min<size_t>((size_t)std::max(nv, cap) * 4 + 0x40, 0x440));
 	HexDump("round the bad pointer", (uintptr_t)s.badVal - 0x40, 0xA0);
+}
+
+// "module+offset" for a code address: the game image, a plugin DLL, or memory no module owns (a hook's trampoline)
+static std::string CodeOwner(uint32_t a)
+{
+	char out[400];
+	if (InGameImage(a)) { snprintf(out, sizeof out, "FalloutNV.exe %08X", a); return out; }
+	HMODULE m = nullptr;
+	if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)(uintptr_t)a, &m) && m)
+	{
+		char path[MAX_PATH] = {};
+		GetModuleFileNameA(m, path, sizeof path);
+		const char *nm = strrchr(path, '\\');
+		snprintf(out, sizeof out, "%s+%X (base %p)", nm ? nm + 1 : path, (unsigned)(a - (uint32_t)(uintptr_t)m), (void *)m);
+		return out;
+	}
+	snprintf(out, sizeof out, "%08X (no module)", a);
+	return out;
+}
+
+// every call / jump in an engine function's live code (hooks and inline patches show up as targets outside the
+// game image), plus where a jmp at the very start leads, following up to 4 jumps (hook -> trampoline -> ...)
+static void CodeTargets(const char *what, uint32_t a, uint32_t n)
+{
+	HexDump(what, a, n);
+	uint32_t e = a;
+	for (int hop = 0; hop < 4 && CanReadFast((void *)(uintptr_t)e, 6); hop++)
+	{
+		const uint8_t *b = (const uint8_t *)(uintptr_t)e;
+		uint32_t to;
+		if (b[0] == 0xE9) to = e + 5 + *(int32_t *)(b + 1);
+		else if (b[0] == 0xFF && b[1] == 0x25 && CanReadFast(*(void **)(b + 2), 4)) to = **(uint32_t **)(b + 2);
+		else if (b[0] == 0x68 && b[5] == 0xC3) to = *(uint32_t *)(b + 1);
+		else break;
+		Log("    entry hop %d: %08X -> %s", hop + 1, e, CodeOwner(to).c_str());
+		if (hop == 0 && !InGameImage(to)) HexDump("      hook code", to, 0x40);
+		e = to;
+	}
+	for (uint32_t o = 0; o + 5 <= n; o++)
+	{
+		const uint8_t *b = (const uint8_t *)(uintptr_t)(a + o);
+		if (!CanReadFast(b, 5) || (b[0] != 0xE8 && b[0] != 0xE9)) continue;
+		uint32_t to = a + o + 5 + *(int32_t *)(b + 1);
+		if (InGameImage(to)) continue;	// ordinary engine calls (and false hits on data bytes) stay quiet
+		if (!CanReadFast((void *)(uintptr_t)to, 1)) continue;
+		Log("    +%03X %s -> %s", o, b[0] == 0xE8 ? "call" : "jmp ", CodeOwner(to).c_str());
+	}
 }
 
 static void SetRebuildBad(bool bad)
@@ -3809,9 +3862,16 @@ static void ValueCheckTick()
 		{
 			// the engine code Stewie's Tweaks bMenus patches (GetOrCreateTraitValue 0xA01000, its 27 bytes at 0xA0101B),
 			// the array insert it calls (0xA0CD50) and RemoveFromReactions (0xA09200) - live, decrypted
-			HexDump("code GetOrCreateTraitValue", 0x00A01000, 0x160);
-			HexDump("code BSSimpleArray::Insert", 0x00A0CD50, 0x1B0);
-			HexDump("code Value::RemoveFromReactions", 0x00A09200, 0x20);
+			CodeTargets("code GetOrCreateTraitValue", 0x00A01000, 0x160);
+			CodeTargets("code BSSimpleArray::Insert", 0x00A0CD50, 0x1B0);
+			CodeTargets("code Value::RemoveFromReactions", 0x00A09200, 0x20);
+			// v3: the string / trait-name / value-lifetime code (hooked by itr-nvse, Stewie bMenus, Psycho...)
+			CodeTargets("code Value::SetString", 0x00A0A300, 0x120);
+			CodeTargets("code Value::SetFloat", 0x00A0A270, 0x90);
+			CodeTargets("code Value::~Value", 0x00A09330, 0x60);
+			CodeTargets("code Value::UpdateReactions", 0x00A09410, 0x60);
+			CodeTargets("code TraitNameToID", 0x00A00940, 0x180);
+			CodeTargets("code Tile_Release", 0x009FF690, 0x100);
 		}
 	}
 	if (!g_valChkWant) return;
