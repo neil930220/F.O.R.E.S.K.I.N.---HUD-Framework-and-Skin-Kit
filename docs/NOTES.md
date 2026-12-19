@@ -3837,3 +3837,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   an older DLL can still drag a fixed part (its box is drawn in the wrong place).
 - Expected: after each font write the text sits one frame at the mod's place, then the tick puts it back (same as
   before). UNTESTED in game.
+- 2026-12-19 deploy: 12:09 scripts + skin only -> BROKE: the old DLL (no Fixed) reset X/Y to 0 and saved a drag offset
+  (-166, -102) as a fixed place (text off the screen). Lesson: Fixed needs the matching editor DLL. 12:29 DLL deployed
+  (dev source c9e16e7 + rot.patch + the Fixed patch, 2bf2b3b08fc17648; patches in HSF_dev_attic/incoming/
+  deploy-20261219-120948-foreign-fixed/dll-not-deployed/), start X=2022 Y=1027 Fixed=1.
+  1822 / 1043 was the WRONG spot the text kept snapping to (300 base + offset), not the user's target.
+- 2026-12-19 12:37 IN GAME (user): "ok, it work" - fixed place holds through inspects.

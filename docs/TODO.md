@@ -4,7 +4,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
 
-## [Foreign.*] Fixed=1 - B42 Inspect text jumping (branch claude/project-thread-694t62 from main, 2026-12-17) - BUILT, NOT DEPLOYED, UNTESTED
+## [Foreign.*] Fixed=1 - B42 Inspect text jumping (branch claude/project-thread-694t62 from main, 2026-12-17) - DEPLOYED 2026-12-19 12:29 (with a dev-source DLL), TESTED OK 12:37, not merged
 - Foreign.gek / ForeignTick.gek: slot _fx, X / Y = the place when Fixed=1. Editor DLL d52b9237548d6437 (from main):
   Fixed place checkbox, Place X / Y, B42Inspect added fixed. Skin Guide section 11. NOTES "2026-12-17 [Foreign.*] Fixed=1".
 - Dev EFT skin needs Fixed=1, X=1822, Y=1043 (= 300,500 base / 0.667 + 1372, 293: the spot the user dragged it to).
