@@ -4158,3 +4158,13 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Log lines "mouse block: ...". DLL sha256 11f2f1d6c73fe8a6. UNTESTED in game.
 - Editor .gek: EditStart now also DisableKey 256; EditTick takes control 4 / key 256 back (0607967). UNTESTED.
 - Owner tested the mouse block in game 2026-12-19: "ok,work". Merged to main; main's DLL rebuilt from merged source.
+
+## 2026-12-19 - FORESKIN 1.4.2 release prep (release/1.4.2)
+- Addons.gek / AddonBeg.gek: a folder under Config\FORESKIN\Addons without addon.ini is skipped silently (JIP
+  FileExists "Config\FORESKIN\Addons\<name>\addon.ini", path from Data, as DxWpnIcon's texture checks). B.A.N.K. keeps
+  bank.ini / style.ini in Addons\BANK and logged "addon BANK: addon.ini not found ..." every load. The warning stays
+  (reworded "BaseHeight is missing in [Addon] of its addon.ini") when addon.ini exists. Untested in game: whether
+  FileExists sees a Config file through MO2's VFS (if not, only that warning is lost).
+- Skin Guide "(1.5.0)" tags were the dev name of what shipped: [Opt.] / [Ini:] -> (1.4.1), Rotate / Grow / Stretch /
+  StackOn / MaxWidth -> (1.4.2). Script comments still say 1.5.0.
+- Zip FORESKIN-1.4.2.zip sha256 95cfea5dacb2829b, DLL 61d137356a0f1a79.

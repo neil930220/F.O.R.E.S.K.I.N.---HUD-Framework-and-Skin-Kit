@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## RELEASE FORESKIN 1.4.2 (core only; EFT / addons unchanged) - PACKAGED 2026-12-19 17:19 from release/1.4.2 (= main d00f8d6 + release commits), NOT uploaded, UNTESTED as a whole in game
+- Candidate: HSF_dev_attic/release-1.4.2-candidate/FORESKIN-1.4.2.zip, sha256 95cfea5dacb2829b, FORESKIN.dll 61d137356a0f1a79
+  (built from main 6386c57). vs the 1.4.1 zip: 14 new .gek, none removed, 48 changed. Deployed to FORESKIN (dev) 17:20.
+- Before upload: Bald starts the game on the dev mod (log "FORESKIN 1.4.2 active", no "addon BANK: ..." line, the F11
+  editor, a skin switch, Rebuild the HUD now). Then the Nexus texts in nexus/FORESKIN_nexus_page.txt (1.4.2 parts).
+- RotProbe.gek / StressTick.gek ship inert (gated by [Debug] RotProbe / SlotStress / StressRebuild = 0), like the Bench files.
+- nexus/FORESKIN_nexus_description.bbcode.txt is stale since 1.3.1; FORESKIN_nexus_page.txt is the one kept current.
+
 ## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game, merged into main 2026-12-19
 - Tested in game 2026-12-19 (9849b20): [HP] Pips, [AP] Bar (with its gradient fill and overlay), [HcFood] Text turn.
 - Tested 2026-12-19 11:55 Taipei (620bf30, owner "ok, seem work"): Icon (WeaponIcon), Icon Fill= turned (B.O.N.E.R.
@@ -995,7 +1003,7 @@ trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the 
   over the editor (LMB must work in it), close F11 (LMB/attack back).
 - S.A.C.K. already does both; if it still fires there, the other mod reads raw input (IsKeyPressed 256 2 / DLL).
   Waiting on the player's mod list, mouse vs controller, keyboard vs mouse mode.
-## Menu clicks fire the weapon (QQ report 2026-12-17, branch claude/project-thread-cofs78) - UNTESTED
+## Menu clicks fire the weapon (QQ report 2026-12-17, branch claude/project-thread-cofs78) - TESTED by the owner 2026-12-19, merged (chat/mouse-block), ships in 1.4.2
 - FORESKIN.dll 1.4.2: mouse buttons zeroed in the game's DirectInput GetDeviceState while F11 edits or S.A.C.K. is in
   mouse mode (see NOTES 2026-12-19). EditStart / EditTick also freeze key 256.
 - Test: F11 - click / drag widgets and the panel (must still work), no shot; open a container over F11 (clicks work in it).
