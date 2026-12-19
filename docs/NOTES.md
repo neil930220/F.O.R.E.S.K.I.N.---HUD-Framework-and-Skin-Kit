@@ -4246,3 +4246,8 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   service block for the SELL side and now for the loose items; the trader's own / container items still skip it.
 - Loose buy: stock removes ownership and adds the world ref to the player (vtable+0x3d0). Loose.gek: SetOwnership
   (no owner = player) + Activate PlayerRef (default activation, no OnActivate), logs if the player count did not rise.
+- BANK.dll 0.1 (2026-12-19): B.A.N.K.'s own helper plugin like OVUM.dll. BANK:FactionSell reads traits _fsh/_fsl
+  (form id halves) on BarterMenu/BANK, LookupFormByID 0x004839C0, form type byte +4 == 8, flags dword +0x34 & 0x200
+  (TESFaction_GetAllowSell 0x00578770) -> _fsok 1/0/-1. FacSell.gek splits the id from Sv_Construct "%i" (ToNumber
+  hex of the two 4-char halves). IsAnOwner checks no faction rank for this (only membership + allow-sell). Built in the
+  sandbox with the main checkout's llvm-mingw (editor/llvm-mingw-20241217): sha256 be815003aceb7f88.

@@ -14,6 +14,8 @@ Float fHSFK
 Ref rHSFB
 Int iHSFTy
 Int iHSFL
+Int iHSFFd
+Ref rHSFFs
 
 Begin Function {}
 
@@ -25,10 +27,15 @@ Begin Function {}
 	; in the owned cell containers (the stock caps total counts them too, UpdateCapsLabels 0x0072db60).
 	; Owner request 2026-12-19 (Nexus report, Ammo Vending Machines: its vendor has no merchant container, the ammo is
 	; in a container in the vendor's cell owned by the vendor's base NPC).
-	; Also the owned loose items of the cell (*BkLoose, below). Left out: faction owners (stock needs the faction's
-	; allow-sell flag, no JIP / xNVSE command reads it).
+	; Also the owned loose items of the cell (*BkLoose, below). Faction owners count when the merchant is in the
+	; faction and the faction has the allow-sell flag (FacSell.gek asks BANK.dll; without it they are left out).
 	PlayerRef.AuxVarErase "*BkSrc"
 	Let iHSFN := 0
+	Let iHSFFd := 0
+	Let rHSFFs := CompileScript "BANK\FacSell.gek"
+	If Eval (IsFormValid rHSFFs) == 0
+		Let iHSFFd := 2
+	EndIf
 	Let fHSFCp := 0
 	Let rHSFM := GetMenuTargetRef 1053
 	If Eval (IsFormValid rHSFM) == 0
@@ -65,6 +72,20 @@ Begin Function {}
 					If Eval IsFormValid rHSFOw
 						If rHSFOw == rHSFMb || rHSFOw == rHSFMl
 							Let iHSFOk := 1
+						ElseIf Eval (GetType rHSFOw) == 8
+							; a faction owner: the merchant in it and the faction's allow-sell flag (BANK.dll)
+							If Eval (rHSFM.GetInFaction rHSFOw) == 1
+								Let fHSFK := 0
+								If iHSFFd != 2
+									Let fHSFK := Call rHSFFs rHSFOw
+								EndIf
+								If fHSFK == 1
+									Let iHSFOk := 1
+								ElseIf fHSFK < (0 - 1) && iHSFFd == 0
+									Let iHSFFd := 2
+									WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:FactionSell) - faction-owned stock left out"
+								EndIf
+							EndIf
 						EndIf
 					EndIf
 				EndIf
@@ -113,6 +134,20 @@ Begin Function {}
 					If Eval IsFormValid rHSFOw
 						If rHSFOw == rHSFMb || rHSFOw == rHSFMl
 							Let iHSFOk := 1
+						ElseIf Eval (GetType rHSFOw) == 8
+							; a faction owner: the merchant in it and the faction's allow-sell flag (BANK.dll)
+							If Eval (rHSFM.GetInFaction rHSFOw) == 1
+								Let fHSFK := 0
+								If iHSFFd != 2
+									Let fHSFK := Call rHSFFs rHSFOw
+								EndIf
+								If fHSFK == 1
+									Let iHSFOk := 1
+								ElseIf fHSFK < (0 - 1) && iHSFFd == 0
+									Let iHSFFd := 2
+									WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:FactionSell) - faction-owned stock left out"
+								EndIf
+							EndIf
 						EndIf
 					EndIf
 				EndIf

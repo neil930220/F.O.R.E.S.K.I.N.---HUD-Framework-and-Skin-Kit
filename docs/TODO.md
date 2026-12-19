@@ -10,7 +10,11 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   (NOTES): 54 traders, ~2600 refs (Chet 83, Mick 168, Miguel 97, Gloria Van Graff 95).
 - Check: Chet - log "N owned loose items in the cell", buy one shelf item -> log "loose buy ... picked up world ref",
   the item leaves the shelf, no theft / karma.
-- Open: B = faction-owned stock with the allow-sell flag (FACT +0x34 0x200) -> BANK.dll (editor/bank). The stock
+- B (faction-owned stock, allow-sell FACT +0x34 0x200): BANK.dll 0.1 (editor/bank/bank.cpp, build.sh -> bank/NVSE/plugins/BANK.dll,
+  event BANK:FactionSell, log BANK_dll.log) + FacSell.gek + Srcs.gek owner test - committed, NOT DEPLOYED, UNTESTED. Without
+  BANK.dll: one log line "no answer from BANK.dll", faction stock left out. FORESKIN.dll's FORESKIN:BarterDiscount /
+  FORESKIN:BuyPerk (B.A.N.K. only) could move into BANK.dll later. BANK.dll must go into the B.A.N.K. release zip.
+- The stock
   merchant service filter is applied to the loose items only, not yet to the merchant's / containers' own items.
 
 ## B.A.N.K.: trader stock from containers the merchant owns in its cell (chat/bank-owned-stock 593f211, 2026-12-19) - DEPLOYED 21:02, TESTED in game 21:05 (owner: "販賣機 work"; log: 14 AVM opens, "stock source - owned container AVM Container", 2 stock sources, 4-12 ammo kinds listed), MERGED into main
