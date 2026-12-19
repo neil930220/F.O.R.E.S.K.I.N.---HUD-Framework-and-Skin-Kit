@@ -417,6 +417,11 @@ Keys:
   X=, Y=      move it (pixels at BaseHeight), added to where its mod puts it - when the mod moves it (another
               mode, another resolution), it keeps the offset. Plain numbers only.
   Hide=1      move it off the screen. What follows its place (a frame drawn around it ...) goes with it.
+  Fixed=1     X / Y are its place on the screen (pixels at BaseHeight from the top left), not an offset: its
+              mod's own place no longer counts. For a mod that moves the part itself now and then - B42 Inspect
+              puts its text at one of two places by the font it sets at every inspect, so an offset on top of
+              that lands in two places. The editor's "Fixed place" box switches it and keeps the part where it is
+              (B42 Inspect is added fixed).
 Pick the tile that holds the whole part: tiles placed on their own (not from the one you move) stay.
 A mod that sets the place again every frame wins now and then (the part may flicker): move it in that mod
 instead. Parts that only exist after their mod made them (B42 Inspect: in the game, not in the main menu) are

@@ -39,6 +39,16 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Not handled yet (only matters for the real switch): addon roots outside HSF_Skin (HSF_Root/SACK, BANK ...), HSFSt
   entries, DLL built snapshot (g_builtTaken never retaken), HideStock un-hide.
 
+
+## [Foreign.*] Fixed=1 - B42 Inspect text jumping (2026-12-17/19) - TESTED in game 2026-12-19 (owner "ok, it work"), merged into main
+- Foreign.gek / ForeignTick.gek: slot _fx, X / Y = the place when Fixed=1. Editor: Fixed place checkbox, Place X / Y,
+  B42Inspect added fixed. Skin Guide section 11. NOTES "2026-12-17 [Foreign.*] Fixed=1".
+- Deployed 2026-12-19: scripts 12:09, DLL 12:29 (2bf2b3b08fc17648 = c9e16e7 value-check v2 + Rotate editor patch +
+  this editor patch; patches in HSF_dev_attic/incoming/deploy-20261219-120948-foreign-fixed/dll-not-deployed).
+  The DLL in main is built from main (no value-check v2) - same as before for that branch.
+- Lesson: the .gek change and the editor DLL must go in together - the old editor saves X / Y as an offset, the new
+  tick read it as a place with Fixed=1 and the text went off the screen (owner saw nothing on inspect).
+
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
   S.A.C.K. Local Icons 11:30. Owner tested in game 2026-12-13 13:39: works.
