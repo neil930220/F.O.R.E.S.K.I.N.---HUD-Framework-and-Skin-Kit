@@ -1,0 +1,39 @@
+; FillRot ( picture, fill piece, direction, W, H, A, B ) -> the Fill= picture of a turned Icon (Rotate=, 1.5.0).
+; Not turned, Icon.gek clips a full copy with a clip box (clipwindow) - that box stays square to the screen. Turned,
+; the picture itself is cut instead: a fixed zoom (texture width = W, from filewidth) keeps the texture from being
+; squashed while its width / height follow the fill, and from the bottom cropy moves the texture back up by y.
+; Direction 2 Left, 1 Top, 0 Bottom (Icon.gek iHSFDir); A / B = FillBox. The picture comes from Layer.gek (no clips).
+String_Var sHSFPc
+String_Var sHSFFl
+Int iHSFDr
+Float fHSFW
+Float fHSFH
+Float fHSFA
+Float fHSFB
+String_Var sHSFNew
+Int iHSFY
+Int iHSFZ
+Float fHSFSp
+Begin Function { sHSFPc, sHSFFl, iHSFDr, fHSFW, fHSFH, fHSFA, fHSFB }
+	Let iHSFY := Sv_Find "<y>" sHSFPc
+	Let iHSFZ := Sv_Find "<zoom>-1</zoom>" sHSFPc
+	If iHSFY < 1 || iHSFZ < iHSFY
+		SetFunctionValue sHSFPc
+		Return
+	EndIf
+	If iHSFDr == 2
+		Let fHSFSp := (fHSFB - fHSFA) * fHSFW
+		Let sHSFNew := Sv_Construct "<y>0</y><width>%z<mul>%g</mul><add>%g</add></width><height>%g</height>" sHSFFl fHSFSp (fHSFA * fHSFW) fHSFH
+	ElseIf iHSFDr == 1
+		Let fHSFSp := (fHSFB - fHSFA) * fHSFH
+		Let sHSFNew := Sv_Construct "<y>0</y><width>%g</width><height>%z<mul>%g</mul><add>%g</add></height>" fHSFW sHSFFl fHSFSp (fHSFA * fHSFH)
+	Else
+		Let fHSFSp := (fHSFB - fHSFA) * fHSFH
+		Let sHSFNew := Sv_Construct "<y>%z<mul>%g</mul><add>%g</add></y><width>%g</width>" sHSFFl (0 - fHSFSp) (fHSFB * fHSFH) fHSFW
+		Let sHSFNew += Sv_Construct "<height>%z<mul>%g</mul><add>%g</add></height><cropy><copy src=%qme()%q trait=%qy%q/></cropy>" sHSFFl fHSFSp (fHSFH - fHSFB * fHSFH)
+	EndIf
+	Let sHSFNew += Sv_Construct "<zoom><copy>%g</copy><div src=%qme()%q trait=%qfilewidth%q/></zoom>" (fHSFW * 100)
+	Let sHSFNew := (sHSFPc[0:(iHSFY - 1)]) + sHSFNew + (sHSFPc[(iHSFZ + 15):-1])
+	SetFunctionValue sHSFNew
+	Sv_Destruct sHSFNew
+End

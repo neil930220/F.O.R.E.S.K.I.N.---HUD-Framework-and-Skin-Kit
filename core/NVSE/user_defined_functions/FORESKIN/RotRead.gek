@@ -1,9 +1,11 @@
-; RotRead ( ini cache, ini getter, name, file ) -> the rotate traits for a widget's rect, or "" (1.5.0; Icon / Rect / Bar
-; add them to Frame.gek's rect right after it - Frame.gek is at the 21 KB script limit).
+; RotRead ( ini cache, ini getter, name, file ) -> the rotate traits for a widget's rect, or "" (1.5.0). Every widget
+; script adds them to Frame.gek's rect right after it (Frame.gek is at the 21 KB script limit).
 ; Rotate= is in degrees, clockwise, a number or a formula (ExprTop.gek). _ra = the angle as the engine wants it
-; (radians, counter-clockwise - RotProbe 2026-12-19), _cx / _cy = the middle of the widget. Each picture of an
-; Icon / Rect / Bar turns about it: rotateaxisx = parent _cx - its own x (Layer.gek, Rect.gek, Bar.gek). The rect
-; itself does not turn, so a child widget (Parent=) does not turn with its parent. Sets HSF_Skin/_rq 1 when it turns.
+; (radians, counter-clockwise - RotProbe 2026-12-19), _cx / _cy = the point to turn about, in the rect's own units.
+; Each picture turns about it: rotateaxisx = parent _cx - its own x (Layer.gek and the widget scripts). The rect
+; itself is not turned. A child (Parent=) of a turned widget turns with it: its _ra = its own + the parent's, its
+; point = the parent's (the parent rect is a sibling in HSF_Skin: parent x + parent _cx - own x). _rt 1 marks a turned
+; rect for its children. Sets HSF_Skin/_rq 1 when the widget turns.
 Array_Var aHSFIni
 Ref rHSFIniFn
 String_Var sHSFNm
@@ -11,35 +13,57 @@ String_Var sHSFFl
 String_Var sHSFTx
 String_Var sHSFPc
 String_Var sHSFOut
+String_Var sHSFPar
 Float fHSFRot
+Int iHSFPt
 Begin Function { aHSFIni, rHSFIniFn, sHSFNm, sHSFFl }
-	; _ro 1 makes Layer.gek give its pictures the rotate traits. Only Icon, Rect and Bar set it (from _rq, after
-	; this call) and put it back to 0: a compass calls Layer.gek too and must not turn half its parts.
+	; _ro 1 makes Layer.gek give its pictures the rotate traits: a widget script sets it from _rq after this call,
+	; and every one puts it back to 0 at its end
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro" 0
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq" 0
 	Let sHSFOut := ""
+	Let sHSFPc := ""
 	Let sHSFTx := Call rHSFIniFn aHSFIni "Rotate" sHSFNm sHSFFl
 	If Eval (Sv_Length sHSFTx) > 0
 		Let fHSFRot := ToNumber sHSFTx
 		Let sHSFPc := Sv_Construct "%g" fHSFRot
 		If Eval sHSFPc == sHSFTx
+			Let sHSFPc := ""
 			If fHSFRot != 0
 				Let fHSFRot := (0 - fHSFRot) * 0.01745329
-				Let sHSFOut := Sv_Construct "<_ra>%.6f</_ra>" fHSFRot
+				Let sHSFPc := Sv_Construct "<copy>%.6f</copy>" fHSFRot
 			EndIf
 		Else
 			Let sHSFPc := Call (CompileScript "FORESKIN\ExprTop.gek") sHSFTx 1
 			If Eval (Sv_Length sHSFPc) > 0
-				Let sHSFOut := Sv_Construct "<_ra>%z<mul>-0.01745329</mul></_ra>" sHSFPc
+				Let sHSFPc += "<mul>-0.01745329</mul>"
 			Else
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Rotate=[%z] cannot be read - not turned" sHSFNm sHSFTx
 			EndIf
 		EndIf
-		If Eval (Sv_Length sHSFOut) > 0
-			sHSFOut += Sv_Construct "<_cx><copy src=%qme()%q trait=%qwidth%q/><mul>0.5</mul></_cx><_cy><copy src=%qme()%q trait=%qheight%q/><mul>0.5</mul></_cy>"
-			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq" 1
+	EndIf
+	; a turned parent
+	Let iHSFPt := 0
+	Let sHSFPar := Call rHSFIniFn aHSFIni "Parent" sHSFNm sHSFFl
+	If Eval (Sv_Length sHSFPar) > 0
+		If Eval (GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFPar + "/_rt")) == 1
+			Let iHSFPt := 1
 		EndIf
 	EndIf
+	If iHSFPt == 1
+		If Eval (Sv_Length sHSFPc) < 1
+			Let sHSFPc := "<copy>0</copy>"
+		EndIf
+		Let sHSFOut := Sv_Construct "<_rt>1</_rt><_ra>%z<add src=%qHSF_%z%q trait=%q_ra%q/></_ra>" sHSFPc sHSFPar
+		Let sHSFOut += Sv_Construct "<_cx><copy src=%qHSF_%z%q trait=%qx%q/><add src=%qHSF_%z%q trait=%q_cx%q/><sub src=%qme()%q trait=%qx%q/></_cx>" sHSFPar sHSFPar
+		Let sHSFOut += Sv_Construct "<_cy><copy src=%qHSF_%z%q trait=%qy%q/><add src=%qHSF_%z%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></_cy>" sHSFPar sHSFPar
+	ElseIf Eval (Sv_Length sHSFPc) > 0
+		Let sHSFOut := Sv_Construct "<_rt>1</_rt><_ra>%z</_ra>" sHSFPc
+		Let sHSFOut += Sv_Construct "<_cx><copy src=%qme()%q trait=%qwidth%q/><mul>0.5</mul></_cx><_cy><copy src=%qme()%q trait=%qheight%q/><mul>0.5</mul></_cy>"
+	EndIf
+	If Eval (Sv_Length sHSFOut) > 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq" 1
+	EndIf
 	SetFunctionValue sHSFOut
-	Sv_Destruct sHSFTx, sHSFPc, sHSFOut
+	Sv_Destruct sHSFTx, sHSFPc, sHSFOut, sHSFPar
 End
