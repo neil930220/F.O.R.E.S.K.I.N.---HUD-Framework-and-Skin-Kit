@@ -451,6 +451,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Let iHSFLen := 1
 		EndIf
 		sHSFXml += Sv_Construct "<_n>%g</_n><_bq>0</_bq><_la>-99999</_la><_lb>-99999</_lb><_j>%g</_j><_sh>%g</_sh><_da>%g</_da><_db>%g</_db><_sa>.</_sa><_sb>.</_sb><_sc>.</_sc><_ca>.</_ca><_cb>.</_cb><_pa>.</_pa><_pb>.</_pb>" iHSFHoles fHSFJust iHSFLen iHSFDecA iHSFDecB
+		; Rotate= (1.5.0, RotRead.gek, try-out): the text and its shadow turn about the widget's X / Y point (its box is 0 x 0)
+		Let sHSFXml += Call (CompileScript "FORESKIN\RotRead.gek") aHSFIni rHSFIniFn sHSFName sHSFFile
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq") == 1
+			Let sHSFZoom += Sv_Construct "<rotateangle><copy src=%qparent()%q trait=%q_ra%q/></rotateangle><rotateaxisx><copy src=%qparent()%q trait=%q_cx%q/><sub src=%qme()%q trait=%qx%q/></rotateaxisx><rotateaxisy><copy src=%qparent()%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></rotateaxisy>"
+		EndIf
 		sHSFXml += Sv_Construct "<text name=%qT%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFFontXml (aHSFCol[4]) fHSFJust (aHSFCol[0]) (aHSFCol[1])
 		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><y>0</y><depth>2</depth>%z</text>" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom
 		If fHSFShadow > 0
