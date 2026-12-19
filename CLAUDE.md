@@ -100,6 +100,13 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   "loading skin", 2026-12-11). Check `If Eval (Sv_Length sXml) < 15000` before `InjectUIComponent ... "%z"` of a built
   string, else call `SafeInject.gek { path, xml }` (logs the skip) - not SafeInject for every inject (~1 s of load); the same limit holds for
   `WriteStringToFile`. Widget slots past 512 are made by the DLL (FORESKIN:MakeSlots, Slots.gek / SlotGrow.gek).
+- Every `InjectUIComponent` XML string ends with a space: `"%z "`, or a space before the closing quote of a literal XML
+  string. The engine's LoadCompressedXML (0xA1CE70, used by both UIO's and JIP's inject paths) allocates strlen bytes,
+  copies the XML while dropping removable whitespace, and writes its 0 terminator at the copied length - one byte PAST
+  the block for a compact XML. Under Psycho's heap (blocks packed with no header) that zeroed the low byte of a
+  neighbour's pointer (a tile's values array) and caused random crashes after live skin switches (2026-12-19). The
+  copy drops a space after the closing `>`, so the 0 stays inside. `tools/inject_pad.py` fixes files, gek_lint flags
+  a missing one.
 - No empty `""` as a command's argument (`PlayerRef.AuxVarSetStr "*X" ""`): "Failed to precompile" (DxNotify /
   NotifyQuest, 2026-12-12). Put "" in a string_var and pass `(sVar)`. A UDF `Call` with "" is fine. gek_lint checks it.
 - A UDF `Call` takes at most 10 arguments after the script: more is "More args provided than expected by function or

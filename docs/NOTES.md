@@ -4039,3 +4039,35 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   (the one full-size line) when M is there. Traits are float32: an exact compare wrote and logged every frame (4000+
   lines) - now only a change over 0.5. Log after the fix: card widest text 523 -> card 573 wide, back to 360 for a short
   one. Owner 14:24: "all work" - merged to main; the per-change log line removed (the once 'GrowTick runs' line stays).
+
+## 2026-12-19 ROOT CAUSE of the live-switch crashes: the engine's LoadCompressedXML writes 1 byte past a compact inject
+- Value check v3 (debug DLL ab064681, chat/live-switch c2eae6d, local) caught it at 15:38:09 (editor just opened,
+  Show all): HSF_CdmNoPowerLogo's values array (buffer B83BDC40, size 79, capacity 80) had slot 0 = 9F12E500 while its
+  x value (id FA1, always slot 0) lived at 9F12E518 - only the LOW BYTE was zeroed, the same as 01:50 (HSF_LocPanel,
+  C1A7FC24 -> C1A7FC00). The 0x100 bytes before the buffer ended in NUL-separated XML text:
+  ` trait="_sl` `<gt` `0.8` `gt` `<` `visible` `<` `image` - the tail of S.A.C.K.'s Cx button inject (SACK Build.gek)
+  - with its last NUL at the block's last byte, and the zeroed byte right after it = buffer[0].
+- The writer, from fnv_decomp (src/bsmenu/menu.cpp) LoadCompressedXML 0xA1CE70(apFilename, apFileData): with data,
+  ifileSize = strlen; `pbuf = new char[ifileSize]` (no +1); copies while dropping \t \n \r, a space after a space or
+  '>', a space before '<' / '>', " />" -> "/>", comments; then `pbuf[ipos] = 0`. A compact one-line XML loses nothing,
+  so ipos == strlen and the 0 lands one byte past the block. (The '\n' after closing tags is only added past 100000
+  chars on a line.) Not byte-checked: the exe on disk is SteamStub encrypted.
+- UIO v230 export ordinal 10 UIOInjectComponent = LoadCompressedXML("jip_temp.xml", xml) + Tile_InsertIncludedFiles
+  0xA02D40 + Tile_ReadFile 0xA01B00 - it copies nothing itself (its own string copy at 0x14A6 is len+1, correct).
+  Without UIO, JIP writes jip_temp.xml and the engine reads it through the same function (file branch, same missing +1),
+  so removing UIO would not help. Real XML files have whitespace, so the file loads are safe in practice.
+- Why it bites here: Psycho Engine Fixes allocator=2 (gheap) packs size-class blocks with no header or padding, so the
+  stray 0 hits the neighbour; a padded heap usually absorbs it. Thousands of injects per skin switch make a hit on a
+  live pointer likely (crashes 22:58 .. 15:45, text-like eip / "E_DI" / corrupt stacks).
+- Fix: every InjectUIComponent XML string ends with a space ("%z ", or a space before the closing quote of a literal):
+  the copy drops a space after '>', so ipos <= strlen-1. tools/inject_pad.py pads files; gek_lint flags a missing one.
+- Cleared on the way: Stewie's Tweaks UI::Inlines (GetOrCreate 0xA0101B lookup, sort 0xA01160, reaction map,
+  SetString 0xA0A353 skip, HashKey blob 0xA0D1B0 = read-only hash, trait-name caches - no string writer), Psycho's
+  tile_get_or_create_null_slot_guard (0xA01000; compacts NULL slots under CS 0x11F3330, never fired), ITR NVSE
+  OnTileValueChangeHandler hooks (stack copy only), xNVSE / JIP caches.
+- Live hook owners (v3 startup dump): 0xA01000 -> psycho_engine_fixes.dll+A2C30 (guard), inside it +021 call ->
+  nvse_stewie_tweaks.dll+33A30 (TileGetValue_); 0xA09200 -> stewie+33610 (RemoveFromReactionMap); 0xA0A300 SetString
+  -> itr-nvse.dll+33749 Hook_SetString; 0xA0A270 SetFloat -> itr+33698 Hook_SetFloat (+085 call -> stewie+33B10
+  OnSetTileValueFloat); 0xA09330 ~Value -> itr+338C9 Hook_ValueTeardown (+013 -> stewie+33610); 0xA09410
+  UpdateReactions -> itr+3383F Hook_UpdateReactions; Insert 0xA0CD50, TraitNameToID 0xA00940, Tile_Release 0x9FF690:
+  no hooks.

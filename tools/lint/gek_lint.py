@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Quick checks for FORESKIN .gek scripts (no game needed). Not a compiler: it only finds the slips that cost a
 game start - an undeclared or twice declared variable, If / While / ForEach blocks that do not close, a line of 500
-characters or more, a ; inside a string, brackets that do not match on a line, an empty "" passed to a command.
+characters or more, a ; inside a string, brackets that do not match on a line, an empty "" passed to a command,
+an InjectUIComponent whose XML string does not end with a space (tools/inject_pad.py).
     python3 tools/lint/gek_lint.py core/NVSE/user_defined_functions/FORESKIN/DxFloat.gek ...
     python3 tools/lint/gek_lint.py            (every .gek under core/, eft/, shaft*/)"""
 import glob, os, re, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from inject_pad import pad_line
 
 DECL = re.compile(r'^\s*(Float|Int|Short|Long|Ref|String_Var|Array_Var)\s+(\w+)\s*$', re.I)
 VAR = re.compile(r'\b[fisar]HSF\w*\b')
@@ -65,6 +68,14 @@ def lint(path):
         if k not in ('let', 'set', 'if', 'elseif', 'while', 'call', 'return') and ':=' not in code \
                 and re.search(r'(^|\s)""(\s|$)', code.strip()):
             probs.append((n, 'an empty "" as a command argument does not precompile - pass an empty string var'))
+        # 2026-12-19: the engine's LoadCompressedXML writes its terminator one byte past a compact XML string's
+        # block (heap corruption, live skin switch crashes) - the XML string must end with a space
+        if k == 'injectuicomponent':
+            try:
+                if pad_line(raw) is not None:
+                    probs.append((n, 'InjectUIComponent XML string must end with a space ("%z ") - tools/inject_pad.py'))
+            except ValueError as e:
+                probs.append((n, 'InjectUIComponent arguments not understood (%s)' % e))
         if k == 'begin' and '{' in bare:
             # xNVSE: a function's parameters must be declared above its Begin line
             for prm in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', bare.split('{', 1)[1].split('}')[0]):

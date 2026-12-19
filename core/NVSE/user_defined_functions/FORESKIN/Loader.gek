@@ -67,7 +67,7 @@ Int iHSFSt
 	; HSFRb (Rebuild.gek, a live skin switch): _r rebuild asked for, _m "waits for the end of combat" said, _g rebuilds
 	; so far, _s "|" + the skin HSF_Skin was built from. Outside HSF_Skin, so it stays over a rebuild.
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFRb") == 0
-		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFRb%q><visible>0</visible><_r>0</_r><_m>0</_m><_g>0</_g><_s>.</_s></rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFRb%q><visible>0</visible><_r>0</_r><_m>0</_m><_g>0</_g><_s>.</_s></rect> "
 	EndIf
 	If iHSFKeep == 0
 		SetUIString "HUDMainMenu/HSF_Root/HSFRb/_s" ("|" + sHSFSkin)
@@ -114,7 +114,7 @@ Int iHSFSt
 	Loop
 	sHSFType += Sv_Construct "</rect>"
 	If Eval (Sv_Length sHSFType) < 15000
-		InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFType
+		InjectUIComponent "HUDMainMenu/HSF_Root" "%z " sHSFType
 	Else
 		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 		Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFType
@@ -139,7 +139,7 @@ Int iHSFSt
 	; the "VUI" font: Vanilla UI Plus's HUD font number when it is installed, else game font 3 (the trait is 0 then).
 	; HSFVui/_vf holds it, so the editor can switch a text to "VUI" while the game runs
 	sHSFPre = Sv_Construct "<copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><add><copy src=%qglobals%q trait=%q_VUI+HudMainFont%q/><lt>1</lt><mul>3</mul></add>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFVui%q><visible>0</visible><_vf>%z</_vf></rect>" sHSFPre
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFVui%q><visible>0</visible><_vf>%z</_vf></rect> " sHSFPre
 	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf" ("|" + sHSFFile)
 	; skin options (Options.gek): HSFOpt holds the 64 slots (_w name, _s value), the skin's [Options] first, the addons'
 	; after; the player's values from Data\Config\FORESKIN\User\<skin>.ini
@@ -152,7 +152,7 @@ Int iHSFSt
 		Loop
 		sHSFType += Sv_Construct "</rect>"
 		If Eval (Sv_Length sHSFType) < 15000
-			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFType
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
@@ -175,7 +175,7 @@ Int iHSFSt
 	sHSFType += Sv_Construct "<x>0</x><y>0</y><width>10</width><height>10</height><zoom>-1</zoom><depth>60</depth><_on>0</_on>"
 	sHSFType += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy src=%qme()%q trait=%q_on%q/></mul></visible></image>"
 	If Eval (Sv_Length sHSFType) < 15000
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFType
 	Else
 		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
@@ -184,7 +184,7 @@ Int iHSFSt
 	sHSFType += Sv_Construct "<systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><x>0</x><y>0</y><depth>61</depth><zoom>42</zoom><_on>0</_on>"
 	sHSFType += Sv_Construct "<visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/><mul><copy src=%qme()%q trait=%q_on%q/></mul></visible></text>"
 	If Eval (Sv_Length sHSFType) < 15000
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFType
 	Else
 		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType
@@ -193,7 +193,7 @@ Int iHSFSt
 	sHSFType += Sv_Construct "<justify>2</justify><systemcolor>0</systemcolor><red>255</red><green>214</green><blue>0</blue><alpha>255</alpha><y>60</y><depth>61</depth><zoom>56</zoom>"
 	sHSFType += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div></x><visible><copy src=%qio()%q trait=%q_HSF+SysIsEditing%q/></visible></text>"
 	If Eval (Sv_Length sHSFType) < 15000
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFType
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFType
 	Else
 		rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 		Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFType

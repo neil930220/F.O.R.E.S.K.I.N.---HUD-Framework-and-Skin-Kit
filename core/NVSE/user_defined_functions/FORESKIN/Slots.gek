@@ -38,7 +38,7 @@ Begin Function {}
 	sHSFXml += Sv_Construct "<_bon>0</_bon><_bs>0</_bs><_bt>0</_bt><_bf>0</_bf><_bfa>0</_bfa><_bsum>0</_bsum><_bnop>0</_bnop>"
 	sHSFXml += Sv_Construct "<_mk>.</_mk><_mu>0</_mu><_mq>0</_mq><_qo>0</_qo><_ql>0</_ql><_f0>.</_f0><_f1>.</_f1><_f2>.</_f2><_f3>.</_f3><_f4>.</_f4><_f5>.</_f5><_f6>.</_f6><_f7>.</_f7></rect>"
 	Let iHSFBytes := Sv_Length sHSFXml
-	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "slots: HSFReg %g bytes" iHSFBytes
 
 	; can the DLL make them? It sets HSFReg/_dll to 1. SlotGrow.gek sends the event (DispatchEventAlt, xNVSE 6.3+: kept
@@ -50,12 +50,12 @@ Begin Function {}
 		Let iHSFDll := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_dll"
 	EndIf
 	If iHSFDll == 1
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFRegH%q><visible>0</visible></rect><rect name=%qHSFRegD%q><visible>0</visible></rect><rect name=%qHSFRegG%q><visible>0</visible></rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFRegH%q><visible>0</visible></rect><rect name=%qHSFRegD%q><visible>0</visible></rect><rect name=%qHSFRegG%q><visible>0</visible></rect> "
 		sHSFXml = Sv_Construct "<rect name=%qHSFEd%q><visible>0</visible>"
 		sHSFXml += Sv_Construct "<_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
 		sHSFXml += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
 		sHSFXml += Sv_Construct "<_al>.</_al></rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap" iHSFCap
 		Call rHSFGrowFn (0 - 1)
 		Let iHSFCap := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_capok"
@@ -106,7 +106,7 @@ Begin Function {}
 		sHSFXml += Sv_Construct "</rect>"
 		Let iHSFBytes := Sv_Length sHSFXml
 		If iHSFBytes < 15000
-			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "slots: %z %g x %z, %g bytes in one inject" sHSFRk iHSFCap sHSFRt iHSFBytes
 		Else
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "slots: %z is %g bytes, too long for one inject (xNVSE 16 KB buffer) - NOT built" sHSFRk iHSFBytes

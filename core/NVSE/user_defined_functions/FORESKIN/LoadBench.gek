@@ -65,11 +65,11 @@ Begin Function {}
 	Let fHSFTs := (GetTimePlayed 0) - fHSFT0
 
 	; inject: a hidden box for the test tiles
-	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc" "<rect name=%qHSFBn%q><visible>0</visible></rect>"
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc" "<rect name=%qHSFBn%q><visible>0</visible></rect> "
 	Let fHSFT0 := GetTimePlayed 0
 	Let iHSFI := 0
 	While iHSFI < 10
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "<rect name=%qa%g%q><visible>0</visible><x>%g</x><_v>%g</_v></rect>" iHSFI iHSFI iHSFI
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "<rect name=%qa%g%q><visible>0</visible><x>%g</x><_v>%g</_v></rect> " iHSFI iHSFI iHSFI
 		Let iHSFI += 1
 	Loop
 	Let fHSFTa := (GetTimePlayed 0) - fHSFT0
@@ -80,7 +80,7 @@ Begin Function {}
 		Let iHSFI += 1
 	Loop
 	Let fHSFT0 := GetTimePlayed 0
-	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "%z" sHSFAcc
+	InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "%z " sHSFAcc
 	Let fHSFTb := (GetTimePlayed 0) - fHSFT0
 	; 5 tiles of about 3000 characters (traits and operators, like a widget)
 	Let fHSFT0 := GetTimePlayed 0
@@ -93,7 +93,7 @@ Begin Function {}
 			Let iHSFJ += 1
 		Loop
 		Let sHSFAcc += "<_v>1</_v></rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "%z" sHSFAcc
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/HSFBn" "%z " sHSFAcc
 		Let iHSFI += 1
 	Loop
 	Let fHSFTc := (GetTimePlayed 0) - fHSFT0

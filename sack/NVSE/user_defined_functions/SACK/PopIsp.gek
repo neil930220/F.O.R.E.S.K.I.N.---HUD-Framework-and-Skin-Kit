@@ -22,13 +22,13 @@ Begin Function {}
 	sHSFXml += Sv_Construct "green><blue>82</blue><alpha>255</alpha><x>0</x><y>0</y><width>1</width><height><copy src=%qparent()%q trait=%q_h%q/></height><zoom>-1</zoom><depth>6</depth></image><image name=%qE4%q><filename>interface\shared\solid.dds</filename><systemcolor>0</systemcolor><red>75</red><green>79</green><blue>82</blue><alpha>255</alpha><x><copy src=%qparent()%q trait=%q_w%q/><add>-1</"
 	sHSFXml += Sv_Construct "add></x><y>0</y><width>1</width><height><copy src=%qparent()%q trait=%q_h%q/></height><zoom>-1</zoom><depth>6</depth></image><text name=%qD%q><string> </string><font>2</font><justify>1</justify><systemcolor>0</systemcolor><wrapwidth>462</wrapwidth><visible>0</visible><red>168</red><green>170</green><blue>170</blue><alpha>255</alpha><x>8</x><y>278</y><zoom>46</zoom"
 	sHSFXml += Sv_Construct "><depth>3</depth></text></rect>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z " sHSFXml
 	Let iHSFI := 0
 	While iHSFI < 16
 		sHSFXml = Sv_Construct "<rect name=%qK%g%q><locus>1</locus><x>8</x><y>278</y><visible>0</visible><image name=%qB%q><filename>interface\shared\solid.dds</filename><systemcolor>0</systemcolor><red>17</red><green>18</green><blue>18</blue><alpha>255</alpha><x>0</x><y>0</y><width>227</width><height>18</height><zoom>-1</zoom><depth>1</depth></image><image name=%qIc%q><filename>FORESKIN\Addons\S" iHSFI
 		sHSFXml += Sv_Construct "ACK\icons\st_fx.dds</filename><systemcolor>0</systemcolor><red>168</red><green>176</green><blue>180</blue><alpha>255</alpha><x>5</x><y>3</y><width>12</width><height>12</height><zoom>-1</zoom><depth>2</depth></image><text name=%qL%q><string> </string><font>2</font><justify>1</justify><systemcolor>0</systemcolor><red>210</red><green>210</green><blue>210</blue><a"
 		sHSFXml += Sv_Construct "lpha>255</alpha><x>23</x><y>6</y><zoom>46</zoom><depth>3</depth></text><text name=%qV%q><string> </string><font>2</font><justify>4</justify><systemcolor>0</systemcolor><red>200</red><green>202</green><blue>202</blue><alpha>255</alpha><x>221</x><y>6</y><zoom>46</zoom><depth>3</depth></text></rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/SACK/Isp/Rows" "%z" sHSFXml
+		InjectUIComponent "HUDMainMenu/HSF_Root/SACK/Isp/Rows" "%z " sHSFXml
 		Let iHSFI += 1
 	Loop
 	Sv_Destruct sHSFXml

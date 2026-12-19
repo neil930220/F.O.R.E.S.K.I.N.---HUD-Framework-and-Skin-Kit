@@ -138,7 +138,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth>%z</image></rect>" fHSFW fHSFH sHSFRot
 		EndIf
 		If Eval (Sv_Length sHSFXml) < 15000
-			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml

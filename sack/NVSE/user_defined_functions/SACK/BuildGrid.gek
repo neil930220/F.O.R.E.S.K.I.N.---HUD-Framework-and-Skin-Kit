@@ -123,7 +123,7 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>2</eq></visible></image>"
 		sHSFXml += Sv_Construct "<image name=%qL%q><filename>FORESKIN\Addons\SACK\slot_down.dds</filename><systemcolor>0</systemcolor>%z<x>0.34</x><y>0.34</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>34.5</depth>" sHSFcSl fHSFIn fHSFIn
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_uf%q/><eq>0</eq></visible></image></rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+		InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z " sHSFXml
 		If iHSFVb == 1
 			Call rHSFCnt sHSFXml 2
 		EndIf
@@ -233,7 +233,7 @@ Begin Function {fHSFCols, fHSFRows, fHSFCs, fHSFFont, fHSFBold}
 		sHSFXml += Sv_Construct "<image name=%qH%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>225</red><green><copy src=%qparent()%q trait=%q_hp%q/><gt>0.3</gt><mul>154</mul><add>60</add></green><blue><copy src=%qparent()%q trait=%q_hp%q/><gt>0.6</gt><mul>165</mul><add>55</add></blue>"
 		sHSFXml += Sv_Construct "<alpha>255</alpha><zoom>-1</zoom><depth>37</depth><x>4</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-4</add></y><height>2</height><width><copy src=%qparent()%q trait=%q_w%q/><add>-8</add><mul src=%qparent()%q trait=%q_hp%q/></width>"
 		sHSFXml += Sv_Construct "<visible><copy src=%qparent()%q trait=%q_hp%q/><gt>-0.5</gt><mul><copy src=%qparent()%q trait=%q_rv%q/></mul></visible></image></rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+		InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z " sHSFXml
 		If iHSFVb == 1
 			Call rHSFCnt sHSFXml 2
 		EndIf

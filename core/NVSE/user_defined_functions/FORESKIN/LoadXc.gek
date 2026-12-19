@@ -42,7 +42,7 @@ Begin Function { iHSFMode }
 		Loop
 		sHSFXml += Sv_Construct "</rect>"
 		If Eval (Sv_Length sHSFXml) < 15000
-			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
@@ -66,7 +66,7 @@ Begin Function { iHSFMode }
 		Loop
 		sHSFXml += Sv_Construct "</rect>"
 		If Eval (Sv_Length sHSFXml) < 15000
-			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml

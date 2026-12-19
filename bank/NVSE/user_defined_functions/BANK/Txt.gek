@@ -21,7 +21,7 @@ Begin Function { sHSFBkP, sHSFBkN, fHSFBkX, fHSFBkY, sHSFBkS, fHSFBkZ, fHSFBkJ, 
 		Let sHSFBkX += Sv_Construct "<red>205</red><green>208</green><blue>200</blue>"
 	EndIf
 	Let sHSFBkX += Sv_Construct "<alpha>255</alpha><x>%g</x><y>%g</y><zoom>%g</zoom><depth>30</depth></text>" fHSFBkX fHSFBkY fHSFBkZ
-	InjectUIComponent (sHSFBkP) "%z" sHSFBkX
+	InjectUIComponent (sHSFBkP) "%z " sHSFBkX
 	Sv_Destruct sHSFBkX
 
 End

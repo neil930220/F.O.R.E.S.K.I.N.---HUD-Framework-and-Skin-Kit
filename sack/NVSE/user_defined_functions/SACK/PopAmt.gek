@@ -38,7 +38,7 @@ Begin Function {}
 	sHSFXml += Sv_Construct "ed>58</red><green>62</green><blue>66</blue><alpha>255</alpha><x>0</x><y>0</y><width>14</width><height>14</height><zoom>-1</zoom><depth>1</depth></image><image name=%qF%q><filename>interface\shared\solid.dds</filename><systemcolor>0</systemcolor><red>35</red><green>39</green><blue>42</blue><alpha>255</alpha><x>1</x><y>1</y><width>12</width><height>12</height><z"
 	sHSFXml += Sv_Construct "oom>-1</zoom><depth>1.1</depth></image><image name=%qH%q><filename>interface\shared\solid.dds</filename><systemcolor>0</systemcolor><red>53</red><green>59</green><blue>64</blue><alpha>255</alpha><x>1</x><y>1</y><width>12</width><height>12</height><zoom>-1</zoom><depth>1.2</depth><visible>0</visible></image><text name=%qT%q><string>X</string><font>2</font><justif"
 	sHSFXml += Sv_Construct "y>2</justify><systemcolor>0</systemcolor><red>226</red><green>228</green><blue>228</blue><alpha>255</alpha><x>7</x><y>3</y><zoom>46</zoom><depth>2</depth></text></rect></rect>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z " sHSFXml
 	Sv_Destruct sHSFXml
 
 End

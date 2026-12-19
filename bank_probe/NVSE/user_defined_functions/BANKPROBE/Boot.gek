@@ -38,7 +38,7 @@ Begin Function {}
 		Let sHSFBkX := Sv_Construct "<rect name=%qBANKProbeHud%q><locus>1</locus><x>40</x><y>420</y><_on>0</_on><visible><copy src=%qme()%q trait=%q_on%q/></visible><depth>200</depth>"
 		Let sHSFBkX += Sv_Construct "<image name=%qBG%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>40</red><green>40</green><blue>255</blue><alpha>230</alpha><x>0</x><y>0</y><width>300</width><height>60</height><zoom>-1</zoom><depth>1</depth></image>"
 		Let sHSFBkX += Sv_Construct "<text name=%qT%q><font>1</font><string>B.A.N.K. HUD PROBE</string><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><x>12</x><y>14</y><depth>2</depth></text></rect>"
-		InjectUIComponent "HUDMainMenu" "%z" sHSFBkX
+		InjectUIComponent "HUDMainMenu" "%z " sHSFBkX
 		Let fHSFBkA := IsComponentLoaded "HUDMainMenu/BANKProbeHud"
 		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "HUD test box injected into HUDMainMenu: %g (1 = yes)" fHSFBkA
 	EndIf

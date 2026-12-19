@@ -271,7 +271,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	If iHSFOk == 1
 		Let sHSFXml := sHSFXml + "</rect>"
 		If Eval (Sv_Length sHSFXml) < 15000
-			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
@@ -307,7 +307,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<add><copy %zOn%q/><eq>2</eq><mul><copy>%g</copy><sub %zAge%q/><div>%g</div><min>1</min><max>0</max></mul></add></_fa>" sHSFIo fHSFDeadT sHSFIo fHSFFadeT
 			sHSFXml += Sv_Construct "<visible><copy %zOn%q/><eq>1</eq><add><copy %zOn%q/><eq>2</eq><mul><copy %zAge%q/><lt>%g</lt></mul></add></visible></rect>" sHSFIo sHSFIo sHSFIo fHSFDeadT
 			If Eval (Sv_Length sHSFXml) < 15000
-				InjectUIComponent (sHSFPath) "%z" sHSFXml
+				InjectUIComponent (sHSFPath) "%z " sHSFXml
 			Else
 				rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 				Call rHSFSafeFn (sHSFPath) sHSFXml
@@ -411,7 +411,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 								sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><sub><copy %zAim%q/><mul>%g</mul><add>%g</add></sub></y>%z</image>" sHSFIo (fHSFCh * (fHSFAimS - 1) * (fHSFGr + 1) / 2) (fHSFCh * (fHSFGr + 1) / 2) sHSFVis
 							EndIf
 							If Eval (Sv_Length sHSFXml) < 15000
-								InjectUIComponent (sHSFT) "%z" sHSFXml
+								InjectUIComponent (sHSFT) "%z " sHSFXml
 							Else
 								rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 								Call rHSFSafeFn (sHSFT) sHSFXml
@@ -434,7 +434,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 							sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><sub src=%qme()%q trait=%qheight%q/></y>%z</image>" sHSFVis
 						EndIf
 						If Eval (Sv_Length sHSFXml) < 15000
-							InjectUIComponent (sHSFT) "%z" sHSFXml
+							InjectUIComponent (sHSFT) "%z " sHSFXml
 						Else
 							rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 							Call rHSFSafeFn (sHSFT) sHSFXml
@@ -455,7 +455,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml += Sv_Construct "<alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><height>%g</height><zoom>-1</zoom><x>%g</x>" (aHSFCol[3]) fHSFBh (0 - fHSFBw / 2)
 					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><add>%g</add></y><visible><copy %zOn%q/><eq>1</eq></visible></image>" fHSFGap sHSFIo
 					If Eval (Sv_Length sHSFXml) < 15000
-						InjectUIComponent (sHSFT) "%z" sHSFXml
+						InjectUIComponent (sHSFT) "%z " sHSFXml
 					Else
 						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 						Call rHSFSafeFn (sHSFT) sHSFXml
@@ -480,7 +480,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
 					sHSFXml += Sv_Construct "<string><copy %zDs%q/></string><zoom>%g</zoom>%z</text>" sHSFIo fHSFZoom sHSFVis
 					If Eval (Sv_Length sHSFXml) < 15000
-						InjectUIComponent (sHSFT) "%z" sHSFXml
+						InjectUIComponent (sHSFT) "%z " sHSFXml
 					Else
 						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 						Call rHSFSafeFn (sHSFT) sHSFXml
@@ -500,7 +500,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
 					sHSFXml += Sv_Construct "<string>%z</string><zoom>%g</zoom><visible><copy %zOn%q/><eq>2</eq></visible></text>" sHSFDead fHSFZoom sHSFIo
 					If Eval (Sv_Length sHSFXml) < 15000
-						InjectUIComponent (sHSFT) "%z" sHSFXml
+						InjectUIComponent (sHSFT) "%z " sHSFXml
 					Else
 						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 						Call rHSFSafeFn (sHSFT) sHSFXml

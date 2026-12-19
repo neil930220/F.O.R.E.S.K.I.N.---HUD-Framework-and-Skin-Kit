@@ -326,7 +326,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let sHSFXml := sHSFXml + "</rect>"
 				Let fHSFQ := GetTimePlayed 0
 				If Eval (Sv_Length sHSFXml) < 15000
-					InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+					InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 				Else
 					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 					Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
@@ -390,7 +390,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 							Let sHSFPiece := Call rHSFJoinFn sHSFTpl iHSFI
 							Let fHSFQ := GetTimePlayed 0
 							If Eval (Sv_Length sHSFPiece) < 15000
-								InjectUIComponent (sHSFNm) "%z" sHSFPiece
+								InjectUIComponent (sHSFNm) "%z " sHSFPiece
 							Else
 								rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 								Call rHSFSafeFn (sHSFNm) sHSFPiece
@@ -442,7 +442,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 							sHSFPiece += Sv_Construct "<visible>%z<max>0</max><min>%g</min><add>0.5</add><floor>0</floor><eq>%g</eq><add><copy src=%qio()%q trait=%q_HSF+SysWarm%q/></add><min>1</min></visible></image>" sHSFFx iHSFLast iHSFI
 							Let fHSFQ := GetTimePlayed 0
 							If Eval (Sv_Length sHSFPiece) < 15000
-								InjectUIComponent (sHSFNm) "%z" sHSFPiece
+								InjectUIComponent (sHSFNm) "%z " sHSFPiece
 							Else
 								rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 								Call rHSFSafeFn (sHSFNm) sHSFPiece
@@ -511,7 +511,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				EndIf
 				Let fHSFQ := GetTimePlayed 0
 				If Eval (Sv_Length sHSFXml) < 15000
-					InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+					InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 				Else
 					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 					Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml
@@ -527,7 +527,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let sHSFXml := sHSFXml + sHSFPiece + "</rect>"
 				Let fHSFQ := GetTimePlayed 0
 				If Eval (Sv_Length sHSFXml) < 15000
-					InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
+					InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
 				Else
 					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 					Call rHSFSafeFn "HUDMainMenu/HSF_Root/HSF_Skin" sHSFXml

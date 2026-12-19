@@ -95,7 +95,7 @@ Begin Function { iHSFBkMenu }
 		Let sHSFBkX := Sv_Construct "<rect name=%qBANKProbe%q><locus>1</locus><x>40</x><y>40</y><width>360</width><height>90</height><target>1</target><depth>200</depth>"
 		Let sHSFBkX += Sv_Construct "<image name=%qBG%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>230</red><green>30</green><blue>30</blue><alpha>230</alpha><x>0</x><y>0</y><width>360</width><height>90</height><zoom>-1</zoom><depth>1</depth></image>"
 		Let sHSFBkX += Sv_Construct "<text name=%qT%q><font>1</font><string>B.A.N.K. PROBE</string><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><x>16</x><y>28</y><depth>2</depth></text></rect>"
-		InjectUIComponent "BarterMenu" "%z" sHSFBkX
+		InjectUIComponent "BarterMenu" "%z " sHSFBkX
 		Sv_Destruct sHSFBkX
 	EndIf
 	Let fHSFBkA := IsComponentLoaded "BarterMenu/BANKProbe"

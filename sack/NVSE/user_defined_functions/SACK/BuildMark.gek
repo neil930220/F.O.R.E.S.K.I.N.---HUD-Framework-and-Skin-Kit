@@ -55,7 +55,7 @@ Begin Function {fHSFBold, iHSFVb}
 	sHSFXml += Sv_Construct "<image name=%qB%q>%z<x>0</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-2</add></y><width><copy src=%qparent()%q trait=%q_w%q/></width><height>2</height></image>" sHSFCol
 	sHSFXml += Sv_Construct "<image name=%qL%q>%z<x>0</x><y>0</y><width>2</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image>" sHSFCol
 	sHSFXml += Sv_Construct "<image name=%qR%q>%z<x><copy src=%qparent()%q trait=%q_w%q/><add>-2</add></x><y>0</y><width>2</width><height><copy src=%qparent()%q trait=%q_h%q/></height></image></rect>" sHSFCol
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z " sHSFXml
 	If iHSFVb == 1
 		Call rHSFCnt sHSFXml 2
 	EndIf
@@ -88,7 +88,7 @@ Begin Function {fHSFBold, iHSFVb}
 	; (-1.5 / +3.7: measured off-centre on the user's 22:53 shot, scaled from zoom 56 to 46)
 	sHSFXml += Sv_Construct "<text name=%qPc%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>42</depth><zoom>%g</zoom>" fHSFBold sHSFcNu (46 * fHSFBz)
 	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cx%q/><add>-1.5</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cy%q/><add>3.7</add></y></text></rect>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z " sHSFXml
 	If iHSFVb == 1
 		Call rHSFCnt sHSFXml 2
 	EndIf

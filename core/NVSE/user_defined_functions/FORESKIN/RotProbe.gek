@@ -21,7 +21,7 @@ Begin Function {}
 	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFRot/_ok") == 1
 		Return
 	EndIf
-	InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFRot%q><_ok>1</_ok><locus>1</locus><x>0</x><y>0</y><depth>120</depth></rect>"
+	InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFRot%q><_ok>1</_ok><locus>1</locus><x>0</x><y>0</y><depth>120</depth></rect> "
 	Let iHSFI := 1
 	While iHSFI <= 5
 		Let fHSFX := 120 + iHSFI * 190
@@ -43,13 +43,13 @@ Begin Function {}
 			Let fHSFAy := 13.333
 		EndIf
 		Let sHSFXml := Sv_Construct "<image name=%qG%g%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>140</red><green>140</green><blue>140</blue><alpha>90</alpha><x>%g</x><y>300</y><width>120</width><height>40</height><depth>1</depth></image>" iHSFI fHSFX
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z" sHSFXml
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z " sHSFXml
 		Let sHSFXml := Sv_Construct "<image name=%qR%g%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha>200</alpha><x>%g</x><y>300</y><width>120</width><height>40</height><depth>2</depth><rotateangle>%g</rotateangle><rotateaxisx>%g</rotateaxisx><rotateaxisy>%g</rotateaxisy></image>" iHSFI fHSFX fHSFA fHSFAx fHSFAy
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z" sHSFXml
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z " sHSFXml
 		Let sHSFXml := Sv_Construct "<image name=%qD%g%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>255</red><green>40</green><blue>40</blue><alpha>255</alpha><x>%g</x><y>317</y><width>6</width><height>6</height><depth>3</depth></image>" iHSFI (fHSFX + 57)
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z" sHSFXml
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z " sHSFXml
 		Let sHSFXml := Sv_Construct "<text name=%qT%g%q><font>2</font><string>%g</string><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>0</blue><alpha>255</alpha><x>%g</x><y>230</y><depth>3</depth></text>" iHSFI iHSFI (fHSFX + 52)
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z" sHSFXml
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z " sHSFXml
 		Let iHSFI += 1
 	Loop
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rotprobe: 5 test bars at y 300 (1 axis 0, 2 axis units, 3 axis x1.5, 4 radians, 5 axis /1.5)"

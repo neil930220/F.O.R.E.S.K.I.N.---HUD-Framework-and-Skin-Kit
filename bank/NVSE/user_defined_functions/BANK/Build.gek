@@ -13,7 +13,7 @@ Begin Function { fHSFBkX, fHSFBkY }
 	; Empty grids in M1. Hov = the hover veil Tick.gek moves.
 	Let sHSFBkX := Sv_Construct "<rect name=%qBANK%q><locus>1</locus><x>%g</x><y>%g</y><width>1640</width><height>880</height><depth>150</depth>" fHSFBkX fHSFBkY
 	Let sHSFBkX += Sv_Construct "<_on>0</_on><_dll>0</_dll><_disc>0</_disc><_bm>0</_bm><_sm>0</_sm><_tab>0</_tab><_mp>0</_mp><_hz>0</_hz><_quit>0</_quit><_tk>0</_tk><_fc>0</_fc><_md>4</_md><_ow>0</_ow><_kq>1</_kq><_ox>%g</_ox><_oy>%g</_oy></rect>" fHSFBkX fHSFBkY
-	InjectUIComponent "BarterMenu" "%z" sHSFBkX
+	InjectUIComponent "BarterMenu" "%z " sHSFBkX
 	Sv_Destruct sHSFBkX
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: the root BarterMenu/BANK could not be injected"

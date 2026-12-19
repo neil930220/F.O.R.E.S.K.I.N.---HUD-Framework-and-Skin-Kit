@@ -32,7 +32,7 @@ Begin Function { iHSFSide }
 		Let sHSFL := "S"
 	EndIf
 	Let sHSFX := Sv_Construct "<rect name=%q%z%q><locus>1</locus><x>%g</x><y>96</y><depth>5</depth><_pg>0</_pg><_pgn>1</_pgn><_ft>0</_ft><_hj>-1</_hj></rect>" sHSFL fHSFGx
-	InjectUIComponent "BarterMenu/BANK" "%z" sHSFX
+	InjectUIComponent "BarterMenu/BANK" "%z " sHSFX
 	Let rHSFBx := CompileScript "BANK\Box.gek"
 	Let rHSFTx := CompileScript "BANK\Txt.gek"
 	; ---- grid lines (11 down, 14 across)
@@ -65,7 +65,7 @@ Begin Function { iHSFSide }
 			Let iHSFJ += 1
 		Loop
 		If Eval (Sv_Length sHSFX) < 15000
-			InjectUIComponent (sHSFP) "%z" sHSFX
+			InjectUIComponent (sHSFP) "%z " sHSFX
 		Else
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: grid slot block too long - skipped"
 		EndIf

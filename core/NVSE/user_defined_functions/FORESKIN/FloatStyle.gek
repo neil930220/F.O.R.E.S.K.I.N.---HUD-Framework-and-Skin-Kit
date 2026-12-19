@@ -59,7 +59,7 @@ Begin Function {}
 		Loop
 		Let sHSFXml += "</rect>"
 		If Eval (Sv_Length sHSFXml) < 15000
-			InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFXml
+			InjectUIComponent "HUDMainMenu/HSF_Root" "%z " sHSFXml
 		Else
 			rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 			Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFXml

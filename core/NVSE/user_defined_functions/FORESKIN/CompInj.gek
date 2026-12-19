@@ -80,7 +80,7 @@ Begin Function { sHSFSiP, sHSFSiX }
 
 	Let iHSFSiN := Sv_Length sHSFSiX
 	If iHSFSiN < 15000
-		InjectUIComponent (sHSFSiP) "%z" sHSFSiX
+		InjectUIComponent (sHSFSiP) "%z " sHSFSiX
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "inject: NOT built under %z - %g bytes in one piece, xNVSE takes under 16 KB (it would hang the game). Fewer parts in that widget." sHSFSiP iHSFSiN
 		PrintC "[FORESKIN] a HUD piece of %g bytes was not built (xNVSE 16 KB limit) - see FORESKIN.log" iHSFSiN

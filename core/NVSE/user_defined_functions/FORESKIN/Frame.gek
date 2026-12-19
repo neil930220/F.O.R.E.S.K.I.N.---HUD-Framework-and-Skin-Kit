@@ -541,7 +541,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Loop
 				Let sHSFTwV += "</rect>"
 				If Eval (Sv_Length sHSFTwV) < 15000
-					InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+					InjectUIComponent "HUDMainMenu/HSF_Root" "%z " sHSFTwV
 				Else
 					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 					Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV
@@ -570,7 +570,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				Loop
 				Let sHSFTwV += "</rect>"
 				If Eval (Sv_Length sHSFTwV) < 15000
-					InjectUIComponent "HUDMainMenu/HSF_Root" "%z" sHSFTwV
+					InjectUIComponent "HUDMainMenu/HSF_Root" "%z " sHSFTwV
 				Else
 					rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 					Call rHSFSafeFn "HUDMainMenu/HSF_Root" sHSFTwV

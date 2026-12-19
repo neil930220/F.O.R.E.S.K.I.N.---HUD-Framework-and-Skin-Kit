@@ -87,7 +87,7 @@ Begin Function { iHSFKeep }
 				sHSFX += Sv_Construct "<_t0>0</_t0><_tl>0</_tl><_gf>0</_gf><_mx>0</_mx><_ms>0</_ms>"
 				sHSFX += Sv_Construct "<_cText>0</_cText><_nText>0</_nText><_okText>1</_okText><_cHold>0</_cHold><_nHold>0</_nHold><_okHold>1</_okHold>"
 				sHSFX += Sv_Construct "<_cFade>0</_cFade><_nFade>0</_nFade><_okFade>1</_okFade><_cChange>0</_cChange><_nChange>0</_nChange><_okChange>1</_okChange></rect>"
-				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFX
+				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFX
 			EndIf
 			Let fHSFV := GetTimePlayed 0
 			rHSFFn = CompileScript "FORESKIN\GenTxt.gek"

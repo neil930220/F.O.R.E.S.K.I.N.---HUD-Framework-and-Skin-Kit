@@ -145,7 +145,7 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 	EndIf
 	Let fHSFT1 := GetTimePlayed 0
 	If Eval (Sv_Length sHSFX) < 15000
-		InjectUIComponent (sHSFNm) "%z" sHSFX
+		InjectUIComponent (sHSFNm) "%z " sHSFX
 	Else
 		rHSFFn = CompileScript "FORESKIN\SafeInject.gek"
 		Call rHSFFn (sHSFNm) sHSFX

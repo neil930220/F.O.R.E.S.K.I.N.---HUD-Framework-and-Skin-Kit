@@ -62,7 +62,7 @@ Begin Function {}
 	Let fHSFStep := GetUIFloat (sHSFReg + "_bs")
 	Let sHSFB := "HUDMainMenu/HSF_Root/HSFBench/"
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFBench") == 0
-		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFBench%q><visible>0</visible><_se>0</_se><_si>0</_si><_sa>0</_sa><_ab>0</_ab><_at>0</_at><_af>0</_af><_al>0</_al><_a0>0</_a0><_a1>0</_a1><_a2>0</_a2><_a3>0</_a3><_hid>0</_hid><_fz>0</_fz></rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFBench%q><visible>0</visible><_se>0</_se><_si>0</_si><_sa>0</_sa><_ab>0</_ab><_at>0</_at><_af>0</_af><_al>0</_al><_a0>0</_a0><_a1>0</_a1><_a2>0</_a2><_a3>0</_a3><_hid>0</_hid><_fz>0</_fz></rect> "
 	EndIf
 	; the drawing A/B hides HSF_Skin for a few seconds: show it again whenever the bench is not in that step any more
 	; (a load or Ctrl + the FORESKIN key started it over) or the editor opened

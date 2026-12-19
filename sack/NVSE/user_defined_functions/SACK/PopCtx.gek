@@ -21,7 +21,7 @@ Begin Function {}
 	sHSFXml += Sv_Construct "sible></image><image name=%qIc%q><filename>FORESKIN\Addons\SACK\icons\ctx_info.dds</filename><systemcolor>0</systemcolor><red>180</red><green>182</green><blue>181</blue><alpha>255</alpha><x>4</x><y>4</y><width>10</width><height>10</height><zoom>-1</zoom><depth>2</depth></image><text name=%qT%q><string> </string><font>2</font><justify>1</justify><systemcolor>0</s"
 	sHSFXml += Sv_Construct "ystemcolor><red>180</red><green>182</green><blue>181</blue><alpha>255</alpha><x>24</x><y>6</y><zoom>46</zoom><depth>2</depth></text><text name=%qTH%q><string> </string><font>2</font><justify>1</justify><systemcolor>0</systemcolor><visible><copy src=%qsibling(H)%q trait=%qvisible%q/></visible><red>234</red><green>218</green><blue>218</blue><alpha>255</alpha><x>24</"
 	sHSFXml += Sv_Construct "x><y>6</y><zoom>46</zoom><depth>2.5</depth></text><image name=%qGt%q><filename>FORESKIN\Addons\SACK\icons\ctx_more.dds</filename><systemcolor>0</systemcolor><red>180</red><green>182</green><blue>181</blue><alpha>255</alpha><x>145</x><y>5</y><width>8</width><height>8</height><zoom>-1</zoom><depth>2.6</depth><visible>0</visible></image></rect></rect>"
-	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z" sHSFXml
+	InjectUIComponent "HUDMainMenu/HSF_Root/SACK" "%z " sHSFXml
 	Sv_Destruct sHSFXml
 
 End

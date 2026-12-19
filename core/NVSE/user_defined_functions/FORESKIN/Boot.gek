@@ -35,7 +35,7 @@ Begin Function {}
 			Return
 		EndIf
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: step 1, the root tile"
-		InjectUIComponent "HUDMainMenu" "<rect name=%qHSF_Root%q><locus>1</locus><x>0</x><y>0</y><visible><copy src=%qio()%q trait=%q_HSFOvShow%q/></visible></rect>"
+		InjectUIComponent "HUDMainMenu" "<rect name=%qHSF_Root%q><locus>1</locus><x>0</x><y>0</y><visible><copy src=%qio()%q trait=%q_HSFOvShow%q/></visible></rect> "
 		Let fHSFCheck := IsComponentLoaded "HUDMainMenu/HSF_Root"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: root tile %g (1 = there) - step 2, the editor's drag state" fHSFCheck
 		If fHSFCheck != 1
@@ -44,7 +44,7 @@ Begin Function {}
 			Return
 		EndIf
 		; (the editor's drag state for samples of the game's HUD parts: none in overlay mode, EditTick.gek reads it)
-		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSF_PvEd%q><visible>0</visible><_s>0</_s><_gx>0</_gx><_gy>0</_gy><_dx>0</_dx><_dy>0</_dy><_bx>0</_bx><_by>0</_by></rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSF_PvEd%q><visible>0</visible><_s>0</_s><_gx>0</_gx><_gy>0</_gy><_dx>0</_dx><_dy>0</_dy><_bx>0</_bx><_by>0</_by></rect> "
 		Let fHSFCheck := IsComponentLoaded "HUDMainMenu/HitPoints"
 		If fHSFCheck != 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "overlay: this HUD has no HitPoints part - FORESKIN cannot tell when the HUD shows, its widgets stay hidden"

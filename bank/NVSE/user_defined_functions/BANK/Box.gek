@@ -21,7 +21,7 @@ Begin Function { sHSFBkP, sHSFBkN, fHSFBkX, fHSFBkY, fHSFBkW, fHSFBkH, fHSFBkC, 
 	Let fHSFBkB := fHSFBkC - fHSFBkR * 65536 - fHSFBkG * 256
 	Let sHSFBkX := Sv_Construct "<image name=%q%z%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>%g</red><green>%g</green><blue>%g</blue><alpha>%g</alpha>" sHSFBkN fHSFBkR fHSFBkG fHSFBkB fHSFBkA
 	Let sHSFBkX += Sv_Construct "<x>%g</x><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>%g</depth></image>" fHSFBkX fHSFBkY fHSFBkW fHSFBkH fHSFBkD
-	InjectUIComponent (sHSFBkP) "%z" sHSFBkX
+	InjectUIComponent (sHSFBkP) "%z " sHSFBkX
 	Sv_Destruct sHSFBkX
 
 End

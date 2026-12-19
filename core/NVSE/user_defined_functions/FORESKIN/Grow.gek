@@ -85,7 +85,7 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParen
 		; (-1 none), _c texts, _e<j> |text, _p<j> its pad
 		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw") == 0
 			Let sHSFBox := Sv_Construct "<rect name=%qHSFGrw%q><visible>0</visible><_n>0</_n><_lg>0</_lg></rect>"
-			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFBox
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFBox
 			rHSFTk = CompileScript "FORESKIN\GrowTick.gek"
 			If Eval IsFormValid rHSFTk
 				SetGameMainLoopCallback rHSFTk 1 1 1
@@ -120,7 +120,7 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParen
 			Loop
 		EndIf
 		Let sHSFBox += "</rect>"
-		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw" "%z" sHSFBox
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw" "%z " sHSFBox
 		Let iHSFAt += 1
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_n" iHSFAt
 		Let sHSFOut += "<_grw>0</_grw><_grh>0</_grh><_grk>1</_grk>"

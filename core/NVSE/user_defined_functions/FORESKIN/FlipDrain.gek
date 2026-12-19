@@ -109,7 +109,7 @@ Begin Function {}
 						If Eval (IsComponentLoaded (sHSFF)) == 1
 							Let sHSFXml := Call rHSFJoin sHSFTpl iHSFK
 							If Eval (Sv_Length sHSFXml) < 15000
-								InjectUIComponent (sHSFF) "%z" sHSFXml
+								InjectUIComponent (sHSFF) "%z " sHSFXml
 							Else
 								rHSFSafe = CompileScript "FORESKIN\SafeInject.gek"
 								Call rHSFSafe (sHSFF) sHSFXml
