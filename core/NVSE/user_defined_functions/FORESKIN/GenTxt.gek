@@ -242,7 +242,7 @@ Begin Function { sHSFPre, sHSFDir }
 		Let iHSFK := 0
 		While iHSFK < iHSFChunks
 			Let iHSFC := 0
-			rHSFFn = CompileScript (sHSFPre + "zGenText" + $iHSFK + ".gek")
+			rHSFFn = CompileScript (sHSFPre + "zGenText" + $iHSFK + ".gek") 1
 			If Eval IsFormValid rHSFFn
 				Let iHSFC := 1
 			EndIf
@@ -274,7 +274,7 @@ Begin Function { sHSFPre, sHSFDir }
 		Let fHSFTk += 1
 		If iHSFDf != 1
 			Let fHSFT0 := GetTimePlayed 0
-			rHSFFn = CompileScript (sHSFPre + "zGenText.gek")
+			rHSFFn = CompileScript (sHSFPre + "zGenText.gek") 1
 			Let fHSFTc += (GetTimePlayed 0) - fHSFT0
 			Let iHSFC := 0
 			If Eval IsFormValid rHSFFn

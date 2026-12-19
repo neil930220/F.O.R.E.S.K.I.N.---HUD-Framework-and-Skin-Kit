@@ -9,6 +9,10 @@ Begin Function {}
 	Float fHSFWas
 	Float fHSFEdit
 	Float fHSFPc
+	Float fHSFRb
+	Float fHSFRbT
+	String_Var sHSFNow
+	String_Var sHSFWas
 
 	Set iHSFKey to GetUIFloat "HUDMainMenu/_HSF+SysPeekKey"
 	Set iHSFNow to 0
@@ -32,6 +36,52 @@ Begin Function {}
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pc" 0
 		EndIf
+	EndIf
+
+	; a live skin switch asked for (HSFRb/_r: the editor's Skins page, or the FORESKIN key after Skin= changed): the
+	; editor closes first (saved), it waits while the player is in combat (a rebuild takes 3 - 4 s, ~11 s in a fight),
+	; then the whole HUD is built again (Rebuild.gek). This script runs in game mode only - no menu is open.
+	Let fHSFRb := GetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_r"
+	If fHSFRb == 1
+		If fHSFEdit == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: closing the editor first"
+			rHSFFn = CompileScript "FORESKIN\EditEnd.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 1
+			EndIf
+			; the HUD cursor was on: the engine and other plugins (Stewie's Tweaks) still point at the HSF tile the
+			; mouse was over for a moment - destroying it now crashed the game (2026-12-18 22:58, a call through a freed
+			; HSF_CdmTargets right in UnloadUIComponent). Wait 1.5 s of game mode first.
+			Let fHSFRbT := (GetTimePlayed 0) + 1500
+			PlayerRef.AuxVarSetFlt "*HSFRbAt" fHSFRbT
+			Return
+		EndIf
+		If MenuMode
+			Return
+		EndIf
+		Let fHSFRbT := PlayerRef.AuxVarGetFlt "*HSFRbAt"
+		Let fHSFRbT -= GetTimePlayed 0
+		If fHSFRbT > 0
+			Return
+		EndIf
+		If PlayerRef.IsInCombat
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_m") != 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_m" 1
+				MessageEx "FORESKIN: the new skin is built when the fight is over"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: waits until the player is out of combat"
+			EndIf
+			Return
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_r" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_m" 0
+		rHSFFn = CompileScript "FORESKIN\Rebuild.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+			MessageEx "FORESKIN: skin switched"
+		Else
+			MessageEx "FORESKIN: Rebuild.gek did not compile - restart the game for the new skin"
+		EndIf
+		Return
 	EndIf
 
 	Set iHSFKey to GetUIFloat "HUDMainMenu/_HSF+SysReloadKey"
@@ -87,6 +137,19 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_bt" 0
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: started again (Ctrl + FORESKIN key)"
 			Else
+				; FORESKIN.ini Skin= changed since the HUD was built: build it again for the new skin (above, next frame)
+				Let sHSFNow := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+				If Eval (Sv_Length sHSFNow) < 1
+					Let sHSFNow := "Vanilla"
+				EndIf
+				Let sHSFWas := GetUIString "HUDMainMenu/HSF_Root/HSFRb/_s"
+				If Eval (Sv_Length sHSFWas) > 1 && (GetUIFloat "HUDMainMenu/_HSFOverlay") != 1
+					If Eval sHSFWas != ("|" + sHSFNow)
+						SetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_r" 1
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: Skin= is %z now, the HUD was built from %z" sHSFNow sHSFWas
+						Return
+					EndIf
+				EndIf
 				; (1.5.0) Config\FORESKIN\Notify.ini again (NotifyStart.gek)
 				rHSFFn = CompileScript "FORESKIN\NotifyStart.gek"
 				If Eval IsFormValid rHSFFn

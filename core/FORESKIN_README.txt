@@ -83,7 +83,9 @@ SKINS
 -----
 A skin is Data\Config\FORESKIN\Skins\<name>\skin.ini, its pictures are in
 Data\Textures\FORESKIN\Skins\<name>\. Install a skin like any mod, then pick it on the editor's Skins page
-(or write its name in FORESKIN.ini, Skin=).
+(or write its name in FORESKIN.ini, Skin=, and press the FORESKIN key). The switch happens while you play: the
+editor closes and the HUD is built again from the new skin (a few seconds; during a fight it waits until the fight
+is over).
 
 To make your own: open the editor, Skins page, "Save a copy" - then change the copy. Everything a skin can
 do is in FORESKIN_Skin_Guide.txt.

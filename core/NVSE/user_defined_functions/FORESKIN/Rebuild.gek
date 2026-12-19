@@ -1,0 +1,147 @@
+Ref rHSFFn
+Ref rHSFBox
+Float fHSFT0
+Float fHSFLoaded
+Float fHSFPend
+Float fHSFGen
+String_Var sHSFSkin
+String_Var sHSFPre
+String_Var sHSFK
+Array_Var aHSFK
+Int iHSFI
+Int iHSFN
+Int iHSFB
+Int iHSFR
+
+; Builds the whole HUD again from skin.ini (FORESKIN.ini Skin=): destroys HSF_Skin and every widget in it, then
+; Loader.gek and BootEnd.gek as at a game start. A live skin switch (editor Skins page "Use", or Skin= changed and the
+; FORESKIN key) and the StressRebuild test call it.
+; Safe only from a game-mode main-loop script with no menu open: destroying a tile is the engine's own removal
+; (Destroy(true), the same call inventory lists use), except while the engine drags a tile or runs a menu event of
+; that tile - both only in menu mode (docs/NOTES.md 2026-12-16). Hotkey.gek waits for: editor closed, not in combat.
+; HSF_Root/HSFRb (Loader.gek): _r = a rebuild is asked for, _s = "|" + the skin built now, _g = rebuilds so far (the
+; editor DLL takes a new snapshot of the skin when _g changes).
+Begin Function {}
+
+	Let fHSFT0 := GetTimePlayed 0
+	Let sHSFSkin := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	; (a log line before every step: after a crash the last one names the step)
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: the HUD is built again (skin %z) - unloading HSF_Skin" sHSFSkin
+	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
+	; what runs on the old HUD stops first: the generated tick drivers (Gen.gek - every path in them is an old widget;
+	; CompileScript gives the running one, it keeps a script per file for the session), the drains of the old build
+	; (addons, Gen compiles, flip-book frames). Loader / Gen / BootEnd start the new ones.
+	Let sHSFPre := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_gp"
+	If Eval (Sv_Length sHSFPre) > 1
+		Let sHSFPre := sHSFPre[1:-1]
+		Let aHSFK := Ar_List "Text", "Hold", "Fade", "Change"
+		Let iHSFI := 0
+		While iHSFI < 4
+			Let sHSFK := aHSFK[iHSFI]
+			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFK + ".gek")
+			If Eval IsFormValid rHSFFn
+				SetGameMainLoopCallback rHSFFn 0
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	rHSFFn = CompileScript "FORESKIN\GenDrain.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 0
+	EndIf
+	rHSFFn = CompileScript "FORESKIN\AddonDrain.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 0
+	EndIf
+	rHSFFn = CompileScript "FORESKIN\FlipDrain.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 0
+	EndIf
+	; the lists outside HSF_Skin that name widgets (Frame.gek): the new build fills them again
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFTyW") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty" 1
+	EndIf
+	; DxMarks reads the Brackets widgets in _HSF+SysMkW0..3 (Brackets.gek adds the new skin's: start the list again)
+	SetUIFloat "HUDMainMenu/_HSF+SysMkWn" 0
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPRow") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSFPRow/_n" 0
+		Let iHSFI := 0
+		While iHSFI < 32
+			SetUIString ("HUDMainMenu/HSF_Root/HSFPRow/_w" + $iHSFI) "."
+			Let iHSFI += 1
+		Loop
+	EndIf
+	; the fade channels _HSF+Fade<n> sit at the HUD root and outlive HSF_Skin: the old skin's faders left theirs at 0, and
+	; the new skin numbers its widgets anew - a widget that is no fader there sat on a 0 for good (2026-12-18: EFT card
+	; texts on Vanilla's hidden channels, alpha 0 after Vanilla -> EFT). Every channel back to 1, as at a game start
+	; (Channels.xml / the DLL); LoadXc.gek then hides the new skin's faders again.
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_cap"
+	If iHSFN < 512
+		Let iHSFN := 512
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		SetUIFloat ("HUDMainMenu/_HSF+Fade" + $iHSFI) 1
+		Let iHSFI += 1
+	Loop
+	; the widgets one by one, the last built first, then HSF_Skin with the rest: widgets point at others built before
+	; them (Parent= adds HSF_<parent>/_sdx, stacks read HSF_<previous>/_sk and visible - Frame.gek). Destroyed in file
+	; order, a widget's formula still pointed at an already freed one, and Stewie's Tweaks crashed in its
+	; Tile__Value__RemoveFromReactionMap (2026-12-18 22:58 / 23:26, HSF_CdmTargets, after the editor had shown every
+	; widget). The name of each one goes to Generated/rebuild_last.txt first: after a crash it names the widget.
+	; That still crashed on HSF_CdmTargets (23:39), the first one: a Brackets widget (it has T0) goes leaf first,
+	; UnloadBox.gek - its boxes' pictures and texts, the boxes, then the widget.
+	Let iHSFB := 0
+	rHSFBox = CompileScript "FORESKIN\UnloadBox.gek"
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
+	If iHSFN > 0
+		Let iHSFI := iHSFN - 1
+		While iHSFI >= 0
+			Let sHSFK := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w" + $iHSFI)
+			If Eval (Sv_Length sHSFK) > 1
+				Let sHSFK := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFK[1:-1]
+				If Eval (IsComponentLoaded (sHSFK)) == 1
+					If Eval (IsComponentLoaded (sHSFK + "/T0")) == 1
+						If Eval IsFormValid rHSFBox
+							Let iHSFR := Call rHSFBox (sHSFK)
+							Let iHSFB += iHSFR
+						EndIf
+					EndIf
+					WriteStringToFile "Data/Config/FORESKIN/Generated/rebuild_last.txt" 0 "%g %z" iHSFI sHSFK
+					UnloadUIComponent (sHSFK)
+				EndIf
+			EndIf
+			Let iHSFI -= 1
+		Loop
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: %g widgets unloaded one by one (%g Brackets tiles leaf first) - now HSF_Skin" iHSFN iHSFB
+	UnloadUIComponent "HUDMainMenu/HSF_Root/HSF_Skin"
+	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: unloaded (still there: %g, 0 = gone) - building" fHSFLoaded
+	rHSFFn = CompileScript "FORESKIN\Loader.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: Loader.gek did not compile (see nvse.log)"
+	EndIf
+	; as Boot.gek: BootEnd now, or AddonDrain.gek calls it when the addons are built over the next frames
+	Let fHSFPend := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend"
+	If fHSFPend != 1
+		rHSFFn = CompileScript "FORESKIN\BootEnd.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn 1
+		EndIf
+	EndIf
+	Let fHSFGen := GetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_g"
+	If fHSFGen < 0
+		Let fHSFGen := 0
+	EndIf
+	Let fHSFGen += 1
+	SetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_g" fHSFGen
+	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
+	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: done in %.0f ms (skin there: %g, addons pending: %g, rebuild %g)" fHSFT0 fHSFLoaded fHSFPend fHSFGen
+	Sv_Destruct sHSFSkin, sHSFPre, sHSFK
+
+End

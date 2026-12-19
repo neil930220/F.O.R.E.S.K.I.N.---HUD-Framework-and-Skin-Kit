@@ -56,7 +56,7 @@ Begin Function { iHSFKeep }
 			WriteStringToFile (sHSFF) 1 "SetFunctionValue %.0f" fHSFTok
 			WriteStringToFile (sHSFF) 1 "End"
 			Let fHSFV := 0
-			rHSFFn = CompileScript (sHSFPre + "zGenCheck.gek")
+			rHSFFn = CompileScript (sHSFPre + "zGenCheck.gek") 1
 			If Eval IsFormValid rHSFFn
 				Let fHSFV := Call rHSFFn
 			EndIf

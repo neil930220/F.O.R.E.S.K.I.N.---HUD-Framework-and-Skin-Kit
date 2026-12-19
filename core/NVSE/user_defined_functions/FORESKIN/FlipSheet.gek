@@ -123,6 +123,16 @@ Begin Function { sHSFFile, sHSFNm, sHSFPre, sHSFPost, sHSFFx, iHSFFrames, fHSFW,
 	; HSFXc _sl 1 (default, Debug SheetLateTex=0 = off): the tile starts with no picture, FlipLate.gek gives it the sheet
 	; later (one sheet a frame), so the big picture is not read in the load frame
 	Let iHSFQ := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sl"
+	; only a big sheet (HSFXc _sp pixels, default 500000 = every figure sheet) waits for FlipLate: a small one (spinner,
+	; glyphs, clock digits) is read now - a late picture set on a tile that is hidden then (the notify cards) was never
+	; read by the game, the tile drew whatever texture was bound last (the stock compass strip on the SAVING card, 12-18)
+	If iHSFQ == 1
+		; iHSFE = the sheet's rows from the SheetMaxSide check above (iHSFN is the <zoom> find position by now)
+		Let fHSFA := iHSFC * fHSFCw * iHSFE * fHSFCh
+		If Eval fHSFA < (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_sp")
+			Let iHSFQ := 0
+		EndIf
+	EndIf
 	If iHSFQ == 1
 		Let iHSFN := Sv_Find "<filename>" sHSFX
 		Let iHSFE := Sv_Find "</filename>" sHSFX
