@@ -146,40 +146,6 @@ Begin Function {}
 	If iHSFHold == 0
 		PlayerRef.AuxVarSetFlt "*HSFAmQ" 0
 	EndIf
-	; PROBE (temporary, 2026-12-18, FORESKIN.ini [Debug] AmmoProbe=1): when the raw clip, count, ammo or weapon change,
-	; log every frame for 3 s (FORESKIN.log "ammoprobe:"), to see what a reload reports. *HSFAmPi 0 unread, 1 off, 2 on.
-	Let fHSFLc := PlayerRef.AuxVarGetFlt "*HSFAmPi"
-	If fHSFLc == 0
-		Let fHSFLc := 1
-		If Eval (GetINIFloat "Debug:AmmoProbe" "FORESKIN/FORESKIN") == 1
-			Let fHSFLc := 2
-		EndIf
-		PlayerRef.AuxVarSetFlt "*HSFAmPi" fHSFLc
-	EndIf
-	If fHSFLc == 2
-		Let fHSFNow := GetTimePlayed 0
-		Let fHSFLr := GetPlayerCurrentAmmoRounds
-		Let fHSFHld := 0
-		If rHSFAmmo
-			Let fHSFHld := Player.GetItemCount rHSFAmmo
-		EndIf
-		Let fHSFLc := PlayerRef.AuxVarGetFlt "*HSFAmPc"
-		Let fHSFLn := PlayerRef.AuxVarGetFlt "*HSFAmPn"
-		Set rHSFWas to PlayerRef.AuxVarGetRef "*HSFAmW"
-		If fHSFLr != fHSFLc || fHSFHld != fHSFLn || rHSFWpn != rHSFWas
-			PlayerRef.AuxVarSetFlt "*HSFAmPt" fHSFNow
-		EndIf
-		Set rHSFWas to PlayerRef.AuxVarGetRef "*HSFAmA"
-		If rHSFAmmo != rHSFWas
-			PlayerRef.AuxVarSetFlt "*HSFAmPt" fHSFNow
-		EndIf
-		PlayerRef.AuxVarSetFlt "*HSFAmPc" fHSFLr
-		PlayerRef.AuxVarSetFlt "*HSFAmPn" fHSFHld
-		Let fHSFLc := PlayerRef.AuxVarGetFlt "*HSFAmPt"
-		If fHSFNow - fHSFLc < 3000
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ammoprobe: t=%.0f raw clip %.0f count %.0f ammo %i wpn %i - shown clip %.0f total %.0f reserve %.0f hold %g" fHSFNow fHSFLr fHSFHld rHSFAmmo rHSFWpn fHSFCur fHSFMax fHSFRes iHSFHold
-		EndIf
-	EndIf
 	PlayerRef.AuxVarSetRef "*HSFAmW" rHSFWpn
 	PlayerRef.AuxVarSetRef "*HSFAmA" rHSFAmmo
 	PlayerRef.AuxVarSetFlt "*HSFAmC" fHSFCur
