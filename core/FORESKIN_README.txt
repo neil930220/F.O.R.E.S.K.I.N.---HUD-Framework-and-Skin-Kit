@@ -198,6 +198,7 @@ CHANGES
   past its memory block.
 - Fixed: mouse clicks no longer fire the weapon while the F11 editor or S.A.C.K.'s mouse mode is open (the DLL
   keeps the mouse buttons from the game there, also when another mod had switched attacking back on).
+- Fixed: FORESKIN.log no longer reports an Addons folder without addon.ini (B.A.N.K.'s settings) as a broken addon.
 - For bug reports: FORESKIN.ini [Debug] ValueCheck=1 makes the editor check the HUD's values for damage and log
   the first broken one (FORESKIN_editor.log). Off by default; the check always runs before a skin switch.
 - Faster HUD numbers: number texts such as the ammo count now follow every frame (a fast gun no longer skips

@@ -1,5 +1,5 @@
 === NEXUS PAGE FOR F.O.R.E.S.K.I.N. (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.1
+Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.2
 Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020. LINK-TO-BANK: the new B.A.N.K. page (fill in after it is made).
 
 --- Mod name ---
@@ -44,6 +44,16 @@ File credits:                 Axonis (Vanilla UI Plus), jazzisparis and LuthienA
 A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD in a [b]skin[/b]: one skin.ini file plus its pictures. Switch skins, and stretch, shrink, pull back, or recolour every part of the HUD in game - every change is saved to the skin at once.
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
+
+[size=4][b]New in 1.4.2[/b][/size]
+[list]
+[*][b]Texts that fit[/b] - a long text keeps to a width: it goes on in the next line or shrinks (MaxWidth=, Fit=). And boxes that fit their texts: a card, plate or frame grows with what is in it, and cards stack as they grow (Grow=, Stretch=, StackOn=). The Vanilla skin's notification cards, quest tracker and banner use them.
+[*][b]Rotate any widget[/b] - Rotate= turns pictures, bars, pips and texts, also live from a value (a needle).
+[*][b]Rebuild the HUD now[/b] - an editor button that builds the HUD again from the skin, so changes that waited for a game restart show at once.
+[*][b]Other mods' HUD parts at a fixed place[/b] - for mods that move their part themselves (B42 Inspect).
+[*][b]Faster numbers[/b] - the ammo count and other number texts follow every frame; the number after the ammo slash is what is left in your pack, like the game's HUD; no flicker at the start of a reload.
+[*][b]Fixed:[/b] random crashes after switching skins in game; mouse clicks firing the weapon while the editor or S.A.C.K.'s mouse mode is open; a white game HUD colour turning the HUD magenta.
+[/list]
 
 [size=4][b]New in 1.4.1[/b][/size]
 [list]
@@ -174,6 +184,28 @@ Make your own skin: open the editor, Skins page, "Save a copy", and change the c
 
 [size=4][b]How it was made[/b][/size]
 Designed, tested and put together by me. Most of the code was written with an AI coding assistant (Claude), and the prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are rendered by a script from the game's own models.
+
+--- Files tab: 1.4.2 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N.
+  Version:     1.4.2
+  File:        FORESKIN-1.4.2.zip
+  Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Requires UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
+  Old 1.4.1 file: move to Old files.
+TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload. EFT skin: unchanged (1.4.1), no new upload.
+
+--- Changelog (Nexus changelog, version 1.4.2) ---
+New: Text MaxWidth= / Fit= (Wrap, Shrink, Both) / MinFit= - long texts wrap or shrink to a width.
+New: Grow= / MaxGrow= / Stretch= / StackOn= - boxes that fit their texts, children that grow with them, cards that stack; used by the Vanilla skin's notification cards, quest tracker and banner.
+New: Rotate= for every widget type, live from a formula; children turn with their parent.
+New: editor button "Rebuild the HUD now" - restart-only changes show without a restart.
+New: [Foreign.<name>] Fixed=1 (editor "Fixed place") - another mod's HUD part at a fixed screen position.
+Faster HUD numbers: number texts every frame, [General] TextEvery= / MarkerEvery=; AmmoReserve = rounds in the pack (new channel AmmoTotal); no ammo flicker at the start of a reload.
+Fixed: random crashes after in-game skin switches (every injected HUD piece leaves room for the engine's end-of-text byte).
+Fixed: mouse clicks no longer fire the weapon while the F11 editor or S.A.C.K. mouse mode is open.
+Fixed: a white game HUD colour turned the HUD magenta.
+Debug: [Debug] ValueCheck=1 checks the HUD's values for damage (off by default).
+Log: an Addons folder without addon.ini (B.A.N.K.'s settings) is no longer reported as a broken addon.
 
 --- Files tab: 1.4.1 upload ---
 Main file
