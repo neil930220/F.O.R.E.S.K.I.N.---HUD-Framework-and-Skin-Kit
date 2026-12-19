@@ -21,6 +21,7 @@ Begin Function {}
 	Ref rHSFM
 	Ref rHSFCt
 	Ref rHSFS
+	Ref rHSFLo
 	Int iHSFS
 	Int iHSFSn
 	Ref rHSFTo
@@ -106,6 +107,7 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - Move.gek did NOT compile - see nvse.log"
 		Return
 	EndIf
+	Let rHSFLo := CompileScript "BANK\Loose.gek"
 	Let iHSFI := 0
 	While iHSFI < iHSFN
 		Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" iHSFI
@@ -125,9 +127,18 @@ Begin Function {}
 					If rHSFS != rHSFM
 						Let fHSFK := Call rHSFMv rHSFS PlayerRef rHSFB fHSFV fHSFT 1 0
 						Let fHSFT -= fHSFK
-					ElseIf Eval (rHSFM.GetEquipped rHSFB) != 1
-						Let fHSFK := Call rHSFMv rHSFM PlayerRef rHSFB fHSFV fHSFT 1 0
-						Let fHSFT -= fHSFK
+					Else
+						; before the merchant's own things: its owned loose items in the cell (Loose.gek, *BkLoose)
+						If Eval IsFormValid rHSFLo
+							Let fHSFK := Call rHSFLo rHSFB fHSFV fHSFT
+							Let fHSFT -= fHSFK
+						EndIf
+						If fHSFT > 0
+							If Eval (rHSFM.GetEquipped rHSFB) != 1
+								Let fHSFK := Call rHSFMv rHSFM PlayerRef rHSFB fHSFV fHSFT 1 0
+								Let fHSFT -= fHSFK
+							EndIf
+						EndIf
 					EndIf
 				EndIf
 				Let iHSFS += 1

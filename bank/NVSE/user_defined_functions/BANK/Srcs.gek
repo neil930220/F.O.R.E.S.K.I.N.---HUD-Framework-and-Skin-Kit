@@ -11,6 +11,9 @@ Int iHSFT
 Int iHSFOk
 Float fHSFCp
 Float fHSFK
+Ref rHSFB
+Int iHSFTy
+Int iHSFL
 
 Begin Function {}
 
@@ -22,8 +25,8 @@ Begin Function {}
 	; in the owned cell containers (the stock caps total counts them too, UpdateCapsLabels 0x0072db60).
 	; Owner request 2026-12-19 (Nexus report, Ammo Vending Machines: its vendor has no merchant container, the ammo is
 	; in a container in the vendor's cell owned by the vendor's base NPC).
-	; Left out: owned loose items in the cell (stock lists them and a buy picks the world ref up) and faction owners
-	; (stock needs the faction's allow-sell flag, no JIP / xNVSE command reads it).
+	; Also the owned loose items of the cell (*BkLoose, below). Left out: faction owners (stock needs the faction's
+	; allow-sell flag, no JIP / xNVSE command reads it).
 	PlayerRef.AuxVarErase "*BkSrc"
 	Let iHSFN := 0
 	Let fHSFCp := 0
@@ -76,6 +79,54 @@ Begin Function {}
 			Let rHSFR := GetNextRef
 			Let iHSFT += 1
 		Loop
+	EndIf
+	; ---- owned loose items in the cell (FillBarterContainer form types 0x18 0x19 0x1D 0x1E 0x1F 0x28 0x29 0x32 0x67 0x6C
+	; 0x73 0x74 - keys 0x2E left out, the stock merchant filter drops them too), same owner test. Kept as *BkLoose
+	; (world refs): Pack.gek lists them with the stock merchant filter (name, service flags), Loose.gek takes them on a buy.
+	PlayerRef.AuxVarErase "*BkLoose"
+	Let iHSFL := 0
+	If Eval IsFormValid rHSFCl
+		Let rHSFR := GetFirstRefInCell rHSFCl 0 0 0
+		Let iHSFT := 0
+		While iHSFT < 8000
+			If Eval (IsFormValid rHSFR) == 0
+				Break
+			EndIf
+			Let iHSFOk := 0
+			Let rHSFB := rHSFR.GetBaseObject
+			Let iHSFTy := GetType rHSFB
+			If iHSFTy == 24 || iHSFTy == 25 || iHSFTy == 29 || iHSFTy == 31 || iHSFTy == 40 || iHSFTy == 41 || iHSFTy == 47
+				Let iHSFOk := 1
+			ElseIf iHSFTy == 50 || iHSFTy == 103 || iHSFTy == 108 || iHSFTy == 115 || iHSFTy == 116
+				Let iHSFOk := 1
+			ElseIf iHSFTy == 30
+				; only a light that can be carried (LIGH flag 2)
+				Let iHSFOk := GetLightFlag rHSFB 2
+			EndIf
+			If iHSFOk == 1
+				Let iHSFOk := 0
+				If Eval (rHSFR.GetDisabled) == 0
+					Let rHSFOw := rHSFR.GetOwner
+					If Eval (IsFormValid rHSFOw) == 0
+						Let rHSFOw := rHSFCo
+					EndIf
+					If Eval IsFormValid rHSFOw
+						If rHSFOw == rHSFMb || rHSFOw == rHSFMl
+							Let iHSFOk := 1
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			If iHSFOk == 1
+				PlayerRef.AuxVarSetRef "*BkLoose" rHSFR iHSFL
+				Let iHSFL += 1
+			EndIf
+			Let rHSFR := GetNextRef
+			Let iHSFT += 1
+		Loop
+	EndIf
+	If iHSFL > 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock source - %g owned loose items in the cell" iHSFL
 	EndIf
 	PlayerRef.AuxVarSetRef "*BkSrc" rHSFM iHSFN
 	SetFunctionValue fHSFCp
