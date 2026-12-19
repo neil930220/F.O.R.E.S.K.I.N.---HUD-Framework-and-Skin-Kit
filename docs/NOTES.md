@@ -3818,6 +3818,31 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   tall, the 3rd line over the grid under it): D/height read right after SetUIString gives the old layout (a frame
   late). Isp.gek now opens with a wide guess (17 per 60 characters) and op 1 (every frame) sets _h to
   DR/y + D/height + 16 once the text is laid out. Same change in S.A.C.K. Isp.gek. Untested in game.
+
+# 2026-12-17 [Foreign.*] Fixed=1 (B42 Inspect text "keeps moving to a spot")
+- Report: the user's B42 Inspect text (dev EFT skin [Foreign.B42Inspect] X=1372 Y=293) kept jumping to one place.
+- Cause (read on the user's PC, winning copy mods/B42 Inspect/menus/prefabs/B42Inspect/B42Inspect.xml 2023-07-28):
+  B42InsText x = 300 + (1060 when its font != 2), y = 500 + (273 when font != 2). B42Inspect.esp writes
+  HudMainmenu\B42InsText\font (twice) - so the formula runs again and the MOD'S OWN place flips between 300, 500 and
+  1360, 773. The tick takes the new place as the base (as designed) and adds the offset: two different screen places
+  (the user had dragged it once with X=-18 Y=-133 against the 1360 base, then X=1372 Y=293 against the 300 base - the
+  same spot both times). B42InsR (the frame) shows only when font == 2; its lines follow B42InsText x / y.
+  [OP] Item Cards B42Callback.gek only sets B42InsText visible; Assorted UI Textures UITweaks\B42Inspect.gek only moves
+  B42InsR\CleanBackground. No B42 position option (config has Blacklist.ini / opr.ini only).
+- Fix: Fixed=1 in a [Foreign.*] section: X / Y are the place itself (pixels at BaseHeight), the tick writes _ox / _oy
+  without the base (slot trait _fx; zGenForeign and ForeignTick read it every frame, so it switches live). _bx / _by
+  are still tracked (give-back on Remove). Editor: "Fixed place" checkbox converts X / Y by the mod's place so the part
+  stays put; Move X/Y labels become Place X/Y; boxes drawn at _ox when fixed; Reset place also clears Fixed; the known
+  B42Inspect part is added with Fixed=1 at its current place. Drag math is the same in both modes (X * _sc = _ox), so
+  an older DLL can still drag a fixed part (its box is drawn in the wrong place).
+- Expected: after each font write the text sits one frame at the mod's place, then the tick puts it back (same as
+  before). UNTESTED in game.
+- 2026-12-19 deploy: 12:09 scripts + skin only -> BROKE: the old DLL (no Fixed) reset X/Y to 0 and saved a drag offset
+  (-166, -102) as a fixed place (text off the screen). Lesson: Fixed needs the matching editor DLL. 12:29 DLL deployed
+  (dev source c9e16e7 + rot.patch + the Fixed patch, 2bf2b3b08fc17648; patches in HSF_dev_attic/incoming/
+  deploy-20261219-120948-foreign-fixed/dll-not-deployed/), start X=2022 Y=1027 Fixed=1.
+  1822 / 1043 was the WRONG spot the text kept snapping to (300 base + offset), not the user's target.
+- 2026-12-19 12:37 IN GAME (user): "ok, it work" - fixed place holds through inspects.
 - 2026-12-16 SAFE TILE TEARDOWN (read-only research for live skin switching; fnv_decomp + JIP + xNVSE source):
   JIP UnloadUIComponent = component->Destroy(true) (vtable 0, deleting dtor) - the same call the engine uses for
   ListBox RemoveAll 0x730950 / RemoveItemNode 0x7D9AC0 and Menu::~Menu 0xA1C520. Tile_Release 0x9FF690: SetParent(0,0)
@@ -3940,22 +3965,3 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   cropx 0xfc0, cropy 0xfbf redraw the UVs). Fix 620bf30: zoom = (filewidth > 0) x W x 100 / max(filewidth, 1), and
   + zoom x 0.00001 in the fill size formula so the picture redraws once zoom is set. Works in game (11:55).
   Also seen there: rotateangle (0xfae) set on an image / text is copied to its children; rects do not pass it on.
-
-# 2026-12-17 [Foreign.*] Fixed=1 (B42 Inspect text "keeps moving to a spot")
-- Report: the user's B42 Inspect text (dev EFT skin [Foreign.B42Inspect] X=1372 Y=293) kept jumping to one place.
-- Cause (read on the user's PC, winning copy mods/B42 Inspect/menus/prefabs/B42Inspect/B42Inspect.xml 2023-07-28):
-  B42InsText x = 300 + (1060 when its font != 2), y = 500 + (273 when font != 2). B42Inspect.esp writes
-  HudMainmenu\B42InsText\font (twice) - so the formula runs again and the MOD'S OWN place flips between 300, 500 and
-  1360, 773. The tick takes the new place as the base (as designed) and adds the offset: two different screen places
-  (the user had dragged it once with X=-18 Y=-133 against the 1360 base, then X=1372 Y=293 against the 300 base - the
-  same spot both times). B42InsR (the frame) shows only when font == 2; its lines follow B42InsText x / y.
-  [OP] Item Cards B42Callback.gek only sets B42InsText visible; Assorted UI Textures UITweaks\B42Inspect.gek only moves
-  B42InsR\CleanBackground. No B42 position option (config has Blacklist.ini / opr.ini only).
-- Fix: Fixed=1 in a [Foreign.*] section: X / Y are the place itself (pixels at BaseHeight), the tick writes _ox / _oy
-  without the base (slot trait _fx; zGenForeign and ForeignTick read it every frame, so it switches live). _bx / _by
-  are still tracked (give-back on Remove). Editor: "Fixed place" checkbox converts X / Y by the mod's place so the part
-  stays put; Move X/Y labels become Place X/Y; boxes drawn at _ox when fixed; Reset place also clears Fixed; the known
-  B42Inspect part is added with Fixed=1 at its current place. Drag math is the same in both modes (X * _sc = _ox), so
-  an older DLL can still drag a fixed part (its box is drawn in the wrong place).
-- Expected: after each font write the text sits one frame at the mod's place, then the tick puts it back (same as
-  before). UNTESTED in game.
