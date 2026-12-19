@@ -4187,6 +4187,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   xNVSE ScriptUtils.cpp:4786 <- Cmd_SetFunctionValue <- ExecuteSingleLineLambda <- HandleCallWhenScripts (a CallWhen /
   CallWhile condition lambda - none in FORESKIN / its addons; B42 Optics / FireMode, HIPControl, ALD use them), ecx = a
   DELETED TESForm FF006CF3. 3 s after the skin was ready, no action; value check 4 s before: 0 broken. First text-eip
-  crash after the inject padding (15:57). Not tied to a 1.4.2 change; A/B (DLL b500c0cc back) not done yet.
+  crash after the inject padding (15:57). Not tied to a 1.4.2 change. The next session (17:36:58, same candidate) did not crash; owner
+  decided no A/B test. Watch for more text-eip crashes after the padding.
 - Uploaded 2026-12-19 by the owner (FORESKIN 1.4.2). The editor's Fit help still said Shrink is the default (fixed after
   the release, next DLL).
