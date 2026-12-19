@@ -3,14 +3,16 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Rotate= key for Icon / Rect / Bar (branch chat/widget-rotate, 2026-12-19, owner "ok") - BUILT, UNTESTED in game
-- RotRead.gek (called by Icon / Rect / Bar right after Frame.gek, which is at the 21 KB limit) adds _ra / _cx / _cy
-  to the widget rect; Layer.gek, Rect Fill, Bar FillBox slices, Ov, OvEdge get rotateangle + axis (parent _cx - own x).
-- Test: a plain Icon, a Bar with Frame/Recess/Overlay, a gradient Bar (24 slices), a FitTo Rect, an Icon with Frames=
-  (sheet and frame tiles), an Icon with Fill=, a formula (Rotate=HPRatio * 180), Rotate=0 (must look as before).
-- Text, Pips, CompassStrip, Brackets: not turned (text rotation untested - does rotateangle work on a text tile?).
-- Editor DLL: Rotate is not in its key list / help (needs a cloud build); Add key works. The drag box stays square.
-- Icon Fill=: the clip box (clipwindow) stays square to the screen.
+## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - Pips/Bar/Text TESTED, rest UNTESTED
+- Tested in game 2026-12-19 (9849b20): [HP] Pips, [AP] Bar (with its gradient fill and overlay), [HcFood] Text turn.
+- Untested: Icon (WeaponIcon), Icon Fill= without the clip box (FillRot.gek: zoom = W x 100 / filewidth, cropy from the
+  bottom - filewidth read in XML is unproven), CompassStrip (CompInj.gek: no clipwindow, fade at the ends), Parent=
+  children turning about the parent's middle, editor live change of a plain-number Rotate (_rl / _ra, DLL d4b065a).
+- Not done: Brackets (boxes sit on enemies on the screen - nothing to turn), the editor's drag box stays square
+  (drawn by the edit scripts from the unturned rect), a StripTexture compass is not cut when turned, an addon's
+  compass reads Rotate from the skin file only (CompInj.gek has no file), a child with its own Rotate inside a turned
+  parent turns by both angles about the parent's middle (not a true composition).
+- Text pivot: X / Y point (a Text rect is 0 x 0; where the engine puts the axis for Align=Center / Right is unknown).
 
 ## Live skin switch, step 2: the real switch (branch claude/project-thread-p7a56d, 2026-12-16, owner "ok") - BUILT, NOT DEPLOYED, UNTESTED in game
 - Rebuild.gek: unload HSF_Skin + Loader + BootEnd, counts HSF_Root/HSFRb/_g. HSFRb (Loader, outside HSF_Skin): _r ask,

@@ -95,10 +95,13 @@ that uses it changes.
               Scale=150, or Scale=Opt.Name for a slider option (read when the widget is built - restart after a
               change). Its parent does not change; its children take their own Scale. Works in skins and addons -
               B.O.N.E.R. (also built into the EFT skin) uses it for its figure and icon size options.
-  Rotate=     (1.5.0) Icon, Rect and Bar only: turns the widget's pictures about its middle, in degrees, clockwise
-              (Rotate=30; Rotate=-90 turns a bar upright). A formula works too (section 8) and turns it live: a
-              needle, Rotate=HPRatio * 180. The box the editor drags stays square, a child widget (Parent=) does
-              not turn with its parent, and an Icon with Fill= is still cut by a square box.
+  Rotate=     (1.5.0) turns the widget about its middle, in degrees, clockwise (Rotate=30; Rotate=-90 stands a bar
+              upright). Every widget type. A formula turns it live: a needle, Rotate=HPRatio * 180. A number can be
+              changed in the editor at once; adding or removing Rotate needs a restart. Children (Parent=) turn with
+              their parent about the parent's middle (their own Rotate is added). A Text turns about its X / Y point.
+              A turned Icon with Fill= cuts its picture itself - its Size should be the picture's shape. A turned
+              CompassStrip has no square clip: its ticks, letters and markers fade out at the ends (a StripTexture
+              is not cut). The box the editor drags stays square.
   Preview=0   (1.4.0) left out of the editor's "show every widget" - full-screen layers, flashes, boot screens.
               Pick it alone in the editor (Show all of: the selected widget) to see it.
 

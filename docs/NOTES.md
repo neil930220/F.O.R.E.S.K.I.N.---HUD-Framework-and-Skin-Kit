@@ -3926,3 +3926,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   src=me() trait=x/>, so all layers share the widget's middle and a formula x (bar overlay) or a shrinking fill width
   still turns about the same point. A box in between (Bar FillBox, Icon FC) passes _ra / _cx - own x down.
   Frame.gek is at 21 KB without comments (gek_lint limit), so Rotate= is read in RotRead.gek by the widget scripts.
+- 2026-12-19 test of 9849b20 (Bald's screenshot): rotateangle works on text tiles too (HcFood "67" tilted), Pips and
+  Bar turn with all layers. "Rotate =30" (space before =) is read.
+- Full Rotate= (a61ec5f): Icon Fill= turned = the picture cut by its own width / height at a fixed zoom (FillRot.gek)
+  instead of a clipwindow box (scissor, square to the screen). Compass.gek is at its 23.5 KB cap, so its Rotate lives
+  in CompInj.gek (its SafeInject): the rect drops clipwindow, pieces get the axis + alpha x inside-the-box.
+  Children: RotRead gives a child of a turned rect (_rt 1) _ra = own + parent's and the parent's point
+  (HSF_P x + HSF_P _cx - own x; widget rects are siblings in HSF_Skin).
