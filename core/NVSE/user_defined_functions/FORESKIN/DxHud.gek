@@ -15,11 +15,38 @@ Begin Function {}
 	If fHSFV < 256
 		Return
 	EndIf
+	; Floor takes a 32-bit float (xNVSE Commands_Math.cpp: float arg): 0xFFFFFFFF / 16777216 = 255.99999994 became
+	; 256.0, so a white HUD (R G B sliders at max) gave 256,-1,255 = magenta (B.O.N.E.R. bug, 2026-12-19). Each
+	; channel steps back by one when Floor rounded up (the products are exact in the script's doubles), then 0..255.
 	Let fHSFR := Floor (fHSFV / 16777216)
+	If fHSFR * 16777216 > fHSFV
+		Let fHSFR := fHSFR - 1
+	EndIf
 	Let fHSFV := fHSFV - fHSFR * 16777216
 	Let fHSFG := Floor (fHSFV / 65536)
+	If fHSFG * 65536 > fHSFV
+		Let fHSFG := fHSFG - 1
+	EndIf
 	Let fHSFV := fHSFV - fHSFG * 65536
 	Let fHSFB := Floor (fHSFV / 256)
+	If fHSFB * 256 > fHSFV
+		Let fHSFB := fHSFB - 1
+	EndIf
+	If fHSFR > 255
+		Let fHSFR := 255
+	ElseIf fHSFR < 0
+		Let fHSFR := 0
+	EndIf
+	If fHSFG > 255
+		Let fHSFG := 255
+	ElseIf fHSFG < 0
+		Let fHSFG := 0
+	EndIf
+	If fHSFB > 255
+		Let fHSFB := 255
+	ElseIf fHSFB < 0
+		Let fHSFB := 0
+	EndIf
 	Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+HudR"
 	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+HudG"
 	Let fHSFOld := fHSFOld * 65536 + fHSFV * 256

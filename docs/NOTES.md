@@ -4071,3 +4071,26 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   OnSetTileValueFloat); 0xA09330 ~Value -> itr+338C9 Hook_ValueTeardown (+013 -> stewie+33610); 0xA09410
   UpdateReactions -> itr+3383F Hook_UpdateReactions; Insert 0xA0CD50, TraitNameToID 0xA00940, Tile_Release 0x9FF690:
   no hooks.
+
+## 2026-12-19 - B.O.N.E.R. figure magenta on a white HUD (Nexus bug, chat/boner-white)
+- Report: HUD colour set to full white with the R G B sliders at max -> the B.O.N.E.R. body figure turns purple; amber,
+  green etc. fine. The reporter's screenshot (imgur Y3ujxS8, UMP45 figure) samples ~ (205,31,208) on the full parts, the
+  effect frame (Color=HUD) and the outline (HUD,190) are magenta too - so every FORESKIN colour `HUD` was wrong, not
+  the gradient. (S.H.A.F.T. beside it was white = its @Bone custom colour.)
+- The sliders are Stewie's Tweaks bAddRGBSliders (nvse_stewie_tweaks.dll 0x100398a0 / 0x10039a40 / 0x10039bd0): each
+  writes cvttss2si(pos / (count - 1) * 255.0) into byte 3 / 2 / 1 of the HUDMain system colour value (= uHUDColor,
+  0xRRGGBBAA) and keeps the alpha byte, so white = 0xFFFFFFFF (alpha FF from the game's presets).
+- GetNumericINISetting returns it exactly (xNVSE GameSettings.cpp Setting::Get: data.uint as double), but DxHud split it
+  with `Floor (fHSFV / 16777216)` and **Floor takes a 32-bit float** (xNVSE Commands_Math.cpp Cmd_Floor_Execute:
+  `float arg; ExtractArgs(..., &arg); *result = ifloor(arg)`, kParams_OneFloat). 4294967295 / 16777216 =
+  255.99999994 rounds to 256.0f -> R = 256, the rest = -1 -> G = Floor(-0.000015) = -1, B = 255. HUD = 256,-1,255 =
+  magenta (G clamps to 0 in the shader, R 256/255 just reads as full red).
+- Which colours break: R rounds up when the low 24 bits are >= 0xFFFF80, i.e. G = 255, B = 255 and alpha >= 0x80
+  (white, and 0xFE.. / 0x80.. reds with full G and B). Amber 0xFFB642FF, green, blue, the user's 0xBFBEBEFF: fine.
+  G and B cannot round up (their quotients stay exact in a float); checked by a float32 simulation over 200 000 values.
+- Engine side cleared: a tile's red/green/blue go to the shader as floats / 255 (tile_ob1_variant.cpp Tile_UpdateTile
+  flags & 8, no byte wrap); the figure textures are pure white (all BONER / EFT figure dds checked).
+- Fix (DxHud.gek): after each Floor, step back by one when channel * divisor > value (the products are exact in the
+  script's doubles), then clamp each channel 0..255. Untested in game.
+- Rule: Floor / Ceil / every kParamType_Float argument is a 32-bit float - an argument above 2^24 (or a quotient just
+  under an integer) loses precision. Check the result back in the script's doubles.
