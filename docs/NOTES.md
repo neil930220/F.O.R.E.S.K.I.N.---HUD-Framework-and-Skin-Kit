@@ -3852,3 +3852,5 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   clip (16) for the whole reload (~6 s), then 120 at the end; the count never changes (886). The 1 s hold of 7e76a70
   kept the one-frame 120 on screen. Replaced: with the same weapon / ammo / count a rising clip is shown only after it
   has lasted 100 ms (aux *HSFAmQ pending value, *HSFAmH first seen). The probe was removed after the owner tested the fix OK in game (2026-12-19).
+- FINAL (owner tested OK in game 2026-12-19): cause = one fake full-clip frame at the start of a reload (the game's
+  GetPlayerCurrentAmmoRounds), fix = a rising clip with the same weapon / ammo / count is shown only after 100 ms.

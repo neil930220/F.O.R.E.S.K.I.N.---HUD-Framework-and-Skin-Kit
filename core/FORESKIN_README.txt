@@ -179,6 +179,15 @@ CREDITS
 
 CHANGES
 -------
+1.4.2 (not released yet)
+- Faster HUD numbers: number texts such as the ammo count now follow every frame (a fast gun no longer skips
+  numbers). FORESKIN.ini [General] TextEvery= (texts with a game string, default 6 frames) and MarkerEvery= (how
+  soon compass markers appear and follow, default 10). [Debug] NoFastText=1 = the old way.
+- Fixed: the number after the ammo slash (AmmoReserve) counted the rounds in the weapon too; it is now what is
+  left in your pack, like the game's HUD. New channel AmmoTotal = every round you carry.
+- Fixed: the ammo count no longer flickers at the start of a reload (the game reports a full magazine for one
+  frame there).
+
 1.4.1
 - New: other languages. Skins can offer their fonts as options (Font=[Opt.FontText]); with [Fonts] Design= in
   skin.ini a text in another font (the game's font 7 / 8, which Chinese, Japanese, Korean, Russian ... patches
