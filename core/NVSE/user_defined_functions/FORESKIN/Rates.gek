@@ -1,0 +1,37 @@
+Int iHSFTxEv
+Int iHSFMkEv
+
+Begin Function {}
+
+	; HSF Rates (Loader.gek, every load): FORESKIN.ini [General] TextEvery / MarkerEvery into HSFReg
+
+	; (1.4.2) how often the texts and the compass markers are refreshed, in game frames (FORESKIN.ini TextEvery /
+	; MarkerEvery, 1 - 30, defaults 6 / 10). The generated text driver (zGenText, GenTxt.gek) runs every frame: number
+	; texts ({AmmoClip} ...) follow at once, game-string texts and FitTo boxes every TextEvery frames (HSFReg _tev, its
+	; count _tcn, _tsl 1 on such a frame). _tcb = the driver's own interval: 1, or TextEvery with Debug NoFastText=1.
+	Let iHSFTxEv := GetINIFloat "General:TextEvery" "FORESKIN/FORESKIN"
+	If iHSFTxEv < 1
+		Let iHSFTxEv := 6
+	ElseIf iHSFTxEv > 30
+		Let iHSFTxEv := 30
+	EndIf
+	Let iHSFMkEv := GetINIFloat "General:MarkerEvery" "FORESKIN/FORESKIN"
+	If iHSFMkEv < 1
+		Let iHSFMkEv := 10
+	ElseIf iHSFMkEv > 30
+		Let iHSFMkEv := 30
+	EndIf
+	If Eval (GetINIFloat "Debug:NoFastText" "FORESKIN/FORESKIN") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tev" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcb" iHSFTxEv
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tev" iHSFTxEv
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcb" 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcn" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mev" iHSFMkEv
+	; the generic TextTick's interval (Loader.gek)
+	SetFunctionValue iHSFTxEv
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rates: texts every %g frames (numbers every frame once the generated driver runs), compass markers every %g" iHSFTxEv iHSFMkEv
+
+End

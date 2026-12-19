@@ -3965,3 +3965,38 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   cropx 0xfc0, cropy 0xfbf redraw the UVs). Fix 620bf30: zoom = (filewidth > 0) x W x 100 / max(filewidth, 1), and
   + zoom x 0.00001 in the fill size formula so the picture redraws once zoom is set. Works in game (11:55).
   Also seen there: rotateangle (0xfae) set on an image / text is copied to its children; rects do not pass it on.
+# 2026-12-18 (chat/update-rate): faster ammo counter and compass markers (Nexus request)
+- Request (Nexus user): "ammo counter can't keep up with fast shooting weapons, compass should be smoother".
+- Findings: the channels are already every frame (Data.gek: AmmoClip = GetPlayerCurrentAmmoRounds, PlayerHeading =
+  GetAngle Z). The lag is in the display: Text strings were rebuilt every 6 frames (TextTick / zGenText driver
+  `1 6 1`), so at 60 fps a gun faster than 10 rounds/s skipped numbers. Compass letters / strip / markers move in XML
+  from the live PlayerHeading (smooth turning); only MarkerTick (scan, bearing _b, visibility, distance text) runs
+  every 10 frames - markers pop in late on fast turns and step when the player or a target moves.
+- Change: zGenText driver runs every frame and counts frames itself (HSFReg _tcn up to _tev = TextEvery, _tsl 1 on
+  the slow frame). Number-only texts run every frame (two literal GetUIFloat a text when nothing changed - no new
+  strings); texts with a game string (_pa/_pb source) are wrapped in `If fHGS == 1` and run on slow frames only, as
+  does TextTick's FitTo part. FORESKIN.ini [General] TextEvery=6 / MarkerEvery=10 (1 - 30); Debug NoFastText=1 =
+  the old behaviour (driver every TextEvery frames, _tcb). HSFReg new traits _tev _tcn _tsl _tcb _mev (Slots.gek);
+  Bench reads the intervals from them. The generic TextTick (NoGen) runs every TextEvery frames, no fast path.
+- A text that mixes a number and a game string ({AmmoClip} {AmmoName}) stays on the slow rate.
+- UNTESTED in game: compile of the new GenTxt / driver, the per-frame cost of zGenText (Bench), the ammo count
+  keeping up, MarkerEvery 3-5 cost in the wasteland (MarkerTick 0.43 ms a call there, NOTES perf2).
+
+# 2026-12-18 (chat/update-rate): AmmoReserve without the loaded rounds, new AmmoTotal
+- Owner report: the ammo text showed mag / total instead of mag / (total - mag) like the game's HUD. Player.GetItemCount
+  of GetPlayerCurrentAmmo counts the rounds in the weapon too.
+- Data.gek / DataAlt.gek: AmmoTotal = item count (the old AmmoReserve value), AmmoReserve = item count - AmmoClip,
+  never below 0. Editor preview sample 30 / 120 (total 150). Channels.xml declares _HSF+AmmoTotal.
+- UNTESTED in game: the number after the slash with a gun out; the reload moment (count and clip are read in the same
+  frame, so no wrong number is expected).
+- Owner test of eaf707d: reserve flickers 116 > 120 > 116 during a reload. No "is reloading" query exists (JIP has only
+  SetOnReloadWeaponEventHandler), so Data.gek / DataAlt.gek hold the last AmmoClip / AmmoTotal / AmmoReserve for up to
+  1 s while the weapon (GetEquippedObject 5) and ammo are unchanged and either the clip drops with the count unchanged
+  or the reserve rises. Last values in aux vars *HSFAmW/A/C/N/R, hold start *HSFAmH (GetTimePlayed 0, ms).
+  UNTESTED: whether the flicker is a low clip read or a high count read (both are covered), and that it lasts < 1 s.
+- AmmoProbe result (CZ57 Avenger, owner 2026-12-18): reload start = raw clip 120 for ONE frame (27 ms), then the old
+  clip (16) for the whole reload (~6 s), then 120 at the end; the count never changes (886). The 1 s hold of 7e76a70
+  kept the one-frame 120 on screen. Replaced: with the same weapon / ammo / count a rising clip is shown only after it
+  has lasted 100 ms (aux *HSFAmQ pending value, *HSFAmH first seen). The probe was removed after the owner tested the fix OK in game (2026-12-19).
+- FINAL (owner tested OK in game 2026-12-19): cause = one fake full-clip frame at the start of a reload (the game's
+  GetPlayerCurrentAmmoRounds), fix = a rising clip with the same weapon / ammo / count is shown only after 100 ms.

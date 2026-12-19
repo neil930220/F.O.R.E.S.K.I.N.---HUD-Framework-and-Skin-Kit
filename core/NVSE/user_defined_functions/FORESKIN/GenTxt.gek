@@ -37,6 +37,7 @@ Float fHSFTk
 Float fHSFTc
 Float fHSFT0
 Int iHSFDf
+Int iHSFGs
 
 Begin Function { sHSFPre, sHSFDir }
 
@@ -56,10 +57,12 @@ Begin Function { sHSFPre, sHSFDir }
 	If iHSFN > 0
 		Let iHSFOk := 1
 	EndIf
-	Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fHGA" + sHSFNL + "Float fHGB" + sHSFNL + "Float fHGL" + sHSFNL + "Float fHGV" + sHSFNL + "Float fHGPv" + sHSFNL + "Int iHGCh" + sHSFNL
+	Let sHSFHead := "Begin Function {}" + sHSFNL + "Float fHGA" + sHSFNL + "Float fHGB" + sHSFNL + "Float fHGL" + sHSFNL + "Float fHGV" + sHSFNL + "Float fHGPv" + sHSFNL + "Int iHGCh" + sHSFNL + "Float fHGS" + sHSFNL
 	Let sHSFHead += "String_Var sHGA" + sHSFNL + "String_Var sHGZ" + sHSFNL + "String_Var sHGO" + sHSFNL + "String_Var sHGT" + sHSFNL
 	Let sHSFHead += "Let fHGPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysIsEditing" + sHSFQ + sHSFNL + "If fHGPv == 1" + sHSFNL
 	Let sHSFHead += "Let fHGPv := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+SysShowAll" + sHSFQ + sHSFNL + "EndIf" + sHSFNL
+	; (1.4.2) the driver runs every frame; texts with a game string run only on its slow frames (HSFReg _tsl 1)
+	Let sHSFHead += "Let fHGS := GetUIFloat " + sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tsl" + sHSFQ + sHSFNL
 
 	; (1.5.0) each file built in memory and written once - the same bytes as block by block (Debug NoGenBatch=1)
 	Let iHSFBat := 1
@@ -96,6 +99,7 @@ Begin Function { sHSFPre, sHSFDir }
 				Let iHSFHoles := 2
 			EndIf
 			Let sHSFBlk := "Let iHGCh := 0" + sHSFNL
+			Let iHSFGs := 0
 			Let sHSFBA := ""
 			Let sHSFBB := ""
 			; per hole: read the value (before the build), and the piece of the build that adds it
@@ -152,6 +156,7 @@ Begin Function { sHSFPre, sHSFDir }
 					EndIf
 					Let sHSFBlk += "Let iHGCh := 1" + sHSFNL
 					Let sHSFS := "Let sHGO += " + sHSFSv + sHSFNL
+					Let iHSFGs := 1
 				Else
 					; a number channel: build only when it changed
 					Let sHSFBlk += "Let " + sHSFFv + " := GetUIFloat " + sHSFQ + "HUDMainMenu/_HSF+" + sHSFCh + sHSFQ + sHSFNL
@@ -201,6 +206,10 @@ Begin Function { sHSFPre, sHSFDir }
 			Let sHSFBlk += "Let fHGV := GetUIFloat " + sHSFP1 + "/_xg0" + sHSFQ + sHSFNL + "If fHGV != 0" + sHSFNL + "Let fHGV := GetTimePlayed 0" + sHSFNL
 			Let sHSFBlk += "SetUIFloat " + sHSFP1 + "/_vt" + sHSFQ + " fHGV" + sHSFNL + "SetUIFloat " + sHSFP1 + "/_vr" + sHSFQ + " 1" + sHSFNL
 			Let sHSFBlk += "EndIf" + sHSFNL + "EndIf" + sHSFNL + "EndIf" + sHSFNL
+			; (1.4.2) a text that reads a game string (new strings every call): only on the slow frames
+			If iHSFGs == 1
+				Let sHSFBlk := "If fHGS == 1" + sHSFNL + sHSFBlk + "EndIf" + sHSFNL
+			EndIf
 		EndIf
 		If Eval (Sv_Length sHSFBlk) > 0
 			If iHSFBat == 1
@@ -257,16 +266,21 @@ Begin Function { sHSFPre, sHSFDir }
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGq/_cText" iHSFChunks
 	EndIf
 
-	; the driver: the parts every 6 frames, then TextTick for the FitTo rects (it skips the texts while _ts is 1)
+	; the driver: every frame (1.4.2; was every 6). It counts frames up to HSFReg _tev (FORESKIN.ini TextEvery) and sets
+	; _tsl 1 on the last: the game-string texts run then, and TextTick for the FitTo rects (it skips the texts, _ts 1)
 	If iHSFOk == 1
 		Let sHSFF := sHSFDir + "zGenText.gek"
-		Let sHSFBlk := "Begin Function {}" + sHSFNL + "Ref rHGC" + sHSFNL + "Float fHGN" + sHSFNL
+		Let sHSFP1 := sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/"
+		Let sHSFBlk := "Begin Function {}" + sHSFNL + "Ref rHGC" + sHSFNL + "Float fHGN" + sHSFNL + "Float fHGK" + sHSFNL + "Float fHGE" + sHSFNL
+		Let sHSFBlk += "Let fHGK := GetUIFloat " + sHSFP1 + "_tcn" + sHSFQ + sHSFNL + "Let fHGE := GetUIFloat " + sHSFP1 + "_tev" + sHSFQ + sHSFNL
+		Let sHSFBlk += "Let fHGK += 1" + sHSFNL + "If fHGK >= fHGE" + sHSFNL + "Let fHGK := 0" + sHSFNL + "SetUIFloat " + sHSFP1 + "_tsl" + sHSFQ + " 1" + sHSFNL
+		Let sHSFBlk += "Else" + sHSFNL + "SetUIFloat " + sHSFP1 + "_tsl" + sHSFQ + " 0" + sHSFNL + "EndIf" + sHSFNL + "SetUIFloat " + sHSFP1 + "_tcn" + sHSFQ + " fHGK" + sHSFNL
 		Let iHSFK := 0
 		While iHSFK < iHSFChunks
 			Let sHSFBlk += "rHGC = CompileScript " + sHSFQ + sHSFPre + "zGenText" + $iHSFK + ".gek" + sHSFQ + sHSFNL + "Call rHGC" + sHSFNL
 			Let iHSFK += 1
 		Loop
-		Let sHSFBlk += "Let fHGN := GetUIFloat " + sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn" + sHSFQ + sHSFNL + "If fHGN > 0" + sHSFNL
+		Let sHSFBlk += "Let fHGN := GetUIFloat " + sHSFQ + "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_fn" + sHSFQ + sHSFNL + "If fHGN > 0 && fHGK == 0" + sHSFNL
 		Let sHSFBlk += "rHGC = CompileScript " + sHSFQ + "FORESKIN\TextTick.gek" + sHSFQ + sHSFNL + "Call rHGC" + sHSFNL + "EndIf" + sHSFNL + "End"
 		Let fHSFT0 := GetTimePlayed 0
 		WriteStringToFile (sHSFF) 0 "%z" sHSFBlk
