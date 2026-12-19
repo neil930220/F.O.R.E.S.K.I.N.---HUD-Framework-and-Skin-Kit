@@ -4251,3 +4251,18 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   (TESFaction_GetAllowSell 0x00578770) -> _fsok 1/0/-1. FacSell.gek splits the id from Sv_Construct "%i" (ToNumber
   hex of the two 4-char halves). IsAnOwner checks no faction rank for this (only membership + allow-sell). Built in the
   sandbox with the main checkout's llvm-mingw (editor/llvm-mingw-20241217): sha256 be815003aceb7f88.
+
+## 2026-12-19 - B.A.N.K. owner chain: GetOwnerOfCell NULL at Moira by day, BANK.dll 0.3/0.4 BANK:StockRef
+- Moira (TTW Craterside Supply 06003A2A) by day: JIP GetOwnerOfCell -> NULL, 85 of 97 refs without XOWN, xNVSE GetOwner has
+  no cell fallback. BANK.dll 0.3 BANK:StockRef (traits _skrh _skrl _skmh _skml -> _skok) calls TESObjectREFR::GetOwner
+  0x00567790 (thiscall: own ExtraOwnership, linked ref, encounter zone owner unless furniture / base type 0x1C/0x15, then
+  the parent cell's DoorCell::GetOwner 0x00546A40 = cell ExtraOwnership, else the cell's zone owner) and IsAnOwner
+  0x005785E0 (ref, actor, false) - FillBarterContainer's exact test. Result: owner 00000000 for every shop ref too, so
+  the cell really has no owner at runtime (the plugins all give it XOWN MegatonCratersideSupplyFaction). TTW's
+  TTWMegatonDoor01Script: at 20-08 h SetCellPublicFlag 0 + SetCellOwnership ... MegatonCratersideSupplyFaction; by day
+  public flag 1 and the SetCellOwnership-clear is commented out - something else clears it (not found in a script scan).
+  At night (22:08) GetOwnerOfCell gave the faction: FactionSell 0001FEFD flags 00000200 -> 64 loose items. So the stock
+  menu sells her shelves only while the cell has the owner; B.A.N.K. does the same.
+- BANK.dll 0.4: per-answer lines only with [BANK] Debug=1 in Data\Config\FORESKIN\Addons\BANK\bank.ini (read once at
+  load with GetPrivateProfileIntA through the MO2 VFS); load / event / error lines always.
+

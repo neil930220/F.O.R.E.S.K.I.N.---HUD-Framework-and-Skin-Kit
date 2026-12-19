@@ -1,4 +1,4 @@
-B.A.N.K. - Barter And Negotiation Kit, 1.0
+B.A.N.K. - Barter And Negotiation Kit, 1.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -16,6 +16,10 @@ A trader screen in the style of Escape from Tarkov, in place of the game's trade
 - INSPECT: a window with the item's 3D model (drag to turn it, wheel to zoom), its stats and its description.
   The 3D model needs JohnnyGuitar NVSE; without it the picture shows.
 - LEAVE (top right) closes the trade and goes back to the conversation.
+- the trader's goods are what the game's own trade menu offers: the trader's merchant container, the containers
+  the trader owns in its shop (vending machine mods such as Ammo Vending Machines keep their stock there), the
+  things lying in the shop that belong to the trader or to a faction the trader sells for, and what the trader
+  carries. Buying a thing from a shelf takes it off the shelf.
 The game's own trade menu stays open underneath (B.A.N.K. covers it), so whatever the game and other mods do when
 you trade - the trader's caps, stolen goods, what a trader buys - still works the game's way.
 
@@ -37,7 +41,8 @@ SETTINGS
 Data\Config\FORESKIN\Addons\BANK\bank.ini:
 - Sounds=1      the game's menu, caps and pick-up / put-down sounds (0 = none)
 - HoverSounds=1 the soft ticks when you hover items and buttons or scroll (0 = off)
-- Debug=0       1 = write every open / click / close to Data\Config\FORESKIN\FORESKIN.log (for bug reports)
+- Debug=0       1 = write every open / click / close and the trader stock search to Data\Config\FORESKIN\FORESKIN.log
+                and BANK_dll.log in the game folder (for bug reports)
 Off without uninstalling: untick it in your mod manager - nothing is kept in your save.
 
 OTHER MODS
@@ -52,12 +57,20 @@ FILES
   Data\Config\FORESKIN\Addons\BANK\  (bank.ini, style.ini)
   Data\menus\prefabs\BANK\Frame.xml  (the screen, added to the trade menu by UIO: Data\uio\public\BANK.txt)
   Data\NVSE\plugins\scripts\ln_FORESKIN_BANK.txt  (starts it)
+  Data\NVSE\plugins\BANK.dll  (B.A.N.K.'s small helper plugin: asks the game which shop things belong to the trader,
+                               the same test as the game's trade menu. It changes nothing in the game. Log: BANK_dll.log)
   Data\NVSE\user_defined_functions\BANK\  (the scripts)
   Data\Textures\FORESKIN\Addons\BANK\  (icons and art)
   The item pictures are S.P.E.R.M.'s: Data\Config\FORESKIN\SPERM\items.ini, Data\Textures\FORESKIN\SPERM\
 
 CHANGES
 -------
+1.1   - The trader's goods now match the game's own trade menu: also the containers the trader owns in its shop
+        (fixes the empty stock with Ammo Vending Machines and other vending machine mods), the things lying in the
+        shop that belong to the trader or to a faction the trader sells for (Moira Brown, Gloria Van Graff ...).
+        A bought shelf item is taken off the shelf.
+      - New BANK.dll (helper plugin, part of B.A.N.K.).
+      - Every screen part added to a menu ends with a space (the fix of a rare crash, as in F.O.R.E.S.K.I.N. 1.4.2).
 1.0   - First release (style: EFT Classic).
 
 PERMISSIONS

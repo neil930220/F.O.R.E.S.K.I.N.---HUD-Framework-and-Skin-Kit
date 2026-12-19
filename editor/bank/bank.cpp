@@ -28,9 +28,10 @@
 #include <string>
 #include "../src/nvse_min.h"
 
-#define BANK_DLL_VERSION "0.3"
+#define BANK_DLL_VERSION "0.4"
 
 static FILE *g_log = nullptr;
+static bool g_debug = false;	// Debug=1 in Config/FORESKIN/Addons/BANK/bank.ini: a line per answer, else load + errors only
 static void Log(const char *fmt, ...)
 {
 	if (!g_log) return;
@@ -91,7 +92,7 @@ static void FactionSellEvent(void *, void *)
 		SetF(bank, "_fsh", 0);
 		SetF(bank, "_fsl", 0);
 		SetF(bank, "_fsok", -3);
-		Log("FactionSell - traits _fsh _fsl _fsok made on BarterMenu/BANK, ask again");
+		if (g_debug) Log("FactionSell - traits _fsh _fsl _fsok made on BarterMenu/BANK, ask again");
 		return;
 	}
 	uint32_t hi = (uint32_t)GetF(bank, "_fsh", 0), lo = (uint32_t)GetF(bank, "_fsl", 0);
@@ -106,7 +107,7 @@ static void FactionSellEvent(void *, void *)
 	uint32_t flags = *(uint32_t *)(f + 0x34);
 	int ok = (flags & 0x200) ? 1 : 0;
 	SetF(bank, "_fsok", (float)ok);
-	Log("FactionSell %08X - flags %08X, allow sell %d", id, flags, ok);
+	if (g_debug) Log("FactionSell %08X - flags %08X, allow sell %d", id, flags, ok);
 }
 
 // world ref / actor ref by id (TESForm +4 type 0x3A REFR, 0x3B ACHR, 0x3C ACRE)
@@ -143,7 +144,7 @@ static void StockRefEvent(void *, void *)
 		for (int i = 0; i < 4; i++) SetF(bank, tr[i], 0);
 		SetF(bank, "_skok", -3);
 		g_skLogged = 0;
-		Log("StockRef - traits _skrh _skrl _skmh _skml _skok made on BarterMenu/BANK, ask again");
+		if (g_debug) Log("StockRef - traits _skrh _skrl _skmh _skml _skok made on BarterMenu/BANK, ask again");
 		return;
 	}
 	uint32_t rid = IdOf(bank, "_skrh", "_skrl"), mid = IdOf(bank, "_skmh", "_skml");
@@ -164,7 +165,7 @@ static void StockRefEvent(void *, void *)
 	if (now - last > 2000) g_skLogged = 0;
 	last = now;
 	// the first answers, enough to see the owner chain at work without a line per ref
-	if (g_skLogged < 24)
+	if (g_debug && g_skLogged < 24)
 	{
 		g_skLogged++;
 		Log("StockRef %08X merchant %08X - owner %08X (type %d), stock %d", rid, mid,
@@ -188,7 +189,8 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 	std::string root = dir ? dir : "";
 	if (!root.empty() && root.back() != '\\' && root.back() != '/') root += '\\';
 	g_log = fopen((root + "BANK_dll.log").c_str(), "w");
-	Log("BANK.dll %s, NVSE %08X, game %08X", BANK_DLL_VERSION, nvse->nvseVersion, nvse->runtimeVersion);
+	g_debug = GetPrivateProfileIntA("BANK", "Debug", 0, (root + "Data\\Config\\FORESKIN\\Addons\\BANK\\bank.ini").c_str()) == 1;
+	Log("BANK.dll %s, NVSE %08X, game %08X, debug %d", BANK_DLL_VERSION, nvse->nvseVersion, nvse->runtimeVersion, g_debug ? 1 : 0);
 	if (nvse->runtimeVersion != 0x040020D0)
 	{
 		Log("not FNV 1.4.0.525 - no events (faction-owned stock stays off)");
