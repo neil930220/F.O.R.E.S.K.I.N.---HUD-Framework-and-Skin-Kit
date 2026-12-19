@@ -49,6 +49,10 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Lesson: the .gek change and the editor DLL must go in together - the old editor saves X / Y as an offset, the new
   tick read it as a place with Fixed=1 and the text went off the screen (owner saw nothing on inspect).
 
+## Text MaxWidth / Fit (auto shrink or next line, 2026-12-18, branch claude/project-thread-48b9c9) - BUILT, NOT DEPLOYED, UNTESTED in game
+- Text.gek + new TextFit.gek; EFT + Vanilla notify / tracker / banner texts use it; editor PushLook writes M/zoom (DLL not rebuilt).
+- Test: F7 samples with a long text, a quest with a long name, F11 Size change on NtfQName.
+
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +
   S.A.C.K. Local Icons 11:30. Owner tested in game 2026-12-13 13:39: works.
