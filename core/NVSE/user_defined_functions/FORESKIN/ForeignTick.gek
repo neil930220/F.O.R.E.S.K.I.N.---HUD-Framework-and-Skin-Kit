@@ -16,8 +16,8 @@ Begin Function {}
 
 	; HSF ForeignTick (every frame, the generic way): other mods' HUD parts from [Foreign.*] (Foreign.gek). Keeps the
 	; place their mod last gave (_bx / _by: the tile's x / y when it is not what FORESKIN wrote last), adds the offset
-	; (_ox / _oy) or moves it off the screen (_hd). Builds paths every frame - Foreign.gek writes a zGenForeign<n>.gek
-	; with the paths spelled out instead whenever it can; this one runs only when that cannot be compiled.
+	; (_ox / _oy; with _fx 1 the offset is the place itself) or moves it off the screen (_hd). Builds paths every
+	; frame - Foreign.gek writes a zGenForeign<n>.gek with the paths spelled out instead whenever it can; this one runs only when that cannot be compiled.
 	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSFFgn/_n"
 	If iHSFN > 0
 		Let sHSFR := "HUDMainMenu/HSF_Root/HSFFgn/_"
@@ -48,8 +48,11 @@ Begin Function {}
 					EndIf
 					Let fHSFTx := GetUIFloat (sHSFR + "ox" + sHSFN)
 					Let fHSFTy := GetUIFloat (sHSFR + "oy" + sHSFN)
-					Let fHSFTx := fHSFBx + fHSFTx
-					Let fHSFTy := fHSFBy + fHSFTy
+					Let fHSFT := GetUIFloat (sHSFR + "fx" + sHSFN)
+					If fHSFT == 0
+						Let fHSFTx := fHSFBx + fHSFTx
+						Let fHSFTy := fHSFBy + fHSFTy
+					EndIf
 					Let fHSFT := GetUIFloat (sHSFR + "hd" + sHSFN)
 					If fHSFT != 0
 						Let fHSFTx := 0 - 9999

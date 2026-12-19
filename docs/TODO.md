@@ -3,6 +3,12 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+
+## [Foreign.*] Fixed=1 - B42 Inspect text jumping (branch claude/project-thread-694t62 from main, 2026-12-17) - DEPLOYED 2026-12-19 12:29 (with a dev-source DLL), TESTED OK 12:37, not merged
+- Foreign.gek / ForeignTick.gek: slot _fx, X / Y = the place when Fixed=1. Editor DLL d52b9237548d6437 (from main):
+  Fixed place checkbox, Place X / Y, B42Inspect added fixed. Skin Guide section 11. NOTES "2026-12-17 [Foreign.*] Fixed=1".
+- Dev EFT skin needs Fixed=1, X=1822, Y=1043 (= 300,500 base / 0.667 + 1372, 293: the spot the user dragged it to).
+- The DLL is built from main: do not deploy it over a dev DLL from another branch (OVUM etc.) - merge first.
 ## Live skin switch, step 2: the real switch (branch claude/project-thread-p7a56d, 2026-12-16, owner "ok") - BUILT, NOT DEPLOYED, UNTESTED in game
 - Rebuild.gek: unload HSF_Skin + Loader + BootEnd, counts HSF_Root/HSFRb/_g. HSFRb (Loader, outside HSF_Skin): _r ask,
   _m combat message said, _s "|" + built skin. Hotkey.gek: _r=1 -> EditEnd 1 if editing, wait while IsInCombat, then
