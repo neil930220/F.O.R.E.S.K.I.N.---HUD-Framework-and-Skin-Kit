@@ -23,16 +23,19 @@ Begin Function { sHSFPc, sHSFFl, iHSFDr, fHSFW, fHSFH, fHSFA, fHSFB }
 	EndIf
 	If iHSFDr == 2
 		Let fHSFSp := (fHSFB - fHSFA) * fHSFW
-		Let sHSFNew := Sv_Construct "<y>0</y><width>%z<mul>%g</mul><add>%g</add></width><height>%g</height>" sHSFFl fHSFSp (fHSFA * fHSFW) fHSFH
+		Let sHSFNew := Sv_Construct "<y>0</y><width>%z<mul>%g</mul><add>%g</add><add><copy src=%qme()%q trait=%qzoom%q/><mul>0.00001</mul></add></width><height>%g</height>" sHSFFl fHSFSp (fHSFA * fHSFW) fHSFH
 	ElseIf iHSFDr == 1
 		Let fHSFSp := (fHSFB - fHSFA) * fHSFH
-		Let sHSFNew := Sv_Construct "<y>0</y><width>%g</width><height>%z<mul>%g</mul><add>%g</add></height>" fHSFW sHSFFl fHSFSp (fHSFA * fHSFH)
+		Let sHSFNew := Sv_Construct "<y>0</y><width>%g</width><height>%z<mul>%g</mul><add>%g</add><add><copy src=%qme()%q trait=%qzoom%q/><mul>0.00001</mul></add></height>" fHSFW sHSFFl fHSFSp (fHSFA * fHSFH)
 	Else
 		Let fHSFSp := (fHSFB - fHSFA) * fHSFH
 		Let sHSFNew := Sv_Construct "<y>%z<mul>%g</mul><add>%g</add></y><width>%g</width>" sHSFFl (0 - fHSFSp) (fHSFB * fHSFH) fHSFW
-		Let sHSFNew += Sv_Construct "<height>%z<mul>%g</mul><add>%g</add></height><cropy><copy src=%qme()%q trait=%qy%q/></cropy>" sHSFFl fHSFSp (fHSFH - fHSFB * fHSFH)
+		Let sHSFNew += Sv_Construct "<height>%z<mul>%g</mul><add>%g</add><add><copy src=%qme()%q trait=%qzoom%q/><mul>0.00001</mul></add></height><cropy><copy src=%qme()%q trait=%qy%q/></cropy>" sHSFFl fHSFSp (fHSFH - fHSFB * fHSFH)
 	EndIf
-	Let sHSFNew += Sv_Construct "<zoom><copy>%g</copy><div src=%qme()%q trait=%qfilewidth%q/></zoom>" (fHSFW * 100)
+	; zoom: 0 until the picture is read (the game reads it with zoom 0 = 100 and sets filewidth = its width at 100,
+	; once - decomp Tile update flag 0x20), then W x 100 / filewidth. A zoom change alone redraws nothing (no flag), so
+	; the size formula above has a tiny + zoom x 0.00001 that makes the game redraw the picture when zoom changes.
+	Let sHSFNew += Sv_Construct "<zoom><copy src=%qme()%q trait=%qfilewidth%q/><gt>0</gt><mul><copy>%g</copy><div><copy src=%qme()%q trait=%qfilewidth%q/><max>1</max></div></mul></zoom>" (fHSFW * 100)
 	Let sHSFNew := (sHSFPc[0:(iHSFY - 1)]) + sHSFNew + (sHSFPc[(iHSFZ + 15):-1])
 	SetFunctionValue sHSFNew
 	Sv_Destruct sHSFNew
