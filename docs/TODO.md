@@ -3,6 +3,12 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## B.A.N.K.: trader stock from containers the merchant owns in its cell (chat/bank-owned-stock 593f211, 2026-12-19) - NOT DEPLOYED (deploy refused in the sandbox, needs the owner), UNTESTED in game
+- Nexus report (Ashcrow22): Ammo Vending Machines shows no stock in B.A.N.K. Fix copies the stock rule (NOTES "stock barter
+  sources"): new BANK/Srcs.gek, Make/Pack/Info/Deal use *BkSrc. Test: an AVM machine with B.A.N.K. on (ammo listed, buy
+  works, log "stock source - owned container AVM Container"), and a vanilla trader with a merchant container still works.
+- Left out: owned loose items in the trader's cell, faction owners (allow-sell flag), the merchant's current-weapon ammo filter.
+
 ## RELEASE FORESKIN 1.4.2 + EFT 1.4.2 + S.A.C.K. 1.1.2 (B.A.N.K. waits: its injects only run without the UIO include) - UPLOADED to Nexus by the owner 2026-12-19 ~17:40 (FORESKIN 1.4.2; EFT / S.A.C.K. upload not confirmed). Zips in HSF_dev_attic/release/1.4.2. Re-packed 17:45 with DLL d27eaad930a7a865 (Fit help text only) for a re-upload: FORESKIN-1.4.2.zip e2b9331be7ed3b8e (first upload 5f53c1e7 in zips/first-upload). One crash 17:36 in the dev test (text eip "FORM" in another mod's CallWhen lambda, NOTES) - not tied to 1.4.2; the next session (17:36:58) did not crash, owner: no A/B test
 - Candidate: HSF_dev_attic/release-1.4.2-candidate/FORESKIN-1.4.2.zip, sha256 95cfea5dacb2829b, FORESKIN.dll 61d137356a0f1a79
   (built from main 6386c57). vs the 1.4.1 zip: 14 new .gek, none removed, 48 changed. Deployed to FORESKIN (dev) 17:20.
