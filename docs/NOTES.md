@@ -4191,3 +4191,5 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   decided no A/B test. Watch for more text-eip crashes after the padding.
 - Uploaded 2026-12-19 by the owner (FORESKIN 1.4.2). The editor's Fit help still said Shrink is the default (fixed after
   the release, next DLL).
+- 17:45 FORESKIN-1.4.2.zip re-packed for a re-upload with DLL d27eaad930a7a865 (Fit help text): sha256 e2b9331be7ed3b8e;
+  only FORESKIN.dll differs from the first upload (5f53c1e78dc96a89).
