@@ -4484,7 +4484,7 @@ static const char *HelpFor(const std::string &key)
 		{"Font", "VUI uses your HUD font; a number picks a game font."},
 		{"Shadow", "Shadow distance in pixels, 0 = none."},
 		{"MaxWidth", "Longest the text may be, in pixels. Longer text shrinks and/or goes on in the next line (Fit). Needs a restart to add or remove."},
-		{"Fit", "What a text longer than MaxWidth does: Shrink (default, smaller letters), Wrap (next line) or Both (smaller, then next line)."},
+		{"Fit", "What a text longer than MaxWidth does: Wrap (default, next line), Shrink (smaller letters) or Both (smaller, then next line)."},
 		{"MinFit", "Smallest letter size Fit may shrink to, in percent of Size (Shrink 50, Both 70)."},
 		{"Outline", "Outer black line around the bar, in pixels. 0 = none (from 0 to more needs a restart)."},
 		{"Frame", "Coloured frame inside the outline, in pixels. 0 = none (from 0 to more needs a restart)."},
