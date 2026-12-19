@@ -15,8 +15,11 @@ Begin Function { sHSFAdd }
 	Let sHSFFile := "FORESKIN/Addons/" + sHSFAdd + "/addon"
 	Let fHSFBase := GetINIFloat "Addon:BaseHeight" (sHSFFile)
 	If fHSFBase < 1
-		PrintC "[FORESKIN] addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
+		; (1.4.2) no addon.ini at all (a folder of settings, B.A.N.K.): skipped without a word, see Addons.gek
+		If Eval (FileExists ("Config\FORESKIN\Addons\" + sHSFAdd + "\addon.ini"))
+			PrintC "[FORESKIN] addon %z: BaseHeight is missing in [Addon] of its addon.ini" sHSFAdd
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: BaseHeight is missing in [Addon] of its addon.ini" sHSFAdd
+		EndIf
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "---- loading addon %z ----" sHSFAdd
 		; its options ([Options], Options.gek; the player's values in Data\Config\FORESKIN\User\Addon-<addon>.ini)

@@ -115,8 +115,12 @@ Begin Function {}
 							Let iHSFOne := 0 - 1
 							Let fHSFBh := GetINIFloat "Addon:BaseHeight" ("FORESKIN/Addons/" + sHSFAdd + "/addon")
 							If fHSFBh < 1
-								PrintC "[FORESKIN] addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
-								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: addon.ini not found, or BaseHeight is missing in [Addon]" sHSFAdd
+								; (1.4.2) a folder without addon.ini is not an addon (B.A.N.K. keeps its settings in Addons\BANK): skipped
+								; without a word. The warning only when addon.ini is there and BaseHeight is missing.
+								If Eval (FileExists ("Config\FORESKIN\Addons\" + sHSFAdd + "\addon.ini"))
+									PrintC "[FORESKIN] addon %z: BaseHeight is missing in [Addon] of its addon.ini" sHSFAdd
+									WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: BaseHeight is missing in [Addon] of its addon.ini" sHSFAdd
+								EndIf
 							ElseIf iHSFCnt >= 64
 								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z is not loaded: more than 64 addons (Debug NoAddonDefer=1 loads them all)" sHSFAdd
 							Else
