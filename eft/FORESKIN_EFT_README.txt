@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.4.1
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.4.2
 by ImBald
 =====================================================================================================
 
@@ -9,7 +9,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.4.1 or newer (and its requirements)
+- F.O.R.E.S.K.I.N. 1.4.2 or newer (and its requirements)
 - A heap replacer for large load orders (NVHR or Psycho Engine Fixes) - see the FORESKIN readme
 - Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
@@ -63,6 +63,14 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
+1.4.2
+- New: the notification cards, the task list and the banner grow with long texts: a long message goes on in the
+  next line and its card grows taller and wider (up to a limit), and the cards above move up to make room.
+- B42 Inspect's ammo / condition text stays at one place on the screen (it jumped between two before).
+- Layout touch-ups: HP, the ammo counts (a smaller ammo name), hardcore needs, location, the cards and the quest
+  tracker moved a little.
+- Needs F.O.R.E.S.K.I.N. 1.4.2 (the growing cards use its new keys).
+
 1.4.1
 - New: many more options on the editor's Options page, grouped under headings: ammo count style, hardcore needs,
   location and a 12-hour clock, compass, sneak, the enemy bar and name, AP bar, low HP warning, notification cards

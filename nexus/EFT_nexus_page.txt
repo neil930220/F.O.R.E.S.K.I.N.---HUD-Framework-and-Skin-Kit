@@ -1,5 +1,5 @@
 === NEXUS PAGE FOR THE EFT SKIN (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100741 - release 1.4.1
+Page: https://www.nexusmods.com/newvegas/mods/100741 - release 1.4.2
 Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020.
 
 --- Mod name ---
@@ -12,7 +12,7 @@ An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K
 User Interfaces
 
 --- Requirements (Nexus requirement fields) ---
-Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.1 or newer, and its requirements"
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.2 or newer, and its requirements"
            JohnnyGuitar NVSE                   note: "for the floating enemy health bar"
            Enhanced Movement (85459)           note: "optional - the prone pose of the posture figure"
            ShowOff xNVSE Plugin (72541)        note: "for the notification cards"
@@ -41,6 +41,14 @@ The look is inspired by the HUD of Escape from Tarkov by Battlestate Games. No a
 
 [line]
 An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wastelands: clean, low and out of the way - status and your posture in the bottom left, ammo in the bottom right, the enemy's health floating above their head, and every text in Bender, the font Tarkov uses.
+
+[size=4][b]New in 1.4.2[/b][/size]
+[list]
+[*][b]Cards that grow[/b] - the notification cards, task list and banner fit long texts: the text goes on in the next line, the card grows, and the cards above move up to make room.
+[*][b]B42 Inspect[/b] - its ammo / condition text stays at one place on the screen.
+[*][b]Layout touch-ups[/b] - HP, ammo counts, hardcore needs, location, cards and quest tracker.
+[*]Needs F.O.R.E.S.K.I.N. 1.4.2.
+[/list]
 
 [size=4][b]New in 1.4.1[/b][/size]
 [list]
@@ -101,7 +109,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.1 or newer and its requirements (UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.2 or newer and its requirements (UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE)
 [*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for the notification cards
 [*]Optional: [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] - for the prone pose of the posture figure
 [*]For large load orders (1000+ mods): a heap replacer - New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the game's memory heap is fixed at 500 MB and a big load order can fill it before the HUD is built (crash while loading a save, Crash Logger shows "Default Heap" near 500 MB). FORESKIN itself uses only a few MB.
@@ -140,6 +148,20 @@ The Condition Boy style limb figure is [b]not part of this mod[/b] and not made 
 [*]The compass markers, prompt icons and posture figure were made for this skin with Google Gemini and cleaned up by hand.
 [*]B.O.N.E.R. figures: Vault Boy is a character of Bethesda Softworks; UMP45 is fan art of the character from Girls' Frontline, (c) Sunborn / MICA Team.
 [/list]
+
+--- Files tab: 1.4.2 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
+  Version:     1.4.2
+  File:        FORESKIN-EFT-1.4.2.zip
+  Description: The EFT skin. Needs F.O.R.E.S.K.I.N. 1.4.2 or newer (Full install). ShowOff xNVSE for the notification cards, Enhanced Movement for the prone pose.
+  Old 1.4.1 file: move to Old files.
+
+--- Changelog (Nexus changelog, version 1.4.2) ---
+New: notification cards, task list and banner grow with long texts (wrap, grow, stack) - FORESKIN 1.4.2's Grow / StackOn / MaxWidth.
+Fixed: B42 Inspect's text stays at one screen place ([Foreign.B42Inspect] Fixed=1).
+Changed: layout touch-ups (HP, ammo counts and a smaller ammo name, hardcore needs, location, cards, quest tracker).
+Needs F.O.R.E.S.K.I.N. 1.4.2.
 
 --- Files tab: 1.4.1 upload ---
 Main file

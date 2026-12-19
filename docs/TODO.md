@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## RELEASE FORESKIN 1.4.2 (core only; EFT / addons unchanged) - PACKAGED 2026-12-19 17:19 from release/1.4.2 (= main d00f8d6 + release commits), NOT uploaded, UNTESTED as a whole in game
+## RELEASE FORESKIN 1.4.2 + EFT 1.4.2 (addons unchanged) - PACKAGED 2026-12-19 17:19 from release/1.4.2 (= main d00f8d6 + release commits), NOT uploaded, UNTESTED as a whole in game
 - Candidate: HSF_dev_attic/release-1.4.2-candidate/FORESKIN-1.4.2.zip, sha256 95cfea5dacb2829b, FORESKIN.dll 61d137356a0f1a79
   (built from main 6386c57). vs the 1.4.1 zip: 14 new .gek, none removed, 48 changed. Deployed to FORESKIN (dev) 17:20.
 - Before upload: Bald starts the game on the dev mod (log "FORESKIN 1.4.2 active", no "addon BANK: ..." line, the F11

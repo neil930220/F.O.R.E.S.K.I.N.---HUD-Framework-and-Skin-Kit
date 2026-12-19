@@ -192,7 +192,7 @@ Main file
   File:        FORESKIN-1.4.2.zip
   Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Requires UIO, xNVSE, JIP LN NVSE, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
   Old 1.4.1 file: move to Old files.
-TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload. EFT skin: unchanged (1.4.1), no new upload.
+TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload. EFT skin: new 1.4.2 upload on its own page (needs FORESKIN 1.4.2).
 
 --- Changelog (Nexus changelog, version 1.4.2) ---
 New: Text MaxWidth= / Fit= (Wrap, Shrink, Both) / MinFit= - long texts wrap or shrink to a width.
