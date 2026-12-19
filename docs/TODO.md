@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## B.A.N.K.: trader stock from containers the merchant owns in its cell (chat/bank-owned-stock 593f211, 2026-12-19) - NOT DEPLOYED (deploy refused in the sandbox, needs the owner), UNTESTED in game
+## B.A.N.K.: trader stock from containers the merchant owns in its cell (chat/bank-owned-stock 593f211, 2026-12-19) - DEPLOYED 21:02, TESTED in game 21:05 (owner: "販賣機 work"; log: 14 AVM opens, "stock source - owned container AVM Container", 2 stock sources, 4-12 ammo kinds listed), MERGED into main
 - Nexus report (Ashcrow22): Ammo Vending Machines shows no stock in B.A.N.K. Fix copies the stock rule (NOTES "stock barter
   sources"): new BANK/Srcs.gek, Make/Pack/Info/Deal use *BkSrc. Test: an AVM machine with B.A.N.K. on (ammo listed, buy
   works, log "stock source - owned container AVM Container"), and a vanilla trader with a merchant container still works.

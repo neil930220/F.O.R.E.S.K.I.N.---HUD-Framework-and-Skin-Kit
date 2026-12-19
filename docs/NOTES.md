@@ -4226,3 +4226,6 @@ from them after the merchant (stock pays from the merged copy; exact source ref 
 items in the cell (a buy would need a pick-up path) and faction owners (no command reads the allow-sell flag), the
 encounter-zone owner step, the merchant's current-weapon ammo filter. Whether xNVSE GetOwner already falls back to the
 cell owner is not checked (harmless: the explicit fallback gives the same owner).
+- Tested in game 2026-12-19 21:05 (owner "販賣機 work"): FORESKIN.log shows 14 opens of AVM machines, each
+  "stock source - owned container AVM Container (FC000AEA)" + "no merchant container, 2 stock sources", side 1 4-12
+  items. No DEAL line in that log (no buy logged). No normal trader was opened in that session.
