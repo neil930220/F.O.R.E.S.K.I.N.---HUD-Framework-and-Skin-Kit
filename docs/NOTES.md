@@ -4183,3 +4183,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the owner's Proton (EFT + Font=27, Vanilla + Font=0, grid opened). JIP LN loads xfonts (patches_game.h
   InitFontManagerHook): ids 10-89 with no / failed file point at font 3, so "font not loaded" cannot be it on current JIP.
   Owner's pick: keep Bender, document Font=3 (README, addon.ini, Nexus). Revisit if a second report comes.
+- 17:36:25 crash in the first dev test of the candidate (CrashLogger.2026-12-19-17-36-25.log): eip 0x4D524F46 = "FORM",
+  xNVSE ScriptUtils.cpp:4786 <- Cmd_SetFunctionValue <- ExecuteSingleLineLambda <- HandleCallWhenScripts (a CallWhen /
+  CallWhile condition lambda - none in FORESKIN / its addons; B42 Optics / FireMode, HIPControl, ALD use them), ecx = a
+  DELETED TESForm FF006CF3. 3 s after the skin was ready, no action; value check 4 s before: 0 broken. First text-eip
+  crash after the inject padding (15:57). Not tied to a 1.4.2 change; A/B (DLL b500c0cc back) not done yet.
+- Uploaded 2026-12-19 by the owner (FORESKIN 1.4.2). The editor's Fit help still said Shrink is the default (fixed after
+  the release, next DLL).
