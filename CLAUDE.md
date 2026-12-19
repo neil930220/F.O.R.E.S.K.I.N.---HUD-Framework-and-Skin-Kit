@@ -116,6 +116,8 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06).
 - Never let a `While` run zero times in a widget script (called from the Loader's `ForEach`): the Loader then built
   the same widget again and again (18 compasses). Wrap such a loop in `If count > 0`.
+- `Floor` / `Ceil` (every Float command argument) take a 32-bit float: `Floor (4294967295 / 16777216)` = 256 (white HUD
+  turned magenta, DxHud.gek 2026-12-19). Check the result back in doubles (`If r * 16777216 > v`).
 - String slices `s[a:b]` are inclusive. `GetTimePlayed 0` returns **milliseconds**.
 - `name:index` paths work in GetUIFloat/GetUIString (index = creation order).
 - `Immersive=0` makes a widget always shown and ignores ShowWhen.
