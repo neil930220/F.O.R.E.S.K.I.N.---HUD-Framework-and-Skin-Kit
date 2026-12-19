@@ -11,6 +11,7 @@ Begin Function {}
 	Float fHSFH
 	Float fHSFT
 	Float fHSFM
+	Float fHSFX
 	String_Var sHSFG
 	String_Var sHSFB
 	String_Var sHSFE
@@ -35,6 +36,7 @@ Begin Function {}
 		If fHSFT > 0
 			Let fHSFW := 0
 			Let fHSFH := 0
+			Let fHSFX := 0
 			Let iHSFC := GetUIFloat (sHSFG + "_c")
 			Let iHSFJ := 0
 			While iHSFJ < iHSFC
@@ -42,7 +44,15 @@ Begin Function {}
 				Let sHSFE := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFE[1:-1]
 				Let fHSFT := GetUIFloat (sHSFE + "/visible")
 				If fHSFT > 0
-					Let fHSFT := GetUIFloat (sHSFE + "/T/width")
+					; a text with MaxWidth (Wrap): M is its one full-size line - T's width after a wrap did not tell how long
+					; the text is (2026-12-19: a card 90 wider for a line that ran past the screen); else T
+					Let fHSFT := GetUIFloat (sHSFE + "/M/width")
+					If fHSFT <= 0
+						Let fHSFT := GetUIFloat (sHSFE + "/T/width")
+					EndIf
+					If fHSFT > fHSFX
+						Let fHSFX := fHSFT
+					EndIf
 					Let fHSFT += GetUIFloat (sHSFG + "_p" + $iHSFJ)
 					If fHSFT > fHSFW
 						Let fHSFW := fHSFT
@@ -66,14 +76,19 @@ Begin Function {}
 			If fHSFW < 0
 				Let fHSFW := 0
 			EndIf
+			; (a trait keeps a 32-bit float: 601.333 read back is not the script's 601.333 - an exact compare wrote and
+			; logged every frame)
 			Let fHSFT := GetUIFloat (sHSFB + "/_grw")
+			Let fHSFT -= fHSFW
 			Let fHSFM := GetUIFloat (sHSFB + "/_grh")
-			If fHSFW != fHSFT || fHSFH != fHSFM
+			Let fHSFM -= fHSFH
+			Let fHSFT := fHSFT * fHSFT + fHSFM * fHSFM
+			If fHSFT > 0.25
 				SetUIFloat (sHSFB + "/_grw") fHSFW
 				SetUIFloat (sHSFB + "/_grh") fHSFH
 				; (a log line per change while this is new - the box's width then should be Size + growth)
 				Let fHSFT := GetUIFloat (sHSFB + "/width")
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "grow: %z wider %g, taller %g, width now %g" sHSFB fHSFW fHSFH fHSFT
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "grow: %z wider %g, taller %g, width now %g (widest text %g)" sHSFB fHSFW fHSFH fHSFT fHSFX
 			EndIf
 		EndIf
 		Let iHSFI += 1
