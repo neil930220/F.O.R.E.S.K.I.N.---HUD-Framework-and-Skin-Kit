@@ -4000,3 +4000,42 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   has lasted 100 ms (aux *HSFAmQ pending value, *HSFAmH first seen). The probe was removed after the owner tested the fix OK in game (2026-12-19).
 - FINAL (owner tested OK in game 2026-12-19): cause = one fake full-clip frame at the start of a reload (the game's
   GetPlayerCurrentAmmoRounds), fix = a rising clip with the same weapon / ammo / count is shown only after 100 ms.
+- 2026-12-18, owner "need some next line or auto width" (screenshots: EFT card "FORESKIN editor: changes are saved at"
+  cut off; tracker quest name "WAS THERE A CALL FOR ME?" over [ACTIVE]; objective past the frame). New Text keys
+  MaxWidth= / Fit=Shrink|Wrap|Both / MinFit= (TextFit.gek builds T's zoom; Text.gek over 21000 bytes otherwise).
+  How: tile M (alpha 0, no wrap) copies T's string at the full zoom, so M/width = the width the text needs; T zoom =
+  M zoom * clamp(MaxWidth / M width, MinFit, 1) (+ SysStkN*0, text widths change silently); wrapwidth = MaxWidth in
+  x units (B.A.N.K. Inspect D wrap 462 in a 480 window at zoom 46 worked, so wrapwidth is NOT in unzoomed units);
+  T y = (M height - T height) / 2 keeps the line's middle; S copies T zoom / wrapwidth, y = T y + S x; Plate y adds
+  T y. Editor PushLook writes M/zoom (not T/S zoom, not S/y) when M exists - needs a DLL rebuild, until then an F11
+  Size change on such a text replaces the formula until restart. Set in EFT (cards Both 465/70, quest name 330,
+  rows 400, banner 560) and Vanilla (cards 296, tracker 310/292, banner 400). UNTESTED in game: <min>/<max> and a
+  nested <div> in a text zoom, M width updating when its copied string changes, the wrap look.
+  Merge with main (update-rate, 2026-12-19) put Text.gek at 21236 bytes (gek_lint limit 21000): T's y formula,
+  </text> and tile M moved into TextFit.gek (it now also takes font xml, colour extra xml and justify, and returns the
+  whole end of T + M). Text.gek ~20780 bytes after that.
+- 2026-12-19, owner picked "Auto width, then next line" (no smaller letters ever): Grow= / MaxGrow= / Stretch= /
+  StackOn= (Grow.gek, called by Frame.gek for every widget; GrowTick.gek; GrowImg.gek). Box traits _grw / _grh (growth,
+  HUD units), _grk (grows: children follow), _grx / _gry (added to every widget's x / y: parent _grw * own _ax, parent
+  _grh * own _ay, -+ _grs), _grs (StackOn: prev _grs + prev _grh * prev visible). Width / height = Size + _grw / _grh.
+  WHY a tick and not a formula: the box is built before its texts, and Rebuild.gek says widgets may only point at
+  widgets built before them (forward refs = no value at parse, and the 2026-12-18 crash on destroy). So GrowTick
+  (main loop, every frame) reads HSF_<text>/T/width, M/height, T/height, visible and sets the box's _grw / _grh when
+  they change. List: HSF_Skin/HSFGrw (_n, tile G<i>: _w |box, _b Size width, _m MaxGrow - width or -1, _c, _e<j>
+  |text, _p<j> pad). Fit= default is now Wrap (TextFit.gek). Rect fill / Icon picture (single texture) copy the
+  parent's width / height when _grk is 1; Bar not done. Frame.gek load timings moved to FrameQ.gek (byte limit).
+  EFT: cards BottomRight (X=0, Y = old Y + 50 - 1440), Grow=NtfLine<n>+75 MaxGrow=1100, StackOn the card below,
+  plate WH / sep W, line Anchor=Left Y-25 MaxWidth=1025 Wrap; tracker Grow name+131 rows+60 MaxGrow 1100 (rows one line,
+  cannot push each other yet); banner Grow +200 MaxGrow 1600. Vanilla: cards Grow +57 (one line), tracker name+0 rows+18,
+  banner +20. UNTESTED in game: T width of a wrapped text = its widest line?, the box formula width read live by x,
+  StackOn chain, editor (old DLL) Size / drag on a Grow box writes width and kills the formula until restart.
+- 2026-12-19 14:05 owner screenshot: the EFT tracker did not widen at all (header, bars, plates at 460, rows past the
+  right edge). Cause: Layout.gek (called by Icon / Rect / Bar right after the build, and by the editor on a size key)
+  sets width / height of the widget and its Image / Fill with SetUIFloat - that replaces the Size + _grw formula for
+  good. Fix: Layout.gek returns for an Icon / Rect with _grk 1. GrowTick logs 'grow: GrowTick runs' once and one line
+  per change (box, growth, width now) while this is new. EFT NtfQStrike0..4: Bar 400x2 Value=QstNLen*0.024 -> Rect
+  Size=1x2 Grow=NtfQRow<n>+0 MaxGrow=1040: the strike is as long as its row text.
+- 2026-12-19 14:13: cards only 90 wider: T/width of a text with wrapwidth is not its line length - GrowTick reads M/width
+  (the one full-size line) when M is there. Traits are float32: an exact compare wrote and logged every frame (4000+
+  lines) - now only a change over 0.5. Log after the fix: card widest text 523 -> card 573 wide, back to 360 for a short
+  one. Owner 14:24: "all work" - merged to main; the per-change log line removed (the once 'GrowTick runs' line stays).

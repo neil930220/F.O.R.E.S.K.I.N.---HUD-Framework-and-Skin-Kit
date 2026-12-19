@@ -75,6 +75,7 @@ Float fHSFQ0
 Float fHSFQe
 Float fHSFQv
 Float fHSFQa
+String_Var sHSFGr
 
 ; Frame of every widget. Everything the editor can change while the game runs is a trait on this tile
 ; (me() reads are live): _ax/_ay anchor, _px/_py pivot, _ux/_uy offset (when X / Y are plain numbers; on a
@@ -183,8 +184,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	; like any hide and its children (who follow its fade channel) go with it. Every widget has them, so an addon can
 	; move or hide a skin widget too.
 	If iHSFOk == 1
-		sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_sx%q/>"
-		sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_sy%q/>"
+		sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_sx%q/><add src=%qme()%q trait=%q_grx%q/>"
+		sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_sy%q/><add src=%qme()%q trait=%q_gry%q/>"
 	EndIf
 
 	; a widget about the thing under the crosshair (its ShowWhen names a Tgt channel) can sit elsewhere per prompt
@@ -483,7 +484,10 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		If Eval sHSFNum == "0"
 			Let fHSFPv := 0
 		EndIf
-		sHSFOut = Sv_Construct "<rect name=%qHSF_%z%q><locus>1</locus><width>%g</width><height>%g</height><depth>%g</depth>" sHSFName fHSFW fHSFH fHSFDepth
+		; (1.5.0) width / height and the grow traits (_grw _grh _grk _grx _gry _grs: Grow= / Stretch= / StackOn=, Grow.gek;
+		; x / y add _grx / _gry above)
+		Let sHSFGr := Call (CompileScript "FORESKIN\Grow.gek") aHSFIni sHSFName sHSFFile fHSFScale fHSFW fHSFH sHSFParent
+		sHSFOut = Sv_Construct "<rect name=%qHSF_%z%q><locus>1</locus>%z<depth>%g</depth>" sHSFName sHSFGr fHSFDepth
 		sHSFOut += Sv_Construct "<_ax>%g</_ax><_ay>%g</_ay><_px>%g</_px><_py>%g</_py><_ux>%g</_ux><_uy>%g</_uy><_lx>%g</_lx><_ly>%g</_ly><_edx>0</_edx><_edy>0</_edy><_sx>0</_sx><_sy>0</_sy><_so>1</_so><_pv>%g</_pv>" fHSFAx fHSFAy fHSFPx fHSFPy fHSFUx fHSFUy iHSFLx iHSFLy fHSFPv
 		sHSFOut += Sv_Construct "<_hb>%g</_hb><_bx>%g</_bx><_by>%g</_by><_bw>%g</_bw><_bh>%g</_bh>" iHSFHasParent fHSFBx fHSFBy fHSFBw fHSFBh
 		If iHSFTw == 1
@@ -639,21 +643,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		EndIf
 	EndIf
 
-	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc") == 1
-		Let fHSFQ0 := (GetTimePlayed 0) - fHSFQ0
-		Let fHSFQ0 += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zt"
-		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zt" fHSFQ0
-		Let fHSFQe += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ze"
-		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ze" fHSFQe
-		Let fHSFQv += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zv"
-		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zv" fHSFQv
-		Let fHSFQa += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_za"
-		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_za" fHSFQa
-		Let fHSFQ := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zn"
-		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zn" fHSFQ
+	; load timings (LoadTimes.gek), in FrameQ.gek since 1.5.0 (Frame.gek's 21000-byte limit)
+	Let fHSFQ0 := (GetTimePlayed 0) - fHSFQ0
+	rHSFXcFn = CompileScript "FORESKIN\FrameQ.gek"
+	If Eval IsFormValid rHSFXcFn
+		Call rHSFXcFn fHSFQ0 fHSFQe fHSFQv fHSFQa
 	EndIf
 	SetFunctionValue sHSFOut
 	Sv_Destruct sHSFText, sHSFNum, sHSFXPart, sHSFYPart, sHSFOut, sHSFParent, sHSFPPath, sHSFXk
 	Sv_Destruct sHSFAnc, sHSFPiece, sHSFTraits, sHSFVc, sHSFVa, sHSFEn, sHSFFx, sHSFVv, sHSFTwV
+	Sv_Destruct sHSFGr
 
 End

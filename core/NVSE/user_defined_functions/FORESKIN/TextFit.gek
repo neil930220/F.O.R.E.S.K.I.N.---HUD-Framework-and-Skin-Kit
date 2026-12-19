@@ -1,0 +1,72 @@
+Array_Var aHSFIni
+String_Var sHSFName
+String_Var sHSFFile
+Float fHSFScale
+Float fHSFZoom
+Ref rHSFIniFn
+String_Var sHSFIv
+String_Var sHSFOut
+Float fHSFW
+Float fHSFM
+Int iHSFMode
+String_Var sHSFFont
+String_Var sHSFCol
+Float fHSFJust
+
+; (1.5.0) TextFit ( widget's ini section array, name, skin file, scale, full zoom, font xml, colour extra xml, justify ) -
+; the end of tile T (<zoom>, <wrapwidth>, <y>, </text>) and tile M for a Text widget with MaxWidth= (pixels), "" when
+; it has none (moved out of Text.gek: its 21000-byte limit). Fit=Shrink: the letters get smaller until the
+; text fits, down to MinFit percent of the full size (50), past that it runs on. Fit=Wrap (default since the owner asked 2026-12-19 - letters never smaller): the full size, and a line
+; that is too long goes on in the next one. Fit=Both: smaller down to MinFit (70), then the next line. Text.gek adds tile
+; M (alpha 0): the same string at the full zoom, its width = the width the text needs. zoom = M zoom * (MaxWidth / M
+; width, held to MinFit .. 1); + SysStkN * 0 because the game changes a text's width without telling the tiles that
+; read it. wrapwidth is in the units of x, like the width (B.A.N.K. Inspect D: wrap 462 in a 480 window, zoom 46).
+Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFZoom, sHSFFont, sHSFCol, fHSFJust }
+
+	Let sHSFOut := ""
+	Let rHSFIniFn := CompileScript "FORESKIN\IniGet.gek"
+	Let sHSFIv := Call rHSFIniFn aHSFIni "MaxWidth" sHSFName sHSFFile
+	Let fHSFW := ToNumber sHSFIv
+	If fHSFW > 0
+		Let fHSFW := fHSFW * fHSFScale
+		Let iHSFMode := 2
+		Let fHSFM := 100
+		Let sHSFIv := Call rHSFIniFn aHSFIni "Fit" sHSFName sHSFFile
+		If Eval (Sv_Find "shrink" sHSFIv) >= 0
+			Let iHSFMode := 1
+			Let fHSFM := 50
+		ElseIf Eval (Sv_Find "both" sHSFIv) >= 0
+			Let iHSFMode := 3
+			Let fHSFM := 70
+		EndIf
+		If iHSFMode != 2
+			Let sHSFIv := Call rHSFIniFn aHSFIni "MinFit" sHSFName sHSFFile
+			If Eval (Sv_Length sHSFIv) > 0
+				Let fHSFM := ToNumber sHSFIv
+			EndIf
+			If fHSFM < 10
+				Let fHSFM := 10
+			ElseIf fHSFM > 100
+				Let fHSFM := 100
+			EndIf
+		EndIf
+		Let fHSFM := fHSFM / 100
+		If iHSFMode == 2
+			Let sHSFOut := Sv_Construct "<zoom><copy src=%qsibling(M)%q trait=%qzoom%q/></zoom>"
+		Else
+			Let sHSFOut := Sv_Construct "<zoom><copy>%g</copy><div><copy src=%qsibling(M)%q trait=%qwidth%q/><max>1</max><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></div>" fHSFW
+			Let sHSFOut += Sv_Construct "<max>%g</max><min>1</min><mul src=%qsibling(M)%q trait=%qzoom%q/></zoom>" fHSFM
+		EndIf
+		If iHSFMode >= 2
+			Let sHSFOut += Sv_Construct "<wrapwidth>%g</wrapwidth>" fHSFW
+		EndIf
+		; y keeps the middle of the line where the full-size one has it (half of M height - T height); then tile M
+		Let sHSFOut += Sv_Construct "<y><copy src=%qsibling(M)%q trait=%qheight%q/><sub src=%qme()%q trait=%qheight%q/><div>2</div><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></y></text>"
+		Let sHSFOut += Sv_Construct "<text name=%qM%q><string><copy src=%qsibling(T)%q trait=%qstring%q/></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor>" sHSFFont sHSFCol fHSFJust
+		Let sHSFOut += Sv_Construct "<red>0</red><green>0</green><blue>0</blue><alpha>0</alpha><x>0</x><y>0</y><depth>0</depth><zoom>%g</zoom></text>" fHSFZoom
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] MaxWidth %g, Fit mode %g (1 shrink, 2 wrap, 3 both), MinFit %g" sHSFName fHSFW iHSFMode fHSFM
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFIv, sHSFOut, sHSFFont, sHSFCol
+
+End

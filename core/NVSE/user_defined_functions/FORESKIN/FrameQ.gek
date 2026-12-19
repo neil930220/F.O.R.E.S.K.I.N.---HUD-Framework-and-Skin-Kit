@@ -1,0 +1,24 @@
+Float fHSFQ0
+Float fHSFQe
+Float fHSFQv
+Float fHSFQa
+Float fHSFQ
+
+; (1.5.0) FrameQ ( ms in all, in ExprTop, own VisXml, the ancestors' pieces ) - Frame.gek's load timings added to
+; HSFXc _zt _ze _zv _za, one more call in _zn (LoadTimes.gek). Moved out of Frame.gek (its 21000-byte limit).
+Begin Function { fHSFQ0, fHSFQe, fHSFQv, fHSFQa }
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc") == 1
+		Let fHSFQ0 += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zt"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zt" fHSFQ0
+		Let fHSFQe += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ze"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ze" fHSFQe
+		Let fHSFQv += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zv"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zv" fHSFQv
+		Let fHSFQa += GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_za"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_za" fHSFQa
+		Let fHSFQ := 1 + GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zn"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_zn" fHSFQ
+	EndIf
+
+End

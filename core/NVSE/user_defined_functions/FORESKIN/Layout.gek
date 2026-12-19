@@ -76,6 +76,13 @@ Begin Function { sHSFFile, sHSFName }
 	EndIf
 	Let sHSFType := Call rHSFIniFn aHSFIni "Widget" sHSFName sHSFFile
 
+	; (1.5.0) an Icon / Rect that grows (Grow= / Stretch=, Grow.gek): its width / height (and its picture's / fill's) are
+	; formulas - Size + growth; a set here ended them for good (2026-12-19: the EFT tracker never widened)
+	If Eval sHSFType == "Icon" || sHSFType == "Rect"
+		If Eval (GetUIFloat (sHSFP + "/_grk")) == 1
+			Return
+		EndIf
+	EndIf
 	If Eval sHSFType == "Bar" || sHSFType == "Icon" || sHSFType == "Rect"
 		If Eval sHSFType == "Rect"
 			Let sHSFT := Call rHSFIniFn aHSFIni "FitTo" sHSFName sHSFFile

@@ -69,6 +69,8 @@ Float fHSFQr
 Ref rHSFQFn
 Ref rHSFFitFn
 Float fHSFFit
+Int iHSFFt
+String_Var sHSFFt
 
 Array_Var aHSFIni
 Ref rHSFIniFn
@@ -446,6 +448,23 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		If fHSFZoom > 0
 			sHSFZoom = Sv_Construct "<zoom>%g</zoom>" fHSFZoom
 		EndIf
+		; (1.5.0) MaxWidth= / Fit= / MinFit=: a long text keeps inside a width (TextFit.gek gives the end of T - zoom,
+		; wrapwidth, y - and tile M, "" = no MaxWidth). M (alpha 0) holds the same string at the full zoom; T and S keep
+		; their middle where the full-size line has it. sHSFZoom then only gets the Rotate part.
+		Let iHSFFt := 0
+		Let sHSFFt := ""
+		Let sHSFIv := Call rHSFIniFn aHSFIni "MaxWidth" sHSFName sHSFFile
+		If Eval (Sv_Length sHSFIv) > 0
+			If fHSFZoom <= 0
+				Let fHSFZoom := 100
+			EndIf
+			Let rHSFFitFn := CompileScript "FORESKIN\TextFit.gek"
+			Let sHSFFt := Call rHSFFitFn aHSFIni sHSFName sHSFFile fHSFScale fHSFZoom sHSFFontXml (aHSFCol[4]) fHSFJust
+			If Eval (Sv_Length sHSFFt) > 0
+				Let iHSFFt := 1
+				Let sHSFZoom := ""
+			EndIf
+		EndIf
 		Let iHSFLen := 0
 		If fHSFShadow > 0
 			Let iHSFLen := 1
@@ -457,10 +476,21 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Let sHSFZoom += Sv_Construct "<rotateangle><copy src=%qparent()%q trait=%q_ra%q/></rotateangle><rotateaxisx><copy src=%qparent()%q trait=%q_cx%q/><sub src=%qme()%q trait=%qx%q/></rotateaxisx><rotateaxisy><copy src=%qparent()%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></rotateaxisy>"
 		EndIf
 		sHSFXml += Sv_Construct "<text name=%qT%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFFontXml (aHSFCol[4]) fHSFJust (aHSFCol[0]) (aHSFCol[1])
-		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><y>0</y><depth>2</depth>%z</text>" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom
+		If iHSFFt == 0
+			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><y>0</y><depth>2</depth>%z</text>" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom
+		Else
+			; MaxWidth: sHSFFt (TextFit.gek) = T's zoom, wrapwidth and y, </text> and tile M
+			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><depth>2</depth>%z%z" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom sHSFFt
+		EndIf
 		If fHSFShadow > 0
 			sHSFXml += Sv_Construct "<text name=%qS%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue>" sHSFFontXml (aHSFCol[4]) fHSFJust
-			sHSFXml += Sv_Construct "<alpha>%z</alpha><x>%g</x><y>%g</y><depth>1</depth>%z</text>" (aHSFCol[3]) fHSFShadow fHSFShadow sHSFZoom
+			If iHSFFt == 0
+				sHSFXml += Sv_Construct "<alpha>%z</alpha><x>%g</x><y>%g</y><depth>1</depth>%z</text>" (aHSFCol[3]) fHSFShadow fHSFShadow sHSFZoom
+			Else
+				; the shadow takes T's zoom, wrap and y (its offset down = its x, the editor writes x)
+				sHSFXml += Sv_Construct "<alpha>%z</alpha><x>%g</x><depth>1</depth><zoom><copy src=%qsibling(T)%q trait=%qzoom%q/></zoom><wrapwidth><copy src=%qsibling(T)%q trait=%qwrapwidth%q/></wrapwidth>" (aHSFCol[3]) fHSFShadow
+				sHSFXml += Sv_Construct "<y><copy src=%qsibling(T)%q trait=%qy%q/><add src=%qme()%q trait=%qx%q/></y></text>"
+			EndIf
 		EndIf
 		If iHSFPlt == 1
 			Let fHSFPadX := 6
@@ -513,7 +543,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; of its line height, any real word is wider (user 2026-12-09: an empty dark square where the prompt name was)
 			sHSFXml += Sv_Construct "<visible><copy src=%qsibling(T)%q trait=%qwidth%q/><sub><copy src=%qsibling(T)%q trait=%qheight%q/><mul>0.3</mul></sub><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add><gt>0</gt></visible>"
 			sHSFXml += Sv_Construct "<width><copy src=%qsibling(T)%q trait=%qwidth%q/><add>%g</add><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></width><height><copy src=%qsibling(T)%q trait=%qheight%q/><mul>%g</mul><add>%g</add></height>" fHSFPadW fHSFPadF fHSFPadH
-			sHSFXml += Sv_Construct "<x><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><sub>%g</sub><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></x><y>%g</y></image>" fHSFPadM fHSFPadX fHSFPadY
+			sHSFXml += Sv_Construct "<x><copy src=%qsibling(T)%q trait=%qwidth%q/><mul>%g</mul><sub>%g</sub><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></x><y><copy>%g</copy><add src=%qsibling(T)%q trait=%qy%q/></y></image>" fHSFPadM fHSFPadX fHSFPadY
 		EndIf
 		If iHSFRul == 1
 			; the text runs from M to M + 1 text widths after x (left 0, centre minus half, right minus one); the left line
@@ -554,11 +584,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		SetUIString (sHSFPath + "/_sc") ("|" + sHSFSegC)
 		SetUIString (sHSFPath + "/_ca") ("|" + sHSFChanA)
 		SetUIString (sHSFPath + "/_cb") ("|" + sHSFChanB)
-		If fHSFZoom > 0
-			SetUIFloat (sHSFPath + "/T/zoom") fHSFZoom
-			If fHSFShadow > 0
-				SetUIFloat (sHSFPath + "/S/zoom") fHSFZoom
+		If iHSFFt == 0
+			If fHSFZoom > 0
+				SetUIFloat (sHSFPath + "/T/zoom") fHSFZoom
+				If fHSFShadow > 0
+					SetUIFloat (sHSFPath + "/S/zoom") fHSFZoom
+				EndIf
 			EndIf
+		Else
+			SetUIFloat (sHSFPath + "/M/zoom") fHSFZoom
 		EndIf
 		SetUIString (sHSFPath + "/_pa") ("|" + sHSFSrcA)
 		SetUIString (sHSFPath + "/_pb") ("|" + sHSFSrcB)
@@ -589,6 +623,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFRest, sHSFSegA, sHSFSegB, sHSFSegC, sHSFChanA
 	Sv_Destruct sHSFChanB, sHSFXml, sHSFPath, sHSFSrcA, sHSFSrcB, sHSFZoom
-	Sv_Destruct sHSFFontXml, sHSFPlt, sHSFRtx
+	Sv_Destruct sHSFFontXml, sHSFPlt, sHSFRtx, sHSFFt
 
 End

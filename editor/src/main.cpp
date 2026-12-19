@@ -2238,6 +2238,8 @@ static void PushLook(LiveBatch &b, int i)
 	{
 		if (!UiExists(tp + "/T")) return;
 		bool hasS = UiExists(tp + "/S");
+		// (1.5.0) MaxWidth: T and S take their zoom (and S its y) from tile M by formula - write M's zoom, not theirs
+		bool hasM = UiExists(tp + "/M");
 		int font = FontOf(g_skin.Get(w.name, "Font"));
 		double z = TextZoomOf(w.name);
 		std::string sz = g_skin.Get(w.name, "Size");
@@ -2247,8 +2249,14 @@ static void PushLook(LiveBatch &b, int i)
 		{
 			std::string t = tp + (k ? "/S" : "/T");
 			b.Num(t + "/font", font);
-			if (z > 0) b.Num(t + "/zoom", z);
+			if (z > 0 && !hasM) b.Num(t + "/zoom", z);
 			b.Num(t + "/justify", j);
+		}
+		if (hasM)
+		{
+			b.Num(tp + "/M/font", font);
+			if (z > 0) b.Num(tp + "/M/zoom", z);
+			b.Num(tp + "/M/justify", j);
 		}
 		b.Num(tp + "/_j", j);
 		if (hasS)
@@ -2256,7 +2264,7 @@ static void PushLook(LiveBatch &b, int i)
 			std::string sh = g_skin.Get(w.name, "Shadow");
 			double d = (sh.empty() ? 0 : atof(sh.c_str())) * ScaleOf(w.name);
 			b.Num(tp + "/S/x", d);
-			b.Num(tp + "/S/y", d);
+			if (!hasM) b.Num(tp + "/S/y", d);
 			b.Num(tp + "/S/visible", d > 0 ? 1 : 0);
 		}
 	}
@@ -3891,6 +3899,9 @@ static const char *HelpFor(const std::string &key)
 		{"Color", "R,G,B or R,G,B,A (0-255), or a palette name like @Bone."},
 		{"Font", "VUI uses your HUD font; a number picks a game font."},
 		{"Shadow", "Shadow distance in pixels, 0 = none."},
+		{"MaxWidth", "Longest the text may be, in pixels. Longer text shrinks and/or goes on in the next line (Fit). Needs a restart to add or remove."},
+		{"Fit", "What a text longer than MaxWidth does: Shrink (default, smaller letters), Wrap (next line) or Both (smaller, then next line)."},
+		{"MinFit", "Smallest letter size Fit may shrink to, in percent of Size (Shrink 50, Both 70)."},
 		{"Outline", "Outer black line around the bar, in pixels. 0 = none (from 0 to more needs a restart)."},
 		{"Frame", "Coloured frame inside the outline, in pixels. 0 = none (from 0 to more needs a restart)."},
 		{"Recess", "Dark inner border between the frame and the fill, in pixels."},
