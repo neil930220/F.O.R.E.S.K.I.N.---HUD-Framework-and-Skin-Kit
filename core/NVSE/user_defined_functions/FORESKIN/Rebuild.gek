@@ -26,6 +26,18 @@ Begin Function {}
 	Let fHSFT0 := GetTimePlayed 0
 	Let sHSFSkin := GetINIString "General:Skin" "FORESKIN/FORESKIN"
 	; (a log line before every step: after a crash the last one names the step)
+	; the DLL checks every tile value under HSF_Skin and the engine's reaction map first (FORESKIN:ValueCheck): a broken
+	; one (2026-12-19: HSF_CdmTargets with Stewie's Tweaks bMenus=1 after the editor) crashed the unload - then the HUD
+	; stays as it is and Skin= (already saved) switches at the next start
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysHasDLL") == 1
+		DispatchEventAlt "FORESKIN:ValueCheck"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_bad") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: NOT done - broken tile values in the HUD (FORESKIN_editor.log, value check) - restart the game to switch to %z" sHSFSkin
+			MessageBoxEx "FORESKIN: a HUD tile value is broken (FORESKIN_editor.log) - restart the game to finish the skin switch."
+			Sv_Destruct sHSFSkin
+			Return
+		EndIf
+	EndIf
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: the HUD is built again (skin %z) - unloading HSF_Skin" sHSFSkin
 	SetUIFloat "HUDMainMenu/_HSF+SysIsSkinReady" 0
 	; what runs on the old HUD stops first: the generated tick drivers (Gen.gek - every path in them is an old widget;
@@ -92,6 +104,10 @@ Begin Function {}
 	; widget). The name of each one goes to Generated/rebuild_last.txt first: after a crash it names the widget.
 	; That still crashed on HSF_CdmTargets (23:39), the first one: a Brackets widget (it has T0) goes leaf first,
 	; UnloadBox.gek - its boxes' pictures and texts, the boxes, then the widget.
+	; once more after the steps above, right before anything is destroyed (the DLL logs it - nothing stops here now)
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysHasDLL") == 1
+		DispatchEventAlt "FORESKIN:ValueCheck"
+	EndIf
 	Let iHSFB := 0
 	rHSFBox = CompileScript "FORESKIN\UnloadBox.gek"
 	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"

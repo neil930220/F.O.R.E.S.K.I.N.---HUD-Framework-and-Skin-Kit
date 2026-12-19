@@ -1117,6 +1117,11 @@ static std::string g_builtSkin;	// the skin folder HSF_Skin was built from (the 
 static double g_snapGen = 0;	// HSF_Root/HSFRb/_g when the snapshot was taken: Rebuild.gek counts it up
 static int g_snapNotReady = 0;
 static const std::string kRebuildTile = "HUDMainMenu/HSF_Root/HSFRb";
+// 1.4.2: options that build widgets (IfSetting, [Opt.X] in Font= ..., Scale=) changed since the HUD was built - the
+// same-skin rebuild applies them (and the restart list) without a game restart
+static std::vector<std::string> g_optRebuild;
+static bool g_rebuildAsked = false;	// a rebuild request is on its way (Hotkey.gek closes the editor, then builds)
+static DWORD g_rebuildAskedAt = 0;	// (a refused or never-run request shows the button again after 2 minutes)
 static std::map<std::string, void *> g_exprCache;
 
 static void *CachedExpr(const std::string &text)
@@ -2745,7 +2750,7 @@ static void CheckReread()
 	if (g_restart.empty())
 		m.Msg("FORESKIN: skin.ini applied");
 	else
-		m.Msg("FORESKIN: skin.ini applied - " + std::to_string(g_restart.size()) + " changes show after a restart");
+		m.Msg("FORESKIN: skin.ini applied - " + std::to_string(g_restart.size()) + " changes show after a rebuild (editor: Rebuild the HUD now) or a game restart");
 	m.Run("message");
 	for (auto &r : g_restart) Log("needs a restart: %s", r.c_str());
 }
@@ -2845,6 +2850,27 @@ static bool ValidSkinFolder(const std::string &n, std::string &why)
 			return false;
 		}
 	return true;
+}
+
+// The HUD built again from the CURRENT skin (Rebuild.gek, as a skin switch: the editor closes, it waits out a fight,
+// a few seconds): what the restart list and the "(rebuild)" options hold shows without a game restart.
+static bool CanRebuild() { return g_builtTaken && UiExists(kRebuildTile); }
+static void RequestRebuild(const char *why)
+{
+	if (!CanRebuild())
+	{
+		g_status = "The HUD cannot be rebuilt in this session (older scripts or no skin built) - a game restart shows the changes";
+		return;
+	}
+	if (!g_pickId.empty()) FinishPick();
+	LiveBatch b;
+	b.Num(kRebuildTile + "/_r", 1);
+	b.Run("rebuild request");
+	g_rebuildAsked = true;
+	g_rebuildAskedAt = GetTickCount();
+	g_status = "Rebuilding the HUD from " + g_skinName + ": the editor closes and the HUD is built again (a few seconds, after the fight if you are in one). Shift + F11 opens the editor again.";
+	Log("rebuild now (%s): %u restart changes, %u options - the HUD is built again (Rebuild.gek)", why,
+		(unsigned)g_restart.size(), (unsigned)g_optRebuild.size());
 }
 
 static void SwitchSkin(const std::string &folder)
@@ -3458,6 +3484,456 @@ static void TileDumpTick()
 	}
 }
 
+// ---------------------------------------------------------------- value check (live skin switch crash, 2026-12-19)
+// A live skin switch from the editor crashed 4 times out of 5 in Stewie's Tweaks Tile__Value__RemoveFromReactionMap
+// while Rebuild.gek destroyed HSF_CdmTargets (a Brackets widget): one of its Tile::Value objects was already freed and
+// reused (its action list +0x10 held 0xFA2 / 0xFB3 - trait ids). Only with Stewie's [Inlines] bMenus=1 and after the
+// editor had been open; with bMenus=0 four switches went fine. This finds WHEN a value breaks and keeps the HUD from
+// being destroyed over a broken one:
+//  - FORESKIN:ValueCheck (Rebuild.gek, before it destroys anything) and editor open / close: every tile value under
+//    HSF_Skin and every entry of the engine's reaction map (0x011F3358); a broken one under HSF_Skin sets
+//    HSF_Root/HSFRb/_bad 1 and Rebuild.gek does not destroy the HUD (Skin= is saved: a restart switches).
+//  - FORESKIN.ini [Debug] ValueCheck=1: also the Brackets widgets (_HSF+SysMkW0..3) every 10 frames; the first broken
+//    value is logged with what the HUD was doing (editor, sample boxes, marks).
+// Tile::Value (fnv_decomp): id +0, tile +4, float +8, string +0xC, action list +0x10 (action: vtable +0, next +8;
+// vtables are in the game's image). Reaction map (key = source value, list of dependent values): buckets 0x011F3360,
+// bucket count 0x011F335C; entry {next +0, key +4, list +8}, list node {value +0, next +4}.
+static int g_valChkWant = -1;		// [Debug] ValueCheck: -1 = not read yet
+static double g_valChkGen = -1;		// HSFRb/_g of the HUD the "bad" state belongs to
+static bool g_valChkBad = false;	// a broken value was found in this HUD build
+static std::unordered_set<uintptr_t> g_okPages;	// pages found readable during one check (IsBadReadPtr is slow)
+
+static bool CanReadFast(const void *p, size_t n)
+{
+	if (!p) return false;
+	uintptr_t a = (uintptr_t)p & ~(uintptr_t)0xFFF, e = ((uintptr_t)p + n - 1) & ~(uintptr_t)0xFFF;
+	for (; a <= e; a += 0x1000)
+	{
+		if (g_okPages.count(a)) continue;
+		if (IsBadReadPtr((const void *)a, 1)) return false;
+		g_okPages.insert(a);
+		if (a == e) break;
+	}
+	return true;
+}
+static bool InGameImage(uint32_t a) { return a >= 0x00400000 && a < 0x01400000; }
+
+struct ValStats
+{
+	int tiles = 0, values = 0, broken = 0, order = 0;
+	uint8_t *badTile = nullptr, *badVal = nullptr;	// the first broken value: its tile, slot, pointer
+	uint32_t badSlot = 0;
+	std::vector<std::string> notes;
+	std::unordered_set<uint8_t *> tileSet;
+	void Note(const std::string &s) { if (notes.size() < 16) notes.push_back(s); }
+};
+
+static std::string TileName(uint8_t *t)
+{
+	if (!CanReadFast(t, 0x30)) return "?";
+	const char *nm = *(const char **)(t + 0x20);
+	std::string r;
+	for (int i = 0; i < 128; i++)
+	{
+		if (!CanReadFast(nm + i, 1)) return r.empty() ? "?" : r;
+		if (!nm[i]) return r;
+		r += nm[i];
+	}
+	return r;
+}
+static std::string TilePathOf(uint8_t *t)
+{
+	std::string p;
+	for (int i = 0; t && i < 12 && CanReadFast(t, 0x30); i++, t = *(uint8_t **)(t + 0x28))
+		p = p.empty() ? TileName(t) : TileName(t) + "/" + p;
+	return p;
+}
+
+// a value is broken when it cannot be read, belongs to another tile or its action list leads outside the game's actions
+static bool ValueBroken(uint8_t *v, uint8_t *tile, char *why, size_t whyLen)
+{
+	if (!CanReadFast(v, 0x14)) { snprintf(why, whyLen, "value %p not readable", (void *)v); return true; }
+	uint32_t id = *(uint32_t *)v;
+	uint8_t *owner = *(uint8_t **)(v + 4);
+	uint8_t *head = *(uint8_t **)(v + 0x10);
+	if (tile && owner != tile)
+	{
+		snprintf(why, whyLen, "value %p id %X belongs to tile %p (not %p), action list %p", (void *)v, id, (void *)owner, (void *)tile, (void *)head);
+		return true;
+	}
+	uint8_t *a = head;
+	for (int k = 0; a && k < 512; k++)
+	{
+		if (!CanReadFast(a, 0xC) || !InGameImage(*(uint32_t *)a))
+		{
+			snprintf(why, whyLen, "value %p id %X: action %d at %p is not an action (list head %p)", (void *)v, id, k, (void *)a, (void *)head);
+			return true;
+		}
+		a = *(uint8_t **)(a + 8);
+	}
+	return false;
+}
+
+static void CheckTileValues(uint8_t *t, const std::string &parentPath, int depth, ValStats &s)
+{
+	if (s.tiles >= 100000 || depth > 64) return;
+	if (!CanReadFast(t, 0x30)) { s.broken++; s.Note(parentPath + "/?: tile not readable"); return; }
+	s.tiles++;
+	s.tileSet.insert(t);
+	std::string path = parentPath.empty() ? TileName(t) : parentPath + "/" + TileName(t);
+	uint8_t **vals = *(uint8_t ***)(t + 0x14);
+	uint32_t nv = *(uint32_t *)(t + 0x18);
+	if (nv > 4096) { s.broken++; s.Note(path + ": " + std::to_string(nv) + " values?"); nv = 0; }
+	if (nv && !CanReadFast(vals, nv * 4)) { s.broken++; s.Note(path + ": values array not readable"); nv = 0; }
+	uint32_t prev = 0;
+	char why[200];
+	for (uint32_t i = 0; i < nv; i++)
+	{
+		uint8_t *v = vals[i];
+		s.values++;
+		if (ValueBroken(v, t, why, sizeof why))
+		{
+			if (!s.badTile) { s.badTile = t; s.badSlot = i; s.badVal = v; }
+			s.broken++;
+			s.Note(path + ": value " + std::to_string(i) + " of " + std::to_string(nv) + ": " + why);
+			continue;
+		}
+		uint32_t id = *(uint32_t *)v;
+		if (i > 0 && id <= prev)
+		{
+			s.order++;
+			if (s.order <= 4)
+			{
+				snprintf(why, sizeof why, "%s: value %u id %X comes after id %X (array not sorted / same id twice)", path.c_str(), i, id, prev);
+				s.Note(why);
+			}
+		}
+		prev = id;
+	}
+	uint8_t *n = *(uint8_t **)(t + 0x04);
+	for (int k = 0; n && k < 20000; k++)
+	{
+		if (!CanReadFast(n, 0xC)) { s.broken++; s.Note(path + ": child list node not readable"); break; }
+		uint8_t *child = *(uint8_t **)(n + 8);
+		if (child) CheckTileValues(child, path, depth + 1, s);
+		n = *(uint8_t **)n;
+	}
+}
+
+static bool ValueInTile(uint8_t *v, uint8_t *tile)
+{
+	uint8_t **vals = *(uint8_t ***)(tile + 0x14);
+	uint32_t nv = *(uint32_t *)(tile + 0x18);
+	if (nv > 4096 || !CanReadFast(vals, nv * 4)) return false;
+	for (uint32_t i = 0; i < nv; i++)
+		if (vals[i] == v) return true;
+	return false;
+}
+
+// Every reaction map entry: its key and each dependent must be a live value (readable, its tile readable, listed in
+// that tile's values). Counts the ones inside the checked tiles (s.tileSet, HSF_Skin) apart: only those stop a rebuild.
+static void CheckReactionMap(ValStats &s, int &entries, int &nodes, int &stale, int &staleOurs)
+{
+	entries = nodes = stale = staleOurs = 0;
+	uint32_t nb = *(uint32_t *)0x011F335C;
+	uint8_t **bk = *(uint8_t ***)0x011F3360;
+	if (nb == 0 || nb > 4000000 || !CanReadFast(bk, nb * 4))
+	{
+		s.Note("reaction map: buckets not readable");
+		return;
+	}
+	char why[260];
+	for (uint32_t b = 0; b < nb; b++)
+		for (uint8_t *e = bk[b]; e && entries < 4000000; e = *(uint8_t **)e)
+		{
+			if (!CanReadFast(e, 0xC)) { stale++; s.Note("reaction map: entry not readable"); break; }
+			entries++;
+			uint8_t *key = *(uint8_t **)(e + 4);
+			uint8_t *kt = CanReadFast(key, 0x14) ? *(uint8_t **)(key + 4) : nullptr;
+			bool keyOk = kt && CanReadFast(kt, 0x30) && ValueInTile(key, kt);
+			bool keyOurs = kt && s.tileSet.count(kt);
+			if (!keyOk)
+			{
+				stale++;
+				if (keyOurs) staleOurs++;
+				snprintf(why, sizeof why, "reaction map: key %p (tile %p %s) is not a live value", (void *)key, (void *)kt, kt ? TilePathOf(kt).c_str() : "-");
+				s.Note(why);
+			}
+			int guard = 0;
+			for (uint8_t *nd = *(uint8_t **)(e + 8); nd && guard < 400000; nd = *(uint8_t **)(nd + 4), guard++)
+			{
+				if (!CanReadFast(nd, 8)) { stale++; s.Note("reaction map: list node not readable"); break; }
+				nodes++;
+				uint8_t *it = *(uint8_t **)nd;
+				uint8_t *dt = CanReadFast(it, 0x14) ? *(uint8_t **)(it + 4) : nullptr;
+				if (dt && CanReadFast(dt, 0x30) && ValueInTile(it, dt)) continue;
+				stale++;
+				bool ours = (dt && s.tileSet.count(dt)) || keyOurs;
+				if (ours) staleOurs++;
+				snprintf(why, sizeof why, "reaction map: %s value %X of %s -> dependent %p (tile %p %s) is not a live value",
+					keyOk ? "" : "(stale key)", keyOk ? *(uint32_t *)key : 0, keyOk ? TilePathOf(kt).c_str() : "-", (void *)it,
+					(void *)dt, (dt && CanReadFast(dt, 0x30)) ? TilePathOf(dt).c_str() : "-");
+				s.Note(why);
+			}
+		}
+}
+
+static void HexDump(const char *what, uintptr_t a, size_t n)
+{
+	Log("  %s: %u bytes at %08X", what, (unsigned)n, (unsigned)a);
+	for (size_t o = 0; o < n; o += 16)
+	{
+		char line[100];
+		int k = snprintf(line, sizeof line, "    %08X:", (unsigned)(a + o));
+		char text[17] = {};
+		for (size_t j = 0; j < 16 && o + j < n; j++)
+		{
+			const uint8_t *b = (const uint8_t *)(a + o + j);
+			bool ok = CanReadFast(b, 1);
+			if (ok) k += snprintf(line + k, sizeof line - k, " %02X", *b);
+			else k += snprintf(line + k, sizeof line - k, " ??");
+			text[j] = ok && *b >= 0x20 && *b < 0x7F ? (char)*b : '.';
+		}
+		Log("%s  %s", line, text);
+	}
+}
+
+// what the first broken value looks like: the tile's values array (BSSimpleArray at +0x10: vtable, buffer +0x14, size
+// +0x18, capacity +0x1C), its first slots with their ids, and the memory round the bad pointer
+static void DumpBroken(const ValStats &s)
+{
+	if (!s.badTile || !CanReadFast(s.badTile, 0x30)) return;
+	uint8_t *t = s.badTile;
+	uint8_t **vals = *(uint8_t ***)(t + 0x14);
+	uint32_t nv = *(uint32_t *)(t + 0x18), cap = *(uint32_t *)(t + 0x1C);
+	Log("  broken: tile %p %s, slot %u, pointer %p; values array vtable %08X buffer %p size %u capacity %u",
+		(void *)t, TilePathOf(t).c_str(), s.badSlot, (void *)s.badVal, *(uint32_t *)(t + 0x10), (void *)vals, nv, cap);
+	if (nv <= 4096 && CanReadFast(vals, nv * 4))
+		for (uint32_t i = 0; i < nv && i < 128; i++)
+		{
+			uint8_t *v = vals[i];
+			if (CanReadFast(v, 0x14))
+				Log("    slot %u: %p id %X tile %p float %g str %p actions %p", i, (void *)v, *(uint32_t *)v, *(void **)(v + 4),
+					*(float *)(v + 8), *(void **)(v + 0xC), *(void **)(v + 0x10));
+			else
+				Log("    slot %u: %p (not readable)", i, (void *)v);
+		}
+	// what sits just BEFORE the buffer: 12-19 01:50 slot 0 had only its low byte zeroed (0xC1A7FC24 -> 0xC1A7FC00), the
+	// mark of a string terminator written one byte past the block in front - its text names the writer
+	HexDump("before the buffer", (uintptr_t)vals - 0x100, 0x100);
+	HexDump("buffer (to capacity + 0x40)", (uintptr_t)vals, std::min<size_t>((size_t)std::max(nv, cap) * 4 + 0x40, 0x440));
+	HexDump("round the bad pointer", (uintptr_t)s.badVal - 0x40, 0xA0);
+}
+
+// "module+offset" for a code address: the game image, a plugin DLL, or memory no module owns (a hook's trampoline)
+static std::string CodeOwner(uint32_t a)
+{
+	char out[400];
+	if (InGameImage(a)) { snprintf(out, sizeof out, "FalloutNV.exe %08X", a); return out; }
+	HMODULE m = nullptr;
+	if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)(uintptr_t)a, &m) && m)
+	{
+		char path[MAX_PATH] = {};
+		GetModuleFileNameA(m, path, sizeof path);
+		const char *nm = strrchr(path, '\\');
+		snprintf(out, sizeof out, "%s+%X (base %p)", nm ? nm + 1 : path, (unsigned)(a - (uint32_t)(uintptr_t)m), (void *)m);
+		return out;
+	}
+	snprintf(out, sizeof out, "%08X (no module)", a);
+	return out;
+}
+
+// every call / jump in an engine function's live code (hooks and inline patches show up as targets outside the
+// game image), plus where a jmp at the very start leads, following up to 4 jumps (hook -> trampoline -> ...)
+static void CodeTargets(const char *what, uint32_t a, uint32_t n)
+{
+	HexDump(what, a, n);
+	uint32_t e = a;
+	for (int hop = 0; hop < 4 && CanReadFast((void *)(uintptr_t)e, 6); hop++)
+	{
+		const uint8_t *b = (const uint8_t *)(uintptr_t)e;
+		uint32_t to;
+		if (b[0] == 0xE9) to = e + 5 + *(int32_t *)(b + 1);
+		else if (b[0] == 0xFF && b[1] == 0x25 && CanReadFast(*(void **)(b + 2), 4)) to = **(uint32_t **)(b + 2);
+		else if (b[0] == 0x68 && b[5] == 0xC3) to = *(uint32_t *)(b + 1);
+		else break;
+		Log("    entry hop %d: %08X -> %s", hop + 1, e, CodeOwner(to).c_str());
+		if (hop == 0 && !InGameImage(to)) HexDump("      hook code", to, 0x40);
+		e = to;
+	}
+	for (uint32_t o = 0; o + 5 <= n; o++)
+	{
+		const uint8_t *b = (const uint8_t *)(uintptr_t)(a + o);
+		if (!CanReadFast(b, 5) || (b[0] != 0xE8 && b[0] != 0xE9)) continue;
+		uint32_t to = a + o + 5 + *(int32_t *)(b + 1);
+		if (InGameImage(to)) continue;	// ordinary engine calls (and false hits on data bytes) stay quiet
+		if (!CanReadFast((void *)(uintptr_t)to, 1)) continue;
+		Log("    +%03X %s -> %s", o, b[0] == 0xE8 ? "call" : "jmp ", CodeOwner(to).c_str());
+	}
+}
+
+static void SetRebuildBad(bool bad)
+{
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? *(void **)(hud + 4) : nullptr;
+	void *rb = SlotChild(root, "HSFRb");
+	if (rb) SlotSet(rb, "_bad", bad ? 1.0f : 0.0f);
+}
+
+static std::string HudState()
+{
+	char buf[400];
+	snprintf(buf, sizeof buf, "editing %d, show all %g, marks %g (near %g), Mk0On %g Mk1On %g Mk0Ds \"%s\", rebuild %g",
+		g_editing ? 1 : 0, ReadUi("HUDMainMenu/_HSF+SysShowAll", -1), ReadUi("HUDMainMenu/_HSF+MkCount", -1),
+		ReadUi("HUDMainMenu/_HSF+MkNear", -1), ReadUi("HUDMainMenu/_HSF+Mk0On", -1), ReadUi("HUDMainMenu/_HSF+Mk1On", -1),
+		ReadUiText("HUDMainMenu/_HSF+Mk0Ds").c_str(), ReadUi(kRebuildTile + "/_g", -1));
+	return buf;
+}
+
+// The whole check: every value under HSF_Skin, then the reaction map. Returns true when HSF_Skin holds a broken one.
+// withState: also log what the HUD was doing (script expressions - not from inside a running script's event)
+static bool ValueCheckAll(const char *why, bool withState)
+{
+	if (!g_slotsGame) return false;
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? *(void **)(hud + 4) : nullptr;
+	uint8_t *skin = (uint8_t *)SlotChild(root, "HSF_Skin");
+	if (!skin) { Log("value check (%s): no HSF_Skin", why); return false; }
+	LARGE_INTEGER f, t0, t1, t2;
+	QueryPerformanceFrequency(&f);
+	QueryPerformanceCounter(&t0);
+	g_okPages.clear();
+	ValStats s;
+	CheckTileValues(skin, "HSF_Skin", 0, s);
+	QueryPerformanceCounter(&t1);
+	int entries, nodes, stale, staleOurs;
+	CheckReactionMap(s, entries, nodes, stale, staleOurs);
+	QueryPerformanceCounter(&t2);
+	g_okPages.clear();
+	double ms1 = (double)(t1.QuadPart - t0.QuadPart) * 1000.0 / (double)f.QuadPart;
+	double ms2 = (double)(t2.QuadPart - t1.QuadPart) * 1000.0 / (double)f.QuadPart;
+	bool bad = s.broken > 0 || staleOurs > 0;
+	Log("value check (%s): HSF_Skin %d tiles %d values - %d broken, %d out of order (%.1f ms); reaction map %d entries %d dependents - %d not live, %d of them HSF_Skin's (%.1f ms)%s",
+		why, s.tiles, s.values, s.broken, s.order, ms1, entries, nodes, stale, staleOurs, ms2, bad ? " - BROKEN" : "");
+	for (auto &n : s.notes) Log("  %s", n.c_str());
+	if (bad)
+	{
+		if (withState) Log("  HUD state: %s", HudState().c_str());
+		static double dumpedGen = -2;
+		double gen = -1;
+		uint8_t *rb = (uint8_t *)SlotChild(root, "HSFRb");
+		if (rb) gen = SlotGet(rb, "_g", -1);
+		if (gen != dumpedGen) { dumpedGen = gen; DumpBroken(s); }
+		if (!g_valChkBad) SetRebuildBad(true);
+		g_valChkBad = true;
+	}
+	return bad;
+}
+
+static void ValueCheckEvent(void *, void *)
+{
+	ValueCheckAll("before rebuild", false);
+}
+
+static std::string SlotGetStr(void *tile, const char *name)
+{
+	int id = SlotId(name);
+	if (id < 10000 || !tile) return "";
+	uint8_t *v = (uint8_t *)((TileFindValueFn)0x00A00E90)(tile, id);
+	if (!v) return "";
+	const char *str = *(const char **)(v + 0xC);
+	std::string r;
+	for (int i = 0; str && i < 128 && CanReadFast(str + i, 1) && str[i]; i++) r += str[i];
+	return r;
+}
+
+// One check of the tiles under HSF_Skin (no reaction map, ~2 ms): on the first broken value it logs where, dumps it and
+// sets HSFRb/_bad. where = what just happened (a widget built, a frame).
+static bool ValueWatch(const std::string &where)
+{
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? *(void **)(hud + 4) : nullptr;
+	uint8_t *skin = (uint8_t *)SlotChild(root, "HSF_Skin");
+	if (!skin) return false;
+	g_okPages.clear();
+	ValStats s;
+	CheckTileValues(skin, "HSF_Skin", 0, s);
+	g_okPages.clear();
+	if (s.broken == 0) return false;
+	Log("value check: FIRST BROKEN value seen %s (frame %u) - %d broken of %d values in %d tiles", where.c_str(), g_loopCount,
+		s.broken, s.values, s.tiles);
+	for (auto &n : s.notes) Log("  %s", n.c_str());
+	DumpBroken(s);
+	SetRebuildBad(true);
+	g_valChkBad = true;
+	return true;
+}
+
+// [Debug] ValueCheck=2: Loader.gek / AddonOne.gek dispatch FORESKIN:ValueStep after every widget they build
+static void ValueStepEvent(void *, void *)
+{
+	if (g_valChkWant < 2 || g_valChkBad || !g_slotsGame) return;
+	uint8_t *hud = *(uint8_t **)0x011D96C0;
+	void *root = hud ? *(void **)(hud + 4) : nullptr;
+	uint8_t *ed = (uint8_t *)SlotChild(root, "HSFEd");
+	int n = ed ? (int)SlotGet(ed, "_wn", 0) : 0;
+	std::string name = n > 0 ? SlotGetStr(ed, SlotTraitName("_w", n - 1)) : "";
+	ValueWatch("right after building widget " + std::to_string(n - 1) + " (" + name + ")");
+}
+
+// FORESKIN.ini [Debug] ValueCheck=1 / 2: every tile under HSF_Skin every 10 frames (also while it is being built)
+static void ValueCheckTick()
+{
+	if (!g_slotsGame || !g_script) return;
+	if (g_valChkWant < 0)
+	{
+		std::string v = ReadIniValue(g_root + "Data\\Config\\FORESKIN\\FORESKIN.ini", "Debug", "ValueCheck");
+		g_valChkWant = atoi(v.c_str());
+		if (g_valChkWant < 0) g_valChkWant = 0;
+		Log("value check: %s (FORESKIN.ini [Debug] ValueCheck) - the whole check also runs before every rebuild",
+			g_valChkWant >= 2 ? "on, HSF_Skin every 10 frames and after every widget built" : g_valChkWant ? "on, HSF_Skin every 10 frames" : "off");
+		if (g_valChkWant)
+		{
+			// the engine code Stewie's Tweaks bMenus patches (GetOrCreateTraitValue 0xA01000, its 27 bytes at 0xA0101B),
+			// the array insert it calls (0xA0CD50) and RemoveFromReactions (0xA09200) - live, decrypted
+			CodeTargets("code GetOrCreateTraitValue", 0x00A01000, 0x160);
+			CodeTargets("code BSSimpleArray::Insert", 0x00A0CD50, 0x1B0);
+			CodeTargets("code Value::RemoveFromReactions", 0x00A09200, 0x20);
+			// v3: the string / trait-name / value-lifetime code (hooked by itr-nvse, Stewie bMenus, Psycho...)
+			CodeTargets("code Value::SetString", 0x00A0A300, 0x120);
+			CodeTargets("code Value::SetFloat", 0x00A0A270, 0x90);
+			CodeTargets("code Value::~Value", 0x00A09330, 0x60);
+			CodeTargets("code Value::UpdateReactions", 0x00A09410, 0x60);
+			CodeTargets("code TraitNameToID", 0x00A00940, 0x180);
+			CodeTargets("code Tile_Release", 0x009FF690, 0x100);
+		}
+	}
+	if (!g_valChkWant) return;
+	bool ready = ReadUi("HUDMainMenu/_HSF+SysIsSkinReady", 1) > 0.5;
+	if (ready)
+	{
+		double gen = ReadUi(kRebuildTile + "/_g", 0);
+		if (gen != g_valChkGen)
+		{
+			// a new HUD: the old broken tile went with the old one (the rebuild did run) - start clean
+			bool first = g_valChkGen < 0;
+			g_valChkGen = gen;
+			if (!first || !g_valChkBad)
+			{
+				g_valChkBad = false;
+				SetRebuildBad(false);
+			}
+			ValueCheckAll("skin ready", true);
+		}
+	}
+	if (g_valChkBad) return;
+	if (ValueWatch(ready ? "in a game frame" : "while the HUD is built (skin not ready yet)"))
+	{
+		Log("  HUD state: %s", HudState().c_str());
+		ValueCheckAll("after the first broken value", true);
+	}
+}
+
 // The HUD was built again (Rebuild.gek: a skin switch, or the StressRebuild test): the snapshot of what it was built
 // from is out of date - take a new one once the new HUD is ready.
 static void CheckRebuilt()
@@ -3469,6 +3945,8 @@ static void CheckRebuilt()
 	g_builtTaken = false;
 	g_snapNotReady = 0;
 	g_restart.clear();
+	g_optRebuild.clear();
+	g_rebuildAsked = false;
 }
 
 static void OnMainLoop()
@@ -3476,6 +3954,7 @@ static void OnMainLoop()
 	g_loopCount++;
 	CheckRebuilt();
 	if ((g_loopCount % 10) == 1) TileDumpTick();
+	if ((g_loopCount % 10) == 6) ValueCheckTick();
 	if ((g_loopCount % 120) == 1)
 	{
 		if (g_br.exHudR)
@@ -3519,11 +3998,13 @@ static void OnMainLoop()
 		g_restartDirty = true;
 		Log("skin %s: %u lines, %u widgets, %s line breaks", g_skinName.c_str(), (unsigned)g_skin.lines.size(),
 			(unsigned)g_widgets.size(), g_skin.crlf ? "CRLF" : "LF");
+		if (g_valChkWant == 1) ValueCheckAll("editor opened", true);
 	}
 	else if (!editing && g_editing)
 	{
 		if (!g_pickId.empty()) FinishPick();
 		Log("editor closed");
+		if (g_valChkWant == 1) ValueCheckAll("editor closed", true);
 	}
 	g_editing = editing;
 	bool paused = g_editing && ReadNumber(CachedExpr("GetUIFloat \"HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pm\""), 0) > 0.5;
@@ -6137,6 +6618,11 @@ static void SetOption(const SkinOption &o, const std::string &v, bool save = tru
 	}
 	g_optUser[std::to_string(o.file) + "|" + Lower(o.name)] = v;
 	g_status = "Option " + o.name + " = " + v;
+	if (save && OptBuildsWidgets(o) && std::find(g_optRebuild.begin(), g_optRebuild.end(), o.name) == g_optRebuild.end())
+	{
+		g_optRebuild.push_back(o.name);
+		g_status += " - press \"Rebuild the HUD now\" to see it";
+	}
 	if (save) Log("option: %s = %s (%s)", o.name.c_str(), v.c_str(), path.c_str());
 	// live: its slot's channel (Options.gek counted the same names)
 	const std::string P = "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/";
@@ -6199,11 +6685,44 @@ static void FlushOptColor(bool now)
 	SetOption(g_optColO, g_optColV, true);
 }
 
+// "Saved, shown after a rebuild (N): ..." with the button that rebuilds the HUD from the current skin
+static void DrawRebuildNotice()
+{
+	if (g_restart.empty() && g_optRebuild.empty()) return;
+	std::vector<std::string> all = g_restart;
+	for (auto &o : g_optRebuild) all.push_back("option " + o);
+	std::string list, full;
+	for (size_t r = 0; r < all.size(); r++)
+	{
+		if (r < 4) list += (r ? ", " : "") + all[r];
+		full += (r ? ", " : "") + all[r];
+	}
+	if (all.size() > 4) list += ", ...";
+	if (g_rebuildAsked && GetTickCount() - g_rebuildAskedAt > 120000) g_rebuildAsked = false;
+	if (g_rebuildAsked)
+	{
+		ImGui::TextColored(kAmber, "Rebuilding the HUD (%u changes) - the editor closes for it", (unsigned)all.size());
+		return;
+	}
+	bool can = CanRebuild();
+	ImGui::BeginDisabled(!can);
+	if (ImGui::SmallButton("Rebuild the HUD now")) RequestRebuild("button");
+	ImGui::EndDisabled();
+	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+		g_help = can ? "Builds the HUD again from this skin (as a skin switch): the editor closes, it waits until a fight ends, a few seconds. Then everything listed shows - no game restart."
+			: "Not possible in this session (older scripts, or the skin is not built yet) - a game restart shows the changes.";
+	ImGui::SameLine();
+	ImGui::TextColored(kAmber, "Saved, shown after a rebuild (%u): %s", (unsigned)all.size(), list.c_str());
+	if (ImGui::IsItemHovered())
+		g_help = "The HUD is built once per game session. Size, colours, text, Value, Parent, options that build widgets and similar are saved now; \"Rebuild the HUD now\" (or a game restart) shows them: " + full;
+}
+
 static void DrawOptions()
 {
 	FlushOptColor(false);
 	ImGui::TextColored(kAmber, "Options");
 	ImGui::TextDisabled("The skin's and the addons' own options. Saved for you in Config\\FORESKIN\\User - a new version of the skin keeps them.");
+	DrawRebuildNotice();
 	std::vector<SkinOption> opts = ReadOptions();
 	if (opts.empty())
 	{
@@ -6313,7 +6832,7 @@ static void DrawOptions()
 		else
 			ImGui::TextDisabled("(kind \"%s\" is not known: toggle, choice, slider or color)", o.kind.c_str());
 		if (ImGui::IsItemHovered())
-			g_help = (o.help.empty() ? o.label : o.help) + (restart ? "  (builds widgets: shown after a game restart)" : "");
+			g_help = (o.help.empty() ? o.label : o.help) + (restart ? "  (builds widgets: shown after \"Rebuild the HUD now\" or a game restart)" : "");
 		ImGui::SameLine();
 		bool isDef = OptSame(o, v, o.def);
 		ImGui::BeginDisabled(isDef);
@@ -6330,7 +6849,8 @@ static void DrawOptions()
 		if (restart)
 		{
 			ImGui::SameLine();
-			ImGui::TextDisabled("(restart)");
+			ImGui::TextDisabled("(rebuild)");
+			if (ImGui::IsItemHovered()) g_help = "This option builds widgets: \"Rebuild the HUD now\" (top of the page) shows it in a few seconds, or a game restart.";
 		}
 		ImGui::PopID();
 	}
@@ -6806,19 +7326,7 @@ static void DrawEditor()
 		}
 		if (ImGui::IsItemHovered()) g_help = "Show one group only while editing - the skin, one addon, or the widget you picked (with its parents and children); everything else is hidden. Widgets with Preview=0 (full-screen layers) stay out of Show all unless picked alone.";
 	}
-	if (!g_restart.empty())
-	{
-		std::string list;
-		for (size_t r = 0; r < g_restart.size() && r < 4; r++) list += (r ? ", " : "") + g_restart[r];
-		if (g_restart.size() > 4) list += ", ...";
-		ImGui::TextColored(kAmber, "Saved, shown after a game restart (%u): %s", (unsigned)g_restart.size(), list.c_str());
-		if (ImGui::IsItemHovered())
-		{
-			std::string all;
-			for (auto &r : g_restart) all += (all.empty() ? "" : ", ") + r;
-			g_help = "The HUD is built once per game session. Size, colours, text, Value, Parent and similar keys are saved now and appear after a restart: " + all;
-		}
-	}
+	DrawRebuildNotice();
 	ImGui::Separator();
 
 	float footer = ImGui::GetFrameHeightWithSpacing();
@@ -7511,6 +8019,12 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 	bool m = g_events->RegisterEvent("FORESKIN:IspPortOff", 0, nullptr, kEventFlag_AllowScriptDispatch);
 	bool n = m && g_events->SetNativeEventHandler("FORESKIN:IspPortOff", BankIspPortOffEvent);
 	Log("sack: events FORESKIN:IspPort register %d handler %d, IspPortOff register %d handler %d", k ? 1 : 0, l ? 1 : 0, m ? 1 : 0, n ? 1 : 0);
+	bool vs = g_events->RegisterEvent("FORESKIN:ValueStep", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool vsh = vs && g_events->SetNativeEventHandler("FORESKIN:ValueStep", ValueStepEvent);
+	Log("value check: event FORESKIN:ValueStep register %d, handler %d", vs ? 1 : 0, vsh ? 1 : 0);
+	bool vc = g_events->RegisterEvent("FORESKIN:ValueCheck", 0, nullptr, kEventFlag_AllowScriptDispatch);
+	bool vh = vc && g_events->SetNativeEventHandler("FORESKIN:ValueCheck", ValueCheckEvent);
+	Log("value check: event FORESKIN:ValueCheck register %d, handler %d", vc ? 1 : 0, vh ? 1 : 0);
 	bool o = g_events->RegisterEvent("FORESKIN:FontCaps", 0, nullptr, kEventFlag_AllowScriptDispatch);
 	bool q = o && g_events->SetNativeEventHandler("FORESKIN:FontCaps", FontCapsEvent);
 	Log("fonts: event FORESKIN:FontCaps register %d, handler %d", o ? 1 : 0, q ? 1 : 0);

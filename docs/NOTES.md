@@ -3925,6 +3925,25 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - 2026-12-18 23:53 TESTED OK in game (164f575 deployed 23:47): editor Skins page EFT -> Vanilla, no crash; the
   notification cards show their text after the switch (a33dd69 fade reset). Leaf-first unload of the Brackets widget
   fixed the Stewie's Tweaks crash.
+- 2026-12-19 01:01 crash again (editor Skins page, Vanilla built at load -> EFT, 5 s of edit mode): UnloadBox took
+  the 136 Brackets tiles down fine, then HSF_CdmTargets itself crashed (NiNode had no children left). So 164f575 is
+  not the fix; 23:52 was luck.
+- Stewie's Tweaks (nvse_stewie_tweaks.dll 10.00, sha c19007b47f39df2c, pdb next to it; read on Bald's PC):
+  Inlines::UI::InitHooks (0x10033D30) runs when [Inlines] bMenus=1 (g_bInlineUI) and bInlineVanillaFunctions=1.
+  Tile__Value__RemoveFromReactionMap (0x10033610) replaces engine Value::RemoveFromReactions 0x00A09200 (also the call
+  at 0xA09343 in ~Value 0x00A09330) and is the same algorithm. It crashed on its first read, this->actions
+  (Value +0x10): the "Value" held 0xFA2 (23:26) / 0xFB3 (01:01) there = a trait id. So the Value in HSF_CdmTargets'
+  values array was already freed and reused (or overwritten) before the rebuild; the reaction map is only where it shows.
+- Engine facts (fnv_decomp): Tile::Value = +0 id, +4 tile, +8 float, +0xC string, +0x10 action list (action: vtable
+  slot 1 GetRef = source Value*, +8 next). One global reaction map at 0x11F3358 (key = source Value*, list {item,next} of
+  dependents); Stewie resizes it to 5701 buckets. AddRefValueAction 0x00A09130 creates the source value if missing
+  (GetOrCreateTraitValue) and adds the reaction (Tile_AddReaction 0x00A0A130; Stewie's Append dedups every node).
+  ~Value: RemoveFromReactions, then nulls dependents' actions that point at it, map.Remove. Tile_Release 0x009FF690
+  deletes the tile's values BEFORE its children. No engine path frees a Value outside ~Value.
+- Stewie also replaces Tile_ValueSortFunc 0xA01160 (unsigned id compare) and makes GetOrCreateTraitValue (0xA0101B) use
+  a binary search over the values array (TileGetValue_ 0x10033A30). If anything puts values in that array out of
+  order, the search misses and a duplicate value is made. Suspect, unproven.
+- A/B set up: Stewie [Inlines] bMenus=0 (all UI inlines off), same editor switch flow twice.
 
 ## 2026-12-18 SAVING card spinner showed the stock compass strip (late sheet pictures)
 - EFT notify card while saving: the NtfSpin# tile (sprite sheet lib/notify/spin_sheet.dds, one F0 tile, FlipSheet.gek)
@@ -3937,6 +3956,30 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the late set); every figure sheet stays late (Vault Boy 0.99 MP, Operator 1.1 MP, S.H.A.F.T. 2.3 MP).
   The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
   <zoom> find position by then, not the frame count. Tested OK in game 2026-12-19 00:08 Taipei.
+- 2026-12-19 01:24 A/B with Stewie [Inlines] bMenus=0: 4 editor switches (2x EFT -> Vanilla, 2x Vanilla -> EFT), no
+  crash. With bMenus=1 the editor path crashed 4 of 5 sessions; without the editor (20+ StressRebuild, plain F11) never.
+  Bald picked "keep digging". Value check in the editor DLL (28bb31c06fa4d881): FORESKIN:ValueCheck (Rebuild.gek, at
+  its start and again right before the unload) checks every tile value under HSF_Skin (readable, Value +4 = its tile,
+  action list +0x10 only game-image vtables) and every reaction-map entry (key and dependents live, i.e. listed in their
+  tile's values); also counts values out of id order (Stewie's binary search needs sorted arrays). A broken one under
+  HSF_Skin sets HSF_Root/HSFRb/_bad 1 and Rebuild.gek does not destroy the HUD ("restart the game to finish the skin
+  switch"). [Debug] ValueCheck=1 also checks the Brackets widgets every 10 frames and logs the first broken value with
+  the HUD state (editing, show all, Mk0On / Mk1On / Mk0Ds), plus full checks at editor open / close. Untested.
+- 2026-12-19 01:50 value check run (bMenus=1): no crash - every rebuild refused. Broken already at "skin ready" (fresh
+  EFT start, editor never open): HSF_LocPanel values slot 0 = 0xC1A7FC00, not a Value (+0 = the tile's own address,
+  +4 = 0, +0x10 = 0x40B2), while LocPanel's real x value (formula on screen() width and me() _ax/width/_px...) lives at
+  0xC1A7FC24 and is missing from the array (6 reaction-map dependents point at it). 0 values out of order. So a slot of
+  a values array is overwritten, at or soon after the build, and not only on Brackets widgets.
+- Engine (fnv_decomp): GetOrCreateTraitValue 0x00A01000 takes critical section 0x011F3330, BinarySearch with a static
+  key value (0x011F338C), creates with Allocate(0x14) and BSSimpleArray::InsertInSortedOrder -> Insert 0x00A0CD50
+  (grows to cap+8 / cap*2 into a NEW buffer and FREES the old one; no bounds check). Stewie's 27 bytes at 0xA0101B call
+  its TileGetValue_ (no lock) and jump to the create (0xA010B9) / found (0xA0113D) paths. FalloutNV.exe on disk is
+  SteamStub-encrypted, so the original bytes come from the live game: ValueCheck>=1 now hex-dumps 0xA01000-0xA01160,
+  0xA0CD50 (Insert) and 0xA09200 once at the start.
+- Value check v2: [Debug] ValueCheck=1 checks all of HSF_Skin every 10 frames (also during the build), =2 also after
+  every widget (FORESKIN:ValueStep from Loader.gek / AddonOne.gek) and logs the first broken value with the widget just
+  built, the values array header (buffer, size, capacity), its first slots and 0xA0 bytes round the bad pointer.
+  Rebuild.gek's refusal is a MessageBoxEx now (Bald did not see the MessageEx line).
 
 ## 2026-12-19 rotateangle on injected HUD pictures (Debug RotProbe=1, tested in game 11:07 Taipei)
 - Works on pictures injected under HUDMainMenu (FORESKIN\white.dds, 120 x 40 units, 1440p screenshot).
