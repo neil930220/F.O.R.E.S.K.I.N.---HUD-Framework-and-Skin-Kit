@@ -1,0 +1,83 @@
+Ref rHSFM
+Ref rHSFMb
+Ref rHSFMl
+Ref rHSFXc
+Ref rHSFCl
+Ref rHSFCo
+Ref rHSFR
+Ref rHSFOw
+Int iHSFN
+Int iHSFT
+Int iHSFOk
+Float fHSFCp
+Float fHSFK
+
+Begin Function {}
+
+	; The trader's stock sources, as the stock BarterMenu gathers them (TESDataHandler::UpdateInventoryForReference
+	; 0x0046f310, docs/NOTES.md "stock barter sources"): the merchant container (ExtraMerchantContainer), then every
+	; container in the merchant's parent cell that the merchant owns (TESObjectCELL::FillBarterContainer 0x0054b260:
+	; not disabled, an owner, IsAnOwner merchant 0, not the merchant container), then the merchant itself.
+	; Kept as the temporary AuxVar array *BkSrc on the player (Pack.gek, Info.gek, Deal.gek read it). Returns the caps
+	; in the owned cell containers (the stock caps total counts them too, UpdateCapsLabels 0x0072db60).
+	; Owner request 2026-12-19 (Nexus report, Ammo Vending Machines: its vendor has no merchant container, the ammo is
+	; in a container in the vendor's cell owned by the vendor's base NPC).
+	; Left out: owned loose items in the cell (stock lists them and a buy picks the world ref up) and faction owners
+	; (stock needs the faction's allow-sell flag, no JIP / xNVSE command reads it).
+	PlayerRef.AuxVarErase "*BkSrc"
+	Let iHSFN := 0
+	Let fHSFCp := 0
+	Let rHSFM := GetMenuTargetRef 1053
+	If Eval (IsFormValid rHSFM) == 0
+		SetFunctionValue 0
+		Return
+	EndIf
+	Let rHSFMb := rHSFM.GetBaseObject
+	Let rHSFMl := rHSFMb
+	If Eval (rHSFM.IsActor) == 1
+		Let rHSFMl := rHSFM.GetLeveledActorBase
+	EndIf
+	Let rHSFXc := rHSFM.GetMerchantContainer
+	If Eval IsFormValid rHSFXc
+		PlayerRef.AuxVarSetRef "*BkSrc" rHSFXc iHSFN
+		Let iHSFN += 1
+	EndIf
+	Let rHSFCl := rHSFM.GetParentCell
+	If Eval IsFormValid rHSFCl
+		; the owner of a ref without its own owner is the cell's owner (TESObjectREFR::GetOwner 0x00567790)
+		Let rHSFCo := GetOwnerOfCell rHSFCl
+		Let rHSFR := GetFirstRefInCell rHSFCl 27 0 0
+		Let iHSFT := 0
+		While iHSFT < 4000
+			If Eval (IsFormValid rHSFR) == 0
+				Break
+			EndIf
+			Let iHSFOk := 0
+			If rHSFR != rHSFXc && rHSFR != rHSFM
+				If Eval (rHSFR.GetDisabled) == 0
+					Let rHSFOw := rHSFR.GetOwner
+					If Eval (IsFormValid rHSFOw) == 0
+						Let rHSFOw := rHSFCo
+					EndIf
+					If Eval IsFormValid rHSFOw
+						If rHSFOw == rHSFMb || rHSFOw == rHSFMl
+							Let iHSFOk := 1
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			If iHSFOk == 1
+				PlayerRef.AuxVarSetRef "*BkSrc" rHSFR iHSFN
+				Let iHSFN += 1
+				Let fHSFK := rHSFR.GetItemCount Caps001
+				Let fHSFCp += fHSFK
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock source - owned container %n (%i), caps %g" rHSFR rHSFR fHSFK
+			EndIf
+			Let rHSFR := GetNextRef
+			Let iHSFT += 1
+		Loop
+	EndIf
+	PlayerRef.AuxVarSetRef "*BkSrc" rHSFM iHSFN
+	SetFunctionValue fHSFCp
+
+End

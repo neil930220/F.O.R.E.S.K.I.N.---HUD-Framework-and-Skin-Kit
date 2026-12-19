@@ -18,6 +18,7 @@ Int iHSFOk
 Int iHSFN
 Int iHSFI
 Int iHSFK
+Int iHSFKn
 Int iHSFTy
 Int iHSFE
 Int iHSFPn
@@ -53,28 +54,25 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	If Eval (IsFormValid rHSFB) == 0
 		Return
 	EndIf
-	; ---- the stack's inventory reference: same base, same unit value (trader: container, then the merchant)
+	; ---- the stack's inventory reference: same base, same unit value (trader: the *BkSrc sources of Srcs.gek in
+	; order - merchant container, owned cell containers, the merchant)
 	Let iHSFOk := 0
+	Let iHSFKn := 1
+	If iHSFSide != 2
+		Let iHSFKn := PlayerRef.AuxVarSize "*BkSrc"
+	EndIf
 	Let iHSFK := 0
-	While iHSFK < 2
+	While iHSFK < iHSFKn
 		Let iHSFN := 0
 		If iHSFOk == 0
 			If iHSFSide == 2
-				If iHSFK == 0
-					Let aHSFIt := PlayerRef.GetAllItemRefs 0 1 0 0
-					Let iHSFN := Ar_Size aHSFIt
-				EndIf
+				Let aHSFIt := PlayerRef.GetAllItemRefs 0 1 0 0
+				Let iHSFN := Ar_Size aHSFIt
 			Else
-				Let rHSFM := GetMenuTargetRef 1053
-				If Eval IsFormValid rHSFM
-					Let rHSFSrc := rHSFM
-					If iHSFK == 0
-						Let rHSFSrc := rHSFM.GetMerchantContainer
-					EndIf
-					If Eval IsFormValid rHSFSrc
-						Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
-						Let iHSFN := Ar_Size aHSFIt
-					EndIf
+				Let rHSFSrc := PlayerRef.AuxVarGetRef "*BkSrc" iHSFK
+				If Eval IsFormValid rHSFSrc
+					Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
+					Let iHSFN := Ar_Size aHSFIt
 				EndIf
 			EndIf
 		EndIf

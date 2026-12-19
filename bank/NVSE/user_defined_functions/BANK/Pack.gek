@@ -31,6 +31,8 @@ String_Var sHSFV
 String_Var sHSFPic
 String_Var sHSFDir
 Int iHSFSrc
+Int iHSFNs
+Int iHSFMe
 Int iHSFLen
 Int iHSFI
 Int iHSFJ
@@ -176,23 +178,25 @@ Begin Function { iHSFSide }
 	Let iHSFHa3 := 0
 	Let iHSFHa4 := 0
 	Let iHSFHa5 := 0
-	; ---- the sources
+	; ---- the sources: trader = *BkSrc (Srcs.gek, from Make.gek: merchant container, the containers the merchant
+	; owns in its cell, the merchant last - the stock rule, NOTES "stock barter sources"), player = the player
+	Let iHSFNs := 1
+	If iHSFSide == 1
+		Let iHSFNs := PlayerRef.AuxVarSize "*BkSrc"
+	EndIf
 	Let iHSFSrc := 0
-	While iHSFSrc < 2
+	While iHSFSrc < iHSFNs
 		Let iHSFOk := 0
-		If iHSFSide == 1 && iHSFSrc == 0
-			If Eval IsFormValid rHSFM
-				Let rHSFSrc := rHSFM.GetMerchantContainer
-				If Eval IsFormValid rHSFSrc
-					Let iHSFOk := 1
+		Let iHSFMe := 0
+		If iHSFSide == 1
+			Let rHSFSrc := PlayerRef.AuxVarGetRef "*BkSrc" iHSFSrc
+			If Eval IsFormValid rHSFSrc
+				Let iHSFOk := 1
+				If rHSFSrc == rHSFM
+					Let iHSFMe := 1
 				EndIf
 			EndIf
-		ElseIf iHSFSide == 1
-			If Eval IsFormValid rHSFM
-				Let rHSFSrc := rHSFM
-				Let iHSFOk := 1
-			EndIf
-		ElseIf iHSFSrc == 0
+		Else
 			Let rHSFSrc := PlayerRef
 			Let iHSFOk := 1
 		EndIf
@@ -216,7 +220,7 @@ Begin Function { iHSFSide }
 						Let iHSFOk := 0
 					EndIf
 				EndIf
-				If iHSFOk == 1 && iHSFSide == 1 && iHSFSrc == 1
+				If iHSFOk == 1 && iHSFMe == 1
 					If Eval (rHSFM.GetEquipped rHSFB) == 1
 						Let iHSFOk := 0
 					EndIf
