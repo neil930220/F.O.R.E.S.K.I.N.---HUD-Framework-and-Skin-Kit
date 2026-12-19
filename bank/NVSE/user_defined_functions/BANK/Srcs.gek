@@ -15,6 +15,11 @@ Ref rHSFB
 Int iHSFTy
 Int iHSFL
 Int iHSFFd
+Int iHSFDs
+Int iHSFDn
+Int iHSFDo
+Int iHSFDl
+Int iHSFDf
 Ref rHSFFs
 
 Begin Function {}
@@ -56,6 +61,14 @@ Begin Function {}
 	If Eval IsFormValid rHSFCl
 		; the owner of a ref without its own owner is the cell's owner (TESObjectREFR::GetOwner 0x00567790)
 		Let rHSFCo := GetOwnerOfCell rHSFCl
+		; diagnosis 2026-12-19 (Moira: faction stock not shown): the cell's owner and the merchant's place in it
+		Let iHSFDf := 0 - 1
+		If Eval IsFormValid rHSFCo
+			If Eval (GetType rHSFCo) == 8
+				Let iHSFDf := rHSFM.GetInFaction rHSFCo
+			EndIf
+		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: srcs - merchant %n (%i), cell %n (%i), cell owner %n (%i), merchant in it %g (-1 = not a faction)" rHSFM rHSFM rHSFCl rHSFCl rHSFCo rHSFCo iHSFDf
 		Let rHSFR := GetFirstRefInCell rHSFCl 27 0 0
 		Let iHSFT := 0
 		While iHSFT < 4000
@@ -86,6 +99,20 @@ Begin Function {}
 									WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: no answer from BANK.dll (BANK:FactionSell) - faction-owned stock left out"
 								EndIf
 							EndIf
+						EndIf
+					EndIf
+					Let iHSFDs += 1
+					If Eval (IsFormValid rHSFOw) == 0
+						Let iHSFDn += 1
+					ElseIf iHSFOk == 0
+						Let iHSFDo += 1
+						If iHSFDl < 8
+							Let iHSFDl += 1
+							Let iHSFDf := 0 - 1
+							If Eval (GetType rHSFOw) == 8
+								Let iHSFDf := rHSFM.GetInFaction rHSFOw
+							EndIf
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: srcs - not stock: %n (%i), owner %n (%i), merchant in it %g" rHSFR rHSFR rHSFOw rHSFOw iHSFDf
 						EndIf
 					EndIf
 				EndIf
@@ -150,6 +177,20 @@ Begin Function {}
 							EndIf
 						EndIf
 					EndIf
+					Let iHSFDs += 1
+					If Eval (IsFormValid rHSFOw) == 0
+						Let iHSFDn += 1
+					ElseIf iHSFOk == 0
+						Let iHSFDo += 1
+						If iHSFDl < 8
+							Let iHSFDl += 1
+							Let iHSFDf := 0 - 1
+							If Eval (GetType rHSFOw) == 8
+								Let iHSFDf := rHSFM.GetInFaction rHSFOw
+							EndIf
+							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: srcs - not stock: %n (%i), owner %n (%i), merchant in it %g" rHSFR rHSFR rHSFOw rHSFOw iHSFDf
+						EndIf
+					EndIf
 				EndIf
 			EndIf
 			If iHSFOk == 1
@@ -160,9 +201,7 @@ Begin Function {}
 			Let iHSFT += 1
 		Loop
 	EndIf
-	If iHSFL > 0
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock source - %g owned loose items in the cell" iHSFL
-	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: stock source - %g owned loose items in the cell (owner test on %g refs: %g without an owner, %g other owner)" iHSFL iHSFDs iHSFDn iHSFDo
 	PlayerRef.AuxVarSetRef "*BkSrc" rHSFM iHSFN
 	SetFunctionValue fHSFCp
 
