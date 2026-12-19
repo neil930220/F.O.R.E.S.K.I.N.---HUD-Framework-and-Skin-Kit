@@ -4011,3 +4011,6 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Size change on such a text replaces the formula until restart. Set in EFT (cards Both 465/70, quest name 330,
   rows 400, banner 560) and Vanilla (cards 296, tracker 310/292, banner 400). UNTESTED in game: <min>/<max> and a
   nested <div> in a text zoom, M width updating when its copied string changes, the wrap look.
+  Merge with main (update-rate, 2026-12-19) put Text.gek at 21236 bytes (gek_lint limit 21000): T's y formula,
+  </text> and tile M moved into TextFit.gek (it now also takes font xml, colour extra xml and justify, and returns the
+  whole end of T + M). Text.gek ~20780 bytes after that.
