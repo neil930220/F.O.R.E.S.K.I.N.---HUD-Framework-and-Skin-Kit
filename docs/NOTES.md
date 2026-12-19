@@ -3933,3 +3933,10 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   in CompInj.gek (its SafeInject): the rect drops clipwindow, pieces get the axis + alpha x inside-the-box.
   Children: RotRead gives a child of a turned rect (_rt 1) _ra = own + parent's and the parent's point
   (HSF_P x + HSF_P _cx - own x; widget rects are siblings in HSF_Skin).
+- Turned Icon Fill= first drew nothing (a61ec5f): decomp Tile update (tile_ob1_variant.cpp ~4680): filewidth (0xfcd) /
+  fileheight (0xfce) are set ONCE when the picture is read (flag 0x20, filename set), = texture px x zoom/100 / texture
+  scale, only if zoom >= 0 (0 = 100). Before that they are 0, so zoom = W x 100 / filewidth was infinite when the picture
+  was read -> UV width 0 -> one texel. A zoom (0xfb8) change sets no change flag (only width 0xfb1, height 0xfb0,
+  cropx 0xfc0, cropy 0xfbf redraw the UVs). Fix 620bf30: zoom = (filewidth > 0) x W x 100 / max(filewidth, 1), and
+  + zoom x 0.00001 in the fill size formula so the picture redraws once zoom is set. Works in game (11:55).
+  Also seen there: rotateangle (0xfae) set on an image / text is copied to its children; rects do not pass it on.

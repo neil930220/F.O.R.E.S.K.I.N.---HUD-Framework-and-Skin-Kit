@@ -3,11 +3,12 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - Pips/Bar/Text TESTED, rest UNTESTED
+## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game except Rect / Compass / editor live; NOT merged
 - Tested in game 2026-12-19 (9849b20): [HP] Pips, [AP] Bar (with its gradient fill and overlay), [HcFood] Text turn.
-- Untested: Icon (WeaponIcon), Icon Fill= without the clip box (FillRot.gek: zoom = W x 100 / filewidth, cropy from the
-  bottom - filewidth read in XML is unproven), CompassStrip (CompInj.gek: no clipwindow, fade at the ends), Parent=
-  children turning about the parent's middle, editor live change of a plain-number Rotate (_rl / _ra, DLL d4b065a).
+- Tested 2026-12-19 11:55 Taipei (620bf30, owner "ok, seem work"): Icon (WeaponIcon), Icon Fill= turned (B.O.N.E.R.
+  figure, bright fill along the slant), Parent= children (the whole B.O.N.E.R. panel with its effect icons).
+- Not seen in game yet: Rect, CompassStrip (CompInj.gek: no clipwindow, fade at the ends), the editor's live change of a
+  plain-number Rotate (_rl / _ra, DLL d4b065a), Fill= from Top / Left turned (B.O.N.E.R. fills from the bottom).
 - Not done: Brackets (boxes sit on enemies on the screen - nothing to turn), the editor's drag box stays square
   (drawn by the edit scripts from the unturned rect), a StripTexture compass is not cut when turned, an addon's
   compass reads Rotate from the skin file only (CompInj.gek has no file), a child with its own Rotate inside a turned
