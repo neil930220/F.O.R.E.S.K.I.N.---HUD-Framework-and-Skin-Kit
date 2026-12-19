@@ -1117,6 +1117,11 @@ static std::string g_builtSkin;	// the skin folder HSF_Skin was built from (the 
 static double g_snapGen = 0;	// HSF_Root/HSFRb/_g when the snapshot was taken: Rebuild.gek counts it up
 static int g_snapNotReady = 0;
 static const std::string kRebuildTile = "HUDMainMenu/HSF_Root/HSFRb";
+// 1.4.2: options that build widgets (IfSetting, [Opt.X] in Font= ..., Scale=) changed since the HUD was built - the
+// same-skin rebuild applies them (and the restart list) without a game restart
+static std::vector<std::string> g_optRebuild;
+static bool g_rebuildAsked = false;	// a rebuild request is on its way (Hotkey.gek closes the editor, then builds)
+static DWORD g_rebuildAskedAt = 0;	// (a refused or never-run request shows the button again after 2 minutes)
 static std::map<std::string, void *> g_exprCache;
 
 static void *CachedExpr(const std::string &text)
@@ -2737,7 +2742,7 @@ static void CheckReread()
 	if (g_restart.empty())
 		m.Msg("FORESKIN: skin.ini applied");
 	else
-		m.Msg("FORESKIN: skin.ini applied - " + std::to_string(g_restart.size()) + " changes show after a restart");
+		m.Msg("FORESKIN: skin.ini applied - " + std::to_string(g_restart.size()) + " changes show after a rebuild (editor: Rebuild the HUD now) or a game restart");
 	m.Run("message");
 	for (auto &r : g_restart) Log("needs a restart: %s", r.c_str());
 }
@@ -2837,6 +2842,27 @@ static bool ValidSkinFolder(const std::string &n, std::string &why)
 			return false;
 		}
 	return true;
+}
+
+// The HUD built again from the CURRENT skin (Rebuild.gek, as a skin switch: the editor closes, it waits out a fight,
+// a few seconds): what the restart list and the "(rebuild)" options hold shows without a game restart.
+static bool CanRebuild() { return g_builtTaken && UiExists(kRebuildTile); }
+static void RequestRebuild(const char *why)
+{
+	if (!CanRebuild())
+	{
+		g_status = "The HUD cannot be rebuilt in this session (older scripts or no skin built) - a game restart shows the changes";
+		return;
+	}
+	if (!g_pickId.empty()) FinishPick();
+	LiveBatch b;
+	b.Num(kRebuildTile + "/_r", 1);
+	b.Run("rebuild request");
+	g_rebuildAsked = true;
+	g_rebuildAskedAt = GetTickCount();
+	g_status = "Rebuilding the HUD from " + g_skinName + ": the editor closes and the HUD is built again (a few seconds, after the fight if you are in one). Shift + F11 opens the editor again.";
+	Log("rebuild now (%s): %u restart changes, %u options - the HUD is built again (Rebuild.gek)", why,
+		(unsigned)g_restart.size(), (unsigned)g_optRebuild.size());
 }
 
 static void SwitchSkin(const std::string &folder)
@@ -3911,6 +3937,8 @@ static void CheckRebuilt()
 	g_builtTaken = false;
 	g_snapNotReady = 0;
 	g_restart.clear();
+	g_optRebuild.clear();
+	g_rebuildAsked = false;
 }
 
 static void OnMainLoop()
@@ -6579,6 +6607,11 @@ static void SetOption(const SkinOption &o, const std::string &v, bool save = tru
 	}
 	g_optUser[std::to_string(o.file) + "|" + Lower(o.name)] = v;
 	g_status = "Option " + o.name + " = " + v;
+	if (save && OptBuildsWidgets(o) && std::find(g_optRebuild.begin(), g_optRebuild.end(), o.name) == g_optRebuild.end())
+	{
+		g_optRebuild.push_back(o.name);
+		g_status += " - press \"Rebuild the HUD now\" to see it";
+	}
 	if (save) Log("option: %s = %s (%s)", o.name.c_str(), v.c_str(), path.c_str());
 	// live: its slot's channel (Options.gek counted the same names)
 	const std::string P = "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/";
@@ -6641,11 +6674,44 @@ static void FlushOptColor(bool now)
 	SetOption(g_optColO, g_optColV, true);
 }
 
+// "Saved, shown after a rebuild (N): ..." with the button that rebuilds the HUD from the current skin
+static void DrawRebuildNotice()
+{
+	if (g_restart.empty() && g_optRebuild.empty()) return;
+	std::vector<std::string> all = g_restart;
+	for (auto &o : g_optRebuild) all.push_back("option " + o);
+	std::string list, full;
+	for (size_t r = 0; r < all.size(); r++)
+	{
+		if (r < 4) list += (r ? ", " : "") + all[r];
+		full += (r ? ", " : "") + all[r];
+	}
+	if (all.size() > 4) list += ", ...";
+	if (g_rebuildAsked && GetTickCount() - g_rebuildAskedAt > 120000) g_rebuildAsked = false;
+	if (g_rebuildAsked)
+	{
+		ImGui::TextColored(kAmber, "Rebuilding the HUD (%u changes) - the editor closes for it", (unsigned)all.size());
+		return;
+	}
+	bool can = CanRebuild();
+	ImGui::BeginDisabled(!can);
+	if (ImGui::SmallButton("Rebuild the HUD now")) RequestRebuild("button");
+	ImGui::EndDisabled();
+	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+		g_help = can ? "Builds the HUD again from this skin (as a skin switch): the editor closes, it waits until a fight ends, a few seconds. Then everything listed shows - no game restart."
+			: "Not possible in this session (older scripts, or the skin is not built yet) - a game restart shows the changes.";
+	ImGui::SameLine();
+	ImGui::TextColored(kAmber, "Saved, shown after a rebuild (%u): %s", (unsigned)all.size(), list.c_str());
+	if (ImGui::IsItemHovered())
+		g_help = "The HUD is built once per game session. Size, colours, text, Value, Parent, options that build widgets and similar are saved now; \"Rebuild the HUD now\" (or a game restart) shows them: " + full;
+}
+
 static void DrawOptions()
 {
 	FlushOptColor(false);
 	ImGui::TextColored(kAmber, "Options");
 	ImGui::TextDisabled("The skin's and the addons' own options. Saved for you in Config\\FORESKIN\\User - a new version of the skin keeps them.");
+	DrawRebuildNotice();
 	std::vector<SkinOption> opts = ReadOptions();
 	if (opts.empty())
 	{
@@ -6755,7 +6821,7 @@ static void DrawOptions()
 		else
 			ImGui::TextDisabled("(kind \"%s\" is not known: toggle, choice, slider or color)", o.kind.c_str());
 		if (ImGui::IsItemHovered())
-			g_help = (o.help.empty() ? o.label : o.help) + (restart ? "  (builds widgets: shown after a game restart)" : "");
+			g_help = (o.help.empty() ? o.label : o.help) + (restart ? "  (builds widgets: shown after \"Rebuild the HUD now\" or a game restart)" : "");
 		ImGui::SameLine();
 		bool isDef = OptSame(o, v, o.def);
 		ImGui::BeginDisabled(isDef);
@@ -6772,7 +6838,8 @@ static void DrawOptions()
 		if (restart)
 		{
 			ImGui::SameLine();
-			ImGui::TextDisabled("(restart)");
+			ImGui::TextDisabled("(rebuild)");
+			if (ImGui::IsItemHovered()) g_help = "This option builds widgets: \"Rebuild the HUD now\" (top of the page) shows it in a few seconds, or a game restart.";
 		}
 		ImGui::PopID();
 	}
@@ -7248,19 +7315,7 @@ static void DrawEditor()
 		}
 		if (ImGui::IsItemHovered()) g_help = "Show one group only while editing - the skin, one addon, or the widget you picked (with its parents and children); everything else is hidden. Widgets with Preview=0 (full-screen layers) stay out of Show all unless picked alone.";
 	}
-	if (!g_restart.empty())
-	{
-		std::string list;
-		for (size_t r = 0; r < g_restart.size() && r < 4; r++) list += (r ? ", " : "") + g_restart[r];
-		if (g_restart.size() > 4) list += ", ...";
-		ImGui::TextColored(kAmber, "Saved, shown after a game restart (%u): %s", (unsigned)g_restart.size(), list.c_str());
-		if (ImGui::IsItemHovered())
-		{
-			std::string all;
-			for (auto &r : g_restart) all += (all.empty() ? "" : ", ") + r;
-			g_help = "The HUD is built once per game session. Size, colours, text, Value, Parent and similar keys are saved now and appear after a restart: " + all;
-		}
-	}
+	DrawRebuildNotice();
 	ImGui::Separator();
 
 	float footer = ImGui::GetFrameHeightWithSpacing();
