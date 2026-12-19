@@ -1,0 +1,58 @@
+String_Var sHSFXml
+String_Var sHSFLbl
+Int iHSFI
+Float fHSFX
+Float fHSFA
+Float fHSFAx
+Float fHSFAy
+
+; Developer test (FORESKIN.ini [Debug] RotProbe=1): does the HUD's rotateangle turn an injected picture, in degrees or
+; radians, and around which point (rotateaxisx / y in HUD units, or in screen pixels = units x 1.5 at 1440p)?
+; Five white 120 x 40 bars in a row at y 300, each over a grey unrotated copy, a red dot at the wanted pivot (the
+; middle) and a number above. Called once per load by BootEnd.gek. Bars, left to right:
+;   1  45      axis 0 / 0
+;   2  45      axis 60 / 20      (half the size in units)
+;   3  45      axis 90 / 30      (units x 1.5 = pixels at 1440p)
+;   4  0.7854  axis 90 / 30      (45 deg in radians)
+;   5  45      axis 40 / 13.33   (units / 1.5)
+; Right answer = the bar turned about the red dot, tilted 45 deg.
+Begin Function {}
+
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSFRot/_ok") == 1
+		Return
+	EndIf
+	InjectUIComponent "HUDMainMenu/HSF_Root" "<rect name=%qHSFRot%q><_ok>1</_ok><locus>1</locus><x>0</x><y>0</y><depth>120</depth></rect>"
+	Let iHSFI := 1
+	While iHSFI <= 5
+		Let fHSFX := 120 + iHSFI * 190
+		Let fHSFA := 45
+		Let fHSFAx := 0
+		Let fHSFAy := 0
+		If iHSFI == 2
+			Let fHSFAx := 60
+			Let fHSFAy := 20
+		ElseIf iHSFI == 3
+			Let fHSFAx := 90
+			Let fHSFAy := 30
+		ElseIf iHSFI == 4
+			Let fHSFA := 0.7854
+			Let fHSFAx := 90
+			Let fHSFAy := 30
+		ElseIf iHSFI == 5
+			Let fHSFAx := 40
+			Let fHSFAy := 13.333
+		EndIf
+		Let sHSFXml := Sv_Construct "<image name=%qG%g%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>140</red><green>140</green><blue>140</blue><alpha>90</alpha><x>%g</x><y>300</y><width>120</width><height>40</height><depth>1</depth></image>" iHSFI fHSFX
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z" sHSFXml
+		Let sHSFXml := Sv_Construct "<image name=%qR%g%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha>200</alpha><x>%g</x><y>300</y><width>120</width><height>40</height><depth>2</depth><rotateangle>%g</rotateangle><rotateaxisx>%g</rotateaxisx><rotateaxisy>%g</rotateaxisy></image>" iHSFI fHSFX fHSFA fHSFAx fHSFAy
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z" sHSFXml
+		Let sHSFXml := Sv_Construct "<image name=%qD%g%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>255</red><green>40</green><blue>40</blue><alpha>255</alpha><x>%g</x><y>317</y><width>6</width><height>6</height><depth>3</depth></image>" iHSFI (fHSFX + 57)
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z" sHSFXml
+		Let sHSFXml := Sv_Construct "<text name=%qT%g%q><font>2</font><string>%g</string><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>0</blue><alpha>255</alpha><x>%g</x><y>230</y><depth>3</depth></text>" iHSFI iHSFI (fHSFX + 52)
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSFRot" "%z" sHSFXml
+		Let iHSFI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rotprobe: 5 test bars at y 300 (1 axis 0, 2 axis units, 3 axis x1.5, 4 radians, 5 axis /1.5)"
+	PrintC "[FORESKIN] rotprobe: 5 test bars shown"
+
+End

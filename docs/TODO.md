@@ -3,6 +3,20 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game, merged into main 2026-12-19
+- Tested in game 2026-12-19 (9849b20): [HP] Pips, [AP] Bar (with its gradient fill and overlay), [HcFood] Text turn.
+- Tested 2026-12-19 11:55 Taipei (620bf30, owner "ok, seem work"): Icon (WeaponIcon), Icon Fill= turned (B.O.N.E.R.
+  figure, bright fill along the slant), Parent= children (the whole B.O.N.E.R. panel with its effect icons).
+- Tested 2026-12-19 12:01 (owner "ok, it work"): CompassStrip (letters / ticks mode), Rect as a parent ([HcNeeds]),
+  the editor's live change of a plain-number Rotate.
+- Not seen in game yet: Fill= from Top / Left turned (EFT fills from the bottom only), a StripTexture compass, a Rect's
+  own visible fill turned (EFT's rects are see-through).
+- Not done: Brackets (boxes sit on enemies on the screen - nothing to turn), the editor's drag box stays square
+  (drawn by the edit scripts from the unturned rect), a StripTexture compass is not cut when turned, an addon's
+  compass reads Rotate from the skin file only (CompInj.gek has no file), a child with its own Rotate inside a turned
+  parent turns by both angles about the parent's middle (not a true composition).
+- Text pivot: X / Y point (a Text rect is 0 x 0; where the engine puts the axis for Align=Center / Right is unknown).
+
 ## Live skin switch, step 2: the real switch (branch claude/project-thread-p7a56d, 2026-12-16, owner "ok") - BUILT, NOT DEPLOYED, UNTESTED in game
 - Rebuild.gek: unload HSF_Skin + Loader + BootEnd, counts HSF_Root/HSFRb/_g. HSFRb (Loader, outside HSF_Skin): _r ask,
   _m combat message said, _s "|" + built skin. Hotkey.gek: _r=1 -> EditEnd 1 if editing, wait while IsInCombat, then

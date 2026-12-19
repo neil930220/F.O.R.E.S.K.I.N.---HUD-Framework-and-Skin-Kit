@@ -1,0 +1,90 @@
+; CompInj { path, xml } (1.5.0): Compass.gek's SafeInject.gek (it calls it for every piece - Compass.gek is at its size
+; limit, so Rotate= for the compass lives here). The widget rect (path HSF_Skin): RotRead.gek with the skin file
+; (HSFEd/_sf); turned, the rect loses its clip box (clipwindow is square to the screen), gets the rotate traits and
+; its line / caps pictures get the rotate axis, and HSF_Skin/_rk 1 turns the pieces that follow: each gets the rotate
+; axis and an alpha x "inside the box" (x >= 0, x + width <= the box) - they fade out at the ends instead of being
+; cut. The strip pieces (S0-S2, StripTexture) are wider than the box and are not cut. Otherwise as SafeInject.gek.
+String_Var sHSFSiP
+String_Var sHSFSiX
+String_Var sHSFNm
+String_Var sHSFRt
+String_Var sHSFLf
+String_Var sHSFEnd
+String_Var sHSFOt
+String_Var sHSFRs
+Array_Var aHSFRi
+Ref rHSFFn
+Int iHSFSiN
+Int iHSFN
+Int iHSFA
+Int iHSFB
+Begin Function { sHSFSiP, sHSFSiX }
+
+	Let sHSFLf := Sv_Construct "<rotateangle><copy src=%qparent()%q trait=%q_ra%q/></rotateangle><rotateaxisx><copy src=%qparent()%q trait=%q_cx%q/><sub src=%qme()%q trait=%qx%q/></rotateaxisx><rotateaxisy><copy src=%qparent()%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></rotateaxisy>"
+	If Eval sHSFSiP == "HUDMainMenu/HSF_Root/HSF_Skin"
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rk" 0
+		Let iHSFA := Sv_Find "name=" sHSFSiX
+		Let iHSFB := Sv_Find "HSF_" sHSFSiX
+		Let iHSFN := 0
+		If iHSFA >= 0 && iHSFB > iHSFA
+			Let sHSFNm := sHSFSiX[(iHSFB + 4):-1]
+			Let sHSFEnd := Sv_Construct "%q"
+			Let iHSFA := Sv_Find (sHSFEnd) sHSFNm
+			If iHSFA > 0
+				Let sHSFNm := sHSFNm[0:(iHSFA - 1)]
+				Let sHSFRt := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+				Let sHSFRt := sHSFRt[1:-1]
+				Let aHSFRi := Ar_Construct "array"
+				rHSFFn = CompileScript "FORESKIN\IniGet.gek"
+				Let sHSFRt := Call (CompileScript "FORESKIN\RotRead.gek") aHSFRi rHSFFn sHSFNm sHSFRt
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro" 0
+				If Eval (Sv_Length sHSFRt) > 0
+					SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rk" 1
+					; no clip box; every picture inside (line, caps) turns; the traits go in before the closing tag
+					Let iHSFA := Sv_Find "<clipwindow>1</clipwindow>" sHSFSiX
+					If iHSFA > 0
+						Let sHSFSiX := (sHSFSiX[0:(iHSFA - 1)]) + (sHSFSiX[(iHSFA + 26):-1])
+					EndIf
+					Let sHSFOt := ""
+					Let sHSFRs := sHSFSiX
+					Let iHSFB := Sv_Find "</image>" sHSFRs
+					While iHSFB > 0
+						Let sHSFOt := sHSFOt + (sHSFRs[0:(iHSFB - 1)]) + sHSFLf + "</image>"
+						Let sHSFRs := sHSFRs[(iHSFB + 8):-1]
+						Let iHSFB := Sv_Find "</image>" sHSFRs
+					Loop
+					Let sHSFSiX := sHSFOt + sHSFRs
+					Let iHSFN := Sv_Length sHSFSiX
+					Let sHSFSiX := (sHSFSiX[0:(iHSFN - 8)]) + sHSFRt + "</rect>"
+				EndIf
+			EndIf
+		EndIf
+	ElseIf Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rk") == 1
+		; a piece of a turned compass: one image or text, ending </image> or </text>
+		Let iHSFN := Sv_Length sHSFSiX
+		Let sHSFEnd := sHSFSiX[(iHSFN - 7):-1]
+		Let iHSFB := iHSFN - 7
+		If Eval sHSFEnd != "</text>"
+			Let iHSFB := iHSFN - 8
+		EndIf
+		Let sHSFSiX := (sHSFSiX[0:(iHSFB - 1)]) + sHSFLf + (sHSFSiX[iHSFB:-1])
+		Let sHSFEnd := Sv_Construct "<image name=%qS"
+		If Eval (Sv_Find (sHSFEnd) sHSFSiX) != 0
+			Let iHSFA := Sv_Find "</alpha>" sHSFSiX
+			If iHSFA > 0
+				Let sHSFRt := Sv_Construct "<mul><copy src=%qme()%q trait=%qx%q/><gt>-1</gt></mul><mul><copy src=%qparent()%q trait=%qwidth%q/><add>1</add><sub src=%qme()%q trait=%qx%q/><sub src=%qme()%q trait=%qwidth%q/><gt>0</gt></mul>"
+				Let sHSFSiX := (sHSFSiX[0:(iHSFA - 1)]) + sHSFRt + (sHSFSiX[iHSFA:-1])
+			EndIf
+		EndIf
+	EndIf
+
+	Let iHSFSiN := Sv_Length sHSFSiX
+	If iHSFSiN < 15000
+		InjectUIComponent (sHSFSiP) "%z" sHSFSiX
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "inject: NOT built under %z - %g bytes in one piece, xNVSE takes under 16 KB (it would hang the game). Fewer parts in that widget." sHSFSiP iHSFSiN
+		PrintC "[FORESKIN] a HUD piece of %g bytes was not built (xNVSE 16 KB limit) - see FORESKIN.log" iHSFSiN
+	EndIf
+	Sv_Destruct sHSFNm, sHSFRt, sHSFLf, sHSFEnd, sHSFOt, sHSFRs
+
+End

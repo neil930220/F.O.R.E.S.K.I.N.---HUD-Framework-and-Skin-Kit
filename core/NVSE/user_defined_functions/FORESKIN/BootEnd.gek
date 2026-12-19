@@ -61,4 +61,15 @@ Begin Function { iHSFReady }
 		EndIf
 	EndIf
 
+	; developer test (FORESKIN.ini [Debug] RotProbe=1): RotProbe.gek shows five rotated test bars
+	Let fHSFCheck := GetINIFloat "Debug:RotProbe" "FORESKIN/FORESKIN"
+	If fHSFCheck > 0
+		rHSFStage = CompileScript "FORESKIN\RotProbe.gek"
+		If Eval IsFormValid rHSFStage
+			Call rHSFStage
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rotprobe: RotProbe.gek did not compile (see nvse.log)"
+		EndIf
+	EndIf
+
 End

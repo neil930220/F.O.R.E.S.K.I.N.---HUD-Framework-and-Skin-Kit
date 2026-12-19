@@ -3912,3 +3912,31 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the late set); every figure sheet stays late (Vault Boy 0.99 MP, Operator 1.1 MP, S.H.A.F.T. 2.3 MP).
   The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
   <zoom> find position by then, not the frame count. Tested OK in game 2026-12-19 00:08 Taipei.
+
+## 2026-12-19 rotateangle on injected HUD pictures (Debug RotProbe=1, tested in game 11:07 Taipei)
+- Works on pictures injected under HUDMainMenu (FORESKIN\white.dds, 120 x 40 units, 1440p screenshot).
+- `<rotateangle>` is in **radians**, positive = **counter-clockwise** on screen. 45 gave ~58 deg
+  (45 rad mod 2 pi = 1.018 rad = 58.3 deg); 0.7854 gave 45 deg.
+- `<rotateaxisx>` / `<rotateaxisy>` = the pivot in **HUD units from the picture's top-left** (same units as
+  x / y / width / height; the engine scales them like everything else). Axis 0/0 turns about the top-left corner;
+  60/20 (half of 120 x 40) turned the bar about its middle exactly. 90/30 and 40/13.3 were off-centre.
+- So a skin key Rotate=<deg> needs: rotateangle = deg * pi / 180 (negate for clockwise), axis = width/2, height/2.
+- Rotate= built on this (chat/widget-rotate, 2026-12-19): the widget rect is NOT turned (a parent rect passing its
+  rotation to children is unproven); each picture turns, with rotateaxisx = <copy src=parent() trait=_cx/><sub
+  src=me() trait=x/>, so all layers share the widget's middle and a formula x (bar overlay) or a shrinking fill width
+  still turns about the same point. A box in between (Bar FillBox, Icon FC) passes _ra / _cx - own x down.
+  Frame.gek is at 21 KB without comments (gek_lint limit), so Rotate= is read in RotRead.gek by the widget scripts.
+- 2026-12-19 test of 9849b20 (Bald's screenshot): rotateangle works on text tiles too (HcFood "67" tilted), Pips and
+  Bar turn with all layers. "Rotate =30" (space before =) is read.
+- Full Rotate= (a61ec5f): Icon Fill= turned = the picture cut by its own width / height at a fixed zoom (FillRot.gek)
+  instead of a clipwindow box (scissor, square to the screen). Compass.gek is at its 23.5 KB cap, so its Rotate lives
+  in CompInj.gek (its SafeInject): the rect drops clipwindow, pieces get the axis + alpha x inside-the-box.
+  Children: RotRead gives a child of a turned rect (_rt 1) _ra = own + parent's and the parent's point
+  (HSF_P x + HSF_P _cx - own x; widget rects are siblings in HSF_Skin).
+- Turned Icon Fill= first drew nothing (a61ec5f): decomp Tile update (tile_ob1_variant.cpp ~4680): filewidth (0xfcd) /
+  fileheight (0xfce) are set ONCE when the picture is read (flag 0x20, filename set), = texture px x zoom/100 / texture
+  scale, only if zoom >= 0 (0 = 100). Before that they are 0, so zoom = W x 100 / filewidth was infinite when the picture
+  was read -> UV width 0 -> one texel. A zoom (0xfb8) change sets no change flag (only width 0xfb1, height 0xfb0,
+  cropx 0xfc0, cropy 0xfbf redraw the UVs). Fix 620bf30: zoom = (filewidth > 0) x W x 100 / max(filewidth, 1), and
+  + zoom x 0.00001 in the fill size formula so the picture redraws once zoom is set. Works in game (11:55).
+  Also seen there: rotateangle (0xfae) set on an image / text is copied to its children; rects do not pass it on.

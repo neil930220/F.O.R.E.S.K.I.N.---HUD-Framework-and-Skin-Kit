@@ -21,6 +21,8 @@ Int iHSFSlot
 Float fHSFPad
 String_Var sHSFFit
 String_Var sHSFPath
+String_Var sHSFRot
+String_Var sHSFRotBox
 
 Array_Var aHSFIni
 Ref rHSFIniFn
@@ -91,6 +93,17 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	If iHSFOk == 1
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
+		If Eval (Sv_Length sHSFXml) > 0
+			; Rotate= (1.5.0): RotRead.gek reads it (rect traits, _rq); _ro 1 lets Layer.gek turn the pictures too
+			Let sHSFRot := ""
+			Let sHSFRotBox := ""
+			Let sHSFXml += Call (CompileScript "FORESKIN\RotRead.gek") aHSFIni rHSFIniFn sHSFName sHSFFile
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq") == 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro" 1
+				Let sHSFRot := Sv_Construct "<rotateangle><copy src=%qparent()%q trait=%q_ra%q/></rotateangle><rotateaxisx><copy src=%qparent()%q trait=%q_cx%q/><sub src=%qme()%q trait=%qx%q/></rotateaxisx><rotateaxisy><copy src=%qparent()%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></rotateaxisy>"
+				Let sHSFRotBox := Sv_Construct "<_ra><copy src=%qparent()%q trait=%q_ra%q/></_ra><_cx><copy src=%qparent()%q trait=%q_cx%q/><sub src=%qme()%q trait=%qx%q/></_cx><_cy><copy src=%qparent()%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></_cy>"
+			EndIf
+		EndIf
 		Let iHSFLen := Sv_Length sHSFXml
 		If iHSFLen < 1
 			Let iHSFOk := 0
@@ -118,7 +131,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		sHSFXml += Sv_Construct "<image name=%qFill%q><filename>FORESKIN\white.dds</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1])
 		sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha>" (aHSFCol[2]) (aHSFCol[3])
-		sHSFXml += Sv_Construct "<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth></image></rect>" fHSFW fHSFH
+		sHSFXml += Sv_Construct "<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth>%z</image></rect>" fHSFW fHSFH sHSFRot
 		If Eval (Sv_Length sHSFXml) < 15000
 			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
 		Else
@@ -146,7 +159,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		rHSFRegFn = CompileScript "FORESKIN\Layout.gek"
 		Call rHSFRegFn sHSFFile sHSFName
 	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro" 0
 	SetFunctionValue iHSFMade
-	Sv_Destruct sHSFText, sHSFValue, sHSFXml, sHSFFit, sHSFPath, sHSFIv
+	Sv_Destruct sHSFText, sHSFValue, sHSFXml, sHSFFit, sHSFPath, sHSFIv, sHSFRot, sHSFRotBox
 
 End

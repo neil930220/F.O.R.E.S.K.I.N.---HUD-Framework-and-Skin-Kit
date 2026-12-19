@@ -55,6 +55,7 @@ Int iHSFQn
 Float fHSFLz
 Ref rHSFJoinFn
 String_Var sHSFTpl
+String_Var sHSFRotBox
 Int iHSFVb
 Ref rHSFCnt
 Int iHSFSh
@@ -269,6 +270,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let fHSFQ := GetTimePlayed 0
 		Let sHSFXml := Call rHSFFrameFn sHSFFile sHSFName fHSFScale fHSFW fHSFH
 		Let fHSFQf += (GetTimePlayed 0) - fHSFQ
+		If Eval (Sv_Length sHSFXml) > 0
+			; Rotate= (1.5.0): RotRead.gek reads it (rect traits, _rq); _ro 1 lets Layer.gek turn the pictures (FlipSheet / frames too)
+			Let sHSFRotBox := ""
+			Let sHSFXml += Call (CompileScript "FORESKIN\RotRead.gek") aHSFIni rHSFIniFn sHSFName sHSFFile
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq") == 1
+				SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro" 1
+				Let sHSFRotBox := Sv_Construct "<_ra><copy src=%qparent()%q trait=%q_ra%q/></_ra><_cx><copy src=%qparent()%q trait=%q_cx%q/><sub src=%qme()%q trait=%qx%q/></_cx><_cy><copy src=%qparent()%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></_cy>"
+			EndIf
+		EndIf
 		Let iHSFLen := Sv_Length sHSFXml
 		If iHSFLen < 1
 			Let iHSFOk := 0
@@ -467,7 +477,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let fHSFQ := GetTimePlayed 0
 				Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 1
 				Let fHSFQl += (GetTimePlayed 0) - fHSFQ
-				If iHSFDir == 2
+				If Eval (Sv_Length sHSFRotBox) > 0
+					; Rotate= (FillRot.gek): no clip box - the picture is cut itself, so it turns with the rest
+					Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 0
+					Let sHSFPiece := Call (CompileScript "FORESKIN\FillRot.gek") sHSFPiece sHSFFill iHSFDir fHSFW fHSFH fHSFA fHSFB
+					Let sHSFPiece += "</rect>"
+				ElseIf iHSFDir == 2
 					Let fHSFSpan := (fHSFB - fHSFA) * fHSFW
 					sHSFXml += Sv_Construct "<rect name=%qFC%q><locus>1</locus><clipwindow>1</clipwindow><depth>1</depth><x>0</x><y>0</y><height>%g</height><width>%z<mul>%g</mul><add>%g</add></width>" fHSFH sHSFFill fHSFSpan (fHSFA * fHSFW)
 				ElseIf iHSFDir == 1
@@ -485,7 +500,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Fill: picture y not found, the fill will not line up" sHSFName
 					EndIf
 				EndIf
-				Let sHSFXml := sHSFXml + sHSFPiece + "</rect></rect>"
+				If Eval (Sv_Length sHSFRotBox) > 0
+					Let sHSFXml := sHSFXml + sHSFPiece
+				Else
+					Let sHSFXml := sHSFXml + sHSFPiece + "</rect></rect>"
+				EndIf
 				Let fHSFQ := GetTimePlayed 0
 				If Eval (Sv_Length sHSFXml) < 15000
 					InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFXml
@@ -552,9 +571,10 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	If Eval IsFormValid rHSFQFn
 		Call rHSFQFn fHSFQk fHSFQf 0 fHSFQl fHSFQx fHSFQo fHSFQi fHSFQr
 	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro" 0
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFTex, sHSFXml, sHSFPiece
 	Sv_Destruct sHSFFx, sHSFPre, sHSFPost, sHSFLay, sHSFNm
-	Sv_Destruct sHSFFill, sHSFBase, sHSFWa, sHSFTpl
+	Sv_Destruct sHSFFill, sHSFBase, sHSFWa, sHSFTpl, sHSFRotBox
 
 End
