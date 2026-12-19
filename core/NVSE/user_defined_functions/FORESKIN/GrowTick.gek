@@ -1,0 +1,78 @@
+Begin Function {}
+
+	; (1.5.0) Grow= boxes (Grow.gek): every frame, each shown box's _grw / _grh from its texts - the widest shown text +
+	; its pad minus the box's Size width (0 .. MaxGrow), and the most extra lines (T height - M height of a text with
+	; MaxWidth= - M is one line at full size). Written only when they change.
+	Int iHSFN
+	Int iHSFI
+	Int iHSFC
+	Int iHSFJ
+	Float fHSFW
+	Float fHSFH
+	Float fHSFT
+	Float fHSFM
+	String_Var sHSFG
+	String_Var sHSFB
+	String_Var sHSFE
+
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_n"
+	If iHSFN < 1
+		Return
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFG := "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/G" + $iHSFI + "/"
+		Let sHSFB := GetUIString (sHSFG + "_w")
+		Let sHSFB := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFB[1:-1]
+		Let fHSFT := GetUIFloat (sHSFB + "/_grk")
+		If fHSFT == 1
+			Let fHSFT := GetUIFloat (sHSFB + "/visible")
+		EndIf
+		If fHSFT > 0
+			Let fHSFW := 0
+			Let fHSFH := 0
+			Let iHSFC := GetUIFloat (sHSFG + "_c")
+			Let iHSFJ := 0
+			While iHSFJ < iHSFC
+				Let sHSFE := GetUIString (sHSFG + "_e" + $iHSFJ)
+				Let sHSFE := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFE[1:-1]
+				Let fHSFT := GetUIFloat (sHSFE + "/visible")
+				If fHSFT > 0
+					Let fHSFT := GetUIFloat (sHSFE + "/T/width")
+					Let fHSFT += GetUIFloat (sHSFG + "_p" + $iHSFJ)
+					If fHSFT > fHSFW
+						Let fHSFW := fHSFT
+					EndIf
+					Let fHSFM := GetUIFloat (sHSFE + "/M/height")
+					If fHSFM > 0
+						Let fHSFT := GetUIFloat (sHSFE + "/T/height")
+						Let fHSFT -= fHSFM
+						If fHSFT > fHSFH
+							Let fHSFH := fHSFT
+						EndIf
+					EndIf
+				EndIf
+				Let iHSFJ += 1
+			Loop
+			Let fHSFW -= GetUIFloat (sHSFG + "_b")
+			Let fHSFM := GetUIFloat (sHSFG + "_m")
+			If fHSFM >= 0 && fHSFW > fHSFM
+				Let fHSFW := fHSFM
+			EndIf
+			If fHSFW < 0
+				Let fHSFW := 0
+			EndIf
+			Let fHSFT := GetUIFloat (sHSFB + "/_grw")
+			If fHSFW != fHSFT
+				SetUIFloat (sHSFB + "/_grw") fHSFW
+			EndIf
+			Let fHSFT := GetUIFloat (sHSFB + "/_grh")
+			If fHSFH != fHSFT
+				SetUIFloat (sHSFB + "/_grh") fHSFH
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFG, sHSFB, sHSFE
+
+End

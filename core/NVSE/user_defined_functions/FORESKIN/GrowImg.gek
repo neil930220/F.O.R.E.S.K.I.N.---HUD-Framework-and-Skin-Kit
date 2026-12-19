@@ -1,0 +1,26 @@
+String_Var sHSFPic
+Float fHSFW
+Float fHSFH
+String_Var sHSFOld
+String_Var sHSFNew
+Int iHSFAt
+Int iHSFLen
+
+; (1.5.0) GrowImg ( picture xml from Layer.gek, its width, its height ) - the same picture with its size from the parent
+; widget (Icon.gek, a widget that grows - Grow= / Stretch=, Grow.gek): a plate stays as big as its box.
+Begin Function { sHSFPic, fHSFW, fHSFH }
+
+	Let sHSFOld := Sv_Construct "<width>%g</width><height>%g</height>" fHSFW fHSFH
+	Let iHSFAt := Sv_Find sHSFOld sHSFPic
+	If iHSFAt > 0
+		Let iHSFLen := Sv_Length sHSFOld
+		Let sHSFNew := sHSFPic[0:(iHSFAt - 1)]
+		Let sHSFNew += Sv_Construct "<width><copy src=%qparent()%q trait=%qwidth%q/></width><height><copy src=%qparent()%q trait=%qheight%q/></height>"
+		Let sHSFNew += sHSFPic[(iHSFAt + iHSFLen):-1]
+		SetFunctionValue sHSFNew
+	Else
+		SetFunctionValue sHSFPic
+	EndIf
+	Sv_Destruct sHSFOld, sHSFNew
+
+End

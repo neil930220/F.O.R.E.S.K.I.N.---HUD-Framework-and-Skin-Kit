@@ -1,0 +1,154 @@
+Array_Var aHSFIni
+String_Var sHSFName
+String_Var sHSFFile
+Float fHSFScale
+Float fHSFW
+Float fHSFH
+String_Var sHSFParent
+Ref rHSFIniFn
+Ref rHSFTk
+String_Var sHSFIv
+String_Var sHSFSt
+String_Var sHSFOut
+String_Var sHSFGy
+String_Var sHSFP
+String_Var sHSFBox
+String_Var sHSFE
+Array_Var aHSFL
+Array_Var aHSFE
+Int iHSFK
+Int iHSFI
+Int iHSFN
+Int iHSFAt
+Float fHSFM
+Float fHSFPad
+
+; (1.5.0) Grow ( ini section array, name, skin file, scale, width, height, parent ) - Frame.gek: the widget's <width>,
+; <height> and its grow traits (all HUD units):
+;   _grw / _grh  how much wider / taller than its Size it is now (0 for most widgets)
+;   _grk         1 = it grows (Grow=) or follows its parent's growth (Stretch=): its children then follow it
+;   _grx / _gry  added to x / y (Frame.gek): a child of a growing box keeps to its edge (parent's _grw times its own
+;                anchor), StackOn moves it by the growth of the widgets under it
+;   _grs         StackOn: how far the widgets it stacks on have grown in all (taller), shown ones only
+; Grow=Name+pad, Name+pad (texts inside this box): the box is as wide as the widest shown text + its pad (pixels:
+; the text's X plus the room right of it), never narrower than its Size, at most MaxGrow= wide; it is as much taller
+; as a text with MaxWidth= has lines more than one. GrowTick.gek measures the texts (every frame) and sets _grw / _grh:
+; a formula here may only point at widgets built before this one (Rebuild.gek), and the texts come after the box.
+; The box's own x reads its width live, so Pivot= says where it grows: Right - to the left, Bottom - upwards.
+; Stretch=W / H / WH (a child of a box that grows): its width / height grows with the parent (a plate, a line).
+; StackOn=<widget> (+ StackDir=Up (default) / Down): moves up (down) by how much that widget and the ones it stacks on
+; have grown taller - a column of cards that push each other.
+Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParent }
+
+	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
+	Let iHSFK := 0
+	If Eval (Sv_Length sHSFParent) > 0
+		Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFParent
+		Let iHSFK := GetUIFloat (sHSFP + "/_grk")
+	EndIf
+	If iHSFK == 1
+		Let sHSFOut := Sv_Construct "<_grx><copy src=%qHSF_%z%q trait=%q_grw%q/><mul src=%qme()%q trait=%q_ax%q/></_grx>" sHSFParent
+		Let sHSFGy := Sv_Construct "<copy src=%qHSF_%z%q trait=%q_grh%q/><mul src=%qme()%q trait=%q_ay%q/>" sHSFParent
+	Else
+		Let sHSFOut := "<_grx>0</_grx>"
+		Let sHSFGy := "<copy>0</copy>"
+	EndIf
+
+	Let sHSFIv := Call rHSFIniFn aHSFIni "StackOn" sHSFName sHSFFile
+	Let iHSFN := 0
+	If Eval (Sv_Length sHSFIv) > 0
+		Let iHSFN := IsComponentLoaded ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFIv)
+		If iHSFN != 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] StackOn=[%z] is not built above this section - left out" sHSFName sHSFIv
+		EndIf
+	EndIf
+	If iHSFN == 1
+		Let sHSFOut += Sv_Construct "<_grs><copy src=%qHSF_%z%q trait=%q_grs%q/><add><copy src=%qHSF_%z%q trait=%q_grh%q/><mul src=%qHSF_%z%q trait=%qvisible%q/></add></_grs>" sHSFIv sHSFIv sHSFIv
+		Let sHSFIv := Call rHSFIniFn aHSFIni "StackDir" sHSFName sHSFFile
+		If Eval (Sv_Find "down" sHSFIv) >= 0
+			Let sHSFGy += Sv_Construct "<add src=%qme()%q trait=%q_grs%q/>"
+		Else
+			Let sHSFGy += Sv_Construct "<sub src=%qme()%q trait=%q_grs%q/>"
+		EndIf
+	Else
+		Let sHSFOut += "<_grs>0</_grs>"
+	EndIf
+	Let sHSFOut += "<_gry>" + sHSFGy + "</_gry>"
+
+	Let sHSFIv := Call rHSFIniFn aHSFIni "Grow" sHSFName sHSFFile
+	Let sHSFSt := Call rHSFIniFn aHSFIni "Stretch" sHSFName sHSFFile
+	If iHSFK == 1
+		Let iHSFK := Sv_Length sHSFSt
+	EndIf
+	If Eval (Sv_Length sHSFIv) > 0
+		; the list for GrowTick: HSF_Skin/HSFGrw (_n boxes), one tile G<i> per box: _w |name, _b width, _m most growth
+		; (-1 none), _c texts, _e<j> |text, _p<j> its pad
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw") == 0
+			Let sHSFBox := Sv_Construct "<rect name=%qHSFGrw%q><visible>0</visible><_n>0</_n></rect>"
+			InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z" sHSFBox
+			rHSFTk = CompileScript "FORESKIN\GrowTick.gek"
+			If Eval IsFormValid rHSFTk
+				SetGameMainLoopCallback rHSFTk 1 1 1
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "GrowTick.gek did not compile - Grow boxes keep their Size"
+			EndIf
+		EndIf
+		Let iHSFAt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_n"
+		Let sHSFE := Call rHSFIniFn aHSFIni "MaxGrow" sHSFName sHSFFile
+		Let fHSFM := 0 - 1
+		If Eval (ToNumber sHSFE) > 0
+			Let fHSFM := (ToNumber sHSFE) * fHSFScale - fHSFW
+			If fHSFM < 0
+				Let fHSFM := 0
+			EndIf
+		EndIf
+		Let aHSFL := Sv_Split sHSFIv ", "
+		Let iHSFN := Ar_Size aHSFL
+		Let sHSFBox := Sv_Construct "<rect name=%qG%g%q><_w>|%z</_w><_b>%g</_b><_m>%g</_m><_c>%g</_c>" iHSFAt sHSFName fHSFW fHSFM iHSFN
+		If iHSFN > 0
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				Let aHSFE := Sv_Split (aHSFL[iHSFI]) "+"
+				Let fHSFPad := 0
+				If Eval (Ar_Size aHSFE) > 1
+					Let fHSFPad := ToNumber (aHSFE[1])
+				EndIf
+				Let fHSFPad := fHSFPad * fHSFScale
+				Let sHSFE := aHSFE[0]
+				Let sHSFBox += Sv_Construct "<_e%g>|%z</_e%g><_p%g>%g</_p%g>" iHSFI sHSFE iHSFI iHSFI fHSFPad iHSFI
+				Let iHSFI += 1
+			Loop
+		EndIf
+		Let sHSFBox += "</rect>"
+		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw" "%z" sHSFBox
+		Let iHSFAt += 1
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_n" iHSFAt
+		Let sHSFOut += "<_grw>0</_grw><_grh>0</_grh><_grk>1</_grk>"
+		Let iHSFK := 3
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Grow: %g text(s), most %g wider (-1 = no MaxGrow)" sHSFName iHSFN fHSFM
+	ElseIf iHSFK > 0
+		If Eval (Sv_Find "w" sHSFSt) >= 0
+			Let sHSFOut += Sv_Construct "<_grw><copy src=%qHSF_%z%q trait=%q_grw%q/></_grw>" sHSFParent
+		Else
+			Let sHSFOut += "<_grw>0</_grw>"
+		EndIf
+		If Eval (Sv_Find "h" sHSFSt) >= 0
+			Let sHSFOut += Sv_Construct "<_grh><copy src=%qHSF_%z%q trait=%q_grh%q/></_grh>" sHSFParent
+		Else
+			Let sHSFOut += "<_grh>0</_grh>"
+		EndIf
+		Let sHSFOut += "<_grk>1</_grk>"
+		Let iHSFK := 3
+	Else
+		Let sHSFOut += "<_grw>0</_grw><_grh>0</_grh><_grk>0</_grk>"
+	EndIf
+	If iHSFK == 3
+		Let sHSFGy := Sv_Construct "<width><copy>%g</copy><add src=%qme()%q trait=%q_grw%q/></width><height><copy>%g</copy><add src=%qme()%q trait=%q_grh%q/></height>" fHSFW fHSFH
+	Else
+		Let sHSFGy := Sv_Construct "<width>%g</width><height>%g</height>" fHSFW fHSFH
+	EndIf
+	Let sHSFGy += sHSFOut
+	SetFunctionValue sHSFGy
+	Sv_Destruct sHSFIv, sHSFSt, sHSFOut, sHSFGy, sHSFP, sHSFBox, sHSFE
+
+End

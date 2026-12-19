@@ -300,6 +300,10 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Let fHSFQ := GetTimePlayed 0
 			Let sHSFPiece := Call rHSFLayerFn sHSFText sHSFFile "Image" sHSFTex 0 0 fHSFW fHSFH 1 0
 			Let fHSFQl += (GetTimePlayed 0) - fHSFQ
+			; (1.5.0) an Icon that grows (Stretch= / Grow=, Grow.gek): its picture is as big as the widget (GrowImg.gek)
+			If Eval (Sv_Find "<_grk>1" sHSFXml) >= 0
+				Let sHSFPiece := Call (CompileScript "FORESKIN\GrowImg.gek") sHSFPiece fHSFW fHSFH
+			EndIf
 		EndIf
 		Let iHSFLen := Sv_Length sHSFPiece
 		If iHSFLen < 1

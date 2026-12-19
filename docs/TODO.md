@@ -52,6 +52,11 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 ## Text MaxWidth / Fit (auto shrink or next line, 2026-12-18, branch claude/project-thread-48b9c9) - DEPLOYED to the dev mods 2026-12-19 (chat/text-fit-dev), UNTESTED in game
 - Text.gek + new TextFit.gek; EFT + Vanilla notify / tracker / banner texts use it; editor PushLook writes M/zoom (DLL not rebuilt).
 - Test: F7 samples with a long text, a quest with a long name, F11 Size change on NtfQName.
+- 2026-12-19 owner: boxes grow instead of smaller letters - Grow= / MaxGrow= / Stretch= / StackOn= (Grow.gek, GrowTick.gek),
+  Fit default Wrap. EFT cards (grow left, wrap past 1100 px, push the cards above), tracker and banner wider; Vanilla
+  cards, tracker, banner wider. DEPLOYED to dev, UNTESTED. Test: F7 long sample, long quest name / objective, banner.
+  Open: Bar does not stretch (Vanilla NtfBar0 progress line stays 347); tracker rows cannot push each other when they
+  wrap; editor DLL Size change on a Grow box replaces the width formula until restart.
 
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +

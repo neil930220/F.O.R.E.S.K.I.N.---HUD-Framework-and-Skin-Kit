@@ -4014,3 +4014,18 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   Merge with main (update-rate, 2026-12-19) put Text.gek at 21236 bytes (gek_lint limit 21000): T's y formula,
   </text> and tile M moved into TextFit.gek (it now also takes font xml, colour extra xml and justify, and returns the
   whole end of T + M). Text.gek ~20780 bytes after that.
+- 2026-12-19, owner picked "Auto width, then next line" (no smaller letters ever): Grow= / MaxGrow= / Stretch= /
+  StackOn= (Grow.gek, called by Frame.gek for every widget; GrowTick.gek; GrowImg.gek). Box traits _grw / _grh (growth,
+  HUD units), _grk (grows: children follow), _grx / _gry (added to every widget's x / y: parent _grw * own _ax, parent
+  _grh * own _ay, -+ _grs), _grs (StackOn: prev _grs + prev _grh * prev visible). Width / height = Size + _grw / _grh.
+  WHY a tick and not a formula: the box is built before its texts, and Rebuild.gek says widgets may only point at
+  widgets built before them (forward refs = no value at parse, and the 2026-12-18 crash on destroy). So GrowTick
+  (main loop, every frame) reads HSF_<text>/T/width, M/height, T/height, visible and sets the box's _grw / _grh when
+  they change. List: HSF_Skin/HSFGrw (_n, tile G<i>: _w |box, _b Size width, _m MaxGrow - width or -1, _c, _e<j>
+  |text, _p<j> pad). Fit= default is now Wrap (TextFit.gek). Rect fill / Icon picture (single texture) copy the
+  parent's width / height when _grk is 1; Bar not done. Frame.gek load timings moved to FrameQ.gek (byte limit).
+  EFT: cards BottomRight (X=0, Y = old Y + 50 - 1440), Grow=NtfLine<n>+75 MaxGrow=1100, StackOn the card below,
+  plate WH / sep W, line Anchor=Left Y-25 MaxWidth=1025 Wrap; tracker Grow name+131 rows+60 MaxGrow 1100 (rows one line,
+  cannot push each other yet); banner Grow +200 MaxGrow 1600. Vanilla: cards Grow +57 (one line), tracker name+0 rows+18,
+  banner +20. UNTESTED in game: T width of a wrapped text = its widest line?, the box formula width read live by x,
+  StackOn chain, editor (old DLL) Size / drag on a Grow box writes width and kills the formula until restart.

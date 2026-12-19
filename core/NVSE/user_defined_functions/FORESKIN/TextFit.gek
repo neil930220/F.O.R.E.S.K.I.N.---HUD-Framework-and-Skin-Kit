@@ -15,8 +15,8 @@ Float fHSFJust
 
 ; (1.5.0) TextFit ( widget's ini section array, name, skin file, scale, full zoom, font xml, colour extra xml, justify ) -
 ; the end of tile T (<zoom>, <wrapwidth>, <y>, </text>) and tile M for a Text widget with MaxWidth= (pixels), "" when
-; it has none (moved out of Text.gek: its 21000-byte limit). Fit=Shrink (default): the letters get smaller until the
-; text fits, down to MinFit percent of the full size (50), past that it runs on. Fit=Wrap: the full size, and a line
+; it has none (moved out of Text.gek: its 21000-byte limit). Fit=Shrink: the letters get smaller until the
+; text fits, down to MinFit percent of the full size (50), past that it runs on. Fit=Wrap (default since the owner asked 2026-12-19 - letters never smaller): the full size, and a line
 ; that is too long goes on in the next one. Fit=Both: smaller down to MinFit (70), then the next line. Text.gek adds tile
 ; M (alpha 0): the same string at the full zoom, its width = the width the text needs. zoom = M zoom * (MaxWidth / M
 ; width, held to MinFit .. 1); + SysStkN * 0 because the game changes a text's width without telling the tiles that
@@ -29,12 +29,12 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFZoom, sHSFFont, sHS
 	Let fHSFW := ToNumber sHSFIv
 	If fHSFW > 0
 		Let fHSFW := fHSFW * fHSFScale
-		Let iHSFMode := 1
-		Let fHSFM := 50
+		Let iHSFMode := 2
+		Let fHSFM := 100
 		Let sHSFIv := Call rHSFIniFn aHSFIni "Fit" sHSFName sHSFFile
-		If Eval (Sv_Find "wrap" sHSFIv) >= 0
-			Let iHSFMode := 2
-			Let fHSFM := 100
+		If Eval (Sv_Find "shrink" sHSFIv) >= 0
+			Let iHSFMode := 1
+			Let fHSFM := 50
 		ElseIf Eval (Sv_Find "both" sHSFIv) >= 0
 			Let iHSFMode := 3
 			Let fHSFM := 70
