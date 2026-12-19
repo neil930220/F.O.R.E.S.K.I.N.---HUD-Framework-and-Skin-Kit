@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.4.1
+F.O.R.E.S.K.I.N. 1.4.2
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -69,7 +69,7 @@ In the editor:
   quicksave and quickload keep working.
 
 Some changes show at once; a few (a new widget, a different number of pips, the base size ...) need a
-game restart. The editor says which.
+game restart. The editor says which, and its "Rebuild the HUD now" button shows them without a restart.
 
 Settings: Data\Config\FORESKIN\FORESKIN.ini (the editor's Settings page changes the common ones):
   Skin          the skin in use (a folder name under Data\Config\FORESKIN\Skins)
@@ -181,7 +181,25 @@ CREDITS
 
 CHANGES
 -------
-1.4.2 (not released yet)
+1.4.2 (2026-12-19)
+- New: long texts keep to a width. Text MaxWidth= with Fit=Wrap (the default: on in the next line), Shrink (smaller
+  letters, down to MinFit=) or Both - quest names, notification cards, the tracker. Skin Guide section 6.
+- New: boxes that fit their texts. Grow= makes a frame, plate or card as wide / tall as the texts in it (MaxGrow=
+  caps it), Stretch= lets its children grow with it, StackOn= moves a widget by how much another one has grown (a
+  column of cards). The Vanilla skin's notification cards, quest tracker and banner use them. Skin Guide section 5.
+- New: Rotate= turns any widget (Icon, Fill, Bar, Pips, Rect, Text) in degrees, also live from a formula (a needle:
+  Rotate=HPRatio * 180); children turn with their parent.
+- New: the editor's "Rebuild the HUD now" button builds the HUD again from the skin (as a skin switch does), so
+  changes that waited for a game restart - new widgets, options that build widgets - show at once.
+- New: other mods' HUD parts can be placed at a fixed screen position ([Foreign.<name>] Fixed=1, the editor's
+  "Fixed place" box), for mods that move their part themselves (B42 Inspect is added fixed).
+- Fixed: random crashes after switching skins in game (Skins page) or rebuilding the HUD, mostly with Psycho Engine
+  Fixes: every HUD piece FORESKIN adds now leaves room for the game's end-of-text byte, which was written one byte
+  past its memory block.
+- Fixed: mouse clicks no longer fire the weapon while the F11 editor or S.A.C.K.'s mouse mode is open (the DLL
+  keeps the mouse buttons from the game there, also when another mod had switched attacking back on).
+- For bug reports: FORESKIN.ini [Debug] ValueCheck=1 makes the editor check the HUD's values for damage and log
+  the first broken one (FORESKIN_editor.log). Off by default; the check always runs before a skin switch.
 - Faster HUD numbers: number texts such as the ammo count now follow every frame (a fast gun no longer skips
   numbers). FORESKIN.ini [General] TextEvery= (texts with a game string, default 6 frames) and MarkerEvery= (how
   soon compass markers appear and follow, default 10). [Debug] NoFastText=1 = the old way.

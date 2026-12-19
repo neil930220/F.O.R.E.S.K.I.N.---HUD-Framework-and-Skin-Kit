@@ -88,14 +88,14 @@ that uses it changes.
   IfSetting=  (1.4.0) built only when a key of the same file has one of the values - for layouts or styles to pick
               in your own ini: IfSetting=MyHud:Layout=Wide,Tall (section MyHud, key Layout); several that must
               all hold: IfSetting=MyHud:Layout=Wide & MyHud:Frame=Open. Works on state sections too.
-              (1.5.0) [Opt.Name] and [Ini:file:Section:Key|default] are filled in first, and a condition
+              (1.4.1) [Opt.Name] and [Ini:file:Section:Key|default] are filled in first, and a condition
               whose key has no colon is compared as it is - a switch in a figure folder's ini (S.H.A.F.T.):
               IfSetting=[Ini:FORESKIN/Addons/SHAFT/figure/[Opt.ShaftFigure]/figure:Figure:Tone|0]=1
   Scale=      (1.4.0) this widget's size, its own X / Y and the numbers in its formulas, in percent:
               Scale=150, or Scale=Opt.Name for a slider option (read when the widget is built - restart after a
               change). Its parent does not change; its children take their own Scale. Works in skins and addons -
               B.O.N.E.R. (also built into the EFT skin) uses it for its figure and icon size options.
-  Rotate=     (1.5.0) turns the widget about its middle, in degrees, clockwise (Rotate=30; Rotate=-90 stands a bar
+  Rotate=     (1.4.2) turns the widget about its middle, in degrees, clockwise (Rotate=30; Rotate=-90 stands a bar
               upright). Every widget type. A formula turns it live: a needle, Rotate=HPRatio * 180. A number can be
               changed in the editor at once; adding or removing Rotate needs a restart. Children (Parent=) turn with
               their parent about the parent's middle (their own Rotate is added). A Text turns about its X / Y point.
@@ -104,16 +104,16 @@ that uses it changes.
               is not cut). The box the editor drags stays square.
   Preview=0   (1.4.0) left out of the editor's "show every widget" - full-screen layers, flashes, boot screens.
               Pick it alone in the editor (Show all of: the selected widget) to see it.
-  Grow=       (1.5.0) a box that fits its texts: Grow=NtfLine0+75 (or several: NtfQName+131, NtfQRow0+60). Each
+  Grow=       (1.4.2) a box that fits its texts: Grow=NtfLine0+75 (or several: NtfQName+131, NtfQRow0+60). Each
               entry is a Text widget inside the box (Parent=) + pixels of room (its X plus the room right of it).
               The box gets as wide as the widest shown text + its room, never narrower than its Size, at most
               MaxGrow= pixels wide; a text with MaxWidth= that goes on in more lines makes the box that much taller.
               Pivot= says where it grows: Pivot=Right grows to the left, Pivot=Top / Bottom centre grows both ways,
               Pivot=Bottom grows upwards. Children keep to the edge their Anchor names (a Right child moves with
               the right edge). A Rect's fill grows with it. Measured every frame; needs a restart to add.
-  Stretch=W   (1.5.0) a child of a Grow box that grows with it: W (wider), H (taller) or WH - a plate, a line, a
+  Stretch=W   (1.4.2) a child of a Grow box that grows with it: W (wider), H (taller) or WH - a plate, a line, a
               background. Rect fills and Icon pictures stretch (Bars do not yet).
-  StackOn=    (1.5.0) StackOn=NtfCard0: this widget moves up by how much NtfCard0 (and what NtfCard0 stacks on)
+  StackOn=    (1.4.2) StackOn=NtfCard0: this widget moves up by how much NtfCard0 (and what NtfCard0 stacks on)
               has grown taller - while shown. StackDir=Down moves it down instead. A column of cards that push
               each other. The widget named must come above this one in the file.
 
@@ -160,7 +160,7 @@ Text
     Text={TgtKey} {TgtAction}
     Color=20,22,24
     Plate=@Danger if TgtSteal else @Bone
-  (1.5.0) MaxWidth= (pixels): the longest the text may be - a quest name, a notification, any text that can run
+  (1.4.2) MaxWidth= (pixels): the longest the text may be - a quest name, a notification, any text that can run
   past its frame. Fit= says what a longer text does: Wrap (when left out) - full size, it goes on in the next line;
   Shrink - the letters get smaller until it fits, down to MinFit= percent of Size (50), past that it runs on; Both -
   smaller down to MinFit (70 when left out), then the next line. The line keeps its middle where a full-size line
@@ -607,7 +607,8 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
 - A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame= / Fill= / FillBox= / Rotate=, HideStock, BaseHeight, Atlas, PipTexture
-  and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one.
+  and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one; its
+  "Rebuild the HUD now" button (1.4.2) builds the HUD again from the skin instead, like a skin switch.
 
 
 14. WHEN SOMETHING DOES NOT SHOW
