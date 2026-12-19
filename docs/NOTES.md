@@ -4091,6 +4091,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Engine side cleared: a tile's red/green/blue go to the shader as floats / 255 (tile_ob1_variant.cpp Tile_UpdateTile
   flags & 8, no byte wrap); the figure textures are pure white (all BONER / EFT figure dds checked).
 - Fix (DxHud.gek): after each Floor, step back by one when channel * divisor > value (the products are exact in the
-  script's doubles), then clamp each channel 0..255. Untested in game.
+  script's doubles), then clamp each channel 0..255. Tested in game 2026-12-19
+  (uHUDColor 0xFFFFFFFF: figure white / hurt parts amber, no magenta pixel; merged to main).
 - Rule: Floor / Ceil / every kParamType_Float argument is a 32-bit float - an argument above 2^24 (or a quotient just
   under an integer) loses precision. Check the result back in the script's doubles.

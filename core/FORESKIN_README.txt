@@ -189,6 +189,8 @@ CHANGES
   left in your pack, like the game's HUD. New channel AmmoTotal = every round you carry.
 - Fixed: the ammo count no longer flickers at the start of a reload (the game reports a full magazine for one
   frame there).
+- Fixed: a white game HUD colour (R, G and B sliders at the maximum) made the colour HUD magenta in skins and addons
+  (B.O.N.E.R. figure). Every HUD colour now comes through exactly.
 
 1.4.1
 - New: other languages. Skins can offer their fonts as options (Font=[Opt.FontText]); with [Fonts] Design= in
