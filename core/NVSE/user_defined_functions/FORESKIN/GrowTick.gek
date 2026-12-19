@@ -19,6 +19,10 @@ Begin Function {}
 	If iHSFN < 1
 		Return
 	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_lg") == 0
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_lg" 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "grow: GrowTick runs, %g box(es)" iHSFN
+	EndIf
 	Let iHSFI := 0
 	While iHSFI < iHSFN
 		Let sHSFG := "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/G" + $iHSFI + "/"
@@ -63,12 +67,13 @@ Begin Function {}
 				Let fHSFW := 0
 			EndIf
 			Let fHSFT := GetUIFloat (sHSFB + "/_grw")
-			If fHSFW != fHSFT
+			Let fHSFM := GetUIFloat (sHSFB + "/_grh")
+			If fHSFW != fHSFT || fHSFH != fHSFM
 				SetUIFloat (sHSFB + "/_grw") fHSFW
-			EndIf
-			Let fHSFT := GetUIFloat (sHSFB + "/_grh")
-			If fHSFH != fHSFT
 				SetUIFloat (sHSFB + "/_grh") fHSFH
+				; (a log line per change while this is new - the box's width then should be Size + growth)
+				Let fHSFT := GetUIFloat (sHSFB + "/width")
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "grow: %z wider %g, taller %g, width now %g" sHSFB fHSFW fHSFH fHSFT
 			EndIf
 		EndIf
 		Let iHSFI += 1

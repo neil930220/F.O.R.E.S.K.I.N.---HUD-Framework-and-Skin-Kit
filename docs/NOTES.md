@@ -4029,3 +4029,9 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   cannot push each other yet); banner Grow +200 MaxGrow 1600. Vanilla: cards Grow +57 (one line), tracker name+0 rows+18,
   banner +20. UNTESTED in game: T width of a wrapped text = its widest line?, the box formula width read live by x,
   StackOn chain, editor (old DLL) Size / drag on a Grow box writes width and kills the formula until restart.
+- 2026-12-19 14:05 owner screenshot: the EFT tracker did not widen at all (header, bars, plates at 460, rows past the
+  right edge). Cause: Layout.gek (called by Icon / Rect / Bar right after the build, and by the editor on a size key)
+  sets width / height of the widget and its Image / Fill with SetUIFloat - that replaces the Size + _grw formula for
+  good. Fix: Layout.gek returns for an Icon / Rect with _grk 1. GrowTick logs 'grow: GrowTick runs' once and one line
+  per change (box, growth, width now) while this is new. EFT NtfQStrike0..4: Bar 400x2 Value=QstNLen*0.024 -> Rect
+  Size=1x2 Grow=NtfQRow<n>+0 MaxGrow=1040: the strike is as long as its row text.
