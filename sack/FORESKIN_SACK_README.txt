@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.1.0
+S.A.C.K. - Search & Asset Container Kit, 1.1.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -79,6 +79,12 @@ Options page (Fonts) for Chinese, Japanese, Korean, Russian ... item names, and 
 With another skin, or to fix it yourself: Font=7 in [SACK] of addon.ini (7 = the game's font, which language
 patches replace). 中文亂碼: addon.ini 的 Font=7。
 
+GAME CRASHES A SECOND AFTER LOADING?
+------------------------------------
+On a few PCs the game crashes about a second after a save loads (CrashLogger: EXCEPTION_PRIV_INSTRUCTION, a "SACK"
+node in the list) when S.A.C.K. draws its texts in the EFT skin's Bender font. Set Font=3 in [SACK] of
+Data\Config\FORESKIN\Addons\SACK\addon.ini (or 7 with the EFT skin) and restart the game. Your HUD keeps its fonts.
+
 FILES
 -----
   Data\Config\FORESKIN\Addons\SACK\addon.ini
@@ -92,6 +98,8 @@ FILES
 
 CHANGES
 -------
+1.1.1 - Fix: a crash a second after S.A.C.K. started when the EFT skin's font file was there but another skin
+        was in use. Font=0 now takes the Bender font only with the EFT skin, else game font 3.
 1.1.0 - Right-click menu on found items (TAKE / TAKE AMOUNT... / INSPECT) and the INSPECT window: the item's 3D
         model, its stats and its description (S.A.C.K. does not need B.A.N.K. for it). New setting InspectKey
         (23 = I). With F.O.R.E.S.K.I.N. 1.4.1 the 3D model stays inside the window's frame.

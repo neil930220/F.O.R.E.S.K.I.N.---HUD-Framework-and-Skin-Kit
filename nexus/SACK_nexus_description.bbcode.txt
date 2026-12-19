@@ -49,6 +49,9 @@ Without it every item shows its Pip-Boy picture in one cell. For a picture and a
 [*]Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 [/list]
 
+[size=4][b]Game crashes a second after loading?[/b][/size]
+On a few PCs the game crashes about a second after a save loads when S.A.C.K. draws its texts in the EFT skin's Bender font. Set [b]Font=3[/b] in [SACK] of Data\Config\FORESKIN\Addons\SACK\addon.ini (or 7 with the EFT skin) and restart the game. Your HUD keeps its fonts.
+
 [size=4][b]Scripted containers and quest bodies[/b][/size]
 Some containers and bodies run a script when they are opened - a quest moves on, a trap goes off. S.A.C.K. opens those the way the game does: when you start searching, their script runs (without the game's menu popping up). A few only work through the game's own menu - one that shows a message, a vending machine, a destructible one, one that checks who opened it - and those get the game's menu, as in Just Assorted Mods' loot menu. Locked ones too: unlock them first.
 

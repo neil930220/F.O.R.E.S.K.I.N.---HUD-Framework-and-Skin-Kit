@@ -65,6 +65,17 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   cards, tracker, banner wider. TESTED OK in game by the owner 2026-12-19 ("all work"), merged to main.
   Open: Bar does not stretch (Vanilla NtfBar0 progress line stays 347); tracker rows cannot push each other when they
   wrap; editor DLL Size change on a Grow box replaces the width formula until restart.
+## 1.4.2: S.A.C.K. crash with the EFT font (Nexus report 2026-12-16, fixed for the reporter by Font=3) - BUILT, packed as FORESKIN-SACK-1.1.1.zip (sha e0a8054cdddc61e0, project files release-1.4.1-fix/), UNTESTED in game
+- Reporter (Windows, Vanilla skin, EFT files present) crashed ~1 s after "S.A.C.K. active" (CrashLogger: freed child of a
+  text tile under HSF_Root/SACK, render pass). addon.ini [SACK] Font=3 stopped it. NoAddonDefer=1 alone did not.
+- Cause: SACK\Fonts.gek picks 27/28 when textures\fonts\FORESKIN_Bender*.fnt exists, without checking that the game
+  registered them (NVSE\plugins\xfonts\FORESKIN_EFT.txt). Grid.gek has the same Bender_Bold check.
+- Fix (owner 2026-12-16 "fix the bug"): SACK\Fonts.gek Font=0 picks Bender only when the .fnt AND
+  xfonts\FORESKIN_EFT.txt exist AND the active skin has [Fonts] Design=27 (EFT), else font 3. Grid.gek needs no change
+  (it takes _fbd from Build). FORESKIN.ini [Debug] now lists NoLazyGrid=0. addon.ini comment updated.
+- Test: EFT skin -> FORESKIN.log "sack: fonts 27 / 28"; Vanilla skin with EFT files -> "sack: fonts 3 / 3", no crash.
+- 2026-12-17: tested OK on dev, 1.1.1 uploaded. Reporter crashed again on the EFT skin (SACK still 27/28 there). Owner: keep
+  Bender, Font=3 note added to README / addon.ini / Nexus texts (next S.A.C.K. zip). Second report -> stop auto Bender in SACK.
 
 ## S.P.E.R.M. 1.2 sizes + cartridges (branch chat/sperm-sizes, 2026-12-12) - shipped set regenerated + SPERM-1.2.zip packed, NOT run in game
 - k12 (2026-12-13): shipped set redrawn (71 cartridge dds, df8b1fc), SPERM-1.2.zip repacked, deployed to SACK (dev) +

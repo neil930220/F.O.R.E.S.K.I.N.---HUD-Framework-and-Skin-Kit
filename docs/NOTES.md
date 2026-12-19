@@ -4168,3 +4168,18 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - Skin Guide "(1.5.0)" tags were the dev name of what shipped: [Opt.] / [Ini:] -> (1.4.1), Rotate / Grow / Stretch /
   StackOn / MaxWidth -> (1.4.2). Script comments still say 1.5.0.
 - Zip FORESKIN-1.4.2.zip sha256 95cfea5dacb2829b, DLL 61d137356a0f1a79.
+# 2026-12-16 Nexus crash on 1.4.1: S.A.C.K. with the EFT font on the Vanilla skin
+- Windows player, Vanilla skin, EFT files present: crash ~1 s after "==== S.A.C.K. 1.0.3 active" (CrashLogger
+  EXCEPTION_PRIV_INSTRUCTION, eip in the stack, ecx = a text tile's NiNode under HSF_Root/SACK whose child was freed,
+  render pass). FORESKIN.log: "sack: fonts 27 / 28". addon.ini [SACK] Font=3 stopped it; NoAddonDefer=1 did not.
+- Fonts.gek chose 27 from FileExists of the .fnt only. Now also needs xfonts\FORESKIN_EFT.txt and skin [Fonts]
+  Design=27. Why 27 crashed on his game (txt missing? left-over .fnt?) was not confirmed.
+- Text tiles show as "(null)" NiNodes in CrashLogger's child lists.
+- WriteStringToFile log: the reporter first sent FORESKIN_editor.log; the script log is Data\Config\FORESKIN\FORESKIN.log.
+- 2026-12-17 same reporter on the EFT skin with S.A.C.K. 1.1.1 (FontText 27 / FontBold 28 default -> SACK 27/28): crash log
+  IDENTICAL (eip 0x001AF7DC, ret 0x00A59C76, ecx = text node under SACK with a freed child, TileText SACK/Nm on the stack,
+  ~1:30 played, grid not built) -> deterministic on his PC. His Bender files parse (FontFit: Bold caps 18) and the EFT
+  skin's own 27/28 texts work; only SACK's texts in 27/28 crash. Changing SACK Font fixed it again. Not reproducible on
+  the owner's Proton (EFT + Font=27, Vanilla + Font=0, grid opened). JIP LN loads xfonts (patches_game.h
+  InitFontManagerHook): ids 10-89 with no / failed file point at font 3, so "font not loaded" cannot be it on current JIP.
+  Owner's pick: keep Bender, document Font=3 (README, addon.ini, Nexus). Revisit if a second report comes.
