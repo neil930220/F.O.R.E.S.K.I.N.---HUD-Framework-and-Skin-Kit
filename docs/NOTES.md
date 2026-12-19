@@ -4035,3 +4035,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   good. Fix: Layout.gek returns for an Icon / Rect with _grk 1. GrowTick logs 'grow: GrowTick runs' once and one line
   per change (box, growth, width now) while this is new. EFT NtfQStrike0..4: Bar 400x2 Value=QstNLen*0.024 -> Rect
   Size=1x2 Grow=NtfQRow<n>+0 MaxGrow=1040: the strike is as long as its row text.
+- 2026-12-19 14:13: cards only 90 wider: T/width of a text with wrapwidth is not its line length - GrowTick reads M/width
+  (the one full-size line) when M is there. Traits are float32: an exact compare wrote and logged every frame (4000+
+  lines) - now only a change over 0.5. Log after the fix: card widest text 523 -> card 573 wide, back to 360 for a short
+  one. Owner 14:24: "all work" - merged to main; the per-change log line removed (the once 'GrowTick runs' line stays).

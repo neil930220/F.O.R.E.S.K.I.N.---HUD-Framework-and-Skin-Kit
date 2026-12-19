@@ -86,9 +86,6 @@ Begin Function {}
 			If fHSFT > 0.25
 				SetUIFloat (sHSFB + "/_grw") fHSFW
 				SetUIFloat (sHSFB + "/_grh") fHSFH
-				; (a log line per change while this is new - the box's width then should be Size + growth)
-				Let fHSFT := GetUIFloat (sHSFB + "/width")
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "grow: %z wider %g, taller %g, width now %g (widest text %g)" sHSFB fHSFW fHSFH fHSFT fHSFX
 			EndIf
 		EndIf
 		Let iHSFI += 1

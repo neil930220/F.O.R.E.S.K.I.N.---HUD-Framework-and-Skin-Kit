@@ -49,12 +49,12 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Lesson: the .gek change and the editor DLL must go in together - the old editor saves X / Y as an offset, the new
   tick read it as a place with Fixed=1 and the text went off the screen (owner saw nothing on inspect).
 
-## Text MaxWidth / Fit (auto shrink or next line, 2026-12-18, branch claude/project-thread-48b9c9) - DEPLOYED to the dev mods 2026-12-19 (chat/text-fit-dev), UNTESTED in game
+## Text MaxWidth / Fit + Grow boxes (2026-12-18/19, chat/text-fit-dev) - TESTED OK in game 2026-12-19, merged to main
 - Text.gek + new TextFit.gek; EFT + Vanilla notify / tracker / banner texts use it; editor PushLook writes M/zoom (DLL not rebuilt).
 - Test: F7 samples with a long text, a quest with a long name, F11 Size change on NtfQName.
 - 2026-12-19 owner: boxes grow instead of smaller letters - Grow= / MaxGrow= / Stretch= / StackOn= (Grow.gek, GrowTick.gek),
   Fit default Wrap. EFT cards (grow left, wrap past 1100 px, push the cards above), tracker and banner wider; Vanilla
-  cards, tracker, banner wider. DEPLOYED to dev, UNTESTED. Test: F7 long sample, long quest name / objective, banner.
+  cards, tracker, banner wider. TESTED OK in game by the owner 2026-12-19 ("all work"), merged to main.
   Open: Bar does not stretch (Vanilla NtfBar0 progress line stays 347); tracker rows cannot push each other when they
   wrap; editor DLL Size change on a Grow box replaces the width formula until restart.
 
