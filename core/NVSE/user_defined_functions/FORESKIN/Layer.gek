@@ -27,6 +27,10 @@ Begin Function { sHSFColor, sHSFFile, sHSFLayer, sHSFTex, fHSFX, fHSFY, fHSFW, f
 		Else
 			sHSFOut += Sv_Construct "<x>%g</x>" fHSFX
 		EndIf
+		; Rotate= (1.5.0, Frame.gek): turn about the parent's middle (_cx / _cy, from this picture's own top-left)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro") == 1
+			sHSFOut += Sv_Construct "<rotateangle><copy src=%qparent()%q trait=%q_ra%q/></rotateangle><rotateaxisx><copy src=%qparent()%q trait=%q_cx%q/><sub src=%qme()%q trait=%qx%q/></rotateaxisx><rotateaxisy><copy src=%qparent()%q trait=%q_cy%q/><sub src=%qme()%q trait=%qy%q/></rotateaxisy>"
+		EndIf
 		sHSFOut += Sv_Construct "</image>"
 	EndIf
 	SetFunctionValue sHSFOut

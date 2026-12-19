@@ -1,0 +1,45 @@
+; RotRead ( ini cache, ini getter, name, file ) -> the rotate traits for a widget's rect, or "" (1.5.0; Icon / Rect / Bar
+; add them to Frame.gek's rect right after it - Frame.gek is at the 21 KB script limit).
+; Rotate= is in degrees, clockwise, a number or a formula (ExprTop.gek). _ra = the angle as the engine wants it
+; (radians, counter-clockwise - RotProbe 2026-12-19), _cx / _cy = the middle of the widget. Each picture of an
+; Icon / Rect / Bar turns about it: rotateaxisx = parent _cx - its own x (Layer.gek, Rect.gek, Bar.gek). The rect
+; itself does not turn, so a child widget (Parent=) does not turn with its parent. Sets HSF_Skin/_rq 1 when it turns.
+Array_Var aHSFIni
+Ref rHSFIniFn
+String_Var sHSFNm
+String_Var sHSFFl
+String_Var sHSFTx
+String_Var sHSFPc
+String_Var sHSFOut
+Float fHSFRot
+Begin Function { aHSFIni, rHSFIniFn, sHSFNm, sHSFFl }
+	; _ro 1 makes Layer.gek give its pictures the rotate traits. Only Icon, Rect and Bar set it (from _rq, after
+	; this call) and put it back to 0: a compass calls Layer.gek too and must not turn half its parts.
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq" 0
+	Let sHSFOut := ""
+	Let sHSFTx := Call rHSFIniFn aHSFIni "Rotate" sHSFNm sHSFFl
+	If Eval (Sv_Length sHSFTx) > 0
+		Let fHSFRot := ToNumber sHSFTx
+		Let sHSFPc := Sv_Construct "%g" fHSFRot
+		If Eval sHSFPc == sHSFTx
+			If fHSFRot != 0
+				Let fHSFRot := (0 - fHSFRot) * 0.01745329
+				Let sHSFOut := Sv_Construct "<_ra>%.6f</_ra>" fHSFRot
+			EndIf
+		Else
+			Let sHSFPc := Call (CompileScript "FORESKIN\ExprTop.gek") sHSFTx 1
+			If Eval (Sv_Length sHSFPc) > 0
+				Let sHSFOut := Sv_Construct "<_ra>%z<mul>-0.01745329</mul></_ra>" sHSFPc
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Rotate=[%z] cannot be read - not turned" sHSFNm sHSFTx
+			EndIf
+		EndIf
+		If Eval (Sv_Length sHSFOut) > 0
+			sHSFOut += Sv_Construct "<_cx><copy src=%qme()%q trait=%qwidth%q/><mul>0.5</mul></_cx><_cy><copy src=%qme()%q trait=%qheight%q/><mul>0.5</mul></_cy>"
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_rq" 1
+		EndIf
+	EndIf
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFTx, sHSFPc, sHSFOut
+End
