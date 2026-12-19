@@ -116,6 +116,32 @@ Begin Function {}
 			Return
 		EndIf
 	EndIf
+	; 1.4.2: in game mode take back the attack control and the left mouse button when another mod switched them on again
+	; in the middle of editing (as S.A.C.K. Mouse.gek mode 2 - Realtime Pip-Boy Map does EnableControl 4 when its arm
+	; animation ends). Added to _pl / _pk so EditKeys / EditEnd give them back.
+	If fHSFVal == 2
+		If IsControlDisabled 4
+		Else
+			DisableControl 4
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pa" 1
+			Let sHSFText := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pl"
+			If Eval (Sv_Find ",4," sHSFText) < 0 && (Sv_Find "|4," sHSFText) < 0
+				Let sHSFText += "4,"
+				SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pl" (sHSFText)
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: the attack control was switched on by something else - taken back"
+		EndIf
+		If IsKeyDisabled 256
+		Else
+			DisableKey 256
+			Let sHSFText := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pk"
+			If Eval (Sv_Find ",256," sHSFText) < 0 && (Sv_Find "|256," sHSFText) < 0
+				Let sHSFText += "256,"
+				SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pk" (sHSFText)
+			EndIf
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: the left mouse button was switched on by something else - taken back"
+		EndIf
+	EndIf
 	; something switched the HUD cursor off (a closing menu, another mod): switch it back on, else end editing
 	Set iHSFOn to ToggleHUDCursor
 	If iHSFOn != 1

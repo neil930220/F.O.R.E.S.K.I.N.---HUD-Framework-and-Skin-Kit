@@ -4138,3 +4138,23 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   (uHUDColor 0xFFFFFFFF: figure white / hurt parts amber, no magenta pixel; merged to main).
 - Rule: Floor / Ceil / every kParamType_Float argument is a 32-bit float - an argument above 2^24 (or a quotient just
   under an integer) loses precision. Check the result back in the script's doubles.
+
+# 2026-12-19 menu clicks fired the weapon (QQ report, branch claude/project-thread-cofs78)
+- Report: FORESKIN 1.4.1 + S.A.C.K. 1.1.1, huge B42 / kNVSE load order; video shows real shots on clicks in the S.A.C.K.
+  grid (mouse mode) and in F11. Which mod does it is NOT known (most of the player's mods are not on the owner's PC).
+- xNVSE (Commands_Input.cpp, Hooks_DirectInput8Create.cpp): DisableKey / DisableControl = one user+script flag pair per
+  key, not counted; EnableControl 4 clears key 256 too. TapControl / HoldControl inject only when not script-disabled.
+  Buffered GetDeviceData is not filtered (the game uses it only for keyboard typing, fnv_decomp).
+- fnv_decomp: attack = PlayerCharacter_Update 0x93E860 -> CheckUserInputAttacks 0x948310 -> Controls_GetUserAction
+  0xA24660 on the mouse state read by GetDeviceState in Controls_UpdateValues 0xA23010 (+0x1B30 now, +0x1B44 last frame).
+  With an XInput pad connected only the pad is read. VATS uses ForceUserAction(4) 0xA24280 (sets +0x1B30 itself).
+  Whole attack skipped when PlayerCharacter+0x680 & 8 (DisablePlayerControls 'fighting'; bit 1 = movement hides the
+  HUD, bit 8 does not; setting bit 8 via 0x95F590 holsters the weapon; saved in the save; plain EnablePlayerControls
+  clears all 7 bits). Not used.
+- Psycho Engine Fixes' dashboard (github acidpointer/psycho, psycho-engine-fixes-helper/src/input.rs) blocks input by a
+  vtable hook on the game's DI devices (0x011F35CC +0x2C / +0x30) GetDeviceState / GetDeviceData, zeroing after the
+  original call. FORESKIN.dll 1.4.2 does the same for the mouse buttons only (UpdateMouseBlock / HookDIGetState) while
+  F11 edits without a game menu or S.A.C.K. _mm = 1; buttons stay cleared after the block until all are up.
+  Log lines "mouse block: ...". DLL sha256 11f2f1d6c73fe8a6. UNTESTED in game.
+- Editor .gek: EditStart now also DisableKey 256; EditTick takes control 4 / key 256 back (0607967). UNTESTED.
+- Owner tested the mouse block in game 2026-12-19: "ok,work". Merged to main; main's DLL rebuilt from merged source.

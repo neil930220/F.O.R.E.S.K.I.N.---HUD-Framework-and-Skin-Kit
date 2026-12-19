@@ -32,6 +32,9 @@ Begin Function {}
 	; EditEnd gives them back. Other mods' hotkeys read the keyboard themselves, so every key and the extra mouse buttons
 	; are switched off as well, except Esc, the console key, F11/peek key, quicksave/quickload keys and Print Screen.
 	; EditTick (EditKeys) gives keys and the attack button back while a game menu is open.
+	; 1.4.2: the left mouse button (256) is switched off too, as S.A.C.K. 1.0.2 does: with only control 4 off an
+	; attack / animation mod that reads the button itself still fired on a click (QQ report 2026-12-17). The DLL reads
+	; the mouse with GetAsyncKeyState and EditTick with IsKeyPressed 256 2, neither sees DisableKey.
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pm" 0
 	; drag snapping ([General] Snap = distance in screen pixels, Grid = skin pixels, 0 = off); the editor DLL changes them live
 	Let fHSFNeg := GetINIFloat "General:Snap" "FORESKIN/FORESKIN"
@@ -78,7 +81,7 @@ Begin Function {}
 			Let iHSFC := 1
 		EndIf
 		While iHSFC < 264
-			If iHSFC == 1 || iHSFC == 41 || iHSFC == 183 || iHSFC == 256
+			If iHSFC == 1 || iHSFC == 41 || iHSFC == 183
 				Let iHSFD := 1
 			ElseIf iHSFC == fHSFK1 || iHSFC == fHSFK2 || iHSFC == iHSFK3 || iHSFC == iHSFK4
 				Let iHSFD := 1
