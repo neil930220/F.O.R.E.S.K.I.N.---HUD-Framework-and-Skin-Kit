@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## B.A.N.K.: owned loose items in the trader's cell as stock (chat/bank-loose-stock 90ab7b9, 2026-12-19) - DEPLOYED 21:10:58, UNTESTED in game
+## B.A.N.K.: owned loose items in the trader's cell as stock (chat/bank-loose-stock 90ab7b9, 2026-12-19) - DEPLOYED 21:10:58, opened in game 21:15 (Chet: 8 owned containers + XMRC, 82 owned loose items, side 1 179 items, no errors; no buy yet)
 - Srcs.gek -> *BkLoose (world refs: item types of TESObjectCELL::FillBarterContainer, keys out, carryable lights only,
   owner = merchant base / leveled base, XOWN else cell owner). Pack/Info list them (stock merchant service filter),
   Loose.gek buys: SetOwnership (player) + Activate PlayerRef, partial stacks SetRefCount + AddItem. Load-order scan
@@ -11,7 +11,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Check: Chet - log "N owned loose items in the cell", buy one shelf item -> log "loose buy ... picked up world ref",
   the item leaves the shelf, no theft / karma.
 - B (faction-owned stock, allow-sell FACT +0x34 0x200): BANK.dll 0.1 (editor/bank/bank.cpp, build.sh -> bank/NVSE/plugins/BANK.dll,
-  event BANK:FactionSell, log BANK_dll.log) + FacSell.gek + Srcs.gek owner test - committed, NOT DEPLOYED, UNTESTED. Without
+  event BANK:FactionSell, log BANK_dll.log) + FacSell.gek + Srcs.gek owner test - DEPLOYED 21:16:26 (BANK.dll be815003aceb7f88), UNTESTED. Without
   BANK.dll: one log line "no answer from BANK.dll", faction stock left out. FORESKIN.dll's FORESKIN:BarterDiscount /
   FORESKIN:BuyPerk (B.A.N.K. only) could move into BANK.dll later. BANK.dll must go into the B.A.N.K. release zip.
 - The stock
