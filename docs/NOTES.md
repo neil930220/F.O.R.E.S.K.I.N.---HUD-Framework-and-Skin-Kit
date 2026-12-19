@@ -3912,3 +3912,12 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the late set); every figure sheet stays late (Vault Boy 0.99 MP, Operator 1.1 MP, S.H.A.F.T. 2.3 MP).
   The rows come from the SheetMaxSide check (iHSFE): iHSFN is the
   <zoom> find position by then, not the frame count. Tested OK in game 2026-12-19 00:08 Taipei.
+
+## 2026-12-19 rotateangle on injected HUD pictures (Debug RotProbe=1, tested in game 11:07 Taipei)
+- Works on pictures injected under HUDMainMenu (FORESKIN\white.dds, 120 x 40 units, 1440p screenshot).
+- `<rotateangle>` is in **radians**, positive = **counter-clockwise** on screen. 45 gave ~58 deg
+  (45 rad mod 2 pi = 1.018 rad = 58.3 deg); 0.7854 gave 45 deg.
+- `<rotateaxisx>` / `<rotateaxisy>` = the pivot in **HUD units from the picture's top-left** (same units as
+  x / y / width / height; the engine scales them like everything else). Axis 0/0 turns about the top-left corner;
+  60/20 (half of 120 x 40) turned the bar about its middle exactly. 90/30 and 40/13.3 were off-centre.
+- So a skin key Rotate=<deg> needs: rotateangle = deg * pi / 180 (negate for clockwise), axis = width/2, height/2.
