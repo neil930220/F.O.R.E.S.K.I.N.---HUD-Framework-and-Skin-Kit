@@ -3,6 +3,16 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## B.A.N.K.: owned loose items in the trader's cell as stock (chat/bank-loose-stock 90ab7b9, 2026-12-19) - DEPLOYED 21:10:58, UNTESTED in game
+- Srcs.gek -> *BkLoose (world refs: item types of TESObjectCELL::FillBarterContainer, keys out, carryable lights only,
+  owner = merchant base / leveled base, XOWN else cell owner). Pack/Info list them (stock merchant service filter),
+  Loose.gek buys: SetOwnership (player) + Activate PlayerRef, partial stacks SetRefCount + AddItem. Load-order scan
+  (NOTES): 54 traders, ~2600 refs (Chet 83, Mick 168, Miguel 97, Gloria Van Graff 95).
+- Check: Chet - log "N owned loose items in the cell", buy one shelf item -> log "loose buy ... picked up world ref",
+  the item leaves the shelf, no theft / karma.
+- Open: B = faction-owned stock with the allow-sell flag (FACT +0x34 0x200) -> BANK.dll (editor/bank). The stock
+  merchant service filter is applied to the loose items only, not yet to the merchant's / containers' own items.
+
 ## B.A.N.K.: trader stock from containers the merchant owns in its cell (chat/bank-owned-stock 593f211, 2026-12-19) - DEPLOYED 21:02, TESTED in game 21:05 (owner: "販賣機 work"; log: 14 AVM opens, "stock source - owned container AVM Container", 2 stock sources, 4-12 ammo kinds listed), MERGED into main
 - Nexus report (Ashcrow22): Ammo Vending Machines shows no stock in B.A.N.K. Fix copies the stock rule (NOTES "stock barter
   sources"): new BANK/Srcs.gek, Make/Pack/Info/Deal use *BkSrc. Test: an AVM machine with B.A.N.K. on (ammo listed, buy

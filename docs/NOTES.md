@@ -4229,3 +4229,20 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - Tested in game 2026-12-19 21:05 (owner "販賣機 work"): FORESKIN.log shows 14 opens of AVM machines, each
   "stock source - owned container AVM Container (FC000AEA)" + "no merchant container, 2 stock sources", side 1 4-12
   items. No DEAL line in that log (no buy logged). No normal trader was opened in that session.
+
+## 2026-12-19 - B.A.N.K. loose owned items + load-order scan (chat/bank-loose-stock)
+- Scan of the owner's 254 plugins (profile "M - Vegas Shaders Test", scratch script lo_scan.py, not in the repo):
+  612 actors with vendor service flags or XMRC. A) owned loose items in their cell, after the stock merchant filter:
+  54 traders, 2613 refs (Mick 168 ~18k caps incl. Functional Post Game Ending uniques, Gloria Van Graff 95 (Van Graff
+  Overhaul: 39 weapons 56 ammo), Contreras 51, Cliff Briscoe 102, Miguel 97, Chet 83, TTW Pronto 37 / Haley 106 / Karl
+  106); Gun Runners none. B) faction owner with allow-sell (FACT DATA dword flag 0x200 = TESFaction_GetAllowSell
+  0x00578770, +0x34) and the merchant in it: 10 real traders (Gloria Van Graff: VanGraffFaction 66 weapons 109 ammo 50
+  mods; TTW Moira, Shakes, Anthony Ling, Lydia Montenegro, Murphy; 3DNPC Volt / Johnson; TLD Harry Van Graff), plus 13
+  generic scavenger entries. C) merchant-owned containers: 68 traders, 379 containers.
+- Merchant list filter in the stock menu: RebuildInventoryLists fills the merchant side with IsFilteredFromBarter
+  0x0072e6c0 (service flags: 40/41 flag 1, 24 flag 2, 31/50/103 flag 0x400, 46 keys never, 49 value>0 and 0x400, 25
+  flag 8, 47 by equip type 10/11/12/13 -> 0x20/0x40/0x10/0x4; plus playable / name / gold) and the player side with
+  BarterMenu_PlayerFirstPassFilterFunc 0x0072e570 (playable, quest, gold, name, keys). B.A.N.K. Pack.gek uses its
+  service block for the SELL side and now for the loose items; the trader's own / container items still skip it.
+- Loose buy: stock removes ownership and adds the world ref to the player (vtable+0x3d0). Loose.gek: SetOwnership
+  (no owner = player) + Activate PlayerRef (default activation, no OnActivate), logs if the player count did not rise.
