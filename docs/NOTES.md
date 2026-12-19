@@ -3921,3 +3921,8 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   x / y / width / height; the engine scales them like everything else). Axis 0/0 turns about the top-left corner;
   60/20 (half of 120 x 40) turned the bar about its middle exactly. 90/30 and 40/13.3 were off-centre.
 - So a skin key Rotate=<deg> needs: rotateangle = deg * pi / 180 (negate for clockwise), axis = width/2, height/2.
+- Rotate= built on this (chat/widget-rotate, 2026-12-19): the widget rect is NOT turned (a parent rect passing its
+  rotation to children is unproven); each picture turns, with rotateaxisx = <copy src=parent() trait=_cx/><sub
+  src=me() trait=x/>, so all layers share the widget's middle and a formula x (bar overlay) or a shrinking fill width
+  still turns about the same point. A box in between (Bar FillBox, Icon FC) passes _ra / _cx - own x down.
+  Frame.gek is at 21 KB without comments (gek_lint limit), so Rotate= is read in RotRead.gek by the widget scripts.

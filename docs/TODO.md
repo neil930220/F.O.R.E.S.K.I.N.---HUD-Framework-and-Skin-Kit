@@ -3,6 +3,15 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Rotate= key for Icon / Rect / Bar (branch chat/widget-rotate, 2026-12-19, owner "ok") - BUILT, UNTESTED in game
+- RotRead.gek (called by Icon / Rect / Bar right after Frame.gek, which is at the 21 KB limit) adds _ra / _cx / _cy
+  to the widget rect; Layer.gek, Rect Fill, Bar FillBox slices, Ov, OvEdge get rotateangle + axis (parent _cx - own x).
+- Test: a plain Icon, a Bar with Frame/Recess/Overlay, a gradient Bar (24 slices), a FitTo Rect, an Icon with Frames=
+  (sheet and frame tiles), an Icon with Fill=, a formula (Rotate=HPRatio * 180), Rotate=0 (must look as before).
+- Text, Pips, CompassStrip, Brackets: not turned (text rotation untested - does rotateangle work on a text tile?).
+- Editor DLL: Rotate is not in its key list / help (needs a cloud build); Add key works. The drag box stays square.
+- Icon Fill=: the clip box (clipwindow) stays square to the screen.
+
 ## Live skin switch, step 2: the real switch (branch claude/project-thread-p7a56d, 2026-12-16, owner "ok") - BUILT, NOT DEPLOYED, UNTESTED in game
 - Rebuild.gek: unload HSF_Skin + Loader + BootEnd, counts HSF_Root/HSFRb/_g. HSFRb (Loader, outside HSF_Skin): _r ask,
   _m combat message said, _s "|" + built skin. Hotkey.gek: _r=1 -> EditEnd 1 if editing, wait while IsInCombat, then
