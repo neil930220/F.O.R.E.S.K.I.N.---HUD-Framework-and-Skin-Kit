@@ -160,6 +160,26 @@ Begin Function { iHSFBkMenu }
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn 3 0 0
 	EndIf
+	; ---- the trader's stock sources (*BkSrc: merchant container, the containers it owns in its cell, the merchant),
+	; the stock BarterMenu rule (Srcs.gek, NOTES "stock barter sources"), before Pack.gek reads them
+	Let fHSFBkC := 0
+	Let rHSFFn := CompileScript "BANK\Srcs.gek"
+	If Eval IsFormValid rHSFFn
+		Let fHSFBkC := Call rHSFFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Srcs.gek did NOT compile - see nvse.log - the trader side shows the merchant container and the merchant only"
+		PlayerRef.AuxVarErase "*BkSrc"
+		Let iHSFBkI := 0
+		Let rHSFBkM := GetMenuTargetRef 1053
+		If Eval IsFormValid rHSFBkM
+			Let rHSFBkC := rHSFBkM.GetMerchantContainer
+			If Eval IsFormValid rHSFBkC
+				PlayerRef.AuxVarSetRef "*BkSrc" rHSFBkC iHSFBkI
+				Let iHSFBkI += 1
+			EndIf
+			PlayerRef.AuxVarSetRef "*BkSrc" rHSFBkM iHSFBkI
+		EndIf
+	EndIf
 	; ---- both lists (M2: read only)
 	Let rHSFFn := CompileScript "BANK\Pack.gek"
 	If Eval IsFormValid rHSFFn
@@ -172,6 +192,8 @@ Begin Function { iHSFBkMenu }
 	Let rHSFBkM := GetMenuTargetRef 1053
 	If Eval IsFormValid rHSFBkM
 		Let fHSFBkA := rHSFBkM.GetBarterGoldAlt
+		; plus the caps in the containers the trader owns in its cell (Srcs.gek) - the stock total counts them
+		Let fHSFBkA += fHSFBkC
 		Let fHSFBkB := PlayerRef.GetItemCount Caps001
 		SetUIFloat "BarterMenu/BANK/_tc" fHSFBkA
 		SetUIFloat "BarterMenu/BANK/_pc" fHSFBkB
@@ -182,10 +204,11 @@ Begin Function { iHSFBkMenu }
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
 		EndIf
+		Let iHSFBkI := PlayerRef.AuxVarSize "*BkSrc"
 		If Eval IsFormValid rHSFBkC
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, container %n (%i)" rHSFBkM rHSFBkM fHSFBkA rHSFBkC rHSFBkC
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, container %n (%i), %g stock sources" rHSFBkM rHSFBkM fHSFBkA rHSFBkC rHSFBkC iHSFBkI
 		Else
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, no merchant container" rHSFBkM rHSFBkM fHSFBkA
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, no merchant container, %g stock sources" rHSFBkM rHSFBkM fHSFBkA iHSFBkI
 		EndIf
 		Sv_Destruct sHSFBkT
 	Else

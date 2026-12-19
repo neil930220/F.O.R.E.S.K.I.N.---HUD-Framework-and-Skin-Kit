@@ -4193,3 +4193,39 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   the release, next DLL).
 - 17:45 FORESKIN-1.4.2.zip re-packed for a re-upload with DLL d27eaad930a7a865 (Fit help text): sha256 e2b9331be7ed3b8e;
   only FORESKIN.dll differs from the first upload (5f53c1e78dc96a89).
+
+## 2026-12-19 - stock barter sources: what the trader side of the stock BarterMenu holds (chat/bank-owned-stock)
+Nexus report: with Ammo Vending Machines 2.05 (newvegas/mods/72896) the B.A.N.K. trader side was empty
+(log "merchant AVM Vendor (FC000AEC), caps 0, no merchant container"). AVM's activator script empties the hidden
+AVMVendorNPCREF (ACHR in AVMCell, no XMRC, base NPC with no factions) and AVMContainerREF (CONT ref in the same cell,
+XOWN = the base NPC AVMVendorNPC), AddItems 100 magazines of the weapon's ammo list to the container, then
+`AVMVendorNPCREF.ShowBarterMenu -100` and puts the barter GMSTs back in the same frame (fBarterBuyMult 0,
+fBarterBuyBase AVMfPrice*0.5 only while the menu inits - B.A.N.K. reads the menu's own mults through FORESKIN.dll /
+JIP GetBarterPriceMult, log "buy x1.5000 (JIP 1.5000)", so its prices are right).
+Engine (fnv_decomp, ~/fnv_src):
+- InitInventoryMenu 0x0072d250 -> RebuildInventoryLists(0) 0x0072dc30 -> TESDataHandler::UpdateInventoryForReference
+  0x0046f310 builds one merged copy (pBarterContainer): (a) the merchant's own inventory, (b) the ExtraMerchantContainer
+  (0x3c, FUN_00421400 = what JIP GetMerchantContainer reads), (c) TESObjectCELL::FillBarterContainer 0x0054b260 on the
+  merchant's parent cell; then drops the merchant's current-weapon ammo stack. IsFilteredFromBarter is applied after.
+- FillBarterContainer: every ref of the cell (its ref list, persistent too) with !GetDisabled && !IsDeleted &&
+  GetOwner && IsAnOwner(merchant, 0) && ref != XMRC container. Form type 0x1B (CONT): its whole inventory copied
+  (entries keep the container as OriginalReference). Loose items (0x18 0x19 0x1A 0x1D 0x1E 0x1F 0x28 0x29 0x2E 0x2F
+  0x32 0x67 0x6C 0x73 0x74): an entry with OriginalReference = the world ref, ownership removed.
+- TESObjectREFR::GetOwner 0x00567790: own XOWN, else a linked ref's owner, else the encounter zone owner, else the
+  parent cell's owner. IsAnOwner 0x005785e0: owner == the actor's base (+0x148 first, else GetBaseObject) -> yes; a
+  faction owner only with bUseFaction or the faction's allow-sell flag (TESFaction_GetAllowSell) and the actor in it.
+- A buy (CompleteBarterTransaction 0x0072fd10 -> ProcessInventoryRecords 0x0046f640) takes each entry from its
+  OriginalReference (container: vtable+0x17c to the player; world ref: picked up). Caps the player pays and items the
+  player sells go to pTarget3 = the XMRC container, else the merchant - never to the cell containers. The trader caps
+  shown (UpdateCapsLabels 0x0072db60, m_i90) count the merged copy, so caps in owned cell containers count.
+B.A.N.K. now (Srcs.gek, called by Make.gek before Pack.gek): *BkSrc = XMRC container, the containers in the merchant's
+parent cell (GetFirstRefInCell cell 27 0 0 / GetNextRef) that are not disabled and whose owner (GetOwner, else JIP
+GetOwnerOfCell of the cell) is the merchant's GetBaseObject or JIP GetLeveledActorBase, then the merchant. Pack / Info /
+Deal read *BkSrc; the trader caps total adds the caps in the owned cell containers and a sale the trader pays draws
+from them after the merchant (stock pays from the merged copy; exact source ref not worked out). Not copied: owned loose
+items in the cell (a buy would need a pick-up path) and faction owners (no command reads the allow-sell flag), the
+encounter-zone owner step, the merchant's current-weapon ammo filter. Whether xNVSE GetOwner already falls back to the
+cell owner is not checked (harmless: the explicit fallback gives the same owner).
+- Tested in game 2026-12-19 21:05 (owner "販賣機 work"): FORESKIN.log shows 14 opens of AVM machines, each
+  "stock source - owned container AVM Container (FC000AEA)" + "no merchant container, 2 stock sources", side 1 4-12
+  items. No DEAL line in that log (no buy logged). No normal trader was opened in that session.
