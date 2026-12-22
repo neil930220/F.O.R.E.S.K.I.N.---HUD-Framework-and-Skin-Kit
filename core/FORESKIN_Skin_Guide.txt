@@ -76,7 +76,7 @@ that uses it changes.
 
 5. WIDGETS - KEYS EVERY WIDGET HAS
 ----------------------------------
-  Widget=     Bar, Pips, Text, Icon, Rect, CompassStrip or Brackets
+  Widget=     Bar, Pips, Text, Icon, Rect, CompassStrip, Map (1.4.3) or Brackets
   Anchor=     the point of the screen (or of the parent) the widget is placed from: TopLeft, Top,
               TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight. Empty = top left.
   Pivot=      the point of the widget that sits on the anchor (same names). Empty = same as Anchor.
@@ -263,6 +263,37 @@ Brackets - a box round every marked enemy (1.4.0)
   editor drags (40x40) - put the widget at Anchor=TopLeft, X=0, Y=0.
   A # in Color=, BarFill=, BarEmpty= and TextColor= is the box's number, so each box can go by its own enemy:
     Color=@Danger if Mk#Age > 0 else HUD
+Map - (1.4.3) a round map with you in the middle
+  It is an Icon (Size=, Texture=, Color=, ShowWhen= ... - the Texture is the ground under the map) with a map on it:
+      [Disc]
+      Widget=Map
+      X=60
+      Y=60
+      Size=300x300
+      Texture=ground.dds
+  Outside: the picture of the game's world map, moving under you (needs JohnnyGuitar NVSE). In a building, in a world
+  without a picture and without JohnnyGuitar: a radar, the marks alone. One map at a time. Your own arrow, a ring and the
+  letter N are Icons of the skin over it (Parent=Disc, Rotate=PlayerHeading or Rotate=0 - PlayerHeading):
+  Depth=16 lies over the picture and under the marks, Depth=22 over the marks.
+  The rim of the map is stepped: put a ring with a dark inner edge of about 5 pixels over it.
+  MapRadius=     pixels, a plain number (left out: 90 percent of half the width)
+  Numbers or formulas (so an option can switch them live, MapZoom=Opt.Zoom):
+  MapPicture=    1 (default) the picture outside, 0 always the radar
+  MapZoom=       how many times the whole world map is as wide as this one (11). As radar at 11: 34 metres to the rim in a
+                 building, 80 outside
+  MapTurn=       1 turns with you, 0 (default) north is up
+  MapLight=      a light veil over the picture in percent (0; 20 for the dark maps of most games)
+  MapPlaces=     1 (default) the places you have found        MapDoors=  1 (default) doors near you
+  MapPeople=     2 (default) everybody the compass shows, 1 enemies only, 0 nobody
+  MapQuest=      1 (default) the targets of the active quest, one that is off the map sits on the rim
+  MapColor=      tint and alpha of the picture (255,255,255,235)          MapLightColor=  the veil (205,210,214)
+  MarkerColor= MarkerHostileColor= MarkerQuestColor=   colours of the marks (palette names, gradients as in section 4)
+  MarkerSize= (places, 28) MarkerPeopleSize= (24) MarkerHostileSize= (26) MarkerDoorSize= (22) MarkerQuestSize= (34) pixels
+  MarkerTextures=  a folder of the skin with 1.dds to 19.dds, white: 1 to 15 the map marker types of the game, 16 a door,
+                 18 a quest target, 19 a person (left out: FORESKIN's own set). All 19 must be there.
+  The channel MapKind says what is on it: 1 the picture, 2 the radar, 0 there is no map. A new Size= or MapRadius= is seen
+  after the skin is loaded again. The Outlaw skin is an example.
+
 
 7. PICTURES
 -----------
@@ -293,6 +324,9 @@ in its own unit, or adds + N (pixels) at the end.
   X=EnemyScreenX
   Y=EnemyScreenY - 6
   Color=@Danger if AmmoClip == 0 else 255,255,255
+  Lines.<Widget>   (1.4.3) how many lines that Text widget takes now (1, 2, 3 ...), to make room by it:
+              Y=100 + 24 * (Lines.QuestName - 1). The text needs MaxWidth= (any other text is one line). It may stand
+              before or after the widget with the formula. Up to 32 texts, looked at 6 times a second.
 
 
 9. WHEN A WIDGET SHOWS
@@ -459,6 +493,25 @@ Weapon       WpnIsOut  WpnHasCnd WpnCnd WpnCndRatio
              WpnHasIcon (1 when there is a picture for the weapon); pictures: WpnIcon WpnIconFlip (Source=)
 Ammo         AmmoClip (in the weapon) AmmoReserve (in your pack, not in the weapon - like the game's HUD)
              AmmoTotal (1.4.2: all you carry = AmmoClip + AmmoReserve) AmmoUsesAmmo
+             AmmoPic (1.4.3, for Source=): the picture for the ammo in your weapon, looked up in the skin's own table
+             ammo.ini beside skin.ini, when the ammo changes:
+                 [Pictures]
+                 Path=ammo/#.dds              (# = the name; folder in the skin's textures)
+                 Default=round                (for an ammo that is not in the table; left out: nothing)
+                 [Ids]
+                 Ammo10mm=10mm                (by EditorID)
+                 [Names]
+                 1=5.56|.223>556              (else by words in the name, small letters: the first line that fits)
+                 [Loads]
+                 1=hollow|jhp>hp              (then <name>-hp, when there is such a picture)
+Companion    (1.4.3) the one who is worst off: MateKind (0 nobody, 1 person, 2 animal, 3 machine) MateHP MateStamina
+             (0 to 1) MateName (text)   MateCount (how many are with you)
+Caps         (1.4.3) CapsNow   CapsDelta (how many came or went) CapsDir (1 came, -1 went, 0 four seconds later)
+Hits         (1.4.3) where the last hit on you came from: HitAngle (degrees off the way you look, left below 0) HitBearing
+             (compass degrees) HitAge (seconds, 999 = none in the last 10)
+             The scripts behind AmmoPic, Companion, Caps and Hits run only while a formula, a Text or a Source= names one of
+             them. A script of your own that reads one with GetUIFloat asks for it every few seconds:
+             Call (CompileScript "FORESKIN\Need.gek") "HitAge" "-"
 Armour       ArmorHasCnd ArmorCnd ArmorCndRatio  HelmetHasCnd HelmetCnd HelmetCndRatio
 Needs        HcIsActive  HcWater HcFood HcSleep (0 to 1000)  HcWaterRatio HcFoodRatio HcSleepRatio
              HcWaterLeft HcFoodLeft HcSleepLeft (what is left, 0 to 100 = 100 - need / 10)

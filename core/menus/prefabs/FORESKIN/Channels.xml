@@ -969,6 +969,61 @@
 <_HSF+Pic5>FORESKIN\Prompt\none.dds</_HSF+Pic5>
 <_HSF+Pic6>FORESKIN\Prompt\none.dds</_HSF+Pic6>
 <_HSF+Pic7>FORESKIN\Prompt\none.dds</_HSF+Pic7>
+<!-- (1.4.3) channels whose scripts run only while something reads them (Need.gek sets Use..., DxUse.gek starts them): the
+     companion who is worst off (DxMate), your caps (DxCaps), where the last hit came from (HitEvt, DxHit), the picture of the
+     ammo (DxAmmoPic), the round map (Map.gek; MapKind 0 none, 1 picture, 2 radar), Lines.<Widget> of formulas (LinesReg) -->
+<_HSF+UseMate> 0 </_HSF+UseMate>
+<_HSF+MateKind> 0 </_HSF+MateKind>
+<_HSF+MateHP> 0 </_HSF+MateHP>
+<_HSF+MateStamina> 0 </_HSF+MateStamina>
+<_HSF+MateCount> 0 </_HSF+MateCount>
+<_HSF+MateName>-</_HSF+MateName>
+<_HSF+UseCaps> 0 </_HSF+UseCaps>
+<_HSF+CapsNow> 0 </_HSF+CapsNow>
+<_HSF+CapsDelta> 0 </_HSF+CapsDelta>
+<_HSF+CapsDir> 0 </_HSF+CapsDir>
+<_HSF+UseHit> 0 </_HSF+UseHit>
+<_HSF+HitAngle> 0 </_HSF+HitAngle>
+<_HSF+HitBearing> 0 </_HSF+HitBearing>
+<_HSF+HitAge> 999 </_HSF+HitAge>
+<_HSF+UseAmmoPic> 0 </_HSF+UseAmmoPic>
+<_HSF+AmmoPic>FORESKIN\Prompt\none.dds</_HSF+AmmoPic>
+<_HSF+UseMap> 0 </_HSF+UseMap>
+<_HSF+MapW>-</_HSF+MapW>
+<_HSF+MapKind> 0 </_HSF+MapKind>
+<_HSF+LnN> 0 </_HSF+LnN>
+<_HSF+Ln0> 1 </_HSF+Ln0><_HSF+LnW0>-</_HSF+LnW0>
+<_HSF+Ln1> 1 </_HSF+Ln1><_HSF+LnW1>-</_HSF+LnW1>
+<_HSF+Ln2> 1 </_HSF+Ln2><_HSF+LnW2>-</_HSF+LnW2>
+<_HSF+Ln3> 1 </_HSF+Ln3><_HSF+LnW3>-</_HSF+LnW3>
+<_HSF+Ln4> 1 </_HSF+Ln4><_HSF+LnW4>-</_HSF+LnW4>
+<_HSF+Ln5> 1 </_HSF+Ln5><_HSF+LnW5>-</_HSF+LnW5>
+<_HSF+Ln6> 1 </_HSF+Ln6><_HSF+LnW6>-</_HSF+LnW6>
+<_HSF+Ln7> 1 </_HSF+Ln7><_HSF+LnW7>-</_HSF+LnW7>
+<_HSF+Ln8> 1 </_HSF+Ln8><_HSF+LnW8>-</_HSF+LnW8>
+<_HSF+Ln9> 1 </_HSF+Ln9><_HSF+LnW9>-</_HSF+LnW9>
+<_HSF+Ln10> 1 </_HSF+Ln10><_HSF+LnW10>-</_HSF+LnW10>
+<_HSF+Ln11> 1 </_HSF+Ln11><_HSF+LnW11>-</_HSF+LnW11>
+<_HSF+Ln12> 1 </_HSF+Ln12><_HSF+LnW12>-</_HSF+LnW12>
+<_HSF+Ln13> 1 </_HSF+Ln13><_HSF+LnW13>-</_HSF+LnW13>
+<_HSF+Ln14> 1 </_HSF+Ln14><_HSF+LnW14>-</_HSF+LnW14>
+<_HSF+Ln15> 1 </_HSF+Ln15><_HSF+LnW15>-</_HSF+LnW15>
+<_HSF+Ln16> 1 </_HSF+Ln16><_HSF+LnW16>-</_HSF+LnW16>
+<_HSF+Ln17> 1 </_HSF+Ln17><_HSF+LnW17>-</_HSF+LnW17>
+<_HSF+Ln18> 1 </_HSF+Ln18><_HSF+LnW18>-</_HSF+LnW18>
+<_HSF+Ln19> 1 </_HSF+Ln19><_HSF+LnW19>-</_HSF+LnW19>
+<_HSF+Ln20> 1 </_HSF+Ln20><_HSF+LnW20>-</_HSF+LnW20>
+<_HSF+Ln21> 1 </_HSF+Ln21><_HSF+LnW21>-</_HSF+LnW21>
+<_HSF+Ln22> 1 </_HSF+Ln22><_HSF+LnW22>-</_HSF+LnW22>
+<_HSF+Ln23> 1 </_HSF+Ln23><_HSF+LnW23>-</_HSF+LnW23>
+<_HSF+Ln24> 1 </_HSF+Ln24><_HSF+LnW24>-</_HSF+LnW24>
+<_HSF+Ln25> 1 </_HSF+Ln25><_HSF+LnW25>-</_HSF+LnW25>
+<_HSF+Ln26> 1 </_HSF+Ln26><_HSF+LnW26>-</_HSF+LnW26>
+<_HSF+Ln27> 1 </_HSF+Ln27><_HSF+LnW27>-</_HSF+LnW27>
+<_HSF+Ln28> 1 </_HSF+Ln28><_HSF+LnW28>-</_HSF+LnW28>
+<_HSF+Ln29> 1 </_HSF+Ln29><_HSF+LnW29>-</_HSF+LnW29>
+<_HSF+Ln30> 1 </_HSF+Ln30><_HSF+LnW30>-</_HSF+LnW30>
+<_HSF+Ln31> 1 </_HSF+Ln31><_HSF+LnW31>-</_HSF+LnW31>
 <!-- (1.5.0) notifications (NotifyStart / NotifyMsg / NotifyPush / DxNotify .gek, Config\FORESKIN\Notify.ini). The game's corner
      messages as up to 4 cards, slot 0 the newest: Ntf<i>On Cat (0 other 1 save 2 warn 3 pickup 4 removed 5 location 6 karma
      7 challenge 8 quest) Hue (0..1, Notify.ini [Hue]) Count (pickups merged, x N) Ratio (time left / time) Age (seconds shown)

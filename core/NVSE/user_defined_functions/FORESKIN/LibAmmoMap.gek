@@ -1,0 +1,87 @@
+Ref rHSFAmmo
+String_Var sHSFFile
+String_Var sHSFHead
+String_Var sHSFTail
+String_Var sHSFEd
+String_Var sHSFRow
+String_Var sHSFTxt
+String_Var sHSFVal
+String_Var sHSFPic
+Array_Var aHSFMap
+Array_Var aHSFE
+Array_Var aHSFHalf
+Array_Var aHSFPat
+Array_Var aHSFP
+Int iHSFHit
+
+; (1.4.3) LibAmmoMap { ammo, ini, head, tail } -> the picture's name for this ammo, "" when the ini has none. ini = a skin's table
+; without .ini (FORESKIN/Skins/<Skin>/ammo): [Ids] EditorID=name, then [Names] any=words|more words>name (the first line whose
+; words are in the ammo's name or EditorID), then [Loads] any=words>kind makes it <name>-<kind> when that picture is there:
+; textures\ + head + <name>-<kind> + tail. DxAmmoPic.gek uses it for the channel AmmoPic, a skin's script may call it too.
+Begin Function { rHSFAmmo, sHSFFile, sHSFHead, sHSFTail }
+
+	Let sHSFRow := ""
+	Let sHSFEd := GetEditorID rHSFAmmo
+	If Eval (Sv_Length sHSFEd) > 0
+		Let sHSFRow := GetINIString ("Ids:" + sHSFEd) (sHSFFile)
+	Else
+		Let sHSFEd := "-"
+	EndIf
+
+	If Eval (Sv_Length sHSFRow) < 1
+		Let sHSFTxt := Sv_Construct "%n" rHSFAmmo
+		Let sHSFTxt := " " + sHSFTxt + " " + sHSFEd + " "
+		Let sHSFTxt := Sv_ToLower (sHSFTxt)
+		Let iHSFHit := 0
+		Let aHSFMap := GetINISection "Names" (sHSFFile)
+		ForEach aHSFE <- aHSFMap
+			If iHSFHit == 0
+				Let sHSFVal := aHSFE["value"]
+				Let aHSFHalf := Sv_Split (sHSFVal) ">"
+				If Eval (Ar_Size aHSFHalf) == 2
+					Let sHSFVal := aHSFHalf[0]
+					Let aHSFPat := Sv_Split (sHSFVal) "|"
+					ForEach aHSFP <- aHSFPat
+						If iHSFHit == 0
+							Let sHSFVal := aHSFP["value"]
+							If Eval (Sv_Find (sHSFVal) sHSFTxt) >= 0
+								Let iHSFHit := 1
+								Let sHSFRow := aHSFHalf[1]
+							EndIf
+						EndIf
+					Loop
+				EndIf
+			EndIf
+		Loop
+		If iHSFHit == 1
+			Let aHSFMap := GetINISection "Loads" (sHSFFile)
+			ForEach aHSFE <- aHSFMap
+				If iHSFHit == 1
+					Let sHSFVal := aHSFE["value"]
+					Let aHSFHalf := Sv_Split (sHSFVal) ">"
+					If Eval (Ar_Size aHSFHalf) == 2
+						Let sHSFVal := aHSFHalf[0]
+						Let aHSFPat := Sv_Split (sHSFVal) "|"
+						ForEach aHSFP <- aHSFPat
+							If iHSFHit == 1
+								Let sHSFVal := aHSFP["value"]
+								If Eval (Sv_Find (sHSFVal) sHSFTxt) >= 0
+									Let sHSFPic := aHSFHalf[1]
+									Let sHSFPic := sHSFRow + "-" + sHSFPic
+									Let sHSFVal := sHSFHead + sHSFPic + sHSFTail
+									If FileExists ("textures\" + sHSFVal)
+										Let iHSFHit := 2
+										Let sHSFRow := sHSFPic
+									EndIf
+								EndIf
+							EndIf
+						Loop
+					EndIf
+				EndIf
+			Loop
+		EndIf
+	EndIf
+	SetFunctionValue sHSFRow
+	Sv_Destruct sHSFEd, sHSFRow, sHSFTxt, sHSFVal, sHSFPic
+
+End

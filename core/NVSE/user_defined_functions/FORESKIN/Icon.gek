@@ -139,6 +139,8 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				EndIf
 			EndIf
 			If iHSFSrc == 1
+				; (1.4.3) AmmoPic is looked up only while something shows it (Need.gek)
+				Let iHSFLen := Call (CompileScript "FORESKIN\Need.gek") sHSFText "-"
 				Let sHSFTex := Sv_Construct "<copy src=%qio()%q trait=%q_HSF+%z%q/>" sHSFText
 			EndIf
 		EndIf

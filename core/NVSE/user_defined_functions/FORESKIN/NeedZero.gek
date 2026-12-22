@@ -1,0 +1,22 @@
+Begin Function {}
+
+	; (1.4.3) before the HUD is built anew (Rebuild.gek): nobody reads the channels of Need.gek yet, no text is counted
+	; (Lines.<Widget>, LinesReg.gek), there is no map (Map.gek), the picture of the ammo is looked up again. The channels sit
+	; on the root of the HUD and outlive the widgets.
+	Int iHSFI
+
+	SetUIFloat "HUDMainMenu/_HSF+UseMate" 0
+	SetUIFloat "HUDMainMenu/_HSF+UseCaps" 0
+	SetUIFloat "HUDMainMenu/_HSF+UseHit" 0
+	SetUIFloat "HUDMainMenu/_HSF+UseAmmoPic" 0
+	SetUIFloat "HUDMainMenu/_HSF+UseMap" 0
+	SetUIFloat "HUDMainMenu/_HSF+MapKind" 0
+	SetUIFloat "HUDMainMenu/_HSF+LnN" 0
+	Let iHSFI := 0
+	While iHSFI < 32
+		SetUIFloat ("HUDMainMenu/_HSF+Ln" + $iHSFI) 1
+		Let iHSFI += 1
+	Loop
+	PlayerRef.AuxVarSetRef "*HSFAmPic" PlayerRef
+
+End

@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Outlaw, 0.1.1 (not released: made and checked outside the game, not played yet)
+F.O.R.E.S.K.I.N. - Outlaw, 0.2 (not released)
 by ImBald
 =====================================================================================================
 
@@ -30,7 +30,7 @@ Middle          A stroke of paint when a quest ends or you reach a new level; a 
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.4.2 or newer (pictures that turn, texts that go on in a new line) and its requirements
+- F.O.R.E.S.K.I.N. 1.4.3 or newer (it draws the round map and knows the companion and the caps) and its requirements
 - JohnnyGuitar NVSE (the picture of the world map). Without it the round map stays a plain disc
 - A heap replacer for large load orders (NVHR or Psycho Engine Fixes) - see the FORESKIN readme
 

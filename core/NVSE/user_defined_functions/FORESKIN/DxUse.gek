@@ -1,0 +1,94 @@
+Begin Function {}
+
+	; (1.4.3) every 15th frame: starts the scripts whose channels something on the HUD reads, stops them when nothing does
+	; any more (another skin). Need.gek, Map.gek and LinesReg.gek set the flags, NeedZero.gek clears them before a new build.
+	; AuxVar *HSFUse0 .. 4: what runs now, *HSFUse all five in one number (DataStart.gek: 0 at every load, then DxUse starts them again).
+	Array_Var aHSFFlag
+	Array_Var aHSFFile
+	Array_Var aHSFEach
+	Ref rHSFFn
+	Ref rHSFEvt
+	String_Var sHSFT
+	Float fHSFV
+	Float fHSFW
+	Int iHSFI
+	Int iHSFE
+
+	; mostly nothing has changed: no arrays and no strings then
+	Let iHSFE := 0
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+UseMap"
+	If fHSFV > 0
+		Let iHSFE := iHSFE + 1
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+LnN"
+	If fHSFV > 0
+		Let iHSFE := iHSFE + 2
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+UseMate"
+	If fHSFV > 0
+		Let iHSFE := iHSFE + 4
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+UseCaps"
+	If fHSFV > 0
+		Let iHSFE := iHSFE + 8
+	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+UseHit"
+	If fHSFV > 0
+		Let iHSFE := iHSFE + 16
+	EndIf
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*HSFUse"
+	If fHSFV != iHSFE
+		PlayerRef.AuxVarSetFlt "*HSFUse" iHSFE
+		Let aHSFFlag := Ar_List "UseMap", "LnN", "UseMate", "UseCaps", "UseHit"
+		Let aHSFFile := Ar_List "MapTick", "LinesTick", "DxMate", "DxCaps", "DxHit"
+		Let aHSFEach := Ar_List 2, 10, 30, 30, 1
+		Let iHSFI := 0
+		While iHSFI < 5
+			Let sHSFT := aHSFFlag[iHSFI]
+			Let fHSFV := GetUIFloat ("HUDMainMenu/_HSF+" + sHSFT)
+			If fHSFV > 0
+				Let fHSFV := 1
+			Else
+				Let fHSFV := 0
+			EndIf
+			Let fHSFW := PlayerRef.AuxVarGetFlt ("*HSFUse" + $iHSFI)
+			If fHSFV != fHSFW
+				PlayerRef.AuxVarSetFlt ("*HSFUse" + $iHSFI) fHSFV
+				Let sHSFT := aHSFFile[iHSFI]
+				Let iHSFE := aHSFEach[iHSFI]
+				Let rHSFFn := CompileScript ("FORESKIN\" + sHSFT + ".gek")
+				If Eval IsFormValid rHSFFn
+					If fHSFV == 1
+						SetGameMainLoopCallback rHSFFn 1 iHSFE 1
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data part %z started - the HUD reads it (every %g frames)" sHSFT iHSFE
+					Else
+						SetGameMainLoopCallback rHSFFn 0
+					EndIf
+				Else
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data part %z did not compile - its channels stay as they are (see nvse.log)" sHSFT
+				EndIf
+				If iHSFI == 4
+					; the game's own event for a hit
+					Let rHSFEvt := CompileScript "FORESKIN\HitEvt.gek"
+					If Eval IsFormValid rHSFEvt
+						RemoveEventHandler "OnHit" rHSFEvt
+						If fHSFV == 1
+							SetEventHandler "OnHit" rHSFEvt
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFI += 1
+		Loop
+		Sv_Destruct sHSFT
+	EndIf
+
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+UseAmmoPic"
+	If fHSFV == 1
+		Let rHSFFn := CompileScript "FORESKIN\DxAmmoPic.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
+	EndIf
+
+End

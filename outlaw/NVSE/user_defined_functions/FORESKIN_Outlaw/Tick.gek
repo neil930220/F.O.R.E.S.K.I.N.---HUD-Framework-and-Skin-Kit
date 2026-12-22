@@ -1,177 +1,85 @@
 Begin Function {}
 
-	; Outlaw skin, every 2nd frame in game: moves the map under you. Every 5th time Scan.gek looks for marks, every 15th
-	; Slow.gek asks for the companion, the money, the weapon and the name of the place.
-	; The map lives in HSF_Compass/OLM (MapBuild.gek): _pu _pv where you are (parts of the whole map picture outside, game
-	; units / 1000 without one), _a HUD units for one of those, _w the width of the whole picture, _cx _cy the same place in
-	; the picture, _cs _sn _rr the turn.
-	Float fHSFN
+	; Outlaw skin, every 30th frame: what only this skin wants to know. OutKind = 1 the weapon is a pistol + 2 the place's name
+	; is printed + 4 the key's name is longer than a letter. The map, the companion, the caps and the lines of a text are
+	; FORESKIN's (Widget=Map, MateKind .., CapsDelta .., Lines.<Widget>).
+	Ref rHSFR
 	Float fHSFV
-	Float fHSFW
-	Float fHSFU
-	Float fHSFX
-	Float fHSFY
-	Float fHSFA
-	Float fHSFH
-	Float fHSFC
-	Float fHSFS
-	Float fHSFR
-	Float fHSFD
-	Float fHSFQ
 	Int iHSFI
-	Int iHSFM
-	Int iHSFT
-	Int iHSFQ
-	Ref rHSFFn
-	String_Var sHSFP
+	Int iHSFN
+	Int iHSFK
+	Int iHSFC
+	Int iHSFWas
+	Int iHSFPr
+	String_Var sHSFT
+	String_Var sHSFU
 
-	; is this skin the one on the screen? asked again every 60 calls (FORESKIN can change skins while you play)
-	Let fHSFN := PlayerRef.AuxVarGetFlt "*OLN"
-	If fHSFN <= 0
-		Let fHSFN := 60
-		Let fHSFW := PlayerRef.AuxVarGetFlt "*OLOn"
-		Let fHSFV := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_MapNorth"
-		PlayerRef.AuxVarSetFlt "*OLOn" fHSFV
-		If fHSFV == 1
-			; built again since (the editor, a reload of the skin): so is the map, and the words written by Slow.gek
-			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_Compass/OLM") == 0
-				PlayerRef.AuxVarSetFlt "*OLKey" 0
-				PlayerRef.AuxVarSetFlt "*OLMap" 0
-				Let rHSFFn := CompileScript "FORESKIN_Outlaw\MapBuild.gek"
-				If Eval IsFormValid rHSFFn
-					Call rHSFFn
-				EndIf
+	; another skin is on the screen (FORESKIN can change skins while you play)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyW") == 0
+		Return
+	EndIf
+
+	; ---- the weapon in your hands
+	Let iHSFK := 0
+	Let rHSFR := PlayerRef.GetEquippedObject 5
+	If rHSFR
+		Let iHSFC := GetWeaponType rHSFR
+		If iHSFC == 3 || iHSFC == 4
+			Let iHSFK := 1
+		EndIf
+	EndIf
+
+	; ---- the place's name: printed in a building, and with a number or two capitals side by side in it (they do not go with a pen)
+	Let iHSFPr := Player.IsInInterior
+	Let sHSFT := GetUIString "HUDMainMenu/_HSF+LocName"
+	Let iHSFN := Sv_Length sHSFT
+	If iHSFN > 26
+		Let iHSFPr := 1
+	EndIf
+	Let iHSFI := 0
+	Let iHSFWas := 0
+	While iHSFI < iHSFN && iHSFPr == 0
+		Let iHSFC := Sv_GetChar sHSFT iHSFI
+		If (iHSFC >= 65 && iHSFC <= 90) || (iHSFC >= 48 && iHSFC <= 57)
+			If iHSFC < 58 || iHSFWas == 1
+				Let iHSFPr := 1
 			EndIf
-		EndIf
-	EndIf
-	Let fHSFN := fHSFN - 1
-	PlayerRef.AuxVarSetFlt "*OLN" fHSFN
-	Let fHSFV := PlayerRef.AuxVarGetFlt "*OLOn"
-	If fHSFV != 1
-		Return
-	EndIf
-
-	Let iHSFT := fHSFN
-	Let iHSFQ := Floor (iHSFT / 15)
-	Let iHSFQ := iHSFT - 15 * iHSFQ
-	If iHSFQ == 4
-		Let rHSFFn := CompileScript "FORESKIN_Outlaw\Slow.gek"
-		If Eval IsFormValid rHSFFn
-			Call rHSFFn
-		EndIf
-	EndIf
-
-	Let iHSFQ := Floor (iHSFT / 5)
-	Let iHSFQ := iHSFT - 5 * iHSFQ
-	If iHSFQ == 3
-		Let rHSFFn := CompileScript "FORESKIN_Outlaw\Lines.gek"
-		If Eval IsFormValid rHSFFn
-			Call rHSFFn
-		EndIf
-	EndIf
-
-	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_Compass/OLM"
-	Let fHSFV := GetUIFloat (sHSFP + "/_ok")
-	Let fHSFW := GetUIFloat (sHSFP + "/_os")
-	If fHSFV != 1 || fHSFW >= 2
-		Sv_Destruct sHSFP
-		Return
-	EndIf
-	Let iHSFQ := Floor (iHSFT / 5)
-	Let iHSFQ := iHSFT - 5 * iHSFQ
-	If iHSFQ == 1
-		Let rHSFFn := CompileScript "FORESKIN_Outlaw\Scan.gek"
-		If Eval IsFormValid rHSFFn
-			Call rHSFFn
-		EndIf
-	EndIf
-
-	; ---- where you are. _m: 1 = a map picture is there (Scan.gek), 0 = radar
-	Let iHSFM := GetUIFloat (sHSFP + "/_m")
-	Let fHSFA := GetUIFloat (sHSFP + "/_a")
-	If iHSFM == 1
-		Let fHSFX := 0 - 1
-		Let fHSFY := 0 - 1
-		PlayerRef.GetWorldMapPosMults (fHSFX) (fHSFY)
-	Else
-		Let fHSFX := PlayerRef.GetPos X
-		Let fHSFY := PlayerRef.GetPos Y
-		Let fHSFX := fHSFX / 1000
-		Let fHSFY := 0 - fHSFY / 1000
-	EndIf
-	; nothing is written for less than a tenth of a unit
-	Let fHSFU := GetUIFloat (sHSFP + "/_pu")
-	Let fHSFV := GetUIFloat (sHSFP + "/_pv")
-	Let fHSFU := (fHSFX - fHSFU) * fHSFA
-	Let fHSFV := (fHSFY - fHSFV) * fHSFA
-	If fHSFU > 0.1 || fHSFU < (0 - 0.1) || fHSFV > 0.1 || fHSFV < (0 - 0.1)
-		SetUIFloat (sHSFP + "/_pu") fHSFX
-		SetUIFloat (sHSFP + "/_pv") fHSFY
-		If iHSFM == 1
-			SetUIFloat (sHSFP + "/_cx") (fHSFX * fHSFA)
-			SetUIFloat (sHSFP + "/_cy") (fHSFY * fHSFA)
-		EndIf
-	EndIf
-
-	; ---- the turn (Options: North). Sine and cosine by Bhaskara's formula, off by less than 0.002
-	Let fHSFC := 1
-	Let fHSFS := 0
-	Let fHSFH := 0
-	Let fHSFW := GetUIFloat (sHSFP + "/_ot")
-	If fHSFW == 1
-		Let fHSFH := GetUIFloat "HUDMainMenu/_HSF+PlayerHeading"
-		Let fHSFV := fHSFH
-		If fHSFV > 180
-			Let fHSFV := 360 - fHSFV
-		EndIf
-		; the cosine of 0 .. 180
-		Let fHSFW := fHSFV - 90
-		If fHSFW < 0
-			Let fHSFW := 0 - fHSFW
-			Let fHSFC := 4 * fHSFW * (180 - fHSFW) / (40500 - fHSFW * (180 - fHSFW))
+			Let iHSFWas := 1
 		Else
-			Let fHSFC := 4 * fHSFW * (180 - fHSFW) / (40500 - fHSFW * (180 - fHSFW))
-			Let fHSFC := 0 - fHSFC
+			Let iHSFWas := 0
 		EndIf
-		Let fHSFS := 4 * fHSFV * (180 - fHSFV) / (40500 - fHSFV * (180 - fHSFV))
-		If fHSFH > 180
-			Let fHSFS := 0 - fHSFS
-		EndIf
-	EndIf
-	Let fHSFR := fHSFH * 0.0174533
-	Let fHSFV := GetUIFloat (sHSFP + "/_rr")
-	If fHSFV != fHSFR
-		SetUIFloat (sHSFP + "/_rr") fHSFR
-		SetUIFloat (sHSFP + "/_cs") fHSFC
-		SetUIFloat (sHSFP + "/_sn") fHSFS
-	EndIf
+		Let iHSFI += 1
+	Loop
 
-	; ---- a quest target that is off the map: pulled in to the rim along the line to it
-	Let fHSFR := GetUIFloat (sHSFP + "/_r")
-	Let iHSFM := GetUIFloat (sHSFP + "/_nq")
-	If iHSFM > 0
-		Let iHSFI := 0
-		While iHSFI < iHSFM
-			Let fHSFX := GetUIFloat (sHSFP + "/B" + $iHSFI + "/_x")
-			Let fHSFY := GetUIFloat (sHSFP + "/B" + $iHSFI + "/_y")
-			Let fHSFQ := fHSFX * fHSFX + fHSFY * fHSFY
-			Let fHSFV := 1
-			If fHSFQ > fHSFR * fHSFR
-				; the root: a guess, then Newton's steps
-				Let fHSFX := Abs fHSFX
-				Let fHSFY := Abs fHSFY
-				Let fHSFD := fHSFX + 0.42 * fHSFY
-				If fHSFY > fHSFX
-					Let fHSFD := fHSFY + 0.42 * fHSFX
-				EndIf
-				Let fHSFD := (fHSFD + fHSFQ / fHSFD) / 2
-				Let fHSFD := (fHSFD + fHSFQ / fHSFD) / 2
-				Let fHSFV := fHSFR / fHSFD
-			EndIf
-			SetUIFloat (sHSFP + "/B" + $iHSFI + "/_k") fHSFV
-			Let iHSFI += 1
-		Loop
+	; ---- the key: the game says "E)", the white disc wants the E
+	Let sHSFT := GetUIString "HUDMainMenu/_HSF+TgtKey"
+	Let iHSFN := Sv_Length sHSFT
+	If iHSFN > 1
+		Let sHSFU := sHSFT[(iHSFN - 1):(iHSFN - 1)]
+		If Eval sHSFU == ")"
+			Let sHSFT := sHSFT[0:(iHSFN - 2)]
+			Let iHSFN := iHSFN - 1
+		EndIf
 	EndIf
-	Sv_Destruct sHSFP
+	If iHSFN > 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKey")
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKey/T/string" (sHSFT)
+		EndIf
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyW")
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyW/T/string" (sHSFT)
+		EndIf
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyT")
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyT/T/string" (sHSFT)
+		EndIf
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyWT")
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyWT/T/string" (sHSFT)
+		EndIf
+	EndIf
+	Let fHSFV := iHSFK + 2 * iHSFPr
+	If iHSFN > 1
+		Let fHSFV := fHSFV + 4
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+OutKind" fHSFV
+	Sv_Destruct sHSFT, sHSFU
 
 End

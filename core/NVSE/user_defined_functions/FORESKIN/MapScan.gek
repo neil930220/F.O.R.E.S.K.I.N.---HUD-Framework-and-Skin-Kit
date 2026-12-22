@@ -1,6 +1,6 @@
 Begin Function {}
 
-	; Outlaw skin, every 10th frame: which map picture belongs to the world you are in, and what stands on the map. Marks in the
+	; (1.4.3) Widget=Map, every 10th frame (MapTick.gek): which map picture belongs to the world you are in, and what stands on the map. Marks in the
 	; order quest targets, people, doors, places, up to 28; the same questions to the game as FORESKIN's compass (MarkerTick.gek).
 	; Slot B<i>: _u _v place, _s size in pixels, _q 1 = stays on the rim, picture and colour by its code _pi.
 	Array_Var aHSFL
@@ -14,6 +14,7 @@ Begin Function {}
 	Ref rHSFWas
 	String_Var sHSFP
 	String_Var sHSFT
+	String_Var sHSFC
 	Int iHSFIn
 	Int iHSFM
 	Int iHSFN
@@ -31,26 +32,29 @@ Begin Function {}
 	Float fHSFY
 	Float fHSFV
 	Float fHSFZ
-	Float fHSFF
+	Float fHSFR
+	Float fHSFG
+	Float fHSFB
 	Float fHSFD
 
-	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_Compass/OLM"
+	Let sHSFP := GetUIString "HUDMainMenu/_HSF+MapW"
+	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFP[1:-1] + "/Map"
 	Let iHSFIn := Player.IsInInterior
 	Let rHSFCell := Player.GetParentCell
 	Let rHSFWorld := Player.GetParentWorldspace
 	Let fHSFZ := GetUIFloat (sHSFP + "/_oz")
-	Let fHSFF := GetUIFloat (sHSFP + "/_f")
+	Let fHSFR := GetUIFloat (sHSFP + "/_r")
 	Let iHSFM := 0
 
-	; ---- the picture: asked again only in another world. *OLMap: 1 = this world has one, 2 = it has none
+	; ---- the picture: asked again only in another world. *HSFMapK: 1 = this world has one, 2 = it has none
 	If iHSFIn == 0 && rHSFWorld
-		Let rHSFWas := PlayerRef.AuxVarGetRef "*OLWorld"
-		Let fHSFV := PlayerRef.AuxVarGetFlt "*OLMap"
+		Let rHSFWas := PlayerRef.AuxVarGetRef "*HSFMapWs"
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*HSFMapK"
 		If rHSFWas != rHSFWorld || fHSFV < 1
-			PlayerRef.AuxVarSetRef "*OLWorld" rHSFWorld
+			PlayerRef.AuxVarSetRef "*HSFMapWs" rHSFWorld
 			Let fHSFV := 2
 			Let sHSFT := ""
-			Let rHSFFn := CompileScript "FORESKIN_Outlaw\World.gek"
+			Let rHSFFn := CompileScript "FORESKIN\MapWorld.gek"
 			If Eval IsFormValid rHSFFn
 				Let sHSFT := Call rHSFFn rHSFWorld
 			EndIf
@@ -60,8 +64,8 @@ Begin Function {}
 					Let fHSFV := 1
 				EndIf
 			EndIf
-			PlayerRef.AuxVarSetFlt "*OLMap" fHSFV
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "outlaw: map picture '%z' (1 found, 2 none: %g)" sHSFT fHSFV
+			PlayerRef.AuxVarSetFlt "*HSFMapK" fHSFV
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "map: picture of this world '%z' (1 found, 2 none: %g)" sHSFT fHSFV
 		EndIf
 		; a world that does not say where you are on its map: radar too
 		If fHSFV == 1
@@ -74,23 +78,23 @@ Begin Function {}
 		EndIf
 	EndIf
 	Let fHSFV := GetUIFloat (sHSFP + "/_os")
-	If fHSFV == 1
+	If fHSFV == 0
 		Let iHSFM := 0
 	EndIf
 	; how much of it: zoom times the round map outside. As radar 34 metres to the rim in a building, 80 outside, at zoom 11
 	If iHSFM == 1
-		Let fHSFV := 276 * fHSFF * fHSFZ
+		Let fHSFV := 2 * fHSFR * fHSFZ
 	Else
-		Let fHSFV := 138 * fHSFF / 5.6 * fHSFZ / 11
+		Let fHSFV := fHSFR / 5.6 * fHSFZ / 11
 		If iHSFIn == 1
-			Let fHSFV := 138 * fHSFF / 2.4 * fHSFZ / 11
+			Let fHSFV := fHSFR / 2.4 * fHSFZ / 11
 		EndIf
 	EndIf
 	SetUIFloat (sHSFP + "/_a") fHSFV
 	If iHSFM == 1
 		SetUIFloat (sHSFP + "/_w") fHSFV
 	EndIf
-	PlayerRef.AuxVarSetFlt "*OLKnd" (2 - iHSFM)
+	SetUIFloat "HUDMainMenu/_HSF+MapKind" (2 - iHSFM)
 	; the other measure: Tick.gek writes where you are at once
 	Let fHSFX := GetUIFloat (sHSFP + "/_m")
 	If fHSFX != iHSFM
@@ -161,7 +165,7 @@ Begin Function {}
 		Let iHSFMax := 15
 		If iHSFPass == 0
 			Let fHSFV := GetUIFloat (sHSFP + "/_oe")
-			If fHSFV < 2
+			If fHSFV > 0
 				Let aHSFL := GetCompassTargets
 				Let iHSFN := Ar_Size aHSFL
 			EndIf
@@ -175,7 +179,7 @@ Begin Function {}
 		Else
 			Let fHSFV := GetUIFloat (sHSFP + "/_op")
 			Let iHSFMax := 28
-			If fHSFV == 0 && iHSFIn == 0
+			If fHSFV == 1 && iHSFIn == 0
 				Let aHSFL := Player.GetRefsInCell rHSFCell 32 5 0 20000 180 MapMarker
 				Let iHSFN := Ar_Size aHSFL
 			EndIf
@@ -230,6 +234,26 @@ Begin Function {}
 
 	; ---- write the slots
 	SetUIFloat (sHSFP + "/_nq") iHSFC
+	; the colours changed (Options, combat ...): every slot gets its own again
+	Let fHSFV := 0
+	Let aHSFL := Ar_List "_br", "_bg", "_bb", "_hr", "_hg", "_hb", "_qr", "_qg", "_qb"
+	Let iHSFI := 0
+	While iHSFI < 9
+		Let sHSFT := aHSFL[iHSFI]
+		Let fHSFX := GetUIFloat (sHSFP + "/" + sHSFT)
+		Let fHSFV := fHSFV * 3 + fHSFX
+		Let iHSFI += 1
+	Loop
+	Let fHSFX := GetUIFloat (sHSFP + "/_cc")
+	Let fHSFX := fHSFX - fHSFV
+	If fHSFX > 1 || fHSFX < (0 - 1)
+		SetUIFloat (sHSFP + "/_cc") fHSFV
+		Let iHSFI := 0
+		While iHSFI < 28
+			SetUIFloat (sHSFP + "/B" + $iHSFI + "/_pi") 0
+			Let iHSFI += 1
+		Loop
+	EndIf
 	Let iHSFI := 0
 	While iHSFI < iHSFU
 		Let sHSFT := sHSFP + "/B" + $iHSFI
@@ -241,29 +265,32 @@ Begin Function {}
 		Let fHSFV := GetUIFloat (sHSFT + "/_pi")
 		If fHSFV != iHSFK
 			SetUIFloat (sHSFT + "/_pi") iHSFK
-			Let fHSFD := 28
+			; its size and colour: places, people, enemies, doors, quest targets
 			Let iHSFJ := iHSFK
-			SetUIFloat (sHSFT + "/red") 244
-			SetUIFloat (sHSFT + "/green") 240
-			SetUIFloat (sHSFT + "/blue") 230
+			Let sHSFC := "/_b"
+			Let iHSFHit := 0
 			If iHSFK == 18
-				Let fHSFD := 34
-				SetUIFloat (sHSFT + "/red") 240
-				SetUIFloat (sHSFT + "/green") 196
-				SetUIFloat (sHSFT + "/blue") 84
+				Let iHSFHit := 4
+				Let sHSFC := "/_q"
 			ElseIf iHSFK == 20
-				Let fHSFD := 26
+				Let iHSFHit := 2
 				Let iHSFJ := 19
-				SetUIFloat (sHSFT + "/red") 226
-				SetUIFloat (sHSFT + "/green") 46
-				SetUIFloat (sHSFT + "/blue") 34
+				Let sHSFC := "/_h"
 			ElseIf iHSFK == 19
-				Let fHSFD := 24
+				Let iHSFHit := 1
 			ElseIf iHSFK == 16
-				Let fHSFD := 22
+				Let iHSFHit := 3
 			EndIf
+			Let fHSFD := GetUIFloat (sHSFP + "/_s" + $iHSFHit)
 			SetUIFloat (sHSFT + "/_s") fHSFD
-			SetUIString (sHSFT + "/filename") ("FORESKIN\Skins\Outlaw\map\mark\" + $iHSFJ + ".dds")
+			Let fHSFD := GetUIFloat (sHSFP + sHSFC + "r")
+			Let fHSFG := GetUIFloat (sHSFP + sHSFC + "g")
+			Let fHSFB := GetUIFloat (sHSFP + sHSFC + "b")
+			SetUIFloat (sHSFT + "/red") fHSFD
+			SetUIFloat (sHSFT + "/green") fHSFG
+			SetUIFloat (sHSFT + "/blue") fHSFB
+			Let sHSFC := GetUIString (sHSFP + "/_mt")
+			SetUIString (sHSFT + "/filename") (sHSFC + $iHSFJ + ".dds")
 		EndIf
 		If iHSFI < iHSFC
 			SetUIFloat (sHSFT + "/_q") 1
@@ -280,6 +307,6 @@ Begin Function {}
 		SetUIFloat (sHSFP + "/B" + $iHSFI + "/_on") 0
 		Let iHSFI += 1
 	Loop
-	Sv_Destruct sHSFP, sHSFT
+	Sv_Destruct sHSFP, sHSFT, sHSFC
 
 End

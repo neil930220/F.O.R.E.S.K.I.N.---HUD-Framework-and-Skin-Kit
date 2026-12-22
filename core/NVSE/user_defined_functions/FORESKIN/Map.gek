@@ -1,0 +1,155 @@
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+Ref rHSFFn
+Ref rHSFExprFn
+Ref rHSFColorFn
+Ref rHSFIniFn
+Array_Var aHSFIni
+Array_Var aHSFKey
+Array_Var aHSFDef
+Array_Var aHSFTr
+Array_Var aHSFCol
+String_Var sHSFX
+String_Var sHSFT
+String_Var sHSFD
+String_Var sHSFP
+Float fHSFW
+Float fHSFV
+Float fHSFR
+Int iHSFI
+Int iHSFJ
+Int iHSFOk
+
+; (1.4.3) Widget=Map - a round map with you in the middle: the picture of the world map outside, a radar in buildings and where
+; the world has none. Icon.gek builds the widget and its Texture (what lies under the map), this script adds the tile Map with
+; everything that changes; MapTick.gek (DxUse.gek starts it) lets MapBuild.gek put the picture and the marks into it, moves
+; them, and MapScan.gek looks for what stands on it. One map at a time.
+; Traits of Map: _f units for a pixel, _r radius, _m picture on, _a units for one measure of _pu _pv (where you are), _w width of
+; the whole picture, _cx _cy you in it, _rr _cs _sn the turn, _nq quest targets, _nb marks, _al the widget's alpha 0 .. 1,
+; _oz.. the formulas of the keys below, _s0.. the sizes, colours <slot>r <slot>g <slot>b (Color.gek): w picture, v veil,
+; b marks, h enemies, q quest.
+Begin Function { sHSFFile, sHSFName, fHSFScale }
+
+	Let iHSFOk := 0
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+UseMap"
+	If fHSFV > 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] there is a Widget=Map already - one at a time" sHSFName
+	Else
+		Let rHSFFn := CompileScript "FORESKIN\Icon.gek"
+		Let iHSFOk := Call rHSFFn sHSFFile sHSFName fHSFScale
+	EndIf
+	If iHSFOk == 1
+		Let rHSFIniFn := CompileScript "FORESKIN\IniGet.gek"
+		Let rHSFExprFn := CompileScript "FORESKIN\Expr.gek"
+		Let rHSFColorFn := CompileScript "FORESKIN\Color.gek"
+		Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
+		Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+		Let fHSFW := GetUIFloat (sHSFP + "/width")
+		; the round part: MapRadius= pixels, left out 90 percent of half the width
+		Let sHSFT := Call rHSFIniFn aHSFIni "MapRadius" sHSFName sHSFFile
+		Let fHSFR := fHSFW * 0.45
+		If Eval (Sv_Length sHSFT) > 0
+			Let fHSFV := ToNumber sHSFT
+			If fHSFV >= 10
+				Let fHSFR := fHSFV * fHSFScale
+			EndIf
+		EndIf
+		Let sHSFX := Sv_Construct "<rect name=%qMap%q><locus>1</locus><x>%g</x><y>%g</y><depth>2</depth>" (fHSFW / 2) (fHSFW / 2)
+		Let sHSFX += "<_ok>0</_ok><_m>0</_m><_a>1</_a><_w>1</_w><_pu>0</_pu><_pv>0</_pv><_cx>0</_cx><_cy>0</_cy><_rr>0</_rr><_cs>1</_cs><_sn>0</_sn>"
+		Let sHSFX += "<_nq>0</_nq><_nb>0</_nb><_cc>0</_cc><_tex>FORESKIN\Map\veil.dds</_tex>"
+		Let sHSFX += Sv_Construct "<_f>%g</_f><_r>%g</_r><_r2>%g</_r2>" fHSFScale fHSFR ((fHSFR - 7 * fHSFScale) * (fHSFR - 7 * fHSFScale))
+		Let sHSFX += Sv_Construct "<_al><copy src=%qsibling(Image)%q trait=%qalpha%q/><div>255</div></_al>"
+		; the pictures of the marks: a folder with 1.dds to 19.dds
+		Let sHSFT := Call rHSFIniFn aHSFIni "MarkerTextures" sHSFName sHSFFile
+		If Eval (Sv_Length sHSFT) > 0
+			Let rHSFFn := CompileScript "FORESKIN\Tex.gek"
+			Let sHSFT := Call rHSFFn (sHSFT + "/19.dds") sHSFFile
+			Let iHSFJ := Sv_Length sHSFT
+			Let sHSFT := sHSFT[0:(iHSFJ - 7)]
+		Else
+			Let sHSFT := "FORESKIN\Map\mark\"
+		EndIf
+		Let sHSFX += Sv_Construct "<_mt>%z</_mt>" sHSFT
+
+		; ---- the keys that are formulas
+		Let aHSFKey := Ar_List "MapPicture", "MapZoom", "MapTurn", "MapLight", "MapPlaces", "MapPeople", "MapDoors", "MapQuest"
+		Let aHSFTr := Ar_List "_os", "_oz", "_ot", "_ol", "_op", "_oe", "_od", "_oq"
+		Let aHSFDef := Ar_List "1", "11", "0", "0", "1", "2", "1", "1"
+		Let iHSFI := 0
+		While iHSFI < 8
+			Let sHSFT := aHSFKey[iHSFI]
+			Let sHSFD := Call rHSFIniFn aHSFIni sHSFT sHSFName sHSFFile
+			Let sHSFT := ""
+			If Eval (Sv_Length sHSFD) > 0
+				Let sHSFT := Call rHSFExprFn sHSFD 1
+				If Eval (Sv_Length sHSFT) < 1
+					Let sHSFT := aHSFKey[iHSFI]
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] %z=[%z] cannot be read - left out" sHSFName sHSFT sHSFD
+					Let sHSFT := ""
+				EndIf
+			EndIf
+			If Eval (Sv_Length sHSFT) < 1
+				Let sHSFT := aHSFDef[iHSFI]
+			EndIf
+			Let sHSFD := aHSFTr[iHSFI]
+			Let sHSFX += "<" + sHSFD + ">" + sHSFT + "</" + sHSFD + ">"
+			Let iHSFI += 1
+		Loop
+
+		; ---- the sizes of the marks in pixels: _s0 places, _s1 people, _s2 enemies, _s3 doors, _s4 quest targets
+		Let aHSFKey := Ar_List "MarkerSize", "MarkerPeopleSize", "MarkerHostileSize", "MarkerDoorSize", "MarkerQuestSize"
+		Let aHSFDef := Ar_List 28, 24, 26, 22, 34
+		Let iHSFI := 0
+		While iHSFI < 5
+			Let sHSFT := aHSFKey[iHSFI]
+			Let sHSFD := Call rHSFIniFn aHSFIni sHSFT sHSFName sHSFFile
+			Let fHSFV := aHSFDef[iHSFI]
+			If Eval (Sv_Length sHSFD) > 0
+				Let fHSFV := ToNumber sHSFD
+			EndIf
+			Let sHSFX += Sv_Construct "<_s%g>%g</_s%g>" iHSFI fHSFV iHSFI
+			Let iHSFI += 1
+		Loop
+
+		; ---- the colours
+		Let aHSFKey := Ar_List "MapColor", "MapLightColor", "MarkerColor", "MarkerHostileColor", "MarkerQuestColor"
+		Let aHSFTr := Ar_List "w", "v", "b", "h", "q"
+		Let aHSFDef := Ar_List "255,255,255,235", "205,210,214", "244,240,230", "226,46,34", "240,196,84"
+		Let iHSFI := 0
+		While iHSFI < 5
+			Let sHSFT := aHSFKey[iHSFI]
+			Let sHSFD := Call rHSFIniFn aHSFIni sHSFT sHSFName sHSFFile
+			Let sHSFT := aHSFTr[iHSFI]
+			Let aHSFCol := Ar_Construct "array"
+			If Eval (Sv_Length sHSFD) > 0
+				Let aHSFCol := Call rHSFColorFn sHSFD sHSFFile sHSFT
+				If Eval (Ar_Size aHSFCol) != 5
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] a colour [%z] cannot be read - the usual one" sHSFName sHSFD
+				EndIf
+			EndIf
+			If Eval (Ar_Size aHSFCol) != 5
+				Let sHSFD := aHSFDef[iHSFI]
+				Let aHSFCol := Call rHSFColorFn sHSFD sHSFFile sHSFT
+			EndIf
+			Let sHSFX += aHSFCol[4]
+			Let sHSFX += "<_" + sHSFT + "r>" + aHSFCol[0] + "</_" + sHSFT + "r>"
+			Let sHSFX += "<_" + sHSFT + "g>" + aHSFCol[1] + "</_" + sHSFT + "g>"
+			Let sHSFX += "<_" + sHSFT + "b>" + aHSFCol[2] + "</_" + sHSFT + "b>"
+			Let iHSFI += 1
+		Loop
+		Let sHSFX += "</rect> "
+		If Eval (Sv_Length sHSFX) < 15000
+			InjectUIComponent (sHSFP) "%z " sHSFX
+			SetUIString "HUDMainMenu/_HSF+MapW" ("|" + sHSFName)
+			SetUIFloat "HUDMainMenu/_HSF+UseMap" 1
+			PlayerRef.AuxVarSetFlt "*HSFMapN" 0
+			PlayerRef.AuxVarSetFlt "*HSFMapK" 0
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] the formulas and colours of the map are too long - an empty disc" sHSFName
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOk
+	Sv_Destruct sHSFX, sHSFT, sHSFD, sHSFP
+
+End

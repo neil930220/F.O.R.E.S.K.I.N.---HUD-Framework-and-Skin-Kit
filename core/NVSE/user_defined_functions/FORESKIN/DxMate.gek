@@ -1,0 +1,85 @@
+Begin Function {}
+
+	; (1.4.3) every 30th frame, while something reads the Mate channels (DxUse.gek). MateCount = companions with you; of the one
+	; who is worst off: MateKind = 0 nobody, 1 person, 2 animal, 3 machine, MateHP = health and MateStamina = fatigue, 0 to 1,
+	; MateName = the name.
+	Array_Var aHSFL
+	Ref rHSFR
+	Ref rHSFBest
+	Ref rHSFFn
+	Float fHSFV
+	Float fHSFW
+	Float fHSFLow
+	Int iHSFI
+	Int iHSFN
+	Int iHSFK
+	Int iHSFC
+	String_Var sHSFT
+
+	Let iHSFK := 0
+	Let iHSFC := 0
+	Let fHSFLow := 9
+	Let aHSFL := GetTeammates
+	Let iHSFN := Ar_Size aHSFL
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFR := aHSFL[iHSFI]
+		Let iHSFI += 1
+		If IsFormValid rHSFR
+			If rHSFR.GetDisabled == 0 && rHSFR.GetDead == 0
+				Let fHSFW := rHSFR.GetBaseAV Health
+				If fHSFW > 0
+					Let iHSFC += 1
+					Let fHSFV := rHSFR.GetAV Health
+					Let fHSFV := fHSFV / fHSFW
+					If fHSFV < fHSFLow
+						Let fHSFLow := fHSFV
+						Let rHSFBest := rHSFR
+						Let iHSFK := 1
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	Loop
+	SetUIFloat "HUDMainMenu/_HSF+MateCount" iHSFC
+	If iHSFK == 1
+		; creature types of the game (a person has none, below 0): 0 animal, 1 mutated animal, 2 insect, 3 abomination,
+		; 4 super mutant, 5 feral ghoul, 6 robot, 7 giant
+		Let iHSFC := rHSFBest.GetCreatureType
+		If iHSFC == 6
+			Let iHSFK := 3
+		ElseIf iHSFC >= 0 && iHSFC < 3
+			Let iHSFK := 2
+		EndIf
+		If fHSFLow > 1
+			Let fHSFLow := 1
+		ElseIf fHSFLow < 0
+			Let fHSFLow := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+MateHP" fHSFLow
+		Let fHSFV := rHSFBest.GetAV Fatigue
+		Let fHSFW := rHSFBest.GetBaseAV Fatigue
+		If fHSFW > 0
+			Let fHSFV := fHSFV / fHSFW
+		Else
+			Let fHSFV := 1
+		EndIf
+		If fHSFV > 1
+			Let fHSFV := 1
+		ElseIf fHSFV < 0
+			Let fHSFV := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+MateStamina" fHSFV
+		Let sHSFT := Sv_Construct "%n" rHSFBest
+		Let rHSFFn := CompileScript "FORESKIN\StrSafe.gek"
+		If Eval IsFormValid rHSFFn
+			Let sHSFT := Call rHSFFn sHSFT
+		EndIf
+		If Eval (Sv_Length sHSFT) > 0
+			SetUIString "HUDMainMenu/_HSF+MateName" (sHSFT)
+		EndIf
+		Sv_Destruct sHSFT
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+MateKind" iHSFK
+
+End

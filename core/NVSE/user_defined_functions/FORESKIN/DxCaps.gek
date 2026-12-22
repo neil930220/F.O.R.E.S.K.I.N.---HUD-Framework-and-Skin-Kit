@@ -1,0 +1,45 @@
+Begin Function {}
+
+	; (1.4.3) every 30th frame, while something reads the Caps channels (DxUse.gek). CapsNow = your caps, CapsDelta = how many
+	; came or went, CapsDir = 1 they came, -1 they went, 0 over (4 seconds after the last change). More of it in that time: the sum.
+	Float fHSFNow
+	Float fHSFV
+	Float fHSFW
+	Float fHSFH
+	Float fHSFD
+
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFV := PlayerRef.GetItemCount Caps001
+	SetUIFloat "HUDMainMenu/_HSF+CapsNow" fHSFV
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*HSFCap"
+	PlayerRef.AuxVarSetFlt "*HSFCap" fHSFV
+	; (*HSFCapOk 0: the first look after a load is no change, DataStart.gek)
+	Let fHSFH := PlayerRef.AuxVarGetFlt "*HSFCapOk"
+	PlayerRef.AuxVarSetFlt "*HSFCapOk" 1
+	If fHSFH == 1 && fHSFV != fHSFW
+		Let fHSFH := PlayerRef.AuxVarGetFlt "*HSFCapSum"
+		Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+CapsDir"
+		If fHSFD == 0
+			Let fHSFH := 0
+		EndIf
+		Let fHSFH := fHSFH + fHSFV - fHSFW
+		PlayerRef.AuxVarSetFlt "*HSFCapSum" fHSFH
+		PlayerRef.AuxVarSetFlt "*HSFCapT" fHSFNow
+		Let fHSFD := 1
+		If fHSFH < 0
+			Let fHSFD := 0 - 1
+		EndIf
+		If fHSFH == 0
+			Let fHSFD := 0
+		Else
+			SetUIFloat "HUDMainMenu/_HSF+CapsDelta" (Abs fHSFH)
+		EndIf
+		SetUIFloat "HUDMainMenu/_HSF+CapsDir" fHSFD
+	Else
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*HSFCapT"
+		If fHSFNow > fHSFW + 4000 || fHSFNow < fHSFW
+			SetUIFloat "HUDMainMenu/_HSF+CapsDir" 0
+		EndIf
+	EndIf
+
+End
