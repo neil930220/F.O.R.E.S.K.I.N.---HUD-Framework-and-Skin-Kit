@@ -13,7 +13,7 @@ from shot import Stage
 R = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..')
 st = Stage([os.path.join(R, 'crt'), os.path.join(R, 'core')], 'CRT')
 s = st.s
-s.loops = {f: n for f, n in s.loops.items() if 'foreskin_crt' in f.gek.name.lower()}         # only the scripts under test
+s.loops = {f: n for f, n in s.loops.items() if 'foreskin_crt' in f.gek.name.lower() or f.gek.name.lower().endswith(('dxuse.gek', 'dxhit.gek'))}         # only the scripts under test
 FACE = ['ahead', 'left', 'right', 'blink', 'grin', 'wince', 'OUCH', 'aim', 'hit left', 'hit right', 'shout', 'sick', 'tired', 'sneak left', 'sneak right', 'pleased']
 bad = []
 

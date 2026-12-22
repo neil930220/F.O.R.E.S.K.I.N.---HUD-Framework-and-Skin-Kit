@@ -1,6 +1,6 @@
 # tools/crt - how the CRT skin is made
 
-`crt/` is the mod as it ships. Its pictures and its `skin.ini` / `ammo.ini` come out of the scripts here; the four small
+`crt/` is the mod as it ships. Its pictures and its `skin.ini` / `ammo.ini` come out of the scripts here; the three small
 .gek scripts in `crt/NVSE/user_defined_functions/FORESKIN_CRT` and the readme are written by hand.
 
 **Once the skin has been arranged in game, `skin.ini` is the original.** Then do not run `make_skin.py` over it: write

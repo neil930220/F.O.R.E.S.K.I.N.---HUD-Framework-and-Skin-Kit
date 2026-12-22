@@ -45,7 +45,7 @@ def shot(job):
     st.s.caps += 30
     st.settle(12)
     im = st.draw().convert('RGB')
-    says = [x for x in st.s.log if re.match(r'\[\w+\]', x) and 'IfSetting does not match' not in x] + [x for x in st.s.errors]
+    says = [x for x in st.s.log if re.match(r'\[\w+\]', x) and 'IfSetting does not match' not in x and ', Fit mode ' not in x] + [x for x in st.s.errors]
     says += ['no picture ' + x for x in sorted(st.s.missing) if not re.match(r'font [1-8]$', x)]              # (the game's own fonts are not here)
     if OUT:
         im.resize((1280, 720), Image.LANCZOS).save(os.path.join(OUT, '%s_%s.jpg' % (name or 'as_it_is', re.sub(r'\W', '_', value))), quality=88)

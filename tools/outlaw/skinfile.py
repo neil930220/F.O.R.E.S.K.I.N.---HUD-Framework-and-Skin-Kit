@@ -50,13 +50,15 @@ class Group:
         sec(name, **d)
 
     def icon(self, name, x, y, size, tex, depth, color=None, **kw):
+        """an Icon, or another kind that has its keys (Widget='Map')"""
         k = dict(Size=size)
         k.update({a: kw.pop(a) for a in ('Parent', 'Anchor', 'Pivot') if a in kw})
         if tex:
             k['Texture'] = tex
         k['Color'] = color or WHITE
+        kind = kw.pop('Widget', 'Icon')
         k.update(kw)
-        self.add('Icon', name, x, y, depth, k)
+        self.add(kind, name, x, y, depth, k)
 
     def text(self, name, x, c, text, font, size, color, depth, **kw):
         """c = where the middle of the capitals goes"""

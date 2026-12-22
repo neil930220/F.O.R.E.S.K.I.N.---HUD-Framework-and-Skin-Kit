@@ -19,7 +19,7 @@ def skin():
     OUT.append('; Only English letters, digits and symbols; a comment stands on its own line. Sizes and places are pixels on a screen 1440')
     OUT.append('; high. A Parent must stand above its children.')
     OUT.append('')
-    sec('Skin', Name='Outlaw', Author='ImBald', Version='0.1.1', Api='0.9', BaseHeight=1440,
+    sec('Skin', Name='Outlaw', Author='ImBald', Version='0.2', Api='0.9', BaseHeight=1440,
         Includes='SHAFT,SHAFT_Operator,SHAFT_VaultBoy,SHAFT_Smooth,SHAFT_SmoothClear,SHAFT_OperatorSmooth,SHAFT_OperatorSmoothClassic,SHAFT_VaultBoySmooth,SHAFT_VaultBoySmoothClassic,CONDOM',
         HideStock='EnemyHealth,XPMeter,SneakMeter,Messages,Quest')
     OUT.append('; the whole HUD this see-through: Options, HUD opacity')
@@ -123,10 +123,9 @@ BY = H - EDGE - BOX                            # top of the weapon box in the in
 SHORT = '(OutKind - 2 * floor(OutKind / 2) == 1)'
 
 
-def more(digit):
-    """lines after the first of a long text, from OutLines (Lines.gek of the skin): 0 = the map, 1 .. 5 = objectives, 6 = quest, 7 .. 10 = messages, 11 = what you look at"""
-    a = 4 ** digit
-    return '(floor(OutLines / %d) - 4 * floor(OutLines / %d))' % (a, a * 4) if digit < 11 else 'floor(OutLines / %d)' % a
+def more(text):
+    """lines after the first of a long text (FORESKIN counts them: Lines.<Widget>)"""
+    return '(Lines.%s - 1)' % text
 
 
 def row(g, i, name, cx, bx, y, core, ratio, color, when=None, core_color=None, core_when=None, bar_color=None, **kw):
@@ -238,45 +237,46 @@ def corner():
 
 
 def mate(g):
-    note('---- The companion (the skin\'s script: OutMate = 1 person, 2 animal, 3 machine, 0 nobody; OutMateHP = health; OutMateStr = strength).')
+    note('---- The companion (MateKind = 1 person, 2 animal, 3 machine, 0 nobody; MateHP = health; MateStamina = strength).')
     x0, y = EDGE, BY - 31 - MATE
-    on = dict(ShowWhen='OutMate > 0 & (Opt.Mate == 0 | (Opt.Mate == 1 & (OutMateHP < 0.95 | StInCombat)))', FadeIn=0.3, FadeOut=0.6)
+    on = dict(ShowWhen='MateKind > 0 & (Opt.Mate == 0 | (Opt.Mate == 1 & (MateHP < 0.95 | StInCombat)))', FadeIn=0.3, FadeOut=0.6)
     cx, bx = x0 + MCX, x0 + MBX
     g.icon('MateBox', x0 - 4, y - 4, (MATEP, MATEP), 'box/mate.dds', 2, **on)
-    g.icon('MateWho', x0 + 16, y + 16, (56, 56), 'box/who_#.dds', 6, '@Red > @Bone by OutMateHP * 2', Frames=3, Frame='OutMate - 1', **on)
-    row(g, 0, 'MateStr', cx, bx, y + 18, 'bolt', 'OutMateStr', '@Need', on['ShowWhen'], FadeIn=0.3, FadeOut=0.6)
-    row(g, 0, 'MateHP', cx, bx, y + 18 + ROW, 'heart', 'OutMateHP', '@Health', on['ShowWhen'], core_color='@Bone > @Red by (OutMateHP < 0.25) * Blink', FadeIn=0.3, FadeOut=0.6)
-    g.icon('MateRing', cx - 26, y + 18 - 26, (CORE, CORE), 'core/ring_#.dds', 12, '@Bone', Frames=13, Frame='ceil(OutMateStr * 12)', **on)
-    g.icon('MateRingH', cx - 26, y + 18 + ROW - 26, (CORE, CORE), 'core/ring_#.dds', 12, '@Red if OutMateHP < 0.25 else @Bone', Frames=13, Frame='ceil(OutMateHP * 12)', **on)
-    g.text('MateName', bx + BAR[0] + 4, y + 18 + ROW, '-', TEXT, 18, '@Bone', 10, **dict(on, ShowWhen=on['ShowWhen'] + ' & Opt.MateName'))
+    g.icon('MateWho', x0 + 16, y + 16, (56, 56), 'box/who_#.dds', 6, '@Red > @Bone by MateHP * 2', Frames=3, Frame='MateKind - 1', **on)
+    row(g, 0, 'MateStr', cx, bx, y + 18, 'bolt', 'MateStamina', '@Need', on['ShowWhen'], FadeIn=0.3, FadeOut=0.6)
+    row(g, 0, 'MateHP', cx, bx, y + 18 + ROW, 'heart', 'MateHP', '@Health', on['ShowWhen'], core_color='@Bone > @Red by (MateHP < 0.25) * Blink', FadeIn=0.3, FadeOut=0.6)
+    g.icon('MateRing', cx - 26, y + 18 - 26, (CORE, CORE), 'core/ring_#.dds', 12, '@Bone', Frames=13, Frame='ceil(MateStamina * 12)', **on)
+    g.icon('MateRingH', cx - 26, y + 18 + ROW - 26, (CORE, CORE), 'core/ring_#.dds', 12, '@Red if MateHP < 0.25 else @Bone', Frames=13, Frame='ceil(MateHP * 12)', **on)
+    g.text('MateName', bx + BAR[0] + 4, y + 18 + ROW, '{MateName}', TEXT, 18, '@Bone', 10, **dict(on, ShowWhen=on['ShowWhen'] + ' & Opt.MateName'))
 
 
 MONEY_X = EDGE
 
 
 def money(g):
-    note('---- Money (OutPaid = how much, OutPay = 1 earned, -1 spent, 0 nothing to say) and experience, over the companion or where it would be.')
-    y = '%d + %d * (OutMate < 1 | Opt.Mate == 2)' % (BY - 31 - MATE - 34, MATE + 31)
+    note('---- Money (CapsDelta = how much, CapsDir = 1 earned, -1 spent, 0 nothing to say) and experience, over the companion or where it would be.')
+    y = '%d + %d * (MateKind < 1 | Opt.Mate == 2)' % (BY - 31 - MATE - 34, MATE + 31)
     f = dict(FadeIn=0.15, FadeOut=0.7)
-    for n, s, w, c in (('Out', '-', 'OutPay < 0', '@Red'), ('In', '+', 'OutPay > 0', '@Bone')):
-        g.text('Money' + n, MONEY_X, (y, 0), '%s ${OutPaid}' % s, TEXT, 23, c, 10, ShowWhen=w + ' & Opt.Money == 0', **f)
-        g.text('Caps' + n, MONEY_X, (y, 0), '%s {OutPaid}' % s, TEXT, 23, c, 10, ShowWhen=w + ' & Opt.Money == 1', **f)
+    for n, s, w, c in (('Out', '-', 'CapsDir < 0', '@Red'), ('In', '+', 'CapsDir > 0', '@Bone')):
+        g.text('Money' + n, MONEY_X, (y, 0), '%s ${CapsDelta}' % s, TEXT, 23, c, 10, ShowWhen=w + ' & Opt.Money == 0', **f)
+        g.text('Caps' + n, MONEY_X, (y, 0), '%s {CapsDelta}' % s, TEXT, 23, c, 10, ShowWhen=w + ' & Opt.Money == 1', **f)
         g.icon('CapsPic' + n, MONEY_X + 74, y + ' - 16', (32, 32), 'card/cap.dds', 10, c, ShowWhen=w + ' & Opt.Money == 1', **f)
     g.text('XPGain', MONEY_X + 130, (y, 0), '+ {XPGain} XP', TEXT, 23, '@Gold', 10, ShowWhen='XPIsActive & Opt.ShowXP', HideDelay=1, FadeIn=0.2, FadeOut=0.6)
 
 
 # ------------------------------------------------------------------------------------------------------- the map
 def mapdisc():
-    head('THE MAP, top left: the ground here, the world\'s picture, the marks and you are drawn by the skin\'s script (MapBuild.gek)')
+    head('THE MAP, top left: the ground here, the world\'s picture, the marks and you are drawn by FORESKIN (Widget=Map)')
     g = Group('Compass', 0, Scale='Opt.MapSize')
     c = MAPC[0] - MAPP // 2
     on = 'Opt.MapShow < 2'
-    g.icon('Compass', c, c, (MAPP, MAPP), 'map/ground.dds', 2, Anchor='TopLeft', ShowWhen=on)
-    note('OutLines, last digit to the base of 4, = 1 outside with a map picture, 2 without one. Then thin rings stand for the distance.')
-    g.icon('MapRings', 0, 0, (MAPP, MAPP), 'map/rings.dds', 4, '@Bone,70', ShowWhen='%s != 1 | Opt.MapShow == 1' % more(0))
+    g.icon('Compass', c, c, (MAPP, MAPP), 'map/ground.dds', 2, Anchor='TopLeft', ShowWhen=on, Widget='Map', MapRadius=138, MapPicture='Opt.MapShow == 0', MapZoom='Opt.MapZoom',
+           MapTurn='Opt.MapTurn', MapLight='Opt.MapLight', MapPlaces='Opt.MapPlaces == 0', MapPeople='2 - Opt.MapPeople', MapDoors='Opt.MapDoors', MapQuest='Opt.MapQuest')
+    note('MapKind = 1 outside with a map picture, 2 without one. Then thin rings stand for the distance.')
+    g.icon('MapRings', 0, 0, (MAPP, MAPP), 'map/rings.dds', 4, '@Bone,70', ShowWhen='MapKind != 1')
     g.icon('MapRing', 0, 0, (MAPP, MAPP), 'map/ring.dds', 16, '255,150,138 if StInCombat else 255,255,255')
     g.icon('MapNorth', 0, 0, (MAPP, MAPP), 'map/north.dds', 18, '@Bone', Rotate='0 - PlayerHeading * (Opt.MapTurn == 1)')
-    note('Without the script: at least you and the way you look.')
+    note('You and the way you look, over the marks.')
     g.icon('MapYou', MAPP / 2 - 20, MAPP / 2 - 22, (40, 40), 'map/you.dds', 22, WHITE, Rotate='PlayerHeading * (Opt.MapTurn == 0)')
 
 
@@ -301,8 +301,8 @@ def left():
                **dict(on, ShowWhen='%s & !%s & !%sSpin' % (seen[i], item, n)))
         g.icon('NtfSpin%d' % i, s16, y + 12, (52, 52), 'card/watch_#.dds', 8, '@Bone', Frames=12, Frame='NtfSpin', Anchor='TopLeft', **dict(on, ShowWhen=seen[i] + ' & %sSpin' % n))
         tx = slide.replace(str(x - 4), str(x + 94), 1) if i == 0 else x + 94
-        g.text('NtfLine%d' % i, tx, ('%d - %sHasSub * (14 + 8 * %s)' % (y + 38, n, more(7 + i)), 0), '{%sTitle}' % n, TEXT, 23, '@Bone', 8, Anchor='TopLeft', MaxWidth=520, Fit='Wrap', **on)
-        g.text('NtfSub%d' % i, tx, ('%d + 12 * %s' % (y + 56, more(7 + i)), 0), '{%sSub}' % n, ITAL, 19, '@Gold', 8, Anchor='TopLeft', **dict(on, ShowWhen=seen[i] + ' & %sHasSub' % n))
+        g.text('NtfLine%d' % i, tx, ('%d - %sHasSub * (14 + 8 * %s)' % (y + 38, n, more('NtfLine%d' % i)), 0), '{%sTitle}' % n, TEXT, 23, '@Bone', 8, Anchor='TopLeft', MaxWidth=520, Fit='Wrap', **on)
+        g.text('NtfSub%d' % i, tx, ('%d + 12 * %s' % (y + 56, more('NtfLine%d' % i)), 0), '{%sSub}' % n, ITAL, 19, '@Gold', 8, Anchor='TopLeft', **dict(on, ShowWhen=seen[i] + ' & %sHasSub' % n))
 
 
 # ----------------------------------------------------------------------------------------- top right: the place
@@ -350,18 +350,18 @@ def quest():
     g.icon('NtfQuest', 0, TRACK_Y, (QW, 24), 'quest/top.dds', 2, Anchor='TopRight', ShowWhen=show, FadeIn=0.3, FadeOut=0.8)
 
     def above(i):
-        return ' + '.join(['%d * %s' % (QL, more(6))] + ['Qst%dOn * (%d + %d * %s)' % (j, 14 + QL, QL, more(1 + j)) for j in range(i)])
+        return ' + '.join(['%d * %s' % (QL, more('NtfQName'))] + ['Qst%dOn * (%d + %d * %s)' % (j, 14 + QL, QL, more('NtfQRow%d' % j)) for j in range(i)])
     hd = 48
     g.icon('NtfQSheet', 0, 24, (QW, 560), 'quest/sheet.dds', 2, Fill='(%d + %s) / 560' % (hd, above(QROWS)), FillFrom='Top', FillDim=0)
     g.icon('NtfQFoot', 0, '%d + %s' % (24 + hd, above(QROWS)), (QW, 24), 'quest/foot.dds', 2)
-    g.text('NtfQName', R, ('38 + %d * %s' % (QL // 2, more(6)), 0), '{QstName}', SERIF, 19, '@Gold', 8, Align='Right', MaxWidth=QTEXT + 30, Fit='Wrap')
+    g.text('NtfQName', R, ('38 + %d * %s' % (QL // 2, more('NtfQName')), 0), '{QstName}', SERIF, 19, '@Gold', 8, Align='Right', MaxWidth=QTEXT + 30, Fit='Wrap')
     for i in range(QROWS):
         n = 'Qst%d' % i
         y = '%s' % above(i)
         first = 24 + hd + 10
         note('Objective %d.' % (i + 1))
         g.icon('NtfQBox%d' % i, R - 18, '%d + %s' % (first - 12, y), (24, 24), 'quest/point_#.dds', 8, '@Dim if %sDone == 1 else @Gold' % n, Frames=2, Frame='min(%sDone, 1)' % n, ShowWhen=n + 'On')
-        g.text('NtfQRow%d' % i, R - 28, ('%d + %s + %d * %s' % (first, y, QL // 2, more(1 + i)), 0), '{%sText}' % n, TEXT, QSIZE, '@Dim if %sDone == 1 else @Bone' % n, 8, Align='Right',
+        g.text('NtfQRow%d' % i, R - 28, ('%d + %s + %d * %s' % (first, y, QL // 2, more('NtfQRow%d' % i)), 0), '{%sText}' % n, TEXT, QSIZE, '@Dim if %sDone == 1 else @Bone' % n, 8, Align='Right',
                MaxWidth=QTEXT, Fit='Wrap', ShowWhen=n + 'On')
 
 
@@ -406,10 +406,10 @@ def prompt():
     g.text('PrmKey', -EDGE - 23, y, 'E', TEXT, 21, '24,22,20', 12, Align='Center', ShowWhen='TgtOn & !' + keyw, **A, **f)
     g.text('PrmKeyW', -EDGE - 45, y, 'E', TEXT, 17, '24,22,20', 12, Align='Center', ShowWhen='TgtOn & ' + keyw, **A, **f)
     g.text('PrmAct', '%d - 44 * %s' % (-EDGE - 58, keyw), y, '{TgtAction}', TEXT, 25, '@Red if TgtSteal else @Bone', 8, Align='Right', ShowWhen='TgtOn', **A, **f)
-    g.text('PrmName', -EDGE - 4, ('%d - 12 * %s' % (y - 46, more(11)), 0), '{TgtName}', SERIF, 20, '@Bone', 8, Align='Right', MaxWidth=620, Fit='Wrap', ShowWhen='TgtOn & TgtHasName', **A, **f)
+    g.text('PrmName', -EDGE - 4, ('%d - 12 * %s' % (y - 46, more('PrmName')), 0), '{TgtName}', SERIF, 20, '@Bone', 8, Align='Right', MaxWidth=620, Fit='Wrap', ShowWhen='TgtOn & TgtHasName', **A, **f)
     for i, (n, t, c, w) in enumerate(rows):
         under = ' + '.join('(%s)' % r[3] for r in rows[i + 1:]) or '0'
-        g.text(n, -EDGE - 4, ('%d - 24 * %s - 28 * (%s)' % (y - 80, more(11), under), 0), t, ITAL, 19, c, 8, Align='Right', ShowWhen='TgtOn & ' + w, **A, **f)
+        g.text(n, -EDGE - 4, ('%d - 24 * %s - 28 * (%s)' % (y - 80, more('PrmName'), under), 0), t, ITAL, 19, c, 8, Align='Right', ShowWhen='TgtOn & ' + w, **A, **f)
     note('Thing: the same under the thing itself ([Stock.Prompt] Float).')
     B = dict(IfSetting='Options:PromptAt=Thing', Anchor='TopLeft')
     X, P = 'TgtPromptX', 'TgtPromptY'

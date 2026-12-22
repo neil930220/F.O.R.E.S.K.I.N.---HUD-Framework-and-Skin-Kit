@@ -27,7 +27,7 @@ def stage(repo, stand=None, user=None):
     mods = [os.path.join(repo, 'outlaw'), os.path.join(repo, 'core')] + ([stand] if stand else [])
     st = Stage(mods, 'Outlaw', user=user)
     st.s.maps = {'WastelandNV': (STAND, None)} if stand else {}
-    st.s.aux['*olmap'] = [0]
+    st.s.aux['*hsfmapk'] = [0]
     st.s.me = Thing('player', 300, -400)
     return st
 

@@ -4293,3 +4293,17 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - Choices of an Option are ONE word each: Options.gek splits the list at spaces too ("Turns with you" was never found, silently the default).
 - Text that wraps: its lines = T/height over M/height (or font line * zoom). Lines.gek packs them to the base of 4 into OutLines for the formulas.
 - Own channels (0.1.1; 0.1 used Var1 - Var7, which C.O.N.D.O.M. overwrites): OutPaid, OutPay, OutMate, OutMateHP, OutMateStr, OutKind, OutLines. Fonts 16 - 20 (MAPMO 21 / 22, CRT 23 - 26, EFT 27 / 28).
+
+
+# 2026-12-23 (chat/skin-scripts-core): the skins' scripts moved into FORESKIN (1.4.3)
+- What Outlaw and CRT had written for themselves is the framework's now: Widget=Map (Map.gek builds the tile `Map` in the widget, MapBuild.gek the
+  strips and marks at MapTick's first run, MapScan.gek the marks, MapWorld.gek the picture's path - the only file that needs JohnnyGuitar), companion
+  (DxMate), caps (DxCaps), hits (HitEvt = xNVSE's OnHit, DxHit), Lines.<Widget> (LinesReg / LinesTick), ammo -> picture (LibAmmoMap, DxAmmoPic).
+- They run only when asked for. Need.gek { channel, channel } sets _HSF+Use...; Expr.gek, Text.gek and Icon.gek (Source=) call it; DxUse.gek (every
+  15 frames) starts and stops the loops; NeedZero.gek clears the flags before a rebuild (Rebuild.gek). A new channel of that kind: Channels.xml, the
+  lists in Need.gek AND in Expr.gek (it only calls Need for names in its list), Text.gek's list if it is a text, DxUse.gek, NeedZero.gek.
+- Lines.<Widget> is a channel on the root (_HSF+Ln<i>), not the text's own tile: a widget may only point at widgets built before it.
+- Stayed in the skins: CRT's face, pulse and the words on the paper label; Outlaw's choice of the handwriting, key names, pistols drawn larger.
+- Seen in game with the skins' own copies (2026-12-22 23:47, log): all scripts compile, the map finds the Capital Wasteland's picture, own UIO
+  channels work. The FORESKIN versions: simulator only.
+- tools/hudsim/test_need.py: small skins made on the spot, what starts for which key. Outlaw drawn before and after: the same pictures.

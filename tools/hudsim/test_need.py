@@ -1,0 +1,129 @@
+"""What runs only while a skin asks for it (Need.gek, DxUse.gek, Widget=Map, Lines.<Widget>, AmmoPic), with small skins made on the spot:
+    python test_need.py <repo>"""
+import os
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import sim
+from shot import Stage
+
+R = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..'))
+CORE = os.path.join(R, 'core')
+PARTS = ('maptick', 'linestick', 'dxmate', 'dxcaps', 'dxhit')
+TMP = tempfile.mkdtemp()
+bad = []
+
+
+def want(what, got, right):
+    ok = got == right
+    print('%-4s %-66s %s' % ('ok' if ok else 'BAD', what, got if ok else '%r, not %r' % (got, right)))
+    if not ok:
+        bad.append(what)
+
+
+def skin(name, body, ammo=None, more=()):
+    d = os.path.join(TMP, name, 'config', 'FORESKIN', 'Skins', name)
+    os.makedirs(d)
+    open(os.path.join(d, 'skin.ini'), 'w').write('[Skin]\nName=%s\nAuthor=x\nVersion=1\nApi=0.9\nBaseHeight=1440\n%s' % (name, body))
+    if ammo:
+        open(os.path.join(d, 'ammo.ini'), 'w').write(ammo)
+        t = os.path.join(TMP, name, 'textures', 'FORESKIN', 'Skins', name, 'ammo')
+        os.makedirs(t)
+        for x in ('a', 'a-hp', 'b'):
+            shutil.copy(os.path.join(CORE, 'textures', 'FORESKIN', 'Map', 'mark', '19.dds'), os.path.join(t, x + '.dds'))
+    return Stage([os.path.join(TMP, name), CORE, *more], name)
+
+
+runs = lambda s: sorted(f.gek.name.lower().split('\\')[-1][:-4] for f in s.loops if f.gek.name.lower().split('\\')[-1][:-4] in PARTS)
+ch = lambda s, n: round(s.getuifloat('HUDMainMenu/_HSF+' + n), 3)
+said = lambda s, t: sum(t in x for x in s.log)
+ICON = '[A]\nWidget=Icon\nX=10\nY=10\nSize=20x20\nTexture=FORESKIN/white.dds\nColor=255,255,255\n'
+
+for mods, n in ((['core'], 'Vanilla'), (['eft', 'core'], 'EFT')):
+    s = Stage([os.path.join(R, m) for m in mods], n).s
+    s.tick(33, 40)
+    want('%s asks for nothing, nothing runs' % n, (runs(s), s.errors), ([], []))
+
+s = skin('Plain', ICON).s
+s.tick(33, 40)
+want('a plain skin: nothing', runs(s), [])
+s = skin('Mate', ICON + 'ShowWhen=MateKind > 0\n').s
+s.tick(33, 40)
+want('a formula with MateKind', runs(s), ['dxmate'])
+s = skin('Name', '[T]\nWidget=Text\nX=0\nY=0\nFont=3\nSize=20\nText={MateName} {CapsNow}\n').s
+s.caps = 77
+s.mates = [sim.Thing('person', 0, 0, name='Rex', hp=.5, creature=0)] if hasattr(sim, 'Thing') else []
+s.tick(33, 40)
+want('a text with MateName and CapsNow', runs(s), ['dxcaps', 'dxmate'])
+want('... CapsNow', ch(s, 'CapsNow'), 77)
+if s.mates:
+    want('... MateName in the text', s.getuistring('HUDMainMenu/HSF_Root/HSF_Skin/HSF_T/T/string'), 'Rex 77')
+    want('... MateCount', ch(s, 'MateCount'), 1)
+s = skin('Hit', ICON + 'Rotate=HitAngle\nShowWhen=HitAge < 2\n').s
+s.tick(33, 40)
+want('a formula with HitAngle', runs(s), ['dxhit'])
+want('... none yet', ch(s, 'HitAge'), 999)
+a = object()
+s.angles[a] = -80
+s.set(PlayerHeading=30)
+s.event('OnHit', 'playerref', a)
+s.tick(500)
+want('... a hit from the left', (ch(s, 'HitAngle'), ch(s, 'HitBearing'), ch(s, 'HitAge')), (-80, 310, .5))
+s.set(PlayerHeading=310)
+s.tick(500)
+want('... you turned to it', (ch(s, 'HitAngle'), ch(s, 'HitAge')), (0, 1))
+s.tick(1000, 12)
+want('... over', ch(s, 'HitAge'), 999)
+
+# (font 16 is the Outlaw skin's: the game's own fonts are not in this repository)
+LONG = '[L]\nWidget=Text\nX=0\nY=%s\nFont=16\nSize=20\nMaxWidth=200\nFit=Wrap\nText={QstName}\n'
+st = skin('Lines', LONG % '10' + '[B]\nWidget=Icon\nX=0\nY=20 * Lines.L + 20 * Lines.Later\nSize=20x20\nTexture=FORESKIN/white.dds\nColor=255,255,255\n[Later]\nWidget=Text\nX=0\nY=90\nFont=3\nSize=20\nText=x\n', more=[os.path.join(R, 'outlaw')])
+s = st.s
+st.state(QstName='A quest with a name that is far too long for a place this narrow')
+s.tick(33, 40)
+n = ch(s, 'Ln0')
+want('Lines.: counted, the later text too', (runs(s), n >= 2, ch(s, 'Ln1'), ch(s, 'LnN')), (['linestick'], True, 1, 2))
+y = s.getuifloat('HUDMainMenu/HSF_Root/HSF_Skin/HSF_B/y')
+st.state(QstName='Short')
+s.tick(33, 40)
+want('... the widget moves by whole lines', round((y - s.getuifloat('HUDMainMenu/HSF_Root/HSF_Skin/HSF_B/y')) / (20 * 960 / 1440), 2), n - 1)
+
+s = skin('Pic', ICON + '[P]\nWidget=Icon\nX=50\nY=50\nSize=20x20\nSource=AmmoPic\nColor=255,255,255\n',
+         '[Pictures]\nPath=ammo/#.dds\nDefault=b\n[Ids]\nAmmoX=a\n[Names]\n1=5.56|.223>a\n[Loads]\n1=hollow>hp\n').s
+P = 'FORESKIN\\Skins\\Pic\\ammo\\'
+for e, n, p in (('AmmoX', 'What', 'a'), ('Q', '5.56mm hollow point', 'a-hp'), ('Q2', '.223 round', 'a'), ('Q3', 'nothing known', 'b')):
+    s.ammo = sim.Form(e, n)
+    s.tick(33, 2)
+    want('AmmoPic: %s, %s' % (e, n), s.getuistring('HUDMainMenu/_HSF+AmmoPic').lower(), (P + p + '.dds').lower())
+s.ammo = None
+s.tick(33, 2)
+want('AmmoPic: no ammo', s.getuistring('HUDMainMenu/_HSF+AmmoPic'), 'FORESKIN\\Prompt\\none.dds')
+
+MAP = '[Disc]\nWidget=Map\nX=40\nY=40\nSize=200x200\nTexture=FORESKIN/Map/veil.dds\nColor=20,20,20,180\n'
+st = skin('Map1', MAP + '[Other]\nWidget=Map\nX=400\nY=40\nSize=200x200\nTexture=FORESKIN/Map/veil.dds\n' + ICON + 'ShowWhen=MapKind == 2\n')
+s = st.s
+s.tick(33, 40)
+M = 'HUDMainMenu/HSF_Root/HSF_Skin/HSF_Disc/Map/'
+want('Widget=Map in six lines: runs', (runs(s), s.getuifloat(M + '_ok'), ch(s, 'MapKind')), (['maptick'], 1, 2))
+want('... the second one is refused, said in the log', said(s, 'one at a time'), 1)
+want('... radius 90 percent of half the width', round(s.getuifloat(M + '_r') * 1.5, 2), 90)
+s.setuifloat('HUDMainMenu/HSF_Root/HSF_Skin/HSF_Disc/visible', 0)
+s.setuifloat(M + '_pu', 5)
+s.tick(33, 12)
+want('... not shown: nothing is done', s.getuifloat(M + '_pu'), 5)
+s = skin('Map2', MAP + 'MapRadius=80\nMapZoom=MapKind +\nMarkerColor=1,2,3\nMarkerSize=40\nMarkerTextures=mine\nMapPeople=1\n').s
+want('Map keys: a formula that cannot be read is said, the usual zoom', (said(s, 'MapZoom=['), s.getuifloat(M + '_oz')), (1, 11))
+want('Map keys: the others', [round(s.getuifloat(M + x), 2) for x in ('_br', '_bg', '_bb', '_s0', '_oe')] + [s.getuistring(M + '_mt').lower()], [1, 2, 3, 40, 1, 'foreskin\\skins\\map2\\mine\\'])
+
+# the HUD built again: with the same skin, then nobody asks any more
+z = s.compilescript('FORESKIN\\NeedZero.gek')
+s.call(z, [])
+want('before a new build: every flag is 0', [ch(s, x) for x in ('UseMap', 'UseMate', 'UseCaps', 'UseHit', 'UseAmmoPic', 'LnN', 'MapKind')], [0] * 7)
+s.tick(33, 2)
+want('... and what ran stops', runs(s), [])
+print(s.errors or 'no errors')
+shutil.rmtree(TMP)
+print('BAD: %s' % bad if bad else 'all fine')

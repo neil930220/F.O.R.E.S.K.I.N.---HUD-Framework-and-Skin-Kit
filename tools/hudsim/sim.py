@@ -874,6 +874,10 @@ class Sim(object):
         if f is None:
             raise GekError(self.errors[-1])
         self.call(f, [])
+        # DataStart.gek is not run here (its scripts read the game); the part that starts what a skin asks for is (Need.gek)
+        if self.find('NVSE/user_defined_functions/FORESKIN/DxUse.gek'):
+            self.setuifloat('HUDMainMenu/_HSF+HitAge', 999)
+            self.setgamemainloopcallback(self.compilescript('FORESKIN\\DxUse.gek'), 1, 15, 1)
         self.setuifloat('HUDMainMenu/_HSF+SysIsSkinReady', 1)
         self.kill_loops = dict(self.loops)
 

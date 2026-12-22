@@ -113,7 +113,7 @@ def skin():
     OUT.append('; written down (messages, quests, places). Needs FORESKIN. Only English letters, digits and symbols; a comment stands on')
     OUT.append('; its own line. Sizes and places are pixels on a screen 1440 high. A Parent must stand above its children.')
     OUT.append('')
-    sec('Skin', Name='CRT', Author='ImBald', Version='0.1.2', Api='0.9', BaseHeight=1440,
+    sec('Skin', Name='CRT', Author='ImBald', Version='0.1.3', Api='0.9', BaseHeight=1440,
         Includes='SHAFT,SHAFT_Operator,SHAFT_VaultBoy,SHAFT_Smooth,SHAFT_SmoothClear,SHAFT_OperatorSmooth,SHAFT_OperatorSmoothClassic,SHAFT_VaultBoySmooth,SHAFT_VaultBoySmoothClassic,CONDOM',
         HideStock='EnemyHealth,XPMeter,SneakMeter,Messages,Quest')
     OUT.append('; the whole HUD this see-through: Options, HUD opacity')
@@ -621,7 +621,7 @@ def stock():
     sec('Stock.Location', Hide=1)
     sec('Stock.HitIndicator', Color='@Danger', Alpha=220)
     note("B42 Inspect's text, out of the way of the ammo box.")
-    sec('Foreign.B42Inspect', Path='B42InsText', X=0, Y=-190)
+    sec('Foreign.B42Inspect', Path='B42InsText', X=1710, Y=1090, Fixed=1)
 
 
 def faces(mod):

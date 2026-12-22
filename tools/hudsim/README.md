@@ -28,3 +28,5 @@ print(st.s.log, st.s.errors, st.s.missing)                    # what FORESKIN.lo
 - `MaxWidth=` / `Fit=Wrap` (FORESKIN 1.4.2) are imitated in `shot.py`, the scripts of that version are not in this branch.
 - `MarkerTick.gek` needs the world: `Stage.markers()` writes the compass markers instead.
 - Frame time, memory, load time.
+
+`python tools/hudsim/test_need.py .` checks what runs only when a skin asks for it (Need.gek, Widget=Map, Lines.<Widget>, AmmoPic) with small skins made on the spot.

@@ -33,7 +33,15 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   FORESKIN-SACK-1.1.2.zip d673fef99714c015.
 - RotProbe.gek / StressTick.gek ship inert (gated by [Debug] RotProbe / SlotStress / StressRebuild = 0), like the Bench files.
 - nexus/FORESKIN_nexus_description.bbcode.txt is stale since 1.3.1; FORESKIN_nexus_page.txt is the one kept current.
-## Outlaw skin (outlaw/, branch chat/third-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - BUILT (0.1.1), NOT DEPLOYED, UNTESTED in game
+## The skins' scripts in FORESKIN (branch chat/skin-scripts-core, 2026-12-23, owner "oh,i already try it,yeah,start move it") - 1.4.3, UNTESTED in game
+- FORESKIN 1.4.3 (scripts, Channels.xml, DLL), Outlaw 0.2 and CRT 0.1.3 belong together: an old Outlaw on the new FORESKIN still runs on its own
+  scripts, the new ones need the new FORESKIN.
+- Look at in game: FORESKIN.log has "data part ... started" for Outlaw (MapTick, LinesTick, DxMate, DxCaps) and CRT (DxHit), none with EFT or Vanilla.
+  Outlaw as before: map, marks, companion with its name, caps line, room under long texts. CRT: the face looks to the side of a hit.
+  Live switch Outlaw -> EFT -> CRT: the parts stop and start. Editor: a Map widget has a Map section, Size and colours.
+- The same map in the Mojave, in a child world (Strip, Freeside) and in a building: not seen in game with either version.
+
+## Outlaw skin (outlaw/, branch chat/third-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - 0.1.1 played 2026-12-22, all scripts ran; 0.2 = its scripts in FORESKIN (above)
 - Third skin after four pictures the owner sent: western, round map, cores + bars, weapon box, painted place name. Needs FORESKIN 1.4.2.
 - Checked outside the game only: every option value builds without a complaint or a missing picture (tools/outlaw/test_skin.py), the six
   scripts in 34 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
@@ -48,7 +56,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   7. The world map pictures are dark (average 40 - 58 of 255): is "Lighter map" 20 % enough?
 - Then: real screenshots, Nexus page, name for the page (no trademark of the other game in it).
 
-## CRT skin (crt/, branch chat/crt-skin, 2026-12-22, owner "go wild, a preview after you done all") - BUILT, NOT DEPLOYED, UNTESTED in game
+## CRT skin (crt/, branch chat/crt-skin, 2026-12-22, owner "go wild, a preview after you done all") - 0.1.2 played 2026-12-22, all scripts ran; 0.1.3 (above)
 - New skin next to EFT: amber tubes (face, X-ray with heart = HP and lungs = AP, rad lamps, real cartridges in the ammo box, clock) and
   paper (print-out, clipboard, telegram, compass, polygraph, punched tape, labels). Needs FORESKIN 1.4.2 (Rotate=, Fit=Wrap).
 - Checked outside the game only (tools/hudsim): all 54 option values build without a complaint or a missing picture, the scripts in

@@ -186,7 +186,7 @@ def map_():
     rgb = np.dstack([30 + 3 * n, 33 + 3 * n, 36 + 3 * n])
     q = down(np.dstack([rgb, a * 255 * 0.80]))
     dds.put('map/ground', pic(q[4:-4, 4:-4] if False else q))
-    dds.put('map/veil', pic(flat(down(a.astype(np.float32)))))
+    fwput('veil', pic(flat(down(a.astype(np.float32)))))
     # over the map: the dark inner edge that hides the ends of the strips, the shadow outside, the worn line
     edge = np.clip(1 - np.abs(d - (MAPR - 0.5)) / 5.5, 0, 1) ** 0.6 * 0.95
     inner = np.where(d < MAPR, np.clip((d - (MAPR - 34)) / 34, 0, 1) ** 2.2 * 0.62, 0)
@@ -222,9 +222,9 @@ def map_():
         m = np.dstack([m[..., :3] * k, k * 255])
         im = Image.merge('RGBA', [Image.fromarray(m[..., j]).resize((40, 40), Image.LANCZOS).convert('L') for j in range(4)])
         m = np.asarray(im).astype(np.float32)
-        dds.put('map/mark/%d' % i, pic(np.dstack([m[..., :3] / np.maximum(m[..., 3:] / 255, 1e-2), m[..., 3:]])))
-    dds.put('map/mark/18', inked('<circle cx="20" cy="20" r="10.5" fill="none" stroke="#fff" stroke-width="4.4"/><circle cx="20" cy="20" r="4"/>', 40, 40, 4, wear=0, rim=1.0))
-    dds.put('map/mark/19', inked('<circle cx="20" cy="20" r="7"/>', 40, 40, 4, wear=0, rim=1.0))
+        fwput('mark/%d' % i, pic(np.dstack([m[..., :3] / np.maximum(m[..., 3:] / 255, 1e-2), m[..., 3:]])))
+    fwput('mark/18', inked('<circle cx="20" cy="20" r="10.5" fill="none" stroke="#fff" stroke-width="4.4"/><circle cx="20" cy="20" r="4"/>', 40, 40, 4, wear=0, rim=1.0))
+    fwput('mark/19', inked('<circle cx="20" cy="20" r="7"/>', 40, 40, 4, wear=0, rim=1.0))
 
 
 def cards():
@@ -381,6 +381,14 @@ def misc():
     W, H = 760, 170
     a = brush_mask(W, H, 25, 12, H - 12, 20, both=True)
     dds.put('dead/brush', pic(flat(a * 0.86, (8, 6, 6))))
+
+
+def fwput(rel, im):
+    """a picture of FORESKIN's round map (Widget=Map), used by every skin that has one: core/textures/FORESKIN/Map"""
+    was = dds.MOD, dds.SKIN
+    dds.MOD, dds.SKIN = os.path.join(HERE, '..', '..', 'core'), 'FORESKIN/Map'
+    dds.put(rel, im)
+    dds.MOD, dds.SKIN = was
 
 
 GROUPS = dict(box=box, cores=cores, bars=bars, map=map_, cards=cards, prompt=prompt, place=place, sneak=sneak, misc=misc)

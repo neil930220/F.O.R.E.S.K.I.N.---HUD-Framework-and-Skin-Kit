@@ -1,4 +1,5 @@
-"""The skin's own scripts (outlaw/NVSE/user_defined_functions/FORESKIN_Outlaw) in the simulator: money, companion, names, keys, lines, map.
+"""The skin's script and the parts of FORESKIN it asks for (Need.gek, Widget=Map, Lines.<Widget>) in the simulator: money, companion, names,
+keys, lines, map.
     python test_script.py <repo> <stand-in map folder>"""
 import sys
 
@@ -8,9 +9,9 @@ R, STAND = sys.argv[1:3]
 bad = []
 st = stage(R, STAND)
 s = st.s
-V = lambda n: s.getuifloat('HUDMainMenu/_HSF+Out' + ('', 'Paid', 'MateStr', 'Kind', 'Mate', 'MateHP', 'Pay', 'Lines')[n])
+V = lambda n: s.getuifloat('HUDMainMenu/_HSF+' + (0, 'CapsDelta', 'MateStamina', 'OutKind', 'MateKind', 'MateHP', 'CapsDir')[n])
 O = 'HUDMainMenu/HSF_Root/HSF_Skin/'
-M = O + 'HSF_Compass/OLM/'
+M = O + 'HSF_Compass/Map/'
 
 
 def want(what, got, right, tol=0.002):
@@ -24,8 +25,14 @@ def run(sec=1.5):
     s.tick(33, int(sec * 30))
 
 
-def digit(i):
-    return int(V(7)) // 4 ** i % 4
+def lines(w):
+    """what Lines.<w> says in a formula"""
+    for i in range(int(s.getuifloat('HUDMainMenu/_HSF+LnN'))):
+        if s.getuistring('HUDMainMenu/_HSF+LnW%d' % i) == '|' + w:
+            return int(s.getuifloat('HUDMainMenu/_HSF+Ln%d' % i))
+
+
+kind = lambda: s.getuifloat('HUDMainMenu/_HSF+MapKind')
 
 
 s.caps = 100
@@ -77,13 +84,14 @@ for k, n, v in ((3, 'WeapNV357Revolver', 1), (5, 'WeapNVServiceRifle', 0)):
     run()
     want('weapon: %s is %s' % (n, 'a pistol' if v else 'long'), int(V(3)) % 2, v)
 
-want('lines: all of one', int(V(7)) // 4, 0)
+TEXTS = ['NtfQRow%d' % i for i in range(5)] + ['NtfQName', 'PrmName'] + ['NtfLine%d' % i for i in range(4)]
+want('lines: all of one', [lines(x) for x in TEXTS], [1] * 11)
 st.state(**quest('Short', 'Go', 'Kill the Fiend leaders Violet, Driver Nephi and Cook-Cook, and bring their heads to Major Dhatri at once'))
 st.state(**cards(('Saving', '', 1, 1), ("Lucky's Exceptionally Long Named Hunting Revolver x2", 'Added', 3, 3)))
 run()
-want('lines: objectives 1 and 2', (digit(1), digit(2)), (0, 2))
-want('lines: message 2', (digit(7), digit(8)), (0, 1))
-want('map: a picture of this world', digit(0), 1)
+want('lines: objectives 1 and 2', (lines('NtfQRow0'), lines('NtfQRow1')), (1, 3))
+want('lines: message 2', (lines('NtfLine0'), lines('NtfLine1')), (1, 2))
+want('map: a picture of this world', kind(), 1)
 x, y = s.getuifloat(M + '_pu'), s.getuifloat(M + '_pv')
 s.me.x += 9000
 run(1)
@@ -91,10 +99,10 @@ want('map: goes east with you', s.getuifloat(M + '_pu') > x and abs(s.getuifloat
 s.maps['Freeside'] = ('', 'WastelandNV')
 s.me.world = 'Freeside'
 run(1)
-want('map: a part of a world has its parent\'s picture', digit(0), 1)
+want('map: a part of a world has its parent\'s picture', kind(), 1)
 s.me.world = 'Nowhere'
 run(1)
-want('map: rings in a world without a picture', digit(0), 2)
+want('map: rings in a world without a picture', kind(), 2)
 for i in range(8):                                     # what an addon does with FORESKIN's free ones is nothing to the skin
     s.setuifloat('HUDMainMenu/_HSF+Var%d' % i, 0)
 s.me.world, s.mates = 'WastelandNV', [T('person', 0, 0, name='Boone', hp=.7)]
