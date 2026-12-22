@@ -1,0 +1,4 @@
+23=textures\fonts\FORESKIN_CRT.fnt
+24=textures\fonts\FORESKIN_CRT_Type.fnt
+25=textures\fonts\FORESKIN_CRT_Tape.fnt
+26=textures\fonts\FORESKIN_CRT_Hand.fnt

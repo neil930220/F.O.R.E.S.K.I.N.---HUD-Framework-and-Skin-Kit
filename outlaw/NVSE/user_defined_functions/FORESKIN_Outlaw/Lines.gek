@@ -1,0 +1,67 @@
+Begin Function {}
+
+	; Outlaw skin, every 10th frame: how many lines the long texts take, as the game itself set them. The skin's formulas make room by it.
+	; OutLines = digits to the base of 4: 0 = the map (1 = with a picture, 2 = without), 1 .. 5 = objectives, 6 = name of the quest,
+	; 7 .. 10 = messages, 11 = name of what you look at. A digit is the lines after the first, 3 at most.
+	String_Var sHSFR
+	String_Var sHSFN
+	Float fHSFH
+	Float fHSFOne
+	Float fHSFSum
+	Float fHSFMul
+	Float fHSFKind
+	Float fHSFOld
+	Int iHSFI
+	Int iHSFD
+
+	Let sHSFR := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_"
+	Let sHSFN := ""
+	Let fHSFSum := 0
+	Let fHSFMul := 4
+	Let iHSFI := 1
+	While iHSFI < 12
+		If iHSFI < 6
+			Let sHSFN := Sv_Construct "%zNtfQRow%.0f/" sHSFR (iHSFI - 1)
+		ElseIf iHSFI == 6
+			Let sHSFN := Sv_Construct "%zNtfQName/" sHSFR
+		ElseIf iHSFI < 11
+			Let sHSFN := Sv_Construct "%zNtfLine%.0f/" sHSFR (iHSFI - 7)
+		Else
+			Let sHSFN := Sv_Construct "%zPrmName/" sHSFR
+		EndIf
+		Let iHSFD := 0
+		If Eval (IsComponentLoaded (sHSFN + "T"))
+			Let fHSFH := GetUIFloat (sHSFN + "T/height")
+			; one line of it: FORESKIN's hidden copy without line breaks, else the height of the skin's fonts
+			Let fHSFOne := 0
+			If Eval (IsComponentLoaded (sHSFN + "M"))
+				Let fHSFOne := GetUIFloat (sHSFN + "M/height")
+			EndIf
+			If fHSFOne < 4
+				Let fHSFOne := GetUIFloat (sHSFN + "T/zoom")
+				Let fHSFOne := fHSFOne * 0.23
+			EndIf
+			If fHSFOne >= 4
+				Let iHSFD := Floor (fHSFH / fHSFOne - 0.5)
+			EndIf
+			If iHSFD < 0
+				Let iHSFD := 0
+			EndIf
+			If iHSFD > 3
+				Let iHSFD := 3
+			EndIf
+		EndIf
+		Let fHSFSum := fHSFSum + fHSFMul * iHSFD
+		Let fHSFMul := fHSFMul * 4
+		Let iHSFI += 1
+	Loop
+	PlayerRef.AuxVarSetFlt "*OLLin" fHSFSum
+	Let fHSFKind := PlayerRef.AuxVarGetFlt "*OLKnd"
+	Let fHSFSum := fHSFSum + fHSFKind
+	Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+OutLines"
+	If fHSFOld != fHSFSum
+		SetUIFloat "HUDMainMenu/_HSF+OutLines" fHSFSum
+	EndIf
+	Sv_Destruct sHSFR, sHSFN
+
+End

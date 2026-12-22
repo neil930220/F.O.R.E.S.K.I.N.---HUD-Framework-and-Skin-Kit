@@ -24,12 +24,15 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 | `core/` | the FORESKIN mod exactly as it ships (zip root) |
 | `eft/` | the EFT skin mod as it ships |
 | `ttw/` | optional "TTW Weapon Icons" file (textures only; deploy.sh puts it into the FORESKIN dev mod) |
+| `crt/` | the CRT & paper skin mod as it ships (own version in its skin.ini). Dev mod `FORESKIN - CRT (dev)`. Made by `tools/crt/` (README there: skin.ini is the original once it was arranged in game) |
+| `outlaw/` | the Outlaw skin mod as it ships (western: round map, cores, weapon box; own version in its skin.ini). Dev mod `FORESKIN - Outlaw (dev)`. Made by `tools/outlaw/` (README there) |
 | `shaft/` | the S.H.A.F.T. addon mod as it ships (posture figure; `Config/FORESKIN/Addons/SHAFT/addon.ini` + pictures). Dev mod `FORESKIN - SHAFT (dev)` |
 | `editor/` | editor DLL source (`src/main.cpp`, `skin.cpp`), vendored Dear ImGui 1.91.9 (MIT), `build.sh` |
 | `nexus/` | Nexus page texts (BBCode + plain); placeholders `LINK-TO-...` still to fill |
 | `docs/NOTES.md` | long dev log (findings, probe results, hashes) — search it before re-discovering something |
 | `docs/TODO.md` | open work, untested items, ideas |
 | `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py`, `lint/gek_lint.py` (quick .gek checks before a game start: undeclared variables, unclosed blocks, long lines) |
+| `tools/hudsim/` | a skin outside the game: runs FORESKIN's own .gek scripts in Python and draws the HUD in any state (tests, previews; README there) |
 
 ## Where things are on the user's computer
 - Connected folder `fallout_nuclear_sunset` = `/mnt/win-extra2/fallout_nuclear_sunset` (real path; use it for

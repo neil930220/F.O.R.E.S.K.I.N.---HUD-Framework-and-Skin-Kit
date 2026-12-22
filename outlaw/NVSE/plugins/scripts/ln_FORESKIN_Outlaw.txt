@@ -1,0 +1,14 @@
+; F.O.R.E.S.K.I.N. skin Outlaw: the small scripts behind the round map, the companion and the money line (needs FORESKIN, JIP LN
+; NVSE). This file runs at every load. Without them the skin still works: the map is an empty disc that shows where you look.
+Ref rOLFn
+
+PlayerRef.AuxVarSetFlt "*OLN" 0
+PlayerRef.AuxVarSetFlt "*OLOn" 0
+PlayerRef.AuxVarSetFlt "*OLCapOk" 0
+rOLFn = CompileScript "FORESKIN_Outlaw\Tick.gek"
+If Eval IsFormValid rOLFn
+	SetGameMainLoopCallback rOLFn 1 2 1
+Else
+	PrintC "[FORESKIN Outlaw] Tick.gek did not compile - see nvse.log"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "outlaw: Tick did not compile - no marks on the map, no companion (see nvse.log)"
+EndIf

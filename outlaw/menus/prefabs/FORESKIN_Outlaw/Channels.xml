@@ -1,0 +1,10 @@
+<!-- FORESKIN_Outlaw\Channels.xml : the Outlaw skin's own channels, beside FORESKIN's (FORESKIN\Channels.xml). UIO puts them on the
+     root of the HUD menu (uio\public\FORESKIN_Outlaw.txt), so skin.ini reads them like any other channel. FORESKIN's free
+     Var0 .. Var7 are left to the addons: C.O.N.D.O.M. fills most of them. Only root traits in this file. -->
+<_HSF+OutPaid> 0 </_HSF+OutPaid>
+<_HSF+OutMateStr> 0 </_HSF+OutMateStr>
+<_HSF+OutKind> 0 </_HSF+OutKind>
+<_HSF+OutMate> 0 </_HSF+OutMate>
+<_HSF+OutMateHP> 0 </_HSF+OutMateHP>
+<_HSF+OutPay> 0 </_HSF+OutPay>
+<_HSF+OutLines> 0 </_HSF+OutLines>

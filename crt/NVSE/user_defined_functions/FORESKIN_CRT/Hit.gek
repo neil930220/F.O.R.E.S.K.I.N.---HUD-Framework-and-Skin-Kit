@@ -1,0 +1,21 @@
+Ref rHSFTgt
+Ref rHSFAtt
+Float fHSFA
+
+Begin Function { rHSFTgt, rHSFAtt }
+
+	; CRT skin, xNVSE's event OnHit (the one hit, the one who did it): where the last hit on the player came from, in
+	; degrees off the way you look (left below 0), and when. Tick.gek lets the face look there.
+	If rHSFTgt != PlayerRef
+		Return
+	EndIf
+	If rHSFAtt
+		If rHSFAtt != PlayerRef
+			Let fHSFA := Player.GetHeadingAngle rHSFAtt
+			PlayerRef.AuxVarSetFlt "*CRTHitA" fHSFA
+			Let fHSFA := GetTimePlayed 0
+			PlayerRef.AuxVarSetFlt "*CRTHitT" fHSFA
+		EndIf
+	EndIf
+
+End

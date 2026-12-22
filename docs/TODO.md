@@ -33,6 +33,42 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   FORESKIN-SACK-1.1.2.zip d673fef99714c015.
 - RotProbe.gek / StressTick.gek ship inert (gated by [Debug] RotProbe / SlotStress / StressRebuild = 0), like the Bench files.
 - nexus/FORESKIN_nexus_description.bbcode.txt is stale since 1.3.1; FORESKIN_nexus_page.txt is the one kept current.
+## Outlaw skin (outlaw/, branch chat/third-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - BUILT (0.1.1), NOT DEPLOYED, UNTESTED in game
+- Third skin after four pictures the owner sent: western, round map, cores + bars, weapon box, painted place name. Needs FORESKIN 1.4.2.
+- Checked outside the game only: every option value builds without a complaint or a missing picture (tools/outlaw/test_skin.py), the six
+  scripts in 34 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
+- Look at in game, in this order:
+  1. nvse.log: do Tick / MapBuild / World / Scan / Slow / Lines.gek compile? FORESKIN.log: "outlaw: map picture ..." and any "[...] cannot".
+     Money line, companion box, map = the channels of its own work (uio/public/FORESKIN_Outlaw.txt).
+  2. Round map: does the picture show and is it where you are (compare with the Pip-Boy)? Seams between its strips? Frame time.
+  3. Blips: enemies, doors, places; quest target on the rim; Zion, Big MT, DC; buildings = rings; option North = Turning.
+  4. Written place names: the font has negative left kerning, which no font of the game uses. Letters cut or apart -> fonts.py, `shift`.
+  5. Long objectives / messages / names: does the text under them make room (Lines.gek reads T/height and M/height)?
+  6. Companion box (person, Rex, ED-E), caps line, lightning bar in hardcore / rads / breath, key names longer than a letter.
+  7. The world map pictures are dark (average 40 - 58 of 255): is "Lighter map" 20 % enough?
+- Then: real screenshots, Nexus page, name for the page (no trademark of the other game in it).
+
+## CRT skin (crt/, branch chat/crt-skin, 2026-12-22, owner "go wild, a preview after you done all") - BUILT, NOT DEPLOYED, UNTESTED in game
+- New skin next to EFT: amber tubes (face, X-ray with heart = HP and lungs = AP, rad lamps, real cartridges in the ammo box, clock) and
+  paper (print-out, clipboard, telegram, compass, polygraph, punched tape, labels). Needs FORESKIN 1.4.2 (Rotate=, Fit=Wrap).
+- Checked outside the game only (tools/hudsim): all 54 option values build without a complaint or a missing picture, the scripts in
+  about 30 situations, all 104 ammo of the game + 69 names of other mods. Previews: tools/crt/preview.py, film.py.
+- Look at in game, in this order:
+  1. nvse.log: do Tick / Hit / Ammo / Label.gek compile? FORESKIN.log: any "[...] cannot", "crt:" lines, any "CrtFace is not a channel"
+     (then UIO did not take uio/public/FORESKIN_CRT.txt)?
+  2. Fonts 23 - 26 there (no box letters)? Do the typed lines sit on the paper's rules (the height is an estimate, TEXT_TOP in draw.py)?
+  3. Face: looks at the side of a hit, OUCH at a big one, grin at a kill, shout while firing, sick from rads, aim / sneak.
+  4. Ammo box: change of ammo and weapon, magazines over 30, cells, flamer; mod ammo without a picture = a "crt: no picture" line.
+  5. Meter needles turn (Rotate= with a formula). Clipboard with long objectives. Labels with chems. Hardcore tubes.
+  6. Frame time (Bench) against EFT; load time.
+- Later: the clipboard counts letters to know how many lines an objective takes (LINES in tools/crt/make_skin.py, 1 in 10 long ones is half
+  a line off). FORESKIN 1.4.2 knows the real height (_th from TextFit.gek), the rows could follow that.
+- Once the own channels (UIO) are seen working in game: tell skin and addon authors about them in the Skin Guide (sections 12 and 15).
+- C.O.N.D.O.M. with this skin: left out ([Skin] Includes=). Its scripts do not ask whether it was loaded (HSFEd/_al): in power armour
+  the boot sounds play and B42 Inspect / Player Limb HUD hide although its HUD is not there - the same with [Addons] CONDOM=0.
+  To do in CONDOM\Boot.gek: leave when HSFEd/_al has no CONDOM. Nicer later: let it take over - [<case>@PowerArmor] Hide=1 for the
+  Medi-Scope, the ammo box, the compass and the polygraph, with IfSetting=[Ini:FORESKIN/Addons/CONDOM/addon:Addon:Api|0]=0.9.
+- Then: real screenshots, Nexus page, name for the page.
 
 ## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game, merged into main 2026-12-19
 - Tested in game 2026-12-19 (9849b20): [HP] Pips, [AP] Bar (with its gradient fill and overlay), [HcFood] Text turn.

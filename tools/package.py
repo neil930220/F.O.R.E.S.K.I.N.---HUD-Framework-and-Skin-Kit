@@ -11,6 +11,7 @@ FORESKIN-<v>.zip is a FOMOD installer (MO2 / Vortex ask one question):
              no skin, only the addons on top of that HUD. In the repo the file stays in core/ (dev mod = full).
 
 The zip roots are the contents of core/, eft/, ttw/ and the addon folders (what MO2 installs as a mod).
+The CRT and Outlaw skins (crt/, outlaw/) have versions of their own ([Skin] Version= in skin.ini) -> release/FORESKIN-<skin>-<version>.zip.
 Addons (boner/, shaft/, sack/, bank/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
 e.g. FORESKIN-SHAFT-2.0.zip. The version is [Addon] Version= of its addon.ini (B.A.N.K.: [BANK] Version= of bank.ini).
 The old S.H.A.F.T. figure folders (shaft_operator/ ...) are not packed since S.H.A.F.T. 2.0 (six figures in shaft/).
@@ -130,6 +131,16 @@ os.makedirs(REL, exist_ok=True)
 pack_fomod(os.path.join(ROOT, 'core'), os.path.join(REL, 'FORESKIN-%s.zip' % v), v)
 pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % v))
 if os.path.isdir(os.path.join(ROOT, 'ttw')): pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
+# a skin with its own version ([Skin] Version= in its skin.ini)
+for mod, skin in (('crt', 'CRT'), ('outlaw', 'Outlaw')):
+    if not os.path.isdir(os.path.join(ROOT, mod)):
+        continue
+    sv = '?'
+    for line in open(os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Skins', skin, 'skin.ini'), encoding='latin-1'):
+        if line.startswith('Version='):
+            sv = line.split('=', 1)[1].strip()
+            break
+    pack(os.path.join(ROOT, mod), os.path.join(REL, 'FORESKIN-%s-%s.zip' % (skin, sv)))
 # an addon has its own page and its own version ([Addon] Version= in its addon.ini)
 for mod in ('boner', 'shaft', 'sack', 'bank'):
     base = os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Addons')

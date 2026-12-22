@@ -1,0 +1,30 @@
+Ref rHSFW
+String_Var sHSFR
+Int iHSFI
+
+; Outlaw skin: { worldspace } -> the path of its world map picture below Data\textures, "" when there is none. A part of a
+; bigger world without a picture of its own (Freeside, the Strip ...) has its parent's. A file of its own because it needs
+; JohnnyGuitar NVSE: without that plugin only this one does not compile and the map is a radar.
+Begin Function { rHSFW }
+
+	Let iHSFI := 0
+	Let sHSFR := ""
+	While iHSFI < 5
+		If IsFormValid rHSFW
+			; a world without a path gives no string at all: ask first
+			If Eval (TestExpr GetWorldSpaceMapTexture rHSFW)
+				Let sHSFR := GetWorldSpaceMapTexture rHSFW
+			EndIf
+			If Eval (Sv_Length sHSFR) > 4
+				Let iHSFI := 5
+			Else
+				Let sHSFR := ""
+				Let rHSFW := GetWorldspaceParentWorldspace rHSFW
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue sHSFR
+	Sv_Destruct sHSFR
+
+End
