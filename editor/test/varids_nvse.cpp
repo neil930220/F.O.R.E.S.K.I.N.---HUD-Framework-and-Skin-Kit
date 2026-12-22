@@ -99,6 +99,16 @@ static void Measure(const char *when, double us[2])
 	}
 }
 
+// a frame in which nothing is freed (xNVSE in a fight), then the clean-up at its end
+static void MeasurePile(const char *when)
+{
+	double start = Now();
+	for (int i = 0; i < 60000; i++) NewString("text", true);
+	double made = Now();
+	CleanStrings();
+	printf("        %s, 60000 temporary strings: %.0f ms to make, %.0f ms to clean up\n", when, (made - start) / 1000, (Now() - made) / 1000);
+}
+
 static bool StringsStayRight()
 {
 	std::mt19937 rnd(1);
@@ -197,7 +207,7 @@ int main(int argc, char **argv)
 	if (code + size < 0xDE000 || memcmp(g_nvse + 0xD5090, "\x55\x8B\xEC\x51\x56\xB9", 6)) return printf("this is not nvse_1_4.dll 6.4.9\n"), 2;
 
 	double before[2] = {}, after[2] = {};
-	if (mode == "") Measure("before", before);
+	if (mode == "") Measure("before", before), MeasurePile("before");
 	if (mode == "other")
 	{
 		DWORD old;
@@ -227,6 +237,7 @@ int main(int argc, char **argv)
 	{
 		Check(changed[0] && changed[1], "both places are changed");
 		Measure("after ", after);
+		MeasurePile("after ");
 		Check(after[0] < before[0] / 10, "strings: 10 times faster at 100,000 free ids");
 		Check(after[1] < before[1] / 10, "arrays: 10 times faster at 100,000 free ids");
 		Check(StringsStayRight(), "300,000 steps with strings: every text right, no id twice");
