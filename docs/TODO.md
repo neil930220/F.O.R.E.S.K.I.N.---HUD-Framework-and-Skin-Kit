@@ -15,6 +15,8 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   4. Ammo box: change of ammo and weapon, magazines over 30, cells, flamer; mod ammo without a picture = a "crt: no picture" line.
   5. Meter needles turn (Rotate= with a formula). Clipboard with long objectives. Labels with chems. Hardcore tubes.
   6. Frame time (Bench) against EFT; load time.
+- Later: the clipboard counts letters to know how many lines an objective takes (LINES in tools/crt/make_skin.py, 1 in 10 long ones is half
+  a line off). FORESKIN 1.4.2 knows the real height (_th from TextFit.gek), the rows could follow that.
 - Then: real screenshots, Nexus page, name for the page.
 
 ## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game, merged into main 2026-12-19
