@@ -4307,3 +4307,39 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - Seen in game with the skins' own copies (2026-12-22 23:47, log): all scripts compile, the map finds the Capital Wasteland's picture, own UIO
   channels work. The FORESKIN versions: simulator only.
 - tools/hudsim/test_need.py: small skins made on the spot, what starts for which key. Outlaw drawn before and after: the same pictures.
+
+# 2026-12-23 (chat/string-ids): strings and arrays stay slow after a fight or a skin build - xNVSE's list of free ids
+- Seen: live switch to the CRT skin 10,396 ms (22nd 23:50:04) where Outlaw took 3336 and EFT 2344. The skin is not heavier: script work counted in
+  tools/hudsim within 1 % of EFT (1.117 / 1.130 million statements, 16,596 / 16,976 UDF calls). In the stall log 21 of 29 samples of those 11 s stand
+  at VCRUNTIME140.dll+E8AE (`rep movsb`), called from nvse_1_4.dll+D50CD = VarIDs::PopFirst (VarMap.h:14) in VarMap<StringVar>::GetUnusedID.
+- Cause: xNVSE keeps the ids of deleted variables in a sorted list (availableIDs) and gives a new one the FIRST id, so all the others move down by 4
+  bytes, for every new string and every new array. The list is as long as the most variables that were ever alive at the same time in the session and
+  never gets shorter. It explains three older findings here: 12-02 (new string 1.5 -> 37-40 us in and after combat, next id 51,921), 12-07 ("slow
+  arrays follow the id a new array gets": low id = long list), 12-16 (rebuild in a fight 11 s instead of 3.5).
+- Measured outside the game (2026-12-23 00:48, owner's PC, wine 11.23, copies of nvse_1_4.dll 6.4.9 and of the game prefix's VCRUNTIME140 14.44), one
+  string made and deleted with N free ids below one in use; arrays the same within 5 %:
+  | free ids | xNVSE alone | with this FORESKIN.dll |
+  |---|---|---|
+  | 1,000 | 0.82 us | 0.12 us |
+  | 10,000 | 7.9 us | 0.08 us |
+  | 50,000 | 40 us (= the 37-40 us of 12-02) | 0.08 us |
+  | 100,000 | 81 us | 0.09 us |
+  | 60,000 temporary strings in one go | 3200 ms, clean-up 193 ms | 4 ms, clean-up 85 ms |
+  300,000 random steps with strings and 100,000 with arrays through xNVSE's own functions: every text right, no id twice. NOT run in the game yet.
+- Not known: what made the list long on the 22nd (O.V.U.M. was open 23:47:56 - 23:48:17, the editor pushed everything four times 23:49:41 - 52, there
+  was a fight). In a fight temporary strings are freed only at the end of the frame (12-02), so one build in that state leaves a pile.
+- Repair (editor/src/varids.cpp, FORESKIN.dll 1.4.3): NVSEPlugin_Load looks for the two places in nvse_1_4.dll by their machine code (6.4.9: +D509F
+  strings, +7FB5 arrays) and lets both call TakeId: free ids above the highest one in use are forgotten (xNVSE counts on from there by itself), of
+  more than 1024 left the highest is taken (nothing to move), of fewer the lowest as before. Not exactly two places = another xNVSE: nothing is
+  changed. [Debug] NoIdFix=1 switches it off. FORESKIN_editor.log: "xNVSE ids: ..." at the start, and one line each time the longest list has doubled
+  (from 8192): when it happens tells what makes the pile. +1452B4 = strings, +13C154 = arrays.
+- Do not simplify it to "take the last id": ids of strings that live on are written into the save, and a load does not list the gaps between them as
+  free, so they would grow with every load (test: 336,699 after 60 sessions, 201 with xNVSE's own rule and with TakeId).
+- The DLL must stay loaded from then on (xNVSE jumps into it): NVSEPlugin_Load must not return false after FixVarIds.
+- Not repaired: the end of a pile (the 85 ms). Temporary strings go from the highest id down and each is put in front of the ones before it.
+- xNVSE 6.4.9 (nvse_1_4.pdb matches): VarMap<T> = 64 bytes: vars +0 (buckets, count, entries), usedIDs +C, tempIDs +18, availableIDs +24 (each keys,
+  count, room), cache +30, lock +38. g_StringMap +145290, g_ArrayMap +13C130; StringVarMap::Add +D4A00, Get +439A0, Delete +AE4B0, Clean +D4E10
+  (once a frame); ArrayVarMap::Create +7F90, Delete +9B50. xNVSE itself is the right place for this: VarMap.h, PopFirst.
+- Tests: `sh editor/test/run.sh` (xNVSE's own machine code as bytes, 11 tests), `sh editor/test/run.sh <folder>` also runs the real nvse_1_4.dll with
+  this FORESKIN.dll under wine, without the game.
+- wine 9.0 of Ubuntu 24.04 aborts ("free(): invalid pointer") while it makes a prefix when /run/user/<uid> does not exist: mkdir it.

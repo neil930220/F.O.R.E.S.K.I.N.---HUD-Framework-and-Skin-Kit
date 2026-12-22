@@ -27,7 +27,7 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 | `crt/` | the CRT & paper skin mod as it ships (own version in its skin.ini). Dev mod `FORESKIN - CRT (dev)`. Made by `tools/crt/` (README there: skin.ini is the original once it was arranged in game) |
 | `outlaw/` | the Outlaw skin mod as it ships (western: round map, cores, weapon box; own version in its skin.ini). Dev mod `FORESKIN - Outlaw (dev)`. Made by `tools/outlaw/` (README there) |
 | `shaft/` | the S.H.A.F.T. addon mod as it ships (posture figure; `Config/FORESKIN/Addons/SHAFT/addon.ini` + pictures). Dev mod `FORESKIN - SHAFT (dev)` |
-| `editor/` | editor DLL source (`src/main.cpp`, `skin.cpp`), vendored Dear ImGui 1.91.9 (MIT), `build.sh` |
+| `editor/` | editor DLL source (`src/main.cpp`, `skin.cpp`; `varids.cpp` = a repair of xNVSE in memory, docs/NOTES.md 2026-12-23), vendored Dear ImGui 1.91.9 (MIT), `build.sh`, `test/run.sh` (tests without the game) |
 | `nexus/` | Nexus page texts (BBCode + plain); placeholders `LINK-TO-...` still to fill |
 | `docs/NOTES.md` | long dev log (findings, probe results, hashes) — search it before re-discovering something |
 | `docs/TODO.md` | open work, untested items, ideas |

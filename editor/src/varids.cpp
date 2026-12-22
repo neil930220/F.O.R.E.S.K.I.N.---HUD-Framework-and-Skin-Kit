@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cstring>
 
-// Up to this many free ids xNVSE's own way stays (0.1 us at 1000 ids, 68 us at 100,000).
+// Up to this many free ids xNVSE's own way stays: a string costs 0.8 us at 1000 free ids, 40 us at 50,000.
 static const uint32_t kFew = 1024;
 
 static LongList g_longest;

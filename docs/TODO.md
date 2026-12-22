@@ -33,6 +33,13 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   FORESKIN-SACK-1.1.2.zip d673fef99714c015.
 - RotProbe.gek / StressTick.gek ship inert (gated by [Debug] RotProbe / SlotStress / StressRebuild = 0), like the Bench files.
 - nexus/FORESKIN_nexus_description.bbcode.txt is stale since 1.3.1; FORESKIN_nexus_page.txt is the one kept current.
+## Slow strings after a fight or a skin build: FORESKIN.dll repairs xNVSE (branch chat/string-ids, 2026-12-23) - NOT in the game yet, needs the owner's yes
+- NOTES "2026-12-23 (chat/string-ids)". The branch holds chat/skin-scripts-core; its FORESKIN.dll (1.4.3) = both changes.
+- Look at in game: FORESKIN_editor.log says at the start "xNVSE ids: a new string or array no longer moves the list of free ids". A skin switch right
+  after a fight or after the editor takes about 3 s, not 10. A line "xNVSE ids: N free ids in the list at +1452B4" (strings) or +13C154 (arrays) tells
+  when a pile was made: look at what the other logs say at that time.
+- Then: tell the xNVSE developers (PopFirst in VarMap.h) - the owner's decision. The Nexus text of 1.4.3 needs a line about it.
+
 ## The skins' scripts in FORESKIN (branch chat/skin-scripts-core, 2026-12-23, owner "oh,i already try it,yeah,start move it") - 1.4.3, UNTESTED in game
 - FORESKIN 1.4.3 (scripts, Channels.xml, DLL), Outlaw 0.2 and CRT 0.1.3 belong together: an old Outlaw on the new FORESKIN still runs on its own
   scripts, the new ones need the new FORESKIN.
