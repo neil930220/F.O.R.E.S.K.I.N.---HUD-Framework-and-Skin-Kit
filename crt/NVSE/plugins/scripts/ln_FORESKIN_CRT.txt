@@ -12,8 +12,3 @@ Else
 	PrintC "[FORESKIN CRT] Tick.gek did not compile - see nvse.log"
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "crt: Tick did not compile - the face only follows your health (see nvse.log)"
 EndIf
-rCRTFn = CompileScript "FORESKIN_CRT\Hit.gek"
-If Eval IsFormValid rCRTFn
-	RemoveEventHandler "OnHit" rCRTFn
-	SetEventHandler "OnHit" rCRTFn
-EndIf

@@ -33,6 +33,11 @@ Begin Function {}
 		Let fHSFV := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_VitPulse"
 		PlayerRef.AuxVarSetFlt "*CRTOn" fHSFV
 		If fHSFV == 1
+			; FORESKIN tells where a hit came from only while somebody asks for it (HitAge, HitAngle)
+			Let rHSFFn := CompileScript "FORESKIN\Need.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn "HitAge" "-"
+			EndIf
 			; built again since (the editor, a reload of the skin, back from another one): the paper label is blank, so do the
 			; ammo once more
 			Let sHSFV := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoNameL/T/string"
@@ -108,11 +113,11 @@ Begin Function {}
 			Let iHSFNew := 6
 			Let fHSFN := 900
 		Else
-			; from where: the event of the last 0.4 s (Hit.gek), else the arm or leg that was hit
+			; from where: FORESKIN's HitAngle of the last 0.4 s, else the arm or leg that was hit
 			Let fHSFA := 0
-			Let fHSFW := PlayerRef.AuxVarGetFlt "*CRTHitT"
-			If fHSFW > 0 && fHSFNow - fHSFW < 400
-				Let fHSFA := PlayerRef.AuxVarGetFlt "*CRTHitA"
+			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+HitAge"
+			If fHSFW < 0.4
+				Let fHSFA := GetUIFloat "HUDMainMenu/_HSF+HitAngle"
 			Else
 				Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+LimbHitAge"
 				If fHSFW < 0.3

@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - CRT, 0.1.2 (not released: made and checked outside the game, not played yet)
+F.O.R.E.S.K.I.N. - CRT, 0.1.3 (not released)
 by ImBald
 =====================================================================================================
 
@@ -32,7 +32,7 @@ What you look at: key and action on label tape, a small tube with its picture, t
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.4.2 or newer (needles that turn, texts that go on in a new line) and its requirements
+- F.O.R.E.S.K.I.N. 1.4.3 or newer (it finds the picture for the ammo and where a hit came from) and its requirements
 - A heap replacer for large load orders (NVHR or Psycho Engine Fixes) - see the FORESKIN readme
 
 INSTALL
@@ -67,7 +67,7 @@ New cartridges
   (30 rounds, 13 pixels each), both 392 x 72. The file is read at every change of ammo: no restart. An ammo without a
   picture gets plain rounds and a line in Data\Config\FORESKIN\FORESKIN.log with its EditorID.
 The scripts
-  Data\NVSE\user_defined_functions\FORESKIN_CRT: Tick.gek (face, heart beat), Hit.gek (where a hit came from), Ammo.gek and
+  Data\NVSE\user_defined_functions\FORESKIN_CRT: Tick.gek (face, heart beat), Ammo.gek and
   Label.gek (which cartridges, what is on the label). Without them the skin still works: the face only follows your
   health and every magazine shows plain rounds.
 
