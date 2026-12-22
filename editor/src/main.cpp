@@ -25,7 +25,7 @@
 #include "skin.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.4.2"
+#define HSF_EDITOR_VERSION "1.4.3"
 // widget slots (HSFEd/_w*, HSFRegH/_h*, HSFRegD/_d*, HSFRegG/_g*, _HSF+Fade*): Slots.gek makes the first ones, HSFReg/_cap
 // says how many there are. With this DLL on FNV 1.4.0.525 they grow when they run out (MakeSlots below); without it
 // the cap is the fixed 512 of the script path (kMaxWidgets, Channels.xml _HSF+Fade0 .. 511).
@@ -2291,7 +2291,7 @@ static void PushLook(LiveBatch &b, int i)
 				b.Num(t + "/zoom", z);
 			}
 	}
-	else if (IniEquals(w.type, "Icon"))
+	else if (IniEquals(w.type, "Icon") || IniEquals(w.type, "Map"))		// (1.4.3) a Map is an Icon with a map on it
 	{
 		std::string tex = g_skin.Get(w.name, "Texture");
 		if (!tex.empty() && UiExists(tp + "/Image")) b.Str(tp + "/Image/filename", TexPath(tex, w.file));
@@ -2319,7 +2319,7 @@ static bool LookKeyLive(const std::string &w, const std::string &k)
 		if (IniEquals(k, "Shadow")) return UiExists(tp + "/S");
 	}
 	if (IniEquals(type, "CompassStrip") && (IniEquals(k, "LetterSize") || IniEquals(k, "LetterFont"))) return UiExists(tp + "/L0");
-	if (IniEquals(type, "Icon") && IniEquals(k, "Texture")) return UiExists(tp + "/Image") && !g_skin.Get(w, "Texture").empty();
+	if ((IniEquals(type, "Icon") || IniEquals(type, "Map")) && IniEquals(k, "Texture")) return UiExists(tp + "/Image") && !g_skin.Get(w, "Texture").empty();
 	if (IniEquals(type, "Bar") && IniEquals(k, "OverlayTexture")) return UiExists(tp + "/Ov");
 	if (IniEquals(type, "Pips") && IniEquals(k, "OverlayTexture")) return UiExists(tp + "/O0");
 	// Rotate= (RotRead.gek): built with a plain number it has a plain _ra and _rl 1 - another number goes in live
@@ -2367,7 +2367,7 @@ static void PushFade(LiveBatch &b, int i, int &nextFade)
 static const struct { const char *type, *key; bool thickness; } kSizeKeys[] = {
 	{"Bar", "Size", false}, {"Bar", "Outline", true}, {"Bar", "Frame", true}, {"Bar", "Recess", true}, {"Bar", "Shadow", true},
 	{"Bar", "OverlayEdge", true}, {"Pips", "PipSize", false}, {"Pips", "Gap", false}, {"Pips", "Shadow", true},
-	{"Pips", "OverlayMin", false}, {"Icon", "Size", false}, {"Rect", "Size", false},
+	{"Pips", "OverlayMin", false}, {"Icon", "Size", false}, {"Map", "Size", false}, {"Rect", "Size", false},
 	{"CompassStrip", "Width", false}, {"CompassStrip", "Height", false}, {"CompassStrip", "Fov", false},
 	{"CompassStrip", "LineY", false}, {"CompassStrip", "LineWidth", true}, {"CompassStrip", "CapHeight", true},
 	{"CompassStrip", "TickSize", true}, {"CompassStrip", "LetterY", false}, {"CompassStrip", "MarkerSize", false},
@@ -4512,7 +4512,16 @@ static const char *HelpFor(const std::string &key)
 		{"Parent", "Widget this one is placed inside; it moves and hides with it."},
 		{"Value", "Channel or formula that fills the bar, 0 to 1."},
 		{"Fill", "Fill colour; A > B makes a gradient from empty to full."},
-		{"Widget", "Kind of widget: Bar, Pips, Text, Icon, Rect, CompassStrip."},
+		{"Widget", "Kind of widget: Bar, Pips, Text, Icon, Rect, CompassStrip, Map."},
+		{"MapRadius", "Round map: its radius in pixels. 0 or empty = 90 percent of half the width (reload the skin to see it)."},
+		{"MapPicture", "Round map: 1 = the picture of the world map outside, 0 = always the radar. A number or a formula (reload the skin to see it)."},
+		{"MapZoom", "Round map: how many times the whole world map is as wide as this one (reload the skin to see it)."},
+		{"MapTurn", "Round map: 1 = turns with you, 0 = north is up (reload the skin to see it)."},
+		{"MapLight", "Round map: a light veil over the picture, in percent (reload the skin to see it)."},
+		{"MapPlaces", "Round map: 1 = the places you have found (reload the skin to see it)."},
+		{"MapPeople", "Round map: 2 = everybody the compass shows, 1 = enemies only, 0 = nobody (reload the skin to see it)."},
+		{"MapDoors", "Round map: 1 = doors near you (reload the skin to see it)."},
+		{"MapQuest", "Round map: 1 = the targets of the active quest (reload the skin to see it)."},
 	};
 	for (auto &h : help)
 		if (IniEquals(key, h.key)) return h.text;
@@ -5467,6 +5476,11 @@ static const struct { const char *type, *key, *label, *def; } kColKeys[] = {
 	{"Pips", "OverlayColor", "Overlay", "255,255,255"},
 	{"Text", "Color", "Colour", "255,255,255"},
 	{"Icon", "Color", "Colour", "255,255,255"},
+	{"Map", "Color", "Ground", "255,255,255"},
+	{"Map", "MapColor", "Map picture", ""},
+	{"Map", "MarkerColor", "Marks", ""},
+	{"Map", "MarkerHostileColor", "Enemies", ""},
+	{"Map", "MarkerQuestColor", "Quest targets", ""},
 	{"Rect", "Fill", "Fill", "255,255,255"},
 	{"CompassStrip", "StripColor", "Strip", "255,255,255"},
 	{"CompassStrip", "LineColor", "Line", "255,255,255"},
@@ -7195,7 +7209,21 @@ static void DrawPage(const WidgetInfo &w)
 	}
 	DrawVisibility(w);
 	DrawColours(w);
-	if (IniEquals(w.type, "Icon"))
+	if (IniEquals(w.type, "Map"))
+	{
+		// formulas or numbers of Map.gek, all of them seen after the HUD is built again
+		Section("Map");
+		KeyField(w, "Radius", "MapRadius", "0");
+		KeyField(w, "Picture", "MapPicture", "1", 0.05f);
+		KeyField(w, "Zoom", "MapZoom", "11", 0.1f);
+		KeyField(w, "Turns with you", "MapTurn", "0", 0.05f);
+		KeyField(w, "Lighter (%)", "MapLight", "0");
+		KeyField(w, "Places", "MapPlaces", "1", 0.05f);
+		KeyField(w, "People", "MapPeople", "2", 0.05f);
+		KeyField(w, "Doors", "MapDoors", "1", 0.05f);
+		KeyField(w, "Quest targets", "MapQuest", "1", 0.05f);
+	}
+	if (IniEquals(w.type, "Icon") || IniEquals(w.type, "Map"))
 	{
 		Section("Texture");
 		TextureField(w, "Texture", "Texture");
