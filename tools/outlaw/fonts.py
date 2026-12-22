@@ -30,10 +30,10 @@ TALL_ASCII, TALL_ALL = 24.5, 26.5
 OV = 6                                      # letters are drawn this much larger, then reduced
 
 
-def shadowed(a, s, r=0.75, k=0.75, dx=0.35):
+def shadowed(a, s, r=0.85, k=1.0, dx=0.35):
     """a = coverage at s px per font unit: the letter over a soft shadow, a little down and right"""
     b = ndi.shift(ndi.gaussian_filter(a, r * s), (dx * s, dx * s), order=1) * k * 1.3
-    b = np.clip(b, 0, 0.8)
+    b = np.clip(b, 0, 0.88)
     al = a + b * (1 - a)
     return al, 255 * a / np.maximum(al, 1e-3)
 
@@ -127,6 +127,8 @@ def build(key, out):
         tall = int((TALL_ASCII if c < 127 else TALL_ALL) * ss) - P - 1
         # the part over the line and the part under it are fitted each on its own, so that a p keeps the size of an o
         sq = min(1.0, (up - 1) * OV / max(-t, 1))
+        if ch == 'Q':
+            sq *= 0.9                     # its tail needs the room
         sd = min(1.0, (dn - 1) * OV / max(bt, 1), max(tall * OV + t * sq, 1) / max(bt, 1)) if bt > 0 else 1.0
         # one cell on the texture's pixel grid: left edge of the ink floor()ed, room for the effect all round
         L = int(np.floor(l * squeeze / OV)) - P

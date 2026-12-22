@@ -82,9 +82,9 @@ def day(st):
     st.settle()
     weapon(st, 'WeapNV357Revolver', 3, 6, 6, 125)
     st.state(HPCur=182, APCur=74, XPRatio=.42, PlayerHeading=24, ClkHour=7, ClkMin=9, ClkDate='19 OCT 2281', HcIsActive=1, HcWaterLeft=72, HcFoodLeft=88, HcSleepLeft=94, **place('Goodsprings', 'Mojave Wasteland'))
-    st.state(**quest('Back in the Saddle', 'Follow Sunny Smiles to the campfire south of the water tower and wait until she is ready', 'Clear the geckos from the well', ('Talk to Sunny in the saloon', 1)))
+    st.state(**quest('Back in the Saddle', 'Follow Sunny Smiles to the campfire south of the water tower and wait there', 'Clear the geckos from the well', ('Talk to Sunny in the saloon', 1)))
     st.state(**cards(('Goodsprings Source', 'Discovered', 5, 5), ('You gained Karma', '', 6, 6)))
-    st.state(**look('Take', 'Business Card', TgtIsItem=1, TgtValue=2, TgtWeight=.1, TgtCount=3))
+    st.state(**look('Open', 'Ammunition Box'))
     st.settle()
     s.caps = 85
     st.settle(40)
@@ -93,11 +93,11 @@ def day(st):
 def night(st):
     s = st.s
     s.things = [T('person', -500, 2300, hostile=1), T('person', 1900, 3300, hostile=1), T('person', 2600, 900, hostile=1), T('target', -3000, 5200), T('door', -900, -1500), T('place', 5200, 5800, marker=4)]
-    s.mates, s.quest, s.caps = [T('person', 0, 0, name='ED-E', creature=7, hp=.38, fatigue=.8)], 1, 100
+    s.mates, s.quest, s.caps = [T('person', 0, 0, name='ED-E', creature=6, hp=.38, fatigue=.8)], 1, 100
     st.settle()
-    weapon(st, 'WeapNVHuntingRifle' if False else 'WeapHuntingRifle', 5, 1, 5, 24, .22, 'AP')
+    weapon(st, 'WeapHuntingRifle', 5, 1, 5, 24, .22, 'AP')
     st.state(HPCur=44, APCur=31, XPRatio=.8, PlayerHeading=350, ClkHour=23, ClkMin=8, ClkDate='22 OCT 2281', HcIsActive=1, HcWaterLeft=16, HcFoodLeft=55, HcSleepLeft=38, StInCombat=1, LimbLArm=0, LimbHead=.45, LimbTorso=.7,
-             ArmorHasCnd=1, ArmorCndRatio=.22, EnemyIsActive=1, EnemyScreenX=1235, EnemyScreenY=330, EnemyHPRatio=.62, **place('Vault 22', 'Mojave Wasteland'))
+             ArmorHasCnd=1, ArmorCndRatio=.22, EnemyIsActive=1, EnemyScreenX=935, EnemyScreenY=276, EnemyHPRatio=.62, **place('Vault 22', 'Mojave Wasteland'))
     st.state(**quest('There Stands the Grass', 'Find the data on the vault\'s research', 'Find Keely, the missing ghoul researcher'))
     st.state(**cards(('Left arm crippled', '', 2, 2), ('Stimpak x2', 'Used', 3, 3, P + 'prompt_item.dds')))
     st.stock(EnemyName='Legion Assassin')

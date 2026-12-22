@@ -31,7 +31,7 @@ def busy(st):
 SOME = {                                               # options that need another state to be seen
     'VitShow': dict(HPCur=200, APCur=85, StInCombat=0, LimbLArm=1, LimbHead=1, LimbTorso=1, HPRecent=9, RadRecent=9), 'BoxShow': dict(WpnIsOut=0), 'Clock': dict(StInCombat=0),
     'PlaceShow': dict(LocAge=60), 'Dead': dict(HPCur=0), 'TrackerMode': dict(QstAge=60, QstShow=0), 'AmmoLow': dict(AmmoClip=2, WpnClipSize=5),
-    'HpLow': dict(HPCur=30, HPMax=200), 'NtfSeconds': dict(Ntf1Age=2.7, Ntf2Age=3.2), 'TopRow': dict(RadRecent=9), 'Mate': dict(StInCombat=0, HPCur=200)}
+    'FontScript': dict(LocName='Goodsprings'), 'HpLow': dict(HPCur=30, HPMax=200), 'NtfSeconds': dict(Ntf1Age=2.7, Ntf2Age=3.2), 'TopRow': dict(RadRecent=9), 'Mate': dict(StInCombat=0, HPCur=200)}
 
 
 def shot(job):
@@ -39,7 +39,7 @@ def shot(job):
     st = stage(R, STAND, {name: value} if name else None)
     busy(st)
     st.state(**state)
-    if state.get('_well') or name == 'Mate':
+    if name == 'Mate':
         st.s.mates[0].hp = 1.0
     st.settle()
     st.s.caps += 30
@@ -78,6 +78,8 @@ if __name__ == '__main__':
             name, _, kind, spec, default = [x.strip() for x in m.group(1).split('|')]
             jobs += [(name, v, SOME.get(name, {})) for v in values(kind, spec, default)]
     bad = 0
+    n, of = [int(x) for x in os.environ.get('PART', '1/1').split('/')]                # PART=2/3: the second third of the options
+    jobs = jobs[:1] + jobs[1:][n - 1::of]
     with Pool(4) as p:
         res = p.map(shot, jobs, chunksize=1)
         rest = {n: (('Mate' if n == 'Mate' else ''), 'Always' if n == 'Mate' else 'base', s) for n, _, s in jobs if s}

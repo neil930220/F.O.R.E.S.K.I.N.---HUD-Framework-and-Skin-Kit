@@ -340,9 +340,6 @@ def place():
     f1 = inked(b, 24, 24, 24, wear=0.2, rim=0.5)
     f2 = inked(b + '<path d="M12 7.2 L16.8 12 L12 16.8 L7.2 12 Z"/>', 24, 24, 24, wear=0.2, rim=0.5)
     dds.book('quest/point', [f1, f2])
-    W, H = 440, 12
-    a = down(worn(svg('<path d="M2 6.5 C60 5 140 7.4 220 6 C300 5 380 7 438 5.6" fill="none" stroke="#fff" stroke-width="1.8"/>', W, H), 25, 0.4))
-    dds.put('quest/strike', pic(flat(a)))
 
 
 def sneak():

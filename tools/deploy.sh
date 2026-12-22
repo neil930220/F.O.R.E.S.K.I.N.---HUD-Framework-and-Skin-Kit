@@ -53,6 +53,8 @@ sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
 # the CRT skin, a mod of its own like the EFT one; its skin.ini and sprite sheet inis are under config/, so the first copy needs
 # --with-config or a copy by hand
 [ -d "$REPO/crt" ] && [ -d "$MODS/FORESKIN - CRT (dev)" ] && sync_dir "$REPO/crt" "$MODS/FORESKIN - CRT (dev)"
+# the Outlaw skin: the same
+[ -d "$REPO/outlaw" ] && [ -d "$MODS/FORESKIN - Outlaw (dev)" ] && sync_dir "$REPO/outlaw" "$MODS/FORESKIN - Outlaw (dev)"
 C=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --short HEAD 2>/dev/null || echo "?")
 B=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
 D=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)

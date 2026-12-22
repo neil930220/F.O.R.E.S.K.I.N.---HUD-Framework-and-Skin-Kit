@@ -3,6 +3,20 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Outlaw skin (outlaw/, branch chat/third-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - BUILT, NOT DEPLOYED, UNTESTED in game
+- Third skin after four pictures the owner sent: western, round map, cores + bars, weapon box, painted place name. Needs FORESKIN 1.4.2.
+- Checked outside the game only: every option value builds without a complaint or a missing picture (tools/outlaw/test_skin.py), the six
+  scripts in 31 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
+- Look at in game, in this order:
+  1. nvse.log: do Tick / MapBuild / World / Scan / Slow / Lines.gek compile? FORESKIN.log: "outlaw: map picture ..." and any "[...] cannot".
+  2. Round map: does the picture show and is it where you are (compare with the Pip-Boy)? Seams between its strips? Frame time.
+  3. Blips: enemies, doors, places; quest target on the rim; Zion, Big MT, DC; buildings = rings; option North = Turning.
+  4. Written place names: the font has negative left kerning, which no font of the game uses. Letters cut or apart -> fonts.py, `shift`.
+  5. Long objectives / messages / names: does the text under them make room (Lines.gek reads T/height and M/height)?
+  6. Companion box (person, Rex, ED-E), caps line, lightning bar in hardcore / rads / breath, key names longer than a letter.
+  7. The world map pictures are dark (average 40 - 58 of 255): is "Lighter map" 20 % enough?
+- Then: real screenshots, Nexus page, name for the page (no trademark of the other game in it).
+
 ## CRT skin (crt/, branch chat/crt-skin, 2026-12-22, owner "go wild, a preview after you done all") - BUILT, NOT DEPLOYED, UNTESTED in game
 - New skin next to EFT: amber tubes (face, X-ray with heart = HP and lungs = AP, rad lamps, real cartridges in the ammo box, clock) and
   paper (print-out, clipboard, telegram, compass, polygraph, punched tape, labels). Needs FORESKIN 1.4.2 (Rotate=, Fit=Wrap).

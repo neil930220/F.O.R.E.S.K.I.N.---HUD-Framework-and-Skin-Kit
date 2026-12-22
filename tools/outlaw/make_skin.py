@@ -56,7 +56,7 @@ def options():
     O('MapShow', 'Round map', 'choice', 'Map,Radar,Off', 'Map', 'Map: the picture of the world map with you in the middle. Radar: the same marks on dark glass. In a building it is always the radar. Changes live.')
     O('MapSize', 'Size (%)', 'slider', '60,160,5', '100', 'The map at the top left. (restart)')
     O('MapZoom', 'Zoom', 'slider', '4,24,1', '11', 'The higher, the closer: how many times the whole world map is as wide as the round one. Changes live.')
-    O('MapTurn', 'North', 'choice', 'Stays up,Turns with you', 'Stays up', 'Turns with you: the way you look is always up and the arrow on the rim shows north. Changes live.')
+    O('MapTurn', 'North', 'choice', 'Fixed,Turning', 'Fixed', 'Turns with you: the way you look is always up and the arrow on the rim shows north. Changes live.')
     O('MapLight', 'Lighter map (%)', 'slider', '0,60,5', '20', 'A light veil over the map picture, which is dark in most games. Changes live.')
     O('MapPlaces', 'Places', 'choice', 'Known,Off', 'Known', 'The places of the world map you have found. Changes live.')
     O('MapPeople', 'People', 'choice', 'All,Enemies,Off', 'All', 'The dots of those your Perception notices, the same ones as on the compass: red = enemy. Changes live.')
@@ -107,6 +107,7 @@ def options():
     H('Fonts')
     for n, l, d in (('FontText', 'Text', 16), ('FontItalic', 'Second lines', 17), ('FontSerif', 'Time, area, ammo', 18), ('FontScript', 'Written names', 19), ('FontWood', 'Printed names', 20)):
         O(n, l, 'choice', '%d,7,1,2,3,4,5,6,8' % d, d, 'Font %d is the skin\'s own (Latin letters). For Chinese, Japanese, Korean, Russian ... pick a game font your language patch has (7 for texts, 8 for bold usually). (restart)' % d)
+    assert not any(ln.split(' | ')[2] == 'choice' and ' ' in ln.split(' | ')[3] for ln, _ in rows)          # Options.gek takes one word
     sec('Options')
     for i, (ln, h) in enumerate(rows):
         OUT.append('Option%d=%s' % (i + 1, ln))
@@ -369,8 +370,8 @@ def banner():
     g.icon('NtfBanner', 0, 236, (1000, 192), 'banner/brush.dds', 0, Anchor='Top', ShowWhen='NtfBOn & Opt.Banner', FadeIn=0.4, FadeOut=0.9)
     g.icon('NtfBMedal', 444, -34, (112, 112), 'banner/medal.dds', 4, '@Gold', ShowWhen='NtfBKind != 2')
     g.icon('NtfBSkull', 444, -34, (112, 112), 'banner/skull.dds', 4, '@Red', ShowWhen='NtfBKind == 2')
-    g.text('NtfBName', 500, 112, '{NtfBNameUp}', WOOD, 44, '@Bone', 4, Align='Center', MaxWidth=860, Fit='Wrap')
-    g.text('NtfBTitle', 500, 160, '{NtfBTitle}', ITAL, 23, '@Red if NtfBKind == 2 else @Gold', 4, Align='Center')
+    g.text('NtfBName', 500, 106, '{NtfBNameUp}', WOOD, 44, '@Bone', 4, Align='Center', MaxWidth=860, Fit='Wrap')
+    g.text('NtfBTitle', 500, 149, '{NtfBTitle}', ITAL, 23, '@Red if NtfBKind == 2 else @Gold', 4, Align='Center')
     n = Group('LvlBanner', 28)
     note('A new level. Not while a quest banner is there.')
     n.icon('LvlBanner', 0, 250, (760, 172), 'dead/brush.dds', 0, Anchor='Top', ShowWhen='XPLevelUpActive & Opt.ShowXP & !(NtfBOn & Opt.Banner)', FadeIn=0.3, FadeOut=0.8)

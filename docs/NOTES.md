@@ -4010,3 +4010,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   packed: tools/crt/README.md. Font slots 23 - 26 (EFT / S.A.C.K. 27 / 28).
 - Frames= takes 2 - 32. A text's own T/string may be set by a skin's script when the text is static (the label on the ammo box); it is
   blank again after a rebuild (F11, live switch): Tick.gek looks for the first text "- - -" and does the label once more.
+
+# 2026-12-22 (chat/third-skin): the Outlaw skin
+- Pictures of the world maps (read from the owner's game): the WRLD form's ICON, e.g. WastelandNV interface\\worldmap\\wasteland_nv_1024_no_map.dds,
+  Capital Interface\\Worldmap\\Wasteland_2048_no_map.dds; Strip, Freeside, Megaton ... have none and use the parent world's. GetWorldSpaceMapTexture
+  (JohnnyGuitar) gives the path. The land fills 0.1016 - 0.8984 of the picture. Any size of picture works (filewidth).
+- GetWorldMapPosMults x y: 0..1 of the whole picture, y down, child worlds already turned into the parent's; does nothing in interiors.
+- A round picture without a mask: HUD tiles cannot be clipped to a circle, so the map is about 50 strips of the same picture (cropx / cropy), each as
+  wide as the circle there, their stepped ends under the dark rim (MapBuild.gek). Only the strips' shared parent traits change per frame.
+- Choices of an Option are ONE word each: Options.gek splits the list at spaces too ("Turns with you" was never found, silently the default).
+- Text that wraps: its lines = T/height over M/height (or font line * zoom). Lines.gek packs them to the base of 4 into Var7 for the formulas.
+- All free channels Var1 - Var7 are used by this skin, fonts 16 - 20 too (MAPMO 21 / 22, CRT 23 - 26, EFT 27 / 28).
