@@ -23,6 +23,7 @@
 #include "imgui_internal.h"	// ImGuiSettingsHandler: the widget list's folds are kept in FORESKIN_editor.ini
 #include "nvse_min.h"
 #include "skin.h"
+#include "varids.h"
 #include "font_cousine.inc"
 
 #define HSF_EDITOR_VERSION "1.4.2"
@@ -4054,6 +4055,8 @@ static void UpdateMouseBlock()
 static void OnMainLoop()
 {
 	g_loopCount++;
+	LongList ids;
+	if (NextLongList(&ids)) Log("xNVSE ids: %u free ids in the list at +%X, %u in use", ids.free, ids.at, ids.used);
 	CheckRebuilt();
 	if ((g_loopCount % 10) == 1) TileDumpTick();
 	if ((g_loopCount % 10) == 6) ValueCheckTick();
@@ -8188,6 +8191,13 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 	if (g_log) fprintf(g_log, "\n==================== game start ====================\n");
 	Log("HSFEditor %s loading, NVSE %08X, root [%s]", HSF_EDITOR_VERSION, nvse->nvseVersion, g_root.c_str());
 	Log("logs kept as *.prev.log: FORESKIN.log %d, FORESKIN_editor.log %d (1 moved, 0 none yet, negative = Windows error)", g_rotated[0], g_rotated[1]);
+	if (ReadIniValue(HsfIniPath(), "Debug", "NoIdFix") == "1") Log("xNVSE ids: NoIdFix=1, xNVSE is left as it is");
+	else
+	{
+		int n = FixVarIds(nvse->RegisterCommand);		// from here on never return false: xNVSE would unload this DLL
+		if (n == 2) Log("xNVSE ids: a new string or array no longer moves the list of free ids");
+		else Log("xNVSE ids: not the xNVSE this was made for (%d), it is left as it is", n);
+	}
 	g_msg = (NVSEMessagingInterface *)nvse->QueryInterface(kInterface_Messaging);
 	g_script = (NVSEScriptInterface *)nvse->QueryInterface(kInterface_Script);
 	if (!g_msg || !g_script)
