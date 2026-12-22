@@ -192,6 +192,8 @@ TOK = re.compile(r'''\s*(?:
 TYPES = {'int': 'i', 'short': 'i', 'long': 'i', 'float': 'f', 'ref': 'r', 'reference': 'r', 'string_var': 's', 'array_var': 'a'}
 # commands that take a format string and any number of values, or a list
 VARARGS = {'sv_construct', 'injectuicomponent', 'printc', 'writestringtofile', 'messageex', 'setuistring', 'ar_list', 'debugprint'}
+# commands with a bare word among their arguments, and where it stands
+WORDS = {'m_getpos': 0, 'm_getav': 0, 'm_getbaseav': 0, 'm_getitemcount': 0, 'm_getrefsincell': 6}
 
 
 def strip(line):
@@ -327,7 +329,7 @@ class Compiler:
             c = 'm_' + l2
             if c not in self.cmd:
                 raise GekError('unknown command %s' % v)
-            return self.command(c, 'who=%r' % who)
+            return self.command(c, 'who=%s' % ('v_' + who if who in self.vars else repr(who)))
         if l in self.cmd:
             return self.command(l)
         if l in PLAYER:
@@ -346,8 +348,20 @@ class Compiler:
         args = []
         if self.peek() == ('op', ',') and l == 'ar_list':
             self.next()
+        if l == 'm_getworldmapposmults':             # two variables in brackets that it writes to
+            out = []
+            for _ in range(2):
+                self.want('(')
+                n = self.next()[1].lower()
+                if self.vars.get(n) != 'f':
+                    raise GekError('%s must be a float variable' % n)
+                self.want(')')
+                out.append('v_' + n)
+            return '%s, %s = H.%s(%s, %s, %s)' % (out[0], out[1], l, out[0], out[1], extra)
         while len(args) < hi and self.starts():
-            if l == 'ar_list':
+            if l in WORDS and len(args) == WORDS[l] and self.peek()[0] == 'id':
+                args.append(repr(self.next()[1].lower()))          # an axis, an actor value, a form of the game by its name
+            elif l == 'ar_list':
                 args.append(self.expr())
             else:
                 k, v = self.peek()

@@ -104,6 +104,17 @@ class Form(object):
         return self.name
 
 
+class Thing(object):
+    """something that stands in the world: who = person, creature, door, place, target. pos in game units, x east, y north"""
+
+    def __init__(self, who, x=0.0, y=0.0, name='', hostile=0, hp=1.0, fatigue=1.0, creature=-1, marker=15, seen=2, world='WastelandNV', inside=0, dead=0):
+        self.who, self.x, self.y, self.name, self.hostile, self.hp, self.fatigue = who, x, y, name, hostile, hp, fatigue
+        self.creature, self.marker, self.seen, self.world, self.inside, self.dead = creature, marker, seen, world, inside, dead
+
+    def __str__(self):
+        return self.name
+
+
 class Sim(object):
     def __init__(self, mods, skin='CRT', user=None, ini=None, plugins=(), quiet=True):
         self.mods = mods
@@ -121,6 +132,14 @@ class Sim(object):
         self.plugins = {p.lower() for p in plugins}
         self.ammo = None                     # Form: what is in the player's weapon
         self.events = {}
+        self.me = Thing('player')            # where the player stands
+        self.things = []                     # Things round them
+        self.mates = []                      # those who follow
+        self.caps = 0
+        self.weapontype = -1
+        self.maps = {}                       # world -> (picture, parent world or None)
+        self.quest = 0
+        self.forms = {}
         self.angles = {}                     # who -> degrees off the way the player looks
         self.rng = random.Random(1)
         self.missing = set()
@@ -672,6 +691,101 @@ class Sim(object):
     def m_getheadingangle(self, ref, who=None):
         return self.angles.get(ref, 0.0)
 
+    # ---- places and people (Thing). A map picture is 1 = 300000 game units wide, its middle is 0 / 0
+    MAPW = 300000.0
+
+    def form(self, edid):
+        if edid is None:
+            return None
+        return self.forms.setdefault(edid, Form(edid, edid))
+
+    def one(self, who):
+        return self.me if isinstance(who, str) else who
+
+    def m_getpos(self, axis, who=None):
+        t = self.one(who)
+        return {'x': t.x, 'y': t.y, 'z': 0.0}[axis]
+
+    def m_getworldmapposmults(self, a, b, who=None):
+        t = self.one(who)
+        if t.inside:
+            return a, b
+        return 0.5 + t.x / self.MAPW, 0.5 - t.y / self.MAPW
+
+    def m_isininterior(self, who=None):
+        return self.one(who).inside
+
+    def m_getparentcell(self, who=None):
+        return self.form('cell inside' if self.one(who).inside else 'cell')
+
+    def m_getparentworldspace(self, who=None):
+        t = self.one(who)
+        return None if t.inside else self.form(t.world)
+
+    def getworldspacemaptexture(self, w):
+        return self.maps.get(w.edid, ('', None))[0]
+
+    def getworldspaceparentworldspace(self, w):
+        return self.form(self.maps.get(w.edid, ('', None))[1])
+
+    def getactivequest(self):
+        return self.form('quest') if self.quest else None
+
+    def getactiveobjectives(self):
+        return Arr('array', [10])
+
+    def getobjectiveteleportlinks(self, q, o):
+        return Arr('array', [Arr('array', [t]) for t in self.things if t.who == 'target'])
+
+    def getcompasstargets(self):
+        return Arr('array', [t for t in self.things if t.who in ('person', 'creature')])
+
+    def m_getrefsincell(self, cell, kind, depth, taken, dist, angle, base=None, who=None):
+        w = {28: 'door', 32: 'place'}[int(kind)]
+        return Arr('array', [t for t in self.things if t.who == w and math.hypot(t.x - self.me.x, t.y - self.me.y) <= dist])
+
+    def m_getdisabled(self, who=None):
+        return 0
+
+    def m_getdead(self, who=None):
+        return self.one(who).dead
+
+    def m_iscompasshostile(self, who=None):
+        return who.hostile
+
+    def m_getteleportdoor(self, who=None):
+        return 'door'
+
+    def m_ismapmarker(self, who=None):
+        return 1 if who.who == 'place' else 0
+
+    def m_getmapmarkervisible(self, who=None):
+        return who.seen
+
+    def m_getmapmarkertype(self, who=None):
+        return who.marker
+
+    def getteammates(self):
+        return Arr('array', self.mates)
+
+    def m_getav(self, av, who=None):
+        return 200.0 * {'health': who.hp, 'fatigue': who.fatigue}[av]
+
+    def m_getbaseav(self, av, who=None):
+        return 200.0
+
+    def m_getcreaturetype(self, who=None):
+        return who.creature
+
+    def m_getitemcount(self, what, who=None):
+        return self.caps
+
+    def m_getequippedobject(self, slot, who=None):
+        return self.form('weapon') if self.weapontype >= 0 else None
+
+    def getweapontype(self, w):
+        return self.weapontype
+
     def seteventhandler(self, name, f):
         self.events.setdefault(name.lower(), []).append(f)
         return 1
@@ -759,8 +873,14 @@ ARITY = dict(
     getinistring=(2, 3), getinifloat=(2, 3), getinisection=(2, 2), getinisectionnames=(1, 1), fileexists=(1, 1),
     m_auxvargetflt=(1, 2), m_auxvarsetflt=(2, 3), m_auxvargetstr=(1, 2), m_auxvarsetstr=(2, 3), m_auxvarsize=(1, 1), m_auxvarerase=(1, 2),
     m_auxvargetref=(1, 2), m_auxvarsetref=(2, 3), getplayercurrentammo=(0, 0), geteditorid=(1, 1), getrandompercent=(0, 0), m_getheadingangle=(1, 1),
-    seteventhandler=(2, 2), removeeventhandler=(2, 2))
+    seteventhandler=(2, 2), removeeventhandler=(2, 2),
+    m_getpos=(1, 1), m_getworldmapposmults=(2, 2), m_isininterior=(0, 0), m_getparentcell=(0, 0), m_getparentworldspace=(0, 0),
+    getworldspacemaptexture=(1, 1), getworldspaceparentworldspace=(1, 1), getactivequest=(0, 0), getactiveobjectives=(0, 0),
+    getobjectiveteleportlinks=(2, 2), getcompasstargets=(0, 0), m_getrefsincell=(6, 7), m_getdisabled=(0, 0), m_getdead=(0, 0),
+    m_iscompasshostile=(0, 0), m_getteleportdoor=(0, 0), m_ismapmarker=(0, 0), m_getmapmarkervisible=(0, 0), m_getmapmarkertype=(0, 0),
+    getteammates=(0, 0), m_getav=(1, 1), m_getbaseav=(1, 1), m_getcreaturetype=(0, 0), m_getitemcount=(1, 1), m_getequippedobject=(1, 1),
+    getweapontype=(1, 1))
 
 # scripts about the world or the game's own HUD parts: not part of a skin's picture
-SKIP = {'foreskin/' + n + '.gek' for n in ('enemyb', 'bench', 'stockhide', 'stockstyle', 'foreign', 'gen', 'loadend', 'holdtick_', 'markertickalt',
+SKIP = {'foreskin/' + n + '.gek' for n in ('markertick', 'enemyb', 'bench', 'stockhide', 'stockstyle', 'foreign', 'gen', 'loadend', 'holdtick_', 'markertickalt',
                                            'stocktick', 'rebuild')}
