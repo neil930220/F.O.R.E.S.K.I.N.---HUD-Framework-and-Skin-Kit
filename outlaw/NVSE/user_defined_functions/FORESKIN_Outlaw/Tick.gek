@@ -32,16 +32,6 @@ Begin Function {}
 		Let fHSFW := PlayerRef.AuxVarGetFlt "*OLOn"
 		Let fHSFV := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_MapNorth"
 		PlayerRef.AuxVarSetFlt "*OLOn" fHSFV
-		If fHSFV != 1 && fHSFW == 1
-			; another skin now: give the channels back
-			SetUIFloat "HUDMainMenu/_HSF+Var1" 0
-			SetUIFloat "HUDMainMenu/_HSF+Var2" 0
-			SetUIFloat "HUDMainMenu/_HSF+Var3" 0
-			SetUIFloat "HUDMainMenu/_HSF+Var4" 0
-			SetUIFloat "HUDMainMenu/_HSF+Var5" 0
-			SetUIFloat "HUDMainMenu/_HSF+Var6" 0
-			SetUIFloat "HUDMainMenu/_HSF+Var7" 0
-		EndIf
 		If fHSFV == 1
 			; built again since (the editor, a reload of the skin): so is the map, and the words written by Slow.gek
 			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_Compass/OLM") == 0

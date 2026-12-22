@@ -19,7 +19,9 @@ def skin():
     OUT.append('; Only English letters, digits and symbols; a comment stands on its own line. Sizes and places are pixels on a screen 1440')
     OUT.append('; high. A Parent must stand above its children.')
     OUT.append('')
-    sec('Skin', Name='Outlaw', Author='ImBald', Version='0.1', Api='0.9', BaseHeight=1440, HideStock='EnemyHealth,XPMeter,SneakMeter,Messages,Quest')
+    sec('Skin', Name='Outlaw', Author='ImBald', Version='0.1.1', Api='0.9', BaseHeight=1440,
+        Includes='SHAFT,SHAFT_Operator,SHAFT_VaultBoy,SHAFT_Smooth,SHAFT_SmoothClear,SHAFT_OperatorSmooth,SHAFT_OperatorSmoothClassic,SHAFT_VaultBoySmooth,SHAFT_VaultBoySmoothClassic,CONDOM',
+        HideStock='EnemyHealth,XPMeter,SneakMeter,Messages,Quest')
     OUT.append('; the whole HUD this see-through: Options, HUD opacity')
     OUT.append('Opacity=Opt.Opacity / 100')
     options()
@@ -118,13 +120,13 @@ def options():
 # ------------------------------------------------------------------------------------------------ bottom left
 W, H = 700, 330
 BY = H - EDGE - BOX                            # top of the weapon box in the invisible corner block
-SHORT = '(Var3 - 2 * floor(Var3 / 2) == 1)'
+SHORT = '(OutKind - 2 * floor(OutKind / 2) == 1)'
 
 
 def more(digit):
-    """lines after the first of a long text, from Var7 (Lines.gek of the skin): 0 = the map, 1 .. 5 = objectives, 6 = quest, 7 .. 10 = messages, 11 = what you look at"""
+    """lines after the first of a long text, from OutLines (Lines.gek of the skin): 0 = the map, 1 .. 5 = objectives, 6 = quest, 7 .. 10 = messages, 11 = what you look at"""
     a = 4 ** digit
-    return '(floor(Var7 / %d) - 4 * floor(Var7 / %d))' % (a, a * 4) if digit < 11 else 'floor(Var7 / %d)' % a
+    return '(floor(OutLines / %d) - 4 * floor(OutLines / %d))' % (a, a * 4) if digit < 11 else 'floor(OutLines / %d)' % a
 
 
 def row(g, i, name, cx, bx, y, core, ratio, color, when=None, core_color=None, core_when=None, bar_color=None, **kw):
@@ -151,7 +153,7 @@ def corner():
     sec('Corner', Widget='Rect', Anchor='BottomLeft', X=0, Y=0, Depth=0, Size=(W, H), Fill='0,0,0,0', Scale='Opt.VitSize')
     x0 = EDGE
     box = dict(ShowWhen='WpnHasIcon & (Opt.BoxShow == 0 | (Opt.BoxShow == 1 & WpnIsOut))', FadeIn=0.2, FadeOut=0.5)
-    note('---- The weapon box. The picture leans like a gun laid down; short ones (Var3 from the skin\'s script) are drawn larger.')
+    note('---- The weapon box. The picture leans like a gun laid down; short ones (OutKind from the skin\'s script) are drawn larger.')
     g.icon('Ammo', x0 - 4, BY - 4, (BOXP, BOXP), 'box/weapon.dds', 2, **box)
     for n, w, ox, oy, rot, when in (('WeaponIcon', 172, 71, 62, -43, '!' + SHORT), ('WeaponShort', 200, 88, 40, -52, SHORT)):
         h = w * 96 / 252
@@ -236,16 +238,16 @@ def corner():
 
 
 def mate(g):
-    note('---- The companion (the skin\'s script: Var4 = 1 person, 2 animal, 3 machine, 0 nobody; Var5 = health; Var2 = strength).')
+    note('---- The companion (the skin\'s script: OutMate = 1 person, 2 animal, 3 machine, 0 nobody; OutMateHP = health; OutMateStr = strength).')
     x0, y = EDGE, BY - 31 - MATE
-    on = dict(ShowWhen='Var4 > 0 & (Opt.Mate == 0 | (Opt.Mate == 1 & (Var5 < 0.95 | StInCombat)))', FadeIn=0.3, FadeOut=0.6)
+    on = dict(ShowWhen='OutMate > 0 & (Opt.Mate == 0 | (Opt.Mate == 1 & (OutMateHP < 0.95 | StInCombat)))', FadeIn=0.3, FadeOut=0.6)
     cx, bx = x0 + MCX, x0 + MBX
     g.icon('MateBox', x0 - 4, y - 4, (MATEP, MATEP), 'box/mate.dds', 2, **on)
-    g.icon('MateWho', x0 + 16, y + 16, (56, 56), 'box/who_#.dds', 6, '@Red > @Bone by Var5 * 2', Frames=3, Frame='Var4 - 1', **on)
-    row(g, 0, 'MateStr', cx, bx, y + 18, 'bolt', 'Var2', '@Need', on['ShowWhen'], FadeIn=0.3, FadeOut=0.6)
-    row(g, 0, 'MateHP', cx, bx, y + 18 + ROW, 'heart', 'Var5', '@Health', on['ShowWhen'], core_color='@Bone > @Red by (Var5 < 0.25) * Blink', FadeIn=0.3, FadeOut=0.6)
-    g.icon('MateRing', cx - 26, y + 18 - 26, (CORE, CORE), 'core/ring_#.dds', 12, '@Bone', Frames=13, Frame='ceil(Var2 * 12)', **on)
-    g.icon('MateRingH', cx - 26, y + 18 + ROW - 26, (CORE, CORE), 'core/ring_#.dds', 12, '@Red if Var5 < 0.25 else @Bone', Frames=13, Frame='ceil(Var5 * 12)', **on)
+    g.icon('MateWho', x0 + 16, y + 16, (56, 56), 'box/who_#.dds', 6, '@Red > @Bone by OutMateHP * 2', Frames=3, Frame='OutMate - 1', **on)
+    row(g, 0, 'MateStr', cx, bx, y + 18, 'bolt', 'OutMateStr', '@Need', on['ShowWhen'], FadeIn=0.3, FadeOut=0.6)
+    row(g, 0, 'MateHP', cx, bx, y + 18 + ROW, 'heart', 'OutMateHP', '@Health', on['ShowWhen'], core_color='@Bone > @Red by (OutMateHP < 0.25) * Blink', FadeIn=0.3, FadeOut=0.6)
+    g.icon('MateRing', cx - 26, y + 18 - 26, (CORE, CORE), 'core/ring_#.dds', 12, '@Bone', Frames=13, Frame='ceil(OutMateStr * 12)', **on)
+    g.icon('MateRingH', cx - 26, y + 18 + ROW - 26, (CORE, CORE), 'core/ring_#.dds', 12, '@Red if OutMateHP < 0.25 else @Bone', Frames=13, Frame='ceil(OutMateHP * 12)', **on)
     g.text('MateName', bx + BAR[0] + 4, y + 18 + ROW, '-', TEXT, 18, '@Bone', 10, **dict(on, ShowWhen=on['ShowWhen'] + ' & Opt.MateName'))
 
 
@@ -253,12 +255,12 @@ MONEY_X = EDGE
 
 
 def money(g):
-    note('---- Money (Var1 = how much, Var6 = 1 earned, -1 spent, 0 nothing to say) and experience, over the companion or where it would be.')
-    y = '%d + %d * (Var4 < 1 | Opt.Mate == 2)' % (BY - 31 - MATE - 34, MATE + 31)
+    note('---- Money (OutPaid = how much, OutPay = 1 earned, -1 spent, 0 nothing to say) and experience, over the companion or where it would be.')
+    y = '%d + %d * (OutMate < 1 | Opt.Mate == 2)' % (BY - 31 - MATE - 34, MATE + 31)
     f = dict(FadeIn=0.15, FadeOut=0.7)
-    for n, s, w, c in (('Out', '-', 'Var6 < 0', '@Red'), ('In', '+', 'Var6 > 0', '@Bone')):
-        g.text('Money' + n, MONEY_X, (y, 0), '%s ${Var1}' % s, TEXT, 23, c, 10, ShowWhen=w + ' & Opt.Money == 0', **f)
-        g.text('Caps' + n, MONEY_X, (y, 0), '%s {Var1}' % s, TEXT, 23, c, 10, ShowWhen=w + ' & Opt.Money == 1', **f)
+    for n, s, w, c in (('Out', '-', 'OutPay < 0', '@Red'), ('In', '+', 'OutPay > 0', '@Bone')):
+        g.text('Money' + n, MONEY_X, (y, 0), '%s ${OutPaid}' % s, TEXT, 23, c, 10, ShowWhen=w + ' & Opt.Money == 0', **f)
+        g.text('Caps' + n, MONEY_X, (y, 0), '%s {OutPaid}' % s, TEXT, 23, c, 10, ShowWhen=w + ' & Opt.Money == 1', **f)
         g.icon('CapsPic' + n, MONEY_X + 74, y + ' - 16', (32, 32), 'card/cap.dds', 10, c, ShowWhen=w + ' & Opt.Money == 1', **f)
     g.text('XPGain', MONEY_X + 130, (y, 0), '+ {XPGain} XP', TEXT, 23, '@Gold', 10, ShowWhen='XPIsActive & Opt.ShowXP', HideDelay=1, FadeIn=0.2, FadeOut=0.6)
 
@@ -270,7 +272,7 @@ def mapdisc():
     c = MAPC[0] - MAPP // 2
     on = 'Opt.MapShow < 2'
     g.icon('Compass', c, c, (MAPP, MAPP), 'map/ground.dds', 2, Anchor='TopLeft', ShowWhen=on)
-    note('Var7, last digit to the base of 4, = 1 outside with a map picture, 2 without one. Then thin rings stand for the distance.')
+    note('OutLines, last digit to the base of 4, = 1 outside with a map picture, 2 without one. Then thin rings stand for the distance.')
     g.icon('MapRings', 0, 0, (MAPP, MAPP), 'map/rings.dds', 4, '@Bone,70', ShowWhen='%s != 1 | Opt.MapShow == 1' % more(0))
     g.icon('MapRing', 0, 0, (MAPP, MAPP), 'map/ring.dds', 16, '255,150,138 if StInCombat else 255,255,255')
     g.icon('MapNorth', 0, 0, (MAPP, MAPP), 'map/north.dds', 18, '@Bone', Rotate='0 - PlayerHeading * (Opt.MapTurn == 1)')
@@ -326,8 +328,8 @@ def place():
     g.text('LocWanted', R, ty, 'Wanted Dead or Alive', SERIF, 22, '@Red', 8, Align='Right', ShowWhen=want)
     g.icon('LocLine', R - 556, ty + 20, (560, 12), 'place/line.dds', 8, '@Bone')
     g.text('LocSub', R, ty + 50, '{LocAreaUp}', SERIF, 17.5, '@Bone', 8, Align='Right', ShowWhen='LocHasArea')
-    note('The name: Var3 has 2 in it for the printed one (the skin\'s script). One line higher when there is no area over it.')
-    printed = '(Opt.PlaceFont == 2 | (Opt.PlaceFont == 0 & floor(Var3 / 2) == 1))'
+    note('The name: OutKind has 2 in it for the printed one (the skin\'s script). One line higher when there is no area over it.')
+    printed = '(Opt.PlaceFont == 2 | (Opt.PlaceFont == 0 & floor(OutKind / 2) == 1))'
     y = '%d - 26 * (1 - LocHasArea)'
     g.text('LocTitle', R - 6, (y % (ty + 118), 0), '{LocName}', SCRIPT, 86, '@Bone', 8, Align='Right', Shadow=2, MaxWidth=600, Fit='Wrap', ShowWhen='!' + printed)
     g.text('LocPrint', R, ('%d - 12 * (1 - LocHasArea)' % (ty + 108), 0), '{LocNameUp}', WOOD, 41, '@Bone', 8, Align='Right', MaxWidth=600, Fit='Wrap', ShowWhen=printed)
@@ -393,7 +395,7 @@ def prompt():
             ('TgtKeyHave', 'You have the key', '@Gold', 'TgtLocked & TgtHasKey'),
             ('TgtOwned', 'This is not yours', '@Red', 'TgtSteal & !TgtPickpocket'),
             ('TgtHeavy', 'Too heavy to run with', '@Red', 'TgtOverW'))
-    keyw = '(floor(Var3 / 4) == 1)'
+    keyw = '(floor(OutKind / 4) == 1)'
     g = Group(None, 0)
     A = dict(IfSetting='Options:PromptAt=Corner', Anchor='BottomRight')
     y = -EDGE - 23

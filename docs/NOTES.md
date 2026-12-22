@@ -4025,5 +4025,5 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
 - A round picture without a mask: HUD tiles cannot be clipped to a circle, so the map is about 50 strips of the same picture (cropx / cropy), each as
   wide as the circle there, their stepped ends under the dark rim (MapBuild.gek). Only the strips' shared parent traits change per frame.
 - Choices of an Option are ONE word each: Options.gek splits the list at spaces too ("Turns with you" was never found, silently the default).
-- Text that wraps: its lines = T/height over M/height (or font line * zoom). Lines.gek packs them to the base of 4 into Var7 for the formulas.
-- All free channels Var1 - Var7 are used by this skin, fonts 16 - 20 too (MAPMO 21 / 22, CRT 23 - 26, EFT 27 / 28).
+- Text that wraps: its lines = T/height over M/height (or font line * zoom). Lines.gek packs them to the base of 4 into OutLines for the formulas.
+- Own channels (0.1.1; 0.1 used Var1 - Var7, which C.O.N.D.O.M. overwrites): OutPaid, OutPay, OutMate, OutMateHP, OutMateStr, OutKind, OutLines. Fonts 16 - 20 (MAPMO 21 / 22, CRT 23 - 26, EFT 27 / 28).

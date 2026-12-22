@@ -23,8 +23,9 @@ another folder and take over the lines you want.
 
 ## The live parts (channels)
 - `Tick.gek` every 2nd frame: moves the map. It calls `Scan.gek` (world, its picture, the marks), `Lines.gek` (every 5th time), `Slow.gek` (every 15th).
-- **Var1** caps that came or went, **Var6** its sign. **Var4** kind of companion (0 none, 1 person, 2 animal, 3 machine), **Var5** health, **Var2** fatigue.
-- **Var3** = 1 the weapon is a pistol + 2 the place's name is printed + 4 the key's name is longer than a letter.
-- **Var7** digits to the base of 4: map kind, then the extra lines of 5 objectives, quest name, 4 messages, name of what you look at.
-- An addon that runs with this skin must leave Var1 .. Var7 alone. Without the scripts bars, box, messages, place and quest still work; the map is
+- **OutPaid** caps that came or went, **OutPay** its sign. **OutMate** kind of companion (0 none, 1 person, 2 animal, 3 machine), **OutMateHP** health, **OutMateStr** fatigue.
+- **OutKind** = 1 the weapon is a pistol + 2 the place's name is printed + 4 the key's name is longer than a letter.
+- **OutLines** digits to the base of 4: map kind, then the extra lines of 5 objectives, quest name, 4 messages, name of what you look at.
+- They are the skin's own (`outlaw/menus/prefabs/FORESKIN_Outlaw/Channels.xml`, put on the HUD by UIO), because C.O.N.D.O.M. writes to FORESKIN's
+  Var0 .. Var7 with any skin. Without the scripts bars, box, messages, place and quest still work; the map is
   a disc with you in it, no companion, no money line.

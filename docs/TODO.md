@@ -3,12 +3,13 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## Outlaw skin (outlaw/, branch chat/third-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - BUILT, NOT DEPLOYED, UNTESTED in game
+## Outlaw skin (outlaw/, branch chat/third-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - BUILT (0.1.1), NOT DEPLOYED, UNTESTED in game
 - Third skin after four pictures the owner sent: western, round map, cores + bars, weapon box, painted place name. Needs FORESKIN 1.4.2.
 - Checked outside the game only: every option value builds without a complaint or a missing picture (tools/outlaw/test_skin.py), the six
-  scripts in 32 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
+  scripts in 34 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
 - Look at in game, in this order:
   1. nvse.log: do Tick / MapBuild / World / Scan / Slow / Lines.gek compile? FORESKIN.log: "outlaw: map picture ..." and any "[...] cannot".
+     Money line, companion box, map = the channels of its own work (uio/public/FORESKIN_Outlaw.txt).
   2. Round map: does the picture show and is it where you are (compare with the Pip-Boy)? Seams between its strips? Frame time.
   3. Blips: enemies, doors, places; quest target on the rim; Zion, Big MT, DC; buildings = rings; option North = Turning.
   4. Written place names: the font has negative left kerning, which no font of the game uses. Letters cut or apart -> fonts.py, `shift`.

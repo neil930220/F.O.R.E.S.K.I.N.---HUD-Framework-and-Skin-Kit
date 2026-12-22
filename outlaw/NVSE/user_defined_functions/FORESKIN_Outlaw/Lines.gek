@@ -1,7 +1,7 @@
 Begin Function {}
 
 	; Outlaw skin, every 10th frame: how many lines the long texts take, as the game itself set them. The skin's formulas make room by it.
-	; Var7 = digits to the base of 4: 0 = the map (1 = with a picture, 2 = without), 1 .. 5 = objectives, 6 = name of the quest,
+	; OutLines = digits to the base of 4: 0 = the map (1 = with a picture, 2 = without), 1 .. 5 = objectives, 6 = name of the quest,
 	; 7 .. 10 = messages, 11 = name of what you look at. A digit is the lines after the first, 3 at most.
 	String_Var sHSFR
 	String_Var sHSFN
@@ -58,9 +58,9 @@ Begin Function {}
 	PlayerRef.AuxVarSetFlt "*OLLin" fHSFSum
 	Let fHSFKind := PlayerRef.AuxVarGetFlt "*OLKnd"
 	Let fHSFSum := fHSFSum + fHSFKind
-	Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+Var7"
+	Let fHSFOld := GetUIFloat "HUDMainMenu/_HSF+OutLines"
 	If fHSFOld != fHSFSum
-		SetUIFloat "HUDMainMenu/_HSF+Var7" fHSFSum
+		SetUIFloat "HUDMainMenu/_HSF+OutLines" fHSFSum
 	EndIf
 	Sv_Destruct sHSFR, sHSFN
 

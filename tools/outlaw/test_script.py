@@ -8,7 +8,7 @@ R, STAND = sys.argv[1:3]
 bad = []
 st = stage(R, STAND)
 s = st.s
-V = lambda n: s.getuifloat('HUDMainMenu/_HSF+Var%d' % n)
+V = lambda n: s.getuifloat('HUDMainMenu/_HSF+Out' + ('', 'Paid', 'MateStr', 'Kind', 'Mate', 'MateHP', 'Pay', 'Lines')[n])
 O = 'HUDMainMenu/HSF_Root/HSF_Skin/'
 M = O + 'HSF_Compass/OLM/'
 
@@ -95,5 +95,11 @@ want('map: a part of a world has its parent\'s picture', digit(0), 1)
 s.me.world = 'Nowhere'
 run(1)
 want('map: rings in a world without a picture', digit(0), 2)
+for i in range(8):                                     # what an addon does with FORESKIN's free ones is nothing to the skin
+    s.setuifloat('HUDMainMenu/_HSF+Var%d' % i, 0)
+s.me.world, s.mates = 'WastelandNV', [T('person', 0, 0, name='Boone', hp=.7)]
+run()
+want('channels: not one of FORESKIN\'s free ones is used', [s.getuifloat('HUDMainMenu/_HSF+Var%d' % i) for i in range(8)], [0.0] * 8)
+want('channels: the companion stays all the same', V(4), 1)
 print(sorted(set(s.errors)) or 'no errors')
 print('all fine' if not bad and not s.errors else '%d wrong' % len(bad))

@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - Outlaw, 0.1 (not released: made and checked outside the game, not played yet)
+F.O.R.E.S.K.I.N. - Outlaw, 0.1.1 (not released: made and checked outside the game, not played yet)
 by ImBald
 =====================================================================================================
 
@@ -48,7 +48,7 @@ TOGETHER WITH ADDONS
 - S.H.A.F.T.: left out, the ring of the heart is in its place. To have it back take the names out of Includes= in skin.ini.
 - B.O.N.E.R. shows body parts and effects once more: use one of them, or set "Effects and warnings" to 0.
 - Smooth Notifications: FORESKIN leaves the corner messages to it (Notify.ini, Takeover).
-- An addon of yours that writes to the free channels Var1 .. Var7: this skin uses all seven.
+- C.O.N.D.O.M. (the power armour HUD): left out too, it draws a HUD of its own over this one.
 
 NON-ENGLISH TEXT
 ----------------
@@ -63,6 +63,7 @@ FILES
   Data\Textures\FORESKIN\Skins\Outlaw\
   Data\Textures\Fonts\FORESKIN_Outlaw*  and  Data\NVSE\plugins\xfonts\FORESKIN_Outlaw.txt  (fonts 16 to 20)
   Data\NVSE\plugins\scripts\ln_FORESKIN_Outlaw.txt  and  Data\NVSE\user_defined_functions\FORESKIN_Outlaw\
+  Data\uio\public\FORESKIN_Outlaw.txt  and  Data\menus\prefabs\FORESKIN_Outlaw\Channels.xml
   Data\FORESKIN_Outlaw_Fonts_LICENSES.txt
 
 FONTS

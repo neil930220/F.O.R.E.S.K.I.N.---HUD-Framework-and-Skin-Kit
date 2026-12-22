@@ -1,0 +1,2 @@
+FORESKIN_Outlaw\Channels.xml::HUDMainMenu
+true
