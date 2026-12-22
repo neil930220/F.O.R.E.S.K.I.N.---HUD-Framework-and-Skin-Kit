@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - CRT, 0.1.1 (not released: made and checked outside the game, not played yet)
+F.O.R.E.S.K.I.N. - CRT, 0.1.2 (not released: made and checked outside the game, not played yet)
 by ImBald
 =====================================================================================================
 
@@ -48,6 +48,8 @@ TOGETHER WITH ADDONS
 --------------------
 - S.H.A.F.T.: left out, the body figure in the Medi-Scope is in its place. To have it back take the names out of
   Includes= in skin.ini.
+- C.O.N.D.O.M.: left out too. In power armour it would draw its HUD over this one, so the tubes stay on as they are; its
+  start-up and warning sounds still play.
 - B.O.N.E.R. shows the same things once more (body parts, effects): use one of them, or set Labels to 0 and the little
   figure to Off.
 - Smooth Notifications: FORESKIN leaves the corner messages to it (Notify.ini, Takeover).
@@ -81,6 +83,7 @@ FILES
   Data\Config\FORESKIN\Skins\CRT\  (skin.ini, ammo.ini, the faces), Data\Config\FORESKIN\Sheets\...\CRT\
   Data\Textures\FORESKIN\Skins\CRT\
   Data\Textures\Fonts\FORESKIN_CRT*  and  Data\NVSE\plugins\xfonts\FORESKIN_CRT.txt  (fonts 23 to 26)
+  Data\uio\public\FORESKIN_CRT.txt  and  Data\menus\prefabs\FORESKIN_CRT\  (four numbers of its own on the HUD)
   Data\NVSE\plugins\scripts\ln_FORESKIN_CRT.txt  and  Data\NVSE\user_defined_functions\FORESKIN_CRT\
   Data\FORESKIN_CRT_Fonts_LICENSES.txt
 

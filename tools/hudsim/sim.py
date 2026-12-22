@@ -157,18 +157,43 @@ class Sim(object):
             self.cmds[n] = (lo, hi)
         self.skip = SKIP
         self.dirs = {}
-        ch = self.find('menus/prefabs/FORESKIN/Channels.xml')
-        x = ET.fromstring('<r>' + re.sub(r'<!--.*?-->', '', re.sub(r'(</?)_HSF\+', r'\1_HSF__', open(ch, encoding='utf-8').read()), flags=re.S) + '</r>')
-        for el in x:
-            self.root.traits[el.tag.replace('_HSF__', '_HSF+')] = compile_el(el)
-        for k in list(self.root.traits):
-            v = self.root.traits[k]
-            if isinstance(v, str):
-                self.root.traits[k] = v.strip()
+        for rel in self.uio('HUDMainMenu'):
+            self.rootfile(rel)
         self.inject(self.root, '<rect name="HSF_Root"><locus>1</locus><x>0</x><y>0</y><visible>1</visible></rect>')
         self.root.traits['visible'] = 1.0
         self.root.traits['locus'] = 1.0
         self.extra = {('screen', 'width'): W_UNITS, ('screen', 'height'): H_UNITS}
+
+    # ------------------------------------------------------------------------------------ UIO
+    def uio(self, menu):
+        """the files UIO puts onto a menu: uio/public/*.txt of every mod, two lines each: <file below menus/prefabs>::<menu>,
+        then the condition (here: true, #file = that file is there, !#file = it is not)"""
+        out = []
+        for m in self.mods:
+            d = os.path.join(m, 'uio', 'public')
+            for f in sorted(os.listdir(d)) if os.path.isdir(d) else ():
+                ln = [x.strip() for x in open(os.path.join(d, f), encoding='utf-8-sig') if x.strip()]
+                for what, cond in zip(ln[::2], ln[1::2]):
+                    rel, _, to = what.partition('::')
+                    if cond.lower() == 'true':
+                        ok = True
+                    elif cond.lstrip('!').startswith('#') and '&&' not in cond:
+                        ok = (self.find('menus/prefabs/' + cond.lstrip('!')[1:]) is not None) != cond.startswith('!')
+                    else:
+                        raise GekError('%s: condition %r is not known here' % (f, cond))
+                    if ok and to == menu:
+                        out.append('menus/prefabs/' + rel)
+        return out
+
+    def rootfile(self, rel):
+        """the traits of such a file, onto the root of the HUD: channels start with what stands there"""
+        p = self.find(rel)
+        if p is None:
+            raise GekError('UIO: %s is not there' % rel)
+        x = ET.fromstring('<r>' + re.sub(r'<!--.*?-->', '', re.sub(r'(</?)_HSF\+', r'\1_HSF__', open(p, encoding='utf-8').read()), flags=re.S) + '</r>')
+        for el in x:
+            v = compile_el(el)
+            self.root.traits[el.tag.replace('_HSF__', '_HSF+')] = v.strip() if isinstance(v, str) else v
 
     # ------------------------------------------------------------------------------------ files
     def find(self, rel):

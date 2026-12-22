@@ -4006,8 +4006,14 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   game start: wrong Frames= counts, missing pictures, formulas that cannot be read, texts too long for their place.
 - Found with it in the EFT skin (not changed): [LocH2] has `Frame=ClkRoll12H2 if Opt.Clock == 1 else ClkRollH2` -> log "[LocH2] Frame=[...]
   cannot be read (Frames= needs a Frame= formula)": the clock has no second hour digit. Not checked in game.
-- Free channels the CRT skin uses: Var5 (face + pulse), Var6 / Var7 (ammo row, kind, letters, load), Pic7 (the row's picture). How they are
-  packed: tools/crt/README.md. Font slots 23 - 26 (EFT / S.A.C.K. 27 / 28).
+- The CRT skin's channels: CrtFace (face + pulse), CrtRow / CrtRounds (ammo row, kind, letters, load), CrtPic (the row's picture). How they
+  are packed: tools/crt/README.md. Font slots 23 - 26 (EFT / S.A.C.K. 27 / 28).
+- Own channels for a skin (0.1.2; 0.1 used Var5 - Var7 and Pic7): uio/public/<Name>.txt with "<Name>\Channels.xml::HUDMainMenu" / "true" and
+  menus/prefabs/<Name>/Channels.xml with root traits <_HSF+Xyz> 0 </_HSF+Xyz>. Expr.gek and Icon.gek (Source=) take any _HSF+ trait that is on
+  the root, so skin.ini reads them like FORESKIN's. The same way FORESKIN's own channels get onto another mod's HUD (overlay mode, seen
+  working 2026-12-03) - for a skin NOT SEEN in game yet.
+- Why: Var0 .. Var7 are not free in practice. C.O.N.D.O.M.'s Tick.gek runs every frame with any skin and without asking whether the addon was
+  loaded: Var0 and TintR/G/B always, Var4 back to 0 whenever no power armour is on, Var2 / Var3 / Var6 / Var7 / Var1 around power armour.
 - Frames= takes 2 - 32. A text's own T/string may be set by a skin's script when the text is static (the label on the ammo box); it is
   blank again after a rebuild (F11, live switch): Tick.gek looks for the first text "- - -" and does the label once more.
 

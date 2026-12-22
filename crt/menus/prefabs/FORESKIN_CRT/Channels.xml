@@ -1,0 +1,7 @@
+<!-- FORESKIN_CRT\Channels.xml : the CRT skin's own channels, beside FORESKIN's (FORESKIN\Channels.xml). UIO puts them on the
+     root of the HUD menu (uio\public\FORESKIN_CRT.txt), so skin.ini reads them like any other channel. FORESKIN's free
+     Var0 .. Var7 are left to the addons: C.O.N.D.O.M. fills most of them. Only root traits in this file. -->
+<_HSF+CrtFace> 0 </_HSF+CrtFace>
+<_HSF+CrtRow> 0 </_HSF+CrtRow>
+<_HSF+CrtRounds> 0 </_HSF+CrtRounds>
+<_HSF+CrtPic>FORESKIN\Prompt\none.dds</_HSF+CrtPic>

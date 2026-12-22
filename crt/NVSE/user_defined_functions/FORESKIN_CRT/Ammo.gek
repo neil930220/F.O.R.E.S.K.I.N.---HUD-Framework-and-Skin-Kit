@@ -19,9 +19,9 @@ Begin Function { rHSFAmmo, fHSFClip }
 
 	; CRT skin: which row of cartridges stands for this ammo (Tick.gek calls it when the ammo or the magazine changed).
 	; config/FORESKIN/Skins/CRT/ammo.ini says it: [Ids] by the ammo's EditorID, else [Names] by words in its name, then
-	; [Loads] adds the kind of load when there is a picture for it. Goes to FORESKIN's free channels:
-	;   Pic7 the picture   Var6 how many rounds the whole row stands for
-	;   Var7 pieces in the row (15 or 30 rounds, 10 cells, 60 fuel) + letters on the label / 100 + (load + 0.5) / 10000 (Label.gek)
+	; [Loads] adds the kind of load when there is a picture for it. Goes to the skin's own channels (menus\prefabs\FORESKIN_CRT\Channels.xml):
+	;   CrtPic the picture   CrtRounds how many rounds the whole row stands for
+	;   CrtRow pieces in the row (15 or 30 rounds, 10 cells, 60 fuel) + letters on the label / 100 + (load + 0.5) / 10000 (Label.gek)
 	Let sHSFRow := ""
 	Let sHSFEd := GetEditorID rHSFAmmo
 	If Eval (Sv_Length sHSFEd) > 0
@@ -109,15 +109,15 @@ Begin Function { rHSFAmmo, fHSFClip }
 	If fHSFClip > fHSFN
 		Let fHSFN := fHSFClip
 	EndIf
-	SetUIString "HUDMainMenu/_HSF+Pic7" (sHSFPic)
-	SetUIFloat "HUDMainMenu/_HSF+Var6" fHSFN
+	SetUIString "HUDMainMenu/_HSF+CrtPic" (sHSFPic)
+	SetUIFloat "HUDMainMenu/_HSF+CrtRounds" fHSFN
 	; the paper label and the kind of load
 	Let rHSFFn := CompileScript "FORESKIN_CRT\Label.gek"
 	If Eval IsFormValid rHSFFn
 		Let fHSFN := Call rHSFFn rHSFAmmo
 		Let fHSFK := fHSFK + fHSFN
 	EndIf
-	SetUIFloat "HUDMainMenu/_HSF+Var7" fHSFK
+	SetUIFloat "HUDMainMenu/_HSF+CrtRow" fHSFK
 	Sv_Destruct sHSFEd, sHSFRow, sHSFTxt, sHSFVal, sHSFPic
 
 End

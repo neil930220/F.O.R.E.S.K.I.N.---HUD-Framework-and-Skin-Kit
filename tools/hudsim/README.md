@@ -18,7 +18,7 @@ print(st.s.log, st.s.errors, st.s.missing)                    # what FORESKIN.lo
 | File | What |
 |---|---|
 | `gek.py` | .gek -> Python |
-| `sim.py` | the tile tree with its formulas, inis, AuxVars, strings, arrays, the clock, events; the commands the scripts call |
+| `sim.py` | the tile tree with its formulas, inis, AuxVars, strings, arrays, the clock, events, what `uio/public/*.txt` of every mod puts on the HUD (channels); the commands the scripts call |
 | `draw.py` | tiles -> picture: DXT .dds, crop, zoom, clip, rotation, .fnt / .tex text |
 | `shot.py` | `Stage`: a skin in a state |
 

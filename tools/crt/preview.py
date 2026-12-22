@@ -89,10 +89,10 @@ def play(st, sc):
     st.settle()
     if 'face' in sc:                                          # a moment that passes: hold it
         s = st.s
-        v = s.getuifloat('HUDMainMenu/_HSF+Var5')
+        v = s.getuifloat('HUDMainMenu/_HSF+CrtFace')
         tier = (int(v) - 100) % 32 // 8
         f = sc['face']
-        s.set(Var5=100 + tier * 8 + f + (24 if f > 7 else 0) + v - int(v))
+        s.set(CrtFace=100 + tier * 8 + f + (24 if f > 7 else 0) + v - int(v))
         s.ver += 1
 
 
@@ -143,8 +143,8 @@ CALM_ = dict(HPCur=200, APCur=85, RadValue=0, AmmoClip=20, WpnClipSize=20, AmmoR
 def expression(st, n):
     """0 .. 15 as in Tick.gek"""
     s = st.s
-    v = s.getuifloat('HUDMainMenu/_HSF+Var5')
-    s.set(Var5=100 + (int(v) - 100) % 32 // 8 * 8 + n + (24 if n > 7 else 0) + v - int(v))
+    v = s.getuifloat('HUDMainMenu/_HSF+CrtFace')
+    s.set(CrtFace=100 + (int(v) - 100) % 32 // 8 * 8 + n + (24 if n > 7 else 0) + v - int(v))
 
 
 def sheet_a(repo):

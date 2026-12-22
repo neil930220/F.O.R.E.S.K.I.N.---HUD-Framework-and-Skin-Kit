@@ -1,8 +1,8 @@
 Begin Function {}
 
 	; CRT skin, every 2nd frame in game. Works out which face the small tube shows, the heart beat and the sweep of the
-	; pulse and packs them into FORESKIN's free channel Var5 = 100 + picture + (beat 0 .. 9 + sweep 0 .. 1) / 10. Looks
-	; whether the ammo or the magazine changed (Ammo.gek then fills Var6, Var7 and Pic7).
+	; pulse and packs them into the channel CrtFace = 100 + picture + (beat 0 .. 9 + sweep 0 .. 1) / 10. Looks
+	; whether the ammo or the magazine changed (Ammo.gek then fills CrtRounds, CrtRow and CrtPic).
 	; Pictures: 8 for each state of health (0 well .. 3 dying), a_ = 0 ahead 1 left 2 right 3 blink 4 grin 5 wince 6 OUCH
 	; 7 aiming, b_ (from 32 on) = 8 hit from the left 9 from the right 10 shouting 11 sick 12 tired 13 sneaking, left
 	; 14 sneaking, right 15 pleased. 99 = nothing special.
@@ -30,24 +30,13 @@ Begin Function {}
 	Let fHSFN := PlayerRef.AuxVarGetFlt "*CRTN"
 	If fHSFN <= 0
 		Let fHSFN := 60
-		Let fHSFW := PlayerRef.AuxVarGetFlt "*CRTOn"
 		Let fHSFV := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_VitPulse"
 		PlayerRef.AuxVarSetFlt "*CRTOn" fHSFV
-		If fHSFV != 1 && fHSFW == 1
-			; another skin now: give the channels back
-			SetUIFloat "HUDMainMenu/_HSF+Var5" 0
-			SetUIFloat "HUDMainMenu/_HSF+Var6" 0
-			SetUIFloat "HUDMainMenu/_HSF+Var7" 0
-			PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
-		EndIf
 		If fHSFV == 1
-			; built again since (the editor, a reload of the skin): the paper label is blank, so do the ammo once more. The same
-			; when Var7 is empty: another skin that was here before gives the channels back a moment after this one came
+			; built again since (the editor, a reload of the skin, back from another one): the paper label is blank, so do the
+			; ammo once more
 			Let sHSFV := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoNameL/T/string"
-			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var7"
 			If Eval sHSFV == "- - -"
-				PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
-			ElseIf fHSFW < 10
 				PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
 			EndIf
 			Sv_Destruct sHSFV
@@ -287,6 +276,6 @@ Begin Function {}
 	; (never quite 0 or 1: the skin takes the number apart again)
 	Let fHSFS := 0.02 + fHSFS * 0.96
 	Let fHSFV := fHSFV + (fHSFW + fHSFS) / 10
-	SetUIFloat "HUDMainMenu/_HSF+Var5" fHSFV
+	SetUIFloat "HUDMainMenu/_HSF+CrtFace" fHSFV
 
 End

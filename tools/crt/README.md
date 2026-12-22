@@ -27,11 +27,12 @@ that draws it, then `export.py <work folder> crt <group>`.
 The tests and previews use `tools/hudsim` (FORESKIN's own scripts, run outside the game).
 
 ## The live parts
-- `Tick.gek` (every 2nd frame) packs into **Var5** = 100 + face picture + (beat 0..9 + sweep 0..1) / 10.
-- `Ammo.gek` + `Label.gek` (only when ammo or magazine change): **Pic7** the picture of the row, **Var6** how many rounds
-  the whole row stands for, **Var7** = kind + letters / 100 + (load + 0.5) / 10000. The words on the label go straight
+- The channels are the skin's own: `crt/menus/prefabs/FORESKIN_CRT/Channels.xml`, put on the HUD by UIO
+  (`crt/uio/public/FORESKIN_CRT.txt`), so no addon can write into them.
+- `Tick.gek` (every 2nd frame) packs into **CrtFace** = 100 + face picture + (beat 0..9 + sweep 0..1) / 10.
+- `Ammo.gek` + `Label.gek` (only when ammo or magazine change): **CrtPic** the picture of the row, **CrtRounds** how many rounds
+  the whole row stands for, **CrtRow** = kind + letters / 100 + (load + 0.5) / 10000. The words on the label go straight
   into the texts AmmoName / AmmoNameM / AmmoNameL.
-- An addon that runs with this skin must leave Var5, Var6, Var7 and Pic7 alone.
 - Without the scripts the skin still works (face by health, plain rounds).
 - The sheet on the clipboard: letters decide how many lines an objective gets (`LINES` in make_skin.py: 38 / 74 / 110 /
   146, measured with 20000 made-up tasks). About 1 in 10 of the longer ones really takes a line more or less: it then

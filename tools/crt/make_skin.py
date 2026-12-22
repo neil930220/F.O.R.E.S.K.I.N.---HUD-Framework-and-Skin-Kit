@@ -113,8 +113,8 @@ def skin():
     OUT.append('; written down (messages, quests, places). Needs FORESKIN. Only English letters, digits and symbols; a comment stands on')
     OUT.append('; its own line. Sizes and places are pixels on a screen 1440 high. A Parent must stand above its children.')
     OUT.append('')
-    sec('Skin', Name='CRT', Author='ImBald', Version='0.1.1', Api='0.9', BaseHeight=1440,
-        Includes='SHAFT,SHAFT_Operator,SHAFT_VaultBoy,SHAFT_Smooth,SHAFT_SmoothClear,SHAFT_OperatorSmooth,SHAFT_OperatorSmoothClassic,SHAFT_VaultBoySmooth,SHAFT_VaultBoySmoothClassic',
+    sec('Skin', Name='CRT', Author='ImBald', Version='0.1.2', Api='0.9', BaseHeight=1440,
+        Includes='SHAFT,SHAFT_Operator,SHAFT_VaultBoy,SHAFT_Smooth,SHAFT_SmoothClear,SHAFT_OperatorSmooth,SHAFT_OperatorSmoothClassic,SHAFT_VaultBoySmooth,SHAFT_VaultBoySmoothClassic,CONDOM',
         HideStock='EnemyHealth,XPMeter,SneakMeter,Messages,Quest')
     OUT.append('; the whole HUD this see-through: Options, HUD opacity')
     OUT.append('Opacity=Opt.Opacity / 100')
@@ -204,8 +204,8 @@ def options():
 
 
 # --------------------------------------------------------------------------------------------- the vitals machine
-SWEEP = '(Var5 * 10 - floor(Var5 * 10))'
-BEAT = '(floor(Var5 * 10) - 10 * floor(Var5)) / 9'
+SWEEP = '(CrtFace * 10 - floor(CrtFace * 10))'
+BEAT = '(floor(CrtFace * 10) - 10 * floor(CrtFace)) / 9'
 TIER = '((HPRatio < 0.75) + (HPRatio < 0.5) + (HPRatio < 0.25))'
 ALIVE = 'HPCur > 0'
 RACK = '(HcIsActive & Opt.Needs == 0) | Opt.Needs == 1'
@@ -231,15 +231,15 @@ def vitals():
     g.icon('RadIcon', T_LAMP[0] - 24, T_LAMP[1] - 24, (48, 48), 'tower/lamp.dds', 8, ShowWhen='(RadRate > 0.05 & Blink) | (RadRate <= 0.05 & RadRatio >= 0.2)')
 
     note('---- The small tube. The face is a flip-book of 64: a = quiet ones, b = rarer ones. The little script of this skin says',
-         'which in Var5 (100 + picture + heart beat and sweep behind the point); without it the face only follows your health.')
+         'which in CrtFace (100 + picture + heart beat and sweep behind the point); without it the face only follows your health.')
     fx, fy = T_FACE_SCR[0], T_FACE_SCR[1]
     jit = ' + HitPulse * (Flicker - 1.5) * 4'
     col = glass('@Crt', '@Crt,226')
     if1 = dict(IfSetting='Options:FaceScr=Face')
     g.icon('VitFaceA', num(fx + 13) + jit, fy + 1, (108, 132), 'face/[Opt.Face]/a_#.dds', 8, col, Frames=32,
-           Frame='(Var5 >= 100) * (floor(Var5) - 100) + (Var5 < 100) * 8 * ' + TIER, ShowWhen='Var5 < 132 & ' + ALIVE, **if1)
+           Frame='(CrtFace >= 100) * (floor(CrtFace) - 100) + (CrtFace < 100) * 8 * ' + TIER, ShowWhen='CrtFace < 132 & ' + ALIVE, **if1)
     g.icon('VitFaceB', num(fx + 13) + jit, fy + 1, (108, 132), 'face/[Opt.Face]/b_#.dds', 8, col, Frames=32,
-           Frame='floor(Var5) - 132', ShowWhen='Var5 >= 132 & ' + ALIVE, **if1)
+           Frame='floor(CrtFace) - 132', ShowWhen='CrtFace >= 132 & ' + ALIVE, **if1)
     g.icon('VitVisor', fx, fy, (136, 136), 'tower/visor.dds', 12, ShowWhen='StIsInPowerArmor & ' + ALIVE, **if1)
     note('Numbers instead of the face (Options: Small screen shows).')
     if2 = dict(IfSetting='Options:FaceScr=Numbers')
@@ -268,13 +268,13 @@ def vitals():
            FillFrom='Bottom', FillDim=22, FillBox='0.13,0.765')
     g.icon('VitHeart', cx + 93, cy + 70, (84, 96), 'tower/heart.dds', 16, Fill='HPRatio', FillFrom='Bottom', FillDim=34, FillBox='0,0.92')
     g.icon('VitBeat', cx + 89, cy + 66.5, (92, 104), 'tower/beat.dds', 20, '%s,0 > %s,200 by %s' % (WHITE, WHITE, BEAT), Fill='HPRatio', FillFrom='Bottom',
-           FillDim=0, FillBox='0.03,0.89', ShowWhen='Var5 >= 100')
+           FillDim=0, FillBox='0.03,0.89', ShowWhen='CrtFace >= 100')
     note('The pulse: well, strained, bad, dying, gone. A dark gap runs over it, its left end is where the tube writes.')
     ex, ey, ew = cx + 12, cy + 186, 226
     g.icon('VitPulse', ex, ey, (228, 40), 'tower/ecg_#.dds', 24, '@Danger if HPRatio < Opt.HpLow / 100 else @Crt', Frames=5,
            Frame='(HPRatio < 0.75) + (HPRatio < 0.5) + (HPRatio < 0.25) + (HPCur <= 0)')
     g.icon('VitSweep', '%s + %s * %d' % (num(ex - 4), SWEEP, ew), ey, (48, 40), 'tower/sweep.dds', 28, Fill='(%d - %s * %d) / 48' % (T_CHEST_SCR[2] - 2 - ex + 4, SWEEP, ew),
-           FillFrom='Left', FillDim=0, ShowWhen='Var5 >= 100')
+           FillFrom='Left', FillDim=0, ShowWhen='CrtFace >= 100')
     note('Body parts.')
     lx, ly = cx + 200, cy + 110
     for tex, ch in (('head', 'Head'), ('torso', 'Torso'), ('larm', 'LArm'), ('rarm', 'RArm'), ('lleg', 'LLeg'), ('rleg', 'RLeg')):
@@ -335,22 +335,22 @@ RACK_SIZE = (124, 180)
 def ammo():
     head('AMMO, bottom right: the rounds in the magazine, one for one; digits; name; weapon; condition')
     g = Group('Ammo', 0, Scale='Opt.AmmoSize')
-    note('The script of this skin puts the picture for the ammo in the weapon into Pic7 (one of 94 rows of cartridges, power cells or',
-         'fuel, textures ammo/row; which one: config ammo.ini), into Var6 how many rounds the whole row stands for and into Var7 how many',
+    note('The script of this skin puts the picture for the ammo in the weapon into CrtPic (one of 94 rows of cartridges, power cells or',
+         'fuel, textures ammo/row; which one: config ammo.ini), into CrtRounds how many rounds the whole row stands for and into CrtRow how many',
          'pieces it has. Without the script a row of 5.56 stands in for everything.')
     g.icon('Ammo', -14, -12, AMMO, 'ammo/case.dds', 4, Anchor='BottomRight', ShowWhen='AmmoUsesAmmo & (Opt.AmmoShow == 1 | WpnIsOut | AmmoRecent < 3)', FadeIn=0.2, FadeOut=0.6)
     rx, ry = A_ROW[0], A_ROW[1]
     row = (392, 72)
     full = dict(FillFrom='Left', FillDim=0, FillBox='0,0.9949')
-    k = 'max(floor(Var7), 1)'
-    d = 'max(max(Var6, AmmoClip), 1)'
+    k = 'max(floor(CrtRow), 1)'
+    d = 'max(max(CrtRounds, AmmoClip), 1)'
     note('Empty places of the magazine, then the rounds that are left.')
-    g.icon('AmmoSlots', rx, ry, row, None, 8, '255,255,255,34', Source='Pic7', Fill='ceil(min(WpnClipSize / %s, 1) * %s) / %s' % (d, k, k), ShowWhen='Var7 >= 1 & Var7 < 60', **full)
-    g.icon('AmmoCellsOff', rx, ry, row, 'ammo/cells_off.dds', 7, ShowWhen='Var7 >= 10 & Var7 < 11')
-    g.icon('AmmoFuelOff', rx, ry, row, 'ammo/fuel_off.dds', 7, ShowWhen='Var7 >= 60')
-    g.icon('AmmoRow', rx, ry, row, None, 12, WHITE, Source='Pic7', Fill='ceil(AmmoClip / %s * %s) / %s' % (d, k, k), ShowWhen='Var7 >= 1 & Var7 < 60', **full)
-    g.icon('AmmoFuel', rx, ry, row, None, 12, WHITE, Source='Pic7', Fill='AmmoClip / ' + d, ShowWhen='Var7 >= 60', FillFrom='Left', FillDim=0, FillBox='0.0536,0.9413')
-    g.icon('AmmoPlain', rx, ry, row, 'ammo/row/308_b.dds', 12, WHITE, Fill='ceil(min(AmmoClipRatio, 1) * 30) / 30', ShowWhen='Var7 < 1', **full)
+    g.icon('AmmoSlots', rx, ry, row, None, 8, '255,255,255,34', Source='CrtPic', Fill='ceil(min(WpnClipSize / %s, 1) * %s) / %s' % (d, k, k), ShowWhen='CrtRow >= 1 & CrtRow < 60', **full)
+    g.icon('AmmoCellsOff', rx, ry, row, 'ammo/cells_off.dds', 7, ShowWhen='CrtRow >= 10 & CrtRow < 11')
+    g.icon('AmmoFuelOff', rx, ry, row, 'ammo/fuel_off.dds', 7, ShowWhen='CrtRow >= 60')
+    g.icon('AmmoRow', rx, ry, row, None, 12, WHITE, Source='CrtPic', Fill='ceil(AmmoClip / %s * %s) / %s' % (d, k, k), ShowWhen='CrtRow >= 1 & CrtRow < 60', **full)
+    g.icon('AmmoFuel', rx, ry, row, None, 12, WHITE, Source='CrtPic', Fill='AmmoClip / ' + d, ShowWhen='CrtRow >= 60', FillFrom='Left', FillDim=0, FillBox='0.0536,0.9413')
+    g.icon('AmmoPlain', rx, ry, row, 'ammo/row/308_b.dds', 12, WHITE, Fill='ceil(min(AmmoClipRatio, 1) * 30) / 30', ShowWhen='CrtRow < 1', **full)
     g.icon('AmmoGlass', A_WIN[0], A_WIN[1], (400, 76), 'ammo/window.dds', 16)
 
     note('Digits: the magazine, the rounds in the pack (Options: Small number).')
@@ -363,20 +363,20 @@ def ammo():
     v = 'min(AmmoReserve + (Opt.AmmoMode == 1) * AmmoClip, 9999)'
     for i in range(4):
         g.icon('AmmoR%d' % (4 - i), x + p * i, y, (16, 24), 'ammo/res_#.dds', 8, '@Crt,215', Frames=12, Frame=digit(v, 3 - i, 4))
-    note('The kind of load: one of the words of ammo.ini [Tags] (its number is in Var7 behind the letters), else what stands in brackets.')
-    lead = 'floor((Var7 * 100 - floor(Var7 * 100)) * 100)'
+    note('The kind of load: one of the words of ammo.ini [Tags] (its number is in CrtRow behind the letters), else what stands in brackets.')
+    lead = 'floor((CrtRow * 100 - floor(CrtRow * 100)) * 100)'
     g.icon('AmmoLoad', A_DIG[2] - 5 - 64, A_DIG[1] + 5, (64, 16), 'ammo/load_#.dds', 8, '@Crt,225', Frames=len(TAGS), Frame='min(%s, %d)' % (lead, len(TAGS) - 1),
-           ShowWhen='Var7 >= 1 & %s < 99' % lead)
-    g.text('AmmoVar', A_DIG[2] - 7, A_DIG[1] + 14, '{AmmoVarUp}', CRT, 10, '@Crt,215', 8, Align='Right', ShowWhen='AmmoHasVar & (Var7 < 1 | %s >= 99)' % lead)
+           ShowWhen='CrtRow >= 1 & %s < 99' % lead)
+    g.text('AmmoVar', A_DIG[2] - 7, A_DIG[1] + 14, '{AmmoVarUp}', CRT, 10, '@Crt,215', 8, Align='Right', ShowWhen='AmmoHasVar & (CrtRow < 1 | %s >= 99)' % lead)
     g.icon('AmmoGlassD', A_DIG[0], A_DIG[1], (188, 56), 'ammo/glass_dig.dds', 12)
 
-    note('The name on the paper label: the pen for a short one, the typewriter for a longer one (letters: behind the point of Var7). The',
+    note('The name on the paper label: the pen for a short one, the typewriter for a longer one (letters: behind the point of CrtRow). The',
          'script writes it there (the name up to the first bracket or comma); AmmoNameP stands in without the script.')
     cx, cy = (A_TAG[0] + A_TAG[2]) / 2, (A_TAG[1] + A_TAG[3]) / 2
-    ln = '(Var7 - floor(Var7)) * 100'
+    ln = '(CrtRow - floor(CrtRow)) * 100'
     for n, font, size, w in (('AmmoName', HAND, 12.5, '%s < 11' % ln), ('AmmoNameM', TYPE, 11.5, '%s >= 11 & %s < 14' % (ln, ln)), ('AmmoNameL', TYPE, 9.5, '%s >= 14' % ln)):
-        g.text(n, cx, cy, '- - -', font, size, '@Ink', 8, Align='Center', ShowWhen='Var7 >= 1 & ' + w)
-    g.text('AmmoNameP', cx, cy, '{AmmoBaseUp}', TYPE, 9.5, '@Ink', 8, Align='Center', ShowWhen='Var7 < 1')
+        g.text(n, cx, cy, '- - -', font, size, '@Ink', 8, Align='Center', ShowWhen='CrtRow >= 1 & ' + w)
+    g.text('AmmoNameP', cx, cy, '{AmmoBaseUp}', TYPE, 9.5, '@Ink', 8, Align='Center', ShowWhen='CrtRow < 1')
     note('The weapon on the small screen, its condition on the meter.')
     gx, gy = A_GLY[0], A_GLY[1]
     g.icon('WeaponIcon', gx + 6.5, gy, (89, 34), None, 8, '@Crt', Source='WpnIconDetail', ShowWhen='WpnHasIcon')

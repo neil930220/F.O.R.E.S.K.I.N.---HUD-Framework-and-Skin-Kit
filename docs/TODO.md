@@ -23,7 +23,8 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Checked outside the game only (tools/hudsim): all 54 option values build without a complaint or a missing picture, the scripts in
   about 30 situations, all 104 ammo of the game + 69 names of other mods. Previews: tools/crt/preview.py, film.py.
 - Look at in game, in this order:
-  1. nvse.log: do Tick / Hit / Ammo / Label.gek compile? FORESKIN.log: any "[...] cannot", "crt:" lines?
+  1. nvse.log: do Tick / Hit / Ammo / Label.gek compile? FORESKIN.log: any "[...] cannot", "crt:" lines, any "CrtFace is not a channel"
+     (then UIO did not take uio/public/FORESKIN_CRT.txt)?
   2. Fonts 23 - 26 there (no box letters)? Do the typed lines sit on the paper's rules (the height is an estimate, TEXT_TOP in draw.py)?
   3. Face: looks at the side of a hit, OUCH at a big one, grin at a kill, shout while firing, sick from rads, aim / sneak.
   4. Ammo box: change of ammo and weapon, magazines over 30, cells, flamer; mod ammo without a picture = a "crt: no picture" line.
@@ -31,6 +32,11 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   6. Frame time (Bench) against EFT; load time.
 - Later: the clipboard counts letters to know how many lines an objective takes (LINES in tools/crt/make_skin.py, 1 in 10 long ones is half
   a line off). FORESKIN 1.4.2 knows the real height (_th from TextFit.gek), the rows could follow that.
+- Once the own channels (UIO) are seen working in game: tell skin and addon authors about them in the Skin Guide (sections 12 and 15).
+- C.O.N.D.O.M. with this skin: left out ([Skin] Includes=). Its scripts do not ask whether it was loaded (HSFEd/_al): in power armour
+  the boot sounds play and B42 Inspect / Player Limb HUD hide although its HUD is not there - the same with [Addons] CONDOM=0.
+  To do in CONDOM\Boot.gek: leave when HSFEd/_al has no CONDOM. Nicer later: let it take over - [<case>@PowerArmor] Hide=1 for the
+  Medi-Scope, the ammo box, the compass and the polygraph, with IfSetting=[Ini:FORESKIN/Addons/CONDOM/addon:Addon:Api|0]=0.9.
 - Then: real screenshots, Nexus page, name for the page.
 
 ## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game, merged into main 2026-12-19

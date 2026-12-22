@@ -19,10 +19,10 @@ bad = []
 
 
 def look():
-    v = s.getuifloat('HUDMainMenu/_HSF+Var5')
+    v = s.getuifloat('HUDMainMenu/_HSF+CrtFace')
     f = int(v) - 100
     if not 0 <= f < 64:
-        bad.append('Var5 %r' % v)
+        bad.append('CrtFace %r' % v)
         return 0, '?', 0, 0
     t = int((v - int(v)) * 10)
     sw = (v - int(v)) * 10 - t
@@ -142,15 +142,15 @@ def row(edid, name, clip):
     st.ammo(edid, name)
     st.state(WpnClipSize=clip)
     s.tick(33, 8)
-    p = s.getuistring('HUDMainMenu/_HSF+Pic7')
+    p = s.getuistring('HUDMainMenu/_HSF+CrtPic')
     if not s.find('textures/' + p):
         bad.append('no picture ' + p)
-    v = s.getuifloat('HUDMainMenu/_HSF+Var7')
+    v = s.getuifloat('HUDMainMenu/_HSF+CrtRow')
     lab = [s.getuistring('HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoName%s/T/string' % x) for x in ('', 'M', 'L')]
     n = int((v - int(v)) * 100)
     if len(set(lab)) > 1 or n != len(lab[0]):
         bad.append('label %r, letters %d' % (lab, n))
-    return p.split('\\')[-1][:-4], s.getuifloat('HUDMainMenu/_HSF+Var6'), int(v), lab[0], int((v * 100 - int(v * 100)) * 100)
+    return p.split('\\')[-1][:-4], s.getuifloat('HUDMainMenu/_HSF+CrtRounds'), int(v), lab[0], int((v * 100 - int(v * 100)) * 100)
 
 
 n = k = 0
@@ -199,11 +199,13 @@ for x in ('', 'M', 'L'):
 s.tick(33, 140)
 g = s.getuistring('HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoName/T/string')
 want('the label comes back after a rebuild', g == 'QQQ', g)
-# another skin of this session gives the channels back a moment after this one came (Outlaw's Tick.gek)
+# an addon or another skin of this session fills FORESKIN's free channels (C.O.N.D.O.M. does): nothing here hangs on them
 row('Ammo556mm', '5.56mm', 24)
-s.set(Var5=0, Var6=0, Var7=0)
+a = st.draw().tobytes()
+s.set(**{'Var%d' % i: 77.7 * i + 1 for i in range(8)}, **{'Pic%d' % i: 'FORESKIN\\white.dds' for i in range(8)})
+want('the free channels filled by others: same picture', st.draw().tobytes() == a, '')
 s.tick(33, 70)
-g = tuple(round(s.getuifloat('HUDMainMenu/_HSF+' + c), 2) for c in ('Var5', 'Var6', 'Var7'))
-want('channels emptied by another skin: filled again', g[0] >= 100 and g[1:] == (30.0, 30.06), g)
+g = tuple(round(s.getuifloat('HUDMainMenu/_HSF+' + c), 2) for c in ('CrtFace', 'CrtRounds', 'CrtRow'))
+want('... and the scripts go on', g[0] >= 100 and g[1:] == (30.0, 30.06), g)
 print('errors', s.errors)
 print('BAD: %s' % bad if bad else 'all fine')
