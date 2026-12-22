@@ -1,5 +1,5 @@
 #!/bin/sh
-# The CRT skin from nothing: the pictures, the textures, skin.ini and ammo.ini, the tests. About a quarter of an hour on 4 cores.
+# The CRT skin from nothing: the pictures, the textures, skin.ini and ammo.ini, the tests. About nine minutes on 4 cores.
 #
 #   PY=<python> CRT_FONTS=<folder> sh tools/crt/build.sh <work folder> [mod folder, else the repo's crt/]
 #
