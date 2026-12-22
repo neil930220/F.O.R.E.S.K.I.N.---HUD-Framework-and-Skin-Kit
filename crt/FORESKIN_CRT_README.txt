@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. - CRT, 0.1 (not released: made and checked outside the game, not played yet)
+F.O.R.E.S.K.I.N. - CRT, 0.1.1 (not released: made and checked outside the game, not played yet)
 by ImBald
 =====================================================================================================
 

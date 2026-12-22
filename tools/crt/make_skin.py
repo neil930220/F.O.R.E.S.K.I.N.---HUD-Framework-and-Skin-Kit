@@ -113,7 +113,7 @@ def skin():
     OUT.append('; written down (messages, quests, places). Needs FORESKIN. Only English letters, digits and symbols; a comment stands on')
     OUT.append('; its own line. Sizes and places are pixels on a screen 1440 high. A Parent must stand above its children.')
     OUT.append('')
-    sec('Skin', Name='CRT', Author='ImBald', Version='0.1', Api='0.9', BaseHeight=1440,
+    sec('Skin', Name='CRT', Author='ImBald', Version='0.1.1', Api='0.9', BaseHeight=1440,
         Includes='SHAFT,SHAFT_Operator,SHAFT_VaultBoy,SHAFT_Smooth,SHAFT_SmoothClear,SHAFT_OperatorSmooth,SHAFT_OperatorSmoothClassic,SHAFT_VaultBoySmooth,SHAFT_VaultBoySmoothClassic',
         HideStock='EnemyHealth,XPMeter,SneakMeter,Messages,Quest')
     OUT.append('; the whole HUD this see-through: Options, HUD opacity')

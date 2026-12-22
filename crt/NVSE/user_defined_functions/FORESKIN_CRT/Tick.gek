@@ -41,9 +41,13 @@ Begin Function {}
 			PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
 		EndIf
 		If fHSFV == 1
-			; built again since (the editor, a reload of the skin): the paper label is blank, so do the ammo once more
+			; built again since (the editor, a reload of the skin): the paper label is blank, so do the ammo once more. The same
+			; when Var7 is empty: another skin that was here before gives the channels back a moment after this one came
 			Let sHSFV := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoNameL/T/string"
+			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+Var7"
 			If Eval sHSFV == "- - -"
+				PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
+			ElseIf fHSFW < 10
 				PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
 			EndIf
 			Sv_Destruct sHSFV
