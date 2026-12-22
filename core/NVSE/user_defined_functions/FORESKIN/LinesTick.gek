@@ -1,0 +1,38 @@
+Begin Function {}
+
+	; (1.4.3) every 10th frame, while a formula asks for Lines.<Widget> (LinesReg.gek, DxUse.gek): how many lines the text
+	; takes, as the game itself set it, into the channel _HSF+Ln<i>. Height of the text T over the height of M, its hidden copy
+	; in one line (TextFit.gek: only a text with MaxWidth= has one, any other text is one line).
+	String_Var sHSFW
+	Float fHSFH
+	Float fHSFOne
+	Float fHSFOld
+	Int iHSFI
+	Int iHSFN
+	Int iHSFL
+
+	Let iHSFN := GetUIFloat "HUDMainMenu/_HSF+LnN"
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFW := GetUIString ("HUDMainMenu/_HSF+LnW" + $iHSFI)
+		Let sHSFW := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFW[1:-1]
+		Let iHSFL := 1
+		If Eval (IsComponentLoaded (sHSFW + "/M"))
+			Let fHSFOne := GetUIFloat (sHSFW + "/M/height")
+			Let fHSFH := GetUIFloat (sHSFW + "/T/height")
+			If fHSFOne >= 4
+				Let iHSFL := Floor (fHSFH / fHSFOne + 0.5)
+			EndIf
+			If iHSFL < 1
+				Let iHSFL := 1
+			EndIf
+		EndIf
+		Let fHSFOld := GetUIFloat ("HUDMainMenu/_HSF+Ln" + $iHSFI)
+		If fHSFOld != iHSFL
+			SetUIFloat ("HUDMainMenu/_HSF+Ln" + $iHSFI) iHSFL
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFW
+
+End

@@ -1,0 +1,61 @@
+Begin Function {}
+
+	; (1.4.3) every 15th frame, while an Icon has Source=AmmoPic (DxUse.gek): the picture of the ammo in your weapon, looked up
+	; when the ammo changes. The skin brings the table config/FORESKIN/Skins/<Skin>/ammo.ini: [Pictures] Path=ammo/#.dds (in the
+	; skin's texture folder, # = the name) and Default=<name>, then [Ids], [Names], [Loads] (LibAmmoMap.gek).
+	Ref rHSFAm
+	Ref rHSFWas
+	Ref rHSFFn
+	String_Var sHSFSkin
+	String_Var sHSFIni
+	String_Var sHSFHead
+	String_Var sHSFTail
+	String_Var sHSFT
+	Int iHSFN
+
+	Let rHSFAm := GetPlayerCurrentAmmo
+	Let rHSFWas := PlayerRef.AuxVarGetRef "*HSFAmPic"
+	If rHSFAm == rHSFWas
+		Return
+	EndIf
+	PlayerRef.AuxVarSetRef "*HSFAmPic" rHSFAm
+	Let sHSFT := ""
+	If rHSFAm
+		; HSFEd/_sf = "|FORESKIN/Skins/<Skin>/skin"
+		Let sHSFSkin := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+		Let iHSFN := Sv_Length sHSFSkin
+		Let sHSFSkin := sHSFSkin[1:(iHSFN - 6)]
+		Let sHSFIni := sHSFSkin + "/ammo"
+		Let sHSFTail := GetINIString "Pictures:Path" (sHSFIni)
+		Let iHSFN := Sv_Find "#" sHSFTail
+		If iHSFN < 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Source=AmmoPic needs [Pictures] Path=folder/#.dds in config/%z.ini" sHSFIni
+		Else
+			Let rHSFFn := CompileScript "FORESKIN\Tex.gek"
+			Let sHSFHead := Call rHSFFn sHSFTail (sHSFSkin + "/skin")
+			Let iHSFN := Sv_Find "#" sHSFHead
+			Let sHSFTail := sHSFHead[(iHSFN + 1):-1]
+			Let sHSFHead := sHSFHead[0:(iHSFN - 1)]
+			Let rHSFFn := CompileScript "FORESKIN\LibAmmoMap.gek"
+			Let sHSFT := Call rHSFFn rHSFAm sHSFIni sHSFHead sHSFTail
+			If Eval (Sv_Length sHSFT) < 1
+				Let sHSFT := GetINIString "Pictures:Default" (sHSFIni)
+			EndIf
+			If Eval (Sv_Length sHSFT) > 0
+				Let sHSFT := sHSFHead + sHSFT + sHSFTail
+				If FileExists ("textures\" + sHSFT)
+					Let iHSFN := 1
+				Else
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "AmmoPic: no picture textures\%z" sHSFT
+					Let sHSFT := ""
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFT) < 1
+		Let sHSFT := "FORESKIN\Prompt\none.dds"
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+AmmoPic" (sHSFT)
+	Sv_Destruct sHSFSkin, sHSFIni, sHSFHead, sHSFTail, sHSFT
+
+End

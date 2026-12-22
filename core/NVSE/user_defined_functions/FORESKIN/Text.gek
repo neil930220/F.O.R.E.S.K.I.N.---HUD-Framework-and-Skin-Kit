@@ -245,7 +245,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 
 	; text channels the framework writes itself (DxTarget, DxAmmo, DxClock): HUDMainMenu/_HSF+<name>. AmmoName was the
 	; game's AmmoTypeLabel string, which is empty unless another ammo than the weapon's first one is loaded
-	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|TgtPrmName|AmmoName|AmmoNameUp|AmmoBaseUp|AmmoVarUp|ClkDate|ClkAmPm|LocName|LocArea|LocNameUp|LocAreaUp|"
+	Let sHSFText := "|TgtName|TgtAction|TgtKey|TgtLockText|TgtPrmName|AmmoName|AmmoNameUp|AmmoBaseUp|AmmoVarUp|ClkDate|ClkAmPm|LocName|LocArea|LocNameUp|LocAreaUp|MateName|"
 	; (1.5.0) DxEffects: the time left (1:30) and the name of each active-effect slot
 	Let sHSFText += "Fx0Time|Fx1Time|Fx2Time|Fx3Time|Fx4Time|Fx5Time|Fx6Time|Fx7Time|Fx8Time|Fx9Time|Fx10Time|Fx11Time|"
 	Let sHSFText += "Fx0Name|Fx1Name|Fx2Name|Fx3Name|Fx4Name|Fx5Name|Fx6Name|Fx7Name|Fx8Name|Fx9Name|Fx10Name|Fx11Name|"
@@ -279,6 +279,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			PrintC "[FORESKIN] [%z] Text: %z is not a channel" sHSFName sHSFChanB
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Text: %z is not a channel" sHSFName sHSFChanB
 		EndIf
+	EndIf
+
+	; (1.4.3) channels whose scripts run only while something reads them (Need.gek)
+	If iHSFHoles > 0
+		Let iHSFTmp := Call (CompileScript "FORESKIN\Need.gek") sHSFChanA sHSFChanB
 	EndIf
 
 	; a slot in HSF_Skin/_t0.._t<HSFReg/_tcap - 1> (128, more with the FORESKIN DLL; 1.5.0: was 64; TextTick keeps the string up to date) only for a text with a {Channel}: a plain

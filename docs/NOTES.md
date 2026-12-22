@@ -4266,3 +4266,44 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - BANK.dll 0.4: per-answer lines only with [BANK] Debug=1 in Data\Config\FORESKIN\Addons\BANK\bank.ini (read once at
   load with GetPrivateProfileIntA through the MO2 VFS); load / event / error lines always.
 
+
+# 2026-12-22 (chat/crt-skin): the CRT skin and tools/hudsim
+- tools/hudsim runs the real Loader / widget / per-frame scripts in Python on a made-up HUD and draws the tiles. It found, without a
+  game start: wrong Frames= counts, missing pictures, formulas that cannot be read, texts too long for their place.
+- Found with it in the EFT skin (not changed): [LocH2] has `Frame=ClkRoll12H2 if Opt.Clock == 1 else ClkRollH2` -> log "[LocH2] Frame=[...]
+  cannot be read (Frames= needs a Frame= formula)": the clock has no second hour digit. Not checked in game.
+- The CRT skin's channels: CrtFace (face + pulse), CrtRow / CrtRounds (ammo row, kind, letters, load), CrtPic (the row's picture). How they
+  are packed: tools/crt/README.md. Font slots 23 - 26 (EFT / S.A.C.K. 27 / 28).
+- Own channels for a skin (0.1.2; 0.1 used Var5 - Var7 and Pic7): uio/public/<Name>.txt with "<Name>\Channels.xml::HUDMainMenu" / "true" and
+  menus/prefabs/<Name>/Channels.xml with root traits <_HSF+Xyz> 0 </_HSF+Xyz>. Expr.gek and Icon.gek (Source=) take any _HSF+ trait that is on
+  the root, so skin.ini reads them like FORESKIN's. The same way FORESKIN's own channels get onto another mod's HUD (overlay mode, seen
+  working 2026-12-03) - for a skin NOT SEEN in game yet.
+- Why: Var0 .. Var7 are not free in practice. C.O.N.D.O.M.'s Tick.gek runs every frame with any skin and without asking whether the addon was
+  loaded: Var0 and TintR/G/B always, Var4 back to 0 whenever no power armour is on, Var2 / Var3 / Var6 / Var7 / Var1 around power armour.
+- Frames= takes 2 - 32. A text's own T/string may be set by a skin's script when the text is static (the label on the ammo box); it is
+  blank again after a rebuild (F11, live switch): Tick.gek looks for the first text "- - -" and does the label once more.
+
+# 2026-12-22 (chat/third-skin): the Outlaw skin
+- Pictures of the world maps (read from the owner's game): the WRLD form's ICON, e.g. WastelandNV interface\\worldmap\\wasteland_nv_1024_no_map.dds,
+  Capital Interface\\Worldmap\\Wasteland_2048_no_map.dds; Strip, Freeside, Megaton ... have none and use the parent world's. GetWorldSpaceMapTexture
+  (JohnnyGuitar) gives the path. The land fills 0.1016 - 0.8984 of the picture. Any size of picture works (filewidth).
+- GetWorldMapPosMults x y: 0..1 of the whole picture, y down, child worlds already turned into the parent's; does nothing in interiors.
+- A round picture without a mask: HUD tiles cannot be clipped to a circle, so the map is about 50 strips of the same picture (cropx / cropy), each as
+  wide as the circle there, their stepped ends under the dark rim (MapBuild.gek). Only the strips' shared parent traits change per frame.
+- Choices of an Option are ONE word each: Options.gek splits the list at spaces too ("Turns with you" was never found, silently the default).
+- Text that wraps: its lines = T/height over M/height (or font line * zoom). Lines.gek packs them to the base of 4 into OutLines for the formulas.
+- Own channels (0.1.1; 0.1 used Var1 - Var7, which C.O.N.D.O.M. overwrites): OutPaid, OutPay, OutMate, OutMateHP, OutMateStr, OutKind, OutLines. Fonts 16 - 20 (MAPMO 21 / 22, CRT 23 - 26, EFT 27 / 28).
+
+
+# 2026-12-23 (chat/skin-scripts-core): the skins' scripts moved into FORESKIN (1.4.3)
+- What Outlaw and CRT had written for themselves is the framework's now: Widget=Map (Map.gek builds the tile `Map` in the widget, MapBuild.gek the
+  strips and marks at MapTick's first run, MapScan.gek the marks, MapWorld.gek the picture's path - the only file that needs JohnnyGuitar), companion
+  (DxMate), caps (DxCaps), hits (HitEvt = xNVSE's OnHit, DxHit), Lines.<Widget> (LinesReg / LinesTick), ammo -> picture (LibAmmoMap, DxAmmoPic).
+- They run only when asked for. Need.gek { channel, channel } sets _HSF+Use...; Expr.gek, Text.gek and Icon.gek (Source=) call it; DxUse.gek (every
+  15 frames) starts and stops the loops; NeedZero.gek clears the flags before a rebuild (Rebuild.gek). A new channel of that kind: Channels.xml, the
+  lists in Need.gek AND in Expr.gek (it only calls Need for names in its list), Text.gek's list if it is a text, DxUse.gek, NeedZero.gek.
+- Lines.<Widget> is a channel on the root (_HSF+Ln<i>), not the text's own tile: a widget may only point at widgets built before it.
+- Stayed in the skins: CRT's face, pulse and the words on the paper label; Outlaw's choice of the handwriting, key names, pistols drawn larger.
+- Seen in game with the skins' own copies (2026-12-22 23:47, log): all scripts compile, the map finds the Capital Wasteland's picture, own UIO
+  channels work. The FORESKIN versions: simulator only.
+- tools/hudsim/test_need.py: small skins made on the spot, what starts for which key. Outlaw drawn before and after: the same pictures.

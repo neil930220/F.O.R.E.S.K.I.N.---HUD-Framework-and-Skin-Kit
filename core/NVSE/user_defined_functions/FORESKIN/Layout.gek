@@ -75,6 +75,10 @@ Begin Function { sHSFFile, sHSFName }
 		Return
 	EndIf
 	Let sHSFType := Call rHSFIniFn aHSFIni "Widget" sHSFName sHSFFile
+	If Eval sHSFType == "Map"
+		; (1.4.3) an Icon with a map on it (Map.gek): the map itself takes a new size at the next start
+		Let sHSFType := "Icon"
+	EndIf
 
 	; (1.5.0) an Icon / Rect that grows (Grow= / Stretch=, Grow.gek): its width / height (and its picture's / fill's) are
 	; formulas - Size + growth; a set here ended them for good (2026-12-19: the EFT tracker never widened)

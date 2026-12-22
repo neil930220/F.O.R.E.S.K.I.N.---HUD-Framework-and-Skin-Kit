@@ -74,6 +74,11 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_n" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/HSFTyW/_dirty" 1
 	EndIf
+	; the channels that something has to ask for, the counted texts, the map (Need.gek, LinesReg.gek, Map.gek)
+	rHSFFn = CompileScript "FORESKIN\NeedZero.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	EndIf
 	; DxMarks reads the Brackets widgets in _HSF+SysMkW0..3 (Brackets.gek adds the new skin's: start the list again)
 	SetUIFloat "HUDMainMenu/_HSF+SysMkWn" 0
 	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSFPRow") == 1

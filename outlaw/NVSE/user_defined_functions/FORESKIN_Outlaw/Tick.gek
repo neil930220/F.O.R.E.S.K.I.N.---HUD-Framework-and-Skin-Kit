@@ -1,0 +1,85 @@
+Begin Function {}
+
+	; Outlaw skin, every 30th frame: what only this skin wants to know. OutKind = 1 the weapon is a pistol + 2 the place's name
+	; is printed + 4 the key's name is longer than a letter. The map, the companion, the caps and the lines of a text are
+	; FORESKIN's (Widget=Map, MateKind .., CapsDelta .., Lines.<Widget>).
+	Ref rHSFR
+	Float fHSFV
+	Int iHSFI
+	Int iHSFN
+	Int iHSFK
+	Int iHSFC
+	Int iHSFWas
+	Int iHSFPr
+	String_Var sHSFT
+	String_Var sHSFU
+
+	; another skin is on the screen (FORESKIN can change skins while you play)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyW") == 0
+		Return
+	EndIf
+
+	; ---- the weapon in your hands
+	Let iHSFK := 0
+	Let rHSFR := PlayerRef.GetEquippedObject 5
+	If rHSFR
+		Let iHSFC := GetWeaponType rHSFR
+		If iHSFC == 3 || iHSFC == 4
+			Let iHSFK := 1
+		EndIf
+	EndIf
+
+	; ---- the place's name: printed in a building, and with a number or two capitals side by side in it (they do not go with a pen)
+	Let iHSFPr := Player.IsInInterior
+	Let sHSFT := GetUIString "HUDMainMenu/_HSF+LocName"
+	Let iHSFN := Sv_Length sHSFT
+	If iHSFN > 26
+		Let iHSFPr := 1
+	EndIf
+	Let iHSFI := 0
+	Let iHSFWas := 0
+	While iHSFI < iHSFN && iHSFPr == 0
+		Let iHSFC := Sv_GetChar sHSFT iHSFI
+		If (iHSFC >= 65 && iHSFC <= 90) || (iHSFC >= 48 && iHSFC <= 57)
+			If iHSFC < 58 || iHSFWas == 1
+				Let iHSFPr := 1
+			EndIf
+			Let iHSFWas := 1
+		Else
+			Let iHSFWas := 0
+		EndIf
+		Let iHSFI += 1
+	Loop
+
+	; ---- the key: the game says "E)", the white disc wants the E
+	Let sHSFT := GetUIString "HUDMainMenu/_HSF+TgtKey"
+	Let iHSFN := Sv_Length sHSFT
+	If iHSFN > 1
+		Let sHSFU := sHSFT[(iHSFN - 1):(iHSFN - 1)]
+		If Eval sHSFU == ")"
+			Let sHSFT := sHSFT[0:(iHSFN - 2)]
+			Let iHSFN := iHSFN - 1
+		EndIf
+	EndIf
+	If iHSFN > 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKey")
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKey/T/string" (sHSFT)
+		EndIf
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyW")
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyW/T/string" (sHSFT)
+		EndIf
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyT")
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyT/T/string" (sHSFT)
+		EndIf
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyWT")
+			SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_PrmKeyWT/T/string" (sHSFT)
+		EndIf
+	EndIf
+	Let fHSFV := iHSFK + 2 * iHSFPr
+	If iHSFN > 1
+		Let fHSFV := fHSFV + 4
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+OutKind" fHSFV
+	Sv_Destruct sHSFT, sHSFU
+
+End

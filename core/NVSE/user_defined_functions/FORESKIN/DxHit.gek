@@ -1,0 +1,32 @@
+Begin Function {}
+
+	; (1.4.3) every frame, while something reads the Hit channels (DxUse.gek): HitAge = seconds since the last hit (999 = none
+	; for 10 seconds), HitAngle = where it came from, off the way you look now (-180 .. 180, left below 0). HitEvt.gek sets them.
+	Float fHSFNow
+	Float fHSFT
+	Float fHSFA
+	Float fHSFH
+
+	Let fHSFA := GetUIFloat "HUDMainMenu/_HSF+HitAge"
+	If fHSFA > 900
+		Return
+	EndIf
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFHitT"
+	Let fHSFA := (fHSFNow - fHSFT) / 1000
+	; (below 0: an older save was loaded)
+	If fHSFA > 10 || fHSFA < 0
+		Let fHSFA := 999
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HitAge" fHSFA
+	Let fHSFA := GetUIFloat "HUDMainMenu/_HSF+HitBearing"
+	Let fHSFH := GetUIFloat "HUDMainMenu/_HSF+PlayerHeading"
+	Let fHSFA := fHSFA - fHSFH
+	If fHSFA > 180
+		Let fHSFA := fHSFA - 360
+	ElseIf fHSFA < (0 - 180)
+		Let fHSFA := fHSFA + 360
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+HitAngle" fHSFA
+
+End

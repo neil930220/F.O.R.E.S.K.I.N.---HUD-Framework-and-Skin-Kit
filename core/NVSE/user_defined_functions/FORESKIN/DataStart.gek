@@ -80,6 +80,23 @@ Begin Function {}
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "DxEffects did not compile - the Fx channels stay empty (JIP LN NVSE missing? see nvse.log)"
 	EndIf
+	; (1.4.3) the scripts that run only while something on the HUD reads their channels: companion, caps, where a hit came from,
+	; the round map, lines of a text (DxUse.gek starts them, every 15 frames a look)
+	Let iHSFLimb := 0
+	While iHSFLimb < 5
+		PlayerRef.AuxVarSetFlt ("*HSFUse" + $iHSFLimb) 0
+		Let iHSFLimb += 1
+	Loop
+	PlayerRef.AuxVarSetFlt "*HSFUse" 0
+	PlayerRef.AuxVarSetFlt "*HSFCapOk" 0
+	PlayerRef.AuxVarSetRef "*HSFAmPic" PlayerRef
+	SetUIFloat "HUDMainMenu/_HSF+HitAge" 999
+	Let rHSFDataFn := CompileScript "FORESKIN\DxUse.gek"
+	If Eval IsFormValid rHSFDataFn
+		SetGameMainLoopCallback rHSFDataFn 1 15 1
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "DxUse did not compile - no Mate, Caps, Hit channels, no round map (see nvse.log)"
+	EndIf
 	; (1.5.0) notifications: Notify.ini, the corner message hook and the quest events (NotifyStart.gek), then the card
 	; timers, quest watch, tracker and banner every frame (DxNotify.gek)
 	Let rHSFDataFn := CompileScript "FORESKIN\NotifyStart.gek"

@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.4.2
+F.O.R.E.S.K.I.N. 1.4.3
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -181,6 +181,16 @@ CREDITS
 
 CHANGES
 -------
+1.4.3 (not released)
+- New widget: Widget=Map, a round map with you in the middle. Outside it is the picture of the game's world map (needs
+  JohnnyGuitar NVSE), in buildings and in worlds without one a radar. Quest targets, people, doors, known places. Six
+  lines of skin.ini are enough. Skin Guide section 6.
+- New channels: the companion who is worst off (MateKind, MateHP, MateStamina, MateName, MateCount), your caps and what
+  came or went (CapsNow, CapsDelta, CapsDir), where the last hit came from (HitAngle, HitBearing, HitAge), the picture of
+  the ammo in your weapon by a table of the skin (Source=AmmoPic, ammo.ini). Skin Guide section 12.
+- New in formulas: Lines.<Widget>, how many lines a text takes. Skin Guide section 8.
+- All of these run only while the skin or an addon uses them: a skin without them costs nothing more.
+
 1.4.2 (2026-12-19)
 - New: long texts keep to a width. Text MaxWidth= with Fit=Wrap (the default: on in the next line), Shrink (smaller
   letters, down to MinFit=) or Both - quest names, notification cards, the tracker. Skin Guide section 6.

@@ -4,7 +4,7 @@ F.O.R.E.S.K.I.N. (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) is a 
 by **ImBald** (Nexus). A skin is a plain `skin.ini`; NVSE scripts build the widgets at load time; an in-game editor
 (ImGui DLL) edits skins live. Released on Nexus as two mods: **FORESKIN** (framework + Vanilla skin, newvegas/mods/100740) and
 **F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon pages **S.H.A.F.T.** (100823), **B.O.N.E.R.** (101020) and **S.A.C.K.** (100857).
-Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; release/1.4.2, zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.A.N.K. 1.0, B.O.N.E.R. 1.0 unchanged.
+Next: FORESKIN 1.4.3 (chat/skin-scripts-core, not released, untested in game). Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; release/1.4.2, zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.A.N.K. 1.0, B.O.N.E.R. 1.0 unchanged.
 
 The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 2560x1440 (16:9).
 
@@ -24,12 +24,15 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 | `core/` | the FORESKIN mod exactly as it ships (zip root) |
 | `eft/` | the EFT skin mod as it ships |
 | `ttw/` | optional "TTW Weapon Icons" file (textures only; deploy.sh puts it into the FORESKIN dev mod) |
+| `crt/` | the CRT & paper skin mod as it ships (own version in its skin.ini). Dev mod `FORESKIN - CRT (dev)`. Made by `tools/crt/` (README there: skin.ini is the original once it was arranged in game) |
+| `outlaw/` | the Outlaw skin mod as it ships (western: round map, cores, weapon box; own version in its skin.ini). Dev mod `FORESKIN - Outlaw (dev)`. Made by `tools/outlaw/` (README there) |
 | `shaft/` | the S.H.A.F.T. addon mod as it ships (posture figure; `Config/FORESKIN/Addons/SHAFT/addon.ini` + pictures). Dev mod `FORESKIN - SHAFT (dev)` |
 | `editor/` | editor DLL source (`src/main.cpp`, `skin.cpp`), vendored Dear ImGui 1.91.9 (MIT), `build.sh` |
 | `nexus/` | Nexus page texts (BBCode + plain); placeholders `LINK-TO-...` still to fill |
 | `docs/NOTES.md` | long dev log (findings, probe results, hashes) — search it before re-discovering something |
 | `docs/TODO.md` | open work, untested items, ideas |
 | `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py`, `lint/gek_lint.py` (quick .gek checks before a game start: undeclared variables, unclosed blocks, long lines) |
+| `tools/hudsim/` | a skin outside the game: runs FORESKIN's own .gek scripts in Python and draws the HUD in any state (tests, previews; README there) |
 
 ## Where things are on the user's computer
 - Connected folder `fallout_nuclear_sunset` = `/mnt/win-extra2/fallout_nuclear_sunset` (real path; use it for

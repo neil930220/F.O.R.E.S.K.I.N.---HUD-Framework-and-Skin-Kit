@@ -192,7 +192,21 @@ Begin Function { sHSFExpr, fHSFUnit }
 					Ar_Append aHSFRpn (Sv_Construct "<copy src=%qio()%q trait=%q_HSF+Opt%g%q/>" iHSFP)
 					Let iHSFPrev := 1
 				EndIf
+			ElseIf Eval (Sv_Find "lines." sHSFTok) == 0
+				; (1.4.3) Lines.<Widget>: how many lines that text takes (LinesReg.gek, LinesTick.gek)
+				Let sHSFTok := sHSFTok[6:-1]
+				Let iHSFP := Call (CompileScript "FORESKIN\LinesReg.gek") sHSFTok
+				If iHSFP < 0
+					Ar_Append aHSFRpn "<copy>1</copy>"
+				Else
+					Ar_Append aHSFRpn (Sv_Construct "<copy src=%qio()%q trait=%q_HSF+Ln%g%q/>" iHSFP)
+				EndIf
+				Let iHSFPrev := 1
 			Else
+				; (1.4.3) channels whose scripts run only while something reads them (Need.gek)
+				If Eval (Sv_Find ("|" + sHSFTok + "|") "|MateKind|MateHP|MateStamina|MateCount|CapsNow|CapsDelta|CapsDir|HitAngle|HitBearing|HitAge|") >= 0
+					Let iHSFP := Call (CompileScript "FORESKIN\Need.gek") sHSFTok "-"
+				EndIf
 				Let fHSFCheck := GetUIFloatAlt ("HUDMainMenu/_HSF+" + sHSFTok)
 				If fHSFCheck < -900
 					Let iHSFOk := 0

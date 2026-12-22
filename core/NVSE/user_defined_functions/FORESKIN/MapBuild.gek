@@ -1,0 +1,103 @@
+Begin Function {}
+
+	; (1.4.3) the picture and the marks of Widget=Map, into the tile Map.gek made (MapTick.gek calls it once). A game picture cannot be cut round, so the world map is laid out in
+	; thin strips, each as long as the circle is wide there; their stepped ends lie under the dark rim of the skin's ring.
+	; Each strip is the same picture with its own cropx / cropy; both follow _cx _cy of the block they sit in, so moving the map
+	; costs two numbers. zoom comes from filewidth (0 until the game has read the picture), so any size of picture fits.
+	; Sizes are HUD units: _f = units for a pixel of the skin.
+	Float fHSFF
+	Float fHSFC
+	Float fHSFR
+	Float fHSFY
+	Float fHSFH
+	Float fHSFQ
+	Float fHSFD
+	Float fHSFW
+	Int iHSFI
+	Int iHSFJ
+	Int iHSFC
+	String_Var sHSFX
+	String_Var sHSFP
+
+	Let sHSFP := GetUIString "HUDMainMenu/_HSF+MapW"
+	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFP[1:-1] + "/Map"
+	Let fHSFF := GetUIFloat (sHSFP + "/_f")
+	Let fHSFR := GetUIFloat (sHSFP + "/_r")
+	If fHSFF <= 0 || fHSFR <= 0
+		Sv_Destruct sHSFP
+		Return
+	EndIf
+	; the veil's picture is a disc of 276 in 308
+	Let fHSFC := fHSFR * 154 / 138
+
+	; ---- the strips, from the top: 3 pixels high where the circle is flat, 6 in the middle. fHSFY = upper edge from the middle
+	Let fHSFY := 0 - fHSFR
+	Let iHSFI := 0
+	Let sHSFX := ""
+	While fHSFY < fHSFR - 0.01
+		Let fHSFH := 6 * fHSFF
+		Let fHSFW := Abs (fHSFY + fHSFH / 2)
+		If fHSFW > 0.8 * fHSFR
+			Let fHSFH := 3 * fHSFF
+		EndIf
+		If fHSFY + fHSFH > fHSFR
+			Let fHSFH := fHSFR - fHSFY
+		EndIf
+		; half the width of the circle at the middle of the strip: a root by Newton's steps
+		Let fHSFD := fHSFY + fHSFH / 2
+		Let fHSFQ := fHSFR * fHSFR - fHSFD * fHSFD
+		Let fHSFW := fHSFR
+		Let iHSFJ := 0
+		While iHSFJ < 7
+			Let fHSFW := (fHSFW + fHSFQ / fHSFW) / 2
+			Let iHSFJ += 1
+		Loop
+		Let sHSFX += Sv_Construct "<image name=%qS%g%q><x>%g</x><y>%g</y><depth>1</depth><height>%g</height>" iHSFI (0 - fHSFW) fHSFY fHSFH
+		Let sHSFX += Sv_Construct "<filename><copy src=%qparent()%q trait=%q_tex%q/></filename><visible><copy src=%qparent()%q trait=%q_m%q/></visible>"
+		Let sHSFX += Sv_Construct "<width><copy src=%qme()%q trait=%qzoom%q/><mul>0.00001</mul><add>%g</add></width>" (2 * fHSFW)
+		Let sHSFX += Sv_Construct "<zoom><copy src=%qme()%q trait=%qfilewidth%q/><gt>0</gt><mul><copy src=%qparent()%q trait=%q_w%q/><mul>100</mul><div><copy src=%qme()%q trait=%qfilewidth%q/><max>1</max></div></mul></zoom>"
+		Let sHSFX += Sv_Construct "<cropx><copy src=%qparent()%q trait=%q_cx%q/><sub>%g</sub></cropx>" fHSFW
+		Let sHSFX += Sv_Construct "<cropy><copy src=%qparent()%q trait=%q_cy%q/><add>%g</add></cropy>" fHSFY
+		Let sHSFX += Sv_Construct "<rotateangle><copy src=%qparent()%q trait=%q_rr%q/></rotateangle><rotateaxisx>%g</rotateaxisx><rotateaxisy>%g</rotateaxisy>" fHSFW (0 - fHSFY)
+		Let sHSFX += Sv_Construct "<alpha><copy src=%qparent()%q trait=%q_al%q/><mul src=%qparent()%q trait=%q_w1a%q/></alpha>"
+		Let sHSFX += Sv_Construct "<red><copy src=%qparent()%q trait=%q_wr%q/></red><green><copy src=%qparent()%q trait=%q_wg%q/></green><blue><copy src=%qparent()%q trait=%q_wb%q/></blue><systemcolor>0</systemcolor></image> "
+		Let fHSFY += fHSFH
+		Let iHSFI += 1
+		Let iHSFC += 1
+		If iHSFC == 10 || fHSFY >= fHSFR - 0.01
+			InjectUIComponent (sHSFP) "%z " sHSFX
+			Let sHSFX := ""
+			Let iHSFC := 0
+		EndIf
+	Loop
+
+	; ---- the light veil, then the marks: B0 .. B27. _u _v = the place in the measure of _pu _pv, _x _y from the middle, _k pulls it in
+	Let sHSFX := Sv_Construct "<image name=%qVeil%q><x>%g</x><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>2</depth>" (0 - fHSFC) (0 - fHSFC) (2 * fHSFC) (2 * fHSFC)
+	Let sHSFX += Sv_Construct "<filename>FORESKIN\Map\veil.dds</filename><visible><copy src=%qparent()%q trait=%q_m%q/></visible><systemcolor>0</systemcolor>"
+	Let sHSFX += Sv_Construct "<red><copy src=%qparent()%q trait=%q_vr%q/></red><green><copy src=%qparent()%q trait=%q_vg%q/></green><blue><copy src=%qparent()%q trait=%q_vb%q/></blue>"
+	Let sHSFX += Sv_Construct "<alpha><copy src=%qparent()%q trait=%q_ol%q/><mul>2.55</mul><mul src=%qparent()%q trait=%q_al%q/></alpha></image> "
+	Let iHSFI := 0
+	While iHSFI < 28
+		Let sHSFX += Sv_Construct "<image name=%qB%g%q><_on>0</_on><_u>0</_u><_v>0</_v><_k>1</_k><_q>0</_q><_s>16</_s><_pi>0</_pi><zoom>-1</zoom><depth>%g</depth>" iHSFI (19 - iHSFI * 0.02)
+		Let sHSFX += Sv_Construct "<_dx><copy src=%qme()%q trait=%q_u%q/><sub src=%qparent()%q trait=%q_pu%q/><mul src=%qparent()%q trait=%q_a%q/></_dx>"
+		Let sHSFX += Sv_Construct "<_dy><copy src=%qme()%q trait=%q_v%q/><sub src=%qparent()%q trait=%q_pv%q/><mul src=%qparent()%q trait=%q_a%q/></_dy>"
+		Let sHSFX += Sv_Construct "<_x><copy src=%qme()%q trait=%q_dx%q/><mul src=%qparent()%q trait=%q_cs%q/><add><copy src=%qme()%q trait=%q_dy%q/><mul src=%qparent()%q trait=%q_sn%q/></add></_x>"
+		Let sHSFX += Sv_Construct "<_y><copy src=%qme()%q trait=%q_dy%q/><mul src=%qparent()%q trait=%q_cs%q/><sub><copy src=%qme()%q trait=%q_dx%q/><mul src=%qparent()%q trait=%q_sn%q/></sub></_y>"
+		Let sHSFX += Sv_Construct "<width><copy src=%qme()%q trait=%q_s%q/><mul src=%qparent()%q trait=%q_f%q/></width><height><copy src=%qme()%q trait=%qwidth%q/></height>"
+		Let sHSFX += Sv_Construct "<x><copy src=%qme()%q trait=%q_x%q/><mul src=%qme()%q trait=%q_k%q/><sub><copy src=%qme()%q trait=%qwidth%q/><div>2</div></sub></x>"
+		Let sHSFX += Sv_Construct "<y><copy src=%qme()%q trait=%q_y%q/><mul src=%qme()%q trait=%q_k%q/><sub><copy src=%qme()%q trait=%qwidth%q/><div>2</div></sub></y>"
+		Let sHSFX += Sv_Construct "<visible><copy src=%qme()%q trait=%q_x%q/><mul src=%qme()%q trait=%q_x%q/><add><copy src=%qme()%q trait=%q_y%q/><mul src=%qme()%q trait=%q_y%q/></add><lt src=%qparent()%q trait=%q_r2%q/>"
+		Let sHSFX += Sv_Construct "<max src=%qme()%q trait=%q_q%q/><mul src=%qme()%q trait=%q_on%q/></visible><filename><copy src=%qparent()%q trait=%q_mt%q/></filename>"
+		Let sHSFX += Sv_Construct "<systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha><copy src=%qparent()%q trait=%q_al%q/><mul>255</mul></alpha></image> "
+		Let iHSFI += 1
+		Let iHSFC += 1
+		If iHSFC == 6 || iHSFI == 28
+			InjectUIComponent (sHSFP) "%z " sHSFX
+			Let sHSFX := ""
+			Let iHSFC := 0
+		EndIf
+	Loop
+	SetUIFloat (sHSFP + "/_ok") 1
+	Sv_Destruct sHSFX, sHSFP
+
+End

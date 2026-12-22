@@ -1,0 +1,11 @@
+; F.O.R.E.S.K.I.N. skin Outlaw: the small script behind the handwriting, the key and the size of a pistol (needs FORESKIN, JIP LN
+; NVSE). This file runs at every load. Without it the skin still works: every name is written by hand, a pistol is drawn small.
+Ref rOLFn
+
+rOLFn = CompileScript "FORESKIN_Outlaw\Tick.gek"
+If Eval IsFormValid rOLFn
+	SetGameMainLoopCallback rOLFn 1 30 1
+Else
+	PrintC "[FORESKIN Outlaw] Tick.gek did not compile - see nvse.log"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "outlaw: Tick did not compile - names by hand only (see nvse.log)"
+EndIf

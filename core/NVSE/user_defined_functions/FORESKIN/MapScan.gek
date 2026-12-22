@@ -1,0 +1,312 @@
+Begin Function {}
+
+	; (1.4.3) Widget=Map, every 10th frame (MapTick.gek): which map picture belongs to the world you are in, and what stands on the map. Marks in the
+	; order quest targets, people, doors, places, up to 28; the same questions to the game as FORESKIN's compass (MarkerTick.gek).
+	; Slot B<i>: _u _v place, _s size in pixels, _q 1 = stays on the rim, picture and colour by its code _pi.
+	Array_Var aHSFL
+	Array_Var aHSFO
+	Array_Var aHSFS
+	Ref rHSFR
+	Ref rHSFCell
+	Ref rHSFWorld
+	Ref rHSFQuest
+	Ref rHSFFn
+	Ref rHSFWas
+	String_Var sHSFP
+	String_Var sHSFT
+	String_Var sHSFC
+	Int iHSFIn
+	Int iHSFM
+	Int iHSFN
+	Int iHSFI
+	Int iHSFJ
+	Int iHSFK
+	Int iHSFO
+	Int iHSFHit
+	Int iHSFU
+	Int iHSFPass
+	Int iHSFC
+	Int iHSFMax
+	Int iHSFObj
+	Float fHSFX
+	Float fHSFY
+	Float fHSFV
+	Float fHSFZ
+	Float fHSFR
+	Float fHSFG
+	Float fHSFB
+	Float fHSFD
+
+	Let sHSFP := GetUIString "HUDMainMenu/_HSF+MapW"
+	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFP[1:-1] + "/Map"
+	Let iHSFIn := Player.IsInInterior
+	Let rHSFCell := Player.GetParentCell
+	Let rHSFWorld := Player.GetParentWorldspace
+	Let fHSFZ := GetUIFloat (sHSFP + "/_oz")
+	Let fHSFR := GetUIFloat (sHSFP + "/_r")
+	Let iHSFM := 0
+
+	; ---- the picture: asked again only in another world. *HSFMapK: 1 = this world has one, 2 = it has none
+	If iHSFIn == 0 && rHSFWorld
+		Let rHSFWas := PlayerRef.AuxVarGetRef "*HSFMapWs"
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*HSFMapK"
+		If rHSFWas != rHSFWorld || fHSFV < 1
+			PlayerRef.AuxVarSetRef "*HSFMapWs" rHSFWorld
+			Let fHSFV := 2
+			Let sHSFT := ""
+			Let rHSFFn := CompileScript "FORESKIN\MapWorld.gek"
+			If Eval IsFormValid rHSFFn
+				Let sHSFT := Call rHSFFn rHSFWorld
+			EndIf
+			If Eval (Sv_Length sHSFT) > 4
+				If FileExists ("textures\" + sHSFT)
+					SetUIString (sHSFP + "/_tex") (sHSFT)
+					Let fHSFV := 1
+				EndIf
+			EndIf
+			PlayerRef.AuxVarSetFlt "*HSFMapK" fHSFV
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "map: picture of this world '%z' (1 found, 2 none: %g)" sHSFT fHSFV
+		EndIf
+		; a world that does not say where you are on its map: radar too
+		If fHSFV == 1
+			Let fHSFX := 0 - 1
+			Let fHSFY := 0 - 1
+			PlayerRef.GetWorldMapPosMults (fHSFX) (fHSFY)
+			If fHSFX > 0 && fHSFX < 1 && fHSFY > 0 && fHSFY < 1
+				Let iHSFM := 1
+			EndIf
+		EndIf
+	EndIf
+	Let fHSFV := GetUIFloat (sHSFP + "/_os")
+	If fHSFV == 0
+		Let iHSFM := 0
+	EndIf
+	; how much of it: zoom times the round map outside. As radar 34 metres to the rim in a building, 80 outside, at zoom 11
+	If iHSFM == 1
+		Let fHSFV := 2 * fHSFR * fHSFZ
+	Else
+		Let fHSFV := fHSFR / 5.6 * fHSFZ / 11
+		If iHSFIn == 1
+			Let fHSFV := fHSFR / 2.4 * fHSFZ / 11
+		EndIf
+	EndIf
+	SetUIFloat (sHSFP + "/_a") fHSFV
+	If iHSFM == 1
+		SetUIFloat (sHSFP + "/_w") fHSFV
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+MapKind" (2 - iHSFM)
+	; the other measure: Tick.gek writes where you are at once
+	Let fHSFX := GetUIFloat (sHSFP + "/_m")
+	If fHSFX != iHSFM
+		SetUIFloat (sHSFP + "/_m") iHSFM
+		SetUIFloat (sHSFP + "/_pu") (0 - 9999)
+	EndIf
+
+	; ---- collect: four numbers a mark (u, v, code, 1 = keep on the rim). Code: 1 - 17 places and doors, 18 quest, 19 person, 20 enemy
+	Let aHSFS := Ar_Construct "array"
+	Let iHSFU := 0
+	Let iHSFC := 0
+	Let fHSFV := GetUIFloat (sHSFP + "/_oq")
+	Let rHSFQuest := GetActiveQuest
+	If fHSFV == 1 && IsFormValid rHSFQuest
+		Let aHSFO := GetActiveObjectives
+		Let iHSFO := Ar_Size aHSFO
+		Let iHSFK := 0
+		While iHSFK < iHSFO && iHSFU < 5
+			Let iHSFObj := aHSFO[iHSFK]
+			Let iHSFK += 1
+			Let aHSFL := GetObjectiveTeleportLinks rHSFQuest iHSFObj
+			Let iHSFN := Ar_Size aHSFL
+			Let iHSFI := 0
+			While iHSFI < iHSFN && iHSFU < 5
+				Let aHSFO := aHSFL[iHSFI]
+				Let iHSFI += 1
+				Let iHSFMax := Ar_Size aHSFO
+				Let iHSFJ := 0
+				Let iHSFHit := 0
+				While iHSFJ < iHSFMax && iHSFHit == 0
+					Let rHSFR := aHSFO[iHSFJ]
+					Let iHSFJ += 1
+					If IsFormValid rHSFR
+						If iHSFIn == 1
+							If Eval (rHSFR.GetParentCell) == rHSFCell
+								Let iHSFHit := 1
+							EndIf
+						ElseIf rHSFR.IsInInterior == 0
+							If Eval (rHSFR.GetParentWorldspace) == rHSFWorld
+								Let iHSFHit := 1
+							EndIf
+						EndIf
+					EndIf
+				Loop
+				If iHSFHit == 1
+					Let fHSFX := rHSFR.GetPos X
+					Let fHSFY := rHSFR.GetPos Y
+					Let fHSFX := fHSFX / 1000
+					Let fHSFY := 0 - fHSFY / 1000
+					If iHSFM == 1
+						rHSFR.GetWorldMapPosMults (fHSFX) (fHSFY)
+					EndIf
+					Ar_Append aHSFS fHSFX
+					Ar_Append aHSFS fHSFY
+					Ar_Append aHSFS 18
+					Let iHSFU += 1
+				EndIf
+			Loop
+			Let aHSFO := GetActiveObjectives
+		Loop
+	EndIf
+	Let iHSFC := iHSFU
+
+	; people, doors, places: three lists, one loop
+	Let iHSFPass := 0
+	While iHSFPass < 3
+		Let iHSFN := 0
+		Let iHSFMax := 15
+		If iHSFPass == 0
+			Let fHSFV := GetUIFloat (sHSFP + "/_oe")
+			If fHSFV > 0
+				Let aHSFL := GetCompassTargets
+				Let iHSFN := Ar_Size aHSFL
+			EndIf
+		ElseIf iHSFPass == 1
+			Let fHSFV := GetUIFloat (sHSFP + "/_od")
+			Let iHSFMax := 20
+			If fHSFV == 1
+				Let aHSFL := Player.GetRefsInCell rHSFCell 28 2 0 2400 180
+				Let iHSFN := Ar_Size aHSFL
+			EndIf
+		Else
+			Let fHSFV := GetUIFloat (sHSFP + "/_op")
+			Let iHSFMax := 28
+			If fHSFV == 1 && iHSFIn == 0
+				Let aHSFL := Player.GetRefsInCell rHSFCell 32 5 0 20000 180 MapMarker
+				Let iHSFN := Ar_Size aHSFL
+			EndIf
+		EndIf
+		Let iHSFI := 0
+		While iHSFI < iHSFN && iHSFU < iHSFMax
+			Let rHSFR := aHSFL[iHSFI]
+			Let iHSFI += 1
+			Let iHSFK := 0
+			If IsFormValid rHSFR
+				If rHSFR.GetDisabled == 0
+					If iHSFPass == 0
+						If rHSFR.GetDead == 0 && rHSFR.IsInInterior == iHSFIn
+							Let iHSFK := 19
+							Let iHSFHit := rHSFR.IsCompassHostile
+							If iHSFHit == 1
+								Let iHSFK := 20
+							ElseIf fHSFV == 1
+								Let iHSFK := 0
+							EndIf
+						EndIf
+					ElseIf iHSFPass == 1
+						If rHSFR.GetTeleportDoor
+							Let iHSFK := 16
+						EndIf
+					ElseIf rHSFR.IsMapMarker
+						If rHSFR.GetMapMarkerVisible == 2
+							Let iHSFK := rHSFR.GetMapMarkerType
+							If iHSFK < 1 || iHSFK > 15
+								Let iHSFK := 15
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+			If iHSFK > 0
+				Let fHSFX := rHSFR.GetPos X
+				Let fHSFY := rHSFR.GetPos Y
+				Let fHSFX := fHSFX / 1000
+				Let fHSFY := 0 - fHSFY / 1000
+				If iHSFM == 1
+					rHSFR.GetWorldMapPosMults (fHSFX) (fHSFY)
+				EndIf
+				Ar_Append aHSFS fHSFX
+				Ar_Append aHSFS fHSFY
+				Ar_Append aHSFS iHSFK
+				Let iHSFU += 1
+			EndIf
+		Loop
+		Let iHSFPass += 1
+	Loop
+
+	; ---- write the slots
+	SetUIFloat (sHSFP + "/_nq") iHSFC
+	; the colours changed (Options, combat ...): every slot gets its own again
+	Let fHSFV := 0
+	Let aHSFL := Ar_List "_br", "_bg", "_bb", "_hr", "_hg", "_hb", "_qr", "_qg", "_qb"
+	Let iHSFI := 0
+	While iHSFI < 9
+		Let sHSFT := aHSFL[iHSFI]
+		Let fHSFX := GetUIFloat (sHSFP + "/" + sHSFT)
+		Let fHSFV := fHSFV * 3 + fHSFX
+		Let iHSFI += 1
+	Loop
+	Let fHSFX := GetUIFloat (sHSFP + "/_cc")
+	Let fHSFX := fHSFX - fHSFV
+	If fHSFX > 1 || fHSFX < (0 - 1)
+		SetUIFloat (sHSFP + "/_cc") fHSFV
+		Let iHSFI := 0
+		While iHSFI < 28
+			SetUIFloat (sHSFP + "/B" + $iHSFI + "/_pi") 0
+			Let iHSFI += 1
+		Loop
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < iHSFU
+		Let sHSFT := sHSFP + "/B" + $iHSFI
+		Let fHSFX := aHSFS[iHSFI * 3]
+		Let fHSFY := aHSFS[iHSFI * 3 + 1]
+		Let iHSFK := aHSFS[iHSFI * 3 + 2]
+		SetUIFloat (sHSFT + "/_u") fHSFX
+		SetUIFloat (sHSFT + "/_v") fHSFY
+		Let fHSFV := GetUIFloat (sHSFT + "/_pi")
+		If fHSFV != iHSFK
+			SetUIFloat (sHSFT + "/_pi") iHSFK
+			; its size and colour: places, people, enemies, doors, quest targets
+			Let iHSFJ := iHSFK
+			Let sHSFC := "/_b"
+			Let iHSFHit := 0
+			If iHSFK == 18
+				Let iHSFHit := 4
+				Let sHSFC := "/_q"
+			ElseIf iHSFK == 20
+				Let iHSFHit := 2
+				Let iHSFJ := 19
+				Let sHSFC := "/_h"
+			ElseIf iHSFK == 19
+				Let iHSFHit := 1
+			ElseIf iHSFK == 16
+				Let iHSFHit := 3
+			EndIf
+			Let fHSFD := GetUIFloat (sHSFP + "/_s" + $iHSFHit)
+			SetUIFloat (sHSFT + "/_s") fHSFD
+			Let fHSFD := GetUIFloat (sHSFP + sHSFC + "r")
+			Let fHSFG := GetUIFloat (sHSFP + sHSFC + "g")
+			Let fHSFB := GetUIFloat (sHSFP + sHSFC + "b")
+			SetUIFloat (sHSFT + "/red") fHSFD
+			SetUIFloat (sHSFT + "/green") fHSFG
+			SetUIFloat (sHSFT + "/blue") fHSFB
+			Let sHSFC := GetUIString (sHSFP + "/_mt")
+			SetUIString (sHSFT + "/filename") (sHSFC + $iHSFJ + ".dds")
+		EndIf
+		If iHSFI < iHSFC
+			SetUIFloat (sHSFT + "/_q") 1
+		Else
+			SetUIFloat (sHSFT + "/_q") 0
+			SetUIFloat (sHSFT + "/_k") 1
+		EndIf
+		SetUIFloat (sHSFT + "/_on") 1
+		Let iHSFI += 1
+	Loop
+	Let fHSFV := GetUIFloat (sHSFP + "/_nb")
+	SetUIFloat (sHSFP + "/_nb") iHSFU
+	While iHSFI < fHSFV
+		SetUIFloat (sHSFP + "/B" + $iHSFI + "/_on") 0
+		Let iHSFI += 1
+	Loop
+	Sv_Destruct sHSFP, sHSFT, sHSFC
+
+End

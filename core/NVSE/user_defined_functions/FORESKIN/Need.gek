@@ -1,0 +1,31 @@
+String_Var sHSFA
+String_Var sHSFB
+Int iHSFN
+
+; (1.4.3) Need { channel, channel } - the channels below cost something every frame or every second, so their scripts run
+; only while something reads them. Whoever reads a channel says so here: Expr.gek (formulas), Text.gek ({Channel}),
+; Icon.gek (Source=). It sets a flag on the root, DxUse.gek starts and stops the scripts by the flags, and a new build of
+; the HUD clears them (NeedZero.gek). A skin's or addon's own script that reads one with GetUIFloat calls this itself,
+; again now and then (the HUD can be built anew while you play):  Call rNeed "HitAge" ""
+Begin Function { sHSFA, sHSFB }
+
+	Let iHSFN := 0
+	While iHSFN < 2
+		If Eval (Sv_Length sHSFA) > 3
+			Let sHSFA := "|" + sHSFA + "|"
+			If Eval (Sv_Find (sHSFA) "|MateKind|MateHP|MateStamina|MateCount|MateName|") >= 0
+				SetUIFloat "HUDMainMenu/_HSF+UseMate" 1
+			ElseIf Eval (Sv_Find (sHSFA) "|CapsNow|CapsDelta|CapsDir|") >= 0
+				SetUIFloat "HUDMainMenu/_HSF+UseCaps" 1
+			ElseIf Eval (Sv_Find (sHSFA) "|HitAngle|HitBearing|HitAge|") >= 0
+				SetUIFloat "HUDMainMenu/_HSF+UseHit" 1
+			ElseIf Eval (Sv_Find (sHSFA) "|AmmoPic|") >= 0
+				SetUIFloat "HUDMainMenu/_HSF+UseAmmoPic" 1
+			EndIf
+		EndIf
+		Let sHSFA := sHSFB
+		Let iHSFN += 1
+	Loop
+	SetFunctionValue iHSFN
+
+End

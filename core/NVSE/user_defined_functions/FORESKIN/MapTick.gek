@@ -1,0 +1,142 @@
+Begin Function {}
+
+	; (1.4.3) Widget=Map, every 2nd frame in game while the HUD has one (Map.gek, DxUse.gek): moves the map under you. Every
+	; 5th time MapScan.gek looks for marks. While the map does not show nothing is done.
+	; The map lives in HSF_<name>/Map (Map.gek): _pu _pv where you are (parts of the whole map picture outside, game
+	; units / 1000 without one), _a HUD units for one of those, _w the width of the whole picture, _cx _cy the same place in
+	; the picture, _cs _sn _rr the turn.
+	Float fHSFN
+	Float fHSFV
+	Float fHSFW
+	Float fHSFU
+	Float fHSFX
+	Float fHSFY
+	Float fHSFA
+	Float fHSFH
+	Float fHSFC
+	Float fHSFS
+	Float fHSFR
+	Float fHSFD
+	Float fHSFQ
+	Int iHSFI
+	Int iHSFM
+	Ref rHSFFn
+	String_Var sHSFP
+
+	Let sHSFP := GetUIString "HUDMainMenu/_HSF+MapW"
+	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFP[1:-1]
+	Let fHSFV := GetUIFloat (sHSFP + "/visible")
+	If fHSFV <= 0
+		Sv_Destruct sHSFP
+		Return
+	EndIf
+	Let sHSFP := sHSFP + "/Map"
+	Let fHSFV := GetUIFloat (sHSFP + "/_ok")
+	If fHSFV != 1
+		; the first time: the picture and the marks
+		Let rHSFFn := CompileScript "FORESKIN\MapBuild.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
+		Sv_Destruct sHSFP
+		Return
+	EndIf
+	Let fHSFN := PlayerRef.AuxVarGetFlt "*HSFMapN"
+	If fHSFN <= 0
+		Let fHSFN := 5
+		Let rHSFFn := CompileScript "FORESKIN\MapScan.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetFlt "*HSFMapN" (fHSFN - 1)
+
+	; ---- where you are. _m: 1 = a map picture is there (MapScan.gek), 0 = radar
+	Let iHSFM := GetUIFloat (sHSFP + "/_m")
+	Let fHSFA := GetUIFloat (sHSFP + "/_a")
+	If iHSFM == 1
+		Let fHSFX := 0 - 1
+		Let fHSFY := 0 - 1
+		PlayerRef.GetWorldMapPosMults (fHSFX) (fHSFY)
+	Else
+		Let fHSFX := PlayerRef.GetPos X
+		Let fHSFY := PlayerRef.GetPos Y
+		Let fHSFX := fHSFX / 1000
+		Let fHSFY := 0 - fHSFY / 1000
+	EndIf
+	; nothing is written for less than a tenth of a unit
+	Let fHSFU := GetUIFloat (sHSFP + "/_pu")
+	Let fHSFV := GetUIFloat (sHSFP + "/_pv")
+	Let fHSFU := (fHSFX - fHSFU) * fHSFA
+	Let fHSFV := (fHSFY - fHSFV) * fHSFA
+	If fHSFU > 0.1 || fHSFU < (0 - 0.1) || fHSFV > 0.1 || fHSFV < (0 - 0.1)
+		SetUIFloat (sHSFP + "/_pu") fHSFX
+		SetUIFloat (sHSFP + "/_pv") fHSFY
+		If iHSFM == 1
+			SetUIFloat (sHSFP + "/_cx") (fHSFX * fHSFA)
+			SetUIFloat (sHSFP + "/_cy") (fHSFY * fHSFA)
+		EndIf
+	EndIf
+
+	; ---- the turn (MapTurn). Sine and cosine by Bhaskara's formula, off by less than 0.002
+	Let fHSFC := 1
+	Let fHSFS := 0
+	Let fHSFH := 0
+	Let fHSFW := GetUIFloat (sHSFP + "/_ot")
+	If fHSFW == 1
+		Let fHSFH := GetUIFloat "HUDMainMenu/_HSF+PlayerHeading"
+		Let fHSFV := fHSFH
+		If fHSFV > 180
+			Let fHSFV := 360 - fHSFV
+		EndIf
+		; the cosine of 0 .. 180
+		Let fHSFW := fHSFV - 90
+		If fHSFW < 0
+			Let fHSFW := 0 - fHSFW
+			Let fHSFC := 4 * fHSFW * (180 - fHSFW) / (40500 - fHSFW * (180 - fHSFW))
+		Else
+			Let fHSFC := 4 * fHSFW * (180 - fHSFW) / (40500 - fHSFW * (180 - fHSFW))
+			Let fHSFC := 0 - fHSFC
+		EndIf
+		Let fHSFS := 4 * fHSFV * (180 - fHSFV) / (40500 - fHSFV * (180 - fHSFV))
+		If fHSFH > 180
+			Let fHSFS := 0 - fHSFS
+		EndIf
+	EndIf
+	Let fHSFR := fHSFH * 0.0174533
+	Let fHSFV := GetUIFloat (sHSFP + "/_rr")
+	If fHSFV != fHSFR
+		SetUIFloat (sHSFP + "/_rr") fHSFR
+		SetUIFloat (sHSFP + "/_cs") fHSFC
+		SetUIFloat (sHSFP + "/_sn") fHSFS
+	EndIf
+
+	; ---- a quest target that is off the map: pulled in to the rim along the line to it
+	Let fHSFR := GetUIFloat (sHSFP + "/_r")
+	Let iHSFM := GetUIFloat (sHSFP + "/_nq")
+	If iHSFM > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFM
+			Let fHSFX := GetUIFloat (sHSFP + "/B" + $iHSFI + "/_x")
+			Let fHSFY := GetUIFloat (sHSFP + "/B" + $iHSFI + "/_y")
+			Let fHSFQ := fHSFX * fHSFX + fHSFY * fHSFY
+			Let fHSFV := 1
+			If fHSFQ > fHSFR * fHSFR
+				; the root: a guess, then Newton's steps
+				Let fHSFX := Abs fHSFX
+				Let fHSFY := Abs fHSFY
+				Let fHSFD := fHSFX + 0.42 * fHSFY
+				If fHSFY > fHSFX
+					Let fHSFD := fHSFY + 0.42 * fHSFX
+				EndIf
+				Let fHSFD := (fHSFD + fHSFQ / fHSFD) / 2
+				Let fHSFD := (fHSFD + fHSFQ / fHSFD) / 2
+				Let fHSFV := fHSFR / fHSFD
+			EndIf
+			SetUIFloat (sHSFP + "/B" + $iHSFI + "/_k") fHSFV
+			Let iHSFI += 1
+		Loop
+	EndIf
+	Sv_Destruct sHSFP
+
+End

@@ -318,6 +318,8 @@ Int iHSFSt
 					rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
 				ElseIf Eval sHSFType == "CompassStrip"
 					rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
+				ElseIf Eval sHSFType == "Map"
+					rHSFWidgetFn = CompileScript "FORESKIN\Map.gek"
 				Else
 					Let iHSFLen := 0
 					PrintC "[FORESKIN] [%z] Widget=%z is not supported yet" sHSFName sHSFType
