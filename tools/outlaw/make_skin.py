@@ -468,8 +468,8 @@ def stock():
     sec('Stock.Hotkeys', Hide=1)
     sec('Stock.Location', Hide=1)
     sec('Stock.HitIndicator', Color='@Red', Alpha=220)
-    note("B42 Inspect's text, over the prompt.")
-    sec('Foreign.B42Inspect', Path='B42InsText', X=0, Y=-240)
+    note("B42 Inspect's text, right of the bars and the small discs. Fixed: the mod's own place jumps with its font (FORESKIN 1.4.2).")
+    sec('Foreign.B42Inspect', Path='B42InsText', X=800, Y=1240, Fixed=1)
 
 
 if __name__ == '__main__':

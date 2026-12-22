@@ -45,6 +45,9 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Third skin after four pictures the owner sent: western, round map, cores + bars, weapon box, painted place name. Needs FORESKIN 1.4.2.
 - Checked outside the game only: every option value builds without a complaint or a missing picture (tools/outlaw/test_skin.py), the six
   scripts in 34 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
+- First run 2026-12-22 (0.1.1, Capital Wasteland, about 2.5 minutes, live switch EFT -> Outlaw -> CRT): 192 widgets, 0 skipped, all six scripts
+  compile, own channels there, map picture found, no error. Load frame 3336 ms. How it looks: the owner has not said yet. Not seen: Mojave, interiors.
+- 0.1.2 (not deployed): [Foreign.B42Inspect] has a fixed place, 800 / 1240. Its size there is a guess.
 - Look at in game, in this order:
   1. nvse.log: do Tick / MapBuild / World / Scan / Slow / Lines.gek compile? FORESKIN.log: "outlaw: map picture ..." and any "[...] cannot".
      Money line, companion box, map = the channels of its own work (uio/public/FORESKIN_Outlaw.txt).
