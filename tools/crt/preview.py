@@ -96,6 +96,16 @@ def play(st, sc):
         s.ver += 1
 
 
+def still(st, back=None):
+    """one picture: warnings blink, so the half in which they can be seen"""
+    s = st.s
+    g = lambda n: s.getuifloat('HUDMainMenu/_HSF+' + n)
+    out = g('HPCur') < .25 * g('HPMax') or min(g('Limb' + x) for x in ('Head', 'Torso', 'LArm', 'RArm', 'LLeg', 'RLeg')) < .01      # these are gone at 1
+    s.set(Blink=int(not out))
+    s.ver += 1
+    return st.draw(back)
+
+
 # ------------------------------------------------------------------------------------------------------- sheets with the parts
 FONTS = os.environ.get('CRT_FONTS', '/tmp/crt/fonts')
 BOARD = (46, 43, 39)
@@ -148,12 +158,12 @@ def sheet_a(repo):
         st.state(**dict(CALM_, **d))
         st.settle()
         expression(st, f)
-        sh.put(st.draw(FLAT).crop(TOWER_BOX), 30 + 388 * i, note)
+        sh.put(still(st, FLAT).crop(TOWER_BOX), 30 + 388 * i, note)
     st.state(**dict(CALM_, HcIsActive=1, HcWaterLeft=62, HcFoodLeft=33, HcSleepLeft=80, HcFood=670, HPCur=150, APCur=70, RadValue=310, RadRate=2.4, RadRecent=0,
                     **effects(('Bark Scorpion Poison', '0:07', 1, 7), ('Alcohol Withdrawal', ' ', 2, None), ('Med-X', '3:42', 0, 222), ('Buffout', '4:10', 0, 250))))
     st.stock(RadRateText='+2', RadRateLabel='RADS')
     st.settle()
-    sh.put(st.draw(FLAT).crop((0, 896, 600, 1440)), 30 + 388 * 5, 'hardcore tubes, rads coming in, labels for chems')
+    sh.put(still(st, FLAT).crop((0, 896, 600, 1440)), 30 + 388 * 5, 'hardcore tubes, rads coming in, labels for chems')
     sh.y += 590
     sh.head('Three faces, 64 pictures each', 'a folder with 64 pictures is a new one')
     names = ['ahead', 'left', 'right', 'blink', 'grin', 'wince', 'ouch', 'aiming', 'hit, left', 'hit, right', 'shouting', 'sick', 'worn out', 'sneaking', 'sneaking', 'pleased']
@@ -163,7 +173,7 @@ def sheet_a(repo):
         q.settle()
         for i in range(16):
             expression(q, i)
-            sh.put(q.draw(FLAT).crop(FACE_BOX), 46 + 155 * i, names[i] if r == 2 else '')
+            sh.put(still(q, FLAT).crop(FACE_BOX), 46 + 155 * i, names[i] if r == 2 else '')
         sh.y += 146
     sh.y += 28
     sh.head('Ammunition', '105 rows of cartridges, one for one in the window; power cells; flamer fuel; big magazines in proportion')
@@ -186,7 +196,7 @@ def sheet_a(repo):
         st.state(**d)
         st.s.tick(33, 8)
         st.settle()
-        sh.put(st.draw(FLAT).crop(AMMO_BOX), 46 + 498 * (i % 5))
+        sh.put(still(st, FLAT).crop(AMMO_BOX), 46 + 498 * (i % 5))
         if i % 5 == 4:
             sh.y += 216
     return sh.im.crop((0, 0, SX, sh.y + 20))
@@ -205,7 +215,7 @@ def sheet_b(repo):
     st.stock(XPGain='+450', XPLevel='11', XPNextLevel='12')
     st.markers([(-24, 0, 0, 4, 140, 0), (17, 0, 1, 18, 60, 0), (33, 1, 0, 19, 200, 1)])
     st.settle()
-    im = st.draw(FLAT)
+    im = still(st, FLAT)
     sh.put(im.crop((16, 0, 500, 330)), 40)
     sh.put(im.crop((890, 0, 1670, 340)), 560)
     sh.put(im.crop((2220, 0, 2560, 206)), 2196)
@@ -219,7 +229,7 @@ def sheet_b(repo):
     st.state(NtfBOn=1, NtfBAge=1, NtfBKind=2, NtfBTitle='QUEST FAILED', NtfBName='Come Fly With Me')
     st.settle()
     sh.y += 336
-    sh.put(st.draw(FLAT).crop((890, 196, 1670, 336)), 560)
+    sh.put(still(st, FLAT).crop((890, 196, 1670, 336)), 560)
     sh.y = y + 340
     # prompts
     kinds = [dict(TgtName='Ammunition Box', TgtAction='Open', TgtIcon=P + 'prompt_container.dds', TgtBadge=P + 'state_locked.dds', TgtHasBadge=1, TgtLocked=1, TgtLockLevel=50, TgtLockSkill=32),
@@ -229,7 +239,7 @@ def sheet_b(repo):
         q.state(**CALM_)
         q.state(TgtOn=1, TgtHasIcon=1, TgtHasName=1, TgtKey='E)', **k)
         q.settle()
-        sh.put(q.draw(FLAT).crop((1160, 730, 1400, 890)), 60 + 240 * i)
+        sh.put(still(q, FLAT).crop((1160, 730, 1400, 890)), 60 + 240 * i)
     sh.y = y + 500
     sh.head('Sneaking', 'the pen of a polygraph: hidden, detected, caution, danger')
     for i, (w, al) in enumerate((('HIDDEN', 0), ('DETECTED', 0), ('CAUTION', 1), ('DANGER', 1))):
@@ -238,7 +248,7 @@ def sheet_b(repo):
         q.state(StIsSneaking=1, SneakLevel=i, SneakAlert=al)
         q.stock(SneakText=w)
         q.settle()
-        sh.put(q.draw(FLAT).crop((1026, 1340, 1534, 1436)), 60 + 640 * i)
+        sh.put(still(q, FLAT).crop((1026, 1340, 1534, 1436)), 60 + 640 * i)
     sh.y += 110
     sh.head('Phosphor', 'any two colours (options), the paper and the label tape too')
     for i, (note, a, b) in enumerate((('amber (as it comes)', '255,158,52', '240,214,176'), ('green', '96,255,120', '200,255,214'), ('ice', '130,214,255', '226,244,255'), ('white', '236,236,224', '190,200,210'), ('red', '255,74,48', '255,170,140'))):
@@ -246,7 +256,7 @@ def sheet_b(repo):
         q.ammo('Ammo556mm', '5.56mm Round')
         q.state(**dict(CALM_, HPCur=160, APCur=66, AmmoClip=17, RadValue=100))
         q.settle()
-        im = q.draw(FLAT)
+        im = still(q, FLAT)
         sh.put(im.crop(TOWER_BOX), 60 + 498 * i, note)
     sh.y += 590
     return sh.im.crop((0, 0, SX, sh.y))
@@ -263,6 +273,6 @@ if __name__ == '__main__':
         f, sc = SCENES[n]
         st = stage(repo)
         play(st, sc)
-        st.draw(view(backdrop(os.path.join(back, f)))).save(os.path.join(out, n + '.png'))
+        still(st, view(backdrop(os.path.join(back, f)))).save(os.path.join(out, n + '.png'))
         bad = [e for e in st.s.errors if 'IsInInterior' not in e] + sorted(st.s.missing)
         print(n, bad or 'ok')
