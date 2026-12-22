@@ -4000,3 +4000,13 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
   has lasted 100 ms (aux *HSFAmQ pending value, *HSFAmH first seen). The probe was removed after the owner tested the fix OK in game (2026-12-19).
 - FINAL (owner tested OK in game 2026-12-19): cause = one fake full-clip frame at the start of a reload (the game's
   GetPlayerCurrentAmmoRounds), fix = a rising clip with the same weapon / ammo / count is shown only after 100 ms.
+
+# 2026-12-22 (chat/crt-skin): the CRT skin and tools/hudsim
+- tools/hudsim runs the real Loader / widget / per-frame scripts in Python on a made-up HUD and draws the tiles. It found, without a
+  game start: wrong Frames= counts, missing pictures, formulas that cannot be read, texts too long for their place.
+- Found with it in the EFT skin (not changed): [LocH2] has `Frame=ClkRoll12H2 if Opt.Clock == 1 else ClkRollH2` -> log "[LocH2] Frame=[...]
+  cannot be read (Frames= needs a Frame= formula)": the clock has no second hour digit. Not checked in game.
+- Free channels the CRT skin uses: Var5 (face + pulse), Var6 / Var7 (ammo row, kind, letters, load), Pic7 (the row's picture). How they are
+  packed: tools/crt/README.md. Font slots 23 - 26 (EFT / S.A.C.K. 27 / 28).
+- Frames= takes 2 - 32. A text's own T/string may be set by a skin's script when the text is static (the label on the ammo box); it is
+  blank again after a rebuild (F11, live switch): Tick.gek looks for the first text "- - -" and does the label once more.

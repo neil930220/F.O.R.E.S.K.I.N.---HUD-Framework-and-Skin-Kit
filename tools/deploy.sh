@@ -50,6 +50,9 @@ sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
 # dev mod; its addon.ini is under config/, so the first copy needs --with-config or a copy by hand
 [ -d "$REPO/boner" ] && [ -d "$MODS/FORESKIN - BONER (dev)" ] && sync_dir "$REPO/boner" "$MODS/FORESKIN - BONER (dev)"
 [ -d "$REPO/boner_placeholder" ] && [ -d "$MODS/FORESKIN - BONER (dev)" ] && sync_dir "$REPO/boner_placeholder" "$MODS/FORESKIN - BONER (dev)"
+# the CRT skin, a mod of its own like the EFT one; its skin.ini and sprite sheet inis are under config/, so the first copy needs
+# --with-config or a copy by hand
+[ -d "$REPO/crt" ] && [ -d "$MODS/FORESKIN - CRT (dev)" ] && sync_dir "$REPO/crt" "$MODS/FORESKIN - CRT (dev)"
 C=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --short HEAD 2>/dev/null || echo "?")
 B=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")
 D=$(cd "$REPO" && GIT_OPTIONAL_LOCKS=0 git status --porcelain 2>/dev/null | grep -q . && echo " +uncommitted" || true)

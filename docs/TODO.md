@@ -3,6 +3,20 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## CRT skin (crt/, branch chat/crt-skin, 2026-12-22, owner "go wild, a preview after you done all") - BUILT, NOT DEPLOYED, UNTESTED in game
+- New skin next to EFT: amber tubes (face, X-ray with heart = HP and lungs = AP, rad lamps, real cartridges in the ammo box, clock) and
+  paper (print-out, clipboard, telegram, compass, polygraph, punched tape, labels). Needs FORESKIN 1.4.2 (Rotate=, Fit=Wrap).
+- Checked outside the game only (tools/hudsim): all 54 option values build without a complaint or a missing picture, the scripts in
+  about 30 situations, all 104 ammo of the game + 69 names of other mods. Previews: tools/crt/preview.py, film.py.
+- Look at in game, in this order:
+  1. nvse.log: do Tick / Hit / Ammo / Label.gek compile? FORESKIN.log: any "[...] cannot", "crt:" lines?
+  2. Fonts 23 - 26 there (no box letters)? Do the typed lines sit on the paper's rules (the height is an estimate, TEXT_TOP in draw.py)?
+  3. Face: looks at the side of a hit, OUCH at a big one, grin at a kill, shout while firing, sick from rads, aim / sneak.
+  4. Ammo box: change of ammo and weapon, magazines over 30, cells, flamer; mod ammo without a picture = a "crt: no picture" line.
+  5. Meter needles turn (Rotate= with a formula). Clipboard with long objectives. Labels with chems. Hardcore tubes.
+  6. Frame time (Bench) against EFT; load time.
+- Then: real screenshots, Nexus page, name for the page.
+
 ## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game, merged into main 2026-12-19
 - Tested in game 2026-12-19 (9849b20): [HP] Pips, [AP] Bar (with its gradient fill and overlay), [HcFood] Text turn.
 - Tested 2026-12-19 11:55 Taipei (620bf30, owner "ok, seem work"): Icon (WeaponIcon), Icon Fill= turned (B.O.N.E.R.
