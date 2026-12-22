@@ -722,8 +722,18 @@ class Sim(object):
         t = self.one(who)
         return None if t.inside else self.form(t.world)
 
+    def testexpr(self, f):
+        try:
+            f()
+            return 1
+        except GekError:
+            return 0
+
     def getworldspacemaptexture(self, w):
-        return self.maps.get(w.edid, ('', None))[0]
+        t = self.maps.get(w.edid, ('', None))[0]
+        if not t:
+            raise GekError('%s has no map picture' % w.edid)
+        return t
 
     def getworldspaceparentworldspace(self, w):
         return self.form(self.maps.get(w.edid, ('', None))[1])

@@ -6,7 +6,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 ## Outlaw skin (outlaw/, branch chat/third-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - BUILT, NOT DEPLOYED, UNTESTED in game
 - Third skin after four pictures the owner sent: western, round map, cores + bars, weapon box, painted place name. Needs FORESKIN 1.4.2.
 - Checked outside the game only: every option value builds without a complaint or a missing picture (tools/outlaw/test_skin.py), the six
-  scripts in 31 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
+  scripts in 32 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
 - Look at in game, in this order:
   1. nvse.log: do Tick / MapBuild / World / Scan / Slow / Lines.gek compile? FORESKIN.log: "outlaw: map picture ..." and any "[...] cannot".
   2. Round map: does the picture show and is it where you are (compare with the Pip-Boy)? Seams between its strips? Frame time.

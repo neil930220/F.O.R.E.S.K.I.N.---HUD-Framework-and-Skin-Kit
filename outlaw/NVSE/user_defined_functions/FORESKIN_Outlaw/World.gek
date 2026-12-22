@@ -11,7 +11,10 @@ Begin Function { rHSFW }
 	Let sHSFR := ""
 	While iHSFI < 5
 		If IsFormValid rHSFW
-			Let sHSFR := GetWorldSpaceMapTexture rHSFW
+			; a world without a path gives no string at all: ask first
+			If Eval (TestExpr GetWorldSpaceMapTexture rHSFW)
+				Let sHSFR := GetWorldSpaceMapTexture rHSFW
+			EndIf
 			If Eval (Sv_Length sHSFR) > 4
 				Let iHSFI := 5
 			Else

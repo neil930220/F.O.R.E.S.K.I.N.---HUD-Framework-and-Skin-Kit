@@ -88,6 +88,10 @@ x, y = s.getuifloat(M + '_pu'), s.getuifloat(M + '_pv')
 s.me.x += 9000
 run(1)
 want('map: goes east with you', s.getuifloat(M + '_pu') > x and abs(s.getuifloat(M + '_pv') - y) < 1e-4, True)
+s.maps['Freeside'] = ('', 'WastelandNV')
+s.me.world = 'Freeside'
+run(1)
+want('map: a part of a world has its parent\'s picture', digit(0), 1)
 s.me.world = 'Nowhere'
 run(1)
 want('map: rings in a world without a picture', digit(0), 2)

@@ -316,6 +316,8 @@ class Compiler:
             return 'v_' + l
         if l == 'eval':
             return self.expr()
+        if l == 'testexpr':
+            return 'H.testexpr(lambda: %s)' % self.expr()
         if l == 'call':
             f = self.primary()
             args = []
