@@ -1,0 +1,30 @@
+# tools/hudsim - a skin without the game
+
+Runs FORESKIN's **own** .gek scripts (Loader, widgets, per-frame scripts) in Python on a made-up HUD, keeps the tiles and
+their live formulas, and draws them. For looking at a skin in any state, for tests, for preview pictures.
+
+```python
+from shot import Stage
+st = Stage(['crt', 'core'], 'CRT', user={'Clock': '12h'})     # skin's mod first, then core; options
+st.ammo('Ammo556mm', '5.56mm Round')
+st.state(HPCur=80, HPMax=200, AmmoClip=21, WpnClipSize=30)    # channels (Channels.xml)
+st.markers([(20, 0, 1, 18, 60, 0)])                           # compass: bearing, hostile, quest, picture, metres, kind
+st.settle(); st.draw().save('x.png')
+print(st.s.log, st.s.errors, st.s.missing)                    # what FORESKIN.log would say, script errors, pictures not found
+```
+
+`python shot.py <repo> <skin mod> <skin> <state.json> <out.png>` does the same from the shell. Needs numpy and pillow.
+
+| File | What |
+|---|---|
+| `gek.py` | .gek -> Python |
+| `sim.py` | the tile tree with its formulas, inis, AuxVars, strings, arrays, the clock, events; the commands the scripts call |
+| `draw.py` | tiles -> picture: DXT .dds, crop, zoom, clip, rotation, .fnt / .tex text |
+| `shot.py` | `Stage`: a skin in a state |
+
+## What it does not tell you
+- It is not xNVSE's compiler: a script that runs here can still fail there. `tools/lint/gek_lint.py` knows the known traps.
+- Text height above the line is an estimate (`TEXT_TOP` in draw.py), the game's own fonts are not here.
+- `MaxWidth=` / `Fit=Wrap` (FORESKIN 1.4.2) are imitated in `shot.py`, the scripts of that version are not in this branch.
+- `MarkerTick.gek` needs the world: `Stage.markers()` writes the compass markers instead.
+- Frame time, memory, load time.

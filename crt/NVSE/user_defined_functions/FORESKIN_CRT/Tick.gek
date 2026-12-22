@@ -1,0 +1,288 @@
+Begin Function {}
+
+	; CRT skin, every 2nd frame in game. Works out which face the small tube shows, the heart beat and the sweep of the
+	; pulse and packs them into FORESKIN's free channel Var5 = 100 + picture + (beat 0 .. 9 + sweep 0 .. 1) / 10. Looks
+	; whether the ammo or the magazine changed (Ammo.gek then fills Var6, Var7 and Pic7).
+	; Pictures: 8 for each state of health (0 well .. 3 dying), a_ = 0 ahead 1 left 2 right 3 blink 4 grin 5 wince 6 OUCH
+	; 7 aiming, b_ (from 32 on) = 8 hit from the left 9 from the right 10 shouting 11 sick 12 tired 13 sneaking, left
+	; 14 sneaking, right 15 pleased. 99 = nothing special.
+	; Kept in AuxVars that are not saved: *CRTE picture held until *CRTT, *CRTJ idle picture until *CRTI, *CRTP last hit
+	; pulse, *CRTS firing since, *CRTHV / *CRTHT health a moment ago, *CRTAm / *CRTAmC / *CRTAmR ammo.
+	Float fHSFNow
+	Float fHSFN
+	Float fHSFV
+	Float fHSFW
+	Float fHSFA
+	Float fHSFHp
+	Float fHSFTo
+	Float fHSFS
+	Float fHSFB
+	Int iHSFTier
+	Int iHSFE
+	Int iHSFNew
+	Int iHSFJ
+	Ref rHSFFn
+	Ref rHSFAm
+	Ref rHSFWas
+	String_Var sHSFV
+
+	; is this skin the one on the screen? asked again every 60 calls (FORESKIN can change skins while you play)
+	Let fHSFN := PlayerRef.AuxVarGetFlt "*CRTN"
+	If fHSFN <= 0
+		Let fHSFN := 60
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*CRTOn"
+		Let fHSFV := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSF_VitPulse"
+		PlayerRef.AuxVarSetFlt "*CRTOn" fHSFV
+		If fHSFV != 1 && fHSFW == 1
+			; another skin now: give the channels back
+			SetUIFloat "HUDMainMenu/_HSF+Var5" 0
+			SetUIFloat "HUDMainMenu/_HSF+Var6" 0
+			SetUIFloat "HUDMainMenu/_HSF+Var7" 0
+			PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
+		EndIf
+		If fHSFV == 1
+			; built again since (the editor, a reload of the skin): the paper label is blank, so do the ammo once more
+			Let sHSFV := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoNameL/T/string"
+			If Eval sHSFV == "- - -"
+				PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
+			EndIf
+			Sv_Destruct sHSFV
+		EndIf
+	EndIf
+	Let fHSFN := fHSFN - 1
+	PlayerRef.AuxVarSetFlt "*CRTN" fHSFN
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*CRTOn"
+	If fHSFV != 1
+		Return
+	EndIf
+
+	; ---- the ammo: only when it or the magazine changed, and once more a moment later (FORESKIN's own script has the
+	; new name by then)
+	Let rHSFAm := GetPlayerCurrentAmmo
+	If rHSFAm
+		Let iHSFJ := 0
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+WpnClipSize"
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*CRTAmC"
+		Let fHSFN := PlayerRef.AuxVarGetFlt "*CRTAmR"
+		Let rHSFWas := PlayerRef.AuxVarGetRef "*CRTAm"
+		If rHSFAm != rHSFWas || fHSFV != fHSFW
+			PlayerRef.AuxVarSetRef "*CRTAm" rHSFAm
+			PlayerRef.AuxVarSetFlt "*CRTAmC" fHSFV
+			PlayerRef.AuxVarSetFlt "*CRTAmR" 6
+			Let iHSFJ := 1
+		ElseIf fHSFN > 0
+			Let fHSFN := fHSFN - 1
+			PlayerRef.AuxVarSetFlt "*CRTAmR" fHSFN
+			If fHSFN == 0
+				Let iHSFJ := 1
+			EndIf
+		EndIf
+		If iHSFJ == 1
+			Let rHSFFn := CompileScript "FORESKIN_CRT\Ammo.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn rHSFAm fHSFV
+			EndIf
+		EndIf
+	EndIf
+
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFHp := GetUIFloat "HUDMainMenu/_HSF+HPRatio"
+	Let iHSFTier := 0
+	If fHSFHp < 0.25
+		Let iHSFTier := 3
+	ElseIf fHSFHp < 0.5
+		Let iHSFTier := 2
+	ElseIf fHSFHp < 0.75
+		Let iHSFTier := 1
+	EndIf
+
+	; ---- what the face still holds (a time far ahead: an older save was loaded)
+	Let iHSFE := PlayerRef.AuxVarGetFlt "*CRTE"
+	Let fHSFTo := PlayerRef.AuxVarGetFlt "*CRTT"
+	If fHSFNow >= fHSFTo || fHSFTo > fHSFNow + 4000
+		Let iHSFE := 99
+	EndIf
+	Let iHSFNew := 99
+	Let fHSFN := 0
+
+	; ---- a hit: the pulse only ever falls by itself
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+HitPulse"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*CRTP"
+	PlayerRef.AuxVarSetFlt "*CRTP" fHSFV
+	If fHSFV > fHSFW + 0.02
+		If fHSFV >= 0.85
+			; about a seventh of your health at once
+			Let iHSFNew := 6
+			Let fHSFN := 900
+		Else
+			; from where: the event of the last 0.4 s (Hit.gek), else the arm or leg that was hit
+			Let fHSFA := 0
+			Let fHSFW := PlayerRef.AuxVarGetFlt "*CRTHitT"
+			If fHSFW > 0 && fHSFNow - fHSFW < 400
+				Let fHSFA := PlayerRef.AuxVarGetFlt "*CRTHitA"
+			Else
+				Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+LimbHitAge"
+				If fHSFW < 0.3
+					Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+LimbLastHit"
+					If fHSFW == 2 || fHSFW == 4
+						Let fHSFA := (0 - 90)
+					ElseIf fHSFW == 3 || fHSFW == 5
+						Let fHSFA := 90
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFNew := 5
+			Let fHSFN := 480
+			If fHSFA < (0 - 25)
+				Let iHSFNew := 8
+				Let fHSFN := 700
+			ElseIf fHSFA > 25
+				Let iHSFNew := 9
+				Let fHSFN := 700
+			EndIf
+		EndIf
+	EndIf
+
+	; ---- firing without a break for 1.2 s: shouting
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+AmmoRecent"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*CRTS"
+	If fHSFV < 0.35
+		If fHSFW <= 0 || fHSFW > fHSFNow
+			PlayerRef.AuxVarSetFlt "*CRTS" fHSFNow
+		ElseIf fHSFNow - fHSFW > 1200 && iHSFNew == 99 && iHSFE == 99
+			Let iHSFNew := 10
+			Let fHSFN := 200
+		EndIf
+	ElseIf fHSFW > 0
+		PlayerRef.AuxVarSetFlt "*CRTS" 0
+	EndIf
+
+	; ---- health going up by more than 4 % in 0.7 s (a stimpak, food, a doctor): pleased
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*CRTHT"
+	If fHSFNow - fHSFW > 700 || fHSFW > fHSFNow
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*CRTHV"
+		PlayerRef.AuxVarSetFlt "*CRTHV" fHSFHp
+		PlayerRef.AuxVarSetFlt "*CRTHT" fHSFNow
+		If fHSFV > 0 && fHSFHp > fHSFV + 0.04 && iHSFNew == 99 && iHSFE == 99
+			Let iHSFNew := 15
+			Let fHSFN := 1400
+		EndIf
+	EndIf
+
+	; ---- a kill or a new level: the grin, a finished quest: pleased
+	If iHSFNew == 99 && iHSFE == 99
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+EnemyKillAge"
+		Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+XPLevelUpActive"
+		If fHSFV < 1.8 || fHSFW == 1
+			Let iHSFNew := 4
+			Let fHSFN := 200
+		Else
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+NtfBAge"
+			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+NtfBKind"
+			If fHSFV < 3 && fHSFW == 1
+				Let iHSFNew := 15
+				Let fHSFN := 200
+			EndIf
+		EndIf
+	EndIf
+
+	; (nothing smaller cuts OUCH short)
+	If iHSFNew < 99
+		If iHSFE != 6 || iHSFNew == 6
+			Let iHSFE := iHSFNew
+			Let fHSFTo := fHSFNow + fHSFN
+			PlayerRef.AuxVarSetFlt "*CRTE" iHSFE
+			PlayerRef.AuxVarSetFlt "*CRTT" fHSFTo
+		EndIf
+	EndIf
+
+	; ---- nothing special: looking ahead, blinking, glancing round - quicker in a fight
+	If iHSFE == 99
+		Let iHSFJ := PlayerRef.AuxVarGetFlt "*CRTJ"
+		Let fHSFTo := PlayerRef.AuxVarGetFlt "*CRTI"
+		If fHSFNow >= fHSFTo || fHSFTo > fHSFNow + 5000
+			Let fHSFV := GetRandomPercent
+			If iHSFJ == 0
+				If fHSFV < 55
+					Let iHSFJ := 3
+					Let fHSFN := 110
+				ElseIf fHSFV < 78
+					Let iHSFJ := 1
+					Let fHSFN := 300 + fHSFV * 8
+				Else
+					Let iHSFJ := 2
+					Let fHSFN := 100 + fHSFV * 8
+				EndIf
+			Else
+				Let iHSFJ := 0
+				Let fHSFN := 900 + fHSFV * 26
+				Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+StInCombat"
+				If fHSFW == 1
+					Let fHSFN := 300 + fHSFV * 8
+				EndIf
+			EndIf
+			Let fHSFTo := fHSFNow + fHSFN
+			PlayerRef.AuxVarSetFlt "*CRTJ" iHSFJ
+			PlayerRef.AuxVarSetFlt "*CRTI" fHSFTo
+		EndIf
+		Let iHSFE := iHSFJ
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+RadRate"
+		Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+StIsAiming"
+		Let fHSFA := GetUIFloat "HUDMainMenu/_HSF+StIsSneaking"
+		If fHSFV > 0.05
+			Let iHSFE := 11
+		ElseIf fHSFW == 1
+			Let iHSFE := 7
+		ElseIf fHSFA == 1
+			If iHSFJ == 0
+				Let iHSFE := 7
+			ElseIf iHSFJ < 3
+				Let iHSFE := 12 + iHSFJ
+			EndIf
+		ElseIf iHSFJ == 0
+			; standing still with it: 400 rads or more, no breath left, a night without sleep
+			Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+RadRatio"
+			Let fHSFW := GetUIFloat "HUDMainMenu/_HSF+APRatio"
+			Let fHSFA := GetUIFloat "HUDMainMenu/_HSF+HcSleep"
+			If fHSFV >= 0.4
+				Let iHSFE := 11
+			ElseIf fHSFW < 0.12 || fHSFA >= 400
+				Let iHSFE := 12
+			EndIf
+		EndIf
+	EndIf
+
+	Let fHSFV := 100 + iHSFTier * 8 + iHSFE
+	If iHSFE > 7
+		Let fHSFV := fHSFV + 24
+	EndIf
+
+	; ---- the sweep: over the tube in 2 s, with 2, 3, 4 or 5 beats on the way (that many the pulse pictures have, each in the
+	; middle of its part). A beat: up in 60 ms, down in 180, then the smaller second one.
+	Let fHSFS := fHSFNow / 2000
+	Let fHSFW := Floor fHSFS
+	Let fHSFS := fHSFS - fHSFW
+	Let fHSFN := 2 + iHSFTier
+	Let fHSFB := fHSFS * fHSFN + 0.5
+	Let fHSFW := Floor fHSFB
+	Let fHSFB := (fHSFB - fHSFW) * 2000 / fHSFN
+	Let fHSFW := 0
+	If fHSFB < 60
+		Let fHSFW := fHSFB * 0.15
+	ElseIf fHSFB < 240
+		Let fHSFW := (240 - fHSFB) * 0.05
+	ElseIf fHSFB < 290
+		Let fHSFW := (fHSFB - 240) * 0.1
+	ElseIf fHSFB < 440
+		Let fHSFW := (440 - fHSFB) * 0.0333
+	EndIf
+	If fHSFHp <= 0
+		Let fHSFW := 0
+	EndIf
+	Let fHSFW := Floor (fHSFW + 0.5)
+	; (never quite 0 or 1: the skin takes the number apart again)
+	Let fHSFS := 0.02 + fHSFS * 0.96
+	Let fHSFV := fHSFV + (fHSFW + fHSFS) / 10
+	SetUIFloat "HUDMainMenu/_HSF+Var5" fHSFV
+
+End

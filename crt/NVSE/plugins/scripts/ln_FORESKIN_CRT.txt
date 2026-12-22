@@ -1,0 +1,19 @@
+; F.O.R.E.S.K.I.N. skin CRT: the small scripts behind the face, the pulse and the cartridges (needs FORESKIN, JIP LN NVSE).
+; This file runs at every load. Without these scripts the skin still works: the face only follows your health, every
+; magazine shows plain rounds.
+Ref rCRTFn
+
+PlayerRef.AuxVarSetFlt "*CRTN" 0
+PlayerRef.AuxVarSetRef "*CRTAm" PlayerRef
+rCRTFn = CompileScript "FORESKIN_CRT\Tick.gek"
+If Eval IsFormValid rCRTFn
+	SetGameMainLoopCallback rCRTFn 1 2 1
+Else
+	PrintC "[FORESKIN CRT] Tick.gek did not compile - see nvse.log"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "crt: Tick did not compile - the face only follows your health (see nvse.log)"
+EndIf
+rCRTFn = CompileScript "FORESKIN_CRT\Hit.gek"
+If Eval IsFormValid rCRTFn
+	RemoveEventHandler "OnHit" rCRTFn
+	SetEventHandler "OnHit" rCRTFn
+EndIf
