@@ -488,7 +488,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z</alpha><x>0</x><depth>2</depth>%z%z" (aHSFCol[2]) (aHSFCol[3]) sHSFZoom sHSFFt
 		EndIf
 		If fHSFShadow > 0
-			sHSFXml += Sv_Construct "<text name=%qS%q><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue>" sHSFFontXml (aHSFCol[4]) fHSFJust
+			sHSFXml += Sv_Construct "<text name=%qS%q><visible>1</visible><string></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor><red>0</red><green>0</green><blue>0</blue>" sHSFFontXml (aHSFCol[4]) fHSFJust
 			If iHSFFt == 0
 				sHSFXml += Sv_Construct "<alpha>%z</alpha><x>%g</x><y>%g</y><depth>1</depth>%z</text>" (aHSFCol[3]) fHSFShadow fHSFShadow sHSFZoom
 			Else

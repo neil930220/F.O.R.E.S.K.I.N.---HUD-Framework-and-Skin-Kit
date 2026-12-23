@@ -33,8 +33,18 @@ void IniIndex::Build(const SkinFile &f)
 {
 	kv.clear();
 	kv.reserve(f.lines.size());
+	// as FindKey: the first section block that has the key, its last line there
+	std::unordered_map<std::string, int> at;
+	int block = 0, file = -1;
 	for (const IniLine &l : f.lines)
-		if (l.kind == IniLine::kKey) kv.emplace(Key(l.section, l.key), l.value);	// the first line wins, as in Get
+	{
+		if (l.kind == IniLine::kSection || l.file != file) block++;
+		file = l.file;
+		if (l.kind != IniLine::kKey) continue;
+		std::string k = Key(l.section, l.key);
+		auto r = at.emplace(k, block);
+		if (r.second || r.first->second == block) kv[k] = l.value;
+	}
 }
 
 std::string IniIndex::Get(const std::string &section, const std::string &key) const
@@ -52,8 +62,10 @@ bool SkinFile::ReadInto(const std::string &p, int file, bool &crlfOut)
 	size_t n;
 	while ((n = fread(buf, 1, sizeof(buf), f)) > 0) data.append(buf, n);
 	fclose(f);
-	if (data.size() >= 3 && (unsigned char)data[0] == 0xEF && (unsigned char)data[1] == 0xBB && (unsigned char)data[2] == 0xBF)
-		data.erase(0, 3);
+	bool bom = data.size() >= 3 && (unsigned char)data[0] == 0xEF && (unsigned char)data[1] == 0xBB && (unsigned char)data[2] == 0xBF;
+	if (bom) data.erase(0, 3);
+	if ((int)boms.size() <= file) boms.resize(file + 1);
+	boms[file] = bom;
 	crlfOut = data.find("\r\n") != std::string::npos;
 
 	std::string section;
@@ -63,8 +75,13 @@ bool SkinFile::ReadInto(const std::string &p, int file, bool &crlfOut)
 		size_t end = data.find('\n', pos);
 		if (end == std::string::npos) end = data.size();
 		std::string raw = data.substr(pos, end - pos);
-		if (!raw.empty() && raw.back() == '\r') raw.pop_back();
 		IniLine line;
+		line.eol = end == data.size() ? 3 : 1;
+		if (line.eol == 1 && !raw.empty() && raw.back() == '\r')
+		{
+			raw.pop_back();
+			line.eol = 2;
+		}
 		line.raw = raw;
 		line.file = file;
 		std::string t = Trim(raw);
@@ -98,6 +115,7 @@ bool SkinFile::Load(const std::string &p)
 	lines.clear();
 	paths.clear();
 	crlfs.clear();
+	boms.clear();
 	saved.clear();
 	loaded = false;
 	crlf = false;
@@ -121,20 +139,31 @@ bool SkinFile::AddFile(const std::string &p)
 	return true;
 }
 
+// The line of a key: in the first block of that section that has it, and there the last one (the game takes the last
+// when a key is in a section twice). file -1 = any. -1 = not there.
+int SkinFile::FindKey(int file, const std::string &section, const std::string &key) const
+{
+	int n = (int)lines.size(), at = -1;
+	for (int i = 0; i < n; i++)
+	{
+		const IniLine &l = lines[i];
+		if (at >= 0 && (l.kind == IniLine::kSection || l.file != lines[at].file)) break;
+		if ((file < 0 || l.file == file) && l.kind == IniLine::kKey && IniEquals(l.section, section) && IniEquals(l.key, key))
+			at = i;
+	}
+	return at;
+}
+
 std::string SkinFile::Get(const std::string &section, const std::string &key) const
 {
-	for (const IniLine &l : lines)
-		if (l.kind == IniLine::kKey && IniEquals(l.section, section) && IniEquals(l.key, key))
-			return l.value;
-	return std::string();
+	int i = FindKey(-1, section, key);
+	return i < 0 ? std::string() : lines[i].value;
 }
 
 std::string SkinFile::GetIn(int file, const std::string &section, const std::string &key) const
 {
-	for (const IniLine &l : lines)
-		if (l.file == file && l.kind == IniLine::kKey && IniEquals(l.section, section) && IniEquals(l.key, key))
-			return l.value;
-	return std::string();
+	int i = FindKey(file, section, key);
+	return i < 0 ? std::string() : lines[i].value;
 }
 
 int SkinFile::FileOf(const std::string &section) const
@@ -187,13 +216,13 @@ std::string ReadIniValue(const std::string &path, const std::string &section, co
 	return f.Get(section, key);
 }
 
-void SkinFile::Set(const std::string &section, const std::string &key, const std::string &value)
+void SkinFile::Set(const std::string &section, const std::string &key, const std::string &value, int file)
 {
 	int n = (int)lines.size();
 	int first = -1, firstEnd = -1;
 	for (int i = 0; i < n; i++)
 	{
-		if (lines[i].kind != IniLine::kSection || !IniEquals(lines[i].section, section)) continue;
+		if (lines[i].kind != IniLine::kSection || !IniEquals(lines[i].section, section) || (file >= 0 && lines[i].file != file)) continue;
 		int end = i + 1;
 		while (end < n && lines[end].kind != IniLine::kSection && lines[end].file == lines[i].file) end++;
 		if (first < 0)
@@ -201,14 +230,18 @@ void SkinFile::Set(const std::string &section, const std::string &key, const std
 			first = i;
 			firstEnd = end;
 		}
+		bool found = false;
 		for (int k = i + 1; k < end; k++)
 			if (lines[k].kind == IniLine::kKey && IniEquals(lines[k].key, key))
 			{
-				size_t eq = lines[k].raw.find('=');
-				lines[k].raw = lines[k].raw.substr(0, eq + 1) + value;
+				// (a key that is there twice: both, so it does not matter which one is read; the blanks after = stay)
+				size_t at = lines[k].raw.find('=') + 1;
+				while (at < lines[k].raw.size() && (lines[k].raw[at] == ' ' || lines[k].raw[at] == '\t')) at++;
+				lines[k].raw = lines[k].raw.substr(0, at) + value;
 				lines[k].value = value;
-				return;
+				found = true;
 			}
+		if (found) return;
 	}
 	if (first < 0)
 	{
@@ -252,11 +285,17 @@ std::string SkinFile::Serialize(int file) const
 	bool cr = file < (int)crlfs.size() ? (bool)crlfs[file] : crlf;
 	const char *eol = cr ? "\r\n" : "\n";
 	std::string out;
+	if (file < (int)boms.size() && boms[file]) out = "\xEF\xBB\xBF";
+	bool open = false;	// the line before was the file's last one, without a line break: a line follows it now
 	for (const IniLine &l : lines)
 	{
 		if (l.file != file) continue;
+		if (open) out += eol;
 		out += l.raw;
-		out += eol;
+		open = l.eol == 3;
+		if (l.eol == 1) out += "\n";
+		else if (l.eol == 2) out += "\r\n";
+		else if (!open) out += eol;
 	}
 	return out;
 }
@@ -279,9 +318,19 @@ bool SkinFile::Save(std::string &error) const
 	{
 		std::string text = Serialize(i);
 		if (text == saved[i]) continue;
+		std::string now;
+		if (!saved[i].empty() && ReadWholeFile(paths[i], now) && now != saved[i])
+		{
+			size_t cut = paths[i].find_last_of("\\/");
+			error = "NOT saved: " + (cut == std::string::npos ? paths[i] : paths[i].substr(cut + 1)) +
+				" was changed outside the editor - press Re-read (this change is lost then)";
+			ok = false;
+			continue;
+		}
 		if (!WriteWholeFile(paths[i], text))
 		{
 			error = "Cannot write " + paths[i];
+			saved[i].clear();	// what is on disk now is not known: the next Save writes the whole file
 			ok = false;
 			continue;
 		}

@@ -186,7 +186,7 @@ static void NewStringMovesAlmostNothingInALongList()
 }
 
 // after a pile of strings is gone nothing holds the high ids: they are not worth a list
-static void FreeIdsAboveTheHighestInUseAreForgotten()
+static void FreeIdsAboveTheHighestInUseAreForgottenButAFew()
 {
 	Nvse n;
 	n.Fix();
@@ -194,7 +194,23 @@ static void FreeIdsAboveTheHighestInUseAreForgotten()
 	Fill(n.strings.avail, 11, 60000);
 	uint32_t a = n.New(n.strings), b = n.New(n.strings);
 	CHECK(a == 11 && b == 12, "%u, %u", a, b);
-	CHECK(n.strings.avail.num == 0, "%u still listed", n.strings.avail.num);
+	CHECK(n.strings.avail.num > 0 && n.strings.avail.num <= 1024, "%u still listed", n.strings.avail.num);
+}
+
+// xNVSE asks for the id under its lock and puts the variable in the map under it again: a second thread may ask in
+// between. While free ids are listed both get one of their own.
+static void TwoThreadsAtOnceGetTwoIds()
+{
+	for (uint32_t top : { 10u, 1500u, 60001u })
+	{
+		Nvse n;
+		n.Fix();
+		Fill(n.arrays.used, 1, 10);
+		Insert(n.arrays.used, top);
+		Fill(n.arrays.avail, 11, 60000, { top });
+		uint32_t a = n.UnusedId(n.arrays), b = n.UnusedId(n.arrays);
+		CHECK(a != b, "both got %u (highest in use %u)", a, top);
+	}
 }
 
 static void FewFreeIdsAreUsedLowestFirst()
@@ -337,7 +353,8 @@ int main()
 		{ "long lists are reported when they double", LongListsAreReportedWhenTheyDouble },
 		{ "finds both places", FindsBothPlaces },
 		{ "a new string moves almost nothing in a long list", NewStringMovesAlmostNothingInALongList },
-		{ "free ids above the highest one in use are forgotten", FreeIdsAboveTheHighestInUseAreForgotten },
+		{ "free ids above the highest one in use are forgotten, but a few", FreeIdsAboveTheHighestInUseAreForgottenButAFew },
+		{ "two threads at once get two ids", TwoThreadsAtOnceGetTwoIds },
 		{ "few free ids are used lowest first", FewFreeIdsAreUsedLowestFirst },
 		{ "every free id is given once", EveryFreeIdIsGivenOnce },
 		{ "the first id is 1", FirstIdIsOne },

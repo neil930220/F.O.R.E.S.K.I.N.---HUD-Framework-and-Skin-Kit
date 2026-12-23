@@ -48,6 +48,12 @@ Begin Function { sHSFFile, sHSFUser }
 		If Eval (Sv_Length sHSFLine) < 1
 			Break
 		EndIf
+		; (nothing between two bars, toggle||1: Sv_Split would leave that part out)
+		Let iHSFK := Sv_Find "||" (sHSFLine)
+		While iHSFK >= 0
+			Let sHSFLine := sHSFLine[0:iHSFK] + " " + sHSFLine[(iHSFK + 1):-1]
+			Let iHSFK := Sv_Find "||" (sHSFLine)
+		Loop
 		Let aHSFP := Sv_Split (sHSFLine) "|"
 		; (1.4.1) a heading (OptionN=- | Ammo & weapon | heading): a header on the editor's Options page - no slot
 		Let iHSFHit := 0

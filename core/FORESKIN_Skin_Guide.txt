@@ -721,7 +721,7 @@ Options - a menu for the player, like a mod menu (1.4.0). A skin or an addon lis
   below it (by widget, as the EFT skin does). It is no option: it takes no name and none of the 64. The OptionN
   numbers run on through headings and options alike, up to Option128. The player's values are kept by name, so
   renumbering the lines loses nothing.
-  An option whose IfSetting builds widgets, or that is put in as [Opt.Name] / Scale=Opt.Name, is marked "(restart)"
+  An option whose IfSetting builds widgets, or that is put in as [Opt.Name] / Scale=Opt.Name, is marked "(rebuild)"
   in the editor; say so in its Help too.
 The player changes them on the editor's Options page (or with "Options only" ticked: the editor shows nothing else
 and nothing on the HUD can be dragged). Their values go to Data\Config\FORESKIN\User\<skin>.ini (an addon:
@@ -729,7 +729,7 @@ User\Addon-<addon>.ini), never into skin.ini, so a new version of the skin keeps
 Use them:
   in a formula or condition   Opt.Name   (toggle 0 / 1, slider its number, choice its place in the list, 0 = first)
                               e.g. Plate=20,22,24,215 if Opt.Plates else 20,22,24,0  - changes show at once
-  to build a widget or not    IfSetting=Options:Layout=Tall   - shown after a game restart
+  to build a widget or not    IfSetting=Options:Layout=Tall   - shown after "Rebuild the HUD now" or a game restart
   as a colour                 @Opt.Name, or @Opt.Name,alpha for your own see-through, in any colour key, in
                               "A if COND else B" too:  Plate=@Opt.Accent if Opt.Plates else 20,22,24,0
                               and in [Palette] (Accent=@Opt.Accent, then @Accent everywhere) - changes show at once.

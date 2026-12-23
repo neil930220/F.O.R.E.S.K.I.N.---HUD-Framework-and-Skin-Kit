@@ -15,10 +15,12 @@ static uint32_t __attribute__((fastcall)) TakeId(IdSet *avail)
 	uint32_t top = used->num ? used->keys[used->num - 1] : 0;
 	uint32_t *ids = avail->keys;
 	if (avail->num > g_longest.free) g_longest = { (uint32_t)avail - (uint32_t)g_nvse, avail->num, used->num };
-	// free ids above the highest one in use are not needed: without them xNVSE counts on from there
+	// a long list is not needed above the highest id in use: without that part xNVSE counts on from there. A few stay,
+	// so that the id given out is one taken from the list, as in xNVSE: it cannot be given to a second thread that asks
+	// before the first one's variable is in the map.
 	uint32_t n = (uint32_t)(std::upper_bound(ids, ids + avail->num, top) - ids);
-	avail->num = n ? n - 1 : 0;
-	if (!n) return top + 1;
+	n = std::max(n, std::min(avail->num, kFew));
+	avail->num = n - 1;
 	if (n > kFew) return ids[n - 1];
 	uint32_t first = ids[0];
 	memmove(ids, ids + 1, (n - 1) * sizeof *ids);
