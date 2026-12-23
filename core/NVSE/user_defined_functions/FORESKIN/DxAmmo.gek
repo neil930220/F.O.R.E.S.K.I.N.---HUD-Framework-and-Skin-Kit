@@ -68,7 +68,7 @@ Begin Function {}
 		Let sHSFNm := "5.56mm (Match)"
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+AmmoName" (sHSFNm)
-	Let sHSFUp := sv_ToUpper (sHSFNm)
+	Let sHSFUp := Call (CompileScript "FORESKIN\Upper.gek") sHSFNm
 	SetUIString "HUDMainMenu/_HSF+AmmoNameUp" (sHSFUp)
 	; base and variant: split at the first bracket, the closing one dropped, spaces at the ends trimmed, then cut
 	Let sHSFBase := sHSFUp
@@ -99,15 +99,9 @@ Begin Function {}
 			EndIf
 		EndIf
 	Loop
-	Let iHSFL := Sv_Length sHSFBase
-	If iHSFL > 16
-		Let sHSFBase := sHSFBase[0:15]
-	EndIf
+	Let sHSFBase := Call (CompileScript "FORESKIN\CutTxt.gek") sHSFBase 16
 	If iHSFHas == 1
-		Let iHSFL := Sv_Length sHSFVar
-		If iHSFL > 12
-			Let sHSFVar := sHSFVar[0:11]
-		EndIf
+		Let sHSFVar := Call (CompileScript "FORESKIN\CutTxt.gek") sHSFVar 12
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+AmmoBaseUp" (sHSFBase)
 	SetUIString "HUDMainMenu/_HSF+AmmoVarUp" (sHSFVar)

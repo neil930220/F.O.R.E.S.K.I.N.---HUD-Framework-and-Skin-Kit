@@ -19,6 +19,11 @@ Begin Function {}
 		Let iHSFL := 1
 		If Eval (IsComponentLoaded (sHSFW + "/M"))
 			Let fHSFOne := GetUIFloat (sHSFW + "/M/height")
+			; (M is at full size: Fit=Both may have made the letters of T smaller)
+			Let fHSFOld := GetUIFloat (sHSFW + "/M/zoom")
+			If fHSFOld > 0
+				Let fHSFOne := fHSFOne * (GetUIFloat (sHSFW + "/T/zoom")) / fHSFOld
+			EndIf
 			Let fHSFH := GetUIFloat (sHSFW + "/T/height")
 			If fHSFOne >= 4
 				Let iHSFL := Floor (fHSFH / fHSFOne + 0.5)

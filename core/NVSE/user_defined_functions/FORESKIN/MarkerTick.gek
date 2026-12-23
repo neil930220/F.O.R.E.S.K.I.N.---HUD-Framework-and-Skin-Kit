@@ -36,6 +36,8 @@ Begin Function {}
 	Float fHSFV
 	Float fHSFGap
 	Float fHSFDiff
+	Float fHSFHalf
+	Array_Var aHSFRw
 	Float fHSFLu
 	Int iHSFPic
 	Int iHSFKind
@@ -88,6 +90,18 @@ Begin Function {}
 	Let iHSFUsed := 0
 	Let iHSFQ := 0
 	Let aHSFM := Ar_Construct "array"
+	Let aHSFRw := Ar_Construct "array"
+	; how far to the side marks are looked for: half of the compass's Fov, at least 90 degrees
+	Let fHSFHalf := 90
+	Let fHSFV := GetUIFloat (sHSFPath + "/M0/_pd")
+	If fHSFV > 0
+		Let fHSFHalf := (GetUIFloat (sHSFPath + "/width")) / fHSFV / 2
+		If fHSFHalf < 90
+			Let fHSFHalf := 90
+		ElseIf fHSFHalf > 180
+			Let fHSFHalf := 180
+		EndIf
+	EndIf
 
 	Let rHSFQuest := GetActiveQuest
 	Let iHSFQo := 0
@@ -147,7 +161,7 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_qo" iHSFQo
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ql" iHSFQl
 
-	Let aHSFList := GetCompassTargets
+	Let aHSFList := Call (CompileScript "FORESKIN\CmpTgt.gek")
 	Let iHSFN := Ar_Size aHSFList
 	Let iHSFI := 0
 	While iHSFI < iHSFN && iHSFUsed < fHSFCount
@@ -157,7 +171,7 @@ Begin Function {}
 			If rHSFRef.GetDisabled == 0 && rHSFRef.GetDead == 0 && rHSFRef.IsInInterior == iHSFIn
 				Let fHSFDist := Player.GetDistance3D rHSFRef
 				Let fHSFRel := Player.GetHeadingAngle rHSFRef
-				If fHSFDist <= 10000 && fHSFRel >= -90 && fHSFRel <= 90
+				If fHSFDist <= 10000 && fHSFRel >= (0 - fHSFHalf) && fHSFRel <= fHSFHalf
 					Let iHSFHost := rHSFRef.IsCompassHostile
 					Let fHSFDist := 0 - 1
 					Let fHSFBear := fHSFHead + fHSFRel
@@ -174,14 +188,18 @@ Begin Function {}
 		EndIf
 	Loop
 
-	Let aHSFList := Player.GetRefsInCell rHSFCell 28 2 0 2100 90
-	Let iHSFN := Ar_Size aHSFList
+	; (doors: not with the game's pictures, it has none for them)
+	Let iHSFN := 0
+	If iHSFVan == 0
+		Let aHSFList := Player.GetRefsInCell rHSFCell 28 2 0 2100 fHSFHalf
+		Let iHSFN := Ar_Size aHSFList
+	EndIf
 	Let iHSFI := 0
 	While iHSFI < iHSFN && iHSFUsed < fHSFCount
 		Let rHSFRef := aHSFList[iHSFI]
 		Let iHSFI += 1
 		If IsFormValid rHSFRef
-			If rHSFRef.GetDisabled == 0 && rHSFRef.GetTeleportDoor && iHSFVan == 0
+			If rHSFRef.GetDisabled == 0 && rHSFRef.GetTeleportDoor
 				Let fHSFRel := Player.GetHeadingAngle rHSFRef
 				Let fHSFDist := Player.GetDistance3D rHSFRef
 				Let fHSFDist := fHSFDist / 70
@@ -199,7 +217,7 @@ Begin Function {}
 		EndIf
 	Loop
 
-	Let aHSFList := Player.GetRefsInCell rHSFCell 32 5 0 20000 90 MapMarker
+	Let aHSFList := Player.GetRefsInCell rHSFCell 32 5 0 20000 fHSFHalf MapMarker
 	Let iHSFN := Ar_Size aHSFList
 	Let iHSFI := 0
 	While iHSFI < iHSFN && iHSFUsed < fHSFCount
@@ -288,13 +306,14 @@ Begin Function {}
 		EndIf
 		SetUIFloat (sHSFPath + "/M" + $iHSFK + "/_v") 1
 		If fHSFHasD > 0
+			Let aHSFRw[iHSFK] := 0 - 1
 			If fHSFDist < 0
 				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_v") 0
 			Else
 				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_b") fHSFBear
 				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_c") iHSFHost
 				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_q") iHSFHit
-				; the row: one more for every earlier marker with a distance text closer than DistanceSpacing
+				; the row: the lowest one no earlier marker with a distance text closer than DistanceSpacing has
 				Let iHSFRow := 0
 				Let iHSFJ := 0
 				While iHSFJ < iHSFK
@@ -303,12 +322,17 @@ Begin Function {}
 						Let fHSFDiff := aHSFM[iHSFJ * 7 + 5]
 						Let fHSFDiff := fHSFDiff - fHSFRel
 						If fHSFDiff < fHSFGap && fHSFDiff > (0 - fHSFGap)
-							Let iHSFRow += 1
+							; (its row is taken: the next one, and look at all again)
+							If Eval (aHSFRw[iHSFJ]) == iHSFRow
+								Let iHSFRow += 1
+								Let iHSFJ := 0 - 1
+							EndIf
 						EndIf
 					EndIf
 					Let iHSFJ += 1
 				Loop
 				SetUIFloat (sHSFPath + "/D" + $iHSFK + "/_r") iHSFRow
+				Let aHSFRw[iHSFK] := iHSFRow
 				; the text only when the rounded number changed (_dq)
 				Let iHSFDn := 10001
 				If fHSFDist <= 10000

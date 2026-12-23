@@ -1,0 +1,55 @@
+String_Var sHSFName
+String_Var sHSFKey
+String_Var sHSFFile
+String_Var sHSFDef
+String_Var sHSFT
+Array_Var aHSFC
+Array_Var aHSFOut
+Int iHSFI
+Int iHSFHud
+
+; MkCol { widget, key, file, the built-in colour }: a marker colour of the compass (Compass.gek) as r, g, b and 1 = HUD (the
+; game's HUD colour, live). Numbers, HUD, a palette name, a colour option (its colour when the HUD is built); an alpha is
+; dropped (a marker has the widget's). What cannot be read gives the built-in colour and a line in the log.
+Begin Function { sHSFName, sHSFKey, sHSFFile, sHSFDef }
+
+	Let sHSFT := GetINIString (sHSFName + ":" + sHSFKey) (sHSFFile)
+	If Eval (Sv_Length sHSFT) < 1
+		Let sHSFT := sHSFDef
+	EndIf
+	Let iHSFI := Sv_Find " if " sHSFT
+	If iHSFI > 0
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] %z takes one colour, no condition - the first one is used" sHSFName sHSFKey
+		Let sHSFT := sHSFT[0:(iHSFI - 1)]
+	EndIf
+	Let sHSFT := Call (CompileScript "FORESKIN\PalCol.gek") sHSFT sHSFFile
+	Let iHSFHud := 0
+	Let aHSFC := Sv_Split (sHSFT) ", "
+	If Eval (Ar_Size aHSFC) > 0
+		If Eval (Sv_Find "@opt." (aHSFC[0])) == 0
+			Let sHSFT := aHSFC[0]
+			Let sHSFT := Call (CompileScript "FORESKIN\IniSub.gek") ("[Opt." + sHSFT[5:-1] + "]")
+			Let aHSFC := Sv_Split (sHSFT) ", "
+		EndIf
+	EndIf
+	If Eval (Ar_Size aHSFC) > 0
+		If Eval (aHSFC[0]) == "HUD"
+			Let iHSFHud := 1
+			Let aHSFC := Sv_Split "255,182,66" ","
+		EndIf
+	EndIf
+	If Eval (Ar_Size aHSFC) < 3
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] %z=%z cannot be read - the built-in colour" sHSFName sHSFKey sHSFT
+		Let aHSFC := Sv_Split (sHSFDef) ","
+	EndIf
+	Let aHSFOut := Ar_Construct "array"
+	Let iHSFI := 0
+	While iHSFI < 3
+		Ar_Append aHSFOut (ToNumber (aHSFC[iHSFI]))
+		Let iHSFI += 1
+	Loop
+	Ar_Append aHSFOut iHSFHud
+	SetFunctionValue aHSFOut
+	Sv_Destruct sHSFT
+
+End

@@ -1,0 +1,10 @@
+Array_Var aHSFL
+
+; CmpTgtSo { }: the people the game marks on its compass (ShowOff xNVSE). A file of its own: without ShowOff only this one
+; does not compile (CmpTgt.gek asks).
+Begin Function {}
+
+	Let aHSFL := GetCompassTargets
+	SetFunctionValue aHSFL
+
+End

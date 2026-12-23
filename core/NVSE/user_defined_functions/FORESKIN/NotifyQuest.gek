@@ -171,7 +171,7 @@ Begin Function {}
 		Let sHSFV := " "
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+QstName" (sHSFV)
-	Let sHSFT := Sv_ToUpper sHSFV
+	Let sHSFT := Call (CompileScript "FORESKIN\Upper.gek") sHSFV
 	SetUIString "HUDMainMenu/_HSF+QstNameUp" (sHSFT)
 	SetUIFloat "HUDMainMenu/_HSF+QstCount" iHSFNo
 	; the same quest as at the last look: an objective done since then is "done just now" (Done 2) until the flash ends

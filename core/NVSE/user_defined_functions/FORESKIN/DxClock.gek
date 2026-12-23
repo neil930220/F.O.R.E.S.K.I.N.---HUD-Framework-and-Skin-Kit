@@ -310,9 +310,9 @@ Begin Function {}
 		SetUIString "HUDMainMenu/_HSF+LocName" (sHSFNm)
 		SetUIString "HUDMainMenu/_HSF+LocArea" (sHSFAr)
 		SetUIString "HUDMainMenu/_HSF+SysLocShown" (sHSFNm)
-		Let sHSFT := sv_ToUpper (sHSFNm)
+		Let sHSFT := Call (CompileScript "FORESKIN\Upper.gek") sHSFNm
 		SetUIString "HUDMainMenu/_HSF+LocNameUp" (sHSFT)
-		Let sHSFT := sv_ToUpper (sHSFAr)
+		Let sHSFT := Call (CompileScript "FORESKIN\Upper.gek") sHSFAr
 		SetUIString "HUDMainMenu/_HSF+LocAreaUp" (sHSFT)
 		If Eval (sHSFAr == " ")
 			SetUIFloat "HUDMainMenu/_HSF+LocHasArea" 0

@@ -90,6 +90,11 @@ Begin Function {}
 			Let fHSFV := fHSFR / 2.4 * fHSFZ / 11
 		EndIf
 	EndIf
+	; (another zoom: where you are on the picture is written again at once)
+	Let fHSFX := GetUIFloat (sHSFP + "/_a")
+	If fHSFX != fHSFV
+		SetUIFloat (sHSFP + "/_pu") (0 - 9999)
+	EndIf
 	SetUIFloat (sHSFP + "/_a") fHSFV
 	If iHSFM == 1
 		SetUIFloat (sHSFP + "/_w") fHSFV
@@ -166,7 +171,7 @@ Begin Function {}
 		If iHSFPass == 0
 			Let fHSFV := GetUIFloat (sHSFP + "/_oe")
 			If fHSFV > 0
-				Let aHSFL := GetCompassTargets
+				Let aHSFL := Call (CompileScript "FORESKIN\CmpTgt.gek")
 				Let iHSFN := Ar_Size aHSFL
 			EndIf
 		ElseIf iHSFPass == 1
@@ -180,7 +185,12 @@ Begin Function {}
 			Let fHSFV := GetUIFloat (sHSFP + "/_op")
 			Let iHSFMax := 28
 			If fHSFV == 1 && iHSFIn == 0
-				Let aHSFL := Player.GetRefsInCell rHSFCell 32 5 0 20000 180 MapMarker
+				; (a low zoom shows more than 20000 units: look further)
+				If iHSFM == 1 && fHSFZ < 6.4
+					Let aHSFL := Player.GetRefsInCell rHSFCell 32 8 0 33000 180 MapMarker
+				Else
+					Let aHSFL := Player.GetRefsInCell rHSFCell 32 5 0 20000 180 MapMarker
+				EndIf
 				Let iHSFN := Ar_Size aHSFL
 			EndIf
 		EndIf

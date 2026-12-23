@@ -116,7 +116,7 @@ Begin Function {}
 	; ---- new enemies into free slots: the compass's hostile actors every 5th frame, the crosshair's every frame
 	Let iHSFN := 0
 	If iHSFScan == 0
-		Let aHSFList := GetCompassTargets
+		Let aHSFList := Call (CompileScript "FORESKIN\CmpTgt.gek")
 		If rHSFAim != PlayerRef
 			Ar_Append aHSFList rHSFAim
 		EndIf

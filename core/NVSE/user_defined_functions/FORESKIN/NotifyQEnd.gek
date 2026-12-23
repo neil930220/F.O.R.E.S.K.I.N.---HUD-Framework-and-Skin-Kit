@@ -51,7 +51,7 @@ Begin Function { rHSFQ, iHSFKind }
 		Let sHSFV := Call rHSFSafe sHSFV
 		SetUIString "HUDMainMenu/_HSF+NtfBTitle" (sHSFV)
 		SetUIString "HUDMainMenu/_HSF+NtfBName" (sHSFName)
-		Let sHSFT := Sv_ToUpper sHSFName
+		Let sHSFT := Call (CompileScript "FORESKIN\Upper.gek") sHSFName
 		SetUIString "HUDMainMenu/_HSF+NtfBNameUp" (sHSFT)
 		SetUIFloat "HUDMainMenu/_HSF+NtfBKind" iHSFKind
 		SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0
