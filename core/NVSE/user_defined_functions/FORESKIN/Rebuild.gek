@@ -20,11 +20,22 @@ Int iHSFR
 ; (Destroy(true), the same call inventory lists use), except while the engine drags a tile or runs a menu event of
 ; that tile - both only in menu mode (docs/NOTES.md 2026-12-16). Hotkey.gek waits for: editor closed, not in combat.
 ; HSF_Root/HSFRb (Loader.gek): _r = a rebuild is asked for, _s = "|" + the skin built now, _g = rebuilds so far (the
-; editor DLL takes a new snapshot of the skin when _g changes).
+; editor DLL takes a new snapshot of the skin when _g changes). Returns 1 when it was done.
 Begin Function {}
 
 	Let fHSFT0 := GetTimePlayed 0
 	Let sHSFSkin := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	If Eval (Sv_Length sHSFSkin) < 1
+		Let sHSFSkin := "Vanilla"
+	EndIf
+	SetFunctionValue 0
+	; a skin that cannot be read: the HUD stays as it is (it was destroyed first and nothing came back)
+	If Eval (GetINIFloat "Skin:BaseHeight" ("FORESKIN/Skins/" + sHSFSkin + "/skin")) < 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: NOT done - skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
+		MessageEx "FORESKIN: the skin %z was not found - the HUD stays as it is" sHSFSkin
+		Sv_Destruct sHSFSkin
+		Return
+	EndIf
 	; (a log line before every step: after a crash the last one names the step)
 	; the DLL checks every tile value under HSF_Skin and the engine's reaction map first (FORESKIN:ValueCheck): a broken
 	; one (2026-12-19: HSF_CdmTargets with Stewie's Tweaks bMenus=1 after the editor) crashed the unload - then the HUD
@@ -163,6 +174,7 @@ Begin Function {}
 	Let fHSFLoaded := IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin"
 	Let fHSFT0 := (GetTimePlayed 0) - fHSFT0
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "rebuild: done in %.0f ms (skin there: %g, addons pending: %g, rebuild %g)" fHSFT0 fHSFLoaded fHSFPend fHSFGen
+	SetFunctionValue 1
 	Sv_Destruct sHSFSkin, sHSFPre, sHSFK
 
 End

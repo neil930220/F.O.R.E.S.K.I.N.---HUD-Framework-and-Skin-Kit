@@ -93,10 +93,14 @@ Int iHSFSt
 
 	Let fHSFBase := GetINIFloat "Skin:BaseHeight" (sHSFFile)
 	If fHSFBase < 1
-		PrintC "[FORESKIN] skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
-		Sv_Destruct sHSFSkin, sHSFFile
-		Return
+		; (the Vanilla skin instead, and a word to the player)
+		Let sHSFSkin := Call (CompileScript "FORESKIN\SkinFall.gek") sHSFSkin
+		Let sHSFFile := "FORESKIN/Skins/" + sHSFSkin + "/skin"
+		Let fHSFBase := GetINIFloat "Skin:BaseHeight" (sHSFFile)
+		If fHSFBase < 1
+			Sv_Destruct sHSFSkin, sHSFFile
+			Return
+		EndIf
 	EndIf
 	Let fHSFScale := 960 / fHSFBase
 	; SkinScale (1.4.0): the skin's scale, for addons that read the pixel channels (EnemyScreenX / Y, TgtScreenX / Y ...):

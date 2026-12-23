@@ -746,6 +746,16 @@ static void LoadSkin()
 	g_overlay = ReadUi("HUDMainMenu/_HSFOverlay", 0) > 0.5;
 	if (g_overlay) g_skinName = "None";
 	std::string path = g_root + "Data\\Config\\FORESKIN\\Skins\\" + g_skinName + "\\skin.ini";
+	if (!g_overlay && GetFileAttributesA(path.c_str()) == INVALID_FILE_ATTRIBUTES)
+	{
+		// Skin= names a skin that is not there: SkinFall.gek built Vanilla (HSFRb/_s = "|" + the skin the HUD has)
+		std::string s = ReadUiText("HUDMainMenu/HSF_Root/HSFRb/_s");
+		if (s.size() > 1 && s[0] == '|' && !IniEquals(s.substr(1), "None"))
+		{
+			g_skinName = s.substr(1);
+			path = g_root + "Data\\Config\\FORESKIN\\Skins\\" + g_skinName + "\\skin.ini";
+		}
+	}
 	g_skinError.clear();
 	g_addonNames.clear();
 	if (!g_skin.Load(path))

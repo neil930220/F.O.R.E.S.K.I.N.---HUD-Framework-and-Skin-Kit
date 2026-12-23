@@ -1,0 +1,21 @@
+String_Var sHSFSkin
+String_Var sHSFN
+
+; SkinFall { the skin's folder }: Loader.gek when that skin.ini is missing or has no BaseHeight. FORESKIN's HUD file has
+; no health, AP or compass of its own, so without a skin the player saw no HUD at all and no word about it (review
+; 2026-12-23): the Vanilla skin is built instead and a box says why. FORESKIN.ini keeps its Skin= (the skin's mod may
+; only be switched off). Returns the folder to use.
+Begin Function { sHSFSkin }
+
+	PrintC "[FORESKIN] skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
+	If Eval sHSFSkin != "Vanilla" && sHSFSkin != "None"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "the Vanilla skin is built instead"
+		MessageBoxEx "FORESKIN: the skin %z was not found (Skin= in FORESKIN.ini). The Vanilla skin is used now." sHSFSkin
+	EndIf
+	Let sHSFN := "Vanilla"
+	SetUIString "HUDMainMenu/HSF_Root/HSFRb/_s" ("|" + sHSFN)
+	SetFunctionValue sHSFN
+	Sv_Destruct sHSFN
+
+End

@@ -76,8 +76,10 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/HSFRb/_m" 0
 		rHSFFn = CompileScript "FORESKIN\Rebuild.gek"
 		If Eval IsFormValid rHSFFn
-			Call rHSFFn
-			MessageEx "FORESKIN: skin switched"
+			Let iHSFNow := Call rHSFFn
+			If iHSFNow == 1
+				MessageEx "FORESKIN: skin switched"
+			EndIf
 		Else
 			MessageEx "FORESKIN: Rebuild.gek did not compile - restart the game for the new skin"
 		EndIf

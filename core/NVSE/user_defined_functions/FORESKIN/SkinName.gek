@@ -1,0 +1,25 @@
+String_Var sHSFN
+String_Var sHSFS
+
+; SkinName { }: the folder of the skin the HUD is built from (HSF_Root/HSFRb/_s, Loader.gek) - Vanilla when the one
+; FORESKIN.ini names could not be read (SkinFall.gek); before the first build, and in overlay mode, what FORESKIN.ini says.
+Begin Function {}
+
+	Let sHSFN := ""
+	Let sHSFS := GetUIString "HUDMainMenu/HSF_Root/HSFRb/_s"
+	If Eval (Sv_Length sHSFS) > 1
+		Let sHSFN := sHSFS[1:-1]
+		If Eval sHSFN == "None"
+			Let sHSFN := ""
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFN) < 1
+		Let sHSFN := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	EndIf
+	If Eval (Sv_Length sHSFN) < 1
+		Let sHSFN := "Vanilla"
+	EndIf
+	SetFunctionValue sHSFN
+	Sv_Destruct sHSFN, sHSFS
+
+End
