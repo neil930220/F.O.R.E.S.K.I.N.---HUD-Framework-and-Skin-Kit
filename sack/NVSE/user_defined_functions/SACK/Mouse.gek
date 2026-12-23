@@ -15,8 +15,8 @@ Begin Function { iHSFOn }
 
 	; S.A.C.K. mouse mode: 1 = the HUD cursor on (JIP ToggleHUDCursor) and the player frozen like in FORESKIN's editor -
 	; the game controls 0..27 (not 25 / 26 quicksave / quickload) that nothing else had switched off, remembered in
-	; the SACK tile's traits _ca (controls 0..13) / _cb (14..27) as bits - a tile outlives loading a save, a temporary
-	; AuxVar does not (1.0: a save loaded in mouse mode left the player frozen). The world goes on. 0 = cursor off,
+	; the SACK tile's traits _ca (controls 0..13) / _cb (14..27) as bits - (1.0: a save loaded in mouse mode left
+	; the player frozen). The world goes on. 0 = cursor off,
 	; those controls back.
 	If iHSFOn == 1
 		ToggleHUDCursor 1

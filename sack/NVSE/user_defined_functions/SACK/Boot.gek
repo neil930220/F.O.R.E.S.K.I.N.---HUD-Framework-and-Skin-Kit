@@ -150,7 +150,7 @@ Begin Function {}
 	EndIf
 
 	; the parts the every-frame script calls: say now which one does not compile
-	Let aHSFParts := Ar_List "Keys", "BuildGrid", "Grid", "Fill", "ItemCat", "ShortName", "Sel", "Mark", "Rev", "Take", "TakeIR", "Skill", "ItemTime", "Found", "Steal", "Preview", "Mouse", "TickMouse", "Act", "Scripted", "Open", "Shut", "Pop", "PopTick", "PopSnd", "PopCtx", "PopAmt", "PopIsp", "Isp", "Isp3d", "IspDsc", "Info", "InfRow", "InfAdd"
+	Let aHSFParts := Sv_Split "Keys|BuildGrid|Grid|Fill|ItemCat|ShortName|Sel|Mark|Rev|Take|TakeIR|Skill|ItemTime|Found|Steal|Preview|Mouse|TickMouse|Act|Scripted|Open|Shut|Pop|PopTick|PopSnd|PopCtx|PopAmt|PopIsp|Isp|Isp3d|IspDsc|Info|InfRow|InfAdd" "|"
 	ForEach aHSFE <- aHSFParts
 		Let sHSFName := aHSFE["value"]
 		Let rHSFFn := CompileScript ("SACK\" + sHSFName + ".gek")

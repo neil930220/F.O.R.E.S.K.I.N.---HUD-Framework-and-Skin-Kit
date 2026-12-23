@@ -763,7 +763,8 @@ TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not cha
   "placement check" at game start logged exactly this: XPNext tile 716.7, computed 1016.7). Renamed to `_bq` in
   Text.gek / TextTick.gek / Bench.gek (dev patched in place). TESTED OK by the user 2026-12-03 22:44 ("ok it work"). Is bf151bc in the released 1.1.0? -> check;
   if yes it is a bug in the release (EFT XP numbers, RAD/SEC) - changelog: "Fixed: texts placed from a parent's right
-  edge sat at its left". The DLL's second full push (769f8ff) is harmless but no longer needed.
+  edge sat at its left". The DLL's second full push (769f8ff) was NOT harmless: with Grow= it moved boxes by
+  the grown width once more (review 2026-12-23, D2-1). Taken out.
   Also: other chats patch the dev mod at the same time (chat/location-clock 22:02 patched Text.gek / DataStart /
   Channels in place) - my whole-file Text.gek copies had dropped its channel list; put back in the dev file. Patch dev
   files in place, do not copy whole files, while several chats are deploying.

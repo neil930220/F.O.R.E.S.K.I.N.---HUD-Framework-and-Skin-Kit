@@ -14,8 +14,8 @@ User Interfaces
 --- Requirements (Nexus requirement fields) ---
 Nexus:     New Vegas Script Extender (NVSE xNVSE)  (67883)
            JIP LN NVSE Plugin                      (58277)
-           JohnnyGuitar NVSE                       (66927)   note: "floating enemy bar, quest banner, limb hit / heal data"
-           ShowOff xNVSE Plugin                    (72541)   note: "optional - for notification cards"
+           JohnnyGuitar NVSE                       (66927)   note: "required - nothing works without it"
+           ShowOff xNVSE Plugin                    (72541)   note: "the marks on the compass, notification cards"
            UIO - User Interface Organizer          (57174)
 Off-site:  REMOVE the Vanilla UI Plus requirement (it is optional since 1.2.0 - the description says so)
 
@@ -120,9 +120,9 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [list]
 [*]Fallout: New Vegas 1.4.0.525 (Steam or GOG) with [url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url]
 [*][url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE Plugin[/url]
-[*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] (the floating enemy bar, the quest banner, limb hit / heal data)
+[*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] - nothing works without it
 [*][url=https://www.nexusmods.com/newvegas/mods/57174]UIO - User Interface Organizer[/url]
-[*]Optional: [url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for notification cards (skins that draw the corner messages)
+[*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - the marks on the compass and the map, and the notification cards
 [*]Optional: [url=https://www.moddb.com/mods/vanilla-ui-plus]Vanilla UI Plus[/url] (ModDB) - works with it and without it
 [*]For large load orders (1000+ mods): a heap replacer - New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the game's memory heap is fixed at 500 MB and a big load order can fill it before the HUD is built (crash while loading a save, Crash Logger shows "Default Heap" near 500 MB). FORESKIN itself uses only a few MB.
 [/list]

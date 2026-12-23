@@ -63,7 +63,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][b]Notifications in the Tarkov look[/b] - the game's corner messages become one-line cards with lime pictures, bottom right ("Game saved" with a spinner, items added merged into one line), a framed task list for your active quest, and a TASK COMPLETED / TASK FAILED banner. With Smooth Notifications installed, FORESKIN leaves the messages to it (Notify.ini Takeover=Force for these cards).
 [*][b]Options[/b] on the editor's Options page: the dark plates behind the texts on or off, and their colour.
 [*][b]Prompt[/b] - the rows under it (VAL/WG, CARRYING, TOO HEAVY, locks ...) close up when one is not shown, and what you drag in the editor lands where the game shows it. No "<no name>" over nameless things.
-[*][b]Cleaner by default[/b] - the big clip count, the weapon picture and its condition bar are switched off; tick them in the editor to bring them back.
+[*][b]Cleaner by default[/b] - the big clip count, the weapon picture and its condition bar are switched off, like the rest of the ammo display; the editor's Options page brings them back (Ammo and weapon: Ammo or Full, then Rebuild the HUD now).
 [*][b]B.O.N.E.R. built in[/b] - the EFT-style body panel: six parts that fill with their condition, the hit part flashes, healing pulses green, and a column of your active effects with their time left. Figures EFT, UMP45 and Vault Boy; every option on the editor's Options page. You do not need the separate [url=https://www.nexusmods.com/newvegas/mods/101020]B.O.N.E.R.[/url] download with this skin.
 [*][b]Quest cards[/b] - NEW TASK when a quest is added, objectives, quest done / failed, in the same look; the game's quest popups are hidden.
 [/list]
@@ -94,7 +94,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][b]Posture[/b] - a soldier figure that stands, crouches and goes prone with you (prone needs [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url]), animated in between. Its helmet and body armour show the condition of what you wear: bone = good, amber = worn, red = about to break.
 [*][b]Action points[/b] - a framed blue-to-teal bar; the frame turns red below 30 percent. AP held back by hunger, thirst and sleep (RAD - Radiation (is) Actually Dangerous) shows as a dim yellow trough.
 [*][b]Compass[/b] - under the AP bar: a 90 degree view, yellow letters, and icons of its own for places, doors, quest targets and people, with their distance. Hostiles in red.
-[*][b]Ammo[/b] - the reserve and the ammo type, bottom right, while a weapon that uses ammo is equipped. In the skin but switched off (tick them in the editor): a big clip count that turns red when the clip is empty, a detailed black and white picture of the equipped weapon above it and a thin condition bar, red below 25 percent.
+[*][b]Ammo[/b] - off by default. Turn it on in the editor (F11): Options page, Ammo and weapon, then "Rebuild the HUD now". [b]Ammo[/b]: a big clip count that turns red when the clip is empty, the reserve and the ammo type, bottom right, while a weapon that uses ammo is equipped. [b]Full[/b]: also a detailed black and white picture of the weapon and a thin condition bar, red below 25 percent.
 [*][b]Enemy[/b] - a health bar and name floating above the enemy you are fighting.
 [*][b]Radiation[/b] - an icon with the current rads per second, while you take rads.
 [*][b]Hardcore needs[/b] - in the EFT look: an icon per need (water, a lightning bolt for food, zzz for sleep), what is left out of 100 and the change per game hour, red from the advanced stage. Armour and helmet condition next to them, red below 25 percent (switched off by default).
@@ -123,7 +123,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [/list]
 
 [size=4][b]Make it yours[/b][/size]
-Everything can be moved, resized and recoloured in the editor - drag it on the HUD or change it in the panel; pick a prompt type in the editor to arrange the prompt for doors, containers, people ... one by one. Your changes are saved in the skin at once. The damage threshold shield, the sneak scale, the armour and helmet condition, the clip count, the weapon picture and its condition bar are in the skin but switched off; tick them in the editor to use them. The plates and their colour are on the Options page.
+Everything can be moved, resized and recoloured in the editor - drag it on the HUD or change it in the panel; pick a prompt type in the editor to arrange the prompt for doors, containers, people ... one by one. Your changes are saved in the skin at once. The damage threshold shield, the armour and helmet condition are in the skin but switched off; tick them in the editor to use them. The ammo display (off by default), the sneak scale, the plates and their colour are on the Options page.
 
 [size=4][b]S.H.A.F.T. and B.O.N.E.R.[/b][/size]
 B.O.N.E.R. is built in the same way: you do not need its own download with this skin (if it is installed, this skin skips it).

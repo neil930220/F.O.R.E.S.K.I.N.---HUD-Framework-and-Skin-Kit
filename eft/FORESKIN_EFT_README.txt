@@ -63,6 +63,9 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
+1.4.3 (not released)
+- Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.
+
 1.4.2
 - New: the notification cards, the task list and the banner grow with long texts: a long message goes on in the
   next line and its card grows taller and wider (up to a limit), and the cards above move up to make room.
@@ -96,8 +99,8 @@ CHANGES
 - New: options on the editor's Options page: Plates (the dark plates behind the texts on / off) and the plate colour.
 - Changed: the rows under the prompt (VAL/WG, CARRYING, TOO HEAVY, locks ...) stack and close up when one is not
   shown; the prompt widgets were laid out again on the new prompt anchor.
-- Changed: the ammo count, the weapon condition bar and the weapon picture are switched off by default (turn them
-  on in the editor).
+- Changed: the ammo count, the weapon condition bar and the weapon picture are switched off by default (since
+  1.4.1: the editor's Options page, "Ammo and weapon", Ammo or Full, then Rebuild the HUD now).
 - Fixed: no "<no name>" over nameless things (a scope's Hold Breath line).
 - Needs F.O.R.E.S.K.I.N. 1.4.0.
 

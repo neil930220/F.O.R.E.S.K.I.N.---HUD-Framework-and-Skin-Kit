@@ -2228,8 +2228,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   itself after days): the new things have to be searched. Not tested in game yet.
 
 ## S.A.C.K. 1.0 fix before upload: loading a save forgot every search (2026-12-05)
+- (Corrected 2026-12-23 from JIP's source, serialization.h:217: "*" AuxVars are NOT cleared when a save loads, only
+  when the game ends. They keep the values of the save played before; reset them by hand after a load.)
 - The container's search state was JIP temporary AuxVars (*SACKSt / *SACKRv / *SACKDn / *SACKFb / *SACKFh): not saved,
-  and cleared when a save loads (user). Now SACKSt / SACKRv / SACKDn / SACKFb / SACKFh, saved in the co-save. The
+  gone after a game restart. Now SACKSt / SACKRv / SACKDn / SACKFb / SACKFh, saved in the co-save. The
   put-in snapshot (*SACKSn / Sc / Sd) and the per-list values on the player stay temporary. Searches made before
   this change are not carried over. Not tested in game yet.
 
@@ -4243,7 +4245,8 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   0x0072e6c0 (service flags: 40/41 flag 1, 24 flag 2, 31/50/103 flag 0x400, 46 keys never, 49 value>0 and 0x400, 25
   flag 8, 47 by equip type 10/11/12/13 -> 0x20/0x40/0x10/0x4; plus playable / name / gold) and the player side with
   BarterMenu_PlayerFirstPassFilterFunc 0x0072e570 (playable, quest, gold, name, keys). B.A.N.K. Pack.gek uses its
-  service block for the SELL side and now for the loose items; the trader's own / container items still skip it.
+  service block for the SELL side and now for the loose items; the trader's own / container items
+  go through it too since 1.1.1.
 - Loose buy: stock removes ownership and adds the world ref to the player (vtable+0x3d0). Loose.gek: SetOwnership
   (no owner = player) + Activate PlayerRef (default activation, no OnActivate), logs if the player count did not rise.
 - BANK.dll 0.1 (2026-12-19): B.A.N.K.'s own helper plugin like OVUM.dll. BANK:FactionSell reads traits _fsh/_fsl

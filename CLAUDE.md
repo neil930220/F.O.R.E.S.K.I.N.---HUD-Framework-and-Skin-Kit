@@ -87,7 +87,8 @@ Version string: `HSF_EDITOR_VERSION` in `editor/src/main.cpp`; `Boot.gek` prints
 ships `Skin=Vanilla`, no probe or test files in `core/`.
 
 ## Script (.gek, NVSE UDF) rules learned the hard way
-- `Sv_Destruct` takes at most 9 names. Avoid `|| Eval`. No negative literals as arguments, nor in a plain
+- `Sv_Destruct` takes at most 9 names, `Ar_List` at most 20 values (the rest is dropped without a word; `Ar_Append`
+  the others). Avoid `|| Eval`. No negative literals as arguments, nor in a plain
   `If x > -1` ("Failed to precompile", C.O.N.D.O.M. Post.gek): write `(0 - n)` or `>= 0`.
 - No bit operators `&` `|` in a UDF file (`(i & 1) == 0`, `i | 1`): "Failed to precompile" (C.O.N.D.O.M. Tick.gek,
   2026-12-06). Use a counter or separate flags.

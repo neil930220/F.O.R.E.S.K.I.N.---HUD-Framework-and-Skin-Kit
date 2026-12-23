@@ -76,6 +76,14 @@ def lint(path):
                     probs.append((n, 'InjectUIComponent XML string must end with a space ("%z ") - tools/inject_pad.py'))
             except ValueError as e:
                 probs.append((n, 'InjectUIComponent arguments not understood (%s)' % e))
+        # 2026-12-23: Ar_List takes 20 values, the rest is dropped without a word (S.A.C.K.'s 23 keys, its part list)
+        m = re.search(r'\bAr_List\s+(.*)', bare, re.I)
+        if m:
+            args = m.group(1)
+            while re.search(r'\([^()]*\)', args):
+                args = re.sub(r'\([^()]*\)', 'x', args)
+            if args.count(',') + 1 > 20:
+                probs.append((n, 'Ar_List with %d values (the game keeps 20) - Ar_Append or Sv_Split' % (args.count(',') + 1)))
         if k == 'begin' and '{' in bare:
             # xNVSE: a function's parameters must be declared above its Begin line
             for prm in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', bare.split('{', 1)[1].split('}')[0]):

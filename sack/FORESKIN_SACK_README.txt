@@ -98,6 +98,10 @@ FILES
 
 CHANGES
 -------
+1.1.3 (not released)
+      - Fix: some of the game's keys still worked under the open grid (only the first 20 of 23 were switched off), and
+        all of them came back after mouse mode.
+      - Font=0 follows the skin the HUD is really built from.
 1.1.2 - Fix: S.A.C.K. could damage the game's memory a little every time it built its grid, menus and INSPECT
         window (one byte past each piece it added), which could crash the game later, mostly with Psycho Engine Fixes.
         Every piece now leaves room for it. Works with F.O.R.E.S.K.I.N. 1.3.0 or newer; with 1.4.2 F.O.R.E.S.K.I.N.'s

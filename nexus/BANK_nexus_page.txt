@@ -81,13 +81,19 @@ Mod manager, start the game, talk to a trader. Settings in Data\Config\FORESKIN\
 [*]Demorome - ShowOff xNVSE (item values)
 [/list]
 
---- Files tab: 1.1 upload (one MAIN file; 1.0 -> old versions) ---
+--- Files tab: 1.1.1 upload (one MAIN file; 1.1 -> old versions) ---
 Main file
   Name:        B.A.N.K. - Barter And Negotiation Kit
-  Version:     1.1
-  File:        FORESKIN-BANK-1.1.zip
+  Version:     1.1.1
+  File:        FORESKIN-BANK-1.1.1.zip
   Description: The EFT-style trader screen. Needs F.O.R.E.S.K.I.N. 1.4.1 or newer and ShowOff xNVSE. Item pictures: run S.P.E.R.M. (link in the description).
-Mod version (page): 1.1
+Mod version (page): 1.1.1
+
+--- Changelog (Nexus changelog, version 1.1.1) ---
+- Fixed: a trader's caps were counted twice; a sale the trader could not pay went through and you lost the goods without the caps. The caps are right now, and such a deal is refused.
+- Fixed: selling one of two equal things took off the one you wear.
+- Fixed: your side left out things the game lets you sell to this trader (bank.ini VendorFilter=1 keeps the old way), and the trader's side showed things the game does not offer.
+- Fixed: some keys still worked under the trade screen, and the keys were not given back after the SEARCH box.
 
 --- Changelog (Nexus changelog, version 1.1) ---
 - The trader's goods now match the game's own trade menu: the containers the trader owns in its shop (fixes the empty stock with Ammo Vending Machines and other vending machine mods), and the things lying in the shop that belong to the trader or to a faction the trader sells for (Moira Brown, Gloria Van Graff ...). A bought shelf item is taken off the shelf.

@@ -1,4 +1,4 @@
-B.A.N.K. - Barter And Negotiation Kit, 1.1
+B.A.N.K. - Barter And Negotiation Kit, 1.1.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -41,6 +41,8 @@ SETTINGS
 Data\Config\FORESKIN\Addons\BANK\bank.ini:
 - Sounds=1      the game's menu, caps and pick-up / put-down sounds (0 = none)
 - HoverSounds=1 the soft ticks when you hover items and buttons or scroll (0 = off)
+- VendorFilter=0 1 = your side shows only what this trader buys (for Stewie's Tweaks' option that does the same in
+                the game's trade menu); 0 = everything you can sell, as the game does
 - Debug=0       1 = write every open / click / close and the trader stock search to Data\Config\FORESKIN\FORESKIN.log
                 and BANK_dll.log in the game folder (for bug reports)
 Off without uninstalling: untick it in your mod manager - nothing is kept in your save.
@@ -65,6 +67,12 @@ FILES
 
 CHANGES
 -------
+1.1.1 - Fix: a trader's caps were counted twice. A sale the trader could not pay went through and you lost the goods
+        without the caps. The caps are right now, and such a deal is refused.
+      - Fix: selling one of two equal things took off the one you wear.
+      - Fix: your side left out things the game lets you sell to this trader (VendorFilter=1 keeps the old way), the
+        trader's side showed things the game does not offer.
+      - Fix: some keys still worked under the trade screen, and the keys were not given back after the SEARCH box.
 1.1   - The trader's goods now match the game's own trade menu: also the containers the trader owns in its shop
         (fixes the empty stock with Ammo Vending Machines and other vending machine mods), the things lying in the
         shop that belong to the trader or to a faction the trader sells for (Moira Brown, Gloria Van Graff ...).

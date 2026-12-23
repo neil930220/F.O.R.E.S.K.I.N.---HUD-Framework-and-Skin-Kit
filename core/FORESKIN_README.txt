@@ -22,11 +22,11 @@ REQUIREMENTS
     https://www.nexusmods.com/newvegas/mods/67883
 - JIP LN NVSE Plugin
     https://www.nexusmods.com/newvegas/mods/58277
-- JohnnyGuitar NVSE (used by skins with a floating enemy health bar, and for the quest completed / failed banner)
+- JohnnyGuitar NVSE (nothing of F.O.R.E.S.K.I.N. works without it: no health, no AP, no compass)
     https://www.nexusmods.com/newvegas/mods/66927
 - UIO - User Interface Organizer
     https://www.nexusmods.com/newvegas/mods/57174
-- ShowOff xNVSE (for notification cards: a skin with HideStock=Messages draws the game's corner messages)
+- ShowOff xNVSE (the marks on the compass and the map, and the notification cards)
     https://www.nexusmods.com/newvegas/mods/72541
 - A heap replacer for large load orders: New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the
   game's own memory heap is fixed at 500 MB; a load order of 1000+ mods can fill it before FORESKIN is built, and
@@ -190,6 +190,18 @@ CHANGES
   the ammo in your weapon by a table of the skin (Source=AmmoPic, ammo.ini). Skin Guide section 12.
 - New in formulas: Lines.<Widget>, how many lines a text takes. Skin Guide section 8.
 - All of these run only while the skin or an addon uses them: a skin without them costs nothing more.
+- Fixed: after a second save load in one session, or one press of the F.O.R.E.S.K.I.N. key, the limb hit flashes, the
+  "new task" card and the quest completed / failed banner did not come any more.
+- Fixed: withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list.
+- Fixed: ammo names that begin with a letter that is not English (Russian, Polish, Chinese ...) lost their first word.
+- Fixed: the plates of the notification cards and the quest tracker did not grow with their text, and a card above
+  another one that grew was drawn over it.
+- Fixed: a skin that is missing (Skin= misspelled, its mod switched off) left no HUD at all. The Vanilla skin is used
+  and a box says so; switching to such a skin in game leaves the HUD as it is.
+- Fixed (editor): moving, undo, redo and revert put a growing card, its texts and a widget with a formula in X / Y at
+  the wrong place until the next rebuild.
+- Fixed (editor): undo, redo and revert no longer stop the game for seconds; Esc closes the editor again.
+- Fixed: the 3D INSPECT window of S.A.C.K. could crash the game when a save was loaded while it was open.
 
 1.4.2 (2026-12-19)
 - New: long texts keep to a width. Text MaxWidth= with Fit=Wrap (the default: on in the next line), Shrink (smaller
