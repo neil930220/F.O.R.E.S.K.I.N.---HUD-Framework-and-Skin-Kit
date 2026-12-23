@@ -11,7 +11,7 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 ITEM = os.path.join(REPO, 'tools', 'item_icons')
 WEAP = next(c for c in [os.path.join(REPO, 'tools', 'weapon_icons'), os.path.join(REPO, '..', 'detail-icons', 'tools', 'weapon_icons')]
             if os.path.isfile(os.path.join(c, 'render3d.py')))
-VERSION = '1.3'
+VERSION = '1.4'
 # built in a new temp folder each time (nothing is deleted - the sandbox this was made in could not delete files)
 DIST = os.path.join(tempfile.mkdtemp(prefix='sperm_'), 'SPERM')
 APP = os.path.join(DIST, 'app')

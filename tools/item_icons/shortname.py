@@ -160,7 +160,8 @@ def overrides(path):
     by_id, by_name = {}, {}
     try:
         sec = ''
-        for line in open(path, encoding='cp1252', errors='replace'):
+        import sizes
+        for line in sizes.ini_lines(path):
             line = line.strip()
             if line.startswith('['): sec = line.lower(); continue
             if '=' in line and not line.startswith(';'):

@@ -1,4 +1,4 @@
-S.P.E.R.M. - Static Prop & Equipment Render Module  1.3
+S.P.E.R.M. - Static Prop & Equipment Render Module  1.4
 by ImBald
 =====================================================================================================
 
@@ -19,11 +19,12 @@ HOW TO USE
 3. Wait until it says Done. You can close it any time: run it again and it goes on where it stopped.
 4. In MO2, press F5 and tick the new mods:
      "S.P.E.R.M. Item Pictures"       anywhere below F.O.R.E.S.K.I.N.
-     (S.P.E.R.M. 1.2 made "S.A.C.K. Local Icons": its pictures are taken over the first time, nothing is drawn
-     again - then untick the old mod)
+     (S.P.E.R.M. 1.2 made "S.A.C.K. Local Icons": its pictures are taken over the first time and drawn again
+     once - then untick the old mod)
      "FORESKIN Local Weapon Icons"    below F.O.R.E.S.K.I.N. (and its TTW Weapon Icons)
 
-Run it again after you add or change mods: it only draws what is new or changed.
+Run it again after you add or change mods: it only draws what is new or changed - a new model or new textures.
+(Pictures made by 1.3 or older do not know their textures yet: after a retexture run it once with --redo.)
 
 Only one kind:
      .\SPERM.bat --mo2 "E:\fallout_nuclear_sunset\game" --what weapons     only the F.O.R.E.S.K.I.N. weapon icons
@@ -31,6 +32,8 @@ Only one kind:
 
 Vortex / manual install - use the game's Data folder instead of --mo2 (the files go straight into Data):
      .\SPERM.bat --data "C:\Games\Fallout New Vegas\Data"
+The weapon icons then replace F.O.R.E.S.K.I.N.'s own files in Data: install F.O.R.E.S.K.I.N. again to go back, or
+leave them alone with --what items.
 
 More options (after the command above):
   --profile NAME     another MO2 profile (default: the one MO2 has selected)
@@ -61,6 +64,10 @@ Other mods still use automatic matching. Special items such as cells and rockets
 Ammo calibres: cartridges_local.ini next to SPERM.bat (never written) - [Map] EditorID=calibre or none (keep the
 game model), [MapByName] name=calibre, [Calibre] your own sizes / colours. app\cartridges.ini explains it.
 
+Short names on the tiles: shortnames_local.ini next to SPERM.bat (never written) - [Short] EditorID=text,
+[ShortByName] Item Name=text.
+A line of these files that cannot be used is named when S.P.E.R.M. starts.
+
 Without --mo2 / --data it looks for MO2 in the SPERM folder and the folders above it, and in MO2's global
 instances; if that finds nothing, give the folder as shown above.
 
@@ -74,6 +81,8 @@ The pictures are made from your own game files: they are for your own game. Do n
 
 PROBLEMS
 --------
+- "plugin not found" / "plugin not read": the items of that plugin are left out.
+- "One of the processes was ended from outside": mostly the memory was full. Start it again with --jobs 2.
 - _sperm_failed.txt (in the output folder) lists the models that could not be drawn - those items show their
   Pip-Boy icon in S.A.C.K. / B.A.N.K.
 - _sperm_failed_weapons.txt does the same for weapons - those show F.O.R.E.S.K.I.N.'s picture for their weapon type.
@@ -81,6 +90,12 @@ PROBLEMS
 
 CHANGES
 -------
+1.4  (not released) Really goes on where it stopped: what is drawn is kept every ten seconds, with Ctrl+C and when a
+     process dies (it waited for ever then). New textures make a picture again. One odd plugin, model or ini line no
+     longer ends the whole run, and what is left out is said. Works with MO2 profiles, folders and plugins with names
+     that are not English, and with plugins in MO2's Overwrite. Needs much less memory. An item without a picture
+     shows its Pip-Boy picture, not an empty tile. Icons for unarmed weapons that have only a world model, and for
+     weapons a later plugin renames. shortnames_local.ini.
 1.3  Item pictures go to a folder of their own (Config\FORESKIN\SPERM\items.ini, Textures\FORESKIN\SPERM\), in
      the mod "S.P.E.R.M. Item Pictures": S.A.C.K. and B.A.N.K. both read it. The 1.2 output is taken over once.
      See-through parts (bottles, bags, framed posters) are drawn see-through, not cut. Reads models with broken

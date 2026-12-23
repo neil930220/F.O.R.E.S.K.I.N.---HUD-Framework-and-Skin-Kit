@@ -4,30 +4,30 @@ detailed black-and-white picture, both sides. Same files and names as FORESKIN's
   textures\\FORESKIN\\Weapon\\{Right,Left}\\<EditorID>.dds        (BC2, white, alpha 204)
   textures\\FORESKIN\\WeaponDetail\\{Right,Left}\\<EditorID>.dds  (BC3, grey + ink lines; Left = the other side)
 FORESKIN's DxWpnIcon looks there first, so nothing else has to change."""
-import os, json
+import os, re, json
 MOD_NAME = 'FORESKIN Local Weapon Icons'
 CACHE = '_sperm_weapons.json'
 VERSION = 'w1'            # bump when the pictures change, so every weapon is drawn again
 REL = os.path.join('textures', 'FORESKIN')
 
-def collect(src, log=print):
-    """{EditorID: (model key, anim type)} - the playable weapons of the load order, a later plugin winning"""
-    import esm, wbatch
-    weap = {}
-    for p in src.plugins:
-        path = src.plugin_paths.get(p.lower())
-        if not path: continue
-        try:
-            for r in esm.weapons(path).values():
-                if r.get('edid'): weap[r['edid']] = r
-        except Exception as ex:
-            log('  plugin not read: %s %s' % (p, repr(ex)[:80]))
-    out = {}
-    for e, r in weap.items():
-        if not r.get('model') or r.get('dflags', 0) & 0x80 or e in wbatch.EXCLUDE or e.lower().startswith(wbatch.EXCLUDE_PREFIX):
-            continue
-        k = ('meshes\\' + r['model']).lower().replace('/', '\\')
-        if k in src: out[e] = (k, r.get('anim', 0))
+def collect(src, items):
+    """{EditorID: (model key, anim type)} - the playable weapons among loadorder.items(). A weapon without a model of its
+    own has its world model (MOD4: Brass Knuckles and other unarmed ones). A weapon that a later plugin renames has its
+    picture under the old name too: GetEditorID gives that one in game"""
+    import wbatch
+    out, old = {}, {}
+    for r in items.values():
+        if r['type'] != 'WEAP' or r.get('dflags', 0) & 0x80: continue
+        m = r['models'].get('MODL') or r['models'].get('MOD4')
+        if not m: continue
+        k = ('meshes\\' + m).lower().replace('/', '\\')
+        if k not in src: continue
+        for names, d in (((r['edid'],), out), (r.get('aliases', ()), old)):
+            for e in names:
+                if e and not re.search(r'[\\/:*?"<>|]', e) and e not in wbatch.EXCLUDE and not e.lower().startswith(wbatch.EXCLUDE_PREFIX):
+                    d[e] = (k, r.get('anim', 0))
+    have = {e.lower() for e in out}
+    out.update({e: v for e, v in old.items() if e.lower() not in have})
     return out
 
 def overrides():

@@ -20,11 +20,20 @@ class MipTextures(render3d.Textures):
     """render3d.Textures, but a DDS is decoded only at the mip level the shape needs (mod textures are 2K / 4K: decoding
     all of it and shrinking it afterwards was most of the time). Falls back to the full decode for anything else."""
     BLOCK = {b'DXT1': 8, b'DXT3': 16, b'DXT5': 16}
+    def __init__(self, files):
+        super().__init__(files)
+        self.used = set()                      # the textures asked for since the last forget()
+    def forget(self):
+        """lets go of every texture (two items hardly ever share one); returns the ones used since the last time"""
+        used, self.used = sorted(self.used), set()
+        self.cache.clear(); self.mips.clear()
+        return used
     def get_for(self, shape):
         import io, struct, numpy as np
         from PIL import Image
         path = shape['tex'].lower().replace('/', '\\')
         key = path if path.startswith('textures\\') else 'textures\\' + path
+        self.used.add(key)
         if key not in self.files: return None
         if key not in self.cache:
             try:

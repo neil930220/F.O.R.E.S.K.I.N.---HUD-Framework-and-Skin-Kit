@@ -97,10 +97,10 @@ class Source:
 class Data(Source):
     def __init__(self, data, plugins_txt, ini_list=()):
         super().__init__()
-        self.plugins = _read_plugins(plugins_txt)
         self._scan_loose(data)
         bsas = {f.lower(): os.path.join(data, f) for f in os.listdir(data) if f.lower().endswith('.bsa')}
         self.plugin_paths = {f.lower(): os.path.join(data, f) for f in os.listdir(data) if f.lower().endswith(('.esm', '.esp'))}
+        self.plugins = _read_plugins(plugins_txt, self.plugin_paths)
         self._load_archives(bsas, ini_list or _ini_archives(None))
 
 class MO2(Source):
@@ -112,8 +112,7 @@ class MO2(Source):
             line = line.rstrip('\r\n')
             if line.startswith('+'): mods.append(line[1:])
         self.mods = mods                                          # top of the list = wins
-        self.plugins = _read_plugins(os.path.join(prof, 'plugins.txt'))
-        roots = [stock_data] + [os.path.join(game, 'mods', m) for m in reversed(mods)]   # low to high
+        roots = [stock_data] + [os.path.join(game, 'mods', m) for m in reversed(mods)] + [os.path.join(game, 'overwrite')]   # low to high
         bsas, over = {}, set()
         for r in roots:
             if not os.path.isdir(r): continue
@@ -123,6 +122,7 @@ class MO2(Source):
                 if lf.endswith('.bsa'): bsas[lf] = os.path.join(r, f)
                 elif lf.endswith('.override'): over.add(lf[:-len('.override')] + '.bsa')
                 elif lf.endswith(('.esm', '.esp')): self.plugin_paths[lf] = os.path.join(r, f)
+        self.plugins = _read_plugins(os.path.join(prof, 'plugins.txt'), self.plugin_paths)
         listed = os.path.join(prof, 'archives.txt')
         if os.path.isfile(listed):
             order = [l.strip() for l in open(listed, encoding='utf-8', errors='replace') if l.strip() and not l.startswith('#')]
@@ -130,12 +130,21 @@ class MO2(Source):
             order = _ini_archives(os.path.join(prof, 'fallout.ini'))
         self._load_archives(bsas, order, over)
 
-def _read_plugins(path):
+def _read_plugins(path, known=()):
+    """the plugin names of a plugins.txt. The game writes it in the code page of the PC, tools often in UTF-8: a name is
+    read in the first encoding that gives a plugin that is there (known: lower case names)"""
+    import locale
+    encs = ['utf-8', locale.getpreferredencoding(False), 'cp1252', 'cp1251', 'cp1250', 'cp932', 'gbk', 'big5', 'cp949', 'cp1253', 'cp1254']
     out = []
-    for line in open(path, encoding='utf-8', errors='replace'):
-        line = line.strip()
-        if not line or line.startswith('#'): continue
-        out.append(line.lstrip('*'))
+    data = open(path, 'rb').read()
+    for line in data[3 if data.startswith(b'\xef\xbb\xbf') else 0:].splitlines():
+        line = line.strip().lstrip(b'*')
+        if not line or line.startswith(b'#'): continue
+        names = []
+        for e in encs:
+            try: names.append(line.decode(e))
+            except (UnicodeDecodeError, LookupError): pass
+        out.append(next((n for n in names if n.lower() in known), names[0] if names else line.decode('utf-8', 'replace')))
     return out
 
 def _ini_archives(ini):
@@ -152,6 +161,7 @@ KINDS = [b'ARMO', b'AMMO', b'ALCH', b'MISC', b'BOOK', b'KEYM', b'NOTE', b'IMOD',
 def items(src, log=print):
     """{(origin plugin, form index): item} over the active plugins, a later plugin's record winning"""
     out = {}
+    text = lambda b: b.rstrip(b'\0').decode('cp1252', 'replace')          # (a name in UTF-8 / Shift-JIS has bytes cp1252 lacks)
     for p in src.plugins:
         path = src.plugin_paths.get(p.lower())
         if not path: log('  plugin not found: ' + p); continue
@@ -159,21 +169,24 @@ def items(src, log=print):
         except Exception as ex:
             log('  plugin not read: %s %s' % (p, repr(ex)[:80])); continue
         for key, (t, subs, flags) in recs.items():
-            e = subs.get(b'EDID', b'').rstrip(b'\0').decode('cp1252')
-            m = {k.decode(): subs[k].rstrip(b'\0').decode('cp1252') for k in (b'MODL', b'MOD2', b'MOD3', b'MOD4') if k in subs}
+            e = text(subs.get(b'EDID', b''))
+            m = {k.decode(): text(subs[k]) for k in (b'MODL', b'MOD2', b'MOD3', b'MOD4') if k in subs}
             biped = struct.unpack_from('<I', subs[b'BMDT'], 0)[0] if t == b'ARMO' and len(subs.get(b'BMDT', b'')) >= 4 else 0
             # the EditorIDs this form had in earlier plugins: an override may rename it (Caliber.esm AmmoFatMans ->
             # ammoFatMan, STARS OutfitWastelandHat01 -> HelmetMotorcycle) while GetEditorID in game still gives the old
             # one (B.A.N.K. found 4 such items only in the old S.A.C.K. set, 2026-12-15) - the index has them too
             old = out.get(key)
             alias = (old.get('aliases', set()) | {old['edid']}) - {e} if old and old.get('edid') else set()
-            out[key] = dict(type=t.decode(), edid=e, name=subs.get(b'FULL', b'').rstrip(b'\0').decode('cp1252', 'replace'),
+            out[key] = dict(type=t.decode(), edid=e, name=text(subs.get(b'FULL', b'')),
                             models=m, plugin=p, biped=biped, cat=itemcat.category(t, subs, flags))
             if t == b'AMMO' and len(subs.get(b'DAT2', b'')) >= 16:          # the case it leaves (hand-load MISC item)
                 cf = struct.unpack_from('<I', subs[b'DAT2'], 12)[0]
                 if cf: out[key]['casing_key'] = origin(cf)
             out[key]['fid'] = key                                          # (origin plugin, form index)
             if alias: out[key]['aliases'] = alias
+            if t == b'WEAP':                                               # animation type, flags (0x80 = not playable)
+                d = subs.get(b'DNAM', b'')
+                out[key]['anim'], out[key]['dflags'] = (struct.unpack_from('<I', d, 0)[0], d[12]) if len(d) >= 13 else (0, 0)
             if t == b'NOTE' and subs.get(b'DATA'):                         # 0 sound, 1 text, 2 image, 3 voice
                 out[key]['note'] = subs[b'DATA'][0]
     for r in out.values():                     # the case's EditorID / name (S.P.E.R.M. ammo: a hint at the calibre)
