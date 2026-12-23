@@ -77,6 +77,8 @@ Begin Function { iHSFSide }
 		Let iHSFDd += 1
 	Loop
 	SetUIFloat (sHSFG + "/_hj") (0 - 1)
+	; (GridIn.gek shows the frame again when an item is under the cursor)
+	SetUIFloat (sHSFG + "/Hv/visible") 0
 	If iHSFN > 0
 		; M8: _pg is the first row shown; the items touching rows _pg .. _pg + 13 take the slots C0.. in list order
 		; (140 slots: 14 rows of single cells - smooth scroll, owner request 2026-12-13: the view moves up by the
@@ -169,7 +171,7 @@ Begin Function { iHSFSide }
 				If fHSFP <= 0
 					Let sHSFT := "--"
 				ElseIf fHSFP < 1
-					Let sHSFT := Sv_Construct "%.1f" fHSFP
+					Let sHSFT := Call (CompileScript "BANK\Dec.gek") fHSFP 1
 				Else
 					Let sHSFT := Sv_Construct "%.0f" fHSFP
 				EndIf

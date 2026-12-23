@@ -1,0 +1,26 @@
+Int iHSFK
+String_Var sHSFC
+Int iHSFV
+
+Begin Function { iHSFK }
+
+	; The letter key iHSFK (a scan code) types with the keyboard layout in use, as a capital: BANK.dll 0.5 (BANK:KeyChar,
+	; traits _ksc in, _kcc out on BarterMenu/BANK). Cyrillic and the like come in the code page of that layout, the bytes
+	; the game's own names have. Empty: no letter, or no answer (older BANK.dll) - Search.gek then uses its English list.
+	Let sHSFC := ""
+	SetUIFloat "BarterMenu/BANK/_ksc" iHSFK
+	SetUIFloat "BarterMenu/BANK/_kcc" 0
+	DispatchEventAlt "BANK:KeyChar"
+	Let iHSFV := GetUIFloat "BarterMenu/BANK/_kcc"
+	; -3: BANK.dll has just made the traits (a SetUIFloat does not make one) - ask again
+	If iHSFV < (0 - 2)
+		SetUIFloat "BarterMenu/BANK/_ksc" iHSFK
+		DispatchEventAlt "BANK:KeyChar"
+		Let iHSFV := GetUIFloat "BarterMenu/BANK/_kcc"
+	EndIf
+	If iHSFV > 32 && iHSFV < 256
+		Let sHSFC := ASCIIToChar iHSFV
+	EndIf
+	SetFunctionValue sHSFC
+
+End

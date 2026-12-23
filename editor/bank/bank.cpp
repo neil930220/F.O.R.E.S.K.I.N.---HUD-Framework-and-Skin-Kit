@@ -19,6 +19,13 @@
 //                     -3 traits just made (ask again). 0.3, 2026-12-19: xNVSE GetOwner has no cell fallback and JIP
 //                     GetOwnerOfCell gave NULL for Craterside Supply (Moira, TTW), so the scripts missed cell-owned stock.
 //
+//   BANK:KeyChar      which letter does a key type with the keyboard layout in use (the SEARCH box, 0.5)? In: _ksc = the
+//                     scan code. Shift is read here. Out: _kcc = the letter as a capital, one byte in the code page of
+//                     that layout's language (Cyrillic 1251 ...: what the names in a game of that language are written
+//                     in); 0 = none (a dead key, a letter of two bytes), -3 traits just made (ask again).
+//   BANK:Find         is _fnq a part of _fnn (strings), any case, by that code page's letters? Out: _fno 1 / 0, -3 traits
+//                     just made (ask again). The script asks only when the typed text has letters outside English.
+//
 // Later candidates: FORESKIN.dll's FORESKIN:BarterDiscount and FORESKIN:BuyPerk (B.A.N.K. only) could move here.
 // FNV 1.4.0.525 only.
 #include <windows.h>
@@ -28,7 +35,7 @@
 #include <string>
 #include "../src/nvse_min.h"
 
-#define BANK_DLL_VERSION "0.4"
+#define BANK_DLL_VERSION "0.5"
 
 static FILE *g_log = nullptr;
 static bool g_debug = false;	// Debug=1 in Config/FORESKIN/Addons/BANK/bank.ini: a line per answer, else load + errors only
@@ -173,6 +180,59 @@ static void StockRefEvent(void *, void *)
 	}
 }
 
+// ---------------------------------------------------------------- the SEARCH box's letters
+//   0x00A01350 Tile::Set(id, const char *, bool) thiscall (copies the string); Value +0xC = its string.
+typedef void (__thiscall *SetStrFn)(void *, int, const char *, bool);
+static void SetS(void *t, const char *n, const char *v)
+{
+	int id = TraitId(n);
+	if (t && id >= 10000) ((SetStrFn)0x00A01350)(t, id, v, false);
+}
+static std::string GetS(void *t, const char *n)
+{
+	int id = TraitId(n);
+	uint8_t *v = (t && id >= 10000) ? (uint8_t *)((FindValFn)0x00A00E90)(t, id) : nullptr;
+	const char *s = v ? *(const char **)(v + 0xC) : nullptr;
+	return s ? s : "";
+}
+
+#include "letters.h"
+
+static Letters g_letters;
+
+static void KeyCharEvent(void *, void *)
+{
+	void *bank = BankTile();
+	if (!bank) return;
+	static const char *const tr[] = { "_ksc", "_kcc" };
+	if (!HasTraits(bank, tr, 2))
+	{
+		SetF(bank, "_ksc", 0);
+		SetF(bank, "_kcc", -3);
+		return;
+	}
+	bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+	unsigned scan = (unsigned)GetF(bank, "_ksc", 0);
+	int c = g_letters.Key(scan, shift, GetKeyboardLayout(0));
+	SetF(bank, "_kcc", (float)c);
+	if (g_debug) Log("KeyChar %u shift %d - %d (code page %u)", scan, shift ? 1 : 0, c, g_letters.cp);
+}
+
+static void FindEvent(void *, void *)
+{
+	void *bank = BankTile();
+	if (!bank) return;
+	static const char *const tr[] = { "_fnn", "_fnq", "_fno" };
+	if (!HasTraits(bank, tr, 3))
+	{
+		SetS(bank, "_fnn", ".");
+		SetS(bank, "_fnq", ".");
+		SetF(bank, "_fno", -3);
+		return;
+	}
+	SetF(bank, "_fno", g_letters.Has(GetS(bank, "_fnn"), GetS(bank, "_fnq")) ? 1.0f : 0.0f);
+}
+
 // ---------------------------------------------------------------- plugin
 extern "C" __declspec(dllexport) bool NVSEPlugin_Query(const NVSEInterface *nvse, PluginInfo *info)
 {
@@ -203,7 +263,8 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 		return true;
 	}
 	struct { const char *name; NVSEEventManagerInterface::NativeEventHandler fn; } evs[] = {
-		{ "BANK:FactionSell", FactionSellEvent }, { "BANK:StockRef", StockRefEvent } };
+		{ "BANK:FactionSell", FactionSellEvent }, { "BANK:StockRef", StockRefEvent },
+		{ "BANK:KeyChar", KeyCharEvent }, { "BANK:Find", FindEvent } };
 	for (auto &e : evs)
 	{
 		bool a = ev->RegisterEvent(e.name, 0, nullptr, kEventFlag_AllowScriptDispatch);

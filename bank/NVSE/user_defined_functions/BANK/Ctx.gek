@@ -139,7 +139,10 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				Let fHSFAm := PlayerRef.AuxVarGetFlt "*BkDC" iHSFIx
 				Let fHSFU := PlayerRef.AuxVarGetFlt "*BkDU" iHSFIx
 				; the most: the whole stack of its grid (what is in the deal + what is left there)
-				Let fHSFMax := fHSFAm
+				Let fHSFMax := PlayerRef.AuxVarGetFlt "*BkDMx" iHSFIx
+				If fHSFMax < fHSFAm
+					Let fHSFMax := fHSFAm
+				EndIf
 				If iHSFSd == 1
 					Let sHSFA := "*BkT"
 					Let iHSFK := GetUIFloat "BarterMenu/BANK/T/_cnt"
@@ -494,13 +497,50 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				If fHSFQy < 0
 					Let fHSFQy := 0 - fHSFQy
 				EndIf
-				Let fHSFQy := Floor fHSFQy
+				; (whole caps as the deal counts them: a buy rounds down, a sale up)
+				If iHSFSd == 2
+					Let fHSFQy := 0 - (Floor (0 - fHSFQy))
+				Else
+					Let fHSFQy := Floor fHSFQy
+				EndIf
 				Let sHSFT := Sv_Construct "%.0f" fHSFQy
 				SetUIString "BarterMenu/BANK/Amt/P/string" (sHSFT)
 			EndIf
 		EndIf
 	EndIf
 
+	; a list item: the search box or a deal may have packed the grid again since the menu opened - its place now, by base
+	; and value, else nothing is done
+	If iHSFAct == 10 || iHSFAct == 11 || iHSFAct == 12 || iHSFAct == 50
+		If iHSFMd == 1
+			If iHSFSd == 1
+				Let sHSFA := "*BkT"
+				Let iHSFK := GetUIFloat "BarterMenu/BANK/T/_cnt"
+			Else
+				Let sHSFA := "*BkS"
+				Let iHSFK := GetUIFloat "BarterMenu/BANK/S/_cnt"
+			EndIf
+			Let rHSFB := PlayerRef.AuxVarGetRef "*BkCxB"
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkCxV"
+			Let iHSFIx := 0 - 1
+			Let iHSFI := 0
+			While iHSFI < iHSFK && iHSFIx < 0
+				Let rHSFX := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFI
+				If rHSFX == rHSFB
+					If Eval (PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFI) == fHSFV
+						Let iHSFIx := iHSFI
+					EndIf
+				EndIf
+				Let iHSFI += 1
+			Loop
+			If iHSFIx < 0
+				Let iHSFAct := 99
+				Let iHSFCn := 1
+			Else
+				PlayerRef.AuxVarSetFlt "*BkCx" iHSFIx 2
+			EndIf
+		EndIf
+	EndIf
 	; ---- the menu rows' actions (kind x 10 + row) and the picker's OK (50)
 	If iHSFAct == 10 || iHSFAct == 20 || iHSFAct == 11 || iHSFAct == 12 || iHSFAct == 21 || iHSFAct == 50
 		Let rHSFSn := CompileScript "BANK\Snd.gek"
@@ -535,7 +575,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		SetUIFloat "BarterMenu/BANK/Amt/y" fHSFY
 		Let rHSFB := PlayerRef.AuxVarGetRef "*BkCxB"
 		Let sHSFT := Sv_Construct "%n" rHSFB
-		Let sHSFT := Sv_ToUpper (sHSFT)
+		Let sHSFT := Call (CompileScript "BANK\Upper.gek") sHSFT
 		SetUIString "BarterMenu/BANK/Amt/N/string" (sHSFT)
 		Let sHSFT := Sv_Construct "/ %.0f" fHSFMax
 		SetUIString "BarterMenu/BANK/Amt/M/string" (sHSFT)
@@ -589,12 +629,10 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		EndIf
 	ElseIf iHSFAct == 50
 		; the picker's OK: add that many (Tray.gek op 1 reads *BkAq) or set the deal row to it (op 5)
+		; (0 = nothing, as a cancel)
 		Let iHSFAct := 99
-		If fHSFAm < 1
-			Let fHSFAm := 1
-		EndIf
 		Let rHSFFn := CompileScript "BANK\Tray.gek"
-		If Eval IsFormValid rHSFFn
+		If Eval (IsFormValid rHSFFn) && fHSFAm >= 1
 			If Eval (PlayerRef.AuxVarGetFlt "*BkCx" 6) == 1
 				PlayerRef.AuxVarSetFlt "*BkAq" fHSFAm
 				Call rHSFFn 1 iHSFSd iHSFIx

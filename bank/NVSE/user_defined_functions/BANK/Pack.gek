@@ -78,6 +78,7 @@ Float fHSFLo
 
 String_Var sHSFQ
 Int iHSFQ
+Ref rHSFQf
 Array_Var aHSFMap
 Float fHSFRc
 String_Var sHSFKy
@@ -162,6 +163,29 @@ Begin Function { iHSFSide }
 		If Eval (sHSFQ != " ")
 			Let iHSFQ := 1
 		EndIf
+	EndIf
+	; (letters outside English, any case: BANK.dll compares them, FindTx.gek)
+	If iHSFQ == 1
+		Let iHSFLen := Sv_Length sHSFQ
+		Let iHSFI := 0
+		While iHSFI < iHSFLen
+			Let iHSFT := Sv_GetChar sHSFQ iHSFI
+			If iHSFT < 0 || iHSFT > 127
+				Let iHSFQ := 2
+			EndIf
+			Let iHSFI += 1
+		Loop
+		If iHSFQ == 2
+			Let rHSFQf := CompileScript "BANK\FindTx.gek"
+			If Eval (IsFormValid rHSFQf) == 0
+				Let iHSFQ := 1
+			EndIf
+		EndIf
+	EndIf
+	; the lists change places: a drag that holds an index of the old one ends here
+	If Eval (GetUIFloat "BarterMenu/BANK/_dg") > 0
+		SetUIFloat "BarterMenu/BANK/_dg" 0
+		SetUIFloat "BarterMenu/BANK/Gh/visible" 0
 	EndIf
 	; M5e: one cell per base form AND unit value - the game keeps separate entries for the same thing (owner, hotkey,
 	; merchant container vs merchant), those are merged here with their counts summed; a different condition gives
@@ -248,13 +272,16 @@ Begin Function { iHSFSide }
 					Let iHSFOk := 0
 				EndIf
 				Let sHSFNm := Sv_Construct "%n" rHSFB
-				If Eval (Sv_Length sHSFNm) < 1
+				; (xNVSE writes "<no name>" for a thing without one)
+				If Eval (Sv_Length sHSFNm) < 1 || ((Sv_Find "<" sHSFNm) == 0)
 					Let iHSFOk := 0
 				EndIf
 				If iHSFOk == 1 && iHSFQ == 1
 					If Eval (Sv_Find (sHSFQ) sHSFNm) < 0
 						Let iHSFOk := 0
 					EndIf
+				ElseIf iHSFOk == 1 && iHSFQ == 2
+					Let iHSFOk := Call rHSFQf (sHSFNm) (sHSFQ)
 				EndIf
 				If iHSFOk == 1 && iHSFMe == 1
 					If Eval (rHSFM.GetEquipped rHSFB) == 1
@@ -512,7 +539,17 @@ Begin Function { iHSFSide }
 	Loop
 	; ---- sorted: biggest first, then the game's order
 	Let aHSFOrd := Ar_Construct "array"
-	Let iHSFAr := 40
+	; (from the biggest size there is: up to 10 x 13)
+	Let iHSFAr := 1
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let iHSFW := aHSFW[iHSFI]
+		Let iHSFH := aHSFH[iHSFI]
+		If iHSFW * iHSFH > iHSFAr
+			Let iHSFAr := iHSFW * iHSFH
+		EndIf
+		Let iHSFI += 1
+	Loop
 	While iHSFAr > 0
 		Let iHSFI := 0
 		While iHSFI < iHSFN

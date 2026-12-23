@@ -61,6 +61,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 			Let iHSFCnt := GetUIFloat "BarterMenu/BANK/S/_cnt"
 		EndIf
 		Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") fHSFB
+		; (an index of a list that has changed since)
+		If Eval (IsFormValid rHSFB) == 0
+			PlayerRef.AuxVarErase "*BkAq"
+			Return
+		EndIf
 		Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") fHSFB
 		Let iHSFK := 0
 		Let iHSFI := 0
@@ -92,6 +97,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 				PlayerRef.AuxVarErase "*BkDH"
 				PlayerRef.AuxVarErase "*BkDIx"
 				PlayerRef.AuxVarErase "*BkDCt"
+				PlayerRef.AuxVarErase "*BkDMx"
 				PlayerRef.AuxVarErase "*BkDPic"
 			EndIf
 			; count and line total of the list entries of this base and value (one after Pack.gek's merge)
@@ -114,6 +120,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 				Let iHSFI += 1
 			Loop
 			; M9: ADD AMOUNT... (Ctx.gek) puts only *BkAq of the stack in the deal, its share of the line total
+			; (*BkDMx: the whole stack, the most CHANGE AMOUNT can set - the grid may hide the item then)
+			PlayerRef.AuxVarSetFlt "*BkDMx" fHSFC iHSFN
 			Let fHSFT := PlayerRef.AuxVarGetFlt "*BkAq"
 			If fHSFT >= 1 && fHSFT < fHSFC
 				Let fHSFP := fHSFP * fHSFT / fHSFC
@@ -166,7 +174,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 	EndIf
 	; ---- take row iHSFRm out: every array rebuilt without it (AuxVar arrays only grow by appending)
 	If iHSFRm >= 0
-		Let aHSFKeys := Ar_List "*BkDC", "*BkDP", "*BkDV", "*BkDU", "*BkDW", "*BkDH", "*BkDIx", "*BkDCt"
+		Let aHSFKeys := Ar_List "*BkDC", "*BkDP", "*BkDV", "*BkDU", "*BkDW", "*BkDH", "*BkDIx", "*BkDCt", "*BkDMx"
 		ForEach aHSFE <- aHSFKeys
 			Let sHSFK := aHSFE["value"]
 			Let aHSFTmp := Ar_Construct "array"
@@ -230,6 +238,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 		PlayerRef.AuxVarErase "*BkDH"
 		PlayerRef.AuxVarErase "*BkDIx"
 		PlayerRef.AuxVarErase "*BkDCt"
+		PlayerRef.AuxVarErase "*BkDMx"
 		PlayerRef.AuxVarErase "*BkDPic"
 	EndIf
 	PlayerRef.AuxVarSetFlt "*BkDn" iHSFN 0

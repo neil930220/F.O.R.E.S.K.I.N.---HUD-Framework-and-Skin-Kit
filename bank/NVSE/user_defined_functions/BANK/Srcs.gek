@@ -180,8 +180,8 @@ Begin Function {}
 			ElseIf iHSFTy == 50 || iHSFTy == 103 || iHSFTy == 108 || iHSFTy == 115 || iHSFTy == 116
 				Let iHSFOk := 1
 			ElseIf iHSFTy == 30
-				; only a light that can be carried (LIGH flag 2)
-				Let iHSFOk := GetLightFlag rHSFB 2
+				; only a light that can be carried (LIGH flag 0x2 = bit 1)
+				Let iHSFOk := GetLightFlag rHSFB 1
 			EndIf
 			If iHSFOk == 1
 				Let iHSFOk := 0

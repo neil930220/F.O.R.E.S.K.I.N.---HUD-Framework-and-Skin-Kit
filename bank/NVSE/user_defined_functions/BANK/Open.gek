@@ -1,6 +1,7 @@
 Int iHSFBkMenu
 Ref rHSFFn
 Float fHSFBkMs
+Float fHSFBkW
 String_Var sHSFBkT
 Array_Var aHSFBkL
 Array_Var aHSFBkE
@@ -22,6 +23,16 @@ Begin Function { iHSFBkMenu }
 	If Eval (IsComponentLoaded "BarterMenu/NOGLOW_BRANCH/BM_ButtonRect/BM_ButtonB") != 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: this barter_menu.xml has no BM_ButtonB - the stock trade menu this time"
 		Return
+	EndIf
+	; the screen is 1580 units wide: 16:10 (1536) cuts only its rim, on 5:4 and 4:3 LEAVE would be outside
+	Let fHSFBkMs := GetNumericIniSetting "iSize H:Display"
+	If fHSFBkMs > 0
+		Let fHSFBkW := GetNumericIniSetting "iSize W:Display"
+		Let fHSFBkW := fHSFBkW * 960 / fHSFBkMs
+		If fHSFBkW < 1500
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: the screen is too narrow for B.A.N.K. (%g of 1536 units, 16:10 or wider) - the stock trade menu" fHSFBkW
+			Return
+		EndIf
 	EndIf
 	Let aHSFBkL := Ar_List "BM_MainRect", "BM_Background", "BM_Items_FocusRect", "BM_Container_FocusRect", "BM_ItemsRect", "BM_ContainerRect", "BM_CapsFlow", "BM_ItemIcon", "BM_ItemData", "BM_BottomBracket"
 	Ar_Append aHSFBkL "BM_list_template_container"

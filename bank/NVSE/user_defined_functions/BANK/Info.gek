@@ -20,6 +20,7 @@ Int iHSFI
 Int iHSFK
 Int iHSFKn
 Int iHSFKl
+Int iHSFOwn
 Int iHSFTy
 Int iHSFE
 Int iHSFPn
@@ -58,6 +59,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	; ---- the stack's inventory reference: same base, same unit value (trader: the *BkSrc sources of Srcs.gek in
 	; order - merchant container, owned cell containers, the merchant)
 	Let iHSFOk := 0
+	Let iHSFOwn := 0
 	Let iHSFKn := 1
 	If iHSFSide != 2
 		Let iHSFKn := PlayerRef.AuxVarSize "*BkSrc"
@@ -101,6 +103,12 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 					If Eval (Abs (fHSFT - fHSFV)) < 0.01
 						Let rHSFR := rHSFX
 						Let iHSFOk := 1
+						; (the trader's own things, not a container's)
+						If iHSFSide != 2 && iHSFK < iHSFKl
+							If Eval (rHSFSrc == (GetMenuTargetRef 1053))
+								Let iHSFOwn := 1
+							EndIf
+						EndIf
 						Let iHSFI := iHSFN
 					EndIf
 				EndIf
@@ -120,13 +128,17 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	Let iHSFRow := 0
 	; ---- weapons: DAMAGE, DPS, CONDITION, AMMO
 	If iHSFTy == 40
-		If iHSFOk == 1
+		; (for a gun the trader carries the calculated damage is with the trader's skill, not the player's: the gun's plain
+		; damage then)
+		Let sHSFN := "Damage"
+		If iHSFOk == 1 && iHSFOwn == 0
 			Let fHSFT := rHSFR.GetCalculatedWeaponDamage
 		Else
 			Let fHSFT := GetAttackDamage rHSFB
+			Let sHSFN := "Base damage"
 		EndIf
 		Let sHSFT := Sv_Construct "%.0f" fHSFT
-		Call rHSFRw iHSFRow "Damage" sHSFT 4 0 iHSFPn
+		Call rHSFRw iHSFRow sHSFN sHSFT 4 0 iHSFPn
 		Let iHSFRow += 1
 		Let sHSFT := "--"
 		If iHSFOk == 1
@@ -209,18 +221,18 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	EndIf
 	; ---- every item: WEIGHT, VALUE, VALUE / WEIGHT
 	Let fHSFW := GetWeight rHSFB
-	Let sHSFT := Sv_Construct "%.2f" fHSFW
+	Let sHSFT := Call (CompileScript "BANK\Dec.gek") fHSFW 2
 	Call rHSFRw iHSFRow "Weight" sHSFT 2 0 iHSFPn
 	Let iHSFRow += 1
 	If fHSFV < 1
-		Let sHSFT := Sv_Construct "%.1f" fHSFV
+		Let sHSFT := Call (CompileScript "BANK\Dec.gek") fHSFV 1
 	Else
 		Let sHSFT := Sv_Construct "%.0f" fHSFV
 	EndIf
 	Call rHSFRw iHSFRow "Value" sHSFT 8 0 iHSFPn
 	Let iHSFRow += 1
 	If fHSFW > 0
-		Let sHSFT := Sv_Construct "%.1f" (fHSFV / fHSFW)
+		Let sHSFT := Call (CompileScript "BANK\Dec.gek") (fHSFV / fHSFW) 1
 	Else
 		Let sHSFT := "--"
 	EndIf
@@ -284,7 +296,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 						Let iHSFX := Sv_Find " " sHSFT
 					Loop
 					Let fHSFMu := ToNumber sHSFT
-					Let sHSFT := Sv_Construct "x%.2f" fHSFMu
+					Let sHSFT := "x" + (Call (CompileScript "BANK\Dec.gek") fHSFMu 2)
 					Let iHSFTn := 0
 					If iHSFTy == 41 && fHSFMu != 1
 						If Eval sHSFN == "DAM"

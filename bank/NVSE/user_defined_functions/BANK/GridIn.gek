@@ -207,7 +207,7 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 			If fHSFP <= 0
 				Let sHSFP := "--"
 			ElseIf fHSFP < 1
-				Let sHSFP := Sv_Construct "%.1f" fHSFP
+				Let sHSFP := Call (CompileScript "BANK\Dec.gek") fHSFP 1
 			Else
 				Let sHSFP := Sv_Construct "%.0f" fHSFP
 			EndIf

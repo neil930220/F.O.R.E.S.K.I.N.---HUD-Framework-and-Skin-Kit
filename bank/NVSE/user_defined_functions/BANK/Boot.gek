@@ -8,6 +8,25 @@ Begin Function {}
 	Float fHSFBkM
 	String_Var sHSFBkS
 
+	; Enabled=0 in bank.ini, ShowOff xNVSE missing (Pack.gek does not compile: no goods, no trade) or a FORESKIN.dll older
+	; than 1.4.1 (no discounts, wrong prices): the game's own trade menu stays, and a message says why
+	Let sHSFBkS := GetINIString "BANK:Enabled" "FORESKIN/Addons/BANK/bank"
+	If Eval sHSFBkS == "0"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Enabled=0 in bank.ini - the game's trade menu stays"
+		Return
+	EndIf
+	Let rHSFBkO := CompileScript "BANK\Pack.gek"
+	If Eval (IsFormValid rHSFBkO) == 0
+		MessageEx "B.A.N.K. is off: it needs ShowOff xNVSE (or a file of it is broken, see nvse.log)"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Pack.gek did NOT compile (ShowOff xNVSE missing?) - the game's trade menu stays"
+		Return
+	EndIf
+	Let fHSFBkD := GetPluginVersion "FORESKIN"
+	If fHSFBkD < 2
+		MessageEx "B.A.N.K. is off: it needs F.O.R.E.S.K.I.N. 1.4.1 or newer"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN.dll missing or older than 1.4.1 (plugin version %g) - the game's trade menu stays" fHSFBkD
+		Return
+	EndIf
 	Let rHSFBkO := CompileScript "BANK\Open.gek"
 	Let rHSFBkC := CompileScript "BANK\Close.gek"
 	If Eval IsFormValid rHSFBkO

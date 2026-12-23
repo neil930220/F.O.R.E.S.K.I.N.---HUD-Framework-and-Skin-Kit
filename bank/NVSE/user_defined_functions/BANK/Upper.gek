@@ -1,0 +1,26 @@
+String_Var sHSFT
+Int iHSFI
+Int iHSFN
+Int iHSFC
+
+; (B.A.N.K.'s own copy of FORESKIN\Upper.gek) Upper { text }: the text in capitals, or as it is when a letter of it is not plain English. The game turns every byte
+; alone into a capital: in Chinese and Japanese games the second half of a letter became another one.
+Begin Function { sHSFT }
+
+	Let iHSFN := Sv_Length sHSFT
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		; (a signed byte: from 128 on it is negative)
+		Let iHSFC := Sv_GetChar sHSFT iHSFI
+		If iHSFC < 0 || iHSFC > 127
+			SetFunctionValue sHSFT
+			Return
+		EndIf
+		Let iHSFI += 1
+	Loop
+	If iHSFN > 0
+		Let sHSFT := Sv_ToUpper sHSFT
+	EndIf
+	SetFunctionValue sHSFT
+
+End

@@ -91,7 +91,7 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 			If fHSFP <= 0
 				Let sHSFT := "--"
 			ElseIf fHSFP < 1
-				Let sHSFT := Sv_Construct "%.1f" fHSFP
+				Let sHSFT := Call (CompileScript "BANK\Dec.gek") fHSFP 1
 			Else
 				Let sHSFT := Sv_Construct "%.0f" fHSFP
 			EndIf

@@ -12,7 +12,8 @@ A trader screen in the style of Escape from Tarkov, in place of the game's trade
   are shown before you press it, and a deal you cannot pay is refused.
 - prices are exactly the game's: your Barter skill, speech-check discounts and buy-price perks
   (FORESKIN.dll reads them from the trade menu). Rounding as the game does. A stock of 20 or more shows "A LOT".
-- filters (ALL, weapons, ammo, gear, aid, misc) on both sides, and a SEARCH box over your stash.
+- filters (ALL, weapons, ammo, gear, aid, misc) and a SEARCH box on both sides. SEARCH types with your keyboard
+  layout (Russian, French ...); Chinese, Japanese and Korean names cannot be typed.
 - INSPECT: a window with the item's 3D model (drag to turn it, wheel to zoom), its stats and its description.
   The 3D model needs JohnnyGuitar NVSE; without it the picture shows.
 - LEAVE (top right) closes the trade and goes back to the conversation.
@@ -27,6 +28,9 @@ REQUIREMENTS
 ------------
 - F.O.R.E.S.K.I.N. 1.4.1 or newer and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
 - ShowOff xNVSE (item values after condition)
+- A mouse and a keyboard: there are no gamepad controls. On a gamepad set Enabled=0 (below) and trade the game's way.
+- A 16:10 screen or wider. On 4:3 and 5:4 the game's own trade menu opens.
+Without ShowOff xNVSE or with an older F.O.R.E.S.K.I.N. the game's own trade menu stays, and a message says so.
 - Item pictures: S.P.E.R.M. (the free picture tool, see the S.A.C.K. page). Run it once on your load order and
   B.A.N.K. uses its pictures ("S.P.E.R.M. Item Pictures"). Without it every item shows its Pip-Boy picture in one
   cell.
@@ -43,9 +47,10 @@ Data\Config\FORESKIN\Addons\BANK\bank.ini:
 - HoverSounds=1 the soft ticks when you hover items and buttons or scroll (0 = off)
 - VendorFilter=0 1 = your side shows only what this trader buys (for Stewie's Tweaks' option that does the same in
                 the game's trade menu); 0 = everything you can sell, as the game does
+- Enabled=1     0 = off: the game's own trade menu opens
 - Debug=0       1 = write every open / click / close and the trader stock search to Data\Config\FORESKIN\FORESKIN.log
                 and BANK_dll.log in the game folder (for bug reports)
-Off without uninstalling: untick it in your mod manager - nothing is kept in your save.
+Off without uninstalling: Enabled=0, or untick it in your mod manager - nothing is kept in your save.
 
 OTHER MODS
 ----------
@@ -72,6 +77,15 @@ CHANGES
       - Fix: selling one of two equal things took off the one you wear.
       - Fix: your side left out things the game lets you sell to this trader (VendorFilter=1 keeps the old way), the
         trader's side showed things the game does not offer.
+      - Fix: SEARCH typed English letters with every keyboard and could not find Russian, Greek ... names.
+      - Fix: the item menu and a drag took another item when the list changed under them (a SEARCH still running).
+      - Fix: CHANGE AMOUNT could not go above the amount in the deal while a filter or SEARCH hid the item; the picker
+        showed a sale one cap too low; 0 in the picker took one item (now none).
+      - Fix: an item set to more than 40 cells was left out and another one listed twice.
+      - Fix: INSPECT shows the descriptions made for B42 Inspect; the damage of a gun the trader carries is the gun's own
+        (it was calculated with the trader's skill); things without a name are left out; lamps in the shop are listed.
+      - Without ShowOff xNVSE, with an old F.O.R.E.S.K.I.N. or on a 4:3 screen the game's own trade menu opens (it was
+        covered by an empty or cut one). New setting Enabled.
       - Fix: some keys still worked under the trade screen, and the keys were not given back after the SEARCH box.
 1.1   - The trader's goods now match the game's own trade menu: also the containers the trader owns in its shop
         (fixes the empty stock with Ammo Vending Machines and other vending machine mods), the things lying in the

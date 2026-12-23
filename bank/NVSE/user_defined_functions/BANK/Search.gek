@@ -80,7 +80,7 @@ Begin Function { iHSFOp, iHSFSide }
 	If iHSFSide != 1
 		Let iHSFSide := 2
 	EndIf
-	If iHSFOp == 2 && fHSFF == 1
+	If (iHSFOp == 2 || iHSFOp == 5) && fHSFF == 1
 		If Eval (PlayerRef.AuxVarGetFlt "*BkSS") != iHSFSide
 			Let rHSFFn := CompileScript "BANK\Search.gek"
 			If Eval IsFormValid rHSFFn
@@ -152,6 +152,13 @@ Begin Function { iHSFOp, iHSFSide }
 					EndIf
 					If iHSFI < 46
 						Let sHSFC := sHSFMap[iHSFI:iHSFI]
+						; the letter of the keyboard layout in use (BANK.dll) - not for the blank and the number pad
+						If iHSFK != 57 && iHSFK != 74 && iHSFK != 83
+							Let sHSFT := Call (CompileScript "BANK\KeyChr.gek") iHSFK
+							If Eval (Sv_Length sHSFT) == 1
+								Let sHSFC := sHSFT
+							EndIf
+						EndIf
 						If Eval (sHSFQ == " ")
 							If iHSFI < 45
 								Let sHSFQ := sHSFC
