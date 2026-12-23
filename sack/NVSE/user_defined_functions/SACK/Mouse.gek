@@ -9,6 +9,7 @@ Float fHSFB
 Float fHSFP
 Float fHSFK
 Ref rHSFFn
+String_Var sHSFKn
 
 Begin Function { iHSFOn }
 
@@ -165,6 +166,22 @@ Begin Function { iHSFOn }
 		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ck" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm" 0
+		; the grid is still open: its own keys (take, take all, open) stay taken. EnableControl above also switched on the
+		; key bound to that control (one flag per key), so R reloaded and E opened the game's container menu
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_on") == 1
+			Let sHSFKn := "tao"
+			Let iHSFC := 0
+			While iHSFC < 3
+				If Eval (GetUIFloat ("HUDMainMenu/HSF_Root/SACK/_d" + $iHSFC)) == 1
+					Let iHSFD := GetUIFloat ("HUDMainMenu/HSF_Root/SACK/_k" + sHSFKn[iHSFC:iHSFC])
+					If iHSFD > 0
+						DisableKey iHSFD
+					EndIf
+				EndIf
+				Let iHSFC += 1
+			Loop
+			Sv_Destruct sHSFKn
+		EndIf
 	EndIf
 
 End
