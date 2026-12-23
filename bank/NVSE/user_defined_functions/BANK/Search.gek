@@ -218,6 +218,11 @@ Begin Function { iHSFOp, iHSFSide }
 				PlayerRef.AuxVarSetFlt "*BkSpD" 0
 				EnableKey 57 1
 			EndIf
+			; and the amount picker's keys (Ctx.gek op 5), when the menu closed over it
+			Let rHSFFn := CompileScript "BANK\Ctx.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 5 0 0 0 0 0
+			EndIf
 			Return
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "*BkQn") > 0

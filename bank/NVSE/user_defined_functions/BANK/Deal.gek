@@ -3,7 +3,7 @@ Begin Function {}
 	; M4 (2026-12-12): DEAL! - carries out the deal tray (Tray.gek AuxVars *BkD*) like the stock menu would:
 	; BUY: each item from the merchant container first, then the merchant's own inventory, to the player (JIP
 	; RemoveItemTarget, condition / mods kept, ownership cleared as the stock transfer does); the caps player ->
-	; merchant container (or the merchant without one). SELL: an equipped item is unequipped first, then player ->
+	; merchant container (or the merchant without one). SELL: player ->
 	; merchant container (or merchant); the caps from the merchant's own inventory first, then the container, to the
 	; player. Total = the tray's line totals, rounded to whole caps. Refused when the caps do not cover it. Every
 	; transfer is logged. Then both lists are rebuilt, the tray emptied and the title's caps updated.
@@ -98,6 +98,33 @@ Begin Function {}
 		EndIf
 		Return
 	EndIf
+	; a sale: the caps really there (the merchant and every *BkSrc container), counted before anything moves - the player
+	; must never hand over goods for caps nobody can pay
+	If fHSFSide != 1
+		Let fHSFHave := rHSFM.GetItemCount Caps001
+		Let iHSFS := 0
+		While iHSFS < iHSFSn
+			Let rHSFS := PlayerRef.AuxVarGetRef "*BkSrc" iHSFS
+			If Eval IsFormValid rHSFS
+				If rHSFS != rHSFM
+					Let fHSFK := rHSFS.GetItemCount Caps001
+					Let fHSFHave += fHSFK
+				EndIf
+			EndIf
+			Let iHSFS += 1
+		Loop
+		If fHSFSum > fHSFHave
+			Let sHSFT := Sv_Construct "DEAL refused - the trader can only pay %g caps" fHSFHave
+			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL refused - sell total %g, caps found at the trader %g (shown %g)" fHSFSum fHSFHave fHSFTc
+			Let rHSFSn := CompileScript "BANK\Snd.gek"
+			If Eval IsFormValid rHSFSn
+				Call rHSFSn 5 PlayerRef
+			EndIf
+			Sv_Destruct sHSFT
+			Return
+		EndIf
+	EndIf
 	; ---- the items (M5e: the exact entries of each row - base form AND unit value - through Move.gek, so a weapon of
 	; another condition than the dragged one stays where it is; the moved count is read back from the player's count)
 	Let rHSFMv := CompileScript "BANK\Move.gek"
@@ -147,9 +174,7 @@ Begin Function {}
 			Let fHSFK -= fHSFHave
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL buy %n (%i) value %g x%g of %g, line %.1f" rHSFB rHSFB fHSFV fHSFK fHSFC fHSFLine
 		Else
-			If Eval (PlayerRef.GetEquipped rHSFB) == 1
-				PlayerRef.UnequipItem rHSFB 0 1
-			EndIf
+			; (what is worn or held is never in a deal: Pack.gek leaves it out and Move.gek does not move it)
 			Let fHSFK := Call rHSFMv PlayerRef rHSFTo rHSFB fHSFV fHSFC 0 1
 			Let fHSFK := PlayerRef.GetItemCount rHSFB
 			Let fHSFK := fHSFHave - fHSFK

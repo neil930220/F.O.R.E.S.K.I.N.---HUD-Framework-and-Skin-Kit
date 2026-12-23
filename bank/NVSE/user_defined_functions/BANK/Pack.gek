@@ -69,6 +69,7 @@ Ref rHSFMb
 Ref rHSFOw
 Int iHSFSv
 Int iHSFSf
+Int iHSFVf
 
 Int iHSFPk
 String_Var sHSFId
@@ -124,10 +125,11 @@ Begin Function { iHSFSide }
 	Else
 		Let iHSFPicOk := 0
 	EndIf
-	; M4: what the merchant takes on the SELL side - the vendor's buy / sell type flags (JIP GetServiceFlag, the
-	; stock rule IsFilteredFromBarter 0x0072e6c0, which Stewie's Tweaks bBarterCheckActorBuySellFlags=1 switches on -
-	; on in the owner's setup, so on here), and never the merchant's own things (stolen from it,
-	; BarterMenu_RemoveStolenItems 0x0072eac0; faction ownership not checked yet)
+	; the vendor's buy / sell type flags (JIP GetServiceFlag, IsFilteredFromBarter 0x0072e6c0): always on the trader's
+	; side, as the stock menu does (keys never, notes only with a price, no goods of a kind it does not deal in). On the
+	; player's side the game itself asks nothing (0x0072e570: no keys, that is all); Stewie's Tweaks
+	; bBarterCheckActorBuySellFlags=1 adds the flags there: bank.ini VendorFilter=1 is the same (iHSFVf).
+	; Never the merchant's own things on the SELL side (stolen from it, BarterMenu_RemoveStolenItems 0x0072eac0)
 	; M4: the buy-price perk (EP17) through FORESKIN.dll's FORESKIN:BuyPerk - 1 = ask it, 0 = no DLL / no answer
 	Let iHSFPk := 0
 	If iHSFSide == 1
@@ -136,11 +138,15 @@ Begin Function { iHSFSide }
 		EndIf
 	EndIf
 	Let iHSFSv := 0
-	If iHSFSide == 2
-		If Eval IsFormValid rHSFM
-			Let rHSFMb := rHSFM.GetBaseObject
+	Let iHSFVf := 1
+	If Eval IsFormValid rHSFM
+		Let rHSFMb := rHSFM.GetBaseObject
+		If iHSFSide == 2
 			Let iHSFSv := 1
 		EndIf
+	EndIf
+	If iHSFSide == 2
+		Let iHSFVf := GetINIFloat "BANK:VendorFilter" "FORESKIN/Addons/BANK/bank"
 	EndIf
 	; M5: the stash SEARCH box (Search.gek) - a name part, any case (" " = no search); the trader's own box
 	; (owner request 2026-12-14) in *BkQT
@@ -282,10 +288,13 @@ Begin Function { iHSFSide }
 						EndIf
 					EndIf
 				EndIf
-				If iHSFOk == 1 && (iHSFSv == 1 || iHSFLs == 1)
+				If iHSFOk == 1 && (iHSFSv == 1 || iHSFSide == 1)
 					Let iHSFTy := GetType rHSFB
 					Let iHSFSf := 1
-					If iHSFTy == 40 || iHSFTy == 41
+					If iHSFTy == 46
+						Let iHSFSf := 0
+					ElseIf iHSFVf != 1
+					ElseIf iHSFTy == 40 || iHSFTy == 41
 						Let iHSFSf := GetServiceFlag rHSFMb 1
 					ElseIf iHSFTy == 24
 						Let iHSFSf := GetServiceFlag rHSFMb 2
@@ -293,8 +302,6 @@ Begin Function { iHSFSide }
 						Let iHSFSf := GetServiceFlag rHSFMb 8
 					ElseIf iHSFTy == 31 || iHSFTy == 50 || iHSFTy == 103
 						Let iHSFSf := GetServiceFlag rHSFMb 1024
-					ElseIf iHSFTy == 46
-						Let iHSFSf := 0
 					ElseIf iHSFTy == 49
 						Let iHSFSf := 0
 						If fHSFV > 0
@@ -360,44 +367,50 @@ Begin Function { iHSFSide }
 				If iHSFOk == 1
 					; the price, as the stock menu: value x mult, the dialogue discount, rounded (to 1 over 1, else to
 					; 0.1), never under the value when buying nor over it when selling
-					Let fHSFP := fHSFV * fHSFMult
-					If iHSFSide == 1
-						If fHSFDisc > 0
-							Let fHSFP := fHSFP * (1 - fHSFDisc / 100)
-						ElseIf fHSFDisc < 0
-							Let fHSFP := fHSFP * (1 - fHSFDisc / 100)
-						EndIf
+					; (casino chips 108 and Caravan / NCR / Legion money 116: the value itself, both ways, as BarterMenu_GetSortValue)
+					Let iHSFTy := GetType rHSFB
+					If iHSFTy == 108 || iHSFTy == 116
+						Let fHSFP := fHSFV
 					Else
-						If fHSFDisc != 0
-							Let fHSFP := fHSFP * (1 + fHSFDisc / 100)
-						EndIf
-					EndIf
-					; the buy-price perk entry point, as BarterMenu_GetSortValue: after the discount, before rounding
-					If iHSFPk == 1
-						Let sHSFId := Sv_Construct "%i" rHSFB
-						Let fHSFHi := ToNumber (sHSFId[0:3]) 1
-						Let fHSFLo := ToNumber (sHSFId[4:7]) 1
-						SetUIFloat "BarterMenu/BANK/_pfh" fHSFHi
-						SetUIFloat "BarterMenu/BANK/_pfl" fHSFLo
-						SetUIFloat "BarterMenu/BANK/_pa" fHSFP
-						SetUIFloat "BarterMenu/BANK/_pok" 0
-						DispatchEventAlt "FORESKIN:BuyPerk"
-						If Eval (GetUIFloat "BarterMenu/BANK/_pok") == 1
-							Let fHSFP := GetUIFloat "BarterMenu/BANK/_pa"
+						Let fHSFP := fHSFV * fHSFMult
+						If iHSFSide == 1
+							If fHSFDisc > 0
+								Let fHSFP := fHSFP * (1 - fHSFDisc / 100)
+							ElseIf fHSFDisc < 0
+								Let fHSFP := fHSFP * (1 - fHSFDisc / 100)
+							EndIf
 						Else
-							Let iHSFPk := 0
-							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN.dll did not answer FORESKIN:BuyPerk (older DLL) - buy prices without the EP17 perk"
+							If fHSFDisc != 0
+								Let fHSFP := fHSFP * (1 + fHSFDisc / 100)
+							EndIf
 						EndIf
-					EndIf
-					If fHSFP > 1
-						Let fHSFP := Floor (fHSFP + 0.5)
-					Else
-						Let fHSFP := Floor (fHSFP * 10 + 0.5) / 10
-					EndIf
-					If iHSFSide == 1 && fHSFP < fHSFV
-						Let fHSFP := fHSFV
-					ElseIf iHSFSide == 2 && fHSFP > fHSFV
-						Let fHSFP := fHSFV
+						; the buy-price perk entry point, as BarterMenu_GetSortValue: after the discount, before rounding
+						If iHSFPk == 1
+							Let sHSFId := Sv_Construct "%i" rHSFB
+							Let fHSFHi := ToNumber (sHSFId[0:3]) 1
+							Let fHSFLo := ToNumber (sHSFId[4:7]) 1
+							SetUIFloat "BarterMenu/BANK/_pfh" fHSFHi
+							SetUIFloat "BarterMenu/BANK/_pfl" fHSFLo
+							SetUIFloat "BarterMenu/BANK/_pa" fHSFP
+							SetUIFloat "BarterMenu/BANK/_pok" 0
+							DispatchEventAlt "FORESKIN:BuyPerk"
+							If Eval (GetUIFloat "BarterMenu/BANK/_pok") == 1
+								Let fHSFP := GetUIFloat "BarterMenu/BANK/_pa"
+							Else
+								Let iHSFPk := 0
+								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN.dll did not answer FORESKIN:BuyPerk (older DLL) - buy prices without the EP17 perk"
+							EndIf
+						EndIf
+						If fHSFP > 1
+							Let fHSFP := Floor (fHSFP + 0.5)
+						Else
+							Let fHSFP := Floor (fHSFP * 10 + 0.5) / 10
+						EndIf
+						If iHSFSide == 1 && fHSFP < fHSFV
+							Let fHSFP := fHSFV
+						ElseIf iHSFSide == 2 && fHSFP > fHSFV
+							Let fHSFP := fHSFV
+						EndIf
 					EndIf
 					; picture and size: S.A.C.K.'s items_local.ini, then items.ini, else the Pip-Boy picture in one cell
 					Let iHSFW := 1

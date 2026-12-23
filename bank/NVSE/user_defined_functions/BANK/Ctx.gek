@@ -56,7 +56,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	; row / button, 6 picker for (1 add, 2 change), 7 fresh (the next digit replaces), 8 rows. *BkCxE enabled rows.
 	; Ops: 1 every frame (Tick.gek: fHSFA / fHSFB cursor, fHSFC left press, fHSFD right press, fHSFE wheel 8 / 9),
 	; returns 1 when it took the input; 2 open (fHSFA kind, fHSFB side or deal row, fHSFC list index, fHSFD / fHSFE
-	; cursor); 3 close; 4 close the INSPECT window (Isp.gek).
+	; cursor); 3 close; 4 close the INSPECT window (Isp.gek); 5 the picker's keys back, nothing else.
 	; Rows: grid item ADD TO DEAL (the whole stack), ADD AMOUNT... (grey for a single item), INSPECT; deal item
 	; CHANGE AMOUNT... (grey for a single item), REMOVE.
 	; Owner fix 21:5x (Bald: "use this", a Tarkov split dialog): the picker is 300 x 124 - buttons B0 HALF, B1 ALL,
@@ -68,7 +68,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	Let iHSFCn := 0
 	Let iHSFSt := GetUIFloat "BarterMenu/BANK/_cx"
 	; the picker's keys: 1 - 9, 0, numpad 1 - 9, 0, Backspace, Enter, numpad Enter
-	Let aHSFK := Ar_List 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 79, 80, 81, 75, 76, 77, 71, 72, 73, 82, 14, 28, 156
+	; (Ar_List keeps 20 values at most)
+	Let aHSFK := Ar_List 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 79, 80, 81, 75, 76, 77, 71, 72, 73, 82
+	Ar_Append aHSFK 14
+	Ar_Append aHSFK 28
+	Ar_Append aHSFK 156
 	Let aHSFDg := Ar_List 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0
 	Let iHSFN := Ar_Size aHSFK
 
@@ -77,6 +81,22 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		Let rHSFFn := CompileScript "BANK\Isp.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn 3 0 0 0 0 0
+		EndIf
+		Return
+	EndIf
+
+	; ---- 5: only the picker's keys back, no tile touched (Search.gek op 4: the menu is closing or gone)
+	If iHSFOp == 5
+		If Eval (PlayerRef.AuxVarSize "*BkCkd") > 0
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				If Eval (PlayerRef.AuxVarGetFlt "*BkCkd" iHSFI) == 1
+					Let iHSFK := aHSFK[iHSFI]
+					EnableKey iHSFK 1
+				EndIf
+				Let iHSFI += 1
+			Loop
+			PlayerRef.AuxVarErase "*BkCkd"
 		EndIf
 		Return
 	EndIf

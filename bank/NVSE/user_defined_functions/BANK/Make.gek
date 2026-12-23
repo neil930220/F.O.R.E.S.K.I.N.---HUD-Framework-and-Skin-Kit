@@ -192,8 +192,8 @@ Begin Function { iHSFBkMenu }
 	Let rHSFBkM := GetMenuTargetRef 1053
 	If Eval IsFormValid rHSFBkM
 		Let fHSFBkA := rHSFBkM.GetBarterGoldAlt
-		; plus the caps in the containers the trader owns in its cell (Srcs.gek) - the stock total counts them
-		Let fHSFBkA += fHSFBkC
+		; (the caps in the containers the trader owns in its cell are in it already: the stock total counts the merged
+		; copy, UpdateCapsLabels 0x0072db60. 1.1 added Srcs.gek's figure once more and could take goods it did not pay)
 		Let fHSFBkB := PlayerRef.GetItemCount Caps001
 		SetUIFloat "BarterMenu/BANK/_tc" fHSFBkA
 		SetUIFloat "BarterMenu/BANK/_pc" fHSFBkB
