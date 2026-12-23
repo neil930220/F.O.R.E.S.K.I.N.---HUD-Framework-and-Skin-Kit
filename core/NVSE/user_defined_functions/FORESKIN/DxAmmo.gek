@@ -17,6 +17,7 @@ Begin Function {}
 	String_Var sHSFVar
 	String_Var sHSFCh
 	Int iHSFI
+	Int iHSFC
 	Int iHSFHas
 	Int iHSFJ
 	Int iHSFL
@@ -50,7 +51,9 @@ Begin Function {}
 			Let iHSFJ := 0
 			Let iHSFL := Sv_Length sHSFNm
 			If iHSFL > 0
-				If Eval (sv_GetChar sHSFNm 0) < 32
+				; (letters from 128 on - Cyrillic, Chinese ... - come as negative numbers: they stay)
+				Let iHSFC := sv_GetChar sHSFNm 0
+				If iHSFC >= 0 && iHSFC < 32
 					If iHSFL > 1
 						Let sHSFNm := sHSFNm[1:-1]
 						Let iHSFJ := 1

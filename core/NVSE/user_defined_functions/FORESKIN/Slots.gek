@@ -52,7 +52,7 @@ Begin Function {}
 	If iHSFDll == 1
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "<rect name=%qHSFRegH%q><visible>0</visible></rect><rect name=%qHSFRegD%q><visible>0</visible></rect><rect name=%qHSFRegG%q><visible>0</visible></rect> "
 		sHSFXml = Sv_Construct "<rect name=%qHSFEd%q><visible>0</visible>"
-		sHSFXml += Sv_Construct "<_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
+		sHSFXml += Sv_Construct "<_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_cw>0</_cw><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
 		sHSFXml += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
 		sHSFXml += Sv_Construct "<_al>.</_al></rect>"
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFXml
@@ -93,7 +93,7 @@ Begin Function {}
 		EndIf
 		sHSFXml = Sv_Construct "<rect name=%q%z%q><visible>0</visible>" sHSFRk
 		If iHSFPart == 3
-			sHSFXml += Sv_Construct "<_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
+			sHSFXml += Sv_Construct "<_wn>0</_wn><_es>-1</_es><_eg>0</_eg><_ec>0</_ec><_pc>0</_pc><_pl>.</_pl><_pk>.</_pk><_pm>0</_pm><_cw>0</_cw><_pa>0</_pa><_sf>.</_sf><_sn>0</_sn><_sg>0</_sg><_sgx>-99999</_sgx><_sgy>-99999</_sgy>"
 			sHSFXml += Sv_Construct "<_eox>0</_eox><_eoy>0</_eoy><_ebx>0</_ebx><_eby>0</_eby><_epx>0</_epx><_epy>0</_epy><_ekx>0</_ekx><_eky>0</_eky>"
 			; addons (Addons.gek): _al the addons that were loaded, in order ("|,A,B") - the editor reads it
 			sHSFXml += Sv_Construct "<_al>.</_al>"

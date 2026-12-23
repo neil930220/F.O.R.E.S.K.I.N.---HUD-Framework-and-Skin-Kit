@@ -142,18 +142,26 @@ Begin Function {}
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: the left mouse button was switched on by something else - taken back"
 		EndIf
 	EndIf
-	; something switched the HUD cursor off (a closing menu, another mod): switch it back on, else end editing
+	; something switched the HUD cursor off (a closing menu, another mod): switch it back on, else end editing. A menu
+	; that is still closing keeps the cursor off (JIP LN switches it on in game mode only): 60 frames, then the end
 	Set iHSFOn to ToggleHUDCursor
 	If iHSFOn != 1
 		ToggleHUDCursor 1
 		Set iHSFOn to ToggleHUDCursor
 		If iHSFOn != 1
+			Let fHSFVal := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_cw"
+			Let fHSFVal += 1
+			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_cw" fHSFVal
+			If fHSFVal < 60
+				Return
+			EndIf
 			rHSFFn = CompileScript "FORESKIN\EditEnd.gek"
 			If Eval IsFormValid rHSFFn
 				Call rHSFFn 0
 			EndIf
 			Return
 		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_cw" 0
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit: HUD cursor was switched off - switched back on"
 	EndIf
 
@@ -387,17 +395,8 @@ Begin Function {}
 			EndIf
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgx" fHSFGx
 			SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sgy" fHSFGy
-			; plain X / Y: the tile moves directly; a formula X / Y (_lx / _ly 0) must not be set directly (that kills
-			; the formula - it would stay put when its channels or the prompt type change): Frame.gek adds _edx / _edy
-			; to it, set below
-			Let fHSFV := GetUIFloat (sHSFPath + "/_lx")
-			If fHSFV == 1
-				SetUIFloat (sHSFPath + "/x") fHSFX
-			EndIf
-			Let fHSFV := GetUIFloat (sHSFPath + "/_ly")
-			If fHSFV == 1
-				SetUIFloat (sHSFPath + "/y") fHSFY
-			EndIf
+			; x / y are never set directly (that ends their formula: the widget would no longer follow Grow=, StackOn=, a
+			; state layout, its channels or the prompt type until a rebuild): Frame.gek adds _edx / _edy to them, set below
 			Let fHSFVal := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_epx"
 			Let fHSFW := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_ebx"
 			Let fHSFVal := fHSFVal + fHSFX - fHSFW

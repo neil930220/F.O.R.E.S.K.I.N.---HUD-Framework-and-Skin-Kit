@@ -32,9 +32,11 @@ Begin Function { iHSFReady }
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Hotkey.gek did not compile"
 	EndIf
 
+	; (flags 3 = game and menu mode: EditTick closes the editor on Esc and gives the keys and the mouse back while a
+	; menu is open; with 1 it never ran in a menu, and the pause menu stood there with a dead mouse button)
 	rHSFStage = CompileScript "FORESKIN\EditTick.gek"
 	If Eval IsFormValid rHSFStage
-		SetGameMainLoopCallback rHSFStage 1 1 1
+		SetGameMainLoopCallback rHSFStage 1 1 3
 	Else
 		PrintC "[FORESKIN] EditTick.gek did not compile - see nvse.log"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "EditTick.gek did not compile"

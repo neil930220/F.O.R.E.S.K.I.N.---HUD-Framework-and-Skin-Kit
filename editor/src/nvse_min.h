@@ -51,6 +51,9 @@ struct NVSEMessagingInterface
 
 enum
 {
+	kMessage_ExitToMainMenu = 2,
+	kMessage_PreLoadGame = 6,		// before the game reads the save
+	kMessage_NewGame = 14,
 	kMessage_DeferredInit = 18,
 	kMessage_MainGameLoop = 20,
 	kMessage_OnFramePresent = 24,

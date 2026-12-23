@@ -11,7 +11,7 @@ Int iHSFLen
 Begin Function { sHSFPic, fHSFW, fHSFH }
 
 	Let sHSFOld := Sv_Construct "<width>%g</width><height>%g</height>" fHSFW fHSFH
-	Let iHSFAt := Sv_Find sHSFOld sHSFPic
+	Let iHSFAt := Sv_Find (sHSFOld) sHSFPic
 	If iHSFAt > 0
 		Let iHSFLen := Sv_Length sHSFOld
 		Let sHSFNew := sHSFPic[0:(iHSFAt - 1)]

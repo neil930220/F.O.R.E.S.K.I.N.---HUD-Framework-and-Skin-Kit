@@ -539,11 +539,18 @@ static int NiCountBelow(uint8_t *node, int depth)
 	return c;
 }
 
+// A load, a new game and the main menu: JG deletes its references, and the window can still be open then (S.A.C.K.'s is
+// on the HUD). Everything about them is dropped before that (OnMessage), so freed memory is never read.
+static void IspForget()
+{
+	IspRestore();
+	g_ispRef3d = nullptr;
+}
+
 // FORESKIN:BankIspPortOff: back to the full screen, no tile read (every close path, also while the menu fades out).
 // Owner report 15:37 ("after open some inspect, lag start stack"): also logs what is left on the overlay reference's
 // 3D after the close - it must be the same number every time.
-// Counted only while the cut is on (the reference was live this frame): after a load JG deletes its references, so
-// the pointer is dropped here and never read again.
+// Counted only while the cut is on (the reference was live this frame).
 static void BankIspPortOffEvent(void *, void *)
 {
 	bool live = g_ispCut;
@@ -640,9 +647,12 @@ static bool g_wantCapture = false;
 static bool g_capSent = false;
 static bool g_wantText = false;
 static bool g_keysOff = false;
-static int g_applyAgain = 0;			// frames until a second full push (see ProcessLive)
-static bool g_applySecond = false;		// this full push is that second one
-static bool g_applyAll = false;			// push every widget's live traits (F11, Re-read, undo, revert)
+static bool g_applyAll = false;			// push every widget's live traits (another skin; what QueueDiff cannot tell apart)
+// The skin's lines were changed as a whole (undo, redo, revert, Re-read): ProcessLive compares them with what the HUD
+// shows (RereadQueue) and pushes only that. Pushing everything, twice, stood still for 4.5 - 5 s with 190 widgets
+// (12-23); one key takes about 35 ms.
+static const char *g_diffWhat = nullptr;
+static void QueueDiff(const char *what) { g_diffWhat = what; }
 static std::set<int> g_applyWidgets;		// push these widgets and everything inside them
 static bool g_listDirty = false;			// rebuild g_widgets from g_skin - in the main loop, never while drawing
 static bool g_restartDirty = false;
@@ -970,7 +980,7 @@ static void Undo()
 	g_skin.lines = g_undo.back();
 	g_undo.pop_back();
 	CommitChange("undo");
-	g_applyAll = true;
+	QueueDiff("undo");
 }
 
 static void Redo()
@@ -981,7 +991,7 @@ static void Redo()
 	g_skin.lines = g_redo.back();
 	g_redo.pop_back();
 	CommitChange("redo");
-	g_applyAll = true;
+	QueueDiff("redo");
 }
 
 static void Revert()
@@ -1486,10 +1496,26 @@ static bool FormulaNudge(const std::string &now, const std::string &built, doubl
 	return true;
 }
 
+static IniIndex g_pushed;	// every key as the HUD has it now, see "what the HUD shows" below
+static bool g_pushedOk = false;
+static std::string g_pushedSkin;
+
+// "WxH" (Bar, Icon, Rect)
+static void SizeWH(const std::string &s, double &w, double &h)
+{
+	size_t x = s.find_first_of("xX");
+	w = x == std::string::npos ? 0 : atof(s.c_str());
+	h = x == std::string::npos ? 0 : atof(s.c_str() + x + 1);
+}
+
+// The place of a widget the way Frame.gek builds it. x / y are the place AT REST: without growth (Grow= / Stretch= /
+// StackOn=), a state layout, the prompt type's own move or the prompt's rows. The tile's x / y formula adds those from
+// its traits, and a child gets them from its parent through _sdx / _sdy / _grw / _grh.
 struct PosCalc
 {
 	bool done = false;
 	double x = 0, y = 0, w = 0, h = 0, ax = 0, ay = 0, px = 0, py = 0, ux = 0, uy = 0, bx = 0, by = 0, bw = 0, bh = 0;
+	double dx = 0, dy = 0;			// formula X / Y: how far this push moves it (x / y are not known then)
 	bool lx = false, ly = false, hb = false;
 	bool fx = false, fy = false;	// formula X / Y nudged live (_ux / _uy = nx / ny)
 	double nx = 0, ny = 0;
@@ -1515,6 +1541,11 @@ static PosCalc &CalcPos(int i)
 	std::string tp = TilePath(w.name);
 	p.w = ReadUi(tp + "/width");
 	p.h = ReadUi(tp + "/height");
+	if ((!g_skin.Get(w.name, "Grow").empty() || !g_skin.Get(w.name, "Stretch").empty()) && ReadUi(tp + "/_grk") > 0.5)
+	{
+		p.w -= ReadUi(tp + "/_grw");
+		p.h -= ReadUi(tp + "/_grh");
+	}
 	p.hb = ReadUi(tp + "/_hb") > 0.5;
 	p.bx = 0;
 	p.by = 0;
@@ -1523,8 +1554,8 @@ static PosCalc &CalcPos(int i)
 	if (p.hb && w.parentIndex >= 0)
 	{
 		PosCalc &q = CalcPos(w.parentIndex);
-		p.bx = q.x;
-		p.by = q.y;
+		p.bx = q.lx ? q.x : ReadUi(tp + "/_bx") + q.dx;
+		p.by = q.ly ? q.y : ReadUi(tp + "/_by") + q.dy;
 		p.bw = q.w;
 		p.bh = q.h;
 	}
@@ -1555,15 +1586,37 @@ static PosCalc &CalcPos(int i)
 	}
 	p.ux = atof(xs.c_str()) * ws;
 	p.uy = atof(ys.c_str()) * ws;
-	// (a widget with per-type moves: x / y also add the shown type's _tx / _ty)
-	double tx = 0, ty = 0;
-	if (ReadUi(tp + "/_tw") > 0.5)
+	p.x = p.bx + p.bw * p.ax + p.ux - p.w * p.px;
+	p.y = p.by + p.bh * p.ay + p.uy - p.h * p.py;
+	if ((!p.lx || !p.ly) && g_pushedOk && IniEquals(g_pushedSkin, g_skinName))
 	{
-		tx = ReadUi(tp + "/_tx");
-		ty = ReadUi(tp + "/_ty");
+		// against what was pushed last (g_pushed gets this widget's new keys after its push)
+		double ax, ay, px, py, w0 = 0, h0 = 0, w1 = 0, h1 = 0, n = 0;
+		std::string opiv = g_pushed.Get(w.name, "Pivot"), oxs = g_pushed.Get(w.name, "X"), oys = g_pushed.Get(w.name, "Y");
+		PlaceOf(g_pushed.Get(w.name, "Anchor"), ax, ay);
+		px = ax;
+		py = ay;
+		if (!opiv.empty()) PlaceOf(opiv, px, py);
+		if (IniEquals(w.type, "Bar") || IniEquals(w.type, "Icon") || IniEquals(w.type, "Rect"))
+		{
+			SizeWH(g_pushed.Get(w.name, "Size"), w0, h0);
+			SizeWH(g_skin.Get(w.name, "Size"), w1, h1);
+		}
+		double ow = p.w + (w0 - w1) * ws, oh = p.h + (h0 - h1) * ws;
+		double obx = p.bx, oby = p.by, obw = p.bw, obh = p.bh;
+		if (p.hb && w.parentIndex >= 0)
+		{
+			obx = ReadUi(tp + "/_bx");
+			oby = ReadUi(tp + "/_by");
+			obw = ReadUi(tp + "/_bw");
+			obh = ReadUi(tp + "/_bh");
+		}
+		p.dx = p.bx + p.bw * p.ax - p.w * p.px - (obx + obw * ax - ow * px);
+		p.dy = p.by + p.bh * p.ay - p.h * p.py - (oby + obh * ay - oh * py);
+		std::string bxs = g_built.Get(w.name, "X"), bys = g_built.Get(w.name, "Y");
+		if (p.fx && FormulaNudge(oxs.empty() ? "0" : oxs, bxs.empty() ? "0" : bxs, ws, n)) p.dx += p.nx - n;
+		if (p.fy && FormulaNudge(oys.empty() ? "0" : oys, bys.empty() ? "0" : bys, ws, n)) p.dy += p.ny - n;
 	}
-	p.x = p.lx ? p.bx + p.bw * p.ax + p.ux + tx - p.w * p.px : ReadUi(tp + "/x");
-	p.y = p.ly ? p.by + p.bh * p.ay + p.uy + ty - p.h * p.py : ReadUi(tp + "/y");
 	return p;
 }
 
@@ -1604,6 +1657,10 @@ static void PushScope()
 // Rect widgets with FitTo are placed by TextTick (they wrap other widgets), so the editor leaves them alone.
 static bool PlacedByTick(int i) { return !g_skin.Get(g_widgets[i].name, "FitTo").empty(); }
 
+// Only the numbers Frame.gek's x / y formula reads are written, never x / y: a write there ends the formula, and the
+// widget no longer grew to the left, followed StackOn=, a state layout or the prompt's rows until the next rebuild
+// (12-23: one Undo in the EFT skin and the notification cards ran off the right edge). Needs the scripts of this version
+// (_edx / _edy in a plain X / Y, _scx / _scy).
 static void PushPos(LiveBatch &b, int i)
 {
 	if (PlacedByTick(i)) return;
@@ -1620,16 +1677,14 @@ static void PushPos(LiveBatch &b, int i)
 		b.Num(tp + "/_bw", p.bw);
 		b.Num(tp + "/_bh", p.bh);
 	}
-	if (p.lx)
+	else
 	{
-		b.Num(tp + "/_ux", p.ux);
-		b.Num(tp + "/x", p.x);
+		// the place it is built with: _sdx / _sdy (what its children add) count from here
+		b.Num(tp + "/_scx", g_scrW * p.ax - p.w * p.px);
+		b.Num(tp + "/_scy", g_scrH * p.ay - p.h * p.py);
 	}
-	if (p.ly)
-	{
-		b.Num(tp + "/_uy", p.uy);
-		b.Num(tp + "/y", p.y);
-	}
+	if (p.lx) b.Num(tp + "/_ux", p.ux);
+	if (p.ly) b.Num(tp + "/_uy", p.uy);
 	if (p.fx) b.Num(tp + "/_ux", p.nx);
 	if (p.fy) b.Num(tp + "/_uy", p.ny);
 	if (ReadUi(tp + "/_tw") > 0.5)
@@ -1729,9 +1784,6 @@ static std::string Lower(std::string s)
 // keys it applied (a widget's section, a colour key, the palette, the [Stock.*] / [Foreign.*] sections, or all of
 // g_skin after a full push). F11 compares skin.ini with it and pushes only what differs (CheckReread). Keys that
 // cannot change live stay as built here, so F11 finds them again - harmless: their widget is skipped again.
-static IniIndex g_pushed;
-static bool g_pushedOk = false;
-static std::string g_pushedSkin;
 
 static void PushedAll()
 {
@@ -2637,14 +2689,14 @@ static void TakeBuiltSnapshot()
 		if (!UiExists(TilePath(g_widgets[i].name)) || PlacedByTick((int)i)) continue;
 		PosCalc &p = CalcPos((int)i);
 		double tx = ReadUi(TilePath(g_widgets[i].name) + "/x"), ty = ReadUi(TilePath(g_widgets[i].name) + "/y");
-		if (fabs(tx - p.x) > 0.5 || fabs(ty - p.y) > 0.5)
+		if ((p.lx && fabs(tx - p.x) > 0.5) || (p.ly && fabs(ty - p.y) > 0.5))
 		{
 			off++;
 			Log("placement check %s: tile %.1f,%.1f  computed %.1f,%.1f%s", g_widgets[i].name.c_str(), tx, ty, p.x, p.y,
-				(p.lx && p.ly) ? "" : " (formula)");
+				p.lx && p.ly ? "" : (p.lx ? " (Y is a formula)" : " (X is a formula)"));
 		}
 	}
-	Log("placement check: %u of %u widgets differ (formula-placed widgets may differ, that is fine)", off, (unsigned)g_widgets.size());
+	Log("placement check: %u of %u widgets differ (a grown, stacked or prompt widget may differ, that is fine)", off, (unsigned)g_widgets.size());
 }
 
 static void *g_exReread = nullptr, *g_scRereadDone = nullptr;
@@ -2665,7 +2717,7 @@ static double g_timeStart = 0;
 // for ProcessLive like an editor change - the same calls as SetKey. Returns "" when that was done, else why every
 // widget has to be pushed as before (no record yet, another skin, a widget added or removed, a key outside the
 // widget / Palette / Stock / Foreign sections).
-static std::string RereadQueue()
+static std::string RereadQueue(const char *what)
 {
 	if (!g_pushedOk) return "nothing pushed yet in this session";
 	if (!IniEquals(g_pushedSkin, g_skinName)) return "another skin";
@@ -2685,7 +2737,7 @@ static std::string RereadQueue()
 		if (!now.kv.count(kv.first)) add(kv.first);
 	if (diff.empty())
 	{
-		Log("F11: skin.ini is as the HUD shows it - nothing to push");
+		Log("%s: the skin is as the HUD shows it - nothing to push", what);
 		return "";
 	}
 	std::set<std::string> widgets;
@@ -2712,7 +2764,7 @@ static std::string RereadQueue()
 		else
 			return "[" + sec + "] " + key + " changed";
 	}
-	Log("F11: %u changed key(s), %u widget(s) pushed", (unsigned)diff.size(), (unsigned)widgets.size());
+	Log("%s: %u changed key(s), %u widget(s) pushed", what, (unsigned)diff.size(), (unsigned)widgets.size());
 	return "";
 }
 
@@ -2736,7 +2788,7 @@ static void CheckReread()
 		m.Run("message");
 		return;
 	}
-	std::string full = RereadQueue();
+	std::string full = RereadQueue("F11");
 	if (!full.empty())
 	{
 		Log("F11: every widget pushed (%s)", full.c_str());
@@ -2958,13 +3010,8 @@ static bool SaveSkinCopy(const std::string &folder)
 
 static void ProcessLive()
 {
-	if (g_applyAgain > 0 && --g_applyAgain == 0)
-	{
-		g_applyAll = true;
-		g_applySecond = true;
-	}
 	double passStart = NowMs();
-	bool pushing = g_applyAll || g_revertRequested || g_rereadRequested || !g_switchTo.empty() || !g_layoutWidgets.empty() ||
+	bool pushing = g_applyAll || g_diffWhat || g_revertRequested || g_rereadRequested || !g_switchTo.empty() || !g_layoutWidgets.empty() ||
 		!g_applyWidgets.empty() || !g_colKeys.empty() || !g_colPal.empty() || g_stockPush || g_foreignPush;
 	if (g_revertRequested)
 	{
@@ -2975,9 +3022,10 @@ static void ProcessLive()
 				WriteWholeFile(g_skin.paths[i + 1], g_originalAddons[i]);
 			ClearHistory();
 			LoadSkin();
+			g_scopeDirty = true;
 			g_status = "Reverted to how the skin was when the editor opened";
 			Log("reverted");
-			g_applyAll = true;
+			QueueDiff("revert");
 		}
 		else
 			g_status = "Cannot write " + g_skin.path;
@@ -2988,7 +3036,7 @@ static void ProcessLive()
 		LoadSkin();
 		g_scopeDirty = true;
 		g_status = "skin.ini read again";
-		g_applyAll = true;
+		QueueDiff("re-read");
 	}
 	if (g_listDirty)
 	{
@@ -2996,6 +3044,17 @@ static void ProcessLive()
 		BuildList(g_widgets);
 		if (g_sel >= (int)g_widgets.size()) g_sel = -1;
 		g_scopeDirty = true;
+	}
+	if (g_diffWhat)
+	{
+		std::string full = RereadQueue(g_diffWhat);
+		if (!full.empty())
+		{
+			Log("%s: every widget pushed (%s)", g_diffWhat, full.c_str());
+			g_applyAll = true;
+		}
+		g_diffWhat = nullptr;
+		g_restartDirty = true;
 	}
 	if (!g_switchTo.empty())
 	{
@@ -3028,11 +3087,6 @@ static void ProcessLive()
 	if (g_applyAll || !g_applyWidgets.empty())
 	{
 		ApplyLive(g_applyWidgets, g_applyAll, g_applyAll ? "all widgets" : "changed widget");
-		// A full push right after Re-read left texts that hang on their parent's right / bottom edge at its left / top
-		// (XP numbers, RAD/SEC - user 2026-12-03): the parent's size read in the same frame as the layout calls was not
-		// the new one. Revert (= a second full push) put them right, so every full push is followed by one more.
-		if (g_applyAll && !g_applySecond) g_applyAgain = 3;
-		g_applySecond = false;
 		g_applyAll = false;
 		g_applyWidgets.clear();
 		g_restartDirty = false;
@@ -6346,7 +6400,7 @@ static void ResetTypeMoves(int t)
 		if (!(l.kind == IniLine::kKey && (IniEquals(l.key, kx) || IniEquals(l.key, ky)))) keep.push_back(l);
 	g_skin.lines = keep;
 	CommitChange(std::string("the widgets' own places for ") + kPrmTypes[t] + " dropped");
-	g_applyAll = true;
+	QueueDiff("type moves");
 }
 
 static void DrawPromptPage()
@@ -8171,6 +8225,11 @@ static void OnMessage(NVSEMessage *msg)
 	{
 	case kMessage_DeferredInit:
 		CompileBridge();
+		break;
+	case kMessage_PreLoadGame:
+	case kMessage_NewGame:
+	case kMessage_ExitToMainMenu:
+		IspForget();
 		break;
 	case kMessage_MainGameLoop:
 		OnMainLoop();

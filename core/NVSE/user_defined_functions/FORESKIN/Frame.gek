@@ -145,7 +145,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				PrintC "[FORESKIN] [%z] X=[%z] cannot be read" sHSFName sHSFText
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] X=[%z] cannot be read" sHSFName sHSFText
 			Else
-				sHSFXPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_ux%q/><add src=%qme()%q trait=%q_edx%q/>" sHSFPiece fHSFScale
+				sHSFXPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_ux%q/>" sHSFPiece fHSFScale
 			EndIf
 		EndIf
 	EndIf
@@ -174,7 +174,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				PrintC "[FORESKIN] [%z] Y=[%z] cannot be read" sHSFName sHSFText
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Y=[%z] cannot be read" sHSFName sHSFText
 			Else
-				sHSFYPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_uy%q/><add src=%qme()%q trait=%q_edy%q/>" sHSFPiece fHSFScale
+				sHSFYPart = Sv_Construct "<add>%z<mul>%g</mul></add><add src=%qme()%q trait=%q_uy%q/>" sHSFPiece fHSFScale
 			EndIf
 		EndIf
 	EndIf
@@ -183,9 +183,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 	; sets them (0 in its normal place); _so (1) is 0 while that state hides it (Hide=1), multiplied into _vw so it fades
 	; like any hide and its children (who follow its fade channel) go with it. Every widget has them, so an addon can
 	; move or hide a skin widget too.
+	; _edx / _edy: the editor's drag (EditTick.gek), for a plain X / Y as for a formula: nobody writes x / y themselves,
+	; a write ends their formula and the widget no longer follows Grow=, StackOn=, a state layout or the prompt's rows.
 	If iHSFOk == 1
-		sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_sx%q/><add src=%qme()%q trait=%q_grx%q/>"
-		sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_sy%q/><add src=%qme()%q trait=%q_gry%q/>"
+		sHSFXPart += Sv_Construct "<add src=%qme()%q trait=%q_edx%q/><add src=%qme()%q trait=%q_sx%q/><add src=%qme()%q trait=%q_grx%q/>"
+		sHSFYPart += Sv_Construct "<add src=%qme()%q trait=%q_edy%q/><add src=%qme()%q trait=%q_sy%q/><add src=%qme()%q trait=%q_gry%q/>"
 	EndIf
 
 	; a widget about the thing under the crosshair (its ShowWhen names a Tgt channel) can sit elsewhere per prompt
@@ -602,13 +604,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 			sHSFOut += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXPart
 			sHSFOut += Sv_Construct "<y><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
 			; _sdx / _sdy (1.4.0): the move a state layout makes (its anchor, pivot and _sx / _sy against the ones it was
-			; built with) - its children add it, so a moved parent takes them along
-			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
-			Let fHSFT1 := fHSFT1 * fHSFAx - fHSFW * fHSFPx
-			sHSFOut += Sv_Construct "<_sdx><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/><sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qme()%q trait=%q_sx%q/><sub>%g</sub></_sdx>" fHSFT1
-			Let fHSFT1 := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sv"
-			Let fHSFT1 := fHSFT1 * fHSFAy - fHSFH * fHSFPy
-			sHSFOut += Sv_Construct "<_sdy><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/><sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qme()%q trait=%q_sy%q/><sub>%g</sub></_sdy>" fHSFT1
+			; built with) - its children add it, so a moved parent takes them along. _scx / _scy = the place it was built
+			; with (the editor writes them again after a new Anchor / Pivot / Size); _gry = StackOn's move (Grow.gek)
+			Let fHSFT1 := (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw") * fHSFAx - fHSFW * fHSFPx
+			sHSFOut += Sv_Construct "<_scx>%g</_scx><_sdx><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/><sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qme()%q trait=%q_sx%q/><sub src=%qme()%q trait=%q_scx%q/></_sdx>" fHSFT1
+			Let fHSFT1 := (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sv") * fHSFAy - fHSFH * fHSFPy
+			sHSFOut += Sv_Construct "<_scy>%g</_scy><_sdy><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/><sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qme()%q trait=%q_sy%q/><add src=%qme()%q trait=%q_gry%q/><sub src=%qme()%q trait=%q_scy%q/></_sdy>" fHSFT1
 		EndIf
 		Let sHSFOut += sHSFTraits
 		sHSFOut += Sv_Construct "<_hd>%g</_hd><_ht>0</_ht><_ve>1</_ve><_hp>|%z</_hp><_xc>%g</_xc><_ri>%g</_ri>" fHSFHold sHSFParent iHSFScript iHSFRegAt

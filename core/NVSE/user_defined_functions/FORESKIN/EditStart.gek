@@ -36,6 +36,7 @@ Begin Function {}
 	; attack / animation mod that reads the button itself still fired on a click (QQ report 2026-12-17). The DLL reads
 	; the mouse with GetAsyncKeyState and EditTick with IsKeyPressed 256 2, neither sees DisableKey.
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pm" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_cw" 0
 	; drag snapping ([General] Snap = distance in screen pixels, Grid = skin pixels, 0 = off); the editor DLL changes them live
 	Let fHSFNeg := GetINIFloat "General:Snap" "FORESKIN/FORESKIN"
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sn" fHSFNeg

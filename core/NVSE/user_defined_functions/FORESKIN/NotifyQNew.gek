@@ -32,13 +32,15 @@ Begin Function {}
 	Let sHSFOld := PlayerRef.AuxVarGetStr "*NtfQAll"
 	Let iHSFInit := PlayerRef.AuxVarGetFlt "*NtfQAllInit"
 	Let sHSFT := ","
+	; this look is the baseline, also when the list is still the one of before the load (the reset in NotifyStart.gek
+	; keeps the list): set only on a change, the next new quest was taken for the baseline and got no card
+	PlayerRef.AuxVarSetFlt "*NtfQAllInit" 1
 	If Eval sHSFAll == sHSFOld
 		PlayerRef.AuxVarSetStr "*NtfQNew" (sHSFT)
 		Sv_Destruct sHSFAll, sHSFOld, sHSFT
 		Return
 	EndIf
 	PlayerRef.AuxVarSetStr "*NtfQAll" (sHSFAll)
-	PlayerRef.AuxVarSetFlt "*NtfQAllInit" 1
 	Let iHSFNew := 0
 	If iHSFInit == 1 && iHSFN > 0
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfQst") == 1
