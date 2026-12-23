@@ -121,6 +121,8 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 			If iHSFM > 0
 				If Eval (aHSFC[0]) == "HUD"
 					Let iHSFG := 1
+				ElseIf Eval (aHSFC[0]) == "Tint"
+					Let iHSFG := 2
 				ElseIf Eval (Sv_Find "@opt." (aHSFC[0])) == 0
 					; (1.4.1) a colour option (@Opt.X, or a palette colour that is @Opt.X): its channels, live
 					rHSFOptFn = CompileScript "FORESKIN\OptCol.gek"
@@ -161,6 +163,9 @@ Begin Function { sHSFColor, sHSFFile, sHSFSlot }
 					EndIf
 					Let sHSFOne := Sv_Construct "%g" fHSFV
 					If iHSFG == 1 && iHSFK < 3
+						Let sHSFOne := Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
+					ElseIf iHSFG == 2 && iHSFK < 3
+						Let sHSFChan := "_HSF+Tint" + sHSFChan[8:8]
 						Let sHSFOne := Sv_Construct "<copy src=%qio()%q trait=%q%z%q/>" sHSFChan
 					ElseIf iHSFG == 3
 						If iHSFK < 3 || iHSFM < 2

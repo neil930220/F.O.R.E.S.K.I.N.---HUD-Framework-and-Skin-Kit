@@ -74,7 +74,7 @@ game restart. The editor says which, and its "Rebuild the HUD now" button shows 
 Settings: Data\Config\FORESKIN\FORESKIN.ini (the editor's Settings page changes the common ones):
   Skin          the skin in use (a folder name under Data\Config\FORESKIN\Skins)
   ReloadKey     the F11 key (DirectX scan code, 87 = F11, 0 = off)
-  PeekKey       hold it to show widgets that are hidden by their own conditions (0 = off)
+  PeekKey       hold it to show widgets that ShowOn / ShowBelow / ShowAbove hide (0 = off)
   EditorFreeze  1 = freeze the player while the editor is open
   Snap / Grid   snapping distance (screen pixels) and grid size (skin pixels), 0 = off
   TextEvery     how often texts with a game string (ammo name, enemy name ...) refresh, in frames (default 6);

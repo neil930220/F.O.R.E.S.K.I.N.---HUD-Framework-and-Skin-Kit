@@ -81,7 +81,8 @@ that uses it changes.
               TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight. Empty = top left.
   Pivot=      the point of the widget that sits on the anchor (same names). Empty = same as Anchor.
   X=, Y=      the offset from the anchor in pixels; negative Y moves up. Can be a formula (section 8).
-  Parent=     another widget: this one is placed inside it, moves with it and hides with it.
+  Parent=     another widget: this one is placed inside it, moves with it and hides with it. (Not a Rect with FitTo=:
+              its place is only known while the game runs.)
   Depth=      drawing order, higher is on top.
   Enabled=0   off (it and everything inside it).
   IfMod= / UnlessMod=  (1.4.0) built only when that plugin is loaded / is not: UnlessMod=Helmet Overlay.esm
@@ -95,6 +96,8 @@ that uses it changes.
               Scale=150, or Scale=Opt.Name for a slider option (read when the widget is built - restart after a
               change). Its parent does not change; its children take their own Scale. Works in skins and addons -
               B.O.N.E.R. (also built into the EFT skin) uses it for its figure and icon size options.
+              A widget placed with the screen channels (EnemyScreenX, TgtPromptX ...): they are multiplied too, so
+              divide by it: Scale=150 with X=EnemyScreenX / 1.5.
   Rotate=     (1.4.2) turns the widget about its middle, in degrees, clockwise (Rotate=30; Rotate=-90 stands a bar
               upright). Every widget type. A formula turns it live: a needle, Rotate=HPRatio * 180. A number can be
               changed in the editor at once; adding or removing Rotate needs a restart. Children (Parent=) turn with
@@ -343,7 +346,8 @@ On top of that:
   HideDelay=     seconds it stays after its moment is over (see 13 for how many)
   FadeIn=, FadeOut=  seconds (see 13 for how many)
   Immersive=0    always shown: every condition above is kept in the file but switched off. The player can
-                 also hold the PeekKey (FORESKIN.ini) to see every hidden widget for a moment.
+                 also hold the PeekKey (FORESKIN.ini) to see every widget its ShowOn= / ShowBelow= / ShowAbove= hides for
+                 a moment (not what ShowWhen= or HideOn= hides).
 A widget inside a parent also hides with its parent.
 
 State sections (1.4.0): a section [<Widget>@<State>] moves or hides a widget while that state is on. States:

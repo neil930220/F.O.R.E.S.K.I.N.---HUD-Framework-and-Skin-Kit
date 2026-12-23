@@ -172,6 +172,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let iHSFFrames := ToNumber sHSFIv
 		If iHSFFrames == 1
 			Let iHSFFrames := 0
+			; (one frame: picture 0 of the row)
+			Let iHSFHash := Sv_Find "#" sHSFTex
+			If iHSFHash > 0
+				Let sHSFTex := (sHSFTex[0:(iHSFHash - 1)]) + "0" + (sHSFTex[(iHSFHash + 1):-1])
+			EndIf
 		EndIf
 	EndIf
 	If iHSFFrames != 0
@@ -198,7 +203,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let iHSFLen := Sv_Length sHSFText
 		Let sHSFFx := ""
 		If iHSFLen > 0
-			rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+			rHSFExprFn = CompileScript "FORESKIN\ExprTop.gek"
 			Let sHSFFx := Call rHSFExprFn sHSFText 1
 		EndIf
 		If Eval (Sv_Length sHSFFx) < 1
@@ -220,7 +225,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let iHSFOk := 0
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Fill= and Frames= cannot be used together" sHSFName
 			Else
-				rHSFExprFn = CompileScript "FORESKIN\Expr.gek"
+				rHSFExprFn = CompileScript "FORESKIN\ExprTop.gek"
 				Let sHSFFill := Call rHSFExprFn sHSFText 1
 				If Eval (Sv_Length sHSFFill) < 1
 					Let iHSFOk := 0
@@ -551,7 +556,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 				Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 			ElseIf iHSFFill == 1
 				Let fHSFQ := GetTimePlayed 0
-				Call rHSFRegFn sHSFName "FC/Image" 1 "c" "12" "Color" "all" "255,255,255"
+				If Eval (Sv_Length sHSFRotBox) > 0
+					Call rHSFRegFn sHSFName "Image" 1 "c" "12" "Color" "all" "255,255,255"
+				Else
+					Call rHSFRegFn sHSFName "FC/Image" 1 "c" "12" "Color" "all" "255,255,255"
+				EndIf
 				Let fHSFQr += (GetTimePlayed 0) - fHSFQ
 				If fHSFDim > 0
 					Let fHSFQ := GetTimePlayed 0
@@ -567,12 +576,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 	EndIf
 
-	If iHSFMade == 1
-		rHSFRegFn = CompileScript "FORESKIN\Layout.gek"
-		Let fHSFQ := GetTimePlayed 0
-		Call rHSFRegFn sHSFFile sHSFName
-		Let fHSFQo += (GetTimePlayed 0) - fHSFQ
-	EndIf
 	rHSFQFn = CompileScript "FORESKIN\XcQ.gek"
 	If Eval IsFormValid rHSFQFn
 		Call rHSFQFn fHSFQk fHSFQf 0 fHSFQl fHSFQx fHSFQo fHSFQi fHSFQr

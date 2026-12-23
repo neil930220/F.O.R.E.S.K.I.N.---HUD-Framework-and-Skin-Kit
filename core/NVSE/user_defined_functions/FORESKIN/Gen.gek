@@ -204,7 +204,7 @@ Begin Function { iHSFKeep }
 			Let fHSFV := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/" + sHSFT)
 			Let fHSFOff := GetINIFloat (sHSFDbg) "FORESKIN/FORESKIN"
 			If fHSFV == 1 && fHSFOff != 1
-				rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek")
+				rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek") 1
 				Let iHSFN := 0
 				If Eval IsFormValid rHSFFn
 					Let iHSFN := 1

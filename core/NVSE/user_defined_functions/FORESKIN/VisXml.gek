@@ -79,12 +79,12 @@ Begin Function { sHSFFile, sHSFName, iHSFL }
 	Let sHSFVal := ""
 	Let iHSFLen := Sv_Length sHSFText
 	If iHSFLen > 0
-		Let sHSFTok := "(" + sHSFText + ") < 0.999"
-		Let sHSFPiece := Call rHSFTopFn sHSFTok 1
+		; ("A if COND else B" cannot be put in brackets, so the comparison goes behind the finished value)
 		Let sHSFVal := Call rHSFTopFn sHSFText 1
-		Let iHSFLen := Sv_Length sHSFPiece
+		Let iHSFLen := Sv_Length sHSFVal
 		If iHSFLen > 0
 			Let iHSFFull := 1
+			Let sHSFPiece := sHSFVal + "<lt>0.999</lt>"
 		EndIf
 	EndIf
 

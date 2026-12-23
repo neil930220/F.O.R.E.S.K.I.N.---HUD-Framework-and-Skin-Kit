@@ -241,7 +241,8 @@ Begin Function { sHSFFile, sHSFName }
 		If Eval sHSFType == "Rect"
 			Let sHSFQ := sHSFP + "/Fill"
 		EndIf
-		If Eval (IsComponentLoaded (sHSFQ)) == 1
+		; (_fr 1: the cut picture of a turned Fill= icon, FillRot.gek - its size is a formula)
+		If Eval (IsComponentLoaded (sHSFQ)) == 1 && (GetUIFloat (sHSFQ + "/_fr")) == 0
 			SetUIFloat (sHSFQ + "/width") fHSFW
 			SetUIFloat (sHSFQ + "/height") fHSFH
 		EndIf
