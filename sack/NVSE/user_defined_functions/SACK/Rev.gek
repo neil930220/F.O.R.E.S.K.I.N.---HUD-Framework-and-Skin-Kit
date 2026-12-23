@@ -54,7 +54,8 @@ Begin Function {}
 				Let sHSFNm := ""
 				rHSFFn = CompileScript "SACK\ShortName.gek"
 				If Eval IsFormValid rHSFFn
-					Let sHSFNm := Call rHSFFn rHSFB iHSFW
+					Let iHSFR := PlayerRef.AuxVarGetFlt "*SACKMf" iHSFIdx
+					Let sHSFNm := Call rHSFFn rHSFB iHSFW iHSFR
 				EndIf
 				Let sHSFP := "HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/"
 				SetUIString (sHSFP + "K/string") (sHSFNm)
@@ -66,6 +67,9 @@ Begin Function {}
 			EndIf
 		EndIf
 	EndIf
+	; nothing is being searched now
+	Let fHSFRv := 0 - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" fHSFRv
 	rHSFFn = CompileScript "SACK\Mark.gek"
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn

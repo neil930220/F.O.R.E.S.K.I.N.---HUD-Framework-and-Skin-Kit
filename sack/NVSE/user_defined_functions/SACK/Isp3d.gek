@@ -231,7 +231,9 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 		SetNumericGameSetting "fJG_Overlay_SunlightDir_Z" (0 - 0.6)
 		SetNumericGameSetting "iJG_OverrideLightingValues" 7
 		SetNumericGameSetting "iJG_Overlay_OverrideLighting" 8
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect 3D - %z radius %.1f, middle %.1f %.1f %.1f, tan %.3f, screen %.0f units" sHSFP fHSFR fHSFX fHSFV fHSFZ fHSFTn fHSFWu
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect 3D - %z radius %.1f, middle %.1f %.1f %.1f, tan %.3f, screen %.0f units" sHSFP fHSFR fHSFX fHSFV fHSFZ fHSFTn fHSFWu
+		EndIf
 		Let iHSFOp := 3
 		Let fHSFC := 0
 		Let fHSFD := 0
@@ -421,16 +423,17 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 	Let iHSFN := PlayerRef.AuxVarGetFlt "*SkI3" 12
 	If iHSFK != iHSFCut || iHSFN == 2
 		PlayerRef.AuxVarSetFlt "*SkI3" iHSFK 13
-		If iHSFK == 1
+		Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
+		If iHSFK == 1 && iHSFN == 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect 3D - camera cut to the picture: full zoom (6x) and pan"
-		Else
+		ElseIf iHSFK != 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect 3D - camera NOT cut (FORESKIN.dll FORESKIN:IspPort did not answer, see FORESKIN_editor.log): zoom capped at 1.15, no pan"
 		EndIf
 	EndIf
 	Let iHSFK := PlayerRef.AuxVarGetFlt "*SkI3" 12
 	If iHSFK < 5
 		PlayerRef.AuxVarSetFlt "*SkI3" (iHSFK + 1) 12
-		If iHSFK == 3
+		If iHSFK == 3 && ((GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1)
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect 3D - light %.1f %.1f %.1f (length2 %.0f), distance %.1f, place %.1f %.1f" fHSFLx fHSFLy fHSFLz fHSFV fHSFDs fHSFX fHSFZ
 		EndIf
 	EndIf

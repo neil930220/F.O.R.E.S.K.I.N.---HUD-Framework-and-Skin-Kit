@@ -1,0 +1,35 @@
+Float fHSFV
+Int iHSFD
+Int iHSFN
+Int iHSFP
+Int iHSFW
+String_Var sHSFT
+String_Var sHSFR
+
+; S.A.C.K.: Dec { number, decimals 1 / 2 }: the number with a dot. "%.1f" follows the Windows locale: with a German or
+; Chinese one some PCs wrote "0,1".
+Begin Function { fHSFV, iHSFD }
+
+	Let iHSFP := 10
+	If iHSFD == 2
+		Let iHSFP := 100
+	EndIf
+	Let sHSFT := ""
+	If fHSFV < 0
+		Let sHSFT := "-"
+		Let fHSFV := 0 - fHSFV
+	EndIf
+	Let iHSFN := Floor (fHSFV * iHSFP + 0.5)
+	Let iHSFW := Floor (iHSFN / iHSFP)
+	Let iHSFN := iHSFN - iHSFW * iHSFP
+	Let sHSFR := Sv_Construct "%.0f" iHSFW
+	Let sHSFT += sHSFR + "."
+	If iHSFD == 2 && iHSFN < 10
+		Let sHSFT += "0"
+	EndIf
+	Let sHSFR := Sv_Construct "%.0f" iHSFN
+	Let sHSFT += sHSFR
+	SetFunctionValue sHSFT
+	Sv_Destruct sHSFR
+
+End

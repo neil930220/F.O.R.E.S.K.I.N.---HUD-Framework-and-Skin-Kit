@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.1.2
+S.A.C.K. - Search & Asset Container Kit, 1.1.3
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -101,7 +101,20 @@ CHANGES
 1.1.3 (not released)
       - Fix: some of the game's keys still worked under the open grid (only the first 20 of 23 were switched off), and
         all of them came back after mouse mode.
-      - Font=0 follows the skin the HUD is really built from.
+      - Font=0 follows the skin the HUD is really built from. The right-click menu, TAKE AMOUNT and INSPECT use the
+        font you picked too (Font=, or the skin's Text font option).
+      - Two guns of one kind with different weapon mods are told apart: the one you pick is the one you get, a modded one
+        has a + behind its name, and INSPECT shows the mods of that gun.
+      - TAKE AMOUNT from one of two stacks of the same thing takes from the stack you clicked. 0 = nothing is taken.
+      - Taking a found item while another one is being searched no longer moves the search to a wrong item.
+      - Mouse mode: the wheel turns the page when there is more than one. A gamepad has no cursor: S.A.C.K. says so once
+        and stays with the keys.
+      - INSPECT: the descriptions made for B42 Inspect (config\B42Descriptions) show now; the gun of a dead one shows its
+        base damage (it was calculated with the dead one's skill, not yours); INSPECT works without ShowOff xNVSE too
+        (the value is then the plain one, without condition).
+      - Things without a name (a mod's hidden items) are left out, as in the game's own container menu.
+      - SACK=0 in FORESKIN.ini's [Addons] takes effect after a load too, an open grid closes.
+      - Faster: large containers, and the time while no grid is open.
 1.1.2 - Fix: S.A.C.K. could damage the game's memory a little every time it built its grid, menus and INSPECT
         window (one byte past each piece it added), which could crash the game later, mostly with Psycho Engine Fixes.
         Every piece now leaves room for it. Works with F.O.R.E.S.K.I.N. 1.3.0 or newer; with 1.4.2 F.O.R.E.S.K.I.N.'s

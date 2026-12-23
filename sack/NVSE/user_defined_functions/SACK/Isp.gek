@@ -284,7 +284,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	Let sHSFT := Sv_Construct "%n" rHSFB
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/N/string" (sHSFT)
 	Let fHSFW := GetWeight rHSFB
-	Let sHSFT := Sv_Construct "%.2f" fHSFW
+	Let sHSFT := Call (CompileScript "SACK\Dec.gek") fHSFW 2
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/Wg/string" (sHSFT)
 
 	; the path: the kind, then what it is (weapon type / the apparel's slots / the aid's equip type)

@@ -46,7 +46,7 @@ Begin Function { iHSFRow, sHSFL, sHSFV, iHSFIc, iHSFTn, iHSFPn }
 		Let sHSFF := "FORESKIN\Addons\SACK\icons\cat_ammo.dds"
 	EndIf
 	SetUIString (sHSFP + "Ic/filename") (sHSFF)
-	Let sHSFL := sv_ToUpper (sHSFL)
+	Let sHSFL := Call (CompileScript "SACK\Upper.gek") sHSFL
 	SetUIString (sHSFP + "L/string") (sHSFL)
 	SetUIString (sHSFP + "V/string") (sHSFV)
 	; the value's colour: INF_INK 200 202 202, INF_NEG 176 24 24, INF_POS 110 154 90 (gen_frame.py colours)

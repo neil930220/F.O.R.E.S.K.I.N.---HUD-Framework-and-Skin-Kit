@@ -33,13 +33,14 @@ String_Var sHSFQ
 String_Var sHSFN
 String_Var sHSFD
 Float fHSFMu
+Int iHSFMf
 
 Begin Function { rHSFB, iHSFIx }
 
 	; S.A.C.K. 1.2: S.A.C.K.'s own copy of B.A.N.K. Info.gek for its INSPECT window (Isp.gek): the stat rows of list
 	; item iHSFIx (base rHSFB) into SACK/Isp/Rows (InfRow.gek, up to 16), returns how many it filled. The stack's
 	; inventory reference is looked up in the container (*SACKRef): the same base, count (*SACKCn) and condition
-	; (*SACKHp), as TakeIR.gek does; a weapon the body dropped (*SACKWr) is that reference itself.
+	; (*SACKHp) and weapon mods (*SACKMf), as TakeIR.gek does; a weapon the body dropped (*SACKWr) is that reference itself.
 	; B.A.N.K.'s notes: commands as the Item Cards mod reads them in game: GetItemEffectString, GetCalculatedWeaponDPS /
 	; GetCalculatedWeaponDamage, GetArmorEffectiveDR / DT, GetItemRefCurrentHealth, GetAC.
 	Let iHSFPn := 1
@@ -59,6 +60,7 @@ Begin Function { rHSFB, iHSFIx }
 	If Eval (iHSFOk == 0) && (IsFormValid rHSFM)
 		Let iHSFCn := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFIx
 		Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFIx
+		Let iHSFMf := PlayerRef.AuxVarGetFlt "*SACKMf" iHSFIx
 		Let fHSFC := GetHealth rHSFB
 		Let aHSFIt := rHSFM.GetAllItemRefs 0 1 0 0
 		Let iHSFN := Ar_Size aHSFIt
@@ -80,7 +82,8 @@ Begin Function { rHSFB, iHSFIx }
 					EndIf
 				EndIf
 				Let fHSFT := fHSFT - fHSFHp
-				If Eval (rHSFX.GetRefCount) == iHSFCn && (fHSFT * fHSFT) < 0.000025
+				Let iHSFK := rHSFX.GetWeaponRefModFlags
+				If Eval (rHSFX.GetRefCount) == iHSFCn && (fHSFT * fHSFT) < 0.000025 && iHSFK == iHSFMf
 					Let rHSFR := rHSFX
 					Let iHSFI := iHSFN
 				EndIf
@@ -90,7 +93,11 @@ Begin Function { rHSFB, iHSFIx }
 	EndIf
 	Let fHSFV := GetValue rHSFB
 	If iHSFOk == 1
-		Let fHSFV := rHSFR.GetCalculatedItemValue
+		; (InfVal.gek needs ShowOff; without it the plain value stays)
+		Let rHSFFn := CompileScript "SACK\InfVal.gek"
+		If Eval IsFormValid rHSFFn
+			Let fHSFV := Call rHSFFn rHSFR
+		EndIf
 	EndIf
 
 	Let iHSFTy := GetType rHSFB
@@ -103,13 +110,22 @@ Begin Function { rHSFB, iHSFIx }
 	Let iHSFRow := 0
 	; ---- weapons: DAMAGE, DPS, CONDITION, AMMO
 	If iHSFTy == 40
+		; (on a body the calculated damage is with the dead one's skill, not the player's: the weapon's plain damage then)
+		Let sHSFN := "Damage"
 		If iHSFOk == 1
 			Let fHSFT := rHSFR.GetCalculatedWeaponDamage
+			Let rHSFX := rHSFM.GetBaseObject
+			Let iHSFK := GetType rHSFX
+			Let rHSFX := PlayerRef.AuxVarGetRef "*SACKWr" iHSFIx
+			If Eval (rHSFX == PlayerRef) && (iHSFK == 42 || iHSFK == 43)
+				Let fHSFT := GetAttackDamage rHSFB
+				Let sHSFN := "Base damage"
+			EndIf
 		Else
 			Let fHSFT := GetAttackDamage rHSFB
 		EndIf
 		Let sHSFT := Sv_Construct "%.0f" fHSFT
-		Call rHSFRw iHSFRow "Damage" sHSFT 4 0 iHSFPn
+		Call rHSFRw iHSFRow sHSFN sHSFT 4 0 iHSFPn
 		Let iHSFRow += 1
 		Let sHSFT := "--"
 		If iHSFOk == 1
@@ -192,18 +208,20 @@ Begin Function { rHSFB, iHSFIx }
 	EndIf
 	; ---- every item: WEIGHT, VALUE, VALUE / WEIGHT
 	Let fHSFW := GetWeight rHSFB
-	Let sHSFT := Sv_Construct "%.2f" fHSFW
+	Let rHSFFn := CompileScript "SACK\Dec.gek"
+	Let sHSFT := Call rHSFFn fHSFW 2
 	Call rHSFRw iHSFRow "Weight" sHSFT 2 0 iHSFPn
 	Let iHSFRow += 1
 	If fHSFV < 1
-		Let sHSFT := Sv_Construct "%.1f" fHSFV
+		Let sHSFT := Call rHSFFn fHSFV 1
 	Else
 		Let sHSFT := Sv_Construct "%.0f" fHSFV
 	EndIf
 	Call rHSFRw iHSFRow "Value" sHSFT 8 0 iHSFPn
 	Let iHSFRow += 1
 	If fHSFW > 0
-		Let sHSFT := Sv_Construct "%.1f" (fHSFV / fHSFW)
+		Let fHSFT := fHSFV / fHSFW
+		Let sHSFT := Call rHSFFn fHSFT 1
 	Else
 		Let sHSFT := "--"
 	EndIf
@@ -213,8 +231,9 @@ Begin Function { rHSFB, iHSFIx }
 	; ---- effects: the game's own effect text of this stack, one row a part ("SLP -100, H2O +10, Rads +10"):
 	; the name up to the first " +" / " -", the value after it (red when it lowers, green when it raises - Rads the
 	; other way round); a part with no sign ("Restores one limb by 55%") is a name alone.
+	; Not for a weapon mod: the game gives its description there, which stands under the picture already.
 	Let iHSFE := 0
-	If iHSFOk == 1
+	If iHSFOk == 1 && iHSFTy != 103
 		Let sHSFE := rHSFR.GetItemEffectString
 		If Eval (Sv_Length sHSFE) > 0
 			; owner fix 15:02 (Bald, a crop: one bar "CND X 1.50 ... -7.00" with "DAM X 1.25" / "DT" spilling under it):
@@ -267,7 +286,8 @@ Begin Function { rHSFB, iHSFIx }
 						Let iHSFX := Sv_Find " " sHSFT
 					Loop
 					Let fHSFMu := ToNumber sHSFT
-					Let sHSFT := Sv_Construct "x%.2f" fHSFMu
+					Let sHSFT := Call rHSFFn fHSFMu 2
+					Let sHSFT := "x" + sHSFT
 					Let iHSFTn := 0
 					If iHSFTy == 41 && fHSFMu != 1
 						If Eval sHSFN == "DAM"

@@ -73,9 +73,11 @@ Begin Function {}
 	EndIf
 	Let fHSFOn := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_on"
 
-	; ---- follow the addon's [SackFrame] (FORESKIN's editor drags it): the grid starts 40 units under its top (26 before the 1.2 header of 13:38Z)
+	; ---- follow the addon's [SackFrame] (FORESKIN's editor drags it): the grid starts 40 units under its top -
+	; while the editor is open or the grid shows (nothing to follow for a grid nobody sees)
+	Let fHSFX := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
 	Let fHSFC := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rf"
-	If fHSFC == 1
+	If fHSFC == 1 && (fHSFX == 1 || fHSFOn == 1)
 		rHSFFn = CompileScript "FORESKIN\LibFollow.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn "HUDMainMenu/HSF_Root/SACK" "SackFrame" 40
@@ -288,10 +290,9 @@ Begin Function {}
 		If Eval (Sv_Length sHSFNm) < 1
 			Let sHSFNm := "CONTAINER"
 		EndIf
-		; 1.2 (owner 2026-12-15, the dark header bar of Bald's crop): the name in capitals, its width for capitals
-		Let sHSFNm := Sv_ToUpper (sHSFNm)
+		Let sHSFNm := Call (CompileScript "SACK\Upper.gek") sHSFNm
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Ttl/string" (sHSFNm)
-		; 1.2 (13:38Z mockup): the red copy shown while stealing; the SEARCH button's place (_bx) is Build.gek's now
+		; the red copy shown while stealing
 		SetUIString "HUDMainMenu/HSF_Root/SACK/TtlS/string" (sHSFNm)
 		; the width of UNSEARCHED (its ring sits right of it)
 		Let fHSFX := GetUIFloat "HUDMainMenu/HSF_Root/SACK/Us/width"
@@ -460,11 +461,13 @@ Begin Function {}
 			Let fHSFX := 0 - 1
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ii" fHSFX
 			If iHSFMd == 2
-				; one more turned up: on the container, shown (Fill.gek); all there - the turning up is done
+				; one more turned up: on the container; all there - the turning up is done
 				Let fHSFRv += 1
 				rHSFT.AuxVarSetFlt "SACKRv" fHSFRv
-				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rn" fHSFRv
+				; (nothing shows before the last one: the grid is filled then, not once an item)
 				If fHSFRv >= fHSFCnt
+					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp" 0
 					; 1.0.1: turning up done for good (*SACKDn) - something put in later does not cover it again
 					rHSFT.AuxVarSetFlt "SACKDn" 1
@@ -485,14 +488,6 @@ Begin Function {}
 					EndIf
 					Let fHSFX := 0 - 1
 					SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" fHSFX
-					rHSFFn = CompileScript "SACK\Mark.gek"
-					If Eval IsFormValid rHSFFn
-						Call rHSFFn
-					EndIf
-					rHSFFn = CompileScript "SACK\Sel.gek"
-					If Eval IsFormValid rHSFFn
-						Call rHSFFn
-					EndIf
 					; 1.2: the found sound (the item's own, RevealSound; or the older tick, SearchSound) - Found.gek decides
 					rHSFFn = CompileScript "SACK\Found.gek"
 					If Eval IsFormValid rHSFFn
@@ -707,7 +702,6 @@ Begin Function {}
 				rHSFT.AuxVarSetFlt "SACKSt" 1
 				rHSFT.AuxVarSetFlt "SACKRv" 0
 				rHSFT.AuxVarSetFlt "SACKDn" 0
-				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_dirty" 1
 				If fHSFLog == 1
 					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: search of %n started" rHSFT
 				EndIf
@@ -715,7 +709,8 @@ Begin Function {}
 			If Eval IsFormValid rHSFFn
 				Call rHSFFn 1
 			EndIf
-			Let iHSFI := 2
+			; (1 when there is no mouse mode, Mouse.gek)
+			Let iHSFI := 1 + (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm")
 			; opened now: its OnActivate / OnOpen run (Open.gek)
 			rHSFFn = CompileScript "SACK\Open.gek"
 			If Eval IsFormValid rHSFFn
@@ -780,6 +775,14 @@ Begin Function {}
 	Let fHSFRows := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rows"
 	Let iHSFI := fHSFSel
 	Let iHSFPgA := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFI
+	; the wheel in mouse mode turns the page (the item is the one under the cursor there)
+	Let iHSFPgB := 0
+	If iHSFAct >= 8
+		Let iHSFPgB := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm"
+		If iHSFPgB == 1
+			Let iHSFAct -= 5
+		EndIf
+	EndIf
 	If iHSFAct == 3 || iHSFAct == 4
 		; up / down: the nearest item of this page above / below the middle column of this one; none: the last item
 		; of the page before / the first of the next page
@@ -794,6 +797,9 @@ Begin Function {}
 		Else
 			Let iHSFR := iHSFY + iHSFH
 			Let iHSFDr := 1
+		EndIf
+		If iHSFPgB == 1
+			Let iHSFR := 0 - 1
 		EndIf
 		Let iHSFFnd := 0 - 1
 		While iHSFR >= 0 && iHSFR < fHSFRows && iHSFFnd < 0

@@ -23,6 +23,11 @@ Begin Function { iHSFOn }
 		Let iHSFD := ToggleHUDCursor
 		If iHSFD != 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the HUD cursor could not be switched on - no mouse mode"
+			; (with a gamepad connected JIP gives no HUD cursor)
+			If Eval (PlayerRef.AuxVarGetFlt "*SACKPad") != 1
+				PlayerRef.AuxVarSetFlt "*SACKPad" 1
+				MessageEx "S.A.C.K.: no mouse mode while a gamepad is connected - use the arrow keys, Enter and I"
+			EndIf
 			Return
 		EndIf
 		Let fHSFA := 0

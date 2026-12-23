@@ -1,5 +1,6 @@
 Ref rHSFB
 Int iHSFW
+Int iHSFMf
 String_Var sHSFNm
 String_Var sHSFV
 String_Var sHSFId
@@ -7,7 +8,7 @@ Int iHSFMax
 Float fHSFCs
 Float fHSFF
 
-Begin Function { rHSFB, iHSFW }
+Begin Function { rHSFB, iHSFW, iHSFMf }
 
 	; S.A.C.K. 1.0: the short name for the top right of an item's tile, inside its own cells (EFT's ShortName).
 	; shortnames.ini [Short] EditorID= (the player's), else the index's [Short] (S.P.E.R.M.'s folder, then the older ones; made with the pictures, fitted to
@@ -42,6 +43,9 @@ Begin Function { rHSFB, iHSFW }
 	If Eval (Sv_Length sHSFV) > 0
 		Let sHSFNm := sHSFV
 		If fHSFF == 27
+			If iHSFMf > 0
+				Let sHSFNm += "+"
+			EndIf
 			SetFunctionValue sHSFNm
 			Return
 		EndIf
@@ -52,8 +56,13 @@ Begin Function { rHSFB, iHSFW }
 		If iHSFW == 1 || iHSFMax < 4
 			Let sHSFNm := ""
 		Else
-			Let sHSFNm := sHSFNm[0:(iHSFMax - 2)] + "…"
+			Let sHSFNm := Call (CompileScript "SACK\CutTxt.gek") sHSFNm (iHSFMax - 1)
+			Let sHSFNm += "…"
 		EndIf
+	EndIf
+	; a weapon with mods: "+", as the game writes it
+	If Eval (Sv_Length sHSFNm) > 0 && iHSFMf > 0
+		Let sHSFNm += "+"
 	EndIf
 	SetFunctionValue sHSFNm
 

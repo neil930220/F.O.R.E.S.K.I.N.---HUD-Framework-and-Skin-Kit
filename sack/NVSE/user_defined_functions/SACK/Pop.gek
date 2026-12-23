@@ -478,7 +478,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/x" (fHSFX - fHSFSx)
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/y" (fHSFY - fHSFSy)
 		Let sHSFT := Sv_Construct "%n" rHSFB
-		Let sHSFT := Sv_ToUpper (sHSFT)
+		Let sHSFT := Call (CompileScript "SACK\Upper.gek") sHSFT
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/N/string" (sHSFT)
 		Let sHSFT := Sv_Construct "/ %.0f" fHSFMax
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/M/string" (sHSFT)
@@ -515,11 +515,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			If iHSFAct == 10
 				Call rHSFFn 0
 			Else
-				If fHSFAm < 1
-					Let fHSFAm := 1
+				; (0 = nothing taken)
+				If fHSFAm >= 1
+					PlayerRef.AuxVarSetFlt "*SkAq" fHSFAm
+					Call rHSFFn 4
 				EndIf
-				PlayerRef.AuxVarSetFlt "*SkAq" fHSFAm
-				Call rHSFFn 4
 			EndIf
 		EndIf
 		Let iHSFAct := 99

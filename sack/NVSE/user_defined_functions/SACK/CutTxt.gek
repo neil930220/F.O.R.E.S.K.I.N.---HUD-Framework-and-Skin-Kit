@@ -1,0 +1,30 @@
+String_Var sHSFT
+Int iHSFMax
+Int iHSFI
+Int iHSFN
+Int iHSFC
+
+; (S.A.C.K.'s own copy of FORESKIN\CutTxt.gek) CutTxt { text, bytes }: the text cut to that many bytes, a letter of two bytes (Chinese, Japanese ...) never in half.
+Begin Function { sHSFT, iHSFMax }
+
+	Let iHSFN := Sv_Length sHSFT
+	If iHSFN > iHSFMax
+		Let iHSFI := 0
+		While iHSFI < iHSFMax
+			Let iHSFC := Sv_GetChar sHSFT iHSFI
+			If iHSFC < 0 || iHSFC > 127
+				If iHSFI + 2 > iHSFMax
+					Break
+				EndIf
+				Let iHSFI += 2
+			Else
+				Let iHSFI += 1
+			EndIf
+		Loop
+		If iHSFI > 0
+			Let sHSFT := sHSFT[0:(iHSFI - 1)]
+		EndIf
+	EndIf
+	SetFunctionValue sHSFT
+
+End

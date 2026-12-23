@@ -10,7 +10,7 @@ for ln, line in enumerate(open(path, encoding='latin-1'), 1):
     m = re.match(r'(sHSF\w+)\s*(\+?=)\s*Sv_Construct\s+"(.*)"(.*)$', code)
     if m:
         name, op, fmt, args = m.groups()
-        args = args.split()
+        args = re.findall(r'\((?:[^()]|\([^()]*\))*\)|\S+', args.split(';')[0])
         out, i = '', 0
         for tok in re.split(r'(%[qgz])', fmt):
             if tok == '%q':
@@ -25,7 +25,7 @@ for ln, line in enumerate(open(path, encoding='latin-1'), 1):
             print('line %d: %d values for %d places' % (ln, len(args), i)); bad += 1
         vars_[name] = (vars_.get(name, '') if op == '+=' else '') + out
         continue
-    m = re.match(r'InjectUIComponent\s+"[^"]*"\s+"%z"\s+(sHSF\w+)', code)
+    m = re.match(r'InjectUIComponent\s+"[^"]*"\s+"%z ?"\s+(sHSF\w+)', code)
     if m:
         n += 1
         try:
@@ -35,4 +35,6 @@ for ln, line in enumerate(open(path, encoding='latin-1'), 1):
             bad += 1
             print('line %d: BAD XML (%s)\n   %s' % (ln, e, vars_[m.group(1)]))
 print('%d payloads, %d problems' % (n, bad))
-sys.exit(1 if bad else 0)
+if not n:
+    print("no InjectUIComponent found - nothing was checked")
+sys.exit(1 if bad or not n else 0)

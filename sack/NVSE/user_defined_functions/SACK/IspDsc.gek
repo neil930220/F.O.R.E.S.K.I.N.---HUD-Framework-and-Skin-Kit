@@ -42,7 +42,7 @@ Begin Function { rHSFB }
 				ElseIf iHSFT == 41
 					Let iHSFA := 4
 				EndIf
-				Let sHSFD := GetINIString ("All\" + sHSFE) ("B42Descriptions\" + (GetModName (GetSourceModIndex rHSFB)) + "\" + $iHSFA)
+				Let sHSFD := GetINIString ("All\" + sHSFE) ("B42Descriptions\" + (GetModName (GetSourceModIndex rHSFB)) + "\" + $iHSFA + ".ini")
 			EndIf
 		EndIf
 	EndIf

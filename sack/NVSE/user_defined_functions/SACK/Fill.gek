@@ -53,6 +53,9 @@ Begin Function {}
 	Array_Var aHSFCh
 	Array_Var aHSFCw
 	Array_Var aHSFCt
+	Array_Var aHSFCm
+	Array_Var aHSFMf
+	Int iHSFMf
 	Int iHSFCat
 	Ref rHSFCatFn
 	Ref rHSFShFn
@@ -85,7 +88,6 @@ Begin Function {}
 	Int iHSFT
 	Int iHSFUs
 	Int iHSFRn
-	Int iHSFInc
 	Int iHSFFn
 	Int iHSFSn
 	Float fHSFDay
@@ -120,9 +122,14 @@ Begin Function {}
 	; ---- the list. Stacks=1: one entry per stack as the game keeps them (JIP GetAllItemRefs - a weapon or armour in
 	; another condition is its own stack), else one per kind (GetAllItems). Per entry, as temporary AuxVar arrays on
 	; the player: *SACKIt base form, *SACKCn how many, *SACKHp condition 0..1 (-1 = has none), *SACKDp 1 = the same base
-	; form is in the list more than once (Take.gek then has to move that very stack), *SACKWr the world reference of a
+	; form is in the list more than once (Take.gek then has to move that very stack), *SACKMf its weapon mods (1 / 2 / 4), *SACKWr the world reference of a
 	; weapon the body dropped (else the player: it is in the inventory); its place: *SACKPg page,
 	; *SACKX / *SACKY first cell, *SACKW / *SACKH cells across / down, *SACKK its tile C<k> on its page.
+	; the item being searched, to find it again in the new list (QiKeep.gek)
+	rHSFSelFn = CompileScript "SACK\QiKeep.gek"
+	If Eval IsFormValid rHSFSelFn
+		Call rHSFSelFn 0 0
+	EndIf
 	PlayerRef.AuxVarErase "*SACKIt"
 	PlayerRef.AuxVarErase "*SACKCn"
 	PlayerRef.AuxVarErase "*SACKHp"
@@ -135,6 +142,7 @@ Begin Function {}
 	PlayerRef.AuxVarErase "*SACKK"
 	PlayerRef.AuxVarErase "*SACKWr"
 	PlayerRef.AuxVarErase "*SACKCt"
+	PlayerRef.AuxVarErase "*SACKMf"
 	Let iHSFN := 0
 	Let iHSFCnt := rHSFC.GetNumItems
 	Let iHSFNpS := 0
@@ -178,6 +186,8 @@ Begin Function {}
 	Let rHSFCatFn := CompileScript "SACK\ItemCat.gek"
 	Let rHSFShFn := CompileScript "SACK\ShortName.gek"
 	Let aHSFWr := Ar_Construct "array"
+	Let aHSFCm := Ar_Construct "array"
+	Let aHSFMf := Ar_Construct "array"
 	If iHSFCnt > 0
 		If fHSFSk == 1
 			Let aHSFIt := rHSFC.GetAllItemRefs 0 1 0 0
@@ -195,6 +205,7 @@ Begin Function {}
 				EndIf
 				If Eval IsFormValid rHSFB
 					Let fHSFHp := 0 - 1
+					Let iHSFMf := 0
 					If fHSFSk == 1
 						Let iHSFStk := rHSFR.GetRefCount
 						Let iHSFTy := GetType rHSFB
@@ -202,6 +213,7 @@ Begin Function {}
 							If iHSFCndOk == 1
 								Let fHSFHp := Call rHSFCndFn rHSFR rHSFB
 							EndIf
+							Let iHSFMf := rHSFR.GetWeaponRefModFlags
 						EndIf
 					Else
 						Let iHSFStk := rHSFC.GetItemCount rHSFB
@@ -210,6 +222,7 @@ Begin Function {}
 					Ar_Append aHSFCc iHSFStk
 					Ar_Append aHSFCh fHSFHp
 					Ar_Append aHSFWr rHSFP
+					Ar_Append aHSFCm iHSFMf
 				EndIf
 			EndIf
 			Let iHSFI += 1
@@ -246,6 +259,8 @@ Begin Function {}
 					Ar_Append aHSFCc iHSFStk
 					Ar_Append aHSFCh fHSFHp
 					Ar_Append aHSFWr rHSFW
+					Let iHSFMf := rHSFW.GetWeaponRefModFlags
+					Ar_Append aHSFCm iHSFMf
 				EndIf
 			EndIf
 			Let iHSFI += 1
@@ -257,7 +272,8 @@ Begin Function {}
 	While iHSFI < iHSFLen
 		Let rHSFB := aHSFCb[iHSFI]
 		Let sHSFNm := Sv_Construct "%n" rHSFB
-		If Eval (Sv_Length sHSFNm) > 0
+		; (xNVSE writes "<no name>" for a thing without one: a token of some script, not for the player)
+		If Eval (Sv_Length sHSFNm) > 0 && ((Sv_Find "<" sHSFNm) != 0)
 			Let iHSFStk := aHSFCc[iHSFI]
 			Let fHSFHp := aHSFCh[iHSFI]
 			Let rHSFW := aHSFWr[iHSFI]
@@ -351,6 +367,8 @@ Begin Function {}
 			Ar_Append aHSFOw iHSFOw
 			Ar_Append aHSFOh iHSFOh
 			Ar_Append aHSFCw rHSFW
+			Let iHSFMf := aHSFCm[iHSFI]
+			Ar_Append aHSFMf iHSFMf
 			If iHSFCat < 0
 				Let iHSFCat := 0
 				If Eval IsFormValid rHSFCatFn
@@ -466,6 +484,8 @@ Begin Function {}
 		Let fHSFV := aHSFHp[iHSFI]
 		PlayerRef.AuxVarSetFlt "*SACKHp" fHSFV iHSFJ
 		PlayerRef.AuxVarSetFlt "*SACKDp" 0 iHSFJ
+		Let fHSFV := aHSFMf[iHSFI]
+		PlayerRef.AuxVarSetFlt "*SACKMf" fHSFV iHSFJ
 		Let rHSFW := aHSFCw[iHSFI]
 		PlayerRef.AuxVarSetRef "*SACKWr" rHSFW iHSFJ
 		Let fHSFV := aHSFCt[iHSFI]
@@ -479,6 +499,9 @@ Begin Function {}
 		Let iHSFK += 1
 		Let iHSFJ += 1
 	Loop
+	If Eval IsFormValid rHSFSelFn
+		Call rHSFSelFn 1 iHSFN
+	EndIf
 	; weapons and armour whose base form is in the list twice or more
 	Let aHSFWp := Ar_Construct "array"
 	Let iHSFI := 0
@@ -523,7 +546,7 @@ Begin Function {}
 		EndIf
 	EndIf
 	; how many have shown up so far (the search turns them up one by one in list order, Tick.gek): *SACKRv on the
-	; container; searching off = all of them. iHSFInc: not all of them up yet.
+	; container; searching off = all of them.
 	Let iHSFRn := iHSFN
 	If fHSFSo == 1
 		Let iHSFRn := rHSFC.AuxVarGetFlt "SACKRv"
@@ -554,10 +577,6 @@ Begin Function {}
 		Let iHSFUs := 1
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_us" iHSFUs
-	Let iHSFInc := 0
-	If iHSFRn < iHSFN
-		Let iHSFInc := 1
-	EndIf
 	Let iHSFFn := rHSFC.AuxVarSize "SACKFb"
 	Let iHSFJ := 0
 	While iHSFJ < iHSFN
@@ -581,6 +600,24 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*SACKFd" iHSFOn iHSFJ
 		Let iHSFJ += 1
 	Loop
+	; the found list keeps what was taken long ago: when it is far longer than the contents, it is written anew
+	If iHSFFn > iHSFN * 2 + 20 && iHSFUs == 0
+		rHSFC.AuxVarErase "SACKFb"
+		rHSFC.AuxVarErase "SACKFh"
+		Let iHSFFn := 0
+		Let iHSFJ := 0
+		While iHSFJ < iHSFN
+			Let iHSFOn := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFJ
+			If iHSFOn == 1
+				Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFJ
+				Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFJ
+				rHSFC.AuxVarSetRef "SACKFb" rHSFB iHSFFn
+				rHSFC.AuxVarSetFlt "SACKFh" fHSFHp iHSFFn
+				Let iHSFFn += 1
+			EndIf
+			Let iHSFJ += 1
+		Loop
+	EndIf
 	; 1.0.1: what the player put in is known. The container keeps what it held at the last fill (*SACKSn base forms,
 	; *SACKSc condition, *SACKSd the game day): an item not in it, within an hour of game time, is found at once.
 	; (Longer than that - a container that refilled itself - the new things have to be searched.)
@@ -589,7 +626,8 @@ Begin Function {}
 		Let fHSFDay := GameDaysPassed
 		Let fHSFV := rHSFC.AuxVarGetFlt "*SACKSd"
 		Let iHSFSn := rHSFC.AuxVarSize "*SACKSn"
-		If fHSFV > 0 && fHSFDay - fHSFV < 0.042
+		; (a day later than now: an older save was loaded since)
+		If fHSFV > 0 && fHSFDay >= fHSFV && fHSFDay - fHSFV < 0.042
 			Let iHSFJ := 0
 			While iHSFJ < iHSFN
 				Let iHSFOn := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFJ
@@ -678,28 +716,6 @@ Begin Function {}
 		SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 0
 		Let iHSFI += 1
 	Loop
-	; 0.13.2: while the search turns things up (_rp), only the cells of the one being turned up now are hatched - the (0.14.14: _uf 2 - its own darker stripes)
-	; rest stay plain, so the player sees where it is (before: every cell hatched until all were up)
-	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_rp"
-	If iHSFInc == 1 && fHSFV == 1 && iHSFUs == 0
-		Let iHSFI := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFRn
-		If iHSFI == iHSFPg
-			Let iHSFX := PlayerRef.AuxVarGetFlt "*SACKX" iHSFRn
-			Let iHSFY := PlayerRef.AuxVarGetFlt "*SACKY" iHSFRn
-			Let iHSFW := PlayerRef.AuxVarGetFlt "*SACKW" iHSFRn
-			Let iHSFH := PlayerRef.AuxVarGetFlt "*SACKH" iHSFRn
-			Let iHSFR := iHSFY
-			While iHSFR < iHSFY + iHSFH
-				Let iHSFC := iHSFX
-				While iHSFC < iHSFX + iHSFW
-					Let iHSFI := iHSFR * fHSFCols + iHSFC
-					SetUIFloat ("HUDMainMenu/HSF_Root/SACK/G" + $iHSFI + "/_uf") 2
-					Let iHSFC += 1
-				Loop
-				Let iHSFR += 1
-			Loop
-		EndIf
-	EndIf
 	Let iHSFK := 0
 	Let iHSFIdx := 0
 	If iHSFUs == 1
@@ -715,12 +731,6 @@ Begin Function {}
 	EndIf
 	While iHSFIdx < iHSFN
 		Let iHSFI := PlayerRef.AuxVarGetFlt "*SACKPg" iHSFIdx
-		If iHSFI == iHSFPg && iHSFIdx >= iHSFRn
-			; not turned up yet: its tile hidden, its cells plain (but the one being turned up, above)
-			Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
-			SetUIFloat ("HUDMainMenu/HSF_Root/SACK/C" + $iHSFK + "/_has") 0
-			Let iHSFI := 0 - 99
-		EndIf
 		If iHSFI == iHSFPg
 			Let iHSFK := PlayerRef.AuxVarGetFlt "*SACKK" iHSFIdx
 			Let sHSFCell := "HUDMainMenu/HSF_Root/SACK/C" + $iHSFK
@@ -809,7 +819,8 @@ Begin Function {}
 				; 1.0: its short name, inside its own cells (ShortName.gek)
 				Let sHSFNm := ""
 				If Eval IsFormValid rHSFShFn
-					Let sHSFNm := Call rHSFShFn rHSFB iHSFW
+					Let iHSFMf := PlayerRef.AuxVarGetFlt "*SACKMf" iHSFIdx
+					Let sHSFNm := Call rHSFShFn rHSFB iHSFW iHSFMf
 				EndIf
 			Else
 				Let iHSFR := iHSFY

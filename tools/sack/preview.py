@@ -113,9 +113,9 @@ class Script:
         e = re.sub(r'\b(Floor|Sv_Length|IsFormValid|ToNumber)\b', lambda m: call(m), e)
         # function words with a bare argument: Floor fX -> _floor(fX)
         e = re.sub(r'\b(_floor|_len|_true)\s+(\w+)', r'\1(\2)', e)
-        e = re.sub(r'GetINIFloat\s+"([^"]+)"\s+"([^"]+)"', lambda m: repr(self.env.ini_float(m.group(1))), e)
+        e = re.sub(r'GetINIFloat\s+"([^"]+)"\s+("[^"]+"|\(\w+\))', lambda m: repr(self.env.ini_float(m.group(1))), e)
         e = re.sub(r'GetUIFloat\s+"([^"]+)"', lambda m: repr(self.env.ui_float(m.group(1))), e)
-        e = re.sub(r'GetINIString\s+"([^"]+)"\s+"([^"]+)"', "''", e)
+        e = re.sub(r'GetINIString\s+"([^"]+)"\s+("[^"]+"|\(\w+\))', "''", e)
         e = re.sub(r'IsComponentLoaded\s+"([^"]+)"', lambda m: repr(self.env.loaded(m.group(1))), e)
         e = re.sub(r'FileExists\s+"([^"]+)"', '1', e)
         e = re.sub(r'PlayerRef\.AuxVarGetFlt\s+"[^"]+"', '0', e)
@@ -153,7 +153,7 @@ class Script:
         if rhs.startswith('GetINIString'):
             # the font scripts (Fonts.gek / OptFont.gek) ask the skin's ini: the addon.ini's value when it has the key,
             # else "" (the preview has no skin ini - the scripts then keep their defaults)
-            m = re.match(r'GetINIString\s+"([^"]+)"\s+"([^"]+)"', rhs)
+            m = re.match(r'GetINIString\s+"([^"]+)"\s+("[^"]+"|\(\w+\))', rhs)
             return str(self.env.ini.get(m.group(1).lower(), '')) if m and 'Addons/SACK' in m.group(2) else ''
         if rhs.startswith('CompileScript'):
             return re.search(r'"([^"]+)"', rhs).group(1)
@@ -233,7 +233,7 @@ class Script:
             else:
                 self.v[name] = val
             return
-        m = re.match(r'InjectUIComponent\s+"([^"]+)"\s+"%z"\s+(\w+)', s)
+        m = re.match(r'InjectUIComponent\s+"([^"]+)"\s+"%z ?"\s+(\w+)', s)
         if m:
             xml = self.v[m.group(2)]
             if len(xml) >= 15000:
@@ -387,7 +387,7 @@ class Inputs:
             self.ini = DEV_INI if os.path.isfile(DEV_INI) else os.path.join(
                 REPO, 'sack', 'config', 'FORESKIN', 'Addons', 'SACK', 'addon.ini')
             self.textures = os.path.join(REPO, 'sack', 'textures')
-            self.bank = os.path.join(REPO, '..', 'bank', 'tools', 'bank', 'preview.py')
+            self.bank = os.path.join(REPO, 'tools', 'bank', 'preview.py')
             self.cache = HANDOFF_ASSETS
             self.out_dir = HANDOFF
         self.gek = a.gek or self.gek

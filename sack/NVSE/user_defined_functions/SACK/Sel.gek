@@ -82,10 +82,14 @@ Begin Function {}
 	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFK
 	If Eval IsFormValid rHSFB
 		Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFK
+		Let sHSFNm := Sv_Construct "%n" rHSFB
+		If Eval (PlayerRef.AuxVarGetFlt "*SACKMf" iHSFK) > 0
+			; a weapon with mods, as the game writes it
+			Let sHSFNm += "+"
+		EndIf
 		If iHSFN > 1
-			Let sHSFNm := Sv_Construct "%n (%g)" rHSFB iHSFN
-		Else
-			Let sHSFNm := Sv_Construct "%n" rHSFB
+			Let sHSFInf := Sv_Construct " (%g)" iHSFN
+			Let sHSFNm += sHSFInf
 		EndIf
 		; 1.2 (owner 2026-12-15 13:38Z, Bald's mockup "Bottle Cap (7)  0.0  1"): the info bar's right side - weight of one
 		; item (one decimal), value of one item, condition in percent when it has one (BuildBox.gek: Wv, Vl, Cn, _iv, _cn)

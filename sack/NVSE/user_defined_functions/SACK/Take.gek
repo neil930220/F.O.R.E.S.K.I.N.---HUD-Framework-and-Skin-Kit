@@ -23,6 +23,7 @@ Int iHSFWas
 Int iHSFHas
 Int iHSFDone
 Int iHSFIROk
+Int iHSFMf
 Ref rHSFW
 Ref rHSFS
 
@@ -32,8 +33,8 @@ Begin Function { iHSFMode }
 	; 2 = one of the selected stack, 3 = half of it (rounded up), 4 = *SkAq of it (1.2, the item menu's amount picker). Only what the search has found (*SACKFd) can be
 	; taken.
 	; JIP RemoveItemTarget moves the things as they are (condition, mods, ownership). From an owned container the
-	; ownership stays on them and the game is told about the theft (Steal.gek), otherwise ownership is cleared. A whole
-	; stack whose base form is in the list more than once goes by its inventory reference instead (TakeIR.gek), so the
+	; ownership stays on them and the game is told about the theft (Steal.gek), otherwise ownership is cleared. A
+	; stack (or a part of it) whose base form is in the list more than once goes by its inventory reference instead (TakeIR.gek), so the
 	; one that was picked is the one that moves. A weapon the body dropped when it died (*SACKWr, Fill.gek) lies on
 	; the ground: the player picks it up the game's own way (Activate), with its condition and mods.
 	Let rHSFC := PlayerRef.AuxVarGetRef "*SACKRef"
@@ -48,11 +49,6 @@ Begin Function { iHSFMode }
 	Let fHSFCnt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_cnt"
 	If fHSFCnt < 1
 		Return
-	EndIf
-	; taking opens the container if nothing else did yet (its OnActivate / OnOpen, Open.gek)
-	Let rHSFFn := CompileScript "SACK\Open.gek"
-	If Eval IsFormValid rHSFFn
-		Call rHSFFn rHSFC
 	EndIf
 	Let fHSFSel := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_sel"
 	Let fHSFSt := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_st"
@@ -72,8 +68,23 @@ Begin Function { iHSFMode }
 			Return
 		EndIf
 	EndIf
+	; take all: from the first found one on; none: nothing is touched
+	Let iHSFDone := 0
+	While iHSFI < iHSFEnd && iHSFDone == 0
+		Let fHSFRv := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFI
+		If fHSFRv == 1
+			Let iHSFDone := 1
+		Else
+			Let iHSFI += 1
+		EndIf
+	Loop
 	If iHSFI >= iHSFEnd
 		Return
+	EndIf
+	; taking opens the container if nothing else did yet (its OnActivate / OnOpen, Open.gek)
+	Let rHSFFn := CompileScript "SACK\Open.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn rHSFC
 	EndIf
 	Let iHSFTook := 0
 	Let iHSFGone := 0
@@ -112,8 +123,9 @@ Begin Function { iHSFMode }
 					Let iHSFN := iHSFStk
 					rHSFW.Activate PlayerRef 1
 					Let iHSFDone := 2
-				ElseIf fHSFDp == 1 && iHSFN == iHSFStk && iHSFIROk == 1
-					Let iHSFDone := Call rHSFIRFn rHSFC rHSFB iHSFStk fHSFHp iHSFClr
+				ElseIf fHSFDp == 1 && iHSFIROk == 1
+					Let iHSFMf := PlayerRef.AuxVarGetFlt "*SACKMf" iHSFI
+					Let iHSFDone := Call rHSFIRFn rHSFC rHSFB iHSFStk fHSFHp iHSFClr iHSFN iHSFMf
 				EndIf
 				If iHSFDone == 0
 					rHSFC.RemoveItemTarget rHSFB PlayerRef iHSFN iHSFClr
