@@ -27,6 +27,10 @@ String_Var sHSFRt
 ; [Debug] SlotStress=N (DLL path): N more slots at once, the time goes to FORESKIN.log - how slow are many widgets?
 Begin Function {}
 
+	; (children keep the place their parent has when they are built: no sway, no hit in it)
+	SetUIFloat "HUDMainMenu/_HSF+ViewSwayX" 0
+	SetUIFloat "HUDMainMenu/_HSF+ViewSwayY" 0
+	SetUIFloat "HUDMainMenu/_HSF+HitPulse" 0
 	Let iHSFCap := 512
 
 	sHSFXml = Sv_Construct "<rect name=%qHSFReg%q><visible>0</visible><_cap>0</_cap><_capok>0</_capok><_capms>0</_capms><_dll>0</_dll><_tcap>128</_tcap><_tcapok>128</_tcapok><_fn>0</_fn><_eh>0</_eh><_hn>0</_hn><_dn>0</_dn><_dt>0</_dt><_gn>0</_gn>"

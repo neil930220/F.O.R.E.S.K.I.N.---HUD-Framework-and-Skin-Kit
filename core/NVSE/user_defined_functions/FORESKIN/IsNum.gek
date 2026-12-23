@@ -1,0 +1,33 @@
+String_Var sHSFS
+Int iHSFI
+Int iHSFN
+Int iHSFC
+Int iHSFD
+
+; IsNum { text }: 1 when the text is a number however it is written (12.50, 007, +5, -.5), 0 for anything else. The
+; "%g" comparison of Frame.gek and StateReg.gek took those for formulas; they ask here when it says no.
+Begin Function { sHSFS }
+
+	SetFunctionValue 0
+	Let iHSFN := Sv_Length sHSFS
+	Let iHSFD := 0
+	If iHSFN < 1 || iHSFN > 12
+		Return
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let iHSFC := Sv_GetChar sHSFS iHSFI
+		If iHSFC >= 48 && iHSFC <= 57
+			Let iHSFD := 1
+		ElseIf iHSFC == 46
+			; (a point)
+		ElseIf iHSFI == 0 && (iHSFC == 43 || iHSFC == 45)
+			; (a sign in front)
+		Else
+			Return
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue iHSFD
+
+End

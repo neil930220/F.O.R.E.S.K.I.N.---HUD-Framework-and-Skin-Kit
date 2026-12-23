@@ -41,6 +41,7 @@ Begin Function { sHSFAdd, sHSFFile, sHSFName, fHSFScale }
 
 	Let iHSFMade := 0
 	Let iHSFBad := 0
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_af" ("|" + sHSFFile)
 	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
 	rHSFGrowFn = CompileScript "FORESKIN\SlotGrow.gek"
 	If Eval (IsFormValid rHSFGrowFn) == 0
@@ -215,6 +216,7 @@ Begin Function { sHSFAdd, sHSFFile, sHSFName, fHSFScale }
 			EndIf
 		EndIf
 	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_af" "."
 	Let iHSFRet := iHSFMade + 2 * iHSFBad
 	SetFunctionValue iHSFRet
 	Sv_Destruct sHSFFile, sHSFName, sHSFType, sHSFPre, sHSFFx, sHSFPx

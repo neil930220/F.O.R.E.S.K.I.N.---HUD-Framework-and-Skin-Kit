@@ -4,6 +4,7 @@ Float fHSFT0
 Float fHSFLoaded
 Float fHSFPend
 Float fHSFGen
+Float fHSFVb
 String_Var sHSFSkin
 String_Var sHSFPre
 String_Var sHSFK
@@ -125,6 +126,8 @@ Begin Function {}
 		DispatchEventAlt "FORESKIN:ValueCheck"
 	EndIf
 	Let iHSFB := 0
+	; [Debug] Verbose=1: the tile that is unloaded next goes to Generated/rebuild_last.txt (0.15 - 0.35 s a switch)
+	Let fHSFVb := GetUIFloat "HUDMainMenu/_HSF+SysVerbose"
 	rHSFBox = CompileScript "FORESKIN\UnloadBox.gek"
 	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_wn"
 	If iHSFN > 0
@@ -140,7 +143,9 @@ Begin Function {}
 							Let iHSFB += iHSFR
 						EndIf
 					EndIf
-					WriteStringToFile "Data/Config/FORESKIN/Generated/rebuild_last.txt" 0 "%g %z" iHSFI sHSFK
+					If fHSFVb == 1
+						WriteStringToFile "Data/Config/FORESKIN/Generated/rebuild_last.txt" 0 "%g %z" iHSFI sHSFK
+					EndIf
 					UnloadUIComponent (sHSFK)
 				EndIf
 			EndIf

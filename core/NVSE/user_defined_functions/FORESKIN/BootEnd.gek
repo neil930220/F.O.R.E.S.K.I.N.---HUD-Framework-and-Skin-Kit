@@ -22,6 +22,13 @@ Begin Function { iHSFReady }
 	Let fHSFCheck := GetINIFloat "General:ReloadKey" "FORESKIN/FORESKIN"
 	SetUIFloat "HUDMainMenu/_HSF+SysReloadKey" fHSFCheck
 	SetUIFloat "HUDMainMenu/_HSF+SysKeyHeld" 0
+	; a save loaded with the editor open: end it properly (Show all off, the cursor, the keys it took)
+	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysIsEditing") == 1
+		rHSFStage = CompileScript "FORESKIN\EditEnd.gek"
+		If Eval IsFormValid rHSFStage
+			Call rHSFStage 0
+		EndIf
+	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+SysIsEditing" 0
 	rHSFStage = CompileScript "FORESKIN\Hotkey.gek"
 	If Eval IsFormValid rHSFStage
@@ -43,7 +50,8 @@ Begin Function { iHSFReady }
 	EndIf
 
 	; developer test (FORESKIN.ini [Debug] StressRebuild=N): StressTick.gek destroys and rebuilds the skin N times,
-	; starting 10 s after this. Once per load (BootEnd runs again after every rebuild).
+	; starting 10 s after this. Once per game session (BootEnd runs again after every rebuild; the "*"
+	; AuxVar stays over a load).
 	Let fHSFCheck := GetINIFloat "Debug:StressRebuild" "FORESKIN/FORESKIN"
 	If fHSFCheck > 0
 		If Eval (PlayerRef.AuxVarGetFlt "*HSFStressInit") == 0

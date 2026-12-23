@@ -130,6 +130,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let fHSFUx := ToNumber sHSFText
 		sHSFNum = Sv_Construct "%g" fHSFUx
 		Let iHSFLx := 0
+		If Eval sHSFNum != sHSFText
+			If Eval (Call (CompileScript "FORESKIN\IsNum.gek") sHSFText) == 1
+				Let sHSFText := sHSFNum
+			EndIf
+		EndIf
 		If Eval sHSFNum == sHSFText
 			Let iHSFLx := 1
 			Let fHSFUx := fHSFUx * fHSFScale
@@ -159,6 +164,11 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 		Let fHSFUy := ToNumber sHSFText
 		sHSFNum = Sv_Construct "%g" fHSFUy
 		Let iHSFLy := 0
+		If Eval sHSFNum != sHSFText
+			If Eval (Call (CompileScript "FORESKIN\IsNum.gek") sHSFText) == 1
+				Let sHSFText := sHSFNum
+			EndIf
+		EndIf
 		If Eval sHSFNum == sHSFText
 			Let iHSFLy := 1
 			Let fHSFUy := fHSFUy * fHSFScale
@@ -596,21 +606,14 @@ Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFW, fHSFH }
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: [Prompt] Rows takes 32 rows at most - this one keeps its own place" sHSFName
 			EndIf
 		EndIf
-		If iHSFHasParent == 1
-			; (1.4.0) + the parent's _sdx / _sdy: how far a state layout moved it since it was built - children go with it
-			sHSFOut += Sv_Construct "<x><copy src=%qme()%q trait=%q_bw%q/><mul src=%qme()%q trait=%q_ax%q/><add src=%qme()%q trait=%q_bx%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qHSF_%z%q trait=%q_sdx%q/></x>" sHSFXPart sHSFParent
-			sHSFOut += Sv_Construct "<y><copy src=%qme()%q trait=%q_bh%q/><mul src=%qme()%q trait=%q_ay%q/><add src=%qme()%q trait=%q_by%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qHSF_%z%q trait=%q_sdy%q/></y>" sHSFYPart sHSFParent
-		Else
-			sHSFOut += Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXPart
-			sHSFOut += Sv_Construct "<y><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYPart
-			; _sdx / _sdy (1.4.0): the move a state layout makes (its anchor, pivot and _sx / _sy against the ones it was
-			; built with) - its children add it, so a moved parent takes them along. _scx / _scy = the place it was built
-			; with (the editor writes them again after a new Anchor / Pivot / Size); _gry = StackOn's move (Grow.gek)
-			Let fHSFT1 := (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw") * fHSFAx - fHSFW * fHSFPx
-			sHSFOut += Sv_Construct "<_scx>%g</_scx><_sdx><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/><sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qme()%q trait=%q_sx%q/><sub src=%qme()%q trait=%q_scx%q/></_sdx>" fHSFT1
-			Let fHSFT1 := (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sv") * fHSFAy - fHSFH * fHSFPy
-			sHSFOut += Sv_Construct "<_scy>%g</_scy><_sdy><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/><sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qme()%q trait=%q_sy%q/><add src=%qme()%q trait=%q_gry%q/><sub src=%qme()%q trait=%q_scy%q/></_sdy>" fHSFT1
+		; x / y, and how far the widget has moved since it was built, for its children (FrameXY.gek)
+		If iHSFHasParent == 0
+			Let fHSFBw := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw"
+			Let fHSFBh := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sv"
 		EndIf
+		Let fHSFBw := fHSFBw * fHSFAx - fHSFW * fHSFPx
+		Let fHSFBh := fHSFBh * fHSFAy - fHSFH * fHSFPy
+		Let sHSFOut += Call (CompileScript "FORESKIN\FrameXY.gek") iHSFHasParent sHSFParent sHSFXPart sHSFYPart fHSFBw fHSFBh
 		Let sHSFOut += sHSFTraits
 		sHSFOut += Sv_Construct "<_hd>%g</_hd><_ht>0</_ht><_ve>1</_ve><_hp>|%z</_hp><_xc>%g</_xc><_ri>%g</_ri>" fHSFHold sHSFParent iHSFScript iHSFRegAt
 		sHSFOut += Sv_Construct "<_vh>%g</_vh><_vp>-999</_vp><_vr>0</_vr><_vt>0</_vt>" iHSFVh

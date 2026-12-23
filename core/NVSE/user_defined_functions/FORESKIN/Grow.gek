@@ -102,7 +102,18 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParen
 				Let fHSFM := 0
 			EndIf
 		EndIf
-		Let aHSFL := Sv_Split sHSFIv ", "
+		; (Grow=Name + 75 as well as Name+75: no spaces, then one entry per comma)
+		Let aHSFL := Sv_Split sHSFIv " "
+		Let iHSFN := Ar_Size aHSFL
+		If iHSFN > 1
+			Let sHSFIv := ""
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				Let sHSFIv := sHSFIv + aHSFL[iHSFI]
+				Let iHSFI += 1
+			Loop
+		EndIf
+		Let aHSFL := Sv_Split sHSFIv ","
 		Let iHSFN := Ar_Size aHSFL
 		Let sHSFBox := Sv_Construct "<rect name=%qG%g%q><_w>|%z</_w><_b>%g</_b><_m>%g</_m><_c>%g</_c>" iHSFAt sHSFName fHSFW fHSFM iHSFN
 		If iHSFN > 0

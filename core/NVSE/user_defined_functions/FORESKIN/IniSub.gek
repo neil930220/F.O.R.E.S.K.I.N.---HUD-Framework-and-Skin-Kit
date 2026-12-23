@@ -62,6 +62,12 @@ Begin Function { sHSFIn }
 			Let aHSFP := Sv_Split (sHSFT) "|"
 			Let aHSFQ := Sv_Split (aHSFP[0]) ":"
 			If Eval (Ar_Size aHSFQ) == 3
+				; (a "../" path needs its .ini written out: JIP looks for the last dot in the whole path)
+				If Eval (Sv_Find "../" aHSFQ[0]) > -1
+					If Eval (Sv_Find ".ini" aHSFQ[0]) < 0
+						Let aHSFQ[0] := aHSFQ[0] + ".ini"
+					EndIf
+				EndIf
 				Let sHSFB := GetINIString (aHSFQ[1] + ":" + aHSFQ[2]) (aHSFQ[0])
 			EndIf
 			If Eval (Sv_Length sHSFB) < 1

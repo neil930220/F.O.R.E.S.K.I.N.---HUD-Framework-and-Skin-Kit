@@ -11,7 +11,7 @@ hovering a key shows a short help.
 
 Quickest start: editor, Skins page, "Save a copy" of the Vanilla skin, then change the copy.
 
-Share it as a normal mod with those two folders. Your skin needs FORESKIN, nothing else. Skins are free
+Share it as a normal mod with those two folders (no dot in the folder names: MySkin_1.5 is not found). Your skin needs FORESKIN, nothing else. Skins are free
 to make and share (see the Permissions in FORESKIN_README.txt).
 
 
@@ -348,7 +348,7 @@ A widget inside a parent also hides with its parent.
 
 State sections (1.4.0): a section [<Widget>@<State>] moves or hides a widget while that state is on. States:
 PowerArmor, Aim, Combat, Sneak, Weapon (the HideOn words). Keys: Anchor, Pivot, X, Y (plain numbers, pixels at the
-file's BaseHeight - they are added to the widget's own X / Y, a formula there keeps working), Hide=1 (hidden in that
+file's BaseHeight, not multiplied by the widget's Scale: they take the place of a plain X / Y and are added to a formula), Hide=1 (hidden in that
 state). The widget may be the skin's or any addon's, so an addon can move or hide a skin widget: [Compass@PowerArmor]
 with Hide=1. Several sections for one state: add #<word> to the name ([HP@PowerArmor#Wide]) and pick one with
 IfSetting=. When several states are on, the first of the order above that the widget has a section for wins.
@@ -708,7 +708,8 @@ Options - a menu for the player, like a mod menu (1.4.0). A skin or an addon lis
   Option3=Size | Text size | slider | 10,20,1 | 14
   Option4=Accent | Accent colour | color | | 200,180,90
   Help.Plates=Shown in the editor when the mouse is over it.
-  (Name | label | kind | spec | default - kinds: toggle 0 / 1, choice (spec = the values), slider (spec = min,max,step),
+  (Name | label | kind | spec | default - kinds: toggle 0 / 1, choice (spec = the values, none with a space),
+  slider (spec = min,max,step),
   color (no spec, default r,g,b or r,g,b,a 0-255 - the player gets a colour picker with see-through);
   names without spaces, unique over the skin and its addons, at most 64 in all, 16 of them colours)
   Headings (1.4.1): OptionN=- | Ammo & weapon | heading - a header on the Options page that groups the options

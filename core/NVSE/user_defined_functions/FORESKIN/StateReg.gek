@@ -141,6 +141,11 @@ Begin Function { sHSFFile, fHSFScale }
 				If Eval (Sv_Length sHSFText) > 0
 					Let fHSFV := ToNumber sHSFText
 					Let sHSFNum := Sv_Construct "%g" fHSFV
+					If Eval sHSFNum != sHSFText
+						If Eval (Call (CompileScript "FORESKIN\IsNum.gek") sHSFText) == 1
+							Let sHSFText := sHSFNum
+						EndIf
+					EndIf
 					If Eval sHSFNum == sHSFText
 						Let fHSFHx := 1
 						Let fHSFX := fHSFV * fHSFScale
@@ -154,6 +159,11 @@ Begin Function { sHSFFile, fHSFScale }
 				If Eval (Sv_Length sHSFText) > 0
 					Let fHSFV := ToNumber sHSFText
 					Let sHSFNum := Sv_Construct "%g" fHSFV
+					If Eval sHSFNum != sHSFText
+						If Eval (Call (CompileScript "FORESKIN\IsNum.gek") sHSFText) == 1
+							Let sHSFText := sHSFNum
+						EndIf
+					EndIf
 					If Eval sHSFNum == sHSFText
 						Let fHSFHy := 1
 						Let fHSFY := fHSFV * fHSFScale

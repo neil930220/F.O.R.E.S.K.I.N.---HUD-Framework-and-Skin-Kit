@@ -1687,12 +1687,9 @@ static void PushPos(LiveBatch &b, int i)
 		b.Num(tp + "/_bw", p.bw);
 		b.Num(tp + "/_bh", p.bh);
 	}
-	else
-	{
-		// the place it is built with: _sdx / _sdy (what its children add) count from here
-		b.Num(tp + "/_scx", g_scrW * p.ax - p.w * p.px);
-		b.Num(tp + "/_scy", g_scrH * p.ay - p.h * p.py);
-	}
+	// the place it is built with: _sdx / _sdy (what its children add, FrameXY.gek) count from here
+	b.Num(tp + "/_scx", p.bw * p.ax - p.w * p.px);
+	b.Num(tp + "/_scy", p.bh * p.ay - p.h * p.py);
 	if (p.lx) b.Num(tp + "/_ux", p.ux);
 	if (p.ly) b.Num(tp + "/_uy", p.uy);
 	if (p.fx) b.Num(tp + "/_ux", p.nx);
@@ -2854,6 +2851,12 @@ static void ListSkins()
 		if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || n == "." || n == "..") continue;
 		std::string ini = SkinsDir() + n + "\\skin.ini";
 		if (GetFileAttributesA(ini.c_str()) == INVALID_FILE_ATTRIBUTES) continue;
+		if (n.find('.') != std::string::npos)
+		{
+			// JIP's ini functions take what follows the last dot of the path for the extension: such a skin is never found
+			Log("skin folder %s: a dot in the name - FORESKIN cannot read it, rename the folder", n.c_str());
+			continue;
+		}
 		SkinEntry e;
 		e.folder = n;
 		e.name = ReadIniValue(ini, "Skin", "Name");
@@ -6651,7 +6654,8 @@ static std::vector<std::string> OptChoices(const SkinOption &o)
 	std::string cur;
 	for (size_t i = 0; i <= o.spec.size(); i++)
 	{
-		if (i == o.spec.size() || o.spec[i] == ',')
+		// (a space ends a value too, as in Options.gek: the numbers of the choices must be the game's)
+		if (i == o.spec.size() || o.spec[i] == ',' || o.spec[i] == ' ')
 		{
 			cur = TrimStr(cur);
 			if (!cur.empty()) out.push_back(cur);
