@@ -4321,14 +4321,18 @@ static void HookMouseDevice(void *dev)
 static void UpdateMouseBlock()
 {
 	if (!g_slotsGame) return;	// the addresses above are 1.4.0.525's
-	static bool sack = false;
+	static bool sack = false, ovum = false;
 	static int why = 0;
-	if ((g_loopCount % 120) == 1) sack = UiExists("HUDMainMenu/HSF_Root/SACK");
+	if ((g_loopCount % 120) == 1) {
+		sack = UiExists("HUDMainMenu/HSF_Root/SACK");
+		ovum = UiExists("HUDMainMenu/HSF_Root/OVUM");
+	}
 	int want = 0;
 	if (ReadNumber(CachedExpr("MenuMode"), 0) < 0.5)
 	{
 		if (g_editing && !g_paused) want = 1;
 		else if (sack && ReadUi("HUDMainMenu/HSF_Root/SACK/_mm", 0) > 0.5) want = 2;
+		else if (ovum && ReadUi("HUDMainMenu/HSF_Root/OVUM/_mm", 0) > 0.5) want = 3;
 	}
 	void *dev = GameMouseDevice();
 	if (want && (!g_mouseHookTried || dev != g_diMouse)) HookMouseDevice(dev);
@@ -4340,13 +4344,13 @@ static void UpdateMouseBlock()
 		{
 			g_mouseLinger = 0;
 			g_mouseEaten = 0;
-			Log("mouse block: buttons kept from the game (%s)", want == 1 ? "editor" : "S.A.C.K. mouse mode");
+			Log("mouse block: buttons kept from the game (%s)", want == 1 ? "editor" : want == 2 ? "S.A.C.K. mouse mode" : "O.V.U.M.");
 		}
 		else
 		{
 			g_mouseLinger = 1;
 			Log("mouse block: buttons given back once let go (%s, %ld presses kept from the game)",
-				why == 1 ? "editor" : "S.A.C.K. mouse mode", (long)g_mouseEaten);
+				why == 1 ? "editor" : why == 2 ? "S.A.C.K. mouse mode" : "O.V.U.M.", (long)g_mouseEaten);
 		}
 		g_mouseBlock = want ? 1 : 0;
 	}

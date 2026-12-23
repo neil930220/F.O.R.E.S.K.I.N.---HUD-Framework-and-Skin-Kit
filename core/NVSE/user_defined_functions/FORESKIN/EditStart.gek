@@ -19,6 +19,15 @@ Array_Var aHSFE
 
 Begin Function {}
 
+	; O.V.U.M. open: closed first, it would take the cursor and the keys back from the editor when it closes later
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM") == 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on") == 1
+			Let rHSFFn := CompileScript "OVUM\Open.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 0
+			EndIf
+		EndIf
+	EndIf
 	ToggleHUDCursor 1
 	Set iHSFOn to ToggleHUDCursor
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit mode requested - HUD cursor state %g" iHSFOn

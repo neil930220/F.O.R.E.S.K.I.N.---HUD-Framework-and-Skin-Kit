@@ -10,6 +10,17 @@ PlayerRef.AuxVarSetFlt "*HSFCapOk" 0
 PlayerRef.AuxVarSetFlt "*NtfQInit" 0
 PlayerRef.AuxVarSetFlt "*NtfQAllInit" 0
 PlayerRef.AuxVarErase "*HSFEnmRef"
+; the armour worn in this save is no armour just put on or taken off (DxSuit.gek's ages; "put on" still runs from 0 when
+; there was none before the load)
+Let fHSFSd := 0
+Let rHSFBoot := Player.GetEquippedObject 2
+If rHSFBoot
+	If IsPowerArmor rHSFBoot
+		Let fHSFSd := 1
+	EndIf
+EndIf
+SetUIFloat "HUDMainMenu/_HSF+SysPAWas" fHSFSd
+SetUIFloat "HUDMainMenu/_HSF+StPAOffAge" 999
 
 rHSFBoot = CompileScript "FORESKIN\Boot.gek"
 If Eval IsFormValid rHSFBoot

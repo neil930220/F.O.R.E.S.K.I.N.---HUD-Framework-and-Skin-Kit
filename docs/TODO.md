@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## The review of 2026-12-23 worked in (chat/review-fixes, chat/review-fixes-2) - UNTESTED in game
+- Batch 1 (chat/review-fixes): the released files + B.A.N.K. 1.1. Can ship alone: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1.
+- Batch 2 (chat/review-fixes-2, on top): everything else, also S.P.E.R.M. 1.4. O.V.U.M. 0.48 is on chat/ovum-review (on chat/ovum-0.16),
+  C.O.N.D.O.M. on chat/condom-review (on chat/condom).
+- The list of what to try in game is one document (link in the project's review thread). Merge to main only after that.
+- The owner's own bank.ini needs VendorFilter=1 (his Stewie's Tweaks filter is on). FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
+  Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
+
 ## B.A.N.K. 1.1 (chat/bank-loose-stock, 2026-12-19): owned loose items + faction stock + BANK.dll - TESTED in game, release candidate
 - Srcs.gek -> *BkLoose (world refs: item types of TESObjectCELL::FillBarterContainer, keys out, carryable lights only).
   Owner test: script (XOWN else GetOwnerOfCell; merchant base / leveled base, or a faction with allow-sell the merchant

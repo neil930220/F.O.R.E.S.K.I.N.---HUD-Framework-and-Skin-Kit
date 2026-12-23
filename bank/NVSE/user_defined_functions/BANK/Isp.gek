@@ -303,6 +303,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			Let sHSFP := "Weapons > Big guns"
 		ElseIf iHSFK == 9
 			Let sHSFP := "Weapons > Launchers"
+		ElseIf iHSFK == 13
+			Let sHSFP := "Weapons > Throwing"
 		ElseIf iHSFK >= 10
 			Let sHSFP := "Weapons > Explosives"
 		EndIf

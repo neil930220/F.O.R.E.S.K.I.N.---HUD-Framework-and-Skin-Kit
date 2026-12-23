@@ -4346,3 +4346,27 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - Tests: `sh editor/test/run.sh` (xNVSE's own machine code as bytes, 11 tests), `sh editor/test/run.sh <folder>` also runs the real nvse_1_4.dll with
   this FORESKIN.dll under wine, without the game.
 - wine 9.0 of Ubuntu 24.04 aborts ("free(): invalid pointer") while it makes a prefix when /run/user/<uid> does not exist: mkdir it.
+
+# 2026-12-23 (chat/review-fixes, chat/review-fixes-2): the whole-codebase review worked in - simulator and test programs only, NOT run in the game
+Every finding with proof is in the project file code-review/all-findings.md (ids C1-1 .. X1-n). Batch 1 = what was wrong in released files, a
+branch of its own that can ship alone; batch 2 = the rest, on top of it. What a later change needs to know:
+- **"*" AuxVars live over a save load and a new game** (only the end of the game clears them). What a script remembers of "before" must be
+  forgotten in ln_FORESKIN.txt (runs at once at a load; Boot.gek comes StartDelay seconds later and the old callbacks run until then). It now also
+  sets SysPAWas / StPAOffAge, or a load looks like armour put on or taken off (C.O.N.D.O.M. played its shutdown).
+- Small helpers, one job each: IsNum (is the text a number, however written), Upper (capitals, leaves double-byte letters alone), CutTxt (cut to
+  bytes, no letter in half), MkCol (a marker colour), IdOut (an id out of ",1,2,"), SkinName (the skin the HUD is built from - not what
+  FORESKIN.ini says), SkinFall (missing skin.ini -> Vanilla and a box), FrameXY (x / y formulas; children follow a moved parent at any depth),
+  GrowSum (GrowTick returns at once while no Grow= box shows).
+- **An optional plugin's command goes into a file of its own** (CmpTgtSo.gek, S.A.C.K. InfVal.gek): without the plugin only that file fails to
+  compile. The same command in a big script takes the whole script with it.
+- Active effects (Fx channels) run on demand: Need.gek { "FxCount", "-" } from a skin's or add-on's script, again now and then.
+- "%.1f" follows the Windows locale ("0,1"): Dec.gek in S.A.C.K. and B.A.N.K. A letter typed in SEARCH and the search itself go through BANK.dll 0.5
+  (BANK:KeyChar, BANK:Find) for keyboards that are not English.
+- A list made again (S.A.C.K. / B.A.N.K. / O.V.U.M.) moves every index: keep the thing itself (base + condition + mods) and look its place up anew
+  (QiKeep.gek).
+- xNVSE writes "<no name>" for a form without a name: test `Sv_Find "<"`, not the length.
+- FORESKIN.dll: CheckNeeds says which required plugin is missing (box at the start); skin.ini is written back with comments, blank lines and bytes
+  as they were; F11 closes O.V.U.M. first and its mouse buttons are kept from the game too (OVUM/_mm).
+- The simulator (tools/hudsim) now stops at what the game stops at: unknown commands, wrong argument counts, names it does not know. A new command
+  goes into sim.ARITY.
+- gek_lint also finds: Ar_List with more than 20 values, `;{}` in strings, negative literals, inject strings without the end space, scripts too big.

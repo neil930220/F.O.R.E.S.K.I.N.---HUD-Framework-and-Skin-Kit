@@ -212,6 +212,7 @@ CHANGES
 - Fixed: the prompt's value (VAL) was always 0; open water has its line again; ammo weighs nothing outside hardcore mode;
   a load door's key shows from both sides.
 - Fixed: after loading an older save no false "caps", quest or place cards and no kill mark for an enemy of the other game.
+- Fixed: loading a save counted as putting on or taking off the power armour (its ages StPAAge / StPAOffAge started anew).
 - Fixed: several new quests or objectives at once came as one card; a card is no longer pushed off before you could read it.
 - Fixed: state sections ([<Widget>@<State>]) of a widget inside another one, and after a skin switch.
 - Fixed: ShowBelow= / Opacity= / Tint= in some combinations, Fill= of turned pictures, 12-hour clocks, compass and round map
