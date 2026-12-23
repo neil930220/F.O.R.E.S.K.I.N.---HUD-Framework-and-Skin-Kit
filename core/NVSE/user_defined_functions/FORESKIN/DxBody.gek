@@ -124,6 +124,14 @@ Begin Function {}
 	Let fHSFMax := Player.GetPermAV Health
 	Let fHSFWas := PlayerRef.AuxVarGetFlt "*HSFHitHP"
 	PlayerRef.AuxVarSetFlt "*HSFHitHP" fHSFCur
+	; HP that a chem or a perk adds for a time (its Health effects, 20 HP a point of Endurance) comes and goes without a hit or
+	; a heal: the old HP moves by the same amount
+	Let fHSFX := Player.GetAVMod Health
+	Let fHSFN := Player.GetAV Endurance
+	Let fHSFX := fHSFX + fHSFN * 20
+	Let fHSFN := PlayerRef.AuxVarGetFlt "*HSFHitMod"
+	PlayerRef.AuxVarSetFlt "*HSFHitMod" fHSFX
+	Let fHSFWas := fHSFWas + fHSFX - fHSFN
 	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+HitPulse"
 	Let fHSFP := fHSFP - fHSFDt * 2
 	If fHSFGap == 0 && fHSFMax > 0 && fHSFWas > fHSFCur

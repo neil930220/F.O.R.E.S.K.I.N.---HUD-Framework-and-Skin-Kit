@@ -30,6 +30,7 @@ Begin Function {}
 	Ref rHSFFn
 	String_Var sHSFP
 	String_Var sHSFV
+	Int iHSFBack
 
 	Let fHSFNow := GetTimePlayed 0
 	Let fHSFT := PlayerRef.AuxVarGetFlt "*NtfT"
@@ -54,10 +55,38 @@ Begin Function {}
 		If fHSFV != 0
 			SetUIFloat "HUDMainMenu/_HSF+StkMsgAlpha" 0
 		EndIf
-		If Eval (PlayerRef.AuxVarGetFlt "*NtfDmt") == 0
-			PlayerRef.AuxVarSetFlt "*NtfDmt" 1
-			Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfQueue"
-			SetDefaultMessageTime fHSFV
+	EndIf
+	; the time the game gives a message: Notify.ini QueueTime while FORESKIN has them (longer while all four cards are full, so the
+	; oldest is not pushed off at once), else its own. *NtfDmt = the time set here (0 = the game's), *NtfDmtOwn = the game's: both
+	; live as long as JIP's setting does, until the game is closed.
+	Let fHSFA := 0
+	If iHSFOn == 1
+		Let fHSFA := PlayerRef.AuxVarGetFlt "*NtfQueue"
+		If fHSFA < 1.25
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+NtfCount") >= 4
+				Let fHSFA := 1.25
+			EndIf
+		EndIf
+	EndIf
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfDmt"
+	If fHSFV != fHSFA
+		If fHSFV == 0
+			Let fHSFV := GetDefaultMessageTime
+			PlayerRef.AuxVarSetFlt "*NtfDmtOwn" fHSFV
+		EndIf
+		PlayerRef.AuxVarSetFlt "*NtfDmt" fHSFA
+		If fHSFA == 0
+			Let fHSFA := PlayerRef.AuxVarGetFlt "*NtfDmtOwn"
+		EndIf
+		SetDefaultMessageTime fHSFA
+	EndIf
+	; FORESKIN had them at the last look and has them no more (Notify.ini, the FORESKIN key): the game's message tile comes back
+	Let iHSFBack := 0
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfHad"
+	If fHSFV != iHSFOn
+		PlayerRef.AuxVarSetFlt "*NtfHad" iHSFOn
+		If iHSFOn == 0
+			Let iHSFBack := 1
 		EndIf
 	EndIf
 
@@ -70,6 +99,15 @@ Begin Function {}
 	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+SysNtfQst"
 	If fHSFV != fHSFA
 		SetUIFloat "HUDMainMenu/_HSF+SysNtfQst" fHSFA
+		If fHSFA == 0
+			Let iHSFBack := 1
+		EndIf
+	EndIf
+	If iHSFBack == 1
+		Let rHSFFn := CompileScript "FORESKIN\StockStyle.gek"
+		If Eval IsFormValid rHSFFn
+			Call rHSFFn
+		EndIf
 	EndIf
 	If fHSFA == 1
 		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+StkQstAlpha"
@@ -95,9 +133,9 @@ Begin Function {}
 				SetUIFloat "HUDMainMenu/_HSF+Qst0Done" 1
 				SetUIFloat "HUDMainMenu/_HSF+Qst1Done" 0
 				SetUIFloat "HUDMainMenu/_HSF+Qst2Done" 2
-				SetUIFloat "HUDMainMenu/_HSF+Qst0Len" 17
-				SetUIFloat "HUDMainMenu/_HSF+Qst1Len" 25
-				SetUIFloat "HUDMainMenu/_HSF+Qst2Len" 26
+				SetUIFloat "HUDMainMenu/_HSF+Qst0Len" 26
+				SetUIFloat "HUDMainMenu/_HSF+Qst1Len" 28
+				SetUIFloat "HUDMainMenu/_HSF+Qst2Len" 25
 				SetUIFloat "HUDMainMenu/_HSF+QstCount" 1
 				PlayerRef.AuxVarSetFlt "*NtfQJust" 1
 				SetUIFloat "HUDMainMenu/_HSF+Qst3On" 0

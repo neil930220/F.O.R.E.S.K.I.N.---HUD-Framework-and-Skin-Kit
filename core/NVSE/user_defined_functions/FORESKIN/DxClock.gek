@@ -201,6 +201,14 @@ Begin Function {}
 	; ---- arrivals: a load
 	If GetGameLoaded
 		Let iHSFArr := 1
+		; another cell than before the load: the area and the world kept from the place left are not this one's
+		Let rHSFCell := Player.GetParentCell
+		Let rHSFOld := PlayerRef.AuxVarGetRef "*HSFLocCell"
+		If Eval (rHSFCell != rHSFOld)
+			PlayerRef.AuxVarErase "*HSFLocWld"
+			SetUIString "HUDMainMenu/_HSF+SysLocExt" " "
+			SetUIString "HUDMainMenu/_HSF+SysLocWld" " "
+		EndIf
 	EndIf
 	; another cell: an interior, out of one, another worldspace, or a named place of the map
 	Let rHSFCell := Player.GetParentCell

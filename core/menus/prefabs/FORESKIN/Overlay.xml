@@ -1,7 +1,7 @@
 <!-- FORESKIN\Overlay.xml : for OVERLAY MODE (another mod's hud_main_menu.xml, or the game's own, is the active one).
      UIO (User Interface Organizer) puts FORESKIN\Channels.xml and this file into whatever HUD file is loaded
      (uio\public\FORESKIN.txt), so the channels and these two traits are on the menu root of any HUD. With FORESKIN's
-     own HUD file they are simply declared a second time. ONLY root traits here, no tiles.
+     own HUD file UIO takes that file's own line for Channels.xml out and puts it at the end (each trait is there once). ONLY root traits here, no tiles.
      _HSFOverlay: Boot.gek sets it to 1 when it finds another HUD file and has put the root tile HSF_Root into it.
      _HSFOvShow: 1 while that HUD shows (OverlayTick.gek) - HSF_Root shows by it. -->
 <_HSFOverlay> 0 </_HSFOverlay>

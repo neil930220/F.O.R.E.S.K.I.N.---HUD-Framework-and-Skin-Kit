@@ -41,8 +41,16 @@ Begin Function { rHSFQ, iHSFKind }
 	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
 	Let sHSFName := Call rHSFSafe sHSFName
 
-	; ---- banner
-	If Eval (PlayerRef.AuxVarGetFlt "*NtfBanner") == 1
+	; ---- banner (one quest done can fail another in the same moment: the done one keeps the banner, both get a card)
+	Let iHSFN := 0
+	If iHSFKind == 2
+		If Eval (GetUIFloat "HUDMainMenu/_HSF+NtfBOn") == 1 && (GetUIFloat "HUDMainMenu/_HSF+NtfBKind") == 1
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+NtfBAge") < 0.5
+				Let iHSFN := 1
+			EndIf
+		EndIf
+	EndIf
+	If Eval (PlayerRef.AuxVarGetFlt "*NtfBanner") == 1 && iHSFN == 0
 		If iHSFKind == 2
 			Let sHSFV := PlayerRef.AuxVarGetStr "*NtfTxtFailedTitle"
 		Else

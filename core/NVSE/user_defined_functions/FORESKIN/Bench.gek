@@ -18,6 +18,7 @@ Begin Function {}
 	String_Var sHSFName
 	String_Var sHSFKey
 	String_Var sHSFR
+	String_Var sHSFSm
 	String_Var sHSFReg
 	String_Var sHSFGen
 	String_Var sHSFKind
@@ -279,6 +280,36 @@ Begin Function {}
 			Let sHSFGr += "|e"
 		EndIf
 	EndIf
+	; the rest of DataStart.gek: cards and quest watch, the prompt's stack, effects; Grow boxes (Grow.gek); what DxUse.gek runs now
+	Let sHSFList += "|DxNotify|PromptLayout|DxEffects|DxUse"
+	Let sHSFEv += "|1|1|15|15"
+	Let sHSFOf += "|-|-|-|-"
+	Let sHSFGr += "|e|e|i|i"
+	Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_n"
+	If fHSFV > 0
+		Let sHSFList += "|GrowTick"
+		Let sHSFEv += "|1"
+		Let sHSFOf += "|-"
+		Let sHSFGr += "|e"
+	EndIf
+	Let aHSFNames := Ar_List "MapTick", "LinesTick", "DxMate", "DxCaps", "DxHit"
+	Let aHSFEvery := Ar_List 2, 10, 30, 30, 1
+	Let iHSFN := 0
+	While iHSFN < 5
+		If Eval (PlayerRef.AuxVarGetFlt ("*HSFUse" + $iHSFN)) == 1
+			Let sHSFR := aHSFNames[iHSFN]
+			Let sHSFList += "|" + sHSFR
+			Let fHSFV := aHSFEvery[iHSFN]
+			Let sHSFEv += Sv_Construct "|%g" fHSFV
+			Let sHSFOf += "|-"
+			If fHSFV > 1
+				Let sHSFGr += "|i"
+			Else
+				Let sHSFGr += "|e"
+			EndIf
+		EndIf
+		Let iHSFN += 1
+	Loop
 	; overlay mode (Boot.gek): OverlayTick, every frame in game and menu mode
 	Let fHSFV := GetUIFloat "HUDMainMenu/_HSFOverlay"
 	If fHSFV == 1
@@ -458,16 +489,15 @@ Begin Function {}
 		Else
 			Let fHSFSum += fHSFV
 			SetUIFloat (sHSFReg + "_bsum") fHSFSum
-			Let sHSFR := "_se"
+			Let sHSFSm := "_se"
 			If Eval sHSFGrp == "a"
-				Let sHSFR := "_sa"
+				Let sHSFSm := "_sa"
 			ElseIf fHSFEvery > 1
-				Let sHSFR := "_si"
+				Let sHSFSm := "_si"
 			EndIf
-			Let fHSFX := GetUIFloat (sHSFB + sHSFR)
+			Let fHSFX := GetUIFloat (sHSFB + sHSFSm)
 			Let fHSFX += fHSFV
-			SetUIFloat (sHSFB + sHSFR) fHSFX
-			Let sHSFR := ""
+			SetUIFloat (sHSFB + sHSFSm) fHSFX
 		EndIf
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: %z%z %.4f ms a call (%g calls, string id %g -> %g), every %g frames -> %.4f ms a frame%z" sHSFName sHSFGen fHSFPer fHSFY fHSFId0 fHSFId1 fHSFEvery fHSFV sHSFR
 		; the texts TextTick wrote in that loop (more than once = written every time although nothing changed)
@@ -489,7 +519,7 @@ Begin Function {}
 	EndIf
 	SetUIFloat (sHSFReg + "_bs") (fHSFStep + 1)
 
-	Sv_Destruct sHSFName, sHSFKey, sHSFR, sHSFReg, sHSFGen, sHSFKind, sHSFB, sHSFGrp
+	Sv_Destruct sHSFName, sHSFKey, sHSFR, sHSFReg, sHSFGen, sHSFKind, sHSFB, sHSFGrp, sHSFSm
 	Sv_Destruct sHSFList, sHSFEv, sHSFOf, sHSFGr
 
 End

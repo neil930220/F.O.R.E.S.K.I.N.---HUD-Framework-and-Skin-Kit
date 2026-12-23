@@ -46,8 +46,8 @@ to make and share (see the Permissions in FORESKIN_README.txt).
   Opacity=    (1.4.1) the whole HUD this see-through, a formula from 0 to 1 - every alpha of the skin's and the
               addons' widgets is multiplied by it, live: Opacity=Opt.Opacity / 100 with a slider option in percent.
 
-The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, DT icon and condition
-arrows are never drawn by the game - a skin draws what it wants of them with widgets.
+The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, your DT icon and condition
+arrows are never drawn by the game (the enemy's DT shield is, also with HideStock=EnemyHealth) - a skin draws what it wants of them with widgets.
 
 
 3. [Palette]
@@ -381,6 +381,7 @@ Keys (all optional; a key that is left out keeps the game's look):
               Prompt only: the info row's two groups on their own, on top of InfoX / InfoY - left = VAL and its
               value, right = WG and its value (on water: Rads left, H2O right). Each has its own sample in the editor, so has the separator
               (SepX / SepY below).
+  KeyHide=1   Prompt only: no key line ((E) Take and the gamepad's button), for every prompt type
   Font=       VUI or 1 to 8 (text parts)
   Size=       like a Text widget, or Zoom= in percent (Crosshair: Zoom only)
   Color=      r,g,b or @Palette. Empty = the game's HUD colour; red warnings stay red.
@@ -506,7 +507,7 @@ Ammo         AmmoClip (in the weapon) AmmoReserve (in your pack, not in the weap
                  Ammo10mm=10mm                (by EditorID)
                  [Names]
                  1=5.56|.223>556              (else by words in the name, small letters: the first line that fits)
-                 [Loads]
+                 [Loads]                      (more than nine lines: number them 01 02 ... 10 - they go by the alphabet)
                  1=hollow|jhp>hp              (then <name>-hp, when there is such a picture)
 Companion    (1.4.3) the one who is worst off: MateKind (0 nobody, 1 person, 2 animal, 3 machine) MateHP MateStamina
              (0 to 1) MateName (text)   MateCount (how many are with you)
@@ -735,7 +736,9 @@ Use them:
                               From 1.4.1 also in a gradient (A > B by VALUE), directly or through the palette.
                               The editor's colour picker lists the colour options.
   as text in any key          [Opt.Name] - the option's value as written (1.4.0), read when the widget is built:
-                              Texture=figure/[Opt.Figure]/limb_head.dds   - shown after a game restart
+                              Texture=figure/[Opt.Figure]/limb_head.dds   - shown after a game restart.
+                              Not in a Brackets or CompassStrip widget's own keys nor in the prompt's Float.. keys:
+                              write the value there
 Folder options (1.4.0): kind folder, spec = a folder under Data and the file each choice must have:
   Option2=Figure | Figure | folder | config/FORESKIN/Addons/BONER/figure, figure.ini | EFT
   The choices are that folder's subfolders that have the file (names without spaces) - a player drops in a new
@@ -781,7 +784,7 @@ using them and tell the player to update FORESKIN when they do not.
                    reference), -1 when it has none.
   LibPickupSound   { base form } plays the item's pick-up sound.
   LibPlayWav       { "fx\mymod\x.wav" } plays a .wav under sound\ without a plugin file (a copy of a menu sound
-                   pointed at the file, made once per game session).
+                   pointed at the file, made once per game session). At most 70 letters.
   LibKeyGrab       { your tile path, array of DirectX keys, 1 / 0 } takes keys away from the game / gives them
                    back (only keys nothing else had switched off). Your tile needs the traits _d0.._d<n-1>, _kd.
   LibFollow        { your tile path, "SectionName", y offset } -> 1 when the widget is there. Declare an Icon in
@@ -824,7 +827,7 @@ The banner: a quest completed or failed (JohnnyGuitar NVSE's events; quests with
 NtfBOn for BannerSeconds with NtfBTitle (TASK COMPLETED / TASK FAILED) and the quest's name.
 
 In the editor, "Show all widgets while editing" fills the cards, the tracker and the banner with samples.
-To try the look in game: Notify.ini TestKey (F7) sends one of every kind of card through the same rules (a save
+To try the look in game: Notify.ini TestKey (0 = off, 65 = F7) sends one of every kind of card through the same rules (a save
 with its spinner, a warning, a pickup merged to x3, a removal, a place, karma, a challenge, a quest card), flashes the
 tracker and shows the banner - nothing in the game changes. The FORESKIN key (F11) reads Notify.ini again.
 

@@ -64,6 +64,8 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 				Let sHSFL1 := sHSFT
 			ElseIf Eval (Sv_Length sHSFL2) < 1
 				Let sHSFL2 := sHSFT
+			Else
+				Let sHSFL2 := sHSFL2 + " " + sHSFT
 			EndIf
 		EndIf
 		Let iHSFI += 1
@@ -108,6 +110,23 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 				If Eval (Sv_Find (sHSFWd) sHSFL1) >= 0
 					Let iHSFHit := 1
 				EndIf
+			ElseIf Eval sHSFHow == "progress"
+				; 6\10: a backslash between two digits (in Chinese and Japanese texts it is also the second half of many letters)
+				Let iHSFSlot := Sv_Length sHSFL1
+				Let iHSFCount := 1
+				While iHSFCount < (iHSFSlot - 1) && iHSFHit == 0
+					Let sHSFT := sHSFL1[iHSFCount:iHSFCount]
+					If Eval sHSFT == "\"
+						Let sHSFT := sHSFL1[(iHSFCount - 1):(iHSFCount - 1)]
+						If Eval (Sv_Find (sHSFT) "0123456789") >= 0
+							Let sHSFT := sHSFL1[(iHSFCount + 1):(iHSFCount + 1)]
+							If Eval (Sv_Find (sHSFT) "0123456789") >= 0
+								Let iHSFHit := 1
+							EndIf
+						EndIf
+					EndIf
+					Let iHSFCount += 1
+				Loop
 			ElseIf Eval sHSFHow == "line2"
 				If Eval (Sv_Length sHSFL2) > 0
 					If Eval (Sv_Find (sHSFWd) sHSFL2) >= 0
@@ -257,8 +276,21 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 				Let iHSFRaw := 0
 			EndIf
 		EndIf
+		; the game writes the count and (s) together: "12 Gauge Shotgun Shell added" is one shell, not twelve (a game in another
+		; language, with a word of its own, may leave the (s) out)
+		Let iHSFN := 1
+		If Eval sHSFWd == " added" || sHSFWd == " removed"
+			Let iHSFN := 0
+			Let iHSFLm := Sv_Length sHSFKey
+			If iHSFLm > 3
+				Let sHSFT := sHSFKey[(iHSFLm - 3):(iHSFLm - 1)]
+				If Eval sHSFT == "(s)"
+					Let iHSFN := 1
+				EndIf
+			EndIf
+		EndIf
 		Let iHSFI := Sv_Find " " sHSFKey
-		If iHSFI > 0 && iHSFRaw == 0
+		If iHSFI > 0 && iHSFRaw == 0 && iHSFN == 1
 			Let sHSFT := sHSFKey[0:(iHSFI - 1)]
 			; a number only when every letter of the first word is a digit
 			Let iHSFHit := 1

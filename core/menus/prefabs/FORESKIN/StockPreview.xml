@@ -3,7 +3,7 @@
      game or another mod has it off the screen) plus its X / Y. Inside HSF_Root. -->
 <!-- the crosshair prompt, laid out like the game's Info container (320 wide, x = its left edge): the key line on top
      (a text_box like the real one), the name line (y < 20) and the info row (y >= 20): the separator line, the left
-     group (WG label + value) and the right group (VAL label + value). The tiles sit where the game puts the real ones
+     group (VAL label + value) and the right group (WG label + value). The tiles sit where the game puts the real ones
      (_HSF+PrmLay*, read by StockTick.gek from the real prompt; estimates until it has been on screen once). Each part
      moves by its own offset: HSF_PvPrK / N / I / S / L / R hold where Preview.gek put it (this sample + [Stock.Prompt]
      KeyX/Y, NameX/Y, InfoX/Y, and on top of InfoX/Y SepX/Y, InfoLeftX/Y, InfoRightX/Y, + a drag). _pkx / _pnx / _pix
@@ -56,9 +56,8 @@
 		<_x> 160 </_x>
 		<_y> -50 </_y>
 		<_verbuf> 10 </_verbuf>
-		<!-- the game's prompt hidden ([Stock.Prompt] Alpha 0, a skin that draws its own, e.g. EFT): no sample key line
-		     either (it showed a small E) under the skin's own key line in the editor) -->
-		<_line_alpha> <copy> 255 </copy> <mul src="parent()" trait="_sa"/> <max> 0 </max> </_line_alpha>
+		<!-- (text_box.xml takes the prompt's Alpha / Hide itself, the button too) -->
+		<_line_alpha> 255 </_line_alpha>
 		<_xbox_button> &xbuttona; </_xbox_button>
 		<_PCButtonText>E)</_PCButtonText>
 		<_button_placement> &left; </_button_placement>

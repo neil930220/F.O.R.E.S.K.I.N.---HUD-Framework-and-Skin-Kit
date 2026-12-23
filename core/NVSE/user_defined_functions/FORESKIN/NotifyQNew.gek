@@ -7,6 +7,8 @@ String_Var sHSFId
 String_Var sHSFV
 String_Var sHSFT
 String_Var sHSFIc
+String_Var sHSFSkip
+String_Var sHSFWd
 Int iHSFI
 Int iHSFN
 Int iHSFNew
@@ -16,7 +18,7 @@ Float fHSFSec
 ; (1.5.0) NotifyQNew - new quests in the quest log (NotifyQuest.gek calls it at every look, every 30 frames): JIP
 ; GetQuests lists the player's quests, kept as ",id,id," (AuxVar *NtfQAll). The first look after a load is the
 ; baseline (no cards). A quest with a name that was not there at the last look becomes a "New task" card (Notify.ini
-; QuestNewText), at most 2 a look, while FORESKIN has the quest messages (SysNtfQst). The form ids of this look's new
+; QuestNewText), at most 2 a look (the others at the next looks), while FORESKIN has the quest messages (SysNtfQst). The form ids of this look's new
 ; quests go to AuxVar *NtfQNew (",id," or empty), so NotifyQuest does not also show an "Active quest" card for one.
 Begin Function {}
 
@@ -40,33 +42,53 @@ Begin Function {}
 		Sv_Destruct sHSFAll, sHSFOld, sHSFT
 		Return
 	EndIf
-	PlayerRef.AuxVarSetStr "*NtfQAll" (sHSFAll)
 	Let iHSFNew := 0
+	Let sHSFSkip := ","
 	If iHSFInit == 1 && iHSFN > 0
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysNtfQst") == 1
 			Let rHSFFn := CompileScript "FORESKIN\NotifyPush.gek"
 			Let sHSFIc := PlayerRef.AuxVarGetStr "*NtfIcon8"
 			Let fHSFSec := PlayerRef.AuxVarGetFlt "*NtfSec"
 			Let iHSFI := 0
-			While iHSFI < iHSFN && iHSFNew < 2
+			While iHSFI < iHSFN
 				Let rHSFQ := aHSFQ[iHSFI]
 				Let sHSFId := (GetFormIDString rHSFQ)
 				Let sHSFV := "," + sHSFId + ","
 				If Eval (Sv_Find (sHSFV) sHSFOld) < 0
 					Let sHSFV := GetName rHSFQ
 					If Eval (Sv_Length sHSFV) > 0
-						Let sHSFT += sHSFId + ","
-						Let sHSFId := "qadd" + sHSFId
-						Let sHSFAll := PlayerRef.AuxVarGetStr "*NtfTxtQuestNewText"
-						Call rHSFFn sHSFV sHSFAll sHSFIc 8 1 sHSFId fHSFSec 0
-						Let iHSFNew += 1
+						If iHSFNew < 2
+							Let sHSFT += sHSFId + ","
+							Let sHSFId := "qadd" + sHSFId
+							Let sHSFWd := PlayerRef.AuxVarGetStr "*NtfTxtQuestNewText"
+							Call rHSFFn sHSFV sHSFWd sHSFIc 8 1 sHSFId fHSFSec 0
+							Let iHSFNew += 1
+						Else
+							; two cards at this look already: this one stays unseen, the next look takes it
+							Let sHSFSkip += sHSFId + ","
+						EndIf
 					EndIf
 				EndIf
 				Let iHSFI += 1
 			Loop
 		EndIf
 	EndIf
+	If Eval (Sv_Length sHSFSkip) > 1
+		Let sHSFAll := ","
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let sHSFId := (GetFormIDString aHSFQ[iHSFI])
+			Let sHSFV := "," + sHSFId + ","
+			If Eval (Sv_Find (sHSFV) sHSFSkip) < 0
+				Let sHSFAll += sHSFId + ","
+			EndIf
+			Let iHSFI += 1
+		Loop
+		; (NotifyQuest.gek: no "Active quest" card for one that is still to come here)
+		Let sHSFT += sHSFSkip[1:-1]
+	EndIf
+	PlayerRef.AuxVarSetStr "*NtfQAll" (sHSFAll)
 	PlayerRef.AuxVarSetStr "*NtfQNew" (sHSFT)
-	Sv_Destruct sHSFAll, sHSFOld, sHSFId, sHSFV, sHSFT, sHSFIc
+	Sv_Destruct sHSFAll, sHSFOld, sHSFId, sHSFV, sHSFT, sHSFIc, sHSFSkip, sHSFWd
 
 End

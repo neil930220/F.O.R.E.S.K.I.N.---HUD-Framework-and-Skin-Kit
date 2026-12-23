@@ -145,7 +145,7 @@ Begin Function {}
 				Let fHSFCur := 1
 			ElseIf Eval (Sv_Find "Enclave" sHSFEd) > -1 || (Sv_Find "Remnants" sHSFEd) > -1 || (Sv_Find "Tesla" sHSFEd) > -1
 				Let fHSFCur := 3
-			ElseIf Eval (Sv_Find "NCR" sHSFEd) > -1
+			ElseIf Eval (Sv_Find "PowerNCR" sHSFEd) > -1
 				Let fHSFCur := 4
 				If IsPowerArmor rHSFItem
 					Let fHSFCur := 5

@@ -241,7 +241,7 @@
 		<_pny> <copy src="io()" trait="_HSF+StkPrmNY"/> <add src="io()" trait="_HSF+PrmFixN"/> </_pny>
 		<_pix> <copy src="io()" trait="_HSF+StkPrmIX"/> </_pix>
 		<_piy> <copy src="io()" trait="_HSF+StkPrmIY"/> </_piy>
-		<!-- the info row's two groups on top of InfoX / InfoY ([Stock.Prompt] InfoLeftX/Y = WG, InfoRightX/Y = VAL) -->
+		<!-- the info row's two groups on top of InfoX / InfoY ([Stock.Prompt] InfoLeftX/Y = VAL, InfoRightX/Y = WG) -->
 		<_plx> <copy src="io()" trait="_HSF+StkPrmLX"/> </_plx>
 		<_ply> <copy src="io()" trait="_HSF+StkPrmLY"/> </_ply>
 		<_prx> <copy src="io()" trait="_HSF+StkPrmRX"/> </_prx>

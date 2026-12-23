@@ -175,7 +175,7 @@ Begin Function {}
 				EndIf
 			ElseIf iHSFTy == 24 || iHSFTy == 25 || iHSFTy == 29 || iHSFTy == 31 || iHSFTy == 40 || iHSFTy == 41
 				Let iHSFT := 1
-			ElseIf iHSFTy == 46 || iHSFTy == 47 || iHSFTy == 49 || iHSFTy == 103
+			ElseIf iHSFTy == 46 || iHSFTy == 47 || iHSFTy == 49 || iHSFTy == 103 || iHSFTy == 108 || iHSFTy == 115 || iHSFTy == 116
 				Let iHSFT := 1
 			Else
 				Let iHSFT := 21

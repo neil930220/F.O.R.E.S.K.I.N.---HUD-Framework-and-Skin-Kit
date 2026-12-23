@@ -9,6 +9,11 @@ Begin Function { sHSFFile }
 	; There is no sound form for it: the first time a file is played, a copy of one of the game's menu sounds is made
 	; (NVSE TempCloneForm, gone when the game closes) and pointed at the file (JIP SetSoundSourceFile); the copy is kept
 	; in the player's temporary AuxVar "*HSFWav:<file>" and played from there after that. PlaySound cannot stop it.
+	; (JIP keeps a name of at most 79 letters and does not check: a longer path is refused)
+	If Eval (Sv_Length sHSFFile) > 70
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "lib: sound path over 70 letters, not played: %z" sHSFFile
+		Return
+	EndIf
 	Let sHSFKey := "*HSFWav:" + sHSFFile
 	Let rHSFS := PlayerRef.AuxVarGetRef (sHSFKey)
 	If Eval IsFormValid rHSFS

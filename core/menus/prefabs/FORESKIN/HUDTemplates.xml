@@ -65,7 +65,7 @@
 		<alpha> 255 </alpha>
 		<brightness> 255 </brightness>
 		<!-- HSF: a rect; FORESKIN\StockText.xml draws the string (HSF_T) and gives the rect its size. _hg: the prompt's
-		     info group (1 left / WG, 2 right / VAL), written by StockTick.gek -->
+		     info group (1 left / VAL, 2 right / WG), written by StockTick.gek -->
 		<_hg> 0 </_hg>
 		<width> <copy src="child(HSF_T)" trait="width"/> </width>
 		<height> <copy src="child(HSF_T)" trait="height"/> </height>
@@ -419,6 +419,8 @@
 			<height> 220 </height>
 			<zoom> &scale; </zoom>
 			<visible> <copy src="parent()" trait="_IconVisible"/> </visible>
+			<!-- HSF: [Stock.Hotkeys] Alpha / Hide -->
+			<alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkHkAlpha"/> </alpha>
 		</image>
 	</rect>
 </template>

@@ -13,9 +13,12 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+CapsNow" fHSFV
 	Let fHSFW := PlayerRef.AuxVarGetFlt "*HSFCap"
 	PlayerRef.AuxVarSetFlt "*HSFCap" fHSFV
-	; (*HSFCapOk 0: the first look after a load is no change, DataStart.gek)
+	; (*HSFCapOk 0: the first look after a load is no change, ln_FORESKIN.txt)
 	Let fHSFH := PlayerRef.AuxVarGetFlt "*HSFCapOk"
 	PlayerRef.AuxVarSetFlt "*HSFCapOk" 1
+	If fHSFH == 0
+		SetUIFloat "HUDMainMenu/_HSF+CapsDir" 0
+	EndIf
 	If fHSFH == 1 && fHSFV != fHSFW
 		Let fHSFH := PlayerRef.AuxVarGetFlt "*HSFCapSum"
 		Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+CapsDir"

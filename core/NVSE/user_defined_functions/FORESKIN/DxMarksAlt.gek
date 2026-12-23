@@ -172,6 +172,10 @@ Begin Function {}
 			Let fHSFDist := PlayerRef.GetDistance rHSFR
 			Let fHSFDist := fHSFDist / 70
 			Let fHSFAge := 0
+			; (alive - again, after a load: the time it died is not one of this game)
+			If rHSFR.GetDead == 0
+				PlayerRef.AuxVarSetFlt "*HSFMkT" 0 iHSFI
+			EndIf
 			If rHSFR.GetDisabled || fHSFDist > 150
 				Let iHSFKeep := 0
 			ElseIf rHSFR.GetDead
@@ -287,7 +291,9 @@ Begin Function {}
 				Let fHSFPx := rHSFR.GetPos X
 				Let fHSFPy := rHSFR.GetPos Y
 				Let fHSFPz := rHSFR.GetPos Z
-				Let fHSFRad := rHSFR.GetRadius
+				; (half its height; GetRadius gives 0 for a normal creature)
+				Let fHSFRad := rHSFR.GetObjectDimensions Z
+				Let fHSFRad := fHSFRad / 2
 				If fHSFRad < 30
 					Let fHSFRad := 30
 				ElseIf fHSFRad > 150

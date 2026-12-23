@@ -115,7 +115,7 @@ Begin Function {}
 			Let iHSFKind := 5
 		ElseIf iHSFType == 24 || iHSFType == 25 || iHSFType == 29 || iHSFType == 31 || iHSFType == 40 || iHSFType == 41
 			Let iHSFKind := 1
-		ElseIf iHSFType == 46 || iHSFType == 47 || iHSFType == 49 || iHSFType == 103
+		ElseIf iHSFType == 46 || iHSFType == 47 || iHSFType == 49 || iHSFType == 103 || iHSFType == 108 || iHSFType == 115 || iHSFType == 116
 			Let iHSFKind := 1
 		Else
 			Let iHSFKind := 6
@@ -140,6 +140,13 @@ Begin Function {}
 		If iHSFKind == 1
 			Let fHSFV := GetValue rHSFB
 			Let fHSFW := GetWeight rHSFB
+			; ammo has a weight in hardcore mode only
+			If iHSFType == 41
+				Let fHSFC := Player.IsHardcore
+				If fHSFC == 0
+					Let fHSFW := 0
+				EndIf
+			EndIf
 			Let fHSFStack := rHSFT.GetRefCount
 			If fHSFStack < 1
 				Let fHSFStack := 1
@@ -182,6 +189,15 @@ Begin Function {}
 					Let fHSFSkill := Player.GetAV Lockpick
 				EndIf
 				Let rHSFK := rHSFT.GetOpenKey
+				If iHSFKind == 3
+					If Eval (IsFormValid rHSFK) == 0
+						; a door to another place: the lock can be on its other side
+						Let rHSFK := rHSFT.GetTeleportDoor
+						If Eval IsFormValid rHSFK
+							Let rHSFK := rHSFK.GetOpenKey
+						EndIf
+					EndIf
+				EndIf
 				If rHSFK
 					Let fHSFC := Player.GetItemCount rHSFK
 					If fHSFC > 0
@@ -247,7 +263,8 @@ Begin Function {}
 			Let fHSFPx := rHSFT.GetPos X
 			Let fHSFPy := rHSFT.GetPos Y
 			Let fHSFPz := rHSFT.GetPos Z
-			Let fHSFSz := rHSFT.GetRadius
+			; (GetRadius gives 0 for a normal thing)
+			Let fHSFSz := rHSFT.GetObjectDimensions Z
 			If fHSFSz < 8
 				Let fHSFSz := 8
 			ElseIf fHSFSz > 80
@@ -257,14 +274,14 @@ Begin Function {}
 		EndIf
 		Let fHSFSz := 0
 		Let fHSFC := 0
-		Let fHSFV := 0
-		Set iHSFSeen to JGLegacyWorldToScreen "fHSFC" "fHSFV" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
+		; (not fHSFV: that is the thing's value, TgtValue below)
+		Let fHSFDy := 0
+		Set iHSFSeen to JGLegacyWorldToScreen "fHSFC" "fHSFDy" "fHSFSz" fHSFPx fHSFPy fHSFPz 2
 		If iHSFSeen == 1
 			Let fHSFSx := fHSFC * fHSFSw / fHSFSc
-			Let fHSFSy := fHSFV * 960 / fHSFSc
+			Let fHSFSy := fHSFDy * 960 / fHSFSc
 			Let fHSFDx := 1
 		EndIf
-		Let fHSFV := 0
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+TgtScreenX" fHSFSx
 	SetUIFloat "HUDMainMenu/_HSF+TgtScreenY" fHSFSy

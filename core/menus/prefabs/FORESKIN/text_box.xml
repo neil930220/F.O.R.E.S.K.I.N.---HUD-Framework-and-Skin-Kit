@@ -285,6 +285,11 @@
 				<copy src="parent()" trait="_xbox_button"/>
 				<gt> 0 </gt>
 			</and>
+			<!-- HSF: hidden with the key line ([Stock.Prompt] Hide / Alpha 0 / KeyHide=1) -->
+			<and>
+				<copy src="sibling(button_text)" trait="alpha"/>
+				<gt> 0 </gt>
+			</and>
 		</visible>
 		<filename>
 			<copy src="parent()" trait="_xbox_button"/>

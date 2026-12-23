@@ -248,6 +248,19 @@ Begin Function {}
 		Set fHSFRatio to 1
 	EndIf
 	Let fHSFCur := GetUIFloat "HUDMainMenu/_HSF+XPIsActive"
+	If fHSFCur == 0
+		; the game moves its pointer only when XP comes in: until then the way from this level (25 * (3 n + 2) * (n - 1) XP in all)
+		; to the next one, from the player's XP
+		Set fHSFMax to Player.GetLevel
+		Set fHSFRatio to Player.GetAV XP
+		Set fHSFRatio to fHSFRatio - 25 * (3 * fHSFMax + 2) * (fHSFMax - 1)
+		Set fHSFRatio to fHSFRatio / (150 * fHSFMax + 50)
+		If fHSFRatio < 0
+			Set fHSFRatio to 0
+		ElseIf fHSFRatio > 1
+			Set fHSFRatio to 1
+		EndIf
+	EndIf
 	If fHSFPv == 1 && fHSFCur == 0
 		Set fHSFRatio to 0.6
 	EndIf

@@ -4,6 +4,13 @@ Ref rHSFBoot
 String_Var sHSFSd
 Float fHSFSd
 
+; what the scripts remember of the game before this load ("*" AuxVars live until the game is closed): the next look is a first
+; look, not a change. The callbacks of before the load go on running until Boot.gek, so this has to be here.
+PlayerRef.AuxVarSetFlt "*HSFCapOk" 0
+PlayerRef.AuxVarSetFlt "*NtfQInit" 0
+PlayerRef.AuxVarSetFlt "*NtfQAllInit" 0
+PlayerRef.AuxVarErase "*HSFEnmRef"
+
 rHSFBoot = CompileScript "FORESKIN\Boot.gek"
 If Eval IsFormValid rHSFBoot
 	Let fHSFSd := 2

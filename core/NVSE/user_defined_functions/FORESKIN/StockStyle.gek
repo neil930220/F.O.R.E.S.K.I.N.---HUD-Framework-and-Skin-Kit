@@ -130,7 +130,22 @@ Begin Function {}
 		If Eval (Sv_Length sHSFV) > 1
 			Let sHSFPath := sHSFV[0]
 			If Eval sHSFPath == "@"
-				Let sHSFV := GetINIString ("Palette:" + sHSFV[1:-1]) (sHSFFile)
+				Let rHSFFitFn := CompileScript "FORESKIN\PalCol.gek"
+				Let sHSFV := Call rHSFFitFn sHSFV sHSFFile
+			EndIf
+			; a colour option, or a palette name that is one
+			If Eval (Sv_Find "@Opt." sHSFV) == 0
+				Let rHSFFitFn := CompileScript "FORESKIN\OptCol.gek"
+				Let aHSFP := Sv_Split (sHSFV) ", "
+				Let iHSFI := Call rHSFFitFn (aHSFP[0])
+				Let sHSFV := " "
+				If iHSFI >= 0
+					Let sHSFPath := "HUDMainMenu/_HSF+OptC" + $iHSFI
+					Let fHSFOn := 1
+					Let fHSFR := GetUIFloat (sHSFPath + "r")
+					Let fHSFG := GetUIFloat (sHSFPath + "g")
+					Let fHSFB := GetUIFloat (sHSFPath + "b")
+				EndIf
 			EndIf
 			Let aHSFP := Sv_Split (sHSFV) ","
 			If Eval (Ar_Size aHSFP) >= 3

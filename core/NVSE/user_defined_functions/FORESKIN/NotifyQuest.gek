@@ -99,8 +99,6 @@ Begin Function {}
 		Return
 	EndIf
 	PlayerRef.AuxVarSetStr "*NtfQKey" (sHSFKey)
-	PlayerRef.AuxVarSetStr "*NtfQOpen" (sHSFOpen)
-	PlayerRef.AuxVarSetStr "*NtfQDone" (sHSFDone)
 	PlayerRef.AuxVarSetFlt "*NtfQInit" 1
 	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
 
@@ -130,13 +128,17 @@ Begin Function {}
 				Call rHSFFn sHSFV sHSFT sHSFIc 8 1 "qactive" fHSFSec 0
 			EndIf
 		Else
-			; at most 2 cards a look: done objectives first, then new ones
+			; at most 2 cards a look: done objectives first, then new ones. The others stay out of the lists kept below, so the
+			; next looks take them
 			Let iHSFN := 0
 			Let iHSFI := iHSFNd - 1
-			While iHSFI >= 0 && iHSFN < 2
+			While iHSFI >= 0
 				Let iHSFId := aHSFD[iHSFI]
 				Let sHSFId := "," + $iHSFId + ","
-				If Eval (Sv_Find (sHSFId) sHSFOldD) < 0
+				If Eval (Sv_Find (sHSFId) sHSFOldD) >= 0
+				ElseIf iHSFN >= 2
+					Let sHSFDone := Call (CompileScript "FORESKIN\IdOut.gek") sHSFDone iHSFId
+				Else
 					Let sHSFV := GetObjectiveText rHSFQ iHSFId
 					Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtObjectiveDoneText"
 					Let sHSFId := "qdone" + $iHSFId
@@ -149,10 +151,13 @@ Begin Function {}
 				Let iHSFI -= 1
 			Loop
 			Let iHSFI := 0
-			While iHSFI < iHSFNo && iHSFN < 2
+			While iHSFI < iHSFNo
 				Let iHSFId := aHSFO[iHSFI]
 				Let sHSFId := "," + $iHSFId + ","
-				If Eval (Sv_Find (sHSFId) sHSFOldO) < 0
+				If Eval (Sv_Find (sHSFId) sHSFOldO) >= 0
+				ElseIf iHSFN >= 2
+					Let sHSFOpen := Call (CompileScript "FORESKIN\IdOut.gek") sHSFOpen iHSFId
+				Else
 					Let sHSFV := GetObjectiveText rHSFQ iHSFId
 					Let sHSFT := PlayerRef.AuxVarGetStr "*NtfTxtObjectiveNewText"
 					Let sHSFId := "qnew" + $iHSFId
@@ -163,6 +168,9 @@ Begin Function {}
 			Loop
 		EndIf
 	EndIf
+
+	PlayerRef.AuxVarSetStr "*NtfQOpen" (sHSFOpen)
+	PlayerRef.AuxVarSetStr "*NtfQDone" (sHSFDone)
 
 	; ---- the tracker: open objectives, then done ones (newest first), 5 rows at most
 	Let sHSFV := GetName rHSFQ

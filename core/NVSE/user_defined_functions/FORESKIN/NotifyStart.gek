@@ -165,9 +165,18 @@ Begin Function {}
 	While iHSFI < 4
 		Let sHSFK := aHSFE[iHSFI]
 		Let sHSFV := GetINIString ("Labels:" + sHSFK) "FORESKIN/Notify"
-		If Eval (Sv_Length sHSFV) > 0
-			SetUIString ("HUDMainMenu/_HSF+NtfLbl" + sHSFK) (sHSFV)
+		If Eval (Sv_Length sHSFV) < 1
+			If iHSFI == 0
+				Let sHSFV := "TASKS"
+			ElseIf iHSFI == 1
+				Let sHSFV := "[ACTIVE]"
+			ElseIf iHSFI == 2
+				Let sHSFV := "[ SUCCESS ]"
+			Else
+				Let sHSFV := "[ FAILED ]"
+			EndIf
 		EndIf
+		SetUIString ("HUDMainMenu/_HSF+NtfLbl" + sHSFK) (sHSFV)
 		Let iHSFI += 1
 	Loop
 
@@ -264,7 +273,6 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+QstAge" 999
 	PlayerRef.AuxVarSetFlt "*NtfQInit" 0
 	PlayerRef.AuxVarSetFlt "*NtfQAllInit" 0
-	PlayerRef.AuxVarSetFlt "*NtfDmt" 0
 	PlayerRef.AuxVarSetFlt "*NtfSample" 0
 	PlayerRef.AuxVarSetFlt "*NtfFrame" 0
 	PlayerRef.AuxVarSetFlt "*NtfT" 0

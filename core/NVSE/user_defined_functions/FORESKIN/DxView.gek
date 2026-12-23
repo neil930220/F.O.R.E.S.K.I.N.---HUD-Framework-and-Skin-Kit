@@ -107,7 +107,11 @@ Begin Function {}
 	If fHSFMax > 0
 		Let rHSFWas := PlayerRef.AuxVarGetRef "*HSFClipWpn"
 		Let fHSFX := 0
-		If Eval rHSFWas == rHSFItem
+		; another copy of the weapon can have other mods (a bigger magazine): then the size is looked at anew
+		Let fHSFT := Player.GetEquippedWeaponModFlags
+		Let fHSFSw := PlayerRef.AuxVarGetFlt "*HSFClipMod"
+		PlayerRef.AuxVarSetFlt "*HSFClipMod" fHSFT
+		If Eval rHSFWas == rHSFItem && fHSFT == fHSFSw
 			Let fHSFX := PlayerRef.AuxVarGetFlt "*HSFClipMax"
 		Else
 			PlayerRef.AuxVarSetRef "*HSFClipWpn" rHSFItem

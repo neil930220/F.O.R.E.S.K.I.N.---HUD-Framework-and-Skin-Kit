@@ -185,34 +185,34 @@ Begin Function {}
 
 	; ---- (1.5.0) game hours to the next stage (a stage every 20 of ..Left = 200 of the need) at the current rate,
 	; 999 while it is not draining, at the last stage or outside hardcore
-	Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+HcWaterLeft"
+	Let fHSFL := Player.GetAV Dehydration
 	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+HcWaterRate"
 	Let fHSFX := 999
-	If fHSFOn == 1 && fHSFD < 0 && fHSFL > 0
-		Let fHSFY := Floor ((fHSFL - 0.001) / 20)
-		Let fHSFX := (fHSFL - fHSFY * 20) / (0 - fHSFD)
+	If fHSFOn == 1 && fHSFD < 0 && fHSFL < 1000
+		Let fHSFY := Floor (fHSFL / 200)
+		Let fHSFX := (fHSFY * 200 + 200 - fHSFL) / (0 - fHSFD * 10)
 		If fHSFX > 999
 			Let fHSFX := 999
 		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+HcWaterNext" fHSFX
-	Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+HcFoodLeft"
+	Let fHSFL := Player.GetAV Hunger
 	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+HcFoodRate"
 	Let fHSFX := 999
-	If fHSFOn == 1 && fHSFD < 0 && fHSFL > 0
-		Let fHSFY := Floor ((fHSFL - 0.001) / 20)
-		Let fHSFX := (fHSFL - fHSFY * 20) / (0 - fHSFD)
+	If fHSFOn == 1 && fHSFD < 0 && fHSFL < 1000
+		Let fHSFY := Floor (fHSFL / 200)
+		Let fHSFX := (fHSFY * 200 + 200 - fHSFL) / (0 - fHSFD * 10)
 		If fHSFX > 999
 			Let fHSFX := 999
 		EndIf
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+HcFoodNext" fHSFX
-	Let fHSFL := GetUIFloat "HUDMainMenu/_HSF+HcSleepLeft"
+	Let fHSFL := Player.GetAV SleepDeprevation
 	Let fHSFD := GetUIFloat "HUDMainMenu/_HSF+HcSleepRate"
 	Let fHSFX := 999
-	If fHSFOn == 1 && fHSFD < 0 && fHSFL > 0
-		Let fHSFY := Floor ((fHSFL - 0.001) / 20)
-		Let fHSFX := (fHSFL - fHSFY * 20) / (0 - fHSFD)
+	If fHSFOn == 1 && fHSFD < 0 && fHSFL < 1000
+		Let fHSFY := Floor (fHSFL / 200)
+		Let fHSFX := (fHSFY * 200 + 200 - fHSFL) / (0 - fHSFD * 10)
 		If fHSFX > 999
 			Let fHSFX := 999
 		EndIf
