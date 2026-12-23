@@ -19,18 +19,24 @@ mkdir -p "$W/out" "$W/paper" "$W/ph" "$W/face" "$W/rows" "$W/work" "$MOD/texture
 MOD=$(cd "$MOD" && pwd)
 cd "$HERE"
 say() { echo "$(date +%T) $*"; }
+# waits for every job started with & and stops when one of them failed (a plain wait forgets that)
+JOBS=
+bg() { "$@" & JOBS="$JOBS $!"; }
+ready() { for p in $JOBS; do wait "$p" || { echo "FAILED (see above, or the log in $W/work)"; exit 1; }; done; JOBS=; }
+# a test script: its last line, and stop unless that says all is well
+check() { "$PY" "$@" > "$W/work/test.log" 2>&1 || { tail -5 "$W/work/test.log"; exit 1; }; tail -1 "$W/work/test.log"; if grep -q "^BAD" "$W/work/test.log"; then exit 1; fi; }
 
 say "drawn: X-ray, heart, glass, phosphor, paper"
-"$PY" scan.py "$W/out" & "$PY" heart.py "$W/out" & "$PY" screens.py "$W/out" & "$PY" phosphor.py "$W/ph" & "$PY" paper.py "$W/paper" & wait
+bg "$PY" scan.py "$W/out"; bg "$PY" heart.py "$W/out"; bg "$PY" screens.py "$W/out"; bg "$PY" phosphor.py "$W/ph"; bg "$PY" paper.py "$W/paper"; ready
 say "drawn: faces, cartridges"
-for f in courier lady ghoul; do "$PY" face.py "$W/face" --who $f & done
-"$PY" rounds.py "$W/rows" & wait
+for f in courier lady ghoul; do bg "$PY" face.py "$W/face" --who $f; done
+bg "$PY" rounds.py "$W/rows"; ready
 say "rendered: the cases"
 for c in tower tower_lit tower_bare liquid clock clock_lit ammo melee cells cells_lit fuel fuel_on printer clipboard compass polygraph enemy enemy_lit; do
   "$PY" cases.py $c "$W/out" > "$W/work/$c.log" 2>&1 || { tail -5 "$W/work/$c.log"; exit 1; }
 done
 say "textures, fonts"
-for g in "tower" "face" "rows" "ammo clock paper compass sneak misc prompt"; do "$PY" export.py "$W" "$MOD" $g > "$W/work/export_${g%% *}.log" 2>&1 & done; wait
+for g in "tower" "face" "rows" "ammo clock paper compass sneak misc prompt"; do bg sh -c '"$0" export.py "$1" "$2" $3 > "$4" 2>&1' "$PY" "$W" "$MOD" "$g" "$W/work/export_${g%% *}.log"; done; ready
 cat "$W"/work/export_*.log
 "$PY" fonts.py "$MOD/textures/fonts"
 say "skin.ini, ammo.ini"
@@ -38,8 +44,8 @@ say "skin.ini, ammo.ini"
 "$PY" ammo.py "$MOD"
 if [ "$MOD" = "$REPO/crt" ]; then
   say "tests"
-  "$PY" test_skin.py "$REPO" | tail -1
-  "$PY" test_script.py "$REPO" | tail -1
-  "$PY" "$REPO/tools/lint/gek_lint.py" "$MOD"/NVSE/user_defined_functions/FORESKIN_CRT/*.gek "$MOD"/NVSE/plugins/scripts/*.txt | tail -1
+  check test_skin.py "$REPO"
+  check test_script.py "$REPO"
+  check "$REPO/tools/lint/gek_lint.py" "$MOD"/NVSE/user_defined_functions/FORESKIN_CRT/*.gek "$MOD"/NVSE/plugins/scripts/*.txt
 fi
 say "done"

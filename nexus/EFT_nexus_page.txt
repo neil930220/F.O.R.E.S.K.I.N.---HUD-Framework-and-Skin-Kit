@@ -6,7 +6,7 @@ Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020.
 F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
 
 --- Brief overview (summary, 350 characters max) ---
-An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K.I.N.: health pips, a posture figure, a compass with distances, a big ammo count, a floating enemy bar, an EFT-style floating prompt, a body health panel, notification cards - in Tarkov's own font. Every part can be moved in game.
+An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K.I.N.: health pips, a posture figure, a compass with distances, an optional big ammo count, a floating enemy bar, an EFT-style floating prompt, a body health panel, notification cards - in Tarkov's own font. Every part can be moved in game.
 
 --- Category ---
 User Interfaces
@@ -44,7 +44,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 
 [size=4][b]New in 1.4.2[/b][/size]
 [list]
-[*][b]Cards that grow[/b] - the notification cards, task list and banner fit long texts: the text goes on in the next line, the card grows, and the cards above move up to make room.
+[*][b]Cards that grow[/b] - the notification cards and the banner fit long texts: the text goes on in the next line, the card grows, and the cards above move up to make room.
 [*][b]B42 Inspect[/b] - its ammo / condition text stays at one place on the screen.
 [*][b]Layout touch-ups[/b] - HP, ammo counts, hardcore needs, location, cards and quest tracker.
 [*]Needs F.O.R.E.S.K.I.N. 1.4.2.
@@ -55,7 +55,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][b]Many more options[/b] on the editor's Options page, grouped under headings: ammo count style, hardcore needs, location and a 12-hour clock, compass, sneak, the enemy bar and name, AP bar, low HP warning, the notification cards (how many, how long, the task list), text colour, accent colour and HUD opacity.
 [*][b]Other languages[/b] - pick the game's fonts as Text font / Bold font for Chinese, Japanese, Korean, Russian ... (your language patch's font). They are drawn at the Bender letter size by themselves.
 [*][b]S.H.A.F.T. 2.0 built in[/b] - six posture figures (the soldier, the operator, Vault Boy, each also in a clear style) picked on the Options page, with show always / in combat / weapon out, colours, faint armour and size.
-[*][b]Less memory[/b] - the clock drums, notification pictures and posture figures use sprite sheets.
+[*][b]Less memory[/b] - the clock drums and notification pictures use sprite sheets.
 [/list]
 
 [size=4][b]New in 1.4.0[/b][/size]
@@ -99,7 +99,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][b]Radiation[/b] - an icon with the current rads per second, while you take rads.
 [*][b]Hardcore needs[/b] - in the EFT look: an icon per need (water, a lightning bolt for food, zzz for sleep), what is left out of 100 and the change per game hour, red from the advanced stage. Armour and helmet condition next to them, red below 25 percent (switched off by default).
 [*][b]XP[/b] - a gold bar with both level numbers and the XP gained, bottom centre, after you earn XP; plus the level-up notice.
-[*][b]Sneak[/b] (switched off by default) - EFT's posture scale: a vertical dotted scale with a marker that slides with how well you are seen (hidden - caution - detected - danger), and how close the next level is.
+[*][b]Sneak[/b] (Options page, Sneak gauge) - EFT's posture scale: a vertical dotted scale with a marker that slides with how well you are seen (hidden - caution - detected - danger), and how close the next level is.
 [*][b]What you look at[/b] - the prompt in the EFT look, floating over the thing: the action on a light plate (red while stealing), the name on a dark one, an icon for what it is and badges for its state (locked, key, hack, empty ...). Extra rows per type (door, container, terminal ...): value per weight, how many you carry, over-encumbered if taken, lock level against your skill, key needed.
 [*][b]Location and clock[/b] - top right, for a few seconds after a load, a door, a named place, fast travel, waiting or sleeping: the game time as a mechanical clock whose digit drums spin up and roll each minute, the date, the area and the place's name on a dark brush stroke.
 [*][b]Body[/b] - B.O.N.E.R. built in, on the left: a figure whose six parts fill with their condition (amber, then red, blinking when crippled), the part that is hit flashes and jolts, healing refills it with a green pulse, and beside it a column of your active effects (chems, addiction, Well Rested ...) with their time left. Hidden in power armour.
@@ -119,7 +119,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [list]
 [*]Install F.O.R.E.S.K.I.N. with the [b]Full[/b] option, then this skin with Mod Organizer 2 or Vortex.
 [*]In game: [b]Shift + F11[/b] opens the editor - Skins page - [b]Use[/b] next to EFT. (Or write Skin=EFT in Data\Config\FORESKIN\FORESKIN.ini.)
-[*]Restart the game once after switching.
+[*]The HUD is built again at once, no restart.
 [/list]
 
 [size=4][b]Make it yours[/b][/size]
@@ -158,7 +158,7 @@ Main file
   Old 1.4.1 file: move to Old files.
 
 --- Changelog (Nexus changelog, version 1.4.2) ---
-New: notification cards, task list and banner grow with long texts (wrap, grow, stack) - FORESKIN 1.4.2's Grow / StackOn / MaxWidth.
+New: notification cards and banner grow with long texts (wrap, grow, stack) - FORESKIN 1.4.2's Grow / StackOn / MaxWidth.
 Fixed: B42 Inspect's text stays at one screen place ([Foreign.B42Inspect] Fixed=1).
 Changed: layout touch-ups (HP, ammo counts and a smaller ammo name, hardcore needs, location, cards, quest tracker).
 Needs F.O.R.E.S.K.I.N. 1.4.2.
@@ -175,7 +175,7 @@ Main file
 New: Options page grouped under headings, with many new options: ammo count style, hardcore needs, location + 12-hour clock, compass, sneak, enemy bar / name, AP bar, low HP, notification cards (count, time, task list), text colour, accent colour, HUD opacity.
 New: other languages - Text font / Bold font options (the game's fonts 7 / 8 for language patches), drawn at the Bender letter size ([Fonts] Design=27).
 New: S.H.A.F.T. 2.0 built in - six figures by option (Figure, Show, Colours, Faint armour, Size); old S.H.A.F.T. downloads not needed with this skin.
-Less memory: clock drums, notification pictures and posture figures on sprite sheets.
+Less memory: clock drums and notification pictures on sprite sheets.
 Needs F.O.R.E.S.K.I.N. 1.4.1.
 
 --- Files tab: 1.4.0 upload ---
@@ -192,7 +192,7 @@ New: B.O.N.E.R. built in like S.H.A.F.T. - the body health panel (figures EFT / 
 New: quest messages as cards (NEW TASK, objectives, done / failed); the game's quest popups hidden.
 New: options on the editor's Options page - plates on / off and the plate colour.
 Changed: the prompt rows stack and close up; the prompt was laid out again on FORESKIN 1.4.0's prompt anchor. No "<no name>" over nameless things.
-Changed: the clip count, the weapon picture and the weapon condition bar are switched off by default (tick them in the editor).
+Changed: the clip count, the weapon picture and the weapon condition bar are switched off by default (editor, Options page, Ammo and weapon, then Rebuild the HUD now).
 Needs F.O.R.E.S.K.I.N. 1.4.0.
 
 --- Files tab: 1.3.1 upload ---

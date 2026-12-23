@@ -97,8 +97,8 @@ class Fnt:
 class Form(object):
     """a thing of the game: an EditorID and a name"""
 
-    def __init__(self, edid, name):
-        self.edid, self.name = edid, name
+    def __init__(self, edid, name, kind=47, equip=-1, harm=0):
+        self.edid, self.name, self.kind, self.equip, self.harm = edid, name, kind, equip, harm          # kind: 47 ingestible, 20 spell
 
     def __str__(self):
         return self.name
@@ -128,7 +128,9 @@ class Sim(object):
         self.aux = {}
         self.fn = {}
         self.inis = {}
-        self.loops = {}
+        self.loops = {}                      # script -> every how many frames
+        self.later = []                      # CallAfterSeconds: (when, script)
+        self.frame = 0
         self.plugins = {p.lower() for p in plugins}
         self.ammo = None                     # Form: what is in the player's weapon
         self.events = {}
@@ -137,6 +139,7 @@ class Sim(object):
         self.mates = []                      # those who follow
         self.caps = 0
         self.weapontype = -1
+        self.fx, self.spells = [], []        # active effects, see m_gettempeffects
         self.maps = {}                       # world -> (picture, parent world or None)
         self.quest = 0
         self.forms = {}
@@ -489,8 +492,9 @@ class Sim(object):
     # ------------------------------------------------------------------------------------ commands
     def getuifloat(self, path):
         t, k = self.at(path)
-        if t is None or (k not in t.traits and k not in ('width', 'height')):
-            return 0.0
+        # a trait that is not there gives -999, as in xNVSE (Commands_UI.cpp); a text has a width and height of its own
+        if t is None or (k not in t.traits and not (k in ('width', 'height') and t.tag in ('text', 'image'))):
+            return -999.0
         v = self.val(t, k)
         if isinstance(v, str):
             v = number(v.strip())
@@ -506,9 +510,13 @@ class Sim(object):
 
     def setuifloat(self, path, v):
         t, k = self.at(path)
-        if t is None:
+        # the game makes no new trait here: the number is lost
+        if t is None or k not in t.traits:
+            e = 'SetUIFloat: %s - no such %s' % (path, 'tile' if t is None else 'trait')
+            if e not in self.errors:
+                self.errors.append(e)
             return 0
-        v = float(num(v))
+        v = struct.unpack('<f', struct.pack('<f', float(num(v))))[0]          # a trait keeps 32 bits
         if t.traits.get(k) != v:
             t.traits[k] = v
             self.ver += 1
@@ -667,8 +675,12 @@ class Sim(object):
             self.loops[f] = int(every)
         return 1
 
-    def callafterseconds(self, *a):
+    def callafterseconds(self, sec, f, *a):
+        self.later.append((self.now + num(sec) * 1000, f))
         return 1
+
+    def menumode(self, *a):
+        return 0
 
     def gettimeplayed(self, *_):
         return self.now
@@ -700,8 +712,17 @@ class Sim(object):
     def iskeypressed(self, *a):
         return 0
 
-    def getfoldersinfolder(self, *a):
-        return Arr('array')
+    def getfoldersinfolder(self, path, *a):
+        """the folders of every mod, as one Data folder: the add-ons that are in `mods` are loaded"""
+        out = {}
+        for m in self.mods:
+            d = m
+            for part in path.replace('\\', '/').strip('/').split('/'):
+                d = next((os.path.join(d, x) for x in (os.listdir(d) if d and os.path.isdir(d) else ()) if x.lower() == part.lower()), None)
+            for x in sorted(os.listdir(d)) if d else ():
+                if os.path.isdir(os.path.join(d, x)):
+                    out.setdefault(x.lower(), x)
+        return Arr('array', [out[k] for k in sorted(out)])
 
     # ---- the little of the world the skins' own scripts ask for
     def getplayercurrentammo(self):
@@ -821,6 +842,28 @@ class Sim(object):
     def getweapontype(self, w):
         return self.weapontype
 
+    # ---- what is on the player (DxEffects.gek): fx = [(Form, base effect Form, seconds left, full time)] with a time, spells = [Form] without
+    def m_gettempeffects(self, who=None):
+        return Arr('array', [Arr('array', [f, b, 1.0, left, None, full]) for f, b, left, full in self.fx])
+
+    def m_getactiveeffects(self, kind, who=None):
+        return Arr('array', [f for f in self.spells if not f.harm])
+
+    def m_isspelltargetalt(self, f, who=None):
+        return 1 if f in self.spells else 0
+
+    def editoridtoformid(self, e):
+        return next((f for f in self.spells if f.edid.lower() == e.lower()), None)
+
+    def gettype(self, f):
+        return f.kind
+
+    def getequiptype(self, f):
+        return f.equip
+
+    def getbaseeffectflag(self, f, n):
+        return 1 if f.harm and int(n) == 2 else 0
+
     def seteventhandler(self, name, f):
         self.events.setdefault(name.lower(), []).append(f)
         return 1
@@ -898,8 +941,13 @@ class Sim(object):
         """the framework's per-frame scripts, `frames` times, the clock moved on by `ms` each"""
         for _ in range(frames):
             self.now += ms
-            for f in list(self.loops):
-                self.call(f, [])
+            self.frame += 1
+            for x in [x for x in self.later if x[0] <= self.now]:
+                self.later.remove(x)
+                self.call(x[1], [])
+            for f, every in list(self.loops.items()):
+                if self.frame % max(every, 1) == 0:
+                    self.call(f, [])
 
 
 ARITY = dict(
@@ -908,7 +956,7 @@ ARITY = dict(
     sv_toupper=(1, 1), sv_tolower=(1, 1), sv_getchar=(2, 2), sv_replace=(2, 8), tonumber=(1, 2), ar_size=(1, 1), ar_construct=(1, 1),
     ar_append=(2, 2), ar_list=(0, 20), ar_haskey=(2, 2), typeof=(1, 1), compilescript=(1, 2), isformvalid=(1, 1),
     setgamemainloopcallback=(2, 4), callafterseconds=(2, 4), gettimeplayed=(0, 1), writestringtofile=(3, 20), printc=(1, 20),
-    ismodloaded=(1, 1), floor=(1, 1), abs=(1, 1), dispatcheventalt=(1, 15), iskeypressed=(1, 2), getfoldersinfolder=(1, 2),
+    ismodloaded=(1, 1), floor=(1, 1), abs=(1, 1), dispatcheventalt=(1, 15), iskeypressed=(1, 2), getfoldersinfolder=(1, 2), menumode=(0, 1),
     getinistring=(2, 3), getinifloat=(2, 3), getinisection=(2, 2), getinisectionnames=(1, 1), fileexists=(1, 1),
     m_auxvargetflt=(1, 2), m_auxvarsetflt=(2, 3), m_auxvargetstr=(1, 2), m_auxvarsetstr=(2, 3), m_auxvarsize=(1, 1), m_auxvarerase=(1, 2),
     m_auxvargetref=(1, 2), m_auxvarsetref=(2, 3), getplayercurrentammo=(0, 0), geteditorid=(1, 1), getrandompercent=(0, 0), m_getheadingangle=(1, 1),
@@ -918,8 +966,9 @@ ARITY = dict(
     getobjectiveteleportlinks=(2, 2), getcompasstargets=(0, 0), m_getrefsincell=(6, 7), m_getdisabled=(0, 0), m_getdead=(0, 0),
     m_iscompasshostile=(0, 0), m_getteleportdoor=(0, 0), m_ismapmarker=(0, 0), m_getmapmarkervisible=(0, 0), m_getmapmarkertype=(0, 0),
     getteammates=(0, 0), m_getav=(1, 1), m_getbaseav=(1, 1), m_getcreaturetype=(0, 0), m_getitemcount=(1, 1), m_getequippedobject=(1, 1),
-    getweapontype=(1, 1))
+    getweapontype=(1, 1), m_gettempeffects=(0, 0), m_getactiveeffects=(0, 1), m_isspelltargetalt=(1, 1), editoridtoformid=(1, 1), gettype=(1, 1),
+    getequiptype=(1, 1), getbaseeffectflag=(2, 2))
 
 # scripts about the world or the game's own HUD parts: not part of a skin's picture
-SKIP = {'foreskin/' + n + '.gek' for n in ('markertick', 'enemyb', 'bench', 'stockhide', 'stockstyle', 'foreign', 'gen', 'loadend', 'holdtick_', 'markertickalt',
+SKIP = {'foreskin/' + n + '.gek' for n in ('markertick', 'enemyb', 'bench', 'stockhide', 'stockstyle', 'foreign', 'gen', 'bootend', 'datastart', 'holdtick_', 'markertickalt',
                                            'stocktick', 'rebuild')}

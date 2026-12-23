@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the two Nexus zips from the repo (never from the game's dev folders).
 
-    python3 tools/package.py 1.0.1 [out folder]   ->  release/FORESKIN-1.0.1.zip, release/FORESKIN-EFT-1.0.1.zip,
+    python3 tools/package.py 1.0.1 [out folder]   ->  release/FORESKIN-1.0.1.zip, release/FORESKIN-EFT-<its version>.zip,
                                                    release/FORESKIN-TTW-Weapon-Icons-1.0.1.zip
 
 FORESKIN-<v>.zip is a FOMOD installer (MO2 / Vortex ask one question):
@@ -11,15 +11,18 @@ FORESKIN-<v>.zip is a FOMOD installer (MO2 / Vortex ask one question):
              no skin, only the addons on top of that HUD. In the repo the file stays in core/ (dev mod = full).
 
 The zip roots are the contents of core/, eft/, ttw/ and the addon folders (what MO2 installs as a mod).
-The CRT and Outlaw skins (crt/, outlaw/) have versions of their own ([Skin] Version= in skin.ini) -> release/FORESKIN-<skin>-<version>.zip.
+The EFT, CRT and Outlaw skins (eft/, crt/, outlaw/) have versions of their own ([Skin] Version= in skin.ini) -> release/FORESKIN-<skin>-<version>.zip.
 Addons (boner/, shaft/, sack/, bank/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
 e.g. FORESKIN-SHAFT-2.0.zip. The version is [Addon] Version= of its addon.ini (B.A.N.K.: [BANK] Version= of bank.ini).
 The old S.H.A.F.T. figure folders (shaft_operator/ ...) are not packed since S.H.A.F.T. 2.0 (six figures in shaft/).
 """
-import os, sys, zipfile, fnmatch
+import os, re, subprocess, sys, zipfile, fnmatch
 
 # files in a mod folder that stay out of its zip (paths relative to the folder): work pictures no widget uses any more
 EXCLUDE = {
+    # EFT skin: the posture figures' sheets are wider than the 2048 FlipSheet.gek takes (reading one costs half a second), so the
+    # game draws the single pictures: 35 MB nobody reads (review 2026-12-23)
+    'eft': ['textures/FORESKIN/Skins/EFT/shaft/figure/*/*_sheet.dds', 'config/FORESKIN/Sheets/FORESKIN/Skins/EFT/shaft/*'],
     'condom': ['textures/FORESKIN/Addons/CONDOM/limb_*_[0-9]*.dds', 'textures/FORESKIN/Addons/CONDOM/ordbox*.dds',
                'textures/FORESKIN/Addons/CONDOM/dither*.dds', 'textures/FORESKIN/Addons/CONDOM/frame_r_*.dds',
                'textures/FORESKIN/Addons/CONDOM/*_nt*.dds', 'textures/FORESKIN/Addons/CONDOM/hatch_[0-9].dds',
@@ -126,20 +129,33 @@ def pack_fomod(src, out, version):
 if len(sys.argv) not in (2, 3):
     sys.exit(__doc__)
 v = sys.argv[1]
+
+def ini_version(path):
+    for line in open(path, encoding='latin-1'):
+        if line.startswith('Version='):
+            return line.split('=', 1)[1].strip()
+    return '?'
+
+# the versions inside have to be the one on the zip (review 2026-12-23: package.py 1.4.3 made an EFT 1.4.3 with 1.4.2 inside)
+said = {'editor/src/main.cpp HSF_EDITOR_VERSION': re.search(r'HSF_EDITOR_VERSION\s+"([^"]+)"', open(os.path.join(ROOT, 'editor/src/main.cpp'), encoding='utf-8').read()).group(1),
+        'core/FORESKIN_README.txt line 1': open(os.path.join(ROOT, 'core/FORESKIN_README.txt'), encoding='utf-8').readline().split()[-1]}
+wrong = ['%s says %s' % x for x in said.items() if x[1] != v]
+if wrong:
+    sys.exit('package.py %s, but %s' % (v, ', '.join(wrong)))
+# no zip with a script the lint complains about
+if subprocess.call([sys.executable, os.path.join(ROOT, 'tools', 'lint', 'gek_lint.py')]):
+    sys.exit('the lint found something: no zips made')
 REL = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, 'release')
 os.makedirs(REL, exist_ok=True)
 pack_fomod(os.path.join(ROOT, 'core'), os.path.join(REL, 'FORESKIN-%s.zip' % v), v)
-pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % v))
+# the EFT skin has its own version, like the other skins
+pack(os.path.join(ROOT, 'eft'), os.path.join(REL, 'FORESKIN-EFT-%s.zip' % ini_version(os.path.join(ROOT, 'eft/config/FORESKIN/Skins/EFT/skin.ini'))))
 if os.path.isdir(os.path.join(ROOT, 'ttw')): pack(os.path.join(ROOT, 'ttw'), os.path.join(REL, 'FORESKIN-TTW-Weapon-Icons-%s.zip' % v))
 # a skin with its own version ([Skin] Version= in its skin.ini)
 for mod, skin in (('crt', 'CRT'), ('outlaw', 'Outlaw')):
     if not os.path.isdir(os.path.join(ROOT, mod)):
         continue
-    sv = '?'
-    for line in open(os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Skins', skin, 'skin.ini'), encoding='latin-1'):
-        if line.startswith('Version='):
-            sv = line.split('=', 1)[1].strip()
-            break
+    sv = ini_version(os.path.join(ROOT, mod, 'config', 'FORESKIN', 'Skins', skin, 'skin.ini'))
     pack(os.path.join(ROOT, mod), os.path.join(REL, 'FORESKIN-%s-%s.zip' % (skin, sv)))
 # an addon has its own page and its own version ([Addon] Version= in its addon.ini)
 for mod in ('boner', 'shaft', 'sack', 'bank'):

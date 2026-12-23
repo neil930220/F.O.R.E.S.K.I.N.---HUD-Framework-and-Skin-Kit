@@ -4,7 +4,7 @@ Category: Guides (or Tutorials)
 Paste everything below the line into the article body.
 ------------------------------------------------------------------------------------------------------------------
 [center][size=5][b]Addons, overlay mode, and the script library[/b][/size]
-[i]Skin Guide, part 5 of 5 - F.O.R.E.S.K.I.N. 1.3.0, skin format 0.9[/i][/center]
+[i]Skin Guide, part 5 of 5 - F.O.R.E.S.K.I.N. 1.4.3, skin format 0.9[/i][/center]
 
 [line]
 A skin draws the whole HUD. An [b]addon[/b] is one piece - a figure, a clock, a meter - that sits on top of [b]whatever skin the player uses[/b]. It is a mod of its own; FORESKIN loads every addon it finds, after the skin.
@@ -23,7 +23,7 @@ It is written like a skin.ini (parts 1 and 2), with three kinds of sections:
 [list]
 [*][b][Addon][/b] - Name=, Author=, Version=, Api=0.9, BaseHeight=. BaseHeight is the addon's own, so the addon has the same size on every skin.
 [*][b][Palette][/b] - the addon's own colours (see below)
-[*][b]Widgets[/b] - Bar, Pips, Text, Icon and Rect with all their keys (no CompassStrip). Texture= is a file in the addon's texture folder (lib: and game: work too). Parent= is a widget of the same addon, above it in the file.
+[*][b]Widgets[/b] - Bar, Pips, Text, Icon, Rect, CompassStrip, Brackets and Map with all their keys. Texture= is a file in the addon's texture folder (lib: and game: work too). Parent= is a widget of the same addon, above it in the file.
 [/list]
 [code]
 [Addon]
@@ -56,7 +56,6 @@ FadeOut=1
 [list]
 [*][b]Name every section after your addon[/b] - ShaftBody, not Body. A section whose name the skin or an earlier addon already uses is skipped (FORESKIN.log says so).
 [*][b]Widgets and a palette only.[/b] [Stock.*], [Foreign.*] and HideStock belong to the skin.
-[*][b]Fading:[/b] the skin's widgets and the addons' widgets together - at most 96 can fade.
 [/list]
 
 [size=4][b]Addons in the editor[/b][/size]

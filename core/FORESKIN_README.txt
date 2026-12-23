@@ -18,7 +18,7 @@ your own needs nothing but a text editor or the in-game editor (see FORESKIN_Ski
 
 REQUIREMENTS
 ------------
-- Fallout: New Vegas 1.4.0.525 (Steam or GOG) with xNVSE 6
+- Fallout: New Vegas 1.4.0.525 (Steam or GOG) with xNVSE 6.3.3 or newer
     https://www.nexusmods.com/newvegas/mods/67883
 - JIP LN NVSE Plugin
     https://www.nexusmods.com/newvegas/mods/58277
@@ -123,13 +123,15 @@ COMPATIBILITY
 NON-ENGLISH TEXT / 中文
 -----------------------
 The skins draw the game's own words (item, place and quest names, messages) in the font the skin picks. Game
-fonts 1 - 8 are the ones a language patch (Chinese, Japanese, Korean, Russian ...) replaces, so a skin that uses
-them shows your language. A skin with its own font - the EFT skin's Bender (fonts 27 / 28), Latin letters only -
+fonts 1 - 8 are the ones a language patch (Chinese, Japanese, Korean, Russian, Polish ...) replaces, so a skin that uses
+them shows your language. A skin with its own font - the EFT skin's Bender (fonts 27 / 28), Western Latin letters only -
 shows garbled or empty letters there. 中文 / 日本語 / 한국어 / Русский 亂碼: 改用遊戲字型 (7 / 8)。
 - EFT skin: Shift + F11, Options page, Fonts: Text font 7 and Bold font 8 (or the fonts your patch replaced),
   then restart the game. The letters keep their size ([Fonts] Design=27 in the skin.ini: FORESKIN measures the capitals of the fonts
   the game loaded and draws the picked font at Bender's height; Fit<n>=factor sets one by hand).
   The player's choice is saved in Data\Config\FORESKIN\User\EFT.ini ([Options] FontText=7, FontBold=8).
+- The words a skin writes itself (the Vanilla skin's HP, AP, H2O, FOD, SLP, RAD, CND, TOO HEAVY, NEEDS A KEY ...) are
+  English in every language: change them in its skin.ini (Text=), or in the editor.
 - S.A.C.K. (Font=0 in its addon.ini) follows those two options.
 - The words the notification cards write themselves (TASKS, [ACTIVE], [ SUCCESS ], [ FAILED ]) are in
   Data\Config\FORESKIN\Notify.ini, [Labels] - translate them there.
@@ -189,7 +191,11 @@ CHANGES
   came or went (CapsNow, CapsDelta, CapsDir), where the last hit came from (HitAngle, HitBearing, HitAge), the picture of
   the ammo in your weapon by a table of the skin (Source=AmmoPic, ammo.ini). Skin Guide section 12.
 - New in formulas: Lines.<Widget>, how many lines a text takes. Skin Guide section 8.
-- All of these run only while the skin or an addon uses them: a skin without them costs nothing more.
+- All of these run only while the skin or an addon uses them: a skin without them costs nothing more. The same now for the
+  active effects (Fx channels).
+- New: a message at the game start when a plugin FORESKIN cannot run without is missing or too old (xNVSE 6.3.3, JIP LN NVSE,
+  JohnnyGuitar NVSE, UIO). Before there was just no HUD.
+- New for skins: [Foreign.<name>] Anchor=Right / Center, for screens that are not 16:9 (editor: "Keeps to").
 - Fixed: after a second save load in one session, or one press of the F.O.R.E.S.K.I.N. key, the limb hit flashes, the
   "new task" card and the quest completed / failed banner did not come any more.
 - Fixed: withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list.
@@ -201,6 +207,16 @@ CHANGES
 - Fixed (editor): moving, undo, redo and revert put a growing card, its texts and a widget with a formula in X / Y at
   the wrong place until the next rebuild.
 - Fixed (editor): undo, redo and revert no longer stop the game for seconds; Esc closes the editor again.
+- Fixed (editor): skin.ini keeps its comments, blank lines and letters that are not English when it is saved; what you change
+  shows the same as after a rebuild; letters typed with AltGr; the mouse wheel scrolls the panel.
+- Fixed: the prompt's value (VAL) was always 0; open water has its line again; ammo weighs nothing outside hardcore mode;
+  a load door's key shows from both sides.
+- Fixed: after loading an older save no false "caps", quest or place cards and no kill mark for an enemy of the other game.
+- Fixed: several new quests or objectives at once came as one card; a card is no longer pushed off before you could read it.
+- Fixed: state sections ([<Widget>@<State>]) of a widget inside another one, and after a skin switch.
+- Fixed: ShowBelow= / Opacity= / Tint= in some combinations, Fill= of turned pictures, 12-hour clocks, compass and round map
+  without ShowOff NVSE, the names of colours for map markers.
+- The F7 test key of the notification cards is off (Notify.ini, TestKey=65 brings it back).
 - Fixed: the 3D INSPECT window of S.A.C.K. could crash the game when a save was loaded while it was open.
 
 1.4.2 (2026-12-19)

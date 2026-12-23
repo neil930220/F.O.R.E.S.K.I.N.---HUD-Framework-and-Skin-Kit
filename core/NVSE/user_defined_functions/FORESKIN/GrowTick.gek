@@ -24,6 +24,14 @@ Begin Function {}
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_lg" 1
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "grow: GrowTick runs, %g box(es)" iHSFN
 	EndIf
+	; mostly no box shows (no card, no tracker): GrowSum.gek added a sum of the boxes' visible, for _sn boxes - no strings then
+	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrS/_sn"
+	If iHSFI == iHSFN
+		Let fHSFT := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrS/_sv"
+		If fHSFT == 0
+			Return
+		EndIf
+	EndIf
 	Let iHSFI := 0
 	While iHSFI < iHSFN
 		Let sHSFG := "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/G" + $iHSFI + "/"

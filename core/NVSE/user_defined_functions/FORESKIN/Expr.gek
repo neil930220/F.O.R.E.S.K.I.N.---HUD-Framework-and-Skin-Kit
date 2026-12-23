@@ -206,6 +206,8 @@ Begin Function { sHSFExpr, fHSFUnit }
 				; (1.4.3) channels whose scripts run only while something reads them (Need.gek)
 				If Eval (Sv_Find ("|" + sHSFTok + "|") "|MateKind|MateHP|MateStamina|MateCount|CapsNow|CapsDelta|CapsDir|HitAngle|HitBearing|HitAge|") >= 0
 					Let iHSFP := Call (CompileScript "FORESKIN\Need.gek") sHSFTok "-"
+				ElseIf Eval (Sv_Find "Fx" sHSFTok) == 0
+					Let iHSFP := Call (CompileScript "FORESKIN\Need.gek") sHSFTok "-"
 				EndIf
 				Let fHSFCheck := GetUIFloatAlt ("HUDMainMenu/_HSF+" + sHSFTok)
 				If fHSFCheck < -900

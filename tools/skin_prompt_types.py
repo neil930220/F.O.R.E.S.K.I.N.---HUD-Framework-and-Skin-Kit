@@ -1,3 +1,4 @@
+# DONE, kept for the record: ran once on the worktree FORESKIN-wt/prompt-types (it writes the dev skin.ini without a backup).
 import sys, re
 D = sys.argv[1]
 W = D + '/FORESKIN-wt/prompt-types'

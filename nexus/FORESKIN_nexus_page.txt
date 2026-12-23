@@ -118,7 +118,7 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*]Fallout: New Vegas 1.4.0.525 (Steam or GOG) with [url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url]
+[*]Fallout: New Vegas 1.4.0.525 (Steam or GOG) with [url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url] 6.3.3 or newer
 [*][url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE Plugin[/url]
 [*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] - nothing works without it
 [*][url=https://www.nexusmods.com/newvegas/mods/57174]UIO - User Interface Organizer[/url]

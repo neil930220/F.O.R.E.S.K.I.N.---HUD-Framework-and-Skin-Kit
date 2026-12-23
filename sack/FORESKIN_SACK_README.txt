@@ -114,6 +114,7 @@ CHANGES
         (the value is then the plain one, without condition).
       - Things without a name (a mod's hidden items) are left out, as in the game's own container menu.
       - SACK=0 in FORESKIN.ini's [Addons] takes effect after a load too, an open grid closes.
+      - Cells of weapon mods are blue, casino chips and money green, Caravan cards grey also without S.P.E.R.M.'s list.
       - Faster: large containers, and the time while no grid is open.
 1.1.2 - Fix: S.A.C.K. could damage the game's memory a little every time it built its grid, menus and INSPECT
         window (one byte past each piece it added), which could crash the game later, mostly with Psycho Engine Fixes.

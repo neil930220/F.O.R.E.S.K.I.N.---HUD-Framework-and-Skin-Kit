@@ -6052,6 +6052,16 @@ static bool ReadFgnSlot(int i, FgnSlot &o)
 	return true;
 }
 
+// Fixed=1 with Anchor=Right / Center: X counts on a 16:9 screen, this is what Foreign.gek adds to it (HUD units)
+static double FgnAnchorShift(const std::string &sec)
+{
+	if (atof(g_skin.Get(sec, "Fixed").c_str()) == 0) return 0;
+	std::string a = g_skin.Get(sec, "Anchor");
+	double part = IniEquals(a, "Right") ? 1 : IniEquals(a, "Center") ? 0.5 : 0;
+	double sw = part > 0 ? ReadUi(kSkinTiles + "_sw", 0) : 0;
+	return sw > 0 ? (sw - 5120.0 / 3) * part : 0;
+}
+
 // every slot Foreign.gek filled (have[i] false = empty slot)
 static bool ReadFgnSlots(FgnSlot out[], bool have[])
 {
@@ -6279,7 +6289,15 @@ static void DrawForeign()
 		bool fixed = atof(g_skin.Get(sec, "Fixed").c_str()) != 0;
 		if (fixed)
 		{
-			StockNumber(sec.c_str(), "X", "Place X", 0, 0.5f, "Where it sits from the left edge (pixels at BaseHeight). Fixed: its mod's own place does not count.");
+			StockNumber(sec.c_str(), "X", "Place X", 0, 0.5f, "Where it sits from the left edge of a 16:9 screen (pixels at BaseHeight). Fixed: its mod's own place does not count.");
+			static const char *const kSides[] = {"Left", "Center", "Right"};
+			std::string a = g_skin.Get(sec, "Anchor");
+			int cur = IniEquals(a, "Right") ? 2 : IniEquals(a, "Center") ? 1 : 0;
+			Label("Keeps to", "");
+			ImGui::SetNextItemWidth(120 * g_scale);
+			if (ImGui::Combo("##fgnside", &cur, kSides, 3)) SetKey(sec, "Anchor", kSides[cur]);
+			if (ImGui::IsItemHovered())
+				g_help = "On a screen that is not 16:9: which edge (or the middle) it keeps its distance to. No change on a 16:9 screen.";
 			StockNumber(sec.c_str(), "Y", "Place Y", 0, 0.5f, "Where it sits from the top (pixels at BaseHeight).");
 		}
 		else
@@ -6298,7 +6316,12 @@ static void DrawForeign()
 			double d = fixed ? 1 : -1;
 			if (slot >= 0 && st.exists)
 			{
-				x = floor(x + d * bx / sc + 0.5);
+				// (Anchor= counts only while it is fixed)
+				double shift = 0;
+				std::string a = g_skin.Get(sec, "Anchor");
+				double sw = ReadUi(kSkinTiles + "_sw", 0);
+				if (sw > 0) shift = (sw - 5120.0 / 3) * (IniEquals(a, "Right") ? 1 : IniEquals(a, "Center") ? 0.5 : 0);
+				x = floor(x + d * (bx - shift) / sc + 0.5);
 				y = floor(y + d * by / sc + 0.5);
 			}
 			SetKeys(sec, {{"X", FormatNumber(x)}, {"Y", FormatNumber(y)}, {"Fixed", fixed ? "1" : "0"}}, fixed ? "fixed place" : "follows its mod again");
@@ -6413,7 +6436,7 @@ static void DrawForeignBoxes(float W, float H, bool interactive)
 		if (dragging)
 		{
 			// at the place the mouse holds it (the tick follows a frame or two later)
-			double ux = (g_fgnX0 * sc) - st.ox, uy = (g_fgnY0 * sc) - st.oy;
+			double ux = g_fgnX0 * sc + FgnAnchorShift(sec) - st.ox, uy = (g_fgnY0 * sc) - st.oy;
 			ImVec2 d((float)ux * k + g_fgnDelta.x, (float)uy * k + g_fgnDelta.y);
 			a = ImVec2(a.x + d.x, a.y + d.y);
 			b = ImVec2(b.x + d.x, b.y + d.y);
@@ -6447,7 +6470,7 @@ static void DrawForeignBoxes(float W, float H, bool interactive)
 				dragSeen = true;
 				g_fgnDelta = ImGui::GetMouseDragDelta(0, 0.0f);
 				g_fgnLiveSlot = i;
-				g_fgnLiveX = g_fgnX0 * sc + g_fgnDelta.x / k;
+				g_fgnLiveX = g_fgnX0 * sc + FgnAnchorShift(sec) + g_fgnDelta.x / k;
 				g_fgnLiveY = g_fgnY0 * sc + g_fgnDelta.y / k;
 				g_fgnLiveDirty = true;
 			}
@@ -8595,10 +8618,37 @@ static void RegisterSlotEvent(NVSEInterface *nvse)
 }
 
 // ---------------------------------------------------------------- NVSE
+static uint32_t g_nvseVersion;
+static NVSECommandTableInterface *g_commands;
+
+// What FORESKIN cannot run without: when it is missing its scripts do not compile and the player has no HUD at all, with nothing on the
+// screen that says why. Told once at the game start.
+static void CheckNeeds()
+{
+	std::string miss;
+	if (g_nvseVersion < 0x06030030)
+		miss += "- xNVSE 6.3.3 or newer (this one is " + std::to_string(g_nvseVersion >> 24) + "." + std::to_string((g_nvseVersion >> 16) & 0xFF) + "." +
+			std::to_string((g_nvseVersion >> 4) & 0xFFF) + ")\n";
+	if (g_commands && g_commands->GetByName)
+	{
+		if (!g_commands->GetByName("SetGameMainLoopCallback")) miss += "- JIP LN NVSE Plugin\n";
+		if (!g_commands->GetByName("GetTimePlayed")) miss += "- JohnnyGuitar NVSE\n";
+	}
+	if (!GetModuleHandleA("ui_organizer.dll")) miss += "- UIO - User Interface Organizer\n";
+	if (miss.empty()) { Log("needed plugins: all there"); return; }
+	Log("needed plugins missing:\n%s", miss.c_str());
+	MessageBoxA(nullptr, ("F.O.R.E.S.K.I.N. cannot draw the HUD. It needs, and could not find:\n\n" + miss +
+		"\nInstall or update them (links on F.O.R.E.S.K.I.N.'s Nexus page), then start the game again.").c_str(),
+		"F.O.R.E.S.K.I.N.", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST);
+}
+
 static void OnMessage(NVSEMessage *msg)
 {
 	switch (msg->type)
 	{
+	case kMessage_PostLoad:
+		CheckNeeds();
+		break;
 	case kMessage_DeferredInit:
 		CompileBridge();
 		break;
@@ -8668,6 +8718,8 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Load(NVSEInterface *nvse)
 		Log("messaging %p, script %p - cannot run", (void *)g_msg, (void *)g_script);
 		return true;
 	}
+	g_nvseVersion = nvse->nvseVersion;
+	g_commands = (NVSECommandTableInterface *)nvse->QueryInterface(kInterface_CommandTable);
 	bool ok = g_msg->RegisterListener(g_handle, "NVSE", OnMessage);
 	Log("listener %s", ok ? "registered" : "FAILED");
 	RegisterSlotEvent(nvse);

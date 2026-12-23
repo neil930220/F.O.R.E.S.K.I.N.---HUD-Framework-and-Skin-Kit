@@ -968,8 +968,9 @@
 <_HSF+Pic6>FORESKIN\Prompt\none.dds</_HSF+Pic6>
 <_HSF+Pic7>FORESKIN\Prompt\none.dds</_HSF+Pic7>
 <!-- (1.4.3) channels whose scripts run only while something reads them (Need.gek sets Use..., DxUse.gek starts them): the
-     companion who is worst off (DxMate), your caps (DxCaps), where the last hit came from (HitEvt, DxHit), the picture of the
+     companion who is worst off (DxMate), the active effects Fx... further up (DxEffects), your caps (DxCaps), where the last hit came from (HitEvt, DxHit), the picture of the
      ammo (DxAmmoPic), the round map (Map.gek; MapKind 0 none, 1 picture, 2 radar), Lines.<Widget> of formulas (LinesReg) -->
+<_HSF+UseFx> 0 </_HSF+UseFx>
 <_HSF+UseMate> 0 </_HSF+UseMate>
 <_HSF+MateKind> 0 </_HSF+MateKind>
 <_HSF+MateHP> 0 </_HSF+MateHP>

@@ -5,6 +5,7 @@ Begin Function {}
 	; skin's texture folder, # = the name) and Default=<name>, then [Ids], [Names], [Loads] (LibAmmoMap.gek).
 	Ref rHSFAm
 	Ref rHSFWas
+	Ref rHSFK
 	Ref rHSFFn
 	String_Var sHSFSkin
 	String_Var sHSFIni
@@ -14,11 +15,16 @@ Begin Function {}
 	Int iHSFN
 
 	Let rHSFAm := GetPlayerCurrentAmmo
+	; (no ammo = PlayerRef: AuxVarSetRef does not take an empty ref, the old ammo stayed remembered after a knife)
+	Let rHSFK := PlayerRef
+	If rHSFAm
+		Let rHSFK := rHSFAm
+	EndIf
 	Let rHSFWas := PlayerRef.AuxVarGetRef "*HSFAmPic"
-	If rHSFAm == rHSFWas
+	If rHSFK == rHSFWas
 		Return
 	EndIf
-	PlayerRef.AuxVarSetRef "*HSFAmPic" rHSFAm
+	PlayerRef.AuxVarSetRef "*HSFAmPic" rHSFK
 	Let sHSFT := ""
 	If rHSFAm
 		; HSFEd/_sf = "|FORESKIN/Skins/<Skin>/skin"

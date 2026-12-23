@@ -42,7 +42,7 @@ Begin Function {}
 	; skin's [Foreign.<name>] sections. FORESKIN does not draw them - their mod still does - it only moves them by
 	; X / Y (pixels at BaseHeight, added to the place their mod gives them) or moves them off the screen (Hide=1).
 	; Keys: Path = the tile, under HUDMainMenu ("B42InsText", "SomeMenu/part", name:index works), X, Y, Hide, Fixed.
-	; Fixed=1: X / Y are the place on the screen, not an offset - for a mod whose own place jumps (B42 Inspect puts its
+	; Fixed=1 (Anchor= the screen side it keeps to): X / Y are the place on the screen, not an offset - for a mod whose own place jumps (B42 Inspect puts its
 	; text at 300, 500 or 1360, 773 by its font, which it sets at every inspect).
 	; Runs at every load (Loader.gek) and when the editor changed a [Foreign.*] key. Up to 8 parts.
 	; The per-frame work is a tick script (like StockTick: keeps the place the mod last gave, adds the offset):
@@ -167,6 +167,13 @@ Begin Function {}
 			Let fHSFFx := GetINIFloat (sHSFName + ":Fixed") (sHSFFile)
 			If fHSFFx != 0
 				Let fHSFFx := 1
+				; Anchor=Right / Center: X was set on a 16:9 screen, the part keeps its distance to that edge / the middle
+				Let sHSFV := GetINIString (sHSFName + ":Anchor") (sHSFFile)
+				If Eval sHSFV == "Right"
+					Let fHSFX += (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw") - 5120 / 3
+				ElseIf Eval sHSFV == "Center"
+					Let fHSFX += ((GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sw") - 5120 / 3) / 2
+				EndIf
 			EndIf
 			Let sHSFV := sHSFName[8:-1]
 			SetUIString (sHSFR + "_p" + $iHSFK) ("|" + sHSFPath)

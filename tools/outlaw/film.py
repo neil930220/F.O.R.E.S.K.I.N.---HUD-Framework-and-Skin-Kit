@@ -106,7 +106,6 @@ class Scene:
             self.s.set(**{'Ntf%dOn' % i: int(on)})
         self.s.tick(1000.0 / FPS)
         if self.n % 3 == 0:
-            self.st.refit()
 
     def more(self, d):
         pass

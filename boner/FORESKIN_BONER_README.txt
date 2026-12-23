@@ -1,4 +1,4 @@
-B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation, 1.0
+B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation, 1.0.1
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -24,3 +24,10 @@ Three figures come with it: EFT, UMP45 and VaultBoy (Options page > Figure, rest
 Your own figure: a folder textures\FORESKIN\Addons\BONER\figure\<Name>\ with limb_<head|torso|larm|rarm|lleg|rleg>.dds
 and limb_line.dds (one shared canvas), plus config\FORESKIN\Addons\BONER\figure\<Name>\figure.ini ([FillBox] per part,
 see the EFT one). The effect pictures are FORESKIN's (textures\FORESKIN\Effects, Config\FORESKIN\Effects.ini).
+
+CHANGES
+-------
+1.0.1 (not released)
+- Fixed: with the icon frame Tile the water tile was missing.
+- Fixed: the torso, the left arm and the left leg of the figure were up to half a pixel out of place.
+- With F.O.R.E.S.K.I.N. 1.4.3 withdrawal, hunger, thirst, sleep and radiation sickness show in the effect column.

@@ -231,6 +231,11 @@ Int iHSFSt
 		Let iHSFVc := GetINIFloat "Debug:ValueCheck" "FORESKIN/FORESKIN"
 		ForEach aHSFEntry <- aHSFSections
 			Let sHSFName := aHSFEntry["value"]
+			; (JIP's ini functions keep a section name in 64 bytes: a longer one writes past the end)
+			If Eval (Sv_Length sHSFName) > 60
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: over 60 letters" sHSFName
+				Let sHSFName := sHSFName[0:40]
+			EndIf
 			Let aHSFIni := Ar_Construct "array"
 			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
 				Let aHSFIni := GetINISection (sHSFName) (sHSFFile)

@@ -86,6 +86,7 @@ CHANGES
         (it was calculated with the trader's skill); things without a name are left out; lamps in the shop are listed.
       - Without ShowOff xNVSE, with an old F.O.R.E.S.K.I.N. or on a 4:3 screen the game's own trade menu opens (it was
         covered by an empty or cut one). New setting Enabled.
+      - Cells of weapon mods are blue, casino chips and money green, Caravan cards grey also without S.P.E.R.M.'s list.
       - Fix: some keys still worked under the trade screen, and the keys were not given back after the SEARCH box.
 1.1   - The trader's goods now match the game's own trade menu: also the containers the trader owns in its shop
         (fixes the empty stock with Ammo Vending Machines and other vending machine mods), the things lying in the

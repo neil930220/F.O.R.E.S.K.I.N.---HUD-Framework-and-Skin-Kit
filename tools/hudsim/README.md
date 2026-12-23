@@ -25,7 +25,8 @@ print(st.s.log, st.s.errors, st.s.missing)                    # what FORESKIN.lo
 ## What it does not tell you
 - It is not xNVSE's compiler: a script that runs here can still fail there. `tools/lint/gek_lint.py` knows the known traps.
 - Text height above the line is an estimate (`TEXT_TOP` in draw.py), the game's own fonts are not here.
-- `MaxWidth=` / `Fit=Wrap` (FORESKIN 1.4.2) are imitated in `shot.py`, the scripts of that version are not in this branch.
+- Add-ons are loaded when their folders are in the list: `Stage(['eft', 'boner', 'core'], 'EFT')`. Their own per-frame scripts (S.A.C.K., B.A.N.K.) are not part of this.
+- DataStart.gek is not run: the channels say what `Stage.state()` puts in, except what DxUse.gek starts.
 - `MarkerTick.gek` needs the world: `Stage.markers()` writes the compass markers instead.
 - Frame time, memory, load time.
 

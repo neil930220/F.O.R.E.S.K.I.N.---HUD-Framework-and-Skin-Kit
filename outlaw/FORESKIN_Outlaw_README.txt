@@ -37,7 +37,7 @@ REQUIREMENTS
 INSTALL
 -------
 Install with your mod manager. In game: Shift + F11 opens the editor, Skins page, "Use" next to Outlaw.
-(Or write Skin=Outlaw in Data\Config\FORESKIN\FORESKIN.ini.) Restart the game once after switching.
+(Or write Skin=Outlaw in Data\Config\FORESKIN\FORESKIN.ini and press F11 in game.) The HUD is built again at once, no restart.
 
 Everything can be moved and recoloured in the editor, and about 50 things can be chosen on its Options page: size and
 zoom of the map, whether it turns with you, what is on it, a lighter picture, bars always or only when needed, numbers,
@@ -45,8 +45,10 @@ the companion, $ or caps, clock, handwriting or type, the prompt in the corner o
 
 TOGETHER WITH ADDONS
 --------------------
-- S.H.A.F.T.: left out, the ring of the heart is in its place. To have it back take the names out of Includes= in skin.ini.
+- S.H.A.F.T.: left out, the ring of the heart is in its place. To have it back take the names out of Includes= in skin.ini -
+  not together with B.O.N.E.R.: a skin and its addons have 64 options, this skin has 50, B.O.N.E.R. 14.
 - B.O.N.E.R. shows body parts and effects once more: use one of them, or set "Effects and warnings" to 0.
+  Its usual place is on the map: drag it away in the editor (one drag moves the whole panel).
 - Smooth Notifications: FORESKIN leaves the corner messages to it (Notify.ini, Takeover).
 - C.O.N.D.O.M. (the power armour HUD): left out too, it draws a HUD of its own over this one.
 

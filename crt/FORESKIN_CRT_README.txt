@@ -38,7 +38,7 @@ REQUIREMENTS
 INSTALL
 -------
 Install with your mod manager. In game: Shift + F11 opens the editor, Skins page, "Use" next to CRT.
-(Or write Skin=CRT in Data\Config\FORESKIN\FORESKIN.ini.) Restart the game once after switching.
+(Or write Skin=CRT in Data\Config\FORESKIN\FORESKIN.ini and press F11 in game.) The HUD is built again at once, no restart.
 
 Everything can be moved and recoloured in the editor, and 39 things can be chosen on its Options page: sizes, what the
 LED bar and the small tube show, which face, the clock, how many messages and labels, the colour of the tubes (green:
@@ -51,7 +51,7 @@ TOGETHER WITH ADDONS
 - C.O.N.D.O.M.: left out too. In power armour it would draw its HUD over this one, so the tubes stay on as they are; its
   start-up and warning sounds still play.
 - B.O.N.E.R. shows the same things once more (body parts, effects): use one of them, or set Labels to 0 and the little
-  figure to Off.
+  figure to Off. Its usual place is on the event printer: drag it away in the editor (one drag moves the whole panel).
 - Smooth Notifications: FORESKIN leaves the corner messages to it (Notify.ini, Takeover).
 
 MAKE IT YOURS

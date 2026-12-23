@@ -139,7 +139,6 @@ class Scene:
                 self.s.set(**{'Ntf%dOn' % i: 0})
         self.s.tick(1000.0 / FPS)
         if self.n % 3 == 0:
-            self.st.refit()
 
     north = 0
 

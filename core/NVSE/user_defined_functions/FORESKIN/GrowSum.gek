@@ -1,0 +1,31 @@
+Begin Function {}
+
+	; (1.4.3, LoadEnd.gek) HSF_Skin/HSFGrS: _sv = the sum of `visible` of all Grow= boxes (Grow.gek's list HSFGrw), _sn = how many
+	; boxes that is. GrowTick.gek returns at once while it is 0. Made after all widgets, so it only points at tiles that are
+	; there already (a tile that points at a later one gets no value, and crashed when the skin was taken down, 2026-12-18).
+	; A box added later (addons built after the load frame, the editor) makes _n differ from _sn: GrowTick looks at all then.
+	Int iHSFN
+	Int iHSFI
+	String_Var sHSFX
+	String_Var sHSFB
+
+	Let iHSFN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_n"
+	If iHSFN > 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrS") == 0
+			Let sHSFX := Sv_Construct "<rect name=%qHSFGrS%q><visible>0</visible><_sn>%g</_sn><_sv><copy>0</copy>" iHSFN
+			Let iHSFI := 0
+			While iHSFI < iHSFN
+				Let sHSFB := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/G" + $iHSFI + "/_w")
+				Let sHSFB := sHSFB[1:-1]
+				Let sHSFX += Sv_Construct "<add src=%qHSF_%z%q trait=%qvisible%q/>" sHSFB
+				Let iHSFI += 1
+			Loop
+			Let sHSFX += "</_sv></rect>"
+			If Eval (Sv_Length sHSFX) < 15000
+				InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin" "%z " sHSFX
+			EndIf
+			Sv_Destruct sHSFX, sHSFB
+		EndIf
+	EndIf
+
+End

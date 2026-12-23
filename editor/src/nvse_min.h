@@ -28,8 +28,18 @@ struct NVSEInterface
 enum
 {
 	kInterface_Messaging = 2,
+	kInterface_CommandTable = 3,
 	kInterface_Script = 6,
 	kInterface_EventManager = 8,
+};
+
+struct NVSECommandTableInterface
+{
+	uint32_t	version;
+	void		*Start;
+	void		*End;
+	void		*GetByOpcode;
+	const void *(*GetByName)(const char *name);		// the rest is not used here
 };
 
 struct NVSEMessage
@@ -51,6 +61,7 @@ struct NVSEMessagingInterface
 
 enum
 {
+	kMessage_PostLoad = 0,			// every plugin is loaded
 	kMessage_ExitToMainMenu = 2,
 	kMessage_PreLoadGame = 6,		// before the game reads the save
 	kMessage_NewGame = 14,

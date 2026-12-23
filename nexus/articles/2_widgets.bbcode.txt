@@ -4,12 +4,12 @@ Category: Guides (or Tutorials)
 Paste everything below the line into the article body.
 ------------------------------------------------------------------------------------------------------------------
 [center][size=5][b]Widgets[/b][/size]
-[i]Skin Guide, part 2 of 5 - F.O.R.E.S.K.I.N. 1.3.0, skin format 0.9[/i][/center]
+[i]Skin Guide, part 2 of 5 - F.O.R.E.S.K.I.N. 1.4.3, skin format 0.9[/i][/center]
 
 [line]
 A widget is one section of your skin.ini. Its [b]Widget=[/b] key says what it is. The keys every widget has (Anchor, Pivot, X, Y, Parent, Depth, Enabled) are in part 1. This page has the rest:
 [list]
-[*][b]The six widget types[/b] - Bar, Pips, Text, Icon, Rect, CompassStrip
+[*][b]The widget types[/b] - Bar, Pips, Text, Icon, Rect, CompassStrip (Brackets and Map, new in 1.4: see FORESKIN_Skin_Guide.txt, section 6)
 [*][b]Pictures[/b] - your own, FORESKIN's, the game's
 [*][b]Formulas[/b] - values, conditions, maths
 [*][b]When a widget shows[/b] - conditions, moments, fading
@@ -210,8 +210,8 @@ A widget shows while the game shows its own HUD - not in menus, not while scoped
 [*][b]HideOn=[/b] hidden in these: PowerArmor, Aim, Sneak, Combat, Weapon
 [*][b]ShowBelow=[/b] shown while its own Value is below this percent. [b]ShowAbove=[/b] the same, above.
 [*][b]ChangedFor=[/b] how many seconds a change counts for the *Changed / Changes moments
-[*][b]HideDelay=[/b] seconds it stays after its moment is over (at most 96 widgets)
-[*][b]FadeIn= / FadeOut=[/b] seconds (at most 96 widgets fade)
+[*][b]HideDelay=[/b] seconds it stays after its moment is over
+[*][b]FadeIn= / FadeOut=[/b] seconds
 [*][b]Immersive=0[/b] always shown: every condition above stays in the file but is switched off
 [/list]
 A widget inside a parent also hides with its parent. The player can hold the [b]PeekKey[/b] (FORESKIN.ini) to see every hidden widget for a moment.

@@ -4,7 +4,7 @@ Category: Guides (or Tutorials)
 Paste everything below the line into the article body.
 ------------------------------------------------------------------------------------------------------------------
 [center][size=5][b]The game's own HUD parts, and other mods' parts[/b][/size]
-[i]Skin Guide, part 3 of 5 - F.O.R.E.S.K.I.N. 1.3.0, skin format 0.9[/i][/center]
+[i]Skin Guide, part 3 of 5 - F.O.R.E.S.K.I.N. 1.4.3, skin format 0.9[/i][/center]
 
 [line]
 Some HUD parts are still drawn by the game - the crosshair, the prompt ("E) Take"), messages, the quest text and so on. Other mods add parts of their own. Your skin cannot replace them, but it can [b]restyle, move and hide[/b] them:

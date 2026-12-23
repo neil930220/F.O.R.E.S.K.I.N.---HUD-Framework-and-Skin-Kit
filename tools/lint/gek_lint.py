@@ -4,7 +4,7 @@ game start - an undeclared or twice declared variable, If / While / ForEach bloc
 characters or more, a ; inside a string, brackets that do not match on a line, an empty "" passed to a command,
 an InjectUIComponent whose XML string does not end with a space (tools/inject_pad.py).
     python3 tools/lint/gek_lint.py core/NVSE/user_defined_functions/FORESKIN/DxFloat.gek ...
-    python3 tools/lint/gek_lint.py            (every .gek under core/, eft/, shaft*/)"""
+    python3 tools/lint/gek_lint.py            (every .gek of the repository's mods, from any folder)"""
 import glob, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from inject_pad import pad_line
@@ -84,6 +84,21 @@ def lint(path):
                 args = re.sub(r'\([^()]*\)', 'x', args)
             if args.count(',') + 1 > 20:
                 probs.append((n, 'Ar_List with %d values (the game keeps 20) - Ar_Append or Sv_Split' % (args.count(',') + 1)))
+        # Sv_Destruct takes 9 names; Call 10 values after the script ("More args provided than expected")
+        if k == 'sv_destruct' and bare.count(',') + 1 > 9:
+            probs.append((n, 'Sv_Destruct with %d names (9 at most)' % (bare.count(',') + 1)))
+        m = re.search(r'\bCall\s+(.*)', re.sub(r'"[^"]*"', 'x', code), re.I)
+        if m:
+            args = m.group(1)
+            while re.search(r'\([^()]*\)', args):
+                args = re.sub(r'\([^()]*\)', 'x', args)
+            args = re.sub(r'\[[^][]*\]', '', args.split(')')[0])
+            if ' ' in args and not re.search(r'[-+*/<>=&|]', args) and len(args.split()) - 1 > 10:
+                probs.append((n, 'Call with %d values after the script (10 at most)' % (len(args.split()) - 1)))
+        # a bare string variable is taken as the word itself: SetUIString "path" sVar writes "sVar"
+        m = re.match(r'\s*(SetUIString|InjectUIComponent)\s+("[^"]*"|\(.*?\)|\w+)\s+(s\w+)\s*$', code, re.I)
+        if m:
+            probs.append((n, '%s %s needs brackets: (%s)' % (m.group(1), m.group(3), m.group(3))))
         if k == 'begin' and '{' in bare:
             # xNVSE: a function's parameters must be declared above its Begin line
             for prm in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', bare.split('{', 1)[1].split('}')[0]):
@@ -116,15 +131,15 @@ def lint(path):
 def main():
     files = sys.argv[1:]
     if not files:
-        for d in ('core', 'eft', 'shaft', 'shaft_operator', 'shaft_vaultboy', 'sack'):
-            files += sorted(glob.glob(d + '/**/*.gek', recursive=True))
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+        files = [os.path.relpath(f) for f in sorted(glob.glob(os.path.join(root, '*', 'NVSE', '**', '*.gek'), recursive=True))]
     bad = 0
     for f in files:
         for n, what in lint(f):
             bad += 1
             print('%s:%d: %s' % (f, n, what))
     print('%d file(s) checked, %d problem(s)' % (len(files), bad))
-    return 1 if bad else 0
+    return 1 if bad or not files else 0
 
 
 if __name__ == '__main__':

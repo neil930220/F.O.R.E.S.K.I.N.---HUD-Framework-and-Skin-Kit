@@ -14,6 +14,8 @@ R = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..')
 st = Stage([os.path.join(R, 'crt'), os.path.join(R, 'core')], 'CRT')
 s = st.s
 s.loops = {f: n for f, n in s.loops.items() if 'foreskin_crt' in f.gek.name.lower() or f.gek.name.lower().endswith(('dxuse.gek', 'dxhit.gek'))}         # only the scripts under test
+_tick = s.tick
+s.tick = lambda ms=0, frames=1: _tick(ms / 2, frames * 2)         # Tick.gek runs every second frame: a step of the test is two frames
 FACE = ['ahead', 'left', 'right', 'blink', 'grin', 'wince', 'OUCH', 'aim', 'hit left', 'hit right', 'shout', 'sick', 'tired', 'sneak left', 'sneak right', 'pleased']
 bad = []
 

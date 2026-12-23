@@ -31,7 +31,7 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 | `nexus/` | Nexus page texts (BBCode + plain); placeholders `LINK-TO-...` still to fill |
 | `docs/NOTES.md` | long dev log (findings, probe results, hashes) — search it before re-discovering something |
 | `docs/TODO.md` | open work, untested items, ideas |
-| `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py`, `lint/gek_lint.py` (quick .gek checks before a game start: undeclared variables, unclosed blocks, long lines) |
+| `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py`, `lint/gek_lint.py` (quick .gek checks before a game start: undeclared variables, unclosed blocks, long lines), `hudsim/` (a skin without the game; `python3 tools/hudsim/test_need.py`) |
 | `tools/hudsim/` | a skin outside the game: runs FORESKIN's own .gek scripts in Python and draws the HUD in any state (tests, previews; README there) |
 
 ## Where things are on the user's computer
@@ -89,9 +89,10 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
 ## Script (.gek, NVSE UDF) rules learned the hard way
 - `Sv_Destruct` takes at most 9 names, `Ar_List` at most 20 values (the rest is dropped without a word; `Ar_Append`
   the others). Avoid `|| Eval`. No negative literals as arguments, nor in a plain
-  `If x > -1` ("Failed to precompile", C.O.N.D.O.M. Post.gek): write `(0 - n)` or `>= 0`.
+  `If x > -1` ("Failed to precompile", C.O.N.D.O.M. Post.gek): write `(0 - n)` or `>= 0`. (`If iX > -1` compiles in EditTick.gek: the
+  real cause is not known. When a file fails for no visible reason, take these forms out first.)
 - No bit operators `&` `|` in a UDF file (`(i & 1) == 0`, `i | 1`): "Failed to precompile" (C.O.N.D.O.M. Tick.gek,
-  2026-12-06). Use a counter or separate flags.
+  2026-12-06). Use a counter or separate flags. (Seen to compile: a plain `Let iX := iX & 1024`, S.A.C.K. ItemCat.gek.)
 - A UDF with parameters: every parameter needs its own declaration (`Int a`, `String_Var b`), and those (and the other
   locals) go ABOVE `Begin Function { a, b }`. Missing or below it, xNVSE says "Could not parse user function parameter
   list". `Begin Function {}` may declare locals inside.
@@ -113,11 +114,14 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   a missing one.
 - No empty `""` as a command's argument (`PlayerRef.AuxVarSetStr "*X" ""`): "Failed to precompile" (DxNotify /
   NotifyQuest, 2026-12-12). Put "" in a string_var and pass `(sVar)`. A UDF `Call` with "" is fine. gek_lint checks it.
+- `Ar_List` keeps 20 values, the rest is dropped without a word: `Ar_Append`, or `Sv_Split` of one string.
+- JIP's ini functions have 64 bytes for a section name (60 letters), its AuxVars 80 for a name.
 - A UDF `Call` takes at most 10 arguments after the script: more is "More args provided than expected by function or
   command" and the CALLER fails to precompile (B.A.N.K. Build.gek, 2026-12-12). Pack values (colour = r*65536+g*256+b).
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
-  "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06).
+  "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06 - it still failed
+  without them; Text.gek has them and compiles).
 - Never let a `While` run zero times in a widget script (called from the Loader's `ForEach`): the Loader then built
   the same widget again and again (18 compasses). Wrap such a loop in `If count > 0`.
 - `Floor` / `Ceil` (every Float command argument) take a 32-bit float: `Floor (4294967295 / 16777216)` = 256 (white HUD

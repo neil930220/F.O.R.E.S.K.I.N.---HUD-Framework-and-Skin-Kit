@@ -45,6 +45,14 @@ Inspired by the loot screen of Escape from Tarkov (Battlestate Games) - not affi
 [line]
 Looting the way Escape from Tarkov does it. Look at a container or a body: its items show in a grid next to your crosshair - no menu, the world keeps going. Nothing is known until you search it.
 
+[size=4][b]New in 1.1.3[/b][/size]
+[list]
+[*][b]The right gun[/b]: two guns of one kind with different weapon mods, or two stacks of the same thing, are told apart - you get the one you picked; a modded gun has a + behind its name.
+[*][b]Your font everywhere[/b]: the right-click menu, TAKE AMOUNT and INSPECT use the font you picked too.
+[*]Mouse mode: the wheel turns the page. All of the game's keys stay off under the open grid.
+[*]Faster, and more fixes - see the changelog.
+[/list]
+
 [size=4][b]New in 1.1.2[/b][/size]
 [list]
 [*][b]Crash-safety fix[/b]: S.A.C.K. no longer writes one byte past each HUD piece it adds (grid, menus, INSPECT window) - this could crash the game later, mostly with Psycho Engine Fixes. Pairs best with F.O.R.E.S.K.I.N. 1.4.2, which has the same fix for its own HUD.
@@ -117,6 +125,27 @@ Mod manager, start the game - nothing to switch on.
 [*]Inspired by the loot screen of Escape from Tarkov (Battlestate Games). Not affiliated; no assets from that game are used.
 [*]Item pictures rendered from the models and textures of Fallout: New Vegas and its DLC (Bethesda / Obsidian).
 [/list]
+
+--- Files tab: 1.1.3 upload (one MAIN file; move 1.1.2 to Old versions) ---
+Main file
+  Name:        S.A.C.K. - Search & Asset Container Kit
+  Version:     1.1.3
+  File:        FORESKIN-SACK-1.1.3.zip
+  Description: The loot grid. Needs F.O.R.E.S.K.I.N. 1.3.0 or newer (1.4.2 recommended). Item pictures: run S.P.E.R.M. (link in the description).
+Mod version (page): 1.1.3
+
+--- Changelog (Nexus changelog, version 1.1.3) ---
+- Fix: some of the game's keys still worked under the open grid (only the first 20 of 23 were switched off), and all of them came back after mouse mode.
+- Font=0 follows the skin the HUD is really built from. The right-click menu, TAKE AMOUNT and INSPECT use the font you picked too (Font=, or the skin's Text font option).
+- Two guns of one kind with different weapon mods are told apart: the one you pick is the one you get, a modded one has a + behind its name, and INSPECT shows the mods of that gun.
+- TAKE AMOUNT from one of two stacks of the same thing takes from the stack you clicked. 0 = nothing is taken.
+- Taking a found item while another one is being searched no longer moves the search to a wrong item.
+- Mouse mode: the wheel turns the page when there is more than one. A gamepad has no cursor: S.A.C.K. says so once and stays with the keys.
+- INSPECT: the descriptions made for B42 Inspect (config\B42Descriptions) show now; the gun of a dead one shows its base damage (it was calculated with the dead one's skill, not yours); INSPECT works without ShowOff xNVSE too (the value is then the plain one, without condition).
+- Things without a name (a mod's hidden items) are left out, as in the game's own container menu.
+- SACK=0 in FORESKIN.ini's [Addons] takes effect after a load too, an open grid closes.
+- Cells of weapon mods are blue, casino chips and money green, Caravan cards grey also without S.P.E.R.M.'s list.
+- Faster: large containers, and the time while no grid is open.
 
 --- Files tab: 1.1.2 upload (one MAIN file; move 1.1.1 to Old versions) ---
 Main file

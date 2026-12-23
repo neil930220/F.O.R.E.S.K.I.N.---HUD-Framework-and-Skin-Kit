@@ -29,8 +29,15 @@ Begin Function { rHSFB }
 		If Eval (rHSFB == Caps001)
 			Let iHSFC := 7
 		EndIf
-	ElseIf iHSFTy == 46
+	ElseIf iHSFTy == 46 || iHSFTy == 103
+		; keys, weapon mods
 		Let iHSFC := 1
+	ElseIf iHSFTy == 108 || iHSFTy == 116
+		; casino chips, money
+		Let iHSFC := 7
+	ElseIf iHSFTy == 115
+		; caravan cards
+		Let iHSFC := 4
 	ElseIf iHSFTy == 47
 		; chems and stimpaks orange, food and alcohol default (equipment type 10 / 11)
 		Let iHSFW := GetEquipType rHSFB

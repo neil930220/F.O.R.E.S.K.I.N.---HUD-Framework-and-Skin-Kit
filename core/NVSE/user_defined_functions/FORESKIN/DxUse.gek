@@ -2,7 +2,7 @@ Begin Function {}
 
 	; (1.4.3) every 15th frame: starts the scripts whose channels something on the HUD reads, stops them when nothing does
 	; any more (another skin). Need.gek, Map.gek and LinesReg.gek set the flags, NeedZero.gek clears them before a new build.
-	; AuxVar *HSFUse0 .. 4: what runs now, *HSFUse all five in one number (DataStart.gek: 0 at every load, then DxUse starts them again).
+	; AuxVar *HSFUse0 .. 5: what runs now, *HSFUse all six in one number (DataStart.gek: 0 at every load, then DxUse starts them again).
 	Array_Var aHSFFlag
 	Array_Var aHSFFile
 	Array_Var aHSFEach
@@ -36,14 +36,18 @@ Begin Function {}
 	If fHSFV > 0
 		Let iHSFE := iHSFE + 16
 	EndIf
+	Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+UseFx"
+	If fHSFV > 0
+		Let iHSFE := iHSFE + 32
+	EndIf
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*HSFUse"
 	If fHSFV != iHSFE
 		PlayerRef.AuxVarSetFlt "*HSFUse" iHSFE
-		Let aHSFFlag := Ar_List "UseMap", "LnN", "UseMate", "UseCaps", "UseHit"
-		Let aHSFFile := Ar_List "MapTick", "LinesTick", "DxMate", "DxCaps", "DxHit"
-		Let aHSFEach := Ar_List 2, 10, 30, 30, 1
+		Let aHSFFlag := Ar_List "UseMap", "LnN", "UseMate", "UseCaps", "UseHit", "UseFx"
+		Let aHSFFile := Ar_List "MapTick", "LinesTick", "DxMate", "DxCaps", "DxHit", "DxEffects"
+		Let aHSFEach := Ar_List 2, 10, 30, 30, 1, 15
 		Let iHSFI := 0
-		While iHSFI < 5
+		While iHSFI < 6
 			Let sHSFT := aHSFFlag[iHSFI]
 			Let fHSFV := GetUIFloat ("HUDMainMenu/_HSF+" + sHSFT)
 			If fHSFV > 0

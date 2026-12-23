@@ -91,6 +91,18 @@ A figure is a folder: six pictures (limb_head, limb_torso, limb_larm, limb_rarm,
 [*]jazzisparis and LuthienAnarion - JIP LN NVSE; carxt, c6, lStewieAl and WallSoGB - JohnnyGuitar NVSE.[/*]
 [/list]
 
+--- Files tab: 1.0.1 upload (move 1.0 to Old versions) ---
+Main file
+  Name:        B.O.N.E.R.
+  Version:     1.0.1
+  File:        FORESKIN-BONER-1.0.1.zip
+Mod version (page): 1.0.1
+
+--- Changelog (Nexus changelog, version 1.0.1) ---
+- Fixed: with the icon frame Tile the water tile was missing.
+- Fixed: the torso, the left arm and the left leg of the figure were up to half a pixel out of place.
+- With F.O.R.E.S.K.I.N. 1.4.3 withdrawal, hunger, thirst, sleep and radiation sickness show in the effect column.
+
 --- Files tab: 1.0 upload ---
 Main file
   Name:        B.O.N.E.R.

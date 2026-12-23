@@ -90,10 +90,17 @@ Main file
 Mod version (page): 1.1.1
 
 --- Changelog (Nexus changelog, version 1.1.1) ---
-- Fixed: a trader's caps were counted twice; a sale the trader could not pay went through and you lost the goods without the caps. The caps are right now, and such a deal is refused.
-- Fixed: selling one of two equal things took off the one you wear.
-- Fixed: your side left out things the game lets you sell to this trader (bank.ini VendorFilter=1 keeps the old way), and the trader's side showed things the game does not offer.
-- Fixed: some keys still worked under the trade screen, and the keys were not given back after the SEARCH box.
+- Fix: a trader's caps were counted twice. A sale the trader could not pay went through and you lost the goods without the caps. The caps are right now, and such a deal is refused.
+- Fix: selling one of two equal things took off the one you wear.
+- Fix: your side left out things the game lets you sell to this trader (VendorFilter=1 keeps the old way), the trader's side showed things the game does not offer.
+- Fix: SEARCH typed English letters with every keyboard and could not find Russian, Greek ... names.
+- Fix: the item menu and a drag took another item when the list changed under them (a SEARCH still running).
+- Fix: CHANGE AMOUNT could not go above the amount in the deal while a filter or SEARCH hid the item; the picker showed a sale one cap too low; 0 in the picker took one item (now none).
+- Fix: an item set to more than 40 cells was left out and another one listed twice.
+- Fix: INSPECT shows the descriptions made for B42 Inspect; the damage of a gun the trader carries is the gun's own (it was calculated with the trader's skill); things without a name are left out; lamps in the shop are listed.
+- Without ShowOff xNVSE, with an old F.O.R.E.S.K.I.N. or on a 4:3 screen the game's own trade menu opens (it was covered by an empty or cut one). New setting Enabled.
+- Cells of weapon mods are blue, casino chips and money green, Caravan cards grey also without S.P.E.R.M.'s list.
+- Fix: some keys still worked under the trade screen, and the keys were not given back after the SEARCH box.
 
 --- Changelog (Nexus changelog, version 1.1) ---
 - The trader's goods now match the game's own trade menu: the containers the trader owns in its shop (fixes the empty stock with Ammo Vending Machines and other vending machine mods), and the things lying in the shop that belong to the trader or to a faction the trader sells for (Moira Brown, Gloria Van Graff ...). A bought shelf item is taken off the shelf.

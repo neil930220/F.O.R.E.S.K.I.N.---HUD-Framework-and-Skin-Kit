@@ -38,6 +38,12 @@ Begin Function { iHSFKeep, sHSFSkin, iHSFMade, iHSFBad, fHSFMs, fHSFOv }
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Gen.gek did not compile - the generic tick scripts run"
 	EndIf
 
+	; one number that says whether any Grow= box shows: GrowTick asks that first
+	rHSFTickFn = CompileScript "FORESKIN\GrowSum.gek"
+	If Eval IsFormValid rHSFTickFn
+		Call rHSFTickFn
+	EndIf
+
 	; other mods' HUD parts ([Foreign.*] in skin.ini): moved or hidden every frame by a tick (Foreign.gek, after Gen:
 	; it writes its tick where Gen found that CompileScript reads new files)
 	Let fHSFT1 := GetTimePlayed 0

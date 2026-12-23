@@ -3,6 +3,7 @@
 #   tools/deploy.sh                 core/ -> "FORESKIN (dev)", eft/ -> "FORESKIN - EFT (dev)", config/ skipped
 #   tools/deploy.sh --with-config   also config/ (overwrites FORESKIN.ini and skin.ini edits made in game!)
 # Only files that differ are copied; the old copy goes to HSF_dev_attic/incoming/deploy-<time>/ first.
+# Config files that differ are named, not copied. bank/ -> "FORESKIN - BANK (dev)", and the other add-ons and skins below.
 # Files are never deleted (the Claude sandbox cannot delete): a file removed from the repo stays in the
 # dev folder until you delete it yourself. Prints sha256 (16) of every copied file.
 set -e
@@ -20,8 +21,13 @@ sync_dir() {
   src="$1"; dst="$2"
   [ -d "$dst" ] || { echo "missing dev mod: $dst"; exit 1; }
   ( cd "$src" && find . -type f ) | sort | while read -r f; do
-    case "$f" in ./config/*) [ $CFG = 1 ] || continue ;; esac
     if [ -f "$dst/$f" ] && cmp -s "$src/$f" "$dst/$f"; then continue; fi
+    case "$f" in
+      # sprite sheets: nothing in them is ever edited in game
+      ./[Cc]onfig/FORESKIN/Sheets/*) ;;
+      # (B.A.N.K., S.H.A.F.T.: Config)
+      ./[Cc]onfig/*) [ $CFG = 1 ] || { if [ -f "$dst/$f" ]; then echo "left alone (differs): $(basename "$dst")/${f#./}"; else echo "NOT there yet, needs --with-config: $(basename "$dst")/${f#./}"; fi; continue; } ;;
+    esac
     if [ -f "$dst/$f" ]; then mkdir -p "$BAK/$(basename "$dst")/$(dirname "$f")"; cp "$dst/$f" "$BAK/$(basename "$dst")/$f"; fi
     mkdir -p "$dst/$(dirname "$f")"
     cp "$src/$f" "$dst/$f"
@@ -46,6 +52,8 @@ sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
 [ -d "$REPO/shaft_vaultboy_smooth_classic" ] && [ -d "$MODS/FORESKIN - SHAFT Vault Boy Smooth Classic (dev)" ] && sync_dir "$REPO/shaft_vaultboy_smooth_classic" "$MODS/FORESKIN - SHAFT Vault Boy Smooth Classic (dev)"
 # the S.A.C.K. loot grid prototype is a mod of its own too (config/ is its SACK.ini: only with --with-config)
 [ -d "$REPO/sack" ] && [ -d "$MODS/FORESKIN - SACK (dev)" ] && sync_dir "$REPO/sack" "$MODS/FORESKIN - SACK (dev)"
+# B.A.N.K. (its bank.ini is under Config/)
+[ -d "$REPO/bank" ] && [ -d "$MODS/FORESKIN - BANK (dev)" ] && sync_dir "$REPO/bank" "$MODS/FORESKIN - BANK (dev)"
 # B.O.N.E.R. (chat/limb): the addon plus its DEV-ONLY placeholder pictures (boner_placeholder/, never packaged) into one
 # dev mod; its addon.ini is under config/, so the first copy needs --with-config or a copy by hand
 [ -d "$REPO/boner" ] && [ -d "$MODS/FORESKIN - BONER (dev)" ] && sync_dir "$REPO/boner" "$MODS/FORESKIN - BONER (dev)"

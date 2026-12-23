@@ -45,7 +45,6 @@ class Stage:
                 s.inject(s.root, '<rect name="%s"><visible>0</visible></rect>' % a)
             s.inject(s.comp('HUDMainMenu/' + a), '<text name="%s"><string> </string></text>' % b)
         s.build()
-        self.fit = self.fits()
         self.d = draw.Draw(s, h)
         self.raw = {}
         d = os.path.join(mods[0], 'NVSE', 'plugins', 'scripts')
@@ -54,36 +53,6 @@ class Stage:
                 s.script(f)
         self.state(**CALM)
         self.settle()
-
-    # ---- MaxWidth= / Fit=Wrap: a key of a newer FORESKIN than the one in this repository
-    def fits(self):
-        k, ini = self.s.ini('FORESKIN/Skins/%s/skin' % self.skin)
-        out = {}
-        for sec, (name, kv) in ini.items():
-            if 'maxwidth' in kv:
-                t = self.s.comp('HUDMainMenu/HSF_Root/HSF_Skin/HSF_' + name)
-                if t is not None and 't' in t.by:
-                    w = float(kv['maxwidth'][1]) * sim.H_UNITS / 1440
-                    out[name] = (t, w)
-                    for n in 'ts':
-                        if n in t.by:
-                            t.by[n].traits['wrapwidth'] = w
-        return out
-
-    def refit(self):
-        for name, (t, w) in self.fit.items():
-            x = t.by['t']
-            f = self.s.font(self.s.val(x, 'font', 1.0))
-            if f is None:                                      # a font of the game: not here
-                continue
-            z = self.s.val(x, 'zoom', 100.0) / 100
-            n = len(self.s.lines(x))
-            for k in 'ts':
-                if k in t.by:
-                    y = (1 - n) * f.line * z / 2
-                    if t.by[k].traits.get('y') != y:
-                        t.by[k].traits['y'] = y
-                        self.s.ver += 1
 
     # ---- what goes on
     def state(self, **k):
@@ -165,7 +134,6 @@ class Stage:
         for _ in range(2):
             self.s.call(f, [])
             self.s.tick(0, 6)
-        self.refit()
 
     def draw(self, back=None, only=None):
         if back is None:

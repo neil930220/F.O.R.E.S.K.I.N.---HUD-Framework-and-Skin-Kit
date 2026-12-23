@@ -8,6 +8,7 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/_HSF+UseMate" 0
 	SetUIFloat "HUDMainMenu/_HSF+UseCaps" 0
 	SetUIFloat "HUDMainMenu/_HSF+UseHit" 0
+	SetUIFloat "HUDMainMenu/_HSF+UseFx" 0
 	SetUIFloat "HUDMainMenu/_HSF+UseAmmoPic" 0
 	SetUIFloat "HUDMainMenu/_HSF+UseMap" 0
 	SetUIFloat "HUDMainMenu/_HSF+MapKind" 0
@@ -17,6 +18,6 @@ Begin Function {}
 		SetUIFloat ("HUDMainMenu/_HSF+Ln" + $iHSFI) 1
 		Let iHSFI += 1
 	Loop
-	PlayerRef.AuxVarSetRef "*HSFAmPic" PlayerRef
+	PlayerRef.AuxVarErase "*HSFAmPic"
 
 End

@@ -1,3 +1,4 @@
+# DONE, kept for the record: ran once, needs /tmp/skinfix.py which is gone - it cannot start any more.
 import sys
 import sys; sys.argv = [sys.argv[0], sys.argv[1]]; exec(open('/tmp/skinfix.py').read().split('# ---- 1.')[0])
 D = sys.argv[1]

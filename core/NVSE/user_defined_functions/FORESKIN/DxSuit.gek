@@ -71,10 +71,11 @@ Begin Function {}
 	If fHSFOn == 0
 		Let fHSFAge := 0
 	EndIf
-	If fHSFAge > 999
+	; (999 after a minute: no new value every frame for a quarter of an hour)
+	If fHSFAge > 60
 		Let fHSFAge := 999
 	EndIf
-	If fHSFOff > 999
+	If fHSFOff > 60
 		Let fHSFOff := 999
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+StPAAge" fHSFAge
