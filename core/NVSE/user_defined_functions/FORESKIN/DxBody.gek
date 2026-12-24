@@ -23,6 +23,8 @@ Begin Function {}
 	Int iHSFT
 	Float fHSFMin
 	Float fHSFA
+	Float fHSFD
+	Float fHSFR
 
 	Let fHSFNow := GetTimePlayed 0
 	Let fHSFT := PlayerRef.AuxVarGetFlt "*HSFBodyT"
@@ -124,14 +126,31 @@ Begin Function {}
 	Let fHSFMax := Player.GetPermAV Health
 	Let fHSFWas := PlayerRef.AuxVarGetFlt "*HSFHitHP"
 	PlayerRef.AuxVarSetFlt "*HSFHitHP" fHSFCur
-	; HP that a chem, clothes, a perk or a new level add comes and goes without a hit or a heal: the old HP moves by the same
-	; amount. The game's HP = its permanent value (level, perks, Endurance of clothes, 20 a point) + all Health effects (GetAVMod)
-	; - the damage: 367 = 327 + 40 (armour), 427 with Buffout (+60, its Endurance +4 gives none)
-	Let fHSFX := Player.GetAVMod Health
-	Let fHSFX := fHSFX + fHSFMax
-	Let fHSFN := PlayerRef.AuxVarGetFlt "*HSFHitMod"
-	PlayerRef.AuxVarSetFlt "*HSFHitMod" fHSFX
-	Let fHSFWas := fHSFWas + fHSFX - fHSFN
+	; HP that a chem, clothes, a perk or a new level add comes and goes without a hit or a heal. The game's HP = its permanent
+	; value (level, perks, Endurance of clothes, 20 a point) + the Health effects (GetAVMod) - the damage: 367 = 327 + 40 (armour),
+	; 427 with Buffout (+60, its Endurance +4 gives none). But the +30 HP of a perk stand in both, among the effects a frame earlier.
+	; So: HP moved by what both moved, by one of them or not at all - the one that leaves the least. The rest is a hit or a heal
+	Let fHSFX := PlayerRef.AuxVarGetFlt "*HSFHitMax"
+	Let fHSFA := fHSFMax - fHSFX
+	PlayerRef.AuxVarSetFlt "*HSFHitMax" fHSFMax
+	Let fHSFN := Player.GetAVMod Health
+	Let fHSFX := PlayerRef.AuxVarGetFlt "*HSFHitMod"
+	PlayerRef.AuxVarSetFlt "*HSFHitMod" fHSFN
+	Let fHSFN := fHSFN - fHSFX
+	Let fHSFD := fHSFCur - fHSFWas
+	Let fHSFR := fHSFD - fHSFA - fHSFN
+	Let fHSFX := fHSFD - fHSFA
+	If fHSFX * fHSFX < fHSFR * fHSFR
+		Let fHSFR := fHSFX
+	EndIf
+	Let fHSFX := fHSFD - fHSFN
+	If fHSFX * fHSFX < fHSFR * fHSFR
+		Let fHSFR := fHSFX
+	EndIf
+	If fHSFD * fHSFD < fHSFR * fHSFR
+		Let fHSFR := fHSFD
+	EndIf
+	Let fHSFWas := fHSFCur - fHSFR
 	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+HitPulse"
 	Let fHSFP := fHSFP - fHSFDt * 2
 	If fHSFGap == 0 && fHSFMax > 0 && fHSFWas > fHSFCur

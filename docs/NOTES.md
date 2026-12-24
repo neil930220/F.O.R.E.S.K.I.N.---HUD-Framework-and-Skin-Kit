@@ -4469,8 +4469,13 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - Seen in the game: HP = GetPermAV Health (level, perks, 20 for each point of Endurance that has no end: clothes) + GetAVMod Health
   (JIP: all Health effects, a chem's and an armour's) - the damage. 367 = 327 + 40 with an armour, 427 with Buffout: its own +60; its Endurance
   (6 -> 10) gives no HP. The first repair (ef45668) counted 20 HP a point on top: a red flash when it was taken, a heal glow when it ended.
-- The old HP moves with GetPermAV + GetAVMod; what is left is a hit or a heal.
-- `python tools/hudsim/test_body.py`: a hit, a heal, Buffout, clothes, an armour, a new level. The script of ef45668 fails 5 of 16, the one before it 8.
+- A perk's own HP (Life Giver, +30) stand in BOTH numbers: GetPermAV counts abilities, and JIP's GetAVMod sums every active effect with the "recover" flag, an
+  ability's too - and it is among the effects one frame before GetPermAV and the HP move (seen: effects 40 -> 70, then own 327 -> 357 and HP 367 -> 397). The sum
+  of both therefore jumped by 60 for 30 HP: a red flash when the perk came, a heal glow when it went (sixth game run).
+- So DxBody.gek looks how far each of the two moved since the last frame and takes for the HP's own move whichever leaves the least: both, one of the two, or none.
+  What is left is a hit or a heal. (A heal of just the size of an effect that ends in the same frame would be missed: not seen, one frame is 16 ms.)
+- `python tools/hudsim/test_body.py`: a hit, a heal, Buffout, clothes, an armour, a new level, a perk (with a frame between and without, while HP come back, with an
+  armour): 25 cases. The script with the sum fails 5 of them, that of ef45668 11, the one before it 16.
 
 # 2026-12-25: a house's own north (compass, round map)
 - Half of the game's houses have a north marker that is turned: 192 of the 388 inner cells of FalloutNV.esm, 64 of 420 in Fallout3.esm (angle not 0). The game's map
