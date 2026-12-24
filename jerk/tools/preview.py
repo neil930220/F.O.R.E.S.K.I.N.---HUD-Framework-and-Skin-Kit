@@ -26,7 +26,7 @@ class Show:
         self.seq = {f[:-3]: kf.Sequence(open(os.path.join(CLIPS, f), 'rb').read()) for f in sorted(os.listdir(CLIPS)) if f.endswith('.kf')}
         self.times = json.load(open(os.path.join(HERE, 'kinetic_times.json')))
         self.rest = fp.decompose(self.st.node('##JERKNeedle').rest)[1]
-        self.rd = None
+        self.rd = None; self.lamp = False
 
     def needle(self, pct):
         return {'##JERKNeedle': (None, mat_quat(self.rest @ pose.rot('z', 42 - 0.82 * pct)), None)}
@@ -38,13 +38,14 @@ class Show:
             Q = self.seq[mix[0]].pose(mix[1]); f = mix[2]
             P = {k: (v[0] if k not in Q or v[0] is None else v[0] + f * (Q[k][0] - v[0]),
                      v[1] if k not in Q or v[1] is None else kf._slerp(v[1], Q[k][1], f), v[2]) for k, v in P.items()}
+        self.lamp = pct < 20                                            # as in game: the red lamp only at a low charge
         self.st.pose(extra={**P, **self.needle(pct)})
 
     def draw(self, size=(1280, 720), cam=None, ss=2, body=True):
         if self.rd is None:
             import gl; self.rd = gl.Renderer(self.st.src)
         v = cam or self.st.camera(size, self.a.fov)
-        geo = self.st.geometry()
+        geo = [g for g in self.st.geometry() if self.lamp or g['name'] != 'JERKLampRedMesh']
         if not body:                                                    # close-ups: no trunk, only the arms from the elbow on
             up = next(p for p in self.st.parts if 'upperbody' in p.label.lower())
             for g in geo:

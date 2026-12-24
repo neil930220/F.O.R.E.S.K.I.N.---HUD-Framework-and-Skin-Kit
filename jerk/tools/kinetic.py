@@ -106,7 +106,7 @@ def _turn(a, deg):
 
 
 # ---- motion ---------------------------------------------------------------------------------------------------------------
-HOLD = dict(prop=np.array([-11.8, 20.0, -9.0]), axis=np.array([0.10, -0.36, 1.0]))
+HOLD = dict(prop=np.array([-13.0, 22.5, -6.9]), axis=np.array([0.10, -0.36, 1.0]))
 LOOK = dict(prop=np.array([-7.6, 16.5, -6.2]), axis=np.array([0.36, -0.86, 0.52]))
 AWAY = dict(prop=np.array([-20.0, 11.0, -25.5]), axis=np.array([-0.55, 0.15, 1.0]))
 DIAL_YAW = 122.0
