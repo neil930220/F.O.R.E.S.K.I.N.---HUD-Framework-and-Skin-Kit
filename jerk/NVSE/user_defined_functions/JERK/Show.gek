@@ -1,12 +1,21 @@
 Int iHSFKind
+Int iHSFR
 Float fHSFC
 String_Var sHSFT
 
 Begin Function { iHSFKind }
 
-	; the test readout (Debug=1): 0 the charge, 1 the low warning, 2 empty. Tick.gek hides it when *JERKRt runs out
-	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") != 1
+	; the number on the screen: 0 the charge, 1 the low warning, 2 empty. Tick.gek hides it when *JERKRt runs out.
+	; Readout=0 never, 1 only the charge and only where no meter is in the hands, 2 always
+	Let iHSFR := PlayerRef.AuxVarGetFlt "*JERKRd"
+	If iHSFR == 0
 		Return
+	EndIf
+	If iHSFR == 1
+		Let iHSFR := PlayerRef.AuxVarGetFlt "*JERKAn"
+		If iHSFKind != 0 || (iHSFR > 0 && iHSFR < 7)
+			Return
+		EndIf
 	EndIf
 	Let fHSFC := PlayerRef.AuxVarGetFlt "_JERKCharge"
 	Let sHSFT := Sv_Construct "J.E.R.K. %.0f %%" fHSFC

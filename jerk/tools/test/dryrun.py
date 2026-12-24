@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Runs the J.E.R.K. scripts outside the game: a small reader for the part of the script language they use, and a stand-in
+player (weapon, animations, view, menus, saves). It checks the flow of the states, not the engine: whether a command does in
+the game what it does here is only known after a test in the game.
+
+  python3 dryrun.py            all scenes, one line each"""
+import os, random, re, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(HERE, '..', '..'); UDF = os.path.join(MOD, 'NVSE', 'user_defined_functions')
+TOK = re.compile(r'\s*("(?:[^"]*)"|\d+\.?\d*|:=|\+=|-=|&&|\|\||==|!=|<=|>=|[-+*/<>!().,]|\w+)')
+# command -> how many arguments it may take
+CMD = {k.lower(): (k, n) for k, n in dict(
+    AuxVarGetFlt=2, AuxVarSetFlt=3, AuxVarGetRef=2, AuxVarSetRef=3, AuxVarSetFromArr=2, AuxVarErase=1, AuxVarSize=1, CompileScript=1, IsFormValid=1,
+    GetTimePlayed=1, GetGlobalTimeMultiplier=0, IsKeyPressed=1, IsControlPressed=1, GetPCUsingIronSights=0, TogglePipBoyLight=1, PlaySound=1, Rand=2,
+    GetINIString=2, Sv_Length=1, ToNumber=1, Sv_Destruct=1, Sv_Construct=2, SetFunctionValue=1, PrintC=1, NVRGetSetting=2, NVRSetSetting=3,
+    WriteStringToFile=9, IsComponentLoaded=1, InjectUIComponent=2, SetUIFloat=2, SetUIString=2, SetGameMainLoopCallback=4, FileExists=1,
+    TempCloneForm=2, SetIdleAnimPath=2, Ar_List=20, Ar_Cat=2, Floor=1, Ceil=1, Abs=1, MenuMode=1, IsPC1stPerson=0, GetEquippedObject=1, IsPowerArmor=1,
+    GetSitting=0, IsPlayerSwimming=0, GetDead=0, GetIsRagdolled=0, IsInKillCam=0, GetPipBoyMode=0, ModelHasBlock=2, InsertNode=3, AttachModel=3,
+    RefreshAnimData=0, ForcePlayIdle=2, ForceStopIdle=1, IsIdlePlaying=0, IsIdlePlayingEx=1, IsWeaponOut=0, SetWeaponOut=1, GetAnimAction=0,
+    SetNifBlockRotation=6, SetNifBlockFlag=4, SetMaterialPropertyValue=3).items()}
+OPS = [('||',), ('&&',), ('==', '!=', '<', '>', '<=', '>='), ('+', '-'), ('*', '/')]
+FORMS = {'uipipboyholotapestop', 'phyweaponpistoll', 'loosetalklhcasualh060', 'ar_null'}
+
+
+class Ret(Exception): pass
+
+
+class Script:
+    def __init__(self, path):
+        self.types, self.params, self.code = {}, [], []; body = False
+        for n, raw in enumerate(open(path).read().split('\n'), 1):
+            q = re.sub(r'"[^"]*"', lambda m: m.group().replace(';', '\1'), raw).split(';')[0].strip()
+            if not q: continue
+            m = re.match(r'(Int|Float|Ref|String_Var|Array_Var)\s+(\w+)$', q, re.I)
+            if m: self.types[m.group(2).lower()] = m.group(1).lower(); continue
+            m = re.match(r'Begin Function \{(.*)\}', q)
+            if m: self.params = [x.strip().lower() for x in m.group(1).split(',') if x.strip()]; body = True; continue
+            if q == 'End': break
+            if body: self.code.append((n, TOK.findall(q)))
+        self.path = path; self.tree, k = self.block(0, ())
+        assert k == len(self.code), path
+
+    def block(self, k, stop):
+        out = []
+        while k < len(self.code):
+            n, t = self.code[k]; w = t[0].lower()
+            if w in stop: return out, k
+            if w == 'if':
+                arms = []; cond = t[1:]
+                while True:
+                    b, k = self.block(k + 1, ('elseif', 'else', 'endif')); arms.append((n, cond, b)); n, t = self.code[k]
+                    if t[0].lower() == 'endif': break
+                    cond = t[1:] if t[0].lower() == 'elseif' else None
+                out.append(('if', arms))
+            elif w == 'while': b, k = self.block(k + 1, ('loop',)); out.append(('while', n, t[1:], b))
+            else: out.append(('do', n, t))
+            k += 1
+        return out, k
+
+
+class Run:
+    def __init__(self, g, s, args):
+        self.g, self.s, self.v = g, s, {k: ('' if t == 'string_var' else 0) for k, t in s.types.items()}; self.res = None
+        assert len(args) == len(s.params), (s.path, args)
+        for p, a in zip(s.params, args): self.set(p, a)
+        try: self.go(s.tree)
+        except Ret: pass
+
+    def set(self, k, x): assert k in self.s.types, (self.s.path, self.n, k); self.v[k] = int(x) if self.s.types[k] == 'int' else x
+
+    def go(self, tree):
+        for q in tree:
+            if q[0] == 'if':
+                for n, cond, b in q[1]:
+                    self.n = n
+                    if cond is None or self.full(cond): self.go(b); break
+            elif q[0] == 'while':
+                for i in range(1000):
+                    self.n = q[1]
+                    if not self.full(q[2]): break
+                    self.go(q[3])
+                else: raise Exception('endless loop %s:%d' % (self.s.path, q[1]))
+            else: self.n = q[1]; self.do(q[2])
+
+    def do(self, t):
+        w = t[0].lower()
+        if w == 'let':
+            x = self.full(t[3:]); k = t[1].lower()
+            self.set(k, x if t[2] == ':=' else self.v[k] + x if t[2] == '+=' else self.v[k] - x)
+        elif w == 'return': raise Ret
+        else: self.full(t)
+
+    def full(self, t):
+        self.t = [x for x in t if x.lower() != 'eval']; self.i = 0
+        try: x = self.ex(0)
+        except Ret: raise
+        except Exception as e: raise Exception('%s:%d %s: %r' % (os.path.basename(self.s.path), self.n, ' '.join(t), e)) from e
+        assert self.i == len(self.t), ('left over', os.path.basename(self.s.path), self.n, self.t[self.i:]); return x
+
+    def peek(self): return self.t[self.i] if self.i < len(self.t) else None
+
+    def ex(self, lv):
+        if lv == len(OPS): return self.prim()
+        a = self.ex(lv + 1)
+        while self.peek() in OPS[lv]:
+            o = self.t[self.i]; self.i += 1; b = self.ex(lv + 1)
+            if o in ('==', '!=') and isinstance(a, str) and isinstance(b, str): a, b = a.lower(), b.lower()
+            a = {'||': lambda: int(bool(a) or bool(b)), '&&': lambda: int(bool(a) and bool(b)), '==': lambda: int(a == b), '!=': lambda: int(a != b), '<': lambda: int(a < b), '>': lambda: int(a > b),
+                 '<=': lambda: int(a <= b), '>=': lambda: int(a >= b), '+': lambda: a + b, '-': lambda: a - b, '*': lambda: a * b, '/': lambda: a / b}[o]()
+        return a
+
+    def args(self, n):
+        out = []
+        while len(out) < n:
+            if self.peek() == ',': self.i += 1
+            p = self.peek()
+            if p is None or not (p[0] in '"(!' or p[0].isalnum()): break
+            save = self.t, self.i; out.append(self.prim())
+        return out
+
+    def prim(self):
+        p = self.t[self.i]; self.i += 1; w = p.lower()
+        if p == '(': x = self.ex(0); assert self.t[self.i] == ')'; self.i += 1; return x
+        if p == '!': return int(not self.prim())
+        if p[0] == '"': return p[1:-1]
+        if p[0].isdigit(): return float(p) if '.' in p else int(p)
+        if w == 'playerref':
+            if self.peek() != '.': return 'player'
+            self.i += 1; p = self.t[self.i]; self.i += 1; w = p.lower()
+        if w == 'call':
+            s = self.prim(); a = self.args(10); t, i = self.t, self.i; r = Run(self.g, s, a); self.t, self.i = t, i
+            return r.res if r.res is not None else 0
+        if w in self.v: return self.v[w]
+        if w in FORMS: return w
+        name, n = CMD[w]; a = self.args(n)
+        if name == 'SetFunctionValue': assert self.res is None; self.res = a[0]; return 0
+        return self.g.cmd(name, a)
+
+
+class Game:
+    """the stand-in: time in ms; the weapon needs `holster` ms to go away and `equip` ms to come out"""
+
+    def __init__(self, ini=(), weapon=True, charge=50.0, holster=600, equip=500):
+        self.ini = dict(ini); self.cache, self.temp, self.saved, self.calls = {}, {}, {}, []
+        self.t = 0.0; self.out = self.want = weapon; self.move = None; self.hol, self.equ = holster, equip; self.refuse = False
+        self.gun = 'gun'; self.first = 1; self.menu = 0; self.sit = self.swim = self.dead = self.rag = self.pip = 0; self.act = -1; self.armor = 0
+        self.key = self.attack = self.aim = 0; self.idle = None; self.idle0 = 0; self.path = {}; self.forms = 0; self.noplay = False; self.noattach = False
+        self.has = set(); self.light = 0; self.log, self.sounds, self.shows = [], [], []; self.cb = {}; self.needle = []; self.lamp = 1; self.dial = None; self.states = []
+        if charge is not None: self.saved.update({'_JERKCharge': [charge], '_JERKDied': [0], '_JERKOff': [0]})
+        self.lens = dict(zip(('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow'), (800, 16717, 16717, 16733, 1100, 500))); self.boot()
+
+    def script(self, p):
+        if p not in self.cache: self.cache[p] = Script(os.path.join(UDF, p.replace('\\', '/')))
+        return self.cache[p]
+
+    def boot(self): self.cb = {}; Run(self, self.script('JERK\\Boot.gek'), [])
+
+    def store(self, n): return self.temp if n[0] == '*' else self.saved
+
+    def get(self, n): return self.store(n).get(n, [0])[0]
+
+    def action(self): return self.move[0] if self.move else self.act
+
+    def cmd(self, c, a):
+        if c in ('AuxVarGetFlt', 'AuxVarGetRef'):
+            q = self.store(a[0]).get(a[0], []); i = int(a[1]) if len(a) > 1 else 0; return q[i] if i < len(q) else 0
+        if c in ('AuxVarSetFlt', 'AuxVarSetRef'):
+            assert c == 'AuxVarSetRef' or not isinstance(a[1], str), a
+            q = self.store(a[0]).setdefault(a[0], []); i = int(a[2]) if len(a) > 2 else 0
+            if i < 0 or i >= len(q): q.append(a[1])
+            else: q[i] = a[1]
+            if a[0] == '*JERKAn' and (not self.states or self.states[-1] != a[1]): self.states.append(int(a[1]))
+            return 0
+        if c == 'AuxVarSetFromArr': self.store(a[0])[a[0]] = list(a[1]); return len(a[1])
+        if c == 'AuxVarErase': self.store(a[0]).pop(a[0], None); return 0
+        if c == 'AuxVarSize': return len(self.store(a[0]).get(a[0], []))
+        if c == 'CompileScript': return self.script(a[0])
+        if c == 'IsFormValid': return int(bool(a[0]))
+        if c == 'GetTimePlayed': return self.t
+        if c == 'GetGlobalTimeMultiplier': return 1.0
+        if c == 'IsKeyPressed': return self.key
+        if c == 'IsControlPressed': return {4: self.attack, 6: self.aim}[a[0]]
+        if c == 'TogglePipBoyLight':
+            if a: self.light = a[0]
+            return self.light
+        if c == 'PlaySound': self.sounds.append((self.t, a[0])); return 0
+        if c == 'Rand': return random.uniform(a[0], a[1])
+        if c == 'GetINIString': return self.ini.get(a[0], '')
+        if c == 'ToNumber': return float(a[0])
+        if c == 'Sv_Length': return len(a[0])
+        if c == 'NVRGetSetting': return -1 if 'Interiors' in a[0] else 1000
+        if c == 'WriteStringToFile': self.log.append((round(self.t), re.sub(r'%[.\d]*[a-z]', '%s', a[2].replace('%%', '')) % tuple(a[3:]))); return 0
+        if c == 'SetUIFloat':
+            if a[0].endswith('/visible') and a[1] == 1: self.shows.append(self.t)
+            return 0
+        if c == 'Sv_Construct': return a[0]
+        if c == 'SetGameMainLoopCallback': self.cb[a[3]] = a[0]; return 0
+        if c == 'FileExists': return int(os.path.exists(os.path.join(MOD, a[0].replace('\\', '/'))))
+        if c == 'TempCloneForm': self.forms += 1; return 'idle%d' % self.forms
+        if c == 'SetIdleAnimPath': assert os.path.exists(os.path.join(MOD, 'meshes', a[1].replace('\\', '/'))), a; self.path[a[0]] = a[1].split('\\')[-1][:-3]; return 0
+        if c == 'Ar_List': return list(a)
+        if c == 'Ar_Cat': a[0].extend(a[1]); return 0
+        if c == 'Ceil': return -int(-a[0] // 1)
+        if c == 'Floor': return int(a[0] // 1)
+        if c == 'Abs': return abs(a[0])
+        if c == 'MenuMode': return int(self.menu == a[0])
+        if c == 'IsPC1stPerson': return self.first
+        if c == 'GetEquippedObject': return self.gun if a[0] == 5 else 'armor'
+        if c == 'IsPowerArmor': return self.armor
+        if c in ('GetSitting', 'IsPlayerSwimming', 'GetDead', 'GetIsRagdolled', 'GetPipBoyMode'): return dict(GetSitting=self.sit, IsPlayerSwimming=self.swim, GetDead=self.dead, GetIsRagdolled=self.rag, GetPipBoyMode=self.pip)[c]
+        if c == 'ModelHasBlock': return int(a[1].startswith('##JERKNeedle') and 'gen' in self.has or a[1].startswith('##JERKPlug') and 'bat' in self.has or a[1] in self.has)
+        if c == 'InsertNode': self.has.add(a[2].split('|')[1]); return 1
+        if c == 'AttachModel':
+            k = 'gen' if 'kinetic' in a[2] else 'bat'; assert ('R|' if k == 'gen' else 'L|') in a[2]
+            if a[1] == 3 and not self.noattach: self.has.add(k)
+            if a[1] == 2: self.has.discard(k)
+            return 1
+        if c == 'ForcePlayIdle':
+            if not self.noplay: self.idle, self.idle0 = a[0], self.t; self.calls.append((self.t, self.path[a[0]]))
+            return 1
+        if c == 'ForceStopIdle': self.idle = None; return 1
+        if c == 'IsIdlePlayingEx': return int(self.idle == a[0])
+        if c == 'IsIdlePlaying': return int(self.idle is not None)
+        if c == 'IsWeaponOut': return int(self.out)
+        if c == 'SetWeaponOut': self.want = bool(a[0]); return 0
+        if c == 'GetAnimAction': return self.action()
+        if c == 'SetNifBlockRotation': self.needle.append((self.t, a[3])); return 0
+        if c == 'SetNifBlockFlag': self.lamp = a[2]; return 0
+        if c == 'SetMaterialPropertyValue': assert a[2] >= 0; self.dial = a[2]; return 0
+        if c in ('GetPCUsingIronSights', 'IsInKillCam', 'RefreshAnimData', 'Sv_Destruct', 'IsComponentLoaded', 'InjectUIComponent', 'SetUIString', 'NVRSetSetting', 'PrintC'): return 0
+        raise Exception('no ' + c)
+
+    def frame(self, dt=16.7):
+        self.t += dt
+        if self.menu: Run(self, self.cb[2], []); return
+        if self.idle and self.idle.startswith('idle') and self.t - self.idle0 > self.lens[self.path[self.idle]] + 40: self.idle = None
+        if self.move:
+            if self.t >= self.move[1]: self.out = self.move[0] == 0; self.move = None
+        elif self.want != self.out and not self.sit and not self.swim and not (self.refuse and not self.want): self.move = (int(not self.want), self.t + (self.equ if self.want else self.hol))
+        Run(self, self.cb[1], [])
+        s = self.get('*JERKAn'); assert s in range(8)
+        assert not (s in (0, 7) and {'gen', 'bat'} & self.has), 'a model is left in the hand'
+        if 3 <= s <= 6: assert not self.out or self.get('*JERKAn') == 7, 'weapon and device together'
+
+    def run(self, ms):
+        end = self.t + ms
+        while self.t < end: self.frame(random.uniform(8, 24))
+
+    def reload(self, keep):
+        """a load in the same game session: saved variables from the save, the temporary ones live on, the model is new"""
+        self.saved = {k: list(v) for k, v in keep[0].items()}; self.out = self.want = keep[1]; self.move = None; self.idle = None; self.menu = 0; self.key = 0; self.boot()
+
+    def save(self): return {k: list(v) for k, v in self.saved.items()}, self.out
+
+    def clean(self, weapon):
+        assert self.get('*JERKAn') == 0 and not {'gen', 'bat'} & self.has and self.idle is None and self.out == weapon and self.want == weapon and self.saved.get('_JERKWpn', [0])[0] == 0, \
+            (self.get('*JERKAn'), self.has, self.idle, self.out, self.want, self.log)
+
+
+def scenes():
+    def hold():
+        g = Game(charge=10.0, ini={'Debug:Readout': '1'}); g.run(200); g.key = 1; g.run(600 + 800 + 5500 + 60); c = g.get('_JERKCharge'); assert 40 < c < 47, c
+        assert not g.shows and all(s[1] == 'phyweaponpistoll' for s in g.sounds); g.key = 0; g.run(3000); g.clean(True)
+        assert g.states == [0, 1, 2, 3, 4, 5, 6, 7, 0], g.states; a = [x[1] for x in g.needle]; return '10 -> %.1f%% in 5.5 s, needle %.1f..%.1f deg, %d strokes' % (g.get('_JERKCharge'), min(a), max(a), len(g.sounds))
+    def long():
+        g = Game(charge=0.0); g.saved['_JERKDied'] = [1]; g.key = 1; g.run(40000); assert g.light == 1; s = [c[1] for c in g.calls]; assert len(s) >= 3 and all(x != y for x, y in zip(s, s[1:])); g.key = 0; g.run(3000); g.clean(True); return ' '.join(s) + ', %.0f%%, the light came back' % g.get('_JERKCharge')
+    def tap():
+        g = Game(); g.key = 1; g.run(60); g.key = 0; g.run(5000); g.clean(True); assert [c[1] for c in g.calls] == ['Draw', 'Inspect', 'Stow'] and not g.sounds; return 'draw, inspect, stow, weapon back, charge unchanged'
+    def holstered():
+        g = Game(weapon=False); g.key = 1; g.run(3000); g.key = 0; g.run(4000); g.clean(False); assert 1 not in g.states; return 'stays holstered'
+    def again():
+        g = Game(); g.key = 1; g.run(3000); g.key = 0; g.run(500); g.key = 1; g.run(1500); assert g.get('*JERKAn') == 4; g.key = 0; g.run(1300); assert g.get('*JERKAn') == 6; g.key = 1; g.run(1600); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); assert g.states.count(1) == 1; return 'back to the shake from inspect and from stow, weapon put away once'
+    def stop(what, when, want=True):
+        def f():
+            g = Game(weapon=want); g.key = 1; g.run(when); what(g); g.frame(); n = len(g.has & {'gen', 'bat'}); assert n == 0; g.run(700); g.attack = g.aim = 0; g.run(300); undo(g); g.run(3500); assert g.get('*JERKAn') == 0, g.states
+            g.key = 0; g.run(3000); g.clean(want); return 'models gone in the same frame; ' + (g.log[-2][1] if want else g.log[-1][1])
+        return f
+    def undo(g): g.first = 1; g.menu = 0; g.sit = g.swim = g.rag = g.pip = 0; g.act = -1
+    def at(k, v): return lambda g: setattr(g, k, v)
+    def refuse():
+        g = Game(); g.refuse = True; g.key = 1; g.run(4000); assert g.get('*JERKAn') == 0 and not g.calls and not g.sounds and len(g.shows) == 1; g.key = 0; g.run(1000); g.clean(True); return 'nothing drawn, the charge shown once'
+    def third():
+        g = Game(charge=10.0); g.first = 0; g.key = 1; g.run(5600); assert not g.calls and g.out and 40 < g.get('_JERKCharge') < 46 and g.shows; g.key = 0; g.run(500); g.clean(True); return 'charges as before, %.0f%%, number shown' % g.get('_JERKCharge')
+    def busy():
+        g = Game(); g.act = 9; g.key = 1; g.run(1500); assert g.states == [0]; g.act = -1; g.run(2500); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); return 'waits for the end of a reload'
+    def dead():
+        g = Game(); g.key = 1; g.run(3000); g.dead = 1; g.key = 0; g.run(500); assert g.get('*JERKAn') == 0 and not g.has & {'gen', 'bat'}; return 'all away'
+    def load():
+        g = Game(); g.key = 1; g.run(3000); s = g.save(); assert not s[1]; g.reload(s); g.run(3000); g.clean(True)
+        g.key = 1; g.run(3000); g.reload(({k: v for k, v in s[0].items() if k != '_JERKWpn'}, True)); g.run(1000); g.clean(True); g.key = 1; g.run(3000); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); return 'weapon out again after loading that save; an older save stays as it was'
+    def newgame():
+        g = Game(); g.key = 1; g.run(3000); s = g.save(); h = Game(weapon=False); h.reload(s); h.run(3000); h.clean(True); return 'weapon out again also after a restart of the game'
+    def noplay():
+        g = Game(); g.noplay = True; g.key = 1; g.run(9000); assert g.get('_JERKCharge') > 60 and not g.has & {'gen', 'bat'}; g.key = 0; g.run(3000); g.clean(True); return g.log[-2][1] + '; charges without it'
+    def noattach():
+        g = Game(); g.noattach = True; g.key = 1; g.run(9000); assert g.get('_JERKCharge') > 60; g.key = 0; g.run(3000); g.clean(True); return 'charges without it'
+    def pause():
+        g = Game(); g.key = 1; g.run(3000); g.menu = 1013; g.run(4000); assert g.get('*JERKAn') == 4; g.idle0 += 4000; g.menu = 0; g.run(1000); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); return 'stands still and goes on'
+    def squeeze():
+        g = Game(ini={'Model:Device': 'Squeeze'}); assert sum('Squeeze' in x[1] for x in g.log) == 1; g.key = 1; g.run(3000); assert g.get('*JERKAn') == 4; h = Game(ini={'Model:Device': 'None'}); h.key = 1; h.run(3000); assert not h.calls and h.sounds; return 'Squeeze: one log line, Kinetic; None: no hands'
+    def lamp():
+        o = []
+        for c in (50, 15, 3, 0):
+            g = Game(charge=float(c), ini={'Battery:PumpAdd': '0.1'}, weapon=False); g.saved['_JERKCharge'] = [float(c)]; g.key = 1; g.run(900); q = []
+            if c == 0: g.key = 0; g.run(100)
+            for i in range(120):
+                g.frame(); q.append(g.lamp)
+                if g.get('*JERKAn') not in (2, 3, 4, 5, 6): q.pop(); break
+            o.append('%d%%: %d changes, dial %.2f' % (c, sum(a != b for a, b in zip(q, q[1:])), g.dial / 0.15))
+        return '; '.join(o)
+    S = dict(hold=hold, long=long, tap=tap, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, lamp=lamp)
+    for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
+                  ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
+        for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw')):
+            if (nm, k) == ('stagger', 'holster'): continue
+            S['%s in %s' % (nm, k)] = stop(w, t)
+        S[nm + ', was holstered'] = stop(w, 3000, False)
+    return S
+
+
+if __name__ == '__main__':
+    bad = 0
+    for k, f in scenes().items():
+        if len(sys.argv) > 1 and sys.argv[1] not in k: continue
+        random.seed(4)
+        try: print('ok    %-24s %s' % (k, f()))
+        except Exception as e:
+            bad += 1; print('FAIL  %-24s %s %s' % (k, type(e).__name__, e))
+            if len(sys.argv) > 1: raise
+    print('%d failed' % bad); sys.exit(bad > 0)

@@ -8,6 +8,10 @@ Begin Function {}
 	Int iHSFHeld
 	Int iHSFLk
 	Int iHSFKey
+	Int iHSFMd
+	Int iHSFAn
+	Int iHSFMo
+	Int iHSFSnd
 	Float fHSFNow
 	Float fHSFDt
 	Float fHSFC
@@ -19,6 +23,7 @@ Begin Function {}
 	Float fHSFPt
 	Float fHSFV
 	Float fHSFW
+	Float fHSFAdd
 	Ref rHSFShow
 	Ref rHSFFn
 
@@ -86,13 +91,40 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	; the charge key. *JERKKt how long it is held, *JERKPt how far the pump is, *JERKLk 1 = stopped until let go
+	; the charge key
 	Let iHSFKey := PlayerRef.AuxVarGetFlt "*JERKKey"
 	If iHSFKey > 0
 		Let iHSFHeld := IsKeyPressed iHSFKey
 	EndIf
+
+	; the device in the hands (*JERKMd 1 = its files are there): Prop.gek runs while the key is down or the device is
+	; out and says what a stroke adds. *JERKMo 2 = this press charges without it, as below
+	Let fHSFAdd := 0
+	Let iHSFSnd := 0
+	Let iHSFMd := PlayerRef.AuxVarGetFlt "*JERKMd"
+	Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+	Let iHSFMo := PlayerRef.AuxVarGetFlt "*JERKMo"
+	If iHSFHeld == 0 && iHSFMo != 0
+		Let iHSFMo := 0
+		PlayerRef.AuxVarSetFlt "*JERKMo" 0
+	EndIf
+	If iHSFAn > 0 || (iHSFMd == 1 && iHSFHeld == 1 && iHSFMo == 0)
+		Let rHSFFn := CompileScript "JERK\Prop.gek"
+		Let fHSFAdd := Call rHSFFn iHSFHeld fHSFDt
+		Let iHSFMo := PlayerRef.AuxVarGetFlt "*JERKMo"
+		Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+		If fHSFAdd > 0
+			Let iHSFSnd := 1
+		EndIf
+	ElseIf iHSFMd == 1
+		PlayerRef.AuxVarSetFlt "*JERKAt" 0
+	Else
+		Let iHSFMo := 2
+	EndIf
+
+	; without the device. *JERKKt how long it is held, *JERKPt how far the pump is, *JERKLk 1 = stopped until let go
 	Let fHSFKt := PlayerRef.AuxVarGetFlt "*JERKKt"
-	If iHSFHeld == 1
+	If iHSFHeld == 1 && iHSFMo == 2
 		Let iHSFLk := PlayerRef.AuxVarGetFlt "*JERKLk"
 		Let fHSFPt := PlayerRef.AuxVarGetFlt "*JERKPt"
 		Let fHSFKw := fHSFKt
@@ -117,24 +149,7 @@ Begin Function {}
 				If fHSFPt >= fHSFV
 					; a finished pump
 					Let fHSFPt -= fHSFV
-					Let fHSFC += PlayerRef.AuxVarGetFlt "*JERKPAd"
-					If fHSFC > 100
-						Let fHSFC := 100
-					EndIf
-					PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFC
-					If Eval (PlayerRef.AuxVarGetFlt "*JERKSnd") == 1
-						PlaySound UIPipBoyHolotapeStop
-					EndIf
-					If Eval (PlayerRef.AuxVarGetFlt "_JERKDied") == 1
-						PlayerRef.AuxVarSetFlt "_JERKDied" 0
-						If iHSFOn == 0
-							TogglePipBoyLight 1
-							Let iHSFOn := 1
-							PlayerRef.AuxVarSetFlt "*JERKGs" 1
-							PlayerRef.AuxVarSetFlt "*JERKGr" 150
-						EndIf
-					EndIf
-					Call rHSFShow 0
+					Let fHSFAdd += PlayerRef.AuxVarGetFlt "*JERKPAd"
 				EndIf
 			EndIf
 			; held long enough to be no tap: show the charge from here on
@@ -156,6 +171,40 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*JERKKt" 0
 		PlayerRef.AuxVarSetFlt "*JERKPt" 0
 		PlayerRef.AuxVarSetFlt "*JERKLk" 0
+	EndIf
+
+	; a finished pump or stroke: the charge, a sound, and a light that went out empty comes back
+	Let iHSFLk := 0
+	If fHSFAdd > 0
+		Let iHSFLk := 1
+		Let fHSFC += fHSFAdd
+		If fHSFC > 100
+			Let fHSFC := 100
+		EndIf
+		PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFC
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKSnd") == 1
+			If iHSFSnd == 1
+				; a light rattle, one of three
+				PlaySound PHYWeaponPistolL
+			Else
+				PlaySound UIPipBoyHolotapeStop
+			EndIf
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "_JERKDied") == 1
+			PlayerRef.AuxVarSetFlt "_JERKDied" 0
+			If iHSFOn == 0
+				TogglePipBoyLight 1
+				Let iHSFOn := 1
+				PlayerRef.AuxVarSetFlt "*JERKGs" 1
+				PlayerRef.AuxVarSetFlt "*JERKGr" 150
+			EndIf
+		EndIf
+		Call rHSFShow 0
+	EndIf
+	; the meter on the generator
+	If iHSFAn >= 2 && iHSFAn <= 6
+		Let rHSFFn := CompileScript "JERK\Meter.gek"
+		Call rHSFFn fHSFC fHSFDt iHSFLk
 	EndIf
 
 	If fHSFC != fHSFCw

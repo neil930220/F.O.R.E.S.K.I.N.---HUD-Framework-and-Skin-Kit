@@ -266,6 +266,10 @@ def check(k, wire, S):
     print('%-8s cable ends %.1f..%.1f apart of %.1f%s' % (k, d.min(), d.max(), full, '   TOO SHORT' if d.max() > 0.97 * full else ''))
 
 
+def script(times):
+    duo.script(times, 'Kinetic', os.path.join(common.MOD, 'NVSE', 'user_defined_functions', 'JERK', 'Kinetic.gek'), ('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow'))
+
+
 def main():
     st = common.stage()
     if not os.path.exists(GRIPS): json.dump(grips(st), open(GRIPS, 'w'), indent=1)
@@ -277,6 +281,7 @@ def main():
         print('%-8s %5.2f s %4d kB  strokes %d' % (k, t[-1], size // 1024, len(info.get('ends', []))))
         times[k] = dict(length=round(float(t[-1]), 4), strokes=[round(e, 3) for e in info.get('ends', [])])
     json.dump(times, open(os.path.join(HERE, 'kinetic_times.json'), 'w'), indent=1)
+    script(times)
     for k, r in rep.items():
         for i, nm in enumerate(('right', 'left')):
             q = lambda w: '%.0f..%.0f' % (min(x[i][w] for x in r), max(x[i][w] for x in r))

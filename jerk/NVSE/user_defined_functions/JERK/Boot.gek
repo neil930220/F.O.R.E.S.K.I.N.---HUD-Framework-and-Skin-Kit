@@ -10,6 +10,10 @@ Begin Function {}
 	Float fHSFV
 	Float fHSFW
 	Float fHSFX
+	Ref rHSFClip
+	Int iHSFI
+	Int iHSFMd
+	String_Var sHSFV
 
 	Let rHSFFn := CompileScript "JERK\Apply.gek"
 	Let rHSFIni := CompileScript "JERK\Ini.gek"
@@ -22,6 +26,8 @@ Begin Function {}
 
 	Let fHSFV := Call rHSFIni "Debug:Debug" 1 0 1
 	PlayerRef.AuxVarSetFlt "*JERKDbg" fHSFV
+	Let fHSFV := Call rHSFIni "Debug:Readout" 1 0 2
+	PlayerRef.AuxVarSetFlt "*JERKRd" fHSFV
 	Let fHSFV := Call rHSFIni "Controls:ChargeKey" 22 0 255
 	PlayerRef.AuxVarSetFlt "*JERKKey" fHSFV
 	Let fHSFV := Call rHSFIni "Controls:TapMs" 250 50 1000
@@ -106,7 +112,68 @@ Begin Function {}
 	Let fHSFV := GetTimePlayed 0
 	PlayerRef.AuxVarSetFlt "*JERKT" fHSFV
 
-	; the test readout, once per game session
+	; ---- the device. First what a load in the middle of it left behind: the models are taken away
+	Let rHSFFn := CompileScript "JERK\Hold.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKAn" 0
+	PlayerRef.AuxVarSetFlt "*JERKAt" 0
+	PlayerRef.AuxVarSetFlt "*JERKAk" 0
+	PlayerRef.AuxVarSetFlt "*JERKMo" 0
+	PlayerRef.AuxVarSetFlt "*JERKLo" 0
+	PlayerRef.AuxVarSetFlt "*JERKAp" (0 - 1)
+	; saved while the weapon was put away for it: state 7 of Prop.gek takes it out again
+	If Eval (PlayerRef.AuxVarGetFlt "_JERKWpn") == 1
+		PlayerRef.AuxVarSetFlt "*JERKAn" 7
+	EndIf
+	; Device: None = no hands, Squeeze is not there yet = Kinetic
+	Let iHSFMd := 1
+	Let sHSFV := GetINIString "Model:Device" "JERK/JERK"
+	If Eval sHSFV == "None"
+		Let iHSFMd := 0
+	EndIf
+	If iHSFMd == 1
+		If Eval !(FileExists "meshes\JERK\kinetic.nif") || !(FileExists "meshes\JERK\battery.nif") || !(FileExists "meshes\characters\_male\idleanims\JERK\Kinetic\Draw.kf")
+			Let iHSFMd := 2
+		EndIf
+	EndIf
+	Let fHSFV := 0
+	Let rHSFFn := CompileScript "JERK\Prop.gek"
+	Let rHSFClip := CompileScript "JERK\Kinetic.gek"
+	If Eval !(IsFormValid rHSFFn) || !(IsFormValid rHSFClip)
+		PrintC "[J.E.R.K.] a script of the device did not compile - see nvse.log"
+		Let iHSFMd := 3
+	EndIf
+	If iHSFMd == 1
+		; lengths and stroke times, and one idle form for each clip: new ones at every load, like the forms made here
+		; they are not in the save
+		Let fHSFV := 1
+		Call rHSFClip
+		PlayerRef.AuxVarErase "*JERKId"
+		Let iHSFI := 0
+		While iHSFI < 6
+			Let rHSFClip := TempCloneForm LooseTalkLHCasualH060 1
+			PlayerRef.AuxVarSetRef "*JERKId" rHSFClip (0 - 1)
+			If iHSFI == 0
+				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Draw.kf"
+			ElseIf iHSFI == 1
+				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Shake1.kf"
+			ElseIf iHSFI == 2
+				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Shake2.kf"
+			ElseIf iHSFI == 3
+				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Shake3.kf"
+			ElseIf iHSFI == 4
+				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Inspect.kf"
+			Else
+				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Stow.kf"
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKMd" fHSFV
+
+	; the readout, once per game session
 	If Eval (IsComponentLoaded "HUDMainMenu/JERKRead") != 1
 		InjectUIComponent "HUDMainMenu" "<text name=%qJERKRead%q><visible>0</visible><string></string><font>2</font><justify>2</justify><systemcolor>1</systemcolor><alpha>255</alpha><depth>5</depth><x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div></x><y><copy src=%qscreen()%q trait=%qheight%q/><mul>0.7</mul></y></text> "
 	EndIf
@@ -116,7 +183,15 @@ Begin Function {}
 		Let fHSFV := PlayerRef.AuxVarGetFlt "_JERKCharge"
 		Let fHSFW := NVRGetSetting "Shaders.Flashlight.Main" "Distance"
 		Let fHSFX := NVRGetSetting "Shaders.Flashlight.Main" "Dimmer"
-		WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K. prototype: loaded, charge %.1f, VegasShaders Distance %g Dimmer %g" fHSFV fHSFW fHSFX
+		WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K.: loaded, charge %.1f, VegasShaders Distance %g Dimmer %g" fHSFV fHSFW fHSFX
+		If iHSFMd == 1
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: Kinetic"
+			If Eval sHSFV == "Squeeze"
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: Squeeze has no hand animation yet - Kinetic instead"
+			EndIf
+		Else
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: none, charging without it (0 = set to None, 2 = files missing, 3 = scripts: %g)" iHSFMd
+		EndIf
 		; an indoor value of its own there replaces Main's, which is all that Apply.gek changes
 		Let fHSFW := NVRGetSetting "Shaders.Flashlight.Interiors" "Distance"
 		Let fHSFX := NVRGetSetting "Shaders.Flashlight.Interiors" "Dimmer"
@@ -125,6 +200,11 @@ Begin Function {}
 		EndIf
 	EndIf
 
+	Sv_Destruct sHSFV
+	Let rHSFFn := CompileScript "JERK\Menu.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 2
+	EndIf
 	Let rHSFFn := CompileScript "JERK\Tick.gek"
 	If Eval IsFormValid rHSFFn
 		SetGameMainLoopCallback rHSFFn 1 1 1

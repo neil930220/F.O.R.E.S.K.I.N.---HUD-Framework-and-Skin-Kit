@@ -1,0 +1,27 @@
+Begin Function {}
+
+	; every frame in menu mode, only while the device is out: a menu (dialogue, container, terminal, VATS, Pip-Boy ...)
+	; puts it away at once. Not the pause menu (1013): there the game stands still and goes on after it. Loading: the
+	; player's model may be gone just now, so Prop.gek ends it in the first frame after the loading.
+	Int iHSFAn
+	Int iHSFM
+	Ref rHSFFn
+	Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+	If iHSFAn < 1 || iHSFAn > 6
+		Return
+	EndIf
+	Let iHSFM := MenuMode 1007
+	If iHSFM == 1
+		PlayerRef.AuxVarSetFlt "*JERKLo" 1
+		Return
+	EndIf
+	Let iHSFM := MenuMode 1013
+	If iHSFM == 1
+		Return
+	EndIf
+	Let rHSFFn := CompileScript "JERK\Log.gek"
+	Call rHSFFn "a menu opened - away with it, state" iHSFAn
+	Let rHSFFn := CompileScript "JERK\End.gek"
+	Call rHSFFn
+
+End

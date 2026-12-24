@@ -162,3 +162,17 @@ def write(P, t, text, path, name='SpecialIdle', thin=('##JERKCable',)):
         w.add(node + '_JERK' if node.startswith('##') else node, LOW_PRIO.get(node, PRIO), tt, T[0] if still_t else T, Q[0] if still_q else Q, P[0][node][2])
     data = w.bytes(); kfw.check(data); open(path, 'wb').write(data)
     return len(data)
+
+
+def script(times, name, path, clips):
+    """lengths and stroke ends of the clips as a script (milliseconds) for Boot.gek; clips: the order of Play.gek"""
+    ms = lambda q: [int(round(v * 1000)) for v in q]; out = []
+    def arr(q, var):
+        for i in range(0, len(q), 20):
+            out.append('\tLet %s := Ar_List %s' % ('aHSFA' if i == 0 else 'aHSFB', ', '.join(map(str, q[i:i + 20]))))
+            if i: out.append('\tAr_Cat aHSFA aHSFB')
+        out.append('\tPlayerRef.AuxVarSetFromArr "%s" aHSFA' % var)
+    arr(ms([times[c]['length'] for c in clips]), '*JERKLn')
+    for i, c in enumerate([c for c in clips if times[c]['strokes']]): arr(ms(times[c]['strokes']), '*JERKK%d' % (i + 1))
+    open(path, 'w').write('Array_Var aHSFA\nArray_Var aHSFB\n\nBegin Function {}\n\n\t; made by jerk/tools/duo.py from the %s clips, milliseconds: *JERKLn their lengths (draw, shake 1 - 3, inspect,\n'
+                          '\t; stow), *JERKK1 - 3 where the strokes of the shake clips end\n%s\n\tLet aHSFA := Ar_Null\n\tLet aHSFB := Ar_Null\n\nEnd\n' % (name, '\n'.join(out)))
