@@ -69,22 +69,34 @@ def label(im, text):
 def sheet(sh, out):
     e = sh.times['Shake1']['strokes']
     if sh.kin:
-        T = np.arange(0, 4.1, 1 / 60); z = np.array([sh.seq['Shake1'].pose(t)['##jerkupperweight_jerk'][0][2] for t in T]); hi, lo = T[z.argmax()], T[z.argmin()]
-        shots = [('Draw', 0.30, 'draw 0.30 s'), ('Draw', 0.52, 'draw 0.52 s'), ('Shake1', hi - 0.20, 'shake: going up'), ('Shake1', hi, 'shake: upper spring stretched most'),
-                 ('Shake1', hi + 0.20, 'shake: going down'), ('Shake1', lo, 'shake: upper spring squeezed most'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
+        shots = [('Draw', 0.30, 'draw 0.30 s'), ('Draw', 0.46, 'draw 0.46 s'), ('Shake1', 0.14, 'shake: the arm throws it up'), ('Shake1', e[0], 'shake: the arm has stopped, the upper spring stretched most'),
+                 ('Shake1', 0.55, 'shake: the arm throws it down'), ('Shake1', e[1], 'shake: stopped, the upper spring squeezed most'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
     else:
         shots = [('Draw', 0.24, 'draw 0.24 s'), ('Draw', 0.44, 'draw 0.44 s'), ('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'),
                  ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
-    W = Image.new('RGB', (1920, 4 * 540 + 640), (20, 22, 24))
+    W = Image.new('RGB', (1920, 4 * 540 + 640 + 420 * sh.kin), (20, 22, 24))
     for i, (c, t, n) in enumerate(shots):
         sh.pose(c, t); W.paste(label(sh.draw((960, 540)), n), (960 * (i % 2), 540 * (i // 2)))
     for i, (yaw, n, nd) in enumerate(((100, 'right fist, from the left', common.NODE_R), (15, 'left fist, from behind', common.NODE), (-100, 'left fist, from the right', common.NODE))):
         sh.pose('Shake1', 0.0); W.paste(label(sh.close((640, 640), yaw, node=nd), n), (640 * i, 2160))
+    if sh.kin: W.paste(plot(), (0, 2800))
     W.save(out, quality=90); print(out)
 
 
+def plot(size=(1920, 420)):
+    """one loop of the Kinetic: how high the hand is, how far the upper head has slid against it, where the charge pulses fall"""
+    import kinetic
+    i = kinetic.shake('ShakeA')[2]; u, _, s, t = i['heads'][:4]; s = s - s.min(); W = Image.new('RGB', size, (24, 27, 30)); d = ImageDraw.Draw(W); f = ImageFont.load_default(size=22)
+    X = lambda x: 40 + (size[0] - 80) * x / t[-1]
+    for y in (340, 340 - 22 * float(s.max())): d.line((40, y, size[0] - 40, y), fill=(60, 66, 72))
+    for e in i['ends']: d.line((X(e), 50, X(e), 400), fill=(120, 90, 40), width=2)
+    d.line([(X(a), 340 - 22 * b) for a, b in zip(t, s)], fill=(240, 236, 220), width=5); d.line([(X(a), 340 - 22 * b) for a, b in zip(t, u)], fill=(240, 110, 70), width=4)
+    d.text((40, 10), 'hand height, %.1f units' % s.max(), font=f, fill=(240, 236, 220)); d.text((420, 10), 'upper head against the hand, %.1f units' % np.ptp(u), font=f, fill=(240, 110, 70))
+    d.text((980, 10), 'charge and click', font=f, fill=(200, 150, 70)); d.text((1240, 10), 'one loop, %.2f s' % t[-1], font=f, fill=(150, 156, 160)); return W
+
+
 def film(sh, out, fps=60):
-    tm = sh.times; loop2 = 4.1167 if sh.kin else 4.75
+    tm = sh.times; loop2 = 4.0333 if sh.kin else 4.75
     plan = [('Draw', 0, 0.80), ('Shake1', 0, loop2), ('Inspect', 0, 1.10), ('Stow', 0, 0.50)]
     size = (1280, 720)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',

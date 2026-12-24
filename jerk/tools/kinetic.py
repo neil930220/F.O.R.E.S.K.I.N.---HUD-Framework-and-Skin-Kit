@@ -47,26 +47,26 @@ def bodies(S, n):
 
 # ---- motion ---------------------------------------------------------------------------------------------------------------
 # the generator (right hand, x mirrored) and the battery (left hand, as it is)
-HOLD = dict(prop=np.array([-12.2, 22.5, -6.9]), axis=np.array([0.10, -0.36, 1.0]))
+HOLD = dict(prop=np.array([-11.9, 22.6, -7.75]), axis=np.array([0.10, -0.36, 1.0]))
 LOOK = dict(prop=np.array([-7.7, 17.9, -6.4]), axis=np.array([0.36, -0.86, 0.52]))
 AWAY = dict(prop=np.array([-13.0, 11.5, -27.0]), axis=np.array([-0.45, 0.15, 1.0]))
-BHOLD = dict(prop=np.array([-9.8, 20.0, -8.4]), axis=np.array([-0.06, -0.10, 1.0]), bend=8.0)
+BHOLD = dict(prop=np.array([-8.9, 20.0, -9.3]), axis=np.array([-0.06, -0.10, 1.0]), bend=8.0)
 BLOOK = dict(prop=np.array([-10.6, 19.5, -9.8]), axis=np.array([-0.12, -0.04, 1.0]), bend=8.0)
 BAWAY = dict(prop=np.array([-11.0, 12.5, -24.0]), axis=np.array([-0.30, 0.20, 1.0]), bend=2.0)
 
 
-def head(t, along, out, x=0.0, v=0.0, acc=None):
+def head(t, along, out, x=0.0, v=0.0, acc=None, z=0.36):
     """a head on its spring when the grip's middle moves by `along` on the rod: its shift from rest and the force it puts on
-    the grip, both counted upwards, force in units of spring stretch. out: +1 the upper head, -1 the lower one. A soft spring
-    (2 Hz) that swings on, and gets stiff in the last half unit before the coils close or the rod would end. acc: the grip's
+    the grip, both counted upwards, force in units of spring stretch. out: +1 the upper head, -1 the lower one. It gets stiff and
+    loses its swing in the last part before the coils close or the rod would end. acc: the grip's
     acceleration along the rod, where the rod turns as well"""
-    hz, z, soft, k = (2.05, 0.155, 0.5, 5.0) if out > 0 else (1.95, 0.165, 0.5, 5.0)         # the lower one carries the cable
+    hz, soft, k, c = 2.0 if out > 0 else 1.9, 0.8, 26.0, 2.6            # the lower one carries the cable
     a, b = (SHORT - REST, LONG_ - REST) if out > 0 else (REST - LONG_, REST - SHORT)
-    acc = np.gradient(np.gradient(along, t), t) if acc is None else acc; w = 2 * np.pi * hz; sub = 4; dt = (t[1] - t[0]) / sub; X, F, V = [x], [x], [v]
+    acc = np.gradient(np.gradient(along, t), t) if acc is None else acc; w = 2 * np.pi * hz; sub = 8; dt = (t[1] - t[0]) / sub; X, F, V = [x], [x], [v]
     for i in range(1, len(t)):
         for q in range(sub):
             o = max(x - (b - soft), 0) - max((a + soft) - x, 0); f = x + k * o * abs(o) / soft
-            v += dt * (-w * w * f - 2 * z * w * v - (acc[i - 1] + (acc[i] - acc[i - 1]) * (q + 1) / sub)); x += dt * v
+            v += dt * (-w * w * f - (2 * z + c * abs(o) / soft) * w * v - (acc[i - 1] + (acc[i] - acc[i - 1]) * (q + 1) / sub)); x += dt * v
         X.append(x); F.append(f); V.append(v)
     return np.array(X), np.array(F), np.array(V)
 
@@ -76,42 +76,45 @@ def inside(up, low, m=0.02):
     return np.clip(up, SHORT - REST + m, LONG_ - REST - m), np.clip(low, REST - LONG_ + m, REST - SHORT - m)
 
 
-# one stroke: (frames at 60, up length, share of the time going up, frames of rest at the bottom); a loop starts and ends at the
-# bottom, with the plain stroke, so that every loop can follow every other
-STD = (49, 1.00, 0.53, 0)
+# one stroke, in frames at 60: (push up, stop at the top, push down, stop at the bottom, length): the arm throws and stops, the
+# heads fly on. A loop starts and ends still at the bottom, with the plain stroke, so that every loop can follow every other
+STD = (13, 11, 13, 11, 1.00)
 LOOPS = {
-    'ShakeA': [STD, (50, 1.07, 0.54, 0), (48, 0.94, 0.52, 0), (51, 1.12, 0.55, 0), STD],
-    'ShakeB': [STD, (51, 1.13, 0.55, 0), (48, 0.90, 0.52, 9), (50, 1.05, 0.53, 0), STD],
-    'ShakeC': [STD, (48, 0.93, 0.53, 0), (49, 1.03, 0.51, 0), (52, 1.15, 0.56, 0), (48, 0.95, 0.52, 0), STD]}
-TRAVEL = 4.8                                                            # units from bottom to top of a stroke of length 1
-RUN = 8                                                                 # plain strokes before a loop: the springs swing evenly by then
-PRE = 2 * STD[0]                                                        # frames of them that the cable gets
+    'ShakeA': [STD, (13, 12, 13, 11, 1.05), (12, 10, 13, 11, 0.95), (14, 12, 13, 12, 1.07), STD],
+    'ShakeB': [STD, (13, 12, 14, 12, 1.07), (12, 10, 12, 20, 0.93), (13, 12, 13, 11, 1.03), STD],
+    'ShakeC': [STD, (12, 10, 13, 11, 0.94), (13, 11, 12, 11, 1.02), (14, 13, 13, 12, 1.08), (12, 11, 13, 11, 0.97), STD]}
+TRAVEL = 8.8                                                            # units from bottom to top of a stroke of length 1
+RUN = 5                                                                 # plain strokes before a loop: the springs swing evenly by then
+PRE = 2 * sum(STD[:4])                                                  # frames of them that the cable gets
+
+
+def push(f, p=0.84):
+    """0 - 1: a firm start, faster and faster, then a hard stop (p = the share of the time spent getting faster)"""
+    g = np.linspace(0, 1, 1001); v = np.where(g < p, np.sin(np.pi / 2 * np.minimum(g / p, 1)) ** 1.5, np.cos(np.pi / 2 * np.clip((g - p) / (1 - p), 0, 1)) ** 1.5)
+    c = np.concatenate([[0], np.cumsum((v[1:] + v[:-1]) / 2)]); return np.interp(f, g, c / c[-1])
 
 
 def strokes(seq, t0, wander):
-    """turning points of the height (0 = bottom, 1 = a full stroke); wander: the strokes whose bottom may sit a little higher or lower"""
-    kt, kv, low = [t0], [0.0], 0.0
-    for n, (T, up, share, rest) in enumerate(seq):
-        t = kt[-1]; nxt = 0.05 * (((n * 7) % 5) - 2) / 2 if n in wander else 0.0; T, rest = T / FPS, rest / FPS
-        kt += [t + T * share, t + T]; kv += [up, nxt]; low = nxt
-        if rest: kt.append(t + T + rest); kv.append(low)
-    return np.array(kt), np.array(kv)
+    """[(start, end, height there, height after)] of the pushes (0 = bottom, 1 = a full stroke); wander: the strokes whose bottom may
+    sit a little higher or lower"""
+    out, low, t = [], 0.0, t0
+    for n, (u, a, d, b, up) in enumerate(seq):
+        nxt = 0.04 * (((n * 7) % 5) - 2) / 2 if n in wander else 0.0; u, a, d, b = [q / FPS for q in (u, a, d, b)]
+        out += [(t, t + u, low, up), (t + u + a, t + u + a + d, up, nxt)]; t += u + a + d + b; low = nxt
+    return out, t
 
 
 def shake(name):
     """one loop: (times, list of frame controls, info), with a run-up of plain strokes. The heads are simulated from the hand's
     path; in the last stroke what is left of the loop's own swing is led back to the even one"""
     pre, post = [STD] * RUN, [STD] * 2
-    T = lambda s: sum(x[0] + x[3] for x in s) / FPS
-    m = len(LOOPS[name]); kt, kv = strokes(pre + LOOPS[name] + post, -T(pre), range(RUN + 1, RUN + m - 2))
-    dur = T(LOOPS[name]); n = int(round(dur * FPS)); std = STD[0] / FPS
-    h = 1 / 240; t = np.arange(round(kt[0] * 240), round(kt[-1] * 240) + 1) * h; at = lambda a: int(round((a - t[0]) / h))
-    # smooth half waves between the turning points: no speed at the ends, soft turn
-    y = np.empty_like(t)
-    for i in range(len(kt) - 1):
-        q = (t >= kt[i] - 1e-9) & (t <= kt[i + 1] + 1e-9); f = np.clip((t[q] - kt[i]) / (kt[i + 1] - kt[i]), 0, 1)
-        y[q] = kv[i] + (kv[i + 1] - kv[i]) * (1 - np.cos(np.pi * f)) / 2
-    y = gaussian_filter1d(y, 0.014 / h, mode='nearest')
+    T = lambda s: sum(sum(x[:4]) for x in s) / FPS
+    m = len(LOOPS[name]); P, stop = strokes(pre + LOOPS[name] + post, -T(pre), range(RUN + 1, RUN + m - 2))
+    dur = T(LOOPS[name]); n = int(round(dur * FPS)); std = sum(STD[:4]) / FPS
+    h = 1 / 240; t = np.arange(round(-T(pre) * 240), round(stop * 240) + 1) * h; at = lambda a: int(round((a - t[0]) / h))
+    y = np.zeros_like(t)
+    for a, b, p, q in P: y[t >= a - 1e-9] = p + (q - p) * push(np.clip((t[t >= a - 1e-9] - a) / (b - a), 0, 1))
+    y = gaussian_filter1d(y, 0.009 / h, mode='nearest')
     s = TRAVEL * y                                                      # travel of the wrist along the stroke
     rng = np.random.default_rng({'ShakeA': 3, 'ShakeB': 11, 'ShakeC': 23}[name])
     env = np.clip(np.minimum(t, dur - t) / 0.6, 0, 1); env = env * env * (3 - 2 * env)
@@ -128,25 +131,28 @@ def shake(name):
     for _ in range(4):
         (up, fu, vu), (low, fl, vl) = head(t, s + give, 1), head(t, s + give, -1)
         up, fu, low, fl, vu, vl = [even(a) for a in (up, fu, low, fl, vu, vl)]; pull = fu + fl
-        give = even(spring(t, 0.085 * pull, 2 * np.pi * 3.4, 0.5))
+        pull = 3 * np.tanh(pull / 3); give = even(spring(t, 0.075 * pull, 2 * np.pi * 3.4, 0.6))
     up, low = inside(up, low); s = s + give; v = np.gradient(s, h)
-    # the wrist trails the forearm and swings past it at each turn; the heads' pull bends it further, late
-    lag = even(spring(t, -v * 0.17 + 0.75 * pull, 2 * np.pi * 2.9, 0.38))
-    roll = even(spring(t, v * 0.075, 2 * np.pi * 2.6, 0.5)) + drift(1.8)
-    side = 0.055 * s + even(spring(t, v * 0.011, 2 * np.pi * 2.2, 0.5)) + drift(0.40)
-    fwd = -0.10 * s + drift(0.35)
+    # the wrist flicks ahead of the arm: tipped up before the push up has got going, tipped down before the push down, a little past
+    # it at each stop, and it gives way when the heads come to their ends
+    ahead = np.interp(t + 0.045, t, y)
+    lag = even(spring(t, 12.5 * (ahead - 0.5) - 0.9 * pull, 2 * np.pi * 4.6, 0.48))
+    roll = even(spring(t, v * 0.040, 2 * np.pi * 3.2, 0.5)) + drift(1.6)
+    side = 0.055 * s + even(spring(t, v * 0.006, 2 * np.pi * 2.6, 0.5)) + drift(0.35)
+    fwd = 0.012 * (s - TRAVEL / 2) ** 2 + 0.10 * s + drift(0.30)        # an arc around the elbow, hardly nearer to the eyes at the top
     # the heads nod after the wrist, sideways to the rod
     nod = lambda a, g: 2.3 * np.tanh(g * even(spring(t, a, 2 * np.pi * 2.6, 0.22) - a) / 2.3)
     nl, nr = nod(lag, 0.30), nod(roll, 0.30)
-    eff = gaussian_filter1d(np.abs(pull), 0.03 / h) / 3.0               # how hard the hand has to hold
-    grip = 0.18 + 0.75 * eff
+    # the fist closes hard while it throws and while it stops the weights
+    eff = np.clip(gaussian_filter1d(np.abs(np.gradient(v, h)), 0.030 / h) / 900 + gaussian_filter1d(np.abs(pull), 0.03 / h) / 9, 0, 1)
+    grip = 0.08 + 1.05 * eff
     for T0, rest in _pauses(name): grip -= 0.95 * np.exp(-((t - T0 - rest * 0.6) / 0.08) ** 2)      # the hand opens a little and takes a new hold
-    grip = even(gaussian_filter1d(np.clip(grip, -0.7, 1.2), 0.03 / h))
+    grip = even(gaussian_filter1d(np.clip(grip, -0.7, 1.2), 0.025 / h))
     lo = np.interp(0, t, s)
     # the battery hand: steadier; pulled a little the other way by each stroke, late and soft, and braced on the hard ones
-    bz = even(spring(t, -0.085 * (s - TRAVEL / 2) - 0.004 * v, 2 * np.pi * 2.2, 0.45)) + drift(0.28)
-    bx = even(spring(t, 0.009 * v, 2 * np.pi * 1.9, 0.5)) + drift(0.35); by = drift(0.25)
-    bt = even(spring(t, -0.040 * v, 2 * np.pi * 2.3, 0.4)) + drift(1.2)
+    bz = even(spring(t, -0.085 * (s - TRAVEL / 2) - 0.007 * v, 2 * np.pi * 2.4, 0.42)) + drift(0.28)
+    bx = even(spring(t, 0.006 * v, 2 * np.pi * 1.9, 0.5)) + drift(0.35); by = drift(0.25)
+    bt = even(spring(t, -0.045 * v, 2 * np.pi * 2.3, 0.4)) + drift(1.2)
     bg = even(gaussian_filter1d(np.clip(0.10 + 0.40 * eff, 0, 0.9), 0.04 / h))
     z0 = lambda a: a - np.interp(0, t, a)
     fr = np.arange(-PRE, n + 1) / FPS; g = lambda a: np.interp(fr, t, a)
@@ -154,22 +160,23 @@ def shake(name):
     BX, BY, BZ, BT, BG = [g(a) for a in (z0(bx), by, z0(bz), z0(bt), bg)]; C = []
     for i in range(len(fr)):
         C.append(dict(swing=(S[i], X[i], F[i]), lag=L[i], roll=R[i], grip=G[i], up=U[i], low=D[i], nod=(NL[i], NR[i]),
-                      shoulder=(0.35 * S[i], 0.25 * S[i]), elbow=(-0.55 - 0.012 * S[i], -0.35 + 0.0012 * V[i], -1.0),
+                      shoulder=(0.30 * S[i], 0.20 * S[i] + 0.006 * V[i]), elbow=(-0.55 - 0.022 * S[i], -0.35 + 0.0020 * V[i], -1.0),
                       bat=(BX[i], BY[i], BZ[i], BT[i], BG[i])))
-    # a charge pulse each time the heads turn at an end, up and down: two for a stroke
-    w = np.where((t > 1e-6) & (t <= dur + 1e-6))[0]; mid = (up + low) / 2; d = np.gradient(mid, h); ends = []
-    for i in w:
-        if d[i - 1] * d[i] <= 0 and d[i - 1] != 0 and abs(mid[i]) > 0.45 and (not ends or t[i] - ends[-1] > 0.25): ends.append(float(t[i]))
+    # a charge pulse each time the heads come to an end after a stop: two for a stroke
+    mid = gaussian_filter1d((up + low) / 2, 2); ends = []
+    for a, b, p, q in P:
+        if -1e-6 <= a < dur - 1e-6:
+            i, j = at(b - 0.05), at(b + 0.14); ends.append(float(t[i + (mid[i:j] * np.sign(q - p)).argmax()]))
     info = dict(dur=dur, ends=ends, hits=[], pre=PRE, tail=(U[:PRE + 1], D[:PRE + 1], NL[:PRE + 1], NR[:PRE + 1]), speed=(np.interp(0, t, vu), np.interp(0, t, vl)),
-                heads=(up[i0:i1 + 1], low[i0:i1 + 1], s[i0:i1 + 1], t[i0:i1 + 1]))
+                heads=(up[i0:i1 + 1], low[i0:i1 + 1], s[i0:i1 + 1], t[i0:i1 + 1], lag[i0:i1 + 1], grip[i0:i1 + 1], [q for q in P if -1e-6 <= q[0] < dur - 1e-6]))
     return fr, C, info
 
 
 def _pauses(name):
     t = 0.0; out = []
-    for T, up, share, rest in LOOPS[name]:
-        t += T / FPS
-        if rest: out.append((t, rest / FPS)); t += rest / FPS
+    for x in LOOPS[name]:
+        t += sum(x[:4]) / FPS
+        if x[3] > 16: out.append((t - x[3] / FPS, x[3] / FPS))
     return out
 
 
@@ -212,10 +219,10 @@ class Motion:
         w = np.array([gaussian_filter1d(CubicSpline(t, W[:, k])(fine), 4, mode='nearest') for k in range(3)])          # what counts is the push along the rod as it lies then
         acc = sum(np.gradient(np.gradient(w[k], fine), fine) * at(a[:, k]) for k in range(3))
         u, l, nl, nr = self.tail
-        X = [np.interp(t, fine, head(fine, None, o, *((q[-1], v) if first else (0.0, 0.0)), acc=acc)[0]) for o, q, v in ((1, u, self.speed[0]), (-1, l, self.speed[1]))]
+        X = [np.interp(t, fine, head(fine, None, o, *((q[-1], v) if first else (0.0, 0.0)), acc=acc, z=0.13)[0]) for o, q, v in ((1, u, self.speed[0]), (-1, l, self.speed[1]))]
         N = [q[-1] * np.exp(-t / 0.28) * np.cos(2 * np.pi * 2.4 * t) if first else 0 * t for q in (nl, nr)]
         if last:
-            k = 27; f = ease(np.arange(k) / (k - 1)); X = [np.append(x[:-k], x[-k:] + f * (q[-k:] - x[-k:])) for x, q in zip(X, (u, l))]
+            k = 14; f = ease(np.arange(k) / (k - 1)); X = [np.append(x[:-k], x[-k:] + f * (q[-k:] - x[-k:])) for x, q in zip(X, (u, l))]
             N = [np.append(x[:-k], f * q[-k:]) for x, q in zip(N, (nl, nr))]
         else: X, N = [[a * ease((dur - t) / 0.20) for a in q] for q in (X, N)]       # at rest at the clip's end
         U, D = inside(*X); c = lambda q, i: dict(wrist=q[0][i], axis=q[1][i], bend=q[2][i], grip=q[3][i])
@@ -234,8 +241,9 @@ def others(rig, M, first):
     ba, bl = rig.wrist_of(rig.bat, BAWAY), rig.wrist_of(rig.bat, BLOOK); ca, cl = unit(BAWAY['axis']), unit(BLOOK['axis'])
     top = M.w0 + np.array([0.5, 0.4, 1.1]); L = np.array
     # draw: the battery from below left, the generator right after it from below right, a little past the hold, down into the first stroke
-    out['Draw'] = M.path(0.80, [(0.0, wa, aa, 4, 0.0), (0.12, wa + L([0.0, 0.1, 0.4]), aa, 4, 0.1), (0.28, wa + 0.30 * (top - wa) + [-1.2, 0.8, 0], unit(0.75 * aa + 0.25 * A0), 6, 0.2),
-                                (0.55, top, unit(turn(L([1.0, 0, 0]), 7) @ A0), 14, 0.45), (0.80, W0, A0, 12, G0)],
+    out['Draw'] = M.path(0.80, [(0.0, wa, aa, 4, 0.0), (0.12, wa + L([0.0, 0.1, 0.4]), aa, 4, 0.1), (0.25, wa + 0.32 * (top - wa) + [-1.2, 0.8, 0], unit(0.75 * aa + 0.25 * A0), 6, 0.2),
+                                (0.45, top, unit(turn(L([1.0, 0, 0]), 14) @ A0), 14, 0.35), (0.50, top + [0, 0, 0.15], unit(turn(L([1.0, 0, 0]), 13) @ A0), 14, 0.6),
+                                (0.69, W0 + [0, 0, 0.12], unit(turn(L([1.0, 0, 0]), -3) @ A0), 12, 0.8), (0.80, W0, A0, 12, G0)],
                          [(0.0, ba, ca, 2, 0.1), (0.20, ba + 0.55 * (B0 - ba) + [-0.8, 0.6, 0.4], unit(0.5 * ca + 0.5 * C0), 5, 0.2), (0.40, B0 + [0.2, 0.2, 0.9], unit(C0 + [0.02, -0.06, 0]), 9, 0.25),
                           (0.58, B0 + [0, 0, -0.2], C0, 8, 0.1), (0.80, B0, C0, 8, H0)], last=True)
     # look at the meter: the generator's top to the player, a small settle, hold; the battery sinks a little
