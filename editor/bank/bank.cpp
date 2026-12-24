@@ -38,7 +38,7 @@
 #include "trade.h"
 #include "typed.h"
 
-#define BANK_DLL_VERSION "0.6"
+#define BANK_DLL_VERSION "0.6.1"
 
 static FILE *g_log = nullptr;
 static bool g_escCloses = true;	// EscCloses in the same file
@@ -121,7 +121,8 @@ struct Raw { uint8_t *rec; std::vector<void *> extras; };	// the menu's own, goo
 
 template <class T> static T &At(void *p, int off) { return *(T *)((uint8_t *)p + off); }
 typedef uint8_t *(__thiscall *OriginFn)(void *);		// 0x00418630 stack data -> the ref it comes from
-typedef int (__thiscall *CountFn)(void *);				// 0x00418770 stack data -> how many (1 if it does not say)
+typedef short (__thiscall *CountFn)(void *);				// 0x00418770 stack data -> how many (1 if it does not say). A SHORT: the
+														// upper half of eax is rubbish (as int: less than 0 above 2 GB)
 typedef bool (__thiscall *PlainFn)(void *, bool);		// 0x0041D120 stack data -> nothing in it that makes a row of its own
 typedef const char *(__cdecl *NameFn)(void *);			// 0x00482720 form -> its name, "" for none
 

@@ -4397,3 +4397,13 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - A script's SetUIFloat makes no new trait: BANK:Open makes the traits the events use.
 - Tests: `sh editor/test/bank.sh` (needs wine and the toolchain): text input, planning, letters, and the real BANK.dll against a stand-in for the game
   at the game's own addresses. `python3 tools/bank/play.py`: the .gek scripts themselves, through hudsim, against a stand-in for BANK.dll.
+- **First run in the game (2026-12-24 18:56, self test at Moira Brown: 11 PASS, 2 FAIL, 2 SKIP, 1 NOTE)**: every plain stack of 2 or more of the
+  trader's was refused (answer 4). Cause: 0x00418770 (count of a stack, extra 0x24 at +0xC) returns a SHORT in ax, the upper half of eax is what is left
+  of a pointer; read as int it is less than 0 when the game's heap lies above 2 GB. Single things carry no count (eax = 1, clean) and were fine. Fixed in
+  BANK.dll 0.6.1. Check the width of every return value of an engine function, and let a stand-in leave rubbish in the unused half.
+- The trader's goods, confirmed: a plain stack gets a new ExtraDataList with OriginalReference (0x20) and, from 2 on, a count (0x24); the plain row lists
+  all of them, special ones are rows of their own. Two cases where +4 may be more than the lists hold (scripted base container forms, weapons from
+  levelled lists): not seen, such pieces would be refused.
+- Moira's prices were 1.5 % over value x mult: one factor fits all of them (entry point 17, a perk or a mod). BANK.dll takes the engine's price, so what is
+  shown is what is paid. The self test works the factor out by itself.
+- Esc, LEAVE and Tab all close the trade (Tab through the game's own hidden button: no "LEAVE at" line then).

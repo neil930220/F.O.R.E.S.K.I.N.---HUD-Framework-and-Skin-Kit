@@ -78,7 +78,10 @@ struct Goods { Node *entries; };
 static Goods g_goods;
 static uint8_t g_data[0x700];
 
-static int __fastcall CountOf(Extra *e) { return e->count; }
+// as the game's: a short in ax. With a stored count (2 or more) the upper half of eax is what is left of a pointer, and the
+// game's heap may lie above 2 GB (read as an int that is less than 0: the 25mm Grenades nobody could buy, 2026-12-24)
+static uint32_t g_half = 0x9A3B0000;
+static uint32_t __fastcall CountOf(Extra *e) { return e->count > 1 ? g_half | (uint16_t)e->count : 1; }
 static Ref *__fastcall OriginOf(Extra *e) { return e->source; }
 static bool __fastcall IsPlain(Extra *e, void *, bool) { return !e->Special(); }
 static const char *__cdecl NameOf(Form *f) { return f->name; }

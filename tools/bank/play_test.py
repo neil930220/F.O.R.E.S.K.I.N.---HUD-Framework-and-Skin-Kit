@@ -26,11 +26,11 @@ class Stack:
 
 class Dll(play.Dll):
     """prices as the game makes them; the faults a bad B.A.N.K. could have, by name"""
-    fault = ''
+    fault, perk = '', 1
 
     def price(self, side, v):
         m = self.mult[side] * (1 if self.fault != 'price' or side == 1 else 1.1)
-        p = v * m
+        p = v * m * (self.perk if side == 1 else 1) + (7 if self.fault == 'one price' and v == 100 else 0)
         p = math.floor(p + 0.5) if p > 1 else math.floor(p * 10 + 0.5) / 10
         return float(max(p, v) if side == 1 else min(p, v))
 
@@ -176,9 +176,9 @@ def goods():
     return dict(trader=trader, player=[[drink, 10.0, 7, 4], [pin, 1.0, 13, 5], [mini, 2400.0, 1, 1]], shelf=[one, pile], worn=vest)
 
 
-def play_it(caps=(1000, 500), fault='', **more):
+def play_it(caps=(1000, 500), fault='', perk=1, **more):
     g = Game(caps=list(caps), **dict(goods(), **more))
-    g.dll.fault = fault
+    g.dll.fault, g.dll.perk = fault, perk
     g.call(g.compilescript('BANK\\Boot.gek'), [])
     g.call(g.compilescript('BANKTEST\\Boot.gek'), [])
     g.open()
@@ -207,6 +207,10 @@ def main():
         ok(name, (count(log, 'FAIL'), count(log, 'SKIP') > 0, g.done), (0, True, 1))
         for x in dict.fromkeys(g.bad()):
             ok('script error', x, None)
+    g, log = play_it(perk=1.015)
+    ok('a buying perk', (count(log, 'FAIL'), count(log, 'NOTE'), sum('costs 1.0' in x for x in log)), (0, 0, 1))
+    g, log = play_it(fault='one price')
+    ok('one price is odd', (count(log, 'FAIL'), count(log, 'NOTE')), (0, 1))
     for fault in ('price', 'rounding', 'no caps test', 'refuses', 'shelf', 'one too many', 'wrong condition', 'caps shown', 'takes the worn one',
                   'stays in stock'):
         g, log = play_it(fault=fault)
