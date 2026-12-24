@@ -201,7 +201,7 @@ Begin Function {}
 			If iHSFK == fHSFC - 1
 				Call rHSFSy 1 "what lies there" (sHSFT)
 			ElseIf iHSFSt == 9
-				; (how the game takes a thing off a shelf is not known: only the trader's list says for sure, see Go.gek)
+				; (a thing picked up is marked deleted, not disabled, and still counts 1: this NOTE is the normal case, look at the shelf)
 				Call rHSFSy 3 "what lies there" (sHSFT)
 			Else
 				Call rHSFSy 0 "what lies there" (sHSFT)

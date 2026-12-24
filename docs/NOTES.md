@@ -4371,7 +4371,7 @@ branch of its own that can ship alone; batch 2 = the rest, on top of it. What a 
   goes into sim.ARITY.
 - gek_lint also finds: Ar_List with more than 20 values, `;{}` in strings, negative literals, inject strings without the end space, scripts too big.
 
-# 2026-12-24 (chat/bank-hooks): B.A.N.K. 1.1.1 on the game's own trade menu - read in the machine code, test programs only, NOT run in the game
+# 2026-12-24 (chat/bank-hooks): B.A.N.K. 1.1.1 on the game's own trade menu - read in the machine code, then run in the game (below)
 BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4]); the scripts only draw. What was found:
 - **BarterMenu**: +0x24 = 1 fully open (2 fading out, 4 hidden, 8 fading in), +0x80 trader, +0x84 signed total (float, more than 0 the trader pays),
   +0x88 discount, +0x8C / +0x90 caps player / trader (refreshed at the end of a rebuild), +0x94 / +0x98 mults, +0x9C / +0xA0 filters, +0xA8 player
@@ -4407,6 +4407,11 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - Moira's prices were 1.5 % over value x mult: one factor fits all of them (entry point 17, a perk or a mod). BANK.dll takes the engine's price, so what is
   shown is what is paid. The self test works the factor out by itself.
 - Esc, LEAVE and Tab all close the trade (Tab through the game's own hidden button: no "LEAVE at" line then).
+- **Runs 2 and 3 (BANK.dll 0.6.1)**: Moira 13 PASS 0 FAIL 3 SKIP, Chet 17 PASS 0 FAIL 0 SKIP 1 NOTE; the owner bought 25mm Grenades 10 + 10 by hand. Shelf goods work:
+  a single thing leaves the shelf (the owner looked), of a pile the rest stays.
+- The NOTE is a ref that was picked up in the normal way: the pick-up 0x00953FF0 -> 0x00572270 sets form flag 0x20 (deleted) and takes the model out, never 0x800, so
+  GetDisabled stays 0 and GetRefCount 1. Not a free copy.
+
 # 2026-12-24: first game run of 1.4.3's Expr.gek and Need.gek - they did not compile
 - nvse.log: "Error line 207 / Could not parse this line" (Expr.gek), line 16 (Need.gek), then hundreds of errors (every formula). Both lines were
   Sv_Find (sTok) "|a|b|c|" (from 5793fe6). Sv_Find, Sv_Count, Sv_Replace, Sv_Insert, Sv_Compare, Sv_Length ... are old commands: the text they
