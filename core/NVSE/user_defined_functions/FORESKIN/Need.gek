@@ -1,5 +1,9 @@
 String_Var sHSFA
 String_Var sHSFB
+String_Var sHSFMate
+String_Var sHSFCaps
+String_Var sHSFHit
+String_Var sHSFAmmo
 Int iHSFN
 
 ; (1.4.3) Need { channel, channel } - the channels below cost something every frame or every second, so their scripts run
@@ -9,17 +13,22 @@ Int iHSFN
 ; again now and then (the HUD can be built anew while you play):  Call rNeed "HitAge" ""
 Begin Function { sHSFA, sHSFB }
 
+	; (the text to look IN must be a variable: Sv_Find (sA) "|list|" is "Could not parse this line")
+	Let sHSFMate := "|MateKind|MateHP|MateStamina|MateCount|MateName|"
+	Let sHSFCaps := "|CapsNow|CapsDelta|CapsDir|"
+	Let sHSFHit := "|HitAngle|HitBearing|HitAge|"
+	Let sHSFAmmo := "|AmmoPic|"
 	Let iHSFN := 0
 	While iHSFN < 2
 		If Eval (Sv_Length sHSFA) > 3
 			Let sHSFA := "|" + sHSFA + "|"
-			If Eval (Sv_Find (sHSFA) "|MateKind|MateHP|MateStamina|MateCount|MateName|") >= 0
+			If Eval (Sv_Find (sHSFA) sHSFMate) >= 0
 				SetUIFloat "HUDMainMenu/_HSF+UseMate" 1
-			ElseIf Eval (Sv_Find (sHSFA) "|CapsNow|CapsDelta|CapsDir|") >= 0
+			ElseIf Eval (Sv_Find (sHSFA) sHSFCaps) >= 0
 				SetUIFloat "HUDMainMenu/_HSF+UseCaps" 1
-			ElseIf Eval (Sv_Find (sHSFA) "|HitAngle|HitBearing|HitAge|") >= 0
+			ElseIf Eval (Sv_Find (sHSFA) sHSFHit) >= 0
 				SetUIFloat "HUDMainMenu/_HSF+UseHit" 1
-			ElseIf Eval (Sv_Find (sHSFA) "|AmmoPic|") >= 0
+			ElseIf Eval (Sv_Find (sHSFA) sHSFAmmo) >= 0
 				SetUIFloat "HUDMainMenu/_HSF+UseAmmoPic" 1
 			ElseIf Eval (Sv_Find "|Fx" sHSFA) == 0
 				SetUIFloat "HUDMainMenu/_HSF+UseFx" 1
@@ -28,6 +37,7 @@ Begin Function { sHSFA, sHSFB }
 		Let sHSFA := sHSFB
 		Let iHSFN += 1
 	Loop
+	Sv_Destruct sHSFMate, sHSFCaps, sHSFHit, sHSFAmmo
 	SetFunctionValue iHSFN
 
 End

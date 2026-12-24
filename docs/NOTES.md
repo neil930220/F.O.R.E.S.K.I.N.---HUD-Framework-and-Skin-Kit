@@ -4407,3 +4407,10 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - Moira's prices were 1.5 % over value x mult: one factor fits all of them (entry point 17, a perk or a mod). BANK.dll takes the engine's price, so what is
   shown is what is paid. The self test works the factor out by itself.
 - Esc, LEAVE and Tab all close the trade (Tab through the game's own hidden button: no "LEAVE at" line then).
+# 2026-12-24: first game run of 1.4.3's Expr.gek and Need.gek - they did not compile
+- nvse.log: "Error line 207 / Could not parse this line" (Expr.gek), line 16 (Need.gek), then hundreds of errors (every formula). Both lines were
+  Sv_Find (sTok) "|a|b|c|" (from 5793fe6). Sv_Find, Sv_Count, Sv_Replace, Sv_Insert, Sv_Compare, Sv_Length ... are old commands: the text they
+  work ON is a string variable's number (kParamType_Integer, xNVSE Commands_String.h) and is parsed by the game's own parser. A "literal" there
+  is no number -> the line fails. "0123456789" there IS a number: NotifyMsg.gek compiled and never found a digit, so "5 Stimpak(s) added" never
+  became Stimpak x5 (1.4.1 too). The pipes have nothing to do with it (Sv_Find "|4," sText runs).
+- Write the list into a string variable first, as Expr.gek always did with its digits. An expression in brackets works too. gek_lint checks it.

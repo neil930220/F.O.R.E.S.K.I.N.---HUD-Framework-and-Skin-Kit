@@ -12,6 +12,7 @@ String_Var sHSFOut
 String_Var sHSFDigits
 String_Var sHSFAlpha
 String_Var sHSFAlnum
+String_Var sHSFNeed
 Float fHSFNum
 Float fHSFCheck
 Int iHSFLen
@@ -204,7 +205,9 @@ Begin Function { sHSFExpr, fHSFUnit }
 				Let iHSFPrev := 1
 			Else
 				; (1.4.3) channels whose scripts run only while something reads them (Need.gek)
-				If Eval (Sv_Find ("|" + sHSFTok + "|") "|MateKind|MateHP|MateStamina|MateCount|CapsNow|CapsDelta|CapsDir|HitAngle|HitBearing|HitAge|") >= 0
+				; (the text to look IN must be a variable, a "literal" there does not compile)
+				Let sHSFNeed := "|MateKind|MateHP|MateStamina|MateCount|CapsNow|CapsDelta|CapsDir|HitAngle|HitBearing|HitAge|"
+				If Eval (Sv_Find ("|" + sHSFTok + "|") sHSFNeed) >= 0
 					Let iHSFP := Call (CompileScript "FORESKIN\Need.gek") sHSFTok "-"
 				ElseIf Eval (Sv_Find "Fx" sHSFTok) == 0
 					Let iHSFP := Call (CompileScript "FORESKIN\Need.gek") sHSFTok "-"
@@ -426,5 +429,6 @@ Begin Function { sHSFExpr, fHSFUnit }
 
 	SetFunctionValue sHSFOut
 	Sv_Destruct sHSFCh, sHSFTok, sHSFA, sHSFB, sHSFOut, sHSFDigits, sHSFAlpha, sHSFAlnum, sHSFCk
+	Sv_Destruct sHSFNeed
 
 End
