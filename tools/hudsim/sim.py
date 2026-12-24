@@ -627,6 +627,15 @@ class Sim(object):
             return 1 if 0 <= num(k) < len(a) else 0
         return 1 if (str(k).lower() if a.kind == 'stringmap' else k) in a.d else 0
 
+    def ar_find(self, v, a, *_):
+        """the key of the first element that is this value; -99999 when there is none (xNVSE's error number)"""
+        if a is None:
+            return -99999
+        for i, x in (enumerate(a.d) if a.kind == 'array' else a.d.items()):
+            if x is v or (not isinstance(x, Arr) and x == v):
+                return i
+        return -99999
+
     def typeof(self, v):
         if isinstance(v, Arr):
             return {'array': 'Array', 'map': 'Map', 'stringmap': 'StringMap'}[v.kind]
@@ -819,9 +828,16 @@ class Sim(object):
     def getcompasstargets(self):
         return Arr('array', [t for t in self.things if t.who in ('person', 'creature')])
 
+    def getworldspacepersistentcell(self, world):
+        return self.form('the cell of ' + str(world)) if world else None
+
     def m_getrefsincell(self, cell, kind, depth, taken, dist, angle, base=None, who=None):
+        """outside a cell knows the loaded cells around you only, five by five of 4096 units, whatever the depth is; the world's own
+        (persistent) cell knows every one of its places (both measured in the game, 2026-12-25)"""
         w = {28: 'door', 32: 'place'}[int(kind)]
-        return Arr('array', [t for t in self.things if t.who == w and math.hypot(t.x - self.me.x, t.y - self.me.y) <= dist])
+        far = str(cell).startswith('the cell of ') or self.me.inside
+        return Arr('array', [t for t in self.things if t.who == w and math.hypot(t.x - self.me.x, t.y - self.me.y) <= dist
+                             and (far or max(abs(t.x - self.me.x), abs(t.y - self.me.y)) < 10240)])
 
     def m_getdisabled(self, who=None):
         return 0
@@ -977,7 +993,7 @@ ARITY = dict(
     getuifloat=(1, 1), getuifloatalt=(1, 1), setuifloat=(2, 2), getuistring=(1, 1), setuistring=(2, 20), iscomponentloaded=(1, 1),
     injectuicomponent=(2, 20), unloaduicomponent=(1, 1), sv_length=(1, 1), sv_construct=(1, 20), sv_find=(2, 4), sv_split=(2, 2),
     sv_toupper=(1, 1), sv_tolower=(1, 1), sv_getchar=(2, 2), sv_replace=(2, 8), tonumber=(1, 2), ar_size=(1, 1), ar_construct=(1, 1),
-    ar_append=(2, 2), ar_list=(0, 20), ar_haskey=(2, 2), typeof=(1, 1), compilescript=(1, 2), isformvalid=(1, 1),
+    ar_append=(2, 2), ar_list=(0, 20), ar_haskey=(2, 2), ar_find=(2, 3), getworldspacepersistentcell=(1, 1), typeof=(1, 1), compilescript=(1, 2), isformvalid=(1, 1),
     setgamemainloopcallback=(2, 4), callafterseconds=(2, 4), gettimeplayed=(0, 1), writestringtofile=(3, 20), printc=(1, 20),
     ismodloaded=(1, 1), floor=(1, 1), abs=(1, 1), dispatcheventalt=(1, 15), iskeypressed=(1, 2), getfoldersinfolder=(1, 2), menumode=(0, 1),
     getinistring=(2, 3), getinifloat=(2, 3), getinisection=(2, 2), getinisectionnames=(1, 1), fileexists=(1, 1),

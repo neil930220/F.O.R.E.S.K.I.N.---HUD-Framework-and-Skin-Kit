@@ -154,6 +154,37 @@ s = skin('Map2', MAP + 'MapRadius=80\nMapZoom=MapKind +\nMarkerColor=1,2,3\nMark
 want('Map keys: a formula that cannot be read is said, the usual zoom', (said(s, 'MapZoom=['), s.getuifloat(M + '_oz')), (1, 11))
 want('Map keys: the others', [round(s.getuifloat(M + x), 2) for x in ('_br', '_bg', '_bb', '_s0', '_oe')] + [s.getuistring(M + '_mt').lower()], [1, 2, 3, 40, 1, 'foreskin\\skins\\map2\\mine\\'])
 
+# the places: a cell of the land knows the loaded cells only, the ones further off come from the world's own cell (1.4.3)
+def places(zoom, at, more=''):
+    """the marks of the map: {(x, y) in game units: how often}. The picture is 300000 units wide in the simulator"""
+    places.n += 1
+    st = skin('Places%d' % places.n, MAP + 'MapPeople=1\nMapDoors=0\nMapQuest=0\nMapZoom=%g\n%s' % (zoom, more))
+    st.s.maps = {'WastelandNV': ('FORESKIN\\Prompt\\none.dds', None)}
+    st.s.aux['*hsfmapk'] = [0]                      # (asked before there was a picture)
+    st.s.me = sim.Thing('player', 10000, -20000)
+    st.s.things = [sim.Thing('place', 10000 + x, -20000 + y, 'Place') for x, y in at]
+    st.s.tick(33, 40)
+    r = {}
+    for i in range(int(st.s.getuifloat(M + '_nb'))):
+        k = tuple(round(300000 * a) for a in (st.s.getuifloat(M + 'B%d/_u' % i) - 0.5 - 10000 / 300000.0, 0.5 - st.s.getuifloat(M + 'B%d/_v' % i) + 20000 / 300000.0))
+        r[k] = r.get(k, 0) + (st.s.getuifloat(M + 'B%d/_on' % i) == 1)
+    return r, st.s
+
+
+places.n = 0
+NEAR, FAR = [(3000, 4000), (-9000, 9000)], [(12000, 1000), (0, -30000), (26000, 26000)]
+r, s = places(4, NEAR + FAR + [(30000, 30000)])
+want('Map, zoom 4: a picture is there', ch(s, 'MapKind'), 1)
+want('... the places out to the rim, each once, none beyond it', r, {k: 1 for k in NEAR + FAR})
+r, s = places(11, NEAR + FAR)
+want('... zoom 11: as far as the round part goes', r, {k: 1 for k in NEAR + [(12000, 1000)]})
+r, s = places(24, NEAR + FAR)
+want('... zoom 24: the loaded ones, as before', r, {k: 1 for k in NEAR})
+r, s = places(4, [(11000 + 300 * i, 500 * i) for i in range(40)] + NEAR)
+want('... more than 28: the near ones first', (len(r), all(k in r for k in NEAR), max(r.values())), (28, True, 1))
+r, s = places(4, NEAR + FAR, 'MapPicture=0\n')
+want('... as radar: the loaded ones', ch(s, 'MapKind') == 2 and int(s.getuifloat(M + '_nb')), len(NEAR))
+
 # the HUD built again: with the same skin, then nobody asks any more
 z = s.compilescript('FORESKIN\\NeedZero.gek')
 s.call(z, [])

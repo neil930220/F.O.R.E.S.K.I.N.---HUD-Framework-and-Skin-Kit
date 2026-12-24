@@ -36,6 +36,8 @@ Begin Function {}
 	Float fHSFG
 	Float fHSFB
 	Float fHSFD
+	Float fHSFMu
+	Float fHSFMv
 
 	Let sHSFP := GetUIString "HUDMainMenu/_HSF+MapW"
 	Let sHSFP := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFP[1:-1] + "/Map"
@@ -74,6 +76,8 @@ Begin Function {}
 			PlayerRef.GetWorldMapPosMults (fHSFX) (fHSFY)
 			If fHSFX > 0 && fHSFX < 1 && fHSFY > 0 && fHSFY < 1
 				Let iHSFM := 1
+				Let fHSFMu := fHSFX
+				Let fHSFMv := fHSFY
 			EndIf
 		EndIf
 	EndIf
@@ -163,9 +167,9 @@ Begin Function {}
 	EndIf
 	Let iHSFC := iHSFU
 
-	; people, doors, places: three lists, one loop
+	; people, doors, the places around you, the places further off (map picture only): four lists, one loop
 	Let iHSFPass := 0
-	While iHSFPass < 3
+	While iHSFPass < 4
 		Let iHSFN := 0
 		Let iHSFMax := 15
 		If iHSFPass == 0
@@ -181,17 +185,25 @@ Begin Function {}
 				Let aHSFL := Player.GetRefsInCell rHSFCell 28 2 0 2400 180
 				Let iHSFN := Ar_Size aHSFL
 			EndIf
-		Else
+		ElseIf iHSFPass == 2 || iHSFM == 1
 			Let fHSFV := GetUIFloat (sHSFP + "/_op")
 			Let iHSFMax := 28
 			If fHSFV == 1 && iHSFIn == 0
-				; (a low zoom shows more than 20000 units: look further)
-				If iHSFM == 1 && fHSFZ < 6.4
-					Let aHSFL := Player.GetRefsInCell rHSFCell 32 8 0 33000 180 MapMarker
-				Else
+				If iHSFPass == 2
 					Let aHSFL := Player.GetRefsInCell rHSFCell 32 5 0 20000 180 MapMarker
+					Let aHSFO := aHSFL
+					Let iHSFN := Ar_Size aHSFL
+				Else
+					; a cell of the land finds the loaded cells around it, about 10000 units, whatever depth it is asked for. The
+					; places further off are in the world's own cell (the angle has to be 180: 0 is only what lies straight ahead).
+					; How far the round part reaches: 156000 / zoom units in the Mojave, less in the other worlds
+					Let fHSFD := 164000 / fHSFZ
+					Let rHSFWas := GetWorldspacePersistentCell rHSFWorld
+					If fHSFD > 8000 && IsFormValid rHSFWas
+						Let aHSFL := Player.GetRefsInCell rHSFWas 32 0 0 fHSFD 180 MapMarker
+						Let iHSFN := Ar_Size aHSFL
+					EndIf
 				EndIf
-				Let iHSFN := Ar_Size aHSFL
 			EndIf
 		EndIf
 		Let iHSFI := 0
@@ -221,6 +233,13 @@ Begin Function {}
 							If iHSFK < 1 || iHSFK > 15
 								Let iHSFK := 15
 							EndIf
+							If iHSFPass == 3
+								; (it is in both lists)
+								Let iHSFJ := Ar_Find rHSFR aHSFO
+								If iHSFJ >= 0
+									Let iHSFK := 0
+								EndIf
+							EndIf
 						EndIf
 					EndIf
 				EndIf
@@ -233,10 +252,21 @@ Begin Function {}
 				If iHSFM == 1
 					rHSFR.GetWorldMapPosMults (fHSFX) (fHSFY)
 				EndIf
-				Ar_Append aHSFS fHSFX
-				Ar_Append aHSFS fHSFY
-				Ar_Append aHSFS iHSFK
-				Let iHSFU += 1
+				Let iHSFHit := 1
+				If iHSFPass == 3
+					; (not on the round part: it takes no slot)
+					Let fHSFG := (fHSFX - fHSFMu) * fHSFZ
+					Let fHSFB := (fHSFY - fHSFMv) * fHSFZ
+					If (fHSFG * fHSFG + fHSFB * fHSFB) > 0.275
+						Let iHSFHit := 0
+					EndIf
+				EndIf
+				If iHSFHit == 1
+					Ar_Append aHSFS fHSFX
+					Ar_Append aHSFS fHSFY
+					Ar_Append aHSFS iHSFK
+					Let iHSFU += 1
+				EndIf
 			EndIf
 		Loop
 		Let iHSFPass += 1

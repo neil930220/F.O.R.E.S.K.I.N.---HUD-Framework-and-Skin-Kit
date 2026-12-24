@@ -2699,7 +2699,7 @@ DxFloat / DxPosture / DxAmmo / DxDT / DxBreath / DxExplosive / Preview / Hotkey 
 MarkerTick by section (us a call): statics scan 115 (Megaton, 345 refs) / **425-470 (wasteland, 900-1700 refs)**; the same with
 base form `MapMarker` **52-62 with exactly the same marker count every run (7/7, 6/6, 4/4, 1/1, 0/0)** - WP2 step A filter
 confirmed. Worldspace persistent cell (32 0 1 0 0 MapMarker) returned **0 refs** outdoors (TTW Capital Wasteland) - that
-form does not work here, do not use it. GetCompassTargets 6 -> 29-53, doors 7 -> 49-63. CompileScript MarkerSlot 1.6.
+form does not work here (2026-12-25: it was the angle 0, see there; with 180 it gives all places). GetCompassTargets 6 -> 29-53, doors 7 -> 49-63. CompileScript MarkerSlot 1.6.
 **One MarkerSlot call 224 (run 1) - 287 us** (same values every call: SetUIString filename / distance string each time).
 Empty Ar_Construct **0.9 us in run 1, 46-50 us in every later run, also out of combat and indoors**: the slow
 string/array state of NOTES 2026-12-02 is now there most of the time (cause still unknown; SACK\Tick leaves ~2 string
@@ -4454,3 +4454,13 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - `GetFormIDString aQ[i]` (NotifyQNew.gek line 80) is "Could not parse this line": no card for a new quest, and the file was compiled again at every look.
 - Neither the lint nor hudsim knew either mistake; both do now (`python tools/hudsim/test_gek.py`). With the old scripts hudsim stops at
   the same widget as the game (Vanilla: 24).
+
+# 2026-12-25: places far away on the map (second game run of batch 2)
+- `Player.GetRefsInCell <cell of the land> 32 8 0 33000 180 MapMarker` finds the loaded cells only, five by five of 4096 units (uGridsToLoad), whatever
+  depth and distance it is given: xNVSE asks world->cellMap, which has the loaded ones. Outside Megaton 5 places, with 5 / 20000 too.
+- The world's own cell has them all: `GetWorldspacePersistentCell <world>` (JIP) -> `Player.GetRefsInCell <that> 32 0 0 33000 180 MapMarker` = 48 (18 within
+  20000), 386 places in the TTW Capital Wasteland, 7996 references in that cell; 50 calls took less than a millisecond. The sixth
+  number is the widest angle from where the caller looks: 0 is "straight ahead only" = 0 references (the older measurement).
+- JIP's `GetFormRefs MapMarker` gives the places of all worlds and buildings (1131, 1 ms).
+- MapScan.gek asks the loaded cells first (as before 1.4.3), then the world's cell for the rest, as far as the round part goes (the map picture is
+  about 313000 units wide in the Mojave, 260000 in the Capital Wasteland, 109000 in Zion and Big MT; the round part shows 1 / zoom of it).
