@@ -1,0 +1,216 @@
+Int iHSFWant
+String_Var sHSFNam
+String_Var sHSFWhy
+String_Var sHSFT
+Ref rHSFTr
+Ref rHSFDl
+Ref rHSFRw
+Ref rHSFCn
+Ref rHSFSy
+Ref rHSFB
+Ref rHSFX
+Array_Var aHSFB
+Array_Var aHSFV
+Array_Var aHSFSd
+Array_Var aHSFN
+Array_Var aHSFC0
+Array_Var aHSFV0
+Array_Var aHSFT0
+Int iHSFN
+Int iHSFI
+Int iHSFJ
+Int iHSFK
+Int iHSFBad
+Int iHSFSd
+Int iHSFOk
+Float fHSFP
+Float fHSFV
+Float fHSFW
+Float fHSFC
+Float fHSFM
+Float fHSFSum
+Float fHSFExp
+Float fHSFPc
+Float fHSFTc
+Float fHSFNb
+Float fHSFNv
+
+Begin Function { iHSFWant, sHSFNam }
+
+	; One deal through B.A.N.K.'s own scripts (Tray.gek, Deal.gek: what a drag and DEAL! do), lines from Put.gek. iHSFWant 1 it
+	; has to go through, 0 it has to be refused. Counted before and after with the game's own commands: caps in the bag, pieces of
+	; each thing, pieces with that very value (condition), and the trader's stock and caps. Says the result, returns 1 when fine.
+	Let rHSFTr := CompileScript "BANK\Tray.gek"
+	Let rHSFDl := CompileScript "BANK\Deal.gek"
+	Let rHSFRw := CompileScript "BANKTEST\Row.gek"
+	Let rHSFCn := CompileScript "BANKTEST\Cnt.gek"
+	Let rHSFSy := CompileScript "BANKTEST\Say.gek"
+	Let aHSFB := Ar_Construct "array"
+	Let aHSFV := Ar_Construct "array"
+	Let aHSFSd := Ar_Construct "array"
+	Let aHSFN := Ar_Construct "array"
+	Let aHSFC0 := Ar_Construct "array"
+	Let aHSFV0 := Ar_Construct "array"
+	Let aHSFT0 := Ar_Construct "array"
+	Let sHSFWhy := " "
+	Let sHSFT := " "
+	Let fHSFSum := 0
+	Call rHSFTr 3 0 0
+	Let iHSFN := PlayerRef.AuxVarSize "*BtS"
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let iHSFSd := PlayerRef.AuxVarGetFlt "*BtS" iHSFI
+		Let iHSFK := PlayerRef.AuxVarGetFlt "*BtI" iHSFI
+		Let fHSFC := PlayerRef.AuxVarGetFlt "*BtN" iHSFI
+		If iHSFSd == 1
+			Let rHSFB := PlayerRef.AuxVarGetRef "*BkTB" iHSFK
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkTV" iHSFK
+			Let fHSFP := PlayerRef.AuxVarGetFlt "*BkTP" iHSFK
+			Let fHSFSum -= fHSFP * fHSFC
+			Let sHSFT := sHSFT + "buy "
+		Else
+			Let rHSFB := PlayerRef.AuxVarGetRef "*BkSB" iHSFK
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkSV" iHSFK
+			Let fHSFP := PlayerRef.AuxVarGetFlt "*BkSP" iHSFK
+			Let fHSFSum += fHSFP * fHSFC
+			Let sHSFT := sHSFT + "sell "
+		EndIf
+		Let sHSFT := sHSFT + (Sv_Construct "%g %n (%i) value %.1f at %.1f, " fHSFC rHSFB rHSFB fHSFV fHSFP)
+		Ar_Append aHSFB rHSFB
+		Ar_Append aHSFV fHSFV
+		Ar_Append aHSFSd iHSFSd
+		Ar_Append aHSFN fHSFC
+		Let fHSFW := PlayerRef.GetItemCount rHSFB
+		Ar_Append aHSFC0 fHSFW
+		Let fHSFW := Call rHSFCn rHSFB fHSFV
+		Ar_Append aHSFV0 fHSFW
+		Let fHSFW := 0
+		Let iHSFJ := Call rHSFRw 1 rHSFB fHSFV
+		If iHSFJ >= 0
+			Let fHSFW := PlayerRef.AuxVarGetFlt "*BkTC" iHSFJ
+		EndIf
+		Ar_Append aHSFT0 fHSFW
+		PlayerRef.AuxVarSetFlt "*BkAq" fHSFC
+		Call rHSFTr 1 iHSFSd iHSFK
+		Let iHSFI += 1
+	Loop
+	Let fHSFExp := Floor (fHSFSum + 0.005)
+	Let iHSFBad := 0
+	; (some big things: more than the deal grid can hold)
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*BkDn" 0
+	If iHSFN > 2 && fHSFW < iHSFN
+		Call rHSFTr 3 1 0
+		Call rHSFSy 2 (sHSFNam) "these things do not fit into one deal"
+		SetFunctionValue 0
+		Sv_Destruct sHSFWhy sHSFT
+		Return
+	EndIf
+	; ---- before: the deal holds every line, the total is the rounded sum, the caps shown are the caps in the bag
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*BkDn" 0
+	If fHSFW != iHSFN
+		Let iHSFBad := 1
+		Let sHSFWhy := sHSFWhy + (Sv_Construct "the deal took %g of %g lines. " fHSFW iHSFN)
+	EndIf
+	Let fHSFW := GetUIFloat "BarterMenu/BANK/_dt"
+	If fHSFW != fHSFExp
+		Let iHSFBad := 1
+		Let sHSFWhy := sHSFWhy + (Sv_Construct "total shown %g, not %g. " fHSFW fHSFExp)
+	EndIf
+	Let fHSFPc := PlayerRef.GetItemCount Caps001
+	Let fHSFTc := GetUIFloat "BarterMenu/BANK/_tc"
+	Let fHSFW := GetUIFloat "BarterMenu/BANK/_pc"
+	If fHSFW != fHSFPc
+		Let iHSFBad := 1
+		Let sHSFWhy := sHSFWhy + (Sv_Construct "your caps shown %g, in the bag %g. " fHSFW fHSFPc)
+	EndIf
+	; ---- DEAL!
+	SetUIFloat "BarterMenu/BANK/_dok" 0
+	Call rHSFDl
+	Let iHSFOk := GetUIFloat "BarterMenu/BANK/_dok"
+	If iHSFWant == 1 && iHSFOk != 1
+		Let iHSFBad := 1
+		Let sHSFWhy := sHSFWhy + (Sv_Construct "refused (%g). " iHSFOk)
+	ElseIf iHSFWant == 0 && iHSFOk != 2 && iHSFOk != 3
+		Let iHSFBad := 1
+		Let sHSFWhy := sHSFWhy + (Sv_Construct "not refused for the caps (%g). " iHSFOk)
+	EndIf
+	; ---- after: the caps on both sides
+	Let fHSFM := 0
+	If iHSFOk == 1
+		Let fHSFM := 1
+	EndIf
+	Let fHSFExp := fHSFExp * fHSFM
+	Let fHSFW := (PlayerRef.GetItemCount Caps001) - fHSFPc
+	If fHSFW != fHSFExp
+		Let iHSFBad := 1
+		Let sHSFWhy := sHSFWhy + (Sv_Construct "your caps changed by %g, not %g. " fHSFW fHSFExp)
+	EndIf
+	Let fHSFW := fHSFTc - (GetUIFloat "BarterMenu/BANK/_tc")
+	If fHSFW != fHSFExp
+		Let iHSFBad := 1
+		Let sHSFWhy := sHSFWhy + (Sv_Construct "the trader paid %g, not %g. " fHSFW fHSFExp)
+	EndIf
+	; ---- and the goods, line by line (the same thing in two lines: the sum of both)
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFB := aHSFB[iHSFI]
+		Let fHSFV := aHSFV[iHSFI]
+		Let fHSFNb := 0
+		Let fHSFNv := 0
+		Let iHSFJ := 0
+		While iHSFJ < iHSFN
+			Let rHSFX := aHSFB[iHSFJ]
+			If rHSFX == rHSFB
+				Let fHSFC := aHSFN[iHSFJ]
+				Let fHSFC := fHSFC * fHSFM
+				If Eval (aHSFSd[iHSFJ]) == 2
+					Let fHSFC := 0 - fHSFC
+				EndIf
+				Let fHSFNb += fHSFC
+				Let fHSFW := aHSFV[iHSFJ]
+				If Eval (Abs (fHSFW - fHSFV)) < 0.03
+					Let fHSFNv += fHSFC
+				EndIf
+			EndIf
+			Let iHSFJ += 1
+		Loop
+		Let fHSFW := PlayerRef.GetItemCount rHSFB
+		Let fHSFC := aHSFC0[iHSFI]
+		Let fHSFW -= fHSFC
+		If fHSFW != fHSFNb
+			Let iHSFBad := 1
+			Let sHSFWhy := sHSFWhy + (Sv_Construct "your %n changed by %g, not %g. " rHSFB fHSFW fHSFNb)
+		EndIf
+		Let fHSFW := Call rHSFCn rHSFB fHSFV
+		Let fHSFC := aHSFV0[iHSFI]
+		Let fHSFW -= fHSFC
+		If fHSFW != fHSFNv
+			Let iHSFBad := 1
+			Let sHSFWhy := sHSFWhy + (Sv_Construct "your %n of value %.1f changed by %g, not %g. " rHSFB fHSFV fHSFW fHSFNv)
+		EndIf
+		Let fHSFW := 0
+		Let iHSFJ := Call rHSFRw 1 rHSFB fHSFV
+		If iHSFJ >= 0
+			Let fHSFW := PlayerRef.AuxVarGetFlt "*BkTC" iHSFJ
+		EndIf
+		Let fHSFC := aHSFT0[iHSFI]
+		Let fHSFW := fHSFC - fHSFW
+		If fHSFW != fHSFNv
+			Let iHSFBad := 1
+			Let sHSFWhy := sHSFWhy + (Sv_Construct "the trader's %n went down by %g, not %g. " rHSFB fHSFW fHSFNv)
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Call rHSFTr 3 1 0
+	Let sHSFT := sHSFT + (Sv_Construct "total %g, answer %g." fHSFExp iHSFOk)
+	If iHSFBad == 1
+		Let sHSFT := sHSFWhy + "| " + sHSFT
+		Call rHSFSy 0 (sHSFNam) (sHSFT)
+	Else
+		Call rHSFSy 1 (sHSFNam) (sHSFT)
+	EndIf
+	Let iHSFOk := 1 - iHSFBad
+	SetFunctionValue iHSFOk
+	Sv_Destruct sHSFWhy sHSFT
+
+End

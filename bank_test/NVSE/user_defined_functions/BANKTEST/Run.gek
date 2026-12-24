@@ -1,0 +1,292 @@
+Begin Function {}
+
+	; The self test, one step at a time from the main loop (Open.gek), each a moment after the last. State: *BtSt the step,
+	; *BtWa frames to wait, *BtRs results (Say.gek), *BtS / *BtI / *BtN the lines of the next deal (Put.gek).
+	Ref rHSFSelf
+	Ref rHSFSy
+	Ref rHSFGo
+	Ref rHSFPu
+	Ref rHSFFd
+	Ref rHSFFn
+	Ref rHSFB
+	Ref rHSFX
+	Int iHSFSt
+	Int iHSFWa
+	Int iHSFI
+	Int iHSFJ
+	Int iHSFK
+	Int iHSFM
+	Float fHSFP
+	Float fHSFC
+	Float fHSFV
+	Float fHSFW
+	Float fHSFPc
+	Float fHSFTc
+	String_Var sHSFT
+	String_Var sHSFU
+
+	Let rHSFSelf := CompileScript "BANKTEST\Run.gek"
+	Let iHSFSt := PlayerRef.AuxVarGetFlt "*BtSt"
+	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
+		SetGameMainLoopCallback rHSFSelf 0
+		WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "the trade was closed at step %g - test over" iHSFSt
+		Return
+	EndIf
+	If Eval (GetActiveMenuMode) != 1053
+		Return
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/_quit") > 0
+		Return
+	EndIf
+	If Eval (GetUIFloat "BarterMenu/BANK/_tk") != 1
+		; B.A.N.K. is not up yet (Wait.gek, Make.gek) - or never will be: ten seconds at 60 frames
+		Let iHSFWa := PlayerRef.AuxVarGetFlt "*BtTo"
+		Let iHSFWa += 1
+		PlayerRef.AuxVarSetFlt "*BtTo" iHSFWa
+		If iHSFWa > 600
+			SetGameMainLoopCallback rHSFSelf 0
+			WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "FAIL  start - B.A.N.K. did not come up in this trade (see FORESKIN.log and BANK_dll.log)"
+		EndIf
+		Return
+	EndIf
+	Let iHSFWa := PlayerRef.AuxVarGetFlt "*BtWa"
+	If iHSFWa > 0
+		Let iHSFWa -= 1
+		PlayerRef.AuxVarSetFlt "*BtWa" iHSFWa
+		Return
+	EndIf
+	PlayerRef.AuxVarSetFlt "*BtWa" 20
+	Let iHSFI := iHSFSt + 1
+	PlayerRef.AuxVarSetFlt "*BtSt" iHSFI
+	PlayerRef.AuxVarErase "*BtS"
+	PlayerRef.AuxVarErase "*BtI"
+	PlayerRef.AuxVarErase "*BtN"
+	Let rHSFSy := CompileScript "BANKTEST\Say.gek"
+	Let rHSFGo := CompileScript "BANKTEST\Go.gek"
+	Let rHSFPu := CompileScript "BANKTEST\Put.gek"
+	Let rHSFFd := CompileScript "BANKTEST\Find.gek"
+	Let fHSFPc := GetUIFloat "BarterMenu/BANK/_pc"
+	Let fHSFTc := GetUIFloat "BarterMenu/BANK/_tc"
+	SetUIString "BarterMenu/BANK/Info/string" "SELF TEST RUNNING - hands off the mouse and the keyboard"
+	Let iHSFI := 0 - 1
+	If iHSFSt == 0
+		; ---- the trade as it opened; one more of the armour the player wears, for step 10 (listed after the next deal)
+		PlayerRef.AuxVarErase "*BtRs"
+		Let iHSFJ := 0
+		While iHSFJ < 4
+			PlayerRef.AuxVarSetFlt "*BtRs" 0 iHSFJ
+			Let iHSFJ += 1
+		Loop
+		Let rHSFB := GetMenuTargetRef 1053
+		Let iHSFJ := GetUIFloat "BarterMenu/BANK/T/_cnt"
+		Let iHSFK := GetUIFloat "BarterMenu/BANK/S/_cnt"
+		WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "==== trader %n (%i): %g rows, yours %g rows, caps trader %g, yours %g" rHSFB rHSFB iHSFJ iHSFK fHSFTc fHSFPc
+		PlayerRef.AuxVarErase "*BtX"
+		Let rHSFB := PlayerRef.GetEquippedObject 2
+		If Eval IsFormValid rHSFB
+			If Eval (GetType rHSFB) == 24
+				PlayerRef.AuxVarSetRef "*BtX" rHSFB
+				PlayerRef.AddItem rHSFB 1 1
+			EndIf
+		EndIf
+	ElseIf iHSFSt == 1
+		Let rHSFFn := CompileScript "BANKTEST\Prices.gek"
+		Call rHSFFn 1
+		Call rHSFFn 2
+	ElseIf iHSFSt == 2
+		; ---- sell one, then the same one back
+		PlayerRef.AuxVarErase "*BtBk"
+		Let iHSFI := Call rHSFFd 2 1 fHSFTc
+		If iHSFI < 0
+			Call rHSFSy 2 "sell one" "you have nothing plain that this trader buys and can pay"
+		Else
+			Let rHSFB := PlayerRef.AuxVarGetRef "*BkSB" iHSFI
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkSV" iHSFI
+			PlayerRef.AuxVarSetRef "*BtBk" rHSFB
+			PlayerRef.AuxVarSetFlt "*BtBv" fHSFV
+			Call rHSFPu 2 iHSFI 1
+			Call rHSFGo 1 "sell one"
+		EndIf
+	ElseIf iHSFSt == 3
+		Let rHSFB := PlayerRef.AuxVarGetRef "*BtBk"
+		If Eval IsFormValid rHSFB
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*BtBv"
+			Let rHSFFn := CompileScript "BANKTEST\Row.gek"
+			Let iHSFI := Call rHSFFn 1 rHSFB fHSFV
+			If iHSFI >= 0
+				If Eval (PlayerRef.AuxVarGetFlt "*BkTP" iHSFI) > fHSFPc
+					Let iHSFI := 0 - 1
+				EndIf
+			EndIf
+		EndIf
+		If iHSFI < 0
+			Call rHSFSy 2 "buy it back" "nothing was sold, or you cannot pay it"
+		Else
+			Call rHSFPu 1 iHSFI 1
+			Call rHSFGo 1 "buy it back"
+		EndIf
+	ElseIf iHSFSt == 4
+		; ---- parts of a cap: what you pay goes up, what you get goes down
+		Let iHSFI := Call rHSFFd 1 2 fHSFPc
+		If iHSFI < 0
+			Call rHSFSy 2 "round a purchase" "no price with a part of a cap on the trader's side"
+		Else
+			Call rHSFPu 1 iHSFI 1
+			Call rHSFGo 1 "round a purchase"
+		EndIf
+	ElseIf iHSFSt == 5
+		Let iHSFI := Call rHSFFd 2 2 fHSFTc
+		If iHSFI < 0
+			Call rHSFSy 2 "round a sale" "no price with a part of a cap on your side"
+		Else
+			Call rHSFPu 2 iHSFI 1
+			Call rHSFGo 1 "round a sale"
+		EndIf
+	ElseIf iHSFSt == 6
+		Let iHSFI := Call rHSFFd 1 3 fHSFPc
+		If iHSFI < 0
+			Call rHSFSy 2 "part of a stack" "no stack of 3 or more you can pay"
+		Else
+			Call rHSFPu 1 iHSFI 2
+			Call rHSFGo 1 "part of a stack"
+		EndIf
+	ElseIf iHSFSt == 7
+		; ---- goods both ways in one deal
+		Let iHSFI := Call rHSFFd 1 1 fHSFPc
+		Let iHSFJ := Call rHSFFd 2 1 fHSFTc
+		If iHSFI < 0 || iHSFJ < 0
+			Call rHSFSy 2 "both ways" "nothing to buy or nothing to sell"
+		Else
+			Call rHSFPu 1 iHSFI 1
+			Call rHSFPu 2 iHSFJ 1
+			Call rHSFGo 1 "both ways"
+		EndIf
+	ElseIf iHSFSt == 8
+		Let iHSFI := Call rHSFFd 1 4 fHSFPc
+		If iHSFI < 0
+			Call rHSFSy 2 "the worse of two" "no weapon or armour here in two conditions"
+		Else
+			Call rHSFPu 1 iHSFI 1
+			Call rHSFGo 1 "the worse of two"
+		EndIf
+	ElseIf iHSFSt == 9 || iHSFSt == 10
+		; ---- from a shelf: a single thing is gone from it, of a pile the rest stays
+		Let iHSFI := Call rHSFFd 1 (iHSFSt - 4) fHSFPc
+		If iHSFSt == 9
+			Let sHSFT := "a thing on a shelf"
+		Else
+			Let sHSFT := "part of a pile on a shelf"
+		EndIf
+		If iHSFI < 0
+			Call rHSFSy 2 (sHSFT) "none here"
+		Else
+			Let rHSFB := PlayerRef.AuxVarGetRef "*BkTB" iHSFI
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkTV" iHSFI
+			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkTC" iHSFI
+			Call (CompileScript "BANK\Fid.gek") rHSFB
+			SetUIFloat "BarterMenu/BANK/_rv" fHSFV
+			DispatchEventAlt "BANK:Source"
+			Let iHSFJ := GetUIFloat "BarterMenu/BANK/_rm"
+			Let iHSFK := GetUIFloat "BarterMenu/BANK/_ro"
+			Let rHSFX := BuildRef iHSFJ iHSFK
+			Call rHSFPu 1 iHSFI 1
+			Let iHSFM := Call rHSFGo 1 (sHSFT)
+			Let iHSFK := 0
+			If Eval IsFormValid rHSFX
+				If Eval (rHSFX.GetDisabled) == 0
+					Let iHSFK := rHSFX.GetRefCount
+				EndIf
+			EndIf
+			Let sHSFT := Sv_Construct "%n: %g before, %g after" rHSFB fHSFC iHSFK
+			If iHSFK == fHSFC - 1
+				Call rHSFSy 1 "what lies there" (sHSFT)
+			ElseIf iHSFSt == 9
+				; (how the game takes a thing off a shelf is not known: only the trader's list says for sure, see Go.gek)
+				Call rHSFSy 3 "what lies there" (sHSFT)
+			Else
+				Call rHSFSy 0 "what lies there" (sHSFT)
+			EndIf
+		EndIf
+	ElseIf iHSFSt == 11
+		; ---- one of two equal things while the other is worn (step 0 put the second one into the bag)
+		Let rHSFB := PlayerRef.AuxVarGetRef "*BtX"
+		If Eval IsFormValid rHSFB
+			Let iHSFK := GetUIFloat "BarterMenu/BANK/S/_cnt"
+			Let iHSFJ := 0
+			While iHSFJ < iHSFK && iHSFI < 0
+				Let rHSFX := PlayerRef.AuxVarGetRef "*BkSB" iHSFJ
+				If rHSFX == rHSFB
+					Let fHSFP := PlayerRef.AuxVarGetFlt "*BkSP" iHSFJ
+					If fHSFP <= fHSFTc
+						Let iHSFI := iHSFJ
+					EndIf
+				EndIf
+				Let iHSFJ += 1
+			Loop
+		EndIf
+		If iHSFI < 0
+			Call rHSFSy 2 "the armour you wear" "none worn, or this trader does not buy it or cannot pay it"
+		Else
+			Call rHSFPu 2 iHSFI 1
+			Let iHSFM := Call rHSFGo 1 "the armour you wear"
+			Let rHSFX := PlayerRef.GetEquippedObject 2
+			Let sHSFT := Sv_Construct "%n sold from the bag" rHSFB
+			If rHSFX == rHSFB
+				Call rHSFSy 1 "still worn" (sHSFT)
+			Else
+				Call rHSFSy 0 "still worn" (sHSFT)
+			EndIf
+		EndIf
+	ElseIf iHSFSt == 12 || iHSFSt == 13
+		; ---- more than you / the trader can pay: refused, and nothing moves
+		If iHSFSt == 12
+			Let iHSFM := 1
+			Let fHSFW := fHSFPc
+			Let sHSFT := "too dear for you"
+		Else
+			Let iHSFM := 2
+			Let fHSFW := fHSFTc
+			Let sHSFT := "too dear for the trader"
+		EndIf
+		Let iHSFJ := 0
+		Let iHSFI := 0
+		Let fHSFV := 0
+		While iHSFJ < 6 && fHSFV <= fHSFW + 1 && iHSFI >= 0
+			Let iHSFI := Call rHSFFd iHSFM 8 0
+			If iHSFI >= 0
+				If iHSFM == 1
+					Let fHSFC := PlayerRef.AuxVarGetFlt "*BkTC" iHSFI
+					Let fHSFP := PlayerRef.AuxVarGetFlt "*BkTP" iHSFI
+				Else
+					Let fHSFC := PlayerRef.AuxVarGetFlt "*BkSC" iHSFI
+					Let fHSFP := PlayerRef.AuxVarGetFlt "*BkSP" iHSFI
+				EndIf
+				Call rHSFPu iHSFM iHSFI fHSFC
+				Let fHSFV += fHSFC * fHSFP
+			EndIf
+			Let iHSFJ += 1
+		Loop
+		If fHSFV > fHSFW + 1
+			Call rHSFGo 0 (sHSFT)
+		Else
+			Let sHSFU := Sv_Construct "the six best things are worth %.0f, the caps are %.0f" fHSFV fHSFW
+			Call rHSFSy 2 (sHSFT) (sHSFU)
+		EndIf
+	Else
+		; ---- done: normal trades from here on, also after the next load (Boot.gek looks for this file)
+		SetGameMainLoopCallback rHSFSelf 0
+		PlayerRef.AuxVarSetFlt "*BtRun" 0
+		PlayerRef.AuxVarSetFlt "*BtDone" 1
+		WriteStringToFile "Data/Config/FORESKIN/BANK_test.done" 0 "The self test has run. Delete this file to run it again."
+		Let fHSFP := PlayerRef.AuxVarGetFlt "*BtRs" 1
+		Let fHSFC := PlayerRef.AuxVarGetFlt "*BtRs" 0
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*BtRs" 2
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*BtRs" 3
+		WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "==== done: %g PASS, %g FAIL, %g SKIP, %g NOTE" fHSFP fHSFC fHSFV fHSFW
+		Let sHSFT := Sv_Construct "SELF TEST DONE   -   %g PASSED   -   %g FAILED   -   %g NOT POSSIBLE HERE" fHSFP fHSFC fHSFV
+		SetUIString "BarterMenu/BANK/Ttl/string" (sHSFT)
+		SetUIString "BarterMenu/BANK/Info/string" "your turn: SEARCH, a drag, DEAL!, Esc - and do not save this game"
+	EndIf
+	Sv_Destruct sHSFT sHSFU
+
+End

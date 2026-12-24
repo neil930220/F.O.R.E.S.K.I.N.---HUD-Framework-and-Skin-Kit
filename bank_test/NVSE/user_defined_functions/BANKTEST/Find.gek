@@ -1,0 +1,132 @@
+Int iHSFSide
+Int iHSFWhat
+Float fHSFLim
+String_Var sHSFA
+Int iHSFN
+Int iHSFI
+Int iHSFJ
+Int iHSFK
+Int iHSFM
+Int iHSFO
+Int iHSFTy
+Int iHSFOk
+Int iHSFR
+Float fHSFP
+Float fHSFC
+Float fHSFV
+Float fHSFW
+Float fHSFBest
+Float fHSFU
+Ref rHSFB
+Ref rHSFX
+Ref rHSFFi
+
+Begin Function { iHSFSide, iHSFWhat, fHSFLim }
+
+	; The row of a side's grid that fits a test, or -1. One piece costs no more than fHSFLim. iHSFWhat:
+	; 1 the cheapest of 1 cap or more, 2 the cheapest with a part of a cap in its price, 3 the cheapest of a stack of 3 or more,
+	; 4 a weapon or armour that is there in two conditions (the cheaper one), 5 a single thing on a shelf, 6 a pile on a shelf,
+	; 8 the row worth most as a whole (not one that is in the deal already).
+	; Of the player's things no weapons and no apparel (but for 8, a deal that is refused), and nothing without a price.
+	If iHSFSide == 1
+		Let sHSFA := "*BkT"
+		Let iHSFN := GetUIFloat "BarterMenu/BANK/T/_cnt"
+	Else
+		Let sHSFA := "*BkS"
+		Let iHSFN := GetUIFloat "BarterMenu/BANK/S/_cnt"
+	EndIf
+	Let rHSFFi := CompileScript "BANK\Fid.gek"
+	Let iHSFR := 0 - 1
+	Let fHSFBest := 0
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFI
+		Let fHSFP := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFI
+		Let fHSFC := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFI
+		Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFI
+		Let iHSFTy := GetType rHSFB
+		Let iHSFOk := 1
+		If fHSFP <= 0 || fHSFC < 1
+			Let iHSFOk := 0
+		ElseIf iHSFWhat != 8 && fHSFP > fHSFLim
+			Let iHSFOk := 0
+		ElseIf iHSFSide == 2 && iHSFWhat != 8 && (iHSFTy == 40 || iHSFTy == 24)
+			Let iHSFOk := 0
+		EndIf
+		; what a smaller number is better for: the price; for 8 the other way round
+		Let fHSFU := fHSFP
+		If iHSFOk == 0
+			Let iHSFJ := 0
+		ElseIf iHSFWhat == 1
+			If fHSFP < 1
+				Let iHSFOk := 0
+			EndIf
+		ElseIf iHSFWhat == 2
+			Let fHSFW := fHSFP - Floor (fHSFP)
+			If fHSFW < 0.05 || fHSFW > 0.95
+				Let iHSFOk := 0
+			EndIf
+		ElseIf iHSFWhat == 3
+			If fHSFC < 3 || fHSFP * 2 > fHSFLim
+				Let iHSFOk := 0
+			EndIf
+		ElseIf iHSFWhat == 4
+			Let iHSFOk := 0
+			If iHSFTy == 40 || iHSFTy == 24
+				Let iHSFJ := 0
+				While iHSFJ < iHSFN && iHSFOk == 0
+					Let rHSFX := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
+					If rHSFX == rHSFB && iHSFJ != iHSFI
+						Let fHSFW := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFJ
+						If fHSFW > fHSFV + 0.5
+							Let iHSFOk := 1
+						EndIf
+					EndIf
+					Let iHSFJ += 1
+				Loop
+			EndIf
+		ElseIf iHSFWhat == 5 || iHSFWhat == 6
+			Let iHSFOk := 0
+			Call rHSFFi rHSFB
+			SetUIFloat "BarterMenu/BANK/_rv" fHSFV
+			SetUIFloat "BarterMenu/BANK/_ro" 0
+			DispatchEventAlt "BANK:Source"
+			Let iHSFM := GetUIFloat "BarterMenu/BANK/_rm"
+			Let iHSFO := GetUIFloat "BarterMenu/BANK/_ro"
+			If iHSFO > 0
+				Let rHSFX := BuildRef iHSFM iHSFO
+				If Eval IsFormValid rHSFX
+					If Eval (rHSFX.GetBaseObject) == rHSFB
+						Let fHSFW := rHSFX.GetRefCount
+						If fHSFW == fHSFC
+							If iHSFWhat == 5 && fHSFC == 1
+								Let iHSFOk := 1
+							ElseIf iHSFWhat == 6 && fHSFC > 1
+								Let iHSFOk := 1
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		ElseIf iHSFWhat == 8
+			Let fHSFU := 0 - fHSFP * fHSFC
+			Let iHSFJ := PlayerRef.AuxVarSize "*BtI"
+			While iHSFJ > 0
+				Let iHSFJ -= 1
+				If Eval (PlayerRef.AuxVarGetFlt "*BtI" iHSFJ) == iHSFI
+					Let iHSFOk := 0
+				EndIf
+			Loop
+		EndIf
+		If iHSFOk == 1
+			If iHSFR < 0 || fHSFU < fHSFBest
+				Let iHSFR := iHSFI
+				Let fHSFBest := fHSFU
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue iHSFR
+	Sv_Destruct sHSFA
+
+End

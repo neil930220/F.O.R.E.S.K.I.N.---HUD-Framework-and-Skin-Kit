@@ -1,0 +1,25 @@
+Int iHSFRes
+String_Var sHSFNam
+String_Var sHSFTxt
+String_Var sHSFW
+Float fHSFN
+
+Begin Function { iHSFRes, sHSFNam, sHSFTxt }
+
+	; One result: 0 FAIL, 1 PASS, 2 not possible with this trader, 3 to look at. Counted in *BtRs.
+	If iHSFRes == 0
+		Let sHSFW := "FAIL"
+	ElseIf iHSFRes == 1
+		Let sHSFW := "PASS"
+	ElseIf iHSFRes == 2
+		Let sHSFW := "SKIP"
+	Else
+		Let sHSFW := "NOTE"
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "%z  %z - %z" sHSFW sHSFNam sHSFTxt
+	Let fHSFN := PlayerRef.AuxVarGetFlt "*BtRs" iHSFRes
+	Let fHSFN += 1
+	PlayerRef.AuxVarSetFlt "*BtRs" fHSFN iHSFRes
+	Sv_Destruct sHSFW
+
+End

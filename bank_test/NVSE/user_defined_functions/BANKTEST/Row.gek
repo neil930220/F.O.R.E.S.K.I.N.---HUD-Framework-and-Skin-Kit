@@ -1,0 +1,36 @@
+Int iHSFSide
+Ref rHSFB
+Float fHSFV
+Ref rHSFX
+Float fHSFW
+String_Var sHSFA
+Int iHSFN
+Int iHSFI
+Int iHSFR
+
+Begin Function { iHSFSide, rHSFB, fHSFV }
+
+	; The row of base rHSFB with unit value fHSFV on a side's grid, or -1
+	If iHSFSide == 1
+		Let sHSFA := "*BkT"
+		Let iHSFN := GetUIFloat "BarterMenu/BANK/T/_cnt"
+	Else
+		Let sHSFA := "*BkS"
+		Let iHSFN := GetUIFloat "BarterMenu/BANK/S/_cnt"
+	EndIf
+	Let iHSFR := 0 - 1
+	Let iHSFI := 0
+	While iHSFI < iHSFN && iHSFR < 0
+		Let rHSFX := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFI
+		If rHSFX == rHSFB
+			Let fHSFW := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFI
+			If Eval (Abs (fHSFW - fHSFV)) < 0.03
+				Let iHSFR := iHSFI
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue iHSFR
+	Sv_Destruct sHSFA
+
+End

@@ -1,0 +1,13 @@
+; B.A.N.K. SELF TEST (dev only, never packed): the first trade after a load runs by itself - it buys, sells and is refused
+; through B.A.N.K.'s own scripts and counts caps and items before and after. Results: Data/Config/FORESKIN/BANK_test.log.
+; It runs to its end once (BANK_test.done beside the log: delete it to run it again), then every trade is a normal one.
+; It CHANGES what the player and the trader own: load a throwaway save, do not save afterwards.
+; Remove: this file and NVSE/user_defined_functions/BANKTEST.
+Ref rHSFBankTest
+
+rHSFBankTest = CompileScript "BANKTEST\Boot.gek"
+If Eval IsFormValid rHSFBankTest
+	CallAfterSeconds 4 rHSFBankTest
+Else
+	PrintC "[BANKTEST] could not compile Boot.gek - see nvse.log"
+EndIf

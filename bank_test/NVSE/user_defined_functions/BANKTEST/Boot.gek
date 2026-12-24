@@ -1,0 +1,38 @@
+Begin Function {}
+
+	; Self test of B.A.N.K. (see ln_FORESKIN_BANKTEST.txt): armed at a load until it has run once to its end. After that every
+	; trade is a normal one: Run.gek leaves BANK_test.done behind (delete it and start the game anew to run the
+	; test again; *BtDone says it for the rest of this game session).
+	Ref rHSFFn
+	Int iHSFDn
+	Array_Var aHSFL
+	Array_Var aHSFE
+	String_Var sHSFF
+
+	Let iHSFDn := PlayerRef.AuxVarGetFlt "*BtDone"
+	If Eval (FileExists "Config\FORESKIN\BANK_test.done")
+		Let iHSFDn := 1
+	EndIf
+	If iHSFDn == 1
+		PlayerRef.AuxVarSetFlt "*BtRun" 0
+		Return
+	EndIf
+	PlayerRef.AuxVarSetFlt "*BtRun" 1
+	; every script of the test once: one that does not compile would only be missing without a word
+	Let aHSFL := Ar_List "Open", "Run", "Say", "Put", "Row", "Cnt", "Find", "Go", "Prices"
+	ForEach aHSFE <- aHSFL
+		Let sHSFF := aHSFE["value"]
+		Let rHSFFn := CompileScript ("BANKTEST\" + sHSFF + ".gek")
+		If Eval (IsFormValid rHSFFn) == 0
+			WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "FAIL  start - %z.gek did not compile, see nvse.log. No test." sHSFF
+			PlayerRef.AuxVarSetFlt "*BtRun" 0
+			Sv_Destruct sHSFF
+			Return
+		EndIf
+	Loop
+	Sv_Destruct sHSFF
+	Let rHSFFn := CompileScript "BANKTEST\Open.gek"
+	SetOnMenuOpenEventHandler rHSFFn 1 1053
+	WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "---- a save was loaded: the next trade is the test"
+
+End

@@ -1,0 +1,20 @@
+Int iHSFMenu
+Ref rHSFFn
+
+Begin Function { iHSFMenu }
+
+	; The trade menu opens (inside the engine's own open: nothing but the callback here)
+	If Eval (PlayerRef.AuxVarGetFlt "*BtRun") != 1
+		Return
+	EndIf
+	PlayerRef.AuxVarSetFlt "*BtSt" 0
+	PlayerRef.AuxVarSetFlt "*BtWa" 60
+	PlayerRef.AuxVarSetFlt "*BtTo" 0
+	Let rHSFFn := CompileScript "BANKTEST\Run.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 2
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "FAIL  start - Run.gek did not compile, see nvse.log"
+	EndIf
+
+End

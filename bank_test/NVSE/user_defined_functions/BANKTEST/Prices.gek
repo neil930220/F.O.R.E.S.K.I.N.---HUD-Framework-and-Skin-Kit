@@ -1,0 +1,111 @@
+Int iHSFSide
+String_Var sHSFA
+String_Var sHSFT
+Ref rHSFB
+Ref rHSFCn
+Ref rHSFSy
+Int iHSFN
+Int iHSFI
+Int iHSFTy
+Int iHSFBad
+Int iHSFVb
+Int iHSFVn
+Float fHSFM
+Float fHSFD
+Float fHSFV
+Float fHSFP
+Float fHSFW
+Float fHSFC
+String_Var sHSFV
+
+Begin Function { iHSFSide }
+
+	; Every price of a side worked out again from the value (the formula of the game's own trade menu, as B.A.N.K. 1.1 had it in
+	; script), next to the one BANK.dll read from the game. A perk that changes buying prices makes them differ on the trader's
+	; side: a NOTE there, a FAIL on the player's. And the player's first 15 things: is the value ShowOff's?
+	Let rHSFCn := CompileScript "BANKTEST\Cnt.gek"
+	Let rHSFSy := CompileScript "BANKTEST\Say.gek"
+	Let fHSFD := GetUIFloat "BarterMenu/BANK/_disc"
+	If iHSFSide == 1
+		Let sHSFA := "*BkT"
+		Let iHSFN := GetUIFloat "BarterMenu/BANK/T/_cnt"
+		Let fHSFM := GetUIFloat "BarterMenu/BANK/_bm"
+		Let fHSFD := 1 - fHSFD / 100
+	Else
+		Let sHSFA := "*BkS"
+		Let iHSFN := GetUIFloat "BarterMenu/BANK/S/_cnt"
+		Let fHSFM := GetUIFloat "BarterMenu/BANK/_sm"
+		Let fHSFD := 1 + fHSFD / 100
+	EndIf
+	Let sHSFT := " "
+	Let sHSFV := " "
+	Let iHSFBad := 0
+	Let iHSFVb := 0
+	Let iHSFVn := 0
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFI
+		Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFI
+		Let fHSFP := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFI
+		Let iHSFTy := GetType rHSFB
+		If iHSFTy == 108 || iHSFTy == 116
+			Let fHSFW := fHSFV
+		Else
+			Let fHSFW := fHSFV * fHSFM * fHSFD
+			If fHSFW > 1
+				Let fHSFW := Floor (fHSFW + 0.5)
+			Else
+				Let fHSFW := Floor (fHSFW * 10 + 0.5) / 10
+			EndIf
+			If iHSFSide == 1 && fHSFW < fHSFV
+				Let fHSFW := fHSFV
+			ElseIf iHSFSide == 2 && fHSFW > fHSFV
+				Let fHSFW := fHSFV
+			EndIf
+		EndIf
+		If Eval (Abs (fHSFW - fHSFP)) > 0.051
+			Let iHSFBad += 1
+			If iHSFBad <= 5
+				Let sHSFT := sHSFT + (Sv_Construct "%n value %.2f shows %.2f, worked out %.2f. " rHSFB fHSFV fHSFP fHSFW)
+			EndIf
+		EndIf
+		If iHSFSide == 2 && iHSFVn < 15
+			Let iHSFVn += 1
+			Let fHSFC := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFI
+			Let fHSFW := Call rHSFCn rHSFB fHSFV
+			If fHSFW < fHSFC
+				Let iHSFVb += 1
+				If iHSFVb <= 5
+					Let sHSFV := sHSFV + (Sv_Construct "%n value %.2f: %g here, %g in the bag. " rHSFB fHSFV fHSFC fHSFW)
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	Let iHSFI := iHSFN - iHSFBad
+	Let sHSFA := Sv_Construct "%g of %g prices as worked out, mult %.4f, discount %.3f. " iHSFI iHSFN fHSFM fHSFD
+	Let sHSFT := sHSFA + sHSFT
+	If iHSFSide == 1
+		If iHSFBad > 0
+			Call rHSFSy 3 "trader's prices" (sHSFT)
+		Else
+			Call rHSFSy 1 "trader's prices" (sHSFT)
+		EndIf
+	Else
+		If iHSFBad > 0
+			Call rHSFSy 0 "your prices" (sHSFT)
+		Else
+			Call rHSFSy 1 "your prices" (sHSFT)
+		EndIf
+		Let iHSFI := iHSFVn - iHSFVb
+		Let sHSFA := Sv_Construct "%g of %g things have that value in the bag. " iHSFI iHSFVn
+		Let sHSFV := sHSFA + sHSFV
+		If iHSFVb > 0
+			Call rHSFSy 0 "your values" (sHSFV)
+		Else
+			Call rHSFSy 1 "your values" (sHSFV)
+		EndIf
+	EndIf
+	Sv_Destruct sHSFA sHSFT sHSFV
+
+End
