@@ -3,12 +3,21 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## The review of 2026-12-23 worked in (chat/review-fixes, chat/review-fixes-2) - UNTESTED in game
-- Batch 1 (chat/review-fixes): the released files + B.A.N.K. 1.1. Can ship alone: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1.
-- Batch 2 (chat/review-fixes-2, on top): everything else, also S.P.E.R.M. 1.4. O.V.U.M. 0.48 is on chat/ovum-review (on chat/ovum-0.16),
-  C.O.N.D.O.M. on chat/condom-review (on chat/condom).
-- The list of what to try in game is one document (link in the project's review thread). Merge to main only after that.
-- The owner's own bank.ini needs VendorFilter=1 (his Stewie's Tweaks filter is on) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
+## The review of 2026-12-23 worked in (chat/release-next = chat/review-fixes + chat/review-fixes-2 + repairs) - in the dev mods since 2026-12-25 01:38, TESTED in game by the self tests (chat/selftest), NOT merged (owner 2026-12-25: both batches together, after the tests)
+- Batch 1 (chat/review-fixes): the released files + B.A.N.K. 1.1. Batch 2 (chat/review-fixes-2, on top): everything else, also S.P.E.R.M. 1.4. O.V.U.M. 0.48 is on
+  chat/ovum-review (on chat/ovum-0.16), C.O.N.D.O.M. on chat/condom-review (on chat/condom): neither is in here, neither was tested.
+  Versions at the release: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4. The merge into main and the release wait for the owner's word.
+- The owner's list of what to try in game is one document (link in the project's review thread); the self tests went through it item by item, the table of results is
+  in the same thread. How they work: tools/selftest/README.md (chat/selftest).
+- Repaired on the way, each proven in the game: loops left with Return and quest cards (f475bbb), far places at a low MapZoom (03d1cb0), false hit flashes at Buffout,
+  armour, perks (5befad7, fd6b035, a889cc5), the compass in houses whose north is turned (f5d1620), the Esc that ends typing in the editor (cbe1ad5).
+- The owner decides: EFT shows the game's enemy shield (the guide says so, the list expects none; way: StockHide.gek gives both tiles Prompt/none.dds). The prompt at
+  water has no rad and water numbers in EFT, CRT, Outlaw (the game's own prompt has them, the skins hide it, no channel gives them).
+- Small, not repaired: a name with a % sign shows two (GetName instead of "%n" alone, 23 places, NOTES 2026-12-25). S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches
+  the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
+- At the release: "JIP LN NVSE 56.85 or newer" in the requirements of the Nexus pages too (GetCellNorthRotation; the README has it).
+- Not tested: S.P.E.R.M. on Windows, a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.
+- The owner's own bank.ini needs VendorFilter=1 (the filter of Stewie's Tweaks is on there) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
   Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
 
 ## B.A.N.K. 1.1.1 on the game's own trade (chat/bank-hooks, 2026-12-24, on chat/review-fixes-2) - in FORESKIN - BANK (dev), TESTED in game 2026-12-24: self test at Moira and Chet all PASS with BANK.dll 0.6.1, not merged

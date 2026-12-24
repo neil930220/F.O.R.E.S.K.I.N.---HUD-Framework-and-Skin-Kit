@@ -4485,3 +4485,33 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - DxNorth.gek keeps it as "*HSFNorth" every frame; Data.gek adds it to PlayerHeading. Marks and hits are kept as PlayerHeading + an angle from where you look
   (MarkerTick, HitEvt), so they follow by themselves. MapTick.gek takes it off again: its marks lie by the world's axes.
 - In a file of its own because Data.gek must compile with an older JIP (nothing newer than 55 was needed before 1.4.3; MapScan.gek needs 56.80 now).
+
+# 2026-12-25: smaller things the game answered (self tests of batch 2, chat/selftest)
+- A % in a name comes out twice: `Sv_Construct "%n" rForm` makes "50%% Buffout" of "50% Buffout". xNVSE doubles the signs of a text it puts in, and the last
+  snprintf, which takes them off again, runs only when the format itself has a number or a %%. A "%z" beside a "%g" goes through it once more. `GetName rForm`
+  gives the name as it is (the same GetFullName without the doubling, Commands_String.cpp). S.A.C.K., B.A.N.K. and the core write names with "%n" alone (23 places): not
+  repaired, also in the released versions. Among the owner's 249 plugins only one container ("50% Condition Weapons") has such a name; the other 104 are effects
+  (DxEffects writes the % of those as "pct", StrSafe.gek). A name put in with "%z" beside a number would be read as a format ("% s"!): so far no text for the screen does that.
+- A single % in a tile's text is drawn as it is ("15 %" in S.A.C.K.'s INSPECT), a doubled one doubled: the picture shows both.
+- A XML for InjectUIComponent needs its names in double quotes (%q): `<rect name='X'>` makes no tile, and nobody says so.
+- A number in a trait is no text: JIP's GetUIString gives "" for it.
+- The rows of the game's own trade menu have no name of their own: every child, `*:N`. JIP's GetUIString and IsComponentLoaded count N from the tile made last, which is 0
+  (the scroll bar and the box, without a text, come at the end); xNVSE's GetUIFloat counts from the one made first, which is 1 (0 is the last one again). So of T tiles
+  text N belongs to number T - N (231 rows of the owner's pack, 2026-12-25). A listindex below 0 = hidden, there is none of it any more; _IsEquipped 1 = worn, held or
+  loaded; _Value is a text ("--" for nothing). B.A.N.K. against these rows: 87 of 87 and 221 of 221 the same count and price; worn and held things are left out there,
+  loaded ammunition is not.
+- The game's shield over an enemy whose armour held (DDTIconEnemy, DDTIconEnemyAP: tiles of HUDMainMenu itself, at 646 846 of 1707 x 960) is drawn in every skin, also with
+  HideStock=EnemyHealth, for a moment after each hit.
+- One of the owner's armours (Raider Assassin Armor), taken off, costs 2 x 38.7 HP for a moment (GetAVDamage goes from 0 to 77 and back): the game or another mod does
+  that, the red flash is right.
+- DamageAV, SetPos, SetAngle take a number with a point, ForceAV, SetAV, ModAV and the count of AddItem do not ("did not compile"). A variable named like a command's
+  short name does not compile either (`sQl` = SQL).
+- PlaceAtMe sets somebody alive down 570 to 720 units away, whatever distance it is given; a thing comes where it was told.
+- The editor gave the game's keys back in the frame in which typing ended, with the key that ended it still down: Esc after "Peek key: Set" was a new press for the
+  game (pause menu, editor closed). DisableKey hides a key from the game only as long as it is on, so whatever switches keys off for typing has to wait until every
+  key is up again (editor/src/main.cpp KeepKeysBlocked: up for 0.1 s, 2 s at most; S.A.C.K. and B.A.N.K. have their own way and passed the same test).
+- While the editor is open EditStart has switched off every key but Esc, the console's, F11, the peek key, F5 / F9 and Print Screen; typing takes those too.
+- JohnnyGuitar's screen overlay (EditorIDToFormID "JG_CameraOverlayRef_PreUI_O", FF......) is a reference without a base form at 0 0 0. GetObjectDimensions on it ends
+  the game (JIP, read of address 0x20), GetDistance gives 3.4e38. DxMarks.gek with it in its list lets it go, the game goes on.
+- A mouse made by a program (zwlr_virtual_pointer): its first event takes the game's pointer to the lower right corner of the screen, and a click that is that event is
+  lost there. A real mouse was not seen to do that.
