@@ -74,12 +74,12 @@ def sheet(sh, out):
     else:
         shots = [('Draw', 0.24, 'draw 0.24 s'), ('Draw', 0.44, 'draw 0.44 s'), ('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'),
                  ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
-    W = Image.new('RGB', (1920, 4 * 540 + 640 + 1000 * sh.kin), (20, 22, 24))
+    W = Image.new('RGB', (1920, 4 * 540 + 640 + 1640 * sh.kin), (20, 22, 24))
     for i, (c, t, n) in enumerate(shots):
         sh.pose(c, t); W.paste(label(sh.draw((960, 540)), n), (960 * (i % 2), 540 * (i // 2)))
     for i, (yaw, n, nd) in enumerate(((100, 'right fist, from the left', common.NODE_R), (15, 'left fist, from behind', common.NODE), (-100, 'left fist, from the right', common.NODE))):
         sh.pose('Shake1', 0.0); W.paste(label(sh.close((640, 640), yaw, node=nd), n), (640 * i, 2160))
-    if sh.kin: W.paste(plot(sh.st, sh.a.before), (0, 2800))
+    if sh.kin: W.paste(arc(sh, sh.a.before), (0, 2800)); W.paste(plot(sh.st, sh.a.before), (0, 3440))
     W.save(out, quality=90); print(out)
 
 
@@ -107,6 +107,30 @@ def plot(st, before=None, size=(1920, 1000), span=4.0):
             d.line((x0, Y(g), x1, Y(g)), fill=grid); d.text((x0 - 10, Y(g)), '%g' % (g + 0.0), font=f, fill=soft, anchor='rm')
         for name, col, v in r: d.line([(X(i), Y(a)) for i, a in enumerate(v)], fill=col, width=3, joint='curve')
     for q in range(int(span) + 1): d.text((X(q * fps), size[1] - 34), '%d s' % q, font=f, fill=soft, anchor='ma')
+    return W
+
+
+def arc(sh, before, size=(1920, 640)):
+    """the way of the grip on the screen, and from the side with the elbow: older clips against these"""
+    import smooth
+    ink, soft = (236, 236, 232), (165, 165, 160); sets = [('now', smooth.HERE_, (57, 135, 229))]
+    if before: sets.insert(0, ('before (%s)' % os.path.basename(os.path.normpath(before)), before, (217, 89, 38)))
+    W = Image.new('RGB', size, (25, 25, 25)); d = ImageDraw.Draw(W); f, big = [ImageFont.load_default(size=q) for q in (20, 24)]; Q = [(n, c, smooth.play(sh.st, p, ('Shake1',))[0]) for n, p, c in sets]
+    q = Q[-1][2]; n = 4 * 60; sh.pose('Shake1', 0.24); W.paste(sh.draw((1000, 562)), (20, 58)); vw, pr = sh.st.camera((1000, 562), sh.a.fov)[:2]; M = np.asarray(pr) @ np.asarray(vw)
+    scr = lambda P: [(20 + 500 + 500 * a[0] / a[3], 58 + 281 - 281 * a[1] / a[3]) for a in np.column_stack([P, np.ones(len(P))]) @ M.T]
+    for nm, c, k in Q: d.line(scr(k['grip'][:n]), fill=c, width=5, joint='curve')
+    d.rectangle((0, 58 + 562, 1030, size[1]), fill=(25, 25, 25)); d.text((20, 16), 'The way of the fist on the screen (first 4 s)', font=big, fill=ink)
+    # from the side: straight at the plane in which the forearm turns
+    F = q['fore'][:n]; z = np.linalg.svd(F - F.mean(0), full_matrices=False)[2]; a = F.mean(0) - F.mean(0)[2] * np.array([0, 0, 1.0]); a /= np.linalg.norm(a); up = np.array([0, 0, 1.0]); o = q['elbow'][:n].mean(0); k = 18.0
+    P = lambda v: [(1790 - k * float((p - o) @ a), 400 - k * float((p - o) @ up)) for p in np.atleast_2d(v)]
+    x = 1070; d.text((x, 16), 'From the side of the forearm, with the elbow', font=big, fill=ink)
+    for nm, c, g in Q:
+        d.line((x, 68, x + 34, 68), fill=c, width=5); e = g['elbow'][:n]; t = '%s: elbow moves %.1f' % (nm, max(np.linalg.norm(e - p, axis=1).max() for p in e[::5])); d.text((x + 44, 56), t, font=f, fill=ink); x += 80 + d.textlength(t, font=f)
+        lo, hi = g['grip'][:n, 2].argmin(), g['grip'][:n, 2].argmax()
+        for i in (lo, hi): d.line(P(np.array([g['elbow'][i], g['grip'][i]])), fill=tuple(int(v * 0.55) for v in c), width=3)
+        d.line(P(g['grip'][:n]), fill=c, width=6, joint='curve'); d.line(P(e), fill=c, width=6)
+        for u, v in P(e[[lo, hi]]): d.ellipse((u - 8, v - 8, u + 8, v + 8), fill=c, outline=(25, 25, 25), width=2)
+    u, v = P(o)[0]; d.text((u, v - 44), 'elbow', font=f, fill=soft, anchor='ma'); u, v = P(q['grip'][:n].mean(0))[0]; d.text((u - 24, v), 'fist', font=f, fill=soft, anchor='rm')
     return W
 
 
@@ -151,7 +175,7 @@ def check(sh):
     body = next(p for p in st.parts if 'upperbody' in p.label.lower())
     cab = sorted((n for n in st.battery.all_nodes() if n.name.lower().startswith('##jerkcable')), key=lambda n: n.name)
     for clip in ('Draw', 'Shake1', 'Inspect', 'Stow'):
-        s = sh.seq[clip]; T = np.linspace(0, min(s.stop, 6.4), 150); near = {'Upper': 9.0, 'Lower': 9.0}; cc = {}; pbn = 9.0; coil = (9.0, 0); top = -9.0
+        s = sh.seq[clip]; T = np.linspace(0, min(s.stop, 6.4), 150); near = {'Upper': 9.0, 'Lower': 9.0}; fore = (99.0, 0); cc = {}; pbn = 9.0; coil = (9.0, 0); top = -9.0
         worst, floats = {'R': (9, 0, ''), 'L': (9, 0, '')}, {'R': 0, 'L': 0}
         for t in T:
             sh.pose(clip, t); skin = {}
@@ -165,6 +189,9 @@ def check(sh):
                 if r.any(): near[w] = min(near[w], float((lo - z[r]).min()))
             if sh.kin:                                                  # the hand against the spring's coils; the head's top on the screen
                 q = np.vstack([m.v @ m.node.world[:3, :3].T + m.node.world[:3, 3] for m in st.props[0].shapes if 'spring' in m.name.lower()]); coil = min(coil, (float(cKDTree(q).query(skin['R'])[0].min()), round(float(t), 2)))
+                q = np.vstack([m.v @ m.node.world[:3, :3].T + m.node.world[:3, 3] for m in st.props[0].shapes if m.name.startswith('JERKLowerWeight')]); a, b = [st.node('Bip01 R ' + k).world[:3, 3] for k in ('Forearm', 'Hand')]
+                v = np.vstack([st.skinned(m, body)[0] for m in body.shapes if m.skin]); u = (v - a) @ (b - a) / ((b - a) @ (b - a)); v = v[(u > 0) & (np.linalg.norm(v - a - u[:, None] * (b - a), axis=1) < 4)]
+                if len(v): fore = min(fore, (float(cKDTree(v).query(q)[0].min()), round(float(t), 2)))
                 m = next(m for m in st.props[0].shapes if m.name == 'JERKUpperWeightMesh'); vw, pr = st.camera((1280, 720), sh.a.fov)[:2]
                 q = np.column_stack([m.v @ m.node.world[:3, :3].T + m.node.world[:3, 3], np.ones(len(m.v))]) @ np.asarray(vw).T @ np.asarray(pr).T; top = max(top, float((q[:, 1] / q[:, 3]).max()))
             pv = None
@@ -179,6 +206,7 @@ def check(sh):
             for k, v in things.items(): cc[k] = min(cc.get(k, (99, 0)), (float(cKDTree(v).query(P)[0].min()) - 0.24, round(float(t), 2)))
         for side in 'RL': print('%-8s %s hand deepest %.2f at %.2f s (%s); farthest finger tip %.2f' % (clip, side, -worst[side][0], *worst[side][1:], floats[side]))
         print('         room to the upper / lower weight %.2f / %.2f%s' % (near['Upper'], near['Lower'], '; Pip-Boy to battery %.2f' % pbn if pb is not None else ''))
+        if sh.kin: print('         lower weight to the forearm %.2f at %.2f' % fore)
         if sh.kin: print('         hand to the coils %.2f at %.2f; the head\'s top at %.0f %% of the screen height' % (*coil, 50 + 50 * top))
         print('         cable to: ' + ', '.join('%s %.2f at %.2f' % (k, *v) for k, v in cc.items()))
 

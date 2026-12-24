@@ -60,7 +60,7 @@ def head(t, along, out, x=0.0, v=0.0, acc=None):
     the grip, both counted upwards, force in units of spring stretch. out: +1 the upper head, -1 the lower one. It gets stiff and
     loses its swing towards the ends, long before the coils close or the rod would end. acc: the grip's
     acceleration along the rod, where the rod turns as well"""
-    hz, z, soft, k, c, much = 2.6 if out > 0 else 2.5, 0.27, 0.7, 8.0, 1.5, 1.12       # the lower one carries the cable
+    hz, z, soft, k, c, much = 2.6 if out > 0 else 2.5, 0.27, 0.7, 8.0, 1.5, 1.05       # the lower one carries the cable
     a, b = (SHORT - REST, LONG_ - REST) if out > 0 else (REST - LONG_, REST - SHORT)
     acc = much * (np.gradient(np.gradient(along, t), t) if acc is None else acc); w = 2 * np.pi * hz; sub = 8; dt = (t[1] - t[0]) / sub; X, F, V = [x], [x], [v]
     for i in range(1, len(t)):
@@ -76,15 +76,20 @@ def inside(up, low, m=0.02):
     return np.clip(up, SHORT - REST + m, LONG_ - REST - m), np.clip(low, REST - LONG_ + m, REST - SHORT - m)
 
 
-# The hand never stops dead: it runs up and down on one round curve, h = travel / 2 * tanh(k * sin(phase)) / tanh(k). A loop starts
+# The arm works like a pair of compasses: the elbow is the point that stays, the forearm the leg that turns, and the fist with the
+# generator runs on the arc around it. Nothing stops dead: the angle is swing / 2 * tanh(k * sin(phase)) / tanh(k). A loop starts
 # and ends at the bottom of the plain stroke, so that every loop can follow every other one; in between the pace, the travel and
 # the shape wander by a few percent, slowly over the whole loop
 PERIOD = 57                                                             # frames at 60 of one stroke up and down
 LOOPS = {'ShakeA': 4, 'ShakeB': 5, 'ShakeC': 5}                         # strokes
-TRAVEL, SHAPE = 9.6, 0.85                                               # units from bottom to top; k: 0 = a plain sine, larger = longer near the ends
+SWING, SHAPE = 26.5, 0.85                                               # degrees from bottom to top; k: 0 = a plain sine
 RUN = 6                                                                 # plain strokes before a loop: the springs swing evenly by then
 PRE = 2 * PERIOD                                                        # frames of them that the cable gets
-LEAD, LAG, SWAY = 0.035, 0.065, 0.080                                   # upper arm ahead of the forearm and fist; the wrist and the battery hand after them (s)
+FORE = (40.0, 12.0)                                                     # the forearm in the middle of the swing: degrees inwards from straight ahead, degrees up
+WRIST = (-12.3, -9.2)                                                   # and where the wrist is then: x, z
+REACH = 25.6                                                            # from the elbow to the middle of the generator's grip
+LAG, SWAY = 0.042, 0.080                                                # the wrist and the battery hand come after the forearm (s)
+PULL = 685.0                                                            # gravity, units per second squared
 
 
 def shake(name):
@@ -106,7 +111,7 @@ def shake(name):
         u, g, q = [np.interp(t - late, t, x) for x in (turns, big, shp)]
         if late: u[0:int(abs(late) / h) + 2] = (t[0:int(abs(late) / h) + 2] - late) / std; u[-int(abs(late) / h) - 2:] = (t[-int(abs(late) / h) - 2:] - late) / std
         return 0.5 * g * np.tanh(q * np.sin(2 * np.pi * (u - 0.25))) / np.tanh(q)
-    y = hand(); s = TRAVEL * y                                          # travel of the wrist along the stroke, around its middle
+    s = np.radians(SWING) * REACH * hand()                              # way of the grip on the arc, around its middle: that is what drives the heads
     lead = ease(np.arange(k + 1) / k)
 
     def even(a):
@@ -115,32 +120,29 @@ def shake(name):
     # the heads and the hand pull on each other: the arm gives a little, softly, when the springs are at their ends
     give = np.zeros_like(t)
     for _ in range(4):
-        (up, fu, vu), (low, fl, vl) = head(t, s + give, 1), head(t, s + give, -1)
+        acc = np.gradient(np.gradient(s + give, t), t) + PULL * (np.cos(np.radians(FORE[1]) + (s + give) / REACH) - np.cos(np.radians(FORE[1])))        # leaning back takes weight off the springs
+        (up, fu, vu), (low, fl, vl) = head(t, None, 1, acc=acc), head(t, None, -1, acc=acc)
         up, fu, low, fl, vu, vl = [even(a) for a in (up, fu, low, fl, vu, vl)]
         pull = gaussian_filter1d(3 * np.tanh((fu + fl) / 3), 0.045 / h); give = even(spring(t, 0.05 * pull, 2 * np.pi * 2.4, 1.0))
     up, low = inside(up, low); s = s + give; v = np.gradient(s, h)
-    # the wrist is dragged along after the forearm and swings on a little when that has turned; it gives way softly under the weights
-    lag = 14.0 * hand(LAG) - even(spring(t, 0.55 * pull, 2 * np.pi * 2.6, 1.0))
-    roll = even(spring(t, v * 0.045, 2 * np.pi * 2.6, 0.7)) + drift(1.5)
-    # a narrow loop: a little farther out on the way up than on the way down, and an arc around the elbow
-    side = 0.055 * s + even(spring(t, v * 0.007, 2 * np.pi * 2.6, 0.7)) + drift(0.35)
-    fwd = 0.012 * s ** 2 + 0.10 * s + even(spring(t, v * 0.026, 2 * np.pi * 3.2, 0.8)) + drift(0.30)
+    th = np.degrees(s / REACH)                                          # the forearm's angle
+    # the generator turns with the forearm; the wrist is dragged along a little late, swings on when the arm has turned, and gives way softly under the weights
+    rod = SWING * hand(LAG) - even(spring(t, 0.55 * pull, 2 * np.pi * 2.6, 1.0)); vt = np.gradient(th, h)
+    roll = even(spring(t, vt * 0.010, 2 * np.pi * 2.6, 0.7)) + drift(1.2)
     # the heads nod after the wrist, sideways to the rod
     nod = lambda a, g: 2.3 * np.tanh(g * even(spring(t, a, 2 * np.pi * 2.6, 0.27) - a) / 2.3)
-    nl, nr = nod(lag, 0.40), nod(roll, 0.35)
+    nl, nr = nod(rod, 0.20), nod(roll, 0.35)
     # the fist closes slowly towards each end, where it has to hold the weights, and opens as slowly
     eff = np.clip(gaussian_filter1d(np.abs(pull), 0.07 / h) / 2.2, 0, 1); grip = even(gaussian_filter1d(0.10 + 0.75 * eff, 0.04 / h))
     # the battery hand: steadier, a little the other way, late and soft
-    bz = -0.80 * hand(SWAY) + drift(0.25); bx = even(spring(t, 0.007 * v, 2 * np.pi * 1.9, 0.7)) + drift(0.35); by = drift(0.25)
+    bz = -0.80 * hand(SWAY) + drift(0.25); bx = even(spring(t, 0.006 * v, 2 * np.pi * 1.9, 0.7)) + drift(0.35); by = drift(0.25)
     bt = -3.2 * hand(SWAY + 0.12) + drift(1.2); bg = even(gaussian_filter1d(0.10 + 0.30 * eff, 0.05 / h))
-    ahead = TRAVEL * hand(-LEAD); va = np.gradient(ahead, h)            # upper arm and elbow go first
+    soft = drift(0.8)                                                   # the elbow is not bolted down: a quarter of a unit
     fr = np.arange(-PRE, n + 1 + PERIOD) / FPS; g = lambda a: np.interp(fr, t, a); C = []
-    S, L, R, X, F, G, U, D, NL, NR, A, V = [g(a) for a in (s, lag, roll, side, fwd, grip, up, low, nl, nr, ahead + TRAVEL / 2, va)]
+    TH, AH, R, L, G, U, D, NL, NR = [g(a) for a in (th, soft, roll, rod, grip, up, low, nl, nr)]
     BX, BY, BZ, BT, BG = [g(a) for a in (bx, by, bz, bt, bg)]
     for i in range(len(fr)):
-        C.append(dict(swing=(S[i], X[i], F[i]), lag=L[i], roll=R[i], grip=G[i], up=U[i], low=D[i], nod=(NL[i], NR[i]),
-                      shoulder=(0.45 * A[i], 0.32 * A[i] + 0.012 * V[i]), elbow=(-0.55 - 0.022 * A[i], -0.35 + 0.0020 * V[i], -1.0),
-                      bat=(BX[i], BY[i], BZ[i], BT[i], BG[i])))
+        C.append(dict(fore=TH[i], upper=AH[i], rod=L[i], roll=R[i], grip=G[i], up=U[i], low=D[i], nod=(NL[i], NR[i]), bat=(BX[i], BY[i], BZ[i], BT[i], BG[i])))
     # a charge pulse each time the heads come to an end: two for a stroke
     mid = gaussian_filter1d((up + low) / 2, 2); ends = []; w = int(0.17 / h)
     for q in range(1, 2 * m + 1):
@@ -149,7 +151,8 @@ def shake(name):
     return fr, C, info
 
 
-ELBOW = (-0.55, -0.35, -1.0)                                            # where the elbows point when nothing else is said
+ELBOW = tuple(unit(np.array([-0.55, -0.35, -1.0])))                     # where the elbows point when nothing else is said
+SHOULDER = (2.0, 1.4)                                                   # the right collar bone while shaking: up, forward
 
 
 class Motion:
@@ -158,7 +161,13 @@ class Motion:
     def __init__(self, rig):
         self.rig = rig
         # the wrists that hold the two at rest; the shakes swing around the generator's
-        self.w0, self.a0 = rig.wrist_of(rig.gen, HOLD), unit(HOLD['axis'])
+        # shoulder and elbow stay, the forearm turns about a level axis across it; the generator square to the forearm
+        rig.st.pose(extra=rig.torso); rig.st.pose(extra={**rig.torso, **rig.gen.solve(rig.torso, HOLD['prop'], HOLD['axis'], shoulder=SHOULDER)}); at = lambda b: (rig.st.node('Bip01 R ' + b).world[:3, 3] - duo.CAM) * duo.MIR
+        self.s0, a, b = at('UpperArm'), np.linalg.norm(at('Forearm') - at('UpperArm')), np.linalg.norm(at('Hand') - at('Forearm')); z, e = np.radians(FORE)
+        self.f0 = b * np.array([np.sin(z) * np.cos(e), np.cos(z) * np.cos(e), np.sin(e)]); q = np.array([WRIST[0], 0, WRIST[1]]) - self.f0 - self.s0
+        self.e0 = q + [0, np.sqrt(a * a - q[0] ** 2 - q[2] ** 2) - q[1], 0]                 # the elbow from the shoulder, so far ahead as the upper arm reaches
+        self.hinge = unit(np.cross(self.f0, [0, 0, 1.0])); self.a0 = unit(np.cross(self.hinge, self.f0)); self.w0 = self.s0 + self.e0 + self.f0
+        print('elbow', self.s0 + self.e0, 'wrist', self.w0, 'rod', self.a0)
         self.b0, self.c0 = rig.wrist_of(rig.bat, BHOLD), unit(BHOLD['axis'])
         self.side, self.fore = unit(np.cross(np.array([0.32, 0.72, 0.0]), self.a0)), unit(np.array([0.32, 0.72, 0.3]))
         rig.frame(dict(gen=dict(wrist=self.w0, axis=self.a0), bat=dict(wrist=self.b0, axis=self.c0))); rig.st.pose(extra=rig.frame(dict(gen=dict(wrist=self.w0, axis=self.a0), bat=dict(wrist=self.b0, axis=self.c0))))
@@ -167,13 +176,11 @@ class Motion:
 
     def swing(self, c):
         """a shake frame -> controls"""
-        s, x, f = c['swing']
-        w = self.w0 + self.a0 * s + np.array([x, f, 0.0])
-        # lag tips the dial end back and forth in the plane of the forearm; roll about the forearm
-        a = turn(self.side, c['lag']) @ self.a0
-        a = turn(self.fore, c['roll']) @ a
+        e = turn(self.hinge, c['upper']) @ self.e0                      # shoulder to elbow
+        w = self.s0 + e + turn(self.hinge, c['fore']) @ self.f0
+        a = turn(self.fore, c['roll']) @ turn(self.hinge, c['rod']) @ self.a0
         bx, by, bz, bt, bg = c['bat']
-        return dict(gen=dict(wrist=w, axis=a, grip=c['grip'], shoulder=c['shoulder'], elbow=c['elbow']), parts=parts(c['up'], c['low'], np.array(c['nod']) @ self.nod),
+        return dict(gen=dict(wrist=w, axis=a, grip=c['grip'], shoulder=SHOULDER, elbow=tuple(unit(e))), parts=parts(c['up'], c['low'], np.array(c['nod']) @ self.nod),
                     bat=dict(wrist=self.b0 + [bx, by, bz], axis=turn(self.side, bt) @ self.c0, bend=BHOLD['bend'], grip=bg, shoulder=(0.4 * bz, 0.0)))
 
     def shake(self, name):
@@ -189,17 +196,20 @@ class Motion:
 
     def path(self, dur, gen, bat, first=0, last=0, ends=((0, 0), (0, 0))):
         """a hand-made move: keys = [(time, wrist, axis, bend, grip)] for each hand, cubic through all of them. first, last: so many
-        frames at the start / the end are the shakes' own ones, so that nothing stops or jumps at the seam. ends: how fast each hand's
+        frames at the start / the end are the shakes' own ones, so that nothing stops or jumps at the seam; after `first` the stroke goes
+        on and fades into the keys. ends: how fast each hand's
         wrist goes there otherwise (up, units per second). The heads swing with it"""
         t, out = duo.moves(dur, gen, bat, ends=ends); n = len(t) - 1; ctl = []
         near = ease(1 - (t - first / FPS) / 0.28) if first else ease((t - dur + last / FPS) / 0.28 + 1) if last else 0 * t; far = 0 if first else -n                  # 1 at the shakes' seam
+        slow = ease(1 - (t - first / FPS) / 0.66) if first else ease(t / (dur - last / FPS)) if last else near              # the elbow takes its time
         for (W, A, B, G), hand in zip(out, ('gen', 'bat')):
             q = []
             for i in range(n + 1):
                 j = i if first and i <= first else i - n if last and i >= n - last else None
                 if j is not None: q.append(dict(self.seam(j)[hand])); continue
-                c = self.seam(i + far)[hand] if near[i] > 0 else {}; f = near[i]; mix = lambda a, b: tuple(np.array(a, float) * (1 - f) + f * np.array(b, float))
-                q.append(dict(wrist=W[i], axis=A[i], bend=B[i], grip=G[i], shoulder=mix((0, 0), c.get('shoulder', (0, 0))), elbow=mix(ELBOW, c.get('elbow', ELBOW))))
+                c = self.seam(int(np.clip(i + far, -PRE, PERIOD)))[hand] if slow[i] > 0 else {}; f = slow[i]; mix = lambda a, b: tuple(np.array(a, float) * (1 - f) + f * np.array(b, float))
+                w, a, b, k = (W[i], A[i], B[i], G[i]) if not first or f <= 0 else [(1 - f) * np.array(x) + f * np.array(y) for x, y in ((W[i], c['wrist']), (unit(A[i]), unit(c['axis'])), (B[i], c.get('bend', 12.0)), (G[i], c['grip']))]
+                q.append(dict(wrist=w, axis=a, bend=b, grip=k, shoulder=mix((0, 0), c.get('shoulder', (0, 0))), elbow=mix(ELBOW, c.get('elbow', ELBOW))))
             ctl.append(q)
         W, A = np.array([c['wrist'] for c in ctl[0]]), np.array([unit(c['axis']) for c in ctl[0]])
         fine = np.arange(0, t[-1] + 1 / 480, 1 / 240); at = lambda q: np.interp(fine, t, q)
@@ -229,9 +239,8 @@ def others(rig, M):
     out['Draw'] = M.path(dur, [(0.0, wa, aa, 4, 0.0), (0.25, wa + 0.62 * (w - wa) + [-0.8, 0.8, 0], unit(0.45 * aa + 0.55 * a), 8, 0.2)] + j('gen'),
                          [(0.0, ba, ca, 2, 0.1), (0.22, ba + 0.65 * (b - ba) + [-0.6, 0.5, 0.2], unit(0.4 * ca + 0.6 * d), 5.5, 0.2)] + j('bat'), last=J, ends=((45, 0), (40, 0)))
     # look at the meter: the hand goes on with its stroke and turns the generator's top to the player, a small settle; the battery sinks a little
-    J = 6; j = lambda hand: M.join(hand, range(J + 1)); past = wl + L([0.05, -0.08, 0.05]); up = 1.2
-    out['Inspect'] = M.path(1.10, j('gen') + [(0.60, past, unit(al + [0.01, -0.015, -0.01]), 10.5, 0.05), (1.10, wl, al, 10.5, 0.0)],
-                            j('bat') + [(0.62, bl + [0, 0, -0.08], cl, 8, 0.0), (1.10, bl, cl, 8, 0.0)], first=J, ends=((0, up), (0, up * 0.6)))
+    up = 1.2
+    out['Inspect'] = M.path(1.10, [(0.0, wl + L([0.0, 0.0, -0.9]), al, 10.5, 0.0), (1.10, wl, al, 10.5, 0.0)], [(0.0, bl + L([0.0, 0.0, -0.6]), cl, 8, 0.0), (1.10, bl, cl, 8, 0.0)], first=3, ends=((0, up), (0, up * 0.6)))
     out['Stow'] = M.path(0.60, [(0.0, wl, al, 10.5, 0.0), (0.16, wl + [0.12, 0.15, 0.10], unit(al + [-0.05, 0.06, 0.05]), 11, 0.15),
                                 (0.38, wl + 0.52 * (wa - wl) + [0.3, 1.0, 0], unit(0.48 * al + 0.52 * aa), 7.5, 0.1), (0.60, wa, aa, 4, 0.0)],
                          [(0.0, bl, cl, 8, 0.0), (0.14, bl + [0, 0, 0.08], cl, 8, 0.1), (0.36, bl + 0.52 * (ba - bl), unit(0.5 * cl + 0.5 * ca), 4.7, 0.1), (0.60, ba, ca, 2, 0.1)], ends=((up, -15), (up * 0.6, -12)))
