@@ -2,6 +2,7 @@ Begin Function {}
 
 	; J.E.R.K. start, at every load: gives VegasShaders its own light values back (a save loaded while the light was
 	; dim), reads JERK.ini and starts Tick.gek (every frame, game mode only: nothing runs in menus).
+	; No NVR command in here: without VegasShaders and New Vegas Reloaded this file would not compile and nothing would run.
 	; In the save game: _JERKCharge (0 - 100), _JERKDied (1 = the light went out empty) and _JERKOff (1 = saved in the
 	; middle of a blink), JIP AuxVars on the player.
 	; All names with * are temporary: they live until the game is closed, also over a load.
@@ -14,17 +15,32 @@ Begin Function {}
 	Int iHSFI
 	Int iHSFMd
 	Int iHSFBack
+	Int iHSFNv
+	Ref rHSFNvr
 	String_Var sHSFV
 	String_Var sHSFDev
+	String_Var sHSFSh
 
-	Let rHSFFn := CompileScript "JERK\Apply.gek"
 	Let rHSFIni := CompileScript "JERK\Ini.gek"
-	If Eval (IsFormValid rHSFFn) && (IsFormValid rHSFIni)
-	Else
+	If Eval !(IsFormValid rHSFIni)
 		PrintC "[J.E.R.K.] a script did not compile - see nvse.log"
 		Return
 	EndIf
-	Call rHSFFn 1 1
+
+	; the shaders. *JERKShd 2 = their flashlight can be made weaker, 1 = there, but its flashlight is off, 0 = none: then the
+	; light only blinks and goes out. VegasShaders and New Vegas Reloaded both register as NewVegasReloaded (-1 = not there)
+	Let iHSFNv := 0
+	If Eval (GetPluginVersion "NewVegasReloaded") >= 0
+		Let rHSFFn := CompileScript "JERK\Apply.gek"
+		Let rHSFNvr := CompileScript "JERK\Nvr.gek"
+		If Eval (IsFormValid rHSFFn) && (IsFormValid rHSFNvr)
+			Call rHSFFn 1 1
+			Let iHSFNv := Call rHSFNvr 0
+		Else
+			PrintC "[J.E.R.K.] the light will not get weaker: a script for the shaders did not compile - see nvse.log"
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKShd" iHSFNv
 
 	Let fHSFV := Call rHSFIni "Debug:Debug" 1 0 1
 	PlayerRef.AuxVarSetFlt "*JERKDbg" fHSFV
@@ -66,6 +82,10 @@ Begin Function {}
 	PlayerRef.AuxVarSetFlt "*JERKSt" fHSFV
 
 	Let fHSFV := Call rHSFIni "Flicker:Mode" 1 0 2
+	If fHSFV == 2 && iHSFNv != 2
+		; a dip needs the shaders' flashlight: blink instead
+		Let fHSFV := 1
+	EndIf
 	PlayerRef.AuxVarSetFlt "*JERKFm" fHSFV
 	Let fHSFV := Call rHSFIni "Flicker:BlinkMin" 50 20 1000
 	PlayerRef.AuxVarSetFlt "*JERKB1" fHSFV
@@ -205,9 +225,21 @@ Begin Function {}
 
 	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") == 1
 		Let fHSFV := PlayerRef.AuxVarGetFlt "_JERKCharge"
-		Let fHSFW := NVRGetSetting "Shaders.Flashlight.Main" "Distance"
-		Let fHSFX := NVRGetSetting "Shaders.Flashlight.Main" "Dimmer"
-		WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K.: loaded, charge %.1f, VegasShaders Distance %g Dimmer %g" fHSFV fHSFW fHSFX
+		WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K.: loaded, charge %.1f" fHSFV
+		If iHSFNv == 0
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "light: no shaders to use - it blinks and goes out, but does not get weaker"
+		Else
+			Let sHSFSh := "New Vegas Reloaded"
+			If Eval (FileExists "nvse\plugins\VegasShaders.dll")
+				Let sHSFSh := "VegasShaders"
+			EndIf
+			If iHSFNv == 2
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "light: %z with its flashlight - it gets weaker" (sHSFSh)
+			Else
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "light: %z without its flashlight - it blinks and goes out, but does not get weaker (looked at again at the next load)" (sHSFSh)
+			EndIf
+			Call rHSFNvr 1
+		EndIf
 		If iHSFMd == 1
 			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: %z" (sHSFDev)
 			If iHSFBack == 1
@@ -216,15 +248,9 @@ Begin Function {}
 		Else
 			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: none, charging without it (0 = set to None, 2 = files missing, 3 = scripts: %g)" iHSFMd
 		EndIf
-		; an indoor value of its own there replaces Main's, which is all that Apply.gek changes
-		Let fHSFW := NVRGetSetting "Shaders.Flashlight.Interiors" "Distance"
-		Let fHSFX := NVRGetSetting "Shaders.Flashlight.Interiors" "Dimmer"
-		If fHSFW >= 0 || fHSFX >= 0
-			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "note: VegasShaders has its own indoor flashlight values (Distance %g Dimmer %g): the light does not change indoors" fHSFW fHSFX
-		EndIf
 	EndIf
 
-	Sv_Destruct sHSFV sHSFDev
+	Sv_Destruct sHSFV sHSFDev sHSFSh
 	Let rHSFFn := CompileScript "JERK\Menu.gek"
 	If Eval IsFormValid rHSFFn
 		SetGameMainLoopCallback rHSFFn 1 1 2

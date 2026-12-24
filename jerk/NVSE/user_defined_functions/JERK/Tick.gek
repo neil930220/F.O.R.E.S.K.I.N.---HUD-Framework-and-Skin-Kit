@@ -260,11 +260,14 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	; the light itself: only while there is something to change or to watch
+	; the light itself: only while there is something to change or to watch, and only with a shader flashlight
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKS1"
 	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKAct"
 	If iHSFOn == 1 && fHSFC <= fHSFV
 		Let fHSFW := 1
+	EndIf
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKShd") != 2
+		Let fHSFW := 0
 	EndIf
 	If fHSFW == 1
 		Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKCk"

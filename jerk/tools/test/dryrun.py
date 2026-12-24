@@ -3,7 +3,8 @@
 player (weapon, animations, view, menus, saves). It checks the flow of the states, not the engine: whether a command does in
 the game what it does here is only known after a test in the game.
 
-  python3 dryrun.py            all scenes, one line each"""
+  python3 dryrun.py            all scenes, one line each, then all of them again with the other shader situations
+  python3 dryrun.py NAME       only the scenes with NAME in their name, VegasShaders"""
 import json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(HERE, '..', '..'); UDF = os.path.join(MOD, 'NVSE', 'user_defined_functions')
 TOK = re.compile(r'\s*("(?:[^"]*)"|\d+\.?\d*|:=|\+=|-=|&&|\|\||==|!=|<=|>=|[-+*/<>!().,]|\$|\w+)')
@@ -16,12 +17,21 @@ CMD = {k.lower(): (k, n) for k, n in dict(
     TempCloneForm=2, SetIdleAnimPath=2, Ar_List=20, Ar_Cat=2, Floor=1, Ceil=1, Abs=1, MenuMode=1, IsPC1stPerson=0, GetEquippedObject=1, IsPowerArmor=1,
     GetSitting=0, IsPlayerSwimming=0, GetDead=0, GetIsRagdolled=0, IsInKillCam=0, GetPipBoyMode=0, ModelHasBlock=2, InsertNode=3, AttachModel=3,
     RefreshAnimData=0, ForcePlayIdle=2, ForceStopIdle=1, IsIdlePlaying=0, IsIdlePlayingEx=1, IsWeaponOut=0, SetWeaponOut=1, GetAnimAction=0,
-    SetNifBlockRotation=6, SetNifBlockFlag=4, SetMaterialPropertyValue=3).items()}
+    SetNifBlockRotation=6, SetNifBlockFlag=4, SetMaterialPropertyValue=3, GetPluginVersion=1).items()}
 OPS = [('||',), ('&&',), ('==', '!=', '<', '>', '<=', '>='), ('+', '-'), ('*', '/')]
 FORMS = {'uipipboyholotapestop', 'phyweaponpistoll', 'loosetalklhcasualh060', 'ar_null'}
 
 
 FILES = {os.path.relpath(os.path.join(d, f), MOD).replace('/', '\\').lower() for d, _, fs in os.walk(os.path.join(MOD, 'meshes')) for f in fs}
+
+
+# the shader situations: plugin version (-1 = not there), its commands, its settings; what is not in the list reads as 0
+MAIN = {'Shaders.Flashlight.Main Distance': 1000, 'Shaders.Flashlight.Main Dimmer': 4.0}
+ON, OFF = {'Shaders.Flashlight.Status Enabled': 1}, {'Shaders.Flashlight.Status Enabled': 0}
+SHADERS = {'VegasShaders': (441, True, {**MAIN, **ON, 'Shaders.Flashlight.Interiors Distance': -1, 'Shaders.Flashlight.Interiors Dimmer': -1}), 'NVR, flashlight on': (441, True, {**MAIN, **ON}),
+           'NVR, flashlight off': (441, True, {**MAIN, **OFF}), 'no such settings': (3, True, {}), 'plugin without commands': (3, False, {}), 'no shaders': (-1, False, {})}
+WEAKER = ('VegasShaders', 'NVR, flashlight on')
+SHADER = 'VegasShaders'
 
 
 class Ret(Exception): pass
@@ -39,6 +49,7 @@ class Script:
             if m: self.params = [x.strip().lower() for x in m.group(1).split(',') if x.strip()]; body = True; continue
             if q == 'End': break
             if body: self.code.append((n, TOK.findall(q)))
+        self.nvr = any(x.lower().startswith('nvr') for _, t in self.code for x in t)
         self.path = path; self.tree, k = self.block(0, ())
         assert k == len(self.code), path
 
@@ -143,7 +154,8 @@ class Run:
 class Game:
     """the stand-in: time in ms; the weapon needs `holster` ms to go away and `equip` ms to come out"""
 
-    def __init__(self, ini=(), weapon=True, charge=50.0, holster=600, equip=500):
+    def __init__(self, ini=(), weapon=True, charge=50.0, holster=600, equip=500, shader=None):
+        self.version, self.commands, q = SHADERS[shader or SHADER]; self.nvr = dict(q); self.writes, self.failed, self.console = [], [], []
         self.ini = dict(ini); self.cache, self.temp, self.saved, self.calls = {}, {}, {}, []
         self.t = 0.0; self.out = self.want = weapon; self.move = None; self.hol, self.equ = holster, equip; self.refuse = False
         self.gun = 'gun'; self.first = 1; self.menu = 0; self.sit = self.swim = self.dead = self.rag = self.pip = 0; self.act = -1; self.armor = 0
@@ -154,7 +166,9 @@ class Game:
         self.lens = {k: v['length'] * 1000 for k, v in json.load(open(os.path.join(HERE, '..', self.dev.lower() + '_times.json'))).items()} if self.path else {}
 
     def script(self, p):
+        """0 for a file with a command that does not exist: the game compiles a file as a whole or not at all"""
         if p not in self.cache: self.cache[p] = Script(os.path.join(UDF, p.replace('\\', '/')))
+        if self.cache[p].nvr and not self.commands: self.failed.append(p); return 0
         return self.cache[p]
 
     def boot(self): self.cb = {}; Run(self, self.script('JERK\\Boot.gek'), [])
@@ -185,14 +199,17 @@ class Game:
         if c == 'IsKeyPressed': return self.key
         if c == 'IsControlPressed': return {4: self.attack, 6: self.aim}[a[0]]
         if c == 'TogglePipBoyLight':
-            if a: self.light = a[0]
+            if a: self.light = a[0]; self.tog = getattr(self, 'tog', 0) + 1
             return self.light
         if c == 'PlaySound': self.sounds.append((self.t, a[0])); return 0
         if c == 'Rand': return random.uniform(a[0], a[1])
         if c == 'GetINIString': return self.ini.get(a[0], '')
         if c == 'ToNumber': return float(a[0])
         if c == 'Sv_Length': return len(a[0])
-        if c == 'NVRGetSetting': return -1 if 'Interiors' in a[0] else 1000
+        if c == 'GetPluginVersion': return self.version if a[0].lower() == 'newvegasreloaded' else -1
+        if c == 'NVRGetSetting': return self.nvr.get('%s %s' % (a[0], a[1]), 0)
+        if c == 'NVRSetSetting': k = '%s %s' % (a[0], a[1]); assert k in MAIN, k; self.nvr[k] = a[2]; self.writes.append((self.t, k.split()[1], a[2])); return 0
+        if c == 'PrintC': self.console.append(a[0]); return 0
         if c == 'WriteStringToFile': self.log.append((round(self.t), re.sub(r'%[.\d]*[a-z]', '%s', a[2].replace('%%', '')) % tuple(a[3:]))); return 0
         if c == 'SetUIFloat':
             if a[0].endswith('/visible') and a[1] == 1: self.shows.append(self.t)
@@ -231,7 +248,7 @@ class Game:
         if c == 'SetNifBlockRotation': assert (a[1], a[2 if a[2] == 0 else 3]) == (0, 0); self.needle.append((self.t, a[3] or a[2])); return 0
         if c == 'SetNifBlockFlag': self.lamp = a[2]; return 0
         if c == 'SetMaterialPropertyValue': assert a[2] >= 0; self.dial = a[2]; return 0
-        if c in ('GetPCUsingIronSights', 'IsInKillCam', 'RefreshAnimData', 'Sv_Destruct', 'IsComponentLoaded', 'InjectUIComponent', 'SetUIString', 'NVRSetSetting', 'PrintC'): return 0
+        if c in ('GetPCUsingIronSights', 'IsInKillCam', 'RefreshAnimData', 'Sv_Destruct', 'IsComponentLoaded', 'InjectUIComponent', 'SetUIString'): return 0
         raise Exception('no ' + c)
 
     def frame(self, dt=16.7):
@@ -333,7 +350,28 @@ def scenes():
                 if g.get('*JERKAn') not in (2, 3, 4, 5, 6): q.pop(); break
             o.append('%d%%: %d changes, dial %.2f' % (c, sum(a != b for a, b in zip(q, q[1:])), g.dial / 0.15))
         return '; '.join(o)
-    S = dict(hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
+    def shaders():
+        o = []
+        for k, (ver, com, q) in SHADERS.items():
+            for mode in ('1', '2'):
+                g = Game(shader=k, charge=40.0, ini={'Flicker:Mode': mode}); w = k in WEAKER; g.light = 1; g.run(1000); low = None
+                assert g.get('*JERKShd') == (2 if w else 0 if not com else 1), k
+                assert len(g.log[1][1]) and g.log[1][1].startswith('light: ') and ('- it gets weaker' in g.log[1][1]) == w and not any('note:' in x[1] for x in g.log), g.log[:4]
+                while g.get('_JERKCharge') > 0 and g.t < 400000: g.run(100)
+                g.run(300); empty = g.t; low = g.nvr.get('Shaders.Flashlight.Main Dimmer', 0); tog = g.tog
+                assert g.light == 0 and g.get('_JERKDied') == 1 and 180000 < empty < 215000, (k, empty)
+                assert tog > 20 if (mode == '1' or not w) else tog <= 2, (k, mode, tog)
+                assert g.nvr == q and bool(g.writes) == w, (k, g.nvr)      # out: the own values are back; without a flashlight nothing was ever written
+                least = min([x[2] for x in g.writes if x[1] == 'Dimmer'] or [0]); assert not w or least < 0.25 * 4
+                g.key = 1; g.run(12000); assert g.light == 1 and g.get('_JERKCharge') > 40; g.key = 0; g.run(4000); g.clean(True)
+                a = g.get('_JERKCharge'); s = g.save(); n = len(g.writes); g.saved['_JERKCharge'] = [20.0]; g.run(500); assert (len(g.writes) > n) == w; g.reload(s); assert g.nvr == q and abs(g.get('_JERKCharge') - a) < 1e-6
+                assert len(g.failed) == (0 if com or ver < 0 else 4) and len(g.console) == (0 if com or ver < 0 else 2), (k, g.failed)
+                if mode == '1': o.append('%s: empty after %.0f s, %d switches, %d settings written, least Dimmer %.2f of 4' % (k, empty / 1000, tog, n, least))
+        g = Game(shader='VegasShaders', charge=20.0); g.light = 1; g.run(500); assert g.get('*JERKAct') == 1; s = g.save(); g.nvr['Shaders.Flashlight.Status Enabled'] = 0; g.reload(s); assert g.get('*JERKShd') == 1 and g.nvr['Shaders.Flashlight.Main Dimmer'] == 4.0
+        n = len(g.writes); g.run(3000); assert len(g.writes) == n; g.nvr['Shaders.Flashlight.Status Enabled'] = 1; s = g.save(); g.run(500); assert len(g.writes) == n; g.reload(s); g.run(500); assert len(g.writes) > n
+        assert {f for f in os.listdir(os.path.join(UDF, 'JERK')) if Script(os.path.join(UDF, 'JERK', f)).nvr} == {'Apply.gek', 'Nvr.gek'}
+        return '; '.join(o) + '; switched off or on in the game: from the next load on'
+    S = dict(shaders=shaders, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
     for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
                   ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
         for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw'), (1330, 'beat'), (1720, 'wind-up')):
@@ -344,12 +382,17 @@ def scenes():
 
 
 if __name__ == '__main__':
-    bad = 0
-    for k, f in scenes().items():
-        if len(sys.argv) > 1 and sys.argv[1] not in k: continue
-        random.seed(4)
-        try: print('ok    %-24s %s' % (k, f()))
-        except Exception as e:
-            bad += 1; print('FAIL  %-24s %s %s' % (k, type(e).__name__, e))
-            if len(sys.argv) > 1: raise
-    print('%d failed' % bad); sys.exit(bad > 0)
+    bad = 0; only = sys.argv[1] if len(sys.argv) > 1 else ''
+    for SHADER in list(SHADERS)[:1 if only else None]:
+        n = b = 0
+        for k, f in scenes().items():
+            if only not in k or (k == 'shaders' and SHADER != 'VegasShaders'): continue
+            random.seed(4); n += 1
+            try:
+                o = f()
+                if SHADER == 'VegasShaders': print('ok    %-24s %s' % (k, o))
+            except Exception as e:
+                b += 1; print('FAIL  %-24s %s: %s %s' % (k, SHADER, type(e).__name__, e))
+                if only: raise
+        bad += b; print('%s: %d scenes, %d failed' % (SHADER, n, b))
+    sys.exit(bad > 0)
