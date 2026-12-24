@@ -31,3 +31,4 @@ print(st.s.log, st.s.errors, st.s.missing)                    # what FORESKIN.lo
 - Frame time, memory, load time.
 
 `python tools/hudsim/test_need.py .` checks what runs only when a skin asks for it (Need.gek, Widget=Map, Lines.<Widget>, AmmoPic) with small skins made on the spot.
+`python tools/hudsim/test_body.py .` checks the hit flash and the heal glow (DxBody.gek): not for the HP that a chem, clothes or a level bring and take away.

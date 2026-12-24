@@ -4464,3 +4464,11 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - JIP's `GetFormRefs MapMarker` gives the places of all worlds and buildings (1131, 1 ms).
 - MapScan.gek asks the loaded cells first (as before 1.4.3), then the world's cell for the rest, as far as the round part goes (the map picture is
   about 313000 units wide in the Mojave, 260000 in the Capital Wasteland, 109000 in Zion and Big MT; the round part shows 1 / zoom of it).
+
+# 2026-12-25: the hit flash and chems (DxBody.gek; second game run of batch 2)
+- Buffout in the game: Endurance 8 -> 12, HP 327 -> 387. Those 60 are its own Health effect; Endurance of a chem gives no HP. The first repair (ef45668)
+  counted 20 HP a point on top: a red flash when it was taken, a heal glow when it ended.
+- The game's HP = its permanent value (GetPermAV: level, perks, everything without an end) + the Health effects with an end (JIP GetAVMod
+  Health 2) - the damage. The old HP moves with the first two, what is left is a hit or a heal. Full HP was 327 with GetPermAV 327 and 40 HP of
+  effects in GetAVMod Health: those without an end are in GetPermAV already.
+- `python tools/hudsim/test_body.py`: a hit, a heal, Buffout, clothes, an ability, a new level. The script of ef45668 fails 5 of 16, the one before it 8.

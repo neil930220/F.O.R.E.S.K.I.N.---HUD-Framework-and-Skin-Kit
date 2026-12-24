@@ -124,11 +124,11 @@ Begin Function {}
 	Let fHSFMax := Player.GetPermAV Health
 	Let fHSFWas := PlayerRef.AuxVarGetFlt "*HSFHitHP"
 	PlayerRef.AuxVarSetFlt "*HSFHitHP" fHSFCur
-	; HP that a chem or a perk adds for a time (its Health effects, 20 HP a point of Endurance) comes and goes without a hit or
-	; a heal: the old HP moves by the same amount
-	Let fHSFX := Player.GetAVMod Health
-	Let fHSFN := Player.GetAV Endurance
-	Let fHSFX := fHSFX + fHSFN * 20
+	; HP that a chem, clothes, a perk or a new level add comes and goes without a hit or a heal: the old HP moves by the same
+	; amount. The game's HP = its permanent value (level, perks, all effects without an end are in it) + the Health effects with
+	; an end (GetAVMod ... 2) - the damage. Endurance of a chem gives no HP (Buffout: Endurance 8 -> 12, HP 327 -> 387 = its own +60)
+	Let fHSFX := Player.GetAVMod Health 2
+	Let fHSFX := fHSFX + fHSFMax
 	Let fHSFN := PlayerRef.AuxVarGetFlt "*HSFHitMod"
 	PlayerRef.AuxVarSetFlt "*HSFHitMod" fHSFX
 	Let fHSFWas := fHSFWas + fHSFX - fHSFN
@@ -276,7 +276,9 @@ Begin Function {}
 	EndIf
 	Let fHSFP := GetUIFloat "HUDMainMenu/_HSF+HealOn"
 	Let fHSFP := fHSFP - fHSFDt
-	If fHSFGap == 0 && fHSFCur > fHSFWas
+	; (a bit more than nothing: the old HP is added up, the last digit may differ)
+	Let fHSFX := fHSFCur - fHSFWas
+	If fHSFGap == 0 && fHSFX > 0.001
 		Let fHSFP := 1
 	EndIf
 	If fHSFA > fHSFP
