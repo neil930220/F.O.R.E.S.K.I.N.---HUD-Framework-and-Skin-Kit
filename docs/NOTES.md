@@ -4465,10 +4465,18 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - MapScan.gek asks the loaded cells first (as before 1.4.3), then the world's cell for the rest, as far as the round part goes (the map picture is
   about 313000 units wide in the Mojave, 260000 in the Capital Wasteland, 109000 in Zion and Big MT; the round part shows 1 / zoom of it).
 
-# 2026-12-25: the hit flash and chems (DxBody.gek; second game run of batch 2)
-- Buffout in the game: Endurance 8 -> 12, HP 327 -> 387. Those 60 are its own Health effect; Endurance of a chem gives no HP. The first repair (ef45668)
-  counted 20 HP a point on top: a red flash when it was taken, a heal glow when it ended.
-- The game's HP = its permanent value (GetPermAV: level, perks, everything without an end) + the Health effects with an end (JIP GetAVMod
-  Health 2) - the damage. The old HP moves with the first two, what is left is a hit or a heal. Full HP was 327 with GetPermAV 327 and 40 HP of
-  effects in GetAVMod Health: those without an end are in GetPermAV already.
-- `python tools/hudsim/test_body.py`: a hit, a heal, Buffout, clothes, an ability, a new level. The script of ef45668 fails 5 of 16, the one before it 8.
+# 2026-12-25: the hit flash and chems (DxBody.gek; second to fifth game run of batch 2)
+- Seen in the game: HP = GetPermAV Health (level, perks, 20 for each point of Endurance that has no end: clothes) + GetAVMod Health
+  (JIP: all Health effects, a chem's and an armour's) - the damage. 367 = 327 + 40 with an armour, 427 with Buffout: its own +60; its Endurance
+  (6 -> 10) gives no HP. The first repair (ef45668) counted 20 HP a point on top: a red flash when it was taken, a heal glow when it ended.
+- The old HP moves with GetPermAV + GetAVMod; what is left is a hit or a heal.
+- `python tools/hudsim/test_body.py`: a hit, a heal, Buffout, clothes, an armour, a new level. The script of ef45668 fails 5 of 16, the one before it 8.
+
+# 2026-12-25: a house's own north (compass, round map)
+- Half of the game's houses have a north marker that is turned: 192 of the 388 inner cells of FalloutNV.esm, 64 of 420 in Fallout3.esm (angle not 0). The game's map
+  of the house is turned by it; FORESKIN's compass showed the world's north (Craterside Supply: 180 degrees off). It did so since the first version.
+- JIP's GetCellNorthRotation (56.85) gives the marker's angle with the other sign (-180 for 180). You look, on the game's map, to your angle + that number:
+  JIP's own small map turns its arrow by -(rotation + angle) (jip_fn_minimap.h, SetFloat(s_cellNorthRotation - rotation.z)).
+- DxNorth.gek keeps it as "*HSFNorth" every frame; Data.gek adds it to PlayerHeading. Marks and hits are kept as PlayerHeading + an angle from where you look
+  (MarkerTick, HitEvt), so they follow by themselves. MapTick.gek takes it off again: its marks lie by the world's axes.
+- In a file of its own because Data.gek must compile with an older JIP (nothing newer than 55 was needed before 1.4.3; MapScan.gek needs 56.80 now).

@@ -210,7 +210,15 @@ Begin Function {}
 	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+APLossRatio" fHSFCur
 
+	; the way you look, from the north of the place (DxNorth.gek)
 	Set fHSFCur to Player.GetAngle Z
+	Let fHSFMax := PlayerRef.AuxVarGetFlt "*HSFNorth"
+	Set fHSFCur to fHSFCur + fHSFMax
+	If fHSFCur >= 360
+		Set fHSFCur to fHSFCur - 360
+	ElseIf fHSFCur < 0
+		Set fHSFCur to fHSFCur + 360
+	EndIf
 	SetUIFloat "HUDMainMenu/_HSF+PlayerHeading" fHSFCur
 
 	Set fHSFCur to 0

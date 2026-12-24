@@ -185,6 +185,14 @@ want('... more than 28: the near ones first', (len(r), all(k in r for k in NEAR)
 r, s = places(4, NEAR + FAR, 'MapPicture=0\n')
 want('... as radar: the loaded ones', ch(s, 'MapKind') == 2 and int(s.getuifloat(M + '_nb')), len(NEAR))
 
+# a house with its own north (DxNorth.gek: "*HSFNorth" = -90, the north marker looks to 90 degrees): that one is up, or the way you look
+for mode, look, north, up in ((0, 30, 0, 0), (0, 30, -90, 90), (0, 300, -180, 180), (1, 30, 0, 30), (1, 30, -90, 30), (1, 200, -315, 200)):
+    s = skin('North%d_%d%d' % (mode, look, -north), MAP + 'MapTurn=%d\n' % mode).s
+    s.aux['*hsfnorth'] = [north]
+    s.set(PlayerHeading=(look + north) % 360)            # (Data.gek)
+    s.tick(33, 12)
+    want('Map, MapTurn=%d, you look to %d, the north of the house %d' % (mode, look, -north % 360), round(s.getuifloat(M + '_rr') * 57.29578) % 360, up)
+
 # the HUD built again: with the same skin, then nobody asks any more
 z = s.compilescript('FORESKIN\\NeedZero.gek')
 s.call(z, [])

@@ -585,7 +585,7 @@ Enemy        EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance
              widget reads them itself, without Parent)
 Explosive    ExplIsActive ExplScreenX ExplScreenY
 XP           XPIsActive XPAlpha XPRatio XPLevelUpActive
-Compass      PlayerHeading (degrees)
+Compass      PlayerHeading (degrees from north; in a house the north of the game's map of it)
 Colour       HudR HudG HudB (the game's HUD colour)
 Clock        the game's time: ClkHour ClkMin (24 h) ClkHour12 ClkPM (1 after noon) ClkDay ClkMonth (1 to 12) ClkYear
              texts: ClkDate (19 OCT 2281) ClkAmPm (AM / PM)

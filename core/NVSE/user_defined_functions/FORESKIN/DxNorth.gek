@@ -1,0 +1,18 @@
+Begin Function {}
+
+	; HSF data layer: the north of the place, "*HSFNorth" (degrees, 0 outside), every frame. A house may have its own (its north
+	; marker, half of the game's houses do) and the game's map of it is turned by that: so are the compass (PlayerHeading,
+	; Data.gek) and the round map (MapTick.gek). The game's map shows you looking to your angle + this number (JIP LN NVSE's own
+	; map turns its arrow like that). In a file of its own: GetCellNorthRotation needs JIP LN NVSE 56.85, with an older one only this
+	; does not compile and the world's north counts, as before 1.4.3.
+	Float fHSFN
+	Ref rHSFCell
+
+	Let fHSFN := 0
+	If Player.IsInInterior
+		Let rHSFCell := Player.GetParentCell
+		Let fHSFN := GetCellNorthRotation rHSFCell
+	EndIf
+	PlayerRef.AuxVarSetFlt "*HSFNorth" fHSFN
+
+End

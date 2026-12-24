@@ -221,6 +221,9 @@ CHANGES
 - Fixed: loading a save counted as putting on or taking off the power armour (its ages StPAAge / StPAOffAge started anew).
 - Fixed: several new quests or objectives at once came as one card; a card is no longer pushed off before you could read it.
 - Fixed: state sections ([<Widget>@<State>]) of a widget inside another one, and after a skin switch.
+- Fixed: in a house whose north is not the world's (half of them) the compass and the round map point where the game's own map
+  of the house does (needs JIP LN NVSE 56.85 or newer).
+- Fixed: a chem that ends, armour and clothes put on or taken off no longer flash like a hit or glow like a heal.
 - Fixed: ShowBelow= / Opacity= / Tint= in some combinations, Fill= of turned pictures, 12-hour clocks, compass and round map
   without ShowOff NVSE, the names of colours for map markers.
 - The F7 test key of the notification cards is off (Notify.ini, TestKey=65 brings it back).

@@ -81,10 +81,20 @@ Begin Function {}
 	; ---- the turn (MapTurn). Sine and cosine by Bhaskara's formula, off by less than 0.002
 	Let fHSFC := 1
 	Let fHSFS := 0
-	Let fHSFH := 0
+	; (the marks lie by the world's north; in a house with its own north, DxNorth.gek, that one is up)
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*HSFNorth"
+	Let fHSFH := 0 - fHSFV
 	Let fHSFW := GetUIFloat (sHSFP + "/_ot")
 	If fHSFW == 1
-		Let fHSFH := GetUIFloat "HUDMainMenu/_HSF+PlayerHeading"
+		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+PlayerHeading"
+		Let fHSFH := fHSFH + fHSFV
+	EndIf
+	If fHSFH < 0
+		Let fHSFH := fHSFH + 360
+	ElseIf fHSFH >= 360
+		Let fHSFH := fHSFH - 360
+	EndIf
+	If fHSFH > 0
 		Let fHSFV := fHSFH
 		If fHSFV > 180
 			Let fHSFV := 360 - fHSFV
