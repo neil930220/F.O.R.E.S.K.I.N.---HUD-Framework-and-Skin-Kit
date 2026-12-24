@@ -1,0 +1,283 @@
+"""Authoring of our own first-person poses: torso, two arms by two-bone IK from where the hands (or the prop in the
+hand) should be, and fingers that close on the prop's real surface, for any squeeze of its lever.
+
+Bone facts used (measured on the male skeleton): +x runs along every arm / finger bone; elbows flex about their local -z,
+fingers about +z; in the left hand +y leaves the palm and -z is the thumb side (right hand mirrored in z)."""
+import hashlib, os
+import numpy as np
+from scipy.spatial import cKDTree
+from scipy.optimize import minimize
+from scipy.ndimage import map_coordinates, label
+from scene import trs, quat_mat
+from fp import mat_quat, decompose, plain
+
+CAM = np.array([0.0, -3.74, 118.0])
+FINGERS = {'index': ('Finger1', 'Finger11', 'Finger12'), 'middle': ('Finger2', 'Finger21', 'Finger22'),
+           'ring': ('Finger3', 'Finger31', 'Finger32'), 'pinky': ('Finger4', 'Finger41', 'Finger42')}
+THUMB = ('Thumb1', 'Thumb11', 'Thumb12')
+RATE = np.array([1.0, 1.15, 0.7])                                       # how fast the three joints close together
+LIMIT = np.array([92.0, 108.0, 72.0])
+
+
+def rot(axis, deg):
+    a = np.radians(deg); c, s = np.cos(a), np.sin(a)
+    return {'x': np.array([[1, 0, 0], [0, c, -s], [0, s, c]]), 'y': np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]),
+            'z': np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])}[axis]
+
+
+def unit(v): return v / np.linalg.norm(v)
+
+
+def ypr(yaw=0, pitch=0, roll=0):
+    """prop / hand direction in camera space: yaw to the left +, pitch front up +, roll top to the right +"""
+    return rot('z', yaw) @ rot('x', pitch) @ rot('y', roll)
+
+
+# ---- the prop as a solid ----------------------------------------------------------------------------------------------
+class Solid:
+    """signed distance (negative inside) to a set of triangles, on a grid; kept in tools/_work/ by content"""
+
+    def __init__(self, v, t, step=0.12, margin=1.6):
+        key = hashlib.sha1(np.ascontiguousarray(v, 'f4').tobytes() + np.ascontiguousarray(t, 'i4').tobytes() + b'%g %g 2' % (step, margin)).hexdigest()[:16]
+        work = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_work'); os.makedirs(work, exist_ok=True)
+        f = os.path.join(work, key + '.npz')
+        self.step, self.lo = step, v.min(0) - margin
+        if os.path.exists(f): self.g = np.load(f)['g']; return
+        n = np.ceil((v.max(0) + margin - self.lo) / step).astype(int) + 1
+        ax = [self.lo[k] + step * np.arange(n[k]) for k in range(3)]
+        P = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
+        A, B, C = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
+        # distance: to a dense sampling of the surface
+        S = [v]
+        for a, b, c in zip(A, B, C):
+            m = int(np.ceil(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / 0.06))
+            m = min(m, 120)
+            i, j = np.meshgrid(np.arange(m + 1), np.arange(m + 1)); k = i + j <= m; i, j = i[k] / m, j[k] / m
+            S.append(a + i[:, None] * (b - a) + j[:, None] * (c - a))
+        d = cKDTree(np.vstack(S)).query(P)[0]
+        # inside or out: whole regions away from the surface by one winding number each, the skin of cells next to the
+        # surface one by one (parts may overlap)
+        def inside(q):
+            w = np.zeros(len(q))
+            for i in range(0, len(q), 2000):
+                p = q[i:i + 2000, None]
+                a, b, c = A - p, B - p, C - p
+                la, lb, lc = [np.linalg.norm(x, axis=2) for x in (a, b, c)]
+                num = np.einsum('ptk,ptk->pt', a, np.cross(b, c))
+                den = la * lb * lc + (a * b).sum(2) * lc + (b * c).sum(2) * la + (c * a).sum(2) * lb
+                w[i:i + 2000] = np.arctan2(num, den).sum(1) / (2 * np.pi)
+            return np.abs(w) > 0.5
+        lab, cnt = label((d > step).reshape(n)); lab = lab.ravel()
+        near = np.nonzero(lab == 0)[0]; ins = np.zeros(len(P), bool)
+        ins[near] = inside(P[near])
+        for k in range(1, cnt + 1):
+            m = np.nonzero(lab == k)[0]; ins[m] = inside(P[m[np.argmax(d[m])]][None])[0]
+        self.g = np.where(ins, -d, d).reshape(n).astype('f4')
+        np.savez_compressed(f, g=self.g)
+
+    def __call__(self, p):
+        """distance at points of the solid's own space (outside the grid: at least the margin)"""
+        x = ((p - self.lo) / self.step).T
+        return map_coordinates(self.g, x, order=1, mode='constant', cval=1.5)
+
+
+class PropSolids:
+    """the attached prop in moving parts: everything under the lever, and the rest"""
+
+    def __init__(self, stage, lever='JERKLever', skip=('glass', 'needle')):
+        self.root = stage.props[0].root
+        self.lever = stage.node(lever)
+        rest = {id(n): n.rest for n in stage.props[0].all_nodes()}
+        groups = {}
+        for sh in stage.props[0].shapes:
+            if any(k in sh.name.lower() for k in skip): continue
+            nd, M = sh.node, np.eye(4)
+            owner = self.root
+            while nd is not None and id(nd) in rest:
+                if nd is self.lever or nd is self.root: owner = nd; break
+                M = rest[id(nd)] @ M; nd = nd.parent
+            groups.setdefault(id(owner), (owner, []))[1].append((sh.v @ M[:3, :3].T + M[:3, 3], sh.tris))
+        self.parts = []
+        for owner, ms in groups.values():
+            v, t, k = [], [], 0
+            for a, b in ms: v.append(a); t.append(b + k); k += len(a)
+            self.parts.append((owner, Solid(np.vstack(v), np.vstack(t))))
+
+    def __call__(self, p):
+        d = np.full(len(p), 9.0)
+        for nd, s in self.parts:
+            M = np.linalg.inv(nd.world)
+            d = np.minimum(d, s(p @ M[:3, :3].T + M[:3, 3]))
+        return d
+
+
+# ---- body and arms ------------------------------------------------------------------------------------------------------
+def torso(stage, raise_=(0.0, -6.0, 6.0)):
+    """the trunk at rest, brought up under the camera; every bone given so that no other animation moves the left arm"""
+    out = {}
+    for b in ('Bip01 NonAccum', 'Bip01 Translate', 'Bip01 Rotate', 'Bip', 'Bip01 Pelvis', 'Bip01 Spine', 'Bip01 Spine1', 'Bip01 Spine2',
+              'Bip01 Neck', 'Bip01 Neck1', 'Bip01 Head', 'Camera1st'):
+        nd = stage.node(b)
+        if nd is None: continue
+        t, r, s = decompose(nd.rest)
+        out[b] = (t + np.array(raise_) if b == 'Bip' else t, mat_quat(r), None)
+    return out
+
+
+def twist_x(R):
+    q = mat_quat(R); return (np.degrees(2 * np.arctan2(q[1], q[0])) + 180) % 360 - 180
+
+
+def arm(stage, side, wrist, hand, elbow=(-0.5, -0.3, -1.0), shoulder=(0.0, 0.0)):
+    """(pose, report) for one arm; the stage must already carry the torso. wrist: the hand bone's place, hand: its 3x3
+    world rotation, elbow: the way the elbow points, shoulder: (up, forward) degrees of the collar bone"""
+    B = 'Bip01 %s ' % side
+    pose, m = {}, (1 if side == 'L' else -1)
+    clav = stage.node(B + 'Clavicle')
+    P = clav.parent.world; _, r, _ = decompose(clav.rest)
+    Rw = rot('y', m * shoulder[0]) @ rot('z', -m * shoulder[1]) @ P[:3, :3] @ r
+    pose[B + 'Clavicle'] = (decompose(clav.rest)[0], mat_quat(P[:3, :3].T @ Rw), None)
+    C = trs((P @ clav.rest)[:3, 3], Rw, 1.0)
+    ua, fa, hn = [stage.node(B + b).rest[:3, 3] for b in ('UpperArm', 'Forearm', 'Hand')]
+    S = C[:3, :3] @ ua + C[:3, 3]; a, b = np.linalg.norm(fa), np.linalg.norm(hn)
+    D = wrist - S; dist = np.linalg.norm(D); L = min(dist, (a + b) * 0.995); u = D / dist
+    e = np.asarray(elbow, float); e = unit(e - u * (e @ u))
+    ca = np.clip((a * a + L * L - b * b) / (2 * a * L), -1, 1)
+    E = S + a * (ca * u + np.sqrt(1 - ca * ca) * e); H = S + u * L
+    xu, xf = unit(E - S), unit(H - E)
+    z = -unit(np.cross(xu, xf))
+    Ru, Rf = np.column_stack([xu, np.cross(z, xu), z]), np.column_stack([xf, np.cross(z, xf), z])
+    pose[B + 'UpperArm'] = (ua, mat_quat(Rw.T @ Ru), None)
+    pose[B + 'Forearm'] = (fa, mat_quat(Ru.T @ Rf), None)
+    Rh = Rf.T @ hand
+    pose[B + 'Hand'] = (hn, mat_quat(Rh), None)
+    tw = twist_x(Rh)
+    # the twist bone takes 0.7 of the hand's roll; roll counted from the skeleton's own middle, -90 (left)
+    pose[B + 'ForeTwist'] = (np.zeros(3), mat_quat(rot('x', 0.7 * (tw + 90 * m))), None)
+    nd = stage.node('Bip01 %sUpArmTwistBone' % side); t, r, _ = decompose(nd.rest)
+    pose['Bip01 %sUpArmTwistBone' % side] = (t, mat_quat(r), None)
+    d = hand.T @ xf
+    rep = dict(short=max(0.0, dist - L), elbow=np.degrees(np.arccos(np.clip(xu @ xf, -1, 1))), roll=m * tw,
+               flex=np.degrees(np.arctan2(-d[1], d[0])), ulnar=np.degrees(np.arctan2(-m * d[2], d[0])), elbow_at=E - CAM)
+    return pose, rep
+
+
+# ---- the hand -----------------------------------------------------------------------------------------------------------
+class Hand:
+    """the left hand's mesh on the stage, by finger joint; closes on a PropSolids"""
+
+    def __init__(self, stage, solid, sink=0.07):
+        self.st, self.solid, self.sink = stage, solid, sink
+        self.part = next(p for p in stage.parts if 'lefthand' in p.label.lower())
+        self.sh = max(self.part.shapes, key=lambda s: len(s.v))
+        names = [b.lower() for b in self.sh.skin['bones']]
+        dom = self.sh.skin['idx'][np.arange(len(self.sh.v)), np.argmax(self.sh.skin['wt'], 1)]
+        owner = np.array([names[i] for i in dom])
+        self.rows = {}
+        for chain in list(FINGERS.values()) + [THUMB]:
+            for b in chain: self.rows[b] = np.nonzero(owner == ('bip01 l ' + b).lower())[0]
+        self.palm = np.nonzero(np.isin(owner, ['bip01 l hand', 'bip01 l hand01', 'bip01 l hand02', 'bip01 l hand03', 'bip01 l hand04', 'bip01 l foretwist']))[0]
+        # rest rotation without its own bend, so that an angle of 0 is a straight joint
+        self.base = {}
+        for b in self.rows:
+            t, r, _ = decompose(stage.node('Bip01 L ' + b).rest); q = mat_quat(r)
+            tz = np.degrees(2 * np.arctan2(q[3], q[0]))
+            self.base[b] = (t, r @ rot('z', -tz), tz)
+
+    def set(self, chain, ang):
+        """a finger's joints (degrees) straight onto the stage's nodes"""
+        for b, a in zip(chain, ang):
+            t, r, _ = self.base[b]
+            self.st.node('Bip01 L ' + b).local = trs(t, r @ rot('z', a), 1.0)
+        nd = self.st.node('Bip01 L ' + chain[0]); nd.update(nd.parent.world)
+
+    def gap(self, b):
+        """smallest distance of a joint segment's skin to the prop"""
+        v = self.st.skinned(self.sh, self.part, self.rows[b])[0]
+        return float(self.solid(v).min())
+
+    def close(self, chain, start=(0.0, 5.0, 5.0)):
+        """close until each segment rests on the prop: (angles, gaps). A touching segment stops its own joint and those
+        before it; the joints after it go on"""
+        a = np.array(start, float); self.set(chain, a)
+        for step in (4.0, 1.0, 0.25):
+            live = [True] * 3
+            while any(live):
+                b = np.minimum(a + step * RATE * live, LIMIT)
+                self.set(chain, b)
+                hit = [k for k in range(3) if self.gap(chain[k]) < -self.sink]
+                if hit:
+                    for k in range(max(hit) + 1): live[k] = False
+                    self.set(chain, a); continue
+                live = [l and b[k] < LIMIT[k] for k, l in enumerate(live)]
+                a = b
+        self.set(chain, a)
+        return a, np.array([self.gap(c) for c in chain])
+
+    def fingers(self):
+        """all four closed: {finger: (angles, gaps)}"""
+        return {f: self.close(c) for f, c in FINGERS.items()}
+
+    def thumb(self, target, start=None):
+        """thumb laid on the prop with its pad near target (the prop's space): (5 angles, tip distance, gaps).
+        Angles: Thumb1 turned about its x, y, z against rest, then the bends of Thumb11 and Thumb12"""
+        M = self.solid.root.world; goal = M[:3, :3] @ np.asarray(target, float) + M[:3, 3]
+        rows = np.concatenate([self.rows[b] for c in FINGERS.values() for b in c])
+        fv, fn = self.st.skinned(self.sh, self.part, rows)[:2]; tree = cKDTree(fv)
+
+        def self_gap(v):
+            """thumb skin against finger skin: signed by the finger's normals"""
+            dd, k = tree.query(v, distance_upper_bound=2.0); ok = np.isfinite(dd)
+            return float(((v[ok] - fv[k[ok]]) * fn[k[ok]]).sum(1).min()) if ok.any() else 2.0
+        self.self_gap = self_gap
+        mid = np.array([0, 0, 0, 14.0, 5.0]); wid = np.array([30.0, 25, 30, 30, 35])
+
+        def cost(x):
+            self.set_thumb(x)
+            c = 0.02 * (((x - mid) / wid) ** 2).sum() + 5 * (np.maximum(0, np.abs(x[:3]) - 40) ** 2).sum()
+            c += 5 * (np.maximum(0, -8 - x[3:]) ** 2).sum() + 5 * (np.maximum(0, x[3:] - 75) ** 2).sum()
+            for b in THUMB:
+                v = self.st.skinned(self.sh, self.part, self.rows[b])[0]; g = self.solid(v)
+                c += 40 * max(0.0, -self.sink - g.min()) ** 2
+                if b != 'Thumb1':
+                    s = self_gap(v); c += 40 * max(0.0, -self.sink - s) ** 2
+                    if b == 'Thumb12': c += 0.3 * max(0.0, min(g.min(), s)) ** 2
+            return c + 0.12 * ((self.tip() - goal) ** 2).sum()
+        best = None
+        for s in ([start] if start is not None else [mid, mid + [0, 15, 15, 10, 15], mid + [15, -15, 0, 15, 15], mid + [-15, 0, 20, 5, 20]]):
+            r = minimize(cost, np.asarray(s, float), method='Nelder-Mead', options=dict(maxiter=500, xatol=0.1, fatol=1e-4, initial_simplex=np.vstack([s, np.asarray(s, float) + np.diag([10.0] * 5)])))
+            if best is None or r.fun < best.fun: best = r
+        self.set_thumb(best.x)
+        return best.x, float(np.linalg.norm(self.tip() - goal)), np.array([self.gap(b) for b in THUMB])
+
+    def tip(self):
+        n = self.st.node('Bip01 L Thumb12').world
+        return n[:3, :3] @ np.array([1.7, 0.6, 0.0]) + n[:3, 3]
+
+    def set_thumb(self, x):
+        nd = self.st.node('Bip01 L Thumb1'); t, r, _ = decompose(nd.rest)
+        nd.local = trs(t, r @ rot('x', x[0]) @ rot('y', x[1]) @ rot('z', x[2]), 1.0)
+        for b, a in zip(THUMB[1:], x[3:]):
+            t, r, _ = self.base[b]; self.st.node('Bip01 L ' + b).local = trs(t, r @ rot('z', a), 1.0)
+        nd.update(nd.parent.world)
+
+    def pose(self):
+        """the hand's joints as they stand on the stage, as a pose dictionary"""
+        out = {}
+        for b in list(self.rows) + ['Hand01', 'Hand02', 'Hand03', 'Hand04']:
+            t, r, _ = decompose(self.st.node('Bip01 L ' + b).local); out['Bip01 L ' + b] = (t, mat_quat(r), None)
+        return out
+
+
+def grip(yaw=45.0, at=(5.0, 3.6, -0.6), tilt=0.0, lean=0.0):
+    """the attach node under Bip01 L Hand: the prop's z on the thumb side, its y = palm direction turned by yaw towards
+    the fingers; tilt turns it in the palm's plane, lean tips its top away from the palm"""
+    c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
+    z = np.array([0, 0, -1.0]); y = np.array([s, c, 0.0]); x = np.cross(y, z)
+    return trs(np.array(at, float), rot('y', tilt) @ rot('x', lean) @ np.column_stack([x, y, z]), 1.0)
+
+
+def hand_from_prop(prop_at, prop_rot, attach):
+    """the hand bone's (place, rotation) that puts the attached prop at a camera-space place and direction"""
+    M = trs(CAM + np.asarray(prop_at, float), prop_rot, 1.0) @ np.linalg.inv(attach)
+    return M[:3, 3], M[:3, :3]
