@@ -115,8 +115,11 @@ that uses it changes.
               Pivot= says where it grows: Pivot=Right grows to the left, Pivot=Top / Bottom centre grows both ways,
               Pivot=Bottom grows upwards. Children keep to the edge their Anchor names (a Right child moves with
               the right edge). A Rect's fill grows with it. Measured every frame; needs a restart to add.
+              (1.4.3) GrowTall=0: only wider, never taller - a line through a text that may take several lines.
   Stretch=W   (1.4.2) a child of a Grow box that grows with it: W (wider), H (taller) or WH - a plate, a line, a
               background. Rect fills and Icon pictures stretch (Bars do not yet).
+              (1.4.3) Stretch=W together with Grow=Text+0: a row of a list - as wide as its parent, as much taller as
+              its own text has more lines. The rows below it follow with StackOn= and StackDir=Down.
   StackOn=    (1.4.2) StackOn=NtfCard0: this widget moves up by how much NtfCard0 (and what NtfCard0 stacks on)
               has grown taller - while shown. StackDir=Down moves it down instead. A column of cards that push
               each other. The widget named must come above this one in the file.
@@ -169,7 +172,8 @@ Text
   past its frame. Fit= says what a longer text does: Wrap (when left out) - full size, it goes on in the next line;
   Shrink - the letters get smaller until it fits, down to MinFit= percent of Size (50), past that it runs on; Both -
   smaller down to MinFit (70 when left out), then the next line. The line keeps its middle where a full-size line
-  has it, so a smaller or a two-line text stays centred on the same spot. Plate= follows. Adding or removing
+  has it, so a smaller or a two-line text stays centred on the same spot; (1.4.3) WrapFrom=Top: the first line stays
+  where it is and the others go below it (rows of a list). Plate= follows. Adding or removing
   MaxWidth needs a restart (F11 changes to Size work at once). To make the box around the text wider (and taller
   for the extra lines) instead, give the box Grow= (section 5).
     Text={Ntf0Line}

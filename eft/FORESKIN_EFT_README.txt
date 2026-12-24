@@ -66,10 +66,12 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 CHANGES
 -------
 1.4.3 (not released)
-- Long quest names and objectives are drawn smaller instead of running off the right edge of the screen.
+- Long quest names are drawn smaller instead of running off the right edge of the screen.
 - Fixed: the third and fourth notification card's plate and the B.O.N.E.R. figure's parts were a little out of place, one
   switched-off tile (water, with the frame Tile) is back.
 - The posture figures' sheets are no longer in the download (35 MB the game never used).
+- Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the
+  tasks below it move down. (Needs F.O.R.E.S.K.I.N. 1.4.3.)
 - Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.
 
 1.4.2

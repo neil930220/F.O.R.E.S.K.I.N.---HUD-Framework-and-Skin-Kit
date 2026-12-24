@@ -89,9 +89,14 @@ class Fnt:
         self.g = [struct.unpack_from('<14f', raw, 0x128 + 56 * c) for c in range(256)]
         self.asc = max(self.g[c][13] for c in range(33, 127))
         self.adv = [g[11] + g[9] + g[12] for g in self.g]
+        self.whole = [int(g[9] + g[12]) for g in self.g]
 
     def width(self, s):
         return sum(self.adv[c] for c in s.encode('cp1252', 'replace'))
+
+    def counted(self, s):
+        """what the game counts for a line break: every letter cut to a whole number (0x00A12FB0), 3 - 5 % less than is drawn"""
+        return sum(self.whole[c] for c in s.encode('cp1252', 'replace'))
 
 
 class Form(object):
@@ -458,7 +463,7 @@ class Sim(object):
         out, cur = [], ''
         for word in s.split(' '):
             n = (cur + ' ' + word) if cur else word
-            if cur and f.width(n) * z > w:
+            if cur and f.counted(n) * z > w:
                 out.append(cur)
                 cur = word
             else:
