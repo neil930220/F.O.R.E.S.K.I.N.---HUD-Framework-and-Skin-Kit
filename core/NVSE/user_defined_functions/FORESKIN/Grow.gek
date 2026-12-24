@@ -109,10 +109,12 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParen
 		Else
 			Let sHSFOut += "<_grw>0</_grw>"
 		EndIf
-		If fHSFM == (0 - 1) && (ToNumber sHSFE) > 0
-			Let fHSFM := (ToNumber sHSFE) * fHSFScale - fHSFW
-			If fHSFM < 0
-				Let fHSFM := 0
+		If fHSFM == (0 - 1)
+			If Eval (ToNumber sHSFE) > 0
+				Let fHSFM := (ToNumber sHSFE) * fHSFScale - fHSFW
+				If fHSFM < 0
+					Let fHSFM := 0
+				EndIf
 			EndIf
 		EndIf
 		; (Grow=Name + 75 as well as Name+75: no spaces, then one entry per comma)
