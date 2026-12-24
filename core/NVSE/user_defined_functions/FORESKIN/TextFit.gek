@@ -8,6 +8,7 @@ String_Var sHSFIv
 String_Var sHSFOut
 Float fHSFW
 Float fHSFM
+Float fHSFC
 Int iHSFMode
 String_Var sHSFFont
 String_Var sHSFCol
@@ -58,10 +59,20 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFZoom, sHSFFont, sHS
 			Let sHSFOut += Sv_Construct "<max>%g</max><min>1</min><mul src=%qsibling(M)%q trait=%qzoom%q/></zoom>" fHSFM
 		EndIf
 		If iHSFMode >= 2
-			Let sHSFOut += Sv_Construct "<wrapwidth>%g</wrapwidth>" fHSFW
+			; the game breaks a line by whole numbers (it cuts every letter's width: 3 - 6 % less than it then draws), so a
+			; broken line ran out of its box by that much (self test 2026-12-24: 709 units with a wrap of 683): 6 % narrower,
+			; but only for a text that needs a second line - one that just fits stays one line
+			Let fHSFC := fHSFW / fHSFM
+			Let sHSFOut += Sv_Construct "<wrapwidth><copy>%g</copy><sub><copy src=%qsibling(M)%q trait=%qwidth%q/><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add><gt>%g</gt><mul>%g</mul></sub></wrapwidth>" fHSFW fHSFC (fHSFW * 0.06)
 		EndIf
-		; y keeps the middle of the line where the full-size one has it (half of M height - T height); then tile M
-		Let sHSFOut += Sv_Construct "<y><copy src=%qsibling(M)%q trait=%qheight%q/><sub src=%qme()%q trait=%qheight%q/><div>2</div><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></y></text>"
+		; y keeps the middle of the line where the full-size one has it (half of M height - T height), WrapFrom=Top (1.4.3)
+		; its top: the lines then only go down (a list whose next rows move, StackOn=); then tile M
+		Let sHSFIv := Call rHSFIniFn aHSFIni "WrapFrom" sHSFName sHSFFile
+		If Eval (Sv_Find "top" sHSFIv) >= 0
+			Let sHSFOut += "<y>0</y></text>"
+		Else
+			Let sHSFOut += Sv_Construct "<y><copy src=%qsibling(M)%q trait=%qheight%q/><sub src=%qme()%q trait=%qheight%q/><div>2</div><add><copy src=%qio()%q trait=%q_HSF+SysStkN%q/><mul>0</mul></add></y></text>"
+		EndIf
 		Let sHSFOut += Sv_Construct "<text name=%qM%q><string><copy src=%qsibling(T)%q trait=%qstring%q/></string>%z%z<justify>%g</justify><systemcolor>0</systemcolor>" sHSFFont sHSFCol fHSFJust
 		Let sHSFOut += Sv_Construct "<red>0</red><green>0</green><blue>0</blue><alpha>0</alpha><x>0</x><y>0</y><depth>0</depth><zoom>%g</zoom></text>" fHSFZoom
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] MaxWidth %g, Fit mode %g (1 shrink, 2 wrap, 3 both), MinFit %g" sHSFName fHSFW iHSFMode fHSFM

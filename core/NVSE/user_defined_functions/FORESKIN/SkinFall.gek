@@ -11,7 +11,7 @@ Begin Function { sHSFSkin }
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
 	If Eval sHSFSkin != "Vanilla" && sHSFSkin != "None"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "the Vanilla skin is built instead"
-		MessageBoxEx "FORESKIN: the skin %z was not found (Skin= in FORESKIN.ini). The Vanilla skin is used now." sHSFSkin
+		MessageBoxEx "FORESKIN: the skin %z was not found.%rThe Vanilla skin is used now.%r%r(Skin= in FORESKIN.ini)" sHSFSkin
 	EndIf
 	Let sHSFN := "Vanilla"
 	SetUIString "HUDMainMenu/HSF_Root/HSFRb/_s" ("|" + sHSFN)

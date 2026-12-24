@@ -61,6 +61,9 @@ Begin Function { rHSFQ, iHSFKind }
 		SetUIString "HUDMainMenu/_HSF+NtfBName" (sHSFName)
 		Let sHSFT := Call (CompileScript "FORESKIN\Upper.gek") sHSFName
 		SetUIString "HUDMainMenu/_HSF+NtfBNameUp" (sHSFT)
+		; the text driver (zGenText) writes game strings every TextEvery frames only: have it do so at its next run, or
+		; the banner fades in with the text from before (self test 2026-12-24)
+		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcn" 99
 		SetUIFloat "HUDMainMenu/_HSF+NtfBKind" iHSFKind
 		SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0
 		SetUIFloat "HUDMainMenu/_HSF+NtfBOn" 1

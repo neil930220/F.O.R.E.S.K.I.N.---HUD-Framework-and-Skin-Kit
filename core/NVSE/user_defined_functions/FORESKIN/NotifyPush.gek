@@ -56,6 +56,9 @@ Begin Function { sHSFTitle, sHSFSub, sHSFIcon, iHSFCat, iHSFCount, sHSFKey, fHSF
 	Let rHSFLine := CompileScript "FORESKIN\NotifyLine.gek"
 	Let sHSFT := Call rHSFLine iHSFCat sHSFT sHSFV
 	SetUIString "HUDMainMenu/_HSF+Ntf0Line" (sHSFT)
+	; the text driver (zGenText) writes game strings every TextEvery frames only: have it do so at its next run, or
+	; the card fades in with the text from before (self test 2026-12-24)
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcn" 99
 	SetUIFloat "HUDMainMenu/_HSF+Ntf0Glyph" iHSFCat
 	SetUIString "HUDMainMenu/_HSF+Ntf0Key" (sHSFKey)
 	Let sHSFV := sHSFIcon

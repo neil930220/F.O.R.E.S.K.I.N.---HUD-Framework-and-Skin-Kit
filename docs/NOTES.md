@@ -4416,6 +4416,25 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - nvse.log: "Error line 207 / Could not parse this line" (Expr.gek), line 16 (Need.gek), then hundreds of errors (every formula). Both lines were
   Sv_Find (sTok) "|a|b|c|" (from 5793fe6). Sv_Find, Sv_Count, Sv_Replace, Sv_Insert, Sv_Compare, Sv_Length ... are old commands: the text they
   work ON is a string variable's number (kParamType_Integer, xNVSE Commands_String.h) and is parsed by the game's own parser. A "literal" there
-  is no number -> the line fails. "0123456789" there IS a number: NotifyMsg.gek compiled and never found a digit, so "5 Stimpak(s) added" never
+  is no number -> the line fails (checked in the game's code: quotes are dropped, then only a number or a variable will do; run in the game
+  19:10 with the fix: 208 of 208 CRT widgets, no error). "0123456789" there IS a number: NotifyMsg.gek compiled and never found a digit, so "5 Stimpak(s) added" never
   became Stimpak x5 (1.4.1 too). The pipes have nothing to do with it (Sv_Find "|4," sText runs).
 - Write the list into a string variable first, as Expr.gek always did with its digits. An expression in brackets works too. gek_lint checks it.
+
+# 2026-12-24: what the self test found in the game (chat/selftest), and the repairs
+- A wrapped line gets wider than its wrapwidth: 709 HUD units with 683.3 (Bender, zoom 70). The game's layout pass (0x00A12FB0) adds up
+  int(width + spacing) of every letter and breaks the line when THAT passes wrapwidth / zoom; it draws with the fractions. The loss per font
+  (.fnt files): 3 - 6 % for ours (up to 10 % for a line of thin letters in Outlaw_Wood, 7 - 12 % in Outlaw_Script: those can still run over a
+  little). TextFit.gek: wrapwidth = MaxWidth, or 6 % less once the full-size line (M) does not fit (MaxWidth / MinFit) - always less would break
+  lines that just fit, and every line Fit=Both has shrunk to MaxWidth. tools/hudsim breaks lines by the same count now; its widths for the
+  test's lines are within 5 units of the game's.
+- EFT tracker rows had no MaxWidth: now 1040, WrapFrom=Top, the row's plate = Stretch=W + Grow=NtfQRow<n>+0, all of row n StackOn=NtfQRowBg<n-1>
+  StackDir=Down, the lower corners StackOn=NtfQRowBg4 (so they stand after row 4 in the file: StackOn needs its widget above). The line through a
+  done task: GrowTall=0 (else it becomes a grey block as high as the extra lines), it crosses the first line only.
+- Vanilla's tracker rows still run on in one line (small font, no plate).
+- Banner / card / tracker faded in with the text before: game strings reach the text tiles every TextEvery (6) frames only. The scripts set
+  HSFReg/_tcn 99 after writing their strings: the driver's next run is then a slow one.
+- `python tools/hudsim/test_long.py . [picture.png]` checks all of it (12 faults with the old scripts). Run in the game 2026-12-24 23:25 (EFT):
+  cards, tracker rows and banner right. A text tile is higher there than in hudsim (20 against 14.5 units at size 18, the rest is empty room).
+  Afterwards, only here and not run in the game: the line through a done task ends with its letters, line breaks in SkinFall's message box.
+- [CdmNeeds] "Text can hold at most two {Channel} parts" (C.O.N.D.O.M.) is already repaired on chat/condom-review.
