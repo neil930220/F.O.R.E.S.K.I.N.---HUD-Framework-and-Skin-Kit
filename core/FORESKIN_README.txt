@@ -194,6 +194,8 @@ CHANGES
   "new task" card and the quest completed / failed banner did not come any more.
 - Fixed: withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list.
 - Fixed: ammo names that begin with a letter that is not English (Russian, Polish, Chinese ...) lost their first word.
+- Fixed: the notification card of several equal things picked up at once ("5 Stimpak(s) added") shows the name and the
+  count (Stimpak x5) now.
 - Fixed: the plates of the notification cards and the quest tracker did not grow with their text, and a card above
   another one that grew was drawn over it.
 - Fixed: a skin that is missing (Skin= misspelled, its mod switched off) left no HUD at all. The Vanilla skin is used
