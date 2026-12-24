@@ -4346,3 +4346,11 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - Tests: `sh editor/test/run.sh` (xNVSE's own machine code as bytes, 11 tests), `sh editor/test/run.sh <folder>` also runs the real nvse_1_4.dll with
   this FORESKIN.dll under wine, without the game.
 - wine 9.0 of Ubuntu 24.04 aborts ("free(): invalid pointer") while it makes a prefix when /run/user/<uid> does not exist: mkdir it.
+
+# 2026-12-24: first game run of 1.4.3's Expr.gek and Need.gek - they did not compile
+- nvse.log: "Error line 207 / Could not parse this line" (Expr.gek), line 16 (Need.gek), then hundreds of errors (every formula). Both lines were
+  Sv_Find (sTok) "|a|b|c|" (from 5793fe6). Sv_Find, Sv_Count, Sv_Replace, Sv_Insert, Sv_Compare, Sv_Length ... are old commands: the text they
+  work ON is a string variable's number (kParamType_Integer, xNVSE Commands_String.h) and is parsed by the game's own parser. A "literal" there
+  is no number -> the line fails. "0123456789" there IS a number: NotifyMsg.gek compiled and never found a digit, so "5 Stimpak(s) added" never
+  became Stimpak x5 (1.4.1 too). The pipes have nothing to do with it (Sv_Find "|4," sText runs).
+- Write the list into a string variable first, as Expr.gek always did with its digits. An expression in brackets works too. gek_lint checks it.

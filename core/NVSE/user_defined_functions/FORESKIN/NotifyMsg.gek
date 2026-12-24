@@ -31,6 +31,7 @@ Int iHSFCount
 Int iHSFSlot
 Ref rHSFLine
 String_Var sHSFLn
+String_Var sHSFDig
 
 ; (1.5.0) ShowOff:OnShowCornerMessage handler (NotifyStart.gek hooks it while FORESKIN has the messages): the message
 ; becomes a card - its category from Notify.ini [Rules] (*NtfRule<i>), pickups / removals of the same item merged into
@@ -233,6 +234,7 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 			Call rHSFFn sHSFT "" sHSFPic 1 1 "save" fHSFSec 1
 		EndIf
 		Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
+		Sv_Destruct sHSFDig
 		Return
 	EndIf
 
@@ -257,15 +259,30 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 				Let iHSFRaw := 0
 			EndIf
 		EndIf
+		; the game writes the count and (s) together: "12 Gauge Shotgun Shell added" is one shell, not twelve (a game in another
+		; language, with a word of its own, may leave the (s) out)
+		Let iHSFN := 1
+		If Eval sHSFWd == " added" || sHSFWd == " removed"
+			Let iHSFN := 0
+			Let iHSFLm := Sv_Length sHSFKey
+			If iHSFLm > 3
+				Let sHSFT := sHSFKey[(iHSFLm - 3):(iHSFLm - 1)]
+				If Eval sHSFT == "(s)"
+					Let iHSFN := 1
+				EndIf
+			EndIf
+		EndIf
 		Let iHSFI := Sv_Find " " sHSFKey
-		If iHSFI > 0 && iHSFRaw == 0
+		If iHSFI > 0 && iHSFRaw == 0 && iHSFN == 1
+			; (the digits in a variable: a "0123456789" written into Sv_Find is taken as a number, so no count was ever found)
+			Let sHSFDig := "0123456789"
 			Let sHSFT := sHSFKey[0:(iHSFI - 1)]
 			; a number only when every letter of the first word is a digit
 			Let iHSFHit := 1
 			Let iHSFLw := 0
 			While iHSFLw < iHSFI
 				Let sHSFWd := sHSFT[iHSFLw:iHSFLw]
-				If Eval (Sv_Find (sHSFWd) "0123456789") < 0
+				If Eval (Sv_Find (sHSFWd) sHSFDig) < 0
 					Let iHSFHit := 0
 				EndIf
 				Let iHSFLw += 1
@@ -327,6 +344,7 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 					; (1.4.1) Age = seconds since it came or was refreshed, so a skin's shorter card time (EFT NtfSeconds) holds it too
 					SetUIFloat (sHSFP + "Age") 0
 					Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
+					Sv_Destruct sHSFDig
 					Return
 				EndIf
 			EndIf
@@ -343,5 +361,6 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 		SetUIString "HUDMainMenu/_HSF+Ntf0Line" (sHSFT)
 	EndIf
 	Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
+	Sv_Destruct sHSFDig
 
 End

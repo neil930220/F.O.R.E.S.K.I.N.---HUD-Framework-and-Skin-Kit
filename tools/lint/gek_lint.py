@@ -34,6 +34,44 @@ SIZE_LIMIT = 21000
 # runs in game at 22.9 KB (its last loop sits early); split it when it grows
 SIZE_OK = {'Compass.gek': 23500}
 
+def sv_args(rest):
+    """the arguments behind an Sv_ command, as written (up to an operator or the closing bracket)"""
+    out, i = [], 0
+    while i < len(rest):
+        c = rest[i]
+        if c in ' \t':
+            i += 1
+        elif c == '"':
+            j = rest.find('"', i + 1)
+            j = len(rest) if j < 0 else j
+            out.append(rest[i:j + 1])
+            i = j + 1
+        elif c == '(':
+            j, depth, quoted = i, 0, False
+            while j < len(rest):
+                if rest[j] == '"':
+                    quoted = not quoted
+                elif not quoted and rest[j] in '()':
+                    depth += 1 if rest[j] == '(' else -1
+                    if not depth:
+                        break
+                j += 1
+            out.append(rest[i:j + 1])
+            i = j + 1
+        elif re.match(r'[\w$.]', c):
+            m = re.match(r'[\w$.]+(\[[^\]]*\])?', rest[i:])
+            out.append(m.group(0))
+            i += m.end()
+        else:
+            break
+    return out
+
+
+# commands of xNVSE that take a string variable by its number (kParamType_Integer, parsed by the game's own parser): place of it
+SV_HAY = {'sv_find': 1, 'sv_count': 1, 'sv_replace': 1, 'sv_insert': 1, 'sv_compare': 1, 'sv_length': 0, 'sv_erase': 0,
+          'sv_getchar': 0, 'sv_tonumeric': 0, 'sv_substring': 0}
+
+
 def lint(path):
     probs, decl, stack = [], {}, []
     lines = open(path, encoding='latin-1', newline='').read().split('\n')
@@ -76,6 +114,17 @@ def lint(path):
                     probs.append((n, 'InjectUIComponent XML string must end with a space ("%z ") - tools/inject_pad.py'))
             except ValueError as e:
                 probs.append((n, 'InjectUIComponent arguments not understood (%s)' % e))
+        # 2026-12-24 (Expr.gek, Need.gek, first run in the game): the text to look IN must be a string variable or stand in
+        # brackets. Sv_Find (sA) "|a|b|" is "Could not parse this line"; "0123456789" there compiles as a number and
+        # finds nothing; aList[0] needs brackets too
+        for m in re.finditer(r'\b(%s)\b(?=\s)' % '|'.join(SV_HAY), code, re.I):
+            if code[:m.start()].count('"') % 2:
+                continue
+            args = sv_args(code[m.end():])
+            at = SV_HAY[m.group(1).lower()]
+            if len(args) > at and (args[at][0] == '"' or args[at].endswith(']') or args[at].startswith('("')
+                                   and args[at].endswith('")') and args[at].count('"') == 2):
+                probs.append((n, '%s: the text it works on must be a string variable, not %s' % (m.group(1), args[at][:40])))
         # 2026-12-23: Ar_List takes 20 values, the rest is dropped without a word (S.A.C.K.'s 23 keys, its part list)
         m = re.search(r'\bAr_List\s+(.*)', bare, re.I)
         if m:
