@@ -8,8 +8,16 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Batch 2 (chat/review-fixes-2, on top): everything else, also S.P.E.R.M. 1.4. O.V.U.M. 0.48 is on chat/ovum-review (on chat/ovum-0.16),
   C.O.N.D.O.M. on chat/condom-review (on chat/condom).
 - The list of what to try in game is one document (link in the project's review thread). Merge to main only after that.
-- The owner's own bank.ini needs VendorFilter=1 (his Stewie's Tweaks filter is on). FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
+- The owner's own bank.ini needs VendorFilter=1 (his Stewie's Tweaks filter is on) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
   Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
+
+## B.A.N.K. 1.1.1 on the game's own trade (chat/bank-hooks, 2026-12-24, on chat/review-fixes-2) - UNTESTED in game, not deployed
+- Owner's pick from the UI hook catalogue, to ship as part of 1.1.1: Esc (T08-04), stock (T16-03), price (T16-06), the deal (T16-05), list refresh
+  (T24-07), typed keys (T18-03). Not done: opening B.A.N.K. instead of the menu (T08-08): stock, price and deal need the menu's object.
+- BANK.dll 0.6 and the scripts belong together (Boot.gek checks the plugin version). Copy both, then restart the game. The deleted scripts (Srcs,
+  StockRef, FacSell, Loose, Move, FindTx, KeyChr) may stay in a dev folder, nobody calls them.
+- The B.A.N.K. of batch 1 (chat/review-fixes) rounds a deal the wrong way round (up to 1 cap); fixed only here.
+- Game tests: section "B.A.N.K. 交易改用遊戲自己的" of the test list. Before every change: `python3 tools/bank/play.py` and `sh editor/test/bank.sh`.
 
 ## B.A.N.K. 1.1 (chat/bank-loose-stock, 2026-12-19): owned loose items + faction stock + BANK.dll - TESTED in game, release candidate
 - Srcs.gek -> *BkLoose (world refs: item types of TESObjectCELL::FillBarterContainer, keys out, carryable lights only).

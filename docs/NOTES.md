@@ -4370,3 +4370,30 @@ branch of its own that can ship alone; batch 2 = the rest, on top of it. What a 
 - The simulator (tools/hudsim) now stops at what the game stops at: unknown commands, wrong argument counts, names it does not know. A new command
   goes into sim.ARITY.
 - gek_lint also finds: Ar_List with more than 20 values, `;{}` in strings, negative literals, inject strings without the end space, scripts too big.
+
+# 2026-12-24 (chat/bank-hooks): B.A.N.K. 1.1.1 on the game's own trade menu - read in the machine code, test programs only, NOT run in the game
+BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4]); the scripts only draw. What was found:
+- **BarterMenu**: +0x24 = 1 fully open (2 fading out, 4 hidden, 8 fading in), +0x80 trader, +0x84 signed total (float, more than 0 the trader pays),
+  +0x88 discount, +0x8C / +0x90 caps player / trader (refreshed at the end of a rebuild), +0x94 / +0x98 mults, +0x9C / +0xA0 filters, +0xA8 player
+  list, +0xD8 trader list (item = tile, record, hidden byte), +0x10C / +0x114 picks bought / sold ({record, next}), +0x11C deal made.
+- A record: +0 list of ExtraDataList* (one per stack), +4 count, +8 form. The two lists ARE the whole stock (0x0046F310: merchant, his container,
+  owned containers and loose things of the cell). Hidden byte 1 = left out by the game or by a mod's filter (Stewie's bBarterCheckActorBuySellFlags,
+  ITR, JohnnyGuitar): not for sale. That is why the VendorFilter key is gone.
+- Price: 0x0072ED00 cdecl(tile, record), the side comes from the tile. Unit value 0x004BD400 (steps of 0.1, below 0 = quest item).
+- **Rounding**: the engine floors the signed total, so a purchase rounds UP and a sale rounds DOWN. Released 1.1 and batch 1 have it reversed.
+- **The deal** 0x0072FD10, reached by click id 13 (0x0072D770) after the picks are filled in. No test at all in there: it never asks whether the
+  player has the caps, a trader who is short pays only what is there. BANK.dll tests both first. It plays the caps sound itself.
+- Buying (0x0046F640) goes by the form and takes the stacks in the order of the merged list, not the one picked: BANK.dll puts the picked stack's
+  extra data first. Only one stack of a form can be taken in part, and it must be the last. A pile lying on a shelf taken in part loses the rest:
+  such rows are left out of the engine's deal and done by Deal.gek (op 3: SetRefCount + AddItem).
+- Rebuild 0x0072DC30 thiscall(menu, 0) destroys all rows; with an empty list under a filter it steps the filter on (fine at filter 0).
+- **Esc**: 0x0070E686 is reached only in the frame Esc goes down, also with a message box on top: ask for the top menu (0x00702450) first. Stewie's
+  Tweaks patches the same place without calling on: BANK.dll takes over what it finds there. EscCloses=0 leaves it alone.
+- **Typed keys**: 0x00A23820 gives 0 nothing, 1 down, 2 up, one key-down a frame. Pass every release on, or the game keeps the key down. No repeat.
+  In menus it runs on the main thread.
+- Both hooks go in at the first trade, and take nothing once BANK:Frame stops coming (script dead, menu closed, another menu on top).
+- ITR:OnMenuListRefresh is thrown away by every load (FlushOnLoad): the handler is set again at every BANK:Open. Without itr-nvse.dll BANK.dll sees a
+  rebuilt list by itself (it compares the lists every frame).
+- A script's SetUIFloat makes no new trait: BANK:Open makes the traits the events use.
+- Tests: `sh editor/test/bank.sh` (needs wine and the toolchain): text input, planning, letters, and the real BANK.dll against a stand-in for the game
+  at the game's own addresses. `python3 tools/bank/play.py`: the .gek scripts themselves, through hudsim, against a stand-in for BANK.dll.

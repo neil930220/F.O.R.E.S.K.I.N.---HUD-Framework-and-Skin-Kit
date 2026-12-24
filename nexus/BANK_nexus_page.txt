@@ -45,10 +45,11 @@ Trading the way Escape from Tarkov does it. Talk to a trader, pick Trade: instea
 [list]
 [*][b]BUY / SELL[/b] - pick a side, then drag items into the deal (or right click: ADD TO DEAL, ADD AMOUNT..., INSPECT). A right click on a deal item, or dragging it back, takes it out again.
 [*][b]DEAL![/b] - press it (or Space) and the trade is done. The total and the caps both of you have after it are shown before you commit; a deal you cannot pay is refused. No overdraft at this B.A.N.K., and no "I'll pay you after Hoover Dam."
+[*][b]Both ways at once[/b] - what you buy and what you sell go into the same deal, and only the difference changes hands.
 [*][b]Real prices[/b] - exactly what the game asks: your Barter skill, speech-check discounts and buy-price perks, the game's rounding. Nothing is made up and nothing is cheaper than it should be.
 [*][b]Find things[/b] - filters (all, weapons, ammo, gear, aid, misc) on both sides, a SEARCH box over your stash, the mouse wheel scrolls. A pile of 20 or more just says A LOT.
 [*][b]INSPECT[/b] - a window with the item's 3D model (turn it, zoom it), its stats and its description, before you put your caps down. Because nothing says smart wasteland shopper like rotating a mouldy tin of Cram in 3D before committing.
-[*][b]LEAVE[/b] - back to the conversation, ideally before you buy 400 rounds of ammo for a gun you do not own.
+[*][b]LEAVE[/b] (or Esc) - back to the conversation, ideally before you buy 400 rounds of ammo for a gun you do not own.
 [/list]
 The trader's goods are what the game's own trade menu would offer: the merchant container, the containers the trader owns in its shop (vending machine mods such as Ammo Vending Machines), the things on the shop's shelves that belong to the trader or its faction, and what the trader carries. Buy a thing from a shelf and it comes off the shelf.
 
@@ -67,12 +68,12 @@ B.A.N.K. works best with a fresh deposit of [url=LINK-TO-SPERM]S.P.E.R.M.[/url] 
 [size=4][b]Other mods[/b][/size]
 [list]
 [*][b]Other trade menu mods[/b] (Vanilla UI Plus, Pip-Boy UI Tweaks, any barter_menu.xml): B.A.N.K. covers whichever trade menu is loaded, so they can stay installed - their trade screen is just not seen.
-[*][b]ITR NVSE:[/b] B.A.N.K. moves the items itself, so ITR's trade-menu changes do not apply to B.A.N.K. deals.
+[*][b]Mods that hide things from the trade menu or stop a sale[/b] (Stewie's Tweaks' "only what this trader buys", ITR NVSE, JohnnyGuitar NVSE): B.A.N.K. shows what they leave in the game's lists, and a sale they stop is refused.
 [*][b]Stewie's Tweaks:[/b] its search in the trade menu is hidden; B.A.N.K. has its own.
 [/list]
 
 [size=4][b]Install[/b][/size]
-Mod manager, start the game, talk to a trader. Settings in Data\Config\FORESKIN\Addons\BANK\bank.ini: Sounds, HoverSounds, Debug. To go back to the game's trade menu, untick B.A.N.K. - nothing is kept in your save.
+Mod manager, start the game, talk to a trader. Settings in Data\Config\FORESKIN\Addons\BANK\bank.ini: Sounds, HoverSounds, EscCloses, Enabled, Debug. To go back to the game's trade menu, untick B.A.N.K. - nothing is kept in your save.
 
 [size=4][b]Credits[/b][/size]
 [list]
@@ -90,9 +91,16 @@ Main file
 Mod version (page): 1.1.1
 
 --- Changelog (Nexus changelog, version 1.1.1) ---
+- One deal can hold what you buy and what you sell; only the difference is paid.
+- Stock, prices and the deal are the game's own now (BANK.dll 0.6), so things other mods hide from the trade menu or refuse are respected.
+- Fix: rounding was the wrong way round, a deal could be 1 cap off: the game rounds what you pay up and what you get down.
+- Esc closes the trade, one step at a time (EscCloses=0: the pause menu as before).
+- SEARCH takes every key in order, also when you type fast at a low frame rate; a held Backspace goes on erasing.
+- The grids follow when the game builds its lists again while you trade.
+- Of several copies in different condition you get exactly the one you picked.
 - Fix: a trader's caps were counted twice. A sale the trader could not pay went through and you lost the goods without the caps. The caps are right now, and such a deal is refused.
 - Fix: selling one of two equal things took off the one you wear.
-- Fix: your side left out things the game lets you sell to this trader (VendorFilter=1 keeps the old way), the trader's side showed things the game does not offer.
+- Fix: your side left out things the game lets you sell to this trader, the trader's side showed things the game does not offer.
 - Fix: SEARCH typed English letters with every keyboard and could not find Russian, Greek ... names.
 - Fix: the item menu and a drag took another item when the list changed under them (a SEARCH still running).
 - Fix: CHANGE AMOUNT could not go above the amount in the deal while a filter or SEARCH hid the item; the picker showed a sale one cap too low; 0 in the picker took one item (now none).
