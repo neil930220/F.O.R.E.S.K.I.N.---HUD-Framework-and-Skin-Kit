@@ -4375,6 +4375,7 @@ branch of its own that can ship alone; batch 2 = the rest, on top of it. What a 
 - nvse.log: "Error line 207 / Could not parse this line" (Expr.gek), line 16 (Need.gek), then hundreds of errors (every formula). Both lines were
   Sv_Find (sTok) "|a|b|c|" (from 5793fe6). Sv_Find, Sv_Count, Sv_Replace, Sv_Insert, Sv_Compare, Sv_Length ... are old commands: the text they
   work ON is a string variable's number (kParamType_Integer, xNVSE Commands_String.h) and is parsed by the game's own parser. A "literal" there
-  is no number -> the line fails. "0123456789" there IS a number: NotifyMsg.gek compiled and never found a digit, so "5 Stimpak(s) added" never
+  is no number -> the line fails (checked in the game's code: quotes are dropped, then only a number or a variable will do; run in the game
+  19:10 with the fix: 208 of 208 CRT widgets, no error). "0123456789" there IS a number: NotifyMsg.gek compiled and never found a digit, so "5 Stimpak(s) added" never
   became Stimpak x5 (1.4.1 too). The pipes have nothing to do with it (Sv_Find "|4," sText runs).
 - Write the list into a string variable first, as Expr.gek always did with its digits. An expression in brackets works too. gek_lint checks it.
