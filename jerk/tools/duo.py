@@ -75,13 +75,14 @@ class Limb:
         self.now = dict(fingers={k: np.array(a['fingers'][k]) + f * (np.array(b['fingers'][k]) - np.array(a['fingers'][k])) for k in a['fingers']}, thumb=mix('thumb'))
 
     def fingers(self, s):
-        """s: 0 = resting grip, 1 = hard squeeze, below 0 = loosened"""
+        """s: 0 = resting grip, 1 = hard squeeze, below 0 = loosened; one number, or five: index, middle, ring, little finger, thumb"""
+        S = np.broadcast_to(np.asarray(s, float), 5)
         g = self.now if 'press' in self.g else self.g
         for f, c in pose.FINGERS.items():
-            a = np.array(g['fingers'][f])
+            a = np.array(g['fingers'][f]); s = S[('index', 'middle', 'ring', 'pinky').index(f)]
             k = {'index': 0.8, 'middle': 1.0, 'ring': 1.0, 'pinky': 1.1}[f]
             self.hand.set(c, a + s * k * np.array([1.6, 2.4, 1.6]) if s > 0 else a + s * k * np.array([6.0, 6.0, 5.0]))
-        t = np.array(g['thumb'], float)
+        t = np.array(g['thumb'], float); s = S[4]
         self.hand.set_thumb(t + (s * np.array([0, 0, 1.0, 2.0, 2.0]) if s > 0 else s * np.array([0, 0, 0, 9.0, 6.0])))
         return self.hand.pose()
 
@@ -133,11 +134,11 @@ def moves(dur, *hands, ends=None):
     quintic if `ends` has a speed of the wrist there (up, units per second; first and last for each hand) -> times, [(wrists, axes, bends, grips)]"""
     n = int(round(dur * FPS)); t = np.arange(n + 1) / FPS; out = []
     for m, keys in enumerate(hands):
-        kt = [k[0] for k in keys]; q = np.clip(t, kt[0], kt[-1]); val = lambda i: np.array([np.atleast_1d(k[i]) for k in keys], float)
+        kt = [k[0] for k in keys]; q = np.clip(t, kt[0], kt[-1]); val = lambda i: np.array([np.broadcast_to(k[i], 5) if i == 4 else np.atleast_1d(k[i]) for k in keys], float)
         if ends is None: cub = lambda i: CubicSpline(kt, val(i), bc_type='clamped')(q)
         else:                                                            # quintic: the acceleration has no steps either, and is nothing at the ends
             cub = lambda i: (lambda v: make_interp_spline(kt, v, k=5, bc_type=tuple([(1, np.array([0, 0, u], float) if i == 1 else 0 * v[0]), (2, 0 * v[0])] for u in ends[m]))(q))(val(i))
-        out.append((cub(1), cub(2), cub(3)[:, 0], cub(4)[:, 0]))
+        out.append((cub(1), cub(2), cub(3)[:, 0], cub(4)))
     return t, out
 
 

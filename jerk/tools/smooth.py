@@ -46,7 +46,29 @@ def table(name, q, at):
         x = x * np.sign(f @ x); L = np.arange(-8, 9); c = np.array([np.corrcoef(f[8:-8], np.roll(x, -j)[8:-8])[0, 1] for j in L]); i = int(np.clip(c.argmax(), 1, 15)); o = (c[i - 1] - c[i + 1]) / (2 * (c[i - 1] - 2 * c[i] + c[i + 1]))
         print('  %-5s follows the fist by %+.0f ms, swings %.1f deg' % (k, (L[i] + o) / FPS * 1000, np.ptp(x)))
     compass(q, a, b)
+    rhythm(q, a, b)
     print('  fist travel %.1f, upper head slides %.2f, lower %.2f' % (np.ptp(q['fist'][a:b, 2]), np.ptp(q['head'][a:b]), np.ptp(q['low'][a:b])))
+
+
+def angles(q):
+    """degrees from frame to frame: the forearm up and down, the wrist against it (+: the generator's top towards the player), the heads' slide"""
+    f, r = q['fore'] / np.degrees(1), q['rod'] / np.degrees(1); th = np.degrees(np.arcsin(f[:, 2])); w = np.degrees(np.arcsin(np.clip((f * r).sum(1), -1, 1)))
+    return th, -w, q['head'][:, 0] - q['low'][:, 0]
+
+
+def rhythm(q, a, b):
+    """is it a hand or a machine? how the strokes go up and down, how long they stay at their ends, how long everything stands still, and how much
+    they differ; whole strokes between frames a and b"""
+    from scipy.interpolate import CubicSpline
+    n = 8; T = np.arange(0, (b - a - 1) * n + 1) / FPS / n; th, w, h = [CubicSpline(np.arange(b - a) / FPS, x[a:b])(T) for x in angles(q)]; mid = (th.max() + th.min()) / 2
+    c = np.flatnonzero((th[:-1] < mid) & (th[1:] >= mid)); top = [i + th[i:j].argmax() for i, j in zip(c, c[1:])]; bot = [i + th[i:j].argmin() for i, j in zip(top, top[1:])]; top = np.array(top); bot = np.array(bot)
+    up, down = T[top[1:]] - T[bot], T[bot] - T[top[:-1]]; A = np.ptp(th[bot[0]:bot[-1]]); near = lambda i, s: (lambda m: (np.argmin(m[i:]) + np.argmin(m[i::-1]) - 1) / FPS / n)(s * th > s * th[i] - 0.1 * A)
+    print('  strokes: up %.2f s, down %.2f s; within a tenth of the top %.2f s, of the bottom %.2f s' % (up.mean(), down.mean(), np.mean([near(i, 1) for i in top]), np.mean([near(i, -1) for i in bot])))
+    acc = np.gradient(np.gradient(th, T), T); print('  turning at the top %.0f, at the bottom %.0f deg/s2 (%.1f times)' % (-acc[top].mean(), acc[bot].mean(), -acc[bot].mean() / acc[top].mean()))
+    v = [np.abs(np.gradient(x, T)) for x in (th, w, h)]; run = lambda m: max([0] + [len(k) for k in ''.join('x' if i else ' ' for i in m).split()]) / FPS / n
+    still = [x < 0.15 * x.max() for x in v]; print('  longest nearly still (under 15 %% of top speed): forearm %.3f s, wrist %.3f, heads %.3f; forearm and wrist %.3f; all three %.3f' % (*map(run, still), run(still[0] & still[1]), run(still[0] & still[1] & still[2])))
+    one = lambda x: '%.1f %% (%.1f)' % (100 * x.std() / x.mean(), 100 * np.ptp(x) / x.mean()); print('  strokes differ, spread (most) of the mean: size %s, time %s; tops within %.1f deg, bottoms within %.1f' % (one(th[top[1:]] - th[bot]), one(np.diff(T[bot])), np.ptp(th[top]), np.ptp(th[bot])))
+    on = lambda i: np.ptp(w[i:i + int(0.1 * FPS * n)]); print('  the wrist swings %.1f deg against the forearm; in the 0.1 s after the forearm turns it goes on by %.1f at the top, %.1f at the bottom' % (np.ptp(w), np.mean([on(i) for i in top]), np.mean([on(i) for i in bot])))
 
 
 def circle(P):

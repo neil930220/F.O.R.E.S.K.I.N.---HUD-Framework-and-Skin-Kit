@@ -69,8 +69,8 @@ def label(im, text):
 def sheet(sh, out):
     e = sh.times['Shake1']['strokes']
     if sh.kin:
-        a, b = sh.times['Draw']['ready']; shots = [('Draw', 0.28, 'draw 0.28 s, coming up'), ('Draw', a - 0.10, 'ready: it has arrived, the meter to the player'), ('Draw', a + 0.04, 'ready: the hand opens a little'), ('Draw', b - 0.08, 'ready: a firm new hold'),
-                 ('Draw', b + 0.20, 'a small dip'), ('Shake1', 0.24, 'first stroke: on the way up'), ('Shake1', e[0], 'the top of the stroke'), ('Shake1', e[1], 'the bottom of the stroke'), ('Look', 0.40, 'key only tapped: from ready to the meter'), ('Inspect', 0.90, 'inspect')]
+        a, b = sh.times['Draw']['ready']; shots = [('Draw', b - 0.08, 'ready, before the first stroke'), ('Draw', b + 0.20, 'into the first stroke'), ('Shake1', 0.02, 'bottom: the forearm has turned'), ('Shake1', 0.13, '0.1 s later: the wrist still gives way'),
+                 ('Shake1', 0.30, 'on the way up'), ('Shake1', 0.52, 'top: a float'), ('Shake1', 0.64, '0.1 s later: the wrist still tips over'), ('Shake1', 0.80, 'on the way down, faster'), ('Shake1', e[3], 'the catch of a deeper stroke'), ('Inspect', 0.90, 'inspect')]
     else:
         shots = [('Draw', 0.28, 'draw 0.28 s'), ('Draw', sh.times['Draw']['ready'][1] - 0.08, 'ready: a firm hold before the first squeeze'), ('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'),
                  ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
@@ -84,17 +84,17 @@ def sheet(sh, out):
 
 
 def plot(st, before=None, size=(1920, 1000), span=4.0):
-    """the first seconds of a Kinetic shake: height and acceleration of the fist, turning of the wrist, slide of the upper head;
+    """the first seconds of a Kinetic shake: the forearm, the wrist against it, the slide of the upper head, the battery hand;
     before: a folder with older KF files to compare with"""
     import smooth
     fps = smooth.FPS; ink, soft, grid = (236, 236, 232), (165, 165, 160), (52, 52, 50); sets = [('now', smooth.HERE_, (57, 135, 229))]
-    if before: sets.insert(0, ('before (%s)' % os.path.basename(os.path.normpath(before)), before, (217, 89, 38)))
+    if before: sets.insert(0, ('before (%s)' % os.path.basename(os.path.dirname(os.path.normpath(before))), before, (217, 89, 38)))
     W = Image.new('RGB', size, (25, 25, 25)); d = ImageDraw.Draw(W); f, big = [ImageFont.load_default(size=q) for q in (20, 26)]; rows = [[], [], [], []]; n = int(span * fps)
     for name, folder, col in sets:
-        q = smooth.play(st, folder, ('Shake1',))[0]; z = q['fist'][:, 2]
-        for r, v in zip(rows, (z - z.min(), smooth.rate(q['fist'], 2), smooth.rate(q['wrist'], 2), q['head'][:, 0] - 7.952)): r.append((name, col, v[:n + 1]))
-    names = (('Fist height', 'units', '%.1f from bottom to top', np.ptp), ('Fist acceleration', 'units per s, per s', 'peak %.0f', np.max),
-             ('Wrist angle acceleration', 'degrees per s, per s', 'peak %.0f', np.max), ('Upper head pushed out along the rod', 'units', 'slides %.1f', np.ptp))
+        q = smooth.play(st, folder, ('Shake1',))[0]; th, w, _ = smooth.angles(q); z = q['left'][:, 2]
+        for r, v in zip(rows, (th - th.min(), w - w[:n].mean(), q['head'][:, 0] - 7.952, z - z[:n].mean())): r.append((name, col, v[:n + 1]))
+    names = (('Forearm angle, up is up', 'degrees', '%.0f from bottom to top', np.ptp), ('Wrist against the forearm', 'degrees', 'swings %.0f', np.ptp),
+             ('Upper head pushed out along the rod', 'units', 'slides %.1f', np.ptp), ('Battery hand, down is down', 'units', 'moves %.1f', np.ptp))
     x0, x1, top, rh = 110, size[0] - 40, 60, (size[1] - 100) // 4; X = lambda i: x0 + (x1 - x0) * i / n
     d.text((x0, 14), 'Kinetic, the first %.0f s of a shake' % span, font=big, fill=ink)
     for k, (r, (title, unit, txt, fn)) in enumerate(zip(rows, names)):
@@ -114,7 +114,7 @@ def arc(sh, before, size=(1920, 640)):
     """the way of the grip on the screen, and from the side with the elbow: older clips against these"""
     import smooth
     ink, soft = (236, 236, 232), (165, 165, 160); sets = [('now', smooth.HERE_, (57, 135, 229))]
-    if before: sets.insert(0, ('before (%s)' % os.path.basename(os.path.normpath(before)), before, (217, 89, 38)))
+    if before: sets.insert(0, ('before (%s)' % os.path.basename(os.path.dirname(os.path.normpath(before))), before, (217, 89, 38)))
     W = Image.new('RGB', size, (25, 25, 25)); d = ImageDraw.Draw(W); f, big = [ImageFont.load_default(size=q) for q in (20, 24)]; Q = [(n, c, smooth.play(sh.st, p, ('Shake1',))[0]) for n, p, c in sets]
     q = Q[-1][2]; n = 4 * 60; sh.pose('Shake1', 0.24); W.paste(sh.draw((1000, 562)), (20, 58)); vw, pr = sh.st.camera((1000, 562), sh.a.fov)[:2]; M = np.asarray(pr) @ np.asarray(vw)
     scr = lambda P: [(20 + 500 + 500 * a[0] / a[3], 58 + 281 - 281 * a[1] / a[3]) for a in np.column_stack([P, np.ones(len(P))]) @ M.T]
@@ -135,7 +135,7 @@ def arc(sh, before, size=(1920, 640)):
 
 
 def film(sh, out, fps=60):
-    tm = sh.times; loop2 = 3.8 if sh.kin else 4.75
+    tm = sh.times; loop2 = 8.25 if sh.kin else 4.9333                    # to the end of the second loop
     plan = [('Draw', 0, tm['Draw']['length']), ('Shake1', 0, loop2), ('Inspect', 0, tm['Inspect']['length']), ('Stow', 0, tm['Stow']['length'])]
     size = (1280, 720)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',

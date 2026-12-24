@@ -84,37 +84,42 @@ def squeezes(name):
     pre, post = [FIRST, (0.40, 1.0, 0.42, 0), LAST], [FIRST, (0.40, 1.0, 0.42, 0)]; T = lambda s: sum(x[0] + x[3] for x in s)
     n = int(round(T(LOOPS[name]) * FPS)); dur = n / FPS; scale = dur / T(LOOPS[name]); h = 1 / 240
     kt, kv, shut, rests, t0 = [-T(pre)], [0.0], [], [], -T(pre)
+    rng = np.random.default_rng({'ShakeA': 5, 'ShakeB': 12, 'ShakeC': 29}[name]); own = range(len(pre) + 1, len(pre) + len(LOOPS[name]) - 1); much = []
     for i, (D, deep, share, rest) in enumerate(pre + LOOPS[name] + post):
-        open_ = 0.0 if i % 3 else 0.05                                   # not always quite open again
-        if i in (len(pre) - 1, len(pre) + len(LOOPS[name]) - 1): open_ = 0.0
-        kt += [t0 + D * share, t0 + D * share + 0.035, t0 + D]; kv += [deep, deep, open_]; shut.append(t0 + D * share); t0 += D
+        open_, home = (rng.uniform(0.0, 0.10), rng.uniform(0.02, 0.06)) if i in own else (0.0, 0.035)          # not always quite open again, not always held as long
+        much.append(rng.uniform(0.75, 1.25) if i in own else 1.0)
+        kt += [t0 + D * share, t0 + D * share + home, t0 + D]; kv += [deep, deep, open_]; shut.append(t0 + D * share); t0 += D
         if rest: kt.append(t0 + rest); kv.append(open_); rests.append((t0, rest)); t0 += rest
     sc = lambda a: np.where(np.asarray(a, float) > 0, np.asarray(a, float) * scale, a)
     kt, shut = sc(kt), sc(shut); rests = [(a * scale if a > 0 else a, b * scale) for a, b in rests]
     t = np.arange(np.floor(kt[0] * 240), np.floor(kt[-1] * 240) + 1) * h; y = np.zeros_like(t)
     for i in range(len(kt) - 1):
         m = (t >= kt[i]) & (t <= kt[i + 1]); f = (t[m] - kt[i]) / (kt[i + 1] - kt[i])
-        # closing: slow against the spring, then home; opening: the spring throws the hand open
-        g = f ** 1.35 if kv[i + 1] > kv[i] else f ** 0.8
+        # closing: slowly at first, then firmly home against the spring; opening: the spring throws the hand open, the last bit takes its time
+        g = f ** 1.5 if kv[i + 1] > kv[i] else f ** 0.6
         y[m] = kv[i] + (kv[i + 1] - kv[i]) * (1 - np.cos(np.pi * g)) / 2
     y = np.clip(gaussian_filter1d(y, 0.009 / h, mode='nearest'), 0, 1); v = np.gradient(y, h)
-    rng = np.random.default_rng({'ShakeA': 5, 'ShakeB': 12, 'ShakeC': 29}[name]); env = np.clip(np.minimum(t, dur - t) / 0.35, 0, 1); env = env * env * (3 - 2 * env)
+    env = np.clip(np.minimum(t, dur - t) / 0.35, 0, 1); env = env * env * (3 - 2 * env)
 
     def drift(amp, step=0.36):
         k = np.arange(t[0] - 1, t[-1] + 1, step); return amp * CubicSpline(k, rng.uniform(-1, 1, len(k)))(t) * env
-    force = gaussian_filter1d(y ** 2, 0.02 / h)
+    each = gaussian_filter1d(np.interp(t, shut, much), 0.06 / h); each = 1 + (each - 1) * env; press = lambda late=0.0: np.interp(t - late, t, y ** 2)
+    force = gaussian_filter1d(press() * each, 0.02 / h)                   # no two squeezes pull at the arm alike
     # the hand gives way to its own pull: down and in with each squeeze, a small hop when it opens; the forearm turns in a little
     dip = spring(t, -0.55 * force - 0.012 * v, 2 * np.pi * 4.2, 0.42) + drift(0.22); inn = spring(t, 0.38 * force, 2 * np.pi * 4.6, 0.45) + drift(0.25)
     fwd = spring(t, 0.30 * force, 2 * np.pi * 3.4, 0.5) + drift(0.25); roll = spring(t, 2.6 * force, 2 * np.pi * 4.0, 0.45) + drift(1.3); nod = spring(t, -2.4 * force, 2 * np.pi * 3.8, 0.42) + drift(1.0)
-    grip = 0.55 * force
-    for a, b in rests: grip -= 0.9 * np.exp(-((t - a - b * 0.5) / 0.06) ** 2)          # lets go a little and takes a new hold
-    grip = gaussian_filter1d(grip, 0.018 / h)
+    # the fingers do not pull all at once: the middle one first, the little one last; the thumb only holds
+    grip = []
+    for late, a in ((0.020, 0.45), (0.0, 0.62), (0.018, 0.58), (0.042, 0.50), (0.030, 0.30)):
+        q = a * press(late) * each
+        for r0, b in rests: q = q - 0.9 * np.exp(-((t - late - r0 - b * 0.5) / 0.06) ** 2)          # lets go a little and takes a new hold
+        grip.append(gaussian_filter1d(q, 0.018 / h))
     # the other arm braces: late, small
     bz = spring(t, 0.22 * force, 2 * np.pi * 2.8, 0.45) + drift(0.24); bx = spring(t, -0.16 * force, 2 * np.pi * 2.6, 0.5) + drift(0.28); by = drift(0.22)
     bt = spring(t, 1.1 * force, 2 * np.pi * 3.0, 0.4) + drift(1.1); bg = gaussian_filter1d(0.10 + 0.40 * force, 0.03 / h)
     npre = int(np.floor(T(pre) * FPS)); fr = np.arange(-npre, n + 1) / FPS; z = lambda a: np.interp(fr, t, a) - np.interp(0, t, a); g = lambda a: np.interp(fr, t, a)
-    q = dict(y=g(y), dip=z(dip), inn=z(inn), fwd=z(fwd), roll=z(roll), nod=z(nod), grip=g(grip), bx=z(bx), by=z(by), bz=z(bz), bt=z(bt), bg=g(bg))
-    C = [{k: float(a[i]) for k, a in q.items()} for i in range(len(fr))]
+    q = dict(y=g(y), dip=z(dip), inn=z(inn), fwd=z(fwd), roll=z(roll), nod=z(nod), bx=z(bx), by=z(by), bz=z(bz), bt=z(bt), bg=g(bg))
+    G = np.column_stack([g(a) for a in grip]); C = [dict({k: float(a[i]) for k, a in q.items()}, grip=G[i]) for i in range(len(fr))]
     return fr, C, dict(dur=dur, ends=[float(e) for e in shut if 0.01 < e <= dur + 1e-6], hits=[], pre=npre)
 
 
@@ -151,7 +156,7 @@ def others(rig, M, first):
     ba, bl = rig.wrist_of(rig.bat, BAWAY), rig.wrist_of(rig.bat, BLOOK); ca, cl = unit(BAWAY['axis']), unit(BLOOK['axis'])
     top = W0 + L([0.4, 0.3, 1.1])
     # draw: up to a ready pose a little nearer to the eyes, a moment there (the hand opens and takes a firm hold), a small first press on the way into the squeezes
-    up, still, go = 0.46, 0.45, 0.32; dur = up + still + go; WR, BR = W0 + 0.35 * (wl - W0) + L([0, 0, 0.45]), B0 + L([0.05, 0.1, 0.2]); AR = unit(A0 + [0.0, -0.10, 0]); a, b, e = up + 0.36 * still, up + 0.82 * still, up + still
+    up, still, go = 0.46, 0.45, 0.36; dur = up + still + go; WR, BR = W0 + 0.35 * (wl - W0) + L([0, 0, 0.45]), B0 + L([0.05, 0.1, 0.2]); AR = unit(A0 + [0.0, -0.10, 0]); a, b, e = up + 0.36 * still, up + 0.82 * still, up + still
     q = lambda t, z=0.0: (t, WR + [0, 0, z], AR, N0 + 1)
     out['Draw'] = M.path(dur, [(0.0, wa, aa, na, 0.0), (0.22, wa + 0.62 * (WR - wa) + [-0.8, 0.8, 0], unit(0.45 * aa + 0.55 * AR), 0.4 * na + 0.6 * N0, 0.2), (*q(up), 0.15), (*q(a, -0.10), -0.35), (*q(b, 0.0), 0.55), (*q(e, 0.05), 0.4), (dur - 0.08, W0 + [0, 0, 0.03], A0, N0, 0.15), (dur, W0, A0, N0, G0)],
                          [(0.0, ba, ca, 2, 0.1), (0.20, ba + 0.65 * (B0 - ba) + [-0.6, 0.5, 0.2], unit(0.4 * ca + 0.6 * C0), 5.5, 0.2), (up, BR, C0, 8, 0.15), (a, BR + [0, 0, -0.25], C0, 8, 0.2), (b, BR + [0, 0, -0.05], C0, 8, 0.5), (e, BR + [0, 0, -0.08], C0, 8, 0.3), (dur, B0, C0, 8, H0)],

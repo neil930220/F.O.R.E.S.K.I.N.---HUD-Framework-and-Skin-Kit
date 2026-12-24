@@ -285,7 +285,7 @@ def scenes():
     def holstered():
         g = Game(weapon=False); g.key = 1; g.run(3000); g.key = 0; g.run(4000); g.clean(False); assert 1 not in g.states; return 'stays holstered'
     def again():
-        g = Game(); g.key = 1; g.run(3000); g.key = 0; g.run(500); g.key = 1; g.run(1500); assert g.get('*JERKAn') == 4; g.key = 0; g.run(1300); assert g.get('*JERKAn') == 6; g.key = 1; g.run(1600); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); assert g.states.count(1) == 1; return 'back to the shake from inspect and from stow, weapon put away once'
+        g = Game(); g.key = 1; g.run(3000); g.key = 0; g.run(500); g.key = 1; g.run(1500); assert g.get('*JERKAn') == 4; g.key = 0; g.run(1300); assert g.get('*JERKAn') == 6; g.key = 1; g.run(1800); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); assert g.states.count(1) == 1; return 'back to the shake from inspect and from stow, weapon put away once'
     def stop(what, when, want=True):
         def f():
             g = Game(weapon=want); g.key = 1; g.run(when); what(g); g.frame(); n = len(g.has & {'gen', 'bat'}); assert n == 0; g.run(700); g.attack = g.aim = 0; g.run(300); undo(g); g.run(3500); assert g.get('*JERKAn') == 0, g.states
