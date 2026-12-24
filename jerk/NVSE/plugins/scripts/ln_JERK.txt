@@ -1,0 +1,9 @@
+; J.E.R.K. (hand-charged flashlight, prototype) - runs every time a save is loaded or a new game starts.
+Ref rHSFJk
+
+rHSFJk = CompileScript "JERK\Boot.gek"
+If Eval IsFormValid rHSFJk
+	Call rHSFJk
+Else
+	PrintC "[J.E.R.K.] could not compile Boot.gek - see nvse.log"
+EndIf

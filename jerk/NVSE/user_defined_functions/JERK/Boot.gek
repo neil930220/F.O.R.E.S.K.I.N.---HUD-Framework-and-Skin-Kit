@@ -1,0 +1,135 @@
+Begin Function {}
+
+	; J.E.R.K. start, at every load: gives VegasShaders its own light values back (a save loaded while the light was
+	; dim), reads JERK.ini and starts Tick.gek (every frame, game mode only: nothing runs in menus).
+	; In the save game: _JERKCharge (0 - 100), _JERKDied (1 = the light went out empty) and _JERKOff (1 = saved in the
+	; middle of a blink), JIP AuxVars on the player.
+	; All names with * are temporary: they live until the game is closed, also over a load.
+	Ref rHSFFn
+	Ref rHSFIni
+	Float fHSFV
+	Float fHSFW
+	Float fHSFX
+
+	Let rHSFFn := CompileScript "JERK\Apply.gek"
+	Let rHSFIni := CompileScript "JERK\Ini.gek"
+	If Eval (IsFormValid rHSFFn) && (IsFormValid rHSFIni)
+	Else
+		PrintC "[J.E.R.K.] a script did not compile - see nvse.log"
+		Return
+	EndIf
+	Call rHSFFn 1 1
+
+	Let fHSFV := Call rHSFIni "Debug:Debug" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKDbg" fHSFV
+	Let fHSFV := Call rHSFIni "Controls:ChargeKey" 22 0 255
+	PlayerRef.AuxVarSetFlt "*JERKKey" fHSFV
+	Let fHSFV := Call rHSFIni "Controls:TapMs" 250 50 1000
+	PlayerRef.AuxVarSetFlt "*JERKTap" fHSFV
+	; percent per millisecond
+	Let fHSFV := Call rHSFIni "Battery:FullMinutes" 8 0.1 1000
+	Let fHSFV := 100 / (fHSFV * 60000)
+	PlayerRef.AuxVarSetFlt "*JERKDr" fHSFV
+	Let fHSFV := Call rHSFIni "Battery:PumpMs" 550 250 10000
+	PlayerRef.AuxVarSetFlt "*JERKPMs" fHSFV
+	Let fHSFV := Call rHSFIni "Battery:PumpAdd" 3.5 0.1 100
+	PlayerRef.AuxVarSetFlt "*JERKPAd" fHSFV
+	Let fHSFV := Call rHSFIni "Battery:LowAt" 20 0 100
+	PlayerRef.AuxVarSetFlt "*JERKLow" fHSFV
+
+	; the stages, kept in order with 1 percent between them (Level.gek divides by the gaps)
+	Let fHSFV := Call rHSFIni "Light:RangeFrom" 60 3 100
+	PlayerRef.AuxVarSetFlt "*JERKS1" fHSFV
+	Let fHSFX := fHSFV - 1
+	Let fHSFW := Call rHSFIni "Light:DimFrom" 30 2 fHSFX
+	PlayerRef.AuxVarSetFlt "*JERKS2" fHSFW
+	Let fHSFX := fHSFW - 1
+	Let fHSFV := Call rHSFIni "Light:WeakFrom" 15 1 fHSFX
+	PlayerRef.AuxVarSetFlt "*JERKS3" fHSFV
+	Let fHSFV := Call rHSFIni "Light:RangeLow" 0.5 0.05 1
+	PlayerRef.AuxVarSetFlt "*JERKRL" fHSFV
+	Let fHSFV := Call rHSFIni "Light:DimHigh" 0.7 0.01 1
+	PlayerRef.AuxVarSetFlt "*JERKDH" fHSFV
+	Let fHSFV := Call rHSFIni "Light:DimMid" 0.45 0.01 1
+	PlayerRef.AuxVarSetFlt "*JERKDM" fHSFV
+	Let fHSFV := Call rHSFIni "Light:DimLow" 0.15 0.01 1
+	PlayerRef.AuxVarSetFlt "*JERKDL" fHSFV
+	Let fHSFV := Call rHSFIni "Light:StepPercent" 3 0.5 20
+	PlayerRef.AuxVarSetFlt "*JERKSt" fHSFV
+
+	Let fHSFV := Call rHSFIni "Flicker:Mode" 1 0 2
+	PlayerRef.AuxVarSetFlt "*JERKFm" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:BlinkMin" 50 20 1000
+	PlayerRef.AuxVarSetFlt "*JERKB1" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:BlinkMax" 120 20 1000
+	PlayerRef.AuxVarSetFlt "*JERKB2" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:RareMin" 8 0.1 600
+	Let fHSFV := fHSFV * 1000
+	PlayerRef.AuxVarSetFlt "*JERKR1" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:RareMax" 20 0.1 600
+	Let fHSFV := fHSFV * 1000
+	PlayerRef.AuxVarSetFlt "*JERKR2" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:WeakMin" 0.1 0.1 600
+	Let fHSFV := fHSFV * 1000
+	PlayerRef.AuxVarSetFlt "*JERKW1" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:WeakMax" 1.8 0.1 600
+	Let fHSFV := fHSFV * 1000
+	PlayerRef.AuxVarSetFlt "*JERKW2" fHSFV
+	Let fHSFV := Call rHSFIni "Sound:Pump" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKSnd" fHSFV
+
+	; a save that has never seen this mod
+	If Eval (PlayerRef.AuxVarSize "_JERKCharge") < 1
+		Let fHSFV := Call rHSFIni "Battery:StartCharge" 100 0 100
+		PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFV
+		PlayerRef.AuxVarSetFlt "_JERKDied" 0
+		PlayerRef.AuxVarSetFlt "_JERKOff" 0
+	EndIf
+
+	; the running state from the start
+	; saved while the light was off for a blink: Tick.gek ends that blink half a second from now
+	PlayerRef.AuxVarSetFlt "*JERKBl" 0
+	If Eval (PlayerRef.AuxVarGetFlt "_JERKOff") == 1
+		PlayerRef.AuxVarSetFlt "*JERKBl" 500
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKGr" 0
+	PlayerRef.AuxVarSetFlt "*JERKGs" 0
+	PlayerRef.AuxVarSetFlt "*JERKKt" 0
+	PlayerRef.AuxVarSetFlt "*JERKPt" 0
+	PlayerRef.AuxVarSetFlt "*JERKLk" 0
+	PlayerRef.AuxVarSetFlt "*JERKWn" 0
+	PlayerRef.AuxVarSetFlt "*JERKFl" 0
+	PlayerRef.AuxVarSetFlt "*JERKCk" 0
+	PlayerRef.AuxVarSetFlt "*JERKRt" 0
+	PlayerRef.AuxVarSetFlt "*JERKRf" 1
+	PlayerRef.AuxVarSetFlt "*JERKDf" 1
+	Let fHSFV := GetTimePlayed 0
+	PlayerRef.AuxVarSetFlt "*JERKT" fHSFV
+
+	; the test readout, once per game session
+	If Eval (IsComponentLoaded "HUDMainMenu/JERKRead") != 1
+		InjectUIComponent "HUDMainMenu" "<text name=%qJERKRead%q><visible>0</visible><string></string><font>2</font><justify>2</justify><systemcolor>1</systemcolor><alpha>255</alpha><depth>5</depth><x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div></x><y><copy src=%qscreen()%q trait=%qheight%q/><mul>0.7</mul></y></text> "
+	EndIf
+	SetUIFloat "HUDMainMenu/JERKRead/visible" 0
+
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") == 1
+		Let fHSFV := PlayerRef.AuxVarGetFlt "_JERKCharge"
+		Let fHSFW := NVRGetSetting "Shaders.Flashlight.Main" "Distance"
+		Let fHSFX := NVRGetSetting "Shaders.Flashlight.Main" "Dimmer"
+		WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K. prototype: loaded, charge %.1f, VegasShaders Distance %g Dimmer %g" fHSFV fHSFW fHSFX
+		; an indoor value of its own there replaces Main's, which is all that Apply.gek changes
+		Let fHSFW := NVRGetSetting "Shaders.Flashlight.Interiors" "Distance"
+		Let fHSFX := NVRGetSetting "Shaders.Flashlight.Interiors" "Dimmer"
+		If fHSFW >= 0 || fHSFX >= 0
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "note: VegasShaders has its own indoor flashlight values (Distance %g Dimmer %g): the light does not change indoors" fHSFW fHSFX
+		EndIf
+	EndIf
+
+	Let rHSFFn := CompileScript "JERK\Tick.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 1
+	Else
+		PrintC "[J.E.R.K.] Tick.gek did not compile - see nvse.log"
+	EndIf
+
+End

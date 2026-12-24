@@ -4266,3 +4266,15 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - BANK.dll 0.4: per-answer lines only with [BANK] Debug=1 in Data\Config\FORESKIN\Addons\BANK\bank.ini (read once at
   load with GetPrivateProfileIntA through the MO2 VFS); load / event / error lines always.
 
+
+## J.E.R.K. prototype (hand-charged flashlight, `jerk/`, 2026-12-24) - not yet run in game
+- VegasShaders 1.1.5 draws the flashlight and rewrites the Pip-Boy light every frame (its src/effects/Flashlight/
+  Flashlight.cpp:322-341), so SetLightTraitNumeric / SetNiLightValue on that light do not last. What a script can change
+  is its settings: `NVRGetSetting` / `NVRSetSetting "Shaders.Flashlight.Main" "Dimmer" | "Distance"` (src/core/
+  CommandManager.cpp:192-193), in memory only; the toml is written by the VegasShaders menu's Save.
+- One NVRSetSetting that changes something took about 8-10 ms (VegasShaders log, at load): change in steps, never per
+  frame. So flicker = `TogglePipBoyLight 0 / 1` (JIP; no argument = state; a read in the same frame as a switch lags).
+- Cartographer's presets set the same Dimmer / Distance: keep the last written value, and take any other value found
+  there as the new base.
+- `*` AuxVars survive a load within one game session: reset them in the `ln_` script. U (scancode 22) was free in the
+  active profile (inis, scripts, plugin script text); binds kept in saves cannot be seen.

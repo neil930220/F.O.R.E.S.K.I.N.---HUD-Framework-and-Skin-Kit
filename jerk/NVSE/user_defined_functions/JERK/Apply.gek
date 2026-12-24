@@ -1,0 +1,83 @@
+Float fHSFRf
+Float fHSFDf
+Float fHSFDist
+Float fHSFDim
+Float fHSFWas
+Float fHSFTol
+Float fHSFNew
+Float fHSFT
+Int iHSFAct
+Int iHSFSet
+
+Begin Function { fHSFRf, fHSFDf }
+
+	; The flashlight's reach and brightness as parts (0 - 1) of VegasShaders' own values, 1 1 = its own values back.
+	; VegasShaders rewrites the Pip-Boy light every frame from its settings Distance and Dimmer, so those two are what
+	; is changed (NVRSetSetting, in memory only - its toml is written by its own menu's Save).
+	; *JERKAct 1 = the values are ours now, *JERKBDi / *JERKBDm the own values, *JERKWDi / *JERKWDm the last written.
+	Let iHSFAct := PlayerRef.AuxVarGetFlt "*JERKAct"
+	If iHSFAct == 0
+		If fHSFRf >= 1 && fHSFDf >= 1
+			Return
+		EndIf
+	EndIf
+	Let iHSFSet := 0
+	Let fHSFT := GetTimePlayed 0
+	Let fHSFDist := NVRGetSetting "Shaders.Flashlight.Main" "Distance"
+	Let fHSFDim := NVRGetSetting "Shaders.Flashlight.Main" "Dimmer"
+
+	; not what was written last: somebody else set it (Cartographer at a cell change, the VegasShaders menu) - that is
+	; the own value from now on
+	Let fHSFWas := PlayerRef.AuxVarGetFlt "*JERKWDi"
+	Let fHSFWas := Abs (fHSFDist - fHSFWas)
+	If iHSFAct == 0 || fHSFWas > 1
+		PlayerRef.AuxVarSetFlt "*JERKBDi" fHSFDist
+	EndIf
+	Let fHSFWas := PlayerRef.AuxVarGetFlt "*JERKWDm"
+	Let fHSFTol := fHSFWas * 0.002 + 0.0001
+	Let fHSFWas := Abs (fHSFDim - fHSFWas)
+	If iHSFAct == 0 || fHSFWas > fHSFTol
+		PlayerRef.AuxVarSetFlt "*JERKBDm" fHSFDim
+	EndIf
+
+	; the reach (a whole number in VegasShaders), written only when it changes
+	Let fHSFNew := PlayerRef.AuxVarGetFlt "*JERKBDi"
+	If fHSFRf < 1
+		Let fHSFNew := Floor (fHSFNew * fHSFRf)
+	EndIf
+	Let fHSFWas := Abs (fHSFNew - fHSFDist)
+	If fHSFWas > 0.5
+		NVRSetSetting "Shaders.Flashlight.Main" "Distance" fHSFNew
+		Let iHSFSet += 1
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKWDi" fHSFNew
+	Let fHSFDist := fHSFNew
+
+	; the brightness
+	Let fHSFNew := PlayerRef.AuxVarGetFlt "*JERKBDm"
+	If fHSFDf < 1
+		Let fHSFNew := fHSFNew * fHSFDf
+	EndIf
+	Let fHSFTol := fHSFNew * 0.002 + 0.0001
+	Let fHSFWas := Abs (fHSFNew - fHSFDim)
+	If fHSFWas > fHSFTol
+		NVRSetSetting "Shaders.Flashlight.Main" "Dimmer" fHSFNew
+		Let iHSFSet += 1
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKWDm" fHSFNew
+
+	Let iHSFAct := 1
+	If fHSFRf >= 1 && fHSFDf >= 1
+		Let iHSFAct := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKAct" iHSFAct
+
+	If iHSFSet > 0
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") == 1
+			Let fHSFT := (GetTimePlayed 0) - fHSFT
+			Let fHSFWas := PlayerRef.AuxVarGetFlt "_JERKCharge"
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "charge %.1f: Distance %g, Dimmer %g (%g settings in %g ms)" fHSFWas fHSFDist fHSFNew iHSFSet fHSFT
+		EndIf
+	EndIf
+
+End

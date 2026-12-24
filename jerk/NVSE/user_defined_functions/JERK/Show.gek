@@ -1,0 +1,27 @@
+Int iHSFKind
+Float fHSFC
+String_Var sHSFT
+
+Begin Function { iHSFKind }
+
+	; the test readout (Debug=1): 0 the charge, 1 the low warning, 2 empty. Tick.gek hides it when *JERKRt runs out
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") != 1
+		Return
+	EndIf
+	Let fHSFC := PlayerRef.AuxVarGetFlt "_JERKCharge"
+	Let sHSFT := Sv_Construct "J.E.R.K. %.0f %%" fHSFC
+	If iHSFKind == 1
+		Let sHSFT := Sv_Construct "J.E.R.K. LOW - %.0f %%" fHSFC
+	ElseIf iHSFKind == 2
+		Let sHSFT := Sv_Construct "J.E.R.K. EMPTY - hold the key to charge"
+	EndIf
+	SetUIString "HUDMainMenu/JERKRead/string" (sHSFT)
+	SetUIFloat "HUDMainMenu/JERKRead/visible" 1
+	If iHSFKind == 0
+		PlayerRef.AuxVarSetFlt "*JERKRt" 1500
+	Else
+		PlayerRef.AuxVarSetFlt "*JERKRt" 3000
+	EndIf
+	Sv_Destruct sHSFT
+
+End

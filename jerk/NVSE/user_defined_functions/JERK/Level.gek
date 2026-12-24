@@ -1,0 +1,77 @@
+Int iHSFOn
+Float fHSFC
+Float fHSFBl
+Float fHSFQ
+Float fHSFS1
+Float fHSFS2
+Float fHSFS3
+Float fHSFLo
+Float fHSFHi
+Float fHSFRf
+Float fHSFDf
+Float fHSFRw
+Float fHSFDw
+Ref rHSFFn
+
+Begin Function { iHSFOn, fHSFC, fHSFBl }
+
+	; The light for a charge: works out the two parts (reach, brightness) and hands them to Apply.gek when they changed.
+	; Light off or charge high: 1 and 1, VegasShaders' own values.
+	Let fHSFRf := 1
+	Let fHSFDf := 1
+	Let fHSFS1 := PlayerRef.AuxVarGetFlt "*JERKS1"
+	If iHSFOn == 1 && fHSFC <= fHSFS1
+		; in steps: every change costs VegasShaders a full read of its settings
+		Let fHSFQ := PlayerRef.AuxVarGetFlt "*JERKSt"
+		Let fHSFQ := (Ceil (fHSFC / fHSFQ)) * fHSFQ
+		Let fHSFS2 := PlayerRef.AuxVarGetFlt "*JERKS2"
+		Let fHSFS3 := PlayerRef.AuxVarGetFlt "*JERKS3"
+		If fHSFQ > fHSFS1
+			Let fHSFQ := fHSFS1
+		EndIf
+		Let fHSFLo := PlayerRef.AuxVarGetFlt "*JERKRL"
+		If fHSFC > fHSFS2
+			Let fHSFRf := fHSFLo + (1 - fHSFLo) * (fHSFQ - fHSFS2) / (fHSFS1 - fHSFS2)
+		ElseIf fHSFC > fHSFS3
+			If fHSFQ > fHSFS2
+				Let fHSFQ := fHSFS2
+			EndIf
+			Let fHSFRf := fHSFLo
+			Let fHSFHi := PlayerRef.AuxVarGetFlt "*JERKDH"
+			Let fHSFLo := PlayerRef.AuxVarGetFlt "*JERKDM"
+			Let fHSFDf := fHSFLo + (fHSFHi - fHSFLo) * (fHSFQ - fHSFS3) / (fHSFS2 - fHSFS3)
+		Else
+			If fHSFQ > fHSFS3
+				Let fHSFQ := fHSFS3
+			EndIf
+			Let fHSFRf := fHSFLo
+			Let fHSFHi := PlayerRef.AuxVarGetFlt "*JERKDM"
+			Let fHSFLo := PlayerRef.AuxVarGetFlt "*JERKDL"
+			Let fHSFDf := fHSFLo + (fHSFHi - fHSFLo) * fHSFQ / fHSFS3
+		EndIf
+		; flicker Mode=2: the brightness dips instead of a blink
+		If fHSFBl > 0
+			If Eval (PlayerRef.AuxVarGetFlt "*JERKFm") == 2
+				Let fHSFDf := fHSFDf * 0.25
+			EndIf
+		EndIf
+	EndIf
+
+	Let fHSFRw := PlayerRef.AuxVarGetFlt "*JERKRf"
+	Let fHSFDw := PlayerRef.AuxVarGetFlt "*JERKDf"
+	If fHSFRf == fHSFRw && fHSFDf == fHSFDw
+		; the same: once a second, look whether somebody else set the values meanwhile (only while they are ours)
+		If fHSFRf >= 1 && fHSFDf >= 1
+			Return
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKCk") < 1000
+			Return
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKCk" 0
+	PlayerRef.AuxVarSetFlt "*JERKRf" fHSFRf
+	PlayerRef.AuxVarSetFlt "*JERKDf" fHSFDf
+	Let rHSFFn := CompileScript "JERK\Apply.gek"
+	Call rHSFFn fHSFRf fHSFDf
+
+End

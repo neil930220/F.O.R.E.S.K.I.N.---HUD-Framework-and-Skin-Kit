@@ -1,0 +1,24 @@
+String_Var sHSFKey
+Float fHSFDef
+Float fHSFMin
+Float fHSFMax
+String_Var sHSFVal
+Float fHSFVal
+
+Begin Function { sHSFKey, fHSFDef, fHSFMin, fHSFMax }
+
+	; one number of Config\JERK\JERK.ini ("Section:Key"): the default when it is missing, kept inside min - max
+	Let fHSFVal := fHSFDef
+	Let sHSFVal := GetINIString (sHSFKey) "JERK/JERK"
+	If Eval (Sv_Length sHSFVal) > 0
+		Let fHSFVal := ToNumber sHSFVal
+	EndIf
+	If fHSFVal < fHSFMin
+		Let fHSFVal := fHSFMin
+	ElseIf fHSFVal > fHSFMax
+		Let fHSFVal := fHSFMax
+	EndIf
+	Sv_Destruct sHSFVal
+	SetFunctionValue fHSFVal
+
+End
