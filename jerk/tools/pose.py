@@ -84,12 +84,13 @@ class Solid:
 class PropSolids:
     """the attached prop in moving parts: everything under the lever, and the rest"""
 
-    def __init__(self, stage, lever='JERKLever', skip=('glass', 'needle')):
-        self.root = stage.props[0].root
+    def __init__(self, stage, lever='JERKLever', skip=('glass', 'needle'), prop=None):
+        prop = prop or stage.props[0]
+        self.root = prop.root
         self.lever = stage.node(lever)
-        rest = {id(n): n.rest for n in stage.props[0].all_nodes()}
+        rest = {id(n): n.rest for n in prop.all_nodes()}
         groups = {}
-        for sh in stage.props[0].shapes:
+        for sh in prop.shapes:
             if any(k in sh.name.lower() for k in skip): continue
             nd, M = sh.node, np.eye(4)
             owner = self.root
@@ -164,23 +165,24 @@ def arm(stage, side, wrist, hand, elbow=(-0.5, -0.3, -1.0), shoulder=(0.0, 0.0))
 
 # ---- the hand -----------------------------------------------------------------------------------------------------------
 class Hand:
-    """the left hand's mesh on the stage, by finger joint; closes on a PropSolids"""
+    """a hand's mesh on the stage, by finger joint; closes on a PropSolids. The right hand is the left one mirrored in z"""
 
-    def __init__(self, stage, solid, sink=0.07):
+    def __init__(self, stage, solid, sink=0.07, side='L'):
         self.st, self.solid, self.sink = stage, solid, sink
-        self.part = next(p for p in stage.parts if 'lefthand' in p.label.lower())
+        self.B = 'Bip01 %s ' % side; self.m = 1 if side == 'L' else -1
+        self.part = next(p for p in stage.parts if {'L': 'lefthand', 'R': 'righthand'}[side] in p.label.lower())
         self.sh = max(self.part.shapes, key=lambda s: len(s.v))
         names = [b.lower() for b in self.sh.skin['bones']]
         dom = self.sh.skin['idx'][np.arange(len(self.sh.v)), np.argmax(self.sh.skin['wt'], 1)]
         owner = np.array([names[i] for i in dom])
         self.rows = {}
         for chain in list(FINGERS.values()) + [THUMB]:
-            for b in chain: self.rows[b] = np.nonzero(owner == ('bip01 l ' + b).lower())[0]
-        self.palm = np.nonzero(np.isin(owner, ['bip01 l hand', 'bip01 l hand01', 'bip01 l hand02', 'bip01 l hand03', 'bip01 l hand04', 'bip01 l foretwist']))[0]
+            for b in chain: self.rows[b] = np.nonzero(owner == (self.B + b).lower())[0]
+        self.palm = np.nonzero(np.isin(owner, [self.B.lower() + b for b in ('hand', 'hand01', 'hand02', 'hand03', 'hand04', 'foretwist')]))[0]
         # rest rotation without its own bend, so that an angle of 0 is a straight joint
         self.base = {}
         for b in self.rows:
-            t, r, _ = decompose(stage.node('Bip01 L ' + b).rest); q = mat_quat(r)
+            t, r, _ = decompose(stage.node(self.B + b).rest); q = mat_quat(r)
             tz = np.degrees(2 * np.arctan2(q[3], q[0]))
             self.base[b] = (t, r @ rot('z', -tz), tz)
 
@@ -188,8 +190,8 @@ class Hand:
         """a finger's joints (degrees) straight onto the stage's nodes"""
         for b, a in zip(chain, ang):
             t, r, _ = self.base[b]
-            self.st.node('Bip01 L ' + b).local = trs(t, r @ rot('z', a), 1.0)
-        nd = self.st.node('Bip01 L ' + chain[0]); nd.update(nd.parent.world)
+            self.st.node(self.B + b).local = trs(t, r @ rot('z', a), 1.0)
+        nd = self.st.node(self.B + chain[0]); nd.update(nd.parent.world)
 
     def gap(self, b):
         """smallest distance of a joint segment's skin to the prop"""
@@ -251,29 +253,31 @@ class Hand:
         return best.x, float(np.linalg.norm(self.tip() - goal)), np.array([self.gap(b) for b in THUMB])
 
     def tip(self):
-        n = self.st.node('Bip01 L Thumb12').world
+        n = self.st.node(self.B + 'Thumb12').world
         return n[:3, :3] @ np.array([1.7, 0.6, 0.0]) + n[:3, 3]
 
     def set_thumb(self, x):
-        nd = self.st.node('Bip01 L Thumb1'); t, r, _ = decompose(nd.rest)
-        nd.local = trs(t, r @ rot('x', x[0]) @ rot('y', x[1]) @ rot('z', x[2]), 1.0)
+        nd = self.st.node(self.B + 'Thumb1'); t, r, _ = decompose(nd.rest)
+        nd.local = trs(t, r @ rot('x', self.m * x[0]) @ rot('y', self.m * x[1]) @ rot('z', x[2]), 1.0)
         for b, a in zip(THUMB[1:], x[3:]):
-            t, r, _ = self.base[b]; self.st.node('Bip01 L ' + b).local = trs(t, r @ rot('z', a), 1.0)
+            t, r, _ = self.base[b]; self.st.node(self.B + b).local = trs(t, r @ rot('z', a), 1.0)
         nd.update(nd.parent.world)
 
     def pose(self):
         """the hand's joints as they stand on the stage, as a pose dictionary"""
         out = {}
         for b in list(self.rows) + ['Hand01', 'Hand02', 'Hand03', 'Hand04']:
-            t, r, _ = decompose(self.st.node('Bip01 L ' + b).local); out['Bip01 L ' + b] = (t, mat_quat(r), None)
+            t, r, _ = decompose(self.st.node(self.B + b).local); out[self.B + b] = (t, mat_quat(r), None)
         return out
 
 
-def grip(yaw=45.0, at=(5.0, 3.6, -0.6), tilt=0.0, lean=0.0):
-    """the attach node under Bip01 L Hand: the prop's z on the thumb side, its y = palm direction turned by yaw towards
+def grip(yaw=45.0, at=(5.0, 3.6, -0.6), tilt=0.0, lean=0.0, side='L'):
+    """the attach node under Bip01 L Hand (R: at, tilt and lean mirrored; the prop's y is still the way yaw says): the prop's z on the thumb side, its y = palm direction turned by yaw towards
     the fingers; tilt turns it in the palm's plane, lean tips its top away from the palm"""
     c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
-    z = np.array([0, 0, -1.0]); y = np.array([s, c, 0.0]); x = np.cross(y, z)
+    m = 1.0 if side == 'L' else -1.0
+    z = np.array([0, 0, -m]); y = np.array([s, c, 0.0]); x = np.cross(y, z)
+    at = np.array(at, float) * [1, 1, m]; tilt, lean = m * tilt, m * lean
     return trs(np.array(at, float), rot('y', tilt) @ rot('x', lean) @ np.column_stack([x, y, z]), 1.0)
 
 

@@ -9,6 +9,7 @@ options: --glove, --gun PATH, --skeleton PATH, --fov 80"""
 import argparse, json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from scipy.spatial import cKDTree
 import common, fp, kf, pose
 from fp import HERE, mat_quat
 
@@ -21,8 +22,7 @@ class Show:
     def __init__(self, a):
         self.a = a; src = common.Source()
         if a.skeleton: fp.Stage.__init__.__defaults__ = (fp.ARMS, a.skeleton, print)
-        self.st = common.stage(np.eye(4), glove=a.glove, src=src)
-        if a.gun != 'none': self.st.attach('Weapon', a.gun)
+        self.st = common.stage(glove=a.glove, src=src)
         self.seq = {f[:-3]: kf.Sequence(open(os.path.join(CLIPS, f), 'rb').read()) for f in sorted(os.listdir(CLIPS)) if f.endswith('.kf')}
         self.times = json.load(open(os.path.join(HERE, 'kinetic_times.json')))
         self.rest = fp.decompose(self.st.node('##JERKNeedle').rest)[1]
@@ -51,13 +51,13 @@ class Show:
             for g in geo:
                 if g['model'] != up.label: continue
                 m = next(m for m in up.shapes if m.name == g['name']); nm = [b.lower() for b in m.skin['bones']]
-                keep = np.array([k in ('bip01 l forearm', 'bip01 l foretwist', 'bip01 l hand') for k in nm])[m.skin['idx'][np.arange(len(m.v)), m.skin['wt'].argmax(1)]]
+                keep = np.array([k[6:7] in 'lr' and k[8:] in ('forearm', 'foretwist', 'hand') for k in nm])[m.skin['idx'][np.arange(len(m.v)), m.skin['wt'].argmax(1)]]
                 g['tris'] = g['tris'][keep[g['tris']].all(1)]
             geo = [g for g in geo if len(g['tris'])]
         return self.rd.draw(geo, *v, size, ss=ss, bg=BG, lights=LIGHT).convert('RGB')
 
-    def close(self, size=(720, 720), yaw=35, pitch=12, dist=34):
-        return self.draw(size, self.st.orbit(size, self.st.node(common.NODE).world[:3, 3], yaw, pitch, dist), body=False)
+    def close(self, size=(720, 720), yaw=35, pitch=12, dist=34, node=common.NODE_R):
+        return self.draw(size, self.st.orbit(size, self.st.node(node).world[:3, 3], yaw, pitch, dist), body=False)
 
 
 def label(im, text):
@@ -68,19 +68,19 @@ def label(im, text):
 
 def sheet(sh, out):
     e = sh.times['Shake1']['strokes']; mid = lambda i, f: e[i] + f * (e[i + 1] - e[i])
-    shots = [('Draw', 0.26, 'draw 0.26 s'), ('Draw', 0.70, 'draw 0.70 s'), ('Shake1', mid(3, 0.28), 'shake: going up'), ('Shake1', mid(3, 0.60), 'shake: top'),
+    shots = [('Draw', 0.24, 'draw 0.24 s'), ('Draw', 0.44, 'draw 0.44 s'), ('Shake1', mid(3, 0.28), 'shake: going up'), ('Shake1', mid(3, 0.60), 'shake: top'),
              ('Shake1', mid(3, 0.80), 'shake: going down'), ('Shake1', e[4], 'shake: bottom'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
     W = Image.new('RGB', (1920, 4 * 540 + 640), (20, 22, 24))
     for i, (c, t, n) in enumerate(shots):
         sh.pose(c, t); W.paste(label(sh.draw((960, 540)), n), (960 * (i % 2), 540 * (i // 2)))
-    for i, (yaw, n) in enumerate(((35, 'fist, from behind left'), (-100, 'fist, from the right'), (-150, 'fist, from the front right'))):
-        sh.pose('Shake1', 0.0); W.paste(label(sh.close((640, 640), yaw), n), (640 * i, 2160))
+    for i, (yaw, n, nd) in enumerate(((100, 'right fist, from the left', common.NODE_R), (15, 'left fist, from behind', common.NODE), (-100, 'left fist, from the right', common.NODE))):
+        sh.pose('Shake1', 0.0); W.paste(label(sh.close((640, 640), yaw, node=nd), n), (640 * i, 2160))
     W.save(out, quality=90); print(out)
 
 
 def film(sh, out, fps=60):
     tm = sh.times; loop2 = 1.95 + 2.1667
-    plan = [('Draw', 0, 0.70), ('Shake1', 0, loop2), ('Inspect', 0, 1.10), ('Stow', 0, 0.50)]
+    plan = [('Draw', 0, 0.80), ('Shake1', 0, loop2), ('Inspect', 0, 1.10), ('Stow', 0, 0.50)]
     size = (1280, 720)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',
                           '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
@@ -107,39 +107,48 @@ def strip(sh, clip, out, t0=None, t1=None, n=12):
 
 
 def check(sh):
-    solid = pose.PropSolids(sh.st, lever='-', skip=('glass', 'needle', 'weight', 'spring', 'dial', 'lamp'))
-    hand = next(p for p in sh.st.parts if 'lefthand' in p.label.lower()); ms = [m for m in hand.shapes if m.skin]
-    dom = []
-    for m in ms:
-        names = [b.lower() for b in m.skin['bones']]; dom += [names[i] for i in m.skin['idx'][np.arange(len(m.v)), m.skin['wt'].argmax(1)]]
-    dom = np.array(dom)
+    """hands against what they hold, the Pip-Boy against the battery, the cable against everything: by the real meshes"""
+    st = sh.st; skip = ('glass', 'needle', 'weight', 'spring', 'dial', 'lamp', 'cable', 'plug')
+    hands = {}
+    for side, prop in (('R', st.props[0]), ('L', st.battery)):
+        part = next(p for p in st.parts if {'L': 'lefthand', 'R': 'righthand'}[side] in p.label.lower()); ms = [m for m in part.shapes if m.skin]; dom = []
+        for m in ms:
+            names = [b.lower() for b in m.skin['bones']]; dom += [names[i] for i in m.skin['idx'][np.arange(len(m.v)), m.skin['wt'].argmax(1)]]
+        hands[side] = (pose.PropSolids(st, lever='-', skip=skip, prop=prop), part, ms, np.array(dom))
+    pb = st.hung[0] if st.hung else None
+    body = next(p for p in st.parts if 'upperbody' in p.label.lower())
+    cab = sorted((n for n in st.battery.all_nodes() if n.name.lower().startswith('##jerkcable')), key=lambda n: n.name)
     for clip in ('Draw', 'Shake1', 'Inspect', 'Stow'):
-        s = sh.seq[clip]; worst, floats, near = (9, 0, ''), 0, {'Upper': 9.0, 'Lower': 9.0}
-        for t in np.linspace(0, min(s.stop, 6.4), 150):
-            sh.pose(clip, t); v = np.vstack([sh.st.skinned(m, hand)[0] for m in ms]); d = solid(v); k = int(d.argmin())
-            if d[k] < worst[0]: worst = (float(d[k]), t, dom[k])
-            tips = [d[dom == 'bip01 l ' + f].min() for f in ('finger12', 'finger22', 'finger32', 'finger42', 'thumb12')]
-            floats = max(floats, max(tips))
+        s = sh.seq[clip]; T = np.linspace(0, min(s.stop, 6.4), 150); near = {'Upper': 9.0, 'Lower': 9.0}; cc = {}; pbn = 9.0
+        worst, floats = {'R': (9, 0, ''), 'L': (9, 0, '')}, {'R': 0, 'L': 0}
+        for t in T:
+            sh.pose(clip, t); skin = {}
+            for side, (solid, part, ms, dom) in hands.items():
+                v = skin[side] = np.vstack([st.skinned(m, part)[0] for m in ms]); d = solid(v); k = int(d.argmin())
+                if d[k] < worst[side][0]: worst[side] = (float(d[k]), t, dom[k])
+                floats[side] = max(floats[side], max(d[dom == 'bip01 %s ' % side.lower() + f].min() for f in ('finger12', 'finger22', 'finger32', 'finger42', 'thumb12')))
             for w in near:
-                lo = 5.849 - 7.952; M = np.linalg.inv(sh.st.node('##JERK%sWeight' % w).world); q = v @ M[:3, :3].T + M[:3, 3]; r = np.hypot(q[:, 0], q[:, 1]) < 3.1
+                lo = 5.849 - 7.952; M = np.linalg.inv(st.node('##JERK%sWeight' % w).world); q = skin['R'] @ M[:3, :3].T + M[:3, 3]; r = np.hypot(q[:, 0], q[:, 1]) < 3.1
                 z = q[:, 2] if w == 'Upper' else -q[:, 2]
                 if r.any(): near[w] = min(near[w], float((lo - z[r]).min()))
-        pb = sh.st.hung[0] if sh.st.hung else None
-        if pb is not None:
-            box = pose.PropSolids(sh.st, lever='-', skip=('glass', 'needle')) if not hasattr(sh, 'whole') else sh.whole; sh.whole = box
-            c = (9, 0)
-            for t in np.linspace(0, min(s.stop, 6.4), 100):
-                sh.pose(clip, t)
-                for m in pb.shapes:
-                    if any(k in m.name.lower() for k in fp.SKIP): continue
-                    W = m.node.world; d = box(m.v[::3] @ W[:3, :3].T + W[:3, 3]).min(); c = min(c, (float(d), t))
-            print('         Pip-Boy to generator: %.2f at %.2f s' % c)
-        print('%-8s deepest %.2f at %.2f s (%s); farthest finger tip %.2f; room to the upper / lower weight %.2f / %.2f' % (clip, -worst[0], worst[1], worst[2], floats, near['Upper'], near['Lower']))
+            pv = None
+            if pb is not None:
+                pv = np.vstack([m.v[::3] @ m.node.world[:3, :3].T + m.node.world[:3, 3] for m in pb.shapes if not any(k in m.name.lower() for k in fp.SKIP)])
+                pbn = min(pbn, float(hands['L'][0](pv).min()))
+            # the cable's middle line, without its first and last pieces, to the nearest vertex of each thing
+            P = np.array([n.world[:3, 3] + f * n.world[:3, 2] for n in cab[2:-2] for f in (-0.9, -0.45, 0, 0.45, 0.9)])
+            things = dict(skin, arms=np.vstack([st.skinned(m, body)[0] for m in body.shapes if m.skin]), generator=np.vstack([m.v @ m.node.world[:3, :3].T + m.node.world[:3, 3] for m in st.props[0].shapes]),
+                          battery=np.vstack([m.v @ m.node.world[:3, :3].T + m.node.world[:3, 3] for m in st.battery.shapes if 'battery' in m.name.lower()]))
+            if pv is not None: things['Pip-Boy'] = pv
+            for k, v in things.items(): cc[k] = min(cc.get(k, (99, 0)), (float(cKDTree(v).query(P)[0].min()) - 0.24, round(float(t), 2)))
+        for side in 'RL': print('%-8s %s hand deepest %.2f at %.2f s (%s); farthest finger tip %.2f' % (clip, side, -worst[side][0], *worst[side][1:], floats[side]))
+        print('         room to the upper / lower weight %.2f / %.2f%s' % (near['Upper'], near['Lower'], '; Pip-Boy to battery %.2f' % pbn if pb is not None else ''))
+        print('         cable to: ' + ', '.join('%s %.2f at %.2f' % (k, *v) for k, v in cc.items()))
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('what'); ap.add_argument('rest', nargs='*')
-    ap.add_argument('--glove', action='store_true'); ap.add_argument('--gun', default='weapons\\1handpistol\\10mmpistol.nif')
+    ap.add_argument('--glove', action='store_true')
     ap.add_argument('--skeleton'); ap.add_argument('--fov', type=float, default=80.0)
     a = ap.parse_args(); sh = Show(a)
     if a.what == 'sheet': sheet(sh, a.rest[0])

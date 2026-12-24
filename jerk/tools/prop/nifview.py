@@ -34,6 +34,6 @@ def walk(b,W):
         for p in me.polygons: p.use_smooth=True
         me.normals_split_custom_set([(d.normals[l.vertex_index].x,d.normals[l.vertex_index].y,d.normals[l.vertex_index].z) for l in me.loops]); me.materials.append(mat(b)); o=D.objects.new('x',me); o.matrix_world=W; bpy.context.scene.collection.objects.link(o)
 walk(e.roots[0],M.Identity(4))
-V=[((10,-20,20),(0,0,2),46),((3,-9,21),(0,0,8.5),52)] if K=='kinetic' else [((8,-20,10),(0,0,-1),46),((-18,16,10),(0,0,-1),46)]
+V=[((9,-17,14),(0,0,2),44),((2,-9,14),(0,0,4.6),50)] if K=='battery' else [((10,-20,20),(0,0,2),46),((3,-9,21),(0,0,8.5),52)] if K=='kinetic' else [((8,-20,10),(0,0,-1),46),((-18,16,10),(0,0,-1),46)]
 for i,(a,b,l) in enumerate(V): cam_render(f'/tmp/nv{K}{i}.png',a,b,(620,700),l,16)
 s=Image.new('RGB',(1240,700)); [s.paste(Image.open(f'/tmp/nv{K}{i}.png').convert('RGB'),(i*620,0)) for i in (0,1)]; s.save(sys.argv[2])

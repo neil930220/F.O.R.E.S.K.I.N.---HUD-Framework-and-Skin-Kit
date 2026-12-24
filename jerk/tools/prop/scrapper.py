@@ -24,6 +24,19 @@ def rest(D):
         if o.name in('MeterNeedle',): o.rotation_euler=(0,0,0)
         if o.name in('WarningLight','ReturnSpring','UpperSpring','LowerSpring'): o.scale=(1,1,1)
     bpy.context.view_layer.update()
+def cut_cord(D):
+    """Squeeze: take the loose cord and its plug off, the battery cable goes there now"""
+    o=D.objects['Frame']; bm=bmesh.new(); bm.from_mesh(o.data); seen=set(); kill=[]
+    for v in bm.verts:
+        if v in seen: continue
+        isl=[v]; seen.add(v)
+        for q in isl:
+            for e in q.link_edges:
+                w=e.other_vert(q)
+                if w not in seen: seen.add(w); isl.append(w)
+        z=max(q.co.z for q in isl)*S; y=min(q.co.y for q in isl)*S
+        if z<-5.6 and y<-1.5: kill+=isl
+    n=len(kill); bmesh.ops.delete(bm,geom=kill,context='VERTS'); bm.to_mesh(o.data); bm.free(); print('cord verts removed',n)
 def ev(o):
     me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); return me
 def sub(me,keep):
@@ -64,7 +77,9 @@ def textures(a):
     X.dds(X.T+KIND+'.dds',Image.fromarray((d*255+.5).astype(np.uint8)),'DXT1'); X.dds(X.T+KIND+'_n.dds',Image.fromarray(q,'RGBA'),'DXT5')
     Image.fromarray((d*255+.5).astype(np.uint8)).save(P+'d_game.png')
 def main():
-    D=load(); rest(D); a=ao(D); textures(a); g=np.asarray(Image.open(f'/root/jerk/{KIND}/Glow.png').convert('RGB')).max(2)>12; H,W=g.shape
+    D=load(); rest(D)
+    if KIND=='squeeze': cut_cord(D)
+    a=ao(D); textures(a); g=np.asarray(Image.open(f'/root/jerk/{KIND}/Glow.png').convert('RGB')).max(2)>12; H,W=g.shape
     kw=dict(tex=KIND+'.dds',nrm=KIND+'_n.dds',gloss=30.,spec=(.8,.78,.74)); nodes={}; stat=[]
     root=N.BSFadeNode(); root.name=('JERK'+KIND.capitalize()).encode(); root.flags=14
     def shp(ob,name,**e): s,v,f=X.shape(ob,name,**{**kw,**e}); stat.append((name,v,f)); return s

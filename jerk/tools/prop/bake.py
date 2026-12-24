@@ -38,6 +38,7 @@ BASE=dict( # base, second, spec, spec2 , bump
  paint=((.105,.125,.060),(.066,.084,.038),.22,.30), steel=((.185,.18,.172),(.095,.092,.09),.75,.45), rubber=((.022,.022,.023),(.04,.038,.035),.10,.18),
  copper=((.50,.20,.085),(.24,.10,.05),.8,.4), cloth=((.36,.295,.19),(.22,.17,.10),.02,.02), brass=((.46,.33,.12),(.24,.16,.06),.8,.4),
  bakelite=((.060,.026,.016),(.03,.014,.01),.5,.3), cap=((.20,.225,.25),(.12,.13,.145),.65,.4), wire=((.27,.030,.018),(.13,.018,.012),.3,.2), dark=((.018,.018,.018),(.035,.03,.025),.15,.1))
+PAINTS={'paint'}; DECALS={'paint':(None,0,-.30,.40,1.30,2.6,(1,-1))}; INK={}
 def setup(m,img,decalp):
     m.use_nodes=True; g=G(m); k=m.name; b1,b2,s1,s2=BASE[k]
     geo=g.a('ShaderNodeNewGeometry'); bev=g.a('ShaderNodeBevel',{'Radius':.055},samples=6)
@@ -50,16 +51,19 @@ def setup(m,img,decalp):
     # fine value variation
     col=g.mix(g.math('MULTIPLY',g.ramp(vf,.35,.7),.16),col,(.0,.0,.0))
     hgt=g.math('MULTIPLY',vf,.10)
-    if k=='paint':
+    if k in PAINTS:
+      if k in DECALS:
+        img_,ax,cu,cv,wu,hv,sgns=DECALS[k]
         nx=g.a('ShaderNodeSeparateXYZ',{0:geo.outputs['Normal']}); c=g.a('ShaderNodeSeparateXYZ',{0:g.a('ShaderNodeTexCoord').outputs['Object']})
-        for sgn in (1,-1):
-            u=g.math('ADD',g.math('MULTIPLY',g.math('ADD',c.outputs[1],.30),sgn/1.30),.5); v=g.math('DIVIDE',g.math('SUBTRACT',c.outputs[2],-.90),2.6)
-            im=g.a('ShaderNodeTexImage',{0:g.a('ShaderNodeCombineXYZ',{0:u,1:v}).outputs[0]},extension='CLIP'); im.image=bpy.data.images.load(decalp,check_existing=True); im.image.colorspace_settings.name='Non-Color'
-            mk=g.math('MULTIPLY',im.outputs[0],g.math('GREATER_THAN',g.math('MULTIPLY',nx.outputs[0],sgn),.85))
-            mk=g.math('MULTIPLY',mk,g.ramp(fine,.36,.50)); col=g.mix(g.math('MULTIPLY',mk,.85),col,(.52,.48,.36))
+        for sgn in sgns:
+            u=g.math('ADD',g.math('MULTIPLY',g.math('SUBTRACT',c.outputs[1-ax],cu),(sgn if ax==0 else -sgn)/wu),.5); v=g.math('ADD',g.math('DIVIDE',g.math('SUBTRACT',c.outputs[2],cv),hv),.5)
+            im=g.a('ShaderNodeTexImage',{0:g.a('ShaderNodeCombineXYZ',{0:u,1:v}).outputs[0]},extension='CLIP'); im.image=bpy.data.images.load(img_ or decalp,check_existing=True); im.image.colorspace_settings.name='Non-Color'
+            mk=g.math('MULTIPLY',im.outputs[0],g.math('GREATER_THAN',g.math('MULTIPLY',nx.outputs[ax],sgn),.85))
+            mk=g.math('MULTIPLY',mk,g.ramp(fine,.30,.42)); col=g.mix(g.math('MULTIPLY',mk,.85),col,INK.get(k,(.52,.48,.36)))
+      if 1:
         # chips: primer, then bare steel; more on edges
         chip=g.math('ADD',g.math('MULTIPLY',edge,.40),g.math('ADD',g.math('MULTIPLY',mid,.62),g.math('MULTIPLY',fine,.30)))
-        prim=g.ramp(chip,.528,.546); bare=g.ramp(chip,.556,.578)
+        chip=g.math('SUBTRACT',chip,.05 if k=='ochre' else 0.0); prim=g.ramp(chip,.528,.546); bare=g.ramp(chip,.556,.578)
         col=g.mix(g.math('MULTIPLY',prim,.85),col,(.17,.155,.10)); steel=g.mix(g.ramp(fine,.4,.6),(.31,.295,.27),(.15,.10,.065)); col=g.mix(bare,col,steel)
         sp=g.fmix(bare,sp,.75); hgt=g.math('SUBTRACT',hgt,g.math('MULTIPLY',g.math('ADD',prim,bare),.5))
         # scratches: stretched noise
@@ -76,6 +80,13 @@ def setup(m,img,decalp):
         z=g.a('ShaderNodeTexCoord').outputs['Object']; w1=g.a('ShaderNodeTexWave',{0:z,'Scale':9.0},bands_direction='Z').outputs[1]; w2=g.a('ShaderNodeTexWave',{0:z,'Scale':9.0},bands_direction='DIAGONAL').outputs[1]
         wv=g.math('MULTIPLY',g.math('ADD',w1,w2),.5); col=g.mix(g.math('MULTIPLY',g.math('SUBTRACT',1.0,wv),.45),col,(.10,.075,.04)); hgt=g.math('MULTIPLY',wv,.8)
         col=g.mix(g.ramp(mid,.52,.66),col,(.085,.060,.035))
+    elif k=='cord':
+        q=g.a('ShaderNodeSeparateXYZ',{0:g.a('ShaderNodeTexCoord').outputs['Object']}); an=g.math('ARCTAN2',q.outputs[1],q.outputs[0])
+        # spiral tracer thread, two turns per 1.5 long piece; the braid under it
+        ph=g.math('FRACT',g.math('ADD',g.math('MULTIPLY',q.outputs[2],2/1.5*2),g.math('DIVIDE',an,2*math.pi))); st=g.math('LESS_THAN',ph,.24); col=g.mix(g.math('MULTIPLY',st,.85),col,(.050,.034,.022))
+        br=g.math('MULTIPLY',g.math('SINE',g.math('ADD',g.math('MULTIPLY',q.outputs[2],58.0),g.math('MULTIPLY',an,6.0))),g.math('SINE',g.math('SUBTRACT',g.math('MULTIPLY',q.outputs[2],58.0),g.math('MULTIPLY',an,6.0)))); hgt=g.math('MULTIPLY',br,.35); col=g.mix(g.math('MULTIPLY',g.ramp(br,-.2,.6),.25),col,(.08,.06,.035))
+    elif k=='leather':
+        col=g.mix(g.math('MULTIPLY',edge,.6),col,(.24,.14,.07)); col=g.mix(g.math('MULTIPLY',g.ramp(fine,.5,.7),.4),col,(.045,.022,.012)); hgt=g.math('MULTIPLY',g.math('ADD',fine,vf),.25)
     # grime in corners, dust on top, AO
     grime=g.math('MULTIPLY',g.ramp(g.math('ADD',g.math('SUBTRACT',1.0,aos),g.math('MULTIPLY',mid,.5)),.42,.85),.75); col=g.mix(grime,col,(.030,.022,.014)); sp=g.fmix(grime,sp,.03)
     up=g.a('ShaderNodeSeparateXYZ',{0:geo.outputs['Normal']}).outputs[2]; dust=g.math('MULTIPLY',g.math('MULTIPLY',g.ramp(up,.4,1.0),g.ramp(big,.35,.65)),.12); col=g.mix(dust,col,(.24,.20,.14)); sp=g.fmix(dust,sp,.05)

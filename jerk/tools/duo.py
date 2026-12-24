@@ -1,0 +1,165 @@
+"""Both hands at work: the generator in the right hand, the battery in the left one, the cable between them. Everything is
+made here from numbers - no keys of other animations.
+
+Camera space: x right, y forward, z up, game units (1 = 1.43 cm). A hand is driven by its wrist: where it is, which way the
+prop's long axis points, how far the wrist bends; the arm follows by IK. The right hand is written as if it were a left one
+(x mirrored) and turned over at the end."""
+import json, os
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from scipy.interpolate import CubicSpline
+import common, pose, rope
+from pose import CAM, rot, unit
+from fp import HERE, mat_quat, decompose
+
+FPS = 60
+MIR = np.array([-1.0, 1.0, 1.0])
+PRIO = 90
+LOW_PRIO = {'Bip01 NonAccum': 25, 'Bip01 Translate': 25, 'Bip01 Rotate': 25}
+
+
+def turn(a, deg):
+    """rotation about the unit vector a"""
+    t = np.radians(deg); K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
+
+
+def ease(f):
+    f = np.clip(f, 0, 1); return f * f * f * (f * (6 * f - 15) + 10)
+
+
+def spring(t, drive, w, z, x0=None, v0=0.0):
+    """a follower: x'' = w^2 (drive - x) - 2 z w x' (small steps); follows late and overshoots when z < 1"""
+    sub = 8; dt = (t[1] - t[0]) / sub
+    x = np.array(drive[0] if x0 is None else x0, float); v = np.zeros_like(x) + v0; out = [x.copy()]
+    for i in range(1, len(t)):
+        for k in range(sub):
+            d = drive[i - 1] + (drive[i] - drive[i - 1]) * (k + 1) / sub
+            v = v + dt * (w * w * (d - x) - 2 * z * w * v); x = x + dt * v
+        out.append(x.copy())
+    return np.array(out)
+
+
+def fit_grip(st, side, prop, node, yaw, x, z, tilt, thumb, sink=0.07, press=0.12, lever='-'):
+    """seat a prop in the palm, close the fingers and lay the thumb over them: the numbers of a grip"""
+    st.pose(); h = pose.Hand(st, pose.PropSolids(st, lever=lever, prop=prop), sink, side); att = st.node(node)
+    lo, hi = 0.0, 7.0
+    for _ in range(14):
+        y = (lo + hi) / 2; att.local = pose.grip(yaw, (x, y, z), tilt, side=side); st.skel.update()
+        if float(h.solid(st.skinned(h.sh, h.part, h.palm)[0]).min()) < -press: lo = y
+        else: hi = y
+    att.local = pose.grip(yaw, (x, hi, z), tilt, side=side); st.skel.update()
+    f = h.fingers(); t, miss, gaps = h.thumb(thumb)
+    return dict(yaw=yaw, at=[x, hi, z], tilt=tilt, fingers={k: [round(float(q), 2) for q in v[0]] for k, v in f.items()},
+                thumb=[round(float(q), 2) for q in t], miss=round(miss, 2),
+                gaps={**{k: [round(float(q), 2) for q in v[1]] for k, v in f.items()}, 'thumb': [round(float(q), 2) for q in gaps]})
+
+
+class Limb:
+    """one arm with its prop"""
+
+    def __init__(self, st, side, grip):
+        self.st, self.side, self.g = st, side, grip
+        self.hand = pose.Hand(st, None, side=side)
+        self.attach = pose.grip(grip['yaw'], grip['at'], grip['tilt'], side=side)
+        self.flip = MIR if side == 'R' else np.ones(3)
+        self.report = {}
+
+    def fingers(self, s):
+        """s: 0 = resting grip, 1 = hard squeeze, below 0 = loosened"""
+        for f, c in pose.FINGERS.items():
+            a = np.array(self.g['fingers'][f])
+            k = {'index': 0.8, 'middle': 1.0, 'ring': 1.0, 'pinky': 1.1}[f]
+            self.hand.set(c, a + s * k * np.array([1.6, 2.4, 1.6]) if s > 0 else a + s * k * np.array([6.0, 6.0, 5.0]))
+        t = np.array(self.g['thumb'], float)
+        self.hand.set_thumb(t + (s * np.array([0, 0, 1.0, 2.0, 2.0]) if s > 0 else s * np.array([0, 0, 0, 9.0, 6.0])))
+        return self.hand.pose()
+
+    def solve(self, torso, wrist, axis, bend=12.0, elbow=(-0.55, -0.35, -1.0), shoulder=(0.0, 0.0), at_prop=False):
+        """wrist (or, at_prop, the prop's middle) in camera space, axis = the way the prop's top points; for the right hand
+        all of it mirrored. The stage must carry the torso"""
+        m = 1.0 if self.side == 'L' else -1.0
+        a = unit(np.asarray(axis, float) * self.flip); W = CAM + np.asarray(wrist, float) * self.flip; H = np.eye(3); e = np.asarray(elbow, float) * self.flip
+        want = W.copy(); z = -m * a
+        for _ in range(8 if at_prop else 1):
+            _, r = pose.arm(self.st, self.side, W, H, e, shoulder)
+            f = unit(W - (CAM + r['elbow_at'])); x = turn(a, m * bend) @ unit(f - a * (f @ a))
+            H = np.column_stack([x, np.cross(z, x), z])
+            if at_prop: W = want - H @ self.attach[:3, 3]
+        p, r = pose.arm(self.st, self.side, W, H, e, shoulder)
+        self.report = r; self.W = (W - CAM) * self.flip
+        return p
+
+
+class Rig:
+    """turns one frame of controls into a pose dictionary: c['gen'] and c['bat'] = dict(wrist | prop, axis, bend, elbow, shoulder,
+    grip), c['parts'] = the generator's moving parts"""
+
+    def __init__(self, st, gen, bat):
+        self.st = st
+        st.pose(); self.torso = pose.torso(st); st.pose(extra=self.torso)
+        self.gen, self.bat = Limb(st, 'R', gen), Limb(st, 'L', bat)
+
+    def wrist_of(self, limb, d):
+        self.st.pose(extra=self.torso); limb.solve(self.torso, d['prop'], d['axis'], bend=d.get('bend', 12.0), at_prop=True); return limb.W.copy()
+
+    def frame(self, c):
+        self.st.pose(extra=self.torso)
+        out = dict(self.torso)
+        for limb, k, node in ((self.gen, 'gen', common.NODE_R), (self.bat, 'bat', common.NODE)):
+            q = c[k]; a = dict(bend=q.get('bend', 12.0), elbow=q.get('elbow', (-0.55, -0.35, -1.0)), shoulder=q.get('shoulder', (0, 0)))
+            out.update(limb.solve(self.torso, q['wrist'] if 'wrist' in q else q['prop'], q['axis'], at_prop='wrist' not in q, **a))
+            out[node] = (limb.attach[:3, 3], mat_quat(limb.attach[:3, :3]), None)
+        for limb, k in ((self.gen, 'gen'), (self.bat, 'bat')): out.update(limb.fingers(c[k].get('grip', 0.0)))
+        out.update(c.get('parts', {}))
+        return out
+
+
+class Wire:
+    """the cable for a row of frames"""
+    TAIL = 1.4
+    SCALE = 1.5                                                         # the pieces are drawn bigger: 20 of 2.25 units, 45 in all
+
+    def __init__(self, st, plug, bodies):
+        """plug: (node of the generator, 4x4 there of ##JERKPlug); bodies: fn(list of world snapshots) -> rope bodies"""
+        self.st, self.plug, self.bodies = st, plug, bodies
+        ks = sorted((n for n in st.battery.all_nodes() if n.name.lower().startswith('##jerkcable')), key=lambda n: n.name.lower())
+        self.names = [('##JERKCable%02d' % (i + 1)) for i in range(len(ks))]
+        seg = (ks[1].rest[:3, 3] - ks[0].rest[:3, 3])[2]    # laid out straight in the file
+        self.cable = rope.Cable(len(ks), seg * self.SCALE, 0.16 * self.SCALE)
+        self.socket = (0.7, 0.0, 6.6)
+
+    def world(self, P):
+        """what the simulation needs from one posed frame"""
+        self.st.pose(extra=P); n = self.st.node
+        return dict(bat=self.st.battery.root.world.copy(), gen=n(common.NODE_R).world.copy(), plug=n(self.plug[0]).world @ self.plug[1],
+                    low=n(self.plug[0]).world.copy(), **{k: n('Bip01 ' + b).world[:3, 3].copy() for k, b in
+                    (('le', 'L Forearm'), ('lh', 'L Hand'), ('lk', 'L Finger2'), ('re', 'R Forearm'), ('rh', 'R Hand'), ('rk', 'R Finger2'))})
+
+    def ends(self, S): return self.cable.ends(np.array([s['bat'] for s in S]), np.array([s['plug'] for s in S]), self.socket, self.TAIL)
+
+    def run(self, S, x=None, settle=0.0): return self.cable.run(self.ends(S), self.bodies(S, self.cable.n), FPS, x, settle)
+
+    def tidy(self, x, S):
+        """after a blend: lengths and clamps again"""
+        e = self.ends(S)
+        return np.array([self.cable.fit(a.copy(), c, (), 30) for a, c in zip(x, e)])
+
+    def put(self, P, x, s):
+        """the cable's pieces and the plug into a pose dictionary, in the battery's space"""
+        for n, (p, R) in zip(self.names, self.cable.pieces(x, s['bat'])): P[n] = (p, mat_quat(R), self.SCALE)
+        M = rope.inv(s['bat']) @ s['plug']; P['##JERKPlug'] = (M[:3, 3], mat_quat(M[:3, :3]), None)
+
+
+def write(P, t, text, path, name='SpecialIdle', thin=('##JERKCable',)):
+    """frames of poses -> a KF; thin: the nodes keyed at half the rate"""
+    import kfw
+    w = kfw.Writer(name, float(t[-1])); w.text = [(round(float(a), 4) if b != 'end' else float(t[-1]), b) for a, b in text]
+    half = np.unique(np.append(np.arange(0, len(t), 2), len(t) - 1))
+    for node in P[0]:
+        T, Q = np.array([p[node][0] for p in P]), np.array([p[node][1] for p in P]); tt = t
+        if node.startswith(thin): T, Q, tt = T[half], Q[half], t[half]
+        still_t, still_q = np.ptp(T, 0).max() < 1e-5, np.abs(np.abs(np.einsum('ij,j->i', Q, Q[0])) - 1).max() < 1e-10
+        w.add(node + '_JERK' if node.startswith('##') else node, LOW_PRIO.get(node, PRIO), tt, T[0] if still_t else T, Q[0] if still_q else Q, P[0][node][2])
+    data = w.bytes(); kfw.check(data); open(path, 'wb').write(data)
+    return len(data)
