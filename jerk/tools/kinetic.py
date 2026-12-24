@@ -86,6 +86,7 @@ SWING, SHAPE = 26.5, 0.85                                               # degree
 RUN = 6                                                                 # plain strokes before a loop: the springs swing evenly by then
 PRE = 2 * PERIOD                                                        # frames of them that the cable gets
 FORE = (40.0, 12.0)                                                     # the forearm in the middle of the swing: degrees inwards from straight ahead, degrees up
+READY, LEAN = -9.0, 30.0                                                # the arm's angle while it waits for the first stroke; degrees the generator leans to the player then
 WRIST = (-12.3, -9.2)                                                   # and where the wrist is then: x, z
 REACH = 25.6                                                            # from the elbow to the middle of the generator's grip
 LAG, SWAY = 0.042, 0.080                                                # the wrist and the battery hand come after the forearm (s)
@@ -194,28 +195,43 @@ class Motion:
         """keys for path(): the hand exactly as it moves in the shakes, some frames before (-) or after (+) a seam"""
         return [(shift + i / FPS, (c := self.seam(i)[hand])['wrist'], unit(c['axis']), c.get('bend', 12.0), c['grip']) for i in frames]
 
-    def path(self, dur, gen, bat, first=0, last=0, ends=((0, 0), (0, 0))):
+    def ready(self, still, go):
+        """the frames before the shakes: the arm rests ready on its elbow for `still` seconds, the generator leaning to the player so that its
+        meter shows, the hand opens a little and takes a firm hold; then in `go` seconds a small dip, and the shakes begin from there"""
+        n, m = int(round(still * FPS)), int(round(go * FPS)); out = []; bump = lambda t, a, w: np.exp(-((t - a) / w) ** 2); w = self.swing({**self.raw[PRE], 'fore': READY})['gen']['wrist']
+        lean = unit(np.cross([0, 0, 1.0], -w * [1, 1, 0]))
+        for i in range(n + m + 1):
+            t = i / FPS; f = float(ease((i - n) / m)); c = self.raw[PRE + max(i - n - m, -PRE)]; th = READY + 0.5 * np.sin(2 * np.pi * t / 1.5)
+            grip = 0.15 - 0.50 * bump(t, 0.36 * still, 0.075) + 0.75 * bump(t, 0.82 * still, 0.10)
+            own = dict(fore=th, upper=0.0, rod=READY, roll=0.0, grip=grip, up=0.0, low=0.0, nod=(0.0, 0.0), bat=(0.0, 0.0, -0.22 * bump(t, 0.30 * still, 0.14), 0.8 * bump(t, 0.36 * still, 0.16), 0.10 + 0.40 * bump(t, 0.55 * still, 0.12)))
+            q = self.swing({k: tuple((1 - f) * np.array(v) + f * np.array(c[k])) if isinstance(v, tuple) else (1 - f) * v + f * c[k] for k, v in own.items()})
+            q['gen']['axis'] = turn(lean, LEAN * (1 - float(ease((i - n + 8) / (m + 5))))) @ q['gen']['axis']; out.append(q)
+        return out
+
+    def path(self, dur, gen, bat, first=0, last=0, ends=((0, 0), (0, 0)), lead=None):
         """a hand-made move: keys = [(time, wrist, axis, bend, grip)] for each hand, cubic through all of them. first, last: so many
         frames at the start / the end are the shakes' own ones, so that nothing stops or jumps at the seam; after `first` the stroke goes
-        on and fades into the keys. ends: how fast each hand's
+        on and fades into the keys. lead: other frames to end with, as many as `last` and one, that run into the shakes themselves; with
+        `first`, the frame to begin from, at rest. ends: how fast each hand's
         wrist goes there otherwise (up, units per second). The heads swing with it"""
-        t, out = duo.moves(dur, gen, bat, ends=ends); n = len(t) - 1; ctl = []
+        t, out = duo.moves(dur, gen, bat, ends=ends); n = len(t) - 1; ctl = []; seam = (lambda j: lead[max(j + last, 0) if last else 0]) if lead else self.seam
         near = ease(1 - (t - first / FPS) / 0.28) if first else ease((t - dur + last / FPS) / 0.28 + 1) if last else 0 * t; far = 0 if first else -n                  # 1 at the shakes' seam
         slow = ease(1 - (t - first / FPS) / 0.66) if first else ease(t / (dur - last / FPS)) if last else near              # the elbow takes its time
         for (W, A, B, G), hand in zip(out, ('gen', 'bat')):
             q = []
             for i in range(n + 1):
                 j = i if first and i <= first else i - n if last and i >= n - last else None
-                if j is not None: q.append(dict(self.seam(j)[hand])); continue
-                c = self.seam(int(np.clip(i + far, -PRE, PERIOD)))[hand] if slow[i] > 0 else {}; f = slow[i]; mix = lambda a, b: tuple(np.array(a, float) * (1 - f) + f * np.array(b, float))
+                if j is not None: q.append(dict(seam(j)[hand])); continue
+                c = seam(int(np.clip(i + far, -PRE, PERIOD)))[hand] if slow[i] > 0 else {}; f = slow[i]; mix = lambda a, b: tuple(np.array(a, float) * (1 - f) + f * np.array(b, float))
                 w, a, b, k = (W[i], A[i], B[i], G[i]) if not first or f <= 0 else [(1 - f) * np.array(x) + f * np.array(y) for x, y in ((W[i], c['wrist']), (unit(A[i]), unit(c['axis'])), (B[i], c.get('bend', 12.0)), (G[i], c['grip']))]
                 q.append(dict(wrist=w, axis=a, bend=b, grip=k, shoulder=mix((0, 0), c.get('shoulder', (0, 0))), elbow=mix(ELBOW, c.get('elbow', ELBOW))))
             ctl.append(q)
         W, A = np.array([c['wrist'] for c in ctl[0]]), np.array([unit(c['axis']) for c in ctl[0]])
+        if lead: near = ease((t - dur) / 0.28 + 1) if last else 0 * t       # the heads swing by themselves until the stroke begins
         fine = np.arange(0, t[-1] + 1 / 480, 1 / 240); at = lambda q: np.interp(fine, t, q)
         w = np.array([gaussian_filter1d(CubicSpline(t, W[:, k])(fine), 4, mode='nearest') for k in range(3)])          # what counts is the push along the rod as it lies then
         acc = sum(np.gradient(np.gradient(w[k], fine), fine) * at(A[:, k]) for k in range(3)); r = self.raw[PRE]
-        X = [np.interp(t, fine, head(fine, None, o, *((r[q], v) if first else (0.0, 0.0)), acc=acc)[0]) for o, q, v in ((1, 'up', self.speed[0]), (-1, 'low', self.speed[1]))]
+        X = [np.interp(t, fine, head(fine, None, o, *((r[q], v) if first and not lead else (0.0, 0.0)), acc=acc)[0]) for o, q, v in ((1, 'up', self.speed[0]), (-1, 'low', self.speed[1]))]
         raw = [self.raw[PRE + i + far] if near[i] > 0 else None for i in range(n + 1)]
         own = lambda k, i: raw[i][k] if raw[i] else 0.0
         X = [np.array([a + near[i] * (own(k, i) - a) for i, a in enumerate(x)]) for x, k in zip(X, ('up', 'low'))]
@@ -234,20 +250,24 @@ def others(rig, M):
     out = {}; L = np.array; c = M.seam(0); W0, A0, B0, C0 = c['gen']['wrist'], unit(c['gen']['axis']), c['bat']['wrist'], unit(c['bat']['axis'])
     wa, wl = rig.wrist_of(rig.gen, AWAY), rig.wrist_of(rig.gen, LOOK); aa, al = unit(AWAY['axis']), unit(LOOK['axis'])
     ba, bl = rig.wrist_of(rig.bat, BAWAY), rig.wrist_of(rig.bat, BLOOK); ca, cl = unit(BAWAY['axis']), unit(BLOOK['axis'])
-    # draw: the battery from below left, the generator after it from below right, up into the last stroke before the shakes
-    J = 26; dur = 0.90; j = lambda hand: M.join(hand, range(-J, 1), dur); w, a = j('gen')[0][1:3]; b, d = j('bat')[0][1:3]
-    out['Draw'] = M.path(dur, [(0.0, wa, aa, 4, 0.0), (0.25, wa + 0.62 * (w - wa) + [-0.8, 0.8, 0], unit(0.45 * aa + 0.55 * a), 8, 0.2)] + j('gen'),
-                         [(0.0, ba, ca, 2, 0.1), (0.22, ba + 0.65 * (b - ba) + [-0.6, 0.5, 0.2], unit(0.4 * ca + 0.6 * d), 5.5, 0.2)] + j('bat'), last=J, ends=((45, 0), (40, 0)))
+    # draw: the battery from below left, the generator after it from below right; a moment held ready; then the arm goes over into the strokes
+    still, go = 0.45, 0.32; lead = M.ready(still, go); J = len(lead) - 1; up_ = 0.46; dur = up_ + J / FPS; j = lambda hand: [(up_ + i / FPS, c[hand]['wrist'], unit(c[hand]['axis']), c[hand].get('bend', 12.0), c[hand]['grip']) for i, c in enumerate(lead)]
+    w, a = j('gen')[0][1:3]; b, d = j('bat')[0][1:3]
+    out['Draw'] = M.path(dur, [(0.0, wa, aa, 4, 0.0), (0.24, wa + 0.62 * (w - wa) + [-0.8, 0.8, 0], unit(0.45 * aa + 0.55 * a), 8, 0.2)] + j('gen'),
+                         [(0.0, ba, ca, 2, 0.1), (0.21, ba + 0.65 * (b - ba) + [-0.6, 0.5, 0.2], unit(0.4 * ca + 0.6 * d), 5.5, 0.2)] + j('bat'), last=J, ends=((45, 0), (40, 0)), lead=lead)
     # look at the meter: the hand goes on with its stroke and turns the generator's top to the player, a small settle; the battery sinks a little
     up = 1.2
     out['Inspect'] = M.path(1.10, [(0.0, wl + L([0.0, 0.0, -0.9]), al, 10.5, 0.0), (1.10, wl, al, 10.5, 0.0)], [(0.0, bl + L([0.0, 0.0, -0.6]), cl, 8, 0.0), (1.10, bl, cl, 8, 0.0)], first=3, ends=((0, up), (0, up * 0.6)))
+    # the same from the ready pose, for a key that is only tapped: no stroke begins
+    out['Look'] = M.path(0.95, [(0.0, wl + L([0.0, 0.0, -0.9]), al, 10.5, 0.0), (0.95, wl, al, 10.5, 0.0)], [(0.0, bl + L([0.0, 0.0, -0.6]), cl, 8, 0.0), (0.95, bl, cl, 8, 0.0)], first=1, ends=((0, up), (0, up * 0.6)), lead=[{**lead[8], 'gen': {**lead[8]['gen'], 'grip': 0.15}}])
+    out['ready'] = (up_ + 0.12, up_ + still)
     out['Stow'] = M.path(0.60, [(0.0, wl, al, 10.5, 0.0), (0.16, wl + [0.12, 0.15, 0.10], unit(al + [-0.05, 0.06, 0.05]), 11, 0.15),
                                 (0.38, wl + 0.52 * (wa - wl) + [0.3, 1.0, 0], unit(0.48 * al + 0.52 * aa), 7.5, 0.1), (0.60, wa, aa, 4, 0.0)],
                          [(0.0, bl, cl, 8, 0.0), (0.14, bl + [0, 0, 0.08], cl, 8, 0.1), (0.36, bl + 0.52 * (ba - bl), unit(0.5 * cl + 0.5 * ca), 4.7, 0.1), (0.60, ba, ca, 2, 0.1)], ends=((up, -15), (up * 0.6, -12)))
     return out
 
 
-TEXT = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (0.90, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.10, 'end')],
+TEXT = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (1.23, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.10, 'end')], Look=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (0.95, 'end')],
             Stow=[(0.0, 'start'), (0.0333, 'BlendIn:2'), (0.50, 'BlendOut:4'), (0.60, 'end')])
 
 

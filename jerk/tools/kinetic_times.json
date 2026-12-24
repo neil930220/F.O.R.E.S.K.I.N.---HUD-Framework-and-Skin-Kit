@@ -1,10 +1,18 @@
 {
  "Draw": {
-  "length": 0.9,
-  "strokes": []
+  "length": 1.2333,
+  "strokes": [],
+  "ready": [
+   0.58,
+   0.91
+  ]
  },
  "Inspect": {
   "length": 1.1,
+  "strokes": []
+ },
+ "Look": {
+  "length": 0.95,
   "strokes": []
  },
  "Stow": {

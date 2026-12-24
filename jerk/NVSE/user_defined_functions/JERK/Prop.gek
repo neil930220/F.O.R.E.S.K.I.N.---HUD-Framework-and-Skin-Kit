@@ -253,6 +253,14 @@ Begin Function { iHSFHeld, fHSFDt }
 				If iHSFAn == 4 && iHSFHeld == 0
 					PlayerRef.AuxVarSetFlt "*JERKAn" 5
 					Call rHSFPlay 4
+				ElseIf iHSFAn == 3 && iHSFHeld == 0 && iHSFV == 0
+					; let go while the hands wait before the first stroke: the look at the meter from there
+					Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKWt" 0
+					Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKWt" 1
+					If fHSFAt >= fHSFV && fHSFAt < fHSFW
+						PlayerRef.AuxVarSetFlt "*JERKAn" 5
+						Call rHSFPlay 6
+					EndIf
 				ElseIf iHSFAn == 5 && iHSFHeld == 1
 					Let iHSFWhy := 60
 				ElseIf iHSFV == 1

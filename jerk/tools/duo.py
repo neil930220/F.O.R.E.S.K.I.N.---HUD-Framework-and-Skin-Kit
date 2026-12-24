@@ -198,10 +198,10 @@ def script(times, name, path, clips):
             out.append('\tLet %s := Ar_List %s' % ('aHSFA' if i == 0 else 'aHSFB', ', '.join(map(str, q[i:i + 20]))))
             if i: out.append('\tAr_Cat aHSFA aHSFB')
         out.append('\tPlayerRef.AuxVarSetFromArr "%s" aHSFA' % var)
-    arr(ms([times[c]['length'] for c in clips]), '*JERKLn')
+    arr(ms([times[c]['length'] for c in clips]), '*JERKLn'); arr(ms(times['Draw']['ready']), '*JERKWt')
     for i, c in enumerate([c for c in clips if times[c]['strokes']]): arr(ms(times[c]['strokes']), '*JERKK%d' % (i + 1))
     open(path, 'w').write('Array_Var aHSFA\nArray_Var aHSFB\n\nBegin Function {}\n\n\t; made by jerk/tools/duo.py from the %s clips, milliseconds: *JERKLn their lengths (draw, shake 1 - 3, inspect,\n'
-                          '\t; stow), *JERKK1 - 3 where the strokes of the shake clips end\n%s\n\tLet aHSFA := Ar_Null\n\tLet aHSFB := Ar_Null\n\nEnd\n' % (name, '\n'.join(out)))
+                          '\t; stow, look), *JERKWt from when to when in the draw the hands wait, *JERKK1 - 3 where the strokes of the shake clips end\n%s\n\tLet aHSFA := Ar_Null\n\tLet aHSFB := Ar_Null\n\nEnd\n' % (name, '\n'.join(out)))
 
 
 def check_ends(k, wire, S):
@@ -227,7 +227,7 @@ def bake(rig, wire, loops, long, shake, others, text, flow=False):
         off = home[0][-1] - x[n0]; x[n0:n0 + K] += off * (1 - f); x[-K:] += (home[0][-K:] - x[-K:]) * f
         x[n0:n0 + K], x[-K:] = wire.tidy(x[n0:n0 + K], S[n0:n0 + K]), wire.tidy(x[-K:], S[-K:])
         loops[k] = (P[n0:], S[n0:], x[n0:], r[n0:], info, C[n0:]); rep[k] = r[n0:]
-    X0 = loops[names[0]][2][0]; out.update(others(first)); x = None
+    X0 = loops[names[0]][2][0]; out.update(others(first)); x = None; ready = out.pop('ready', None); keep = {}
     for k in ('Draw', 'Inspect', 'Stow'):
         t, C = out[k]; P, S, r = solve(C); K = 16
         if flow and k != 'Draw':                                         # the last half second before it again, so that the cable comes in swinging
@@ -236,9 +236,14 @@ def bake(rig, wire, loops, long, shake, others, text, flow=False):
         else: x = wire.run(S, x=dict(Draw=None, Inspect=X0, Stow=x if x is None else x[-1])[k], settle=0.8 if k == 'Draw' else 0.0)
         if k == 'Draw':                                                  # hand over to the shake
             f = ease(np.linspace(0, 1, K))[:, None, None]; x[-K:] += ((home[0][-K:] if flow else X0) - (x[-K:] if flow else x[-1])) * f; x[-K:] = wire.tidy(x[-K:], S[-K:])
-        before = (x.copy(), S)
+        before = keep[k] = (x.copy(), S)
         for p, q, s in zip(P, x, S): wire.put(p, q, s)
         out[k] = (t, P, text[k], {}); rep[k] = r; check_ends(k, wire, S)
+    if ready:                                                            # the look from the ready pose: the cable as it hangs then, and to where the other look leaves it
+        k, K = 'Look', 20; t, C = out[k]; P, S, r = solve(C); y, Q = keep['Draw']; i = int(round((ready[0] + 0.05) * FPS)); f = ease(np.linspace(0, 1, K))[:, None, None]
+        x = wire.run(Q[i - 20:i] + S, x=y[i - 20])[20:]; x[:K] += (y[i] - x[0]) * (1 - f); x[-K:] += (keep['Inspect'][0][-K:] - x[-K:]) * f; x = wire.tidy(x, S)
+        for p, q, s in zip(P, x, S): wire.put(p, q, s)
+        out[k] = (t, P, text[k], {}); rep[k] = r; check_ends(k, wire, S); out['Draw'][3]['ready'] = ready
     for k in names:
         P, S, x = loops[k][:3]; check_ends(k, wire, S)
         for p, q, s in zip(P, x, S): wire.put(p, q, s)
@@ -258,9 +263,9 @@ def save(device, cl, loops, rep):
     for k, (t, P, text, info) in cl.items():
         size = write(P, t, text, os.path.join(out, k + '.kf'))
         print('%-8s %5.2f s %4d kB  strokes %d' % (k, t[-1], size // 1024, len(info.get('ends', []))))
-        times[k] = dict(length=round(float(t[-1]), 4), strokes=[round(e, 3) for e in info.get('ends', [])])
+        times[k] = dict(length=round(float(t[-1]), 4), strokes=[round(e, 3) for e in info.get('ends', [])], **(dict(ready=[round(e, 3) for e in info['ready']]) if 'ready' in info else {}))
     json.dump(times, open(os.path.join(HERE, device.lower() + '_times.json'), 'w'), indent=1)
-    script(times, device, os.path.join(common.MOD, 'NVSE', 'user_defined_functions', 'JERK', device + '.gek'), ('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow'))
+    script(times, device, os.path.join(common.MOD, 'NVSE', 'user_defined_functions', 'JERK', device + '.gek'), ('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow', 'Look'))
     for k, r in rep.items():
         for i, nm in enumerate(('right', 'left')):
             q = lambda w: '%.0f..%.0f' % (min(x[i][w] for x in r), max(x[i][w] for x in r))

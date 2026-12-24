@@ -135,10 +135,10 @@ class Motion:
     def loop(self, name):
         t, C, info = squeezes(name); return t, [self.frame(c) for c in C], info
 
-    def path(self, dur, gen, bat, press=()):
+    def path(self, dur, gen, bat, press=(), ends=None):
         """press: [(time, how far)] of a squeeze inside the move"""
-        t, out = duo.moves(dur, gen, bat); y = np.interp(t, *zip(*press)) if press else np.zeros(len(t))
-        if press: y = gaussian_filter1d(y, 1.5, mode='nearest')
+        t, out = duo.moves(dur, gen, bat, ends=ends); y = np.interp(t, *zip(*press)) if press else np.zeros(len(t))
+        if press: y = gaussian_filter1d(y, 2.0 if ends else 1.5, mode='nearest')
         c = lambda q, i: dict(wrist=q[0][i], axis=q[1][i], bend=q[2][i], grip=q[3][i])
         return t, [dict(gen=dict(c(out[0], i), press=y[i]), bat=c(out[1], i), parts=parts(self.rest, y[i])) for i in range(len(t))]
 
@@ -150,10 +150,14 @@ def others(rig, M, first):
     wa, wl = rig.wrist_of(rig.gen, AWAY), rig.wrist_of(rig.gen, LOOK); aa, al, na, nl = unit(AWAY['axis']), unit(LOOK['axis']), AWAY['bend'], LOOK['bend']
     ba, bl = rig.wrist_of(rig.bat, BAWAY), rig.wrist_of(rig.bat, BLOOK); ca, cl = unit(BAWAY['axis']), unit(BLOOK['axis'])
     top = W0 + L([0.4, 0.3, 1.1])
-    out['Draw'] = M.path(0.80, [(0.0, wa, aa, na, 0.0), (0.12, wa + L([0.0, 0.1, 0.4]), aa, na, 0.1), (0.30, wa + 0.38 * (top - wa) + [-1.0, 0.8, 0], unit(0.7 * aa + 0.3 * A0), 0.6 * na + 0.4 * N0, 0.2),
-                                (0.56, top, unit(A0 + [0.02, -0.07, 0]), N0 + 2, 0.3), (0.80, W0, A0, N0, G0)],
-                         [(0.0, ba, ca, 2, 0.1), (0.20, ba + 0.55 * (B0 - ba) + [-0.8, 0.6, 0.4], unit(0.5 * ca + 0.5 * C0), 5, 0.2), (0.40, B0 + [0.2, 0.2, 0.9], unit(C0 + [0.02, -0.06, 0]), 9, 0.25),
-                          (0.58, B0 + [0, 0, -0.2], C0, 8, 0.1), (0.80, B0, C0, 8, H0)])
+    # draw: up to a ready pose a little nearer to the eyes, a moment there (the hand opens and takes a firm hold), a small first press on the way into the squeezes
+    up, still, go = 0.46, 0.45, 0.32; dur = up + still + go; WR, BR = W0 + 0.35 * (wl - W0) + L([0, 0, 0.45]), B0 + L([0.05, 0.1, 0.2]); AR = unit(A0 + [0.0, -0.10, 0]); a, b, e = up + 0.36 * still, up + 0.82 * still, up + still
+    q = lambda t, z=0.0: (t, WR + [0, 0, z], AR, N0 + 1)
+    out['Draw'] = M.path(dur, [(0.0, wa, aa, na, 0.0), (0.22, wa + 0.62 * (WR - wa) + [-0.8, 0.8, 0], unit(0.45 * aa + 0.55 * AR), 0.4 * na + 0.6 * N0, 0.2), (*q(up), 0.15), (*q(a, -0.10), -0.35), (*q(b, 0.0), 0.55), (*q(e, 0.05), 0.4), (dur - 0.08, W0 + [0, 0, 0.03], A0, N0, 0.15), (dur, W0, A0, N0, G0)],
+                         [(0.0, ba, ca, 2, 0.1), (0.20, ba + 0.65 * (B0 - ba) + [-0.6, 0.5, 0.2], unit(0.4 * ca + 0.6 * C0), 5.5, 0.2), (up, BR, C0, 8, 0.15), (a, BR + [0, 0, -0.25], C0, 8, 0.2), (b, BR + [0, 0, -0.05], C0, 8, 0.5), (e, BR + [0, 0, -0.08], C0, 8, 0.3), (dur, B0, C0, 8, H0)],
+                         [(0.0, 0.0), (e, 0.0), (e + 0.12, 0.35), (e + 0.17, 0.35), (dur - 0.03, 0.0), (dur, 0.0)], ends=((45, 0), (40, 0)))
+    out['Look'] = M.path(0.95, [(*q(0.0), 0.0), (0.42, wl + [0.05, -0.08, 0.02], al, nl, 0.1), (0.95, wl, al, nl, 0.0)], [(0.0, BR + [0, 0, -0.15], C0, 8, 0.2), (0.45, bl + [0, 0, -0.08], cl, 8, 0.0), (0.95, bl, cl, 8, 0.0)])
+    out['ready'] = (up + 0.12, e)
     out['Inspect'] = M.path(1.10, [(0.0, W0, A0, N0, G0), (0.12, W0 + 0.22 * (wl - W0) + [-0.2, 0, 0.35], unit(0.8 * A0 + 0.2 * al), N0, 0.1), (0.36, wl + [0.3, -0.35, 0.35], unit(al + [0.03, -0.05, 0]), nl - 1, 0.15),
                                    (0.52, wl + [-0.06, 0.08, -0.10], unit(al + [-0.01, 0.015, 0]), nl + 0.5, 0.0), (0.70, wl + [0.02, 0, 0.03], al, nl, 0.0), (0.92, wl + [0.05, -0.03, 0.08], unit(al + [0.006, 0, 0]), nl, 0.0), (1.10, wl, al, nl, 0.0)],
                             [(0.0, B0, C0, 8, H0), (0.16, B0 + [0, 0, 0.25], C0, 8, 0.1), (0.50, bl + [0, 0, -0.25], cl, 8, 0.0), (0.75, bl + [0, 0, 0.05], cl, 8, 0.0), (1.10, bl, cl, 8, 0.0)])
@@ -162,7 +166,7 @@ def others(rig, M, first):
     return out
 
 
-TEXT = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (0.80, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.10, 'end')],
+TEXT = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (1.23, 'end')], Look=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (0.95, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.10, 'end')],
             Stow=[(0.0, 'start'), (0.0333, 'BlendIn:2'), (0.40, 'BlendOut:4'), (0.50, 'end')])
 
 

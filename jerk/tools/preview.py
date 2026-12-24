@@ -69,17 +69,17 @@ def label(im, text):
 def sheet(sh, out):
     e = sh.times['Shake1']['strokes']
     if sh.kin:
-        shots = [('Draw', 0.25, 'draw 0.25 s'), ('Draw', 0.45, 'draw 0.45 s, already in the stroke'), ('Shake1', 0.24, 'shake: on the way up'), ('Shake1', e[0], 'shake: the arm slows down, the upper spring stretched most'),
-                 ('Shake1', 0.71, 'shake: on the way down'), ('Shake1', e[1], 'shake: slowing down, the upper spring squeezed most'), ('Inspect', 0.90, 'inspect'), ('Stow', 0.28, 'stow 0.28 s')]
+        a, b = sh.times['Draw']['ready']; shots = [('Draw', 0.28, 'draw 0.28 s, coming up'), ('Draw', a - 0.10, 'ready: it has arrived, the meter to the player'), ('Draw', a + 0.04, 'ready: the hand opens a little'), ('Draw', b - 0.08, 'ready: a firm new hold'),
+                 ('Draw', b + 0.20, 'a small dip'), ('Shake1', 0.24, 'first stroke: on the way up'), ('Shake1', e[0], 'the top of the stroke'), ('Shake1', e[1], 'the bottom of the stroke'), ('Look', 0.40, 'key only tapped: from ready to the meter'), ('Inspect', 0.90, 'inspect')]
     else:
-        shots = [('Draw', 0.24, 'draw 0.24 s'), ('Draw', 0.44, 'draw 0.44 s'), ('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'),
+        shots = [('Draw', 0.28, 'draw 0.28 s'), ('Draw', sh.times['Draw']['ready'][1] - 0.08, 'ready: a firm hold before the first squeeze'), ('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'),
                  ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
-    W = Image.new('RGB', (1920, 4 * 540 + 640 + 1640 * sh.kin), (20, 22, 24))
+    H = 540 * ((len(shots) + 1) // 2); curves = sh.kin and sh.a.before; W = Image.new('RGB', (1920, H + 640 + (1640 if curves else 0)), (20, 22, 24))
     for i, (c, t, n) in enumerate(shots):
         sh.pose(c, t); W.paste(label(sh.draw((960, 540)), n), (960 * (i % 2), 540 * (i // 2)))
     for i, (yaw, n, nd) in enumerate(((100, 'right fist, from the left', common.NODE_R), (15, 'left fist, from behind', common.NODE), (-100, 'left fist, from the right', common.NODE))):
-        sh.pose('Shake1', 0.0); W.paste(label(sh.close((640, 640), yaw, node=nd), n), (640 * i, 2160))
-    if sh.kin: W.paste(arc(sh, sh.a.before), (0, 2800)); W.paste(plot(sh.st, sh.a.before), (0, 3440))
+        sh.pose('Shake1', 0.0); W.paste(label(sh.close((640, 640), yaw, node=nd), n), (640 * i, H))
+    if curves: W.paste(arc(sh, sh.a.before), (0, H + 640)); W.paste(plot(sh.st, sh.a.before), (0, H + 1280))
     W.save(out, quality=90); print(out)
 
 
@@ -174,7 +174,7 @@ def check(sh):
     pb = st.hung[0] if st.hung else None
     body = next(p for p in st.parts if 'upperbody' in p.label.lower())
     cab = sorted((n for n in st.battery.all_nodes() if n.name.lower().startswith('##jerkcable')), key=lambda n: n.name)
-    for clip in ('Draw', 'Shake1', 'Inspect', 'Stow'):
+    for clip in ('Draw', 'Shake1', 'Inspect', 'Look', 'Stow'):
         s = sh.seq[clip]; T = np.linspace(0, min(s.stop, 6.4), 150); near = {'Upper': 9.0, 'Lower': 9.0}; fore = (99.0, 0); cc = {}; pbn = 9.0; coil = (9.0, 0); top = -9.0
         worst, floats = {'R': (9, 0, ''), 'L': (9, 0, '')}, {'R': 0, 'L': 0}
         for t in T:

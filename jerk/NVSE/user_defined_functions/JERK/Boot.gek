@@ -176,13 +176,15 @@ Begin Function {}
 		Call rHSFClip
 		PlayerRef.AuxVarErase "*JERKId"
 		Let iHSFI := 0
-		While iHSFI < 6
+		While iHSFI < 7
 			If iHSFI == 0
 				Let sHSFV := "Draw"
 			ElseIf iHSFI == 4
 				Let sHSFV := "Inspect"
 			ElseIf iHSFI == 5
 				Let sHSFV := "Stow"
+			ElseIf iHSFI == 6
+				Let sHSFV := "Look"
 			Else
 				Let sHSFV := "Shake" + $iHSFI
 			EndIf

@@ -263,13 +263,25 @@ class Game:
 
 def scenes():
     def hold():
-        g = Game(charge=10.0, ini={'Debug:Readout': '1'}); g.run(200); g.key = 1; g.run(600 + 800 + 5500 + 60); c = g.get('_JERKCharge'); assert 40 < c < 47, c
+        g = Game(charge=10.0, ini={'Debug:Readout': '1'}); g.run(200); g.key = 1; g.run(600 + 1220 + 5500 + 60); c = g.get('_JERKCharge'); assert 40 < c < 47, c
         assert not g.shows and all(s[1] == 'phyweaponpistoll' for s in g.sounds); g.key = 0; g.run(3000); g.clean(True)
         assert g.states == [0, 1, 2, 3, 4, 5, 6, 7, 0], g.states; a = [x[1] for x in g.needle]; return '10 -> %.1f%% in 5.5 s, needle %.1f..%.1f deg, %d strokes' % (g.get('_JERKCharge'), min(a), max(a), len(g.sounds))
     def long():
         g = Game(charge=0.0); g.saved['_JERKDied'] = [1]; g.key = 1; g.run(40000); assert g.light == 1; s = [c[1] for c in g.calls]; assert len(s) >= 3 and all(x != y for x, y in zip(s, s[1:])); g.key = 0; g.run(3000); g.clean(True); return ' '.join(s) + ', %.0f%%, the light came back' % g.get('_JERKCharge')
     def tap():
-        g = Game(); g.key = 1; g.run(60); g.key = 0; g.run(5000); g.clean(True); assert [c[1] for c in g.calls] == ['Draw', 'Inspect', 'Stow'] and not g.sounds; return 'draw, inspect, stow, weapon back, charge unchanged'
+        g = Game(); g.key = 1; g.run(60); g.key = 0; g.run(5000); g.clean(True); assert [c[1] for c in g.calls] == ['Draw', 'Look', 'Stow'] and not g.sounds and g.get('_JERKCharge') == 50.0; return 'draw, a moment, look, stow, weapon back, charge unchanged'
+    def beat():
+        o = []
+        for d in ('Kinetic', 'Squeeze'):
+            for ms, want in ((200, 'Look'), (700, 'Look'), (860, 'Look'), (1000, 'Inspect')):
+                g = Game(ini={'Model:Device': d}); g.key = 1
+                while not g.calls: g.frame()
+                g.run(ms); g.key = 0; g.run(5000); g.clean(True); q = [c[1] for c in g.calls]; assert q == ['Draw', want, 'Stow'] and not g.sounds and g.get('_JERKCharge') == 50.0, (d, ms, q)
+                o.append('%d %s %.0f' % (ms, want, g.calls[1][0] - g.calls[0][0]))
+        g = Game(); g.key = 1
+        while not g.calls: g.frame()
+        g.run(700); g.key = 0; g.run(300); assert g.get('*JERKAn') == 5; g.key = 1; g.run(300); assert g.get('*JERKAn') == 4; g.key = 0; g.run(5000); g.clean(True)
+        return 'let go (ms after the draw starts), clip, its start: ' + ', '.join(o) + '; held again: shakes'
     def holstered():
         g = Game(weapon=False); g.key = 1; g.run(3000); g.key = 0; g.run(4000); g.clean(False); assert 1 not in g.states; return 'stays holstered'
     def again():
@@ -301,10 +313,10 @@ def scenes():
     def pause():
         g = Game(); g.key = 1; g.run(3000); g.menu = 1013; g.run(4000); assert g.get('*JERKAn') == 4; g.idle0 += 4000; g.menu = 0; g.run(1000); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); return 'stands still and goes on'
     def squeeze():
-        g = Game(ini={'Model:Device': 'Squeeze'}, charge=10.0); assert g.dev == 'Squeeze'; g.key = 1; g.run(600 + 800 + 5500); assert g.get('*JERKAn') == 4; c = g.get('_JERKCharge'); assert 38 < c < 47, c
+        g = Game(ini={'Model:Device': 'Squeeze'}, charge=10.0); assert g.dev == 'Squeeze'; g.key = 1; g.run(600 + 1220 + 5500); assert g.get('*JERKAn') == 4; c = g.get('_JERKCharge'); assert 38 < c < 47, c
         g.key = 0; g.run(4000); g.clean(True); a = [x[1] for x in g.needle]; assert max(a) > 20 and min(a) > 0, a; return '10 -> %.1f%% in 5.5 s, %d squeezes, needle %.1f..%.1f deg about y' % (c, len(g.sounds), max(a), min(a))
     def fallback():
-        gone = {f for f in FILES if 'idleanims\\jerk\\squeeze' in f}; assert len(gone) == 6
+        gone = {f for f in FILES if 'idleanims\\jerk\\squeeze' in f}; assert len(gone) == 7
         FILES.difference_update(gone)
         try: g = Game(ini={'Model:Device': 'Squeeze'}); assert g.dev == 'Kinetic' and sum('Squeeze' in x[1] for x in g.log) == 1; g.key = 1; g.run(3000); assert g.get('*JERKAn') == 4
         finally: FILES.update(gone)
@@ -321,10 +333,10 @@ def scenes():
                 if g.get('*JERKAn') not in (2, 3, 4, 5, 6): q.pop(); break
             o.append('%d%%: %d changes, dial %.2f' % (c, sum(a != b for a, b in zip(q, q[1:])), g.dial / 0.15))
         return '; '.join(o)
-    S = dict(hold=hold, long=long, tap=tap, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
+    S = dict(hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
     for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
                   ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
-        for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw')):
+        for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw'), (1330, 'beat'), (1720, 'wind-up')):
             if (nm, k) == ('stagger', 'holster'): continue
             S['%s in %s' % (nm, k)] = stop(w, t)
         S[nm + ', was holstered'] = stop(w, 3000, False)

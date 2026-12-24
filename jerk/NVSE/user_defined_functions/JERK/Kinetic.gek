@@ -4,9 +4,11 @@ Array_Var aHSFB
 Begin Function {}
 
 	; made by jerk/tools/duo.py from the Kinetic clips, milliseconds: *JERKLn their lengths (draw, shake 1 - 3, inspect,
-	; stow), *JERKK1 - 3 where the strokes of the shake clips end
-	Let aHSFA := Ar_List 900, 17100, 18050, 18050, 1100, 600
+	; stow, look), *JERKWt from when to when in the draw the hands wait, *JERKK1 - 3 where the strokes of the shake clips end
+	Let aHSFA := Ar_List 1233, 17100, 18050, 18050, 1100, 600, 950
 	PlayerRef.AuxVarSetFromArr "*JERKLn" aHSFA
+	Let aHSFA := Ar_List 580, 910
+	PlayerRef.AuxVarSetFromArr "*JERKWt" aHSFA
 	Let aHSFA := Ar_List 375, 842, 1337, 1821, 2279, 2737, 3221, 3704, 4175, 4642, 5142, 5629, 6096, 6554, 7004, 7475, 7971, 8454, 8929, 9408
 	Let aHSFB := Ar_List 9863, 10333, 10817, 11317, 11804, 12275, 12729, 13204, 13675, 14142, 14638, 15121, 15579, 16038, 16521, 17004
 	Ar_Cat aHSFA aHSFB
