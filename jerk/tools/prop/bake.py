@@ -82,8 +82,8 @@ def setup(m,img,decalp):
         col=g.mix(g.ramp(mid,.52,.66),col,(.085,.060,.035))
     elif k=='cord':
         q=g.a('ShaderNodeSeparateXYZ',{0:g.a('ShaderNodeTexCoord').outputs['Object']}); an=g.math('ARCTAN2',q.outputs[1],q.outputs[0])
-        # spiral tracer thread, two turns per 1.5 long piece; the braid under it
-        ph=g.math('FRACT',g.math('ADD',g.math('MULTIPLY',q.outputs[2],2/1.5*2),g.math('DIVIDE',an,2*math.pi))); st=g.math('LESS_THAN',ph,.24); col=g.mix(g.math('MULTIPLY',st,.85),col,(.050,.034,.022))
+        # spiral tracer thread, two turns per 1.125 long piece; the braid under it
+        ph=g.math('FRACT',g.math('ADD',g.math('MULTIPLY',q.outputs[2],2/1.125),g.math('DIVIDE',an,2*math.pi))); st=g.math('LESS_THAN',ph,.24); col=g.mix(g.math('MULTIPLY',st,.85),col,(.050,.034,.022))
         br=g.math('MULTIPLY',g.math('SINE',g.math('ADD',g.math('MULTIPLY',q.outputs[2],58.0),g.math('MULTIPLY',an,6.0))),g.math('SINE',g.math('SUBTRACT',g.math('MULTIPLY',q.outputs[2],58.0),g.math('MULTIPLY',an,6.0)))); hgt=g.math('MULTIPLY',br,.35); col=g.mix(g.math('MULTIPLY',g.ramp(br,-.2,.6),.25),col,(.08,.06,.035))
     elif k=='leather':
         col=g.mix(g.math('MULTIPLY',edge,.6),col,(.24,.14,.07)); col=g.mix(g.math('MULTIPLY',g.ramp(fine,.5,.7),.4),col,(.045,.022,.012)); hgt=g.math('MULTIPLY',g.math('ADD',fine,vf),.25)

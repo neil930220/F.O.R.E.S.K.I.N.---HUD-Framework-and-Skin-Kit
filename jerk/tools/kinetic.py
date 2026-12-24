@@ -33,9 +33,9 @@ def parts(up, low):
 def bodies(S, n):
     """what the cable must stay out of"""
     q = lambda k: np.array([s[k] for s in S])
-    return [rope.Block(q('low'), (0, 0, 0), (3.15, 3.15, 1.9), True, skip=(n, n - 1, n - 2)), rope.Block(q('gen'), (0, 0, 7.9), (3.2, 3.2, 2.2), True),
-            rope.Block(q('bat'), (0, 0, 0.5), (1.6, 1.15, 4.7), skip=(0, 1)), rope.Capsule(q('le'), q('lh'), 2.3), rope.Capsule(q('lh'), q('lk'), 2.2, skip=(0, 1)),
-            rope.Capsule(q('re'), q('rh'), 1.9), rope.Capsule(q('rh'), q('rk'), 2.0, skip=(n, n - 1))]
+    return [rope.Block(q('low'), (0, 0, 0), (3.15, 3.15, 1.9), True, skip=range(n - 4, n + 1)), rope.Block(q('gen'), (0, 0, 7.9), (3.2, 3.2, 2.2), True),
+            rope.Block(q('bat'), (0, 0, 0.5), (1.6, 1.15, 4.7), skip=(0, 1, 2)), rope.Capsule(q('le'), q('lh'), 2.3), rope.Capsule(q('lh'), q('lk'), 2.2, skip=(0, 1, 2)),
+            rope.Capsule(q('re'), q('rh'), 1.9), rope.Capsule(q('rh'), q('rk'), 2.0, skip=(n, n - 1, n - 2))]
 
 
 # ---- motion ---------------------------------------------------------------------------------------------------------------
@@ -262,7 +262,7 @@ def clips(rig):
 
 
 def check(k, wire, S):
-    e = wire.ends(S); d = np.linalg.norm(e[:, 2] - e[:, 1], axis=1); full = wire.cable.seg * (wire.cable.n - 2)
+    e = wire.ends(S); h = wire.cable.hold; d = np.linalg.norm(e[:, h + 1] - e[:, h], axis=1); full = wire.cable.seg * (wire.cable.n - 2 * h)
     print('%-8s cable ends %.1f..%.1f apart of %.1f%s' % (k, d.min(), d.max(), full, '   TOO SHORT' if d.max() > 0.97 * full else ''))
 
 

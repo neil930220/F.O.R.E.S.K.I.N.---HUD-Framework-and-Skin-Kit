@@ -46,23 +46,27 @@ class Block:
 
 
 class Cable:
-    def __init__(self, n=20, seg=1.5, r=0.16, stiff=0.10, damp=1.6, sub=8, it=14):
-        self.n, self.seg, self.r, self.stiff, self.damp, self.sub, self.it = n, seg, r, stiff, damp, sub, it
+    def __init__(self, n=40, seg=1.125, r=0.22, stiff=0.10, damp=1.6, sub=8, it=26, hold=2, spans=(4, 2), drag=0.20):
+        """hold: pieces kept straight at each end; spans: points this many pieces apart want to stay a straight line apart;
+        drag: the cable's own friction"""
+        self.n, self.seg, self.r, self.stiff, self.damp, self.sub, self.it, self.hold, self.spans, self.drag = n, seg, r, stiff, damp, sub, it, hold, spans, drag
+        self.fixed = list(range(hold + 1)) + list(range(n - hold, n + 1))
 
     def ends(self, bat, plug, socket, tail=1.4):
-        """the four clamped points: socket, one piece up from it; one piece below the plug's cable end, that end"""
-        a = np.array([[*socket, 1], [socket[0], socket[1], socket[2] + self.seg, 1.0]]); b = np.array([[0, 0, -tail - self.seg, 1], [0, 0, -tail, 1.0]])
+        """the clamped points: the socket and `hold` pieces up from it; as many below the plug's cable end, that end"""
+        h = np.arange(self.hold + 1) * self.seg
+        a = np.array([[socket[0], socket[1], socket[2] + d, 1.0] for d in h]); b = np.array([[0, 0, -tail - d, 1.0] for d in h[::-1]])
         return np.concatenate([np.einsum('fij,kj->fki', bat, a), np.einsum('fij,kj->fki', plug, b)], 1)[..., :3]
 
     def fit(self, x, c, bodies, it):
-        """x: the points; c: clamped ends (4, 3). Lengths, stiffness, bodies"""
-        n, L = self.n, self.seg; w = np.ones(n + 1); w[[0, 1, n - 1, n]] = 0
-        x[[0, 1, n - 1, n]] = c
-        sets = [np.arange(k, n, 2) for k in (0, 1)]; bend = [np.arange(k, n - 1, 3) for k in range(3)]
+        """x: the points; c: the clamped points. Lengths, stiffness, bodies"""
+        n, L = self.n, self.seg; w = np.ones(n + 1); w[self.fixed] = 0
+        x[self.fixed] = c
+        sets = [np.arange(k, n, 2) for k in (0, 1)]; bend = [(m, np.arange(k, n - m + 1, m + 1)) for m in self.spans for k in range(m + 1)]
         for q in range(it):
-            for i in bend:                                              # stiffness: neighbours but one want to be 2 L apart
-                j = i + 2; d = x[j] - x[i]; l = np.linalg.norm(d, axis=1); s = w[i] + w[j]
-                k = np.where(l < 1.45 * L, 0.5, self.stiff) * (l - 2 * L) / np.maximum(l, 1e-6) / np.maximum(s, 1) * (s > 0)
+            for m, i in bend:                                           # stiffness: points m pieces apart want to be m L apart
+                j = i + m; d = x[j] - x[i]; l = np.linalg.norm(d, axis=1); s = w[i] + w[j]
+                k = np.where(l < 0.725 * m * L, 0.5, self.stiff) * (l - m * L) / np.maximum(l, 1e-6) / np.maximum(s, 1) * (s > 0)
                 x[i] += (k * w[i])[:, None] * d; x[j] -= (k * w[j])[:, None] * d
             if q % 3 == 2 or q == it - 3:
                 for b in bodies: x += b.push(x, self.r) * w[:, None]
@@ -74,14 +78,14 @@ class Cable:
 
     def start(self, c):
         """a first guess: a hanging bow between the clamped points"""
-        f = np.linspace(0, 1, self.n - 1)[:, None]; m = c[1] + f * (c[2] - c[1])
-        for sag in np.linspace(0, 20, 200):
+        h = self.hold; f = np.linspace(0, 1, self.n - 2 * h + 1)[:, None]; m = c[h] + f * (c[h + 1] - c[h])
+        for sag in np.linspace(0, 40, 400):
             y = m - np.array([0, 0, 4.0]) * sag * f * (1 - f)
-            if np.linalg.norm(np.diff(y, axis=0), axis=1).sum() >= self.seg * (self.n - 2): break
-        return np.vstack([c[0], y, c[3]])
+            if np.linalg.norm(np.diff(y, axis=0), axis=1).sum() >= self.seg * (self.n - 2 * h): break
+        return np.vstack([c[:h], y, c[h + 2:]])
 
     def run(self, ends, bodies=(), fps=60, x=None, settle=0.0):
-        """ends (frames, 4, 3) -> points (frames, n + 1, 3); settle: seconds held still first"""
+        """ends (frames, clamped points, 3) -> points (frames, n + 1, 3); settle: seconds held still first"""
         F = len(ends); cs = CubicSpline(np.arange(F), ends, axis=0) if F > 2 else (lambda t: ends[0])
         x = self.start(ends[0]) if x is None else x.copy(); y = x.copy(); dt = 1 / fps / self.sub; g = np.array([0, 0, -G * dt * dt])
         out = []
@@ -89,7 +93,7 @@ class Cable:
         def step(c, slow):
             nonlocal x, y
             v = (x - y) * np.exp(-slow * dt)
-            v = v + 0.06 * (np.vstack([v[:1], v[:-1]]) + np.vstack([v[1:], v[-1:]]) - 2 * v)       # the cable's own friction
+            v = v + self.drag * (np.vstack([v[:1], v[:-1]]) + np.vstack([v[1:], v[-1:]]) - 2 * v)       # the cable's own friction
             y = x; x = self.fit(x + v + g, c, bodies, self.it)
         for b in bodies: b.at(0, 0.0)
         for k in range(int(settle * fps * self.sub)): step(ends[0], 6.0)
@@ -120,7 +124,7 @@ def self_test():
     x = c.run(e, settle=1.5); l = np.linalg.norm(np.diff(x, axis=1), axis=2)
     print('lengths %.3f..%.3f of %.2f; moves in the last second %.4f; lowest %.1f' % (l.min(), l.max(), c.seg, np.abs(x[-1] - x[60]).max(), x[-1][:, 2].min()))
     bl = Block(np.repeat(np.eye(4)[None], 120, 0), (10, 1, -6), (3, 3, 2)); y = c.run(e, [bl], settle=1.5)
-    bl.at(0, 0); print('deepest in the box %.3f' % np.linalg.norm(bl.push(y[-1], 0.16), axis=1).max())
+    bl.at(0, 0); print('deepest in the box %.3f' % np.linalg.norm(bl.push(y[-1], c.r), axis=1).max())
     # the pieces put back give the points
     P = c.pieces(x[-1], A); q = np.array([p - R[:, 2] * c.seg / 2 for p, R in P]); print('pieces against points %.3f' % np.abs(q - x[-1][:-1]).max())
 

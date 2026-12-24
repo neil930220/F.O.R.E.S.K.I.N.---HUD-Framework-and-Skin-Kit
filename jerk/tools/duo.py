@@ -118,7 +118,6 @@ class Rig:
 class Wire:
     """the cable for a row of frames"""
     TAIL = 1.4
-    SCALE = 1.5                                                         # the pieces are drawn bigger: 20 of 2.25 units, 45 in all
 
     def __init__(self, st, plug, bodies):
         """plug: (node of the generator, 4x4 there of ##JERKPlug); bodies: fn(list of world snapshots) -> rope bodies"""
@@ -126,7 +125,7 @@ class Wire:
         ks = sorted((n for n in st.battery.all_nodes() if n.name.lower().startswith('##jerkcable')), key=lambda n: n.name.lower())
         self.names = [('##JERKCable%02d' % (i + 1)) for i in range(len(ks))]
         seg = (ks[1].rest[:3, 3] - ks[0].rest[:3, 3])[2]    # laid out straight in the file
-        self.cable = rope.Cable(len(ks), seg * self.SCALE, 0.16 * self.SCALE)
+        self.cable = rope.Cable(len(ks), seg, 0.22)
         self.socket = (0.7, 0.0, 6.6)
 
     def world(self, P):
@@ -147,7 +146,7 @@ class Wire:
 
     def put(self, P, x, s):
         """the cable's pieces and the plug into a pose dictionary, in the battery's space"""
-        for n, (p, R) in zip(self.names, self.cable.pieces(x, s['bat'])): P[n] = (p, mat_quat(R), self.SCALE)
+        for n, (p, R) in zip(self.names, self.cable.pieces(x, s['bat'])): P[n] = (p, mat_quat(R), None)
         M = rope.inv(s['bat']) @ s['plug']; P['##JERKPlug'] = (M[:3, 3], mat_quat(M[:3, :3]), None)
 
 

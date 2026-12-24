@@ -45,20 +45,20 @@ def build():
     b.lathe([(.155,-.31),(.155,.31)],'paper',(-.28,.05,6.08),(0,1,0),8,False,False)
     # socket with a rubber boot: the cable leaves at (.7,0,6.6)
     b.lathe([(.56,5.86),(.56,6.02),(.46,6.08),(.46,6.20)],'steel',(.7,0,0),(0,0,1),14,False,False)
-    b.lathe([(.44,6.05),(.44,6.24),(.36,6.28),(.38,6.34),(.30,6.38),(.32,6.44),(.24,6.49),(.25,6.54),(.17,6.60)],'rubber',(.7,0,0),(0,0,1),12,False)
+    b.lathe([(.44,6.05),(.44,6.24),(.36,6.28),(.38,6.34),(.30,6.38),(.32,6.44),(.28,6.49),(.30,6.54),(.23,6.60)],'rubber',(.7,0,0),(0,0,1),12,False)
     # red lead from the link into the socket collar, tape tail, side buckles
     P=[V(p) for p in ((-1.0,.50,6.40),(-.8,.95,6.95),(.35,.85,6.75),(.66,.44,6.12))]
     b.tube([((1-t)**3)*P[0]+3*((1-t)**2)*t*P[1]+3*(1-t)*t*t*P[2]+t**3*P[3] for t in [i/10 for i in range(11)]],.075,'wire',6)
     for sx in (-1,1): b.box((sx*1.66,.1,3.10),(.10,.62,1.15),'steel',.03); b.screw((sx*1.70,.1,3.45),(sx,0,0),.12); b.screw((sx*1.70,.1,2.78),(sx,0,0),.12)
     b.box((-1.42,-.98,2.60),(.36,.06,.70),'cloth',.02,M.Rotation(.3,3,'Y'))
     body=b.finish()
-    c=Part('JERKCable'); r=.16; L=1.5/2
-    c.lathe([(r*.42,-L-.145),(r*.80,-L-.09),(r,-L),(r*1.03,0),(r,L),(r*.80,L+.09),(r*.42,L+.145)],'cord',(0,0,0),(0,0,1),8); cab=c.finish(75)
+    c=Part('JERKCable'); r=.22; L=1.125/2
+    c.lathe([(r*.42,-L-.20),(r*.80,-L-.13),(r,-L),(r*1.03,0),(r,L),(r*.80,L+.13),(r*.42,L+.20)],'cord',(0,0,0),(0,0,1),8); cab=c.finish(75)
     p=Part('JERKPlug')
     p.lathe([(.30,.10),(.38,.06),(.38,-.12),(.46,-.14),(.46,-.62),(.38,-.68),(.30,-.70)],'brass',(0,0,0),(0,0,1),14,True,False)
     for i in range(14):
         a=2*math.pi*i/14; p.box((.455*math.cos(a),.455*math.sin(a),-.38),(.06,.10,.44),'dark',.02,M.Rotation(a,3,'Z'))
-    p.lathe([(.31,-.66),(.31,-.86),(.24,-.90),(.26,-.98),(.20,-1.03),(.22,-1.12),(.17,-1.40)],'rubber',(0,0,0),(0,0,1),12,False); plug=p.finish()
+    p.lathe([(.31,-.66),(.31,-.86),(.24,-.90),(.26,-.98),(.25,-1.03),(.27,-1.12),(.23,-1.40)],'rubber',(0,0,0),(0,0,1),12,False); plug=p.finish()
     return body,cab,plug
 B['paper']=((.42,.36,.24),(.30,.24,.15),.1,.05)
 if __name__=='__main__':
@@ -88,6 +88,6 @@ if __name__=='__main__':
         if z: q.translation.x,q.translation.y,q.translation.z=z
         return f
     t=add('JERKBatteryBody',obs[0])
-    for i in range(20): t+=add(f'##JERKCable{i+1:02d}',obs[1],(.7,0,6.6+1.5*(i+.5)))
-    t+=add('##JERKPlug',obs[2],(.7,0,6.6+30+1.4))
+    for i in range(40): t+=add(f'##JERKCable{i+1:02d}',obs[1],(.7,0,6.6+1.125*(i+.5)))
+    t+=add('##JERKPlug',obs[2],(.7,0,6.6+45+1.4))
     d=N.Data(version=0x14020007,user_version=11,user_version_2=34); d.header.endian_type=1; d.roots=[root]; d.write(open(X.ME+'battery.nif','wb')); print('tris',t,os.path.getsize(X.ME+'battery.nif'))
