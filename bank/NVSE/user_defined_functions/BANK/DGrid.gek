@@ -32,6 +32,8 @@ String_Var sHSFS
 String_Var sHSFT
 Int iHSFDr
 Int iHSFDc
+Int iHSFMix
+Int iHSFSd
 
 Begin Function { iHSFDraw }
 
@@ -144,6 +146,15 @@ Begin Function { iHSFDraw }
 	Loop
 	SetUIFloat "BarterMenu/BANK/D/_hj" (0 - 1)
 	SetUIFloat "BarterMenu/BANK/D/Hv/visible" 0
+	; ---- goods both ways in one deal: the prices get a sign, + what the trader pays, - what you pay
+	Let iHSFMix := 0
+	Let iHSFI := 1
+	While iHSFI < iHSFN
+		If Eval (PlayerRef.AuxVarGetFlt "*BkDSd" iHSFI) != (PlayerRef.AuxVarGetFlt "*BkDSd" 0)
+			Let iHSFMix := 1
+		EndIf
+		Let iHSFI += 1
+	Loop
 	; ---- the slots
 	Let iHSFI := 0
 	; M7: the deal grid's cell size from the layout (*BkLy 45)
@@ -216,6 +227,14 @@ Begin Function { iHSFDraw }
 				Let sHSFT := Call (CompileScript "BANK\Dec.gek") fHSFP 1
 			Else
 				Let sHSFT := Sv_Construct "%.0f" fHSFP
+			EndIf
+			If iHSFMix == 1 && fHSFP > 0
+				Let iHSFSd := PlayerRef.AuxVarGetFlt "*BkDSd" iHSFI
+				If iHSFSd == 1
+					Let sHSFT := "-" + sHSFT
+				Else
+					Let sHSFT := "+" + sHSFT
+				EndIf
 			EndIf
 			SetUIString (sHSFS + "P/string") (sHSFT)
 			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDC" iHSFI

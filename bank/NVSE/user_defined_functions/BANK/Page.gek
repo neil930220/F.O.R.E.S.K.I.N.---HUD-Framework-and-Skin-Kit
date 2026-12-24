@@ -127,20 +127,18 @@ Begin Function { iHSFSide }
 				Let fHSFDq := 0
 				Let iHSFDn := PlayerRef.AuxVarGetFlt "*BkDn" 0
 				If iHSFDn > 0
-					If Eval (PlayerRef.AuxVarGetFlt "*BkDs" 0) == iHSFSide
-						Let rHSFIb := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
-						Let fHSFDv := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFJ
-						Let iHSFDd := 0
-						While iHSFDd < iHSFDn
-							Let rHSFIx := PlayerRef.AuxVarGetRef "*BkDB" iHSFDd
-							If rHSFIx == rHSFIb
-								If Eval (PlayerRef.AuxVarGetFlt "*BkDV" iHSFDd) == fHSFDv
-									Let fHSFDq += PlayerRef.AuxVarGetFlt "*BkDC" iHSFDd
-								EndIf
+					Let rHSFIb := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
+					Let fHSFDv := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFJ
+					Let iHSFDd := 0
+					While iHSFDd < iHSFDn
+						Let rHSFIx := PlayerRef.AuxVarGetRef "*BkDB" iHSFDd
+						If rHSFIx == rHSFIb
+							If Eval (PlayerRef.AuxVarGetFlt "*BkDSd" iHSFDd) == iHSFSide && (PlayerRef.AuxVarGetFlt "*BkDV" iHSFDd) == fHSFDv
+								Let fHSFDq += PlayerRef.AuxVarGetFlt "*BkDC" iHSFDd
 							EndIf
-							Let iHSFDd += 1
-						Loop
-					EndIf
+						EndIf
+						Let iHSFDd += 1
+					Loop
 				EndIf
 				If fHSFDq > 0
 					If fHSFDq >= (PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFJ)

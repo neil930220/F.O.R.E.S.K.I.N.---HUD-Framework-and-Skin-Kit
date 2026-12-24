@@ -1,0 +1,17 @@
+Ref rHSFB
+String_Var sHSFI
+Int iHSFHi
+Int iHSFLo
+
+Begin Function { rHSFB }
+
+	; The form id of rHSFB for BANK.dll, in the traits _fh / _fl of BarterMenu/BANK (high / low 16 bits: a float cannot hold
+	; all 32). BANK:Source (Info.gek) and BANK:Deal (Deal.gek) read them.
+	Let sHSFI := Sv_Construct "%i" rHSFB
+	Let iHSFHi := ToNumber (sHSFI[0:3]) 1
+	Let iHSFLo := ToNumber (sHSFI[4:7]) 1
+	SetUIFloat "BarterMenu/BANK/_fh" iHSFHi
+	SetUIFloat "BarterMenu/BANK/_fl" iHSFLo
+	Sv_Destruct sHSFI
+
+End

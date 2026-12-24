@@ -35,7 +35,7 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 	; Drag (M3, deal grid M6 2026-12-13). States in BANK/_dg: 0 idle, 1 pressed on an item (_dj index, _dx / _dy
 	; press point, _ds source: 0 the active side's grid - _dj list index, 1 the deal grid - _dj deal row), 2 dragging
 	; (the ghost Gh follows the cursor). Released: from a grid over the deal area (zone 5) = add the whole cell
-	; (Tray.gek op 1); from the deal grid over its own side's grid (zone 4 trader / 6 stash) = take it out (op 2);
+	; (Tray.gek op 1); from the deal grid over one of the two grids (zone 4 trader / 6 stash) = take it out (op 2);
 	; anywhere else = nothing. Right click on a deal item opens its menu (Ctx.gek, M9). Hovering the deal grid frames the item and
 	; shows it in the info line. fHSFLm / fHSFLp = left button now / last frame, fHSFZ = the zone (Tick.gek).
 	Let fHSFSide := GetUIFloat "BarterMenu/BANK/_tab"
@@ -82,7 +82,12 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 			Let rHSFX := PlayerRef.AuxVarGetRef "*BkDB" fHSFJ
 			Let fHSFC := PlayerRef.AuxVarGetFlt "*BkDC" fHSFJ
 			Let fHSFP := PlayerRef.AuxVarGetFlt "*BkDP" fHSFJ
-			Let sHSFT := Sv_Construct "IN THE DEAL  %n  x%g  -  %.0f caps  (right click or drag back to take it out)" rHSFX fHSFC fHSFP
+			If Eval (PlayerRef.AuxVarGetFlt "*BkDSd" fHSFJ) == 1
+				Let sHSFT := "YOU BUY"
+			Else
+				Let sHSFT := "YOU SELL"
+			EndIf
+			Let sHSFT := Sv_Construct "%z  %n  x%g  -  %.0f caps  (right click or drag it out to take it back)" sHSFT rHSFX fHSFC fHSFP
 			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
 			; owner fix 18:32x: the tooltip (name, unit price as on the cell)
 			Let sHSFT := Sv_Construct "%n" rHSFX
@@ -99,7 +104,7 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 			; owner request 2026-12-13: the item info panel (Info.gek) - the deal's side, the entry's unit value
 			Let rHSFIf := CompileScript "BANK\Info.gek"
 			If Eval IsFormValid rHSFIf
-				Call rHSFIf (PlayerRef.AuxVarGetFlt "*BkDs" 0) rHSFX (PlayerRef.AuxVarGetFlt "*BkDV" fHSFJ)
+				Call rHSFIf (PlayerRef.AuxVarGetFlt "*BkDSd" fHSFJ) rHSFX (PlayerRef.AuxVarGetFlt "*BkDV" fHSFJ)
 			EndIf
 		Else
 			SetUIFloat "BarterMenu/BANK/D/Hv/visible" 0
@@ -185,7 +190,7 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 			If Eval IsFormValid rHSFFn
 				Call rHSFFn 1 fHSFSide fHSFA
 			EndIf
-		ElseIf fHSFDg == 2 && fHSFDs == 1 && ((fHSFZ == 4 && fHSFSide == 1) || (fHSFZ == 6 && fHSFSide == 2))
+		ElseIf fHSFDg == 2 && fHSFDs == 1 && (fHSFZ == 4 || fHSFZ == 6)
 			If Eval IsFormValid rHSFFn
 				Call rHSFFn 2 fHSFA 0
 			EndIf

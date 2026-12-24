@@ -1,13 +1,8 @@
 Int iHSFSide
-Ref rHSFM
-Ref rHSFC
-Ref rHSFSrc
 Ref rHSFR
 Ref rHSFB
-Ref rHSFCaps
 Ref rHSFPicFn
 Ref rHSFCatFn
-Array_Var aHSFIt
 Array_Var aHSFP
 Array_Var aHSFB
 Array_Var aHSFCn
@@ -21,7 +16,6 @@ Array_Var aHSFCt
 Array_Var aHSFOrd
 Array_Var aHSFOcc
 Array_Var aHSFKn
-Array_Var aHSFFc
 Int iHSFPn
 Int iHSFB0
 String_Var sHSFG
@@ -30,19 +24,11 @@ String_Var sHSFNm
 String_Var sHSFV
 String_Var sHSFPic
 String_Var sHSFDir
-Int iHSFSrc
-Int iHSFNs
-Int iHSFMe
-Int iHSFLs
-Int iHSFLn
-Int iHSFLsN
 Int iHSFLen
 Int iHSFI
 Int iHSFJ
 Int iHSFN
-Int iHSFTy
 Int iHSFFt
-Int iHSFOk
 Int iHSFW
 Int iHSFH
 Int iHSFX
@@ -51,7 +37,6 @@ Int iHSFR
 Int iHSFC
 Int iHSFOn
 Int iHSFFree
-Int iHSFFit
 Int iHSFAr
 Int iHSFPg
 Int iHSFK
@@ -65,30 +50,11 @@ Float fHSFS
 Float fHSFN
 Int iHSFT
 
-Ref rHSFMb
-Ref rHSFOw
-Int iHSFSv
-Int iHSFSf
-Int iHSFVf
 
-Int iHSFPk
-String_Var sHSFId
-Float fHSFHi
-Float fHSFLo
 
 String_Var sHSFQ
-Int iHSFQ
-Ref rHSFQf
-Array_Var aHSFMap
 Float fHSFRc
-String_Var sHSFKy
-Float fHSFAdd
 
-Int iHSFHa1
-Int iHSFHa2
-Int iHSFHa3
-Int iHSFHa4
-Int iHSFHa5
 Int iHSFNpS
 Int iHSFNpL
 Int iHSFNpO
@@ -96,11 +62,9 @@ Int iHSFNpP
 
 Begin Function { iHSFSide }
 
-	; M2: the list of one side (1 trader: the merchant container, then the merchant's own unequipped things; 2 the
-	; player), filtered (grid _ft: 0 all, 1 weapons, 2 ammo, 3 apparel, 4 aid, 5 the rest), priced like the stock
-	; menu (BarterMenu_GetSortValue 0x0072ED00, perks left out - BANK_DESIGN open question 1), sorted big first and
-	; packed into one tall grid 10 cells wide (M8: it scrolls, Page.gek shows 13 rows). Left out like the stock menu:
-	; caps, nameless things, quest items (GetCalculatedItemValue -1). Kept as temporary AuxVar arrays on the player,
+	; The list of one side (1 trader, 2 the player) from BANK.dll, filtered (grid _ft: 0 all, 1 weapons, 2 ammo, 3 apparel,
+	; 4 aid, 5 the rest) and searched, each item with its picture and size, sorted big first and packed into one tall grid
+	; 10 cells wide (M8: it scrolls, Page.gek shows 13 rows). Kept as temporary AuxVar arrays on the player,
 	; prefix *BkT / *BkS: B base, C count, V value, P price, Pic picture, W H cells, X Y place, Pg page, K slot, Ct colour
 	; category, Ix 1 = a made picture (fills the item). Then Page.gek shows the grid's page.
 	If iHSFSide == 1
@@ -117,8 +81,6 @@ Begin Function { iHSFSide }
 	Else
 		Let fHSFMult := GetUIFloat "BarterMenu/BANK/_sm"
 	EndIf
-	Let rHSFM := GetMenuTargetRef 1053
-	Let rHSFCaps := Caps001
 	Let rHSFCatFn := CompileScript "BANK\ItemCat.gek"
 	Let iHSFPicOk := 1
 	Let rHSFPicFn := CompileScript "FORESKIN\LibItemIcon.gek"
@@ -126,71 +88,30 @@ Begin Function { iHSFSide }
 	Else
 		Let iHSFPicOk := 0
 	EndIf
-	; the vendor's buy / sell type flags (JIP GetServiceFlag, IsFilteredFromBarter 0x0072e6c0): always on the trader's
-	; side, as the stock menu does (keys never, notes only with a price, no goods of a kind it does not deal in). On the
-	; player's side the game itself asks nothing (0x0072e570: no keys, that is all); Stewie's Tweaks
-	; bBarterCheckActorBuySellFlags=1 adds the flags there: bank.ini VendorFilter=1 is the same (iHSFVf).
-	; Never the merchant's own things on the SELL side (stolen from it, BarterMenu_RemoveStolenItems 0x0072eac0)
-	; M4: the buy-price perk (EP17) through FORESKIN.dll's FORESKIN:BuyPerk - 1 = ask it, 0 = no DLL / no answer
-	Let iHSFPk := 0
-	If iHSFSide == 1
-		If Eval (GetUIFloat "BarterMenu/BANK/_dll") == 1
-			Let iHSFPk := 1
-		EndIf
-	EndIf
-	Let iHSFSv := 0
-	Let iHSFVf := 1
-	If Eval IsFormValid rHSFM
-		Let rHSFMb := rHSFM.GetBaseObject
-		If iHSFSide == 2
-			Let iHSFSv := 1
-		EndIf
-	EndIf
-	If iHSFSide == 2
-		Let iHSFVf := GetINIFloat "BANK:VendorFilter" "FORESKIN/Addons/BANK/bank"
-	EndIf
-	; M5: the stash SEARCH box (Search.gek) - a name part, any case (" " = no search); the trader's own box
-	; (owner request 2026-12-14) in *BkQT
-	Let iHSFQ := 0
+	; M5: the SEARCH boxes (Search.gek): *BkQ the stash's, *BkQT the trader's (" " = no search)
 	If iHSFSide == 2
 		Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQ"
 	Else
 		Let sHSFQ := PlayerRef.AuxVarGetStr "*BkQT"
 	EndIf
-	If Eval (Sv_Length sHSFQ) > 1
-		Let iHSFQ := 1
-	ElseIf Eval (Sv_Length sHSFQ) == 1
-		If Eval (sHSFQ != " ")
-			Let iHSFQ := 1
-		EndIf
-	EndIf
-	; (letters outside English, any case: BANK.dll compares them, FindTx.gek)
-	If iHSFQ == 1
-		Let iHSFLen := Sv_Length sHSFQ
-		Let iHSFI := 0
-		While iHSFI < iHSFLen
-			Let iHSFT := Sv_GetChar sHSFQ iHSFI
-			If iHSFT < 0 || iHSFT > 127
-				Let iHSFQ := 2
-			EndIf
-			Let iHSFI += 1
-		Loop
-		If iHSFQ == 2
-			Let rHSFQf := CompileScript "BANK\FindTx.gek"
-			If Eval (IsFormValid rHSFQf) == 0
-				Let iHSFQ := 1
-			EndIf
-		EndIf
+	If Eval (Sv_Length sHSFQ) < 1
+		Let sHSFQ := " "
 	EndIf
 	; the lists change places: a drag that holds an index of the old one ends here
 	If Eval (GetUIFloat "BarterMenu/BANK/_dg") > 0
 		SetUIFloat "BarterMenu/BANK/_dg" 0
 		SetUIFloat "BarterMenu/BANK/Gh/visible" 0
 	EndIf
-	; M5e: one cell per base form AND unit value - the game keeps separate entries for the same thing (owner, hotkey,
-	; merchant container vs merchant), those are merged here with their counts summed; a different condition gives
-	; a different value and stays its own cell. Key "<form id> <value>" -> list index.
-	Let aHSFMap := Ar_Construct "stringmap"
+	; ---- 1.1.1: the rows come from BANK.dll (BANK:Stock: in _ss side, _sf filter, _sq the search; out _sn rows and the grid's
+	; _h0 - _h5, the filters that have something). It reads the two lists the game's own trade menu has ready: the whole stock
+	; of this trader as the engine gathers it, only what may be traded, at the price the engine takes (0x0072ED00). One cell per
+	; base form AND unit value (M5e): the game keeps the same thing in several entries, BANK.dll adds those up.
+	SetUIFloat "BarterMenu/BANK/_ss" iHSFSide
+	SetUIFloat "BarterMenu/BANK/_sf" iHSFFt
+	SetUIString "BarterMenu/BANK/_sq" (sHSFQ)
+	SetUIFloat "BarterMenu/BANK/_sn" 0
+	DispatchEventAlt "BANK:Stock"
+	Let iHSFLen := GetUIFloat "BarterMenu/BANK/_sn"
 	Let aHSFB := Ar_Construct "array"
 	Let aHSFCn := Ar_Construct "array"
 	Let aHSFV := Ar_Construct "array"
@@ -205,337 +126,111 @@ Begin Function { iHSFSide }
 	Let iHSFNpL := 0
 	Let iHSFNpO := 0
 	Let iHSFNpP := 0
-	; owner 18:9x: which filters have items on this side (the filter buttons' three states, grid _h0 - _h5)
-	Let iHSFHa1 := 0
-	Let iHSFHa2 := 0
-	Let iHSFHa3 := 0
-	Let iHSFHa4 := 0
-	Let iHSFHa5 := 0
-	; ---- the sources: trader = *BkSrc (Srcs.gek, from Make.gek: merchant container, the containers the merchant
-	; owns in its cell, the merchant last - the stock rule, NOTES "stock barter sources"), player = the player
-	; One more trader pass after them: the owned loose items of the cell (*BkLoose world refs, Srcs.gek), with the
-	; stock merchant filter (IsFilteredFromBarter 0x0072e6c0: the service flags, as the SELL side below).
-	Let iHSFNs := 1
-	Let iHSFLn := 0
-	If iHSFSide == 1
-		Let iHSFLn := PlayerRef.AuxVarSize "*BkSrc"
-		Let iHSFNs := iHSFLn + 1
-	EndIf
-	Let iHSFSrc := 0
-	While iHSFSrc < iHSFNs
-		Let iHSFOk := 0
-		Let iHSFMe := 0
-		Let iHSFLs := 0
-		If iHSFSide == 1 && iHSFSrc < iHSFLn
-			Let rHSFSrc := PlayerRef.AuxVarGetRef "*BkSrc" iHSFSrc
-			If Eval IsFormValid rHSFSrc
-				Let iHSFOk := 1
-				If rHSFSrc == rHSFM
-					Let iHSFMe := 1
+	Let iHSFI := 0
+	While iHSFI < iHSFLen
+		; row _ri: _rm mod index and _ro object id of the base (a float cannot hold a whole form id), _rc _rv _rp count, value, price
+		SetUIFloat "BarterMenu/BANK/_ri" iHSFI
+		DispatchEventAlt "BANK:Row"
+		Let iHSFT := GetUIFloat "BarterMenu/BANK/_rm"
+		Let iHSFK := GetUIFloat "BarterMenu/BANK/_ro"
+		Let rHSFB := BuildRef iHSFT iHSFK
+		Let fHSFRc := GetUIFloat "BarterMenu/BANK/_rc"
+		Let fHSFV := GetUIFloat "BarterMenu/BANK/_rv"
+		Let fHSFP := GetUIFloat "BarterMenu/BANK/_rp"
+		If Eval IsFormValid rHSFB
+			; picture and size: S.A.C.K.'s items_local.ini, then items.ini, else the Pip-Boy picture in one cell
+			Let iHSFW := 1
+			Let iHSFH := 1
+			Let iHSFOn := 0
+			Let iHSFCat := 0 - 1
+			Let sHSFV := "-"
+			Let sHSFNm := GetEditorID rHSFB
+			If Eval (Sv_Length sHSFNm) > 0
+				; S.P.E.R.M. 1.3 output (its own folder), else the older S.P.E.R.M. output and the pictures S.A.C.K. used to ship
+				Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/SPERM/items"
+				Let sHSFDir := "FORESKIN\SPERM"
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+					Let sHSFDir := "FORESKIN\Addons\SACK\Local"
+				EndIf
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+					Let sHSFDir := "FORESKIN\Addons\SACK\Items"
 				EndIf
 			EndIf
-		ElseIf iHSFSide == 1
-			Let iHSFLs := 1
-			If Eval IsFormValid rHSFM
-				Let rHSFMb := rHSFM.GetBaseObject
-				Let aHSFIt := Ar_Construct "array"
-				Let iHSFLsN := PlayerRef.AuxVarSize "*BkLoose"
-				Let iHSFJ := 0
-				While iHSFJ < iHSFLsN
-					Let rHSFR := PlayerRef.AuxVarGetRef "*BkLoose" iHSFJ
-					If Eval IsFormValid rHSFR
-						If Eval (rHSFR.GetDisabled) == 0
-							Ar_Append aHSFIt rHSFR
-						EndIf
-					EndIf
-					Let iHSFJ += 1
-				Loop
-				If Eval (Ar_Size aHSFIt) > 0
-					Let iHSFOk := 1
+			; the items the engine makes itself (Bobby Pin = Lockpick 0000000A, caps) give no EditorID in
+			; game: S.A.C.K.'s index has them as Fid<form id> too (same key as S.A.C.K. Fill.gek 1.2)
+			If Eval (Sv_Length sHSFV) < 5
+				Let sHSFNm := "Fid" + (Sv_Construct "%i" rHSFB)
+				; S.P.E.R.M. 1.3 output (its own folder), else the older S.P.E.R.M. output and the pictures S.A.C.K. used to ship
+				Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/SPERM/items"
+				Let sHSFDir := "FORESKIN\SPERM"
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
+					Let sHSFDir := "FORESKIN\Addons\SACK\Local"
+				EndIf
+				If Eval (Sv_Length sHSFV) < 5
+					Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
+					Let sHSFDir := "FORESKIN\Addons\SACK\Items"
 				EndIf
 			EndIf
-		Else
-			Let rHSFSrc := PlayerRef
-			Let iHSFOk := 1
+			If Eval (Sv_Length sHSFV) > 4
+				Let aHSFP := Sv_Split (sHSFV) ","
+				If Eval (Ar_Size aHSFP) >= 3
+					Let sHSFPic := sHSFDir + "\" + aHSFP[0] + ".dds"
+					Let iHSFW := ToNumber (aHSFP[1])
+					Let iHSFH := ToNumber (aHSFP[2])
+					Let iHSFOn := 1
+				EndIf
+				If Eval (Ar_Size aHSFP) >= 4
+					Let iHSFCat := ToNumber (aHSFP[3])
+				EndIf
+			EndIf
+			; which folder the picture came from (the log line below)
+			If iHSFOn == 0
+				Let iHSFNpP += 1
+			ElseIf Eval (sHSFDir == "FORESKIN\SPERM")
+				Let iHSFNpS += 1
+			ElseIf Eval (sHSFDir == "FORESKIN\Addons\SACK\Local")
+				Let iHSFNpL += 1
+			Else
+				Let iHSFNpO += 1
+			EndIf
+			If iHSFOn == 0
+				Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
+				If iHSFPicOk == 1
+					Let sHSFPic := Call rHSFPicFn rHSFB
+				EndIf
+			EndIf
+			If iHSFW > 10
+				Let iHSFW := 10
+			ElseIf iHSFW < 1
+				Let iHSFW := 1
+			EndIf
+			If iHSFH > 13
+				Let iHSFH := 13
+			ElseIf iHSFH < 1
+				Let iHSFH := 1
+			EndIf
+			If iHSFCat < 0
+				Let iHSFCat := 0
+				If Eval IsFormValid rHSFCatFn
+					Let iHSFCat := Call rHSFCatFn rHSFB
+				EndIf
+			EndIf
+			Ar_Append aHSFB rHSFB
+			Let fHSFN := fHSFRc
+			Ar_Append aHSFCn fHSFN
+			Ar_Append aHSFV fHSFV
+			Ar_Append aHSFPr fHSFP
+			Ar_Append aHSFPic sHSFPic
+			Ar_Append aHSFW iHSFW
+			Ar_Append aHSFH iHSFH
+			Ar_Append aHSFIx iHSFOn
+			Ar_Append aHSFCt iHSFCat
+			Let iHSFN += 1
 		EndIf
-		If iHSFOk == 1
-			If iHSFLs == 0
-				Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
-			EndIf
-			Let iHSFLen := Ar_Size aHSFIt
-			Let iHSFI := 0
-			While iHSFI < iHSFLen
-				Let rHSFR := aHSFIt[iHSFI]
-				Let rHSFB := rHSFR.GetBaseObject
-				Let iHSFOk := 1
-				If Eval (rHSFB == rHSFCaps)
-					Let iHSFOk := 0
-				EndIf
-				Let sHSFNm := Sv_Construct "%n" rHSFB
-				; (xNVSE writes "<no name>" for a thing without one)
-				If Eval (Sv_Length sHSFNm) < 1 || ((Sv_Find "<" sHSFNm) == 0)
-					Let iHSFOk := 0
-				EndIf
-				If iHSFOk == 1 && iHSFQ == 1
-					If Eval (Sv_Find (sHSFQ) sHSFNm) < 0
-						Let iHSFOk := 0
-					EndIf
-				ElseIf iHSFOk == 1 && iHSFQ == 2
-					Let iHSFOk := Call rHSFQf (sHSFNm) (sHSFQ)
-				EndIf
-				If iHSFOk == 1 && iHSFMe == 1
-					If Eval (rHSFM.GetEquipped rHSFB) == 1
-						Let iHSFOk := 0
-					EndIf
-				EndIf
-				If iHSFOk == 1
-					Let fHSFV := rHSFR.GetCalculatedItemValue
-					If fHSFV < 0
-						Let iHSFOk := 0
-					EndIf
-				EndIf
-				; owner request 2026-12-14 ("dont display the equiped item"): a worn / held entry of the player is its own
-				; inventory reference (its own extra data), left out (xNVSE IsEquipped); Move.gek never takes one either
-				Let fHSFRc := rHSFR.GetRefCount
-				If iHSFOk == 1 && iHSFSide == 2
-					If Eval (rHSFR.IsEquipped) == 1
-						Let iHSFOk := 0
-					EndIf
-				EndIf
-				If iHSFOk == 1 && iHSFSv == 1
-					Let rHSFOw := rHSFR.GetOwner
-					If Eval IsFormValid rHSFOw
-						If rHSFOw == rHSFM || rHSFOw == rHSFMb
-							Let iHSFOk := 0
-						ElseIf Eval (GetType rHSFOw) == 8
-							; owned by a faction the merchant is in (the stock IsAnOwner also asks the rank - not here)
-							If Eval (rHSFM.GetInFaction rHSFOw) == 1
-								Let iHSFOk := 0
-							EndIf
-						EndIf
-					EndIf
-				EndIf
-				If iHSFOk == 1 && (iHSFSv == 1 || iHSFSide == 1)
-					Let iHSFTy := GetType rHSFB
-					Let iHSFSf := 1
-					If iHSFTy == 46
-						Let iHSFSf := 0
-					ElseIf iHSFVf != 1
-					ElseIf iHSFTy == 40 || iHSFTy == 41
-						Let iHSFSf := GetServiceFlag rHSFMb 1
-					ElseIf iHSFTy == 24
-						Let iHSFSf := GetServiceFlag rHSFMb 2
-					ElseIf iHSFTy == 25
-						Let iHSFSf := GetServiceFlag rHSFMb 8
-					ElseIf iHSFTy == 31 || iHSFTy == 50 || iHSFTy == 103
-						Let iHSFSf := GetServiceFlag rHSFMb 1024
-					ElseIf iHSFTy == 49
-						Let iHSFSf := 0
-						If fHSFV > 0
-							Let iHSFSf := GetServiceFlag rHSFMb 1024
-						EndIf
-					ElseIf iHSFTy == 47
-						; aid by its equip type, as IsFilteredFromBarter: 10 chems 32, 11 stimpaks 64, 12 food 16,
-						; 13 alcohol 4; any other equip type is taken
-						Let iHSFT := GetEquipType rHSFB
-						If iHSFT == 10
-							Let iHSFSf := GetServiceFlag rHSFMb 32
-						ElseIf iHSFT == 11
-							Let iHSFSf := GetServiceFlag rHSFMb 64
-						ElseIf iHSFT == 12
-							Let iHSFSf := GetServiceFlag rHSFMb 16
-						ElseIf iHSFT == 13
-							Let iHSFSf := GetServiceFlag rHSFMb 4
-						EndIf
-					EndIf
-					If iHSFSf != 1
-						Let iHSFOk := 0
-					EndIf
-				EndIf
-				If iHSFOk == 1
-					Let iHSFTy := GetType rHSFB
-					If iHSFTy == 40
-						Let iHSFHa1 := 1
-					ElseIf iHSFTy == 41
-						Let iHSFHa2 := 1
-					ElseIf iHSFTy == 24
-						Let iHSFHa3 := 1
-					ElseIf iHSFTy == 47
-						Let iHSFHa4 := 1
-					Else
-						Let iHSFHa5 := 1
-					EndIf
-				EndIf
-				If iHSFOk == 1 && iHSFFt > 0
-					Let iHSFTy := GetType rHSFB
-					Let iHSFOk := 0
-					If iHSFFt == 1 && iHSFTy == 40
-						Let iHSFOk := 1
-					ElseIf iHSFFt == 2 && iHSFTy == 41
-						Let iHSFOk := 1
-					ElseIf iHSFFt == 3 && iHSFTy == 24
-						Let iHSFOk := 1
-					ElseIf iHSFFt == 4 && iHSFTy == 47
-						Let iHSFOk := 1
-					ElseIf iHSFFt == 5 && iHSFTy != 40 && iHSFTy != 41 && iHSFTy != 24 && iHSFTy != 47
-						Let iHSFOk := 1
-					EndIf
-				EndIf
-				If iHSFOk == 1
-					Let sHSFKy := Sv_Construct "%i %.2f" rHSFB fHSFV
-					If Eval (Ar_HasKey aHSFMap sHSFKy)
-						Let iHSFT := aHSFMap[sHSFKy]
-						Let fHSFAdd := aHSFCn[iHSFT]
-						Let fHSFN := fHSFRc
-						Let aHSFCn[iHSFT] := fHSFAdd + fHSFN
-						Let iHSFOk := 0
-					EndIf
-				EndIf
-				If iHSFOk == 1
-					; the price, as the stock menu: value x mult, the dialogue discount, rounded (to 1 over 1, else to
-					; 0.1), never under the value when buying nor over it when selling
-					; (casino chips 108 and Caravan / NCR / Legion money 116: the value itself, both ways, as BarterMenu_GetSortValue)
-					Let iHSFTy := GetType rHSFB
-					If iHSFTy == 108 || iHSFTy == 116
-						Let fHSFP := fHSFV
-					Else
-						Let fHSFP := fHSFV * fHSFMult
-						If iHSFSide == 1
-							If fHSFDisc > 0
-								Let fHSFP := fHSFP * (1 - fHSFDisc / 100)
-							ElseIf fHSFDisc < 0
-								Let fHSFP := fHSFP * (1 - fHSFDisc / 100)
-							EndIf
-						Else
-							If fHSFDisc != 0
-								Let fHSFP := fHSFP * (1 + fHSFDisc / 100)
-							EndIf
-						EndIf
-						; the buy-price perk entry point, as BarterMenu_GetSortValue: after the discount, before rounding
-						If iHSFPk == 1
-							Let sHSFId := Sv_Construct "%i" rHSFB
-							Let fHSFHi := ToNumber (sHSFId[0:3]) 1
-							Let fHSFLo := ToNumber (sHSFId[4:7]) 1
-							SetUIFloat "BarterMenu/BANK/_pfh" fHSFHi
-							SetUIFloat "BarterMenu/BANK/_pfl" fHSFLo
-							SetUIFloat "BarterMenu/BANK/_pa" fHSFP
-							SetUIFloat "BarterMenu/BANK/_pok" 0
-							DispatchEventAlt "FORESKIN:BuyPerk"
-							If Eval (GetUIFloat "BarterMenu/BANK/_pok") == 1
-								Let fHSFP := GetUIFloat "BarterMenu/BANK/_pa"
-							Else
-								Let iHSFPk := 0
-								WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN.dll did not answer FORESKIN:BuyPerk (older DLL) - buy prices without the EP17 perk"
-							EndIf
-						EndIf
-						If fHSFP > 1
-							Let fHSFP := Floor (fHSFP + 0.5)
-						Else
-							Let fHSFP := Floor (fHSFP * 10 + 0.5) / 10
-						EndIf
-						If iHSFSide == 1 && fHSFP < fHSFV
-							Let fHSFP := fHSFV
-						ElseIf iHSFSide == 2 && fHSFP > fHSFV
-							Let fHSFP := fHSFV
-						EndIf
-					EndIf
-					; picture and size: S.A.C.K.'s items_local.ini, then items.ini, else the Pip-Boy picture in one cell
-					Let iHSFW := 1
-					Let iHSFH := 1
-					Let iHSFOn := 0
-					Let iHSFCat := 0 - 1
-					Let sHSFV := "-"
-					Let sHSFNm := GetEditorID rHSFB
-					If Eval (Sv_Length sHSFNm) > 0
-						; S.P.E.R.M. 1.3 output (its own folder), else the older S.P.E.R.M. output and the pictures S.A.C.K. used to ship
-						Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/SPERM/items"
-						Let sHSFDir := "FORESKIN\SPERM"
-						If Eval (Sv_Length sHSFV) < 5
-							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
-							Let sHSFDir := "FORESKIN\Addons\SACK\Local"
-						EndIf
-						If Eval (Sv_Length sHSFV) < 5
-							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
-							Let sHSFDir := "FORESKIN\Addons\SACK\Items"
-						EndIf
-					EndIf
-					; the items the engine makes itself (Bobby Pin = Lockpick 0000000A, caps) give no EditorID in
-					; game: S.A.C.K.'s index has them as Fid<form id> too (same key as S.A.C.K. Fill.gek 1.2)
-					If Eval (Sv_Length sHSFV) < 5
-						Let sHSFNm := "Fid" + (Sv_Construct "%i" rHSFB)
-						; S.P.E.R.M. 1.3 output (its own folder), else the older S.P.E.R.M. output and the pictures S.A.C.K. used to ship
-						Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/SPERM/items"
-						Let sHSFDir := "FORESKIN\SPERM"
-						If Eval (Sv_Length sHSFV) < 5
-							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items_local"
-							Let sHSFDir := "FORESKIN\Addons\SACK\Local"
-						EndIf
-						If Eval (Sv_Length sHSFV) < 5
-							Let sHSFV := GetINIString ("Icon:" + sHSFNm) "FORESKIN/Addons/SACK/items"
-							Let sHSFDir := "FORESKIN\Addons\SACK\Items"
-						EndIf
-					EndIf
-					If Eval (Sv_Length sHSFV) > 4
-						Let aHSFP := Sv_Split (sHSFV) ","
-						If Eval (Ar_Size aHSFP) >= 3
-							Let sHSFPic := sHSFDir + "\" + aHSFP[0] + ".dds"
-							Let iHSFW := ToNumber (aHSFP[1])
-							Let iHSFH := ToNumber (aHSFP[2])
-							Let iHSFOn := 1
-						EndIf
-						If Eval (Ar_Size aHSFP) >= 4
-							Let iHSFCat := ToNumber (aHSFP[3])
-						EndIf
-					EndIf
-					; which folder the picture came from (the log line below)
-					If iHSFOn == 0
-						Let iHSFNpP += 1
-					ElseIf Eval (sHSFDir == "FORESKIN\SPERM")
-						Let iHSFNpS += 1
-					ElseIf Eval (sHSFDir == "FORESKIN\Addons\SACK\Local")
-						Let iHSFNpL += 1
-					Else
-						Let iHSFNpO += 1
-					EndIf
-					If iHSFOn == 0
-						Let sHSFPic := "FORESKIN\Prompt\prompt_item.dds"
-						If iHSFPicOk == 1
-							Let sHSFPic := Call rHSFPicFn rHSFB
-						EndIf
-					EndIf
-					If iHSFW > 10
-						Let iHSFW := 10
-					ElseIf iHSFW < 1
-						Let iHSFW := 1
-					EndIf
-					If iHSFH > 13
-						Let iHSFH := 13
-					ElseIf iHSFH < 1
-						Let iHSFH := 1
-					EndIf
-					If iHSFCat < 0
-						Let iHSFCat := 0
-						If Eval IsFormValid rHSFCatFn
-							Let iHSFCat := Call rHSFCatFn rHSFB
-						EndIf
-					EndIf
-					Ar_Append aHSFB rHSFB
-					Let fHSFN := fHSFRc
-					Ar_Append aHSFCn fHSFN
-					Ar_Append aHSFV fHSFV
-					Ar_Append aHSFPr fHSFP
-					Ar_Append aHSFPic sHSFPic
-					Ar_Append aHSFW iHSFW
-					Ar_Append aHSFH iHSFH
-					Ar_Append aHSFIx iHSFOn
-					Ar_Append aHSFCt iHSFCat
-					Let aHSFMap[sHSFKy] := iHSFN
-					Let iHSFN += 1
-				EndIf
-				Let iHSFI += 1
-			Loop
-		EndIf
-		Let iHSFSrc += 1
+		Let iHSFI += 1
 	Loop
 	; ---- sorted: biggest first, then the game's order
 	Let aHSFOrd := Ar_Construct "array"
@@ -680,16 +375,6 @@ Begin Function { iHSFSide }
 	EndIf
 	SetUIFloat (sHSFG + "/_pgn") fHSFS
 	SetUIFloat (sHSFG + "/_cnt") iHSFN
-	SetUIFloat (sHSFG + "/_h1") iHSFHa1
-	SetUIFloat (sHSFG + "/_h2") iHSFHa2
-	SetUIFloat (sHSFG + "/_h3") iHSFHa3
-	SetUIFloat (sHSFG + "/_h4") iHSFHa4
-	SetUIFloat (sHSFG + "/_h5") iHSFHa5
-	If iHSFHa1 + iHSFHa2 + iHSFHa3 + iHSFHa4 + iHSFHa5 > 0
-		SetUIFloat (sHSFG + "/_h0") 1
-	Else
-		SetUIFloat (sHSFG + "/_h0") 0
-	EndIf
 	Let fHSFV := GetUIFloat (sHSFG + "/_pg")
 	Let fHSFP := iHSFPn - 13
 	If fHSFP < 0
@@ -708,6 +393,6 @@ Begin Function { iHSFSide }
 	If Eval IsFormValid rHSFR
 		Call rHSFR iHSFSide
 	EndIf
-	Sv_Destruct sHSFG sHSFA sHSFNm sHSFV sHSFPic sHSFDir sHSFId
+	Sv_Destruct sHSFG sHSFA sHSFNm sHSFV sHSFPic sHSFDir sHSFQ
 
 End

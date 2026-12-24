@@ -1,6 +1,5 @@
 Int iHSFBkMenu
 Ref rHSFBkM
-Ref rHSFBkC
 Ref rHSFFn
 Float fHSFBkA
 Float fHSFBkB
@@ -130,57 +129,24 @@ Begin Function { iHSFBkMenu }
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Grid.gek did NOT compile - see nvse.log"
 		EndIf
 	EndIf
-	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
+	; ---- 1.1.1: BANK.dll makes ready for this trade (BANK:Open: its traits on this tile, _bk 1, discount, mults, both caps,
+	; Esc and typing). Without its answer there are no goods and no deal: the game's own trade menu stays.
+	DispatchEventAlt "BANK:Open"
+	If Eval (GetUIFloat "BarterMenu/BANK/_bk") != 1
+		SetUIFloat "BarterMenu/BANK/visible" 0
 		ForEach aHSFBkE <- aHSFBkL
 			Let sHSFBkT := "BarterMenu/NOGLOW_BRANCH/" + aHSFBkE["value"] + "/visible"
 			SetUIFloat (sHSFBkT) 1
 		Loop
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: frame not built - the stock menu is shown again"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: frame not built or no answer from BANK.dll (see BANK_dll.log) - the stock menu is shown again"
 		Return
-	EndIf
-	; ---- discount and mults from the open menu (FORESKIN.dll, read only), compared with JIP GetBarterPriceMult
-	DispatchEventAlt "FORESKIN:BarterDiscount"
-	Let fHSFBkA := GetUIFloat "BarterMenu/BANK/_dll"
-	Let fHSFBkD := GetUIFloat "BarterMenu/BANK/_disc"
-	Let fHSFBkX := GetBarterPriceMult 0
-	Let fHSFBkY := GetBarterPriceMult 1
-	If fHSFBkA == 1
-		Let fHSFBkW := GetUIFloat "BarterMenu/BANK/_bm"
-		Let fHSFBkH := GetUIFloat "BarterMenu/BANK/_sm"
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DLL discount %g, buy x%.4f sell x%.4f (JIP %.4f %.4f)" fHSFBkD fHSFBkW fHSFBkH fHSFBkX fHSFBkY
-	Else
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN.dll did not answer FORESKIN:BarterDiscount (old DLL?) - discount unknown, JIP mults %.4f %.4f" fHSFBkX fHSFBkY
-		SetUIFloat "BarterMenu/BANK/_bm" fHSFBkX
-		SetUIFloat "BarterMenu/BANK/_sm" fHSFBkY
-		SetUIFloat "BarterMenu/BANK/_disc" 0
-		Let fHSFBkD := 0
 	EndIf
 	; ---- M3: an empty deal tray for this trade (its AuxVars outlive the menu)
 	Let rHSFFn := CompileScript "BANK\Tray.gek"
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn 3 0 0
 	EndIf
-	; ---- the trader's stock sources (*BkSrc: merchant container, the containers it owns in its cell, the merchant),
-	; the stock BarterMenu rule (Srcs.gek, NOTES "stock barter sources"), before Pack.gek reads them
-	Let fHSFBkC := 0
-	Let rHSFFn := CompileScript "BANK\Srcs.gek"
-	If Eval IsFormValid rHSFFn
-		Let fHSFBkC := Call rHSFFn
-	Else
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Srcs.gek did NOT compile - see nvse.log - the trader side shows the merchant container and the merchant only"
-		PlayerRef.AuxVarErase "*BkSrc"
-		Let iHSFBkI := 0
-		Let rHSFBkM := GetMenuTargetRef 1053
-		If Eval IsFormValid rHSFBkM
-			Let rHSFBkC := rHSFBkM.GetMerchantContainer
-			If Eval IsFormValid rHSFBkC
-				PlayerRef.AuxVarSetRef "*BkSrc" rHSFBkC iHSFBkI
-				Let iHSFBkI += 1
-			EndIf
-			PlayerRef.AuxVarSetRef "*BkSrc" rHSFBkM iHSFBkI
-		EndIf
-	EndIf
-	; ---- both lists (M2: read only)
+	; ---- both lists
 	Let rHSFFn := CompileScript "BANK\Pack.gek"
 	If Eval IsFormValid rHSFFn
 		Call rHSFFn 1
@@ -191,25 +157,16 @@ Begin Function { iHSFBkMenu }
 	; ---- merchant, caps
 	Let rHSFBkM := GetMenuTargetRef 1053
 	If Eval IsFormValid rHSFBkM
-		Let fHSFBkA := rHSFBkM.GetBarterGoldAlt
-		; (the caps in the containers the trader owns in its cell are in it already: the stock total counts the merged
-		; copy, UpdateCapsLabels 0x0072db60. 1.1 added Srcs.gek's figure once more and could take goods it did not pay)
-		Let fHSFBkB := PlayerRef.GetItemCount Caps001
-		SetUIFloat "BarterMenu/BANK/_tc" fHSFBkA
-		SetUIFloat "BarterMenu/BANK/_pc" fHSFBkB
-		Let rHSFBkC := rHSFBkM.GetMerchantContainer
+		Let fHSFBkA := GetUIFloat "BarterMenu/BANK/_tc"
+		Let fHSFBkB := GetUIFloat "BarterMenu/BANK/_pc"
+		Let fHSFBkD := GetUIFloat "BarterMenu/BANK/_disc"
 		Let sHSFBkT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFBkM fHSFBkA fHSFBkB fHSFBkD
 		SetUIString "BarterMenu/BANK/Ttl/string" (sHSFBkT)
 		Let rHSFFn := CompileScript "BANK\Wt.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
 		EndIf
-		Let iHSFBkI := PlayerRef.AuxVarSize "*BkSrc"
-		If Eval IsFormValid rHSFBkC
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, container %n (%i), %g stock sources" rHSFBkM rHSFBkM fHSFBkA rHSFBkC rHSFBkC iHSFBkI
-		Else
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, no merchant container, %g stock sources" rHSFBkM rHSFBkM fHSFBkA iHSFBkI
-		EndIf
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, discount %g" rHSFBkM rHSFBkM fHSFBkA fHSFBkD
 		Sv_Destruct sHSFBkT
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: GetMenuTargetRef 1053 gave no merchant"

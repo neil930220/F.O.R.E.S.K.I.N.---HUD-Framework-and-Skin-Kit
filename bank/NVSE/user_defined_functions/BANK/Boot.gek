@@ -8,7 +8,7 @@ Begin Function {}
 	Float fHSFBkM
 	String_Var sHSFBkS
 
-	; Enabled=0 in bank.ini, ShowOff xNVSE missing (Pack.gek does not compile: no goods, no trade) or a FORESKIN.dll older
+	; Enabled=0 in bank.ini, ShowOff xNVSE missing (Info.gek does not compile), a file of it broken or a FORESKIN.dll older
 	; than 1.4.1 (no discounts, wrong prices): the game's own trade menu stays, and a message says why
 	Let sHSFBkS := GetINIString "BANK:Enabled" "FORESKIN/Addons/BANK/bank"
 	If Eval sHSFBkS == "0"
@@ -16,15 +16,22 @@ Begin Function {}
 		Return
 	EndIf
 	Let rHSFBkO := CompileScript "BANK\Pack.gek"
-	If Eval (IsFormValid rHSFBkO) == 0
+	Let rHSFBkC := CompileScript "BANK\Info.gek"
+	If Eval (IsFormValid rHSFBkO) == 0 || (IsFormValid rHSFBkC) == 0
 		MessageEx "B.A.N.K. is off: it needs ShowOff xNVSE (or a file of it is broken, see nvse.log)"
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Pack.gek did NOT compile (ShowOff xNVSE missing?) - the game's trade menu stays"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: Pack.gek or Info.gek did NOT compile (ShowOff xNVSE missing?) - the game's trade menu stays"
 		Return
 	EndIf
 	Let fHSFBkD := GetPluginVersion "FORESKIN"
 	If fHSFBkD < 2
 		MessageEx "B.A.N.K. is off: it needs F.O.R.E.S.K.I.N. 1.4.1 or newer"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: FORESKIN.dll missing or older than 1.4.1 (plugin version %g) - the game's trade menu stays" fHSFBkD
+		Return
+	EndIf
+	Let fHSFBkD := GetPluginVersion "BANK"
+	If fHSFBkD < 2
+		MessageEx "B.A.N.K. is off: its own BANK.dll is missing or too old - install the whole mod again"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: BANK.dll missing or older than 0.6 (plugin version %g) - the game's trade menu stays" fHSFBkD
 		Return
 	EndIf
 	Let rHSFBkO := CompileScript "BANK\Open.gek"
@@ -65,6 +72,6 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*BkSnH" 1
 	EndIf
 	Sv_Destruct sHSFBkS
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build M7 - trade menu handlers registered (layout from style.ini [Layout], deal grid, Space = DEAL, styles from style.ini, debug %g, sounds %g)" fHSFBkD fHSFBkM
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build 1.1.1 - trade menu handlers registered (debug %g, sounds %g)" fHSFBkD fHSFBkM
 
 End

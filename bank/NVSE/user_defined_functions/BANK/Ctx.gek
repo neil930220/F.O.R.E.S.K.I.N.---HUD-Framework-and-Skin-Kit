@@ -133,7 +133,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				Let fHSFU := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFIx
 			Else
 				Let iHSFIx := fHSFB
-				Let iHSFSd := PlayerRef.AuxVarGetFlt "*BkDs" 0
+				Let iHSFSd := PlayerRef.AuxVarGetFlt "*BkDSd" iHSFIx
 				Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" iHSFIx
 				Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDV" iHSFIx
 				Let fHSFAm := PlayerRef.AuxVarGetFlt "*BkDC" iHSFIx
@@ -497,11 +497,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				If fHSFQy < 0
 					Let fHSFQy := 0 - fHSFQy
 				EndIf
-				; (whole caps as the deal counts them: a buy rounds down, a sale up)
+				; (whole caps as Tray.gek counts them)
 				If iHSFSd == 2
-					Let fHSFQy := 0 - (Floor (0 - fHSFQy))
+					Let fHSFQy := Floor (fHSFQy + 0.005)
 				Else
-					Let fHSFQy := Floor fHSFQy
+					Let fHSFQy := 0 - (Floor (0.005 - fHSFQy))
 				EndIf
 				Let sHSFT := Sv_Construct "%.0f" fHSFQy
 				SetUIString "BarterMenu/BANK/Amt/P/string" (sHSFT)

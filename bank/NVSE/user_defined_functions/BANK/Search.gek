@@ -4,11 +4,7 @@ String_Var sHSFQK
 String_Var sHSFBx
 String_Var sHSFG
 Array_Var aHSFK
-Array_Var aHSFP
-Array_Var aHSFE
 String_Var sHSFQ
-String_Var sHSFC
-String_Var sHSFMap
 String_Var sHSFT
 Ref rHSFFn
 Int iHSFSd
@@ -16,64 +12,52 @@ Ref rHSFSn
 Int iHSFI
 Int iHSFN
 Int iHSFK
-Int iHSFDn
-Int iHSFWas
 Int iHSFCh
 Int iHSFGo
 Int iHSFOn
+Int iHSFNw
 Float fHSFF
 Float fHSFC
 
 Begin Function { iHSFOp, iHSFSide }
 
-	; The stash SEARCH box (static tiles StQ box, StQt text, StQx clear mark). Query in *BkQ (" " = empty), focus in
-	; *BkSF, a pending re-pack in *BkQn (frames left). Ops: 1 every frame while focused (Tick.gek): typed keys,
-	; 2 focus (click on the box), 3 unfocus (click elsewhere, Enter, another menu on top, LEAVE), 4 keys back only
-	; (the menu is gone - touches no tile), 5 clear (click on the X). While focused the typed keys are taken from the
-	; game with DisableKey (only keys that were not disabled already, list *BkKd) and read raw (IsKeyPressed k 2 sees
-	; disabled keys); every exit gives them back (op 3 / 4). A-Z, 0-9, punctuation, space, Backspace, Enter.
+	; The two SEARCH boxes (static tiles StQ box, StQt text, StQx clear mark; the trader's TrQ*). Query in *BkQ / *BkQT
+	; (" " = empty), focus in *BkSF, a pending re-pack in *BkQn (frames left). Ops: 1 every frame while focused (Tick.gek;
+	; iHSFSide 1 = BANK.dll has news), 2 focus (click on the box), 3 unfocus (click elsewhere, Enter, Esc, another menu on
+	; top, LEAVE), 4 keys back only (the menu is gone - touches no tile), 5 clear (click on the X).
+	; 1.1.1: what is typed comes from BANK.dll (BANK:Type _to 1 starts with the text _tq, 0 ends): it takes the key presses
+	; out of the game's own input queue (0x00A23820), one by one and in order, so a fast typist loses no letter at a low
+	; frame rate, the game's menus never see them, and a held Backspace goes on erasing. The letters are those of the
+	; keyboard layout in use. BANK:Frame (Tick.gek) says when there is news: _tq the text, _tyn keys typed, _tye 1 Enter.
+	; DisableKey keeps the same keys from other mods' hotkeys while the box has the focus (list *BkKd: only keys that were
+	; not disabled already); every exit gives them back (op 3 / 4). Scan codes: the letter block 2 - 13, 16 - 27, 30 - 41,
+	; 43 - 53, 86, Space, Backspace, Enter, the number pad.
 	Let aHSFK := Ar_Construct "array"
-	Let iHSFK := 16
-	While iHSFK <= 25
-		Ar_Append aHSFK iHSFK
-		Let iHSFK += 1
-	Loop
-	Let iHSFK := 30
-	While iHSFK <= 38
-		Ar_Append aHSFK iHSFK
-		Let iHSFK += 1
-	Loop
-	Let iHSFK := 44
-	While iHSFK <= 50
-		Ar_Append aHSFK iHSFK
-		Let iHSFK += 1
-	Loop
 	Let iHSFK := 2
-	While iHSFK <= 11
+	While iHSFK <= 57
+		If iHSFK != 15 && iHSFK != 29 && iHSFK != 42 && iHSFK != 54 && iHSFK != 56
+			Ar_Append aHSFK iHSFK
+		EndIf
+		Let iHSFK += 1
+	Loop
+	Let iHSFK := 71
+	While iHSFK <= 83
 		Ar_Append aHSFK iHSFK
 		Let iHSFK += 1
 	Loop
-	; . , - ' / numpad . numpad - = ;
-	Let aHSFP := Ar_List 52, 51, 12, 40, 53, 83, 74, 13, 39, 57
-	ForEach aHSFE <- aHSFP
-		Let iHSFK := aHSFE["value"]
-		Ar_Append aHSFK iHSFK
-	Loop
-	Ar_Append aHSFK 14
-	Ar_Append aHSFK 28
-	; one character per key above (index 0 - 44, 45 = space), the second with Shift held: ( ) on 9 0, + on =, the
-	; semicolon key gives a colon both ways (a semicolon cannot stand in a script string)
-	Let sHSFMap := "QWERTYUIOPASDFGHJKLZXCVBNM1234567890.,-'/.-=: "
-	If IsKeyPressed 42 2
-		Let sHSFMap := "QWERTYUIOPASDFGHJKLZXCVBNM12345678().,-'/.-+: "
-	ElseIf IsKeyPressed 54 2
-		Let sHSFMap := "QWERTYUIOPASDFGHJKLZXCVBNM12345678().,-'/.-+: "
-	EndIf
+	Ar_Append aHSFK 86
+	Ar_Append aHSFK 156
+	Ar_Append aHSFK 181
 	Let iHSFN := Ar_Size aHSFK
 	Let fHSFF := PlayerRef.AuxVarGetFlt "*BkSF"
 	; owner request 2026-12-14 ("add search to trader too"): two boxes, the stash's (side 2: *BkQ, tiles StQ*) and
 	; the trader's (side 1: *BkQT, TrQ*); one focused at a time, *BkSS = its side. iHSFSide 0 = the focused one.
 	; Focusing the other box first lets the focused one go (op 3 on it).
+	Let iHSFNw := 0
+	If iHSFOp == 1
+		Let iHSFNw := iHSFSide
+		Let iHSFSide := 0
+	EndIf
 	If iHSFSide == 0
 		Let iHSFSide := PlayerRef.AuxVarGetFlt "*BkSS"
 	EndIf
@@ -107,18 +91,15 @@ Begin Function { iHSFOp, iHSFSide }
 	EndIf
 	Let iHSFCh := 0
 	Let iHSFGo := 0
-	; ---- 2: focus - take the keys (state now kept, so a key held while clicking does not type)
+	; ---- 2: focus - take the keys
 	If iHSFOp == 2
 		If fHSFF == 1
 			Return
 		EndIf
-		PlayerRef.AuxVarErase "*BkKp"
 		PlayerRef.AuxVarErase "*BkKd"
 		Let iHSFI := 0
 		While iHSFI < iHSFN
 			Let iHSFK := aHSFK[iHSFI]
-			Let iHSFDn := IsKeyPressed iHSFK 2
-			PlayerRef.AuxVarSetFlt "*BkKp" iHSFDn iHSFI
 			If Eval (IsKeyDisabled iHSFK) == 0
 				DisableKey iHSFK 1
 				PlayerRef.AuxVarSetFlt "*BkKd" 1 iHSFI
@@ -127,62 +108,34 @@ Begin Function { iHSFOp, iHSFSide }
 			EndIf
 			Let iHSFI += 1
 		Loop
+		SetUIString "BarterMenu/BANK/_tq" (sHSFQ)
+		SetUIFloat "BarterMenu/BANK/_to" 1
+		DispatchEventAlt "BANK:Type"
 		PlayerRef.AuxVarSetFlt "*BkSF" 1
 		Let fHSFF := 1
 		Let iHSFCh := 1
 	EndIf
-	; ---- 1: typed keys, on the press only
+	; ---- 1: what was typed since the last frame
 	If iHSFOp == 1
 		If fHSFF != 1
 			Return
 		EndIf
 		Let iHSFSd := 0
-		Let iHSFI := 0
-		While iHSFI < iHSFN
-			Let iHSFK := aHSFK[iHSFI]
-			Let iHSFDn := IsKeyPressed iHSFK 2
-			Let iHSFWas := PlayerRef.AuxVarGetFlt "*BkKp" iHSFI
-			If iHSFDn != iHSFWas
-				PlayerRef.AuxVarSetFlt "*BkKp" iHSFDn iHSFI
-				If iHSFDn == 1
-					; owner request 2026-12-14: a terminal key click per key, Enter its own (Snd.gek 13 / 14)
-					Let iHSFSd := 13
-					If iHSFI == 47
-						Let iHSFSd := 14
-					EndIf
-					If iHSFI < 46
-						Let sHSFC := sHSFMap[iHSFI:iHSFI]
-						; the letter of the keyboard layout in use (BANK.dll) - not for the blank and the number pad
-						If iHSFK != 57 && iHSFK != 74 && iHSFK != 83
-							Let sHSFT := Call (CompileScript "BANK\KeyChr.gek") iHSFK
-							If Eval (Sv_Length sHSFT) == 1
-								Let sHSFC := sHSFT
-							EndIf
-						EndIf
-						If Eval (sHSFQ == " ")
-							If iHSFI < 45
-								Let sHSFQ := sHSFC
-								Let iHSFCh := 2
-							EndIf
-						ElseIf Eval (Sv_Length sHSFQ) < 20
-							Let sHSFQ := sHSFQ + sHSFC
-							Let iHSFCh := 2
-						EndIf
-					ElseIf iHSFI == 46
-						If Eval (Sv_Length sHSFQ) > 1
-							Let iHSFK := (Sv_Length sHSFQ) - 2
-							Let sHSFQ := sHSFQ[0:iHSFK]
-						Else
-							Let sHSFQ := " "
-						EndIf
-						Let iHSFCh := 2
-					ElseIf iHSFI == 47
-						Let iHSFOp := 3
-					EndIf
+		If iHSFNw == 1
+			If Eval (GetUIFloat "BarterMenu/BANK/_tyn") > 0
+				Let sHSFQ := GetUIString "BarterMenu/BANK/_tq"
+				If Eval (Sv_Length sHSFQ) < 1
+					Let sHSFQ := " "
 				EndIf
+				Let iHSFCh := 2
+				; owner request 2026-12-14: a terminal key click per key, Enter its own (Snd.gek 13 / 14)
+				Let iHSFSd := 13
 			EndIf
-			Let iHSFI += 1
-		Loop
+			If Eval (GetUIFloat "BarterMenu/BANK/_tye") == 1
+				Let iHSFOp := 3
+				Let iHSFSd := 14
+			EndIf
+		EndIf
 		If iHSFSd > 0
 			Let rHSFSn := CompileScript "BANK\Snd.gek"
 			If Eval IsFormValid rHSFSn
@@ -219,7 +172,10 @@ Begin Function { iHSFOp, iHSFSide }
 		PlayerRef.AuxVarErase "*BkKd"
 		PlayerRef.AuxVarSetFlt "*BkSF" 0
 		Let fHSFF := 0
-		If iHSFOp == 4
+		If iHSFOp != 4
+			SetUIFloat "BarterMenu/BANK/_to" 0
+			DispatchEventAlt "BANK:Type"
+		Else
 			; M6: Space back too (Tick.gek holds it disabled while trading as the DEAL! key)
 			If Eval (PlayerRef.AuxVarGetFlt "*BkSpD") == 1
 				PlayerRef.AuxVarSetFlt "*BkSpD" 0
@@ -240,6 +196,11 @@ Begin Function { iHSFOp, iHSFSide }
 	; ---- 5: clear
 	If iHSFOp == 5
 		Let sHSFQ := " "
+		If fHSFF == 1
+			SetUIString "BarterMenu/BANK/_tq" (sHSFQ)
+			SetUIFloat "BarterMenu/BANK/_to" 1
+			DispatchEventAlt "BANK:Type"
+		EndIf
 		PlayerRef.AuxVarSetStr (sHSFQK) (sHSFQ)
 		Let iHSFGo := 1
 		Let iHSFCh := 1

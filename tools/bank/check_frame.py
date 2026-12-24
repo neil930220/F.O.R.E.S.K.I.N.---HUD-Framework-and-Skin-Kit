@@ -33,7 +33,7 @@ LAYOUT_KEYS = (
 )
 # Paths under BarterMenu/BANK the scripts use (a trailing name may be a trait of the tile before it).
 REQUIRED = '''
-_bm _dg _disc _dj _dll _dn _ds _dx _dy _hz _md _mp _on _ox _oy _pa _pc _pfh _pfl _pok _quit _rq _sm _sp _st _tab
+_bm _dg _disc _dj _dn _ds _dx _dy _hz _md _mp _on _ox _oy _pc _quit _rq _sm _sp _st _tab
 _tc _tk
 D/_hj D/Hv
 DlCap DlSum DlTot DlT DlWarn Info Ttl Hov Gh Gh/_w Gh/_h Gh/I
