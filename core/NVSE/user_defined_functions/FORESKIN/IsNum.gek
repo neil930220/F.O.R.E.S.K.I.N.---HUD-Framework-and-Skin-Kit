@@ -8,12 +8,14 @@ Int iHSFD
 ; "%g" comparison of Frame.gek and StateReg.gek took those for formulas; they ask here when it says no.
 Begin Function { sHSFS }
 
-	SetFunctionValue 0
 	Let iHSFN := Sv_Length sHSFS
 	Let iHSFD := 0
 	If iHSFN < 1 || iHSFN > 12
+		SetFunctionValue 0
 		Return
 	EndIf
+	; (no Return inside a loop: xNVSE keeps the loop, and the caller's next Loop goes on with it. The skin loader stopped
+	; at the first widget placed by a formula, 2026-12-25)
 	Let iHSFI := 0
 	While iHSFI < iHSFN
 		Let iHSFC := Sv_GetChar sHSFS iHSFI
@@ -24,7 +26,8 @@ Begin Function { sHSFS }
 		ElseIf iHSFI == 0 && (iHSFC == 43 || iHSFC == 45)
 			; (a sign in front)
 		Else
-			Return
+			Let iHSFD := 0
+			Let iHSFI := iHSFN
 		EndIf
 		Let iHSFI += 1
 	Loop

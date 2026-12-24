@@ -77,7 +77,8 @@ Begin Function {}
 		Let sHSFAll := ","
 		Let iHSFI := 0
 		While iHSFI < iHSFN
-			Let sHSFId := (GetFormIDString aHSFQ[iHSFI])
+			Let rHSFQ := aHSFQ[iHSFI]
+			Let sHSFId := (GetFormIDString rHSFQ)
 			Let sHSFV := "," + sHSFId + ","
 			If Eval (Sv_Find (sHSFV) sHSFSkip) < 0
 				Let sHSFAll += sHSFId + ","

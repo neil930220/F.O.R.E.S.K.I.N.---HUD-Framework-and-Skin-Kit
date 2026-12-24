@@ -72,6 +72,12 @@ SV_HAY = {'sv_find': 1, 'sv_count': 1, 'sv_replace': 1, 'sv_insert': 1, 'sv_comp
           'sv_getchar': 0, 'sv_tonumeric': 0, 'sv_substring': 0}
 
 
+# `Command arg arg aList[i]`: a command, its arguments, an array element among them
+ELEMENT = re.compile(r'(?<![\w.$])(?:\w+\.)?([A-Za-z_]\w*)(?:\s+(?:""|[\w.]+|\$\w+|\([^()]*\)))*?\s+([A-Za-z_]\w*)\[')
+KEYWORDS = {'let', 'set', 'to', 'if', 'elseif', 'eval', 'while', 'foreach', 'return', 'testexpr'}
+TAKES_ELEMENT = {'call', 'typeof', 'tonumber', 'tostring', 'setfunctionvalue'}
+
+
 def lint(path):
     probs, decl, stack = [], {}, []
     lines = open(path, encoding='latin-1', newline='').read().split('\n')
@@ -153,6 +159,17 @@ def lint(path):
             for prm in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', bare.split('{', 1)[1].split('}')[0]):
                 if prm.lower() not in decl:
                     probs.append((n, 'parameter %s is not declared above Begin' % prm))
+        # 2026-12-25 (IsNum.gek, first run in the game): xNVSE has one stack of running loops for all scripts, and Return
+        # takes none off it. The Loop of the script that called goes on with the loop left there: the skin loader stopped
+        # at the first widget placed by a formula (EFT 13 of 333 widgets)
+        if k == 'return' and any(s[0] in ('while', 'foreach') for s in stack):
+            probs.append((n, 'Return inside a loop breaks the loop of the script that called - Break and a flag, or end the loop'))
+        # 2026-12-25 (NotifyQNew.gek, first run in the game): `GetFormIDString aQ[i]` is "Could not parse this line". Only
+        # xNVSE's own commands and Call read an element as an argument
+        for m in ELEMENT.finditer(bare):
+            w1 = m.group(1).lower()
+            if w1 not in KEYWORDS and w1 not in decl and w1 not in TAKES_ELEMENT and not w1.startswith('ar_'):
+                probs.append((n, '%s takes no array element (%s[...]) as its argument - put it into a variable first' % (m.group(1), m.group(2))))
         if k in ('if', 'while', 'foreach', 'begin'):
             stack.append((k, n))
         elif k in ('elseif', 'else'):

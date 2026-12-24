@@ -226,6 +226,12 @@ BIN = [({'||': 'or'}, ), ({'&&': 'and'}, ), ({'==': 'eq', '!=': 'ne'}, ), ({'<':
        ({'+': '+', '-': '-'}, ), ({'*': '*', '/': '/', '%': '%'}, )]
 
 
+def takes_element(command):
+    """does the command read `f aList[i]`? xNVSE's own (it parses their arguments), not one with the game's plain parser
+    (NotifyQNew.gek, `GetFormIDString aQ[i]`, first run in the game 2026-12-25)"""
+    return command.startswith('ar_') or command in ('typeof', 'tonumber', 'tostring')
+
+
 class Compiler:
     def __init__(self, name, text, commands):
         self.name = name
@@ -369,6 +375,9 @@ class Compiler:
                 k, v = self.peek()
                 if k == 'id' and args and v.lower() in ('to',):
                     break
+                if k == 'id' and self.peek(1) == ('op', '[') and not takes_element(l):
+                    raise GekError('%s: %s[...] as its argument is "Could not parse this line" in the game - put the '
+                                   'element into a variable first' % (l, v))
                 a = self.arg()
                 args.append(a)
             if self.peek() == ('op', ','):
@@ -418,7 +427,7 @@ class Compiler:
     def compile(self):
         out, ind = [], 1
         started = False
-        stack = []
+        stack, loops = [], []
         lines = self.src.replace('\r', '').split('\n')
         body = []
         for n, raw in enumerate(lines, 1):
@@ -448,11 +457,22 @@ class Compiler:
                 if l == 'end' and len(self.t) == 1:
                     break
                 body.append((n, ind, self.statement(l, stack)))
+                # xNVSE has one stack of running loops for all scripts (Loops.cpp): While / ForEach put theirs on it, Loop and
+                # Break go by the one on top, Return takes none off. So a script that leaves a loop with Return leaves
+                # it to the script that called, whose Loop then goes on with a loop that is not its own
+                if l in ('while', 'foreach'):
+                    loops.append('L%d' % n)
+                    body[-1] = (n, ind, '%s = H.loop_in(%r, %d)\n%s' % (loops[-1], self.name, n, body[-1][2]))
+                elif l in ('break', 'continue') and loops:
+                    body[-1] = (n, ind, 'H.loop_at(%s)\n%s' % (loops[-1], l))
                 if l in ('if', 'while', 'foreach'):
                     ind += 1
                 elif l in ('endif', 'loop'):
-                    ind -= 1
                     body.pop()
+                    if l == 'loop':
+                        body.append((n, ind, 'H.loop_at(%s)' % loops[-1]))
+                        body.append((n, ind - 1, 'H.loop_out(%s)' % loops.pop()))
+                    ind -= 1
                 elif l in ('else', 'elseif'):
                     n_, _, code = body.pop()
                     body.append((n_, ind - 1, code))

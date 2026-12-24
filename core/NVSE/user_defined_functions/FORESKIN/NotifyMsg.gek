@@ -25,6 +25,7 @@ Int iHSFRaw
 Int iHSFI
 Int iHSFN
 Int iHSFHit
+Int iHSFSame
 Int iHSFLm
 Int iHSFLw
 Int iHSFCount
@@ -332,6 +333,7 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 	If iHSFCat == 3 || iHSFCat == 4
 		Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfMerge"
 	EndIf
+	Let iHSFSame := 0
 	Let iHSFI := 0
 	While iHSFI < 4
 		Let sHSFP := "HUDMainMenu/_HSF+Ntf" + $iHSFI
@@ -363,22 +365,24 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 					SetUIFloat (sHSFP + "Ratio") 1
 					; (1.4.1) Age = seconds since it came or was refreshed, so a skin's shorter card time (EFT NtfSeconds) holds it too
 					SetUIFloat (sHSFP + "Age") 0
-					Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
-					Sv_Destruct sHSFDig
-					Return
+					; (no Return inside a loop: xNVSE keeps the loop, and the next Loop of the script that called goes on with it)
+					Let iHSFSame := 1
+					Break
 				EndIf
 			EndIf
 		EndIf
 		Let iHSFI += 1
 	Loop
 
-	If iHSFCount > 1
-		Let sHSFL1 += " x" + $iHSFCount
-	EndIf
-	Call rHSFFn sHSFL1 sHSFSub sHSFPic iHSFCat iHSFCount sHSFKey fHSFSec 0
-	If iHSFRaw == 1
-		Let sHSFT := Call rHSFSafe sHSFL1
-		SetUIString "HUDMainMenu/_HSF+Ntf0Line" (sHSFT)
+	If iHSFSame == 0
+		If iHSFCount > 1
+			Let sHSFL1 += " x" + $iHSFCount
+		EndIf
+		Call rHSFFn sHSFL1 sHSFSub sHSFPic iHSFCat iHSFCount sHSFKey fHSFSec 0
+		If iHSFRaw == 1
+			Let sHSFT := Call rHSFSafe sHSFL1
+			SetUIString "HUDMainMenu/_HSF+Ntf0Line" (sHSFT)
+		EndIf
 	EndIf
 	Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
 	Sv_Destruct sHSFDig

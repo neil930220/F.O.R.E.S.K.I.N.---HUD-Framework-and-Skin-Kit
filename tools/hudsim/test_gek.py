@@ -1,0 +1,89 @@
+"""Two mistakes only the game showed (2026-12-25), and the scripts they were in.
+    python tools/hudsim/test_gek.py [repo]
+Return inside a loop: xNVSE has one stack of running loops for all scripts and Return takes none off it, so the Loop of the
+script that called goes on with the loop left there. An array element as the argument of a plain command: "Could not parse
+this line". The simulator now treats both as the game does."""
+import os, sys
+R = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gek, sim
+
+bad = 0
+
+
+def check(name, ok, info=''):
+    global bad
+    bad += not ok
+    print('%s  %s%s' % ('ok  ' if ok else 'FAIL', name, '   ' + str(info) if info else ''))
+
+
+class Q:
+    """a quest"""
+    def __init__(self, fid, name):
+        self.fid, self.name, self.edid = fid, name, 'Q%06X' % fid
+
+
+class World(sim.Sim):
+    quests = ()
+    getquests = lambda self: gek.Arr('array', list(self.quests))
+    getformidstring = lambda self, f: '%08X' % f.fid
+    getname = lambda self, f: f.name
+
+
+g = World([R + '/core', R + '/bank', R + '/sack'], skin='Vanilla')
+g.cmds.update(getquests=(0, 0), getformidstring=(1, 1), getname=(1, 1))
+
+
+def make(name, text):
+    f = gek.Compiler(name, text, g.cmds).compile()
+    g.fn[name.replace('\\', '/').lower()] = f
+    return f
+
+
+# ---- the two mistakes
+make('T\\Find.gek', 'Int iN\nInt iI\nBegin Function { iN }\nLet iI := 0\nWhile iI < 9\nIf iI == iN\nSetFunctionValue 1\nReturn\nEndIf\nLet iI += 1\nLoop\nSetFunctionValue 0\nEnd')
+f = make('T\\Caller.gek', 'Int iI\nInt iR\nBegin Function { }\nLet iI := 0\nWhile iI < 3\nLet iR += Call (CompileScript "T\\Find.gek") 4\nLet iI += 1\nLoop\nSetFunctionValue iR\nEnd')
+try:
+    e = 'nothing, it gave %s' % g.call(f, [])
+except gek.GekError as x:
+    e = str(x)
+check('a loop left with Return breaks the loop of the script that called', 'was left with a Return' in e, e)
+g.running.clear()
+check('... and does no harm where no loop runs', g.call(g.fn['t/find.gek'], [4]) == 1)
+g.running.clear()
+try:
+    make('T\\El.gek', 'Array_Var aQ\nString_Var sS\nBegin Function { aQ }\nLet sS := (GetFormIDString aQ[0])\nEnd')
+    e = 'nothing'
+except gek.GekError as x:
+    e = str(x)
+check('an array element as the argument of a plain command does not compile', 'Could not parse this line' in e, e)
+check('... but of xNVSE\'s own', make('T\\Ok.gek', 'Array_Var aQ\nInt iN\nBegin Function { aQ }\nLet iN := ToNumber aQ[0]\nSetFunctionValue iN\nEnd') is not None)
+
+# ---- IsNum, Upper
+f = g.compilescript('FORESKIN\\IsNum.gek')
+for s, want in (('12', 1), ('12.50', 1), ('007', 1), ('+5', 1), ('-.5', 1), ('-12', 1), ('', 0), ('-', 0), ('.', 0), ('EnemyScreenX', 0), ('12a', 0), ('a12', 0), ('5-3', 0),
+                ('1234567890123', 0), ('TgtPromptX + 1', 0)):
+    got = g.call(f, [s])
+    check('IsNum %r' % s, got == want and not g.running, '' if got == want else 'gave %s' % got)
+    g.running.clear()
+for m in ('FORESKIN', 'BANK', 'SACK'):
+    f = g.compilescript(m + '\\Upper.gek')
+    for s, want in (('Laser Rifle', 'LASER RIFLE'), ('', ''), ('9mm', '9MM'), ('雷射 rifle', '雷射 rifle')):
+        got = g.call(f, [s])
+        check('%s Upper %r' % (m, s), got == want and not g.running, '' if got == want else 'gave %r' % got)
+        g.running.clear()
+
+# ---- new quests: two cards a look, the third at the next one, none twice
+cards = []
+make('FORESKIN\\NotifyPush.gek', 'String_Var a\nString_Var b\nString_Var c\nInt d\nInt e\nString_Var f\nFloat h\nInt i\nBegin Function { a, b, c, d, e, f, h, i }\nPrintC "%z|%z" a f\nEnd')
+g.setuifloat('HUDMainMenu/_HSF+SysNtfQst', 1)
+f = g.compilescript('FORESKIN\\NotifyQNew.gek')
+check('NotifyQNew compiles', f is not None, g.errors)
+if f:
+    a, b, c, d = [Q(0x100 + i, n) for i, n in enumerate(('Old one', 'First', 'Second', 'Third'))]
+    for quests, want in (([a], []), ([a, b, c, d], ['First|qadd00000101', 'Second|qadd00000102']), ([a, b, c, d], ['Third|qadd00000103']), ([a, b, c, d], [])):
+        g.quests, n = quests, len(g.console)
+        g.call(f, [])
+        check('new quests: %d in the log, cards %s' % (len(quests), [x.split('|')[0] for x in want]), g.console[n:] == want, '' if g.console[n:] == want else g.console[n:])
+print('%d not right' % bad if bad else 'all right', g.errors)
+sys.exit(1 if bad or g.errors else 0)

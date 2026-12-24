@@ -134,6 +134,7 @@ class Sim(object):
         self.fn = {}
         self.inis = {}
         self.loops = {}                      # script -> every how many frames
+        self.running = []                    # the While / ForEach loops that run now, of all scripts (loop_in)
         self.later = []                      # CallAfterSeconds: (when, script)
         self.frame = 0
         self.plugins = {p.lower() for p in plugins}
@@ -652,6 +653,21 @@ class Sim(object):
     def isformvalid(self, f):
         return 1 if f is not None else 0
 
+    # the running loops of all scripts, as xNVSE keeps them (gek.py, compile)
+    def loop_in(self, name, line):
+        self.running.append((name, line, object()))
+        return self.running[-1]
+
+    def loop_at(self, me):
+        top = self.running[-1] if self.running else None
+        if top is not me:
+            raise GekError('the loop of line %d goes on with the loop of %s (line %d), which was left with a Return'
+                           % (me[1], top[0] if top else '?', top[1] if top else 0))
+
+    def loop_out(self, me):
+        self.loop_at(me)
+        self.running.pop()
+
     def argcheck(self, name, args, n):
         if len(args) != n:
             raise GekError('%s takes %d arguments, got %d' % (name, n, len(args)))
@@ -774,10 +790,12 @@ class Sim(object):
         return None if t.inside else self.form(t.world)
 
     def testexpr(self, f):
+        n = len(self.running)
         try:
             f()
             return 1
         except GekError:
+            del self.running[n:]
             return 0
 
     def getworldspacemaptexture(self, w):

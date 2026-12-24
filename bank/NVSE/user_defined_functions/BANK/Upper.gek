@@ -8,16 +8,18 @@ Int iHSFC
 Begin Function { sHSFT }
 
 	Let iHSFN := Sv_Length sHSFT
-	Let iHSFI := 0
-	While iHSFI < iHSFN
-		; (a signed byte: from 128 on it is negative)
-		Let iHSFC := Sv_GetChar sHSFT iHSFI
-		If iHSFC < 0 || iHSFC > 127
-			SetFunctionValue sHSFT
-			Return
-		EndIf
-		Let iHSFI += 1
-	Loop
+	If iHSFN > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			; (a signed byte: from 128 on it is negative)
+			Let iHSFC := Sv_GetChar sHSFT iHSFI
+			If iHSFC < 0 || iHSFC > 127
+				; (no Return inside a loop: the caller's next Loop would go on with it - CLAUDE.md)
+				Let iHSFN := 0
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
 	If iHSFN > 0
 		Let sHSFT := Sv_ToUpper sHSFT
 	EndIf

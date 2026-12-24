@@ -5,6 +5,7 @@ Begin Function {}
 	; test again; *BtDone says it for the rest of this game session).
 	Ref rHSFFn
 	Int iHSFDn
+	Int iHSFBad
 	Array_Var aHSFL
 	Array_Var aHSFE
 	String_Var sHSFF
@@ -20,17 +21,22 @@ Begin Function {}
 	PlayerRef.AuxVarSetFlt "*BtRun" 1
 	; every script of the test once: one that does not compile would only be missing without a word
 	Let aHSFL := Ar_List "Open", "Run", "Say", "Put", "Row", "Cnt", "Find", "Go", "Prices"
+	Let iHSFBad := 0
 	ForEach aHSFE <- aHSFL
 		Let sHSFF := aHSFE["value"]
 		Let rHSFFn := CompileScript ("BANKTEST\" + sHSFF + ".gek")
 		If Eval (IsFormValid rHSFFn) == 0
 			WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "FAIL  start - %z.gek did not compile, see nvse.log. No test." sHSFF
-			PlayerRef.AuxVarSetFlt "*BtRun" 0
-			Sv_Destruct sHSFF
-			Return
+			; (no Return inside a loop: xNVSE keeps the loop, and the next Loop of the script that called goes on with it)
+			Let iHSFBad := 1
+			Break
 		EndIf
 	Loop
 	Sv_Destruct sHSFF
+	If iHSFBad == 1
+		PlayerRef.AuxVarSetFlt "*BtRun" 0
+		Return
+	EndIf
 	Let rHSFFn := CompileScript "BANKTEST\Open.gek"
 	SetOnMenuOpenEventHandler rHSFFn 1 1053
 	WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "---- a save was loaded: the next trade is the test"

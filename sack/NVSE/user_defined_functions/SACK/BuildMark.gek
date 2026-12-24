@@ -5,6 +5,7 @@ Float fHSFDy
 Float fHSFG
 Float fHSFBz
 Int iHSFJ
+Int iHSFOver
 String_Var sHSFXml
 String_Var sHSFCol
 Ref rHSFColFn
@@ -26,6 +27,7 @@ Begin Function {fHSFBold, iHSFVb}
 	; S.A.C.K. 1.2: the last part of BuildGrid.gek (its step 4) - the selection frame Sel and the search mark Srch.
 	; Called once by BuildGrid.gek with the bold font and whether to count tiles (FORESKIN [Debug] Verbose).
 	Let fHSFG := 0
+	Let iHSFOver := 0
 	If iHSFVb == 1
 		rHSFCnt = CompileScript "FORESKIN\CountXml.gek"
 	EndIf
@@ -75,7 +77,9 @@ Begin Function {fHSFBold, iHSFVb}
 		Let fHSFG += 1
 		If fHSFG > 5000
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: BuildGrid.gek looped too long - stopped so the game does not hang"
-			Return
+			; (no Return inside a loop: xNVSE keeps the loop, and the next Loop of the script that called goes on with it)
+			Let iHSFOver := 1
+			Break
 		EndIf
 		Let fHSFDx := ((iHSFJ % 3) - 1) * 1.5 - 1.5
 		Let fHSFDy := (Floor (iHSFJ / 3) - 1) * 1.5 + 3.7
@@ -85,6 +89,9 @@ Begin Function {fHSFBold, iHSFVb}
 		EndIf
 		Let iHSFJ += 1
 	Loop
+	If iHSFOver == 1
+		Return
+	EndIf
 	; (-1.5 / +3.7: measured off-centre on the user's 22:53 shot, scaled from zoom 56 to 46)
 	sHSFXml += Sv_Construct "<text name=%qPc%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<depth>42</depth><zoom>%g</zoom>" fHSFBold sHSFcNu (46 * fHSFBz)
 	sHSFXml += Sv_Construct "<x><copy src=%qme()%q trait=%qwidth%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cx%q/><add>-1.5</add></x><y><copy src=%qme()%q trait=%qheight%q/><mul>-0.5</mul><add src=%qparent()%q trait=%q_cy%q/><add>3.7</add></y></text></rect>"

@@ -4438,3 +4438,19 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   cards, tracker rows and banner right. A text tile is higher there than in hudsim (20 against 14.5 units at size 18, the rest is empty room).
   Afterwards, only here and not run in the game: the line through a done task ends with its letters, line breaks in SkinFall's message box.
 - [CdmNeeds] "Text can hold at most two {Channel} parts" (C.O.N.D.O.M.) is already repaired on chat/condom-review.
+
+# 2026-12-25: Return inside a loop breaks the loop of the script that called (first game run of batch 2)
+- Seen in the game: every skin was only half built - EFT 13 of 333 sections, CRT 137 of 222, Vanilla 24 of 77 - always up to the first widget
+  whose X is a formula. nvse.log: "Error in script FF004088 (nvseRuntimeScript356Loader) / Unexpected token type 115 (73) encountered / Failed to
+  parse script data / Offset: 0x007F". Frame.gek asks the new IsNum.gek there, and IsNum left its While with Return.
+- Why (xNVSE 6.4.9, Loops.cpp, Commands_Scripting.cpp): LoopManager is one stack for all scripts. While / ForEach push, Loop (Continue) and Break
+  work on the top, Return pops nothing. The Loader's Loop got IsNum's While: its condition is read at IsNum's offset in the Loader's code. A script error
+  inside a loop leaves the loop there in the same way. With no loop running in the scripts that called it does no harm (the next loop
+  goes on top of it), so older ones never showed.
+- Repaired: IsNum, Upper (core, B.A.N.K., S.A.C.K.), and the older ones NotifyMsg (the same card again), S.A.C.K. Boot, BuildGrid, BuildMark, the
+  B.A.N.K. test's Boot. NotifyMsg runs from the game's message event: two like messages, while a script of any mod gives things out in a
+  loop, could stop that script. Maybe also the reason for older riddles (18 compasses, S.A.C.K. 0.12.1's jump back) - not proven.
+- By the same source a While whose condition is false at once takes its loop off again: nothing is left behind.
+- `GetFormIDString aQ[i]` (NotifyQNew.gek line 80) is "Could not parse this line": no card for a new quest, and the file was compiled again at every look.
+- Neither the lint nor hudsim knew either mistake; both do now (`python tools/hudsim/test_gek.py`). With the old scripts hudsim stops at
+  the same widget as the game (Vanilla: 24).
