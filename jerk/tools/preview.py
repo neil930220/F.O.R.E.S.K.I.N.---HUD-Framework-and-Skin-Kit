@@ -5,7 +5,7 @@
   preview.py film OUT.mp4         draw, two shake loops, inspect, stow at real speed (needs ffmpeg)
   preview.py strip CLIP OUT.jpg [t0 t1 n]   n frames of one clip side by side
   preview.py check                hand against generator in 3D over all clips, bare hand and Pip-Boy glove
-options: --device Squeeze, --glove, --skeleton PATH, --fov 80"""
+options: --device Squeeze, --before DIR (older KF files, for the curves on the sheet), --glove, --skeleton PATH, --fov 80"""
 import argparse, json, os, subprocess, sys, time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -69,35 +69,50 @@ def label(im, text):
 def sheet(sh, out):
     e = sh.times['Shake1']['strokes']
     if sh.kin:
-        shots = [('Draw', 0.30, 'draw 0.30 s'), ('Draw', 0.46, 'draw 0.46 s'), ('Shake1', 0.14, 'shake: the arm throws it up'), ('Shake1', e[0], 'shake: the arm has stopped, the upper spring stretched most'),
-                 ('Shake1', 0.55, 'shake: the arm throws it down'), ('Shake1', e[1], 'shake: stopped, the upper spring squeezed most'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
+        shots = [('Draw', 0.25, 'draw 0.25 s'), ('Draw', 0.45, 'draw 0.45 s, already in the stroke'), ('Shake1', 0.24, 'shake: on the way up'), ('Shake1', e[0], 'shake: the arm slows down, the upper spring stretched most'),
+                 ('Shake1', 0.71, 'shake: on the way down'), ('Shake1', e[1], 'shake: slowing down, the upper spring squeezed most'), ('Inspect', 0.90, 'inspect'), ('Stow', 0.28, 'stow 0.28 s')]
     else:
         shots = [('Draw', 0.24, 'draw 0.24 s'), ('Draw', 0.44, 'draw 0.44 s'), ('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'),
                  ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
-    W = Image.new('RGB', (1920, 4 * 540 + 640 + 420 * sh.kin), (20, 22, 24))
+    W = Image.new('RGB', (1920, 4 * 540 + 640 + 1000 * sh.kin), (20, 22, 24))
     for i, (c, t, n) in enumerate(shots):
         sh.pose(c, t); W.paste(label(sh.draw((960, 540)), n), (960 * (i % 2), 540 * (i // 2)))
     for i, (yaw, n, nd) in enumerate(((100, 'right fist, from the left', common.NODE_R), (15, 'left fist, from behind', common.NODE), (-100, 'left fist, from the right', common.NODE))):
         sh.pose('Shake1', 0.0); W.paste(label(sh.close((640, 640), yaw, node=nd), n), (640 * i, 2160))
-    if sh.kin: W.paste(plot(), (0, 2800))
+    if sh.kin: W.paste(plot(sh.st, sh.a.before), (0, 2800))
     W.save(out, quality=90); print(out)
 
 
-def plot(size=(1920, 420)):
-    """one loop of the Kinetic: how high the hand is, how far the upper head has slid against it, where the charge pulses fall"""
-    import kinetic
-    i = kinetic.shake('ShakeA')[2]; u, _, s, t = i['heads'][:4]; s = s - s.min(); W = Image.new('RGB', size, (24, 27, 30)); d = ImageDraw.Draw(W); f = ImageFont.load_default(size=22)
-    X = lambda x: 40 + (size[0] - 80) * x / t[-1]
-    for y in (340, 340 - 22 * float(s.max())): d.line((40, y, size[0] - 40, y), fill=(60, 66, 72))
-    for e in i['ends']: d.line((X(e), 50, X(e), 400), fill=(120, 90, 40), width=2)
-    d.line([(X(a), 340 - 22 * b) for a, b in zip(t, s)], fill=(240, 236, 220), width=5); d.line([(X(a), 340 - 22 * b) for a, b in zip(t, u)], fill=(240, 110, 70), width=4)
-    d.text((40, 10), 'hand height, %.1f units' % s.max(), font=f, fill=(240, 236, 220)); d.text((420, 10), 'upper head against the hand, %.1f units' % np.ptp(u), font=f, fill=(240, 110, 70))
-    d.text((980, 10), 'charge and click', font=f, fill=(200, 150, 70)); d.text((1240, 10), 'one loop, %.2f s' % t[-1], font=f, fill=(150, 156, 160)); return W
+def plot(st, before=None, size=(1920, 1000), span=4.0):
+    """the first seconds of a Kinetic shake: height and acceleration of the fist, turning of the wrist, slide of the upper head;
+    before: a folder with older KF files to compare with"""
+    import smooth
+    fps = smooth.FPS; ink, soft, grid = (236, 236, 232), (165, 165, 160), (52, 52, 50); sets = [('now', smooth.HERE_, (57, 135, 229))]
+    if before: sets.insert(0, ('before (%s)' % os.path.basename(os.path.normpath(before)), before, (217, 89, 38)))
+    W = Image.new('RGB', size, (25, 25, 25)); d = ImageDraw.Draw(W); f, big = [ImageFont.load_default(size=q) for q in (20, 26)]; rows = [[], [], [], []]; n = int(span * fps)
+    for name, folder, col in sets:
+        q = smooth.play(st, folder, ('Shake1',))[0]; z = q['fist'][:, 2]
+        for r, v in zip(rows, (z - z.min(), smooth.rate(q['fist'], 2), smooth.rate(q['wrist'], 2), q['head'][:, 0] - 7.952)): r.append((name, col, v[:n + 1]))
+    names = (('Fist height', 'units', '%.1f from bottom to top', np.ptp), ('Fist acceleration', 'units per s, per s', 'peak %.0f', np.max),
+             ('Wrist angle acceleration', 'degrees per s, per s', 'peak %.0f', np.max), ('Upper head pushed out along the rod', 'units', 'slides %.1f', np.ptp))
+    x0, x1, top, rh = 110, size[0] - 40, 60, (size[1] - 100) // 4; X = lambda i: x0 + (x1 - x0) * i / n
+    d.text((x0, 14), 'Kinetic, the first %.0f s of a shake' % span, font=big, fill=ink)
+    for k, (r, (title, unit, txt, fn)) in enumerate(zip(rows, names)):
+        y0, y1 = top + rh * k + 46, top + rh * (k + 1) - 14; lo, hi = min(0, min(v.min() for *_, v in r)), max(v.max() for *_, v in r); Y = lambda v: y1 - (y1 - y0) * (v - lo) / (hi - lo)
+        d.text((x0, y0 - 38), '%s (%s)' % (title, unit), font=f, fill=ink); x = x0 + 520
+        for name, col, v in r:
+            t = name + ': ' + txt % fn(v); d.line((x, y0 - 26, x + 34, y0 - 26), fill=col, width=4); d.text((x + 44, y0 - 38), t, font=f, fill=ink); x += 90 + d.textlength(t, font=f)
+        step = next(q for q in (0.5, 1, 2, 5, 10, 500, 1000, 2000, 5000) if (hi - lo) / q <= 3.5)
+        for g in np.arange(round(np.ceil(lo / step)), hi / step + 1e-6) * step:
+            d.line((x0, Y(g), x1, Y(g)), fill=grid); d.text((x0 - 10, Y(g)), '%g' % (g + 0.0), font=f, fill=soft, anchor='rm')
+        for name, col, v in r: d.line([(X(i), Y(a)) for i, a in enumerate(v)], fill=col, width=3, joint='curve')
+    for q in range(int(span) + 1): d.text((X(q * fps), size[1] - 34), '%d s' % q, font=f, fill=soft, anchor='ma')
+    return W
 
 
 def film(sh, out, fps=60):
-    tm = sh.times; loop2 = 4.0333 if sh.kin else 4.75
-    plan = [('Draw', 0, 0.80), ('Shake1', 0, loop2), ('Inspect', 0, 1.10), ('Stow', 0, 0.50)]
+    tm = sh.times; loop2 = 3.8 if sh.kin else 4.75
+    plan = [('Draw', 0, tm['Draw']['length']), ('Shake1', 0, loop2), ('Inspect', 0, tm['Inspect']['length']), ('Stow', 0, tm['Stow']['length'])]
     size = (1280, 720)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',
                           '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
@@ -171,7 +186,7 @@ def check(sh):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('what'); ap.add_argument('rest', nargs='*')
     ap.add_argument('--glove', action='store_true'); ap.add_argument('--device', default='Kinetic')
-    ap.add_argument('--skeleton'); ap.add_argument('--fov', type=float, default=80.0)
+    ap.add_argument('--before', help='older Kinetic KF files for the plot'); ap.add_argument('--skeleton'); ap.add_argument('--fov', type=float, default=80.0)
     a = ap.parse_args(); sh = Show(a)
     if a.what == 'sheet': sheet(sh, a.rest[0])
     elif a.what == 'film': film(sh, a.rest[0])

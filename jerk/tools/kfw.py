@@ -47,11 +47,12 @@ class Writer:
         self.tol_t, self.tol_r = tol_t, tol_r
         self.text, self.tracks = [], []
 
-    def add(self, node, prio, times=None, trans=None, rot=None, scale=None):
-        """each of trans / rot / scale: None, one constant value, or one value per time"""
+    def add(self, node, prio, times=None, trans=None, rot=None, scale=None, fine=False):
+        """each of trans / rot / scale: None, one constant value, or one value per time; fine: a
+        quarter of the usual tolerance when keys are left out"""
         if any(node.lower() == x[0].lower() for x in self.tracks):
             raise ValueError('two tracks for ' + node)
-        self.tracks.append((node, prio, times, trans, rot, scale))
+        self.tracks.append((node, prio, times, trans, rot, scale, 0.25 if fine else 1.0))
 
     def bytes(self):
         strings, sidx = [], {}
@@ -66,8 +67,8 @@ class Writer:
             raise ValueError('text keys need one start and one end')
         blocks = [('NiControllerSequence', None)]
         entries = []
-        for node, prio, times, trans, rot, scale in self.tracks:
-            head, data = self._interp(times, trans, rot, scale)
+        for node, prio, times, trans, rot, scale, tol in self.tracks:
+            head, data = self._interp(times, trans, rot, scale, tol)
             i = len(blocks)
             ref = i + 1 if data else -1
             blocks.append(('NiTransformInterpolator', head + struct.pack('<i', ref)))
@@ -97,7 +98,7 @@ class Writer:
         out += b''.join(b for _, b in blocks)
         return out + struct.pack('<Ii', 1, 0)                               # footer: one root, block 0
 
-    def _interp(self, times, trans, rot, scale):
+    def _interp(self, times, trans, rot, scale, tol=1.0):
         t = None if times is None else np.asarray(times, float)
         if t is not None and (len(t) < 2 or np.any(np.diff(t) <= 0)):
             raise ValueError('key times must rise')
@@ -114,7 +115,7 @@ class Writer:
                 for i in range(1, len(v)):                                  # the short way round
                     if np.dot(v[i], v[i - 1]) < 0: v[i] = -v[i]
             if not const and (t is None or len(v) != len(t)): raise ValueError('one value per key time')
-            keys = [0] if const else reduce_keys(t, v, self.tol_r if k == 'r' else self.tol_t, k == 'r')
+            keys = [0] if const else reduce_keys(t, v, tol * (self.tol_r if k == 'r' else self.tol_t), k == 'r')
             if len(keys) == 2 and np.abs(v[keys[0]] - v[keys[1]]).max() < 1e-6: keys = [0]
             head += struct.pack('<%df' % dim, *v[0])
             if len(keys) > 1: parts[k] = (keys, v); keyed = True

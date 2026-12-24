@@ -7,7 +7,7 @@ prop's long axis points, how far the wrist bends; the arm follows by IK. The rig
 import json, os
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline, make_interp_spline
 import common, pose, rope
 from pose import CAM, rot, unit
 from fp import HERE, mat_quat, decompose
@@ -15,6 +15,7 @@ from fp import HERE, mat_quat, decompose
 FPS = 60
 MIR = np.array([-1.0, 1.0, 1.0])
 PRIO = 90
+ARM = ('clavicle', 'upperarm', 'forearm', 'hand', 'foretwist', 'uparmtwistbone')
 LOW_PRIO = {'Bip01 NonAccum': 25, 'Bip01 Translate': 25, 'Bip01 Rotate': 25}
 
 
@@ -127,12 +128,15 @@ class Rig:
         return out
 
 
-def moves(dur, *hands):
-    """hand-made moves: keys = [(time, wrist, axis, bend, grip)] for each hand, cubic through all of them, still at both ends ->
-    times, [(wrists, axes, bends, grips)]"""
+def moves(dur, *hands, ends=None):
+    """hand-made moves: keys = [(time, wrist, axis, bend, grip)] for each hand, cubic through all of them, still at both ends;
+    quintic if `ends` has a speed of the wrist there (up, units per second; first and last for each hand) -> times, [(wrists, axes, bends, grips)]"""
     n = int(round(dur * FPS)); t = np.arange(n + 1) / FPS; out = []
-    for keys in hands:
-        kt = [k[0] for k in keys]; cub = lambda i: CubicSpline(kt, np.array([np.atleast_1d(k[i]) for k in keys], float), bc_type='clamped')(np.clip(t, kt[0], kt[-1]))
+    for m, keys in enumerate(hands):
+        kt = [k[0] for k in keys]; q = np.clip(t, kt[0], kt[-1]); val = lambda i: np.array([np.atleast_1d(k[i]) for k in keys], float)
+        if ends is None: cub = lambda i: CubicSpline(kt, val(i), bc_type='clamped')(q)
+        else:                                                            # quintic: the acceleration has no steps either, and is nothing at the ends
+            cub = lambda i: (lambda v: make_interp_spline(kt, v, k=5, bc_type=tuple([(1, np.array([0, 0, u], float) if i == 1 else 0 * v[0]), (2, 0 * v[0])] for u in ends[m]))(q))(val(i))
         out.append((cub(1), cub(2), cub(3)[:, 0], cub(4)[:, 0]))
     return t, out
 
@@ -172,8 +176,8 @@ class Wire:
         M = rope.inv(s['bat']) @ s['plug']; P['##JERKPlug'] = (M[:3, 3], mat_quat(M[:3, :3]), None)
 
 
-def write(P, t, text, path, name='SpecialIdle', thin=('##JERKCable', '##JERKUpperSpring', '##JERKLowerSpring')):
-    """frames of poses -> a KF; thin: the nodes keyed at half the rate"""
+def write(P, t, text, path, name='SpecialIdle', thin=('##JERKCable',)):
+    """frames of poses -> a KF; thin: the nodes keyed at half the rate; the arms' bones keep every key that is worth anything"""
     import kfw
     w = kfw.Writer(name, float(t[-1])); w.text = [(round(float(a), 4) if b != 'end' else float(t[-1]), b) for a, b in text]
     half = np.unique(np.append(np.arange(0, len(t), 2), len(t) - 1))
@@ -181,7 +185,7 @@ def write(P, t, text, path, name='SpecialIdle', thin=('##JERKCable', '##JERKUppe
         T, Q = np.array([p[node][0] for p in P]), np.array([p[node][1] for p in P]); tt = t
         if node.startswith(thin): T, Q, tt = T[half], Q[half], t[half]
         still_t, still_q = np.ptp(T, 0).max() < 1e-5, np.abs(np.abs(np.einsum('ij,j->i', Q, Q[0])) - 1).max() < 1e-10
-        w.add(node + '_JERK' if node.startswith('##') else node, LOW_PRIO.get(node, PRIO), tt, T[0] if still_t else T, Q[0] if still_q else Q, P[0][node][2])
+        w.add(node + '_JERK' if node.startswith('##') else node, LOW_PRIO.get(node, PRIO), tt, T[0] if still_t else T, Q[0] if still_q else Q, P[0][node][2], fine=node.lower().endswith(ARM))
     data = w.bytes(); kfw.check(data); open(path, 'wb').write(data)
     return len(data)
 
@@ -205,9 +209,10 @@ def check_ends(k, wire, S):
     print('%-8s cable ends %.1f..%.1f apart of %.1f%s' % (k, d.min(), d.max(), full, '   TOO SHORT' if d.max() > 0.97 * full else ''))
 
 
-def bake(rig, wire, loops, long, shake, others, text):
+def bake(rig, wire, loops, long, shake, others, text, flow=False):
     """{name: (times, poses, text keys, info)}, the cable in them. shake(loop name) -> (times, controls, info); others(first frame of
-    a loop) -> {Draw, Inspect, Stow: (times, controls)}; long: {clip: order of the loops}"""
+    a loop) -> {Draw, Inspect, Stow: (times, controls)}; long: {clip: order of the loops}. flow: the clips around the shakes
+    move with them at the seam, so the cable does as well"""
     out, rep, names, home = {}, {}, list(loops), None; loops = {}
 
     def solve(C):
@@ -217,16 +222,21 @@ def bake(rig, wire, loops, long, shake, others, text):
     # the shakes: the cable swings in during the run-up; every loop's end is led back to the first loop's state there
     for k in names:
         t, C, info = shake(k); n0 = info['pre']; P, S, r = solve(C); x = wire.run(S, settle=0.8)
-        if home is None: home, first = (x[:n0 + 1], S[:n0 + 1]), C[n0]
+        if home is None: home, first = (x[:n0 + 1].copy(), S[:n0 + 1]), C[n0]
         K = 21; f = ease(np.linspace(0, 1, K))[:, None, None]
         off = home[0][-1] - x[n0]; x[n0:n0 + K] += off * (1 - f); x[-K:] += (home[0][-K:] - x[-K:]) * f
         x[n0:n0 + K], x[-K:] = wire.tidy(x[n0:n0 + K], S[n0:n0 + K]), wire.tidy(x[-K:], S[-K:])
         loops[k] = (P[n0:], S[n0:], x[n0:], r[n0:], info, C[n0:]); rep[k] = r[n0:]
     X0 = loops[names[0]][2][0]; out.update(others(first)); x = None
     for k in ('Draw', 'Inspect', 'Stow'):
-        t, C = out[k]; P, S, r = solve(C); x = wire.run(S, x=dict(Draw=None, Inspect=X0, Stow=x if x is None else x[-1])[k], settle=0.8 if k == 'Draw' else 0.0)
+        t, C = out[k]; P, S, r = solve(C); K = 16
+        if flow and k != 'Draw':                                         # the last half second before it again, so that the cable comes in swinging
+            y, Q = home if k == 'Inspect' else before; q = min(30, len(Q) - 1); x0 = y[-1]
+            x = wire.run(Q[-1 - q:-1] + S, x=y[-1 - q])[q:]; K = 20; x[:K] += (x0 - x[0]) * (1 - ease(np.linspace(0, 1, K)))[:, None, None]; x[:K] = wire.tidy(x[:K], S[:K])
+        else: x = wire.run(S, x=dict(Draw=None, Inspect=X0, Stow=x if x is None else x[-1])[k], settle=0.8 if k == 'Draw' else 0.0)
         if k == 'Draw':                                                  # hand over to the shake
-            K = 16; f = ease(np.linspace(0, 1, K))[:, None, None]; x[-K:] += (X0 - x[-1]) * f; x[-K:] = wire.tidy(x[-K:], S[-K:])
+            f = ease(np.linspace(0, 1, K))[:, None, None]; x[-K:] += ((home[0][-K:] if flow else X0) - (x[-K:] if flow else x[-1])) * f; x[-K:] = wire.tidy(x[-K:], S[-K:])
+        before = (x.copy(), S)
         for p, q, s in zip(P, x, S): wire.put(p, q, s)
         out[k] = (t, P, text[k], {}); rep[k] = r; check_ends(k, wire, S)
     for k in names:
