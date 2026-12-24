@@ -223,6 +223,9 @@ Begin Function {}
 		SetUIString ("HUDMainMenu/_HSF+Qst" + $iHSFI + "Text") " "
 		Let iHSFI += 1
 	Loop
+	; the text driver (zGenText) writes game strings every TextEvery frames only: have it do so at its next run, or
+	; the tracker fades in with the text from before (self test 2026-12-24)
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_tcn" 99
 	SetUIFloat "HUDMainMenu/_HSF+QstOn" 1
 	If iHSFFlash == 1
 		SetUIFloat "HUDMainMenu/_HSF+QstAge" 0

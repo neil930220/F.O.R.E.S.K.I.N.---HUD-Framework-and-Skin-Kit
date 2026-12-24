@@ -192,6 +192,10 @@ CHANGES
 - All of these run only while the skin or an addon uses them: a skin without them costs nothing more.
 - Fixed: after a second save load in one session, or one press of the F.O.R.E.S.K.I.N. key, the limb hit flashes, the
   "new task" card and the quest completed / failed banner did not come any more.
+- New in skins: a list whose rows move down when a long text above takes a second line (Grow= with Stretch=W, WrapFrom=Top,
+  GrowTall=0). Skin Guide sections 5 and 6.
+- Fixed: a text that goes on in the next line (MaxWidth=) could run up to 6 % past its width, out of its card.
+- Fixed: the quest banner, a card or the quest tracker could fade in with the text of the one before for a few frames.
 - Fixed: withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list.
 - Fixed: ammo names that begin with a letter that is not English (Russian, Polish, Chinese ...) lost their first word.
 - Fixed: the notification card of several equal things picked up at once ("5 Stimpak(s) added") shows the name and the

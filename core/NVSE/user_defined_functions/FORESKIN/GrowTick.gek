@@ -12,6 +12,7 @@ Begin Function {}
 	Float fHSFT
 	Float fHSFM
 	Float fHSFX
+	Float fHSFO
 	String_Var sHSFG
 	String_Var sHSFB
 	String_Var sHSFE
@@ -70,6 +71,17 @@ Begin Function {}
 			Loop
 			Let fHSFW -= GetUIFloat (sHSFG + "_b")
 			Let fHSFM := GetUIFloat (sHSFG + "_m")
+			; -2: a row, as wide as its parent (a formula: read it, never write it), only its height comes from here
+			Let fHSFO := fHSFM + 1.5
+			If fHSFH > 0
+				; GrowTall=0: only wider
+				If Eval (GetUIFloat (sHSFG + "_l")) == 1
+					Let fHSFH := 0
+				EndIf
+			EndIf
+			If fHSFO < 0
+				Let fHSFW := GetUIFloat (sHSFB + "/_grw")
+			EndIf
 			If fHSFM >= 0 && fHSFW > fHSFM
 				Let fHSFW := fHSFM
 			EndIf
@@ -84,7 +96,9 @@ Begin Function {}
 			Let fHSFM -= fHSFH
 			Let fHSFT := fHSFT * fHSFT + fHSFM * fHSFM
 			If fHSFT > 0.25
-				SetUIFloat (sHSFB + "/_grw") fHSFW
+				If fHSFO >= 0
+					SetUIFloat (sHSFB + "/_grw") fHSFW
+				EndIf
 				SetUIFloat (sHSFB + "/_grh") fHSFH
 			EndIf
 		EndIf

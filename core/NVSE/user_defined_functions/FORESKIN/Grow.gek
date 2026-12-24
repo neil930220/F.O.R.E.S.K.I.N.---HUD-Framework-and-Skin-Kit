@@ -34,8 +34,11 @@ Float fHSFPad
 ; the text's X plus the room right of it), never narrower than its Size, at most MaxGrow= wide; it is as much taller
 ; as a text with MaxWidth= has lines more than one. GrowTick.gek measures the texts (every frame) and sets _grw / _grh:
 ; a formula here may only point at widgets built before this one (Rebuild.gek), and the texts come after the box.
+; GrowTall=0 (1.4.3): never taller, only wider (a line through a text that may take more than one line; _l 1).
 ; The box's own x reads its width live, so Pivot= says where it grows: Right - to the left, Bottom - upwards.
 ; Stretch=W / H / WH (a child of a box that grows): its width / height grows with the parent (a plate, a line).
+; Stretch=W and Grow=Text together (1.4.3, a row of a list): as wide as the parent, as much taller as its own text has more
+; lines; its _m is -2 then, GrowTick.gek leaves the width alone. The rows below follow with StackOn= / StackDir=Down.
 ; StackOn=<widget> (+ StackDir=Up (default) / Down): moves up (down) by how much that widget and the ones it stacks on
 ; have grown taller - a column of cards that push each other.
 Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParent }
@@ -96,7 +99,17 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParen
 		Let iHSFAt := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_n"
 		Let sHSFE := Call rHSFIniFn aHSFIni "MaxGrow" sHSFName sHSFFile
 		Let fHSFM := 0 - 1
-		If Eval (ToNumber sHSFE) > 0
+		If iHSFK > 0
+			If Eval (Sv_Find "w" sHSFSt) >= 0
+				Let fHSFM := 0 - 2
+			EndIf
+		EndIf
+		If fHSFM < (0 - 1.5)
+			Let sHSFOut += Sv_Construct "<_grw><copy src=%qHSF_%z%q trait=%q_grw%q/></_grw>" sHSFParent
+		Else
+			Let sHSFOut += "<_grw>0</_grw>"
+		EndIf
+		If fHSFM == (0 - 1) && (ToNumber sHSFE) > 0
 			Let fHSFM := (ToNumber sHSFE) * fHSFScale - fHSFW
 			If fHSFM < 0
 				Let fHSFM := 0
@@ -105,6 +118,12 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParen
 		Let aHSFL := Sv_Split sHSFIv ", "
 		Let iHSFN := Ar_Size aHSFL
 		Let sHSFBox := Sv_Construct "<rect name=%qG%g%q><_w>|%z</_w><_b>%g</_b><_m>%g</_m><_c>%g</_c>" iHSFAt sHSFName fHSFW fHSFM iHSFN
+		Let sHSFE := Call rHSFIniFn aHSFIni "GrowTall" sHSFName sHSFFile
+		If Eval sHSFE == "0"
+			Let sHSFBox += "<_l>1</_l>"
+		Else
+			Let sHSFBox += "<_l>0</_l>"
+		EndIf
 		If iHSFN > 0
 			Let iHSFI := 0
 			While iHSFI < iHSFN
@@ -123,9 +142,9 @@ Begin Function { aHSFIni, sHSFName, sHSFFile, fHSFScale, fHSFW, fHSFH, sHSFParen
 		InjectUIComponent "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw" "%z " sHSFBox
 		Let iHSFAt += 1
 		SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFGrw/_n" iHSFAt
-		Let sHSFOut += "<_grw>0</_grw><_grh>0</_grh><_grk>1</_grk>"
+		Let sHSFOut += "<_grh>0</_grh><_grk>1</_grk>"
 		Let iHSFK := 3
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Grow: %g text(s), most %g wider (-1 = no MaxGrow)" sHSFName iHSFN fHSFM
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] Grow: %g text(s), most %g wider (-1 = no MaxGrow, -2 = as wide as its parent)" sHSFName iHSFN fHSFM
 	ElseIf iHSFK > 0
 		If Eval (Sv_Find "w" sHSFSt) >= 0
 			Let sHSFOut += Sv_Construct "<_grw><copy src=%qHSF_%z%q trait=%q_grw%q/></_grw>" sHSFParent

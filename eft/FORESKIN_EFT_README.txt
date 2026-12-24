@@ -64,6 +64,8 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 CHANGES
 -------
 1.4.3 (not released)
+- Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the
+  tasks below it move down. (Needs F.O.R.E.S.K.I.N. 1.4.3.)
 - Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.
 
 1.4.2
