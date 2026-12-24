@@ -4393,5 +4393,7 @@ branch of its own that can ship alone; batch 2 = the rest, on top of it. What a 
 - Vanilla's tracker rows still run on in one line (small font, no plate).
 - Banner / card / tracker faded in with the text before: game strings reach the text tiles every TextEvery (6) frames only. The scripts set
   HSFReg/_tcn 99 after writing their strings: the driver's next run is then a slow one.
-- `python tools/hudsim/test_long.py . [picture.png]` checks all of it (12 faults with the old scripts). The repairs are NOT run in the game yet.
+- `python tools/hudsim/test_long.py . [picture.png]` checks all of it (12 faults with the old scripts). Run in the game 2026-12-24 23:25 (EFT):
+  cards, tracker rows and banner right. A text tile is higher there than in hudsim (20 against 14.5 units at size 18, the rest is empty room).
+  Afterwards, only here and not run in the game: the line through a done task ends with its letters, line breaks in SkinFall's message box.
 - [CdmNeeds] "Text can hold at most two {Channel} parts" (C.O.N.D.O.M.) is already repaired on chat/condom-review.

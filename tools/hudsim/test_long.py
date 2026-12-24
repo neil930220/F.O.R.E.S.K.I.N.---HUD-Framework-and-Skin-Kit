@@ -110,7 +110,7 @@ for i in range(5):
         check('task %d starts where the one above ends' % i, abs(by - end) < 0.1)
     d = by - old[b][1]
     check('task %d: box and line move with the row' % i, all(abs(w(k % i, 'y') - old[k % i][1] - d) < 0.1 for k in ('NtfQBox%d', 'NtfQStrike%d')))
-    check('task %d: the line through ends in the box' % i, w('NtfQStrike%d' % i) + w('NtfQStrike%d' % i, 'width') <= qx + qw + 0.5 and w('NtfQStrike%d' % i, 'height') < 2)
+    check('task %d: the line through ends with the letters' % i, w('NtfQStrike%d' % i) + w('NtfQStrike%d' % i, 'width') <= x2 + 1.5 and w('NtfQStrike%d' % i, 'height') < 2)
     end = by + bh
 check('the lower corners are at the end', abs(w('NtfQCornerBL', 'y') - old['c'] - (end - (old['NtfQRowBg4'][1] + 34 * sc))) < 0.1 and abs(w('NtfQCornerBR', 'y') - w('NtfQCornerBL', 'y')) < 0.1)
 if PIC:

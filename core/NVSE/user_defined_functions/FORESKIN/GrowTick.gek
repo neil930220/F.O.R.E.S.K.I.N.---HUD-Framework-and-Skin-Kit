@@ -82,9 +82,12 @@ Begin Function {}
 			; -2: a row, as wide as its parent (a formula: read it, never write it), only its height comes from here
 			Let fHSFO := fHSFM + 1.5
 			If fHSFH > 0
-				; GrowTall=0: only wider
+				; GrowTall=0: only wider - and over a text of several lines as wide as its longest line (T), not as the
+				; whole text in one (M): the line through a done task went on past its last letter
 				If Eval (GetUIFloat (sHSFG + "_l")) == 1
 					Let fHSFH := 0
+					Let fHSFW := GetUIFloat (sHSFE + "/T/width")
+					Let fHSFW -= GetUIFloat (sHSFG + "_b")
 				EndIf
 			EndIf
 			If fHSFO < 0
