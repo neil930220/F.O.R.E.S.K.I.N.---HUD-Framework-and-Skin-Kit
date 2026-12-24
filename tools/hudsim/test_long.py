@@ -28,11 +28,11 @@ def w(name, k='x'):
     return n(SK + 'HSF_%s/%s' % (name, k))
 
 
-def run(frames=12):
+def run(frames=40):
     for i in range(frames):
         g.now += 16
         for f in list(g.loops):
-            if any(t in f.gek.name.lower() for t in ('growtick', 'texttick')):
+            if any(t in f.gek.name.lower() for t in ('growtick', 'texttick', 'fadetick', 'holdtick')):
                 g.call(f, [])
 
 
