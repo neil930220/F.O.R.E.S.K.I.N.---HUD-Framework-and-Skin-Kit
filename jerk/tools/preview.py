@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Pictures of the Kinetic clips, played from the written KF files on the first-person stage at the player's FOV.
+"""Pictures of the Kinetic or Squeeze clips, played from the written KF files on the first-person stage at the player's FOV.
 
   preview.py sheet OUT.jpg        the contact sheet
   preview.py film OUT.mp4         draw, two shake loops, inspect, stow at real speed (needs ffmpeg)
   preview.py strip CLIP OUT.jpg [t0 t1 n]   n frames of one clip side by side
   preview.py check                hand against generator in 3D over all clips, bare hand and Pip-Boy glove
-options: --glove, --gun PATH, --skeleton PATH, --fov 80"""
+options: --device Squeeze, --glove, --skeleton PATH, --fov 80"""
 import argparse, json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 import common, fp, kf, pose
 from fp import HERE, mat_quat
 
-CLIPS = os.path.join(common.MOD, 'meshes', 'characters', '_male', 'idleanims', 'JERK', 'Kinetic')
+CLIPS = os.path.join(common.MOD, 'meshes', 'characters', '_male', 'idleanims', 'JERK')
 BG = (96, 104, 112, 255)
 LIGHT = dict(amb=(0.24, 0.24, 0.26), fill_col=(0.45, 0.48, 0.52))
 
@@ -22,14 +22,14 @@ class Show:
     def __init__(self, a):
         self.a = a; src = common.Source()
         if a.skeleton: fp.Stage.__init__.__defaults__ = (fp.ARMS, a.skeleton, print)
-        self.st = common.stage(glove=a.glove, src=src)
-        self.seq = {f[:-3]: kf.Sequence(open(os.path.join(CLIPS, f), 'rb').read()) for f in sorted(os.listdir(CLIPS)) if f.endswith('.kf')}
-        self.times = json.load(open(os.path.join(HERE, 'kinetic_times.json')))
+        self.st = common.stage(glove=a.glove, src=src, prop='meshes\\jerk\\%s.nif' % a.device.lower()); d = os.path.join(CLIPS, a.device); self.kin = a.device == 'Kinetic'
+        self.seq = {f[:-3]: kf.Sequence(open(os.path.join(d, f), 'rb').read()) for f in sorted(os.listdir(d)) if f.endswith('.kf')}
+        self.times = json.load(open(os.path.join(HERE, a.device.lower() + '_times.json')))
         self.rest = fp.decompose(self.st.node('##JERKNeedle').rest)[1]
         self.rd = None; self.lamp = False
 
     def needle(self, pct):
-        return {'##JERKNeedle': (None, mat_quat(self.rest @ pose.rot('z', 42 - 0.82 * pct)), None)}
+        return {'##JERKNeedle': (None, mat_quat(self.rest @ (pose.rot('z', 42 - 0.82 * pct) if self.kin else pose.rot('y', 0.82 * pct - 42))), None)}
 
     def pose(self, clip, t, pct=60.0, mix=None):
         """mix: (clip, time, share) of the clip that is being left"""
@@ -70,6 +70,8 @@ def sheet(sh, out):
     e = sh.times['Shake1']['strokes']; mid = lambda i, f: e[i] + f * (e[i + 1] - e[i])
     shots = [('Draw', 0.24, 'draw 0.24 s'), ('Draw', 0.44, 'draw 0.44 s'), ('Shake1', mid(3, 0.28), 'shake: going up'), ('Shake1', mid(3, 0.60), 'shake: top'),
              ('Shake1', mid(3, 0.80), 'shake: going down'), ('Shake1', e[4], 'shake: bottom'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
+    if not sh.kin:
+        shots[2:6] = [('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'), ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening')]
     W = Image.new('RGB', (1920, 4 * 540 + 640), (20, 22, 24))
     for i, (c, t, n) in enumerate(shots):
         sh.pose(c, t); W.paste(label(sh.draw((960, 540)), n), (960 * (i % 2), 540 * (i // 2)))
@@ -79,7 +81,7 @@ def sheet(sh, out):
 
 
 def film(sh, out, fps=60):
-    tm = sh.times; loop2 = 1.95 + 2.1667
+    tm = sh.times; loop2 = 1.95 + 2.1667 if sh.kin else 4.75
     plan = [('Draw', 0, 0.80), ('Shake1', 0, loop2), ('Inspect', 0, 1.10), ('Stow', 0, 0.50)]
     size = (1280, 720)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',
@@ -108,13 +110,13 @@ def strip(sh, clip, out, t0=None, t1=None, n=12):
 
 def check(sh):
     """hands against what they hold, the Pip-Boy against the battery, the cable against everything: by the real meshes"""
-    st = sh.st; skip = ('glass', 'needle', 'weight', 'spring', 'dial', 'lamp', 'cable', 'plug')
+    st = sh.st; skip = ('glass', 'needle', 'weight', 'spring', 'dial', 'lamp', 'cable', 'plug'); lever = '-' if sh.kin else '##JERKLever'
     hands = {}
     for side, prop in (('R', st.props[0]), ('L', st.battery)):
         part = next(p for p in st.parts if {'L': 'lefthand', 'R': 'righthand'}[side] in p.label.lower()); ms = [m for m in part.shapes if m.skin]; dom = []
         for m in ms:
             names = [b.lower() for b in m.skin['bones']]; dom += [names[i] for i in m.skin['idx'][np.arange(len(m.v)), m.skin['wt'].argmax(1)]]
-        hands[side] = (pose.PropSolids(st, lever='-', skip=skip, prop=prop), part, ms, np.array(dom))
+        hands[side] = (pose.PropSolids(st, lever=lever if side == 'R' else '-', skip=skip, prop=prop), part, ms, np.array(dom))
     pb = st.hung[0] if st.hung else None
     body = next(p for p in st.parts if 'upperbody' in p.label.lower())
     cab = sorted((n for n in st.battery.all_nodes() if n.name.lower().startswith('##jerkcable')), key=lambda n: n.name)
@@ -127,7 +129,7 @@ def check(sh):
                 v = skin[side] = np.vstack([st.skinned(m, part)[0] for m in ms]); d = solid(v); k = int(d.argmin())
                 if d[k] < worst[side][0]: worst[side] = (float(d[k]), t, dom[k])
                 floats[side] = max(floats[side], max(d[dom == 'bip01 %s ' % side.lower() + f].min() for f in ('finger12', 'finger22', 'finger32', 'finger42', 'thumb12')))
-            for w in near:
+            for w in near if sh.kin else ():
                 lo = 5.849 - 7.952; M = np.linalg.inv(st.node('##JERK%sWeight' % w).world); q = skin['R'] @ M[:3, :3].T + M[:3, 3]; r = np.hypot(q[:, 0], q[:, 1]) < 3.1
                 z = q[:, 2] if w == 'Upper' else -q[:, 2]
                 if r.any(): near[w] = min(near[w], float((lo - z[r]).min()))
@@ -148,7 +150,7 @@ def check(sh):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('what'); ap.add_argument('rest', nargs='*')
-    ap.add_argument('--glove', action='store_true')
+    ap.add_argument('--glove', action='store_true'); ap.add_argument('--device', default='Kinetic')
     ap.add_argument('--skeleton'); ap.add_argument('--fov', type=float, default=80.0)
     a = ap.parse_args(); sh = Show(a)
     if a.what == 'sheet': sheet(sh, a.rest[0])

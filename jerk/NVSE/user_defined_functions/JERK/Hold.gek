@@ -16,7 +16,12 @@ Begin Function { iHSFOn }
 		If Eval !(ModelHasBlock PlayerRef "JERKAttachPointL")
 			InsertNode PlayerRef 3 "Bip01 L Hand|JERKAttachPointL"
 		EndIf
-		AttachModel PlayerRef 3 "JERKAttachPointR|*_JERK*JERK\kinetic.nif"
+		; *JERKDv 1 = Kinetic, 2 = Squeeze
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
+			AttachModel PlayerRef 3 "JERKAttachPointR|*_JERK*JERK\squeeze.nif"
+		Else
+			AttachModel PlayerRef 3 "JERKAttachPointR|*_JERK*JERK\kinetic.nif"
+		EndIf
 		AttachModel PlayerRef 3 "JERKAttachPointL|*_JERK*JERK\battery.nif"
 		PlayerRef.AuxVarSetFlt "*JERKHas" 1
 		PlayerRef.RefreshAnimData
@@ -29,7 +34,9 @@ Begin Function { iHSFOn }
 		PlayerRef.AuxVarSetFlt "*JERKNv" 0
 		PlayerRef.AuxVarSetFlt "*JERKLb" 0
 	ElseIf Eval (PlayerRef.AuxVarGetFlt "*JERKHas") == 1
+		; both: the ini may have named the other one since it was attached
 		AttachModel PlayerRef 2 "JERKAttachPointR|*_JERK*JERK\kinetic.nif"
+		AttachModel PlayerRef 2 "JERKAttachPointR|*_JERK*JERK\squeeze.nif"
 		AttachModel PlayerRef 2 "JERKAttachPointL|*_JERK*JERK\battery.nif"
 		PlayerRef.AuxVarSetFlt "*JERKHas" 0
 		PlayerRef.RefreshAnimData

@@ -136,7 +136,10 @@ class Renderer:
         self.ctx.copy_framebuffer(out, fbo)
         im = Image.frombytes('RGBA', (W, H), out.read(components=4)).transpose(Image.FLIP_TOP_BOTTOM)
         if ss > 1: im = im.resize(size, Image.LANCZOS)
-        fbo.release(); out.release()
+        # a framebuffer's release leaves its renderbuffers alive: 120 MB for each 720p picture (a film took 50 GB of memory)
+        for f in (fbo, out):
+            for r in (*f.color_attachments, f.depth_attachment): r.release()
+            f.release()
         return im
 
     def _shape(self, sh):

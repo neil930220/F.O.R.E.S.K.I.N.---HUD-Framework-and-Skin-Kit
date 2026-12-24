@@ -61,17 +61,26 @@ class Limb:
     def __init__(self, st, side, grip):
         self.st, self.side, self.g = st, side, grip
         self.hand = pose.Hand(st, None, side=side)
-        self.attach = pose.grip(grip['yaw'], grip['at'], grip['tilt'], side=side)
+        if 'press' in grip: self.to(0.0)
+        else: self.attach = pose.grip(grip['yaw'], grip['at'], grip['tilt'], side=side)
         self.flip = MIR if side == 'R' else np.ones(3)
-        self.report = {}
+        self.report = {}; self.press = None
+
+    def to(self, press):
+        """a prop with a lever: how far it is pressed (0 - 1) -> where the prop sits and how the fingers lie (squeeze.py's table)"""
+        q = self.g['press']; n = len(q) - 1; f = float(np.clip(press, 0, 1)) * n; i = min(int(f), n - 1); f -= i; a, b = q[i], q[i + 1]
+        mix = lambda k: np.array(a[k], float) + f * (np.array(b[k], float) - np.array(a[k], float))
+        u, _, w = np.linalg.svd(mix('rot')); self.attach = np.eye(4); self.attach[:3, :3] = u @ w; self.attach[:3, 3] = mix('at')
+        self.now = dict(fingers={k: np.array(a['fingers'][k]) + f * (np.array(b['fingers'][k]) - np.array(a['fingers'][k])) for k in a['fingers']}, thumb=mix('thumb'))
 
     def fingers(self, s):
         """s: 0 = resting grip, 1 = hard squeeze, below 0 = loosened"""
+        g = self.now if 'press' in self.g else self.g
         for f, c in pose.FINGERS.items():
-            a = np.array(self.g['fingers'][f])
+            a = np.array(g['fingers'][f])
             k = {'index': 0.8, 'middle': 1.0, 'ring': 1.0, 'pinky': 1.1}[f]
             self.hand.set(c, a + s * k * np.array([1.6, 2.4, 1.6]) if s > 0 else a + s * k * np.array([6.0, 6.0, 5.0]))
-        t = np.array(self.g['thumb'], float)
+        t = np.array(g['thumb'], float)
         self.hand.set_thumb(t + (s * np.array([0, 0, 1.0, 2.0, 2.0]) if s > 0 else s * np.array([0, 0, 0, 9.0, 6.0])))
         return self.hand.pose()
 
@@ -101,18 +110,31 @@ class Rig:
         self.gen, self.bat = Limb(st, 'R', gen), Limb(st, 'L', bat)
 
     def wrist_of(self, limb, d):
+        if 'press' in limb.g: limb.to(d.get('press', 0.0))
         self.st.pose(extra=self.torso); limb.solve(self.torso, d['prop'], d['axis'], bend=d.get('bend', 12.0), at_prop=True); return limb.W.copy()
 
     def frame(self, c):
         self.st.pose(extra=self.torso)
         out = dict(self.torso)
         for limb, k, node in ((self.gen, 'gen', common.NODE_R), (self.bat, 'bat', common.NODE)):
-            q = c[k]; a = dict(bend=q.get('bend', 12.0), elbow=q.get('elbow', (-0.55, -0.35, -1.0)), shoulder=q.get('shoulder', (0, 0)))
+            q = c[k]
+            if 'press' in limb.g: limb.to(q.get('press', 0.0))
+            a = dict(bend=q.get('bend', 12.0), elbow=q.get('elbow', (-0.55, -0.35, -1.0)), shoulder=q.get('shoulder', (0, 0)))
             out.update(limb.solve(self.torso, q['wrist'] if 'wrist' in q else q['prop'], q['axis'], at_prop='wrist' not in q, **a))
             out[node] = (limb.attach[:3, 3], mat_quat(limb.attach[:3, :3]), None)
         for limb, k in ((self.gen, 'gen'), (self.bat, 'bat')): out.update(limb.fingers(c[k].get('grip', 0.0)))
         out.update(c.get('parts', {}))
         return out
+
+
+def moves(dur, *hands):
+    """hand-made moves: keys = [(time, wrist, axis, bend, grip)] for each hand, cubic through all of them, still at both ends ->
+    times, [(wrists, axes, bends, grips)]"""
+    n = int(round(dur * FPS)); t = np.arange(n + 1) / FPS; out = []
+    for keys in hands:
+        kt = [k[0] for k in keys]; cub = lambda i: CubicSpline(kt, np.array([np.atleast_1d(k[i]) for k in keys], float), bc_type='clamped')(np.clip(t, kt[0], kt[-1]))
+        out.append((cub(1), cub(2), cub(3)[:, 0], cub(4)[:, 0]))
+    return t, out
 
 
 class Wire:
@@ -176,3 +198,65 @@ def script(times, name, path, clips):
     for i, c in enumerate([c for c in clips if times[c]['strokes']]): arr(ms(times[c]['strokes']), '*JERKK%d' % (i + 1))
     open(path, 'w').write('Array_Var aHSFA\nArray_Var aHSFB\n\nBegin Function {}\n\n\t; made by jerk/tools/duo.py from the %s clips, milliseconds: *JERKLn their lengths (draw, shake 1 - 3, inspect,\n'
                           '\t; stow), *JERKK1 - 3 where the strokes of the shake clips end\n%s\n\tLet aHSFA := Ar_Null\n\tLet aHSFB := Ar_Null\n\nEnd\n' % (name, '\n'.join(out)))
+
+
+def check_ends(k, wire, S):
+    e = wire.ends(S); h = wire.cable.hold; d = np.linalg.norm(e[:, h + 1] - e[:, h], axis=1); full = wire.cable.seg * (wire.cable.n - 2 * h)
+    print('%-8s cable ends %.1f..%.1f apart of %.1f%s' % (k, d.min(), d.max(), full, '   TOO SHORT' if d.max() > 0.97 * full else ''))
+
+
+def bake(rig, wire, loops, long, shake, others, text):
+    """{name: (times, poses, text keys, info)}, the cable in them. shake(loop name) -> (times, controls, info); others(first frame of
+    a loop) -> {Draw, Inspect, Stow: (times, controls)}; long: {clip: order of the loops}"""
+    out, rep, names, home = {}, {}, list(loops), None; loops = {}
+
+    def solve(C):
+        P = []; r = []
+        for c in C: P.append(rig.frame(c)); r.append((rig.gen.report, rig.bat.report))
+        return P, [wire.world(p) for p in P], r
+    # the shakes: the cable swings in during the run-up; every loop's end is led back to the first loop's state there
+    for k in names:
+        t, C, info = shake(k); n0 = info['pre']; P, S, r = solve(C); x = wire.run(S, settle=0.8)
+        if home is None: home, first = (x[:n0 + 1], S[:n0 + 1]), C[n0]
+        K = 21; f = ease(np.linspace(0, 1, K))[:, None, None]
+        off = home[0][-1] - x[n0]; x[n0:n0 + K] += off * (1 - f); x[-K:] += (home[0][-K:] - x[-K:]) * f
+        x[n0:n0 + K], x[-K:] = wire.tidy(x[n0:n0 + K], S[n0:n0 + K]), wire.tidy(x[-K:], S[-K:])
+        loops[k] = (P[n0:], S[n0:], x[n0:], r[n0:], info, C[n0:]); rep[k] = r[n0:]
+    X0 = loops[names[0]][2][0]; out.update(others(first)); x = None
+    for k in ('Draw', 'Inspect', 'Stow'):
+        t, C = out[k]; P, S, r = solve(C); x = wire.run(S, x=dict(Draw=None, Inspect=X0, Stow=x if x is None else x[-1])[k], settle=0.8 if k == 'Draw' else 0.0)
+        if k == 'Draw':                                                  # hand over to the shake
+            K = 16; f = ease(np.linspace(0, 1, K))[:, None, None]; x[-K:] += (X0 - x[-1]) * f; x[-K:] = wire.tidy(x[-K:], S[-K:])
+        for p, q, s in zip(P, x, S): wire.put(p, q, s)
+        out[k] = (t, P, text[k], {}); rep[k] = r; check_ends(k, wire, S)
+    for k in names:
+        P, S, x = loops[k][:3]; check_ends(k, wire, S)
+        for p, q, s in zip(P, x, S): wire.put(p, q, s)
+    for k, order in long.items():
+        P, t0, ends, hits = [], 0.0, [], []
+        for ch in order:
+            q = loops['Shake' + ch]; info = q[4]
+            P += q[0][:-1]; ends += [t0 + e for e in info['ends']]; hits += [t0 + h[0] for h in info['hits']]; t0 += info['dur']
+        P.append(q[0][-1]); t = np.arange(len(P)) / FPS
+        out[k] = (t, P, [(0.0, 'start'), (0.0333, 'BlendIn:3'), (t[-1], 'end')], dict(ends=ends, hits=hits))
+    return out, loops, rep
+
+
+def save(device, cl, loops, rep):
+    """the KF files, their times and the script with them; prints what the joints do and how well the loops meet"""
+    out = os.path.join(common.MOD, 'meshes', 'characters', '_male', 'idleanims', 'JERK', device); os.makedirs(out, exist_ok=True); times = {}
+    for k, (t, P, text, info) in cl.items():
+        size = write(P, t, text, os.path.join(out, k + '.kf'))
+        print('%-8s %5.2f s %4d kB  strokes %d' % (k, t[-1], size // 1024, len(info.get('ends', []))))
+        times[k] = dict(length=round(float(t[-1]), 4), strokes=[round(e, 3) for e in info.get('ends', [])])
+    json.dump(times, open(os.path.join(HERE, device.lower() + '_times.json'), 'w'), indent=1)
+    script(times, device, os.path.join(common.MOD, 'NVSE', 'user_defined_functions', 'JERK', device + '.gek'), ('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow'))
+    for k, r in rep.items():
+        for i, nm in enumerate(('right', 'left')):
+            q = lambda w: '%.0f..%.0f' % (min(x[i][w] for x in r), max(x[i][w] for x in r))
+            print('%-8s %-5s elbow %s roll %s flex %s ulnar %s short %.2f' % (k, nm, q('elbow'), q('roll'), q('flex'), q('ulnar'), max(x[i]['short'] for x in r)))
+    A = next(iter(loops.values()))[0][0]
+    for k, q in loops.items():
+        for nm, P in (('start', q[0][0]), ('end', q[0][-1])):
+            dt = max((np.linalg.norm(P[n][0] - A[n][0]), n) for n in A); da = max((np.degrees(2 * np.arccos(min(1, abs(P[n][1] @ A[n][1])))), n) for n in A)
+            print('%s %s against A: moved %.3f (%s), turned %.2f deg (%s)' % (k, nm, *dt, *da))

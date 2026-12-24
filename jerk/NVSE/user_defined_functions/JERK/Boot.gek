@@ -13,7 +13,9 @@ Begin Function {}
 	Ref rHSFClip
 	Int iHSFI
 	Int iHSFMd
+	Int iHSFBack
 	String_Var sHSFV
+	String_Var sHSFDev
 
 	Let rHSFFn := CompileScript "JERK\Apply.gek"
 	Let rHSFIni := CompileScript "JERK\Ini.gek"
@@ -127,20 +129,42 @@ Begin Function {}
 	If Eval (PlayerRef.AuxVarGetFlt "_JERKWpn") == 1
 		PlayerRef.AuxVarSetFlt "*JERKAn" 7
 	EndIf
-	; Device: None = no hands, Squeeze is not there yet = Kinetic
+	; Device: Kinetic, Squeeze or None (no hands). A Squeeze without its files falls back to the Kinetic
 	Let iHSFMd := 1
+	Let iHSFBack := 0
+	Let sHSFDev := "Kinetic"
 	Let sHSFV := GetINIString "Model:Device" "JERK/JERK"
 	If Eval sHSFV == "None"
 		Let iHSFMd := 0
+	ElseIf Eval sHSFV == "Squeeze"
+		Let sHSFDev := "Squeeze"
+		If Eval !(FileExists "meshes\JERK\squeeze.nif") || !(FileExists "meshes\characters\_male\idleanims\JERK\Squeeze\Draw.kf")
+			Let sHSFDev := "Kinetic"
+			Let iHSFBack := 1
+		EndIf
 	EndIf
 	If iHSFMd == 1
-		If Eval !(FileExists "meshes\JERK\kinetic.nif") || !(FileExists "meshes\JERK\battery.nif") || !(FileExists "meshes\characters\_male\idleanims\JERK\Kinetic\Draw.kf")
+		Let sHSFV := "meshes\JERK\" + sHSFDev + ".nif"
+		If Eval !(FileExists (sHSFV)) || !(FileExists "meshes\JERK\battery.nif")
+			Let iHSFMd := 2
+		EndIf
+		Let sHSFV := "meshes\characters\_male\idleanims\JERK\" + sHSFDev + "\Draw.kf"
+		If Eval !(FileExists (sHSFV))
 			Let iHSFMd := 2
 		EndIf
 	EndIf
+	Let fHSFV := 1
+	If Eval sHSFDev == "Squeeze"
+		Let fHSFV := 2
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKDv" fHSFV
 	Let fHSFV := 0
 	Let rHSFFn := CompileScript "JERK\Prop.gek"
-	Let rHSFClip := CompileScript "JERK\Kinetic.gek"
+	If Eval sHSFDev == "Squeeze"
+		Let rHSFClip := CompileScript "JERK\Squeeze.gek"
+	Else
+		Let rHSFClip := CompileScript "JERK\Kinetic.gek"
+	EndIf
 	If Eval !(IsFormValid rHSFFn) || !(IsFormValid rHSFClip)
 		PrintC "[J.E.R.K.] a script of the device did not compile - see nvse.log"
 		Let iHSFMd := 3
@@ -153,21 +177,19 @@ Begin Function {}
 		PlayerRef.AuxVarErase "*JERKId"
 		Let iHSFI := 0
 		While iHSFI < 6
-			Let rHSFClip := TempCloneForm LooseTalkLHCasualH060 1
-			PlayerRef.AuxVarSetRef "*JERKId" rHSFClip (0 - 1)
 			If iHSFI == 0
-				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Draw.kf"
-			ElseIf iHSFI == 1
-				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Shake1.kf"
-			ElseIf iHSFI == 2
-				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Shake2.kf"
-			ElseIf iHSFI == 3
-				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Shake3.kf"
+				Let sHSFV := "Draw"
 			ElseIf iHSFI == 4
-				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Inspect.kf"
+				Let sHSFV := "Inspect"
+			ElseIf iHSFI == 5
+				Let sHSFV := "Stow"
 			Else
-				SetIdleAnimPath rHSFClip "characters\_male\idleanims\JERK\Kinetic\Stow.kf"
+				Let sHSFV := "Shake" + $iHSFI
 			EndIf
+			Let sHSFV := "characters\_male\idleanims\JERK\" + sHSFDev + "\" + sHSFV + ".kf"
+			Let rHSFClip := TempCloneForm LooseTalkLHCasualH060 1
+			SetIdleAnimPath rHSFClip (sHSFV)
+			PlayerRef.AuxVarSetRef "*JERKId" rHSFClip (0 - 1)
 			Let iHSFI += 1
 		Loop
 	EndIf
@@ -185,9 +207,9 @@ Begin Function {}
 		Let fHSFX := NVRGetSetting "Shaders.Flashlight.Main" "Dimmer"
 		WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K.: loaded, charge %.1f, VegasShaders Distance %g Dimmer %g" fHSFV fHSFW fHSFX
 		If iHSFMd == 1
-			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: Kinetic"
-			If Eval sHSFV == "Squeeze"
-				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: Squeeze has no hand animation yet - Kinetic instead"
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: %z" (sHSFDev)
+			If iHSFBack == 1
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: the files of the Squeeze are missing - Kinetic instead"
 			EndIf
 		Else
 			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: none, charging without it (0 = set to None, 2 = files missing, 3 = scripts: %g)" iHSFMd
@@ -200,7 +222,7 @@ Begin Function {}
 		EndIf
 	EndIf
 
-	Sv_Destruct sHSFV
+	Sv_Destruct sHSFV sHSFDev
 	Let rHSFFn := CompileScript "JERK\Menu.gek"
 	If Eval IsFormValid rHSFFn
 		SetGameMainLoopCallback rHSFFn 1 1 2

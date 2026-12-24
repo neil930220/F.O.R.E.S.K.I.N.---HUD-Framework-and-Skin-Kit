@@ -4,14 +4,14 @@ player (weapon, animations, view, menus, saves). It checks the flow of the state
 the game what it does here is only known after a test in the game.
 
   python3 dryrun.py            all scenes, one line each"""
-import os, random, re, sys
+import json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(HERE, '..', '..'); UDF = os.path.join(MOD, 'NVSE', 'user_defined_functions')
-TOK = re.compile(r'\s*("(?:[^"]*)"|\d+\.?\d*|:=|\+=|-=|&&|\|\||==|!=|<=|>=|[-+*/<>!().,]|\w+)')
+TOK = re.compile(r'\s*("(?:[^"]*)"|\d+\.?\d*|:=|\+=|-=|&&|\|\||==|!=|<=|>=|[-+*/<>!().,]|\$|\w+)')
 # command -> how many arguments it may take
 CMD = {k.lower(): (k, n) for k, n in dict(
     AuxVarGetFlt=2, AuxVarSetFlt=3, AuxVarGetRef=2, AuxVarSetRef=3, AuxVarSetFromArr=2, AuxVarErase=1, AuxVarSize=1, CompileScript=1, IsFormValid=1,
     GetTimePlayed=1, GetGlobalTimeMultiplier=0, IsKeyPressed=1, IsControlPressed=1, GetPCUsingIronSights=0, TogglePipBoyLight=1, PlaySound=1, Rand=2,
-    GetINIString=2, Sv_Length=1, ToNumber=1, Sv_Destruct=1, Sv_Construct=2, SetFunctionValue=1, PrintC=1, NVRGetSetting=2, NVRSetSetting=3,
+    GetINIString=2, Sv_Length=1, ToNumber=1, Sv_Destruct=9, Sv_Construct=2, SetFunctionValue=1, PrintC=1, NVRGetSetting=2, NVRSetSetting=3,
     WriteStringToFile=9, IsComponentLoaded=1, InjectUIComponent=2, SetUIFloat=2, SetUIString=2, SetGameMainLoopCallback=4, FileExists=1,
     TempCloneForm=2, SetIdleAnimPath=2, Ar_List=20, Ar_Cat=2, Floor=1, Ceil=1, Abs=1, MenuMode=1, IsPC1stPerson=0, GetEquippedObject=1, IsPowerArmor=1,
     GetSitting=0, IsPlayerSwimming=0, GetDead=0, GetIsRagdolled=0, IsInKillCam=0, GetPipBoyMode=0, ModelHasBlock=2, InsertNode=3, AttachModel=3,
@@ -19,6 +19,9 @@ CMD = {k.lower(): (k, n) for k, n in dict(
     SetNifBlockRotation=6, SetNifBlockFlag=4, SetMaterialPropertyValue=3).items()}
 OPS = [('||',), ('&&',), ('==', '!=', '<', '>', '<=', '>='), ('+', '-'), ('*', '/')]
 FORMS = {'uipipboyholotapestop', 'phyweaponpistoll', 'loosetalklhcasualh060', 'ar_null'}
+
+
+FILES = {os.path.relpath(os.path.join(d, f), MOD).replace('/', '\\').lower() for d, _, fs in os.walk(os.path.join(MOD, 'meshes')) for f in fs}
 
 
 class Ret(Exception): pass
@@ -105,7 +108,7 @@ class Run:
             o = self.t[self.i]; self.i += 1; b = self.ex(lv + 1)
             if o in ('==', '!=') and isinstance(a, str) and isinstance(b, str): a, b = a.lower(), b.lower()
             a = {'||': lambda: int(bool(a) or bool(b)), '&&': lambda: int(bool(a) and bool(b)), '==': lambda: int(a == b), '!=': lambda: int(a != b), '<': lambda: int(a < b), '>': lambda: int(a > b),
-                 '<=': lambda: int(a <= b), '>=': lambda: int(a >= b), '+': lambda: a + b, '-': lambda: a - b, '*': lambda: a * b, '/': lambda: a / b}[o]()
+                 '<=': lambda: int(a <= b), '>=': lambda: int(a >= b), '+': lambda: str(a) + str(b) if isinstance(a, str) or isinstance(b, str) else a + b, '-': lambda: a - b, '*': lambda: a * b, '/': lambda: a / b}[o]()
         return a
 
     def args(self, n):
@@ -113,7 +116,7 @@ class Run:
         while len(out) < n:
             if self.peek() == ',': self.i += 1
             p = self.peek()
-            if p is None or not (p[0] in '"(!' or p[0].isalnum()): break
+            if p is None or not (p[0] in '"(!$' or p[0].isalnum()): break
             save = self.t, self.i; out.append(self.prim())
         return out
 
@@ -121,6 +124,7 @@ class Run:
         p = self.t[self.i]; self.i += 1; w = p.lower()
         if p == '(': x = self.ex(0); assert self.t[self.i] == ')'; self.i += 1; return x
         if p == '!': return int(not self.prim())
+        if p == '$': return str(self.prim())
         if p[0] == '"': return p[1:-1]
         if p[0].isdigit(): return float(p) if '.' in p else int(p)
         if w == 'playerref':
@@ -146,7 +150,8 @@ class Game:
         self.key = self.attack = self.aim = 0; self.idle = None; self.idle0 = 0; self.path = {}; self.forms = 0; self.noplay = False; self.noattach = False
         self.has = set(); self.light = 0; self.log, self.sounds, self.shows = [], [], []; self.cb = {}; self.needle = []; self.lamp = 1; self.dial = None; self.states = []
         if charge is not None: self.saved.update({'_JERKCharge': [charge], '_JERKDied': [0], '_JERKOff': [0]})
-        self.lens = dict(zip(('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow'), (800, 16717, 16717, 16733, 1100, 500))); self.boot()
+        self.boot()
+        self.lens = {k: v['length'] * 1000 for k, v in json.load(open(os.path.join(HERE, '..', self.dev.lower() + '_times.json'))).items()} if self.path else {}
 
     def script(self, p):
         if p not in self.cache: self.cache[p] = Script(os.path.join(UDF, p.replace('\\', '/')))
@@ -194,9 +199,9 @@ class Game:
             return 0
         if c == 'Sv_Construct': return a[0]
         if c == 'SetGameMainLoopCallback': self.cb[a[3]] = a[0]; return 0
-        if c == 'FileExists': return int(os.path.exists(os.path.join(MOD, a[0].replace('\\', '/'))))
+        if c == 'FileExists': return int(a[0].lower() in FILES)
         if c == 'TempCloneForm': self.forms += 1; return 'idle%d' % self.forms
-        if c == 'SetIdleAnimPath': assert os.path.exists(os.path.join(MOD, 'meshes', a[1].replace('\\', '/'))), a; self.path[a[0]] = a[1].split('\\')[-1][:-3]; return 0
+        if c == 'SetIdleAnimPath': assert 'meshes\\' + a[1].lower() in FILES, a; self.path[a[0]] = a[1].split('\\')[-1][:-3]; self.dev = a[1].split('\\')[-2]; return 0
         if c == 'Ar_List': return list(a)
         if c == 'Ar_Cat': a[0].extend(a[1]); return 0
         if c == 'Ceil': return -int(-a[0] // 1)
@@ -210,9 +215,9 @@ class Game:
         if c == 'ModelHasBlock': return int(a[1].startswith('##JERKNeedle') and 'gen' in self.has or a[1].startswith('##JERKPlug') and 'bat' in self.has or a[1] in self.has)
         if c == 'InsertNode': self.has.add(a[2].split('|')[1]); return 1
         if c == 'AttachModel':
-            k = 'gen' if 'kinetic' in a[2] else 'bat'; assert ('R|' if k == 'gen' else 'L|') in a[2]
-            if a[1] == 3 and not self.noattach: self.has.add(k)
-            if a[1] == 2: self.has.discard(k)
+            k = 'bat' if 'battery' in a[2] else 'gen'; assert ('R|' if k == 'gen' else 'L|') in a[2]
+            if a[1] == 3 and not self.noattach: self.has.add(k); self.hung = getattr(self, 'hung', set()) | {a[2]}
+            if a[1] == 2 and a[2] in getattr(self, 'hung', set()): self.has.discard(k); self.hung.discard(a[2])
             return 1
         if c == 'ForcePlayIdle':
             if not self.noplay: self.idle, self.idle0 = a[0], self.t; self.calls.append((self.t, self.path[a[0]]))
@@ -223,7 +228,7 @@ class Game:
         if c == 'IsWeaponOut': return int(self.out)
         if c == 'SetWeaponOut': self.want = bool(a[0]); return 0
         if c == 'GetAnimAction': return self.action()
-        if c == 'SetNifBlockRotation': self.needle.append((self.t, a[3])); return 0
+        if c == 'SetNifBlockRotation': assert (a[1], a[2 if a[2] == 0 else 3]) == (0, 0); self.needle.append((self.t, a[3] or a[2])); return 0
         if c == 'SetNifBlockFlag': self.lamp = a[2]; return 0
         if c == 'SetMaterialPropertyValue': assert a[2] >= 0; self.dial = a[2]; return 0
         if c in ('GetPCUsingIronSights', 'IsInKillCam', 'RefreshAnimData', 'Sv_Destruct', 'IsComponentLoaded', 'InjectUIComponent', 'SetUIString', 'NVRSetSetting', 'PrintC'): return 0
@@ -296,7 +301,16 @@ def scenes():
     def pause():
         g = Game(); g.key = 1; g.run(3000); g.menu = 1013; g.run(4000); assert g.get('*JERKAn') == 4; g.idle0 += 4000; g.menu = 0; g.run(1000); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); return 'stands still and goes on'
     def squeeze():
-        g = Game(ini={'Model:Device': 'Squeeze'}); assert sum('Squeeze' in x[1] for x in g.log) == 1; g.key = 1; g.run(3000); assert g.get('*JERKAn') == 4; h = Game(ini={'Model:Device': 'None'}); h.key = 1; h.run(3000); assert not h.calls and h.sounds; return 'Squeeze: one log line, Kinetic; None: no hands'
+        g = Game(ini={'Model:Device': 'Squeeze'}, charge=10.0); assert g.dev == 'Squeeze'; g.key = 1; g.run(600 + 800 + 5500); assert g.get('*JERKAn') == 4; c = g.get('_JERKCharge'); assert 38 < c < 47, c
+        g.key = 0; g.run(4000); g.clean(True); a = [x[1] for x in g.needle]; assert max(a) > 20 and min(a) > 0, a; return '10 -> %.1f%% in 5.5 s, %d squeezes, needle %.1f..%.1f deg about y' % (c, len(g.sounds), max(a), min(a))
+    def fallback():
+        gone = {f for f in FILES if 'idleanims\\jerk\\squeeze' in f}; assert len(gone) == 6
+        FILES.difference_update(gone)
+        try: g = Game(ini={'Model:Device': 'Squeeze'}); assert g.dev == 'Kinetic' and sum('Squeeze' in x[1] for x in g.log) == 1; g.key = 1; g.run(3000); assert g.get('*JERKAn') == 4
+        finally: FILES.update(gone)
+        h = Game(ini={'Model:Device': 'None'}); h.key = 1; h.run(3000); assert not h.calls and h.sounds; return 'Squeeze without files: one log line, Kinetic; None: no hands'
+    def switch():
+        g = Game(); g.key = 1; g.run(3000); assert g.has >= {'gen', 'bat'}; s = g.save(); g.ini = {'Model:Device': 'Squeeze'}; g.reload(s); g.run(3000); g.clean(True); g.key = 1; g.run(3000); assert g.dev == 'Squeeze' and any('squeeze' in x for x in g.hung); return 'the ini changed between two loads: the old model is gone'
     def lamp():
         o = []
         for c in (50, 15, 3, 0):
@@ -307,7 +321,7 @@ def scenes():
                 if g.get('*JERKAn') not in (2, 3, 4, 5, 6): q.pop(); break
             o.append('%d%%: %d changes, dial %.2f' % (c, sum(a != b for a, b in zip(q, q[1:])), g.dial / 0.15))
         return '; '.join(o)
-    S = dict(hold=hold, long=long, tap=tap, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, lamp=lamp)
+    S = dict(hold=hold, long=long, tap=tap, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
     for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
                   ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
         for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw')):

@@ -1,0 +1,179 @@
+"""The Squeeze (the hand-press generator) in the right hand, the battery in the left one: draw, three loops of squeezes, inspect,
+stow. Hands, cable and writing are duo.py's. The palm stays on the lever and the fingers pull the box towards it, so the box moves
+in the hand. The right hand's numbers are written as if it were a left hand (x mirrored)."""
+import json, os
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from scipy.interpolate import CubicSpline
+import common, duo, pose, rope
+from duo import FPS, ease, spring, turn, unit
+from fp import HERE, mat_quat, decompose
+from scene import trs
+
+PROP = 'meshes\\jerk\\squeeze.nif'
+GRIPS = os.path.join(HERE, 'squeeze_grip.json')
+OPEN = 10.4                                                             # degrees from the lever's rest to pressed home
+HINGE = np.array([3.003, 0.0, 4.417])
+PLUG = ('JERKBody', trs(np.array([0.085, 0.0, -5.89]), np.eye(3), 1.0))
+SPRING = np.array([2.27, 0.0, 1.63])
+
+
+def lever(rest, s): return rest @ trs(np.zeros(3), pose.rot('y', OPEN * s), 1.0)
+
+
+def right_grip(st, yaw, x, z, thumb, sink=0.07, press=0.12, steps=5):
+    """the hand around lever and box, at `steps` points from open to pressed"""
+    st.pose(); node = st.node('##JERKLever'); rest = node.rest.copy(); att = st.node(common.NODE_R)
+    h = pose.Hand(st, pose.PropSolids(st, lever='##JERKLever', prop=st.props[0], skip=('glass', 'needle', 'spring')), sink, 'R')
+    lo, hi = 0.0, 9.0
+    for _ in range(14):
+        y = (lo + hi) / 2; att.local = pose.grip(yaw, (x, y, z), 0.0, side='R'); st.skel.update()
+        if float(h.solid(st.skinned(h.sh, h.part, h.palm)[0]).min()) < -press: lo = y
+        else: hi = y
+    A0 = pose.grip(yaw, (x, hi, z), 0.0, side='R'); out = []; f = None; t = None
+    for s in np.linspace(0, 1, steps):
+        L = lever(rest, s); A = A0 @ rest @ np.linalg.inv(L); att.local = A; node.local = L; st.skel.update()
+        f = {k: h.close(c, (0.0, 5.0, 5.0) if f is None else np.maximum(np.array(f[k][0]) - 8, 0)) for k, c in pose.FINGERS.items()}
+        t, miss, gaps = h.thumb(thumb, t)
+        out.append(dict(at=[round(float(q), 4) for q in A[:3, 3]], rot=[[round(float(q), 6) for q in r] for r in A[:3, :3]],
+                        fingers={k: [round(float(q), 2) for q in v[0]] for k, v in f.items()}, thumb=[round(float(q), 2) for q in t]))
+        print('press %.2f: palm %.2f, thumb misses %.2f %s, fingers %s' % (s, float(h.solid(st.skinned(h.sh, h.part, h.palm)[0]).min()), miss, np.round(gaps, 2), {k: np.round(v[1], 2).tolist() for k, v in f.items()}))
+    return dict(yaw=yaw, at=[x, hi, z], tilt=0.0, press=out)
+
+
+def parts(rest, s):
+    """lever and springs for a press of s"""
+    L = lever(rest, s); d = -(HINGE[2] - SPRING[2]) * np.sin(np.radians(OPEN * s)); I = np.array([1.0, 0, 0, 0]); out = {'##JERKLever': (L[:3, 3], mat_quat(L[:3, :3]), None)}
+    for j, f in ((1, 1 / 6), (2, 0.5), (3, 5 / 6)): out['##JERKSpring%d' % j] = (SPRING + [d * f, 0, 0], I, None)
+    return out
+
+
+def grips(st):
+    g = right_grip(st, 155.0, 6.6, -1.6, (0.8, 1.6, 2.6))
+    b = duo.fit_grip(st, 'L', st.battery, common.NODE, 90.0, 6.7, -1.9, 0.0, (0.5, -1.1, 0.8))
+    return dict(generator=g, battery=b)
+
+
+def bodies(S, n):
+    """what the cable must stay out of"""
+    q = lambda k: np.array([s[k] for s in S])
+    return [rope.Block(q('gen'), (0.3, -0.3, -0.3), (2.7, 1.6, 5.4), skip=range(n - 3, n + 1)), rope.Block(q('bat'), (0, 0, 0.5), (1.6, 1.15, 4.7), skip=(0, 1, 2)),
+            rope.Capsule(q('le'), q('lh'), 2.3), rope.Capsule(q('lh'), q('lk'), 2.2, skip=(0, 1, 2)), rope.Capsule(q('re'), q('rh'), 1.9), rope.Capsule(q('rh'), q('rk'), 2.0)]
+
+
+# ---- motion ---------------------------------------------------------------------------------------------------------------
+HOLD = dict(prop=np.array([-7.6, 18.5, -5.4]), axis=np.array([0.05, -0.16, 1.0]), bend=-14.0)
+LOOK = dict(prop=np.array([-6.6, 15.6, -4.4]), axis=np.array([0.05, -0.20, 1.0]), bend=-14.0)
+AWAY = dict(prop=np.array([-15.0, 12.0, -25.0]), axis=np.array([-0.35, 0.10, 1.0]), bend=-6.0)
+BHOLD = dict(prop=np.array([-9.8, 20.0, -8.4]), axis=np.array([-0.06, -0.10, 1.0]), bend=8.0)
+BLOOK = dict(prop=np.array([-11.6, 18.6, -9.4]), axis=np.array([0.16, -0.02, 1.0]), bend=8.0)
+BAWAY = dict(prop=np.array([-11.0, 12.5, -24.0]), axis=np.array([-0.30, 0.20, 1.0]), bend=2.0)
+FOLLOW = 0.55                                                            # the share of the lever's turn that the hand makes, the box the rest
+
+# one squeeze: (seconds, how far, share of the time closing, pause with the hand open)
+FIRST, LAST = (0.42, 0.97, 0.42, 0.0), (0.42, 0.95, 0.42, 0.0)
+LOOPS = {
+    'ShakeA': [FIRST, (0.38, 1.00, 0.40, 0), (0.36, 0.94, 0.42, 0), (0.40, 1.00, 0.44, 0), (0.44, 1.00, 0.46, 0), LAST],
+    'ShakeB': [FIRST, (0.35, 0.92, 0.42, 0), (0.33, 0.88, 0.42, 0), (0.46, 1.00, 0.50, 0.16), (0.38, 1.00, 0.40, 0), LAST],
+    'ShakeC': [FIRST, (0.40, 1.00, 0.42, 0), (0.34, 0.86, 0.40, 0), (0.32, 0.84, 0.42, 0), (0.37, 0.96, 0.42, 0), (0.48, 1.00, 0.48, 0), LAST]}
+LONG = {'Shake1': 'ABCABAC', 'Shake2': 'BACBCAB', 'Shake3': 'CABACBA'}
+
+
+def squeezes(name):
+    """one loop: (times, frame controls, info), with a run-up and a run-out of the same squeezes for all three"""
+    pre, post = [FIRST, (0.40, 1.0, 0.42, 0), LAST], [FIRST, (0.40, 1.0, 0.42, 0)]; T = lambda s: sum(x[0] + x[3] for x in s)
+    n = int(round(T(LOOPS[name]) * FPS)); dur = n / FPS; scale = dur / T(LOOPS[name]); h = 1 / 240
+    kt, kv, shut, rests, t0 = [-T(pre)], [0.0], [], [], -T(pre)
+    for i, (D, deep, share, rest) in enumerate(pre + LOOPS[name] + post):
+        open_ = 0.0 if i % 3 else 0.05                                   # not always quite open again
+        if i in (len(pre) - 1, len(pre) + len(LOOPS[name]) - 1): open_ = 0.0
+        kt += [t0 + D * share, t0 + D * share + 0.035, t0 + D]; kv += [deep, deep, open_]; shut.append(t0 + D * share); t0 += D
+        if rest: kt.append(t0 + rest); kv.append(open_); rests.append((t0, rest)); t0 += rest
+    sc = lambda a: np.where(np.asarray(a, float) > 0, np.asarray(a, float) * scale, a)
+    kt, shut = sc(kt), sc(shut); rests = [(a * scale if a > 0 else a, b * scale) for a, b in rests]
+    t = np.arange(np.floor(kt[0] * 240), np.floor(kt[-1] * 240) + 1) * h; y = np.zeros_like(t)
+    for i in range(len(kt) - 1):
+        m = (t >= kt[i]) & (t <= kt[i + 1]); f = (t[m] - kt[i]) / (kt[i + 1] - kt[i])
+        # closing: slow against the spring, then home; opening: the spring throws the hand open
+        g = f ** 1.35 if kv[i + 1] > kv[i] else f ** 0.8
+        y[m] = kv[i] + (kv[i + 1] - kv[i]) * (1 - np.cos(np.pi * g)) / 2
+    y = np.clip(gaussian_filter1d(y, 0.009 / h, mode='nearest'), 0, 1); v = np.gradient(y, h)
+    rng = np.random.default_rng({'ShakeA': 5, 'ShakeB': 12, 'ShakeC': 29}[name]); env = np.clip(np.minimum(t, dur - t) / 0.35, 0, 1); env = env * env * (3 - 2 * env)
+
+    def drift(amp, step=0.36):
+        k = np.arange(t[0] - 1, t[-1] + 1, step); return amp * CubicSpline(k, rng.uniform(-1, 1, len(k)))(t) * env
+    force = gaussian_filter1d(y ** 2, 0.02 / h)
+    # the hand gives way to its own pull: down and in with each squeeze, a small hop when it opens; the forearm turns in a little
+    dip = spring(t, -0.55 * force - 0.012 * v, 2 * np.pi * 4.2, 0.42) + drift(0.22); inn = spring(t, 0.38 * force, 2 * np.pi * 4.6, 0.45) + drift(0.25)
+    fwd = spring(t, 0.30 * force, 2 * np.pi * 3.4, 0.5) + drift(0.25); roll = spring(t, 2.6 * force, 2 * np.pi * 4.0, 0.45) + drift(1.3); nod = spring(t, -2.4 * force, 2 * np.pi * 3.8, 0.42) + drift(1.0)
+    grip = 0.55 * force
+    for a, b in rests: grip -= 0.9 * np.exp(-((t - a - b * 0.5) / 0.06) ** 2)          # lets go a little and takes a new hold
+    grip = gaussian_filter1d(grip, 0.018 / h)
+    # the other arm braces: late, small
+    bz = spring(t, 0.22 * force, 2 * np.pi * 2.8, 0.45) + drift(0.24); bx = spring(t, -0.16 * force, 2 * np.pi * 2.6, 0.5) + drift(0.28); by = drift(0.22)
+    bt = spring(t, 1.1 * force, 2 * np.pi * 3.0, 0.4) + drift(1.1); bg = gaussian_filter1d(0.10 + 0.40 * force, 0.03 / h)
+    npre = int(np.floor(T(pre) * FPS)); fr = np.arange(-npre, n + 1) / FPS; z = lambda a: np.interp(fr, t, a) - np.interp(0, t, a); g = lambda a: np.interp(fr, t, a)
+    q = dict(y=g(y), dip=z(dip), inn=z(inn), fwd=z(fwd), roll=z(roll), nod=z(nod), grip=g(grip), bx=z(bx), by=z(by), bz=z(bz), bt=z(bt), bg=g(bg))
+    C = [{k: float(a[i]) for k, a in q.items()} for i in range(len(fr))]
+    return fr, C, dict(dur=dur, ends=[float(e) for e in shut if 0.01 < e <= dur + 1e-6], hits=[], pre=npre)
+
+
+class Motion:
+    def __init__(self, rig, rest):
+        self.rig, self.rest = rig, rest; self.b0, self.c0 = rig.wrist_of(rig.bat, BHOLD), unit(BHOLD['axis']); self.a0 = unit(HOLD['axis'])
+
+    def held(self, axis, s):
+        """the hand's long axis for a box axis wanted at an open lever: it turns FOLLOW of the press against the box"""
+        return turn(np.array([0, 1.0, 0]), -FOLLOW * OPEN * s) @ unit(axis)
+
+    def frame(self, c):
+        a = turn(np.array([1.0, 0, 0]), c['nod']) @ turn(np.array([0, 1.0, 0]), 0.35 * c['roll']) @ self.held(self.a0, c['y'])
+        return dict(gen=dict(prop=HOLD['prop'] + [c['inn'], c['fwd'], c['dip']], axis=a, bend=HOLD['bend'] + 1.6 * c['y'], grip=c['grip'], press=c['y'], shoulder=(0.5 * c['dip'], 0.3 * c['fwd']), elbow=(-0.55 - 0.010 * c['roll'], -0.35, -1.0)),
+                    parts=parts(self.rest, c['y']),
+                    bat=dict(wrist=self.b0 + [c['bx'], c['by'], c['bz']], axis=turn(np.array([0, 1.0, 0]), c['bt']) @ self.c0, bend=BHOLD['bend'], grip=c['bg'], shoulder=(0.4 * c['bz'], 0.0)))
+
+    def loop(self, name):
+        t, C, info = squeezes(name); return t, [self.frame(c) for c in C], info
+
+    def path(self, dur, gen, bat, press=()):
+        """press: [(time, how far)] of a squeeze inside the move"""
+        t, out = duo.moves(dur, gen, bat); y = np.interp(t, *zip(*press)) if press else np.zeros(len(t))
+        if press: y = gaussian_filter1d(y, 1.5, mode='nearest')
+        c = lambda q, i: dict(wrist=q[0][i], axis=q[1][i], bend=q[2][i], grip=q[3][i])
+        return t, [dict(gen=dict(c(out[0], i), press=y[i]), bat=c(out[1], i), parts=parts(self.rest, y[i])) for i in range(len(t))]
+
+
+def others(rig, M, first):
+    """draw, inspect and stow around the first frame of the squeezes"""
+    out = {}; L = np.array; g, b = first['gen'], first['bat']
+    W0, A0, N0, G0 = rig.wrist_of(rig.gen, g), unit(g['axis']), g['bend'], g['grip']; B0, C0, H0 = b['wrist'], unit(b['axis']), b['grip']
+    wa, wl = rig.wrist_of(rig.gen, AWAY), rig.wrist_of(rig.gen, LOOK); aa, al, na, nl = unit(AWAY['axis']), unit(LOOK['axis']), AWAY['bend'], LOOK['bend']
+    ba, bl = rig.wrist_of(rig.bat, BAWAY), rig.wrist_of(rig.bat, BLOOK); ca, cl = unit(BAWAY['axis']), unit(BLOOK['axis'])
+    top = W0 + L([0.4, 0.3, 1.1])
+    out['Draw'] = M.path(0.80, [(0.0, wa, aa, na, 0.0), (0.12, wa + L([0.0, 0.1, 0.4]), aa, na, 0.1), (0.30, wa + 0.38 * (top - wa) + [-1.0, 0.8, 0], unit(0.7 * aa + 0.3 * A0), 0.6 * na + 0.4 * N0, 0.2),
+                                (0.56, top, unit(A0 + [0.02, -0.07, 0]), N0 + 2, 0.3), (0.80, W0, A0, N0, G0)],
+                         [(0.0, ba, ca, 2, 0.1), (0.20, ba + 0.55 * (B0 - ba) + [-0.8, 0.6, 0.4], unit(0.5 * ca + 0.5 * C0), 5, 0.2), (0.40, B0 + [0.2, 0.2, 0.9], unit(C0 + [0.02, -0.06, 0]), 9, 0.25),
+                          (0.58, B0 + [0, 0, -0.2], C0, 8, 0.1), (0.80, B0, C0, 8, H0)])
+    out['Inspect'] = M.path(1.10, [(0.0, W0, A0, N0, G0), (0.12, W0 + 0.22 * (wl - W0) + [-0.2, 0, 0.35], unit(0.8 * A0 + 0.2 * al), N0, 0.1), (0.36, wl + [0.3, -0.35, 0.35], unit(al + [0.03, -0.05, 0]), nl - 1, 0.15),
+                                   (0.52, wl + [-0.06, 0.08, -0.10], unit(al + [-0.01, 0.015, 0]), nl + 0.5, 0.0), (0.70, wl + [0.02, 0, 0.03], al, nl, 0.0), (0.92, wl + [0.05, -0.03, 0.08], unit(al + [0.006, 0, 0]), nl, 0.0), (1.10, wl, al, nl, 0.0)],
+                            [(0.0, B0, C0, 8, H0), (0.16, B0 + [0, 0, 0.25], C0, 8, 0.1), (0.50, bl + [0, 0, -0.25], cl, 8, 0.0), (0.75, bl + [0, 0, 0.05], cl, 8, 0.0), (1.10, bl, cl, 8, 0.0)])
+    out['Stow'] = M.path(0.50, [(0.0, wl, al, nl, 0.0), (0.12, wl + [0.15, 0.1, 0.45], unit(al + [-0.05, 0.05, 0]), nl, 0.2), (0.33, wl + 0.5 * (wa - wl) + [0.3, 1.4, 0], unit(0.45 * al + 0.55 * aa), 0.5 * (na + nl), 0.1), (0.50, wa, aa, na, 0.0)],
+                         [(0.0, bl, cl, 8, 0.0), (0.10, bl + [0, 0, 0.3], cl, 8, 0.1), (0.30, bl + 0.55 * (ba - bl), unit(0.5 * cl + 0.5 * ca), 5, 0.1), (0.45, ba, ca, 2, 0.1), (0.50, ba, ca, 2, 0.1)])
+    return out
+
+
+TEXT = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (0.80, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.10, 'end')],
+            Stow=[(0.0, 'start'), (0.0333, 'BlendIn:2'), (0.40, 'BlendOut:4'), (0.50, 'end')])
+
+
+def main():
+    st = common.stage(prop=PROP); rest = st.node('##JERKLever').rest.copy()
+    if not os.path.exists(GRIPS): json.dump(grips(st), open(GRIPS, 'w'), indent=1)
+    g = json.load(open(GRIPS)); rig = duo.Rig(st, g['generator'], g['battery']); M = Motion(rig, rest)
+    cl, loops, rep = duo.bake(rig, duo.Wire(st, PLUG, bodies), LOOPS, LONG, M.loop, lambda first: others(rig, M, first), TEXT)
+    a, b = cl['Draw'][1][-1], loops['ShakeA'][0][0]
+    print('draw to squeeze: moved %.3f' % max(np.linalg.norm(a[k][0] - b[k][0]) for k in b))
+    duo.save('Squeeze', cl, loops, rep)
+
+
+if __name__ == '__main__': main()

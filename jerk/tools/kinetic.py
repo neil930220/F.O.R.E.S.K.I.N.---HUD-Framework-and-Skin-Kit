@@ -184,10 +184,7 @@ class Motion:
 
     def path(self, dur, gen, bat):
         """a hand-made move: keys = [(time, wrist, axis, bend, grip)] for each hand, cubic through all of them, still at both ends"""
-        n = int(round(dur * FPS)); t = np.arange(n + 1) / FPS; out = []
-        for keys in (gen, bat):
-            kt = [k[0] for k in keys]; cub = lambda i: CubicSpline(kt, np.array([np.atleast_1d(k[i]) for k in keys], float), bc_type='clamped')(np.clip(t, kt[0], kt[-1]))
-            out.append((cub(1), cub(2), cub(3)[:, 0], cub(4)[:, 0]))
+        t, out = duo.moves(dur, gen, bat); n = len(t) - 1
         W, A = out[0][:2]
         along = np.einsum('ij,ij->i', W, A / np.linalg.norm(A, axis=1, keepdims=True))
         ext = np.concatenate([np.full(1, along[0]), along]); tt = np.concatenate([[t[0] - 1 / FPS], t])
@@ -203,24 +200,9 @@ class Motion:
 LONG = {'Shake1': 'ABCABACB', 'Shake2': 'BACBCABA', 'Shake3': 'CABACBAC'}     # about 16 s each: a charge from empty without a seam in play
 
 
-def clips(rig):
-    """{name: (times, poses, text keys, info)}, the cable in them"""
-    M = Motion(rig); out = {}; wire = duo.Wire(rig.st, PLUG, bodies); rep = {}
-
-    def solve(C):
-        P = []; r = []
-        for c in C: P.append(rig.frame(c)); r.append((rig.gen.report, rig.bat.report))
-        return P, [wire.world(p) for p in P], r
-    # the shakes: the cable swings in during the run-up; every loop's end is led back to the first loop's state there
-    loops, home = {}, None
-    for k in LOOPS:
-        t, C, info = M.shake(k); n0 = info['pre']; P, S, r = solve(C); x = wire.run(S, settle=0.8)
-        if home is None: home, first = (x[:n0 + 1], S[:n0 + 1]), C[n0]
-        K = 21; f = ease(np.linspace(0, 1, K))[:, None, None]
-        off = home[0][-1] - x[n0]; x[n0:n0 + K] += off * (1 - f); x[-K:] += (home[0][-K:] - x[-K:]) * f
-        x[n0:n0 + K], x[-K:] = wire.tidy(x[n0:n0 + K], S[n0:n0 + K]), wire.tidy(x[-K:], S[-K:])
-        loops[k] = (P[n0:], S[n0:], x[n0:], r[n0:], info, C[n0:]); rep[k] = r[n0:]
-    X0 = loops['ShakeA'][2][0]
+def others(rig, M, first):
+    """draw, inspect and stow around the first frame of the shakes"""
+    out = {}
     W0, A0, G0 = first['gen']['wrist'], unit(first['gen']['axis']), first['gen']['grip']; B0, C0, H0 = first['bat']['wrist'], unit(first['bat']['axis']), first['bat']['grip']
     wa, wl = rig.wrist_of(rig.gen, AWAY), rig.wrist_of(rig.gen, LOOK); aa, al = unit(AWAY['axis']), unit(LOOK['axis'])
     ba, bl = rig.wrist_of(rig.bat, BAWAY), rig.wrist_of(rig.bat, BLOOK); ca, cl = unit(BAWAY['axis']), unit(BLOOK['axis'])
@@ -239,59 +221,18 @@ def clips(rig):
     out['Stow'] = M.path(0.50, [(0.0, wl, al, 10.5, 0.0), (0.12, wl + [0.15, 0.1, 0.5], unit(al + [-0.05, 0.06, 0.05]), 11, 0.2),
                                 (0.33, wl + 0.5 * (wa - wl) + [0.4, 1.6, 0], unit(0.45 * al + 0.55 * aa), 8, 0.1), (0.50, wa, aa, 4, 0.0)],
                          [(0.0, bl, cl, 8, 0.0), (0.10, bl + [0, 0, 0.3], cl, 8, 0.1), (0.30, bl + 0.55 * (ba - bl), unit(0.5 * cl + 0.5 * ca), 5, 0.1), (0.45, ba, ca, 2, 0.1), (0.50, ba, ca, 2, 0.1)])
-    text = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (0.80, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.10, 'end')],
-                Stow=[(0.0, 'start'), (0.0333, 'BlendIn:2'), (0.40, 'BlendOut:4'), (0.50, 'end')])
-    x = None
-    for k in ('Draw', 'Inspect', 'Stow'):
-        t, C = out[k]; P, S, r = solve(C); x = wire.run(S, x=dict(Draw=None, Inspect=X0, Stow=x if x is None else x[-1])[k], settle=0.8 if k == 'Draw' else 0.0)
-        if k == 'Draw':                                                  # hand over to the shake
-            K = 16; f = ease(np.linspace(0, 1, K))[:, None, None]; x[-K:] += (X0 - x[-1]) * f; x[-K:] = wire.tidy(x[-K:], S[-K:])
-        for p, q, s in zip(P, x, S): wire.put(p, q, s)
-        out[k] = (t, P, text[k], {}); rep[k] = r; check(k, wire, S)
-    for k in LOOPS:
-        P, S, x = loops[k][:3]; check(k, wire, S)
-        for p, q, s in zip(P, x, S): wire.put(p, q, s)
-    for k, order in LONG.items():
-        P, t0, ends, hits = [], 0.0, [], []
-        for ch in order:
-            q = loops['Shake' + ch]; info = q[4]
-            P += q[0][:-1]; ends += [t0 + e for e in info['ends']]; hits += [t0 + h[0] for h in info['hits']]; t0 += info['dur']
-        P.append(q[0][-1]); t = np.arange(len(P)) / FPS
-        out[k] = (t, P, [(0.0, 'start'), (0.0333, 'BlendIn:3'), (t[-1], 'end')], dict(ends=ends, hits=hits))
-    return out, loops, rep
+    return out
 
 
-def check(k, wire, S):
-    e = wire.ends(S); h = wire.cable.hold; d = np.linalg.norm(e[:, h + 1] - e[:, h], axis=1); full = wire.cable.seg * (wire.cable.n - 2 * h)
-    print('%-8s cable ends %.1f..%.1f apart of %.1f%s' % (k, d.min(), d.max(), full, '   TOO SHORT' if d.max() > 0.97 * full else ''))
-
-
-def script(times):
-    duo.script(times, 'Kinetic', os.path.join(common.MOD, 'NVSE', 'user_defined_functions', 'JERK', 'Kinetic.gek'), ('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow'))
+TEXT = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (0.80, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.10, 'end')],
+            Stow=[(0.0, 'start'), (0.0333, 'BlendIn:2'), (0.40, 'BlendOut:4'), (0.50, 'end')])
 
 
 def main():
     st = common.stage()
     if not os.path.exists(GRIPS): json.dump(grips(st), open(GRIPS, 'w'), indent=1)
-    g = json.load(open(GRIPS)); rig = duo.Rig(st, g['generator'], g['battery'])
-    out = os.path.join(common.MOD, 'meshes', 'characters', '_male', 'idleanims', 'JERK', 'Kinetic'); os.makedirs(out, exist_ok=True)
-    cl, loops, rep = clips(rig); times = {}
-    for k, (t, P, text, info) in cl.items():
-        size = duo.write(P, t, text, os.path.join(out, k + '.kf'))
-        print('%-8s %5.2f s %4d kB  strokes %d' % (k, t[-1], size // 1024, len(info.get('ends', []))))
-        times[k] = dict(length=round(float(t[-1]), 4), strokes=[round(e, 3) for e in info.get('ends', [])])
-    json.dump(times, open(os.path.join(HERE, 'kinetic_times.json'), 'w'), indent=1)
-    script(times)
-    for k, r in rep.items():
-        for i, nm in enumerate(('right', 'left')):
-            q = lambda w: '%.0f..%.0f' % (min(x[i][w] for x in r), max(x[i][w] for x in r))
-            print('%-8s %-5s elbow %s roll %s flex %s ulnar %s short %.2f' % (k, nm, q('elbow'), q('roll'), q('flex'), q('ulnar'), max(x[i]['short'] for x in r)))
-    A = loops['ShakeA'][0][0]
-    for k, q in loops.items():
-        for nm, P in (('start', q[0][0]), ('end', q[0][-1])):
-            dt = max((np.linalg.norm(P[n][0] - A[n][0]), n) for n in A); da = max((np.degrees(2 * np.arccos(min(1, abs(P[n][1] @ A[n][1])))), n) for n in A)
-            print('%s %s against A: moved %.3f (%s), turned %.2f deg (%s)' % (k, nm, *dt, *da))
+    g = json.load(open(GRIPS)); rig = duo.Rig(st, g['generator'], g['battery']); M = Motion(rig)
+    duo.save('Kinetic', *duo.bake(rig, duo.Wire(st, PLUG, bodies), LOOPS, LONG, M.shake, lambda first: others(rig, M, first), TEXT))
 
 
-if __name__ == '__main__':
-    main()
+if __name__ == '__main__': main()
