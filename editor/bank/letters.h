@@ -41,12 +41,13 @@ struct Letters
 	}
 
 	// 0 = the key types no single letter
-	int Key(unsigned scan, bool shift, HKL kl)
+	int Key(unsigned scan, bool shift, bool altGr, HKL kl)
 	{
 		UINT vk = MapVirtualKeyExW(scan, MAPVK_VSC_TO_VK_EX, kl);
 		if (!vk) return 0;
 		BYTE ks[256] = {};
 		if (shift) ks[VK_SHIFT] = ks[VK_LSHIFT] = 0x80;
+		if (altGr) ks[VK_CONTROL] = ks[VK_LCONTROL] = ks[VK_MENU] = ks[VK_RMENU] = 0x80;	// (Polish letters ...)
 		wchar_t w[8];
 		// 4: the state of dead keys stays as it is (Windows 10 1607 and newer; ignored before)
 		if (ToUnicodeEx(vk, scan, ks, w, 8, 4, kl) != 1 || w[0] < 32) return 0;

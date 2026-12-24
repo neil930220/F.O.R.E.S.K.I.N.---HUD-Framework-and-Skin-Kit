@@ -39,10 +39,10 @@ int main()
 	Is("code page of Chinese", Letters::CodePageOf((HKL)(UINT_PTR)0x08040804), 936);
 	HKL k = GetKeyboardLayout(0);
 	printf("layout %p\n", (void *)k);
-	Is("US layout: key 30", l.Key(30, false, k), 'A');
-	Is("US layout: key 2 with Shift", l.Key(2, true, k), '!');
-	Is("US layout: key 39", l.Key(39, false, k), ';');
-	Is("no letter: Enter", l.Key(28, false, k), 0);
+	Is("US layout: key 30", l.Key(30, false, false, k), 'A');
+	Is("US layout: key 2 with Shift", l.Key(2, true, false, k), '!');
+	Is("US layout: key 39", l.Key(39, false, false, k), ';');
+	Is("no letter: Enter", l.Key(28, false, false, k), 0);
 	printf(bad ? "%d BAD\n" : "all fine\n", bad);
 	return bad ? 1 : 0;
 }
