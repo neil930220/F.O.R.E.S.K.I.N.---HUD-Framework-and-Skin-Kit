@@ -1168,6 +1168,23 @@ static void SetKeysBlocked(bool off)
 	Log("game keys %s (%s)", off ? "blocked for typing" : "given back", ok ? "ok" : "script FAILED");
 }
 
+// Typing ends with a key that is still down (Esc, Enter, Tab, the new Peek key). Given back to the game right then it would
+// be a new press there: Esc opened the pause menu and closed the editor (self test 2026-12-25). So the keys stay blocked
+// until every key has been up for a moment - 2 seconds at most (a key that hangs), and never longer than the editor is open.
+static void KeepKeysBlocked(bool typing)
+{
+	static DWORD s_typed = 0, s_down = 0;
+	DWORD now = GetTickCount();
+	if (typing) s_typed = s_down = now;
+	else if (g_keysOff && g_editing && now - s_typed < 2000)
+	{
+		for (int vk = 8; vk < 256; vk++)	// (from 8 on: no mouse button)
+			if (GetAsyncKeyState(vk) & 0x8000) s_down = now;
+		typing = now - s_down < 100;
+	}
+	SetKeysBlocked(typing);
+}
+
 // ---------------------------------------------------------------- live updates (no rebuilds)
 // Destroying injected tiles while the game runs corrupted memory (crash tests 2026-11-29), so the HUD is built
 // once per game session. Options that can change live are traits on each widget's frame tile:
@@ -4440,7 +4457,7 @@ static void OnMainLoop()
 	}
 	UpdateMouseBlock();
 
-	SetKeysBlocked(g_editing && (g_wantText || g_waitPeekKey));
+	KeepKeysBlocked(g_editing && (g_wantText || g_waitPeekKey));
 
 	bool cap = g_editing && (g_wantCapture || g_playerMode);	// player mode: nothing on the HUD is picked or dragged
 	if (cap != g_capSent)
