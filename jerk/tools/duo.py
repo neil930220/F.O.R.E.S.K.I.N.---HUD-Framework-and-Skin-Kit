@@ -172,7 +172,7 @@ class Wire:
         M = rope.inv(s['bat']) @ s['plug']; P['##JERKPlug'] = (M[:3, 3], mat_quat(M[:3, :3]), None)
 
 
-def write(P, t, text, path, name='SpecialIdle', thin=('##JERKCable',)):
+def write(P, t, text, path, name='SpecialIdle', thin=('##JERKCable', '##JERKUpperSpring', '##JERKLowerSpring')):
     """frames of poses -> a KF; thin: the nodes keyed at half the rate"""
     import kfw
     w = kfw.Writer(name, float(t[-1])); w.text = [(round(float(a), 4) if b != 'end' else float(t[-1]), b) for a, b in text]

@@ -6,7 +6,7 @@
   preview.py strip CLIP OUT.jpg [t0 t1 n]   n frames of one clip side by side
   preview.py check                hand against generator in 3D over all clips, bare hand and Pip-Boy glove
 options: --device Squeeze, --glove, --skeleton PATH, --fov 80"""
-import argparse, json, os, subprocess, sys
+import argparse, json, os, subprocess, sys, time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.spatial import cKDTree
@@ -67,11 +67,14 @@ def label(im, text):
 
 
 def sheet(sh, out):
-    e = sh.times['Shake1']['strokes']; mid = lambda i, f: e[i] + f * (e[i + 1] - e[i])
-    shots = [('Draw', 0.24, 'draw 0.24 s'), ('Draw', 0.44, 'draw 0.44 s'), ('Shake1', mid(3, 0.28), 'shake: going up'), ('Shake1', mid(3, 0.60), 'shake: top'),
-             ('Shake1', mid(3, 0.80), 'shake: going down'), ('Shake1', e[4], 'shake: bottom'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
-    if not sh.kin:
-        shots[2:6] = [('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'), ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening')]
+    e = sh.times['Shake1']['strokes']
+    if sh.kin:
+        T = np.arange(0, 4.1, 1 / 60); z = np.array([sh.seq['Shake1'].pose(t)['##jerkupperweight_jerk'][0][2] for t in T]); hi, lo = T[z.argmax()], T[z.argmin()]
+        shots = [('Draw', 0.30, 'draw 0.30 s'), ('Draw', 0.52, 'draw 0.52 s'), ('Shake1', hi - 0.20, 'shake: going up'), ('Shake1', hi, 'shake: upper spring stretched most'),
+                 ('Shake1', hi + 0.20, 'shake: going down'), ('Shake1', lo, 'shake: upper spring squeezed most'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
+    else:
+        shots = [('Draw', 0.24, 'draw 0.24 s'), ('Draw', 0.44, 'draw 0.44 s'), ('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'),
+                 ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
     W = Image.new('RGB', (1920, 4 * 540 + 640), (20, 22, 24))
     for i, (c, t, n) in enumerate(shots):
         sh.pose(c, t); W.paste(label(sh.draw((960, 540)), n), (960 * (i % 2), 540 * (i // 2)))
@@ -81,7 +84,7 @@ def sheet(sh, out):
 
 
 def film(sh, out, fps=60):
-    tm = sh.times; loop2 = 1.95 + 2.1667 if sh.kin else 4.75
+    tm = sh.times; loop2 = 4.1167 if sh.kin else 4.75
     plan = [('Draw', 0, 0.80), ('Shake1', 0, loop2), ('Inspect', 0, 1.10), ('Stow', 0, 0.50)]
     size = (1280, 720)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',
@@ -91,11 +94,11 @@ def film(sh, out, fps=60):
         n = int(round((b - a) * fps))
         for i in range(n):
             t = a + i / fps
-            if clip == 'Shake1': pct = 34.0 + 3.5 * np.mean(np.diff([0] + ends)) / 0.55 * sum(e <= t for e in ends)
+            if clip == 'Shake1': pct = 34.0 + 3.5 / 0.55 * max([0] + [e for e in ends if e <= t])
             for _ in range(4): vel += (260 * (pct - needle) - 14 * vel) / fps / 4; needle += vel / fps / 4
             mix = (prev[0], prev[1], 1 - t / 0.1) if prev and t < 0.1 and clip != 'Shake1' else None
             sh.pose(clip, t, np.clip(needle, 0, 104), mix)
-            p.stdin.write(sh.draw(size).tobytes())
+            p.stdin.write(sh.draw(size).tobytes()); time.sleep(float(os.environ.get('JERK_REST', 0)))      # a rest for each frame while a game runs
         prev = (clip, b)
     p.stdin.close(); print(out, 'ffmpeg', p.wait())
 
@@ -121,7 +124,7 @@ def check(sh):
     body = next(p for p in st.parts if 'upperbody' in p.label.lower())
     cab = sorted((n for n in st.battery.all_nodes() if n.name.lower().startswith('##jerkcable')), key=lambda n: n.name)
     for clip in ('Draw', 'Shake1', 'Inspect', 'Stow'):
-        s = sh.seq[clip]; T = np.linspace(0, min(s.stop, 6.4), 150); near = {'Upper': 9.0, 'Lower': 9.0}; cc = {}; pbn = 9.0
+        s = sh.seq[clip]; T = np.linspace(0, min(s.stop, 6.4), 150); near = {'Upper': 9.0, 'Lower': 9.0}; cc = {}; pbn = 9.0; coil = (9.0, 0); top = -9.0
         worst, floats = {'R': (9, 0, ''), 'L': (9, 0, '')}, {'R': 0, 'L': 0}
         for t in T:
             sh.pose(clip, t); skin = {}
@@ -133,6 +136,10 @@ def check(sh):
                 lo = 5.849 - 7.952; M = np.linalg.inv(st.node('##JERK%sWeight' % w).world); q = skin['R'] @ M[:3, :3].T + M[:3, 3]; r = np.hypot(q[:, 0], q[:, 1]) < 3.1
                 z = q[:, 2] if w == 'Upper' else -q[:, 2]
                 if r.any(): near[w] = min(near[w], float((lo - z[r]).min()))
+            if sh.kin:                                                  # the hand against the spring's coils; the head's top on the screen
+                q = np.vstack([m.v @ m.node.world[:3, :3].T + m.node.world[:3, 3] for m in st.props[0].shapes if 'spring' in m.name.lower()]); coil = min(coil, (float(cKDTree(q).query(skin['R'])[0].min()), round(float(t), 2)))
+                m = next(m for m in st.props[0].shapes if m.name == 'JERKUpperWeightMesh'); vw, pr = st.camera((1280, 720), sh.a.fov)[:2]
+                q = np.column_stack([m.v @ m.node.world[:3, :3].T + m.node.world[:3, 3], np.ones(len(m.v))]) @ np.asarray(vw).T @ np.asarray(pr).T; top = max(top, float((q[:, 1] / q[:, 3]).max()))
             pv = None
             if pb is not None:
                 pv = np.vstack([m.v[::3] @ m.node.world[:3, :3].T + m.node.world[:3, 3] for m in pb.shapes if not any(k in m.name.lower() for k in fp.SKIP)])
@@ -145,6 +152,7 @@ def check(sh):
             for k, v in things.items(): cc[k] = min(cc.get(k, (99, 0)), (float(cKDTree(v).query(P)[0].min()) - 0.24, round(float(t), 2)))
         for side in 'RL': print('%-8s %s hand deepest %.2f at %.2f s (%s); farthest finger tip %.2f' % (clip, side, -worst[side][0], *worst[side][1:], floats[side]))
         print('         room to the upper / lower weight %.2f / %.2f%s' % (near['Upper'], near['Lower'], '; Pip-Boy to battery %.2f' % pbn if pb is not None else ''))
+        if sh.kin: print('         hand to the coils %.2f at %.2f; the head\'s top at %.0f %% of the screen height' % (*coil, 50 + 50 * top))
         print('         cable to: ' + ', '.join('%s %.2f at %.2f' % (k, *v) for k, v in cc.items()))
 
 
