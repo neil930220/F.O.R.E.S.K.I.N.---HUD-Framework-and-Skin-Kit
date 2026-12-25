@@ -4623,7 +4623,7 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 # 2026-12-25: FORESKIN 1.4.3 packed, not uploaded
 - chat/release-next went into main by fast-forward, 4fd90aa -> 3025b12 (19:25). Nothing pushed, no tag. bank_test/ and bank_probe/ (dev only) came into main with it, they are in no zip.
 - HSF_dev_attic/release/1.4.3: zips/ with SHA256.txt, nexus/ with one file for each field of each page ("READ ME FIRST.txt": which one goes where, in which order). Made from 3025b12:
-  FORESKIN-1.4.3 5cecd563344590bf, FORESKIN-EFT-1.4.3 1f21b11398cbadf8, FORESKIN-SACK-1.1.3 33b7b4d02bc37340, FORESKIN-BANK-1.1.1 a19a2b3a5e4afd37, SPERM-1.4 e372861aaeda2ad9, in
+  FORESKIN-1.4.3 5cecd563344590bf, FORESKIN-EFT-1.4.3 d9de452ae3f86e0b (see the end of this part), FORESKIN-SACK-1.1.3 33b7b4d02bc37340, FORESKIN-BANK-1.1.1 a19a2b3a5e4afd37, SPERM-1.4 e372861aaeda2ad9, in
   "not announced" FORESKIN-BONER-1.0.1 684f8fb34ede9bcd. FORESKIN.dll 3832818c61221b54, BANK.dll 0.6.1 cddb11ee73b2347c. S.H.A.F.T. 2.0 and TTW Weapon Icons have the files of the last
   release, no upload. CRT 0.1.3 and Outlaw 0.2 are not part of it.
 - Checked on the zips themselves: every file is the one of the commit; all 21 tests with the five mods taken from the unpacked zips; the four skins in the simulator, the same pictures as from
@@ -4640,5 +4640,11 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - That comparison is with a dev copy which already had the repairs. Before them (backup deploy-20261223-010029) it was the released 1.4.2 key for key: nothing dragged since. Three values which
   1.4.2 had taken over from his own copy were evened out by the review (7ba289f), in the zip and in his dev mod: [NtfPlate2] X=1.63 Y=7 -> 0 0 (the third card's plate lay beside its text),
   [NtfCard3] Y=-149.5 -> -145 (the fourth card, the same step as the others). Of the B.O.N.E.R. figure: [BnrTorsoH] X +0.59, [BnrLArmH] and [BnrLLegH] Y=-0.29 -> 0.
+- EFT 1.4.3 asks for FORESKIN 1.4.3 (page, readme): on 1.4.2 its clock has no second digit of the hour, no water line, the shield stays, the task list does not grow. Its zip was packed
+  again from d0d2487 for that (19:49): of 674 files only FORESKIN_EFT_README.txt is another one. The first zip, 1f21b11398cbadf8, lies in release/1.4.3/replaced.
+- The page of B.A.N.K. is newvegas/mods/101095. No LINK-TO- is left in the texts.
+- main goes to GitHub with this part of the notes (owner 2026-12-25: "推上去"), before the upload to Nexus, so that the tag sperm-v1.4 marks these sources. Looked through before it, every
+  commit from 8875277 on and not only the last state (2012 versions of files, 22160 lines of text that were not public yet): no key, no private address, no log or save; no file is byte for byte one
+  of the 58192 loose or 596571 packed files of the game and the other mods here; the decompiled source has three `for` lines in common with ours, MUX, VUI+ and the limb HUD none.
 - /tmp is memory on the owner's computer, with a limit per user (80 %). Test output there counts too: at the limit every program of the user gets "disk quota exceeded" (19:30, a wine prefix of
   390 MB from each run of editor/test/bank.sh).

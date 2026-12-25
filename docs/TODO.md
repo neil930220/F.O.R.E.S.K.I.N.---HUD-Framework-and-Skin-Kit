@@ -3,14 +3,13 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## RELEASE FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 - merged into main and packed 2026-12-25 (owner: "合併並打包"), NOT uploaded, nothing pushed
+## RELEASE FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 - merged into main and packed 2026-12-25 (owner: "合併並打包"), main pushed to GitHub (owner: "推上去"), NOT uploaded
 - HSF_dev_attic/release/1.4.3: zips/ and nexus/ ("READ ME FIRST.txt" has the order and which file goes into which field). Hashes and checks: NOTES "FORESKIN 1.4.3 packed".
-- Before the upload: the address of the B.A.N.K. page (LINK-TO-BANK, once in FORESKIN's description). S.P.E.R.M. first, on GitHub with the tag sperm-v1.4: the pages of S.A.C.K.
-  and B.A.N.K. link to it. GitHub's main is that of 2026-12-19: the tag marks those sources unless main is pushed before (the owner's word).
+- Order of the upload: S.P.E.R.M. first, as a release on GitHub with the tag sperm-v1.4 (the owner makes it): the pages of S.A.C.K. and B.A.N.K. link to it. Then FORESKIN, EFT, S.A.C.K., B.A.N.K.
 - After it: "Current release" in CLAUDE.md, the date here.
 - B.O.N.E.R. 1.0.1 is packed, not announced (zips/not announced). S.H.A.F.T. 2.0 and TTW Weapon Icons have the files of the last release: no upload.
-- The owner's call: chat/eft-clock-digit 4778966 (one line of EFT's skin.ini, the way his dev skin has it) would bring the second digit of the clock's hour to players who stay on
-  FORESKIN 1.4.2. In 1.4.3 it is there without it.
+- EFT 1.4.3 asks for FORESKIN 1.4.3 (the second digit of its clock's hour is missing on 1.4.2), so chat/eft-clock-digit 4778966 (that line in a form 1.4.2 reads too, as in the owner's dev
+  skin) is not needed for it.
 - editor/test/bank.sh leaves its folder in /tmp (a wine prefix, 390 MB each time): it should clean up after itself.
 
 ## The review of 2026-12-23 worked in (chat/release-next = chat/review-fixes + chat/review-fixes-2 + repairs) - in the dev mods since 2026-12-25 01:38, the last repairs since 18:43, TESTED in game by the self tests (chat/selftest, chat/selftest-water), merged into main 2026-12-25
