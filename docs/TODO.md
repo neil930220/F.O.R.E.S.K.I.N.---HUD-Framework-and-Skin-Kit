@@ -25,7 +25,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Ideas about "%n" (NOTES 2026-12-25): tell the xNVSE project (ConvertLiteralPercents loses the closing 0; the owner's word first, it is a message to other people), or
   FORESKIN.dll repairs it in memory for every mod, like varids.cpp: nvse_1_4.dll 6.4.9 +782F0, 46 8B C3 2B C6 -> 8B C3 2B C6 46 (the 0 is moved along).
 - Found on the way, not repaired: StockTick.gek reads y by GetUIFloat and the text by GetUIString with one index (the search for the name line, the "prompt probe" line of
-  the log); the two count from opposite ends (NOTES 2026-12-25). It works by luck, the other tiles have the text "[EMPTY]". GetUIFloatAlt, and StockTickAlt.gek with it.
+  the log); the two count from opposite ends (NOTES 2026-12-25). It works by luck, the other tiles have the text "[EMPTY]". GetUIFloatAlt with `:00`, and StockTickAlt.gek with it.
 - Most likely the wrong way round since 2026-12-01, for the same reason: the editor's sample of the prompt has VAL on the left and WG on the right (StockPreview.xml,
   kPrmSamples in main.cpp, Skin Guide, editor help). The game has WG on the left. Look at an item in Vanilla first. The moves (InfoLeft / InfoRight) are right, only the words are not.
 - Small, not repaired: S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
@@ -41,7 +41,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   toilet, nothing at a missile.
 - Repaired after that: when another mod hides one of the two lines, the wrong one counted as shown (NOTES 2026-12-25, name:index counts from two ends). NOT seen in the game yet:
   start 8. Until then the new files are not in the dev mods.
-- Outside the game: tools/hudsim/test_water.py (372 checks, 28 planted faults). In the game: tools/selftest/batch2_water.py on chat/selftest-water.
+- Outside the game: tools/hudsim/test_water.py (428 checks, 29 planted faults). In the game: tools/selftest/batch2_water.py on chat/selftest-water.
 - Not tested: a language patch in the game (the simulator has the words of the German one).
 - To put it into the dev mods: Channels.xml, DxPrompt.gek, DxPromptAlt.gek, DxDrink.gek (new) and the three skin.ini - those last only merged with the dev copies
   (the owner drags things in the game). Channels.xml needs a restart of the game.

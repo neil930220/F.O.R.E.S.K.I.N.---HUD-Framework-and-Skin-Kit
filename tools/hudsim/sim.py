@@ -127,6 +127,7 @@ class Sim(object):
         self.skin = skin
         self.root = Tile('menu', 'HUDMainMenu', None, 0)
         self.menus = {'hudmainmenu': self.root}
+        self.kept = {}                       # the paths with two answers that were asked for (shared)
         self.count = 1
         self.ver = 1
         self.now = 100000.0                  # GetTimePlayed 0, ms
@@ -291,6 +292,7 @@ class Sim(object):
     def tile(self, el, par):
         t = Tile(el.tag, el.get('name') or '', par, self.count)
         self.count += 1
+        self.kept = {}
         par.kids.append(t)
         if par.by.setdefault(t.name.lower(), t) is not t:
             par.twice = {*par.twice, t.name.lower()}
@@ -312,12 +314,16 @@ class Sim(object):
             return None, None
         for n in p[1:-1]:
             n = n.lower()
-            t = t.by.get(n) if ':' not in n and n not in t.twice else self.nth(t, n, self.jip)
+            if ':' not in n and n not in t.twice:
+                t = t.by.get(n)
+            else:
+                t = self.nth(t, n, self.jip)
+                self.many = 1
             if t is None:
                 return None, None
         return t, p[-1]
 
-    jip = 0
+    jip = many = 0
 
     def jipat(self, path):
         """the same as JIP's GetUIString and xNVSE's GetUIFloatAlt find it"""
@@ -326,6 +332,18 @@ class Sim(object):
             return self.at(path)
         finally:
             self.jip = 0
+
+    def shared(self, path, alt=0):
+        """what GetUIFloat, SetUIFloat, SetUIString and (alt) GetUIFloatAlt work on. xNVSE keeps what it has found by the text of the path, in ONE list for
+        all of them (its MemoizedMap), until a tile is made or unloaded. So where two tiles have the same name, whoever asked for that very text first
+        decides for the others as well, whatever end they count from. (JIP's commands look each time)"""
+        self.many = 0
+        t, k = self.jipat(path) if alt else self.at(path)
+        if not self.many:                                # (only one tile it can be)
+            return t, k
+        if path.lower() not in self.kept and t is not None and k in t.traits:
+            self.kept[path.lower()] = t, k
+        return self.kept.get(path.lower(), (t, k))
 
     @staticmethod
     def nth(t, n, jip):
@@ -529,7 +547,7 @@ class Sim(object):
 
     # ------------------------------------------------------------------------------------ commands
     def getuifloat(self, path):
-        return self.numof(*self.at(path))
+        return self.numof(*self.shared(path))
 
     def numof(self, t, k):
         # a trait that is not there gives -999, as in xNVSE (Commands_UI.cpp); a text has a width and height of its own
@@ -543,11 +561,11 @@ class Sim(object):
 
     def getuifloatalt(self, path):
         """GetUIFloatAlt gives -999 for a trait that is not there"""
-        t, k = self.jipat(path)
+        t, k = self.shared(path, 1)
         return -999.0 if t is None or k not in t.traits else self.numof(t, k)
 
     def setuifloat(self, path, v):
-        t, k = self.at(path)
+        t, k = self.shared(path)
         # the game makes no new trait here: the number is lost
         if t is None or k not in t.traits:
             e = 'SetUIFloat: %s - no such %s' % (path, 'tile' if t is None else 'trait')
@@ -568,7 +586,7 @@ class Sim(object):
         return v if isinstance(v, str) else '%g' % v
 
     def setuistring(self, path, f, *a):
-        t, k = self.at(path)
+        t, k = self.shared(path)
         if a:                                   # (the game's takes no format: a % stays as it is)
             f = fmt(f, a)
         # the game makes no new string trait here
@@ -600,6 +618,7 @@ class Sim(object):
         if t is not None and t.parent is not None:
             t.parent.kids.remove(t)
             t.parent.by.pop(t.name.lower(), None)
+            self.kept = {}
             self.ver += 1
         return 1
 

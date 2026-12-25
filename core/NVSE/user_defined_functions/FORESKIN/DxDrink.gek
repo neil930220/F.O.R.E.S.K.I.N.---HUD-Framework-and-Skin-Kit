@@ -21,7 +21,9 @@ String_Var sHSFNum
 ; The game keeps them in its Info tile, also when a skin hides that: two numbers (justify_right_text) with a label each
 ; (justify_left_text, the same index). A label it does not show has old words in it: visible counts. Which line it is, is told
 ; by the game's own words for it, so any language does. GetUIFloatAlt, not GetUIFloat: only that one counts name:index from
-; the same end as GetUIString (with the other one the visible of the wrong line counted: self test, 2026-12-25).
+; the same end as GetUIString (with the other one the visible of the wrong line counted: self test, 2026-12-25). And :00 and
+; :01, not :0 and :1: xNVSE keeps what a path means in one list, by its text, for GetUIFloat, SetUIFloat and GetUIFloatAlt. With
+; the text everybody writes, another script that hides one of the lines would decide which tile we get, and we which one it gets.
 Begin Function { iHSFTy, iHSFSmp }
 
 	If iHSFTy == 11 && iHSFSmp == 1
@@ -35,7 +37,7 @@ Begin Function { iHSFTy, iHSFSmp }
 		Let sHSFH := GetStringSetting "sHitPointsShort"
 		Let iHSFK := 0
 		While iHSFK < 2
-			Let sHSFP := Sv_Construct "HUDMainMenu/Info/justify_left_text:%.0f/" iHSFK
+			Let sHSFP := Sv_Construct "HUDMainMenu/Info/justify_left_text:0%.0f/" iHSFK
 			Let fHSFV := GetUIFloatAlt (sHSFP + "visible")
 			Let sHSFLab := GetUIString (sHSFP + "string")
 			If Eval fHSFV > 0 && (Sv_Length sHSFLab) > 0

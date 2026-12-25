@@ -4554,9 +4554,9 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   held or when it takes nothing away.
 - In HUDMainMenu/Info the numbers are the two justify_right_text, the labels the two justify_left_text. For one and the same command the same index is one pair: with
   JIP's GetUIString 0 = the one made last (value or rads), 1 = weight, health or H2O. Look at the label's `visible`: a tile that does not show keeps the words of the last
-  thing. It has to be read with GetUIFloatAlt: GetUIFloat counts from the other end ("name:index counts from two ends"). DxDrink.gek compares the label with the game's own three words for
-  it (JIP's GetStringSetting), so neither the order nor the language matters. GetStringSetting stands in the scripts of eight other mods here that nvse.log calls precompiled
-  (Dialogue History, MCM Extender, Item Cards ...); our Gmst.gek with GetStringGameSetting did not compile (2026-12-11).
+  thing. It has to be read with GetUIFloatAlt and the index `:00` / `:01`: GetUIFloat counts from the other end ("name:index counts from two ends"). DxDrink.gek compares the
+  label with the game's own three words for it (JIP's GetStringSetting), so neither the order nor the language matters. GetStringSetting stands in the scripts of eight other
+  mods here that nvse.log calls precompiled (Dialogue History, MCM Extender, Item Cards ...); our Gmst.gek with GetStringGameSetting did not compile (2026-12-11).
 - The words here: "Rads" and "HP" are FalloutNV.exe's own, "H2O" comes from YUPTTW.esm; the exe has "H20" with a zero. No other of the 249 plugins changes them.
 - GetCrosshairRef at open water is a thing for this one moment, not a reference: no name, TgtHasName 0. The lines of the skins take the name's place there.
 - What one can drink from here: 60 activators with a water form (WNAM). For a test: the metal ones have their place at their foot (Sink 0B39A3 terrible water, Toilet
@@ -4601,11 +4601,18 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   (GetUIFloatAlt, SetUIFloatAlt, SetUIStringAlt) count from the tile made LAST. xNVSE's others (GetUIFloat, SetUIFloat, SetUIString) begin with the last child of all as well,
   whatever its name, and go on from the one made FIRST (Tile::GetChild walks the game's list as another kind of list). So for them 0 is the first one made - unless the very
   last child of the parent has that name, then 0 is that one. A name alone is the same as name:0, `*:N` any child.
-- So one index is one tile only among commands of the same kind. Beside GetUIString take GetUIFloatAlt; beside SetUIFloat / SetUIString take GetUIFloat.
+- So one index is one tile only among commands of the same kind. Beside GetUIString take GetUIFloatAlt (with a path of its own, next point); beside SetUIFloat / SetUIString
+  take GetUIFloat.
+- And xNVSE has ONE list for both kinds (MemoizedMap in its Commands_UI.cpp; the installed nvse_1_4.dll 6.4.9 too: +53800 and +54A00 ask the same map, by +55480): GetUIFloat,
+  SetUIFloat, SetUIString, SetUIStringEx and the three ...Alt keep the trait they have found by the TEXT of its path (capitals do not matter) until some tile of some menu is
+  made or destroyed. So for `justify_left_text:0/visible` the command that asked first decides which of the two tiles all the others get, those of other mods too:
+  GetUIFloatAlt reads the wrong line after someone's SetUIFloat, and SetUIFloat hides the wrong one after our GetUIFloatAlt. Way out: a text nobody else writes that means the
+  same, `justify_left_text:00/visible`, `:01` (the number is read by atoi, by JIP's own StrToInt in GetUIString). JIP's commands have no such list, they look each time.
 - In the game's prompt (Info) something is made after the two pairs (info_seperator), so labels and numbers are swapped between the two kinds: GetUIFloat
   `justify_left_text:0/visible` belongs to the word of GetUIString `justify_left_text:1/string`. DxDrink.gek mixed them. That shows only while one of the two lines is not
   shown (another mod hides it; the game itself shows both or none): the numbers of the shown line were missing and those of the hidden one stood there. Repaired with
-  GetUIFloatAlt; tools/hudsim counts both ways now, and test_water.py has the prompt with and without something behind the pairs.
+  GetUIFloatAlt and `:00` / `:01`; tools/hudsim counts both ways and has the one list now (Sim.nth, Sim.shared), and test_water.py has the prompt with and without something
+  behind the pairs, and another script that hides a line before and after ours has asked.
 - Other places that mix the two, not repaired (TODO): the "prompt probe" line of the log and the search for the name line in StockTick.gek (y by GetUIFloat, the text by
   GetUIString). The moves of the rows (InfoLeft / InfoRight) use one kind only, they are right.
 - What follows from it for the prompt at an item: `justify_left_text:0 10,60 'VAL' | justify_left_text:1 165,60 'WG'` in the log is x 10 = WG and x 165 = VAL, that is weight

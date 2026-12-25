@@ -167,6 +167,19 @@ def numbers(check, mods, script, game=Game):
     s.last[1].traits['string'] = '9'
     s.ver += 1
     at('...', (1, 9, 1, -25, 0, 0), 15)
+    # another script hides one of the two lines with SetUIFloat, by the path everybody writes. xNVSE has one list of the paths it knows, for GetUIFloatAlt as well:
+    # neither may get the other's tile, whoever asks first (sim.shared)
+    for i in 0, 1:
+        for ours in 0, 1:
+            who = 'another script hides line %d, %s asked first' % (i, 'ours' if ours else 'it')
+            at(who + ': both are there', (1, 14, 1, -25, 0, 0), 15, ref=SINK, first=H2O, last=RADS)
+            s.inject(s.root, '<rect name="Other"></rect>')                       # (a tile is made: the list is empty)
+            if ours:
+                at(who + ': both are still there', (1, 14, 1, -25, 0, 0), 15)
+            s.setuifloat(INFO + 'justify_left_text:%d/visible' % i, 0)
+            it = s.at(INFO + 'justify_left_text:%d/visible' % i)[0]
+            check('%s: %s: it hits the line it means' % (script, who), [x[0].traits['visible'] for x in (s.first, s.last)] == [float(x[0] is not it) for x in (s.first, s.last)])
+            at(who + ': the other one is left', (1, 14, 0, 0, 0, 0) if it is s.first[0] else (0, 0, 1, -25, 0, 0), 15)
     at('away from it', NONE, ref=None, key=None)
     # the editor: the prompt type picked in its list, nothing under the crosshair
     s.set(SysIsEditing=1, SysShowAll=1, SysPvPrm=11)
@@ -311,6 +324,7 @@ EFT, CRT, OUT = ('%s/config/FORESKIN/Skins/%s/skin.ini' % x for x in (('eft', 'E
 FAULTS = (
     ('the words of a line that is not shown count', F + 'DxDrink.gek', 'If Eval fHSFV > 0 && (Sv_Length sHSFLab) > 0', 'If Eval (Sv_Length sHSFLab) > 0', 'DxPrompt'),
     ('visible is read from the other end of the two lines', F + 'DxDrink.gek', 'GetUIFloatAlt (', 'GetUIFloat (', 'DxPrompt'),
+    ('the path everybody writes: whoever asks first decides', F + 'DxDrink.gek', 'justify_left_text:0%.0f/', 'justify_left_text:%.0f/', 'DxPrompt'),
     ('an empty label is a setting that is not there', F + 'DxDrink.gek', 'If Eval fHSFV > 0 && (Sv_Length sHSFLab) > 0', 'If fHSFV > 0', 'DxPrompt'),
     ('the first pair is always the rads', F + 'DxDrink.gek', 'If Eval sHSFLab == sHSFR', 'If iHSFK == 0', 'DxPrompt'),
     ('the number of the other pair', F + 'DxDrink.gek', 'justify_right_text:%.0f/string" iHSFK', 'justify_right_text:%.0f/string" (1 - iHSFK)', 'DxPrompt'),
