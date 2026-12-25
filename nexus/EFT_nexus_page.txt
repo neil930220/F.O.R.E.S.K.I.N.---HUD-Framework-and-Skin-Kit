@@ -44,12 +44,13 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 
 [size=4][b]New in 1.4.3[/b][/size]
 [list]
+[*][b]The clock tells the whole hour again[/b] - its second digit was missing since 1.4.1 (1 :47 instead of 15:47).
 [*][b]Drink it or leave it[/b] - at water the prompt says what a drink does to you: RADS 14 / H2O -25 (H2O in hardcore mode with Stewie's Tweaks, else the health it gives).
 [*][b]No stray shield[/b] - the game's own shield no longer pops up beside the enemy's bar when its armour held your hit.
 [*][b]Long quests stay in their box[/b] - a long task goes on in the next line and the tasks below it move down; a long quest name is drawn smaller instead of running off the screen.
 [*][b]Sneak gauge on other screens[/b] - at 16:10 and 4:3 it was off the screen, at 21:9 in the middle of the view.
 [*][b]35 MB less on your disk[/b] - pictures of the posture figure that the game never used are gone.
-[*]Update F.O.R.E.S.K.I.N. to 1.4.3 with it: the water line, the hidden shield and the growing task list need it. The rest works with 1.4.2 too.
+[*]Update F.O.R.E.S.K.I.N. to 1.4.3 with it: the clock's digit, the water line, the hidden shield and the growing task list need it. The rest works with 1.4.2 too.
 [/list]
 
 [size=4][b]New in 1.4.2[/b][/size]
@@ -170,6 +171,7 @@ Main file
 --- Changelog (Nexus changelog, version 1.4.3) ---
 New: at water the prompt shows what a drink does: RADS 14 / H2O -25 (H2O in hardcore mode with Stewie's Tweaks, else health; needs F.O.R.E.S.K.I.N. 1.4.3).
 Changed: the game's own shield beside the enemy's bar is hidden (needs F.O.R.E.S.K.I.N. 1.4.3; take EnemyShield out of HideStock= in skin.ini to have it back).
+Fixed: the second digit of the hour on the clock was missing since 1.4.1 - 1 :47 instead of 15:47 (needs F.O.R.E.S.K.I.N. 1.4.3).
 Long quest names are drawn smaller instead of running off the right edge of the screen.
 Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the tasks below it move down (needs F.O.R.E.S.K.I.N. 1.4.3).
 Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.

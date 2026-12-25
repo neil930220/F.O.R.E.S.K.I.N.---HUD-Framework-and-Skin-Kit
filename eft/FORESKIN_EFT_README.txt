@@ -70,6 +70,8 @@ CHANGES
   with Stewie's Tweaks, else health). (Needs F.O.R.E.S.K.I.N. 1.4.3.)
 - Changed: the game's own shield beside the enemy's bar (the enemy's armour held your hit) is hidden, it does not belong to
   this look. (Needs F.O.R.E.S.K.I.N. 1.4.3.) To have it back, take EnemyShield out of the line HideStock= in skin.ini.
+- Fixed: the second digit of the hour on the clock was missing since 1.4.1 (1 :47 instead of 15:47). (Needs F.O.R.E.S.K.I.N.
+  1.4.3.)
 - Long quest names are drawn smaller instead of running off the right edge of the screen.
 - Fixed: the third and fourth notification card's plate and the B.O.N.E.R. figure's parts were a little out of place, one
   switched-off tile (water, with the frame Tile) is back.

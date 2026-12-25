@@ -17,7 +17,7 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 [*][b]Faster[/b] - after a big fight or a skin change every script that works with texts stayed slow for the rest of the session, no matter which mod it came from. FORESKIN's DLL repairs that step of xNVSE 6.4.9 while the game runs (one setting switches it off).
 [*][b]Editor[/b] - moving, undo and redo put growing cards back where they belong and no longer stop the game for seconds; Esc that only ends typing no longer closes the editor; skin.ini keeps its comments and blank lines.
 [*][b]For skin makers:[/b] a round map with quest targets, people, doors and places (the game's world map outside, a radar in buildings), the companion who is worst off, your caps and what came or went, where the last hit came from, a picture of the ammo in your weapon, and the rads and water of a drink before you take it. They cost nothing while no skin uses them. All in the Skin Guide.
-[*][b]Fixed as well:[/b] after a second save load the limb hit flashes, the NEW TASK card and the quest banner did not come any more; withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list; loading a save while S.A.C.K.'s INSPECT window was open could crash the game. The changelog has the rest.
+[*][b]Fixed as well:[/b] after a second save load the limb hit flashes, the NEW TASK card and the quest banner did not come any more; withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list; the clock of the EFT skin had no second hour digit; loading a save while S.A.C.K.'s INSPECT window was open could crash the game. The changelog has the rest.
 [/list]
 
 [size=4][b]New in 1.4.2[/b][/size]

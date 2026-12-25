@@ -234,6 +234,9 @@ CHANGES
 - Fixed: in a house whose north is not the world's (half of them) the compass and the round map point where the game's own map
   of the house does (needs JIP LN NVSE 56.85 or newer).
 - Fixed: a chem that ends, armour and clothes put on or taken off no longer flash like a hit or glow like a heal.
+- Fixed: a value written as A if COND else B was read by some keys only (the clock of the EFT skin had no second hour digit).
+- Fixed: the XP bar stood at 0 after a load until XP came in, the enemy bar hung too low over some creatures, and a magazine
+  made bigger by a weapon mod was not noticed.
 - Fixed: ShowBelow= / Opacity= / Tint= in some combinations, Fill= of turned pictures, 12-hour clocks, compass and round map
   without ShowOff NVSE, the names of colours for map markers.
 - Scripts: no Return out of a While / ForEach any more. xNVSE leaves such a loop open, and the script that called goes on
