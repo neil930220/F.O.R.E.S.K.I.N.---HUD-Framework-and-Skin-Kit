@@ -127,7 +127,7 @@ class Sim(object):
         self.skin = skin
         self.root = Tile('menu', 'HUDMainMenu', None, 0)
         self.menus = {'hudmainmenu': self.root}
-        self.kept = {}                       # the paths with two answers that were asked for (shared)
+        self.pathlist = {}                   # the paths with two answers that were asked for (shared)
         self.count = 1
         self.ver = 1
         self.now = 100000.0                  # GetTimePlayed 0, ms
@@ -292,7 +292,7 @@ class Sim(object):
     def tile(self, el, par):
         t = Tile(el.tag, el.get('name') or '', par, self.count)
         self.count += 1
-        self.kept = {}
+        self.pathlist = {}
         par.kids.append(t)
         if par.by.setdefault(t.name.lower(), t) is not t:
             par.twice = {*par.twice, t.name.lower()}
@@ -341,9 +341,9 @@ class Sim(object):
         t, k = self.jipat(path) if alt else self.at(path)
         if not self.many:                                # (only one tile it can be)
             return t, k
-        if path.lower() not in self.kept and t is not None and k in t.traits:
-            self.kept[path.lower()] = t, k
-        return self.kept.get(path.lower(), (t, k))
+        if path.lower() not in self.pathlist and t is not None and k in t.traits:
+            self.pathlist[path.lower()] = t, k
+        return self.pathlist.get(path.lower(), (t, k))
 
     @staticmethod
     def nth(t, n, jip):
@@ -618,7 +618,7 @@ class Sim(object):
         if t is not None and t.parent is not None:
             t.parent.kids.remove(t)
             t.parent.by.pop(t.name.lower(), None)
-            self.kept = {}
+            self.pathlist = {}
             self.ver += 1
         return 1
 
