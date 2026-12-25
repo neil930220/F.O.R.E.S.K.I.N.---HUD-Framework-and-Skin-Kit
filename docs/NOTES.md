@@ -4278,3 +4278,16 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   there as the new base.
 - `*` AuxVars survive a load within one game session: reset them in the `ln_` script. U (scancode 22) was free in the
   active profile (inis, scripts, plugin script text); binds kept in saves cannot be seen.
+
+## Sounds without a plugin file: volume, pitch, stopping (J.E.R.K., 2026-12-25; from the JIP LN NVSE 57.30 source, not yet heard in game)
+- A copy of a sound form (`TempCloneForm UIItemGenericUp` + `SetSoundSourceFile`) can also name one of the game's own files
+  inside "Fallout - Sound.bsa"; nothing has to be shipped. The game's own ambient records say `.wav` for files that are `.ogg` in the archive.
+- `SetSoundTraitNumeric snd 3 n` = n dB quieter (whole numbers, only quieter), `snd 2 n` = pitch: +1 percent a step upwards,
+  -0.5 percent a step downwards (n -100 .. 100, so 0.5x .. 2x), not while the record's random-pitch flag (0) is set.
+  Both also change what is playing at that moment (functions_jip/jip_fn_sound.h, Cmd_SetSoundTraitNumeric_Execute).
+- "PlaySound cannot be stopped" is wrong with JIP: `StopSound snd` ends every playing instance of that form,
+  `IsSoundPlaying snd` asks (same file). `SetSoundFlag snd 4 1` is the loop flag (0x10). So a loop whose pitch follows a value
+  (a coil hum) should be possible: clone, loop flag, PlaySound, trait 2 now and then, StopSound. Not tried.
+- The game plays its reload sounds 4 - 12 dB down, equip sounds 5 - 15, UI items 16 (SNDD / SNDX static attenuation).
+- `jerk/tools/sounds.py` holds the table of J.E.R.K.'s sounds and writes Sounds.gek; `preview.py film OUT.mp4 sound` mixes them
+  into a film. That film has the game's audio in it: keep it on this computer.

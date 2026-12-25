@@ -184,7 +184,7 @@ def shake(name):
     # a charge pulse, and the click with it, each time the heads hit the bottom: once for a stroke, twice would be a rattle
     mid = gaussian_filter1d((up + low) / 2, 2); ends = []; w = int(0.12 / h)
     for q in range(1, m + 1): lo = int(np.searchsorted(turns, q)) - w; ends.append(float(t[lo + int((-mid[lo:lo + 2 * w]).argmax())]))
-    info = dict(dur=dur, ends=ends, hits=[], effort=np.interp(np.arange(n + 1) / FPS, t, effort), pre=PRE, frames=n, speed=(np.interp(0, t, vu), np.interp(0, t, vl)))
+    info = dict(dur=dur, ends=ends, cues=[(e, 'heavy' if q[3] > 0.6 else 'light') for e, q in zip(ends, L)], effort=np.interp(np.arange(n + 1) / FPS, t, effort), pre=PRE, frames=n, speed=(np.interp(0, t, vu), np.interp(0, t, vl)))
     r = lambda a: '%.2f..%.2f' % (a[i0:i1].min(), a[i0:i1].max())
     print(name, ' '.join('%s %s' % (k, r(a)) for k, a in dict(fore=th, wrist=rod - th, roll=roll, yaw=yaw, pull=pull, load=load, grip=grip[3], sink=sink, up=up, low=low, bz=bz, bt=bt).items()))
     return fr, C, info

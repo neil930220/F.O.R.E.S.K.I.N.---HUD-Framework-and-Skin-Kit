@@ -3,6 +3,8 @@
 
   preview.py sheet OUT.jpg        the contact sheet
   preview.py film OUT.mp4 [short] draw, two shake loops, inspect, stow at real speed (needs ffmpeg)
+  preview.py film OUT.mp4 sound   the same with its sounds, and the light's sounds one after the other at the end. It holds the
+                                  game's own audio: for this computer only
   preview.py strip CLIP OUT.jpg [t0 t1 n]   n frames of one clip side by side
   preview.py check                hand against generator in 3D over all clips, bare hand and Pip-Boy glove
 options: --device Squeeze, --before DIR (older KF files, for the curves on the sheet), --glove, --skeleton PATH, --fov 80"""
@@ -135,12 +137,13 @@ def arc(sh, before, size=(1920, 640)):
 
 
 def film(sh, out, short=None, fps=60):
-    tm = sh.times; loop2 = 4.9333                                       # to the end of the second loop
+    sound = short == 'sound'; short = short and not sound; tm = sh.times; loop2 = 4.9333                                       # to the end of the second loop
     if sh.kin: import kinetic; loop2 = sum(kinetic.pacing('Shake' + k)[0] for k in kinetic.LONG['Shake1'][:2]) / 60
     plan = [('Draw', 0, tm['Draw']['length']), ('Shake1', 0, loop2), ('Inspect', 0, tm['Inspect']['length']), ('Stow', 0, tm['Stow']['length'])]
     if short: plan = [('Shake1', loop2 - 2.1, loop2)] + plan[2:]        # the last strokes, the look at the meter, the stow
     size = (1280, 720)
-    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',
+    if sound: extra = score(sh, plan, out + '.wav')
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', *(['-i', out + '.wav', '-c:a', 'aac', '-b:a', '256k'] if sound else []), '-threads', '4',
                           '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     ends = [e for e in tm['Shake1']['strokes'] if e <= loop2 + 1e-6]; pct, needle, vel, prev = 34.0, 34.0, 0.0, None
     for clip, a, b in plan:
@@ -153,7 +156,29 @@ def film(sh, out, short=None, fps=60):
             sh.pose(clip, t, np.clip(needle, 0, 104), mix)
             p.stdin.write(sh.draw(size).tobytes()); time.sleep(float(os.environ.get('JERK_REST', 0)))      # a rest for each frame while a game runs
         prev = (clip, b)
+    if sound:
+        im = sh.draw(size)
+        for text, sec in extra:
+            for _ in range(int(round(sec * fps))): p.stdin.write((label(im.copy(), text) if text else im).tobytes())
     p.stdin.close(); print(out, 'ffmpeg', p.wait())
+    if sound: os.remove(out + '.wav')
+
+
+def score(sh, plan, path):
+    """the sounds of the film; gives the captions of the ones at its end: (text, seconds)"""
+    import sounds
+    rest = [('the light: flicker (1 of 3)', 'flicker', 1.2), ('the light: flicker (2 of 3)', 'flicker', 1.2), ('the light: flicker (3 of 3)', 'flicker', 1.2), ('the light: low, 20 %', 'low', 1.5),
+            ('the light: empty, goes out', 'dead', 2.0), ('the light: comes back', 'back', 1.5), ('fully charged', 'full', 1.5)]
+    at, total = 0.0, sum(b - a for _, a, b in plan) + 0.6 + sum(q[2] for q in rest); mix = np.zeros(int((total + 1.5) * sounds.RATE)); play = sounds.Player()
+    for clip, a, b in plan:
+        for t, g in sorted(sh.times[clip]['cues']):
+            if a <= t <= b + 1e-6: play.play(mix, at + t - a, g)
+        at += b - a
+    at += 0.6
+    for i, (_, g, sec) in enumerate(rest): play.play(mix, at + 0.25, g, i if g == 'flicker' else None); at += sec
+    for t, g, f in play.log: print('%7.3f  %-11s %s' % (t, g, f))
+    k = 0.8 / np.abs(mix).max(); print('louder by %.1f dB than the sound forms' % (20 * np.log10(k))); sounds.wav(path, mix[:int(total * sounds.RATE)], k)
+    return [('', 0.6)] + [(q[0], q[2]) for q in rest]
 
 
 def strip(sh, clip, out, t0=None, t1=None, n=12):

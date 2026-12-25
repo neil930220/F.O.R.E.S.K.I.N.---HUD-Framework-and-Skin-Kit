@@ -12,6 +12,7 @@ Begin Function {}
 	Int iHSFAn
 	Int iHSFMo
 	Int iHSFSnd
+	Int iHSFEl
 	Float fHSFNow
 	Float fHSFDt
 	Float fHSFC
@@ -26,6 +27,7 @@ Begin Function {}
 	Float fHSFAdd
 	Ref rHSFShow
 	Ref rHSFFn
+	Ref rHSFPlay
 
 	; milliseconds since the last frame; a menu, a load or a long stop counts as 200 at most
 	Let fHSFNow := GetTimePlayed 0
@@ -43,6 +45,16 @@ Begin Function {}
 	Let iHSFM := PlayerRef.AuxVarGetFlt "*JERKFm"
 	Let iHSFHeld := 0
 	Let iHSFLk := 0
+
+	; the sounds. Right after a load the light's own ones stay silent for two seconds (*JERKQt)
+	Let rHSFPlay := CompileScript "JERK\Sound.gek"
+	Let iHSFEl := 1
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKQt"
+	If fHSFV > 0
+		Let iHSFEl := 0
+		Let fHSFV -= fHSFDt
+		PlayerRef.AuxVarSetFlt "*JERKQt" fHSFV
+	EndIf
 
 	; is the light on
 	Let iHSFOn := TogglePipBoyLight
@@ -88,6 +100,9 @@ Begin Function {}
 			PlayerRef.AuxVarSetFlt "_JERKDied" 1
 			PlayerRef.AuxVarSetFlt "_JERKOff" 0
 			Call rHSFShow 2
+			If iHSFEl == 1
+				Call rHSFPlay 14
+			EndIf
 		EndIf
 	EndIf
 
@@ -173,21 +188,28 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*JERKLk" 0
 	EndIf
 
-	; a finished pump or stroke: the charge, a sound, and a light that went out empty comes back
+	; a finished pump or stroke: the charge, and a light that went out empty comes back. The strokes of the device are
+	; heard from Prop.gek with the clip; only a pump without it gets its sound here
 	Let iHSFLk := 0
 	If fHSFAdd > 0
 		Let iHSFLk := 1
 		Let fHSFC += fHSFAdd
-		If fHSFC > 100
+		If fHSFC >= 100
 			Let fHSFC := 100
+			; once: *JERKFu 1 = heard, or loaded that full. The light drains a little between two strokes
+			If Eval (PlayerRef.AuxVarGetFlt "*JERKFu") == 0
+				PlayerRef.AuxVarSetFlt "*JERKFu" 1
+				Call rHSFPlay 16
+			EndIf
 		EndIf
 		PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFC
-		If Eval (PlayerRef.AuxVarGetFlt "*JERKSnd") == 1
-			If iHSFSnd == 1
-				; a light rattle, one of three
-				PlaySound PHYWeaponPistolL
+		If iHSFSnd == 0
+			; the hit of the Kinetic or the ratchet of the Squeeze
+			If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
+				Call rHSFPlay 3
 			Else
-				PlaySound UIPipBoyHolotapeStop
+				Call rHSFPlay 0
+				Call rHSFPlay 1
 			EndIf
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "_JERKDied") == 1
@@ -197,6 +219,7 @@ Begin Function {}
 				Let iHSFOn := 1
 				PlayerRef.AuxVarSetFlt "*JERKGs" 1
 				PlayerRef.AuxVarSetFlt "*JERKGr" 150
+				Call rHSFPlay 15
 			EndIf
 		EndIf
 		Call rHSFShow 0
@@ -211,6 +234,9 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFC
 	EndIf
 
+	If fHSFC < 90
+		PlayerRef.AuxVarSetFlt "*JERKFu" 0
+	EndIf
 	If iHSFOn == 1
 		; the low warning, once; again after the charge was 5 percent above it
 		Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKLow"
@@ -218,6 +244,9 @@ Begin Function {}
 		If fHSFW == 0 && fHSFC <= fHSFV
 			PlayerRef.AuxVarSetFlt "*JERKWn" 1
 			Call rHSFShow 1
+			If iHSFEl == 1
+				Call rHSFPlay 13
+			EndIf
 		ElseIf fHSFW == 1 && fHSFC > fHSFV + 5
 			PlayerRef.AuxVarSetFlt "*JERKWn" 0
 		EndIf
@@ -241,6 +270,9 @@ Begin Function {}
 					Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKB2"
 					Let fHSFBl := Rand fHSFV fHSFW
 					PlayerRef.AuxVarSetFlt "*JERKBl" fHSFBl
+					If iHSFEl == 1
+						Call rHSFPlay 12
+					EndIf
 					If iHSFM == 1
 						TogglePipBoyLight 0
 						PlayerRef.AuxVarSetFlt "_JERKOff" 1

@@ -16,6 +16,7 @@ Begin Function {}
 	Int iHSFMd
 	Int iHSFBack
 	Int iHSFNv
+	Int iHSFDb
 	Ref rHSFNvr
 	String_Var sHSFV
 	String_Var sHSFDev
@@ -103,8 +104,34 @@ Begin Function {}
 	Let fHSFV := Call rHSFIni "Flicker:WeakMax" 1.8 0.1 600
 	Let fHSFV := fHSFV * 1000
 	PlayerRef.AuxVarSetFlt "*JERKW2" fHSFV
+	; the sounds: a switch for each kind, and the master volume as dB (iHSFDb steps of a ninth less). The game's own files
 	Let fHSFV := Call rHSFIni "Sound:Pump" 1 0 1
 	PlayerRef.AuxVarSetFlt "*JERKSnd" fHSFV
+	Let fHSFV := Call rHSFIni "Sound:Handling" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKSh" fHSFV
+	Let fHSFV := Call rHSFIni "Sound:Electric" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKSe" fHSFV
+	Let fHSFV := Call rHSFIni "Sound:Volume" 100 0 100
+	Let iHSFDb := 0
+	If fHSFV < 1
+		PlayerRef.AuxVarSetFlt "*JERKSnd" 0
+		PlayerRef.AuxVarSetFlt "*JERKSh" 0
+		PlayerRef.AuxVarSetFlt "*JERKSe" 0
+	Else
+		While fHSFV < 94.4
+			Let fHSFV := fHSFV * 1.122
+			Let iHSFDb += 1
+		Loop
+	EndIf
+	Let rHSFFn := CompileScript "JERK\Sounds.gek"
+	Let rHSFClip := CompileScript "JERK\Clone.gek"
+	If Eval (IsFormValid rHSFFn) && (IsFormValid rHSFClip)
+		Call rHSFFn iHSFDb
+	Else
+		PrintC "[J.E.R.K.] a script of the sounds did not compile - see nvse.log"
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKQt" 2000
+	PlayerRef.AuxVarSetFlt "*JERKFu" 1
 
 	; a save that has never seen this mod
 	If Eval (PlayerRef.AuxVarSize "_JERKCharge") < 1
@@ -240,6 +267,8 @@ Begin Function {}
 			EndIf
 			Call rHSFNvr 1
 		EndIf
+		Let fHSFV := PlayerRef.AuxVarSize "*JERKSr"
+		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "sound: %g of the game's sounds, %g dB down" fHSFV iHSFDb
 		If iHSFMd == 1
 			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: %z" (sHSFDev)
 			If iHSFBack == 1

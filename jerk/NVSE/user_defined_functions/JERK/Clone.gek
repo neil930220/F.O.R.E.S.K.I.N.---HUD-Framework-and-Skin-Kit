@@ -1,0 +1,18 @@
+Int iHSFI
+String_Var sHSFFile
+Int iHSFAt
+Ref rHSFS
+
+Begin Function { iHSFI, sHSFFile, iHSFAt }
+
+	; one of the game's sound files as a sound form of its own (path under Data\Sound\): a copy of a menu sound that is
+	; pointed at the file, kept in *JERKSr, made only when it is not there yet. iHSFAt = how many dB quieter than the file
+	Let rHSFS := PlayerRef.AuxVarGetRef "*JERKSr" iHSFI
+	If Eval !(IsFormValid rHSFS)
+		Let rHSFS := TempCloneForm UIItemGenericUp
+		SetSoundSourceFile rHSFS (sHSFFile)
+		PlayerRef.AuxVarSetRef "*JERKSr" rHSFS (0 - 1)
+	EndIf
+	SetSoundTraitNumeric rHSFS 3 iHSFAt
+
+End

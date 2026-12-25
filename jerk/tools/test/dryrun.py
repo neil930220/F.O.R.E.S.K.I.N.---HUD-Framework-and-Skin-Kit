@@ -6,7 +6,7 @@ the game what it does here is only known after a test in the game.
   python3 dryrun.py            all scenes, one line each, then all of them again with the other shader situations
   python3 dryrun.py NAME       only the scenes with NAME in their name, VegasShaders"""
 import json, os, random, re, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(HERE, '..', '..'); UDF = os.path.join(MOD, 'NVSE', 'user_defined_functions')
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..')); import sounds; MOD = os.path.join(HERE, '..', '..'); UDF = os.path.join(MOD, 'NVSE', 'user_defined_functions')
 TOK = re.compile(r'\s*("(?:[^"]*)"|\d+\.?\d*|:=|\+=|-=|&&|\|\||==|!=|<=|>=|[-+*/<>!().,]|\$|\w+)')
 # command -> how many arguments it may take
 CMD = {k.lower(): (k, n) for k, n in dict(
@@ -17,9 +17,9 @@ CMD = {k.lower(): (k, n) for k, n in dict(
     TempCloneForm=2, SetIdleAnimPath=2, Ar_List=20, Ar_Cat=2, Floor=1, Ceil=1, Abs=1, MenuMode=1, IsPC1stPerson=0, GetEquippedObject=1, IsPowerArmor=1,
     GetSitting=0, IsPlayerSwimming=0, GetDead=0, GetIsRagdolled=0, IsInKillCam=0, GetPipBoyMode=0, ModelHasBlock=2, InsertNode=3, AttachModel=3,
     RefreshAnimData=0, ForcePlayIdle=2, ForceStopIdle=1, IsIdlePlaying=0, IsIdlePlayingEx=1, IsWeaponOut=0, SetWeaponOut=1, GetAnimAction=0,
-    SetNifBlockRotation=6, SetNifBlockFlag=4, SetMaterialPropertyValue=3, GetPluginVersion=1).items()}
+    SetNifBlockRotation=6, SetNifBlockFlag=4, SetMaterialPropertyValue=3, GetPluginVersion=1, SetSoundSourceFile=2, SetSoundTraitNumeric=3).items()}
 OPS = [('||',), ('&&',), ('==', '!=', '<', '>', '<=', '>='), ('+', '-'), ('*', '/')]
-FORMS = {'uipipboyholotapestop', 'phyweaponpistoll', 'loosetalklhcasualh060', 'ar_null'}
+FORMS = {'uiitemgenericup', 'loosetalklhcasualh060', 'ar_null'}
 
 
 FILES = {os.path.relpath(os.path.join(d, f), MOD).replace('/', '\\').lower() for d, _, fs in os.walk(os.path.join(MOD, 'meshes')) for f in fs}
@@ -32,6 +32,9 @@ SHADERS = {'VegasShaders': (441, True, {**MAIN, **ON, 'Shaders.Flashlight.Interi
            'NVR, flashlight off': (441, True, {**MAIN, **OFF}), 'no such settings': (3, True, {}), 'plugin without commands': (3, False, {}), 'no shaders': (-1, False, {})}
 WEAKER = ('VegasShaders', 'NVR, flashlight on')
 SHADER = 'VegasShaders'
+
+
+KIND = {f.lower(): q[0] for q in sounds.GROUPS for f, _ in q[2]}          # the game's sound files -> their group
 
 
 class Ret(Exception): pass
@@ -160,10 +163,13 @@ class Game:
         self.t = 0.0; self.out = self.want = weapon; self.move = None; self.hol, self.equ = holster, equip; self.refuse = False
         self.gun = 'gun'; self.first = 1; self.menu = 0; self.sit = self.swim = self.dead = self.rag = self.pip = 0; self.act = -1; self.armor = 0
         self.key = self.attack = self.aim = 0; self.idle = None; self.idle0 = 0; self.path = {}; self.forms = 0; self.noplay = False; self.noattach = False
-        self.has = set(); self.light = 0; self.log, self.sounds, self.shows = [], [], []; self.cb = {}; self.needle = []; self.lamp = 1; self.dial = None; self.states = []
+        self.has = set(); self.light = 0; self.log, self.sounds, self.shows = [], [], []; self.cb = {}; self.needle = []; self.lamp = 1; self.dial = None; self.states = []; self.snd = {}
         if charge is not None: self.saved.update({'_JERKCharge': [charge], '_JERKDied': [0], '_JERKOff': [0]})
         self.boot()
         self.lens = {k: v['length'] * 1000 for k, v in json.load(open(os.path.join(HERE, '..', self.dev.lower() + '_times.json'))).items()} if self.path else {}
+
+    def heard(self, *kinds, after=-1):
+        return [s for s in self.sounds if s[0] > after and (not kinds or s[1] in kinds)]
 
     def script(self, p):
         """0 for a file with a command that does not exist: the game compiles a file as a whole or not at all"""
@@ -201,7 +207,9 @@ class Game:
         if c == 'TogglePipBoyLight':
             if a: self.light = a[0]; self.tog = getattr(self, 'tog', 0) + 1
             return self.light
-        if c == 'PlaySound': self.sounds.append((self.t, a[0])); return 0
+        if c == 'PlaySound': q = self.snd[a[0]]; self.sounds.append((self.t, KIND[q[0]], q[0], q[1], q[2])); return 0
+        if c == 'SetSoundSourceFile': assert a[1].lower() in KIND, a; self.snd[a[0]] = [a[1].lower(), 0, 0]; return 0
+        if c == 'SetSoundTraitNumeric': assert a[1] in (2, 3) and (a[1] == 2 or a[2] >= 0); self.snd[a[0]][{3: 1, 2: 2}[a[1]]] = int(a[2]); return 0
         if c == 'Rand': return random.uniform(a[0], a[1])
         if c == 'GetINIString': return self.ini.get(a[0], '')
         if c == 'ToNumber': return float(a[0])
@@ -217,7 +225,7 @@ class Game:
         if c == 'Sv_Construct': return a[0]
         if c == 'SetGameMainLoopCallback': self.cb[a[3]] = a[0]; return 0
         if c == 'FileExists': return int(a[0].lower() in FILES)
-        if c == 'TempCloneForm': self.forms += 1; return 'idle%d' % self.forms
+        if c == 'TempCloneForm': self.forms += 1; return ('snd%d' if a[0] == 'uiitemgenericup' else 'idle%d') % self.forms
         if c == 'SetIdleAnimPath': assert 'meshes\\' + a[1].lower() in FILES, a; self.path[a[0]] = a[1].split('\\')[-1][:-3]; self.dev = a[1].split('\\')[-2]; return 0
         if c == 'Ar_List': return list(a)
         if c == 'Ar_Cat': a[0].extend(a[1]); return 0
@@ -281,19 +289,19 @@ class Game:
 def scenes():
     def hold():
         g = Game(charge=10.0, ini={'Debug:Readout': '1'}); g.run(200); g.key = 1; g.run(600 + 1220 + 5500 + 60); c = g.get('_JERKCharge'); assert 40 < c < 47, c
-        assert not g.shows and all(s[1] == 'phyweaponpistoll' for s in g.sounds); g.key = 0; g.run(3000); g.clean(True)
-        assert g.states == [0, 1, 2, 3, 4, 5, 6, 7, 0], g.states; a = [x[1] for x in g.needle]; return '10 -> %.1f%% in 5.5 s, needle %.1f..%.1f deg, %d strokes' % (g.get('_JERKCharge'), min(a), max(a), len(g.sounds))
+        assert not g.shows and {s[1] for s in g.sounds} == {'cloth out', 'Kinetic out', 'heavy', 'spring', 'light'}; n = len(g.heard('heavy', 'light')) - 1; g.key = 0; g.run(3000); g.clean(True)
+        assert g.states == [0, 1, 2, 3, 4, 5, 6, 7, 0], g.states; a = [x[1] for x in g.needle]; return '10 -> %.1f%% in 5.5 s, needle %.1f..%.1f deg, %d strokes' % (g.get('_JERKCharge'), min(a), max(a), n)
     def long():
         g = Game(charge=0.0); g.saved['_JERKDied'] = [1]; g.key = 1; g.run(40000); assert g.light == 1; s = [c[1] for c in g.calls]; assert len(s) >= 3 and all(x != y for x, y in zip(s, s[1:])); g.key = 0; g.run(3000); g.clean(True); return ' '.join(s) + ', %.0f%%, the light came back' % g.get('_JERKCharge')
     def tap():
-        g = Game(); g.key = 1; g.run(60); g.key = 0; g.run(5000); g.clean(True); assert [c[1] for c in g.calls] == ['Draw', 'Look', 'Stow'] and not g.sounds and g.get('_JERKCharge') == 50.0; return 'draw, a moment, look, stow, weapon back, charge unchanged'
+        g = Game(); g.key = 1; g.run(60); g.key = 0; g.run(5000); g.clean(True); assert [c[1] for c in g.calls] == ['Draw', 'Look', 'Stow'] and not g.heard('heavy', 'spring', 'press') and g.get('_JERKCharge') == 50.0; return 'draw, a moment, look, stow, weapon back, charge unchanged'
     def beat():
         o = []
         for d in ('Kinetic', 'Squeeze'):
             for ms, want in ((200, 'Look'), (700, 'Look'), (860, 'Look'), (1000, 'Inspect')):
                 g = Game(ini={'Model:Device': d}); g.key = 1
                 while not g.calls: g.frame()
-                g.run(ms); g.key = 0; g.run(5000); g.clean(True); q = [c[1] for c in g.calls]; assert q == ['Draw', want, 'Stow'] and not g.sounds and g.get('_JERKCharge') == 50.0, (d, ms, q)
+                g.run(ms); g.key = 0; g.run(5000); g.clean(True); q = [c[1] for c in g.calls]; assert q == ['Draw', want, 'Stow'] and not g.heard('heavy', 'spring', 'press') and g.get('_JERKCharge') == 50.0, (d, ms, q)
                 o.append('%d %s %.0f' % (ms, want, g.calls[1][0] - g.calls[0][0]))
         g = Game(); g.key = 1
         while not g.calls: g.frame()
@@ -355,13 +363,13 @@ def scenes():
         g = Game(); g.key = 1; g.run(3000); g.menu = 1013; g.run(4000); assert g.get('*JERKAn') == 4; g.idle0 += 4000; g.menu = 0; g.run(1000); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); return 'stands still and goes on'
     def squeeze():
         g = Game(ini={'Model:Device': 'Squeeze'}, charge=10.0); assert g.dev == 'Squeeze'; g.key = 1; g.run(600 + 1220 + 5500); assert g.get('*JERKAn') == 4; c = g.get('_JERKCharge'); assert 38 < c < 47, c
-        g.key = 0; g.run(4000); g.clean(True); a = [x[1] for x in g.needle]; assert max(a) > 20 and min(a) > 0, a; return '10 -> %.1f%% in 5.5 s, %d squeezes, needle %.1f..%.1f deg about y' % (c, len(g.sounds), max(a), min(a))
+        g.key = 0; g.run(4000); g.clean(True); a = [x[1] for x in g.needle]; assert max(a) > 20 and min(a) > 0, a; return '10 -> %.1f%% in 5.5 s, %d squeezes, needle %.1f..%.1f deg about y' % (c, len(g.heard('press')), max(a), min(a))
     def fallback():
         gone = {f for f in FILES if 'idleanims\\jerk\\squeeze' in f}; assert len(gone) == 7
         FILES.difference_update(gone)
         try: g = Game(ini={'Model:Device': 'Squeeze'}); assert g.dev == 'Kinetic' and sum('Squeeze' in x[1] for x in g.log) == 1; g.key = 1; g.run(3000); assert g.get('*JERKAn') == 4
         finally: FILES.update(gone)
-        h = Game(ini={'Model:Device': 'None'}); h.key = 1; h.run(3000); assert not h.calls and h.sounds; return 'Squeeze without files: one log line, Kinetic; None: no hands'
+        h = Game(ini={'Model:Device': 'None'}); h.key = 1; h.run(3000); assert not h.calls and h.heard('heavy') and len(h.heard('heavy')) == len(h.heard('spring')); return 'Squeeze without files: one log line, Kinetic; None: no hands'
     def switch():
         g = Game(); g.key = 1; g.run(3000); assert g.has >= {'gen', 'bat'}; s = g.save(); g.ini = {'Model:Device': 'Squeeze'}; g.reload(s); g.run(3000); g.clean(True); g.key = 1; g.run(3000); assert g.dev == 'Squeeze' and any('squeeze' in x for x in g.hung); return 'the ini changed between two loads: the old model is gone'
     def lamp():
@@ -395,7 +403,56 @@ def scenes():
         n = len(g.writes); g.run(3000); assert len(g.writes) == n; g.nvr['Shaders.Flashlight.Status Enabled'] = 1; s = g.save(); g.run(500); assert len(g.writes) == n; g.reload(s); g.run(500); assert len(g.writes) > n
         assert {f for f in os.listdir(os.path.join(UDF, 'JERK')) if Script(os.path.join(UDF, 'JERK', f)).nvr} == {'Apply.gek', 'Nvr.gek'}
         return '; '.join(o) + '; switched off or on in the game: from the next load on'
-    S = dict(shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
+    def timing():
+        """every hit on the frame of its place in the clip, over whole rounds"""
+        o = []
+        for d in ('Kinetic', 'Squeeze'):
+            g = Game(ini={'Model:Device': d}, charge=0.0); g.key = 1; g.run(60000); g.key = 0; g.run(4000); g.clean(True); tm = json.load(open(os.path.join(HERE, '..', d.lower() + '_times.json'))); worst = 0; n = 0; left = g.sounds[:]
+            for (t0, c), t1 in zip(g.calls, [x[0] for x in g.calls[1:]] + [1e9]):
+                for t, kind in tm[c]['cues']:
+                    near = t1 - t0 < tm[c]['length'] * 1000 - 60 and t0 + t * 1000 > t1 - 60       # the key was let go about then: it may be heard or not
+                    if near and t0 + t * 1000 > t1 + 20: continue
+                    q = [s for s in left if s[1] == kind and abs(s[0] - t0 - t * 1000) < 60]
+                    if near and not q: continue
+                    assert q, (d, c, t, kind); s = min(q, key=lambda s: abs(s[0] - t0 - t * 1000)); left.remove(s); worst = max(worst, abs(s[0] - t0 - t * 1000)); n += 1
+            assert all(s[1] == 'spring' or s[1] == 'full' for s in left) and len(g.heard('full')) == 1 and len(g.heard('spring')) == len(g.heard('heavy')) and worst < 25, (d, worst, len(g.heard('full')), len(g.heard('spring')), len(g.heard('heavy')), [s for s in left if s[1] != 'spring'][:4])
+            for kind in ('heavy', 'spring', 'light', 'press', 'release'):
+                q = [s[2] for s in g.heard(kind)]
+                if q: assert all(a != b for a, b in zip(q, q[1:])) and len(set(q)) == len(sounds.GROUPS[sounds.G[kind]][2]), (kind, set(q))
+            p = [s[4] for s in g.sounds if s[1] in ('heavy', 'spring', 'light', 'press', 'release')]; assert min(p) >= -6 and max(p) <= 4 and min(p) < 0 < max(p); assert not any(s[4] for s in g.sounds if s[1] in ('cloth out', 'turn', 'full'))
+            o.append('%s: %d sounds, at most %.0f ms off, %s' % (d, n, worst, ', '.join('%d %s' % (len(g.heard(k)), k) for k in ('heavy', 'light', 'press', 'release') if g.heard(k))))
+        return '; '.join(o)
+    def electric():
+        g = Game(charge=30.0, ini={'Battery:FullMinutes': '1'}); g.light = 1
+        while g.get('_JERKCharge') > 0: g.frame()
+        a = [s[1] for s in g.sounds]; assert a.count('low') == 1 and a.count('dead') == 1 and a[-1] == 'dead' and set(a) == {'low', 'flicker', 'dead'}, a; n = a.count('flicker'); q = [s[2] for s in g.heard('flicker')]; assert all(x != y for x, y in zip(q, q[1:])); t = g.t
+        g.run(5000); assert len(g.sounds) == len(a); g.light = 1; g.run(300); assert len(g.heard('dead')) == 2; g.key = 1; g.run(30000); assert len(g.heard('back')) == 1 and len(g.heard('full')) == 1 and g.get('_JERKCharge') > 95; return 'low once, %d flickers, dead, dead again when switched on empty, back, full once' % n
+    def full():
+        g = Game(charge=100.0); g.light = 1; g.key = 1; g.run(20000); assert not g.heard('full'); g.saved['_JERKCharge'] = [85.0]; g.run(20000); assert len(g.heard('full')) == 1 and g.get('_JERKCharge') > 99; return 'not when it was full, once from 85 on with the light on'
+    def switches():
+        kinds = lambda g: {sounds.GROUPS[sounds.G[s[1]]][1] for s in g.sounds}
+        def go(**ini):
+            g = Game(charge=4.0, ini={'Battery:FullMinutes': '1', **{'Sound:' + k: v for k, v in ini.items()}}); g.light = 1; g.run(4000); g.key = 1; g.run(30000); g.key = 0; g.run(4000); g.clean(True); return g
+        assert kinds(go()) == {0, 1, 2}; assert kinds(go(Pump='0')) == {1, 2}; assert kinds(go(Handling='0')) == {0, 2}; assert kinds(go(Electric='0')) == {0, 1}; assert not go(Volume='0').sounds
+        a, b = go(), go(Volume='50'); base = {f.lower(): q for x in sounds.GROUPS for f, q in x[2]}; assert all(s[3] == base[s[2]] for s in a.sounds) and all(s[3] == base[s[2]] + 6 for s in b.sounds); assert len(a.snd) == len(b.snd) == sounds.FIRST[-1]
+        g = Game(ini={'Sound:Pump': '0'}); g.first = 0; g.key = 1; g.run(3000); assert not g.sounds; return 'each group alone off, volume 0 silent, volume 50 = 6 dB less'
+    def quiet():
+        """nothing after a load or while nothing happens, no second set of forms"""
+        g = Game(charge=10.0); g.light = 1; g.run(1900); assert not g.sounds; g.run(8000); assert g.heard('flicker') and not g.heard('low'); n = len(g.snd)
+        for ms in (2000, 2900, 3700, 6000):
+            h = Game(charge=60.0); h.key = 1; h.run(ms); s = h.save(); k = len(h.sounds); h.reload(s); h.run(20000); assert len(h.sounds) == k and len(h.snd) == n, h.sounds[k:]
+        h = Game(charge=60.0); h.run(30000); assert not h.sounds; h.light = 1; h.run(20000); assert not h.sounds
+        h = Game(); h.key = 1; h.run(3000); k = len(h.sounds); h.menu = 1013; h.run(5000); assert len(h.sounds) == k; return 'silent after loads in the draw, the shake and with a weak light, idle, and in a menu'
+    def cut():
+        """an interrupt at any moment: nothing new is heard after it"""
+        n = 0
+        for d in ('Kinetic', 'Squeeze'):
+            for i in range(60):
+                g = Game(ini={'Model:Device': d}); g.key = 1; g.run(700 + i * 73); g.key = int(i % 3 > 0); g.run(i * 11); g.attack = 1; g.frame(); k = len(g.sounds); g.run(300); g.attack = 0; g.run(4000); assert len(g.sounds) == k, (d, i, g.sounds[k:]); n += 1
+        return '%d interrupts, 0.7 to 5.7 s after the key' % n
+    def hitch():
+        g = Game(); g.key = 1; g.run(3500); k = len(g.sounds); g.t += 900; g.frame(16.7); g.t = g.t; assert len(g.sounds) - k <= 3; return 'a stop of 0.9 s: %d sounds, no volley' % (len(g.sounds) - k)
+    S = dict(timing=timing, electric=electric, full=full, switches=switches, quiet=quiet, cut=cut, hitch=hitch, shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
     for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
                   ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
         for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw'), (1330, 'beat'), (1720, 'wind-up')):

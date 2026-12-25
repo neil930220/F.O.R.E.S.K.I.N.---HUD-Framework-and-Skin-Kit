@@ -9,6 +9,9 @@ Int iHSFWhy
 Int iHSFV
 Int iHSFK
 Int iHSFClip
+Int iHSFCq
+Int iHSFCe
+Int iHSFG
 Float fHSFAt
 Float fHSFAdd
 Float fHSFV
@@ -222,6 +225,32 @@ Begin Function { iHSFHeld, fHSFDt }
 			If iHSFWhy == 0
 				If iHSFHeld == 1
 					PlayerRef.AuxVarSetFlt "*JERKMo" 1
+				EndIf
+				; the clip's sounds that are due (20 ms early at most, like the strokes); one that is late by a tenth of a
+				; second or more, after a hitch, is left out
+				Let iHSFCq := PlayerRef.AuxVarGetFlt "*JERKCq"
+				Let iHSFK := iHSFClip + 1
+				Let iHSFCe := PlayerRef.AuxVarGetFlt "*JERKCs" iHSFK
+				If iHSFCq < iHSFCe
+					Let rHSFFn := CompileScript "JERK\Sound.gek"
+					While iHSFCq < iHSFCe
+						Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKCu" iHSFCq
+						Let fHSFW := Floor (fHSFV / 100)
+						If fHSFW > fHSFAt + 20
+							Let iHSFCe := iHSFCq
+						Else
+							If fHSFW > fHSFAt - 100
+								Let iHSFG := fHSFV - fHSFW * 100
+								Call rHSFFn iHSFG
+								If iHSFG == 0
+									; a heavy hit: the springs with it
+									Call rHSFFn 1
+								EndIf
+							EndIf
+							Let iHSFCq += 1
+						EndIf
+					Loop
+					PlayerRef.AuxVarSetFlt "*JERKCq" iHSFCq
 				EndIf
 				If iHSFAn == 4
 					; the end of a stroke: its share of PumpAdd by the time it took
