@@ -304,16 +304,23 @@ class Sim(object):
             return None, None
         t = self.root
         for n in p[1:-1]:
-            t = t.by.get(n.lower())
+            t = t.by.get(n.lower()) if ':' not in n else self.nth(t, n)
             if t is None:
                 return None, None
         return t, p[-1]
+
+    @staticmethod
+    def nth(t, n):
+        """name:index, one of several tiles of the same name: 0 is the one made last (docs/NOTES.md, the game's trade menu and its prompt)"""
+        n, _, i = n.lower().partition(':')
+        q = [x for x in reversed(t.kids) if x.name.lower() == n]
+        return q[int(i)] if int(i) < len(q) else None
 
     def comp(self, path):
         t = self.root
         p = path.replace('\\', '/').split('/')
         for n in p[1:]:
-            t = t.by.get(n.lower())
+            t = t.by.get(n.lower()) if ':' not in n else self.nth(t, n)
             if t is None:
                 return None
         return t
