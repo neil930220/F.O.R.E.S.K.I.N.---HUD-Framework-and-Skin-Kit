@@ -230,7 +230,7 @@ Begin Function {}
 			Call rHSFPu 2 iHSFI 1
 			Let iHSFM := Call rHSFGo 1 "the armour you wear"
 			Let rHSFX := PlayerRef.GetEquippedObject 2
-			Let sHSFT := Sv_Construct "%n sold from the bag" rHSFB
+			Let sHSFT := (GetName rHSFB) + " sold from the bag"
 			If rHSFX == rHSFB
 				Call rHSFSy 1 "still worn" (sHSFT)
 			Else

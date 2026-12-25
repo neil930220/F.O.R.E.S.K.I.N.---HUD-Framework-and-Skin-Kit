@@ -761,6 +761,10 @@ class Sim(object):
     def geteditorid(self, f):
         return f.edid if f is not None else ''
 
+    def getname(self, f):
+        """a thing without a name is "<no name>", an empty reference nothing"""
+        return (f.name or '<no name>') if hasattr(f, 'name') else ''
+
     def getrandompercent(self):
         return self.rng.randrange(100)
 
@@ -1005,7 +1009,7 @@ ARITY = dict(
     getobjectiveteleportlinks=(2, 2), getcompasstargets=(0, 0), m_getrefsincell=(6, 7), m_getdisabled=(0, 0), m_getdead=(0, 0),
     m_iscompasshostile=(0, 0), m_getteleportdoor=(0, 0), m_ismapmarker=(0, 0), m_getmapmarkervisible=(0, 0), m_getmapmarkertype=(0, 0),
     getteammates=(0, 0), m_getav=(1, 1), m_getbaseav=(1, 1), m_getcreaturetype=(0, 0), m_getitemcount=(1, 1), m_getequippedobject=(1, 1),
-    getweapontype=(1, 1), m_gettempeffects=(0, 0), m_getactiveeffects=(0, 1), m_isspelltargetalt=(1, 1), editoridtoformid=(1, 1), gettype=(1, 1),
+    getweapontype=(1, 1), m_gettempeffects=(0, 0), m_getactiveeffects=(0, 1), m_isspelltargetalt=(1, 1), editoridtoformid=(1, 1), gettype=(1, 1), getname=(1, 1),
     getequiptype=(1, 1), getbaseeffectflag=(2, 2))
 
 # scripts about the world or the game's own HUD parts: not part of a skin's picture

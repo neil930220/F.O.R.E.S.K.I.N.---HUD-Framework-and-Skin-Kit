@@ -31,11 +31,10 @@ class World(sim.Sim):
     quests = ()
     getquests = lambda self: gek.Arr('array', list(self.quests))
     getformidstring = lambda self, f: '%08X' % f.fid
-    getname = lambda self, f: f.name
 
 
 g = World([R + '/core', R + '/bank', R + '/sack'], skin='Vanilla')
-g.cmds.update(getquests=(0, 0), getformidstring=(1, 1), getname=(1, 1))
+g.cmds.update(getquests=(0, 0), getformidstring=(1, 1))
 
 
 def make(name, text):
@@ -77,6 +76,27 @@ g.inject(g.comp('HUDMainMenu/HSF_Root'), '<text name="T"><string>.</string></tex
 for s in ('50% Buffout', '50%% Buffout', '15 %'):
     g.call(f, [s])
     check('SetUIString writes %r as it is' % s, g.getuistring('HUDMainMenu/HSF_Root/T/string') == s, repr(g.getuistring('HUDMainMenu/HSF_Root/T/string')))
+
+# ---- the lint finds both kinds of line before the game does
+sys.path.insert(0, R + '/tools/lint')
+import gek_lint, tempfile
+HEAD = 'Ref rHSFB\nString_Var sHSFN\nString_Var sHSFT\nInt iHSFN\nBegin Function {}\n'
+for what, body, want in (
+        ('a name alone', 'Let sHSFT := Sv_Construct "%n" rHSFB', 1), ('a name in a text', 'Let sHSFT := Sv_Construct " Uses %n, %z." rHSFB sHSFN', 1),
+        ('a name beside a number', 'Let sHSFT := Sv_Construct "%n x%g" rHSFB iHSFN', 0), ('a name alone in the log', 'WriteStringToFile "a.log" 1 "taken: %n" rHSFB', 0),
+        ('GetName', 'Let sHSFT := GetName rHSFB', 0), ('GetName, then beside a number', 'Let sHSFT := GetName rHSFB\nWriteStringToFile "a.log" 1 "%g %z" iHSFN sHSFT', 1),
+        ('GetName, then alone', 'Let sHSFT := GetName rHSFB\nWriteStringToFile "a.log" 1 "in [%z]" sHSFT', 0), ('GetName in capitals beside a number', 'Let sHSFN := GetName rHSFB\nLet sHSFT := Call (CompileScript "SACK\\Upper.gek") sHSFN\nLet sHSFT := Sv_Construct "%z (%g)" sHSFT iHSFN', 1),
+        ('the text of a tile beside a number', 'Let sHSFT := GetUIString "HUDMainMenu/A/T/string"\nLet sHSFN := Sv_Construct "%z %.0f" sHSFT iHSFN', 1),
+        ('a name channel beside a number', 'Let sHSFT := GetUIString "HUDMainMenu/_HSF+TgtName"\nLet sHSFN := Sv_Construct "%g %z" iHSFN (sHSFT)', 1),
+        ('a place with a blank as its default', 'Let sHSFT := PlayerRef.GetLocationName\nIf Eval (Sv_Length sHSFT) < 1\nLet sHSFT := " "\nEndIf\nLet sHSFN := Sv_Construct "%g [%z]" iHSFN sHSFT', 1),
+        ('another string of a tile', 'Let sHSFT := GetUIString "HUDMainMenu/A/_key"\nLet sHSFN := Sv_Construct "%z %g" sHSFT iHSFN', 0),
+        ('a number of our own', 'Let sHSFT := GetName rHSFB\nLet sHSFT := Sv_Construct "%.0f" iHSFN\nLet sHSFN := Sv_Construct "%z %g" sHSFT iHSFN', 0)):
+    p = tempfile.NamedTemporaryFile('w', suffix='.gek', delete=False)
+    p.write(HEAD + body + '\nEnd\n')
+    p.close()
+    got = gek_lint.lint(p.name)
+    os.remove(p.name)
+    check('lint: %s: %s' % (what, 'found' if want else 'fine'), len(got) == want, got or '')
 
 # ---- IsNum, Upper
 f = g.compilescript('FORESKIN\\IsNum.gek')

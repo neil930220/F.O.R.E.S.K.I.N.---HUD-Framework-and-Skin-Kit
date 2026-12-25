@@ -2,7 +2,8 @@
 """Quick checks for FORESKIN .gek scripts (no game needed). Not a compiler: it only finds the slips that cost a
 game start - an undeclared or twice declared variable, If / While / ForEach blocks that do not close, a line of 500
 characters or more, a ; inside a string, brackets that do not match on a line, an empty "" passed to a command,
-an InjectUIComponent whose XML string does not end with a space (tools/inject_pad.py).
+an InjectUIComponent whose XML string does not end with a space (tools/inject_pad.py), a game text in a format that does not
+suit a % in it.
     python3 tools/lint/gek_lint.py core/NVSE/user_defined_functions/FORESKIN/DxFloat.gek ...
     python3 tools/lint/gek_lint.py            (every .gek of the repository's mods, from any folder)"""
 import glob, os, re, sys
@@ -78,8 +79,31 @@ KEYWORDS = {'let', 'set', 'to', 'if', 'elseif', 'eval', 'while', 'foreach', 'ret
 TAKES_ELEMENT = {'call', 'typeof', 'tonumber', 'tostring', 'setfunctionvalue'}
 
 
+# a format of xNVSE. Texts are put in first (their letters: TEXTS), a name by %n with its % doubled; only when there is a number or a %%
+# as well does the whole go through printf, which makes one of it again and reads the % of any other text as a format
+TEXTS = 'nzikqr'
+SPEC = re.compile(r'%[-+ #0]*[\d.]*([A-Za-z%])')
+# where a text of the game comes from: names, places, what a tile or a channel with a name shows
+GAMETEXT = re.compile(r'\bGet(Name|LocationName)\b|\bGetUIString\b.*(/string"|Name(Up|2)?")', re.I)
+
+
+def formats(code, game):
+    """what is wrong with the formats of a line. game: the string variables that hold a text of the game"""
+    for m in re.finditer(r'"([^"]*%[^"]*)"', code):
+        if code[:m.start()].count('"') % 2:
+            continue
+        specs = [x.lower() for x in SPEC.findall(m.group(1))]
+        printf = any(x not in TEXTS for x in specs)
+        if 'n' in specs and not printf and re.search(r'\bSv_Construct\s+$', code[:m.start()], re.I):
+            yield 'a % in the name comes twice ("%n" and no number in the format) - GetName, joined with +'
+        args = sv_args(code[m.end():]) if printf else []
+        for x, a in zip([x for x in specs if x not in '%qr'], args):
+            if x == 'z' and (a.strip('() ').lower() in game or GAMETEXT.search(a)):
+                yield 'a % in ' + a + ' is read as a format (a text of the game by %z beside a number) - join them with +'
+
+
 def lint(path):
-    probs, decl, stack = [], {}, []
+    probs, decl, stack, game = [], {}, [], set()
     lines = open(path, encoding='latin-1', newline='').read().split('\n')
     # 0.12 / 0.13: Build.gek (26 KB) and Tick.gek (22.7 KB) hung the game - a loop jumped back to an earlier line and
     # never ended - while the same code in smaller scripts ran. Keep every script under what is known to work.
@@ -170,6 +194,15 @@ def lint(path):
             w1 = m.group(1).lower()
             if w1 not in KEYWORDS and w1 not in decl and w1 not in TAKES_ELEMENT and not w1.startswith('ar_'):
                 probs.append((n, '%s takes no array element (%s[...]) as its argument - put it into a variable first' % (m.group(1), m.group(2))))
+        # 2026-12-25 (S.A.C.K. in the game: "50%% Buffout"): see formats
+        probs += [(n, x) for x in formats(code, game)]
+        m = re.match(r'\s*Let\s+(s\w+)\s*(:=|\+=)(.*)', code, re.I)
+        if m:
+            v, e = m.group(1).lower(), re.sub(r'"[^"]*"', '""', m.group(3))
+            if GAMETEXT.search(m.group(3)) or any(x.lower() in game for x in re.findall(r'\bs\w+', e)):
+                game.add(v)
+            elif m.group(2) == ':=' and not re.fullmatch(r'\s*""\s*', e):       # (a constant is the default of one branch only)
+                game.discard(v)
         if k in ('if', 'while', 'foreach', 'begin'):
             stack.append((k, n))
         elif k in ('elseif', 'else'):
