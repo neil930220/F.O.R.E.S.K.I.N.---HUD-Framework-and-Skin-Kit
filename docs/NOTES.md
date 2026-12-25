@@ -4325,11 +4325,16 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   The first Squeeze (scrapper.py) is commit 4959b96. `prop/press.py` is a second design with six coils that is NOT in the mod: model, textures and clips in commit a3409d4.
 - Drive: rack on the lever (radius 5.275), pinion .286 = 18.44 x the lever (192 degrees for a full press), ratchet, gear A, gear B = -4.4 A, rotor = -4.7 B, so 11 turns
   of the rotor for a press. Moving nodes ##JERKPinion, ##JERKGearA, ##JERKGearB, ##JERKRotor (about their own y), numbers in squeeze.py.
-- `squeeze.wheels()` puts the wheels into the finished clips. Pinion and gear A are true (A follows the pinion while that is faster, else runs on, 11.6 / s; never back). B and the
-  rotor are true when slow and are held to 26 and 35 degrees a frame at 60 fps when fast (`SHOWN`): a true 11 turns in a sixth of a second only flickers.
-  Gear A itself does 38 degrees a frame at the peak, more than half of its 72 degree spoke pitch: for a frame or two the spokes can seem to turn back.
-- Shakes start and end where the draw leaves the wheels (a multiple of 72 / 72 / 120 degrees is spread over the clip). Letting go of U can come at any moment, so the wheels'
-  place in the look at the meter does not fit the shake's: the 7 frames of BlendIn cover it. In that look they run down in under half a second and stand.
+- Gear A, gear B and the rotor are in NO clip: `JERK/Wheels.gek` turns them every frame with SetNifBlockRotation, as Meter.gek does the needle. They were in the clips first
+  (ece23bd) and Bald saw them roll round when the device was put away: the look at the meter ended at -144 (A) and -72 (B) degrees, the stow began at 0. That looks the same
+  on a wheel with five spokes, but the engine blends between two clips by the real rotation. After letting go of U at any moment it was up to 180 degrees. Rule: a multiple
+  of a wheel's symmetry is no loop where clips are blended.
+- Wheels.gek gets the presses from Squeeze.gek (*JERKGs, *JERKGe, *JERKGh, written by duo.py). A's ratchet: a press takes it along, else it runs on (11.6 / s), never back; it
+  stands at the latest 0.8 s after letting go. B and the rotor are true when slow and come near 1560 and 2100 degrees a second when fast: a true 11 turns in a sixth of a
+  second only flickers. A itself does up to 38 degrees a frame at 60 fps, more than half of its spoke pitch: for a frame or two the spokes can seem to turn back.
+- The pinion turns with the lever and stays in the clips. It stops at 178 instead of 192 degrees (squeeze.pinned): from more than 180 a blend takes the other way round.
+- `test/dryrun.py gears` (2 min) runs all this frame by frame through every way the clips can follow each other, blends included. The preview film now runs the real Wheels.gek
+  and blends as long as BlendIn says (it had 0.1 s for all; the roll was in the old film too, only single frames of it had been looked at).
 - KF keys of something that turns fast: kfw.py keeps two keys less than 90 degrees apart, or the short way round between them is the wrong one.
 - pose.FILL: the open frame counts as full, or the fingers go through its thin sheets into the hollow. For the same reason the right hand's grip has `firm` 0.25: the fingers
   bend less with each squeeze than on the solid old box (they went .26 in, now .14 at most).

@@ -18,9 +18,9 @@ HINGE = np.array([3.003, 0.0, 4.417])
 PLUG = ('JERKBody', trs(np.array([0.085, 0.0, -5.89]), np.eye(3), 1.0))
 SPRING = np.array([2.27, 0.0, 1.63])
 # the drive (prop/generator.py): the lever's rack turns the pinion, a ratchet takes gear A along, A turns B, B the rotor
-UPPER, MIDDLE, SHAFT = np.array([0.599, 0, -0.598]), np.array([-0.658, 0, -1.222]), np.array([0.0, 0, -2.55])
-PINION, B_A, ROTOR_A = 5.275 / 0.286, 4.4, 4.4 * 4.7                    # pinion to lever, B to A, rotor to A
-SLOWS, SHOWN = 11.6, dict(B=26.0, Rotor=35.0)                           # A by itself: share of its speed lost in a second; the most that is shown, degrees a frame: any faster only flickers
+UPPER = np.array([0.599, 0, -0.598])
+PINION, MOST = 5.275 / 0.286, 178.0                                      # its turn to the lever's; no more than MOST degrees: a blend goes the short way round, from more than 180 it would roll on
+# gear A, gear B and the rotor are in no clip: a blend between two clips would roll them. NVSE/.../JERK/Wheels.gek turns them
 
 
 def lever(rest, s): return rest @ trs(np.zeros(3), pose.rot('y', OPEN * s), 1.0)
@@ -70,43 +70,16 @@ def parts(rest, s):
     """lever and springs for a press of s"""
     L = lever(rest, s); d = -(HINGE[2] - SPRING[2]) * np.sin(np.radians(OPEN * s)); I = np.array([1.0, 0, 0, 0]); out = {'##JERKLever': (L[:3, 3], mat_quat(L[:3, :3]), None)}
     for j, f in ((1, 1 / 6), (2, 0.5), (3, 5 / 6)): out['##JERKSpring%d' % j] = (SPRING + [d * f, 0, 0], I, None)
-    out['##JERKPinion'] = (UPPER, about_y(-OPEN * s * PINION), None)
+    out['##JERKPinion'] = (UPPER, about_y(-float(pinned(OPEN * s * PINION))), None)
     return out
 
 
 def about_y(deg): return np.array([np.cos(np.radians(deg) / 2), 0.0, np.sin(np.radians(deg) / 2), 0.0])
 
 
-def coast(y, w=0.0):
-    """what the wheels do for a row of presses (one value a frame): {name: degrees, all counted forwards} and gear A's last speed. Gear A follows the
-    pinion while that is faster and runs on by itself otherwise; B and the rotor turn with it, but never look faster than SHOWN"""
-    k = 8; dt = 1 / FPS / k; q = np.interp(np.linspace(0, len(y) - 1, (len(y) - 1) * k + 1), np.arange(len(y)), y); at = dict(A=0.0, B=0.0, Rotor=0.0); out = [dict(at)]
-    for i, u in enumerate(np.maximum(np.diff(q), 0) / dt * OPEN * PINION):
-        w = max(u, w * (1 - SLOWS * dt)); at['A'] += w * dt
-        for n, r in (('B', B_A), ('Rotor', ROTOR_A)): c = SHOWN[n] * FPS; at[n] += c * (1 - np.exp(-w * r / c)) * dt
-        if i % k == k - 1: out.append(dict(at))
-    return {n: np.array([o[n] for o in out]) for n in at}, w
-
-
-SAME = dict(A=72.0, B=72.0, Rotor=120.0)                                # after so many degrees a wheel looks the same again
-WAY = dict(A=-1, B=1, Rotor=-1)
-
-
-def wheels(cl):
-    """the wheels into the finished clips. A shake starts where the draw leaves them and ends there again (the few degrees that takes are spread over the
-    whole clip); in the look at the meter they run down to where they stood at first"""
-    press = lambda k: np.array([-2 * np.degrees(np.arctan2(p['##JERKPinion'][1][2], p['##JERKPinion'][1][0])) for p in cl[k][1]]) / (OPEN * PINION)
-    draw, w1 = coast(press('Draw')); at = {n: a[-1] for n, a in draw.items()}; turned = {'Draw': draw}; w0 = w1
-    for _ in range(3): w0 = coast(press('Shake1'), w0)[1]               # the speed that is left from one shake to the next
-    for k in cl:
-        if k == 'Draw': continue
-        a, _ = coast(press(k), w0 if k.startswith('Shake') or k == 'Inspect' else 0.0); f = np.linspace(0, 1, len(cl[k][1]))
-        if k.startswith('Shake'): a = {n: at[n] + q + f * (round(q[-1] / SAME[n]) * SAME[n] - q[-1]) for n, q in a.items()}
-        elif k == 'Inspect': print('the rotor stands after %.2f s' % (np.argmax(a['Rotor'] > a['Rotor'][-1] - 1) / FPS)); a = {n: q + at[n] + (-q[-1] - at[n]) % SAME[n] for n, q in a.items()}
-        turned[k] = a
-    for k, a in turned.items():
-        cl[k][1][:] = [dict(p, **{'##JERK' + ('Gear' + n if n in 'AB' else n): (c, about_y(WAY[n] * a[n][i]), None) for n, c in (('A', UPPER), ('B', MIDDLE), ('Rotor', SHAFT))}) for i, p in enumerate(cl[k][1])]
-    v = {n: np.diff(q) for n, q in turned['Shake1'].items()}; print('a frame in Shake1: ' + '; '.join('%s %.1f..%.1f' % (n, q.min(), q.max()) for n, q in v.items()))
+def pinned(deg):
+    """the pinion for a lever: true up to 150 degrees, then it falls behind, 14 degrees at the end of a full press (less than half a tooth)"""
+    x = np.maximum(deg - 150.0, 0) / (OPEN * PINION - 150.0); return deg - (OPEN * PINION - MOST) * x * x
 
 
 def grips(st):
@@ -144,12 +117,12 @@ def squeezes(name):
     """one loop: (times, frame controls, info), with a run-up and a run-out of the same squeezes for all three"""
     pre, post = [FIRST, (0.40, 1.0, 0.42, 0), LAST], [FIRST, (0.40, 1.0, 0.42, 0)]; T = lambda s: sum(x[0] + x[3] for x in s)
     n = int(round(T(LOOPS[name]) * FPS)); dur = n / FPS; scale = dur / T(LOOPS[name]); h = 1 / 240
-    kt, kv, shut, rests, t0 = [-T(pre)], [0.0], [], [], -T(pre)
+    kt, kv, shut, rests, t0 = [-T(pre)], [0.0], [], [], -T(pre); go = []
     rng = np.random.default_rng({'ShakeA': 5, 'ShakeB': 12, 'ShakeC': 29}[name]); own = range(len(pre) + 1, len(pre) + len(LOOPS[name]) - 1); much = []
     for i, (D, deep, share, rest) in enumerate(pre + LOOPS[name] + post):
         open_, home = (rng.uniform(0.0, 0.10), rng.uniform(0.02, 0.06)) if i in own else (0.0, 0.035)          # not always quite open again, not always held as long
         much.append(rng.uniform(0.75, 1.25) if i in own else 1.0)
-        kt += [t0 + D * share, t0 + D * share + home, t0 + D]; kv += [deep, deep, open_]; shut.append(t0 + D * share); t0 += D
+        go.append((t0, deep - kv[-1])); kt += [t0 + D * share, t0 + D * share + home, t0 + D]; kv += [deep, deep, open_]; shut.append(t0 + D * share); t0 += D
         if rest: kt.append(t0 + rest); kv.append(open_); rests.append((t0, rest)); t0 += rest
     sc = lambda a: np.where(np.asarray(a, float) > 0, np.asarray(a, float) * scale, a)
     kt, shut = sc(kt), sc(shut); rests = [(a * scale if a > 0 else a, b * scale) for a, b in rests]
@@ -183,7 +156,8 @@ def squeezes(name):
     G = np.column_stack([g(a) for a in grip]); C = [dict({k: float(a[i]) for k, a in q.items()}, grip=G[i]) for i in range(len(fr))]
     ends = [float(e) for e in shut if 0.01 < e <= dur + 1e-6]; cues = [c for e in ends for c in ((e - sounds.LEAD, 'press'), (e - sounds.SWELL['s_hum'], 's_hum'))]
     for e in ends: i = np.searchsorted(t, e); cues.append((float(t[i + np.argmax(y[i:] < 0.2)]), 'release'))        # the lever is back at its stop
-    return fr, C, dict(dur=dur, ends=ends, cues=cues, pre=npre)
+    turn = [(float(e), float(e - a), d * OPEN * PINION) for (a, d), e in zip(((float(sc(a)), d) for a, d in go), shut) if 0.01 < e <= dur + 1e-6]      # for the wheels: the end of a press, how long, the pinion's degrees
+    return fr, C, dict(dur=dur, ends=ends, cues=cues, pre=npre, turn=turn)
 
 
 class Motion:
@@ -244,7 +218,8 @@ def main():
     if not os.path.exists(GRIPS): json.dump(grips(st), open(GRIPS, 'w'), indent=1)
     g = json.load(open(GRIPS)); rig = duo.Rig(st, g['generator'], g['battery']); M = Motion(rig, rest)
     cl, loops, rep = duo.bake(rig, duo.Wire(st, PLUG, bodies), LOOPS, LONG, M.loop, lambda first: others(rig, M, first), TEXT)
-    wheels(cl); a, b = cl['Draw'][1][-1], loops['ShakeA'][0][0]
+    y = [np.degrees(2 * np.arccos(min(1.0, abs(mat_quat(rest[:3, :3]) @ p['##JERKLever'][1])))) / OPEN for p in cl['Draw'][1]]; i = int(np.argmax(y)); k = i - int(np.argmax(np.array(y[i::-1]) < 0.01)); cl['Draw'][3]['turn'] = [(i / FPS, (i - k) / FPS, y[i] * OPEN * PINION)]
+    a, b = cl['Draw'][1][-1], loops['ShakeA'][0][0]
     print('draw to squeeze: moved %.3f' % max(np.linalg.norm(a[k][0] - b[k][0]) for k in b))
     duo.save('Squeeze', cl, loops, rep)
 

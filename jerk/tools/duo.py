@@ -202,9 +202,13 @@ def script(times, name, path, clips):
     arr(ms([times[c]['length'] for c in clips]), '*JERKLn'); arr(ms(times['Draw']['ready']), '*JERKWt')
     cues = [sounds.pack([(t, g) for t, g in times[c]['cues']]) for c in clips]; arr(np.cumsum([0] + [len(q) for q in cues]).tolist(), '*JERKCs'); arr([v for q in cues for v in q], '*JERKCu')
     for i, c in enumerate([c for c in clips if times[c]['strokes']]): arr(ms(times[c]['strokes']), '*JERKK%d' % (i + 1))
+    turn = [times[c].get('turn', []) for c in clips]; more = ''
+    if any(turn):
+        arr(np.cumsum([0] + [len(q) for q in turn]).tolist(), '*JERKGs'); arr(ms([e for q in turn for e, _, _ in q]), '*JERKGe'); arr([int(round(d * 1000)) * 1000 + int(round(a)) for q in turn for _, d, a in q], '*JERKGh')
+        more = '\t; *JERKGs, *JERKGe, *JERKGh the presses that turn the wheels, see Wheels.gek\n'
     open(path, 'w').write('Array_Var aHSFA\nArray_Var aHSFB\n\nBegin Function {}\n\n\t; made by jerk/tools/duo.py from the %s clips, milliseconds: *JERKLn their lengths (draw, shake 1 - 3, inspect,\n'
                           '\t; stow, look), *JERKWt from when to when in the draw the hands wait, *JERKK1 - 3 where the strokes of the shake clips end,\n'
-                          '\t; *JERKCu the sounds of all clips in order (milliseconds * 100 + group, see Sounds.gek), *JERKCs where each clip\'s begin\n%s\n\tLet aHSFA := Ar_Null\n\tLet aHSFB := Ar_Null\n\nEnd\n' % (name, '\n'.join(out)))
+                          '\t; *JERKCu the sounds of all clips in order (milliseconds * 100 + group, see Sounds.gek), *JERKCs where each clip\'s begin\n%s%s\n\tLet aHSFA := Ar_Null\n\tLet aHSFB := Ar_Null\n\nEnd\n' % (name, more, '\n'.join(out)))
 
 
 def check_ends(k, wire, S):
@@ -251,12 +255,12 @@ def bake(rig, wire, loops, long, shake, others, text, flow=False):
         P, S, x = loops[k][:3]; check_ends(k, wire, S)
         for p, q, s in zip(P, x, S): wire.put(p, q, s)
     for k, order in long.items():
-        P, t0, ends, cues = [], 0.0, [], []
+        P, t0, ends, cues, turn = [], 0.0, [], [], []
         for ch in order:
             q = loops['Shake' + ch]; info = q[4]
-            P += q[0][:-1]; ends += [t0 + e for e in info['ends']]; cues += [(t0 + c, g) for c, g in info['cues']]; t0 += info['dur']
+            P += q[0][:-1]; ends += [t0 + e for e in info['ends']]; cues += [(t0 + c, g) for c, g in info['cues']]; turn += [(t0 + e, *q) for e, *q in info.get('turn', ())]; t0 += info['dur']
         P.append(q[0][-1]); t = np.arange(len(P)) / FPS
-        out[k] = (t, P, [(0.0, 'start'), (0.0333, 'BlendIn:3'), (t[-1], 'end')], dict(ends=ends, cues=cues))
+        out[k] = (t, P, [(0.0, 'start'), (0.0333, 'BlendIn:3'), (t[-1], 'end')], dict(ends=ends, cues=cues, **(dict(turn=turn) if turn else {})))
     return out, loops, rep
 
 
@@ -266,7 +270,7 @@ def save(device, cl, loops, rep):
     for k, (t, P, text, info) in cl.items():
         size = write(P, t, text, os.path.join(out, k + '.kf'))
         print('%-8s %5.2f s %4d kB  strokes %d' % (k, t[-1], size // 1024, len(info.get('ends', []))))
-        times[k] = dict(length=round(float(t[-1]), 4), strokes=[round(e, 3) for e in info.get('ends', [])], cues=[(round(t, 3), g) for t, g in info.get('cues') or sounds.CUES[device][k]], **(dict(ready=[round(e, 3) for e in info['ready']]) if 'ready' in info else {}))
+        times[k] = dict(length=round(float(t[-1]), 4), strokes=[round(e, 3) for e in info.get('ends', [])], cues=[(round(t, 3), g) for t, g in info.get('cues') or sounds.CUES[device][k]], **(dict(ready=[round(e, 3) for e in info['ready']]) if 'ready' in info else {}), **(dict(turn=[[round(e, 3) for e in q] for q in info['turn']]) if 'turn' in info else {}))
     json.dump(times, open(os.path.join(HERE, device.lower() + '_times.json'), 'w'), indent=1)
     script(times, device, os.path.join(common.MOD, 'NVSE', 'user_defined_functions', 'JERK', device + '.gek'), ('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow', 'Look'))
     for k, r in rep.items():

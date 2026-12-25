@@ -190,7 +190,7 @@ class Game:
         self.t = 0.0; self.out = self.want = weapon; self.move = None; self.hol, self.equ = holster, equip; self.refuse = False
         self.gun = 'gun'; self.first = 1; self.menu = 0; self.sit = self.swim = self.dead = self.rag = self.pip = 0; self.act = -1; self.armor = 0
         self.key = self.attack = self.aim = 0; self.idle = None; self.idle0 = 0; self.path = {}; self.forms = 0; self.noplay = False; self.noattach = False
-        self.has = set(); self.hums = {}; self.light = 0; self.log, self.sounds, self.shows = [], [], []; self.cb = {}; self.needle = []; self.lamp = 1; self.dial = None; self.states = []; self.snd = {}
+        self.has = set(); self.hums = {}; self.light = 0; self.log, self.sounds, self.shows = [], [], []; self.cb = {}; self.needle = []; self.turns = []; self.rot = {}; self.lamp = 1; self.dial = None; self.states = []; self.snd = {}
         if charge is not None: self.saved.update({'_JERKCharge': [charge], '_JERKDied': [0], '_JERKOff': [0]})
         self.boot()
 
@@ -291,7 +291,7 @@ class Game:
         if c == 'IsWeaponOut': return int(self.out)
         if c == 'SetWeaponOut': self.want = bool(a[0]); return 0
         if c == 'GetAnimAction': return self.action()
-        if c == 'SetNifBlockRotation': assert (a[1], a[2 if a[2] == 0 else 3]) == (0, 0); self.needle.append((self.t, a[3] or a[2])); return 0
+        if c == 'SetNifBlockRotation': assert (a[1], a[2 if a[2] == 0 else 3]) == (0, 0); (self.needle.append((self.t, a[3] or a[2])) if 'Needle' in a[0] else self.turns.append((self.t, a[0][6:-5], a[2]))); self.rot[a[0]] = a[2]; assert 'gen' in self.has or not self.calls; return 0
         if c == 'SetNifBlockFlag': self.lamp = a[2]; return 0
         if c == 'SetMaterialPropertyValue': assert a[2] >= 0; self.dial = a[2]; return 0
         if c in ('GetPCUsingIronSights', 'IsInKillCam', 'RefreshAnimData', 'Sv_Destruct', 'IsComponentLoaded', 'InjectUIComponent', 'SetUIString'): return 0
@@ -430,6 +430,58 @@ def scenes():
     def squeeze():
         g = Game(ini={'Model:Device': 'Squeeze'}, charge=10.0); assert g.dev == 'Squeeze'; g.key = 1; g.run(600 + 1220 + 5500); assert g.get('*JERKAn') == 4; c = g.get('_JERKCharge'); assert 38 < c < 47, c
         g.key = 0; g.run(4000); g.clean(True); a = [x[1] for x in g.needle]; assert max(a) > 20 and min(a) > 0, a; return '10 -> %.1f%% in 5.5 s, %d squeezes, needle %.1f..%.1f deg about y' % (c, len(g.heard('press')), max(a), min(a))
+    def gears():
+        """the Squeeze's wheels, frame by frame through every way the clips can follow each other: only forwards, after the last press no further than they run
+        on by themselves, then still until the device is gone. And the pinion in the clips: it turns with the lever, also inside the engine's blends"""
+        import kf, numpy as np
+        d = os.path.join(MOD, 'meshes', 'characters', '_male', 'idleanims', 'JERK', 'Squeeze'); raw = {f[:-3]: open(os.path.join(d, f), 'rb').read() for f in os.listdir(d)}
+        assert len(raw) == 7 and not [k for k, b in raw.items() if b'##JERKGear' in b or b'##JERKRotor' in b], 'a wheel is in a clip'
+        seq = {k: kf.Sequence(b) for k, b in raw.items()}; blend = {k: int(next(x for _, x in q.text_keys if x.startswith('BlendIn'))[8:]) / 30 for k, q in seq.items()}
+        def two(k, t):
+            P = seq[k].pose(min(t, seq[k].stop)); return [next(v for n, v in P.items() if n.lower() == w)[1] for w in ('##jerkpinion_jerk', '##jerklever_jerk')]
+        rest = two('Look', 0.0)[1]; deg = lambda q: (np.degrees(2 * np.arctan2(q[2], q[0])) + 180) % 360 - 180; n = 0; far = 0.0
+        ways = [(a, t, b, 0.0) for a in ('Shake1', 'Shake2', 'Shake3') for t in np.arange(0, seq[a].stop, 1 / 30) for b in ('Inspect',)] + [('Draw', t, 'Look', 0.0) for t in np.arange(0.58, 0.91, 1 / 30)] + \
+               [('Draw', seq['Draw'].stop, b, 0.0) for b in ('Shake1', 'Shake2', 'Shake3', 'Inspect')] + [(a, seq[a].stop, b, 0.0) for a in ('Shake1', 'Shake2', 'Shake3') for b in ('Shake1', 'Shake2', 'Shake3', 'Inspect') if a != b] + \
+               [(a, t, b, 0.0) for a in ('Inspect', 'Look') for t in np.arange(0, seq[a].stop, 0.1) for b in ('Shake1', 'Shake2', 'Shake3')] + [(a, seq[a].stop, 'Stow', 0.0) for a in ('Inspect', 'Look')] + [('Stow', seq['Stow'].stop, 'Draw', 0.0)]
+        for a, t, b, _ in ways:
+            for runs in (0, 1):                                         # the clip that is left stands still in the blend, or goes on
+                for i in range(int(blend[b] * 60) + 1):
+                    f = i / 60 / blend[b]; p, q = two(a, t + runs * i / 60), two(b, i / 60); x = [kf._slerp(u, v, min(f, 1.0)) for u, v in zip(p, q)]
+                    lever = np.degrees(2 * np.arccos(min(1.0, abs(float(x[1] @ rest))))); off = abs(-deg(x[0]) - lever * 5.275 / 0.286); far = max(far, off); assert off < 20, ('the pinion rolls', a, t, b, i, off); n += 1
+        # the real scripts
+        most, last, m = 0.0, 0.0, 0
+        def go(dt, hold, then=None, tap=False):
+            nonlocal most, last, m
+            g = Game(ini={'Model:Device': 'Squeeze'}, charge=20.0); g.key = 1; m += 1
+            while not g.calls: g.frame(dt)
+            g.turns.clear(); end = g.t + hold
+            while g.t < end: g.frame(dt)
+            g.key = 0; t0 = g.t
+            if then: then(g, dt); t0 = g.t
+            while g.get('*JERKAn') in (1, 2, 3, 4): g.frame(dt); t0 = g.t       # the draw goes on to its end, with its small press
+            while g.get('*JERKAn') not in (0, 7): g.frame(dt)
+            t1 = g.t; g.run(3000); g.clean(True)
+            for w, way in (('GearA', 1), ('GearB', -1), ('Rotor', 1)):
+                q = [(0.0, 0.0)] + [(t, a) for t, k, a in g.turns if k == w]; st = [(b[0], ((b[1] - a[1]) * way + 180) % 360 - 180) for a, b in zip(q, q[1:])]
+                assert all(x > 0 for _, x in st), (w, 'backwards', dt, hold); z = [(t, x) for t, x in st if t > t0 + dt]
+                assert all(y <= x + 1e-6 for (_, x), (_, y) in zip(z, z[1:])), (w, 'speeds up by itself', dt, hold)
+                if z: last = max(last, z[-1][0] - t0); assert z[-1][0] < t0 + 1100 and z[-1][0] < t1 - 600, (w, 'still turns', z[-1], t0, t1)
+                if w == 'GearA' and st: most = max(most, sum(x for _, x in z))
+                if w == 'Rotor' and st and dt < 17: assert max(x for _, x in st) < 36
+        def again(g, dt):
+            for ms in (500, 900): 
+                for key in (1, 0):
+                    g.key = key; e = g.t + ms
+                    while g.t < e: g.frame(dt)
+        def stowing(g, dt):
+            while g.get('*JERKAn') != 6: g.frame(dt)
+            g.key = 1; e = g.t + 3000
+            while g.t < e: g.frame(dt)
+            g.key = 0
+        for dt in (6.9, 16.67, 33.3):
+            for hold in list(range(60, 1300, 140)) + list(range(1300, 3400, 37)) + [19500, 21000]: go(dt, hold)
+            go(dt, 2500, again); go(dt, 2500, stowing)
+        return 'pinion with the lever in %d frames of %d blends, %.0f deg off at most; %d rounds: forwards only, after letting go A turns %.0f deg at most and stands after %.2f s' % (n, 2 * len(ways), far, m, most, last / 1000)
     def fallback():
         gone = {f for f in FILES if 'idleanims\\jerk\\squeeze' in f}; assert len(gone) == 7
         FILES.difference_update(gone)
@@ -616,7 +668,7 @@ def scenes():
                     names = ('Kinetic', 'Squeeze', 'None'); g = Game(SHIPPED.replace('Device=Kinetic', 'Device=' + names[a])); g.key = 1; g.run(ms); g.menu = 1013; g.frame(); g.pick(4, b); g.idle0 += 17; g.menu = 0; g.key = held; g.frame(); assert not g.has & {'gen', 'bat'}, (a, b, ms)
                     g.run(4000); g.key = 0; g.run(4000); g.clean(True); assert g.get('*JERKNd') == 0 and g.get('*JERKMd') == (b < 2); k = len(g.calls); g.key = 1; g.run(4000); assert g.get('*JERKAn') == (4 if b < 2 else 0) and (len(g.calls) > k) == (b < 2) and (b == 2 or g.dev == names[b]); g.key = 0; g.run(4000); g.clean(True); n += 1
         return '; '.join(o) + '; key, low warning, volumes and each kind of sound; %d changes of the device with the old one in the hands' % n
-    S = dict(off=off, page=page, oldini=oldini, works=works, hum=hum, timing=timing, electric=electric, full=full, switches=switches, quiet=quiet, cut=cut, hitch=hitch, shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
+    S = dict(gears=gears, off=off, page=page, oldini=oldini, works=works, hum=hum, timing=timing, electric=electric, full=full, switches=switches, quiet=quiet, cut=cut, hitch=hitch, shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
     for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
                   ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
         for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw'), (1330, 'beat'), (1720, 'wind-up')):
@@ -632,7 +684,7 @@ if __name__ == '__main__':
     for SHADER in list(SHADERS)[:1 if only else None]:
         n = b = 0
         for k, f in scenes().items():
-            if only not in k or (k == 'shaders' and SHADER != 'VegasShaders'): continue
+            if only not in k or (k in ('shaders', 'gears') and SHADER != 'VegasShaders'): continue
             random.seed(4); n += 1
             try:
                 o = f()

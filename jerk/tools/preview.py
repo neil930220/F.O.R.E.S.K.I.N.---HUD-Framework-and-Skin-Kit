@@ -19,6 +19,20 @@ BG = (96, 104, 112, 255)
 LIGHT = dict(amb=(0.24, 0.24, 0.26), fill_col=(0.45, 0.48, 0.52))
 
 
+class Wheels:
+    """gears and rotor of the Squeeze as the mod's own script turns them (Wheels.gek, run by test/dryrun.py)"""
+
+    def __init__(self):
+        sys.path.insert(0, os.path.join(HERE, 'test')); import dryrun
+        self.run = dryrun.Run; self.g = dryrun.Game(ini={'Model:Device': 'Squeeze'}); self.g.rot = {}
+
+    def step(self, clip, t, dt):
+        """a frame of dt seconds, at t in the clip -> poses"""
+        g = self.g; g.temp['*JERKAp'] = [('Draw', 'Shake1', 'Shake2', 'Shake3', 'Inspect', 'Stow', 'Look').index(clip)]; g.temp['*JERKAt'] = [t * 1000]
+        self.run(g, g.script('JERK\\Wheels.gek'), [dt * 1000])
+        return {k[:-5]: (None, mat_quat(pose.rot('y', -a)), None) for k, a in g.rot.items() if 'Needle' not in k}
+
+
 class Show:
     def __init__(self, a):
         self.a = a; src = common.Source()
@@ -27,7 +41,7 @@ class Show:
         self.seq = {f[:-3]: kf.Sequence(open(os.path.join(d, f), 'rb').read()) for f in sorted(os.listdir(d)) if f.endswith('.kf')}
         self.times = json.load(open(os.path.join(HERE, a.device.lower() + '_times.json')))
         self.rest = fp.decompose(self.st.node('##JERKNeedle').rest)[1]
-        self.rd = None; self.lamp = False
+        self.rd = None; self.lamp = False; self.wheels = None if self.kin else Wheels(); self.turned = {}
 
     def needle(self, pct):
         return {'##JERKNeedle': (None, mat_quat(self.rest @ (pose.rot('z', 42 - 0.82 * pct) if self.kin else pose.rot('y', 0.82 * pct - 42))), None)}
@@ -40,7 +54,7 @@ class Show:
             P = {k: (v[0] if k not in Q or v[0] is None else v[0] + f * (Q[k][0] - v[0]),
                      v[1] if k not in Q or v[1] is None else kf._slerp(v[1], Q[k][1], f), v[2]) for k, v in P.items()}
         self.lamp = pct < 20                                            # as in game: the red lamp only at a low charge
-        self.st.pose(extra={**P, **self.needle(pct)})
+        self.st.pose(extra={**P, **self.needle(pct), **self.turned})
 
     def draw(self, size=(1280, 720), cam=None, ss=2, body=True):
         if self.rd is None:
@@ -136,22 +150,25 @@ def arc(sh, before, size=(1920, 640)):
 
 
 def film(sh, out, short=None, fps=60):
-    sound = short == 'sound'; short = short and not sound; tm = sh.times; loop2 = 4.9333                                       # to the end of the second loop
+    sound = short in ('sound', 'stow'); brief = short == 'stow'; short = short and short != 'sound'; tm = sh.times; loop2 = 4.9333                                       # to the end of the second loop
     if sh.kin: import kinetic; loop2 = sum(kinetic.pacing('Shake' + k)[0] for k in kinetic.LONG['Shake1'][:2]) / 60
     plan = [('Draw', 0, tm['Draw']['length']), ('Shake1', 0, loop2), ('Inspect', 0, tm['Inspect']['length']), ('Stow', 0, tm['Stow']['length'])]
     if short: plan = [('Shake1', loop2 - 2.1, loop2)] + plan[2:]        # the last strokes, the look at the meter, the stow
     size = (1280, 720)
-    if sound: extra = score(sh, plan, out + '.wav')
+    if sound: extra = score(sh, plan, out + '.wav', brief)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', *(['-i', out + '.wav', '-c:a', 'aac', '-b:a', '256k'] if sound else []), '-threads', '4',
                           '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '24' if sound else '18', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
-    ends = [e for e in tm['Shake1']['strokes'] if e <= loop2 + 1e-6]; pct, needle, vel, prev = 34.0, 34.0, 0.0, None
+    ends = [e for e in tm['Shake1']['strokes'] if e <= loop2 + 1e-6]; pct, needle, vel, prev = 34.0, 34.0, 0.0, None; into = {k: int(next(x for _, x in s.text_keys if x.startswith('BlendIn'))[8:]) / 30 for k, s in sh.seq.items()}
+    if sh.wheels:
+        for i in range(int(plan[0][1] * fps)): sh.wheels.step(plan[0][0], i / fps, 1 / fps)      # what ran before the film begins
     for clip, a, b in plan:
         n = int(round((b - a) * fps))
         for i in range(n):
             t = a + i / fps
             if clip == 'Shake1': pct = 34.0 + 3.5 / 0.55 * max([0] + [e for e in ends if e <= t])
             for _ in range(4): vel += (260 * (pct - needle) - 14 * vel) / fps / 4; needle += vel / fps / 4
-            mix = (prev[0], prev[1], 1 - t / 0.1) if prev and t < 0.1 and clip != 'Shake1' else None
+            mix = (prev[0], prev[1], 1 - t / into[clip]) if prev and t < into[clip] and clip != 'Shake1' else None      # the engine's blend, as long as the clip says
+            if sh.wheels: sh.turned = sh.wheels.step(clip, t, 1 / fps)
             sh.pose(clip, t, np.clip(needle, 0, 104), mix)
             p.stdin.write(sh.draw(size).tobytes()); time.sleep(float(os.environ.get('JERK_REST', 0)))      # a rest for each frame while a game runs
         prev = (clip, b)
@@ -173,11 +190,11 @@ def clips(sh, plan, mix, play):
     return at
 
 
-def score(sh, plan, path):
+def score(sh, plan, path, brief=False):
     """the sounds of the film; gives the captions of the ones at its end: (text, seconds)"""
     import sounds
     rest = [('the light: flicker (1 of 3)', 'flicker', 1.2), ('the light: flicker (2 of 3)', 'flicker', 1.2), ('the light: flicker (3 of 3)', 'flicker', 1.2), ('the light: low, 20 %', 'low', 1.5),
-            ('the light: empty, goes out', 'dead', 2.0), ('the light: comes back', 'back', 1.5), ('fully charged', 'full', 1.5)]
+            ('the light: empty, goes out', 'dead', 2.0), ('the light: comes back', 'back', 1.5), ('fully charged', 'full', 1.5)][:0 if brief else None]
     total = sum(b - a for _, a, b in plan) + 0.6 + sum(q[2] for q in rest); mix = np.zeros(int((total + 1.5) * sounds.RATE))
     for seed in range(1, 400):                                          # an order in which every variant of the strokes is heard
         play = sounds.Player(seed); mix[:] = 0; at = clips(sh, plan, mix, play)

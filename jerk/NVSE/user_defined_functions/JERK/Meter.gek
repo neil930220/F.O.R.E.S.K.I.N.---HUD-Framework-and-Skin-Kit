@@ -6,6 +6,7 @@ Float fHSFV
 Float fHSFW
 Float fHSFS
 Int iHSFHide
+Ref rHSFFn
 
 Begin Function { fHSFC, fHSFDt, iHSFKick }
 
@@ -44,6 +45,8 @@ Begin Function { fHSFC, fHSFDt, iHSFKick }
 	If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
 		Let fHSFW := 0 - fHSFW
 		PlayerRef.SetNifBlockRotation "##JERKNeedle_JERK" 0 fHSFW 0 0 2
+		Let rHSFFn := CompileScript "JERK\Wheels.gek"
+		Call rHSFFn fHSFDt
 	Else
 		PlayerRef.SetNifBlockRotation "##JERKNeedle_JERK" 0 0 fHSFW 0 2
 	EndIf

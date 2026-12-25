@@ -33,6 +33,11 @@ Begin Function { iHSFOn }
 		PlayerRef.AuxVarSetFlt "*JERKNp" fHSFC
 		PlayerRef.AuxVarSetFlt "*JERKNv" 0
 		PlayerRef.AuxVarSetFlt "*JERKLb" 0
+		; and so do the wheels of the Squeeze (Wheels.gek), as the model comes
+		PlayerRef.AuxVarSetFlt "*JERKGw" 0
+		PlayerRef.AuxVarSetFlt "*JERKGa" 0
+		PlayerRef.AuxVarSetFlt "*JERKGb" 0
+		PlayerRef.AuxVarSetFlt "*JERKGo" 0
 	ElseIf Eval (PlayerRef.AuxVarGetFlt "*JERKHas") == 1
 		; both: the ini may have named the other one since it was attached
 		AttachModel PlayerRef 2 "JERKAttachPointR|*_JERK*JERK\kinetic.nif"
