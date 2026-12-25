@@ -26,7 +26,7 @@
 #include "varids.h"
 #include "font_cousine.inc"
 
-#define HSF_EDITOR_VERSION "1.4.3"
+#define HSF_EDITOR_VERSION "1.4.3b"
 // widget slots (HSFEd/_w*, HSFRegH/_h*, HSFRegD/_d*, HSFRegG/_g*, _HSF+Fade*): Slots.gek makes the first ones, HSFReg/_cap
 // says how many there are. With this DLL on FNV 1.4.0.525 they grow when they run out (MakeSlots below); without it
 // the cap is the fixed 512 of the script path (kMaxWidgets, Channels.xml _HSF+Fade0 .. 511).
@@ -2492,18 +2492,19 @@ static void PushLook(LiveBatch &b, int i)
 		double z = TextZoomOf(w.name);
 		std::string sz = GetX(w.name, "Size");
 		if (z > 0 && own && !sz.empty() && atof(sz.c_str()) > 0) z *= FontFitOf(w.file, font);
+		if (z <= 0) z = 100;	// Size 0 / empty: 100 = native (UIO skips 100); Text.gek now always declares <zoom>
 		int j = JustifyOf(GetX(w.name, "Align"));
 		for (int k = 0; k < (hasS ? 2 : 1); k++)
 		{
 			std::string t = tp + (k ? "/S" : "/T");
 			b.Num(t + "/font", font);
-			if (z > 0 && !hasM) b.Num(t + "/zoom", z);
+			if (!hasM) b.Num(t + "/zoom", z);
 			b.Num(t + "/justify", j);
 		}
 		if (hasM)
 		{
 			b.Num(tp + "/M/font", font);
-			if (z > 0) b.Num(tp + "/M/zoom", z);
+			b.Num(tp + "/M/zoom", z);
 			b.Num(tp + "/M/justify", j);
 		}
 		b.Num(tp + "/_j", j);
@@ -2562,7 +2563,7 @@ static bool LookKeyLive(const std::string &w, const std::string &k)
 		if (IniEquals(k, "Font")) return UiExists(tp + "/T");
 		// (a plate or a rule is built for one side)
 		if (IniEquals(k, "Align")) return UiExists(tp + "/T") && !UiExists(tp + "/P") && !UiExists(tp + "/RL");
-		if (IniEquals(k, "Size") || IniEquals(k, "Zoom")) return UiExists(tp + "/T") && TextZoomOf(w) > 0;
+		if (IniEquals(k, "Size") || IniEquals(k, "Zoom")) return UiExists(tp + "/T");
 		if (IniEquals(k, "Shadow")) return UiExists(tp + "/S");
 	}
 	if (IniEquals(type, "CompassStrip") && (IniEquals(k, "LetterSize") || IniEquals(k, "LetterFont"))) return UiExists(tp + "/L0");
