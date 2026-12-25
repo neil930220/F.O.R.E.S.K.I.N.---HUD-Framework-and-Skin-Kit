@@ -11,8 +11,8 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   in the same thread. How they work: tools/selftest/README.md (chat/selftest).
 - Repaired on the way, each proven in the game: loops left with Return and quest cards (f475bbb), far places at a low MapZoom (03d1cb0), false hit flashes at Buffout,
   armour, perks (5befad7, fd6b035, a889cc5), the compass in houses whose north is turned (f5d1620), the Esc that ends typing in the editor (cbe1ad5).
-- The owner decides: EFT shows the game's enemy shield (the guide says so, the list expects none; way: StockHide.gek gives both tiles Prompt/none.dds). The prompt at
-  water has rad and water numbers in EFT, CRT, Outlaw now (owner's yes 2026-12-25), see below.
+- Decided by the owner 2026-12-25: EFT hides the game's enemy shield (HideStock=EnemyShield, a word of its own; every other skin leaves the shield), NOT seen in the game
+  yet: start 7 of the self tests. The prompt at water has rad and water numbers in EFT, CRT, Outlaw now, see below.
 - Repaired after that, not seen in the game yet: a name with a % sign showed two (NOTES 2026-12-25; tools/selftest/batch2_names.py = start 7 of the self tests).
 - S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it, fist weapons are no longer nearly blank (NOTES 2026-12-25).
 - "TTW Weapon Icons" (ttw/) still has two nearly blank pictures: WeapUniqueLoveTap and WeapUniqueJundersBrassKnuckles (Weapon/Left and Weapon/Right). Left as they are on

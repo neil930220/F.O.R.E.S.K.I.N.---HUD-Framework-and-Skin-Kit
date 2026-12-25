@@ -158,6 +158,8 @@ Main file
   Old 1.4.2 file: move to Old files.
 
 --- Changelog (Nexus changelog, version 1.4.3) ---
+New: at water the prompt shows what a drink does: RADS 14 / H2O -25 (H2O in hardcore mode with Stewie's Tweaks, else health; needs F.O.R.E.S.K.I.N. 1.4.3).
+Changed: the game's own shield beside the enemy's bar is hidden (needs F.O.R.E.S.K.I.N. 1.4.3; take EnemyShield out of HideStock= in skin.ini to have it back).
 Long quest names are drawn smaller instead of running off the right edge of the screen.
 Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the tasks below it move down (needs F.O.R.E.S.K.I.N. 1.4.3).
 Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.

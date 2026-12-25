@@ -76,10 +76,10 @@ Includes=
 [/code]
 [list]
 [*][b]BaseHeight[/b] - 1440 means "as on a 2560 x 1440 screen". 960 is the game's own HUD unit: then every number equals the one in the game's menu files (the Vanilla skin uses it).
-[*][b]HideStock[/b] - any of EnemyHealth, XPMeter, SneakMeter (comma separated): parts your skin draws itself, so the game must not. Empty = the game draws them.
+[*][b]HideStock[/b] - any of EnemyHealth, XPMeter, SneakMeter (comma separated): parts your skin draws itself, so the game must not. Empty = the game draws them. Since 1.4.3 also EnemyShield: the shield the game shows for a second when an enemy's armour held your hit.
 [*][b]Includes[/b] - addons whose widgets this skin already has built in, by folder name, comma separated without spaces (Includes=SHAFT). FORESKIN then does not load them on top of this skin.
 [/list]
-The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, DT icon and condition arrows are never drawn by the game - a skin draws what it wants of them with widgets.
+The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, your own DT icon and condition arrows are never drawn by the game - a skin draws what it wants of them with widgets.
 
 [size=4][b][Palette] and colours[/b][/size]
 Name your colours once, use them everywhere. Change the palette and every widget that uses it changes.

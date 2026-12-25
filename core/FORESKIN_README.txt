@@ -192,6 +192,8 @@ CHANGES
   the ammo in your weapon by a table of the skin (Source=AmmoPic, ammo.ini). Skin Guide section 12.
 - New channels at water: the rads and the water (or health) that the game's own prompt shows beside Drink (TgtRads, TgtH2O,
   TgtHeal), for skins that hide that prompt. Skin Guide section 12.
+- New for skins: HideStock=EnemyShield hides the shield the game shows when an enemy's armour held your hit (EFT has it; in
+  every other skin it stays). Skin Guide section 2.
 - New in formulas: Lines.<Widget>, how many lines a text takes. Skin Guide section 8.
 - All of these run only while the skin or an addon uses them: a skin without them costs nothing more. The same now for the
   active effects (Fx channels).

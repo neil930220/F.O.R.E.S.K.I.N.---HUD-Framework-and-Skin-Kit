@@ -35,7 +35,10 @@ to make and share (see the Permissions in FORESKIN_README.txt).
               screen". 960 is the game's own HUD unit: then every number equals the one in the game's menu
               files (the Vanilla skin uses it).
   HideStock=  game HUD parts your skin draws itself, so the game must not: any of
-              EnemyHealth, XPMeter, SneakMeter (comma separated). Empty = the game draws them.
+              EnemyHealth, XPMeter, SneakMeter, EnemyShield (comma separated). Empty = the game draws them.
+              (1.4.3) EnemyShield: the shield the game shows for a second beside the enemy's bar when the enemy's
+              armour held your hit (the plain one and the one for armour piercing ammo). EnemyHealth alone leaves
+              it there. The channel DtEnemyActive (section 12) still tells it, for a sign of your own.
               (1.4.0) Messages: the skin draws the game's corner messages (Saving..., items added, places,
               karma ...) as notification cards - section 18. The game's own tile is then hidden while FORESKIN
               has taken the messages over (Notify.ini Takeover).
@@ -47,8 +50,8 @@ to make and share (see the Permissions in FORESKIN_README.txt).
   Opacity=    (1.4.1) the whole HUD this see-through, a formula from 0 to 1 - every alpha of the skin's and the
               addons' widgets is multiplied by it, live: Opacity=Opt.Opacity / 100 with a slider option in percent.
 
-The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, your DT icon and condition
-arrows are never drawn by the game (the enemy's DT shield is, also with HideStock=EnemyHealth) - a skin draws what it wants of them with widgets.
+The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, your own DT icon and condition
+arrows are never drawn by the game (the enemy's DT shield is, unless HideStock has EnemyShield) - a skin draws what it wants of them with widgets.
 
 
 3. [Palette]

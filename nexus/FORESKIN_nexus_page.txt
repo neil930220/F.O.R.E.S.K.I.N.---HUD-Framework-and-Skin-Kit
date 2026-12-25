@@ -197,6 +197,8 @@ TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload. EFT skin: new 
 --- Changelog (Nexus changelog, version 1.4.3) ---
 New: Widget=Map - a round map with you in the middle: the game's world map outside (needs JohnnyGuitar NVSE), a radar in buildings; quest targets, people, doors, known places. Skin Guide section 6.
 New: channels for the companion who is worst off, your caps and what came or went, where the last hit came from, and the picture of the ammo in your weapon (Source=AmmoPic). Skin Guide section 12.
+New: channels for what a drink of the water before you does (TgtRads, TgtH2O, TgtHeal), for skins that hide the game's prompt. Skin Guide section 12.
+New: HideStock=EnemyShield hides the shield the game shows when an enemy's armour held your hit. Skin Guide section 2.
 New: Lines.<Widget> in formulas (how many lines a text takes); lists whose rows move down under a long text (Grow= with Stretch=W, WrapFrom=Top, GrowTall=0). Skin Guide sections 5, 6 and 8.
 New: [Foreign.<name>] Anchor=Right / Center for screens that are not 16:9 (editor: "Keeps to").
 New: a message at the game start when a plugin FORESKIN cannot run without is missing or too old. Before there was just no HUD.

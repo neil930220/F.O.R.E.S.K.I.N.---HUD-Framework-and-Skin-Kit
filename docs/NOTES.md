@@ -4506,7 +4506,7 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   loaded; _Value is a text ("--" for nothing). B.A.N.K. against these rows: 87 of 87 and 221 of 221 the same count and price; worn and held things are left out there,
   loaded ammunition is not.
 - The game's shield over an enemy whose armour held (DDTIconEnemy, DDTIconEnemyAP: tiles of HUDMainMenu itself, at 646 846 of 1707 x 960) is drawn in every skin, also with
-  HideStock=EnemyHealth, for a moment after each hit.
+  HideStock=EnemyHealth, for a moment after each hit. (Since then a word of its own hides it: "the enemy's shield" below.)
 - One of the owner's armours (Raider Assassin Armor), taken off, costs 2 x 38.7 HP for a moment (GetAVDamage goes from 0 to 77 and back): the game or another mod does
   that, the red flash is right.
 - DamageAV, SetPos, SetAngle take a number with a point, ForceAV, SetAV, ModAV and the count of AddItem do not ("did not compile"). A variable named like a command's
@@ -4559,3 +4559,13 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   09D785 purified: 0 rads); the others hang on a wall, set down with PlaceAtMe half of them is in the floor.
 - The simulator's Stage.settle() applies MoveX.<Type> / MoveY.<Type> now when the state sets TgtPrmSet (StockTick.gek does it in the game); before, a picture of a prompt showed
   every type at the place of [<Widget>] X / Y. `name:index` counts from the tile made last there too.
+
+# 2026-12-25: the enemy's shield (HideStock=EnemyShield, chat/release-next)
+- The owner wants it gone in EFT only. HideStock=EnemyHealth stays as it was (CRT, Outlaw and other people's skins have it), so it is a word of its own.
+- What the game does with DDTIconEnemy and DDTIconEnemyAP: x, y, brightness when the HUD is made (HUDMainMenu_Create 0x0076BFE0: x = the enemy bar's x + its meter's - 32),
+  never again; a hit that the armour held makes one of the two visible (0x0077F490, AP ammo the second) and notes the time; HUDMainMenu_DoIdle (0x00770430), five times a
+  second, gives both the HUD's opacity as alpha and makes both invisible one second after the last such hit. Picture, width and height are never set.
+- So visible = 0 or alpha = 0 would be undone by the game, x holds. StockHide.gek moves both to -9999, like the XP meter and the sneak meter, and keeps their x in HSFStkO for
+  a switch to a skin without the word. Visible and alpha stay the game's: DtEnemyActive (DxDT.gek) still tells the hit in a skin that hides the picture.
+- `python tools/hudsim/test_shield.py`: 5 skins at the start, 11 switches and loads one after the other with six hits each, skins with other words, 12 planted faults. In the
+  game: start 7 of the self tests (chat/selftest-water).

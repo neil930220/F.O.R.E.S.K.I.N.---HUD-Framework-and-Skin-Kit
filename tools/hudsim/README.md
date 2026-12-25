@@ -33,3 +33,4 @@ print(st.s.log, st.s.errors, st.s.missing)                    # what FORESKIN.lo
 `python tools/hudsim/test_need.py .` checks what runs only when a skin asks for it (Need.gek, Widget=Map, Lines.<Widget>, AmmoPic) with small skins made on the spot.
 `python tools/hudsim/test_body.py .` checks the hit flash and the heal glow (DxBody.gek): not for the HP that a chem, clothes or a level bring and take away.
 `python tools/hudsim/test_water.py .` checks the rads and water beside "Drink" (DxDrink.gek): the channels from the words in the game's prompt, and the lines of EFT, CRT and Outlaw on the screen, with planted faults. A folder as second argument gets the pictures.
+`python tools/hudsim/test_shield.py .` checks HideStock=EnemyShield (StockHide.gek): the game's shield is away in EFT and there in every other skin, after switches, loads and hits, with planted faults.
