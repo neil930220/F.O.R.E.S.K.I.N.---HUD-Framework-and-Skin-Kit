@@ -3708,7 +3708,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
     not in a menu, and Bald heard it that way since 0.6; B.A.N.K.'s "PlaySound x 1" lesson was for BarterMenu).
   - Found.gek {base form}: when an item is found (examined, Tick mode 1) the item's own pick-up sound (GetPickupSound),
     else UIItemGenericUp - [SACK] RevealSound=1 (*SACKRvS); RevealSound=0 falls back to the old SearchSound tick. At
-    most one every 90 ms (*SACKRvT). Log=1 writes "sack: found sound <form> for <name>". The turning-up phase
+    most one every 90 ms (*SACKRvT). Log=1 writes "sack: found sound for <name>: <form>". The turning-up phase
     (UNSEARCHED plate) plays nothing per item - items are only counted there, not revealed.
 - Owner asked 12:41Z "does take stuff got sound?": yes since 0.x (Take.gek: the item's pick-up sound, once per take). 1.2 (coordinator relay): items without a pick-up sound now play UIItemGenericUp, as Found.gek does; inline in Take.gek (LibPickupSound no longer used there).
 

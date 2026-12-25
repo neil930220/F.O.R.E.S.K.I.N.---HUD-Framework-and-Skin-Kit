@@ -33,8 +33,8 @@ Begin Function { rHSFB }
 		PlayerRef.AuxVarSetFlt "*SACKRvT" fHSFNow
 		PlaySound rHSFS
 		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-			Let sHSFT := Sv_Construct "sack: found sound %i for " rHSFS
-			Call (CompileScript "SACK\LogN.gek") sHSFT rHSFB ""
+			Let sHSFT := Sv_Construct ": %i" rHSFS
+			Call (CompileScript "SACK\LogN.gek") "sack: found sound for " rHSFB sHSFT
 			Sv_Destruct sHSFT
 		EndIf
 	EndIf

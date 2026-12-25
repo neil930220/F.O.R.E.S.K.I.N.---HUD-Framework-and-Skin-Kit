@@ -131,7 +131,8 @@ for what, body, want in (
         ('a place with a blank as its default', 'Let sHSFT := PlayerRef.GetLocationName\nIf Eval (Sv_Length sHSFT) < 1\nLet sHSFT := " "\nEndIf\nLet sHSFN := Sv_Construct "%g [%z]" iHSFN sHSFT', 1),
         ('a text of some other script by its number', 'Set sHSFN to 1000\nLet sHSFT := sHSFN\nSet sHSFN to 0\nLet sHSFN := Sv_Construct "%g %z" iHSFN sHSFT', 1),
         ('another string of a tile', 'Let sHSFT := GetUIString "HUDMainMenu/A/_key"\nLet sHSFN := Sv_Construct "%z %g" sHSFT iHSFN', 0),
-        ('a number of our own', 'Let sHSFT := GetName rHSFB\nLet sHSFT := Sv_Construct "%.0f" iHSFN\nLet sHSFN := Sv_Construct "%z %g" sHSFT iHSFN', 0)):
+        ('a number of our own', 'Let sHSFT := GetName rHSFB\nLet sHSFT := Sv_Construct "%.0f" iHSFN\nLet sHSFN := Sv_Construct "%z %g" sHSFT iHSFN', 0),
+        ('an empty text for a command', 'PlayerRef.AuxVarSetStr "*X" ""', 1), ('an empty text for a Call (DxNotify.gek has one, the game compiles it)', 'Call rHSFB "Saving..." "" sHSFT 1', 0)):
     p = tempfile.NamedTemporaryFile('w', suffix='.gek', delete=False)
     p.write(HEAD + body + '\nEnd\n')
     p.close()

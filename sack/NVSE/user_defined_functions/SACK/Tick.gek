@@ -758,7 +758,7 @@ Begin Function {}
 	If iHSFAct == 2
 		; the game's own menu: the next frame is menu mode, which closes the grid and gives the keys back
 		If fHSFLog == 1
-			Call (CompileScript "SACK\LogN.gek") "sack: open key - the game's own menu for " rHSFT ""
+			Call (CompileScript "SACK\LogN.gek") "sack: open key - the game's own menu for " rHSFT " opens"
 		EndIf
 		rHSFFn = CompileScript "SACK\Close.gek"
 		If Eval IsFormValid rHSFFn
