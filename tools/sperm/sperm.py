@@ -257,12 +257,15 @@ def save_cache(path, cache):
 
 def run_pool(fn, jobs, n, spec, label, seconds, take, save):
     """fn over jobs in n processes; take(result) for each one, save() every ten seconds and at the end, however it ends.
-    True when it was stopped (Ctrl+C, --seconds)"""
-    import concurrent.futures as cf
+    True when it was stopped (Ctrl+C, --seconds). Ctrl+C is only written down and read between two results: as an exception
+    it could come while cf.wait() holds the locks of all jobs, and the end then waited for them for ever"""
+    import signal, concurrent.futures as cf
     from concurrent.futures.process import BrokenProcessPool
     if not jobs: return False
     t0, done, last, saved = time.time(), 0, 0, time.time()
     n = max(1, min(n, len(jobs), 61))                      # (Windows: at most 61)
+    stop = []
+    before = signal.signal(signal.SIGINT, lambda *a: stop.append(1))
     ex = cf.ProcessPoolExecutor(n, initializer=init, initargs=(spec,))
     todo = set()
     try:
@@ -278,10 +281,8 @@ def run_pool(fn, jobs, n, spec, label, seconds, take, save):
                 last, eta = now, (now - t0) / done * (len(jobs) - done)
                 print('\r  %s: %d of %d  (%d:%02d left)   ' % (label, done, len(jobs), eta // 60, eta % 60), end='', flush=True)
             if now - saved > 10: save(); saved = now
-            if seconds and now - t0 > seconds: return True
-        return False
-    except KeyboardInterrupt:
-        return True
+            if seconds and now - t0 > seconds: stop.append(1)
+            if stop: break
     except BrokenProcessPool:
         sys.exit('\nOne of the %d processes was ended from outside - mostly because the memory was full. What is done is kept: '
                  'start it again, with fewer processes (--jobs %d).' % (n, max(1, n // 2)))
@@ -293,6 +294,8 @@ def run_pool(fn, jobs, n, spec, label, seconds, take, save):
             if f.done() and not f.cancelled() and not f.exception():
                 for r in f.result(): take(r)
         save()
+        signal.signal(signal.SIGINT, before)
+    return bool(stop)
 
 # ---------------------------------------------------------------- main
 def where(src, key):
