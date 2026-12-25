@@ -4321,7 +4321,7 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - an ini that the game has written differs from the shipped one: an install must merge it (keep the values), not compare it.
 ## The Squeeze's own model (J.E.R.K., 2026-12-25; Bald: "a more real engineer generator design, I like the handmade style"; not yet seen in game)
 - `squeeze.nif` + `generator.dds` / `generator_n.dds` are our own model; geometry source `jerk/tools/prop/generator.py` (reference: it was built in another chat,
-  textures and all are not made again by a script here). Dial, needle, lamp and springs still use `squeeze.dds` / `squeeze_n.dds`: an install needs all four.
+  textures and all are not made again by a script here; the dark lamp glass under JERKLampRed was added after it). Dial, needle, lamp and springs still use `squeeze.dds` / `squeeze_n.dds`: an install needs all four.
   The first Squeeze (scrapper.py) is commit 4959b96. `prop/press.py` is a second design with six coils that is NOT in the mod: model, textures and clips in commit a3409d4.
 - Drive: rack on the lever (radius 5.275), pinion .286 = 18.44 x the lever (192 degrees for a full press), ratchet, gear A, gear B = -4.4 A, rotor = -4.7 B, so 11 turns
   of the rotor for a press. Moving nodes ##JERKPinion, ##JERKGearA, ##JERKGearB, ##JERKRotor (about their own y), numbers in squeeze.py.
