@@ -4550,6 +4550,9 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   words for it (JIP's GetStringSetting), so neither the order nor the language matters. GetStringSetting stands in the scripts of eight other mods here
   that nvse.log calls precompiled (Dialogue History, MCM Extender, Item Cards ...); our Gmst.gek with GetStringGameSetting did not compile (2026-12-11). xNVSE's GetUIFloat and
   JIP's GetUIString count name:index from opposite ends (see the trade menu above); with two tiles of a name 0 and 1 are the same ones for both.
+- The words here: "Rads" and "HP" are FalloutNV.exe's own, "H2O" comes from YUPTTW.esm; the exe has "H20" with a zero. No other of the 249 plugins changes them.
 - GetCrosshairRef at open water is a thing for this one moment, not a reference: no name, TgtHasName 0. The lines of the skins take the name's place there.
+- What one can drink from here: 60 activators with a water form (WNAM). For a test: the metal ones have their place at their foot (Sink 0B39A3 terrible water, Toilet
+  09D785 purified: 0 rads); the others hang on a wall, set down with PlaceAtMe half of them is in the floor.
 - The simulator's Stage.settle() applies MoveX.<Type> / MoveY.<Type> now when the state sets TgtPrmSet (StockTick.gek does it in the game); before, a picture of a prompt showed
   every type at the place of [<Widget>] X / Y. `name:index` counts from the tile made last there too.

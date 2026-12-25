@@ -25,7 +25,8 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 ## Rads and water at water (chat/water-numbers, on chat/release-next) - NOT in the dev mods, NOT seen in the game, waits for the owner's yes
 - Channels TgtRads, TgtH2O, TgtHeal with TgtHasRads, TgtHasH2O, TgtHasHeal, read out of the game's own prompt by DxDrink.gek (core), and one line each in EFT, CRT
   (skin.ini + make_skin.py) and Outlaw (both places of its prompt, the same). Vanilla shows the game's prompt itself: nothing changed there. No DLL, no picture.
-- Outside the game: tools/hudsim/test_water.py (312 checks, 27 planted faults). In the game: test "rads and water at water" of start 7 (tools/selftest, chat/selftest-water).
+- Outside the game: tools/hudsim/test_water.py (312 checks, 27 planted faults). In the game: the two "Water: ..." tests of start 7 on chat/selftest-water
+  (tools/selftest/batch2_water.py; that branch has the % tests too, and leaves the two out while the channels are not in the dev mods).
 - To see in the game: that DxDrink.gek compiles (JIP's GetStringSetting is new in our scripts), the numbers at a sink, a toilet, a well and open water with hardcore on and
   off (without it health stands there, "RADS 14 / HP 5"), the same with a language patch.
 - To put it into the dev mods: Channels.xml, DxPrompt.gek, DxPromptAlt.gek, DxDrink.gek (new) and the three skin.ini - those last only merged with the dev copies
