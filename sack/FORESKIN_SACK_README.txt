@@ -47,7 +47,8 @@ older than 1.3.0.
 REQUIREMENTS
 ------------
 - F.O.R.E.S.K.I.N. 1.3.0 or newer, 1.4.1 recommended (S.A.C.K. uses its script library; 1.4.1 keeps the INSPECT
-  model in its window and has the font options) and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+  model in its window and has the font options) and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE,
+  UIO)
 - S.P.E.R.M. for the item pictures (run it once; without it: Pip-Boy pictures in one cell)
 - Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 
@@ -113,6 +114,7 @@ CHANGES
         base damage (it was calculated with the dead one's skill, not yours); INSPECT works without ShowOff xNVSE too
         (the value is then the plain one, without condition).
       - Things without a name (a mod's hidden items) are left out, as in the game's own container menu.
+      - Fix: a % in a name (an item, the container) was shown twice: "50%% ...".
       - SACK=0 in FORESKIN.ini's [Addons] takes effect after a load too, an open grid closes.
       - Cells of weapon mods are blue, casino chips and money green, Caravan cards grey also without S.P.E.R.M.'s list.
       - Faster: large containers, and the time while no grid is open.

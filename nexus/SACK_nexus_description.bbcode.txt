@@ -44,7 +44,7 @@ Without it every item shows its Pip-Boy picture in one cell. For a picture and a
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.3.0[/b] or newer ([b]1.4.1[/b] recommended: the INSPECT window and the font options need it) and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.3.0[/b] or newer ([b]1.4.1[/b] recommended: the INSPECT window and the font options need it) and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
 [*][url=LINK-TO-SPERM]S.P.E.R.M.[/url] for the item pictures (run it once; without it every item shows its Pip-Boy picture)
 [*]Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 [/list]

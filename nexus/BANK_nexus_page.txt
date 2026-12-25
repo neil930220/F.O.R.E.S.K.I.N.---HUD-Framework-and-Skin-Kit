@@ -51,7 +51,7 @@ Trading the way Escape from Tarkov does it. Talk to a trader, pick Trade: instea
 [*][b]INSPECT[/b] - a window with the item's 3D model (turn it, zoom it), its stats and its description, before you put your caps down. Because nothing says smart wasteland shopper like rotating a mouldy tin of Cram in 3D before committing.
 [*][b]LEAVE[/b] (or Esc) - back to the conversation, ideally before you buy 400 rounds of ammo for a gun you do not own.
 [/list]
-The trader's goods are what the game's own trade menu would offer: the merchant container, the containers the trader owns in its shop (vending machine mods such as Ammo Vending Machines), the things on the shop's shelves that belong to the trader or its faction, and what the trader carries. Buy a thing from a shelf and it comes off the shelf.
+The trader's goods are what the game's own trade menu would offer: the merchant container, the containers the trader owns in its shop (vending machine mods such as Ammo Vending Machines), the things on the shop's shelves that belong to the trader or its faction, and what the trader carries. Buy a thing from a shelf and it comes off the shelf. Your side leaves out what you wear or hold: take it off first to sell it.
 
 The game's own trade menu stays open under B.A.N.K. and does the bookkeeping, so the trader's caps, stolen goods and what a trader will buy all work the game's way.
 
@@ -60,7 +60,7 @@ B.A.N.K. works best with a fresh deposit of [url=LINK-TO-SPERM]S.P.E.R.M.[/url] 
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.4.1[/b] or newer and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.4.1[/b] or newer and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
 [*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url]
 [*]Optional: [url=LINK-TO-SPERM]S.P.E.R.M.[/url] for the item pictures
 [/list]
@@ -101,6 +101,7 @@ Mod version (page): 1.1.1
 - Fix: a trader's caps were counted twice. A sale the trader could not pay went through and you lost the goods without the caps. The caps are right now, and such a deal is refused.
 - Fix: selling one of two equal things took off the one you wear.
 - Fix: your side left out things the game lets you sell to this trader, the trader's side showed things the game does not offer.
+- Fix: a % in an item's name was shown twice: "50%% ...".
 - Fix: SEARCH typed English letters with every keyboard and could not find Russian, Greek ... names.
 - Fix: the item menu and a drag took another item when the list changed under them (a SEARCH still running).
 - Fix: CHANGE AMOUNT could not go above the amount in the deal while a filter or SEARCH hid the item; the picker showed a sale one cap too low; 0 in the picker took one item (now none).

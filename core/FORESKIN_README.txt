@@ -20,7 +20,7 @@ REQUIREMENTS
 ------------
 - Fallout: New Vegas 1.4.0.525 (Steam or GOG) with xNVSE 6.3.3 or newer
     https://www.nexusmods.com/newvegas/mods/67883
-- JIP LN NVSE Plugin
+- JIP LN NVSE Plugin 56.85 or newer
     https://www.nexusmods.com/newvegas/mods/58277
 - JohnnyGuitar NVSE (nothing of F.O.R.E.S.K.I.N. works without it: no health, no AP, no compass)
     https://www.nexusmods.com/newvegas/mods/66927
@@ -204,6 +204,7 @@ CHANGES
 - Fixed: the quest banner, a card or the quest tracker could fade in with the text of the one before for a few frames.
 - Fixed: withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list.
 - Fixed: ammo names that begin with a letter that is not English (Russian, Polish, Chinese ...) lost their first word.
+- Fixed: a % in a name (your ammo, the thing you look at, the area) was shown twice: "50%% ...".
 - Fixed: the notification card of several equal things picked up at once ("5 Stimpak(s) added") shows the name and the
   count (Stimpak x5) now.
 - Fixed: the plates of the notification cards and the quest tracker did not grow with their text, and a card above
@@ -213,6 +214,7 @@ CHANGES
 - Fixed (editor): moving, undo, redo and revert put a growing card, its texts and a widget with a formula in X / Y at
   the wrong place until the next rebuild.
 - Fixed (editor): undo, redo and revert no longer stop the game for seconds; Esc closes the editor again.
+- Fixed (editor): Esc that only ended typing in a text field closed the whole editor.
 - Fixed (editor): skin.ini keeps its comments, blank lines and letters that are not English when it is saved; what you change
   shows the same as after a rebuild; letters typed with AltGr; the mouse wheel scrolls the panel.
 - Fixed: the prompt's value (VAL) was always 0; open water has its line again; ammo weighs nothing outside hardcore mode;
@@ -226,6 +228,8 @@ CHANGES
 - Fixed: a chem that ends, armour and clothes put on or taken off no longer flash like a hit or glow like a heal.
 - Fixed: ShowBelow= / Opacity= / Tint= in some combinations, Fill= of turned pictures, 12-hour clocks, compass and round map
   without ShowOff NVSE, the names of colours for map markers.
+- Scripts: no Return out of a While / ForEach any more. xNVSE leaves such a loop open, and the script that called goes on
+  with it. For your own scripts: Break, then Return after the loop.
 - The F7 test key of the notification cards is off (Notify.ini, TestKey=65 brings it back).
 - Fixed: the 3D INSPECT window of S.A.C.K. could crash the game when a save was loaded while it was open.
 

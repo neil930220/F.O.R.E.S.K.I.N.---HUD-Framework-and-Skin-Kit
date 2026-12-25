@@ -20,6 +20,8 @@ A trader screen in the style of Escape from Tarkov, in place of the game's trade
   The 3D model needs JohnnyGuitar NVSE; without it the picture shows.
 - LEAVE (top right) or Esc closes the trade and goes back to the conversation. Esc goes one step at a time: a drag, the
   item menu, INSPECT, the SEARCH box, then the trade.
+- your side shows what the game lets you sell to this trader. What you wear or hold is left out on purpose: take it off
+  first to sell it.
 - the trader's goods are what the game's own trade menu offers: the trader's merchant container, the containers
   the trader owns in its shop (vending machine mods such as Ammo Vending Machines keep their stock there), the
   things lying in the shop that belong to the trader or to a faction the trader sells for, and what the trader
@@ -30,7 +32,7 @@ lists again while you trade, B.A.N.K.'s grids follow.
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.4.1 or newer and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+- F.O.R.E.S.K.I.N. 1.4.1 or newer and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
 - ShowOff xNVSE (item values after condition)
 - A mouse and a keyboard: there are no gamepad controls. On a gamepad set Enabled=0 (below) and trade the game's way.
 - A 16:10 screen or wider. On 4:3 and 5:4 the game's own trade menu opens.
@@ -90,6 +92,7 @@ CHANGES
       - Fix: selling one of two equal things took off the one you wear.
       - Fix: your side left out things the game lets you sell to this trader, the trader's side showed things the game
         does not offer.
+      - Fix: a % in an item's name was shown twice: "50%% ...".
       - Fix: SEARCH typed English letters with every keyboard and could not find Russian, Greek ... names.
       - Fix: the item menu and a drag took another item when the list changed under them (a SEARCH still running).
       - Fix: CHANGE AMOUNT could not go above the amount in the deal while a filter or SEARCH hid the item; the picker
