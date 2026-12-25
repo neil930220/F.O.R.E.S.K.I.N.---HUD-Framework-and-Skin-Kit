@@ -4319,3 +4319,14 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - the master switch ([Main] Enabled, "J.E.R.K.: On / Off"): Tick.gek hands over to Off.gek, which takes everything back in the first frame. The
   menu itself never touches the hands: the switch and a new device (*JERKNd) are acted on in the first frame of the game after it.
 - an ini that the game has written differs from the shipped one: an install must merge it (keep the values), not compare it.
+## The Squeeze's own model (J.E.R.K., 2026-12-25; Bald: "a more real engineer generator design, I like the handmade style"; not yet seen in game)
+- `jerk/tools/prop/press.py` makes `squeeze.nif` and its textures, all of it our own; the first Squeeze (scrapper.py) is commit 4959b96. Runs on this machine:
+  `JERK_PROP=WORKDIR blender -b --factory-startup -P prop/press.py -- 2048 12` (30 s). No pyffi needed: `prop/nifw.py` writes the nif (written
+  again from its own parts the old squeeze.nif came out the same but for two bits). `prop/show.py` draws a model by itself.
+- Drive: arc on the lever (92 teeth to a turn), pinion 9, ratchet, brass wheel 34, rotor pinion 9: 402 degrees of the rotor for a press. Rotor with
+  six magnets in six coils, rectifier, capacitor, terminal strip, socket. The numbers stand in press.py AND squeeze.py (ARC, PINION, WHEEL, ROTOR).
+- New moving nodes ##JERKPinion, ##JERKGear, ##JERKRotor, ##JERKSpring1 - 7. The pinion follows the lever; `squeeze.wheels()` puts wheel and rotor into the
+  finished clips: driven on the press, running on between, 1.7 s to a stop in the look at the meter. All shakes start and end at the angle where the draw ends.
+- KF keys of something that turns fast: kfw.py keeps two keys less than 120 degrees apart, or the short way round between them is the wrong one.
+- pose.FILL: the open frame counts as full, or the fingers go through its sheets into the hollow. The needle, lamp and dial kept their names; the dial has its own
+  texture (`squeeze_dial.dds`): an install has to copy the two new files as well.

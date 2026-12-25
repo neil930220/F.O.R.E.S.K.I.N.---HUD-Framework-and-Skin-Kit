@@ -3,7 +3,7 @@ import bpy, model, numpy as np
 from mathutils import Vector as V
 from PIL import Image, ImageDraw
 RES=int(sys.argv[1]) if len(sys.argv)>1 else 1024; SMP=int(sys.argv[2]) if len(sys.argv)>2 else 8
-OUT='/root/jerk/out/'; import os; os.makedirs(OUT,exist_ok=True)
+import os; OUT=os.environ.get('JERK_PROP','/root/jerk/out')+'/'; os.makedirs(OUT,exist_ok=True)   # JERK_PROP: the work folder on another machine
 import dial
 def decal():
     # grip side, 512 px = 1 unit; y across, z up
@@ -38,6 +38,7 @@ BASE=dict( # base, second, spec, spec2 , bump
  paint=((.105,.125,.060),(.066,.084,.038),.22,.30), steel=((.185,.18,.172),(.095,.092,.09),.75,.45), rubber=((.022,.022,.023),(.04,.038,.035),.10,.18),
  copper=((.50,.20,.085),(.24,.10,.05),.8,.4), cloth=((.36,.295,.19),(.22,.17,.10),.02,.02), brass=((.46,.33,.12),(.24,.16,.06),.8,.4),
  bakelite=((.060,.026,.016),(.03,.014,.01),.5,.3), cap=((.20,.225,.25),(.12,.13,.145),.65,.4), wire=((.27,.030,.018),(.13,.018,.012),.3,.2), dark=((.018,.018,.018),(.035,.03,.025),.15,.1))
+METAL=dict(steel=((.17,.070,.028),.80),brass=((.10,.12,.07),.55),copper=((.09,.17,.13),.45),cap=((.13,.075,.04),.55))   # what grows on it, how much
 PAINTS={'paint'}; DECALS={'paint':(None,0,-.30,.40,1.30,2.6,(1,-1))}; INK={}
 def setup(m,img,decalp):
     m.use_nodes=True; g=G(m); k=m.name; b1,b2,s1,s2=BASE[k]
@@ -69,11 +70,14 @@ def setup(m,img,decalp):
         # scratches: stretched noise
         tc=g.a('ShaderNodeMapping',{0:g.a('ShaderNodeTexCoord').outputs['Object'],2:(.5,.3,.7),3:(26,1.3,26)}).outputs[0]
         scr=g.ramp(g.a('ShaderNodeTexNoise',{'Vector':tc,'Scale':1.0,'Detail':2}).outputs[0],.70,.73); col=g.mix(g.math('MULTIPLY',scr,.55),col,(.24,.235,.19)); hgt=g.math('SUBTRACT',hgt,g.math('MULTIPLY',scr,.3))
-    elif k in('steel','brass','copper','cap'):
+    elif k in METAL:
         col=g.mix(g.math('MULTIPLY',edge,.55),col,tuple(min(1,x*1.75) for x in b1)); sp=g.math('ADD',sp,g.math('MULTIPLY',edge,.2),True)
         rust=g.ramp(g.math('ADD',g.math('MULTIPLY',mid,.75),g.math('MULTIPLY',g.math('SUBTRACT',1.0,aos),.40)),.44,.60)
-        rc={'steel':(.17,.070,.028),'brass':(.10,.12,.07),'copper':(.09,.17,.13),'cap':(.13,.075,.04)}[k]; amt={'steel':.80,'brass':.55,'copper':.45,'cap':.55}[k]
+        rc,amt=METAL[k]
         col=g.mix(g.math('MULTIPLY',rust,amt),col,rc); sp=g.fmix(g.math('MULTIPLY',rust,amt),sp,.06); hgt=g.math('ADD',hgt,g.math('MULTIPLY',g.math('MULTIPLY',rust,fine),.5))
+        if k=='lam':                               # a pack of thin iron sheets, seen on its edges
+            ln=g.a('ShaderNodeTexWave',{0:g.a('ShaderNodeTexCoord').outputs['Object'],'Scale':5.2},bands_direction='Y').outputs[1]; side=g.math('SUBTRACT',1.0,g.math('ABSOLUTE',g.a('ShaderNodeSeparateXYZ',{0:geo.outputs['Normal']}).outputs[1]))
+            ln=g.math('MULTIPLY',g.math('SUBTRACT',1.0,ln),side); col=g.mix(g.math('MULTIPLY',ln,.6),col,(.02,.018,.016)); hgt=g.math('SUBTRACT',hgt,g.math('MULTIPLY',ln,.7))
     elif k=='rubber':
         col=g.mix(g.math('MULTIPLY',edge,.55),col,(.085,.08,.072)); 
     elif k=='cloth':

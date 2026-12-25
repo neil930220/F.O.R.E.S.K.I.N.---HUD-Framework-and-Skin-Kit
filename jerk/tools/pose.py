@@ -4,6 +4,7 @@ hand) should be, and fingers that close on the prop's real surface, for any sque
 Bone facts used (measured on the male skeleton): +x runs along every arm / finger bone; elbows flex about their local -z,
 fingers about +z; in the left hand +y leaves the palm and -z is the thumb side (right hand mirrored in z)."""
 import hashlib, os
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.optimize import minimize
@@ -58,14 +59,16 @@ class Solid:
         # inside or out: whole regions away from the surface by one winding number each, the skin of cells next to the
         # surface one by one (parts may overlap)
         def inside(q):
-            w = np.zeros(len(q))
-            for i in range(0, len(q), 2000):
-                p = q[i:i + 2000, None]
+            w = np.zeros(len(q)); n = max(40, int(4e6 / len(A)))
+
+            def part(i):
+                p = q[i:i + n, None]
                 a, b, c = A - p, B - p, C - p
-                la, lb, lc = [np.linalg.norm(x, axis=2) for x in (a, b, c)]
+                la, lb, lc = [np.sqrt(np.einsum('ptk,ptk->pt', x, x)) for x in (a, b, c)]
                 num = np.einsum('ptk,ptk->pt', a, np.cross(b, c))
-                den = la * lb * lc + (a * b).sum(2) * lc + (b * c).sum(2) * la + (c * a).sum(2) * lb
-                w[i:i + 2000] = np.arctan2(num, den).sum(1) / (2 * np.pi)
+                den = la * lb * lc + np.einsum('ptk,ptk->pt', a, b) * lc + np.einsum('ptk,ptk->pt', b, c) * la + np.einsum('ptk,ptk->pt', c, a) * lb
+                w[i:i + n] = np.arctan2(num, den).sum(1) / (2 * np.pi)
+            with ThreadPoolExecutor(12) as ex: list(ex.map(part, range(0, len(q), n)))
             return np.abs(w) > 0.5
         lab, cnt = label((d > step).reshape(n)); lab = lab.ravel()
         near = np.nonzero(lab == 0)[0]; ins = np.zeros(len(P), bool)
@@ -81,12 +84,15 @@ class Solid:
         return map_coordinates(self.g, x, order=1, mode='constant', cval=1.5)
 
 
+FILL = {'JERKSqueeze': [((-2.35, -0.35, -5.2), (2.12, 1.23, 5.0))]}     # an open frame counts as full: no finger goes through its sheets into the hollow
+
+
 class PropSolids:
     """the attached prop in moving parts: everything under the lever, and the rest"""
 
     def __init__(self, stage, lever='JERKLever', skip=('glass', 'needle'), prop=None):
         prop = prop or stage.props[0]
-        self.root = prop.root
+        self.root = prop.root; self.fill = [(np.array(a), np.array(b)) for a, b in FILL.get(prop.root.name, ())]
         self.lever = stage.node(lever)
         rest = {id(n): n.rest for n in prop.all_nodes()}
         groups = {}
@@ -109,6 +115,9 @@ class PropSolids:
         for nd, s in self.parts:
             M = np.linalg.inv(nd.world)
             d = np.minimum(d, s(p @ M[:3, :3].T + M[:3, 3]))
+        for lo, hi in self.fill:
+            M = np.linalg.inv(self.root.world); q = np.abs(p @ M[:3, :3].T + M[:3, 3] - (lo + hi) / 2) - (hi - lo) / 2
+            d = np.minimum(d, np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0))
         return d
 
 

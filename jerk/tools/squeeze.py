@@ -16,7 +16,13 @@ GRIPS = os.path.join(HERE, 'squeeze_grip.json')
 OPEN = 10.4                                                             # degrees from the lever's rest to pressed home
 HINGE = np.array([3.003, 0.0, 4.417])
 PLUG = ('JERKBody', trs(np.array([0.085, 0.0, -5.89]), np.eye(3), 1.0))
-SPRING = np.array([2.27, 0.0, 1.63])
+SPRING, TURNS = np.array([1.56, 0.0, 1.63]), 7                              # its seat, one node for each turn
+ARC, PINION, WHEEL, ROTOR = 92, 9, 34, 9                                # teeth (prop/press.py): the lever's arc, the pinion it turns, the big wheel, the rotor's pinion
+LASTS, DRAG = 0.9, 500.0                                                # the rotor by itself: seconds to a third of its speed, degrees per second lost each second
+
+
+_far = lambda n, m: (n + m) * 0.0912 / 2 * np.array([np.cos(np.radians(-118.0)), 0, np.sin(np.radians(-118.0))])
+UPPER = HINGE + _far(ARC, PINION); SHAFT = UPPER + _far(WHEEL, ROTOR)      # the two shafts
 
 
 def lever(rest, s): return rest @ trs(np.zeros(3), pose.rot('y', OPEN * s), 1.0)
@@ -65,8 +71,38 @@ def right_grip(st, yaw, x, z, lean, thumb, sink=0.07, press=0.12, steps=5):
 def parts(rest, s):
     """lever and springs for a press of s"""
     L = lever(rest, s); d = -(HINGE[2] - SPRING[2]) * np.sin(np.radians(OPEN * s)); I = np.array([1.0, 0, 0, 0]); out = {'##JERKLever': (L[:3, 3], mat_quat(L[:3, :3]), None)}
-    for j, f in ((1, 1 / 6), (2, 0.5), (3, 5 / 6)): out['##JERKSpring%d' % j] = (SPRING + [d * f, 0, 0], I, None)
+    for j in range(TURNS): out['##JERKSpring%d' % (j + 1)] = (SPRING + [d * (j + 0.5) / TURNS, 0, 0], I, None)
+    out['##JERKPinion'] = (UPPER, about_y(-OPEN * s * ARC / PINION), None)
     return out
+
+
+def about_y(deg): return np.array([np.cos(np.radians(deg) / 2), 0.0, np.sin(np.radians(deg) / 2), 0.0])
+
+
+def coast(y, w=0.0):
+    """the rotor's turn (degrees, one value a frame) and its last speed for a row of presses: on the way in the lever drives it, if it would not run
+    faster by itself; between the presses the ratchet lets it run on"""
+    k = 8; dt = 1 / FPS / k; q = np.interp(np.linspace(0, len(y) - 1, (len(y) - 1) * k + 1), np.arange(len(y)), y); a, out = 0.0, [0.0]
+    for i, u in enumerate(np.maximum(np.diff(q), 0) / dt * OPEN * ARC / PINION * WHEEL / ROTOR):
+        w = max(u, w - dt * (w / LASTS + DRAG), 0.0); a += w * dt
+        if i % k == k - 1: out.append(a)
+    return np.array(out), w
+
+
+def wheels(cl):
+    """rotor and big wheel into the finished clips. A shake starts where the draw leaves them and ends there again (the few degrees that takes are spread
+    over the whole clip); in the look at the meter they run down to where they stood at first"""
+    press = lambda k: np.array([-2 * np.degrees(np.arctan2(p['##JERKPinion'][1][2], p['##JERKPinion'][1][0])) for p in cl[k][1]]) / (OPEN * ARC / PINION)
+    a, w1 = coast(press('Draw')); turned = {'Draw': (a, -a * ROTOR / WHEEL)}; at = [q[-1] for q in turned['Draw']]; w0 = w1
+    for _ in range(3): w0 = coast(press('Shake1'), w0)[1]               # the speed it keeps from one shake to the next
+    for k in cl:
+        if k.startswith('Shake'):
+            a, _ = coast(press(k), w0); f = np.linspace(0, 1, len(a)); turned[k] = tuple(s + q + f * (round(q[-1] / 360) * 360 - q[-1]) for s, q in zip(at, (a, -a * ROTOR / WHEEL)))
+        elif k == 'Inspect': a, w = coast(press(k), w0); a = a - a[-1]; turned[k] = (a, -a * ROTOR / WHEEL); print('the rotor stands after %.2f s' % (np.argmax(a > -0.01) / FPS))
+        elif k != 'Draw': a = np.zeros(len(cl[k][1])); turned[k] = (a, a)
+    for k, (r, b) in turned.items():
+        cl[k][1][:] = [dict(p, **{'##JERKRotor': (SHAFT, about_y(x), None), '##JERKGear': (UPPER, about_y(y), None)}) for p, x, y in zip(cl[k][1], r, b)]
+    print('rotor: %.0f degrees a second after the draw, %.0f between two shakes, %.0f on average, at most %.0f degrees a frame' % (w1, w0, np.ptp(turned['Shake1'][0]) / cl['Shake1'][0][-1], np.diff(turned['Shake1'][0]).max()))
 
 
 def grips(st):
@@ -204,7 +240,7 @@ def main():
     if not os.path.exists(GRIPS): json.dump(grips(st), open(GRIPS, 'w'), indent=1)
     g = json.load(open(GRIPS)); rig = duo.Rig(st, g['generator'], g['battery']); M = Motion(rig, rest)
     cl, loops, rep = duo.bake(rig, duo.Wire(st, PLUG, bodies), LOOPS, LONG, M.loop, lambda first: others(rig, M, first), TEXT)
-    a, b = cl['Draw'][1][-1], loops['ShakeA'][0][0]
+    wheels(cl); a, b = cl['Draw'][1][-1], loops['ShakeA'][0][0]
     print('draw to squeeze: moved %.3f' % max(np.linalg.norm(a[k][0] - b[k][0]) for k in b))
     duo.save('Squeeze', cl, loops, rep)
 
