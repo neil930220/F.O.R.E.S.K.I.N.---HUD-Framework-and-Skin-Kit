@@ -120,8 +120,8 @@ Begin Function {}
 		Else
 			Let iHSFKind := 6
 		EndIf
-		Let sHSFNew := Sv_Construct "%n" rHSFT
-		; no name: xNVSE's %n gives "<no name>" (or "<NULL>") - no name text then, TgtHasName 0 (user 2026-12-09:
+		Let sHSFNew := GetName rHSFT
+		; no name: GetName gives "<no name>" - no name text then, TgtHasName 0 (user 2026-12-09:
 		; the scope's "Hold Breath" key line over a nameless thing showed "<no name>")
 		If Eval (Sv_Find "<" sHSFNew) == 0
 			Let sHSFNew := " "

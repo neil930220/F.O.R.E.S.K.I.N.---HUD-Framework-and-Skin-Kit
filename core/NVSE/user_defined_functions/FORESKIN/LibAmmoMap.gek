@@ -29,7 +29,7 @@ Begin Function { rHSFAmmo, sHSFFile, sHSFHead, sHSFTail }
 	EndIf
 
 	If Eval (Sv_Length sHSFRow) < 1
-		Let sHSFTxt := Sv_Construct "%n" rHSFAmmo
+		Let sHSFTxt := GetName rHSFAmmo
 		Let sHSFTxt := " " + sHSFTxt + " " + sHSFEd + " "
 		Let sHSFTxt := Sv_ToLower (sHSFTxt)
 		Let iHSFHit := 0

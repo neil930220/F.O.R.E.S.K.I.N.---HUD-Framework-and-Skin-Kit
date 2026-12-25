@@ -47,11 +47,11 @@ Begin Function {}
 				EndIf
 			EndIf
 		EndIf
-		; no name: xNVSE's %n gives "<no name>" (or "<NULL>") - e.g. a nameless thing under the crosshair while the
+		; no name: GetName gives "<no name>" - e.g. a nameless thing under the crosshair while the
 		; game's key line is the scope's "Hold Breath" (user 2026-12-09). No type then: no picture, no badge, the
 		; Default layout, and DxFloat does not float it (TgtHasName 0, DxTarget.gek)
 		If iHSFReal == 1
-			Let sHSFNm := Sv_Construct "%n" rHSFT
+			Let sHSFNm := GetName rHSFT
 			If Eval (Sv_Find "<" sHSFNm) == 0
 				Let iHSFReal := 2
 			EndIf

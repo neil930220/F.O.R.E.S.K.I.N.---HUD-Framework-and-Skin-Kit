@@ -509,7 +509,9 @@ Begin Function {}
 				Let fHSFX := GetUIFloat (sHSFKey + "/_bq")
 				If fHSFX > 0
 					Let sHSFKey := GetUIString (sHSFKey + "/T/string")
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:   TextTick wrote [%z] %g times in %g calls, it shows '%z'" sHSFR fHSFX fHSFY sHSFKey
+					; (a text of the HUD beside a number in one format: a % in it would be read as one)
+					Let sHSFKey := "bench:   TextTick wrote [" + sHSFR + (Sv_Construct "] %g times in %g calls, it shows '" fHSFX fHSFY) + sHSFKey + "'"
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFKey
 				EndIf
 			EndIf
 			Let iHSFN += 1

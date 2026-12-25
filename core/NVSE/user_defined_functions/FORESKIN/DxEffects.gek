@@ -310,7 +310,7 @@ Begin Function {}
 					If Eval sHSFOld != sHSFTm
 						SetUIString (sHSFP + "Time") (sHSFTm)
 					EndIf
-					Let sHSFNm := Sv_Construct "%n" rHSFSrc
+					Let sHSFNm := GetName rHSFSrc
 					; (no % in a tile string: the game reads it as a format code and crashes - StrSafe.gek)
 					Let sHSFNm := Call rHSFSafe sHSFNm
 					Let sHSFOld := GetUIString (sHSFP + "Name")

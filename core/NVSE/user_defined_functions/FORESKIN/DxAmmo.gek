@@ -43,7 +43,7 @@ Begin Function {}
 	; never an empty string: a trait that was empty in the XML is a number and keeps no text (Channels.xml starts it as "-")
 	Let sHSFNm := " "
 	If rHSFAmmo
-		Let sHSFNm := Sv_Construct "%n" rHSFAmmo
+		Let sHSFNm := GetName rHSFAmmo
 		; control characters in front of the name (Caliber.esm puts five BEL characters before its ammo names, so the
 		; Pip-Boy sorts them) - the HUD does not want them, and they took places in the 16 / 12 letter boxes
 		Let iHSFJ := 1

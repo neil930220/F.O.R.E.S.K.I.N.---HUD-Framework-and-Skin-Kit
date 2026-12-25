@@ -70,7 +70,7 @@ Begin Function {}
 			Let fHSFV := 0
 		EndIf
 		SetUIFloat "HUDMainMenu/_HSF+MateStamina" fHSFV
-		Let sHSFT := Sv_Construct "%n" rHSFBest
+		Let sHSFT := GetName rHSFBest
 		Let rHSFFn := CompileScript "FORESKIN\StrSafe.gek"
 		If Eval IsFormValid rHSFFn
 			Let sHSFT := Call rHSFFn sHSFT

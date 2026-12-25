@@ -238,8 +238,8 @@ Begin Function {}
 			Let rHSFOld := PlayerRef.AuxVarGetRef "*HSFLocWld"
 			If Eval (rHSFWld != rHSFOld)
 				PlayerRef.AuxVarSetRef "*HSFLocWld" rHSFWld
-				Let sHSFW := Sv_Construct "%n" rHSFWld
-				If Eval (Sv_Find "<" sHSFW) == 0
+				Let sHSFW := GetName rHSFWld
+				If Eval (Sv_Length sHSFW) < 1 || (Sv_Find "<" sHSFW) == 0
 					Let sHSFW := " "
 				EndIf
 				SetUIString "HUDMainMenu/_HSF+SysLocWld" (sHSFW)
@@ -288,13 +288,13 @@ Begin Function {}
 			EndIf
 		Else
 			Let rHSFWld := Player.GetParentWorldspace
-			Let sHSFAr := Sv_Construct "%n" rHSFWld
+			Let sHSFAr := GetName rHSFWld
 			; a place that is a worldspace of its own (Megaton, The Strip): the area is its parent worldspace (JIP)
 			If Eval (sHSFNm == sHSFAr)
 				If Eval IsFormValid rHSFWld
 					Let rHSFOld := GetWorldspaceParentWorldspace rHSFWld
 					If Eval IsFormValid rHSFOld
-						Let sHSFAr := Sv_Construct "%n" rHSFOld
+						Let sHSFAr := GetName rHSFOld
 					EndIf
 				EndIf
 			EndIf
@@ -328,7 +328,9 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/_HSF+LocHasArea" 1
 		EndIf
 		If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: arrival %g (1 load 2 interior 3 outside 4 place 5 time jump): [%z] in [%z]" iHSFArr sHSFNm sHSFAr
+			; (a name beside a number in one format: a % in it would be read as one)
+			Let sHSFT := (Sv_Construct "data: arrival %g (1 load 2 interior 3 outside 4 place 5 time jump): [" iHSFArr) + sHSFNm + "] in [" + sHSFAr + "]"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFT
 		EndIf
 	Else
 		Let fHSFV := GetUIFloat "HUDMainMenu/_HSF+LocAge"
