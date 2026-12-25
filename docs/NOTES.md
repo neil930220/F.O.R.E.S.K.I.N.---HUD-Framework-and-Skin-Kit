@@ -4748,3 +4748,8 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   zoom code skips a zoom of 100 exactly (cmp 0x42C80000) or <= 0 / missing = drawn unscaled.
 - Fix (chat/text-zoom-trait): Text.gek always writes a zoom, 100 when there is no Size / Zoom - same look, and the trait
   is there for the editor. Not deployed, untested in game.
+
+# 2026-12-26: FORESKIN 1.4.4 (hotfix) packed, not uploaded
+- The text zoom fix (Text.gek always declares <zoom>, editor pushes 100 for Size 0 / empty), tested by Bald in game on the
+  dev mod: HPLabel (no Size saved) changes live. Versions: README line 1 + CHANGES, Boot.gek (3 log / console lines),
+  HSF_EDITOR_VERSION. core/NVSE/plugins/FORESKIN.dll rebuilt. Only FORESKIN-1.4.4.zip is new: HSF_dev_attic/release/1.4.4.

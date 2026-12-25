@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.4.3
+F.O.R.E.S.K.I.N. 1.4.4
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -183,6 +183,13 @@ CREDITS
 
 CHANGES
 -------
+1.4.4 (2026-12-26)
+- Fixed: in the editor (F11) a new text Size showed at once only on some texts. A text with no Size saved yet (about half
+  of the Vanilla skin: HP, AP, Ammo, the survival needs, the target lines ...) kept its old size until the next skin
+  switch or game start. Now every text changes at once.
+- Fixed: Size 0 (or an empty Size) kept the last size until the next game start. Now the text goes back to the font's
+  own size at once.
+
 1.4.3 (2026-12-25)
 - New widget: Widget=Map, a round map with you in the middle. Outside it is the picture of the game's world map (needs
   JohnnyGuitar NVSE), in buildings and in worlds without one a radar. Quest targets, people, doors, known places. Six
