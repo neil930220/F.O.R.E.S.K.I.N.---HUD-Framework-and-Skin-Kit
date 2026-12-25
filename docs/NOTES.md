@@ -4637,5 +4637,8 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   creatures without a head, magazines made bigger by a weapon mod. And "35 MB smaller download" was wrong: the sheets of the posture figures were 36 MB on the disk, but 1.9 MB of the zip.
 - EFT's clock had no second digit of the hour in 1.4.1 and 1.4.2 ("1 :47"): [LocH2] Frame= is written "A if COND else B", which this key did not read before FORESKIN 1.4.3. The owner's dev
   skin has the same value as a sum (chat/eft-clock-digit 4778966, right with 1.4.2 too). It is the only key of 371 sections in which his skin.ini and the released one differ.
+- That comparison is with a dev copy which already had the repairs. Before them (backup deploy-20261223-010029) it was the released 1.4.2 key for key: nothing dragged since. Three values which
+  1.4.2 had taken over from his own copy were evened out by the review (7ba289f), in the zip and in his dev mod: [NtfPlate2] X=1.63 Y=7 -> 0 0 (the third card's plate lay beside its text),
+  [NtfCard3] Y=-149.5 -> -145 (the fourth card, the same step as the others). Of the B.O.N.E.R. figure: [BnrTorsoH] X +0.59, [BnrLArmH] and [BnrLLegH] Y=-0.29 -> 0.
 - /tmp is memory on the owner's computer, with a limit per user (80 %). Test output there counts too: at the limit every program of the user gets "disk quota exceeded" (19:30, a wine prefix of
   390 MB from each run of editor/test/bank.sh).
