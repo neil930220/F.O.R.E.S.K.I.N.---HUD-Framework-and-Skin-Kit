@@ -1,6 +1,7 @@
 """The Squeeze (the hand-press generator) in the right hand, the battery in the left one: draw, three loops of squeezes, inspect,
-stow. Hands, cable and writing are duo.py's. The palm stays on the lever and the fingers pull the box towards it, so the box moves
-in the hand. The right hand's numbers are written as if it were a left hand (x mirrored)."""
+stow. Hands, cable and writing are duo.py's. The lever lies along the palm and the thumb's base and stays there, the fingers around the
+far side pull the box towards it, so the box moves in the hand; the thumb comes over the hinge to the near side. The right hand's
+numbers are written as if it were a left hand (x mirrored)."""
 import json, os
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
@@ -21,24 +22,44 @@ SPRING = np.array([2.27, 0.0, 1.63])
 def lever(rest, s): return rest @ trs(np.zeros(3), pose.rot('y', OPEN * s), 1.0)
 
 
-def right_grip(st, yaw, x, z, thumb, sink=0.07, press=0.12, steps=5):
-    """the hand around lever and box, at `steps` points from open to pressed"""
+def seat(st, h, yaw, x, z, lean, deep):
+    """how far from the hand's bones the box must be so that the lever just presses into the palm and the thumb's base (their skin as it stands)"""
+    rows = np.concatenate([h.palm, h.rows['Thumb1']] + [h.rows[c[0]] for c in pose.FINGERS.values()]); use = np.zeros(len(h.sh.v), bool); use[rows] = True
+    t = h.sh.tris[use[h.sh.tris].all(1)]; w = np.array([[a, b, 6 - a - b] for a in range(7) for b in range(7 - a)]) / 6; v = st.skinned(h.sh, h.part, np.arange(len(h.sh.v)))[0]
+    M = np.linalg.inv(st.node('Bip01 R Hand').world); P = np.einsum('kj,njc->nkc', w, v[t]).reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    lever_ = next(p for p in h.solid.parts if p[0] is h.solid.lever)
+
+    def gap(y):
+        A = np.linalg.inv(pose.grip(yaw, (x, y, z), 0.0, lean, 'R') @ h.solid.lever.rest); return lever_[1](P @ A[:3, :3].T + A[:3, 3])
+    y = 10.0
+    for step in (0.4, 0.1, 0.02, 0.005):
+        while gap(y - step).min() > -deep: y -= step
+    d = gap(y); A = np.linalg.inv(pose.grip(yaw, (x, y, z), 0.0, lean, 'R')); q = (P @ A[:3, :3].T + A[:3, 3])[d < 0.12][:, 2]
+    print('seat %.2f, the palm lies on the lever from z %.1f to %.1f' % (y, q.min(), q.max())); return y
+
+
+def right_grip(st, yaw, x, z, lean, thumb, sink=0.07, press=0.12, steps=5):
+    """the hand around lever and box, at `steps` points from open to pressed: the lever lies along the palm and the thumb's base, the fingers go
+    around the far side and hold the box where they touch it, the thumb comes over the hinge to the near side"""
     st.pose(); node = st.node('##JERKLever'); rest = node.rest.copy(); att = st.node(common.NODE_R)
     h = pose.Hand(st, pose.PropSolids(st, lever='##JERKLever', prop=st.props[0], skip=('glass', 'needle', 'spring')), sink, 'R')
-    lo, hi = 0.0, 9.0
-    for _ in range(14):
-        y = (lo + hi) / 2; att.local = pose.grip(yaw, (x, y, z), 0.0, side='R'); st.skel.update()
-        if float(h.solid(st.skinned(h.sh, h.part, h.palm)[0]).min()) < -press: lo = y
-        else: hi = y
-    A0 = pose.grip(yaw, (x, hi, z), 0.0, side='R'); out = []; f = None; t = None
-    for s in np.linspace(0, 1, steps):
-        L = lever(rest, s); A = A0 @ rest @ np.linalg.inv(L); att.local = A; node.local = L; st.skel.update()
-        f = {k: h.close(c, (0.0, 5.0, 5.0) if f is None else np.maximum(np.array(f[k][0]) - 8, 0)) for k, c in pose.FINGERS.items()}
-        t, miss, gaps = h.thumb(thumb, t)
+    lay = lambda t: h.thumb(thumb, t, mid=(0, 0, -15, 30, 15), firm=0.08, bent=50.0)
+    for c in pose.FINGERS.values(): h.set(c, (66, 35, 20))
+    t = np.array([-8.0, 32, -40, 43, 36]); h.set_thumb(t)
+    for _ in range(3): y = seat(st, h, yaw, x, z, lean, press); att.local = pose.grip(yaw, (x, y, z), 0.0, lean, 'R'); st.skel.update(); t = lay(t)[0]
+    A0 = pose.grip(yaw, (x, y, z), 0.0, lean, 'R'); S = np.linspace(0, 1, steps); F, T, to = [], [], {}
+    def put(s): L = lever(rest, s); att.local = A0 @ rest @ np.linalg.inv(L); node.local = L; st.skel.update(); return att.local.copy()
+    for s in S:
+        put(s); f = {k: h.wrap(c, to.get(k)) for k, c in pose.FINGERS.items()}; F.append(f); T.append(lay(T[-1] if T else t)[0])
+        if not to: to = {k: v[2][0] for k, v in f.items()}                # the tips stay where they are on the box: the fingers close with it
+    T = np.array([np.polyval(np.polyfit(S, c, 2), S) for c in np.array(T).T]).T; out = []
+    for s, f, t in zip(S, F, T):
+        A = put(s); h.set_thumb(t); [h.set(pose.FINGERS[k], v[0]) for k, v in f.items()]
         out.append(dict(at=[round(float(q), 4) for q in A[:3, 3]], rot=[[round(float(q), 6) for q in r] for r in A[:3, :3]],
                         fingers={k: [round(float(q), 2) for q in v[0]] for k, v in f.items()}, thumb=[round(float(q), 2) for q in t]))
-        print('press %.2f: palm %.2f, thumb misses %.2f %s, fingers %s' % (s, float(h.solid(st.skinned(h.sh, h.part, h.palm)[0]).min()), miss, np.round(gaps, 2), {k: np.round(v[1], 2).tolist() for k, v in f.items()}))
-    return dict(yaw=yaw, at=[x, hi, z], tilt=0.0, press=out)
+        print('press %.2f: palm %.2f, thumb %s gaps %s; %s' % (s, float(h.solid(st.skinned(h.sh, h.part, h.palm)[0]).min()), np.round(t).tolist(), [round(h.gap(b), 2) for b in pose.THUMB],
+              '; '.join('%s %s tip %s gap %.2f' % (k, np.round(v[0]).tolist(), v[2].round(1).tolist(), v[1][2]) for k, v in f.items())))
+    return dict(yaw=yaw, at=[x, y, z], tilt=0.0, lean=lean, press=out)
 
 
 def parts(rest, s):
@@ -49,7 +70,7 @@ def parts(rest, s):
 
 
 def grips(st):
-    g = right_grip(st, 155.0, 6.6, -1.6, (0.8, 1.6, 2.6))
+    g = right_grip(st, 140.0, 5.8, -2.4, 2.0, (2.0, -1.8, 4.4))
     b = duo.fit_grip(st, 'L', st.battery, common.NODE, 90.0, 6.7, -1.9, 0.0, (0.5, -1.1, 0.8))
     return dict(generator=g, battery=b)
 
@@ -62,9 +83,9 @@ def bodies(S, n):
 
 
 # ---- motion ---------------------------------------------------------------------------------------------------------------
-HOLD = dict(prop=np.array([-7.6, 18.5, -5.4]), axis=np.array([0.05, -0.16, 1.0]), bend=-14.0)
-LOOK = dict(prop=np.array([-6.6, 15.6, -4.4]), axis=np.array([0.05, -0.20, 1.0]), bend=-14.0)
-AWAY = dict(prop=np.array([-15.0, 12.0, -25.0]), axis=np.array([-0.35, 0.10, 1.0]), bend=-6.0)
+HOLD = dict(prop=np.array([-7.6, 18.5, -5.4]), axis=np.array([0.05, -0.16, 1.0]), bend=-2.0)
+LOOK = dict(prop=np.array([-6.6, 15.6, -4.4]), axis=np.array([0.05, -0.20, 1.0]), bend=-2.0)
+AWAY = dict(prop=np.array([-15.0, 12.0, -25.0]), axis=np.array([-0.35, 0.10, 1.0]), bend=6.0)
 BHOLD = dict(prop=np.array([-9.8, 20.0, -8.4]), axis=np.array([-0.06, -0.10, 1.0]), bend=8.0)
 BLOOK = dict(prop=np.array([-11.6, 18.6, -9.4]), axis=np.array([0.16, -0.02, 1.0]), bend=8.0)
 BAWAY = dict(prop=np.array([-11.0, 12.5, -24.0]), axis=np.array([-0.30, 0.20, 1.0]), bend=2.0)
@@ -108,9 +129,9 @@ def squeezes(name):
     # the hand gives way to its own pull: down and in with each squeeze, a small hop when it opens; the forearm turns in a little
     dip = spring(t, -0.55 * force - 0.012 * v, 2 * np.pi * 4.2, 0.42) + drift(0.22); inn = spring(t, 0.38 * force, 2 * np.pi * 4.6, 0.45) + drift(0.25)
     fwd = spring(t, 0.30 * force, 2 * np.pi * 3.4, 0.5) + drift(0.25); roll = spring(t, 2.6 * force, 2 * np.pi * 4.0, 0.45) + drift(1.3); nod = spring(t, -2.4 * force, 2 * np.pi * 3.8, 0.42) + drift(1.0)
-    # the fingers do not pull all at once: the middle one first, the little one last; the thumb only holds
+    # the fingers do not pull all at once: the middle one first, the little one last; the thumb presses with them
     grip = []
-    for late, a in ((0.020, 0.45), (0.0, 0.62), (0.018, 0.58), (0.042, 0.50), (0.030, 0.30)):
+    for late, a in ((0.020, 0.45), (0.0, 0.62), (0.018, 0.58), (0.042, 0.50), (0.010, 0.45)):
         q = a * press(late) * each
         for r0, b in rests: q = q - 0.9 * np.exp(-((t - late - r0 - b * 0.5) / 0.06) ** 2)          # lets go a little and takes a new hold
         grip.append(gaussian_filter1d(q, 0.018 / h))

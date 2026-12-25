@@ -216,13 +216,40 @@ class Hand:
         self.set(chain, a)
         return a, np.array([self.gap(c) for c in chain])
 
+    def wrap(self, chain, to=None, reach=-2.6, easy=58.0):
+        """laid around something wide: the knuckle's bend is tried out, the two joints after it close until they touch: (angles, gaps, the tip's
+        place in the prop's space). Best is the way that brings the tip furthest around (towards x = reach), or, with `to`, that keeps it at
+        this x, with little air under the finger and a knuckle not bent much over `easy` degrees"""
+        I = np.linalg.inv(self.solid.root.world); tip = self.st.node(self.B + chain[2]); gaps = lambda: np.array([self.gap(c) for c in chain])
+
+        def lay(k):
+            a = np.array([k, 4.0, 3.0]); self.set(chain, a)
+            if gaps().min() < -self.sink: return None
+            for step in (6.0, 1.5, 0.4, 0.1):
+                while a[1] < LIMIT[1] - step:
+                    b = a + step * np.array([0, 1.0, 0.55]); self.set(chain, b)
+                    if gaps().min() < -self.sink: break
+                    a = b
+            self.set(chain, a); g = gaps(); q = (I @ tip.world @ [1.7, 0.6, 0, 1])[:3]
+            c = 2.0 * max(0.0, g.min()) + 0.5 * max(0.0, g[2]) + 0.15 * max(0.0, g[1]) + 0.03 * max(0.0, k - easy)
+            return c + (0.30 * max(0.0, q[0] - reach) if to is None else 0.8 * abs(q[0] - to)), a, g, q
+        ks = np.arange(16.0, 91.0, 5.0); best = None
+        for step in (1.25, 0.3, 0.0):
+            for r in map(lay, ks):
+                if r and (best is None or r[0] < best[0]): best = r
+            if best is None: raise ValueError('no way around for ' + chain[0])
+            ks = np.clip(best[1][0] + step * np.arange(-3, 4), 5, 91)
+        self.set(chain, best[1])
+        return best[1:]
+
     def fingers(self):
         """all four closed: {finger: (angles, gaps)}"""
         return {f: self.close(c) for f, c in FINGERS.items()}
 
-    def thumb(self, target, start=None):
+    def thumb(self, target, start=None, mid=(0, 0, 0, 14.0, 5.0), firm=0.02, bent=75.0):
         """thumb laid on the prop with its pad near target (the prop's space): (5 angles, tip distance, gaps).
-        Angles: Thumb1 turned about its x, y, z against rest, then the bends of Thumb11 and Thumb12"""
+        Angles: Thumb1 turned about its x, y, z against rest, then the bends of Thumb11 and Thumb12. mid: the angles it likes best,
+        firm: how much, bent: the furthest that the two outer joints may bend"""
         M = self.solid.root.world; goal = M[:3, :3] @ np.asarray(target, float) + M[:3, 3]
         rows = np.concatenate([self.rows[b] for c in FINGERS.values() for b in c])
         fv, fn = self.st.skinned(self.sh, self.part, rows)[:2]; tree = cKDTree(fv)
@@ -232,12 +259,12 @@ class Hand:
             dd, k = tree.query(v, distance_upper_bound=2.0); ok = np.isfinite(dd)
             return float(((v[ok] - fv[k[ok]]) * fn[k[ok]]).sum(1).min()) if ok.any() else 2.0
         self.self_gap = self_gap
-        mid = np.array([0, 0, 0, 14.0, 5.0]); wid = np.array([30.0, 25, 30, 30, 35])
+        mid = np.array(mid, float); wid = np.array([30.0, 25, 30, 30, 35])
 
         def cost(x):
             self.set_thumb(x)
-            c = 0.02 * (((x - mid) / wid) ** 2).sum() + 5 * (np.maximum(0, np.abs(x[:3]) - 40) ** 2).sum()
-            c += 5 * (np.maximum(0, -8 - x[3:]) ** 2).sum() + 5 * (np.maximum(0, x[3:] - 75) ** 2).sum()
+            c = firm * (((x - mid) / wid) ** 2).sum() + 5 * (np.maximum(0, np.abs(x[:3]) - 40) ** 2).sum()
+            c += 5 * (np.maximum(0, -8 - x[3:]) ** 2).sum() + 5 * (np.maximum(0, x[3:] - bent) ** 2).sum()
             for b in THUMB:
                 v = self.st.skinned(self.sh, self.part, self.rows[b])[0]; g = self.solid(v)
                 c += 40 * max(0.0, -self.sink - g.min()) ** 2
