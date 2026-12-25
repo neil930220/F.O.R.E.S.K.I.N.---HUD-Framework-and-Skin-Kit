@@ -218,7 +218,7 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 			EndIf
 			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
 			; owner fix 18:32x: the tooltip's name and unit price (Tick.gek shows and moves it)
-			Let sHSFT := Sv_Construct "%n" rHSFB
+			Let sHSFT := GetName rHSFB
 			SetUIString "BarterMenu/BANK/Tip/TipN/string" (sHSFT)
 			SetUIString "BarterMenu/BANK/Tip/TipP/string" (sHSFP)
 			; owner request 2026-12-13: the item info panel under the deal grid (Info.gek)

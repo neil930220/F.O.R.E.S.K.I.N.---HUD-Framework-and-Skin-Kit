@@ -574,7 +574,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		SetUIFloat "BarterMenu/BANK/Amt/x" fHSFX
 		SetUIFloat "BarterMenu/BANK/Amt/y" fHSFY
 		Let rHSFB := PlayerRef.AuxVarGetRef "*BkCxB"
-		Let sHSFT := Sv_Construct "%n" rHSFB
+		Let sHSFT := GetName rHSFB
 		Let sHSFT := Call (CompileScript "BANK\Upper.gek") sHSFT
 		SetUIString "BarterMenu/BANK/Amt/N/string" (sHSFT)
 		Let sHSFT := Sv_Construct "/ %.0f" fHSFMax

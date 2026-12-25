@@ -272,8 +272,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	EndIf
 	SetUIFloat "BarterMenu/BANK/Isp/Cls/H/visible" 0
 
-	; the name, the weight
-	Let sHSFT := Sv_Construct "%n" rHSFB
+	; the name, the weight (GetName: "%n" alone writes a % of the name twice)
+	Let sHSFT := GetName rHSFB
 	SetUIString "BarterMenu/BANK/Isp/N/string" (sHSFT)
 	Let fHSFW := GetWeight rHSFB
 	Let sHSFT := Call (CompileScript "BANK\Dec.gek") fHSFW 2
