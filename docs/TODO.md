@@ -3,6 +3,12 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## Live text Size: always declare <zoom> (branch chat/text-zoom-trait, 2026-12-26) - BUILT, NOT DEPLOYED, UNTESTED in game
+- Cause proved: texts built without Size / Zoom have no zoom trait; SetUIFloat cannot create it (NOTES 2026-12-26).
+- Fix: Text.gek writes <zoom>100</zoom> when there is no Size / Zoom (UIO draws 100 unscaled).
+- test: Vanilla, fresh start, F11: change Size of Ammo / HcFood / APLabel (shipped without Size) - changes at once; look of
+  every Vanilla text unchanged before any edit.
+
 ## J.E.R.K. 1.0.0 (chat/jerk-proto) - UPLOADED to Nexus by the owner 2026-12-25
 - Zip, page text and pictures: HSF_dev_attic/release/jerk-1.0.0 (zip packed from 4b56165, sha256 753021a9b43afdfe). Page text: nexus/JERK_nexus_page.txt, its
   LINK-TO-JERK is still to fill in.

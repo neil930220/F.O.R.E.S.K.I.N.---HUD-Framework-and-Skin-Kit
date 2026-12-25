@@ -4734,3 +4734,17 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - The clips hold 62 bones of the game's 1st-person skeleton each: fixed distances between the joints (the skeleton's own numbers, no movement) and
   rotations from our tools. No key comes from another KF; the tools open KFs only to play our own again.
 - `jerk/tools/page.py OUTDIR`: the four pictures for the page. The arms in them are the plain game's.
+
+# 2026-12-26: F11 Size change "random" = texts built without a <zoom> trait (Nexus report on 1.4.1/1.4.3, owner repro)
+- Text.gek wrote <zoom> only when Size > 0 or Zoom > 0. SetUIFloat cannot make a trait the XML did not declare
+  (NOTES 2026-12-01), so the editor's live SetUIFloat <w>/T/zoom on such a text did nothing - the batch still logs
+  "pushed", it only reports compile / run errors. Once Size is saved, the next build has <zoom> and live changes work.
+- Owner repro 2026-12-26 02:36-02:42 (FORESKIN_editor.prev.log): Vanilla [Ammo] (shipped without Size) Size 120 / 10 /
+  100 live = no change; skin switched away and back (rebuild with Size=100 saved) = 100 shows, then live 12 = changes.
+  Editor push count 42 -> 43 values when Size first appears = the T/zoom line (TextZoomOf > 0).
+- Shipped Text widgets without Size / Zoom: Vanilla 19 of 36 (HPLabel HcWater HcFood HcSleep HcRad APLabel WpnLabel
+  ArmorLabel Ammo RadValue RadLabel Tgt*), EFT 0 of 56, CRT 0 of 80 - why the owner's EFT tests (2026-12-19) worked.
+- With UIO 2.30 a zoom change rebuilds the text (FinalPostParse patch, NOTES 2026-12-19 CORRECTION), and UIO's text
+  zoom code skips a zoom of 100 exactly (cmp 0x42C80000) or <= 0 / missing = drawn unscaled.
+- Fix (chat/text-zoom-trait): Text.gek always writes a zoom, 100 when there is no Size / Zoom - same look, and the trait
+  is there for the editor. Not deployed, untested in game.
