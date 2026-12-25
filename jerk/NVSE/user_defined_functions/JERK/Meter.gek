@@ -19,7 +19,12 @@ Begin Function { fHSFC, fHSFDt, iHSFKick }
 		Let fHSFS := 0.04
 	EndIf
 	If iHSFKick == 1
-		Let fHSFV += 75
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
+			Let fHSFV += 75
+		Else
+			; the Kinetic is shaken fast: smaller, so that it can be read
+			Let fHSFV += 45
+		EndIf
 	EndIf
 	Let fHSFW := (fHSFC - fHSFP) * 256 - fHSFV * 13
 	Let fHSFV += fHSFW * fHSFS

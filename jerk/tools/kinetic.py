@@ -4,7 +4,7 @@ it were a left hand (x mirrored)."""
 import json, os, sys
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline, PchipInterpolator
 import common, duo, rope
 from duo import FPS, ease, spring, turn, unit
 from fp import HERE
@@ -55,7 +55,7 @@ BLOOK = dict(prop=np.array([-10.6, 19.5, -9.8]), axis=np.array([-0.12, -0.04, 1.
 BAWAY = dict(prop=np.array([-11.0, 12.5, -24.0]), axis=np.array([-0.30, 0.20, 1.0]), bend=2.0)
 
 
-HZ, HEAD = (2.5, 2.6), (0.20, 0.7, 4.0, 0.6, 1.05)                       # the heads' springs: Hz, lower (it carries the cable) and upper; damping, soft end, its stiffness and damping, how much of the push
+HZ, HEAD = (3.7, 3.9), (0.22, 0.7, 4.5, 0.6, 0.8)                        # the heads' springs: Hz, lower (it carries the cable) and upper; damping, soft end, its stiffness and damping, how much of the push
 
 
 def head(t, along, out, x=0.0, v=0.0, acc=None):
@@ -83,19 +83,20 @@ def inside(up, low, m=0.02):
 # generator runs on the arc around it. A stroke is not the same thing up and down: slowly up, a float at the top, faster down, a
 # short springy catch at the bottom. And nothing turns together: the forearm first, then the wrist, then fingers and heads. A loop
 # starts and ends at the bottom of the plain stroke, so that every loop can follow every other one; in between no stroke is like another
-PERIOD = 55                                                             # frames at 60 of one plain stroke
-# each stroke of a loop: its time, its top, and the bottom after it (1 = plain); the last bottom is the seam
-LOOPS = {'ShakeA': [(1.03, 1.05, 0.94), (0.95, 0.93, 1.13), (1.05, 1.07, 0.97), (0.97, 0.98, 1.0)],
-         'ShakeB': [(0.97, 0.96, 1.05), (1.05, 1.08, 0.93), (0.94, 0.94, 1.02), (1.01, 1.02, 1.07), (1.03, 1.05, 1.0)],
-         'ShakeC': [(1.01, 1.02, 1.04), (0.95, 0.92, 0.96), (0.98, 1.03, 1.14), (1.06, 1.08, 0.92), (1.00, 0.95, 1.0)]}
-SWING, WAVE = 26.5, (0.08, 0.06)                                        # degrees from bottom to top; the second waves that make top and bottom, up and down differ
-RUN = 6                                                                 # plain strokes before a loop: the springs swing evenly by then
-PRE = 2 * PERIOD                                                        # frames of them that the cable gets
+PERIOD = 36                                                             # frames at 60 of one plain stroke: the one that gathers speed for a burst
+# A hard shake comes in bursts: five or six quick strokes, the first the strongest, then the arm eases off for one or two, lower and
+# softer, and gathers again. Each stroke of a loop: its seconds, its top, the bottom after it (1 = plain), how hard the arm works
+LOOPS = {'ShakeA': [(0.495, 1.13, 1.12, 1.0), (0.475, 0.97, 0.90, 1.0), (0.525, 1.07, 1.06, 1.0), (0.485, 0.88, 0.95, 1.0), (0.530, 1.00, 0.88, 0.8), (0.760, 0.84, 1.22, 0.0), (0.640, 0.95, 1.0, 0.5)],
+         'ShakeB': [(0.490, 1.14, 1.08, 1.0), (0.515, 1.00, 0.97, 1.0), (0.470, 0.89, 1.08, 1.0), (0.525, 1.07, 0.89, 1.0), (0.485, 0.92, 1.02, 1.0), (0.540, 1.01, 0.89, 0.8), (0.720, 0.90, 1.14, 0.1), (0.790, 0.80, 1.20, 0.0), (0.620, 0.96, 1.0, 0.5)],
+         'ShakeC': [(0.500, 1.11, 1.10, 1.0), (0.485, 1.02, 0.94, 1.0), (0.470, 0.89, 0.90, 1.0), (0.525, 1.07, 1.09, 1.0), (0.500, 0.94, 0.95, 1.0), (0.545, 0.98, 0.93, 0.7), (0.800, 0.82, 1.18, 0.0), (0.630, 0.98, 1.0, 0.5)]}
+SWING, WAVE = 18.6, (0.08, 0.06)                                        # degrees from bottom to top; the second waves that make top and bottom, up and down differ
+RUN = 9                                                                 # plain strokes before a loop: the springs swing evenly by then
+PRE = 4 * PERIOD                                                        # frames of them that the cable gets
 FORE = (40.0, 12.0)                                                     # the forearm in the middle of the swing: degrees inwards from straight ahead, degrees up
 READY, LEAN = -9.0, 30.0                                                # the arm's angle while it waits for the first stroke; degrees the generator leans to the player then
 WRIST = (-12.3, -9.2)                                                   # and where the wrist is then: x, z
 REACH = 25.6                                                            # from the elbow to the middle of the generator's grip
-LOOSE = (2.4, 0.55)                                                    # the wrist as a spring between forearm and fist: Hz, damping. It comes about 0.08 s after the forearm
+LOOSE = (4.3, 0.60)                                                     # the wrist as a spring between forearm and fist: Hz, damping. It comes about 0.05 s after the forearm
 PULL = 685.0                                                            # gravity, units per second squared
 
 
@@ -115,13 +116,20 @@ def wave(u):
 def hump(x, w): return ease(1 - np.abs(x) / w)
 
 
+def pacing(name):
+    """a loop's strokes in time: (frames, stroke numbers, their times, the places of its table on the stroke numbers)"""
+    L = LOOPS[name]; m = len(L); std = PERIOD / FPS; fu_ = np.linspace(0, m, m * 4000 + 1); at = [0, *(np.arange(m) + 0.5), m]
+    # the pace runs smoothly from stroke to stroke and is the plain one at the seams; a whole number of frames for the loop
+    pace = PchipInterpolator(at, [std, *(q[0] for q in L), std])(fu_); add = lambda y: np.concatenate([[0], np.cumsum((y[1:] + y[:-1]) / 2)]) * (fu_[1] - fu_[0]); n = int(round(add(pace)[-1] * FPS))
+    room = np.sin(np.pi * fu_ / m) ** 2; return n, fu_, add(pace + room * (n / FPS - add(pace)[-1]) / add(room)[-1]), at
+
+
 def shake(name):
     """one loop: (times, list of frame controls, info), with a run-up of plain strokes. The heads are simulated from the hand's
     path; in the last stroke what is left of the loop's own swing is led back to the even one"""
-    L = LOOPS[name]; m = len(L); n = m * PERIOD; dur = n / FPS; std = PERIOD / FPS; assert abs(sum(q[0] for q in L) - m) < 1e-9
+    L = LOOPS[name]; m = len(L); std = PERIOD / FPS; n, fu_, ft, at = pacing(name); dur = n / FPS
     h = 1 / 240; i0 = RUN * PERIOD * 4; i1, k = i0 + n * 4, PERIOD * 4; t = (np.arange(i1 + 2 * k + 1) - i0) * h
     rng = np.random.default_rng({'ShakeA': 3, 'ShakeB': 11, 'ShakeC': 23}[name]); env = ease(np.minimum(t, dur - t) / 1.1)
-    fu_ = np.linspace(0, m, m * 4000 + 1); ft = std * (fu_ + sum((q[0] - 1) * ease(fu_ - i) for i, q in enumerate(L)))
 
     def drift(amp, step=0.8):
         """slow wandering, nothing at the seams"""
@@ -133,7 +141,8 @@ def shake(name):
         """the curve, about -0.5 .. 0.5, `late` seconds after the hand; tops and bottoms are higher and lower each for itself"""
         u = strokes(t - late); x = wave(u); f = ease(x + 0.5)
         return x * (1 + f * sum((q[1] - 1) * hump(u - i - TOP, TOP) for i, q in enumerate(L)) + (1 - f) * sum((q[2] - 1) * hump(u - i - 1, 0.5) for i, q in enumerate(L)))
-    turns = strokes(t); s = np.radians(SWING) * REACH * hand()          # way of the grip on the arc, around its middle: that is what drives the heads
+    turns = strokes(t); effort = np.where((turns < 0) | (turns > m), L[-1][3], PchipInterpolator(at, [L[-1][3], *(q[3] for q in L), L[-1][3]])(np.clip(turns, 0, m)))
+    s = np.radians(SWING) * REACH * hand()          # way of the grip on the arc, around its middle: that is what drives the heads
     lead = ease(np.arange(k + 1) / k)
 
     def even(a):
@@ -149,7 +158,7 @@ def shake(name):
         acc = np.gradient(np.gradient(s + give, t), t) + PULL * (np.cos(np.radians(FORE[1]) + (s + give) / REACH) - np.cos(np.radians(FORE[1])))        # leaning back takes weight off the springs
         (up, fu, vu), (low, fl, vl) = head(t, None, 1, acc=acc), head(t, None, -1, acc=acc)
         up, fu, low, fl, vu, vl = [even(a) for a in (up, fu, low, fl, vu, vl)]
-        pull = gaussian_filter1d(3 * np.tanh((fu + fl) / 3), 0.045 / h); give = even(spring(t, 0.05 * pull, 2 * np.pi * 2.4, 1.0))
+        pull = gaussian_filter1d(3 * np.tanh((fu + fl) / 3), 0.03 / h); give = even(spring(t, 0.05 * pull, 2 * np.pi * 3.6, 1.0))
     up, low = inside(up, low); s = s + give; v = np.gradient(s, h)
     th = np.degrees(s / REACH); vt = np.gradient(th, h)                 # the forearm's angle
     load = np.clip(-pull, 0, None); load = even(gaussian_filter1d(load * load / (load + 0.4), 0.02 / h))         # the weights in the hand, at the bottom only
@@ -157,26 +166,25 @@ def shake(name):
     # pull it down some more and it springs back, at the top it tips over slowly
     rod = even(spring(t, th + 0.35 * pull * each(0.25), 2 * np.pi * LOOSE[0], LOOSE[1]))
     # up and down are not the same line: outwards on the way up, inwards on the way down, and the forearm rolls with it
-    side = vt / 110 * each(0.2); roll = even(spring(t, 2.6 * side, 2 * np.pi * 2.6, 0.7)) + drift(0.9); yaw = even(spring(t, 2.3 * side, 2 * np.pi * 3.0, 0.8)) + drift(0.35)
+    side = vt / 110 * each(0.2); roll = even(spring(t, 2.2 * side + 1.8 * (effort - L[-1][3]), 2 * np.pi * 4.0, 0.7)) + drift(0.9); yaw = even(spring(t, 1.6 * side, 2 * np.pi * 4.6, 0.8)) + drift(0.35)
     # the heads nod after the wrist, sideways to the rod
-    nod = lambda a, g: 2.3 * np.tanh(g * even(spring(t, a, 2 * np.pi * 2.6, 0.27) - a) / 2.3)
+    nod = lambda a, g: 2.3 * np.tanh(g * even(spring(t, a, 2 * np.pi * 4.2, 0.27) - a) / 2.3)
     nl, nr = nod(rod, 0.16), nod(roll, 0.35)
     # the fist closes last, after the wrist has taken the weights, one finger after the other, and lets go again slowly; at the top only a little
-    grip = [even(spring(t, np.interp(t - late, t, 0.08 + a * load + 0.10 * np.clip(pull, 0, None)), 2 * np.pi * 2.7, 0.75)) for late, a in ((0.045, 0.38), (0.03, 0.44), (0.015, 0.48), (0.0, 0.50), (0.02, 0.40))]
+    grip = [even(spring(t, np.interp(t - late, t, 0.02 + 0.16 * effort + a * load + 0.08 * np.clip(pull, 0, None)), 2 * np.pi * 4.2, 0.75)) for late, a in ((0.03, 0.30), (0.02, 0.35), (0.01, 0.38), (0.0, 0.40), (0.013, 0.32))]
     # the elbow is not bolted down: it sinks half a unit under the weights and comes back
-    sink = even(spring(t, load * each(0.3), 2 * np.pi * 2.6, 0.7))
-    # the battery hand feels every catch too, late and never the same
-    felt = even(spring(t, np.interp(t - 0.05, t, load * each(0.45)), 2 * np.pi * 2.0, 0.55))
-    bz = -0.34 * felt - 0.16 * hand(0.10) + drift(0.22); bx = even(spring(t, 0.005 * v, 2 * np.pi * 1.9, 0.7)) + drift(0.35); by = -0.10 * felt + drift(0.25)
-    bt = 1.1 * felt - 1.0 * hand(0.2) + drift(1.2); bg = even(gaussian_filter1d(0.10 + 0.16 * felt, 0.03 / h))
+    sink = even(spring(t, load * each(0.3), 2 * np.pi * 4.0, 0.7))
+    # the battery hand feels every catch too, late and never the same; it is held firm in a burst and hangs a little when the arm eases off
+    felt = even(spring(t, np.interp(t - 0.03, t, load * each(0.45)), 2 * np.pi * 3.2, 0.5)); slack = even(spring(t, L[-1][3] - effort, 2 * np.pi * 1.3, 0.8))
+    bz = -0.30 * felt - 0.14 * hand(0.06) - 0.45 * slack + drift(0.22); bx = even(spring(t, 0.004 * v, 2 * np.pi * 3.0, 0.7)) + drift(0.35); by = -0.10 * felt + drift(0.25)
+    bt = 1.0 * felt - 0.9 * hand(0.12) + 1.6 * slack + drift(1.2); bg = even(gaussian_filter1d(0.10 + 0.16 * felt - 0.10 * slack, 0.02 / h))
     fr = np.arange(-PRE, n + 1 + PERIOD) / FPS; g = lambda a: np.interp(fr, t, a); C = []
     q = {k: g(a) for k, a in dict(fore=th, yaw=yaw, sink=sink, rod=rod, roll=roll, up=up, low=low).items()}; N, H, B = [np.column_stack([g(a) for a in x]) for x in ((nl, nr), grip, (bx, by, bz, bt, bg))]
     for i in range(len(fr)): C.append(dict({k: float(a[i]) for k, a in q.items()}, nod=tuple(N[i]), grip=H[i], bat=tuple(B[i])))
-    # a charge pulse each time the heads come to an end: two for a stroke
-    mid = gaussian_filter1d((up + low) / 2, 2); ends = []; w = int(0.17 / h)
-    for q in range(1, 2 * m + 1):
-        i = int(np.searchsorted(turns, q // 2 + (TOP if q % 2 else 0))); lo = i - (w // 4 if q % 2 else w); j = lo + int((mid[lo:i + w] * (1 if q % 2 else -1)).argmax()); ends.append(float(t[j]))
-    info = dict(dur=dur, ends=ends, hits=[], pre=PRE, frames=n, speed=(np.interp(0, t, vu), np.interp(0, t, vl)))
+    # a charge pulse, and the click with it, each time the heads hit the bottom: once for a stroke, twice would be a rattle
+    mid = gaussian_filter1d((up + low) / 2, 2); ends = []; w = int(0.12 / h)
+    for q in range(1, m + 1): lo = int(np.searchsorted(turns, q)) - w; ends.append(float(t[lo + int((-mid[lo:lo + 2 * w]).argmax())]))
+    info = dict(dur=dur, ends=ends, hits=[], effort=np.interp(np.arange(n + 1) / FPS, t, effort), pre=PRE, frames=n, speed=(np.interp(0, t, vu), np.interp(0, t, vl)))
     r = lambda a: '%.2f..%.2f' % (a[i0:i1].min(), a[i0:i1].max())
     print(name, ' '.join('%s %s' % (k, r(a)) for k, a in dict(fore=th, wrist=rod - th, roll=roll, yaw=yaw, pull=pull, load=load, grip=grip[3], sink=sink, up=up, low=low, bz=bz, bt=bt).items()))
     return fr, C, info
@@ -306,7 +314,8 @@ def main():
     st = common.stage()
     if not os.path.exists(GRIPS): json.dump(grips(st), open(GRIPS, 'w'), indent=1)
     g = json.load(open(GRIPS)); rig = duo.Rig(st, g['generator'], g['battery']); M = Motion(rig)
-    duo.save('Kinetic', *duo.bake(rig, duo.Wire(st, PLUG, bodies), LOOPS, LONG, M.shake, lambda first: others(rig, M), TEXT, flow=True))
+    wire = duo.Wire(st, PLUG, bodies); wire.cable.damp = 4.5              # a heavy, tired cable: the fast strokes must not whip it through the view
+    duo.save('Kinetic', *duo.bake(rig, wire, LOOPS, LONG, M.shake, lambda first: others(rig, M), TEXT, flow=True))
 
 
 if __name__ == '__main__': main()

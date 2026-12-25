@@ -69,8 +69,8 @@ def label(im, text):
 def sheet(sh, out):
     e = sh.times['Shake1']['strokes']
     if sh.kin:
-        a, b = sh.times['Draw']['ready']; shots = [('Draw', b - 0.08, 'ready, before the first stroke'), ('Draw', b + 0.20, 'into the first stroke'), ('Shake1', 0.02, 'bottom: the forearm has turned'), ('Shake1', 0.13, '0.1 s later: the wrist still gives way'),
-                 ('Shake1', 0.30, 'on the way up'), ('Shake1', 0.52, 'top: a float'), ('Shake1', 0.64, '0.1 s later: the wrist still tips over'), ('Shake1', 0.80, 'on the way down, faster'), ('Shake1', e[3], 'the catch of a deeper stroke'), ('Inspect', 0.90, 'inspect')]
+        a, b = sh.times['Draw']['ready']; shots = [('Draw', b - 0.08, 'ready, before the first stroke'), ('Draw', b + 0.20, 'into the first stroke'), ('Shake1', 0.14, 'burst: on the way up'), ('Shake1', e[0] - 0.22, 'burst: the top, the strongest stroke'),
+                 ('Shake1', e[0] - 0.10, 'burst: on the way down, faster'), ('Shake1', e[0], 'burst: the catch, the weights hit'), ('Shake1', e[4] + 0.36, 'easing off: a lower top'), ('Shake1', e[5], 'easing off: a deep, soft bottom'), ('Shake1', e[6] + 0.26, 'the next burst'), ('Inspect', 0.90, 'inspect')]
     else:
         shots = [('Draw', 0.28, 'draw 0.28 s'), ('Draw', sh.times['Draw']['ready'][1] - 0.08, 'ready: a firm hold before the first squeeze'), ('Shake1', e[3] - 0.17, 'squeeze: open'), ('Shake1', e[3] - 0.06, 'squeeze: closing'),
                  ('Shake1', e[3], 'squeeze: pressed'), ('Shake1', e[3] + 0.12, 'squeeze: opening'), ('Inspect', 0.80, 'inspect'), ('Stow', 0.26, 'stow 0.26 s')]
@@ -83,7 +83,7 @@ def sheet(sh, out):
     W.save(out, quality=90); print(out)
 
 
-def plot(st, before=None, size=(1920, 1000), span=4.0):
+def plot(st, before=None, size=(1920, 1000), span=5.0):
     """the first seconds of a Kinetic shake: the forearm, the wrist against it, the slide of the upper head, the battery hand;
     before: a folder with older KF files to compare with"""
     import smooth
@@ -135,7 +135,8 @@ def arc(sh, before, size=(1920, 640)):
 
 
 def film(sh, out, fps=60):
-    tm = sh.times; loop2 = 8.25 if sh.kin else 4.9333                    # to the end of the second loop
+    tm = sh.times; loop2 = 4.9333                                       # to the end of the second loop
+    if sh.kin: import kinetic; loop2 = sum(kinetic.pacing('Shake' + k)[0] for k in kinetic.LONG['Shake1'][:2]) / 60
     plan = [('Draw', 0, tm['Draw']['length']), ('Shake1', 0, loop2), ('Inspect', 0, tm['Inspect']['length']), ('Stow', 0, tm['Stow']['length'])]
     size = (1280, 720)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',
@@ -175,7 +176,7 @@ def check(sh):
     body = next(p for p in st.parts if 'upperbody' in p.label.lower())
     cab = sorted((n for n in st.battery.all_nodes() if n.name.lower().startswith('##jerkcable')), key=lambda n: n.name)
     for clip in ('Draw', 'Shake1', 'Inspect', 'Look', 'Stow'):
-        s = sh.seq[clip]; T = np.linspace(0, min(s.stop, 6.4), 150); near = {'Upper': 9.0, 'Lower': 9.0}; fore = (99.0, 0); cc = {}; pbn = 9.0; coil = (9.0, 0); top = -9.0
+        s = sh.seq[clip]; T = np.linspace(0, min(s.stop, 9.2), 150 if s.stop < 9.2 else 230); near = {'Upper': 9.0, 'Lower': 9.0}; fore = (99.0, 0); cc = {}; pbn = 9.0; coil = (9.0, 0); top = -9.0
         worst, floats = {'R': (9, 0, ''), 'L': (9, 0, '')}, {'R': 0, 'L': 0}
         for t in T:
             sh.pose(clip, t); skin = {}
