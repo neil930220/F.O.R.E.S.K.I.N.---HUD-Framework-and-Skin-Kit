@@ -7,6 +7,21 @@
 [line]
 Looting the way Escape from Tarkov does it. Look at a container or a body: its items show in a grid next to your crosshair - no menu, the world keeps going. Nothing is known until you search it.
 
+[size=4][b]New in 1.1.3[/b][/size]
+[list]
+[*][b]Crash fix[/b]: an item or container with a % in its name ("50% Buffout") could freeze or crash the game when it came into the grid.
+[*][b]The right gun[/b]: two guns of one kind with different weapon mods, or two stacks of the same thing, are told apart - you get the one you picked; a modded gun has a + behind its name.
+[*][b]Your font everywhere[/b]: the right-click menu, TAKE AMOUNT and INSPECT use the font you picked too.
+[*]Mouse mode: the wheel turns the page. All of the game's keys stay off under the open grid.
+[*]Faster, and more fixes - see the changelog.
+[/list]
+
+[size=4][b]New in 1.1.2[/b][/size]
+[list]
+[*][b]Crash-safety fix[/b]: S.A.C.K. no longer writes one byte past each HUD piece it adds (grid, menus, INSPECT window) - this could crash the game later, mostly with Psycho Engine Fixes. Pairs best with F.O.R.E.S.K.I.N. 1.4.2, which has the same fix for its own HUD.
+[*]Includes 1.1.1: no crash when the EFT skin's font file is installed but another skin is in use.
+[/list]
+
 [size=4][b]New in 1.1.0[/b][/size]
 [list]
 [*][b]Right click[/b] a found item: TAKE, TAKE AMOUNT... (a slider, HALF, ALL, or type the number) and INSPECT.
@@ -44,7 +59,7 @@ Without it every item shows its Pip-Boy picture in one cell. For a picture and a
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.3.0[/b] or newer ([b]1.4.1[/b] recommended: the INSPECT window and the font options need it) and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.3.0[/b] or newer ([b]1.4.3[/b] recommended: with an older one the game can crash when you load a save while INSPECT is open; the INSPECT window and the font options need 1.4.1 or newer) and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
 [*][url=LINK-TO-SPERM]S.P.E.R.M.[/url] for the item pictures (run it once; without it every item shows its Pip-Boy picture)
 [*]Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 [/list]

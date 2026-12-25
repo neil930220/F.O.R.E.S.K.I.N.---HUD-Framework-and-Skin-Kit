@@ -1,6 +1,6 @@
-=== NEXUS PAGE FOR B.A.N.K. (new page - paste the parts into the matching Nexus fields) ===
-One page, one main file. Create this page FIRST: its address goes into the FORESKIN page (LINK-TO-BANK there).
-LINK-TO-SPERM below: the S.P.E.R.M. 1.3 GitHub release (the same link as on the S.A.C.K. page).
+=== NEXUS PAGE FOR B.A.N.K. (paste the parts into the matching Nexus fields) ===
+Release 1.1.1. One page, one main file. The address of the page goes into the FORESKIN page (LINK-TO-BANK there).
+LINK-TO-SPERM below: the S.P.E.R.M. 1.4 GitHub release (the same link as on the S.A.C.K. page).
 
 --- Mod name ---
 B.A.N.K. - Barter And Negotiation Kit (F.O.R.E.S.K.I.N. addon)
@@ -40,6 +40,18 @@ Inspired by the trader screen of Escape from Tarkov (Battlestate Games) - not af
 
 [line]
 Trading the way Escape from Tarkov does it. Talk to a trader, pick Trade: instead of two long lists you get the trader's goods on the left, your stash on the right and the deal in the middle - every item a picture, as big as it is.
+
+[size=4][b]New in 1.1.1[/b][/size]
+[list]
+[*][b]Crash fix[/b] - an item with a % in its name ("50% Buffout") could freeze or crash the game.
+[*][b]No more bounced cheques[/b] - a trader's caps were counted twice: a sale the trader could not pay went through and you lost the goods without the caps. The caps are right now, and such a deal is refused.
+[*][b]Buy and sell in one deal[/b] - put both in, only the difference changes hands.
+[*][b]The game keeps the books[/b] - goods, prices and the deal come straight from the game's own trade menu, so what other mods hide or refuse there counts here too, and the rounding is right to the cap.
+[*][b]Exactly the one you picked[/b] - of several copies in different condition, and never the one you are wearing.
+[*][b]Esc[/b] closes the trade, one step at a time (EscCloses=0 in bank.ini: the pause menu as before).
+[*][b]SEARCH[/b] keeps up with fast typing, and types with your own keyboard layout (Russian, Greek ...).
+[*]Without ShowOff xNVSE, with an old F.O.R.E.S.K.I.N. or on a 4:3 screen the game's own trade menu opens instead of an empty or cut one. More fixes in the changelog.
+[/list]
 
 [size=4][b]How it works[/b][/size]
 [list]
@@ -82,7 +94,7 @@ Mod manager, start the game, talk to a trader. Settings in Data\Config\FORESKIN\
 [*]Demorome - ShowOff xNVSE (item values)
 [/list]
 
---- Files tab: 1.1.1 upload (one MAIN file; 1.1 -> old versions) ---
+--- Files tab: 1.1.1 upload (one MAIN file; move 1.1 to Old versions) ---
 Main file
   Name:        B.A.N.K. - Barter And Negotiation Kit
   Version:     1.1.1
@@ -91,6 +103,7 @@ Main file
 Mod version (page): 1.1.1
 
 --- Changelog (Nexus changelog, version 1.1.1) ---
+- Fix: a % in an item's name ("50% Buffout") could freeze or crash the game; it was shown twice as well.
 - One deal can hold what you buy and what you sell; only the difference is paid.
 - Stock, prices and the deal are the game's own now (BANK.dll 0.6), so things other mods hide from the trade menu or refuse are respected.
 - Fix: rounding was the wrong way round, a deal could be 1 cap off: the game rounds what you pay up and what you get down.
@@ -101,7 +114,6 @@ Mod version (page): 1.1.1
 - Fix: a trader's caps were counted twice. A sale the trader could not pay went through and you lost the goods without the caps. The caps are right now, and such a deal is refused.
 - Fix: selling one of two equal things took off the one you wear.
 - Fix: your side left out things the game lets you sell to this trader, the trader's side showed things the game does not offer.
-- Fix: a % in an item's name was shown twice: "50%% ...".
 - Fix: SEARCH typed English letters with every keyboard and could not find Russian, Greek ... names.
 - Fix: the item menu and a drag took another item when the list changed under them (a SEARCH still running).
 - Fix: CHANGE AMOUNT could not go above the amount in the deal while a filter or SEARCH hid the item; the picker showed a sale one cap too low; 0 in the picker took one item (now none).

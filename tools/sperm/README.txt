@@ -90,9 +90,9 @@ PROBLEMS
 
 CHANGES
 -------
-1.4  (not released) Really goes on where it stopped: what is drawn is kept every ten seconds, with Ctrl+C and when a
-     process dies (it waited for ever then). New textures make a picture again. One odd plugin, model or ini line no
-     longer ends the whole run, and what is left out is said. Works with MO2 profiles, folders and plugins with names
+1.4  Really goes on where it stopped: what is drawn is kept every ten seconds, with Ctrl+C and when a process dies (it
+     waited for ever then). New textures make a picture again. One odd plugin, model or ini line no longer ends the
+     whole run, and what is left out is said. Works with MO2 profiles, folders and plugins with names
      that are not English, and with plugins in MO2's Overwrite. Needs much less memory. An item without a picture
      shows its Pip-Boy picture, not an empty tile. Icons for unarmed weapons that have only a world model, and for
      weapons a later plugin renames. Love Tap, Plunkett's Valid Points, the Holotag Fist and the Dog Tag Fist are no

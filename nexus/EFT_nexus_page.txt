@@ -1,5 +1,5 @@
 === NEXUS PAGE FOR THE EFT SKIN (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100741 - release 1.4.2
+Page: https://www.nexusmods.com/newvegas/mods/100741 - release 1.4.3
 Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020.
 
 --- Mod name ---
@@ -12,7 +12,7 @@ An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K
 User Interfaces
 
 --- Requirements (Nexus requirement fields) ---
-Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.2 or newer, and its requirements"
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.2 or newer (1.4.3 recommended), and its requirements"
            JohnnyGuitar NVSE                   note: "for the floating enemy health bar"
            Enhanced Movement (85459)           note: "optional - the prone pose of the posture figure"
            ShowOff xNVSE Plugin (72541)        note: "for the notification cards"
@@ -41,6 +41,16 @@ The look is inspired by the HUD of Escape from Tarkov by Battlestate Games. No a
 
 [line]
 An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wastelands: clean, low and out of the way - status and your posture in the bottom left, ammo in the bottom right, the enemy's health floating above their head, and every text in Bender, the font Tarkov uses.
+
+[size=4][b]New in 1.4.3[/b][/size]
+[list]
+[*][b]Drink it or leave it[/b] - at water the prompt says what a drink does to you: RADS 14 / H2O -25 (H2O in hardcore mode with Stewie's Tweaks, else the health it gives).
+[*][b]No stray shield[/b] - the game's own shield no longer pops up beside the enemy's bar when its armour held your hit.
+[*][b]Long quests stay in their box[/b] - a long task goes on in the next line and the tasks below it move down; a long quest name is drawn smaller instead of running off the screen.
+[*][b]Sneak gauge on other screens[/b] - at 16:10 and 4:3 it was off the screen, at 21:9 in the middle of the view.
+[*][b]35 MB less on your disk[/b] - pictures of the posture figure that the game never used are gone.
+[*]Update F.O.R.E.S.K.I.N. to 1.4.3 with it: the water line, the hidden shield and the growing task list need it. The rest works with 1.4.2 too.
+[/list]
 
 [size=4][b]New in 1.4.2[/b][/size]
 [list]
@@ -100,7 +110,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][b]Hardcore needs[/b] - in the EFT look: an icon per need (water, a lightning bolt for food, zzz for sleep), what is left out of 100 and the change per game hour, red from the advanced stage. Armour and helmet condition next to them, red below 25 percent (switched off by default).
 [*][b]XP[/b] - a gold bar with both level numbers and the XP gained, bottom centre, after you earn XP; plus the level-up notice.
 [*][b]Sneak[/b] (Options page, Sneak gauge) - EFT's posture scale: a vertical dotted scale with a marker that slides with how well you are seen (hidden - caution - detected - danger), and how close the next level is.
-[*][b]What you look at[/b] - the prompt in the EFT look, floating over the thing: the action on a light plate (red while stealing), the name on a dark one, an icon for what it is and badges for its state (locked, key, hack, empty ...). Extra rows per type (door, container, terminal ...): value per weight, how many you carry, over-encumbered if taken, lock level against your skill, key needed.
+[*][b]What you look at[/b] - the prompt in the EFT look, floating over the thing: the action on a light plate (red while stealing), the name on a dark one, an icon for what it is and badges for its state (locked, key, hack, empty ...). Extra rows per type (door, container, terminal ...): value per weight, how many you carry, over-encumbered if taken, lock level against your skill, key needed, what a drink of the water does to you.
 [*][b]Location and clock[/b] - top right, for a few seconds after a load, a door, a named place, fast travel, waiting or sleeping: the game time as a mechanical clock whose digit drums spin up and roll each minute, the date, the area and the place's name on a dark brush stroke.
 [*][b]Body[/b] - B.O.N.E.R. built in, on the left: a figure whose six parts fill with their condition (amber, then red, blinking when crippled), the part that is hit flashes and jolts, healing refills it with a green pulse, and beside it a column of your active effects (chems, addiction, Well Rested ...) with their time left. Hidden in power armour.
 [*][b]Notifications[/b] - the game's corner messages and quest messages (NEW TASK, objectives, done / failed) as cards with lime pictures, a framed task list (the active quest and its objectives) and a TASK COMPLETED / TASK FAILED banner. Needs ShowOff xNVSE for the cards.
@@ -109,7 +119,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.2 or newer and its requirements (UIO, xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.2 or newer ([b]1.4.3[/b] recommended) and its requirements (UIO, xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE)
 [*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for the notification cards
 [*]Optional: [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] - for the prone pose of the posture figure
 [*]For large load orders (1000+ mods): a heap replacer - New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the game's memory heap is fixed at 500 MB and a big load order can fill it before the HUD is built (crash while loading a save, Crash Logger shows "Default Heap" near 500 MB). FORESKIN itself uses only a few MB.
@@ -149,7 +159,7 @@ The Condition Boy style limb figure is [b]not part of this mod[/b] and not made 
 [*]B.O.N.E.R. figures: Vault Boy is a character of Bethesda Softworks; UMP45 is fan art of the character from Girls' Frontline, (c) Sunborn / MICA Team.
 [/list]
 
---- Files tab: 1.4.3 upload (not released yet) ---
+--- Files tab: 1.4.3 upload ---
 Main file
   Name:        F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
   Version:     1.4.3
@@ -164,7 +174,7 @@ Long quest names are drawn smaller instead of running off the right edge of the 
 Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the tasks below it move down (needs F.O.R.E.S.K.I.N. 1.4.3).
 Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.
 Fixed: the third and fourth notification card's plate and the B.O.N.E.R. figure's parts were a little out of place.
-Smaller download: 35 MB of posture figure sheets the game never used are gone.
+35 MB less on your disk: the posture figures' sheets, which the game never used, are gone.
 
 --- Files tab: 1.4.2 upload ---
 Main file

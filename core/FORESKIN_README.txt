@@ -183,7 +183,7 @@ CREDITS
 
 CHANGES
 -------
-1.4.3 (not released)
+1.4.3 (2026-12-25)
 - New widget: Widget=Map, a round map with you in the middle. Outside it is the picture of the game's world map (needs
   JohnnyGuitar NVSE), in buildings and in worlds without one a radar. Quest targets, people, doors, known places. Six
   lines of skin.ini are enough. Skin Guide section 6.
@@ -200,15 +200,19 @@ CHANGES
 - New: a message at the game start when a plugin FORESKIN cannot run without is missing or too old (xNVSE 6.3.3, JIP LN NVSE,
   JohnnyGuitar NVSE, UIO). Before there was just no HUD.
 - New for skins: [Foreign.<name>] Anchor=Right / Center, for screens that are not 16:9 (editor: "Keeps to").
+- Fixed: a % in a name (your ammo, the thing you look at, an effect, the area) could freeze or crash the game. It was shown
+  twice as well: "50%% ...".
 - Fixed: after a second save load in one session, or one press of the F.O.R.E.S.K.I.N. key, the limb hit flashes, the
   "new task" card and the quest completed / failed banner did not come any more.
+- Faster: once very many texts were in use at the same time (a fight, a skin change), xNVSE needed up to 30 times as long for
+  every new text of every script, for the rest of the session. FORESKIN.dll changes that one step of xNVSE 6.4.9 in memory;
+  an xNVSE it does not know is left as it is. FORESKIN.ini, [Debug] NoIdFix=1 switches it off.
 - New in skins: a list whose rows move down when a long text above takes a second line (Grow= with Stretch=W, WrapFrom=Top,
   GrowTall=0). Skin Guide sections 5 and 6.
 - Fixed: a text that goes on in the next line (MaxWidth=) could run up to 6 % past its width, out of its card.
 - Fixed: the quest banner, a card or the quest tracker could fade in with the text of the one before for a few frames.
 - Fixed: withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list.
 - Fixed: ammo names that begin with a letter that is not English (Russian, Polish, Chinese ...) lost their first word.
-- Fixed: a % in a name (your ammo, the thing you look at, the area) was shown twice: "50%% ...".
 - Fixed: the notification card of several equal things picked up at once ("5 Stimpak(s) added") shows the name and the
   count (Stimpak x5) now.
 - Fixed: the plates of the notification cards and the quest tracker did not grow with their text, and a card above

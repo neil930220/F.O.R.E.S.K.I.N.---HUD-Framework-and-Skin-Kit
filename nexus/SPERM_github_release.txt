@@ -1,0 +1,39 @@
+=== GITHUB RELEASE FOR S.P.E.R.M. (it is not uploaded to Nexus - paste the parts into GitHub's "Draft a new release") ===
+Page: https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases
+Make this release first: the S.A.C.K. and B.A.N.K. pages on Nexus link to it (LINK-TO-SPERM there).
+
+--- Tag ---
+sperm-v1.4
+
+--- Title ---
+S.P.E.R.M. 1.4
+
+--- File ---
+SPERM-1.4.zip
+
+--- Text (Markdown) ---
+**S.P.E.R.M. - Static Prop & Equipment Render Module** draws pictures from *your* load order - every mod you have, TTW included - from each item's own model and textures:
+
+- item pictures for [S.A.C.K.](https://www.nexusmods.com/newvegas/mods/100857) and B.A.N.K., and how many grid cells each item takes
+- weapon icons for [F.O.R.E.S.K.I.N.](https://www.nexusmods.com/newvegas/mods/100740): the white silhouette and the detailed black-and-white picture
+
+### New in 1.4
+- **Really goes on where it stopped.** What is drawn is kept every ten seconds, with Ctrl+C and when a process dies.
+- **New textures make a picture again**, not only a new model. (Pictures made by 1.3 or older do not know their textures yet: after a retexture run it once with `--redo`.)
+- **One odd file no longer ends the whole run** - a plugin, a model or a line of an ini. What is left out is said.
+- Works with MO2 profiles, folders and plugins whose names are not English, and with plugins in MO2's Overwrite.
+- Needs much less memory.
+- An item without a picture shows its Pip-Boy picture, not an empty tile.
+- Icons for unarmed weapons that have only a world model, and for weapons a later plugin renames. Love Tap, Plunkett's Valid Points, the Holotag Fist and the Dog Tag Fist are no longer nearly blank.
+- Your own short names on the tiles: `shortnames_local.ini`.
+
+### How to use it
+1. Unpack the zip anywhere.
+2. Double-click `SPERM.bat`. It finds Mod Organizer 2 in the folders above it and in MO2's global instances. If it does not, open PowerShell in the unpacked folder and give it the folder with `ModOrganizer.ini` in it: `.\SPERM.bat --mo2 "D:\Your MO2 folder"`
+   Vortex or a manual install: `.\SPERM.bat --data "C:\Games\Fallout New Vegas\Data"`
+3. Wait for *Done*. You can close it any time and run it again.
+4. In MO2 press F5 and tick the new mods "S.P.E.R.M. Item Pictures" and "FORESKIN Local Weapon Icons", below F.O.R.E.S.K.I.N. (and its TTW Weapon Icons).
+
+Run it again after you add or change mods: it only draws what is new or changed. Coming from 1.3: unpack 1.4 into a folder of its own, take your `*_local.ini` files along and run it once - your pictures stay where they are.
+
+No installer and no packed exe: `python\` is the official embeddable Python 3.12 from python.org with numpy and Pillow, `app\` is the tool itself, plain Python. The pictures are made from your own game files: they are for your own game, please do not upload them.

@@ -1,7 +1,8 @@
-=== NEXUS PAGE FOR S.A.C.K. (new page - paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100857 - release 1.1.2 (S.P.E.R.M. 1.3 unchanged).
+=== NEXUS PAGE FOR S.A.C.K. (paste the parts into the matching Nexus fields) ===
+Page: https://www.nexusmods.com/newvegas/mods/100857 - release 1.1.3 (with S.P.E.R.M. 1.4).
 S.P.E.R.M. (the picture tool) is NOT uploaded to Nexus: it is on GitHub - LINK-TO-SPERM below is the new release's
-address, e.g. https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.3 (upload SPERM-1.3.zip there)
+address: https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4 (upload SPERM-1.4.zip there
+first, the text is in SPERM_github_release.txt; the link works only from then on)
 (the repo has to be public for players to download it).
 
 --- Mod name ---
@@ -14,7 +15,7 @@ An Escape from Tarkov style loot grid: look at a container or a body and its ite
 User Interfaces
 
 --- Requirements (Nexus requirement fields) ---
-Nexus:     F.O.R.E.S.K.I.N. - HUD Framework  (100740)   note: "1.3.0 or newer (1.4.2 recommended; 1.4.1+ for INSPECT and fonts), and its requirements"
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework  (100740)   note: "1.3.0 or newer (1.4.3 recommended; 1.4.1+ for INSPECT and fonts), and its requirements"
 Off-site:  S.P.E.R.M.  LINK-TO-SPERM   note: "draws the item pictures - without it, Pip-Boy pictures"
 
 --- AI disclosure (asked in the upload form) ---
@@ -47,6 +48,7 @@ Looting the way Escape from Tarkov does it. Look at a container or a body: its i
 
 [size=4][b]New in 1.1.3[/b][/size]
 [list]
+[*][b]Crash fix[/b]: an item or container with a % in its name ("50% Buffout") could freeze or crash the game when it came into the grid.
 [*][b]The right gun[/b]: two guns of one kind with different weapon mods, or two stacks of the same thing, are told apart - you get the one you picked; a modded gun has a + behind its name.
 [*][b]Your font everywhere[/b]: the right-click menu, TAKE AMOUNT and INSPECT use the font you picked too.
 [*]Mouse mode: the wheel turns the page. All of the game's keys stay off under the open grid.
@@ -96,7 +98,7 @@ Without it every item shows its Pip-Boy picture in one cell. For a picture and a
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.3.0[/b] or newer ([b]1.4.2[/b] recommended; the INSPECT window and the font options need 1.4.1 or newer) and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.3.0[/b] or newer ([b]1.4.3[/b] recommended: with an older one the game can crash when you load a save while INSPECT is open; the INSPECT window and the font options need 1.4.1 or newer) and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
 [*][url=LINK-TO-SPERM]S.P.E.R.M.[/url] for the item pictures (run it once; without it every item shows its Pip-Boy picture)
 [*]Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 [/list]
@@ -131,10 +133,11 @@ Main file
   Name:        S.A.C.K. - Search & Asset Container Kit
   Version:     1.1.3
   File:        FORESKIN-SACK-1.1.3.zip
-  Description: The loot grid. Needs F.O.R.E.S.K.I.N. 1.3.0 or newer (1.4.2 recommended). Item pictures: run S.P.E.R.M. (link in the description).
+  Description: The loot grid. Needs F.O.R.E.S.K.I.N. 1.3.0 or newer (1.4.3 recommended). Item pictures: run S.P.E.R.M. (link in the description).
 Mod version (page): 1.1.3
 
 --- Changelog (Nexus changelog, version 1.1.3) ---
+- Fix: a % in a name (an item, the container) could freeze or crash the game; it was shown twice as well.
 - Fix: some of the game's keys still worked under the open grid (only the first 20 of 23 were switched off), and all of them came back after mouse mode.
 - Font=0 follows the skin the HUD is really built from. The right-click menu, TAKE AMOUNT and INSPECT use the font you picked too (Font=, or the skin's Text font option).
 - Two guns of one kind with different weapon mods are told apart: the one you pick is the one you get, a modded one has a + behind its name, and INSPECT shows the mods of that gun.
@@ -143,7 +146,6 @@ Mod version (page): 1.1.3
 - Mouse mode: the wheel turns the page when there is more than one. A gamepad has no cursor: S.A.C.K. says so once and stays with the keys.
 - INSPECT: the descriptions made for B42 Inspect (config\B42Descriptions) show now; the gun of a dead one shows its base damage (it was calculated with the dead one's skill, not yours); INSPECT works without ShowOff xNVSE too (the value is then the plain one, without condition).
 - Things without a name (a mod's hidden items) are left out, as in the game's own container menu.
-- Fix: a % in a name (an item, the container) was shown twice: "50%% ...".
 - SACK=0 in FORESKIN.ini's [Addons] takes effect after a load too, an open grid closes.
 - Cells of weapon mods are blue, casino chips and money green, Caravan cards grey also without S.P.E.R.M.'s list.
 - Faster: large containers, and the time while no grid is open.

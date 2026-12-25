@@ -78,7 +78,8 @@ FILES
 
 CHANGES
 -------
-1.1.1 - One deal can hold what you buy and what you sell; only the difference is paid.
+1.1.1 - Fix: a % in an item's name ("50% Buffout") could freeze or crash the game. It was shown twice as well: "50%% ...".
+      - One deal can hold what you buy and what you sell; only the difference is paid.
       - Stock, prices and the deal are the game's own now (BANK.dll 0.6), so things other mods hide from the trade menu
         or refuse are respected.
       - Fix: rounding was the wrong way round, a deal could be 1 cap off: the game rounds what you pay up and what you
@@ -92,7 +93,6 @@ CHANGES
       - Fix: selling one of two equal things took off the one you wear.
       - Fix: your side left out things the game lets you sell to this trader, the trader's side showed things the game
         does not offer.
-      - Fix: a % in an item's name was shown twice: "50%% ...".
       - Fix: SEARCH typed English letters with every keyboard and could not find Russian, Greek ... names.
       - Fix: the item menu and a drag took another item when the list changed under them (a SEARCH still running).
       - Fix: CHANGE AMOUNT could not go above the amount in the deal while a filter or SEARCH hid the item; the picker

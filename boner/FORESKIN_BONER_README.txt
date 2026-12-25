@@ -27,7 +27,7 @@ see the EFT one). The effect pictures are FORESKIN's (textures\FORESKIN\Effects,
 
 CHANGES
 -------
-1.0.1 (not released)
+1.0.1
 - Fixed: with the icon frame Tile the water tile was missing.
 - Fixed: the torso, the left arm and the left leg of the figure were up to half a pixel out of place.
 - With F.O.R.E.S.K.I.N. 1.4.3 withdrawal, hunger, thirst, sleep and radiation sickness show in the effect column.

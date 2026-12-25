@@ -4,6 +4,8 @@ own load order. Builds tools/sperm/dist/SPERM/ and SPERM-<version>.zip:
   app\      sperm.py and the renderer's modules, copied from tools/item_icons and the weapon icon tools
   SPERM.bat, README.txt
   python3 tools/sperm/build.py            needs _dl/ (python-*-embed-amd64.zip, numpy and pillow win_amd64 cp312 wheels)
+  python3 tools/sperm/build.py --python-from SPERM-1.3.zip [--out FOLDER]
+                                          python\ as it is in an older package (when _dl/ is gone); --out: the zip goes there
   python3 tools/sperm/build.py --app      only app\ in a temp folder (for testing sperm.py with the system Python)"""
 import os, sys, re, shutil, zipfile, glob, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,7 +56,20 @@ def build_app():
     shutil.copy(os.path.join(WEAP, 'overrides.json'), APP)
     print('app written to', APP, sorted(os.listdir(APP)))
 
-def build_all():
+def old_python(package):
+    """the python folder out of an older package, byte for byte"""
+    z = zipfile.ZipFile(package)
+    names = [n for n in z.namelist() if n.startswith('SPERM/python/') and not n.endswith('/')]
+    if 'SPERM/python/python.exe' not in names:
+        sys.exit('%s has no SPERM/python/python.exe: not a S.P.E.R.M. package' % package)
+    for n in names:
+        p = os.path.join(DIST, *n.split('/')[1:])
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'wb') as f:
+            f.write(z.read(n))
+    print('python taken from', package, len(names), 'files')
+
+def new_python():
     dl = os.path.join(HERE, '_dl')
     emb = glob.glob(os.path.join(dl, 'python-*-embed-amd64.zip'))
     whl = glob.glob(os.path.join(dl, '*.whl'))
@@ -70,11 +85,15 @@ def build_all():
     lines = [l for l in open(pth).read().splitlines() if l.strip() and not l.startswith('#')]
     lines += ['Lib\\site-packages', '..\\app', 'import site']
     open(pth, 'w', newline='\r\n').write('\n'.join(lines) + '\n')
+
+def build_all(package=None, out=None):
+    old_python(package) if package else new_python()
     build_app()
     shutil.copy(os.path.join(HERE, 'SPERM.bat'), DIST)
     shutil.copy(os.path.join(HERE, 'README.txt'), DIST)
-    os.makedirs(os.path.join(HERE, 'dist'), exist_ok=True)
-    z = os.path.join(HERE, 'dist', 'SPERM-%s.zip' % VERSION)
+    out = out or os.path.join(HERE, 'dist')
+    os.makedirs(out, exist_ok=True)
+    z = os.path.join(out, 'SPERM-%s.zip' % VERSION)
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
         for d, _, fs in os.walk(DIST):
             for n in fs:
@@ -82,5 +101,8 @@ def build_all():
                 f.write(p, os.path.join('SPERM', os.path.relpath(p, DIST)))
     print('written', z, '%.1f MB' % (os.path.getsize(z) / 1e6))
 
+def option(name):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
+
 if __name__ == '__main__':
-    build_app() if '--app' in sys.argv else build_all()
+    build_app() if '--app' in sys.argv else build_all(option('--python-from'), option('--out'))
