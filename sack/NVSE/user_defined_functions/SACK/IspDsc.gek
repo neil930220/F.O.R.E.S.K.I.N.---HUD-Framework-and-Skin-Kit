@@ -109,7 +109,7 @@ Begin Function { rHSFB }
 			EndIf
 			If Eval IsFormValid rHSFA
 				If Eval (GetType rHSFA) == 41
-					Let sHSFD := sHSFD + (Sv_Construct " Uses %n." rHSFA)
+					Let sHSFD := sHSFD + " Uses " + (GetName rHSFA) + "."
 				EndIf
 			EndIf
 		ElseIf iHSFT == 24

@@ -477,7 +477,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/x" (fHSFX - fHSFSx)
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/y" (fHSFY - fHSFSy)
-		Let sHSFT := Sv_Construct "%n" rHSFB
+		Let sHSFT := GetName rHSFB
 		Let sHSFT := Call (CompileScript "SACK\Upper.gek") sHSFT
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/N/string" (sHSFT)
 		Let sHSFT := Sv_Construct "/ %.0f" fHSFMax

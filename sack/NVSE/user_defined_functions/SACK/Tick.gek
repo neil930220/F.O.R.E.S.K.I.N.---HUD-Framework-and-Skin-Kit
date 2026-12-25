@@ -286,7 +286,7 @@ Begin Function {}
 			EndIf
 		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_st" fHSFC
-		Let sHSFNm := Sv_Construct "%n" rHSFT
+		Let sHSFNm := GetName rHSFT
 		If Eval (Sv_Length sHSFNm) < 1
 			Let sHSFNm := "CONTAINER"
 		EndIf

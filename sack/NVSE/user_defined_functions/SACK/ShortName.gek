@@ -50,7 +50,7 @@ Begin Function { rHSFB, iHSFW, iHSFMf }
 			Return
 		EndIf
 	Else
-		Let sHSFNm := Sv_Construct "%n" rHSFB
+		Let sHSFNm := GetName rHSFB
 	EndIf
 	If Eval (Sv_Length sHSFNm) > iHSFMax
 		If iHSFW == 1 || iHSFMax < 4

@@ -188,7 +188,7 @@ Begin Function { rHSFB, iHSFIx }
 				Let rHSFA := ListGetNthForm rHSFA 0
 			EndIf
 			If Eval IsFormValid rHSFA
-				Let sHSFT := Sv_Construct "%n" rHSFA
+				Let sHSFT := GetName rHSFA
 			EndIf
 		EndIf
 		Call rHSFRw iHSFRow "Ammo" sHSFT 9 0 iHSFPn

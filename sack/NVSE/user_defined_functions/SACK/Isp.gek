@@ -280,8 +280,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/Cls/H/visible" 0
 
-	; the name, the weight
-	Let sHSFT := Sv_Construct "%n" rHSFB
+	; the name, the weight (GetName: "%n" alone writes a % of the name twice)
+	Let sHSFT := GetName rHSFB
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/N/string" (sHSFT)
 	Let fHSFW := GetWeight rHSFB
 	Let sHSFT := Call (CompileScript "SACK\Dec.gek") fHSFW 2

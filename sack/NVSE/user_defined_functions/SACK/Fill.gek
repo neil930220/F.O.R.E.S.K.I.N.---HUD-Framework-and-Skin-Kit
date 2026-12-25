@@ -271,8 +271,8 @@ Begin Function {}
 	Let iHSFI := 0
 	While iHSFI < iHSFLen
 		Let rHSFB := aHSFCb[iHSFI]
-		Let sHSFNm := Sv_Construct "%n" rHSFB
-		; (xNVSE writes "<no name>" for a thing without one: a token of some script, not for the player)
+		Let sHSFNm := GetName rHSFB
+		; (GetName says "<no name>" for a thing without one: a token of some script, not for the player)
 		If Eval (Sv_Length sHSFNm) > 0 && ((Sv_Find "<" sHSFNm) != 0)
 			Let iHSFStk := aHSFCc[iHSFI]
 			Let fHSFHp := aHSFCh[iHSFI]

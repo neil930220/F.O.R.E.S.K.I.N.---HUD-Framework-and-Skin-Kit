@@ -82,7 +82,7 @@ Begin Function {}
 	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFK
 	If Eval IsFormValid rHSFB
 		Let iHSFN := PlayerRef.AuxVarGetFlt "*SACKCn" iHSFK
-		Let sHSFNm := Sv_Construct "%n" rHSFB
+		Let sHSFNm := GetName rHSFB
 		If Eval (PlayerRef.AuxVarGetFlt "*SACKMf" iHSFK) > 0
 			; a weapon with mods, as the game writes it
 			Let sHSFNm += "+"
