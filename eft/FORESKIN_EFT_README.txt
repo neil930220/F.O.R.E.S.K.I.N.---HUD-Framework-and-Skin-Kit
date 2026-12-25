@@ -66,6 +66,8 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 CHANGES
 -------
 1.4.3 (not released)
+- New: at water the prompt shows what a drink does, as the game's own prompt has it: RADS 14 / H2O -25 (H2O in hardcore mode
+  with Stewie's Tweaks, else health). (Needs F.O.R.E.S.K.I.N. 1.4.3.)
 - Long quest names are drawn smaller instead of running off the right edge of the screen.
 - Fixed: the third and fourth notification card's plate and the B.O.N.E.R. figure's parts were a little out of place, one
   switched-off tile (water, with the frame Tile) is back.

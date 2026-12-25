@@ -395,6 +395,11 @@ def prompt():
             ('TgtKeyHave', 'You have the key', '@Gold', 'TgtLocked & TgtHasKey'),
             ('TgtOwned', 'This is not yours', '@Red', 'TgtSteal & !TgtPickpocket'),
             ('TgtHeavy', 'Too heavy to run with', '@Red', 'TgtOverW'))
+    # at water nothing of these shows, but what the game says beside "Drink"
+    drink = (('TgtDrink', 'Rads {TgtRads},  H2O {TgtH2O}', 'TgtHasH2O'),
+             ('TgtDrinkHP', 'Rads {TgtRads},  HP {TgtHeal}', 'TgtHasHeal & !TgtHasH2O'),
+             ('TgtDrinkRads', 'Rads {TgtRads}', 'TgtHasRads & !TgtHasH2O & !TgtHasHeal'))
+    acid = '@Rads if TgtRads > 0 else @Bone'
     keyw = '(floor(OutKind / 4) == 1)'
     g = Group(None, 0)
     A = dict(IfSetting='Options:PromptAt=Corner', Anchor='BottomRight')
@@ -410,6 +415,9 @@ def prompt():
     for i, (n, t, c, w) in enumerate(rows):
         under = ' + '.join('(%s)' % r[3] for r in rows[i + 1:]) or '0'
         g.text(n, -EDGE - 4, ('%d - 24 * %s - 28 * (%s)' % (y - 80, more('PrmName'), under), 0), t, ITAL, 19, c, 8, Align='Right', ShowWhen='TgtOn & ' + w, **A, **f)
+    note('At water: rads, and water (hardcore) or health. Open water has no name, there the line takes its place.')
+    for n, t, w in drink:
+        g.text(n, -EDGE - 4, ('%d - (34 + 24 * %s) * TgtHasName' % (y - 46, more('PrmName')), 0), t, ITAL, 19, acid, 8, Align='Right', ShowWhen='TgtOn & ' + w, **A, **f)
     note('Thing: the same under the thing itself ([Stock.Prompt] Float).')
     B = dict(IfSetting='Options:PromptAt=Thing', Anchor='TopLeft')
     X, P = 'TgtPromptX', 'TgtPromptY'
@@ -423,6 +431,8 @@ def prompt():
     for i, (n, t, c, w) in enumerate(rows):
         over_ = ' + '.join('(%s)' % r[3] for r in rows[:i]) or '0'
         g.text(n + 'T', X, ('%s + 26 * (%s)' % (P, over_), -32), t, ITAL, 18, c, 8, Align='Center', ShowWhen='TgtOn & ' + w, **B, **f)
+    for n, t, w in drink:
+        g.text(n + 'T', X, (P + ' + 38 * TgtHasName', -70), t, ITAL, 18, acid, 8, Align='Center', ShowWhen='TgtOn & ' + w, **B, **f)
 
 
 # --------------------------------------------------------------------------------------------- sneaking, enemies

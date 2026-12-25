@@ -190,6 +190,8 @@ CHANGES
 - New channels: the companion who is worst off (MateKind, MateHP, MateStamina, MateName, MateCount), your caps and what
   came or went (CapsNow, CapsDelta, CapsDir), where the last hit came from (HitAngle, HitBearing, HitAge), the picture of
   the ammo in your weapon by a table of the skin (Source=AmmoPic, ammo.ini). Skin Guide section 12.
+- New channels at water: the rads and the water (or health) that the game's own prompt shows beside Drink (TgtRads, TgtH2O,
+  TgtHeal), for skins that hide that prompt. Skin Guide section 12.
 - New in formulas: Lines.<Widget>, how many lines a text takes. Skin Guide section 8.
 - All of these run only while the skin or an addon uses them: a skin without them costs nothing more. The same now for the
   active effects (Fx channels).

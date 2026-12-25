@@ -126,6 +126,11 @@ All 0 while there is no prompt.
 [*][b]TgtCanUnlock[/b] - your skill is enough, or you have the key. [b]TgtHasKey[/b]
 [/list]
 [b]Containers[/b] - [b]TgtItems[/b] (kinds of things inside), [b]TgtEmpty[/b]
+[b]Water[/b] (1.4.3) - what the game's own prompt says beside Drink, at open water, sinks, toilets and wells
+[list]
+[*][b]TgtRads[/b], [b]TgtH2O[/b] (hardcore, with Stewie's Tweaks: -25), [b]TgtHeal[/b] (the health that the plain game shows in its place)
+[*][b]TgtHasRads TgtHasH2O TgtHasHeal[/b] - 1 when the prompt has that line. Without it both are 0.
+[/list]
 [b]People[/b]
 [list]
 [*][b]TgtHPCur TgtHPMax TgtHPRatio TgtDead[/b]

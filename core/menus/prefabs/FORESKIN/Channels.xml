@@ -63,6 +63,12 @@
 <_HSF+TgtHasIcon> 0 </_HSF+TgtHasIcon>
 <_HSF+TgtHasBadge> 0 </_HSF+TgtHasBadge>
 <_HSF+TgtHasName> 0 </_HSF+TgtHasName>
+<_HSF+TgtHasRads> 0 </_HSF+TgtHasRads>
+<_HSF+TgtRads> 0 </_HSF+TgtRads>
+<_HSF+TgtHasH2O> 0 </_HSF+TgtHasH2O>
+<_HSF+TgtH2O> 0 </_HSF+TgtH2O>
+<_HSF+TgtHasHeal> 0 </_HSF+TgtHasHeal>
+<_HSF+TgtHeal> 0 </_HSF+TgtHeal>
 <_HSF+TgtIcon>FORESKIN\Prompt\none.dds</_HSF+TgtIcon>
 <_HSF+TgtBadge>FORESKIN\Prompt\none.dds</_HSF+TgtBadge>
 <_HSF+TgtName>-</_HSF+TgtName>

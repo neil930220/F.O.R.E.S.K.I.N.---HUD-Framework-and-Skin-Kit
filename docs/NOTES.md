@@ -4538,3 +4538,18 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   Brass Knuckles. The same shape gives them 7 x 2 cells in S.A.C.K. and B.A.N.K. (Brass Knuckles: 1 x 1), and "TTW Weapon Icons" has the first two nearly blank too.
   A repair: tools/sperm/weapons.py collect() and tools/item_icons/batch.py model_field() take MOD4 where the first model is ten times as wide as high (these three: 13 to 15,
   the next of the 136 weapons with both models 5.3), about ten lines and a test. Not MOD4 for all fists: the Boxing Gloves would fall from 38 to 10 %.
+
+# 2026-12-25: rads and water at water, read out of the game's own prompt (chat/water-numbers) - from the game's code and earlier probes, nothing of it seen in the game
+- UpdateActivatePrompt (0x00775A00) fills two pairs of number and label, tiles 35 / 36 and 37 / 38 of the HUD. A thing with a water form (an activator, form type 0x15: sink,
+  toilet, well - or open water, 0x23) gets health / sHitPointsShort ("HP") and rads / sHUDRads ("Rads"), always both, also with 0. Everything else gets weight / sWG and
+  value / sVAL. Which of the four show is a bit each (8, 0x10, 0x20, 0x40) of one number at its end.
+- "H2O" is Stewie's Tweaks (bWaterSourcesShowH2O): sStatsH20Abbrev and minus the thirst it takes away stand in the place of health, in hardcore mode only; not while Shift is
+  held or when it takes nothing away.
+- In HUDMainMenu/Info the numbers are the two justify_right_text, the labels the two justify_left_text, and the same index is one pair (0, the one made last: value or rads; 1:
+  weight, health or H2O). Look at the label's `visible`: a tile that does not show keeps the words of the last thing. DxDrink.gek compares the label with the game's own three
+  words for it (JIP's GetStringSetting), so neither the order nor the language matters. GetStringSetting stands in the scripts of eight other mods here
+  that nvse.log calls precompiled (Dialogue History, MCM Extender, Item Cards ...); our Gmst.gek with GetStringGameSetting did not compile (2026-12-11). xNVSE's GetUIFloat and
+  JIP's GetUIString count name:index from opposite ends (see the trade menu above); with two tiles of a name 0 and 1 are the same ones for both.
+- GetCrosshairRef at open water is a thing for this one moment, not a reference: no name, TgtHasName 0. The lines of the skins take the name's place there.
+- The simulator's Stage.settle() applies MoveX.<Type> / MoveY.<Type> now when the state sets TgtPrmSet (StockTick.gek does it in the game); before, a picture of a prompt showed
+  every type at the place of [<Widget>] X / Y. `name:index` counts from the tile made last there too.

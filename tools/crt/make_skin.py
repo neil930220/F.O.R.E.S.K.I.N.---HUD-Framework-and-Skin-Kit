@@ -525,6 +525,12 @@ def prompt():
                        ('TgtKeyHave', 'YOU HAVE THE KEY', ink, 'TgtLocked & TgtHasKey'),
                        ('TgtHeavy', 'TOO HEAVY', red, 'TgtOverW')):
         g.text(n, X, (P, -16), t, TYPE, S, c, 8, Anchor='TopLeft', Align='Center', ShowWhen='TgtOn & ' + w, **plate(S, '@Strip', 8, 3))
+    note('At water: what the game says beside "Drink" - rads, and water (hardcore) or health. Under the name; open water has none, there the',
+         'line takes its place.')
+    for n, t, w in (('TgtDrink', 'RADS {TgtRads}  H2O {TgtH2O}', 'TgtHasH2O'),
+                    ('TgtDrinkHP', 'RADS {TgtRads}  HP {TgtHeal}', 'TgtHasHeal & !TgtHasH2O'),
+                    ('TgtDrinkRads', 'RADS {TgtRads}', 'TgtHasRads & !TgtHasH2O & !TgtHasHeal')):
+        g.text(n, X, (P + ' + 25 * TgtHasName', -41), t, TYPE, S, '@Pencil if TgtRads > 0 else @Ink', 8, Anchor='TopLeft', Align='Center', ShowWhen='TgtOn & ' + w, **plate(S, '@Strip', 8, 3))
     sec('Prompt', Rows='TgtWorth, TgtWorthNW, TgtCarry, TgtEmpty, TgtOwned, TgtLock, TgtKeyNeed, TgtKeyHave, TgtHeavy', Gap=4)
 
 
