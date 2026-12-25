@@ -203,7 +203,7 @@ Main file
   Name:        F.O.R.E.S.K.I.N.
   Version:     1.4.3
   File:        FORESKIN-1.4.3.zip
-  Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Requires UIO, xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
+  Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Needs UIO, xNVSE, JIP LN NVSE 56.85+, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
   Old 1.4.2 file: move to Old files.
 TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload. EFT skin: new 1.4.3 upload on its own page.
 

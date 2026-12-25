@@ -1,12 +1,21 @@
-# TODO / status (2026-12-05, release 1.3.0 uploaded)
+# TODO / status (2026-12-25, release 1.4.3 packed)
 
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## The review of 2026-12-23 worked in (chat/release-next = chat/review-fixes + chat/review-fixes-2 + repairs) - in the dev mods since 2026-12-25 01:38, the last repairs since 18:43, TESTED in game by the self tests (chat/selftest, chat/selftest-water), NOT merged (owner 2026-12-25: both batches together, after the tests)
+## RELEASE FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 - merged into main and packed 2026-12-25 (owner: "合併並打包"), NOT uploaded, nothing pushed
+- HSF_dev_attic/release/1.4.3: zips/ and nexus/ ("READ ME FIRST.txt" has the order and which file goes into which field). Hashes and checks: NOTES "FORESKIN 1.4.3 packed".
+- Before the upload: the address of the B.A.N.K. page (LINK-TO-BANK, once in FORESKIN's description). S.P.E.R.M. first, on GitHub with the tag sperm-v1.4: the pages of S.A.C.K.
+  and B.A.N.K. link to it. GitHub's main is that of 2026-12-19: the tag marks those sources unless main is pushed before (the owner's word).
+- After it: "Current release" in CLAUDE.md, the date here.
+- B.O.N.E.R. 1.0.1 is packed, not announced (zips/not announced). S.H.A.F.T. 2.0 and TTW Weapon Icons have the files of the last release: no upload.
+- The owner's call: chat/eft-clock-digit 4778966 (one line of EFT's skin.ini, the way his dev skin has it) would bring the second digit of the clock's hour to players who stay on
+  FORESKIN 1.4.2. In 1.4.3 it is there without it.
+- editor/test/bank.sh leaves its folder in /tmp (a wine prefix, 390 MB each time): it should clean up after itself.
+
+## The review of 2026-12-23 worked in (chat/release-next = chat/review-fixes + chat/review-fixes-2 + repairs) - in the dev mods since 2026-12-25 01:38, the last repairs since 18:43, TESTED in game by the self tests (chat/selftest, chat/selftest-water), merged into main 2026-12-25
 - Batch 1 (chat/review-fixes): the released files + B.A.N.K. 1.1. Batch 2 (chat/review-fixes-2, on top): everything else, also S.P.E.R.M. 1.4. O.V.U.M. 0.48 is on
   chat/ovum-review (on chat/ovum-0.16), C.O.N.D.O.M. on chat/condom-review (on chat/condom): neither is in here, neither was tested.
-  Versions at the release: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4. The merge into main and the release wait for the owner's word.
 - The owner's list of what to try in game is one document (link in the project's review thread); the self tests went through it item by item, the table of results is
   in the same thread. How they work: tools/selftest/README.md (chat/selftest).
 - Repaired on the way, each proven in the game: loops left with Return and quest cards (f475bbb), far places at a low MapZoom (03d1cb0), false hit flashes at Buffout,
@@ -29,8 +38,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Most likely the wrong way round since 2026-12-01, for the same reason: the editor's sample of the prompt has VAL on the left and WG on the right (StockPreview.xml,
   kPrmSamples in main.cpp, Skin Guide, editor help). The game has WG on the left. Look at an item in Vanilla first. The moves (InfoLeft / InfoRight) are right, only the words are not.
 - Small, not repaired: S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
-- At the release: "New in 1.4.3" at the top of FORESKIN's description (nexus/FORESKIN_nexus_page.txt has the changelog and the files tab, not that part).
-- Not tested: S.P.E.R.M. on Windows, a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.
+- Not tested: S.P.E.R.M. on a real Windows (its package runs under Wine 11, NOTES 2026-12-25), a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.
 - The owner's own bank.ini needs VendorFilter=1 (the filter of Stewie's Tweaks is on there) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
   Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
 
@@ -46,7 +54,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - In the dev mods with the % repair and the shield, 51 files (DEPLOYED.txt 2026-12-25 18:48:20; the way back: undo.py in HSF_dev_attic/incoming/
   deploy-20261225-184346-percent-water-shield). The skin.ini of EFT and CRT were merged with the dev copies there (the owner drags things in the game): so again the next time.
 
-## B.A.N.K. 1.1.1 on the game's own trade (chat/bank-hooks, 2026-12-24, on chat/review-fixes-2) - in FORESKIN - BANK (dev), TESTED in game 2026-12-24: self test at Moira and Chet all PASS with BANK.dll 0.6.1, not merged
+## B.A.N.K. 1.1.1 on the game's own trade (chat/bank-hooks, 2026-12-24, on chat/review-fixes-2) - in FORESKIN - BANK (dev), TESTED in game 2026-12-24: self test at Moira and Chet all PASS with BANK.dll 0.6.1, merged into main 2026-12-25
 - Owner's pick from the UI hook catalogue, to ship as part of 1.1.1: Esc (T08-04), stock (T16-03), price (T16-06), the deal (T16-05), list refresh
   (T24-07), typed keys (T18-03). Not done: opening B.A.N.K. instead of the menu (T08-08): stock, price and deal need the menu's object.
 - BANK.dll 0.6.1 and the scripts belong together (Boot.gek checks the plugin version). Copy both, then restart the game. The deleted scripts (Srcs,
@@ -87,15 +95,15 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   Zips now: FORESKIN-1.4.2.zip 5f53c1e78dc96a89 (old 95cfea5d in candidate/old), FORESKIN-EFT-1.4.2.zip da870483b97876d9,
   FORESKIN-SACK-1.1.2.zip d673fef99714c015.
 - RotProbe.gek / StressTick.gek ship inert (gated by [Debug] RotProbe / SlotStress / StressRebuild = 0), like the Bench files.
-- nexus/FORESKIN_nexus_description.bbcode.txt is stale since 1.3.1; FORESKIN_nexus_page.txt is the one kept current.
-## Slow strings after a fight or a skin build: FORESKIN.dll repairs xNVSE (branch chat/string-ids, 2026-12-23) - NOT in the game yet, needs the owner's yes
+- nexus/FORESKIN_nexus_page.txt is the one kept current; FORESKIN_nexus_description.bbcode.txt is its description part, made anew 2026-12-25.
+## Slow strings after a fight or a skin build: FORESKIN.dll repairs xNVSE (branch chat/string-ids, 2026-12-23) - in 1.4.3, seen in the game 2026-12-25, on by default ([Debug] NoIdFix=1 = off)
 - NOTES "2026-12-23 (chat/string-ids)". The branch holds chat/skin-scripts-core; its FORESKIN.dll (1.4.3) = both changes.
 - Look at in game: FORESKIN_editor.log says at the start "xNVSE ids: a new string or array no longer moves the list of free ids". A skin switch right
   after a fight or after the editor takes about 3 s, not 10. A line "xNVSE ids: N free ids in the list at +1452B4" (strings) or +13C154 (arrays) tells
   when a pile was made: look at what the other logs say at that time.
-- Then: tell the xNVSE developers (PopFirst in VarMap.h) - the owner's decision. The Nexus text of 1.4.3 needs a line about it.
+- Then: tell the xNVSE developers (PopFirst in VarMap.h) - the owner's decision. The Nexus text and the readme of 1.4.3 say what it does and how to switch it off.
 
-## The skins' scripts in FORESKIN (branch chat/skin-scripts-core, 2026-12-23, owner "oh,i already try it,yeah,start move it") - 1.4.3, UNTESTED in game
+## The skins' scripts in FORESKIN (branch chat/skin-scripts-core, 2026-12-23, owner "oh,i already try it,yeah,start move it") - in 1.4.3, in main; the self tests used them in the game 2026-12-25 (places far away, marks at the rim, caps line), the rest below is for the eye
 - FORESKIN 1.4.3 (scripts, Channels.xml, DLL), Outlaw 0.2 and CRT 0.1.3 belong together: an old Outlaw on the new FORESKIN still runs on its own
   scripts, the new ones need the new FORESKIN.
 - Look at in game: FORESKIN.log has "data part ... started" for Outlaw (MapTick, LinesTick, DxMate, DxCaps) and CRT (DxHit), none with EFT or Vanilla.
@@ -103,7 +111,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   Live switch Outlaw -> EFT -> CRT: the parts stop and start. Editor: a Map widget has a Map section, Size and colours.
 - The same map in the Mojave, in a child world (Strip, Freeside) and in a building: not seen in game with either version.
 
-## Outlaw skin (outlaw/, branch chat/third-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - 0.1.1 played 2026-12-22, all scripts ran; 0.2 = its scripts in FORESKIN (above)
+## Outlaw skin (outlaw/, branch chat/outlaw-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - 0.1.1 played 2026-12-22, all scripts ran; 0.2 = its scripts in FORESKIN (above), in main since 2026-12-25, not released
 - Third skin after four pictures the owner sent: western, round map, cores + bars, weapon box, painted place name. Needs FORESKIN 1.4.2.
 - Checked outside the game only: every option value builds without a complaint or a missing picture (tools/outlaw/test_skin.py), the six
   scripts in 34 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
@@ -121,7 +129,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   7. The world map pictures are dark (average 40 - 58 of 255): is "Lighter map" 20 % enough?
 - Then: real screenshots, Nexus page, name for the page (no trademark of the other game in it).
 
-## CRT skin (crt/, branch chat/crt-skin, 2026-12-22, owner "go wild, a preview after you done all") - 0.1.2 played 2026-12-22, all scripts ran; 0.1.3 (above)
+## CRT skin (crt/, branch chat/crt-skin, 2026-12-22, owner "go wild, a preview after you done all") - 0.1.2 played 2026-12-22, all scripts ran; 0.1.3 (above) in main since 2026-12-25, not released; 0.1.4 = chat/crt-face-color, not merged
 - New skin next to EFT: amber tubes (face, X-ray with heart = HP and lungs = AP, rad lamps, real cartridges in the ammo box, clock) and
   paper (print-out, clipboard, telegram, compass, polygraph, punched tape, labels). Needs FORESKIN 1.4.2 (Rotate=, Fit=Wrap).
 - Checked outside the game only (tools/hudsim): all 54 option values build without a complaint or a missing picture, the scripts in

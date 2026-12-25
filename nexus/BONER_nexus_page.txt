@@ -96,6 +96,7 @@ Main file
   Name:        B.O.N.E.R.
   Version:     1.0.1
   File:        FORESKIN-BONER-1.0.1.zip
+  Description: The body health panel with three figures (EFT, UMP45, VaultBoy). Needs F.O.R.E.S.K.I.N. 1.4.0 or newer.
 Mod version (page): 1.0.1
 
 --- Changelog (Nexus changelog, version 1.0.1) ---

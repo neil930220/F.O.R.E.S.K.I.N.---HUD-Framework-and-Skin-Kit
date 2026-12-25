@@ -4619,3 +4619,23 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   GetUIString). The moves of the rows (InfoLeft / InfoRight) use one kind only, they are right.
 - What follows from it for the prompt at an item: `justify_left_text:0 10,60 'VAL' | justify_left_text:1 165,60 'WG'` in the log is x 10 = WG and x 165 = VAL, that is weight
   on the left and value on the right, as the sample in the editor had it until 2026-12-01.
+
+# 2026-12-25: FORESKIN 1.4.3 packed, not uploaded
+- chat/release-next went into main by fast-forward, 4fd90aa -> 3025b12 (19:25). Nothing pushed, no tag. bank_test/ and bank_probe/ (dev only) came into main with it, they are in no zip.
+- HSF_dev_attic/release/1.4.3: zips/ with SHA256.txt, nexus/ with one file for each field of each page ("READ ME FIRST.txt": which one goes where, in which order). Made from 3025b12:
+  FORESKIN-1.4.3 5cecd563344590bf, FORESKIN-EFT-1.4.3 1f21b11398cbadf8, FORESKIN-SACK-1.1.3 33b7b4d02bc37340, FORESKIN-BANK-1.1.1 a19a2b3a5e4afd37, SPERM-1.4 e372861aaeda2ad9, in
+  "not announced" FORESKIN-BONER-1.0.1 684f8fb34ede9bcd. FORESKIN.dll 3832818c61221b54, BANK.dll 0.6.1 cddb11ee73b2347c. S.H.A.F.T. 2.0 and TTW Weapon Icons have the files of the last
+  release, no upload. CRT 0.1.3 and Outlaw 0.2 are not part of it.
+- Checked on the zips themselves: every file is the one of the commit; all 21 tests with the five mods taken from the unpacked zips; the four skins in the simulator, the same pictures as from
+  the repo, no script error, nothing skipped. Four of the tests (CRT's script, three of S.P.E.R.M.) read S.A.C.K.'s items.ini, sizes.ini and cartridges.ini, which its zip leaves out on purpose.
+- Both DLLs built again from the source: 3 bytes differ, the time in the header. editor/build.sh links build/*.o, and their order goes by the shell's language: with LC_ALL=C imgui.o comes before
+  imgui_draw.o, in the owner's zh_TW after it, and half a million bytes differ. So compare with LC_ALL unset.
+- S.P.E.R.M.: the downloads in tools/sperm/_dl are gone. build.py --python-from takes SPERM/python out of an older package byte for byte (Python 3.12.8, numpy 2.5.5, Pillow 13.0.0). The
+  finished package, started by its own SPERM.bat under Wine 11 in an empty prefix, with the owner's load order (249 plugins, 7906 items), --limit 60 and --out into a scratch folder: 301 files
+  byte for byte those of the same app under Linux, the two cache files the same but for the 16th digit of four sizes. 120 s, under Linux 24 s. Not seen on a real Windows.
+- The change lists held against the zips: missing were the repair of xNVSE's ids (on by default), the second digit of the hour on EFT's clock, the XP bar after a load, the enemy's bar over
+  creatures without a head, magazines made bigger by a weapon mod. And "35 MB smaller download" was wrong: the sheets of the posture figures were 36 MB on the disk, but 1.9 MB of the zip.
+- EFT's clock had no second digit of the hour in 1.4.1 and 1.4.2 ("1 :47"): [LocH2] Frame= is written "A if COND else B", which this key did not read before FORESKIN 1.4.3. The owner's dev
+  skin has the same value as a sum (chat/eft-clock-digit 4778966, right with 1.4.2 too). It is the only key of 371 sections in which his skin.ini and the released one differ.
+- /tmp is memory on the owner's computer, with a limit per user (80 %). Test output there counts too: at the limit every program of the user gets "disk quota exceeded" (19:30, a wine prefix of
+  390 MB from each run of editor/test/bank.sh).

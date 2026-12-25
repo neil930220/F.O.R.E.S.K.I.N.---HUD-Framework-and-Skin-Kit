@@ -4,7 +4,7 @@ F.O.R.E.S.K.I.N. (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) is a 
 by **ImBald** (Nexus). A skin is a plain `skin.ini`; NVSE scripts build the widgets at load time; an in-game editor
 (ImGui DLL) edits skins live. Released on Nexus as two mods: **FORESKIN** (framework + Vanilla skin, newvegas/mods/100740) and
 **F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon pages **S.H.A.F.T.** (100823), **B.O.N.E.R.** (101020) and **S.A.C.K.** (100857).
-Next: FORESKIN 1.4.3 (chat/skin-scripts-core, not released, untested in game). Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; release/1.4.2, zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.A.N.K. 1.0, B.O.N.E.R. 1.0 unchanged.
+Next: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 (B.O.N.E.R. 1.0.1 not announced): in main and packed 2026-12-25, tested in game by the self tests, NOT uploaded yet: HSF_dev_attic/release/1.4.3 (zips, and nexus/READ ME FIRST.txt: what goes where). Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, B.A.N.K. 1.1, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.O.N.E.R. 1.0.
 
 The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 2560x1440 (16:9).
 
@@ -84,7 +84,8 @@ Version string: `HSF_EDITOR_VERSION` in `editor/src/main.cpp`; `Boot.gek` prints
 ## Release
 `python3 tools/package.py <version>` -> `release/FORESKIN-<v>.zip`, `release/FORESKIN-EFT-<v>.zip` (from `core/`,
 `eft/`, never from the dev folders). Before: README / Skin Guide / Nexus texts updated, `config/FORESKIN/FORESKIN.ini`
-ships `Skin=Vanilla`, no probe or test files in `core/`.
+ships `Skin=Vanilla`, no probe or test files in `core/`. Zips and page texts of each release: `HSF_dev_attic/release/<v>/zips` and `nexus`.
+S.P.E.R.M. (GitHub release, tag `sperm-v<v>`, not Nexus): `python3 tools/sperm/build.py --python-from <last SPERM zip> --out <folder>`.
 
 ## Script (.gek, NVSE UDF) rules learned the hard way
 - `Sv_Destruct` takes at most 9 names, `Ar_List` at most 20 values (the rest is dropped without a word; `Ar_Append`
