@@ -95,7 +95,8 @@ CHANGES
      longer ends the whole run, and what is left out is said. Works with MO2 profiles, folders and plugins with names
      that are not English, and with plugins in MO2's Overwrite. Needs much less memory. An item without a picture
      shows its Pip-Boy picture, not an empty tile. Icons for unarmed weapons that have only a world model, and for
-     weapons a later plugin renames. shortnames_local.ini.
+     weapons a later plugin renames. Love Tap, Plunkett's Valid Points, the Holotag Fist and the Dog Tag Fist are no
+     longer nearly blank and 7 x 2 cells large. shortnames_local.ini.
 1.3  Item pictures go to a folder of their own (Config\FORESKIN\SPERM\items.ini, Textures\FORESKIN\SPERM\), in
      the mod "S.P.E.R.M. Item Pictures": S.A.C.K. and B.A.N.K. both read it. The 1.2 output is taken over once.
      See-through parts (bottles, bags, framed posters) are drawn see-through, not cut. Reads models with broken

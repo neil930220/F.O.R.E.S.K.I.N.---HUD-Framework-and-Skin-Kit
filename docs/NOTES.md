@@ -4536,8 +4536,11 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - Nearly blank icons of three fist weapons (WeapUniqueLoveTap, WeapUniqueJundersBrassKnuckles, BBWeapHoloTagFist): their first model (MODL) is the pair as worn on both hands,
   two small parts at the ends of 110 units, 7 to 8 high; the picture is 0.5 to 0.8 % filled. The model on the ground (MOD4) is one knuckleduster, 7.6 to 12 %, as with the normal
   Brass Knuckles. The same shape gives them 7 x 2 cells in S.A.C.K. and B.A.N.K. (Brass Knuckles: 1 x 1), and "TTW Weapon Icons" has the first two nearly blank too.
-  A repair: tools/sperm/weapons.py collect() and tools/item_icons/batch.py model_field() take MOD4 where the first model is ten times as wide as high (these three: 13 to 15,
-  the next of the 136 weapons with both models 5.3), about ten lines and a test. Not MOD4 for all fists: the Boxing Gloves would fall from 38 to 10 %.
+  Repaired: weapons.lay_down() (called once in sperm.py, before icons and item pictures) takes MOD4 for a fist weapon whose first model is more than ten times as wide as
+  high: 13.3 to 15.1 for these, the next of the 42 fist weapons with both models 2.6. Not MOD4 for all fists: the Boxing Gloves would fall from 38 to 10 %.
+  Test: tools/sperm/test_fists.py (made-up models, 3 planted faults). On the owner's load order, into a scratch folder: of 5451 files exactly these changed: the icons of the
+  three, and the item pictures of five weapons, now 1 x 1 (also Dog Tag Fist and Recompense of the Fallen, the same shape; they have no weapon icon at all, wbatch.EXCLUDE).
+  A name is cut to the tile: "Holotag", "Dog Tag", "Plunkett's", "Reco." in S.A.C.K. now that the tiles are one cell wide.
 
 # 2026-12-25: rads and water at water, read out of the game's own prompt (chat/water-numbers) - from the game's code and earlier probes, nothing of it seen in the game
 - UpdateActivatePrompt (0x00775A00) fills two pairs of number and label, tiles 35 / 36 and 37 / 38 of the HUD. A thing with a water form (an activator, form type 0x15: sink,

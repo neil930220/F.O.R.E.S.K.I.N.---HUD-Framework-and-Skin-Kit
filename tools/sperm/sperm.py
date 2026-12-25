@@ -339,7 +339,7 @@ def main():
     if a.game_data: spec['game'] = os.path.dirname(os.path.abspath(a.game_data))
     t0 = time.time()
     print('Reading your load order ...')
-    import loadorder, ibatch, shortname, cartridge
+    import loadorder, ibatch, shortname, cartridge, weapons
     global SHORT_OV
     SHORT_OV = shortname.overrides(os.path.join(HERE, 'shortnames.ini'))
     for p in (os.path.join(HERE, 'shortnames_local.ini'), os.path.join(HERE, '..', 'shortnames_local.ini')):    # the player's own win
@@ -352,6 +352,7 @@ def main():
     def log(l): left_out.append(l); print(l)
     all_items = loadorder.items(src, log=log)
     if left_out: print('  %d plugin(s) left out: their items keep the Pip-Boy picture' % len(left_out))
+    weapons.lay_down(src, all_items)
     stopped = False
     if a.what in ('all', 'weapons'): stopped = run_weapons(spec, src, a, all_items)
     if a.what in ('all', 'items') and not stopped: stopped = run_items(spec, src, a, t0, all_items)

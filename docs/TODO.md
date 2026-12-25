@@ -12,17 +12,18 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Repaired on the way, each proven in the game: loops left with Return and quest cards (f475bbb), far places at a low MapZoom (03d1cb0), false hit flashes at Buffout,
   armour, perks (5befad7, fd6b035, a889cc5), the compass in houses whose north is turned (f5d1620), the Esc that ends typing in the editor (cbe1ad5).
 - The owner decides: EFT shows the game's enemy shield (the guide says so, the list expects none; way: StockHide.gek gives both tiles Prompt/none.dds). The prompt at
-  water has no rad and water numbers in EFT, CRT, Outlaw (the game's own prompt has them, the skins hide it): prepared on chat/water-numbers, see below.
+  water has rad and water numbers in EFT, CRT, Outlaw now (owner's yes 2026-12-25), see below.
 - Repaired after that, not seen in the game yet: a name with a % sign showed two (NOTES 2026-12-25; tools/selftest/batch2_names.py = start 7 of the self tests).
-- S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it (NOTES 2026-12-25). Not repaired: three fist weapons (Love Tap,
-  Plunkett's Valid Points, Holotag Fist) are nearly blank and 7 x 2 cells; cause and a repair of about ten lines in the same section. "TTW Weapon Icons" has the first two too.
+- S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it, fist weapons are no longer nearly blank (NOTES 2026-12-25).
+- "TTW Weapon Icons" (ttw/) still has two nearly blank pictures: WeapUniqueLoveTap and WeapUniqueJundersBrassKnuckles (Weapon/Left and Weapon/Right). Left as they are on
+  purpose (2026-12-25). S.P.E.R.M. 1.4 draws both right on the player's own computer, and its folder lies below that mod.
 - Small, not repaired: S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
 - At the release: "New in 1.4.3" at the top of FORESKIN's description (nexus/FORESKIN_nexus_page.txt has the changelog and the files tab, not that part).
 - Not tested: S.P.E.R.M. on Windows, a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.
 - The owner's own bank.ini needs VendorFilter=1 (the filter of Stewie's Tweaks is on there) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
   Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
 
-## Rads and water at water (chat/water-numbers, on chat/release-next) - NOT in the dev mods, NOT seen in the game, waits for the owner's yes
+## Rads and water at water (chat/water-numbers, merged into chat/release-next 2026-12-25 after the owner's "add them") - NOT seen in the game; goes into the dev mods with start 7 of the self tests, and stays there only if that passes
 - Channels TgtRads, TgtH2O, TgtHeal with TgtHasRads, TgtHasH2O, TgtHasHeal, read out of the game's own prompt by DxDrink.gek (core), and one line each in EFT, CRT
   (skin.ini + make_skin.py) and Outlaw (both places of its prompt, the same). Vanilla shows the game's prompt itself: nothing changed there. No DLL, no picture.
 - Outside the game: tools/hudsim/test_water.py (312 checks, 27 planted faults). In the game: the two "Water: ..." tests of start 7 on chat/selftest-water

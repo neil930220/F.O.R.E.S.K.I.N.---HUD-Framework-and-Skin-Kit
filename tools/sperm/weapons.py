@@ -10,6 +10,23 @@ CACHE = '_sperm_weapons.json'
 VERSION = 'w1'            # bump when the pictures change, so every weapon is drawn again
 REL = os.path.join('textures', 'FORESKIN')
 
+def lay_down(src, items):
+    """A fist weapon whose first model is the pair as worn on both hands (two small parts far apart: Love Tap, Plunkett's Valid
+    Points, Holotag Fist, Dog Tag Fist, Recompense of the Fallen, 13 to 15 times as wide as high; no other of the 42 fist
+    weapons has more than 2.6) is shown by its model on the ground (MOD4), like the plain Brass Knuckles: else its icon is
+    nearly blank and its item picture 7 x 2 cells large"""
+    import render
+    from nif import Nif
+    for r in items.values():
+        m = r['models']
+        if r['type'] != 'WEAP' or r.get('anim', 0) != 0 or not (m.get('MODL') and m.get('MOD4')): continue
+        k, g = (('meshes\\' + m[f]).lower().replace('/', '\\') for f in ('MODL', 'MOD4'))
+        if k not in src or g not in src: continue
+        try: P, _ = render.silhouette(Nif(src.read(k)))
+        except Exception: continue                          # (a model that cannot be read is named when it is drawn)
+        w, h = P.max(0) - P.min(0)
+        if w > 10 * h: r['models'] = dict(m, MODL=m['MOD4'])
+
 def collect(src, items):
     """{EditorID: (model key, anim type)} - the playable weapons among loadorder.items(). A weapon without a model of its
     own has its world model (MOD4: Brass Knuckles and other unarmed ones). A weapon that a later plugin renames has its
