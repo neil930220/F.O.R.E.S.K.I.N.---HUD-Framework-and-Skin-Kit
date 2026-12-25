@@ -126,9 +126,20 @@ class Stage:
                 s.setuifloat(m + k, v)
             s.setuistring(m + 'filename', tex + '%d.dds' % pic)
 
+    def moves(self):
+        """what StockTick.gek does for a prompt of another type (TgtPrmSet): MoveX.<Type> / MoveY.<Type> of the skin's widgets"""
+        s, w, t = self.s, 'HUDMainMenu/HSF_Root/HSFTyW/_', int(self.s.getuifloat('HUDMainMenu/_HSF+TgtPrmSet'))
+        if t < 0 or s.comp(w[:-2]) is None:
+            return
+        for i in range(int(s.getuifloat(w + 'n'))):
+            p = 'HUDMainMenu/HSF_Root/HSF_Skin/HSF_%s/_' % s.getuistring(w + 'w%d' % i)[1:]
+            for a in 'xy':
+                s.setuifloat(p + 't' + a, s.getuifloat(p + 't%d%s' % (t, a)))
+
     def settle(self, n=60, ms=60):
         for _ in range(2):
             self.s.tick(0, 6)
+        self.moves()
         self.s.tick(ms, n)
         f = self.s.compilescript('FORESKIN\\PromptLayout.gek')
         for _ in range(2):

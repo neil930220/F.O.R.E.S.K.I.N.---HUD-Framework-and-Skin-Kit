@@ -23,7 +23,8 @@ Bottom left     Weapon box  Your weapon, magazine (big) and pack (small). The ri
 Top right       When you come to a place: time, date, area and the name, written by hand outside and printed for
                 buildings and names like Vault 22. WANTED DEAD OR ALIVE while somebody is after you.
 Right           The active quest and what there is to do.
-Bottom right    What you look at: the key and what it does, the name, worth and weight, lock, whose it is.
+Bottom right    What you look at: the key and what it does, the name, worth and weight, lock, whose it is; at water what a
+                drink does: rads and H2O (without hardcore mode: health).
 Bottom middle   An eye while you sneak. The more it opens, the closer they are.
 Middle          A stroke of paint when a quest ends or you reach a new level; a red cross for a kill; red edges when you
                 are nearly dead, and DEAD.

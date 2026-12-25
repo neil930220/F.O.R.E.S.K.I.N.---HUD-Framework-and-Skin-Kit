@@ -1,0 +1,66 @@
+Int iHSFTy
+Int iHSFSmp
+Int iHSFK
+Int iHSFHasR
+Int iHSFHasW
+Int iHSFHasH
+Float fHSFR
+Float fHSFW
+Float fHSFH
+Float fHSFV
+String_Var sHSFR
+String_Var sHSFW
+String_Var sHSFH
+String_Var sHSFP
+String_Var sHSFLab
+String_Var sHSFNum
+
+; (1.4.3) DxDrink { prompt type, 1 = the editor's sample } - DxPrompt.gek calls it at water (type 11: open water, sinks, toilets,
+; wells) and once when it is gone. What the game's own prompt says beside "Drink", as channels: TgtRads, TgtH2O (Stewie's
+; Tweaks shows it in hardcore) or TgtHeal (what the plain game shows there), TgtHasRads / TgtHasH2O / TgtHasHeal = 1 when it does.
+; The game keeps them in its Info tile, also when a skin hides that: two numbers (justify_right_text) with a label each
+; (justify_left_text, the same index). A label it does not show has old words in it: visible counts. Which line it is, is told
+; by the game's own words for it, so any language does.
+Begin Function { iHSFTy, iHSFSmp }
+
+	If iHSFTy == 11 && iHSFSmp == 1
+		Let iHSFHasR := 1
+		Let fHSFR := 14
+		Let iHSFHasW := 1
+		Let fHSFW := 0 - 25
+	ElseIf iHSFTy == 11
+		Let sHSFR := GetStringSetting "sHUDRads"
+		Let sHSFW := GetStringSetting "sStatsH20Abbrev"
+		Let sHSFH := GetStringSetting "sHitPointsShort"
+		Let iHSFK := 0
+		While iHSFK < 2
+			Let sHSFP := Sv_Construct "HUDMainMenu/Info/justify_left_text:%.0f/" iHSFK
+			Let fHSFV := GetUIFloat (sHSFP + "visible")
+			Let sHSFLab := GetUIString (sHSFP + "string")
+			If Eval fHSFV > 0 && (Sv_Length sHSFLab) > 0
+				Let sHSFP := Sv_Construct "HUDMainMenu/Info/justify_right_text:%.0f/string" iHSFK
+				Let sHSFNum := GetUIString (sHSFP)
+				Let fHSFV := ToNumber sHSFNum
+				If Eval sHSFLab == sHSFR
+					Let iHSFHasR := 1
+					Let fHSFR := fHSFV
+				ElseIf Eval sHSFLab == sHSFW
+					Let iHSFHasW := 1
+					Let fHSFW := fHSFV
+				ElseIf Eval sHSFLab == sHSFH
+					Let iHSFHasH := 1
+					Let fHSFH := fHSFV
+				EndIf
+			EndIf
+			Let iHSFK += 1
+		Loop
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+TgtRads" fHSFR
+	SetUIFloat "HUDMainMenu/_HSF+TgtHasRads" iHSFHasR
+	SetUIFloat "HUDMainMenu/_HSF+TgtH2O" fHSFW
+	SetUIFloat "HUDMainMenu/_HSF+TgtHasH2O" iHSFHasW
+	SetUIFloat "HUDMainMenu/_HSF+TgtHeal" fHSFH
+	SetUIFloat "HUDMainMenu/_HSF+TgtHasHeal" iHSFHasH
+	Sv_Destruct sHSFR, sHSFW, sHSFH, sHSFP, sHSFLab, sHSFNum
+
+End

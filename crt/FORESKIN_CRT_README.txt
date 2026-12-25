@@ -28,7 +28,8 @@ Top right       The clock with weekday lamps and a tear-off calendar, the place 
 Top left        The game's messages on a strip of printer paper.
 Top middle      A paper compass with ink marks, punched tape for experience, a telegram with a stamp when a quest ends.
 Bottom middle   A polygraph while you sneak: the calmer the pen, the better.
-What you look at: key and action on label tape, a small tube with its picture, the name and the lock on paper.
+What you look at: key and action on label tape, a small tube with its picture, the name and the lock on paper; at water
+                what a drink does: rads and H2O (without hardcore mode: health).
 
 REQUIREMENTS
 ------------

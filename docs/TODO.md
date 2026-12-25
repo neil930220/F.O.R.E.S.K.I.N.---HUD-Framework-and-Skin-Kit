@@ -12,7 +12,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Repaired on the way, each proven in the game: loops left with Return and quest cards (f475bbb), far places at a low MapZoom (03d1cb0), false hit flashes at Buffout,
   armour, perks (5befad7, fd6b035, a889cc5), the compass in houses whose north is turned (f5d1620), the Esc that ends typing in the editor (cbe1ad5).
 - The owner decides: EFT shows the game's enemy shield (the guide says so, the list expects none; way: StockHide.gek gives both tiles Prompt/none.dds). The prompt at
-  water has no rad and water numbers in EFT, CRT, Outlaw (the game's own prompt has them, the skins hide it, no channel gives them).
+  water has no rad and water numbers in EFT, CRT, Outlaw (the game's own prompt has them, the skins hide it): prepared on chat/water-numbers, see below.
 - Repaired after that, not seen in the game yet: a name with a % sign showed two (NOTES 2026-12-25; tools/selftest/batch2_names.py = start 7 of the self tests).
 - S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it (NOTES 2026-12-25). Not repaired: three fist weapons (Love Tap,
   Plunkett's Valid Points, Holotag Fist) are nearly blank and 7 x 2 cells; cause and a repair of about ten lines in the same section. "TTW Weapon Icons" has the first two too.
@@ -21,6 +21,16 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - Not tested: S.P.E.R.M. on Windows, a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.
 - The owner's own bank.ini needs VendorFilter=1 (the filter of Stewie's Tweaks is on there) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
   Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
+
+## Rads and water at water (chat/water-numbers, on chat/release-next) - NOT in the dev mods, NOT seen in the game, waits for the owner's yes
+- Channels TgtRads, TgtH2O, TgtHeal with TgtHasRads, TgtHasH2O, TgtHasHeal, read out of the game's own prompt by DxDrink.gek (core), and one line each in EFT, CRT
+  (skin.ini + make_skin.py) and Outlaw (both places of its prompt, the same). Vanilla shows the game's prompt itself: nothing changed there. No DLL, no picture.
+- Outside the game: tools/hudsim/test_water.py (312 checks, 27 planted faults). In the game: the two "Water: ..." tests of start 7 on chat/selftest-water
+  (tools/selftest/batch2_water.py; that branch has the % tests too, and leaves the two out while the channels are not in the dev mods).
+- To see in the game: that DxDrink.gek compiles (JIP's GetStringSetting is new in our scripts), the numbers at a sink, a toilet, a well and open water with hardcore on and
+  off (without it health stands there, "RADS 14 / HP 5"), the same with a language patch.
+- To put it into the dev mods: Channels.xml, DxPrompt.gek, DxPromptAlt.gek, DxDrink.gek (new) and the three skin.ini - those last only merged with the dev copies
+  (the owner drags things in the game). Channels.xml needs a restart of the game.
 
 ## B.A.N.K. 1.1.1 on the game's own trade (chat/bank-hooks, 2026-12-24, on chat/review-fixes-2) - in FORESKIN - BANK (dev), TESTED in game 2026-12-24: self test at Moira and Chet all PASS with BANK.dll 0.6.1, not merged
 - Owner's pick from the UI hook catalogue, to ship as part of 1.1.1: Esc (T08-04), stock (T16-03), price (T16-06), the deal (T16-05), list refresh

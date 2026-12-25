@@ -21,6 +21,7 @@ Begin Function {}
 	Int iHSFReal
 	Int iHSFSet
 	Int iHSFNoNm
+	Int iHSFSmp
 	String_Var sHSFPic
 	String_Var sHSFBadge
 	Float fHSFLk
@@ -203,7 +204,9 @@ Begin Function {}
 	If fHSFPv == 1
 		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
 	EndIf
+	Let iHSFSmp := 0
 	If fHSFPv == 1 && iHSFT == 0
+		Let iHSFSmp := 1
 		Let iHSFT := GetUIFloat "HUDMainMenu/_HSF+SysPvPrm"
 		Let iHSFSet := iHSFT
 		If iHSFT < 1 || iHSFT > 21
@@ -217,6 +220,13 @@ Begin Function {}
 	EndIf
 
 	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtPrm"
+	; rads and water of the game's own prompt: at water, and once more when it is gone
+	If iHSFT == 11 || fHSFC == 11
+		Let rHSFC := CompileScript "FORESKIN\DxDrink.gek"
+		If Eval IsFormValid rHSFC
+			Call rHSFC iHSFT iHSFSmp
+		EndIf
+	EndIf
 	If fHSFC != iHSFT
 		SetUIFloat "HUDMainMenu/_HSF+TgtPrm" iHSFT
 		; (Sv_Split, not Ar_List: Ar_List takes 20 values at most)

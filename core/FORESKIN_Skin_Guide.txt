@@ -638,6 +638,10 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
              scale against Science)  TgtLockSkill (your Lockpick, or Science for a terminal)
              TgtCanUnlock (your skill is enough, or you have the key)  TgtHasKey
   containers TgtItems (kinds of things inside)  TgtEmpty
+  water      (1.4.3) what the game's own prompt says beside Drink - at open water, sinks, toilets, wells:
+             TgtRads  TgtH2O (hardcore, with Stewie's Tweaks: -25)  TgtHeal (the health that the plain game
+             shows in its place)  TgtHasRads TgtHasH2O TgtHasHeal (1 when the prompt has that line; without it
+             both are 0). E.g. Text=RADS {TgtRads} / H2O {TgtH2O} with ShowWhen=TgtOn & TgtHasH2O
   people     TgtHPCur TgtHPMax TgtHPRatio TgtDead  TgtPickpocket (the prompt is Pickpocket; TgtSteal
              is 1 then too - OWNED uses TgtSteal & !TgtPickpocket)
   places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
