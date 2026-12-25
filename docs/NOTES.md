@@ -4648,3 +4648,89 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   of the 58192 loose or 596571 packed files of the game and the other mods here; the decompiled source has three `for` lines in common with ours, MUX, VUI+ and the limb HUD none.
 - /tmp is memory on the owner's computer, with a limit per user (80 %). Test output there counts too: at the limit every program of the user gets "disk quota exceeded" (19:30, a wine prefix of
   390 MB from each run of editor/test/bank.sh).
+
+## J.E.R.K. prototype (hand-charged flashlight, `jerk/`, 2026-12-24) - not yet run in game
+- VegasShaders 1.1.5 draws the flashlight and rewrites the Pip-Boy light every frame (its src/effects/Flashlight/
+  Flashlight.cpp:322-341), so SetLightTraitNumeric / SetNiLightValue on that light do not last. What a script can change
+  is its settings: `NVRGetSetting` / `NVRSetSetting "Shaders.Flashlight.Main" "Dimmer" | "Distance"` (src/core/
+  CommandManager.cpp:192-193), in memory only; the toml is written by the VegasShaders menu's Save.
+- One NVRSetSetting that changes something took about 8-10 ms (VegasShaders log, at load): change in steps, never per
+  frame. So flicker = `TogglePipBoyLight 0 / 1` (JIP; no argument = state; a read in the same frame as a switch lags).
+- Cartographer's presets set the same Dimmer / Distance: keep the last written value, and take any other value found
+  there as the new base.
+- `*` AuxVars survive a load within one game session: reset them in the `ln_` script. U (scancode 22) was free in the
+  active profile (inis, scripts, plugin script text); binds kept in saves cannot be seen.
+
+## Sounds without a plugin file: volume, pitch, stopping (J.E.R.K., 2026-12-25; from the JIP LN NVSE 57.30 source, not yet heard in game)
+- A copy of a sound form (`TempCloneForm UIItemGenericUp` + `SetSoundSourceFile`) can also name one of the game's own files
+  inside "Fallout - Sound.bsa"; nothing has to be shipped. The game's own ambient records say `.wav` for files that are `.ogg` in the archive.
+- `SetSoundTraitNumeric snd 3 n` = n dB quieter (whole numbers, only quieter), `snd 2 n` = pitch: +1 percent a step upwards,
+  -0.5 percent a step downwards (n -100 .. 100, so 0.5x .. 2x), not while the record's random-pitch flag (0) is set.
+  Both also change what is playing at that moment (functions_jip/jip_fn_sound.h, Cmd_SetSoundTraitNumeric_Execute).
+- "PlaySound cannot be stopped" is wrong with JIP: `StopSound snd` ends every playing instance of that form,
+  `IsSoundPlaying snd` asks (same file). `SetSoundFlag snd 4 1` is the loop flag (0x10). So a loop whose pitch follows a value
+  (a coil hum) should be possible: clone, loop flag, PlaySound, trait 2 now and then, StopSound. Not tried.
+- The game plays its reload sounds 4 - 12 dB down, equip sounds 5 - 15, UI items 16 (SNDD / SNDX static attenuation).
+- 2026-12-25: J.E.R.K. ships its own wavs instead (`jerk/sound/fx/jerk/`, first 29 files, 14 groups), cut and mixed by `jerk/tools/sfx.py`
+  from generated ElevenLabs takes; the takes are not in the repo (HSF_dev_attic/jerk-sfx-in). Bald's choice for the hits: the deep
+  dull thunk with a little of the rattling one under it. Each group is as loud as the game's sounds it replaced (loudest 50 ms, K curve).
+  `sfx.json` = dB taken off and number of files, read by `sounds.py`, which writes Sounds.gek. Order: sfx.py, sounds.py, and after a
+  change of CUES or LEAD kinetic.py and squeeze.py. The set of the game's own sounds is commit d304252.
+  An install has to copy `jerk/sound` as well.
+- 2026-12-25 later (Bald: "add 發電嗡嗡聲, make the drum sound lower, add bit spring sound"): the thunk 5.5 dB down and without its boom
+  under 170 Hz; springs in every hit (a creak in the 0.1 s before it, `sounds.HIT`, and a short twang); the generator's hum.
+  The hum is NOT a loop: every stroke plays its own swell of 0.85 - 1 s that is loudest at the hit and runs down, so they overlap to
+  one hum that breathes with the strokes, and it ends by itself whatever happens to the scripts. Its pitch goes up to 12 percent
+  higher with the charge (trait 2, set before each play). HumOff.gek (StopSound on its forms) cuts it at every interrupt, in every
+  menu and at a load. [Sound] Hum, HumVolume. 37 files, 17 groups. Not heard in game yet: StopSound and trait 2 on clones.
+
+## A settings page without an esp: MCM Extender (J.E.R.K., 2026-12-25; read from its scripts 1.6.3 and its wiki, not yet run in game)
+- MCM Extender (Stentorious, Nexus 93642; needs The Mod Configuration Menu) builds a page from `Data/MCM/<Name>.json`. No esp, and
+  the mod does not need it: without it nobody reads the file. Guide: github.com/Stentorious/MCMExtender/wiki/JSON-Structure-Guide.
+- option `type`: 0 heading, 1 list (up to 10), 2 / 2.5 whole / decimal slider, 3 key, 4 ON / OFF, 5 box, 6 own two words, 7 text, 8 two or
+  three sliders, 9 colour. `title`, `mouse`, `suffix`, `string` ... may be a variable (`form` + `auxVar` + `key`): a line whose words change.
+- a colour per line: `decimalcolor` (red * 65536 + green * 256 + blue; in the scripts, not in the guide) or `systemcolor` (2 red, 3 green). The
+  whole line has one colour, title and value together.
+- order after a change: SetValue.gek writes the variable, then `call` runs (`file`: value, menu, submenu, option, json), next frame the page is
+  read again. "Defaults" does that for every option. With `configINI` it writes the ini itself, but only numbers and only when the
+  menu closes. J.E.R.K. leaves that out: Mcm.gek writes JERK.ini at once (Set.gek) and reads all of it again (Conf.gek), so the ini is the
+  only place where a setting lives.
+- Set.gek changes one line of an ini and keeps the rest byte for byte: ReadStringFromFile, slices, `WriteStringToFile path 0 "%z" (s)`.
+  SetINIString under Wine drops empty lines. WriteStringToFile with append 0 writes the text as it is (skin.backup.ini of 2026-12-03 has the
+  size and bytes of its original), with append 1 it puts the line break BEFORE the text.
+- the master switch ([Main] Enabled, "J.E.R.K.: On / Off"): Tick.gek hands over to Off.gek, which takes everything back in the first frame. The
+  menu itself never touches the hands: the switch and a new device (*JERKNd) are acted on in the first frame of the game after it.
+- an ini that the game has written differs from the shipped one: an install must merge it (keep the values), not compare it.
+## The Squeeze's own model (J.E.R.K., 2026-12-25; Bald: "a more real engineer generator design, I like the handmade style"; not yet seen in game)
+- `squeeze.nif` + `generator.dds` / `generator_n.dds` are our own model; geometry source `jerk/tools/prop/generator.py` (reference: it was built in another chat,
+  textures and all are not made again by a script here; the dark lamp glass under JERKLampRed was added after it). Dial, needle, lamp and springs still use `squeeze.dds` / `squeeze_n.dds`: an install needs all four.
+  The first Squeeze (scrapper.py) is commit 4959b96. `prop/press.py` is a second design with six coils that is NOT in the mod: model, textures and clips in commit a3409d4.
+- Drive: rack on the lever (radius 5.275), pinion .286 = 18.44 x the lever (192 degrees for a full press), ratchet, gear A, gear B = -4.4 A, rotor = -4.7 B, so 11 turns
+  of the rotor for a press. Moving nodes ##JERKPinion, ##JERKGearA, ##JERKGearB, ##JERKRotor (about their own y), numbers in squeeze.py.
+- Gear A, gear B and the rotor are in NO clip: `JERK/Wheels.gek` turns them every frame with SetNifBlockRotation, as Meter.gek does the needle. They were in the clips first
+  (ece23bd) and Bald saw them roll round when the device was put away: the look at the meter ended at -144 (A) and -72 (B) degrees, the stow began at 0. That looks the same
+  on a wheel with five spokes, but the engine blends between two clips by the real rotation. After letting go of U at any moment it was up to 180 degrees. Rule: a multiple
+  of a wheel's symmetry is no loop where clips are blended.
+- Wheels.gek gets the presses from Squeeze.gek (*JERKGs, *JERKGe, *JERKGh, written by duo.py). A's ratchet: a press takes it along, else it runs on (11.6 / s), never back; it
+  stands at the latest 0.8 s after letting go. B and the rotor are true when slow and come near 1560 and 2100 degrees a second when fast: a true 11 turns in a sixth of a
+  second only flickers. A itself does up to 38 degrees a frame at 60 fps, more than half of its spoke pitch: for a frame or two the spokes can seem to turn back.
+- The pinion turns with the lever and stays in the clips. It stops at 178 instead of 192 degrees (squeeze.pinned): from more than 180 a blend takes the other way round.
+- `test/dryrun.py gears` (2 min) runs all this frame by frame through every way the clips can follow each other, blends included. The preview film now runs the real Wheels.gek
+  and blends as long as BlendIn says (it had 0.1 s for all; the roll was in the old film too, only single frames of it had been looked at).
+- KF keys of something that turns fast: kfw.py keeps two keys less than 90 degrees apart, or the short way round between them is the wrong one.
+- pose.FILL: the open frame counts as full, or the fingers go through its thin sheets into the hollow. For the same reason the right hand's grip has `firm` 0.25: the fingers
+  bend less with each squeeze than on the solid old box (they went .26 in, now .14 at most).
+- The hum is not tied to the wheels: it is one sound for each squeeze and swells to the moment the lever is home, which is when the rotor is fastest.
+
+## J.E.R.K. 1.0.0, release candidate (2026-12-25, not uploaded, not tagged)
+- Zip: `jerk/tools/package.py OUTDIR` packs the last commit (not the dev mod) and then unpacks and checks it: names, letters, leftovers, paths of
+  this computer. Version in five places: Boot.gek (console and log), JERK.json (pageTitle), JERK_README.txt, ln_JERK.txt, VERSION in dryrun.py.
+- Ships with Device=Kinetic, Enabled=1, ChargeKey=22 and Debug=0 (no log). `dryrun.py release` starts it without an ini, with the ini of every
+  commit so far and without kNVSE.
+- kNVSE is REQUIRED for the hands: ForcePlayIdle and ForceStopIdle are its commands (main.cpp, REG_CMD; there in v37 and v40, not in the source of October
+  2023). It was not in the README before. Without it Prop.gek does not compile, Dev.gek says so in the console and the key charges with empty hands.
+- Lowest versions: CompileScript needs xNVSE 6.3.3, JIP LN 57.30 needs 6.3.4, JohnnyGuitar 5.28 needs 6.4.9; JohnnyGuitar 5.x and kNVSE want JIP LN 57.30
+  exactly. GetPipBoyMode is in JohnnyGuitar since 3.50 at the latest, GetTimePlayed since 2.60. Run in game only with 6.4.9 / 57.30 / 5.28 / kNVSE 37.
+- The clips hold 62 bones of the game's 1st-person skeleton each: fixed distances between the joints (the skeleton's own numbers, no movement) and
+  rotations from our tools. No key comes from another KF; the tools open KFs only to play our own again.
+- `jerk/tools/page.py OUTDIR`: the four pictures for the page. The arms in them are the plain game's.

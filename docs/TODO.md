@@ -3,6 +3,14 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## J.E.R.K. 1.0.0 (chat/jerk-proto) - UPLOADED to Nexus by the owner 2026-12-25
+- Zip, page text and pictures: HSF_dev_attic/release/jerk-1.0.0 (zip packed from 4b56165, sha256 753021a9b43afdfe). Page text: nexus/JERK_nexus_page.txt, its
+  LINK-TO-JERK is still to fill in.
+- In JERK (dev) is 1716674, not the zip: the same but for the version, Debug=1, texts and messages. The zip itself has not been run in the game.
+- Not tried in the game: New Vegas Reloaded; no shaders at all; the base game without TTW; removing it in the middle of a save; a gamepad.
+- Open question to the owner: do the Squeeze's gears stand still while it is put away (Wheels.gek, 1716674)? No log can show it. Since that install
+  the logs have 1 round with the Squeeze and 8 with the Kinetic with a weapon to put away, it came back each time, no script error.
+
 ## RELEASE FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 - merged into main and packed 2026-12-25 (owner: "合併並打包"), main pushed to GitHub (owner: "推上去"), NOT uploaded
 - HSF_dev_attic/release/1.4.3: zips/ and nexus/ ("READ ME FIRST.txt" has the order and which file goes into which field). Hashes and checks: NOTES "FORESKIN 1.4.3 packed".
 - Order of the upload: S.P.E.R.M. first, as a release on GitHub with the tag sperm-v1.4 (the owner makes it): the pages of S.A.C.K. and B.A.N.K. link to it. Then FORESKIN, EFT, S.A.C.K., B.A.N.K.

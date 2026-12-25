@@ -1,0 +1,15 @@
+Ref rHSFFn
+
+Begin Function {}
+
+	; the device goes away: the models and the hum at once, then Prop.gek's state 7 stops the clip in the next frame and gives a
+	; weapon that was out back
+	Let rHSFFn := CompileScript "JERK\Hold.gek"
+	Call rHSFFn 0
+	Let rHSFFn := CompileScript "JERK\HumOff.gek"
+	Call rHSFFn
+	PlayerRef.AuxVarSetFlt "*JERKAn" 7
+	PlayerRef.AuxVarSetFlt "*JERKAt" 0
+	PlayerRef.AuxVarSetFlt "*JERKAk" 0
+
+End

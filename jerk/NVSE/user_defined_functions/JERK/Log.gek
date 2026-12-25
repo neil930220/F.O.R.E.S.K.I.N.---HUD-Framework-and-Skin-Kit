@@ -1,0 +1,11 @@
+String_Var sHSFT
+Float fHSFV
+
+Begin Function { sHSFT, fHSFV }
+
+	; one line for Config\JERK\JERK.log (Debug=1): a text and a number
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") == 1
+		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: %z (%.0f)" (sHSFT) fHSFV
+	EndIf
+
+End

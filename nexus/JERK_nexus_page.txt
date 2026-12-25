@@ -1,0 +1,123 @@
+=== NEXUS PAGE FOR J.E.R.K. (new page - paste the parts into the matching Nexus fields) ===
+Page: LINK-TO-JERK (new) - release 1.0.0
+
+--- Mod name ---
+J.E.R.K. - Junction-based Emergency Recharge Kit (hand-charged flashlight)
+
+--- Brief overview (summary, 350 characters max) ---
+Your Pip-Boy light runs on a battery now, and you charge it by hand, Metro Exodus style. Shake the Kinetic or squeeze the Squeeze, with your own two hands, in first person, animated, with sound. The needle on the device shows the charge. No HUD, no esp, settings in the MCM. Light: On. J.E.R.K.: Off? There is a switch for that.
+
+--- Category ---
+Gameplay (or Immersion, if the list has it)
+
+--- Requirements (Nexus requirement fields) ---
+Nexus:     xNVSE                    (67883)   note: "6.4.9 or newer"
+Nexus:     JIP LN NVSE Plugin       (58277)   note: "57.30"
+Nexus:     JohnnyGuitar NVSE        (66927)   note: "5.28 or newer"
+Nexus:     kNVSE Animation Plugin   (71336)   note: "the hands. Made and played with version 37"
+Optional:  MCM Extender             (93642)   note: "1.6.3 or newer, for the settings page"
+Optional:  The Mod Configuration Menu (42507) note: "needed by MCM Extender"
+No DLC needed.
+
+--- AI disclosure (asked in the upload form) ---
+Tags:         "AI-Generated Content" and "AI Media"
+Explanation:  The scripts, the animations, the Squeeze generator and the battery (models and textures) were made with an AI coding assistant (Claude) that wrote the scripts which build them. The Kinetic model and the dial of the Squeeze come from models made by ChatGPT, reworked for the game. The sounds were generated with ElevenLabs, then cut and mixed. The idea, the design decisions and the testing in the game are mine. The page text and the rendered pictures were made with Claude too.
+
+--- Permissions (Nexus permission settings, 2026 layout) ---
+Re-upload:                              Allowed with credit
+Conversion (other games):               Allowed with credit
+Modification:                           Allowed with credit
+Asset use:                              Allowed with credit
+Earning donation points (using assets): Allowed
+Monetisation (third-party):             Not allowed
+AI Modification & Training:             (your call - the default is Ask me)
+Forks/Parallel versions:                Allowed with credit
+Author notes:   Change it, build your own device for it, share it. Credit ImBald if you upload it. The sounds may be used inside another mod, but not re-uploaded on their own as a sound pack (terms of the tool they were made with).
+
+--- Credits (Nexus Credits field) ---
+Inspired by the hand-pumped charger of Metro Exodus (4A Games) - not affiliated, no assets from that game. Hands through kNVSE, models and sounds through JIP LN NVSE, settings page through MCM Extender. Sounds generated with ElevenLabs.
+
+--- Description (BBCode) ---
+[center][size=6][b]J.E.R.K.[/b][/size]
+Junction-based Emergency Recharge Kit
+[i]a flashlight you have to work for[/i]
+
+[size=5][b]Light: [color=#6aa84f]On[/color]
+J.E.R.K.: [color=#cc0000]Off[/color][/b][/size][/center]
+
+[line]
+The Pip-Boy light has been running for two hundred years on nothing but optimism. Not any more. It has a battery now, the battery runs out, and the only power plant for miles is your right hand.
+
+[size=4][b]What it does[/b][/size]
+[list]
+[*][b]A battery for your light[/b] - about 8 minutes of light from full to empty. It only drains while the light is on, never in menus. As it runs low the light reaches less far, gets darker, flickers, and goes out at the worst possible moment.[/*]
+[*][b]Charge it by hand[/b] - hold [b]U[/b]. Your weapon goes away, the generator comes out in your right hand and the battery in your left, with a cable between them. About 16 seconds of honest work from empty to full.[/*]
+[*][b]Read the meter[/b] - let go and you turn the device round and look at the dial, then put it away and get your weapon back. Just want to check? Tap [b]U[/b]. The needle is the charge, the red lamp means trouble. No bar on the HUD, no message in the corner.[/*]
+[*][b]Drops everything when it has to[/b] - attack, aim, get hit or open a menu and it stops at once, and what you have charged so far stays charged. Nobody wants to be caught in the middle of it.[/*]
+[*][b]Full sound[/b] - springs, weights, ratchet, and a generator hum that rises with every stroke and gets higher as the battery fills up.[/*]
+[*][b]No esp[/b] - no load order slot, and you can add it to a running save.[/*]
+[/list]
+[size=4][b]Pick your device[/b][/size]
+[list]
+[*][b]Kinetic[/b] (default) - a scrap dumbbell with coils on both ends and weights on springs. You shake it. Vigorously. From the elbow. We spent a lot of time getting the wrist right.[/*]
+[*][b]Squeeze[/b] - a hand dynamo with its works showing: the lever pulls a rack, the rack turns brass gears, and the gears spin a magnet wheel between two coils, about 11 turns for one full squeeze. It runs on for a moment after you let go.[/*]
+[*][b]None[/b] - nothing in your hands, the key just charges. For the shy.[/*]
+[/list]
+[size=4][b]J.E.R.K.: Off[/b][/size]
+The master switch is in the MCM. Off gives you the plain game's flashlight back: full brightness, no battery, the key does nothing. Your charge is kept for when you change your mind. You will.
+
+[size=4][b]Options[/b][/size]
+In the Mod Configuration Menu, all of them work at once: J.E.R.K.: On / Off, Device (Kinetic, Squeeze, None), Charge key (keyboard or mouse button), Light on a full charge (1 - 120 minutes), Time to fill it (2 - 120 seconds, we do not judge), Low warning, Volume, and a switch for each group of sounds.
+Without the MCM, and for the finer settings (when the light starts to fade, how it flickers), edit config\JERK\JERK.ini. It is explained line by line and read each time a save is loaded.
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*][url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url] 6.4.9 or newer[/*]
+[*][url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE[/url] 57.30[/*]
+[*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] 5.28 or newer[/*]
+[*][url=https://www.nexusmods.com/newvegas/mods/71336]kNVSE Animation Plugin[/url] - for the hands. Without it the key still charges, but you see nothing[/*]
+[*]Optional: [url=https://www.nexusmods.com/newvegas/mods/93642]MCM Extender[/url] 1.6.3 or newer with [url=https://www.nexusmods.com/newvegas/mods/42507]The Mod Configuration Menu[/url], for the settings page[/*]
+[/list]
+No DLC, no TTW and no [url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] needed, although they go well together.
+
+[size=4][b]Works with[/b][/size]
+[list]
+[*][b]VegasShaders[/b], with its flashlight switched on - this is what I play with. The light gets shorter and darker as the battery drains.[/*]
+[*][b]New Vegas Reloaded[/b], with its flashlight switched on (it is off by default) - made for it, because it has the same settings (4.4), but [b]not tried in the game yet[/b]. Tell me how it goes.[/*]
+[*][b]No shaders[/b] - battery, hands and sounds are the same. The light flickers and goes out, but does not get weaker before that. Also not tried in the game yet.[/*]
+[*][b]Tale of Two Wastelands[/b] and [b]Enhanced Movement[/b] - played with both. The plain game without TTW should be fine, nothing of TTW is used, but I have not tried it.[/*]
+[*][b]Do not combine with[/b] [url=https://www.nexusmods.com/newvegas/mods/98905]Better Flashlight NVSE[/url] - it has a battery of its own and switches NVR's flashlight off. Two batteries, one light, no winners.[/*]
+[/list]
+[size=4][b]Good to know[/b][/size]
+[list]
+[*]In third person, in power armour, in water or sitting down there is no animation: hold the key and it charges, with the number on the screen, because you cannot see the dial.[/*]
+[*]The charge key can be a keyboard key or a mouse button, not a gamepad button.[/*]
+[*]Do not save VegasShaders' or NVR's own settings menu while the light is dim, or the dim light gets saved as your normal one. Charge first, or switch J.E.R.K.: Off.[/*]
+[/list]
+[size=4][b]Install and uninstall[/b][/size]
+Install with your mod manager and load your save. You start with a full battery.
+To remove it: set J.E.R.K.: Off, go back into the game for a moment, save, uninstall. Four small numbers stay in the save and nothing reads them.
+
+[size=4][b]Something wrong?[/b][/size]
+Set Debug=1 in JERK.ini, load a save, let it happen again and post config\JERK\JERK.log (with Mod Organizer: overwrite\config\JERK\).
+
+[size=4][b]Credits[/b][/size]
+[list]
+[*]Inspired by the hand-pumped charger of Metro Exodus (4A Games). Not affiliated; no assets from that game are used.[/*]
+[*]Made with AI tools, as the tags say: scripts, animations, the Squeeze and the battery with Claude, the Kinetic model and the dial with ChatGPT, sounds with ElevenLabs. Ideas, decisions and testing by hand. Naturally.[/*]
+[*]The authors of xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, kNVSE, MCM and MCM Extender, without whom none of this would move.[/*]
+[/list]
+
+--- Files tab: 1.0.0 upload ---
+Main file
+  Name:        J.E.R.K.
+  Version:     1.0.0
+  File:        JERK-1.0.0.zip
+  Description: The hand-charged flashlight with both devices, Kinetic and Squeeze. Needs xNVSE, JIP LN NVSE, JohnnyGuitar NVSE and kNVSE. No esp.
+
+--- Changelog (Nexus changelog, version 1.0.0) ---
+First release: battery for the Pip-Boy light, two hand generators (Kinetic and Squeeze) with first-person animations and sounds, settings page in the MCM.
+
+--- Images (suggestion) ---
+Main image: jerk-page-1.jpg (Kinetic in the hands). Then jerk-page-2.jpg (Squeeze in the hands), jerk-page-3.jpg (its meter in the red), jerk-page-4.jpg (both devices). Caption for all four: "Rendered from the mod's own files, not a screenshot".
+Still to make in the game: one screenshot in a dark place with the light nearly dead, and the MCM page with J.E.R.K.: Off.

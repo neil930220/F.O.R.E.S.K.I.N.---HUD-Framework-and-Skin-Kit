@@ -1,0 +1,154 @@
+Begin Function {}
+
+	; J.E.R.K. start, at every load: gives VegasShaders its own light values back (a save loaded while the light was
+	; dim), reads JERK.ini and starts Tick.gek (every frame, game mode only: nothing runs in menus).
+	; No NVR command in here: without VegasShaders and New Vegas Reloaded this file would not compile and nothing would run.
+	; In the save game: _JERKCharge (0 - 100), _JERKDied (1 = the light went out empty) and _JERKOff (1 = saved in the
+	; middle of a blink), JIP AuxVars on the player.
+	; All names with * are temporary: they live until the game is closed, also over a load.
+	Ref rHSFFn
+	Ref rHSFIni
+	Float fHSFV
+	Float fHSFW
+	Int iHSFNv
+	Ref rHSFNvr
+	String_Var sHSFSh
+
+	Let rHSFIni := CompileScript "JERK\Ini.gek"
+	If Eval !(IsFormValid rHSFIni)
+		PrintC "[J.E.R.K.] a script did not compile - see nvse.log"
+		Return
+	EndIf
+
+	; the shaders. *JERKShd 2 = their flashlight can be made weaker, 1 = there, but its flashlight is off, 0 = none: then the
+	; light only blinks and goes out. VegasShaders and New Vegas Reloaded both register as NewVegasReloaded (-1 = not there)
+	Let iHSFNv := 0
+	If Eval (GetPluginVersion "NewVegasReloaded") >= 0
+		Let rHSFFn := CompileScript "JERK\Apply.gek"
+		Let rHSFNvr := CompileScript "JERK\Nvr.gek"
+		If Eval (IsFormValid rHSFFn) && (IsFormValid rHSFNvr)
+			Call rHSFFn 1 1
+			Let iHSFNv := Call rHSFNvr 0
+		Else
+			PrintC "[J.E.R.K.] the light will not get weaker: a script for the shaders did not compile - see nvse.log"
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKShd" iHSFNv
+
+	; JERK.ini
+	Let rHSFFn := CompileScript "JERK\Conf.gek"
+	If Eval !(IsFormValid rHSFFn)
+		PrintC "[J.E.R.K.] a script did not compile - see nvse.log"
+		Return
+	EndIf
+	Call rHSFFn
+	; no message for the state that a load brings
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKUp"
+	PlayerRef.AuxVarSetFlt "*JERKUa" fHSFV
+	PlayerRef.AuxVarSetFlt "*JERKPl" 0
+	PlayerRef.AuxVarSetFlt "*JERKQt" 2000
+	PlayerRef.AuxVarSetFlt "*JERKFu" 1
+
+	; a save that has never seen this mod
+	If Eval (PlayerRef.AuxVarSize "_JERKCharge") < 1
+		Let fHSFV := Call rHSFIni "Battery:StartCharge" 100 0 100
+		PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFV
+		PlayerRef.AuxVarSetFlt "_JERKDied" 0
+		PlayerRef.AuxVarSetFlt "_JERKOff" 0
+	EndIf
+
+	; the running state from the start
+	; saved while the light was off for a blink: Tick.gek ends that blink half a second from now
+	PlayerRef.AuxVarSetFlt "*JERKBl" 0
+	If Eval (PlayerRef.AuxVarGetFlt "_JERKOff") == 1
+		PlayerRef.AuxVarSetFlt "*JERKBl" 500
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKGr" 0
+	PlayerRef.AuxVarSetFlt "*JERKGs" 0
+	PlayerRef.AuxVarSetFlt "*JERKKt" 0
+	PlayerRef.AuxVarSetFlt "*JERKPt" 0
+	PlayerRef.AuxVarSetFlt "*JERKLk" 0
+	PlayerRef.AuxVarSetFlt "*JERKWn" 0
+	PlayerRef.AuxVarSetFlt "*JERKFl" 0
+	PlayerRef.AuxVarSetFlt "*JERKCk" 0
+	PlayerRef.AuxVarSetFlt "*JERKRt" 0
+	PlayerRef.AuxVarSetFlt "*JERKRf" 1
+	PlayerRef.AuxVarSetFlt "*JERKDf" 1
+	Let fHSFV := GetTimePlayed 0
+	PlayerRef.AuxVarSetFlt "*JERKT" fHSFV
+
+	; ---- the device. First what a load in the middle of it left behind: the models are taken away
+	Let rHSFFn := CompileScript "JERK\Hold.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKAn" 0
+	PlayerRef.AuxVarSetFlt "*JERKAt" 0
+	PlayerRef.AuxVarSetFlt "*JERKAk" 0
+	PlayerRef.AuxVarSetFlt "*JERKMo" 0
+	PlayerRef.AuxVarSetFlt "*JERKLo" 0
+	PlayerRef.AuxVarSetFlt "*JERKAp" (0 - 1)
+	; saved while the weapon was put away for it: state 7 of Prop.gek takes it out again
+	If Eval (PlayerRef.AuxVarGetFlt "_JERKWpn") == 1
+		PlayerRef.AuxVarSetFlt "*JERKAn" 7
+	EndIf
+
+	; the readout, once per game session
+	If Eval (IsComponentLoaded "HUDMainMenu/JERKRead") != 1
+		InjectUIComponent "HUDMainMenu" "<text name=%qJERKRead%q><visible>0</visible><string></string><font>2</font><justify>2</justify><systemcolor>1</systemcolor><alpha>255</alpha><depth>5</depth><x><copy src=%qscreen()%q trait=%qwidth%q/><div>2</div></x><y><copy src=%qscreen()%q trait=%qheight%q/><mul>0.7</mul></y></text> "
+	EndIf
+	SetUIFloat "HUDMainMenu/JERKRead/visible" 0
+
+	; the version: here, on the MCM page (JERK.json, pageTitle), in JERK_README.txt and ln_JERK.txt
+	PrintC "[J.E.R.K.] 1.0.0"
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") == 1
+		WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K. 1.0.0"
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKUp") == 1
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "J.E.R.K.: On"
+		Else
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "J.E.R.K.: Off"
+		EndIf
+		Let fHSFV := PlayerRef.AuxVarGetFlt "_JERKCharge"
+		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "loaded, charge %.1f" fHSFV
+		If iHSFNv == 0
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "light: no shaders to use - it blinks and goes out, but does not get weaker"
+		Else
+			Let sHSFSh := "New Vegas Reloaded"
+			If Eval (FileExists "nvse\plugins\VegasShaders.dll")
+				Let sHSFSh := "VegasShaders"
+			EndIf
+			If iHSFNv == 2
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "light: %z with its flashlight - it gets weaker" (sHSFSh)
+			Else
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "light: %z without its flashlight - it blinks and goes out, but does not get weaker (looked at again at the next load)" (sHSFSh)
+			EndIf
+			Call rHSFNvr 1
+		EndIf
+		Let fHSFV := PlayerRef.AuxVarSize "*JERKSr"
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKDb"
+		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "sound: %g sounds, %g dB down" fHSFV fHSFW
+	EndIf
+
+	Sv_Destruct sHSFSh
+
+	; which device, its clips (the last lines of the log)
+	Let rHSFFn := CompileScript "JERK\Dev.gek"
+	If Eval IsFormValid rHSFFn
+		Call rHSFFn
+	Else
+		PlayerRef.AuxVarSetFlt "*JERKMd" 0
+		PrintC "[J.E.R.K.] a script of the device did not compile - see nvse.log"
+	EndIf
+
+	Let rHSFFn := CompileScript "JERK\Menu.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 2
+	EndIf
+	Let rHSFFn := CompileScript "JERK\Tick.gek"
+	If Eval IsFormValid rHSFFn
+		SetGameMainLoopCallback rHSFFn 1 1 1
+	Else
+		PrintC "[J.E.R.K.] Tick.gek did not compile - see nvse.log"
+	EndIf
+
+End

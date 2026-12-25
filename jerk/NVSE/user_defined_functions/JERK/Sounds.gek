@@ -1,0 +1,89 @@
+Array_Var aHSFA
+Int iHSFDb
+Int iHSFHu
+Int iHSFI
+Ref rHSFFn
+Ref rHSFS
+
+Begin Function { iHSFDb, iHSFHu }
+
+	; made by jerk/tools/sounds.py: a form for each sound (Clone.gek), every one so many dB quieter and iHSFDb
+	; more for the master volume, the hum iHSFHu on top. *JERKSr the forms, *JERKSo the first one of each group, *JERKSn how many it has, *JERKSl the
+	; one that was heard last. The forms live until the game is closed: they are made again only when one is gone
+	If Eval (PlayerRef.AuxVarSize "*JERKSr") == 37
+		Let iHSFI := 0
+		While iHSFI < 37
+			Let rHSFS := PlayerRef.AuxVarGetRef "*JERKSr" iHSFI
+			If Eval !(IsFormValid rHSFS)
+				PlayerRef.AuxVarErase "*JERKSr"
+				Let iHSFI := 37
+			EndIf
+			Let iHSFI += 1
+		Loop
+	Else
+		PlayerRef.AuxVarErase "*JERKSr"
+	EndIf
+	Let rHSFFn := CompileScript "JERK\Clone.gek"
+	; 0 heavy
+	Call rHSFFn 0 "fx\jerk\heavy_1.wav" (13 + iHSFDb)
+	Call rHSFFn 1 "fx\jerk\heavy_2.wav" (13 + iHSFDb)
+	Call rHSFFn 2 "fx\jerk\heavy_3.wav" (13 + iHSFDb)
+	Call rHSFFn 3 "fx\jerk\heavy_4.wav" (13 + iHSFDb)
+	Call rHSFFn 4 "fx\jerk\heavy_5.wav" (13 + iHSFDb)
+	; 1 light
+	Call rHSFFn 5 "fx\jerk\light_1.wav" (18 + iHSFDb)
+	Call rHSFFn 6 "fx\jerk\light_2.wav" (18 + iHSFDb)
+	Call rHSFFn 7 "fx\jerk\light_3.wav" (18 + iHSFDb)
+	; 2 press
+	Call rHSFFn 8 "fx\jerk\press_1.wav" (10 + iHSFDb)
+	Call rHSFFn 9 "fx\jerk\press_2.wav" (10 + iHSFDb)
+	Call rHSFFn 10 "fx\jerk\press_3.wav" (10 + iHSFDb)
+	Call rHSFFn 11 "fx\jerk\press_4.wav" (10 + iHSFDb)
+	Call rHSFFn 12 "fx\jerk\press_5.wav" (10 + iHSFDb)
+	; 3 release
+	Call rHSFFn 13 "fx\jerk\release_1.wav" (15 + iHSFDb)
+	Call rHSFFn 14 "fx\jerk\release_2.wav" (15 + iHSFDb)
+	Call rHSFFn 15 "fx\jerk\release_3.wav" (15 + iHSFDb)
+	; 4 hum
+	Call rHSFFn 16 "fx\jerk\hum_1.wav" (21 + iHSFDb + iHSFHu)
+	Call rHSFFn 17 "fx\jerk\hum_2.wav" (21 + iHSFDb + iHSFHu)
+	Call rHSFFn 18 "fx\jerk\hum_3.wav" (21 + iHSFDb + iHSFHu)
+	; 5 hum_low
+	Call rHSFFn 19 "fx\jerk\hum_low_1.wav" (25 + iHSFDb + iHSFHu)
+	Call rHSFFn 20 "fx\jerk\hum_low_2.wav" (25 + iHSFDb + iHSFHu)
+	; 6 s_hum
+	Call rHSFFn 21 "fx\jerk\s_hum_1.wav" (23 + iHSFDb + iHSFHu)
+	Call rHSFFn 22 "fx\jerk\s_hum_2.wav" (23 + iHSFDb + iHSFHu)
+	Call rHSFFn 23 "fx\jerk\s_hum_3.wav" (23 + iHSFDb + iHSFHu)
+	; 7 k_draw
+	Call rHSFFn 24 "fx\jerk\k_draw.wav" (16 + iHSFDb)
+	; 8 s_draw
+	Call rHSFFn 25 "fx\jerk\s_draw.wav" (16 + iHSFDb)
+	; 9 k_stow
+	Call rHSFFn 26 "fx\jerk\k_stow.wav" (18 + iHSFDb)
+	; 10 s_stow
+	Call rHSFFn 27 "fx\jerk\s_stow.wav" (16 + iHSFDb)
+	; 11 turn
+	Call rHSFFn 28 "fx\jerk\turn_1.wav" (16 + iHSFDb)
+	Call rHSFFn 29 "fx\jerk\turn_2.wav" (16 + iHSFDb)
+	; 12 flicker
+	Call rHSFFn 30 "fx\jerk\flicker_1.wav" (19 + iHSFDb)
+	Call rHSFFn 31 "fx\jerk\flicker_2.wav" (19 + iHSFDb)
+	Call rHSFFn 32 "fx\jerk\flicker_3.wav" (19 + iHSFDb)
+	; 13 low
+	Call rHSFFn 33 "fx\jerk\low.wav" (12 + iHSFDb)
+	; 14 dead
+	Call rHSFFn 34 "fx\jerk\dead.wav" (8 + iHSFDb)
+	; 15 back
+	Call rHSFFn 35 "fx\jerk\back.wav" (11 + iHSFDb)
+	; 16 full
+	Call rHSFFn 36 "fx\jerk\full.wav" (17 + iHSFDb)
+	Let aHSFA := Ar_List 0, 5, 8, 13, 16, 19, 21, 24, 25, 26, 27, 28, 30, 33, 34, 35, 36
+	PlayerRef.AuxVarSetFromArr "*JERKSo" aHSFA
+	Let aHSFA := Ar_List 5, 3, 5, 3, 3, 2, 3, 1, 1, 1, 1, 2, 3, 1, 1, 1, 1
+	PlayerRef.AuxVarSetFromArr "*JERKSn" aHSFA
+	Let aHSFA := Ar_List 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	PlayerRef.AuxVarSetFromArr "*JERKSl" aHSFA
+	Let aHSFA := Ar_Null
+
+End

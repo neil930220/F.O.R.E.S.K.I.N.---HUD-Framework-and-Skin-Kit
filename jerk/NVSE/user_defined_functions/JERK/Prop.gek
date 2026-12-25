@@ -1,0 +1,342 @@
+Int iHSFHeld
+Float fHSFDt
+Int iHSFAn
+Int iHSFHere
+Int iHSFHit
+Int iHSFWp
+Int iHSFAc
+Int iHSFWhy
+Int iHSFV
+Int iHSFK
+Int iHSFClip
+Int iHSFCq
+Int iHSFCe
+Int iHSFG
+Float fHSFAt
+Float fHSFAdd
+Float fHSFV
+Float fHSFW
+Float fHSFLen
+Ref rHSFHold
+Ref rHSFPlay
+Ref rHSFEnd
+Ref rHSFLog
+Ref rHSFFn
+Ref rHSFWas
+Ref rHSFNow
+
+Begin Function { iHSFHeld, fHSFDt }
+
+	; The device in the hands, one frame. Gives the percent that a finished stroke adds. Called by Tick.gek while the key
+	; is held or *JERKAn is not 0.
+	; *JERKAn: 0 nothing, 1 the weapon is being put away, 2 the models hang in the hands, 3 draw, 4 shake, 5 inspect,
+	;   6 stow, 7 away, the weapon comes back. *JERKAt = milliseconds in it (game speed).
+	; *JERKMo, this press of the key: 0 not decided, 1 the device, 2 charge without it (Tick.gek counts the pumps),
+	;   3 nothing until the key is let go.
+	; _JERKWpn (in the save) 1 = the weapon was out and has to come out again.
+	Let rHSFHold := CompileScript "JERK\Hold.gek"
+	Let rHSFPlay := CompileScript "JERK\Play.gek"
+	Let rHSFEnd := CompileScript "JERK\End.gek"
+	Let rHSFLog := CompileScript "JERK\Log.gek"
+	Let fHSFAdd := 0
+	Let iHSFWhy := 0
+	Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+	Let fHSFAt := PlayerRef.AuxVarGetFlt "*JERKAt"
+	Let fHSFV := GetGlobalTimeMultiplier
+	Let fHSFAt += fHSFDt * fHSFV
+	Let rHSFFn := CompileScript "JERK\Here.gek"
+	Let iHSFHere := Call rHSFFn
+	Let iHSFWp := PlayerRef.IsWeaponOut
+	Let iHSFAc := PlayerRef.GetAnimAction
+	Let iHSFHit := 0
+	If IsControlPressed 4
+		Let iHSFHit := 1
+	ElseIf IsControlPressed 6
+		Let iHSFHit := 1
+	EndIf
+
+	If iHSFAn == 7
+		; ---- away: stop the clip, then the weapon. The time stands still while the weapon cannot come out
+		If iHSFHere < 2
+			PlayerRef.AuxVarSetFlt "*JERKAt" fHSFAt
+		EndIf
+		Let iHSFClip := PlayerRef.AuxVarGetFlt "*JERKAp"
+		If iHSFClip >= 0
+			PlayerRef.AuxVarSetFlt "*JERKAp" (0 - 1)
+			Let rHSFNow := PlayerRef.AuxVarGetRef "*JERKId" iHSFClip
+			Let iHSFV := PlayerRef.IsIdlePlayingEx rHSFNow
+			If iHSFV == 1
+				PlayerRef.ForceStopIdle 2
+			EndIf
+		EndIf
+		Let fHSFV := PlayerRef.AuxVarGetFlt "_JERKWpn"
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKAk"
+		Let iHSFV := PlayerRef.GetDead
+		If fHSFV != 1 || iHSFV != 0
+			Let iHSFWhy := 1
+		ElseIf iHSFHere < 2
+			If iHSFWp == 1 && fHSFAt >= 250
+				Call rHSFLog "the weapon is out again, ms" fHSFAt
+				Let iHSFWhy := 1
+			ElseIf fHSFAt >= 8000
+				Call rHSFLog "the weapon did not come out, given up, ms" fHSFAt
+				Let iHSFWhy := 1
+			ElseIf fHSFAt >= fHSFW && iHSFAc != 0
+				; not again while the equip animation (0) runs
+				PlayerRef.SetWeaponOut 1
+				Let fHSFW := fHSFAt + 1000
+				PlayerRef.AuxVarSetFlt "*JERKAk" fHSFW
+			EndIf
+		EndIf
+		If iHSFWhy == 1
+			PlayerRef.AuxVarSetFlt "_JERKWpn" 0
+			PlayerRef.AuxVarSetFlt "*JERKAn" 0
+			PlayerRef.AuxVarSetFlt "*JERKAt" 0
+		EndIf
+		; the key again where the hands cannot work: charge without them
+		If iHSFHeld == 1 && (iHSFHere == 1 || iHSFHere == 2)
+			If Eval (PlayerRef.AuxVarGetFlt "*JERKMo") == 0
+				PlayerRef.AuxVarSetFlt "*JERKMo" 2
+			EndIf
+		EndIf
+
+	ElseIf iHSFAn == 0
+		; ---- the key is down and nothing is decided yet
+		PlayerRef.AuxVarSetFlt "*JERKAt" fHSFAt
+		If GetPCUsingIronSights
+			Let iHSFHit := 1
+		EndIf
+		Let iHSFV := PlayerRef.IsIdlePlaying
+		If iHSFHere == 1 || iHSFHere == 2
+			PlayerRef.AuxVarSetFlt "*JERKMo" 2
+		ElseIf iHSFHit == 1
+			PlayerRef.AuxVarSetFlt "*JERKMo" 3
+		ElseIf iHSFHere == 3 || (iHSFAc >= 0 && iHSFAc < 12)
+			; knocked down, or reloading, equipping, firing: wait for its end while the key stays down
+		ElseIf iHSFV != 0
+			; another mod's hand animation: wait a moment, then charge without the device
+			If fHSFAt > 1500
+				PlayerRef.AuxVarSetFlt "*JERKMo" 2
+			EndIf
+		Else
+			PlayerRef.AuxVarSetFlt "*JERKMo" 1
+			PlayerRef.AuxVarSetFlt "*JERKAt" 0
+			PlayerRef.AuxVarSetFlt "*JERKLo" 0
+			PlayerRef.AuxVarSetFlt "*JERKAp" (0 - 1)
+			PlayerRef.AuxVarErase "*JERKWe"
+			Let rHSFNow := PlayerRef.GetEquippedObject 5
+			If Eval IsFormValid rHSFNow
+				PlayerRef.AuxVarSetRef "*JERKWe" rHSFNow
+			EndIf
+			PlayerRef.AuxVarSetFlt "_JERKWpn" iHSFWp
+			If iHSFWp == 1
+				PlayerRef.SetWeaponOut 0
+				PlayerRef.AuxVarSetFlt "*JERKAn" 1
+			Else
+				Let iHSFWhy := 100
+			EndIf
+		EndIf
+
+	Else
+		; ---- the device is out or on its way
+		PlayerRef.AuxVarSetFlt "*JERKAt" fHSFAt
+		; what ends it at once
+		Let rHSFNow := PlayerRef.GetEquippedObject 5
+		Let rHSFWas := PlayerRef.AuxVarGetRef "*JERKWe"
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKLo"
+		If iHSFHere > 0
+			Let iHSFWhy := iHSFHere
+		ElseIf iHSFHit == 1
+			Let iHSFWhy := 4
+		ElseIf fHSFV == 1
+			Let iHSFWhy := 5
+		ElseIf rHSFNow != rHSFWas
+			Let iHSFWhy := 6
+		ElseIf iHSFAn >= 2 && iHSFWp == 1
+			Let iHSFWhy := 7
+		ElseIf iHSFAn >= 3 && iHSFAc >= 0 && iHSFAc < 12 && iHSFAc != 8
+			; stagger, reload, a grenade ... (8 = only a recoil)
+			Let iHSFWhy := 8
+		EndIf
+
+		If iHSFWhy > 0
+			PlayerRef.AuxVarSetFlt "*JERKLo" 0
+			Call rHSFLog "stopped, 1 view 2 seat or water 3 down 4 attack 5 loading 6 other weapon 7 weapon out 8 action:" iHSFWhy
+			If iHSFWhy == 8
+				Call rHSFLog "that action was" iHSFAc
+			EndIf
+			Call rHSFEnd
+			; the rest of this press: charge without the device where that is the way, else nothing
+			If iHSFHeld == 1
+				Let iHSFV := 3
+				If iHSFWhy < 3
+					Let iHSFV := 2
+				EndIf
+				PlayerRef.AuxVarSetFlt "*JERKMo" iHSFV
+			EndIf
+
+		ElseIf iHSFAn == 1
+			If iHSFWp == 0 && (iHSFAc < 0 || iHSFAc > 11)
+				Call rHSFLog "the weapon is away, ms" fHSFAt
+				Let iHSFWhy := 100
+			ElseIf fHSFAt >= 2500
+				If iHSFWp == 1
+					; the game does not let go of the weapon: leave everything as it was, only show the charge
+					PlayerRef.SetWeaponOut 1
+					PlayerRef.AuxVarSetFlt "_JERKWpn" 0
+					PlayerRef.AuxVarSetFlt "*JERKAn" 0
+					PlayerRef.AuxVarSetFlt "*JERKAt" 0
+					PlayerRef.AuxVarSetFlt "*JERKMo" 3
+					Call rHSFLog "the weapon stays out - no device, ms" fHSFAt
+					Let rHSFFn := CompileScript "JERK\Show.gek"
+					Call rHSFFn 0
+				Else
+					Let iHSFWhy := 100
+				EndIf
+			EndIf
+
+		ElseIf iHSFAn == 2
+			; one frame after the models: the first clip finds them
+			Call rHSFPlay 0
+			PlayerRef.AuxVarSetFlt "*JERKAn" 3
+
+		Else
+			; ---- a clip runs
+			Let iHSFClip := PlayerRef.AuxVarGetFlt "*JERKAp"
+			Let fHSFLen := PlayerRef.AuxVarGetFlt "*JERKLn" iHSFClip
+			Let rHSFNow := PlayerRef.AuxVarGetRef "*JERKId" iHSFClip
+			Let iHSFV := PlayerRef.IsIdlePlayingEx rHSFNow
+			If iHSFV == 0 && fHSFAt > 150
+				If fHSFAt >= fHSFLen - 150
+					Let fHSFAt := fHSFLen
+				ElseIf Eval (PlayerRef.AuxVarGetFlt "*JERKAr") == 0
+					Call rHSFPlay iHSFClip
+					PlayerRef.AuxVarSetFlt "*JERKAr" 1
+					Let iHSFWhy := 50
+				Else
+					Call rHSFLog "the clip does not play - without the device from here, clip" iHSFClip
+					Call rHSFEnd
+					Let iHSFWhy := 50
+					If iHSFHeld == 1
+						PlayerRef.AuxVarSetFlt "*JERKMo" 2
+					EndIf
+				EndIf
+			EndIf
+			If iHSFWhy == 0
+				If iHSFHeld == 1
+					PlayerRef.AuxVarSetFlt "*JERKMo" 1
+				EndIf
+				; the clip's sounds that are due (20 ms early at most, like the strokes); one that is late by a tenth of a
+				; second or more, after a hitch, is left out
+				Let iHSFCq := PlayerRef.AuxVarGetFlt "*JERKCq"
+				Let iHSFK := iHSFClip + 1
+				Let iHSFCe := PlayerRef.AuxVarGetFlt "*JERKCs" iHSFK
+				If iHSFCq < iHSFCe
+					Let rHSFFn := CompileScript "JERK\Sound.gek"
+					While iHSFCq < iHSFCe
+						Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKCu" iHSFCq
+						Let fHSFW := Floor (fHSFV / 100)
+						If fHSFW > fHSFAt + 20
+							Let iHSFCe := iHSFCq
+						Else
+							If fHSFW > fHSFAt - 100
+								Let iHSFG := fHSFV - fHSFW * 100
+								Call rHSFFn iHSFG
+							EndIf
+							Let iHSFCq += 1
+						EndIf
+					Loop
+					PlayerRef.AuxVarSetFlt "*JERKCq" iHSFCq
+				EndIf
+				If iHSFAn == 4
+					; the end of a stroke: its share of PumpAdd by the time it took
+					Let iHSFK := PlayerRef.AuxVarGetFlt "*JERKAk"
+					If iHSFClip == 1
+						Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKK1" iHSFK
+					ElseIf iHSFClip == 2
+						Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKK2" iHSFK
+					Else
+						Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKK3" iHSFK
+					EndIf
+					If fHSFV > 0 && fHSFAt + 20 >= fHSFV
+						Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKAl"
+						Let fHSFAdd := fHSFV - fHSFW
+						Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKPAd"
+						Let fHSFAdd := fHSFAdd * fHSFW
+						Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKPMs"
+						Let fHSFAdd := fHSFAdd / fHSFW
+						PlayerRef.AuxVarSetFlt "*JERKAl" fHSFV
+						Let iHSFK += 1
+						PlayerRef.AuxVarSetFlt "*JERKAk" iHSFK
+					EndIf
+				EndIf
+				; what comes next (20 ms early: the clips meet in the same pose)
+				Let iHSFV := 0
+				If fHSFAt + 20 >= fHSFLen
+					Let iHSFV := 1
+				EndIf
+				If iHSFAn == 4 && iHSFHeld == 0
+					PlayerRef.AuxVarSetFlt "*JERKAn" 5
+					Call rHSFPlay 4
+				ElseIf iHSFAn == 3 && iHSFHeld == 0 && iHSFV == 0
+					; let go while the hands wait before the first stroke: the look at the meter from there
+					Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKWt" 0
+					Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKWt" 1
+					If fHSFAt >= fHSFV && fHSFAt < fHSFW
+						PlayerRef.AuxVarSetFlt "*JERKAn" 5
+						Call rHSFPlay 6
+					EndIf
+				ElseIf iHSFAn == 5 && iHSFHeld == 1
+					Let iHSFWhy := 60
+				ElseIf iHSFV == 1
+					If iHSFAn == 6
+						If iHSFHeld == 1
+							; the key again during the stow: draw it once more, the weapon stays away
+							PlayerRef.AuxVarSetFlt "*JERKAn" 3
+							Call rHSFPlay 0
+						Else
+							Call rHSFEnd
+						EndIf
+					ElseIf iHSFAn == 5
+						PlayerRef.AuxVarSetFlt "*JERKAn" 6
+						Call rHSFPlay 5
+					ElseIf iHSFHeld == 1
+						Let iHSFWhy := 60
+					Else
+						PlayerRef.AuxVarSetFlt "*JERKAn" 5
+						Call rHSFPlay 4
+					EndIf
+				EndIf
+				If iHSFWhy == 60
+					; a shake clip, never the same one twice
+					Let iHSFK := iHSFClip
+					While iHSFK == iHSFClip
+						Let iHSFK := Rand 1 4
+						If iHSFK > 3
+							Let iHSFK := 3
+						EndIf
+					Loop
+					PlayerRef.AuxVarSetFlt "*JERKAn" 4
+					Call rHSFPlay iHSFK
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+
+	If iHSFWhy == 100
+		; hands free: the models into them
+		PlayerRef.AuxVarSetFlt "*JERKAt" 0
+		PlayerRef.AuxVarSetFlt "*JERKAn" 2
+		Let iHSFV := Call rHSFHold 1
+		If iHSFV != 1
+			PlayerRef.AuxVarSetFlt "*JERKMd" 0
+			Call rHSFLog "the models did not attach - no device until the next load" 0
+			Call rHSFEnd
+			If iHSFHeld == 1
+				PlayerRef.AuxVarSetFlt "*JERKMo" 2
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue fHSFAdd
+
+End

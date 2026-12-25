@@ -1,0 +1,91 @@
+String_Var sHSFSec
+String_Var sHSFKey
+String_Var sHSFNew
+String_Var sHSFT
+String_Var sHSFL
+String_Var sHSFA
+String_Var sHSFB
+String_Var sHSFQ
+Int iHSFP
+Int iHSFN
+
+Begin Function { sHSFSec, sHSFKey, sHSFNew }
+
+	; one value into Config\JERK\JERK.ini: only that line changes, every other line and all comments stay as they are.
+	; (SetINIString would do it too, but under Wine and Proton it throws the empty lines away)
+	Let sHSFQ := sHSFSec + ":" + sHSFKey
+	Let sHSFA := GetINIString (sHSFQ) "JERK/JERK"
+	If Eval sHSFA == sHSFNew
+		Sv_Destruct sHSFSec sHSFKey sHSFNew sHSFT sHSFL sHSFA sHSFB sHSFQ
+		Return
+	EndIf
+	Let sHSFT := ReadStringFromFile "Data/Config/JERK/JERK.ini"
+	Let iHSFN := Sv_Length sHSFT
+	If iHSFN < 10 || iHSFN > 15000
+		; no such file, or longer than one string may be
+		SetINIString (sHSFQ) (sHSFNew) "JERK/JERK"
+	Else
+		; a line break in front, so that every line begins with one
+		Let sHSFL := Sv_Construct "%r"
+		Let sHSFT := sHSFL + sHSFT
+		Let sHSFA := sHSFL + "[" + sHSFSec + "]"
+		Let iHSFP := Sv_Find (sHSFA) sHSFT
+		If iHSFP < 0
+			; the section is not there (an older ini): at the end
+			Let sHSFT := sHSFT + sHSFL + "[" + sHSFSec + "]" + sHSFL + sHSFKey + "=" + sHSFNew + sHSFL
+		Else
+			; sHSFA all up to the section's name, sHSFB the rest from there
+			Let iHSFP += Sv_Length sHSFA
+			Let iHSFN := iHSFP - 1
+			Let sHSFA := sHSFT[0:iHSFN]
+			Let sHSFB := sHSFL
+			If Eval iHSFP < (Sv_Length sHSFT)
+				Let sHSFB := sHSFT[iHSFP:-1]
+			EndIf
+			; the line of the key in this section, else a new one right behind the section's name
+			Let sHSFT := sHSFL + sHSFKey + "="
+			Let iHSFP := Sv_Find (sHSFT) sHSFB
+			Let sHSFT := sHSFL + "["
+			Let iHSFN := Sv_Find (sHSFT) sHSFB
+			If iHSFN >= 0 && iHSFP > iHSFN
+				Let iHSFP := (0 - 1)
+			EndIf
+			If iHSFP < 0
+				Let sHSFT := sHSFA + sHSFL + sHSFKey + "=" + sHSFNew + sHSFB
+			Else
+				Let iHSFN := iHSFP + (Sv_Length sHSFKey) + 1
+				Let sHSFA := sHSFA + sHSFB[0:iHSFN]
+				Let iHSFN += 1
+				; the old value goes: on to the next line break. sHSFT what comes after the value
+				Let sHSFT := sHSFL
+				If Eval iHSFN < (Sv_Length sHSFB)
+					Let sHSFB := sHSFB[iHSFN:-1]
+					Let iHSFP := Sv_Find (sHSFL) sHSFB
+					If iHSFP == 0
+						Let sHSFT := sHSFB
+					ElseIf iHSFP > 0
+						; 13 = the first half of a Windows line break
+						Let iHSFN := iHSFP - 1
+						If Eval (Sv_GetChar sHSFB iHSFN) == 13
+							Let iHSFP := iHSFN
+						EndIf
+						Let sHSFT := sHSFB[iHSFP:-1]
+					EndIf
+				EndIf
+				Let sHSFT := sHSFA + sHSFNew + sHSFT
+			EndIf
+		EndIf
+		Let sHSFT := sHSFT[1:-1]
+		WriteStringToFile "Data/Config/JERK/JERK.ini" 0 "%z" (sHSFT)
+	EndIf
+	; does the game read back what was written
+	Let sHSFA := GetINIString (sHSFQ) "JERK/JERK"
+	If Eval sHSFA != sHSFNew
+		PrintC "[J.E.R.K.] JERK.ini could not be written"
+	EndIf
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") == 1
+		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "ini: %z=%z" (sHSFQ) (sHSFA)
+	EndIf
+	Sv_Destruct sHSFSec sHSFKey sHSFNew sHSFT sHSFL sHSFA sHSFB sHSFQ
+
+End

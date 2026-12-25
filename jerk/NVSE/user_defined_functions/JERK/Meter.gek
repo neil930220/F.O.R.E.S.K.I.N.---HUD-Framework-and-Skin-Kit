@@ -1,0 +1,88 @@
+Float fHSFC
+Float fHSFDt
+Int iHSFKick
+Float fHSFP
+Float fHSFV
+Float fHSFW
+Float fHSFS
+Int iHSFHide
+Ref rHSFFn
+
+Begin Function { fHSFC, fHSFDt, iHSFKick }
+
+	; the generator's meter for a charge: needle, red lamp, dial light. iHSFKick 1 = a stroke has just ended: the needle
+	; jumps and settles. fHSFDt in milliseconds.
+	; the needle hangs on a spring (*JERKNp where it is in percent, *JERKNv its speed per second): a small overshoot
+	Let fHSFP := PlayerRef.AuxVarGetFlt "*JERKNp"
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKNv"
+	Let fHSFS := fHSFDt / 1000
+	If fHSFS > 0.04
+		Let fHSFS := 0.04
+	EndIf
+	If iHSFKick == 1
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
+			Let fHSFV += 75
+		Else
+			; the Kinetic is shaken fast: smaller, so that it can be read
+			Let fHSFV += 45
+		EndIf
+	EndIf
+	Let fHSFW := (fHSFC - fHSFP) * 256 - fHSFV * 13
+	Let fHSFV += fHSFW * fHSFS
+	Let fHSFP += fHSFV * fHSFS
+	If fHSFP < 0 - 1.5
+		Let fHSFP := 0 - 1.5
+		Let fHSFV := 0
+	ElseIf fHSFP > 102
+		Let fHSFP := 102
+		Let fHSFV := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKNp" fHSFP
+	PlayerRef.AuxVarSetFlt "*JERKNv" fHSFV
+	; empty is 42 degrees to the left, full 40 to the right: about z on the Kinetic's round top, about y on the Squeeze's
+	; upright dial (*JERKDv 2). JIP turns the other way round than the model's own numbers
+	Let fHSFW := fHSFP * 0.82 - 42
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
+		Let fHSFW := 0 - fHSFW
+		PlayerRef.SetNifBlockRotation "##JERKNeedle_JERK" 0 fHSFW 0 0 2
+		Let rHSFFn := CompileScript "JERK\Wheels.gek"
+		Call rHSFFn fHSFDt
+	Else
+		PlayerRef.SetNifBlockRotation "##JERKNeedle_JERK" 0 0 fHSFW 0 2
+	EndIf
+
+	; the red lamp: dark above LowAt, slow below it, fast below 5 percent, dark when empty. Hiding the glowing glass
+	; (flag 0) shows the dark one under it
+	Let iHSFHide := 1
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKLow"
+	If fHSFC > 0 && fHSFC <= fHSFW
+		Let fHSFS := 1000
+		If fHSFC < 5
+			Let fHSFS := 280
+		EndIf
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKLb"
+		Let fHSFW += fHSFDt
+		If fHSFW >= fHSFS
+			Let fHSFW := 0
+		EndIf
+		PlayerRef.AuxVarSetFlt "*JERKLb" fHSFW
+		If fHSFW < fHSFS * 0.5
+			Let iHSFHide := 0
+		EndIf
+	EndIf
+	PlayerRef.SetNifBlockFlag "JERKLampRed_JERK" 0 iHSFHide 2
+
+	; the light behind the dial: full down to RangeFrom, then down with the charge
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKS1"
+	Let fHSFW := fHSFC / fHSFW
+	If fHSFW > 1
+		Let fHSFW := 1
+	EndIf
+	Let fHSFS := fHSFW * 0.42
+	PlayerRef.SetMaterialPropertyValue "JERKDial_JERK" 3 fHSFS
+	Let fHSFS := fHSFW * 0.3
+	PlayerRef.SetMaterialPropertyValue "JERKDial_JERK" 4 fHSFS
+	Let fHSFS := fHSFW * 0.15
+	PlayerRef.SetMaterialPropertyValue "JERKDial_JERK" 5 fHSFS
+
+End

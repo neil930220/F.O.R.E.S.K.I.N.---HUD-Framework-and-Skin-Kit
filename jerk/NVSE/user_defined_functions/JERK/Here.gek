@@ -1,0 +1,47 @@
+Begin Function {}
+
+	; May the hands work now? 0 = yes, 1 = no first person arms for it (third person, power armour), 2 = the hands are
+	; busy with the place (furniture, swimming), 3 = nothing goes at all (dead, knocked down, kill camera, Pip-Boy up)
+	Int iHSFV
+	Int iHSFW
+	Ref rHSFArm
+
+	Let iHSFV := 0
+	Let iHSFW := IsPC1stPerson
+	If iHSFW == 0
+		Let iHSFV := 1
+	EndIf
+	Let rHSFArm := PlayerRef.GetEquippedObject 2
+	If Eval IsFormValid rHSFArm
+		Let iHSFW := IsPowerArmor rHSFArm
+		If iHSFW == 1
+			Let iHSFV := 1
+		EndIf
+	EndIf
+	Let iHSFW := PlayerRef.GetSitting
+	If iHSFW != 0
+		Let iHSFV := 2
+	EndIf
+	Let iHSFW := IsPlayerSwimming
+	If iHSFW != 0
+		Let iHSFV := 2
+	EndIf
+	Let iHSFW := PlayerRef.GetDead
+	If iHSFW != 0
+		Let iHSFV := 3
+	EndIf
+	Let iHSFW := PlayerRef.GetIsRagdolled
+	If iHSFW != 0
+		Let iHSFV := 3
+	EndIf
+	Let iHSFW := IsInKillCam
+	If iHSFW != 0
+		Let iHSFV := 3
+	EndIf
+	Let iHSFW := GetPipBoyMode
+	If iHSFW != 0
+		Let iHSFV := 3
+	EndIf
+	SetFunctionValue iHSFV
+
+End

@@ -1,0 +1,36 @@
+Int iHSFLog
+Int iHSFRes
+Float fHSFOn
+Float fHSFDist
+Float fHSFDim
+
+Begin Function { iHSFLog }
+
+	; What the shader mod says about its flashlight. Gives 2 = it is on and has values, 1 = it is off or has none (a missing
+	; setting reads as 0). iHSFLog 1 = the values also go into JERK.log.
+	; This file and Apply.gek are the only ones with NVR commands: without VegasShaders or New Vegas Reloaded they do not
+	; compile, so Boot.gek asks GetPluginVersion first and Tick.gek looks at *JERKShd.
+	Let fHSFOn := NVRGetSetting "Shaders.Flashlight.Status" "Enabled"
+	Let fHSFDist := NVRGetSetting "Shaders.Flashlight.Main" "Distance"
+	Let fHSFDim := NVRGetSetting "Shaders.Flashlight.Main" "Dimmer"
+	Let iHSFRes := 2
+	If fHSFOn == 0
+		Let iHSFRes := 1
+	ElseIf fHSFDist <= 0 && fHSFDim <= 0
+		Let iHSFRes := 1
+	EndIf
+	If iHSFLog == 1
+		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "flashlight of the shaders: Enabled %g, Distance %g, Dimmer %g" fHSFOn fHSFDist fHSFDim
+		; an indoor value of its own there replaces Main's, which is all that Apply.gek changes. VegasShaders: -1 = none,
+		; New Vegas Reloaded does not have these settings and gives 0
+		Let fHSFDist := NVRGetSetting "Shaders.Flashlight.Interiors" "Distance"
+		Let fHSFDim := NVRGetSetting "Shaders.Flashlight.Interiors" "Dimmer"
+		If iHSFRes == 2
+			If fHSFDist > 0 || fHSFDim > 0
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "note: the shaders have their own indoor flashlight values (Distance %g Dimmer %g): the light does not change indoors" fHSFDist fHSFDim
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFRes
+
+End

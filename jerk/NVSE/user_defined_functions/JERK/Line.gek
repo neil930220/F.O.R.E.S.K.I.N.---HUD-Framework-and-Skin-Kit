@@ -1,0 +1,28 @@
+Int iHSFWhat
+Int iHSFOn
+
+Begin Function { iHSFWhat, iHSFOn }
+
+	; the two lines on top of the MCM page, words and colour (red * 65536 + green * 256 + blue, and the menu's own colour 3 green
+	; or 2 red where it does not know the first). 0 = Light, 1 = J.E.R.K.
+	If iHSFWhat == 0
+		If iHSFOn == 1
+			PlayerRef.AuxVarSetStr "*JERKTl" "Light: On" 0
+			PlayerRef.AuxVarSetFlt "*JERKCl" 4652890 0
+			PlayerRef.AuxVarSetFlt "*JERKGl" 3 0
+		Else
+			PlayerRef.AuxVarSetStr "*JERKTl" "Light: Off" 0
+			PlayerRef.AuxVarSetFlt "*JERKCl" 16727085 0
+			PlayerRef.AuxVarSetFlt "*JERKGl" 2 0
+		EndIf
+	ElseIf iHSFOn == 1
+		PlayerRef.AuxVarSetStr "*JERKTm" "J.E.R.K.: On" 0
+		PlayerRef.AuxVarSetFlt "*JERKCm" 4652890 0
+		PlayerRef.AuxVarSetFlt "*JERKGm" 3 0
+	Else
+		PlayerRef.AuxVarSetStr "*JERKTm" "J.E.R.K.: Off" 0
+		PlayerRef.AuxVarSetFlt "*JERKCm" 16727085 0
+		PlayerRef.AuxVarSetFlt "*JERKGm" 2 0
+	EndIf
+
+End

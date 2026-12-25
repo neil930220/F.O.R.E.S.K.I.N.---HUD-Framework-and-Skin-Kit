@@ -1,0 +1,47 @@
+Begin Function {}
+
+	; every frame in menu mode. While the device is out a menu (dialogue, container, terminal, VATS, Pip-Boy ...)
+	; puts it away at once. Not the pause menu (1013): there the game stands still and goes on after it. Loading: the
+	; player's model may be gone just now, so Prop.gek ends it in the first frame after the loading.
+	Int iHSFAn
+	Int iHSFM
+	Ref rHSFFn
+	Int iHSFOn
+	; the pause menu: is the light on, for the first line of the MCM page (a blink counts as on). *JERKPl 1 off, 2 on = already said
+	Let iHSFM := MenuMode 1013
+	If iHSFM == 1
+		Let iHSFOn := TogglePipBoyLight
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKGr") > 0
+			Let iHSFOn := PlayerRef.AuxVarGetFlt "*JERKGs"
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "_JERKOff") == 1
+			Let iHSFOn := 1
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKPl") != (iHSFOn + 1)
+			PlayerRef.AuxVarSetFlt "*JERKPl" (iHSFOn + 1)
+			Let rHSFFn := CompileScript "JERK\Line.gek"
+			Call rHSFFn 0 iHSFOn
+		EndIf
+	EndIf
+	; no hum in any menu
+	Let rHSFFn := CompileScript "JERK\HumOff.gek"
+	Call rHSFFn
+	Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+	If iHSFAn < 1 || iHSFAn > 6
+		Return
+	EndIf
+	Let iHSFM := MenuMode 1007
+	If iHSFM == 1
+		PlayerRef.AuxVarSetFlt "*JERKLo" 1
+		Return
+	EndIf
+	Let iHSFM := MenuMode 1013
+	If iHSFM == 1
+		Return
+	EndIf
+	Let rHSFFn := CompileScript "JERK\Log.gek"
+	Call rHSFFn "a menu opened - away with it, state" iHSFAn
+	Let rHSFFn := CompileScript "JERK\End.gek"
+	Call rHSFFn
+
+End

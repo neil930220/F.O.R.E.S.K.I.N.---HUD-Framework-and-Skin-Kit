@@ -1,0 +1,127 @@
+Float fHSFDt
+Float fHSFT
+Float fHSFD
+Float fHSFS
+Float fHSFW
+Float fHSFGo
+Float fHSFE
+Float fHSFL
+Float fHSFH
+Float fHSFP
+Float fHSFQ
+Float fHSFV
+Int iHSFClip
+Int iHSFK
+Int iHSFN
+
+Begin Function { fHSFDt }
+
+	; the Squeeze's gear A, gear B and rotor, every frame while the device is out. They are in no clip: a blend from one
+	; clip to the next would roll them back or round. (The pinion turns with the lever and is in the clips.)
+	; Gear A has a ratchet: a press takes it along, between two presses and after the last one it runs on and slows
+	; down, and it never goes back. *JERKGw = its speed, degrees a second. *JERKGa, *JERKGb, *JERKGo = where A, B and
+	; the rotor stand. The presses come from Squeeze.gek: *JERKGs where each clip's begin, *JERKGe their ends
+	; (milliseconds), *JERKGh how long * 1000 + the degrees of the pinion; *JERKGk = the next one
+	Let fHSFV := GetGlobalTimeMultiplier
+	Let fHSFD := fHSFDt * fHSFV
+	If fHSFD < 0.5
+		Return
+	EndIf
+	Let fHSFS := fHSFD / 1000
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKGw"
+	Let fHSFW := fHSFW / (1 + 11.6 * fHSFS)
+	Let fHSFGo := fHSFW * fHSFS
+
+	Let iHSFClip := PlayerRef.AuxVarGetFlt "*JERKAp"
+	If iHSFClip >= 0
+		Let fHSFT := PlayerRef.AuxVarGetFlt "*JERKAt"
+		Let fHSFP := fHSFT - fHSFD
+		Let iHSFK := PlayerRef.AuxVarGetFlt "*JERKGk"
+		If fHSFP <= 0
+			; a clip has just begun
+			Let iHSFK := PlayerRef.AuxVarGetFlt "*JERKGs" iHSFClip
+		EndIf
+		Let iHSFN := iHSFClip + 1
+		Let iHSFN := PlayerRef.AuxVarGetFlt "*JERKGs" iHSFN
+		If iHSFK < iHSFN
+			Let fHSFE := PlayerRef.AuxVarGetFlt "*JERKGe" iHSFK
+			If fHSFP >= fHSFE
+				Let iHSFK += 1
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetFlt "*JERKGk" iHSFK
+		If iHSFK < iHSFN
+			; how far the press was a frame ago and is now, 0 - 1: slowly at first, then firmly home
+			Let fHSFE := PlayerRef.AuxVarGetFlt "*JERKGe" iHSFK
+			Let fHSFH := PlayerRef.AuxVarGetFlt "*JERKGh" iHSFK
+			Let fHSFL := Floor (fHSFH / 1000)
+			Let fHSFH := fHSFH - fHSFL * 1000
+			Let fHSFP := (fHSFP - fHSFE) / fHSFL + 1
+			Let fHSFQ := (fHSFT - fHSFE) / fHSFL + 1
+			If fHSFP < 0
+				Let fHSFP := 0
+			ElseIf fHSFP > 1
+				Let fHSFP := 1
+			EndIf
+			If fHSFQ < 0
+				Let fHSFQ := 0
+			ElseIf fHSFQ > 1
+				Let fHSFQ := 1
+			EndIf
+			Let fHSFP := fHSFP * (0.45 + 0.55 * fHSFP)
+			Let fHSFP := fHSFP * fHSFP * (3 - 2 * fHSFP)
+			Let fHSFQ := fHSFQ * (0.45 + 0.55 * fHSFQ)
+			Let fHSFQ := fHSFQ * fHSFQ * (3 - 2 * fHSFQ)
+			Let fHSFV := fHSFH * (fHSFQ - fHSFP)
+			If fHSFV > fHSFGo
+				Let fHSFGo := fHSFV
+				Let fHSFW := fHSFV / fHSFS
+			EndIf
+		EndIf
+	EndIf
+	If fHSFW < 0.5
+		Let fHSFW := 0
+		Let fHSFGo := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKGw" fHSFW
+	If fHSFW == 0
+		; stands: nothing to turn
+		Return
+	EndIf
+
+	; JIP turns the other way round than the model's own numbers, as with the needle
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKGa"
+	Let fHSFV += fHSFGo
+	If fHSFV >= 360
+		Let fHSFV -= 360
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKGa" fHSFV
+	PlayerRef.SetNifBlockRotation "##JERKGearA_JERK" 0 fHSFV 0 0 2
+	; B turns 4.4 times as fast as A, the rotor 20.68 times. That only flickers: slow they are true, fast they come near
+	; 1560 and 2100 degrees a second, and never more in one frame than the eye can follow
+	Let fHSFQ := fHSFW * 4.4
+	Let fHSFQ := fHSFS * fHSFQ / (1 + fHSFQ / 1560)
+	If fHSFQ > 30
+		Let fHSFQ := 30
+	EndIf
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKGb"
+	Let fHSFV -= fHSFQ
+	If fHSFV < 0
+		Let fHSFV += 360
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKGb" fHSFV
+	PlayerRef.SetNifBlockRotation "##JERKGearB_JERK" 0 fHSFV 0 0 2
+	Let fHSFQ := fHSFW * 20.68
+	Let fHSFQ := fHSFS * fHSFQ / (1 + fHSFQ / 2100)
+	If fHSFQ > 50
+		Let fHSFQ := 50
+	EndIf
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKGo"
+	Let fHSFV += fHSFQ
+	If fHSFV >= 360
+		Let fHSFV -= 360
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKGo" fHSFV
+	PlayerRef.SetNifBlockRotation "##JERKRotor_JERK" 0 fHSFV 0 0 2
+
+End

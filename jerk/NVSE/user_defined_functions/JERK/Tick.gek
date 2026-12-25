@@ -1,0 +1,358 @@
+Begin Function {}
+
+	; J.E.R.K. every frame in game mode (menus stop it): drain, the charge key, flicker, the low warning. The light is
+	; the game's Pip-Boy light: JIP TogglePipBoyLight reads it, TogglePipBoyLight 0 / 1 switches it. A read in the same
+	; frame as a switch lags, so for 150 ms after one *JERKGs says what the light is (*JERKGr counts down).
+	Int iHSFOn
+	Int iHSFM
+	Int iHSFHeld
+	Int iHSFLk
+	Int iHSFKey
+	Int iHSFMd
+	Int iHSFAn
+	Int iHSFMo
+	Int iHSFSnd
+	Int iHSFEl
+	Float fHSFNow
+	Float fHSFDt
+	Float fHSFC
+	Float fHSFCw
+	Float fHSFBl
+	Float fHSFGr
+	Float fHSFKt
+	Float fHSFKw
+	Float fHSFPt
+	Float fHSFV
+	Float fHSFW
+	Float fHSFAdd
+	Ref rHSFShow
+	Ref rHSFFn
+	Ref rHSFPlay
+
+	; milliseconds since the last frame; a menu, a load or a long stop counts as 200 at most
+	Let fHSFNow := GetTimePlayed 0
+	Let fHSFDt := fHSFNow - (PlayerRef.AuxVarGetFlt "*JERKT")
+	PlayerRef.AuxVarSetFlt "*JERKT" fHSFNow
+	If fHSFDt < 0
+		Let fHSFDt := 0
+	ElseIf fHSFDt > 200
+		Let fHSFDt := 200
+	EndIf
+
+	; the master switch. Changed in the menu: say so, once
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKUp"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKUa"
+	If fHSFV != fHSFW
+		PlayerRef.AuxVarSetFlt "*JERKUa" fHSFV
+		Let iHSFM := PlayerRef.AuxVarGetFlt "*JERKDbg"
+		If fHSFV == 1
+			MessageEx "J.E.R.K.: On"
+			If iHSFM == 1
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "J.E.R.K.: On"
+			EndIf
+		Else
+			MessageEx "J.E.R.K.: Off"
+			If iHSFM == 1
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "J.E.R.K.: Off"
+			EndIf
+		EndIf
+	EndIf
+	If fHSFV != 1
+		Let rHSFFn := CompileScript "JERK\Off.gek"
+		Call rHSFFn fHSFDt
+		Return
+	EndIf
+	; another device chosen in the menu: what is in the hands goes first
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKNd") == 1
+		Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+		If iHSFAn == 0
+			Let rHSFFn := CompileScript "JERK\Dev.gek"
+			Call rHSFFn
+		ElseIf iHSFAn < 7
+			Let rHSFFn := CompileScript "JERK\End.gek"
+			Call rHSFFn
+		EndIf
+	EndIf
+
+	Let rHSFShow := CompileScript "JERK\Show.gek"
+	Let fHSFC := PlayerRef.AuxVarGetFlt "_JERKCharge"
+	Let fHSFCw := fHSFC
+	Let iHSFM := PlayerRef.AuxVarGetFlt "*JERKFm"
+	Let iHSFHeld := 0
+	Let iHSFLk := 0
+
+	; the sounds. Right after a load the light's own ones stay silent for two seconds (*JERKQt)
+	Let rHSFPlay := CompileScript "JERK\Sound.gek"
+	Let iHSFEl := 1
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKQt"
+	If fHSFV > 0
+		Let iHSFEl := 0
+		Let fHSFV -= fHSFDt
+		PlayerRef.AuxVarSetFlt "*JERKQt" fHSFV
+	EndIf
+
+	; is the light on
+	Let iHSFOn := TogglePipBoyLight
+	Let fHSFGr := PlayerRef.AuxVarGetFlt "*JERKGr"
+	If fHSFGr > 0
+		Let fHSFGr -= fHSFDt
+		PlayerRef.AuxVarSetFlt "*JERKGr" fHSFGr
+		Let iHSFOn := PlayerRef.AuxVarGetFlt "*JERKGs"
+	EndIf
+	; a blink (_JERKOff 1: the light is switched off for it) or a dip is running: a blink counts as on, at its end the
+	; light comes back
+	Let fHSFBl := PlayerRef.AuxVarGetFlt "*JERKBl"
+	If fHSFBl > 0
+		Let fHSFV := PlayerRef.AuxVarGetFlt "_JERKOff"
+		If fHSFV == 1
+			Let iHSFOn := 1
+		EndIf
+		Let fHSFBl -= fHSFDt
+		If fHSFBl <= 0
+			Let fHSFBl := 0
+			If fHSFV == 1
+				TogglePipBoyLight 1
+				PlayerRef.AuxVarSetFlt "_JERKOff" 0
+				PlayerRef.AuxVarSetFlt "*JERKGs" 1
+				PlayerRef.AuxVarSetFlt "*JERKGr" 150
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetFlt "*JERKBl" fHSFBl
+	EndIf
+
+	; drain; empty = the light goes out, also when it is switched on while empty
+	If iHSFOn == 1
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKDr"
+		Let fHSFC -= fHSFDt * fHSFV
+		If fHSFC <= 0
+			Let fHSFC := 0
+			Let fHSFBl := 0
+			Let iHSFOn := 0
+			TogglePipBoyLight 0
+			PlayerRef.AuxVarSetFlt "*JERKBl" 0
+			PlayerRef.AuxVarSetFlt "*JERKGs" 0
+			PlayerRef.AuxVarSetFlt "*JERKGr" 150
+			PlayerRef.AuxVarSetFlt "_JERKDied" 1
+			PlayerRef.AuxVarSetFlt "_JERKOff" 0
+			Call rHSFShow 2
+			If iHSFEl == 1
+				Call rHSFPlay 14
+			EndIf
+		EndIf
+	EndIf
+
+	; the charge key
+	Let iHSFKey := PlayerRef.AuxVarGetFlt "*JERKKey"
+	If iHSFKey > 0
+		Let iHSFHeld := IsKeyPressed iHSFKey
+	EndIf
+
+	; the device in the hands (*JERKMd 1 = its files are there): Prop.gek runs while the key is down or the device is
+	; out and says what a stroke adds. *JERKMo 2 = this press charges without it, as below
+	Let fHSFAdd := 0
+	Let iHSFSnd := 0
+	Let iHSFMd := PlayerRef.AuxVarGetFlt "*JERKMd"
+	Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+	Let iHSFMo := PlayerRef.AuxVarGetFlt "*JERKMo"
+	If iHSFHeld == 0 && iHSFMo != 0
+		Let iHSFMo := 0
+		PlayerRef.AuxVarSetFlt "*JERKMo" 0
+	EndIf
+	If iHSFAn > 0 || (iHSFMd == 1 && iHSFHeld == 1 && iHSFMo == 0)
+		Let rHSFFn := CompileScript "JERK\Prop.gek"
+		Let fHSFAdd := Call rHSFFn iHSFHeld fHSFDt
+		Let iHSFMo := PlayerRef.AuxVarGetFlt "*JERKMo"
+		Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+		If fHSFAdd > 0
+			Let iHSFSnd := 1
+		EndIf
+	ElseIf iHSFMd == 1
+		PlayerRef.AuxVarSetFlt "*JERKAt" 0
+	Else
+		Let iHSFMo := 2
+	EndIf
+
+	; without the device. *JERKKt how long it is held, *JERKPt how far the pump is, *JERKLk 1 = stopped until let go
+	Let fHSFKt := PlayerRef.AuxVarGetFlt "*JERKKt"
+	If iHSFHeld == 1 && iHSFMo == 2
+		Let iHSFLk := PlayerRef.AuxVarGetFlt "*JERKLk"
+		Let fHSFPt := PlayerRef.AuxVarGetFlt "*JERKPt"
+		Let fHSFKw := fHSFKt
+		Let fHSFKt += fHSFDt + 0.01
+		If iHSFLk == 0
+			; attack (control 4) or aim (control 6, or the sights are up) stops it
+			If IsControlPressed 4
+				Let iHSFLk := 1
+			ElseIf IsControlPressed 6
+				Let iHSFLk := 1
+			ElseIf GetPCUsingIronSights
+				Let iHSFLk := 1
+			EndIf
+			If iHSFLk == 1
+				Let fHSFPt := 0
+				PlayerRef.AuxVarSetFlt "*JERKLk" 1
+			ElseIf fHSFC >= 100
+				Let fHSFPt := 0
+			Else
+				Let fHSFPt += fHSFDt
+				Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKPMs"
+				If fHSFPt >= fHSFV
+					; a finished pump
+					Let fHSFPt -= fHSFV
+					Let fHSFAdd += PlayerRef.AuxVarGetFlt "*JERKPAd"
+				EndIf
+			EndIf
+			; held long enough to be no tap: show the charge from here on
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKTap"
+			If iHSFLk == 0 && fHSFKw < fHSFV && fHSFKt >= fHSFV
+				Call rHSFShow 0
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetFlt "*JERKKt" fHSFKt
+		PlayerRef.AuxVarSetFlt "*JERKPt" fHSFPt
+	ElseIf fHSFKt > 0
+		; let go: a tap shows the charge, a pump that was not finished is lost
+		Let iHSFLk := PlayerRef.AuxVarGetFlt "*JERKLk"
+		If iHSFLk == 0
+			If Eval fHSFKt < (PlayerRef.AuxVarGetFlt "*JERKTap")
+				Call rHSFShow 0
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetFlt "*JERKKt" 0
+		PlayerRef.AuxVarSetFlt "*JERKPt" 0
+		PlayerRef.AuxVarSetFlt "*JERKLk" 0
+	EndIf
+
+	; a finished pump or stroke: the charge, and a light that went out empty comes back. The strokes of the device are
+	; heard from Prop.gek with the clip; only a pump without it gets its sound here
+	Let iHSFLk := 0
+	If fHSFAdd > 0
+		Let iHSFLk := 1
+		Let fHSFC += fHSFAdd
+		If fHSFC >= 100
+			Let fHSFC := 100
+			; once: *JERKFu 1 = heard, or loaded that full. The light drains a little between two strokes
+			If Eval (PlayerRef.AuxVarGetFlt "*JERKFu") == 0
+				PlayerRef.AuxVarSetFlt "*JERKFu" 1
+				Call rHSFPlay 16
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFC
+		If iHSFSnd == 0
+			; the hit of the Kinetic or the ratchet of the Squeeze, and the generator's hum
+			If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
+				Call rHSFPlay 2
+				Call rHSFPlay 6
+			Else
+				Call rHSFPlay 0
+				Call rHSFPlay 4
+			EndIf
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "_JERKDied") == 1
+			PlayerRef.AuxVarSetFlt "_JERKDied" 0
+			If iHSFOn == 0
+				TogglePipBoyLight 1
+				Let iHSFOn := 1
+				PlayerRef.AuxVarSetFlt "*JERKGs" 1
+				PlayerRef.AuxVarSetFlt "*JERKGr" 150
+				Call rHSFPlay 15
+			EndIf
+		EndIf
+		Call rHSFShow 0
+	EndIf
+	; the meter on the generator
+	If iHSFAn >= 2 && iHSFAn <= 6
+		Let rHSFFn := CompileScript "JERK\Meter.gek"
+		Call rHSFFn fHSFC fHSFDt iHSFLk
+	EndIf
+
+	If fHSFC != fHSFCw
+		PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFC
+	EndIf
+
+	If fHSFC < 90
+		PlayerRef.AuxVarSetFlt "*JERKFu" 0
+	EndIf
+	If iHSFOn == 1
+		; the low warning, once; again after the charge was 5 percent above it
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKLow"
+		Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKWn"
+		If fHSFW == 0 && fHSFC <= fHSFV
+			PlayerRef.AuxVarSetFlt "*JERKWn" 1
+			Call rHSFShow 1
+			If iHSFEl == 1
+				Call rHSFPlay 13
+			EndIf
+		ElseIf fHSFW == 1 && fHSFC > fHSFV + 5
+			PlayerRef.AuxVarSetFlt "*JERKWn" 0
+		EndIf
+		; flicker: the time to the next blink runs down
+		If iHSFM > 0 && fHSFBl <= 0
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKS2"
+			If fHSFC <= fHSFV
+				Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKFl"
+				Let fHSFV -= fHSFDt
+				Let fHSFGr := PlayerRef.AuxVarGetFlt "*JERKGr"
+				; just fell below WeakFrom with a long wait left from the rare stage
+				Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKS3"
+				If fHSFC <= fHSFW
+					Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKW2"
+					If fHSFV > fHSFW
+						Let fHSFV := fHSFW
+					EndIf
+				EndIf
+				If fHSFV <= 0 && fHSFGr <= 0
+					Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKB1"
+					Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKB2"
+					Let fHSFBl := Rand fHSFV fHSFW
+					PlayerRef.AuxVarSetFlt "*JERKBl" fHSFBl
+					If iHSFEl == 1
+						Call rHSFPlay 12
+					EndIf
+					If iHSFM == 1
+						TogglePipBoyLight 0
+						PlayerRef.AuxVarSetFlt "_JERKOff" 1
+					EndIf
+					Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKS3"
+					If fHSFC > fHSFV
+						Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKR1"
+						Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKR2"
+					Else
+						Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKW1"
+						Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKW2"
+					EndIf
+					Let fHSFV := Rand fHSFV fHSFW
+				EndIf
+				PlayerRef.AuxVarSetFlt "*JERKFl" fHSFV
+			EndIf
+		EndIf
+	EndIf
+
+	; the light itself: only while there is something to change or to watch, and only with a shader flashlight
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKS1"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKAct"
+	If iHSFOn == 1 && fHSFC <= fHSFV
+		Let fHSFW := 1
+	EndIf
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKShd") != 2
+		Let fHSFW := 0
+	EndIf
+	If fHSFW == 1
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKCk"
+		Let fHSFV += fHSFDt
+		PlayerRef.AuxVarSetFlt "*JERKCk" fHSFV
+		Let rHSFFn := CompileScript "JERK\Level.gek"
+		Call rHSFFn iHSFOn fHSFC fHSFBl
+	EndIf
+
+	; the readout goes away
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKRt"
+	If fHSFV > 0
+		Let fHSFV -= fHSFDt
+		PlayerRef.AuxVarSetFlt "*JERKRt" fHSFV
+		If fHSFV <= 0
+			SetUIFloat "HUDMainMenu/JERKRead/visible" 0
+		EndIf
+	EndIf
+
+End

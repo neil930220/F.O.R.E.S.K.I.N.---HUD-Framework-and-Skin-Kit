@@ -1,0 +1,51 @@
+Int iHSFOn
+Int iHSFOk
+Float fHSFC
+
+Begin Function { iHSFOn }
+
+	; 1 = the generator into the right hand and the battery into the left one, 0 = both away again. Every block of the
+	; two models gets _JERK behind its name while attached: that is what the KF files and Meter.gek look for.
+	; Gives 1 when the models are there. *JERKHas 1 = attached (Boot.gek takes them away after a load).
+	Let iHSFOk := 0
+	If iHSFOn == 1
+		; the two mounts stay in the skeleton until the game is closed. ModelHasBlock first, as B42 Inject does it
+		If Eval !(ModelHasBlock PlayerRef "JERKAttachPointR")
+			InsertNode PlayerRef 3 "Bip01 R Hand|JERKAttachPointR"
+		EndIf
+		If Eval !(ModelHasBlock PlayerRef "JERKAttachPointL")
+			InsertNode PlayerRef 3 "Bip01 L Hand|JERKAttachPointL"
+		EndIf
+		; *JERKDv 1 = Kinetic, 2 = Squeeze
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
+			AttachModel PlayerRef 3 "JERKAttachPointR|*_JERK*JERK\squeeze.nif"
+		Else
+			AttachModel PlayerRef 3 "JERKAttachPointR|*_JERK*JERK\kinetic.nif"
+		EndIf
+		AttachModel PlayerRef 3 "JERKAttachPointL|*_JERK*JERK\battery.nif"
+		PlayerRef.AuxVarSetFlt "*JERKHas" 1
+		PlayerRef.RefreshAnimData
+		If Eval (ModelHasBlock PlayerRef "##JERKNeedle_JERK") && (ModelHasBlock PlayerRef "##JERKPlug_JERK")
+			Let iHSFOk := 1
+		EndIf
+		; the meter starts at the charge, standing still
+		Let fHSFC := PlayerRef.AuxVarGetFlt "_JERKCharge"
+		PlayerRef.AuxVarSetFlt "*JERKNp" fHSFC
+		PlayerRef.AuxVarSetFlt "*JERKNv" 0
+		PlayerRef.AuxVarSetFlt "*JERKLb" 0
+		; and so do the wheels of the Squeeze (Wheels.gek), as the model comes
+		PlayerRef.AuxVarSetFlt "*JERKGw" 0
+		PlayerRef.AuxVarSetFlt "*JERKGa" 0
+		PlayerRef.AuxVarSetFlt "*JERKGb" 0
+		PlayerRef.AuxVarSetFlt "*JERKGo" 0
+	ElseIf Eval (PlayerRef.AuxVarGetFlt "*JERKHas") == 1
+		; both: the ini may have named the other one since it was attached
+		AttachModel PlayerRef 2 "JERKAttachPointR|*_JERK*JERK\kinetic.nif"
+		AttachModel PlayerRef 2 "JERKAttachPointR|*_JERK*JERK\squeeze.nif"
+		AttachModel PlayerRef 2 "JERKAttachPointL|*_JERK*JERK\battery.nif"
+		PlayerRef.AuxVarSetFlt "*JERKHas" 0
+		PlayerRef.RefreshAnimData
+	EndIf
+	SetFunctionValue iHSFOk
+
+End

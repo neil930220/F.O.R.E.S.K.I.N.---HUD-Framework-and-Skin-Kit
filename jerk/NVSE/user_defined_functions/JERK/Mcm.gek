@@ -1,0 +1,97 @@
+Float fHSFV
+Int iHSFMenu
+Int iHSFSub
+Int iHSFOpt
+Array_Var aHSFJson
+Float fHSFW
+Float fHSFX
+Int iHSFI
+Int iHSFK
+String_Var sHSFSec
+String_Var sHSFKey
+String_Var sHSFNew
+Ref rHSFFn
+
+Begin Function { fHSFV, iHSFMenu, iHSFSub, iHSFOpt, aHSFJson }
+
+	; MCM Extender calls this after every change on the page (Data\MCM\JERK.json): the value goes into JERK.ini, then the ini is
+	; read again. So the ini is the only place where a setting lives. iHSFOpt = the option's number in that file
+	Let aHSFJson := Ar_Null
+	Let sHSFSec := "Sound"
+	Let iHSFK := 1
+	If iHSFOpt == 2
+		Let sHSFSec := "Main"
+		Let sHSFKey := "Enabled"
+	ElseIf iHSFOpt == 4
+		Let sHSFSec := "Model"
+		Let sHSFKey := "Device"
+		Let sHSFNew := "Kinetic"
+		If fHSFV == 1
+			Let sHSFNew := "Squeeze"
+		ElseIf fHSFV == 2
+			Let sHSFNew := "None"
+		EndIf
+		Let iHSFK := 2
+		; Tick.gek changes it as soon as the hands are empty
+		PlayerRef.AuxVarSetFlt "*JERKNd" 1
+	ElseIf iHSFOpt == 5
+		Let sHSFSec := "Controls"
+		Let sHSFKey := "ChargeKey"
+		If fHSFV > 263
+			; the wheel: nobody can hold that. The old key stays
+			Let iHSFK := 0
+		EndIf
+	ElseIf iHSFOpt == 6
+		Let sHSFSec := "Battery"
+		Let sHSFKey := "FullMinutes"
+	ElseIf iHSFOpt == 7
+		; seconds from empty to full: PumpAdd for the PumpMs that the ini has, as short a number as gives these seconds
+		Let sHSFSec := "Battery"
+		Let sHSFKey := "PumpAdd"
+		Let fHSFX := (Floor (fHSFV * 10 + 0.5)) / 10
+		If fHSFX < 1
+			Let fHSFX := 1
+		EndIf
+		Let fHSFW := (PlayerRef.AuxVarGetFlt "*JERKPMs") / 10
+		Let fHSFV := fHSFW / fHSFX
+		Let iHSFI := 10
+		While iHSFI < 5000
+			Let fHSFX := (Floor (fHSFV * iHSFI + 0.5)) / iHSFI
+			If fHSFX > 0
+				If Eval (Floor (fHSFW / fHSFX * 10 + 0.5)) == (Floor (fHSFW / fHSFV * 10 + 0.5))
+					Let fHSFV := fHSFX
+					Let iHSFI := 5000
+				EndIf
+			EndIf
+			Let iHSFI := iHSFI * 10
+		Loop
+	ElseIf iHSFOpt == 8
+		Let sHSFSec := "Battery"
+		Let sHSFKey := "LowAt"
+	ElseIf iHSFOpt == 10
+		Let sHSFKey := "Volume"
+	ElseIf iHSFOpt == 11
+		Let sHSFKey := "Pump"
+	ElseIf iHSFOpt == 12
+		Let sHSFKey := "Handling"
+	ElseIf iHSFOpt == 13
+		Let sHSFKey := "Electric"
+	ElseIf iHSFOpt == 14
+		Let sHSFKey := "Hum"
+	ElseIf iHSFOpt == 15
+		Let sHSFKey := "HumVolume"
+	Else
+		Let iHSFK := 0
+	EndIf
+	If iHSFK == 1
+		Let sHSFNew := Sv_Construct "%g" fHSFV
+	EndIf
+	If iHSFK > 0
+		Let rHSFFn := CompileScript "JERK\Set.gek"
+		Call rHSFFn (sHSFSec) (sHSFKey) (sHSFNew)
+	EndIf
+	Let rHSFFn := CompileScript "JERK\Conf.gek"
+	Call rHSFFn
+	Sv_Destruct sHSFSec sHSFKey sHSFNew
+
+End
