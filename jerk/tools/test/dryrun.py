@@ -302,7 +302,7 @@ def scenes():
     def holstered():
         g = Game(weapon=False); g.key = 1; g.run(3000); g.key = 0; g.run(4000); g.clean(False); assert 1 not in g.states; return 'stays holstered'
     def again():
-        g = Game(); g.key = 1; g.run(3000); g.key = 0; g.run(500); g.key = 1; g.run(1500); assert g.get('*JERKAn') == 4; g.key = 0; g.run(1300); assert g.get('*JERKAn') == 6; g.key = 1; g.run(1800); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); assert g.states.count(1) == 1; return 'back to the shake from inspect and from stow, weapon put away once'
+        g = Game(); g.key = 1; g.run(3000); g.key = 0; g.run(500); g.key = 1; g.run(1500); assert g.get('*JERKAn') == 4; g.key = 0; g.run(2000); assert g.get('*JERKAn') == 6; g.key = 1; g.run(1800); assert g.get('*JERKAn') == 4; g.key = 0; g.run(4000); g.clean(True); assert g.states.count(1) == 1; return 'back to the shake from inspect and from stow, weapon put away once'
     def stop(what, when, want=True):
         def f():
             g = Game(weapon=want); g.key = 1; g.run(when); what(g); g.frame(); n = len(g.has & {'gen', 'bat'}); assert n == 0; g.run(700); g.attack = g.aim = 0; g.run(300); undo(g); g.run(3500); assert g.get('*JERKAn') == 0, g.states
@@ -310,6 +310,30 @@ def scenes():
         return f
     def undo(g): g.first = 1; g.menu = 0; g.sit = g.swim = g.rag = g.pip = 0; g.act = -1
     def at(k, v): return lambda g: setattr(g, k, v)
+    def look(what):
+        """while the meter is held to be read"""
+        def f():
+            for d in ('Kinetic', 'Squeeze'):
+                for hold, ms in ((3000, 700), (3000, 1500), (60, 0)):
+                    g = Game(ini={'Model:Device': d}); g.key = 1; g.run(hold); g.key = 0
+                    if ms: g.run(ms)
+                    else:
+                        while not (g.calls and g.calls[-1][1] == 'Look'): g.frame()
+                        g.run(900)
+                    assert g.get('*JERKAn') == 5, (d, hold, ms, g.states); what(g); g.frame(); assert not g.has & {'gen', 'bat'} and g.get('*JERKAn') in (0, 7); g.run(700); g.attack = g.aim = 0; g.run(300); undo(g); g.run(3500); g.clean(True)
+            return 'both devices, early and late in it, after a shake and a tap: models gone in the same frame, weapon back'
+        return f
+    def readable():
+        o = []
+        for d in ('Kinetic', 'Squeeze'):
+            for hold in (3000, 60):
+                g = Game(ini={'Model:Device': d}); g.key = 1; g.run(hold); g.key = 0
+                while not any(c[1] == 'Stow' for c in g.calls): g.frame()
+                a = g.calls[-1][0] - g.calls[-2][0]; t = [x for x in g.needle if x[0] > g.calls[-2][0] + 500]; still = max(x[1] for x in t) - min(x[1] for x in t); assert a > 1600 and still < 0.6, (d, hold, a, still); g.run(3000); g.clean(True); o.append('%s %s %.0f ms' % (d, g.calls[-2][1], a))
+                g = Game(ini={'Model:Device': d}); g.key = 1; g.run(hold); g.key = 0
+                while g.get('*JERKAn') != 5: g.frame()
+                g.run(1200); c = g.get('_JERKCharge'); g.key = 1; g.run(60); assert g.get('*JERKAn') == 4; g.run(2500); assert g.get('_JERKCharge') > c + 8; g.key = 0; g.run(5000); g.clean(True)
+        return ', '.join(o) + ', the needle still from 0.5 s on; the key again in it: shakes at once'
     def refuse():
         g = Game(); g.refuse = True; g.key = 1; g.run(4000); assert g.get('*JERKAn') == 0 and not g.calls and not g.sounds and len(g.shows) == 1; g.key = 0; g.run(1000); g.clean(True); return 'nothing drawn, the charge shown once'
     def third():
@@ -371,12 +395,13 @@ def scenes():
         n = len(g.writes); g.run(3000); assert len(g.writes) == n; g.nvr['Shaders.Flashlight.Status Enabled'] = 1; s = g.save(); g.run(500); assert len(g.writes) == n; g.reload(s); g.run(500); assert len(g.writes) > n
         assert {f for f in os.listdir(os.path.join(UDF, 'JERK')) if Script(os.path.join(UDF, 'JERK', f)).nvr} == {'Apply.gek', 'Nvr.gek'}
         return '; '.join(o) + '; switched off or on in the game: from the next load on'
-    S = dict(shaders=shaders, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
+    S = dict(shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
     for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
                   ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
         for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw'), (1330, 'beat'), (1720, 'wind-up')):
             if (nm, k) == ('stagger', 'holster'): continue
             S['%s in %s' % (nm, k)] = stop(w, t)
+        S[nm + ' in the look'] = look(w)
         S[nm + ', was holstered'] = stop(w, 3000, False)
     return S
 

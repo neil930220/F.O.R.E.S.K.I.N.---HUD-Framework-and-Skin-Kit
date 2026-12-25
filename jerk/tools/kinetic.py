@@ -294,11 +294,12 @@ def others(rig, M):
     w, a = j('gen')[0][1:3]; b, d = j('bat')[0][1:3]
     out['Draw'] = M.path(dur, [(0.0, wa, aa, 4, 0.0), (0.24, wa + 0.62 * (w - wa) + [-0.8, 0.8, 0], unit(0.45 * aa + 0.55 * a), 8, 0.2)] + j('gen'),
                          [(0.0, ba, ca, 2, 0.1), (0.21, ba + 0.65 * (b - ba) + [-0.6, 0.5, 0.2], unit(0.4 * ca + 0.6 * d), 5.5, 0.2)] + j('bat'), last=J, ends=((45, 0), (40, 0)), lead=lead)
-    # look at the meter: the hand goes on with its stroke and turns the generator's top to the player, a small settle; the battery sinks a little
-    up = 1.2
-    out['Inspect'] = M.path(1.10, [(0.0, wl + L([0.0, 0.0, -0.9]), al, 10.5, 0.0), (1.10, wl, al, 10.5, 0.0)], [(0.0, bl + L([0.0, 0.0, -0.6]), cl, 8, 0.0), (1.10, bl, cl, 8, 0.0)], first=3, ends=((0, up), (0, up * 0.6)))
+    # look at the meter: the hand goes on with its stroke and turns the generator's top to the player, a small settle; the battery sinks a little.
+    # Then it is held for a good second to be read: never quite still, a breath, the dial tipped a little to the eyes and back
+    up = 1.2; look = lambda T, at, axis, bend, rise: [(0.0, at - [0, 0, rise], axis, bend, 0.0), (T - 0.95, at + [0.04, 0.0, -0.16], axis, bend, 0.05), (T - 0.45, at + [-0.03, -0.05, 0.02], unit(axis + [0.0, -0.012, 0.02]), bend, 0.03), (T, at, axis, bend, 0.0)]
+    out['Inspect'] = M.path(1.80, look(1.80, wl, al, 10.5, 0.9), look(1.80, bl, cl, 8, 0.6), first=3, ends=((0, up), (0, up * 0.6)))
     # the same from the ready pose, for a key that is only tapped: no stroke begins
-    out['Look'] = M.path(0.95, [(0.0, wl + L([0.0, 0.0, -0.9]), al, 10.5, 0.0), (0.95, wl, al, 10.5, 0.0)], [(0.0, bl + L([0.0, 0.0, -0.6]), cl, 8, 0.0), (0.95, bl, cl, 8, 0.0)], first=1, ends=((0, up), (0, up * 0.6)), lead=[{**lead[8], 'gen': {**lead[8]['gen'], 'grip': 0.15}}])
+    out['Look'] = M.path(1.65, look(1.65, wl, al, 10.5, 0.9), look(1.65, bl, cl, 8, 0.6), first=1, ends=((0, up), (0, up * 0.6)), lead=[{**lead[8], 'gen': {**lead[8]['gen'], 'grip': 0.15}}])
     out['ready'] = (up_ + 0.12, up_ + still)
     out['Stow'] = M.path(0.60, [(0.0, wl, al, 10.5, 0.0), (0.16, wl + [0.12, 0.15, 0.10], unit(al + [-0.05, 0.06, 0.05]), 11, 0.15),
                                 (0.38, wl + 0.52 * (wa - wl) + [0.3, 1.0, 0], unit(0.48 * al + 0.52 * aa), 7.5, 0.1), (0.60, wa, aa, 4, 0.0)],
@@ -306,7 +307,7 @@ def others(rig, M):
     return out
 
 
-TEXT = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (1.23, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.10, 'end')], Look=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (0.95, 'end')],
+TEXT = dict(Draw=[(0.0, 'start'), (0.0333, 'BlendIn:4'), (1.23, 'end')], Inspect=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.80, 'end')], Look=[(0.0, 'start'), (0.0333, 'BlendIn:7'), (1.65, 'end')],
             Stow=[(0.0, 'start'), (0.0333, 'BlendIn:2'), (0.50, 'BlendOut:4'), (0.60, 'end')])
 
 

@@ -2,7 +2,7 @@
 """Pictures of the Kinetic or Squeeze clips, played from the written KF files on the first-person stage at the player's FOV.
 
   preview.py sheet OUT.jpg        the contact sheet
-  preview.py film OUT.mp4         draw, two shake loops, inspect, stow at real speed (needs ffmpeg)
+  preview.py film OUT.mp4 [short] draw, two shake loops, inspect, stow at real speed (needs ffmpeg)
   preview.py strip CLIP OUT.jpg [t0 t1 n]   n frames of one clip side by side
   preview.py check                hand against generator in 3D over all clips, bare hand and Pip-Boy glove
 options: --device Squeeze, --before DIR (older KF files, for the curves on the sheet), --glove, --skeleton PATH, --fov 80"""
@@ -134,10 +134,11 @@ def arc(sh, before, size=(1920, 640)):
     return W
 
 
-def film(sh, out, fps=60):
+def film(sh, out, short=None, fps=60):
     tm = sh.times; loop2 = 4.9333                                       # to the end of the second loop
     if sh.kin: import kinetic; loop2 = sum(kinetic.pacing('Shake' + k)[0] for k in kinetic.LONG['Shake1'][:2]) / 60
     plan = [('Draw', 0, tm['Draw']['length']), ('Shake1', 0, loop2), ('Inspect', 0, tm['Inspect']['length']), ('Stow', 0, tm['Stow']['length'])]
+    if short: plan = [('Shake1', loop2 - 2.1, loop2)] + plan[2:]        # the last strokes, the look at the meter, the stow
     size = (1280, 720)
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', '-threads', '4',
                           '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
@@ -218,7 +219,7 @@ def main():
     ap.add_argument('--before', help='older Kinetic KF files for the plot'); ap.add_argument('--skeleton'); ap.add_argument('--fov', type=float, default=80.0)
     a = ap.parse_args(); sh = Show(a)
     if a.what == 'sheet': sheet(sh, a.rest[0])
-    elif a.what == 'film': film(sh, a.rest[0])
+    elif a.what == 'film': film(sh, *a.rest[:2])
     elif a.what == 'strip': strip(sh, a.rest[0], a.rest[1], *[float(x) for x in a.rest[2:]])
     elif a.what == 'check': check(sh)
 
