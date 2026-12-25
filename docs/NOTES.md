@@ -4489,9 +4489,14 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 # 2026-12-25: smaller things the game answered (self tests of batch 2, chat/selftest)
 - A % in a name comes out twice: `Sv_Construct "%n" rForm` makes "50%% Buffout" of "50% Buffout". xNVSE doubles the signs of a text it puts in, and the last
   snprintf, which takes them off again, runs only when the format itself has a number or a %%. A "%z" beside a "%g" goes through it once more. `GetName rForm`
-  gives the name as it is (the same GetFullName without the doubling, Commands_String.cpp). S.A.C.K., B.A.N.K. and the core write names with "%n" alone (23 places): not
-  repaired, also in the released versions. Among the owner's 249 plugins only one container ("50% Condition Weapons") has such a name; the other 104 are effects
-  (DxEffects writes the % of those as "pct", StrSafe.gek). A name put in with "%z" beside a number would be read as a format ("% s"!): so far no text for the screen does that.
+  gives the name as it is (the same GetFullName without the doubling, Commands_String.cpp). Repaired in every place where a name stands alone, 25 (S.A.C.K. 8, B.A.N.K. 6,
+  core 11; the released versions have them too). As they are: "%n" with a number in the same format ("BUY  %n  x%g ...": the last snprintf makes one sign of the two), eight
+  lines of FORESKIN.log with "%n" alone, "pct" for the % of effects and companions (StrSafe.gek). Among the owner's 249 plugins only one container ("50% Condition Weapons")
+  has such a name; the other 104 are effects.
+- Outside, DxClock.gek compares the name of the worldspace with the place's: "50%% Megaton" was another one than "50% Megaton", so the place showed as an area of its own, and
+  the way from a named place into the open land counted as an arrival.
+- A text of the game put in with "%z" beside a number is read as a format itself ("% B" of "50% Buffout"!): six log lines did that with names (Debug Verbose and the bench only),
+  no text for the screen. Joined with + now. gek_lint finds both kinds; tools/hudsim/gek.py treats formats as xNVSE does (tools/hudsim/test_gek.py).
 - A single % in a tile's text is drawn as it is ("15 %" in S.A.C.K.'s INSPECT), a doubled one doubled: the picture shows both.
 - A XML for InjectUIComponent needs its names in double quotes (%q): `<rect name='X'>` makes no tile, and nobody says so.
 - A number in a trait is no text: JIP's GetUIString gives "" for it.
@@ -4515,3 +4520,21 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   the game (JIP, read of address 0x20), GetDistance gives 3.4e38. DxMarks.gek with it in its list lets it go, the game goes on.
 - A mouse made by a program (zwlr_virtual_pointer): its first event takes the game's pointer to the lower right corner of the screen, and a click that is that event is
   lost there. A real mouse was not seen to do that.
+
+# 2026-12-25: S.P.E.R.M. 1.4 stopped half way, a texture replaced, three fists (the owner's load order, into a scratch folder, nothing in the mods)
+- Stopped and started again it goes on where it was. Killed among the weapons (352 of 802 drawn, 330 in the cache: what the last ten seconds made is made again) and among
+  the pictures (937 done since the start, 182 of them made again), Ctrl+C in both (nothing lost), killed and Ctrl+C while measuring: of what the caches knew nothing was made
+  again, no half file. The result after all these stops is byte for byte that of a run straight through (5445 pictures, items.ini).
+- Ctrl+C could hang 1.4 for ever (never released; 1.3 has another way of working): as an exception inside concurrent.futures.wait() it leaves the locks of the jobs taken, the
+  pool's own thread waits for one of them and shutdown() for that thread. run_pool takes the signal itself now and looks between two results whether it came
+  (tools/sperm/test_stop.py: 4 of 5 cases bad before, 5 of 5 right now). Not tried on Windows.
+- One texture replaced by a mod on top (a Mod Organizer folder in the scratch folder, its mods links to the real ones): exactly the weapons and item pictures that use it are
+  made again: 1 weapon and 1 picture (once for a texture out of a BSA, once for a loose one), 4 and 4 (a loose one that four weapons use). The other 5440 / 5425 files are
+  not touched, and with the mod unticked the old pictures come back.
+- A loose texture changes nothing where the BSA has an .override file beside it (it wins over loose files, xNVSE): "0 to draw" is right then, the game shows the old one too.
+  452 of the 961 textures of the owner's weapon icons are in such BSAs.
+- Nearly blank icons of three fist weapons (WeapUniqueLoveTap, WeapUniqueJundersBrassKnuckles, BBWeapHoloTagFist): their first model (MODL) is the pair as worn on both hands,
+  two small parts at the ends of 110 units, 7 to 8 high; the picture is 0.5 to 0.8 % filled. The model on the ground (MOD4) is one knuckleduster, 7.6 to 12 %, as with the normal
+  Brass Knuckles. The same shape gives them 7 x 2 cells in S.A.C.K. and B.A.N.K. (Brass Knuckles: 1 x 1), and "TTW Weapon Icons" has the first two nearly blank too.
+  A repair: tools/sperm/weapons.py collect() and tools/item_icons/batch.py model_field() take MOD4 where the first model is ten times as wide as high (these three: 13 to 15,
+  the next of the 136 weapons with both models 5.3), about ten lines and a test. Not MOD4 for all fists: the Boxing Gloves would fall from 38 to 10 %.

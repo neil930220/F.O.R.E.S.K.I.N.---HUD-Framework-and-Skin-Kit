@@ -129,6 +129,9 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   by a formula, 2026-12-25). `Break` and a flag, or end the loop by its condition. gek_lint checks it, hudsim stops there.
 - No array element as the argument of a plain command (`GetFormIDString aList[i]`): "Could not parse this line". Put it into a
   variable first; xNVSE's own take one (Ar_*, TypeOf, ToNumber, Call). gek_lint checks it.
+- A name alone: `Let s := GetName rForm`, not `Sv_Construct "%n" rForm` (xNVSE writes a % in it twice: "50%% Buffout"). `%n` beside a number in the
+  same format is right. A text of the game by `%z` beside a number (`"%z x%g"`) is read as a format itself, a % in it can crash: join with `+`
+  (`s + (Sv_Construct " x%g" n)`). gek_lint checks both.
 - `Floor` / `Ceil` (every Float command argument) take a 32-bit float: `Floor (4294967295 / 16777216)` = 256 (white HUD
   turned magenta, DxHud.gek 2026-12-19). Check the result back in doubles (`If r * 16777216 > v`).
 - String slices `s[a:b]` are inclusive. `GetTimePlayed 0` returns **milliseconds**.

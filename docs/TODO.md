@@ -13,9 +13,11 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   armour, perks (5befad7, fd6b035, a889cc5), the compass in houses whose north is turned (f5d1620), the Esc that ends typing in the editor (cbe1ad5).
 - The owner decides: EFT shows the game's enemy shield (the guide says so, the list expects none; way: StockHide.gek gives both tiles Prompt/none.dds). The prompt at
   water has no rad and water numbers in EFT, CRT, Outlaw (the game's own prompt has them, the skins hide it, no channel gives them).
-- Small, not repaired: a name with a % sign shows two (GetName instead of "%n" alone, 23 places, NOTES 2026-12-25). S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches
-  the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
-- At the release: "JIP LN NVSE 56.85 or newer" in the requirements of the Nexus pages too (GetCellNorthRotation; the README has it).
+- Repaired after that, not seen in the game yet: a name with a % sign showed two (NOTES 2026-12-25; tools/selftest/batch2_names.py = start 7 of the self tests).
+- S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it (NOTES 2026-12-25). Not repaired: three fist weapons (Love Tap,
+  Plunkett's Valid Points, Holotag Fist) are nearly blank and 7 x 2 cells; cause and a repair of about ten lines in the same section. "TTW Weapon Icons" has the first two too.
+- Small, not repaired: S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
+- At the release: "New in 1.4.3" at the top of FORESKIN's description (nexus/FORESKIN_nexus_page.txt has the changelog and the files tab, not that part).
 - Not tested: S.P.E.R.M. on Windows, a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.
 - The owner's own bank.ini needs VendorFilter=1 (the filter of Stewie's Tweaks is on there) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
   Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
