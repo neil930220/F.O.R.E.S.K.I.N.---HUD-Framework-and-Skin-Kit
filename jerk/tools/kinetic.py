@@ -18,7 +18,8 @@ PLUG = ('##JERKLowerWeight', trs(np.array([0, 0, -9.7 - LOW]), np.eye(3), 1.0))
 
 
 def grips(st):
-    g = duo.fit_grip(st, 'R', st.props[0], common.NODE_R, 114.0, 6.8, -1.70, 3.0, (-1.0, 1.1, 1.2))      # between the two springs: neither thumb nor little finger reaches the coils
+    g = duo.fit_grip(st, 'R', st.props[0], common.NODE_R, 114.0, 6.8, -1.70, 3.0, (-1.1, -1.5, 0.1),      # between the two springs: neither thumb nor little finger reaches the coils;
+                     mid=(0, 0, 0, 32.0, 22.0), firm=0.03, bent=65.0)                                                # the thumb round the near side, over the fore and the middle finger
     b = duo.fit_grip(st, 'L', st.battery, common.NODE, 90.0, 6.7, -1.9, 0.0, (0.5, -1.1, 0.8))
     return dict(generator=g, battery=b)
 

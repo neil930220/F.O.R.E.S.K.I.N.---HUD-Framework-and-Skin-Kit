@@ -41,8 +41,8 @@ def spring(t, drive, w, z, x0=None, v0=0.0):
     return np.array(out)
 
 
-def fit_grip(st, side, prop, node, yaw, x, z, tilt, thumb, sink=0.07, press=0.12, lever='-'):
-    """seat a prop in the palm, close the fingers and lay the thumb over them: the numbers of a grip"""
+def fit_grip(st, side, prop, node, yaw, x, z, tilt, thumb, sink=0.07, press=0.12, lever='-', **how):
+    """seat a prop in the palm, close the fingers and lay the thumb over them: the numbers of a grip. how: for pose.Hand.thumb"""
     st.pose(); h = pose.Hand(st, pose.PropSolids(st, lever=lever, prop=prop), sink, side); att = st.node(node)
     lo, hi = 0.0, 7.0
     for _ in range(14):
@@ -50,7 +50,7 @@ def fit_grip(st, side, prop, node, yaw, x, z, tilt, thumb, sink=0.07, press=0.12
         if float(h.solid(st.skinned(h.sh, h.part, h.palm)[0]).min()) < -press: lo = y
         else: hi = y
     att.local = pose.grip(yaw, (x, hi, z), tilt, side=side); st.skel.update()
-    f = h.fingers(); t, miss, gaps = h.thumb(thumb)
+    f = h.fingers(); t, miss, gaps = h.thumb(thumb, **how)
     return dict(yaw=yaw, at=[x, hi, z], tilt=tilt, fingers={k: [round(float(q), 2) for q in v[0]] for k, v in f.items()},
                 thumb=[round(float(q), 2) for q in t], miss=round(miss, 2),
                 gaps={**{k: [round(float(q), 2) for q in v[1]] for k, v in f.items()}, 'thumb': [round(float(q), 2) for q in gaps]})
