@@ -11,10 +11,12 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   in the same thread. How they work: tools/selftest/README.md (chat/selftest).
 - Repaired on the way, each proven in the game: loops left with Return and quest cards (f475bbb), far places at a low MapZoom (03d1cb0), false hit flashes at Buffout,
   armour, perks (5befad7, fd6b035, a889cc5), the compass in houses whose north is turned (f5d1620), the Esc that ends typing in the editor (cbe1ad5).
-- Decided by the owner 2026-12-25: EFT hides the game's enemy shield (HideStock=EnemyShield, a word of its own; every other skin leaves the shield), NOT seen in the game
-  yet: start 7 of the self tests. The prompt at water has rad and water numbers in EFT, CRT, Outlaw now, see below.
+- Decided by the owner 2026-12-25: EFT hides the game's enemy shield (HideStock=EnemyShield, a word of its own; every other skin leaves the shield). Seen in the
+  game 2026-12-25 17:33 (start 7 of the self tests): away in EFT, there in Vanilla and Outlaw, also after EFT. The prompt at water has rad and water numbers in EFT, CRT,
+  Outlaw now, see below.
 - Repaired after that, start 7 of the self tests (tools/selftest/batch2_names.py): a name with a % sign showed two. On 2026-12-25 14:10 this start showed worse: a % in a name
-  put in by "%n" can take the game down (NOTES, last entry). Every "%n" is gone since then; that repair has NOT been seen in the game yet, start 7 has to run once more.
+  put in by "%n" can take the game down (NOTES 2026-12-25). Every "%n" is gone since then. Seen in the game 17:26 - 17:29: B.A.N.K. 20 times to and fro over such a name,
+  S.A.C.K., the HUD's names, all right; only B.A.N.K.'s debug lines (*BkDbg) not yet: start 8.
 - S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it, fist weapons are no longer nearly blank (NOTES 2026-12-25).
 - "TTW Weapon Icons" (ttw/) still has two nearly blank pictures: WeapUniqueLoveTap and WeapUniqueJundersBrassKnuckles (Weapon/Left and Weapon/Right). Left as they are on
   purpose (2026-12-25). S.P.E.R.M. 1.4 draws both right on the player's own computer, and its folder lies below that mod.
@@ -22,19 +24,25 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   only; no skin or addon of ours has one). Leave such sections out with a line in the log, and join the option's log line.
 - Ideas about "%n" (NOTES 2026-12-25): tell the xNVSE project (ConvertLiteralPercents loses the closing 0; the owner's word first, it is a message to other people), or
   FORESKIN.dll repairs it in memory for every mod, like varids.cpp: nvse_1_4.dll 6.4.9 +782F0, 46 8B C3 2B C6 -> 8B C3 2B C6 46 (the 0 is moved along).
+- Found on the way, not repaired: StockTick.gek reads y by GetUIFloat and the text by GetUIString with one index (the search for the name line, the "prompt probe" line of
+  the log); the two count from opposite ends (NOTES 2026-12-25). It works by luck, the other tiles have the text "[EMPTY]". GetUIFloatAlt, and StockTickAlt.gek with it.
+- Most likely the wrong way round since 2026-12-01, for the same reason: the editor's sample of the prompt has VAL on the left and WG on the right (StockPreview.xml,
+  kPrmSamples in main.cpp, Skin Guide, editor help). The game has WG on the left. Look at an item in Vanilla first. The moves (InfoLeft / InfoRight) are right, only the words are not.
 - Small, not repaired: S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
 - At the release: "New in 1.4.3" at the top of FORESKIN's description (nexus/FORESKIN_nexus_page.txt has the changelog and the files tab, not that part).
 - Not tested: S.P.E.R.M. on Windows, a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.
 - The owner's own bank.ini needs VendorFilter=1 (the filter of Stewie's Tweaks is on there) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
   Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
 
-## Rads and water at water (chat/water-numbers, merged into chat/release-next 2026-12-25 after the owner's "add them") - NOT seen in the game; goes into the dev mods with start 7 of the self tests, and stays there only if that passes
+## Rads and water at water (chat/water-numbers, merged into chat/release-next 2026-12-25 after the owner's "add them") - SEEN in the game 2026-12-25 17:29 (start 7 of the self tests); one repair since then: start 8
 - Channels TgtRads, TgtH2O, TgtHeal with TgtHasRads, TgtHasH2O, TgtHasHeal, read out of the game's own prompt by DxDrink.gek (core), and one line each in EFT, CRT
   (skin.ini + make_skin.py) and Outlaw (both places of its prompt, the same). Vanilla shows the game's prompt itself: nothing changed there. No DLL, no picture.
-- Outside the game: tools/hudsim/test_water.py (312 checks, 27 planted faults). In the game: the two "Water: ..." tests of start 7 on chat/selftest-water
-  (tools/selftest/batch2_water.py; that branch has the % tests too, and leaves the two out while the channels are not in the dev mods).
-- To see in the game: that DxDrink.gek compiles (JIP's GetStringSetting is new in our scripts), the numbers at a sink, a toilet, a well and open water with hardcore on and
-  off (without it health stands there, "RADS 14 / HP 5"), the same with a language patch.
+- Seen in the game: open water and a sink in the three skins with hardcore on and off (health stands there without it, "RADS 14 / HP 5"), Outlaw at the thing, a fountain, a
+  toilet, nothing at a missile.
+- Repaired after that: when another mod hides one of the two lines, the wrong one counted as shown (NOTES 2026-12-25, name:index counts from two ends). NOT seen in the game yet:
+  start 8. Until then the new files are not in the dev mods.
+- Outside the game: tools/hudsim/test_water.py (372 checks, 28 planted faults). In the game: tools/selftest/batch2_water.py on chat/selftest-water.
+- Not tested: a language patch in the game (the simulator has the words of the German one).
 - To put it into the dev mods: Channels.xml, DxPrompt.gek, DxPromptAlt.gek, DxDrink.gek (new) and the three skin.ini - those last only merged with the dev copies
   (the owner drags things in the game). Channels.xml needs a restart of the game.
 

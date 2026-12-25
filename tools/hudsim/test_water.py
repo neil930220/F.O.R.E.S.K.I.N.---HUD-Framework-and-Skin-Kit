@@ -43,14 +43,15 @@ GERMAN = {'shudrads': 'Strahlung', 'sstatsh20abbrev': 'Wasser', 'shitpointsshort
 
 class Game(sim.Sim):
     """the simulator with the game's prompt on it, filled as UpdateActivatePrompt (0x00775A00) does, and something under the crosshair"""
+    behind = '<image name="info_seperator"><visible>1</visible></image>'         # what is made after the two pairs in Info
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.under, self.words, self.sneak = None, dict(ENGLISH), 0
-        # (in the order the game makes them: a value, its label, the other value, its label)
+        # (in the order the game makes them: a value, its label, the other value, its label, and something behind them: test() below)
         two = ''.join('<rect name="justify_%s_text"><string></string><visible>0</visible></rect>' % x for x in ('right', 'left', 'right', 'left'))
-        self.inject(self.root, '<rect name="Info"><visible>1</visible><hotrect name="justify_center_hotrect"><visible>0</visible><string></string></hotrect>%s</rect>' % two)
-        t = [x for x in self.comp('HUDMainMenu/Info').kids if x.tag == 'rect']
+        self.inject(self.root, '<rect name="Info"><visible>1</visible><hotrect name="justify_center_hotrect"><visible>0</visible><string></string></hotrect>%s%s</rect>' % (two, self.behind))
+        t = [x for x in self.comp('HUDMainMenu/Info').kids if x.name[:8] == 'justify_' and x.tag == 'rect']
         self.first, self.last = (t[1], t[0]), (t[3], t[2])
 
     def prompt(self, ref, key=None, first=None, last=None):
@@ -122,9 +123,9 @@ NONE = (0, 0, 0, 0, 0, 0)
 RADS, H2O, HP = ('Rads', '14'), ('H2O', '-25'), ('HP', '5')
 
 
-def numbers(check, mods, script):
+def numbers(check, mods, script, game=Game):
     """the channels, without a skin: the script of the prompt runs every frame as in the game"""
-    s = Game(mods)
+    s = game(mods)
     f = s.compilescript('FORESKIN\\%s.gek' % script)
     if f is None:
         return check('%s reads' % script, False, s.errors[-1])
@@ -149,6 +150,8 @@ def numbers(check, mods, script):
     at('only rads, an old H2O still in the tile that is not shown', (1, 14, 0, 0, 0, 0), ref=WELL, last=RADS)
     s.first[0].traits['string'], s.first[1].traits['string'] = H2O
     at('... also when that says H2O -25', (1, 14, 0, 0, 0, 0), 15)
+    at('only water (another mod hides the other line), the old rads still in its tile', (0, 0, 1, -25, 0, 0), ref=SINK, first=H2O)
+    at('only health', (0, 0, 0, 0, 1, 5), ref=WELL, first=HP)
     at('clean water: 0 rads are a number', (1, 0, 1, -40, 0, 0), ref=TOILET, first=('H2O', '-40'), last=('Rads', '0'))
     at('long numbers', (1, 12345, 1, -12345, 0, 0), ref=SINK, first=('H2O', '-12345'), last=('Rads', '12345'))
     at('the prompt has none of these lines', NONE, ref=WELL)
@@ -175,6 +178,11 @@ def numbers(check, mods, script):
     s.set(SysIsEditing=0, SysShowAll=0)
     at('...', NONE, 15)
     check('%s: no script errors' % script, not s.errors, str(s.errors[:2]))
+
+
+class Bare(Game):
+    """nothing is made after the two pairs: the commands count the labels the same way then"""
+    behind = ''
 
 
 def alone(check):
@@ -302,6 +310,7 @@ EFT, CRT, OUT = ('%s/config/FORESKIN/Skins/%s/skin.ini' % x for x in (('eft', 'E
 # what is wrong, file, text or (section, key), another text or value, where it shows: a script or a line of SKINS
 FAULTS = (
     ('the words of a line that is not shown count', F + 'DxDrink.gek', 'If Eval fHSFV > 0 && (Sv_Length sHSFLab) > 0', 'If Eval (Sv_Length sHSFLab) > 0', 'DxPrompt'),
+    ('visible is read from the other end of the two lines', F + 'DxDrink.gek', 'GetUIFloatAlt (', 'GetUIFloat (', 'DxPrompt'),
     ('an empty label is a setting that is not there', F + 'DxDrink.gek', 'If Eval fHSFV > 0 && (Sv_Length sHSFLab) > 0', 'If fHSFV > 0', 'DxPrompt'),
     ('the first pair is always the rads', F + 'DxDrink.gek', 'If Eval sHSFLab == sHSFR', 'If iHSFK == 0', 'DxPrompt'),
     ('the number of the other pair', F + 'DxDrink.gek', 'justify_right_text:%.0f/string" iHSFK', 'justify_right_text:%.0f/string" (1 - iHSFK)', 'DxPrompt'),
@@ -353,6 +362,7 @@ if __name__ == '__main__':
     c = Checks(True)
     for script in ('DxPrompt', 'DxPromptAlt'):
         numbers(c, [R + '/core'], script)
+        numbers(c, [R + '/core'], script, Bare)
     alone(c)
     for x in SKINS:
         line(c, [], x, PICS)

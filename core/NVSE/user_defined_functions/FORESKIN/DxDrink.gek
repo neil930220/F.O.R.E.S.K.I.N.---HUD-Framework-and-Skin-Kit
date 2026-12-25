@@ -20,7 +20,8 @@ String_Var sHSFNum
 ; Tweaks shows it in hardcore) or TgtHeal (what the plain game shows there), TgtHasRads / TgtHasH2O / TgtHasHeal = 1 when it does.
 ; The game keeps them in its Info tile, also when a skin hides that: two numbers (justify_right_text) with a label each
 ; (justify_left_text, the same index). A label it does not show has old words in it: visible counts. Which line it is, is told
-; by the game's own words for it, so any language does.
+; by the game's own words for it, so any language does. GetUIFloatAlt, not GetUIFloat: only that one counts name:index from
+; the same end as GetUIString (with the other one the visible of the wrong line counted: self test, 2026-12-25).
 Begin Function { iHSFTy, iHSFSmp }
 
 	If iHSFTy == 11 && iHSFSmp == 1
@@ -35,7 +36,7 @@ Begin Function { iHSFTy, iHSFSmp }
 		Let iHSFK := 0
 		While iHSFK < 2
 			Let sHSFP := Sv_Construct "HUDMainMenu/Info/justify_left_text:%.0f/" iHSFK
-			Let fHSFV := GetUIFloat (sHSFP + "visible")
+			Let fHSFV := GetUIFloatAlt (sHSFP + "visible")
 			Let sHSFLab := GetUIString (sHSFP + "string")
 			If Eval fHSFV > 0 && (Sv_Length sHSFLab) > 0
 				Let sHSFP := Sv_Construct "HUDMainMenu/Info/justify_right_text:%.0f/string" iHSFK

@@ -20,11 +20,12 @@ W_UNITS, H_UNITS = 2560 / 1.5, 960.0          # a 16:9 screen in HUD units
 
 # ------------------------------------------------------------------------------------------------ tiles
 class Tile:
-    __slots__ = ('tag', 'name', 'parent', 'kids', 'by', 'traits', 'memo', 'order', 'depth_')
+    __slots__ = ('tag', 'name', 'parent', 'kids', 'by', 'twice', 'traits', 'memo', 'order', 'depth_')
 
     def __init__(self, tag, name, parent, order):
         self.tag, self.name, self.parent, self.order = tag, name, parent, order
         self.kids, self.by, self.traits, self.memo = [], {}, {}, {}
+        self.twice = ()                                  # names that more than one of the kids have
 
     def path(self):
         p, t = [], self
@@ -291,7 +292,8 @@ class Sim(object):
         t = Tile(el.tag, el.get('name') or '', par, self.count)
         self.count += 1
         par.kids.append(t)
-        par.by.setdefault(t.name.lower(), t)
+        if par.by.setdefault(t.name.lower(), t) is not t:
+            par.twice = {*par.twice, t.name.lower()}
         for c in el:
             if c.tag in ('rect', 'image', 'text', 'nif', 'hotrect'):
                 self.tile(c, t)
@@ -303,31 +305,47 @@ class Sim(object):
         return self.menus.setdefault(name.lower(), Tile('menu', name, None, 0))
 
     def at(self, path):
-        """tile and trait of HUDMainMenu/a/b/trait"""
+        """tile and trait of HUDMainMenu/a/b/trait, as xNVSE's GetUIFloat, SetUIFloat and SetUIString find it"""
         p = path.replace('\\', '/').split('/')
         t = self.menus.get(p[0].lower())
         if t is None:
             return None, None
         for n in p[1:-1]:
-            t = t.by.get(n.lower()) if ':' not in n else self.nth(t, n)
+            n = n.lower()
+            t = t.by.get(n) if ':' not in n and n not in t.twice else self.nth(t, n, self.jip)
             if t is None:
                 return None, None
         return t, p[-1]
 
+    jip = 0
+
+    def jipat(self, path):
+        """the same as JIP's GetUIString and xNVSE's GetUIFloatAlt find it"""
+        self.jip = 1
+        try:
+            return self.at(path)
+        finally:
+            self.jip = 0
+
     @staticmethod
-    def nth(t, n):
-        """name:index, one of several tiles of the same name: 0 is the one made last (docs/NOTES.md, the game's trade menu and its prompt)"""
-        n, _, i = n.lower().partition(':')
-        q = [x for x in reversed(t.kids) if x.name.lower() == n]
-        return q[int(i)] if int(i) < len(q) else None
+    def nth(t, n, jip):
+        """one of several tiles of the same name, by name:index (without: 0; *:index: whatever its name). JIP's commands and xNVSE's ...Alt count from the
+        tile made last. xNVSE's others begin with the last child of all as well, but go on from the one made first (its GameTiles.cpp walks the game's list
+        as another kind of list). So of two tiles that have another one behind them 0 is not the same for both (seen in the game, 2026-12-25)"""
+        n, _, i = n.partition(':')
+        q = [x for x in (reversed(t.kids) if jip else t.kids[-1:] + t.kids[:-1]) if n == '*' or x.name.lower() == n]
+        i = int(i or 0)
+        return q[i] if i < len(q) else None
 
     def comp(self, path):
+        """a tile, as JIP's IsComponentLoaded, InjectUIComponent and UnloadUIComponent find it"""
         p = path.replace('\\', '/').split('/')
         t = self.menus.get(p[0].lower())
         if t is None:
             return None
         for n in p[1:]:
-            t = t.by.get(n.lower()) if ':' not in n else self.nth(t, n)
+            n = n.lower()
+            t = t.by.get(n) if ':' not in n and n not in t.twice else self.nth(t, n, 1)
             if t is None:
                 return None
         return t
@@ -511,7 +529,9 @@ class Sim(object):
 
     # ------------------------------------------------------------------------------------ commands
     def getuifloat(self, path):
-        t, k = self.at(path)
+        return self.numof(*self.at(path))
+
+    def numof(self, t, k):
         # a trait that is not there gives -999, as in xNVSE (Commands_UI.cpp); a text has a width and height of its own
         if t is None or (k not in t.traits and not (k in ('width', 'height') and t.tag in ('text', 'image'))):
             return -999.0
@@ -523,10 +543,8 @@ class Sim(object):
 
     def getuifloatalt(self, path):
         """GetUIFloatAlt gives -999 for a trait that is not there"""
-        t, k = self.at(path)
-        if t is None or k not in t.traits:
-            return -999.0
-        return self.getuifloat(path)
+        t, k = self.jipat(path)
+        return -999.0 if t is None or k not in t.traits else self.numof(t, k)
 
     def setuifloat(self, path, v):
         t, k = self.at(path)
@@ -543,7 +561,7 @@ class Sim(object):
         return 1
 
     def getuistring(self, path):
-        t, k = self.at(path)
+        t, k = self.jipat(path)
         if t is None:
             return ''
         v = self.val(t, k, '')

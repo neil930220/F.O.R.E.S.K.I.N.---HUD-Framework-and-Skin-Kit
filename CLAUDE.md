@@ -137,7 +137,8 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
 - `Floor` / `Ceil` (every Float command argument) take a 32-bit float: `Floor (4294967295 / 16777216)` = 256 (white HUD
   turned magenta, DxHud.gek 2026-12-19). Check the result back in doubles (`If r * 16777216 > v`).
 - String slices `s[a:b]` are inclusive. `GetTimePlayed 0` returns **milliseconds**.
-- `name:index` paths work in GetUIFloat/GetUIString (index = creation order).
+- `name:index` paths: GetUIFloat / SetUIFloat / SetUIString count from the tile made first, GetUIString and every ...Alt (GetUIFloatAlt) from the one made
+  last. Never one index for both kinds: beside GetUIString read numbers with GetUIFloatAlt (DxDrink.gek; docs/NOTES.md 2026-12-25).
 - `Immersive=0` makes a widget always shown and ignores ShowWhen.
 - Colour word `HUD` follows the game's HUD colour live (`_HSF+HudR/G/B`, DxHud.gek every 15 frames).
 - HUD units: 960 = screen height; skin pixels are at the skin's `BaseHeight`, scale `_sc`.

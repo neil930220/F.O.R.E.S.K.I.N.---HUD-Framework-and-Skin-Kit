@@ -8,7 +8,8 @@ Run 1 (skeleton 0.1, before the UI base bridge): game started, save loaded, no c
 - Container `visible` holds the flag bit, not 0/1: HitPoints 2, Radiation 4, Sneak 128, Messages 256,
   Info 512 (or 1 when the prompt code sets it), Enemy 1 or 8, ActionPoints 1.
 - SUP GetHUDVisibilityFlags (no args) = 131007 = 0x1FFBF (reticle bit 0x40 off in this setup).
-- name:index paths work in GetUIFloat and GetUIString; index order = creation order
+- name:index paths work in GetUIFloat and GetUIString; index order = creation order for GetUIFloat, the other way round for
+  GetUIString (2026-12-25, "name:index counts from two ends")
   (ActionPoints/meter:0 has _TotalWidth 300 = AP, meter:1 has 60 = CND).
 - ActionPoints right texts read ARMOR / WEAPN / AMMO: labels come from Stewie's Tweaks (its ini
   contains WEAPN) - the engine side of this install is patched, so engine nodes are setup-dependent.
@@ -855,6 +856,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - Now a rect + child images (same trick as reticle_center); offsets/alpha/colour from io() channels
   (_HSF+StkPrm*, _HSF+StkPrmSep*) so it works even if the tile is not a direct child of Info. Untested in game.
 - Info row split (2026-11-30, chat/info-separator): from the old probe the Info tiles are
+  (2026-12-25: the words of this probe count from the last tile, its numbers from the first, so they belong together
+  crosswise: "name:index counts from two ends", 2026-12-25)
   justify_center_text:0 [EMPTY] / :1 lock (y 65) / :2 name (y 2), justify_right_text:0 VAL value / :1 WG value,
   justify_left_text:0 VAL / :1 WG (y 60), info_seperator:0 (no x trait, y 32, 500x136, zoom -1). Their x were all
   -5000 (DIP), so the real x is unknown - StockTick now logs it ("prompt layout: ..."). The editor sample had the name
@@ -974,6 +977,7 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   the type's own section. PushPrmSample sets _HSF+SysPvPrm and the sample strings / _row with one LiveBatch.
 - DxPrompt writes _HSF+TgtPrmSet (-1 none, 0 = [Stock.Prompt] for the editor's Default preview); StockTick uses it.
 - The prompt sample had WG left / VAL right; the game has VAL left (justify_left_text:0 x 10), WG right (x 165).
+  (2026-12-25: most likely wrong, x and word of one index are two different tiles: "name:index counts from two ends".)
   Swapped in StockPreview.xml, Skin Guide and editor help. After that the sample values show (user).
 - 2026-12-01: SetUIString / SetUIFloat do NOT create a trait that the XML did not declare (the HSFTyW widget list
   stayed empty, per-type moves did nothing). Declare every slot up front (HSFTyW _w0.._w39, like HSFReg _d0.._d39).
@@ -4548,11 +4552,11 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   value / sVAL. Which of the four show is a bit each (8, 0x10, 0x20, 0x40) of one number at its end.
 - "H2O" is Stewie's Tweaks (bWaterSourcesShowH2O): sStatsH20Abbrev and minus the thirst it takes away stand in the place of health, in hardcore mode only; not while Shift is
   held or when it takes nothing away.
-- In HUDMainMenu/Info the numbers are the two justify_right_text, the labels the two justify_left_text, and the same index is one pair (0, the one made last: value or rads; 1:
-  weight, health or H2O). Look at the label's `visible`: a tile that does not show keeps the words of the last thing. DxDrink.gek compares the label with the game's own three
-  words for it (JIP's GetStringSetting), so neither the order nor the language matters. GetStringSetting stands in the scripts of eight other mods here
-  that nvse.log calls precompiled (Dialogue History, MCM Extender, Item Cards ...); our Gmst.gek with GetStringGameSetting did not compile (2026-12-11). xNVSE's GetUIFloat and
-  JIP's GetUIString count name:index from opposite ends (see the trade menu above); with two tiles of a name 0 and 1 are the same ones for both.
+- In HUDMainMenu/Info the numbers are the two justify_right_text, the labels the two justify_left_text. For one and the same command the same index is one pair: with
+  JIP's GetUIString 0 = the one made last (value or rads), 1 = weight, health or H2O. Look at the label's `visible`: a tile that does not show keeps the words of the last
+  thing. It has to be read with GetUIFloatAlt: GetUIFloat counts from the other end ("name:index counts from two ends"). DxDrink.gek compares the label with the game's own three words for
+  it (JIP's GetStringSetting), so neither the order nor the language matters. GetStringSetting stands in the scripts of eight other mods here that nvse.log calls precompiled
+  (Dialogue History, MCM Extender, Item Cards ...); our Gmst.gek with GetStringGameSetting did not compile (2026-12-11).
 - The words here: "Rads" and "HP" are FalloutNV.exe's own, "H2O" comes from YUPTTW.esm; the exe has "H20" with a zero. No other of the 249 plugins changes them.
 - GetCrosshairRef at open water is a thing for this one moment, not a reference: no name, TgtHasName 0. The lines of the skins take the name's place there.
 - What one can drink from here: 60 activators with a water form (WNAM). For a test: the metal ones have their place at their foot (Sink 0B39A3 terrible water, Toilet
@@ -4591,3 +4595,18 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - How to look into a frozen game: the process of the game runs in a namespace of the same user, so its memory can be read through /proc/<one of the threads that still live>/mem
   when the main thread is gone (/proc/<pid>/maps and mem of the process itself are empty then). The top of the main thread's stack names the first fault: nested exceptions
   lie below it, each with its CONTEXT record (tools/selftest on chat/selftest-water saves this by itself).
+
+# 2026-12-25: name:index counts from two ends (start 7 of the self tests, 17:31; xNVSE's and JIP's own GameTiles.cpp)
+- Several tiles of one name in one parent, `name:0`, `name:1` ... JIP's commands (GetUIString, IsComponentLoaded, InjectUIComponent, UnloadUIComponent) and xNVSE's ...Alt
+  (GetUIFloatAlt, SetUIFloatAlt, SetUIStringAlt) count from the tile made LAST. xNVSE's others (GetUIFloat, SetUIFloat, SetUIString) begin with the last child of all as well,
+  whatever its name, and go on from the one made FIRST (Tile::GetChild walks the game's list as another kind of list). So for them 0 is the first one made - unless the very
+  last child of the parent has that name, then 0 is that one. A name alone is the same as name:0, `*:N` any child.
+- So one index is one tile only among commands of the same kind. Beside GetUIString take GetUIFloatAlt; beside SetUIFloat / SetUIString take GetUIFloat.
+- In the game's prompt (Info) something is made after the two pairs (info_seperator), so labels and numbers are swapped between the two kinds: GetUIFloat
+  `justify_left_text:0/visible` belongs to the word of GetUIString `justify_left_text:1/string`. DxDrink.gek mixed them. That shows only while one of the two lines is not
+  shown (another mod hides it; the game itself shows both or none): the numbers of the shown line were missing and those of the hidden one stood there. Repaired with
+  GetUIFloatAlt; tools/hudsim counts both ways now, and test_water.py has the prompt with and without something behind the pairs.
+- Other places that mix the two, not repaired (TODO): the "prompt probe" line of the log and the search for the name line in StockTick.gek (y by GetUIFloat, the text by
+  GetUIString). The moves of the rows (InfoLeft / InfoRight) use one kind only, they are right.
+- What follows from it for the prompt at an item: `justify_left_text:0 10,60 'VAL' | justify_left_text:1 165,60 'WG'` in the log is x 10 = WG and x 165 = VAL, that is weight
+  on the left and value on the right, as the sample in the editor had it until 2026-12-01.
