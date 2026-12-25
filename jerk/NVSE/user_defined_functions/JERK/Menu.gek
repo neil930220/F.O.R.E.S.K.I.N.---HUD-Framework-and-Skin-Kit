@@ -6,6 +6,23 @@ Begin Function {}
 	Int iHSFAn
 	Int iHSFM
 	Ref rHSFFn
+	Int iHSFOn
+	; the pause menu: is the light on, for the first line of the MCM page (a blink counts as on). *JERKPl 1 off, 2 on = already said
+	Let iHSFM := MenuMode 1013
+	If iHSFM == 1
+		Let iHSFOn := TogglePipBoyLight
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKGr") > 0
+			Let iHSFOn := PlayerRef.AuxVarGetFlt "*JERKGs"
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "_JERKOff") == 1
+			Let iHSFOn := 1
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*JERKPl") != (iHSFOn + 1)
+			PlayerRef.AuxVarSetFlt "*JERKPl" (iHSFOn + 1)
+			Let rHSFFn := CompileScript "JERK\Line.gek"
+			Call rHSFFn 0 iHSFOn
+		EndIf
+	EndIf
 	; no hum in any menu
 	Let rHSFFn := CompileScript "JERK\HumOff.gek"
 	Call rHSFFn

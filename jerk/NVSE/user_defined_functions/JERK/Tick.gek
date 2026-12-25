@@ -39,6 +39,41 @@ Begin Function {}
 		Let fHSFDt := 200
 	EndIf
 
+	; the master switch. Changed in the menu: say so, once
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKUp"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKUa"
+	If fHSFV != fHSFW
+		PlayerRef.AuxVarSetFlt "*JERKUa" fHSFV
+		Let iHSFM := PlayerRef.AuxVarGetFlt "*JERKDbg"
+		If fHSFV == 1
+			MessageEx "J.E.R.K.: On"
+			If iHSFM == 1
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "J.E.R.K.: On"
+			EndIf
+		Else
+			MessageEx "J.E.R.K.: Off"
+			If iHSFM == 1
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "J.E.R.K.: Off"
+			EndIf
+		EndIf
+	EndIf
+	If fHSFV != 1
+		Let rHSFFn := CompileScript "JERK\Off.gek"
+		Call rHSFFn fHSFDt
+		Return
+	EndIf
+	; another device chosen in the menu: what is in the hands goes first
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKNd") == 1
+		Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+		If iHSFAn == 0
+			Let rHSFFn := CompileScript "JERK\Dev.gek"
+			Call rHSFFn
+		ElseIf iHSFAn < 7
+			Let rHSFFn := CompileScript "JERK\End.gek"
+			Call rHSFFn
+		EndIf
+	EndIf
+
 	Let rHSFShow := CompileScript "JERK\Show.gek"
 	Let fHSFC := PlayerRef.AuxVarGetFlt "_JERKCharge"
 	Let fHSFCw := fHSFC

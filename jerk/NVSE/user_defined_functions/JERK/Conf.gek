@@ -1,0 +1,176 @@
+Float fHSFV
+Float fHSFW
+Float fHSFX
+Int iHSFDb
+Int iHSFHu
+Int iHSFI
+Array_Var aHSFA
+Ref rHSFIni
+Ref rHSFFn
+Ref rHSFClone
+String_Var sHSFV
+
+Begin Function {}
+
+	; reads JERK.ini into the *JERK values, all but the device (Dev.gek) and StartCharge (Boot.gek). Called by Boot.gek at
+	; every load and by Mcm.gek after each change in the menu, so nothing in here may touch a running charge
+	Let rHSFIni := CompileScript "JERK\Ini.gek"
+
+	; the master switch: 1 = J.E.R.K.: On, 0 = J.E.R.K.: Off. Tick.gek does what has to be done when it changes
+	Let fHSFV := Call rHSFIni "Main:Enabled" 1 0 1
+	If fHSFV > 0
+		Let fHSFV := 1
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKUp" fHSFV
+	Let iHSFI := fHSFV
+	Let rHSFFn := CompileScript "JERK\Line.gek"
+	Call rHSFFn 1 iHSFI
+
+	Let fHSFV := Call rHSFIni "Debug:Debug" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKDbg" fHSFV
+	Let fHSFV := Call rHSFIni "Debug:Readout" 1 0 2
+	PlayerRef.AuxVarSetFlt "*JERKRd" fHSFV
+	Let fHSFV := Call rHSFIni "Controls:ChargeKey" 22 0 263
+	PlayerRef.AuxVarSetFlt "*JERKKey" fHSFV
+	Let fHSFV := Call rHSFIni "Controls:TapMs" 250 50 1000
+	PlayerRef.AuxVarSetFlt "*JERKTap" fHSFV
+	; percent per millisecond
+	Let fHSFV := Call rHSFIni "Battery:FullMinutes" 8 0.1 1000
+	Let fHSFV := 100 / (fHSFV * 60000)
+	PlayerRef.AuxVarSetFlt "*JERKDr" fHSFV
+	Let fHSFV := Call rHSFIni "Battery:PumpMs" 550 250 10000
+	PlayerRef.AuxVarSetFlt "*JERKPMs" fHSFV
+	Let fHSFV := Call rHSFIni "Battery:PumpAdd" 3.5 0.1 100
+	PlayerRef.AuxVarSetFlt "*JERKPAd" fHSFV
+	Let fHSFV := Call rHSFIni "Battery:LowAt" 20 0 100
+	PlayerRef.AuxVarSetFlt "*JERKLow" fHSFV
+
+	; the stages, kept in order with 1 percent between them (Level.gek divides by the gaps)
+	Let fHSFV := Call rHSFIni "Light:RangeFrom" 60 3 100
+	PlayerRef.AuxVarSetFlt "*JERKS1" fHSFV
+	Let fHSFX := fHSFV - 1
+	Let fHSFW := Call rHSFIni "Light:DimFrom" 30 2 fHSFX
+	PlayerRef.AuxVarSetFlt "*JERKS2" fHSFW
+	Let fHSFX := fHSFW - 1
+	Let fHSFV := Call rHSFIni "Light:WeakFrom" 15 1 fHSFX
+	PlayerRef.AuxVarSetFlt "*JERKS3" fHSFV
+	Let fHSFV := Call rHSFIni "Light:RangeLow" 0.5 0.05 1
+	PlayerRef.AuxVarSetFlt "*JERKRL" fHSFV
+	Let fHSFV := Call rHSFIni "Light:DimHigh" 0.7 0.01 1
+	PlayerRef.AuxVarSetFlt "*JERKDH" fHSFV
+	Let fHSFV := Call rHSFIni "Light:DimMid" 0.45 0.01 1
+	PlayerRef.AuxVarSetFlt "*JERKDM" fHSFV
+	Let fHSFV := Call rHSFIni "Light:DimLow" 0.15 0.01 1
+	PlayerRef.AuxVarSetFlt "*JERKDL" fHSFV
+	Let fHSFV := Call rHSFIni "Light:StepPercent" 3 0.5 20
+	PlayerRef.AuxVarSetFlt "*JERKSt" fHSFV
+
+	Let fHSFV := Call rHSFIni "Flicker:Mode" 1 0 2
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKShd"
+	If fHSFV == 2 && fHSFW != 2
+		; a dip needs the shaders' flashlight: blink instead
+		Let fHSFV := 1
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKFm" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:BlinkMin" 50 20 1000
+	PlayerRef.AuxVarSetFlt "*JERKB1" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:BlinkMax" 120 20 1000
+	PlayerRef.AuxVarSetFlt "*JERKB2" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:RareMin" 8 0.1 600
+	Let fHSFV := fHSFV * 1000
+	PlayerRef.AuxVarSetFlt "*JERKR1" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:RareMax" 20 0.1 600
+	Let fHSFV := fHSFV * 1000
+	PlayerRef.AuxVarSetFlt "*JERKR2" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:WeakMin" 0.1 0.1 600
+	Let fHSFV := fHSFV * 1000
+	PlayerRef.AuxVarSetFlt "*JERKW1" fHSFV
+	Let fHSFV := Call rHSFIni "Flicker:WeakMax" 1.8 0.1 600
+	Let fHSFV := fHSFV * 1000
+	PlayerRef.AuxVarSetFlt "*JERKW2" fHSFV
+	; the sounds: a switch for each kind, and the master volume as dB (iHSFDb steps of a ninth less)
+	Let fHSFV := Call rHSFIni "Sound:Pump" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKSnd" fHSFV
+	Let fHSFV := Call rHSFIni "Sound:Handling" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKSh" fHSFV
+	Let fHSFV := Call rHSFIni "Sound:Electric" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKSe" fHSFV
+	Let fHSFV := Call rHSFIni "Sound:Volume" 100 0 100
+	Let iHSFDb := 0
+	If fHSFV < 1
+		PlayerRef.AuxVarSetFlt "*JERKSnd" 0
+		PlayerRef.AuxVarSetFlt "*JERKSh" 0
+		PlayerRef.AuxVarSetFlt "*JERKSe" 0
+	Else
+		While fHSFV < 94.4
+			Let fHSFV := fHSFV * 1.122
+			Let iHSFDb += 1
+		Loop
+	EndIf
+	; the hum has a volume of its own on top of that (iHSFHu)
+	Let fHSFV := Call rHSFIni "Sound:Hum" 1 0 1
+	Let fHSFW := Call rHSFIni "Sound:HumVolume" 100 0 100
+	Let fHSFX := Call rHSFIni "Sound:Volume" 100 0 100
+	Let iHSFHu := 0
+	If fHSFW < 1 || fHSFX < 1
+		Let fHSFV := 0
+	Else
+		While fHSFW < 94.4
+			Let fHSFW := fHSFW * 1.122
+			Let iHSFHu += 1
+		Loop
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKSm" fHSFV
+	; what is still heard of it
+	Let rHSFFn := CompileScript "JERK\HumOff.gek"
+	Call rHSFFn
+	Let rHSFFn := CompileScript "JERK\Sounds.gek"
+	Let rHSFClone := CompileScript "JERK\Clone.gek"
+	If Eval (IsFormValid rHSFFn) && (IsFormValid rHSFClone)
+		Call rHSFFn iHSFDb iHSFHu
+	Else
+		PrintC "[J.E.R.K.] a script of the sounds did not compile - see nvse.log"
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKDb" iHSFDb
+
+	; the numbers on the MCM page (Data\MCM\JERK.json, "key"): 0 the switch, 1 the device (0 Kinetic, 1 Squeeze, 2 None), 2 the
+	; key, 3 minutes, 4 seconds to fill, 5 the low warning, 6 - 11 volume, charging, handling, electric, hum, its volume
+	Let iHSFI := 0
+	Let sHSFV := GetINIString "Model:Device" "JERK/JERK"
+	If Eval sHSFV == "Squeeze"
+		Let iHSFI := 1
+	ElseIf Eval sHSFV == "None"
+		Let iHSFI := 2
+	EndIf
+	Let aHSFA := Ar_List 1, 0, 22, 8, 15.7, 20, 100, 1, 1, 1, 1, 100
+	PlayerRef.AuxVarSetFromArr "*JERKMc" aHSFA
+	Let aHSFA := Ar_Null
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKUp"
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 0
+	PlayerRef.AuxVarSetFlt "*JERKMc" iHSFI 1
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKKey"
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 2
+	Let fHSFV := Call rHSFIni "Battery:FullMinutes" 8 0.1 1000
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 3
+	; PumpAdd percent every PumpMs: how long from 0 to 100, one decimal
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKPMs"
+	Let fHSFW := PlayerRef.AuxVarGetFlt "*JERKPAd"
+	Let fHSFV := (Floor (fHSFV / fHSFW + 0.5)) / 10
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 4
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKLow"
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 5
+	Let fHSFV := Call rHSFIni "Sound:Volume" 100 0 100
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 6
+	Let fHSFV := Call rHSFIni "Sound:Pump" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 7
+	Let fHSFV := Call rHSFIni "Sound:Handling" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 8
+	Let fHSFV := Call rHSFIni "Sound:Electric" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 9
+	Let fHSFV := Call rHSFIni "Sound:Hum" 1 0 1
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 10
+	Let fHSFV := Call rHSFIni "Sound:HumVolume" 100 0 100
+	PlayerRef.AuxVarSetFlt "*JERKMc" fHSFV 11
+	Sv_Destruct sHSFV
+
+End

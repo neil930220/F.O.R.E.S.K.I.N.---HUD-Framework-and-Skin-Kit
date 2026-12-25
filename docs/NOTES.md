@@ -4301,3 +4301,21 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   one hum that breathes with the strokes, and it ends by itself whatever happens to the scripts. Its pitch goes up to 12 percent
   higher with the charge (trait 2, set before each play). HumOff.gek (StopSound on its forms) cuts it at every interrupt, in every
   menu and at a load. [Sound] Hum, HumVolume. 37 files, 17 groups. Not heard in game yet: StopSound and trait 2 on clones.
+
+## A settings page without an esp: MCM Extender (J.E.R.K., 2026-12-25; read from its scripts 1.6.3 and its wiki, not yet run in game)
+- MCM Extender (Stentorious, Nexus 93642; needs The Mod Configuration Menu) builds a page from `Data/MCM/<Name>.json`. No esp, and
+  the mod does not need it: without it nobody reads the file. Guide: github.com/Stentorious/MCMExtender/wiki/JSON-Structure-Guide.
+- option `type`: 0 heading, 1 list (up to 10), 2 / 2.5 whole / decimal slider, 3 key, 4 ON / OFF, 5 box, 6 own two words, 7 text, 8 two or
+  three sliders, 9 colour. `title`, `mouse`, `suffix`, `string` ... may be a variable (`form` + `auxVar` + `key`): a line whose words change.
+- a colour per line: `decimalcolor` (red * 65536 + green * 256 + blue; in the scripts, not in the guide) or `systemcolor` (2 red, 3 green). The
+  whole line has one colour, title and value together.
+- order after a change: SetValue.gek writes the variable, then `call` runs (`file`: value, menu, submenu, option, json), next frame the page is
+  read again. "Defaults" does that for every option. With `configINI` it writes the ini itself, but only numbers and only when the
+  menu closes. J.E.R.K. leaves that out: Mcm.gek writes JERK.ini at once (Set.gek) and reads all of it again (Conf.gek), so the ini is the
+  only place where a setting lives.
+- Set.gek changes one line of an ini and keeps the rest byte for byte: ReadStringFromFile, slices, `WriteStringToFile path 0 "%z" (s)`.
+  SetINIString under Wine drops empty lines. WriteStringToFile with append 0 writes the text as it is (skin.backup.ini of 2026-12-03 has the
+  size and bytes of its original), with append 1 it puts the line break BEFORE the text.
+- the master switch ([Main] Enabled, "J.E.R.K.: On / Off"): Tick.gek hands over to Off.gek, which takes everything back in the first frame. The
+  menu itself never touches the hands: the switch and a new device (*JERKNd) are acted on in the first frame of the game after it.
+- an ini that the game has written differs from the shipped one: an install must merge it (keep the values), not compare it.

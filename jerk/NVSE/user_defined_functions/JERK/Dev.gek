@@ -1,0 +1,95 @@
+Float fHSFV
+Int iHSFI
+Int iHSFMd
+Int iHSFBack
+Ref rHSFFn
+Ref rHSFClip
+String_Var sHSFV
+String_Var sHSFDev
+
+Begin Function {}
+
+	; the device that JERK.ini names: *JERKDv, its clips and *JERKMd (1 = there is something for the hands). Only while nothing is in
+	; the hands: Boot.gek calls it at every load, Tick.gek after a change in the menu (*JERKNd)
+	PlayerRef.AuxVarSetFlt "*JERKNd" 0
+	; Device: Kinetic, Squeeze or None (no hands). A Squeeze without its files falls back to the Kinetic
+	Let iHSFMd := 1
+	Let iHSFBack := 0
+	Let sHSFDev := "Kinetic"
+	Let sHSFV := GetINIString "Model:Device" "JERK/JERK"
+	If Eval sHSFV == "None"
+		Let iHSFMd := 0
+	ElseIf Eval sHSFV == "Squeeze"
+		Let sHSFDev := "Squeeze"
+		If Eval !(FileExists "meshes\JERK\squeeze.nif") || !(FileExists "meshes\characters\_male\idleanims\JERK\Squeeze\Draw.kf")
+			Let sHSFDev := "Kinetic"
+			Let iHSFBack := 1
+		EndIf
+	EndIf
+	If iHSFMd == 1
+		Let sHSFV := "meshes\JERK\" + sHSFDev + ".nif"
+		If Eval !(FileExists (sHSFV)) || !(FileExists "meshes\JERK\battery.nif")
+			Let iHSFMd := 2
+		EndIf
+		Let sHSFV := "meshes\characters\_male\idleanims\JERK\" + sHSFDev + "\Draw.kf"
+		If Eval !(FileExists (sHSFV))
+			Let iHSFMd := 2
+		EndIf
+	EndIf
+	Let fHSFV := 1
+	If Eval sHSFDev == "Squeeze"
+		Let fHSFV := 2
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKDv" fHSFV
+	Let fHSFV := 0
+	Let rHSFFn := CompileScript "JERK\Prop.gek"
+	If Eval sHSFDev == "Squeeze"
+		Let rHSFClip := CompileScript "JERK\Squeeze.gek"
+	Else
+		Let rHSFClip := CompileScript "JERK\Kinetic.gek"
+	EndIf
+	If Eval !(IsFormValid rHSFFn) || !(IsFormValid rHSFClip)
+		PrintC "[J.E.R.K.] a script of the device did not compile - see nvse.log"
+		Let iHSFMd := 3
+	EndIf
+	If iHSFMd == 1
+		; lengths and stroke times, and one idle form for each clip: new ones at every load, like the forms made here
+		; they are not in the save
+		Let fHSFV := 1
+		Call rHSFClip
+		PlayerRef.AuxVarErase "*JERKId"
+		Let iHSFI := 0
+		While iHSFI < 7
+			If iHSFI == 0
+				Let sHSFV := "Draw"
+			ElseIf iHSFI == 4
+				Let sHSFV := "Inspect"
+			ElseIf iHSFI == 5
+				Let sHSFV := "Stow"
+			ElseIf iHSFI == 6
+				Let sHSFV := "Look"
+			Else
+				Let sHSFV := "Shake" + $iHSFI
+			EndIf
+			Let sHSFV := "characters\_male\idleanims\JERK\" + sHSFDev + "\" + sHSFV + ".kf"
+			Let rHSFClip := TempCloneForm LooseTalkLHCasualH060 1
+			SetIdleAnimPath rHSFClip (sHSFV)
+			PlayerRef.AuxVarSetRef "*JERKId" rHSFClip (0 - 1)
+			Let iHSFI += 1
+		Loop
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKMd" fHSFV
+
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") == 1
+		If iHSFMd == 1
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: %z" (sHSFDev)
+			If iHSFBack == 1
+				WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: the files of the Squeeze are missing - Kinetic instead"
+			EndIf
+		Else
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: none, charging without it (0 = set to None, 2 = files missing, 3 = scripts: %g)" iHSFMd
+		EndIf
+	EndIf
+	Sv_Destruct sHSFV sHSFDev
+
+End

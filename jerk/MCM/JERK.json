@@ -1,0 +1,339 @@
+{
+ "modName": "JERK",
+ "displayName": "J.E.R.K.",
+ "description": "Hand-charged flashlight",
+ "saveFile": "JERK/JERK.ini",
+ "minMCMVersion": 1.63,
+ "minModVersion": 1.0,
+ "requirements": [
+  {
+   "type": "file",
+   "file": "NVSE/plugins/scripts/ln_JERK.txt"
+  }
+ ],
+ "submenus": {
+  "0": {
+   "listTitle": "J.E.R.K.",
+   "pageTitle": "J.E.R.K.",
+   "active": 1,
+   "columns": 1,
+   "enable": 1,
+   "options": {
+    "1": {
+     "title": {
+      "form": "PlayerREF",
+      "auxVar": "*JERKTl",
+      "key": 0
+     },
+     "type": 7,
+     "enable": 1,
+     "string": " ",
+     "mouse": "Your flashlight, right now.",
+     "systemcolor": {
+      "form": "PlayerREF",
+      "auxVar": "*JERKGl",
+      "key": 0
+     },
+     "decimalcolor": {
+      "form": "PlayerREF",
+      "auxVar": "*JERKCl",
+      "key": 0
+     }
+    },
+    "2": {
+     "title": {
+      "form": "PlayerREF",
+      "auxVar": "*JERKTm",
+      "key": 0
+     },
+     "type": 5,
+     "enable": 1,
+     "mouse": "Off: the flashlight works as in the plain game and needs no charging. The charge is kept.",
+     "systemcolor": {
+      "form": "PlayerREF",
+      "auxVar": "*JERKGm",
+      "key": 0
+     },
+     "decimalcolor": {
+      "form": "PlayerREF",
+      "auxVar": "*JERKCm",
+      "key": 0
+     },
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 0,
+       "default": 1
+      }
+     ],
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "3": {
+     "title": "Charging",
+     "type": 0,
+     "enable": 1
+    },
+    "4": {
+     "title": "Device",
+     "type": 1,
+     "enable": 1,
+     "mouse": "Kinetic: shake it. Squeeze: squeeze it. None: charge without anything in the hands.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 1,
+       "default": 0
+      }
+     ],
+     "strings": [
+      "Kinetic",
+      "Squeeze",
+      "None"
+     ],
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "5": {
+     "title": "Charge key",
+     "type": 3,
+     "enable": 1,
+     "mouse": "Hold to charge, tap to read the meter.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 2,
+       "default": 22
+      }
+     ],
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "6": {
+     "title": "Light on a full charge",
+     "type": 2,
+     "enable": 1,
+     "suffix": " min",
+     "mouse": "Minutes of light from full to empty.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 3,
+       "default": 8
+      }
+     ],
+     "scale": {
+      "valueDecimal": 0,
+      "valueIncrement": 1,
+      "valueMin": 1,
+      "valueMax": 120,
+      "suffix": " min"
+     },
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "7": {
+     "title": "Time to fill it",
+     "type": 2.5,
+     "enable": 1,
+     "suffix": " s",
+     "mouse": "About how many seconds from empty to full.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 4,
+       "default": 15.7
+      }
+     ],
+     "scale": {
+      "valueDecimal": 1,
+      "valueIncrement": 0.5,
+      "valueMin": 2,
+      "valueMax": 120,
+      "suffix": " s"
+     },
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "8": {
+     "title": "Low warning at",
+     "type": 2,
+     "enable": 1,
+     "suffix": "%",
+     "mouse": "The low sound is heard when the charge falls to this. 0: never.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 5,
+       "default": 20
+      }
+     ],
+     "scale": {
+      "valueDecimal": 0,
+      "valueIncrement": 1,
+      "valueMin": 0,
+      "valueMax": 100,
+      "suffix": "%"
+     },
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "9": {
+     "title": "Sound",
+     "type": 0,
+     "enable": 1
+    },
+    "10": {
+     "title": "Volume",
+     "type": 2,
+     "enable": 1,
+     "suffix": "%",
+     "mouse": "All sounds of the J.E.R.K. 0: silent.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 6,
+       "default": 100
+      }
+     ],
+     "scale": {
+      "valueDecimal": 0,
+      "valueIncrement": 5,
+      "valueMin": 0,
+      "valueMax": 100,
+      "suffix": "%"
+     },
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "11": {
+     "title": "Charging",
+     "type": 6,
+     "enable": 1,
+     "mouse": "The hits of the Kinetic, the squeezes of the Squeeze.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 7,
+       "default": 1
+      }
+     ],
+     "textOff": "Off",
+     "textOn": "On",
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "12": {
+     "title": "Handling",
+     "type": 6,
+     "enable": 1,
+     "mouse": "Taking it out, turning it, putting it away.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 8,
+       "default": 1
+      }
+     ],
+     "textOff": "Off",
+     "textOn": "On",
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "13": {
+     "title": "Electric",
+     "type": 6,
+     "enable": 1,
+     "mouse": "The light: flicker, low, empty, back, full.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 9,
+       "default": 1
+      }
+     ],
+     "textOff": "Off",
+     "textOn": "On",
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "14": {
+     "title": "Hum",
+     "type": 6,
+     "enable": 1,
+     "mouse": "The generator while you charge.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 10,
+       "default": 1
+      }
+     ],
+     "textOff": "Off",
+     "textOn": "On",
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    },
+    "15": {
+     "title": "Hum volume",
+     "type": 2,
+     "enable": 1,
+     "suffix": "%",
+     "mouse": "On top of the volume above.",
+     "vars": [
+      {
+       "form": "PlayerREF",
+       "auxVar": "*JERKMc",
+       "key": 11,
+       "default": 100
+      }
+     ],
+     "scale": {
+      "valueDecimal": 0,
+      "valueIncrement": 5,
+      "valueMin": 0,
+      "valueMax": 100,
+      "suffix": "%"
+     },
+     "call": {
+      "type": "file",
+      "value": "JERK/Mcm.gek"
+     }
+    }
+   }
+  }
+ }
+}

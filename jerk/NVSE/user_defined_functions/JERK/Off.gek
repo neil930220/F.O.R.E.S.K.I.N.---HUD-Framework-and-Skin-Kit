@@ -1,0 +1,50 @@
+Float fHSFDt
+Float fHSFV
+Int iHSFAn
+Ref rHSFFn
+
+Begin Function { fHSFDt }
+
+	; every frame in game mode while the master switch is off (J.E.R.K.: Off): clears up what was going on, then does nothing.
+	; The flashlight is the game's own again, the charge stays as it is
+	Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
+	If iHSFAn > 0
+		If iHSFAn < 7
+			Let rHSFFn := CompileScript "JERK\End.gek"
+			Call rHSFFn
+		EndIf
+		; state 7: the clip stops and the weapon comes back out
+		Let rHSFFn := CompileScript "JERK\Prop.gek"
+		Call rHSFFn 0 fHSFDt
+	EndIf
+	Let rHSFFn := CompileScript "JERK\HumOff.gek"
+	Call rHSFFn
+	; the own values of the shaders back
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKAct") == 1
+		Let rHSFFn := CompileScript "JERK\Apply.gek"
+		Call rHSFFn 1 1
+		PlayerRef.AuxVarSetFlt "*JERKRf" 1
+		PlayerRef.AuxVarSetFlt "*JERKDf" 1
+	EndIf
+	; in the middle of a blink, or saved in one: the light comes back at its end (*JERKBl)
+	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKBl"
+	Let fHSFV -= fHSFDt
+	If fHSFV <= 0
+		Let fHSFV := 0
+		If Eval (PlayerRef.AuxVarGetFlt "_JERKOff") == 1
+			TogglePipBoyLight 1
+			PlayerRef.AuxVarSetFlt "_JERKOff" 0
+		EndIf
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKBl" fHSFV
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKRt") > 0
+		SetUIFloat "HUDMainMenu/JERKRead/visible" 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKRt" 0
+	PlayerRef.AuxVarSetFlt "*JERKGr" 0
+	PlayerRef.AuxVarSetFlt "*JERKMo" 0
+	PlayerRef.AuxVarSetFlt "*JERKKt" 0
+	PlayerRef.AuxVarSetFlt "*JERKPt" 0
+	PlayerRef.AuxVarSetFlt "*JERKLk" 0
+
+End

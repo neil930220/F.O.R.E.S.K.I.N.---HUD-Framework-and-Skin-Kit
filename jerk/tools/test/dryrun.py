@@ -8,17 +8,18 @@ the game what it does here is only known after a test in the game.
 import json, os, random, re, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..')); import sounds; MOD = os.path.join(HERE, '..', '..'); UDF = os.path.join(MOD, 'NVSE', 'user_defined_functions')
-TOK = re.compile(r'\s*("(?:[^"]*)"|\d+\.?\d*|:=|\+=|-=|&&|\|\||==|!=|<=|>=|[-+*/<>!().,]|\$|\w+)')
+TOK = re.compile(r'\s*("(?:[^"]*)"|\d+\.?\d*|:=|\+=|-=|&&|\|\||==|!=|<=|>=|[-+*/<>!().,:\[\]]|\$|\w+)')
 # command -> how many arguments it may take
 CMD = {k.lower(): (k, n) for k, n in dict(
     AuxVarGetFlt=2, AuxVarSetFlt=3, AuxVarGetRef=2, AuxVarSetRef=3, AuxVarSetFromArr=2, AuxVarErase=1, AuxVarSize=1, CompileScript=1, IsFormValid=1,
     GetTimePlayed=1, GetGlobalTimeMultiplier=0, IsKeyPressed=1, IsControlPressed=1, GetPCUsingIronSights=0, TogglePipBoyLight=1, PlaySound=1, Rand=2,
-    GetINIString=2, Sv_Length=1, ToNumber=1, Sv_Destruct=9, Sv_Construct=2, SetFunctionValue=1, PrintC=1, NVRGetSetting=2, NVRSetSetting=3,
+    GetINIString=2, Sv_Length=1, ToNumber=1, Sv_Destruct=9, Sv_Construct=9, SetFunctionValue=1, PrintC=1, NVRGetSetting=2, NVRSetSetting=3,
     WriteStringToFile=9, IsComponentLoaded=1, InjectUIComponent=2, SetUIFloat=2, SetUIString=2, SetGameMainLoopCallback=4, FileExists=1,
     TempCloneForm=2, SetIdleAnimPath=2, Ar_List=20, Ar_Cat=2, Floor=1, Ceil=1, Abs=1, MenuMode=1, IsPC1stPerson=0, GetEquippedObject=1, IsPowerArmor=1,
     GetSitting=0, IsPlayerSwimming=0, GetDead=0, GetIsRagdolled=0, IsInKillCam=0, GetPipBoyMode=0, ModelHasBlock=2, InsertNode=3, AttachModel=3,
     RefreshAnimData=0, ForcePlayIdle=2, ForceStopIdle=1, IsIdlePlaying=0, IsIdlePlayingEx=1, IsWeaponOut=0, SetWeaponOut=1, GetAnimAction=0,
-    SetNifBlockRotation=6, SetNifBlockFlag=4, SetMaterialPropertyValue=3, GetPluginVersion=1, SetSoundSourceFile=2, SetSoundTraitNumeric=3, StopSound=1).items()}
+    SetNifBlockRotation=6, SetNifBlockFlag=4, SetMaterialPropertyValue=3, GetPluginVersion=1, SetSoundSourceFile=2, SetSoundTraitNumeric=3, StopSound=1,
+    ReadStringFromFile=3, SetINIString=3, Sv_Find=2, Sv_GetChar=2, AuxVarSetStr=3, MessageEx=1).items()}
 OPS = [('||',), ('&&',), ('==', '!=', '<', '>', '<=', '>='), ('+', '-'), ('*', '/')]
 FORMS = {'uiitemgenericup', 'loosetalklhcasualh060', 'ar_null'}
 
@@ -37,6 +38,23 @@ SHADER = 'VegasShaders'
 
 assert all(os.path.exists(os.path.join(MOD, 'sound', *f.split('\\'))) for q in sounds.GROUPS for f, _ in q[2]) and len(os.listdir(os.path.join(MOD, 'sound', 'fx', 'jerk'))) == sounds.FIRST[-1]
 KIND = {f.lower(): q[0] for q in sounds.GROUPS for f, _ in q[2]}          # the sound files -> their group
+
+
+SHIPPED = open(os.path.join(MOD, 'config', 'JERK', 'JERK.ini')).read()
+PAGE = json.load(open(os.path.join(MOD, 'MCM', 'JERK.json')))['submenus']['0']['options']
+
+
+def profile(text):
+    """an ini as Windows reads it: the first of two equal names counts"""
+    out, sec = {}, ''
+    for q in text.replace('\r', '').split('\n'):
+        q = q.strip()
+        if q[:1] == '[': sec = q[1:q.index(']')]
+        elif q[:1] != ';' and '=' in q: k, v = q.split('=', 1); out.setdefault(('%s:%s' % (sec, k.strip())).lower(), v.strip())
+    return out
+
+
+LENS = {d: {k: v['length'] * 1000 for k, v in json.load(open(os.path.join(HERE, '..', d.lower() + '_times.json'))).items()} for d in ('Kinetic', 'Squeeze')}
 
 
 class Ret(Exception): pass
@@ -149,7 +167,12 @@ class Run:
         if w == 'call':
             s = self.prim(); a = self.args(10); t, i = self.t, self.i; r = Run(self.g, s, a); self.t, self.i = t, i
             return r.res if r.res is not None else 0
-        if w in self.v: return self.v[w]
+        if w in self.v:
+            if self.peek() != '[': return self.v[w]
+            q = self.v[w]; self.i += 1; a = self.ex(0); assert self.t[self.i] == ':'; self.i += 1                       # a slice, both ends count
+            if self.peek() == '-': assert self.t[self.i + 1] == '1'; self.i += 2; b = len(q) - 1
+            else: b = self.ex(0)
+            assert self.t[self.i] == ']' and 0 <= a < len(q) and a <= b < len(q), (a, b, len(q)); self.i += 1; return q[a:b + 1]
         if w in FORMS: return w
         name, n = CMD[w]; a = self.args(n)
         if name == 'SetFunctionValue': assert self.res is None; self.res = a[0]; return 0
@@ -160,7 +183,9 @@ class Game:
     """the stand-in: time in ms; the weapon needs `holster` ms to go away and `equip` ms to come out"""
 
     def __init__(self, ini=(), weapon=True, charge=50.0, holster=600, equip=500, shader=None):
-        self.version, self.commands, q = SHADERS[shader or SHADER]; self.nvr = dict(q); self.writes, self.failed, self.console = [], [], []
+        self.text = None                      # the ini as a file, where a scene changes it (else `ini`, the values that are not the scripts' own)
+        if isinstance(ini, str): self.text, ini = ini, ()
+        self.corner = []; self.version, self.commands, q = SHADERS[shader or SHADER]; self.nvr = dict(q); self.writes, self.failed, self.console = [], [], []
         self.ini = dict(ini); self.cache, self.temp, self.saved, self.calls = {}, {}, {}, []
         self.t = 0.0; self.out = self.want = weapon; self.move = None; self.hol, self.equ = holster, equip; self.refuse = False
         self.gun = 'gun'; self.first = 1; self.menu = 0; self.sit = self.swim = self.dead = self.rag = self.pip = 0; self.act = -1; self.armor = 0
@@ -168,7 +193,6 @@ class Game:
         self.has = set(); self.hums = {}; self.light = 0; self.log, self.sounds, self.shows = [], [], []; self.cb = {}; self.needle = []; self.lamp = 1; self.dial = None; self.states = []; self.snd = {}
         if charge is not None: self.saved.update({'_JERKCharge': [charge], '_JERKDied': [0], '_JERKOff': [0]})
         self.boot()
-        self.lens = {k: v['length'] * 1000 for k, v in json.load(open(os.path.join(HERE, '..', self.dev.lower() + '_times.json'))).items()} if self.path else {}
 
     def heard(self, *kinds, after=-1):
         return [s for s in self.sounds if s[0] > after and (not kinds or s[1] in kinds)]
@@ -204,7 +228,7 @@ class Game:
         if c == 'IsFormValid': return int(bool(a[0]))
         if c == 'GetTimePlayed': return self.t
         if c == 'GetGlobalTimeMultiplier': return 1.0
-        if c == 'IsKeyPressed': return self.key
+        if c == 'IsKeyPressed': self.asked = a[0]; return self.key
         if c == 'IsControlPressed': return {4: self.attack, 6: self.aim}[a[0]]
         if c == 'TogglePipBoyLight':
             if a: self.light = a[0]; self.tog = getattr(self, 'tog', 0) + 1
@@ -217,22 +241,30 @@ class Game:
         if c == 'SetSoundSourceFile': assert a[1].lower() in KIND, a; self.snd[a[0]] = [a[1].lower(), 0, 0]; return 0
         if c == 'SetSoundTraitNumeric': assert a[1] in (2, 3) and (a[1] == 2 or a[2] >= 0); self.snd[a[0]][{3: 1, 2: 2}[a[1]]] = int(a[2]); return 0
         if c == 'Rand': return random.uniform(a[0], a[1])
-        if c == 'GetINIString': return self.ini.get(a[0], '')
+        if c == 'GetINIString': assert a[1] == 'JERK/JERK'; return self.ini.get(a[0], '') if self.text is None else profile(self.text).get(a[0].lower(), '')
+        if c == 'ReadStringFromFile': assert a == ['Data/Config/JERK/JERK.ini']; return self.text or ''
+        if c == 'SetINIString':
+            assert a[2] == 'JERK/JERK'; self.fallback = getattr(self, 'fallback', 0) + 1; k, v = a[0].split(':'); self.text = '[%s]\n%s=%s\n' % (k, v, a[1]) + (self.text or ''); return 0
+        if c == 'Sv_Find': return a[1].lower().find(a[0].lower())
+        if c == 'Sv_GetChar': return ord(a[0][int(a[1])])
+        if c == 'AuxVarSetStr': assert isinstance(a[1], str) and a[1] and a[2] == 0, a; self.store(a[0])[a[0]] = [a[1]]; return 0
+        if c == 'MessageEx': self.corner.append((self.t, a[0])); assert not self.menu; return 0
         if c == 'ToNumber': return float(a[0])
         if c == 'Sv_Length': return len(a[0])
         if c == 'GetPluginVersion': return self.version if a[0].lower() == 'newvegasreloaded' else -1
         if c == 'NVRGetSetting': return self.nvr.get('%s %s' % (a[0], a[1]), 0)
         if c == 'NVRSetSetting': k = '%s %s' % (a[0], a[1]); assert k in MAIN, k; self.nvr[k] = a[2]; self.writes.append((self.t, k.split()[1], a[2])); return 0
         if c == 'PrintC': self.console.append(a[0]); return 0
-        if c == 'WriteStringToFile': self.log.append((round(self.t), re.sub(r'%[.\d]*[a-z]', '%s', a[2].replace('%%', '')) % tuple(a[3:]))); return 0
+        if c == 'WriteStringToFile' and a[0].endswith('.ini'): assert a[:3] == ['Data/Config/JERK/JERK.ini', 0, '%z']; self.text = a[3]; return 0
+        if c == 'WriteStringToFile': assert a[0] == 'Data/Config/JERK/JERK.log'; self.log.append((round(self.t), re.sub(r'%[.\d]*[a-z]', '%s', a[2].replace('%%', '')) % tuple(a[3:]))); return 0
         if c == 'SetUIFloat':
             if a[0].endswith('/visible') and a[1] == 1: self.shows.append(self.t)
             return 0
-        if c == 'Sv_Construct': return a[0]
+        if c == 'Sv_Construct': q = a[0].replace('%r', '\n'); return q % tuple(a[1:]) if len(a) > 1 else q
         if c == 'SetGameMainLoopCallback': self.cb[a[3]] = a[0]; return 0
         if c == 'FileExists': return int(a[0].lower() in FILES)
         if c == 'TempCloneForm': self.forms += 1; return ('snd%d' if a[0] == 'uiitemgenericup' else 'idle%d') % self.forms
-        if c == 'SetIdleAnimPath': assert 'meshes\\' + a[1].lower() in FILES, a; self.path[a[0]] = a[1].split('\\')[-1][:-3]; self.dev = a[1].split('\\')[-2]; return 0
+        if c == 'SetIdleAnimPath': assert 'meshes\\' + a[1].lower() in FILES, a; self.path[a[0]] = a[1].split('\\')[-1][:-3]; self.dev = a[1].split('\\')[-2]; self.lens = LENS[self.dev]; return 0
         if c == 'Ar_List': return list(a)
         if c == 'Ar_Cat': a[0].extend(a[1]); return 0
         if c == 'Ceil': return -int(-a[0] // 1)
@@ -264,6 +296,31 @@ class Game:
         if c == 'SetMaterialPropertyValue': assert a[2] >= 0; self.dial = a[2]; return 0
         if c in ('GetPCUsingIronSights', 'IsInKillCam', 'RefreshAnimData', 'Sv_Destruct', 'IsComponentLoaded', 'InjectUIComponent', 'SetUIString'): return 0
         raise Exception('no ' + c)
+
+    def look(self, v):
+        """a value of the page as MCM Extender's GetValue.gek / GetString.gek read it"""
+        if not isinstance(v, dict): return v
+        assert v['form'] == 'PlayerREF' and v['auxVar'][0] == '*'; return self.temp[v['auxVar']][v['key']]
+
+    def page(self):
+        """the lines of the page, as MenuReset.gek fills them: what is written there and its colour"""
+        out = []
+        for k in sorted(PAGE, key=int):
+            o = PAGE[k]; t = self.look(o['title']); x = ''
+            if 'vars' in o:
+                x = self.look(o['vars'][0])
+                x = {1: lambda: o['strings'][int(x)], 2: lambda: '%g' % x, 2.5: lambda: '%.*f' % (o['scale']['valueDecimal'], x), 3: lambda: 'key %g' % x, 5: lambda: '[x]' if x else '[ ]', 6: lambda: o['textOn'] if x else o['textOff']}[o['type']]()
+            out.append((t, x + o.get('suffix', ''), self.look(o.get('decimalcolor'))))
+        return out
+
+    def pick(self, k, x):
+        """a new value on the page: SetValue.gek puts it into the variable, then the call"""
+        assert self.menu == 1013; o = PAGE[str(k)]; q = o['vars'][0]; self.temp[q['auxVar']][q['key']] = x
+        Run(self, self.script(o['call']['value'].replace('/', '\\')), [x, 0, 0, int(k), 0])
+
+    def defaults(self):
+        for k in sorted(PAGE):
+            if 'vars' in PAGE[k]: self.pick(k, PAGE[k]['vars'][0]['default'])
 
     def humming(self): return [k for k, e in self.hums.items() if e > self.t]
 
@@ -397,7 +454,7 @@ def scenes():
             for mode in ('1', '2'):
                 g = Game(shader=k, charge=40.0, ini={'Flicker:Mode': mode}); w = k in WEAKER; g.light = 1; g.run(1000); low = None
                 assert g.get('*JERKShd') == (2 if w else 0 if not com else 1), k
-                assert len(g.log[1][1]) and g.log[1][1].startswith('light: ') and ('- it gets weaker' in g.log[1][1]) == w and not any('note:' in x[1] for x in g.log), g.log[:4]
+                assert [x[1] for x in g.log[:2]] == ['J.E.R.K.: On', 'loaded, charge 40.0'] and g.log[2][1].startswith('light: ') and ('- it gets weaker' in g.log[2][1]) == w and not any('note:' in x[1] for x in g.log), g.log[:4]
                 while g.get('_JERKCharge') > 0 and g.t < 400000: g.run(100)
                 g.run(300); empty = g.t; low = g.nvr.get('Shaders.Flashlight.Main Dimmer', 0); tog = g.tog
                 assert g.light == 0 and g.get('_JERKDied') == 1 and 180000 < empty < 215000, (k, empty)
@@ -483,7 +540,83 @@ def scenes():
                 else: setattr(g, *dict(menu=('menu', 1009), pause=('menu', 1013), loading=('menu', 1007), dead=('dead', 1))[how]); g.key = 0; g.frame()
                 assert not g.humming(), how; k += 1
         g = Game(); g.first = 0; g.key = 1; g.run(3000); assert g.humming(); g.menu = 1013; g.frame(); return '; '.join(o) + '; %d stops, silent in the same frame' % k
-    S = dict(hum=hum, timing=timing, electric=electric, full=full, switches=switches, quiet=quiet, cut=cut, hitch=hitch, shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
+    def off():
+        """J.E.R.K.: Off at any moment of a charge, with a weak light and in a blink: the plain game's flashlight, the charge kept; On goes on from there"""
+        o = 0; w = SHADER in WEAKER
+        for d in ('Kinetic', 'Squeeze', 'None'):
+            for gun in (True, False):
+                for ms in list(range(100, 5000, 330)) + [60000]:
+                    g = Game(SHIPPED.replace('Device=Kinetic', 'Device=' + d), weapon=gun, charge=20.0); own = dict(SHADERS[SHADER][2]); g.light = 1; g.run(600); assert (g.nvr != own) == w; g.key = 1; g.run(min(ms, 9000))
+                    if ms == 60000: g.key = 0; g.run(1000)
+                    g.menu = 1013; g.frame(); assert g.page()[:2] == [('Light: On', '', 4652890), ('J.E.R.K.: On', '[x]', 4652890)], g.page()[:2]
+                    g.pick(2, 0); assert g.page()[1] == ('J.E.R.K.: Off', '[ ]', 16727085); c = g.get('_JERKCharge'); k = len(g.sounds); g.idle0 += 1000; g.menu = 0; g.frame()
+                    assert g.corner == [(g.t, 'J.E.R.K.: Off')] and not g.has & {'gen', 'bat'} and g.nvr == own and not g.humming() and g.idle is None, (d, ms)
+                    n = len(g.writes); g.run(4000); g.clean(gun); assert g.light == 1 and len(g.sounds) == k; tog = g.tog if hasattr(g, 'tog') else 0
+                    shows = len(g.shows); g.run(30000); assert g.get('_JERKCharge') == c and g.nvr == own and g.light == 1 and len(g.sounds) == k and len(g.writes) == n and len(g.shows) == shows and (g.tog if hasattr(g, 'tog') else 0) == tog and len(g.corner) == 1 and g.states[-1] == 0
+                    s = g.save(); g.key = 0; g.reload(s); assert [x[1] for x in g.log if x[1].startswith('J.E.R.K.')][-1] == 'J.E.R.K.: Off' and len(g.corner) == 1; g.run(3000); assert g.get('_JERKCharge') == c and g.nvr == own; g.light = 1
+                    g.menu = 1013; g.frame(); g.pick(2, 1); g.menu = 0; g.frame(); assert [x[1] for x in g.corner] == ['J.E.R.K.: Off', 'J.E.R.K.: On'] and abs(g.get('_JERKCharge') - c) < 0.01; g.run(5000); assert g.get('_JERKCharge') < c
+                    g.key = 1; g.run(6000); assert g.get('_JERKCharge') > c + 5 or c > 90; g.key = 0; g.run(4000); g.clean(gun); assert profile(g.text)['main:enabled'] == '1'; o += 1
+        g = Game(SHIPPED, charge=20.0); g.menu = 1013; g.frame(); assert g.page()[0] == ('Light: Off', '', 16727085); g.pick(2, 0); g.pick(2, 1); g.menu = 0; g.run(500); assert not g.corner
+        g = Game(SHIPPED, charge=5.0); g.light = 1
+        while not g.get('_JERKOff'): g.frame()
+        g.menu = 1013; g.frame(); assert g.light == 0 and g.page()[0][0] == 'Light: On'; g.pick(2, 0); g.menu = 0; g.run(300); assert g.light == 1 and not g.get('_JERKOff')
+        g = Game(SHIPPED, charge=0.0); g.saved['_JERKDied'] = [1]; g.menu = 1013; g.frame(); g.pick(2, 0); g.menu = 0; g.run(500); g.light = 1; g.run(5000); assert g.light == 1; g.menu = 1013; g.frame(); g.pick(2, 1); g.menu = 0; g.run(500); assert g.light == 0
+        h = Game(SHIPPED.replace('Enabled=1', 'Enabled=0'), charge=10.0); assert h.log[0][1] == 'J.E.R.K.: Off'; h.light = 1; h.key = 1; h.run(20000); h.clean(True); assert not h.calls and not h.sounds and not h.corner and not h.writes and h.get('_JERKCharge') == 10.0 and h.light == 1
+        return '%d times off and on: weapon, models, hum, shader values and light right in the first frame or after the draw; a blink ends lit; an empty battery does not matter; off from the ini too' % o
+    def page():
+        """every setting on the page: works at once, the ini has it, and nothing else in the ini moved"""
+        a = SHIPPED.split('\n'); g = Game(SHIPPED); g.menu = 1013; g.frame(); first = g.page()
+        assert [x[:2] for x in first] == [('Light: Off', ''), ('J.E.R.K.: On', '[x]'), ('Charging', ''), ('Device', 'Kinetic'), ('Charge key', 'key 22'), ('Light on a full charge', '8 min'), ('Time to fill it', '15.7 s'), ('Low warning at', '20%'),
+                                          ('Sound', ''), ('Volume', '100%'), ('Charging', 'On'), ('Handling', 'On'), ('Electric', 'On'), ('Hum', 'On'), ('Hum volume', '100%')], first
+        assert all(abs(g.look(o['vars'][0]) - o['vars'][0]['default']) < 1e-9 for o in PAGE.values() if 'vars' in o)
+        want = {2: (0, 'Enabled=0', 'J.E.R.K.: Off'), 4: (1, 'Device=Squeeze', 'Squeeze'), 5: (45, 'ChargeKey=45', 'key 45'), 6: (30, 'FullMinutes=30', '30 min'), 7: (60, 'PumpAdd=0.917', '60.0 s'), 8: (5, 'LowAt=5', '5%'), 10: (50, 'Volume=50', '50%'),
+                11: (0, 'Pump=0', 'Off'), 12: (0, 'Handling=0', 'Off'), 13: (0, 'Electric=0', 'Off'), 14: (0, 'Hum=0', 'Off'), 15: (35, 'HumVolume=35', '35%')}
+        assert set(want) == {int(k) for k, o in PAGE.items() if 'vars' in o}
+        for k, (x, line, seen) in want.items():
+            g = Game(SHIPPED); g.menu = 1013; g.frame(); g.pick(k, x); b = g.text.split('\n'); q = [(i, y) for i, (z, y) in enumerate(zip(a, b)) if z != y]
+            assert len(a) == len(b) and len(q) == 1 and q[0][1] == line and a[q[0][0]].split('=')[0] == line.split('=')[0], (k, q); p = g.page()[k - 1]; assert seen in p[:2], (k, p)
+            assert g.text == h_text(g, k), k                                                        # a load brings the same page
+            g.pick(k, PAGE[str(k)]['vars'][0]['default']); assert g.text == SHIPPED and [x[:2] for x in g.page()] == [x[:2] for x in first], (k, g.text)
+        g = Game(SHIPPED); g.menu = 1013; g.frame()
+        for k, (x, line, seen) in want.items(): g.pick(k, x)
+        assert all('\n%s\n' % v[1] in g.text for v in want.values()) and len(g.text.split('\n')) == len(a); g.defaults(); assert g.text == SHIPPED
+        for x in list(range(2, 121)) + [15.7, 2.5, 33.5]: g.pick(7, x); assert abs(g.look(PAGE['7']['vars'][0]) - x) < 0.051, (x, g.page()[6], [q for q in g.text.split('\n') if q.startswith('PumpAdd')])
+        g.pick(5, 265); assert g.look(PAGE['5']['vars'][0]) == 22; g.pick(5, 257); assert g.look(PAGE['5']['vars'][0]) == 257; g.pick(5, 0); g.menu = 0; g.key = 1; g.run(3000); assert not g.calls and g.get('*JERKAn') == 0; assert not getattr(g, 'fallback', 0)
+        return '12 settings: one line of the ini changes, comments and all others stay, back to the default = the shipped file byte for byte'
+    def h_text(g, k):
+        s = g.save(); p = [x[:2] for x in g.page()][1:]; h = Game(g.text); h.reload(s); h.menu = 1013; h.frame(); assert [x[:2] for x in h.page()][1:] == p, k; return h.text
+    def oldini():
+        """an ini from an older version, Windows line breaks, no file, no line break at the end"""
+        q = '; mine\n\n[Model]\nDevice=Kinetic\n\n[Sound]\n; my note = 5\nPump=1'; g = Game(q); g.menu = 1013; g.frame()
+        g.pick(2, 0); g.pick(10, 40); g.pick(4, 1); g.pick(11, 0); assert g.text == '; mine\n\n[Model]\nDevice=Squeeze\n\n[Sound]\nVolume=40\n; my note = 5\nPump=0\n[Main]\nEnabled=0\n', g.text
+        w = SHIPPED.replace('\n', '\r\n'); g = Game(w); g.menu = 1013; g.frame(); g.pick(8, 35); g.pick(15, 5); assert g.text == w.replace('LowAt=20', 'LowAt=35').replace('HumVolume=100', 'HumVolume=5')
+        g = Game(''); g.menu = 1013; g.frame(); g.pick(14, 0); assert g.fallback == 1 and profile(g.text) == {'sound:hum': '0'} and g.get('*JERKSm') == 0
+        g = Game(SHIPPED + '; x\n' * 4000); g.menu = 1013; g.frame(); g.pick(14, 0); assert g.fallback == 1 and g.get('*JERKSm') == 0; return 'missing sections and lines are added, Windows line breaks kept'
+    def works():
+        """each setting in the game after the change, without a load"""
+        def go(k, x, ini=SHIPPED, **kw):
+            g = Game(ini, **kw); g.menu = 1013; g.frame(); g.pick(k, x); g.menu = 0; g.frame(); return g
+        g = go(5, 45); g.key = 1; g.run(3000); assert g.asked == 45 and g.calls
+        o = []
+        for x in (2, 30): g = go(6, x, charge=100.0); g.light = 1; g.run(60000); d = 100 - g.get('_JERKCharge'); assert abs(d - 100 / x) < 1, (x, d); o.append('%d min: -%.1f%% a minute' % (x, d))
+        for x in (6, 40):
+            for dev in ('Kinetic', 'Squeeze', 'None'):
+                g = go(7, x, SHIPPED.replace('Device=Kinetic', 'Device=' + dev), charge=0.0, weapon=False); g.key = 1; t = g.t
+                while g.get('_JERKCharge') < 99.9: g.frame()
+                t = (g.t - t) / 1000; assert x - 1 < t < x + 4, (dev, x, t); o.append('%s %d s: %.1f' % (dev, x, t))
+        for x in (50, 0): g = go(8, x, charge=52.0); g.light = 1; g.run(5000 if x == 0 else 30000); assert len(g.heard('low')) == (x == 50), x
+        kinds = lambda g: {sounds.GROUPS[sounds.G[s[1]]][1] for s in g.sounds}; base = {f.lower(): q for x in sounds.GROUPS for f, q in x[2]}
+        for k, gone in ((11, 0), (12, 1), (13, 2), (14, 3), (10, None)):
+            g = go(k, 0, SHIPPED.replace('FullMinutes=8', 'FullMinutes=1'), charge=4.0); g.light = 1; g.run(4000); g.key = 1; g.run(30000); g.key = 0; g.run(4000); g.clean(True); assert kinds(g) == (set() if gone is None else {0, 1, 2, 3} - {gone}), (k, kinds(g))
+        g = go(10, 50); g.key = 1; g.run(5000); assert g.sounds and all(s[3] == base[s[2]] + 6 for s in g.sounds); g = go(15, 50); g.key = 1; g.run(5000); assert all(s[3] == base[s[2]] + 6 * (s[1] in sounds.SWELL) for s in g.sounds)
+        n = 0
+        for a, b in ((0, 1), (1, 0), (0, 2), (2, 1), (1, 2)):                                        # the device, while the old one is in the hands
+            for ms in (300, 700, 900, 1500, 3000):
+                for held in (0, 1):
+                    names = ('Kinetic', 'Squeeze', 'None'); g = Game(SHIPPED.replace('Device=Kinetic', 'Device=' + names[a])); g.key = 1; g.run(ms); g.menu = 1013; g.frame(); g.pick(4, b); g.idle0 += 17; g.menu = 0; g.key = held; g.frame(); assert not g.has & {'gen', 'bat'}, (a, b, ms)
+                    g.run(4000); g.key = 0; g.run(4000); g.clean(True); assert g.get('*JERKNd') == 0 and g.get('*JERKMd') == (b < 2); k = len(g.calls); g.key = 1; g.run(4000); assert g.get('*JERKAn') == (4 if b < 2 else 0) and (len(g.calls) > k) == (b < 2) and (b == 2 or g.dev == names[b]); g.key = 0; g.run(4000); g.clean(True); n += 1
+        return '; '.join(o) + '; key, low warning, volumes and each kind of sound; %d changes of the device with the old one in the hands' % n
+    S = dict(off=off, page=page, oldini=oldini, works=works, hum=hum, timing=timing, electric=electric, full=full, switches=switches, quiet=quiet, cut=cut, hitch=hitch, shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
     for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
                   ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
         for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw'), (1330, 'beat'), (1720, 'wind-up')):
