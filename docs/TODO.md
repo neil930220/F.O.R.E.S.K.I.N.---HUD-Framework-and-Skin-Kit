@@ -3,7 +3,7 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## The review of 2026-12-23 worked in (chat/release-next = chat/review-fixes + chat/review-fixes-2 + repairs) - in the dev mods since 2026-12-25 01:38, TESTED in game by the self tests (chat/selftest), NOT merged (owner 2026-12-25: both batches together, after the tests)
+## The review of 2026-12-23 worked in (chat/release-next = chat/review-fixes + chat/review-fixes-2 + repairs) - in the dev mods since 2026-12-25 01:38, the last repairs since 18:43, TESTED in game by the self tests (chat/selftest, chat/selftest-water), NOT merged (owner 2026-12-25: both batches together, after the tests)
 - Batch 1 (chat/review-fixes): the released files + B.A.N.K. 1.1. Batch 2 (chat/review-fixes-2, on top): everything else, also S.P.E.R.M. 1.4. O.V.U.M. 0.48 is on
   chat/ovum-review (on chat/ovum-0.16), C.O.N.D.O.M. on chat/condom-review (on chat/condom): neither is in here, neither was tested.
   Versions at the release: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4. The merge into main and the release wait for the owner's word.
@@ -16,7 +16,7 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   Outlaw now, see below.
 - Repaired after that, start 7 of the self tests (tools/selftest/batch2_names.py): a name with a % sign showed two. On 2026-12-25 14:10 this start showed worse: a % in a name
   put in by "%n" can take the game down (NOTES 2026-12-25). Every "%n" is gone since then. Seen in the game 17:26 - 17:29: B.A.N.K. 20 times to and fro over such a name,
-  S.A.C.K., the HUD's names, all right; only B.A.N.K.'s debug lines (*BkDbg) not yet: start 8.
+  S.A.C.K., the HUD's names, all right; 18:46 (start 8) B.A.N.K.'s own log (*BkDbg) with such names too.
 - S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it, fist weapons are no longer nearly blank (NOTES 2026-12-25).
 - "TTW Weapon Icons" (ttw/) still has two nearly blank pictures: WeapUniqueLoveTap and WeapUniqueJundersBrassKnuckles (Weapon/Left and Weapon/Right). Left as they are on
   purpose (2026-12-25). S.P.E.R.M. 1.4 draws both right on the player's own computer, and its folder lies below that mod.
@@ -34,17 +34,17 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 - The owner's own bank.ini needs VendorFilter=1 (the filter of Stewie's Tweaks is on there) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
   Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
 
-## Rads and water at water (chat/water-numbers, merged into chat/release-next 2026-12-25 after the owner's "add them") - SEEN in the game 2026-12-25 17:29 (start 7 of the self tests); one repair since then: start 8
+## Rads and water at water (chat/water-numbers, merged into chat/release-next 2026-12-25 after the owner's "add them") - in the dev mods since 2026-12-25 18:43, SEEN in the game 17:29 and 18:47 (starts 7 and 8 of the self tests)
 - Channels TgtRads, TgtH2O, TgtHeal with TgtHasRads, TgtHasH2O, TgtHasHeal, read out of the game's own prompt by DxDrink.gek (core), and one line each in EFT, CRT
   (skin.ini + make_skin.py) and Outlaw (both places of its prompt, the same). Vanilla shows the game's prompt itself: nothing changed there. No DLL, no picture.
 - Seen in the game: open water and a sink in the three skins with hardcore on and off (health stands there without it, "RADS 14 / HP 5"), Outlaw at the thing, a fountain, a
   toilet, nothing at a missile.
-- Repaired after that: when another mod hides one of the two lines, the wrong one counted as shown (NOTES 2026-12-25, name:index counts from two ends). NOT seen in the game yet:
-  start 8. Until then the new files are not in the dev mods.
+- Repaired after that: when another mod hides one of the two lines, the wrong one counted as shown (NOTES 2026-12-25, name:index counts from two ends). Seen in the game 18:47:
+  each of the two lines hidden, numbers of five digits, a sink in the three skins.
 - Outside the game: tools/hudsim/test_water.py (428 checks, 29 planted faults). In the game: tools/selftest/batch2_water.py on chat/selftest-water.
 - Not tested: a language patch in the game (the simulator has the words of the German one).
-- To put it into the dev mods: Channels.xml, DxPrompt.gek, DxPromptAlt.gek, DxDrink.gek (new) and the three skin.ini - those last only merged with the dev copies
-  (the owner drags things in the game). Channels.xml needs a restart of the game.
+- In the dev mods with the % repair and the shield, 51 files (DEPLOYED.txt 2026-12-25 18:48:20; the way back: undo.py in HSF_dev_attic/incoming/
+  deploy-20261225-184346-percent-water-shield). The skin.ini of EFT and CRT were merged with the dev copies there (the owner drags things in the game): so again the next time.
 
 ## B.A.N.K. 1.1.1 on the game's own trade (chat/bank-hooks, 2026-12-24, on chat/review-fixes-2) - in FORESKIN - BANK (dev), TESTED in game 2026-12-24: self test at Moira and Chet all PASS with BANK.dll 0.6.1, not merged
 - Owner's pick from the UI hook catalogue, to ship as part of 1.1.1: Esc (T08-04), stock (T16-03), price (T16-06), the deal (T16-05), list refresh

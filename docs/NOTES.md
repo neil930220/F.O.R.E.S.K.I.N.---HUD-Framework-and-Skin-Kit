@@ -4546,7 +4546,7 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   three, and the item pictures of five weapons, now 1 x 1 (also Dog Tag Fist and Recompense of the Fallen, the same shape; they have no weapon icon at all, wbatch.EXCLUDE).
   A name is cut to the tile: "Holotag", "Dog Tag", "Plunkett's", "Reco." in S.A.C.K. now that the tiles are one cell wide.
 
-# 2026-12-25: rads and water at water, read out of the game's own prompt (chat/water-numbers) - from the game's code and earlier probes, nothing of it seen in the game
+# 2026-12-25: rads and water at water, read out of the game's own prompt (chat/water-numbers) - from the game's code and earlier probes, seen in the game the same day (starts 7 and 8 of the self tests)
 - UpdateActivatePrompt (0x00775A00) fills two pairs of number and label, tiles 35 / 36 and 37 / 38 of the HUD. A thing with a water form (an activator, form type 0x15: sink,
   toilet, well - or open water, 0x23) gets health / sHitPointsShort ("HP") and rads / sHUDRads ("Rads"), always both, also with 0. Everything else gets weight / sWG and
   value / sVAL. Which of the four show is a bit each (8, 0x10, 0x20, 0x40) of one number at its end.
@@ -4608,6 +4608,8 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   made or destroyed. So for `justify_left_text:0/visible` the command that asked first decides which of the two tiles all the others get, those of other mods too:
   GetUIFloatAlt reads the wrong line after someone's SetUIFloat, and SetUIFloat hides the wrong one after our GetUIFloatAlt. Way out: a text nobody else writes that means the
   same, `justify_left_text:00/visible`, `:01` (the number is read by atoi, by JIP's own StrToInt in GetUIString). JIP's commands have no such list, they look each time.
+  Seen in the game (start 8, 18:47): after GetUIFloat had asked for `justify_left_text:0/x` and `:1/x` (10 and 165), GetUIFloatAlt said 10 and 165 for the same two texts and
+  165 and 10 for `:00` and `:01`, which is where the words of GetUIString `:00` and `:01` stand.
 - In the game's prompt (Info) something is made after the two pairs (info_seperator), so labels and numbers are swapped between the two kinds: GetUIFloat
   `justify_left_text:0/visible` belongs to the word of GetUIString `justify_left_text:1/string`. DxDrink.gek mixed them. That shows only while one of the two lines is not
   shown (another mod hides it; the game itself shows both or none): the numbers of the shown line were missing and those of the hidden one stood there. Repaired with
