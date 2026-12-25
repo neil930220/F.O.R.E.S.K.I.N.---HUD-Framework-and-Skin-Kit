@@ -104,7 +104,7 @@ Begin Function {}
 	Let fHSFV := Call rHSFIni "Flicker:WeakMax" 1.8 0.1 600
 	Let fHSFV := fHSFV * 1000
 	PlayerRef.AuxVarSetFlt "*JERKW2" fHSFV
-	; the sounds: a switch for each kind, and the master volume as dB (iHSFDb steps of a ninth less). The game's own files
+	; the sounds: a switch for each kind, and the master volume as dB (iHSFDb steps of a ninth less)
 	Let fHSFV := Call rHSFIni "Sound:Pump" 1 0 1
 	PlayerRef.AuxVarSetFlt "*JERKSnd" fHSFV
 	Let fHSFV := Call rHSFIni "Sound:Handling" 1 0 1
@@ -268,7 +268,7 @@ Begin Function {}
 			Call rHSFNvr 1
 		EndIf
 		Let fHSFV := PlayerRef.AuxVarSize "*JERKSr"
-		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "sound: %g of the game's sounds, %g dB down" fHSFV iHSFDb
+		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "sound: %g sounds, %g dB down" fHSFV iHSFDb
 		If iHSFMd == 1
 			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "device: %z" (sHSFDev)
 			If iHSFBack == 1

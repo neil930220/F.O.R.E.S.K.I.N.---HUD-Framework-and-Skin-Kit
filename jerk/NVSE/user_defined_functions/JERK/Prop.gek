@@ -242,10 +242,6 @@ Begin Function { iHSFHeld, fHSFDt }
 							If fHSFW > fHSFAt - 100
 								Let iHSFG := fHSFV - fHSFW * 100
 								Call rHSFFn iHSFG
-								If iHSFG == 0
-									; a heavy hit: the springs with it
-									Call rHSFFn 1
-								EndIf
 							EndIf
 							Let iHSFCq += 1
 						EndIf

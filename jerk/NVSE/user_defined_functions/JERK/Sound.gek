@@ -8,10 +8,10 @@ Ref rHSFS
 Begin Function { iHSFG }
 
 	; one sound of a group (the numbers are in Sounds.gek), never the same one twice in a row.
-	; The switches: *JERKSnd the device (groups 0 - 4), *JERKSh the handling (5 - 11), *JERKSe the electric ones (12 - 16)
-	If iHSFG < 5
+	; The switches: *JERKSnd the device (groups 0 - 3), *JERKSh the handling (4 - 8), *JERKSe the electric ones (9 - 13)
+	If iHSFG < 4
 		Let iHSFI := PlayerRef.AuxVarGetFlt "*JERKSnd"
-	ElseIf iHSFG < 12
+	ElseIf iHSFG < 9
 		Let iHSFI := PlayerRef.AuxVarGetFlt "*JERKSh"
 	Else
 		Let iHSFI := PlayerRef.AuxVarGetFlt "*JERKSe"
@@ -38,7 +38,7 @@ Begin Function { iHSFG }
 	Let iHSFI += iHSFN
 	Let rHSFS := PlayerRef.AuxVarGetRef "*JERKSr" iHSFI
 	If Eval IsFormValid rHSFS
-		If iHSFG < 5
+		If iHSFG < 4
 			; the strokes a little higher or lower each time, 3 percent down to 4 percent up
 			Let fHSFP := Rand (0 - 6) 5
 			SetSoundTraitNumeric rHSFS 2 fHSFP

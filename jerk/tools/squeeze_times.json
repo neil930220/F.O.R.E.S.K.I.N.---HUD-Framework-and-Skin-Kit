@@ -5,11 +5,7 @@
   "cues": [
    [
     0.0,
-    "cloth out"
-   ],
-   [
-    0.02,
-    "Squeeze out"
+    "s_draw"
    ],
    [
     1.03,
@@ -26,7 +22,7 @@
   "strokes": [],
   "cues": [
    [
-    0.1,
+    0.08,
     "turn"
    ]
   ]
@@ -36,7 +32,7 @@
   "strokes": [],
   "cues": [
    [
-    0.12,
+    0.1,
     "turn"
    ]
   ]
@@ -47,11 +43,7 @@
   "cues": [
    [
     0.0,
-    "Squeeze in"
-   ],
-   [
-    0.06,
-    "cloth in"
+    "s_stow"
    ]
   ]
  },

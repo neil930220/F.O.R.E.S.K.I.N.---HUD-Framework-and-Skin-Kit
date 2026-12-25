@@ -4289,5 +4289,9 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   `IsSoundPlaying snd` asks (same file). `SetSoundFlag snd 4 1` is the loop flag (0x10). So a loop whose pitch follows a value
   (a coil hum) should be possible: clone, loop flag, PlaySound, trait 2 now and then, StopSound. Not tried.
 - The game plays its reload sounds 4 - 12 dB down, equip sounds 5 - 15, UI items 16 (SNDD / SNDX static attenuation).
-- `jerk/tools/sounds.py` holds the table of J.E.R.K.'s sounds and writes Sounds.gek; `preview.py film OUT.mp4 sound` mixes them
-  into a film. That film has the game's audio in it: keep it on this computer.
+- 2026-12-25: J.E.R.K. ships its own wavs instead (`jerk/sound/fx/jerk/`, 29 files, 14 groups), cut and mixed by `jerk/tools/sfx.py`
+  from generated ElevenLabs takes; the takes are not in the repo (HSF_dev_attic/jerk-sfx-in). Bald's choice for the hits: the deep
+  dull thunk with a little of the rattling one under it. Each group is as loud as the game's sounds it replaced (loudest 50 ms, K curve).
+  `sfx.json` = dB taken off and number of files, read by `sounds.py`, which writes Sounds.gek. Order: sfx.py, sounds.py, and after a
+  change of CUES or LEAD kinetic.py and squeeze.py. The set of the game's own sounds is commit d304252.
+  An install has to copy `jerk/sound` as well.

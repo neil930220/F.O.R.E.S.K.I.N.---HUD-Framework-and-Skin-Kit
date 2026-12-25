@@ -101,7 +101,7 @@ Begin Function {}
 			PlayerRef.AuxVarSetFlt "_JERKOff" 0
 			Call rHSFShow 2
 			If iHSFEl == 1
-				Call rHSFPlay 14
+				Call rHSFPlay 11
 			EndIf
 		EndIf
 	EndIf
@@ -199,17 +199,16 @@ Begin Function {}
 			; once: *JERKFu 1 = heard, or loaded that full. The light drains a little between two strokes
 			If Eval (PlayerRef.AuxVarGetFlt "*JERKFu") == 0
 				PlayerRef.AuxVarSetFlt "*JERKFu" 1
-				Call rHSFPlay 16
+				Call rHSFPlay 13
 			EndIf
 		EndIf
 		PlayerRef.AuxVarSetFlt "_JERKCharge" fHSFC
 		If iHSFSnd == 0
 			; the hit of the Kinetic or the ratchet of the Squeeze
 			If Eval (PlayerRef.AuxVarGetFlt "*JERKDv") == 2
-				Call rHSFPlay 3
+				Call rHSFPlay 2
 			Else
 				Call rHSFPlay 0
-				Call rHSFPlay 1
 			EndIf
 		EndIf
 		If Eval (PlayerRef.AuxVarGetFlt "_JERKDied") == 1
@@ -219,7 +218,7 @@ Begin Function {}
 				Let iHSFOn := 1
 				PlayerRef.AuxVarSetFlt "*JERKGs" 1
 				PlayerRef.AuxVarSetFlt "*JERKGr" 150
-				Call rHSFPlay 15
+				Call rHSFPlay 12
 			EndIf
 		EndIf
 		Call rHSFShow 0
@@ -245,7 +244,7 @@ Begin Function {}
 			PlayerRef.AuxVarSetFlt "*JERKWn" 1
 			Call rHSFShow 1
 			If iHSFEl == 1
-				Call rHSFPlay 13
+				Call rHSFPlay 10
 			EndIf
 		ElseIf fHSFW == 1 && fHSFC > fHSFV + 5
 			PlayerRef.AuxVarSetFlt "*JERKWn" 0
@@ -271,7 +270,7 @@ Begin Function {}
 					Let fHSFBl := Rand fHSFV fHSFW
 					PlayerRef.AuxVarSetFlt "*JERKBl" fHSFBl
 					If iHSFEl == 1
-						Call rHSFPlay 12
+						Call rHSFPlay 9
 					EndIf
 					If iHSFM == 1
 						TogglePipBoyLight 0

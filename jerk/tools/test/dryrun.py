@@ -34,7 +34,8 @@ WEAKER = ('VegasShaders', 'NVR, flashlight on')
 SHADER = 'VegasShaders'
 
 
-KIND = {f.lower(): q[0] for q in sounds.GROUPS for f, _ in q[2]}          # the game's sound files -> their group
+assert all(os.path.exists(os.path.join(MOD, 'sound', *f.split('\\'))) for q in sounds.GROUPS for f, _ in q[2]) and len(os.listdir(os.path.join(MOD, 'sound', 'fx', 'jerk'))) == sounds.FIRST[-1]
+KIND = {f.lower(): q[0] for q in sounds.GROUPS for f, _ in q[2]}          # the sound files -> their group
 
 
 class Ret(Exception): pass
@@ -289,19 +290,19 @@ class Game:
 def scenes():
     def hold():
         g = Game(charge=10.0, ini={'Debug:Readout': '1'}); g.run(200); g.key = 1; g.run(600 + 1220 + 5500 + 60); c = g.get('_JERKCharge'); assert 40 < c < 47, c
-        assert not g.shows and {s[1] for s in g.sounds} == {'cloth out', 'Kinetic out', 'heavy', 'spring', 'light'}; n = len(g.heard('heavy', 'light')) - 1; g.key = 0; g.run(3000); g.clean(True)
+        assert not g.shows and {s[1] for s in g.sounds} == {'k_draw', 'heavy', 'light'}; n = len(g.heard('heavy', 'light')) - 1; g.key = 0; g.run(3000); g.clean(True)
         assert g.states == [0, 1, 2, 3, 4, 5, 6, 7, 0], g.states; a = [x[1] for x in g.needle]; return '10 -> %.1f%% in 5.5 s, needle %.1f..%.1f deg, %d strokes' % (g.get('_JERKCharge'), min(a), max(a), n)
     def long():
         g = Game(charge=0.0); g.saved['_JERKDied'] = [1]; g.key = 1; g.run(40000); assert g.light == 1; s = [c[1] for c in g.calls]; assert len(s) >= 3 and all(x != y for x, y in zip(s, s[1:])); g.key = 0; g.run(3000); g.clean(True); return ' '.join(s) + ', %.0f%%, the light came back' % g.get('_JERKCharge')
     def tap():
-        g = Game(); g.key = 1; g.run(60); g.key = 0; g.run(5000); g.clean(True); assert [c[1] for c in g.calls] == ['Draw', 'Look', 'Stow'] and not g.heard('heavy', 'spring', 'press') and g.get('_JERKCharge') == 50.0; return 'draw, a moment, look, stow, weapon back, charge unchanged'
+        g = Game(); g.key = 1; g.run(60); g.key = 0; g.run(5000); g.clean(True); assert [c[1] for c in g.calls] == ['Draw', 'Look', 'Stow'] and not g.heard('heavy', 'press') and g.get('_JERKCharge') == 50.0; return 'draw, a moment, look, stow, weapon back, charge unchanged'
     def beat():
         o = []
         for d in ('Kinetic', 'Squeeze'):
             for ms, want in ((200, 'Look'), (700, 'Look'), (860, 'Look'), (1000, 'Inspect')):
                 g = Game(ini={'Model:Device': d}); g.key = 1
                 while not g.calls: g.frame()
-                g.run(ms); g.key = 0; g.run(5000); g.clean(True); q = [c[1] for c in g.calls]; assert q == ['Draw', want, 'Stow'] and not g.heard('heavy', 'spring', 'press') and g.get('_JERKCharge') == 50.0, (d, ms, q)
+                g.run(ms); g.key = 0; g.run(5000); g.clean(True); q = [c[1] for c in g.calls]; assert q == ['Draw', want, 'Stow'] and not g.heard('heavy', 'press') and g.get('_JERKCharge') == 50.0, (d, ms, q)
                 o.append('%d %s %.0f' % (ms, want, g.calls[1][0] - g.calls[0][0]))
         g = Game(); g.key = 1
         while not g.calls: g.frame()
@@ -369,7 +370,7 @@ def scenes():
         FILES.difference_update(gone)
         try: g = Game(ini={'Model:Device': 'Squeeze'}); assert g.dev == 'Kinetic' and sum('Squeeze' in x[1] for x in g.log) == 1; g.key = 1; g.run(3000); assert g.get('*JERKAn') == 4
         finally: FILES.update(gone)
-        h = Game(ini={'Model:Device': 'None'}); h.key = 1; h.run(3000); assert not h.calls and h.heard('heavy') and len(h.heard('heavy')) == len(h.heard('spring')); return 'Squeeze without files: one log line, Kinetic; None: no hands'
+        h = Game(ini={'Model:Device': 'None'}); h.key = 1; h.run(3000); assert not h.calls and h.heard('heavy') and {x[1] for x in h.sounds} == {'heavy'}; return 'Squeeze without files: one log line, Kinetic; None: no hands'
     def switch():
         g = Game(); g.key = 1; g.run(3000); assert g.has >= {'gen', 'bat'}; s = g.save(); g.ini = {'Model:Device': 'Squeeze'}; g.reload(s); g.run(3000); g.clean(True); g.key = 1; g.run(3000); assert g.dev == 'Squeeze' and any('squeeze' in x for x in g.hung); return 'the ini changed between two loads: the old model is gone'
     def lamp():
@@ -415,11 +416,11 @@ def scenes():
                     q = [s for s in left if s[1] == kind and abs(s[0] - t0 - t * 1000) < 60]
                     if near and not q: continue
                     assert q, (d, c, t, kind); s = min(q, key=lambda s: abs(s[0] - t0 - t * 1000)); left.remove(s); worst = max(worst, abs(s[0] - t0 - t * 1000)); n += 1
-            assert all(s[1] == 'spring' or s[1] == 'full' for s in left) and len(g.heard('full')) == 1 and len(g.heard('spring')) == len(g.heard('heavy')) and worst < 25, (d, worst, len(g.heard('full')), len(g.heard('spring')), len(g.heard('heavy')), [s for s in left if s[1] != 'spring'][:4])
-            for kind in ('heavy', 'spring', 'light', 'press', 'release'):
+            assert all(s[1] == 'full' for s in left) and len(g.heard('full')) == 1 and worst < 25, (d, worst, len(g.heard('full')), left[:4])
+            for kind in ('heavy', 'light', 'press', 'release'):
                 q = [s[2] for s in g.heard(kind)]
                 if q: assert all(a != b for a, b in zip(q, q[1:])) and len(set(q)) == len(sounds.GROUPS[sounds.G[kind]][2]), (kind, set(q))
-            p = [s[4] for s in g.sounds if s[1] in ('heavy', 'spring', 'light', 'press', 'release')]; assert min(p) >= -6 and max(p) <= 4 and min(p) < 0 < max(p); assert not any(s[4] for s in g.sounds if s[1] in ('cloth out', 'turn', 'full'))
+            p = [s[4] for s in g.sounds if s[1] in ('heavy', 'light', 'press', 'release')]; assert min(p) >= -6 and max(p) <= 4 and min(p) < 0 < max(p); assert not any(s[4] for s in g.sounds if s[1] in ('k_draw', 's_draw', 'turn', 'full'))
             o.append('%s: %d sounds, at most %.0f ms off, %s' % (d, n, worst, ', '.join('%d %s' % (len(g.heard(k)), k) for k in ('heavy', 'light', 'press', 'release') if g.heard(k))))
         return '; '.join(o)
     def electric():

@@ -3,8 +3,7 @@
 
   preview.py sheet OUT.jpg        the contact sheet
   preview.py film OUT.mp4 [short] draw, two shake loops, inspect, stow at real speed (needs ffmpeg)
-  preview.py film OUT.mp4 sound   the same with its sounds, and the light's sounds one after the other at the end. It holds the
-                                  game's own audio: for this computer only
+  preview.py film OUT.mp4 sound   the same with its sounds, and the light's sounds one after the other at the end
   preview.py strip CLIP OUT.jpg [t0 t1 n]   n frames of one clip side by side
   preview.py check                hand against generator in 3D over all clips, bare hand and Pip-Boy glove
 options: --device Squeeze, --before DIR (older KF files, for the curves on the sheet), --glove, --skeleton PATH, --fov 80"""
@@ -144,7 +143,7 @@ def film(sh, out, short=None, fps=60):
     size = (1280, 720)
     if sound: extra = score(sh, plan, out + '.wav')
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % size, '-r', str(fps), '-i', '-', *(['-i', out + '.wav', '-c:a', 'aac', '-b:a', '256k'] if sound else []), '-threads', '4',
-                          '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
+                          '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '24' if sound else '18', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     ends = [e for e in tm['Shake1']['strokes'] if e <= loop2 + 1e-6]; pct, needle, vel, prev = 34.0, 34.0, 0.0, None
     for clip, a, b in plan:
         n = int(round((b - a) * fps))
@@ -164,20 +163,29 @@ def film(sh, out, short=None, fps=60):
     if sound: os.remove(out + '.wav')
 
 
+def clips(sh, plan, mix, play):
+    """the sounds of the clips one after the other; gives where they end"""
+    at = 0.0
+    for clip, a, b in plan:
+        for t, g in sorted(sh.times[clip]['cues']):
+            if a <= t <= b + 1e-6: play.play(mix, at + t - a, g)
+        at += b - a
+    return at
+
+
 def score(sh, plan, path):
     """the sounds of the film; gives the captions of the ones at its end: (text, seconds)"""
     import sounds
     rest = [('the light: flicker (1 of 3)', 'flicker', 1.2), ('the light: flicker (2 of 3)', 'flicker', 1.2), ('the light: flicker (3 of 3)', 'flicker', 1.2), ('the light: low, 20 %', 'low', 1.5),
             ('the light: empty, goes out', 'dead', 2.0), ('the light: comes back', 'back', 1.5), ('fully charged', 'full', 1.5)]
-    at, total = 0.0, sum(b - a for _, a, b in plan) + 0.6 + sum(q[2] for q in rest); mix = np.zeros(int((total + 1.5) * sounds.RATE)); play = sounds.Player()
-    for clip, a, b in plan:
-        for t, g in sorted(sh.times[clip]['cues']):
-            if a <= t <= b + 1e-6: play.play(mix, at + t - a, g)
-        at += b - a
+    total = sum(b - a for _, a, b in plan) + 0.6 + sum(q[2] for q in rest); mix = np.zeros(int((total + 1.5) * sounds.RATE))
+    for seed in range(1, 400):                                          # an order in which every variant of the strokes is heard
+        play = sounds.Player(seed); mix[:] = 0; at = clips(sh, plan, mix, play)
+        if all(len({q[2] for q in play.log if q[1] == g}) in (0, len(sounds.GROUPS[sounds.G[g]][2])) for g in ('heavy', 'light', 'press', 'release') if g != ('light' if not sh.kin else 'release')): break
     at += 0.6
     for i, (_, g, sec) in enumerate(rest): play.play(mix, at + 0.25, g, i if g == 'flicker' else None); at += sec
     for t, g, f in play.log: print('%7.3f  %-11s %s' % (t, g, f))
-    k = 0.8 / np.abs(mix).max(); print('louder by %.1f dB than the sound forms' % (20 * np.log10(k))); sounds.wav(path, mix[:int(total * sounds.RATE)], k)
+    k = 0.89 / np.abs(mix).max(); print('louder by %.1f dB than the sound forms' % (20 * np.log10(k))); sounds.wav(path, mix[:int(total * sounds.RATE)], k)
     return [('', 0.6)] + [(q[0], q[2]) for q in rest]
 
 
