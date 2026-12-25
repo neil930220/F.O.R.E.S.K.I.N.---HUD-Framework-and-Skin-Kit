@@ -120,7 +120,7 @@ def squeezes(name):
     npre = int(np.floor(T(pre) * FPS)); fr = np.arange(-npre, n + 1) / FPS; z = lambda a: np.interp(fr, t, a) - np.interp(0, t, a); g = lambda a: np.interp(fr, t, a)
     q = dict(y=g(y), dip=z(dip), inn=z(inn), fwd=z(fwd), roll=z(roll), nod=z(nod), bx=z(bx), by=z(by), bz=z(bz), bt=z(bt), bg=g(bg))
     G = np.column_stack([g(a) for a in grip]); C = [dict({k: float(a[i]) for k, a in q.items()}, grip=G[i]) for i in range(len(fr))]
-    ends = [float(e) for e in shut if 0.01 < e <= dur + 1e-6]; cues = [(e - sounds.LEAD, 'press') for e in ends]
+    ends = [float(e) for e in shut if 0.01 < e <= dur + 1e-6]; cues = [c for e in ends for c in ((e - sounds.LEAD, 'press'), (e - sounds.SWELL['s_hum'], 's_hum'))]
     for e in ends: i = np.searchsorted(t, e); cues.append((float(t[i + np.argmax(y[i:] < 0.2)]), 'release'))        # the lever is back at its stop
     return fr, C, dict(dur=dur, ends=ends, cues=cues, pre=npre)
 

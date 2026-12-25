@@ -1,11 +1,14 @@
 Begin Function {}
 
-	; every frame in menu mode, only while the device is out: a menu (dialogue, container, terminal, VATS, Pip-Boy ...)
+	; every frame in menu mode. While the device is out a menu (dialogue, container, terminal, VATS, Pip-Boy ...)
 	; puts it away at once. Not the pause menu (1013): there the game stands still and goes on after it. Loading: the
 	; player's model may be gone just now, so Prop.gek ends it in the first frame after the loading.
 	Int iHSFAn
 	Int iHSFM
 	Ref rHSFFn
+	; no hum in any menu
+	Let rHSFFn := CompileScript "JERK\HumOff.gek"
+	Call rHSFFn
 	Let iHSFAn := PlayerRef.AuxVarGetFlt "*JERKAn"
 	If iHSFAn < 1 || iHSFAn > 6
 		Return

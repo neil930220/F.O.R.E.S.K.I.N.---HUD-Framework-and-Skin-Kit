@@ -17,6 +17,7 @@ Begin Function {}
 	Int iHSFBack
 	Int iHSFNv
 	Int iHSFDb
+	Int iHSFHu
 	Ref rHSFNvr
 	String_Var sHSFV
 	String_Var sHSFDev
@@ -123,10 +124,27 @@ Begin Function {}
 			Let iHSFDb += 1
 		Loop
 	EndIf
+	; the hum has a volume of its own on top of that (iHSFHu)
+	Let fHSFV := Call rHSFIni "Sound:Hum" 1 0 1
+	Let fHSFW := Call rHSFIni "Sound:HumVolume" 100 0 100
+	Let fHSFX := Call rHSFIni "Sound:Volume" 100 0 100
+	Let iHSFHu := 0
+	If fHSFW < 1 || fHSFX < 1
+		Let fHSFV := 0
+	Else
+		While fHSFW < 94.4
+			Let fHSFW := fHSFW * 1.122
+			Let iHSFHu += 1
+		Loop
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKSm" fHSFV
+	; what the last game left of it
+	Let rHSFFn := CompileScript "JERK\HumOff.gek"
+	Call rHSFFn
 	Let rHSFFn := CompileScript "JERK\Sounds.gek"
 	Let rHSFClip := CompileScript "JERK\Clone.gek"
 	If Eval (IsFormValid rHSFFn) && (IsFormValid rHSFClip)
-		Call rHSFFn iHSFDb
+		Call rHSFFn iHSFDb iHSFHu
 	Else
 		PrintC "[J.E.R.K.] a script of the sounds did not compile - see nvse.log"
 	EndIf

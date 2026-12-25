@@ -1,0 +1,24 @@
+Int iHSFI
+Int iHSFN
+Ref rHSFS
+
+Begin Function {}
+
+	; the generator's hum stops now: at every interrupt, in menus and when a save is loaded. It never loops, each stroke
+	; brings its own second of it, so it ends by itself as well. *JERKHm 1 = some of it may still be heard
+	If Eval (PlayerRef.AuxVarGetFlt "*JERKHm") != 1
+		Return
+	EndIf
+	PlayerRef.AuxVarSetFlt "*JERKHm" 0
+	; the groups 4 to 6 of Sounds.gek
+	Let iHSFI := PlayerRef.AuxVarGetFlt "*JERKSo" 4
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*JERKSo" 7
+	While iHSFI < iHSFN
+		Let rHSFS := PlayerRef.AuxVarGetRef "*JERKSr" iHSFI
+		If Eval IsFormValid rHSFS
+			StopSound rHSFS
+		EndIf
+		Let iHSFI += 1
+	Loop
+
+End

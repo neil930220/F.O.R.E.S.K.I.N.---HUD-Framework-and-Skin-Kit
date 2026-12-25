@@ -4289,9 +4289,15 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   `IsSoundPlaying snd` asks (same file). `SetSoundFlag snd 4 1` is the loop flag (0x10). So a loop whose pitch follows a value
   (a coil hum) should be possible: clone, loop flag, PlaySound, trait 2 now and then, StopSound. Not tried.
 - The game plays its reload sounds 4 - 12 dB down, equip sounds 5 - 15, UI items 16 (SNDD / SNDX static attenuation).
-- 2026-12-25: J.E.R.K. ships its own wavs instead (`jerk/sound/fx/jerk/`, 29 files, 14 groups), cut and mixed by `jerk/tools/sfx.py`
+- 2026-12-25: J.E.R.K. ships its own wavs instead (`jerk/sound/fx/jerk/`, first 29 files, 14 groups), cut and mixed by `jerk/tools/sfx.py`
   from generated ElevenLabs takes; the takes are not in the repo (HSF_dev_attic/jerk-sfx-in). Bald's choice for the hits: the deep
   dull thunk with a little of the rattling one under it. Each group is as loud as the game's sounds it replaced (loudest 50 ms, K curve).
   `sfx.json` = dB taken off and number of files, read by `sounds.py`, which writes Sounds.gek. Order: sfx.py, sounds.py, and after a
   change of CUES or LEAD kinetic.py and squeeze.py. The set of the game's own sounds is commit d304252.
   An install has to copy `jerk/sound` as well.
+- 2026-12-25 later (Bald: "add 發電嗡嗡聲, make the drum sound lower, add bit spring sound"): the thunk 5.5 dB down and without its boom
+  under 170 Hz; springs in every hit (a creak in the 0.1 s before it, `sounds.HIT`, and a short twang); the generator's hum.
+  The hum is NOT a loop: every stroke plays its own swell of 0.85 - 1 s that is loudest at the hit and runs down, so they overlap to
+  one hum that breathes with the strokes, and it ends by itself whatever happens to the scripts. Its pitch goes up to 12 percent
+  higher with the charge (trait 2, set before each play). HumOff.gek (StopSound on its forms) cuts it at every interrupt, in every
+  menu and at a load. [Sound] Hum, HumVolume. 37 files, 17 groups. Not heard in game yet: StopSound and trait 2 on clones.
