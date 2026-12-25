@@ -31,7 +31,7 @@ Begin Function { iHSFHeld, fHSFDt }
 	; is held or *JERKAn is not 0.
 	; *JERKAn: 0 nothing, 1 the weapon is being put away, 2 the models hang in the hands, 3 draw, 4 shake, 5 inspect,
 	;   6 stow, 7 away, the weapon comes back. *JERKAt = milliseconds in it (game speed).
-	; *JERKMo, this press of the key: 0 not decided, 1 the device, 2 charge without it (the first prototype's way),
+	; *JERKMo, this press of the key: 0 not decided, 1 the device, 2 charge without it (Tick.gek counts the pumps),
 	;   3 nothing until the key is let go.
 	; _JERKWpn (in the save) 1 = the weapon was out and has to come out again.
 	Let rHSFHold := CompileScript "JERK\Hold.gek"

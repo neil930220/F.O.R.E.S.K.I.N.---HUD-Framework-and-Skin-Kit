@@ -4,8 +4,9 @@ player (weapon, animations, view, menus, saves). It checks the flow of the state
 the game what it does here is only known after a test in the game.
 
   python3 dryrun.py            all scenes, one line each, then all of them again with the other shader situations
-  python3 dryrun.py NAME       only the scenes with NAME in their name, VegasShaders"""
-import json, os, random, re, sys
+  python3 dryrun.py NAME       only the scenes with NAME in their name, VegasShaders
+  python3 dryrun.py NAME 'no shaders'   the same in another shader situation"""
+import json, os, random, re, subprocess, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..')); import sounds; MOD = os.path.join(HERE, '..', '..'); UDF = os.path.join(MOD, 'NVSE', 'user_defined_functions')
 TOK = re.compile(r'\s*("(?:[^"]*)"|\d+\.?\d*|:=|\+=|-=|&&|\|\||==|!=|<=|>=|[-+*/<>!().,:\[\]]|\$|\w+)')
@@ -54,6 +55,10 @@ def profile(text):
     return out
 
 
+VERSION = '1.0.0'
+LOGGED = SHIPPED.replace('\nDebug=0', '\nDebug=1')
+
+
 LENS = {d: {k: v['length'] * 1000 for k, v in json.load(open(os.path.join(HERE, '..', d.lower() + '_times.json'))).items()} for d in ('Kinetic', 'Squeeze')}
 
 
@@ -73,6 +78,7 @@ class Script:
             if q == 'End': break
             if body: self.code.append((n, TOK.findall(q)))
         self.nvr = any(x.lower().startswith('nvr') for _, t in self.code for x in t)
+        self.words = {x for _, t in self.code for x in t}
         self.path = path; self.tree, k = self.block(0, ())
         assert k == len(self.code), path
 
@@ -182,11 +188,12 @@ class Run:
 class Game:
     """the stand-in: time in ms; the weapon needs `holster` ms to go away and `equip` ms to come out"""
 
-    def __init__(self, ini=(), weapon=True, charge=50.0, holster=600, equip=500, shader=None):
+    def __init__(self, ini=(), weapon=True, charge=50.0, holster=600, equip=500, shader=None, without=()):
         self.text = None                      # the ini as a file, where a scene changes it (else `ini`, the values that are not the scripts' own)
         if isinstance(ini, str): self.text, ini = ini, ()
+        self.without = without                # commands of a plugin that is not installed
         self.corner = []; self.version, self.commands, q = SHADERS[shader or SHADER]; self.nvr = dict(q); self.writes, self.failed, self.console = [], [], []
-        self.ini = dict(ini); self.cache, self.temp, self.saved, self.calls = {}, {}, {}, []
+        self.ini = {'Debug:Debug': '1', **dict(ini)}; self.cache, self.temp, self.saved, self.calls = {}, {}, {}, []
         self.t = 0.0; self.out = self.want = weapon; self.move = None; self.hol, self.equ = holster, equip; self.refuse = False
         self.gun = 'gun'; self.first = 1; self.menu = 0; self.sit = self.swim = self.dead = self.rag = self.pip = 0; self.act = -1; self.armor = 0
         self.key = self.attack = self.aim = 0; self.idle = None; self.idle0 = 0; self.path = {}; self.forms = 0; self.noplay = False; self.noattach = False
@@ -201,6 +208,7 @@ class Game:
         """0 for a file with a command that does not exist: the game compiles a file as a whole or not at all"""
         if p not in self.cache: self.cache[p] = Script(os.path.join(UDF, p.replace('\\', '/')))
         if self.cache[p].nvr and not self.commands: self.failed.append(p); return 0
+        if any(x in self.cache[p].words for x in self.without): self.failed.append(p); return 0
         return self.cache[p]
 
     def boot(self): self.cb = {}; Run(self, self.script('JERK\\Boot.gek'), [])
@@ -506,7 +514,7 @@ def scenes():
             for mode in ('1', '2'):
                 g = Game(shader=k, charge=40.0, ini={'Flicker:Mode': mode}); w = k in WEAKER; g.light = 1; g.run(1000); low = None
                 assert g.get('*JERKShd') == (2 if w else 0 if not com else 1), k
-                assert [x[1] for x in g.log[:2]] == ['J.E.R.K.: On', 'loaded, charge 40.0'] and g.log[2][1].startswith('light: ') and ('- it gets weaker' in g.log[2][1]) == w and not any('note:' in x[1] for x in g.log), g.log[:4]
+                assert [x[1] for x in g.log[:3]] == ['J.E.R.K. ' + VERSION, 'J.E.R.K.: On', 'loaded, charge 40.0'] and g.log[3][1].startswith('light: ') and ('- it gets weaker' in g.log[3][1]) == w and not any('note:' in x[1] for x in g.log), g.log[:4]
                 while g.get('_JERKCharge') > 0 and g.t < 400000: g.run(100)
                 g.run(300); empty = g.t; low = g.nvr.get('Shaders.Flashlight.Main Dimmer', 0); tog = g.tog
                 assert g.light == 0 and g.get('_JERKDied') == 1 and 180000 < empty < 215000, (k, empty)
@@ -515,7 +523,7 @@ def scenes():
                 least = min([x[2] for x in g.writes if x[1] == 'Dimmer'] or [0]); assert not w or least < 0.25 * 4
                 g.key = 1; g.run(12000); assert g.light == 1 and g.get('_JERKCharge') > 40; g.key = 0; g.run(4000); g.clean(True)
                 a = g.get('_JERKCharge'); s = g.save(); n = len(g.writes); g.saved['_JERKCharge'] = [20.0]; g.run(500); assert (len(g.writes) > n) == w; g.reload(s); assert g.nvr == q and abs(g.get('_JERKCharge') - a) < 1e-6
-                assert len(g.failed) == (0 if com or ver < 0 else 4) and len(g.console) == (0 if com or ver < 0 else 2), (k, g.failed)
+                assert len(g.failed) == (0 if com or ver < 0 else 4) and len([x for x in g.console if x != '[J.E.R.K.] ' + VERSION]) == (0 if com or ver < 0 else 2), (k, g.failed, g.console)
                 if mode == '1': o.append('%s: empty after %.0f s, %d switches, %d settings written, least Dimmer %.2f of 4' % (k, empty / 1000, tog, n, least))
         g = Game(shader='VegasShaders', charge=20.0); g.light = 1; g.run(500); assert g.get('*JERKAct') == 1; s = g.save(); g.nvr['Shaders.Flashlight.Status Enabled'] = 0; g.reload(s); assert g.get('*JERKShd') == 1 and g.nvr['Shaders.Flashlight.Main Dimmer'] == 4.0
         n = len(g.writes); g.run(3000); assert len(g.writes) == n; g.nvr['Shaders.Flashlight.Status Enabled'] = 1; s = g.save(); g.run(500); assert len(g.writes) == n; g.reload(s); g.run(500); assert len(g.writes) > n
@@ -598,7 +606,7 @@ def scenes():
         for d in ('Kinetic', 'Squeeze', 'None'):
             for gun in (True, False):
                 for ms in list(range(100, 5000, 330)) + [60000]:
-                    g = Game(SHIPPED.replace('Device=Kinetic', 'Device=' + d), weapon=gun, charge=20.0); own = dict(SHADERS[SHADER][2]); g.light = 1; g.run(600); assert (g.nvr != own) == w; g.key = 1; g.run(min(ms, 9000))
+                    g = Game(LOGGED.replace('Device=Kinetic', 'Device=' + d), weapon=gun, charge=20.0); own = dict(SHADERS[SHADER][2]); g.light = 1; g.run(600); assert (g.nvr != own) == w; g.key = 1; g.run(min(ms, 9000))
                     if ms == 60000: g.key = 0; g.run(1000)
                     g.menu = 1013; g.frame(); assert g.page()[:2] == [('Light: On', '', 4652890), ('J.E.R.K.: On', '[x]', 4652890)], g.page()[:2]
                     g.pick(2, 0); assert g.page()[1] == ('J.E.R.K.: Off', '[ ]', 16727085); c = g.get('_JERKCharge'); k = len(g.sounds); g.idle0 += 1000; g.menu = 0; g.frame()
@@ -613,7 +621,7 @@ def scenes():
         while not g.get('_JERKOff'): g.frame()
         g.menu = 1013; g.frame(); assert g.light == 0 and g.page()[0][0] == 'Light: On'; g.pick(2, 0); g.menu = 0; g.run(300); assert g.light == 1 and not g.get('_JERKOff')
         g = Game(SHIPPED, charge=0.0); g.saved['_JERKDied'] = [1]; g.menu = 1013; g.frame(); g.pick(2, 0); g.menu = 0; g.run(500); g.light = 1; g.run(5000); assert g.light == 1; g.menu = 1013; g.frame(); g.pick(2, 1); g.menu = 0; g.run(500); assert g.light == 0
-        h = Game(SHIPPED.replace('Enabled=1', 'Enabled=0'), charge=10.0); assert h.log[0][1] == 'J.E.R.K.: Off'; h.light = 1; h.key = 1; h.run(20000); h.clean(True); assert not h.calls and not h.sounds and not h.corner and not h.writes and h.get('_JERKCharge') == 10.0 and h.light == 1
+        h = Game(LOGGED.replace('Enabled=1', 'Enabled=0'), charge=10.0); assert h.log[1][1] == 'J.E.R.K.: Off'; h.light = 1; h.key = 1; h.run(20000); h.clean(True); assert not h.calls and not h.sounds and not h.corner and not h.writes and h.get('_JERKCharge') == 10.0 and h.light == 1
         return '%d times off and on: weapon, models, hum, shader values and light right in the first frame or after the draw; a blink ends lit; an empty battery does not matter; off from the ini too' % o
     def page():
         """every setting on the page: works at once, the ini has it, and nothing else in the ini moved"""
@@ -644,6 +652,28 @@ def scenes():
         w = SHIPPED.replace('\n', '\r\n'); g = Game(w); g.menu = 1013; g.frame(); g.pick(8, 35); g.pick(15, 5); assert g.text == w.replace('LowAt=20', 'LowAt=35').replace('HumVolume=100', 'HumVolume=5')
         g = Game(''); g.menu = 1013; g.frame(); g.pick(14, 0); assert g.fallback == 1 and profile(g.text) == {'sound:hum': '0'} and g.get('*JERKSm') == 0
         g = Game(SHIPPED + '; x\n' * 4000); g.menu = 1013; g.frame(); g.pick(14, 0); assert g.fallback == 1 and g.get('*JERKSm') == 0; return 'missing sections and lines are added, Windows line breaks kept'
+    def release():
+        """the first start as shipped, without an ini, with the ini of every earlier version, and without kNVSE"""
+        q = profile(SHIPPED); assert (q['main:enabled'], q['model:device'], q['controls:chargekey'], q['sound:volume'], q['debug:debug']) == ('1', 'Kinetic', '22', '100', '0'), q
+        for f, t in ((os.path.join('NVSE', 'plugins', 'scripts', 'ln_JERK.txt'), '; J.E.R.K. ' + VERSION), ('JERK_README.txt', 'J.E.R.K. ' + VERSION)): assert open(os.path.join(MOD, f)).read().startswith(t), f
+        assert json.load(open(os.path.join(MOD, 'MCM', 'JERK.json')))['submenus']['0']['pageTitle'] == 'J.E.R.K. ' + VERSION
+        def start(ini, light=1, **kw):
+            """a save that never saw the mod, light on, then a charge, the stow, a load and the switch off"""
+            g = Game(ini, charge=None, **kw); assert g.console.count('[J.E.R.K.] ' + VERSION) == 1 and (len(g.console) > 1) == bool(g.failed), g.console
+            assert g.get('_JERKCharge') == 100.0; g.light = light; g.saved['_JERKCharge'] = [15.0]; g.run(1000); g.key = 1; g.run(5000); assert g.get('_JERKCharge') > 25; g.key = 0; g.run(6000); g.clean(True)
+            s = g.save(); g.reload(s); g.run(1000); assert set(g.saved) <= {'_JERKCharge', '_JERKDied', '_JERKOff', '_JERKWpn'}, g.saved; return g
+        a = start(SHIPPED); assert a.dev == 'Kinetic' and not a.log and a.calls and a.sounds
+        b = start(''); assert b.dev == 'Kinetic' and not b.log and b.calls and b.sounds and b.text == ''
+        for g in (a, b): g.menu = 1013; g.frame()
+        assert a.page() == b.page(), 'the values in the scripts are not the ones in the ini'
+        a.menu = b.menu = 0; keys = [k for k in a.temp if k[:5] == '*JERK' and k not in ('*JERKSr', '*JERKId')]; x, y = Game(SHIPPED), Game(''); assert all(x.temp[k] == y.temp[k] for k in keys if k in x.temp and k in y.temp), [k for k in keys if x.temp.get(k) != y.temp.get(k)]
+        n = 0; run = lambda *c: subprocess.run(['git', '-C', MOD, *c], capture_output=True, text=True).stdout
+        for h in run('log', '--format=%h', '--', 'config/JERK/JERK.ini').split():
+            for t in (run('show', h + ':./config/JERK/JERK.ini'), run('show', h + ':./config/JERK/JERK.ini').replace('\n', '\r\n')):
+                g = start(t); n += 1; g.menu = 1013; g.frame(); g.pick(4, 1); g.pick(2, 0); g.pick(2, 1); g.menu = 0; g.run(500); g.key = 1; g.run(3000); assert g.dev == 'Squeeze' and g.get('*JERKAn') == 4 and profile(g.text)['main:enabled'] == '1'; g.key = 0; g.run(4000); g.clean(True)
+        assert n
+        g = start(SHIPPED, without=('ForcePlayIdle', 'ForceStopIdle')); assert not g.calls and g.sounds and g.shows and any('kNVSE' in x for x in g.console)
+        return 'defaults = no ini at all; %d older inis; no log; without kNVSE it charges with empty hands and says so' % n
     def works():
         """each setting in the game after the change, without a load"""
         def go(k, x, ini=SHIPPED, **kw):
@@ -668,7 +698,7 @@ def scenes():
                     names = ('Kinetic', 'Squeeze', 'None'); g = Game(SHIPPED.replace('Device=Kinetic', 'Device=' + names[a])); g.key = 1; g.run(ms); g.menu = 1013; g.frame(); g.pick(4, b); g.idle0 += 17; g.menu = 0; g.key = held; g.frame(); assert not g.has & {'gen', 'bat'}, (a, b, ms)
                     g.run(4000); g.key = 0; g.run(4000); g.clean(True); assert g.get('*JERKNd') == 0 and g.get('*JERKMd') == (b < 2); k = len(g.calls); g.key = 1; g.run(4000); assert g.get('*JERKAn') == (4 if b < 2 else 0) and (len(g.calls) > k) == (b < 2) and (b == 2 or g.dev == names[b]); g.key = 0; g.run(4000); g.clean(True); n += 1
         return '; '.join(o) + '; key, low warning, volumes and each kind of sound; %d changes of the device with the old one in the hands' % n
-    S = dict(gears=gears, off=off, page=page, oldini=oldini, works=works, hum=hum, timing=timing, electric=electric, full=full, switches=switches, quiet=quiet, cut=cut, hitch=hitch, shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
+    S = dict(release=release, gears=gears, off=off, page=page, oldini=oldini, works=works, hum=hum, timing=timing, electric=electric, full=full, switches=switches, quiet=quiet, cut=cut, hitch=hitch, shaders=shaders, readable=readable, hold=hold, long=long, tap=tap, beat=beat, holstered=holstered, again=again, refuse=refuse, third=third, busy=busy, dead=dead, load=load, newgame=newgame, noplay=noplay, noattach=noattach, pause=pause, squeeze=squeeze, fallback=fallback, switch=switch, lamp=lamp)
     for nm, w in (('attack', at('attack', 1)), ('aim', at('aim', 1)), ('view', at('first', 0)), ('sit', at('sit', 3)), ('swim', at('swim', 1)), ('knocked', at('rag', 1)), ('stagger', at('act', 10)), ('pipboy', at('pip', 1)),
                   ('hotkey', at('gun', 'other')), ('dialogue', at('menu', 1009)), ('vats', at('menu', 1056))):
         for t, k in ((3000, 'shake'), (300, 'holster'), (900, 'draw'), (1330, 'beat'), (1720, 'wind-up')):
@@ -681,7 +711,7 @@ def scenes():
 
 if __name__ == '__main__':
     bad = 0; only = sys.argv[1] if len(sys.argv) > 1 else ''
-    for SHADER in list(SHADERS)[:1 if only else None]:
+    for SHADER in [sys.argv[2]] if len(sys.argv) > 2 else list(SHADERS)[:1 if only else None]:
         n = b = 0
         for k, f in scenes().items():
             if only not in k or (k in ('shaders', 'gears') and SHADER != 'VegasShaders'): continue

@@ -1,4 +1,4 @@
-; J.E.R.K. (hand-charged flashlight, prototype) - runs every time a save is loaded or a new game starts.
+; J.E.R.K. 1.0.0, the hand-charged flashlight - runs every time a save is loaded or a new game starts.
 Ref rHSFJk
 
 rHSFJk = CompileScript "JERK\Boot.gek"

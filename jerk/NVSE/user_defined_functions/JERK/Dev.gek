@@ -49,7 +49,7 @@ Begin Function {}
 		Let rHSFClip := CompileScript "JERK\Kinetic.gek"
 	EndIf
 	If Eval !(IsFormValid rHSFFn) || !(IsFormValid rHSFClip)
-		PrintC "[J.E.R.K.] a script of the device did not compile - see nvse.log"
+		PrintC "[J.E.R.K.] nothing in the hands: a script of the device did not compile. Is kNVSE installed? See nvse.log"
 		Let iHSFMd := 3
 	EndIf
 	If iHSFMd == 1

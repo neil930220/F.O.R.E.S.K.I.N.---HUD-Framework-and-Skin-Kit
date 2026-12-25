@@ -99,11 +99,14 @@ Begin Function {}
 	EndIf
 	SetUIFloat "HUDMainMenu/JERKRead/visible" 0
 
+	; the version: here, on the MCM page (JERK.json, pageTitle), in JERK_README.txt and ln_JERK.txt
+	PrintC "[J.E.R.K.] 1.0.0"
 	If Eval (PlayerRef.AuxVarGetFlt "*JERKDbg") == 1
+		WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K. 1.0.0"
 		If Eval (PlayerRef.AuxVarGetFlt "*JERKUp") == 1
-			WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K.: On"
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "J.E.R.K.: On"
 		Else
-			WriteStringToFile "Data/Config/JERK/JERK.log" 0 "J.E.R.K.: Off"
+			WriteStringToFile "Data/Config/JERK/JERK.log" 1 "J.E.R.K.: Off"
 		EndIf
 		Let fHSFV := PlayerRef.AuxVarGetFlt "_JERKCharge"
 		WriteStringToFile "Data/Config/JERK/JERK.log" 1 "loaded, charge %.1f" fHSFV

@@ -4339,3 +4339,16 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - pose.FILL: the open frame counts as full, or the fingers go through its thin sheets into the hollow. For the same reason the right hand's grip has `firm` 0.25: the fingers
   bend less with each squeeze than on the solid old box (they went .26 in, now .14 at most).
 - The hum is not tied to the wheels: it is one sound for each squeeze and swells to the moment the lever is home, which is when the rotor is fastest.
+
+## J.E.R.K. 1.0.0, release candidate (2026-12-25, not uploaded, not tagged)
+- Zip: `jerk/tools/package.py OUTDIR` packs the last commit (not the dev mod) and then unpacks and checks it: names, letters, leftovers, paths of
+  this computer. Version in five places: Boot.gek (console and log), JERK.json (pageTitle), JERK_README.txt, ln_JERK.txt, VERSION in dryrun.py.
+- Ships with Device=Kinetic, Enabled=1, ChargeKey=22 and Debug=0 (no log). `dryrun.py release` starts it without an ini, with the ini of every
+  commit so far and without kNVSE.
+- kNVSE is REQUIRED for the hands: ForcePlayIdle and ForceStopIdle are its commands (main.cpp, REG_CMD; there in v37 and v40, not in the source of October
+  2023). It was not in the README before. Without it Prop.gek does not compile, Dev.gek says so in the console and the key charges with empty hands.
+- Lowest versions: CompileScript needs xNVSE 6.3.3, JIP LN 57.30 needs 6.3.4, JohnnyGuitar 5.28 needs 6.4.9; JohnnyGuitar 5.x and kNVSE want JIP LN 57.30
+  exactly. GetPipBoyMode is in JohnnyGuitar since 3.50 at the latest, GetTimePlayed since 2.60. Run in game only with 6.4.9 / 57.30 / 5.28 / kNVSE 37.
+- The clips hold 62 bones of the game's 1st-person skeleton each: fixed distances between the joints (the skeleton's own numbers, no movement) and
+  rotations from our tools. No key comes from another KF; the tools open KFs only to play our own again.
+- `jerk/tools/page.py OUTDIR`: the four pictures for the page. The arms in them are the plain game's.

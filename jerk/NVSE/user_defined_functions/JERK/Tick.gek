@@ -345,7 +345,7 @@ Begin Function {}
 		Call rHSFFn iHSFOn fHSFC fHSFBl
 	EndIf
 
-	; the test readout goes away
+	; the readout goes away
 	Let fHSFV := PlayerRef.AuxVarGetFlt "*JERKRt"
 	If fHSFV > 0
 		Let fHSFV -= fHSFDt

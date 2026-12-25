@@ -1,4 +1,4 @@
-J.E.R.K. - the hand-charged flashlight, by ImBald
+J.E.R.K. 1.0.0 - the hand-charged flashlight, by ImBald
 =====================================================================================================
 
 Light: On
@@ -35,12 +35,21 @@ SETTINGS
 
 REQUIREMENTS
 ------------
-- xNVSE, JIP LN NVSE, JohnnyGuitar NVSE
+- xNVSE 6.4.9 or newer, JIP LN NVSE 57.30, JohnnyGuitar NVSE 5.28 or newer
+- kNVSE, for the hands. Without it the key still charges the light, but nothing is in your hands.
+- the base game is enough: no DLC, no TTW and no F.O.R.E.S.K.I.N. needed
 - optional: VegasShaders or New Vegas Reloaded with its flashlight on. Without it the light flickers and goes out, but does
   not get weaker before that.
 - optional: MCM Extender, for the settings page
 
+ADDING, UPDATING, REMOVING
+--------------------------
+- Install it with your mod manager, at any time, also into a running save. A save that has never seen it starts with a full
+  battery (StartCharge in JERK.ini).
+- Removing: set J.E.R.K.: Off, go back into the game for a moment, save, uninstall. Four small numbers stay in the save (JIP
+  LN variables whose names begin with _JERK); nothing reads them without the mod.
+
 SOMETHING WRONG?
 ----------------
-Data\Config\JERK\JERK.log (Mod Organizer: overwrite\config\JERK\) says at every load whether it is J.E.R.K.: On or
-J.E.R.K.: Off, what it found of the shaders, and which device is used.
+Set Debug=1 under [Debug] in JERK.ini and load a save. Data\Config\JERK\JERK.log (Mod Organizer: overwrite\config\JERK\)
+then says the version, whether it is J.E.R.K.: On or J.E.R.K.: Off, what it found of the shaders, and which device is used.
