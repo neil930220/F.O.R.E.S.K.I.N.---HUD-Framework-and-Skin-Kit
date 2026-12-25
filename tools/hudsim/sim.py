@@ -537,7 +537,7 @@ class Sim(object):
 
     def setuistring(self, path, f, *a):
         t, k = self.at(path)
-        if '%' in f:
+        if a:                                   # (the game's takes no format: a % stays as it is)
             f = fmt(f, a)
         # the game makes no new string trait here
         if t is None or (k not in t.traits):

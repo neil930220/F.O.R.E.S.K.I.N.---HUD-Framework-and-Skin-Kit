@@ -146,39 +146,74 @@ def cut(a, lo, hi):
     return a[lo:hi + 1] if hi >= lo else ''
 
 
-FMT = re.compile(r'%(%|q|r|z|n|i|c|B|([-+0 #]*\d*(?:\.\d+)?)([gfexd]))', re.I)
+FMT = re.compile(r'%(%|q|r|z|n|i|k|c|B|([-+0 #]*\d*(?:\.\d+)?)([gfexd]))', re.I)
+KEYS = {k: n for r, a in ((2, '1234567890'), (16, 'QWERTYUIOP'), (30, 'ASDFGHJKL'), (44, 'ZXCVBNM')) for k, n in enumerate(a, r)}
 
 
 def fmt(f, args):
+    """what xNVSE makes of a format (GameAPI.cpp, ExtractFormattedString). First the texts are put in: a name (%n) with its % signs
+    doubled, a string (%z) as it is. Then, only when the format has a number or a %% of its own, the whole goes through printf: every %%
+    becomes one %, and a single % that came in with a string is read as a format of its own. So "%n" alone writes "50%% Buffout"
+    (GetName does not), and such a name in "%z x%g" is a fault"""
     args = list(args)
     out = []
-    pos = 0
-    for m in FMT.finditer(f):
-        out.append(f[pos:m.start()])
+    nums = {}                                   # where a number of the format stands -> how it is written, its letters in the format
+    size = pos = again = 0
+    for m in list(FMT.finditer(f)) + [None]:
+        t = f[pos:m.start() if m else len(f)]
+        if '%' in t:
+            raise GekError('format %r' % f[:80])
+        out.append(t)
+        size += len(t)
+        if not m:
+            break
         pos = m.end()
-        c = m.group(1)
+        c = m.group(1).lower()
         if c == '%':
-            out.append('%')
+            t, again = '%%', 1
         elif c == 'q':
-            out.append('"')
+            t = '"'
         elif c == 'r':
-            out.append('\n')
+            t = '\n'
         elif c == 'z':
+            t = args.pop(0)
+            if not isinstance(t, str):
+                raise GekError('%%z got %r in %r' % (t, f[:80]))
+        elif c == 'n':
+            t = (str(args.pop(0)) or '<no name>').replace('%', '%%')
+        elif c == 'i':
             v = args.pop(0)
-            if not isinstance(v, str):
-                raise GekError('%%z got %r in %r' % (v, f[:80]))
-            out.append(v)
-        elif c in 'ni':
-            out.append(str(args.pop(0)))
+            t = '%08X' % v.fid if hasattr(v, 'fid') else str(v)
+        elif c == 'k':
+            v = int(num(args.pop(0)))
+            t = KEYS.get(v, 'key %d' % v)
         elif m.group(3):
             v = num(args.pop(0))
-            out.append(('%' + m.group(2) + m.group(3)) % (int(v) if m.group(3) in 'xd' else v))
+            t, again = m.group(0), 1
+            nums[size] = ('%' + m.group(2) + m.group(3)) % (int(v) if m.group(3) in 'xd' else v), len(t)
         else:
             raise GekError('format %r' % m.group(0))
-    out.append(f[pos:])
+        out.append(t)
+        size += len(t)
     if args:
         raise GekError('%d arguments too many for %r' % (len(args), f[:80]))
-    return ''.join(out)
+    s = ''.join(out)
+    if not again:
+        return s
+    out, i = [], 0
+    while True:
+        j = s.find('%', i)
+        out.append(s[i:] if j < 0 else s[i:j])
+        if j < 0:
+            return ''.join(out)
+        if j in nums:
+            t, n = nums[j]
+        elif s[j:j + 2] == '%%' and j + 1 not in nums:
+            t, n = '%', 2
+        else:
+            raise GekError('the %% of a text is read as a format: %r in %r (%r)' % (s[j:j + 6], s[max(j - 30, 0):j + 20], f[:80]))
+        out.append(t)
+        i = j + n
 
 
 # ------------------------------------------------------------------------------------------------ language

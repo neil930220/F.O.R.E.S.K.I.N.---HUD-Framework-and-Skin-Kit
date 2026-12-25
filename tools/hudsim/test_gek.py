@@ -1,5 +1,6 @@
-"""Two mistakes only the game showed (2026-12-25), and the scripts they were in.
+"""Mistakes only the game showed (2026-12-25), and the scripts they were in.
     python tools/hudsim/test_gek.py [repo]
+A % in a name: xNVSE's "%n" writes it twice, and a string beside a number goes through printf, which reads its % as a format.
 Return inside a loop: xNVSE has one stack of running loops for all scripts and Return takes none off it, so the Loop of the
 script that called goes on with the loop left there. An array element as the argument of a plain command: "Could not parse
 this line". The simulator now treats both as the game does."""
@@ -21,6 +22,9 @@ class Q:
     """a quest"""
     def __init__(self, fid, name):
         self.fid, self.name, self.edid = fid, name, 'Q%06X' % fid
+
+    def __str__(self):
+        return self.name
 
 
 class World(sim.Sim):
@@ -58,6 +62,21 @@ except gek.GekError as x:
     e = str(x)
 check('an array element as the argument of a plain command does not compile', 'Could not parse this line' in e, e)
 check('... but of xNVSE\'s own', make('T\\Ok.gek', 'Array_Var aQ\nInt iN\nBegin Function { aQ }\nLet iN := ToNumber aQ[0]\nSetFunctionValue iN\nEnd') is not None)
+
+# ---- a % in a text (GameAPI.cpp, ExtractFormattedString; both seen in the game)
+B = Q(1, '50% Buffout')
+for f, a, want in (('%n', [B], '50%% Buffout'), ('%n x%g', [B, 3], '50% Buffout x3'), ('%z', ['50% Buffout'], '50% Buffout'), ('%z x%g', ['50%% Buffout', 3], '50% Buffout x3'),
+                   ('%.0f %%', [15], '15 %'), ('%z x%g', ['50% Buffout', 3], None), ('%z x%g', ['100%', 3], None), ('%z%g', ['100%', 3], None), ('%z %%', ['5%d'], None), ('50% Buffout', [], None)):
+    try:
+        got = gek.fmt(f, a)
+    except gek.GekError as x:
+        got = None
+    check('format %r with %s = %s' % (f, [str(getattr(x, 'name', x)) for x in a], want or 'a fault'), got == want, '' if got == want else 'gave %r' % got)
+f = make('T\\Str.gek', 'String_Var sS\nBegin Function { sS }\nSetUIString "HUDMainMenu/HSF_Root/T/string" (sS)\nEnd')
+g.inject(g.comp('HUDMainMenu/HSF_Root'), '<text name="T"><string>.</string></text>')
+for s in ('50% Buffout', '50%% Buffout', '15 %'):
+    g.call(f, [s])
+    check('SetUIString writes %r as it is' % s, g.getuistring('HUDMainMenu/HSF_Root/T/string') == s, repr(g.getuistring('HUDMainMenu/HSF_Root/T/string')))
 
 # ---- IsNum, Upper
 f = g.compilescript('FORESKIN\\IsNum.gek')
