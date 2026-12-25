@@ -84,7 +84,7 @@ class Solid:
         return map_coordinates(self.g, x, order=1, mode='constant', cval=1.5)
 
 
-FILL = {'JERKSqueeze': [((-2.35, -0.35, -5.2), (2.12, 1.23, 5.0))]}     # an open frame counts as full: no finger goes through its sheets into the hollow
+FILL = {'JERKSqueeze': [((-2.38, -1.60, -5.88), (2.30, 1.265, 4.3)), ((-1.5, -1.60, 4.3), (2.30, 1.265, 5.2))]}     # an open frame counts as full: no finger goes through its sheets into the hollow
 
 
 class PropSolids:

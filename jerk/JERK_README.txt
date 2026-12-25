@@ -14,6 +14,8 @@ HOW IT WORKS
 - Hold U to charge: your weapon goes away, the generator is in the right hand and the battery in the left one, with a
   cable between them. Let go and you read the meter, put it away and get your weapon back. Tap U to only read the meter.
 - Two devices: Kinetic (shake it) and Squeeze (squeeze it).
+- The Squeeze is a small hand dynamo: a rack on the lever turns a pinion, a ratchet and two pairs of brass gears drive the
+  magnet wheel between two coils, about 11 turns for a full squeeze. It runs on a little after you let go.
 - An attack, a menu, a hit, getting into a chair and the like stop the charging at once.
 - In third person, in power armor, in water or on a chair it charges without anything in the hands.
 

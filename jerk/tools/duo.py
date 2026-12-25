@@ -76,7 +76,7 @@ class Limb:
 
     def fingers(self, s):
         """s: 0 = resting grip, 1 = hard squeeze, below 0 = loosened; one number, or five: index, middle, ring, little finger, thumb"""
-        S = np.broadcast_to(np.asarray(s, float), 5)
+        S = np.broadcast_to(np.asarray(s, float), 5); S = np.where(S > 0, S * self.g.get('firm', 1.0), S)      # firm: how much of a squeeze shows as bend; less where only thin metal is under the finger tips
         g = self.now if 'press' in self.g else self.g
         for f, c in pose.FINGERS.items():
             a = np.array(g['fingers'][f]); s = S[('index', 'middle', 'ring', 'pinky').index(f)]

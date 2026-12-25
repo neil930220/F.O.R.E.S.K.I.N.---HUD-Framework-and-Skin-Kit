@@ -1,6 +1,7 @@
-"""The Squeeze: a hand-press generator that could work.
+"""A second design of the Squeeze, NOT the one in the mod (that is generator.py): a hand-press generator with six coils round the rotor. squeeze.py of commit a3409d4
+belongs to it. It writes only into the folder JERK_OUT.
 
-    JERK_PROP=WORKDIR blender -b --factory-startup -P prop/press.py -- [texture size] [samples]      -> meshes/JERK/squeeze.nif, textures/JERK/squeeze*.dds
+    JERK_PROP=WORKDIR JERK_OUT=FOLDER blender -b --factory-startup -P prop/press.py -- [texture size] [samples]      -> meshes/JERK/squeeze.nif, textures/JERK/squeeze*.dds
 
 What drives what: the lever carries a toothed arc (92 teeth to a full turn). It turns a small pinion (9) on the upper shaft by 106 degrees a press. A
 ratchet on that shaft takes the big brass wheel (34) along on the press and lets it run on when the lever comes back. The wheel turns the rotor's pinion
@@ -18,7 +19,7 @@ from model import Part, rrect, V, M
 from mathutils.geometry import tessellate_polygon
 from PIL import Image, ImageDraw, ImageFont
 RES, SMP = [int(a) for a in ARG[:2]] if len(ARG) > 1 else (2048, 6)
-OUT = bake.OUT; DATA = os.environ.get('JERK_OUT', os.path.join(HERE, '..', '..'))
+OUT = bake.OUT; DATA = os.environ.get('JERK_OUT') or sys.exit('JERK_OUT: the folder to write to')
 
 # ---- sizes ----------------------------------------------------------------------------------------------------------------
 MOD = 0.0912                                                            # the teeth's size: diameter / number of teeth, the same for all four wheels

@@ -28,7 +28,7 @@ def reduce_keys(t, v, tol, quat=False):
         f = ((t[a + 1:b] - t[a]) / (t[b] - t[a]))[:, None]
         if quat:
             d = float(np.clip(np.dot(v[a], v[b]), -1, 1)); th = np.arccos(d)
-            if d < 0.5 and b - a > 1:                                   # more than a third of a turn: which way round would be left to the reader
+            if d < 0.7072 and b - a > 1:                                  # more than a quarter turn: which way round would be left to the reader
                 k = (a + b) // 2; keep.add(k); stack += [(a, k), (k, b)]; continue
             if th < 1e-4: x = v[a] + f * (v[b] - v[a])
             else: x = (np.sin((1 - f) * th) * v[a] + np.sin(f * th) * v[b]) / np.sin(th)

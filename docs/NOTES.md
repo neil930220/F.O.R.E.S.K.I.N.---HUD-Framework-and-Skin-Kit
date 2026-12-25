@@ -4320,13 +4320,17 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   menu itself never touches the hands: the switch and a new device (*JERKNd) are acted on in the first frame of the game after it.
 - an ini that the game has written differs from the shipped one: an install must merge it (keep the values), not compare it.
 ## The Squeeze's own model (J.E.R.K., 2026-12-25; Bald: "a more real engineer generator design, I like the handmade style"; not yet seen in game)
-- `jerk/tools/prop/press.py` makes `squeeze.nif` and its textures, all of it our own; the first Squeeze (scrapper.py) is commit 4959b96. Runs on this machine:
-  `JERK_PROP=WORKDIR blender -b --factory-startup -P prop/press.py -- 2048 12` (30 s). No pyffi needed: `prop/nifw.py` writes the nif (written
-  again from its own parts the old squeeze.nif came out the same but for two bits). `prop/show.py` draws a model by itself.
-- Drive: arc on the lever (92 teeth to a turn), pinion 9, ratchet, brass wheel 34, rotor pinion 9: 402 degrees of the rotor for a press. Rotor with
-  six magnets in six coils, rectifier, capacitor, terminal strip, socket. The numbers stand in press.py AND squeeze.py (ARC, PINION, WHEEL, ROTOR).
-- New moving nodes ##JERKPinion, ##JERKGear, ##JERKRotor, ##JERKSpring1 - 7. The pinion follows the lever; `squeeze.wheels()` puts wheel and rotor into the
-  finished clips: driven on the press, running on between, 1.7 s to a stop in the look at the meter. All shakes start and end at the angle where the draw ends.
-- KF keys of something that turns fast: kfw.py keeps two keys less than 120 degrees apart, or the short way round between them is the wrong one.
-- pose.FILL: the open frame counts as full, or the fingers go through its sheets into the hollow. The needle, lamp and dial kept their names; the dial has its own
-  texture (`squeeze_dial.dds`): an install has to copy the two new files as well.
+- `squeeze.nif` + `generator.dds` / `generator_n.dds` are our own model; geometry source `jerk/tools/prop/generator.py` (reference: it was built in another chat,
+  textures and all are not made again by a script here). Dial, needle, lamp and springs still use `squeeze.dds` / `squeeze_n.dds`: an install needs all four.
+  The first Squeeze (scrapper.py) is commit 4959b96. `prop/press.py` is a second design with six coils that is NOT in the mod: model, textures and clips in commit a3409d4.
+- Drive: rack on the lever (radius 5.275), pinion .286 = 18.44 x the lever (192 degrees for a full press), ratchet, gear A, gear B = -4.4 A, rotor = -4.7 B, so 11 turns
+  of the rotor for a press. Moving nodes ##JERKPinion, ##JERKGearA, ##JERKGearB, ##JERKRotor (about their own y), numbers in squeeze.py.
+- `squeeze.wheels()` puts the wheels into the finished clips. Pinion and gear A are true (A follows the pinion while that is faster, else runs on, 11.6 / s; never back). B and the
+  rotor are true when slow and are held to 26 and 35 degrees a frame at 60 fps when fast (`SHOWN`): a true 11 turns in a sixth of a second only flickers.
+  Gear A itself does 38 degrees a frame at the peak, more than half of its 72 degree spoke pitch: for a frame or two the spokes can seem to turn back.
+- Shakes start and end where the draw leaves the wheels (a multiple of 72 / 72 / 120 degrees is spread over the clip). Letting go of U can come at any moment, so the wheels'
+  place in the look at the meter does not fit the shake's: the 7 frames of BlendIn cover it. In that look they run down in under half a second and stand.
+- KF keys of something that turns fast: kfw.py keeps two keys less than 90 degrees apart, or the short way round between them is the wrong one.
+- pose.FILL: the open frame counts as full, or the fingers go through its thin sheets into the hollow. For the same reason the right hand's grip has `firm` 0.25: the fingers
+  bend less with each squeeze than on the solid old box (they went .26 in, now .14 at most).
+- The hum is not tied to the wheels: it is one sound for each squeeze and swells to the moment the lever is home, which is when the rotor is fastest.
