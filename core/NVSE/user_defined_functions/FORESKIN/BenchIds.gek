@@ -41,7 +41,9 @@ Begin Function {}
 				If iHSFLen > 90
 					Let sHSFOut := sHSFOut[0:89]
 				EndIf
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench:     string id %g = '%z'" fHSFId sHSFOut
+				; joined, not "%g = '%z'": a % in the text would be read as a format
+				Let sHSFOut := "bench:     string id " + (Sv_Construct "%g = '" fHSFId) + sHSFOut + "'"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFOut
 			EndIf
 		EndIf
 		Set sHSFProbe to 0

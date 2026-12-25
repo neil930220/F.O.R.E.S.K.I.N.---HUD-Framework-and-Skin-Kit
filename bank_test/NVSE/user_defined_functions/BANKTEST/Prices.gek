@@ -87,7 +87,7 @@ Begin Function { iHSFSide }
 		If Eval (Abs (fHSFW - fHSFP)) > 0.051
 			Let iHSFBad += 1
 			If iHSFBad <= 5
-				Let sHSFT := sHSFT + (Sv_Construct "%n value %.2f shows %.2f, worked out %.2f. " rHSFB fHSFV fHSFP fHSFW)
+				Let sHSFT := sHSFT + (GetName rHSFB) + (Sv_Construct " value %.2f shows %.2f, worked out %.2f. " fHSFV fHSFP fHSFW)
 			EndIf
 		EndIf
 		If iHSFSide == 2 && iHSFVn < 15
@@ -97,7 +97,7 @@ Begin Function { iHSFSide }
 			If fHSFW < fHSFC
 				Let iHSFVb += 1
 				If iHSFVb <= 5
-					Let sHSFV := sHSFV + (Sv_Construct "%n value %.2f: %g here, %g in the bag. " rHSFB fHSFV fHSFC fHSFW)
+					Let sHSFV := sHSFV + (GetName rHSFB) + (Sv_Construct " value %.2f: %g here, %g in the bag. " fHSFV fHSFC fHSFW)
 				EndIf
 			EndIf
 		EndIf
@@ -109,7 +109,7 @@ Begin Function { iHSFSide }
 	If iHSFSide == 1
 		If iHSFBad > 0 && fHSFL <= fHSFU
 			Let fHSFR := (fHSFL + fHSFU) / 2
-			Let sHSFT := Sv_Construct "all %g fit once buying costs %.4f times as much, a perk or a mod. %z" iHSFN fHSFR sHSFT
+			Let sHSFT := (Sv_Construct "all %g fit once buying costs %.4f times as much, a perk or a mod. " iHSFN fHSFR) + sHSFT
 			Call rHSFSy 1 "trader's prices" (sHSFT)
 		ElseIf iHSFBad > 0
 			Call rHSFSy 3 "trader's prices" (sHSFT)

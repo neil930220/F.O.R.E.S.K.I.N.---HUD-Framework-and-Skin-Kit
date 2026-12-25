@@ -87,7 +87,7 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 			Else
 				Let sHSFT := "YOU SELL"
 			EndIf
-			Let sHSFT := Sv_Construct "%z  %n  x%g  -  %.0f caps  (right click or drag it out to take it back)" sHSFT rHSFX fHSFC fHSFP
+			Let sHSFT := sHSFT + "  " + (GetName rHSFX) + (Sv_Construct "  x%g  -  %.0f caps  (right click or drag it out to take it back)" fHSFC fHSFP)
 			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
 			; owner fix 18:32x: the tooltip (name, unit price as on the cell)
 			Let sHSFT := GetName rHSFX

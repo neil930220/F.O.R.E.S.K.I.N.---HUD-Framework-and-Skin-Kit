@@ -327,7 +327,9 @@ Begin Function {}
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_on" 1
 		EndIf
 		If fHSFLog == 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: open %n (kind %g: 1 container, 2 body) - stealing %g, search factor %g" rHSFT iHSFOk fHSFC fHSFSp
+			Let sHSFNm := Sv_Construct " (kind %g: 1 container, 2 body) - stealing %g, search factor %g" iHSFOk fHSFC fHSFSp
+			Call (CompileScript "SACK\LogN.gek") "sack: open " rHSFT sHSFNm
+			Sv_Destruct sHSFNm
 		EndIf
 	EndIf
 
@@ -703,7 +705,7 @@ Begin Function {}
 				rHSFT.AuxVarSetFlt "SACKRv" 0
 				rHSFT.AuxVarSetFlt "SACKDn" 0
 				If fHSFLog == 1
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: search of %n started" rHSFT
+					Call (CompileScript "SACK\LogN.gek") "sack: search of " rHSFT " started"
 				EndIf
 			EndIf
 			If Eval IsFormValid rHSFFn
@@ -756,7 +758,7 @@ Begin Function {}
 	If iHSFAct == 2
 		; the game's own menu: the next frame is menu mode, which closes the grid and gives the keys back
 		If fHSFLog == 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: open key - the game's own menu for %n" rHSFT
+			Call (CompileScript "SACK\LogN.gek") "sack: open key - the game's own menu for " rHSFT ""
 		EndIf
 		rHSFFn = CompileScript "SACK\Close.gek"
 		If Eval IsFormValid rHSFFn

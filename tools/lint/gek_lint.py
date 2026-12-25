@@ -79,8 +79,9 @@ KEYWORDS = {'let', 'set', 'to', 'if', 'elseif', 'eval', 'while', 'foreach', 'ret
 TAKES_ELEMENT = {'call', 'typeof', 'tonumber', 'tostring', 'setfunctionvalue'}
 
 
-# a format of xNVSE. Texts are put in first (their letters: TEXTS), a name by %n with its % doubled; only when there is a number or a %%
-# as well does the whole go through printf, which makes one of it again and reads the % of any other text as a format
+# a format of xNVSE. Texts are put in first (their letters: TEXTS); only when there is a number or a %% as well does the whole go through
+# printf, which reads the % of such a text as a format. A name by %n (or %c) with a % in it can take the game down: xNVSE doubles the % in
+# place, loses the end of the text on the way and goes on in what the stack held before (ConvertLiteralPercents, seen 2026-12-25)
 TEXTS = 'nzikqr'
 SPEC = re.compile(r'%[-+ #0]*[\d.]*([A-Za-z%])')
 # where a text of the game comes from: names, places, what a tile or a channel with a name shows
@@ -94,8 +95,8 @@ def formats(code, game):
             continue
         specs = [x.lower() for x in SPEC.findall(m.group(1))]
         printf = any(x not in TEXTS for x in specs)
-        if 'n' in specs and not printf and re.search(r'\bSv_Construct\s+$', code[:m.start()], re.I):
-            yield 'a % in the name comes twice ("%n" and no number in the format) - GetName, joined with +'
+        if 'n' in specs or 'c' in specs:
+            yield 'a % in the name can take the game down ("%n" / "%c" lose the end of the text) - GetName, joined with +'
         args = sv_args(code[m.end():]) if printf else []
         for x, a in zip([x for x in specs if x not in '%qr'], args):
             if x == 'z' and (a.strip('() ').lower() in game or GAMETEXT.search(a)):
@@ -203,6 +204,9 @@ def lint(path):
                 game.add(v)
             elif m.group(2) == ':=' and not re.fullmatch(r'\s*""\s*', e):       # (a constant is the default of one branch only)
                 game.discard(v)
+        m = re.match(r'\s*Set\s+(s\w+)\s+to\s+(.*)', code, re.I)                 # its number set by hand: a text of who knows what script
+        if m:
+            (game.discard if m.group(2).strip() == '0' else game.add)(m.group(1).lower())
         if k in ('if', 'while', 'foreach', 'begin'):
             stack.append((k, n))
         elif k in ('elseif', 'else'):

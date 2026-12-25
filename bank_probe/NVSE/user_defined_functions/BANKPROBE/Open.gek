@@ -16,13 +16,15 @@ Begin Function { iHSFBkMenu }
 	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "---- BarterMenu OPEN (menu %g) ----" iHSFBkMenu
 	Let rHSFBkM := GetMenuTargetRef 1053
 	If Eval IsFormValid rHSFBkM
-		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "GetMenuTargetRef 1053 = %n (%i)" rHSFBkM rHSFBkM
+		Let sHSFBkX := "GetMenuTargetRef 1053 = " + (GetName rHSFBkM) + (Sv_Construct " (%i)" rHSFBkM)
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "%z" sHSFBkX
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "GetMenuTargetRef 1053 = nothing"
 	EndIf
 	Let rHSFBkD := PlayerRef.AuxVarGetRef "*BankDlg"
 	If Eval IsFormValid rHSFBkD
-		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "last dialogue speaker (1009) = %n (%i)" rHSFBkD rHSFBkD
+		Let sHSFBkX := "last dialogue speaker (1009) = " + (GetName rHSFBkD) + (Sv_Construct " (%i)" rHSFBkD)
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "%z" sHSFBkX
 		If Eval IsFormValid rHSFBkM
 		Else
 			Let rHSFBkM := rHSFBkD
@@ -58,7 +60,8 @@ Begin Function { iHSFBkMenu }
 	If Eval IsFormValid rHSFBkM
 		Let fHSFBkA := rHSFBkM.GetItemCount Caps001
 		Let fHSFBkB := rHSFBkM.GetBarterGold
-		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "merchant %n: caps on self %g, GetBarterGold %g" rHSFBkM fHSFBkA fHSFBkB
+		Let sHSFBkX := "merchant " + (GetName rHSFBkM) + (Sv_Construct ": caps on self %g, GetBarterGold %g" fHSFBkA fHSFBkB)
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "%z" sHSFBkX
 		Let rHSFBkFn := CompileScript "BANKPROBE\Gold.gek"
 		If Eval IsFormValid rHSFBkFn
 			Call rHSFBkFn rHSFBkM
@@ -69,7 +72,8 @@ Begin Function { iHSFBkMenu }
 		Let rHSFBkFn := CompileScript "BANKPROBE\Items.gek"
 		If Eval IsFormValid rHSFBkC
 			Let fHSFBkA := rHSFBkC.GetItemCount Caps001
-			WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "GetMerchantContainer = %n (%i), caps in it %g" rHSFBkC rHSFBkC fHSFBkA
+			Let sHSFBkX := "GetMerchantContainer = " + (GetName rHSFBkC) + (Sv_Construct " (%i), caps in it %g" rHSFBkC fHSFBkA)
+			WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "%z" sHSFBkX
 			If Eval IsFormValid rHSFBkFn
 				Call rHSFBkFn rHSFBkC 1
 			EndIf

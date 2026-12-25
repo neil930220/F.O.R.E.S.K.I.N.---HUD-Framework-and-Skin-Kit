@@ -3,6 +3,7 @@ Ref rHSFS
 Float fHSFNow
 Float fHSFLast
 Float fHSFOn
+String_Var sHSFT
 
 Begin Function { rHSFB }
 
@@ -32,7 +33,9 @@ Begin Function { rHSFB }
 		PlayerRef.AuxVarSetFlt "*SACKRvT" fHSFNow
 		PlaySound rHSFS
 		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: found sound %i for %n" rHSFS rHSFB
+			Let sHSFT := Sv_Construct "sack: found sound %i for " rHSFS
+			Call (CompileScript "SACK\LogN.gek") sHSFT rHSFB ""
+			Sv_Destruct sHSFT
 		EndIf
 	EndIf
 

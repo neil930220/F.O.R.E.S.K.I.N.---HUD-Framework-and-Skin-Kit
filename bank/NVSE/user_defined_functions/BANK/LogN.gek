@@ -1,0 +1,16 @@
+String_Var sHSFA
+Ref rHSFB
+String_Var sHSFC
+String_Var sHSFT
+
+; B.A.N.K.: a line of FORESKIN.log with the name of a thing in it: the text before it, the thing, the text after it. Never with the
+; format for a name (percent n): a percent sign in the name makes xNVSE lose the end of the text there, and that can take the game
+; down (docs/NOTES.md, 2026-12-25).
+Begin Function { sHSFA, rHSFB, sHSFC }
+
+	Let sHSFT := GetName rHSFB
+	Let sHSFT := sHSFA + sHSFT + sHSFC
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFT
+	Sv_Destruct sHSFT
+
+End

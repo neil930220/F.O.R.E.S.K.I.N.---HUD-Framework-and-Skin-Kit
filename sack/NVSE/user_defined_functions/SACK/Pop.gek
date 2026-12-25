@@ -207,7 +207,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/visible" 1
 			PlayerRef.AuxVarSetFlt "*SkCs" 1
 			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: menu on %n - index %g, most %g, at %g %g" rHSFB iHSFIx fHSFMax fHSFX fHSFY
+				Let sHSFT := Sv_Construct " - index %g, most %g, at %g %g" iHSFIx fHSFMax fHSFX fHSFY
+				Call (CompileScript "SACK\LogN.gek") "sack: menu on " rHSFB sHSFT
 			EndIf
 			Sv_Destruct sHSFA sHSFT sHSFP
 			Return

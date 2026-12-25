@@ -1,6 +1,7 @@
 """Mistakes only the game showed (2026-12-25), and the scripts they were in.
     python tools/hudsim/test_gek.py [repo]
-A % in a name: xNVSE's "%n" writes it twice, and a string beside a number goes through printf, which reads its % as a format.
+A % in a name: xNVSE's "%n" writes it twice and can take the game down with it (it looks for the next % past the end of the text), and a
+string beside a number goes through printf, which reads its % as a format.
 Return inside a loop: xNVSE has one stack of running loops for all scripts and Return takes none off it, so the Loop of the
 script that called goes on with the loop left there. An array element as the argument of a plain command: "Could not parse
 this line". The simulator now treats both as the game does."""
@@ -62,9 +63,9 @@ except gek.GekError as x:
 check('an array element as the argument of a plain command does not compile', 'Could not parse this line' in e, e)
 check('... but of xNVSE\'s own', make('T\\Ok.gek', 'Array_Var aQ\nInt iN\nBegin Function { aQ }\nLet iN := ToNumber aQ[0]\nSetFunctionValue iN\nEnd') is not None)
 
-# ---- a % in a text (GameAPI.cpp, ExtractFormattedString; both seen in the game)
-B = Q(1, '50% Buffout')
-for f, a, want in (('%n', [B], '50%% Buffout'), ('%n x%g', [B, 3], '50% Buffout x3'), ('%z', ['50% Buffout'], '50% Buffout'), ('%z x%g', ['50%% Buffout', 3], '50% Buffout x3'),
+# ---- a % in a text (GameAPI.cpp, ExtractFormattedString and ConvertLiteralPercents; seen in the game, the last one in its memory)
+B, P = Q(1, '50% Buffout'), Q(2, 'Buffout')
+for f, a, want in (('%n', [B], None), ('%n x%g', [B, 3], None), ('%N x%g', [B, 3], None), ('%n', [P], 'Buffout'), ('%n x%g', [P, 3], 'Buffout x3'), ('%z', ['50% Buffout'], '50% Buffout'), ('%z x%g', ['50%% Buffout', 3], '50% Buffout x3'),
                    ('%.0f %%', [15], '15 %'), ('%z x%g', ['50% Buffout', 3], None), ('%z x%g', ['100%', 3], None), ('%z%g', ['100%', 3], None), ('%z %%', ['5%d'], None), ('50% Buffout', [], None)):
     try:
         got = gek.fmt(f, a)
@@ -77,18 +78,58 @@ for s in ('50% Buffout', '50%% Buffout', '15 %'):
     g.call(f, [s])
     check('SetUIString writes %r as it is' % s, g.getuistring('HUDMainMenu/HSF_Root/T/string') == s, repr(g.getuistring('HUDMainMenu/HSF_Root/T/string')))
 
+# ---- a line of the log with a name in it
+for m in ('BANK', 'SACK'):
+    f = g.compilescript(m + '\\LogN.gek')
+    check('%s LogN compiles' % m, f is not None, g.errors)
+    if f:
+        g.call(f, ['taken: ', B, ' x3'])
+        check('%s LogN writes the name as it is' % m, g.log[-1:] == ['taken: 50% Buffout x3'], g.log[-1:])
+
+# ---- B.A.N.K.: the pointer from a chem to a gun and back, a % in both names. On the way back the line over the goods took the game down
+make('BANK\\Snd.gek', 'Int iK\nRef rB\nBegin Function { iK, rB }\nEnd')
+make('BANK\\Info.gek', 'Int iS\nRef rB\nFloat fV\nBegin Function { iS, rB, fV }\nEnd')
+GRID = '<_rows>13</_rows><_tg>0</_tg><_sc>0</_sc><_pg>0</_pg><_fo>0</_fo><_hf>-1</_hf><_hj>-1</_hj><_hy>0</_hy><_hh>0</_hh>' \
+       '<rect name="Hv"><visible>0</visible><x>0</x><width>0</width></rect></rect>'
+g.inject(g.menu('BarterMenu'), '<rect name="BANK"><_dg>0</_dg><rect name="T">' + GRID + '<rect name="S">' + GRID + '<text name="Info"><string>.</string></text>'
+         '<rect name="Tip"><text name="TipN"><string>.</string></text><text name="TipP"><string>.</string></text></rect></rect>')
+GUN = Q(3, '5% Gun')
+for k, first in (('T', 37), ('S', 40)):                      # the left / upper edge and the cell of each grid (Layout.gek)
+    for i, v in enumerate((0, 0, 10)):
+        g.m_auxvarsetflt('*BkLy', v, first + i)
+    for i, (b, price, count, value) in enumerate(((B, 50, 3, 20), (GUN, 75, 1, 60))):
+        for letter, v in zip('MXYWHBPCV', (i + 1, i, 0, 1, 1, b, price, count, value)):
+            g.m_auxvarsetflt('*Bk' + k + letter, v, i)
+for i, v in ((46, 500), (47, 500), (48, 0), (49, 10), (50, 10), (51, 10)):
+    g.m_auxvarsetflt('*BkLy', v, i)
+f = g.compilescript('BANK\\GridIn.gek')
+check('GridIn compiles', f is not None, g.errors)
+for side, word in ((1, 'BUY'), (2, 'SELL')) if f else ():
+    for x, want, name in ((5, '50% Buffout  x3  -  50 caps each  (value 20)', '50% Buffout'), (15, '5% Gun  x1  -  75 caps each  (value 60)', '5% Gun'),
+                          (5, '50% Buffout  x3  -  50 caps each  (value 20)', '50% Buffout')):
+        try:
+            g.call(f, [side, x, 5, 0, 0])
+            got = g.getuistring('BarterMenu/BANK/Info/string'), g.getuistring('BarterMenu/BANK/Tip/TipN/string')
+        except gek.GekError as e:
+            got = str(e), ''
+        check('%s, the pointer on %s' % (word, name), got == (word + '  ' + want, name), '' if got == (word + '  ' + want, name) else got)
+
 # ---- the lint finds both kinds of line before the game does
 sys.path.insert(0, R + '/tools/lint')
 import gek_lint, tempfile
 HEAD = 'Ref rHSFB\nString_Var sHSFN\nString_Var sHSFT\nInt iHSFN\nBegin Function {}\n'
 for what, body, want in (
         ('a name alone', 'Let sHSFT := Sv_Construct "%n" rHSFB', 1), ('a name in a text', 'Let sHSFT := Sv_Construct " Uses %n, %z." rHSFB sHSFN', 1),
-        ('a name beside a number', 'Let sHSFT := Sv_Construct "%n x%g" rHSFB iHSFN', 0), ('a name alone in the log', 'WriteStringToFile "a.log" 1 "taken: %n" rHSFB', 0),
+        ('a name beside a number', 'Let sHSFT := Sv_Construct "%n x%g" rHSFB iHSFN', 1), ('a name alone in the log', 'WriteStringToFile "a.log" 1 "taken: %n" rHSFB', 1),
+        ('a name by a capital letter', 'Let sHSFT := Sv_Construct "%N x%g" rHSFB iHSFN', 1), ('the short name of an ammo', 'Let sHSFT := Sv_Construct "%c" rHSFB 1', 1),
+        ('two names in a line of the log', 'WriteStringToFile "a.log" 1 "%n in %n" rHSFB rHSFB', 1), ('a sign of our own before a letter', 'Let sHSFT := Sv_Construct "%.0f %%n" iHSFN', 0),
+        ('a name joined for the log', 'Let sHSFT := "taken: " + (GetName rHSFB) + (Sv_Construct " x%g" iHSFN)\nWriteStringToFile "a.log" 1 "%z" sHSFT', 0),
         ('GetName', 'Let sHSFT := GetName rHSFB', 0), ('GetName, then beside a number', 'Let sHSFT := GetName rHSFB\nWriteStringToFile "a.log" 1 "%g %z" iHSFN sHSFT', 1),
         ('GetName, then alone', 'Let sHSFT := GetName rHSFB\nWriteStringToFile "a.log" 1 "in [%z]" sHSFT', 0), ('GetName in capitals beside a number', 'Let sHSFN := GetName rHSFB\nLet sHSFT := Call (CompileScript "SACK\\Upper.gek") sHSFN\nLet sHSFT := Sv_Construct "%z (%g)" sHSFT iHSFN', 1),
         ('the text of a tile beside a number', 'Let sHSFT := GetUIString "HUDMainMenu/A/T/string"\nLet sHSFN := Sv_Construct "%z %.0f" sHSFT iHSFN', 1),
         ('a name channel beside a number', 'Let sHSFT := GetUIString "HUDMainMenu/_HSF+TgtName"\nLet sHSFN := Sv_Construct "%g %z" iHSFN (sHSFT)', 1),
         ('a place with a blank as its default', 'Let sHSFT := PlayerRef.GetLocationName\nIf Eval (Sv_Length sHSFT) < 1\nLet sHSFT := " "\nEndIf\nLet sHSFN := Sv_Construct "%g [%z]" iHSFN sHSFT', 1),
+        ('a text of some other script by its number', 'Set sHSFN to 1000\nLet sHSFT := sHSFN\nSet sHSFN to 0\nLet sHSFN := Sv_Construct "%g %z" iHSFN sHSFT', 1),
         ('another string of a tile', 'Let sHSFT := GetUIString "HUDMainMenu/A/_key"\nLet sHSFN := Sv_Construct "%z %g" sHSFT iHSFN', 0),
         ('a number of our own', 'Let sHSFT := GetName rHSFB\nLet sHSFT := Sv_Construct "%.0f" iHSFN\nLet sHSFN := Sv_Construct "%z %g" sHSFT iHSFN', 0)):
     p = tempfile.NamedTemporaryFile('w', suffix='.gek', delete=False)

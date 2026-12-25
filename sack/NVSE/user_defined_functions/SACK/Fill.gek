@@ -652,7 +652,7 @@ Begin Function {}
 						rHSFC.AuxVarSetRef "SACKFb" rHSFB iHSFFn
 						rHSFC.AuxVarSetFlt "SACKFh" fHSFHp iHSFFn
 						If fHSFLog == 1
-							WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: %n was put in - known" rHSFB
+							Call (CompileScript "SACK\LogN.gek") "sack: " rHSFB " was put in - known"
 						EndIf
 					EndIf
 				EndIf
@@ -705,7 +705,8 @@ Begin Function {}
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: pictures %g S.P.E.R.M. %g old-local %g old-sack %g pip-boy" iHSFNpS iHSFNpL iHSFNpO iHSFNpP
 	EndIf
 	If fHSFLog == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: fill %n - %g kinds in it, %g shown, page %g of %g" rHSFC iHSFCnt iHSFN iHSFI iHSFPgs
+		Let sHSFNm := Sv_Construct " - %g kinds in it, %g shown, page %g of %g" iHSFCnt iHSFN iHSFI iHSFPgs
+		Call (CompileScript "SACK\LogN.gek") "sack: fill " rHSFC sHSFNm
 	EndIf
 
 	; ---- this page: every grid cell plain, then each item of the page on its tile, its cells hatched while not found
@@ -841,7 +842,10 @@ Begin Function {}
 			SetUIString (sHSFCell + "/Kd3/string") (sHSFNm)
 			If fHSFLog == 1
 				Let iHSFTy := GetType rHSFB
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack:   item %g at %g,%g (%gx%g) = %g x %n, type %g, condition %g, picture [%z]" iHSFK iHSFX iHSFY iHSFW iHSFH iHSFCnt rHSFB iHSFTy fHSFHp sHSFPic
+				Let sHSFNm := Sv_Construct "sack:   item %g at %g,%g (%gx%g) = %g x " iHSFK iHSFX iHSFY iHSFW iHSFH iHSFCnt
+				Let sHSFV := Sv_Construct ", type %g, condition %g, picture [" iHSFTy fHSFHp
+				Let sHSFV += sHSFPic + "]"
+				Call (CompileScript "SACK\LogN.gek") sHSFNm rHSFB sHSFV
 			EndIf
 			Let iHSFK += 1
 		EndIf

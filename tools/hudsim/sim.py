@@ -125,6 +125,7 @@ class Sim(object):
         self.mods = mods
         self.skin = skin
         self.root = Tile('menu', 'HUDMainMenu', None, 0)
+        self.menus = {'hudmainmenu': self.root}
         self.count = 1
         self.ver = 1
         self.now = 100000.0                  # GetTimePlayed 0, ms
@@ -297,12 +298,16 @@ class Sim(object):
             else:
                 t.traits[c.tag.replace('__PLUS__', '+')] = compile_el(c)
 
+    def menu(self, name):
+        """another menu of the game beside the HUD, empty: the place of B.A.N.K. (BarterMenu) and S.A.C.K. (ContainerMenu)"""
+        return self.menus.setdefault(name.lower(), Tile('menu', name, None, 0))
+
     def at(self, path):
         """tile and trait of HUDMainMenu/a/b/trait"""
         p = path.replace('\\', '/').split('/')
-        if p[0].lower() != 'hudmainmenu':
+        t = self.menus.get(p[0].lower())
+        if t is None:
             return None, None
-        t = self.root
         for n in p[1:-1]:
             t = t.by.get(n.lower()) if ':' not in n else self.nth(t, n)
             if t is None:
@@ -317,8 +322,10 @@ class Sim(object):
         return q[int(i)] if int(i) < len(q) else None
 
     def comp(self, path):
-        t = self.root
         p = path.replace('\\', '/').split('/')
+        t = self.menus.get(p[0].lower())
+        if t is None:
+            return None
         for n in p[1:]:
             t = t.by.get(n.lower()) if ':' not in n else self.nth(t, n)
             if t is None:

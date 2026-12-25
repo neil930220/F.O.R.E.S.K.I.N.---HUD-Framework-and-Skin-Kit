@@ -107,10 +107,11 @@ Begin Function {}
 		Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" iHSFI
 		Let fHSFC := PlayerRef.AuxVarGetFlt "*BkDC" iHSFI
 		Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDV" iHSFI
+		Let sHSFT := Sv_Construct " (%i) value %g x%g" rHSFB fHSFV fHSFC
 		If Eval (PlayerRef.AuxVarGetFlt "*BkDSd" iHSFI) == 1
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL buy %n (%i) value %g x%g" rHSFB rHSFB fHSFV fHSFC
+			Call (CompileScript "BANK\LogN.gek") "bank: DEAL buy " rHSFB sHSFT
 		Else
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: DEAL sell %n (%i) value %g x%g" rHSFB rHSFB fHSFV fHSFC
+			Call (CompileScript "BANK\LogN.gek") "bank: DEAL sell " rHSFB sHSFT
 		EndIf
 		Let iHSFI += 1
 	Loop
@@ -124,7 +125,8 @@ Begin Function {}
 	; ---- refresh: caps, title, tray, both lists
 	Let rHSFM := GetMenuTargetRef 1053
 	Let fHSFT := GetUIFloat "BarterMenu/BANK/_disc"
-	Let sHSFT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFM fHSFTc fHSFPc fHSFT
+	Let sHSFT := GetName rHSFM
+	Let sHSFT := sHSFT + (Sv_Construct "   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" fHSFTc fHSFPc fHSFT)
 	SetUIString "BarterMenu/BANK/Ttl/string" (sHSFT)
 	Let rHSFFn := CompileScript "BANK\Wt.gek"
 	If Eval IsFormValid rHSFFn

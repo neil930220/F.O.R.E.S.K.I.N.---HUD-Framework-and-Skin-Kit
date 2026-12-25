@@ -1,5 +1,6 @@
 Int iHSFBkMenu
 Ref rHSFBkS
+String_Var sHSFBkT
 
 Begin Function { iHSFBkMenu }
 
@@ -7,7 +8,9 @@ Begin Function { iHSFBkMenu }
 	Let rHSFBkS := GetMenuTargetRef 1009
 	If Eval IsFormValid rHSFBkS
 		PlayerRef.AuxVarSetRef "*BankDlg" rHSFBkS
-		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "dialogue opened with %n (%i)" rHSFBkS rHSFBkS
+		Let sHSFBkT := "dialogue opened with " + (GetName rHSFBkS) + (Sv_Construct " (%i)" rHSFBkS)
+		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "%z" sHSFBkT
+		Sv_Destruct sHSFBkT
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "dialogue opened - GetMenuTargetRef 1009 gave nothing"
 	EndIf

@@ -212,9 +212,9 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 				Let sHSFP := Sv_Construct "%.0f" fHSFP
 			EndIf
 			If iHSFSide == 1
-				Let sHSFT := Sv_Construct "BUY  %n  x%g  -  %z caps each  (value %g)" rHSFB fHSFC sHSFP fHSFV
+				Let sHSFT := "BUY  " + (GetName rHSFB) + (Sv_Construct "  x%g  -  %z caps each  (value %g)" fHSFC sHSFP fHSFV)
 			Else
-				Let sHSFT := Sv_Construct "SELL  %n  x%g  -  %z caps each  (value %g)" rHSFB fHSFC sHSFP fHSFV
+				Let sHSFT := "SELL  " + (GetName rHSFB) + (Sv_Construct "  x%g  -  %z caps each  (value %g)" fHSFC sHSFP fHSFV)
 			EndIf
 			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
 			; owner fix 18:32x: the tooltip's name and unit price (Tick.gek shows and moves it)

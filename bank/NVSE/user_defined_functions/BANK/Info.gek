@@ -363,7 +363,8 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 		Let iHSFI += 1
 	Loop
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: info %n - type %g, stack found %g, %g rows, %g effects" rHSFB iHSFTy iHSFOk iHSFRow iHSFE
+		Let sHSFT := Sv_Construct " - type %g, stack found %g, %g rows, %g effects" iHSFTy iHSFOk iHSFRow iHSFE
+		Call (CompileScript "BANK\LogN.gek") "bank: info " rHSFB sHSFT
 	EndIf
 	Sv_Destruct sHSFD sHSFT sHSFE sHSFQ sHSFN
 	SetFunctionValue iHSFRow

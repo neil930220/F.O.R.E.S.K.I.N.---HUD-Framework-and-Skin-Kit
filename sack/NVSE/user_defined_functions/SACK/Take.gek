@@ -25,6 +25,8 @@ Int iHSFDone
 Int iHSFIROk
 Int iHSFMf
 Ref rHSFW
+String_Var sHSFT
+String_Var sHSFU
 Ref rHSFS
 
 Begin Function { iHSFMode }
@@ -146,7 +148,10 @@ Begin Function { iHSFMode }
 					Let iHSFGone += 1
 				EndIf
 				If fHSFLog == 1
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: took %g of %g x %n (mode %g, stealing %g, by its own stack %g) - the player had %g, has %g now" iHSFN iHSFStk rHSFB iHSFMode fHSFSt iHSFDone iHSFWas iHSFHas
+					Let sHSFT := Sv_Construct "sack: took %g of %g x " iHSFN iHSFStk
+					Let sHSFU := Sv_Construct " (mode %g, stealing %g, by its own stack %g) - the player had %g, has %g now" iHSFMode fHSFSt iHSFDone iHSFWas iHSFHas
+					Call (CompileScript "SACK\LogN.gek") sHSFT rHSFB sHSFU
+					Sv_Destruct sHSFT sHSFU
 				EndIf
 			EndIf
 		EndIf
@@ -166,7 +171,7 @@ Begin Function { iHSFMode }
 			If Eval IsFormValid rHSFFn
 				Call rHSFFn rHSFC
 				If fHSFLog == 1
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: theft from %n reported to the game" rHSFC
+					Call (CompileScript "SACK\LogN.gek") "sack: theft from " rHSFC " reported to the game"
 				EndIf
 			Else
 				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: Steal.gek did not compile - the theft was NOT reported"

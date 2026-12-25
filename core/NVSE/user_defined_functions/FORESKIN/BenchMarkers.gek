@@ -16,6 +16,7 @@ Begin Function {}
 	String_Var sHSFFile
 	String_Var sHSFDs
 	String_Var sHSFWhat
+	String_Var sHSFPlc
 	Float fHSFT0
 	Float fHSFT1
 	Float fHSFPer
@@ -48,7 +49,9 @@ Begin Function {}
 	Let rHSFCell := Player.GetParentCell
 	Let rHSFWorld := Player.GetParentWorldspace
 	Let iHSFIn := Player.IsInInterior
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: MarkerTick by section - place %n, interior %g" rHSFCell iHSFIn
+	Let sHSFPlc := "bench: MarkerTick by section - place " + (GetName rHSFCell) + (Sv_Construct ", interior %g" iHSFIn)
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFPlc
+	Sv_Destruct sHSFPlc
 
 	Let iHSFK := 0
 	While iHSFK < 7

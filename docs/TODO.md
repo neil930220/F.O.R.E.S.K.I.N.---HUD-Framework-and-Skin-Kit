@@ -13,10 +13,15 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   armour, perks (5befad7, fd6b035, a889cc5), the compass in houses whose north is turned (f5d1620), the Esc that ends typing in the editor (cbe1ad5).
 - Decided by the owner 2026-12-25: EFT hides the game's enemy shield (HideStock=EnemyShield, a word of its own; every other skin leaves the shield), NOT seen in the game
   yet: start 7 of the self tests. The prompt at water has rad and water numbers in EFT, CRT, Outlaw now, see below.
-- Repaired after that, not seen in the game yet: a name with a % sign showed two (NOTES 2026-12-25; tools/selftest/batch2_names.py = start 7 of the self tests).
+- Repaired after that, start 7 of the self tests (tools/selftest/batch2_names.py): a name with a % sign showed two. On 2026-12-25 14:10 this start showed worse: a % in a name
+  put in by "%n" can take the game down (NOTES, last entry). Every "%n" is gone since then; that repair has NOT been seen in the game yet, start 7 has to run once more.
 - S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it, fist weapons are no longer nearly blank (NOTES 2026-12-25).
 - "TTW Weapon Icons" (ttw/) still has two nearly blank pictures: WeapUniqueLoveTap and WeapUniqueJundersBrassKnuckles (Weapon/Left and Weapon/Right). Left as they are on
   purpose (2026-12-25). S.P.E.R.M. 1.4 draws both right on the player's own computer, and its folder lies below that mod.
+- Found on the way, not repaired: a % in the name of a section of a skin.ini or in the value of an option (choice | 50%,100%) is read as a format while the skin loads (simulator
+  only; no skin or addon of ours has one). Leave such sections out with a line in the log, and join the option's log line.
+- Ideas about "%n" (NOTES 2026-12-25): tell the xNVSE project (ConvertLiteralPercents loses the closing 0; the owner's word first, it is a message to other people), or
+  FORESKIN.dll repairs it in memory for every mod, like varids.cpp: nvse_1_4.dll 6.4.9 +782F0, 46 8B C3 2B C6 -> 8B C3 2B C6 46 (the 0 is moved along).
 - Small, not repaired: S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
 - At the release: "New in 1.4.3" at the top of FORESKIN's description (nexus/FORESKIN_nexus_page.txt has the changelog and the files tab, not that part).
 - Not tested: S.P.E.R.M. on Windows, a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.

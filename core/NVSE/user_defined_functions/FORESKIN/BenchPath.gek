@@ -23,7 +23,8 @@ Begin Function {}
 	Let rHSFCell := Player.GetParentCell
 	Let aHSFA := GetActorsByProcessingLevel 0
 	Let iHSFN := Ar_Size aHSFA
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bench: place %n, %g actors in high process" rHSFCell iHSFN
+	Let sHSFW := "bench: place " + (GetName rHSFCell) + (Sv_Construct ", %g actors in high process" iHSFN)
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFW
 
 	; the first and the last widget of the skin, the first text with a channel
 	Let sHSFW := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_w0"

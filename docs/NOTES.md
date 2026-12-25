@@ -4490,9 +4490,9 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - A % in a name comes out twice: `Sv_Construct "%n" rForm` makes "50%% Buffout" of "50% Buffout". xNVSE doubles the signs of a text it puts in, and the last
   snprintf, which takes them off again, runs only when the format itself has a number or a %%. A "%z" beside a "%g" goes through it once more. `GetName rForm`
   gives the name as it is (the same GetFullName without the doubling, Commands_String.cpp). Repaired in every place where a name stands alone, 25 (S.A.C.K. 8, B.A.N.K. 6,
-  core 11; the released versions have them too). As they are: "%n" with a number in the same format ("BUY  %n  x%g ...": the last snprintf makes one sign of the two), eight
-  lines of FORESKIN.log with "%n" alone, "pct" for the % of effects and companions (StrSafe.gek). Among the owner's 249 plugins only one container ("50% Condition Weapons")
-  has such a name; the other 104 are effects.
+  core 11; the released versions have them too). As it is: "pct" for the % of effects and companions (StrSafe.gek). Left as they were at first: "%n" with a number in the same
+  format ("BUY  %n  x%g ...": the last snprintf makes one sign of the two) and the log's lines with "%n". THAT WAS WRONG, the first of them froze the game: see "a % in a name
+  can take the game down" below; no "%n" is left. Among the owner's 249 plugins only one container ("50% Condition Weapons") has such a name; the other 104 are effects.
 - Outside, DxClock.gek compares the name of the worldspace with the place's: "50%% Megaton" was another one than "50% Megaton", so the place showed as an area of its own, and
   the way from a named place into the open land counted as an arrival.
 - A text of the game put in with "%z" beside a number is read as a format itself ("% B" of "50% Buffout"!): six log lines did that with names (Debug Verbose and the bench only),
@@ -4569,3 +4569,25 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   a switch to a skin without the word. Visible and alpha stay the game's: DtEnemyActive (DxDT.gek) still tells the hit in a skin that hides the picture.
 - `python tools/hudsim/test_shield.py`: 5 skins at the start, 11 switches and loads one after the other with six hits each, skins with other words, 12 planted faults. In the
   game: start 7 of the self tests (chat/selftest-water).
+
+# 2026-12-25: a % in a name can take the game down (start 7 of the self tests, 14:10, B.A.N.K. with a chem called "50% Buffout")
+- Seen: 15 checks passed, then the pointer went from the chem to a gun and back, and at the second look at the chem the game stood still for good. No crash log. Its main
+  thread was gone, 54 others lived on, so the process stayed (state Z, an empty command line) with its last picture over the whole screen.
+- Read out of its memory: ConvertLiteralPercents (GameAPI.cpp, nvse_1_4.dll 6.4.9 +782D0) doubles the % of a name that "%n" or "%c" has put in, in place. It moves the letters
+  behind the sign along, but not the 0 that ends the text; the 0 is written again at the very end. So the search for the next % runs on into whatever the stack held before,
+  and a % there gives memmove a length below zero. Here: "BUY  50%% Buffout", 44 bytes further the % of some older text, length -28: 47519 bytes written up to the end of the
+  stack, over every exception handler on the way; then 575 faults inside the handling of the fault, until the stack was used up.
+- So it is luck. With zeros behind the name nothing happens, and beside a number the doubled sign even comes out right: the first look at the same chem was fine, and so were
+  all earlier tests. Every "%n" with a % in the name can do it, whatever the format looks like. The released versions have such lines too (the crosshair's name, loot, S.A.C.K.,
+  B.A.N.K.).
+- Repair: no "%n" and no "%c" in any script (45 lines: B.A.N.K. 12, S.A.C.K. 15, core 2, and 16 in B.A.N.K.'s own test mods, which do not ship). For the screen `"BUY  " + (GetName r) + (Sv_Construct "  x%g" n)`; for the log
+  BANK\LogN.gek and SACK\LogN.gek { before, form, behind }. One more of the other kind, found on a second look at all 327 formats with a "%z" beside a number: the bench prints
+  string variables of other mods (BenchIds.gek). Joined too.
+- gek_lint reports every "%n" / "%c", and a string variable whose number was set by hand (`Set s to n`) counts as a text of the game. tools/hudsim: a format with a % in a "%n"
+  name stops the run, whatever stands beside it; test_gek.py runs GridIn.gek itself, chem - gun - chem on both sides (the old script fails there in the line that froze the
+  game), and the simulator has the game's other menus now (Sim.menu('BarterMenu')).
+- A skin author's own % is another matter, not repaired (simulator only, no skin or addon of ours has one): the name of a section ("[Hp 50%]", Frame.gek) and the value of an
+  option ("choice | 50%,100%", the log line in Options.gek) stand in formats with numbers. In a Text= a % is fine.
+- How to look into a frozen game: the process of the game runs in a namespace of the same user, so its memory can be read through /proc/<one of the threads that still live>/mem
+  when the main thread is gone (/proc/<pid>/maps and mem of the process itself are empty then). The top of the main thread's stack names the first fault: nested exceptions
+  lie below it, each with its CONTEXT record (tools/selftest on chat/selftest-water saves this by itself).

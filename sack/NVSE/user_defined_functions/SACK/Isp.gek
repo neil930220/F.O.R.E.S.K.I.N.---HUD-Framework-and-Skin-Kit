@@ -468,7 +468,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		PlayerRef.AuxVarSetFlt "*SkIw" 1 8
 	EndIf
 	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect %n - index %g, %g rows, height %g, 3D %g" rHSFB iHSFIx iHSFN fHSFH iHSFK
+		Let sHSFT := Sv_Construct " - index %g, %g rows, height %g, 3D %g" iHSFIx iHSFN fHSFH iHSFK
+		Call (CompileScript "SACK\LogN.gek") "sack: inspect " rHSFB sHSFT
 	EndIf
 	Sv_Destruct sHSFT sHSFP sHSFC
 

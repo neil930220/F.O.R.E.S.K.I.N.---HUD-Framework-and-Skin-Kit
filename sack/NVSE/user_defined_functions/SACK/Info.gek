@@ -365,7 +365,8 @@ Begin Function { rHSFB, iHSFIx }
 		Let iHSFI += 1
 	Loop
 	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: info %n - type %g, stack found %g, %g rows, %g effects" rHSFB iHSFTy iHSFOk iHSFRow iHSFE
+		Let sHSFT := Sv_Construct " - type %g, stack found %g, %g rows, %g effects" iHSFTy iHSFOk iHSFRow iHSFE
+		Call (CompileScript "SACK\LogN.gek") "sack: info " rHSFB sHSFT
 	EndIf
 	Sv_Destruct sHSFD sHSFT sHSFE sHSFP sHSFQ sHSFN
 	SetFunctionValue iHSFRow

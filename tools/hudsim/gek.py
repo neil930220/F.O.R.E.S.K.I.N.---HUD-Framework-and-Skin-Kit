@@ -151,10 +151,12 @@ KEYS = {k: n for r, a in ((2, '1234567890'), (16, 'QWERTYUIOP'), (30, 'ASDFGHJKL
 
 
 def fmt(f, args):
-    """what xNVSE makes of a format (GameAPI.cpp, ExtractFormattedString). First the texts are put in: a name (%n) with its % signs
-    doubled, a string (%z) as it is. Then, only when the format has a number or a %% of its own, the whole goes through printf: every %%
-    becomes one %, and a single % that came in with a string is read as a format of its own. So "%n" alone writes "50%% Buffout"
-    (GetName does not), and such a name in "%z x%g" is a fault"""
+    """what xNVSE makes of a format (GameAPI.cpp, ExtractFormattedString). First the texts are put in, a string (%z) as it is. Then, only
+    when the format has a number or a %% of its own, the whole goes through printf: every %% becomes one %, and a single % that came in
+    with a string is read as a format of its own: "50% Buffout" in "%z x%g" is a fault.
+    A name (%n) gets its % signs doubled in place first (ConvertLiteralPercents), and that is a fault with any % in it: the text is moved
+    on without the 0 at its end, so the search for the next % runs on into what the stack held before. A % there makes the next move
+    -28 bytes long, and the main thread writes over its own stack until it dies (seen in the game's memory, 2026-12-25)"""
     args = list(args)
     out = []
     nums = {}                                   # where a number of the format stands -> how it is written, its letters in the format
@@ -180,7 +182,9 @@ def fmt(f, args):
             if not isinstance(t, str):
                 raise GekError('%%z got %r in %r' % (t, f[:80]))
         elif c == 'n':
-            t = (str(args.pop(0)) or '<no name>').replace('%', '%%')
+            t = str(args.pop(0)) or '<no name>'
+            if '%' in t:
+                raise GekError('a name with a %% by "%%n" can take the game down: %r in %r' % (t, f[:80]))
         elif c == 'i':
             v = args.pop(0)
             t = '%08X' % v.fid if hasattr(v, 'fid') else str(v)

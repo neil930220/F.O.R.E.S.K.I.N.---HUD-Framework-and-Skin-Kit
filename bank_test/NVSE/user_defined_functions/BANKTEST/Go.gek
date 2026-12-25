@@ -75,7 +75,7 @@ Begin Function { iHSFWant, sHSFNam }
 			Let fHSFSum += fHSFP * fHSFC
 			Let sHSFT := sHSFT + "sell "
 		EndIf
-		Let sHSFT := sHSFT + (Sv_Construct "%g %n (%i) value %.1f at %.1f, " fHSFC rHSFB rHSFB fHSFV fHSFP)
+		Let sHSFT := sHSFT + (Sv_Construct "%g " fHSFC) + (GetName rHSFB) + (Sv_Construct " (%i) value %.1f at %.1f, " rHSFB fHSFV fHSFP)
 		Ar_Append aHSFB rHSFB
 		Ar_Append aHSFV fHSFV
 		Ar_Append aHSFSd iHSFSd
@@ -179,14 +179,14 @@ Begin Function { iHSFWant, sHSFNam }
 		Let fHSFW -= fHSFC
 		If fHSFW != fHSFNb
 			Let iHSFBad := 1
-			Let sHSFWhy := sHSFWhy + (Sv_Construct "your %n changed by %g, not %g. " rHSFB fHSFW fHSFNb)
+			Let sHSFWhy := sHSFWhy + "your " + (GetName rHSFB) + (Sv_Construct " changed by %g, not %g. " fHSFW fHSFNb)
 		EndIf
 		Let fHSFW := Call rHSFCn rHSFB fHSFV
 		Let fHSFC := aHSFV0[iHSFI]
 		Let fHSFW -= fHSFC
 		If fHSFW != fHSFNv
 			Let iHSFBad := 1
-			Let sHSFWhy := sHSFWhy + (Sv_Construct "your %n of value %.1f changed by %g, not %g. " rHSFB fHSFV fHSFW fHSFNv)
+			Let sHSFWhy := sHSFWhy + "your " + (GetName rHSFB) + (Sv_Construct " of value %.1f changed by %g, not %g. " fHSFV fHSFW fHSFNv)
 		EndIf
 		Let fHSFW := 0
 		Let iHSFJ := Call rHSFRw 1 rHSFB fHSFV
@@ -197,7 +197,7 @@ Begin Function { iHSFWant, sHSFNam }
 		Let fHSFW := fHSFC - fHSFW
 		If fHSFW != fHSFNv
 			Let iHSFBad := 1
-			Let sHSFWhy := sHSFWhy + (Sv_Construct "the trader's %n went down by %g, not %g. " rHSFB fHSFW fHSFNv)
+			Let sHSFWhy := sHSFWhy + "the trader's " + (GetName rHSFB) + (Sv_Construct " went down by %g, not %g. " fHSFW fHSFNv)
 		EndIf
 		Let iHSFI += 1
 	Loop

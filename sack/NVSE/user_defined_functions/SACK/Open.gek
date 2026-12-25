@@ -33,7 +33,7 @@ Begin Function { rHSFC }
 		Let fHSFV := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg"
 		If fHSFV == 1
 			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: opened %n (its OnActivate / OnOpen ran)" rHSFC
+				Call (CompileScript "SACK\LogN.gek") "sack: opened " rHSFC " (its OnActivate / OnOpen ran)"
 			EndIf
 		EndIf
 	EndIf

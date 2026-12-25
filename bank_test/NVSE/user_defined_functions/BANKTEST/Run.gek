@@ -80,7 +80,8 @@ Begin Function {}
 		Let rHSFB := GetMenuTargetRef 1053
 		Let iHSFJ := GetUIFloat "BarterMenu/BANK/T/_cnt"
 		Let iHSFK := GetUIFloat "BarterMenu/BANK/S/_cnt"
-		WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "==== trader %n (%i): %g rows, yours %g rows, caps trader %g, yours %g" rHSFB rHSFB iHSFJ iHSFK fHSFTc fHSFPc
+		Let sHSFT := "==== trader " + (GetName rHSFB) + (Sv_Construct " (%i): %g rows, yours %g rows, caps trader %g, yours %g" rHSFB iHSFJ iHSFK fHSFTc fHSFPc)
+		WriteStringToFile "Data/Config/FORESKIN/BANK_test.log" 1 "%z" sHSFT
 		PlayerRef.AuxVarErase "*BtX"
 		Let rHSFB := PlayerRef.GetEquippedObject 2
 		If Eval IsFormValid rHSFB
@@ -197,7 +198,8 @@ Begin Function {}
 					Let iHSFK := rHSFX.GetRefCount
 				EndIf
 			EndIf
-			Let sHSFT := Sv_Construct "%n: %g before, %g after" rHSFB fHSFC iHSFK
+			Let sHSFT := GetName rHSFB
+			Let sHSFT := sHSFT + (Sv_Construct ": %g before, %g after" fHSFC iHSFK)
 			If iHSFK == fHSFC - 1
 				Call rHSFSy 1 "what lies there" (sHSFT)
 			ElseIf iHSFSt == 9

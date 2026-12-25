@@ -160,13 +160,15 @@ Begin Function { iHSFBkMenu }
 		Let fHSFBkA := GetUIFloat "BarterMenu/BANK/_tc"
 		Let fHSFBkB := GetUIFloat "BarterMenu/BANK/_pc"
 		Let fHSFBkD := GetUIFloat "BarterMenu/BANK/_disc"
-		Let sHSFBkT := Sv_Construct "%n   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" rHSFBkM fHSFBkA fHSFBkB fHSFBkD
+		Let sHSFBkT := GetName rHSFBkM
+		Let sHSFBkT := sHSFBkT + (Sv_Construct "   -   TRADER CAPS %g   -   YOUR CAPS %g   -   DISCOUNT %g" fHSFBkA fHSFBkB fHSFBkD)
 		SetUIString "BarterMenu/BANK/Ttl/string" (sHSFBkT)
 		Let rHSFFn := CompileScript "BANK\Wt.gek"
 		If Eval IsFormValid rHSFFn
 			Call rHSFFn
 		EndIf
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: merchant %n (%i), caps %g, discount %g" rHSFBkM rHSFBkM fHSFBkA fHSFBkD
+		Let sHSFBkT := Sv_Construct " (%i), caps %g, discount %g" rHSFBkM fHSFBkA fHSFBkD
+		Call (CompileScript "BANK\LogN.gek") "bank: merchant " rHSFBkM sHSFBkT
 		Sv_Destruct sHSFBkT
 	Else
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: GetMenuTargetRef 1053 gave no merchant"

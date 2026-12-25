@@ -266,7 +266,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			SetUIFloat "BarterMenu/BANK/Tip/visible" 0
 			SetUIFloat "BarterMenu/BANK/_cx" 1
 			If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: menu on %n - kind %g, side %g, index %g, most %g" rHSFB iHSFMd iHSFSd iHSFIx fHSFMax
+				Let sHSFT := Sv_Construct " - kind %g, side %g, index %g, most %g" iHSFMd iHSFSd iHSFIx fHSFMax
+				Call (CompileScript "BANK\LogN.gek") "bank: menu on " rHSFB sHSFT
 			EndIf
 			Sv_Destruct sHSFA sHSFT sHSFP
 			Return
