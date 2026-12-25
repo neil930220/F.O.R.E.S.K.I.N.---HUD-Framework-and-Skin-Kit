@@ -1,6 +1,6 @@
 === NEXUS PAGE FOR B.A.N.K. (paste the parts into the matching Nexus fields) ===
-Release 1.1.1. One page, one main file. The address of the page goes into the FORESKIN page (LINK-TO-BANK there).
-LINK-TO-SPERM below: the S.P.E.R.M. 1.4 GitHub release (the same link as on the S.A.C.K. page).
+Page: https://www.nexusmods.com/newvegas/mods/101095 - release 1.1.1. One page, one main file.
+The S.P.E.R.M. links below go to its 1.4 GitHub release (the same link as on the S.A.C.K. page) and work only when that release is made.
 
 --- Mod name ---
 B.A.N.K. - Barter And Negotiation Kit (F.O.R.E.S.K.I.N. addon)
@@ -14,7 +14,7 @@ User Interfaces
 --- Requirements (Nexus requirement fields) ---
 Nexus:     F.O.R.E.S.K.I.N. - HUD Framework  (100740)   note: "1.4.1 or newer, and its requirements"
            ShowOff xNVSE Plugin             (72541)    note: "item values after condition"
-Off-site:  S.P.E.R.M.  LINK-TO-SPERM   note: "optional - draws the item pictures; without it, Pip-Boy pictures"
+Off-site:  S.P.E.R.M.  https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4   note: "optional - draws the item pictures; without it, Pip-Boy pictures"
 
 --- Permissions (Nexus permission settings, 2026 layout) ---
 Re-upload:                              Allowed with credit
@@ -68,13 +68,13 @@ The trader's goods are what the game's own trade menu would offer: the merchant 
 The game's own trade menu stays open under B.A.N.K. and does the bookkeeping, so the trader's caps, stolen goods and what a trader will buy all work the game's way.
 
 [size=4][b]Item pictures - S.P.E.R.M.[/b][/size]
-B.A.N.K. works best with a fresh deposit of [url=LINK-TO-SPERM]S.P.E.R.M.[/url] - the same batch S.A.C.K. uses. Run it once; without it every item shows its Pip-Boy picture in one cell. You do [b]not[/b] need S.A.C.K. for B.A.N.K. - though if you have both, your B.A.N.K. will politely match your S.A.C.K.'s colours.
+B.A.N.K. works best with a fresh deposit of [url=https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4]S.P.E.R.M.[/url] - the same batch S.A.C.K. uses. Run it once; without it every item shows its Pip-Boy picture in one cell. You do [b]not[/b] need S.A.C.K. for B.A.N.K. - though if you have both, your B.A.N.K. will politely match your S.A.C.K.'s colours.
 
 [size=4][b]Requirements[/b][/size]
 [list]
 [*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.4.1[/b] or newer and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
 [*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url]
-[*]Optional: [url=LINK-TO-SPERM]S.P.E.R.M.[/url] for the item pictures
+[*]Optional: [url=https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4]S.P.E.R.M.[/url] for the item pictures
 [/list]
 
 [size=4][b]Other mods[/b][/size]

@@ -9,7 +9,7 @@ weapon condition, and the game's own prompts, messages and subtitles restyled to
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.4.2 or newer, 1.4.3 recommended (and its requirements)
+- F.O.R.E.S.K.I.N. 1.4.3 or newer (and its requirements)
 - A heap replacer for large load orders (NVHR or Psycho Engine Fixes) - see the FORESKIN readme
 - Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
@@ -67,18 +67,18 @@ CHANGES
 -------
 1.4.3
 - New: at water the prompt shows what a drink does, as the game's own prompt has it: RADS 14 / H2O -25 (H2O in hardcore mode
-  with Stewie's Tweaks, else health). (Needs F.O.R.E.S.K.I.N. 1.4.3.)
+  with Stewie's Tweaks, else health).
 - Changed: the game's own shield beside the enemy's bar (the enemy's armour held your hit) is hidden, it does not belong to
-  this look. (Needs F.O.R.E.S.K.I.N. 1.4.3.) To have it back, take EnemyShield out of the line HideStock= in skin.ini.
-- Fixed: the second digit of the hour on the clock was missing since 1.4.1 (1 :47 instead of 15:47). (Needs F.O.R.E.S.K.I.N.
-  1.4.3.)
+  this look. To have it back, take EnemyShield out of the line HideStock= in skin.ini.
+- Fixed: the second digit of the hour on the clock was missing since 1.4.1 (1 :47 instead of 15:47).
 - Long quest names are drawn smaller instead of running off the right edge of the screen.
 - Fixed: the third and fourth notification card's plate and the B.O.N.E.R. figure's parts were a little out of place, one
   switched-off tile (water, with the frame Tile) is back.
 - 35 MB less on your disk: the posture figures' sheets, which the game never used, are gone.
 - Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the
-  tasks below it move down. (Needs F.O.R.E.S.K.I.N. 1.4.3.)
+  tasks below it move down.
 - Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.
+- Needs F.O.R.E.S.K.I.N. 1.4.3.
 
 1.4.2
 - New: the notification cards and the banner grow with long texts: a long message goes on in the next line and its

@@ -1,6 +1,6 @@
 === NEXUS PAGE FOR F.O.R.E.S.K.I.N. (paste the parts into the matching Nexus fields) ===
 Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.3
-Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020. LINK-TO-BANK: the address of the B.A.N.K. page (still to fill in).
+Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020, B.A.N.K. 101095.
 
 --- Mod name ---
 F.O.R.E.S.K.I.N. - HUD Framework   (keep the name the page has now)
@@ -169,7 +169,7 @@ Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 [*][url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Six figures in one download, picked on the Options page.
 [*][url=https://www.nexusmods.com/newvegas/mods/100857]S.A.C.K. - Search & Asset Container Kit[/url] - an Escape from Tarkov style loot grid: search, examine, take - every item drawn from its own model and as big as it is.
 [*][url=https://www.nexusmods.com/newvegas/mods/101020]B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation[/url] - an Escape from Tarkov style body panel: the part that is hit flashes, healing refills it, and a column of your active effects with their time left.
-[*][url=LINK-TO-BANK]B.A.N.K. - Barter And Negotiation Kit[/url] - an Escape from Tarkov style trader screen: drag items into the deal, the game's exact prices, filters and search.
+[*][url=https://www.nexusmods.com/newvegas/mods/101095]B.A.N.K. - Barter And Negotiation Kit[/url] - an Escape from Tarkov style trader screen: drag items into the deal, the game's exact prices, filters and search.
 [/list]
 [size=4][b]Optional files[/b][/size]
 [list]

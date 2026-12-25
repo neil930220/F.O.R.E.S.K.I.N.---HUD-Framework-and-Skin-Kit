@@ -29,7 +29,7 @@ Looting the way Escape from Tarkov does it. Look at a container or a body: its i
 [*][b]A new look[/b]: a tall header with the container's name (red while you steal), a SEARCHED button, an info bar with weight and value, a glass grid, and small animations while you search.
 [*][b]Sounds[/b]: louder rummaging, and every item you find plays its own pick-up sound.
 [*][b]Other languages[/b]: item names follow the skin's font options (EFT skin: pick the game's font for Chinese, Japanese, Korean, Russian ...).
-[*]The download no longer carries premade pictures - [url=LINK-TO-SPERM]S.P.E.R.M.[/url] draws them for your own load order (B.A.N.K. uses them too). Pictures you already made keep working.
+[*]The download no longer carries premade pictures - [url=https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4]S.P.E.R.M.[/url] draws them for your own load order (B.A.N.K. uses them too). Pictures you already made keep working.
 [*]Less memory, and the Bobby Pin and caps find their pictures.
 [/list]
 
@@ -55,12 +55,12 @@ What you searched and examined is kept in your save.
 [/list]
 
 [size=4][b]Item pictures - S.P.E.R.M. (required for pictures)[/b][/size]
-Without it every item shows its Pip-Boy picture in one cell. For a picture and a size for [b]every[/b] item of [b]your[/b] load order (game, DLC, TTW and every mod), give your S.A.C.K. some [url=LINK-TO-SPERM]S.P.E.R.M. - Static Prop & Equipment Render Module[/url] so it never shoots blanks. Run it once: unpack it anywhere, double-click SPERM.bat - it finds Mod Organizer 2 or your game by itself and discharges every rendered icon into a mod of its own. Run it again after adding mods; it only draws what is new. No installer and no packed exe: it ships the official Python from python.org. It is a separate download because the pictures are made from [i]your[/i] mods' files - for your own game only.
+Without it every item shows its Pip-Boy picture in one cell. For a picture and a size for [b]every[/b] item of [b]your[/b] load order (game, DLC, TTW and every mod), give your S.A.C.K. some [url=https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4]S.P.E.R.M. - Static Prop & Equipment Render Module[/url] so it never shoots blanks. Run it once: unpack it anywhere, double-click SPERM.bat - it finds Mod Organizer 2 or your game by itself and discharges every rendered icon into a mod of its own. Run it again after adding mods; it only draws what is new. No installer and no packed exe: it ships the official Python from python.org. It is a separate download because the pictures are made from [i]your[/i] mods' files - for your own game only.
 
 [size=4][b]Requirements[/b][/size]
 [list]
 [*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.3.0[/b] or newer ([b]1.4.3[/b] recommended: with an older one the game can crash when you load a save while INSPECT is open; the INSPECT window and the font options need 1.4.1 or newer) and its requirements (xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE, UIO)
-[*][url=LINK-TO-SPERM]S.P.E.R.M.[/url] for the item pictures (run it once; without it every item shows its Pip-Boy picture)
+[*][url=https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4]S.P.E.R.M.[/url] for the item pictures (run it once; without it every item shows its Pip-Boy picture)
 [*]Just Assorted Mods users: switch off JAM's Just Loot Menu, else S.A.C.K. steps aside for it.
 [/list]
 

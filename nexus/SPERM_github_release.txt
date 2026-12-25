@@ -1,6 +1,6 @@
 === GITHUB RELEASE FOR S.P.E.R.M. (it is not uploaded to Nexus - paste the parts into GitHub's "Draft a new release") ===
 Page: https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases
-Make this release first: the S.A.C.K. and B.A.N.K. pages on Nexus link to it (LINK-TO-SPERM there).
+Make this release first: the S.A.C.K. and B.A.N.K. pages on Nexus link to it.
 
 --- Tag ---
 sperm-v1.4
@@ -14,7 +14,7 @@ SPERM-1.4.zip
 --- Text (Markdown) ---
 **S.P.E.R.M. - Static Prop & Equipment Render Module** draws pictures from *your* load order - every mod you have, TTW included - from each item's own model and textures:
 
-- item pictures for [S.A.C.K.](https://www.nexusmods.com/newvegas/mods/100857) and B.A.N.K., and how many grid cells each item takes
+- item pictures for [S.A.C.K.](https://www.nexusmods.com/newvegas/mods/100857) and [B.A.N.K.](https://www.nexusmods.com/newvegas/mods/101095), and how many grid cells each item takes
 - weapon icons for [F.O.R.E.S.K.I.N.](https://www.nexusmods.com/newvegas/mods/100740): the white silhouette and the detailed black-and-white picture
 
 ### New in 1.4

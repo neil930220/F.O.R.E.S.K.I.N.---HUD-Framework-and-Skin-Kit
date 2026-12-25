@@ -3,7 +3,7 @@
 F.O.R.E.S.K.I.N. (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) is a HUD framework for Fallout: New Vegas / TTW
 by **ImBald** (Nexus). A skin is a plain `skin.ini`; NVSE scripts build the widgets at load time; an in-game editor
 (ImGui DLL) edits skins live. Released on Nexus as two mods: **FORESKIN** (framework + Vanilla skin, newvegas/mods/100740) and
-**F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon pages **S.H.A.F.T.** (100823), **B.O.N.E.R.** (101020) and **S.A.C.K.** (100857).
+**F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon pages **S.H.A.F.T.** (100823), **B.O.N.E.R.** (101020), **S.A.C.K.** (100857) and **B.A.N.K.** (101095).
 Next: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 (B.O.N.E.R. 1.0.1 not announced): in main and packed 2026-12-25, tested in game by the self tests, NOT uploaded yet: HSF_dev_attic/release/1.4.3 (zips, and nexus/READ ME FIRST.txt: what goes where). Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, B.A.N.K. 1.1, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.O.N.E.R. 1.0.
 
 The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 2560x1440 (16:9).
@@ -28,7 +28,7 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 | `outlaw/` | the Outlaw skin mod as it ships (western: round map, cores, weapon box; own version in its skin.ini). Dev mod `FORESKIN - Outlaw (dev)`. Made by `tools/outlaw/` (README there) |
 | `shaft/` | the S.H.A.F.T. addon mod as it ships (posture figure; `Config/FORESKIN/Addons/SHAFT/addon.ini` + pictures). Dev mod `FORESKIN - SHAFT (dev)` |
 | `editor/` | editor DLL source (`src/main.cpp`, `skin.cpp`; `varids.cpp` = a repair of xNVSE in memory, docs/NOTES.md 2026-12-23), vendored Dear ImGui 1.91.9 (MIT), `build.sh`, `test/run.sh` (tests without the game) |
-| `nexus/` | Nexus page texts (BBCode + plain); placeholders `LINK-TO-...` still to fill |
+| `nexus/` | Nexus page texts (BBCode + plain) |
 | `docs/NOTES.md` | long dev log (findings, probe results, hashes) — search it before re-discovering something |
 | `docs/TODO.md` | open work, untested items, ideas |
 | `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py`, `lint/gek_lint.py` (quick .gek checks before a game start: undeclared variables, unclosed blocks, long lines), `hudsim/` (a skin without the game; `python3 tools/hudsim/test_need.py`) |

@@ -12,7 +12,7 @@ An Escape from Tarkov style HUD for New Vegas and TTW, as a skin for F.O.R.E.S.K
 User Interfaces
 
 --- Requirements (Nexus requirement fields) ---
-Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.2 or newer (1.4.3 recommended), and its requirements"
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework   note: "1.4.3 or newer, and its requirements"
            JohnnyGuitar NVSE                   note: "for the floating enemy health bar"
            Enhanced Movement (85459)           note: "optional - the prone pose of the posture figure"
            ShowOff xNVSE Plugin (72541)        note: "for the notification cards"
@@ -50,7 +50,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 [*][b]Long quests stay in their box[/b] - a long task goes on in the next line and the tasks below it move down; a long quest name is drawn smaller instead of running off the screen.
 [*][b]Sneak gauge on other screens[/b] - at 16:10 and 4:3 it was off the screen, at 21:9 in the middle of the view.
 [*][b]35 MB less on your disk[/b] - pictures of the posture figure that the game never used are gone.
-[*]Update F.O.R.E.S.K.I.N. to 1.4.3 with it: the clock's digit, the water line, the hidden shield and the growing task list need it. The rest works with 1.4.2 too.
+[*]Needs F.O.R.E.S.K.I.N. 1.4.3 - update both. On 1.4.2 the clock still loses its digit, and the water line, the hidden shield and the growing task list do not work.
 [/list]
 
 [size=4][b]New in 1.4.2[/b][/size]
@@ -120,7 +120,7 @@ An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wasteland
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] 1.4.2 or newer ([b]1.4.3[/b] recommended) and its requirements (UIO, xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE)
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.4.3[/b] or newer and its requirements (UIO, xNVSE, JIP LN NVSE 56.85 or newer, JohnnyGuitar NVSE)
 [*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for the notification cards
 [*]Optional: [url=https://www.nexusmods.com/newvegas/mods/85459]Enhanced Movement[/url] - for the prone pose of the posture figure
 [*]For large load orders (1000+ mods): a heap replacer - New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the game's memory heap is fixed at 500 MB and a big load order can fill it before the HUD is built (crash while loading a save, Crash Logger shows "Default Heap" near 500 MB). FORESKIN itself uses only a few MB.
@@ -165,18 +165,19 @@ Main file
   Name:        F.O.R.E.S.K.I.N. - Escape From Tarkov Hud
   Version:     1.4.3
   File:        FORESKIN-EFT-1.4.3.zip
-  Description: The EFT skin. Needs F.O.R.E.S.K.I.N. 1.4.2 or newer (Full install; 1.4.3 recommended). ShowOff xNVSE for the notification cards, Enhanced Movement for the prone pose.
+  Description: The EFT skin. Needs F.O.R.E.S.K.I.N. 1.4.3 or newer (Full install). ShowOff xNVSE for the notification cards, Enhanced Movement for the prone pose.
   Old 1.4.2 file: move to Old files.
 
 --- Changelog (Nexus changelog, version 1.4.3) ---
-New: at water the prompt shows what a drink does: RADS 14 / H2O -25 (H2O in hardcore mode with Stewie's Tweaks, else health; needs F.O.R.E.S.K.I.N. 1.4.3).
-Changed: the game's own shield beside the enemy's bar is hidden (needs F.O.R.E.S.K.I.N. 1.4.3; take EnemyShield out of HideStock= in skin.ini to have it back).
-Fixed: the second digit of the hour on the clock was missing since 1.4.1 - 1 :47 instead of 15:47 (needs F.O.R.E.S.K.I.N. 1.4.3).
+New: at water the prompt shows what a drink does: RADS 14 / H2O -25 (H2O in hardcore mode with Stewie's Tweaks, else health).
+Changed: the game's own shield beside the enemy's bar is hidden (take EnemyShield out of HideStock= in skin.ini to have it back).
+Fixed: the second digit of the hour on the clock was missing since 1.4.1 - 1 :47 instead of 15:47.
 Long quest names are drawn smaller instead of running off the right edge of the screen.
-Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the tasks below it move down (needs F.O.R.E.S.K.I.N. 1.4.3).
+Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the tasks below it move down.
 Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.
 Fixed: the third and fourth notification card's plate and the B.O.N.E.R. figure's parts were a little out of place.
 35 MB less on your disk: the posture figures' sheets, which the game never used, are gone.
+Needs F.O.R.E.S.K.I.N. 1.4.3.
 
 --- Files tab: 1.4.2 upload ---
 Main file
