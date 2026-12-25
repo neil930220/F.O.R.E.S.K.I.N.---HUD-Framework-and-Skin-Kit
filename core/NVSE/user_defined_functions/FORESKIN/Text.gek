@@ -452,6 +452,10 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		EndIf
 		If fHSFZoom > 0
 			sHSFZoom = Sv_Construct "<zoom>%g</zoom>" fHSFZoom
+		Else
+			; no Size / Zoom: zoom 100 anyway (UIO draws 100 as no zoom). SetUIFloat cannot make a trait the XML did not
+			; declare, so without it an F11 Size change did nothing until the next build (NOTES 2026-12-26)
+			Let sHSFZoom := "<zoom>100</zoom>"
 		EndIf
 		; (1.5.0) MaxWidth= / Fit= / MinFit=: a long text keeps inside a width (TextFit.gek gives the end of T - zoom,
 		; wrapwidth, y - and tile M, "" = no MaxWidth). M (alpha 0) holds the same string at the full zoom; T and S keep
