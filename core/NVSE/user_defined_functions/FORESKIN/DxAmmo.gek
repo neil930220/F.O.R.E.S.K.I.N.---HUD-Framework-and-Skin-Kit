@@ -17,6 +17,7 @@ Begin Function {}
 	String_Var sHSFVar
 	String_Var sHSFCh
 	Int iHSFI
+	Int iHSFC
 	Int iHSFHas
 	Int iHSFJ
 	Int iHSFL
@@ -42,7 +43,7 @@ Begin Function {}
 	; never an empty string: a trait that was empty in the XML is a number and keeps no text (Channels.xml starts it as "-")
 	Let sHSFNm := " "
 	If rHSFAmmo
-		Let sHSFNm := Sv_Construct "%n" rHSFAmmo
+		Let sHSFNm := GetName rHSFAmmo
 		; control characters in front of the name (Caliber.esm puts five BEL characters before its ammo names, so the
 		; Pip-Boy sorts them) - the HUD does not want them, and they took places in the 16 / 12 letter boxes
 		Let iHSFJ := 1
@@ -50,7 +51,9 @@ Begin Function {}
 			Let iHSFJ := 0
 			Let iHSFL := Sv_Length sHSFNm
 			If iHSFL > 0
-				If Eval (sv_GetChar sHSFNm 0) < 32
+				; (letters from 128 on - Cyrillic, Chinese ... - come as negative numbers: they stay)
+				Let iHSFC := sv_GetChar sHSFNm 0
+				If iHSFC >= 0 && iHSFC < 32
 					If iHSFL > 1
 						Let sHSFNm := sHSFNm[1:-1]
 						Let iHSFJ := 1
@@ -65,7 +68,7 @@ Begin Function {}
 		Let sHSFNm := "5.56mm (Match)"
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+AmmoName" (sHSFNm)
-	Let sHSFUp := sv_ToUpper (sHSFNm)
+	Let sHSFUp := Call (CompileScript "FORESKIN\Upper.gek") sHSFNm
 	SetUIString "HUDMainMenu/_HSF+AmmoNameUp" (sHSFUp)
 	; base and variant: split at the first bracket, the closing one dropped, spaces at the ends trimmed, then cut
 	Let sHSFBase := sHSFUp
@@ -96,15 +99,9 @@ Begin Function {}
 			EndIf
 		EndIf
 	Loop
-	Let iHSFL := Sv_Length sHSFBase
-	If iHSFL > 16
-		Let sHSFBase := sHSFBase[0:15]
-	EndIf
+	Let sHSFBase := Call (CompileScript "FORESKIN\CutTxt.gek") sHSFBase 16
 	If iHSFHas == 1
-		Let iHSFL := Sv_Length sHSFVar
-		If iHSFL > 12
-			Let sHSFVar := sHSFVar[0:11]
-		EndIf
+		Let sHSFVar := Call (CompileScript "FORESKIN\CutTxt.gek") sHSFVar 12
 	EndIf
 	SetUIString "HUDMainMenu/_HSF+AmmoBaseUp" (sHSFBase)
 	SetUIString "HUDMainMenu/_HSF+AmmoVarUp" (sHSFVar)

@@ -7,6 +7,12 @@ GAME = os.environ.get('SNEAK_DEV_MODS') or os.path.join(os.path.dirname(R), 'gam
 CORE = os.path.join(GAME, 'FORESKIN (dev)')
 EFT = os.path.join(GAME, 'FORESKIN - EFT (dev)')
 BAK = os.path.join(os.path.dirname(R), 'HSF_dev_attic', 'incoming', 'bak_sneak_' + time.strftime('%Y%m%d-%H%M%S'))
+# the editor writes skin.ini while the game runs: stop when a game log changed in the last 3 minutes (--force: go on)
+import sys
+_G = os.path.dirname(GAME)
+_age = min([time.time() - os.path.getmtime(p) for p in (os.path.join(_G, 'overwrite/config/FORESKIN/FORESKIN.log'), os.path.join(_G, '[NoDelete] Stock New Vegas/nvse.log')) if os.path.exists(p)] or [9999])
+if _age < 180 and '--force' not in sys.argv:
+    sys.exit('STOPPED: a game log changed %d s ago - the game seems to run. Close it and run this again (or --force).' % _age)
 
 def rd(p): return open(p, newline='').read()
 def wr(p, s): open(p, 'w', newline='').write(s)

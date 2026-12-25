@@ -1,0 +1,17 @@
+Int iHSFSide
+Int iHSFIdx
+Float fHSFN
+Int iHSFK
+
+Begin Function { iHSFSide, iHSFIdx, fHSFN }
+
+	; One more line for the next deal (Go.gek): fHSFN pieces of row iHSFIdx of side iHSFSide's grid (1 trader, 2 player)
+	Let iHSFK := PlayerRef.AuxVarSize "*BtS"
+	If iHSFK < 0
+		Let iHSFK := 0
+	EndIf
+	PlayerRef.AuxVarSetFlt "*BtS" iHSFSide iHSFK
+	PlayerRef.AuxVarSetFlt "*BtI" iHSFIdx iHSFK
+	PlayerRef.AuxVarSetFlt "*BtN" fHSFN iHSFK
+
+End

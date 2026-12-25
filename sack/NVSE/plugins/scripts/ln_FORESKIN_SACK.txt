@@ -5,6 +5,8 @@ Ref rHSFSackBoot
 rHSFSackBoot = CompileScript "SACK\Boot.gek"
 If Eval IsFormValid rHSFSackBoot
 	PlayerRef.AuxVarSetFlt "*SACKTry" 0
+	; (what was open before this load belongs to the game left behind: its OnClose must not run in this one)
+	PlayerRef.AuxVarSetRef "*SACKOp" PlayerRef
 	CallAfterSeconds 5 rHSFSackBoot
 Else
 	PrintC "[S.A.C.K.] could not compile Boot.gek - see nvse.log"

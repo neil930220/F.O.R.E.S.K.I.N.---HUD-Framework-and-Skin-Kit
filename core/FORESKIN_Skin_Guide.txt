@@ -11,7 +11,7 @@ hovering a key shows a short help.
 
 Quickest start: editor, Skins page, "Save a copy" of the Vanilla skin, then change the copy.
 
-Share it as a normal mod with those two folders. Your skin needs FORESKIN, nothing else. Skins are free
+Share it as a normal mod with those two folders (no dot in the folder names: MySkin_1.5 is not found). Your skin needs FORESKIN, nothing else. Skins are free
 to make and share (see the Permissions in FORESKIN_README.txt).
 
 
@@ -19,7 +19,8 @@ to make and share (see the Permissions in FORESKIN_README.txt).
 --------------------
 - Only English letters, digits and symbols.
 - A comment is a line that starts with ; (not at the end of a line).
-- Each widget is a section; the section name is the widget's name and must be unique.
+- Each widget is a section; the section name is the widget's name and must be unique. Use letters, digits and _ only (no
+  space, no comma: FitTo=, Grow=, Rows= and Lines.<Widget> could not name it), 60 letters at most.
 - A widget with Parent= must come after its parent in the file.
 - Numbers are pixels at the skin's BaseHeight (see [Skin]); they are scaled to the player's screen height.
 
@@ -34,7 +35,10 @@ to make and share (see the Permissions in FORESKIN_README.txt).
               screen". 960 is the game's own HUD unit: then every number equals the one in the game's menu
               files (the Vanilla skin uses it).
   HideStock=  game HUD parts your skin draws itself, so the game must not: any of
-              EnemyHealth, XPMeter, SneakMeter (comma separated). Empty = the game draws them.
+              EnemyHealth, XPMeter, SneakMeter, EnemyShield (comma separated). Empty = the game draws them.
+              (1.4.3) EnemyShield: the shield the game shows for a second beside the enemy's bar when the enemy's
+              armour held your hit (the plain one and the one for armour piercing ammo). EnemyHealth alone leaves
+              it there. The channel DtEnemyActive (section 12) still tells it, for a sign of your own.
               (1.4.0) Messages: the skin draws the game's corner messages (Saving..., items added, places,
               karma ...) as notification cards - section 18. The game's own tile is then hidden while FORESKIN
               has taken the messages over (Notify.ini Takeover).
@@ -46,8 +50,8 @@ to make and share (see the Permissions in FORESKIN_README.txt).
   Opacity=    (1.4.1) the whole HUD this see-through, a formula from 0 to 1 - every alpha of the skin's and the
               addons' widgets is multiplied by it, live: Opacity=Opt.Opacity / 100 with a slider option in percent.
 
-The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, DT icon and condition
-arrows are never drawn by the game - a skin draws what it wants of them with widgets.
+The game's HP / AP groups, compass, radiation meter, hardcore needs, ammo type, your own DT icon and condition
+arrows are never drawn by the game (the enemy's DT shield is, unless HideStock has EnemyShield) - a skin draws what it wants of them with widgets.
 
 
 3. [Palette]
@@ -76,12 +80,13 @@ that uses it changes.
 
 5. WIDGETS - KEYS EVERY WIDGET HAS
 ----------------------------------
-  Widget=     Bar, Pips, Text, Icon, Rect, CompassStrip or Brackets
+  Widget=     Bar, Pips, Text, Icon, Rect, CompassStrip, Map (1.4.3) or Brackets
   Anchor=     the point of the screen (or of the parent) the widget is placed from: TopLeft, Top,
               TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight. Empty = top left.
   Pivot=      the point of the widget that sits on the anchor (same names). Empty = same as Anchor.
   X=, Y=      the offset from the anchor in pixels; negative Y moves up. Can be a formula (section 8).
-  Parent=     another widget: this one is placed inside it, moves with it and hides with it.
+  Parent=     another widget: this one is placed inside it, moves with it and hides with it. (Not a Rect with FitTo=:
+              its place is only known while the game runs.)
   Depth=      drawing order, higher is on top.
   Enabled=0   off (it and everything inside it).
   IfMod= / UnlessMod=  (1.4.0) built only when that plugin is loaded / is not: UnlessMod=Helmet Overlay.esm
@@ -95,6 +100,8 @@ that uses it changes.
               Scale=150, or Scale=Opt.Name for a slider option (read when the widget is built - restart after a
               change). Its parent does not change; its children take their own Scale. Works in skins and addons -
               B.O.N.E.R. (also built into the EFT skin) uses it for its figure and icon size options.
+              A widget placed with the screen channels (EnemyScreenX, TgtPromptX ...): they are multiplied too, so
+              divide by it: Scale=150 with X=EnemyScreenX / 1.5.
   Rotate=     (1.4.2) turns the widget about its middle, in degrees, clockwise (Rotate=30; Rotate=-90 stands a bar
               upright). Every widget type. A formula turns it live: a needle, Rotate=HPRatio * 180. A number can be
               changed in the editor at once; adding or removing Rotate needs a restart. Children (Parent=) turn with
@@ -111,8 +118,11 @@ that uses it changes.
               Pivot= says where it grows: Pivot=Right grows to the left, Pivot=Top / Bottom centre grows both ways,
               Pivot=Bottom grows upwards. Children keep to the edge their Anchor names (a Right child moves with
               the right edge). A Rect's fill grows with it. Measured every frame; needs a restart to add.
+              (1.4.3) GrowTall=0: only wider, never taller - a line through a text that may take several lines.
   Stretch=W   (1.4.2) a child of a Grow box that grows with it: W (wider), H (taller) or WH - a plate, a line, a
               background. Rect fills and Icon pictures stretch (Bars do not yet).
+              (1.4.3) Stretch=W together with Grow=Text+0: a row of a list - as wide as its parent, as much taller as
+              its own text has more lines. The rows below it follow with StackOn= and StackDir=Down.
   StackOn=    (1.4.2) StackOn=NtfCard0: this widget moves up by how much NtfCard0 (and what NtfCard0 stacks on)
               has grown taller - while shown. StackDir=Down moves it down instead. A column of cards that push
               each other. The widget named must come above this one in the file.
@@ -140,8 +150,9 @@ Pips - a row of blocks
 
 Text
   Text= (the text; {Channel} is replaced by a value, at most two per widget, e.g. {AmmoClip} / {AmmoReserve}),
-  Font= (VUI = the player's Vanilla UI Plus HUD font - game font 3 when VUI+ is not installed - or a game font
-  number 1 to 8),
+  Font= (VUI = the player's Vanilla UI Plus HUD font - game font 3 when VUI+ is not installed - or a font number: 1 to 8 are
+  the game's; 9 to 30 are fonts a mod brings - a .txt in NVSE\plugins\xfonts names the .fnt file for a number, xNVSE loads it at
+  the game start - so do not take a number another skin has: 16 - 20 Outlaw, 23 - 26 CRT, 27 / 28 EFT; above 30 = font 3),
   Size= (letter size in pixels) or Zoom= (percent of the font's own size), Align= (Left, Center, Right),
   Color=, Shadow= (pixels).
   Besides number channels, these text sources work in {}: AmmoName, AmmoNameUp, AmmoBaseUp, AmmoVarUp, EnemyName, SneakText, XPGain,
@@ -164,7 +175,8 @@ Text
   past its frame. Fit= says what a longer text does: Wrap (when left out) - full size, it goes on in the next line;
   Shrink - the letters get smaller until it fits, down to MinFit= percent of Size (50), past that it runs on; Both -
   smaller down to MinFit (70 when left out), then the next line. The line keeps its middle where a full-size line
-  has it, so a smaller or a two-line text stays centred on the same spot. Plate= follows. Adding or removing
+  has it, so a smaller or a two-line text stays centred on the same spot; (1.4.3) WrapFrom=Top: the first line stays
+  where it is and the others go below it (rows of a list). Plate= follows. Adding or removing
   MaxWidth needs a restart (F11 changes to Size work at once). To make the box around the text wider (and taller
   for the extra lines) instead, give the box Grow= (section 5).
     Text={Ntf0Line}
@@ -263,6 +275,37 @@ Brackets - a box round every marked enemy (1.4.0)
   editor drags (40x40) - put the widget at Anchor=TopLeft, X=0, Y=0.
   A # in Color=, BarFill=, BarEmpty= and TextColor= is the box's number, so each box can go by its own enemy:
     Color=@Danger if Mk#Age > 0 else HUD
+Map - (1.4.3) a round map with you in the middle
+  It is an Icon (Size=, Texture=, Color=, ShowWhen= ... - the Texture is the ground under the map) with a map on it:
+      [Disc]
+      Widget=Map
+      X=60
+      Y=60
+      Size=300x300
+      Texture=ground.dds
+  Outside: the picture of the game's world map, moving under you (needs JohnnyGuitar NVSE). In a building, in a world
+  without a picture and without JohnnyGuitar: a radar, the marks alone. One map at a time. Your own arrow, a ring and the
+  letter N are Icons of the skin over it (Parent=Disc, Rotate=PlayerHeading or Rotate=0 - PlayerHeading):
+  Depth=16 lies over the picture and under the marks, Depth=22 over the marks.
+  The rim of the map is stepped: put a ring with a dark inner edge of about 5 pixels over it.
+  MapRadius=     pixels, a plain number (left out: 90 percent of half the width)
+  Numbers or formulas (so an option can switch them live, MapZoom=Opt.Zoom):
+  MapPicture=    1 (default) the picture outside, 0 always the radar
+  MapZoom=       how many times the whole world map is as wide as this one (11). As radar at 11: 34 metres to the rim in a
+                 building, 80 outside
+  MapTurn=       1 turns with you, 0 (default) north is up
+  MapLight=      a light veil over the picture in percent (0; 20 for the dark maps of most games)
+  MapPlaces=     1 (default) the places you have found        MapDoors=  1 (default) doors near you
+  MapPeople=     2 (default) everybody the compass shows, 1 enemies only, 0 nobody
+  MapQuest=      1 (default) the targets of the active quest, one that is off the map sits on the rim
+  MapColor=      tint and alpha of the picture (255,255,255,235)          MapLightColor=  the veil (205,210,214)
+  MarkerColor= MarkerHostileColor= MarkerQuestColor=   colours of the marks (palette names, gradients as in section 4)
+  MarkerSize= (places, 28) MarkerPeopleSize= (24) MarkerHostileSize= (26) MarkerDoorSize= (22) MarkerQuestSize= (34) pixels
+  MarkerTextures=  a folder of the skin with 1.dds to 19.dds, white: 1 to 15 the map marker types of the game, 16 a door,
+                 18 a quest target, 19 a person (left out: FORESKIN's own set). All 19 must be there.
+  The channel MapKind says what is on it: 1 the picture, 2 the radar, 0 there is no map. A new Size= or MapRadius= is seen
+  after the skin is loaded again. The Outlaw skin is an example.
+
 
 7. PICTURES
 -----------
@@ -293,6 +336,9 @@ in its own unit, or adds + N (pixels) at the end.
   X=EnemyScreenX
   Y=EnemyScreenY - 6
   Color=@Danger if AmmoClip == 0 else 255,255,255
+  Lines.<Widget>   (1.4.3) how many lines that Text widget takes now (1, 2, 3 ...), to make room by it:
+              Y=100 + 24 * (Lines.QuestName - 1). The text needs MaxWidth= (any other text is one line). It may stand
+              before or after the widget with the formula. Up to 32 texts, looked at 6 times a second.
 
 
 9. WHEN A WIDGET SHOWS
@@ -309,12 +355,13 @@ On top of that:
   HideDelay=     seconds it stays after its moment is over (see 13 for how many)
   FadeIn=, FadeOut=  seconds (see 13 for how many)
   Immersive=0    always shown: every condition above is kept in the file but switched off. The player can
-                 also hold the PeekKey (FORESKIN.ini) to see every hidden widget for a moment.
+                 also hold the PeekKey (FORESKIN.ini) to see every widget its ShowOn= / ShowBelow= / ShowAbove= hides for
+                 a moment (not what ShowWhen= or HideOn= hides).
 A widget inside a parent also hides with its parent.
 
 State sections (1.4.0): a section [<Widget>@<State>] moves or hides a widget while that state is on. States:
 PowerArmor, Aim, Combat, Sneak, Weapon (the HideOn words). Keys: Anchor, Pivot, X, Y (plain numbers, pixels at the
-file's BaseHeight - they are added to the widget's own X / Y, a formula there keeps working), Hide=1 (hidden in that
+file's BaseHeight, not multiplied by the widget's Scale: they take the place of a plain X / Y and are added to a formula), Hide=1 (hidden in that
 state). The widget may be the skin's or any addon's, so an addon can move or hide a skin widget: [Compass@PowerArmor]
 with Hide=1. Several sections for one state: add #<word> to the name ([HP@PowerArmor#Wide]) and pick one with
 IfSetting=. When several states are on, the first of the order above that the widget has a section for wins.
@@ -343,7 +390,8 @@ Keys (all optional; a key that is left out keeps the game's look):
               Prompt only: the info row's two groups on their own, on top of InfoX / InfoY - left = VAL and its
               value, right = WG and its value (on water: Rads left, H2O right). Each has its own sample in the editor, so has the separator
               (SepX / SepY below).
-  Font=       VUI or 1 to 8 (text parts)
+  KeyHide=1   Prompt only: no key line ((E) Take and the gamepad's button), for every prompt type
+  Font=       VUI or 1 to 30 (text parts)
   Size=       like a Text widget, or Zoom= in percent (Crosshair: Zoom only)
   Color=      r,g,b or @Palette. Empty = the game's HUD colour; red warnings stay red.
   Alpha=      0 to 255
@@ -368,7 +416,7 @@ Keys (all optional; a key that is left out keeps the game's look):
   FloatMax=   Floating: the point stays this close to the crosshair, sideways and up / down (pixels;
               0 or left out = no limit). For big things, whose point can be far from where you look.
   FloatSmooth=
-              Floating: follow the thing softly - seconds, 0 or left out = glued to it, 0.05 to 0.15 = soft
+              Floating: follow the thing softly - seconds (2 at most), 0 or left out = glued to it, 0.05 to 0.15 = soft
 
 Per prompt type - [Stock.Prompt.<Type>]: a different prompt layout for one kind of thing. Write only the keys
 that differ; the rest come from [Stock.Prompt]. Every type stands on its own (a door's keys do not move a load door). Keys: X Y KeyX KeyY NameX NameY
@@ -397,7 +445,7 @@ hidden prompt's per-type X / Y / InfoX / InfoY do not move them (they cannot be 
 with MoveX.<Type> / MoveY.<Type>. (Skins made before 1.4.0: tools/prompt_anchor_migrate.py in the source.)
 The prompt's stack - rows under the prompt that sit one under the other by themselves:
   [Prompt]
-  Rows=TgtWorth, TgtCarry, TgtLock, TgtOwned      (widget names, top first)
+  Rows=TgtWorth, TgtCarry, TgtLock, TgtOwned      (widget names, top first, 32 at most)
   Gap=2                                           (pixels between two rows, default 2)
 Each listed widget is moved down by the height + Gap of every row above it in the list that shows right now, so
 rows never overlap and a row that is hidden (no lock, not owned ...) leaves no hole. Give every row the same Y
@@ -444,6 +492,8 @@ Keys:
               puts its text at one of two places by the font it sets at every inspect, so an offset on top of
               that lands in two places. The editor's "Fixed place" box switches it and keeps the part where it is
               (B42 Inspect is added fixed).
+  Anchor=Right / Center   (1.4.3, with Fixed=1) X is meant for a 16:9 screen: on a wider or narrower one the part
+              keeps its distance to the right edge / to the middle. Left (or no key): to the left edge.
 Pick the tile that holds the whole part: tiles placed on their own (not from the one you move) stay.
 A mod that sets the place again every frame wins now and then (the part may flicker): move it in that mod
 instead. Parts that only exist after their mod made them (B42 Inspect: in the game, not in the main menu) are
@@ -459,6 +509,25 @@ Weapon       WpnIsOut  WpnHasCnd WpnCnd WpnCndRatio
              WpnHasIcon (1 when there is a picture for the weapon); pictures: WpnIcon WpnIconFlip (Source=)
 Ammo         AmmoClip (in the weapon) AmmoReserve (in your pack, not in the weapon - like the game's HUD)
              AmmoTotal (1.4.2: all you carry = AmmoClip + AmmoReserve) AmmoUsesAmmo
+             AmmoPic (1.4.3, for Source=): the picture for the ammo in your weapon, looked up in the skin's own table
+             ammo.ini beside skin.ini, when the ammo changes:
+                 [Pictures]
+                 Path=ammo/#.dds              (# = the name; folder in the skin's textures)
+                 Default=round                (for an ammo that is not in the table; left out: nothing)
+                 [Ids]
+                 Ammo10mm=10mm                (by EditorID)
+                 [Names]
+                 1=5.56|.223>556              (else by words in the name, small letters: the first line that fits)
+                 [Loads]                      (more than nine lines: number them 01 02 ... 10 - they go by the alphabet)
+                 1=hollow|jhp>hp              (then <name>-hp, when there is such a picture)
+Companion    (1.4.3) the one who is worst off: MateKind (0 nobody, 1 person, 2 animal, 3 machine) MateHP MateStamina
+             (0 to 1) MateName (text)   MateCount (how many are with you)
+Caps         (1.4.3) CapsNow   CapsDelta (how many came or went) CapsDir (1 came, -1 went, 0 four seconds later)
+Hits         (1.4.3) where the last hit on you came from: HitAngle (degrees off the way you look, left below 0) HitBearing
+             (compass degrees) HitAge (seconds, 999 = none in the last 10)
+             The scripts behind AmmoPic, Companion, Caps and Hits run only while a formula, a Text or a Source= names one of
+             them. A script of your own that reads one with GetUIFloat asks for it every few seconds:
+             Call (CompileScript "FORESKIN\Need.gek") "HitAge" "-"
 Armour       ArmorHasCnd ArmorCnd ArmorCndRatio  HelmetHasCnd HelmetCnd HelmetCndRatio
 Needs        HcIsActive  HcWater HcFood HcSleep (0 to 1000)  HcWaterRatio HcFoodRatio HcSleepRatio
              HcWaterLeft HcFoodLeft HcSleepLeft (what is left, 0 to 100 = 100 - need / 10)
@@ -480,8 +549,8 @@ Marks        (1.4.0) up to 8 enemies, i = 0 to 7: Mk<i>On (1 alive on the screen
              Mk<i>HP (0 to 1), Mk<i>Dist (metres), Mk<i>Age (seconds since it died, 0 alive), Mk<i>Aim (1 = under
              the crosshair), MkCount (boxes on the screen), MkNear (the slot of the nearest living one, 99 = none). Text: Mk<i>Ds (the distance, "24m"). Widget=Brackets
              draws them all; a slot keeps a corpse 60 s or until it is 150 m away.
-Power armour (1.4.0) StPAAge (seconds since the power armour went on, 0 when not in it, at most 999)
-             StPAOffAge (seconds since it came off, 999 while in it) - ShowWhen=StIsInPowerArmor | StPAOffAge < 0.4
+Power armour (1.4.0) StPAAge (seconds since the power armour went on, 0 when not in it, 999 after a minute)
+             StPAOffAge (seconds since it came off, 999 while in it and after a minute) - ShowWhen=StIsInPowerArmor | StPAOffAge < 0.4
              PATrained (1 with Power Armor Training)  PAModel (by the body armour's EditorID: 0 other, 1 T-45, 2 T-51,
              3 advanced - Enclave / Remnants / Tesla, 4 NCR salvaged, 5 NCR with power)  PAFaction (0 none,
              1 Brotherhood, 2 Enclave / Remnants, 3 NCR, 4 Outcasts)  DtValue (the player's damage threshold)
@@ -519,7 +588,7 @@ Enemy        EnemyIsActive EnemyHPRatio EnemyHPCur EnemyHPMax EnemyDistance
              widget reads them itself, without Parent)
 Explosive    ExplIsActive ExplScreenX ExplScreenY
 XP           XPIsActive XPAlpha XPRatio XPLevelUpActive
-Compass      PlayerHeading (degrees)
+Compass      PlayerHeading (degrees from north; in a house the north of the game's map of it)
 Colour       HudR HudG HudB (the game's HUD colour)
 Clock        the game's time: ClkHour ClkMin (24 h) ClkHour12 ClkPM (1 after noon) ClkDay ClkMonth (1 to 12) ClkYear
              texts: ClkDate (19 OCT 2281) ClkAmPm (AM / PM)
@@ -572,6 +641,10 @@ Crosshair    what the game's prompt is about (0 while there is no prompt):
              scale against Science)  TgtLockSkill (your Lockpick, or Science for a terminal)
              TgtCanUnlock (your skill is enough, or you have the key)  TgtHasKey
   containers TgtItems (kinds of things inside)  TgtEmpty
+  water      (1.4.3) what the game's own prompt says beside Drink - at open water, sinks, toilets, wells:
+             TgtRads  TgtH2O (hardcore, with Stewie's Tweaks: -25)  TgtHeal (the health that the plain game
+             shows in its place)  TgtHasRads TgtHasH2O TgtHasHeal (1 when the prompt has that line; without it
+             both are 0). E.g. Text=RADS {TgtRads} / H2O {TgtH2O} with ShowWhen=TgtOn & TgtHasH2O
   people     TgtHPCur TgtHPMax TgtHPRatio TgtDead  TgtPickpocket (the prompt is Pickpocket; TgtSteal
              is 1 then too - OWNED uses TgtSteal & !TgtPickpocket)
   places     TgtScreenX TgtScreenY (pixels, just above the thing - for a prompt that floats over it)
@@ -606,7 +679,7 @@ Example - a line under the game's prompt, gold when the item is worth carrying:
   48 compass markers, 8 FitTo rects.
 - Positions, sizes, colours, fonts, visibility keys and the [Stock.*] and [Foreign.*] sections change at once in
   the editor (or with F11 after editing the file).
-- A new widget, a changed Text= / Widget= / Parent= / Count= / Frames= / Frame= / Fill= / FillBox= / Rotate=, HideStock, BaseHeight, Atlas, PipTexture
+- A new widget, a state section ([<Widget>@<State>]), a changed Text= / Widget= / Parent= / Count= / Frames= / Frame= / Fill= / FillBox= / Rotate=, HideStock, BaseHeight, Atlas, PipTexture
   and the colour form (plain / HUD / A if B) need a game restart. The editor lists what is waiting for one; its
   "Rebuild the HUD now" button (1.4.2) builds the HUD again from the skin instead, like a skin switch.
 
@@ -632,7 +705,7 @@ addon.ini is written like a skin.ini:
               the addon's own, so the addon has the same size on every skin)
   [Palette]   the addon's own colours. @Name is looked up in the player's skin first: name a colour as the skins do
               (Bone, Danger, Amber ...) and the addon takes the skin's colour where it has one, yours where not.
-  widgets     Bar, Pips, Text, Icon and Rect sections with the keys of sections 5 to 9 (no CompassStrip).
+  widgets     Bar, Pips, Text, Icon, Rect, CompassStrip, Brackets and Map sections with the keys of sections 5 to 9.
               Texture= is a file in the addon's texture folder (lib: and game: work too). Parent= is a widget of
               the same addon, above it in the file.
 Rules:
@@ -655,14 +728,15 @@ Options - a menu for the player, like a mod menu (1.4.0). A skin or an addon lis
   Option3=Size | Text size | slider | 10,20,1 | 14
   Option4=Accent | Accent colour | color | | 200,180,90
   Help.Plates=Shown in the editor when the mouse is over it.
-  (Name | label | kind | spec | default - kinds: toggle 0 / 1, choice (spec = the values), slider (spec = min,max,step),
+  (Name | label | kind | spec | default - kinds: toggle 0 / 1, choice (spec = the values, none with a space),
+  slider (spec = min,max,step),
   color (no spec, default r,g,b or r,g,b,a 0-255 - the player gets a colour picker with see-through);
   names without spaces, unique over the skin and its addons, at most 64 in all, 16 of them colours)
   Headings (1.4.1): OptionN=- | Ammo & weapon | heading - a header on the Options page that groups the options
   below it (by widget, as the EFT skin does). It is no option: it takes no name and none of the 64. The OptionN
   numbers run on through headings and options alike, up to Option128. The player's values are kept by name, so
   renumbering the lines loses nothing.
-  An option whose IfSetting builds widgets, or that is put in as [Opt.Name] / Scale=Opt.Name, is marked "(restart)"
+  An option whose IfSetting builds widgets, or that is put in as [Opt.Name] / Scale=Opt.Name, is marked "(rebuild)"
   in the editor; say so in its Help too.
 The player changes them on the editor's Options page (or with "Options only" ticked: the editor shows nothing else
 and nothing on the HUD can be dragged). Their values go to Data\Config\FORESKIN\User\<skin>.ini (an addon:
@@ -670,14 +744,16 @@ User\Addon-<addon>.ini), never into skin.ini, so a new version of the skin keeps
 Use them:
   in a formula or condition   Opt.Name   (toggle 0 / 1, slider its number, choice its place in the list, 0 = first)
                               e.g. Plate=20,22,24,215 if Opt.Plates else 20,22,24,0  - changes show at once
-  to build a widget or not    IfSetting=Options:Layout=Tall   - shown after a game restart
+  to build a widget or not    IfSetting=Options:Layout=Tall   - shown after "Rebuild the HUD now" or a game restart
   as a colour                 @Opt.Name, or @Opt.Name,alpha for your own see-through, in any colour key, in
                               "A if COND else B" too:  Plate=@Opt.Accent if Opt.Plates else 20,22,24,0
                               and in [Palette] (Accent=@Opt.Accent, then @Accent everywhere) - changes show at once.
                               From 1.4.1 also in a gradient (A > B by VALUE), directly or through the palette.
                               The editor's colour picker lists the colour options.
   as text in any key          [Opt.Name] - the option's value as written (1.4.0), read when the widget is built:
-                              Texture=figure/[Opt.Figure]/limb_head.dds   - shown after a game restart
+                              Texture=figure/[Opt.Figure]/limb_head.dds   - shown after a game restart.
+                              Not in a Brackets or CompassStrip widget's own keys nor in the prompt's Float.. keys:
+                              write the value there
 Folder options (1.4.0): kind folder, spec = a folder under Data and the file each choice must have:
   Option2=Figure | Figure | folder | config/FORESKIN/Addons/BONER/figure, figure.ini | EFT
   The choices are that folder's subfolders that have the file (names without spaces) - a player drops in a new
@@ -723,7 +799,7 @@ using them and tell the player to update FORESKIN when they do not.
                    reference), -1 when it has none.
   LibPickupSound   { base form } plays the item's pick-up sound.
   LibPlayWav       { "fx\mymod\x.wav" } plays a .wav under sound\ without a plugin file (a copy of a menu sound
-                   pointed at the file, made once per game session).
+                   pointed at the file, made once per game session). At most 70 letters.
   LibKeyGrab       { your tile path, array of DirectX keys, 1 / 0 } takes keys away from the game / gives them
                    back (only keys nothing else had switched off). Your tile needs the traits _d0.._d<n-1>, _kd.
   LibFollow        { your tile path, "SectionName", y offset } -> 1 when the widget is there. Declare an Icon in
@@ -766,7 +842,7 @@ The banner: a quest completed or failed (JohnnyGuitar NVSE's events; quests with
 NtfBOn for BannerSeconds with NtfBTitle (TASK COMPLETED / TASK FAILED) and the quest's name.
 
 In the editor, "Show all widgets while editing" fills the cards, the tracker and the banner with samples.
-To try the look in game: Notify.ini TestKey (F7) sends one of every kind of card through the same rules (a save
+To try the look in game: Notify.ini TestKey (0 = off, 65 = F7) sends one of every kind of card through the same rules (a save
 with its spinner, a warning, a pickup merged to x3, a removal, a place, karma, a challenge, a quest card), flashes the
 tracker and shows the banner - nothing in the game changes. The FORESKIN key (F11) reads Notify.ini again.
 

@@ -36,9 +36,9 @@ Begin Function { iHSFCat, sHSFTitle, sHSFSub }
 	While iHSFK < 4
 		Let sHSFTok := aHSFTok[iHSFK]
 		If iHSFK == 0
-			Let sHSFRep := Sv_ToUpper sHSFTitle
+			Let sHSFRep := Call (CompileScript "FORESKIN\Upper.gek") sHSFTitle
 		ElseIf iHSFK == 1
-			Let sHSFRep := Sv_ToUpper sHSFSub
+			Let sHSFRep := Call (CompileScript "FORESKIN\Upper.gek") sHSFSub
 		ElseIf iHSFK == 2
 			Let sHSFRep := sHSFTitle
 		Else

@@ -18,8 +18,7 @@ Int iHSFOk
 Int iHSFN
 Int iHSFI
 Int iHSFK
-Int iHSFKn
-Int iHSFKl
+Int iHSFOwn
 Int iHSFTy
 Int iHSFE
 Int iHSFPn
@@ -29,7 +28,6 @@ Float fHSFW
 Float fHSFC
 String_Var sHSFT
 String_Var sHSFE
-String_Var sHSFP
 String_Var sHSFQ
 String_Var sHSFN
 String_Var sHSFD
@@ -55,59 +53,54 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	If Eval (IsFormValid rHSFB) == 0
 		Return
 	EndIf
-	; ---- the stack's inventory reference: same base, same unit value (trader: the *BkSrc sources of Srcs.gek in
-	; order - merchant container, owned cell containers, the merchant)
+	; ---- the stack's inventory reference: same base, same unit value. The trader's things lie in several places: BANK.dll
+	; says where this one is (BANK:Source, in _fh _fl _rv, out _rm _ro: a container, the trader, or the thing itself where
+	; it lies on a shelf)
 	Let iHSFOk := 0
-	Let iHSFKn := 1
-	If iHSFSide != 2
-		Let iHSFKn := PlayerRef.AuxVarSize "*BkSrc"
-		Let iHSFKl := iHSFKn
-		Let iHSFKn += 1
+	Let iHSFOwn := 0
+	Let iHSFN := 0
+	If iHSFSide == 2
+		Let rHSFSrc := PlayerRef
+	Else
+		Call (CompileScript "BANK\Fid.gek") rHSFB
+		SetUIFloat "BarterMenu/BANK/_rv" fHSFV
+		SetUIFloat "BarterMenu/BANK/_ro" 0
+		DispatchEventAlt "BANK:Source"
+		Let iHSFI := GetUIFloat "BarterMenu/BANK/_rm"
+		Let iHSFK := GetUIFloat "BarterMenu/BANK/_ro"
+		If iHSFK > 0
+			Let rHSFSrc := BuildRef iHSFI iHSFK
+		EndIf
+		Let rHSFM := GetMenuTargetRef 1053
+		If Eval (IsFormValid rHSFSrc) == 0
+			Let rHSFSrc := rHSFM
+		EndIf
+		; (the trader's own things, not a container's)
+		If rHSFSrc == rHSFM
+			Let iHSFOwn := 1
+		EndIf
 	EndIf
-	Let iHSFK := 0
-	While iHSFK < iHSFKn
-		Let iHSFN := 0
-		If iHSFOk == 0
-			If iHSFSide == 2
-				Let aHSFIt := PlayerRef.GetAllItemRefs 0 1 0 0
-				Let iHSFN := Ar_Size aHSFIt
-			ElseIf iHSFK == iHSFKl
-				; the owned loose items of the cell (*BkLoose world refs, Srcs.gek)
-				Let aHSFIt := Ar_Construct "array"
-				Let iHSFE := PlayerRef.AuxVarSize "*BkLoose"
-				Let iHSFI := 0
-				While iHSFI < iHSFE
-					Let rHSFX := PlayerRef.AuxVarGetRef "*BkLoose" iHSFI
-					If Eval IsFormValid rHSFX
-						Ar_Append aHSFIt rHSFX
-					EndIf
-					Let iHSFI += 1
-				Loop
-				Let iHSFN := Ar_Size aHSFIt
-			Else
-				Let rHSFSrc := PlayerRef.AuxVarGetRef "*BkSrc" iHSFK
-				If Eval IsFormValid rHSFSrc
-					Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
-					Let iHSFN := Ar_Size aHSFIt
-				EndIf
+	If Eval IsFormValid rHSFSrc
+		If Eval (rHSFSrc.GetBaseObject) == rHSFB
+			Let rHSFR := rHSFSrc
+			Let iHSFOk := 1
+		Else
+			Let aHSFIt := rHSFSrc.GetAllItemRefs 0 1 0 0
+			Let iHSFN := Ar_Size aHSFIt
+		EndIf
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFX := aHSFIt[iHSFI]
+		If Eval (rHSFX.GetBaseObject) == rHSFB
+			Let fHSFT := rHSFX.GetCalculatedItemValue
+			If Eval (Abs (fHSFT - fHSFV)) < 0.06
+				Let rHSFR := rHSFX
+				Let iHSFOk := 1
+				Let iHSFI := iHSFN
 			EndIf
 		EndIf
-		If iHSFN > 0
-			Let iHSFI := 0
-			While iHSFI < iHSFN
-				Let rHSFX := aHSFIt[iHSFI]
-				If Eval (rHSFX.GetBaseObject) == rHSFB
-					Let fHSFT := rHSFX.GetCalculatedItemValue
-					If Eval (Abs (fHSFT - fHSFV)) < 0.01
-						Let rHSFR := rHSFX
-						Let iHSFOk := 1
-						Let iHSFI := iHSFN
-					EndIf
-				EndIf
-				Let iHSFI += 1
-			Loop
-		EndIf
-		Let iHSFK += 1
+		Let iHSFI += 1
 	Loop
 
 	Let iHSFTy := GetType rHSFB
@@ -120,13 +113,17 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	Let iHSFRow := 0
 	; ---- weapons: DAMAGE, DPS, CONDITION, AMMO
 	If iHSFTy == 40
-		If iHSFOk == 1
+		; (for a gun the trader carries the calculated damage is with the trader's skill, not the player's: the gun's plain
+		; damage then)
+		Let sHSFN := "Damage"
+		If iHSFOk == 1 && iHSFOwn == 0
 			Let fHSFT := rHSFR.GetCalculatedWeaponDamage
 		Else
 			Let fHSFT := GetAttackDamage rHSFB
+			Let sHSFN := "Base damage"
 		EndIf
 		Let sHSFT := Sv_Construct "%.0f" fHSFT
-		Call rHSFRw iHSFRow "Damage" sHSFT 4 0 iHSFPn
+		Call rHSFRw iHSFRow sHSFN sHSFT 4 0 iHSFPn
 		Let iHSFRow += 1
 		Let sHSFT := "--"
 		If iHSFOk == 1
@@ -189,7 +186,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 				Let rHSFA := ListGetNthForm rHSFA 0
 			EndIf
 			If Eval IsFormValid rHSFA
-				Let sHSFT := Sv_Construct "%n" rHSFA
+				Let sHSFT := GetName rHSFA
 			EndIf
 		EndIf
 		Call rHSFRw iHSFRow "Ammo" sHSFT 9 0 iHSFPn
@@ -209,18 +206,18 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 	EndIf
 	; ---- every item: WEIGHT, VALUE, VALUE / WEIGHT
 	Let fHSFW := GetWeight rHSFB
-	Let sHSFT := Sv_Construct "%.2f" fHSFW
+	Let sHSFT := Call (CompileScript "BANK\Dec.gek") fHSFW 2
 	Call rHSFRw iHSFRow "Weight" sHSFT 2 0 iHSFPn
 	Let iHSFRow += 1
 	If fHSFV < 1
-		Let sHSFT := Sv_Construct "%.1f" fHSFV
+		Let sHSFT := Call (CompileScript "BANK\Dec.gek") fHSFV 1
 	Else
 		Let sHSFT := Sv_Construct "%.0f" fHSFV
 	EndIf
 	Call rHSFRw iHSFRow "Value" sHSFT 8 0 iHSFPn
 	Let iHSFRow += 1
 	If fHSFW > 0
-		Let sHSFT := Sv_Construct "%.1f" (fHSFV / fHSFW)
+		Let sHSFT := Call (CompileScript "BANK\Dec.gek") (fHSFV / fHSFW) 1
 	Else
 		Let sHSFT := "--"
 	EndIf
@@ -284,7 +281,7 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 						Let iHSFX := Sv_Find " " sHSFT
 					Loop
 					Let fHSFMu := ToNumber sHSFT
-					Let sHSFT := Sv_Construct "x%.2f" fHSFMu
+					Let sHSFT := "x" + (Call (CompileScript "BANK\Dec.gek") fHSFMu 2)
 					Let iHSFTn := 0
 					If iHSFTy == 41 && fHSFMu != 1
 						If Eval sHSFN == "DAM"
@@ -366,9 +363,10 @@ Begin Function { iHSFSide, rHSFB, fHSFV }
 		Let iHSFI += 1
 	Loop
 	If Eval (PlayerRef.AuxVarGetFlt "*BkDbg") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: info %n - type %g, stack found %g, %g rows, %g effects" rHSFB iHSFTy iHSFOk iHSFRow iHSFE
+		Let sHSFT := Sv_Construct " - type %g, stack found %g, %g rows, %g effects" iHSFTy iHSFOk iHSFRow iHSFE
+		Call (CompileScript "BANK\LogN.gek") "bank: info " rHSFB sHSFT
 	EndIf
-	Sv_Destruct sHSFD sHSFT sHSFE sHSFP sHSFQ sHSFN
+	Sv_Destruct sHSFD sHSFT sHSFE sHSFQ sHSFN
 	SetFunctionValue iHSFRow
 
 End

@@ -2,7 +2,6 @@
 <rect name="BANK"><locus>1</locus><visible>0</visible><x>0</x><y>0</y><width>1580</width><height>868</height><depth>150</depth>
 	<_st>1</_st>
 	<_on>0</_on>
-	<_dll>0</_dll>
 	<_disc>0</_disc>
 	<_bm>0</_bm>
 	<_sm>0</_sm>
@@ -26,10 +25,6 @@
 	<_rq>0</_rq>
 	<_pc>0</_pc>
 	<_tc>0</_tc>
-	<_pfh>0</_pfh>
-	<_pfl>0</_pfl>
-	<_pa>0</_pa>
-	<_pok>0</_pok>
 	<_dn>0</_dn>
 	<_sp>0</_sp>
 	<_ds>0</_ds>

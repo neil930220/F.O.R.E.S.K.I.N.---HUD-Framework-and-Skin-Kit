@@ -28,6 +28,7 @@ Begin Function {}
 	Int iHSFRc
 	Int iHSFCx
 	Ref rHSFCx
+	Int iHSFFr
 
 	If Eval (IsComponentLoaded "BarterMenu/BANK") != 1
 		Let rHSFSelf := CompileScript "BANK\Tick.gek"
@@ -48,7 +49,7 @@ Begin Function {}
 		Return
 	EndIf
 	Let fHSFDb := PlayerRef.AuxVarGetFlt "*BkDbg"
-	; ---- leaving: only the LEAVE button (zone 7, below) - the owner keeps Tab and right click free for other jobs
+	; ---- leaving: the LEAVE button (zone 7, below) and Esc (1.1.1) - the owner keeps Tab and right click free for other jobs
 	; (2026-12-12). It presses the stock Leave button BM_ButtonB once (JIP ClickMenuButton = the stock click: the
 	; engine closes the menu its own way, back to the dialogue). Never a second close on top (CloseActiveMenu during
 	; the fade-out crashed the game). From that press on the tick touches NOTHING in the menu any more (no trait, no
@@ -110,11 +111,51 @@ Begin Function {}
 		EndIf
 		Return
 	EndIf
+	; ---- 1.1.1: what BANK.dll saw since the last frame (BANK:Frame; _fr 1 = there is news). It only takes Esc from the
+	; game while this keeps coming: with the script stopped, Esc is the game's own again
+	SetUIFloat "BarterMenu/BANK/_fr" 0
+	DispatchEventAlt "BANK:Frame"
+	Let iHSFFr := GetUIFloat "BarterMenu/BANK/_fr"
 	; the search box: typed keys while focused
 	If Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
 		Let rHSFIn := CompileScript "BANK\Search.gek"
 		If Eval IsFormValid rHSFIn
-			Call rHSFIn 1 0
+			Call rHSFIn 1 iHSFFr
+		EndIf
+	EndIf
+	If iHSFFr == 1
+		; Esc (EscCloses in bank.ini): one step back - a drag, the amount picker or item menu, the INSPECT window, the search box,
+		; then the trade itself, as LEAVE
+		If Eval (GetUIFloat "BarterMenu/BANK/_esc") == 1
+			Let rHSFCx := CompileScript "BANK\Ctx.gek"
+			If Eval (GetUIFloat "BarterMenu/BANK/_dg") > 0
+				SetUIFloat "BarterMenu/BANK/_dg" 0
+				SetUIFloat "BarterMenu/BANK/Gh/visible" 0
+			ElseIf Eval (GetUIFloat "BarterMenu/BANK/_cx") > 0
+				Call rHSFCx 3 0 0 0 0 0
+			ElseIf Eval (GetUIFloat "BarterMenu/BANK/Isp/visible") == 1
+				Call rHSFCx 4 0 0 0 0 0
+			ElseIf Eval (PlayerRef.AuxVarGetFlt "*BkSF") == 1
+				Let rHSFIn := CompileScript "BANK\Search.gek"
+				If Eval IsFormValid rHSFIn
+					Call rHSFIn 3 0
+				EndIf
+			Else
+				Let rHSFSn := CompileScript "BANK\Snd.gek"
+				If Eval IsFormValid rHSFSn
+					Call rHSFSn 4 PlayerRef
+				EndIf
+				SetUIFloat "BarterMenu/BANK/_quit" 1
+				Return
+			EndIf
+		EndIf
+		; the game has built its lists again (ITR:OnMenuListRefresh, or BANK.dll saw other rows): both grids anew
+		If Eval (GetUIFloat "BarterMenu/BANK/_new") == 1
+			Let rHSFIn := CompileScript "BANK\Pack.gek"
+			If Eval IsFormValid rHSFIn
+				Call rHSFIn 1
+				Call rHSFIn 2
+			EndIf
 		EndIf
 	EndIf
 	; ---- M6: Space = DEAL! The stock menu binds no Space to anything visible (barter_menu.xml: only xbuttonx /
@@ -420,7 +461,7 @@ Begin Function {}
 			EndIf
 			Let fHSFZx := GetUIFloat "BarterMenu/BANK/_tab"
 			If fHSFZ == 1 || fHSFZ == 2
-				; BUY / SELL: a switch empties the deal tray (Tray.gek op 3, both grids redrawn)
+				; BUY / SELL: which grid takes the clicks (1.1.1: the deal stays, it can hold goods both ways)
 				If fHSFZ == 1
 					SetUIFloat "BarterMenu/BANK/_tab" 0
 					SetUIFloat "BarterMenu/BANK/TbOn/x" (PlayerRef.AuxVarGetFlt "*BkLy" 0)
@@ -429,10 +470,6 @@ Begin Function {}
 					SetUIFloat "BarterMenu/BANK/TbOn/x" (PlayerRef.AuxVarGetFlt "*BkLy" 4)
 				EndIf
 				If fHSFZx != fHSFZ - 1
-					Let rHSFIn := CompileScript "BANK\Tray.gek"
-					If Eval IsFormValid rHSFIn
-						Call rHSFIn 3 1 0
-					EndIf
 					; owner request 2026-12-14: a tab switch closes the INSPECT window
 					Let rHSFIn := CompileScript "BANK\Isp.gek"
 					If Eval IsFormValid rHSFIn

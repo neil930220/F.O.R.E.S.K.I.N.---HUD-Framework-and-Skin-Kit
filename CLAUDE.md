@@ -3,8 +3,8 @@
 F.O.R.E.S.K.I.N. (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) is a HUD framework for Fallout: New Vegas / TTW
 by **ImBald** (Nexus). A skin is a plain `skin.ini`; NVSE scripts build the widgets at load time; an in-game editor
 (ImGui DLL) edits skins live. Released on Nexus as two mods: **FORESKIN** (framework + Vanilla skin, newvegas/mods/100740) and
-**F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon pages **S.H.A.F.T.** (100823), **B.O.N.E.R.** (101020) and **S.A.C.K.** (100857).
-Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; release/1.4.2, zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.A.N.K. 1.0, B.O.N.E.R. 1.0 unchanged.
+**F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon pages **S.H.A.F.T.** (100823), **B.O.N.E.R.** (101020), **S.A.C.K.** (100857) and **B.A.N.K.** (101095).
+Next: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 (B.O.N.E.R. 1.0.1 not announced): in main and packed 2026-12-25, tested in game by the self tests, NOT uploaded yet: HSF_dev_attic/release/1.4.3 (zips, and nexus/READ ME FIRST.txt: what goes where). Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, B.A.N.K. 1.1, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.O.N.E.R. 1.0.
 
 The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 2560x1440 (16:9).
 
@@ -24,12 +24,15 @@ The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 25
 | `core/` | the FORESKIN mod exactly as it ships (zip root) |
 | `eft/` | the EFT skin mod as it ships |
 | `ttw/` | optional "TTW Weapon Icons" file (textures only; deploy.sh puts it into the FORESKIN dev mod) |
+| `crt/` | the CRT & paper skin mod as it ships (own version in its skin.ini). Dev mod `FORESKIN - CRT (dev)`. Made by `tools/crt/` (README there: skin.ini is the original once it was arranged in game) |
+| `outlaw/` | the Outlaw skin mod as it ships (western: round map, cores, weapon box; own version in its skin.ini). Dev mod `FORESKIN - Outlaw (dev)`. Made by `tools/outlaw/` (README there) |
 | `shaft/` | the S.H.A.F.T. addon mod as it ships (posture figure; `Config/FORESKIN/Addons/SHAFT/addon.ini` + pictures). Dev mod `FORESKIN - SHAFT (dev)` |
-| `editor/` | editor DLL source (`src/main.cpp`, `skin.cpp`), vendored Dear ImGui 1.91.9 (MIT), `build.sh` |
-| `nexus/` | Nexus page texts (BBCode + plain); placeholders `LINK-TO-...` still to fill |
+| `editor/` | editor DLL source (`src/main.cpp`, `skin.cpp`; `varids.cpp` = a repair of xNVSE in memory, docs/NOTES.md 2026-12-23), vendored Dear ImGui 1.91.9 (MIT), `build.sh`, `test/run.sh` (tests without the game) |
+| `nexus/` | Nexus page texts (BBCode + plain) |
 | `docs/NOTES.md` | long dev log (findings, probe results, hashes) — search it before re-discovering something |
 | `docs/TODO.md` | open work, untested items, ideas |
-| `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py`, `lint/gek_lint.py` (quick .gek checks before a game start: undeclared variables, unclosed blocks, long lines) |
+| `tools/` | `deploy.sh` (repo -> MO2 dev mods), `package.py` (release zips), `bsa_extract.py`, `lint/gek_lint.py` (quick .gek checks before a game start: undeclared variables, unclosed blocks, long lines), `hudsim/` (a skin without the game; `python3 tools/hudsim/test_need.py`) |
+| `tools/hudsim/` | a skin outside the game: runs FORESKIN's own .gek scripts in Python and draws the HUD in any state (tests, previews; README there) |
 
 ## Where things are on the user's computer
 - Connected folder `fallout_nuclear_sunset` = `/mnt/win-extra2/fallout_nuclear_sunset` (real path; use it for
@@ -81,13 +84,16 @@ Version string: `HSF_EDITOR_VERSION` in `editor/src/main.cpp`; `Boot.gek` prints
 ## Release
 `python3 tools/package.py <version>` -> `release/FORESKIN-<v>.zip`, `release/FORESKIN-EFT-<v>.zip` (from `core/`,
 `eft/`, never from the dev folders). Before: README / Skin Guide / Nexus texts updated, `config/FORESKIN/FORESKIN.ini`
-ships `Skin=Vanilla`, no probe or test files in `core/`.
+ships `Skin=Vanilla`, no probe or test files in `core/`. Zips and page texts of each release: `HSF_dev_attic/release/<v>/zips` and `nexus`.
+S.P.E.R.M. (GitHub release, tag `sperm-v<v>`, not Nexus): `python3 tools/sperm/build.py --python-from <last SPERM zip> --out <folder>`.
 
 ## Script (.gek, NVSE UDF) rules learned the hard way
-- `Sv_Destruct` takes at most 9 names. Avoid `|| Eval`. No negative literals as arguments, nor in a plain
-  `If x > -1` ("Failed to precompile", C.O.N.D.O.M. Post.gek): write `(0 - n)` or `>= 0`.
+- `Sv_Destruct` takes at most 9 names, `Ar_List` at most 20 values (the rest is dropped without a word; `Ar_Append`
+  the others). Avoid `|| Eval`. No negative literals as arguments, nor in a plain
+  `If x > -1` ("Failed to precompile", C.O.N.D.O.M. Post.gek): write `(0 - n)` or `>= 0`. (`If iX > -1` compiles in EditTick.gek: the
+  real cause is not known. When a file fails for no visible reason, take these forms out first.)
 - No bit operators `&` `|` in a UDF file (`(i & 1) == 0`, `i | 1`): "Failed to precompile" (C.O.N.D.O.M. Tick.gek,
-  2026-12-06). Use a counter or separate flags.
+  2026-12-06). Use a counter or separate flags. (Seen to compile: a plain `Let iX := iX & 1024`, S.A.C.K. ItemCat.gek.)
 - A UDF with parameters: every parameter needs its own declaration (`Int a`, `String_Var b`), and those (and the other
   locals) go ABOVE `Begin Function { a, b }`. Missing or below it, xNVSE says "Could not parse user function parameter
   list". `Begin Function {}` may declare locals inside.
@@ -109,17 +115,32 @@ ships `Skin=Vanilla`, no probe or test files in `core/`.
   a missing one.
 - No empty `""` as a command's argument (`PlayerRef.AuxVarSetStr "*X" ""`): "Failed to precompile" (DxNotify /
   NotifyQuest, 2026-12-12). Put "" in a string_var and pass `(sVar)`. A UDF `Call` with "" is fine. gek_lint checks it.
+- `Ar_List` keeps 20 values, the rest is dropped without a word: `Ar_Append`, or `Sv_Split` of one string.
+- JIP's ini functions have 64 bytes for a section name (60 letters), its AuxVars 80 for a name.
 - A UDF `Call` takes at most 10 arguments after the script: more is "More args provided than expected by function or
   command" and the CALLER fails to precompile (B.A.N.K. Build.gek, 2026-12-12). Pack values (colour = r*65536+g*256+b).
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
-  "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06).
+  "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06 - it still failed
+  without them; Text.gek has them and compiles).
 - Never let a `While` run zero times in a widget script (called from the Loader's `ForEach`): the Loader then built
   the same widget again and again (18 compasses). Wrap such a loop in `If count > 0`.
+- Never leave a `While` / `ForEach` with `Return`: xNVSE has one stack of running loops for all scripts and `Return` takes none
+  off it, so the `Loop` of the script that called goes on with the loop left there (every skin stopped at its first widget placed
+  by a formula, 2026-12-25). `Break` and a flag, or end the loop by its condition. gek_lint checks it, hudsim stops there.
+- No array element as the argument of a plain command (`GetFormIDString aList[i]`): "Could not parse this line". Put it into a
+  variable first; xNVSE's own take one (Ar_*, TypeOf, ToNumber, Call). gek_lint checks it.
+- Never `%n` or `%c` in a format, alone or beside a number: a % in the name ("50% Buffout") can end the game at once (xNVSE doubles the % in place, loses
+  the end of the text and writes on over the stack; B.A.N.K. in the game, 2026-12-25). Join: `Let s := "BUY  " + (GetName rForm) + (Sv_Construct "  x%g" n)`; a line
+  of the log with a name: `Call (CompileScript "BANK\LogN.gek") "taken: " rForm " x3"` (S.A.C.K. has the same, SACK\LogN.gek).
+  A text of the game by `%z` beside a number (`"%z x%g"`) is read as a format itself, a % in it can crash: join with `+` as well. `"%z"` alone is safe.
+  gek_lint finds all of these.
 - `Floor` / `Ceil` (every Float command argument) take a 32-bit float: `Floor (4294967295 / 16777216)` = 256 (white HUD
   turned magenta, DxHud.gek 2026-12-19). Check the result back in doubles (`If r * 16777216 > v`).
 - String slices `s[a:b]` are inclusive. `GetTimePlayed 0` returns **milliseconds**.
-- `name:index` paths work in GetUIFloat/GetUIString (index = creation order).
+- `name:index` paths: GetUIFloat / SetUIFloat / SetUIString count from the tile made first, GetUIString and every ...Alt (GetUIFloatAlt) from the one made
+  last. Never one index for both kinds: beside GetUIString read numbers with GetUIFloatAlt, and write the index `:00`, `:01` there: xNVSE keeps what a path means by
+  its text, in one list for all its commands and all mods, so for `:0` whoever asked first decides which tile it is (DxDrink.gek; docs/NOTES.md 2026-12-25).
 - `Immersive=0` makes a widget always shown and ignores ShowWhen.
 - Colour word `HUD` follows the game's HUD colour live (`_HSF+HudR/G/B`, DxHud.gek every 15 frames).
 - HUD units: 960 = screen height; skin pixels are at the skin's `BaseHeight`, scale `_sc`.

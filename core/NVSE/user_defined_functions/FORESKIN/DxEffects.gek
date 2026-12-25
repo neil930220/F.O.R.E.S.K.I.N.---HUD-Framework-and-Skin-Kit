@@ -1,11 +1,12 @@
 Begin Function {}
 
 	; HSF data layer (1.5.0): the player's active effects for a status ring (made for B.O.N.E.R., open to every skin and
-	; addon). Every 15 frames (DataStart.gek). Needs JIP LN NVSE (GetTempEffects / GetActiveEffects, read in its source
+	; addon). Every 15 frames while something on the HUD reads an Fx channel (Need.gek, DxUse.gek). Needs JIP LN NVSE (GetTempEffects / GetActiveEffects, read in its source
 	; 2026-12-10): without it this file does not compile and the Fx channels stay empty.
 	;   timed: PlayerRef.GetTempEffects = arrays of 6, sorted by time left - 0 source item, 1 base effect, 2 magnitude,
 	;     3 seconds left, 4 caster, 5 full duration. One slot per source item (its longest effect).
-	;   no time: PlayerRef.GetActiveEffects 2 = spells, abilities, addictions, hardcore stages. Shown only when
+	;   no time: PlayerRef.GetActiveEffects 2 = spells, abilities (only those with a magnitude above 0), and the harmful
+	;     spells of Effects.ini asked by name (addictions, hardcore stages). Shown only when
 	;     Config\FORESKIN\Effects.ini lists them (else every perk ability would get a slot).
 	;   picture: Effects.ini [Icons] EditorID=icon,kind -> textures\FORESKIN\Effects\<icon>.dds. Not listed: by the
 	;     ingestible's equip type (10 chem, 11 medic, 12 food, 13 alcohol), else buff / debuff by the base effect's flag
@@ -24,6 +25,8 @@ Begin Function {}
 	Array_Var aHSFDur
 	Array_Var aHSFMg
 	Array_Var aHSFAt
+	Array_Var aHSFKd
+	Array_Var aHSFPc
 	Ref rHSFSrc
 	Ref rHSFMg
 	Ref rHSFSafe
@@ -54,6 +57,8 @@ Begin Function {}
 	Let rHSFSafe := CompileScript "FORESKIN\StrSafe.gek"
 	Let aHSFSrc := Ar_Construct "array"
 	Let aHSFLeft := Ar_Construct "array"
+	Let aHSFKd := Ar_Construct "array"
+	Let aHSFPc := Ar_Construct "array"
 	Let aHSFDur := Ar_Construct "array"
 	Let aHSFMg := Ar_Construct "array"
 	Let aHSFAt := Ar_Construct "stringmap"
@@ -102,99 +107,173 @@ Begin Function {}
 		Loop
 	EndIf
 
+	; ---- harmful spells without a time (withdrawal, dehydration, hunger, sleep, radiation stages ...): GetActiveEffects
+	; leaves out every effect with a magnitude below 0, and those have nothing else (review 2026-12-23, seen in the logs:
+	; Buffout withdrawal active, never listed). So the spells Effects.ini lists with a kind 1 - 3 are asked one by one
+	; (JIP IsSpellTargetAlt). Looked up once per game session: AuxVars *HSFFxU (forms), *HSFFxUn (how many, -1 none).
+	Let iHSFN := PlayerRef.AuxVarGetFlt "*HSFFxUn"
+	If iHSFN == 0
+		Let iHSFJ := 0
+		Let aHSFS := GetINISection "Icons" "FORESKIN/Effects"
+		If Eval (Ar_Size aHSFS) > 0
+			ForEach aHSFK <- aHSFS
+				Let sHSFEd := aHSFK["key"]
+				Let sHSFV := aHSFK["value"]
+				Let iHSFS := (Sv_Length sHSFV) - 2
+				If iHSFS > 0
+					Let iHSFKind := 0
+					If Eval (sHSFV[iHSFS:iHSFS]) == ","
+						Let iHSFS += 1
+						Let iHSFKind := ToNumber (sHSFV[iHSFS:iHSFS])
+					EndIf
+					If iHSFKind > 0
+						Let rHSFSrc := EditorIDToFormID (sHSFEd)
+						If Eval IsFormValid rHSFSrc
+							If Eval (GetType rHSFSrc) == 20
+								PlayerRef.AuxVarSetRef "*HSFFxU" rHSFSrc iHSFJ
+								Let iHSFJ += 1
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+			Loop
+		EndIf
+		Let iHSFN := iHSFJ
+		If iHSFJ == 0
+			Let iHSFN := 0 - 1
+		EndIf
+		PlayerRef.AuxVarSetFlt "*HSFFxUn" iHSFN
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: %g harmful spells of Effects.ini are in this game" iHSFJ
+	EndIf
+	If iHSFN > 0
+		Let fHSFLeft := 0 - 1
+		Let fHSFDur := 0
+		Let iHSFJ := 0
+		While iHSFJ < iHSFN
+			Let rHSFSrc := PlayerRef.AuxVarGetRef "*HSFFxU" iHSFJ
+			If PlayerRef.IsSpellTargetAlt rHSFSrc
+				Let sHSFKey := Sv_Construct "%i" rHSFSrc
+				If Eval (Ar_HasKey aHSFAt sHSFKey) == 0
+					Let aHSFAt[sHSFKey] := Ar_Size aHSFSrc
+					Ar_Append aHSFSrc rHSFSrc
+					Ar_Append aHSFLeft fHSFLeft
+					Ar_Append aHSFDur fHSFDur
+					Ar_Append aHSFMg rHSFSrc
+				EndIf
+			EndIf
+			Let iHSFJ += 1
+		Loop
+	EndIf
+
 	; ---- the slots: pass 0 harmful / withdrawal, pass 1 buffs, pass 2 need and rad stages (kind 3 - last, so an addon
 	; that shows the needs itself can leave them out without a hole in its row)
 	Let iHSFSlot := 0
 	Let iHSFM := Ar_Size aHSFSrc
 	If iHSFM > 0
+		; kind and picture of every source first, once (aHSFKd: -1 = not shown)
+		Let iHSFI := 0
+		While iHSFI < iHSFM
+			Let rHSFSrc := aHSFSrc[iHSFI]
+			Let fHSFLeft := aHSFLeft[iHSFI]
+			Let sHSFKey := Sv_Construct "*HSFFx:%i" rHSFSrc
+			Let sHSFV := PlayerRef.AuxVarGetStr (sHSFKey)
+			If Eval (Sv_Length sHSFV) == 0
+				; first time this game session: Effects.ini, then the fallbacks
+				Let sHSFIco := ""
+				Let iHSFKind := 0
+				Let sHSFEd := GetEditorID rHSFSrc
+				If Eval (Sv_Length sHSFEd) > 0
+					Let sHSFV := GetINIString ("Icons:" + sHSFEd) "FORESKIN/Effects"
+					Let sHSFIco := sHSFV
+					Let iHSFJ := Sv_Find "," sHSFV
+					If iHSFJ > 0
+						Let iHSFS := iHSFJ - 1
+						Let sHSFIco := sHSFV[0:iHSFS]
+						Let iHSFS := (Sv_Length sHSFV) - 1
+						Let iHSFKind := ToNumber (sHSFV[iHSFS:iHSFS])
+					EndIf
+				EndIf
+				If Eval (Sv_Length sHSFIco) == 0
+					If fHSFLeft >= 0
+						Let iHSFTyp := GetType rHSFSrc
+						If iHSFTyp == 47
+							Let iHSFTyp := GetEquipType rHSFSrc
+							If iHSFTyp == 10
+								Let sHSFIco := "chem"
+							ElseIf iHSFTyp == 11
+								Let sHSFIco := "medic"
+							ElseIf iHSFTyp == 12
+								Let sHSFIco := "food"
+							ElseIf iHSFTyp == 13
+								Let sHSFIco := "alcohol"
+							EndIf
+						EndIf
+						If Eval (Sv_Length sHSFIco) == 0
+							Let rHSFMg := aHSFMg[iHSFI]
+							Let sHSFIco := "buff"
+							If Eval (GetBaseEffectFlag rHSFMg 0) == 1
+								Let sHSFIco := "debuff"
+								Let iHSFKind := 1
+							ElseIf Eval (GetBaseEffectFlag rHSFMg 2) == 1
+								Let sHSFIco := "debuff"
+								Let iHSFKind := 1
+							EndIf
+						EndIf
+					Else
+						Let sHSFIco := "-"
+					EndIf
+				EndIf
+				If Eval sHSFIco == "-"
+					Let sHSFV := "-"
+				Else
+					Let sHSFPic := "FORESKIN\Effects\" + sHSFIco + ".dds"
+					If Eval (FileExists ("textures\" + sHSFPic)) == 0
+						Let sHSFPic := "FORESKIN\Effects\buff.dds"
+						If iHSFKind > 0
+							Let sHSFPic := "FORESKIN\Effects\debuff.dds"
+						EndIf
+						If Eval (FileExists ("textures\" + sHSFPic)) == 0
+							Let sHSFPic := "FORESKIN\Prompt\none.dds"
+						EndIf
+					EndIf
+					Let sHSFV := sHSFPic + "|" + $iHSFKind
+				EndIf
+				PlayerRef.AuxVarSetStr (sHSFKey) (sHSFV)
+				; (abilities nobody lists only with Verbose=1: a big load order has a hundred)
+				If Eval sHSFV != "-" || (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: effect source [%z] %i -> [%z]" sHSFEd rHSFSrc sHSFV
+				EndIf
+			EndIf
+			Let iHSFKind := 0 - 1
+			Let sHSFPic := "-"
+			If Eval sHSFV != "-"
+				Let iHSFJ := Sv_Find "|" sHSFV
+				Let iHSFS := iHSFJ - 1
+				Let sHSFPic := sHSFV[0:iHSFS]
+				Let iHSFS := (Sv_Length sHSFV) - 1
+				Let iHSFKind := ToNumber (sHSFV[iHSFS:iHSFS])
+			EndIf
+			Ar_Append aHSFKd iHSFKind
+			Ar_Append aHSFPc sHSFPic
+			Let iHSFI += 1
+		Loop
 		Let iHSFPass := 0
 		While iHSFPass < 3
 			Let iHSFI := 0
 			While iHSFI < iHSFM
-				Let rHSFSrc := aHSFSrc[iHSFI]
-				Let fHSFLeft := aHSFLeft[iHSFI]
-				Let sHSFKey := Sv_Construct "*HSFFx:%i" rHSFSrc
-				Let sHSFV := PlayerRef.AuxVarGetStr (sHSFKey)
-				If Eval (Sv_Length sHSFV) == 0
-					; first time this game session: Effects.ini, then the fallbacks
-					Let sHSFIco := ""
-					Let iHSFKind := 0
-					Let sHSFEd := GetEditorID rHSFSrc
-					If Eval (Sv_Length sHSFEd) > 0
-						Let sHSFV := GetINIString ("Icons:" + sHSFEd) "FORESKIN/Effects"
-						Let sHSFIco := sHSFV
-						Let iHSFJ := Sv_Find "," sHSFV
-						If iHSFJ > 0
-							Let iHSFS := iHSFJ - 1
-							Let sHSFIco := sHSFV[0:iHSFS]
-							Let iHSFS := (Sv_Length sHSFV) - 1
-							Let iHSFKind := ToNumber (sHSFV[iHSFS:iHSFS])
-						EndIf
-					EndIf
-					If Eval (Sv_Length sHSFIco) == 0
-						If fHSFLeft >= 0
-							Let iHSFTyp := GetType rHSFSrc
-							If iHSFTyp == 47
-								Let iHSFTyp := GetEquipType rHSFSrc
-								If iHSFTyp == 10
-									Let sHSFIco := "chem"
-								ElseIf iHSFTyp == 11
-									Let sHSFIco := "medic"
-								ElseIf iHSFTyp == 12
-									Let sHSFIco := "food"
-								ElseIf iHSFTyp == 13
-									Let sHSFIco := "alcohol"
-								EndIf
-							EndIf
-							If Eval (Sv_Length sHSFIco) == 0
-								Let rHSFMg := aHSFMg[iHSFI]
-								Let sHSFIco := "buff"
-								If Eval (GetBaseEffectFlag rHSFMg 0) == 1
-									Let sHSFIco := "debuff"
-									Let iHSFKind := 1
-								ElseIf Eval (GetBaseEffectFlag rHSFMg 2) == 1
-									Let sHSFIco := "debuff"
-									Let iHSFKind := 1
-								EndIf
-							EndIf
-						Else
-							Let sHSFIco := "-"
-						EndIf
-					EndIf
-					If Eval sHSFIco == "-"
-						Let sHSFV := "-"
-					Else
-						Let sHSFPic := "FORESKIN\Effects\" + sHSFIco + ".dds"
-						If Eval (FileExists ("textures\" + sHSFPic)) == 0
-							Let sHSFPic := "FORESKIN\Effects\buff.dds"
-							If iHSFKind > 0
-								Let sHSFPic := "FORESKIN\Effects\debuff.dds"
-							EndIf
-							If Eval (FileExists ("textures\" + sHSFPic)) == 0
-								Let sHSFPic := "FORESKIN\Prompt\none.dds"
-							EndIf
-						EndIf
-						Let sHSFV := sHSFPic + "|" + $iHSFKind
-					EndIf
-					PlayerRef.AuxVarSetStr (sHSFKey) (sHSFV)
-					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "data: effect source [%z] %i -> [%z]" sHSFEd rHSFSrc sHSFV
-				EndIf
 				Let iHSFUse := 0
-				If Eval sHSFV != "-"
-					Let iHSFJ := Sv_Find "|" sHSFV
-					Let iHSFS := iHSFJ - 1
-					Let sHSFPic := sHSFV[0:iHSFS]
-					Let iHSFS := (Sv_Length sHSFV) - 1
-					Let iHSFKind := ToNumber (sHSFV[iHSFS:iHSFS])
-					If iHSFPass == 0 && iHSFKind > 0 && iHSFKind < 3
-						Let iHSFUse := 1
-					ElseIf iHSFPass == 1 && iHSFKind == 0
-						Let iHSFUse := 1
-					ElseIf iHSFPass == 2 && iHSFKind == 3
-						Let iHSFUse := 1
-					EndIf
+				Let iHSFKind := aHSFKd[iHSFI]
+				If iHSFPass == 0 && iHSFKind > 0 && iHSFKind < 3
+					Let iHSFUse := 1
+				ElseIf iHSFPass == 1 && iHSFKind == 0
+					Let iHSFUse := 1
+				ElseIf iHSFPass == 2 && iHSFKind == 3
+					Let iHSFUse := 1
 				EndIf
 				If iHSFUse == 1 && iHSFSlot < 12
+					Let rHSFSrc := aHSFSrc[iHSFI]
+					Let fHSFLeft := aHSFLeft[iHSFI]
+					Let sHSFPic := aHSFPc[iHSFI]
 					Let sHSFP := "HUDMainMenu/_HSF+Fx" + $iHSFSlot
 					Let sHSFOld := GetUIString (sHSFP + "Icon")
 					If Eval sHSFOld != sHSFPic
@@ -231,7 +310,7 @@ Begin Function {}
 					If Eval sHSFOld != sHSFTm
 						SetUIString (sHSFP + "Time") (sHSFTm)
 					EndIf
-					Let sHSFNm := Sv_Construct "%n" rHSFSrc
+					Let sHSFNm := GetName rHSFSrc
 					; (no % in a tile string: the game reads it as a format code and crashes - StrSafe.gek)
 					Let sHSFNm := Call rHSFSafe sHSFNm
 					Let sHSFOld := GetUIString (sHSFP + "Name")

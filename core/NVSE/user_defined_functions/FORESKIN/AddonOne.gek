@@ -41,10 +41,16 @@ Begin Function { sHSFAdd, sHSFFile, sHSFName, fHSFScale }
 
 	Let iHSFMade := 0
 	Let iHSFBad := 0
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_af" ("|" + sHSFFile)
 	rHSFIniFn = CompileScript "FORESKIN\IniGet.gek"
 	rHSFGrowFn = CompileScript "FORESKIN\SlotGrow.gek"
 	If Eval (IsFormValid rHSFGrowFn) == 0
 		rHSFGrowFn = CompileScript "FORESKIN\SlotCap.gek"
+	EndIf
+	; (JIP's ini functions keep a section name in 64 bytes: a longer one writes past the end)
+	If Eval (Sv_Length sHSFName) > 60
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] skipped - a section name can have 60 letters at most" sHSFAdd sHSFName
+		Let sHSFName := sHSFName[0:40]
 	EndIf
 	Let aHSFIni := Ar_Construct "array"
 	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
@@ -152,10 +158,12 @@ Begin Function { sHSFAdd, sHSFFile, sHSFName, fHSFScale }
 				rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
 			ElseIf Eval sHSFType == "CompassStrip"
 				rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
+			ElseIf Eval sHSFType == "Map"
+				rHSFWidgetFn = CompileScript "FORESKIN\Map.gek"
 			Else
 				Let iHSFLen := 0
 				PrintC "[FORESKIN] addon %z: [%z] Widget=%z is not for addons" sHSFAdd sHSFName sHSFType
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon, Brackets, CompassStrip are)" sHSFAdd sHSFName sHSFType
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "addon %z: [%z] Widget=%z is not for addons (Bar, Pips, Rect, Text, Icon, Brackets, CompassStrip, Map are)" sHSFAdd sHSFName sHSFType
 			EndIf
 			If iHSFLen == 1
 				If Eval IsFormValid rHSFWidgetFn
@@ -213,6 +221,7 @@ Begin Function { sHSFAdd, sHSFFile, sHSFName, fHSFScale }
 			EndIf
 		EndIf
 	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_af" "."
 	Let iHSFRet := iHSFMade + 2 * iHSFBad
 	SetFunctionValue iHSFRet
 	Sv_Destruct sHSFFile, sHSFName, sHSFType, sHSFPre, sHSFFx, sHSFPx

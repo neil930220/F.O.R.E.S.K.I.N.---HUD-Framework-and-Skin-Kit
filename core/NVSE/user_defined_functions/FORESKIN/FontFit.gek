@@ -1,5 +1,6 @@
 Float fHSFFont
 String_Var sHSFFile
+String_Var sHSFKey
 Float fHSFK
 Float fHSFD
 Float fHSFA
@@ -19,7 +20,12 @@ Begin Function { fHSFFont, sHSFFile }
 	Let fHSFK := 1
 	If fHSFFont >= 1 && fHSFFont < 90
 		Let iHSFN := fHSFFont
-		Let fHSFK := PlayerRef.AuxVarGetFlt ("*HSFFit" + $iHSFN + sHSFFile)
+		; (the AuxVar's name has 80 bytes in JIP: "FORESKIN/" and what is past 60 letters left out)
+		Let sHSFKey := "*HSFFit" + $iHSFN + sHSFFile[9:-1]
+		If Eval (Sv_Length sHSFKey) > 70
+			Let sHSFKey := sHSFKey[0:70]
+		EndIf
+		Let fHSFK := PlayerRef.AuxVarGetFlt (sHSFKey)
 		If fHSFK == 0
 			Let fHSFK := GetINIFloat ("Fonts:Fit" + $iHSFN) (sHSFFile)
 			If fHSFK <= 0
@@ -43,12 +49,13 @@ Begin Function { fHSFFont, sHSFFile }
 					EndIf
 				EndIf
 			EndIf
-			PlayerRef.AuxVarSetFlt ("*HSFFit" + $iHSFN + sHSFFile) fHSFK
+			PlayerRef.AuxVarSetFlt (sHSFKey) fHSFK
 		EndIf
 		If fHSFK <= 0
 			Let fHSFK := 1
 		EndIf
 	EndIf
 	SetFunctionValue fHSFK
+	Sv_Destruct sHSFKey
 
 End

@@ -85,7 +85,7 @@ Begin Function { iHSFStep }
 			SetUIString "HUDMainMenu/_HSF+NtfBTitle" (sHSFV)
 			Let sHSFV := GetUIString "HUDMainMenu/_HSF+QstName"
 			SetUIString "HUDMainMenu/_HSF+NtfBName" (sHSFV)
-			Let sHSFV := Sv_ToUpper sHSFV
+			Let sHSFV := Call (CompileScript "FORESKIN\Upper.gek") sHSFV
 			SetUIString "HUDMainMenu/_HSF+NtfBNameUp" (sHSFV)
 			SetUIFloat "HUDMainMenu/_HSF+NtfBKind" 1
 			SetUIFloat "HUDMainMenu/_HSF+NtfBAge" 0

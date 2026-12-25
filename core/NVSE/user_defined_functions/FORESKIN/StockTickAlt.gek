@@ -96,13 +96,13 @@ Begin Function {}
 				SetUIFloat (sHSFSt + "wait") fHSFPc
 				If fHSFPc >= 10
 					SetUIFloat (sHSFSt + "seen" + $iHSFPt) 1
-					; (the probe text is built only when it is logged: Debug Verbose)
+					; (the probe text is built only when it is logged: Debug Verbose. A game text beside a number in one format: a % in it would be read as one)
 					If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 0
 						Let sHSFS := GetUIString "HUDMainMenu/_HSF+TgtPrmName"
 						Let sHSFNm2 := GetUIString "HUDMainMenu/_HSF+TgtName"
 						Let fHSFBx := GetUIFloat "HUDMainMenu/Info/x"
 						Let fHSFBy := GetUIFloat "HUDMainMenu/Info/y"
-						Let sHSFLog := Sv_Construct "prompt probe %z (type %g, %z): Info %g,%g" sHSFS iHSFPt sHSFNm2 fHSFBx fHSFBy
+						Let sHSFLog := "prompt probe " + sHSFS + (Sv_Construct " (type %g, " iHSFPt) + sHSFNm2 + (Sv_Construct "): Info %g,%g" fHSFBx fHSFBy)
 						Let aHSFNm := Ar_List "justify_center_hotrect", "justify_center_text:0", "justify_center_text:1", "justify_center_text:2", "justify_left_text:0", "justify_left_text:1", "justify_right_text:0", "justify_right_text:1", "info_seperator"
 						Let iHSFI := 0
 						While iHSFI < 9
@@ -112,7 +112,7 @@ Begin Function {}
 							Let fHSFBx := GetUIFloat (sHSFC + "/x")
 							Let fHSFBy := GetUIFloat (sHSFC + "/y")
 							Let fHSFTx := GetUIFloat (sHSFC + "/visible")
-							Let sHSFLog += Sv_Construct " | %z %g,%g v%g '%z'" sHSFNm2 fHSFBx fHSFBy fHSFTx sHSFS
+							Let sHSFLog += " | " + sHSFNm2 + (Sv_Construct " %g,%g v%g '" fHSFBx fHSFBy fHSFTx) + sHSFS + "'"
 							Let iHSFI += 1
 						Loop
 						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFLog

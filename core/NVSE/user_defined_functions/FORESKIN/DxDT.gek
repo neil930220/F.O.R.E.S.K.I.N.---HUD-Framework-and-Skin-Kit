@@ -39,6 +39,11 @@ Begin Function {}
 	If fHSFX > 0 && fHSFY > 0
 		Set fHSFOn to 1
 	EndIf
+	Let fHSFX := GetUIFloat "HUDMainMenu/DDTIconEnemyAP/visible"
+	Let fHSFY := GetUIFloat "HUDMainMenu/DDTIconEnemyAP/alpha"
+	If fHSFX > 0 && fHSFY > 0
+		Set fHSFOn to 1
+	EndIf
 	Let fHSFWas := GetUIFloat "HUDMainMenu/_HSF+DtEnemyActive"
 	If fHSFOn != fHSFWas
 		SetUIFloat "HUDMainMenu/_HSF+DtEnemyActive" fHSFOn

@@ -34,10 +34,7 @@ Begin Function {}
 	; _e _m _s, _any (some type floats), _go _gx _gy = DxFloat's answer for StockTick (put Info there), _ack (StockTick).
 	Let sHSFSec := "Stock.Prompt"
 	Let sHSFXml := "-"
-	Let sHSFV := GetINIString "General:Skin" "FORESKIN/FORESKIN"
-	If Eval (Sv_Length sHSFV) < 1
-		Let sHSFV := "Vanilla"
-	EndIf
+	Let sHSFV := Call (CompileScript "FORESKIN\SkinName.gek")
 	Let sHSFFile := "FORESKIN/Skins/" + sHSFV + "/skin"
 	Let fHSFSc := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_sc"
 	If fHSFSc <= 0

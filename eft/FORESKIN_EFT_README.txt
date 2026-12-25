@@ -1,24 +1,25 @@
-F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.4.2
+F.O.R.E.S.K.I.N. - Escape From Tarkov Hud, 1.4.3
 by ImBald
 =====================================================================================================
 
 An Escape from Tarkov style HUD for Fallout: New Vegas and Tale of Two Wastelands, as a skin for
 F.O.R.E.S.K.I.N.: health as pips in the bottom left, a framed AP bar, a compass with markers and
-distances, the ammo count in the bottom right, a floating enemy health bar, hardcore needs, armour and
+distances, an ammo count (off at first, see below), a floating enemy health bar, hardcore needs, armour and
 weapon condition, and the game's own prompts, messages and subtitles restyled to match.
 
 REQUIREMENTS
 ------------
-- F.O.R.E.S.K.I.N. 1.4.2 or newer (and its requirements)
+- F.O.R.E.S.K.I.N. 1.4.3 or newer (and its requirements)
 - A heap replacer for large load orders (NVHR or Psycho Engine Fixes) - see the FORESKIN readme
 - Enhanced Movement (Nexus 85459), optional: the prone pose of the posture figure
 
 INSTALL
 -------
 Install with your mod manager. In game: Shift + F11 opens the editor, Skins page, "Use" next to EFT.
-(Or write Skin=EFT in Data\Config\FORESKIN\FORESKIN.ini.) Restart the game once after switching.
+(Or write Skin=EFT in Data\Config\FORESKIN\FORESKIN.ini and press F11 in game.) The HUD is built again at once, no restart.
 
 Everything can be moved and recoloured in the editor; your changes are saved in the skin at once.
+The ammo count is off at first: Shift + F11, Options page, "Ammo and weapon": Ammo or Full, then "Rebuild the HUD now".
 
 FILES
 -----
@@ -42,11 +43,12 @@ has to be extracted from it and converted into textures for Player Limb HUD.
 
 NON-ENGLISH TEXT / 中文
 -----------------------
-Bender has Latin letters only: Chinese, Japanese, Korean, Russian ... item, place and quest names come out garbled.
+Bender has Western Latin letters only: Chinese, Japanese, Korean, Russian, Polish, Czech, Hungarian ... item, place and quest names come out garbled.
 中文 / 日本語 / 한국어 / Русский 亂碼: Options 裡 Text font 選 7、Bold font 選 8,重開遊戲。
 - Shift + F11, Options page, Fonts: Text font 7 and Bold font 8 (the game's fonts, which your language patch
   replaces; another number if your patch replaced others). Restart the game. The letters keep Bender's size:
   FORESKIN measures the capitals of the fonts the game loaded. To set a size by hand: [Fonts] Fit<n> in skin.ini.
+- Spanish: Bender has no upside-down question / exclamation marks; they are left out unless you pick another font.
 - The compass letters N / E / S / W stay in Bender.
 - S.A.C.K. follows the same choice. TASKS / [ACTIVE] / [ SUCCESS ] / [ FAILED ] of the notification cards:
   Data\Config\FORESKIN\Notify.ini, [Labels].
@@ -63,9 +65,24 @@ Change it, build your own skin on it, share it - free. Credit ImBald if you uplo
 
 CHANGES
 -------
+1.4.3
+- New: at water the prompt shows what a drink does, as the game's own prompt has it: RADS 14 / H2O -25 (H2O in hardcore mode
+  with Stewie's Tweaks, else health).
+- Changed: the game's own shield beside the enemy's bar (the enemy's armour held your hit) is hidden, it does not belong to
+  this look. To have it back, take EnemyShield out of the line HideStock= in skin.ini.
+- Fixed: the second digit of the hour on the clock was missing since 1.4.1 (1 :47 instead of 15:47).
+- Long quest names are drawn smaller instead of running off the right edge of the screen.
+- Fixed: the third and fourth notification card's plate and the B.O.N.E.R. figure's parts were a little out of place, one
+  switched-off tile (water, with the frame Tile) is back.
+- 35 MB less on your disk: the posture figures' sheets, which the game never used, are gone.
+- Fixed: a long task in the quest tracker ran out of the box and off the screen. It goes on in the next line now, and the
+  tasks below it move down.
+- Fixed: the sneak gauge was off the screen at 16:10 and 4:3 and in the middle of the view at 21:9.
+- Needs F.O.R.E.S.K.I.N. 1.4.3.
+
 1.4.2
-- New: the notification cards, the task list and the banner grow with long texts: a long message goes on in the
-  next line and its card grows taller and wider (up to a limit), and the cards above move up to make room.
+- New: the notification cards and the banner grow with long texts: a long message goes on in the next line and its
+  card grows taller and wider (up to a limit), and the cards above move up to make room.
 - B42 Inspect's ammo / condition text stays at one place on the screen (it jumped between two before).
 - Layout touch-ups: HP, the ammo counts (a smaller ammo name), hardcore needs, location, the cards and the quest
   tracker moved a little.
@@ -80,7 +97,7 @@ CHANGES
 - New: S.H.A.F.T. 2.0 built in: six figures (S.H.A.F.T., Operator, Vault Boy, each also clear style) picked on the
   Options page, with Show (always / combat / weapon out), Colours, Faint armour and Size. Old S.H.A.F.T. downloads
   are no longer needed with this skin.
-- Less memory: the clock drums, notification pictures and the posture figures use sprite sheets.
+- Less memory: the clock drums and notification pictures use sprite sheets.
 - Needs F.O.R.E.S.K.I.N. 1.4.1.
 
 1.4.0
@@ -96,8 +113,8 @@ CHANGES
 - New: options on the editor's Options page: Plates (the dark plates behind the texts on / off) and the plate colour.
 - Changed: the rows under the prompt (VAL/WG, CARRYING, TOO HEAVY, locks ...) stack and close up when one is not
   shown; the prompt widgets were laid out again on the new prompt anchor.
-- Changed: the ammo count, the weapon condition bar and the weapon picture are switched off by default (turn them
-  on in the editor).
+- Changed: the ammo count, the weapon condition bar and the weapon picture are switched off by default (since
+  1.4.1: the editor's Options page, "Ammo and weapon", Ammo or Full, then Rebuild the HUD now).
 - Fixed: no "<no name>" over nameless things (a scope's Hold Breath line).
 - Needs F.O.R.E.S.K.I.N. 1.4.0.
 

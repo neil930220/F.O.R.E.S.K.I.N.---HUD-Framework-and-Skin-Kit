@@ -59,7 +59,8 @@ Begin Function {}
 			Set fHSFPx to rHSFTarget.GetPos X
 			Set fHSFPy to rHSFTarget.GetPos Y
 			Set fHSFPz to rHSFTarget.GetPos Z
-			Set fHSFSz to rHSFTarget.GetRadius
+			; (GetRadius gives 0 for a normal creature)
+			Set fHSFSz to rHSFTarget.GetObjectDimensions Z
 			If fHSFSz < 40
 				Set fHSFSz to 40
 			EndIf

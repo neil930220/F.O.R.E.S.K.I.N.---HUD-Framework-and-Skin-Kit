@@ -32,7 +32,11 @@ Begin Function { sHSFSiP, sHSFSiX }
 			Let iHSFA := Sv_Find (sHSFEnd) sHSFNm
 			If iHSFA > 0
 				Let sHSFNm := sHSFNm[0:(iHSFA - 1)]
-				Let sHSFRt := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+				; (an addon's compass: the addon's file)
+				Let sHSFRt := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_af"
+				If Eval (Sv_Length sHSFRt) < 2
+					Let sHSFRt := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+				EndIf
 				Let sHSFRt := sHSFRt[1:-1]
 				Let aHSFRi := Ar_Construct "array"
 				rHSFFn = CompileScript "FORESKIN\IniGet.gek"

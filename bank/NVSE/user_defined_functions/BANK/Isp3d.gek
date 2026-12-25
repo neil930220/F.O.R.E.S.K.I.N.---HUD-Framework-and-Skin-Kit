@@ -121,7 +121,7 @@ Begin Function { iHSFOp, rHSFB, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE, fHSFF, fHSFG,
 			Let sHSFP := GetModelPath rHSFB
 		EndIf
 		If Eval (Sv_Length sHSFP) == 0
-			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: inspect 3D - %n has no model path, the flat picture stays" rHSFB
+			Call (CompileScript "BANK\LogN.gek") "bank: inspect 3D - " rHSFB " has no model path, the flat picture stays"
 			Return
 		EndIf
 		; without a leading "meshes" folder (AttachModel adds it)

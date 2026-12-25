@@ -9,19 +9,25 @@ Float fHSFB
 Float fHSFP
 Float fHSFK
 Ref rHSFFn
+String_Var sHSFKn
 
 Begin Function { iHSFOn }
 
 	; S.A.C.K. mouse mode: 1 = the HUD cursor on (JIP ToggleHUDCursor) and the player frozen like in FORESKIN's editor -
 	; the game controls 0..27 (not 25 / 26 quicksave / quickload) that nothing else had switched off, remembered in
-	; the SACK tile's traits _ca (controls 0..13) / _cb (14..27) as bits - a tile outlives loading a save, a temporary
-	; AuxVar does not (1.0: a save loaded in mouse mode left the player frozen). The world goes on. 0 = cursor off,
+	; the SACK tile's traits _ca (controls 0..13) / _cb (14..27) as bits - (1.0: a save loaded in mouse mode left
+	; the player frozen). The world goes on. 0 = cursor off,
 	; those controls back.
 	If iHSFOn == 1
 		ToggleHUDCursor 1
 		Let iHSFD := ToggleHUDCursor
 		If iHSFD != 1
 			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: the HUD cursor could not be switched on - no mouse mode"
+			; (with a gamepad connected JIP gives no HUD cursor)
+			If Eval (PlayerRef.AuxVarGetFlt "*SACKPad") != 1
+				PlayerRef.AuxVarSetFlt "*SACKPad" 1
+				MessageEx "S.A.C.K.: no mouse mode while a gamepad is connected - use the arrow keys, Enter and I"
+			EndIf
 			Return
 		EndIf
 		Let fHSFA := 0
@@ -165,6 +171,22 @@ Begin Function { iHSFOn }
 		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ck" 0
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_mm" 0
+		; the grid is still open: its own keys (take, take all, open) stay taken. EnableControl above also switched on the
+		; key bound to that control (one flag per key), so R reloaded and E opened the game's container menu
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_on") == 1
+			Let sHSFKn := "tao"
+			Let iHSFC := 0
+			While iHSFC < 3
+				If Eval (GetUIFloat ("HUDMainMenu/HSF_Root/SACK/_d" + $iHSFC)) == 1
+					Let iHSFD := GetUIFloat ("HUDMainMenu/HSF_Root/SACK/_k" + sHSFKn[iHSFC:iHSFC])
+					If iHSFD > 0
+						DisableKey iHSFD
+					EndIf
+				EndIf
+				Let iHSFC += 1
+			Loop
+			Sv_Destruct sHSFKn
+		EndIf
 	EndIf
 
 End

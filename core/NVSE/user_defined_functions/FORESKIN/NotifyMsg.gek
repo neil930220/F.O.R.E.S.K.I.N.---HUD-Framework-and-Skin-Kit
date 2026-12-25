@@ -25,12 +25,14 @@ Int iHSFRaw
 Int iHSFI
 Int iHSFN
 Int iHSFHit
+Int iHSFSame
 Int iHSFLm
 Int iHSFLw
 Int iHSFCount
 Int iHSFSlot
 Ref rHSFLine
 String_Var sHSFLn
+String_Var sHSFDig
 
 ; (1.5.0) ShowOff:OnShowCornerMessage handler (NotifyStart.gek hooks it while FORESKIN has the messages): the message
 ; becomes a card - its category from Notify.ini [Rules] (*NtfRule<i>), pickups / removals of the same item merged into
@@ -64,6 +66,8 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 				Let sHSFL1 := sHSFT
 			ElseIf Eval (Sv_Length sHSFL2) < 1
 				Let sHSFL2 := sHSFT
+			Else
+				Let sHSFL2 := sHSFL2 + " " + sHSFT
 			EndIf
 		EndIf
 		Let iHSFI += 1
@@ -108,6 +112,24 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 				If Eval (Sv_Find (sHSFWd) sHSFL1) >= 0
 					Let iHSFHit := 1
 				EndIf
+			ElseIf Eval sHSFHow == "progress"
+				; 6\10: a backslash between two digits (in Chinese and Japanese texts it is also the second half of many letters)
+				Let sHSFDig := "0123456789"
+				Let iHSFSlot := Sv_Length sHSFL1
+				Let iHSFCount := 1
+				While iHSFCount < (iHSFSlot - 1) && iHSFHit == 0
+					Let sHSFT := sHSFL1[iHSFCount:iHSFCount]
+					If Eval sHSFT == "\"
+						Let sHSFT := sHSFL1[(iHSFCount - 1):(iHSFCount - 1)]
+						If Eval (Sv_Find (sHSFT) sHSFDig) >= 0
+							Let sHSFT := sHSFL1[(iHSFCount + 1):(iHSFCount + 1)]
+							If Eval (Sv_Find (sHSFT) sHSFDig) >= 0
+								Let iHSFHit := 1
+							EndIf
+						EndIf
+					EndIf
+					Let iHSFCount += 1
+				Loop
 			ElseIf Eval sHSFHow == "line2"
 				If Eval (Sv_Length sHSFL2) > 0
 					If Eval (Sv_Find (sHSFWd) sHSFL2) >= 0
@@ -233,6 +255,7 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 			Call rHSFFn sHSFT "" sHSFPic 1 1 "save" fHSFSec 1
 		EndIf
 		Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
+		Sv_Destruct sHSFDig
 		Return
 	EndIf
 
@@ -257,15 +280,30 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 				Let iHSFRaw := 0
 			EndIf
 		EndIf
+		; the game writes the count and (s) together: "12 Gauge Shotgun Shell added" is one shell, not twelve (a game in another
+		; language, with a word of its own, may leave the (s) out)
+		Let iHSFN := 1
+		If Eval sHSFWd == " added" || sHSFWd == " removed"
+			Let iHSFN := 0
+			Let iHSFLm := Sv_Length sHSFKey
+			If iHSFLm > 3
+				Let sHSFT := sHSFKey[(iHSFLm - 3):(iHSFLm - 1)]
+				If Eval sHSFT == "(s)"
+					Let iHSFN := 1
+				EndIf
+			EndIf
+		EndIf
 		Let iHSFI := Sv_Find " " sHSFKey
-		If iHSFI > 0 && iHSFRaw == 0
+		If iHSFI > 0 && iHSFRaw == 0 && iHSFN == 1
+			; (the digits in a variable: a "0123456789" written into Sv_Find is taken as a number, so no count was ever found)
+			Let sHSFDig := "0123456789"
 			Let sHSFT := sHSFKey[0:(iHSFI - 1)]
 			; a number only when every letter of the first word is a digit
 			Let iHSFHit := 1
 			Let iHSFLw := 0
 			While iHSFLw < iHSFI
 				Let sHSFWd := sHSFT[iHSFLw:iHSFLw]
-				If Eval (Sv_Find (sHSFWd) "0123456789") < 0
+				If Eval (Sv_Find (sHSFWd) sHSFDig) < 0
 					Let iHSFHit := 0
 				EndIf
 				Let iHSFLw += 1
@@ -295,6 +333,7 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 	If iHSFCat == 3 || iHSFCat == 4
 		Let fHSFV := PlayerRef.AuxVarGetFlt "*NtfMerge"
 	EndIf
+	Let iHSFSame := 0
 	Let iHSFI := 0
 	While iHSFI < 4
 		Let sHSFP := "HUDMainMenu/_HSF+Ntf" + $iHSFI
@@ -326,22 +365,26 @@ Begin Function { sHSFMsg, sHSFIcon, sHSFSnd, fHSFTime }
 					SetUIFloat (sHSFP + "Ratio") 1
 					; (1.4.1) Age = seconds since it came or was refreshed, so a skin's shorter card time (EFT NtfSeconds) holds it too
 					SetUIFloat (sHSFP + "Age") 0
-					Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
-					Return
+					; (no Return inside a loop: xNVSE keeps the loop, and the next Loop of the script that called goes on with it)
+					Let iHSFSame := 1
+					Break
 				EndIf
 			EndIf
 		EndIf
 		Let iHSFI += 1
 	Loop
 
-	If iHSFCount > 1
-		Let sHSFL1 += " x" + $iHSFCount
-	EndIf
-	Call rHSFFn sHSFL1 sHSFSub sHSFPic iHSFCat iHSFCount sHSFKey fHSFSec 0
-	If iHSFRaw == 1
-		Let sHSFT := Call rHSFSafe sHSFL1
-		SetUIString "HUDMainMenu/_HSF+Ntf0Line" (sHSFT)
+	If iHSFSame == 0
+		If iHSFCount > 1
+			Let sHSFL1 += " x" + $iHSFCount
+		EndIf
+		Call rHSFFn sHSFL1 sHSFSub sHSFPic iHSFCat iHSFCount sHSFKey fHSFSec 0
+		If iHSFRaw == 1
+			Let sHSFT := Call rHSFSafe sHSFL1
+			SetUIString "HUDMainMenu/_HSF+Ntf0Line" (sHSFT)
+		EndIf
 	EndIf
 	Sv_Destruct sHSFT, sHSFL1, sHSFL2, sHSFKey, sHSFSub, sHSFPic, sHSFP, sHSFR, sHSFLn
+	Sv_Destruct sHSFDig
 
 End

@@ -1,7 +1,69 @@
-# TODO / status (2026-12-05, release 1.3.0 uploaded)
+# TODO / status (2026-12-25, release 1.4.3 packed)
 
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
+
+## RELEASE FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 - merged into main and packed 2026-12-25 (owner: "合併並打包"), main pushed to GitHub (owner: "推上去"), NOT uploaded
+- HSF_dev_attic/release/1.4.3: zips/ and nexus/ ("READ ME FIRST.txt" has the order and which file goes into which field). Hashes and checks: NOTES "FORESKIN 1.4.3 packed".
+- Order of the upload: S.P.E.R.M. first, as a release on GitHub with the tag sperm-v1.4 (the owner makes it): the pages of S.A.C.K. and B.A.N.K. link to it. Then FORESKIN, EFT, S.A.C.K., B.A.N.K.
+- After it: "Current release" in CLAUDE.md, the date here.
+- B.O.N.E.R. 1.0.1 is packed, not announced (zips/not announced). S.H.A.F.T. 2.0 and TTW Weapon Icons have the files of the last release: no upload.
+- EFT 1.4.3 asks for FORESKIN 1.4.3 (the second digit of its clock's hour is missing on 1.4.2), so chat/eft-clock-digit 4778966 (that line in a form 1.4.2 reads too, as in the owner's dev
+  skin) is not needed for it.
+- editor/test/bank.sh leaves its folder in /tmp (a wine prefix, 390 MB each time): it should clean up after itself.
+
+## The review of 2026-12-23 worked in (chat/release-next = chat/review-fixes + chat/review-fixes-2 + repairs) - in the dev mods since 2026-12-25 01:38, the last repairs since 18:43, TESTED in game by the self tests (chat/selftest, chat/selftest-water), merged into main 2026-12-25
+- Batch 1 (chat/review-fixes): the released files + B.A.N.K. 1.1. Batch 2 (chat/review-fixes-2, on top): everything else, also S.P.E.R.M. 1.4. O.V.U.M. 0.48 is on
+  chat/ovum-review (on chat/ovum-0.16), C.O.N.D.O.M. on chat/condom-review (on chat/condom): neither is in here, neither was tested.
+- The owner's list of what to try in game is one document (link in the project's review thread); the self tests went through it item by item, the table of results is
+  in the same thread. How they work: tools/selftest/README.md (chat/selftest).
+- Repaired on the way, each proven in the game: loops left with Return and quest cards (f475bbb), far places at a low MapZoom (03d1cb0), false hit flashes at Buffout,
+  armour, perks (5befad7, fd6b035, a889cc5), the compass in houses whose north is turned (f5d1620), the Esc that ends typing in the editor (cbe1ad5).
+- Decided by the owner 2026-12-25: EFT hides the game's enemy shield (HideStock=EnemyShield, a word of its own; every other skin leaves the shield). Seen in the
+  game 2026-12-25 17:33 (start 7 of the self tests): away in EFT, there in Vanilla and Outlaw, also after EFT. The prompt at water has rad and water numbers in EFT, CRT,
+  Outlaw now, see below.
+- Repaired after that, start 7 of the self tests (tools/selftest/batch2_names.py): a name with a % sign showed two. On 2026-12-25 14:10 this start showed worse: a % in a name
+  put in by "%n" can take the game down (NOTES 2026-12-25). Every "%n" is gone since then. Seen in the game 17:26 - 17:29: B.A.N.K. 20 times to and fro over such a name,
+  S.A.C.K., the HUD's names, all right; 18:46 (start 8) B.A.N.K.'s own log (*BkDbg) with such names too.
+- S.P.E.R.M. 1.4: goes on after a stop, draws only what a new texture changes, Ctrl+C no longer hangs it, fist weapons are no longer nearly blank (NOTES 2026-12-25).
+- "TTW Weapon Icons" (ttw/) still has two nearly blank pictures: WeapUniqueLoveTap and WeapUniqueJundersBrassKnuckles (Weapon/Left and Weapon/Right). Left as they are on
+  purpose (2026-12-25). S.P.E.R.M. 1.4 draws both right on the player's own computer, and its folder lies below that mod.
+- Found on the way, not repaired: a % in the name of a section of a skin.ini or in the value of an option (choice | 50%,100%) is read as a format while the skin loads (simulator
+  only; no skin or addon of ours has one). Leave such sections out with a line in the log, and join the option's log line.
+- Ideas about "%n" (NOTES 2026-12-25): tell the xNVSE project (ConvertLiteralPercents loses the closing 0; the owner's word first, it is a message to other people), or
+  FORESKIN.dll repairs it in memory for every mod, like varids.cpp: nvse_1_4.dll 6.4.9 +782F0, 46 8B C3 2B C6 -> 8B C3 2B C6 46 (the 0 is moved along).
+- Found on the way, not repaired: StockTick.gek reads y by GetUIFloat and the text by GetUIString with one index (the search for the name line, the "prompt probe" line of
+  the log); the two count from opposite ends (NOTES 2026-12-25). It works by luck, the other tiles have the text "[EMPTY]". GetUIFloatAlt with `:00`, and StockTickAlt.gek with it.
+- Most likely the wrong way round since 2026-12-01, for the same reason: the editor's sample of the prompt has VAL on the left and WG on the right (StockPreview.xml,
+  kPrmSamples in main.cpp, Skin Guide, editor help). The game has WG on the left. Look at an item in Vanilla first. The moves (InfoLeft / InfoRight) are right, only the words are not.
+- Small, not repaired: S.A.C.K. at 600 x 600 in mouse mode: "E DONE" touches the page number. The line under the grid shows the value of a new item, INSPECT that of this one.
+- Not tested: S.P.E.R.M. on a real Windows (its package runs under Wine 11, NOTES 2026-12-25), a gamepad, a keyboard with AltGr, JohnnyGuitar switched off.
+- The owner's own bank.ini needs VendorFilter=1 (the filter of Stewie's Tweaks is on there) - with batch 1 only; chat/bank-hooks has no such key any more. FORESKIN (dev) has its own FORESKIN.ini, BootEnd.gek,
+  Effects.ini and Vanilla skin.ini: copy single files, no deploy.sh from these branches.
+
+## Rads and water at water (chat/water-numbers, merged into chat/release-next 2026-12-25 after the owner's "add them") - in the dev mods since 2026-12-25 18:43, SEEN in the game 17:29 and 18:47 (starts 7 and 8 of the self tests)
+- Channels TgtRads, TgtH2O, TgtHeal with TgtHasRads, TgtHasH2O, TgtHasHeal, read out of the game's own prompt by DxDrink.gek (core), and one line each in EFT, CRT
+  (skin.ini + make_skin.py) and Outlaw (both places of its prompt, the same). Vanilla shows the game's prompt itself: nothing changed there. No DLL, no picture.
+- Seen in the game: open water and a sink in the three skins with hardcore on and off (health stands there without it, "RADS 14 / HP 5"), Outlaw at the thing, a fountain, a
+  toilet, nothing at a missile.
+- Repaired after that: when another mod hides one of the two lines, the wrong one counted as shown (NOTES 2026-12-25, name:index counts from two ends). Seen in the game 18:47:
+  each of the two lines hidden, numbers of five digits, a sink in the three skins.
+- Outside the game: tools/hudsim/test_water.py (428 checks, 29 planted faults). In the game: tools/selftest/batch2_water.py on chat/selftest-water.
+- Not tested: a language patch in the game (the simulator has the words of the German one).
+- In the dev mods with the % repair and the shield, 51 files (DEPLOYED.txt 2026-12-25 18:48:20; the way back: undo.py in HSF_dev_attic/incoming/
+  deploy-20261225-184346-percent-water-shield). The skin.ini of EFT and CRT were merged with the dev copies there (the owner drags things in the game): so again the next time.
+
+## B.A.N.K. 1.1.1 on the game's own trade (chat/bank-hooks, 2026-12-24, on chat/review-fixes-2) - in FORESKIN - BANK (dev), TESTED in game 2026-12-24: self test at Moira and Chet all PASS with BANK.dll 0.6.1, merged into main 2026-12-25
+- Owner's pick from the UI hook catalogue, to ship as part of 1.1.1: Esc (T08-04), stock (T16-03), price (T16-06), the deal (T16-05), list refresh
+  (T24-07), typed keys (T18-03). Not done: opening B.A.N.K. instead of the menu (T08-08): stock, price and deal need the menu's object.
+- BANK.dll 0.6.1 and the scripts belong together (Boot.gek checks the plugin version). Copy both, then restart the game. The deleted scripts (Srcs,
+  StockRef, FacSell, Loose, Move, FindTx, KeyChr) may stay in a dev folder, nobody calls them.
+- The B.A.N.K. of batch 1 (chat/review-fixes) rounds a deal the wrong way round (up to 1 cap); fixed only here.
+- Game tests: section "B.A.N.K. 交易改用遊戲自己的" of the test list. Before every change: `python3 tools/bank/play.py` and `sh editor/test/bank.sh`.
+- `bank_test/` = a self test for the game (dev mod only, package.py does not know it): copy its NVSE folder into FORESKIN - BANK (dev), load a throwaway
+  save, open a trade. It buys, sells and is refused by itself, counts caps and items before and after with the game's own commands and writes PASS / FAIL /
+  SKIP to Config/FORESKIN/BANK_test.log (overwrite). It runs once; BANK_test.done beside the log stops the next one. Take the files out again afterwards.
+  Esc, typing, dragging, sounds and looks stay a job for the eye. `python3 tools/bank/play_test.py` plays it outside the game, with planted faults.
 
 ## B.A.N.K. 1.1 (chat/bank-loose-stock, 2026-12-19): owned loose items + faction stock + BANK.dll - TESTED in game, release candidate
 - Srcs.gek -> *BkLoose (world refs: item types of TESObjectCELL::FillBarterContainer, keys out, carryable lights only).
@@ -32,7 +94,61 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
   Zips now: FORESKIN-1.4.2.zip 5f53c1e78dc96a89 (old 95cfea5d in candidate/old), FORESKIN-EFT-1.4.2.zip da870483b97876d9,
   FORESKIN-SACK-1.1.2.zip d673fef99714c015.
 - RotProbe.gek / StressTick.gek ship inert (gated by [Debug] RotProbe / SlotStress / StressRebuild = 0), like the Bench files.
-- nexus/FORESKIN_nexus_description.bbcode.txt is stale since 1.3.1; FORESKIN_nexus_page.txt is the one kept current.
+- nexus/FORESKIN_nexus_page.txt is the one kept current; FORESKIN_nexus_description.bbcode.txt is its description part, made anew 2026-12-25.
+## Slow strings after a fight or a skin build: FORESKIN.dll repairs xNVSE (branch chat/string-ids, 2026-12-23) - in 1.4.3, seen in the game 2026-12-25, on by default ([Debug] NoIdFix=1 = off)
+- NOTES "2026-12-23 (chat/string-ids)". The branch holds chat/skin-scripts-core; its FORESKIN.dll (1.4.3) = both changes.
+- Look at in game: FORESKIN_editor.log says at the start "xNVSE ids: a new string or array no longer moves the list of free ids". A skin switch right
+  after a fight or after the editor takes about 3 s, not 10. A line "xNVSE ids: N free ids in the list at +1452B4" (strings) or +13C154 (arrays) tells
+  when a pile was made: look at what the other logs say at that time.
+- Then: tell the xNVSE developers (PopFirst in VarMap.h) - the owner's decision. The Nexus text and the readme of 1.4.3 say what it does and how to switch it off.
+
+## The skins' scripts in FORESKIN (branch chat/skin-scripts-core, 2026-12-23, owner "oh,i already try it,yeah,start move it") - in 1.4.3, in main; the self tests used them in the game 2026-12-25 (places far away, marks at the rim, caps line), the rest below is for the eye
+- FORESKIN 1.4.3 (scripts, Channels.xml, DLL), Outlaw 0.2 and CRT 0.1.3 belong together: an old Outlaw on the new FORESKIN still runs on its own
+  scripts, the new ones need the new FORESKIN.
+- Look at in game: FORESKIN.log has "data part ... started" for Outlaw (MapTick, LinesTick, DxMate, DxCaps) and CRT (DxHit), none with EFT or Vanilla.
+  Outlaw as before: map, marks, companion with its name, caps line, room under long texts. CRT: the face looks to the side of a hit.
+  Live switch Outlaw -> EFT -> CRT: the parts stop and start. Editor: a Map widget has a Map section, Size and colours.
+- The same map in the Mojave, in a child world (Strip, Freeside) and in a building: not seen in game with either version.
+
+## Outlaw skin (outlaw/, branch chat/outlaw-skin, 2026-12-22, owner "try this one ... go wild, a preview after you done all") - 0.1.1 played 2026-12-22, all scripts ran; 0.2 = its scripts in FORESKIN (above), in main since 2026-12-25, not released
+- Third skin after four pictures the owner sent: western, round map, cores + bars, weapon box, painted place name. Needs FORESKIN 1.4.2.
+- Checked outside the game only: every option value builds without a complaint or a missing picture (tools/outlaw/test_skin.py), the six
+  scripts in 34 checks (test_script.py), lint clean. Previews: pictures.py, film.py (their map is a made-up stand-in).
+- First run 2026-12-22 (0.1.1, Capital Wasteland, about 2.5 minutes, live switch EFT -> Outlaw -> CRT): 192 widgets, 0 skipped, all six scripts
+  compile, own channels there, map picture found, no error. Load frame 3336 ms. How it looks: the owner has not said yet. Not seen: Mojave, interiors.
+- 0.1.2 (not deployed): [Foreign.B42Inspect] has a fixed place, 800 / 1240. Its size there is a guess.
+- Look at in game, in this order:
+  1. nvse.log: do Tick / MapBuild / World / Scan / Slow / Lines.gek compile? FORESKIN.log: "outlaw: map picture ..." and any "[...] cannot".
+     Money line, companion box, map = the channels of its own work (uio/public/FORESKIN_Outlaw.txt).
+  2. Round map: does the picture show and is it where you are (compare with the Pip-Boy)? Seams between its strips? Frame time.
+  3. Blips: enemies, doors, places; quest target on the rim; Zion, Big MT, DC; buildings = rings; option North = Turning.
+  4. Written place names: the font has negative left kerning, which no font of the game uses. Letters cut or apart -> fonts.py, `shift`.
+  5. Long objectives / messages / names: does the text under them make room (Lines.gek reads T/height and M/height)?
+  6. Companion box (person, Rex, ED-E), caps line, lightning bar in hardcore / rads / breath, key names longer than a letter.
+  7. The world map pictures are dark (average 40 - 58 of 255): is "Lighter map" 20 % enough?
+- Then: real screenshots, Nexus page, name for the page (no trademark of the other game in it).
+
+## CRT skin (crt/, branch chat/crt-skin, 2026-12-22, owner "go wild, a preview after you done all") - 0.1.2 played 2026-12-22, all scripts ran; 0.1.3 (above) in main since 2026-12-25, not released; 0.1.4 = chat/crt-face-color, not merged
+- New skin next to EFT: amber tubes (face, X-ray with heart = HP and lungs = AP, rad lamps, real cartridges in the ammo box, clock) and
+  paper (print-out, clipboard, telegram, compass, polygraph, punched tape, labels). Needs FORESKIN 1.4.2 (Rotate=, Fit=Wrap).
+- Checked outside the game only (tools/hudsim): all 54 option values build without a complaint or a missing picture, the scripts in
+  about 30 situations, all 104 ammo of the game + 69 names of other mods. Previews: tools/crt/preview.py, film.py.
+- Look at in game, in this order:
+  1. nvse.log: do Tick / Hit / Ammo / Label.gek compile? FORESKIN.log: any "[...] cannot", "crt:" lines, any "CrtFace is not a channel"
+     (then UIO did not take uio/public/FORESKIN_CRT.txt)?
+  2. Fonts 23 - 26 there (no box letters)? Do the typed lines sit on the paper's rules (the height is an estimate, TEXT_TOP in draw.py)?
+  3. Face: looks at the side of a hit, OUCH at a big one, grin at a kill, shout while firing, sick from rads, aim / sneak.
+  4. Ammo box: change of ammo and weapon, magazines over 30, cells, flamer; mod ammo without a picture = a "crt: no picture" line.
+  5. Meter needles turn (Rotate= with a formula). Clipboard with long objectives. Labels with chems. Hardcore tubes.
+  6. Frame time (Bench) against EFT; load time.
+- Later: the clipboard counts letters to know how many lines an objective takes (LINES in tools/crt/make_skin.py, 1 in 10 long ones is half
+  a line off). FORESKIN 1.4.2 knows the real height (_th from TextFit.gek), the rows could follow that.
+- Once the own channels (UIO) are seen working in game: tell skin and addon authors about them in the Skin Guide (sections 12 and 15).
+- C.O.N.D.O.M. with this skin: left out ([Skin] Includes=). Its scripts do not ask whether it was loaded (HSFEd/_al): in power armour
+  the boot sounds play and B42 Inspect / Player Limb HUD hide although its HUD is not there - the same with [Addons] CONDOM=0.
+  To do in CONDOM\Boot.gek: leave when HSFEd/_al has no CONDOM. Nicer later: let it take over - [<case>@PowerArmor] Hide=1 for the
+  Medi-Scope, the ammo box, the compass and the polygraph, with IfSetting=[Ini:FORESKIN/Addons/CONDOM/addon:Addon:Api|0]=0.9.
+- Then: real screenshots, Nexus page, name for the page.
 
 ## Rotate= for every widget (branch chat/widget-rotate, 2026-12-19, owner "ok" + "do it fully") - TESTED in game, merged into main 2026-12-19
 - Tested in game 2026-12-19 (9849b20): [HP] Pips, [AP] Bar (with its gradient fill and overlay), [HcFood] Text turn.
@@ -709,7 +825,8 @@ TgtLockText / TgtPrmName (all declared empty; see "reads empty" above) - not cha
   "placement check" at game start logged exactly this: XPNext tile 716.7, computed 1016.7). Renamed to `_bq` in
   Text.gek / TextTick.gek / Bench.gek (dev patched in place). TESTED OK by the user 2026-12-03 22:44 ("ok it work"). Is bf151bc in the released 1.1.0? -> check;
   if yes it is a bug in the release (EFT XP numbers, RAD/SEC) - changelog: "Fixed: texts placed from a parent's right
-  edge sat at its left". The DLL's second full push (769f8ff) is harmless but no longer needed.
+  edge sat at its left". The DLL's second full push (769f8ff) was NOT harmless: with Grow= it moved boxes by
+  the grown width once more (review 2026-12-23, D2-1). Taken out.
   Also: other chats patch the dev mod at the same time (chat/location-clock 22:02 patched Text.gek / DataStart /
   Channels in place) - my whole-file Text.gek copies had dropped its channel list; put back in the dev file. Patch dev
   files in place, do not copy whole files, while several chats are deploying.

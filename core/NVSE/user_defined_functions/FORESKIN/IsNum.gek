@@ -1,0 +1,36 @@
+String_Var sHSFS
+Int iHSFI
+Int iHSFN
+Int iHSFC
+Int iHSFD
+
+; IsNum { text }: 1 when the text is a number however it is written (12.50, 007, +5, -.5), 0 for anything else. The
+; "%g" comparison of Frame.gek and StateReg.gek took those for formulas; they ask here when it says no.
+Begin Function { sHSFS }
+
+	Let iHSFN := Sv_Length sHSFS
+	Let iHSFD := 0
+	If iHSFN < 1 || iHSFN > 12
+		SetFunctionValue 0
+		Return
+	EndIf
+	; (no Return inside a loop: xNVSE keeps the loop, and the caller's next Loop goes on with it. The skin loader stopped
+	; at the first widget placed by a formula, 2026-12-25)
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let iHSFC := Sv_GetChar sHSFS iHSFI
+		If iHSFC >= 48 && iHSFC <= 57
+			Let iHSFD := 1
+		ElseIf iHSFC == 46
+			; (a point)
+		ElseIf iHSFI == 0 && (iHSFC == 43 || iHSFC == 45)
+			; (a sign in front)
+		Else
+			Let iHSFD := 0
+			Let iHSFI := iHSFN
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue iHSFD
+
+End

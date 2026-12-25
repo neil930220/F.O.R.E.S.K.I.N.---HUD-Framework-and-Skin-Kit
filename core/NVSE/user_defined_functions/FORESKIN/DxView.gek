@@ -49,6 +49,10 @@ Begin Function {}
 	PlayerRef.AuxVarSetFlt "*HSFViewZ" fHSFYaw
 	Let fHSFX := PlayerRef.AuxVarGetFlt "*HSFViewP"
 	PlayerRef.AuxVarSetFlt "*HSFViewP" fHSFPit
+	; (also while the addons are still being built: a child keeps the place its parent has when it is built)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFAq/_pend") == 1
+		Let fHSFGap := 1
+	EndIf
 	If fHSFGap == 1
 		SetUIFloat "HUDMainMenu/_HSF+ViewSwayX" 0
 		SetUIFloat "HUDMainMenu/_HSF+ViewSwayY" 0
@@ -103,7 +107,11 @@ Begin Function {}
 	If fHSFMax > 0
 		Let rHSFWas := PlayerRef.AuxVarGetRef "*HSFClipWpn"
 		Let fHSFX := 0
-		If Eval rHSFWas == rHSFItem
+		; another copy of the weapon can have other mods (a bigger magazine): then the size is looked at anew
+		Let fHSFT := Player.GetEquippedWeaponModFlags
+		Let fHSFSw := PlayerRef.AuxVarGetFlt "*HSFClipMod"
+		PlayerRef.AuxVarSetFlt "*HSFClipMod" fHSFT
+		If Eval rHSFWas == rHSFItem && fHSFT == fHSFSw
 			Let fHSFX := PlayerRef.AuxVarGetFlt "*HSFClipMax"
 		Else
 			PlayerRef.AuxVarSetRef "*HSFClipWpn" rHSFItem

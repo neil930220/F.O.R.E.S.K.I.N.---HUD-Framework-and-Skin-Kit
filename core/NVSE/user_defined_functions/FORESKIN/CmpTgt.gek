@@ -1,0 +1,21 @@
+Array_Var aHSFL
+Ref rHSFFn
+
+; CmpTgt { }: the people on the compass, an empty list without ShowOff xNVSE - so the quest, door and place marks of the
+; compass and the map work without it (before, the scripts did not compile at all). *HSFCmpT 2 = it did not compile: not
+; tried again in this game session.
+Begin Function {}
+
+	Let aHSFL := Ar_Construct "array"
+	If Eval (PlayerRef.AuxVarGetFlt "*HSFCmpT") != 2
+		rHSFFn = CompileScript "FORESKIN\CmpTgtSo.gek"
+		If Eval IsFormValid rHSFFn
+			Let aHSFL := Call rHSFFn
+		Else
+			PlayerRef.AuxVarSetFlt "*HSFCmpT" 2
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ShowOff xNVSE is not there: no people on the compass and the map"
+		EndIf
+	EndIf
+	SetFunctionValue aHSFL
+
+End

@@ -1,0 +1,62 @@
+Int iHSFMode
+Int iHSFI
+Int iHSFN
+Ref rHSFB
+Ref rHSFR
+Float fHSFHp
+Float fHSFV
+
+Begin Function { iHSFMode, iHSFN }
+
+	; S.A.C.K.: the item being searched (_qi, a place in the list) stays the same item when the list is made again
+	; (something was taken or put in). 0 = before it is made: note its base form and condition; 1 = after it (iHSFN items):
+	; the place it has now, or nothing searched any more.
+	If iHSFMode == 0
+		Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
+		PlayerRef.AuxVarSetRef "*SACKQb" PlayerRef
+		If iHSFI >= 0
+			Let rHSFB := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
+			If Eval IsFormValid rHSFB
+				PlayerRef.AuxVarSetRef "*SACKQb" rHSFB
+				Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFI
+				PlayerRef.AuxVarSetFlt "*SACKQh" fHSFHp
+			EndIf
+		EndIf
+		Return
+	EndIf
+	Let rHSFB := PlayerRef.AuxVarGetRef "*SACKQb"
+	If Eval (rHSFB == PlayerRef)
+		Return
+	EndIf
+	Let fHSFHp := PlayerRef.AuxVarGetFlt "*SACKQh"
+	Let iHSFI := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi"
+	Let iHSFMode := 0 - 1
+	If iHSFI < iHSFN
+		; still at its place?
+		Let rHSFR := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
+		Let fHSFV := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFI
+		If Eval (rHSFR == rHSFB) && ((Abs (fHSFV - fHSFHp)) < 0.001)
+			Return
+		EndIf
+	EndIf
+	Let iHSFI := 0
+	While iHSFI < iHSFN && iHSFMode < 0
+		Let rHSFR := PlayerRef.AuxVarGetRef "*SACKIt" iHSFI
+		If Eval (rHSFR == rHSFB)
+			Let fHSFV := PlayerRef.AuxVarGetFlt "*SACKHp" iHSFI
+			If Eval (Abs (fHSFV - fHSFHp)) < 0.001
+				Let iHSFMode := iHSFI
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/SACK/_qi" iHSFMode
+	If iHSFMode >= 0
+		; its time goes on (_ii = the item the time belongs to, Tick.gek)
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ii" iHSFMode
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_ii" iHSFMode
+		SetUIFloat "HUDMainMenu/HSF_Root/SACK/_sp" 0
+	EndIf
+
+End

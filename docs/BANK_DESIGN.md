@@ -448,3 +448,17 @@ The BANKPROBE files stay in `FORESKIN (dev)` until M1 replaces them:
   allowed textures, every script path and the cell pools, [Layout] complete and inside 1640 x 880, click tiles on
   their rectangles). `gen_frame.py FOLDER` writes the style files flat into a hand-off folder.
 - Verified: with the default layout the generated Frame_A.xml / Frame_C.xml are byte-identical to 2acc7b5.
+
+## 1.1.1 — the game's own trade does the work (2026-12-24, chat/bank-hooks, untested in game)
+Replaces sections 2, 3, 6 and 7 above and the stock search of 1.1. The stock menu still stays open and hidden; B.A.N.K. no longer copies its rules.
+| What | Before | Now |
+|---|---|---|
+| Stock | Srcs / StockRef / FacSell looked through containers and the cell | BANK:Stock / BANK:Row: the menu's two lists, hidden rows left out |
+| Price | formula in Pack.gek + FORESKIN:BarterDiscount / BuyPerk | the engine's price of that row (0x0072ED00) |
+| Deal | Move / Loose moved item by item, caps by script | BANK:Deal: picks filled in, the engine's deal, all or nothing |
+| Both ways | one side a deal, a tab switch emptied it | *BkDSd holds each row's side; total = floor(sold - bought) in BANK/_dt |
+| Esc | pause menu | one step back, then LEAVE (EscCloses=1) |
+| SEARCH | keys polled every frame | BANK:Type: the game's input queue, in order |
+| Refresh | only after a deal of its own | BANK:Frame: _new 1 when the game built its lists again |
+
+Order of a deal: BANK:Deal op 0, op 1 per row, op 2 (does it, _dok 1 or the reason 2 - 6), op 3 until _rc is 0 (parts of shelf piles).

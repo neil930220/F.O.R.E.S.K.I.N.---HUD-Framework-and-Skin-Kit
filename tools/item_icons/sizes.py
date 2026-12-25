@@ -9,8 +9,15 @@ MAX_W, MAX_H = 7, 4
 VERSION = 'c2'                 # the cell rules: bump when they change (S.P.E.R.M. draws a picture again when its size
                                # or this changes)
 
+def ini_lines(path):
+    """the lines of a player's ini file: UTF-8 (with or without a byte order mark), else cp1252"""
+    data = open(path, 'rb').read()
+    try: return data.decode('utf-8-sig').splitlines()
+    except UnicodeDecodeError: return data.decode('cp1252', 'replace').splitlines()
+
 class Sizes:
     def __init__(self):
+        self.problems = []                      # lines that say nothing useful, for the player
         self.anchor, self.size, self.byname = {}, {}, {}
         self.flip = {}                          # [Flip] EditorID=1: the weapon's picture faces the other way
         self.max = {}                           # [Max] ARMO=4x3: the most cells for a kind of item
@@ -22,7 +29,7 @@ class Sizes:
     def read(self, path):
         if not path or not os.path.isfile(path): return self
         sec = ''
-        for line in open(path, encoding='cp1252', errors='replace'):
+        for line in ini_lines(path):
             line = line.split(';', 1)[0].strip()
             if line.startswith('[') and line.endswith(']'): sec = line[1:-1].lower(); continue
             if '=' not in line: continue
@@ -43,8 +50,13 @@ class Sizes:
                 self.flip[k.lower()] = v.strip() not in ('0', '')
                 continue
             m = re.match(r'^(\d+)\s*[xX]\s*(\d+)$', v)
-            if not m or not k: continue
-            wh = (int(m.group(1)), int(m.group(2)))
+            if sec not in ('anchor', 'size', 'sizebyname', 'max'):
+                self.problems.append('%s: [%s] is not a section (line "%s")' % (os.path.basename(path), sec, line)); continue
+            if not m or not k:
+                self.problems.append('%s: "%s" is not EditorID=<cells across>x<cells down>' % (os.path.basename(path), line)); continue
+            wh = (min(MAX_W, max(1, int(m.group(1)))), min(MAX_H, max(1, int(m.group(2)))))
+            if wh != (int(m.group(1)), int(m.group(2))):
+                self.problems.append('%s: "%s" is taken as %dx%d (1x1 to %dx%d)' % ((os.path.basename(path), line) + wh + (MAX_W, MAX_H)))
             if sec == 'anchor': self.anchor[k.lower()] = wh
             elif sec == 'size': self.size[k.lower()] = wh
             elif sec == 'sizebyname': self.byname[k.lower()] = wh

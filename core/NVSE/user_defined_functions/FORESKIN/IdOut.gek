@@ -1,0 +1,28 @@
+String_Var sHSFL
+Int iHSFId
+Array_Var aHSFP
+String_Var sHSFOut
+String_Var sHSFT
+Int iHSFI
+Int iHSFN
+
+; IdOut { list, id }: the list ",1,2,3," without that id (NotifyQuest.gek).
+Begin Function { sHSFL, iHSFId }
+
+	Let sHSFOut := ","
+	Let aHSFP := Sv_Split (sHSFL) ","
+	Let iHSFN := Ar_Size aHSFP
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let sHSFT := aHSFP[iHSFI]
+		If Eval (Sv_Length sHSFT) > 0
+			If Eval (ToNumber sHSFT) != iHSFId
+				Let sHSFOut += sHSFT + ","
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue sHSFOut
+	Sv_Destruct sHSFOut, sHSFT
+
+End

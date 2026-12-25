@@ -33,6 +33,7 @@ String_Var sHSFG0
 String_Var sHSFG1
 String_Var sHSFG2
 String_Var sHSFG3
+String_Var sHSFGt
 Array_Var aHSFGCol
 Float fHSFGr
 Int iHSFGlow
@@ -389,15 +390,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 						If iHSFK == 0 && iHSFGlow == 1
 							; the glow: GlowScale times the corner, its middle on the corner's middle
 							If iHSFLen == 0
-								Let sHSFTex := sHSFG0
+								Let sHSFGt := sHSFG0
 							ElseIf iHSFLen == 1
-								Let sHSFTex := sHSFG1
+								Let sHSFGt := sHSFG1
 							ElseIf iHSFLen == 2
-								Let sHSFTex := sHSFG2
+								Let sHSFGt := sHSFG2
 							Else
-								Let sHSFTex := sHSFG3
+								Let sHSFGt := sHSFG3
 							EndIf
-							sHSFXml = Sv_Construct "<image name=%qG%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFNm sHSFTex (aHSFGCol[4]) (aHSFGCol[0]) (aHSFGCol[1])
+							sHSFXml = Sv_Construct "<image name=%qG%z%q><filename>%z</filename>%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green>" sHSFNm sHSFGt (aHSFGCol[4]) (aHSFGCol[0]) (aHSFGCol[1])
 							sHSFXml += Sv_Construct "<blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha><zoom>-1</zoom><depth>1</depth>" (aHSFGCol[2]) (aHSFGCol[3])
 							sHSFXml += Sv_Construct "<width><copy %zAim%q/><mul>%g</mul><add>%g</add></width><height><copy %zAim%q/><mul>%g</mul><add>%g</add></height>" sHSFIo (fHSFCw * (fHSFAimS - 1) * fHSFGr) (fHSFCw * fHSFGr) sHSFIo (fHSFCh * (fHSFAimS - 1) * fHSFGr) (fHSFCh * fHSFGr)
 							If iHSFLen == 0 || iHSFLen == 2
@@ -498,13 +499,15 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 					sHSFXml = Sv_Construct "<text name=%qDead%q><x><copy src=%qme()%q trait=%qwidth%q/><div>2</div><mul>-1</mul></x>"
 					sHSFXml += Sv_Construct "<y><copy src=%qparent()%q trait=%q_hh%q/><mul>-1</mul><sub src=%qme()%q trait=%qheight%q/><sub>%g</sub></y><depth>5</depth><justify>1</justify>%z" (2 * fHSFScale) sHSFFont
 					sHSFXml += Sv_Construct "%z<systemcolor>0</systemcolor><red>%z</red><green>%z</green><blue>%z</blue><alpha>%z<mul src=%qparent()%q trait=%q_fa%q/></alpha>" (aHSFCol[4]) (aHSFCol[0]) (aHSFCol[1]) (aHSFCol[2]) (aHSFCol[3])
-					sHSFXml += Sv_Construct "<string>%z</string><zoom>%g</zoom><visible><copy %zOn%q/><eq>2</eq></visible></text>" sHSFDead fHSFZoom sHSFIo
+					sHSFXml += Sv_Construct "<string> </string><zoom>%g</zoom><visible><copy %zOn%q/><eq>2</eq></visible></text>" fHSFZoom sHSFIo
 					If Eval (Sv_Length sHSFXml) < 15000
 						InjectUIComponent (sHSFT) "%z " sHSFXml
 					Else
 						rHSFSafeFn = CompileScript "FORESKIN\SafeInject.gek"
 						Call rHSFSafeFn (sHSFT) sHSFXml
 					EndIf
+					; (the word as it is, also with < or & in it)
+					SetUIString (sHSFT + "/Dead/string") (sHSFDead)
 					If iHSFVb == 1
 						Call rHSFCnt sHSFXml 0
 					EndIf
@@ -531,6 +534,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFXml, sHSFPath, sHSFT, sHSFTex0, sHSFTex1, sHSFTex2, sHSFTex3, sHSFCol
 	Sv_Destruct sHSFBarF, sHSFBarE, sHSFTxtC, sHSFDead, sHSFFont, sHSFIo, sHSFTex, sHSFNm, sHSFDCol
-	Sv_Destruct sHSFVis, sHSFFa, sHSFG0, sHSFG1, sHSFG2, sHSFG3
+	Sv_Destruct sHSFVis, sHSFFa, sHSFG0, sHSFG1, sHSFG2, sHSFG3, sHSFGt
 
 End

@@ -40,7 +40,11 @@
 			<zoom> &scale; </zoom>
 			<width> 50 </width>
 			<height> 50 </height>
-			<!-- HSF: [Stock.Hotkeys] Alpha / Hide -->
+			<!-- HSF: [Stock.Hotkeys] Color, Alpha / Hide -->
+			<systemcolor> <copy> 1 </copy> <onlyifnot src="io()" trait="_HSF+StkHkColOn"/> </systemcolor>
+			<red> <copy src="io()" trait="_HSF+StkHkR"/> </red>
+			<green> <copy src="io()" trait="_HSF+StkHkG"/> </green>
+			<blue> <copy src="io()" trait="_HSF+StkHkB"/> </blue>
 			<alpha> <copy> 255 </copy> <mul src="io()" trait="_HSF+StkHkAlpha"/> </alpha>
 			<x>
 				<copy src="parent()" trait="width"/>

@@ -25,6 +25,7 @@ Begin Function {}
 	If Player.IsSneaking == 0
 		SetUIFloat "HUDMainMenu/_HSF+SneakLevel" 0
 		SetUIFloat "HUDMainMenu/_HSF+SneakMeter" 0
+		SetUIFloat "HUDMainMenu/_HSF+SneakValue" 0
 		SetUIFloat "HUDMainMenu/_HSF+SysSnkOn" 0
 	Else
 		Set fHSFLvl to GetPCDetectionState

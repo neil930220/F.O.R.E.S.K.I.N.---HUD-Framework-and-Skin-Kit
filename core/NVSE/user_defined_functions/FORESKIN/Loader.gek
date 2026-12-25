@@ -74,6 +74,12 @@ Int iHSFSt
 		SetUIString "HUDMainMenu/HSF_Root/HSFRb/_s" ("|" + sHSFSkin)
 	EndIf
 	If iHSFKeep == 1
+		; (another Skin= since: HideStock and the rest below go by the skin that is on the screen)
+		Let sHSFSkin := Call (CompileScript "FORESKIN\SkinName.gek")
+		If fHSFOv == 1
+			Let sHSFSkin := "None"
+		EndIf
+		Let sHSFFile := "FORESKIN/Skins/" + sHSFSkin + "/skin"
 		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin already built in this game session - kept (F11 applies the live keys, the rest needs a restart)"
 	EndIf
 	; (1.5.0) a save loaded while the addons are still built after the first load (HSFAq/_pend): AddonDrain.gek carries
@@ -93,10 +99,14 @@ Int iHSFSt
 
 	Let fHSFBase := GetINIFloat "Skin:BaseHeight" (sHSFFile)
 	If fHSFBase < 1
-		PrintC "[FORESKIN] skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "skin %z: skin.ini not found, or BaseHeight is missing in [Skin]" sHSFSkin
-		Sv_Destruct sHSFSkin, sHSFFile
-		Return
+		; (the Vanilla skin instead, and a word to the player)
+		Let sHSFSkin := Call (CompileScript "FORESKIN\SkinFall.gek") sHSFSkin
+		Let sHSFFile := "FORESKIN/Skins/" + sHSFSkin + "/skin"
+		Let fHSFBase := GetINIFloat "Skin:BaseHeight" (sHSFFile)
+		If fHSFBase < 1
+			Sv_Destruct sHSFSkin, sHSFFile
+			Return
+		EndIf
 	EndIf
 	Let fHSFScale := 960 / fHSFBase
 	; SkinScale (1.4.0): the skin's scale, for addons that read the pixel channels (EnemyScreenX / Y, TgtScreenX / Y ...):
@@ -106,8 +116,9 @@ Int iHSFSt
 	; the skin root; _t0.._t127 = the Text widgets with a {Channel} whose strings TextTick keeps up to date (a plain text
 	; takes no slot: nothing in it changes)
 	sHSFType = Sv_Construct "<rect name=%qHSF_Skin%q><locus>1</locus><x>0</x><y>0</y><visible>1</visible><_sw><copy src=%qscreen()%q trait=%qwidth%q/></_sw><_sv><copy src=%qscreen()%q trait=%qheight%q/></_sv><_sc>0</_sc><_fx>.</_fx><_fk>0</_fk><_tn>0</_tn><_ro>0</_ro><_rq>0</_rq><_rk>0</_rk>"
+	; _af: "|" + the addon's file while one of its widgets is built (AddonOne.gek; CompInj.gek reads it)
 	; _pf: "|" + the skin's file while addons are built (Pal.gek looks a palette name up there first), else "."
-	sHSFType += Sv_Construct "<_pf>.</_pf>"
+	sHSFType += Sv_Construct "<_pf>.</_pf><_af>.</_af>"
 	Let iHSFLen := 0
 	While iHSFLen < 128
 		sHSFType += Sv_Construct "<_t%g>.</_t%g>" iHSFLen iHSFLen
@@ -220,6 +231,11 @@ Int iHSFSt
 		Let iHSFVc := GetINIFloat "Debug:ValueCheck" "FORESKIN/FORESKIN"
 		ForEach aHSFEntry <- aHSFSections
 			Let sHSFName := aHSFEntry["value"]
+			; (JIP's ini functions keep a section name in 64 bytes: a longer one writes past the end)
+			If Eval (Sv_Length sHSFName) > 60
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z]: over 60 letters" sHSFName
+				Let sHSFName := sHSFName[0:40]
+			EndIf
 			Let aHSFIni := Ar_Construct "array"
 			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFXc/_ns") != 1
 				Let aHSFIni := GetINISection (sHSFName) (sHSFFile)
@@ -318,6 +334,8 @@ Int iHSFSt
 					rHSFWidgetFn = CompileScript "FORESKIN\Brackets.gek"
 				ElseIf Eval sHSFType == "CompassStrip"
 					rHSFWidgetFn = CompileScript "FORESKIN\Compass.gek"
+				ElseIf Eval sHSFType == "Map"
+					rHSFWidgetFn = CompileScript "FORESKIN\Map.gek"
 				Else
 					Let iHSFLen := 0
 					PrintC "[FORESKIN] [%z] Widget=%z is not supported yet" sHSFName sHSFType
@@ -367,6 +385,8 @@ Int iHSFSt
 				SetUIFloat ("HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFOk + "/_h" + $iHSFSt) 0
 				Let iHSFSt += 1
 			Loop
+			; (its tile is new and in its normal place: the old skin's anchor is not given back to it)
+			SetUIFloat ("HUDMainMenu/HSF_Root/HSFSt/S" + $iHSFOk + "/_k") 0
 			Let iHSFOk += 1
 		Loop
 		SetUIFloat "HUDMainMenu/HSF_Root/HSFSt/_dirty" 1

@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.4.2
+F.O.R.E.S.K.I.N. 1.4.3
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -18,15 +18,15 @@ your own needs nothing but a text editor or the in-game editor (see FORESKIN_Ski
 
 REQUIREMENTS
 ------------
-- Fallout: New Vegas 1.4.0.525 (Steam or GOG) with xNVSE 6
+- Fallout: New Vegas 1.4.0.525 (Steam or GOG) with xNVSE 6.3.3 or newer
     https://www.nexusmods.com/newvegas/mods/67883
-- JIP LN NVSE Plugin
+- JIP LN NVSE Plugin 56.85 or newer
     https://www.nexusmods.com/newvegas/mods/58277
-- JohnnyGuitar NVSE (used by skins with a floating enemy health bar, and for the quest completed / failed banner)
+- JohnnyGuitar NVSE (nothing of F.O.R.E.S.K.I.N. works without it: no health, no AP, no compass)
     https://www.nexusmods.com/newvegas/mods/66927
 - UIO - User Interface Organizer
     https://www.nexusmods.com/newvegas/mods/57174
-- ShowOff xNVSE (for notification cards: a skin with HideStock=Messages draws the game's corner messages)
+- ShowOff xNVSE (the marks on the compass and the map, and the notification cards)
     https://www.nexusmods.com/newvegas/mods/72541
 - A heap replacer for large load orders: New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the
   game's own memory heap is fixed at 500 MB; a load order of 1000+ mods can fill it before FORESKIN is built, and
@@ -74,7 +74,7 @@ game restart. The editor says which, and its "Rebuild the HUD now" button shows 
 Settings: Data\Config\FORESKIN\FORESKIN.ini (the editor's Settings page changes the common ones):
   Skin          the skin in use (a folder name under Data\Config\FORESKIN\Skins)
   ReloadKey     the F11 key (DirectX scan code, 87 = F11, 0 = off)
-  PeekKey       hold it to show widgets that are hidden by their own conditions (0 = off)
+  PeekKey       hold it to show widgets that ShowOn / ShowBelow / ShowAbove hide (0 = off)
   EditorFreeze  1 = freeze the player while the editor is open
   Snap / Grid   snapping distance (screen pixels) and grid size (skin pixels), 0 = off
   TextEvery     how often texts with a game string (ammo name, enemy name ...) refresh, in frames (default 6);
@@ -123,13 +123,15 @@ COMPATIBILITY
 NON-ENGLISH TEXT / 中文
 -----------------------
 The skins draw the game's own words (item, place and quest names, messages) in the font the skin picks. Game
-fonts 1 - 8 are the ones a language patch (Chinese, Japanese, Korean, Russian ...) replaces, so a skin that uses
-them shows your language. A skin with its own font - the EFT skin's Bender (fonts 27 / 28), Latin letters only -
+fonts 1 - 8 are the ones a language patch (Chinese, Japanese, Korean, Russian, Polish ...) replaces, so a skin that uses
+them shows your language. A skin with its own font - the EFT skin's Bender (fonts 27 / 28), Western Latin letters only -
 shows garbled or empty letters there. 中文 / 日本語 / 한국어 / Русский 亂碼: 改用遊戲字型 (7 / 8)。
 - EFT skin: Shift + F11, Options page, Fonts: Text font 7 and Bold font 8 (or the fonts your patch replaced),
   then restart the game. The letters keep their size ([Fonts] Design=27 in the skin.ini: FORESKIN measures the capitals of the fonts
   the game loaded and draws the picked font at Bender's height; Fit<n>=factor sets one by hand).
   The player's choice is saved in Data\Config\FORESKIN\User\EFT.ini ([Options] FontText=7, FontBold=8).
+- The words a skin writes itself (the Vanilla skin's HP, AP, H2O, FOD, SLP, RAD, CND, TOO HEAVY, NEEDS A KEY ...) are
+  English in every language: change them in its skin.ini (Text=), or in the editor.
 - S.A.C.K. (Font=0 in its addon.ini) follows those two options.
 - The words the notification cards write themselves (TASKS, [ACTIVE], [ SUCCESS ], [ FAILED ]) are in
   Data\Config\FORESKIN\Notify.ini, [Labels] - translate them there.
@@ -181,6 +183,67 @@ CREDITS
 
 CHANGES
 -------
+1.4.3 (2026-12-25)
+- New widget: Widget=Map, a round map with you in the middle. Outside it is the picture of the game's world map (needs
+  JohnnyGuitar NVSE), in buildings and in worlds without one a radar. Quest targets, people, doors, known places. Six
+  lines of skin.ini are enough. Skin Guide section 6.
+- New channels: the companion who is worst off (MateKind, MateHP, MateStamina, MateName, MateCount), your caps and what
+  came or went (CapsNow, CapsDelta, CapsDir), where the last hit came from (HitAngle, HitBearing, HitAge), the picture of
+  the ammo in your weapon by a table of the skin (Source=AmmoPic, ammo.ini). Skin Guide section 12.
+- New channels at water: the rads and the water (or health) that the game's own prompt shows beside Drink (TgtRads, TgtH2O,
+  TgtHeal), for skins that hide that prompt. Skin Guide section 12.
+- New for skins: HideStock=EnemyShield hides the shield the game shows when an enemy's armour held your hit (EFT has it; in
+  every other skin it stays). Skin Guide section 2.
+- New in formulas: Lines.<Widget>, how many lines a text takes. Skin Guide section 8.
+- All of these run only while the skin or an addon uses them: a skin without them costs nothing more. The same now for the
+  active effects (Fx channels).
+- New: a message at the game start when a plugin FORESKIN cannot run without is missing or too old (xNVSE 6.3.3, JIP LN NVSE,
+  JohnnyGuitar NVSE, UIO). Before there was just no HUD.
+- New for skins: [Foreign.<name>] Anchor=Right / Center, for screens that are not 16:9 (editor: "Keeps to").
+- Fixed: a % in a name (your ammo, the thing you look at, an effect, the area) could freeze or crash the game. It was shown
+  twice as well: "50%% ...".
+- Fixed: after a second save load in one session, or one press of the F.O.R.E.S.K.I.N. key, the limb hit flashes, the
+  "new task" card and the quest completed / failed banner did not come any more.
+- Faster: once very many texts were in use at the same time (a fight, a skin change), xNVSE needed up to 30 times as long for
+  every new text of every script, for the rest of the session. FORESKIN.dll changes that one step of xNVSE 6.4.9 in memory;
+  an xNVSE it does not know is left as it is. FORESKIN.ini, [Debug] NoIdFix=1 switches it off.
+- New in skins: a list whose rows move down when a long text above takes a second line (Grow= with Stretch=W, WrapFrom=Top,
+  GrowTall=0). Skin Guide sections 5 and 6.
+- Fixed: a text that goes on in the next line (MaxWidth=) could run up to 6 % past its width, out of its card.
+- Fixed: the quest banner, a card or the quest tracker could fade in with the text of the one before for a few frames.
+- Fixed: withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list.
+- Fixed: ammo names that begin with a letter that is not English (Russian, Polish, Chinese ...) lost their first word.
+- Fixed: the notification card of several equal things picked up at once ("5 Stimpak(s) added") shows the name and the
+  count (Stimpak x5) now.
+- Fixed: the plates of the notification cards and the quest tracker did not grow with their text, and a card above
+  another one that grew was drawn over it.
+- Fixed: a skin that is missing (Skin= misspelled, its mod switched off) left no HUD at all. The Vanilla skin is used
+  and a box says so; switching to such a skin in game leaves the HUD as it is.
+- Fixed (editor): moving, undo, redo and revert put a growing card, its texts and a widget with a formula in X / Y at
+  the wrong place until the next rebuild.
+- Fixed (editor): undo, redo and revert no longer stop the game for seconds; Esc closes the editor again.
+- Fixed (editor): Esc that only ended typing in a text field closed the whole editor.
+- Fixed (editor): skin.ini keeps its comments, blank lines and letters that are not English when it is saved; what you change
+  shows the same as after a rebuild; letters typed with AltGr; the mouse wheel scrolls the panel.
+- Fixed: the prompt's value (VAL) was always 0; open water has its line again; ammo weighs nothing outside hardcore mode;
+  a load door's key shows from both sides.
+- Fixed: after loading an older save no false "caps", quest or place cards and no kill mark for an enemy of the other game.
+- Fixed: loading a save counted as putting on or taking off the power armour (its ages StPAAge / StPAOffAge started anew).
+- Fixed: several new quests or objectives at once came as one card; a card is no longer pushed off before you could read it.
+- Fixed: state sections ([<Widget>@<State>]) of a widget inside another one, and after a skin switch.
+- Fixed: in a house whose north is not the world's (half of them) the compass and the round map point where the game's own map
+  of the house does (needs JIP LN NVSE 56.85 or newer).
+- Fixed: a chem that ends, armour and clothes put on or taken off no longer flash like a hit or glow like a heal.
+- Fixed: a value written as A if COND else B was read by some keys only (the clock of the EFT skin had no second hour digit).
+- Fixed: the XP bar stood at 0 after a load until XP came in, the enemy bar hung too low over some creatures, and a magazine
+  made bigger by a weapon mod was not noticed.
+- Fixed: ShowBelow= / Opacity= / Tint= in some combinations, Fill= of turned pictures, 12-hour clocks, compass and round map
+  without ShowOff NVSE, the names of colours for map markers.
+- Scripts: no Return out of a While / ForEach any more. xNVSE leaves such a loop open, and the script that called goes on
+  with it. For your own scripts: Break, then Return after the loop.
+- The F7 test key of the notification cards is off (Notify.ini, TestKey=65 brings it back).
+- Fixed: the 3D INSPECT window of S.A.C.K. could crash the game when a save was loaded while it was open.
+
 1.4.2 (2026-12-19)
 - New: long texts keep to a width. Text MaxWidth= with Fit=Wrap (the default: on in the next line), Shrink (smaller
   letters, down to MinFit=) or Both - quest names, notification cards, the tracker. Skin Guide section 6.

@@ -1,0 +1,32 @@
+Ref rHSFB
+Float fHSFV
+Ref rHSFX
+Array_Var aHSFIt
+Int iHSFTy
+Int iHSFN
+Int iHSFI
+Float fHSFW
+Float fHSFC
+
+Begin Function { rHSFB, fHSFV }
+
+	; How many of base rHSFB with unit value fHSFV the player has, counted in the inventory itself (JIP), not in B.A.N.K.'s
+	; lists: ShowOff's value of every stack
+	Let iHSFTy := GetType rHSFB
+	Let aHSFIt := PlayerRef.GetAllItemRefs iHSFTy 0 0 0
+	Let iHSFN := Ar_Size aHSFIt
+	Let fHSFC := 0
+	Let iHSFI := 0
+	While iHSFI < iHSFN
+		Let rHSFX := aHSFIt[iHSFI]
+		If Eval (rHSFX.GetBaseObject) == rHSFB
+			Let fHSFW := rHSFX.GetCalculatedItemValue
+			If Eval (Abs (fHSFW - fHSFV)) < 0.06
+				Let fHSFC += rHSFX.GetRefCount
+			EndIf
+		EndIf
+		Let iHSFI += 1
+	Loop
+	SetFunctionValue fHSFC
+
+End

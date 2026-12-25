@@ -1,0 +1,118 @@
+Ref rHSFAmmo
+String_Var sHSFTxt
+String_Var sHSFBase
+String_Var sHSFVal
+String_Var sHSFCh
+Array_Var aHSFMap
+Array_Var aHSFE
+Array_Var aHSFHalf
+Array_Var aHSFPat
+Array_Var aHSFP
+Float fHSFTag
+Float fHSFLen
+Int iHSFHit
+Int iHSFI
+Int iHSFJ
+Int iHSFL
+
+Begin Function { rHSFAmmo }
+
+	; CRT skin: the words on the paper label under the cartridges and the kind of load beside the digits (Ammo.gek calls it).
+	; The label is the name up to the first bracket or comma, whole words, at most 16 letters; it goes straight into the three
+	; labels AmmoName, AmmoNameM, AmmoNameL (the pen, the typewriter, a smaller typewriter: skin.ini shows the one that fits).
+	; The load is a number from [Tags] in config/FORESKIN/Skins/CRT/ammo.ini, 0 none, 99 none of them but short enough to show
+	; as it is written. Gives back letters / 100 + (load + 0.5) / 10000.
+	Let sHSFBase := GetUIString "HUDMainMenu/_HSF+AmmoNameUp"
+	Let sHSFTxt := GetEditorID rHSFAmmo
+	Let sHSFTxt := " " + sHSFBase + " " + sHSFTxt + " "
+	Let sHSFTxt := Sv_ToLower (sHSFTxt)
+
+	Let iHSFI := Sv_Find "(" sHSFBase
+	If iHSFI > 1
+		Let sHSFBase := sHSFBase[0:(iHSFI - 1)]
+	EndIf
+	Let iHSFI := Sv_Find "," sHSFBase
+	If iHSFI > 1
+		Let sHSFBase := sHSFBase[0:(iHSFI - 1)]
+	EndIf
+	; too long: up to the last space that fits
+	Let iHSFL := Sv_Length sHSFBase
+	If iHSFL > 16
+		Let iHSFI := 16
+		Let iHSFJ := 1
+		While iHSFJ == 1
+			Let sHSFCh := sHSFBase[iHSFI:iHSFI]
+			If Eval sHSFCh == " "
+				Let iHSFJ := 0
+			Else
+				Let iHSFI := iHSFI - 1
+				If iHSFI < 4
+					Let iHSFI := 16
+					Let iHSFJ := 0
+				EndIf
+			EndIf
+		Loop
+		Let sHSFBase := sHSFBase[0:(iHSFI - 1)]
+	EndIf
+	; no spaces at the end
+	Let iHSFJ := 1
+	While iHSFJ == 1
+		Let iHSFJ := 0
+		Let iHSFL := Sv_Length sHSFBase
+		If iHSFL > 1
+			Let sHSFCh := sHSFBase[(iHSFL - 1):(iHSFL - 1)]
+			If Eval sHSFCh == " "
+				Let sHSFBase := sHSFBase[0:(iHSFL - 2)]
+				Let iHSFJ := 1
+			EndIf
+		EndIf
+	Loop
+	If iHSFL < 1
+		Let sHSFBase := " "
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoName/T/string" (sHSFBase)
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoNameM/T/string" (sHSFBase)
+	SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSF_AmmoNameL/T/string" (sHSFBase)
+
+	Let iHSFHit := 0
+	Let fHSFTag := 0
+	Let aHSFMap := GetINISection "Tags" "FORESKIN/Skins/CRT/ammo"
+	If Eval (Ar_Size aHSFMap) > 0
+		ForEach aHSFE <- aHSFMap
+			If iHSFHit == 0
+				Let sHSFVal := aHSFE["value"]
+				Let aHSFHalf := Sv_Split (sHSFVal) ">"
+				If Eval (Ar_Size aHSFHalf) == 2
+					Let sHSFVal := aHSFHalf[0]
+					Let aHSFPat := Sv_Split (sHSFVal) "|"
+					ForEach aHSFP <- aHSFPat
+						If iHSFHit == 0
+							Let sHSFVal := aHSFP["value"]
+							If Eval (Sv_Find (sHSFVal) sHSFTxt) >= 0
+								Let iHSFHit := 1
+								Let sHSFVal := aHSFHalf[1]
+								Let fHSFTag := ToNumber sHSFVal
+							EndIf
+						EndIf
+					Loop
+				EndIf
+			EndIf
+		Loop
+	EndIf
+	If iHSFHit == 0
+		Let fHSFTag := GetUIFloat "HUDMainMenu/_HSF+AmmoHasVar"
+		If fHSFTag == 1
+			Let sHSFVal := GetUIString "HUDMainMenu/_HSF+AmmoVarUp"
+			Let iHSFJ := Sv_Length sHSFVal
+			Let fHSFTag := 0
+			If iHSFJ < 8
+				Let fHSFTag := 99
+			EndIf
+		EndIf
+	EndIf
+	Let fHSFLen := iHSFL
+	Let fHSFLen := fHSFLen / 100 + (fHSFTag + 0.5) / 10000
+	SetFunctionValue fHSFLen
+	Sv_Destruct sHSFTxt, sHSFBase, sHSFVal, sHSFCh
+
+End

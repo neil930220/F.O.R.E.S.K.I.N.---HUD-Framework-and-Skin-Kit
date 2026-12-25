@@ -67,7 +67,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	Let fHSFSx := GetUIFloat "HUDMainMenu/HSF_Root/SACK/x"
 	Let fHSFSy := GetUIFloat "HUDMainMenu/HSF_Root/SACK/y"
 	; the picker's keys: 1 - 9, 0, numpad 1 - 9, 0, Backspace, Enter, numpad Enter
-	Let aHSFK := Ar_List 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 79, 80, 81, 75, 76, 77, 71, 72, 73, 82, 14, 28, 156
+	; (Ar_List keeps 20 values at most)
+	Let aHSFK := Ar_List 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 79, 80, 81, 75, 76, 77, 71, 72, 73, 82
+	Ar_Append aHSFK 14
+	Ar_Append aHSFK 28
+	Ar_Append aHSFK 156
 	Let aHSFDg := Ar_List 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0
 	Let iHSFN := Ar_Size aHSFK
 
@@ -203,7 +207,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			SetUIFloat "HUDMainMenu/HSF_Root/SACK/Ctx/visible" 1
 			PlayerRef.AuxVarSetFlt "*SkCs" 1
 			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: menu on %n - index %g, most %g, at %g %g" rHSFB iHSFIx fHSFMax fHSFX fHSFY
+				Let sHSFT := Sv_Construct " - index %g, most %g, at %g %g" iHSFIx fHSFMax fHSFX fHSFY
+				Call (CompileScript "SACK\LogN.gek") "sack: menu on " rHSFB sHSFT
 			EndIf
 			Sv_Destruct sHSFA sHSFT sHSFP
 			Return
@@ -473,8 +478,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		EndIf
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/x" (fHSFX - fHSFSx)
 		SetUIFloat "HUDMainMenu/HSF_Root/SACK/Amt/y" (fHSFY - fHSFSy)
-		Let sHSFT := Sv_Construct "%n" rHSFB
-		Let sHSFT := Sv_ToUpper (sHSFT)
+		Let sHSFT := GetName rHSFB
+		Let sHSFT := Call (CompileScript "SACK\Upper.gek") sHSFT
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/N/string" (sHSFT)
 		Let sHSFT := Sv_Construct "/ %.0f" fHSFMax
 		SetUIString "HUDMainMenu/HSF_Root/SACK/Amt/M/string" (sHSFT)
@@ -511,11 +516,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			If iHSFAct == 10
 				Call rHSFFn 0
 			Else
-				If fHSFAm < 1
-					Let fHSFAm := 1
+				; (0 = nothing taken)
+				If fHSFAm >= 1
+					PlayerRef.AuxVarSetFlt "*SkAq" fHSFAm
+					Call rHSFFn 4
 				EndIf
-				PlayerRef.AuxVarSetFlt "*SkAq" fHSFAm
-				Call rHSFFn 4
 			EndIf
 		EndIf
 		Let iHSFAct := 99

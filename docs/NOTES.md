@@ -8,7 +8,8 @@ Run 1 (skeleton 0.1, before the UI base bridge): game started, save loaded, no c
 - Container `visible` holds the flag bit, not 0/1: HitPoints 2, Radiation 4, Sneak 128, Messages 256,
   Info 512 (or 1 when the prompt code sets it), Enemy 1 or 8, ActionPoints 1.
 - SUP GetHUDVisibilityFlags (no args) = 131007 = 0x1FFBF (reticle bit 0x40 off in this setup).
-- name:index paths work in GetUIFloat and GetUIString; index order = creation order
+- name:index paths work in GetUIFloat and GetUIString; index order = creation order for GetUIFloat, the other way round for
+  GetUIString (2026-12-25, "name:index counts from two ends")
   (ActionPoints/meter:0 has _TotalWidth 300 = AP, meter:1 has 60 = CND).
 - ActionPoints right texts read ARMOR / WEAPN / AMMO: labels come from Stewie's Tweaks (its ini
   contains WEAPN) - the engine side of this install is patched, so engine nodes are setup-dependent.
@@ -855,6 +856,8 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
 - Now a rect + child images (same trick as reticle_center); offsets/alpha/colour from io() channels
   (_HSF+StkPrm*, _HSF+StkPrmSep*) so it works even if the tile is not a direct child of Info. Untested in game.
 - Info row split (2026-11-30, chat/info-separator): from the old probe the Info tiles are
+  (2026-12-25: the words of this probe count from the last tile, its numbers from the first, so they belong together
+  crosswise: "name:index counts from two ends", 2026-12-25)
   justify_center_text:0 [EMPTY] / :1 lock (y 65) / :2 name (y 2), justify_right_text:0 VAL value / :1 WG value,
   justify_left_text:0 VAL / :1 WG (y 60), info_seperator:0 (no x trait, y 32, 500x136, zoom -1). Their x were all
   -5000 (DIP), so the real x is unknown - StockTick now logs it ("prompt layout: ..."). The editor sample had the name
@@ -974,6 +977,7 @@ Remaining for the EFT look: Icon, Bar outline/frame/recess/gradient, radiation c
   the type's own section. PushPrmSample sets _HSF+SysPvPrm and the sample strings / _row with one LiveBatch.
 - DxPrompt writes _HSF+TgtPrmSet (-1 none, 0 = [Stock.Prompt] for the editor's Default preview); StockTick uses it.
 - The prompt sample had WG left / VAL right; the game has VAL left (justify_left_text:0 x 10), WG right (x 165).
+  (2026-12-25: most likely wrong, x and word of one index are two different tiles: "name:index counts from two ends".)
   Swapped in StockPreview.xml, Skin Guide and editor help. After that the sample values show (user).
 - 2026-12-01: SetUIString / SetUIFloat do NOT create a trait that the XML did not declare (the HSFTyW widget list
   stayed empty, per-type moves did nothing). Declare every slot up front (HSFTyW _w0.._w39, like HSFReg _d0.._d39).
@@ -2228,8 +2232,10 @@ its short name top right; before anything is found the area says "UNSEARCHED".
   itself after days): the new things have to be searched. Not tested in game yet.
 
 ## S.A.C.K. 1.0 fix before upload: loading a save forgot every search (2026-12-05)
+- (Corrected 2026-12-23 from JIP's source, serialization.h:217: "*" AuxVars are NOT cleared when a save loads, only
+  when the game ends. They keep the values of the save played before; reset them by hand after a load.)
 - The container's search state was JIP temporary AuxVars (*SACKSt / *SACKRv / *SACKDn / *SACKFb / *SACKFh): not saved,
-  and cleared when a save loads (user). Now SACKSt / SACKRv / SACKDn / SACKFb / SACKFh, saved in the co-save. The
+  gone after a game restart. Now SACKSt / SACKRv / SACKDn / SACKFb / SACKFh, saved in the co-save. The
   put-in snapshot (*SACKSn / Sc / Sd) and the per-list values on the player stay temporary. Searches made before
   this change are not carried over. Not tested in game yet.
 
@@ -2697,7 +2703,7 @@ DxFloat / DxPosture / DxAmmo / DxDT / DxBreath / DxExplosive / Preview / Hotkey 
 MarkerTick by section (us a call): statics scan 115 (Megaton, 345 refs) / **425-470 (wasteland, 900-1700 refs)**; the same with
 base form `MapMarker` **52-62 with exactly the same marker count every run (7/7, 6/6, 4/4, 1/1, 0/0)** - WP2 step A filter
 confirmed. Worldspace persistent cell (32 0 1 0 0 MapMarker) returned **0 refs** outdoors (TTW Capital Wasteland) - that
-form does not work here, do not use it. GetCompassTargets 6 -> 29-53, doors 7 -> 49-63. CompileScript MarkerSlot 1.6.
+form does not work here (2026-12-25: it was the angle 0, see there; with 180 it gives all places). GetCompassTargets 6 -> 29-53, doors 7 -> 49-63. CompileScript MarkerSlot 1.6.
 **One MarkerSlot call 224 (run 1) - 287 us** (same values every call: SetUIString filename / distance string each time).
 Empty Ar_Construct **0.9 us in run 1, 46-50 us in every later run, also out of combat and indoors**: the slow
 string/array state of NOTES 2026-12-02 is now there most of the time (cause still unknown; SACK\Tick leaves ~2 string
@@ -3706,7 +3712,7 @@ fault found. Three findings from FORESKIN.prev.log (22 bench runs, sessions 82-8
     not in a menu, and Bald heard it that way since 0.6; B.A.N.K.'s "PlaySound x 1" lesson was for BarterMenu).
   - Found.gek {base form}: when an item is found (examined, Tick mode 1) the item's own pick-up sound (GetPickupSound),
     else UIItemGenericUp - [SACK] RevealSound=1 (*SACKRvS); RevealSound=0 falls back to the old SearchSound tick. At
-    most one every 90 ms (*SACKRvT). Log=1 writes "sack: found sound <form> for <name>". The turning-up phase
+    most one every 90 ms (*SACKRvT). Log=1 writes "sack: found sound for <name>: <form>". The turning-up phase
     (UNSEARCHED plate) plays nothing per item - items are only counted there, not revealed.
 - Owner asked 12:41Z "does take stuff got sound?": yes since 0.x (Take.gek: the item's pick-up sound, once per take). 1.2 (coordinator relay): items without a pick-up sound now play UIItemGenericUp, as Found.gek does; inline in Take.gek (LibPickupSound no longer used there).
 
@@ -4243,7 +4249,8 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   0x0072e6c0 (service flags: 40/41 flag 1, 24 flag 2, 31/50/103 flag 0x400, 46 keys never, 49 value>0 and 0x400, 25
   flag 8, 47 by equip type 10/11/12/13 -> 0x20/0x40/0x10/0x4; plus playable / name / gold) and the player side with
   BarterMenu_PlayerFirstPassFilterFunc 0x0072e570 (playable, quest, gold, name, keys). B.A.N.K. Pack.gek uses its
-  service block for the SELL side and now for the loose items; the trader's own / container items still skip it.
+  service block for the SELL side and now for the loose items; the trader's own / container items
+  go through it too since 1.1.1.
 - Loose buy: stock removes ownership and adds the world ref to the player (vtable+0x3d0). Loose.gek: SetOwnership
   (no owner = player) + Activate PlayerRef (default activation, no OnActivate), logs if the player count did not rise.
 - BANK.dll 0.1 (2026-12-19): B.A.N.K.'s own helper plugin like OVUM.dll. BANK:FactionSell reads traits _fsh/_fsl
@@ -4267,6 +4274,7 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
   load with GetPrivateProfileIntA through the MO2 VFS); load / event / error lines always.
 
 
+<<<<<<< HEAD
 ## J.E.R.K. prototype (hand-charged flashlight, `jerk/`, 2026-12-24) - not yet run in game
 - VegasShaders 1.1.5 draws the flashlight and rewrites the Pip-Boy light every frame (its src/effects/Flashlight/
   Flashlight.cpp:322-341), so SetLightTraitNumeric / SetNiLightValue on that light do not last. What a script can change
@@ -4352,3 +4360,379 @@ cell owner is not checked (harmless: the explicit fallback gives the same owner)
 - The clips hold 62 bones of the game's 1st-person skeleton each: fixed distances between the joints (the skeleton's own numbers, no movement) and
   rotations from our tools. No key comes from another KF; the tools open KFs only to play our own again.
 - `jerk/tools/page.py OUTDIR`: the four pictures for the page. The arms in them are the plain game's.
+=======
+# 2026-12-22 (chat/crt-skin): the CRT skin and tools/hudsim
+- tools/hudsim runs the real Loader / widget / per-frame scripts in Python on a made-up HUD and draws the tiles. It found, without a
+  game start: wrong Frames= counts, missing pictures, formulas that cannot be read, texts too long for their place.
+- Found with it in the EFT skin (not changed): [LocH2] has `Frame=ClkRoll12H2 if Opt.Clock == 1 else ClkRollH2` -> log "[LocH2] Frame=[...]
+  cannot be read (Frames= needs a Frame= formula)": the clock has no second hour digit. Not checked in game.
+- The CRT skin's channels: CrtFace (face + pulse), CrtRow / CrtRounds (ammo row, kind, letters, load), CrtPic (the row's picture). How they
+  are packed: tools/crt/README.md. Font slots 23 - 26 (EFT / S.A.C.K. 27 / 28).
+- Own channels for a skin (0.1.2; 0.1 used Var5 - Var7 and Pic7): uio/public/<Name>.txt with "<Name>\Channels.xml::HUDMainMenu" / "true" and
+  menus/prefabs/<Name>/Channels.xml with root traits <_HSF+Xyz> 0 </_HSF+Xyz>. Expr.gek and Icon.gek (Source=) take any _HSF+ trait that is on
+  the root, so skin.ini reads them like FORESKIN's. The same way FORESKIN's own channels get onto another mod's HUD (overlay mode, seen
+  working 2026-12-03) - for a skin NOT SEEN in game yet.
+- Why: Var0 .. Var7 are not free in practice. C.O.N.D.O.M.'s Tick.gek runs every frame with any skin and without asking whether the addon was
+  loaded: Var0 and TintR/G/B always, Var4 back to 0 whenever no power armour is on, Var2 / Var3 / Var6 / Var7 / Var1 around power armour.
+- Frames= takes 2 - 32. A text's own T/string may be set by a skin's script when the text is static (the label on the ammo box); it is
+  blank again after a rebuild (F11, live switch): Tick.gek looks for the first text "- - -" and does the label once more.
+
+# 2026-12-22 (chat/third-skin): the Outlaw skin
+- Pictures of the world maps (read from the owner's game): the WRLD form's ICON, e.g. WastelandNV interface\\worldmap\\wasteland_nv_1024_no_map.dds,
+  Capital Interface\\Worldmap\\Wasteland_2048_no_map.dds; Strip, Freeside, Megaton ... have none and use the parent world's. GetWorldSpaceMapTexture
+  (JohnnyGuitar) gives the path. The land fills 0.1016 - 0.8984 of the picture. Any size of picture works (filewidth).
+- GetWorldMapPosMults x y: 0..1 of the whole picture, y down, child worlds already turned into the parent's; does nothing in interiors.
+- A round picture without a mask: HUD tiles cannot be clipped to a circle, so the map is about 50 strips of the same picture (cropx / cropy), each as
+  wide as the circle there, their stepped ends under the dark rim (MapBuild.gek). Only the strips' shared parent traits change per frame.
+- Choices of an Option are ONE word each: Options.gek splits the list at spaces too ("Turns with you" was never found, silently the default).
+- Text that wraps: its lines = T/height over M/height (or font line * zoom). Lines.gek packs them to the base of 4 into OutLines for the formulas.
+- Own channels (0.1.1; 0.1 used Var1 - Var7, which C.O.N.D.O.M. overwrites): OutPaid, OutPay, OutMate, OutMateHP, OutMateStr, OutKind, OutLines. Fonts 16 - 20 (MAPMO 21 / 22, CRT 23 - 26, EFT 27 / 28).
+
+
+# 2026-12-23 (chat/skin-scripts-core): the skins' scripts moved into FORESKIN (1.4.3)
+- What Outlaw and CRT had written for themselves is the framework's now: Widget=Map (Map.gek builds the tile `Map` in the widget, MapBuild.gek the
+  strips and marks at MapTick's first run, MapScan.gek the marks, MapWorld.gek the picture's path - the only file that needs JohnnyGuitar), companion
+  (DxMate), caps (DxCaps), hits (HitEvt = xNVSE's OnHit, DxHit), Lines.<Widget> (LinesReg / LinesTick), ammo -> picture (LibAmmoMap, DxAmmoPic).
+- They run only when asked for. Need.gek { channel, channel } sets _HSF+Use...; Expr.gek, Text.gek and Icon.gek (Source=) call it; DxUse.gek (every
+  15 frames) starts and stops the loops; NeedZero.gek clears the flags before a rebuild (Rebuild.gek). A new channel of that kind: Channels.xml, the
+  lists in Need.gek AND in Expr.gek (it only calls Need for names in its list), Text.gek's list if it is a text, DxUse.gek, NeedZero.gek.
+- Lines.<Widget> is a channel on the root (_HSF+Ln<i>), not the text's own tile: a widget may only point at widgets built before it.
+- Stayed in the skins: CRT's face, pulse and the words on the paper label; Outlaw's choice of the handwriting, key names, pistols drawn larger.
+- Seen in game with the skins' own copies (2026-12-22 23:47, log): all scripts compile, the map finds the Capital Wasteland's picture, own UIO
+  channels work. The FORESKIN versions: simulator only.
+- tools/hudsim/test_need.py: small skins made on the spot, what starts for which key. Outlaw drawn before and after: the same pictures.
+
+# 2026-12-23 (chat/string-ids): strings and arrays stay slow after a fight or a skin build - xNVSE's list of free ids
+- Seen: live switch to the CRT skin 10,396 ms (22nd 23:50:04) where Outlaw took 3336 and EFT 2344. The skin is not heavier: script work counted in
+  tools/hudsim within 1 % of EFT (1.117 / 1.130 million statements, 16,596 / 16,976 UDF calls). In the stall log 21 of 29 samples of those 11 s stand
+  at VCRUNTIME140.dll+E8AE (`rep movsb`), called from nvse_1_4.dll+D50CD = VarIDs::PopFirst (VarMap.h:14) in VarMap<StringVar>::GetUnusedID.
+- Cause: xNVSE keeps the ids of deleted variables in a sorted list (availableIDs) and gives a new one the FIRST id, so all the others move down by 4
+  bytes, for every new string and every new array. The list is as long as the most variables that were ever alive at the same time in the session and
+  never gets shorter. It explains three older findings here: 12-02 (new string 1.5 -> 37-40 us in and after combat, next id 51,921), 12-07 ("slow
+  arrays follow the id a new array gets": low id = long list), 12-16 (rebuild in a fight 11 s instead of 3.5).
+- Measured outside the game (2026-12-23 00:48, owner's PC, wine 11.23, copies of nvse_1_4.dll 6.4.9 and of the game prefix's VCRUNTIME140 14.44), one
+  string made and deleted with N free ids below one in use; arrays the same within 5 %:
+  | free ids | xNVSE alone | with this FORESKIN.dll |
+  |---|---|---|
+  | 1,000 | 0.82 us | 0.12 us |
+  | 10,000 | 7.9 us | 0.08 us |
+  | 50,000 | 40 us (= the 37-40 us of 12-02) | 0.08 us |
+  | 100,000 | 81 us | 0.09 us |
+  | 60,000 temporary strings in one go | 3200 ms, clean-up 193 ms | 4 ms, clean-up 85 ms |
+  300,000 random steps with strings and 100,000 with arrays through xNVSE's own functions: every text right, no id twice. NOT run in the game yet.
+- Not known: what made the list long on the 22nd (O.V.U.M. was open 23:47:56 - 23:48:17, the editor pushed everything four times 23:49:41 - 52, there
+  was a fight). In a fight temporary strings are freed only at the end of the frame (12-02), so one build in that state leaves a pile.
+- Repair (editor/src/varids.cpp, FORESKIN.dll 1.4.3): NVSEPlugin_Load looks for the two places in nvse_1_4.dll by their machine code (6.4.9: +D509F
+  strings, +7FB5 arrays) and lets both call TakeId: free ids above the highest one in use are forgotten (xNVSE counts on from there by itself), of
+  more than 1024 left the highest is taken (nothing to move), of fewer the lowest as before. Not exactly two places = another xNVSE: nothing is
+  changed. [Debug] NoIdFix=1 switches it off. FORESKIN_editor.log: "xNVSE ids: ..." at the start, and one line each time the longest list has doubled
+  (from 8192): when it happens tells what makes the pile. +1452B4 = strings, +13C154 = arrays.
+- Do not simplify it to "take the last id": ids of strings that live on are written into the save, and a load does not list the gaps between them as
+  free, so they would grow with every load (test: 336,699 after 60 sessions, 201 with xNVSE's own rule and with TakeId).
+- The DLL must stay loaded from then on (xNVSE jumps into it): NVSEPlugin_Load must not return false after FixVarIds.
+- Not repaired: the end of a pile (the 85 ms). Temporary strings go from the highest id down and each is put in front of the ones before it.
+- xNVSE 6.4.9 (nvse_1_4.pdb matches): VarMap<T> = 64 bytes: vars +0 (buckets, count, entries), usedIDs +C, tempIDs +18, availableIDs +24 (each keys,
+  count, room), cache +30, lock +38. g_StringMap +145290, g_ArrayMap +13C130; StringVarMap::Add +D4A00, Get +439A0, Delete +AE4B0, Clean +D4E10
+  (once a frame); ArrayVarMap::Create +7F90, Delete +9B50. xNVSE itself is the right place for this: VarMap.h, PopFirst.
+- Tests: `sh editor/test/run.sh` (xNVSE's own machine code as bytes, 11 tests), `sh editor/test/run.sh <folder>` also runs the real nvse_1_4.dll with
+  this FORESKIN.dll under wine, without the game.
+- wine 9.0 of Ubuntu 24.04 aborts ("free(): invalid pointer") while it makes a prefix when /run/user/<uid> does not exist: mkdir it.
+
+# 2026-12-23 (chat/review-fixes, chat/review-fixes-2): the whole-codebase review worked in - simulator and test programs only, NOT run in the game
+Every finding with proof is in the project file code-review/all-findings.md (ids C1-1 .. X1-n). Batch 1 = what was wrong in released files, a
+branch of its own that can ship alone; batch 2 = the rest, on top of it. What a later change needs to know:
+- **"*" AuxVars live over a save load and a new game** (only the end of the game clears them). What a script remembers of "before" must be
+  forgotten in ln_FORESKIN.txt (runs at once at a load; Boot.gek comes StartDelay seconds later and the old callbacks run until then). It now also
+  sets SysPAWas / StPAOffAge, or a load looks like armour put on or taken off (C.O.N.D.O.M. played its shutdown).
+- Small helpers, one job each: IsNum (is the text a number, however written), Upper (capitals, leaves double-byte letters alone), CutTxt (cut to
+  bytes, no letter in half), MkCol (a marker colour), IdOut (an id out of ",1,2,"), SkinName (the skin the HUD is built from - not what
+  FORESKIN.ini says), SkinFall (missing skin.ini -> Vanilla and a box), FrameXY (x / y formulas; children follow a moved parent at any depth),
+  GrowSum (GrowTick returns at once while no Grow= box shows).
+- **An optional plugin's command goes into a file of its own** (CmpTgtSo.gek, S.A.C.K. InfVal.gek): without the plugin only that file fails to
+  compile. The same command in a big script takes the whole script with it.
+- Active effects (Fx channels) run on demand: Need.gek { "FxCount", "-" } from a skin's or add-on's script, again now and then.
+- "%.1f" follows the Windows locale ("0,1"): Dec.gek in S.A.C.K. and B.A.N.K. A letter typed in SEARCH and the search itself go through BANK.dll 0.5
+  (BANK:KeyChar, BANK:Find) for keyboards that are not English.
+- A list made again (S.A.C.K. / B.A.N.K. / O.V.U.M.) moves every index: keep the thing itself (base + condition + mods) and look its place up anew
+  (QiKeep.gek).
+- xNVSE writes "<no name>" for a form without a name: test `Sv_Find "<"`, not the length.
+- FORESKIN.dll: CheckNeeds says which required plugin is missing (box at the start); skin.ini is written back with comments, blank lines and bytes
+  as they were; F11 closes O.V.U.M. first and its mouse buttons are kept from the game too (OVUM/_mm).
+- The simulator (tools/hudsim) now stops at what the game stops at: unknown commands, wrong argument counts, names it does not know. A new command
+  goes into sim.ARITY.
+- gek_lint also finds: Ar_List with more than 20 values, `;{}` in strings, negative literals, inject strings without the end space, scripts too big.
+
+# 2026-12-24 (chat/bank-hooks): B.A.N.K. 1.1.1 on the game's own trade menu - read in the machine code, then run in the game (below)
+BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4]); the scripts only draw. What was found:
+- **BarterMenu**: +0x24 = 1 fully open (2 fading out, 4 hidden, 8 fading in), +0x80 trader, +0x84 signed total (float, more than 0 the trader pays),
+  +0x88 discount, +0x8C / +0x90 caps player / trader (refreshed at the end of a rebuild), +0x94 / +0x98 mults, +0x9C / +0xA0 filters, +0xA8 player
+  list, +0xD8 trader list (item = tile, record, hidden byte), +0x10C / +0x114 picks bought / sold ({record, next}), +0x11C deal made.
+- A record: +0 list of ExtraDataList* (one per stack), +4 count, +8 form. The two lists ARE the whole stock (0x0046F310: merchant, his container,
+  owned containers and loose things of the cell). Hidden byte 1 = left out by the game or by a mod's filter (Stewie's bBarterCheckActorBuySellFlags,
+  ITR, JohnnyGuitar): not for sale. That is why the VendorFilter key is gone.
+- Price: 0x0072ED00 cdecl(tile, record), the side comes from the tile. Unit value 0x004BD400 (steps of 0.1, below 0 = quest item).
+- **Rounding**: the engine floors the signed total, so a purchase rounds UP and a sale rounds DOWN. Released 1.1 and batch 1 have it reversed.
+- **The deal** 0x0072FD10, reached by click id 13 (0x0072D770) after the picks are filled in. No test at all in there: it never asks whether the
+  player has the caps, a trader who is short pays only what is there. BANK.dll tests both first. It plays the caps sound itself.
+- Buying (0x0046F640) goes by the form and takes the stacks in the order of the merged list, not the one picked: BANK.dll puts the picked stack's
+  extra data first. Only one stack of a form can be taken in part, and it must be the last. A pile lying on a shelf taken in part loses the rest:
+  such rows are left out of the engine's deal and done by Deal.gek (op 3: SetRefCount + AddItem).
+- Rebuild 0x0072DC30 thiscall(menu, 0) destroys all rows; with an empty list under a filter it steps the filter on (fine at filter 0).
+- **Esc**: 0x0070E686 is reached only in the frame Esc goes down, also with a message box on top: ask for the top menu (0x00702450) first. Stewie's
+  Tweaks patches the same place without calling on: BANK.dll takes over what it finds there. EscCloses=0 leaves it alone.
+- **Typed keys**: 0x00A23820 gives 0 nothing, 1 down, 2 up, one key-down a frame. Pass every release on, or the game keeps the key down. No repeat.
+  In menus it runs on the main thread.
+- Both hooks go in at the first trade, and take nothing once BANK:Frame stops coming (script dead, menu closed, another menu on top).
+- ITR:OnMenuListRefresh is thrown away by every load (FlushOnLoad): the handler is set again at every BANK:Open. Without itr-nvse.dll BANK.dll sees a
+  rebuilt list by itself (it compares the lists every frame).
+- A script's SetUIFloat makes no new trait: BANK:Open makes the traits the events use.
+- Tests: `sh editor/test/bank.sh` (needs wine and the toolchain): text input, planning, letters, and the real BANK.dll against a stand-in for the game
+  at the game's own addresses. `python3 tools/bank/play.py`: the .gek scripts themselves, through hudsim, against a stand-in for BANK.dll.
+- **First run in the game (2026-12-24 18:56, self test at Moira Brown: 11 PASS, 2 FAIL, 2 SKIP, 1 NOTE)**: every plain stack of 2 or more of the
+  trader's was refused (answer 4). Cause: 0x00418770 (count of a stack, extra 0x24 at +0xC) returns a SHORT in ax, the upper half of eax is what is left
+  of a pointer; read as int it is less than 0 when the game's heap lies above 2 GB. Single things carry no count (eax = 1, clean) and were fine. Fixed in
+  BANK.dll 0.6.1. Check the width of every return value of an engine function, and let a stand-in leave rubbish in the unused half.
+- The trader's goods, confirmed: a plain stack gets a new ExtraDataList with OriginalReference (0x20) and, from 2 on, a count (0x24); the plain row lists
+  all of them, special ones are rows of their own. Two cases where +4 may be more than the lists hold (scripted base container forms, weapons from
+  levelled lists): not seen, such pieces would be refused.
+- Moira's prices were 1.5 % over value x mult: one factor fits all of them (entry point 17, a perk or a mod). BANK.dll takes the engine's price, so what is
+  shown is what is paid. The self test works the factor out by itself.
+- Esc, LEAVE and Tab all close the trade (Tab through the game's own hidden button: no "LEAVE at" line then).
+- **Runs 2 and 3 (BANK.dll 0.6.1)**: Moira 13 PASS 0 FAIL 3 SKIP, Chet 17 PASS 0 FAIL 0 SKIP 1 NOTE; the owner bought 25mm Grenades 10 + 10 by hand. Shelf goods work:
+  a single thing leaves the shelf (the owner looked), of a pile the rest stays.
+- The NOTE is a ref that was picked up in the normal way: the pick-up 0x00953FF0 -> 0x00572270 sets form flag 0x20 (deleted) and takes the model out, never 0x800, so
+  GetDisabled stays 0 and GetRefCount 1. Not a free copy.
+
+# 2026-12-24: first game run of 1.4.3's Expr.gek and Need.gek - they did not compile
+- nvse.log: "Error line 207 / Could not parse this line" (Expr.gek), line 16 (Need.gek), then hundreds of errors (every formula). Both lines were
+  Sv_Find (sTok) "|a|b|c|" (from 5793fe6). Sv_Find, Sv_Count, Sv_Replace, Sv_Insert, Sv_Compare, Sv_Length ... are old commands: the text they
+  work ON is a string variable's number (kParamType_Integer, xNVSE Commands_String.h) and is parsed by the game's own parser. A "literal" there
+  is no number -> the line fails (checked in the game's code: quotes are dropped, then only a number or a variable will do; run in the game
+  19:10 with the fix: 208 of 208 CRT widgets, no error). "0123456789" there IS a number: NotifyMsg.gek compiled and never found a digit, so "5 Stimpak(s) added" never
+  became Stimpak x5 (1.4.1 too). The pipes have nothing to do with it (Sv_Find "|4," sText runs).
+- Write the list into a string variable first, as Expr.gek always did with its digits. An expression in brackets works too. gek_lint checks it.
+
+# 2026-12-24: what the self test found in the game (chat/selftest), and the repairs
+- A wrapped line gets wider than its wrapwidth: 709 HUD units with 683.3 (Bender, zoom 70). The game's layout pass (0x00A12FB0) adds up
+  int(width + spacing) of every letter and breaks the line when THAT passes wrapwidth / zoom; it draws with the fractions. The loss per font
+  (.fnt files): 3 - 6 % for ours (up to 10 % for a line of thin letters in Outlaw_Wood, 7 - 12 % in Outlaw_Script: those can still run over a
+  little). TextFit.gek: wrapwidth = MaxWidth, or 6 % less once the full-size line (M) does not fit (MaxWidth / MinFit) - always less would break
+  lines that just fit, and every line Fit=Both has shrunk to MaxWidth. tools/hudsim breaks lines by the same count now; its widths for the
+  test's lines are within 5 units of the game's.
+- EFT tracker rows had no MaxWidth: now 1040, WrapFrom=Top, the row's plate = Stretch=W + Grow=NtfQRow<n>+0, all of row n StackOn=NtfQRowBg<n-1>
+  StackDir=Down, the lower corners StackOn=NtfQRowBg4 (so they stand after row 4 in the file: StackOn needs its widget above). The line through a
+  done task: GrowTall=0 (else it becomes a grey block as high as the extra lines), it crosses the first line only.
+- Vanilla's tracker rows still run on in one line (small font, no plate).
+- Banner / card / tracker faded in with the text before: game strings reach the text tiles every TextEvery (6) frames only. The scripts set
+  HSFReg/_tcn 99 after writing their strings: the driver's next run is then a slow one.
+- `python tools/hudsim/test_long.py . [picture.png]` checks all of it (12 faults with the old scripts). Run in the game 2026-12-24 23:25 (EFT):
+  cards, tracker rows and banner right. A text tile is higher there than in hudsim (20 against 14.5 units at size 18, the rest is empty room).
+  Afterwards, only here and not run in the game: the line through a done task ends with its letters, line breaks in SkinFall's message box.
+- [CdmNeeds] "Text can hold at most two {Channel} parts" (C.O.N.D.O.M.) is already repaired on chat/condom-review.
+
+# 2026-12-25: Return inside a loop breaks the loop of the script that called (first game run of batch 2)
+- Seen in the game: every skin was only half built - EFT 13 of 333 sections, CRT 137 of 222, Vanilla 24 of 77 - always up to the first widget
+  whose X is a formula. nvse.log: "Error in script FF004088 (nvseRuntimeScript356Loader) / Unexpected token type 115 (73) encountered / Failed to
+  parse script data / Offset: 0x007F". Frame.gek asks the new IsNum.gek there, and IsNum left its While with Return.
+- Why (xNVSE 6.4.9, Loops.cpp, Commands_Scripting.cpp): LoopManager is one stack for all scripts. While / ForEach push, Loop (Continue) and Break
+  work on the top, Return pops nothing. The Loader's Loop got IsNum's While: its condition is read at IsNum's offset in the Loader's code. A script error
+  inside a loop leaves the loop there in the same way. With no loop running in the scripts that called it does no harm (the next loop
+  goes on top of it), so older ones never showed.
+- Repaired: IsNum, Upper (core, B.A.N.K., S.A.C.K.), and the older ones NotifyMsg (the same card again), S.A.C.K. Boot, BuildGrid, BuildMark, the
+  B.A.N.K. test's Boot. NotifyMsg runs from the game's message event: two like messages, while a script of any mod gives things out in a
+  loop, could stop that script. Maybe also the reason for older riddles (18 compasses, S.A.C.K. 0.12.1's jump back) - not proven.
+- By the same source a While whose condition is false at once takes its loop off again: nothing is left behind.
+- `GetFormIDString aQ[i]` (NotifyQNew.gek line 80) is "Could not parse this line": no card for a new quest, and the file was compiled again at every look.
+- Neither the lint nor hudsim knew either mistake; both do now (`python tools/hudsim/test_gek.py`). With the old scripts hudsim stops at
+  the same widget as the game (Vanilla: 24).
+
+# 2026-12-25: places far away on the map (second game run of batch 2)
+- `Player.GetRefsInCell <cell of the land> 32 8 0 33000 180 MapMarker` finds the loaded cells only, five by five of 4096 units (uGridsToLoad), whatever
+  depth and distance it is given: xNVSE asks world->cellMap, which has the loaded ones. Outside Megaton 5 places, with 5 / 20000 too.
+- The world's own cell has them all: `GetWorldspacePersistentCell <world>` (JIP) -> `Player.GetRefsInCell <that> 32 0 0 33000 180 MapMarker` = 48 (18 within
+  20000), 386 places in the TTW Capital Wasteland, 7996 references in that cell; 50 calls took less than a millisecond. The sixth
+  number is the widest angle from where the caller looks: 0 is "straight ahead only" = 0 references (the older measurement).
+- JIP's `GetFormRefs MapMarker` gives the places of all worlds and buildings (1131, 1 ms).
+- MapScan.gek asks the loaded cells first (as before 1.4.3), then the world's cell for the rest, as far as the round part goes (the map picture is
+  about 313000 units wide in the Mojave, 260000 in the Capital Wasteland, 109000 in Zion and Big MT; the round part shows 1 / zoom of it).
+
+# 2026-12-25: the hit flash and chems (DxBody.gek; second to fifth game run of batch 2)
+- Seen in the game: HP = GetPermAV Health (level, perks, 20 for each point of Endurance that has no end: clothes) + GetAVMod Health
+  (JIP: all Health effects, a chem's and an armour's) - the damage. 367 = 327 + 40 with an armour, 427 with Buffout: its own +60; its Endurance
+  (6 -> 10) gives no HP. The first repair (ef45668) counted 20 HP a point on top: a red flash when it was taken, a heal glow when it ended.
+- A perk's own HP (Life Giver, +30) stand in BOTH numbers: GetPermAV counts abilities, and JIP's GetAVMod sums every active effect with the "recover" flag, an
+  ability's too - and it is among the effects one frame before GetPermAV and the HP move (seen: effects 40 -> 70, then own 327 -> 357 and HP 367 -> 397). The sum
+  of both therefore jumped by 60 for 30 HP: a red flash when the perk came, a heal glow when it went (sixth game run).
+- So DxBody.gek looks how far each of the two moved since the last frame and takes for the HP's own move whichever leaves the least: both, one of the two, or none.
+  What is left is a hit or a heal. (A heal of just the size of an effect that ends in the same frame would be missed: not seen, one frame is 16 ms.)
+- `python tools/hudsim/test_body.py`: a hit, a heal, Buffout, clothes, an armour, a new level, a perk (with a frame between and without, while HP come back, with an
+  armour): 25 cases. The script with the sum fails 5 of them, that of ef45668 11, the one before it 16.
+
+# 2026-12-25: a house's own north (compass, round map)
+- Half of the game's houses have a north marker that is turned: 192 of the 388 inner cells of FalloutNV.esm, 64 of 420 in Fallout3.esm (angle not 0). The game's map
+  of the house is turned by it; FORESKIN's compass showed the world's north (Craterside Supply: 180 degrees off). It did so since the first version.
+- JIP's GetCellNorthRotation (56.85) gives the marker's angle with the other sign (-180 for 180). You look, on the game's map, to your angle + that number:
+  JIP's own small map turns its arrow by -(rotation + angle) (jip_fn_minimap.h, SetFloat(s_cellNorthRotation - rotation.z)).
+- DxNorth.gek keeps it as "*HSFNorth" every frame; Data.gek adds it to PlayerHeading. Marks and hits are kept as PlayerHeading + an angle from where you look
+  (MarkerTick, HitEvt), so they follow by themselves. MapTick.gek takes it off again: its marks lie by the world's axes.
+- In a file of its own because Data.gek must compile with an older JIP (nothing newer than 55 was needed before 1.4.3; MapScan.gek needs 56.80 now).
+
+# 2026-12-25: smaller things the game answered (self tests of batch 2, chat/selftest)
+- A % in a name comes out twice: `Sv_Construct "%n" rForm` makes "50%% Buffout" of "50% Buffout". xNVSE doubles the signs of a text it puts in, and the last
+  snprintf, which takes them off again, runs only when the format itself has a number or a %%. A "%z" beside a "%g" goes through it once more. `GetName rForm`
+  gives the name as it is (the same GetFullName without the doubling, Commands_String.cpp). Repaired in every place where a name stands alone, 25 (S.A.C.K. 8, B.A.N.K. 6,
+  core 11; the released versions have them too). As it is: "pct" for the % of effects and companions (StrSafe.gek). Left as they were at first: "%n" with a number in the same
+  format ("BUY  %n  x%g ...": the last snprintf makes one sign of the two) and the log's lines with "%n". THAT WAS WRONG, the first of them froze the game: see "a % in a name
+  can take the game down" below; no "%n" is left. Among the owner's 249 plugins only one container ("50% Condition Weapons") has such a name; the other 104 are effects.
+- Outside, DxClock.gek compares the name of the worldspace with the place's: "50%% Megaton" was another one than "50% Megaton", so the place showed as an area of its own, and
+  the way from a named place into the open land counted as an arrival.
+- A text of the game put in with "%z" beside a number is read as a format itself ("% B" of "50% Buffout"!): six log lines did that with names (Debug Verbose and the bench only),
+  no text for the screen. Joined with + now. gek_lint finds both kinds; tools/hudsim/gek.py treats formats as xNVSE does (tools/hudsim/test_gek.py).
+- A single % in a tile's text is drawn as it is ("15 %" in S.A.C.K.'s INSPECT), a doubled one doubled: the picture shows both.
+- A XML for InjectUIComponent needs its names in double quotes (%q): `<rect name='X'>` makes no tile, and nobody says so.
+- A number in a trait is no text: JIP's GetUIString gives "" for it.
+- The rows of the game's own trade menu have no name of their own: every child, `*:N`. JIP's GetUIString and IsComponentLoaded count N from the tile made last, which is 0
+  (the scroll bar and the box, without a text, come at the end); xNVSE's GetUIFloat counts from the one made first, which is 1 (0 is the last one again). So of T tiles
+  text N belongs to number T - N (231 rows of the owner's pack, 2026-12-25). A listindex below 0 = hidden, there is none of it any more; _IsEquipped 1 = worn, held or
+  loaded; _Value is a text ("--" for nothing). B.A.N.K. against these rows: 87 of 87 and 221 of 221 the same count and price; worn and held things are left out there,
+  loaded ammunition is not.
+- The game's shield over an enemy whose armour held (DDTIconEnemy, DDTIconEnemyAP: tiles of HUDMainMenu itself, at 646 846 of 1707 x 960) is drawn in every skin, also with
+  HideStock=EnemyHealth, for a moment after each hit. (Since then a word of its own hides it: "the enemy's shield" below.)
+- One of the owner's armours (Raider Assassin Armor), taken off, costs 2 x 38.7 HP for a moment (GetAVDamage goes from 0 to 77 and back): the game or another mod does
+  that, the red flash is right.
+- DamageAV, SetPos, SetAngle take a number with a point, ForceAV, SetAV, ModAV and the count of AddItem do not ("did not compile"). A variable named like a command's
+  short name does not compile either (`sQl` = SQL).
+- PlaceAtMe sets somebody alive down 570 to 720 units away, whatever distance it is given; a thing comes where it was told.
+- The editor gave the game's keys back in the frame in which typing ended, with the key that ended it still down: Esc after "Peek key: Set" was a new press for the
+  game (pause menu, editor closed). DisableKey hides a key from the game only as long as it is on, so whatever switches keys off for typing has to wait until every
+  key is up again (editor/src/main.cpp KeepKeysBlocked: up for 0.1 s, 2 s at most; S.A.C.K. and B.A.N.K. have their own way and passed the same test).
+- While the editor is open EditStart has switched off every key but Esc, the console's, F11, the peek key, F5 / F9 and Print Screen; typing takes those too.
+- JohnnyGuitar's screen overlay (EditorIDToFormID "JG_CameraOverlayRef_PreUI_O", FF......) is a reference without a base form at 0 0 0. GetObjectDimensions on it ends
+  the game (JIP, read of address 0x20), GetDistance gives 3.4e38. DxMarks.gek with it in its list lets it go, the game goes on.
+- A mouse made by a program (zwlr_virtual_pointer): its first event takes the game's pointer to the lower right corner of the screen, and a click that is that event is
+  lost there. A real mouse was not seen to do that.
+
+# 2026-12-25: S.P.E.R.M. 1.4 stopped half way, a texture replaced, three fists (the owner's load order, into a scratch folder, nothing in the mods)
+- Stopped and started again it goes on where it was. Killed among the weapons (352 of 802 drawn, 330 in the cache: what the last ten seconds made is made again) and among
+  the pictures (937 done since the start, 182 of them made again), Ctrl+C in both (nothing lost), killed and Ctrl+C while measuring: of what the caches knew nothing was made
+  again, no half file. The result after all these stops is byte for byte that of a run straight through (5445 pictures, items.ini).
+- Ctrl+C could hang 1.4 for ever (never released; 1.3 has another way of working): as an exception inside concurrent.futures.wait() it leaves the locks of the jobs taken, the
+  pool's own thread waits for one of them and shutdown() for that thread. run_pool takes the signal itself now and looks between two results whether it came
+  (tools/sperm/test_stop.py: 4 of 5 cases bad before, 5 of 5 right now). Not tried on Windows.
+- One texture replaced by a mod on top (a Mod Organizer folder in the scratch folder, its mods links to the real ones): exactly the weapons and item pictures that use it are
+  made again: 1 weapon and 1 picture (once for a texture out of a BSA, once for a loose one), 4 and 4 (a loose one that four weapons use). The other 5440 / 5425 files are
+  not touched, and with the mod unticked the old pictures come back.
+- A loose texture changes nothing where the BSA has an .override file beside it (it wins over loose files, xNVSE): "0 to draw" is right then, the game shows the old one too.
+  452 of the 961 textures of the owner's weapon icons are in such BSAs.
+- Nearly blank icons of three fist weapons (WeapUniqueLoveTap, WeapUniqueJundersBrassKnuckles, BBWeapHoloTagFist): their first model (MODL) is the pair as worn on both hands,
+  two small parts at the ends of 110 units, 7 to 8 high; the picture is 0.5 to 0.8 % filled. The model on the ground (MOD4) is one knuckleduster, 7.6 to 12 %, as with the normal
+  Brass Knuckles. The same shape gives them 7 x 2 cells in S.A.C.K. and B.A.N.K. (Brass Knuckles: 1 x 1), and "TTW Weapon Icons" has the first two nearly blank too.
+  Repaired: weapons.lay_down() (called once in sperm.py, before icons and item pictures) takes MOD4 for a fist weapon whose first model is more than ten times as wide as
+  high: 13.3 to 15.1 for these, the next of the 42 fist weapons with both models 2.6. Not MOD4 for all fists: the Boxing Gloves would fall from 38 to 10 %.
+  Test: tools/sperm/test_fists.py (made-up models, 3 planted faults). On the owner's load order, into a scratch folder: of 5451 files exactly these changed: the icons of the
+  three, and the item pictures of five weapons, now 1 x 1 (also Dog Tag Fist and Recompense of the Fallen, the same shape; they have no weapon icon at all, wbatch.EXCLUDE).
+  A name is cut to the tile: "Holotag", "Dog Tag", "Plunkett's", "Reco." in S.A.C.K. now that the tiles are one cell wide.
+
+# 2026-12-25: rads and water at water, read out of the game's own prompt (chat/water-numbers) - from the game's code and earlier probes, seen in the game the same day (starts 7 and 8 of the self tests)
+- UpdateActivatePrompt (0x00775A00) fills two pairs of number and label, tiles 35 / 36 and 37 / 38 of the HUD. A thing with a water form (an activator, form type 0x15: sink,
+  toilet, well - or open water, 0x23) gets health / sHitPointsShort ("HP") and rads / sHUDRads ("Rads"), always both, also with 0. Everything else gets weight / sWG and
+  value / sVAL. Which of the four show is a bit each (8, 0x10, 0x20, 0x40) of one number at its end.
+- "H2O" is Stewie's Tweaks (bWaterSourcesShowH2O): sStatsH20Abbrev and minus the thirst it takes away stand in the place of health, in hardcore mode only; not while Shift is
+  held or when it takes nothing away.
+- In HUDMainMenu/Info the numbers are the two justify_right_text, the labels the two justify_left_text. For one and the same command the same index is one pair: with
+  JIP's GetUIString 0 = the one made last (value or rads), 1 = weight, health or H2O. Look at the label's `visible`: a tile that does not show keeps the words of the last
+  thing. It has to be read with GetUIFloatAlt and the index `:00` / `:01`: GetUIFloat counts from the other end ("name:index counts from two ends"). DxDrink.gek compares the
+  label with the game's own three words for it (JIP's GetStringSetting), so neither the order nor the language matters. GetStringSetting stands in the scripts of eight other
+  mods here that nvse.log calls precompiled (Dialogue History, MCM Extender, Item Cards ...); our Gmst.gek with GetStringGameSetting did not compile (2026-12-11).
+- The words here: "Rads" and "HP" are FalloutNV.exe's own, "H2O" comes from YUPTTW.esm; the exe has "H20" with a zero. No other of the 249 plugins changes them.
+- GetCrosshairRef at open water is a thing for this one moment, not a reference: no name, TgtHasName 0. The lines of the skins take the name's place there.
+- What one can drink from here: 60 activators with a water form (WNAM). For a test: the metal ones have their place at their foot (Sink 0B39A3 terrible water, Toilet
+  09D785 purified: 0 rads); the others hang on a wall, set down with PlaceAtMe half of them is in the floor.
+- The simulator's Stage.settle() applies MoveX.<Type> / MoveY.<Type> now when the state sets TgtPrmSet (StockTick.gek does it in the game); before, a picture of a prompt showed
+  every type at the place of [<Widget>] X / Y. `name:index` counts from the tile made last there too.
+
+# 2026-12-25: the enemy's shield (HideStock=EnemyShield, chat/release-next)
+- The owner wants it gone in EFT only. HideStock=EnemyHealth stays as it was (CRT, Outlaw and other people's skins have it), so it is a word of its own.
+- What the game does with DDTIconEnemy and DDTIconEnemyAP: x, y, brightness when the HUD is made (HUDMainMenu_Create 0x0076BFE0: x = the enemy bar's x + its meter's - 32),
+  never again; a hit that the armour held makes one of the two visible (0x0077F490, AP ammo the second) and notes the time; HUDMainMenu_DoIdle (0x00770430), five times a
+  second, gives both the HUD's opacity as alpha and makes both invisible one second after the last such hit. Picture, width and height are never set.
+- So visible = 0 or alpha = 0 would be undone by the game, x holds. StockHide.gek moves both to -9999, like the XP meter and the sneak meter, and keeps their x in HSFStkO for
+  a switch to a skin without the word. Visible and alpha stay the game's: DtEnemyActive (DxDT.gek) still tells the hit in a skin that hides the picture.
+- `python tools/hudsim/test_shield.py`: 5 skins at the start, 11 switches and loads one after the other with six hits each, skins with other words, 12 planted faults. In the
+  game: start 7 of the self tests (chat/selftest-water).
+
+# 2026-12-25: a % in a name can take the game down (start 7 of the self tests, 14:10, B.A.N.K. with a chem called "50% Buffout")
+- Seen: 15 checks passed, then the pointer went from the chem to a gun and back, and at the second look at the chem the game stood still for good. No crash log. Its main
+  thread was gone, 54 others lived on, so the process stayed (state Z, an empty command line) with its last picture over the whole screen.
+- Read out of its memory: ConvertLiteralPercents (GameAPI.cpp, nvse_1_4.dll 6.4.9 +782D0) doubles the % of a name that "%n" or "%c" has put in, in place. It moves the letters
+  behind the sign along, but not the 0 that ends the text; the 0 is written again at the very end. So the search for the next % runs on into whatever the stack held before,
+  and a % there gives memmove a length below zero. Here: "BUY  50%% Buffout", 44 bytes further the % of some older text, length -28: 47519 bytes written up to the end of the
+  stack, over every exception handler on the way; then 575 faults inside the handling of the fault, until the stack was used up.
+- So it is luck. With zeros behind the name nothing happens, and beside a number the doubled sign even comes out right: the first look at the same chem was fine, and so were
+  all earlier tests. Every "%n" with a % in the name can do it, whatever the format looks like. The released versions have such lines too (the crosshair's name, loot, S.A.C.K.,
+  B.A.N.K.).
+- Repair: no "%n" and no "%c" in any script (45 lines: B.A.N.K. 12, S.A.C.K. 15, core 2, and 16 in B.A.N.K.'s own test mods, which do not ship). For the screen `"BUY  " + (GetName r) + (Sv_Construct "  x%g" n)`; for the log
+  BANK\LogN.gek and SACK\LogN.gek { before, form, behind }. One more of the other kind, found on a second look at all 327 formats with a "%z" beside a number: the bench prints
+  string variables of other mods (BenchIds.gek). Joined too.
+- gek_lint reports every "%n" / "%c", and a string variable whose number was set by hand (`Set s to n`) counts as a text of the game. tools/hudsim: a format with a % in a "%n"
+  name stops the run, whatever stands beside it; test_gek.py runs GridIn.gek itself, chem - gun - chem on both sides (the old script fails there in the line that froze the
+  game), and the simulator has the game's other menus now (Sim.menu('BarterMenu')).
+- A skin author's own % is another matter, not repaired (simulator only, no skin or addon of ours has one): the name of a section ("[Hp 50%]", Frame.gek) and the value of an
+  option ("choice | 50%,100%", the log line in Options.gek) stand in formats with numbers. In a Text= a % is fine.
+- How to look into a frozen game: the process of the game runs in a namespace of the same user, so its memory can be read through /proc/<one of the threads that still live>/mem
+  when the main thread is gone (/proc/<pid>/maps and mem of the process itself are empty then). The top of the main thread's stack names the first fault: nested exceptions
+  lie below it, each with its CONTEXT record (tools/selftest on chat/selftest-water saves this by itself).
+
+# 2026-12-25: name:index counts from two ends (start 7 of the self tests, 17:31; xNVSE's and JIP's own GameTiles.cpp)
+- Several tiles of one name in one parent, `name:0`, `name:1` ... JIP's commands (GetUIString, IsComponentLoaded, InjectUIComponent, UnloadUIComponent) and xNVSE's ...Alt
+  (GetUIFloatAlt, SetUIFloatAlt, SetUIStringAlt) count from the tile made LAST. xNVSE's others (GetUIFloat, SetUIFloat, SetUIString) begin with the last child of all as well,
+  whatever its name, and go on from the one made FIRST (Tile::GetChild walks the game's list as another kind of list). So for them 0 is the first one made - unless the very
+  last child of the parent has that name, then 0 is that one. A name alone is the same as name:0, `*:N` any child.
+- So one index is one tile only among commands of the same kind. Beside GetUIString take GetUIFloatAlt (with a path of its own, next point); beside SetUIFloat / SetUIString
+  take GetUIFloat.
+- And xNVSE has ONE list for both kinds (MemoizedMap in its Commands_UI.cpp; the installed nvse_1_4.dll 6.4.9 too: +53800 and +54A00 ask the same map, by +55480): GetUIFloat,
+  SetUIFloat, SetUIString, SetUIStringEx and the three ...Alt keep the trait they have found by the TEXT of its path (capitals do not matter) until some tile of some menu is
+  made or destroyed. So for `justify_left_text:0/visible` the command that asked first decides which of the two tiles all the others get, those of other mods too:
+  GetUIFloatAlt reads the wrong line after someone's SetUIFloat, and SetUIFloat hides the wrong one after our GetUIFloatAlt. Way out: a text nobody else writes that means the
+  same, `justify_left_text:00/visible`, `:01` (the number is read by atoi, by JIP's own StrToInt in GetUIString). JIP's commands have no such list, they look each time.
+  Seen in the game (start 8, 18:47): after GetUIFloat had asked for `justify_left_text:0/x` and `:1/x` (10 and 165), GetUIFloatAlt said 10 and 165 for the same two texts and
+  165 and 10 for `:00` and `:01`, which is where the words of GetUIString `:00` and `:01` stand.
+- In the game's prompt (Info) something is made after the two pairs (info_seperator), so labels and numbers are swapped between the two kinds: GetUIFloat
+  `justify_left_text:0/visible` belongs to the word of GetUIString `justify_left_text:1/string`. DxDrink.gek mixed them. That shows only while one of the two lines is not
+  shown (another mod hides it; the game itself shows both or none): the numbers of the shown line were missing and those of the hidden one stood there. Repaired with
+  GetUIFloatAlt and `:00` / `:01`; tools/hudsim counts both ways and has the one list now (Sim.nth, Sim.shared), and test_water.py has the prompt with and without something
+  behind the pairs, and another script that hides a line before and after ours has asked.
+- Other places that mix the two, not repaired (TODO): the "prompt probe" line of the log and the search for the name line in StockTick.gek (y by GetUIFloat, the text by
+  GetUIString). The moves of the rows (InfoLeft / InfoRight) use one kind only, they are right.
+- What follows from it for the prompt at an item: `justify_left_text:0 10,60 'VAL' | justify_left_text:1 165,60 'WG'` in the log is x 10 = WG and x 165 = VAL, that is weight
+  on the left and value on the right, as the sample in the editor had it until 2026-12-01.
+
+# 2026-12-25: FORESKIN 1.4.3 packed, not uploaded
+- chat/release-next went into main by fast-forward, 4fd90aa -> 3025b12 (19:25). Nothing pushed, no tag. bank_test/ and bank_probe/ (dev only) came into main with it, they are in no zip.
+- HSF_dev_attic/release/1.4.3: zips/ with SHA256.txt, nexus/ with one file for each field of each page ("READ ME FIRST.txt": which one goes where, in which order). Made from 3025b12:
+  FORESKIN-1.4.3 5cecd563344590bf, FORESKIN-EFT-1.4.3 d9de452ae3f86e0b (see the end of this part), FORESKIN-SACK-1.1.3 33b7b4d02bc37340, FORESKIN-BANK-1.1.1 a19a2b3a5e4afd37, SPERM-1.4 e372861aaeda2ad9, in
+  "not announced" FORESKIN-BONER-1.0.1 684f8fb34ede9bcd. FORESKIN.dll 3832818c61221b54, BANK.dll 0.6.1 cddb11ee73b2347c. S.H.A.F.T. 2.0 and TTW Weapon Icons have the files of the last
+  release, no upload. CRT 0.1.3 and Outlaw 0.2 are not part of it.
+- Checked on the zips themselves: every file is the one of the commit; all 21 tests with the five mods taken from the unpacked zips; the four skins in the simulator, the same pictures as from
+  the repo, no script error, nothing skipped. Four of the tests (CRT's script, three of S.P.E.R.M.) read S.A.C.K.'s items.ini, sizes.ini and cartridges.ini, which its zip leaves out on purpose.
+- Both DLLs built again from the source: 3 bytes differ, the time in the header. editor/build.sh links build/*.o, and their order goes by the shell's language: with LC_ALL=C imgui.o comes before
+  imgui_draw.o, in the owner's zh_TW after it, and half a million bytes differ. So compare with LC_ALL unset.
+- S.P.E.R.M.: the downloads in tools/sperm/_dl are gone. build.py --python-from takes SPERM/python out of an older package byte for byte (Python 3.12.8, numpy 2.5.5, Pillow 13.0.0). The
+  finished package, started by its own SPERM.bat under Wine 11 in an empty prefix, with the owner's load order (249 plugins, 7906 items), --limit 60 and --out into a scratch folder: 301 files
+  byte for byte those of the same app under Linux, the two cache files the same but for the 16th digit of four sizes. 120 s, under Linux 24 s. Not seen on a real Windows.
+- The change lists held against the zips: missing were the repair of xNVSE's ids (on by default), the second digit of the hour on EFT's clock, the XP bar after a load, the enemy's bar over
+  creatures without a head, magazines made bigger by a weapon mod. And "35 MB smaller download" was wrong: the sheets of the posture figures were 36 MB on the disk, but 1.9 MB of the zip.
+- EFT's clock had no second digit of the hour in 1.4.1 and 1.4.2 ("1 :47"): [LocH2] Frame= is written "A if COND else B", which this key did not read before FORESKIN 1.4.3. The owner's dev
+  skin has the same value as a sum (chat/eft-clock-digit 4778966, right with 1.4.2 too). It is the only key of 371 sections in which his skin.ini and the released one differ.
+- That comparison is with a dev copy which already had the repairs. Before them (backup deploy-20261223-010029) it was the released 1.4.2 key for key: nothing dragged since. Three values which
+  1.4.2 had taken over from his own copy were evened out by the review (7ba289f), in the zip and in his dev mod: [NtfPlate2] X=1.63 Y=7 -> 0 0 (the third card's plate lay beside its text),
+  [NtfCard3] Y=-149.5 -> -145 (the fourth card, the same step as the others). Of the B.O.N.E.R. figure: [BnrTorsoH] X +0.59, [BnrLArmH] and [BnrLLegH] Y=-0.29 -> 0.
+- EFT 1.4.3 asks for FORESKIN 1.4.3 (page, readme): on 1.4.2 its clock has no second digit of the hour, no water line, the shield stays, the task list does not grow. Its zip was packed
+  again from d0d2487 for that (19:49): of 674 files only FORESKIN_EFT_README.txt is another one. The first zip, 1f21b11398cbadf8, lies in release/1.4.3/replaced.
+- The page of B.A.N.K. is newvegas/mods/101095. No LINK-TO- is left in the texts.
+- main goes to GitHub with this part of the notes (owner 2026-12-25: "推上去"), before the upload to Nexus, so that the tag sperm-v1.4 marks these sources. Looked through before it, every
+  commit from 8875277 on and not only the last state (2012 versions of files, 22160 lines of text that were not public yet): no key, no private address, no log or save; no file is byte for byte one
+  of the 58192 loose or 596571 packed files of the game and the other mods here; the decompiled source has three `for` lines in common with ours, MUX, VUI+ and the limb HUD none.
+- /tmp is memory on the owner's computer, with a limit per user (80 %). Test output there counts too: at the limit every program of the user gets "disk quota exceeded" (19:30, a wine prefix of
+  390 MB from each run of editor/test/bank.sh).
+>>>>>>> main

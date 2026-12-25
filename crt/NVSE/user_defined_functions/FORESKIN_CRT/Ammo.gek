@@ -1,0 +1,62 @@
+Ref rHSFAmmo
+Ref rHSFFn
+Float fHSFClip
+String_Var sHSFEd
+String_Var sHSFRow
+String_Var sHSFPic
+Float fHSFK
+Float fHSFN
+
+Begin Function { rHSFAmmo, fHSFClip }
+
+	; CRT skin: which row of cartridges stands for this ammo (Tick.gek calls it when the ammo or the magazine changed).
+	; config/FORESKIN/Skins/CRT/ammo.ini says it: [Ids] by the ammo's EditorID, else [Names] by words in its name, then
+	; [Loads] adds the kind of load when there is a picture for it (FORESKIN looks it up: LibAmmoMap.gek). Goes to the skin's own channels (menus\prefabs\FORESKIN_CRT\Channels.xml):
+	;   CrtPic the picture   CrtRounds how many rounds the whole row stands for
+	;   CrtRow pieces in the row (15 or 30 rounds, 10 cells, 60 fuel) + letters on the label / 100 + (load + 0.5) / 10000 (Label.gek)
+	Let rHSFFn := CompileScript "FORESKIN\LibAmmoMap.gek"
+	Let sHSFRow := ""
+	If Eval IsFormValid rHSFFn
+		Let sHSFRow := Call rHSFFn rHSFAmmo "FORESKIN/Skins/CRT/ammo" "FORESKIN\Skins\CRT\ammo\row\" "_a.dds"
+	EndIf
+	If Eval (Sv_Length sHSFRow) < 1
+		; nothing fits: plain rounds
+		Let sHSFRow := "308"
+		Let sHSFEd := GetEditorID rHSFAmmo
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "crt: no picture for the ammo %z - plain rounds. Give it one in config/FORESKIN/Skins/CRT/ammo.ini" sHSFEd
+	EndIf
+
+	Let fHSFK := 30
+	If fHSFClip < 16
+		Let fHSFK := 15
+	EndIf
+	Let fHSFN := fHSFK
+	If fHSFK == 15
+		Let sHSFPic := "FORESKIN\Skins\CRT\ammo\row\" + sHSFRow + "_a.dds"
+	Else
+		Let sHSFPic := "FORESKIN\Skins\CRT\ammo\row\" + sHSFRow + "_b.dds"
+	EndIf
+	If Eval sHSFRow == "fuel"
+		Let fHSFK := 60
+		Let fHSFN := 1
+		Let sHSFPic := "FORESKIN\Skins\CRT\ammo\fuel_on.dds"
+	ElseIf Eval (Sv_Find "cells" sHSFRow) == 0
+		Let fHSFK := 10
+		Let fHSFN := 1
+		Let sHSFPic := "FORESKIN\Skins\CRT\ammo\" + sHSFRow + ".dds"
+	EndIf
+	If fHSFClip > fHSFN
+		Let fHSFN := fHSFClip
+	EndIf
+	SetUIString "HUDMainMenu/_HSF+CrtPic" (sHSFPic)
+	SetUIFloat "HUDMainMenu/_HSF+CrtRounds" fHSFN
+	; the paper label and the kind of load
+	Let rHSFFn := CompileScript "FORESKIN_CRT\Label.gek"
+	If Eval IsFormValid rHSFFn
+		Let fHSFN := Call rHSFFn rHSFAmmo
+		Let fHSFK := fHSFK + fHSFN
+	EndIf
+	SetUIFloat "HUDMainMenu/_HSF+CrtRow" fHSFK
+	Sv_Destruct sHSFEd, sHSFRow, sHSFPic
+
+End

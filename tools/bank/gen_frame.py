@@ -130,12 +130,10 @@ TEXTURES = {
     'C': dict(solid=SOLID, down=DOWN, left=LEFT, right=RIGHT, cut=CUT, buy=BUY, sell=SELL,
               tab=RIGHT, filter=DOWN, summary=DOWN, **ICON_TEX),
 }
-TRAITS = ["_st 1", "_on 0", "_dll 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_cx 0", "_pin 0", "_mp 0", "_hz 0", "_quit 0", "_tk 0",
+TRAITS = ["_st 1", "_on 0", "_disc 0", "_bm 0", "_sm 0", "_tab 0", "_cx 0", "_pin 0", "_mp 0", "_hz 0", "_quit 0", "_tk 0",
           "_fc 0", "_md 3", "_ow 0", "_kq 1", "_ox 0", "_oy 0",
           # M3: drag state (0 idle, 1 pressed, 2 dragging), item, press point, right button, caps
           "_dg 0", "_dj -1", "_dx 0", "_dy 0", "_rq 0", "_pc 0", "_tc 0",
-          # M4: FORESKIN:BuyPerk in / out
-          "_pfh 0", "_pfl 0", "_pa 0", "_pok 0",
           # M6: deal entries (0 = empty; DEAL! faces), Space last frame, drag source (0 grid, 1 deal grid)
           "_dn 0", "_sp 0", "_ds 0"]
 

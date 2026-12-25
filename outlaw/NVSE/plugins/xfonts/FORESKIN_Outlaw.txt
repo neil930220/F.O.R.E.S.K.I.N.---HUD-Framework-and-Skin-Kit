@@ -1,0 +1,5 @@
+16=textures\fonts\FORESKIN_Outlaw.fnt
+17=textures\fonts\FORESKIN_Outlaw_Italic.fnt
+18=textures\fonts\FORESKIN_Outlaw_Serif.fnt
+19=textures\fonts\FORESKIN_Outlaw_Script.fnt
+20=textures\fonts\FORESKIN_Outlaw_Wood.fnt

@@ -18,7 +18,13 @@ Begin Function {}
 	Let fHSFBz := 1
 	Let fHSFFont := GetINIFloat "SACK:Font" "FORESKIN/Addons/SACK/addon"
 	Let iHSFAuto := 0
-	Let sHSFFile := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	; the skin the HUD is built from (FORESKIN 1.4.2: HSFRb/_s = "|" + its folder), else what FORESKIN.ini names
+	Let sHSFFile := GetUIString "HUDMainMenu/HSF_Root/HSFRb/_s"
+	If Eval (Sv_Length sHSFFile) > 1
+		Let sHSFFile := sHSFFile[1:-1]
+	Else
+		Let sHSFFile := GetINIString "General:Skin" "FORESKIN/FORESKIN"
+	EndIf
 	Let sHSFFile := "FORESKIN/Skins/" + sHSFFile + "/skin"
 	If fHSFFont < 1 || fHSFFont > 30
 		Let iHSFAuto := 1

@@ -1,0 +1,2 @@
+FORESKIN_CRT\Channels.xml::HUDMainMenu
+true

@@ -161,6 +161,12 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Let sHSFText := "255,255,255"
 		EndIf
 		Let sHSFLow := Call rHSFIniFn aHSFIni "LowColor" sHSFName sHSFFile
+		If Eval (Sv_Length sHSFLow) > 0
+			If Eval (Sv_Find " if " (sHSFValText + sHSFText)) > -1 || (Sv_Find " by " sHSFText) > -1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] LowColor left out: Value or Color has an 'if' or 'by' of its own" sHSFName
+				Let sHSFLow := ""
+			EndIf
+		EndIf
 		Let iHSFLen := Sv_Length sHSFLow
 		If iHSFLen > 0
 			Let iHSFLowSet := 1
@@ -295,7 +301,7 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			; one overlay block per pip: a pip under a shown overlay block is hidden (no lit + locked on the same spot)
 			If iHSFHasOv == 1 && fHSFBlocks == fHSFCount
 				sHSFVis = Sv_Construct "<visible>%z<max>0</max><min>1</min><mul>%g</mul><gt>%g</gt>" sHSFValue fHSFCount iHSFI
-				sHSFVis += Sv_Construct "<sub>%z<max>0</max><min>1</min><mul>%g</mul><gt>%g</gt></sub><gt>0</gt></visible>" sHSFOvVal fHSFCount (fHSFCount - 1 - iHSFI)
+				sHSFVis += Sv_Construct "<sub>%z<max>0</max><min>1</min><mul>%g</mul><gt>%g</gt></sub><gt>0</gt></visible>" sHSFOvVal fHSFW ((fHSFCount - 1 - iHSFI) * (fHSFPipW + fHSFGap))
 			EndIf
 			sHSFVis += sHSFRot
 			If fHSFShadow > 0
@@ -429,12 +435,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let iHSFMade := 1
 	EndIf
 
-	If iHSFMade == 1
-		rHSFTexFn = CompileScript "FORESKIN\Layout.gek"
-		Let fHSFQ := GetTimePlayed 0
-		Call rHSFTexFn sHSFFile sHSFName
-		Let fHSFQo += (GetTimePlayed 0) - fHSFQ
-	EndIf
 	rHSFQFn = CompileScript "FORESKIN\XcQ.gek"
 	If Eval IsFormValid rHSFQFn
 		Call rHSFQFn fHSFQk fHSFQf fHSFQc 0 fHSFQx fHSFQo fHSFQi fHSFQr

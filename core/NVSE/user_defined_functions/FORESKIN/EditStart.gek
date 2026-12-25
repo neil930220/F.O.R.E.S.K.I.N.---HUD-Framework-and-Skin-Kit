@@ -19,6 +19,15 @@ Array_Var aHSFE
 
 Begin Function {}
 
+	; O.V.U.M. open: closed first, it would take the cursor and the keys back from the editor when it closes later
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM") == 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on") == 1
+			Let rHSFFn := CompileScript "OVUM\Open.gek"
+			If Eval IsFormValid rHSFFn
+				Call rHSFFn 0
+			EndIf
+		EndIf
+	EndIf
 	ToggleHUDCursor 1
 	Set iHSFOn to ToggleHUDCursor
 	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "edit mode requested - HUD cursor state %g" iHSFOn
@@ -36,6 +45,7 @@ Begin Function {}
 	; attack / animation mod that reads the button itself still fired on a click (QQ report 2026-12-17). The DLL reads
 	; the mouse with GetAsyncKeyState and EditTick with IsKeyPressed 256 2, neither sees DisableKey.
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_pm" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_cw" 0
 	; drag snapping ([General] Snap = distance in screen pixels, Grid = skin pixels, 0 = off); the editor DLL changes them live
 	Let fHSFNeg := GetINIFloat "General:Snap" "FORESKIN/FORESKIN"
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sn" fHSFNeg

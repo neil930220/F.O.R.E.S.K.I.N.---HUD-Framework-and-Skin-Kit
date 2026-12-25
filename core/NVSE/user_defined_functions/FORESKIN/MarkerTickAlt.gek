@@ -132,7 +132,7 @@ Begin Function {}
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_qo" iHSFQo
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_ql" iHSFQl
 
-	Let aHSFList := GetCompassTargets
+	Let aHSFList := Call (CompileScript "FORESKIN\CmpTgt.gek")
 	Let iHSFN := Ar_Size aHSFList
 	Let iHSFI := 0
 	While iHSFI < iHSFN && iHSFUsed < fHSFCount

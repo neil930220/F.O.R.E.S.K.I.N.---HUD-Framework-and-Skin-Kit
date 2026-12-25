@@ -388,131 +388,74 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 			Let fHSFY1 := ToNumber sHSFText
 			Let fHSFY1 := fHSFY1 * fHSFScale
 		EndIf
-		Let sHSFText := GetINIString (sHSFName + ":MarkerColor") (sHSFFile)
-		Let aHSFMkBase := Sv_Split (sHSFText) ", "
-		Let sHSFText := GetINIString (sHSFName + ":MarkerHostileColor") (sHSFFile)
-		Let aHSFMkHost := Sv_Split (sHSFText) ", "
-		Let sHSFText := GetINIString (sHSFName + ":MarkerQuestColor") (sHSFFile)
-		Let aHSFMkQuest := Sv_Split (sHSFText) ", "
-		; a palette name (@Hud) in a marker colour
-		Let sHSFText := ""
-		If Eval (Ar_Size aHSFMkBase) > 0
-			Let sHSFText := aHSFMkBase[0]
-		EndIf
-		If Eval (Sv_Find "@" sHSFText) == 0
-			Let sHSFText := GetINIString ("Palette:" + sHSFText[1:-1]) (sHSFFile)
-			Let aHSFMkBase := Sv_Split (sHSFText) ", "
-		EndIf
-		; a palette name (@Hud) in a marker colour
-		Let sHSFText := ""
-		If Eval (Ar_Size aHSFMkHost) > 0
-			Let sHSFText := aHSFMkHost[0]
-		EndIf
-		If Eval (Sv_Find "@" sHSFText) == 0
-			Let sHSFText := GetINIString ("Palette:" + sHSFText[1:-1]) (sHSFFile)
-			Let aHSFMkHost := Sv_Split (sHSFText) ", "
-		EndIf
-		; a palette name (@Hud) in a marker colour
-		Let sHSFText := ""
-		If Eval (Ar_Size aHSFMkQuest) > 0
-			Let sHSFText := aHSFMkQuest[0]
-		EndIf
-		If Eval (Sv_Find "@" sHSFText) == 0
-			Let sHSFText := GetINIString ("Palette:" + sHSFText[1:-1]) (sHSFFile)
-			Let aHSFMkQuest := Sv_Split (sHSFText) ", "
-		EndIf
-		; HUD: the game's HUD colour, live (DxHud.gek channels)
-		Let iHSFMgB := 0
-		If Eval (Ar_Size aHSFMkBase) > 0
-			If Eval (aHSFMkBase[0]) == "HUD"
-				Let iHSFMgB := 1
-				Let aHSFMkBase := Sv_Split "255,182,66" ","
-			EndIf
-		EndIf
-		Let iHSFMgH := 0
-		If Eval (Ar_Size aHSFMkHost) > 0
-			If Eval (aHSFMkHost[0]) == "HUD"
-				Let iHSFMgH := 1
-				Let aHSFMkHost := Sv_Split "255,182,66" ","
-			EndIf
-		EndIf
-		Let iHSFMgQ := 0
-		If Eval (Ar_Size aHSFMkQuest) > 0
-			If Eval (aHSFMkQuest[0]) == "HUD"
-				Let iHSFMgQ := 1
-				Let aHSFMkQuest := Sv_Split "255,182,66" ","
-			EndIf
-		EndIf
-		If Eval (Ar_Size aHSFMkBase) != 3
-			Let aHSFMkBase := Sv_Split "214,220,226" ","
-		EndIf
-		If Eval (Ar_Size aHSFMkHost) != 3
-			Let aHSFMkHost := Sv_Split "196,62,50" ","
-		EndIf
-		If Eval (Ar_Size aHSFMkQuest) != 3
-			Let aHSFMkQuest := Sv_Split "255,196,30" ","
-		EndIf
-		Let fHSFBR := ToNumber (aHSFMkBase[0])
-		Let fHSFQR := ToNumber (aHSFMkQuest[0])
+		; r, g, b and 1 = the game's HUD colour, live (MkCol.gek)
+		Let aHSFMkBase := Call (CompileScript "FORESKIN\MkCol.gek") sHSFName "MarkerColor" sHSFFile "214,220,226"
+		Let iHSFMgB := aHSFMkBase[3]
+		Let aHSFMkHost := Call (CompileScript "FORESKIN\MkCol.gek") sHSFName "MarkerHostileColor" sHSFFile "196,62,50"
+		Let iHSFMgH := aHSFMkHost[3]
+		Let aHSFMkQuest := Call (CompileScript "FORESKIN\MkCol.gek") sHSFName "MarkerQuestColor" sHSFFile "255,196,30"
+		Let iHSFMgQ := aHSFMkQuest[3]
+		Let fHSFBR := aHSFMkBase[0]
+		Let fHSFQR := aHSFMkQuest[0]
 		Let fHSFQR := fHSFQR - fHSFBR
-		Let fHSFHR := ToNumber (aHSFMkHost[0])
+		Let fHSFHR := aHSFMkHost[0]
 		Let fHSFHR := fHSFHR - fHSFBR
-		Let fHSFBG := ToNumber (aHSFMkBase[1])
-		Let fHSFQG := ToNumber (aHSFMkQuest[1])
+		Let fHSFBG := aHSFMkBase[1]
+		Let fHSFQG := aHSFMkQuest[1]
 		Let fHSFQG := fHSFQG - fHSFBG
-		Let fHSFHG := ToNumber (aHSFMkHost[1])
+		Let fHSFHG := aHSFMkHost[1]
 		Let fHSFHG := fHSFHG - fHSFBG
-		Let fHSFBB := ToNumber (aHSFMkBase[2])
-		Let fHSFQB := ToNumber (aHSFMkQuest[2])
+		Let fHSFBB := aHSFMkBase[2]
+		Let fHSFQB := aHSFMkQuest[2]
 		Let fHSFQB := fHSFQB - fHSFBB
-		Let fHSFHB := ToNumber (aHSFMkHost[2])
+		Let fHSFHB := aHSFMkHost[2]
 		Let fHSFHB := fHSFHB - fHSFBB
 		; marker colour = base * (1 - quest - hostile) + quest colour * quest + hostile colour * hostile, per component
-		Let fHSFBR := ToNumber (aHSFMkBase[0])
+		Let fHSFBR := aHSFMkBase[0]
 		sHSFTb = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgB == 1
 			sHSFTb = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudR%q/>"
 		EndIf
-		Let fHSFBR := ToNumber (aHSFMkQuest[0])
+		Let fHSFBR := aHSFMkQuest[0]
 		sHSFTq = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgQ == 1
 			sHSFTq = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudR%q/>"
 		EndIf
-		Let fHSFBR := ToNumber (aHSFMkHost[0])
+		Let fHSFBR := aHSFMkHost[0]
 		sHSFTh = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgH == 1
 			sHSFTh = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudR%q/>"
 		EndIf
 		sHSFMr = Sv_Construct "<copy>1</copy><sub src=%qme()%q trait=%q_q%q/><sub src=%qme()%q trait=%q_c%q/>%z" sHSFTb
 		sHSFMr += Sv_Construct "<add><copy src=%qme()%q trait=%q_q%q/>%z</add><add><copy src=%qme()%q trait=%q_c%q/>%z</add>" sHSFTq sHSFTh
-		Let fHSFBR := ToNumber (aHSFMkBase[1])
+		Let fHSFBR := aHSFMkBase[1]
 		sHSFTb = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgB == 1
 			sHSFTb = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudG%q/>"
 		EndIf
-		Let fHSFBR := ToNumber (aHSFMkQuest[1])
+		Let fHSFBR := aHSFMkQuest[1]
 		sHSFTq = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgQ == 1
 			sHSFTq = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudG%q/>"
 		EndIf
-		Let fHSFBR := ToNumber (aHSFMkHost[1])
+		Let fHSFBR := aHSFMkHost[1]
 		sHSFTh = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgH == 1
 			sHSFTh = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudG%q/>"
 		EndIf
 		sHSFMg = Sv_Construct "<copy>1</copy><sub src=%qme()%q trait=%q_q%q/><sub src=%qme()%q trait=%q_c%q/>%z" sHSFTb
 		sHSFMg += Sv_Construct "<add><copy src=%qme()%q trait=%q_q%q/>%z</add><add><copy src=%qme()%q trait=%q_c%q/>%z</add>" sHSFTq sHSFTh
-		Let fHSFBR := ToNumber (aHSFMkBase[2])
+		Let fHSFBR := aHSFMkBase[2]
 		sHSFTb = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgB == 1
 			sHSFTb = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudB%q/>"
 		EndIf
-		Let fHSFBR := ToNumber (aHSFMkQuest[2])
+		Let fHSFBR := aHSFMkQuest[2]
 		sHSFTq = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgQ == 1
 			sHSFTq = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudB%q/>"
 		EndIf
-		Let fHSFBR := ToNumber (aHSFMkHost[2])
+		Let fHSFBR := aHSFMkHost[2]
 		sHSFTh = Sv_Construct "<mul>%g</mul>" fHSFBR
 		If iHSFMgH == 1
 			sHSFTh = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudB%q/>"
@@ -521,6 +464,9 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		sHSFMb += Sv_Construct "<add><copy src=%qme()%q trait=%q_q%q/>%z</add><add><copy src=%qme()%q trait=%q_c%q/>%z</add>" sHSFTq sHSFTh
 		Let iHSFLen := Sv_Length sHSFFile
 		Let sHSFMkTex := "FORESKIN\Skins\" + sHSFFile[15:(iHSFLen - 6)] + "\"
+		If Eval (Sv_Find "FORESKIN/Addons/" sHSFFile) == 0
+			Let sHSFMkTex := "FORESKIN\Addons\" + sHSFFile[16:(iHSFLen - 7)] + "\"
+		EndIf
 		Let sHSFMkFirst := "FORESKIN\white.dds"
 		Let sHSFMkAtl := ""
 		Let sHSFText := GetINIString (sHSFName + ":MarkerTextures") (sHSFFile)

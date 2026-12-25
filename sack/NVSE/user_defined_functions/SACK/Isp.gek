@@ -280,11 +280,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/SACK/Isp/Cls/H/visible" 0
 
-	; the name, the weight
-	Let sHSFT := Sv_Construct "%n" rHSFB
+	; the name, the weight (GetName: "%n" alone writes a % of the name twice)
+	Let sHSFT := GetName rHSFB
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/N/string" (sHSFT)
 	Let fHSFW := GetWeight rHSFB
-	Let sHSFT := Sv_Construct "%.2f" fHSFW
+	Let sHSFT := Call (CompileScript "SACK\Dec.gek") fHSFW 2
 	SetUIString "HUDMainMenu/HSF_Root/SACK/Isp/Wg/string" (sHSFT)
 
 	; the path: the kind, then what it is (weapon type / the apparel's slots / the aid's equip type)
@@ -311,6 +311,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			Let sHSFP := "Weapons > Big guns"
 		ElseIf iHSFK == 9
 			Let sHSFP := "Weapons > Launchers"
+		ElseIf iHSFK == 13
+			Let sHSFP := "Weapons > Throwing"
 		ElseIf iHSFK >= 10
 			Let sHSFP := "Weapons > Explosives"
 		EndIf
@@ -466,7 +468,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 		PlayerRef.AuxVarSetFlt "*SkIw" 1 8
 	EndIf
 	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/SACK/_lg") == 1
-		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "sack: inspect %n - index %g, %g rows, height %g, 3D %g" rHSFB iHSFIx iHSFN fHSFH iHSFK
+		Let sHSFT := Sv_Construct " - index %g, %g rows, height %g, 3D %g" iHSFIx iHSFN fHSFH iHSFK
+		Call (CompileScript "SACK\LogN.gek") "sack: inspect " rHSFB sHSFT
 	EndIf
 	Sv_Destruct sHSFT sHSFP sHSFC
 

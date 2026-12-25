@@ -21,7 +21,8 @@ Begin Function { rHSFBkC, iHSFBkW }
 	; perks or the dialogue discount - buy = max(value x buy, value), sell = min(value x sell, value).
 	Let aHSFBkIt := rHSFBkC.GetAllItemRefs 0 1 0 0
 	Let iHSFBkN := Ar_Size aHSFBkIt
-	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "items in %n (%g = 1 container 2 merchant 3 player): %g stacks" rHSFBkC iHSFBkW iHSFBkN
+	Let sHSFBkNm := "items in " + (GetName rHSFBkC) + (Sv_Construct " (%g = 1 container 2 merchant 3 player): %g stacks" iHSFBkW iHSFBkN)
+	WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "%z" sHSFBkNm
 	If iHSFBkN > 0
 		Let fHSFBkP := PlayerRef.AuxVarGetFlt "*BankBuy"
 		Let fHSFBkQ := PlayerRef.AuxVarGetFlt "*BankSell"
@@ -40,13 +41,15 @@ Begin Function { rHSFBkC, iHSFBkW }
 					If fHSFBkG > fHSFBkV
 						Let fHSFBkG := fHSFBkV
 					EndIf
-					WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "  %n x%g base %g calc %g -> sell %.1f" rHSFBkB fHSFBkCnt fHSFBkBv fHSFBkV fHSFBkG
+					Let sHSFBkNm := "  " + (GetName rHSFBkB) + (Sv_Construct " x%g base %g calc %g -> sell %.1f" fHSFBkCnt fHSFBkBv fHSFBkV fHSFBkG)
+					WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "%z" sHSFBkNm
 				Else
 					Let fHSFBkG := fHSFBkV * fHSFBkP
 					If fHSFBkG < fHSFBkV
 						Let fHSFBkG := fHSFBkV
 					EndIf
-					WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "  %n x%g base %g calc %g -> buy %.1f" rHSFBkB fHSFBkCnt fHSFBkBv fHSFBkV fHSFBkG
+					Let sHSFBkNm := "  " + (GetName rHSFBkB) + (Sv_Construct " x%g base %g calc %g -> buy %.1f" fHSFBkCnt fHSFBkBv fHSFBkV fHSFBkG)
+					WriteStringToFile "Data/Config/FORESKIN/BANKPROBE.log" 1 "%z" sHSFBkNm
 				EndIf
 				Let iHSFBkL += 1
 			EndIf

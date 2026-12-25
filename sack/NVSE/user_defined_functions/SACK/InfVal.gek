@@ -1,0 +1,11 @@
+Ref rHSFR
+Float fHSFV
+
+Begin Function { rHSFR }
+
+	; Info.gek: what this very stack is worth, condition and mods in it (ShowOff GetCalculatedItemValue), in its own file:
+	; without ShowOff only this one fails to precompile and INSPECT shows the plain value.
+	Let fHSFV := rHSFR.GetCalculatedItemValue
+	SetFunctionValue fHSFV
+
+End

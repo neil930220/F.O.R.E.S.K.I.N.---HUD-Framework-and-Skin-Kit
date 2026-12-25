@@ -224,7 +224,7 @@ Begin Function { iHSFKind, sHSFPre, sHSFDir }
 		Let fHSFTw += (GetTimePlayed 0) - fHSFT0
 		If iHSFDf != 1
 			Let fHSFT0 := GetTimePlayed 0
-			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek")
+			rHSFFn = CompileScript (sHSFPre + "zGen" + sHSFKn + ".gek") 1
 			Let fHSFTc += (GetTimePlayed 0) - fHSFT0
 			Let iHSFC := 0
 			If Eval IsFormValid rHSFFn

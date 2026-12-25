@@ -66,15 +66,20 @@ def bc2(mask, alpha=204):
             out += struct.pack('<HHI', 0xFFFF, 0xFFFF, 0)
     return bytes(out)
 
+def write_file(path, data):
+    """beside it first, then put in its place: never half a file, and a file that is a link (a mod manager's staging
+    folder) stays as it was"""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + '.tmp', 'wb') as f: f.write(data)
+    os.replace(path + '.tmp', path)
+
 def write_dds(path, mask):
     W, H = mask.size
     data = bc2(mask)
     hdr = struct.pack('<4sIIIIIII44x', b'DDS ', 124, 0x81007, H, W, len(data), 0, 0)
     pf = struct.pack('<II4sIIIII', 32, 0x4, b'DXT3', 0, 0, 0, 0, 0)
     caps = struct.pack('<IIII4x', 0x1000, 0, 0, 0)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'wb') as f:
-        f.write(hdr + pf + caps + data)
+    write_file(path, hdr + pf + caps + data)
 
 def preview(mask):
     """the icon as it would look on a dark HUD"""
@@ -157,5 +162,4 @@ def write_dds_bc3(path, img):
     hdr = struct.pack('<4sIIIIIII44x', b'DDS ', 124, 0x81007, H, W, len(data), 0, 0)
     pf = struct.pack('<II4sIIIII', 32, 0x4, b'DXT5', 0, 0, 0, 0, 0)
     caps = struct.pack('<IIII4x', 0x1000, 0, 0, 0)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'wb') as f: f.write(hdr + pf + caps + data)
+    write_file(path, hdr + pf + caps + data)

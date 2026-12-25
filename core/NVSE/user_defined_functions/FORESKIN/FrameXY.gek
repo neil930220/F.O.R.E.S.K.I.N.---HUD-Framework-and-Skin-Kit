@@ -1,0 +1,40 @@
+Int iHSFPa
+String_Var sHSFPn
+String_Var sHSFXp
+String_Var sHSFYp
+Float fHSFPx
+Float fHSFPy
+String_Var sHSFO
+String_Var sHSFT
+
+; FrameXY { has a parent, its name, the X part, the Y part, the place in the box (_ax * box - _px * own size, x and y,
+; HUD units) }: Frame.gek's x / y formulas and the traits its children read (out of Frame.gek 2026-12-23, its size limit).
+; _sdx / _sdy (1.4.0) = how far a state layout, Grow= or StackOn= has moved the widget since it was built: its anchor,
+; pivot, _sx / _sy (StateTick.gek) and _grx / _gry (Grow.gek) against _scx / _scy, the place it was built with (the
+; editor writes those again after a new Anchor / Pivot / Size) - plus its parent's own. Children add it to their x / y,
+; so a moved widget takes everything inside it along, at any depth (before, only its direct children followed).
+Begin Function { iHSFPa, sHSFPn, sHSFXp, sHSFYp, fHSFPx, fHSFPy }
+
+	If iHSFPa == 1
+		sHSFO = Sv_Construct "<x><copy src=%qme()%q trait=%q_bw%q/><mul src=%qme()%q trait=%q_ax%q/><add src=%qme()%q trait=%q_bx%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qHSF_%z%q trait=%q_sdx%q/></x>" sHSFXp sHSFPn
+		sHSFO += Sv_Construct "<y><copy src=%qme()%q trait=%q_bh%q/><mul src=%qme()%q trait=%q_ay%q/><add src=%qme()%q trait=%q_by%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qHSF_%z%q trait=%q_sdy%q/></y>" sHSFYp sHSFPn
+		sHSFT = Sv_Construct "<add src=%qHSF_%z%q trait=%q_sdx%q/>" sHSFPn
+		sHSFO += Sv_Construct "<_scx>%g</_scx><_sdx><copy src=%qme()%q trait=%q_bw%q/>" fHSFPx
+	Else
+		sHSFO = Sv_Construct "<x><copy src=%qscreen()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_ax%q/>%z<sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub></x>" sHSFXp
+		sHSFO += Sv_Construct "<y><copy src=%qscreen()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_ay%q/>%z<sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub></y>" sHSFYp
+		Let sHSFT := ""
+		sHSFO += Sv_Construct "<_scx>%g</_scx><_sdx><copy src=%qscreen()%q trait=%qwidth%q/>" fHSFPx
+	EndIf
+	sHSFO += Sv_Construct "<mul src=%qme()%q trait=%q_ax%q/><sub><copy src=%qme()%q trait=%qwidth%q/><mul src=%qme()%q trait=%q_px%q/></sub><add src=%qme()%q trait=%q_sx%q/><add src=%qme()%q trait=%q_grx%q/><sub src=%qme()%q trait=%q_scx%q/>%z</_sdx>" sHSFT
+	If iHSFPa == 1
+		sHSFT = Sv_Construct "<add src=%qHSF_%z%q trait=%q_sdy%q/>" sHSFPn
+		sHSFO += Sv_Construct "<_scy>%g</_scy><_sdy><copy src=%qme()%q trait=%q_bh%q/>" fHSFPy
+	Else
+		sHSFO += Sv_Construct "<_scy>%g</_scy><_sdy><copy src=%qscreen()%q trait=%qheight%q/>" fHSFPy
+	EndIf
+	sHSFO += Sv_Construct "<mul src=%qme()%q trait=%q_ay%q/><sub><copy src=%qme()%q trait=%qheight%q/><mul src=%qme()%q trait=%q_py%q/></sub><add src=%qme()%q trait=%q_sy%q/><add src=%qme()%q trait=%q_gry%q/><sub src=%qme()%q trait=%q_scy%q/>%z</_sdy>" sHSFT
+	SetFunctionValue sHSFO
+	Sv_Destruct sHSFO, sHSFT
+
+End

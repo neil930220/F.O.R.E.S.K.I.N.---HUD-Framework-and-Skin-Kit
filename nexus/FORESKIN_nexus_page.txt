@@ -1,6 +1,6 @@
 === NEXUS PAGE FOR F.O.R.E.S.K.I.N. (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.2
-Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020. LINK-TO-BANK: the new B.A.N.K. page (fill in after it is made).
+Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.3
+Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020, B.A.N.K. 101095.
 
 --- Mod name ---
 F.O.R.E.S.K.I.N. - HUD Framework   (keep the name the page has now)
@@ -13,9 +13,9 @@ User Interfaces
 
 --- Requirements (Nexus requirement fields) ---
 Nexus:     New Vegas Script Extender (NVSE xNVSE)  (67883)
-           JIP LN NVSE Plugin                      (58277)
-           JohnnyGuitar NVSE                       (66927)   note: "floating enemy bar, quest banner, limb hit / heal data"
-           ShowOff xNVSE Plugin                    (72541)   note: "optional - for notification cards"
+           JIP LN NVSE Plugin                      (58277)   note: "56.85 or newer"
+           JohnnyGuitar NVSE                       (66927)   note: "required - nothing works without it"
+           ShowOff xNVSE Plugin                    (72541)   note: "the marks on the compass, notification cards"
            UIO - User Interface Organizer          (57174)
 Off-site:  REMOVE the Vanilla UI Plus requirement (it is optional since 1.2.0 - the description says so)
 
@@ -44,6 +44,19 @@ File credits:                 Axonis (Vanilla UI Plus), jazzisparis and LuthienA
 A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD in a [b]skin[/b]: one skin.ini file plus its pictures. Switch skins, and stretch, shrink, pull back, or recolour every part of the HUD in game - every change is saved to the skin at once.
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
+
+[size=4][b]New in 1.4.3[/b][/size]
+[list]
+[*][b]Crash fix[/b] - a % in the name of your ammo, of the thing you look at or of a place could freeze or crash the game.
+[*][b]No HUD? Now it tells you why[/b] - a box at the game start names the plugin that is missing or too old, and a skin that is not there gives you the Vanilla skin instead of nothing at all.
+[*][b]No false alarms[/b] - a chem that runs out, armour and clothes put on or taken off no longer flash like a hit or glow like a heal, and loading an older save brings no false cards.
+[*][b]The compass points the right way indoors[/b] - in houses whose north is not the world's (half of them) it now agrees with the game's own map of the house.
+[*][b]Better cards[/b] - several equal things picked up at once show their name and count, several new quests at once get a card each, plates grow with their text, and no card is pushed off before you could read it.
+[*][b]Faster[/b] - after a big fight or a skin change every script that works with texts stayed slow for the rest of the session, no matter which mod it came from. FORESKIN's DLL repairs that step of xNVSE 6.4.9 while the game runs (one setting switches it off).
+[*][b]Editor[/b] - moving, undo and redo put growing cards back where they belong and no longer stop the game for seconds; Esc that only ends typing no longer closes the editor; skin.ini keeps its comments and blank lines.
+[*][b]For skin makers:[/b] a round map with quest targets, people, doors and places (the game's world map outside, a radar in buildings), the companion who is worst off, your caps and what came or went, where the last hit came from, a picture of the ammo in your weapon, and the rads and water of a drink before you take it. They cost nothing while no skin uses them. All in the Skin Guide.
+[*][b]Fixed as well:[/b] after a second save load the limb hit flashes, the NEW TASK card and the quest banner did not come any more; withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list; the clock of the EFT skin had no second hour digit; loading a save while S.A.C.K.'s INSPECT window was open could crash the game. The changelog has the rest.
+[/list]
 
 [size=4][b]New in 1.4.2[/b][/size]
 [list]
@@ -100,7 +113,7 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 
 [size=4][b]Features[/b][/size]
 [list]
-[*][b]Skins are plain INI files.[/b] Bars, pips, text, labels, icons, flip-book animations and a scrolling compass, placed from any screen edge, with conditions, fades and formulas. No ESP, no scripting, nothing in your saves - completely painless to remove at any time.
+[*][b]Skins are plain INI files.[/b] Bars, pips, text, labels, icons, flip-book animations, a scrolling compass and a round map, placed from any screen edge, with conditions, fades and formulas. No ESP, no scripting, nothing in your saves - completely painless to remove at any time.
 [*][b]Live in-game editor[/b] (Shift + F11): drag widgets with the mouse (snapping and grid), change every key in a panel, colour pickers, undo and redo, arrow-key nudges, find, group tags, switch skins. Handle your F.O.R.E.S.K.I.N. as gently or aggressively as you like.
 [*][b]Skin options:[/b] the choices a skin or addon offers (switches, lists, sliders, colours) on the editor's Options page - no ini editing.
 [*][b]See everything while you edit:[/b] pull back the curtain - hidden widgets show with sample values, and samples of the game's own HUD parts can be dragged too.
@@ -118,11 +131,11 @@ It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*]Fallout: New Vegas 1.4.0.525 (Steam or GOG) with [url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url]
-[*][url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE Plugin[/url]
-[*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] (the floating enemy bar, the quest banner, limb hit / heal data)
+[*]Fallout: New Vegas 1.4.0.525 (Steam or GOG) with [url=https://www.nexusmods.com/newvegas/mods/67883]xNVSE[/url] 6.3.3 or newer
+[*][url=https://www.nexusmods.com/newvegas/mods/58277]JIP LN NVSE Plugin[/url] 56.85 or newer
+[*][url=https://www.nexusmods.com/newvegas/mods/66927]JohnnyGuitar NVSE[/url] - nothing works without it
 [*][url=https://www.nexusmods.com/newvegas/mods/57174]UIO - User Interface Organizer[/url]
-[*]Optional: [url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - for notification cards (skins that draw the corner messages)
+[*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url] - the marks on the compass and the map, and the notification cards
 [*]Optional: [url=https://www.moddb.com/mods/vanilla-ui-plus]Vanilla UI Plus[/url] (ModDB) - works with it and without it
 [*]For large load orders (1000+ mods): a heap replacer - New Vegas Heap Replacer (NVHR) or Psycho Engine Fixes. Without one the game's memory heap is fixed at 500 MB and a big load order can fill it before the HUD is built (crash while loading a save, Crash Logger shows "Default Heap" near 500 MB). FORESKIN itself uses only a few MB.
 [/list]
@@ -156,7 +169,7 @@ Uninstalling mid-playthrough is 100% safe and requires zero medical supervision.
 [*][url=https://www.nexusmods.com/newvegas/mods/100823]S.H.A.F.T. - Stance, Helmet & Armor Field Tracker[/url] - a posture figure that stands, crouches and goes prone with you, its helmet and armour coloured by your gear's condition. Six figures in one download, picked on the Options page.
 [*][url=https://www.nexusmods.com/newvegas/mods/100857]S.A.C.K. - Search & Asset Container Kit[/url] - an Escape from Tarkov style loot grid: search, examine, take - every item drawn from its own model and as big as it is.
 [*][url=https://www.nexusmods.com/newvegas/mods/101020]B.O.N.E.R. - Biometric Overlay: Needs, Effects & Radiation[/url] - an Escape from Tarkov style body panel: the part that is hit flashes, healing refills it, and a column of your active effects with their time left.
-[*][url=LINK-TO-BANK]B.A.N.K. - Barter And Negotiation Kit[/url] - an Escape from Tarkov style trader screen: drag items into the deal, the game's exact prices, filters and search.
+[*][url=https://www.nexusmods.com/newvegas/mods/101095]B.A.N.K. - Barter And Negotiation Kit[/url] - an Escape from Tarkov style trader screen: drag items into the deal, the game's exact prices, filters and search.
 [/list]
 [size=4][b]Optional files[/b][/size]
 [list]
@@ -184,6 +197,45 @@ Make your own skin: open the editor, Skins page, "Save a copy", and change the c
 
 [size=4][b]How it was made[/b][/size]
 Designed, tested and put together by me. Most of the code was written with an AI coding assistant (Claude), and the prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are rendered by a script from the game's own models.
+
+--- Files tab: 1.4.3 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N.
+  Version:     1.4.3
+  File:        FORESKIN-1.4.3.zip
+  Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Needs UIO, xNVSE, JIP LN NVSE 56.85+, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
+  Old 1.4.2 file: move to Old files.
+TTW Weapon Icons: unchanged - keep the 1.3.0 file, no new upload. EFT skin: new 1.4.3 upload on its own page.
+
+--- Changelog (Nexus changelog, version 1.4.3) ---
+Fixed: a % in a name (your ammo, the thing you look at, an effect, the area) could freeze or crash the game; it was shown twice as well.
+New: Widget=Map - a round map with you in the middle: the game's world map outside (needs JohnnyGuitar NVSE), a radar in buildings; quest targets, people, doors, known places. Skin Guide section 6.
+New: channels for the companion who is worst off, your caps and what came or went, where the last hit came from, and the picture of the ammo in your weapon (Source=AmmoPic). Skin Guide section 12.
+New: channels for what a drink of the water before you does (TgtRads, TgtH2O, TgtHeal), for skins that hide the game's prompt. Skin Guide section 12.
+New: HideStock=EnemyShield hides the shield the game shows when an enemy's armour held your hit. Skin Guide section 2.
+New: Lines.<Widget> in formulas (how many lines a text takes); lists whose rows move down under a long text (Grow= with Stretch=W, WrapFrom=Top, GrowTall=0). Skin Guide sections 5, 6 and 8.
+New: [Foreign.<name>] Anchor=Right / Center for screens that are not 16:9 (editor: "Keeps to").
+New: a message at the game start when a plugin FORESKIN cannot run without is missing or too old. Before there was just no HUD.
+Faster: these channels and the active effects run only while a skin or addon uses them.
+Faster: once very many texts were in use at the same time (a fight, a skin change), xNVSE needed up to 30 times as long for every new text of every script, for the rest of the session. FORESKIN.dll changes that one step of xNVSE 6.4.9 in memory; an xNVSE it does not know is left as it is (FORESKIN.ini, [Debug] NoIdFix=1 switches it off).
+Fixed: in a house whose north is not the world's (half of them) the compass and the round map point where the game's own map of the house does (JIP LN NVSE 56.85 or newer).
+Fixed: after a second save load in one session, or one press of the F.O.R.E.S.K.I.N. key, the limb hit flashes, the "new task" card and the quest banner did not come any more.
+Fixed: a chem that ends, armour and clothes put on or taken off no longer flash like a hit or glow like a heal.
+Fixed: ammo names that begin with a letter that is not English lost their first word.
+Fixed: notification cards - several equal things picked up at once show their name and count, several new quests at once get a card each, plates grow with their text, no card is pushed off before you could read it, none shows the text of the one before, no false cards after loading an older save.
+Fixed: a text that goes on in the next line (MaxWidth=) could run up to 6 % past its width.
+Fixed: withdrawal, hunger, thirst, sleep and radiation sickness were missing in the effect list.
+Fixed: a skin that is missing left no HUD at all. The Vanilla skin is used and a box says so.
+Fixed: the prompt's value was always 0; open water has its line again; ammo weighs nothing outside hardcore mode; a load door's key shows from both sides.
+Fixed: a value written as A if COND else B was read by some keys only (the clock of the EFT skin had no second hour digit).
+Fixed: the XP bar stood at 0 after a load until XP came in, the enemy bar hung too low over some creatures, and a magazine made bigger by a weapon mod was not noticed.
+Fixed: state sections of a widget inside another one; ShowBelow= / Opacity= / Tint= in some combinations, Fill= of turned pictures, 12-hour clocks, the compass without ShowOff NVSE.
+Fixed (editor): growing cards and widgets with a formula in X / Y landed in the wrong place after moving, undo, redo and revert, which also stopped the game for seconds.
+Fixed (editor): Esc closes the editor again, and not when it only ends typing in a text field.
+Fixed (editor): skin.ini keeps its comments, blank lines and letters that are not English when it is saved; AltGr letters; the mouse wheel scrolls the panel.
+Fixed: the 3D INSPECT window of S.A.C.K. could crash the game when a save was loaded while it was open.
+Scripts: no Return out of a While / ForEach any more (xNVSE leaves such a loop open, and the script that called goes on with it).
+The F7 test key of the notification cards is off (Notify.ini, TestKey=65 brings it back).
 
 --- Files tab: 1.4.2 upload ---
 Main file

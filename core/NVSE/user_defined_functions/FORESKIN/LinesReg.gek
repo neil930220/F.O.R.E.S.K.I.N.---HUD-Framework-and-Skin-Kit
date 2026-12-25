@@ -1,0 +1,41 @@
+String_Var sHSFName
+String_Var sHSFW
+String_Var sHSFKey
+Int iHSFN
+Int iHSFI
+Int iHSFR
+
+; (1.4.3) LinesReg { widget } - for Lines.<Widget> in a formula (Expr.gek): the number of the channel _HSF+Ln<i> that holds
+; how many lines that Text widget takes (LinesTick.gek counts them), -1 when all 32 are in use. A channel and not the
+; text's own tile, because a widget may only point at widgets built before it (Rebuild.gek).
+Begin Function { sHSFName }
+
+	Let iHSFR := 0 - 1
+	Let sHSFKey := "|" + sHSFName
+	Let iHSFN := GetUIFloat "HUDMainMenu/_HSF+LnN"
+	If iHSFN > 0
+		Let iHSFI := 0
+		While iHSFI < iHSFN
+			Let sHSFW := GetUIString ("HUDMainMenu/_HSF+LnW" + $iHSFI)
+			If Eval sHSFW == sHSFKey
+				Let iHSFR := iHSFI
+				Let iHSFI := iHSFN
+			EndIf
+			Let iHSFI += 1
+		Loop
+	EndIf
+	If iHSFR < 0
+		If iHSFN < 32
+			Let iHSFR := iHSFN
+			SetUIString ("HUDMainMenu/_HSF+LnW" + $iHSFR) (sHSFKey)
+			SetUIFloat ("HUDMainMenu/_HSF+Ln" + $iHSFR) 1
+			Let iHSFN += 1
+			SetUIFloat "HUDMainMenu/_HSF+LnN" iHSFN
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "Lines.%z: the lines of 32 texts are counted already - no more" sHSFName
+		EndIf
+	EndIf
+	SetFunctionValue iHSFR
+	Sv_Destruct sHSFW, sHSFKey
+
+End

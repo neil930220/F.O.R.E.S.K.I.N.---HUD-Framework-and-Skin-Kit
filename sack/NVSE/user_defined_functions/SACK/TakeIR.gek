@@ -3,6 +3,8 @@ Ref rHSFB
 Int iHSFCnt
 Float fHSFHp
 Int iHSFClr
+Int iHSFWant
+Int iHSFMf
 Ref rHSFR
 Ref rHSFQ
 Array_Var aHSFIt
@@ -13,10 +15,11 @@ Int iHSFDone
 Float fHSFMax
 Float fHSFCur
 
-Begin Function { rHSFC, rHSFB, iHSFCnt, fHSFHp, iHSFClr }
+Begin Function { rHSFC, rHSFB, iHSFCnt, fHSFHp, iHSFClr, iHSFWant, iHSFMf }
 
-	; S.A.C.K.: move one whole stack of a base form that is in the container more than once (the same weapon in two
-	; conditions) to the player - the stack with this count and this condition, by its inventory reference.
+	; S.A.C.K.: move a stack (iHSFWant of it) of a base form that is in the container more than once (the same weapon in
+	; two conditions) to the player - the stack with this count, this condition and these weapon mods, by its inventory
+	; reference.
 	; JIP RemoveMeIRAlt moves it at once with the same game call as RemoveItemTarget (OnAdd runs, ownership kept
 	; unless iHSFClr is 1). Not xNVSE's RemoveMeIR: that one always clears the owner (stolen things came out clean)
 	; and moves the thing only later, after this script. Returns 1 when it was found and moved, else 0 (Take.gek
@@ -44,8 +47,9 @@ Begin Function { rHSFC, rHSFB, iHSFCnt, fHSFHp, iHSFClr }
 						EndIf
 						Let fHSFCur := fHSFCur - fHSFHp
 						Let fHSFCur := fHSFCur * fHSFCur
-						If fHSFCur < 0.000025
-							rHSFR.RemoveMeIRAlt iHSFN iHSFClr PlayerRef
+						Let iHSFN := rHSFR.GetWeaponRefModFlags
+						If fHSFCur < 0.000025 && iHSFN == iHSFMf
+							rHSFR.RemoveMeIRAlt iHSFWant iHSFClr PlayerRef
 							Let iHSFDone := 1
 							Let iHSFI := iHSFLen
 						EndIf

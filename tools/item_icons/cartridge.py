@@ -247,6 +247,7 @@ def pid(cal, var):
 
 # ---------------------------------------------------------------- cartridges.ini: the player's own calibres and mapping
 USER = {'map': {}, 'byname': {}}
+PROBLEMS = []            # lines of the ini files that name no calibre, for the player
 COLOURS = {'brass': BRASS, 'copper': COPPER, 'lead': LEAD, 'steel': STEEL, 'nickel': NICKEL, 'alu': ALU, 'olive': OLIVE,
            'yellow': YELLOW, 'red': TIP_RED, 'blue': TIP_BLUE, 'black': BLACK}
 NUM = ('L', 'D', 'S', 'M', 'B', 'OAL', 'R', 'head', 'case')
@@ -254,16 +255,17 @@ BASE = {'pistol': '9mm', 'rifle': '308', 'shell': '12ga', 'grenade': '40mm'}
 
 def read_ini(path):
     """[Calibre] id = key=value ...   [Map] EditorID = calibre[,variant] | none   [MapByName] Item Name = (same)"""
-    import os
+    import os, sizes
     if not path or not os.path.isfile(path): return
     sec = ''
-    for line in open(path, encoding='cp1252', errors='replace'):
+    for line in sizes.ini_lines(path):
         line = line.split(';', 1)[0].strip()
         if line.startswith('[') and line.endswith(']'): sec = line[1:-1].lower(); continue
         if '=' not in line: continue
         k, v = [x.strip() for x in line.split('=', 1)]
         if not k or not v: continue
         if sec == 'calibre':
+            k = k.lower()
             f = dict(x.split('=', 1) for x in v.split() if '=' in x)
             kind = f.get('kind', CAL[k]['kind'] if k in CAL else 'pistol')
             c = dict(CAL.get(k) or CAL[BASE.get(kind, '9mm')]); c['kind'] = kind
@@ -273,10 +275,17 @@ def read_ini(path):
                     except ValueError: pass
                 elif fk in ('jacket', 'body', 'band', 'cas'): c[fk] = COLOURS.get(fv.lower(), c.get(fk))
                 elif fk in ('rim', 'nose', 'hull'): c[fk] = fv.lower()
-            CAL[k.lower()] = c
+            CAL[k] = c
         elif sec in ('map', 'mapbyname'):
             parts = [x.strip().lower() for x in v.split(',')]
             USER['map' if sec == 'map' else 'byname'][_clean(k)] = (parts[0], parts[1] if len(parts) > 1 else '')
+
+def check_user():
+    """[Map] lines with a calibre there is not (after every ini: a map may stand before its [Calibre]): said and left out"""
+    for m in USER.values():
+        for k, (cal, _) in list(m.items()):
+            if cal == 'none' or cal in CAL or re.match(r'^g_\d+(\.\d+)?_\d+(\.\d+)?_(rifle|pistol)_\w+$', cal): continue
+            PROBLEMS.append('cartridges: "%s=%s" - there is no calibre "%s"' % (k, cal, cal)); del m[k]
 
 def default_paths(here):
     import os
@@ -292,6 +301,7 @@ def _load_defaults():
     import os
     here = os.path.dirname(os.path.abspath(__file__))
     for p in default_paths(here): read_ini(p)
+    check_user()
 
 # ---------------------------------------------------------------- the mesh: profiles turned around Z
 SEG = 40

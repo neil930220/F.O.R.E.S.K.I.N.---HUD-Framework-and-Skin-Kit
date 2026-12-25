@@ -21,6 +21,7 @@ Begin Function {}
 	Int iHSFReal
 	Int iHSFSet
 	Int iHSFNoNm
+	Int iHSFSmp
 	String_Var sHSFPic
 	String_Var sHSFBadge
 	Float fHSFLk
@@ -109,11 +110,11 @@ Begin Function {}
 				EndIf
 			EndIf
 		EndIf
-		; no name: xNVSE's %n gives "<no name>" (or "<NULL>") - e.g. a nameless thing under the crosshair while the
+		; no name: GetName gives "<no name>" - e.g. a nameless thing under the crosshair while the
 		; game's key line is the scope's "Hold Breath" (user 2026-12-09). No type then: no picture, no badge, the
 		; Default layout, and DxFloat does not float it (TgtHasName 0, DxTarget.gek)
 		If iHSFReal == 1
-			Let sHSFNm := Sv_Construct "%n" rHSFT
+			Let sHSFNm := GetName rHSFT
 			If Eval (Sv_Find "<" sHSFNm) == 0
 				Let iHSFReal := 2
 			EndIf
@@ -175,7 +176,7 @@ Begin Function {}
 				EndIf
 			ElseIf iHSFTy == 24 || iHSFTy == 25 || iHSFTy == 29 || iHSFTy == 31 || iHSFTy == 40 || iHSFTy == 41
 				Let iHSFT := 1
-			ElseIf iHSFTy == 46 || iHSFTy == 47 || iHSFTy == 49 || iHSFTy == 103
+			ElseIf iHSFTy == 46 || iHSFTy == 47 || iHSFTy == 49 || iHSFTy == 103 || iHSFTy == 108 || iHSFTy == 115 || iHSFTy == 116
 				Let iHSFT := 1
 			Else
 				Let iHSFT := 21
@@ -203,7 +204,9 @@ Begin Function {}
 	If fHSFPv == 1
 		Let fHSFPv := GetUIFloat "HUDMainMenu/_HSF+SysShowAll"
 	EndIf
+	Let iHSFSmp := 0
 	If fHSFPv == 1 && iHSFT == 0
+		Let iHSFSmp := 1
 		Let iHSFT := GetUIFloat "HUDMainMenu/_HSF+SysPvPrm"
 		Let iHSFSet := iHSFT
 		If iHSFT < 1 || iHSFT > 21
@@ -217,6 +220,13 @@ Begin Function {}
 	EndIf
 
 	Let fHSFC := GetUIFloat "HUDMainMenu/_HSF+TgtPrm"
+	; rads and water of the game's own prompt: at water, and once more when it is gone
+	If iHSFT == 11 || fHSFC == 11
+		Let rHSFC := CompileScript "FORESKIN\DxDrink.gek"
+		If Eval IsFormValid rHSFC
+			Call rHSFC iHSFT iHSFSmp
+		EndIf
+	EndIf
 	If fHSFC != iHSFT
 		SetUIFloat "HUDMainMenu/_HSF+TgtPrm" iHSFT
 		; (Sv_Split, not Ar_List: Ar_List takes 20 values at most)

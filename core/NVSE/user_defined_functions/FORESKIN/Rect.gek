@@ -160,10 +160,6 @@ Begin Function { sHSFFile, sHSFName, fHSFScale }
 		Let iHSFMade := 1
 	EndIf
 
-	If iHSFMade == 1
-		rHSFRegFn = CompileScript "FORESKIN\Layout.gek"
-		Call rHSFRegFn sHSFFile sHSFName
-	EndIf
 	SetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/_ro" 0
 	SetFunctionValue iHSFMade
 	Sv_Destruct sHSFText, sHSFValue, sHSFXml, sHSFFit, sHSFPath, sHSFIv, sHSFRot, sHSFRotBox
