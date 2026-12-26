@@ -5,8 +5,8 @@ Start here in a new chat: read CLAUDE.md, then this file. Work in your own workt
 
 ## FORESKIN 1.4.5 (hotfix, the marks on the compass) - merged into main and packed 2026-12-26 (owner's card: "合併並打包 1.4.5"), NOT pushed, NOT uploaded
 - HSF_dev_attic/release/1.4.5 ("READ ME FIRST.txt"). Cause and checks: NOTES 2026-12-26, "no marks on the compass" and "FORESKIN 1.4.5 packed".
-- The scripts were tested in the game (self test start 9: Vanilla and EFT). Not in the game: CRT, the bomb in Megaton as a goal (that quest is done in the test save), a game without ShowOff xNVSE (start 10),
-  the final 1.4.5 build itself (it differs from the tested files by the version text).
+- The scripts were tested in the game (self test start 9: Vanilla and EFT). Start 10 (ShowOff's list not to be asked) passed as well, with the 1.4.5 scripts.
+  Not in the game: CRT, the bomb in Megaton as a goal (that quest is done in the test save), the rebuilt FORESKIN.dll itself (the self test has its own build).
 - After the upload: "Current release" in CLAUDE.md.
 - Later: S.A.C.K.'s Fill.gek has a loop 106 compiled bytes before the edge: move something out before adding a line above it.
 
