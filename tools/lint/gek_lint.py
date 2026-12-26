@@ -3,12 +3,14 @@
 game start - an undeclared or twice declared variable, If / While / ForEach blocks that do not close, a line of 500
 characters or more, a ; inside a string, brackets that do not match on a line, an empty "" passed to a command,
 an InjectUIComponent whose XML string does not end with a space (tools/inject_pad.py), a game text in a format that does not
-suit a % in it.
+suit a % in it, a loop whose end xNVSE loses (compiled.py).
     python3 tools/lint/gek_lint.py core/NVSE/user_defined_functions/FORESKIN/DxFloat.gek ...
     python3 tools/lint/gek_lint.py            (every .gek of the repository's mods, from any folder)"""
 import glob, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from inject_pad import pad_line
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from compiled import lost
 
 DECL = re.compile(r'^\s*(Float|Int|Short|Long|Ref|String_Var|Array_Var)\s+(\w+)\s*$', re.I)
 VAR = re.compile(r'\b[fisar]HSF\w*\b')
@@ -32,8 +34,9 @@ def strip_comment(line):
 
 
 SIZE_LIMIT = 21000
-# runs in game at 22.9 KB (its last loop sits early); split it when it grows
-SIZE_OK = {'Compass.gek': 23500}
+# a loop near the place where xNVSE's buffer grows (compiled.py says why) that the game has compiled well: script -> its size here. Another
+# size = another place: look again (compiled.py --cache after a start of the game)
+EDGE_OK = {'SACK/Fill.gek': 20372}          # loop at 15874..16278, 106 bytes before the edge (2026-12-26)
 
 def sv_args(rest):
     """the arguments behind an Sv_ command, as written (up to an operator or the closing bracket)"""
@@ -106,11 +109,16 @@ def formats(code, game):
 def lint(path):
     probs, decl, stack, game = [], {}, [], set()
     lines = open(path, encoding='latin-1', newline='').read().split('\n')
-    # 0.12 / 0.13: Build.gek (26 KB) and Tick.gek (22.7 KB) hung the game - a loop jumped back to an earlier line and
-    # never ended - while the same code in smaller scripts ran. Keep every script under what is known to work.
+    # 0.12 / 0.13: Build.gek (26 KB) and Tick.gek (22.7 KB) hung the game, a loop jumped back and never ended; 1.4.3: Compass.gek (22 KB) stopped
+    # before its marks were registered. Not the size as such: a loop that is open where the compiled script passes 16 KB loses its end
+    # (compiled.py). The limit stays, it keeps scripts from getting far past that place
     size = sum(len(l.strip()) + 1 for l in lines if l.strip() and not l.strip().startswith(';'))
-    if size > SIZE_OK.get(os.path.basename(path), SIZE_LIMIT):
-        probs.append((1, 'script is %d bytes without comments and indents (limit %d: bigger ones hung the game)' % (size, SIZE_LIMIT)))
+    if size > SIZE_LIMIT:
+        probs.append((1, 'script is %d bytes without comments and indents (limit %d)' % (size, SIZE_LIMIT)))
+    if size > 15000 and EDGE_OK.get('/'.join(os.path.abspath(path).split(os.sep)[-2:])) != size:
+        for a, b, s, e, x in lost('\n'.join(lines)):
+            probs.append((a, 'this loop (to line %d) is compiled to about bytes %d..%d: xNVSE loses the end of a loop that is open at %d, the script then runs '
+                             'again from its first line - move code out of the script' % (b, s, e, x)))
     for n, raw in enumerate(lines, 1):
         raw = raw.rstrip('\r')
         if len(raw) >= 500:

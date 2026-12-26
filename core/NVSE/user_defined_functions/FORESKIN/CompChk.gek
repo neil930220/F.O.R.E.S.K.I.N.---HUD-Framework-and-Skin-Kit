@@ -1,0 +1,29 @@
+; CompChk { skin file, widget }: a compass with MarkerCount= whose marks were not all built, or that MarkerTick.gek does not know,
+; gets a line in FORESKIN.log (up to 1.4.4 it stayed without marks and nothing said so). Called by Compass.gek after the build
+; and when it is called again for a compass that is there.
+String_Var sHSFFile
+String_Var sHSFName
+String_Var sHSFReg
+String_Var sHSFKey
+Float fHSFWant
+Float fHSFHave
+Int iHSFAt
+Begin Function { sHSFFile, sHSFName }
+
+	Let fHSFWant := GetINIFloat (sHSFName + ":MarkerCount") (sHSFFile)
+	If fHSFWant > 48
+		Let fHSFWant := 48
+	EndIf
+	If fHSFWant > 0
+		Let fHSFHave := GetUIFloat ("HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName + "/_mn")
+		Let sHSFReg := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk"
+		Let sHSFReg := sHSFReg + "|"
+		Let sHSFKey := "|" + sHSFName + "|"
+		Let iHSFAt := Sv_Find (sHSFKey) sHSFReg
+		If fHSFHave < fHSFWant || iHSFAt < 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "[%z] compass: only %g of %g marks are ready (registered at %g) - it cannot show all of them" sHSFName fHSFHave fHSFWant iHSFAt
+		EndIf
+	EndIf
+	Sv_Destruct sHSFReg, sHSFKey
+
+End

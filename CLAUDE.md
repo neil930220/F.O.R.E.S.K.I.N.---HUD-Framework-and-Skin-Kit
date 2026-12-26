@@ -4,7 +4,7 @@ F.O.R.E.S.K.I.N. (Fallout Overlay Rendering Engine & Skin Kit, INI-Native) is a 
 by **ImBald** (Nexus). A skin is a plain `skin.ini`; NVSE scripts build the widgets at load time; an in-game editor
 (ImGui DLL) edits skins live. Released on Nexus as two mods: **FORESKIN** (framework + Vanilla skin, newvegas/mods/100740) and
 **F.O.R.E.S.K.I.N. - Escape From Tarkov Hud** (the EFT skin, newvegas/mods/100741), plus the addon pages **S.H.A.F.T.** (100823), **B.O.N.E.R.** (101020), **S.A.C.K.** (100857) and **B.A.N.K.** (101095).
-Next: FORESKIN 1.4.4 (hotfix: F11 text Size live on every text, Size 0 back to native), packed 2026-12-26, NOT uploaded yet: HSF_dev_attic/release/1.4.4 (only the FORESKIN zip; EFT and the addons unchanged). Before it: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 (B.O.N.E.R. 1.0.1 not announced): in main and packed 2026-12-25, tested in game by the self tests, NOT uploaded yet: HSF_dev_attic/release/1.4.3 (zips, and nexus/READ ME FIRST.txt: what goes where). Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, B.A.N.K. 1.1, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.O.N.E.R. 1.0 + J.E.R.K. 1.0.0 (uploaded 2026-12-25).
+Next: FORESKIN 1.4.5 (hotfix: the compass has its marks again), packed 2026-12-26, NOT uploaded yet: HSF_dev_attic/release/1.4.5 (only the FORESKIN zip; EFT and the addons unchanged). It replaces the FORESKIN zips of 1.4.4 (F11 text Size live on every text, Size 0 back to native) and 1.4.3, both have that fault; a player wrote about 1.4.4 on Nexus, so it is probably up there (not told by the owner). Packed before it: FORESKIN 1.4.3, EFT 1.4.3, S.A.C.K. 1.1.3, B.A.N.K. 1.1.1, S.P.E.R.M. 1.4 (B.O.N.E.R. 1.0.1 not announced): in main and packed 2026-12-25, tested in game by the self tests, NOT uploaded yet: HSF_dev_attic/release/1.4.3 (zips, and nexus/READ ME FIRST.txt: what goes where). Current release: FORESKIN 1.4.2 (uploaded 2026-12-19; zips in HSF_dev_attic/release/1.4.2) + EFT 1.4.2 and S.A.C.K. 1.1.2 packed with it, B.A.N.K. 1.1, S.H.A.F.T. 2.0, S.P.E.R.M. 1.3, B.O.N.E.R. 1.0 + J.E.R.K. 1.0.0 (uploaded 2026-12-25).
 
 The user's setup: Nuclear Sunset + TTW, Mod Organizer 2, Arch Linux + Proton, 2560x1440 (16:9).
 
@@ -107,6 +107,9 @@ S.P.E.R.M. (GitHub release, tag `sperm-v<v>`, not Nexus): `python3 tools/sperm/b
   "loading skin", 2026-12-11). Check `If Eval (Sv_Length sXml) < 15000` before `InjectUIComponent ... "%z"` of a built
   string, else call `SafeInject.gek { path, xml }` (logs the skip) - not SafeInject for every inject (~1 s of load); the same limit holds for
   `WriteStringToFile`. Widget slots past 512 are made by the DLL (FORESKIN:MakeSlots, Slots.gek / SlotGrow.gek).
+- **No loop where the compiled script passes 16384 bytes** (32768, ...): xNVSE's buffer grows there, a `While` / `ForEach` open at that moment loses its end and the script runs again from its
+  first line when the loop is over (no compass marks in 1.4.3 / 1.4.4, 2026-12-26; also behind the old "size limit"). gek_lint estimates it; the truth after a start of the game:
+  `python3 tools/lint/compiled.py --cache "<game>/script_data_cache.bin" <mod folders>`. Move code into a script of its own; making a script shorter can break it too.
 - Every `InjectUIComponent` XML string ends with a space: `"%z "`, or a space before the closing quote of a literal XML
   string. The engine's LoadCompressedXML (0xA1CE70, used by both UIO's and JIP's inject paths) allocates strlen bytes,
   copies the XML while dropping removable whitespace, and writes its 0 terminator at the copied length - one byte PAST

@@ -10,8 +10,7 @@ Float fHSFN3
 
 ; Memory trim (1.5.0): one log line with the totals CountXml.gek added up so far (only with [Debug] Verbose=1, the
 ; callers check). sHSFL says when (after the load frame, after the addons, flip-books done, S.A.C.K. grid built...).
-; "nodes" = traits and formula pieces (Tile::Value / actions). Not counted: the compass (Compass.gek is at its size
-; limit), the framework's own state tiles (Loader / LoadXc / Slots, a few dozen).
+; "nodes" = traits and formula pieces (Tile::Value / actions). Not counted: the compass, the framework's own state tiles (Loader / LoadXc / Slots, a few dozen).
 Begin Function { sHSFL }
 
 	If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") != 1

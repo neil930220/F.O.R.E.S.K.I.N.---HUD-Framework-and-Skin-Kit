@@ -4753,3 +4753,32 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - The text zoom fix (Text.gek always declares <zoom>, editor pushes 100 for Size 0 / empty), tested by Bald in game on the
   dev mod: HPLabel (no Size saved) changes live. Versions: README line 1 + CHANGES, Boot.gek (3 log / console lines),
   HSF_EDITOR_VERSION. core/NVSE/plugins/FORESKIN.dll rebuilt. Only FORESKIN-1.4.4.zip is new: HSF_dev_attic/release/1.4.4.
+
+# 2026-12-26: no marks on the compass (1.4.3 and 1.4.4) = xNVSE loses the end of a loop; the real reason behind the "size limit"
+- Nexus report on 1.4.4: "Compass in vanilla layout doesn't work". Self test start 9 (Vanilla, 19:16): 8 marks due, none drawn, HSFReg/_mk empty, FORESKIN.log
+  "[Compass] compass built already - skipped" though the Loader called Compass.gek once.
+- Cause, xNVSE 6.4.9's source: Cmd_BeginLoop_Parse (Commands_Scripting.cpp) keeps a raw pointer into the compile buffer for the loop's end, which `Loop` fills in later
+  (HandleLoopEnd, Hooks_Script.cpp). The buffer has 16384 bytes; RemoveScriptDataSizeLimit copies a script that outgrows it into one of twice the size and frees the old one.
+  A While / ForEach open at that moment gets its end written into the freed buffer (a stray write of 4 bytes, too), the script keeps 0. The loop runs as it
+  should; when it is over the script goes on at byte 0 = runs again from its first line. Compass.gek then met its own "built already" exit: marks built, never registered.
+- PROVED without a start of the game: xNVSE keeps every compiled script in script_data_cache.bin beside FalloutNV.exe (ScriptDataCache.cpp; written at each start). Of 1022 script files
+  of the game folder found in it (512 of ours) exactly one loop has a wrong end: Compass.gek, bytes 15493..17605, end 0 (18593 bytes in all).
+  `python3 tools/lint/compiled.py --cache <that file> <mod folders>` reads it.
+- So size as such does no harm (a 19506-byte script of another mod is fine: no loop at the edge). Compass.gek by release (estimate +-130): 1.0.1 / 1.1 loop 16338..18352, 1.2-1.3.1
+  16421..18435, 1.4.0-1.4.2 all behind the edge, 1.4.3 / 1.4.4 15462..17574 = over it. 1.4.3 made the script SHORTER (MkCol.gek) and moved the loop onto the edge. Logs: "skipped" in every load
+  with a compass since 2026-12-25 03:13, never before. All skins with Widget=CompassStrip: Vanilla, EFT, CRT and C.O.N.D.O.M.'s own; Outlaw has a round map.
+- The same thing explains the 18 compasses of 2026-11-30 and the S.A.C.K. hangs (Build.gek 26 KB, Tick.gek 22.7 KB): inferred, those files are not in the cache any more.
+- Fix: the marks are a script of their own (CompMark.gek), Compass.gek has about 11500 compiled bytes. CompMark registers the compass first and counts _mn up mark by mark, so
+  a build that stops leaves the marks it has; it leaves at once when _mn > 0 (a script with a lost end would run for ever). CompChk.gek writes a line when fewer marks are ready than asked.
+- gek_lint: compiled.py estimates the compiled size of each line (fitted to 546 scripts, at most 132 bytes off on scripts over 13000) and refuses a loop that is, or nearly is, open at
+  16384, 32768... SIZE_OK is gone. hudsim loses such ends as the game does: the old Compass.gek gives the game's own log line there.
+- Scripts of 20000 bytes and more (without comments; compiled): Text 20998 (18052), Loader 20998 (18208), SACK Build 20890 (18603), SACK Tick 20866 (18660), StockTick 20466 (18342), SACK Fill
+  20372 (16739). Their loops stand clear of 16384 today. Closest: SACK Fill 15874..16278 = 106 bytes before it, StockTick 15747..16052 = 332 before it. A few lines more above them and they break.
+- tools/hudsim/test_marks.py: marks and registration in every skin, old against new tile by tile (`test_marks.py . <older repo> <C.O.N.D.O.M.'s folder>`: 11 cases, all the same), planted faults.
+- IN THE GAME (self test start 9, 2026-12-26 20:02, Compass / CompMark / CompChk.gek of 87ba6f3): marks on Vanilla's and, after a live switch, on EFT's compass: 24 of 24 ready, quest, people (one enemy, red) and
+  places at the right angle with picture and colour; the game's cache: 335 scripts of ours, none without its loop end. 22 checks right. The same test on the old files at 19:16: no mark at all.
+  One part could not run: Megaton's bomb, the quest is done in that save.
+
+# 2026-12-26: FORESKIN 1.4.5 (hotfix) packed, not uploaded
+- The repaired compass scripts (above) + the version: README line 1 + CHANGES, Boot.gek (3 log / console lines), HSF_EDITOR_VERSION. FORESKIN.dll rebuilt: against 1.4.4's it differs in the version digit and the
+  build time in its header (a control build of the 1.4.4 source differs in the build time only). Only FORESKIN-1.4.5.zip is new: HSF_dev_attic/release/1.4.5.
