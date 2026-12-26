@@ -1,4 +1,4 @@
-F.O.R.E.S.K.I.N. 1.4.4
+F.O.R.E.S.K.I.N. 1.4.5
 Fallout Overlay Rendering Engine & Skin Kit, INI-Native
 by ImBald
 =====================================================================================================
@@ -183,6 +183,9 @@ CREDITS
 
 CHANGES
 -------
+1.4.5 (2026-12-26)
+- Fixed: the compass showed no marks for people, places and quests (1.4.3 and 1.4.4), in every skin with a compass strip.
+
 1.4.4 (2026-12-26)
 - Fixed: in the editor (F11) a new text Size showed at once only on some texts. A text with no Size saved yet (about half
   of the Vanilla skin: HP, AP, Ammo, the survival needs, the target lines ...) kept its old size until the next skin

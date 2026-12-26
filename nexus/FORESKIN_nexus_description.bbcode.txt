@@ -7,6 +7,12 @@ A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
 
+[size=4][b]New in 1.4.4 and 1.4.5[/b][/size]
+[list]
+[*][b]The compass has its marks again[/b] - people, places and quests were missing from the compass strip in 1.4.3 and 1.4.4, in every skin that has one.
+[*][b]Editor[/b] - a new text Size shows at once on every text, and Size 0 goes back to the font's own size at once.
+[/list]
+
 [size=4][b]New in 1.4.3[/b][/size]
 [list]
 [*][b]Crash fix[/b] - a % in the name of your ammo, of the thing you look at or of a place could freeze or crash the game.

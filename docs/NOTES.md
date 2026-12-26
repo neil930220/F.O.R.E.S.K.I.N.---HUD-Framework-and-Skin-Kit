@@ -4775,3 +4775,10 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - Scripts of 20000 bytes and more (without comments; compiled): Text 20998 (18052), Loader 20998 (18208), SACK Build 20890 (18603), SACK Tick 20866 (18660), StockTick 20466 (18342), SACK Fill
   20372 (16739). Their loops stand clear of 16384 today. Closest: SACK Fill 15874..16278 = 106 bytes before it, StockTick 15747..16052 = 332 before it. A few lines more above them and they break.
 - tools/hudsim/test_marks.py: marks and registration in every skin, old against new tile by tile (`test_marks.py . <older repo> <C.O.N.D.O.M.'s folder>`: 11 cases, all the same), planted faults.
+- IN THE GAME (self test start 9, 2026-12-26 20:02, Compass / CompMark / CompChk.gek of 87ba6f3): marks on Vanilla's and, after a live switch, on EFT's compass: 24 of 24 ready, quest, people (one enemy, red) and
+  places at the right angle with picture and colour; the game's cache: 335 scripts of ours, none without its loop end. 22 checks right. The same test on the old files at 19:16: no mark at all.
+  One part could not run: Megaton's bomb, the quest is done in that save.
+
+# 2026-12-26: FORESKIN 1.4.5 (hotfix) packed, not uploaded
+- The repaired compass scripts (above) + the version: README line 1 + CHANGES, Boot.gek (3 log / console lines), HSF_EDITOR_VERSION. FORESKIN.dll rebuilt: against 1.4.4's it differs in the version digit and the
+  build time in its header (a control build of the 1.4.4 source differs in the build time only). Only FORESKIN-1.4.5.zip is new: HSF_dev_attic/release/1.4.5.

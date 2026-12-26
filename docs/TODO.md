@@ -1,14 +1,16 @@
-# TODO / status (2026-12-25, release 1.4.3 packed)
+# TODO / status (2026-12-26, FORESKIN 1.4.5 packed)
 
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
-## No marks on the compass in 1.4.3 / 1.4.4 (branch chat/compass-marks, 2026-12-26) - repaired, NOT in the dev mods, UNTESTED in game
-- Cause proved (NOTES 2026-12-26, "no marks on the compass"). Vanilla, EFT, CRT and C.O.N.D.O.M.'s compass are hit. FORESKIN 1.4.4 as packed still has it.
-- To test: self test starts 9 and 10 (chat/selftest-vanilla). Then: a version and a line in the README's CHANGES, a new zip.
+## FORESKIN 1.4.5 (hotfix, the marks on the compass) - merged into main and packed 2026-12-26 (owner's card: "合併並打包 1.4.5"), NOT pushed, NOT uploaded
+- HSF_dev_attic/release/1.4.5 ("READ ME FIRST.txt"). Cause and checks: NOTES 2026-12-26, "no marks on the compass" and "FORESKIN 1.4.5 packed".
+- The scripts were tested in the game (self test start 9: Vanilla and EFT). Not in the game: CRT, the bomb in Megaton as a goal (that quest is done in the test save), a game without ShowOff xNVSE (start 10),
+  the final 1.4.5 build itself (it differs from the tested files by the version text).
+- After the upload: "Current release" in CLAUDE.md.
 - Later: S.A.C.K.'s Fill.gek has a loop 106 compiled bytes before the edge: move something out before adding a line above it.
 
-## Live text Size: always declare <zoom> (branch chat/text-zoom-trait, 2026-12-26) - BUILT, NOT DEPLOYED, UNTESTED in game
+## Live text Size: always declare <zoom> (2026-12-26) - in 1.4.4, tested by the owner in game
 - Cause proved: texts built without Size / Zoom have no zoom trait; SetUIFloat cannot create it (NOTES 2026-12-26).
 - Fix: Text.gek writes <zoom>100</zoom> when there is no Size / Zoom (UIO draws 100 unscaled).
 - test: Vanilla, fresh start, F11: change Size of Ammo / HcFood / APLabel (shipped without Size) - changes at once; look of

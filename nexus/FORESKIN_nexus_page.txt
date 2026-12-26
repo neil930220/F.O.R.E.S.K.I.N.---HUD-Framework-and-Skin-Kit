@@ -1,5 +1,5 @@
 === NEXUS PAGE FOR F.O.R.E.S.K.I.N. (paste the parts into the matching Nexus fields) ===
-Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.3
+Page: https://www.nexusmods.com/newvegas/mods/100740 - release 1.4.5
 Links filled in: S.H.A.F.T. 100823, S.A.C.K. 100857, B.O.N.E.R. 101020, B.A.N.K. 101095.
 
 --- Mod name ---
@@ -44,6 +44,12 @@ File credits:                 Axonis (Vanilla UI Plus), jazzisparis and LuthienA
 A HUD framework for Fallout: New Vegas and Tale of Two Wastelands. Wrap your HUD in a [b]skin[/b]: one skin.ini file plus its pictures. Switch skins, and stretch, shrink, pull back, or recolour every part of the HUD in game - every change is saved to the skin at once.
 
 It comes with the [b]Vanilla skin[/b]: the game's own HUD, rebuilt from the game's menu files with the game's own pictures, at the places the game puts them. Nearly uncut - the compass and the condition bars are FORESKIN's own lookalikes - and now every part can be moved, trimmed down, and recoloured.
+
+[size=4][b]New in 1.4.4 and 1.4.5[/b][/size]
+[list]
+[*][b]The compass has its marks again[/b] - people, places and quests were missing from the compass strip in 1.4.3 and 1.4.4, in every skin that has one.
+[*][b]Editor[/b] - a new text Size shows at once on every text, and Size 0 goes back to the font's own size at once.
+[/list]
 
 [size=4][b]New in 1.4.3[/b][/size]
 [list]
@@ -197,6 +203,31 @@ Make your own skin: open the editor, Skins page, "Save a copy", and change the c
 
 [size=4][b]How it was made[/b][/size]
 Designed, tested and put together by me. Most of the code was written with an AI coding assistant (Claude), and the prompt-type icons were generated with Google Gemini and cleaned up by hand. The weapon pictures are rendered by a script from the game's own models.
+
+--- Files tab: 1.4.5 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N.
+  Version:     1.4.5
+  File:        FORESKIN-1.4.5.zip
+  Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Needs UIO, xNVSE, JIP LN NVSE 56.85+, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
+  The file it replaces (1.4.4, or 1.4.3): move to Old files.
+TTW Weapon Icons, the EFT skin, the addons: unchanged, no new upload.
+
+--- Changelog (Nexus changelog, version 1.4.5) ---
+Fixed: the compass showed no marks for people, places and quests (1.4.3 and 1.4.4), in every skin with a compass strip.
+
+--- Files tab: 1.4.4 upload ---
+Main file
+  Name:        F.O.R.E.S.K.I.N.
+  Version:     1.4.4
+  File:        FORESKIN-1.4.4.zip
+  Description: The framework, the in-game editor and the Vanilla skin. The installer asks: Full (FORESKIN draws the HUD) or Circumcised (keep your HUD, only addons on top). Needs UIO, xNVSE, JIP LN NVSE 56.85+, JohnnyGuitar NVSE; ShowOff xNVSE for notification cards.
+  Old 1.4.3 file: move to Old files.
+TTW Weapon Icons, the EFT skin, the addons: unchanged, no new upload.
+
+--- Changelog (Nexus changelog, version 1.4.4) ---
+Fixed: in the editor (F11) a new text Size showed at once only on some texts. Texts with no Size saved yet (about half of the Vanilla skin) kept their old size until the next skin switch or game start. Now every text changes at once.
+Fixed: Size 0 kept the last size until the next game start. Now the text goes back to the font's own size at once.
 
 --- Files tab: 1.4.3 upload ---
 Main file
