@@ -3,6 +3,11 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## No marks on the compass in 1.4.3 / 1.4.4 (branch chat/compass-marks, 2026-12-26) - repaired, NOT in the dev mods, UNTESTED in game
+- Cause proved (NOTES 2026-12-26, "no marks on the compass"). Vanilla, EFT, CRT and C.O.N.D.O.M.'s compass are hit. FORESKIN 1.4.4 as packed still has it.
+- To test: self test starts 9 and 10 (chat/selftest-vanilla). Then: a version and a line in the README's CHANGES, a new zip.
+- Later: S.A.C.K.'s Fill.gek has a loop 106 compiled bytes before the edge: move something out before adding a line above it.
+
 ## Live text Size: always declare <zoom> (branch chat/text-zoom-trait, 2026-12-26) - BUILT, NOT DEPLOYED, UNTESTED in game
 - Cause proved: texts built without Size / Zoom have no zoom trait; SetUIFloat cannot create it (NOTES 2026-12-26).
 - Fix: Text.gek writes <zoom>100</zoom> when there is no Size / Zoom (UIO draws 100 unscaled).

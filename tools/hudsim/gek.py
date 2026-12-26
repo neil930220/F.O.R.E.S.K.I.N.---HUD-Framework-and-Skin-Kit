@@ -6,10 +6,18 @@ compiler refuses is an error, not a guess. The commands themselves live in sim.p
 import math
 import os
 import re
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lint'))
+from compiled import lost
 
 
 class GekError(Exception):
     pass
+
+
+class FromTop(Exception):
+    """a loop without an end is over: the script goes on at its first line"""
 
 
 # ------------------------------------------------------------------------------------------------ values
@@ -468,6 +476,8 @@ class Compiler:
         started = False
         stack, loops = [], []
         lines = self.src.replace('\r', '').split('\n')
+        # loops that are open where the compiled script outgrows xNVSE's buffer lose their end (tools/lint/compiled.py)
+        self.lost = [x[0] for x in lost(self.src, 0)]
         body = []
         for n, raw in enumerate(lines, 1):
             try:
@@ -510,7 +520,9 @@ class Compiler:
                     body.pop()
                     if l == 'loop':
                         body.append((n, ind, 'H.loop_at(%s)' % loops[-1]))
-                        body.append((n, ind - 1, 'H.loop_out(%s)' % loops.pop()))
+                        body.append((n, ind - 1, 'H.loop_out(%s)' % loops[-1]))
+                        if int(loops.pop()[1:]) in self.lost:
+                            body.append((n, ind - 1, 'raise FromTop()'))
                     ind -= 1
                 elif l in ('else', 'elseif'):
                     n_, _, code = body.pop()
@@ -530,6 +542,9 @@ class Compiler:
             src.append('    v_%s = %s' % (q, conv))
         src.append('    ret = None')
         self.map = {}
+        if self.lost:
+            src += ['    for top in range(1000):', '     try:']
+            body = [(n, i + 1, code) for n, i, code in body] + [(0, 2, 'return ret')]
         for n, i, code in body:
             for part in code.split('\n'):
                 src.append('    ' * i + part)
@@ -546,8 +561,10 @@ class Compiler:
                 if len(nx) - len(nx.lstrip()) <= a or not nx.strip():
                     fixed.append(' ' * (a + 4) + 'pass')
                     self.map2[len(fixed)] = self.map.get(j + 1)
+        if self.lost:
+            fixed += ['     except FromTop:', '      pass', "    raise GekError('%s never ends: a loop without an end' % fn.gek.name)"]
         fixed.append('    return ret')
-        env = dict(cint=cint, num=num, eq=eq, add=add, div=div, truth=truth, index=index, cut=cut, g=g, GekError=GekError, text=text, each=each)
+        env = dict(FromTop=FromTop, cint=cint, num=num, eq=eq, add=add, div=div, truth=truth, index=index, cut=cut, g=g, GekError=GekError, text=text, each=each)
         self.py = '\n'.join(fixed)
         exec(compile(self.py, '<%s>' % self.name, 'exec'), env)
         fn = env['fn']

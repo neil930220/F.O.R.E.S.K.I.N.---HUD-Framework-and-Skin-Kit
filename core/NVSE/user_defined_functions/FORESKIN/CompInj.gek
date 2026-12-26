@@ -1,5 +1,5 @@
-; CompInj { path, xml } (1.5.0): Compass.gek's SafeInject.gek (it calls it for every piece - Compass.gek is at its size
-; limit, so Rotate= for the compass lives here). The widget rect (path HSF_Skin): RotRead.gek with the skin file
+; CompInj { path, xml } (1.5.0): Compass.gek's SafeInject.gek (it calls it for every piece, CompMark.gek too;
+; Rotate= for the compass lives here). The widget rect (path HSF_Skin): RotRead.gek with the skin file
 ; (HSFEd/_sf); turned, the rect loses its clip box (clipwindow is square to the screen), gets the rotate traits and
 ; its line / caps pictures get the rotate axis, and HSF_Skin/_rk 1 turns the pieces that follow: each gets the rotate
 ; axis and an alpha x "inside the box" (x >= 0, x + width <= the box) - they fade out at the ends instead of being

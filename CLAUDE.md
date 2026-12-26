@@ -107,6 +107,9 @@ S.P.E.R.M. (GitHub release, tag `sperm-v<v>`, not Nexus): `python3 tools/sperm/b
   "loading skin", 2026-12-11). Check `If Eval (Sv_Length sXml) < 15000` before `InjectUIComponent ... "%z"` of a built
   string, else call `SafeInject.gek { path, xml }` (logs the skip) - not SafeInject for every inject (~1 s of load); the same limit holds for
   `WriteStringToFile`. Widget slots past 512 are made by the DLL (FORESKIN:MakeSlots, Slots.gek / SlotGrow.gek).
+- **No loop where the compiled script passes 16384 bytes** (32768, ...): xNVSE's buffer grows there, a `While` / `ForEach` open at that moment loses its end and the script runs again from its
+  first line when the loop is over (no compass marks in 1.4.3 / 1.4.4, 2026-12-26; also behind the old "size limit"). gek_lint estimates it; the truth after a start of the game:
+  `python3 tools/lint/compiled.py --cache "<game>/script_data_cache.bin" <mod folders>`. Move code into a script of its own; making a script shorter can break it too.
 - Every `InjectUIComponent` XML string ends with a space: `"%z "`, or a space before the closing quote of a literal XML
   string. The engine's LoadCompressedXML (0xA1CE70, used by both UIO's and JIP's inject paths) allocates strlen bytes,
   copies the XML while dropping removable whitespace, and writes its 0 terminator at the copied length - one byte PAST

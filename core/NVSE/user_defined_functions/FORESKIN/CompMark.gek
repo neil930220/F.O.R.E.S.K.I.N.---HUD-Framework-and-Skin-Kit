@@ -1,0 +1,226 @@
+; CompMark { skin file, widget, scale, HUD units per degree, x of the heading, fade channels (alpha), font of the distances }:
+; the marks of a compass (MarkerCount= pictures M#, distance texts D#) into its box HSF_<widget>, and their registration for
+; MarkerTick.gek. Returns how many were built. The end of Compass.gek up to 1.4.4, a script of its own since then: xNVSE
+; loses the end of a loop that is open where the compiled script passes 16 KB (docs/NOTES.md 2026-12-26), and this loop was.
+String_Var sHSFFile
+String_Var sHSFName
+Float fHSFScale
+Float fHSFPerDeg
+Float fHSFCx
+String_Var sHSFFm
+String_Var sHSFFontXml
+Ref rHSFSafeFn
+String_Var sHSFText
+String_Var sHSFXml
+String_Var sHSFPath
+String_Var sHSFPos
+Int iHSFLen
+Int iHSFI
+Float fHSFMkSize
+Float fHSFMkY
+Array_Var aHSFMkBase
+Array_Var aHSFMkHost
+Array_Var aHSFMkQuest
+String_Var sHSFMkTex
+Float fHSFDs
+Float fHSFDx
+Float fHSFDy
+Float fHSFDz
+Float fHSFBR
+String_Var sHSFMkFirst
+String_Var sHSFMkAtl
+Int iHSFMgB
+Int iHSFMgH
+Int iHSFMgQ
+String_Var sHSFTb
+String_Var sHSFTq
+String_Var sHSFTh
+String_Var sHSFMr
+String_Var sHSFMg
+String_Var sHSFMb
+Float fHSFS1
+Float fHSFY1
+Float fHSFC0
+Float fHSFC1
+Float fHSFDg
+Float fHSFMk
+Begin Function { sHSFFile, sHSFName, fHSFScale, fHSFPerDeg, fHSFCx, sHSFFm, sHSFFontXml }
+
+	SetFunctionValue 0
+	Let fHSFMk := GetINIFloat (sHSFName + ":MarkerCount") (sHSFFile)
+	If fHSFMk <= 0
+		Return
+	EndIf
+	Let sHSFPath := "HUDMainMenu/HSF_Root/HSF_Skin/HSF_" + sHSFName
+	; built already: the way out if this script ever runs again from its first line (the game would hang)
+	If Eval (GetUIFloat (sHSFPath + "/_mn")) > 0
+		Return
+	EndIf
+	rHSFSafeFn = CompileScript "FORESKIN\CompInj.gek"
+	If fHSFMk > 48
+		Let fHSFMk := 48
+	EndIf
+	Let fHSFMkSize := GetINIFloat (sHSFName + ":MarkerSize") (sHSFFile)
+	If fHSFMkSize < 1
+		Let fHSFMkSize := 32
+	EndIf
+	Let fHSFMkSize := fHSFMkSize * fHSFScale
+	Let fHSFMkY := GetINIFloat (sHSFName + ":MarkerY") (sHSFFile)
+	Let fHSFMkY := fHSFMkY * fHSFScale
+	; people (kind 1) may have their own MarkerPeopleSize= / MarkerPeopleY= (empty = as the others)
+	Let fHSFS1 := fHSFMkSize
+	Let sHSFText := GetINIString (sHSFName + ":MarkerPeopleSize") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let fHSFS1 := ToNumber sHSFText
+		Let fHSFS1 := fHSFS1 * fHSFScale
+	EndIf
+	Let fHSFY1 := fHSFMkY
+	Let sHSFText := GetINIString (sHSFName + ":MarkerPeopleY") (sHSFFile)
+	If Eval (Sv_Length sHSFText) > 0
+		Let fHSFY1 := ToNumber sHSFText
+		Let fHSFY1 := fHSFY1 * fHSFScale
+	EndIf
+	; r, g, b and 1 = the game's HUD colour, live (MkCol.gek)
+	Let aHSFMkBase := Call (CompileScript "FORESKIN\MkCol.gek") sHSFName "MarkerColor" sHSFFile "214,220,226"
+	Let iHSFMgB := aHSFMkBase[3]
+	Let aHSFMkHost := Call (CompileScript "FORESKIN\MkCol.gek") sHSFName "MarkerHostileColor" sHSFFile "196,62,50"
+	Let iHSFMgH := aHSFMkHost[3]
+	Let aHSFMkQuest := Call (CompileScript "FORESKIN\MkCol.gek") sHSFName "MarkerQuestColor" sHSFFile "255,196,30"
+	Let iHSFMgQ := aHSFMkQuest[3]
+	; marker colour = base * (1 - quest - hostile) + quest colour * quest + hostile colour * hostile, per component
+	Let fHSFBR := aHSFMkBase[0]
+	sHSFTb = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgB == 1
+		sHSFTb = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudR%q/>"
+	EndIf
+	Let fHSFBR := aHSFMkQuest[0]
+	sHSFTq = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgQ == 1
+		sHSFTq = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudR%q/>"
+	EndIf
+	Let fHSFBR := aHSFMkHost[0]
+	sHSFTh = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgH == 1
+		sHSFTh = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudR%q/>"
+	EndIf
+	sHSFMr = Sv_Construct "<copy>1</copy><sub src=%qme()%q trait=%q_q%q/><sub src=%qme()%q trait=%q_c%q/>%z" sHSFTb
+	sHSFMr += Sv_Construct "<add><copy src=%qme()%q trait=%q_q%q/>%z</add><add><copy src=%qme()%q trait=%q_c%q/>%z</add>" sHSFTq sHSFTh
+	Let fHSFBR := aHSFMkBase[1]
+	sHSFTb = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgB == 1
+		sHSFTb = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudG%q/>"
+	EndIf
+	Let fHSFBR := aHSFMkQuest[1]
+	sHSFTq = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgQ == 1
+		sHSFTq = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudG%q/>"
+	EndIf
+	Let fHSFBR := aHSFMkHost[1]
+	sHSFTh = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgH == 1
+		sHSFTh = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudG%q/>"
+	EndIf
+	sHSFMg = Sv_Construct "<copy>1</copy><sub src=%qme()%q trait=%q_q%q/><sub src=%qme()%q trait=%q_c%q/>%z" sHSFTb
+	sHSFMg += Sv_Construct "<add><copy src=%qme()%q trait=%q_q%q/>%z</add><add><copy src=%qme()%q trait=%q_c%q/>%z</add>" sHSFTq sHSFTh
+	Let fHSFBR := aHSFMkBase[2]
+	sHSFTb = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgB == 1
+		sHSFTb = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudB%q/>"
+	EndIf
+	Let fHSFBR := aHSFMkQuest[2]
+	sHSFTq = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgQ == 1
+		sHSFTq = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudB%q/>"
+	EndIf
+	Let fHSFBR := aHSFMkHost[2]
+	sHSFTh = Sv_Construct "<mul>%g</mul>" fHSFBR
+	If iHSFMgH == 1
+		sHSFTh = Sv_Construct "<mul src=%qio()%q trait=%q_HSF+HudB%q/>"
+	EndIf
+	sHSFMb = Sv_Construct "<copy>1</copy><sub src=%qme()%q trait=%q_q%q/><sub src=%qme()%q trait=%q_c%q/>%z" sHSFTb
+	sHSFMb += Sv_Construct "<add><copy src=%qme()%q trait=%q_q%q/>%z</add><add><copy src=%qme()%q trait=%q_c%q/>%z</add>" sHSFTq sHSFTh
+	Let iHSFLen := Sv_Length sHSFFile
+	Let sHSFMkTex := "FORESKIN\Skins\" + sHSFFile[15:(iHSFLen - 6)] + "\"
+	If Eval (Sv_Find "FORESKIN/Addons/" sHSFFile) == 0
+		Let sHSFMkTex := "FORESKIN\Addons\" + sHSFFile[16:(iHSFLen - 7)] + "\"
+	EndIf
+	Let sHSFMkFirst := "FORESKIN\white.dds"
+	Let sHSFMkAtl := ""
+	Let sHSFText := GetINIString (sHSFName + ":MarkerTextures") (sHSFFile)
+	Let iHSFLen := Sv_Length sHSFText
+	; the part of the picture that is centred on the bearing: the middle, or for the game's pictures (drawn in their
+	; top left) the middle of the drawing - 0.29 of the width for places / quest, 0.27 for the people tick
+	Let fHSFC0 := 0.5
+	Let fHSFC1 := 0.5
+	If Eval sHSFText == "vanilla"
+		Let fHSFC0 := 0.29
+		Let fHSFC1 := 0.27
+		; the game's own compass pictures (atlas): MarkerTick picks them by kind, "@" marks it
+		Let sHSFMkTex := "@"
+		Let sHSFMkFirst := "Interface\HUD\glow_hud_compass_landmark.dds"
+		Let sHSFMkAtl := "<texatlas>Interface\InterfaceShared.tai</texatlas>"
+	ElseIf iHSFLen > 0
+		Let sHSFMkTex := sHSFMkTex + sHSFText + "\"
+	EndIf
+	Let fHSFDs := GetINIFloat (sHSFName + ":DistanceSize") (sHSFFile)
+	Let fHSFDx := GetINIFloat (sHSFName + ":DistanceX") (sHSFFile)
+	Let fHSFDy := GetINIFloat (sHSFName + ":DistanceY") (sHSFFile)
+	Let fHSFDx := fHSFDx * fHSFScale
+	Let fHSFDy := fHSFDy * fHSFScale
+	Let fHSFDz := fHSFDs * fHSFScale / 0.19048
+	; the compass is registered BEFORE its marks are built and _mn counts them as they are made: if a build stops half way
+	; (1.4.3: the loop below lost its end), the marks that are there still work instead of none.
+	; Per kind size / y / x offset, read by MarkerSlot.gek when a slot changes kind (Layout.gek keeps them live)
+	SetUIFloat (sHSFPath + "/_ms0") fHSFMkSize
+	SetUIFloat (sHSFPath + "/_my0") fHSFMkY
+	SetUIFloat (sHSFPath + "/_mo0") (fHSFCx - fHSFMkSize * fHSFC0)
+	SetUIFloat (sHSFPath + "/_ms1") fHSFS1
+	SetUIFloat (sHSFPath + "/_my1") fHSFY1
+	SetUIFloat (sHSFPath + "/_mo1") (fHSFCx - fHSFS1 * fHSFC1)
+	SetUIFloat (sHSFPath + "/_md") fHSFDs
+	Let fHSFDg := GetINIFloat (sHSFName + ":DistanceSpacing") (sHSFFile)
+	If fHSFDg < 1
+		Let fHSFDg := 28
+	EndIf
+	SetUIFloat (sHSFPath + "/_dg") (fHSFDg * fHSFScale / fHSFPerDeg)
+	SetUIString (sHSFPath + "/_mt") ("|" + sHSFMkTex)
+	; several compasses (the skin's and an addon's, 1.4.0): "|A|B" - MarkerTick fills the first one shown
+	Let sHSFText := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk"
+	If Eval (Sv_Length sHSFText) > 1
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk" (sHSFText + "|" + sHSFName)
+	Else
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFReg/_mk" ("|" + sHSFName)
+	EndIf
+
+	Let iHSFI := 0
+	While iHSFI < fHSFMk
+		sHSFPos = Sv_Construct "<_d><copy src=%qme()%q trait=%q_b%q/><sub src=%qio()%q trait=%q_HSF+PlayerHeading%q/></_d>"
+		sHSFPos += Sv_Construct "<_w><copy src=%qme()%q trait=%q_d%q/><add><copy src=%qme()%q trait=%q_d%q/><lt>-180</lt><mul>360</mul></add>"
+		sHSFPos += Sv_Construct "<sub><copy src=%qme()%q trait=%q_d%q/><gt>180</gt><mul>360</mul></sub></_w>"
+		sHSFXml = Sv_Construct "<image name=%qM%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_p>0</_p><_v>0</_v><_ti>-1</_ti><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
+		sHSFXml += Sv_Construct "<_pd>%g</_pd><_ox>%g</_ox><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y>%g</y><width>%g</width><height>%g</height>" fHSFPerDeg (fHSFCx - fHSFMkSize * fHSFC0) fHSFMkY fHSFMkSize fHSFMkSize
+		sHSFXml += Sv_Construct "<zoom>-1</zoom><clips>1</clips><depth>8</depth><filename>%z</filename>%z<systemcolor>0</systemcolor><alpha><copy>255</copy>%z</alpha>" sHSFMkFirst sHSFMkAtl sHSFFm
+		sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue></image>" sHSFMr sHSFMg sHSFMb
+		Call rHSFSafeFn (sHSFPath) sHSFXml
+		If iHSFI == 0
+			If Eval (GetUIFloat "HUDMainMenu/_HSF+SysVerbose") == 1
+				WriteStringToFile "Data/Config/FORESKIN/Generated/skin.xml" 1 "  first marker: %z" sHSFXml
+			EndIf
+		EndIf
+		If fHSFDs > 0
+			sHSFXml = Sv_Construct "<text name=%qD%g%q><_b>0</_b><_c>0</_c><_q>0</_q><_v>0</_v><_dq>-1</_dq><visible><copy src=%qme()%q trait=%q_v%q/></visible>%z" iHSFI sHSFPos
+			sHSFXml += Sv_Construct "<_r>0</_r><_pd>%g</_pd><_ox>%g</_ox><_rh>%g</_rh><_oy>%g</_oy><x><copy src=%qme()%q trait=%q_w%q/><mul src=%qme()%q trait=%q_pd%q/><add src=%qme()%q trait=%q_ox%q/></x><y><copy src=%qme()%q trait=%q_r%q/><mul src=%qme()%q trait=%q_rh%q/><add src=%qme()%q trait=%q_oy%q/></y>" fHSFPerDeg (fHSFCx - fHSFMkSize / 2 + fHSFDx) (fHSFDs * fHSFScale * 1.15) (fHSFMkY + fHSFDy)
+			sHSFXml += Sv_Construct "<depth>9</depth><clips>1</clips><justify>1</justify>%z" sHSFFontXml
+			sHSFXml += Sv_Construct "<systemcolor>0</systemcolor><alpha><copy>255</copy>%z</alpha><string></string><zoom>%g</zoom>" sHSFFm fHSFDz
+			sHSFXml += Sv_Construct "<red>%z</red><green>%z</green><blue>%z</blue></text>" sHSFMr sHSFMg sHSFMb
+			Call rHSFSafeFn (sHSFPath) sHSFXml
+		EndIf
+		Let iHSFI += 1
+		SetUIFloat (sHSFPath + "/_mn") iHSFI
+	Loop
+	SetFunctionValue iHSFI
+	Sv_Destruct sHSFText, sHSFXml, sHSFPath, sHSFPos, sHSFMkTex, sHSFMkFirst
+	Sv_Destruct sHSFMkAtl, sHSFTb, sHSFTq, sHSFTh, sHSFMr, sHSFMg
+	Sv_Destruct sHSFMb
+
+End
