@@ -4782,3 +4782,4 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 # 2026-12-26: FORESKIN 1.4.5 (hotfix) packed, not uploaded
 - The repaired compass scripts (above) + the version: README line 1 + CHANGES, Boot.gek (3 log / console lines), HSF_EDITOR_VERSION. FORESKIN.dll rebuilt: against 1.4.4's it differs in the version digit and the
   build time in its header (a control build of the 1.4.4 source differs in the build time only). Only FORESKIN-1.4.5.zip is new: HSF_dev_attic/release/1.4.5.
+- Self test start 10 (20:26, all scripts of 1.4.5 in the dev mod, the test build of the DLL): without ShowOff's list the compass shows places and the quest, no people, no script error, one line in FORESKIN.log. 15773 files as before.
