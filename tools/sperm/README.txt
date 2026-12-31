@@ -1,4 +1,4 @@
-S.P.E.R.M. - Static Prop & Equipment Render Module  1.4
+S.P.E.R.M. - Static Prop & Equipment Render Module  1.5
 by ImBald
 =====================================================================================================
 
@@ -90,6 +90,8 @@ PROBLEMS
 
 CHANGES
 -------
+1.5  Item pictures at twice the resolution (168 instead of 84 pixels a cell): sharp in the INSPECT window too. Every
+     picture is drawn again once, and they take about five times the disk space.
 1.4  Really goes on where it stopped: what is drawn is kept every ten seconds, with Ctrl+C and when a process dies (it
      waited for ever then). New textures make a picture again. One odd plugin, model or ini line no longer ends the
      whole run, and what is left out is said. Works with MO2 profiles, folders and plugins with names

@@ -142,7 +142,7 @@ if __name__ == '__main__':
             if time.time() - t0 > a.seconds: break
             try:
                 shapes, hh, uu, sx, sy = ib.measure_key(src.read, jobs[p][0])
-                ib.picture(shapes, hh, uu, sx, sy, w, h, textures).save(path, pixel_format='DXT5')
+                ib.save_dds(ib.picture(shapes, hh, uu, sx, sy, w, h, textures), path)
                 made += 1
             except Exception as ex:
                 bad += 1

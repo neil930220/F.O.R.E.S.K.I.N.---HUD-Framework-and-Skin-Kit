@@ -26,7 +26,7 @@ REL_PIC = os.path.join('textures', 'FORESKIN', 'SPERM')
 OLD_MOD_NAME = 'S.A.C.K. Local Icons'
 OLD_REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
 CACHE = '_sperm_cache.json'
-PICVER = 'p4'          # 1.2 p3: the new sizes; 1.3 p4: see-through shapes (alpha blend). Bump to draw every picture again
+PICVER = 'p5'          # 1.2 p3: the new sizes; 1.3 p4: see-through shapes (alpha blend); 1.5 p5: 168 px a cell. Bump to draw every picture again
 SHORT_OV = ({}, {})
 
 # ---------------------------------------------------------------- finding the game
@@ -228,7 +228,7 @@ def draw_one(job):
     err = None
     try:
         shapes, hh, uu, sx, sy = ibatch.measure_key(W['src'].read, key)
-        ibatch.picture(shapes, hh, uu, sx, sy, w, h, W['tex']).save(path + '.tmp', format='DDS', pixel_format='DXT5')
+        ibatch.save_dds(ibatch.picture(shapes, hh, uu, sx, sy, w, h, W['tex']), path + '.tmp')
         os.replace(path + '.tmp', path)
     except Exception as ex:
         err = repr(ex)[:120]
