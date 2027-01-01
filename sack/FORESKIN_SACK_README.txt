@@ -1,4 +1,4 @@
-S.A.C.K. - Search & Asset Container Kit, 1.1.3
+S.A.C.K. - Search & Asset Container Kit, 1.1.4
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -99,6 +99,8 @@ FILES
 
 CHANGES
 -------
+1.1.4 - A weapon with weapon mods shows a small mark in the bottom left of its cell (a wrench and one pip per
+        mod), also when its name is too long to show.
 1.1.3 - Fix: a % in a name (an item, the container) could freeze or crash the game. It was shown twice as well: "50%% ...".
       - Fix: some of the game's keys still worked under the open grid (only the first 20 of 23 were switched off), and
         all of them came back after mouse mode.

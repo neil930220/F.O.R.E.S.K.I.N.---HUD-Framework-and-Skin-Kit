@@ -56,6 +56,7 @@ Begin Function {}
 	Array_Var aHSFCm
 	Array_Var aHSFMf
 	Int iHSFMf
+	Ref rHSFMmFn
 	Int iHSFCat
 	Ref rHSFCatFn
 	Ref rHSFShFn
@@ -185,6 +186,7 @@ Begin Function {}
 	; 0.15: the colour category of a found item's cell (index 4th field, else ItemCat.gek)
 	Let rHSFCatFn := CompileScript "SACK\ItemCat.gek"
 	Let rHSFShFn := CompileScript "SACK\ShortName.gek"
+	Let rHSFMmFn := CompileScript "SACK\ModMark.gek"
 	Let aHSFWr := Ar_Construct "array"
 	Let aHSFCm := Ar_Construct "array"
 	Let aHSFMf := Ar_Construct "array"
@@ -814,6 +816,7 @@ Begin Function {}
 			SetUIFloat (sHSFCell + "/_has") 1
 			Let iHSFOn := PlayerRef.AuxVarGetFlt "*SACKFd" iHSFIdx
 			SetUIFloat (sHSFCell + "/_rv") iHSFOn
+			Call rHSFMmFn sHSFCell iHSFIdx
 			; top right: the start of its name, or ??? while it is not found - then its cells are hatched
 			Let sHSFNm := "???"
 			If iHSFOn == 1

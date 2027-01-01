@@ -1,0 +1,33 @@
+String_Var sHSFCell
+Int iHSFIdx
+Int iHSFMf
+Int iHSFMn
+String_Var sHSFMm
+
+Begin Function { sHSFCell, iHSFIdx }
+
+	; S.A.C.K. 1.1.4 (Bald 2027-01-01: "how player know a weapon is modify"): the weapon-mod mark of the item on page place
+	; iHSFIdx in its cell sHSFCell (Fill.gek) - Mm (BuildGrid.gek) gets mods_1..3.dds = how many of its three mods are fitted
+	; (*SACKMf, flags 1 / 2 / 4), none.dds without. It shows once the item is found (Mm visible = _rv), also when its short
+	; name is too long to show and its "+" with it. The same picture as O.V.U.M. / B.A.N.K., in S.A.C.K.'s own folder.
+	Let iHSFMf := PlayerRef.AuxVarGetFlt "*SACKMf" iHSFIdx
+	Let iHSFMn := 0
+	If iHSFMf >= 4
+		Let iHSFMn += 1
+		Let iHSFMf -= 4
+	EndIf
+	If iHSFMf >= 2
+		Let iHSFMn += 1
+		Let iHSFMf -= 2
+	EndIf
+	If iHSFMf >= 1
+		Let iHSFMn += 1
+	EndIf
+	Let sHSFMm := "FORESKIN\Prompt\none.dds"
+	If iHSFMn > 0
+		Let sHSFMm := Sv_Construct "FORESKIN\Addons\SACK\mods_%g.dds" iHSFMn
+	EndIf
+	SetUIString (sHSFCell + "/Mm/filename") (sHSFMm)
+	Sv_Destruct sHSFMm
+
+End
