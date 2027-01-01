@@ -1,4 +1,4 @@
-B.A.N.K. - Barter And Negotiation Kit, 1.1.3
+B.A.N.K. - Barter And Negotiation Kit, 1.1.4
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -78,6 +78,7 @@ FILES
 
 CHANGES
 -------
+1.1.4 - Fix: the weapon-mod mark of 1.1.2 did not show in the cells of the trade menu. It does now.
 1.1.3 - Fix: of two copies of a weapon with the same price but other weapon mods, a deal could hand over the other one.
         It takes exactly the copy you picked now (BANK.dll 0.7.1).
 1.1.2 - A weapon with weapon mods shows a small mark in the bottom left of its cell (a wrench and one pip per mod) and

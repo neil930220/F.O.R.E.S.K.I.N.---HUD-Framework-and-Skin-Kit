@@ -72,6 +72,6 @@ Begin Function {}
 		PlayerRef.AuxVarSetFlt "*BkSnH" 1
 	EndIf
 	Sv_Destruct sHSFBkS
-	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build 1.1.3 - trade menu handlers registered (debug %g, sounds %g)" fHSFBkD fHSFBkM
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "bank: build 1.1.4 - trade menu handlers registered (debug %g, sounds %g)" fHSFBkD fHSFBkM
 
 End

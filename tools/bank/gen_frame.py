@@ -561,6 +561,11 @@ DECORATIONS = {'A': tuple(classic_trim(LAYOUT['A'])), 'C': tuple(mojave_trim())}
 # outline around the entire footprint even on a multi-cell item. PriceShade
 # and CuB are above the item, below the cap and the small price numerals.
 W, H = PAR % '_w', PAR % '_h'
+# B.A.N.K. 1.1.4: the weapon-mod mark, bottom left, the same tile as Grid.gek's runtime slots (1.1.2 put it only there, and the
+# game builds the grids from these frames: no mark was ever shown). Page.gek / ModMark.gek set its filename (mods_1..3.dds or
+# none.dds); hidden like the count when the bottom of the item is cut off by the view. tools/bank/check_frame.py compares the two.
+MARK = ('<image name="Mm"><filename>FORESKIN\\Prompt\\none.dds</filename><alpha>255</alpha><x>3</x>'
+        '<y><copy src="parent()" trait="_h"/><add>-11</add></y><width>32</width><height>8</height><zoom>-1</zoom><depth>4</depth></image>')
 CAP_X, CAP_Y = 6, 5   # owner fix 18:34x: 1 more unit from the cell's top / left (was 5, 4)
 # Owner fix 18:1x: the price text's middle lines up with the coin's middle (measured in game at CAP_Y+1: the
 # font-8 digits' middle sat ~4.7 units above the coin glyph's middle), price and coin shadows removed - keep this.
@@ -860,6 +865,7 @@ def frame(style):
                 + price
                 + box('Sw', W+'<div>2</div><sub>14</sub>', H+'<div>2</div><sub>14</sub>', 28, 28,
                       'WHITE', 235, 6, 'i_swap', HIDDEN)
+                + MARK
                 + '</rect>')
         # M8: an item cut by the view's top edge (_ct) hides its price, by the bottom edge (_cb) its count, by either
         # its picture and swap mark (Page.gek sets both).
@@ -870,7 +876,7 @@ def frame(style):
             cut = lambda e: f'<visible><copy src="parent()" trait="{"_vt" if e == "_ct" else "_vb"}"/></visible>'
         both = '<visible><copy src="parent()" trait="_ct"/><add src="parent()" trait="_cb"/><eq>0</eq></visible>'
         for tag, vis in (('image name="I"', both), ('image name="Cu"', cut('_ct')), ('image name="CuB"', cut('_ct')),
-                         ('text name="P"', cut('_ct')), ('text name="N"', cut('_cb'))):
+                         ('text name="P"', cut('_ct')), ('text name="N"', cut('_cb')), ('image name="Mm"', cut('_cb'))):
             if scroll and tag == 'image name="I"':
                 continue   # the cropped picture cuts itself
             if ('<' + tag + '>') in item:

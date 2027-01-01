@@ -11,6 +11,7 @@ It enforces only the rules that keep the game working:
   - fonts 1 - 8; textures: vanilla interface\\..., white.dds, or FORESKIN\\Addons\\BANK\\icons\\<name>.dds
   - every tile and trait the scripts read or write exists (REQUIRED below), with the pools: T and S grids 80 cells
     C0..C79, deal grid D 45 cells C0..C44, each cell with B I P N Sw and the traits _w _h _ix _iy _iw _ih
+    (T and S cells also with every tile of Grid.gek's runtime slot: Mm, the weapon-mod mark, since 1.1.4)
   - Style_<X>.ini has [Runtime] and every [Layout] key, whole numbers > 0, every area inside the 1640 x 880 frame
   - the click-area tiles sit exactly on their layout rectangles (TbB TbS TbC Deal EscB StQ, grids T S D, filters)
 Everything else (positions, sizes, colours, new tiles, decoration inside cells) is free.
@@ -43,6 +44,20 @@ StQ StQt StQx TbOn
 '''.split()
 TEXT_TILES = ('DlCap', 'DlSum', 'DlTot', 'DlWarn', 'Info', 'Ttl', 'TPg', 'SPg', 'StQt')
 CELL_KIDS = ('B', 'I', 'P', 'N', 'Sw')
+# 1.1.4: the trader's and the player's cells (T, S) also hold every tile of Grid.gek's runtime slot: the game builds the grids
+# from this frame and Grid.gek only runs without it, so a tile added there alone is never shown (the weapon-mod mark Mm of
+# 1.1.2 / 1.1.3, found by the self test of 2027-01-01). Read from Grid.gek itself.
+MARK_TEXTURES = ('foreskin\\prompt\\none.dds',) + tuple('foreskin\\addons\\bank\\mods_%d.dds' % i for i in (1, 2, 3))
+
+
+def runtime_kids(grid_gek):
+    """the names of the tiles in one runtime slot of Grid.gek (its <rect name=%qC%g%q> ... </rect>)"""
+    if not grid_gek.exists():
+        return ()
+    t = grid_gek.read_text(encoding='latin-1')
+    i = t.find('<rect name=%qC%g%q>')
+    j = t.find('</rect>', i)
+    return tuple(re.findall(r'<(?:image|text|rect) name=%q(\w+)%q>', t[i:j])) if i >= 0 and j > i else ()
 CELL_TRAITS = ('_w', '_h', '_ix', '_iy', '_iw', '_ih')
 
 
@@ -99,7 +114,7 @@ def read_ini(text):
     return out
 
 
-def check_style(key, xml_path, ini_path, icons):
+def check_style(key, xml_path, ini_path, icons, grid_kids=()):
     errors = []
     text = check_text(xml_path, errors)
     try:
@@ -125,6 +140,8 @@ def check_style(key, xml_path, ini_path, icons):
             fn = (fe.text or '') if fe is not None else ''
             low = fn.lower()
             ok = low.startswith('interface\\') or low.endswith('white.dds')
+            if node.get('name') == 'Mm' and low in MARK_TEXTURES:
+                ok = True   # 1.1.4: the weapon-mod mark's own pictures (ModMark.gek sets them)
             if fe is not None and not fn.strip() and fe.find('copy') is not None:
                 ok = True   # a filename copied from another tile (the picture's size probe, Fd)
             if low.startswith('foreskin\\addons\\bank\\icons\\'):
@@ -157,7 +174,8 @@ def check_style(key, xml_path, ini_path, icons):
             if c is None:
                 errors.append(f'{xml_path.name}: {grid}/C{k} missing')
                 break
-            miss = [x for x in CELL_KIDS if find(c, x) is None] + [x for x in CELL_TRAITS if c.find(x) is None]
+            kids = CELL_KIDS + (tuple(x for x in grid_kids if x not in CELL_KIDS) if grid in ('T', 'S') else ())
+            miss = [x for x in kids if find(c, x) is None] + [x for x in CELL_TRAITS if c.find(x) is None]
             if miss:
                 errors.append(f'{xml_path.name}: {grid}/C{k} lacks {miss}')
                 break
@@ -241,6 +259,10 @@ def main():
         files = {k: (bank / f'menus/prefabs/BANK/Frame_{k}.xml', bank / f'Config/FORESKIN/Addons/BANK/Style_{k}.ini')
                  for k in 'AC'}
         icon_dirs = [bank / 'textures/FORESKIN/Addons/BANK/icons', here / 'icons_src']
+    grid_kids = runtime_kids(here.parents[1] / 'bank/NVSE/user_defined_functions/BANK/Grid.gek')
+    if len(sys.argv) <= 1 and not grid_kids:
+        print('Grid.gek: no runtime slot found - the check of the cells against it cannot run')
+        sys.exit(1)
     icons = None
     for d in icon_dirs:
         if d.is_dir():
@@ -251,7 +273,7 @@ def main():
             print(f'style {key}: {xml_path.name} / {ini_path.name} not found - run gen_frame.py first')
             bad += 1
             continue
-        errors = check_style(key, xml_path, ini_path, icons)
+        errors = check_style(key, xml_path, ini_path, icons, grid_kids)
         if errors:
             bad += 1
             print(f'style {key}: {len(errors)} problem(s)')
