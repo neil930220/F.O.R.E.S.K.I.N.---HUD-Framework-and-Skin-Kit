@@ -39,10 +39,21 @@ More options (after the command above):
   --profile NAME     another MO2 profile (default: the one MO2 has selected)
   --plugins FILE     another plugins.txt (with --data)
   --out FOLDER       write somewhere else
-  --jobs N           how many processes (default: all cores but one)
+  --jobs N           how many processes (default: all cores but one, half of that at quality 336)
   --redo             draw everything again
+  --quality N        the quality of the item pictures without being asked: 84, 168 or 336 (see ITEM PICTURE QUALITY)
 
   --sizes FILE       your own item sizes (default: sizes_local.ini next to SPERM.bat)
+
+ITEM PICTURE QUALITY
+--------------------
+S.P.E.R.M. asks how many pixels a grid cell gets. Type a number, or only Enter for the same as last time (168 the
+first time):
+     84    the smallest files; blurred in the INSPECT window
+     168   sharp in the INSPECT window at 1440p; 5 x the disk space of 84
+     336   for 4K; 21 x the disk space of 84, the slowest and needs the most memory
+Another quality draws every item picture again, so close the game first. How many cells an item takes does not change,
+and the weapon icons have one quality only.
 
 ITEM SIZES
 ----------
@@ -91,7 +102,8 @@ PROBLEMS
 CHANGES
 -------
 1.5  Item pictures at twice the resolution (168 instead of 84 pixels a cell): sharp in the INSPECT window too. Every
-     picture is drawn again once, and they take about five times the disk space.
+     picture is drawn again once, and they take about five times the disk space. S.P.E.R.M. asks for the quality before
+     it starts: 84, 168 or 336; --quality N chooses it without the question.
 1.4  Really goes on where it stopped: what is drawn is kept every ten seconds, with Ctrl+C and when a process dies (it
      waited for ever then). New textures make a picture again. One odd plugin, model or ini line no longer ends the
      whole run, and what is left out is said. Works with MO2 profiles, folders and plugins with names

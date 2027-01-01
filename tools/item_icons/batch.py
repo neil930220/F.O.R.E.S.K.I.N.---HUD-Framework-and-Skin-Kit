@@ -24,6 +24,14 @@ OUT = os.path.join(ROOT, 'textures', 'FORESKIN', 'Addons', 'SACK', 'Items')
 INDEX = os.path.join(ROOT, 'config', 'FORESKIN', 'Addons', 'SACK', 'items.ini')
 PX = 168                                    # pixels a cell: the INSPECT window's size at 1440p (110 units = 165 px)
 GRID = PX / 84.0                            # margins, shadow, crevice and grain sizes are in pixels of an 84 px cell
+SS = 3                                      # samples a pixel, across and down
+QUALITIES = (84, 168, 336)                  # what S.P.E.R.M. lets the player choose
+
+def set_quality(px):
+    """pixels a cell of every picture made from now on, in this process"""
+    global PX, GRID, SS
+    PX, GRID = px, px / 84.0
+    SS = 2 if px > 168 else 3               # (336: 3 x 3 samples of a 7 x 4 picture would take gigabytes)
 KINDS = ('ARMO', 'AMMO', 'ALCH', 'MISC', 'BOOK', 'KEYM', 'NOTE', 'IMOD', 'CHIP', 'CCRD', 'CMNY', 'WEAP')
 
 SIZES = sizes_mod.load(sizes_mod.default_paths(HERE))   # fit_sizes() fits its curve to the measured anchors
@@ -508,7 +516,7 @@ def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     sc *= shapes[0].get('icon_fill', 1.0)
     tw, th = max(4, int(math.ceil(sx * sc))), max(4, int(math.ceil(sy * sc)))
     def draw(shp):
-        sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shp, h, u, tw, th, canvas=(tw, th))
+        sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shp, h, u, tw, th, canvas=(tw, th), ss=SS)
         cut_alpha(shp, sid, uvbuf, textures)
         if style >= 2: return shade_sperm(shp, sid, nbuf, uvbuf, ss, zbuf, textures), sid, uvbuf, ss
         return render3d.shade(shp, sid, nbuf, uvbuf, ss, 'color', textures), sid, uvbuf, ss
@@ -520,18 +528,20 @@ def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     return drop_shadow(out) if style >= 2 else out
 
 def save_dds(img, path):
-    """DXT5 with two levels: the picture and its half size, which the grid shows (without it the game skips pixels when
-    it makes the picture smaller). Both a multiple of 4 wide and high, as DXT wants"""
+    """DXT5 with its half sizes down to 84 px a cell, which the grid shows (without them the game skips pixels when it
+    makes the picture smaller). Each is a multiple of 4 wide and high, as DXT wants"""
     import io, struct
     def level(im):
         f = io.BytesIO(); im.save(f, format='DDS', pixel_format='DXT5'); return f.getvalue()
     big = level(img)
-    d = bytearray(big[:128])
-    struct.pack_into('<I', d, 8, struct.unpack_from('<I', d, 8)[0] | 0x20000)             # DDSD_MIPMAPCOUNT
-    struct.pack_into('<I', d, 28, 2)
-    struct.pack_into('<I', d, 108, struct.unpack_from('<I', d, 108)[0] | 0x400008)        # DDSCAPS_COMPLEX | MIPMAP
-    half = img.resize((img.width // 2, img.height // 2), Image.BOX)
-    with open(path, 'wb') as f: f.write(bytes(d) + big[128:] + level(half)[128:])
+    d, more = bytearray(big[:128]), []
+    for i in range(1, (PX // 84).bit_length()):
+        more.append(level(img.resize((img.width >> i, img.height >> i), Image.BOX))[128:])
+    if more:
+        struct.pack_into('<I', d, 8, struct.unpack_from('<I', d, 8)[0] | 0x20000)         # DDSD_MIPMAPCOUNT
+        struct.pack_into('<I', d, 28, 1 + len(more))
+        struct.pack_into('<I', d, 108, struct.unpack_from('<I', d, 108)[0] | 0x400008)    # DDSCAPS_COMPLEX | MIPMAP
+    with open(path, 'wb') as f: f.write(bytes(d) + big[128:] + b''.join(more))
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()

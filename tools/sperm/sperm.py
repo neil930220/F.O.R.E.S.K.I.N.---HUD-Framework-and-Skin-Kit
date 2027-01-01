@@ -7,6 +7,7 @@ S.A.C.K. how many cells each one takes.
   SPERM.bat --data "C:\\...\\Data"  a game Data folder (Vortex, a manual install) [--plugins plugins.txt]
   more: --out FOLDER  --jobs N (default: all cores but one)  --redo (draw everything again)
 
+  --quality 84 | 168 | 336   pixels a grid cell of the item pictures (asked for when it is not given)
   --what items | weapons   only the S.A.C.K. item pictures / only the F.O.R.E.S.K.I.N. weapon icons (default: both)
 
 Output - mods of their own (MO2: in your mods folder; else straight into Data):
@@ -28,6 +29,7 @@ OLD_REL_PIC = os.path.join('textures', 'FORESKIN', 'Addons', 'SACK', 'Local')
 CACHE = '_sperm_cache.json'
 PICVER = 'p5'          # 1.2 p3: the new sizes; 1.3 p4: see-through shapes (alpha blend); 1.5 p5: 168 px a cell. Bump to draw every picture again
 SHORT_OV = ({}, {})
+QUALITY = 168          # pixels a grid cell when nothing else was chosen; its pictures carry no quality in the cache
 
 # ---------------------------------------------------------------- finding the game
 def ini_values(path):
@@ -193,11 +195,39 @@ def out_folder(spec, a, name=MOD_NAME):
     if a.out: return a.out
     return os.path.join(spec['mods'], name) if spec['mode'] == 'mo2' else spec['data']
 
+# ---------------------------------------------------------------- the quality
+def last_quality(cp):
+    """the quality the pictures there were made with, QUALITY when there are none or the cache does not say"""
+    import ibatch
+    try: q = json.load(open(cp, encoding='utf-8')).get('#quality')
+    except (OSError, ValueError, AttributeError): q = None
+    return q if q in ibatch.QUALITIES else QUALITY
+
+def ask_quality(last):
+    """pixels a grid cell, typed by the player; Enter = the last choice"""
+    import ibatch
+    print('Quality of the item pictures, in pixels a grid cell:\n'
+          '   84  the smallest files; blurred in the INSPECT window\n'
+          '  168  sharp in the INSPECT window at 1440p; 5 x the disk space of 84\n'
+          '  336  for 4K; 21 x the disk space of 84, the slowest\n'
+          'Another quality than last time draws every picture again.')
+    while True:
+        try: r = input('quality (Enter = %d): ' % last).strip()
+        except EOFError: print(); return last
+        if not r: return last
+        if r in [str(q) for q in ibatch.QUALITIES]: return int(r)
+        print('Type 84, 168 or 336.')
+
+def stamp(w, h, style, quality, more):
+    """what a drawn picture is, for the cache: with another stamp it is drawn again"""
+    return '%dx%d|%s|%d%s%s' % (w, h, PICVER, style, more, '' if quality == QUALITY else '|q%d' % quality)
+
 # ---------------------------------------------------------------- the work, in worker processes
 W = {}
 def init(spec):
-    import signal, miptex
+    import signal, miptex, ibatch
     signal.signal(signal.SIGINT, signal.SIG_IGN)           # Ctrl+C: the main process stops everything in order
+    ibatch.set_quality(spec.get('quality', QUALITY))
     W['src'] = open_source(spec)
     W['tex'] = miptex.MipTextures(W['src'])
 
@@ -328,12 +358,14 @@ def main():
     ap = argparse.ArgumentParser(description='S.P.E.R.M. - item pictures for S.A.C.K., for your own load order')
     ap.add_argument('--mo2'); ap.add_argument('--profile'); ap.add_argument('--data'); ap.add_argument('--plugins')
     ap.add_argument('--game-data', help='MO2: the game\'s own Data folder, if MO2\'s gamePath is not right here')
-    ap.add_argument('--out'); ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument('--out'); ap.add_argument('--jobs', type=int)
     ap.add_argument('--redo', action='store_true'); ap.add_argument('--seconds', type=float, default=0, help=argparse.SUPPRESS)
     ap.add_argument('--limit', type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument('--what', choices=('all', 'items', 'weapons'), default='all', help='only item pictures or only weapon icons')
+    ap.add_argument('--quality', type=int, choices=(84, 168, 336), help='pixels a grid cell of the item pictures (default: you are asked; 168)')
     ap.add_argument('--sizes', help='your own item sizes (like sizes.ini); default: sizes_local.ini next to SPERM.bat')
     a = ap.parse_args()
+    own_jobs, a.jobs = a.jobs, a.jobs or max(1, (os.cpu_count() or 2) - 1)
     print('S.P.E.R.M. - Static Prop & Equipment Render Module (S.A.C.K. item pictures, F.O.R.E.S.K.I.N. weapon icons)\n')
     spec = choose(a)
     if a.game_data: spec['game'] = os.path.dirname(os.path.abspath(a.game_data))
@@ -346,6 +378,11 @@ def main():
         for d, own in zip(SHORT_OV, shortname.overrides(p)): d.update(own)
     no = missing(spec)
     if no: sys.exit(no)
+    if a.what in ('all', 'items'):
+        last = last_quality(os.path.join(out_folder(spec, a), CACHE))
+        spec['quality'] = a.quality or (ask_quality(last) if sys.stdin and sys.stdin.isatty() else last)
+        print('Item pictures: %d pixels a grid cell' % spec['quality'])
+        t0 = time.time()                               # (not the time the question stood there)
     for l in cartridge.PROBLEMS: print('  not used:', l)
     src = open_source(spec)
     left_out = []
@@ -355,6 +392,7 @@ def main():
     weapons.lay_down(src, all_items)
     stopped = False
     if a.what in ('all', 'weapons'): stopped = run_weapons(spec, src, a, all_items)
+    if spec.get('quality', 0) > QUALITY and not own_jobs: a.jobs = max(1, a.jobs // 2)     # (up to 2 GB a process)
     if a.what in ('all', 'items') and not stopped: stopped = run_items(spec, src, a, t0, all_items)
     if stopped: print('\nStopped - run it again to go on.')
 
@@ -414,6 +452,7 @@ def run_items(spec, src, a, t0, all_items):
     cp = os.path.join(out, CACHE)
     take_over_old(spec, a, out, pics_dir, cp)
     cache = load_cache(cp, a.redo)
+    cache['#quality'] = spec['quality']                # the next run's Enter
     for f in os.listdir(pics_dir):
         if f.endswith('.tmp'): os.remove(os.path.join(pics_dir, f))          # left by a run that was ended half-way
     sig = {p: signature(src, k) for p, (k, _) in jobs.items()}
@@ -468,10 +507,10 @@ def run_items(spec, src, a, t0, all_items):
         return len(rows)
     # 3. the pictures - one that is there but was drawn at another size (or before this version) is drawn again
     import cartridge
-    pv = '%s|%d' % (PICVER, ibatch.STYLE)            # a new cartridge VERSION draws only the cartridges again
+    # a new cartridge VERSION draws only the cartridges again
     import generic
     ver = lambda k: ('|' + cartridge.VERSION) if k.startswith('cartridge:') else ('|' + generic.VERSION) if k.startswith('generic:') else ''
-    want = lambda w, h, p: '%dx%d|%s%s' % (w, h, pv, ver(jobs[p][0]))
+    want = lambda w, h, p: stamp(w, h, ibatch.STYLE, spec['quality'], ver(jobs[p][0]))
     def current(p, w, h):
         n = name(p, w, h)
         if not os.path.isfile(os.path.join(pics_dir, n + '.dds')) or cache[p].get('drawn', {}).get(n) != want(w, h, p): return False

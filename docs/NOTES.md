@@ -4792,3 +4792,8 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
   size the picture by the tile, not by the file). Partial mip chain as S.H.A.F.T.'s textures have.
 - PICVER p5: every picture is drawn again once. File 5 x as large, drawing about 2 x as long.
 - Test: tools/item_icons/test_picture_size.py. Not seen in the game yet.
+- 2027-01-01 quality choice (Bald: "加畫質選項"): sperm.py asks for 84 / 168 / 336 px a cell before it draws (Enter = the last
+  choice, kept in _sperm_cache.json '#quality'; not asked with --quality N or without a keyboard). batch.set_quality() in every
+  worker; levels go down to 84 px a cell (1 / 2 / 3). The cache stamp gets '|q84' / '|q336', 168 has none, so pictures made
+  by 1.5 before the choice stay. 336 uses 2 x 2 samples a pixel, and half the processes: a 7 x 4 picture takes 2.2 GB (168: 1.4).
+  Tests: tools/sperm/test_quality.py, tools/item_icons/test_picture_size.py. 84 and 336 not seen in the game.
