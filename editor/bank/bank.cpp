@@ -12,10 +12,11 @@
 //   BANK:Type    the SEARCH box: _to 1 = typing starts with the text _tq, 0 = ends.
 //   BANK:Stock   the goods of side _ss (1 trader, 2 player), filter _sf, search _sq. Out: _sn rows, _h0 - _h5 on the
 //                side's grid (T / S) = which filters have something, _pc _tc.
-//   BANK:Row     row _ri of that. Out: _rm _ro the form's mod index and object id (BuildRef), _rc count, _rv value, _rp price.
-//   BANK:Source  where does a thing of the trader's lie? In: _fh _fl the form id, high / low 16 bits, _rv value. Out: _rm _ro
+//   BANK:Row     row _ri of that. Out: _rm _ro the form's mod index and object id (BuildRef), _rc count, _rv value, _rp price,
+//                _rf its weapon mods (flags 1 2 4, 0.7).
+//   BANK:Source  where does a thing of the trader's lie? In: _fh _fl the form id, high / low 16 bits, _rv value, _sf mods. Out: _rm _ro
 //                the ref (a container, the trader, the thing itself on a shelf), 0 0 unknown.
-//   BANK:Deal    _dop 0 a new deal, 1 a row (_ss side, _fh _fl form, _rv value, _rc count), 2 do it (_dt the total in whole
+//   BANK:Deal    _dop 0 a new deal, 1 a row (_ss side, _fh _fl form, _rv value, _rc count, _rf weapon mods 0.7.1), 2 do it (_dt the total in whole
 //                caps, more than 0 the trader pays). Out: _dok 1 done, 2 the player has not enough caps, 3 the trader has
 //                not, 4 a row is not there any more, 5 another plugin refused it, 6 the menu is not ready; _pc _tc.
 //                Then _dop 3 until _rc is 0: part of a pile on a shelf was bought, which the game cannot do - the script gives
@@ -38,7 +39,7 @@
 #include "trade.h"
 #include "typed.h"
 
-#define BANK_DLL_VERSION "0.6.1"
+#define BANK_DLL_VERSION "0.7.1"
 
 static FILE *g_log = nullptr;
 static bool g_escCloses = true;	// EscCloses in the same file
@@ -157,6 +158,16 @@ typedef float (__cdecl *PriceFn)(void *, void *);		// 0x0072ED00 the price the e
 typedef float (__fastcall *ValueFn)(void *);			// 0x004BD400 the value with condition and mods, less than 0 a quest item
 typedef bool (__thiscall *WornFn)(void *, bool);		// 0x004BDDD0 worn / held (true: the left one of two)
 typedef void (__thiscall *RebuildFn)(void *, void *);	// 0x0072DC30 both lists anew
+// The weapon mods on a thing: ExtraWeaponModFlags (type 0x8D, its byte at +0xC) of its extra list. BaseExtraList: +4 the
+// first block; a block: +4 its type (byte), +8 the next. Read only; no list, no mods (O.V.U.M.'s bench.h BnModFlags).
+static int ModFlags(uint8_t *xl)
+{
+	if (!xl) return 0;
+	int n = 0;
+	for (uint8_t *b = At<uint8_t *>(xl, 4); b && n < 256; b = At<uint8_t *>(b, 8), n++)
+		if (b[4] == 0x8D) return b[0xC] & 7;
+	return 0;
+}
 static void ReadRows(uint8_t *bm, std::vector<Row> &rows, std::vector<Raw> &raw)
 {
 	rows.clear();
@@ -184,11 +195,11 @@ static void ReadRows(uint8_t *bm, std::vector<Row> &rows, std::vector<Raw> &raw)
 			for (Node *x = At<Node *>(rec, 0); x && x->item; x = x->next)
 			{
 				w.extras.push_back(x->item);
-				if (w.extras.size() == 1) r.plain = ((PlainFn)0x0041D120)(x->item, false);
+				if (w.extras.size() == 1) { r.plain = ((PlainFn)0x0041D120)(x->item, false); r.mods = ModFlags((uint8_t *)x->item); }
 				uint8_t *from = side == 1 ? ((OriginFn)0x00418630)(x->item) : nullptr;
 				if (side == 1)
 					r.stacks.push_back({ from ? ((CountFn)0x00418770)(x->item) : 0, from && At<uint8_t *>(from, 0x20) == form,
-						from ? At<uint32_t>(from, 0xC) : 0 });
+						from ? At<uint32_t>(from, 0xC) : 0, ModFlags((uint8_t *)x->item) });
 			}
 			rows.push_back(r);
 			raw.push_back(w);
@@ -199,7 +210,7 @@ static bool Same(const std::vector<Row> &a, const std::vector<Row> &b)
 	if (a.size() != b.size()) return false;
 	for (size_t i = 0; i < a.size(); i++)
 		if (a[i].side != b[i].side || a[i].form != b[i].form || a[i].count != b[i].count || a[i].value != b[i].value
-			|| a[i].price != b[i].price)
+			|| a[i].price != b[i].price || a[i].mods != b[i].mods)
 			return false;
 	return true;
 }
@@ -340,7 +351,7 @@ static void OpenEvent(void *, void *)
 	if (!bank) { Log("Open - BarterMenu/BANK not there"); return; }
 	// a script's SetUIFloat does not make a trait that the tile does not have
 	for (const char *n : { "_fr", "_esc", "_new", "_tyn", "_tye", "_to", "_ss", "_sf", "_sn", "_ri", "_rm", "_ro", "_rc", "_rv",
-		"_rp", "_fh", "_fl", "_dop", "_dt", "_dok", "_lc" })
+		"_rp", "_rf", "_sf", "_fh", "_fl", "_dop", "_dt", "_dok", "_lc" })
 		SetF(bank, n, 0);
 	SetS(bank, "_tq", " ");
 	SetS(bank, "_sq", " ");
@@ -445,6 +456,7 @@ static void RowEvent(void *, void *)
 	SetF(bank, "_rc", (float)c.count);
 	SetF(bank, "_rv", c.value);
 	SetF(bank, "_rp", c.price);
+	SetF(bank, "_rf", (float)c.mods);
 }
 
 static void SourceEvent(void *, void *)
@@ -453,11 +465,15 @@ static void SourceEvent(void *, void *)
 	if (!bank) return;
 	uint32_t form = FormIn(bank), src = 0;
 	float v = GetF(bank, "_rv", 0);
+	int mods = (int)GetF(bank, "_sf", 0);	// (0.7.1: the copy with these weapon mods; none has them: the first, as before)
+	bool found = false;
 	for (const Row &r : g_rows)
 		if (r.side == 1 && r.form == form && SameValue(r.value, v) && !r.stacks.empty())
 		{
-			src = r.stacks[0].source;
-			break;
+			if (!found) src = r.stacks[0].source;
+			found = true;
+			for (const Stack &s : r.stacks)
+				if (s.mods == mods) { src = s.source; return SetRef(bank, src); }
 		}
 	SetRef(bank, src);
 }
@@ -575,7 +591,7 @@ static void DealEvent(void *, void *)
 		g_rest.clear();
 	}
 	else if (op == 1)
-		g_deal.push_back({ (int)GetF(bank, "_ss", 1), FormIn(bank), GetF(bank, "_rv", 0), (int)GetF(bank, "_rc", 0) });
+		g_deal.push_back({ (int)GetF(bank, "_ss", 1), FormIn(bank), GetF(bank, "_rv", 0), (int)GetF(bank, "_rc", 0), (int)GetF(bank, "_rf", 0) });
 	else if (op == 2)
 	{
 		int total = (int)GetF(bank, "_dt", 0), pc = At<int>(bm, 0x8C), tc = At<int>(bm, 0x90);
@@ -613,7 +629,7 @@ extern "C" __declspec(dllexport) bool NVSEPlugin_Query(const NVSEInterface *nvse
 {
 	info->infoVersion = 1;
 	info->name = "BANK";
-	info->version = 2;		// (Boot.gek asks for 2: 0.6)
+	info->version = 3;		// (Boot.gek asks for 2: 0.6; 3 = 0.7, _rf)
 	return !nvse->isEditor;
 }
 

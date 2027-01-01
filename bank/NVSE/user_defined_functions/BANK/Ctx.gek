@@ -4,6 +4,7 @@ Float fHSFB
 Float fHSFC
 Float fHSFD
 Float fHSFE
+Float fHSFMf
 Int iHSFSt
 Int iHSFMd
 Int iHSFSd
@@ -128,6 +129,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				EndIf
 				Let rHSFB := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFIx
 				Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFIx
+				Let fHSFMf := PlayerRef.AuxVarGetFlt (sHSFA + "Mf") iHSFIx
 				Let fHSFMax := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFIx
 				Let fHSFAm := fHSFMax
 				Let fHSFU := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFIx
@@ -136,6 +138,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 				Let iHSFSd := PlayerRef.AuxVarGetFlt "*BkDSd" iHSFIx
 				Let rHSFB := PlayerRef.AuxVarGetRef "*BkDB" iHSFIx
 				Let fHSFV := PlayerRef.AuxVarGetFlt "*BkDV" iHSFIx
+				Let fHSFMf := PlayerRef.AuxVarGetFlt "*BkDMf" iHSFIx
 				Let fHSFAm := PlayerRef.AuxVarGetFlt "*BkDC" iHSFIx
 				Let fHSFU := PlayerRef.AuxVarGetFlt "*BkDU" iHSFIx
 				; the most: the whole stack of its grid (what is in the deal + what is left there)
@@ -155,9 +158,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 					Let rHSFX := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFI
 					If rHSFX == rHSFB
 						If Eval (PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFI) == fHSFV
-							Let fHSFT := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFI
-							If fHSFT > fHSFMax
-								Let fHSFMax := fHSFT
+							If Eval (PlayerRef.AuxVarGetFlt (sHSFA + "Mf") iHSFI) == fHSFMf
+								Let fHSFT := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFI
+								If fHSFT > fHSFMax
+									Let fHSFMax := fHSFT
+								EndIf
 							EndIf
 						EndIf
 					EndIf
@@ -185,6 +190,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			PlayerRef.AuxVarSetFlt "*BkCx" 0 11
 			PlayerRef.AuxVarSetRef "*BkCxB" rHSFB
 			PlayerRef.AuxVarSetFlt "*BkCxV" fHSFV
+			PlayerRef.AuxVarSetFlt "*BkCxMf" fHSFMf
 			; the rows
 			Let iHSFI := 0
 			While iHSFI < 3
@@ -523,13 +529,16 @@ Begin Function { iHSFOp, fHSFA, fHSFB, fHSFC, fHSFD, fHSFE }
 			EndIf
 			Let rHSFB := PlayerRef.AuxVarGetRef "*BkCxB"
 			Let fHSFV := PlayerRef.AuxVarGetFlt "*BkCxV"
+			Let fHSFMf := PlayerRef.AuxVarGetFlt "*BkCxMf"
 			Let iHSFIx := 0 - 1
 			Let iHSFI := 0
 			While iHSFI < iHSFK && iHSFIx < 0
 				Let rHSFX := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFI
 				If rHSFX == rHSFB
 					If Eval (PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFI) == fHSFV
-						Let iHSFIx := iHSFI
+						If Eval (PlayerRef.AuxVarGetFlt (sHSFA + "Mf") iHSFI) == fHSFMf
+							Let iHSFIx := iHSFI
+						EndIf
 					EndIf
 				EndIf
 				Let iHSFI += 1

@@ -54,6 +54,8 @@ Begin Function {}
 		SetUIFloat "BarterMenu/BANK/_rv" fHSFV
 		SetUIFloat "BarterMenu/BANK/_rc" fHSFC
 		SetUIFloat "BarterMenu/BANK/_ss" fHSFSd
+		; 1.1.3: the row's weapon mods - BANK.dll 0.7.1 takes only the copy with exactly these
+		SetUIFloat "BarterMenu/BANK/_rf" (PlayerRef.AuxVarGetFlt "*BkDMf" iHSFI)
 		DispatchEventAlt "BANK:Deal"
 		Let iHSFI += 1
 	Loop

@@ -8,7 +8,7 @@
 #include <vector>
 
 // one pile of a trader's row: it lies in a container (or on the trader), or on a shelf as a thing of its own
-struct Stack { int count; bool loose; uint32_t source; };
+struct Stack { int count; bool loose; uint32_t source; int mods = 0; };	// mods: its weapon mods (0.7.1)
 
 // one row of the menu's list: a form, or one of its stacks that differs (condition, mods, owner ...)
 struct Row
@@ -19,20 +19,22 @@ struct Row
 	int count = 0;
 	float value = 0, price = 0;
 	bool plain = true;		// nothing special about it
+	int mods = 0;			// weapon mods on it (ExtraWeaponModFlags: 1, 2, 4); differently modded copies stay apart
 	std::vector<Stack> stacks;	// the trader's: where it all lies
 	std::string name;
 };
 
-// one cell of a B.A.N.K. grid: everything of one form with one value
+// one cell of a B.A.N.K. grid: everything of one form with one value and the same weapon mods
 struct Cell
 {
 	uint32_t form;
 	int type, count;
 	float value, price;
+	int mods;
 };
 
 // a line of the deal
-struct Line { int side; uint32_t form; float value; int count; };
+struct Line { int side; uint32_t form; float value; int count; int mods = 0; };	// mods: only a copy with exactly these (0.7.1)
 
 // What the game is to do for a deal. It takes a bought thing by its form only, pile after pile in the order of its own list,
 // so bank.cpp puts the wanted piles first. That works with one pile of a form broken into, the last one: more of those wait
@@ -80,13 +82,13 @@ static std::vector<Cell> Cells(const std::vector<Row> &rows, int side, int filte
 		for (auto i = e.first; i != e.second && !added; ++i)
 		{
 			Cell &c = out[i->second];
-			if (!SameValue(c.value, r.value)) continue;
+			if (!SameValue(c.value, r.value) || c.mods != r.mods) continue;
 			c.count += r.count;
 			added = true;
 		}
 		if (added) continue;
 		seen.insert({ r.form, out.size() });
-		out.push_back({ r.form, r.type, r.count, r.value, r.price });
+		out.push_back({ r.form, r.type, r.count, r.value, r.price, r.mods });
 	}
 	return out;
 }
@@ -109,7 +111,7 @@ static bool Plan(const std::vector<Row> &rows, const std::vector<Line> deal, Tur
 				for (size_t i = 0; i < rows.size() && want > 0; i++)
 				{
 					const Row &r = rows[i];
-					if (r.side != 2 || r.form != l.form || r.plain != (plain == 1) || !SameValue(r.value, l.value)) continue;
+					if (r.side != 2 || r.form != l.form || r.plain != (plain == 1) || !SameValue(r.value, l.value) || r.mods != l.mods) continue;
 					int n = r.count - sold[(int)i] < want ? r.count - sold[(int)i] : want;
 					sold[(int)i] += n;
 					want -= n;
@@ -126,7 +128,7 @@ static bool Plan(const std::vector<Row> &rows, const std::vector<Line> deal, Tur
 				for (size_t k = 0; k < r.stacks.size() && want > 0; k++)
 				{
 					const Stack &s = r.stacks[k];
-					if (s.count < 1 || taken[{ (int)i, (int)k }] || s.loose != (step == 0 || step == 3)) continue;
+					if (s.count < 1 || taken[{ (int)i, (int)k }] || s.loose != (step == 0 || step == 3) || s.mods != l.mods) continue;
 					if (step < 2 && s.count > want) continue;
 					taken[{ (int)i, (int)k }] = true;
 					Take t = { (int)i, (int)k, s.count < want ? s.count : want };
@@ -134,7 +136,7 @@ static bool Plan(const std::vector<Row> &rows, const std::vector<Line> deal, Tur
 					if (step == 3) out.splits.push_back(t);
 					else if (step < 2) out.takes.push_back(t);
 					else if (!broken.count(l.form)) broken[l.form] = t;
-					else out.later.push_back({ 1, l.form, l.value, t.count });
+					else out.later.push_back({ 1, l.form, l.value, t.count, l.mods });
 				}
 			}
 		if (want > 0) return false;

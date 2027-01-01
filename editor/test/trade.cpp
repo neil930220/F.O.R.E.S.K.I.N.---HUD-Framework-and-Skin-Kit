@@ -83,6 +83,35 @@ int main()
 	Is("one later", p.later.size() == 1 && SameValue(p.later[0].value, 40.1f) && p.later[0].count == 1, 1);
 	Is("then that one", Plan(rows, p.later, p) && p.takes.size() == 1 && p.takes[0].row == 1 && p.later.empty(), 1);
 
+	// 0.7: weapon mods are part of a cell's key (the mark on the cell, _rf)
+	{
+		std::vector<Row> m = { R(1, 0x10, 40, 1, 55.5f, false, "9mm Pistol"), R(1, 0x10, 40, 1, 55.5f, false, "9mm Pistol"),
+			R(1, 0x10, 40, 1, 55.5f, false, "9mm Pistol"), R(1, 0x10, 40, 1, 55.5f, false, "9mm Pistol") };
+		m[1].mods = 1; m[2].mods = 5; m[3].mods = 1;
+		auto c = Cells(m, 1, 0, all, h);
+		Is("other mods apart", (long)c.size(), 3);
+		Is("no mods", c[0].mods == 0 && c[0].count == 1, 1);
+		Is("the same mods added up", c[1].mods == 1 && c[1].count == 2, 1);
+		Is("two mods", c[2].mods == 5 && c[2].count == 1, 1);
+	}
+
+	// 0.7.1: a deal line takes only the copy with its weapon mods (same form, same value)
+	{
+		std::vector<Row> m = { R(1, 0x10, 40, 1, 55.5f, false, "9mm Pistol"), R(1, 0x10, 40, 1, 55.5f, false, "9mm Pistol"),
+			R(2, 0x10, 40, 1, 55.5f, false, "9mm Pistol"), R(2, 0x10, 40, 1, 55.5f, false, "9mm Pistol") };
+		m[0].stacks[0].mods = 0; m[1].stacks[0].mods = 3; m[1].mods = 3;
+		m[2].mods = 0; m[3].mods = 4;
+		Turn q;
+		Is("buy the modded one", Plan(m, { { 1, 0x10, 55.5f, 1, 3 } }, q) && q.takes.size() == 1 && q.takes[0].row == 1, 1);
+		Is("buy the plain one", Plan(m, { { 1, 0x10, 55.5f, 1, 0 } }, q) && q.takes.size() == 1 && q.takes[0].row == 0, 1);
+		Is("sell the modded one", Plan(m, { { 2, 0x10, 55.5f, 1, 4 } }, q) && q.sells.size() == 1 && q.sells[0].row == 3, 1);
+		Is("sell the plain one", Plan(m, { { 2, 0x10, 55.5f, 1, 0 } }, q) && q.sells.size() == 1 && q.sells[0].row == 2, 1);
+		Is("mods nobody has", Plan(m, { { 1, 0x10, 55.5f, 1, 1 } }, q), 0);
+		Is("one of each in one deal", Plan(m, { { 1, 0x10, 55.5f, 1, 3 }, { 1, 0x10, 55.5f, 1, 0 }, { 2, 0x10, 55.5f, 1, 4 },
+			{ 2, 0x10, 55.5f, 1, 0 } }, q) && q.takes.size() == 2 && q.sells.size() == 2, 1);
+		Is("each taken once", q.takes[0].row != q.takes[1].row && q.sells[0].row != q.sells[1].row, 1);
+	}
+
 	Is("you can pay", Pays(-13, 13, 0), 0);
 	Is("you cannot", Pays(-14, 13, 999), 2);
 	Is("the trader can", Pays(100, 0, 100), 0);

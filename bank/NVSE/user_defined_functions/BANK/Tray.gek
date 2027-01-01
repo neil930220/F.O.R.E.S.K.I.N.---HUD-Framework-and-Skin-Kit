@@ -14,6 +14,7 @@ Float fHSFV
 Float fHSFW
 Float fHSFSum
 Float fHSFCaps
+Float fHSFMf
 Ref rHSFB
 Ref rHSFX
 String_Var sHSFA
@@ -63,6 +64,8 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 			Return
 		EndIf
 		Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") fHSFB
+		; 1.1.3: and its weapon mods (Pack.gek *Bk?Mf) - a copy with other mods is another row
+		Let fHSFMf := PlayerRef.AuxVarGetFlt (sHSFA + "Mf") fHSFB
 		Let iHSFK := 0
 		Let iHSFI := 0
 		While iHSFI < iHSFN
@@ -70,7 +73,9 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 			If rHSFX == rHSFB
 				Let fHSFW := PlayerRef.AuxVarGetFlt "*BkDV" iHSFI
 				If Eval fHSFW == fHSFV && (PlayerRef.AuxVarGetFlt "*BkDSd" iHSFI) == fHSFSide
-					Let iHSFK := 1
+					If Eval (PlayerRef.AuxVarGetFlt "*BkDMf" iHSFI) == fHSFMf
+						Let iHSFK := 1
+					EndIf
 				EndIf
 			EndIf
 			Let iHSFI += 1
@@ -96,6 +101,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 				PlayerRef.AuxVarErase "*BkDMx"
 				PlayerRef.AuxVarErase "*BkDSd"
 				PlayerRef.AuxVarErase "*BkDPic"
+				PlayerRef.AuxVarErase "*BkDMf"
 			EndIf
 			; count and line total of the list entries of this base and value (one after Pack.gek's merge)
 			Let fHSFC := 0
@@ -106,6 +112,11 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 				If rHSFX == rHSFB
 					Let fHSFW := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFI
 					If fHSFW == fHSFV
+						Let fHSFW := PlayerRef.AuxVarGetFlt (sHSFA + "Mf") iHSFI
+					Else
+						Let fHSFW := 0 - 1
+					EndIf
+					If fHSFW == fHSFMf
 						Let fHSFT := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFI
 						Let fHSFC += fHSFT
 						Let fHSFSum := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFI
@@ -129,6 +140,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 			PlayerRef.AuxVarSetFlt "*BkDC" fHSFC iHSFN
 			PlayerRef.AuxVarSetFlt "*BkDP" fHSFP iHSFN
 			PlayerRef.AuxVarSetFlt "*BkDV" fHSFV iHSFN
+			PlayerRef.AuxVarSetFlt "*BkDMf" fHSFMf iHSFN
 			Let fHSFT := PlayerRef.AuxVarGetFlt (sHSFA + "P") fHSFB
 			PlayerRef.AuxVarSetFlt "*BkDU" fHSFT iHSFN
 			Let fHSFT := PlayerRef.AuxVarGetFlt (sHSFA + "W") fHSFB
@@ -174,7 +186,7 @@ Begin Function { iHSFOp, fHSFA, fHSFB }
 	EndIf
 	; ---- take row iHSFRm out: every array rebuilt without it (AuxVar arrays only grow by appending)
 	If iHSFRm >= 0
-		Let aHSFKeys := Ar_List "*BkDC", "*BkDP", "*BkDV", "*BkDU", "*BkDW", "*BkDH", "*BkDIx", "*BkDCt", "*BkDMx", "*BkDSd"
+		Let aHSFKeys := Ar_List "*BkDC", "*BkDP", "*BkDV", "*BkDU", "*BkDW", "*BkDH", "*BkDIx", "*BkDCt", "*BkDMx", "*BkDSd", "*BkDMf"
 		ForEach aHSFE <- aHSFKeys
 			Let sHSFK := aHSFE["value"]
 			Let aHSFTmp := Ar_Construct "array"

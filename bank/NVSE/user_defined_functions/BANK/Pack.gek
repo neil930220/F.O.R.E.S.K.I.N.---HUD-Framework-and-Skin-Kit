@@ -13,6 +13,8 @@ Array_Var aHSFW
 Array_Var aHSFH
 Array_Var aHSFIx
 Array_Var aHSFCt
+Array_Var aHSFMf
+Float fHSFMf
 Array_Var aHSFOrd
 Array_Var aHSFOcc
 Array_Var aHSFKn
@@ -121,6 +123,7 @@ Begin Function { iHSFSide }
 	Let aHSFH := Ar_Construct "array"
 	Let aHSFIx := Ar_Construct "array"
 	Let aHSFCt := Ar_Construct "array"
+	Let aHSFMf := Ar_Construct "array"
 	Let iHSFN := 0
 	Let iHSFNpS := 0
 	Let iHSFNpL := 0
@@ -137,6 +140,8 @@ Begin Function { iHSFSide }
 		Let fHSFRc := GetUIFloat "BarterMenu/BANK/_rc"
 		Let fHSFV := GetUIFloat "BarterMenu/BANK/_rv"
 		Let fHSFP := GetUIFloat "BarterMenu/BANK/_rp"
+		; 1.1.2: _rf the weapon mods (flags 1 2 4, BANK.dll 0.7 - an older one leaves it 0: no mark)
+		Let fHSFMf := GetUIFloat "BarterMenu/BANK/_rf"
 		If Eval IsFormValid rHSFB
 			; picture and size: S.A.C.K.'s items_local.ini, then items.ini, else the Pip-Boy picture in one cell
 			Let iHSFW := 1
@@ -228,6 +233,7 @@ Begin Function { iHSFSide }
 			Ar_Append aHSFH iHSFH
 			Ar_Append aHSFIx iHSFOn
 			Ar_Append aHSFCt iHSFCat
+			Ar_Append aHSFMf fHSFMf
 			Let iHSFN += 1
 		EndIf
 		Let iHSFI += 1
@@ -271,6 +277,7 @@ Begin Function { iHSFSide }
 	PlayerRef.AuxVarErase (sHSFA + "K")
 	PlayerRef.AuxVarErase (sHSFA + "Ct")
 	PlayerRef.AuxVarErase (sHSFA + "Ix")
+	PlayerRef.AuxVarErase (sHSFA + "Mf")
 	; M8 (owner: scroll instead of pages): one tall grid 10 wide, as many rows as needed. First fit from the top:
 	; aHSFOcc = 10 cells per row, aHSFKn = free cells per row, iHSFPn = rows so far, iHSFB0 = first row with room.
 	; Rows are added (empty) while a candidate place reaches below the last row, so the search always ends.
@@ -364,6 +371,8 @@ Begin Function { iHSFSide }
 		PlayerRef.AuxVarSetFlt (sHSFA + "Ct") fHSFN iHSFJ
 		Let fHSFN := aHSFIx[iHSFI]
 		PlayerRef.AuxVarSetFlt (sHSFA + "Ix") fHSFN iHSFJ
+		Let fHSFN := aHSFMf[iHSFI]
+		PlayerRef.AuxVarSetFlt (sHSFA + "Mf") fHSFN iHSFJ
 		Let iHSFJ += 1
 	Loop
 	; M8: _rows = rows of the tall grid, _pg = the first row shown (scroll), _pgn = rows / 13 (the thumb's

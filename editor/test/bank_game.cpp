@@ -338,7 +338,7 @@ int main(int args, char **)
 	nv.QueryInterface = Query;
 	nv.GetRuntimeDirectory = Dir;
 	Is("query", ((bool (*)(const NVSEInterface *, PluginInfo *))GetProcAddress(dll, "NVSEPlugin_Query"))(&nv, &pi), 1);
-	Is("plugin version", pi.version, 2);
+	Is("plugin version", pi.version, 3);
 	Is("load", ((bool (*)(NVSEInterface *))GetProcAddress(dll, "NVSEPlugin_Load"))(&nv), 1);
 	Ask esc = (Ask)0x0070E686;
 	typedef int (__thiscall *Next)(void *, int *);

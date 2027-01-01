@@ -25,11 +25,13 @@ Int iHSFDd
 Ref rHSFIb
 Ref rHSFIx
 Float fHSFDv
+Float fHSFDm
 Float fHSFDq
 Float fHSFCs
 Int iHSFTp
 Int iHSFBt
 Int iHSFSl
+Ref rHSFMm
 
 Begin Function { iHSFSide }
 
@@ -79,6 +81,7 @@ Begin Function { iHSFSide }
 	SetUIFloat (sHSFG + "/_hj") (0 - 1)
 	; (GridIn.gek shows the frame again when an item is under the cursor)
 	SetUIFloat (sHSFG + "/Hv/visible") 0
+	Let rHSFMm := CompileScript "BANK\ModMark.gek"
 	If iHSFN > 0
 		; M8: _pg is the first row shown; the items touching rows _pg .. _pg + 13 take the slots C0.. in list order
 		; (140 slots: 14 rows of single cells - smooth scroll, owner request 2026-12-13: the view moves up by the
@@ -121,6 +124,8 @@ Begin Function { iHSFSide }
 				EndIf
 				Let sHSFT := PlayerRef.AuxVarGetStr (sHSFA + "Pic") iHSFJ
 				SetUIString (sHSFS + "I/filename") (sHSFT)
+				; 1.1.2: the weapon-mod mark, bottom left (ModMark.gek)
+				Call rHSFMm sHSFS sHSFA iHSFJ
 				; M3: an item already in the deal tray (Tray.gek) is dimmed. M9: only when the whole stack is in it - a
 				; part (ADD AMOUNT / CHANGE AMOUNT) leaves it bright and its count shows what is left (fHSFDq in the deal)
 				Let fHSFV := 255
@@ -129,12 +134,15 @@ Begin Function { iHSFSide }
 				If iHSFDn > 0
 					Let rHSFIb := PlayerRef.AuxVarGetRef (sHSFA + "B") iHSFJ
 					Let fHSFDv := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFJ
+					Let fHSFDm := PlayerRef.AuxVarGetFlt (sHSFA + "Mf") iHSFJ
 					Let iHSFDd := 0
 					While iHSFDd < iHSFDn
 						Let rHSFIx := PlayerRef.AuxVarGetRef "*BkDB" iHSFDd
 						If rHSFIx == rHSFIb
 							If Eval (PlayerRef.AuxVarGetFlt "*BkDSd" iHSFDd) == iHSFSide && (PlayerRef.AuxVarGetFlt "*BkDV" iHSFDd) == fHSFDv
-								Let fHSFDq += PlayerRef.AuxVarGetFlt "*BkDC" iHSFDd
+								If Eval (PlayerRef.AuxVarGetFlt "*BkDMf" iHSFDd) == fHSFDm
+									Let fHSFDq += PlayerRef.AuxVarGetFlt "*BkDC" iHSFDd
+								EndIf
 							EndIf
 						EndIf
 						Let iHSFDd += 1

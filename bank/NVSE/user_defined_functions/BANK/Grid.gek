@@ -60,7 +60,9 @@ Begin Function { iHSFSide }
 			Let sHSFX += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>60</red><green>62</green><blue>61</blue><alpha>200</alpha><x>1</x><y>1</y><width><copy src=%qparent()%q trait=%q_w%q/><add>-1</add></width><height><copy src=%qparent()%q trait=%q_h%q/><add>-1</add></height><zoom>-1</zoom><depth>1</depth></image>"
 			Let sHSFX += Sv_Construct "<image name=%qI%q><filename>FORESKIN\white.dds</filename><alpha>255</alpha><x><copy src=%qparent()%q trait=%q_ix%q/></x><y><copy src=%qparent()%q trait=%q_iy%q/></y><width><copy src=%qparent()%q trait=%q_iw%q/></width><height><copy src=%qparent()%q trait=%q_ih%q/></height><zoom>-1</zoom><depth>2</depth></image>"
 			Let sHSFX += Sv_Construct "<text name=%qP%q><string>.</string><font>1</font><justify>1</justify><systemcolor>0</systemcolor><red>235</red><green>215</green><blue>145</blue><alpha>255</alpha><x>4</x><y>1</y><zoom>55</zoom><depth>5</depth></text>"
-			Let sHSFX += Sv_Construct "<text name=%qN%q><string>.</string><font>1</font><justify>4</justify><systemcolor>0</systemcolor><red>215</red><green>218</green><blue>210</blue><alpha>255</alpha><x><copy src=%qparent()%q trait=%q_w%q/><add>-4</add></x><y><copy src=%qparent()%q trait=%q_h%q/><add>-19</add></y><zoom>55</zoom><depth>5</depth></text></rect>"
+			Let sHSFX += Sv_Construct "<text name=%qN%q><string>.</string><font>1</font><justify>4</justify><systemcolor>0</systemcolor><red>215</red><green>218</green><blue>210</blue><alpha>255</alpha><x><copy src=%qparent()%q trait=%q_w%q/><add>-4</add></x><y><copy src=%qparent()%q trait=%q_h%q/><add>-19</add></y><zoom>55</zoom><depth>5</depth></text>"
+			; 1.1.2: the weapon-mod mark, bottom left (Page.gek / ModMark.gek set its picture)
+			Let sHSFX += Sv_Construct "<image name=%qMm%q><filename>FORESKIN\Prompt\none.dds</filename><alpha>255</alpha><x>3</x><y><copy src=%qparent()%q trait=%q_h%q/><add>-11</add></y><width>32</width><height>8</height><zoom>-1</zoom><depth>4</depth></image></rect>"
 			Let iHSFK += 1
 			Let iHSFJ += 1
 		Loop

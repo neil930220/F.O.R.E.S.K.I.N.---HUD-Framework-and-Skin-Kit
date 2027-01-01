@@ -103,6 +103,8 @@ Begin Function { fHSFMx, fHSFMy, fHSFLm, fHSFLp, fHSFZ }
 			SetUIString "BarterMenu/BANK/Tip/TipP/string" (sHSFT)
 			; owner request 2026-12-13: the item info panel (Info.gek) - the deal's side, the entry's unit value
 			Let rHSFIf := CompileScript "BANK\Info.gek"
+			; 1.1.3: the info panel's copy has the row's weapon mods (BANK:Source, _sf)
+			SetUIFloat "BarterMenu/BANK/_sf" (PlayerRef.AuxVarGetFlt "*BkDMf" fHSFJ)
 			If Eval IsFormValid rHSFIf
 				Call rHSFIf (PlayerRef.AuxVarGetFlt "*BkDSd" fHSFJ) rHSFX (PlayerRef.AuxVarGetFlt "*BkDV" fHSFJ)
 			EndIf

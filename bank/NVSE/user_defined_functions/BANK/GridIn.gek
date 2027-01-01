@@ -33,6 +33,7 @@ Int iHSFBar
 Int iHSFTp
 Int iHSFBt
 Float fHSFFo
+String_Var sHSFNm
 
 Ref rHSFIf
 
@@ -204,6 +205,11 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 			Let fHSFP := PlayerRef.AuxVarGetFlt (sHSFA + "P") iHSFJ
 			Let fHSFC := PlayerRef.AuxVarGetFlt (sHSFA + "C") iHSFJ
 			Let fHSFV := PlayerRef.AuxVarGetFlt (sHSFA + "V") iHSFJ
+			; 1.1.2: a "+" after the name of a thing with weapon mods (Pack.gek *Bk?Mf)
+			Let sHSFNm := GetName rHSFB
+			If Eval (PlayerRef.AuxVarGetFlt (sHSFA + "Mf") iHSFJ) > 0
+				Let sHSFNm += "+"
+			EndIf
 			If fHSFP <= 0
 				Let sHSFP := "--"
 			ElseIf fHSFP < 1
@@ -212,17 +218,19 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 				Let sHSFP := Sv_Construct "%.0f" fHSFP
 			EndIf
 			If iHSFSide == 1
-				Let sHSFT := "BUY  " + (GetName rHSFB) + (Sv_Construct "  x%g  -  %z caps each  (value %g)" fHSFC sHSFP fHSFV)
+				Let sHSFT := "BUY  " + sHSFNm + (Sv_Construct "  x%g  -  %z caps each  (value %g)" fHSFC sHSFP fHSFV)
 			Else
-				Let sHSFT := "SELL  " + (GetName rHSFB) + (Sv_Construct "  x%g  -  %z caps each  (value %g)" fHSFC sHSFP fHSFV)
+				Let sHSFT := "SELL  " + sHSFNm + (Sv_Construct "  x%g  -  %z caps each  (value %g)" fHSFC sHSFP fHSFV)
 			EndIf
 			SetUIString "BarterMenu/BANK/Info/string" (sHSFT)
 			; owner fix 18:32x: the tooltip's name and unit price (Tick.gek shows and moves it)
-			Let sHSFT := GetName rHSFB
+			Let sHSFT := sHSFNm
 			SetUIString "BarterMenu/BANK/Tip/TipN/string" (sHSFT)
 			SetUIString "BarterMenu/BANK/Tip/TipP/string" (sHSFP)
 			; owner request 2026-12-13: the item info panel under the deal grid (Info.gek)
 			Let rHSFIf := CompileScript "BANK\Info.gek"
+			; 1.1.3: the info panel's copy has these weapon mods (BANK:Source, _sf)
+			SetUIFloat "BarterMenu/BANK/_sf" (PlayerRef.AuxVarGetFlt (sHSFA + "Mf") iHSFJ)
 			If Eval IsFormValid rHSFIf
 				Call rHSFIf iHSFSide rHSFB fHSFV
 			EndIf
@@ -230,6 +238,6 @@ Begin Function { iHSFSide, fHSFMx, fHSFMy, iHSFClick, iHSFWheel }
 			SetUIFloat (sHSFG + "/Hv/visible") 0
 		EndIf
 	EndIf
-	Sv_Destruct sHSFG sHSFA sHSFT sHSFP
+	Sv_Destruct sHSFG sHSFA sHSFT sHSFP sHSFNm
 
 End

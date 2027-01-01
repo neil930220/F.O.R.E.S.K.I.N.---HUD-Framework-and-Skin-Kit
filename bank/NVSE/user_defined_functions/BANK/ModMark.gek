@@ -1,0 +1,34 @@
+String_Var sHSFCell
+String_Var sHSFArr
+Int iHSFIdx
+Int iHSFMf
+Int iHSFMn
+String_Var sHSFMm
+
+Begin Function { sHSFCell, sHSFArr, iHSFIdx }
+
+	; B.A.N.K. 1.1.2 (Bald 2027-01-01: "how player know a weapon is modify"): the weapon-mod mark of list item iHSFIdx of
+	; the side sHSFArr (*BkT / *BkS, Pack.gek) in its slot sHSFCell ("BarterMenu/BANK/T/C3/", Page.gek). Mm (Grid.gek) gets
+	; mods_1..3.dds = how many of its three mods are fitted (*Bk?Mf, flags 1 / 2 / 4 from BANK.dll 0.7), none.dds without.
+	; The same picture as O.V.U.M. / S.A.C.K., in B.A.N.K.'s own folder.
+	Let iHSFMf := PlayerRef.AuxVarGetFlt (sHSFArr + "Mf") iHSFIdx
+	Let iHSFMn := 0
+	If iHSFMf >= 4
+		Let iHSFMn += 1
+		Let iHSFMf -= 4
+	EndIf
+	If iHSFMf >= 2
+		Let iHSFMn += 1
+		Let iHSFMf -= 2
+	EndIf
+	If iHSFMf >= 1
+		Let iHSFMn += 1
+	EndIf
+	Let sHSFMm := "FORESKIN\Prompt\none.dds"
+	If iHSFMn > 0
+		Let sHSFMm := Sv_Construct "FORESKIN\Addons\BANK\mods_%g.dds" iHSFMn
+	EndIf
+	SetUIString (sHSFCell + "Mm/filename") (sHSFMm)
+	Sv_Destruct sHSFMm
+
+End

@@ -1,4 +1,4 @@
-B.A.N.K. - Barter And Negotiation Kit, 1.1.1
+B.A.N.K. - Barter And Negotiation Kit, 1.1.3
 An addon for F.O.R.E.S.K.I.N., by ImBald
 =====================================================================================================
 
@@ -78,6 +78,10 @@ FILES
 
 CHANGES
 -------
+1.1.3 - Fix: of two copies of a weapon with the same price but other weapon mods, a deal could hand over the other one.
+        It takes exactly the copy you picked now (BANK.dll 0.7.1).
+1.1.2 - A weapon with weapon mods shows a small mark in the bottom left of its cell (a wrench and one pip per mod) and
+        a "+" after its name. Copies with other mods stay in cells of their own (BANK.dll 0.7).
 1.1.1 - Fix: a % in an item's name ("50% Buffout") could freeze or crash the game. It was shown twice as well: "50%% ...".
       - One deal can hold what you buy and what you sell; only the difference is paid.
       - Stock, prices and the deal are the game's own now (BANK.dll 0.6), so things other mods hide from the trade menu
