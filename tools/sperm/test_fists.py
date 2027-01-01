@@ -56,7 +56,7 @@ def play(app):
     sperm.open_source, sperm.missing = lambda spec: src, lambda spec: None
     sperm.run_weapons = lambda spec, src, a, its: got.update(icon={e: k for e, (k, _) in weapons.collect(src, its).items()})
     sperm.run_items = lambda spec, src, a, t0, its: got.update(item={r['edid']: ibatch.model_key(ibatch.picture_key(r)) for r in its.values()})
-    sys.argv = ['sperm.py', '--data', app, '--plugins', os.devnull]
+    sys.argv = ['sperm.py', '--data', app, '--plugins', os.devnull, '--quality', '168']
     sperm.main()
     bad = 0
     for e, (_, _, _, want) in WEAPONS.items():

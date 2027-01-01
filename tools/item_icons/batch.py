@@ -1,6 +1,7 @@
 """S.A.C.K. item icons, step 2: a full-colour picture for every item model of Fallout: New Vegas + its DLC, and the index
 S.A.C.K. reads (Config\\FORESKIN\\Addons\\SACK\\items.ini: [Icon] EditorID=<picture id>,<cells across>,<cells down>).
-Pictures: textures\\FORESKIN\\Addons\\SACK\\Items\\<id>.dds, DXT5, 84 px a cell (one S.A.C.K. cell at 1440p).
+Pictures: textures\\FORESKIN\\Addons\\SACK\\Items\\<id>.dds, DXT5, 168 px a cell and a half-size mip
+(84 px, one S.A.C.K. cell at 1440p; the INSPECT window shows up to 165 px a cell there).
 One picture per model (+ view): 3761 items share 971 models. Armour: its ground model (the user's pick, 2026-12-05).
 Cells: sizes.py - the model's size seen from the icon's view through a curve fitted to the anchor items of sizes.ini
 (1..7 across, 1..4 down; anchors / [Size] lines exact; body armour at least 2x2). Ammo: one cartridge (cartridge.py), 1x1.
@@ -21,7 +22,16 @@ from PIL import Image
 ROOT = os.path.join(HERE, '..', '..', 'sack')
 OUT = os.path.join(ROOT, 'textures', 'FORESKIN', 'Addons', 'SACK', 'Items')
 INDEX = os.path.join(ROOT, 'config', 'FORESKIN', 'Addons', 'SACK', 'items.ini')
-PX = 84                                     # pixels a cell (one S.A.C.K. cell at 1440p)
+PX = 168                                    # pixels a cell: the INSPECT window's size at 1440p (110 units = 165 px)
+GRID = PX / 84.0                            # margins, shadow, crevice and grain sizes are in pixels of an 84 px cell
+SS = 3                                      # samples a pixel, across and down
+QUALITIES = (84, 168, 336)                  # what S.P.E.R.M. lets the player choose
+
+def set_quality(px):
+    """pixels a cell of every picture made from now on, in this process"""
+    global PX, GRID, SS
+    PX, GRID = px, px / 84.0
+    SS = 2 if px > 168 else 3               # (336: 3 x 3 samples of a 7 x 4 picture would take gigabytes)
 KINDS = ('ARMO', 'AMMO', 'ALCH', 'MISC', 'BOOK', 'KEYM', 'NOTE', 'IMOD', 'CHIP', 'CCRD', 'CMNY', 'WEAP')
 
 SIZES = sizes_mod.load(sizes_mod.default_paths(HERE))   # fit_sizes() fits its curve to the measured anchors
@@ -415,8 +425,9 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
         z = np.where(cov, zbuf, np.nan).astype(np.float32)
         zr = float(np.nanmax(z) - np.nanmin(z)) or 1.0
         zf = np.where(cov, z, np.nanmin(z))
-        wgt = _box(cov.astype(np.float32), 4 * ss)
-        avg = _box(np.where(cov, zf, 0), 4 * ss) / np.maximum(wgt, 1e-6)
+        near = round(4 * ss * GRID)
+        wgt = _box(cov.astype(np.float32), near)
+        avg = _box(np.where(cov, zf, 0), near) / np.maximum(wgt, 1e-6)
         occl = np.clip((avg - zf) / (0.06 * zr), 0, 1)
         ao = 1 - 0.5 * occl
     col = albedo * (light * ao)[..., None] + (0.22 * spec * sp + 0.05 * rim)[..., None]
@@ -441,8 +452,8 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
             edge = np.exp(-((across + 0.86) / 0.07) ** 2)
             refl += ((0.20 * strip + 0.12 * edge) * ao * sp)[..., None]
             y, x = np.nonzero(cov)
-            grain = _vnoise(x.astype(np.float32) / W, y.astype(np.float32) / ss,
-                            max(2, W // (3 * ss)), 3, 19) - 0.5
+            grain = _vnoise(x.astype(np.float32) / W, y.astype(np.float32) / (ss * GRID),
+                            max(2, int(W / (3 * ss * GRID))), 3, 19) - 0.5
             refl[cov] *= (1.0 + 0.80 * grain[:, None])
         col = col * expo * (1 - 0.85 * metal[..., None]) + refl * (0.85 * metal[..., None]); expo = 1.0
     if cov.any():
@@ -459,6 +470,7 @@ def shade_sperm(shapes, sid, nbuf, uvbuf, ss, zbuf, textures):
 
 def drop_shadow(img, dx=2, dy=3, blur=3, strength=0.55):
     from PIL import ImageFilter
+    dx, dy, blur = round(dx * GRID), round(dy * GRID), blur * GRID
     a = img.split()[3].filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * strength))
     sh = Image.new('RGBA', img.size, (0, 0, 0, 0))
     sh.paste(Image.new('RGBA', img.size, (0, 0, 0, 255)), (dx, dy), a)
@@ -499,12 +511,12 @@ def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     import math
     style = STYLE if style is None else style
     W, H = cw * PX, ch * PX
-    pad = 6 if style >= 2 else 5
+    pad = round((6 if style >= 2 else 5) * GRID)
     sc = min((W - 2 * pad) / sx, (H - 2 * pad) / sy)
     sc *= shapes[0].get('icon_fill', 1.0)
     tw, th = max(4, int(math.ceil(sx * sc))), max(4, int(math.ceil(sy * sc)))
     def draw(shp):
-        sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shp, h, u, tw, th, canvas=(tw, th))
+        sid, nbuf, uvbuf, ss, zbuf = rasterise_fast(shp, h, u, tw, th, canvas=(tw, th), ss=SS)
         cut_alpha(shp, sid, uvbuf, textures)
         if style >= 2: return shade_sperm(shp, sid, nbuf, uvbuf, ss, zbuf, textures), sid, uvbuf, ss
         return render3d.shade(shp, sid, nbuf, uvbuf, ss, 'color', textures), sid, uvbuf, ss
@@ -514,6 +526,22 @@ def picture(shapes, h, u, sx, sy, cw, ch, textures, style=None):
     out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     out.paste(img, ((W - tw) // 2, (H - th) // 2), img)
     return drop_shadow(out) if style >= 2 else out
+
+def save_dds(img, path):
+    """DXT5 with its half sizes down to 84 px a cell, which the grid shows (without them the game skips pixels when it
+    makes the picture smaller). Each is a multiple of 4 wide and high, as DXT wants"""
+    import io, struct
+    def level(im):
+        f = io.BytesIO(); im.save(f, format='DDS', pixel_format='DXT5'); return f.getvalue()
+    big = level(img)
+    d, more = bytearray(big[:128]), []
+    for i in range(1, (PX // 84).bit_length()):
+        more.append(level(img.resize((img.width >> i, img.height >> i), Image.BOX))[128:])
+    if more:
+        struct.pack_into('<I', d, 8, struct.unpack_from('<I', d, 8)[0] | 0x20000)         # DDSD_MIPMAPCOUNT
+        struct.pack_into('<I', d, 28, 1 + len(more))
+        struct.pack_into('<I', d, 108, struct.unpack_from('<I', d, 108)[0] | 0x400008)    # DDSCAPS_COMPLEX | MIPMAP
+    with open(path, 'wb') as f: f.write(bytes(d) + big[128:] + b''.join(more))
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
@@ -579,7 +607,7 @@ if __name__ == '__main__':
             shapes, h, u, sx, sy = measure_key(lambda k: files[k].read(k), key)
             img = picture(shapes, h, u, sx, sy, cw, ch, textures)
             os.makedirs(OUT, exist_ok=True)
-            img.save(path, pixel_format='DXT5')
+            save_dds(img, path)
             if a.preview: img.save(os.path.join(HERE, '_work', 'png', name + '.png'))
             made += 1
     total = sum(len(s) for p, s in sizes.items() if p in set(todo))

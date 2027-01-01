@@ -5782,3 +5782,17 @@ so GetStatusResult said -1 = spread over every limb (RestoreHealthStimpak 0009FE
 Now: the caster (+0x28, set by the constructor) must be PlayerCharacter+0x88 or 0; every "left to the game" reason is logged
 once per arming, every answer logged with the effect's MGEF. lp_test's stand-in gives the template target 0 as the engine.
 Not proven: the caster the potion path (Actor::UseAlchemyItem, not in the decomp) gives - the log line says it.
+
+# 2026-12-31 S.P.E.R.M. 1.5: item pictures at 168 px a cell (Bald: "high res")
+- Cause of the blur: pictures had 84 px a cell (one grid cell at 1440p), but INSPECT shows the same file at up to 110 units
+  = 165 px a cell (a 4 x 1 item 152), so it was blown up to about twice its size.
+- batch.py PX 168; margins, drop shadow, crevice radius and cartridge grain follow GRID = PX / 84, so the look is the same.
+  save_dds writes two DXT5 levels, 168 and 84 px a cell: the grid shows the 84 one as before (S.A.C.K. and B.A.N.K. both
+  size the picture by the tile, not by the file). Partial mip chain as S.H.A.F.T.'s textures have.
+- PICVER p5: every picture is drawn again once. File 5 x as large, drawing about 2 x as long.
+- Test: tools/item_icons/test_picture_size.py. Not seen in the game yet.
+- 2027-01-01 quality choice (Bald: "加畫質選項"): sperm.py asks for 84 / 168 / 336 px a cell before it draws (Enter = the last
+  choice, kept in _sperm_cache.json '#quality'; not asked with --quality N or without a keyboard). batch.set_quality() in every
+  worker; levels go down to 84 px a cell (1 / 2 / 3). The cache stamp gets '|q84' / '|q336', 168 has none, so pictures made
+  by 1.5 before the choice stay. 336 uses 2 x 2 samples a pixel, and half the processes: a 7 x 4 picture takes 2.2 GB (168: 1.4).
+  Tests: tools/sperm/test_quality.py, tools/item_icons/test_picture_size.py. 84 and 336 not seen in the game.
