@@ -1,0 +1,23 @@
+Float fHSFOvA
+
+Begin Function {}
+
+	; O.V.U.M. 0.41: a GEAR drag is over (dropped, cancelled, button up) - the ghost, the dimmed source and the slot
+	; hint go, G _dst 0.
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst" 0
+	Let fHSFOvA := 0 - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dtg" fHSFOvA
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Dg") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/_on" 0
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Dm") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dm/_on" 0
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Dm") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Dm/_on" 0
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Dh") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dh/_on" 0
+	EndIf
+
+End

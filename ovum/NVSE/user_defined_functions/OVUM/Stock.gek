@@ -1,0 +1,136 @@
+Int iHSFOvStep
+Ref rHSFOvFn
+Float fHSFOvK
+Float fHSFOvT
+Float fHSFOvO
+Float fHSFOvLg
+Int iHSFOvM
+Int iHSFOvP
+Int iHSFOvKey
+Float fHSFOvNow
+
+Begin Function { iHSFOvStep }
+
+	; Hand over to the game's own Pip-Boy (the STOCK PIP-BOY button). 1 = start: close O.V.U.M., give control 14 back.
+	; 2 = every frame while handing over (Tick.gek), by _stk: 1 = press the Pip-Boy control for the game (TapControl),
+	; 2 = the key is the game's until either a Pip-Boy menu opens (-> 3) or the player presses and lets go of the key
+	; himself (_stt 1 = pressed seen) - with Realtime Pip-Boy Map / Pip-Boy panel mods the raised Pip-Boy is NOT a
+	; menu (game mode), and a timer took the key back while it was up: the player could not lower it (2026-12-17).
+	; 3 = a menu is open (_stt 1 = the player pressed the Pip-Boy key or Esc in it): back in game mode after such a press
+	; -> 4, without one -> 2 again: a real-time Pip-Boy mod (B42 Dynamic Pip-Boy or Holo Panel, not proven) turns the menu into its Pip-Boy (arm up, game
+	; mode) about 0.5 s after it opens, and O.V.U.M. took the key back under it (2026-12-17 21:03). 4 = _stt holds the time: 1 s later, in game mode, O.V.U.M. takes the
+	; key again (Tick.gek). TapControl itself is not seen by IsKeyPressed k 2 (raw = only what the player presses).
+	Let fHSFOvLg := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	If iHSFOvStep == 1
+		; 0.37: the game's Pip-Boy puts the weapon away itself - O.V.U.M. draws it once that is lowered (_wpl, Tick.gek); the Pip-Boy
+		; hotkeys are the game's (lStewieAl's Tweaks') again while it is up (Tick.gek takes them back after)
+		Let fHSFOvO := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpl" fHSFOvO
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpn" 0
+		Let rHSFOvFn := CompileScript "OVUM\HkGrab.gek"
+		Call rHSFOvFn 0
+		Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+		Call rHSFOvFn 0
+		Let fHSFOvO := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_own"
+		If fHSFOvO == 1
+			EnableControl 14
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_own" 0
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 0
+		If fHSFOvLg == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: STOCK PIP-BOY - control 14 given back (it was ours %g)" fHSFOvO
+		EndIf
+		Return
+	EndIf
+	Let fHSFOvK := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk"
+	Let iHSFOvM := MenuMode
+	Let fHSFOvNow := GetTimePlayed 0
+	Let rHSFOvFn := CompileScript "OVUM\PbKey.gek"
+	Let iHSFOvP := Call rHSFOvFn
+	Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt"
+	If fHSFOvK == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sru" 0
+		TapControl 14
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 0
+		If fHSFOvLg == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: STOCK PIP-BOY - TapControl 14"
+		EndIf
+	ElseIf fHSFOvK == 2
+		If iHSFOvM == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 3
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sth" 0
+			If fHSFOvLg == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: STOCK PIP-BOY - a menu is open"
+			EndIf
+		ElseIf iHSFOvP == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 1
+		ElseIf fHSFOvT == 1
+			; the player let go of the Pip-Boy key in game mode: that lowered the (real-time) Pip-Boy
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 4
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" fHSFOvNow
+			If fHSFOvLg == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: STOCK PIP-BOY - key pressed and let go in game mode (real-time Pip-Boy lowered)"
+			EndIf
+		EndIf
+	ElseIf fHSFOvK == 3
+		Let iHSFOvKey := IsKeyPressed 1 2
+		If iHSFOvP == 1 || iHSFOvKey == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 1
+			Let fHSFOvT := 1
+		EndIf
+		; 0.48: lStewieAl's radio hotkey closes it as well: a press after the one that opened it (_sru 1 = it was up since)
+		Let iHSFOvKey := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_kr"
+		If iHSFOvKey > 0
+			Let iHSFOvKey := IsKeyPressed iHSFOvKey 2
+			If iHSFOvKey == 0
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sru" 1
+			ElseIf Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sru") == 1
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 1
+				Let fHSFOvT := 1
+			EndIf
+		EndIf
+		; heartbeat while the game's Pip-Boy is open (a freeze there, 2026-12-17 20:56: do the scripts still run?)
+		Let fHSFOvO := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sth"
+		Let fHSFOvO += 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sth" fHSFOvO
+		If fHSFOvLg == 1
+			If fHSFOvO == 30 || fHSFOvO == 120 || fHSFOvO == 600 || fHSFOvO == 1800
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: STOCK PIP-BOY - menu still open, frame %g (t %.0f ms, key pressed %g)" fHSFOvO fHSFOvNow fHSFOvT
+			EndIf
+		EndIf
+		If iHSFOvM == 0
+			If fHSFOvT == 1
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 4
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" fHSFOvNow
+				If fHSFOvLg == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: STOCK PIP-BOY - the menu closed by the player"
+				EndIf
+			Else
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 2
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 0
+				If fHSFOvLg == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: STOCK PIP-BOY - the menu went away without a key (real-time Pip-Boy?) - the key stays the game's until the player lowers it"
+				EndIf
+			EndIf
+		EndIf
+	ElseIf fHSFOvK == 4
+		If iHSFOvM == 1
+			; a menu again (the Pip-Boy came back up as a menu): wait for it
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 3
+		ElseIf iHSFOvP == 1
+			; pressed again within the second: the game's again, start over
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 2
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 1
+		ElseIf fHSFOvNow - fHSFOvT >= 1000
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 0
+			If fHSFOvLg == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: STOCK PIP-BOY - done, the Pip-Boy key is O.V.U.M.'s again"
+			EndIf
+		EndIf
+	EndIf
+
+End

@@ -1,0 +1,18 @@
+Int iHSFOvK
+Ref rHSFOvS
+
+Begin Function { iHSFOvK }
+
+	; O.V.U.M. 0.59: the game's own bench sounds (FalloutNV.esm SOUN): 1 UIRepairWeapon (the stock repair,
+	; HandleRepairMenuAction 0x007B5B40), 2 UIItemGunsSmallUp (the stock mod fit, ItemModMenu 0x00783AF0). In a file
+	; of their own: an EditorID the game does not know makes only this script fail, not the window's.
+	If iHSFOvK == 1
+		Let rHSFOvS := UIRepairWeapon
+	Else
+		Let rHSFOvS := UIItemGunsSmallUp
+	EndIf
+	If Eval IsFormValid rHSFOvS
+		PlaySound rHSFOvS 1
+	EndIf
+
+End

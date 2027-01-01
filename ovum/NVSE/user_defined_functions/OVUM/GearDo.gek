@@ -1,0 +1,145 @@
+Int iHSFOvDo
+Ref rHSFOvB
+Int iHSFOvArg
+Float fHSFOvA
+Ref rHSFOvR
+Ref rHSFOvFn
+Int iHSFOvR
+Int iHSFOvTy
+
+String_Var sHSFOvLn
+Begin Function { iHSFOvDo, rHSFOvB, iHSFOvArg }
+
+	; O.V.U.M. 0.41: do one GEAR action on the base form rHSFOvB (the card's button, the right-click menu, a drop):
+	; 1 unequip, 2 equip, 3 use (EquipItem uses aid up, reads a book), 4 load (EquipItem loads ammo), 5 drop one, 6 put
+	; it on hotkey iHSFOvArg, 7 take hotkey iHSFOvArg off. 0.48: 2, 5 and 6 take the very copy that was picked (its
+	; condition and mods: GearSet.gek has named it, GearStk.gek finds it). The hotkeys are written by OVUM.dll
+	; (OVUM:Hotkey) - xNVSE's SetHotkeyItem adds a free copy of an item that has no extra data yet. Key 2 is the game's
+	; ammo switch. The page is read again 3 frames later (Tick.gek _rf): the game can take a frame to change what is worn.
+	; 0.48: the sounds of 1 .. 4 are the game's own (EquipItem / UnequipItem play the item's), the rest Snd.gek.
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq") > 0
+		; 0.62.3: a fitted weapon is not back in hand yet (BnEq.gek) - no equip, drop, use or hotkey meanwhile
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 7
+		Return
+	EndIf
+	If Eval IsFormValid rHSFOvB
+	Else
+		Return
+	EndIf
+	If Eval (rHSFOvB == PlayerRef)
+		Return
+	EndIf
+	If Eval (PlayerRef.GetItemCount rHSFOvB) < 1
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\GearStk.gek"
+	Let rHSFOvR := Call rHSFOvFn rHSFOvB
+	Let iHSFOvR := 0
+	If Eval IsFormValid rHSFOvR
+		Let iHSFOvR := 1
+	EndIf
+	; the selection finds this copy again (GearList.gek)
+	Let fHSFOvA := 0 - 1
+	Let iHSFOvTy := GetType rHSFOvB
+	If iHSFOvR == 1 && (iHSFOvTy == 40 || iHSFOvTy == 24)
+		Let fHSFOvA := rHSFOvR.GetItemRefCurrentHealth 0
+		PlayerRef.AuxVarSetFlt "*OVUMSh1" fHSFOvA
+		Let fHSFOvA := rHSFOvR.GetWeaponRefModFlags
+		PlayerRef.AuxVarSetFlt "*OVUMSh2" fHSFOvA
+	Else
+		PlayerRef.AuxVarSetFlt "*OVUMSh1" fHSFOvA
+	EndIf
+	If iHSFOvDo == 1
+		PlayerRef.UnequipItem rHSFOvB 0 1
+		; the slot is empty now: the selection follows the item into the grid
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 2
+	ElseIf iHSFOvDo == 2
+		If iHSFOvR == 1
+			rHSFOvR.EquipMe
+		Else
+			PlayerRef.EquipItem rHSFOvB 0 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 0
+	ElseIf iHSFOvDo == 3
+		PlayerRef.EquipItem rHSFOvB 0 1
+	ElseIf iHSFOvDo == 4
+		PlayerRef.EquipItem rHSFOvB 0 1
+		; the card stays on the ammo (it says LOADED once the game has switched)
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 3
+	ElseIf iHSFOvDo == 5
+		; 0.59 fix: a grid cell's copy (kind 2) only as it was picked - GearStk.gek falls back to another copy (other
+		; condition / mods) or the worn one when the picked one is gone (a stale page): then nothing is dropped. Without a
+		; copy found, PlayerRef.Drop (the engine picks one) only for things without a condition.
+		Let iHSFOvArg := 1
+		If iHSFOvR == 1
+			If Eval (PlayerRef.AuxVarGetFlt "*OVUMAk") == 2 && (iHSFOvTy == 40 || iHSFOvTy == 24)
+				If Eval (rHSFOvR.IsEquipped) == 1
+					Let iHSFOvArg := 0
+				EndIf
+				If Eval (PlayerRef.AuxVarGetFlt "*OVUMAh") >= 0
+					Let fHSFOvA := (rHSFOvR.GetItemRefCurrentHealth 0) - (PlayerRef.AuxVarGetFlt "*OVUMAh")
+					If fHSFOvA <= (0 - 0.06) || fHSFOvA >= 0.06
+						Let iHSFOvArg := 0
+					EndIf
+				EndIf
+				If Eval (rHSFOvR.GetWeaponRefModFlags) != (PlayerRef.AuxVarGetFlt "*OVUMAm")
+					Let iHSFOvArg := 0
+				EndIf
+			EndIf
+		ElseIf iHSFOvTy == 40 || iHSFOvTy == 24
+			Let iHSFOvArg := 0
+		EndIf
+		If iHSFOvArg == 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DROP refused - the picked copy is not there any more"
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" 3
+			Return
+		EndIf
+		If iHSFOvR == 1
+			rHSFOvR.DropMeAlt 1
+		Else
+			PlayerRef.Drop rHSFOvB 1
+		EndIf
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 6
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 0
+	ElseIf iHSFOvDo == 6 || iHSFOvDo == 7
+		If iHSFOvArg < 1 || iHSFOvArg > 8
+			Return
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_hkk" iHSFOvArg
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_hkr" 0
+		If iHSFOvDo == 7
+			PlayerRef.DispatchEventAlt "OVUM:Hotkey"
+		ElseIf iHSFOvR == 1 && iHSFOvArg != 2
+			rHSFOvR.DispatchEventAlt "OVUM:Hotkey"
+		EndIf
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_hkr"
+		If fHSFOvA != 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: hotkey %g not written (action %g) - is OVUM.dll 0.48 there?" iHSFOvArg iHSFOvDo
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+		ElseIf iHSFOvDo == 7
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 6
+		Else
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 1
+		EndIf
+	Else
+		Return
+	EndIf
+	If iHSFOvDo != 5
+		PlayerRef.AuxVarSetRef "*OVUMSel" rHSFOvB
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	If fHSFOvA == 1
+		Let sHSFOvLn := (Sv_Construct "ovum: GEAR action %g (1 unequip 2 equip 3 use 4 load ammo 5 drop 6 hotkey 7 hotkey off) on " iHSFOvDo) + (GetName rHSFOvB) + (Sv_Construct ", key %g" iHSFOvArg)
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFOvLn
+		Sv_Destruct sHSFOvLn
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" 3
+
+End

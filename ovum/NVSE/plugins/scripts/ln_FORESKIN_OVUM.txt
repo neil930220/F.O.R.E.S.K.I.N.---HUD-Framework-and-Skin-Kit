@@ -1,0 +1,20 @@
+; O.V.U.M. (On-screen Vault-Tec User Menu) - an EFT-style Pip-Boy for F.O.R.E.S.K.I.N. Tap the Pip-Boy key: O.V.U.M.
+; opens on the HUD (the game goes on). Hold it: the Pip-Boy light, as before. Runs at every load, after S.A.C.K.
+Ref rHSFOvumBoot
+Ref rHSFOvumShut
+
+; the panel was open when this save was loaded: closed now, not after Boot's six seconds
+If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM") == 1
+	rHSFOvumShut = CompileScript "OVUM\Shut.gek"
+	If Eval IsFormValid rHSFOvumShut
+		Call rHSFOvumShut
+	EndIf
+EndIf
+
+rHSFOvumBoot = CompileScript "OVUM\Boot.gek"
+If Eval IsFormValid rHSFOvumBoot
+	PlayerRef.AuxVarSetFlt "*OVUMTry" 0
+	CallAfterSeconds 6 rHSFOvumBoot
+Else
+	PrintC "[O.V.U.M.] could not compile Boot.gek - see nvse.log"
+EndIf

@@ -1,0 +1,158 @@
+Ref rHSFOvQ
+Ref rHSFOvA
+Ref rHSFOvSafe
+Ref rHSFOvFn
+Array_Var aHSFOvO
+Array_Var aHSFOvD
+Int iHSFOvI
+Int iHSFOvJ
+Int iHSFOvId
+Int iHSFOvNo
+Int iHSFOvNd
+Int iHSFOvAct
+Float fHSFOvA
+Float fHSFOvQn
+Float fHSFOvQs
+Float fHSFOvSub
+String_Var sHSFOvP
+String_Var sHSFOvT
+String_Var sHSFOvS
+
+Begin Function {}
+
+	; O.V.U.M. TASKS: the picked quest (K/_qs) - name, state, its objectives (JIP GetQuestObjectives q 0 = shown and
+	; open, q 1 = done; GetObjectiveText): open first, then done (dim, filled box), 10 at most, the TRACK / UNTRACK button.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/K"
+	Let rHSFOvSafe := CompileScript "FORESKIN\StrSafe.gek"
+	Let fHSFOvQn := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qn"
+	Let fHSFOvQs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs"
+	Let fHSFOvSub := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_sub"
+	Let iHSFOvI := 0
+	While iHSFOvI < 10
+		SetUIFloat (sHSFOvP + "/O" + $iHSFOvI + "/_has") 0
+		Let iHSFOvI += 1
+	Loop
+	Let sHSFOvT := " "
+	SetUIString (sHSFOvP + "/Om/string") (sHSFOvT)
+	SetUIFloat (sHSFOvP + "/Bt/_on") 0
+	If fHSFOvQn >= 1
+		Let rHSFOvQ := PlayerRef.AuxVarGetRef "*OVUMQs" fHSFOvQs
+	EndIf
+	If Eval IsFormValid rHSFOvQ
+	Else
+		Let sHSFOvS := "NO QUESTS HERE"
+		SetUIString (sHSFOvP + "/Nm/string") (sHSFOvS)
+		SetUIString (sHSFOvP + "/St/string") (sHSFOvT)
+		SetUIString (sHSFOvP + "/Ol/string") (sHSFOvT)
+		; 0.54: no quest, no mini map (0.55: TkMap.gek)
+		Let rHSFOvFn := CompileScript "OVUM\TkMap.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 1
+		EndIf
+		Sv_Destruct sHSFOvP, sHSFOvT, sHSFOvS
+		Return
+	EndIf
+
+	Let sHSFOvS := GetName rHSFOvQ
+	If Eval IsFormValid rHSFOvSafe
+		Let sHSFOvS := Call rHSFOvSafe sHSFOvS
+	EndIf
+	If Eval (Sv_Length sHSFOvS) > 52
+		Let sHSFOvS := sHSFOvS[0:49] + ".."
+	EndIf
+	SetUIString (sHSFOvP + "/Nm/string") (sHSFOvS)
+	Let iHSFOvAct := 0
+	Let rHSFOvA := GetActiveQuest
+	If Eval IsFormValid rHSFOvA
+		If Eval (rHSFOvQ == rHSFOvA)
+			Let iHSFOvAct := 1
+		EndIf
+	EndIf
+	Let sHSFOvS := "OPEN"
+	If Eval (GetQuestFlag rHSFOvQ 6) == 1
+		Let sHSFOvS := "FAILED"
+	ElseIf fHSFOvSub == 1
+		Let sHSFOvS := "COMPLETED"
+	ElseIf iHSFOvAct == 1
+		Let sHSFOvS := "ACTIVE"
+	EndIf
+	SetUIString (sHSFOvP + "/St/string") (sHSFOvS)
+
+	; objectives
+	Let aHSFOvO := GetQuestObjectives rHSFOvQ 0
+	Let aHSFOvD := GetQuestObjectives rHSFOvQ 1
+	Let iHSFOvNo := Ar_Size aHSFOvO
+	Let iHSFOvNd := Ar_Size aHSFOvD
+	If iHSFOvNo < 0
+		Let iHSFOvNo := 0
+	EndIf
+	If iHSFOvNd < 0
+		Let iHSFOvNd := 0
+	EndIf
+	Let sHSFOvS := Sv_Construct "OBJECTIVES    %g OPEN    %g DONE" iHSFOvNo iHSFOvNd
+	SetUIString (sHSFOvP + "/Ol/string") (sHSFOvS)
+	Let iHSFOvJ := 0
+	Let iHSFOvI := 0
+	While iHSFOvI < 10
+		Let fHSFOvA := (0 - 1)
+		If iHSFOvJ < iHSFOvNo
+			Let iHSFOvId := aHSFOvO[iHSFOvJ]
+			Let fHSFOvA := 0
+		ElseIf iHSFOvJ < iHSFOvNo + iHSFOvNd
+			Let iHSFOvId := aHSFOvD[iHSFOvJ - iHSFOvNo]
+			Let fHSFOvA := 1
+		EndIf
+		If fHSFOvA >= 0
+			Let sHSFOvT := sHSFOvP + "/O" + $iHSFOvI
+			Let sHSFOvS := GetObjectiveText rHSFOvQ iHSFOvId
+			If Eval IsFormValid rHSFOvSafe
+				Let sHSFOvS := Call rHSFOvSafe sHSFOvS
+			EndIf
+			If Eval (Sv_Length sHSFOvS) > 110
+				Let sHSFOvS := sHSFOvS[0:106] + ".."
+			EndIf
+			If Eval (Sv_Length sHSFOvS) < 1
+				Let sHSFOvS := "-"
+			EndIf
+			SetUIString (sHSFOvT + "/T/string") (sHSFOvS)
+			SetUIFloat (sHSFOvT + "/_dn") fHSFOvA
+			SetUIFloat (sHSFOvT + "/_has") 1
+		EndIf
+		Let iHSFOvJ += 1
+		Let iHSFOvI += 1
+	Loop
+	Let iHSFOvJ := iHSFOvNo + iHSFOvNd - 10
+	If iHSFOvJ > 0
+		Let sHSFOvS := Sv_Construct "+ %g more" iHSFOvJ
+		SetUIString (sHSFOvP + "/Om/string") (sHSFOvS)
+	EndIf
+
+	; TRACK / UNTRACK on open quests: the game has no script command to SET the active quest, OVUM.dll's OVUM:Track
+	; calls the engine's PlayerCharacter::SetActiveQuest 0x9529D0 (as the Pip-Boy does); clearing it is JIP
+	; ClearActiveQuest (TkClick.gek).
+	If fHSFOvSub == 0
+		If Eval (GetQuestFlag rHSFOvQ 6) != 1
+			Let sHSFOvS := "TRACK"
+			SetUIFloat (sHSFOvP + "/Bt/_has") 0
+			If iHSFOvAct == 1
+				Let sHSFOvS := "TRACKED  -  UNTRACK"
+				SetUIFloat (sHSFOvP + "/Bt/_has") 1
+			EndIf
+			SetUIString (sHSFOvP + "/Bt/L/string") (sHSFOvS)
+			SetUIFloat (sHSFOvP + "/Bt/_on") 1
+		EndIf
+	EndIf
+	; 0.54: the quest mini map (OVUM.dll, OVUM:TaskMap) - after the objectives, so the picture's height (Tw, from O0's
+	; _extra) is already the new one. 0.55: TkMap.gek, 1 = a new pick (the old map cleared first)
+	Let rHSFOvFn := CompileScript "OVUM\TkMap.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn 1
+	EndIf
+	Let aHSFOvO := Ar_Null
+	Let aHSFOvD := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvT, sHSFOvS
+
+End

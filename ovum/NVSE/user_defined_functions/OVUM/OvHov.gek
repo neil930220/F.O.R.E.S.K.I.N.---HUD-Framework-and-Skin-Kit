@@ -1,0 +1,21 @@
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvA
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. OVERALL: light the sub-tab the cursor is over (OvHit.gek's code 20..24).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O/Ot4") != 1
+		Return
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 5
+		Let fHSFOvA := 0
+		If iHSFOvH == 20 + iHSFOvI
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/O/Ot" + $iHSFOvI + "/_hov") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+
+End

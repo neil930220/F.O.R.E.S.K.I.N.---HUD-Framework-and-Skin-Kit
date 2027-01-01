@@ -1,0 +1,102 @@
+Ref rHSFOvB
+Ref rHSFOvR
+Ref rHSFOvX
+Ref rHSFOvF
+Ref rHSFOvNo
+Array_Var aHSFOvIt
+Int iHSFOvK
+Int iHSFOvN
+Int iHSFOvI
+Int iHSFOvTy
+Int iHSFOvG
+Int iHSFOvMf
+Float fHSFOvH
+Float fHSFOvM
+Float fHSFOvA
+
+Begin Function { rHSFOvB }
+
+	; O.V.U.M. 0.48: the inventory reference (good for this frame) of the copy of rHSFOvB that GearSet.gek named, 0 when
+	; the player has none. The one asked for is gone: the first one of this item not worn, else the worn one.
+	Let iHSFOvK := PlayerRef.AuxVarGetFlt "*OVUMAk"
+	Let fHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMAh"
+	Let fHSFOvM := PlayerRef.AuxVarGetFlt "*OVUMAm"
+	If iHSFOvK == 1 || iHSFOvK == 3
+		Let iHSFOvN := fHSFOvH
+		If iHSFOvK == 3
+			Let rHSFOvR := GetHotkeyItemRef iHSFOvN
+		ElseIf iHSFOvN >= 0
+			Let rHSFOvR := PlayerRef.GetEquippedItemRef iHSFOvN
+		EndIf
+		If Eval IsFormValid rHSFOvR
+			If Eval (rHSFOvR.GetBaseObject) == rHSFOvB
+				SetFunctionValue rHSFOvR
+				Return
+			EndIf
+		EndIf
+		Let rHSFOvR := rHSFOvNo
+	EndIf
+	Let iHSFOvTy := GetType rHSFOvB
+	Let aHSFOvIt := PlayerRef.GetAllItemRefs iHSFOvTy 0 0 0
+	Let iHSFOvN := Ar_Size aHSFOvIt
+	If iHSFOvK == 4
+		; 0.62.2 kind 4 (BnMod.gek after FIT MOD on a worn weapon): only the copy with exactly this condition *OVUMAh and
+		; these mods *OVUMAm, worn or not - never another copy. Game run 01-01 18:10: right after UnequipItem the modded
+		; copy still said IsEquipped 1, kind 2 skipped it as the worn one and took the first other copy (20 % -> 50 % -> 20 %).
+		; Not worn first, else the one still marked worn. 0 when there is none.
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvN
+			Let rHSFOvX := aHSFOvIt[iHSFOvI]
+			If Eval (rHSFOvX.GetBaseObject) == rHSFOvB
+				Let fHSFOvA := (rHSFOvX.GetItemRefCurrentHealth 0) - fHSFOvH
+				Let iHSFOvMf := rHSFOvX.GetWeaponRefModFlags
+				If fHSFOvA > (0 - 0.06) && fHSFOvA < 0.06 && iHSFOvMf == fHSFOvM
+					Let iHSFOvG := rHSFOvX.IsEquipped
+					If iHSFOvG == 1
+						Let rHSFOvF := rHSFOvX
+					Else
+						Let rHSFOvR := rHSFOvX
+						Let iHSFOvI := iHSFOvN
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		If Eval (IsFormValid rHSFOvR) == 0
+			Let rHSFOvR := rHSFOvF
+		EndIf
+		Let aHSFOvIt := Ar_Null
+		SetFunctionValue rHSFOvR
+		Return
+	EndIf
+	Let iHSFOvN := Ar_Size aHSFOvIt
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let rHSFOvX := aHSFOvIt[iHSFOvI]
+		If Eval (rHSFOvX.GetBaseObject) == rHSFOvB
+			Let iHSFOvG := rHSFOvX.IsEquipped
+			If iHSFOvG == 1
+				Let rHSFOvF := rHSFOvX
+			ElseIf iHSFOvK == 2 && fHSFOvH >= 0
+				Let fHSFOvA := (rHSFOvX.GetItemRefCurrentHealth 0) - fHSFOvH
+				Let iHSFOvMf := rHSFOvX.GetWeaponRefModFlags
+				If fHSFOvA > (0 - 0.06) && fHSFOvA < 0.06 && iHSFOvMf == fHSFOvM
+					Let rHSFOvR := rHSFOvX
+					Let iHSFOvI := iHSFOvN
+				ElseIf Eval (IsFormValid rHSFOvR) == 0
+					Let rHSFOvR := rHSFOvX
+				EndIf
+			Else
+				Let rHSFOvR := rHSFOvX
+				Let iHSFOvI := iHSFOvN
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If Eval (IsFormValid rHSFOvR) == 0
+		Let rHSFOvR := rHSFOvF
+	EndIf
+	Let aHSFOvIt := Ar_Null
+	SetFunctionValue rHSFOvR
+
+End

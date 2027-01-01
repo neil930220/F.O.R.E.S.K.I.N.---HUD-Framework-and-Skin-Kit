@@ -1,0 +1,133 @@
+String_Var sHSFOvP
+String_Var sHSFOvO
+String_Var sHSFOvN
+String_Var sHSFOvS
+Array_Var aHSFOvNm
+Int iHSFOvI
+Int iHSFOvC
+Float fHSFOvA
+Ref rHSFOvFn
+
+Begin Function {}
+
+	; O.V.U.M. 0.25 (dev only, addon.ini [OVUM] Snapshot=1): what the GEAR page shows right now, written to
+	; Config/FORESKIN/Addons/OVUM/gear_snapshot.ini (MO2: overwrite) - the look tools' offline preview
+	; (tools/ovum/look/preview.py --page gear) draws these real items. GearList.gek and GearSel.gek call it after
+	; each fill. Keys are tile paths under P/G (GearSnT.gek writes one tile).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C0") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/G/"
+	Let sHSFOvO := Sv_Construct "[Gear]%r"
+	Let aHSFOvNm := Ar_List "_gn", "_gp", "_gpn", "_gc", "_rf", "_gsi", "_gsk", "_gss", "_cs", "_cols", "_rows", "_gr", "_gt", "_pool"
+	Let iHSFOvC := Ar_Size aHSFOvNm
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvC
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		Let fHSFOvA := GetUIFloat (sHSFOvP + sHSFOvN)
+		Let sHSFOvO += Sv_Construct "%z=%g%r" sHSFOvN fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	Let aHSFOvNm := Ar_List "IvT", "IvW", "IvC", "QuT"
+	Let iHSFOvI := 0
+	While iHSFOvI < 4
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		If Eval (IsComponentLoaded (sHSFOvP + sHSFOvN)) == 1
+			Let sHSFOvS := GetUIString (sHSFOvP + sHSFOvN + "/string")
+			Let sHSFOvO += Sv_Construct "%z/string=%z%r" sHSFOvN sHSFOvS
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/gear_snapshot.ini" 0 "%z" sHSFOvO
+	Let rHSFOvFn := CompileScript "OVUM\GearSnT.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let iHSFOvI := 0
+		While iHSFOvI < 8
+			If iHSFOvI < 7
+				Let sHSFOvN := "S" + $iHSFOvI
+				Call rHSFOvFn sHSFOvN 0
+				Let sHSFOvN := "A" + $iHSFOvI
+				Call rHSFOvFn sHSFOvN 0
+				Let sHSFOvN := "D" + $iHSFOvI
+				Call rHSFOvFn sHSFOvN 0
+			EndIf
+			If iHSFOvI < 6
+				Let sHSFOvN := "F" + $iHSFOvI
+				Call rHSFOvFn sHSFOvN 0
+				Let sHSFOvN := "St" + $iHSFOvI
+				Call rHSFOvFn sHSFOvN 0
+			EndIf
+			Let sHSFOvN := "Q" + $iHSFOvI
+			Call rHSFOvFn sHSFOvN 0
+			Let iHSFOvI += 1
+		Loop
+		; 0.40: S7..S10 and the OTHER worn list Ow with its rows
+		Let iHSFOvI := 7
+		While iHSFOvI < 11
+			Let sHSFOvN := "S" + $iHSFOvI
+			Call rHSFOvFn sHSFOvN 0
+			Let iHSFOvI += 1
+		Loop
+		Let sHSFOvN := "Ow"
+		Call rHSFOvFn sHSFOvN 0
+		Let iHSFOvI := 0
+		While iHSFOvI < 12
+			Let sHSFOvN := "Ow/W" + $iHSFOvI
+			Call rHSFOvFn sHSFOvN 0
+			Let iHSFOvI += 1
+		Loop
+		; 0.41: drag and drop (ghost Dg, dimmed source Dm / Gi/Dm, slot hint Dh) and the right-click menu Mn
+		Let sHSFOvN := "Dg"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Dm"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Gi/Dm"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Dh"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Mn"
+		Call rHSFOvFn sHSFOvN 0
+		Let iHSFOvI := 0
+		While iHSFOvI < 6
+			Let sHSFOvN := "Mn/R" + $iHSFOvI
+			Call rHSFOvFn sHSFOvN 0
+			Let iHSFOvI += 1
+		Loop
+		; 0.41b: the INSPECT window Isp (its rows, the X)
+		Let sHSFOvN := "Isp"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Isp/Cls"
+		Call rHSFOvFn sHSFOvN 0
+		Let iHSFOvI := 0
+		While iHSFOvI < 16
+			Let sHSFOvN := "Isp/Rows/K" + $iHSFOvI
+			Call rHSFOvFn sHSFOvN 0
+			Let iHSFOvI += 1
+		Loop
+		Let sHSFOvN := "Cd"
+		Call rHSFOvFn sHSFOvN 1
+		Let sHSFOvN := "Cd/Ab"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Gi/Sf"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Gi/Hf"
+		Call rHSFOvFn sHSFOvN 0
+		; 0.33: the grid window's scroll place, its picture, the scroll bar
+		Let sHSFOvN := "Gi"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Gi/Gg"
+		Call rHSFOvFn sHSFOvN 0
+		Let sHSFOvN := "Sb"
+		Call rHSFOvFn sHSFOvN 0
+		Let iHSFOvC := GetUIFloat (sHSFOvP + "_pool")
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvC
+			Let sHSFOvN := "Gi/C" + $iHSFOvI
+			Call rHSFOvFn sHSFOvN 0
+			Let iHSFOvI += 1
+		Loop
+	EndIf
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvO, sHSFOvN, sHSFOvS
+
+End

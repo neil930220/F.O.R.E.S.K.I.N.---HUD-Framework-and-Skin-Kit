@@ -1,0 +1,190 @@
+Int iHSFOvOp
+Int iHSFOvN
+Int iHSFOvTy
+Int iHSFOvK
+Int iHSFOvI
+Int iHSFOvJ
+Int iHSFOvM
+Int iHSFOvC
+Int iHSFOvD
+Int iHSFOvL
+Int iHSFOvTot
+Int iHSFOvMf
+Float fHSFOvH
+Float fHSFOvMd
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvB
+Ref rHSFOvX
+Ref rHSFOvS
+Ref rHSFOvFn
+Array_Var aHSFOvIt
+Array_Var aHSFOvR
+Array_Var aHSFOvH
+
+String_Var sHSFOvLn
+Begin Function { iHSFOvOp, iHSFOvN }
+
+	; O.V.U.M. 0.59 DROP...: the pieces of the selected GEAR cell (*OVUMQb, the copy GearSet.gek named: *OVUMAk / Ah / Am).
+	; iHSFOvOp 0 returns how many the cell holds; 1 drops iHSFOvN of them. A weapon or armour cell = the copies with that
+	; condition (0.06 either way, as GearStk.gek) and those mods, never a worn one; a worn or hotkey selection is one
+	; piece (the menu's plain DROP). Anything else = every stack of it (worn = the ammo in use, the stock drop takes it
+	; too). The drop: the selected copy first, then the most worn; each stack in one go (OVUM.dll OVUM:Bench, Qty _op 6:
+	; one pile per stack, as the stock drop makes it, the owner kept); one sound.
+	Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMQb"
+	Let iHSFOvTot := 0
+	If Eval IsFormValid rHSFOvB
+	Else
+		SetFunctionValue iHSFOvTot
+		Return
+	EndIf
+	Let iHSFOvTy := GetType rHSFOvB
+	Let iHSFOvK := PlayerRef.AuxVarGetFlt "*OVUMAk"
+	Let fHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMAh"
+	Let fHSFOvMd := PlayerRef.AuxVarGetFlt "*OVUMAm"
+	Let iHSFOvM := 0
+	If iHSFOvTy == 40 || iHSFOvTy == 24
+		Let iHSFOvM := 1
+		If iHSFOvK != 2
+			Let iHSFOvTot := 1
+			If Eval (PlayerRef.GetItemCount rHSFOvB) < 1
+				Let iHSFOvTot := 0
+			EndIf
+			If iHSFOvOp == 0
+				SetFunctionValue iHSFOvTot
+				Return
+			EndIf
+			; one piece: GearDo.gek's own drop
+			Let rHSFOvFn := CompileScript "OVUM\GearDo.gek"
+			Call rHSFOvFn 5 rHSFOvB 0
+			Return
+		EndIf
+	EndIf
+	Let aHSFOvR := Ar_Construct "Array"
+	Let aHSFOvH := Ar_Construct "Array"
+	Let aHSFOvIt := PlayerRef.GetAllItemRefs iHSFOvTy 0 0 0
+	Let iHSFOvC := Ar_Size aHSFOvIt
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvC
+		Let rHSFOvX := aHSFOvIt[iHSFOvI]
+		If Eval (rHSFOvX.GetBaseObject) == rHSFOvB
+			Let iHSFOvJ := 1
+			Let fHSFOvA := 0
+			If iHSFOvM == 1
+				If Eval (rHSFOvX.IsEquipped) == 1
+					Let iHSFOvJ := 0
+				Else
+					Let fHSFOvA := rHSFOvX.GetItemRefCurrentHealth 0
+					Let iHSFOvMf := rHSFOvX.GetWeaponRefModFlags
+					Let fHSFOvB := fHSFOvA - fHSFOvH
+					If fHSFOvH >= 0
+						If fHSFOvB <= (0 - 0.06) || fHSFOvB >= 0.06
+							Let iHSFOvJ := 0
+						EndIf
+					EndIf
+					If iHSFOvMf != fHSFOvMd
+						Let iHSFOvJ := 0
+					EndIf
+				EndIf
+			EndIf
+			If iHSFOvJ == 1
+				Ar_Append aHSFOvR rHSFOvX
+				Ar_Append aHSFOvH fHSFOvA
+				Let iHSFOvTot += rHSFOvX.GetRefCount
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If iHSFOvOp == 0
+		Let aHSFOvIt := Ar_Null
+		Let aHSFOvR := Ar_Null
+		Let aHSFOvH := Ar_Null
+		SetFunctionValue iHSFOvTot
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq") > 0
+		; 0.62.3: a fitted weapon is not back in hand yet (BnEq.gek) - nothing dropped meanwhile
+		Let aHSFOvIt := Ar_Null
+		Let aHSFOvR := Ar_Null
+		Let aHSFOvH := Ar_Null
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 7
+		Let iHSFOvTot := 0
+		SetFunctionValue iHSFOvTot
+		Return
+	EndIf
+	If iHSFOvN > iHSFOvTot
+		Let iHSFOvN := iHSFOvTot
+	EndIf
+	; the selected copy first (GearStk.gek's reference of this frame), then the lowest condition first
+	Let rHSFOvFn := CompileScript "OVUM\GearStk.gek"
+	Let rHSFOvS := Call rHSFOvFn rHSFOvB
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_dd" 0
+	Let iHSFOvL := iHSFOvN
+	Let iHSFOvC := Ar_Size aHSFOvR
+	Let iHSFOvD := 0
+	While iHSFOvL > 0 && iHSFOvD < iHSFOvC
+		Let iHSFOvJ := 0 - 1
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvC
+			Let fHSFOvA := aHSFOvH[iHSFOvI]
+			If fHSFOvA >= 0
+				Let rHSFOvX := aHSFOvR[iHSFOvI]
+				If Eval (rHSFOvX == rHSFOvS)
+					Let iHSFOvJ := iHSFOvI
+					Let iHSFOvI := iHSFOvC
+				ElseIf iHSFOvJ < 0
+					Let iHSFOvJ := iHSFOvI
+				Else
+					Let fHSFOvB := aHSFOvH[iHSFOvJ]
+					If fHSFOvA < fHSFOvB
+						Let iHSFOvJ := iHSFOvI
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		If iHSFOvJ < 0
+			Break
+		EndIf
+		Let rHSFOvX := aHSFOvR[iHSFOvJ]
+		Let fHSFOvA := 0 - 1
+		Let aHSFOvH[iHSFOvJ] := fHSFOvA
+		Let iHSFOvI := rHSFOvX.GetRefCount
+		If iHSFOvI > iHSFOvL
+			Let iHSFOvI := iHSFOvL
+		EndIf
+		If iHSFOvI > 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_dn" iHSFOvI
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_op" 6
+			rHSFOvX.DispatchEventAlt "OVUM:Bench"
+			Let iHSFOvL -= iHSFOvI
+		EndIf
+		Let iHSFOvD += 1
+	Loop
+	Let iHSFOvD := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_dd"
+	If iHSFOvD > 0
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 6
+	Else
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 7
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DROP... dropped nothing of %g - is OVUM.dll 0.59 there?" iHSFOvN
+	EndIf
+	If iHSFOvD < iHSFOvTot
+		; some are left: the selection stays on the cell
+		PlayerRef.AuxVarSetRef "*OVUMSel" rHSFOvB
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 0
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+		Let sHSFOvLn := "ovum: DROP... " + (GetName rHSFOvB) + (Sv_Construct " - %g asked, %g dropped of %g, %g stacks" iHSFOvN iHSFOvD iHSFOvTot iHSFOvC)
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFOvLn
+		Sv_Destruct sHSFOvLn
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" 3
+	Let aHSFOvIt := Ar_Null
+	Let aHSFOvR := Ar_Null
+	Let aHSFOvH := Ar_Null
+
+End

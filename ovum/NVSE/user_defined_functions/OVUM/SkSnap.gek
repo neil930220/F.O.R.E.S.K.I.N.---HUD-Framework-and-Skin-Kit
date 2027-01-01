@@ -1,0 +1,106 @@
+String_Var sHSFOvO
+String_Var sHSFOvN
+String_Var sHSFOvS
+Array_Var aHSFOvNm
+Int iHSFOvI
+Int iHSFOvJ
+Float fHSFOvA
+Ref rHSFOvFn
+Float fHSFOvRw
+
+Begin Function {}
+
+	; O.V.U.M. 0.27 (dev only, addon.ini [OVUM] Snapshot=1): what the SKILLS page shows right now, written to
+	; Config/FORESKIN/Addons/OVUM/skills_snapshot.ini (MO2: overwrite) - the look tools' offline preview
+	; (tools/ovum/look/preview.py --page skills) draws these real values. SkFill.gek and SkPerks.gek call it after each
+	; fill. Keys are tile paths under P/S (SnapT.gek writes one tile); _sub = the sub-tab that was open.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Sv/Q6") != 1
+		Return
+	EndIf
+	; 0.47: the number of perk rows comes from the look (Pv _rows: 19 in the full-screen look, 13 before - no trait = 13)
+	Let fHSFOvRw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/_rows"
+	If fHSFOvRw < 1
+		Let fHSFOvRw := 13
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sub"
+	Let sHSFOvO := Sv_Construct "[Skills]%r_sub=%g%r" fHSFOvA
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/XB/_fr"
+	Let sHSFOvO += Sv_Construct "XB/_fr=%g%r" fHSFOvA
+	Let aHSFOvNm := Ar_List "XL", "XN", "XC", "XR", "Kn"
+	Let iHSFOvI := 0
+	While iHSFOvI < 5
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		Let sHSFOvS := GetUIString ("HUDMainMenu/HSF_Root/OVUM/P/S/" + sHSFOvN + "/string")
+		Let sHSFOvO += Sv_Construct "%z/string=%z%r" sHSFOvN sHSFOvS
+		Let iHSFOvI += 1
+	Loop
+	; 0.56: the two level badges
+	Let sHSFOvS := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/XLBadge/filename"
+	Let sHSFOvO += Sv_Construct "XLBadge/filename=%z%r" sHSFOvS
+	Let sHSFOvS := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/XNBadge/filename"
+	Let sHSFOvO += Sv_Construct "XNBadge/filename=%z%r" sHSFOvS
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/skills_snapshot.ini" 0 "%z" sHSFOvO
+	Let rHSFOvFn := CompileScript "OVUM\SnapT.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let iHSFOvI := 0
+		While iHSFOvI < 13
+			If iHSFOvI < 3
+				Let sHSFOvN := "Ks" + $iHSFOvI
+				Call rHSFOvFn "S" sHSFOvN
+			EndIf
+			If iHSFOvI < 1
+				; 0.33: the perk scroll bar (was PREV / NEXT)
+				Let sHSFOvN := "Pv/Ps"
+				Call rHSFOvFn "S" sHSFOvN
+			EndIf
+			If iHSFOvI < 7
+				Let sHSFOvN := "Sv/Q" + $iHSFOvI
+				Call rHSFOvFn "S" sHSFOvN
+			EndIf
+			Let sHSFOvN := "Kv/K" + $iHSFOvI
+			Call rHSFOvFn "S" sHSFOvN
+			; 0.46: the card's source line
+			Let sHSFOvN := "Kv/K" + $iHSFOvI + "/Src"
+			Call rHSFOvFn "S" sHSFOvN
+			Let sHSFOvN := "Pv/P" + $iHSFOvI
+			Call rHSFOvFn "S" sHSFOvN
+			Let iHSFOvI += 1
+		Loop
+		; 0.47: the perk rows past P12 (the full-screen look has P0..P18)
+		Let iHSFOvI := 13
+		While iHSFOvI < fHSFOvRw
+			Let sHSFOvN := "Pv/P" + $iHSFOvI
+			Call rHSFOvFn "S" sHSFOvN
+			Let iHSFOvI += 1
+		Loop
+		Let sHSFOvN := "Pv/Pd"
+		Call rHSFOvFn "S" sHSFOvN
+		; 0.45: the 14th card (Big Guns) and its place traits
+		Let sHSFOvN := "Kv/K13"
+		Call rHSFOvFn "S" sHSFOvN
+		Let sHSFOvN := "Kv/K13/Src"
+		Call rHSFOvFn "S" sHSFOvN
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Kv/_bg"
+	Let sHSFOvO := Sv_Construct "#%rKv/_bg=%g%r" fHSFOvA
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/skills_snapshot.ini" 1 "%z" sHSFOvO
+	; 0.38: the S.P.E.C.I.A.L. breakdown (Sv/_scale, Q rows _base _gear _chem _other _pen _total, 0.38b _perk)
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Sv/_scale"
+	Let sHSFOvO := Sv_Construct "#%rSv/_scale=%g%r" fHSFOvA
+	Let aHSFOvNm := Ar_List "_base", "_gear", "_chem", "_other", "_pen", "_total", "_perk"
+	Let iHSFOvI := 0
+	While iHSFOvI < 7
+		Let iHSFOvJ := 0
+		While iHSFOvJ < 7
+			Let sHSFOvN := aHSFOvNm[iHSFOvJ]
+			Let fHSFOvA := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/S/Sv/Q" + $iHSFOvI + "/" + sHSFOvN)
+			Let sHSFOvO += Sv_Construct "Sv/Q%g/%z=%g%r" iHSFOvI sHSFOvN fHSFOvA
+			Let iHSFOvJ += 1
+		Loop
+		Let iHSFOvI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/skills_snapshot.ini" 1 "%z" sHSFOvO
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvO, sHSFOvN, sHSFOvS
+
+End

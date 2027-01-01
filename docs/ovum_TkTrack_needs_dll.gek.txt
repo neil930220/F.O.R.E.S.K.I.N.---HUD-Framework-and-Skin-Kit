@@ -1,0 +1,9 @@
+Ref rHSFOvQ
+
+Begin Function { rHSFOvQ }
+
+	; O.V.U.M. TASKS: make rHSFOvQ the tracked (active) quest - its markers on the compass and the map. On its own so
+	; that a load order without the command only loses the TRACK button.
+	SetActiveQuest rHSFOvQ
+
+End

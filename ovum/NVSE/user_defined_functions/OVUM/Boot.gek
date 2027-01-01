@@ -1,0 +1,313 @@
+Begin Function {}
+
+	; O.V.U.M. start, at every load: wait for FORESKIN's root (HSF_Root), build the panel once per game session, read the settings, start the every-frame script. Enabled=0: the game's Pip-Boy key
+	; is left alone (and given back if O.V.U.M. had it).
+	Ref rHSFOvFn
+	Float fHSFOvC
+	Float fHSFOvTry
+	Float fHSFOvV
+	String_Var sHSFOvN
+	String_Var sHSFOvGp
+	Array_Var aHSFOvGp
+	Int iHSFOvGi
+	Int iHSFOvGn
+	String_Var sHSFOvVer
+
+	Let fHSFOvC := IsComponentLoaded "HUDMainMenu/HSF_Root"
+	If fHSFOvC != 1
+		Let fHSFOvTry := PlayerRef.AuxVarGetFlt "*OVUMTry"
+		If fHSFOvTry < 5
+			Let fHSFOvTry += 1
+			PlayerRef.AuxVarSetFlt "*OVUMTry" fHSFOvTry
+			Let rHSFOvFn := CompileScript "OVUM\Boot.gek"
+			CallAfterSeconds 3 rHSFOvFn
+		Else
+			PrintC "[O.V.U.M.] FORESKIN's HUD root is not there - is F.O.R.E.S.K.I.N. installed and running?"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: HSF_Root not found after 5 tries - O.V.U.M. is off"
+		EndIf
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "FORESKIN\LibPalXml.gek"
+	If Eval IsFormValid rHSFOvFn
+	Else
+		PrintC "[O.V.U.M.] needs F.O.R.E.S.K.I.N. 1.3.0 or newer"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: needs FORESKIN 1.3.0 or newer (LibPalXml.gek) - O.V.U.M. is off"
+		Return
+	EndIf
+	Let sHSFOvN := GetINIString "Addons:OVUM" "FORESKIN/FORESKIN"
+	Let fHSFOvV := GetINIFloat "OVUM:Enabled" "FORESKIN/Addons/OVUM/addon"
+	If Eval sHSFOvN == "0"
+		Let fHSFOvV := 0
+	EndIf
+	Sv_Destruct sHSFOvN
+	; the pages are laid out for a 16:9 screen: on 16:10 and 4:3 the OVERALL tab and CLOSE would lie outside - there the
+	; game's own Pip-Boy stays (addon.ini NarrowScreens=1 opens O.V.U.M. all the same)
+	Let fHSFOvC := GetNumericIniSetting "iSize H:Display"
+	If fHSFOvV == 1 && fHSFOvC > 0
+		Let fHSFOvTry := GetNumericIniSetting "iSize W:Display"
+		Let fHSFOvTry := fHSFOvTry * 960 / fHSFOvC
+		If fHSFOvTry < 1690
+			Let fHSFOvC := GetINIFloat "OVUM:NarrowScreens" "FORESKIN/Addons/OVUM/addon"
+			If fHSFOvC != 1
+				Let fHSFOvV := 0
+				PrintC "[O.V.U.M.] is made for 16:9 and wider screens - the game's Pip-Boy stays (addon.ini NarrowScreens=1 to try)"
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the screen is narrower than 16:9 (%.0f x 960 units) - the game's Pip-Boy stays, see addon.ini NarrowScreens" fHSFOvTry
+			EndIf
+		EndIf
+	EndIf
+
+	Let fHSFOvC := IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM"
+	If fHSFOvC != 1 && fHSFOvV != 1
+		; switched off and never built in this game session: nothing to give back
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: switched off - the game's Pip-Boy as always"
+		Return
+	EndIf
+	If fHSFOvC != 1
+		Let rHSFOvFn := CompileScript "OVUM\Build.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		Else
+			PrintC "[O.V.U.M.] Build.gek did not compile - see nvse.log"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: Build.gek did not compile - O.V.U.M. is off"
+			Return
+		EndIf
+		Let fHSFOvC := IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/B0/L"
+		If fHSFOvC != 1
+			PrintC "[O.V.U.M.] the panel could not be built - see FORESKIN.log"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the panel tiles are not there after Build - O.V.U.M. is off"
+			Return
+		EndIf
+	EndIf
+	; open when the last save was made: ln_FORESKIN_OVUM.txt closed it at once at the load (Shut.gek). A panel the player
+	; opened in the seconds since then stays open
+	Let rHSFOvFn := CompileScript "OVUM\HkGrab.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_on" 0
+	If fHSFOvV != 1
+		Let rHSFOvFn := CompileScript "OVUM\Shut.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_en" fHSFOvV
+	If fHSFOvV != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: switched off (addon.ini Enabled, FORESKIN.ini [Addons] OVUM=0 or a narrow screen) - the game's Pip-Boy as always"
+		Return
+	EndIf
+	Let fHSFOvC := GetINIFloat "OVUM:HoldMs" "FORESKIN/Addons/OVUM/addon"
+	If fHSFOvC < 150
+		Let fHSFOvC := 500
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hold" fHSFOvC
+	Let fHSFOvC := GetINIFloat "OVUM:Log" "FORESKIN/Addons/OVUM/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg" fHSFOvC
+	; 0.48: the sounds (Snd.gek) - SoundVolume 0 .. 100 as whole dB quieter (x 1.122 = 1 dB up), 0 = off (_snv -1)
+	Let fHSFOvTry := GetINIFloat "OVUM:SoundVolume" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvC := 0
+	If fHSFOvTry < 1
+		Let fHSFOvC := 0 - 1
+	EndIf
+	If fHSFOvTry >= 1 && fHSFOvTry < 94.4
+		While fHSFOvTry < 94.4
+			Let fHSFOvTry *= 1.122
+			Let fHSFOvC += 1
+		Loop
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snv" fHSFOvC
+	Let fHSFOvC := GetINIFloat "OVUM:HoverSound" "FORESKIN/Addons/OVUM/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snh" fHSFOvC
+	; (dev) Snapshot=1: the pages write what they show for the look tools
+	Let fHSFOvC := GetINIFloat "OVUM:Snapshot" "FORESKIN/Addons/OVUM/addon"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snap" fHSFOvC
+	; 0.37: the Pip-Boy page hotkeys of lStewieAl's Tweaks (HkRead.gek, StewVal) - Tick.gek takes them over
+	; (addon.ini KeepPipBoyHotkeys=1 leaves them to the game - missing = 0, taken over)
+	Let fHSFOvC := GetINIFloat "OVUM:KeepPipBoyHotkeys" "FORESKIN/Addons/OVUM/addon"
+	If fHSFOvC != 1
+		Let rHSFOvFn := CompileScript "OVUM\HkRead.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: HkRead did not compile (no lStewieAl's Tweaks - StewVal) - its Pip-Boy hotkeys are left alone"
+		EndIf
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\Req.gek"
+	If Eval IsFormValid rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: part Req did not compile (see nvse.log) - the Pip-Boy key will not open O.V.U.M."
+	EndIf
+
+	; the parts the every-frame script calls: say now which one does not compile
+	Let rHSFOvFn := CompileScript "OVUM\Mouse.gek"
+	If Eval IsFormValid rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: part Mouse did not compile (see nvse.log)"
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+	If Eval IsFormValid rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: part Snd did not compile (see nvse.log) - no sounds"
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+	If Eval IsFormValid rHSFOvFn
+	Else
+		PrintC "[O.V.U.M.] Open.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: part Open did not compile (see nvse.log)"
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\Tabs.gek"
+	If Eval IsFormValid rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: part Tabs did not compile (see nvse.log)"
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\Stock.gek"
+	If Eval IsFormValid rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: part Stock did not compile (see nvse.log)"
+	EndIf
+	; M2 GEAR: the parts of the GEAR page (nothing else stops when one does not compile - the page stays empty)
+	Let aHSFOvGp := Ar_List "OVUM\Pic.gek", "OVUM\PicPut.gek", "OVUM\GearBuild.gek", "OVUM\GearList.gek", "OVUM\GearPage.gek", "OVUM\GearSlots.gek"
+	Ar_Append aHSFOvGp "OVUM\GearSel.gek"
+	Ar_Append aHSFOvGp "OVUM\GearCard.gek"
+	Ar_Append aHSFOvGp "OVUM\GearHit.gek"
+	Ar_Append aHSFOvGp "OVUM\GearHov.gek"
+	Ar_Append aHSFOvGp "OVUM\GearClick.gek"
+	Ar_Append aHSFOvGp "OVUM\GearAct.gek"
+	Ar_Append aHSFOvGp "OVUM\GearHitG.gek"
+	Ar_Append aHSFOvGp "OVUM\GearBox.gek"
+	Ar_Append aHSFOvGp "OVUM\GearPouch.gek"
+	Ar_Append aHSFOvGp "OVUM\GearStats.gek"
+	Ar_Append aHSFOvGp "OVUM\OvBuild.gek"
+	Ar_Append aHSFOvGp "OVUM\OvRow.gek"
+	Ar_Append aHSFOvGp "OVUM\OvFill.gek"
+	Ar_Append aHSFOvGp "OVUM\OvXP.gek"
+	Ar_Append aHSFOvGp "OVUM\OvQuest.gek"
+	Ar_Append aHSFOvGp "OVUM\OvMisc.gek"
+	Ar_Append aHSFOvGp "OVUM\SkBuild.gek"
+	Ar_Append aHSFOvGp "OVUM\SkAv.gek"
+	Ar_Append aHSFOvGp "OVUM\SkTag.gek"
+	Ar_Append aHSFOvGp "OVUM\SkFill.gek"
+	Ar_Append aHSFOvGp "OVUM\LvBadge.gek"
+	Ar_Append aHSFOvGp "OVUM\SkList.gek"
+	Ar_Append aHSFOvGp "OVUM\SkPerks.gek"
+	Ar_Append aHSFOvGp "OVUM\SkPerk.gek"
+	Ar_Append aHSFOvGp "OVUM\SkHit.gek"
+	Ar_Append aHSFOvGp "OVUM\SkHov.gek"
+	Ar_Append aHSFOvGp "OVUM\SkClick.gek"
+	Ar_Append aHSFOvGp "OVUM\HlBuild.gek"
+	Ar_Append aHSFOvGp "OVUM\HlFill.gek"
+	Ar_Append aHSFOvGp "OVUM\HlUse.gek"
+	Ar_Append aHSFOvGp "OVUM\HlHit.gek"
+	Ar_Append aHSFOvGp "OVUM\HlHov.gek"
+	Ar_Append aHSFOvGp "OVUM\HlClick.gek"
+	Ar_Append aHSFOvGp "OVUM\HitBox.gek"
+	Ar_Append aHSFOvGp "OVUM\TkBuild.gek"
+	Ar_Append aHSFOvGp "OVUM\TkList.gek"
+	Ar_Append aHSFOvGp "OVUM\TkRows.gek"
+	Ar_Append aHSFOvGp "OVUM\TkSel.gek"
+	Ar_Append aHSFOvGp "OVUM\TkMap.gek"
+	Ar_Append aHSFOvGp "OVUM\TkHit.gek"
+	Ar_Append aHSFOvGp "OVUM\TkHov.gek"
+	Ar_Append aHSFOvGp "OVUM\TkClick.gek"
+	Ar_Append aHSFOvGp "OVUM\MpBuild.gek"
+	Ar_Append aHSFOvGp "OVUM\MpView.gek"
+	Ar_Append aHSFOvGp "OVUM\MpFill.gek"
+	Ar_Append aHSFOvGp "OVUM\MpCard.gek"
+	Ar_Append aHSFOvGp "OVUM\MpQuest.gek"
+	Ar_Append aHSFOvGp "OVUM\MpHit.gek"
+	Ar_Append aHSFOvGp "OVUM\MpHov.gek"
+	Ar_Append aHSFOvGp "OVUM\MpClick.gek"
+	Ar_Append aHSFOvGp "OVUM\MpGo.gek"
+	Ar_Append aHSFOvGp "OVUM\MpZoomAt.gek"
+	Ar_Append aHSFOvGp "OVUM\MpCtl.gek"
+	Ar_Append aHSFOvGp "OVUM\MpAct.gek"
+	Ar_Append aHSFOvGp "OVUM\OvNum.gek"
+	Ar_Append aHSFOvGp "OVUM\OvTile.gek"
+	Ar_Append aHSFOvGp "OVUM\OvMs0.gek"
+	Ar_Append aHSFOvGp "OVUM\OvMs1.gek"
+	Ar_Append aHSFOvGp "OVUM\OvMs2.gek"
+	Ar_Append aHSFOvGp "OVUM\OvRep.gek"
+	Ar_Append aHSFOvGp "OVUM\OvHit.gek"
+	Ar_Append aHSFOvGp "OVUM\OvHov.gek"
+	Ar_Append aHSFOvGp "OVUM\OvClick.gek"
+	Ar_Append aHSFOvGp "OVUM\OvPv.gek"
+	Ar_Append aHSFOvGp "OVUM\OvPic.gek"
+	Ar_Append aHSFOvGp "OVUM\OvSh.gek"
+	Ar_Append aHSFOvGp "OVUM\PbKey.gek"
+	Ar_Append aHSFOvGp "OVUM\PbOk.gek"
+	Ar_Append aHSFOvGp "OVUM\Follow.gek"
+	Ar_Append aHSFOvGp "OVUM\Halt.gek"
+	Ar_Append aHSFOvGp "OVUM\WpOut.gek"
+	Ar_Append aHSFOvGp "OVUM\Shut.gek"
+	Ar_Append aHSFOvGp "OVUM\HkGrab.gek"
+	Ar_Append aHSFOvGp "OVUM\AmmoOk.gek"
+	Ar_Append aHSFOvGp "OVUM\GearAdd.gek"
+	Ar_Append aHSFOvGp "OVUM\GearBar.gek"
+	Ar_Append aHSFOvGp "OVUM\GearBit.gek"
+	Ar_Append aHSFOvGp "OVUM\GearCol.gek"
+	Ar_Append aHSFOvGp "OVUM\GearDo.gek"
+	Ar_Append aHSFOvGp "OVUM\GearDrX.gek"
+	Ar_Append aHSFOvGp "OVUM\GearDrag.gek"
+	Ar_Append aHSFOvGp "OVUM\GearDsc.gek"
+	Ar_Append aHSFOvGp "OVUM\GearFit.gek"
+	Ar_Append aHSFOvGp "OVUM\GearI3d.gek"
+	Ar_Append aHSFOvGp "OVUM\GearIRow.gek"
+	Ar_Append aHSFOvGp "OVUM\GearInf.gek"
+	Ar_Append aHSFOvGp "OVUM\GearIsp.gek"
+	Ar_Append aHSFOvGp "OVUM\GearMn.gek"
+	Ar_Append aHSFOvGp "OVUM\GearOw.gek"
+	Ar_Append aHSFOvGp "OVUM\GearPip.gek"
+	Ar_Append aHSFOvGp "OVUM\GearPri.gek"
+	Ar_Append aHSFOvGp "OVUM\GearScr.gek"
+	Ar_Append aHSFOvGp "OVUM\GearSnT.gek"
+	Ar_Append aHSFOvGp "OVUM\GearSnap.gek"
+	Ar_Append aHSFOvGp "OVUM\GearUp.gek"
+	Ar_Append aHSFOvGp "OVUM\GearWheel.gek"
+	Ar_Append aHSFOvGp "OVUM\HlFxHov.gek"
+	Ar_Append aHSFOvGp "OVUM\HlFxIc.gek"
+	Ar_Append aHSFOvGp "OVUM\HlPic.gek"
+	Ar_Append aHSFOvGp "OVUM\HlSnap.gek"
+	Ar_Append aHSFOvGp "OVUM\MpJip.gek"
+	Ar_Append aHSFOvGp "OVUM\MpMode.gek"
+	Ar_Append aHSFOvGp "OVUM\MpSnap.gek"
+	Ar_Append aHSFOvGp "OVUM\OvSnap.gek"
+	Ar_Append aHSFOvGp "OVUM\SkSnap.gek"
+	Ar_Append aHSFOvGp "OVUM\SkWheel.gek"
+	Ar_Append aHSFOvGp "OVUM\SnapT.gek"
+	Ar_Append aHSFOvGp "OVUM\TkSnap.gek"
+	; 0.57 DATA and OVERALL RECORDS / REPUTATION (DtXs.gek is left out: it needs JohnnyGuitar to compile)
+	Ar_Append aHSFOvGp "OVUM\DtBuild.gek"
+	Ar_Append aHSFOvGp "OVUM\SubBuild.gek"
+	Ar_Append aHSFOvGp "OVUM\DtShow.gek"
+	Ar_Append aHSFOvGp "OVUM\DtHit.gek"
+	Ar_Append aHSFOvGp "OVUM\DtClick.gek"
+	Ar_Append aHSFOvGp "OVUM\DtCtl.gek"
+
+	Let iHSFOvGi := 0
+	Let iHSFOvGn := Ar_Size aHSFOvGp
+	While iHSFOvGi < iHSFOvGn
+		Let sHSFOvGp := aHSFOvGp[iHSFOvGi]
+		Let rHSFOvFn := CompileScript (sHSFOvGp)
+		If Eval IsFormValid rHSFOvFn
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: part %z did not compile (see nvse.log)" sHSFOvGp
+		EndIf
+		Let iHSFOvGi += 1
+	Loop
+	Let aHSFOvGp := Ar_Null
+	Sv_Destruct sHSFOvGp
+	Let rHSFOvFn := CompileScript "OVUM\Tick.gek"
+	If Eval IsFormValid rHSFOvFn
+		SetGameMainLoopCallback rHSFOvFn 1 1 3
+		Let fHSFOvV := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hold"
+		Let fHSFOvC := GetControl 14
+		Let sHSFOvVer := GetINIString "Addon:Version" "FORESKIN/Addons/OVUM/addon"
+		PrintC "[O.V.U.M.] %z active - tap the Pip-Boy key (%g)" sHSFOvVer fHSFOvC
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "==== O.V.U.M. %z (OVERALL GEAR HEALTH SKILLS MAP TASKS DATA) active - Pip-Boy key %g, hold %g ms for the light ====" sHSFOvVer fHSFOvC fHSFOvV
+		Sv_Destruct sHSFOvVer
+	Else
+		PrintC "[O.V.U.M.] Tick.gek did not compile - see nvse.log"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: Tick.gek did not compile - O.V.U.M. is off, the game's Pip-Boy as always"
+	EndIf
+
+End

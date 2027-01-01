@@ -1,0 +1,201 @@
+Int iHSFOvOp
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvDo
+Int iHSFOvN
+Int iHSFOvI
+Int iHSFOvQ
+Int iHSFOvTy
+Int iHSFOvK
+Int iHSFOvJ
+Ref rHSFOvM
+Float fHSFOvA
+Float fHSFOvE
+Float fHSFOvW
+Float fHSFOvH
+Float fHSFOvX
+Float fHSFOvY
+Ref rHSFOvB
+Ref rHSFOvFn
+String_Var sHSFOvT
+String_Var sHSFOvL
+String_Var sHSFOvG
+Array_Var aHSFOvL
+Array_Var aHSFOvA
+Array_Var aHSFOvE
+Array_Var aHSFOvG
+
+String_Var sHSFOvLn
+Begin Function { iHSFOvOp, fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. 0.41 (Bald 12-20 19:00 "right click menu"), 0.41b (19:24 "click menu and inspect can see how bank do, just
+	; copy it"): the GEAR right-click menu Mn, B.A.N.K.'s item menu (BANK\Ctx.gek op 2) with O.V.U.M.'s actions.
+	; iHSFOvOp 0 closes it. 1 opens it at the cursor (fMx / fMy, panel units) for the item GearClick.gek just selected
+	; with the right button (G _mq 1). Rows R0.., B.A.N.K.'s order (what the item does first, INSPECT last): the main
+	; action (GearPri.gek: EQUIP / UNEQUIP / USE / LOAD, when there is one), DROP (one; shown dim and not clickable for a
+	; quest item - form flag 0x400 - as B.A.N.K. dims a row it cannot do), INSPECT (GearIsp.gek). Each row: L / LH text,
+	; Ic glyph (B.A.N.K.'s ctx_add / ctx_rm / ctx_info), _act (GearDo.gek's action, 9 = INSPECT), _en, _has.
+	; 0.59: REPAIR / MODS (acts 10 / 11, the bench windows) after the main action; DROP... (12, the amount window) for 2 or more.
+	; Placed as B.A.N.K. places it: 4 units right / down of the cursor, flipped left / up when it would leave the page.
+	; The clicks are GearUp.gek's, the hover GearHov.gek's.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/R0") != 1
+		Return
+	EndIf
+	If iHSFOvOp == 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_on" 0
+		Let iHSFOvI := 0
+		While iHSFOvI < 6
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Mn/R" + $iHSFOvI + "/_hov") 0
+			Let iHSFOvI += 1
+		Loop
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_mq") != 1
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_mq" 0
+	Let rHSFOvFn := CompileScript "OVUM\GearPri.gek"
+	Let iHSFOvDo := Call rHSFOvFn
+	Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMMr"
+	If Eval (rHSFOvB == PlayerRef)
+		Return
+	EndIf
+	Let aHSFOvL := Ar_Construct "Array"
+	Let aHSFOvA := Ar_Construct "Array"
+	Let aHSFOvE := Ar_Construct "Array"
+	Let aHSFOvG := Ar_Construct "Array"
+	If iHSFOvDo == 1
+		Ar_Append aHSFOvL "UNEQUIP"
+		Ar_Append aHSFOvG "bank\ctx_rm"
+	ElseIf iHSFOvDo == 2
+		Ar_Append aHSFOvL "EQUIP"
+		Ar_Append aHSFOvG "bank\ctx_add"
+	ElseIf iHSFOvDo == 3
+		Ar_Append aHSFOvL "USE"
+		Ar_Append aHSFOvG "bank\ctx_add"
+	ElseIf iHSFOvDo == 4
+		Ar_Append aHSFOvL "LOAD"
+		Ar_Append aHSFOvG "bank\ctx_add"
+	EndIf
+	; 0.48: nothing of it left (an ammo the weapon takes, a hotkey item): only INSPECT
+	Let iHSFOvI := 0
+	If Eval (PlayerRef.GetItemCount rHSFOvB) >= 1
+		Let iHSFOvI := 1
+	EndIf
+	If iHSFOvDo > 0
+		Ar_Append aHSFOvA iHSFOvDo
+		Ar_Append aHSFOvE iHSFOvI
+	EndIf
+	; 0.59: REPAIR (a weapon or armour with a condition) and MODS (a weapon with a mod slot) - the bench windows
+	; (BnOpen.gek), they open even when nothing can be done now and say why
+	Let iHSFOvTy := GetType rHSFOvB
+	If iHSFOvI == 1
+		If iHSFOvTy == 40 || iHSFOvTy == 24
+			If Eval (GetHealth rHSFOvB) > 0
+				Ar_Append aHSFOvL "REPAIR"
+				Ar_Append aHSFOvG "be_wrench"
+				Ar_Append aHSFOvA 10
+				Ar_Append aHSFOvE 1
+			EndIf
+		EndIf
+		If iHSFOvTy == 40
+			Let iHSFOvK := 0
+			Let iHSFOvJ := 1
+			While iHSFOvJ <= 3
+				Let rHSFOvM := GetWeaponItemMod iHSFOvJ rHSFOvB
+				If Eval IsFormValid rHSFOvM
+					Let iHSFOvK := 1
+				EndIf
+				Let iHSFOvJ += 1
+			Loop
+			If iHSFOvK == 1
+				Ar_Append aHSFOvL "MODS"
+				Ar_Append aHSFOvG "be_mod"
+				Ar_Append aHSFOvA 11
+				Ar_Append aHSFOvE 1
+			EndIf
+		EndIf
+	EndIf
+	Let fHSFOvA := GetFlagsLow rHSFOvB
+	Let rHSFOvFn := CompileScript "OVUM\GearBit.gek"
+	Let iHSFOvQ := Call rHSFOvFn fHSFOvA 10
+	; 0.59 (Bald 12-30 "did drop stuff has number option stuff?" - "add it"): DROP... opens the amount window when the
+	; selected cell holds 2 or more (BnDrop.gek counts the copies alike: condition, mods; not worn), DROP drops one
+	Let iHSFOvK := 1
+	If iHSFOvI == 1
+		PlayerRef.AuxVarSetRef "*OVUMQb" rHSFOvB
+		Let rHSFOvFn := CompileScript "OVUM\GearSet.gek"
+		Call rHSFOvFn 0
+		Let rHSFOvFn := CompileScript "OVUM\BnDrop.gek"
+		Let iHSFOvK := Call rHSFOvFn 0 0
+	EndIf
+	If iHSFOvK >= 2
+		Ar_Append aHSFOvL "DROP..."
+		Ar_Append aHSFOvA 12
+	Else
+		Ar_Append aHSFOvL "DROP"
+		Ar_Append aHSFOvA 5
+	EndIf
+	Ar_Append aHSFOvG "bank\ctx_rm"
+	If iHSFOvQ == 0 && iHSFOvI == 1
+		Ar_Append aHSFOvE 1
+	Else
+		Ar_Append aHSFOvE 0
+	EndIf
+	Ar_Append aHSFOvL "INSPECT"
+	Ar_Append aHSFOvG "bank\ctx_info"
+	Ar_Append aHSFOvA 9
+	Ar_Append aHSFOvE 1
+	Let iHSFOvN := Ar_Size aHSFOvL
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/R" + $iHSFOvI
+		If iHSFOvI < iHSFOvN
+			Let sHSFOvL := aHSFOvL[iHSFOvI]
+			Let sHSFOvG := aHSFOvG[iHSFOvI]
+			Let sHSFOvG := "FORESKIN\Addons\OVUM\" + sHSFOvG + ".dds"
+			Let fHSFOvA := aHSFOvA[iHSFOvI]
+			Let fHSFOvE := aHSFOvE[iHSFOvI]
+			SetUIString (sHSFOvT + "/L/string") (sHSFOvL)
+			SetUIString (sHSFOvT + "/LH/string") (sHSFOvL)
+			SetUIString (sHSFOvT + "/Ic/filename") (sHSFOvG)
+			SetUIFloat (sHSFOvT + "/_act") fHSFOvA
+			SetUIFloat (sHSFOvT + "/_en") fHSFOvE
+			SetUIFloat (sHSFOvT + "/_has") 1
+		Else
+			SetUIFloat (sHSFOvT + "/_has") 0
+		EndIf
+		SetUIFloat (sHSFOvT + "/_hov") 0
+		Let iHSFOvI += 1
+	Loop
+	; at the cursor, flipped left / up to stay inside the page (OVUM _w x _h, 0.46), as B.A.N.K. does it
+	Let fHSFOvW := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_rw") + 2 * (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_in")
+	Let fHSFOvH := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_rh") * iHSFOvN
+	Let fHSFOvH += GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_in"
+	Let fHSFOvX := fHSFOvMx + 4
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_w"
+	If fHSFOvX + fHSFOvW > fHSFOvA
+		Let fHSFOvX := fHSFOvMx - 4 - fHSFOvW
+	EndIf
+	Let fHSFOvY := fHSFOvMy + 4
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_h"
+	If fHSFOvY + fHSFOvH > fHSFOvA
+		Let fHSFOvY := fHSFOvMy - 4 - fHSFOvH
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/x" fHSFOvX
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/y" fHSFOvY
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_n" iHSFOvN
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_on" 1
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	If fHSFOvA == 1
+		Let sHSFOvLn := "ovum: GEAR menu on " + (GetName rHSFOvB) + (Sv_Construct " - %g rows, main action %g, quest %g" iHSFOvN iHSFOvDo iHSFOvQ)
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFOvLn
+		Sv_Destruct sHSFOvLn
+	EndIf
+	Let aHSFOvL := Ar_Null
+	Let aHSFOvA := Ar_Null
+	Let aHSFOvE := Ar_Null
+	Let aHSFOvG := Ar_Null
+	Sv_Destruct sHSFOvT, sHSFOvL, sHSFOvG
+
+End

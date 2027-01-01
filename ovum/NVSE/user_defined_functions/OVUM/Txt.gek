@@ -1,0 +1,21 @@
+String_Var sHSFOvP
+String_Var sHSFOvN
+Float fHSFOvX
+Float fHSFOvY
+String_Var sHSFOvS
+Float fHSFOvF
+Float fHSFOvJ
+String_Var sHSFOvC
+Float fHSFOvZ
+String_Var sHSFOvX
+
+Begin Function { sHSFOvP, sHSFOvN, fHSFOvX, fHSFOvY, sHSFOvS, fHSFOvF, fHSFOvJ, sHSFOvC, fHSFOvZ }
+
+	; One text named sHSFOvN under the tile sHSFOvP at x / y: string, font, justify (1 left, 2 centre, 4 right),
+	; colour (LibPalXml's red / green / blue / alpha), zoom (100 = as drawn). Depth 30: over the plates.
+	Let sHSFOvX := Sv_Construct "<text name=%q%z%q><string>%z</string><font>%g</font><justify>%g</justify><systemcolor>0</systemcolor>%z" sHSFOvN sHSFOvS fHSFOvF fHSFOvJ sHSFOvC
+	Let sHSFOvX += Sv_Construct "<x>%g</x><y>%g</y><zoom>%g</zoom><depth>30</depth></text>" fHSFOvX fHSFOvY fHSFOvZ
+	InjectUIComponent (sHSFOvP) "%z " sHSFOvX
+	Sv_Destruct sHSFOvX
+
+End

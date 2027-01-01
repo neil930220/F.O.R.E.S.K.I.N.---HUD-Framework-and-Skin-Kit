@@ -1,0 +1,92 @@
+String_Var sHSFOvPg
+String_Var sHSFOvR
+String_Var sHSFOvP
+String_Var sHSFOvO
+String_Var sHSFOvN
+String_Var sHSFOvS
+Array_Var aHSFOvNm
+Int iHSFOvI
+Int iHSFOvC
+Int iHSFOvL
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvD
+
+Begin Function { sHSFOvPg, sHSFOvR }
+
+	; O.V.U.M. 0.26 (dev only, the pages' Snap scripts): one tile of page sHSFOvPg (H S K) into <page>_snapshot.ini -
+	; sHSFOvR is its path under P/<page>. Lines "<path>/<trait>=<value>": its state traits, the strings of its text
+	; children and the picture of its I / Ic / Im image. The look tools' preview sets the ones its own build has.
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/" + sHSFOvPg + "/" + sHSFOvR
+	If Eval (IsComponentLoaded (sHSFOvP)) != 1
+		Return
+	EndIf
+	Let sHSFOvO := Sv_Construct "#%r"
+	Let iHSFOvL := 0
+	While iHSFOvL < 3
+		If iHSFOvL == 0
+			Let aHSFOvNm := Ar_List "_has", "_hov", "_act", "_sel", "_on", "_fr", "_s0", "_s1", "_s2", "_cr"
+		ElseIf iHSFOvL == 1
+			Let aHSFOvNm := Ar_List "_hu", "_bad", "_k0", "_k1", "_k2", "_k3", "x", "y", "_w", "_h"
+		Else
+			Let aHSFOvNm := Ar_List "_tg", "_mx", "_dn", "_ty", "_th", "_cat", "_n", "_ds", "_col", "_row", "_base", "_gear", "_chem", "_other", "_pen", "_total"
+		EndIf
+		Let iHSFOvC := Ar_Size aHSFOvNm
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvC
+			Let sHSFOvN := aHSFOvNm[iHSFOvI]
+			Let fHSFOvA := GetUIFloat (sHSFOvP + "/" + sHSFOvN)
+			Let sHSFOvO += Sv_Construct "%z/%z=%g%r" sHSFOvR sHSFOvN fHSFOvA
+			Let iHSFOvI += 1
+		Loop
+		Let iHSFOvL += 1
+	Loop
+	; 0.42: a second list (Ar_List takes 20 at most): Fx (an effects row's line), D and L0..L9 (HEALTH's effect card Ed)
+	Let iHSFOvL := 0
+	While iHSFOvL < 2
+		If iHSFOvL == 0
+			Let aHSFOvNm := Ar_List "K", "N", "L", "Q", "V", "Nm", "St", "Kd", "T", "Ab", "Tg", "Gv", "Nt", "Ds", "Mk"
+		Else
+			Let aHSFOvNm := Ar_List "Fx", "D", "L0", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9"
+		EndIf
+		Let iHSFOvC := Ar_Size aHSFOvNm
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvC
+			Let sHSFOvN := aHSFOvNm[iHSFOvI]
+			If Eval (IsComponentLoaded (sHSFOvP + "/" + sHSFOvN)) == 1
+				Let sHSFOvS := GetUIString (sHSFOvP + "/" + sHSFOvN + "/string")
+				Let sHSFOvO += Sv_Construct "%z/%z/string=%z%r" sHSFOvR sHSFOvN sHSFOvS
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		Let iHSFOvL += 1
+	Loop
+	; 0.56: Fr = the corner marks of an effects row's icon
+	Let aHSFOvNm := Ar_List "I", "Ic", "Im", "Fr"
+	Let iHSFOvI := 0
+	While iHSFOvI < 4
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		If Eval (IsComponentLoaded (sHSFOvP + "/" + sHSFOvN)) == 1
+			Let sHSFOvS := GetUIString (sHSFOvP + "/" + sHSFOvN + "/filename")
+			Let sHSFOvO += Sv_Construct "%z/%z/filename=%z%r" sHSFOvR sHSFOvN sHSFOvS
+			Let fHSFOvA := GetUIFloat (sHSFOvP + "/" + sHSFOvN + "/x")
+			Let fHSFOvB := GetUIFloat (sHSFOvP + "/" + sHSFOvN + "/y")
+			Let fHSFOvC := GetUIFloat (sHSFOvP + "/" + sHSFOvN + "/width")
+			Let fHSFOvD := GetUIFloat (sHSFOvP + "/" + sHSFOvN + "/height")
+			Let sHSFOvO += Sv_Construct "%z/%z/x=%g%r%z/%z/y=%g%r" sHSFOvR sHSFOvN fHSFOvA sHSFOvR sHSFOvN fHSFOvB
+			Let sHSFOvO += Sv_Construct "%z/%z/width=%g%r%z/%z/height=%g%r" sHSFOvR sHSFOvN fHSFOvC sHSFOvR sHSFOvN fHSFOvD
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If Eval sHSFOvPg == "H"
+		WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/health_snapshot.ini" 1 "%z" sHSFOvO
+	ElseIf Eval sHSFOvPg == "S"
+		WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/skills_snapshot.ini" 1 "%z" sHSFOvO
+	ElseIf Eval sHSFOvPg == "K"
+		WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/tasks_snapshot.ini" 1 "%z" sHSFOvO
+	EndIf
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvO, sHSFOvN, sHSFOvS
+
+End

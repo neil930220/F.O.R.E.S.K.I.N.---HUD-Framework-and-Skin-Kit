@@ -1,0 +1,297 @@
+Int iHSFOvOp
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvK
+Int iHSFOvDn
+Int iHSFOvWas
+Int iHSFOvDg
+Int iHSFOvDraw
+Float fHSFOvMax
+Float fHSFOvAm
+Float fHSFOvSt
+Float fHSFOvX
+Float fHSFOvQ
+Float fHSFOvW
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvB
+Ref rHSFOvFn
+Array_Var aHSFOvK
+Array_Var aHSFOvDg
+String_Var sHSFOvT
+
+Begin Function { iHSFOvOp, fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. 0.59 DROP... - the amount window (tile G/Qty), B.A.N.K.'s amount picker (BANK\Ctx.gek, its places and
+	; rules) on the selected GEAR cell (*OVUMQb, BnDrop.gek counts and drops). iHSFOvOp 1 open: one piece is dropped at
+	; once, more open the window at the most (the stock quantity menu starts at its max: QuantityMenu 0x007ABA00 with
+	; 0x7FFFFFFF). 2 a button let go (BnUp.gek: 220 HALF, 221 ALL, 222 OK, 223 -, 224 +). 3 every frame (fMx / fMy the
+	; cursor): the slider (pressed on it: jump there and follow while held), the wheel, typed digits (Backspace, Enter
+	; = OK), and the count checked again every 10 frames (fewer now: the most and the amount go down; none: closed).
+	; Steps 1, 10 with Shift. Typed 0 and OK = nothing. The number keys are taken while it is open (*OVUMQkd, given back
+	; by BnClose.gek) - only those no one else had taken, as B.A.N.K. does.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Qty") != 1
+		Return
+	EndIf
+	Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMQb"
+	If Eval IsFormValid rHSFOvB
+	Else
+		Return
+	EndIf
+	; 1 - 9, 0, numpad 1 - 9, 0, Backspace, Enter, numpad Enter (Ar_List keeps 20 at most)
+	Let aHSFOvK := Ar_List 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 79, 80, 81, 75, 76, 77, 71, 72, 73, 82
+	Ar_Append aHSFOvK 14
+	Ar_Append aHSFOvK 28
+	Ar_Append aHSFOvK 156
+	Let aHSFOvDg := Ar_List 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0
+	Let iHSFOvN := Ar_Size aHSFOvK
+	Let iHSFOvDraw := 0
+	Let fHSFOvMax := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_max"
+	Let fHSFOvAm := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_am"
+	Let fHSFOvSt := 1
+	If IsKeyPressed 42 2
+		Let fHSFOvSt := 10
+	ElseIf IsKeyPressed 54 2
+		Let fHSFOvSt := 10
+	EndIf
+
+	If iHSFOvOp == 1
+		Let rHSFOvFn := CompileScript "OVUM\BnDrop.gek"
+		Let iHSFOvK := Call rHSFOvFn 0 0
+		If iHSFOvK < 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+		ElseIf iHSFOvK == 1
+			Call rHSFOvFn 1 1
+		Else
+			Let fHSFOvMax := iHSFOvK
+			Let fHSFOvAm := iHSFOvK
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_max" fHSFOvMax
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_new" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_drg" 0
+			; the title says what it does: "DROP  BANDAGE", a long name cut with ".." (20 letters fit beside DROP)
+			Let sHSFOvT := GetName rHSFOvB
+			Let sHSFOvT := Call (CompileScript "OVUM\Upper.gek") sHSFOvT
+			If Eval (Sv_Length sHSFOvT) > 20
+				Let sHSFOvT := sHSFOvT[0:17] + ".."
+			EndIf
+			Let sHSFOvT := "DROP  " + sHSFOvT
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/N/string" (sHSFOvT)
+			Let sHSFOvT := Sv_Construct "/ %.0f" fHSFOvMax
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/M/string" (sHSFOvT)
+			Let fHSFOvW := GetWeight rHSFOvB
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_wt" fHSFOvW
+			Let fHSFOvA := 0
+			If fHSFOvW > 0
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_wn" fHSFOvA
+			Let iHSFOvI := 0
+			While iHSFOvI < 6
+				SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Qty/B" + $iHSFOvI + "/_hov") 0
+				Let iHSFOvI += 1
+			Loop
+			; the number keys: taken (those free), their state now so a key already down does not type
+			PlayerRef.AuxVarErase "*OVUMQkp"
+			PlayerRef.AuxVarErase "*OVUMQkd"
+			Let iHSFOvI := 0
+			While iHSFOvI < iHSFOvN
+				Let iHSFOvK := aHSFOvK[iHSFOvI]
+				Let iHSFOvDn := IsKeyPressed iHSFOvK 2
+				PlayerRef.AuxVarSetFlt "*OVUMQkp" iHSFOvDn iHSFOvI
+				If Eval (IsKeyDisabled iHSFOvK) == 0
+					DisableKey iHSFOvK 1
+					PlayerRef.AuxVarSetFlt "*OVUMQkd" iHSFOvK iHSFOvI
+				Else
+					PlayerRef.AuxVarSetFlt "*OVUMQkd" 0 iHSFOvI
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+			PlayerRef.AuxVarSetFlt "*OVUMQt" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_on" 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 1
+			Let iHSFOvDraw := 1
+		EndIf
+	ElseIf iHSFOvOp == 2
+		Let iHSFOvK := fHSFOvMx
+		If iHSFOvK == 222
+			Let iHSFOvK := fHSFOvAm
+			Let rHSFOvFn := CompileScript "OVUM\BnClose.gek"
+			If iHSFOvK >= 1
+				Call rHSFOvFn 0
+				Let rHSFOvFn := CompileScript "OVUM\BnDrop.gek"
+				Call rHSFOvFn 1 iHSFOvK
+			Else
+				Call rHSFOvFn 1
+			EndIf
+			Let aHSFOvK := Ar_Null
+			Let aHSFOvDg := Ar_Null
+			Return
+		EndIf
+		If iHSFOvK == 220
+			Let fHSFOvAm := Floor (fHSFOvMax / 2)
+		ElseIf iHSFOvK == 221
+			Let fHSFOvAm := fHSFOvMax
+		ElseIf iHSFOvK == 223
+			Let fHSFOvAm -= fHSFOvSt
+		ElseIf iHSFOvK == 224
+			Let fHSFOvAm += fHSFOvSt
+		EndIf
+		If fHSFOvAm < 1
+			Let fHSFOvAm := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_new" 1
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		Let iHSFOvDraw := 1
+	ElseIf iHSFOvOp == 3
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_on") != 1
+			Let aHSFOvK := Ar_Null
+			Let aHSFOvDg := Ar_Null
+			Return
+		EndIf
+		; how many there are now (every 10 frames): fewer - the most goes down; none - closed
+		Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMQt"
+		Let fHSFOvA += 1
+		If fHSFOvA >= 10
+			Let fHSFOvA := 0
+			Let rHSFOvFn := CompileScript "OVUM\BnDrop.gek"
+			Let iHSFOvK := Call rHSFOvFn 0 0
+			If iHSFOvK < 1
+				Let rHSFOvFn := CompileScript "OVUM\BnClose.gek"
+				Call rHSFOvFn 0
+				Let aHSFOvK := Ar_Null
+				Let aHSFOvDg := Ar_Null
+				Return
+			EndIf
+			If iHSFOvK != fHSFOvMax
+				Let fHSFOvMax := iHSFOvK
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_max" fHSFOvMax
+				Let sHSFOvT := Sv_Construct "/ %.0f" fHSFOvMax
+				SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/M/string" (sHSFOvT)
+				Let iHSFOvDraw := 1
+			EndIf
+		EndIf
+		PlayerRef.AuxVarSetFlt "*OVUMQt" fHSFOvA
+		Let fHSFOvB := fHSFOvAm
+		; the slider, pressed on it (Tick.gek's _mp = BnHit.gek's 227 + 2) and held
+		Let fHSFOvX := fHSFOvMx - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/x")
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp") == 229
+			If IsKeyPressed 256 2
+				Let fHSFOvQ := (fHSFOvX - 15.5) / 161
+				If fHSFOvQ < 0
+					Let fHSFOvQ := 0
+				ElseIf fHSFOvQ > 1
+					Let fHSFOvQ := 1
+				EndIf
+				Let fHSFOvAm := Floor (fHSFOvQ * (fHSFOvMax - 1) + 1.5)
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_new" 1
+			EndIf
+		EndIf
+		; the wheel: up = more
+		If IsKeyPressed 264 2
+			Let fHSFOvAm += fHSFOvSt
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_new" 1
+			If fHSFOvAm < 1
+				Let fHSFOvAm := 1
+			EndIf
+		ElseIf IsKeyPressed 265 2
+			Let fHSFOvAm -= fHSFOvSt
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_new" 1
+			If fHSFOvAm < 1
+				Let fHSFOvAm := 1
+			EndIf
+		EndIf
+		; typed digits on the press: the first replaces the number, the next ones add to it; Backspace takes one off
+		Let iHSFOvDg := 0
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvN
+			Let iHSFOvK := aHSFOvK[iHSFOvI]
+			Let iHSFOvDn := IsKeyPressed iHSFOvK 2
+			Let iHSFOvWas := PlayerRef.AuxVarGetFlt "*OVUMQkp" iHSFOvI
+			If iHSFOvDn != iHSFOvWas
+				PlayerRef.AuxVarSetFlt "*OVUMQkp" iHSFOvDn iHSFOvI
+				If iHSFOvDn == 1
+					Let iHSFOvDg := 1
+					If iHSFOvI < 20
+						Let iHSFOvK := aHSFOvDg[iHSFOvI]
+						If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_new") == 1
+							Let fHSFOvAm := iHSFOvK
+						Else
+							Let fHSFOvAm := fHSFOvAm * 10 + iHSFOvK
+						EndIf
+						SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_new" 0
+					ElseIf iHSFOvI == 20
+						Let fHSFOvAm := Floor (fHSFOvAm / 10)
+						SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_new" 0
+					Else
+						Let iHSFOvDg := 2
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		If fHSFOvAm > fHSFOvMax
+			Let fHSFOvAm := fHSFOvMax
+		EndIf
+		If fHSFOvAm < 0
+			Let fHSFOvAm := 0
+		EndIf
+		If iHSFOvDg == 2
+			; Enter = OK
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_am" fHSFOvAm
+			Let aHSFOvK := Ar_Null
+			Let aHSFOvDg := Ar_Null
+			Let rHSFOvFn := CompileScript "OVUM\BnAmt.gek"
+			Call rHSFOvFn 2 222 0
+			Return
+		EndIf
+		If iHSFOvDg == 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 1
+		EndIf
+		If fHSFOvAm != fHSFOvB
+			Let iHSFOvDraw := 1
+		EndIf
+	EndIf
+
+	If iHSFOvDraw == 1
+		If fHSFOvAm > fHSFOvMax
+			Let fHSFOvAm := fHSFOvMax
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_am" fHSFOvAm
+		Let sHSFOvT := Sv_Construct "%.0f" fHSFOvAm
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/Q/string" (sHSFOvT)
+		; the knob and the fill (track 12 .. 180, knob 7 wide)
+		Let fHSFOvQ := 1
+		If fHSFOvMax > 1
+			Let fHSFOvQ := (fHSFOvAm - 1) / (fHSFOvMax - 1)
+		EndIf
+		If fHSFOvQ < 0
+			Let fHSFOvQ := 0
+		EndIf
+		Let fHSFOvQ := 12 + Floor (fHSFOvQ * 161 + 0.5)
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/Kn/x" fHSFOvQ
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/Fl/width" (fHSFOvQ - 9)
+		; the weight line in place of B.A.N.K.'s price: what is carried now > after the drop (to 0.1)
+		Let fHSFOvW := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_wt"
+		If fHSFOvW > 0
+			Let fHSFOvA := PlayerRef.GetActorValue InventoryWeight
+			Let fHSFOvB := fHSFOvA - fHSFOvW * fHSFOvAm
+			Let fHSFOvA := (Floor (fHSFOvA * 10 + 0.5)) / 10
+			Let fHSFOvB := (Floor (fHSFOvB * 10 + 0.5)) / 10
+			If fHSFOvB < 0
+				Let fHSFOvB := 0
+			EndIf
+			Let sHSFOvT := Sv_Construct "WEIGHT %g > %g" fHSFOvA fHSFOvB
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/P/string" (sHSFOvT)
+		EndIf
+	EndIf
+	Let aHSFOvK := Ar_Null
+	Let aHSFOvDg := Ar_Null
+	Sv_Destruct sHSFOvT
+
+End

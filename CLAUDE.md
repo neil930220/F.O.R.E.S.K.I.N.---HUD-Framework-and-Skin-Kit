@@ -123,6 +123,8 @@ S.P.E.R.M. (GitHub release, tag `sperm-v<v>`, not Nexus): `python3 tools/sperm/b
 - JIP's ini functions have 64 bytes for a section name (60 letters), its AuxVars 80 for a name.
 - A UDF `Call` takes at most 10 arguments after the script: more is "More args provided than expected by function or
   command" and the CALLER fails to precompile (B.A.N.K. Build.gek, 2026-12-12). Pack values (colour = r*65536+g*256+b).
+- A format `%n` needs a Ref variable: `Sv_Construct "%n" PlayerRef` fails to precompile (O.V.U.M. Open.gek,
+  2026-12-17). `Let rRef := PlayerRef` first.
 - Lines under 500 characters. In callback UDFs declare locals inside `Begin Function {}` where needed.
 - No `;` inside a string literal: it starts a comment and the file fails to precompile (nvse.log only says
   "Failed to precompile"). The same for `{` `}` in strings or comments (C.O.N.D.O.M. Post.gek, 2026-12-06 - it still failed

@@ -1,0 +1,25 @@
+String_Var sHSFOvP
+String_Var sHSFOvN
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+String_Var sHSFOvC
+Float fHSFOvD
+String_Var sHSFOvV
+String_Var sHSFOvX
+
+Begin Function { sHSFOvP, sHSFOvN, fHSFOvX, fHSFOvY, fHSFOvW, fHSFOvH, sHSFOvC, fHSFOvD, sHSFOvV }
+
+	; One plain box (FORESKIN\white.dds) named sHSFOvN under sHSFOvP: x / y / width / height, colour (LibPalXml), depth.
+	; sHSFOvV = the parent's trait that shows it ("-" = always shown).
+	Let sHSFOvX := Sv_Construct "<image name=%q%z%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z" sHSFOvN sHSFOvC
+	Let sHSFOvX += Sv_Construct "<x>%g</x><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>%g</depth>" fHSFOvX fHSFOvY fHSFOvW fHSFOvH fHSFOvD
+	If Eval sHSFOvV != "-"
+		Let sHSFOvX += Sv_Construct "<visible><copy src=%qparent()%q trait=%q%z%q/></visible>" sHSFOvV
+	EndIf
+	Let sHSFOvX += "</image>"
+	InjectUIComponent (sHSFOvP) "%z " sHSFOvX
+	Sv_Destruct sHSFOvX
+
+End

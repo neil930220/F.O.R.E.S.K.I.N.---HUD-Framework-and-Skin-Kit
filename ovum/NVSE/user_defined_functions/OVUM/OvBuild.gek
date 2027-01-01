@@ -1,0 +1,207 @@
+Begin Function {}
+
+	; O.V.U.M. OVERALL page, v2 (Bald 2026-12-18: the EFT OVERALL screenshot with text = the look, mockup board
+	; Overview). Built under OVUM/P/O the first time OVERALL shows (Tabs.gek, tab 5). Panel units (1706 x 960 = the screen).
+	; 0.23: every tile under O comes from the look file (tools/ovum/look/overall_A.py -> OvLook*.gek by make.py). The
+	; names below are its CONTRACT (scripts write into them); places, sizes, colours, fonts and pictures are the look's.
+	; Left column (24..494, 0.14 EFT-like full-bleed character view): the room picture Bg, the live 3D player Pv (JIP extra
+	; camera, OVUM.dll 0.14 OVUM:PvShot draws only the player, framed by the head, studio-lit), shades Gb / Gs, level emblem
+	; Le + level BaV, the numbers Mn0..Mn5 (Q D / K L / C KARMA), karma emblem Ke + Kt / Kv, the name Nm, EXP plate Xb +
+	; Xv, bar Xp, next level Xn (texts with a shadow copy <name>s, OvSh.gek). Right (512..1536): sub-tabs Ot0..Ot2 GENERAL / COMBAT /
+	; SURVIVAL (codes 20..22, OvHit / OvHov / OvClick), 14 number tiles M0..M13 (OvMs0..2 via OvMisc), STATISTICS rows
+	; R0..R33 in two columns of 17 (OvRow: 0..16 left, 17..33 right). Texts start empty and are set by OvFill / OvMisc /
+	; OvRep (a number written in the XML's string is not drawn). Traits on O: _on shown, _sf frames to the next refresh
+	; (Tick.gek), _sub the sub-tab, _pv* the preview (OvPv.gek, OVUM.dll PvAim reads _pvd _pvh _pvx _pvax _pvfp _pvlg
+	; here and writes _pvok _pv3).
+	Float fHSFOvX
+	Float fHSFOvY
+	Float fHSFOvT0
+	Float fHSFOvV
+	Float fHSFOvD
+	Float fHSFOvH
+	Float fHSFOvFv
+	Float fHSFOvE
+	Float fHSFOvFp
+	Float fHSFOvPx
+	Float fHSFOvSt
+	Ref rHSFOvImg
+	Float fHSFOvAu
+	Float fHSFOvLt
+	Float fHSFOvTp
+	Float fHSFOvBt
+	Float fHSFOvHr
+	Float fHSFOvAm
+	Float fHSFOvKy
+	Float fHSFOvCl
+	Float fHSFOvBk
+	Float fHSFOvPo
+	Float fHSFOvTn
+	Float fHSFOvAn
+	Float fHSFOvDm
+	String_Var sHSFOvXml
+	String_Var sHSFOvP
+	String_Var sHSFOvT
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O") == 1
+		Return
+	EndIf
+	Let fHSFOvT0 := GetTimePlayed 0
+	; the preview settings (addon.ini [OVUM] Preview*), with the defaults when a line is missing
+	Let fHSFOvV := GetINIFloat "OVUM:Preview" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvD := GetINIFloat "OVUM:PreviewDistance" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvH := GetINIFloat "OVUM:PreviewHeight" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvFv := GetINIFloat "OVUM:PreviewFov" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvE := GetINIFloat "OVUM:PreviewEvery" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvFp := GetINIFloat "OVUM:PreviewFirstPerson" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvPx := GetINIFloat "OVUM:PreviewSize" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvSt := GetINIFloat "OVUM:PreviewSeeThrough" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvTp := GetINIFloat "OVUM:PreviewTop" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvBt := GetINIFloat "OVUM:PreviewFeet" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvHr := GetINIFloat "OVUM:PreviewHeadRoom" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvAm := GetINIFloat "OVUM:PreviewAmbient" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvKy := GetINIFloat "OVUM:PreviewKey" "FORESKIN/Addons/OVUM/addon"
+	; missing = on: PreviewAuto (frame by the head), PreviewLight (studio light), PreviewSeeThrough (only the body)
+	Let fHSFOvAu := 1
+	If Eval (GetINIString "OVUM:PreviewAuto" "FORESKIN/Addons/OVUM/addon") == "0"
+		Let fHSFOvAu := 0
+	EndIf
+	Let fHSFOvLt := 1
+	If Eval (GetINIString "OVUM:PreviewLight" "FORESKIN/Addons/OVUM/addon") == "0"
+		Let fHSFOvLt := 0
+	EndIf
+	If Eval (GetINIString "OVUM:PreviewSeeThrough" "FORESKIN/Addons/OVUM/addon") != "0"
+		Let fHSFOvSt := 1
+	EndIf
+	; 0.17, missing = on: PreviewClone (draw a copy of the player, OVUM.dll PvClone), PreviewBackdrop (the room picture
+	; drawn into the player picture: opaque, no see-through needed)
+	Let fHSFOvCl := 1
+	If Eval (GetINIString "OVUM:PreviewClone" "FORESKIN/Addons/OVUM/addon") == "0"
+		Let fHSFOvCl := 0
+	EndIf
+	Let fHSFOvBk := 1
+	If Eval (GetINIString "OVUM:PreviewBackdrop" "FORESKIN/Addons/OVUM/addon") == "0"
+		Let fHSFOvBk := 0
+	EndIf
+	; 0.19: PreviewTurn missing = 25 (degrees to the viewer's right, 0 = facing the camera, below 0 = to the left)
+	; 0.20: PreviewPose missing = 1 (0 = the pose of the moment, 1 = weapon up ready, 2 = iron sights, 3 = relaxed)
+	Let fHSFOvPo := 1
+	Let sHSFOvT := GetINIString "OVUM:PreviewPose" "FORESKIN/Addons/OVUM/addon"
+	If Eval (Sv_Length sHSFOvT) > 0
+		Let fHSFOvPo := GetINIFloat "OVUM:PreviewPose" "FORESKIN/Addons/OVUM/addon"
+	EndIf
+	; 0.22: PreviewAnimate missing = on (the copy keeps playing its stance - breathing), 0 = one still frame
+	Let fHSFOvAn := 1
+	If Eval (GetINIString "OVUM:PreviewAnimate" "FORESKIN/Addons/OVUM/addon") == "0"
+		Let fHSFOvAn := 0
+	EndIf
+	; 0.23: PreviewDump=1 = the 30th picture is also saved as Config\FORESKIN\Addons\OVUM\player_shot.tga (OVUM.dll,
+	; for the look tools' offline preview)
+	Let fHSFOvDm := 0
+	If Eval (GetINIFloat "OVUM:PreviewDump" "FORESKIN/Addons/OVUM/addon") == 1
+		Let fHSFOvDm := 30
+	EndIf
+	Let fHSFOvTn := 25
+	Let sHSFOvT := GetINIString "OVUM:PreviewTurn" "FORESKIN/Addons/OVUM/addon"
+	If Eval (Sv_Length sHSFOvT) > 0
+		Let fHSFOvTn := GetINIFloat "OVUM:PreviewTurn" "FORESKIN/Addons/OVUM/addon"
+	EndIf
+	If fHSFOvTp <= 0
+		Let fHSFOvTp := 0.05
+	EndIf
+	If fHSFOvBt <= 0
+		Let fHSFOvBt := 0.86
+	EndIf
+	If fHSFOvHr <= 0
+		Let fHSFOvHr := 16
+	EndIf
+	If fHSFOvAm <= 0
+		Let fHSFOvAm := 0.3
+	EndIf
+	If fHSFOvKy <= 0
+		Let fHSFOvKy := 1
+	EndIf
+	; 0 or missing stays 0: set from the look below, as sharp as the screen (0.47)
+	If fHSFOvPx > 0 && fHSFOvPx < 128
+		Let fHSFOvPx := 1024
+	EndIf
+	Let fHSFOvSt := 255 - 255 * fHSFOvSt
+	If fHSFOvSt < 0
+		Let fHSFOvSt := 0
+	EndIf
+	If fHSFOvD < 1
+		Let fHSFOvD := 320
+	EndIf
+	If fHSFOvH < 1
+		Let fHSFOvH := 64
+	EndIf
+	If fHSFOvFv < 1
+		Let fHSFOvFv := 40
+	EndIf
+	If fHSFOvE < 1
+		Let fHSFOvE := 2
+	EndIf
+
+	Let sHSFOvXml := Sv_Construct "<rect name=%qO%q><locus>1</locus><x>0</x><y>0</y><depth>12</depth><visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_sf>0</_sf><_sub>0</_sub>"
+	Let sHSFOvXml += Sv_Construct "<_pven>%g</_pven><_pvon>0</_pvon><_pva>0</_pva><_pvn>0</_pvn><_pve>%g</_pve><_pvfov>%g</_pvfov><_pvbad>0</_pvbad><_pvc>0</_pvc>" fHSFOvV fHSFOvE fHSFOvFv
+	Let sHSFOvXml += Sv_Construct "<_pvd>%g</_pvd><_pvh>%g</_pvh><_pvx>0</_pvx><_pvax>0</_pvax><_pvfp>%g</_pvfp><_pvlg>0</_pvlg><_pvok>0</_pvok><_pv3>0</_pv3>" fHSFOvD fHSFOvH fHSFOvFp
+	Let sHSFOvXml += Sv_Construct "<_pvpx>%g</_pvpx><_pvba>%g</_pvba><_pvbg>0</_pvbg><_pvr>0</_pvr><_pvms>0</_pvms><_pvsum>0</_pvsum><_pvmiss>0</_pvmiss><_pvin>0</_pvin>" fHSFOvPx fHSFOvSt
+	; 0.14: picture 470 x 664 (width / height), framing by the head bone, studio light (OVUM.dll 0.14 PvShot)
+	Let sHSFOvXml += Sv_Construct "<_pvasp>0.70783</_pvasp><_pvauto>%g</_pvauto><_pvtop>%g</_pvtop><_pvbot>%g</_pvbot><_pvhr>%g</_pvhr><_pvfv>0</_pvfv>" fHSFOvAu fHSFOvTp fHSFOvBt fHSFOvHr
+	Let sHSFOvXml += Sv_Construct "<_pvlit>%g</_pvlit><_pvamb>%g</_pvamb><_pvkey>%g</_pvkey>" fHSFOvLt fHSFOvAm fHSFOvKy
+	; 0.17: the copy of the player, the room picture drawn into the render (OVUM.dll 0.17 PvShot); 0.19 its pose / turn, 0.22 animate
+	Let sHSFOvXml += Sv_Construct "<_pvcl>%g</_pvcl><_pvbk>%g</_pvbk><_pvpose>%g</_pvpose><_pvturn>%g</_pvturn><_pvanim>%g</_pvanim><_pvdump>%g</_pvdump></rect> " fHSFOvCl fHSFOvBk fHSFOvPo fHSFOvTn fHSFOvAn fHSFOvDm
+	InjectUIComponent "HUDMainMenu/HSF_Root/OVUM/P" "%z " sHSFOvXml
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the OVERALL page could not be injected"
+		Return
+	EndIf
+	; PreviewFirstPerson missing = 1 (the body is shown for the picture in first person)
+	If Eval (GetINIFloat "OVUM:PreviewFirstPerson" "FORESKIN/Addons/OVUM/addon") == 0
+		If Eval (GetINIString "OVUM:PreviewFirstPerson" "FORESKIN/Addons/OVUM/addon") != "0"
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvfp" 1
+		EndIf
+	EndIf
+	If Eval (GetINIString "OVUM:Preview" "FORESKIN/Addons/OVUM/addon") != "0"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pven" 1
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/O"
+
+	; ---- 0.23: the page's tiles come from the look file (tools/ovum/look/overall_A.py, ChatGPT owns it): make.py turns
+	; it into OvLook.gek (+ OvLook1.gek ... it calls). Scripts only rely on the names / kinds / traits of its CONTRACT.
+	Let rHSFOvImg := CompileScript "OVUM\OvLook.gek"
+	If Eval IsFormValid rHSFOvImg
+		Call rHSFOvImg
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O/Pv") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the OVERALL look did not build (OvLook.gek missing or broken - nvse.log)"
+	EndIf
+	; Pb (not shown) holds the picture's clear colour, Pv's width / height set the render's aspect
+	Let fHSFOvX := GetUIFloat (sHSFOvP + "/Pb/red")
+	Let fHSFOvY := GetUIFloat (sHSFOvP + "/Pb/green")
+	Let fHSFOvV := GetUIFloat (sHSFOvP + "/Pb/blue")
+	If fHSFOvX >= 0 && fHSFOvY >= 0 && fHSFOvV >= 0
+		Let fHSFOvV := fHSFOvX * 65536 + fHSFOvY * 256 + fHSFOvV
+		SetUIFloat (sHSFOvP + "/_pvbg") fHSFOvV
+	EndIf
+	Let fHSFOvX := GetUIFloat (sHSFOvP + "/Pv/width")
+	Let fHSFOvY := GetUIFloat (sHSFOvP + "/Pv/height")
+	If fHSFOvX > 0 && fHSFOvY > 0
+		SetUIFloat (sHSFOvP + "/_pvasp") (fHSFOvX / fHSFOvY)
+		; 0.47: PreviewSize 0 or missing = as sharp as the screen - the picture's height in pixels = Pv's height on
+		; this screen (Pv height x screen height / 960). OVUM.dll PvShot caps it at the depth buffer it shares (2048 at most).
+		If fHSFOvPx <= 0
+			Let fHSFOvV := GetNumericIniSetting "iSize H:Display"
+			If fHSFOvV < 480
+				Let fHSFOvV := 960
+			EndIf
+			Let fHSFOvPx := Floor (fHSFOvY * fHSFOvV / 960)
+			SetUIFloat (sHSFOvP + "/_pvpx") fHSFOvPx
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: player picture %.0f px high (PreviewSize 0 = the screen, %.0f lines)" fHSFOvPx fHSFOvV
+		EndIf
+	EndIf
+
+	Let fHSFOvT0 := (GetTimePlayed 0) - fHSFOvT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL page built in %.0f ms" fHSFOvT0
+	Sv_Destruct sHSFOvXml, sHSFOvP, sHSFOvT
+
+End

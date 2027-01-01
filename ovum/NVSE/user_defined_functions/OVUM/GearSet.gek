@@ -1,0 +1,59 @@
+Int iHSFOvM
+Float fHSFOvK
+Float fHSFOvS
+Float fHSFOvI
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Ref rHSFOvB
+Ref rHSFOvD
+
+Begin Function { iHSFOvM }
+
+	; O.V.U.M. 0.48: which copy of an item an action, the card or INSPECT means - iHSFOvM 0 the selection (G _gsk _gss
+	; _gsi), 1 the dragged thing (G _dss _dsc). Left on the player for GearStk.gek: *OVUMAk 0 any copy, 1 the worn one in
+	; the biped slot *OVUMAh, 2 the one in the bag with the condition *OVUMAh and the weapon mods *OVUMAm, 3 the one on
+	; hotkey *OVUMAh. An inventory reference itself lives one frame only and cannot be kept.
+	Let fHSFOvK := 0
+	Let fHSFOvS := 0
+	Let fHSFOvI := 0
+	If iHSFOvM == 1
+		Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dss"
+		If fHSFOvS >= 0
+			Let fHSFOvK := 1
+		Else
+			; the list may have been read again since the button went down: then any copy
+			Let fHSFOvI := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dsc"
+			Let fHSFOvI := fHSFOvI - 1000
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMIt" fHSFOvI
+			Let rHSFOvD := PlayerRef.AuxVarGetRef "*OVUMDr"
+			If Eval (rHSFOvB == rHSFOvD)
+				Let fHSFOvK := 2
+			EndIf
+		EndIf
+	Else
+		Let fHSFOvK := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk"
+		Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gss"
+		Let fHSFOvI := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsi"
+	EndIf
+	Let fHSFOvA := 0
+	Let fHSFOvB := 0
+	Let fHSFOvC := 0
+	If fHSFOvK == 1
+		If fHSFOvS == 5 || fHSFOvS == 6
+			Let fHSFOvA := 3
+			Let fHSFOvB := PlayerRef.AuxVarGetFlt "*OVUMSk" fHSFOvS
+		Else
+			Let fHSFOvA := 1
+			Let fHSFOvB := PlayerRef.AuxVarGetFlt "*OVUMSs" fHSFOvS
+		EndIf
+	ElseIf fHSFOvK == 2
+		Let fHSFOvA := 2
+		Let fHSFOvB := PlayerRef.AuxVarGetFlt "*OVUMHp" fHSFOvI
+		Let fHSFOvC := PlayerRef.AuxVarGetFlt "*OVUMMf" fHSFOvI
+	EndIf
+	PlayerRef.AuxVarSetFlt "*OVUMAk" fHSFOvA
+	PlayerRef.AuxVarSetFlt "*OVUMAh" fHSFOvB
+	PlayerRef.AuxVarSetFlt "*OVUMAm" fHSFOvC
+
+End

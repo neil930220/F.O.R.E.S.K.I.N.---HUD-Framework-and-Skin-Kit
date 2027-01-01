@@ -1,0 +1,40 @@
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvA
+Float fHSFOvRw
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. SKILLS: light what the cursor is over (SkHit.gek's code) - sub-tabs, perk rows, the perk scroll bar (0.33).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps") != 1
+		Return
+	EndIf
+	; 0.47: the number of perk rows comes from the look (Pv _rows: 19 in the full-screen look, 13 before - no trait = 13)
+	Let fHSFOvRw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/_rows"
+	If fHSFOvRw < 1
+		Let fHSFOvRw := 13
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < fHSFOvRw
+		If iHSFOvI < 3
+			Let fHSFOvA := 0
+			If iHSFOvH == 200 + iHSFOvI
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/S/Ks" + $iHSFOvI + "/_hov") fHSFOvA
+		EndIf
+		Let fHSFOvA := 0
+		If iHSFOvH == 210 + iHSFOvI
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/S/Pv/P" + $iHSFOvI + "/_hov") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	; 0.33: the scroll bar (SkWheel.gek keeps it lit while it is dragged)
+	Let fHSFOvA := 0
+	If iHSFOvH == 232
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_hov" fHSFOvA
+
+End

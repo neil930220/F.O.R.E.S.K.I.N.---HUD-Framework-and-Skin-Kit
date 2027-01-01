@@ -1,0 +1,55 @@
+String_Var sHSFOvO
+String_Var sHSFOvN
+String_Var sHSFOvS
+Array_Var aHSFOvNm
+Int iHSFOvI
+Int iHSFOvR
+Float fHSFOvA
+Ref rHSFOvFn
+
+Begin Function {}
+
+	; O.V.U.M. 0.28 (dev only, addon.ini [OVUM] Snapshot=1): what the TASKS page shows right now, written to
+	; Config/FORESKIN/Addons/OVUM/tasks_snapshot.ini (MO2: overwrite) - the look tools' offline preview
+	; (tools/ovum/look/preview.py --page tasks) draws these real values. TkRows.gek calls it after each fill (list +
+	; picked quest). Keys are tile paths under P/K (SnapT.gek writes one tile); _sub = the sub-tab that was open.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") != 1
+		Return
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_sub"
+	Let sHSFOvO := Sv_Construct "[Tasks]%r_sub=%g%r" fHSFOvA
+	Let aHSFOvNm := Ar_List "Tn", "Pg", "Nm", "St", "Ol", "Om"
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		Let sHSFOvS := GetUIString ("HUDMainMenu/HSF_Root/OVUM/P/K/" + sHSFOvN + "/string")
+		Let sHSFOvO += Sv_Construct "%z/string=%z%r" sHSFOvN sHSFOvS
+		Let iHSFOvI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/tasks_snapshot.ini" 0 "%z" sHSFOvO
+	Let rHSFOvFn := CompileScript "OVUM\SnapT.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let iHSFOvR := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_rows"
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvR
+			If iHSFOvI < 2
+				Let sHSFOvN := "Ts" + $iHSFOvI
+				Call rHSFOvFn "K" sHSFOvN
+				Let sHSFOvN := "Pb" + $iHSFOvI
+				Call rHSFOvFn "K" sHSFOvN
+			EndIf
+			If iHSFOvI < 10
+				Let sHSFOvN := "O" + $iHSFOvI
+				Call rHSFOvFn "K" sHSFOvN
+			EndIf
+			Let sHSFOvN := "R" + $iHSFOvI
+			Call rHSFOvFn "K" sHSFOvN
+			Let iHSFOvI += 1
+		Loop
+		Let sHSFOvN := "Bt"
+		Call rHSFOvFn "K" sHSFOvN
+	EndIf
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvO, sHSFOvN, sHSFOvS
+
+End

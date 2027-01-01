@@ -1,0 +1,32 @@
+Int iHSFOvN
+Ref rHSFOvWp
+Int iHSFOvV
+Float fHSFOvA
+Begin Function { iHSFOvN }
+
+	; O.V.U.M. 0.48: draws the weapon O.V.U.M. put away (_wpo, or _wpl = later), the one equipped now, none = stays.
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpl" 0
+	If iHSFOvN != 1
+		Return
+	EndIf
+	Let iHSFOvV := PlayerRef.IsWeaponOut
+	If iHSFOvV == 1
+		Return
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	Let rHSFOvWp := PlayerRef.GetEquippedObject 5
+	Let iHSFOvV := 0
+	If Eval IsFormValid rHSFOvWp
+		Let iHSFOvV := 1
+	EndIf
+	If iHSFOvV == 1
+		PlayerRef.SetWeaponOut 1
+		If fHSFOvA == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: weapon drawn again"
+		EndIf
+	ElseIf fHSFOvA == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: no weapon equipped - nothing drawn"
+	EndIf
+
+End

@@ -1,0 +1,105 @@
+Ref rHSFOvB
+Int iHSFOvT
+Int iHSFOvR
+Int iHSFOvTy
+Int iHSFOvWt
+Int iHSFOvK
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvBp
+Float fHSFOvM
+Ref rHSFOvR
+Ref rHSFOvFn
+Array_Var aHSFOvBp
+
+Begin Function { rHSFOvB, iHSFOvT }
+
+	; O.V.U.M. 0.41 drag and drop: does the item rHSFOvB (a base form in the grid) go into the slot S<iHSFOvT>?
+	; 0 no, 1 yes = EquipItem, 10 + k = put it on hotkey k (S5 SIDEARM a pistol, S6 MELEE a melee weapon: the slot's own
+	; key, else the first free one of 1 and 3-8). Apparel: the slot's biped places (as GearSlots.gek fills them) against the
+	; item's equipment slots mask; a Pip-Boy part never (GearPip.gek).
+	Let iHSFOvR := 0
+	If Eval IsFormValid rHSFOvB
+		Let iHSFOvTy := GetType rHSFOvB
+	Else
+		Let iHSFOvTy := 0
+	EndIf
+	If iHSFOvTy == 40 && iHSFOvT == 4
+		Let iHSFOvR := 1
+	ElseIf iHSFOvTy == 40 && iHSFOvT >= 5 && iHSFOvT <= 6
+		Let iHSFOvWt := GetWeaponType rHSFOvB
+		Let iHSFOvN := 0
+		If iHSFOvT == 5
+			If iHSFOvWt == 3 || iHSFOvWt == 4
+				Let iHSFOvN := 1
+			EndIf
+		ElseIf iHSFOvWt <= 2
+			Let iHSFOvN := 1
+		EndIf
+		If iHSFOvN == 1
+			Let iHSFOvK := 0
+			If Eval (GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvT + "/_has")) == 1
+				Let iHSFOvK := PlayerRef.AuxVarGetFlt "*OVUMSk" iHSFOvT
+			EndIf
+			If iHSFOvK < 1
+				Let iHSFOvI := 1
+				While iHSFOvI <= 8
+					Let rHSFOvR := GetHotkeyItemRef iHSFOvI
+					If iHSFOvI == 2
+						; key 2 is the game's ammo switch
+						Let iHSFOvI += 1
+					ElseIf Eval IsFormValid rHSFOvR
+						Let iHSFOvI += 1
+					Else
+						Let iHSFOvK := iHSFOvI
+						Let iHSFOvI := 9
+					EndIf
+				Loop
+			EndIf
+			If iHSFOvK >= 1
+				Let iHSFOvR := 10 + iHSFOvK
+			EndIf
+		EndIf
+	ElseIf iHSFOvTy == 24
+		Let rHSFOvFn := CompileScript "OVUM\GearPip.gek"
+		Let iHSFOvN := Call rHSFOvFn rHSFOvB
+		If iHSFOvN == 0
+			If iHSFOvT == 0
+				Let aHSFOvBp := Ar_List 0, 10
+			ElseIf iHSFOvT == 1
+				Let aHSFOvBp := Ar_List 11
+			ElseIf iHSFOvT == 2
+				Let aHSFOvBp := Ar_List 14
+			ElseIf iHSFOvT == 3
+				Let aHSFOvBp := Ar_List 2
+			ElseIf iHSFOvT == 7
+				Let aHSFOvBp := Ar_List 7
+			ElseIf iHSFOvT == 8
+				Let aHSFOvBp := Ar_List 17, 18, 19
+			ElseIf iHSFOvT == 9
+				Let aHSFOvBp := Ar_List 3, 4
+			ElseIf iHSFOvT == 10
+				Let aHSFOvBp := Ar_List 8, 15
+			Else
+				Let aHSFOvBp := Ar_List 99
+			EndIf
+			Let fHSFOvM := GetEquipmentSlotsMask rHSFOvB
+			Let rHSFOvFn := CompileScript "OVUM\GearBit.gek"
+			Let iHSFOvN := Ar_Size aHSFOvBp
+			Let iHSFOvI := 0
+			While iHSFOvI < iHSFOvN
+				Let iHSFOvBp := aHSFOvBp[iHSFOvI]
+				If iHSFOvBp < 20
+					Let iHSFOvWt := Call rHSFOvFn fHSFOvM iHSFOvBp
+					If iHSFOvWt == 1
+						Let iHSFOvR := 1
+					EndIf
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+			Let aHSFOvBp := Ar_Null
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvR
+
+End

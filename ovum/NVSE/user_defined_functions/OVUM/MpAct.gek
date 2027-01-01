@@ -1,0 +1,109 @@
+Int iHSFOvOp
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvFn
+String_Var sHSFOvS
+String_Var sHSFOvT
+
+Begin Function { iHSFOvOp }
+
+	; O.V.U.M. MAP 0.10 (Bald 2026-12-18 fast travel + own marker): iHSFOvOp 1 = fast travel to the picked marker (Map/_si,
+	; OVUM.dll OVUM:Travel - the game's own checks and request, then O.V.U.M. closes), 2 = take the player's own marker
+	; away, 3 = put it where the cursor is on the map (_hx _hy from MpHit.gek, OVUM:Mark) and pick it. A refusal is
+	; told on the card (Map/_ms for _mst card refreshes, MpCard.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") != 1
+		Return
+	EndIf
+	Let sHSFOvS := " "
+	If iHSFOvOp == 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si"
+		If fHSFOvA < 0
+			Return
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ti" fHSFOvA
+		Let fHSFOvB := 0 - 9
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tok" fHSFOvB
+		DispatchEventAlt "OVUM:Travel"
+		Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tok"
+		Let sHSFOvT := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_sn"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: fast travel to marker %g - OVUM:Travel says %g" fHSFOvA fHSFOvB
+		EndIf
+		If fHSFOvB == 1
+			; on its way: the game moves the player in its main loop - close O.V.U.M. now (controls back, S.A.C.K. on)
+			Let fHSFOvA := 0 - 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si" fHSFOvA
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_has" 0
+			Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+			Call rHSFOvFn 0
+			Sv_Destruct sHSFOvS, sHSFOvT
+			Return
+		EndIf
+		; 0.48: refused
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 7
+		If fHSFOvB == 0
+			Let sHSFOvS := "YOU CANNOT FAST TRAVEL RIGHT NOW"
+		ElseIf fHSFOvB == (0 - 2)
+			Let sHSFOvS := "NOT DISCOVERED YET"
+		ElseIf fHSFOvB == (0 - 9)
+			Let sHSFOvS := "FAST TRAVEL NEEDS OVUM.DLL"
+		Else
+			Let sHSFOvS := "MARKER NOT FOUND - OPEN THE MAP AGAIN"
+		EndIf
+	ElseIf iHSFOvOp == 2
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mkop" 2
+		DispatchEventAlt "OVUM:Mark"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si") < (0 - 1)
+			Let fHSFOvA := 0 - 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si" fHSFOvA
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_has" 0
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mok") == 2
+			Let sHSFOvS := "YOUR MARKER IS GONE"
+		EndIf
+	ElseIf iHSFOvOp == 3
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hx"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mkx" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hy"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mky" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mkop" 1
+		DispatchEventAlt "OVUM:Mark"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mok") == 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 1
+			; picked at once, so its card offers REMOVE MARKER
+			Let fHSFOvA := 0 - 2
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si" fHSFOvA
+			Let sHSFOvT := "YOUR MARKER"
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_sn" (sHSFOvT)
+			Let sHSFOvT := "PLACED BY YOU"
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_sk" (sHSFOvT)
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_str" 0
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mfx"
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_fx" fHSFOvA
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mfy"
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_fy" fHSFOvA
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_has" 1
+		Else
+			Let sHSFOvS := "NO MARKER CAN GO THERE"
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+		EndIf
+	EndIf
+	; the message on the card for a few refreshes, then the player's own marker and the quest targets read again
+	If Eval (Sv_Length sHSFOvS) > 1
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_ms" (sHSFOvS)
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mst" 12
+	EndIf
+	If iHSFOvOp != 1
+		Let rHSFOvFn := CompileScript "OVUM\MpFill.gek"
+		Call rHSFOvFn 2
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\MpCard.gek"
+	Call rHSFOvFn
+	Sv_Destruct sHSFOvS, sHSFOvT
+
+End

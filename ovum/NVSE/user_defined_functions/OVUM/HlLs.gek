@@ -1,0 +1,93 @@
+Int iHSFOvO
+Int iHSFOvI
+Int iHSFOvL
+Int iHSFOvK
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvD
+Float fHSFOvE
+Ref rHSFOvFn
+
+Begin Function { iHSFOvO, iHSFOvI, iHSFOvL }
+
+	; O.V.U.M. 0.61: the game's own one-limb treatment for the limb picked on the HEALTH figure, without Aid Addon
+	; (OVUM.dll OVUM:Limb, editor/ovum/limbpick.h: while armed the game's GetStatusResult answers the picked limb for
+	; the item's Value-and-Parts / Limb-Condition effects on the player, as the Stats menu's CND page does).
+	; op 1: 1 while a picked limb counts for item iHSFOvI (1 Stimpak, 2 Doctor's Bag) now - Aid Addon not loaded,
+	;   OVUM.dll's calls patched, the winning record has such an effect whose conditions hold for the player (the
+	;   game's Doctor's Bag: Hardcore only, else it mends every limb by its script), and not the Stimpak in Hardcore
+	; op 2: arm item iHSFOvI for limb iHSFOvL (0 head .. 5 right leg) just before it is used - 1 = armed
+	; op 3: clear it (the Tick 20 frames later, the panel's close), the log line of the use
+	; op 4: the Tick - counts _lsw down, op 3 at 0
+	Let fHSFOvA := 0
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM") != 1
+		SetFunctionValue fHSFOvA
+		Return
+	EndIf
+	If iHSFOvO == 1
+		If Eval (IsModLoaded "Aid Addon.esp") != 1
+			Let iHSFOvK := Player.IsHardcore
+			If iHSFOvI == 2 || iHSFOvK != 1
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsr" 0
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsi" iHSFOvI
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsq" 1
+				DispatchEventAlt "OVUM:Limb"
+				Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsr"
+			EndIf
+		EndIf
+	ElseIf iHSFOvO == 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsr" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsi" iHSFOvI
+		Let iHSFOvK := 25 + iHSFOvL
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsav" iHSFOvK
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsq" 2
+		DispatchEventAlt "OVUM:Limb"
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsr"
+		If fHSFOvA == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsw" 20
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsu" iHSFOvI
+			Let iHSFOvK := iHSFOvL + 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsl" iHSFOvK
+			Let rHSFOvFn := CompileScript "OVUM\HlLimb.gek"
+			Let fHSFOvB := Call rHSFOvFn iHSFOvL
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsc" fHSFOvB
+			Let rHSFOvFn := CompileScript "OVUM\HlUse.gek"
+			Let iHSFOvK := iHSFOvI - 1
+			Let fHSFOvB := Call rHSFOvFn iHSFOvK
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsn" fHSFOvB
+		EndIf
+	ElseIf iHSFOvO == 4
+		Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsw"
+		If fHSFOvB > 0
+			Let fHSFOvB -= 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsw" fHSFOvB
+			If fHSFOvB <= 0
+				Let iHSFOvO := 3
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvO == 3
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsw" 0
+		Let iHSFOvI := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsu"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsr" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsq" 3
+		DispatchEventAlt "OVUM:Limb"
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsr"
+		If iHSFOvI > 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsu" 0
+			Let iHSFOvL := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsl"
+			Let rHSFOvFn := CompileScript "OVUM\HlLimb.gek"
+			Let iHSFOvK := iHSFOvL - 1
+			Let fHSFOvB := Call rHSFOvFn iHSFOvK
+			Let rHSFOvFn := CompileScript "OVUM\HlUse.gek"
+			Let iHSFOvK := iHSFOvI - 1
+			Let fHSFOvD := Call rHSFOvFn iHSFOvK
+			Let fHSFOvC := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsc"
+			Let fHSFOvE := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsn"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: HEALTH limb use - item %g (1 Stimpak 2 Doctor's Bag), limb %g (1 head .. 6 right leg): %.0f -> %.0f, %.0f effect(s) aimed at it, items %.0f -> %.0f" iHSFOvI iHSFOvL fHSFOvC fHSFOvB fHSFOvA fHSFOvE fHSFOvD
+		EndIf
+	EndIf
+	SetFunctionValue fHSFOvA
+
+End

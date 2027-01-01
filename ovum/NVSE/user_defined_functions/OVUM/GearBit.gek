@@ -1,0 +1,21 @@
+Float fHSFOvM
+Int iHSFOvBit
+Float fHSFOvP
+Float fHSFOvQ
+Int iHSFOvI
+
+Begin Function { fHSFOvM, iHSFOvBit }
+
+	; O.V.U.M. 0.41: bit iHSFOvBit (0..31) of the mask fHSFOvM, 0 or 1 - a UDF file cannot use bit operators
+	Let fHSFOvP := 1
+	If iHSFOvBit > 0
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvBit
+			Let fHSFOvP := fHSFOvP * 2
+			Let iHSFOvI += 1
+		Loop
+	EndIf
+	Let fHSFOvQ := (Floor (fHSFOvM / fHSFOvP)) - 2 * (Floor (fHSFOvM / (fHSFOvP * 2)))
+	SetFunctionValue fHSFOvQ
+
+End

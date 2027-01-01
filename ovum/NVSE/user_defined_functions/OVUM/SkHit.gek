@@ -1,0 +1,79 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvA
+Float fHSFOvY0
+Float fHSFOvDy
+Float fHSFOvRw
+Ref rHSFOvFn
+String_Var sHSFOvT
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. SKILLS: what of the page the cursor (panel units) is over. 200..202 the sub-tabs Ks0..Ks2, on PERKS
+	; 210..(209 + rows) a perk row P0.. (0.47: Pv _rows, 19 / 13) (only rows in use, _has 1), 232 the perk scroll bar Ps (0.33, was PREV / NEXT 230 / 231),
+	; -1 nothing (SkBuild.gek).
+	; 0.27: the click areas come from the SKILLS look (x / y, _hw / _hh - HitBox.gek). The perk rows are one column the
+	; same distance apart (the look's contract): the row under the cursor is found from P0's y and P1's y, then tested.
+	; 0.47: the number of perk rows comes from the look (Pv _rows: 19 in the full-screen look, 13 before - no trait = 13)
+	Let fHSFOvRw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/_rows"
+	If fHSFOvRw < 1
+		Let fHSFOvRw := 13
+	EndIf
+	Let iHSFOvH := 0 - 1
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_on") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\HitBox.gek"
+	If Eval (IsFormValid rHSFOvFn) == 0
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 3
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/S/Ks" + $iHSFOvI
+		Let fHSFOvA := Call rHSFOvFn sHSFOvT fHSFOvMx fHSFOvMy
+		If fHSFOvA == 1
+			Let iHSFOvH := 200 + iHSFOvI
+			Let iHSFOvI := 3
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If iHSFOvH < 0
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sub") == 1
+			; 0.33: the scroll bar first (232), while it shows
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_on") == 1
+				Let fHSFOvA := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps" fHSFOvMx fHSFOvMy
+				If fHSFOvA == 1
+					Let iHSFOvH := 232
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFOvI := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sub"
+		If iHSFOvH < 0 && iHSFOvI == 1
+			Let fHSFOvY0 := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/P0/y"
+			Let fHSFOvDy := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/P1/y") - fHSFOvY0
+			If fHSFOvDy > 0 && fHSFOvMy >= fHSFOvY0
+				Let iHSFOvI := Floor ((fHSFOvMy - fHSFOvY0) / fHSFOvDy)
+				If iHSFOvI < fHSFOvRw
+					Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/P" + $iHSFOvI
+					If Eval (GetUIFloat (sHSFOvT + "/_has")) == 1
+						Let fHSFOvA := Call rHSFOvFn sHSFOvT fHSFOvMx fHSFOvMy
+						If fHSFOvA == 1
+							Let iHSFOvH := 210 + iHSFOvI
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvH
+	Sv_Destruct sHSFOvT
+
+End

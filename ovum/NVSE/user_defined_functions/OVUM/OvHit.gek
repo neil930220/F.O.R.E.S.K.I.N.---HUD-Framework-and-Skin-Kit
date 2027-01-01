@@ -1,0 +1,40 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+String_Var sHSFOvT
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. OVERALL: what of the page the cursor (panel units) is over. 20..24 the sub-tabs Ot0..Ot4 GENERAL / COMBAT
+	; / SURVIVAL / RECORDS / REPUTATION (0.57), -1 nothing. 0.23: each Ot rect's x / y and its traits _hw / _hh (the click area) come from the look
+	; file (OvLook*.gek), so a moved or resized tab still answers where it is drawn.
+	Let iHSFOvH := 0 - 1
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O/Ot4") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_on") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 5
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/O/Ot" + $iHSFOvI
+		Let fHSFOvX := fHSFOvMx - (GetUIFloat (sHSFOvT + "/x"))
+		Let fHSFOvY := fHSFOvMy - (GetUIFloat (sHSFOvT + "/y"))
+		Let fHSFOvW := GetUIFloat (sHSFOvT + "/_hw")
+		Let fHSFOvH := GetUIFloat (sHSFOvT + "/_hh")
+		If fHSFOvX >= 0 && fHSFOvY >= 0 && fHSFOvX < fHSFOvW && fHSFOvY < fHSFOvH
+			Let iHSFOvH := 20 + iHSFOvI
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	Sv_Destruct sHSFOvT
+	SetFunctionValue iHSFOvH
+
+End

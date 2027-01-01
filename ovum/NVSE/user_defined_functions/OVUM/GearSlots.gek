@@ -1,0 +1,387 @@
+Begin Function {}
+
+	; O.V.U.M. M2: the worn slots of the GEAR page. S0 headwear (biped slot 0 head, else 10 hat), S1 eyewear (11),
+	; S2 mask (14), S3 outfit / armour (2 upper body), S4 the weapon in hands (5) with its ammo. Fallout holds one
+	; weapon, so S5 SIDEARM / S6 MELEE are the first pistol / melee weapon on the hotkeys 1-8 (not the one in hands).
+	; A piece that fills several slots (a helmet with goggles) shows once, in the first. Left on the player per slot:
+	; *OVUMSl base form, *OVUMSs biped slot (-1 = a hotkey), *OVUMSk hotkey, *OVUMSc condition 0..1 (-1 none).
+	; 0.40 (Bald 12-20 18:13, "fixed slots for the common ones + an OTHER list"): S7 BACKPACK (biped 7), S8 RIG (the
+	; first of Body AddOn 1..3 = 17 18 19), S9 GLOVES (3 left hand, else 4 right hand), S10 NECK (8 necklace, else 15
+	; choker) - a piece already shown in an earlier slot is skipped (a candidate further on is taken). Every other worn
+	; apparel (biped 0..19 without 5 weapon and 6 Pip-Boy, once per base form) goes to the OTHER list: on the player at
+	; *OVUMSl / Ss / Sk / Sc 11 + k, the count in Ow _n (GearOw.gek fills the rows). Worn things stay out of the grid
+	; (GearList.gek), so each one is in exactly one place. Mod gear in this load order (ARMO biped flags, 254 plugins):
+	; backpacks 7 (Hub Trader Backpack, Carry Sack - Large), belts / holsters / small sacks 18, coats and outfit layers
+	; 17, gloves 3 or 4, scarves 8, collars 15, bandanas 1 + 9 (-> OTHER).
+	Ref rHSFOvB
+	Ref rHSFOvR
+	Ref rHSFOvHd
+	Ref rHSFOvEy
+	Ref rHSFOvBd
+	Ref rHSFOvWp
+	Ref rHSFOvSd
+	Ref rHSFOvMl
+	Ref rHSFOvAm
+	Ref rHSFOvPic
+	Ref rHSFOvPut
+	Ref rHSFOvC
+	Ref rHSFOvNo
+	Ref rHSFOvFn
+	Ref rHSFOvPp
+	Int iHSFOvPi
+	Int iHSFOvB
+	Int iHSFOvI2
+	Int iHSFOvCn
+	Int iHSFOvLd
+	Int iHSFOvTot
+	Int iHSFOvSa
+	Int iHSFOvOc
+	Int iHSFOvJ
+	Float fHSFOvSg
+	String_Var sHSFOvK
+	String_Var sHSFOvLg
+	Array_Var aHSFOvSh
+	Array_Var aHSFOvAll
+	Array_Var aHSFOvCd
+	Int iHSFOvN
+	Int iHSFOvK
+	Int iHSFOvHas
+	Int iHSFOvSlot
+	Int iHSFOvKey
+	Int iHSFOvSdK
+	Int iHSFOvMlK
+	Int iHSFOvWt
+	Int iHSFOvMx
+	Float fHSFOvCw
+	Float fHSFOvMax
+	Float fHSFOvCur
+	Float fHSFOvW
+	Float fHSFOvH
+	Float fHSFOvA
+	Float fHSFOvB
+	Float fHSFOvZ
+	Float fHSFOvIx
+	Float fHSFOvIy
+	String_Var sHSFOvT
+	String_Var sHSFOvNm
+	String_Var sHSFOvQ
+	String_Var sHSFOvI
+	Array_Var aHSFOvW
+	Array_Var aHSFOvH
+	Array_Var aHSFOvNm
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/S6") != 1
+		Return
+	EndIf
+	Let rHSFOvPic := CompileScript "OVUM\Pic.gek"
+	Let rHSFOvPut := CompileScript "OVUM\PicPut.gek"
+	; 0.41: a Pip-Boy part (the Pip-Boy, its glove) never fills a slot or the OTHER list (GearPip.gek)
+	Let rHSFOvPp := CompileScript "OVUM\GearPip.gek"
+	Let aHSFOvNm := Ar_List "HEADWEAR", "EYEWEAR", "MASK", "OUTFIT / ARMOR", "WEAPON", "SIDEARM", "MELEE", "BACKPACK", "RIG", "GLOVES", "NECK"
+	Let aHSFOvSh := Ar_Construct "StringMap"
+	Let aHSFOvAll := Ar_Construct "StringMap"
+	Let sHSFOvLg := " "
+	Let rHSFOvBd := PlayerRef.GetEquippedObject 2
+	Let rHSFOvWp := PlayerRef.GetEquippedObject 5
+	Let rHSFOvHd := PlayerRef.GetEquippedObject 0
+	Let iHSFOvSlot := 0
+	If Eval IsFormValid rHSFOvHd
+		If Eval (rHSFOvHd == rHSFOvBd)
+			Let rHSFOvHd := PlayerRef.GetEquippedObject 10
+			Let iHSFOvSlot := 10
+		EndIf
+	Else
+		Let rHSFOvHd := PlayerRef.GetEquippedObject 10
+		Let iHSFOvSlot := 10
+	EndIf
+	PlayerRef.AuxVarSetFlt "*OVUMSh" iHSFOvSlot
+	Let rHSFOvEy := PlayerRef.GetEquippedObject 11
+	; the hotkeys: the first pistol and the first melee weapon that are not in hands (JIP GetHotkeyItemRef 1-8)
+	Let iHSFOvSdK := 0
+	Let iHSFOvMlK := 0
+	Let iHSFOvK := 1
+	While iHSFOvK <= 8
+		Let rHSFOvR := GetHotkeyItemRef iHSFOvK
+		If Eval IsFormValid rHSFOvR
+			Let rHSFOvB := rHSFOvR.GetBaseObject
+			If Eval IsFormValid rHSFOvB
+				If Eval (GetType rHSFOvB) == 40
+					If Eval (rHSFOvB != rHSFOvWp)
+						Let iHSFOvWt := GetWeaponType rHSFOvB
+						If iHSFOvWt == 3 || iHSFOvWt == 4
+							If iHSFOvSdK == 0
+								Let rHSFOvSd := rHSFOvB
+								Let iHSFOvSdK := iHSFOvK
+							EndIf
+						ElseIf iHSFOvWt <= 2
+							If iHSFOvMlK == 0
+								Let rHSFOvMl := rHSFOvB
+								Let iHSFOvMlK := iHSFOvK
+							EndIf
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFOvK += 1
+	Loop
+
+	Let iHSFOvN := 0
+	While iHSFOvN < 11
+		Let iHSFOvHas := 0
+		Let iHSFOvSlot := 0 - 1
+		Let iHSFOvKey := 0
+		Let fHSFOvCw := 0 - 1
+		If iHSFOvN == 0
+			Let rHSFOvB := rHSFOvHd
+			Let iHSFOvSlot := PlayerRef.AuxVarGetFlt "*OVUMSh"
+		ElseIf iHSFOvN == 1
+			Let rHSFOvB := rHSFOvEy
+			Let iHSFOvSlot := 11
+		ElseIf iHSFOvN == 2
+			Let rHSFOvB := PlayerRef.GetEquippedObject 14
+			Let iHSFOvSlot := 14
+		ElseIf iHSFOvN == 3
+			Let rHSFOvB := rHSFOvBd
+			Let iHSFOvSlot := 2
+		ElseIf iHSFOvN == 4
+			Let rHSFOvB := rHSFOvWp
+			Let iHSFOvSlot := 5
+		ElseIf iHSFOvN == 5
+			Let rHSFOvB := rHSFOvSd
+			Let iHSFOvKey := iHSFOvSdK
+		ElseIf iHSFOvN == 6
+			Let rHSFOvB := rHSFOvMl
+			Let iHSFOvKey := iHSFOvMlK
+		Else
+			; 0.40: S7..S10 - the first worn piece of the slot's biped places that no earlier slot shows
+			If iHSFOvN == 7
+				Let aHSFOvCd := Ar_List 7
+			ElseIf iHSFOvN == 8
+				Let aHSFOvCd := Ar_List 17, 18, 19
+			ElseIf iHSFOvN == 9
+				Let aHSFOvCd := Ar_List 3, 4
+			Else
+				Let aHSFOvCd := Ar_List 8, 15
+			EndIf
+			Let rHSFOvB := rHSFOvNo
+			Let iHSFOvCn := Ar_Size aHSFOvCd
+			Let iHSFOvI2 := 0
+			While iHSFOvI2 < iHSFOvCn
+				Let iHSFOvB := aHSFOvCd[iHSFOvI2]
+				Let rHSFOvC := PlayerRef.GetEquippedObject iHSFOvB
+				Let iHSFOvPi := 1
+				If Eval IsFormValid rHSFOvC
+					Let iHSFOvPi := Call rHSFOvPp rHSFOvC
+				EndIf
+				If iHSFOvPi == 0
+					Let sHSFOvK := Sv_Construct "%i" rHSFOvC
+					If Eval (Ar_HasKey aHSFOvSh sHSFOvK) == 0
+						Let rHSFOvB := rHSFOvC
+						Let iHSFOvSlot := iHSFOvB
+						Let iHSFOvI2 := iHSFOvCn
+					EndIf
+				EndIf
+				Let iHSFOvI2 += 1
+			Loop
+		EndIf
+		If iHSFOvN == 5 || iHSFOvN == 6
+			If iHSFOvKey > 0
+				Let iHSFOvHas := 1
+			EndIf
+		ElseIf Eval IsFormValid rHSFOvB
+			Let iHSFOvHas := 1
+			If iHSFOvN <= 2
+				If Eval (rHSFOvB == rHSFOvBd)
+					Let iHSFOvHas := 0
+				EndIf
+			EndIf
+			If iHSFOvN == 1 || iHSFOvN == 2
+				If Eval (rHSFOvB == rHSFOvHd)
+					Let iHSFOvHas := 0
+				EndIf
+			EndIf
+			If iHSFOvN == 2
+				If Eval (rHSFOvB == rHSFOvEy)
+					Let iHSFOvHas := 0
+				EndIf
+			EndIf
+			If iHSFOvN == 4
+				If Eval (GetType rHSFOvB) != 40
+					Let iHSFOvHas := 0
+				EndIf
+			ElseIf iHSFOvN >= 7
+				If Eval (GetType rHSFOvB) != 24
+					Let iHSFOvHas := 0
+				EndIf
+			EndIf
+			; 0.40: the worn apparel shown in a slot (S0..S3, S7..S10), for the OTHER list and the check below
+			If iHSFOvHas == 1
+				If iHSFOvN <= 3 || iHSFOvN >= 7
+					Let sHSFOvK := Sv_Construct "%i" rHSFOvB
+					Let aHSFOvSh[sHSFOvK] := 1
+					If iHSFOvN >= 7
+						Let sHSFOvNm := aHSFOvNm[iHSFOvN]
+						Let sHSFOvLg += "| " + sHSFOvNm + " " + (GetName rHSFOvB) + (Sv_Construct " (biped %g) " iHSFOvSlot)
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvN
+		Let iHSFOvLd := IsComponentLoaded (sHSFOvT)
+		If iHSFOvLd != 1
+			; 0.40: an older GEAR look without S7..S10 - the piece goes to OTHER (not in aHSFOvSh)
+			If iHSFOvN >= 7 && iHSFOvHas == 1
+				Let sHSFOvK := Sv_Construct "%i" rHSFOvB
+				Ar_Erase aHSFOvSh sHSFOvK
+			EndIf
+			Let iHSFOvHas := 0
+		EndIf
+		; 0.25: the slot's size (click area) and picture box from the GEAR look
+		Let fHSFOvW := GetUIFloat (sHSFOvT + "/_hw")
+		Let fHSFOvH := GetUIFloat (sHSFOvT + "/_hh")
+		Let sHSFOvNm := aHSFOvNm[iHSFOvN]
+		If iHSFOvKey > 0
+			Let sHSFOvNm := Sv_Construct "%z   KEY %g" sHSFOvNm iHSFOvKey
+		EndIf
+		If iHSFOvLd == 1
+			SetUIString (sHSFOvT + "/L/string") (sHSFOvNm)
+		EndIf
+		Let sHSFOvQ := " "
+		If iHSFOvHas == 1
+			; condition: current / base health of a worn piece, the game's percent for the weapon in hands
+			If iHSFOvSlot >= 0
+				Let fHSFOvMax := GetHealth rHSFOvB
+				If fHSFOvMax > 0
+					Let fHSFOvCur := PlayerRef.GetEquippedCurrentHealth iHSFOvSlot
+					Let fHSFOvCw := fHSFOvCur / fHSFOvMax
+				EndIf
+				If iHSFOvN == 4
+					Let fHSFOvA := PlayerRef.GetWeaponHealthPerc
+					If fHSFOvA > 0
+						Let fHSFOvCw := fHSFOvA / 100
+					EndIf
+				EndIf
+				If fHSFOvCw > 1
+					Let fHSFOvCw := 1
+				EndIf
+			EndIf
+			If iHSFOvN == 4
+				Let rHSFOvAm := GetPlayerCurrentAmmo
+				If Eval IsFormValid rHSFOvAm
+					Let fHSFOvA := GetPlayerCurrentAmmoRounds
+					Let fHSFOvB := PlayerRef.GetItemCount rHSFOvAm
+					Let sHSFOvQ := (GetName rHSFOvAm) + (Sv_Construct "   %g / %g" fHSFOvA fHSFOvB)
+				EndIf
+			EndIf
+			; the name, cut to the slot's width: 0.46 the look says how many letters fit (_nc), without it about 9.5
+			; units a letter
+			Let sHSFOvNm := GetName rHSFOvB
+			Let fHSFOvZ := 9.5
+			If iHSFOvN == 4
+				Let fHSFOvZ := 12
+			EndIf
+			Let iHSFOvMx := Floor ((fHSFOvW - 16) / fHSFOvZ)
+			Let fHSFOvZ := GetUIFloat (sHSFOvT + "/_nc")
+			If fHSFOvZ >= 4
+				Let iHSFOvMx := fHSFOvZ
+			EndIf
+			If Eval (Sv_Length sHSFOvNm) > iHSFOvMx
+				Let sHSFOvNm := sHSFOvNm[0:(iHSFOvMx - 3)] + ".."
+			EndIf
+			Call rHSFOvPic rHSFOvB
+			Let fHSFOvIx := GetUIFloat (sHSFOvT + "/_ix")
+			Let fHSFOvIy := GetUIFloat (sHSFOvT + "/_iy")
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/_iw")
+			Let fHSFOvB := GetUIFloat (sHSFOvT + "/_ih")
+			Let sHSFOvI := sHSFOvT + "/I"
+			Call rHSFOvPut sHSFOvI fHSFOvIx fHSFOvIy fHSFOvA fHSFOvB 2
+			PlayerRef.AuxVarSetRef "*OVUMSl" rHSFOvB iHSFOvN
+		Else
+			Let sHSFOvNm := "-"
+			Let rHSFOvB := PlayerRef
+			PlayerRef.AuxVarSetRef "*OVUMSl" rHSFOvB iHSFOvN
+		EndIf
+		If iHSFOvLd == 1
+			SetUIString (sHSFOvT + "/N/string") (sHSFOvNm)
+			SetUIString (sHSFOvT + "/Q/string") (sHSFOvQ)
+			SetUIFloat (sHSFOvT + "/_has") iHSFOvHas
+			SetUIFloat (sHSFOvT + "/_cw") fHSFOvCw
+		EndIf
+		PlayerRef.AuxVarSetFlt "*OVUMSs" iHSFOvSlot iHSFOvN
+		PlayerRef.AuxVarSetFlt "*OVUMSk" iHSFOvKey iHSFOvN
+		PlayerRef.AuxVarSetFlt "*OVUMSc" fHSFOvCw iHSFOvN
+		Let iHSFOvN += 1
+	Loop
+	; 0.40: the OTHER list - every worn apparel no slot shows, in biped order, once per base form (*OVUMSl 11 + k)
+	Let iHSFOvTot := 0
+	Let iHSFOvSa := 0
+	Let iHSFOvOc := 0
+	Let iHSFOvB := 0
+	While iHSFOvB < 20
+		If iHSFOvB != 5 && iHSFOvB != 6
+			Let rHSFOvC := PlayerRef.GetEquippedObject iHSFOvB
+			Let iHSFOvPi := 1
+			If Eval IsFormValid rHSFOvC
+				Let iHSFOvPi := Call rHSFOvPp rHSFOvC
+			EndIf
+			If iHSFOvPi == 0
+				Let sHSFOvK := Sv_Construct "%i" rHSFOvC
+				If Eval (Ar_HasKey aHSFOvAll sHSFOvK) == 0
+					Let aHSFOvAll[sHSFOvK] := 1
+					If Eval (GetType rHSFOvC) == 24
+						Let iHSFOvTot += 1
+						If Eval (Ar_HasKey aHSFOvSh sHSFOvK) == 1
+							Let iHSFOvSa += 1
+						Else
+							Let iHSFOvJ := 11 + iHSFOvOc
+							Let fHSFOvCw := 0 - 1
+							Let fHSFOvMax := GetHealth rHSFOvC
+							If fHSFOvMax > 0
+								Let fHSFOvCur := PlayerRef.GetEquippedCurrentHealth iHSFOvB
+								Let fHSFOvCw := fHSFOvCur / fHSFOvMax
+								If fHSFOvCw > 1
+									Let fHSFOvCw := 1
+								EndIf
+							EndIf
+							PlayerRef.AuxVarSetRef "*OVUMSl" rHSFOvC iHSFOvJ
+							PlayerRef.AuxVarSetFlt "*OVUMSs" iHSFOvB iHSFOvJ
+							PlayerRef.AuxVarSetFlt "*OVUMSk" 0 iHSFOvJ
+							PlayerRef.AuxVarSetFlt "*OVUMSc" fHSFOvCw iHSFOvJ
+							Let sHSFOvLg += "| OTHER " + (GetName rHSFOvC) + (Sv_Construct " (biped %g) " iHSFOvB)
+							Let iHSFOvOc += 1
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFOvB += 1
+	Loop
+	; missing = worn apparel in neither a slot nor OTHER (by construction 0 - a slot shown that is not worn any more
+	; would make it negative)
+	Let iHSFOvJ := iHSFOvTot - iHSFOvSa - iHSFOvOc
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Ow") == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_n" iHSFOvOc
+		Let rHSFOvFn := CompileScript "OVUM\GearOw.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	EndIf
+	Let fHSFOvSg := iHSFOvTot * 10000 + iHSFOvSa * 100 + iHSFOvOc
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+		If Eval (PlayerRef.AuxVarGetFlt "*OVUMWs") != fHSFOvSg
+			PlayerRef.AuxVarSetFlt "*OVUMWs" fHSFOvSg
+			Let sHSFOvLg := (Sv_Construct "ovum: GEAR worn: %g items, slots %g, other %g, missing %g " iHSFOvTot iHSFOvSa iHSFOvOc iHSFOvJ) + sHSFOvLg
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFOvLg
+		EndIf
+	EndIf
+	Let aHSFOvSh := Ar_Null
+	Let aHSFOvAll := Ar_Null
+	Let aHSFOvCd := Ar_Null
+	Sv_Destruct sHSFOvK, sHSFOvLg
+	Let aHSFOvW := Ar_Null
+	Let aHSFOvH := Ar_Null
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvT, sHSFOvNm, sHSFOvQ, sHSFOvI
+
+End

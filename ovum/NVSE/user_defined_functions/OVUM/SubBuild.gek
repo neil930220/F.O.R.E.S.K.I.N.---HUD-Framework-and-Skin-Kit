@@ -1,0 +1,76 @@
+Int iHSFOvV
+Int iHSFOvR
+Int iHSFOvS
+Float fHSFOvT0
+Ref rHSFOvFn
+String_Var sHSFOvP
+String_Var sHSFOvN
+String_Var sHSFOvL
+String_Var sHSFOvE
+String_Var sHSFOvX
+
+Begin Function { iHSFOvV }
+
+	; O.V.U.M. 0.57: one view of a page with sub-tabs, built the first time it shows. iHSFOvV: 0 NOTES P/D/Nt, 1 CHALLENGES
+	; P/D/Cg, 2 RADIO P/D/Rd (shown while DATA's _sub is 0 / 1 / 2), 3 RECORDS P/O/Rc, 4 REPUTATION P/O/Rp (shown while
+	; OVERALL's _sub is 3 / 4). Its tiles come from the look file (tools/ovum/look: notes_A challenges_A radio_A records_A
+	; reputation_A -> NtLook CgLook RdLook RcLook RpLook). Returns 1 when the view is there.
+	; Traits of a view: _iw _ih the size of its picture (NOTES Im, RECORDS Ki), _nx the radio's needle, the rest
+	; is the filling script's own: _n how many, _top the first one shown, _pg _pgn page / pages, _sel the picked one, _flt the filter.
+	Let sHSFOvP := "P/D"
+	Let iHSFOvS := iHSFOvV
+	If iHSFOvV == 0
+		Let sHSFOvN := "Nt"
+		Let sHSFOvE := "Sb"
+	ElseIf iHSFOvV == 1
+		Let sHSFOvN := "Cg"
+		Let sHSFOvE := "Pg"
+	ElseIf iHSFOvV == 2
+		Let sHSFOvN := "Rd"
+		Let sHSFOvE := "NdF"
+	ElseIf iHSFOvV == 3
+		Let sHSFOvP := "P/O"
+		Let sHSFOvN := "Rc"
+		Let sHSFOvE := "R24"
+	Else
+		Let sHSFOvP := "P/O"
+		Let sHSFOvN := "Rp"
+		Let sHSFOvE := "Rz"
+	EndIf
+	Let sHSFOvL := sHSFOvN + "Look.gek"
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/" + sHSFOvP
+	Let iHSFOvR := 0
+	If Eval (IsComponentLoaded (sHSFOvP + "/" + sHSFOvN)) == 1
+		If Eval (IsComponentLoaded (sHSFOvP + "/" + sHSFOvN + "/" + sHSFOvE)) == 1
+			Let iHSFOvR := 1
+		EndIf
+	Else
+		Let fHSFOvT0 := GetTimePlayed 0
+		Let sHSFOvX := Sv_Construct "<rect name=%q%z%q><locus>1</locus><x>0</x><y>0</y><depth>4</depth><visible><copy src=%qparent()%q trait=%q_sub%q/><eq>%g</eq></visible>" sHSFOvN iHSFOvS
+		Let sHSFOvX += Sv_Construct "<_iw>0</_iw><_ih>0</_ih><_nx>0</_nx><_n>0</_n><_top>0</_top><_pg>0</_pg><_pgn>1</_pgn><_sel>0</_sel><_flt>0</_flt><_sf>0</_sf>"
+		; 0.59.1: RECORDS takes from the scripts the karma (DtShow.gek) and the counters of mods (DtXs.gek: _xjg, _xv<i>
+		; _xl<i>) - SetUIFloat makes no trait the XML did not declare, so they are declared here
+		If iHSFOvV == 3
+			Let sHSFOvX += "<_karma>0</_karma><_xjg>0</_xjg><_xv0>0</_xv0><_xv1>0</_xv1><_xv2>0</_xv2><_xv3>0</_xv3><_xv4>0</_xv4><_xv5>0</_xv5><_xv6>0</_xv6><_xv7>0</_xv7><_xv8>0</_xv8>"
+			Let sHSFOvX += "<_xl0>0</_xl0><_xl1>0</_xl1><_xl2>0</_xl2><_xl3>0</_xl3><_xl4>0</_xl4><_xl5>0</_xl5><_xl6>0</_xl6><_xl7>0</_xl7><_xl8>0</_xl8>"
+		EndIf
+		Let sHSFOvX += "</rect> "
+		InjectUIComponent (sHSFOvP) "%z " sHSFOvX
+		Let rHSFOvFn := CompileScript ("OVUM\" + sHSFOvL)
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: %z did not compile - see nvse.log" sHSFOvL
+		EndIf
+		If Eval (IsComponentLoaded (sHSFOvP + "/" + sHSFOvN + "/" + sHSFOvE)) == 1
+			Let iHSFOvR := 1
+			Let fHSFOvT0 := (GetTimePlayed 0) - fHSFOvT0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: view %z built in %.0f ms" sHSFOvN fHSFOvT0
+		Else
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: view %z did not build its tiles (no %z) - see nvse.log" sHSFOvN sHSFOvE
+		EndIf
+	EndIf
+	Sv_Destruct sHSFOvP, sHSFOvN, sHSFOvL, sHSFOvE, sHSFOvX
+	SetFunctionValue iHSFOvR
+
+End

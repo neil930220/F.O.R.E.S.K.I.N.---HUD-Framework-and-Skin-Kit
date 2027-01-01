@@ -1,0 +1,143 @@
+Int iHSFOvOp
+Int iHSFOvS
+Int iHSFOvN
+Int iHSFOvI
+Int iHSFOvW
+Int iHSFOvE
+Int iHSFOvF
+Int iHSFOvR
+Int iHSFOvTy
+Int iHSFOvMf
+Int iHSFOvZ
+Float fHSFOvNow
+Float fHSFOvT
+Float fHSFOvH
+Float fHSFOvM
+Float fHSFOvA
+Ref rHSFOvB
+Ref rHSFOvX
+Ref rHSFOvC
+Array_Var aHSFOvIt
+
+Begin Function { iHSFOvOp }
+
+	; O.V.U.M. 0.62.3: the worn weapon put back in hand after FIT MOD (BnMod.gek), some frames after the UnequipItem.
+	; Game run 01-01 18:48: right after UnequipItem the modded copy still said IsEquipped 1, and EquipMe on it in the
+	; same frame did nothing lasting - the pending unequip then took the gun off, the hands stayed empty. The stock
+	; WEAPON MODS menu takes a worn weapon off at open and puts it on at close (0x0088C790 / 0x0088C650), frames apart.
+	; The copy: base form *OVUMMeB, condition *OVUMMeH, mods *OVUMMeM (set by BnMod.gek). OVUM traits: _meq the step
+	; (1 wait until no copy of it says worn - if the copy itself still says worn after 2 s the game kept it in
+	; hand and that is left as it is - 2 check that it is worn), _met when the step began (ms), _men frames in
+	; the step, _mer equips tried. iHSFOvOp 1 = start, 2 = every frame while _meq is not 0 (Tick.gek, also with the
+	; panel closed and in menu mode). Two tries, each logged; if both fail the gun stays in the bag with its mod.
+	Let fHSFOvNow := GetTimePlayed 0
+	If iHSFOvOp == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_met" fHSFOvNow
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_men" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mer" 0
+		Let fHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMMeH"
+		Let fHSFOvM := PlayerRef.AuxVarGetFlt "*OVUMMeM"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: WEAPON MODS - worn copy taken off for the new part (%.1f hp, mods %.0f), put back once the game has let go of it" fHSFOvH fHSFOvM
+		Return
+	EndIf
+	Let iHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq"
+	If iHSFOvS == 0
+		Return
+	EndIf
+	Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMMeB"
+	If Eval IsFormValid rHSFOvB
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq" 0
+		Return
+	EndIf
+	Let fHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMMeH"
+	Let fHSFOvM := PlayerRef.AuxVarGetFlt "*OVUMMeM"
+	Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_met"
+	Let iHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_men"
+	Let iHSFOvN += 1
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_men" iHSFOvN
+	Let iHSFOvR := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mer"
+	; every copy of it: iHSFOvW = one still says worn, rHSFOvC = the very copy (condition 0.06 either way, the mods),
+	; iHSFOvE = that copy says worn
+	Let iHSFOvW := 0
+	Let iHSFOvE := 0
+	Let iHSFOvF := 0
+	Let iHSFOvTy := GetType rHSFOvB
+	Let aHSFOvIt := PlayerRef.GetAllItemRefs iHSFOvTy 0 0 0
+	Let iHSFOvZ := Ar_Size aHSFOvIt
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvZ
+		Let rHSFOvX := aHSFOvIt[iHSFOvI]
+		If Eval (rHSFOvX.GetBaseObject) == rHSFOvB
+			Let iHSFOvMf := rHSFOvX.IsEquipped
+			If iHSFOvMf == 1
+				Let iHSFOvW := 1
+			EndIf
+			If iHSFOvF == 0
+				Let fHSFOvA := (rHSFOvX.GetItemRefCurrentHealth 0) - fHSFOvH
+				Let iHSFOvMf := rHSFOvX.GetWeaponRefModFlags
+				If fHSFOvA > (0 - 0.06) && fHSFOvA < 0.06 && iHSFOvMf == fHSFOvM
+					Let rHSFOvC := rHSFOvX
+					Let iHSFOvF := 1
+					Let iHSFOvE := rHSFOvX.IsEquipped
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	Let aHSFOvIt := Ar_Null
+	Let fHSFOvA := fHSFOvNow - fHSFOvT
+	If iHSFOvS == 1
+		; at least two frames, then as soon as no copy says worn - at most 2 s
+		If iHSFOvN < 2
+			Return
+		EndIf
+		If iHSFOvW == 1 && fHSFOvA < 2000
+			Return
+		EndIf
+		If iHSFOvF == 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq" 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: WEAPON MODS - the modded copy (%.1f hp, mods %.0f) is not in the inventory any more - nothing equipped" fHSFOvH fHSFOvM
+			MessageEx "O.V.U.M.: the modded weapon could not be put back in hand - look for it in your inventory"
+			Return
+		EndIf
+		If iHSFOvE == 1
+			; still worn after 2 s: the game kept it in hand (the unequip never came) - the same copy, nothing to do
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" 3
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: WEAPON MODS - the modded copy still says worn after %.0f ms, %g frames - the game kept it in hand, left as it is" fHSFOvA iHSFOvN
+			Return
+		EndIf
+		rHSFOvC.EquipMe
+		Let iHSFOvR += 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mer" iHSFOvR
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: WEAPON MODS - equip %g of the modded copy after %g frames, %.0f ms (a copy still said worn %g, this one %g)" iHSFOvR iHSFOvN fHSFOvA iHSFOvW iHSFOvE
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq" 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_met" fHSFOvNow
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_men" 0
+		Return
+	EndIf
+	; step 2: some frames later - is it worn?
+	If iHSFOvN < 5 || fHSFOvA < 300
+		Return
+	EndIf
+	If iHSFOvF == 1 && iHSFOvE == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" 3
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: WEAPON MODS - the modded copy is worn again (%.1f hp, mods %.0f, equip %g)" fHSFOvH fHSFOvM iHSFOvR
+		Return
+	EndIf
+	If iHSFOvR < 2
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: WEAPON MODS - not worn %.0f ms after equip %g (found %g, a copy says worn %g) - once more" fHSFOvA iHSFOvR iHSFOvF iHSFOvW
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_met" fHSFOvNow
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_men" 0
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" 3
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: WEAPON MODS - the modded copy is still not worn after 2 equips (found %g, a copy says worn %g) - it stays in the inventory with its mod" iHSFOvF iHSFOvW
+	MessageEx "O.V.U.M.: the modded weapon could not be put back in hand - it is in your inventory with its new mod"
+
+End

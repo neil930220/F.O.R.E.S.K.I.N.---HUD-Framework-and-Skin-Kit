@@ -1,0 +1,106 @@
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvQ
+Ref rHSFOvA
+Ref rHSFOvFn
+Float fHSFOvHi
+Float fHSFOvLo
+String_Var sHSFOvId
+
+String_Var sHSFOvLn
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. TASKS: a left click let go on iHSFOvH (TkHit.gek's code) - a sub-tab reads its list, a row picks that
+	; quest, PREV / NEXT turn the page, TRACK makes the picked quest the active one (OVUM.dll, OVUM:Track) or, when it already
+	; is, clears it (JIP ClearActiveQuest).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") != 1
+		Return
+	EndIf
+	If iHSFOvH == 400 || iHSFOvH == 401
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		Let iHSFOvI := iHSFOvH - 400
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_sub" iHSFOvI
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qp" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs" 0
+		Let rHSFOvFn := CompileScript "OVUM\TkList.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	ElseIf iHSFOvH >= 410 && iHSFOvH < 430
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qp"
+		Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_rows"
+		Let fHSFOvA := fHSFOvA * fHSFOvB + iHSFOvH - 410
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs" fHSFOvA
+		Let rHSFOvFn := CompileScript "OVUM\TkRows.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	ElseIf iHSFOvH == 430 || iHSFOvH == 431
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qp"
+		Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qpn"
+		If iHSFOvH == 430
+			Let fHSFOvA -= 1
+		Else
+			Let fHSFOvA += 1
+		EndIf
+		If fHSFOvA >= 0 && fHSFOvA < fHSFOvB
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qp" fHSFOvA
+			Let rHSFOvFn := CompileScript "OVUM\TkRows.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+		EndIf
+	ElseIf iHSFOvH == 440
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs"
+		Let rHSFOvQ := PlayerRef.AuxVarGetRef "*OVUMQs" fHSFOvA
+		If Eval IsFormValid rHSFOvQ
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 1
+			Let rHSFOvA := GetActiveQuest
+			Let fHSFOvB := 0
+			If Eval IsFormValid rHSFOvA
+				If Eval (rHSFOvQ == rHSFOvA)
+					Let fHSFOvB := 1
+				EndIf
+			EndIf
+			If fHSFOvB == 1
+				ClearActiveQuest
+			Else
+				; OVUM.dll: the quest's form id in two 16-bit halves (a float trait cannot hold 32 bits)
+				Let sHSFOvId := Sv_Construct "%i" rHSFOvQ
+				Let fHSFOvHi := ToNumber (sHSFOvId[0:3]) 1
+				Let fHSFOvLo := ToNumber (sHSFOvId[4:7]) 1
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_qfh" fHSFOvHi
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_qfl" fHSFOvLo
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_qok" 0
+				DispatchEventAlt "OVUM:Track"
+				Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_qok"
+				If fHSFOvB == 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: TRACK needs OVUM.dll (NVSE\plugins, game 1.4.0.525) - not loaded"
+				EndIf
+				Let fHSFOvB += 10
+				Sv_Destruct sHSFOvId
+			EndIf
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+				Let sHSFOvLn := (Sv_Construct "ovum: TASKS track %g (1 = was tracked, cleared, 11 = set by OVUM.dll, 10 = no DLL) on " fHSFOvB) + (GetName rHSFOvQ)
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFOvLn
+				Sv_Destruct sHSFOvLn
+			EndIf
+			; the list again: the tracked quest moves to the top
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qp" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs" 0
+			Let rHSFOvFn := CompileScript "OVUM\TkList.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+		EndIf
+	EndIf
+
+End

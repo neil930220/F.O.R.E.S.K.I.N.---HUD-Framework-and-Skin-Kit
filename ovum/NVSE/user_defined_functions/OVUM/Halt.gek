@@ -1,0 +1,47 @@
+Ref rHSFOvFn
+Float fHSFOvA
+Int iHSFOvI
+Begin Function {}
+
+	; O.V.U.M. 0.48: a menu came up by itself (dialogue, message box, level-up, console) or the player died: an open panel
+	; is closed (JIP takes the HUD cursor away in a menu and it does not come back), an opening that waits for the weapon
+	; is dropped, the Pip-Boy key and the hotkeys are the game's while the menu is there. A weapon O.V.U.M. put away
+	; comes out again back in the game (_wpl, Tick.gek).
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo"
+	If fHSFOvA == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpl" 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpn" 0
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on"
+	If fHSFOvA == 1
+		Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+		Call rHSFOvFn 0
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_own"
+	If fHSFOvA == 1
+		EnableControl 14
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_own" 0
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_kd"
+	If fHSFOvA == 1
+		Let rHSFOvFn := CompileScript "OVUM\HkGrab.gek"
+		Call rHSFOvFn 0
+	EndIf
+	; the game's own Pip-Boy, opened another way (the radio hotkey, F1 - F3, another mod): Stock.gek waits until it is
+	; lowered - a real-time Pip-Boy mod shows it in game mode, where O.V.U.M. would take the key back under it
+	Let iHSFOvI := MenuMode 1002
+	If iHSFOvI == 0
+		Let iHSFOvI := MenuMode 1003
+	EndIf
+	If iHSFOvI == 0
+		Let iHSFOvI := MenuMode 1023
+	EndIf
+	If iHSFOvI > 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 3
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stt" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sth" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sru" 0
+	EndIf
+
+End

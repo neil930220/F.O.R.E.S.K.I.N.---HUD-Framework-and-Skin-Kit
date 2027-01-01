@@ -1,0 +1,114 @@
+Ref rHSFOvQ
+Ref rHSFOvA
+Ref rHSFOvFn
+Array_Var aHSFOvQ
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvF
+Int iHSFOvS
+Int iHSFOvPass
+Int iHSFOvTake
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvSz
+String_Var sHSFOvS
+
+Begin Function {}
+
+	; O.V.U.M. TASKS: read the quests of sub-tab K/_sub (0 open, 1 completed - JIP GetQuests: quests with an objective
+	; shown in the Pip-Boy) into AuxVar *OVUMQs 0..n-1, the tracked quest (GetActiveQuest) first. Sets _qn, _qpn (pages
+	; of K _rows), keeps _qp / _qs inside, the count note, the sub-tabs, then shows the page (TkRows.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") != 1
+		Return
+	EndIf
+	Let iHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_sub"
+	If iHSFOvS < 0 || iHSFOvS > 1
+		Let iHSFOvS := 0
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 2
+		Let fHSFOvA := 0
+		If iHSFOvI == iHSFOvS
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/K/Ts" + $iHSFOvI + "/_act") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	Let rHSFOvA := GetActiveQuest
+	Let iHSFOvN := 0
+	Let iHSFOvF := 0
+	Let aHSFOvQ := GetQuests iHSFOvS
+	Let fHSFOvSz := Ar_Size aHSFOvQ
+	If fHSFOvSz > 0
+		Let iHSFOvPass := 0
+		While iHSFOvPass < 2
+			Let iHSFOvI := 0
+			While iHSFOvI < fHSFOvSz
+				Let rHSFOvQ := aHSFOvQ[iHSFOvI]
+				Let iHSFOvTake := 0
+				If Eval IsFormValid rHSFOvQ
+					Let fHSFOvA := 0
+					If Eval IsFormValid rHSFOvA
+						If Eval (rHSFOvQ == rHSFOvA)
+							Let fHSFOvA := 1
+						EndIf
+					EndIf
+					If iHSFOvPass == 0 && fHSFOvA == 1
+						Let iHSFOvTake := 1
+					ElseIf iHSFOvPass == 1 && fHSFOvA == 0
+						Let iHSFOvTake := 1
+					EndIf
+				EndIf
+				If iHSFOvTake == 1
+					PlayerRef.AuxVarSetRef "*OVUMQs" rHSFOvQ iHSFOvN
+					Let iHSFOvN += 1
+					If Eval (GetQuestFlag rHSFOvQ 6) == 1
+						Let iHSFOvF += 1
+					EndIf
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+			Let iHSFOvPass += 1
+		Loop
+	EndIf
+	Let aHSFOvQ := Ar_Null
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qn" iHSFOvN
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_rows"
+	If fHSFOvA < 1
+		Let fHSFOvA := 1
+	EndIf
+	Let fHSFOvB := Floor ((iHSFOvN + fHSFOvA - 1) / fHSFOvA)
+	If fHSFOvB < 1
+		Let fHSFOvB := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qpn" fHSFOvB
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qp"
+	If fHSFOvA >= fHSFOvB
+		Let fHSFOvA := fHSFOvB - 1
+	EndIf
+	If fHSFOvA < 0
+		Let fHSFOvA := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qp" fHSFOvA
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs"
+	If fHSFOvA >= iHSFOvN
+		Let fHSFOvA := iHSFOvN - 1
+	EndIf
+	If fHSFOvA < 0
+		Let fHSFOvA := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs" fHSFOvA
+	If iHSFOvS == 0
+		Let sHSFOvS := Sv_Construct "%g OPEN" iHSFOvN
+	Else
+		Let fHSFOvA := iHSFOvN - iHSFOvF
+		Let sHSFOvS := Sv_Construct "%.0f DONE    %g FAILED" fHSFOvA iHSFOvF
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/K/Tn/string" (sHSFOvS)
+	Sv_Destruct sHSFOvS
+	Let rHSFOvFn := CompileScript "OVUM\TkRows.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	EndIf
+
+End

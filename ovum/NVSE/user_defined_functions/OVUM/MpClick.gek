@@ -1,0 +1,114 @@
+Int iHSFOvH
+Int iHSFOvBt
+Float fHSFOvZ
+Float fHSFOvCx
+Float fHSFOvCy
+Float fHSFOvWx
+Float fHSFOvWy
+Float fHSFOvWs
+Float fHSFOvA
+Ref rHSFOvFn
+String_Var sHSFOvS
+
+Begin Function { iHSFOvH, iHSFOvBt }
+
+	; O.V.U.M. MAP: a click let go on iHSFOvH (MpHit.gek's code), iHSFOvBt 1 left / 2 right. Not after a drag (MpCtl.gek
+	; _dg 3). Left: a marker (600 +) or the player's own (590) is picked - the card shows it with FAST TRAVEL / REMOVE
+	; MARKER (504, MpAct.gek); the map elsewhere drops the pick and zooms in x2 at the cursor. Right on the map: the
+	; player's own marker goes there (on it: taken away). ZOOM + / ZOOM - at the window's middle; ON ME: the player in
+	; the middle (zoom 2 at least). The view glides (MpGo.gek). 0.30: Z3 (505) switches WORLD MAP / LOCAL MAP (MpMode.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") != 1
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dg") == 3
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dg" 0
+		If iHSFOvBt == 1
+			Return
+		EndIf
+	EndIf
+	Let fHSFOvWx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cwx"
+	Let fHSFOvWy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cwy"
+	; 0.46: the side of the map window (the look's Mw)
+	Let fHSFOvWs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/width"
+
+	; ---- right click: the player's own marker
+	If iHSFOvBt == 2
+		Let rHSFOvFn := CompileScript "OVUM\MpAct.gek"
+		If iHSFOvH == 590
+			Call rHSFOvFn 2
+		ElseIf iHSFOvH == 500 || iHSFOvH >= 600
+			Call rHSFOvFn 3
+		EndIf
+		Return
+	EndIf
+
+	; ---- left click (0.48: the card's button has its sounds in MpAct.gek)
+	If iHSFOvH != 504
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+	EndIf
+	If iHSFOvH == 590 || iHSFOvH >= 600
+		; pick it: OVUM:MapHit's name / kind / travel of the marker under the cursor, the frame Hs on the hover box's place
+		Let fHSFOvA := iHSFOvH - 600
+		If iHSFOvH == 590
+			Let fHSFOvA := 0 - 2
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si" fHSFOvA
+		Let sHSFOvS := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_hn"
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_sn" (sHSFOvS)
+		Let sHSFOvS := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_hk"
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_sk" (sHSFOvS)
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_htr"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_str" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hr/_fx"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_fx" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hr/_fy"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_fy" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_has" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mst" 0
+		Let rHSFOvFn := CompileScript "OVUM\MpCard.gek"
+		Call rHSFOvFn
+		Sv_Destruct sHSFOvS
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\MpZoomAt.gek"
+	If iHSFOvH == 500
+		Let fHSFOvA := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hs/_has" 0
+		Call rHSFOvFn 2 fHSFOvWx fHSFOvWy
+		Let rHSFOvFn := CompileScript "OVUM\MpCard.gek"
+		Call rHSFOvFn
+	ElseIf iHSFOvH == 501
+		Let fHSFOvA := fHSFOvWs / 2
+		Call rHSFOvFn 2 fHSFOvA fHSFOvA
+	ElseIf iHSFOvH == 502
+		Let fHSFOvA := fHSFOvWs / 2
+		Call rHSFOvFn 0.5 fHSFOvA fHSFOvA
+	ElseIf iHSFOvH == 503
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_pin") == 1
+			Let fHSFOvZ := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tsz"
+			Let fHSFOvZ := fHSFOvZ / (1.25 * fHSFOvWs)
+			If fHSFOvZ < 2
+				Let fHSFOvZ := 2
+			EndIf
+			Let fHSFOvCx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_px"
+			Let fHSFOvCy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_py"
+			Let rHSFOvFn := CompileScript "OVUM\MpView.gek"
+			Call rHSFOvFn fHSFOvZ fHSFOvCx fHSFOvCy 1
+		EndIf
+	ElseIf iHSFOvH == 505
+		; WORLD MAP / LOCAL MAP (0.30)
+		Let rHSFOvFn := CompileScript "OVUM\MpMode.gek"
+		Call rHSFOvFn
+	ElseIf iHSFOvH == 504
+		; the card's button: REMOVE MARKER on the player's own, else FAST TRAVEL
+		Let rHSFOvFn := CompileScript "OVUM\MpAct.gek"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si") < (0 - 1)
+			Call rHSFOvFn 2
+		Else
+			Call rHSFOvFn 1
+		EndIf
+	EndIf
+
+End

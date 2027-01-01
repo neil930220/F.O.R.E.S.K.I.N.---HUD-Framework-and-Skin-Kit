@@ -1,0 +1,80 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvA
+Float fHSFOvY0
+Float fHSFOvDy
+Ref rHSFOvFn
+String_Var sHSFOvT
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. TASKS: what of the page the cursor (panel units) is over. 400 / 401 the sub-tabs Ts0 / Ts1, 410..429 a
+	; quest row R0, R1 .. (K _rows of them, only rows in use, _has 1), 430 / 431 PREV / NEXT, 440 the TRACK button (when shown), -1 nothing
+	; (TkBuild.gek). 0.28: the click areas come from the TASKS look (x / y, _hw / _hh - HitBox.gek). The quest rows are
+	; one column the same distance apart (the look's contract): the row under the cursor is found from R0's y and R1's
+	; y, then tested.
+	Let iHSFOvH := 0 - 1
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_on") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\HitBox.gek"
+	If Eval (IsFormValid rHSFOvFn) == 0
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 2
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/K/Ts" + $iHSFOvI
+		Let fHSFOvA := Call rHSFOvFn sHSFOvT fHSFOvMx fHSFOvMy
+		If fHSFOvA == 1
+			Let iHSFOvH := 400 + iHSFOvI
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If iHSFOvH < 0
+		Let fHSFOvY0 := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/R0/y"
+		Let fHSFOvDy := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/R1/y") - fHSFOvY0
+		If fHSFOvDy > 0 && fHSFOvMy >= fHSFOvY0
+			Let iHSFOvI := Floor ((fHSFOvMy - fHSFOvY0) / fHSFOvDy)
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_rows"
+			If iHSFOvI < fHSFOvA
+				Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/K/R" + $iHSFOvI
+				If Eval (GetUIFloat (sHSFOvT + "/_has")) == 1
+					Let fHSFOvA := Call rHSFOvFn sHSFOvT fHSFOvMx fHSFOvMy
+					If fHSFOvA == 1
+						Let iHSFOvH := 410 + iHSFOvI
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvH < 0
+		Let fHSFOvA := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/K/Pb0" fHSFOvMx fHSFOvMy
+		If fHSFOvA == 1
+			Let iHSFOvH := 430
+		Else
+			Let fHSFOvA := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/K/Pb1" fHSFOvMx fHSFOvMy
+			If fHSFOvA == 1
+				Let iHSFOvH := 431
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvH < 0
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/Bt/_on") == 1
+			Let fHSFOvA := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/K/Bt" fHSFOvMx fHSFOvMy
+			If fHSFOvA == 1
+				Let iHSFOvH := 440
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvH
+	Sv_Destruct sHSFOvT
+
+End

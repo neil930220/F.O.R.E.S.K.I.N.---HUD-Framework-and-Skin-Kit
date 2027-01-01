@@ -1,0 +1,133 @@
+Int iHSFOvH
+Int iHSFOvBtn
+Int iHSFOvI
+Int iHSFOvS
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvB
+Ref rHSFOvFn
+
+Begin Function { iHSFOvH, iHSFOvBtn }
+
+	; O.V.U.M. M2: a click let go on GEAR target iHSFOvH (GearHit.gek's code), iHSFOvBtn 1 = left, 2 = right. Left
+	; selects a slot / an item, picks a category, presses the action button. Right on a slot or an item
+	; selects it and does its action at once (GearAct.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi") != 1
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_mq" 0
+	Let iHSFOvS := 0
+	If iHSFOvH >= 100 && iHSFOvH <= 106
+		Let iHSFOvS := 1
+	ElseIf iHSFOvH >= 170 && iHSFOvH <= 173
+		Let iHSFOvS := 1
+	ElseIf iHSFOvH >= 180 && iHSFOvH <= 191
+		Let iHSFOvS := 2
+	EndIf
+	If iHSFOvS >= 1
+		; a worn slot S0..S10 (0.40: S7..S10 = 170..173) or a row of the OTHER list (180.., its item = slot 11 + k)
+		If iHSFOvS == 2
+			Let iHSFOvI := iHSFOvH - 180
+			Let fHSFOvA := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W" + $iHSFOvI + "/_has")
+			Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_top"
+			Let iHSFOvI := 11 + fHSFOvB + iHSFOvI
+		Else
+			Let iHSFOvI := iHSFOvH - 100
+			If iHSFOvH >= 170
+				Let iHSFOvI := iHSFOvH - 163
+			EndIf
+			Let fHSFOvA := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvI + "/_has")
+		EndIf
+		If fHSFOvA != 1
+			Return
+		EndIf
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gss" iHSFOvI
+		Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMSl" iHSFOvI
+		PlayerRef.AuxVarSetRef "*OVUMSel" rHSFOvB
+		Let rHSFOvFn := CompileScript "OVUM\GearSel.gek"
+		Call rHSFOvFn
+		If iHSFOvBtn == 2
+			; 0.41: the right button opens the menu (Tick.gek calls GearMn.gek next) instead of acting at once
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_mq" 1
+		EndIf
+	ElseIf iHSFOvH >= 110 && iHSFOvH <= 115
+		If iHSFOvBtn == 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 1
+			Let iHSFOvI := iHSFOvH - 110
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gc" iHSFOvI
+			; 0.33: a new list starts at its top (the grid's scroll place and where it glides to)
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gp" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gt" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_gs" 0
+			Let rHSFOvFn := CompileScript "OVUM\GearList.gek"
+			Call rHSFOvFn
+		EndIf
+	ElseIf iHSFOvH == 130
+		If iHSFOvBtn == 1
+			Let rHSFOvFn := CompileScript "OVUM\GearAct.gek"
+			Call rHSFOvFn
+		EndIf
+	ElseIf iHSFOvH == 131 || iHSFOvH == 132
+		; 0.59: the card's REPAIR / MODS keys - the bench window on the selected copy (dim keys open it too: it says why)
+		If iHSFOvBtn == 1
+			Let rHSFOvFn := CompileScript "OVUM\GearPri.gek"
+			Call rHSFOvFn
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMMr"
+			Let iHSFOvI := iHSFOvH - 130
+			Let rHSFOvFn := CompileScript "OVUM\BnOpen.gek"
+			Call rHSFOvFn iHSFOvI rHSFOvB
+		EndIf
+	ElseIf iHSFOvH >= 140 && iHSFOvH <= 167
+		; a pouch or quick use tile: select its item (kind 3, the base form in *OVUMSel), right = act at once
+		If iHSFOvH >= 160
+			Let iHSFOvI := iHSFOvH - 160
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMQk" iHSFOvI
+		ElseIf iHSFOvH >= 150
+			Let iHSFOvI := iHSFOvH - 150
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMPd" iHSFOvI
+		Else
+			Let iHSFOvI := iHSFOvH - 140
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMPa" iHSFOvI
+		EndIf
+		If Eval (rHSFOvB == PlayerRef)
+			Return
+		EndIf
+		If Eval IsFormValid rHSFOvB
+		Else
+			Return
+		EndIf
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 3
+		PlayerRef.AuxVarSetRef "*OVUMSel" rHSFOvB
+		Let rHSFOvFn := CompileScript "OVUM\GearSel.gek"
+		Call rHSFOvFn
+		If iHSFOvBtn == 2
+			; 0.41: the right button opens the menu (Tick.gek calls GearMn.gek next) instead of acting at once
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_mq" 1
+		EndIf
+	ElseIf iHSFOvH >= 1000
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		Let iHSFOvI := iHSFOvH - 1000
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsi" iHSFOvI
+		Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMIt" iHSFOvI
+		PlayerRef.AuxVarSetRef "*OVUMSel" rHSFOvB
+		Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMHp" iHSFOvI
+		PlayerRef.AuxVarSetFlt "*OVUMSh1" fHSFOvA
+		Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMMf" iHSFOvI
+		PlayerRef.AuxVarSetFlt "*OVUMSh2" fHSFOvA
+		Let rHSFOvFn := CompileScript "OVUM\GearSel.gek"
+		Call rHSFOvFn
+		If iHSFOvBtn == 2
+			; 0.41: the right button opens the menu (Tick.gek calls GearMn.gek next) instead of acting at once
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_mq" 1
+		EndIf
+	EndIf
+
+End

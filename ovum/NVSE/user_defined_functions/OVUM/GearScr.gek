@@ -1,0 +1,24 @@
+Float fHSFOvD
+Float fHSFOvA
+Float fHSFOvMax
+Float fHSFOvCs
+
+Begin Function { fHSFOvD }
+
+	; 0.32 O.V.U.M. GEAR: scroll the long grid by fHSFOvD rows. 0.33: sets where it glides to (G _gt, units, kept
+	; inside 0 .. (_gr - _rows) x _cs) - GearWheel.gek moves it there frame by frame. No caller in 0.33 itself (the
+	; wheel is in GearWheel.gek, PREV / NEXT are gone); kept for keys later.
+	Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cs"
+	Let fHSFOvMax := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gr") - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rows")
+	Let fHSFOvMax := fHSFOvMax * fHSFOvCs
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gt"
+	Let fHSFOvA += fHSFOvD * fHSFOvCs
+	If fHSFOvA > fHSFOvMax
+		Let fHSFOvA := fHSFOvMax
+	EndIf
+	If fHSFOvA < 0
+		Let fHSFOvA := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gt" fHSFOvA
+
+End

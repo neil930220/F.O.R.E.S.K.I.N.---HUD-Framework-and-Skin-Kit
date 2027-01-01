@@ -1,0 +1,56 @@
+Ref rHSFOvQ
+Int iHSFOvF
+Int iHSFOvOk
+Float fHSFOvQs
+Float fHSFOvA
+Float fHSFOvHi
+Float fHSFOvLo
+String_Var sHSFOvId
+String_Var sHSFOvS
+
+Begin Function { iHSFOvF }
+
+	; O.V.U.M. 0.55 TASKS: the quest mini map (OVUM.dll, OVUM:TaskMap) for the picked quest (K/_qs). iHSFOvF 1 = a new
+	; pick (TkSel.gek, after the objectives): the old map, distance and place are cleared first, so a map can never stand
+	; under another quest; 0 = the follow (Tick.gek, about once a second, no objectives list): OVUM.dll draws again only
+	; when the quest changed or the player moved about 2 m or turned about 5 degrees. The quest's form id in two 16-bit
+	; halves as for OVUM:Track (both 0 = none); _tks 1 = completed or failed (no map).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Tw") != 1
+		Return
+	EndIf
+	Let fHSFOvHi := 0
+	Let fHSFOvLo := 0
+	Let fHSFOvA := 0
+	Let iHSFOvOk := 0
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qn") >= 1
+		Let fHSFOvQs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs"
+		Let rHSFOvQ := PlayerRef.AuxVarGetRef "*OVUMQs" fHSFOvQs
+		If Eval IsFormValid rHSFOvQ
+			Let iHSFOvOk := 1
+		EndIf
+	EndIf
+	If iHSFOvOk == 1
+		Let sHSFOvId := Sv_Construct "%i" rHSFOvQ
+		Let fHSFOvHi := ToNumber (sHSFOvId[0:3]) 1
+		Let fHSFOvLo := ToNumber (sHSFOvId[4:7]) 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_sub") == 1
+			Let fHSFOvA := 1
+		ElseIf Eval (GetQuestFlag rHSFOvQ 6) == 1
+			Let fHSFOvA := 1
+		EndIf
+	EndIf
+	If iHSFOvF == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/Tw/_has" 0
+		Let sHSFOvS := " "
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/K/Tk/string" (sHSFOvS)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/K/Tp/string" (sHSFOvS)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/K/Tx/string" (sHSFOvS)
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tkh" fHSFOvHi
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tkl" fHSFOvLo
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tks" fHSFOvA
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tkf" iHSFOvF
+	DispatchEventAlt "OVUM:TaskMap"
+	Sv_Destruct sHSFOvId, sHSFOvS
+
+End

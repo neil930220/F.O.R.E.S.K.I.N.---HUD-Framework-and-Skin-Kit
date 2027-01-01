@@ -1,0 +1,21 @@
+Ref rHSFOvFn
+Begin Function {}
+
+	; O.V.U.M. 0.48: everything closed and given back - at a load (at once, ln_FORESKIN_OVUM.txt: the tiles and the switched
+	; off keys of the game before live on) and when O.V.U.M. is switched off. No weapon is drawn, no handover goes on.
+	; 0.51: silent - a load with the panel open closes it here (no zip), Boot.gek reads SoundVolume again six seconds later
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snv" (0 - 1)
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 0
+	Let rHSFOvFn := CompileScript "OVUM\Halt.gek"
+	Call rHSFOvFn
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpl" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kh" 1
+	; 0.41c: a GEAR INSPECT 3D model left on the JohnnyGuitar overlay (a load with it open) - off, as B.A.N.K.'s Boot.gek
+	Let rHSFOvFn := CompileScript "OVUM\GearI3d.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn 4 PlayerRef 0 0 0 0 0 0 0 0
+	EndIf
+
+End

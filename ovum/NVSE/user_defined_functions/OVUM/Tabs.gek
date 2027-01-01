@@ -1,0 +1,227 @@
+Int iHSFOvT
+Int iHSFOvI
+Float fHSFOvA
+String_Var sHSFOvS
+String_Var sHSFOvK
+Int iHSFOvKb
+Ref rHSFOvFn
+
+Begin Function { iHSFOvT }
+
+	; O.V.U.M.: show page iHSFOvT (0 GEAR 1 HEALTH 2 SKILLS 3 TASKS 4 MAP 5 OVERALL 6 DATA) - its tab lit. each page is built the first
+	; time it shows (GEAR GearBuild, HEALTH HlBuild, SKILLS SkBuild, TASKS TkBuild, MAP MpBuild, OVERALL OvBuild,
+	; 0.57 DATA DtBuild + its views SubBuild).
+	If iHSFOvT < 0 || iHSFOvT > 6
+		Let iHSFOvT := 5
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab" iHSFOvT
+	; 0.41b: a page switch (also O.V.U.M. opening) closes GEAR's right-click menu and INSPECT window, as B.A.N.K.'s tab
+	; switch closes its INSPECT window
+	; 0.41c: closed through GearIsp.gek op 3, so its 3D model (GearI3d.gek) goes too
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Isp") == 1
+		Let rHSFOvFn := CompileScript "OVUM\GearIsp.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 3 0 0 PlayerRef
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_on" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_on" 0
+		; 0.59: the bench windows too
+		Let rHSFOvFn := CompileScript "OVUM\BnClose.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 0
+		EndIf
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 7
+		Let fHSFOvA := 0
+		If iHSFOvI == iHSFOvT
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/T" + $iHSFOvI + "/_act") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	If iHSFOvT == 0
+		; M2: the GEAR page - built the first time, read again at every show
+		Let rHSFOvFn := CompileScript "OVUM\GearBuild.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let sHSFOvS := "GEAR - the page could not be built, see FORESKIN.log and nvse.log. Until then: STOCK PIP-BOY."
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi") == 1
+			Let sHSFOvS := " "
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_on" 1
+			Let rHSFOvFn := CompileScript "OVUM\GearList.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+		EndIf
+	ElseIf iHSFOvT == 5
+		; OVERALL (OvBuild / OvFill / OvMisc)
+		Let rHSFOvFn := CompileScript "OVUM\OvBuild.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let sHSFOvS := "OVERALL - the page could not be built, see FORESKIN.log and nvse.log."
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O/R33") == 1
+			Let sHSFOvS := " "
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_on" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_sf" 0
+			Let rHSFOvFn := CompileScript "OVUM\OvFill.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+			Let rHSFOvFn := CompileScript "OVUM\OvMisc.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+			Let rHSFOvFn := CompileScript "OVUM\OvRep.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+			; 0.12: the live 3D player picture (OvPv.gek)
+			Let rHSFOvFn := CompileScript "OVUM\OvPv.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn 1
+			EndIf
+		EndIf
+	ElseIf iHSFOvT == 2
+		; M4: SKILLS (SkBuild / SkFill) - the sub-tab picked last stays
+		Let rHSFOvFn := CompileScript "OVUM\SkBuild.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let sHSFOvS := "SKILLS - the page could not be built, see FORESKIN.log and nvse.log."
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Sv/Q6") == 1
+			Let sHSFOvS := " "
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_on" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sf" 0
+			Let rHSFOvFn := CompileScript "OVUM\SkFill.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn 0
+			EndIf
+		EndIf
+	ElseIf iHSFOvT == 1
+		; M3: HEALTH (HlBuild / HlFill)
+		Let rHSFOvFn := CompileScript "OVUM\HlBuild.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let sHSFOvS := "HEALTH - the page could not be built, see FORESKIN.log and nvse.log."
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/E11") == 1
+			Let sHSFOvS := " "
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_on" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_sf" 0
+			Let rHSFOvFn := CompileScript "OVUM\HlFill.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+		EndIf
+	ElseIf iHSFOvT == 3
+		; M5: TASKS (TkBuild / TkList) - the quest list is read again at every show
+		Let rHSFOvFn := CompileScript "OVUM\TkBuild.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let sHSFOvS := "TASKS - the page could not be built, see FORESKIN.log and nvse.log."
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") == 1
+			Let sHSFOvS := " "
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_on" 1
+			Let rHSFOvFn := CompileScript "OVUM\TkList.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+		EndIf
+	ElseIf iHSFOvT == 6
+		; 0.57: DATA (DtBuild, then the view picked last: NOTES / CHALLENGES / RADIO, DtShow.gek) - read again at every show
+		Let rHSFOvFn := CompileScript "OVUM\DtBuild.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let sHSFOvS := "DATA - the page could not be built, see FORESKIN.log and nvse.log."
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/D/Dn") == 1
+			Let sHSFOvS := " "
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/D/_on" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/D/_sf" 0
+			Let iHSFOvKb := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/D/_sub"
+			Let rHSFOvFn := CompileScript "OVUM\DtShow.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn iHSFOvKb
+			EndIf
+		EndIf
+	Else
+		; M6: MAP (MpBuild / MpFill, OVUM.dll) - read again at every show
+		Let rHSFOvFn := CompileScript "OVUM\MpBuild.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let sHSFOvS := "MAP - the page could not be built, see FORESKIN.log and nvse.log. Until then: STOCK PIP-BOY."
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") == 1
+			Let sHSFOvS := " "
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_on" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_sf" 0
+			Let rHSFOvFn := CompileScript "OVUM\MpFill.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn 1
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvT != 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_on" 0
+		EndIf
+	EndIf
+	If iHSFOvT != 3
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_on" 0
+		EndIf
+	EndIf
+	If iHSFOvT != 1
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_on" 0
+		EndIf
+	EndIf
+	If iHSFOvT != 2
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_on" 0
+		EndIf
+	EndIf
+	If iHSFOvT != 4
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_on" 0
+		EndIf
+	EndIf
+	If iHSFOvT != 6
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/D") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/D/_on" 0
+		EndIf
+	EndIf
+	If iHSFOvT != 5
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_on" 0
+			Let rHSFOvFn := CompileScript "OVUM\OvPv.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn 0
+			EndIf
+		EndIf
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/C/string" (sHSFOvS)
+	; the key hint, on every page (0.47: GEAR's stats are in its own panel and QUICK USE stands right of the hint)
+	; 0.48: with the key the Pip-Boy is bound to
+	Let sHSFOvK := "TAB"
+	Let iHSFOvKb := GetControl 14
+	If iHSFOvKb >= 0
+		Let sHSFOvK := GetKeyName iHSFOvKb
+		Let sHSFOvK := Sv_ToUpper sHSFOvK
+	Else
+		Let iHSFOvKb := GetAltControl 14
+		If iHSFOvKb >= 0
+			Let iHSFOvKb += 1
+			Let sHSFOvK := "MOUSE " + $iHSFOvKb
+		EndIf
+	EndIf
+	Let sHSFOvS := sHSFOvK + "  CLOSE   /   HOLD " + sHSFOvK + "  LIGHT   /   ESC  CLOSE"
+	Sv_Destruct sHSFOvK
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/Hint/string" (sHSFOvS)
+	Sv_Destruct sHSFOvS
+
+End

@@ -1,0 +1,221 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+Int iHSFOvI
+Int iHSFOvC
+Int iHSFOvR
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvA
+Float fHSFOvCs
+Float fHSFOvCols
+Float fHSFOvRows
+Ref rHSFOvFn
+String_Var sHSFOvK
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; 0.59: 131 / 132 the card's REPAIR / MODS keys; 200 .. 227 an open bench window (BnHit.gek, it covers all else).
+	; 0.41: 193..198 a row of the right-click menu Mn. 0.41b: 199 the INSPECT window Isp.
+	; 0.40: 170..173 the worn slots S7..S10, 180..191 a row W0..W11 of the OTHER worn list Ow (only rows with an item).
+	; O.V.U.M. M2: what of the GEAR page the cursor (panel units) is over. 100..106 a worn slot S0..S6, 110..115 a
+	; category F0..F5, 122 the grid's scroll bar (0.33, was PREV / NEXT 120 / 121), 130 the card's action button, 140..146 AMMO A0..A6, 150..156 AID
+	; D0..D6, 160..167 QUICK USE Q0..Q7 (only tiles with an item; 0.62: any while dragging), 1000 + n the item at place n of the list
+	; (GearList.gek), -1 nothing. 0.25: every place comes from the GEAR look (tile x / y, click area _hw / _hh; the
+	; grid from G _gix _giy _cs _cols _rows, set by GearBuild.gek) - GearHitG.gek tests a group.
+	Let iHSFOvH := 0 - 1
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_on") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	; 0.59: an open bench window (REPAIR / WEAPON MODS / DROP...) is modal - only its own codes (BnHit.gek, 200 .. 227)
+	Let rHSFOvFn := CompileScript "OVUM\BnOn.gek"
+	Let iHSFOvI := Call rHSFOvFn
+	If iHSFOvI > 0
+		Let rHSFOvFn := CompileScript "OVUM\BnHit.gek"
+		Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	; 0.41: the right-click menu Mn first (GearMn.gek) - its rows R0.. = 193 + row
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_on") == 1
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/x"
+		Let fHSFOvY := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/y"
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_rw"
+		Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_rh"
+		Let fHSFOvRows := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_n"
+		; 0.41b: the rows sit _in units in (B.A.N.K.'s 1-unit gap round the bars)
+		Let fHSFOvCols := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_in"
+		Let fHSFOvX += fHSFOvCols
+		Let fHSFOvY += fHSFOvCols
+		If fHSFOvMx >= fHSFOvX && fHSFOvMx < fHSFOvX + fHSFOvA && fHSFOvMy >= fHSFOvY && fHSFOvCs > 0
+			Let iHSFOvR := Floor ((fHSFOvMy - fHSFOvY) / fHSFOvCs)
+			If iHSFOvR < fHSFOvRows && iHSFOvR < 6
+				Let iHSFOvH := 193 + iHSFOvR
+				SetFunctionValue iHSFOvH
+				Return
+			EndIf
+		EndIf
+	EndIf
+	; 0.41b: the INSPECT window Isp (B.A.N.K.'s) covers what is under it: 199 anywhere on it (GearIsp.gek does its X
+	; and title drag)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_on") == 1
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/x"
+		Let fHSFOvY := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/y"
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_w"
+		Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_h"
+		If fHSFOvMx >= fHSFOvX && fHSFOvMx < fHSFOvX + fHSFOvA && fHSFOvMy >= fHSFOvY && fHSFOvMy < fHSFOvY + fHSFOvCs
+			Let iHSFOvH := 199
+			SetFunctionValue iHSFOvH
+			Return
+		EndIf
+	EndIf
+	; the action button Ab inside the card Cd (shown while Cd _act)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_act") == 1
+		Let fHSFOvX := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/x") + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Ab/x")
+		Let fHSFOvY := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/y") + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Ab/y")
+		If fHSFOvMx >= fHSFOvX && fHSFOvMy >= fHSFOvY
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Ab/_hw"
+			If fHSFOvMx < fHSFOvX + fHSFOvA
+				Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Ab/_hh"
+				If fHSFOvMy < fHSFOvY + fHSFOvA
+					Let iHSFOvH := 130
+					SetFunctionValue iHSFOvH
+					Return
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	; 0.59: the card's REPAIR / MODS keys Kr / Km (131 / 132), while they show (GearCard.gek _has)
+	Let iHSFOvI := 0
+	While iHSFOvI < 2
+		If iHSFOvI == 0
+			Let sHSFOvK := "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Kr"
+		Else
+			Let sHSFOvK := "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Km"
+		EndIf
+		If Eval (GetUIFloat (sHSFOvK + "/_has")) == 1
+			Let fHSFOvX := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/x") + (GetUIFloat (sHSFOvK + "/x"))
+			Let fHSFOvY := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/y") + (GetUIFloat (sHSFOvK + "/y"))
+			If fHSFOvMx >= fHSFOvX && fHSFOvMy >= fHSFOvY
+				If fHSFOvMx < fHSFOvX + (GetUIFloat (sHSFOvK + "/_hw")) && fHSFOvMy < fHSFOvY + (GetUIFloat (sHSFOvK + "/_hh"))
+					Let iHSFOvH := 131 + iHSFOvI
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If iHSFOvH > 0
+		Sv_Destruct sHSFOvK
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Sv_Destruct sHSFOvK
+	; 0.33: the scroll bar Sb right of the grid (122), while it shows - was PREV / NEXT 120 / 121
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_on") == 1
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/x"
+		Let fHSFOvY := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/y"
+		Let fHSFOvA := fHSFOvX + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_hw")
+		Let fHSFOvCs := fHSFOvY + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_hh")
+		If fHSFOvMx >= fHSFOvX && fHSFOvMy >= fHSFOvY
+			If fHSFOvMx < fHSFOvA && fHSFOvMy < fHSFOvCs
+				Let iHSFOvH := 122
+				SetFunctionValue iHSFOvH
+				Return
+			EndIf
+		EndIf
+	EndIf
+	; the groups
+	Let rHSFOvFn := CompileScript "OVUM\GearHitG.gek"
+	Let iHSFOvI := Call rHSFOvFn "S" 11 fHSFOvMx fHSFOvMy 0
+	If iHSFOvI >= 0
+		Let iHSFOvH := 100 + iHSFOvI
+		If iHSFOvI >= 7
+			Let iHSFOvH := 163 + iHSFOvI
+		EndIf
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	; 0.40: the OTHER list - rows evenly spaced in Ow from its _ry, _rh apart, _hw wide, _rows of them
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W0") == 1
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/x"
+		Let fHSFOvY := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/y") + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_ry")
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_hw"
+		Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_rh"
+		Let fHSFOvRows := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_rows"
+		If fHSFOvRows > 12
+			Let fHSFOvRows := 12
+		EndIf
+		If fHSFOvMx >= fHSFOvX && fHSFOvMx < fHSFOvX + fHSFOvA && fHSFOvMy >= fHSFOvY && fHSFOvCs > 0
+			Let iHSFOvR := Floor ((fHSFOvMy - fHSFOvY) / fHSFOvCs)
+			If iHSFOvR < fHSFOvRows
+				If Eval (GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W" + $iHSFOvR + "/_has")) == 1
+					Let iHSFOvH := 180 + iHSFOvR
+					SetFunctionValue iHSFOvH
+					Return
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	Let iHSFOvI := Call rHSFOvFn "F" 6 fHSFOvMx fHSFOvMy 0
+	If iHSFOvI >= 0
+		Let iHSFOvH := 110 + iHSFOvI
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Let iHSFOvI := Call rHSFOvFn "A" 7 fHSFOvMx fHSFOvMy 1
+	If iHSFOvI >= 0
+		Let iHSFOvH := 140 + iHSFOvI
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Let iHSFOvI := Call rHSFOvFn "D" 7 fHSFOvMx fHSFOvMy 1
+	If iHSFOvI >= 0
+		Let iHSFOvH := 150 + iHSFOvI
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	; 0.62: while an item is dragged an empty QUICK USE field counts too (a drop sets that hotkey, GearUp.gek)
+	Let iHSFOvI := 1
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst") == 2
+		Let iHSFOvI := 0
+	EndIf
+	Let iHSFOvI := Call rHSFOvFn "Q" 8 fHSFOvMx fHSFOvMy iHSFOvI
+	If iHSFOvI >= 0
+		Let iHSFOvH := 160 + iHSFOvI
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	; the grid
+	Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gix"
+	Let fHSFOvY := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_giy"
+	If fHSFOvMx >= fHSFOvX && fHSFOvMy >= fHSFOvY
+		Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cs"
+		Let fHSFOvCols := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cols"
+		Let fHSFOvRows := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rows"
+		If fHSFOvCs > 0
+			Let iHSFOvC := Floor ((fHSFOvMx - fHSFOvX) / fHSFOvCs)
+			Let iHSFOvR := Floor ((fHSFOvMy - fHSFOvY) / fHSFOvCs)
+			If iHSFOvC < fHSFOvCols && iHSFOvR < fHSFOvRows
+				; 0.33: the cell of the long grid under the cursor (Gi _gs = how far it is scrolled) - *OVUMOg
+				; (GearList.gek) holds its item's place in the list + 1, 0 = empty
+				Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_gs"
+				Let iHSFOvR := Floor ((fHSFOvMy - fHSFOvY + fHSFOvA) / fHSFOvCs)
+				Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gr"
+				If iHSFOvR < fHSFOvA
+					Let iHSFOvI := iHSFOvR * fHSFOvCols + iHSFOvC
+					Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMOg" iHSFOvI
+					If fHSFOvA > 0
+						Let iHSFOvH := 999 + fHSFOvA
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvH
+
+End

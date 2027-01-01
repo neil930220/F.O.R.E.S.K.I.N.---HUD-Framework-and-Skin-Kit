@@ -1,0 +1,102 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvK
+Int iHSFOvH
+Int iHSFOvI
+Int iHSFOvN
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvFn
+String_Var sHSFOvW
+String_Var sHSFOvT
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. 0.59: what of the open bench window the cursor (panel units) is over - GearHit.gek asks this first while
+	; one is open, so nothing under it can be reached (the window is modal). 209 outside it (a click there closes it),
+	; 200 on it, 201 its X, 202 its button (REPAIR / FIT MOD), 210 + i REPAIR's shown row i / WEAPON MODS' card i,
+	; 220 + i the amount window's buttons B0 .. B5 (HALF ALL OK - + X), 227 its slider. Every place from the look
+	; (bench_A.py: x / y, click area _hw / _hh).
+	Let rHSFOvFn := CompileScript "OVUM\BnOn.gek"
+	Let iHSFOvK := Call rHSFOvFn
+	Let iHSFOvH := 0 - 1
+	If iHSFOvK == 0
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	If iHSFOvK == 1
+		Let sHSFOvW := "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr"
+	ElseIf iHSFOvK == 2
+		Let sHSFOvW := "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf"
+	Else
+		Let sHSFOvW := "HUDMainMenu/HSF_Root/OVUM/P/G/Qty"
+	EndIf
+	Let fHSFOvX := fHSFOvMx - (GetUIFloat (sHSFOvW + "/x"))
+	Let fHSFOvY := fHSFOvMy - (GetUIFloat (sHSFOvW + "/y"))
+	Let fHSFOvA := GetUIFloat (sHSFOvW + "/_hw")
+	Let fHSFOvB := GetUIFloat (sHSFOvW + "/_hh")
+	Let iHSFOvH := 209
+	If fHSFOvX >= 0 && fHSFOvY >= 0 && fHSFOvX < fHSFOvA && fHSFOvY < fHSFOvB
+		Let iHSFOvH := 200
+		If iHSFOvK == 3
+			Let iHSFOvI := 0
+			While iHSFOvI < 6
+				Let sHSFOvT := sHSFOvW + "/B" + $iHSFOvI
+				Let fHSFOvA := fHSFOvX - (GetUIFloat (sHSFOvT + "/x"))
+				Let fHSFOvB := fHSFOvY - (GetUIFloat (sHSFOvT + "/y"))
+				If fHSFOvA >= 0 && fHSFOvB >= 0
+					If fHSFOvA < (GetUIFloat (sHSFOvT + "/_hw")) && fHSFOvB < (GetUIFloat (sHSFOvT + "/_hh"))
+						Let iHSFOvH := 220 + iHSFOvI
+					EndIf
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+			; the slider: its track and a few units round it (B.A.N.K.: 8 .. 184 across, 41 .. 60 down)
+			If iHSFOvH == 200 && fHSFOvX >= 8 && fHSFOvX < 184 && fHSFOvY >= 41 && fHSFOvY < 60
+				Let iHSFOvH := 227
+			EndIf
+		Else
+			Let sHSFOvT := sHSFOvW + "/Cls"
+			Let fHSFOvA := fHSFOvX - (GetUIFloat (sHSFOvT + "/x"))
+			Let fHSFOvB := fHSFOvY - (GetUIFloat (sHSFOvT + "/y"))
+			If fHSFOvA >= 0 && fHSFOvB >= 0 && fHSFOvA < 20 && fHSFOvB < 19
+				Let iHSFOvH := 201
+			EndIf
+			Let sHSFOvT := sHSFOvW + "/Go"
+			Let fHSFOvA := fHSFOvX - (GetUIFloat (sHSFOvT + "/x"))
+			Let fHSFOvB := fHSFOvY - (GetUIFloat (sHSFOvT + "/y"))
+			If fHSFOvA >= 0 && fHSFOvB >= 0
+				If fHSFOvA < (GetUIFloat (sHSFOvT + "/_hw")) && fHSFOvB < (GetUIFloat (sHSFOvT + "/_hh"))
+					Let iHSFOvH := 202
+				EndIf
+			EndIf
+			Let iHSFOvN := 7
+			If iHSFOvK == 2
+				Let iHSFOvN := 3
+			EndIf
+			Let iHSFOvI := 0
+			While iHSFOvI < iHSFOvN
+				If iHSFOvK == 1
+					Let sHSFOvT := sHSFOvW + "/R" + $iHSFOvI
+				Else
+					Let sHSFOvT := sHSFOvW + "/C" + $iHSFOvI
+				EndIf
+				If Eval (GetUIFloat (sHSFOvT + "/_has")) == 1
+					Let fHSFOvA := fHSFOvX - (GetUIFloat (sHSFOvT + "/x"))
+					Let fHSFOvB := fHSFOvY - (GetUIFloat (sHSFOvT + "/y"))
+					If fHSFOvA >= 0 && fHSFOvB >= 0
+						If fHSFOvA < (GetUIFloat (sHSFOvT + "/_hw")) && fHSFOvB < (GetUIFloat (sHSFOvT + "/_hh"))
+							Let iHSFOvH := 210 + iHSFOvI
+						EndIf
+					EndIf
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+		EndIf
+	EndIf
+	Sv_Destruct sHSFOvW, sHSFOvT
+	SetFunctionValue iHSFOvH
+
+End

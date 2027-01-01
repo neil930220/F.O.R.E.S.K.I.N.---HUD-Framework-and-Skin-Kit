@@ -1,0 +1,83 @@
+Ref rHSFOvRow
+Ref rHSFOvR
+Array_Var aHSFOvA
+Float fHSFOvF
+Float fHSFOvI
+Float fHSFOvLg
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvAll
+Int iHSFOvRw
+String_Var sHSFOvK
+String_Var sHSFOvV
+
+Begin Function {}
+
+	; O.V.U.M. OVERALL v2: STATISTICS rows 17..28 Reputation - every reputation form (JIP GetLoadedTypeArray, form
+	; type 104 = REPU) the player has fame or infamy with (GetReputation rep 1 = fame, 0 = infamy), up to 11 rows.
+	; Raw points: the titles (Liked, Shunned ..) need each faction's own thresholds - not done yet. On its own: if a
+	; command here fails, only this section stays empty. Called when OVERALL shows (Tabs.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O/R33") != 1
+		Return
+	EndIf
+	Let rHSFOvRow := CompileScript "OVUM\OvRow.gek"
+	Let fHSFOvLg := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	Let aHSFOvA := GetLoadedTypeArray 104
+	Let iHSFOvAll := Ar_Size aHSFOvA
+	Let iHSFOvN := 0
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvAll
+		Let rHSFOvR := aHSFOvA[iHSFOvI]
+		Let fHSFOvF := GetReputation rHSFOvR 1
+		Let fHSFOvI := GetReputation rHSFOvR 0
+		If fHSFOvF > 0 || fHSFOvI > 0
+			Let iHSFOvN += 1
+			If iHSFOvN <= 11
+				Let sHSFOvK := GetName rHSFOvR
+				If Eval (Sv_Find "<" sHSFOvK) == 0 || (Sv_Length sHSFOvK) < 1
+					Let sHSFOvK := Sv_Construct "%i" rHSFOvR
+				EndIf
+				If Eval (Sv_Length sHSFOvK) > 24
+					Let sHSFOvK := sHSFOvK[0:21] + ".."
+				EndIf
+				Let sHSFOvV := Sv_Construct "fame %.0f    infamy %.0f" fHSFOvF fHSFOvI
+				Let iHSFOvRw := 17 + iHSFOvN
+				Call rHSFOvRow iHSFOvRw sHSFOvK sHSFOvV 0
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If iHSFOvN > 11
+		; 0.48: the last row says how many more there are
+		Let sHSFOvK := Sv_Construct "+ %g more" (iHSFOvN - 10)
+		Let sHSFOvV := " "
+		Call rHSFOvRow 28 sHSFOvK sHSFOvV 0
+	EndIf
+	; the rest of the section empty
+	Let sHSFOvK := " "
+	Let sHSFOvV := " "
+	Let iHSFOvI := iHSFOvN + 1
+	If iHSFOvN == 0
+		Let sHSFOvK := "No faction knows you yet"
+		Call rHSFOvRow 18 sHSFOvK sHSFOvV 0
+		Let iHSFOvI := 2
+		Let sHSFOvK := " "
+	EndIf
+	While iHSFOvI <= 11
+		Let iHSFOvRw := 17 + iHSFOvI
+		Call rHSFOvRow iHSFOvRw sHSFOvK sHSFOvV 0
+		Let iHSFOvI += 1
+	Loop
+	Let sHSFOvV := Sv_Construct "%g factions" iHSFOvN
+	If iHSFOvN == 1
+		Let sHSFOvV := "1 faction"
+	EndIf
+	Let sHSFOvK := "Reputation"
+	Call rHSFOvRow 17 sHSFOvK sHSFOvV 1
+	If fHSFOvLg == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL reputation - %g reputation forms, %g with fame or infamy" iHSFOvAll iHSFOvN
+	EndIf
+	Let aHSFOvA := Ar_Null
+	Sv_Destruct sHSFOvK, sHSFOvV
+
+End

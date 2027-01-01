@@ -1,0 +1,81 @@
+Int iHSFOvI
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvY
+Float fHSFOvM
+Float fHSFOvD
+Float fHSFOvK
+Float fHSFOvJ
+Array_Var aHSFOvMo
+Array_Var aHSFOvWd
+String_Var sHSFOvP
+String_Var sHSFOvS
+
+Begin Function {}
+
+	; O.V.U.M. 0.54 MAP header (Bald 12-29 "A", no picture): places found / all with a name on this map (OVUM.dll's
+	; OVUM:Map writes Map _kf _ka), can travel (_kv), the game time (24 h) and the date with its weekday (the
+	; Gregorian weekday of the game's year, month and day; the game itself names no weekday). MpFill.gek calls it.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Fv2") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/Map"
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_kf"
+	Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ka"
+	If fHSFOvA < 0
+		Let fHSFOvA := 0
+	EndIf
+	If fHSFOvB < 0
+		Let fHSFOvB := 0
+	EndIf
+	Let sHSFOvS := Sv_Construct "%g / %g" fHSFOvA fHSFOvB
+	SetUIString (sHSFOvP + "/Fv0/string") (sHSFOvS)
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_kv"
+	If fHSFOvA < 0
+		Let fHSFOvA := 0
+	EndIf
+	Let sHSFOvS := Sv_Construct "%g" fHSFOvA
+	SetUIString (sHSFOvP + "/Fv1/string") (sHSFOvS)
+
+	Let fHSFOvA := GameHour
+	Let fHSFOvB := Floor fHSFOvA
+	Let fHSFOvC := Floor ((fHSFOvA - fHSFOvB) * 60)
+	Let sHSFOvS := Sv_Construct "%g:" fHSFOvB
+	If fHSFOvB < 10
+		Let sHSFOvS := "0" + sHSFOvS
+	EndIf
+	If fHSFOvC < 10
+		Let sHSFOvS := sHSFOvS + "0"
+	EndIf
+	Let sHSFOvS := sHSFOvS + (Sv_Construct "%g" fHSFOvC)
+	SetUIString (sHSFOvP + "/Fv2/string") (sHSFOvS)
+
+	; the date: Zeller's rule (h 0 = Saturday); GameMonth counts from 0
+	Let aHSFOvMo := Ar_List "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+	Let aHSFOvWd := Ar_List "SAT", "SUN", "MON", "TUE", "WED", "THU", "FRI"
+	Let iHSFOvI := GameMonth
+	If iHSFOvI < 0 || iHSFOvI > 11
+		Let iHSFOvI := 0
+	EndIf
+	Let fHSFOvD := GameDay
+	Let fHSFOvY := GameYear
+	Let fHSFOvM := iHSFOvI + 1
+	If fHSFOvM < 3
+		Let fHSFOvM += 12
+		Let fHSFOvY -= 1
+	EndIf
+	Let fHSFOvK := fHSFOvY - (Floor (fHSFOvY / 100)) * 100
+	Let fHSFOvJ := Floor (fHSFOvY / 100)
+	Let fHSFOvA := fHSFOvD + (Floor (13 * (fHSFOvM + 1) / 5)) + fHSFOvK + (Floor (fHSFOvK / 4)) + (Floor (fHSFOvJ / 4)) + 5 * fHSFOvJ
+	Let fHSFOvA := fHSFOvA - (Floor (fHSFOvA / 7)) * 7
+	If fHSFOvA < 0 || fHSFOvA > 6
+		Let fHSFOvA := 0
+	EndIf
+	Let sHSFOvS := aHSFOvWd[fHSFOvA] + (Sv_Construct " %g " fHSFOvD) + aHSFOvMo[iHSFOvI]
+	SetUIString (sHSFOvP + "/Fk2/string") (sHSFOvS)
+	Let aHSFOvMo := Ar_Null
+	Let aHSFOvWd := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvS
+
+End

@@ -1,0 +1,45 @@
+O.V.U.M. 0.54 - TASKS quest mini map, MAP header figures (Bald 12-29 01:29 Taipei, card option "A"; for whoever edits
+tasks_A.py / map_A.py next)
+
+TASKS (tasks_A.py scene()): the road photo is gone. In its place a dark cut-out of the world map for the PICKED quest
+(tracked or not), drawn by OVUM.dll (event OVUM:TaskMap, from TkSel.gek after the objectives are filled):
+- Tw = the clip window, 1044 wide, its height the old picture's (286..348 by O0's _extra). Traits _has (0 = no map
+  place: map, targets, line and player hide, the contour lines stay), _sz _ox _oy (the map picture's side and offset
+  in window units). Keep the window's x / y / width fixed.
+- Children, all with _has and _x _y = their MIDDLE in window units (the look subtracts half its own size):
+  Tm image (the map picture, OVUM.dll sets its file), Tg rect (glow at the main target), Td0..Td47 images (the dotted
+  line), Tq0..Tq7 rects (targets, _main 1 on Tq0 = the nearest), Ty rect (the player, _edge 1 = held at the edge
+  because it is too far away).
+- Texts Tk ("1.4 KM  EAST", "640 M  NORTH WEST", "HERE"; another world: its name), Tp ("NEAR  NOVAC" - only a place
+  the player has found, within about 250 m of the target, else a space), Tx ("NO PLACE MARKED FOR THIS TASK", else a
+  space).
+- State rect trait _nl: 1 when the quest name Nm takes two lines. OVUM.dll measures Nm's string with the game's own
+  font code (FontManager::GetStringDimensions, Nm's font / wrapwidth / zoom: wrapwidth counted in zoomed units as
+  preview.py does). A text tile's own height is only laid out one frame later, so it is not read.
+- The view (editor/ovum/taskview.h, tested by tv_test.cpp): the middle of player and main target at x 740, y half the
+  height; the picture as large as fits both into the box x 500..980, y 50..height-50, side 1000..2000; else target on
+  the box's edge, player held at the box (_edge 1); then moved so the picture covers x 300..1044 and the full height
+  where the box allows. No player (other world, or inside with no door known): the target in the middle, side 1500.
+  If you move the box or the middle, tell Claude: the numbers are in taskview.h, not in the look.
+- Clipping: the game takes a clipped tile's scissor only when its clips value changes; OVUM.dll flips clips 1 <-> 2
+  on every tile under Tw after each refill (the window's height follows the objective count). Keep clips on them
+  (L.window does it).
+
+MAP (map_A.py heading()): no compass picture. Faint contour lines (mp_contour), the world name (wrap 345) and three
+figures: Fv0 "40 / 187" = places found / all places with a name on this map (hidden ones counted, not named), Fv1
+= can travel, Fv2 = game time "14:32"; Fk0 Fk1 labels, Fk2 = the date "WED 19 OCT" (MpHead.gek: the Gregorian weekday
+of the game's date; the game names no weekday - 19 Oct 2281 is a Wednesday). Cc now only "ZOOM x1.0". The local map
+shows the same figures for the world the player is in.
+
+Pictures: make_tm.py draws tm_contour tm_shade tm_glow tm_dot tm_rings mp_contour (own art). tk_road, tk_fade,
+mp_compass, mp_shade are no longer used and left the build (kept in HSF_dev_attic/incoming/ovum-54/unused-art/).
+
+0.54b (same version, before the first install):
+- Tf (coordinator's look patch b) fades the map picture's left edge; Claude put it on the WORLD's west edge
+  (_ox + 0.1015625 _sz - 65) and added Tf0, a solid dark strip over the picture's own frame left of it (the game's map
+  pictures draw a frame and ticks in their outer 0.1). Both get the clips flip with the rest of Tw.
+- Tq1..Tq7: a target whose middle is less than 18 units from one already shown is left out (main one first,
+  taskview.h TvKeep). In the 656 esm cases 2613 targets -> 2016 shown.
+- Bald's profile draws the world maps from Nuclear Sunset Optimization Patch 10, "NS J UI T 00.bsa" (4096 x 4096,
+  plain dark ground and roads, no relief; it has a .override file, so it wins over the TTW / stock BSAs). Use those
+  pictures for previews (preview_assets/textures/interface/worldmap/).

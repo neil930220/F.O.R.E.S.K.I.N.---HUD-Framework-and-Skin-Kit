@@ -1,0 +1,69 @@
+String_Var sHSFOvR
+Int iHSFOvK
+String_Var sHSFOvP
+String_Var sHSFOvO
+String_Var sHSFOvN
+String_Var sHSFOvS
+Array_Var aHSFOvNm
+Int iHSFOvI
+Int iHSFOvC
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvD
+
+Begin Function { sHSFOvR, iHSFOvK }
+
+	; O.V.U.M. 0.25 (dev only, GearSnap.gek): one GEAR tile into gear_snapshot.ini - sHSFOvR is its path under P/G.
+	; Lines "<path>/<trait>=<value>": the tile's state traits, its texts (iHSFOvK 0 an item / slot tile, 1 the card)
+	; and its picture I. The look tools' preview sets the ones its own build has.
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/G/" + sHSFOvR
+	If Eval (IsComponentLoaded (sHSFOvP)) != 1
+		Return
+	EndIf
+	Let sHSFOvO := Sv_Construct "#%r"
+	; a list in one string: Ar_List keeps 20 values only
+	Let aHSFOvNm := Sv_Split "_has,_sel,_cw,_cv,_act,x,y,_w,_h,_r,_g,_b,_a,_fr,_on,_ry,_gs,_ld,_ty,_th,_n,_top,_hov,_ok,_gw,_gh,_rw,_rh,_en,_in,_ds" ","
+	Let iHSFOvC := Ar_Size aHSFOvNm
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvC
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		Let fHSFOvA := GetUIFloat (sHSFOvP + "/" + sHSFOvN)
+		Let sHSFOvO += Sv_Construct "%z/%z=%g%r" sHSFOvR sHSFOvN fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	If iHSFOvK == 1
+		Let aHSFOvNm := Ar_List "Nm", "Em", "Inf", "Hb", "Ht", "Hk", "K0", "K1", "K2", "K3", "V0", "V1", "V2", "V3"
+	Else
+		Let aHSFOvNm := Ar_List "K", "N", "L", "Q", "V", "Ky", "Nm", "Ct", "LH", "Pa", "Wg", "D"
+	EndIf
+	Let iHSFOvC := Ar_Size aHSFOvNm
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvC
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		If Eval (IsComponentLoaded (sHSFOvP + "/" + sHSFOvN)) == 1
+			Let sHSFOvS := GetUIString (sHSFOvP + "/" + sHSFOvN + "/string")
+			Let sHSFOvO += Sv_Construct "%z/%z/string=%z%r" sHSFOvR sHSFOvN sHSFOvS
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	; 0.41b: the menu rows' glyph Ic (B.A.N.K.'s menu)
+	If Eval (IsComponentLoaded (sHSFOvP + "/Ic")) == 1
+		Let sHSFOvS := GetUIString (sHSFOvP + "/Ic/filename")
+		Let sHSFOvO += Sv_Construct "%z/Ic/filename=%z%r" sHSFOvR sHSFOvS
+	EndIf
+	If Eval (IsComponentLoaded (sHSFOvP + "/I")) == 1
+		Let sHSFOvS := GetUIString (sHSFOvP + "/I/filename")
+		Let sHSFOvO += Sv_Construct "%z/I/filename=%z%r" sHSFOvR sHSFOvS
+		Let fHSFOvA := GetUIFloat (sHSFOvP + "/I/x")
+		Let fHSFOvB := GetUIFloat (sHSFOvP + "/I/y")
+		Let fHSFOvC := GetUIFloat (sHSFOvP + "/I/width")
+		Let fHSFOvD := GetUIFloat (sHSFOvP + "/I/height")
+		Let sHSFOvO += Sv_Construct "%z/I/x=%g%r%z/I/y=%g%r" sHSFOvR fHSFOvA sHSFOvR fHSFOvB
+		Let sHSFOvO += Sv_Construct "%z/I/width=%g%r%z/I/height=%g%r" sHSFOvR fHSFOvC sHSFOvR fHSFOvD
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/gear_snapshot.ini" 1 "%z" sHSFOvO
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvO, sHSFOvN, sHSFOvS
+
+End

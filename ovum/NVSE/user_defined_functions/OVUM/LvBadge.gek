@@ -1,0 +1,23 @@
+String_Var sHSFOvP
+Float fHSFOvL
+Int iHSFOvN
+String_Var sHSFOvS
+
+Begin Function { sHSFOvP, fHSFOvL }
+
+	; O.V.U.M. 0.56 (Bald 12-29, the level badges): the badge picture of a level into the image sHSFOvP -
+	; FORESKIN\Addons\OVUM\level\<1..50>.dds (make_badge.py: a new rank every 10 levels), a whole number held
+	; between 1 and 50 (above 50 the last one). Only set when it changed. OvFill.gek (Le), SkFill.gek (XLBadge, XNBadge).
+	Let iHSFOvN := Floor fHSFOvL
+	If iHSFOvN < 1
+		Let iHSFOvN := 1
+	ElseIf iHSFOvN > 50
+		Let iHSFOvN := 50
+	EndIf
+	Let sHSFOvS := Sv_Construct "FORESKIN\Addons\OVUM\level\%g.dds" iHSFOvN
+	If Eval (GetUIString (sHSFOvP + "/filename")) != sHSFOvS
+		SetUIString (sHSFOvP + "/filename") (sHSFOvS)
+	EndIf
+	Sv_Destruct sHSFOvS
+
+End

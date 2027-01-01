@@ -14,6 +14,7 @@ The zip roots are the contents of core/, eft/, ttw/ and the addon folders (what 
 The EFT, CRT and Outlaw skins (eft/, crt/, outlaw/) have versions of their own ([Skin] Version= in skin.ini) -> release/FORESKIN-<skin>-<version>.zip.
 Addons (boner/, shaft/, sack/, bank/) -> release/FORESKIN-<addon folder name, _ as ->-<its own version>.zip,
 e.g. FORESKIN-SHAFT-2.0.zip. The version is [Addon] Version= of its addon.ini (B.A.N.K.: [BANK] Version= of bank.ini).
+O.V.U.M. is packed on its own: python3 tools/package.py ovum [out folder] -> FORESKIN-OVUM-<its version>.zip.
 The old S.H.A.F.T. figure folders (shaft_operator/ ...) are not packed since S.H.A.F.T. 2.0 (six figures in shaft/).
 """
 import os, re, subprocess, sys, zipfile, fnmatch
@@ -38,6 +39,16 @@ EXCLUDE = {
     # B.A.N.K.: only the active style ships (Frame.xml + style.ini = style A, EFT Classic); the per-style copies
     # Frame_<X>.xml / Style_<X>.ini are gen_frame.py's (style C on hold, owner 2026-12-15)
     'bank': ['menus/prefabs/BANK/Frame_*.xml', 'Config/FORESKIN/Addons/BANK/Style_*.ini'],
+    # O.V.U.M. (own zip: python3 tools/package.py ovum): pictures no script and no OVUM.dll names any more (checked 2027-01-01
+    # against the names built at run time too: karma_<n>, fx_gear_/fx_perk_<n>, level\<n>, figure\<name>\limb_/hurt_), and
+    # Bald's Skeleton figure (kept out until he decides; git-excluded, but it is in the working folder)
+    'ovum': ['textures/FORESKIN/Addons/OVUM/figure/Skeleton/*'] + ['textures/FORESKIN/Addons/OVUM/%s.dds' % n for n in (
+        'badge_exp', 'bank/ctx_amt', 'bank/ctx_more', 'blade_cellL_white', 'blade_cell_white', 'blade_lead', 'blade_lead_on',
+        'blade_lead_white', 'blade_tab', 'blade_tab_on', 'blade_tab_white', 'ch_again', 'emb_level', 'gear_cat_aid',
+        'gear_cat_all', 'gear_cat_ammo', 'gear_cat_apparel', 'gear_cat_misc', 'gear_cat_weapon', 'gear_figure',
+        'gear_filter', 'gear_filter_on', 'gear_filter_rail', 'gear_grid', 'gear_ico_all', 'gear_ico_ammo', 'gear_ico_caps', 'gear_ico_tools',
+        'gear_items', 'gear_long_slot', 'gear_slot', 'gear_stock', 'grad_b', 'grad_tr', 'health_pulse', 'mp_graticule',
+        'nav_orbit', 'pane_light', 'sk_atlas', 'sk_ticks')],
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -60,6 +71,35 @@ def pack(src, out):
                     continue
                 z.write(p, rp)
     print(out, os.path.getsize(out), 'bytes')
+
+def pack_plain(src, out):
+    """pack() with fixed entry attributes: folders drwxr-xr-x, files -rw-r--r--, so that a plain unzip on Linux makes
+    folders it can enter (J.E.R.K. 1.0.0 / FORESKIN 1.4.5: entries without a type and 0600, folders unreadable). Every
+    folder gets its own entry, sorted, the same letter case as the repo (config/, textures/, sound/, NVSE/plugins)."""
+    import time
+    skip = EXCLUDE.get(os.path.basename(os.path.normpath(src)), [])
+    when = time.localtime()[:6]
+    files = []
+    for d, dirs, fs in os.walk(src):
+        dirs.sort()
+        for f in sorted(fs):
+            rp = os.path.relpath(os.path.join(d, f), src).replace(os.sep, '/')
+            if not any(fnmatch.fnmatch(rp, pat) for pat in skip):
+                files.append(rp)
+    folders = sorted({'/'.join(rp.split('/')[:i]) + '/' for rp in files for i in range(1, rp.count('/') + 1)})
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name in sorted(folders + files):
+            zi = zipfile.ZipInfo(name, when)
+            zi.create_system = 3
+            if name.endswith('/'):
+                zi.external_attr = (0o40755 << 16) | 0x10
+                z.writestr(zi, b'')
+            else:
+                zi.external_attr = 0o100644 << 16
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                with open(os.path.join(src, name), 'rb') as fh:
+                    z.writestr(zi, fh.read())
+    print(out, os.path.getsize(out), 'bytes,', len(files), 'files,', len(folders), 'folders')
 
 HUD = 'menus/main/hud_main_menu.xml'
 FOMOD_INFO = """<?xml version="1.0" encoding="UTF-8"?>
@@ -128,6 +168,16 @@ def pack_fomod(src, out, version):
 
 if len(sys.argv) not in (2, 3):
     sys.exit(__doc__)
+if sys.argv[1] == 'ovum':
+    # O.V.U.M. alone, its own page: release/FORESKIN-OVUM-<[Addon] Version= of its addon.ini>.zip
+    REL = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, 'release')
+    os.makedirs(REL, exist_ok=True)
+    sv = '?'
+    for line in open(os.path.join(ROOT, 'ovum', 'config', 'FORESKIN', 'Addons', 'OVUM', 'addon.ini'), encoding='latin-1'):
+        if line.startswith('Version='):
+            sv = line.split('=', 1)[1].strip()
+    pack_plain(os.path.join(ROOT, 'ovum'), os.path.join(REL, 'FORESKIN-OVUM-%s.zip' % sv))
+    sys.exit(0)
 v = sys.argv[1]
 
 def ini_version(path):

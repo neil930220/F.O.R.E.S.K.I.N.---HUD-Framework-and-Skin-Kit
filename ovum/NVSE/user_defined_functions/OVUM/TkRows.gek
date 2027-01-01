@@ -1,0 +1,90 @@
+Ref rHSFOvQ
+Ref rHSFOvA
+Ref rHSFOvFn
+Ref rHSFOvSafe
+Int iHSFOvI
+Int iHSFOvK
+Int iHSFOvR
+Float fHSFOvA
+Float fHSFOvQp
+Float fHSFOvQpn
+Float fHSFOvQn
+Float fHSFOvQs
+Float fHSFOvSub
+String_Var sHSFOvT
+String_Var sHSFOvS
+
+Begin Function {}
+
+	; O.V.U.M. TASKS: show page K/_qp of the list TkList.gek read - rows R0, R1 .. (K _rows of them - name, ACTIVE / FAILED / DONE, the
+	; picked one lit), the page number, then the picked quest (TkSel.gek). Names go through StrSafe (no % on screen).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") != 1
+		Return
+	EndIf
+	Let rHSFOvSafe := CompileScript "FORESKIN\StrSafe.gek"
+	Let fHSFOvQp := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qp"
+	Let fHSFOvQpn := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qpn"
+	Let fHSFOvQn := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qn"
+	Let fHSFOvQs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_qs"
+	Let fHSFOvSub := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_sub"
+	Let rHSFOvA := GetActiveQuest
+	Let iHSFOvR := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_rows"
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvR
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/K/R" + $iHSFOvI
+		Let iHSFOvK := fHSFOvQp * iHSFOvR + iHSFOvI
+		If iHSFOvK < fHSFOvQn
+			Let rHSFOvQ := PlayerRef.AuxVarGetRef "*OVUMQs" iHSFOvK
+			Let sHSFOvS := "?"
+			If Eval IsFormValid rHSFOvQ
+				Let sHSFOvS := GetName rHSFOvQ
+				If Eval IsFormValid rHSFOvSafe
+					Let sHSFOvS := Call rHSFOvSafe sHSFOvS
+				EndIf
+			EndIf
+			If Eval (Sv_Length sHSFOvS) < 1
+				Let sHSFOvS := "?"
+			EndIf
+			SetUIString (sHSFOvT + "/N/string") (sHSFOvS)
+			Let sHSFOvS := " "
+			If Eval IsFormValid rHSFOvQ
+				If Eval (GetQuestFlag rHSFOvQ 6) == 1
+					Let sHSFOvS := "FAILED"
+				ElseIf fHSFOvSub == 1
+					Let sHSFOvS := "DONE"
+				ElseIf Eval IsFormValid rHSFOvA
+					If Eval (rHSFOvQ == rHSFOvA)
+						Let sHSFOvS := "ACTIVE"
+					EndIf
+				EndIf
+			EndIf
+			SetUIString (sHSFOvT + "/Mk/string") (sHSFOvS)
+			SetUIFloat (sHSFOvT + "/_has") 1
+			Let fHSFOvA := 0
+			If iHSFOvK == fHSFOvQs
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat (sHSFOvT + "/_sel") fHSFOvA
+		Else
+			SetUIFloat (sHSFOvT + "/_has") 0
+			SetUIFloat (sHSFOvT + "/_sel") 0
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	Let fHSFOvA := fHSFOvQp + 1
+	Let sHSFOvS := Sv_Construct "%g / %g" fHSFOvA fHSFOvQpn
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/K/Pg/string" (sHSFOvS)
+	Sv_Destruct sHSFOvT, sHSFOvS
+	Let rHSFOvFn := CompileScript "OVUM\TkSel.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	EndIf
+	; 0.28 (dev): addon.ini Snapshot=1 writes the page for the look tools' preview (TkSnap.gek)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snap") == 1
+		Let rHSFOvFn := CompileScript "OVUM\TkSnap.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	EndIf
+
+End

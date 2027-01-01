@@ -1,0 +1,29 @@
+O.V.U.M. 0.52 - HEALTH figure in three layers (for whoever edits health_A.py next, ChatGPT included)
+
+What changed in health_A.py (the rest of the HEALTH look is as it was):
+- New tile Gear (image), in figure(), depth 2, visible='_gear':
+  x = FX + FW - GEAR_W, y = FY, width GEAR_W = FW * 838 / 605, height FH. It is wider than the limbs (the rifle) and
+  shares their right edge and height. The game sets its file (gear.dds of the figure folder); in the look it is NONE.
+  Never tint it by limb state: it is the gear silhouette, colour GEAR = (205, 205, 205, 44).
+- H trait _gear: 0 = an old figure (B.O.N.E.R. EFT / UMP45 / VaultBoy) or plain boxes, 1 = a three-layer figure.
+  HlBuild.gek sets it to 1 when the figure folder holds gear.dds; it also gives Fl FORESKIN\Prompt\none.dds then.
+- Q0..Q5 trait _three = copy of H _gear. P0 (the "fine" picture) has its alpha from _three:
+  _three 0 -> FINE alpha 190 (as before), _three 1 -> THREE_FINE = 66 (body + bones are faint while fine).
+  P1 (hurt) and P2 (crippled) are unchanged: body and bones of a hurt limb change colour together because they are
+  one picture per limb (healthfig.py).
+- Keep: tile names Gear, Fl, Film, Q0..Q5 / P0..P2, the traits _gear, _three, _fig, and FW / FH / FX / FY: HlBuild.gek
+  and preview.py rely on them.
+
+The figure pictures:
+- tools/ovum/look/healthfig.py GEAR BODY BONES FOLDER cuts three same-size pictures (Bald's 12-28 set is
+  1087 x 1446) into FOLDER/limb_<part>.dds (512 x 1024, body at 40 % + bones) and FOLDER/gear.dds (1024 x 1024).
+- The game looks in textures\FORESKIN\Addons\OVUM\figure\<HealthFigure>\ first, then the EFT skin's and
+  B.O.N.E.R.'s folders as before. Default HealthFigure=Riot (figure\Riot\, in the repo since Bald's 12-28 21:23).
+- The Skeleton set (figure\Skeleton\) is NOT in the repo and must not go into a release until Bald decides. It is
+  listed in .git/info/exclude; a copy is in HSF_dev_attic/incoming/ovum-health52/.
+
+- GEAR page (gear_A.py Figure, now at LEFT + 1): art/gear_wanderer.png is the riot silhouette, made by
+  python3 healthfig.py 01_Gear_Riot.png art/gear_wanderer.png. Do not run gearicons.py's figure step again: it would put
+  the old wanderer back.
+
+Preview: python3 preview.py --page health --page-snapshot <ini with _fig=1 and _figure=Riot>

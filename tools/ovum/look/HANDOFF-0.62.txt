@@ -1,0 +1,31 @@
+O.V.U.M. 0.62 - HEALTH: RadAway and Rad-X buttons / GEAR: drop an item on a QUICK USE field (for whoever edits health_A.py next, ChatGPT included)
+
+Why: Bald 01-01 "HEALTH: add RadAway and Rad-X buttons. Dragging an item onto QUICK USE sets that hotkey."
+
+Records (winners in his load order): RadAway (FalloutNV.esm 015167) and RadX (015168), both won by Sweet Consumables.
+No script on either, and no OnUseAidItem handler in his load order opens a box for them, so both are a plain EquipItem
+and the panel stays open.
+
+What changed in health_A.py (the rest of the HEALTH look is as it was):
+- TREATMENT is now 2 x 2: Bs (Stimpak) top left, Bd (Doctor's Bag) top right, Br (RadAway) bottom left, Bx (Rad-X)
+  bottom right. Same rect, tab, well and hover as Bs / Bd: w 178, tab 24, well 98, gap 10 between the rows.
+- The TREATMENT box grew: KIT_H 316, and NEEDS moved down with it: NEEDS_Y 382.
+- Keep: the names Bs Bd Br Bx, their children (I = picture, L = text, Hover), the traits _hov _has, and that no click
+  box overlaps another (check.py HEALTH_CLICK lists all four).
+- Generated: HlLook.gek .. HlLook10.gek (HlLook10 is new) and look_health.xml (python3 make.py health_A.py).
+
+The scripts behind it: HlHit.gek (codes 302 Br, 303 Bx), HlHov.gek (Br/_hov Bx/_hov), HlClick.gek (300..303),
+HlUse.gek (codes 2/12/22 RadAway: helps only with rads >= 1; 3/13/23 Rad-X: always helps), HlPic.gek (pictures of
+all four), HlSnap.gek, HlFill.gek ("RADAWAY   n", "RAD-X   n", _has). A refused use plays Snd 7. The new parts
+check IsFormValid Bx first, so an old look without Br / Bx still works.
+
+GEAR (no look file changed): the drop hint Dh, already in the GEAR look, is now also placed on the QUICK USE tile
+Q<k> while an item is dragged over it (GearDrag.gek). GearHit.gek finds empty Q tiles too while dragging. GearUp.gek
+sets the hotkey through GearDo 6 (OVUM:Hotkey of the DLL; the DLL moves a hotkey the stack already has, as in the
+game). GearQFit.gek decides what fits: keys 1 and 3..8 (field 2 is the game's own), weapons, aid, and apparel when
+GearPip gives 0.
+
+Tests: python3 tools/ovum/look/q62_test.py (29 cases: HEALTH buttons, RadAway refused at 0 rads / none carried,
+Rad-X refused when none carried, drop on an empty and a full field, key 2 refused, a wrong type refused).
+Previews of 01-01 in the artifact 822054e4 under ovum62/ (health-radaway-radx.png, gear-quickuse-drop.png). In the
+HEALTH preview the item pictures in the wells are not drawn (the previewer never drew them, 0.61 neither).

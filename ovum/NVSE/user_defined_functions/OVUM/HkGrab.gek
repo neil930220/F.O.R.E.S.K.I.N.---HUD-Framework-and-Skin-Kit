@@ -1,0 +1,23 @@
+Int iHSFOvOn
+Array_Var aHSFOvK
+Float fHSFOvA
+Int iHSFOvI
+Ref rHSFOvFn
+
+Begin Function { iHSFOvOn }
+
+	; O.V.U.M. 0.37: 1 = take the Pip-Boy hotkeys (OVUM/Hk _k0.._k5, HkRead.gek) from the game, 0 = give them back
+	; (FORESKIN's LibKeyGrab: only keys nothing else had switched off; Hk keeps _d0.._d5 / _kd).
+	Let aHSFOvK := Ar_Construct "array"
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let fHSFOvA := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/Hk/_k" + $iHSFOvI)
+		Ar_Append aHSFOvK fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	Let rHSFOvFn := CompileScript "FORESKIN\LibKeyGrab.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/Hk" aHSFOvK iHSFOvOn
+	EndIf
+
+End

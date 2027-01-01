@@ -1,0 +1,45 @@
+Int iHSFOvK
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvQ
+Float fHSFOvA
+Ref rHSFOvFn
+
+Begin Function { iHSFOvK }
+
+	; O.V.U.M. 0.59: close the bench windows (REPAIR Rpr, WEAPON MODS Mdf, DROP... Qty). iHSFOvK 1 = with the cancel
+	; sound (Esc, X, a right click, a click outside), 0 = quietly (O.V.U.M. closing, another tab, another window opening).
+	; The amount window gives back the number keys it took (*OVUMQkd, BnAmt.gek), as B.A.N.K.'s picker does.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Qty") != 1
+		Return
+	EndIf
+	Let iHSFOvQ := 0
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_on") == 1
+		Let iHSFOvQ := 1
+	ElseIf Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_on") == 1
+		Let iHSFOvQ := 1
+	ElseIf Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_on") == 1
+		Let iHSFOvQ := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_on" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_on" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_on" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_drg" 0
+	Let iHSFOvN := PlayerRef.AuxVarSize "*OVUMQkd"
+	If iHSFOvN > 0
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvN
+			Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMQkd" iHSFOvI
+			If fHSFOvA > 0
+				EnableKey fHSFOvA 1
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		PlayerRef.AuxVarErase "*OVUMQkd"
+	EndIf
+	If iHSFOvQ == 1 && iHSFOvK == 1
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 6
+	EndIf
+
+End

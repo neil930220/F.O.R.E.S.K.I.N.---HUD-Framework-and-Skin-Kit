@@ -1,0 +1,92 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+Float fHSFOvSz
+Float fHSFOvOx
+Float fHSFOvOy
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvWx
+Float fHSFOvWy
+Float fHSFOvWs
+Int iHSFOvI
+Int iHSFOvN
+Ref rHSFOvFn
+String_Var sHSFOvT
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. MAP: what of the page the cursor (panel units) is over. 600 + n the map marker Mk<n> (OVUM.dll
+	; OVUM:MapHit, 14 units around it), 590 the player's own marker, 500 the map elsewhere, 501 / 502 / 503 ZOOM + /
+	; ZOOM - / ON ME (Z0..Z2), 504 the card's button Cb (FAST TRAVEL / REMOVE MARKER, while shown), -1 nothing
+	; (MpBuild.gek). 0.29: the buttons' click areas come from the MAP look (x / y, _hw / _hh - HitBox.gek); 0.46: the
+	; map window's too (Mw x / y, width = the square's side). 0.30: 505 = Z3 WORLD MAP / LOCAL MAP (when the look has it).
+	Let iHSFOvH := 0 - 1
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_on") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	; the cursor in the map window
+	Let fHSFOvWs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/width"
+	Let fHSFOvWx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/x"
+	Let fHSFOvWx := fHSFOvMx - fHSFOvWx
+	Let fHSFOvWy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/y"
+	Let fHSFOvWy := fHSFOvMy - fHSFOvWy
+	If fHSFOvWx >= 0 && fHSFOvWx < fHSFOvWs && fHSFOvWy >= 0 && fHSFOvWy < fHSFOvWs
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ok") == 1
+			Let iHSFOvH := 500
+			Let fHSFOvSz := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_sz"
+			Let fHSFOvOx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_ox"
+			Let fHSFOvOy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_oy"
+			If fHSFOvSz > 0
+				Let fHSFOvA := (fHSFOvWx - fHSFOvOx) / fHSFOvSz
+				Let fHSFOvB := (fHSFOvWy - fHSFOvOy) / fHSFOvSz
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hx" fHSFOvA
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hy" fHSFOvB
+				Let fHSFOvA := 14 / fHSFOvSz
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hr" fHSFOvA
+				DispatchEventAlt "OVUM:MapHit"
+				Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hi"
+				If fHSFOvA >= 0 && fHSFOvA < 400
+					Let iHSFOvH := 600 + fHSFOvA
+				ElseIf fHSFOvA < (0 - 1)
+					Let iHSFOvH := 590
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\HitBox.gek"
+	If Eval (IsFormValid rHSFOvFn) == 0
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	Let iHSFOvN := 3
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z3") == 1
+		Let iHSFOvN := 4
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/Map/Z" + $iHSFOvI
+		Let fHSFOvB := Call rHSFOvFn sHSFOvT fHSFOvMx fHSFOvMy
+		If fHSFOvB == 1
+			Let iHSFOvH := 501 + iHSFOvI
+			If iHSFOvI == 3
+				Let iHSFOvH := 505
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_sb") == 1
+		Let fHSFOvB := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/Map/Cb" fHSFOvMx fHSFOvMy
+		If fHSFOvB == 1
+			Let iHSFOvH := 504
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvH
+	Sv_Destruct sHSFOvT
+
+End

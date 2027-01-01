@@ -1,0 +1,27 @@
+Int iHSFOvI
+String_Var sHSFOvIc
+Int iHSFOvRgb
+String_Var sHSFOvV
+String_Var sHSFOvL
+String_Var sHSFOvT
+Float fHSFOvR
+Float fHSFOvG
+Float fHSFOvB
+
+Begin Function { iHSFOvI, sHSFOvIc, iHSFOvRgb, sHSFOvV, sHSFOvL }
+
+	; O.V.U.M. OVERALL: number tile M<iHSFOvI> (OvBuild.gek) - icon letter, icon colour (r * 65536 + g * 256 + b), value,
+	; label. Called by OvMs0..OvMs2 (one sub-tab each).
+	Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/O/M" + $iHSFOvI
+	Let fHSFOvR := Floor (iHSFOvRgb / 65536)
+	Let fHSFOvG := Floor ((iHSFOvRgb - fHSFOvR * 65536) / 256)
+	Let fHSFOvB := iHSFOvRgb - fHSFOvR * 65536 - fHSFOvG * 256
+	SetUIFloat (sHSFOvT + "/I/red") fHSFOvR
+	SetUIFloat (sHSFOvT + "/I/green") fHSFOvG
+	SetUIFloat (sHSFOvT + "/I/blue") fHSFOvB
+	SetUIString (sHSFOvT + "/Ic/string") (sHSFOvIc)
+	SetUIString (sHSFOvT + "/V/string") (sHSFOvV)
+	SetUIString (sHSFOvT + "/L/string") (sHSFOvL)
+	Sv_Destruct sHSFOvT
+
+End

@@ -1,0 +1,148 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvS
+Float fHSFOvT
+Float fHSFOvCs
+Float fHSFOvMax
+Float fHSFOvH
+Float fHSFOvTh
+Float fHSFOvDg
+Float fHSFOvK
+Ref rHSFOvFn
+Float fHSFOvOw
+Float fHSFOvOx
+Float fHSFOvOy
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; 0.32 O.V.U.M. GEAR (Bald: "gear inv will use scroll"): the mouse wheel scrolls the item grid 2 rows a notch, like
+	; B.A.N.K. - every frame from Tick.gek while GEAR shows. The wheel is read raw (the game does not get it while
+	; O.V.U.M. is open).
+	; 0.33 (Bald: "remove page stuff, add scroll bar, use smooth scroll"): the wheel and the scroll bar set where the grid
+	; goes (G _gt, units); the grid glides there (Gi _gs moves a third of the way a frame, half while the bar is dragged)
+	; and the tiles follow it by their y formula. A new row in view hands the tiles out again (GearPage.gek). While the
+	; left button is held after a press on the bar Sb (Tick.gek _mp = 2 + GearHit's 122), the thumb's middle follows
+	; the cursor (fMx / fMy = panel units) - a press on the track jumps there.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Sb") != 1
+		Return
+	EndIf
+	Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cs"
+	Let fHSFOvMax := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gr") - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rows")
+	Let fHSFOvMax := fHSFOvMax * fHSFOvCs
+	If fHSFOvMax < 0
+		Let fHSFOvMax := 0
+	EndIf
+	Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gt"
+	Let fHSFOvB := fHSFOvT
+	Let fHSFOvDg := 0
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp") == 124
+		Let fHSFOvDg := 1
+	EndIf
+	; the bar lit: cursor on it (Tick.gek _hv) or dragged
+	Let fHSFOvA := fHSFOvDg
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv") == 122
+		Let fHSFOvA := 1
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_hov") != fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_hov" fHSFOvA
+	EndIf
+	; 0.40: the wheel over the OTHER worn list Ow (more items than rows) moves its _top a row a notch, not the grid
+	Let fHSFOvOw := 0
+	If fHSFOvDg == 0
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W0") == 1
+			Let fHSFOvOx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/x"
+			Let fHSFOvOy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/y"
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_hw"
+			Let fHSFOvH := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_ry") + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_rows") * (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_rh")
+			If fHSFOvMx >= fHSFOvOx && fHSFOvMx < fHSFOvOx + fHSFOvA && fHSFOvMy >= fHSFOvOy && fHSFOvMy < fHSFOvOy + fHSFOvH
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_n") > (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_rows")
+					Let fHSFOvOw := 1
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If fHSFOvOw == 1
+		Let fHSFOvA := 0
+		If IsKeyPressed 264 2
+			Let fHSFOvA := (0 - 1)
+		ElseIf IsKeyPressed 265 2
+			Let fHSFOvA := 1
+		EndIf
+		If fHSFOvA != 0
+			Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_top"
+			Let fHSFOvH := fHSFOvS + fHSFOvA
+			If fHSFOvH < 0
+				Let fHSFOvH := 0
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_top" fHSFOvH
+			Let rHSFOvFn := CompileScript "OVUM\GearOw.gek"
+			Call rHSFOvFn
+			; 0.48: the scroll tick when the list moved (GearOw.gek keeps _top inside the list)
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_top") != fHSFOvS
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 4
+			EndIf
+		EndIf
+	ElseIf fHSFOvDg == 1
+		Let fHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_hh"
+		Let fHSFOvTh := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_th"
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/y"
+		If fHSFOvH - fHSFOvTh >= 1
+			Let fHSFOvA := (fHSFOvMy - fHSFOvA - fHSFOvTh / 2) / (fHSFOvH - fHSFOvTh)
+			If fHSFOvA < 0
+				Let fHSFOvA := 0
+			EndIf
+			If fHSFOvA > 1
+				Let fHSFOvA := 1
+			EndIf
+			Let fHSFOvT := fHSFOvA * fHSFOvMax
+		EndIf
+	ElseIf IsKeyPressed 264 2
+		Let fHSFOvT -= 2 * fHSFOvCs
+	ElseIf IsKeyPressed 265 2
+		Let fHSFOvT += 2 * fHSFOvCs
+	EndIf
+	If fHSFOvT > fHSFOvMax
+		Let fHSFOvT := fHSFOvMax
+	EndIf
+	If fHSFOvT < 0
+		Let fHSFOvT := 0
+	EndIf
+	If fHSFOvT != fHSFOvB
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gt" fHSFOvT
+		; 0.48: the scroll tick, a wheel notch only (the bar dragged is silent)
+		If fHSFOvDg == 0
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 4
+		EndIf
+	EndIf
+	; glide
+	Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_gs"
+	If fHSFOvS == fHSFOvT
+		Return
+	EndIf
+	Let fHSFOvK := 0.34
+	If fHSFOvDg == 1
+		Let fHSFOvK := 0.5
+	EndIf
+	Let fHSFOvA := fHSFOvT - fHSFOvS
+	Let fHSFOvB := Abs fHSFOvA
+	If fHSFOvB < 0.5
+		Let fHSFOvS := fHSFOvT
+	Else
+		Let fHSFOvS += fHSFOvA * fHSFOvK
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_gs" fHSFOvS
+	Let fHSFOvA := Floor (fHSFOvS / fHSFOvCs)
+	Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gb"
+	If fHSFOvA != fHSFOvB
+		Let rHSFOvFn := CompileScript "OVUM\GearPage.gek"
+		Call rHSFOvFn 0
+	Else
+		Let rHSFOvFn := CompileScript "OVUM\GearBar.gek"
+		Call rHSFOvFn
+	EndIf
+
+End

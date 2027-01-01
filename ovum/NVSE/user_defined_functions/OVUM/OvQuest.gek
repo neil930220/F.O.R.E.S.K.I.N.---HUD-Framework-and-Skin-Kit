@@ -1,0 +1,28 @@
+Ref rHSFOvQ
+Array_Var aHSFOvAv
+Int iHSFOvI
+String_Var sHSFOvS
+
+Begin Function {}
+
+	; O.V.U.M. OVERALL: the first open objective of the active quest (JIP LN GetActiveQuest / GetActiveObjectives /
+	; GetObjectiveText), on its own so that a failure here leaves the rest of the page filled. "-" when none.
+	Let sHSFOvS := "-"
+	Let rHSFOvQ := GetActiveQuest
+	If Eval IsFormValid rHSFOvQ
+		Let aHSFOvAv := GetActiveObjectives
+		If Eval (Ar_Size aHSFOvAv) > 0
+			Let iHSFOvI := aHSFOvAv[0]
+			Let sHSFOvS := GetObjectiveText rHSFOvQ iHSFOvI
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFOvS) > 90
+		Let sHSFOvS := sHSFOvS[0:86] + ".."
+	EndIf
+	If Eval (Sv_Length sHSFOvS) < 1
+		Let sHSFOvS := "-"
+	EndIf
+	Let aHSFOvAv := Ar_Null
+	SetFunctionValue sHSFOvS
+
+End

@@ -1,0 +1,76 @@
+Begin Function {}
+
+	; O.V.U.M. 0.23 (dev only, addon.ini [OVUM] Snapshot=1): what the OVERALL page shows right now, written to
+	; Config/FORESKIN/Addons/OVUM/overall_snapshot.ini (MO2: overwrite) - the look tools' offline preview
+	; (tools/ovum/look/preview.py --snapshot) draws these real values. Tick.gek calls it after each OVERALL refresh.
+	; Keys are tile paths under P/O (texts: their string; Ke: its picture; Xp: _fr; M<i>/I: the tint r,g,b; R<i>/_hd).
+	String_Var sHSFOvP
+	String_Var sHSFOvT
+	String_Var sHSFOvN
+	String_Var sHSFOvO
+	Array_Var aHSFOvNm
+	Int iHSFOvI
+	Float fHSFOvA
+	Float fHSFOvB
+	Float fHSFOvC
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O/R33") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/O"
+	Let sHSFOvO := Sv_Construct "[Overall]%r"
+	Let aHSFOvNm := Ar_List "Pt", "BaV", "Nm", "Kt", "Kv", "Xv", "Xn"
+	Let iHSFOvI := 0
+	While iHSFOvI < 7
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		Let sHSFOvT := GetUIString (sHSFOvP + "/" + sHSFOvN + "/string")
+		Let sHSFOvO += Sv_Construct "%z=%z%r" sHSFOvN sHSFOvT
+		Let iHSFOvI += 1
+	Loop
+	Let sHSFOvT := GetUIString (sHSFOvP + "/Ke/filename")
+	Let sHSFOvO += Sv_Construct "Ke=%z%r" sHSFOvT
+	; 0.56: the level badge
+	Let sHSFOvT := GetUIString (sHSFOvP + "/Le/filename")
+	Let sHSFOvO += Sv_Construct "Le=%z%r" sHSFOvT
+	Let fHSFOvA := GetUIFloat (sHSFOvP + "/Xp/_fr")
+	Let fHSFOvB := GetUIFloat (sHSFOvP + "/_sub")
+	Let sHSFOvO += Sv_Construct "Xp=%.4f%rsub=%g%r" fHSFOvA fHSFOvB
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let sHSFOvT := GetUIString (sHSFOvP + "/Mn" + $iHSFOvI + "/V/string")
+		Let sHSFOvO += (Sv_Construct "Mn%g=" iHSFOvI) + sHSFOvT + (Sv_Construct "%r")
+		Let iHSFOvI += 1
+	Loop
+	Let iHSFOvI := 0
+	While iHSFOvI < 14
+		Let sHSFOvN := sHSFOvP + "/M" + $iHSFOvI
+		Let sHSFOvT := GetUIString (sHSFOvN + "/Ic/string")
+		Let sHSFOvO += (Sv_Construct "M%g/Ic=" iHSFOvI) + sHSFOvT + (Sv_Construct "%r")
+		Let sHSFOvT := GetUIString (sHSFOvN + "/V/string")
+		Let sHSFOvO += (Sv_Construct "M%g/V=" iHSFOvI) + sHSFOvT + (Sv_Construct "%r")
+		Let sHSFOvT := GetUIString (sHSFOvN + "/L/string")
+		Let sHSFOvO += (Sv_Construct "M%g/L=" iHSFOvI) + sHSFOvT + (Sv_Construct "%r")
+		Let fHSFOvA := GetUIFloat (sHSFOvN + "/I/red")
+		Let fHSFOvB := GetUIFloat (sHSFOvN + "/I/green")
+		Let fHSFOvC := GetUIFloat (sHSFOvN + "/I/blue")
+		Let sHSFOvO += Sv_Construct "M%g/I=%g,%g,%g%r" iHSFOvI fHSFOvA fHSFOvB fHSFOvC
+		Let iHSFOvI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/overall_snapshot.ini" 0 "%z" sHSFOvO
+	Let sHSFOvO := ""
+	Let iHSFOvI := 0
+	While iHSFOvI < 34
+		Let sHSFOvN := sHSFOvP + "/R" + $iHSFOvI
+		Let sHSFOvT := GetUIString (sHSFOvN + "/K/string")
+		Let sHSFOvO += (Sv_Construct "R%g/K=" iHSFOvI) + sHSFOvT + (Sv_Construct "%r")
+		Let sHSFOvT := GetUIString (sHSFOvN + "/V/string")
+		Let sHSFOvO += (Sv_Construct "R%g/V=" iHSFOvI) + sHSFOvT + (Sv_Construct "%r")
+		Let fHSFOvA := GetUIFloat (sHSFOvN + "/_hd")
+		Let sHSFOvO += Sv_Construct "R%g/hd=%g%r" iHSFOvI fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/overall_snapshot.ini" 1 "%z" sHSFOvO
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvT, sHSFOvN, sHSFOvO
+
+End

@@ -1,0 +1,51 @@
+Ref rHSFOvPk
+Ref rHSFOvAb
+Array_Var aHSFOvPk
+Int iHSFOvI
+Int iHSFOvJ
+Int iHSFOvN
+Int iHSFOvE
+Int iHSFOvHit
+String_Var sHSFOvK
+String_Var sHSFOvP
+
+Begin Function {}
+
+	; O.V.U.M. 0.60: F11 "Perk pictures: Vault Boy" on HEALTH - which perk gives an ability. For each of the player's
+	; perks (JIP GetPlayerPerks) every ability entry (JIP GetNthPerkEntryType 1, GetNthPerkEntryForm = the SPEL) leaves
+	; AuxVar *OVUMAb:<the ability's form id> = the perk's picture (GetTexturePath). HlFxIc.gek reads it for the ACTIVE
+	; EFFECTS rows of an ability (_cat 6, _fid = the source's form id). Once per opening (OVUM _vbm, VbOpt.gek sets 0).
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbm" 1
+	Let iHSFOvHit := 0
+	Let aHSFOvPk := GetPlayerPerks
+	Let iHSFOvN := Ar_Size aHSFOvPk
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let rHSFOvPk := aHSFOvPk[iHSFOvI]
+		If Eval IsFormValid rHSFOvPk
+			Let sHSFOvP := GetTexturePath rHSFOvPk
+			If Eval (Sv_Length sHSFOvP) > 4
+				Let iHSFOvE := GetPerkEntryCount rHSFOvPk
+				Let iHSFOvJ := 0
+				While iHSFOvJ < iHSFOvE
+					If Eval (GetNthPerkEntryType rHSFOvPk iHSFOvJ) == 1
+						Let rHSFOvAb := GetNthPerkEntryForm rHSFOvPk iHSFOvJ
+						If Eval IsFormValid rHSFOvAb
+							Let sHSFOvK := Sv_Construct "*OVUMAb:%i" rHSFOvAb
+							PlayerRef.AuxVarSetStr (sHSFOvK) (sHSFOvP)
+							Let iHSFOvHit += 1
+						EndIf
+					EndIf
+					Let iHSFOvJ += 1
+				Loop
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	Let aHSFOvPk := Ar_Null
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: HEALTH perk pictures - %g abilities of %g perks" iHSFOvHit iHSFOvN
+	EndIf
+	Sv_Destruct sHSFOvK, sHSFOvP
+
+End

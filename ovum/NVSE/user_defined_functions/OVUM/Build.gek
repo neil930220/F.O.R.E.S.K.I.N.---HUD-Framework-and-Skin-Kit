@@ -1,0 +1,98 @@
+Begin Function {}
+
+	; O.V.U.M.: build the panel under HUDMainMenu/HSF_Root/OVUM, once per game session (injected tiles stay until the
+	; game closes). HUD units (960 = screen height). State lives in traits of the OVUM tile:
+	;   _on shown, _tab the page (0 GEAR 1 HEALTH 2 SKILLS 3 TASKS 4 MAP 5 OVERALL 6 DATA), _w / _h the panel size, _px / _py its place,
+	;   _hv what the cursor is over (-1 nothing, 0..4 a tab, 10 STOCK PIP-BOY, 11 CLOSE), _mm mouse mode, _ca / _cb / _ck
+	;   the controls / mouse buttons mouse mode took, _d0 / _kd the Esc key taken, _kp / _kt / _kh the Pip-Boy key last
+	;   frame / when it went down / its hold already used, _ep / _mp Esc / left button last frame, _own control 14 is
+	;   switched off by O.V.U.M., _stk / _stt / _sth handing over to the game's Pip-Boy (step, flag or time, menu frames), _sen S.A.C.K. enabled
+	;   before O.V.U.M. opened, _hold milliseconds for the light, _lg log, _en switched on. M2: _mr right button last
+	;   frame (like _mp), _fn / _fb the text / bold font (GearBuild.gek).
+	; Panel P: tabs T0..T5 (_act this page, _hov cursor on it), buttons B0 (STOCK PIP-BOY) B1 (CLOSE) (_hov), texts, the
+	; frosted glass Gl (P trait _glok: OVUM.dll has a picture in it) - all from the panel look (PnLook.gek).
+	Float fHSFOvW
+	Float fHSFOvH
+	Float fHSFOvF
+	Float fHSFOvB
+	Float fHSFOvA
+	Ref rHSFOvImg
+	String_Var sHSFOvXml
+
+	; 0.46 (Bald 12-22 "cover the whole screen with o.v.u.m"): the panel is the 16:9 screen, and every page is laid out for
+	; exactly this size - no Width / Height in addon.ini any more. Open.gek centres it on a wider screen (P traits _sx =
+	; the screen's left edge, _sw = its width, for the pieces that run from edge to edge).
+	Let fHSFOvW := 1706
+	Let fHSFOvH := 960
+	; fonts: addon.ini Font, else Bender 27 / 28 only when the EFT skin's fonts are installed AND registered (the
+	; xfonts file) - a Nexus crash in 1.4.1 came from S.A.C.K. using 27 without them
+	Let fHSFOvF := GetINIFloat "OVUM:Font" "FORESKIN/Addons/OVUM/addon"
+	Let fHSFOvB := fHSFOvF
+	If fHSFOvF < 1 || fHSFOvF > 89
+		Let fHSFOvF := 3
+		Let fHSFOvB := 3
+		If FileExists "textures\fonts\FORESKIN_Bender.fnt"
+			If FileExists "nvse\plugins\xfonts\FORESKIN_EFT.txt"
+				Let fHSFOvF := 27
+				Let fHSFOvB := 27
+				If FileExists "textures\fonts\FORESKIN_Bender_Bold.fnt"
+					Let fHSFOvB := 28
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: building the panel %g x %g units, fonts %g / %g" fHSFOvW fHSFOvH fHSFOvF fHSFOvB
+
+	; ---- the root and the panel tile P (0.24: the dimmed screen Dim is part of the panel look)
+	Let sHSFOvXml := Sv_Construct "<rect name=%qOVUM%q><locus>1</locus><x>0</x><y>0</y><depth>400</depth><visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_tab>5</_tab><_w>%g</_w><_h>%g</_h><_px>0</_px><_py>0</_py><_hv>-1</_hv>" fHSFOvW fHSFOvH
+	Let sHSFOvXml += Sv_Construct "<_mm>0</_mm><_ca>0</_ca><_cb>0</_cb><_ck>0</_ck><_d0>0</_d0><_kd>0</_kd><_kp>0</_kp><_kt>0</_kt><_kh>1</_kh><_ep>0</_ep><_mp>0</_mp><_own>0</_own><_stk>0</_stk><_stt>0</_stt><_sth>0</_sth><_sen>-1</_sen><_hold>500</_hold><_lg>0</_lg><_snap>0</_snap><_en>0</_en><_d1>0</_d1><_d2>0</_d2><_qfh>0</_qfh><_qfl>0</_qfl><_qok>0</_qok><_tkh>0</_tkh><_tkl>0</_tkl><_tks>0</_tks><_mrf>0</_mrf><_mrn>0</_mrn>"
+	Let sHSFOvXml += Sv_Construct "<_mr>0</_mr><_fn>%g</_fn><_fb>%g</_fb>" fHSFOvF fHSFOvB
+	; 0.37: _wpn / _wpt waiting for the weapon to be put away before opening (since), _wpo O.V.U.M. put it away (drawn
+	; again at close), _wpl the same but later (Halt.gek, WpOut.gek), _sru the radio hotkey was up (Stock.gek). Hk = the Pip-Boy hotkeys taken over (HkRead / HkGrab.gek): _k keys, _t pages, _p pressed last
+	; frame, _d / _kd LibKeyGrab's, _on keys read, _last when one was used (to see a Pip-Boy that still opened)
+	Let sHSFOvXml += "<_wpn>0</_wpn><_wpt>0</_wpt><_wpo>0</_wpo><_wpl>0</_wpl><_sru>0</_sru>"
+	; 0.48: the sounds (Snd.gek): _snv dB quieter (below 0 = off) and _snh the hover tick on, both read by Boot.gek,
+	; _snt when the last hover / scroll tick played, _sna which of the two scroll ticks
+	Let sHSFOvXml += "<_snv>-1</_snv><_snh>0</_snh><_snt>0</_snt><_sna>0</_sna>"
+	; 0.55: _tkf 1 = the TASKS mini map is asked for a new pick (TkMap.gek), 0 = the once-a-second follow
+	Let sHSFOvXml += "<_tkf>0</_tkf>"
+	; 0.60: the F11 picture options (VbOpt.gek): _vbs stats / _vbp perks 1 = the game's Vault Boy, _vbm the HEALTH
+	; perk-of-an-ability list read (VbAb.gek)
+	Let sHSFOvXml += "<_vbs>0</_vbs><_vbp>0</_vbp><_vbm>0</_vbm>"
+	; 0.61: the Doctor's Bag used after the panel closed (HlBag.gek): _bgs step, _bgl limb, _bgt since, _bgc / _bgn before
+	Let sHSFOvXml += "<_bgs>0</_bgs><_bgl>0</_bgl><_bgt>0</_bgt><_bgc>0</_bgc><_bgn>0</_bgn>"
+	; 0.62.3: the worn weapon put back after FIT MOD (BnEq.gek): _meq step, _met since, _men frames, _mer equips tried
+	Let sHSFOvXml += "<_meq>0</_meq><_met>0</_met><_men>0</_men><_mer>0</_mer>"
+	; 0.61: the game's one-limb treatment without Aid Addon (HlLs.gek, OVUM.dll OVUM:Limb): _lsq op, _lsi item, _lsav
+	; actor value, _lsr answer; _lsw frames left, _lsu / _lsl the armed item / limb, _lsc / _lsn before
+	Let sHSFOvXml += "<_lsq>0</_lsq><_lsi>0</_lsi><_lsav>0</_lsav><_lsr>0</_lsr><_lsw>0</_lsw><_lsu>0</_lsu><_lsl>0</_lsl><_lsc>0</_lsc><_lsn>0</_lsn>"
+	; 0.59.1: the channels of OVUM:Data (Dt*.gek <-> datapages.h) - _dop the op, _dview the view, _dmx _dmy the cursor,
+	; _dcode the click, _dwh the wheel, _dbt the button, _dhc / _dsn the answers. SetUIFloat makes no trait the XML did
+	; not declare: without these the DATA page and RECORDS / REPUTATION were never filled and took no hover or click
+	Let sHSFOvXml += "<_dop>0</_dop><_dview>-1</_dview><_dmx>0</_dmx><_dmy>0</_dmy><_dcode>-1</_dcode><_dwh>0</_dwh><_dbt>0</_dbt><_dhc>-1</_dhc><_dsn>0</_dsn>"
+	Let sHSFOvXml += Sv_Construct "<rect name=%qHk%q><_on>0</_on><_kd>0</_kd><_kr>0</_kr><_last>0</_last><_pm>-1</_pm><_k0>0</_k0><_k1>0</_k1><_k2>0</_k2><_k3>0</_k3><_k4>0</_k4><_k5>0</_k5><_t0>4</_t0><_t1>4</_t1><_t2>0</_t2><_t3>3</_t3><_t4>5</_t4><_t5>3</_t5>"
+	Let sHSFOvXml += "<_p0>0</_p0><_p1>0</_p1><_p2>0</_p2><_p3>0</_p3><_p4>0</_p4><_p5>0</_p5><_d0>0</_d0><_d1>0</_d1><_d2>0</_d2><_d3>0</_d3><_d4>0</_d4><_d5>0</_d5></rect>"
+	Let sHSFOvXml += Sv_Construct "<rect name=%qP%q><locus>1</locus><x>0</x><y>0</y><depth>10</depth><_sx>0</_sx><_sw>1706</_sw><_glok>0</_glok><_glreq>0</_glreq><_gldump>0</_gldump></rect></rect>"
+	InjectUIComponent "HUDMainMenu/HSF_Root" "%z " sHSFOvXml
+	Let fHSFOvA := IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P"
+	If fHSFOvA != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the root tile could not be injected"
+		Return
+	EndIf
+
+	; ---- the frame (0.24): Dim, the frosted glass Gl, plate, header, tabs T0..T5, buttons B0 / B1, texts N / C / Hint
+	; come from the panel look file (tools/ovum/look/panel_A.py -> PnLook*.gek, ChatGPT's). Tab and button click areas
+	; stay fixed (Tick.gek): T<n> at x place * 160, y 0, 160 x 40 (0.46), B1 at w - 184, B0 at w - 436, y h - 48.
+	Let rHSFOvImg := CompileScript "OVUM\PnLook.gek"
+	If Eval IsFormValid rHSFOvImg
+		Call rHSFOvImg
+	EndIf
+	Let fHSFOvA := IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/T6"
+	If fHSFOvA != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the panel look did not build (no P/T6) - PnLook.gek missing or broken"
+	EndIf
+	Let fHSFOvA := IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/B0"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: panel built (last tile there %g)" fHSFOvA
+	Sv_Destruct sHSFOvXml
+
+End

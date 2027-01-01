@@ -1,0 +1,15 @@
+O.V.U.M. 0.53 - HEALTH figure colours after Bald's EFT shots of 12-28 21:27 (for whoever edits health_A.py next)
+
+Read HANDOFF-0.52.txt first (Gear tile, _gear, three-layer figures). New in 0.53:
+- THREE_FINE, GEAR = 58, (205, 208, 212, 24): a fine limb of a three-layer figure is barely lighter than the page;
+  the gear silhouette is fainter.
+- NEON = (240, 14, 10): the hurt colour of a three-layer figure. Its alpha comes from Q _heat.
+- Q traits: _three = H _gear (1 = three-layer figure), _two = 1 - _gear (older figures / plain boxes),
+  _heat = 280 - 250 * the limb's condition, kept in 110..255 (stronger the less is left).
+  P1 (hurt) mixes the two: old amber-to-red by _warm for _two, NEON with alpha _heat for _three.
+  P2 (crippled): _two keeps the red CRIPPLED, _three gives black (rgb 0) at CRIPPLED's alpha = black bones.
+  Keep the names _two / _three / _heat / _warm: the colours are built from them.
+- Pictures: a figure folder may have hurt_<part>.dds beside limb_<part>.dds. HlBuild.gek puts hurt_ into P1 when it
+  exists, else limb_. healthfig.py makes both: limb_ = thin outlines on a faint body, hurt_ = red-light lines with a halo
+  over a soft see-through body.
+- The old figures (EFT / UMP45 / VaultBoy) look exactly as before (checked pixel for pixel).

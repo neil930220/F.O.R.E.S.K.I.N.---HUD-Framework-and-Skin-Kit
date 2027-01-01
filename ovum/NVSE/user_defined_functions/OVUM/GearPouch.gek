@@ -1,0 +1,218 @@
+Begin Function {}
+
+	; O.V.U.M. M2 step 2: fill the AMMO / AID pouches and QUICK USE of the GEAR page (tiles from GearBuild2.gek).
+	; AMMO (0.32, Bald: "ammo will use what weapon use and able to use what type"): the ammo the weapon in hand can
+	; fire - its ammo or every ammo of its ammo list (GetWeaponAmmo: an ammo or a form list), the one loaded first, then
+	; the most first, then the ones not carried (shown dim, count 0). A weapon without ammo, or none in hand: all ammo
+	; carried, the most first, as before. AID: meds and chems (equipment type 10 / 11) first, then food
+	; and drink, the most first. QUICK USE: what the game's hotkeys 1-8 hold (JIP GetHotkeyItemRef). Left on the
+	; player: *OVUMPa / *OVUMPd / *OVUMQk per tile, the base form (the player = empty).
+	Ref rHSFOvB
+	Ref rHSFOvR
+	Ref rHSFOvCur
+	Ref rHSFOvPic
+	Ref rHSFOvPut
+	Ref rHSFOvSh
+	Array_Var aHSFOvIt
+	Array_Var aHSFOvKey
+	Array_Var aHSFOvTk
+	Int iHSFOvJ
+	Int iHSFOvI
+	Int iHSFOvK
+	Int iHSFOvL
+	Int iHSFOvBest
+	Int iHSFOvTy
+	Int iHSFOvOn
+	Float fHSFOvA
+	Float fHSFOvBk
+	Float fHSFOvS
+	String_Var sHSFOvT
+	String_Var sHSFOvI
+	String_Var sHSFOvS
+	String_Var sHSFOvAv
+	String_Var sHSFOvN
+	Ref rHSFOvW
+	Ref rHSFOvAm
+	Array_Var aHSFOvUse
+	Int iHSFOvU
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Q7") != 1
+		Return
+	EndIf
+	Let rHSFOvPic := CompileScript "OVUM\Pic.gek"
+	Let rHSFOvPut := CompileScript "OVUM\PicPut.gek"
+	Let rHSFOvSh := CompileScript "SACK\ShortName.gek"
+	Let rHSFOvCur := GetPlayerCurrentAmmo
+	; 0.32: the ammo the weapon in hand takes (empty = no weapon, or one without ammo)
+	Let aHSFOvUse := Ar_Construct "array"
+	Let rHSFOvW := PlayerRef.GetEquippedObject 5
+	If Eval IsFormValid rHSFOvW
+		Let rHSFOvAm := GetWeaponAmmo rHSFOvW
+		If Eval IsFormValid rHSFOvAm
+			If Eval (GetType rHSFOvAm) == 85
+				Let iHSFOvL := ListGetCount rHSFOvAm
+				Let iHSFOvI := 0
+				While iHSFOvI < iHSFOvL
+					Let rHSFOvB := ListGetNthForm rHSFOvAm iHSFOvI
+					If Eval IsFormValid rHSFOvB
+						If Eval (GetType rHSFOvB) == 41
+							Ar_Append aHSFOvUse rHSFOvB
+						EndIf
+					EndIf
+					Let iHSFOvI += 1
+				Loop
+			ElseIf Eval (GetType rHSFOvAm) == 41
+				Ar_Append aHSFOvUse rHSFOvAm
+			EndIf
+		EndIf
+	EndIf
+	Let iHSFOvU := Ar_Size aHSFOvUse
+	Let iHSFOvJ := 0
+	While iHSFOvJ < 3
+		; the candidates and their sort key (bigger first)
+		Let aHSFOvTk := Ar_Construct "array"
+		Let aHSFOvKey := Ar_Construct "array"
+		If iHSFOvJ == 0
+			Let sHSFOvN := "A"
+			Let sHSFOvAv := "*OVUMPa"
+			Let iHSFOvK := 7
+			Let aHSFOvIt := PlayerRef.GetAllItems 41 1 0 0
+			If iHSFOvU > 0
+				Let aHSFOvIt := aHSFOvUse
+			EndIf
+		ElseIf iHSFOvJ == 1
+			Let sHSFOvN := "D"
+			Let sHSFOvAv := "*OVUMPd"
+			Let iHSFOvK := 7
+			Let aHSFOvIt := PlayerRef.GetAllItems 47 1 0 0
+		Else
+			Let sHSFOvN := "Q"
+			Let sHSFOvAv := "*OVUMQk"
+			Let iHSFOvK := 8
+			Let aHSFOvIt := Ar_Construct "array"
+		EndIf
+		If iHSFOvJ <= 1
+			Let iHSFOvL := Ar_Size aHSFOvIt
+			Let iHSFOvI := 0
+			While iHSFOvI < iHSFOvL
+				Let rHSFOvB := aHSFOvIt[iHSFOvI]
+				If Eval IsFormValid rHSFOvB
+					Let fHSFOvA := PlayerRef.GetItemCount rHSFOvB
+					If iHSFOvJ == 0 && iHSFOvU > 0 && fHSFOvA < 1
+						; 0.32: an ammo the weapon takes, not carried - after the carried ones
+						Let fHSFOvA := 0.5
+					EndIf
+					If fHSFOvA > 0
+						If iHSFOvJ == 0
+							If Eval (rHSFOvB == rHSFOvCur)
+								Let fHSFOvA += 1000000
+							EndIf
+						Else
+							Let iHSFOvTy := GetEquipType rHSFOvB
+							If iHSFOvTy == 10 || iHSFOvTy == 11
+								Let fHSFOvA += 1000000
+							EndIf
+						EndIf
+						Ar_Append aHSFOvTk rHSFOvB
+						Ar_Append aHSFOvKey fHSFOvA
+					EndIf
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+		EndIf
+		Let iHSFOvL := Ar_Size aHSFOvTk
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvK
+			Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/" + sHSFOvN + $iHSFOvI
+			Let iHSFOvOn := 0
+			If iHSFOvJ == 2
+				Let iHSFOvBest := iHSFOvI + 1
+				Let rHSFOvR := GetHotkeyItemRef iHSFOvBest
+				If Eval IsFormValid rHSFOvR
+					Let rHSFOvB := rHSFOvR.GetBaseObject
+					If Eval IsFormValid rHSFOvB
+						Let iHSFOvOn := 1
+					EndIf
+				EndIf
+			Else
+				; the next best one not taken yet (taken = key -1)
+				Let iHSFOvBest := 0 - 1
+				Let fHSFOvBk := 0
+				Let iHSFOvTy := 0
+				While iHSFOvTy < iHSFOvL
+					Let fHSFOvA := aHSFOvKey[iHSFOvTy]
+					If fHSFOvA > fHSFOvBk
+						Let fHSFOvBk := fHSFOvA
+						Let iHSFOvBest := iHSFOvTy
+					EndIf
+					Let iHSFOvTy += 1
+				Loop
+				If iHSFOvBest >= 0
+					Let rHSFOvB := aHSFOvTk[iHSFOvBest]
+					Let aHSFOvKey[iHSFOvBest] := 0 - 1
+					Let iHSFOvOn := 1
+				EndIf
+			EndIf
+			If iHSFOvOn == 1
+				PlayerRef.AuxVarSetRef (sHSFOvAv) rHSFOvB iHSFOvI
+				Call rHSFOvPic rHSFOvB
+				; 0.25: the tile's size from the GEAR look
+				Let fHSFOvS := GetUIFloat (sHSFOvT + "/_hw")
+				Let sHSFOvI := sHSFOvT + "/I"
+				Call rHSFOvPut sHSFOvI 0 0 fHSFOvS fHSFOvS 4
+				Let sHSFOvS := " "
+				; the one-cell short name, kept on the base form (GearPage keeps the item's own width under *OVUMsn)
+				If Eval (AuxVarGetFlt "*OVUMs1k" 0 rHSFOvB) == 1
+					Let sHSFOvS := AuxVarGetStr "*OVUMs1n" 0 rHSFOvB
+				ElseIf Eval IsFormValid rHSFOvSh
+					Let sHSFOvS := Call rHSFOvSh rHSFOvB 1
+					AuxVarSetStr "*OVUMs1n" (sHSFOvS) 0 rHSFOvB
+					AuxVarSetFlt "*OVUMs1k" 1 0 rHSFOvB
+				EndIf
+				If Eval (Sv_Length sHSFOvS) < 1
+					Let sHSFOvS := " "
+				EndIf
+				SetUIString (sHSFOvT + "/K/string") (sHSFOvS)
+				Let fHSFOvA := PlayerRef.GetItemCount rHSFOvB
+				Let sHSFOvS := Sv_Construct "%g" fHSFOvA
+				SetUIString (sHSFOvT + "/N/string") (sHSFOvS)
+				Let fHSFOvBk := 0
+				If fHSFOvA > 1
+					Let fHSFOvBk := 1
+				EndIf
+				SetUIFloat (sHSFOvT + "/_cv") fHSFOvBk
+				; 0.32: an ammo the weapon takes but not carried shows dim, its count 0 shown
+				Let fHSFOvBk := 255
+				If fHSFOvA < 1
+					Let fHSFOvBk := 80
+					SetUIFloat (sHSFOvT + "/_cv") 1
+				EndIf
+				SetUIFloat (sHSFOvT + "/I/alpha") fHSFOvBk
+				; 0.33: the ammo loaded in the weapon now gets the Ld bar
+				If iHSFOvJ == 0
+					Let fHSFOvBk := 0
+					If Eval (rHSFOvB == rHSFOvCur)
+						Let fHSFOvBk := 1
+					EndIf
+					SetUIFloat (sHSFOvT + "/_ld") fHSFOvBk
+				EndIf
+			Else
+				Let rHSFOvB := PlayerRef
+				PlayerRef.AuxVarSetRef (sHSFOvAv) rHSFOvB iHSFOvI
+				SetUIFloat (sHSFOvT + "/_cv") 0
+				If iHSFOvJ == 0
+					SetUIFloat (sHSFOvT + "/_ld") 0
+				EndIf
+			EndIf
+			SetUIFloat (sHSFOvT + "/_has") iHSFOvOn
+			Let iHSFOvI += 1
+		Loop
+		Let iHSFOvJ += 1
+	Loop
+	Let aHSFOvIt := Ar_Null
+	Let aHSFOvKey := Ar_Null
+	Let aHSFOvTk := Ar_Null
+	Let aHSFOvUse := Ar_Null
+	Sv_Destruct sHSFOvT, sHSFOvI, sHSFOvS, sHSFOvAv, sHSFOvN
+
+End

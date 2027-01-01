@@ -1,0 +1,84 @@
+Float fHSFOvSz
+Float fHSFOvOx
+Float fHSFOvOy
+Int iHSFOvAn
+Float fHSFOvLo
+Float fHSFOvHi
+Float fHSFOvZ
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvWs
+String_Var sHSFOvS
+
+Begin Function { fHSFOvSz, fHSFOvOx, fHSFOvOy, iHSFOvAn }
+
+	; O.V.U.M. MAP: where the map picture should be - size fHSFOvSz (1.25 x the window's side fHSFOvWs = zoom 1 .. 10 x =
+	; zoom 8) and offset in the window. The game's map pictures use 0.1 .. 0.9 of the picture for the world (JIP's constants), so the
+	; window never leaves that part. iHSFOvAn 0 = there at once (drag, first show), 1 = glide there (MpCtl.gek, every
+	; frame), 2 = glide with the map point _ax / _ay kept under the window point _asx / _asy (zoom at the cursor).
+	; 0.30 LOCAL MAP (Map/_lm 1): the 5 x 5 cells fill the whole picture - zoom 0.8 (all of it) .. 8, 0 .. 1 kept.
+	; 0.46: the side comes from the look's window Mw (its width), it was 660 before
+	Let fHSFOvWs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/width"
+	If fHSFOvWs < 1
+		Return
+	EndIf
+	Let fHSFOvA := 1.25 * fHSFOvWs
+	Let fHSFOvB := 10 * fHSFOvWs
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lm") == 1
+		If fHSFOvSz < fHSFOvWs
+			Let fHSFOvSz := fHSFOvWs
+		ElseIf fHSFOvSz > fHSFOvB
+			Let fHSFOvSz := fHSFOvB
+		EndIf
+		Let fHSFOvHi := 0
+		Let fHSFOvLo := fHSFOvWs - fHSFOvSz
+	Else
+		If fHSFOvSz < fHSFOvA
+			Let fHSFOvSz := fHSFOvA
+		ElseIf fHSFOvSz > fHSFOvB
+			Let fHSFOvSz := fHSFOvB
+		EndIf
+		Let fHSFOvHi := 0 - 0.1 * fHSFOvSz
+		Let fHSFOvLo := fHSFOvWs - 0.9 * fHSFOvSz
+	EndIf
+	If fHSFOvOx > fHSFOvHi
+		Let fHSFOvOx := fHSFOvHi
+	EndIf
+	If fHSFOvOx < fHSFOvLo
+		Let fHSFOvOx := fHSFOvLo
+	EndIf
+	If fHSFOvOy > fHSFOvHi
+		Let fHSFOvOy := fHSFOvHi
+	EndIf
+	If fHSFOvOy < fHSFOvLo
+		Let fHSFOvOy := fHSFOvLo
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tsz" fHSFOvSz
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tox" fHSFOvOx
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_toy" fHSFOvOy
+	If iHSFOvAn == 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_sz" fHSFOvSz
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_ox" fHSFOvOx
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_oy" fHSFOvOy
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_an" 0
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_an" 1
+	EndIf
+	Let fHSFOvA := 0
+	If iHSFOvAn == 2
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_am" fHSFOvA
+	; zoom and the centre shown at the end
+	Let fHSFOvZ := fHSFOvSz / (1.25 * fHSFOvWs)
+	Let fHSFOvA := (fHSFOvWs / 2 - fHSFOvOx) / fHSFOvSz
+	Let fHSFOvB := (fHSFOvWs / 2 - fHSFOvOy) / fHSFOvSz
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_z" fHSFOvZ
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cx" fHSFOvA
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cy" fHSFOvB
+	; 0.54: the counts moved to the header (MpHead.gek)
+	Let sHSFOvS := Sv_Construct "ZOOM x%.1f" fHSFOvZ
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/Cc/string" (sHSFOvS)
+	Sv_Destruct sHSFOvS
+
+End

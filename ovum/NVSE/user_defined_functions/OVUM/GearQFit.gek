@@ -1,0 +1,29 @@
+Ref rHSFOvB
+Int iHSFOvK
+Int iHSFOvR
+Int iHSFOvTy
+Ref rHSFOvFn
+
+Begin Function { rHSFOvB, iHSFOvK }
+
+	; O.V.U.M. 0.62 (Bald 01-01: drag an item to QUICK USE = set the hotkey): may the dragged item rHSFOvB (a base form) go on the
+	; QUICK USE field Q<iHSFOvK> (0 .. 7 = hotkey 1 .. 8)? 1 yes, 0 no. What the game lets the player hotkey: a weapon,
+	; apparel (not a Pip-Boy part, GearPip.gek) or aid; never key 2 (the game's ammo switch). An item already on another
+	; key moves to this one and the field's old item lets go (OVUM.dll OVUM:Hotkey, as the Pip-Boy does).
+	Let iHSFOvR := 0
+	If iHSFOvK >= 0 && iHSFOvK <= 7 && iHSFOvK != 1
+		If Eval IsFormValid rHSFOvB
+			Let iHSFOvTy := GetType rHSFOvB
+			If iHSFOvTy == 40 || iHSFOvTy == 47
+				Let iHSFOvR := 1
+			ElseIf iHSFOvTy == 24
+				Let rHSFOvFn := CompileScript "OVUM\GearPip.gek"
+				If Eval (Call rHSFOvFn rHSFOvB) == 0
+					Let iHSFOvR := 1
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvR
+
+End

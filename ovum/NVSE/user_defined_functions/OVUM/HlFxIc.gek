@@ -1,0 +1,172 @@
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvR
+Int iHSFOvJ
+Int iHSFOvK
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Ref rHSFOvFn
+String_Var sHSFOvP
+String_Var sHSFOvT
+String_Var sHSFOvS
+String_Var sHSFOvV
+Float fHSFOvVb
+
+Begin Function {}
+
+	; O.V.U.M. 0.42 (Bald 12-20 20:00 "need show what the effect is", 20:01 the Pip-Boy list "did show all effect"):
+	; after OVUM.dll OVUM:Fx filled the ACTIVE EFFECTS rows (the Pip-Boy's EFFECTS list, see ovum.cpp FxEvent) - the
+	; header count, the empty line, each row's icon and the scroll bar. Icon: FORESKIN's own picture for that source
+	; when DxEffects.gek has met it (player AuxVar *HSFFx:<form id> = picture|kind; kind 3 = a need stage -> NEED),
+	; else by the row's _cat (chem / medic / food / alcohol pictures of FORESKIN\Effects), else buff / debuff.
+	; 0.56: gear / ability rows without their own picture get fx_gear / fx_perk (make_badge.py).
+	; Called by HlFill.gek (every 30 frames) and HlFxHov.gek (hover / wheel).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/E11") != 1
+		Return
+	EndIf
+	; 0.48: FORESKIN 1.4.3 reads the effects only while something asks for them (its pictures below come from there)
+	Let rHSFOvFn := CompileScript "FORESKIN\Need.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn "FxCount" "-"
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/H"
+	Let iHSFOvN := GetUIFloat (sHSFOvP + "/_ecnt")
+	Let iHSFOvR := GetUIFloat (sHSFOvP + "/_erows")
+	Let sHSFOvS := Sv_Construct "%g ACTIVE" iHSFOvN
+	SetUIString (sHSFOvP + "/EfR/string") (sHSFOvS)
+	Let sHSFOvS := " "
+	If iHSFOvN < 1
+		Let sHSFOvS := "No active effects."
+	EndIf
+	SetUIString (sHSFOvP + "/EfN/string") (sHSFOvS)
+	; 0.60: F11 "Perk pictures: Vault Boy" - an ability of one of the player's perks shows that perk's picture (VbAb.gek
+	; reads which, once per opening; OVUM.dll fits it into the row's Vb, vbicons.h)
+	Let fHSFOvVb := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbp"
+	If fHSFOvVb == 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbm") == 0
+			Let rHSFOvFn := CompileScript "OVUM\VbAb.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+		EndIf
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvR
+		Let sHSFOvT := sHSFOvP + "/E" + $iHSFOvI
+		If Eval (GetUIFloat (sHSFOvT + "/_has")) == 1
+			Let sHSFOvV := " "
+			Let sHSFOvS := GetUIString (sHSFOvT + "/_fid")
+			If Eval (Sv_Length sHSFOvS) == 8
+				Let sHSFOvS := "*HSFFx:" + sHSFOvS
+				Let sHSFOvV := PlayerRef.AuxVarGetStr (sHSFOvS)
+			EndIf
+			Let iHSFOvJ := Sv_Find "|" sHSFOvV
+			If iHSFOvJ > 0
+				Let iHSFOvK := iHSFOvJ - 1
+				Let sHSFOvS := sHSFOvV[0:iHSFOvK]
+				Let iHSFOvK := (Sv_Length sHSFOvV) - 1
+				If Eval (ToNumber (sHSFOvV[iHSFOvK:iHSFOvK])) == 3
+					; a need stage (FORESKIN Effects.ini kind 3)
+					SetUIString (sHSFOvT + "/Kd/string") "NEED"
+					SetUIFloat (sHSFOvT + "/_k0") 0
+					SetUIFloat (sHSFOvT + "/_k1") 0
+					SetUIFloat (sHSFOvT + "/_k2") 0
+					SetUIFloat (sHSFOvT + "/_k3") 1
+				EndIf
+			Else
+				Let iHSFOvK := GetUIFloat (sHSFOvT + "/_cat")
+				Let sHSFOvS := "buff"
+				If Eval (GetUIFloat (sHSFOvT + "/_k0")) != 1
+					Let sHSFOvS := "debuff"
+				EndIf
+				If iHSFOvK == 1
+					Let sHSFOvS := "chem"
+				ElseIf iHSFOvK == 2
+					Let sHSFOvS := "medic"
+				ElseIf iHSFOvK == 3
+					Let sHSFOvS := "food"
+				ElseIf iHSFOvK == 4
+					Let sHSFOvS := "alcohol"
+				EndIf
+				Let sHSFOvS := "FORESKIN\Effects\" + sHSFOvS + ".dds"
+				If Eval (FileExists ("textures\" + sHSFOvS)) == 0
+					Let sHSFOvS := "FORESKIN\Effects\buff.dds"
+					If Eval (GetUIFloat (sHSFOvT + "/_k0")) != 1
+						Let sHSFOvS := "FORESKIN\Effects\debuff.dds"
+					EndIf
+					If Eval (FileExists ("textures\" + sHSFOvS)) == 0
+						Let sHSFOvS := "FORESKIN\Prompt\none.dds"
+					EndIf
+				EndIf
+			EndIf
+			; 0.56 (Bald 12-29 "frame B"): FORESKIN's plain buff / debuff arrow (also from the AuxVar) for gear (_cat 5)
+			; and abilities (_cat 6) -> O.V.U.M.'s gear / perk picture, 0 good (_k0 1) 1 bad. Own pictures stay.
+			Let iHSFOvJ := 0
+			If Eval sHSFOvS == "FORESKIN\Effects\buff.dds"
+				Let iHSFOvJ := 1
+			ElseIf Eval sHSFOvS == "FORESKIN\Effects\debuff.dds"
+				Let iHSFOvJ := 1
+			EndIf
+			If iHSFOvJ == 1
+				Let iHSFOvK := GetUIFloat (sHSFOvT + "/_cat")
+				If iHSFOvK == 5 || iHSFOvK == 6
+					Let sHSFOvV := "fx_gear_"
+					If iHSFOvK == 6
+						Let sHSFOvV := "fx_perk_"
+					EndIf
+					If Eval (GetUIFloat (sHSFOvT + "/_k0")) == 1
+						Let sHSFOvV := "FORESKIN\Addons\OVUM\" + sHSFOvV + "0.dds"
+					Else
+						Let sHSFOvV := "FORESKIN\Addons\OVUM\" + sHSFOvV + "1.dds"
+					EndIf
+					If Eval (FileExists ("textures\" + sHSFOvV)) == 1
+						Let sHSFOvS := sHSFOvV
+					EndIf
+				EndIf
+			EndIf
+			If Eval (GetUIString (sHSFOvT + "/Ic/filename")) != sHSFOvS
+				SetUIString (sHSFOvT + "/Ic/filename") (sHSFOvS)
+			EndIf
+			If fHSFOvVb == 1
+				Let sHSFOvV := "FORESKIN\Prompt\none.dds"
+				If Eval (GetUIFloat (sHSFOvT + "/_cat")) == 6
+					Let sHSFOvS := GetUIString (sHSFOvT + "/_fid")
+					If Eval (Sv_Length sHSFOvS) == 8
+						Let sHSFOvS := "*OVUMAb:" + sHSFOvS
+						Let sHSFOvS := PlayerRef.AuxVarGetStr (sHSFOvS)
+						If Eval (Sv_Length sHSFOvS) > 4
+							Let sHSFOvV := sHSFOvS
+						EndIf
+					EndIf
+				EndIf
+				If Eval (GetUIString (sHSFOvT + "/Vb/filename")) != sHSFOvV
+					SetUIString (sHSFOvT + "/Vb/filename") (sHSFOvV)
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	DispatchEventAlt "OVUM:Icons"
+	; the scroll bar: shown when there are more effects than rows
+	If IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Ek"
+		If iHSFOvN > iHSFOvR && iHSFOvR > 0
+			Let fHSFOvA := GetUIFloat (sHSFOvP + "/Eb/height")
+			Let fHSFOvB := fHSFOvA * iHSFOvR / iHSFOvN
+			If fHSFOvB < 24
+				Let fHSFOvB := 24
+			EndIf
+			Let fHSFOvC := (GetUIFloat (sHSFOvP + "/_etop")) / (iHSFOvN - iHSFOvR)
+			SetUIFloat (sHSFOvP + "/Ek/height") fHSFOvB
+			Let fHSFOvC := (GetUIFloat (sHSFOvP + "/Eb/y")) + (fHSFOvA - fHSFOvB) * fHSFOvC
+			SetUIFloat (sHSFOvP + "/Ek/y") fHSFOvC
+			SetUIFloat (sHSFOvP + "/Eb/visible") 1
+			SetUIFloat (sHSFOvP + "/Ek/visible") 1
+		Else
+			SetUIFloat (sHSFOvP + "/Eb/visible") 0
+			SetUIFloat (sHSFOvP + "/Ek/visible") 0
+		EndIf
+	EndIf
+	Sv_Destruct sHSFOvP, sHSFOvT, sHSFOvS, sHSFOvV
+
+End

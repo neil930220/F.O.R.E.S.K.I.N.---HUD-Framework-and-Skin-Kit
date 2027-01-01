@@ -1,0 +1,32 @@
+Float fHSFOvA
+Int iHSFOvI
+String_Var sHSFOvN
+String_Var sHSFOvM
+Array_Var aHSFOvN
+Array_Var aHSFOvM
+
+Begin Function {}
+
+	; O.V.U.M. 0.57 RECORDS: the counters mods add (JohnnyGuitar NVSE's extra misc stats - ShowOff has no such list, and
+	; JohnnyGuitar has no command that lists them). The names the mods of this load order declare, each with its
+	; plugin; OVUM.dll (datapages.h kXsName, the same order) shows those above 0 first, then those of a loaded plugin,
+	; A-Z, five at most. Only compiled when JohnnyGuitar is there (DtShow.gek). Into P/O/Rc: _xv<i> value, _xl<i> its
+	; plugin is loaded, _xjg 1.
+	Let aHSFOvN := Ar_List "Blue Books Found", "Bobbleheads Found", "Captives Rescued", "Contracts Completed", "Justice Served", "People Mezzed", "Printing Cards Found", "Attacks Parried", "Video Poker Games Played"
+	Let aHSFOvM := Ar_List "AutumnLeaves.esp", "TaleOfTwoWastelands.esm", "TaleOfTwoWastelands.esm", "TaleOfTwoWastelands.esm", "TaleOfTwoWastelands.esm", "TaleOfTwoWastelands.esm", "AutumnLeaves.esp", "SMAC - Simple Melee Attack Cancel and Parry.esp", "wGames.esm"
+	Let iHSFOvI := 0
+	While iHSFOvI < 9
+		Let sHSFOvN := aHSFOvN[iHSFOvI]
+		Let sHSFOvM := aHSFOvM[iHSFOvI]
+		Let fHSFOvA := GetExtraMiscStat (sHSFOvN)
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/O/Rc/_xv" + $iHSFOvI) fHSFOvA
+		Let fHSFOvA := IsModLoaded (sHSFOvM)
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/O/Rc/_xl" + $iHSFOvI) fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/Rc/_xjg" 1
+	Sv_Destruct sHSFOvN, sHSFOvM
+	Let aHSFOvN := Ar_Null
+	Let aHSFOvM := Ar_Null
+
+End

@@ -1,0 +1,51 @@
+Ref rHSFOvB
+Ref rHSFOvW
+Ref rHSFOvAm
+Ref rHSFOvX
+Int iHSFOvI
+Int iHSFOvL
+Int iHSFOvR
+
+Begin Function { rHSFOvB }
+
+	; 0.33 O.V.U.M. GEAR (Bald: AMMO "cant choice"): can the weapon in hand load the ammo rHSFOvB? Returns 2 = it is
+	; the loaded one (GetPlayerCurrentAmmo), 1 = the weapon takes it and the player carries it, 0 = no.
+	Let iHSFOvR := 0
+	If Eval IsFormValid rHSFOvB
+	Else
+		SetFunctionValue iHSFOvR
+		Return
+	EndIf
+	Let rHSFOvW := PlayerRef.GetEquippedObject 5
+	If Eval IsFormValid rHSFOvW
+		Let rHSFOvAm := GetWeaponAmmo rHSFOvW
+		If Eval IsFormValid rHSFOvAm
+			If Eval (GetType rHSFOvAm) == 85
+				Let iHSFOvL := ListGetCount rHSFOvAm
+				Let iHSFOvI := 0
+				While iHSFOvI < iHSFOvL
+					Let rHSFOvX := ListGetNthForm rHSFOvAm iHSFOvI
+					If Eval (rHSFOvX == rHSFOvB)
+						Let iHSFOvR := 1
+					EndIf
+					Let iHSFOvI += 1
+				Loop
+			ElseIf Eval (rHSFOvAm == rHSFOvB)
+				Let iHSFOvR := 1
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvR == 1
+		If Eval (PlayerRef.GetItemCount rHSFOvB) < 1
+			Let iHSFOvR := 0
+		EndIf
+	EndIf
+	If iHSFOvR == 1
+		Let rHSFOvX := GetPlayerCurrentAmmo
+		If Eval (rHSFOvX == rHSFOvB)
+			Let iHSFOvR := 2
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvR
+
+End

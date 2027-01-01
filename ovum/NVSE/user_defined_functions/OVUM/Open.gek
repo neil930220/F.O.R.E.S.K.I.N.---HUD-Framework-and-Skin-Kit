@@ -1,0 +1,203 @@
+Int iHSFOvOn
+Ref rHSFOvFn
+Float fHSFOvA
+Float fHSFOvSw
+Float fHSFOvSh
+Float fHSFOvW
+Float fHSFOvH
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvLv
+String_Var sHSFOvS
+Ref rHSFOvPl
+Array_Var aHSFOvK
+Int iHSFOvV
+
+Begin Function { iHSFOvOn }
+
+	; O.V.U.M. 1 = open: centre the panel, mouse mode (cursor, player held), Esc taken from the game, S.A.C.K. paused,
+	; the page shown again. 0 = close: all of that given back.
+	If iHSFOvOn == 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on"
+		If fHSFOvA == 1
+			Return
+		EndIf
+		; S.A.C.K.'s grid open (or its mouse mode): not now
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/SACK") == 1
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_on"
+			If fHSFOvA == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: not opened - the S.A.C.K. grid is open"
+				Let iHSFOvV := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo"
+				Let rHSFOvFn := CompileScript "OVUM\WpOut.gek"
+				Call rHSFOvFn iHSFOvV
+				Return
+			EndIf
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_en"
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sen" fHSFOvA
+			SetUIFloat "HUDMainMenu/HSF_Root/SACK/_en" 0
+		EndIf
+		; the panel in the middle of the screen (HUD units: 960 = the screen's height)
+		Let fHSFOvSh := GetNumericIniSetting "iSize H:Display"
+		Let fHSFOvSw := GetNumericIniSetting "iSize W:Display"
+		If fHSFOvSh < 1
+			Let fHSFOvSh := 960
+			Let fHSFOvSw := 1707
+		Else
+			Let fHSFOvSw := fHSFOvSw * 960 / fHSFOvSh
+		EndIf
+		Let fHSFOvW := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_w"
+		Let fHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_h"
+		Let fHSFOvX := Floor ((fHSFOvSw - fHSFOvW) / 2)
+		Let fHSFOvY := Floor ((960 - fHSFOvH) / 2)
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/x" fHSFOvX
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/y" fHSFOvY
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_px" fHSFOvX
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_py" fHSFOvY
+		; 0.24: the panel look's Dim and frosted glass Gl cover the whole screen, OVUM.dll fills Gl with the blurred
+		; game picture every frame while O.V.U.M. is open (P/_glreq, OVUM:Glass), _gldump saves one for the preview
+		; 0.46: _sx / _sw = where the screen starts and how wide it is in panel units (the tab strip and the footer copy
+		; them), the plate Pl covers the whole screen too
+		Let fHSFOvA := 0 - fHSFOvX
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/_sx" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/_sw" fHSFOvSw
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Dim/x" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Gl/x" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Pl/x" fHSFOvA
+		Let fHSFOvA := 0 - fHSFOvY
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Pl/y" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Dim/y" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Gl/y" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Dim/width" fHSFOvSw
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Gl/width" fHSFOvSw
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Dim/height" 960
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Gl/height" 960
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Pl/width" fHSFOvSw
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Pl/height" 960
+		Let fHSFOvA := GetINIFloat "OVUM:PreviewDump" "FORESKIN/Addons/OVUM/addon"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/_gldump" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/_glreq" 1
+		DispatchEventAlt "OVUM:Glass"
+		Let rHSFOvFn := CompileScript "OVUM\Mouse.gek"
+		Call rHSFOvFn 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mm"
+		If fHSFOvA != 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: not opened - no mouse mode"
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sen"
+			If fHSFOvA >= 0
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_en" fHSFOvA
+				Let fHSFOvA := 0 - 1
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sen" fHSFOvA
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/_glreq" 0
+			DispatchEventAlt "OVUM:Glass"
+			Let iHSFOvV := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo"
+			Let rHSFOvFn := CompileScript "OVUM\WpOut.gek"
+			Call rHSFOvFn iHSFOvV
+			Return
+		EndIf
+		; 0.48 (Bald "zip close and open backpack sound when open the ovum"): the bag's zip, before the page is read
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 8
+		; Esc closes O.V.U.M. (not the pause menu) while it is open, the wheel zooms the MAP: taken from the game, read
+		; raw in Tick.gek / MpCtl.gek
+		Let aHSFOvK := Ar_List 1, 264, 265
+		Let rHSFOvFn := CompileScript "FORESKIN\LibKeyGrab.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM" aHSFOvK 1
+		EndIf
+		Let fHSFOvA := IsKeyPressed 1 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_ep" fHSFOvA
+		Let fHSFOvA := IsKeyPressed 256 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp" fHSFOvA
+		Let fHSFOvA := IsKeyPressed 257 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mr" fHSFOvA
+		; the header: name and level
+		Let fHSFOvLv := PlayerRef.GetLevel
+		; %n needs a ref variable - the bare PlayerRef failed to precompile (M1, 2026-12-17)
+		Let rHSFOvPl := PlayerRef
+		Let sHSFOvS := (GetName rHSFOvPl) + (Sv_Construct "    LEVEL %g" fHSFOvLv)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/N/string" (sHSFOvS)
+		; 0.60: the F11 picture options (Stat pictures / Perk pictures) before a page is built
+		Let rHSFOvFn := CompileScript "OVUM\VbOpt.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab"
+		Let rHSFOvFn := CompileScript "OVUM\Tabs.gek"
+		Call rHSFOvFn fHSFOvA
+		; (-99: the hover is done anew at the first frame, also when the cursor is over nothing now)
+		Let fHSFOvA := 0 - 99
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on" 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+		If fHSFOvA == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: open (panel at %g, %g)" fHSFOvX fHSFOvY
+		EndIf
+		Sv_Destruct sHSFOvS
+	Else
+		; 0.48: zipped shut - only when it was open (Boot.gek closes at every load)
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on" 0
+		If fHSFOvA == 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 9
+		EndIf
+		; 0.61: the limb picked on the HEALTH figure is let go
+		If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_lp" 0
+		EndIf
+		; 0.61: and a limb still armed for the game's one-limb treatment (HlLs.gek)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsw") > 0
+			Let rHSFOvFn := CompileScript "OVUM\HlLs.gek"
+			Call rHSFOvFn 3 0 0
+		EndIf
+		; 0.41c: the GEAR INSPECT window and its 3D model (GearIsp.gek op 3 -> GearI3d.gek op 4) closed with O.V.U.M.
+		Let rHSFOvFn := CompileScript "OVUM\GearIsp.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 3 0 0 PlayerRef
+		EndIf
+		; 0.59: and the bench windows (REPAIR, WEAPON MODS, DROP...; the number keys given back)
+		Let rHSFOvFn := CompileScript "OVUM\BnClose.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 0
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/_glreq" 0
+		DispatchEventAlt "OVUM:Glass"
+		; 0.12: the OVERALL player camera taken away
+		Let rHSFOvFn := CompileScript "OVUM\OvPv.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 0
+		EndIf
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mm"
+		If fHSFOvA == 1
+			Let rHSFOvFn := CompileScript "OVUM\Mouse.gek"
+			Call rHSFOvFn 0
+		EndIf
+		Let aHSFOvK := Ar_List 1, 264, 265
+		Let rHSFOvFn := CompileScript "FORESKIN\LibKeyGrab.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM" aHSFOvK 0
+		EndIf
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sen"
+		If fHSFOvA >= 0
+			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/SACK") == 1
+				SetUIFloat "HUDMainMenu/HSF_Root/SACK/_en" fHSFOvA
+			EndIf
+			Let fHSFOvA := 0 - 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sen" fHSFOvA
+		EndIf
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+		If fHSFOvA == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: closed"
+		EndIf
+		; 0.37 (Bald: "after ovum close, weapon out"): O.V.U.M. put the weapon away when it opened (Req.gek _wpo 1):
+		; draw it again, as the game's Pip-Boy does - the weapon equipped now (changed in GEAR: the new one), none = stay
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo"
+		If fHSFOvX == 1
+			Let rHSFOvFn := CompileScript "OVUM\WpOut.gek"
+			Call rHSFOvFn 1
+		EndIf
+	EndIf
+	Let aHSFOvK := Ar_Null
+
+End

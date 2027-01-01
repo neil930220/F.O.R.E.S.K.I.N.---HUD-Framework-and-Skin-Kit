@@ -1,0 +1,59 @@
+Begin Function {}
+
+	; O.V.U.M. M2 step 2: the stats in the GEAR footer (GearBuild2.gek St0..St5) - carry weight, HP, radiation and the
+	; Hardcore needs (actor values Dehydration / Hunger / SleepDeprevation - the game's spelling, 0..1000; 0 without Hardcore). Called by
+	; GearList.gek and every 30 frames while GEAR is open (Tick.gek, _sf) - the game runs on meanwhile.
+	Float fHSFOvA
+	Float fHSFOvB
+	Float fHSFOvR
+	Int iHSFOvI
+	String_Var sHSFOvS
+	String_Var sHSFOvT
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/St5") != 1
+		Return
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		If iHSFOvI == 0
+			; 0.37e: as the game's Pip-Boy - cut, and the max through the perk entry point 22 (GearList.gek)
+			Let fHSFOvA := PlayerRef.GetActorValue InventoryWeight
+			Let fHSFOvA := Floor fHSFOvA
+			Let fHSFOvB := PlayerRef.GetActorValue CarryWeight
+			Let fHSFOvB := PlayerRef.GetPerkModifier 22 fHSFOvB
+			Let fHSFOvB := Floor fHSFOvB
+			Let sHSFOvS := Sv_Construct "%.0f/%.0f" fHSFOvA fHSFOvB
+		ElseIf iHSFOvI == 1
+			Let fHSFOvA := PlayerRef.GetAV Health
+			Let fHSFOvB := PlayerRef.GetPermAV Health
+			Let sHSFOvS := Sv_Construct "%.0f/%.0f" fHSFOvA fHSFOvB
+		Else
+			If iHSFOvI == 2
+				Let fHSFOvA := PlayerRef.GetAV RadiationRads
+			ElseIf iHSFOvI == 3
+				Let fHSFOvA := PlayerRef.GetAV Dehydration
+			ElseIf iHSFOvI == 4
+				Let fHSFOvA := PlayerRef.GetAV Hunger
+			Else
+				Let fHSFOvA := PlayerRef.GetAV SleepDeprevation
+			EndIf
+			Let fHSFOvB := 1000
+			Let sHSFOvS := Sv_Construct "%.0f" fHSFOvA
+		EndIf
+		Let fHSFOvR := 0
+		If fHSFOvB > 0
+			Let fHSFOvR := fHSFOvA / fHSFOvB
+		EndIf
+		If fHSFOvR < 0
+			Let fHSFOvR := 0
+		ElseIf fHSFOvR > 1
+			Let fHSFOvR := 1
+		EndIf
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/St" + $iHSFOvI
+		SetUIString (sHSFOvT + "/V/string") (sHSFOvS)
+		SetUIFloat (sHSFOvT + "/_fr") fHSFOvR
+		Let iHSFOvI += 1
+	Loop
+	Sv_Destruct sHSFOvS, sHSFOvT
+
+End

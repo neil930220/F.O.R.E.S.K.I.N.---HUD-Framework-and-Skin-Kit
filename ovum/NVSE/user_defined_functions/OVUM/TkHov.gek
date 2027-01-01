@@ -1,0 +1,40 @@
+Int iHSFOvH
+Int iHSFOvI
+Int iHSFOvR
+Float fHSFOvA
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. TASKS: light what the cursor is over (TkHit.gek's code).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") != 1
+		Return
+	EndIf
+	Let iHSFOvR := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_rows"
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvR
+		If iHSFOvI < 2
+			Let fHSFOvA := 0
+			If iHSFOvH == 400 + iHSFOvI
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/K/Ts" + $iHSFOvI + "/_hov") fHSFOvA
+			Let fHSFOvA := 0
+			If iHSFOvH == 430 + iHSFOvI
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/K/Pb" + $iHSFOvI + "/_hov") fHSFOvA
+		EndIf
+		Let fHSFOvA := 0
+		If iHSFOvH == 410 + iHSFOvI
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/K/R" + $iHSFOvI + "/_hov") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	Let fHSFOvA := 0
+	If iHSFOvH == 440
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/Bt/_hov" fHSFOvA
+
+End

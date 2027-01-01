@@ -1,0 +1,176 @@
+Int iHSFOvOp
+Int iHSFOvArg
+Int iHSFOvTy
+Int iHSFOvN
+Int iHSFOvI
+Int iHSFOvJ
+Int iHSFOvC
+Int iHSFOvR
+Float fHSFOvA
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+Ref rHSFOvB
+Ref rHSFOvX
+Ref rHSFOvF
+Ref rHSFOvFn
+Array_Var aHSFOvIt
+Array_Var aHSFOvF
+String_Var sHSFOvT
+String_Var sHSFOvI
+
+Begin Function { iHSFOvOp, iHSFOvArg }
+
+	; O.V.U.M. 0.59 REPAIR (tile G/Rpr; OVUM.dll OVUM:Bench, editor/ovum/bench.h, does the numbers, the rows and the
+	; repair itself - this script feeds it the player's stacks, puts the pictures and plays the sounds). The target is
+	; the copy BnOpen.gek started it on (Rpr _op 1), the base form in *OVUMBr.
+	; iHSFOvOp 0 fill: every stack of the target's type (not worn) to the DLL (_op 2: _ai = its base form's place in
+	;   *OVUMBf, _ac = how many), then build (_op 3) and the pictures. 9 the pictures only. 4 the shown row iHSFOvArg
+	;   clicked: pick / unpick (_ckr 1 / 2, 0 = it adds nothing: refused). 5 scroll iHSFOvArg rows (the wheel).
+	;   6 REPAIR: the picked parts in pick order (_snd 1 = done), then start again on the same copy (_op 7) with fresh numbers.
+	Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMBr"
+	If Eval IsFormValid rHSFOvB
+	Else
+		Return
+	EndIf
+	If iHSFOvOp == 6
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/Go/_act") != 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+			Return
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq") > 0
+			; 0.62.3: a fitted weapon is not back in hand yet (BnEq.gek) - no change meanwhile
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+			Return
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_snd" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_op" 6
+		PlayerRef.DispatchEventAlt "OVUM:Bench"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_snd") == 1
+			Let rHSFOvFn := CompileScript "OVUM\BnSnd.gek"
+			Call rHSFOvFn 1
+		Else
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+		EndIf
+		; the selection follows the repaired copy (its new condition) when the page is read again
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_hp"
+		If fHSFOvA >= 0
+			PlayerRef.AuxVarSetFlt "*OVUMSh1" fHSFOvA
+			Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_mf"
+			PlayerRef.AuxVarSetFlt "*OVUMSh2" fHSFOvX
+			If Eval (PlayerRef.AuxVarGetFlt "*OVUMAk") == 2
+				PlayerRef.AuxVarSetFlt "*OVUMAh" fHSFOvA
+				PlayerRef.AuxVarSetFlt "*OVUMAm" fHSFOvX
+			EndIf
+			PlayerRef.AuxVarSetRef "*OVUMSel" rHSFOvB
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" 3
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_op" 7
+		PlayerRef.DispatchEventAlt "OVUM:Bench"
+		Let iHSFOvOp := 0
+	EndIf
+	If iHSFOvOp == 4
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ckr" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ck" iHSFOvArg
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_op" 4
+		PlayerRef.DispatchEventAlt "OVUM:Bench"
+		Let iHSFOvR := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ckr"
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		If iHSFOvR == 1
+			Call rHSFOvFn 5
+		ElseIf iHSFOvR == 2
+			Call rHSFOvFn 6
+		Else
+			Call rHSFOvFn 7
+		EndIf
+		Return
+	EndIf
+	If iHSFOvOp == 5
+		Let iHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_rows"
+		Let iHSFOvI := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_top"
+		Let iHSFOvJ := iHSFOvI + iHSFOvArg
+		If iHSFOvJ > iHSFOvN - 7
+			Let iHSFOvJ := iHSFOvN - 7
+		EndIf
+		If iHSFOvJ < 0
+			Let iHSFOvJ := 0
+		EndIf
+		If iHSFOvJ == iHSFOvI
+			Return
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_top" iHSFOvJ
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_op" 5
+		PlayerRef.DispatchEventAlt "OVUM:Bench"
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 4
+		Let iHSFOvOp := 9
+	EndIf
+	If iHSFOvOp == 0
+		; every stack of its type that is not worn (JIP GetAllItemRefs: type, playable, not quest, not worn)
+		Let iHSFOvTy := GetType rHSFOvB
+		PlayerRef.AuxVarErase "*OVUMBf"
+		Let aHSFOvF := Ar_Construct "Array"
+		Let aHSFOvIt := PlayerRef.GetAllItemRefs iHSFOvTy 0 0 1
+		Let iHSFOvN := Ar_Size aHSFOvIt
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvN
+			Let rHSFOvX := aHSFOvIt[iHSFOvI]
+			Let rHSFOvF := rHSFOvX.GetBaseObject
+			Let iHSFOvJ := Ar_Find rHSFOvF aHSFOvF
+			If iHSFOvJ < 0
+				Ar_Append aHSFOvF rHSFOvF
+				Let iHSFOvJ := (Ar_Size aHSFOvF) - 1
+				PlayerRef.AuxVarSetRef "*OVUMBf" rHSFOvF iHSFOvJ
+			EndIf
+			Let iHSFOvC := rHSFOvX.GetRefCount
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ai" iHSFOvJ
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ac" iHSFOvC
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_op" 2
+			rHSFOvX.DispatchEventAlt "OVUM:Bench"
+			Let iHSFOvI += 1
+		Loop
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_op" 3
+		PlayerRef.DispatchEventAlt "OVUM:Bench"
+		Let aHSFOvIt := Ar_Null
+		Let aHSFOvF := Ar_Null
+		Let iHSFOvOp := 9
+	EndIf
+	If iHSFOvOp == 9
+		; the pictures: the item in the left half, each shown row's part (_src = its place in *OVUMBf)
+		Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+		Call rHSFOvFn rHSFOvB
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ix"
+		Let fHSFOvY := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_iy"
+		Let fHSFOvW := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_iw"
+		Let fHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ih"
+		Let sHSFOvI := "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/I"
+		Let rHSFOvFn := CompileScript "OVUM\PicPut.gek"
+		Call rHSFOvFn sHSFOvI fHSFOvX fHSFOvY fHSFOvW fHSFOvH 8
+		Let iHSFOvI := 0
+		While iHSFOvI < 7
+			Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/R" + $iHSFOvI
+			If Eval (GetUIFloat (sHSFOvT + "/_has")) == 1
+				Let iHSFOvJ := GetUIFloat (sHSFOvT + "/_src")
+				Let rHSFOvF := PlayerRef.AuxVarGetRef "*OVUMBf" iHSFOvJ
+				If Eval IsFormValid rHSFOvF
+					Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+					Call rHSFOvFn rHSFOvF
+					Let fHSFOvX := GetUIFloat (sHSFOvT + "/_ix")
+					Let fHSFOvY := GetUIFloat (sHSFOvT + "/_iy")
+					Let fHSFOvW := GetUIFloat (sHSFOvT + "/_iw")
+					Let fHSFOvH := GetUIFloat (sHSFOvT + "/_ih")
+					Let sHSFOvI := sHSFOvT + "/I"
+					Let rHSFOvFn := CompileScript "OVUM\PicPut.gek"
+					Call rHSFOvFn sHSFOvI fHSFOvX fHSFOvY fHSFOvW fHSFOvH 2
+				EndIf
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+	EndIf
+	Sv_Destruct sHSFOvT, sHSFOvI
+
+End

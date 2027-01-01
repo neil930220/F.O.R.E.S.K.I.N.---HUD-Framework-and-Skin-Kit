@@ -1,0 +1,164 @@
+Int iHSFOvM
+Float fHSFOvOk
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvZ
+Float fHSFOvCx
+Float fHSFOvCy
+Float fHSFOvLm
+Ref rHSFOvC
+Ref rHSFOvFn
+Ref rHSFOvSafe
+String_Var sHSFOvP
+String_Var sHSFOvS
+String_Var sHSFOvT
+
+Begin Function { iHSFOvM }
+
+	; O.V.U.M. MAP: read the map (OVUM.dll, event OVUM:Map). iHSFOvM 1 = all (MAP shown: picture, markers, the
+	; tracked quest), 2 = the player, the quest targets and the place only (every 30 frames while MAP is open).
+	; 0.30: Map/_lm 1 = the LOCAL map (OVUM.dll draws the 5 x 5 cells around the player into Mw/Lt0..Lt24; its _fx / _fy
+	; are then 0..1 of that frame). OVUM.dll's _lnew 1 = a new frame (the player went to another cell): a full fill,
+	; centred on the player.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/Map"
+	Let rHSFOvSafe := CompileScript "FORESKIN\StrSafe.gek"
+	Let fHSFOvA := 0 - 1
+	SetUIFloat (sHSFOvP + "/_ok") fHSFOvA
+	SetUIFloat (sHSFOvP + "/_mode") iHSFOvM
+	DispatchEventAlt "OVUM:Map"
+	Let fHSFOvOk := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ok"
+	Let fHSFOvLm := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lm"
+	Let sHSFOvS := " "
+	If fHSFOvOk < 0
+		Let sHSFOvS := "THE MAP NEEDS OVUM.DLL (NVSE PLUGINS, GAME 1.4.0.525)"
+		SetUIFloat (sHSFOvP + "/_ok") 0
+	ElseIf fHSFOvOk == 0 && fHSFOvLm == 1
+		Let sHSFOvS := "NO LOCAL MAP HERE"
+	ElseIf fHSFOvOk == 0
+		Let sHSFOvS := "NO WORLD MAP HERE"
+	EndIf
+	SetUIString (sHSFOvP + "/Mx/string") (sHSFOvS)
+	; 0.54: the header's figures (places, travel, time, date)
+	Let rHSFOvFn := CompileScript "OVUM\MpHead.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lnew") == 1
+		SetUIFloat (sHSFOvP + "/_lnew") 0
+		If fHSFOvOk == 1
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_px"
+			SetUIFloat (sHSFOvP + "/_cx") fHSFOvA
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_py"
+			SetUIFloat (sHSFOvP + "/_cy") fHSFOvA
+			Let iHSFOvM := 1
+		EndIf
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_wnew") == 1
+		; 0.48: another world than the last one shown: the whole map, not the old world's view
+		SetUIFloat (sHSFOvP + "/_wnew") 0
+		SetUIFloat (sHSFOvP + "/_z") 1
+		SetUIFloat (sHSFOvP + "/_cx") 0.5
+		SetUIFloat (sHSFOvP + "/_cy") 0.5
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z3/L") == 1
+		Let sHSFOvS := "LOCAL MAP"
+		If fHSFOvLm == 1
+			Let sHSFOvS := "WORLD MAP"
+		EndIf
+		SetUIString (sHSFOvP + "/Z3/L/string") (sHSFOvS)
+	EndIf
+	If iHSFOvM == 1
+		; the marker list is read anew: a picked marker's number may be another one now
+		Let fHSFOvA := 0 - 1
+		SetUIFloat (sHSFOvP + "/_si") fHSFOvA
+		SetUIFloat (sHSFOvP + "/_sb") 0
+		SetUIFloat (sHSFOvP + "/_mst") 0
+		SetUIFloat (sHSFOvP + "/Mw/Hs/_has") 0
+	EndIf
+	If iHSFOvM == 1 && fHSFOvOk == 1
+		Let sHSFOvT := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_tex"
+		If fHSFOvLm == 1
+			; the local map has no picture file (OVUM.dll puts the game's cell pictures into Lt0..Lt24)
+		ElseIf Eval (Sv_Length sHSFOvT) > 4
+			SetUIString (sHSFOvP + "/Mw/Mi/filename") (sHSFOvT)
+		Else
+			Let sHSFOvS := "THIS WORLD HAS NO MAP PICTURE"
+			SetUIString (sHSFOvP + "/Mx/string") (sHSFOvS)
+		EndIf
+		Let sHSFOvS := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_wn"
+		If Eval IsFormValid rHSFOvSafe
+			Let sHSFOvS := Call rHSFOvSafe sHSFOvS
+		EndIf
+		If Eval (Sv_Length sHSFOvS) < 1
+			Let sHSFOvS := "WORLD MAP"
+		EndIf
+		SetUIString (sHSFOvP + "/Wn/string") (sHSFOvS)
+		; the view: zoom 1 the first time, else where it was
+		Let fHSFOvZ := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_z"
+		Let fHSFOvCx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cx"
+		Let fHSFOvCy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cy"
+		Let rHSFOvFn := CompileScript "OVUM\MpView.gek"
+		Call rHSFOvFn fHSFOvZ fHSFOvCx fHSFOvCy 0
+		Let rHSFOvFn := CompileScript "OVUM\MpQuest.gek"
+		Call rHSFOvFn
+		; JIP's own number for the player next to the DLL's (the DLL writes the same maths out)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1 && fHSFOvLm == 0
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_pin") == 1
+				; in its own file: a JIP output-variable command that fails to precompile must not take MpFill with it
+				Let rHSFOvFn := CompileScript "OVUM\MpJip.gek"
+				If Eval IsFormValid rHSFOvFn
+					Call rHSFOvFn
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If fHSFOvOk == 1
+		; the place: the cell's name, else the nearest marker
+		Let rHSFOvC := PlayerRef.GetParentCell
+		Let sHSFOvT := " "
+		If Eval IsFormValid rHSFOvC
+			Let sHSFOvT := GetName rHSFOvC
+		EndIf
+		If Eval (Sv_Find "no name" sHSFOvT) >= 0
+			Let sHSFOvT := " "
+		EndIf
+		If Eval IsFormValid rHSFOvSafe
+			Let sHSFOvT := Call rHSFOvSafe sHSFOvT
+		EndIf
+		If Eval (PlayerRef.IsInInterior) == 1
+			Let sHSFOvS := "INSIDE  " + sHSFOvT
+		ElseIf Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_pin") != 1
+			Let sHSFOvS := "INSIDE  " + sHSFOvT
+		ElseIf Eval (Sv_Length sHSFOvT) > 1
+			Let sHSFOvS := sHSFOvT
+		Else
+			Let sHSFOvT := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_near"
+			If Eval IsFormValid rHSFOvSafe
+				Let sHSFOvT := Call rHSFOvSafe sHSFOvT
+			EndIf
+			Let sHSFOvS := "NEAR  " + sHSFOvT
+		EndIf
+		If Eval (Sv_Length sHSFOvS) > 40
+			Let sHSFOvS := sHSFOvS[0:37] + ".."
+		EndIf
+		SetUIString (sHSFOvP + "/Lc/string") (sHSFOvS)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hi") < 0
+			Let rHSFOvFn := CompileScript "OVUM\MpCard.gek"
+			Call rHSFOvFn
+		EndIf
+	EndIf
+	; 0.29 (dev): addon.ini Snapshot=1 writes the page for the look tools' preview (MpSnap.gek), after a full fill
+	If iHSFOvM == 1 && fHSFOvOk == 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snap") == 1
+			Let rHSFOvFn := CompileScript "OVUM\MpSnap.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+		EndIf
+	EndIf
+	Sv_Destruct sHSFOvP, sHSFOvS, sHSFOvT
+
+End

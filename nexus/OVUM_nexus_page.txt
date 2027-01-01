@@ -1,0 +1,128 @@
+=== NEXUS PAGE FOR O.V.U.M. (new page - paste the parts into the matching Nexus fields) ===
+One page, one main file.
+
+--- Mod name ---
+O.V.U.M. - On-screen Vault-Tec User Menu (F.O.R.E.S.K.I.N. addon)
+
+--- Brief overview (summary, 350 characters max) ---
+An Escape from Tarkov style menu in place of the Pip-Boy: inventory grid, worn gear, health, skills and perks, map, quests, notes, challenges and radio, full screen and in real time. Drag, drop, repair, fit mods, fast travel, treat a single limb. The game's Pip-Boy stays one click away. An addon for F.O.R.E.S.K.I.N.
+
+--- Category ---
+User Interfaces
+
+--- Requirements (Nexus requirement fields) ---
+Nexus:     F.O.R.E.S.K.I.N. - HUD Framework  (100740)   note: "1.4.5 or newer, and its requirements"
+           ShowOff xNVSE Plugin             (72541)    note: "item values"
+Off-site:  S.P.E.R.M.  https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4   note: "optional - draws the item pictures; without it, Pip-Boy pictures"
+Game:      Fallout: New Vegas 1.4.0.525 (the normal Steam / GOG version)
+
+--- AI tags (required by Nexus since 3 Nov 2026) ---
+Tag:          AI-Generated Content   (add AI Media too if the page pictures or the video use AI pictures, voices or music)
+Explanation:  Designed, directed and tested in game by me. The scripts and the plugin (OVUM.dll) were written with an AI coding assistant (Claude). The interface art was made with AI tools (ChatGPT, Google Gemini) and with my own drawing scripts, then cut and cleaned up. The interface sounds were generated with ElevenLabs. Item, perk and map pictures shown in game are the game's own or your mods' and are not included.
+
+--- Permissions (Nexus permission settings, 2026 layout) ---
+Re-upload:                              Allowed with credit
+Conversion (other games):               Allowed with credit
+Modification:                           Allowed with credit
+Asset use:                              Allowed with credit
+Earning donation points (using assets): Allowed
+Monetisation (third-party):             Not allowed
+AI Modification & Training:             (your call - the default is Ask me)
+Forks/Parallel versions:                Allowed with credit
+Author notes:   Change it, restyle it, share it. Credit ImBald if you upload it. The interface sounds may be used inside mods, not passed on as a sound pack of their own.
+
+--- Credits (Nexus Credits field) ---
+Inspired by the character screens of Escape from Tarkov (Battlestate Games) - not affiliated, no assets from that game.
+
+--- Description (BBCode) ---
+[center][size=6][b]O.V.U.M.[/b][/size]
+[size=3]On-screen Vault-Tec User Menu[/size]
+[i]an addon for [url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url][/i]
+
+[b]Your O.V.U.M. needs F.O.R.E.S.K.I.N. - nothing will happen without it.[/b]
+[i]Releases once. Patches may come monthly.[/i][/center]
+
+[line]
+Vault-Tec strapped a small green television to your arm and called it the future. O.V.U.M. takes the Pip-Boy's job and gives it the whole screen: press the Pip-Boy key and everything you own, wear, know and suffer from is laid out the way Escape from Tarkov does it. The world does not pause while you look.
+
+[size=4][b]The pages[/b][/size]
+[list]
+[*][b]OVERALL[/b] - your character in 3D with what you are wearing and holding, your level, and the numbers you never wanted to know about yourself. Sub-tabs for all RECORDS and for REPUTATION.
+[*][b]GEAR[/b] - what you wear on the left, your inventory as a grid on the right, every item as big as it is (with S.P.E.R.M.'s pictures, else one cell each). Drag to equip, drag to a QUICK USE field for a hotkey, right click for more: EQUIP / UNEQUIP, USE, LOAD (ammo), REPAIR, MODS, DROP (one, half, all or an exact number), INSPECT with a 3D model you can turn. A weapon with weapon mods shows a small wrench mark in the bottom left of its cell, one dot per mod, and a "+" after its name.
+[*][b]HEALTH[/b] - a body that shows what hurts. Stimpak, Doctor's Bag, RadAway and Rad-X on buttons. Click a limb first and the treatment goes there. Rads, thirst, hunger and sleep, and a list of every active effect and what it does.
+[*][b]SKILLS[/b] - skills, perks and S.P.E.C.I.A.L., with where each point comes from (your own, gear, chems and magazines, other effects). Vault Boy pictures if you prefer the classic, in F11.
+[*][b]MAP[/b] - the world map and the local map, your quest targets, fast travel.
+[*][b]TASKS[/b] - open and finished quests, their objectives, a small map to the next target, and TRACK.
+[*][b]DATA[/b] - notes and holotapes (with PLAY), challenges, and the radio.
+[/list]
+
+[size=4][b]How it works[/b][/size]
+[list]
+[*][b]Tap[/b] the Pip-Boy key: O.V.U.M. opens. Tap again or press Esc: it closes. [b]Hold[/b] the key: the light, as always.
+[*]Your weapon goes down while it is open and comes back up afterwards. Nobody reads a map while aiming a shotgun.
+[*][b]Real time[/b] - the world keeps going. Sort your bag before the deathclaw arrives, not during.
+[*][b]STOCK PIP-BOY[/b] - a button at the bottom opens the game's own Pip-Boy whenever you want it.
+[*]Nothing is made up: weight, damage, value and repair results are the game's own numbers, with your perks and mods counted in.
+[/list]
+
+[size=4][b]Treating a limb[/b][/size]
+Click a limb on the body, then the treatment.
+[list]
+[*]In Hardcore mode a Doctor's Bag mends the limb you picked. Without Hardcore the game's bag mends all limbs at once anyway, and a picked limb gets the Stimpak instead. That is how the game's own status page does it.
+[*]With [b]Aid Addon[/b] its rules apply (an hour passes, not in combat). O.V.U.M. answers its limb question for you.
+[*]No limb picked: everything works as usual.
+[/list]
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*][url=https://www.nexusmods.com/newvegas/mods/100740]F.O.R.E.S.K.I.N.[/url] [b]1.4.5[/b] or newer and its requirements (xNVSE, JIP LN NVSE, JohnnyGuitar NVSE, UIO)
+[*][url=https://www.nexusmods.com/newvegas/mods/72541]ShowOff xNVSE[/url]
+[*]The normal Steam or GOG game, version 1.4.0.525
+[*]Optional: [url=https://github.com/neil930220/F.O.R.E.S.K.I.N.---HUD-Framework-and-Skin-Kit/releases/tag/sperm-v1.4]S.P.E.R.M.[/url] draws a picture of every item in your own load order. Run it once. Without it, items show their Pip-Boy pictures, one cell each. Yes, O.V.U.M. works better with S.P.E.R.M. We have all noticed.
+[/list]
+Any F.O.R.E.S.K.I.N. skin will do. With the EFT skin installed O.V.U.M. uses its font.
+
+[size=4][b]Other mods[/b][/size]
+[list]
+[*][b]Pip-Boy mods[/b] (holo panels, real-time Pip-Boys, retextures) can stay installed. You see them when you open the stock Pip-Boy.
+[*][b]Stewie's Tweaks:[/b] its Pip-Boy hotkeys (inventory, map ...) open O.V.U.M. on the matching page.
+[*][b]S.A.C.K. / B.A.N.K.[/b] are not needed. With S.A.C.K., item names and colours match its grid.
+[*]Mods that take over the number keys also take them from QUICK USE.
+[/list]
+
+[size=4][b]Good to know[/b][/size]
+[list]
+[*]Made for mouse and keyboard. No gamepad support.
+[*]Made for 16:9 and wider. On 16:10 and 4:3 the game's Pip-Boy stays, unless you set NarrowScreens=1 and accept cut sides.
+[*]O.V.U.M.'s own words are English. Item, quest and perk names are in your game's language.
+[/list]
+
+[size=4][b]Install[/b][/size]
+Mod manager, start the game, load a save, press the Pip-Boy key. Options are in F.O.R.E.S.K.I.N.'s editor (F11) and in Data\Config\FORESKIN\Addons\OVUM\addon.ini. To get the Pip-Boy back, set Enabled=0 or untick O.V.U.M.
+
+[size=4][b]Something wrong?[/b][/size]
+Please add two files to your report: Data\Config\FORESKIN\FORESKIN.log (in Mod Organizer it is in the overwrite folder) and OVUM_dll.log in the game folder.
+
+[size=4][b]Credits[/b][/size]
+[list]
+[*]Inspired by the character screens of Escape from Tarkov (Battlestate Games). Not affiliated; no assets from that game are used.
+[*]jazzisparis, LuthienAnarion and everyone behind JIP LN NVSE
+[*]the JohnnyGuitar NVSE team
+[*]Demorome - ShowOff xNVSE
+[*]the xNVSE team
+[*]Made with AI tools: code with Claude, interface art with ChatGPT and Google Gemini, sounds with ElevenLabs.
+[/list]
+
+--- Files tab: 1.0.0 upload (one MAIN file) ---
+Main file
+  Name:        O.V.U.M. - On-screen Vault-Tec User Menu
+  Version:     1.0.0
+  File:        FORESKIN-OVUM-1.0.0.zip
+  Description: The Tarkov-style menu in place of the Pip-Boy. Needs F.O.R.E.S.K.I.N. 1.4.5 or newer and ShowOff xNVSE. Item pictures: run S.P.E.R.M. (link in the description).
+Mod version (page): 1.0.0
+
+--- Changelog (Nexus changelog, version 1.0.0) ---
+First release.
+
+--- Images (suggestion) ---
+Main image: GEAR with the C.N.C. axe shotgun in hand and a full grid. Then: OVERALL with the character, HEALTH with a limb picked, MAP with a quest target, WEAPON MODS or REPAIR, SKILLS with the Vault Boy pictures, DATA with the challenges.

@@ -1,0 +1,44 @@
+O.V.U.M. 0.61 - HEALTH: pick the limb a Doctor's Bag heals (for whoever edits health_A.py next, ChatGPT included)
+
+Why: Bald 01-01 "like Tarkov: click the part on the figure first, the Doctor's Bag heals only that one". In his load
+order Aid Addon.esp owns the Doctor's Bag (its record's only effect is a dummy; its script SCPTDocBagMenuUDF asks in a
+box which limb, heals it by the Medicine skill, fades and passes an hour). O.V.U.M. only answers that box with the
+limb picked on the HEALTH figure (HlBag.gek). Without Aid Addon nothing can be picked and all is as in 0.60.1.
+
+What changed in health_A.py (the rest of the HEALTH look is as it was):
+- L0..L5 (limb rows): new traits _hov 0, _pk 0, _hw = LIMB_W, _hh = 43 (the click area from x / y: the tab and the
+  bar). New children: Hover (gear_focus, the TREATMENT buttons' hover light, depth 4, visible='_hov') and Pk0..Pk3
+  (a 2-pixel SAGE frame round the row, depth 5, visible='_pk'). No depth ties with the row's other parts.
+- New top-level rects Z0..Z5 (LIMBS order), nothing drawn: the figure's click areas, x / y and _hw / _hh in panel
+  units = FX / FY + ZONES. ZONES are the boxes of the default part masks (art/health_part<n>.png) in the 350 x 700
+  figure, cut apart where they met; every figure uses that 1:2 registration. A row wins where a row and a zone overlap
+  (HlHit.gek asks the rows first) - TORSO's row lies on the figure.
+- Keep: the names L0..L5 / Z0..Z5, the traits _hov _pk _hw _hh, and that the rows' click boxes do not overlap each
+  other or Bs / Bd (check.py HEALTH_CLICK now lists the rows).
+
+The scripts behind it: HlHit.gek (codes 310 + limb), HlHov.gek (L<n>/_hov), HlClick.gek (pick / let go, P/H/_lp
+1..6), HlFill.gek (L<n>/_pk, the bag's text "BAG > LEFT ARM   3"), HlUse.gek (a picked limb is the only one that
+counts for the bag), HlBag.gek (close, use, answer Aid Addon's box, one log line), Open.gek (the pick is let go at
+close), HlLimb.gek (a limb's condition).
+
+Preview: python3 preview.py --page health --page-snapshot <ini with _lp=3, L2/_pk=1, L5/_hov=1, the other L<n>/_hov
+and _pk 0, Bd/L/string=BAG > LEFT ARM   3>. The picture of 01-01 is in the artifact 822054e4 under ovum61/.
+
+== 0.61 part 2: the game's own one-limb treatment, without Aid Addon (OVUM.dll 0.61) ==
+Records (FalloutNV.esm = TTW): NVDoctorBag = 2 x NVRestoreLimbs (archetype 35, AV -1, 36 / 45 by a perk) under
+IsHardcore == 1, plus RestoreAllLimbs (archetype 1, a script that restores all six limbs to 100) under IsHardcore == 0.
+Stimpak = RestoreHealth (arch 0) in Hardcore, RestoreHealthStimpak (arch 34, AV Health) outside it (TTW adds an arch 34
+for the player). Aid Addon's NVDoctorBag has only a dummy effect (its script heals; part 1 above).
+The hook: the two rel32 calls to GetStatusResult 0x7E06B0 inside MagicTarget::AddActiveEffect 0x823210 (2564 bytes) go
+to LpThunk (editor/ovum/limbpick.h); while armed it answers the picked limb's AV for effects of the armed item on the
+player (checked through AddActiveEffect's ebp frame: [ebp+0x0C] spell, [ebp+0x10] effect, as JIP's hook at 0x8236FD
+reads it), else it jumps on to the old target. Not exactly 2 calls found: nothing patched, logged, no pick without
+Aid Addon. JIP / xNVSE / Stewie's sources: no patch at these calls (JIP jumps in at 0x8236FD, hNVSE at 0x8232B5).
+Scripts: HlLs.gek op 1 (does the item take a pick now: Aid Addon absent, DLL on, a passing arch 34 / 35 effect, not the
+Stimpak in Hardcore), op 2 arm, op 3 clear + log line "ovum: HEALTH limb use", op 4 the Tick's 20-frame countdown.
+Outcome: Hardcore - bag to the picked limb only, Stimpak as before. Not Hardcore - Stimpak to the picked limb, bag
+whole-body (its script), its text names no limb. Limb full: refused, nothing used. Nothing picked: as 0.60.1.
+Tests: limb_test.py (Aid Addon on / off x Hardcore on / off, the DLL played by a fake), lp_test.cpp under wine (the
+real limbpick.h: call check refused / patched, the thunk in a fake frame, other item, other target, frame mismatch,
+time out, load clear, op 3). Unproven in the game: that the ebp frame holds at those two calls, the calls' bytes in the
+game, that EquipItem reaches AddActiveEffect within the 20 frames while the panel is open, HlFill's texts.

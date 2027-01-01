@@ -1,0 +1,113 @@
+Ref rHSFOvPk
+Ref rHSFOvFn
+Int iHSFOvI
+Int iHSFOvK
+Float fHSFOvA
+Float fHSFOvPp
+Float fHSFOvPpn
+Float fHSFOvPn
+Float fHSFOvPs
+Float fHSFOvRw
+Float fHSFOvVb
+String_Var sHSFOvT
+String_Var sHSFOvS
+
+Begin Function {}
+
+	; O.V.U.M. SKILLS / PERKS: show the list from row S/_pp (0.32: a row, was a page) of the list SkList.gek read -
+	; rows P0.. (Pv _rows) (name, TRAIT or RANK n, the picked one lit), the scroll bar (0.33, was the page number), then the
+	; picked perk's detail (SkPerk.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/P12") != 1
+		Return
+	EndIf
+	; 0.47: the number of perk rows comes from the look (Pv _rows: 19 in the full-screen look, 13 before - no trait = 13)
+	Let fHSFOvRw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/_rows"
+	If fHSFOvRw < 1
+		Let fHSFOvRw := 13
+	EndIf
+	Let fHSFOvPp := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pp"
+	Let fHSFOvPpn := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_ppn"
+	Let fHSFOvPn := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pn"
+	Let fHSFOvPs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_ps"
+	; 0.60: F11 "Perk pictures: Vault Boy" - each row's picture into P<i>/Ic, OVUM.dll fits it (vbicons.h, the row's _ic)
+	Let fHSFOvVb := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbp"
+	Let iHSFOvI := 0
+	While iHSFOvI < fHSFOvRw
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/P" + $iHSFOvI
+		Let iHSFOvK := fHSFOvPp + iHSFOvI
+		If iHSFOvK < fHSFOvPn
+			Let rHSFOvPk := PlayerRef.AuxVarGetRef "*OVUMPk" iHSFOvK
+			Let sHSFOvS := "?"
+			If Eval IsFormValid rHSFOvPk
+				Let sHSFOvS := GetName rHSFOvPk
+				SetUIString (sHSFOvT + "/N/string") (sHSFOvS)
+				If fHSFOvVb == 1
+					Let sHSFOvS := GetTexturePath rHSFOvPk
+					If Eval (Sv_Length sHSFOvS) < 5
+						Let sHSFOvS := "FORESKIN\Prompt\none.dds"
+					EndIf
+					SetUIString (sHSFOvT + "/Ic/filename") (sHSFOvS)
+				EndIf
+				Let fHSFOvA := GetPerkFlag rHSFOvPk 0
+				If fHSFOvA == 1
+					Let sHSFOvS := "TRAIT"
+				Else
+					Let fHSFOvA := PlayerRef.HasPerkRank rHSFOvPk
+					Let sHSFOvS := Sv_Construct "RANK %g" fHSFOvA
+				EndIf
+			Else
+				SetUIString (sHSFOvT + "/N/string") (sHSFOvS)
+				If fHSFOvVb == 1
+					SetUIString (sHSFOvT + "/Ic/filename") "FORESKIN\Prompt\none.dds"
+				EndIf
+				Let sHSFOvS := " "
+			EndIf
+			SetUIString (sHSFOvT + "/Kd/string") (sHSFOvS)
+			SetUIFloat (sHSFOvT + "/_has") 1
+			Let fHSFOvA := 0
+			If iHSFOvK == fHSFOvPs
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat (sHSFOvT + "/_sel") fHSFOvA
+		Else
+			SetUIFloat (sHSFOvT + "/_has") 0
+			SetUIFloat (sHSFOvT + "/_sel") 0
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	; 0.33 (Bald: "remove page stuff, add scroll bar"): the scroll bar Pv/Ps - shown while the list is longer than the rows
+	; rows, the thumb as tall as the part shown (24 at least), at the place of the first row shown
+	Let fHSFOvA := 0
+	If fHSFOvPn > fHSFOvRw
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_on" fHSFOvA
+	If fHSFOvA == 1
+		Let fHSFOvPpn := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_hh"
+		Let fHSFOvA := Floor (fHSFOvPpn * fHSFOvRw / fHSFOvPn)
+		If fHSFOvA < 24
+			Let fHSFOvA := 24
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_th" fHSFOvA
+		Let fHSFOvA := (fHSFOvPpn - fHSFOvA) * fHSFOvPp / (fHSFOvPn - fHSFOvRw)
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_ty" fHSFOvA
+	EndIf
+	Sv_Destruct sHSFOvT, sHSFOvS
+	DispatchEventAlt "OVUM:Icons"
+	; 0.48: S/_psd = the perk + 1 the pane shows (0: the list was read again, SkList.gek); scrolling leaves it alone
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_psd") != fHSFOvPs + 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_psd" (fHSFOvPs + 1)
+		Let rHSFOvFn := CompileScript "OVUM\SkPerk.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	EndIf
+	; 0.27 (dev): addon.ini Snapshot=1 writes the page for the look tools' preview (SkSnap.gek)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snap") == 1
+		Let rHSFOvFn := CompileScript "OVUM\SkSnap.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	EndIf
+
+End

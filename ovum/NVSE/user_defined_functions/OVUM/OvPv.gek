@@ -1,0 +1,162 @@
+Int iHSFOvOp
+Float fHSFOvA
+Float fHSFOvR
+Float fHSFOvN
+Float fHSFOvE
+Float fHSFOvFv
+Float fHSFOvOk
+Float fHSFOvT
+Float fHSFOvLg
+Float fHSFOv3
+String_Var sHSFOvC
+String_Var sHSFOvT
+String_Var sHSFOvE
+String_Var sHSFOvS
+
+Begin Function { iHSFOvOp }
+
+	; O.V.U.M. OVERALL: the live 3D player picture O/Pv (Bald picked a real 3D player 2026-12-18; proven by OVPVPROBE:
+	; ~2.5 ms a render, first person shows the whole body). A JIP LN extra camera "OvPvA" hangs under the player's
+	; third-person root (AttachExtraCamera), OVUM.dll 0.13 OVUM:PvShot puts it in front of the player looking back
+	; (O traits _pvd distance, _pvh height, _pvfp first-person body; variant _pvax 0 = lens local +X, up +Y) and draws
+	; only the player into the picture (Bald 21:25: no world behind, sharper - JIP ProjectExtraCamera drew everything).
+	; 0.14: OVUM.dll frames the body by the head bone (head top 5 %, feet 86 % of the picture) and lights it like a
+	; studio (warm key from the top left, cool ambient); see-through by default (0.15: OVUM.dll makes the body opaque).
+	; iHSFOvOp 1 = OVERALL shown (Tabs.gek): hang the camera, render now. 2 = every frame while OVERALL is open (Tick.gek):
+	; render every _pve frames. 0 = OVERALL hidden or O.V.U.M. closed (Tabs.gek, Open.gek): camera taken away.
+	; The camera is hung again when PvAim finds none (a load, the body rebuilt). Settings: addon.ini [OVUM] Preview*.
+	; 0.17: OVUM.dll draws a COPY of the player (PreviewClone=1, the engine's Oblivion paper-doll copy): OVUM:PvFree
+	; frees it when OVERALL hides, and before each opening so the copy wears what the player wears now.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O/Pv") != 1
+		Return
+	EndIf
+	Let sHSFOvC := "OvPvA"
+	Let fHSFOvLg := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	If iHSFOvOp != 2
+		DispatchEventAlt "OVUM:PvFree"
+	EndIf
+	If iHSFOvOp == 0
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pva") == 1
+			Let fHSFOvR := PlayerRef.AttachExtraCamera (sHSFOvC) 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pva" 0
+			If fHSFOvLg == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL preview off - camera taken away (%g)" fHSFOvR
+			EndIf
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvon" 0
+		Sv_Destruct sHSFOvC
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pven") != 1
+		If iHSFOvOp == 1
+			Let sHSFOvS := "PLAYER PREVIEW OFF"
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/O/Pt/string" (sHSFOvS)
+			Sv_Destruct sHSFOvS
+		EndIf
+		Sv_Destruct sHSFOvC
+		Return
+	EndIf
+	; every _pve frames (1 = every frame)
+	Let fHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvn"
+	Let fHSFOvE := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pve"
+	If iHSFOvOp == 2
+		Let fHSFOvN += 1
+		If fHSFOvN < fHSFOvE
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvn" fHSFOvN
+			Sv_Destruct sHSFOvC
+			Return
+		EndIf
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvc" 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvn" 0
+	Let sHSFOvE := ""
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pva") != 1
+		Let fHSFOvR := PlayerRef.AttachExtraCamera (sHSFOvC) 1 (sHSFOvE) 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pva" 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvlg" fHSFOvLg
+		If fHSFOvLg == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL preview on - AttachExtraCamera OvPvA says %g" fHSFOvR
+		EndIf
+	EndIf
+	; 0.13: OVUM:PvShot aims the camera and draws ONLY the player (not the world) into Pv, cleared to the back plate's
+	; colour, _pvpx pixels, true field of view _pvfov - one call (OVUM.dll 0.13). _pvok -1 = nobody answered.
+	Let fHSFOvA := 0 - 1
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvok" fHSFOvA
+	DispatchEventAlt "OVUM:PvShot"
+	Let fHSFOvOk := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvok"
+	If fHSFOvOk < 0
+		; no answer. 0.24c: one miss no longer switches the picture off for the whole session (Bald 12-19 22:55: after one
+		; miss it said PLAYER PREVIEW OFF until a restart, while OVUM.dll went on drawing) - try again at the next render,
+		; and only after 120 misses in a row (OVUM.dll older than 0.13 or missing) give up. _pvin = times OVUM.dll entered
+		; PvShot (0.24c), logged to tell "not called" from "called, no answer"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvon" 0
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvmiss"
+		Let fHSFOvA += 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvmiss" fHSFOvA
+		If fHSFOvA < 4
+			Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvin"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL preview - OVUM:PvShot not answered (miss %g in a row, op %g, OVUM.dll entered PvShot %g times so far) - trying again" fHSFOvA iHSFOvOp fHSFOvT
+		EndIf
+		If fHSFOvA >= 120
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pven" 0
+			Let sHSFOvS := "PREVIEW NEEDS OVUM.DLL 0.13"
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/O/Pt/string" (sHSFOvS)
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL preview off - OVUM.dll did not answer OVUM:PvShot 120 times in a row"
+		EndIf
+		Sv_Destruct sHSFOvC, sHSFOvE, sHSFOvS
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvmiss" 0
+	If fHSFOvOk < 1
+		; no camera under the player's body (a load, the body rebuilt): hang it again once
+		Let fHSFOvR := PlayerRef.AttachExtraCamera (sHSFOvC) 1 (sHSFOvE) 1
+		DispatchEventAlt "OVUM:PvShot"
+		Let fHSFOvOk := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvok"
+		If fHSFOvOk < 1
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvbad"
+			Let fHSFOvA += 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvbad" fHSFOvA
+			If fHSFOvA == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL preview - no camera under the player's body (AttachExtraCamera says %g)" fHSFOvR
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvon" 0
+			Let sHSFOvS := "NO PICTURE - SEE FORESKIN.LOG"
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/O/Pt/string" (sHSFOvS)
+			Sv_Destruct sHSFOvC, sHSFOvE, sHSFOvS
+			Return
+		EndIf
+	EndIf
+	Let fHSFOvR := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvr"
+	Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvms"
+	If fHSFOvR == 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvon") != 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvon" 1
+			Let sHSFOvS := " "
+			SetUIString "HUDMainMenu/HSF_Root/OVUM/P/O/Pt/string" (sHSFOvS)
+		EndIf
+	EndIf
+	; log: the first render after each opening, then the average time of every 300
+	If fHSFOvLg == 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvc"
+		Let fHSFOv3 := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pv3"
+		If fHSFOvA == 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvsum" 0
+			Let fHSFOvFv := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvfv"
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL preview - only the player drawn, result %g (%.2f ms), third person %g, fov %.1f" fHSFOvR fHSFOvT fHSFOv3 fHSFOvFv
+		EndIf
+		Let fHSFOvA += 1
+		Let fHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvsum"
+		Let fHSFOvN += fHSFOvT
+		If fHSFOvA >= 300
+			Let fHSFOvN := fHSFOvN / fHSFOvA
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL preview - %g renders, %.2f ms each on average, third person %g" fHSFOvA fHSFOvN fHSFOv3
+			Let fHSFOvA := 1
+			Let fHSFOvN := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvc" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_pvsum" fHSFOvN
+	EndIf
+	Sv_Destruct sHSFOvC, sHSFOvT, sHSFOvE, sHSFOvS
+
+End

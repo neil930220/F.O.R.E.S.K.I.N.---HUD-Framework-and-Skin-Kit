@@ -1,0 +1,61 @@
+Int iHSFOvT
+Int iHSFOvW
+Float fHSFOvA
+Float fHSFOvNow
+Ref rHSFOvFn
+
+Begin Function { iHSFOvT }
+
+	; O.V.U.M. 0.37 (Bald: "force player to put down the weapon before open ovum"): a request to open O.V.U.M. (the
+	; Pip-Boy key tap, a Pip-Boy hotkey). iHSFOvT = the page (0..5, Tabs.gek), below 0 = the last one. A drawn weapon
+	; is put away first (JIP LN SetWeaponOut 0, as Casino Weapons Reholstered's unholster.txt uses it) and Tick.gek
+	; opens once IsWeaponOut is 0 (_wpn 1 = waiting since _wpt, at most 2 s). A request while waiting cancels it.
+	; _wpo 1 = O.V.U.M. put the weapon away: Open.gek draws it again at close.
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpn"
+	If fHSFOvA == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpn" 0
+		; cancelled: the weapon O.V.U.M. was putting away comes out again
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo"
+		Let iHSFOvW := fHSFOvA
+		Let rHSFOvFn := CompileScript "OVUM\WpOut.gek"
+		Call rHSFOvFn iHSFOvW
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+		If fHSFOvA == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: open cancelled while the weapon was being put away"
+		EndIf
+		Return
+	EndIf
+	; 0.48: no Pip-Boy now (dead, a scripted scene, before the player owns one): nothing, as the game's key does
+	Let rHSFOvFn := CompileScript "OVUM\PbOk.gek"
+	If Eval (Call rHSFOvFn) != 1
+		Return
+	EndIf
+	; S.A.C.K.'s grid is open: not now - said before the weapon is put away
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/SACK") == 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/SACK/_on"
+		If fHSFOvA == 1
+			MessageEx "O.V.U.M.: not while a container is open - look away from it first"
+			Return
+		EndIf
+	EndIf
+	If iHSFOvT >= 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab" iHSFOvT
+	EndIf
+	Let iHSFOvW := PlayerRef.IsWeaponOut
+	If iHSFOvW == 1
+		PlayerRef.SetWeaponOut 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpn" 1
+		Let fHSFOvNow := GetTimePlayed 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpt" fHSFOvNow
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo" 1
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo" 0
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	If fHSFOvA == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: holster - no weapon out"
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+	Call rHSFOvFn 1
+
+End

@@ -1,0 +1,89 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+Int iHSFOvI
+Int iHSFOvJ
+String_Var sHSFOvT
+Ref rHSFOvFn
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. HEALTH: what of the page the cursor (panel units) is over - 300 the Stimpak button Bs, 301 the Doctor's
+	; Bag button Bd, 0.62: 302 RadAway Br, 303 Rad-X Bx, -1 nothing (HlBuild.gek). 0.61: 310 + limb (0 head .. 5 right leg) its row L<n> or, under no row,
+	; its figure area Z<n> - only while Aid Addon is loaded (its Doctor's Bag asks which limb, HlBag.gek) or, without
+	; it, while the game's own one-limb treatment takes the pick for the Stimpak or the Doctor's Bag (HlLs.gek op 1).
+	Let iHSFOvH := 0 - 1
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Bd") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_on") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	; 0.26: the buttons' click areas come from the HEALTH look (x / y, _hw / _hh - HitBox.gek)
+	Let rHSFOvFn := CompileScript "OVUM\HitBox.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let iHSFOvI := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/H/Bs" fHSFOvMx fHSFOvMy
+		If iHSFOvI == 1
+			Let iHSFOvH := 300
+		Else
+			Let iHSFOvI := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/H/Bd" fHSFOvMx fHSFOvMy
+			If iHSFOvI == 1
+				Let iHSFOvH := 301
+			EndIf
+		EndIf
+		; 0.62: RadAway / Rad-X (a look without them: no button)
+		If iHSFOvH < 0
+			If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Bx") == 1
+				Let iHSFOvI := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/H/Br" fHSFOvMx fHSFOvMy
+				If iHSFOvI == 1
+					Let iHSFOvH := 302
+				Else
+					Let iHSFOvI := Call rHSFOvFn "HUDMainMenu/HSF_Root/OVUM/P/H/Bx" fHSFOvMx fHSFOvMy
+					If iHSFOvI == 1
+						Let iHSFOvH := 303
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		If iHSFOvH < 0
+			Let iHSFOvI := 0
+			If Eval (IsModLoaded "Aid Addon.esp") == 1
+				Let iHSFOvI := 1
+			Else
+				Let rHSFOvFn := CompileScript "OVUM\HlLs.gek"
+				Let iHSFOvI := Call rHSFOvFn 1 1 0
+				If iHSFOvI != 1
+					Let iHSFOvI := Call rHSFOvFn 1 2 0
+				EndIf
+				Let rHSFOvFn := CompileScript "OVUM\HitBox.gek"
+			EndIf
+			If iHSFOvI == 1
+				Let iHSFOvJ := 0
+				While iHSFOvJ < 12
+					If iHSFOvH < 0
+						If iHSFOvJ < 6
+							Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/H/L" + $iHSFOvJ
+						Else
+							Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/H/Z" + $(iHSFOvJ - 6)
+						EndIf
+						If Eval (IsComponentLoaded (sHSFOvT)) == 1
+							Let iHSFOvI := Call rHSFOvFn sHSFOvT fHSFOvMx fHSFOvMy
+							If iHSFOvI == 1
+								Let iHSFOvH := 310 + iHSFOvJ
+								If iHSFOvJ >= 6
+									Let iHSFOvH -= 6
+								EndIf
+							EndIf
+						EndIf
+					EndIf
+					Let iHSFOvJ += 1
+				Loop
+			EndIf
+		EndIf
+	EndIf
+	Sv_Destruct sHSFOvT
+	SetFunctionValue iHSFOvH
+
+End

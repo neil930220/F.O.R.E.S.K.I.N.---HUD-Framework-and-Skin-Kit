@@ -1,0 +1,59 @@
+Begin Function {}
+
+	; O.V.U.M. MAP page (M6, Bald 2026-12-18 "keep going"): built under OVUM/P/Map the first time MAP shows (Tabs.gek,
+	; page 4). Left: the world map in a clip window Mw (a square, 0.46: 836) - the map picture Mi, the map markers
+	; Mk0..Mk359 (the game%qs own marker icons), the hover box Hr, quest targets Qt0..Qt8 and the player Pc. They all
+	; place themselves from their own _fx / _fy (0..1 of the map picture, written by OVUM.dll) and Mw%qs _sz (picture
+	; size) / _ox / _oy (its offset), so a zoom or a move only changes those three (MpView.gek). Right: world + place
+	; (Rh), the marker card (Cd), the tracked quest (Qp) with up to 6 open objectives, counts, buttons ZOOM + / ZOOM - /
+	; ON ME (Z0..Z2). 0.29: the page's tiles come from the MAP look file (tools/ovum/look/map_A.py -> MpLook*.gek, ChatGPT
+	; owns it) - see its CONTRACT; Mw is a square anywhere on the page (0.46: MpCtl / MpGo / MpView / MpClick / MpZoomAt /
+	; MpHit read its x / y / width) and holds Mk0..Mk359 (= _kcap). Traits of Map: _on, _ok (1 map, 0 none here, -1 OVUM.dll missing), _mode, _kcap, _z, _cx, _cy; the
+	; smooth view (MpGo / MpCtl): _tsz _tox _toy target, _an animating, _am / _ax _ay / _asx _asy anchored zoom, drag _dg
+	; _dd _dmx _dmy _dox _doy, cursor in the window _cwx _cwy. 0.10 (fast travel, own marker): the picked marker _si (-1
+	; none, -2 the player%qs own marker, else its index) with _sn _sk _str, the card button _sb (Cb), OVUM.dll's
+	; OVUM:Travel _ti / _tok and OVUM:Mark _mkop _mkx _mky / _mok _mfx _mfy, _own, a card message _ms for _mst refreshes.
+	; 0.30 LOCAL MAP (Bald 2026-12-20): _lm 0 world / 1 local (button Z3, MpMode.gek), OVUM.dll's _lnew 1 = a new local
+	; frame (the player's cell changed: MpFill centres on the player), _lok = local cell pictures shown, the view kept
+	; per mode _wz _wcx _wcy / _lz _lcx _lcy.
+	Float fHSFOvT0
+	Int iHSFOvCap
+	Ref rHSFOvFn
+	String_Var sHSFOvXml
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map") == 1
+		Return
+	EndIf
+	Let fHSFOvT0 := GetTimePlayed 0
+	; marker places: the look makes Mk0..Mk359 (OVUM.dll fills up to _kcap of them)
+	Let iHSFOvCap := 360
+	Let sHSFOvXml := Sv_Construct "<rect name=%qMap%q><locus>1</locus><x>0</x><y>0</y><depth>12</depth><visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_ok>0</_ok><_mode>1</_mode><_kcap>%g</_kcap><_z>1</_z><_cx>0.5</_cx><_cy>0.5</_cy><_pin>0</_pin><_px>0.5</_px><_py>0.5</_py><_hi>-1</_hi><_hx>0</_hx><_hy>0</_hy><_hr>0.01</_hr><_htr>0</_htr><_kn>0</_kn><_kt>0</_kt><_qn>0</_qn><_sf>0</_sf><_wn> </_wn><_tex> </_tex><_near> </_near><_hn> </_hn><_hk> </_hk>" iHSFOvCap
+	; 0.54: the header figures (OVUM.dll): markers with a name, found, can travel
+	Let sHSFOvXml += "<_ka>0</_ka><_kf>0</_kf><_kv>0</_kv>"
+	Let sHSFOvXml += Sv_Construct "<_tsz>1045</_tsz><_tox>-104.5</_tox><_toy>-104.5</_toy><_an>0</_an><_am>0</_am><_ax>0</_ax><_ay>0</_ay><_asx>0</_asx><_asy>0</_asy><_dg>0</_dg><_dd>0</_dd><_dmx>0</_dmx><_dmy>0</_dmy><_dox>0</_dox><_doy>0</_doy><_cwx>418</_cwx><_cwy>418</_cwy>"
+	Let sHSFOvXml += Sv_Construct "<_wnew>0</_wnew><_si>-1</_si><_sn> </_sn><_sk> </_sk><_str>0</_str><_sb>0</_sb><_ti>-1</_ti><_tok>0</_tok><_mkop>0</_mkop><_mkx>0</_mkx><_mky>0</_mky><_mok>0</_mok><_mfx>0</_mfx><_mfy>0</_mfy><_own>0</_own><_ms> </_ms><_mst>0</_mst><_lm>0</_lm><_lnew>0</_lnew><_lok>0</_lok><_wz>1</_wz><_wcx>0.5</_wcx><_wcy>0.5</_wcy><_lz>1</_lz><_lcx>0.5</_lcx><_lcy>0.5</_lcy></rect> "
+	InjectUIComponent "HUDMainMenu/HSF_Root/OVUM/P" "%z " sHSFOvXml
+	Sv_Destruct sHSFOvXml
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the MAP page could not be injected"
+		Return
+	EndIf
+	; the look (MpLook.gek calls MpLook1.gek ...)
+	Let rHSFOvFn := CompileScript "OVUM\MpLook.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: MpLook.gek (the MAP look) did not compile - see nvse.log"
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the MAP look did not build its tiles (no Z2) - see nvse.log"
+		Return
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Mk359") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the MAP look has no Mk359 - fewer marker places than _kcap 360"
+	EndIf
+
+	Let fHSFOvT0 := (GetTimePlayed 0) - fHSFOvT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: MAP page built in %.0f ms (look MpLook, %g marker places)" fHSFOvT0 iHSFOvCap
+
+End

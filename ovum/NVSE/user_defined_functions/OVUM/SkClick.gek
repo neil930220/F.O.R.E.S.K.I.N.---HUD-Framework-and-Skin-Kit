@@ -1,0 +1,41 @@
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvFn
+Float fHSFOvRw
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. SKILLS: a left click let go on iHSFOvH (SkHit.gek's code) - a sub-tab shows its view, a perk row picks
+	; that perk. 0.33: no PREV / NEXT - the scroll bar Ps (232) works while pressed (SkWheel.gek).
+	; 0.47: the number of perk rows comes from the look (Pv _rows: 19 in the full-screen look, 13 before - no trait = 13)
+	Let fHSFOvRw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/_rows"
+	If fHSFOvRw < 1
+		Let fHSFOvRw := 13
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps") != 1
+		Return
+	EndIf
+	If iHSFOvH >= 200 && iHSFOvH <= 202
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		Let iHSFOvI := iHSFOvH - 200
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sub" iHSFOvI
+		Let rHSFOvFn := CompileScript "OVUM\SkFill.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 0
+		EndIf
+	ElseIf iHSFOvH >= 210 && iHSFOvH < 210 + fHSFOvRw
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pp"
+		Let fHSFOvA := fHSFOvA + iHSFOvH - 210
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_ps" fHSFOvA
+		Let rHSFOvFn := CompileScript "OVUM\SkPerks.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	EndIf
+
+End

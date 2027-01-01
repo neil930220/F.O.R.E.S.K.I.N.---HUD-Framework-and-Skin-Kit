@@ -1,0 +1,8 @@
+render_*.png
+look_*.xml
+out/
+preview_assets/
+snapshot.ini
+player_shot.*
+glass_shot.*
+look_roots.txt

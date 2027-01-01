@@ -1,0 +1,63 @@
+Ref rHSFOvTile
+Ref rHSFOvNum
+Float fHSFOvA
+Float fHSFOvB
+String_Var sHSFOvV
+
+Begin Function {}
+
+	; O.V.U.M. OVERALL: the COMBAT sub-tab - 14 tiles M0..M13 from the Pip-Boy misc stats (GetPCMiscStat by the
+	; name the game knows: all 43 names read from FalloutNV.exe 2026-12-18). On its own: a name the game does not know
+	; stops only this file from compiling, the other sub-tabs still fill (OvMisc.gek).
+	Let rHSFOvTile := CompileScript "OVUM\OvTile.gek"
+	Let rHSFOvNum := CompileScript "OVUM\OvNum.gek"
+	Let fHSFOvA := GetPCMiscStat "Total Things Killed"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 0 "K" 14047818 sHSFOvV "TOTAL KILLS"
+	Let fHSFOvA := GetPCMiscStat "People Killed"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 1 "P" 14047818 sHSFOvV "PEOPLE KILLED"
+	Let fHSFOvA := GetPCMiscStat "Creatures Killed"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 2 "C" 14721082 sHSFOvV "CREATURES KILLED"
+	Let fHSFOvA := GetPCMiscStat "Robots Disabled"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 3 "R" 7319776 sHSFOvV "ROBOTS DISABLED"
+	Let fHSFOvA := GetPCMiscStat "Sandman Kills"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 4 "S" 10522336 sHSFOvV "SANDMAN KILLS"
+	Let fHSFOvA := GetPCMiscStat "Paralyzing Punches"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 5 "F" 14721082 sHSFOvV "PARALYZING HITS"
+	Let fHSFOvA := GetPCMiscStat "Dismembered Limbs"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 6 "D" 14047818 sHSFOvV "LIMBS BLOWN OFF"
+	Let fHSFOvA := GetPCMiscStat "Disintegrations"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 7 "Z" 11194940 sHSFOvV "DISINTEGRATIONS"
+	Let fHSFOvA := GetPCMiscStat "Mines Disarmed"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 8 "M" 12830898 sHSFOvV "MINES DISARMED"
+	Let fHSFOvA := GetPCMiscStat "Pants Exploded"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 9 "!" 14729312 sHSFOvV "PANTS EXPLODED"
+	Let fHSFOvA := GetPCMiscStat "Miss Fortunate Occurrences"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 10 "L" 10522336 sHSFOvV "MISS FORTUNE"
+	Let fHSFOvA := GetPCMiscStat "Have Limbs Crippled"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 11 "X" 14047818 sHSFOvV "LIMBS CRIPPLED"
+	Let fHSFOvA := GetPCMiscStat "Corpses Eaten"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 12 "E" 9804932 sHSFOvV "CORPSES EATEN"
+	Let fHSFOvA := GetPCMiscStat "Total Things Killed"
+	Let fHSFOvB := GameDaysPassed
+	If fHSFOvB < 1
+		Let fHSFOvB := 1
+	EndIf
+	Let fHSFOvA := fHSFOvA / fHSFOvB
+	Let sHSFOvV := Sv_Construct "%.1f" fHSFOvA
+	Call rHSFOvTile 13 "A" 12830898 sHSFOvV "KILLS A DAY"
+	Sv_Destruct sHSFOvV
+
+End

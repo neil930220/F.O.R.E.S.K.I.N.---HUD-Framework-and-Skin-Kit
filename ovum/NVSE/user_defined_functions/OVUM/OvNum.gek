@@ -1,0 +1,41 @@
+Float fHSFOvV
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+String_Var sHSFOvR
+
+Begin Function { fHSFOvV }
+
+	; O.V.U.M. OVERALL: a whole number with thousands commas (18240 -> 18,240, up to 999,999,999), as a string.
+	Let fHSFOvV := Floor (fHSFOvV + 0.5)
+	If fHSFOvV < 0
+		Let fHSFOvV := 0
+	EndIf
+	If fHSFOvV < 1000
+		Let sHSFOvR := Sv_Construct "%.0f" fHSFOvV
+	Else
+		Let fHSFOvA := Floor (fHSFOvV / 1000)
+		Let fHSFOvB := fHSFOvV - fHSFOvA * 1000
+		If fHSFOvA < 1000
+			Let sHSFOvR := Sv_Construct "%.0f," fHSFOvA
+		Else
+			Let fHSFOvC := Floor (fHSFOvA / 1000)
+			Let fHSFOvA := fHSFOvA - fHSFOvC * 1000
+			Let sHSFOvR := Sv_Construct "%.0f," fHSFOvC
+			If fHSFOvA < 10
+				Let sHSFOvR += "00"
+			ElseIf fHSFOvA < 100
+				Let sHSFOvR += "0"
+			EndIf
+			Let sHSFOvR += Sv_Construct "%.0f," fHSFOvA
+		EndIf
+		If fHSFOvB < 10
+			Let sHSFOvR += "00"
+		ElseIf fHSFOvB < 100
+			Let sHSFOvR += "0"
+		EndIf
+		Let sHSFOvR += Sv_Construct "%.0f" fHSFOvB
+	EndIf
+	SetFunctionValue sHSFOvR
+
+End

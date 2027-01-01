@@ -1,0 +1,100 @@
+Ref rHSFOvRow
+Ref rHSFOvNum
+Ref rHSFOvFn
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvW
+Float fHSFOvL
+Int iHSFOvS
+Int iHSFOvI
+String_Var sHSFOvP
+String_Var sHSFOvS
+String_Var sHSFOvK
+
+Begin Function {}
+
+	; O.V.U.M. OVERALL v2: the Pip-Boy misc stats (vanilla GetPCMiscStat by the stat's name, all 43 names checked in
+	; FalloutNV.exe 2026-12-18) - mini stats Q K L C (D and KARMA: OvFill.gek), STATISTICS rows 29..33 Casino and
+	; Caravan, the sub-tab plates (O/_sub: 0 GENERAL 1 COMBAT 2 SURVIVAL 3 RECORDS 4 REPUTATION) and that sub-tab's 14 tiles (OvMs0..OvMs2,
+	; each on its own). Called when OVERALL shows (Tabs.gek) and on a sub-tab click (OvClick.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/O/R33") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/O"
+	Let rHSFOvRow := CompileScript "OVUM\OvRow.gek"
+	Let rHSFOvNum := CompileScript "OVUM\OvNum.gek"
+
+	; ---- the sub-tab: its plate lit, its tiles
+	Let iHSFOvS := GetUIFloat (sHSFOvP + "/_sub")
+	If iHSFOvS < 0 || iHSFOvS > 4
+		Let iHSFOvS := 0
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 5
+		Let fHSFOvA := 0
+		If iHSFOvI == iHSFOvS
+			Let fHSFOvA := 1
+		EndIf
+		Let fHSFOvB := 1 - fHSFOvA
+		SetUIFloat (sHSFOvP + "/Ot" + $iHSFOvI + "/_act") fHSFOvA
+		SetUIFloat (sHSFOvP + "/Ot" + $iHSFOvI + "/_ina") fHSFOvB
+		Let iHSFOvI += 1
+	Loop
+	; 0.57: 3 RECORDS / 4 REPUTATION are views of their own (DtShow.gek), the 14 tiles hide (overall_A.py MAIN)
+	If iHSFOvS >= 3
+		Let rHSFOvFn := CompileScript "OVUM\DtShow.gek"
+	ElseIf iHSFOvS == 0
+		Let rHSFOvFn := CompileScript "OVUM\OvMs0.gek"
+	ElseIf iHSFOvS == 1
+		Let rHSFOvFn := CompileScript "OVUM\OvMs1.gek"
+	Else
+		Let rHSFOvFn := CompileScript "OVUM\OvMs2.gek"
+	EndIf
+	If Eval IsFormValid rHSFOvFn
+		If iHSFOvS >= 3
+			Call rHSFOvFn iHSFOvS
+		Else
+			Call rHSFOvFn
+		EndIf
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: OVERALL sub-tab %g tiles did not compile (see nvse.log)" iHSFOvS
+	EndIf
+
+	; ---- mini stats (left column header)
+	Let fHSFOvA := GetPCMiscStat "Quests Completed"
+	Let sHSFOvS := Call rHSFOvNum fHSFOvA
+	SetUIString (sHSFOvP + "/Mn0/V/string") (sHSFOvS)
+	Let fHSFOvA := GetPCMiscStat "Total Things Killed"
+	Let sHSFOvS := Call rHSFOvNum fHSFOvA
+	SetUIString (sHSFOvP + "/Mn2/V/string") (sHSFOvS)
+	Let fHSFOvA := GetPCMiscStat "Locations Discovered"
+	Let sHSFOvS := Call rHSFOvNum fHSFOvA
+	SetUIString (sHSFOvP + "/Mn3/V/string") (sHSFOvS)
+	Let fHSFOvA := GetPCMiscStat "Challenges Completed"
+	Let sHSFOvS := Call rHSFOvNum fHSFOvA
+	SetUIString (sHSFOvP + "/Mn4/V/string") (sHSFOvS)
+
+	; ---- STATISTICS 29..33: Casino and Caravan
+	Let fHSFOvW := GetPCMiscStat "Caravan Games Won"
+	Let fHSFOvL := GetPCMiscStat "Caravan Games Lost"
+	Let sHSFOvS := Sv_Construct "won %.0f / lost %.0f" fHSFOvW fHSFOvL
+	Let sHSFOvK := "Casino and Caravan"
+	Call rHSFOvRow 29 sHSFOvK sHSFOvS 1
+	Let sHSFOvS := Sv_Construct "%.0f won    %.0f lost" fHSFOvW fHSFOvL
+	Let sHSFOvK := "Caravan games"
+	Call rHSFOvRow 30 sHSFOvK sHSFOvS 0
+	Let fHSFOvA := GetPCMiscStat "Blackjack Games Played"
+	Let sHSFOvS := Sv_Construct "%.0f played" fHSFOvA
+	Let sHSFOvK := "Blackjack"
+	Call rHSFOvRow 31 sHSFOvK sHSFOvS 0
+	Let fHSFOvA := GetPCMiscStat "Roulette Games Played"
+	Let sHSFOvS := Sv_Construct "%.0f played" fHSFOvA
+	Let sHSFOvK := "Roulette"
+	Call rHSFOvRow 32 sHSFOvK sHSFOvS 0
+	Let fHSFOvA := GetPCMiscStat "Slots Games Played"
+	Let sHSFOvS := Sv_Construct "%.0f played" fHSFOvA
+	Let sHSFOvK := "Slots"
+	Call rHSFOvRow 33 sHSFOvK sHSFOvS 0
+	Sv_Destruct sHSFOvP, sHSFOvS, sHSFOvK
+
+End

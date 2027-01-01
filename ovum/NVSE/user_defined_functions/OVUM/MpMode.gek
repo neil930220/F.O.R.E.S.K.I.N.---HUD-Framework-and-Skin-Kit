@@ -1,0 +1,52 @@
+Float fHSFOvLm
+Float fHSFOvA
+Ref rHSFOvFn
+
+Begin Function {}
+
+	; O.V.U.M. MAP 0.30 (Bald 2026-12-20 "map dont have local map option"): the button Z3 switches WORLD MAP / LOCAL
+	; MAP (Map/_lm 0 / 1). Each keeps its own view (_wz _wcx _wcy / _lz _lcx _lcy); the local one starts on the player
+	; (OVUM.dll's _lnew). The pick is dropped: the marker list is read anew for the other map.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") != 1
+		Return
+	EndIf
+	Let fHSFOvLm := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lm"
+	If fHSFOvLm == 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_z"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lz" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cx"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lcx" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cy"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lcy" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_wz"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_z" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_wcx"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cx" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_wcy"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cy" fHSFOvA
+		Let fHSFOvLm := 0
+	Else
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_z"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_wz" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cx"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_wcx" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cy"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_wcy" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lz"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_z" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lcx"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cx" fHSFOvA
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lcy"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cy" fHSFOvA
+		Let fHSFOvLm := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lm" fHSFOvLm
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_lm" fHSFOvLm
+	; a drag or glide of the other map stops here
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dg" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_an" 0
+	Let rHSFOvFn := CompileScript "OVUM\MpFill.gek"
+	Call rHSFOvFn 1
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: MAP switched to %g (0 world, 1 local)" fHSFOvLm
+
+End

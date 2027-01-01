@@ -1,0 +1,61 @@
+O.V.U.M. 0.59 - GEAR's REPAIR, WEAPON MODS and DROP... windows (chat/ovum-0.16, 2026-12-30). Built and tested off the
+game. NOT installed, NOT run in game. Live is 0.58 (70a13f8). Installer: HSF_dev_attic/incoming/ovum-59-deploy.sh
+(dry run by default, --go only on Bald's word).
+
+What it is
+- GEAR right-click menu: main action, REPAIR (weapon / armour with a condition), MODS (weapon with a mod slot),
+  DROP... (2 or more in the cell: the amount window) or DROP (one), INSPECT.
+- SELECTED card: REPAIR / MODS keys beside the big button (Cd/Kr, Cd/Km). Dim = nothing to do now (full condition /
+  no unfitted mod carried); they still open the window, which says why.
+- REPAIR (G/Rpr): the selected copy on the left (condition bar, MAX mark with JIP's FO3 repair, HIT POINTS / DAMAGE or
+  DT / VALUE now > after); on the right what fits (stock rule), none picked; click picks / unpicks, gains in pick order,
+  a row that adds nothing is dim and refused; hotkey on the small line; 7 rows, wheel scrolls; REPAIR repairs in pick
+  order, removes exactly the shown copies, UIRepairWeapon, Items Repaired; the window stays with fresh numbers.
+- WEAPON MODS (G/Mdf): one card per slot (FITTED / YOU HAVE ONE / NOT CARRIED, the mod's words cut with ".."), six
+  numbers now > after, FIT MOD in the stock order; a worn weapon goes off and on again.
+- DROP... (G/Qty): B.A.N.K.'s amount picker (slider, - / +, HALF, ALL, OK, X, wheel, Shift = 10, typed digits,
+  Backspace, Enter) starting at the most (as the stock), "WEIGHT now > after" in place of the price. Drops the selected
+  copy first, then the most worn, never a worn weapon / armour; one pile per stack (stock's way), one sound.
+- Esc, right click, X, a click outside: close the window only; a second Esc closes O.V.U.M. No 3D model in 0.59
+  (opening a window closes INSPECT and its model). Only one window or menu at a time.
+- Fix: DROP (and the new windows) no longer act on another copy when the picked one is gone (GearStk fallback).
+
+Files: editor/ovum/bench.h (+ ovum.cpp include / event / 0.59), ovum/NVSE/plugins/OVUM.dll, Bn*.gek (11 new),
+GearMn / GearUp / GearHit / GearHov / GearClick / GearCard / GearDo / Tick / Tabs / Open .gek, GrLook*.gek (look),
+textures be_*.dds, addon.ini Version=0.59, tools/ovum/look/bench_A.py gear_A.py preview.py preview_bench.py
+bench_test.h dt_test.cpp make_bench.py art/be_*.png.
+
+Tests (off the game)
+- dt_test (bench.h itself, 32-bit, engine calls stood in): 216 checks pass -
+    g++ -m32 -no-pie -O1 -std=c++17 -o /tmp/dt_test tools/ovum/look/dt_test.cpp && /tmp/dt_test tools/ovum/look
+  stock donor rule, hotkey line, pick-order chain, unpick, REPAIR events in order, exact copies removed, reopen; stack
+  of 3 split; worn target; 99.999 % excluded (ceil); dim row refused; JIP limit 77.2 % / MAX / better same-form copy
+  left out / not passed; armour DT; scroll; mods states / short name / ".." / magazine / not carried refused / spread /
+  fit events / health mod on a worn copy without a health block / words for effects 1..15 / no-slot weapon; DROP op:
+  n of a stack in one call with the owner kept, clamped to the stack, a worn copy refused, 0 does nothing.
+- make.py + check.py: OK (only the old radio / tasks warnings). gek_lint: 277 files, 0 problems. inject_pad --check OK.
+- UDF depth: Bn chains at most 7 from Tick (limit 30). Log lines and injects far under 16 KB.
+- OVUM.dll built, imports unchanged from 0.58 (only KERNEL32 + CRT), strings OVUM:Bench and 0.59 in it.
+- Renders (private artifact 822054e4.., ovum59/): drop-amount.png (Bald's 19 Bandages, 436 > 417), repair-dll.png,
+  repair-jip-dll.png, mods-dll.png - the window values are what bench.h's own code wrote (BENCH_DUMP), pictures stand in.
+
+Only the game can show
+- the engine calls and offsets (RemoveItem drop arguments, SetExtraHealth, SetWeaponModSlot, the JIP hook test);
+- that JIP's inventory references work with DispatchEventAlt here as in OVUM:Hotkey; that GetAllItemRefs' 4th
+  argument leaves worn stacks out; GetRefCount on them;
+- the worn weapon off and on again after a fit (3D shows the mod, no stack merge surprise);
+- the EditorIDs UIRepairWeapon / UIItemGunsSmallUp compile in BnSnd.gek (if not, only the sounds are missing);
+- the number keys taken / given back (hotkeys 1-8 after the window), the slider drag feel, hover and clicks.
+- the safety checks' log lines (refused / count mismatch) and the 0x0084A690 save mark after a repair or fit.
+
+Polish round: see docs/NOTES.md "0.59 polish". dt_test 226 checks. Final renders ovum59/final-repair.png,
+final-mods.png, final-drop.png (real records; Bandage weight 0.1 from Aid Addon.esp).
+
+0.59.1 (2026-12-31): the DATA page (and RECORDS / REPUTATION) never got the OVUM:Data channels - Build.gek did not
+declare _dop _dview _dmx _dmy _dcode _dwh _dbt _dhc _dsn, and SetUIFloat makes no trait. Fixed there; SubBuild.gek
+declares RECORDS' _karma _xjg _xv0..8 _xl0..8. New: trait_check.py (run it after check.py; it writes look_roots.txt
+that dt_test needs), gekplay / dt_test strict for script writes. See docs/NOTES.md "0.59.1".
+
+0.59.2 (2026-12-31): WEAPON MODS card name of two lines pushes the words down (card trait _nl, OVUM.dll), 'No' text
+only without cards, shared leading mod words dropped, REPAIR row names cut before the gain. New: bench_fit.py (all
+names of the MO2 profile through the windows with the real fonts). See docs/NOTES.md "0.59.2".

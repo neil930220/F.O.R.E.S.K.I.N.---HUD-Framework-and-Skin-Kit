@@ -1,0 +1,106 @@
+Begin Function {}
+
+	; O.V.U.M. 0.40: the OTHER worn list of the GEAR page (Ow, from the GEAR look) - the worn apparel no slot shows,
+	; GearSlots.gek keeps it on the player at *OVUMSl / Ss / Sk / Sc 11 + k and its count in Ow _n. Rows W0..W11 show
+	; items _top .. _top + _rows - 1 (_rows from the look, at most 12): picture I, name N (cut to _nc letters), _has,
+	; _cw (condition), _sel (the selected one). Ct = "7" or "1-4 / 7" when it scrolls (GearWheel.gek moves _top).
+	Float fHSFOvN
+	Float fHSFOvTop
+	Float fHSFOvRows
+	Float fHSFOvMx
+	Float fHSFOvA
+	Float fHSFOvB
+	Float fHSFOvC
+	Float fHSFOvD
+	Float fHSFOvK
+	Float fHSFOvS
+	Int iHSFOvI
+	Int iHSFOvJ
+	Int iHSFOvK2
+	Int iHSFOvNc
+	Int iHSFOvHas
+	Ref rHSFOvB
+	Ref rHSFOvPic
+	Ref rHSFOvPut
+	String_Var sHSFOvT
+	String_Var sHSFOvNm
+	String_Var sHSFOvI
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W0") != 1
+		Return
+	EndIf
+	Let rHSFOvPic := CompileScript "OVUM\Pic.gek"
+	Let rHSFOvPut := CompileScript "OVUM\PicPut.gek"
+	Let fHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_n"
+	Let fHSFOvRows := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_rows"
+	If fHSFOvRows > 12
+		Let fHSFOvRows := 12
+	EndIf
+	If fHSFOvRows < 1
+		Let fHSFOvRows := 1
+	EndIf
+	Let fHSFOvMx := fHSFOvN - fHSFOvRows
+	If fHSFOvMx < 0
+		Let fHSFOvMx := 0
+	EndIf
+	Let fHSFOvTop := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_top"
+	If fHSFOvTop > fHSFOvMx
+		Let fHSFOvTop := fHSFOvMx
+	EndIf
+	If fHSFOvTop < 0
+		Let fHSFOvTop := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_top" fHSFOvTop
+	Let iHSFOvNc := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_nc"
+	If iHSFOvNc < 6
+		Let iHSFOvNc := 6
+	EndIf
+	Let fHSFOvK := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk"
+	Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gss"
+	Let iHSFOvI := 0
+	While iHSFOvI < 12
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W" + $iHSFOvI
+		Let iHSFOvJ := fHSFOvTop + iHSFOvI
+		Let iHSFOvK2 := 11 + iHSFOvJ
+		Let iHSFOvHas := 0
+		If iHSFOvI < fHSFOvRows && iHSFOvJ < fHSFOvN
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMSl" iHSFOvK2
+			If Eval IsFormValid rHSFOvB
+				Let iHSFOvHas := 1
+			EndIf
+		EndIf
+		If iHSFOvHas == 1
+			Let sHSFOvNm := GetName rHSFOvB
+			If Eval (Sv_Length sHSFOvNm) > iHSFOvNc
+				Let sHSFOvNm := sHSFOvNm[0:(iHSFOvNc - 3)] + ".."
+			EndIf
+			SetUIString (sHSFOvT + "/N/string") (sHSFOvNm)
+			Call rHSFOvPic rHSFOvB
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/_ix")
+			Let fHSFOvB := GetUIFloat (sHSFOvT + "/_iy")
+			Let fHSFOvC := GetUIFloat (sHSFOvT + "/_iw")
+			Let fHSFOvD := GetUIFloat (sHSFOvT + "/_ih")
+			Let sHSFOvI := sHSFOvT + "/I"
+			Call rHSFOvPut sHSFOvI fHSFOvA fHSFOvB fHSFOvC fHSFOvD 1
+			Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMSc" iHSFOvK2
+			SetUIFloat (sHSFOvT + "/_cw") fHSFOvA
+		EndIf
+		Let fHSFOvA := 0
+		If iHSFOvHas == 1 && fHSFOvK == 1 && fHSFOvS == iHSFOvK2
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat (sHSFOvT + "/_sel") fHSFOvA
+		SetUIFloat (sHSFOvT + "/_has") iHSFOvHas
+		Let iHSFOvI += 1
+	Loop
+	If fHSFOvN > fHSFOvRows
+		Let fHSFOvA := fHSFOvTop + 1
+		Let fHSFOvB := fHSFOvTop + fHSFOvRows
+		Let sHSFOvNm := Sv_Construct "%g-%g / %g" fHSFOvA fHSFOvB fHSFOvN
+	Else
+		Let sHSFOvNm := Sv_Construct "%g" fHSFOvN
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/Ct/string" (sHSFOvNm)
+	Sv_Destruct sHSFOvT, sHSFOvNm, sHSFOvI
+
+End

@@ -1,0 +1,58 @@
+String_Var sHSFOvPre
+Int iHSFOvN
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvHas
+Int iHSFOvI
+Int iHSFOvR
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvA
+String_Var sHSFOvT
+String_Var sHSFOvG
+
+Begin Function { sHSFOvPre, iHSFOvN, fHSFOvMx, fHSFOvMy, iHSFOvHas }
+
+	; O.V.U.M. 0.25 (GearHit.gek): which tile of the group <sHSFOvPre>0 .. <sHSFOvPre><iHSFOvN - 1> of the GEAR page the
+	; cursor (panel units) is in - its x / y and click area _hw / _hh from the GEAR look - or -1. iHSFOvHas 1 = only a
+	; tile with an item (_has 1). The group's box (GearBox.gek) is looked at first.
+	Let iHSFOvR := 0 - 1
+	Let sHSFOvG := "HUDMainMenu/HSF_Root/OVUM/P/G/_b" + sHSFOvPre
+	Let fHSFOvA := GetUIFloat (sHSFOvG + "x")
+	If fHSFOvMx >= fHSFOvA
+		Let fHSFOvA := GetUIFloat (sHSFOvG + "r")
+		If fHSFOvMx < fHSFOvA
+			Let fHSFOvA := GetUIFloat (sHSFOvG + "y")
+			If fHSFOvMy >= fHSFOvA
+				Let fHSFOvA := GetUIFloat (sHSFOvG + "b")
+				If fHSFOvMy < fHSFOvA
+					Let iHSFOvI := 0
+					While iHSFOvI < iHSFOvN
+						Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/" + sHSFOvPre + $iHSFOvI
+						Let fHSFOvX := GetUIFloat (sHSFOvT + "/x")
+						Let fHSFOvY := GetUIFloat (sHSFOvT + "/y")
+						If fHSFOvMx >= fHSFOvX && fHSFOvMy >= fHSFOvY
+							Let fHSFOvA := GetUIFloat (sHSFOvT + "/_hw")
+							If fHSFOvMx < fHSFOvX + fHSFOvA
+								Let fHSFOvA := GetUIFloat (sHSFOvT + "/_hh")
+								If fHSFOvMy < fHSFOvY + fHSFOvA
+									Let iHSFOvR := iHSFOvI
+									If iHSFOvHas == 1
+										If Eval (GetUIFloat (sHSFOvT + "/_has")) != 1
+											Let iHSFOvR := 0 - 1
+										EndIf
+									EndIf
+									Let iHSFOvI := iHSFOvN
+								EndIf
+							EndIf
+						EndIf
+						Let iHSFOvI += 1
+					Loop
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvR
+	Sv_Destruct sHSFOvT, sHSFOvG
+
+End

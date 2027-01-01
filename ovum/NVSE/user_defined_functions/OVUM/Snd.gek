@@ -1,0 +1,73 @@
+Int iHSFOvK
+Int iHSFOvN
+Float fHSFOvV
+Float fHSFOvA
+Float fHSFOvNow
+Ref rHSFOvS
+Ref rHSFOvQ
+String_Var sHSFOvK
+String_Var sHSFOvF
+Array_Var aHSFOvF
+
+Begin Function { iHSFOvK }
+
+	; O.V.U.M. 0.48 (Bald 12-25 "add the sound, click, scroll, these stuff ... zip close and open backpack sound"): play
+	; one of O.V.U.M.'s own sounds, sound\fx\foreskin\ovum\. iHSFOvK: 1 click, 2 another tab, 3 the cursor on something
+	; new, 4 a scroll notch (two files in turn: 4 and 10), 5 an item picked up, 6 put back / down, 7 refused, 8 the
+	; bag's zip opened, 9 zipped shut. Equip, unequip, use and load have no sound here: the game plays the item's own.
+	; Without a plugin file: a copy of a menu sound made once per game session (TempCloneForm) and pointed at the file
+	; (JIP SetSoundSourceFile), as FORESKIN's LibPlayWav.gek, kept in the temporary AuxVar "*OVUMSn<n>". Trait 3 is how
+	; many dB quieter it plays (OVUM _snv, from addon.ini SoundVolume, Boot.gek; below 0 = off). PlaySound with 1 = an
+	; interface sound: heard in menus too, not turned down while someone talks.
+	Let fHSFOvV := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snv"
+	If fHSFOvV < 0
+		Return
+	EndIf
+	Let iHSFOvN := iHSFOvK
+	If iHSFOvK == 3 || iHSFOvK == 4
+		If iHSFOvK == 3
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snh") != 1
+				Return
+			EndIf
+		EndIf
+		; sweeping over the grid or a fast wheel: at most one every 40 ms
+		Let fHSFOvNow := GetTimePlayed 0
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snt"
+		If fHSFOvNow >= fHSFOvA && fHSFOvNow - fHSFOvA < 40
+			Return
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snt" fHSFOvNow
+		If iHSFOvK == 4
+			Let fHSFOvA := 1 - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sna")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_sna" fHSFOvA
+			If fHSFOvA == 1
+				Let iHSFOvN := 10
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvN < 1 || iHSFOvN > 10
+		Return
+	EndIf
+	Let sHSFOvK := "*OVUMSn" + $iHSFOvN
+	Let rHSFOvS := PlayerRef.AuxVarGetRef (sHSFOvK)
+	If Eval IsFormValid rHSFOvS
+	Else
+		Let aHSFOvF := Ar_List "none", "click", "tab", "hover", "scroll_0", "pick", "put", "deny", "zip_open", "zip_close", "scroll_1"
+		Let sHSFOvF := aHSFOvF[iHSFOvN]
+		Let sHSFOvF := "fx\foreskin\ovum\" + sHSFOvF + ".wav"
+		Let rHSFOvQ := UIItemGenericUp
+		Let rHSFOvS := TempCloneForm rHSFOvQ
+		SetSoundSourceFile rHSFOvS (sHSFOvF)
+		PlayerRef.AuxVarSetRef (sHSFOvK) rHSFOvS
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: sound %g made for sound\%z, %g dB quieter" iHSFOvN sHSFOvF fHSFOvV
+		EndIf
+		Let aHSFOvF := Ar_Null
+	EndIf
+	If Eval IsFormValid rHSFOvS
+		SetSoundTraitNumeric rHSFOvS 3 fHSFOvV
+		PlaySound rHSFOvS 1
+	EndIf
+	Sv_Destruct sHSFOvK, sHSFOvF
+
+End

@@ -1,0 +1,25 @@
+Int iHSFOvI
+Float fHSFOvA
+
+Begin Function { iHSFOvI }
+
+	; O.V.U.M. 0.61: the player's condition (0 .. 100) of limb iHSFOvI in the HEALTH order (0 head, 1 torso, 2 left arm,
+	; 3 right arm, 4 left leg, 5 right leg - the Q / L / Z tiles and Aid Addon's Doctor's Bag box share it), -1 for any
+	; other number.
+	Let fHSFOvA := 0 - 1
+	If iHSFOvI == 0
+		Let fHSFOvA := PlayerRef.GetAV PerceptionCondition
+	ElseIf iHSFOvI == 1
+		Let fHSFOvA := PlayerRef.GetAV EnduranceCondition
+	ElseIf iHSFOvI == 2
+		Let fHSFOvA := PlayerRef.GetAV LeftAttackCondition
+	ElseIf iHSFOvI == 3
+		Let fHSFOvA := PlayerRef.GetAV RightAttackCondition
+	ElseIf iHSFOvI == 4
+		Let fHSFOvA := PlayerRef.GetAV LeftMobilityCondition
+	ElseIf iHSFOvI == 5
+		Let fHSFOvA := PlayerRef.GetAV RightMobilityCondition
+	EndIf
+	SetFunctionValue fHSFOvA
+
+End

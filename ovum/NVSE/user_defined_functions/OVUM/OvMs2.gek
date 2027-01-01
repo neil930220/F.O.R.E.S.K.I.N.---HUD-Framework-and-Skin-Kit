@@ -1,0 +1,60 @@
+Ref rHSFOvTile
+Ref rHSFOvNum
+Float fHSFOvA
+Float fHSFOvB
+String_Var sHSFOvV
+
+Begin Function {}
+
+	; O.V.U.M. OVERALL: the SURVIVAL sub-tab - 14 tiles M0..M13 from the Pip-Boy misc stats (GetPCMiscStat by the
+	; name the game knows: all 43 names read from FalloutNV.exe 2026-12-18). On its own: a name the game does not know
+	; stops only this file from compiling, the other sub-tabs still fill (OvMisc.gek).
+	Let rHSFOvTile := CompileScript "OVUM\OvTile.gek"
+	Let rHSFOvNum := CompileScript "OVUM\OvNum.gek"
+	Let fHSFOvA := GetPCMiscStat "Stimpaks Taken"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 0 "+" 14047818 sHSFOvV "STIMPAKS USED"
+	Let fHSFOvA := GetPCMiscStat "Health From Stimpaks"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 1 "H" 14047818 sHSFOvV "HP FROM STIMPAKS"
+	Let fHSFOvA := GetPCMiscStat "Doctor Bags Used"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 2 "B" 14047818 sHSFOvV "DOCTOR BAGS"
+	Let fHSFOvA := GetPCMiscStat "Rad-X Taken"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 3 "R" 14721082 sHSFOvV "RAD-X TAKEN"
+	Let fHSFOvA := GetPCMiscStat "RadAway Taken"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 4 "A" 14721082 sHSFOvV "RADAWAY TAKEN"
+	Let fHSFOvA := GetPCMiscStat "Chems Taken"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 5 "X" 10522336 sHSFOvV "CHEMS TAKEN"
+	Let fHSFOvA := GetPCMiscStat "Times Addicted"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 6 "!" 10522336 sHSFOvV "TIMES ADDICTED"
+	Let fHSFOvA := GetPCMiscStat "Health From Food"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 7 "F" 11194940 sHSFOvV "HP FROM FOOD"
+	Let fHSFOvA := GetPCMiscStat "Water Consumed"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 8 "W" 7319776 sHSFOvV "WATER DRUNK"
+	Let fHSFOvA := GetPCMiscStat "Items Crafted"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 9 "C" 12830898 sHSFOvV "ITEMS CRAFTED"
+	Let fHSFOvA := GetPCMiscStat "Weapons Created"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 10 "G" 12830898 sHSFOvV "WEAPONS MADE"
+	Let fHSFOvA := GetPCMiscStat "Weapon Modifications"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 11 "M" 12830898 sHSFOvV "WEAPON MODS"
+	Let fHSFOvA := GetPCMiscStat "Items Repaired"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 12 "R" 12830898 sHSFOvV "ITEMS REPAIRED"
+	Let fHSFOvA := GetPCMiscStat "Roulette Games Played"
+	Let fHSFOvA += GetPCMiscStat "Blackjack Games Played"
+	Let fHSFOvA += GetPCMiscStat "Slots Games Played"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 13 "$" 14729312 sHSFOvV "CASINO GAMES"
+	Sv_Destruct sHSFOvV
+
+End

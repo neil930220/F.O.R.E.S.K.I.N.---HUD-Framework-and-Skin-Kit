@@ -4783,3 +4783,1002 @@ BANK.dll 0.6 reads and drives the open BarterMenu (1053, singleton [0x011D8FA4])
 - The repaired compass scripts (above) + the version: README line 1 + CHANGES, Boot.gek (3 log / console lines), HSF_EDITOR_VERSION. FORESKIN.dll rebuilt: against 1.4.4's it differs in the version digit and the
   build time in its header (a control build of the 1.4.4 source differs in the build time only). Only FORESKIN-1.4.5.zip is new: HSF_dev_attic/release/1.4.5.
 - Self test start 10 (20:26, all scripts of 1.4.5 in the dev mod, the test build of the DLL): without ShowOff's list the compass shows places and the quest, no people, no script error, one line in FORESKIN.log. 15773 files as before.
+
+## O.V.U.M. (EFT-style Pip-Boy overlay) M0 / M1 - 2026-12-17 (in game, owner's Arch + Proton)
+- Control 14 = Pip-Boy (Tab, key 15). DisableControl 14 blocks the Pip-Boy AND its light. xNVSE DisableControl sets
+  DIHook scriptDisable on the bound key: default IsKeyPressed / IsControlPressed (flag 1, game state) read 0 then,
+  `IsKeyPressed k 2` (raw = what the player presses) still sees it. TapControl input is not raw (flag 2 ignores it).
+- Tap vs hold at 500 ms works; JIP `TogglePipBoyLight x` switches the light both ways (a read in the same frame lags).
+- `TapControl 14` (control enabled first) raises the game's Pip-Boy. In the owner's load order the Pip-Boy menu becomes
+  a game-mode Pip-Boy about 0.5 s after it opens (MenuMode 0, arm still up - a real-time Pip-Boy mod, likely B42
+  Dynamic Pip-Boy or Holo Panel, not proven). So "MenuMode went 0" is not "the player closed it": O.V.U.M. waits
+  for the player's own Tab / Esc (raw) before it takes control 14 back.
+- Giving controls back while the mouse button is still held makes the game attack: act on button RELEASE. Same
+  for Esc (given back while held -> pause menu).
+- Rects that position children need `<locus>1</locus>`, else children are placed from the parent's parent.
+- `%n` with a bare PlayerRef in Sv_Construct: Open.gek failed to precompile (CLAUDE.md rule).
+- One freeze 20:56 (render thread stall ~1 s after the stock Pip-Boy menu opened, VegasShaders DLSS slow frame first,
+  O.V.U.M. idle) - not repeated, cause unknown. Stock.gek logs a heartbeat (frames 30/120/600/1800) while the menu is open.
+
+## O.V.U.M. M2 step 2 first run (2026-12-17 22:4x)
+- The sleep need's actor value is spelled `SleepDeprevation` (Bethesda's typo). `GetAV SleepDeprivation` makes the
+  whole UDF fail ("Could not parse this line", GearStats.gek:34). Dehydration / Hunger are spelled right.
+- QUICK USE key digits written as `<string>1</string>` in the injected XML did not show; now set by SetUIString
+  after the inject (guess: a numeric string value is taken as a number). Untested.
+
+### 2026-12-17 O.V.U.M. HEALTH: editor IDs
+- The Doctor's Bag ALCH is `NVDoctorBag` (FalloutNV.esm 000CB05C); `DoctorsBag` does not exist (RecipeDoctorsBag is the
+  recipe) and made HlUse.gek fail to precompile ("Unquoted argument 'DoctorsBag' ... Invalid operands for operator :=").
+  `Stimpak` is right.
+
+### 2026-12-18 O.V.U.M. TASKS: no SetActiveQuest script command
+- FNV has no script command to set the tracked quest: PlayerCharacter::SetActiveQuest (0x009529D0) is engine-only
+  (called by the Pip-Boy map, mapmenu.cpp:695); not in FalloutNV.exe's command names, not in nvse.log (xNVSE
+  GetActiveQuest, JIP ClearActiveQuest only). TASKS shows UNTRACK on the tracked quest only; TRACK would need a
+  FORESKIN DLL command calling 0x9529D0 (draft TkTrack in docs/ovum_TkTrack_needs_dll.gek.txt).
+
+## 2026-12-18 O.V.U.M. M6: world map data for a HUD page (from JIP LN source, untested in game)
+- Root map world: TESWorldSpace +0x70 parent, +0x4E parent flags bit 4 (use parent's map data) - walk up while set
+  (JIP GetRootMapWorld). Map picture: TESWorldSpace +0x24 TESTexture (path BSString at +0x28) - not readable by
+  script (GetTexturePath wants a TESTexture base form), so OVUM.dll reads it.
+- Map fraction (JIP InitDimensions / InitPosMods / GetWorldMapPosMults): root cells NW (+0x88 int16 x,y) / SE (+0x8C);
+  west = NWx*4096, north = (NWy+1)*4096, width = (SEx+1-NWx)*4096, height = (SEy-NWy-1)*4096 (negative);
+  child world: scale +0x90, offset +0x94/+0x98, bounds +0xA0..+0xAC: if scale != 1, p = p*s + (min+max)*(1-s)/2 + off,
+  else p + off; fx = 0.1015625 + 0.796875 * (x - west) / width (y the same from north). So 0.1..0.9 of a map picture
+  is the world.
+- Map markers: refs of base form 0x10 in each world's persistent cell (+0x34, refs tList +0xAC), ExtraMapMarker 0x2C
+  (+0x0C data: TESFullName +0, flags +0x0C: 1 shown, 2 can travel, 4 hidden; type +0x0E 0..14). Icon: travel ->
+  ((char**)0x011A0404)[type], else (char*)0x01075030. No script command lists markers.
+- Quest targets: PlayerCharacter +0x6C4 tList<ObjectiveTarget> (ref +0x0C; teleport links data +0x24 size +0x28 ->
+  door); the player's own marker is laid out the same at +0x6E8 (ref +0x6F4). Active quest +0x6B8.
+- No SetActiveQuest command anywhere: PlayerCharacter::SetActiveQuest 0x009529D0 (thiscall, quest or nullptr).
+
+## 2026-12-18 O.V.U.M. 0.10: fast travel and the player's own map marker (decompiled FNV on Bald's PC, untested in game)
+- The Pip-Boy map's fast travel: PlayerCharacter::IsFastTravelAllowed 0x0093D660 (thiscall bool(pc); shows the game's
+  own refusal message itself), then a FastTravelRequest (0x34 bytes, ctor 0x00456540 thiscall(req), +0x30 = the map
+  marker ref) allocated with FormHeap_Allocate 0x00401000 (the game frees it with FormHeap_Free 0x00401030), handed to
+  PlayerCharacter::RequestPositionPlayer 0x0093BE30 (thiscall(pc, req)). The main loop (HandlePositionPlayerRequest
+  0x0093BEA0) moves the player to the marker's linked ref, else the marker, and frees req. Never call FastTravel
+  0x0093CDF0 directly. JIP TravelToRef is an AI walk package, not fast travel.
+- Own marker: PlayerCharacter::PlaceMarker 0x00952E60 thiscall(pc, NiPoint3 by value, TESForm *world or cell) creates
+  or moves placedMarkerRef +0x6F4 and builds its path (0x00952D60; JIP hooks the calls at 0x952C69 / 0x952F6B to
+  refresh its minimap); ClearMarker 0x00952F90 thiscall(pc). The map menu's picture -> world: world = min + (max - min)
+  * (1.2549020 * uv - 0.1274510), z = 0 - the inverse of the JIP map maths. The compass reads the marker from the
+  player, no notify needed. MapMenu at *0x011DA368 (not used).
+
+## 2026-12-18 O.V.U.M. player preview: JIP extra cameras (JIP LN source, untested in game)
+- AttachExtraCamera camName doAttach [nodeName] [pcNode] (ref command): NiCamera::Create, name, local scale 0 (JIP
+  keeps the fov in the camera's local scale), near 5 / far 353840, added as a child of the node (GetNifBlock: pcNode
+  bit 0 = third-person root *(ref+0x64)+0x14, else bit 1 = first-person node player+0x694; empty name = the root).
+- ProjectExtraCamera camName "*Menu/tile/path" fov [pixelSize 0x100, & 0xFF0] [flags 1 grey, 2 actor culler]: renders
+  the scene from that camera with BSTextureManager::GenerateRenderedTexture into the TileImage's shaderProp srcTexture
+  (X8R8G8B8, square). One frame per call - call it every frame (or every n) for a live picture.
+- SetNifBlockTranslation name x y z [pcNode] [transform]; SetNifBlockRotation name x y z [transform] [pcNode] (note the
+  order), transform 5 = look from the block's world position to the point x y z. SetNifBlockFlag name bit set [pcNode].
+- PlayerCharacter +0x64A is3rdPerson. NiAVObject flags +0x30 bit 0 = app culled; local transform +0x34 (rotate, row-major,
+  translate +0x58, scale +0x64), world +0x68 (translate +0x8C); NiNode children NiTArray +0x9C (data +0xA0, capacity +0xA4).
+
+## 2026-12-18 O.V.U.M. OVERALL v2 facts
+- GetPCMiscStat names = the 43 strings of FalloutNV.exe's pointer table at VA 0x01189280 (index order): Quests Completed,
+  Locations Discovered, People Killed, Creatures Killed, Locks Picked, Computers Hacked, Stimpaks Taken, Rad-X Taken,
+  RadAway Taken, Chems Taken, Times Addicted, Mines Disarmed, Speech Successes, Pockets Picked, Pants Exploded, Books Read,
+  Health From Stimpaks, Weapons Created, Health From Food, Water Consumed, Sandman Kills, Paralyzing Punches, Robots
+  Disabled, Times Slept, Corpses Eaten, Mysterious Stranger Visits, Doctor Bags Used, Challenges Completed, Miss Fortunate
+  Occurrences, Disintegrations, Have Limbs Crippled, Speech Failures, Items Crafted, Weapon Modifications, Items Repaired,
+  Total Things Killed, Dismembered Limbs, Caravan Games Won, Caravan Games Lost, Barter Amount Traded, Roulette Games
+  Played, Blackjack Games Played, Slots Games Played.
+- Player preview probe (JIP 57.30): camera variant 0 right (lens local +X, up +Y); first person: clearing the third-person
+  root's app-culled bit (+0x30 bit 0, flags seen 408A4007) for one render shows the whole body; 2.3-3.0 ms a render at 512.
+- GetReputation rep 1 = fame, 0 = infamy (geck.uesp.net); GetReputationThreshold rep 0/1/2 (mixed / good / bad) 0..6.
+- 0.12 run (21:24): ProjectExtraCamera works (2 ms) but draws the whole world; JIP's fov is not the true one (its
+  NiViewport::SetFOV puts tan(fov) * 2/3 on the frustum: "40" = ~58 deg top to bottom), so the player looked far.
+- 0.13 OVUM:PvShot draws ONLY the player: the engine's offscreen render (the calls JIP's GenerateRenderedTexture makes)
+  with the player's third-person root as the scene. fnv_decomp (Bald's PC): 0xB6BEE0 = BSShaderUtil_AccumulateScene
+  (camera, any NiAVObject root, culler -> NiCullingProcess::Process); 0xB6C0D0 = SetRenderCamera(camera, accumulator,
+  unused); 0xB6B8D0 = BSRenderedTexture_StartOffscreen(clear flags, group = rt +8), only outside the frame; 0xB6B790 =
+  EndAllAndResetRendererState; 0xB6D170 = BSTextureManager::CreateRenderTarget(0, w, h, d3d format, 0, flags, 0, msaa,
+  0, 0) - flags 0 = the manager's depth buffer (+0xA8, so keep w / h within the screen), 0x100 none, 0x40 MSAA; no
+  power-of-two support = rounded up. ShadowSceneNode +0x130 = bDisableLightUpdate (PreOnVisible 0xB5E870 only),
+  BSShaderAccumulator +0x16C = bRenderDecals (not a background flag), +0x194 active ShadowSceneNode (lights, keep the
+  world one), +0x19C render mode (8 = VATS silhouette). VATS draws single actors this way
+  (FOVATSEffectManager_DrawSingleTarget 0x801450; DrawTargetToTexture 0x800F30 clears to 0,0,0,0). The race menu uses
+  its own ShadowSceneNode [0x011F91C8][3] with own lights (CreateMenuLight 0x7FC400) - an option if the picture needs
+  light at night. NiAlloc 0x00AA13E0 / NiFree 0x00AA1460 (ptr, size); NiRefObject vtable +4 = DeleteThis.
+
+- 0.14 light for the picture (fnv_decomp read on Bald's PC, not checked against the exe): a geometry pass reads its
+  lights at draw time (Lighting30Shader_SetupGeometryConstants_Lights 0xBBC050). Pass light 0 -> 0xB70DE0 (really
+  "SetDirectionalLight"): direction NiDirectionalLight +0xF0 (the way the light travels; UpdateWorldData 0xA75CB0 copies
+  world rotate column 0 there), mult = dimmer +0xC4 (clamped to 1), ambient = +0xC8 * mult, raised to at least the
+  float at 0x011F947C, diffuse +0xD4 * mult * ShadowSceneLight +0xD0 (alpha +0xD4). There is no other ambient. Lights
+  1+ -> SetLightColor 0xB71130: NiLight world translate +0x8C, radius = specular red +0xE0, colour +0xD4. Sun =
+  [[ShadowSceneNode +0xE0] +0xF8]; ShadowSceneLight +0xF4 point, +0xF5 ambient, +0xF8 NiLight. A geometry's light list:
+  BSShaderLightingProperty +0x60 (head, tail, count; item next, prev, data). Adding a light (CreateMenuLight 0x7FC400 ->
+  CreateSceneLight 0xB5C940) only queues it for later frames - not for a one-off render; passes cache their light
+  pointers. NiObject vtable +0x0C GetNiNode / +0x18 GetNiGeometry return the object only for that kind (JIP header).
+
+- 0.15 (fnv_decomp): Lighting30ShaderProperty_GetRenderPasses 0xBB4740 sets pass lights[0] = the accumulator's sun
+  ([[BSShaderManager_GetAccumulator 0xB4F5C0 +0x194] +0xE0]) always, then the property's active lights - so an empty
+  light list (first-person body) still gets the sun. Passes are cached per property (key = pass << 8 | flags); +0x74
+  light-list-changed only refreshes the light pointers. NiDX9Renderer: +0x288 IDirect3DDevice9, +0x5E0 background ARGB,
+  +0x5E4 depth clear, +0x5E8 stencil clear, +0x8B8 NiDX9RenderState (shadow cache: vtbl +0x68 SetRenderState(state,
+  value, 0, 0) - a direct device change must be undone, e.g. by a D3DSBT_ALL state block). Between 0xB6B8D0 and 0xB6B790
+  the offscreen target + the manager's depth stay bound, inside the frame. AttachLight 0xB71560 thiscall(prop, ssl,
+  NiBound*); engine relist = FenceAllLights 0xB718B0 + AttachLight + RemoveItemsAfterPos 0xB71600.
+- 0.14 test: TileImage text capitals are centred at about y + 0.05 x zoom (Bender 27 / 28).
+
+
+## 2026-12-19 O.V.U.M. 0.23: OVERALL look file for ChatGPT (tools/ovum/look)
+- Bald 20:18 "let chatgpt hand the look": B.A.N.K.-style split. ChatGPT owns `tools/ovum/look/overall_A.py` (+ `art/*.png`);
+  `make.py` turns it into `OvLook.gek` .. `OvLook8.gek` (one InjectUIComponent per top-level tile, strings ending with a
+  space, Sv_Construct pieces <= 360 chars, files <= 11 KB chained by CompileScript/Call). OvBuild.gek keeps the O rect +
+  preview traits and calls OvLook.gek; `_pvbg` from Pb's colour, `_pvasp` = Pv width / height. OvHit.gek reads Ot<i> x / y
+  / `_hw` / `_hh`, OvRow.gek K/x from `_kx` / `_kxh`. Palette Ovum* colours of OVERALL now live in the look file.
+- `gekplay.py` runs the build subset of NVSE script (Let/If/While/Call/Sv_Construct/Inject/Get/SetUI*/INI/LibPalXml) and
+  keeps the injected tiles: old OvBuild vs new OvBuild + OvLook gave the same 302 tiles, same creation order, same traits
+  (only new: `_hw _hh _kx _kxh`, `_pvasp` 0.70783 -> 0.707831), both font setups; 18350 cursor points gave the same OvHit
+  result; OvRow K/x 28 / 12 unchanged. Injects 291 -> 143.
+- `check.py` = contract + lint + sizes + gekplay build compared to the look's XML + textures + depth gaps (0 < d < 0.1) +
+  copy order + numeric-only strings + trait-named tiles. `preview.py` draws the WHOLE panel (Build.gek + OvBuild via
+  gekplay) with fnvdraw (= tools/bank/preview.py). Bender text top from the 0.14 rule: font 27 -6.5, 28 -7.0 font px.
+- OVUM.dll 0.23: trait `_pvdump` n counts renders down, the one at 1 is saved as Config/FORESKIN/Addons/OVUM/player_shot.tga
+  (GetRenderTarget 0 -> GetRenderTargetData -> TGA, before 0xB6B790). addon.ini PreviewDump=1 sets 30. Snapshot=1: OvFill
+  calls OvSnap.gek -> overall_snapshot.ini (tile strings). Hand-off folder: `python3 tools/ovum/look/export.py DIR`.
+
+## 2026-12-19 O.V.U.M. 0.24: the panel frame as a look file + live frosted glass (untested in game)
+- Bald 22:12 (EFT OVERALL screenshot) "can she do the whole panel in glass? that kind of how eft do it", 22:18 "i will
+  let chatgpt do other page too". The frame (Dim, plate, header, tabs T0..T5, buttons B0 / B1, texts N / C / Hint) moved
+  from Build.gek into `tools/ovum/look/panel_A.py` -> `PnLook.gek` + `PnLook1.gek` (looklib PAGES: panel = P / PnLook,
+  overall = P/O / OvLook; make / check / preview / export take every look file). Build.gek keeps the OVUM root + P (traits
+  `_glok _glreq _gldump`) and calls PnLook.gek. Dim moved INTO P (Open.gek sets P/Dim and P/Gl x = -X, y = -Y, width =
+  screen units, height 960). Click areas stay fixed in Tick.gek; check.py enforces T<n> at 24 + place * 186, 66 and
+  B1 1376,806 / B0 1124,806, and forbids panel tiles named O G H S K Map (the page roots in P).
+- gekplay old Build.gek vs new Build.gek + PnLook: the same 61 frame lines except the intended ones (Dim in P, depth 0.8,
+  new Gl, alphas plate 150 / header 200 / tabs 210-240 / buttons 210-240). Palette keys OvumDim / Plate / Tab / TabHover /
+  Button / ButtonHover no longer read (removed from addon.ini); the rest are still read by the pages.
+- Render order (fnv_decomp + xNVSE source, RC 22:2x): Main_Swap 0x86FF70 = Main_DrawWorld 0x8706B0, Interface_DrawHUDMenu3D
+  0x709B40, RenderOrFallback 0x7028B0 (InterfaceManager RenderMenu 0x713FB0, every menu), screenshot step, then 0x87055E
+  (xNVSE DisplayFrameHook -> kMessage_OnFramePresent 24, data = int* loadingScreen, no device; before 0xB6B730 EndScene +
+  Present but AFTER the menus). So a "before the menus" picture needs its own hook: OVUM.dll 0.24 scans 0x86FF70..0x870800
+  for the one E8 rel32 to 0x7028B0 and points it at GlThunk (pushal/pushfl, GlFrame, popfl/popal, jmp old target).
+- GlFrame (only while P `_glreq` 1 and OVUM `_on` 1): GetRenderTarget(0) (MSAA -> resolve copy first), StretchRect LINEAR
+  to an engine render target (0xB6D170 fmt 22, back buffer / 4; its NiTexture +0x30 goes into Gl's shader property
+  +0x60), halve `_glr` (1..6) times into X8R8G8B8 RT textures and back up. First success sets P `_glok` 1 (the look shows
+  Gl with visible = `_glok`). `_gldump` (PreviewDump=1) saves the first picture as glass_shot.tga. Log lines: "glass: the
+  call ... now goes through OVUM.dll" at load, "glass: first frame - target ... back buffer ...", "glass: render target".
+- Bald's renderer: Vegas Shaders 1.1.5 Standalone DXVK 3.0.1 (NVSE/Plugins/VSDxvk/d3d9.dll) + DLSS Helper 1.1.2 (renders
+  1704 x 960, upscales to 2560 x 1440 HDR before the UI), windowed 2560 x 1440, iMultiSample 4. Untested: whether the
+  StretchRect format conversion from that target works under DXVK, D3DPOOL_DEFAULT textures on a device reset.
+- RAN 12-19 22:48 (0.24, Bald's PC): hook found once (call at 0x870417). At that point the target IS the back buffer,
+  2560 x 1440, format 22 (X8R8G8B8), no MSAA (DLSS has already upscaled, no HDR format here); glass RT 640 x 360; copies
+  OK; 18 opens, no errors. Bald: the FIRST open showed Gl white (its white.dds tinted grey) for the whole open, later
+  opens the blurred world. Gl is hidden until `_glok` 1 (set by the first good copy); the texture put into it at
+  OVUM:Glass did not survive that first show, and only the next open (OVUM:Glass again) put it back. 0.24b: GlFrame
+  compares Gl's shader property +0x60 with the glass NiTexture every frame and puts it back (logs "glass: Gl held
+  texture ... put back" up to 6 times = proof on the next first open); OVUM:Glass no longer needs a shader property.
+  PreviewDump saves glass_shot.tga at every open (Open.gek sets `_gldump` each time).
+- Same run, 22:54 (Bald: "after change the page, it gone"): OVERALL said PLAYER PREVIEW OFF for the rest of the session.
+  FORESKIN.log: one "preview off - OVUM.dll 0.13 did not answer OVUM:PvShot" (script read _pvok still -1 right after
+  DispatchEventAlt), which set _pven 0 for the session; OVUM.dll's log shows it made / drew copies around then, no error.
+  Why that one answer was missed is NOT known yet. 0.24c: a miss only hides Pv for that render and tries again (gives
+  up after 120 misses in a row), logs the first 3 misses with `_pvin` = how often OVUM.dll entered PvShot (new, the
+  DLL counts it first thing) to tell "handler not called" from "called, no answer".
+- RAN 12-19 23:18 (0.24c, PreviewBackdrop=0 PreviewHeadRoom 30): the see-through picture WORKS - alpha fill 2 (depth +
+  stencil), player_shot.tga alpha 255 on the body, 0 around, no partial values (hard aliased edge, no fringe). Head
+  room measured from it: hood top = head bone + 18.7 units (16 cut 2.7) -> PreviewHeadRoom 23. Glass: "put back (1)"
+  logged once at the first open, Bald: still white for that open (cause open, see below).
+  Picture gone after a page change, now proven: after the first MAP visit in an open, `_pvin` stood still at 399 while
+  OvPv dispatched OVUM:PvShot (3 "not answered" lines, then 120 misses) - the handler ran but PvTile() was not P/O:
+  PvTile = GetChildByName(P, "O"), which searches the whole tree, and MpBuild made 8 marker tiles named O
+  (Map/Mw/Qt0..7/O, the player's own light square). 0.24d: those are named Ow; PvTile only takes a tile with the Pv
+  image under it (logs once otherwise); check.py: no look tile may use a name OVUM.dll looks up (P O Map Mw Pc Hr Gl
+  Pv OVUM OVPV) except the contract's own Gl / Pv. Rule for every page: never reuse those names anywhere under OVUM.
+- fnv_decomp facts (RC 12-19 23:4x): Tile::GetChildByName 0x00A03DA0 = depth-first PRE-ORDER from the head, strcmp
+  (case-sensitive): a grandchild of an earlier sibling wins over a later direct child. Tile +0x04 children list (head,
+  +0x08 tail, +0x0C count; node +0 next, +4 prev, +8 Tile*), +0x20 name (char *), +0x28 parent, +0x2C NiNode, +0x30
+  flags. TileImage +0x3C spTexture, +0x40 TileShaderProperty (+0x60 texture), +0x44 texture loaded. UpdateTile
+  0x00A04640 change flag 0x20 (texture) runs only while the tile is visible (else stays pending, Tile_CheckHibernating
+  Tiles 0x00A078E0 runs it at the first show): it loads the filename unless spTexture is set, then SetTileTexture
+  0x00BB7A10 -> +0x60. TileImage::SetTexture 0x00A20610 (thiscall, NiTexture *): filename "", spTexture = it, flags
+  0x30 dirty - the engine then keeps +0x60 = spTexture itself (also after RenderResetTextures).
+  0.24e: OVUM.dll looks up P, P/O, O/Pv, P/Gl among direct children only (Kid()), and puts the glass into Gl through
+  TileImage::SetTexture (the first open drew white.dds: its pending texture pass ran at Gl's first show).
+
+## 2026-12-19 O.V.U.M. 0.25: the GEAR page as a look file (tools/ovum/look/gear_A.py, untested in game)
+- gear_A.py = what GearBuild + GearBuild2 drew (same tiles, order and traits) -> GrLook.gek..GrLook8.gek. GearBuild
+  now injects the G root, calls GrLook, copies Gi `_cs _cols _rows x y` to G `_cs _cols _rows _gix _giy`, writes the
+  QUICK USE digits, and GearBox.gek stores each click group's bounding box (G `_b<S|F|A|D|Q><x|y|r|b>`). GearBuild2.gek
+  is no longer called (left in place: the PC sandbox cannot delete).
+- Click areas come from the look: every clickable tile has plain x / y and `_hw _hh`; GearHit tests Ab (Cd + Ab),
+  Pv / Nx, then GearHitG.gek per group (bbox first), then the grid from G's numbers. Slot / card picture boxes are
+  `_ix _iy _iw _ih` (GearSlots, GearCard), pouch picture size = the tile's `_hw` (GearPouch).
+- Proof (gekplay): old vs new GEAR tree identical except the new traits; GearHit old vs new over 133,500 points x 2
+  states (card action on/off, pouch fills) = 0 differences.
+- looklib: `repeat(prefix, count, x, y, dx, dy, ...)` (built in a script While loop with @N@ @X@ @Y@), nested
+  inject of a rect too big for one inject, negatives as `(0 - n)`. gekplay: Ar_Append, PlayerRef.AuxVarGetFlt, files.
+- Dev only (addon.ini Snapshot=1): GearSnap.gek / GearSnT.gek write Config/FORESKIN/Addons/OVUM/gear_snapshot.ini
+  after GearList and GearSel; preview.py --page gear draws it (item icons it lacks = grey stand-ins).
+
+## 2026-12-20 O.V.U.M. 0.26: the HEALTH page as a look file (tools/ovum/look/health_A.py, untested in game)
+- health_A.py = what HlBuild drew (same 251 tiles, order and traits) -> HlLook.gek..HlLook4.gek. HlBuild now injects
+  the H root (`_on _sf _fig`), calls HlLook, checks P/H/EfN, then (if a limb figure is found: INI HealthFigure, EFT
+  skin dir, B.O.N.E.R. dir) sets Q0..5 / P0..2 filenames + size from Q `_fw _fh`, Fl = limb_line.dds, H `_fig` 1.
+  Fl is visible only with H `_fig` (it now always exists).
+- Click areas from the look: Bs / Bd (Stimpak / Doctor's Bag) have `_hw _hh`; HlHit calls the generic HitBox.gek
+  {tile path, mx, my}.
+- Proof (gekplay): old vs new HlBuild tree, with and without a figure = only the intended traits; HlHit old vs new over
+  69,999 points = 0 differences. check.py health contract (clicks, Fl / P / E visibility, Q `_fw _fh`).
+- Dev only (Snapshot=1): HlFill calls HlSnap.gek -> Config/FORESKIN/Addons/OVUM/health_snapshot.ini (generic per-tile
+  writer SnapT.gek). preview.py --page health draws the figure only where its textures are found; snapshots never move
+  tiles (x / y / size stay the look's; GEAR scales grid cells by the look's `_cs`).
+
+## 2026-12-20 O.V.U.M. 0.27: the SKILLS page as a look file (tools/ovum/look/skills_A.py, untested in game)
+- skills_A.py = what SkBuild drew (same 334 tiles, order and traits) -> SkLook.gek..SkLook7.gek. SkBuild now injects
+  the S root (`_on _sf _sub _pp _ppn _pn _ps`), calls SkLook and checks P/S/Sv/Q6. The views Kv / Pv / Sv stay at 0, 0.
+- Click areas from the look: Ks0..Ks2, Pv/P0..P12, Pv/Pb0 / Pb1 have `_hw _hh`; SkHit uses HitBox.gek. The perk row
+  under the cursor = floor((my - P0 y) / (P1 y - P0 y)), then HitBox on that row (contract: one column, even steps -
+  L.repeat; check.py enforces it).
+- Proof (gekplay): old vs new tree = only `_hw _hh` on Ks / P / Pb; SkHit old vs new over 331,079 points (SKILLS and
+  PERKS sub-tab, 9 perk rows used) = 0 differences.
+- Dev only (Snapshot=1): SkFill / SkPerks call SkSnap.gek -> Config/FORESKIN/Addons/OVUM/skills_snapshot.ini (SnapT.gek
+  now also writes `_tg _mx`, texts Ab Tg Gv Nt Ds, image Im, and routes page "S"). preview.py --page skills --sub 0/1/2
+  (sample under the snapshot: a snapshot holds only the view that was open). Round trip render identical for all 3.
+
+## 2026-12-20 O.V.U.M. 0.28: the TASKS page as a look file (tools/ovum/look/tasks_A.py, untested in game)
+- tasks_A.py = what TkBuild drew (same 191 tiles, order and traits) -> TkLook.gek / TkLook1.gek. TkBuild now injects
+  the K root (`_on _sub _qn _qp _qpn _qs`), calls TkLook and checks P/K/Bt.
+- Click areas from the look: Ts0 / Ts1, R0..R13, Pb0 / Pb1, Bt have `_hw _hh`; TkHit uses HitBox.gek, the quest row
+  from R0 / R1's y (contract: one column, even steps - check.py check_rows, shared with SKILLS).
+- Proof (gekplay): old vs new tree = only `_hw _hh`; TkHit old vs new over 435,199 points (TRACK hidden / shown, 10
+  rows used) = 0 differences.
+- Dev only (Snapshot=1): TkRows calls TkSnap.gek -> tasks_snapshot.ini (SnapT: `_dn`, text Mk, page "K").
+  preview.py --page tasks; round trip render identical.
+
+## 2026-12-20 O.V.U.M. 0.29: the MAP page as a look file (tools/ovum/look/map_A.py, untested in game)
+- map_A.py = what MpBuild drew (same 453 tiles under Map, order and traits) -> MpLook.gek / MpLook1.gek. MpBuild now
+  injects the Map root (all its traits as before, `_kcap` 360), calls MpLook, checks P/Map/Z2 (and logs when Mk359
+  is missing).
+- looklib: `L.window(name, x, y, w, h, ...)` = a clipwindow rect, every tile inside gets `<clips>1</clips>` by
+  itself; `image_repeat(...)` (images made in a loop, like repeat); `batch=N` copies to one inject (Mk0..Mk359 16 to
+  an inject as before, `Int iHSFLkJ` declared only in a script that needs it, so the other generated scripts are
+  byte for byte the same); x / y of a repeat may be an X(...) formula when dx / dy are 0.
+- Contract: Mw stays at 24 / 124, 660 x 660 (MpCtl / MpGo / MpView / MpClick / MpZoomAt / MpHit and Map's
+  `_tsz _tox _cwx` use it). Map things place themselves with AT(axis, half) = `_f<axis>` x Mw `_sz` + `_o<axis>` -
+  half (check.py checks the formula). Pc/N stays 8 x 8 at Pc `_nx _ny` (OVUM.dll writes 7 + 15 x the direction for a
+  22 x 22 Pc). The names Mw Mi Mk.. Hr Hs Qt.. Pc are only for those tiles (Child() searches).
+- Click areas: Z0..Z2 and Cb have `_hw _hh`; MpHit uses HitBox.gek for them (the map window part unchanged).
+- Proof (gekplay): old vs new tree = only `_hw _hh` on Cb / Z0..Z2; MpHit old vs new over 273,000 points (`_sb` 0 /
+  1, a stand-in OVUM:MapHit with 3 markers - gekplay now takes DispatchEventAlt handlers in Player.events) = 0
+  differences. check.py negative tests (Mw moved, Mk without AT, a button on the map, a child named Pc, Mi fixed,
+  N 10 x 10, Cb without visible, 300 markers) all caught.
+- Dev only (Snapshot=1): MpFill calls MpSnap.gek after a full fill -> map_snapshot.ini (Map `_ok _sb _kn`, Mw
+  `_sz _ox _oy`, Mi file, texts, Qo, Pc, Qt, Hr, Hs, markers up to `_kn` with their icon file, 48 to a write).
+  preview.py --page map: clip windows are cut (a big map picture is cut to the window before scaling); built-in
+  sample has no map picture / icons (plain stand-ins); round trip render identical.
+- preview.py reads snapshots without control characters (read_text): the game left five BEL bytes before an
+  ammo name in gear_snapshot.ini (12-20 01:02 run) and ET.XML stopped --page gear / all.
+
+## 2026-12-20 O.V.U.M. 0.30: LOCAL MAP with fog of war (Bald "map dont have local map option", picked fog; untested in game)
+- How the Pip-Boy does it (fnv_decomp, read by RC; full list in editor/ovum/ovum.cpp before LocalEvent):
+  MapMenu_RenderLocalMapGrid 0x0079FFB0 shoots one cell of a 5 x 5 grid per call; the per-cell getters
+  GetExteriorLocalMapTexture 0x0054E640 / GetInteriorLocalMapTexture 0x0054E750 need no MapMenu (Cmd_TestLocalMap
+  0x005B7B40 calls them too), leave the caller ONE reference, and each makes a NEW render target (R5G6B5, DEFAULT
+  pool, 128 x 128; HighResLocalMaps.dll scales it). Exterior picture of cell gx,gy: X gx*4096 .. +4352, Y top
+  gy*4096+4320 (camera -32 south); interior section g of the north-rotated cell: g*4096+2048 .. +4352, top +6400.
+- Fog: GetSeenValue 0x00556870 cdecl(float *pos) 0..4 from the player's cell's seen data, kept current by
+  PlayerCharacter::Update; the Pip-Boy fades a 17 x 17 vertex mesh (256 units a step). Fog is on unless the console
+  ToggleFogOfWar cleared MapMenu +0x12C (no INI). OVUM.dll multiplies an 18 x 18 D3D mesh of seen/4 grey into the
+  picture (SRCBLEND ZERO, DESTBLEND SRCCOLOR) - the picture is a render target, RendererData +0x24 -> D3D texture +0x64.
+- Page: Map/_lm 0 world / 1 local, button Z3 (code 505, MpMode.gek keeps a view per map), Mw/Lt0..Lt24 (look
+  contract), the local frame is 0..1 of the 5 x 5 cells so Mk / Qt / Pc / Hr / zoom / drag / pick work unchanged
+  (local range: zoom 0.8 .. 8, 0 .. 1 kept). Doors = markers kind DOOR (name = the destination cell or world).
+  OVUM:Mark places the own marker on the local map outside. _lnew 1 = new frame (another cell) -> MpFill centres.
+- Proof (cloud gekplay): world / local switch keeps each view, Z3 = 505 + hover, MpHit old vs new 24,307 points: only
+  the Z3 area differs. check.py: Lt0..24 / Z3 / Mi WORLD_ONLY / LT_W contract with negative tests. Untested: the
+  shots themselves, v orientation (north up assumed from the camera), fog look, TileImage::SetTexture ref (logged).
+- RAN 2026-12-20 12:56 (Megaton, TTW): 25 of 25 pictures 1024 x 1024 R5G6B5 (HighResLocalMaps), 4.5 ms, fog 25
+  darkened 2.2 ms, getter ref 1, TileImage::SetTexture keeps its own ref (1 -> 2). Only 1 door: teleport doors are
+  mostly persistent refs (world persistent cell) - 0.30b scans it too. MpJip (JIP vs DLL log line) only on the world map.
+
+# 2026-12-20 O.V.U.M. 0.32 (Bald's 13:28 list on 0.31: 8 asks) - cloud work, untested in game
+- LOCAL MAP doors: 0.30c's log "42 doors: 2 flags, 38 base +0x14C & 4" - the value read at base +0x14C (060791EE)
+  is past the door form, not a flags field; the test dropped 38 of Megaton's 42 doors. Removed (OVUM.dll 0.32).
+- TASKS picture smeared after a few clicks - PROVEN in fnv_decomp (Tile_Value_SetFloat 0x00A09410): a trait
+  formula is worked out again from the trait's CURRENT value; the first operator works on it. tasks_A.py's _extra
+  started with <add> -> added again at every refresh (screenshot positions = 360 and 1120, max 160) -> picture
+  height / cropy out of range (stripes). <copy>0</copy> (kind 9 token) resets; a nested <add>..</add> with
+  operators inside starts fresh from 0 (op 2024 pushes, sets 0). Fix: formulas start with a copy (tasks _extra,
+  health effect ink colours had the same fault); check.py now errors on a formula that starts with another
+  operator; README rule added.
+- Tab bar: picked tab = solid white plate blade_*_white.png (whiten.py: white, alpha from the _on plate, filled
+  inside each row).
+- LOCAL MAP: Grid (mp_graticule) tile removed from map_A.py.
+- PERKS: S/_pp is now the first row shown (was a page); wheel 3 rows a notch (SkWheel.gek), PREV / NEXT 13 rows,
+  label = nearest page (last once the end shows).
+- GEAR grid: one long grid (GearList packs rows as needed, G/_gr rows), G/_gp = first row shown; wheel 2 rows a
+  notch (GearWheel -> GearScr), PREV / NEXT a screen (11 rows). GearPage gives tiles C0..C79 to items with a row in
+  view, an item cut by the view's top / foot shows only its rows (picture fitted into them); *OVUMK n = tile of
+  item n (-1 = not in view), Sf / Hf frames follow the tile. Not smooth (row steps) - B.A.N.K.-style easing later
+  if wanted.
+- GEAR cells, S.A.C.K. 1.2 / B.A.N.K. rules: category 0..8 = index 4th field else SACK\ItemCat.gek (Pic.gek ->
+  *OVUMPy, cached *OVUMpy on the base form); colours SackCatDefault..Red read through FORESKIN Pal.gek
+  (GearCol.gek -> *OVUMCc / *OVUMCa), flat plate (white.dds) + 1.34-unit SackItemRim outline (Rt Rb Rl Rr);
+  grid = one picture gear_sackgrid.png (sackgrid.py: SackPlate, SackCell, slot light, SackGridLine 1.34 on the
+  inner gaps, S.A.C.K. defaults). GEAR page 821 -> 1141 tiles (check warns).
+- TREATMENT cards: Art crop of ChatGPT's gear_items sheet -> tile I, HlPic.gek puts Stimpak / NVDoctorBag's
+  S.P.E.R.M. / S.A.C.K. picture in (Pic + PicPut, box 8,28 148x132).
+- AMMO pouch: only the ammo the weapon in hand takes (GetEquippedObject 5 -> GetWeaponAmmo, ammo or form list type
+  85), loaded first, then most, then not carried (I alpha 80, count 0 shown). No weapon / no ammo: all ammo as before.
+
+# O.V.U.M. 0.33 (2026-12-20, Bald's 14:28 / 14:34 answers to 0.32)
+- Bald on 0.32: TASKS fixed; navbar "no fix"; AMMO "cant choice"; TREATMENT picture cut; PERKS and GEAR: "remove page
+  stuff, add scroll bar" (GEAR also "use smooth scroll"); local map / cell look OK.
+- Navbar (PROVEN, deployed files decoded): the 0.32 white blade (whiten.py) is pure white but slanted and 180 wide;
+  each tab has a sibling Band<n> image (blade_lead.dds = a FULL dark rectangle 186 x 40, alpha 105-187) at depth 4.5,
+  so the dark Band showed in the blade's corners and the 6-unit gap. 0.33: A = white.dds rectangle 186 x 40 (180 for
+  the last slot). whiten.py / blade_*_white.dds are no longer used.
+- TREATMENT picture cut (PROVEN from the look): the raw <image name="I"> had no <zoom>; looklib's image() always writes
+  <zoom>-1</zoom> (stretch to width / height). Without it the game draws the texture at its own size, cut by the tile.
+  check.py now errors on an image without <zoom>.
+- Clipping (fnv_decomp, RC 2026-12-20): RenderTile::Tile_UpdateTile 0x00a04640 flag 0x100 walks up to the NEAREST
+  ancestor with clipwindow (any depth), takes its screen rect and writes it as a scissor into the tile's
+  TileShaderProperty (+0x9C). Set once: on a clips change of an image / text (Tile_FinalPostParse 0x00a037e0) or when
+  an image / text model is (re)built with clips (TileImage::CalculateNode 0x00a1fd50, TileText::CalculateNode
+  0x00a21af0). Not per frame, not on own x / y. clips on a RECT does nothing. So children of a rect that moves inside
+  a fixed clip window slide under the fixed scissor and are cut right; a clip window that moves / resizes later is
+  stale. Off-window tiles are still drawn (cost). Cheapest forced re-clip: set clips 1 <-> 2 on each image / text.
+- GEAR 0.33 smooth scroll: Gi = L.window (clip window, fixed); every tile in it has y = _ry - Gi/_gs (formula), so
+  one SetUIFloat (Gi/_gs) moves the whole grid. GearWheel.gek every frame on GEAR: wheel 2 rows a notch / scroll bar
+  drag (Sb, hit 122, _mp 124) set G/_gt; Gi/_gs glides 0.34 of the way a frame (0.5 while dragged, snaps under 0.5
+  unit). When the top row changes, GearPage.gek {full} hands tiles out incrementally: items leaving rows r0..r0+11
+  give their tile back, items coming in take free ones (132 tiles = 11 x 12 one-cell items, was 80: 0.32 log showed
+  "6 / 11 items had no tile" at rows 10 / 12). Gg (S.A.C.K. grid picture, 12 rows, sackgrid.py) _ry = r0 x cs.
+  GearHit: long-grid cell = rows from (my - giy + _gs) / cs, *OVUMOg (GearList: place + 1 per cell). G _pool =
+  tiles the look made (GearBuild counts C0..). Texts K / N in the window left-justified at _w - 4 - me().width.
+- gekplay simulation (cloud, /tmp harness): 244 random items, 76 rows, pool 132: full bind + 202 wheel frames +
+  45 drag frames - every item in rows r0..r0+11 had its own tile at the right x / _ry / _w / _h, no stray or shared
+  tile, Gg right, max 49 tiles in use, 56 GearPage calls; drag to foot / middle = max / max/2; thumb _ty exact;
+  3000 random cursor points (mid-glide _gs 1820) = 0 GearHit mismatches. PERKS: wheel 3 rows, drag foot / middle /
+  top = pp 27 / 14 / 0 of 40, bar hidden at 10 perks, SkHit 232 on the bar, rows beside it.
+- AMMO: AmmoOk.gek {ammo} = 2 loaded now (GetPlayerCurrentAmmo), 1 the weapon in hand takes it and it is carried,
+  0 no. Card: LOAD button (1) / "LOADED" (2). GearAct kind 4 = EquipItem the ammo (loads it). Pouch A tiles _ld =
+  loaded now -> SAGE bar Ld.
+
+0.33b: picked tab white = slanted cell between the painted separators (Band art separator stripe 471->534 px; cell left edge = slot before's right edge, whiten.py); GEAR dev snapshot was 355-569 ms per category switch (Snapshot=1), now once per page build.
+0.35: navbar tabs built like B.A.N.K. buttons. Per tab T<i> (children, all zoom -1): Body = white.dds rect between the slants, LW = tab_cut_l (B.A.N.K. cut_r, top-right triangle) and RW = tab_cut_r (cut_bl, bottom-left triangle), slope 21 units over 40, centred on the 180 x 40 click area (top edge -10.5..169.5, bottom 10.5..190.5, 6-unit gaps; OVERALL straight left edge at 0). Their colour is a formula on _act (copy _act, mul (255 - v), add v): picked = 255 white, not picked = dark glass (8,13,21,118). Not picked only: sheen Cr / CrL / CrR (tab_polish = polish, tab_crown_l/r = the cut mask x polish, made from tools/bank/icons_src), glint Gn (glint_r) on the right slant, 1-unit Lip. Hover: HvBody / HvLW / HvRW white alpha 26, visible = copy _hov, gt src _act. Labels: TYPE Pic/L visible _act eq 0, INK PicOn/LOn visible _act. Band0..5, A and the tab Hot plates are gone; blade_* art and whiten.py are unused now (B0 / B1 still use blade_tab_on). preview.py --tab-hover N sets T<N>/_hov.
+0.36: GEAR category column F0..F5 = B.A.N.K. style A filter buttons (gen_frame.py trap(), owner fixes 18:10x-18:12x): 34 x 34, pitch 38, x = grid - 38, no rail. Each state is a trap (top strip from x 10, Low from y 10, Cut = gear_filter_cut = B.A.N.K. cut_br 10 x 10, top-left chamfer): Idle 0x111314, Has 0x3A3D3F (visible _has), On 0xB4B8B9 (visible _act, 38 wide so it touches the grid) + OnShade (fade_to_left, black alpha 95, the last 10 units). Hot = 0xDDDFDB alpha 13. Symbol 25 x 25: rgb = copy _act, mul (ink - 255), add 255 (white / 0x17191A), alpha = _has x 175 + 80. GearList.gek sets F<c>/_has each build (iHSFOvH0..5: item count after the worn one > 0, before the category skip; F0 = anything). GearSnap already dumps F<i>/_has.
+0.36 navbar (Bald: "bank's navbar not pure white tho"): tabs are B.A.N.K.'s BUY / SELL metal (classic_controls metal(part)): SILVER picked / IRON not, by_act per part, opaque. Face MID (Body/LW/RW), Crown TOP top half (tab_polish, tab_crown_l/r = top half of the slant mask x polish; tab_crown_r = B.A.N.K. crown_bl), Foot BASE bottom half (tab_reflect, tab_foot_l/r; tab_foot_r = foot_bl), GnL / Gn = EDGE alpha 183 (tab_glint on both slants: both lean the same way), Lip EDGE 1 unit. Labels PAPER / KEY_INK 1A1B1C. Preview picked: lip 251, top 225, middle 194, bottom 142 (B.A.N.K. SILVER); idle 69 / 49 / 26.
+0.36b (Bald: "make ovum use same icon, bank one"): GEAR category symbols are B.A.N.K.'s own filter icons, art/gear_bcat_<filter>.png = tools/bank/icons_src cat_all / cat_wpn (weapon) / cat_gear (apparel) / cat_aid / cat_ammo / cat_misc. The old gear_cat_*.png stay in art/, unused.
+0.36b caps (Bald picked "GEAR 的 CAPS 前加瓶蓋"): GEAR header split into IvW "WEIGHT a / b" + IvC "CAPS n" (GearList.gek writes both, GearSnap dumps IvC) with B.A.N.K.'s cap glyph Cu (gear_cur = icons_src cur.png, 14 x 14, CAP tint 0xB8B4A8) between them: IvC ends at 1351, Cu x = IvC x - IvC width - 17, IvW x = Cu x - 10 (right-justified, follow the rendered widths). preview.py now sets every text tile's width trait to its rendered width (like B.A.N.K.'s preview), so width formulas preview right. OVERALL letter cap badges (stat_cap) unchanged.
+0.37 (Bald: "force player to put down the weapon before open ovum", "there still few hotkey like m or i that point to pipboy", "after ovum close, weapon out"): every open request goes through Req.gek {page}: a drawn weapon is put away (JIP LN SetWeaponOut 0, as Casino Weapons Reholstered's unholster.txt) and Tick opens once IsWeaponOut = 0 (root _wpn 1 since _wpt; after 2 s it opens anyway, logged); a second tap while waiting cancels and draws again. _wpo 1 = O.V.U.M. put it away: Open.gek close draws it again (SetWeaponOut 1) if GetEquippedObject 5 is valid ("ovum: weapon drawn again"). Hotkeys: lStewieAl's Tweaks [Hotkeys] iOpenMapKey / iOpenLocalMapKey / iPipboyItemsKey / iOpenQuestsKey / iPipboyStatsKey / iPipboyDataKey (Bald: Keybinder writes zzzzKeybinder.ini - M 50, , 51, I 23, J 36), read with StewVal "<key>:Hotkeys" (HkRead.gek, at Boot) into OVUM/Hk _k0..5 (pages _t 4 4 0 3 5 3), switched off with FORESKIN LibKeyGrab (HkGrab.gek) while O.V.U.M. has control 14, given back at Stock hand-over / load. Read raw on the press: closed = open on that page, open on that page = close, other page = switch. addon.ini KeepPipBoyHotkeys=1 leaves them to the game. Unproven: whether Stewie's hotkeys honour DisableKey - Tick logs "hotkey still opened the Pip-Boy" if MenuMode 1002/1003/1023 comes up within 1 s of one.
+0.37b OVUM.dll (Bald 16:37 "when weapon put down, in overview, the weapon kind, put at side", OVERALL picture with the pistol at the hip, hand empty): 0.37 holsters before opening, so the copy is made with the Weapon bone under Bip01 Pelvis (1hpholster.kf "prn: Bip01 Pelvis") holding the holster's local transform. PvPose moved the bone under Bip01 R Hand (log: "Weapon bone ... moved from ..., now under Bip01 R Hand") but <WPN>Aim.KF has no Weapon track (1hpaim.kf strings: Bip01 L / R Hand, "Prn: Bip01 R Hand"; 1hpequip.kf has "Weapon"), so the old offset stayed and the gun hung beside the hip. Fix: after the move, the Equip group is activated, updated at 0 then at its last key (0x508100 m_fLastKeyTime) and deactivated, before MTIdle / Aim - the Weapon bone gets Equip's in-hand transform, drawn or holstered alike. Log: "preview: weapon in hand from <old parent> (player weapon out N) - Equip sampled at its end ...".
+0.37c OVUM.dll (Bald 16:46 "make the copy holding the weapon all the time instead of pull it when switch page"): 0.37b stopped the Equip group with vtbl +0x88, which is not Deactivate - FalloutNV.exe vtables BSAnimGroupSequence 0x101DE3C / NiControllerSequence 0x1096584 have +0x88 = 0xACBB70 in both, +0x8C = 0x4EFDC0 / 0xA35030 (units.json ?Deactivate@NiControllerSequence = 0xA35030). Equip stayed active and replayed the draw with the copy's live time on every new copy (one per OVERALL showing). Now +0x8C (PvSample too), and the Weapon bone's in-hand local transform (+0x34..+0x67) is kept and written before every copy update (PvClone). Log: "Equip sampled at its end 1 (1 = then stopped, 2 = stop refused)".
+0.37d (Bald 16:57 picked "拿掉" for pane_light): panel Lens tile (pane_light.dds, whole screen, depth 2, bound to Gl) removed from panel_A.py glass() - its fixed glow / white smears over the live glass read as a second unmoving layer of glass. pane_light.png / .dds stay, unused. Only PnLook.gek changed. Before / after: HSF_dev_attic/incoming/o037/lens_037d.png.
+0.37e (Bald 17:12, O.V.U.M. "450 / 297" vs the game's "449/411"): the game's Pip-Boy weight (fnv_decomp inventorymenu_rtti_variant.cpp ~line 320) is BSsprintf "%d/%d" of GetActorValue(0x2E InventoryWeight) and (int) Actor_GetMaxCarryWeight 0x8A0C20 = AV 0x0D CarryWeight + ApplyPerkModifiers(0x16). O.V.U.M. rounded (%.0f) and used the bare CarryWeight AV (no perk entry, -114 here). GearList IvW and GearStats St0 now: Floor InventoryWeight / Floor (GetPerkModifier 22 CarryWeight) (JIP; ShowOff GetMaxCarryWeightPerkModified does the same).
+0.38 S.P.E.C.I.A.L. breakdown (Bald 17:25, ChatGPT's spec): Sv/Q0..Q6 get _base (GetBaseAV) _gear _chem _other _pen (positive) _total (GetAV), base + gear + chem + other - pen = total; Sv/_scale = max over rows of max(total, base + bonuses), Ceil to a multiple of 5, >= 10. Source split in OVUM.dll OVUM:Special (no script command gives applied magnitude + source kind: JIP GetTempEffects = timed only with the form's magnitude, GetActiveEffects = spells only): walks Actor +0x94 MagicTarget vtbl +0x08 GetActiveEffectList; ActiveEffect +0x0C EffectItem, +0x10 active, +0x1C magnitude (signed: ValueModifierEffect::Finalize 0x82BD20 negates detrimental), +0x2C spell type (6 enchantment = gear, 7 potion = chem, else other; any negative = penalty); EffectItem::GetAffectedActorValue 0x403EA0, +0x14 EffectSetting, GetArchetype 0x810FD0 == 0 (value modifier); AV 5..11. Writes _eg _ec _eo _en per row; SkFill.gek adds base / total, puts the remainder into _other (+) or _pen (-) and logs "ovum: SPECIAL <name> remainder N" when it changes. Refreshed with the page every 60 frames (Tick). SkSnap appends Sv/_scale + the six parts. preview.py sample: STR 6+2g-1=7, PER 7+5c=12, END 9+4g+6c-2=17, CHA 3, INT 8+1o-3=6, AGI 8+1g+2c=11, LCK 9+13o=22, scale 25.
+0.38b S.P.E.C.I.A.L. base counts traits (Bald 17:39 "some trait do effect point too, but its count as basic (count when choosing perk)?"): yes. Every perk requirement on a S.P.E.C.I.A.L. in FalloutNV.esm (49), TaleOfTwoWastelands.esm (41), Fallout3.esm (13), NS Hardercore / NS QuickSelect is GetPermanentActorValue (CTDA 0x1EF; no GetActorValue / GetBaseActorValue). Its condition function 0x59C680 calls ActorValueOwner slot 8 = for the player 0x93AD60 = GetBaseActorValueF + modifier group 1 (0x94C4C0). Group 1 is only written by ForceActorValue (0x93B240 AlterModifier(1)), which ValueModifierEffect::ApplyActorValueModifier uses on the player for spell type 4 (ability) with no conditions (ActiveEffect::HasConditions 0x7DF210) and base-effect flag 2 (recover, 0x403E60): traits, implants, perk abilities. Gear (6), chems (7) and conditional abilities go to group 0 (ModActorValue, temporary) - not counted. OVUM.dll now sorts those abilities into _ep (+) / _enp (-, also in _en) and logs every S.P.E.C.I.A.L. effect once (spell form id, name, type, counted or not); SkAv mode 2 = GetPermanentActorValue; SkFill _base = that + _enp (a permanent penalty stays in _pen), new _perk = the exact perk-requirement value, Nt note uses the new base. Parts still add up to _total.
+0.39 ChatGPT's S.P.E.C.I.A.L. look installed as delivered (hand-off skills_A.py 17:54 sha16 b5541b8ecd17fafe, art sk_counts.png d1491e6910c3d4ad, sk_divisions.png 13c1871edce85298; built on our 0.38b skills_A.py, so nothing to merge; the other hand-off *_A.py / art are older copies, not taken): legend SCALE 0-_scale + BASE/GEAR/CHEMS/OTHER/PENALTY swatches, per-row source icons with counts (sk_counts digit atlas), stacked bar base/gear/chem/other with a struck penalty tail, cuts every point (wider at 5s, sk_divisions) up to _scale 60; '/ 10' and the sk_ticks steps gone. SkLook0..15 (12..15 new), sk_counts.dds + sk_divisions.dds new.
+0.40 GEAR worn extras (Bald 18:12 "slot cant cover all, like some mod stuff", card answer "常用加固定格+其他清單"): ARMO scan of the active profile (254 plugins) - biped 7 backpack 38 items, 17 addon1 30 (24 alone: cut-off coats), 18 addon2 6 (web belt, small sack, holster), 19 addon3 1, 3 / 4 gloves 33 / 41, 8 necklace / scarf 39, 15 choker / collar 42, bandanas 1 + 9. New slots S7 BACKPACK (7) S8 RIG (first of 17 18 19 not shown) S9 GLOVES (3 else 4) S10 NECK (8 else 15), hit codes 170..173; every other worn apparel (biped 0..19 minus 5 / 6 Pip-Boy + weapon, deduped by ref) goes to the OTHER list Ow (GearSlots.gek -> *OVUMSl/Ss/Sk/Sc 11 + k, GearOw.gek fills rows W0..W11, hit codes 180..191, the wheel over Ow scrolls _top). Unequip (GearAct / GearCard) for slot <= 4 or >= 7. Log "ovum: GEAR worn: N items, slots a, other b, missing c" when it changes (missing is 0 by construction: everything not in a slot goes to OTHER). Placeholder look (gear_A.py others()), contract in check.py / README, hand-off HANDOFF-0.40.txt.
+0.41 GEAR equip fix + drag and drop + right-click menu (Bald 12-20 19:00 "cant equip anything, add drag stuff, and right click menu"). CAUSE: since M6 (939d97c, MAP) Tick.gek's left-click chain sends codes >= 500 to MpClick before the GEAR branch (>= 100), and the right click only went to GearClick for 100..199 - the grid items (GearHit 1000 + n) could neither be selected nor right-clicked, so nothing in the grid could be equipped (his 19:00 log: actions only on slots / pouches, none on a grid item). Fixed by routing on _tab (GEAR first). Pip-Boy: FalloutNV.esm / TaleOfTwoWastelands.esm PipBoy 00015038 biped 0x40 (6), PipBoyGlove 00025B83 biped 0x08 (3 left hand), both non-playable (BMDT general flag 0x40) - the glove has no bit 6, so GearPip.gek names it; Pip-Boy parts never fill a slot / OTHER. Drag: GearDrag.gek (G _dst 0 idle / 1 pressed / 2 dragging after 6 units / 3 pressed elsewhere; ghost Dg, dim Dm + Gi/Dm, hint Dh via GearFit.gek: apparel by GetEquipmentSlotsMask against the slot's bipeds, weapon -> WEAPON, pistol -> SIDEARM / melee -> MELEE = NVSE SetHotkeyItem), drop in GearUp.gek (worn -> grid = unequip, S5 / S6 -> grid = ClearHotkey). Menu: GearMn.gek (main action from GearPri.gek + DROP unless quest flag 0x400 + INSPECT), rows 193..198 in GearHit, clicks in GearUp (outside / right / Esc close). Actions in GearDo.gek (1 unequip 2 equip 3 use 4 load 5 drop one 6 hotkey 7 hotkey off). Untested in game.
+0.41b GEAR right-click menu + INSPECT = B.A.N.K.'s (Bald 12-20 19:24 "click menu and inspect can see how bank do, just copy it"). What B.A.N.K. does:
+  - Item menu (BANK\Ctx.gek, tile BANK/Ctx from tools/bank/gen_frame.py CTX_*): opens on a right PRESS on an item, at cursor + 4 (flipped to cursor - 4 - size when it would leave the frame); 160 wide, backing CTX_GAP 0A0B0B a235 that shows as a 1-unit gap round bars 158 x 18 at a 19 pitch (CTX_BAR 242625 a235), an 18 x 18 glyph cell (1B1C1C), a 10 x 10 white glyph (icons ctx_add + / ctx_amt = / ctx_info i / ctx_rm -, tinted CTX_INK B4B6B5), the name in caps (font 2 at 46 %, x 24), a ">" (ctx_more) on rows that open the amount picker; hovered bar dark red CTX_HOT 3E0806 with text EADADA; a row it cannot do drawn at alpha 100, not hoverable / clickable. Hover tick UIMenuFocus, a row click UIMenuOK, then it closes. A click outside closes it; a right press anywhere closes it and on an item opens a new one there; another menu on top / Space / a tab switch close it; while open it takes every click and the wheel.
+  - INSPECT window (BANK\Isp.gek, tile BANK/Isp, gen_frame.py ISP_*): only from the menu's INSPECT row. 480 wide, black a250, title 20 (191B1B; glass glyph, the name, a 16 x 16 dark red X 410C0C / hot 7A1712), path line ("Weapons > Rifles", from GetType / GetWeaponType / GetEquipmentSlotsMask / GetEquipType) and weight (%.2f) with st_wg, picture area 1,40 478 x 230 on istripe (1 texel a unit, tint 3C3E40) - the S.A.C.K. picture keeps its cells' shape, at most 406 x 195 and 110 a cell, a plain icon 120 x 120; stat rows (Info.gek side + 10 -> InfRow.gek panel 1, up to 16) 227 x 18 (111212) at a 21 pitch from y 278 in two columns x 8 / 243 (first half left): weapons DAMAGE DPS CONDITION AMMO, armour DAMAGE RESIST / THRESHOLD CONDITION ARMOR CLASS, aid ADDICTION CHANCE, every item WEIGHT VALUE VALUE / WEIGHT, then one row per GetItemEffectString part (red lowers / green raises; Rads, needs reversed); a description (IspDsc.gek: Descriptions items_local / items ini, B42 Descriptions, GetFormDescription without markup, else an auto line; 600 chars) under a rule, the window fitted to its laid-out height a frame later; a 1-unit 4B4F52 rim. Placed in the frame's middle, 20 up; dragged by its title; closed by X, Esc (pause menu), a tab switch, DEAL, Space. B.A.N.K. also shows a turnable 3D model (Isp3d.gek, JohnnyGuitar overlay + FORESKIN.dll BankIspPort on the BarterMenu tiles) - NOT copied.
+  O.V.U.M. copy: gear_A.py Mn = the Ctx look (rows R0..R5 _has _hov _act _en, L / LH / Ic; Mn _in 1, _rw 158, _rh 19), Isp = the INSPECT look (contract in gear_A.py / check.py / README); B.A.N.K.'s glyphs copied to textures\FORESKIN\Addons\OVUM\bank. GearMn.gek rows: main action (EQUIP / UNEQUIP / USE / LOAD), DROP (dim for a quest item), INSPECT. GearUp.gek B.A.N.K.'s click rules (menu opens on the right RELEASE as all O.V.U.M. clicks; Esc closes the menu, then the window). GearIsp.gek = Isp.gek (flat picture), GearInf.gek = Info.gek (the player's first stack of the base), GearIRow = InfRow, GearDsc = IspDsc, GearAdd = InfAdd. GearHit 199 = over the window (nothing under it lights or clicks, the wheel stays). Tabs.gek closes both on a page switch / open.
+0.41c GEAR INSPECT 3D model (Bald 12-20 19:47 "3D 旋轉模型沒搬過來: do that too"). Why 0.41b had no 3D: the model itself is pure script
+  (BANK\Isp3d.gek, copied as SACK\Isp3d.gek): JohnnyGuitar's PostUI camera overlay reference (EditorIDToFormID "JG_CameraOverlayRef_PostUI"),
+  JIP InsertNode / AttachModel of the item's world model (apparel: GetBipedModelPath 2) under BankIspR > BankIsp > BankIspYaw > BankIspOff,
+  centred by GetNiBound, lit by the overlay GMSTs. Nothing there is barter-only. The barter-only piece is FORESKIN.dll's camera cut
+  (editor/src/main.cpp BankIspPortEvent / IspTile ~line 566): IspTile() reads BarterMenu/BANK/Isp (_vp 1), else HUDMainMenu/HSF_Root/SACK/Isp,
+  nothing else; without the cut the overlay camera draws over the whole screen, so the scripts cap zoom at 1.15 and allow no pan.
+  O.V.U.M. copy (no FORESKIN.dll change): GearI3d.gek = SACK\Isp3d.gek with nodes OvIsp*, state *OVUMI3 / *OVUMI3R / *OVUMI3P, tile
+  OVUM/P/G/Isp, events OVUM:IspPort / OVUM:IspPortOff. OVUM.dll 0.41c has those two events: the same viewport / frustum cut as FORESKIN.dll's,
+  reading OVUM/P/G/Isp (traits _vp _vl _vr _vt _vb _vok _rfh _rfl, declared in gear_A.py, check.py contract). It saves the camera's full-screen
+  values at each cut start and puts them back on IspPortOff and before a load / new game / main menu (NVSE messages 6 / 14 / 2).
+  GearIsp.gek: op 2 tries GearI3d op 1 (picture centre = _px + Isp x + 240, _py + Isp y + 155), hides Isp/I on success; op 1 = B.A.N.K.'s
+  controls (left drag in 1,40 478x230 turns, double press < 350 ms resets, wheel 264 / 265 there zooms, middle drag pans), GearI3d op 3 every
+  frame, the flat picture back when it returns 0; op 3 removes the model. *OVUMIw 5..12 = S.A.C.K.'s *SkIw 4..11 (4 is O.V.U.M.'s button edge).
+  Removed also from Tabs.gek (page switch / open), Open.gek op 0 (O.V.U.M. closes) and Boot.gek (load). The model is PostUI: it draws over
+  everything inside the picture area, also the right-click menu or a drag ghost there (B.A.N.K. the same). Untested in game.
+0.42 HEALTH ACTIVE EFFECTS = the Pip-Boy's list (Bald 12-20 20:00 "need show what the effect is", "also it did show all effect").
+  Before: the rows came from FORESKIN's Fx channels (core DxEffects.gek: JIP GetTempEffects + GetActiveEffects 2) - name, icon, time and
+  kind only, at most 12 sources, abilities only when Effects.ini names them. Now OVUM.dll event OVUM:Fx (ovum.cpp FxEvent) builds the list
+  the way StatsMenu_UpdateActiveEffects (0x7DDF00, fnv_decomp statsmenu.cpp) does: walk the player's MagicTarget (+0x94, vtbl +0x08 list,
+  nodes {item, next}); keep an ActiveEffect when +0x10 active, !EffectItem::IsScriptBasedEffect (0x404730), and
+  !EffectSetting::IsScriptEffect (0x7DF1B0) unless the base effect has flag 0x2000; add it when the effect's AV (IsActorValueUsed 0x403EE0,
+  GetAffectedActorValue 0x403EA0) has an abbreviation (0x66EB00) and (duration +0x20 != 0 or spell type +0x2C is 1 / 6 / 10 or type 4 with
+  conditions, flags +0x18 & 0x80) - or when the base effect has 0x2000. Group by the MagicItem's TESForm (RTTI complete object from
+  ActiveEffect +0x08), sort by name (case-insensitive). Inside a group: 0x2000 effects as their base names, the rest summed per AV
+  "(int) magnitude +0x1C", "%s %+d", ", ". ALCH equip type 13 is named by the GMST at *(char**)(0x11D1EF0+4).
+  So Concussion-like scripted effects and perks / traits without conditions are no longer listed (the Pip-Boy does not list them either).
+  Rows: Nm, Kd (kind tag from the source: WITHDRAWAL type 10, GEAR ENCH / type 6, MEDICINE / FOOD / ALCOHOL / CHEM by ALCH equip type
+  11 / 12 / 13 / other, DISEASE type 1, ABILITY type 4, else BUFF / HARMFUL by the sum's sign), T, Fx (60 chars + "  +N more"), _cat, _fid.
+  Icons (HlFxIc.gek): FORESKIN's AuxVar *HSFFx:<_fid> picture when it has one (kind 3 there = NEED), else by _cat. Wheel over the list
+  scrolls (H _etop), Eb / Ek bar. Hover card Ed (HlFxHov.gek every frame from Tick.gek): full AV names (L0..L9) and the base effects'
+  descriptions (TESDescription::GetDescription 0x482E90 on EffectSetting +0x30), "Scripted effect - no stat changes." when nothing else.
+  71999h: Enhanced Movement.esp SPEL 01045C36 EMProneAbility "Prone Bonus" (type 0) has two effects (MGEF 00031D73 AV 42, MGEF 0006AA5D
+  AV 14) with duration 259,200,000 s = 72,000 h = 3,000 days - the mod's "permanent"; FORESKIN showed the time left. Now T is empty when
+  more than 720 h are left (and for effects without a duration). Untested in game.
+0.43 SKILLS S.P.E.C.I.A.L. portraits = Bald's paintings (12-21 01:11 "img/point/ use these for SPECIAL"). img/point/<letter>.png
+  (1254 x 1254 RGB; s.png is really a 1024 WebP), by content: s soldier with rifle, p eye / ear / nose, e heart and lungs, c cigar and tie,
+  i brain, a spine nerves, l clover dog tag. Resized to 128 x 128 as tools/ovum/look/art/sp_<letter>.png (make.py -> textures
+  FORESKIN\Addons\OVUM\sp_<letter>.dds); skills_A.py portrait() puts them in Sv/Q0..Q6 Portrait/Art in place of sk_atlas cells 13..19,
+  frame and letter key kept. Look only, no script change. Untested in game.
+0.44 SKILLS cards: portraits = Bald's skill paintings (12-22 02:09 "i put all the stuff in skill folder now, put it in"). img/skill/*_pp
+  (by content; several are WebP / JPEG whatever the extension, 992..2048 px, no alpha): trade = Barter, eg = Energy Weapons, bomb = Explosives,
+  small = Guns, lock = Lockpick, med = Medicine, melee = Melee Weapons, fix = Repair, tech = Science, snake = Sneak, talk = Speech, eat = Survival,
+  beat = Unarmed. big_pp (Minigun barrels, Big Guns) has no card: the page shows the 13 FNV / TTW skills (SkFill), Big Guns is not one.
+  Centre-cropped square, 128 x 128 as art/skp_<ab>.png -> skp_<ab>.dds; skills_A.py skill_portrait() replaces the sk_atlas cells 0..12
+  of Kv/K0..K12 (frame + letter key kept). sk_atlas is now unused by the look (miniature() kept). Untested in game.
+0.45 SKILLS: Big Guns = the 14th card K13 (Bald 12-22 "TTW has big guns and small guns, isnt?"; his load order: SWEEP restores
+  AVBigGuns "Big Guns", JIP LN jip_nvse.ini bEnableBigGunsSkill=1). How the game decides (proved, not guessed):
+  - fnv_decomp actorvalue.cpp 89 registers BigGuns (33) with flags 0x2000; statsmenu.cpp 689 / 702 (Pip-Boy skill list),
+    levelupmenu.cpp 1338 and tesnpc.cpp 891 skip a skill while GetFlag(av, 0x2000) is set.
+  - jip_nvse.dll (mods/[DB] - JIP LN NVSE Plugin, objdump) 0x100113AD: mov ecx,[0x11D624C] (= ActorValueInfo array 0x11D61C8
+    [33]); eax = 0x2000, cmovne 0x410; mov [ecx+0x44],eax - the ActorValueInfo flags word (TESForm 0x18 + FullName 0xC +
+    Description 0x8 + Icon 0xC = 0x38 name, 0x3C abbreviation, 0x44 flags). 0x410 = on (as Guns / EW), 0x2000 = off.
+    0x100134EA also gives it the skill derive callback 0x643BD0 (+0x4C). The ini key string is at 0x100670AC (key id 3).
+  - So OVUM.dll 0.45 OVUM:BigGuns: on = ActorValueInfo[33] flags & 0x2000 clear, read live; Kv/_bg 1 / 0.
+  - Governing S.P.E.C.I.A.L.: not in the AVIF record. GetSkillAttributeAndBase 0x643BF0 reads the table 0x119B144, one int per
+    skill 32..45 (14 ints, the base settings table 0x119B17C follows right after); [1] = Big Guns. The Steam exe is packed, so
+    it is read at run time only, and used only if all 14 are 5..11 with Barter 8 (CHR) and Energy Weapons 6 (PER): Kv/_bgv,
+    SkFill shows STR..LCK, else END (Fallout 3's). OVUM_dll.log logs flags / table once per change.
+  Cards: K0..K12 keep their skill (SkAv 0..12, SkTag codes), K13 = SkAv 13 BigGuns, tag code 33. Places from traits _col / _row
+  (look x = _col * 752 + 42, y = _row * 76 + 254; defaults = the 0.44 grid); SkFill sets slot = i (off) or Barter 0, Big Guns 1,
+  K1..K12 2..13 (on) - the Pip-Boy order with JIP. K13 visible = its _on = Kv/_bg. Big Guns off (or OVUM.dll older than 0.45):
+  preview pixel-identical to 0.44 (diff bbox None). check.py evaluates me()-trait places now (me_formula). The perk list has no
+  skill rows (nothing to add there). preview.py --bigguns 0 / 1. Untested in game.
+0.46 (Bald 12-22 16:06: new icons, whole screen, no top bar, no gap in the navbar, skill sources):
+  - Icons: img/styled_pp/*_pp (14, Big Guns too) -> art/skp_<ab>.png, img/style_point/<l>.png -> art/sp_<l>.png, same
+    centre crop / 128 px as 0.43 / 0.44 (style_point letters match their pictures).
+  - Whole screen: the plate Pl is sized to the screen by Open.gek like Dim / Gl (look gives 0, 0, 0, 0; panel_A.py
+    contract). No window edges Bt / Bb, no header (Hd, Ha, Orbit, Ttl, Sep, Sub); N stays (Open.gek writes it), hidden.
+    The panel (still 1560 x 860 units for the pages) is centred on its part below y 54: y = (960 - h + 54) / 2 - 54
+    (23 at 1440p); preview.py the same.
+  - Navbar: tabs 252 wide at 24 + 252 * place (were 180 at 186: a 6-unit gap), so neighbouring slants meet and the six
+    fill 24 .. 1536; Tick.gek's click areas the same.
+  - Skill sources: OVUM.dll 0.46 OVUM:SkillFx = SpecialEvent's walk for actor values 32..45 -> Kv/K<card> _eg _ec _eo
+    _en (gear = type 6, chems = type 7, other = the rest positive, penalty = every negative). SkFill: base = GetBaseAV,
+    remainder (GetAV - base - parts + penalty) into other / penalty, not into penalty when the total is 100 (the cap).
+    Card: stacked meter on 0..100 (BASE GEAR CHEMS OTHER colours of the S.P.E.C.I.A.L. page, penalty struck after the
+    total), source line Src (Sb Base n, icon + Sg / Sc / So, Sp), legend in Kv; V is "n / 100" only; Kn "GOLD = 100".
+    _lg 1 logs effects (OVUM_dll.log "skills:") and remainders (FORESKIN.log "skill K..").
+  - Build.gek's root inject got its pad space (inject_pad, one of the old hits). Untested in game.
+0.46b (coordinator STEP 3: prove the skill formula, the cap, what perk requirements read, magazines; fix the split):
+  - Governing table bug: GetSkillAttributeAndBase indexes 0x119B144 by ACTOR VALUE (the compiler folded the -32 in), so the
+    skill entries are 0x119B144 + 4 * 32.. = 0x119B1C4 (8 7 6 6 6 9 5 9 9 10 10 8 7 7, read from FalloutNV.exe .data - only
+    the .text is encrypted). 0.45 read [0..13] (garbage) and logged "governing table unexpected" (game log 12-22). Fixed
+    (SkillGov()); Big Guns = [33] = 7 END.
+  - Skill value: AIFormulas::CalculateSkillValue 0x643C20 (fnv_decomp aiformulas.cpp 29) = base setting + floor(attr *
+    fAVDSkillPrimaryBonusMult) + ceil(Luck * fAVDSkillLuckBonusMult); GetSkillValue 0x643C90 (494) adds fAVDTagSkillBonus
+    on a tag skill. Settings (name / default from .rdata via units.json): 0x11CDB30 fAVDSkillPrimaryBonusMult 2.0,
+    0x11CDD84 fAVDSkillLuckBonusMult 0.5, 0x11CCF5C fAVDTagSkillBonus 10, 0x11CDB24 fAVDSkillBarterBase 3.0 (exe default;
+    the ESM / mods may override - read live, value at +4). abCurrent false = attributes now, true = attributes without
+    the temporary modifiers (base + permanent group).
+  - Pip-Boy: StatsMenu UpdateActorValueTile 0x7DFB00 (statsmenu.cpp 383) shows GetActorValueAsInteger 0x66EF20 (floor of
+    the clamped current value; ClampValue 0x66F190 flag 0x10 = 0..100 for skills) and its (+)/(-) mark is (value -
+    GetPermanentActorValue) + trunc(GetSkillValue(false) - GetSkillValue(true)): the game counts an attribute raised by
+    chems / gear as a skill change. Whether that part is inside the shown number could not be proven statically (the
+    skill bonus slot 0x123 and the modifier groups are not decompiled, .text encrypted): OVUM.dll decides it from the live
+    numbers (which of "with" / "without" the attribute part leaves the smaller remainder) and logs the decision.
+  - Perk requirements on skills: FalloutNV.esm 50, DeadMoney 6, HonestHearts 4, OldWorldBlues 2, LonesomeRoad 2,
+    TaleOfTwoWastelands.esm 17, Fallout3.esm 3 - all GetPermanentActorValue (CTDA 0x1EF, PERK conditions before PRKE;
+    none GetActorValue / GetBaseActorValue). Condition -> ActorValueOwner slot 8 = 0x93AD60 (0.38b) = GetSkillValue(true)
+    + the permanent modifiers (traits, implants, perk abilities). OVUM.dll calls the same slot (only if it is 0x93AD60).
+  - Magazines: ingestibles (spell type 7) -> CHEMS (as the Pip-Boy EFFECTS list groups them).
+  - OVUM.dll 0.46b OVUM:SkillFx: per card _ok _shw (Pip-Boy number) _pk (perk value) _ea (GetSkillValue false - true) _ein,
+    _ep / _enp (permanent skill effects, in _pk; _enp also in _en), _eg _ec _eo _en with the attribute part split by source:
+    the governing attribute and Luck (GetActorValueAsInteger) minus their temporary effects (gear / chems / other /
+    penalty, permanent ones skipped), then the formula stepped through + gear, + chems, + other, - penalty (clamped 0..10);
+    what the steps miss goes to other / penalty (logged). Kv _esig / _ecnt (effects on skills and S.P.E.C.I.A.L.).
+    _elg logs every effect, every card's split and the settings. SkFill: total = _shw, base = _pk + _enp, remainder into
+    other / penalty (not penalty at the 100 cap) and logged whenever it changes (_rm), also on the 60-frame refresh
+    (Tick.gek already refills SKILLS every 60 frames while it is open). Untested in game.
+0.47 SKILLS for the full-screen frame (coordinator STEP 4; NOT deployed - waits for the coordinator's frame / Open / Tick):
+  - Frame assumed: P at 0, 0 of the screen, 1706 x 960, navbar y 0..40, page area x 24..1682 / y 52..888, footer y 900.
+    skills_A.py: level row y 52..122 (XB 209..1497, XN badge at 1510), sub-tabs y 128..168 (224 wide, 236 apart, the
+    legend BASE..PENALTY in that row: Kv from x 860, Sv from 1057 with SCALE at 880), views y 172..888.
+  - SKILLS: 2 x 7 cards (x 42 / 871, 800 wide; y 178 + 101 * row), 84 x 84 portraits, name zoom 84, total "55 / 100"
+    zoom 92 on the right of the name line, TAG plate before it, meter 102..800 (18 high), Gv + the source line under it.
+    The source line is details()' own (source_line(): Base + count strips, icons, penalty strip) from the card's traits;
+    from 100 up (a base of 100) the game's text line Src shows instead (the strips count to 99). Big Guns off: 13 cards,
+    the last right slot empty.
+  - PERKS: 19 rows (Pv _rows 19; P0..P18, 35 apart from y 210, list 600 wide), scroll bar 665 high; detail pane x 644,
+    1038 wide, picture 256. The scripts take the row count from Pv _rows (no trait = 13: the live 0.46 look keeps
+    working): SkHit / SkHov / SkList / SkPerks / SkWheel / SkClick (hit codes 210 + row, < 230) / SkSnap (P13..).
+    check.py: Pv _rows 13..20, P0..P<_rows - 1> required, rows past it warned.
+  - S.P.E.C.I.A.L.: seven rows 101 apart, 84 x 84 portraits, bar x 420 (row) 1140 wide (was 1020; the division atlas is
+    drawn for 1020 and scaled by its zoom, height and crop by 1140 / 1020), V at the right.
+  - check.py's frame constants (W 1560, page area y 108..794) are the coordinator's: it warns "reaches outside" for this
+    page until the frame lands. Renders made with a local frame (scratch copy of panel_A.py at 1706 x 960, P moved to
+    0, 0 by a wrapper) - nothing of it committed. Untested in game.
+
+## O.V.U.M. 0.47: every page fills the screen (2026-12-23)
+- Asked 12-23 00:06: new pictures for the skills and S.P.E.C.I.A.L., "cover the whole screen with o.v.u.m", no title
+  bar, no gaps in the navbar (crop of the EFT one: one dark strip, slanted tabs, runs on empty to the right), skill
+  sources like the S.P.E.C.I.A.L. ones. 0.46 (first version) only put the plate over the screen; 0.47 lays out every page.
+- Frame (panel_A.py): the panel P is the 16:9 screen, 1706 x 960 units (960 = the screen's height, 1.5 px a unit at
+  1440p). addon.ini Width / Height are gone, Build.gek has the size. Tab strip y 0..40 with tabs 160 apart from x 0,
+  footer y 900..960, the pages use x 24..1682, y 52..888.
+- Wider screens: Open.gek centres P and sets P _sx (the screen's left edge in panel units, 0 or below) and _sw (its
+  width); strip, footer, plate, glass and Dim use them to reach both edges. Narrower ones (16:10 = 1536 units, 4:3 =
+  1280) cut the sides: not solved, it would need the panel zoomed.
+- Sizes that sat in scripts now come from the look: the MAP window (Mw x / y / width, a square) in MpView, MpZoomAt,
+  MpCtl, MpGo, MpHit, MpClick; the quest rows a page (K _rows, counted by TkBuild, at most 20 = codes 410..429); the
+  ACTIVE EFFECTS rows (12..40) and their width for the cursor (E0 _hw); the TREATMENT picture box (_ix _iy _iw _ih);
+  letters of a slot's item name (_nc); the GEAR menu and INSPECT stay inside OVUM _w / _h.
+- GEAR 13 x 14 cells of 56 with a pool of 195 tiles (before: 11 x 11, 132): the first open of GEAR builds about 770
+  more tiles. FORESKIN.log "GEAR page built in" was 244 ms in 0.45 - compare.
+- Checked without the game: tools/ovum/look check + preview of all pages, and the real Tick / Hit / Hov / Click scripts
+  run in gekplay.py with the cursor on every tab, button, row, slot and grid cell (1134 places), wheel and scroll bars
+  of GEAR / PERKS / ACTIVE EFFECTS, map zoom at the cursor, drag, limits and ON ME. Nothing of it has run in the game.
+- Done on the PC after the patch (2026-12-23): the repo copies of GearBuild2, Img, OvBuild, OvPic, OvSh, Txt still had
+  `"%z"` without the trailing space (the live dev copies were padded by another chat's sweep, never committed here):
+  padded with tools/inject_pad.py, now byte-equal to the live ones. Preview with the real art: SKILLS legend moved from
+  x 860 to 770 (PENALTY ran into the Kn note "BASE + CHEMS, GEAR, IMPLANTS"), the TAG plate from x 540 to 440 (it sat
+  on the "82 / 100" total). sackgrid.py says 13 x 15 cells of 56 (the brief said 13 x 14) - not changed.
+- Sharp player picture (0.47): Pv 592 x 836. PreviewSize 0 / missing = OvBuild.gek sets _pvpx = Pv height x
+  iSize H / 960 (1440 lines: 1254 px) and logs it; a set PreviewSize still wins. OVUM.dll 0.47 PvShot caps the picture
+  at the device's depth-stencil surface outside the render (GetDesc; the target is made without a depth buffer of its
+  own and shares it), at most 2048, rounded to 16; 1024 if it cannot be read; logs "preview: picture size cap" once.
+  PvAlphaFill draws over the viewport and PvDump reads the target's own desc - neither assumed 1024. Untested in game.
+
+## O.V.U.M. 0.48: its own sounds (2026-12-25, coordinator patch, not run in game)
+- Asked 12-25 22:35: "add the sound, click, scroll, these stuff and play and zip close and open backpack sound when open the ouvm".
+- OVUM/Snd.gek { n }: 1 click, 2 another tab, 3 hover (HoverSound=1; with 4 at most one every 40 ms), 4 / 10 a scroll notch (two
+  files in turn), 5 an item picked up (drag starts), 6 put back / dropped / hotkey taken off, 7 refused, 8 the bag's zip opened (Open.gek),
+  9 zipped shut (only when it was open; Boot.gek sets _snv -1 first so the close at a load is silent). Files
+  ovum/sound/fx/foreskin/ovum/*.wav, 44100 Hz mono 16 bit, ElevenLabs output made by us: fine inside the mod, never a separate pack.
+- How: TempCloneForm UIItemGenericUp + SetSoundSourceFile "fx\foreskin\ovum\<name>.wav" (path under sound\), kept in the temporary
+  AuxVar "*OVUMSn<n>"; every play sets SetSoundTraitNumeric 3 to OVUM _snv and plays with PlaySound x 1. addon.ini SoundVolume 0 - 100
+  -> whole dB quieter (Boot.gek, steps of x 1.122 up to 94.4: 70 = 3 dB, 100 = 0 dB, 0 = off).
+- Facts (fnv_decomp, JIP 57.30 source, read 12-25):
+  - Cmd_PlaySound 0x5C21E0: flags 0x101 | (arg > 0 ? 0x20 : 0x40000000) - always 2D. The exe's DebugPrintSounds filter names:
+    0x20 = "System", 0x40000000 = "Animation-driven". 0x20 is not turned down by the dialogue fade; the plain form stops in menus
+    (B.A.N.K. in BarterMenu, 12-13), the x 1 form does not.
+  - Each PlaySound makes a new instance (InitSoundForm 0xAE5870 -> InitSoundPath): the same form played again overlaps, it does not
+    cut. JIP StopSound ends every instance.
+  - JIP SetSoundTraitNumeric 3 SETS staticAttenuation = |n| x 100 (whole dB quieter, > 100 = silent), also on what is playing now.
+    A clone keeps its source's attenuation until set: UIItemGenericUp is 15.86 dB (FalloutNV.esm SNDD), so LibPlayWav.gek, which never
+    sets it, plays 16 dB down.
+  - EquipItem (0x5D0060 -> QueueEquipObject(..., abPlayPickUpSounds 1)) and UnequipItem (0x5D0300, the 6th argument 1) play the
+    item's own equip / put-down sound; aid plays its use sound (Actor::EquipObject 0x88C830). The script's "silent" argument only drops the
+    message. So O.V.U.M. adds nothing on equip / unequip / use / load. Drop (0x5B58D0 -> RemoveItem) plays nothing.
+- What the game's sounds are in Bald's profile (loudest 50 ms RMS minus the form's attenuation; EFT UI Sounds wins for the menu
+  clicks, Pipboy Sound Overhaul V3 for Pip-Boy and items): UIMenuOK about -27 dBFS, UIMenuFocus -44, UIPipBoyScroll -50,
+  UIMenuCancel -39, UIItemGenericUp -43 .. -50, Pip-Boy open -31, close -28, gore bag open -30 / close -34; S.A.C.K. rummage
+  (heard and fine) about -28. The game has no backpack / duffel sound.
+- The patch's own wavs (RMS50 / peak dBFS): click -24 / -4.2, tab -22 / -4.1, hover -38 / -18.9, scroll_0/1 -33, pick -28, put -26,
+  deny -26, zip_open -23 / -14.3, zip_close -24.1 / -14.0.
+
+## O.V.U.M. 0.49: GEAR slot ghost icons from Bald's pictures (2026-12-25, preview only, not run in game)
+- Bald 12-25 23:19 gave img/gear slot/ (9 Gemini JPEGs, real JPEG, RGB, no alpha, 2048x2048 and one 2496x1664): helmet, goggles,
+  gas mask, chest rig, glove, scarf, backpack, pistol, rifle. No plate vest (BODY ARMOR), knife (MELEE) or figure: those keep the
+  old gear_ico_armor / gear_ico_melee / gear_wanderer. His files are only read.
+- tools/ovum/look/gearicons.py makes art/gear_ico_<name>.png: alpha = luminance (black point 10, white point = the picture's 99.7th
+  percentile), RGB white, cropped, LANCZOS so the longer side is 88 % of 128x128 (rifle 384x128), centred. The source lines are only
+  about 0.3 px at that size, so the luminance is grey-dilated first to reach about 2.2 px lines on the canvas (the old pictograms
+  have about 4). The dark fill of the drawings stays as a faint ~25 % alpha body.
+- gear_A.py SLOTS: RIG 'rig', GLOVES 'gloves', NECK 'neck' (were armor / tools / head). gear_ico_tools.png is now unused (kept).
+- 0.49b (12-25 23:28, Bald's two later pictures, copies in HSF_dev_attic/incoming/ovum-gear49-src/): plate vest -> gear_ico_armor
+  (same method; its lines are only 100 - 143, the per-picture white point lifts them to full), standing man -> gear_wanderer: alpha
+  from the flat grey, RGB the old figure's grey (198,196,193), as high as the old one (y 7..975), 1 / 0.951 wider on the canvas
+  because the look draws 680x1000 at 368x569, legs centred at x 340 like the old figure. Only MELEE keeps old art (no knife yet).
+- 0.49c (12-26 00:11, Bald's knife picture, copy in ovum-gear49-src/): gear_ico_melee 384x128 by gearicons.py with 4.8 px lines
+  (the look draws it at 96 x 32 units, 0.375 of the file; the others at about 0.82, so 2.2 px would be under 1 px on screen).
+  All 12 GEAR pictures are now Bald's.
+
+## O.V.U.M. 0.49c: look parts called in turn, not nested (2026-12-27, not run in game)
+- Bald 12-27 22:22: SKILLS "the page could not be built". FORESKIN.log: "ovum: the SKILLS look did not build its tiles (no Sv/Q6) - see
+  nvse.log"; nvse.log: "Error in script 00000000 in mod Unknown or deleted script" / "Max nest depth 30 exceeded in function call."
+  Logs kept in HSF_dev_attic/incoming/ovum-skills-fail-20261227/.
+- Cause: every look part called the next from inside itself; SKILLS has 38 parts (SkLook .. SkLook37) since 0.47 and xNVSE stops
+  at 30 nested calls. The same fix was on chat/ovum-review (765f88f, 12-24) but never came over to this branch.
+- Fix (coordinator patch ovum49c-nest, = the looklib / gekplay part of 765f88f): looklib.py gives the first part a While that
+  calls part 1 .. n-1 one after the other (CompileScript ("OVUM\<prefix>" + $i + ".gek")), the parts lose their tail call;
+  gekplay.py refuses more than 24 nested calls. make.py: 86 *Look*.gek changed (the last part of each page stays as it was);
+  the Sv_Construct / InjectUIComponent / SetUI lines of all 7 pages are the same and in the same order as before.
+- Boot.gek still prints "O.V.U.M. 0.22" in its banner (hard-coded); addon.ini Version is not read by anything.
+
+## O.V.U.M. 0.53: HEALTH figure like EFT's X-ray (2026-12-28, preview only, not run in game)
+- Bald 21:27 with three EFT shots: fine is very dark, a hurt limb is red neon lines with a halo and see-through flesh
+  (not a filled colour). Coordinator's neon.patch: healthfig.py makes hurt_<part>.dds too, HlBuild puts them into P1,
+  health_A.py NEON with alpha from _heat (brighter the less is left), crippled = black bones. HANDOFF-0.53.txt.
+- The GEAR page shows the riot silhouette too (0.52, df92177). Riot set (13 dds) in the repo, Skeleton not.
+- The old EFT figure renders pixel for pixel as before. The look grew to HlLook7.gek (8 parts).
+
+## O.V.U.M. 0.52: HEALTH figure in three layers (2026-12-28, preview only, not run in game)
+- Bald 12-28 (EFT's HEALTH): gear silhouette with the rifle (never tinted), bare body, bones; a hurt limb's body and bones
+  change colour together. tools/ovum/look/healthfig.py cuts three same-size pictures into limb_<part>.dds (body 40 % + bones,
+  512 x 1024) and gear.dds (1024 x 1024, white DXT5, strength in the alpha).
+- HlBuild.gek looks in textures\FORESKIN\Addons\OVUM\figure\<HealthFigure>\ first, then the EFT skin and B.O.N.E.R. as before.
+  With gear.dds there: tile Gear gets it, H _gear 1, Fl none.dds. health_A.py: Gear tile, P0 alpha 66 instead of 190 when _gear.
+- Bald's Skeleton set is kept OUT of the repo and of releases until he decides (it follows EFT's own figure closely):
+  .git/info/exclude, copy in HSF_dev_attic/incoming/ovum-health52/. (The Riot set went in later, see below.)
+- preview.py: snapshot line _figure=<name>. The old EFT figure renders pixel for pixel as before (checked against HEAD).
+- Bald 12-28 21:19 "use riot one, and other old two": Riot set = 01_Gear_Riot (Ranger coat, helmet, M16) + the same body and bones.
+  healthfig.py boxes 5 px higher (the helmet touched the top); Skeleton cut again with them.
+- Bald 12-28 21:23 "riot 放進 repo" (the pose is anyone's, no game asset used): the Riot set is in the repo (figure\Riot\).
+  The Skeleton set stays out (.git/info/exclude). addon.ini default is now HealthFigure=Riot. Installed 12-28 21:24 (0.51 + 0.52).
+- Cutting tool and look change by the coordinator chat (patch health52.patch); addon.ini comment applied by hand.
+
+## O.V.U.M. 0.51: chat/ovum-review merged into chat/ovum-0.16 (2026-12-27, not run in game)
+- Merge of the review branch (0.48 review: GEAR by base + condition + mods, OVUM:Hotkey, Halt / Shut / PbKey / PbOk / Follow /
+  WpOut, world map in buildings, NarrowScreens, [Palette] lines gone) on top of 0.50 (sounds 0.48, icons 0.49, SKILLS 0.49c, lint 0.50).
+- Conflicts kept both sides: our sound calls and SoundVolume / HoverSound, review's Snapshot; our GetName lines with review's
+  "<no name>" checks and "+" for modded items; GearDo: review's DropMeAlt, then Snd 6, refused hotkey Snd 7.
+- Shut.gek (load with the panel open) sets _snv to -1 first: no zip sound at load, Boot.gek reads SoundVolume again later.
+- Upper.gek (review) had a Return inside its While (one loop stack for all scripts): replaced by a flag.
+- [Palette] gone from addon.ini: only GearBuild2 read 7 Ovum* keys and its defaults equal the old values - no colour change.
+- HEALTH effects: FORESKIN 1.4.3+ runs DxEffects only while _HSF+UseFx is set; HlFxIc (every 30 frames from HlFill) calls
+  FORESKIN\Need.gek "FxCount" "-", which sets it (Need.gek: "|Fx" at 0). Checked against FORESKIN 1.4.5 dev.
+- OVUM.dll rebuilt from the merged ovum.cpp, version string 0.51. Every "OVUM:<event>" the scripts send exists in the DLL.
+- make.py run again after the merge: 7 SkLook parts take _ok / _shw from the merged skills_A.py.
+
+## O.V.U.M. 0.50: no "%n" left, no game text beside a number in a format, Ar_List of 31 (2026-12-27, not run in game)
+- main's gek_lint (12-26) found 40 lines in OVUM + OVUMPROBE (see main's NOTES 2026-12-25 "a % in a name can take the game down").
+- A name alone: `Let s := GetName r` (14 files, 19 lines). A name inside a text: `"..." + (GetName r) + (Sv_Construct "...%g" n)`
+  (GearDsc, GearSlots x3, Open). Log lines with a name: the line is built in a new String_Var sHSFOvLn the same way and written with
+  "%z" alone (GearDo, GearI3d, GearInf, GearIsp, GearMn, TkClick; OVUMPROBE Eff, Perks, Radio, Worn).
+- OvSnap x6 / MpSnap: the game text joined with + instead of "%z" beside "%g". GearSlots' worn log line: the list of names (sHSFOvLg)
+  had been put beside four "%g" - joined with + too (only found once the names came by GetName: the lint follows GetName, not "%n").
+- GearSnT.gek: the 31 trait names by Sv_Split of one string, as chat/ovum-review has it (Ar_List kept the first 20).
+- chat/ovum-review had none of the "%n" repairs; only the GearSnT one is taken from it.
+
+## O.V.U.M. 0.48: the whole-codebase review of 2026-12-23 worked in (simulator and compiler only, not played)
+Findings O1..O6 with proof: project file code-review/all-findings.md. What a later change needs to know:
+- **Inventory references live one frame** (JIP `GetAllItemRefs`, `GetEquippedItemRef`, `GetHotkeyItemRef`): GearList keeps
+  base + condition + mods of every tile in *OVUMIt / *OVUMHp / *OVUMMf and GearStk.gek {base} finds the reference again
+  when something is done. xNVSE `EquipMe` / `UnequipMe` run at the end of the frame, `DropMeAlt` at once.
+- GEAR shows one tile per base + condition + mods (two worn rifles of different condition are two tiles) and EQUIP /
+  DROP / INSPECT / the hotkey act on that copy. The selection follows the copy, not the place in the grid.
+- **Hotkeys go through OVUM.dll (event OVUM:Hotkey), not xNVSE's SetHotkeyItem**: on a stack without extra data that one adds
+  a block that raises the count (a free knife). In: P/G _hkk key 1..8, the reference is thisObj. Out: P/G _hkr 1 done.
+  Key 2 is the game's ammo key: never written.
+- World map in a building: TES (0x011DEA10) +0x88 current world, the player at lastExteriorDoor (player +0x604), as JIP's
+  minimap; targets behind doors: the first teleport link (16 bytes, door +0) whose door is on this map. g_lastRoot is only
+  the fallback and is cleared at load / new game / main menu. Map/_wnew 1 = another world: zoom 1.
+- RootDims says no without map data (+0x80) or without a picture: "NO WORLD MAP HERE", never the last world's picture.
+- Fast travel asks the call target at 0x00798026 (Stewie's Tweaks may replace it), else 0x0093D660.
+- Glass: our own D3D default-pool surfaces (GlRaw) go at close and before a device Reset (vtable 16, hooked at the first
+  open, chained with FORESKIN.dll's). After a reset with the panel open it is plain until the next open.
+- Local map pictures: LocalFree puts the world map tile's texture into Lt0..Lt24, else the tiles kept 25 pictures alive.
+- S.P.E.C.I.A.L. / skill cards: at 10 the shown number may be cut, so what is missing to the sum of the parts is no penalty.
+- FORESKIN 1.4.3 reads the effects only on demand: HlFxIc.gek asks (`FORESKIN\Need.gek "FxCount" "-"`), else its icons go empty.
+- Snapshot=1 (dev) is read once in Boot.gek into OVUM/_snap; Tick reads the six hotkeys without building a path and runs
+  the loop only when Hk/_pm (all six in one number) changed.
+- Two traits tell scripts apart "same thing again": S/_psd (perk pane), Map/_wnew.
+
+## SKILLS page without its last tiles: calls nested too deep (2026-12-24)
+- Game run 21:45: `ovum: the SKILLS look did not build its tiles (no Sv/Q6)`, ConsoleOut.txt `Max nest depth 30 exceeded in function call`. The look's
+  parts called each other (SkLook.gek called SkLook1.gek, that one SkLook2.gek ...): 38 parts since 0.47, xNVSE stops at 30.
+- looklib.py now lets the first part call the others one after the other, for every page. gekplay.py refuses calls more than 24 deep.
+- skills_A.py has `_ok` / `_shw` on Q0 - Q6 now: 0.48 had put them into the generated files only.
+- Checked with check.py and gekplay (old files refused, new ones build all 38 parts). Not run in the game.
+
+## O.V.U.M. 0.54: TASKS quest mini map, MAP header figures (2026-12-29, not run in game)
+- Bald 12-29 01:29 Taipei, card option "A": TASKS gets a stylized quest mini map instead of the road photo, MAP's header
+  three figures instead of the compass picture. Look: coordinator's ovum54-look.patch (tasks_A / map_A / check / preview,
+  make_tm.py). HANDOFF-0.54.txt has the tile contract.
+- OVUM:TaskMap (TkSel.gek, OVUM traits _tkh _tkl = quest id halves, _tks 1 = done / failed). Quest objectives from
+  TESQuest +0x4C (BGSQuestObjective vtable 0x01047088, status +0x20 & 3 == 1), targets +0x14, each target's conditions
+  (+0x04) by ConditionList::Evaluate 0x00680C60 on the target ref (JIP GetObjectiveTargets does the same). A target in
+  a building: our own door search (cell refs +0xAC, DOOR + ExtraTeleport, 3 buildings deep), the engine's teleport links
+  only as fallback (they are filled for the tracked quest). Positions through MapFrac / MapUnfrac into the root world.
+- Clip windows (fnv_decomp tile.cpp 0x00a0... Tile set): width / height of an IMAGE re-clips, of a RECT clip window
+  nothing; the scissor of a child is taken when its clips value changes (flag 0x100) and reads the window's current
+  x / y / width / height then. So a window whose height is a formula is fine IF its children are re-clipped after it
+  changed: OVUM.dll flips clips 1 <-> 2 on everything under Tw after each fill.
+- Text: tiletext CalculateNode lays a text out at its UpdateTile (a frame later), so _nl comes from
+  FontManager::GetStringDimensions 0x00A1B020 (thiscall: out NiVector3 = width, height, LINES; string, font, wrap,
+  start) with wrap x 100 / zoom (preview.py's rule). Logged once: "taskmap: name [...] -> w x h, n lines".
+- MAP header: OVUM:Map writes Map _ka (markers with a name), _kf (shown on the map), _kv (can travel) for the world the
+  player is in, MpHead.gek the strings, the time and the date (Zeller; the game names no weekday, 19 Oct 2281 = WED).
+- Checks: check.py, gek_lint (ovum 0 problems), inject_pad, gekplay dry run of MpHead (4 dates = Python's weekday) and
+  MpGo, tv_test.cpp on synthetic and esm cases (see the 0.54 report).
+- 0.54b: Tf / Tf0 edge fade on the world's west edge; TvKeep (18 units) for Tq1..7; Mouse.gek logs the controls
+  taken back once at closing (frames, most at once) instead of every frame (12-29 00:23 run: 3653 lines, 9 controls
+  re-enabled every frame by another mod - which one is not found yet; no plain-text script in the mods folder does it).
+- The world map pictures in Bald's profile: textures\interface\worldmap\wasteland_nv_1024_no_map.dds and
+  wasteland_2048_no_map.dds are in three BSAs - stock Fallout - Textures2 (1024 / 2048, relief), TTW's Fallout -
+  Textures2 (2048 / 1024), and Nuclear Sunset Optimization Patch 10 "NS J UI T 00.bsa" (4096 x 4096 DXT, clean, with
+  a .override file) - the last one is what the game shows (Bald's 00:28 shot: plain ground, roads).
+
+## O.V.U.M. 0.55: the stale TASKS mini map, the arrow, the tab seam (2026-12-29, built, not run in game)
+- Bald 20:21 (first 0.54 run): Wasteland Survival Guide showed "1.2 KM WEST", the map of "Was There A Call For Me?".
+  OVUM_dll.log: one taskmap drawing at 20:19:31, none after although _lg was 1. Cause: Child(Child(ov, "P"), "K") =
+  GetChildByName, depth-first over the whole tree; GEAR / HEALTH / OVERALL have texts named K. Once those were built the
+  lookup found one of them, Kid(k, "Tw") was null and the event returned silently. Every page lookup in OVUM.dll now
+  goes by direct children (Page(name) = OVUM/P/name); tools/ovum/look/tk_test.cpp reproduces the trap.
+- Trait ids (fnv_decomp tile.cpp 2435 / 2458, tile_ob1_variant.cpp 1428, 4841): 0xFAE = clips (a change sets flag 0x100
+  and is copied to the children; Tile_ReClipChildren gives a clipped child's shapes the window's scissor), 0xFFA =
+  rotateangle, 0xFFB / 0xFFC = rotateaxisx / y (a change sets flag 1; the image's shapes are turned about (axisx,
+  -axisy) in its own units; Tile_ApplyRotationOnChildren hands the angle and the pivot down). The 12-19 note
+  "rotateangle (0xfae)" is wrong. The map menu turns the player arrow with 4090 = -heading - c - (interior ? the cell's
+  north rotation : 0), TESObjectCELL::GetNorthRotation 0x00555AD0 (ExtraNorthRotation 0x43, interiors only).
+- The engine's own numbers of 20:19:31 come out exactly in tv_test when the tower 0602A400 is left out (the one
+  "condition false" of the log): the view maths and the target list were right, only the lookup was wrong.
+
+### 0.55, second part (coordinator 12-29): MAP's targets, the frame on every side, the header in the snapshot
+- MAP and TASKS now take the same targets: QuestTargets() (open shown objectives, conditions 0x00680C60) of the
+  tracked quest (player +0x6B8) / the picked quest. Player +0x6C4's teleport links are the way FROM THE PLAYER: the
+  first link on the root map is the player's own way out (all towers at Megaton's gate from inside Megaton);
+  TargetOnMap now takes the last one. Map Qt0..Qt8 (9): own marker + TASKS' eight.
+- The world map pictures' frame line lies exactly on the world's edge (0.1015625 / 0.8984375 of the picture): a fade
+  centred there leaves it half visible (0.55 render); the fades now end 10 units past the edge (0.98 dark on it).
+- Bald's 0.54 map_snapshot.ini had no header figures only because MpSnap.gek did not write them; MpHead.gek precompiled
+  and runs (nvse.log 12-29 20:25 run).
+
+## O.V.U.M. 0.56: corner marks around the effect icons, fifty level badges (2026-12-29, built, not run in game)
+- Bald 12-29: frame "B" (corner marks like the map's) and badge "C" (sleeve stripes, no plate), one picture per level,
+  a new rank every 10 levels (make_badge.py, from the coordinator: textures\...\OVUM\level\1..50.dds, 128 x 128
+  uncompressed; fx_corners, fx_gear_0/1, fx_perk_0/1).
+- HEALTH Ic 16,10 32 x 32, new Fr (fx_corners tinted with the row's kind colour). HlFxIc.gek: when the picture comes
+  out as FORESKIN's Effects\buff.dds / debuff.dds (own rule or the *HSFFx AuxVar) and _cat is 5 (GEAR: enchantment form
+  0x13 or archetype flag 6) or 6 (ABILITY: spell type 4), fx_gear_N / fx_perk_N (N 0 when _k0 is 1); a missing file
+  keeps the old picture. Bald's 0.55 snapshot: 15 effects, 9 green arrows (7 abilities, 2 gear) all get one, 0 stay.
+- LvBadge.gek { path, level }: level\<n>.dds, n whole and held 1 .. 50, set only on change. OvFill (Le), SkFill
+  (XLBadge = level, XNBadge = level + 1; at iMaxCharacterLevel XN says MAX and keeps the level's own badge).
+- Snapshots: OvSnap Le, SkSnap XLBadge / XNBadge, SnapT the Fr of a row. TkSnap writes no mini map values (Tw / Ty).
+- emb_level.dds is no longer named by a look; tools/ovum/make_tex.py still draws it, so it stays in the repo.
+
+## O.V.U.M. 0.57: DATA (NOTES / CHALLENGES / RADIO), OVERALL RECORDS / REPUTATION (2026-12-30, built, not run in game)
+- Bald 12-29 "we got 5 page missing". Page 6 DATA (P/D, tab T6 place 6), sub-tabs NOTES CHALLENGES RADIO; OVERALL
+  sub-tabs 3 RECORDS (P/O/Rc) 4 REPUTATION (P/O/Rp). Looks from the coordinator (data_A notes_A challenges_A radio_A
+  records_A reputation_A); DtBuild.gek builds the rail, SubBuild.gek { view } a view the first time it shows.
+- All lists, picks and moves are in OVUM.dll: one event OVUM:Data (editor/ovum/datapages.h; contract at its top, _dop
+  1 hit / 2 click / 3 frame / 4 show). Scripts: DtHit DtClick DtCtl DtShow (+ DtXs, compiled only with JohnnyGuitar).
+  Tick.gek: tab places Ar_List + 6, loops < 7, DtHit for tab 6 and for OVERALL _sub >= 3 after OvHit, DtCtl every frame
+  there, click 30..99 -> DtClick before the GEAR / MAP branches, 99 out of the hover tick; a hover change off 30..99
+  calls DtHit with -9999 so the plugin puts the view's light out. OvHit / OvHov / OvClick / OvMisc: five sub-tabs
+  (20..24), OvMisc calls DtShow { 3 / 4 } instead of OvMs. Build.gek probes P/T6. Boot precompiles the Dt scripts.
+- Hit codes 30..99, not 2000+: GearHov treats >= 1000 as grid items and >= 500 goes to MpClick on any page; 30..99
+  fell through every branch (plumbing research of 12-29).
+- Engine (research notes of 12-29, fnv_decomp, byte-matched): player notes list +0x5E4 (newest first); BGSNote name
+  +0x4C, type +0x7C (0 sound 1 text 2 image 3 voice), read +0x7D, data +0x6C, owner quests +0x74; text
+  0x00482E90(desc, note, 'MANT') = a shared buffer (copied at once); SetRead 0x005E9300; tapes: topic +0x2C qdi list,
+  0x00619F20 / 0x0061E780 / 0x0061CAD0. Challenges DataHandler +0x98 (name +0x1C, icon +0x3C, type +0x54, threshold
+  +0x58, flags u16 +0x5C, progress +0x6C, flags +0x70; the stock list rule 0x0079B600 / 0x0079B720); description
+  0x00482E90(c+0x24, 0, 'DESC') is a file read -> cached per challenge. Reputation DataHandler +0x90 (max +0x40, fame
+  +0x44, infamy +0x48, picture +0x28), title 0x00616710, rank 0x00616950. Misc stats 0x011C6D50[43], value 0x005A3370.
+  Karma AV 23 through the actor value owner's vtable slot 3 (NOT PROVEN by a call site), band 0x0047E040, title
+  0x0047E0E0. Radio: found list 0x011DD59C, FindRadioStations 0x004FF1A0 (free 0x00470470), not-Pip-Boy 0x004FEE60,
+  name 0x0055D520, state *0x011DD42C (+0 ref, +0x14 signal), on 0x011DD434, SetRadioEnabled 0x008324E0,
+  TunePipboyToStation 0x00832240 (never a null ref). FileFinder::Exist 0x00456A20("Data\Textures\...") 0 / 1 / 2.
+- NOTES text: three text tiles of at most 10,000 letters (one tile's glyphs must stay under the engine's 16-bit index
+  limit, plumbing 5), each cut at the last line break in its last quarter, else a space, else hard (NtSplit).
+  PLAY is off (Bp _on 0) in 0.57 - see 0.58 below (the stock pick does run the result scripts).
+- Extra misc stats are JohnnyGuitar's (GetExtraMiscStat "name"; plugin name for IsPluginInstalled is
+  "JohnnyGuitarNVSE", nvse.log), not ShowOff's, and there is no command that lists them: DtXs.gek asks for the nine
+  names this load order's mods declare (TTW, AutumnLeaves, SMAC, wGames).
+- tools/ovum/look/dt_test.cpp runs datapages.h itself outside the game: g++ -m32 -no-pie; it maps 0x00400000..
+  0x01300000 and puts a jump to a stand-in at every engine call, fakes the globals, builds the tiles from look_*.xml.
+  111 checks (lists of 2714 notes, the 24,944-letter note, empty lists, names with &, filters, pages, wheel, bars, the
+  radio's tune sequence, mod counters, reputation). Fixed while writing it (the test now covers both): DtShow left the old hover lit; the note
+  split could leave a tiny part when a line break lay just after the part's start.
+- Old pages: rendered from the 0.56 tree and from 0.57 (preview --page all): GEAR HEALTH SKILLS TASKS MAP differ only
+  in the tab strip (DATA), OVERALL in the strip and its two new sub-tabs.
+- 0.57b (coordinator 12-30, before the install): every engine address / offset of datapages.h checked again against the
+  decomp (scratchpad res57/audit57.md): 21 functions, 7 globals, 26 offsets, all proven by a body or a stock call site
+  (karma's vtable slot 3 too: StatsMenu 0x007DFE40, statsmenu.cpp:1071-1072, ActorValueOwner's 4th virtual). Still the
+  karma number now comes from the script (DtShow.gek PlayerRef.GetAV Karma -> Rc _karma, as OVERALL's KARMA): no call
+  into the actor from the plugin. The band stays the stock TESActorBaseData_GetAlignmentForKarma 0x0047E040 (game
+  settings' limits). IsRadioStationTalkingActivator 0x004FEE60 takes one argument (declared so now).
+- 0.58 PLAY / STOP for holotapes (coordinator 12-30). The stock notes page (MapMenu::HandleSelection 0x00796FD0 case 24,
+  mapmenu.cpp:700-781) on a pick of a sound (type 0) / voice (type 3) note: RefreshMapData 0x00798AD0 if a tape plays
+  (the stock stop: sound off, click "UIPipBoyHolotapeStop", ducking off), +0x90 = the note, SetSoundNotePlayed if new;
+  type 0: GetSoundHandleByFormID(sound id, 0x101) into m_kSoundList +0x98; type 3: new Character(false) whose base is the
+  note's speaker (ClearReferenceState), new Conversation(npc, player, topic), FirstItem, SelectDefaultResponseList, then
+  per response: subtitle into +0xA8, TESTopicInfo::RunResultScript 0x0061F170(0 = begin, npc), voice file by path
+  (0x105, volume 0.9), RunResultScript(1 = end), until NextResponse fails; both deleted; then "UIPipBoyHolotapeStart",
+  BSAudio::EnableAudio (radio to 10 %), EnterDialogue. So the stock runs every line's result scripts AT THE PICK,
+  before any sound (my dll_notes said otherwise: wrong). The MapMenu (*0x011DA368) lives hidden all game and its
+  UpdateDialog runs every frame, so UpdateHolotapePlayback 0x0079A660 plays the queue with the Pip-Boy closed - the
+  stock tape keeps playing after the Pip-Boy closes, and so does ours. A load / new game: ResetInterfaceState
+  0x00706AE0 -> StopMapMenuSounds 0x00798BF0 (silent) but the ducking stays: ovum.cpp now calls NtTapeLoadStop on
+  NVSE messages 2 / 6 / 14 (same stop + DeactivateMapDialogAudio 0x00AD8650 fastcall + DeactivateAudio 0x007624C0).
+  O.V.U.M. 0.58 does the same calls on the same MapMenu (datapages.h NtPlay / NtStop); every address is a call target
+  of the byte-matched HandleSelection (fnv_decomp build/units.json, mapmenu.cpp unit's symbols). PLAY shows only when
+  the stock would play something (type 0 with a sound, type 3 with topic + speaker). Note: viewing a tape in O.V.U.M.
+  0.57 marked it read without its scripts (the stock pick runs them): with 0.58 a tape's scripts run on PLAY.
+  His load order (251 plugins): 202 voice notes, 4 sound notes; 33 voice notes' infos have result scripts (5 begin,
+  29 end), 32 real (JacobstownAudioLog01's topic is GREETING), 3 have no info, 00ZionPillowNote has no speaker.
+  dt_test: 134 checks (23 new: the exact call order of a pick, STOP, a second tape, the tape ending, a load).
+
+## O.V.U.M. 0.59: GEAR's REPAIR, WEAPON MODS and DROP... windows (2026-12-30, built and tested off the game, not run in game)
+Code: editor/ovum/bench.h (OVUM:Bench), scripts Bn*.gek, look tools/ovum/look/bench_A.py (tiles G/Rpr, G/Mdf, G/Qty,
+keys Cd/Kr Cd/Km). Off-game test: tools/ovum/look/bench_test.h inside dt_test.cpp (216 checks; BENCH_DUMP=dir writes the
+windows' tile values for preview.py --gear-state repair / mods --bench file.json).
+- Stock repair (FNV 1.4.0.525 decomp): ComputeRepairAmount 0x00648090(int skill, float target%, float donor%, int*)
+  cdecl -> percent, capped at 100. PopulateRepairMenu 0x007B6AA0 + FilterInventoryChanges 0x004D4BD0 ->
+  IsItemEquivalent 0x0047BB50(donor, target): same form, the target's repair list, Jury Rigging. A same-form donor needs
+  ceil(pct) < 100 and its stack's first copy not modded (0x00418BA0) nor worn; other forms any condition. O.V.U.M. also
+  leaves out worn and modded donors of other forms (safety). HandleRepairMenuAction 0x007B5B40 case 14: the repair,
+  player RemoveItem (vtable +0x17C) (form, xl, 1, 0, 0, 0, 0, 0, 1, 0), sound UIRepairWeapon, IncrementMiscStat
+  0x004D5C60(34 Items Repaired).
+- JIP LN bEnableFO3Repair (patches_game.h 4072-4200, 5434): 0x7B5DAD gets E9 into jip_nvse.dll (DoRepairItemHook),
+  hooks at 0x7818B2, 0x4D4C11, 0x7B58DB, 0x7B5CED; bytes 0x7818D3 = 0x77, 0x7B5D05 = 0x76. bench.h reads it from the
+  running game: 0x7B5DAD == 0xE9 and the jump lands inside jip_nvse.dll (GetModuleHandleA + PE SizeOfImage).
+  Limit = min(100, fRepairSkillBase*10 + (fRepairSkillMax - fRepairSkillBase)*10 * Repair/100) (Repair: 0x0066EF20 on
+  player+0xA4, av 39). Amount = min(limit, (max(a,b) + fRepairMin + min(a,b)*fRepairScavengeMult +
+  (fRepairMax - fRepairMin)*limit/100)*10), a, b = target / donor percent / 10 - JIP uses the limit for the skill term.
+  Same-form donors only at or below the target's condition unless the target is modded. GMST values: fRepairMin
+  0x11D0884, fRepairMax 0x11CFFA4, fRepairScavengeMult 0x11D074C, fRepairSkillBase 0x11D0FF4, fRepairSkillMax 0x11D0190.
+  ApplyRepair 0x007B5D80 is not called: it reads DAT_011DA760 and JIP's statics that only the inventory menu sets
+  (s_pcRepairSkill 0 -> health 0). The DLL does its steps itself: split one copy off (DuplicateExtraListForContainer
+  0x00412380, SetCount 0x00419AD0), SetExtraHealth 0x00419970, stat 34, RemoveItem of the shown donor copy.
+- Values on the card / window: GetStackRecordValue 0x004BD400 = ComputeItemValue 0x00647C00(value, pct) + each fitted
+  IMOD's value (imod+0x80), to 0.1. The SELECTED card's VALUE already is this (GearCard.gek -> ShowOff's
+  GetCalculatedItemValue on the GearStk copy); only without a copy found it shows GetValue. Condition factors: weapon
+  0x00646D00 (c > .75 ? 1 : 1 - (.75 - c)*.67), armour 0x00646D40 (c > .5 ? 1 : 1 - (.5 - c)). Armour DT 0x004BE180,
+  AR 0x004BE060; weapon damage 0x006450F0.
+- Weapon mods (WEAP +0x180 effect[3], +0x18C value A[3], +0x1AC value B[3], +0x350 IMOD[3]; getter 0x004BCF60
+  GetModdedWeaponValue(eff, 0 A / 1 B)): 1 damage +A, 2 clip +(byte)A, 3 spread: min spread and spread both -A
+  (clamped 0), 4 weight -A, 5 regen per shot (A unused), 6 regen seconds A + regenRate, 7 equip speed (not found),
+  8 fire rate animAttackMult + A, 9 projectile speed xA (player only), 10 health +A, 11 silence (switch), 12 split beam
+  projectiles +A and spread xB, 13 VATS +(byte)A, 14 scope (switch, no FOV), 15 (not found). 5 / 7 / 15 show the mod's
+  own description, no number.
+- Stock fit, ItemModItem 0x00783AF0: split one copy, SetWeaponModSlot 0x0042E380(1 / 2 / 4) (block 0x8D byte +0xC),
+  effect 10: SetExtraHealth(GetHealth() + A) (stock bug: a copy with no health block gets -1 + A; bench.h uses the full
+  health then), IncrementMiscStat(33), RemoveItem of the mod, sound "UIItemGunsSmallUp". The stock menu unequips a worn
+  weapon at open and equips it at close (0x0088C790 / 0x0088C650): BnMod.gek takes it off and on again after the fit.
+  The stock merges into an identical modded stack; bench.h does not (as JIP's commands) - two equal cells may show.
+- Repair kits: left out. The DMT kit script works on the equipped weapon only (SetWeaponHealthPerc); our window cannot
+  run it on another copy its own way.
+- Stock DROP (InventoryMenu::Select 0x00780140 case 7): asks for an amount when the stack count > iInventoryAskQuantityAt
+  (0x011D2418, default 5 - not in Bald's INIs, so 5); CreateQuantityMenu 0x007ABA00(max, DropInventoryItem, 0x7FFFFFFF)
+  starts at the max. DropInventoryItem 0x00780C50 -> player vtable 0xF3 Actor_DropObject 0x008929A0 -> RemoveItem
+  +0x17C with drop = 1 and the stack's own extra list (NULL when the stack has fewer than asked) -> one placed reference
+  with the count (PlaceObject in InventoryChanges::RemoveItem 0x004C37D0), extra data copied, owner kept. Blocks: quest
+  item (sDropQuestItemWarning), worn in an action, in the air, can't-unequip, no room.
+  O.V.U.M. DROP... (Bald 12-30 asked for it): offered at 2 or more (not stock's 6), starts at the max like the stock;
+  bench.h Qty _op 6 = RemoveItem(form, xl, n, keepOwner 1, drop 1, 0, 0, 0, 1, 0) per stack (one pile per stack; JIP's
+  DropMeAlt drops weapons / armour one by one). BnDrop.gek: the selected copy first, then the lowest condition; never a
+  worn weapon / armour copy; ammo in use counts (the stock drops it too).
+- 0.59 fix: GearStk.gek falls back to another copy (other condition / mods, or the worn one) when the picked grid copy is
+  gone (stale page). GearDo.gek's DROP and BnOpen.gek now refuse that instead of acting on the wrong copy.
+
+### 0.59 polish (2026-12-30, same day, still off the game)
+- DROP... window: every word centred in its box by O.V.U.M.'s text rule (y = centre - 0.05 x zoom); title "DROP  <NAME>"
+  (over 20 letters cut to 18 + ".."), the OK button reads DROP. Qty / Rpr / Mdf grounds fully opaque (the page's words
+  shone through at 252/255).
+- Mod names drop the leading words they share with the weapon's name, wherever those stand in it ("10mm Pistol Laser
+  Sight" on a "Silenced 10mm Pistol" -> "Laser Sight"); one word always stays.
+- FIRE RATE: an automatic weapon (DNAM flags1 0x02, WEAP +0x100) shows Fire Rate (+0x134); every other one Attack
+  Shots/Sec (+0x14C) - a semi-auto's Fire Rate field is 1.0 in the ESMs (Hunting Shotgun 1.67, Silenced 10mm Pistol 2.5,
+  10mm Pistol 2.75). A fire-rate mod scales by (animAttackMult + A) / animAttackMult - not proven in game.
+- The kind line is GearIsp.gek's words letter for letter ("Weapons > Rifles"): the engine has no shotgun class, a
+  Hunting Shotgun is weapon type 5 in INSPECT too.
+- Safety: the part / mod leaves the inventory last and only when the copy really holds the new health (within 0.5 hp,
+  count 1, still in the entry) or the mod flag; else "bench: repair refused ..." / "bench: fit refused - the flag ...
+  did not stick" and nothing is taken. The count of the part / mod / dropped item is compared before and after and a
+  mismatch is logged. After a repair or fit the inventory is marked for the save the way OVUM:Hotkey does
+  (0x0084A690, flag 0x20). DROP uses the same RemoveItem arguments as JIP's DropMeAlt (item, xData, n, keep owner,
+  drop 1, ...), stackables in one call as JIP does.
+- dt_test: 226 checks (the health / flag "did not stick" cases, the save mark, real-record fixtures). Final renders
+  (artifact ovum59/final-*.png) use the records of Bald's load order: WEAP DATA / DNAM from Vanilla SWEEP.esp, IMOD
+  names / DESC from NS.esp / TTW, RepairNVHuntingShotgun = the Hunting Shotgun only, Bandage (Aid Addon.esp) weight 0.1.
+- Pictures: BnRpr.gek / BnMod.gek take every picture (the item, each part row, each mod card) through Pic.gek +
+  PicPut.gek, the card's and the grid's own pair: the S.P.E.R.M. render first (FORESKIN/SPERM/items.ini [Icon],
+  shape across x down cells), the Pip-Boy picture as a square only without one. The first final renders drew the
+  records' ICON paths - a preview fault only; preview_bench.py now does what Pic.gek does (pic_of / place).
+- The SELECTED card's REPAIR / MODS keys (GearCard.gek 141-178): REPAIR _has 1 only for a weapon (40) / armour (24)
+  copy whose record has health (_en 0 at full condition), MODS only for a weapon with a mod slot (_en 1 when an
+  unfitted slot's mod is carried). Aid, ammo, misc: neither (the card says RIGHT CLICK MORE ACTIONS); armour: REPAIR
+  only; a weapon without slots: REPAIR only. The preview had forced both on (a 0.58 snapshot has no keys); now
+  preview_bench.card_keys() applies the same rule from the .json's 'card'.
+- JIP's repair AMOUNT, read from jip_nvse.dll itself (his copy): the limit at 0x100108E0.. (Repair from 0x0093ACB0 on
+  player+0xA4, av 0x27: min(100, fRepairSkillBase*10 + (fRepairSkillMax*10 - fRepairSkillBase*10) * Repair * 0.01),
+  kept at 0x10076E50); the amount at 0x100109A0 (called from the hook back to 0x7B592A): xmm5 = 0.1, a = t * 0.1,
+  b = d * 0.1, (max(a,b) + fRepairMin + min(a,b) * fRepairScavengeMult + (fRepairMax - fRepairMin) * limit * 0.01)
+  * 0.1, at most limit * 0.01. So bEnableFO3Repair changes the amount as well as the limit: the skill term takes the
+  limit (77.2 at Repair 62) instead of Repair (62). 53.4 % + 41 % at Repair 62: stock 69.75 % (+16), JIP 72.03 %
+  (+19). Bald runs bEnableFO3Repair=1, so 72 % is what his game does; the first render (69.75) used the stock rule.
+  dt_test checks both numbers (228 checks).
+
+## O.V.U.M. 0.59.1: the DATA page took no hover or click - nine undeclared channels (2026-12-31)
+- Bald, 0.59 in game: DATA page NOTES / ALL picked, the list empty, nothing reacts. FORESKIN.log had "DATA page built",
+  "view Nt built in 37 ms" and OVUM_dll.log "event OVUM:Data register 1", but no "data: NOTES ..." line - NtFill logs
+  that on every fill, so DataEvent never saw an op. nvse.log: every Dt*.gek precompiled.
+- Cause: Dt*.gek talk to datapages.h through traits of the OVUM root (_dop _dview _dmx _dmy _dcode _dwh _dbt, answers
+  _dhc _dsn) and Build.gek never declared them. xNVSE's SetUIFloat makes no trait the XML did not declare (see above,
+  2026-12-01): every write was lost, DataEvent read _dop 0 and returned. So 0.57 - 0.59 never filled NOTES /
+  CHALLENGES / RADIO / RECORDS / REPUTATION in the game. The same fault: RECORDS' _karma, _xjg, _xv0..8, _xl0..8 (P/O/Rc,
+  DtShow.gek / DtXs.gek) - the karma would have shown 0 and the mod counters never.
+- Why the off-game tests passed: dt_test's tile stand-in made a trait on every write (St_SetF), and gekplay's SetUIFloat
+  made one too. Both now do what the game does for script writes.
+- Fix: Build.gek declares the nine channels on the OVUM root; SubBuild.gek declares the RECORDS traits on Rc.
+- The DLL side: OVUM.dll's SetF / SetS go through Tile::Set 0x00A012D0 / 0x00A01350, which DO make a missing trait
+  (GetOrCreateTraitValue 0x00A01000; FORESKIN:MakeSlots relies on it). So a trait only the DLL writes needs no
+  declaration; one a script writes, or the DLL reads and a script writes, does.
+- New checks (all fail on 0.59, pass on 0.59.1):
+  - tools/ovum/look/trait_check.py: builds the tree the scripts build (check.run_game), then every SetUIFloat /
+    SetUIString / GetUIFloat / GetUIString of an underscore trait under OVUM in every OVUM .gek - paths built at run
+    time too (string vars followed through Let := / +=, If branches joined; a number part matches any name) - must
+    name a declared trait; every trait datapages.h / bench.h / ovum.cpp reads that a script sets must be declared
+    (NameN bases: _xv -> _xv0..). Then it plays DtShow 0..4, DtHit, DtClick (a code and a sub-tab), DtCtl as written
+    with a stand-in for OVUM:Data that reads the channels from the tree (only engine queries patched: GetAV Karma,
+    IsPluginInstalled, IsKeyPressed; Snd.gek emptied). On 0.59: 71 missing, the stand-in reads _dop / _dview missing.
+    It writes look_roots.txt (git-ignored): the traits the scripts declare on the tiles dt_test makes by hand.
+    DLL reads nobody sets (_pvaf _pvazf) use their fallback; listed, not an error.
+  - gekplay: SetUIFloat / SetUIString on an underscore trait no XML declared is lost (Player.lost); check.py fails on it.
+  - dt_test: ScriptSetF for every write that stands for a script (Hit / Click / Frame / Show, _tab _mp _on _sub,
+    RECORDS' _karma / _xjg / _xv / _xl, bench _op _ck _ai _ac _top _dd _dn) writes only a trait the tile has, else a
+    FAIL; the hand-made tiles (OVUM, P, P/D, P/O, P/G, the five view roots) get their traits from look_roots.txt.
+    With 0.59's Build.gek: thousands of FAILs on _dop / _dmx / ... and the notes wheel / drag / hover checks fail.
+- Real data from Bald's save for these views: none - the DATA page never filled in game, so no "data:" counts exist.
+  dt_test's fixtures stay synthetic (2714 notes, challenges, stations, reputations, records).
+
+## O.V.U.M. 0.59.2: WEAPON MODS card text, REPAIR row names (2026-12-31)
+- Bald, 0.59.1 in game (22:02): the Beretta 92FS (mil.esp's Service Pistol, renamed by Another Millenia's script -
+  [Name Choices] iServicePistol=2; no plugin has the name) has "9mm Pistol Extended Magazines"; the name took two lines
+  and its second lay over "Increases ammunition capacity.". The leading words are not in the weapon's name, so
+  BnShortName kept them. Also an "N" / "ON" in the gaps between the cards: the look's 'No' text ("NO MODS ARE MADE FOR
+  THIS WEAPON") showed when Mdf _sel was -1, which is also "nothing picked yet".
+- Fix: OVUM.dll sets the card trait _nl (the name's lines, 2 when its width is over 0.9 x the wrap; at most two
+  lines, then ".."); the look puts D at 40 + 18 x _nl. The words keep two lines (a two-line name ends at 66.5, the
+  words 72.2 .. 98.9, the rule Er at 109.3 - Bender line 15.6 / 13.3 units at zoom 68 / 58). 'No' shows only when C0
+  _has is 0. BnShortName also drops the leading words the mod shares with another mod of the weapon ("10mm Pistol
+  Silencer" + "10mm Pistol Laser Sight" on the .22 Pistol -> "Silencer", "Laser Sight").
+- REPAIR rows: the name now ends 8 units before the widest gain "+100%" (FitText with "..."); 162 weapon / armour
+  names of his load order ran under the gain. REPAIR's big name Nm and Pa moved up 2 units (a two-line name ended 0.6
+  into the bar's MAX label).
+- tools/ovum/look/bench_fit.py: reads every active plugin of the MO2 profile (item_icons/loadorder.py), lays out every
+  weapon's mod cards (227 weapons), every weapon / armour name in a REPAIR row and as the big name, every item in the
+  DROP... title, with the game's Bender fonts and word wrap, by bench.h's own rules (ported). 0.59: 122 cards with a
+  two-line name over the words, 162 row names under the gain, 57 big names into the bar. 0.59.2: all fit. Names that
+  scripts give at run time (Another Millenia) are not in it.
+- dt_test: BENCH_FONTS=file (bench_fit.py --fonts-out file) measures with the game's font advances (look fonts @B@ /
+  @F@ read as 28 / 27); all 235 checks pass with both measures. Renders: artifact 822054e4 ovum59/fix-mods-card.png,
+  fix-mods-none.png (Bald's Beretta 92FS state, none carried, none picked; the third card's "+0.5" is the fixture's
+  value, not his record's).
+- Effect units (coordinator 2026-12-31): all 13 effect types of the 227 weapons with mods in his load order checked
+  against the decomp. Health (10) is points: GetModdedValue 0x004BCF00 = base health + A; ItemModMenu 0x00783AF0
+  SetExtraHealth(GetHealth() + A). His Service Pistol: base 160, Custom Handgun Parts A 75 ("+50%" of the 150 value
+  field is the IMOD's own wording) -> HIT POINTS +75, 160 -> 235, a copy at 100 gets 175 of 235, and REPAIR / the
+  card's percent take 235 as the maximum - all as bench.h did; the "+0.5" of the first render was my fixture. The one
+  line that showed no unit: fire rate (8) adds A to animAttackMult (0.5 .. 1.3 here, combatformulas 729), so "FIRE
+  RATE +0.25" now reads "+25%" (A / animAttackMult; 1.3 + 0.25 -> +19%). The rest are what they say: 1 damage +A,
+  2 rounds +A, 3 spread -A (spread units), 4 weight -A, 9 projectile speed xA (2.0), 12 beams +A spread xB, 13 VATS +A,
+  11 / 14 switches; 5 / 7 / 16 show no line.
+
+## O.V.U.M. 0.60: the game's Vault Boy pictures as F11 options (2027-01-01, built and tested off the game, not run in game)
+- Bald 12-31 23:40 "add option for game's vault boy perk, stats icon". addon.ini [Options] (FORESKIN's F11 Options page,
+  AddonBeg.gek -> Options.gek; the player's choice in Config\FORESKIN\User\Addon-OVUM.ini): OvumStatPictures and
+  OvumPerkPictures, choice OVUM (default, as before) / VaultBoy. Option names are global to skin + addons: hence Ovum.
+  VbOpt.gek (from Open.gek) reads the slots (HSFOpt _w<i> |name, _s<i> |value - the editor changes _s live) into OVUM
+  _vbs / _vbp: a change shows at the next opening.
+- Before 0.60: SKILLS cards = own paintings skp_<ab>, S.P.E.C.I.A.L. rows sp_<l>, perk rows no picture, perk detail Pd/Im
+  = the game's own (GetTexturePath, white, the whole file), HEALTH ability rows fx_perk_0/1. PerkIcons OVUM keeps all
+  of that; the detail stays the game's picture there too (the coordinator: nothing taken away).
+- OVUM.dll vbicons.h, event OVUM:Icons (SkFill / SkPerks / SkPerk / HlFxIc dispatch it): stats = ActorValueInfo icon
+  (array 0x011D61C8, TESIcon +0x2C, path +0x30; flags +0x44 confirm the layout), cards K via SkillFx's av->card table
+  (av 32 + i), rows Q0..6 = av 5..11. Perk rows: SkPerks.gek writes GetTexturePath into P<i>/Ic, the DLL fits it and sets
+  _ic (the name moves 17 -> 51). Detail: Im's file again into Pd/Vb (240 box). HEALTH: VbAb.gek once per opening maps
+  each player perk's ability entries (JIP GetPerkEntryCount / GetNthPerkEntryType 1 / GetNthPerkEntryForm) to AuxVar
+  *OVUMAb:<%i of the SPEL> = the perk's picture; HlFxIc writes it into E<i>/Vb for _cat 6 rows (_fid = the source, as %i).
+- Missing file (FileFinder::Exist 0) = our own picture (_vb 0). Fitting: the drawing's visible part (alpha > 24) fills
+  the square box _bx _by _bs on its longer side, in the middle; the picture keeps its shape. Visible parts: vbbox.h
+  (tools/ovum/look/vb_boxes.py, 483 icons of Bald's profile that come from BSAs), a loose file is read and measured by
+  the DLL (DDS DXT1/3/5/32-bit and TGA), else the middle box. FOUND: 201 of the game's 657 perk / stat icons are TGA
+  files named .dds (RLE type 10, 32 bit, top-left) - the game reads either; B.A.N.K.'s preview loader (fnvdraw) cannot,
+  so preview.py --vault-boy decodes them with PIL itself.
+- Tint: the pictures are white; Vb / Ic take the page's PAPER (rows: STEEL / light like the name).
+- vb_boxes.py also checks every perk / trait name of the load order (599) beside the row picture: all fit.
+- Tests: dt_test vb_test.h (26 checks: the four DDS kinds, TGA RLE bottom-up, cut files, the table sorted, cards / Big
+  Guns / a missing file / 7 rows / perk rows / detail / loose file / HEALTH / back to OVUM); VB_DDS=file:path compared 40
+  random real icons with vb_boxes.py's measure (all within 0.003). Untested in game: the AVIF offsets, the F11 page
+  showing the two options, VbAb's JIP perk entry reading, how the pictures sit with the letter key over the corner.
+- 0.60 follow-up (coordinator 16:02): in Vault Boy mode the letter key (Key picture, Ab on the skill cards, Lt on the
+  S.P.E.C.I.A.L. rows) hides (`_vb eq 0`; vb_look_test.py checks the 42 tiles read a real _vb). The magenta box of the
+  perk detail in the OVUM-mode preview was the preview only: the snapshot holds Pd/Im = "S6S Perks\Callous.dds" (his
+  perk replacer, the same path SkPerk.gek gets from GetTexturePath since 0.59.2), which the preview did not look up in the
+  MO2 profile; preview.py now reads it (and the sample's stand-in becomes the perk's real ICON).
+
+2027-01-01 O.V.U.M. 1.0.0 rc3 (OVUM.dll 0.62): the limb pick without Aid Addon never answered in the game (Bald, OVUM clean,
+not Hardcore: a Stimpak on the picked left arm healed both arms; OVUM_dll.log "0 effect(s) aimed", no other line).
+Cause (fnv_decomp): AddActiveEffect 0x00823210 asks GetStatusResult for the TEMPLATE effect, whose target the constructor
+leaves 0 (activeeffect.cpp:330 "pTarget = 0"); the target (+0x24) is set only on effect->Copy() afterwards
+(SetSkill((int)this) = +0x24 of the copy). LpAnswer compared +0x24 with PlayerCharacter+0x94 and returned -2 without a word,
+so GetStatusResult said -1 = spread over every limb (RestoreHealthStimpak 0009FE63, archetype 34, av 16, 30 / 7 = +4 each).
+Now: the caster (+0x28, set by the constructor) must be PlayerCharacter+0x88 or 0; every "left to the game" reason is logged
+once per arming, every answer logged with the effect's MGEF. lp_test's stand-in gives the template target 0 as the engine.
+Not proven: the caster the potion path (Actor::UseAlchemyItem, not in the decomp) gives - the log line says it.

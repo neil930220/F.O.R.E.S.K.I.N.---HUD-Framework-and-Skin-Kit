@@ -1,0 +1,92 @@
+Int iHSFOvK
+Ref rHSFOvB
+Ref rHSFOvR
+Ref rHSFOvFn
+Int iHSFOvN
+Ref rHSFOvNo
+Float fHSFOvH
+Float fHSFOvA
+
+Begin Function { iHSFOvK, rHSFOvB }
+
+	; O.V.U.M. 0.59: open a bench window over GEAR on the base form rHSFOvB, the copy of it that is selected (GearSet.gek,
+	; GearStk.gek): iHSFOvK 1 REPAIR (Rpr, BnRpr.gek), 2 WEAPON MODS (Mdf, BnMod.gek), 3 DROP... (Qty, BnAmt.gek).
+	; One window at a time: the right-click menu, INSPECT (and its 3D model) and any other bench window close first.
+	; OVUM.dll (OVUM:Bench) owns the window's state; without it (_ok stays 0) nothing opens and the log says so.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Qty") != 1
+		Return
+	EndIf
+	If Eval IsFormValid rHSFOvB
+	Else
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\GearMn.gek"
+	Call rHSFOvFn 0 0 0
+	Let rHSFOvFn := CompileScript "OVUM\GearIsp.gek"
+	Call rHSFOvFn 3 0 0 PlayerRef
+	Let rHSFOvFn := CompileScript "OVUM\BnClose.gek"
+	Call rHSFOvFn 0
+	PlayerRef.AuxVarSetRef "*OVUMBr" rHSFOvB
+	PlayerRef.AuxVarSetRef "*OVUMQb" rHSFOvB
+	Let rHSFOvFn := CompileScript "OVUM\GearSet.gek"
+	Call rHSFOvFn 0
+	If iHSFOvK == 3
+		Let rHSFOvFn := CompileScript "OVUM\BnAmt.gek"
+		Call rHSFOvFn 1 0 0
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\GearStk.gek"
+	Let rHSFOvR := Call rHSFOvFn rHSFOvB
+	Let iHSFOvN := 0
+	; the very copy that was picked: GearStk.gek falls back to another copy (other condition / mods, or the worn one)
+	; when the picked one is gone - then the window does not open on the wrong one
+	If Eval IsFormValid rHSFOvR
+		If Eval (PlayerRef.AuxVarGetFlt "*OVUMAk") == 2
+			Let fHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMAh"
+			If Eval (rHSFOvR.IsEquipped) == 1
+				Let rHSFOvR := rHSFOvNo
+			ElseIf Eval (rHSFOvR.GetWeaponRefModFlags) != (PlayerRef.AuxVarGetFlt "*OVUMAm")
+				Let rHSFOvR := rHSFOvNo
+			ElseIf fHSFOvH >= 0
+				Let fHSFOvA := (rHSFOvR.GetItemRefCurrentHealth 0) - fHSFOvH
+				If fHSFOvA <= (0 - 0.06) || fHSFOvA >= 0.06
+					Let rHSFOvR := rHSFOvNo
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If Eval IsFormValid rHSFOvR
+		If iHSFOvK == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ok" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_op" 1
+			rHSFOvR.DispatchEventAlt "OVUM:Bench"
+			Let iHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_ok"
+		Else
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_ok" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_op" 1
+			rHSFOvR.DispatchEventAlt "OVUM:Bench"
+			Let iHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_ok"
+		EndIf
+	EndIf
+	If iHSFOvN != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: bench window %g not opened - no copy found, or OVUM.dll 0.59 is not there" iHSFOvK
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 7
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+	Call rHSFOvFn 1
+	If iHSFOvK == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_top" 0
+		Let rHSFOvFn := CompileScript "OVUM\BnRpr.gek"
+		Call rHSFOvFn 0 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_on" 1
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_op" 3
+		PlayerRef.DispatchEventAlt "OVUM:Bench"
+		Let rHSFOvFn := CompileScript "OVUM\BnMod.gek"
+		Call rHSFOvFn 9 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_on" 1
+	EndIf
+
+End

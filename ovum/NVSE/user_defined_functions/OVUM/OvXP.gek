@@ -1,0 +1,10 @@
+Float fHSFOvA
+
+Begin Function {}
+
+	; O.V.U.M. OVERALL: the player's XP (actor value XP, code 24), on its own so that a wrong name here costs only the XP
+	; bar, not the whole OVERALL fill (OvFill.gek).
+	Let fHSFOvA := PlayerRef.GetAV XP
+	SetFunctionValue fHSFOvA
+
+End

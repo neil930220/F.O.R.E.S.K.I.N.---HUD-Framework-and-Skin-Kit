@@ -1,0 +1,36 @@
+Begin Function {}
+
+	; O.V.U.M. 0.57 DATA page (Bald 2026-12-29 "we got 5 page missing"): the stock Pip-Boy's NOTES, CHALLENGES and RADIO as
+	; three sub-tabs. Built under OVUM/P/D the first time DATA shows (Tabs.gek, page 6): only the rail with the sub-tabs
+	; Ds0..Ds2 and the text Dn (data_A.py -> DtLook.gek). The views are built the first time they show (SubBuild.gek):
+	; Nt notes (_sub 0), Cg challenges (_sub 1), Rd radio (_sub 2).
+	; Traits of D: _on shown, _sub the view, _sf frames to the next refresh.
+	Float fHSFOvT0
+	Ref rHSFOvFn
+	String_Var sHSFOvXml
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/D") == 1
+		Return
+	EndIf
+	Let fHSFOvT0 := GetTimePlayed 0
+	Let sHSFOvXml := Sv_Construct "<rect name=%qD%q><locus>1</locus><x>0</x><y>0</y><depth>12</depth><visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_sub>0</_sub><_sf>0</_sf></rect> "
+	InjectUIComponent "HUDMainMenu/HSF_Root/OVUM/P" "%z " sHSFOvXml
+	Sv_Destruct sHSFOvXml
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/D") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the DATA page could not be injected"
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\DtLook.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DtLook.gek (the DATA look) did not compile - see nvse.log"
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/D/Dn") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the DATA look did not build its tiles (no Dn) - see nvse.log"
+		Return
+	EndIf
+	Let fHSFOvT0 := (GetTimePlayed 0) - fHSFOvT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DATA page built in %.0f ms (look DtLook)" fHSFOvT0
+
+End

@@ -1,0 +1,39 @@
+Begin Function {}
+
+	; O.V.U.M. SKILLS page (Bald 2026-12-17, EFT SKILLS layout): built under OVUM/P/S the first time SKILLS shows
+	; (Tabs.gek, page 2). 0.27: the page's tiles come from the SKILLS look file (tools/ovum/look/skills_A.py ->
+	; SkLook*.gek, ChatGPT owns it): top level / XP bar XB / next level, sub-tabs Ks0..Ks2 SKILLS / PERKS /
+	; S.P.E.C.I.A.L., views Kv (skill cards K0..K13, K13 Big Guns 0.45), Pv (perk rows P0.. - 0.47: Pv _rows of them, 19 -, scroll bar Ps (0.33), detail Pd), Sv (7
+	; S.P.E.C.I.A.L. rows Q0..Q6) - see the look file's CONTRACT. Texts start empty, set by SkFill / SkPerks / SkPerk.
+	; Traits of S: _on, _sub (0 1 2), _pp first perk row shown (0.32, was a page) / _ppn pages of _rows, _pn perks, _ps the perk picked (place in the list).
+	Float fHSFOvT0
+	Ref rHSFOvFn
+	String_Var sHSFOvXml
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S") == 1
+		Return
+	EndIf
+	Let fHSFOvT0 := GetTimePlayed 0
+	Let sHSFOvXml := Sv_Construct "<rect name=%qS%q><locus>1</locus><x>0</x><y>0</y><depth>12</depth><visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_sf>0</_sf><_sub>0</_sub><_pp>0</_pp><_ppn>1</_ppn><_pn>0</_pn><_ps>0</_ps><_psd>0</_psd></rect> "
+	InjectUIComponent "HUDMainMenu/HSF_Root/OVUM/P" "%z " sHSFOvXml
+	Sv_Destruct sHSFOvXml
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the SKILLS page could not be injected"
+		Return
+	EndIf
+	; the look (SkLook.gek calls SkLook1.gek ...)
+	Let rHSFOvFn := CompileScript "OVUM\SkLook.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: SkLook.gek (the SKILLS look) did not compile - see nvse.log"
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Sv/Q6") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the SKILLS look did not build its tiles (no Sv/Q6) - see nvse.log"
+		Return
+	EndIf
+
+	Let fHSFOvT0 := (GetTimePlayed 0) - fHSFOvT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: SKILLS page built in %.0f ms (look SkLook)" fHSFOvT0
+
+End

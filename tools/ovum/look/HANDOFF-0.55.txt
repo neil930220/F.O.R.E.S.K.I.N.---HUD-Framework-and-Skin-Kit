@@ -1,0 +1,57 @@
+O.V.U.M. 0.55 - the TASKS mini map follows the picked quest and the player, the player's arrow, the tab seam
+(Bald 12-29 20:21 Taipei: "there is bit of box white at nav bar / change the shape / i thought its change base on
+location and traget?"; for whoever edits tasks_A.py / map_A.py / panel_A.py next)
+
+What went wrong in 0.54 (his first run, 20:17): OVUM:TaskMap drew once (20:19:31, "Was There A Call For Me?", 1.2 KM
+WEST - right for that quest) and never again. OVUM.dll found the page with the game's GetChildByName (Child(P, "K")),
+which searches the whole tree depth-first; GEAR cells, HEALTH's Ed and OVERALL's rows have texts named K, so once those
+were filled it found one of them, no Tw under it, and the event ended without a word. Wasteland Survival Guide ("Help
+Moira with Chapter 1", Moira in Craterside Supply, Megaton - he stood in Megaton House) kept the old map: it should
+have said HERE. The engine's numbers of 20:19:31 come out exactly in tv_test with the true targets (the tower 0602A400
+already on = the one condition false): sz 1632, off 76 -1021, target 500 247, player 980 101, 41 dots.
+
+0.55:
+- OVUM.dll finds the pages by direct children only (Page(): OVUM/P/<name>; K, Map, Mw, Pc, Qt, Mk, Lt, Mi, Hr the same).
+  OVUM itself: the direct child of HSF_Root first. A TaskMap that cannot find its tiles writes one line (five at most).
+- TkMap.gek (new): the map call. TkSel calls it with 1 after the objectives (a pick): Tw/_has 0 and Tk / Tp / Tx a
+  space BEFORE the call, so an old map can never stand under another quest. Tick.gek calls it with 0 every 60 frames
+  while TASKS is open (K/_sf counts): OVUM.dll draws again only when the quest, the cell, the place (> 2 m = 140 units)
+  or the heading (> 5 degrees) changed (editor/ovum/tkpick.h TkFollowDraw). The view may shift with the player.
+  OVUM trait _tkf: 1 = pick, 0 = follow. Log: two taskmap lines per pick, none for the follow.
+- The arrow: Pc/A (MAP) and Ty/A, Ty/E (TASKS) are mp_arrow, rotateangle = a copy of the parent's _rz, axis in the
+  middle. OVUM.dll writes _rz = -(heading) in radians (+ = counter-clockwise), never exactly 0; in a building the
+  heading plus the cell's north rotation (TESObjectCELL::GetNorthRotation 0x00555AD0, as the game's local map turns its
+  arrow). The local map: the way the point ahead lies on its picture. Pc's nose N and _nx / _ny are gone.
+  Engine (fnv_decomp): rotateangle is trait 0xFFA, rotateaxisx / y 0xFFB / 0xFFC; a change sets change flag 1 and the
+  image's shapes are turned about (axisx, -axisy) in the tile's own units. 0xFAE is "clips" (NOTES of 12-19 called it
+  rotateangle - wrong): the scissor of a clip window is set apart from the turn, so the arrow stays clipped by Tw.
+- Look patch of the coordinator (applied as given, Tf / Tf0 kept): panel_A.py tab seam (tab_seam, 27 x 42 units,
+  from 2 above the screen) and a shorter Lip (the white corner at the picked tab's top right); contour plate Tc lies on
+  the map picture (_ox _oy _sz) with tm_terrain.dds (2048 x 2048 DXT5, make_tm.py writes it straight into the mod), so
+  the lines differ from place to place; looklib lets rotateangle / rotateaxisx / rotateaxisy through; check.py and
+  preview.py follow. _rz default 0.0001 on Pc and Ty.
+- Pictures out of the build (unused): tab_glint, mp_player, mp_bearing (png + dds, kept in
+  HSF_dev_attic/incoming/ovum-55/unused-art/).
+
+Tests: tools/ovum/look/tk_test.cpp (g++ -m32: the tile layout of the game; a tree with GEAR / HEALTH / OVERALL texts
+named K before TASKS, Bald's order and his 0.54 run; three picks; the follow) - 21 ok. tv_test: 656 esm cases 0
+failed; Megaton House: Wasteland Survival Guide HERE, Was There A Call For Me? = his 0.54 numbers, Agatha's Song 2.1 KM
+NORTH. TkMap.gek dry run in gekplay (picks clear first, follow does not, completed = _tks 1, no quest = 0) - 6 ok.
+
+Not known until played: the follow's cost (one UDF call a second, the DLL returns at once when nothing moved); the
+interior north rotation's sign (taken from the local map code; Megaton House's north is the test).
+
+0.55, second part (coordinator 12-29, after Bald's 0.54 run; still 0.55, built, not run in game):
+- MAP's quest targets = TASKS' targets. OVUM.dll QuestTargets(): the open, shown objectives' targets whose conditions
+  hold (0x00680C60), of the tracked quest (player +0x6B8) on MAP and of the picked quest on TASKS. The world map puts
+  each at TargetPlace (the ref outside, else the door out of its building); before it took player +0x6C4 and the FIRST
+  teleport link on the map, which is the player's own way out: from inside Megaton all seven towers of "Was There A
+  Call For Me?" sat at Megaton's gate (his map snapshot). TargetOnMap now takes the LAST link on the map (the door
+  nearest the target). The local map keeps the player's list (the way out of the cell) but only targets TASKS shows.
+  Qt0..Qt8 (9 rects, was 8): the own marker and up to eight targets, as many as TASKS' Tq0..Tq7 ("8 ON THIS MAP").
+- TASKS: the map picture's frame and ticks on the east, north and south too: Te / Te0, Tu / Tu0, Tv / Tv0 (fade +
+  solid, like Tf / Tf0), art tm_edge_e / tm_edge_n / tm_edge_s from make_tm.py (tm_edge mirrored / turned). The frame
+  line lies right on the world's edge (_ox + 0.1015625 _sz / 0.8984375 _sz), so every fade is now 0.98 dark there
+  (it ends 10 units past the edge; Tf / Tf0 moved the same way).
+- MAP header: MpHead.gek did fill Fv0 Fv1 Fv2 Fk2 in the game (it precompiled, MpFill calls it after OVUM:Map);
+  MpSnap.gek only left them out of map_snapshot.ini. It now writes them, _kf _ka _kv and Pc/_rz (no _nx _ny).

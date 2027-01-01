@@ -1,0 +1,21 @@
+Int iHSFOvR
+
+Begin Function { }
+
+	; O.V.U.M. 0.59: which bench window is open over GEAR - 0 none, 1 REPAIR (Rpr), 2 WEAPON MODS (Mdf), 3 DROP... (Qty).
+	; Only one is ever open (BnOpen.gek closes the others first).
+	Let iHSFOvR := 0
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Qty") != 1
+		SetFunctionValue iHSFOvR
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr/_on") == 1
+		Let iHSFOvR := 1
+	ElseIf Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_on") == 1
+		Let iHSFOvR := 2
+	ElseIf Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Qty/_on") == 1
+		Let iHSFOvR := 3
+	EndIf
+	SetFunctionValue iHSFOvR
+
+End

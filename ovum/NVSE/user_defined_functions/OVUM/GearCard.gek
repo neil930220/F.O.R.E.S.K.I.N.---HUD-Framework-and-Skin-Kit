@@ -1,0 +1,281 @@
+Begin Function {}
+
+	; O.V.U.M. M2: the card of the selected item (Cd, middle of the GEAR page): picture, name, kind, weight, value,
+	; condition (worn things), count, a line of stats, and the action button Ab with what a click does:
+	; a worn slot UNEQUIP, a hotkey weapon / a weapon or apparel in the grid EQUIP, aid and books USE (GearAct.gek), ammo the
+	; weapon in hand takes LOAD (0.33). Other ammo, notes, misc: no button.
+	Ref rHSFOvB
+	Ref rHSFOvFn
+	Ref rHSFOvX
+	Int iHSFOvX
+	Int iHSFOvMf
+	Float fHSFOvV
+	Float fHSFOvCn
+	Float fHSFOvK
+	Float fHSFOvS
+	Float fHSFOvI
+	Float fHSFOvCw
+	Float fHSFOvKey
+	Float fHSFOvA
+	Float fHSFOvIw
+	Float fHSFOvIh
+	Int iHSFOvHas
+	Int iHSFOvAct
+	Int iHSFOvTy
+	Int iHSFOvSl
+	String_Var sHSFOvS
+	String_Var sHSFOvAc
+	String_Var sHSFOvKd
+	String_Var sHSFOvIn
+	String_Var sHSFOvI
+	Ref rHSFOvM
+	Int iHSFOvJ
+	Int iHSFOvB
+	Float fHSFOvP
+	Float fHSFOvKr
+	Float fHSFOvKm
+	Float fHSFOvEr
+	Float fHSFOvEm
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Ab") != 1
+		Return
+	EndIf
+	Let fHSFOvK := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk"
+	Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gss"
+	Let fHSFOvI := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsi"
+	Let iHSFOvHas := 0
+	Let iHSFOvAct := 0
+	Let fHSFOvCw := 0 - 1
+	Let fHSFOvKey := 0
+	Let sHSFOvAc := "-"
+	If fHSFOvK == 1
+		Let iHSFOvSl := fHSFOvS
+		If iHSFOvSl >= 11
+			; 0.40: an item of the OTHER worn list (GearSlots.gek: *OVUMSl 11 + k)
+			Let fHSFOvA := 0
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMSl" fHSFOvS
+			If Eval IsFormValid rHSFOvB
+				Let fHSFOvA := 1
+			EndIf
+		Else
+			Let fHSFOvA := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvSl + "/_has")
+		EndIf
+		If fHSFOvA == 1
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMSl" fHSFOvS
+			Let fHSFOvCw := PlayerRef.AuxVarGetFlt "*OVUMSc" fHSFOvS
+			Let fHSFOvKey := PlayerRef.AuxVarGetFlt "*OVUMSk" fHSFOvS
+			Let iHSFOvHas := 1
+			Let iHSFOvAct := 1
+			If fHSFOvS <= 4 || fHSFOvS >= 7
+				Let sHSFOvAc := "UNEQUIP"
+			Else
+				Let sHSFOvAc := "EQUIP"
+			EndIf
+		EndIf
+	ElseIf fHSFOvK == 2
+		Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMIt" fHSFOvI
+		Let iHSFOvHas := 1
+	ElseIf fHSFOvK == 3
+		; a pouch or quick use tile (GearClick.gek): the base form itself
+		Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMSel"
+		Let iHSFOvHas := 1
+		If Eval (rHSFOvB == PlayerRef)
+			Let iHSFOvHas := 0
+		EndIf
+	EndIf
+	If iHSFOvHas == 1
+		If Eval IsFormValid rHSFOvB
+		Else
+			Let iHSFOvHas := 0
+			Let iHSFOvAct := 0
+		EndIf
+	EndIf
+	If iHSFOvHas == 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Kr/_has" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Km/_has" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_has" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_act" 0
+		Let sHSFOvS := " "
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Nm/string" (sHSFOvS)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Hk/string" (sHSFOvS)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Inf/string" (sHSFOvS)
+		Let sHSFOvS := "-"
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/V0/string" (sHSFOvS)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/V1/string" (sHSFOvS)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/V2/string" (sHSFOvS)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/V3/string" (sHSFOvS)
+		Return
+	EndIf
+
+	; kind, stats line and (for the grid) the action. 0.48: the numbers of the copy that is selected (GearSet.gek,
+	; GearStk.gek), as INSPECT shows them, not the bare record's
+	Let iHSFOvTy := GetType rHSFOvB
+	Let iHSFOvX := 0
+	Let iHSFOvMf := 0
+	Let fHSFOvV := GetValue rHSFOvB
+	Let fHSFOvCn := PlayerRef.GetItemCount rHSFOvB
+	Let rHSFOvFn := CompileScript "OVUM\GearSet.gek"
+	Call rHSFOvFn 0
+	Let rHSFOvFn := CompileScript "OVUM\GearStk.gek"
+	Let rHSFOvX := Call rHSFOvFn rHSFOvB
+	If Eval IsFormValid rHSFOvX
+		Let iHSFOvX := 1
+		Let fHSFOvV := rHSFOvX.GetCalculatedItemValue
+		If iHSFOvTy == 40 || iHSFOvTy == 24
+			Let iHSFOvMf := rHSFOvX.GetWeaponRefModFlags
+			Let fHSFOvA := GetHealth rHSFOvB
+			If fHSFOvCw < 0 && fHSFOvA > 0
+				Let fHSFOvCw := (rHSFOvX.GetItemRefCurrentHealth 0) / fHSFOvA
+				If fHSFOvCw > 1
+					Let fHSFOvCw := 1
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If fHSFOvK == 2
+		Let fHSFOvCn := PlayerRef.AuxVarGetFlt "*OVUMCn" fHSFOvI
+	EndIf
+	; 0.59: the REPAIR / MODS keys (Kr / Km, BnOpen.gek). REPAIR: a weapon or armour copy with a condition, dim when it
+	; is whole. MODS: a weapon with a mod slot, dim when no mod for it is carried that is not fitted already. A dim key
+	; opens the window all the same (it says why).
+	Let fHSFOvKr := 0
+	Let fHSFOvKm := 0
+	Let fHSFOvEr := 1
+	Let fHSFOvEm := 0
+	If iHSFOvTy == 40 || iHSFOvTy == 24
+		If iHSFOvX == 1
+			If Eval (GetHealth rHSFOvB) > 0
+				Let fHSFOvKr := 1
+				If fHSFOvCw >= 0.995
+					Let fHSFOvEr := 0
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvX == 1 && iHSFOvTy == 40
+		Let fHSFOvP := 1
+		Let iHSFOvJ := 1
+		While iHSFOvJ <= 3
+			Let rHSFOvM := GetWeaponItemMod iHSFOvJ rHSFOvB
+			If Eval IsFormValid rHSFOvM
+				Let fHSFOvKm := 1
+				; this slot's bit (1 / 2 / 4) of the copy's mod flags, without bit operators
+				Let iHSFOvB := Floor (iHSFOvMf / fHSFOvP)
+				Let iHSFOvB := iHSFOvB - 2 * (Floor (iHSFOvB / 2))
+				If iHSFOvB == 0
+					If Eval (PlayerRef.GetItemCount rHSFOvM) > 0
+						Let fHSFOvEm := 1
+					EndIf
+				EndIf
+			EndIf
+			Let fHSFOvP := fHSFOvP * 2
+			Let iHSFOvJ += 1
+		Loop
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Kr/_has" fHSFOvKr
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Kr/_en" fHSFOvEr
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Km/_has" fHSFOvKm
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Km/_en" fHSFOvEm
+	Let sHSFOvKd := "MISC"
+	Let sHSFOvIn := " "
+	If iHSFOvTy == 40
+		Let sHSFOvKd := "WEAPON"
+		If iHSFOvX == 1
+			Let fHSFOvA := rHSFOvX.GetCalculatedWeaponDamage
+		Else
+			Let fHSFOvA := GetAttackDamage rHSFOvB
+		EndIf
+		Let sHSFOvIn := Sv_Construct "DAMAGE %.0f" fHSFOvA
+		If fHSFOvK >= 2
+			Let iHSFOvAct := 1
+			Let sHSFOvAc := "EQUIP"
+		EndIf
+	ElseIf iHSFOvTy == 24
+		Let sHSFOvKd := "APPAREL"
+		If iHSFOvX == 1
+			Let fHSFOvA := rHSFOvX.GetArmorEffectiveDT
+		Else
+			Let fHSFOvA := GetArmorDT rHSFOvB
+		EndIf
+		Let sHSFOvIn := Sv_Construct "DT %.0f" fHSFOvA
+		If fHSFOvK >= 2
+			Let iHSFOvAct := 1
+			Let sHSFOvAc := "EQUIP"
+		EndIf
+	ElseIf iHSFOvTy == 47
+		Let sHSFOvKd := "AID"
+		If fHSFOvK >= 2
+			Let iHSFOvAct := 1
+			Let sHSFOvAc := "USE"
+		EndIf
+	ElseIf iHSFOvTy == 41
+		Let sHSFOvKd := "AMMO"
+		; 0.33 (Bald: AMMO "cant choice"): ammo the weapon in hand takes - LOAD it (GearAct.gek), the loaded one says so
+		Let rHSFOvFn := CompileScript "OVUM\AmmoOk.gek"
+		Let iHSFOvSl := Call rHSFOvFn rHSFOvB
+		If iHSFOvSl == 1 && fHSFOvCn >= 1
+			Let iHSFOvAct := 1
+			Let sHSFOvAc := "LOAD"
+		ElseIf iHSFOvSl == 2
+			Let sHSFOvIn := "LOADED"
+		EndIf
+	ElseIf iHSFOvTy == 25
+		Let sHSFOvKd := "BOOK"
+		If fHSFOvK >= 2
+			Let iHSFOvAct := 1
+			Let sHSFOvAc := "USE"
+		EndIf
+	ElseIf iHSFOvTy == 49
+		Let sHSFOvKd := "NOTE"
+	ElseIf iHSFOvTy == 46
+		Let sHSFOvKd := "KEY"
+	EndIf
+	If fHSFOvKey > 0
+		Let sHSFOvIn := Sv_Construct "%z      ON HOTKEY %g" sHSFOvIn fHSFOvKey
+	EndIf
+	If fHSFOvK == 1 && fHSFOvS <= 4
+		Let sHSFOvIn := Sv_Construct "%z      WORN" sHSFOvIn
+	ElseIf fHSFOvK == 1 && fHSFOvS >= 7
+		Let sHSFOvIn := Sv_Construct "%z      WORN" sHSFOvIn
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Hk/string" (sHSFOvKd)
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Inf/string" (sHSFOvIn)
+	Let sHSFOvS := GetName rHSFOvB
+	If iHSFOvMf > 0
+		; weapon mods on it: the game's own mark
+		Let sHSFOvS := sHSFOvS + "+"
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Nm/string" (sHSFOvS)
+	Let fHSFOvA := GetWeight rHSFOvB
+	Let sHSFOvS := Sv_Construct "%.1f" fHSFOvA
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/V0/string" (sHSFOvS)
+	If fHSFOvV > 0 && fHSFOvV < 1
+		Let sHSFOvS := Sv_Construct "%.1f" fHSFOvV
+	Else
+		Let sHSFOvS := Sv_Construct "%.0f" fHSFOvV
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/V1/string" (sHSFOvS)
+	Let sHSFOvS := "-"
+	If fHSFOvCw >= 0
+		Let fHSFOvA := Floor (fHSFOvCw * 100 + 0.5)
+		Let sHSFOvS := (Sv_Construct "%g" fHSFOvA) + "%"
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/V2/string" (sHSFOvS)
+	Let sHSFOvS := Sv_Construct "%g" fHSFOvCn
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/V3/string" (sHSFOvS)
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Ab/L/string" (sHSFOvAc)
+	Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+	Call rHSFOvFn rHSFOvB
+	Let rHSFOvFn := CompileScript "OVUM\PicPut.gek"
+	Let sHSFOvI := "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/I"
+	; 0.25: the picture box from the GEAR look (Cd _ix _iy _iw _ih)
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_ix"
+	Let fHSFOvCw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_iy"
+	Let fHSFOvIw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_iw"
+	Let fHSFOvIh := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_ih"
+	Call rHSFOvFn sHSFOvI fHSFOvA fHSFOvCw fHSFOvIw fHSFOvIh 16
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_has" 1
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/_act" iHSFOvAct
+	Sv_Destruct sHSFOvS, sHSFOvAc, sHSFOvKd, sHSFOvIn, sHSFOvI
+
+End

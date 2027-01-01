@@ -1,0 +1,54 @@
+Int iHSFOvI
+Int iHSFOvN
+Float fHSFOvS
+Float fHSFOvP
+String_Var sHSFOvW
+String_Var sHSFOvV
+
+Begin Function {}
+
+	; O.V.U.M. 0.60 (Bald 12-31 "add option for game's vault boy perk, stats icon"): the two F11 options of addon.ini
+	; [Options] - OvumStatPictures (S.P.E.C.I.A.L. and skills) and OvumPerkPictures (perks and traits), OVUM or VaultBoy -
+	; from FORESKIN's option slots (Options.gek: HSF_Skin/HSFOpt _w<i> = |name, _s<i> = |value, the editor changes _s
+	; live) into the OVUM traits _vbs / _vbp, 1 = the game's own Vault Boy pictures (OVUM.dll vbicons.h). _vbm 0: the
+	; HEALTH perk-of-an-ability list is read again (VbAb.gek). Called by Open.gek, so a change shows at the next opening.
+	Let fHSFOvS := 0
+	Let fHSFOvP := 0
+	Let iHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_n"
+	If iHSFOvN > 64
+		Let iHSFOvN := 64
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let sHSFOvW := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_w" + $iHSFOvI)
+		If Eval sHSFOvW == "|OvumStatPictures"
+			Let sHSFOvV := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_s" + $iHSFOvI)
+			If Eval sHSFOvV == "|VaultBoy"
+				Let fHSFOvS := 1
+			EndIf
+		ElseIf Eval sHSFOvW == "|OvumPerkPictures"
+			Let sHSFOvV := GetUIString ("HUDMainMenu/HSF_Root/HSF_Skin/HSFOpt/_s" + $iHSFOvI)
+			If Eval sHSFOvV == "|VaultBoy"
+				Let fHSFOvP := 1
+			EndIf
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	Let iHSFOvI := 0
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbs") != fHSFOvS
+		Let iHSFOvI := 1
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbp") != fHSFOvP
+		Let iHSFOvI := 1
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+		If iHSFOvI == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: pictures - stats %g, perks %g (1 = the game's Vault Boy, F11 options of %g)" fHSFOvS fHSFOvP iHSFOvN
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbs" fHSFOvS
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbp" fHSFOvP
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_vbm" 0
+	Sv_Destruct sHSFOvW, sHSFOvV
+
+End

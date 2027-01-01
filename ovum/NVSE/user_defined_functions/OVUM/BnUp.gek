@@ -1,0 +1,65 @@
+Int iHSFOvP
+Int iHSFOvH
+Int iHSFOvBtn
+Int iHSFOvK
+Int iHSFOvR
+Int iHSFOvC
+Int iHSFOvI
+Ref rHSFOvFn
+
+Begin Function { iHSFOvP, iHSFOvH, iHSFOvBtn }
+
+	; O.V.U.M. 0.59: a button let go while a bench window is open (GearUp.gek asks this first; BnHit.gek codes). Returns 1
+	; when a window was open: it takes every click, nothing under it is reached. Esc (iHSFOvBtn 0), the right button,
+	; the X and a left click outside close the window only - O.V.U.M. stays (a second Esc closes it). A left click acts
+	; where it was pressed and let go: the button (REPAIR / FIT MOD), a row / card (pick), the amount window's buttons.
+	Let rHSFOvFn := CompileScript "OVUM\BnOn.gek"
+	Let iHSFOvK := Call rHSFOvFn
+	Let iHSFOvR := 0
+	If iHSFOvK == 0
+		SetFunctionValue iHSFOvR
+		Return
+	EndIf
+	Let iHSFOvR := 1
+	; close: Esc / right button; left pressed and let go outside, or on the X (a press inside let go outside - a slider
+	; drag past the edge - does not close)
+	Let iHSFOvC := 0
+	If iHSFOvBtn != 1
+		Let iHSFOvC := 1
+	ElseIf iHSFOvP == iHSFOvH
+		If iHSFOvH == 209 || iHSFOvH == 201 || iHSFOvH == 225
+			Let iHSFOvC := 1
+		EndIf
+	EndIf
+	If iHSFOvC == 1
+		Let rHSFOvFn := CompileScript "OVUM\BnClose.gek"
+		Call rHSFOvFn 1
+		SetFunctionValue iHSFOvR
+		Return
+	EndIf
+	If iHSFOvP != iHSFOvH
+		SetFunctionValue iHSFOvR
+		Return
+	EndIf
+	Let iHSFOvI := iHSFOvH - 210
+	If iHSFOvK == 1
+		Let rHSFOvFn := CompileScript "OVUM\BnRpr.gek"
+		If iHSFOvH == 202
+			Call rHSFOvFn 6 0
+		ElseIf iHSFOvH >= 210 && iHSFOvH <= 216
+			Call rHSFOvFn 4 iHSFOvI
+		EndIf
+	ElseIf iHSFOvK == 2
+		Let rHSFOvFn := CompileScript "OVUM\BnMod.gek"
+		If iHSFOvH == 202
+			Call rHSFOvFn 6 0
+		ElseIf iHSFOvH >= 210 && iHSFOvH <= 212
+			Call rHSFOvFn 4 iHSFOvI
+		EndIf
+	ElseIf iHSFOvH >= 220 && iHSFOvH <= 224
+		Let rHSFOvFn := CompileScript "OVUM\BnAmt.gek"
+		Call rHSFOvFn 2 iHSFOvH 0
+	EndIf
+	SetFunctionValue iHSFOvR
+
+End

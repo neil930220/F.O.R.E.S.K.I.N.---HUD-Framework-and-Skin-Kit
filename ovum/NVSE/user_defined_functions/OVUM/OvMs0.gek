@@ -1,0 +1,59 @@
+Ref rHSFOvTile
+Ref rHSFOvNum
+Float fHSFOvA
+Float fHSFOvB
+String_Var sHSFOvV
+
+Begin Function {}
+
+	; O.V.U.M. OVERALL: the GENERAL sub-tab - 14 tiles M0..M13 from the Pip-Boy misc stats (GetPCMiscStat by the
+	; name the game knows: all 43 names read from FalloutNV.exe 2026-12-18). On its own: a name the game does not know
+	; stops only this file from compiling, the other sub-tabs still fill (OvMisc.gek).
+	Let rHSFOvTile := CompileScript "OVUM\OvTile.gek"
+	Let rHSFOvNum := CompileScript "OVUM\OvNum.gek"
+	Let fHSFOvA := GetPCMiscStat "Quests Completed"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 0 "Q" 11194940 sHSFOvV "QUESTS DONE"
+	Let fHSFOvA := GetPCMiscStat "Locations Discovered"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 1 "L" 7319776 sHSFOvV "LOCATIONS"
+	Let fHSFOvA := GetPCMiscStat "Challenges Completed"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 2 "C" 14729312 sHSFOvV "CHALLENGES"
+	Let fHSFOvA := GameDaysPassed
+	Let fHSFOvA := Floor fHSFOvA
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 3 "D" 12830898 sHSFOvV "DAYS PASSED"
+	Let fHSFOvA := GetPCMiscStat "Times Slept"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 4 "Z" 10522336 sHSFOvV "TIMES SLEPT"
+	Let fHSFOvA := GetPCMiscStat "Books Read"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 5 "B" 7319776 sHSFOvV "BOOKS READ"
+	Let fHSFOvA := GetPCMiscStat "Speech Successes"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 6 "S" 11194940 sHSFOvV "SPEECH WINS"
+	Let fHSFOvA := GetPCMiscStat "Barter Amount Traded"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 7 "$" 14729312 sHSFOvV "CAPS TRADED"
+	Let fHSFOvA := GetPCMiscStat "Locks Picked"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 8 "K" 12830898 sHSFOvV "LOCKS PICKED"
+	Let fHSFOvA := GetPCMiscStat "Computers Hacked"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 9 "H" 7319776 sHSFOvV "TERMINALS HACKED"
+	Let fHSFOvA := GetPCMiscStat "Pockets Picked"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 10 "P" 14721082 sHSFOvV "POCKETS PICKED"
+	Let fHSFOvA := GetPCMiscStat "Mysterious Stranger Visits"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 11 "?" 9804932 sHSFOvV "STRANGER VISITS"
+	Let fHSFOvA := GetPCMiscStat "Caravan Games Won"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 12 "W" 11194940 sHSFOvV "CARAVAN WON"
+	Let fHSFOvA := GetPCMiscStat "Speech Failures"
+	Let sHSFOvV := Call rHSFOvNum fHSFOvA
+	Call rHSFOvTile 13 "X" 14047818 sHSFOvV "SPEECH FAILS"
+	Sv_Destruct sHSFOvV
+
+End

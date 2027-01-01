@@ -1,0 +1,58 @@
+Begin Function {}
+
+	; O.V.U.M. 0.41 (from GearAct.gek): the main action for the selection - 0 none, 1 unequip (a worn slot S0..S4,
+	; S7..S10, an OTHER row), 2 equip (a hotkey weapon S5 / S6, a weapon or apparel in the grid), 3 use (aid, a book), 4 load
+	; (ammo the weapon in hand takes, AmmoOk.gek). The item goes to *OVUMMr on the player (GearAct.gek, the menu).
+	Ref rHSFOvB
+	Ref rHSFOvFn
+	Float fHSFOvK
+	Float fHSFOvS
+	Float fHSFOvI
+	Int iHSFOvTy
+	Int iHSFOvDo
+
+	Let iHSFOvDo := 0
+	; 0.48: which copy of it (GearDo.gek, GearInf.gek)
+	Let rHSFOvFn := CompileScript "OVUM\GearSet.gek"
+	Call rHSFOvFn 0
+	Let fHSFOvK := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk"
+	Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gss"
+	Let fHSFOvI := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsi"
+	If fHSFOvK == 1
+		Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMSl" fHSFOvS
+		If Eval IsFormValid rHSFOvB
+			If fHSFOvS <= 4 || fHSFOvS >= 7
+				Let iHSFOvDo := 1
+			Else
+				Let iHSFOvDo := 2
+			EndIf
+		EndIf
+	ElseIf fHSFOvK >= 2
+		If fHSFOvK == 2
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMIt" fHSFOvI
+		Else
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMSel"
+		EndIf
+		If Eval IsFormValid rHSFOvB
+			Let iHSFOvTy := GetType rHSFOvB
+			If iHSFOvTy == 40 || iHSFOvTy == 24
+				Let iHSFOvDo := 2
+			ElseIf iHSFOvTy == 47 || iHSFOvTy == 25
+				Let iHSFOvDo := 3
+			ElseIf iHSFOvTy == 41
+				Let rHSFOvFn := CompileScript "OVUM\AmmoOk.gek"
+				Let iHSFOvTy := Call rHSFOvFn rHSFOvB
+				If iHSFOvTy == 1
+					Let iHSFOvDo := 4
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If Eval IsFormValid rHSFOvB
+	Else
+		Let rHSFOvB := PlayerRef
+	EndIf
+	PlayerRef.AuxVarSetRef "*OVUMMr" rHSFOvB
+	SetFunctionValue iHSFOvDo
+
+End

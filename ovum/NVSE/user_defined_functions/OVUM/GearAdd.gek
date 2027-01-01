@@ -1,0 +1,12 @@
+Ref rHSFOvB
+Float fHSFOvA
+
+Begin Function { rHSFOvB }
+
+	; O.V.U.M. 0.41b: B.A.N.K.'s InfAdd.gek (GearInf.gek, the INSPECT window): the addiction chance of an aid item (JIP
+	; GetAddictionChance), in its own file - if the command were missing only this file fails to precompile and the
+	; row shows "--".
+	Let fHSFOvA := GetAddictionChance rHSFOvB
+	SetFunctionValue fHSFOvA
+
+End

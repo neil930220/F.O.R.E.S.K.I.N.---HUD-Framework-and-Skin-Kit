@@ -54,6 +54,9 @@ sync_dir "$REPO/ttw" "$MODS/FORESKIN (dev)"
 [ -d "$REPO/sack" ] && [ -d "$MODS/FORESKIN - SACK (dev)" ] && sync_dir "$REPO/sack" "$MODS/FORESKIN - SACK (dev)"
 # B.A.N.K. (its bank.ini is under Config/)
 [ -d "$REPO/bank" ] && [ -d "$MODS/FORESKIN - BANK (dev)" ] && sync_dir "$REPO/bank" "$MODS/FORESKIN - BANK (dev)"
+# O.V.U.M. (Pip-Boy overlay, chat/ovum-0.16) is a mod of its own too: ovum/ -> "FORESKIN - OVUM (dev)" (config/ is its
+# addon.ini: only with --with-config). Until 12-20 its files were copied into FORESKIN (dev) by hand.
+[ -d "$REPO/ovum" ] && [ -d "$MODS/FORESKIN - OVUM (dev)" ] && sync_dir "$REPO/ovum" "$MODS/FORESKIN - OVUM (dev)"
 # B.O.N.E.R. (chat/limb): the addon plus its DEV-ONLY placeholder pictures (boner_placeholder/, never packaged) into one
 # dev mod; its addon.ini is under config/, so the first copy needs --with-config or a copy by hand
 [ -d "$REPO/boner" ] && [ -d "$MODS/FORESKIN - BONER (dev)" ] && sync_dir "$REPO/boner" "$MODS/FORESKIN - BONER (dev)"

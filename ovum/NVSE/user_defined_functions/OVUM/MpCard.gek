@@ -1,0 +1,96 @@
+Float fHSFOvA
+Float fHSFOvSi
+Float fHSFOvTr
+Float fHSFOvB
+Ref rHSFOvSafe
+String_Var sHSFOvP
+String_Var sHSFOvS
+String_Var sHSFOvT
+String_Var sHSFOvH
+String_Var sHSFOvK
+
+Begin Function {}
+
+	; O.V.U.M. MAP: the marker card - the marker under the cursor (Map/_hi, OVUM:MapHit's _hn / _hk / _htr; -2 = the
+	; player's own), else the picked one (_si, MpClick.gek's _sn / _sk / _str), else the one nearest to the player. The
+	; picked one has the button Cb (FAST TRAVEL when discovered, REMOVE MARKER on the player's own). A message from
+	; MpAct.gek (_ms) takes the last line for _mst calls.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Cb") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/Map"
+	Let rHSFOvSafe := CompileScript "FORESKIN\StrSafe.gek"
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hi"
+	Let fHSFOvSi := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_si"
+	Let fHSFOvB := 0
+	If fHSFOvA >= 0 || fHSFOvA < (0 - 1)
+		; under the cursor (its button only when it is the picked one)
+		Let sHSFOvH := "MARKER"
+		If fHSFOvA < 0
+			Let sHSFOvH := "YOUR MARKER"
+		EndIf
+		If fHSFOvA == fHSFOvSi
+			Let sHSFOvH := "PICKED  " + sHSFOvH
+			Let fHSFOvB := 1
+		EndIf
+		Let sHSFOvT := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_hn"
+		Let sHSFOvK := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_hk"
+		Let fHSFOvTr := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_htr"
+	ElseIf fHSFOvSi >= 0 || fHSFOvSi < (0 - 1)
+		Let sHSFOvH := "PICKED  MARKER"
+		If fHSFOvSi < 0
+			Let sHSFOvH := "PICKED  YOUR MARKER"
+		EndIf
+		Let fHSFOvA := fHSFOvSi
+		Let fHSFOvB := 1
+		Let sHSFOvT := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_sn"
+		Let sHSFOvK := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_sk"
+		Let fHSFOvTr := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_str"
+	Else
+		Let sHSFOvH := "NEAREST MARKER"
+		Let sHSFOvT := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_near"
+		Let sHSFOvK := "CLICK A MARKER TO PICK IT    RIGHT CLICK = YOUR OWN MARKER"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_pin") != 1
+			Let sHSFOvT := "-"
+		EndIf
+	EndIf
+	If Eval fHSFOvA >= 0 && sHSFOvK == "DOOR"
+		; 0.48: a door of the local map is no place to travel to and nothing to discover
+		Let fHSFOvB := 0
+	ElseIf fHSFOvA >= 0
+		If fHSFOvTr == 1
+			Let sHSFOvK += "    -    CAN FAST TRAVEL"
+		Else
+			Let sHSFOvK += "    -    NOT DISCOVERED YET"
+			Let fHSFOvB := 0
+		EndIf
+	EndIf
+	; the button
+	Let sHSFOvS := "FAST TRAVEL"
+	If fHSFOvA < 0
+		Let sHSFOvS := "REMOVE MARKER"
+	EndIf
+	SetUIString (sHSFOvP + "/Cb/L/string") (sHSFOvS)
+	SetUIFloat (sHSFOvP + "/_sb") fHSFOvB
+	; a message for a while
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_mst"
+	If fHSFOvA > 0
+		Let fHSFOvA -= 1
+		SetUIFloat (sHSFOvP + "/_mst") fHSFOvA
+		Let sHSFOvK := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/_ms"
+	EndIf
+	SetUIString (sHSFOvP + "/Ct/string") (sHSFOvH)
+	SetUIString (sHSFOvP + "/Ck/string") (sHSFOvK)
+	If Eval IsFormValid rHSFOvSafe
+		Let sHSFOvT := Call rHSFOvSafe sHSFOvT
+	EndIf
+	If Eval (Sv_Length sHSFOvT) > 44
+		Let sHSFOvT := sHSFOvT[0:41] + ".."
+	EndIf
+	If Eval (Sv_Length sHSFOvT) < 1
+		Let sHSFOvT := "-"
+	EndIf
+	SetUIString (sHSFOvP + "/Cn/string") (sHSFOvT)
+	Sv_Destruct sHSFOvP, sHSFOvS, sHSFOvT, sHSFOvH, sHSFOvK
+
+End

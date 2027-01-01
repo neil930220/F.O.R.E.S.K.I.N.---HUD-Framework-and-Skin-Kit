@@ -1,0 +1,225 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+Float fHSFOvMp
+Float fHSFOvSt
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvD
+Float fHSFOvX
+Float fHSFOvY
+Int iHSFOvP
+Int iHSFOvS
+Int iHSFOvT
+Int iHSFOvOk
+Int iHSFOvK
+Ref rHSFOvB
+Ref rHSFOvFn
+String_Var sHSFOvT
+String_Var sHSFOvI
+
+Begin Function { fHSFOvMx, fHSFOvMy, iHSFOvH }
+
+	; O.V.U.M. 0.41 (Bald 12-20 19:00 "add drag stuff"): drag and drop on the GEAR page, every frame from Tick.gek (after
+	; GearWheel.gek, before Tick's button-up). G _dst: 0 idle, 1 pressed on an item (a worn slot S0..S10, an OTHER row,
+	; a grid item - Tick's _mp = 2 + GearHit's code), 3 pressed elsewhere, 2 dragging (moved 6 units from the press).
+	; Dragging: the ghost Dg (the item picture, box _gw x _gh) follows the cursor, the source is dimmed (Dm over a slot
+	; or row, Gi/Dm over a grid item), and a slot under the cursor gets the hint Dh (_ok 1 = it takes the item, 0 = it
+	; does not - GearFit.gek). The drop itself is GearUp.gek's. *OVUMDr = the item, G _dss its slot (-1 the grid).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Dg") != 1
+		Return
+	EndIf
+	Let fHSFOvMp := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp"
+	Let fHSFOvSt := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst"
+	If fHSFOvMp == 0
+		If fHSFOvSt != 0
+			Let rHSFOvFn := CompileScript "OVUM\GearDrX.gek"
+			Call rHSFOvFn
+		EndIf
+		Return
+	EndIf
+	Let iHSFOvP := fHSFOvMp - 2
+	If fHSFOvSt == 0
+		Let iHSFOvOk := 0
+		Let iHSFOvS := 0 - 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_on") == 1
+			Let iHSFOvOk := 0
+		ElseIf iHSFOvP >= 100 && iHSFOvP <= 106
+			Let iHSFOvS := iHSFOvP - 100
+			Let iHSFOvOk := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvS + "/_has")
+		ElseIf iHSFOvP >= 170 && iHSFOvP <= 173
+			Let iHSFOvS := iHSFOvP - 163
+			Let iHSFOvOk := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvS + "/_has")
+		ElseIf iHSFOvP >= 180 && iHSFOvP <= 191
+			Let iHSFOvK := iHSFOvP - 180
+			Let iHSFOvOk := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W" + $iHSFOvK + "/_has")
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_top"
+			Let iHSFOvS := 11 + fHSFOvA + iHSFOvK
+		ElseIf iHSFOvP >= 1000
+			Let iHSFOvK := iHSFOvP - 1000
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMIt" iHSFOvK
+			If Eval IsFormValid rHSFOvB
+				Let iHSFOvOk := 1
+			EndIf
+		EndIf
+		If iHSFOvOk == 1 && iHSFOvS >= 0
+			Let iHSFOvOk := 0
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMSl" iHSFOvS
+			If Eval IsFormValid rHSFOvB
+				Let iHSFOvOk := 1
+			EndIf
+		EndIf
+		If iHSFOvOk == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst" 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dsc" iHSFOvP
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dss" iHSFOvS
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dpx" fHSFOvMx
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dpy" fHSFOvMy
+			PlayerRef.AuxVarSetRef "*OVUMDr" rHSFOvB
+		Else
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst" 3
+		EndIf
+		Return
+	EndIf
+	If fHSFOvSt == 1
+		Let fHSFOvA := fHSFOvMx - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dpx")
+		Let fHSFOvB := fHSFOvMy - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dpy")
+		If fHSFOvA < 0
+			Let fHSFOvA := 0 - fHSFOvA
+		EndIf
+		If fHSFOvB < 0
+			Let fHSFOvB := 0 - fHSFOvB
+		EndIf
+		If fHSFOvA + fHSFOvB < 6
+			Return
+		EndIf
+		; the drag starts: the ghost gets the item's picture, the source is dimmed
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst" 2
+		Let fHSFOvA := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dtg" fHSFOvA
+		; 0.48: picked up
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 5
+		Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMDr"
+		Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+		Call rHSFOvFn rHSFOvB
+		Let fHSFOvC := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/_gw"
+		Let fHSFOvD := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/_gh"
+		Let sHSFOvI := "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/I"
+		Let rHSFOvFn := CompileScript "OVUM\PicPut.gek"
+		Call rHSFOvFn sHSFOvI 0 0 fHSFOvC fHSFOvD 2
+		Let iHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dss"
+		Let iHSFOvP := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dsc"
+		If iHSFOvS < 0
+			; a grid item: Gi/Dm on its tile (in list units like the tile, so it scrolls with it)
+			Let iHSFOvK := iHSFOvP - 1000
+			Let iHSFOvK := PlayerRef.AuxVarGetFlt "*OVUMK" iHSFOvK
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_pool"
+			If iHSFOvK >= 0 && iHSFOvK < fHSFOvA
+				If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Dm") == 1
+					Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C" + $iHSFOvK
+					Let fHSFOvX := GetUIFloat (sHSFOvT + "/x")
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Dm/x" fHSFOvX
+					Let fHSFOvX := GetUIFloat (sHSFOvT + "/_ry")
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Dm/_ry" fHSFOvX
+					Let fHSFOvX := GetUIFloat (sHSFOvT + "/_w")
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Dm/_w" fHSFOvX
+					Let fHSFOvX := GetUIFloat (sHSFOvT + "/_h")
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Dm/_h" fHSFOvX
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Dm/_on" 1
+				EndIf
+			EndIf
+		ElseIf Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Dm") == 1
+			If iHSFOvP >= 180
+				; an OTHER row
+				Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/x"
+				Let fHSFOvY := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/y") + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_ry")
+				Let fHSFOvD := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_rh"
+				Let fHSFOvY := fHSFOvY + (iHSFOvP - 180) * fHSFOvD
+				Let fHSFOvC := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_hw"
+			Else
+				If iHSFOvP >= 170
+					Let iHSFOvK := iHSFOvP - 163
+				Else
+					Let iHSFOvK := iHSFOvP - 100
+				EndIf
+				Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvK
+				Let fHSFOvX := GetUIFloat (sHSFOvT + "/x")
+				Let fHSFOvY := GetUIFloat (sHSFOvT + "/y")
+				Let fHSFOvC := GetUIFloat (sHSFOvT + "/_hw")
+				Let fHSFOvD := GetUIFloat (sHSFOvT + "/_hh")
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dm/x" fHSFOvX
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dm/y" fHSFOvY
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dm/_w" fHSFOvC
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dm/_h" fHSFOvD
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dm/_on" 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/_on" 1
+		Let fHSFOvSt := 2
+	EndIf
+	If fHSFOvSt != 2
+		Return
+	EndIf
+	; dragging: the ghost's middle on the cursor
+	Let fHSFOvA := fHSFOvMx - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/_gw") / 2
+	Let fHSFOvB := fHSFOvMy - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/_gh") / 2
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/x" fHSFOvA
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dg/y" fHSFOvB
+	; the slot under the cursor: green when it takes the item, red when not (only when the slot changes). 0.62: a QUICK
+	; USE field too (target 100 + field, GearQFit.gek: from the grid or a worn slot)
+	Let iHSFOvT := 0 - 1
+	If iHSFOvH >= 100 && iHSFOvH <= 106
+		Let iHSFOvT := iHSFOvH - 100
+	ElseIf iHSFOvH >= 170 && iHSFOvH <= 173
+		Let iHSFOvT := iHSFOvH - 163
+	ElseIf iHSFOvH >= 160 && iHSFOvH <= 167
+		Let iHSFOvT := iHSFOvH - 60
+	EndIf
+	Let iHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dss"
+	If iHSFOvT == iHSFOvS
+		Let iHSFOvT := 0 - 1
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dtg") == iHSFOvT
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dtg" iHSFOvT
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Dh") != 1
+		Return
+	EndIf
+	If iHSFOvT < 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dh/_on" 0
+		Return
+	EndIf
+	Let iHSFOvOk := 0
+	If iHSFOvT >= 100
+		Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMDr"
+		Let rHSFOvFn := CompileScript "OVUM\GearQFit.gek"
+		Let iHSFOvK := iHSFOvT - 100
+		Let iHSFOvOk := Call rHSFOvFn rHSFOvB iHSFOvK
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Q" + $iHSFOvK
+	Else
+		If iHSFOvS < 0
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMDr"
+			Let rHSFOvFn := CompileScript "OVUM\GearFit.gek"
+			Let iHSFOvK := Call rHSFOvFn rHSFOvB iHSFOvT
+			If iHSFOvK > 0
+				Let iHSFOvOk := 1
+			EndIf
+		EndIf
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvT
+	EndIf
+	Let fHSFOvX := GetUIFloat (sHSFOvT + "/x")
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dh/x" fHSFOvX
+	Let fHSFOvX := GetUIFloat (sHSFOvT + "/y")
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dh/y" fHSFOvX
+	Let fHSFOvX := GetUIFloat (sHSFOvT + "/_hw")
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dh/_w" fHSFOvX
+	Let fHSFOvX := GetUIFloat (sHSFOvT + "/_hh")
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dh/_h" fHSFOvX
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dh/_ok" iHSFOvOk
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Dh/_on" 1
+	Sv_Destruct sHSFOvT, sHSFOvI
+
+End

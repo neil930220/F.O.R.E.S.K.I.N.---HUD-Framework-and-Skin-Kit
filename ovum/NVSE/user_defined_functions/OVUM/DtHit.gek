@@ -1,0 +1,23 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. 0.57: what of the DATA page (or OVERALL's RECORDS / REPUTATION) the cursor (panel units) is over. OVUM.dll
+	; (OVUM:Data, _dop 1, datapages.h) tests the shown view's tiles and lights their _hov. 30..32 DATA's sub-tabs,
+	; 40..65 the view's own things, 99 its scroll bar, -1 nothing.
+	Let iHSFOvH := 0 - 1
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P") != 1
+		SetFunctionValue iHSFOvH
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dmx" fHSFOvMx
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dmy" fHSFOvMy
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dhc" iHSFOvH
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dop" 1
+	DispatchEventAlt "OVUM:Data"
+	Let iHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dhc"
+	SetFunctionValue iHSFOvH
+
+End

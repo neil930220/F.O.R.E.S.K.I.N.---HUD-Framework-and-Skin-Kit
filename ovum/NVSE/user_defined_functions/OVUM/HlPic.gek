@@ -1,0 +1,57 @@
+Int iHSFOvK
+Int iHSFOvN
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+Ref rHSFOvI
+Ref rHSFOvFn
+String_Var sHSFOvT
+String_Var sHSFOvB
+
+Begin Function {}
+
+	; 0.32 O.V.U.M. HEALTH (Bald: "treatment will use sperm output"): the TREATMENT cards show the Stimpak's and the
+	; Doctor's Bag's own pictures, found as the GEAR page finds them (Pic.gek: the S.P.E.R.M. index, then S.A.C.K.'s,
+	; else the Pip-Boy icon), put into each card's picture tile I inside the well (PicPut.gek: keeps its shape, as big as
+	; fits). The same editor IDs as HlUse.gek (Stimpak, NVDoctorBag), on their own here too. 0.46: the box the picture
+	; is fitted into comes from the look (the button's _ix _iy _iw _ih).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Bd/I") != 1
+		Return
+	EndIf
+	; 0.62: RadAway / Rad-X too (Br / Bx, when the look has them)
+	Let iHSFOvN := 2
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Bx/I") == 1
+		Let iHSFOvN := 4
+	EndIf
+	Let iHSFOvK := 0
+	While iHSFOvK < iHSFOvN
+		If iHSFOvK == 0
+			Let rHSFOvI := Stimpak
+			Let sHSFOvB := "HUDMainMenu/HSF_Root/OVUM/P/H/Bs"
+		ElseIf iHSFOvK == 1
+			Let rHSFOvI := NVDoctorBag
+			Let sHSFOvB := "HUDMainMenu/HSF_Root/OVUM/P/H/Bd"
+		ElseIf iHSFOvK == 2
+			Let rHSFOvI := RadAway
+			Let sHSFOvB := "HUDMainMenu/HSF_Root/OVUM/P/H/Br"
+		Else
+			Let rHSFOvI := RadX
+			Let sHSFOvB := "HUDMainMenu/HSF_Root/OVUM/P/H/Bx"
+		EndIf
+		If Eval IsFormValid rHSFOvI
+			Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+			Call rHSFOvFn rHSFOvI
+			Let fHSFOvX := GetUIFloat (sHSFOvB + "/_ix")
+			Let fHSFOvY := GetUIFloat (sHSFOvB + "/_iy")
+			Let fHSFOvW := GetUIFloat (sHSFOvB + "/_iw")
+			Let fHSFOvH := GetUIFloat (sHSFOvB + "/_ih")
+			Let sHSFOvT := sHSFOvB + "/I"
+			Let rHSFOvFn := CompileScript "OVUM\PicPut.gek"
+			Call rHSFOvFn sHSFOvT fHSFOvX fHSFOvY fHSFOvW fHSFOvH 6
+		EndIf
+		Let iHSFOvK += 1
+	Loop
+	Sv_Destruct sHSFOvT, sHSFOvB
+
+End

@@ -1,0 +1,52 @@
+String_Var sHSFOvPre
+Int iHSFOvN
+Int iHSFOvI
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+Float fHSFOvX0
+Float fHSFOvY0
+Float fHSFOvX1
+Float fHSFOvY1
+String_Var sHSFOvT
+String_Var sHSFOvG
+
+Begin Function { sHSFOvPre, iHSFOvN }
+
+	; O.V.U.M. 0.25 (GearBuild.gek, once after the GEAR look): the box round the click areas of a group of GEAR tiles
+	; <sHSFOvPre>0 .. <sHSFOvPre><iHSFOvN - 1> (top-level rects of G: x / y, _hw / _hh) into G's _b<pre>x y r b, so that
+	; GearHitG.gek only looks at a group's tiles when the cursor is in its box.
+	Let fHSFOvX0 := 99999
+	Let fHSFOvY0 := 99999
+	Let fHSFOvX1 := 0 - 99999
+	Let fHSFOvY1 := 0 - 99999
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/" + sHSFOvPre + $iHSFOvI
+		Let fHSFOvX := GetUIFloat (sHSFOvT + "/x")
+		Let fHSFOvY := GetUIFloat (sHSFOvT + "/y")
+		Let fHSFOvW := GetUIFloat (sHSFOvT + "/_hw")
+		Let fHSFOvH := GetUIFloat (sHSFOvT + "/_hh")
+		If fHSFOvX < fHSFOvX0
+			Let fHSFOvX0 := fHSFOvX
+		EndIf
+		If fHSFOvY < fHSFOvY0
+			Let fHSFOvY0 := fHSFOvY
+		EndIf
+		If fHSFOvX + fHSFOvW > fHSFOvX1
+			Let fHSFOvX1 := fHSFOvX + fHSFOvW
+		EndIf
+		If fHSFOvY + fHSFOvH > fHSFOvY1
+			Let fHSFOvY1 := fHSFOvY + fHSFOvH
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	Let sHSFOvG := "HUDMainMenu/HSF_Root/OVUM/P/G/_b" + sHSFOvPre
+	SetUIFloat (sHSFOvG + "x") fHSFOvX0
+	SetUIFloat (sHSFOvG + "y") fHSFOvY0
+	SetUIFloat (sHSFOvG + "r") fHSFOvX1
+	SetUIFloat (sHSFOvG + "b") fHSFOvY1
+	Sv_Destruct sHSFOvT, sHSFOvG
+
+End

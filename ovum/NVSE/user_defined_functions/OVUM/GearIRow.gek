@@ -1,0 +1,62 @@
+Int iHSFOvRow
+String_Var sHSFOvL
+String_Var sHSFOvV
+Int iHSFOvIc
+Int iHSFOvTn
+String_Var sHSFOvP
+String_Var sHSFOvF
+
+Begin Function { iHSFOvRow, sHSFOvL, sHSFOvV, iHSFOvIc, iHSFOvTn }
+
+	; O.V.U.M. 0.41b: B.A.N.K.'s InfRow.gek panel 1 - one stat row K<iHSFOvRow> (0..15) of the GEAR INSPECT window Isp:
+	; its glyph, its name (in capitals), its value and the value's tone, then shown (_has 1). GearInf.gek calls it from
+	; the top; GearIsp.gek places the rows in two columns.
+	; iHSFOvIc: 0 shield, 1 wrench (condition), 2 weight, 3 dots (value / weight), 4 crosshair (damage), 5 bolt (DPS),
+	; 6 star (an effect), 7 capsule (addiction), 8 cap (value), 9 cartridges (ammo) - B.A.N.K.'s glyphs, copied to
+	; textures\FORESKIN\Addons\OVUM\bank. iHSFOvTn: 0 plain, 1 lowers something (red), 2 raises something (soft green).
+	If iHSFOvRow < 0 || iHSFOvRow > 15
+		Return
+	EndIf
+	Let sHSFOvP := Sv_Construct "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/Rows/K%g/" iHSFOvRow
+	Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\st_fx.dds"
+	If iHSFOvIc == 0
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\st_shield.dds"
+	ElseIf iHSFOvIc == 1
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\st_cnd.dds"
+	ElseIf iHSFOvIc == 2
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\st_wg.dds"
+	ElseIf iHSFOvIc == 3
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\st_vw.dds"
+	ElseIf iHSFOvIc == 4
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\st_dmg.dds"
+	ElseIf iHSFOvIc == 5
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\st_dps.dds"
+	ElseIf iHSFOvIc == 7
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\st_add.dds"
+	ElseIf iHSFOvIc == 8
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\cur.dds"
+	ElseIf iHSFOvIc == 9
+		Let sHSFOvF := "FORESKIN\Addons\OVUM\bank\cat_ammo.dds"
+	EndIf
+	SetUIString (sHSFOvP + "Ic/filename") (sHSFOvF)
+	Let sHSFOvL := Call (CompileScript "OVUM\Upper.gek") sHSFOvL
+	SetUIString (sHSFOvP + "L/string") (sHSFOvL)
+	SetUIString (sHSFOvP + "V/string") (sHSFOvV)
+	; the value's colour: INF_INK 200 202 202, INF_NEG 176 24 24, INF_POS 110 154 90 (B.A.N.K.'s gen_frame.py colours)
+	If iHSFOvTn == 1
+		SetUIFloat (sHSFOvP + "V/red") 176
+		SetUIFloat (sHSFOvP + "V/green") 24
+		SetUIFloat (sHSFOvP + "V/blue") 24
+	ElseIf iHSFOvTn == 2
+		SetUIFloat (sHSFOvP + "V/red") 110
+		SetUIFloat (sHSFOvP + "V/green") 154
+		SetUIFloat (sHSFOvP + "V/blue") 90
+	Else
+		SetUIFloat (sHSFOvP + "V/red") 200
+		SetUIFloat (sHSFOvP + "V/green") 202
+		SetUIFloat (sHSFOvP + "V/blue") 202
+	EndIf
+	SetUIFloat (sHSFOvP + "_has") 1
+	Sv_Destruct sHSFOvP, sHSFOvF
+
+End

@@ -1,0 +1,95 @@
+Int iHSFOvH
+Int iHSFOvK
+Int iHSFOvJ
+Int iHSFOvL
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvFn
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. HEALTH: a left click let go on a button (HlHit.gek's code) - 300 uses a Stimpak, 301 a Doctor's Bag
+	; (HlUse.gek), then the page is read now and again 5 frames later (the game may take a frame).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Bd") != 1
+		Return
+	EndIf
+	; 0.61: 310 + limb picks that limb (P/H/_lp 1..6) for Aid Addon's Doctor's Bag or, without it, for the game's own
+	; one-limb treatment (HlLs.gek); the same again lets it go
+	If iHSFOvH >= 310 && iHSFOvH <= 315
+		Let iHSFOvK := iHSFOvH - 309
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_lp") == iHSFOvK
+			Let iHSFOvK := 0
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_lp" iHSFOvK
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 1
+		Let rHSFOvFn := CompileScript "OVUM\HlFill.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Return
+	EndIf
+	; 0.62: 302 RadAway, 303 Rad-X (HlUse.gek 12 / 13, the panel stays)
+	If iHSFOvH < 300 || iHSFOvH > 303
+		Return
+	EndIf
+	; 0.61: with Aid Addon its own script heals the bag (a box asks the limb, a fade, an hour): O.V.U.M. closes and
+	; HlBag.gek uses it afterwards and answers the box with the picked limb. Not needed (the picked limb full, or no limb
+	; hurt, or none carried): nothing used, the refused sound, the panel stays
+	If iHSFOvH == 301
+		If Eval (IsModLoaded "Aid Addon.esp") == 1
+			Let rHSFOvFn := CompileScript "OVUM\HlUse.gek"
+			Let iHSFOvK := Call rHSFOvFn 21
+			Let fHSFOvA := Call rHSFOvFn 1
+			If iHSFOvK == 1 && fHSFOvA > 0
+				Let rHSFOvFn := CompileScript "OVUM\HlBag.gek"
+				Call rHSFOvFn 1
+			Else
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 7
+			EndIf
+			Return
+		EndIf
+	EndIf
+	; 0.61, without Aid Addon: a picked limb that the item takes now (the game's own one-limb treatment, HlLs.gek op 1)
+	; is armed just before the use - only when the item will be used (carried, the limb or HP not full), else refused
+	Let iHSFOvL := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_lp"
+	If iHSFOvH > 301
+		Let iHSFOvL := 0
+	EndIf
+	If iHSFOvL > 0
+		Let iHSFOvJ := iHSFOvH - 299
+		Let rHSFOvFn := CompileScript "OVUM\HlLs.gek"
+		If Eval (Call rHSFOvFn 1 iHSFOvJ 0) == 1
+			Let rHSFOvFn := CompileScript "OVUM\HlUse.gek"
+			Let iHSFOvK := iHSFOvJ - 1
+			Let fHSFOvA := Call rHSFOvFn iHSFOvK
+			Let iHSFOvK += 20
+			Let fHSFOvB := Call rHSFOvFn iHSFOvK
+			If fHSFOvA > 0 && fHSFOvB == 1
+				Let iHSFOvL -= 1
+				Let rHSFOvFn := CompileScript "OVUM\HlLs.gek"
+				Call rHSFOvFn 2 iHSFOvJ iHSFOvL
+			Else
+				; the picked limb full (and, for the Stimpak, HP too) or none carried: nothing used
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 7
+				Return
+			EndIf
+		EndIf
+	EndIf
+	Let iHSFOvK := iHSFOvH - 290
+	Let rHSFOvFn := CompileScript "OVUM\HlUse.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let fHSFOvA := Call rHSFOvFn iHSFOvK
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: HEALTH used %g (10 Stimpak 11 Doctor's Bag 12 RadAway 13 Rad-X), %g left" iHSFOvK fHSFOvA
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\HlFill.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_sf" 25
+
+End

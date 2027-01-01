@@ -1,0 +1,43 @@
+Int iHSFOvH
+Int iHSFOvI
+Int iHSFOvN
+Float fHSFOvA
+Ref rHSFOvFn
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. MAP: light what the cursor is over (MpHit.gek's code) - the buttons (Z0..Z3), the marker card; off a marker (600 +
+	; or 590 the player's own) the hover box goes away and the card shows the picked or the nearest marker again.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") != 1
+		Return
+	EndIf
+	Let iHSFOvN := 3
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z3") == 1
+		Let iHSFOvN := 4
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let fHSFOvA := 0
+		If iHSFOvH == 501 + iHSFOvI && iHSFOvI < 3
+			Let fHSFOvA := 1
+		ElseIf iHSFOvH == 505 && iHSFOvI == 3
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/Map/Z" + $iHSFOvI + "/_hov") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	Let fHSFOvA := 0
+	If iHSFOvH == 504
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Cb/_hov" fHSFOvA
+	If iHSFOvH == 590
+	ElseIf iHSFOvH < 600 || iHSFOvH >= 1000
+		Let fHSFOvA := 0 - 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_hi" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Hr/_has" 0
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\MpCard.gek"
+	Call rHSFOvFn
+
+End

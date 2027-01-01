@@ -1,0 +1,69 @@
+Ref rHSFOvQ
+Ref rHSFOvSafe
+Array_Var aHSFOvO
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvId
+Float fHSFOvA
+String_Var sHSFOvP
+String_Var sHSFOvS
+
+Begin Function {}
+
+	; O.V.U.M. MAP: the tracked quest (JIP GetActiveQuest) - name, its open objectives (6 at most), how many of its
+	; targets are on this map (OVUM.dll Map/_qn).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Qo5") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/Map"
+	Let rHSFOvSafe := CompileScript "FORESKIN\StrSafe.gek"
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		SetUIFloat (sHSFOvP + "/Qo" + $iHSFOvI + "/_has") 0
+		Let iHSFOvI += 1
+	Loop
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_qn"
+	Let sHSFOvS := Sv_Construct "TRACKED QUEST    -    %g ON THIS MAP" fHSFOvA
+	SetUIString (sHSFOvP + "/Qh/string") (sHSFOvS)
+	Let rHSFOvQ := GetActiveQuest
+	If Eval IsFormValid rHSFOvQ
+	Else
+		Let sHSFOvS := "NONE  -  TRACK ONE IN TASKS"
+		SetUIString (sHSFOvP + "/Qn/string") (sHSFOvS)
+		Sv_Destruct sHSFOvP, sHSFOvS
+		Return
+	EndIf
+	Let sHSFOvS := GetName rHSFOvQ
+	If Eval IsFormValid rHSFOvSafe
+		Let sHSFOvS := Call rHSFOvSafe sHSFOvS
+	EndIf
+	If Eval (Sv_Length sHSFOvS) > 46
+		Let sHSFOvS := sHSFOvS[0:43] + ".."
+	EndIf
+	SetUIString (sHSFOvP + "/Qn/string") (sHSFOvS)
+	Let aHSFOvO := GetQuestObjectives rHSFOvQ 0
+	Let iHSFOvN := Ar_Size aHSFOvO
+	If iHSFOvN > 6
+		Let iHSFOvN := 6
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let iHSFOvId := aHSFOvO[iHSFOvI]
+		Let sHSFOvS := GetObjectiveText rHSFOvQ iHSFOvId
+		If Eval IsFormValid rHSFOvSafe
+			Let sHSFOvS := Call rHSFOvSafe sHSFOvS
+		EndIf
+		If Eval (Sv_Length sHSFOvS) > 96
+			Let sHSFOvS := sHSFOvS[0:93] + ".."
+		EndIf
+		If Eval (Sv_Length sHSFOvS) < 1
+			Let sHSFOvS := "-"
+		EndIf
+		SetUIString (sHSFOvP + "/Qo" + $iHSFOvI + "/T/string") (sHSFOvS)
+		SetUIFloat (sHSFOvP + "/Qo" + $iHSFOvI + "/_has") 1
+		Let iHSFOvI += 1
+	Loop
+	Let aHSFOvO := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvS
+
+End

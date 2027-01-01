@@ -1,0 +1,79 @@
+Ref rHSFOvPk
+Ref rHSFOvSafe
+Float fHSFOvA
+Float fHSFOvPn
+Float fHSFOvPs
+String_Var sHSFOvS
+String_Var sHSFOvI
+String_Var sHSFOvN
+
+Begin Function {}
+
+	; O.V.U.M. SKILLS / PERKS: the detail of the picked perk (S/_ps): name, TRAIT or RANK n, its Pip-Boy picture
+	; (xNVSE GetTexturePath - the perk's icon, a path under textures\) and its description (JIP GetFormDescription,
+	; cut at 1200 letters).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Ds") != 1
+		Return
+	EndIf
+	Let fHSFOvPn := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pn"
+	Let fHSFOvPs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_ps"
+	Let sHSFOvN := " "
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/_has" 0
+	Let sHSFOvI := "FORESKIN\Prompt\none.dds"
+	If fHSFOvPn < 1
+		; (_has 1: the line "Select a perk or trait" goes)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Im/filename" (sHSFOvI)
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/_has" 1
+		Let sHSFOvS := "NO PERKS YET"
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Nm/string" (sHSFOvS)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Kd/string" (sHSFOvN)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Ds/string" (sHSFOvN)
+		Sv_Destruct sHSFOvS, sHSFOvN, sHSFOvI
+		Return
+	EndIf
+	Let rHSFOvPk := PlayerRef.AuxVarGetRef "*OVUMPk" fHSFOvPs
+	If Eval IsFormValid rHSFOvPk
+	Else
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Nm/string" (sHSFOvN)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Kd/string" (sHSFOvN)
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Ds/string" (sHSFOvN)
+		Sv_Destruct sHSFOvN, sHSFOvI
+		Return
+	EndIf
+	Let sHSFOvS := GetName rHSFOvPk
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Nm/string" (sHSFOvS)
+	Let fHSFOvA := GetPerkFlag rHSFOvPk 0
+	If fHSFOvA == 1
+		Let sHSFOvS := "TRAIT"
+	Else
+		Let fHSFOvA := PlayerRef.HasPerkRank rHSFOvPk
+		Let sHSFOvS := Sv_Construct "PERK    RANK %g" fHSFOvA
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Kd/string" (sHSFOvS)
+	; 0.48: a perk without a picture keeps its header (an empty picture)
+	Let sHSFOvS := GetTexturePath rHSFOvPk
+	If Eval (Sv_Length sHSFOvS) > 4
+		Let sHSFOvI := sHSFOvS
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Im/filename" (sHSFOvI)
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/_has" 1
+	Let sHSFOvS := GetFormDescription rHSFOvPk
+	If Eval (Sv_Length sHSFOvS) > 1200
+		Let sHSFOvS := sHSFOvS[0:1199]
+	EndIf
+	; no % on screen: the game reads it as a format code and crashes (FORESKIN StrSafe.gek, "+10% XP")
+	If Eval (Sv_Find "%" sHSFOvS) >= 0
+		Let rHSFOvSafe := CompileScript "FORESKIN\StrSafe.gek"
+		If Eval IsFormValid rHSFOvSafe
+			Let sHSFOvS := Call rHSFOvSafe sHSFOvS
+		EndIf
+	EndIf
+	If Eval (Sv_Length sHSFOvS) < 1
+		Let sHSFOvS := sHSFOvN
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Pd/Ds/string" (sHSFOvS)
+	; 0.60: F11 "Perk pictures: Vault Boy" - OVUM.dll fits Im's picture into Pd/Vb (vbicons.h)
+	DispatchEventAlt "OVUM:Icons"
+	Sv_Destruct sHSFOvS, sHSFOvI, sHSFOvN
+
+End

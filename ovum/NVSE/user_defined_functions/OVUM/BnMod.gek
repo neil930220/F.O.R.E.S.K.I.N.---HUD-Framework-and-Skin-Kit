@@ -1,0 +1,123 @@
+Int iHSFOvOp
+Int iHSFOvArg
+Int iHSFOvI
+Int iHSFOvK
+Int iHSFOvR
+Float fHSFOvA
+Float fHSFOvM
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+Ref rHSFOvB
+Ref rHSFOvM
+Ref rHSFOvR
+Ref rHSFOvFn
+String_Var sHSFOvT
+String_Var sHSFOvI
+
+Begin Function { iHSFOvOp, iHSFOvArg }
+
+	; O.V.U.M. 0.59 WEAPON MODS (tile G/Mdf; OVUM.dll OVUM:Bench builds the cards and the numbers and fits the mod - this
+	; script puts the pictures, plays the sounds and takes a worn weapon off and on again, as the stock mod menu does).
+	; iHSFOvOp 9 the pictures (the weapon, each card's mod: GetWeaponItemMod with the card's slot _k). 4 card iHSFOvArg
+	; clicked: pick / unpick (_ckr 1; 0 = fitted or not carried: refused). 6 FIT MOD (_snd 1 = fitted; _worn, _hp, _mf =
+	; the copy now).
+	Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMBr"
+	If Eval IsFormValid rHSFOvB
+	Else
+		Return
+	EndIf
+	If iHSFOvOp == 4
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_ckr" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_ck" iHSFOvArg
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_op" 4
+		PlayerRef.DispatchEventAlt "OVUM:Bench"
+		Let iHSFOvR := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_ckr"
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		If iHSFOvR == 1
+			Call rHSFOvFn 1
+		Else
+			Call rHSFOvFn 7
+		EndIf
+		Return
+	EndIf
+	If iHSFOvOp == 6
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/Go/_act") != 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+			Return
+		EndIf
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq") > 0
+			; 0.62.3: the last fitted weapon is not back in hand yet (BnEq.gek) - no change meanwhile
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+			Return
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_snd" 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_op" 6
+		PlayerRef.DispatchEventAlt "OVUM:Bench"
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_snd") != 1
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+			Return
+		EndIf
+		Let rHSFOvFn := CompileScript "OVUM\BnSnd.gek"
+		Call rHSFOvFn 2
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_hp"
+		Let fHSFOvM := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_mf"
+		PlayerRef.AuxVarSetFlt "*OVUMSh1" fHSFOvA
+		PlayerRef.AuxVarSetFlt "*OVUMSh2" fHSFOvM
+		PlayerRef.AuxVarSetRef "*OVUMSel" rHSFOvB
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_worn") == 1
+			; worn: off and on again, so the game builds it with the new part (the stock menu unequips at open and
+			; equips at close, 0x0088C790 / 0x0088C650). The very copy: by its new condition and mods (GearStk.gek kind 2).
+			; 0.62.3 (game run 01-01 18:48: "still marked worn before 1", then the hands empty): put back some frames later,
+			; once the game has let go of it - BnEq.gek from Tick.gek, exactly this copy, checked, one more try
+			PlayerRef.UnequipItem rHSFOvB 0 1
+			PlayerRef.AuxVarSetRef "*OVUMMeB" rHSFOvB
+			PlayerRef.AuxVarSetFlt "*OVUMMeH" fHSFOvA
+			PlayerRef.AuxVarSetFlt "*OVUMMeM" fHSFOvM
+			Let rHSFOvFn := CompileScript "OVUM\BnEq.gek"
+			Call rHSFOvFn 1
+		ElseIf Eval (PlayerRef.AuxVarGetFlt "*OVUMAk") == 2
+			PlayerRef.AuxVarSetFlt "*OVUMAh" fHSFOvA
+			PlayerRef.AuxVarSetFlt "*OVUMAm" fHSFOvM
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" 3
+		Let iHSFOvOp := 9
+	EndIf
+	If iHSFOvOp == 9
+		Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+		Call rHSFOvFn rHSFOvB
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_ix"
+		Let fHSFOvY := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_iy"
+		Let fHSFOvW := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_iw"
+		Let fHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/_ih"
+		Let sHSFOvI := "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/I"
+		Let rHSFOvFn := CompileScript "OVUM\PicPut.gek"
+		Call rHSFOvFn sHSFOvI fHSFOvX fHSFOvY fHSFOvW fHSFOvH 8
+		Let iHSFOvI := 0
+		While iHSFOvI < 3
+			Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf/C" + $iHSFOvI
+			If Eval (GetUIFloat (sHSFOvT + "/_has")) == 1
+				Let iHSFOvK := GetUIFloat (sHSFOvT + "/_k")
+				Let rHSFOvM := GetWeaponItemMod iHSFOvK rHSFOvB
+				If Eval IsFormValid rHSFOvM
+					Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+					Call rHSFOvFn rHSFOvM
+					Let fHSFOvX := GetUIFloat (sHSFOvT + "/_ix")
+					Let fHSFOvY := GetUIFloat (sHSFOvT + "/_iy")
+					Let fHSFOvW := GetUIFloat (sHSFOvT + "/_iw")
+					Let fHSFOvH := GetUIFloat (sHSFOvT + "/_ih")
+					Let sHSFOvI := sHSFOvT + "/I"
+					Let rHSFOvFn := CompileScript "OVUM\PicPut.gek"
+					Call rHSFOvFn sHSFOvI fHSFOvX fHSFOvY fHSFOvW fHSFOvH 2
+				EndIf
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+	EndIf
+	Sv_Destruct sHSFOvT, sHSFOvI
+
+End

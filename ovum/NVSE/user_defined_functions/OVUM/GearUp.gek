@@ -1,0 +1,182 @@
+Int iHSFOvP
+Int iHSFOvH
+Int iHSFOvBtn
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvR
+Int iHSFOvS
+Int iHSFOvT
+Int iHSFOvF
+Int iHSFOvI
+Float fHSFOvSt
+Float fHSFOvA
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvCs
+Int iHSFOvSd
+Ref rHSFOvB
+Ref rHSFOvFn
+
+Begin Function { iHSFOvP, iHSFOvH, iHSFOvBtn, fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. 0.41: a button let go on the GEAR page (Tick.gek, before its click): iHSFOvP = what it was pressed on,
+	; iHSFOvH = what it is over now (GearHit codes), iHSFOvBtn 1 left / 2 right / 0 Esc. Returns 1 when it took the
+	; event (Tick then does no click / does not close O.V.U.M.):
+	; - a drag (G _dst 2, GearDrag.gek) ends: left = the drop. A grid item on a slot that takes it (GearFit.gek): equip,
+	;   or on SIDEARM / MELEE onto a hotkey. A worn item (slot, OTHER row) on the grid: unequip (SIDEARM / MELEE: the
+	;   hotkey taken off). 0.62: anything dragged on a QUICK USE field: that hotkey (GearQFit.gek, key 2 refused).
+	;   Anywhere else, Esc, the right button: nothing.
+	; - the right-click menu Mn is open (GearMn.gek): a left click on a row (193 + row) does the row's _act (GearDo.gek,
+	;   9 = INSPECT: GearIsp.gek) - 0.41b B.A.N.K.'s rules, see below.
+	; - 0.41b: the INSPECT window Isp (GearIsp.gek): Esc closes it, clicks on it stay there.
+	; - 0.59: a bench window (BnUp.gek) before all of that: Esc, the right button, its X, a click outside close it.
+	Let iHSFOvR := 0
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi") != 1
+		SetFunctionValue iHSFOvR
+		Return
+	EndIf
+	; 0.59: an open bench window (REPAIR / WEAPON MODS / DROP...) takes every button first (BnUp.gek)
+	Let rHSFOvFn := CompileScript "OVUM\BnUp.gek"
+	Let iHSFOvR := Call rHSFOvFn iHSFOvP iHSFOvH iHSFOvBtn
+	If iHSFOvR == 1
+		SetFunctionValue iHSFOvR
+		Return
+	EndIf
+	Let fHSFOvSt := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst"
+	If fHSFOvSt == 2
+		; 0.48: the sound of the drop - 6 put back, 7 the slot does not take it, 0 = GearDo.gek has its own
+		Let iHSFOvSd := 6
+		If iHSFOvBtn == 1
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMDr"
+			Let iHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dss"
+			Let iHSFOvT := 0 - 1
+			If iHSFOvH >= 100 && iHSFOvH <= 106
+				Let iHSFOvT := iHSFOvH - 100
+			ElseIf iHSFOvH >= 170 && iHSFOvH <= 173
+				Let iHSFOvT := iHSFOvH - 163
+			EndIf
+			; 0.48: which copy of it was dragged (GearDo.gek)
+			Let rHSFOvFn := CompileScript "OVUM\GearSet.gek"
+			Call rHSFOvFn 1
+			Let rHSFOvFn := CompileScript "OVUM\GearDo.gek"
+			If iHSFOvH >= 160 && iHSFOvH <= 167
+				; 0.62: on a QUICK USE field (empty or not, from the grid or a worn slot): that hotkey (GearDo.gek 6 sounds)
+				Let iHSFOvI := iHSFOvH - 160
+				Let rHSFOvFn := CompileScript "OVUM\GearQFit.gek"
+				Let iHSFOvF := Call rHSFOvFn rHSFOvB iHSFOvI
+				If iHSFOvF == 1
+					Let iHSFOvSd := 0
+					Let iHSFOvI += 1
+					Let rHSFOvFn := CompileScript "OVUM\GearDo.gek"
+					Call rHSFOvFn 6 rHSFOvB iHSFOvI
+				Else
+					Let iHSFOvSd := 7
+				EndIf
+			ElseIf iHSFOvS < 0
+				If iHSFOvT >= 0
+					Let rHSFOvFn := CompileScript "OVUM\GearFit.gek"
+					Let iHSFOvF := Call rHSFOvFn rHSFOvB iHSFOvT
+					Let rHSFOvFn := CompileScript "OVUM\GearDo.gek"
+					Let iHSFOvSd := 0
+					If iHSFOvF == 1
+						Call rHSFOvFn 2 rHSFOvB 0
+					ElseIf iHSFOvF > 10
+						Let iHSFOvF -= 10
+						Call rHSFOvFn 6 rHSFOvB iHSFOvF
+					Else
+						Let iHSFOvSd := 7
+					EndIf
+				EndIf
+			Else
+				; a worn item let go over the grid window
+				Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gix"
+				Let fHSFOvY := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_giy"
+				Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cs"
+				Let fHSFOvA := fHSFOvCs * (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cols")
+				If fHSFOvMx >= fHSFOvX && fHSFOvMx < fHSFOvX + fHSFOvA && fHSFOvMy >= fHSFOvY
+					Let fHSFOvA := fHSFOvCs * (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rows")
+					If fHSFOvMy < fHSFOvY + fHSFOvA
+						Let iHSFOvSd := 0
+						If iHSFOvS == 5 || iHSFOvS == 6
+							Let iHSFOvI := PlayerRef.AuxVarGetFlt "*OVUMSk" iHSFOvS
+							Call rHSFOvFn 7 rHSFOvB iHSFOvI
+						Else
+							Call rHSFOvFn 1 rHSFOvB 0
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		If iHSFOvSd > 0
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn iHSFOvSd
+		EndIf
+		Let rHSFOvFn := CompileScript "OVUM\GearDrX.gek"
+		Call rHSFOvFn
+		If iHSFOvBtn != 1
+			; cancelled with the left button still down: no new drag until it is let go (GearDrag.gek)
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst" 3
+		EndIf
+		Let iHSFOvR := 1
+	ElseIf fHSFOvSt != 0 && iHSFOvBtn == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_dst" 0
+	EndIf
+	If iHSFOvR == 0
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_on") == 1
+			; 0.41b, B.A.N.K.'s menu rules (Ctx.gek op 1): a left click on a row that can be used does it and
+			; closes the menu; on a dim row nothing happens (it stays open); anywhere else it just closes. A right click
+			; closes it and is not taken: on an item Tick.gek opens the menu again there. Esc closes it.
+			Let iHSFOvF := 0
+			Let iHSFOvR := 1
+			If iHSFOvBtn == 1 && iHSFOvP == iHSFOvH && iHSFOvH >= 193 && iHSFOvH <= 198
+				Let iHSFOvI := iHSFOvH - 193
+				Let fHSFOvA := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Mn/R" + $iHSFOvI + "/_en")
+				If fHSFOvA != 1
+					Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+					Call rHSFOvFn 7
+					SetFunctionValue iHSFOvR
+					Return
+				EndIf
+				Let iHSFOvF := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Mn/R" + $iHSFOvI + "/_act")
+			EndIf
+			If iHSFOvBtn == 2
+				Let iHSFOvR := 0
+			EndIf
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMMr"
+			Let rHSFOvFn := CompileScript "OVUM\GearMn.gek"
+			Call rHSFOvFn 0 0 0
+			; 0.48: the actions 1..5 sound in GearDo.gek
+			If iHSFOvF == 9
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 1
+			EndIf
+			If iHSFOvF >= 1 && iHSFOvF <= 5
+				Let rHSFOvFn := CompileScript "OVUM\GearDo.gek"
+				Call rHSFOvFn iHSFOvF rHSFOvB 0
+			ElseIf iHSFOvF == 9
+				; INSPECT: B.A.N.K.'s INSPECT window on the item (GearIsp.gek op 2)
+				Let rHSFOvFn := CompileScript "OVUM\GearIsp.gek"
+				Call rHSFOvFn 2 0 0 rHSFOvB
+			ElseIf iHSFOvF >= 10 && iHSFOvF <= 12
+				; 0.59: REPAIR, MODS, DROP... - a bench window on the selected copy (BnOpen.gek 1 / 2 / 3)
+				Let iHSFOvI := iHSFOvF - 9
+				Let rHSFOvFn := CompileScript "OVUM\BnOpen.gek"
+				Call rHSFOvFn iHSFOvI rHSFOvB
+			EndIf
+			SetFunctionValue iHSFOvR
+			Return
+		EndIf
+		; 0.41b: the INSPECT window - Esc closes it; a click let go on it (or pressed on it) stays there
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_on") == 1
+			If iHSFOvBtn == 0
+				Let rHSFOvFn := CompileScript "OVUM\GearIsp.gek"
+				Call rHSFOvFn 3 1 0 PlayerRef
+				Let iHSFOvR := 1
+			ElseIf iHSFOvP == 199 || iHSFOvH == 199
+				Let iHSFOvR := 1
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvR
+
+End

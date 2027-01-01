@@ -1,0 +1,32 @@
+Int iHSFOvI
+String_Var sHSFOvK
+String_Var sHSFOvV
+Int iHSFOvH
+String_Var sHSFOvT
+String_Var sHSFOvW
+Float fHSFOvX
+
+Begin Function { iHSFOvI, sHSFOvK, sHSFOvV, iHSFOvH }
+
+	; O.V.U.M. OVERALL: one STATISTICS row R<iHSFOvI> (OvBuild.gek: 0..16 the left column, 17..33 the right one) - key,
+	; value, iHSFOvH 1 = a section header (its plate shown, the key further left). A value longer than 44 letters is
+	; cut (a column is 510 wide). 0.23: the key's x on a normal / header row is the row's trait _kx / _kxh (look file).
+	Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/O/R" + $iHSFOvI
+	Let sHSFOvW := sHSFOvV
+	If Eval (Sv_Length sHSFOvW) > 44
+		Let sHSFOvW := sHSFOvW[0:40] + ".."
+	EndIf
+	SetUIString (sHSFOvT + "/K/string") (sHSFOvK)
+	SetUIString (sHSFOvT + "/V/string") (sHSFOvW)
+	SetUIFloat (sHSFOvT + "/_hd") iHSFOvH
+	If iHSFOvH == 1
+		Let fHSFOvX := GetUIFloat (sHSFOvT + "/_kxh")
+	Else
+		Let fHSFOvX := GetUIFloat (sHSFOvT + "/_kx")
+	EndIf
+	If fHSFOvX >= 0
+		SetUIFloat (sHSFOvT + "/K/x") fHSFOvX
+	EndIf
+	Sv_Destruct sHSFOvT, sHSFOvW
+
+End

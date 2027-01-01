@@ -1,0 +1,42 @@
+Float fHSFOvF
+Float fHSFOvWx
+Float fHSFOvWy
+Float fHSFOvSz
+Float fHSFOvOx
+Float fHSFOvOy
+Float fHSFOvAx
+Float fHSFOvAy
+Float fHSFOvWs
+Ref rHSFOvFn
+
+Begin Function { fHSFOvF, fHSFOvWx, fHSFOvWy }
+
+	; O.V.U.M. MAP: zoom by fHSFOvF (1.25 a wheel notch, 2 a click, 0.5 a right click) keeping the map point under the
+	; window point fHSFOvWx / fHSFOvWy where it is. Counted from where the view is going (the target), so quick
+	; notches add up; it glides there (MpGo.gek 2).
+	Let fHSFOvSz := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tsz"
+	Let fHSFOvOx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tox"
+	Let fHSFOvOy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_toy"
+	If fHSFOvSz < 1
+		Return
+	EndIf
+	Let fHSFOvAx := (fHSFOvWx - fHSFOvOx) / fHSFOvSz
+	Let fHSFOvAy := (fHSFOvWy - fHSFOvOy) / fHSFOvSz
+	Let fHSFOvSz := fHSFOvSz * fHSFOvF
+	; (0.30: the local map goes down to the window's side - MpGo.gek keeps each map's own range)
+	Let fHSFOvWs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/width"
+	If fHSFOvSz < fHSFOvWs
+		Let fHSFOvSz := fHSFOvWs
+	ElseIf fHSFOvSz > 10 * fHSFOvWs
+		Let fHSFOvSz := 10 * fHSFOvWs
+	EndIf
+	Let fHSFOvOx := fHSFOvWx - fHSFOvAx * fHSFOvSz
+	Let fHSFOvOy := fHSFOvWy - fHSFOvAy * fHSFOvSz
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ax" fHSFOvAx
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ay" fHSFOvAy
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_asx" fHSFOvWx
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_asy" fHSFOvWy
+	Let rHSFOvFn := CompileScript "OVUM\MpGo.gek"
+	Call rHSFOvFn fHSFOvSz fHSFOvOx fHSFOvOy 2
+
+End

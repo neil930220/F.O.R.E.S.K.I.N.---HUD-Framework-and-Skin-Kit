@@ -1,0 +1,32 @@
+Int iHSFOvH
+Int iHSFOvS
+Ref rHSFOvFn
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. 0.57: a left click on the DATA page or OVERALL's RECORDS / REPUTATION (DtHit.gek's codes). 30..32 = DATA's
+	; sub-tabs NOTES / CHALLENGES / RADIO (the view stays picked for the session); the rest goes to OVUM.dll (OVUM:Data,
+	; _dop 2), which answers with the sound to play.
+	If iHSFOvH >= 30 && iHSFOvH <= 32
+		Let iHSFOvS := iHSFOvH - 30
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/D/_sub") == iHSFOvS
+			Return
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/D/_sub" iHSFOvS
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn 2
+		Let rHSFOvFn := CompileScript "OVUM\DtShow.gek"
+		Call rHSFOvFn iHSFOvS
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dsn" 0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dcode" iHSFOvH
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dop" 2
+	DispatchEventAlt "OVUM:Data"
+	Let iHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dsn"
+	If iHSFOvS > 0
+		Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+		Call rHSFOvFn iHSFOvS
+	EndIf
+
+End

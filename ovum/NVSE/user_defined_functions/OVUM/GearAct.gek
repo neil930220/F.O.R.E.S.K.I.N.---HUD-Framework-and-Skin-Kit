@@ -1,0 +1,21 @@
+Begin Function {}
+
+	; O.V.U.M. M2: do what the card's button says for the selection. 0.41: the action is GearPri.gek's (a worn slot
+	; or OTHER row: unequip; a hotkey weapon, a weapon or apparel in the grid: equip; aid: use; ammo the weapon in hand
+	; takes: load), done by GearDo.gek.
+	Ref rHSFOvB
+	Ref rHSFOvFn
+	Int iHSFOvDo
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi") != 1
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\GearPri.gek"
+	Let iHSFOvDo := Call rHSFOvFn
+	If iHSFOvDo > 0
+		Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMMr"
+		Let rHSFOvFn := CompileScript "OVUM\GearDo.gek"
+		Call rHSFOvFn iHSFOvDo rHSFOvB 0
+	EndIf
+
+End

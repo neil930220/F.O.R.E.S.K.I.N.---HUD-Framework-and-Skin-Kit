@@ -1,0 +1,94 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvN
+Float fHSFOvH
+Float fHSFOvT
+Float fHSFOvDg
+Float fHSFOvRw
+Ref rHSFOvFn
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; 0.32 O.V.U.M. SKILLS / PERKS: the mouse wheel scrolls the perk list (Bald: "perk will use scroll"), every frame
+	; from Tick.gek while SKILLS shows. S/_pp is the first row shown (a place in the list, 0.32 - it was a page),
+	; 3 rows a notch, kept inside 0 .. count - rows. The wheel is read raw (the game does not get it while O.V.U.M. is open).
+	; 0.33 (Bald: "remove page stuff, add scroll bar"): while the left button is held after a press on the scroll bar
+	; Pv/Ps (Tick.gek _mp = 2 + SkHit's 232), the thumb's middle follows the cursor (fMx / fMy = panel units) - a press
+	; on the track jumps there. The bar stays lit while it is dragged.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps") != 1
+		Return
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sub") != 1
+		Return
+	EndIf
+	; 0.47: the number of perk rows comes from the look (Pv _rows: 19 in the full-screen look, 13 before - no trait = 13)
+	Let fHSFOvRw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/_rows"
+	If fHSFOvRw < 1
+		Let fHSFOvRw := 13
+	EndIf
+	Let fHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pn"
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pp"
+	Let fHSFOvDg := 0
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp") == 234
+		Let fHSFOvDg := 1
+	EndIf
+	; the bar lit: cursor on it (Tick.gek _hv) or dragged
+	Let fHSFOvB := fHSFOvDg
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv") == 232
+		Let fHSFOvB := 1
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_hov") != fHSFOvB
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_hov" fHSFOvB
+	EndIf
+	If fHSFOvDg == 1
+		If fHSFOvN <= fHSFOvRw
+			Return
+		EndIf
+		Let fHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_hh"
+		Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/_th"
+		Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Ps/y"
+		If fHSFOvH - fHSFOvT < 1
+			Return
+		EndIf
+		Let fHSFOvB := (fHSFOvMy - fHSFOvB - fHSFOvT / 2) / (fHSFOvH - fHSFOvT)
+		If fHSFOvB < 0
+			Let fHSFOvB := 0
+		EndIf
+		If fHSFOvB > 1
+			Let fHSFOvB := 1
+		EndIf
+		Let fHSFOvB := Floor (fHSFOvB * (fHSFOvN - fHSFOvRw) + 0.5)
+	Else
+		Let fHSFOvB := 0
+		If IsKeyPressed 264 2
+			Let fHSFOvB := 0 - 3
+		ElseIf IsKeyPressed 265 2
+			Let fHSFOvB := 3
+		EndIf
+		If fHSFOvB == 0
+			Return
+		EndIf
+		Let fHSFOvB += fHSFOvA
+	EndIf
+	If fHSFOvB > fHSFOvN - fHSFOvRw
+		Let fHSFOvB := fHSFOvN - fHSFOvRw
+	EndIf
+	If fHSFOvB < 0
+		Let fHSFOvB := 0
+	EndIf
+	If fHSFOvB != fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pp" fHSFOvB
+		; 0.48: the scroll tick, a wheel notch only
+		If fHSFOvDg == 0
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 4
+		EndIf
+		Let rHSFOvFn := CompileScript "OVUM\SkPerks.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	EndIf
+
+End

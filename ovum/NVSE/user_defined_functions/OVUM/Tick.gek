@@ -1,0 +1,711 @@
+Array_Var aHSFOvPl
+Begin Function {}
+
+	; O.V.U.M. every frame (game + menu mode).
+	; - Handing over to the game's Pip-Boy (Stock.gek): only that, the key is the game's meanwhile.
+	; - Game mode: keep control 14 (Pip-Boy) switched off so the game does not open its Pip-Boy, and read the key
+	;   raw (IsKeyPressed k 2 still sees a switched-off key - OVUMPROBE 2026-12-17). A tap (shorter than _hold ms)
+	;   opens / closes O.V.U.M., holding it switches the Pip-Boy light (JIP TogglePipBoyLight).
+	; - O.V.U.M. open: take back controls another mod switched on, Esc closes, the cursor lights tabs / buttons, a
+	;   left click picks one. M2: on GEAR also the slots / grid items (GearHit / GearHov / GearClick), right click = act.
+	;   M4: on SKILLS the sub-tabs, perk rows and pages (SkHit / SkHov / SkClick, codes 200 and up).
+	;   M3: on HEALTH the Stimpak / Doctor's Bag buttons (HlHit / HlHov / HlClick, codes 300 and up).
+	;   M5: on TASKS the sub-tabs, quest rows, pages and TRACK (TkHit / TkHov / TkClick, codes 400 and up).
+	;   M6: on MAP the map, its markers and the zoom buttons (MpHit / MpHov / MpClick, codes 500 and up, markers 600 +).
+	;   0.10: a left click picks a marker (FAST TRAVEL on the card, MpAct), a right click puts the player's own marker.
+	;   0.12: on OVERALL the sub-tabs (OvHit / OvHov / OvClick, codes 20..22) and the live player picture (OvPv).
+	Int iHSFOvM
+	Int iHSFOvP
+	Int iHSFOvL
+	Int iHSFOvH
+	Int iHSFOvI
+	Float fHSFOvA
+	Float fHSFOvNow
+	Float fHSFOvOn
+	Float fHSFOvMx
+	Float fHSFOvMy
+	Float fHSFOvPx
+	Float fHSFOvPy
+	Float fHSFOvW
+	Float fHSFOvH
+	Float fHSFOvX
+	Float fHSFOvY
+	Float fHSFOvS
+	Int iHSFOvJ
+	Int iHSFOvTb
+	Int iHSFOvGu
+Float fHSFOvB
+Ref rHSFOvFn
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM") != 1
+		Return
+	EndIf
+	; switched off at a later load of this game session (Boot.gek gave control 14 back)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_en") != 1
+		Return
+	EndIf
+	; 0.61: a Doctor's Bag used after the panel closed (HlBag.gek) - also in menu mode: it answers Aid Addon's box
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs") > 0
+		Let rHSFOvFn := CompileScript "OVUM\HlBag.gek"
+		Call rHSFOvFn 2
+	EndIf
+	; 0.62.3: the worn weapon put back in hand some frames after FIT MOD (BnEq.gek) - also with the panel closed
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_meq") > 0
+		Let rHSFOvFn := CompileScript "OVUM\BnEq.gek"
+		Call rHSFOvFn 2
+	EndIf
+	; 0.61: a limb armed for the game's one-limb treatment (HlLs.gek) is let go 20 frames after the use, with its log line
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lsw") > 0
+		Let rHSFOvFn := CompileScript "OVUM\HlLs.gek"
+		Call rHSFOvFn 4 0 0
+	EndIf
+	Let iHSFOvM := MenuMode
+	; the Pip-Boy key or its mouse button, raw (PbKey.gek)
+	Let rHSFOvFn := CompileScript "OVUM\PbKey.gek"
+	Let iHSFOvP := Call rHSFOvFn
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_stk"
+	If fHSFOvA > 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kp" iHSFOvP
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kh" 1
+		Let rHSFOvFn := CompileScript "OVUM\Stock.gek"
+		Call rHSFOvFn 2
+		Return
+	EndIf
+	; the F11 editor is open: the keys are typed there. Its start closes the panel (EditStart.gek)
+	If iHSFOvM == 0
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/_HSF+SysIsEditing"
+		If fHSFOvA == 1
+			Let rHSFOvFn := CompileScript "OVUM\Follow.gek"
+			Call rHSFOvFn iHSFOvP
+			Return
+		EndIf
+	EndIf
+	If iHSFOvM != 0
+		; a menu (console, dialogue, a container ...): an open panel closes, the keys are the game's (Halt.gek), only
+		; follow them, so letting go of one later is no tap
+		Let rHSFOvFn := CompileScript "OVUM\Follow.gek"
+		Call rHSFOvFn iHSFOvP
+		; 0.37: the game's Pip-Boy came up within 1 s after one of our hotkeys = lStewieAl's Tweaks did not see DisableKey
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_last"
+		If fHSFOvA > 0
+			Let fHSFOvNow := GetTimePlayed 0
+			If fHSFOvNow - fHSFOvA < 1000
+				Let iHSFOvL := 0
+				Let iHSFOvJ := MenuMode 1002
+				Let iHSFOvL += iHSFOvJ
+				Let iHSFOvJ := MenuMode 1003
+				Let iHSFOvL += iHSFOvJ
+				Let iHSFOvJ := MenuMode 1023
+				Let iHSFOvL += iHSFOvJ
+				If iHSFOvL > 0
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_last" 0
+					Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+					If fHSFOvA == 1
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: hotkey still opened the Pip-Boy - lStewieAl's Tweaks did not see DisableKey"
+					EndIf
+				EndIf
+			Else
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_last" 0
+			EndIf
+		EndIf
+		Let rHSFOvFn := CompileScript "OVUM\Halt.gek"
+		Call rHSFOvFn
+		Return
+	EndIf
+	Let iHSFOvI := IsControlDisabled 14
+	If iHSFOvI == 0
+		DisableControl 14
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_own" 1
+	EndIf
+
+	Let fHSFOvNow := GetTimePlayed 0
+	Let fHSFOvOn := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on"
+	If fHSFOvOn == 1
+		; dead with the panel open: closed, nothing drawn
+		Let iHSFOvJ := PlayerRef.GetDead
+		If iHSFOvJ == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpo" 0
+			Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+			Call rHSFOvFn 0
+			Return
+		EndIf
+	Else
+		; 0.48: the weapon O.V.U.M. put away before a menu / the game's Pip-Boy came up: out again
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpl"
+		If fHSFOvA == 1
+			Let rHSFOvFn := CompileScript "OVUM\WpOut.gek"
+			Call rHSFOvFn 1
+		EndIf
+	EndIf
+
+	; ---- 0.37: waiting for the weapon to be put away (Req.gek _wpn 1): open once it is, or after 2 s anyway
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpn"
+	If fHSFOvA == 1
+		Let iHSFOvJ := PlayerRef.IsWeaponOut
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpt"
+		Let fHSFOvX := fHSFOvNow - fHSFOvX
+		If iHSFOvJ == 0 || fHSFOvX >= 2000
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_wpn" 0
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+			If fHSFOvA == 1
+				If iHSFOvJ == 0
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: holster - %.0f ms" fHSFOvX
+				Else
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: holster timed out after %.0f ms - opened anyway" fHSFOvX
+				EndIf
+			EndIf
+			Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+			Call rHSFOvFn 1
+			Return
+		EndIf
+	EndIf
+
+	; ---- 0.37: the Pip-Boy hotkeys of lStewieAl's Tweaks (HkRead.gek): switched off for the game, read raw here.
+	; Closed: open on that page (weapon put away first, Req.gek). Open on that page: close. Open on another: switch.
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_on"
+	If fHSFOvA == 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_kd"
+		If fHSFOvA != 1
+			Let rHSFOvFn := CompileScript "OVUM\HkGrab.gek"
+			Call rHSFOvFn 1
+		EndIf
+		Let iHSFOvGu := 0
+		; 0.48: all six in one number first (no path is put together every frame), the loop only when it changed (Hk/_pm)
+		Let iHSFOvL := 0
+		Let iHSFOvJ := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k0"
+		If iHSFOvJ > 0
+			Let iHSFOvL += 1 * (IsKeyPressed iHSFOvJ 2)
+		EndIf
+		Let iHSFOvJ := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k1"
+		If iHSFOvJ > 0
+			Let iHSFOvL += 2 * (IsKeyPressed iHSFOvJ 2)
+		EndIf
+		Let iHSFOvJ := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k2"
+		If iHSFOvJ > 0
+			Let iHSFOvL += 4 * (IsKeyPressed iHSFOvJ 2)
+		EndIf
+		Let iHSFOvJ := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k3"
+		If iHSFOvJ > 0
+			Let iHSFOvL += 8 * (IsKeyPressed iHSFOvJ 2)
+		EndIf
+		Let iHSFOvJ := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k4"
+		If iHSFOvJ > 0
+			Let iHSFOvL += 16 * (IsKeyPressed iHSFOvJ 2)
+		EndIf
+		Let iHSFOvJ := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k5"
+		If iHSFOvJ > 0
+			Let iHSFOvL += 32 * (IsKeyPressed iHSFOvJ 2)
+		EndIf
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_pm"
+		Let iHSFOvI := 6
+		If iHSFOvL != fHSFOvA
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_pm" iHSFOvL
+			Let iHSFOvI := 0
+		EndIf
+		While iHSFOvI < 6
+			Let iHSFOvJ := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/Hk/_k" + $iHSFOvI)
+			If iHSFOvJ > 0
+				Let iHSFOvL := IsKeyPressed iHSFOvJ 2
+				Let fHSFOvA := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/Hk/_p" + $iHSFOvI)
+				If iHSFOvL != fHSFOvA
+					SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/Hk/_p" + $iHSFOvI) iHSFOvL
+					If iHSFOvL == 1
+						SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_last" fHSFOvNow
+						SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_pm" (0 - 1)
+						Let fHSFOvB := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/Hk/_t" + $iHSFOvI)
+						If fHSFOvOn == 1
+							Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab"
+							If fHSFOvA == fHSFOvB
+								Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+								Call rHSFOvFn 0
+							Else
+								Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+								Call rHSFOvFn 2
+								Let rHSFOvFn := CompileScript "OVUM\Tabs.gek"
+								Call rHSFOvFn fHSFOvB
+							EndIf
+						Else
+							Let rHSFOvFn := CompileScript "OVUM\Req.gek"
+							Call rHSFOvFn fHSFOvB
+						EndIf
+						; 0.48: no Return out of a While (xNVSE keeps one loop stack for all scripts) - leave the loop, then return
+						Let iHSFOvGu := 1
+						Let iHSFOvI := 6
+					EndIf
+				EndIf
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		If iHSFOvGu == 1
+			Return
+		EndIf
+	EndIf
+
+	; ---- the Pip-Boy key: tap = O.V.U.M., hold = the light
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kp"
+	If iHSFOvP != fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kp" iHSFOvP
+		If iHSFOvP == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kt" fHSFOvNow
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kh" 0
+		Else
+			Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kh"
+			If fHSFOvA == 0
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kh" 1
+				If fHSFOvOn == 1
+					Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+					Call rHSFOvFn 0
+				Else
+					; 0.37: through Req.gek - the weapon is put away first (a tap while waiting cancels)
+					Let rHSFOvFn := CompileScript "OVUM\Req.gek"
+					Let iHSFOvJ := 0 - 1
+					Call rHSFOvFn iHSFOvJ
+				EndIf
+				Return
+			EndIf
+		EndIf
+	ElseIf iHSFOvP == 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kh"
+		If fHSFOvA == 0
+			Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kt"
+			Let fHSFOvY := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hold"
+			If fHSFOvNow - fHSFOvX >= fHSFOvY
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kh" 1
+				Let rHSFOvFn := CompileScript "OVUM\PbOk.gek"
+				If Eval (Call rHSFOvFn) == 1
+					Let iHSFOvL := TogglePipBoyLight
+					Let iHSFOvL := 1 - iHSFOvL
+					TogglePipBoyLight iHSFOvL
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+	If fHSFOvOn != 1
+		Return
+	EndIf
+
+	; ---- O.V.U.M. is open
+	Let rHSFOvFn := CompileScript "OVUM\Mouse.gek"
+	Call rHSFOvFn 2
+	; M2: GEAR read again a few frames after an equip / use (GearAct.gek), the game may take a frame
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf"
+	If fHSFOvA > 0
+		Let fHSFOvA -= 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rf" fHSFOvA
+		If fHSFOvA == 0
+			Let rHSFOvFn := CompileScript "OVUM\GearList.gek"
+			Call rHSFOvFn
+			Let fHSFOvA := 0 - 99
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+		EndIf
+	EndIf
+	; M2 step 2: the GEAR footer stats run on with the game (needs, HP, weight) - read every 30 frames
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab"
+	If fHSFOvA == 0
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_sf"
+		Let fHSFOvA += 1
+		If fHSFOvA >= 30
+			Let fHSFOvA := 0
+			Let rHSFOvFn := CompileScript "OVUM\GearStats.gek"
+			Call rHSFOvFn
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_sf" fHSFOvA
+	ElseIf fHSFOvA == 5
+		; OVERALL: time, needs, HP run on - read every 60 frames
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_sf"
+		Let fHSFOvA += 1
+		If fHSFOvA >= 60
+			Let fHSFOvA := 0
+			Let rHSFOvFn := CompileScript "OVUM\OvFill.gek"
+			Call rHSFOvFn
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_sf" fHSFOvA
+		; 0.12: the live 3D player picture (OvPv.gek renders every _pve frames)
+		Let rHSFOvFn := CompileScript "OVUM\OvPv.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 2
+		EndIf
+	ElseIf fHSFOvA == 1
+		; HEALTH: HP, limbs, needs, effects and their times run on - read every 30 frames
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_sf"
+		Let fHSFOvA += 1
+		If fHSFOvA >= 30
+			Let fHSFOvA := 0
+			Let rHSFOvFn := CompileScript "OVUM\HlFill.gek"
+			Call rHSFOvFn
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_sf" fHSFOvA
+	ElseIf fHSFOvA == 2
+		; SKILLS: skills and S.P.E.C.I.A.L. follow chems and gear - read every 60 frames (not the perk list)
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sf"
+		Let fHSFOvA += 1
+		If fHSFOvA >= 60
+			Let fHSFOvA := 0
+			Let rHSFOvFn := CompileScript "OVUM\SkFill.gek"
+			Call rHSFOvFn 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sf" fHSFOvA
+	ElseIf fHSFOvA == 3
+		; 0.55 TASKS: the quest mini map follows the player - asked every 60 frames (TkMap.gek 0: OVUM.dll draws again only
+		; when the player moved / turned or the quest changed)
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_sf"
+		Let fHSFOvA += 1
+		If fHSFOvA >= 60
+			Let fHSFOvA := 0
+			Let rHSFOvFn := CompileScript "OVUM\TkMap.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn 0
+			EndIf
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_sf" fHSFOvA
+	ElseIf fHSFOvA == 4
+		; MAP: the player, the way they face and the quest targets move on - read every 10 frames
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_sf"
+		Let fHSFOvA += 1
+		If fHSFOvA >= 10
+			Let fHSFOvA := 0
+			Let rHSFOvFn := CompileScript "OVUM\MpFill.gek"
+			Call rHSFOvFn 2
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_sf" fHSFOvA
+	EndIf
+	Let iHSFOvP := IsKeyPressed 1 2
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_ep"
+	If iHSFOvP != fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_ep" iHSFOvP
+		; on letting go: Esc is given back to the game at close, still held it would open the pause menu
+		If iHSFOvP == 0
+			; 0.41: on GEAR Esc first ends a drag / closes the right-click menu (GearUp.gek)
+			Let iHSFOvGu := 0
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab") == 0
+				Let rHSFOvFn := CompileScript "OVUM\GearUp.gek"
+				Let iHSFOvGu := Call rHSFOvFn 0 0 0 0 0
+			EndIf
+			If iHSFOvGu == 0
+				Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+				Call rHSFOvFn 0
+				Return
+			EndIf
+		EndIf
+	EndIf
+	; the cursor in HUD units, then relative to the panel
+	Let fHSFOvMx := GetCursorPos X
+	Let fHSFOvMy := GetCursorPos Y
+	Let fHSFOvS := GetNumericIniSetting "iSize H:Display"
+	If fHSFOvS > 0
+		Let fHSFOvMx := fHSFOvMx * 960 / fHSFOvS
+		Let fHSFOvMy := fHSFOvMy * 960 / fHSFOvS
+	EndIf
+	Let fHSFOvPx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_px"
+	Let fHSFOvPy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_py"
+	Let fHSFOvW := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_w"
+	Let fHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_h"
+	Let fHSFOvMx := fHSFOvMx - fHSFOvPx
+	Let fHSFOvMy := fHSFOvMy - fHSFOvPy
+	Let iHSFOvH := 0 - 1
+	; 0.48: GEAR's right-click menu and INSPECT window lie over the tabs and the buttons below: they are asked first
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab") == 0
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_on"
+		Let fHSFOvX := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_on"
+		; 0.59: and the bench windows (REPAIR, WEAPON MODS, DROP...)
+		Let rHSFOvFn := CompileScript "OVUM\BnOn.gek"
+		Let iHSFOvGu := Call rHSFOvFn
+		If iHSFOvGu > 0
+			Let fHSFOvA := 1
+		EndIf
+		If fHSFOvA == 1 || fHSFOvX == 1
+			Let rHSFOvFn := CompileScript "OVUM\GearHit.gek"
+			Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+		EndIf
+	EndIf
+	If iHSFOvH < 0 && fHSFOvMy >= 0 && fHSFOvMy < 40
+		; the tab under the cursor: page n sits at place aHSFOvPl[n] (Build.gek)
+		Let aHSFOvPl := Ar_List 1, 2, 3, 5, 4, 0, 6
+		Let iHSFOvI := 0
+		While iHSFOvI < 7
+			Let fHSFOvX := aHSFOvPl[iHSFOvI]
+			; 0.46: the tabs 160 wide side by side at the top of the screen, no gap (panel_A.py TW)
+			Let fHSFOvX := fHSFOvX * 160
+			If fHSFOvMx >= fHSFOvX && fHSFOvMx < fHSFOvX + 160
+				Let iHSFOvH := iHSFOvI
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		Let aHSFOvPl := Ar_Null
+	EndIf
+	Let fHSFOvY := fHSFOvH - 48
+	If iHSFOvH < 0 && fHSFOvMy >= fHSFOvY && fHSFOvMy < fHSFOvY + 36
+		Let fHSFOvX := fHSFOvW - 184
+		If fHSFOvMx >= fHSFOvX && fHSFOvMx < fHSFOvX + 160
+			Let iHSFOvH := 11
+		EndIf
+		Let fHSFOvX := fHSFOvW - 436
+		If fHSFOvMx >= fHSFOvX && fHSFOvMx < fHSFOvX + 240
+			Let iHSFOvH := 10
+		EndIf
+	EndIf
+	; M2: on the GEAR page, its slots / grid / buttons (GearHit.gek: 100 and up)
+	If iHSFOvH < 0
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab"
+		If fHSFOvA == 0
+			Let rHSFOvFn := CompileScript "OVUM\GearHit.gek"
+			Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+		ElseIf fHSFOvA == 3
+			; M5: TASKS sub-tabs, quest rows, pages, TRACK (TkHit.gek: 400 and up)
+			Let rHSFOvFn := CompileScript "OVUM\TkHit.gek"
+			Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+		ElseIf fHSFOvA == 1
+			; M3: HEALTH buttons (HlHit.gek: 300 and up)
+			Let rHSFOvFn := CompileScript "OVUM\HlHit.gek"
+			Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+		ElseIf fHSFOvA == 2
+			; M4: SKILLS sub-tabs, perk rows, pages (SkHit.gek: 200 and up)
+			Let rHSFOvFn := CompileScript "OVUM\SkHit.gek"
+			Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+		ElseIf fHSFOvA == 4
+			; M6: MAP - the map, its markers, the zoom buttons (MpHit.gek: 500 and up)
+			Let rHSFOvFn := CompileScript "OVUM\MpHit.gek"
+			Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+		ElseIf fHSFOvA == 5
+			; 0.12: OVERALL sub-tabs GENERAL / COMBAT / SURVIVAL (OvHit.gek: 20..22), 0.57 RECORDS / REPUTATION (23 / 24)
+			Let rHSFOvFn := CompileScript "OVUM\OvHit.gek"
+			Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+			; 0.57: REPUTATION's cards and scroll bar (DtHit.gek: 40..99)
+			If iHSFOvH < 0
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_sub") >= 3
+					Let rHSFOvFn := CompileScript "OVUM\DtHit.gek"
+					Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+				EndIf
+			EndIf
+		ElseIf fHSFOvA == 6
+			; 0.57: DATA - its sub-tabs, the view's rows / cards / buttons / scroll bar (DtHit.gek: 30..99, OVUM.dll lights them)
+			Let rHSFOvFn := CompileScript "OVUM\DtHit.gek"
+			Let iHSFOvH := Call rHSFOvFn fHSFOvMx fHSFOvMy
+		EndIf
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv"
+	If iHSFOvH != fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" iHSFOvH
+		; 0.48: the hover tick - something new under the cursor (not after a page was read again, _hv -99, not with the
+		; button held, not on the scroll bars, the bare map or the INSPECT window)
+		If iHSFOvH >= 0 && fHSFOvA > (0 - 90)
+			If iHSFOvH != 122 && iHSFOvH != 199 && iHSFOvH != 232 && iHSFOvH != 500 && iHSFOvH != 99
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp") == 0
+					Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+					Call rHSFOvFn 3
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFOvI := 0
+		While iHSFOvI < 7
+			Let fHSFOvA := 0
+			If iHSFOvI == iHSFOvH
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/T" + $iHSFOvI + "/_hov") fHSFOvA
+			Let iHSFOvI += 1
+		Loop
+		Let fHSFOvA := 0
+		If iHSFOvH == 10
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/B0/_hov" fHSFOvA
+		Let fHSFOvA := 0
+		If iHSFOvH == 11
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/B1/_hov" fHSFOvA
+		Let rHSFOvFn := CompileScript "OVUM\GearHov.gek"
+		Call rHSFOvFn iHSFOvH
+		Let rHSFOvFn := CompileScript "OVUM\SkHov.gek"
+		Call rHSFOvFn iHSFOvH
+		Let rHSFOvFn := CompileScript "OVUM\HlHov.gek"
+		Call rHSFOvFn iHSFOvH
+		Let rHSFOvFn := CompileScript "OVUM\TkHov.gek"
+		Call rHSFOvFn iHSFOvH
+		Let rHSFOvFn := CompileScript "OVUM\MpHov.gek"
+		Call rHSFOvFn iHSFOvH
+		Let rHSFOvFn := CompileScript "OVUM\OvHov.gek"
+		Call rHSFOvFn iHSFOvH
+		; 0.57: off the DATA things (on a tab, a button, OVERALL's sub-tabs, another page): OVUM.dll puts their light out
+		If iHSFOvH < 30 || iHSFOvH > 99
+			Let fHSFOvX := 0 - 9999
+			Let rHSFOvFn := CompileScript "OVUM\DtHit.gek"
+			Call rHSFOvFn fHSFOvX fHSFOvX
+		EndIf
+	EndIf
+	; M6+: MAP drag / wheel zoom / gliding view, every frame (MpCtl.gek) - before the click, so a drag is not a click
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab"
+	If fHSFOvA == 4
+		Let rHSFOvFn := CompileScript "OVUM\MpCtl.gek"
+		Call rHSFOvFn fHSFOvMx fHSFOvMy
+	ElseIf fHSFOvA == 1
+		; 0.42: HEALTH's ACTIVE EFFECTS list - the hovered row's card, the wheel scrolls it (HlFxHov.gek)
+		Let rHSFOvFn := CompileScript "OVUM\HlFxHov.gek"
+		Call rHSFOvFn fHSFOvMx fHSFOvMy
+	ElseIf fHSFOvA == 2
+		; 0.32: the wheel scrolls the PERKS list, 0.33 its scroll bar drags (SkWheel.gek)
+		Let rHSFOvFn := CompileScript "OVUM\SkWheel.gek"
+		Call rHSFOvFn fHSFOvMx fHSFOvMy
+	ElseIf fHSFOvA == 0
+		; 0.59: a bench window open (BnTick.gek: its light, wheel, the amount window's slider and keys) - nothing under it moves
+		Let rHSFOvFn := CompileScript "OVUM\BnOn.gek"
+		Let iHSFOvGu := Call rHSFOvFn
+		If iHSFOvGu > 0
+			Let rHSFOvFn := CompileScript "OVUM\BnTick.gek"
+			Call rHSFOvFn fHSFOvMx fHSFOvMy iHSFOvH
+		Else
+			; 0.41b: B.A.N.K.'s INSPECT window (GearIsp.gek): its X and title drag; over it the wheel does not reach the grid
+			Let rHSFOvFn := CompileScript "OVUM\GearIsp.gek"
+			Let iHSFOvGu := Call rHSFOvFn 1 fHSFOvMx fHSFOvMy PlayerRef
+			; 0.32: the wheel scrolls the GEAR grid, 0.33 smoothly, and its scroll bar drags (GearWheel.gek)
+			If iHSFOvGu == 0
+				Let rHSFOvFn := CompileScript "OVUM\GearWheel.gek"
+				Call rHSFOvFn fHSFOvMx fHSFOvMy
+			EndIf
+			; 0.41: drag and drop (GearDrag.gek) - before the button-up below, which drops
+			Let rHSFOvFn := CompileScript "OVUM\GearDrag.gek"
+			Call rHSFOvFn fHSFOvMx fHSFOvMy iHSFOvH
+		EndIf
+	ElseIf fHSFOvA == 6
+		; 0.57: DATA - the wheel, the NOTES scroll bar, the radio's scope / needle / signal (DtCtl.gek, OVUM.dll)
+		Let rHSFOvFn := CompileScript "OVUM\DtCtl.gek"
+		Call rHSFOvFn fHSFOvMx fHSFOvMy
+	ElseIf fHSFOvA == 5
+		; 0.57: OVERALL's REPUTATION - the wheel and its scroll bar (DtCtl.gek)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_sub") >= 3
+			Let rHSFOvFn := CompileScript "OVUM\DtCtl.gek"
+			Call rHSFOvFn fHSFOvMx fHSFOvMy
+		EndIf
+	EndIf
+	; a left click (raw: mouse mode switched the button off for the game). It acts when the button is LET GO, on what
+	; it was pressed on: acting on the press gave the button back to the game while still held - STOCK PIP-BOY fired
+	; the weapon before the Pip-Boy came up (owner, 2026-12-17). _mp: 0 = up, else 2 + what it was pressed on (1 = it
+	; was already down when O.V.U.M. opened).
+	Let iHSFOvP := IsKeyPressed 256 2
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp"
+	If iHSFOvP == 1 && fHSFOvA == 0
+		Let fHSFOvA := iHSFOvH + 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp" fHSFOvA
+	ElseIf iHSFOvP == 0 && fHSFOvA != 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mp" 0
+		Let iHSFOvI := fHSFOvA - 2
+		; 0.41: on GEAR a drop or the open right-click menu takes the button-up first (GearUp.gek)
+		Let iHSFOvTb := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab"
+		Let iHSFOvGu := 0
+		If iHSFOvTb == 0
+			Let rHSFOvFn := CompileScript "OVUM\GearUp.gek"
+			Let iHSFOvGu := Call rHSFOvFn iHSFOvI iHSFOvH 1 fHSFOvMx fHSFOvMy
+			If iHSFOvGu == 1
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			EndIf
+		EndIf
+		If iHSFOvI == iHSFOvH && iHSFOvGu == 0
+			If iHSFOvH >= 0 && iHSFOvH <= 6
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab") != iHSFOvH
+					Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+					Call rHSFOvFn 2
+				EndIf
+				Let rHSFOvFn := CompileScript "OVUM\Tabs.gek"
+				Call rHSFOvFn iHSFOvH
+			ElseIf iHSFOvH == 10
+				Let rHSFOvFn := CompileScript "OVUM\Stock.gek"
+				Call rHSFOvFn 1
+			ElseIf iHSFOvH == 11
+				Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+				Call rHSFOvFn 0
+				Return
+			ElseIf iHSFOvH >= 20 && iHSFOvH < 30
+				; 0.12: OVERALL sub-tab
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 1
+				Let rHSFOvFn := CompileScript "OVUM\OvClick.gek"
+				Call rHSFOvFn iHSFOvH
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			ElseIf iHSFOvH >= 30 && iHSFOvH <= 99
+				; 0.57: DATA / RECORDS / REPUTATION (DtClick.gek, its own sound)
+				Let rHSFOvFn := CompileScript "OVUM\DtClick.gek"
+				Call rHSFOvFn iHSFOvH
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			ElseIf iHSFOvTb == 0 && iHSFOvH >= 100
+				; 0.41 FIX: GEAR before MAP - since M6 the grid items (1000 + n) went to MpClick (>= 500) and could not
+				; be selected or equipped
+				Let rHSFOvFn := CompileScript "OVUM\GearClick.gek"
+				Call rHSFOvFn iHSFOvH 1
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			ElseIf iHSFOvH >= 500
+				Let rHSFOvFn := CompileScript "OVUM\MpClick.gek"
+				Call rHSFOvFn iHSFOvH 1
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			ElseIf iHSFOvH >= 400
+				Let rHSFOvFn := CompileScript "OVUM\TkClick.gek"
+				Call rHSFOvFn iHSFOvH
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			ElseIf iHSFOvH >= 300
+				Let rHSFOvFn := CompileScript "OVUM\HlClick.gek"
+				Call rHSFOvFn iHSFOvH
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			ElseIf iHSFOvH >= 200
+				Let rHSFOvFn := CompileScript "OVUM\SkClick.gek"
+				Call rHSFOvFn iHSFOvH
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			ElseIf iHSFOvH >= 100
+				Let rHSFOvFn := CompileScript "OVUM\GearClick.gek"
+				Call rHSFOvFn iHSFOvH 1
+				Let fHSFOvA := 0 - 99
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+			EndIf
+		EndIf
+	EndIf
+	; M2: a right click, the same way (_mr): on a GEAR slot or item it selects and does the action at once
+	Let iHSFOvP := IsKeyPressed 257 2
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mr"
+	If iHSFOvP == 1 && fHSFOvA == 0
+		Let fHSFOvA := iHSFOvH + 2
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mr" fHSFOvA
+	ElseIf iHSFOvP == 0 && fHSFOvA != 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_mr" 0
+		Let iHSFOvI := fHSFOvA - 2
+		; 0.41: on GEAR the right button opens the menu (GearClick selects, GearMn shows it); an open menu closes
+		; (GearUp.gek). FIX: grid items (1000 + n) were left out (< 200) since M6.
+		Let iHSFOvTb := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_tab"
+		Let iHSFOvGu := 0
+		If iHSFOvTb == 0
+			Let rHSFOvFn := CompileScript "OVUM\GearUp.gek"
+			Let iHSFOvGu := Call rHSFOvFn iHSFOvI iHSFOvH 2 fHSFOvMx fHSFOvMy
+		EndIf
+		If iHSFOvTb == 0 && iHSFOvGu == 1
+			Let fHSFOvA := 0 - 99
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+		ElseIf iHSFOvTb == 0 && iHSFOvI == iHSFOvH && iHSFOvH >= 100 && iHSFOvH < 193
+			Let rHSFOvFn := CompileScript "OVUM\GearClick.gek"
+			Call rHSFOvFn iHSFOvH 2
+			Let rHSFOvFn := CompileScript "OVUM\GearMn.gek"
+			Call rHSFOvFn 1 fHSFOvMx fHSFOvMy
+			Let fHSFOvA := 0 - 99
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+		ElseIf iHSFOvTb == 0 && iHSFOvI == iHSFOvH && iHSFOvH >= 1000
+			Let rHSFOvFn := CompileScript "OVUM\GearClick.gek"
+			Call rHSFOvFn iHSFOvH 2
+			Let rHSFOvFn := CompileScript "OVUM\GearMn.gek"
+			Call rHSFOvFn 1 fHSFOvMx fHSFOvMy
+			Let fHSFOvA := 0 - 99
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+		ElseIf iHSFOvI == iHSFOvH && iHSFOvH >= 500 && iHSFOvH < 1000
+			; MAP: right click on the map puts the player's own marker there (on it: takes it away)
+			Let rHSFOvFn := CompileScript "OVUM\MpClick.gek"
+			Call rHSFOvFn iHSFOvH 2
+			Let fHSFOvA := 0 - 99
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+		EndIf
+	EndIf
+
+End

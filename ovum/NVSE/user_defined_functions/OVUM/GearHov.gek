@@ -1,0 +1,128 @@
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvA
+Float fHSFOvCs
+Int iHSFOvK
+String_Var sHSFOvT
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. M2: light what of the GEAR page the cursor is over (GearHit.gek's code): slots, categories and
+	; the action button by their _hov (0.33: the scroll bar lights in GearWheel.gek), a grid item by the frame Hf round it.
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf") != 1
+		Return
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 11
+		Let fHSFOvA := 0
+		If iHSFOvI < 7 && iHSFOvH == 100 + iHSFOvI
+			Let fHSFOvA := 1
+		ElseIf iHSFOvI >= 7 && iHSFOvH == 163 + iHSFOvI
+			Let fHSFOvA := 1
+		EndIf
+		If iHSFOvI < 7
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvI + "/_hov") fHSFOvA
+		ElseIf Eval (IsComponentLoaded ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvI)) == 1
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvI + "/_hov") fHSFOvA
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	; 0.41: the right-click menu rows R0..R5 = 193..198. 0.41b, as B.A.N.K.'s menu (Ctx.gek op 1): only a row that can
+	; be used lights (_en), when the cursor comes on it (0.48: the hover tick is Tick.gek's)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/_on") == 1
+		Let iHSFOvI := 0
+		While iHSFOvI < 6
+			Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Mn/R" + $iHSFOvI
+			Let fHSFOvA := 0
+			If iHSFOvH == 193 + iHSFOvI
+				Let fHSFOvA := GetUIFloat (sHSFOvT + "/_en")
+			EndIf
+			SetUIFloat (sHSFOvT + "/_hov") fHSFOvA
+			Let iHSFOvI += 1
+		Loop
+		Sv_Destruct sHSFOvT
+	EndIf
+	; 0.40: the OTHER list rows W0..W11 = 180..191
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W0") == 1
+		Let iHSFOvI := 0
+		While iHSFOvI < 12
+			Let fHSFOvA := 0
+			If iHSFOvH == 180 + iHSFOvI
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W" + $iHSFOvI + "/_hov") fHSFOvA
+			Let iHSFOvI += 1
+		Loop
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let fHSFOvA := 0
+		If iHSFOvH == 110 + iHSFOvI
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/F" + $iHSFOvI + "/_hov") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	; the pouches and quick use: A0..A6 = 140.., D0..D6 = 150.., Q0..Q7 = 160..
+	Let iHSFOvI := 0
+	While iHSFOvI < 8
+		If iHSFOvI < 7
+			Let fHSFOvA := 0
+			If iHSFOvH == 140 + iHSFOvI
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/A" + $iHSFOvI + "/_hov") fHSFOvA
+			Let fHSFOvA := 0
+			If iHSFOvH == 150 + iHSFOvI
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/D" + $iHSFOvI + "/_hov") fHSFOvA
+		EndIf
+		Let fHSFOvA := 0
+		If iHSFOvH == 160 + iHSFOvI
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Q" + $iHSFOvI + "/_hov") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	Let fHSFOvA := 0
+	If iHSFOvH == 130
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Ab/_hov" fHSFOvA
+	; 0.59: the card's REPAIR / MODS keys
+	Let fHSFOvA := 0
+	If iHSFOvH == 131
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Kr/_hov" fHSFOvA
+	Let fHSFOvA := 0
+	If iHSFOvH == 132
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Cd/Km/_hov" fHSFOvA
+	If iHSFOvH >= 1000
+		; round the item's tile (GearPage.gek gave it one; 0.33: Hf follows the scroll by its _ry like the tile)
+		Let iHSFOvI := iHSFOvH - 1000
+		Let iHSFOvK := PlayerRef.AuxVarGetFlt "*OVUMK" iHSFOvI
+		Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_pool"
+		If iHSFOvK >= 0 && iHSFOvK < fHSFOvCs
+			Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C" + $iHSFOvK
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/x")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf/x" fHSFOvA
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/_ry")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf/_ry" fHSFOvA
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/_w")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf/_w" fHSFOvA
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/_h")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf/_h" fHSFOvA
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf/_on" 1
+			Sv_Destruct sHSFOvT
+		Else
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf/_on" 0
+		EndIf
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf/_on" 0
+	EndIf
+
+End

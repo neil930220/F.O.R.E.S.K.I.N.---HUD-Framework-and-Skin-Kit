@@ -1,0 +1,21 @@
+String_Var sHSFOvP
+String_Var sHSFOvN
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+String_Var sHSFOvF
+String_Var sHSFOvC
+Float fHSFOvD
+String_Var sHSFOvX
+
+Begin Function { sHSFOvP, sHSFOvN, fHSFOvX, fHSFOvY, fHSFOvW, fHSFOvH, sHSFOvF, sHSFOvC, fHSFOvD }
+
+	; O.V.U.M. 0.14: one picture named sHSFOvN under sHSFOvP - x / y / width / height, the file under textures,
+	; colour (LibPalXml's red / green / blue / alpha: white = as drawn, black + alpha = a shade), depth. Always shown.
+	Let sHSFOvX := Sv_Construct "<image name=%q%z%q><filename>%z</filename><systemcolor>0</systemcolor>%z" sHSFOvN sHSFOvF sHSFOvC
+	Let sHSFOvX += Sv_Construct "<x>%g</x><y>%g</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>%g</depth></image>" fHSFOvX fHSFOvY fHSFOvW fHSFOvH fHSFOvD
+	InjectUIComponent (sHSFOvP) "%z " sHSFOvX
+	Sv_Destruct sHSFOvX
+
+End

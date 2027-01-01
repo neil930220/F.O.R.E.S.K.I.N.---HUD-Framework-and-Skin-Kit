@@ -1,0 +1,25 @@
+Int iHSFOvP
+Int iHSFOvI
+Int iHSFOvK
+Int iHSFOvD
+Begin Function { iHSFOvP }
+
+	; O.V.U.M. 0.48: O.V.U.M. does not listen now (a menu, the F11 editor): only follow the keys (iHSFOvP = the Pip-Boy key),
+	; so letting go of one later is no tap and a hotkey still held is no new press.
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kp" iHSFOvP
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_kh" 1
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_on") != 1
+		Return
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_pm" (0 - 1)
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let iHSFOvK := GetUIFloat ("HUDMainMenu/HSF_Root/OVUM/Hk/_k" + $iHSFOvI)
+		If iHSFOvK > 0
+			Let iHSFOvD := IsKeyPressed iHSFOvK 2
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/Hk/_p" + $iHSFOvI) iHSFOvD
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+
+End

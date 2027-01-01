@@ -1,0 +1,134 @@
+String_Var sHSFOvO
+String_Var sHSFOvN
+String_Var sHSFOvS
+String_Var sHSFOvP
+String_Var sHSFOvT
+Array_Var aHSFOvNm
+Int iHSFOvI
+Int iHSFOvK
+Int iHSFOvC
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvD
+Float fHSFOvE
+
+Begin Function {}
+
+	; O.V.U.M. 0.29 (dev only, addon.ini [OVUM] Snapshot=1): what the MAP page shows right now, written to
+	; Config/FORESKIN/Addons/OVUM/map_snapshot.ini (MO2: overwrite) - the look tools' offline preview
+	; (tools/ovum/look/preview.py --page map) draws these real values. MpFill.gek calls it after a full fill. Keys are
+	; tile paths under P/Map (a key without a tile = a trait of Map itself); markers only up to _kn (the used ones),
+	; written in parts (the 16 KB rule).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z2") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/Map/"
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ok"
+	Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_sb"
+	Let fHSFOvC := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_kn"
+	Let iHSFOvK := fHSFOvC
+	Let sHSFOvO := Sv_Construct "[Map]%r_ok=%g%r_sb=%g%r_kn=%g%r" fHSFOvA fHSFOvB fHSFOvC
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_kf"
+	Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ka"
+	Let fHSFOvC := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_kv"
+	Let sHSFOvO += Sv_Construct "_kf=%g%r_ka=%g%r_kv=%g%r" fHSFOvA fHSFOvB fHSFOvC
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_sz"
+	Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_ox"
+	Let fHSFOvC := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_oy"
+	Let sHSFOvO += Sv_Construct "Mw/_sz=%g%rMw/_ox=%g%rMw/_oy=%g%r" fHSFOvA fHSFOvB fHSFOvC
+	; 0.46: the window's side those three belong to (the preview scales them to the look's window)
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/width"
+	Let sHSFOvO += Sv_Construct "Mw/width=%g%r" fHSFOvA
+	Let sHSFOvS := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Mi/filename"
+	Let sHSFOvO += Sv_Construct "Mw/Mi/filename=%z%r" sHSFOvS
+	; 0.55: and the header's figures (MpHead.gek writes them; the snapshot left them out, so the preview showed them empty)
+	Let aHSFOvNm := Ar_List "Mx", "Wn", "Lc", "Ct", "Cn", "Ck", "Cb/L", "Qh", "Qn", "Cc", "Fv0", "Fv1", "Fv2", "Fk2"
+	Let iHSFOvI := 0
+	While iHSFOvI < 14
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		Let sHSFOvS := GetUIString (sHSFOvP + sHSFOvN + "/string")
+		Let sHSFOvO += Sv_Construct "%z/string=%z%r" sHSFOvN sHSFOvS
+		Let iHSFOvI += 1
+	Loop
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let sHSFOvN := "Qo" + $iHSFOvI
+		Let fHSFOvA := GetUIFloat (sHSFOvP + sHSFOvN + "/_has")
+		Let sHSFOvS := GetUIString (sHSFOvP + sHSFOvN + "/T/string")
+		Let sHSFOvO += (Sv_Construct "%z/_has=%g%r" sHSFOvN fHSFOvA) + sHSFOvN + "/T/string=" + sHSFOvS + (Sv_Construct "%r")
+		Let iHSFOvI += 1
+	Loop
+	; the player, the hover box, the picked frame, quest targets
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Pc/_fx"
+	Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Pc/_fy"
+	Let fHSFOvC := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Pc/_has"
+	; 0.55: the arrow's turn (_rz) - _nx _ny are gone
+	Let fHSFOvD := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/Pc/_rz"
+	Let sHSFOvO += Sv_Construct "Mw/Pc/_fx=%g%rMw/Pc/_fy=%g%rMw/Pc/_has=%g%rMw/Pc/_rz=%g%r" fHSFOvA fHSFOvB fHSFOvC fHSFOvD
+	Let iHSFOvI := 0
+	While iHSFOvI < 11
+		If iHSFOvI < 9
+			Let sHSFOvN := "Mw/Qt" + $iHSFOvI
+		ElseIf iHSFOvI == 9
+			Let sHSFOvN := "Mw/Hr"
+		Else
+			Let sHSFOvN := "Mw/Hs"
+		EndIf
+		Let fHSFOvA := GetUIFloat (sHSFOvP + sHSFOvN + "/_fx")
+		Let fHSFOvB := GetUIFloat (sHSFOvP + sHSFOvN + "/_fy")
+		Let fHSFOvC := GetUIFloat (sHSFOvP + sHSFOvN + "/_has")
+		Let sHSFOvO += Sv_Construct "%z/_fx=%g%r%z/_fy=%g%r%z/_has=%g%r" sHSFOvN fHSFOvA sHSFOvN fHSFOvB sHSFOvN fHSFOvC
+		If iHSFOvI < 9
+			Let fHSFOvA := GetUIFloat (sHSFOvP + sHSFOvN + "/_own")
+			Let sHSFOvO += Sv_Construct "%z/_own=%g%r" sHSFOvN fHSFOvA
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/map_snapshot.ini" 0 "%z" sHSFOvO
+	; 0.30: which map (_lm 1 local), the switch's label, the local map's cell picture places
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lm"
+	Let sHSFOvO := Sv_Construct "#%r_lm=%g%rMw/_lm=%g%r" fHSFOvA fHSFOvA
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/Map/Z3/L") == 1
+		Let sHSFOvS := GetUIString "HUDMainMenu/HSF_Root/OVUM/P/Map/Z3/L/string"
+		Let sHSFOvO += Sv_Construct "Z3/L/string=%z%r" sHSFOvS
+	EndIf
+	Let iHSFOvI := 0
+	While iHSFOvI < 25
+		Let sHSFOvN := "Mw/Lt" + $iHSFOvI
+		If Eval (IsComponentLoaded (sHSFOvP + sHSFOvN)) == 1
+			Let fHSFOvA := GetUIFloat (sHSFOvP + sHSFOvN + "/_fx")
+			Let fHSFOvB := GetUIFloat (sHSFOvP + sHSFOvN + "/_fy")
+			Let fHSFOvC := GetUIFloat (sHSFOvP + sHSFOvN + "/_fw")
+			Let fHSFOvD := GetUIFloat (sHSFOvP + sHSFOvN + "/_fh")
+			Let fHSFOvE := GetUIFloat (sHSFOvP + sHSFOvN + "/_has")
+			Let sHSFOvO += Sv_Construct "%z/_fx=%g%r%z/_fy=%g%r%z/_fw=%g%r%z/_fh=%g%r%z/_has=%g%r" sHSFOvN fHSFOvA sHSFOvN fHSFOvB sHSFOvN fHSFOvC sHSFOvN fHSFOvD sHSFOvN fHSFOvE
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/map_snapshot.ini" 1 "%z" sHSFOvO
+	; the used markers: picture and place, 48 to a write
+	Let sHSFOvO := Sv_Construct "#%r"
+	Let iHSFOvC := 0
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvK
+		Let sHSFOvN := "Mw/Mk" + $iHSFOvI
+		Let fHSFOvA := GetUIFloat (sHSFOvP + sHSFOvN + "/_fx")
+		Let fHSFOvB := GetUIFloat (sHSFOvP + sHSFOvN + "/_fy")
+		Let fHSFOvC := GetUIFloat (sHSFOvP + sHSFOvN + "/_has")
+		Let fHSFOvD := GetUIFloat (sHSFOvP + sHSFOvN + "/_tr")
+		Let sHSFOvT := GetUIString (sHSFOvP + sHSFOvN + "/filename")
+		Let sHSFOvO += Sv_Construct "%z/_fx=%g%r%z/_fy=%g%r%z/_has=%g%r%z/_tr=%g%r" sHSFOvN fHSFOvA sHSFOvN fHSFOvB sHSFOvN fHSFOvC sHSFOvN fHSFOvD
+		Let sHSFOvO += Sv_Construct "%z/filename=%z%r" sHSFOvN sHSFOvT
+		Let iHSFOvI += 1
+		Let iHSFOvC += 1
+		If iHSFOvI == iHSFOvK || iHSFOvC == 48
+			WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/map_snapshot.ini" 1 "%z" sHSFOvO
+			Let sHSFOvO := Sv_Construct "#%r"
+			Let iHSFOvC := 0
+		EndIf
+	Loop
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvO, sHSFOvN, sHSFOvS, sHSFOvP, sHSFOvT
+
+End

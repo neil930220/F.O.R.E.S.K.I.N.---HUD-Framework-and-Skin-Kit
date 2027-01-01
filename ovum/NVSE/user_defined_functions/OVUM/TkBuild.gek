@@ -1,0 +1,49 @@
+Begin Function {}
+
+	; O.V.U.M. TASKS page (Bald 2026-12-18, EFT TASKS layout from the mockup): built under OVUM/P/K the first time TASKS
+	; shows (Tabs.gek, page 3). 0.28: the page's tiles come from the TASKS look file (tools/ovum/look/tasks_A.py ->
+	; TkLook*.gek, ChatGPT owns it): sub-tabs Ts0 OPEN / Ts1 COMPLETED, the count Tn, quest rows R0, R1 .., pages
+	; Pb0 / Pb1 + Pg, the picked quest (Nm St Ol, OBJECTIVES O0..O9, Om), button Bt TRACK - see the look file's
+	; CONTRACT. Traits of K: _on, _sub, _qn quests, _qp / _qpn page / pages, _qs picked (place in the list), _sf frames to the next mini map follow (0.55), _rows
+	; (0.46) the quest rows the look has = quests on a page. Texts start empty, set by TkList / TkRows / TkSel.
+	Float fHSFOvT0
+	Int iHSFOvI
+	Ref rHSFOvFn
+	String_Var sHSFOvXml
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K") == 1
+		Return
+	EndIf
+	Let fHSFOvT0 := GetTimePlayed 0
+	Let sHSFOvXml := Sv_Construct "<rect name=%qK%q><locus>1</locus><x>0</x><y>0</y><depth>12</depth><visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_sub>0</_sub><_qn>0</_qn><_qp>0</_qp><_qpn>1</_qpn><_qs>0</_qs><_rows>0</_rows><_sf>0</_sf></rect> "
+	InjectUIComponent "HUDMainMenu/HSF_Root/OVUM/P" "%z " sHSFOvXml
+	Sv_Destruct sHSFOvXml
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the TASKS page could not be injected"
+		Return
+	EndIf
+	; the look (TkLook.gek calls TkLook1.gek ...)
+	Let rHSFOvFn := CompileScript "OVUM\TkLook.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: TkLook.gek (the TASKS look) did not compile - see nvse.log"
+	EndIf
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/K/Bt") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the TASKS look did not build its tiles (no Bt) - see nvse.log"
+		Return
+	EndIf
+	; how many quest rows the look made (at most 20: TkHit.gek's codes 410 .. 429)
+	Let iHSFOvI := 0
+	While iHSFOvI < 20
+		If Eval (IsComponentLoaded ("HUDMainMenu/HSF_Root/OVUM/P/K/R" + $iHSFOvI)) != 1
+			Break
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/K/_rows" iHSFOvI
+
+	Let fHSFOvT0 := (GetTimePlayed 0) - fHSFOvT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: TASKS page built in %.0f ms (look TkLook)" fHSFOvT0
+
+End

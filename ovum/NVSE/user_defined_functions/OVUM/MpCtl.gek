@@ -1,0 +1,176 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Float fHSFOvWx
+Float fHSFOvWy
+Float fHSFOvSz
+Float fHSFOvOx
+Float fHSFOvOy
+Float fHSFOvT
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvLo
+Float fHSFOvHi
+Float fHSFOvWs
+Int iHSFOvIn
+Int iHSFOvDn
+Int iHSFOvDg
+Int iHSFOvDone
+Ref rHSFOvFn
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. MAP, every frame while MAP shows (Tick.gek): drag the map with the left button (a press that moves more
+	; than 6 units is a drag, not a click - _dg 1 pressed, 2 dragging, 3 just let go after a drag: MpClick skips it),
+	; the wheel zooms at the cursor (1.25 a notch), and the view glides to its target (MpGo.gek) - 30 % of the way a
+	; frame, with an anchored zoom keeping the map point under the cursor still. 0.46: the map window is where the look
+	; puts it (Mw x / y, its width = the square's side fHSFOvWs).
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ok") != 1
+		Return
+	EndIf
+	Let fHSFOvWs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/width"
+	Let fHSFOvWx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/x"
+	Let fHSFOvWx := fHSFOvMx - fHSFOvWx
+	Let fHSFOvWy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/y"
+	Let fHSFOvWy := fHSFOvMy - fHSFOvWy
+	Let iHSFOvIn := 0
+	If fHSFOvWx >= 0 && fHSFOvWx < fHSFOvWs && fHSFOvWy >= 0 && fHSFOvWy < fHSFOvWs
+		Let iHSFOvIn := 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cwx" fHSFOvWx
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_cwy" fHSFOvWy
+	EndIf
+
+	; ---- drag
+	Let iHSFOvDn := IsKeyPressed 256 2
+	Let iHSFOvDg := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dg"
+	If iHSFOvDn == 1
+		If iHSFOvDg == 0 || iHSFOvDg == 3
+			Let iHSFOvDg := 0
+			If iHSFOvIn == 1
+				If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dd") == 0
+					Let iHSFOvDg := 1
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dmx" fHSFOvMx
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dmy" fHSFOvMy
+					Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_ox"
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dox" fHSFOvA
+					Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_oy"
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_doy" fHSFOvA
+				EndIf
+			EndIf
+		ElseIf iHSFOvDg == 1
+			Let fHSFOvA := Abs (fHSFOvMx - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dmx"))
+			Let fHSFOvB := Abs (fHSFOvMy - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dmy"))
+			If fHSFOvA + fHSFOvB > 6
+				Let iHSFOvDg := 2
+			EndIf
+		EndIf
+		If iHSFOvDg == 2
+			Let fHSFOvSz := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_sz"
+			Let fHSFOvOx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dox"
+			Let fHSFOvOy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_doy"
+			Let fHSFOvOx := fHSFOvOx + fHSFOvMx - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dmx")
+			Let fHSFOvOy := fHSFOvOy + fHSFOvMy - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dmy")
+			Let rHSFOvFn := CompileScript "OVUM\MpGo.gek"
+			Call rHSFOvFn fHSFOvSz fHSFOvOx fHSFOvOy 0
+		EndIf
+	Else
+		If iHSFOvDg == 2
+			Let iHSFOvDg := 3
+		Else
+			Let iHSFOvDg := 0
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dg" iHSFOvDg
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_dd" iHSFOvDn
+
+	; ---- wheel (taken from the game while O.V.U.M. is open, read raw)
+	If iHSFOvDg != 2
+		Let fHSFOvA := 0
+		If IsKeyPressed 264 2
+			Let fHSFOvA := 1.25
+		ElseIf IsKeyPressed 265 2
+			Let fHSFOvA := 0.8
+		EndIf
+		If fHSFOvA > 0
+			If iHSFOvIn == 0
+				Let fHSFOvWx := fHSFOvWs / 2
+				Let fHSFOvWy := fHSFOvWs / 2
+			EndIf
+			Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tsz"
+			Let rHSFOvFn := CompileScript "OVUM\MpZoomAt.gek"
+			Call rHSFOvFn fHSFOvA fHSFOvWx fHSFOvWy
+			; 0.48: the scroll tick when it really zoomed
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tsz") != fHSFOvB
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 4
+			EndIf
+		EndIf
+	EndIf
+
+	; ---- glide
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_an") != 1
+		Return
+	EndIf
+	Let fHSFOvSz := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_sz"
+	Let fHSFOvOx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_ox"
+	Let fHSFOvOy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_oy"
+	Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tsz"
+	Let fHSFOvSz := fHSFOvSz + (fHSFOvT - fHSFOvSz) * 0.3
+	Let fHSFOvA := Abs (fHSFOvT - fHSFOvSz)
+	If fHSFOvA < 1
+		Let fHSFOvSz := fHSFOvT
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_am") == 1
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ax"
+		Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_asx"
+		Let fHSFOvOx := fHSFOvB - fHSFOvA * fHSFOvSz
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_ay"
+		Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_asy"
+		Let fHSFOvOy := fHSFOvB - fHSFOvA * fHSFOvSz
+	Else
+		Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tox"
+		Let fHSFOvOx := fHSFOvOx + (fHSFOvT - fHSFOvOx) * 0.3
+		Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_toy"
+		Let fHSFOvOy := fHSFOvOy + (fHSFOvT - fHSFOvOy) * 0.3
+	EndIf
+	; the part of the picture the window keeps to: 0.1 .. 0.9 (world map), 0 .. 1 (0.30 local map, Map/_lm 1)
+	Let fHSFOvA := 0.1
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_lm") == 1
+		Let fHSFOvA := 0
+	EndIf
+	Let fHSFOvHi := 0 - fHSFOvA * fHSFOvSz
+	Let fHSFOvLo := fHSFOvWs - (1 - fHSFOvA) * fHSFOvSz
+	If fHSFOvOx > fHSFOvHi
+		Let fHSFOvOx := fHSFOvHi
+	EndIf
+	If fHSFOvOx < fHSFOvLo
+		Let fHSFOvOx := fHSFOvLo
+	EndIf
+	If fHSFOvOy > fHSFOvHi
+		Let fHSFOvOy := fHSFOvHi
+	EndIf
+	If fHSFOvOy < fHSFOvLo
+		Let fHSFOvOy := fHSFOvLo
+	EndIf
+	; there: snap to the target and stop
+	Let iHSFOvDone := 0
+	Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tsz"
+	If fHSFOvSz == fHSFOvT
+		Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_tox"
+		Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_toy"
+		Let fHSFOvLo := Abs (fHSFOvA - fHSFOvOx)
+		Let fHSFOvHi := Abs (fHSFOvB - fHSFOvOy)
+		If fHSFOvLo < 0.5 && fHSFOvHi < 0.5
+			Let iHSFOvDone := 1
+			Let fHSFOvSz := fHSFOvT
+			Let fHSFOvOx := fHSFOvA
+			Let fHSFOvOy := fHSFOvB
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_sz" fHSFOvSz
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_ox" fHSFOvOx
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/_oy" fHSFOvOy
+	If iHSFOvDone == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_an" 0
+	EndIf
+
+End

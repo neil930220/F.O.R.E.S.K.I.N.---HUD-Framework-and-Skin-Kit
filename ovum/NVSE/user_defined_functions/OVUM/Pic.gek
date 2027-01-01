@@ -1,0 +1,117 @@
+Ref rHSFOvB
+String_Var sHSFOvId
+String_Var sHSFOvV
+String_Var sHSFOvDir
+String_Var sHSFOvPic
+Array_Var aHSFOvP
+Int iHSFOvTry
+Int iHSFOvMade
+Float fHSFOvOw
+Float fHSFOvOh
+Ref rHSFOvFn
+Float fHSFOvA
+Float fHSFOvCat
+
+Begin Function { rHSFOvB }
+
+	; O.V.U.M. M2: the picture of an item base form, found the way S.A.C.K. finds it - the S.P.E.R.M. index
+	; (FORESKIN/SPERM/items.ini [Icon] EditorID=picture,across,down), then S.A.C.K.'s items_local / items, first by
+	; EditorID, then by Fid<form id> (Bobby Pin, caps). Else the item's Pip-Boy picture (FORESKIN LibItemIcon.gek) in
+	; one cell. Left on the player for the caller: *OVUMPq the path under textures, *OVUMPm 1 = a made picture,
+	; *OVUMPw / *OVUMPh its size in cells, *OVUMPy (0.32) its S.A.C.K. colour category 0..8 (the index's 4th field as
+	; S.A.C.K. Fill.gek reads it, else S.A.C.K.'s ItemCat.gek, else 0).
+	; found before in this game session: kept on the base form itself (JIP AuxVars with a form as owner, temporary *)
+	; - the INI reads were most of the 100-230 ms of a GEAR list read (test 2026-12-17 21:40)
+	If Eval (AuxVarGetFlt "*OVUMpk" 0 rHSFOvB) == 1
+		Let sHSFOvPic := AuxVarGetStr "*OVUMpq" 0 rHSFOvB
+		Let fHSFOvA := AuxVarGetFlt "*OVUMpm" 0 rHSFOvB
+		PlayerRef.AuxVarSetStr "*OVUMPq" (sHSFOvPic)
+		PlayerRef.AuxVarSetFlt "*OVUMPm" fHSFOvA
+		Let fHSFOvA := AuxVarGetFlt "*OVUMpw" 0 rHSFOvB
+		PlayerRef.AuxVarSetFlt "*OVUMPw" fHSFOvA
+		Let fHSFOvA := AuxVarGetFlt "*OVUMph" 0 rHSFOvB
+		PlayerRef.AuxVarSetFlt "*OVUMPh" fHSFOvA
+		Let fHSFOvA := AuxVarGetFlt "*OVUMpy" 0 rHSFOvB
+		PlayerRef.AuxVarSetFlt "*OVUMPy" fHSFOvA
+		Sv_Destruct sHSFOvPic
+		Return
+	EndIf
+	Let iHSFOvMade := 0
+	Let fHSFOvCat := 0 - 1
+	Let fHSFOvOw := 1
+	Let fHSFOvOh := 1
+	Let iHSFOvTry := 0
+	While iHSFOvTry < 2
+		If iHSFOvMade == 0
+			If iHSFOvTry == 0
+				Let sHSFOvId := GetEditorID rHSFOvB
+			Else
+				Let sHSFOvId := "Fid" + (Sv_Construct "%i" rHSFOvB)
+			EndIf
+			If Eval (Sv_Length sHSFOvId) > 0
+				Let sHSFOvV := GetINIString ("Icon:" + sHSFOvId) "FORESKIN/SPERM/items"
+				Let sHSFOvDir := "FORESKIN\SPERM"
+				If Eval (Sv_Length sHSFOvV) < 5
+					Let sHSFOvV := GetINIString ("Icon:" + sHSFOvId) "FORESKIN/Addons/SACK/items_local"
+					Let sHSFOvDir := "FORESKIN\Addons\SACK\Local"
+				EndIf
+				If Eval (Sv_Length sHSFOvV) < 5
+					Let sHSFOvV := GetINIString ("Icon:" + sHSFOvId) "FORESKIN/Addons/SACK/items"
+					Let sHSFOvDir := "FORESKIN\Addons\SACK\Items"
+				EndIf
+				If Eval (Sv_Length sHSFOvV) > 4
+					Let aHSFOvP := Sv_Split (sHSFOvV) ","
+					If Eval (Ar_Size aHSFOvP) >= 3
+						Let sHSFOvPic := sHSFOvDir + "\" + aHSFOvP[0] + ".dds"
+						Let fHSFOvOw := ToNumber (aHSFOvP[1])
+						Let fHSFOvOh := ToNumber (aHSFOvP[2])
+						Let iHSFOvMade := 1
+					EndIf
+					If Eval (Ar_Size aHSFOvP) >= 4
+						Let fHSFOvCat := ToNumber (aHSFOvP[3])
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		Let iHSFOvTry += 1
+	Loop
+	If iHSFOvMade == 0
+		Let sHSFOvPic := "FORESKIN\Prompt\prompt_item.dds"
+		Let rHSFOvFn := CompileScript "FORESKIN\LibItemIcon.gek"
+		If Eval IsFormValid rHSFOvFn
+			Let sHSFOvPic := Call rHSFOvFn rHSFOvB
+		EndIf
+		Let fHSFOvOw := 1
+		Let fHSFOvOh := 1
+	EndIf
+	If fHSFOvCat < 0
+		Let fHSFOvCat := 0
+		Let rHSFOvFn := CompileScript "SACK\ItemCat.gek"
+		If Eval IsFormValid rHSFOvFn
+			Let fHSFOvCat := Call rHSFOvFn rHSFOvB
+		EndIf
+	EndIf
+	If fHSFOvCat > 8
+		Let fHSFOvCat := 0
+	EndIf
+	If fHSFOvOw < 1
+		Let fHSFOvOw := 1
+	EndIf
+	If fHSFOvOh < 1
+		Let fHSFOvOh := 1
+	EndIf
+	PlayerRef.AuxVarSetStr "*OVUMPq" (sHSFOvPic)
+	PlayerRef.AuxVarSetFlt "*OVUMPm" iHSFOvMade
+	PlayerRef.AuxVarSetFlt "*OVUMPw" fHSFOvOw
+	PlayerRef.AuxVarSetFlt "*OVUMPh" fHSFOvOh
+	PlayerRef.AuxVarSetFlt "*OVUMPy" fHSFOvCat
+	AuxVarSetFlt "*OVUMpy" fHSFOvCat 0 rHSFOvB
+	AuxVarSetStr "*OVUMpq" (sHSFOvPic) 0 rHSFOvB
+	AuxVarSetFlt "*OVUMpm" iHSFOvMade 0 rHSFOvB
+	AuxVarSetFlt "*OVUMpw" fHSFOvOw 0 rHSFOvB
+	AuxVarSetFlt "*OVUMph" fHSFOvOh 0 rHSFOvB
+	AuxVarSetFlt "*OVUMpk" 1 0 rHSFOvB
+	Let aHSFOvP := Ar_Null
+	Sv_Destruct sHSFOvId, sHSFOvV, sHSFOvDir, sHSFOvPic
+
+End

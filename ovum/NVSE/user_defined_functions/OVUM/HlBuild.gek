@@ -1,0 +1,126 @@
+Begin Function {}
+
+	; O.V.U.M. HEALTH page (Bald 2026-12-17, EFT HEALTH layout from the mockup): built under OVUM/P/H the first time
+	; HEALTH shows (Tabs.gek, page 1). 0.26: the page's tiles come from the HEALTH look file (tools/ovum/look/health_A.py
+	; -> HlLook*.gek, ChatGPT owns it): HpV / ApV, the body figure Q0..Q5 (head, torso, left arm, right arm, left leg,
+	; right leg - children P0 / P1 / P2 shown by _s0 fine / _s1 hurt / _s2 crippled), Fl its outline, limb rows L0..L5,
+	; buttons Bs (Stimpak) / Bd (Doctor's Bag), NEEDS rows N0..N3, ACTIVE EFFECTS rows E0.. (12 to 40) - see the look file's
+	; CONTRACT. Texts start empty, set by HlFill.gek. This script makes H, runs the look, then puts the figure in:
+	; addon.ini [OVUM] HealthFigure= (EFT, UMP45, VaultBoy) from the EFT skin's copy or the B.O.N.E.R. addon - B.O.N.E.R.'s
+	; pictures limb_<part>.dds (white, tinted by the look) into Q<i>/P0..P2 at 0, 0, Q's _fw x _fh, limb_line.dds into
+	; Fl, and H _fig 1. Neither installed = the look's plain boxes.
+	; 0.52: O.V.U.M.'s own folder figure\<name>\ is looked at first. A folder with gear.dds is a figure in three layers
+	; (tools/ovum/look/healthfig.py): gear.dds into the tile Gear, H _gear 1, limb_line.dds not needed.
+	Float fHSFOvT0
+	Float fHSFOvFig
+	Float fHSFOvW
+	Float fHSFOvH
+	Int iHSFOvI
+	Int iHSFOvJ
+	Ref rHSFOvFn
+	String_Var sHSFOvXml
+	String_Var sHSFOvP
+	String_Var sHSFOvT
+	String_Var sHSFOvK
+	String_Var sHSFOvDir
+	String_Var sHSFOvFn
+	String_Var sHSFOvHu
+	Array_Var aHSFOvPt
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H") == 1
+		Return
+	EndIf
+	Let fHSFOvT0 := GetTimePlayed 0
+
+	; the figure's pictures
+	Let sHSFOvK := GetINIString "OVUM:HealthFigure" "FORESKIN/Addons/OVUM/addon"
+	If Eval (Sv_Length sHSFOvK) < 1
+		Let sHSFOvK := "EFT"
+	EndIf
+	Let fHSFOvFig := 0
+	Let sHSFOvDir := "FORESKIN\Addons\OVUM\figure\" + sHSFOvK + "\"
+	If Eval (FileExists ("textures\" + sHSFOvDir + "limb_head.dds")) > 0
+		Let fHSFOvFig := 1
+	EndIf
+	If fHSFOvFig == 0
+		Let sHSFOvDir := "FORESKIN\Skins\EFT\boner\figure\" + sHSFOvK + "\"
+		If Eval (FileExists ("textures\" + sHSFOvDir + "limb_head.dds")) > 0
+			Let fHSFOvFig := 1
+		EndIf
+	EndIf
+	If fHSFOvFig == 0
+		Let sHSFOvDir := "FORESKIN\Addons\BONER\figure\" + sHSFOvK + "\"
+		If Eval (FileExists ("textures\" + sHSFOvDir + "limb_head.dds")) > 0
+			Let fHSFOvFig := 1
+		EndIf
+	EndIf
+
+	Let sHSFOvXml := Sv_Construct "<rect name=%qH%q><locus>1</locus><x>0</x><y>0</y><depth>12</depth><visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_sf>0</_sf><_fig>0</_fig><_gear>0</_gear><_etop>0</_etop><_ehov>-1</_ehov><_ecnt>0</_ecnt><_erows>0</_erows><_elg>0</_elg><_lp>0</_lp></rect> "
+	InjectUIComponent "HUDMainMenu/HSF_Root/OVUM/P" "%z " sHSFOvXml
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the HEALTH page could not be injected"
+		Return
+	EndIf
+	; the look (HlLook.gek calls HlLook1.gek ...)
+	Let rHSFOvFn := CompileScript "OVUM\HlLook.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: HlLook.gek (the HEALTH look) did not compile - see nvse.log"
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/H"
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/EfN") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the HEALTH look did not build its tiles (no EfN) - see nvse.log"
+		Sv_Destruct sHSFOvXml, sHSFOvP, sHSFOvK, sHSFOvDir
+		Return
+	EndIf
+
+	; the figure into Q0..Q5 / P0..P2 and Fl
+	If fHSFOvFig == 1
+		Let aHSFOvPt := Ar_List "head", "torso", "larm", "rarm", "lleg", "rleg"
+		Let iHSFOvI := 0
+		While iHSFOvI < 6
+			Let sHSFOvT := sHSFOvP + "/Q" + $iHSFOvI
+			Let sHSFOvK := aHSFOvPt[iHSFOvI]
+			Let sHSFOvFn := sHSFOvDir + "limb_" + sHSFOvK + ".dds"
+			Let fHSFOvW := GetUIFloat (sHSFOvT + "/_fw")
+			Let fHSFOvH := GetUIFloat (sHSFOvT + "/_fh")
+			Let iHSFOvJ := 0
+			While iHSFOvJ < 3
+				; 0.52: a figure may bring its own pictures for the hurt state (P1)
+				If iHSFOvJ == 1
+					Let sHSFOvHu := sHSFOvDir + "hurt_" + sHSFOvK + ".dds"
+					If Eval (FileExists ("textures\" + sHSFOvHu)) > 0
+						Let sHSFOvFn := sHSFOvHu
+					EndIf
+				ElseIf iHSFOvJ == 2
+					Let sHSFOvFn := sHSFOvDir + "limb_" + sHSFOvK + ".dds"
+				EndIf
+				Let sHSFOvXml := sHSFOvT + "/P" + $iHSFOvJ
+				SetUIString (sHSFOvXml + "/filename") (sHSFOvFn)
+				SetUIFloat (sHSFOvXml + "/x") 0
+				SetUIFloat (sHSFOvXml + "/y") 0
+				SetUIFloat (sHSFOvXml + "/width") fHSFOvW
+				SetUIFloat (sHSFOvXml + "/height") fHSFOvH
+				Let iHSFOvJ += 1
+			Loop
+			Let iHSFOvI += 1
+		Loop
+		Let sHSFOvFn := sHSFOvDir + "gear.dds"
+		If Eval (FileExists ("textures\" + sHSFOvFn)) > 0
+			SetUIString (sHSFOvP + "/Gear/filename") (sHSFOvFn)
+			SetUIFloat (sHSFOvP + "/_gear") 1
+			SetUIString (sHSFOvP + "/Fl/filename") "FORESKIN\Prompt\none.dds"
+		Else
+			Let sHSFOvFn := sHSFOvDir + "limb_line.dds"
+			SetUIString (sHSFOvP + "/Fl/filename") (sHSFOvFn)
+		EndIf
+		SetUIFloat (sHSFOvP + "/_fig") 1
+		Let aHSFOvPt := Ar_Null
+	EndIf
+
+	Let fHSFOvT0 := (GetTimePlayed 0) - fHSFOvT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: HEALTH page built in %.0f ms (look HlLook, figure %g: %z)" fHSFOvT0 fHSFOvFig sHSFOvDir
+	Sv_Destruct sHSFOvXml, sHSFOvP, sHSFOvT, sHSFOvK, sHSFOvDir, sHSFOvFn, sHSFOvHu
+
+End

@@ -1183,3 +1183,292 @@ trading. Log: Data/Config/FORESKIN/BANKPROBE.log. Feasibility findings: see the 
   holding the button - no shot on release. FORESKIN_editor.log: "mouse block: GetDeviceState hooked", "buttons kept
   from the game", "given back ... N presses". With Psycho's dashboard open too: both still work.
 - Not covered: pad trigger, VATS, UseWeapon / FireWeapon; O.V.U.M. / B.A.N.K. HUD-cursor modes (add their flags if needed).
+
+## O.V.U.M. - EFT-style Pip-Boy overlay (2026-12-17, owner picked A: real-time HUD overlay, stock Pip-Boy as fallback) - M0 probe WRITTEN, NOT DEPLOYED, NOT RUN in game
+- Plan: https://claude.ai/artifact/1QpTg57UeY7RtKNmzhyjN2 (tabs GEAR / HEALTH / SKILLS / TASKS / MAP; milestones M0 probe .. M7 release).
+- ovum_probe/ (new files only, like BANKPROBE): ln_FORESKIN_OVUMPROBE.txt + UDF OVUMPROBE/{Boot,Menu,Tick,Perks,Eff,Radio,Worn}.gek,
+  log Data/Config/FORESKIN/OVUMPROBE.log. Logs every change of the Pip-Boy key (control 14: raw key + IsControlPressed) and
+  every open of menus 1002 / 1003 / 1023. F8 (game mode): DisableControl 14 for 20 s then EnableControl 14, and one read of
+  GetPlayerPerks, GetActiveEffects, GetPipboyRadio, GetEquippedItemRef 0..19. Do not save during the 20 s.
+- The run should answer: does DisableControl 14 stop the Pip-Boy (tap) and the light (hold); is the key still readable
+  while off (so O.V.U.M. can open on tap and call TogglePipBoyLight on hold); what the three JIP reads return.
+- Guessed, not compiled: control 14 = Pip-Boy, MenuMode with no argument in a Let, the array element kinds.
+- Run 1 (12-17 19:51): all compile; control 14 = Tab; DisableControl 14 blocks the Pip-Boy AND the light (owner: pressed,
+  nothing opened); EnableControl restores. Default IsKeyPressed / IsControlPressed read 0 while disabled (flag 1 =
+  game state). xNVSE source: DisableControl = DIHook scriptDisable on the bound key; IsKeyPressed k 2 = rawState, still
+  set. Reads OK: GetPlayerPerks 37 (traits in it), GetActiveEffects 16, GetEquippedItemRef slots.
+- M0b (Tick + Boot): raw read flag 2; during the test TAP < 500 ms logged, HOLD 500 ms -> TogglePipBoyLight flips the
+  light. Not deployed yet.
+- Run 2 (M0b, 20:02): no crash (the 19:59 crash was at load, before F8, not repeated). Raw flag-2 read saw every press
+  while control 14 was off: 7 taps (47-174 ms), 2 holds at 500 ms; TogglePipBoyLight on and off both worked (owner:
+  light went off; the same-frame read-back lags). After EnableControl Tab normal again. KEY PATH PROVEN.
+
+## O.V.U.M. M1 shell (ovum/, 2026-12-17) - DEPLOYED to FORESKIN (dev), owner 21:08 "seem alr" (3a7195b)
+- ln_FORESKIN_OVUM.txt (6 s after load) + UDF OVUM/{Boot,Build,Txt,Img,Open,Mouse,Tabs,Stock,Tick}.gek +
+  config/FORESKIN/Addons/OVUM/addon.ini ([OVUM] Enabled, HoldMs, Width, Height, Font, Log + [Palette] Ovum*).
+- Panel under HUDMainMenu/HSF_Root/OVUM (built once per session): dim screen, plate + border, header (O.V.U.M., name +
+  level), tabs GEAR / HEALTH / SKILLS / TASKS / MAP (placeholder page texts), footer hint, buttons STOCK PIP-BOY + CLOSE.
+- Tick (game + menu): keeps control 14 off in game mode (_own), raw Tab: tap opens / closes, hold = light; open: Mouse.gek
+  (copy of S.A.C.K.'s, own traits), Esc taken with LibKeyGrab and read raw, hover + left click on tabs / buttons.
+- STOCK PIP-BOY (Stock.gek): close, EnableControl 14, next frame TapControl 14, wait for a menu, back in game mode ->
+  Tick takes 14 again. UNTESTED: whether TapControl opens the Pip-Boy.
+- S.A.C.K.: O.V.U.M. does not open while its grid shows; S.A.C.K. _en set 0 while O.V.U.M. is open, restored after.
+- Not done in M1: open / close sound, game pause or slow time, controller, F11 editor placement.
+- M1 in game 12-17 20:3x: panel opens (needs ~6 s after load), layout fixed with <locus>1</locus> (0902806). STOCK
+  PIP-BOY: TapControl 14 DOES raise the Pip-Boy, but with Realtime Pip-Boy Map / Pip-Boy panel mini the raised Pip-Boy
+  is game mode (no MenuMode), the 120-frame timeout gave the key back to O.V.U.M. and the player could not lower it.
+  Stock.gek now keeps the key with the game until a menu closes or the player presses + lets go of it, then 1 s.
+- Next: M2 GEAR (backpack grid + worn slots on S.A.C.K. / B.A.N.K. grid code). Open: shorter start delay (6 s),
+  open / close sound, pause or slow time option, F11 editor placement, controller.
+
+## O.V.U.M. M2 GEAR step 1 (ovum/, 2026-12-17) - TESTED OK in game 21:40 / 21:45 (843b8b7, 48ba4b6)
+- Look: Bald's EFT GEAR screenshot (21:10); mockup https://claude.ai/artifact/D5Mam8SX31NqYJLqnLnN9u (own art only).
+  Bald 21:22: no OVERALL tab; worn things hidden from the grid; step 1 = worn slots + grid + equip / use.
+- New UDFs: Pic (S.P.E.R.M. / S.A.C.K. picture lookup, same order as S.A.C.K. Fill), PicPut (fit a picture in a box),
+  GearBuild (page under OVUM/P/G, built the first time GEAR shows: 7 slots, card, header, 6 categories, 11 x 11 grid of
+  56, 80 item tiles, frames), GearList (GetAllItems, worn one taken off the count, caps out, category order then size,
+  first-fit pages, AuxVars *OVUM...), GearPage, GearSlots (biped 0/10, 11, 14, 2, 5 + first pistol / melee on hotkeys
+  via JIP GetHotkeyItemRef), GearSel, GearCard, GearHit / GearHov / GearClick (codes 100.. slots, 110.. categories,
+  120/121 page, 130 action, 1000+n item), GearAct (UnequipItem / EquipItem, aid = EquipItem = use; refresh now + 3
+  frames later via G/_rf).
+- Changed: Build (root traits _mr _fn _fb), Tabs (GEAR page), Tick (GEAR hit test, hover, left / right click on release,
+  _rf refresh), Open (_mr), Boot (compile check of the 12 GEAR parts, "0.2 (M2 GEAR)"), addon.ini 0.2 + 6 colours.
+- Untested / guesses: GetHotkeyItemRef return, EquipItem on ALCH using it up in game mode, ShortName via S.A.C.K.,
+  time of GearList on open (logged), fixed layout assumes the default panel size 2340 x 1290.
+- Step 2 (next): middle AMMO / AID pouches, bottom stats row + QUICK USE 1-8, drop, hotkey assign, mouse wheel pages,
+  silhouette art behind the slots.
+
+## O.V.U.M. M2 GEAR step 2 (ovum/, 2026-12-17) - WRITTEN, gek_lint clean, NOT compiled in game yet
+- Middle column: AMMO pouch A0..A6 (ammo in hands first, then most) and AID pouch D0..D6 (equip type 10 / 11 meds
+  and chems first, then most); card moved down to y 312. Footer: stats St0..St5 (WEIGHT, HP, RADS, H2O, FOOD, SLEEP,
+  bars from _fr; needs = AV / 1000, 0 without Hardcore) and QUICK USE Q0..Q7 = the game's hotkeys 1-8. Key hint
+  hidden on GEAR (the footer sits there), back on the other tabs.
+- New UDFs GearBuild2 (tiles), GearPouch (fill, AuxVars *OVUMPa / *OVUMPd / *OVUMQk, PlayerRef = empty), GearStats
+  (every 30 frames while GEAR is shown, Tick G/_sf). Selection kind 3 (_gsk 3, base form in *OVUMSel): left click
+  shows the card, right click acts (equip / use) at once; codes 140.. ammo, 150.. aid, 160.. quick use.
+- Untested / guesses: GetEquipType on ALCH bases, GetPlayerCurrentAmmo, needs AVs scale, pouch tiles have no
+  "selected" frame yet (hover only), Version 0.3.
+- Still open: drop, hotkey assign (drag to QUICK USE), mouse wheel pages, silhouette art behind the slots.
+
+## O.V.U.M. OVERALL tab (ovum/, 2026-12-17) - TESTED in game 23:20 (all values match the Pip-Boy); XP bar fix e4e15e9 deployed, not seen yet
+- Bald picked an OVERVIEW tab (card A, 22:49) and sent EFT OVERALL / HEALTH / SKILLS / TASKS screenshots; mockup
+  https://claude.ai/artifact/D5Mam8SX31NqYJLqnLnN9u (5 boards) - "all seem ok" 23:03.
+- Six tabs now, shown in EFT's order OVERALL GEAR HEALTH SKILLS MAP TASKS; page numbers unchanged (0 GEAR .. 4 MAP),
+  OVERALL = 5 and the page shown at the first open. Place list 1,2,3,5,4,0 in Build.gek and Tick.gek.
+- New UDFs: OvBuild (page under P/O), OvFill (level, name, karma title, HP / AP, S.P.E.C.I.A.L., limbs + crippled,
+  DT / karma / caps, XP bar by iXPBase / fXPLevelUpMult, days / caps tiles, rows NOW + HEALTH AND CONDITION; again
+  every 60 frames), OvRow (one row), OvXP (GetAV XP alone), OvQuest (active objective alone), OvMisc (GetPCMiscStat
+  by name for 12 tiles + 8 GENERAL rows, alone so a bad name only blanks those).
+- Untested / guesses: AV name XP, GetPCMiscStat "Name" syntax and names, GetActiveObjectives on no objective,
+  exterior cell names (falls back to the worldspace), row text size at zoom 58, XP formula vs the Pip-Boy's %.
+- Later: Reputation and Challenges sections, S.H.A.F.T. figure on the character plate, addictions in the rows.
+
+## O.V.U.M. SKILLS tab = M4 (ovum/, 2026-12-17, Bald "SKILLS" 23:21) - TESTED in game 23:36 (all three sub-tabs, tags, perk pictures OK); bar / base fixes b12c759 + 6e0506a deployed 23:37
+- Page 2 under P/S (EFT SKILLS layout from the mockup): level + XP bar on top, sub-tabs SKILLS / PERKS / S.P.E.C.I.A.L.
+- UDFs: SkBuild (tiles), SkFill (XP, sub-tab views, skills cards: value / 100 + base and bonus, governing stat, gold
+  when 100; S.P.E.C.I.A.L. rows: value / 10, base + bonus; every 60 frames from Tick, the perk list only on show),
+  SkAv (GetAV / GetBaseAV by index), SkTag (tag skills via GetClassTraitNumeric (PlayerRef.GetClass) 0..3),
+  SkList (GetPlayerPerks, traits first, AuxVar *OVUMPk, 13 a page), SkPerks (rows: name, TRAIT / RANK n via
+  HasPerkRank), SkPerk (detail: GetTexturePath picture, GetFormDescription text), SkHit / SkHov / SkClick (codes 200+).
+- Untested / guesses: are the player's tags really in the player's class (else TAG marks wrong or missing),
+  GetTexturePath of a perk = its Pip-Boy picture path, description length / wrap, GetBaseAV vs the Pip-Boy's base.
+- Later: skill icons (Pip-Boy skill pictures), unspent skill points, max rank per perk, Reputation (planned for
+  OVERALL).
+
+## O.V.U.M. HEALTH tab = M3 (ovum/, 2026-12-17, Bald "HEALTH" 23:38) - TESTED OK 12-18 00:04 (after the NVDoctorBag fix 2a1c21a)
+- Page 1 under P/H (mockup Health board): left plate HP / AP, body figure Q0..Q5 = B.O.N.E.R. limb pictures (EFT skin
+  copy first, then the B.O.N.E.R. addon; addon.ini HealthFigure=EFT / UMP45 / VaultBoy; none = plain boxes), each part
+  in three tints (fine / hurt < 67 / crippled 0), six limb labels with bars, buttons STIMPAK / DOCTOR'S BAG (count,
+  EquipItem by editor ID in HlUse.gek). Right: NEEDS (rads, H2O, food, sleep 0..1000 + stage), ACTIVE EFFECTS 12 rows
+  from the core Fx channels (DxEffects.gek: icon, name, kind, time left). Refresh every 30 frames.
+- UDFs HlBuild, HlFill, HlUse, HlHit / HlHov / HlClick (codes 300 / 301). Version 0.6.
+- Untested / guesses: editor IDs Stimpak / DoctorsBag in the load order, figure tint look, FxCount filled in dev
+  (needs FORESKIN 1.5.0 data layer), effect icons present, label positions vs the figure.
+- Later: click a limb to heal just it (the stock Pip-Boy can; script has no such call), addictions list with what they
+  do, effect magnitudes ("+25 DT").
+
+## O.V.U.M. TASKS tab = M5 (ovum/, 2026-12-18, Bald "TASKS" 00:06) - TESTED OK 00:20 (UNTRACK only); TRACK via OVUM.dll in M6 (below)
+- Page 3 under P/K: sub-tabs OPEN / COMPLETED (JIP GetQuests 0 / 1), the tracked quest first, 14 rows a page with
+  ACTIVE / FAILED (GetQuestFlag 6) / DONE marks; right: name, state, OBJECTIVES (GetQuestObjectives q 0 open, q 1
+  done, GetObjectiveText, 10 shown), TRACK button = SetActiveQuest (TkTrack.gek alone - unverified command) / untrack
+  = JIP ClearActiveQuest. Names and objective texts go through StrSafe (no % on screen). Read at every show.
+- Also: SkPerk descriptions now go through StrSafe (a perk text with % would crash the game).
+- Not in v1: NOTES (no command lists the player's notes - LN AddNoteNS only adds; the stock Pip-Boy keeps them),
+  quest locations / SHOW ON MAP (needs MAP), quest pictures.
+
+## O.V.U.M. MAP tab = M6 + TRACK (ovum/ + editor/ovum/, 2026-12-18, Bald "ok,keep going") - TESTED OK 19:54 (after fixes 0b1aa9b MpJip, 52d14a7 clips)
+- New helper plugin OVUM.dll (source editor/ovum/ovum.cpp, `sh editor/ovum/build.sh` with the editor's llvm-mingw,
+  output ovum/NVSE/plugins/OVUM.dll). Separate from FORESKIN.dll on purpose: the dev FORESKIN.dll is built from
+  local branches on Bald's PC (cjk-fonts-devstack ...), a second small DLL needs no merge. Events only (no opcodes):
+  OVUM:Track, OVUM:Map, OVUM:MapHit; log OVUM_dll.log in the game folder. FNV 1.4.0.525 only.
+- TRACK: TkSel shows TRACK on open quests, TRACKED - UNTRACK on the tracked one. TkClick passes the quest's form id
+  in OVUM/_qfh + _qfl (as B.A.N.K. BuyPerk) and dispatches OVUM:Track -> PlayerCharacter::SetActiveQuest 0x009529D0
+  (thiscall, quest or nullptr; JIP QueueQuestMsgHook calls it the same way). _qok 1 set / -1 not a quest / 0 no DLL.
+- MAP page 4 under P/Map (MpBuild / MpView / MpFill / MpCard / MpQuest / MpHit / MpHov / MpClick, codes 500+,
+  markers 600 + index): world map picture (root map world's TESTexture +0x24, path via the DLL) in a clipwindow
+  660 x 660, zoom 1 / 2 / 4 (picture 825 * z, only 0.1..0.9 of it is world - JIP's constants), click the map = zoom
+  in there, ZOOM + / ZOOM - / ON ME. Up to 360 markers (game's own icons, undiscovered icon when not travel-able),
+  quest targets of the tracked quest + the player's own marker (8), player square. Right: world name, place (cell
+  name / NEAR nearest marker / INSIDE), marker card (hover), tracked quest + 6 open objectives, counts.
+- Map position = JIP GetWorldMapPosMults written out in C (DLL) - FORESKIN.log (Log=1) prints DLL vs JIP for the
+  player at every MAP show: they must match.
+- Tested 2026-12-18: TRACK sets the active quest; Capital Wasteland map + 31 markers (game icons) + 8 targets; DLL vs
+  JIP player 0.5587/0.6846 vs 0.5586/0.6845; clipping OK at zoom x4. Lessons: JIP output vars need (parentheses);
+  every tile inside a clipwindow needs clips 1. Still to watch: marker icon paths (OVUM_dll.log prints the first), map tint (palette OvumMap),
+  interior start (no map until the player was outside once this session), TTW worlds, clipwindow at zoom 2/4.
+- 0.30 (2026-12-20, untested): LOCAL MAP with fog (NOTES 2026-12-20). Watch: OVUM_dll.log "local:" lines (pictures,
+  size, ref counts, fog), pictures upside down / shifted, interiors, a cell change while open (_lnew).
+- Not in v1: fast travel (TravelToRef, needs the game's checks), local map (0.30), player heading arrow, mouse-wheel zoom,
+  drag to pan, custom marker placing.
+- 2026-12-18 19:54 Bald "地圖再加料, more smooth control" -> 0.9 (TESTED OK 20:08, Bald "ok,it work"): drag to move (left press that
+  moves > 6 units; MpCtl _dg 3 makes MpClick skip the click), wheel 264 / 265 zooms 1.25 a notch at the cursor (keys
+  taken from the game while O.V.U.M. is open, Open.gek), zoom 1 .. 8 continuous, the view glides 30 % a frame to its
+  target (MpGo / MpZoomAt / MpCtl; anchored zoom keeps the map point under the cursor), right click zooms out, ZOOM +/-
+  x2 / x0.5, ON ME glides to the player. Player facing = a nose square (OVUM.dll writes Pc _nx / _ny from rotation z),
+  map refresh every 10 frames. Fast travel still open: needs the engine's fast-travel function (fnv_src on Bald's PC).
+- 2026-12-18 20:10 Bald "快速旅行,also player 標記" -> 0.10 (TESTED OK 20:49: travel to Vault 101 arrived, the game's
+  refusal is its corner HUD line; marker place / move / remove OK, placed = asked to 4 decimals, remove nulls +0x6F4): OVUM.dll events OVUM:Travel (the Pip-Boy
+  map's own way: IsFastTravelAllowed 0x93D660, FastTravelRequest 0x34 bytes from FormHeap_Allocate + ctor 0x456540,
+  marker at +0x30, RequestPositionPlayer 0x93BE30; Map/_ti in, _tok 1 / 0 game says no / -1 / -2 undiscovered) and
+  OVUM:Mark (PlaceMarker 0x952E60 with x/y = MapFrac's inverse in the root map world, z 0; ClearMarker 0x952F90).
+  MapHit also hits the player's own marker (_hi -2 -> code 590); the own marker is Qt0 with a light look (_own).
+  Scripts: left click on a marker picks it (accent frame Hs, card "PICKED", button Cb 504 FAST TRAVEL when discovered /
+  REMOVE MARKER on the own one, MpAct.gek); left click on the map drops the pick + zooms in; RIGHT CLICK on the map puts
+  the own marker there (right-click zoom out is gone - wheel / ZOOM - instead), right click on it takes it away.
+  Fast travel closes O.V.U.M. Card messages for refusals (Map/_ms, _mst). Still to watch: interior start (map world
+  from g_lastRoot), compass showing the own marker.
+
+## O.V.U.M. OVERALL v2 = Bald's EFT OVERALL screenshot (2026-12-18 20:50) + live 3D player preview (his pick 20:54)
+- Mockup: board Overview.dc.html on the Design canvas (claude.ai/artifact/D5Mam8SX31NqYJLqnLnN9u): left = level emblem +
+  big level + mini stats, karma picture, PLAYER PREVIEW, name + XP; right = sub-tabs GENERAL / COMBAT / SURVIVAL (7 x 2
+  tiles each from the 43 Pip-Boy misc stats), STATISTICS sections. Bald: build it (2026-12-18 21:10).
+- Preview = JIP LN AttachExtraCamera (a NiCamera hung under the player's third-person root, pcNode 1) +
+  ProjectExtraCamera "cam" "*HUDMainMenu/<tile path>" fov px (renders the scene from that camera into a TileImage's
+  texture, one frame per call). OVUM.dll 0.11 OVUM:PvAim writes the camera's local + world transform from the player's
+  position / heading (in front at _pvd 230, height _pvh 70, looking back), OVUM:PvPost puts back the body / arms flags
+  it swapped for a first-person render (_pvfp 1). Probe ovum_pvprobe/ (OVPVPROBE, dev only): F8 = four cameras with
+  four axis conventions (VIEW A..D) -> which one is upright and facing the player; F10 = first-person mode; log
+  Data/Config/FORESKIN/OVPVPROBE.log (render ms). NOT RUN. Unknowns: camera axis convention, first person (is the
+  third-person body culled or detached, is it animated), cost a render, the world behind the player in the picture.
+- Probe run 2026-12-18 21:03 (JIP 57.30): VIEW A = variant 0 (lens local +X, up +Y) right; third person whole body;
+  first person + F10 whole body too (root app-culled bit cleared for the render, arms hidden); 2.3-3.0 ms a render.
+- 0.12 BUILT (not run): OvBuild / OvFill / OvMisc rewritten to the mockup. Left: emblem + level, mini stats Mn0..5,
+  live picture Pv (440 x 440, OvPv.gek: camera OvPvA attached on OVERALL show, rendered every PreviewEvery frames,
+  taken away on tab change / close, hung again when PvAim finds none), karma box, name, XP + bar + to next level.
+  Right: sub-tabs Ot0..2 (codes 20..22, OvHit / OvHov / OvClick) -> tiles via OvMs0 / OvMs1 / OvMs2 (OvTile, OvNum
+  commas), STATISTICS R0..R33 two columns: Common stats 0..8, Health 9..16, Reputation 17..28 (OvRep: JIP
+  GetLoadedTypeArray 104 + GetReputation, raw fame / infamy, no titles yet), Casino and Caravan 29..33. addon.ini
+  Preview / PreviewDistance 200 / PreviewHeight 64 / PreviewFov 40 / PreviewEvery 2 / PreviewFirstPerson 1, palette
+  OvumSubActive / OvumTextDark / OvumPreviewBack. OVUM.dll 0.12 reads the _pv traits from OVUM/P/O. Untested: all of
+  it in game - framing, the picture at night (no light of its own), tile icon colour by SetUIFloat red/green/blue,
+  GetLoadedTypeArray 104 = REPU, GetReputation in a Let (the wiki says it may only work in an if), SPECIAL / limbs
+  gone from OVERALL (on SKILLS / HEALTH). Remove the OVPVPROBE files from the dev mod with this deploy.
+- 0.12 RAN 2026-12-18 21:24 (no compile errors, no crash, render 2 ms); Bald: "only draw char, not the env, and better
+  res". 0.13 BUILT (not run): OVUM.dll OVUM:PvShot = aim + draw only the player's third-person root into Pv (cleared to
+  the Pb plate colour, PreviewSize 1024, true fov), OvPv.gek uses it instead of ProjectExtraCamera. PreviewSeeThrough=1
+  = A8R8G8B8 cleared to alpha 0 (test only: shader alpha may show through the body). Untested: lighting of the body
+  in first person (its light lists may be stale when the main pass culls it), decals off, cost at 1024.
+- 0.13 RAN 2026-12-18 21:35 (0.80-0.88 ms a render, first and third person, no crash). Bald 21:37: redo the left column
+  like EFT's character profile (long spec + 2 pictures). 0.14 BUILT (not run): left column = one full-bleed view: own
+  pictures (tools/ovum/make_tex.py -> ovum/textures/FORESKIN/OVUM: blurred room backdrop with vignette, level emblem,
+  karma_0..4 medallions, EXP plate, two shades), no plates / borders; level emblem + big level top left, Q D / K L /
+  C KARMA as a 2 x 3 grid top right on a shade, karma emblem + name + value at 14 %, name 88 %, EXP plate + XP 93 %,
+  2-unit olive bar + "XP TO LEVEL" 97 %; texts with a black copy <name>s (OvSh.gek), pictures via OvPic.gek.
+  OVUM.dll 0.14 PvShot: picture 470:664 (_pvasp, 720 x 1024 px), framed by the head bone ("Bip01 Head" + PreviewHeadRoom
+  16 over the root; head top 5 %, feet 86 %; PreviewDistance 320 -> fov follows, ~30 deg), studio light for the render
+  only (sun NiLight retuned: warm key from the camera's top left, ambient 0.30, floor 0x011F947C; rim = a point light
+  already in the body's light lists moved behind the player; all restored), light lists logged once. PreviewSeeThrough
+  now 1 by default. Untested: all of it in game - body alpha in the see-through picture (hair, skin), key light
+  direction sign, whether the sun is the body's light 0 (first person / interiors), rim (needs a point light), the
+  head bone found in first person, text sizes / places with Bender, emblem looks.
+- 0.14 RAN 2026-12-18 22:04: layout shows; the body came out see-through (only alpha-blended hair / fringe bits) - the
+  body shaders leave the target's alpha at 0. Light lists empty on every part (sun "in 0 of 102") - but the lit pass's
+  light 0 is the accumulator's sun anyway. 0.15 BUILT (not run): OVUM.dll PvAlphaFill = own quad after the draw, alpha
+  only, depth test GREATER at the renderer's depth clear (+0x5E4), D3D state block restores the device (the engine's
+  NiDX9RenderState cache stays right); accumulator +0x194 kept = world shadow scene; rim hack dropped (PreviewRim gone);
+  log "sun before" values. Text y fixed (capitals centre at y + 0.05 x zoom): BaV 151, Nm 700, Xk 735, Xv 734, Xn 765;
+  grid 287 + 94i, value at 82 / 94, zoom 50. Untested: the fill (depth clear value, state block), key light look.
+- 0.15 RAN 22:37: still see-through - renderer +0x5E4 read 0.0 (reversed depth, or not the clear value), so the
+  GREATER quad at z 0 passed nowhere. OVUM.dll 0.16 (not run): no clear value needed - quad at z 0 NOTEQUAL marks
+  stencil 1, quad at z 1 NOTEQUAL + stencil EQUAL 1 writes alpha 1 (body = depth neither 0 nor 1); no stencil format ->
+  only quad 2. Same run: CRASH 0.3 s after the first MAP open in Megaton (AI linear task thread, Megaton settler's
+  ActorMover, eip 0x41200000 = 10.0f; no OVUM / FORESKIN in the stack). Other threads deployed at 22:10 (update rate)
+  and ~22:32 (TileDump FORESKIN.dll) the same evening - cause open; retry MAP.
+- Later: reputation titles (each faction's own thresholds); a rim light (would need a light attached to the body's
+  lists for one render - AttachLight 0xB71560 + undo, risky).
+- O.V.U.M. 0.25 GEAR look file (gear_A.py -> GrLook*.gek, click areas from the look, GearSnap): UNTESTED in game -
+  open GEAR, click slots / grid / pouches / categories / PREV NEXT / card button; with Snapshot=1 copy
+  gear_snapshot.ini to the hand-off. GearBuild2.gek unused (delete on the PC by hand).
+- O.V.U.M. 0.26 HEALTH look file (health_A.py -> HlLook*.gek, HitBox, HlSnap): UNTESTED in game - open HEALTH, check
+  the figure sits as before, click Stimpak / Doctor's Bag; with Snapshot=1 copy health_snapshot.ini to the hand-off.
+- O.V.U.M. 0.27 SKILLS look file (skills_A.py -> SkLook*.gek, SkHit from the look, SkSnap): UNTESTED in game - open
+  SKILLS, click the three sub-tabs, perk rows, PREV / NEXT; with Snapshot=1 copy skills_snapshot.ini to the hand-off.
+- O.V.U.M. 0.28 TASKS look file (tasks_A.py -> TkLook*.gek, TkHit from the look, TkSnap): UNTESTED in game - open
+  TASKS, click OPEN / COMPLETED, quest rows, PREV / NEXT, TRACK; with Snapshot=1 copy tasks_snapshot.ini to the hand-off.
+- O.V.U.M. 0.29 MAP look file (map_A.py -> MpLook*.gek, MpHit buttons from the look, MpSnap): UNTESTED in game -
+  open MAP, check it looks as before (markers, targets, player, zoom / drag, FAST TRAVEL, own marker), click ZOOM + /
+  ZOOM - / ON ME; FORESKIN.log "MAP page built in .. ms (look MpLook, 360 marker places)"; with Snapshot=1 copy
+  map_snapshot.ini to the hand-off.
+
+## O.V.U.M. 0.32 - untested in game (2026-12-20)
+- TASKS: click many quests, the picture stays right (no stripes), Nm / St / objectives in place.
+- HEALTH: effect row ink colours stay right after effects change (same formula fault fixed).
+- Tab bar: picked tab solid white, its label / icon dark and readable.
+- LOCAL MAP: no grid lines; doors - more than 1 door in Megaton (log "local: doors" line).
+- PERKS: wheel scrolls 3 rows, PREV / NEXT, picking a row after scrolling picks the right perk.
+- GEAR: wheel scrolls 2 rows, PREV / NEXT a screen, items cut at the top / foot, hover + selection frames, cursor
+  cells, 80-tile limit log line, colours from S.A.C.K.'s palette (log "GEAR cell colours"), grid picture look.
+- TREATMENT pictures; AMMO pouch with a gun (only its ammo, not carried dim) and with melee (all ammo).
+- O.V.U.M. 0.33 UNTESTED in game (Bald 14:28 list):
+  - navbar: the picked tab is a full white rectangle (no dark corner / gap);
+  - HEALTH TREATMENT: Stimpak / Doctor's Bag pictures whole, fitted in the card;
+  - AMMO: select an ammo the weapon takes -> LOAD on the card (or right click) switches the weapon's ammo; the loaded
+    one shows a SAGE bar and "LOADED" on the card. NOT proven: that EquipItem on ammo switches the loaded ammo
+    (FORESKIN.log "GEAR action 4" line, then the bar moves);
+  - PERKS: no PREV / NEXT / page; scroll bar right of the rows (shown with more than 13), wheel 3 rows, press / drag
+    on the bar; rows still click;
+  - GEAR: no PREV / NEXT / page line; wheel glides 2 rows, scroll bar drag / press; items slide under the grid's top
+    and foot edge cut cleanly (clip window); every item has a tile at any scroll place (log "no tile left" gone);
+    hover / selection frames follow; clicks hit the item under the cursor mid-glide; category change goes to the top;
+  - GEAR page now 1610 tiles (was 1148): FORESKIN.log "GEAR page built in .. ms" - compare with 0.32;
+  - right-justify was replaced by left-justify + me().width for K / N in the grid (in-game width trait on text).
+- O.V.U.M. 0.47 (every page fills the screen, skill sources, new pictures): UNTESTED in game - go through all tabs;
+  GEAR scroll / drag / right-click menu / INSPECT with the 3D model; HEALTH figure, ACTIVE EFFECTS card and wheel; MAP
+  zoom, drag, markers, FAST TRAVEL; TASKS rows 15..18, PREV / NEXT, TRACK; PERKS scroll; the skill cards' source
+  numbers against the Pip-Boy. Log: "page built in" per page, OVUM_dll.log for the skill rule it picked.
+- O.V.U.M. on 16:10 and 4:3 screens: the panel's sides are cut (it is laid out for 1706 units) - would need a zoom of
+  the whole panel.
+- [ ] 0.47 sharp player picture: check FORESKIN.log "player picture N px" and OVUM_dll.log "picture size cap" on 2560x1440; the picture must not be cut at its bottom edge.
+- [ ] O.V.U.M. 0.48 sounds: untested in game (zip on open / close, clicks, tab, hover tick, scroll, pick / put / refused; SoundVolume, HoverSound; no doubled sound on equip / use).
+- [ ] O.V.U.M. 0.49 GEAR ghost icons from Bald's pictures: untested in game (empty slots, all 12 pictures Bald's: 11 icons + the figure).
+- [x] O.V.U.M. 0.49c SKILLS page: look parts called in turn (was 38 deep, xNVSE stops at 30) - TESTED OK by Bald 2026-12-27 23:01 (log: SKILLS page built in 42 ms, all 7 pages built, no nest-depth error).
+- [ ] O.V.U.M. 0.50: the 40 lint lines of main repaired (GetName, joined texts, Sv_Split) - untested in game: names in GEAR slots / card / inspect / menu, OVERALL, MAP, TASKS, SKILLS perks, the dev snapshots and log lines.
+- [ ] O.V.U.M. 0.51 (review merged): untested in game - hotkeys 1, 3-8 from GEAR (save + load after), EQUIP / DROP of one of two copies, world map inside a building, load with the panel open (no zip sound), NarrowScreens=0, HEALTH active effects, OVUM_dll.log says 0.51.
+- [ ] O.V.U.M. 0.52 HEALTH three-layer figure (HealthFigure=Riot in the dev ini; Riot set in the repo, Skeleton not): untested in game - fine / hurt / crippled tints of body + bones together, gear silhouette untinted, the rifle not cut off; HealthFigure=EFT unchanged. Bald decides whether the Skeleton set may ship.
+- [ ] O.V.U.M. 0.53 HEALTH neon (hurt = red lines + halo, brighter when lower; crippled = black bones; fine very dark) and the GEAR riot silhouette: untested in game.
+- [ ] O.V.U.M. 0.54 TASKS quest mini map (OVUM:TaskMap: targets of the picked quest, door out of buildings, other world, no target) and MAP header figures (places found / all, can travel, time, date): untested in game - the window's height with 10 objectives (clips flip), State/_nl for a two-line name, Tp never names an unfound place.
+- [ ] O.V.U.M. 0.55 (stale map fixed, arrow, map follows the player, tab seam, contour lines on the map): untested in game - pick several quests after GEAR / HEALTH / OVERALL were open (each its own map; Wasteland Survival Guide in Megaton = HERE), walk with TASKS open (the map moves about once a second), the arrow on MAP and TASKS turns with the player (inside a building too), the picked tab has no white corner. Second part: MAP shows the same targets as TASKS (Was There A Call For Me? in Megaton: 8 towers, none at the gate, "8 ON THIS MAP"); no frame / ticks at the TASKS map's right, top or bottom edge; map_snapshot.ini has Fv0 Fv1 Fv2 Fk2 _kf _ka _kv.
+
+## O.V.U.M. 0.48 (review 2026-12-23) - to test in game
+Nothing of it was played. The list for the person is in the review thread's test list; the risky ones: OVUM:Hotkey
+(save + load after it), EquipMe / DropMeAlt on the picked copy, world map in a building, first open after alt-tab in
+exclusive fullscreen, percent signs in perk / quest names (row names are not run through StrSafe).
+- [ ] O.V.U.M. 0.56 (effect icon corner marks, gear / ability pictures, fifty level badges): untested in game - HEALTH: abilities and gear show the vest / figure picture instead of the green arrow, corner marks in the row's colour; OVERALL and SKILLS: the badge of the level (11 = star + half a stripe), SKILLS right = next level, MAX keeps the level's.
+- [ ] O.V.U.M. 0.57 DATA (NOTES / CHALLENGES / RADIO) and OVERALL RECORDS / REPUTATION: untested in game - FORESKIN.log "DATA page built", "view Nt / Cg / Rd / Rc / Rp built"; OVUM_dll.log "data: NOTES n notes", "data: CHALLENGES n listed", "data: RADIO n stations", "data: RECORDS karma k band b", "data: REPUTATION n known" match the stock Pip-Boy; a note marked read in the stock list after O.V.U.M. showed it; a tape's words; a picture note's size (BSA-only pictures drawn square); the radio tunes / turns off like the stock (and keeps playing after O.V.U.M. closes); karma value right (vtable slot 3 not proven); mod counters with JohnnyGuitar (DtXs.gek compiles); OVERALL sub-tabs 4 / 5 hide GENERAL's tiles.
+- [ ] O.V.U.M. 0.58 holotape PLAY / STOP: untested in game - PLAY only on tapes the stock plays; a voice note plays its lines with subtitles like a stock pick (OVUM_dll.log "data: tape [name] n line(s) queued"); a tape with result scripts (MS08 notes, Ulysses logs, Point Lookout DLC04FF05) does what the stock pick does, once; STOP stops it with the stock click; another tape stops the first; it keeps playing after O.V.U.M. closes (as stock) and the deck shows STOP when reopened; a load / new game / main menu stops it and the radio is loud again ("data: tape stopped (load)"); the stock Pip-Boy notes page sees the same tape playing.
+- [ ] O.V.U.M. 0.60 F11 Stat pictures / Perk pictures = VaultBoy: untested in game - the two options on F11, SKILLS cards / S.P.E.C.I.A.L. rows / perk rows / perk page with the game's pictures at the next opening, HEALTH ability rows with their perk's picture, back to OVUM = as 0.59.2.
+- [ ] O.V.U.M. 0.59.2 WEAPON MODS cards / REPAIR rows: untested in game - the Beretta 92FS card: name on two lines, words below, nothing between the cards with none picked; a long REPAIR row name ends in ... before the gain.
+- [ ] O.V.U.M. 0.59.1 DATA page channels: untested in game - NOTES list fills (OVUM_dll.log "data: NOTES n notes, m listed"), hover lights a row, a click shows the note, wheel / bar scroll, page change, ALL / filters; CHALLENGES, RADIO (tune / off), RECORDS (karma number, mod counters with JohnnyGuitar), REPUTATION fill and react. 0.57 - 0.59 never filled these in game (see NOTES "0.59.1"), so the whole 0.57 / 0.58 list below is first seen now.
+- [ ] O.V.U.M. 0.59 REPAIR / WEAPON MODS / DROP... (GEAR): untested in game - menu rows REPAIR / MODS / DROP... and the card's
+  REPAIR / MODS keys (dim at full condition / no mod carried, still open); REPAIR: rows as the stock Repair menu lists
+  them (same-form copies, the repair list, the hotkey on the small line), nothing picked at the start, pick order
+  gains, dim rows refused, REPAIR repairs the shown copy only, UIRepairWeapon, Items Repaired +n, the window stays with
+  fresh numbers; with JIP bEnableFO3Repair the MAX mark and limit; scroll past 7 rows. WEAPON MODS: FITTED / YOU HAVE
+  ONE / NOT CARRIED, FIT MOD on a worn weapon (off and on again, the 3D shows the mod), on a bag copy of a stack (only
+  that one), health mod, UIItemGunsSmallUp, Weapon Mods stat. DROP...: 19 bandages (window at 19, WEIGHT 436 > 417),
+  HALF / ALL / - / + / Shift / wheel / slider / typed digits / Backspace / Enter, typed 0 + OK = nothing, one pile on
+  the ground, 1000s of ammo, a mixed weapon stack drops only that condition, Esc / X / right click / click outside close
+  only the window; the number keys work again after (hotkeys 1-8). OVUM_dll.log "bench:" lines.
+  Polish: words centred in DROP... (title DROP  <NAME>), no page words through the windows, mod short names, FIRE
+  RATE = Attack Shots/Sec for semi-autos, kind line as INSPECT; no "bench: ... refused" / count-mismatch lines in
+  OVUM_dll.log on good repairs / fits / drops, and repaired / modded copies keep their state after save + load.

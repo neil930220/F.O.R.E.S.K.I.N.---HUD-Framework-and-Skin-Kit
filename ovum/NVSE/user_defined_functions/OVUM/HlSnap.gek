@@ -1,0 +1,68 @@
+String_Var sHSFOvO
+String_Var sHSFOvN
+String_Var sHSFOvS
+Array_Var aHSFOvNm
+Int iHSFOvI
+Float fHSFOvA
+Ref rHSFOvFn
+
+Begin Function {}
+
+	; O.V.U.M. 0.26 (dev only, addon.ini [OVUM] Snapshot=1): what the HEALTH page shows right now, written to
+	; Config/FORESKIN/Addons/OVUM/health_snapshot.ini (MO2: overwrite) - the look tools' offline preview
+	; (tools/ovum/look/preview.py --page health) draws these real values. HlFill.gek calls it after each fill. Keys are
+	; tile paths under P/H (SnapT.gek writes one tile); _fig = a figure is installed (its pictures are not written).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/EfN") != 1
+		Return
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_fig"
+	Let sHSFOvO := Sv_Construct "[Health]%r_fig=%g%r" fHSFOvA
+	Let aHSFOvNm := Ar_List "HpV", "ApV", "NdR", "EfR", "EfN"
+	Let iHSFOvI := 0
+	While iHSFOvI < 5
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		Let sHSFOvS := GetUIString ("HUDMainMenu/HSF_Root/OVUM/P/H/" + sHSFOvN + "/string")
+		Let sHSFOvO += Sv_Construct "%z/string=%z%r" sHSFOvN sHSFOvS
+		Let iHSFOvI += 1
+	Loop
+	WriteStringToFile "Data/Config/FORESKIN/Addons/OVUM/health_snapshot.ini" 0 "%z" sHSFOvO
+	Let rHSFOvFn := CompileScript "OVUM\SnapT.gek"
+	If Eval IsFormValid rHSFOvFn
+		; 0.46: the effect rows E0, E1 .. as many as the look has
+		Let iHSFOvI := 0
+		While iHSFOvI < 64
+			If Eval (IsComponentLoaded ("HUDMainMenu/HSF_Root/OVUM/P/H/E" + $iHSFOvI)) != 1
+				Break
+			EndIf
+			If iHSFOvI < 6
+				Let sHSFOvN := "Q" + $iHSFOvI
+				Call rHSFOvFn "H" sHSFOvN
+				Let sHSFOvN := "L" + $iHSFOvI
+				Call rHSFOvFn "H" sHSFOvN
+			EndIf
+			If iHSFOvI < 4
+				Let sHSFOvN := "N" + $iHSFOvI
+				Call rHSFOvFn "H" sHSFOvN
+			EndIf
+			Let sHSFOvN := "E" + $iHSFOvI
+			Call rHSFOvFn "H" sHSFOvN
+			Let iHSFOvI += 1
+		Loop
+		; 0.42: the effect card and the scroll knob
+		Let sHSFOvN := "Ed"
+		Call rHSFOvFn "H" sHSFOvN
+		Let sHSFOvN := "Ek"
+		Call rHSFOvFn "H" sHSFOvN
+		Let sHSFOvN := "Bs"
+		Call rHSFOvFn "H" sHSFOvN
+		Let sHSFOvN := "Bd"
+		Call rHSFOvFn "H" sHSFOvN
+		Let sHSFOvN := "Br"
+		Call rHSFOvFn "H" sHSFOvN
+		Let sHSFOvN := "Bx"
+		Call rHSFOvFn "H" sHSFOvN
+	EndIf
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvO, sHSFOvN, sHSFOvS
+
+End

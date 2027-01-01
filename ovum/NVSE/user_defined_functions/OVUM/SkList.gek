@@ -1,0 +1,92 @@
+Ref rHSFOvPk
+Ref rHSFOvFn
+Array_Var aHSFOvPk
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvT
+Int iHSFOvPass
+Int iHSFOvTake
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvSz
+Float fHSFOvRw
+String_Var sHSFOvS
+
+Begin Function {}
+
+	; O.V.U.M. SKILLS / PERKS: read the player's perks (JIP GetPlayerPerks: the ranked perk forms, no hidden ones),
+	; traits first, into AuxVar *OVUMPk 0..n-1. Sets S/_pn (count), _ppn (pages of a screen of rows), keeps _pp / _ps inside, writes
+	; the count note and shows the page (SkPerks.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/P12") != 1
+		Return
+	EndIf
+	; 0.47: the number of perk rows comes from the look (Pv _rows: 19 in the full-screen look, 13 before - no trait = 13)
+	Let fHSFOvRw := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/_rows"
+	If fHSFOvRw < 1
+		Let fHSFOvRw := 13
+	EndIf
+	Let iHSFOvN := 0
+	Let iHSFOvT := 0
+	Let aHSFOvPk := GetPlayerPerks
+	Let fHSFOvSz := Ar_Size aHSFOvPk
+	If fHSFOvSz > 0
+		Let iHSFOvPass := 0
+		While iHSFOvPass < 2
+			Let iHSFOvI := 0
+			While iHSFOvI < fHSFOvSz
+				Let rHSFOvPk := aHSFOvPk[iHSFOvI]
+				Let iHSFOvTake := 0
+				If Eval IsFormValid rHSFOvPk
+					Let fHSFOvA := GetPerkFlag rHSFOvPk 0
+					If iHSFOvPass == 0 && fHSFOvA == 1
+						Let iHSFOvTake := 1
+						Let iHSFOvT += 1
+					ElseIf iHSFOvPass == 1 && fHSFOvA != 1
+						Let iHSFOvTake := 1
+					EndIf
+				EndIf
+				If iHSFOvTake == 1
+					PlayerRef.AuxVarSetRef "*OVUMPk" rHSFOvPk iHSFOvN
+					Let iHSFOvN += 1
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+			Let iHSFOvPass += 1
+		Loop
+	EndIf
+	Let aHSFOvPk := Ar_Null
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pn" iHSFOvN
+	Let fHSFOvB := Floor ((iHSFOvN + fHSFOvRw - 1) / fHSFOvRw)
+	If fHSFOvB < 1
+		Let fHSFOvB := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_ppn" fHSFOvB
+	; 0.32: _pp is the first row shown (was a page): kept inside 0 .. count - rows
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pp"
+	If fHSFOvA > iHSFOvN - fHSFOvRw
+		Let fHSFOvA := iHSFOvN - fHSFOvRw
+	EndIf
+	If fHSFOvA < 0
+		Let fHSFOvA := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_pp" fHSFOvA
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_ps"
+	If fHSFOvA >= iHSFOvN
+		Let fHSFOvA := iHSFOvN - 1
+	EndIf
+	If fHSFOvA < 0
+		Let fHSFOvA := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_ps" fHSFOvA
+	Let fHSFOvA := iHSFOvN - iHSFOvT
+	; 0.48: in the list's title (Kn belongs to the sub-tab SKILLS and is not to be seen here)
+	Let sHSFOvS := Sv_Construct "PERKS  %.0f    /    TRAITS  %g" fHSFOvA iHSFOvT
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/S/Pv/Title/string" (sHSFOvS)
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_psd" 0
+	Sv_Destruct sHSFOvS
+	Let rHSFOvFn := CompileScript "OVUM\SkPerks.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	EndIf
+
+End

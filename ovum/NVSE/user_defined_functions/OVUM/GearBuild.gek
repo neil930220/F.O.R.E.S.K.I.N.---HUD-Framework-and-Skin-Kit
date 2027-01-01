@@ -1,0 +1,88 @@
+Begin Function {}
+
+	; O.V.U.M. M2: build the GEAR page under OVUM/P/G, the first time GEAR shows in a game session (Tabs.gek). 0.25: the
+	; page's tiles come from the GEAR look file (tools/ovum/look/gear_A.py -> GrLook*.gek, ChatGPT owns it): S0..S6 worn
+	; slots, Cd the card, F0..F5 categories, Gi the grid window (Gg, C0.. (G _pool), Sf / Hf), Sb its scroll bar, A / D pouches, Q quick
+	; use, St0..St5 stats - see the look file's CONTRACT. This script makes G, runs the look, then reads from it what the
+	; other scripts need: the grid (Gi _cs _cols _rows, x / y -> G _cs _cols _rows _gix _giy) and the click boxes of the
+	; groups (GearBox.gek -> G _b<group>x y r b, read by GearHit.gek / GearHitG.gek).
+	; Traits of G: _on shown, _gc category (0 all 1 WPN 2 APP 3 AID 4 AMMO 5 MISC), _gp first row shown / _gr rows (0.32, one long grid) / _gpn screens, _gn items
+	; listed, _gsk selection (0 none 1 a slot 2 a grid item), _gss its slot, _gsi its place in the list, _rf frames to
+	; a refresh after an action, _cs cell size, _cols / _rows the grid.
+	Float fHSFOvA
+	Float fHSFOvT0
+	Int iHSFOvI
+	Ref rHSFOvFn
+	String_Var sHSFOvXml
+	String_Var sHSFOvP
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G") == 1
+		Return
+	EndIf
+	Let fHSFOvT0 := GetTimePlayed 0
+	Let sHSFOvXml := Sv_Construct "<rect name=%qG%q><locus>1</locus><x>0</x><y>0</y><depth>12</depth><visible><copy src=%qme()%q trait=%q_on%q/></visible><_on>0</_on><_gc>0</_gc><_gp>0</_gp><_gpn>1</_gpn><_gr>0</_gr><_gn>0</_gn><_gt>0</_gt><_gb>0</_gb><_pool>0</_pool><_snd>0</_snd><_snq>0</_snq>"
+	Let sHSFOvXml += Sv_Construct "<_gsk>0</_gsk><_gss>0</_gss><_gsi>0</_gsi><_rf>0</_rf><_sf>0</_sf><_cs>56</_cs><_cols>11</_cols><_rows>11</_rows><_gix>920</_gix><_giy>154</_giy><_dst>0</_dst><_dsc>0</_dsc><_dss>0</_dss><_dpx>0</_dpx><_dpy>0</_dpy><_dtg>-1</_dtg><_mq>0</_mq><_hkk>0</_hkk><_hkr>0</_hkr>"
+	Let sHSFOvXml += Sv_Construct "<_bSx>0</_bSx><_bSy>0</_bSy><_bSr>0</_bSr><_bSb>0</_bSb><_bFx>0</_bFx><_bFy>0</_bFy><_bFr>0</_bFr><_bFb>0</_bFb><_bAx>0</_bAx><_bAy>0</_bAy><_bAr>0</_bAr><_bAb>0</_bAb>"
+	Let sHSFOvXml += Sv_Construct "<_bDx>0</_bDx><_bDy>0</_bDy><_bDr>0</_bDr><_bDb>0</_bDb><_bQx>0</_bQx><_bQy>0</_bQy><_bQr>0</_bQr><_bQb>0</_bQb></rect> "
+	InjectUIComponent "HUDMainMenu/HSF_Root/OVUM/P" "%z " sHSFOvXml
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the GEAR page could not be injected"
+		Return
+	EndIf
+	; the look (GrLook.gek calls GrLook1.gek ...)
+	Let rHSFOvFn := CompileScript "OVUM\GrLook.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: GrLook.gek (the GEAR look) did not compile - see nvse.log"
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/G"
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf") != 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: the GEAR look did not build its tiles (no Gi/Hf) - see nvse.log"
+		Sv_Destruct sHSFOvXml, sHSFOvP
+		Return
+	EndIf
+	; the grid as the look made it
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_cs"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cs" fHSFOvA
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_cols"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cols" fHSFOvA
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_rows"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rows" fHSFOvA
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/x"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gix" fHSFOvA
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/y"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_giy" fHSFOvA
+	; 0.33: how many item tiles C0, C1 .. the look made (GearPage.gek hands them out)
+	Let iHSFOvI := 0
+	While iHSFOvI < 400
+		If Eval (IsComponentLoaded ("HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C" + $iHSFOvI)) != 1
+			Break
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_pool" iHSFOvI
+	; the QUICK USE key digits (a number in the XML's string is not drawn)
+	Let iHSFOvI := 0
+	While iHSFOvI < 8
+		Let fHSFOvA := iHSFOvI + 1
+		Let sHSFOvXml := Sv_Construct "%g" fHSFOvA
+		SetUIString (sHSFOvP + "/Q" + $iHSFOvI + "/Ky/string") (sHSFOvXml)
+		Let iHSFOvI += 1
+	Loop
+	; the click boxes of the groups
+	Let rHSFOvFn := CompileScript "OVUM\GearBox.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn "S" 11
+		Call rHSFOvFn "F" 6
+		Call rHSFOvFn "A" 7
+		Call rHSFOvFn "D" 7
+		Call rHSFOvFn "Q" 8
+	Else
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: GearBox.gek did not compile - see nvse.log"
+	EndIf
+	Let fHSFOvA := (GetTimePlayed 0) - fHSFOvT0
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: GEAR page built in %.0f ms (look GrLook)" fHSFOvA
+	Sv_Destruct sHSFOvXml, sHSFOvP
+
+End

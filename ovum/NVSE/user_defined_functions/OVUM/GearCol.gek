@@ -1,0 +1,64 @@
+Array_Var aHSFOvKn
+Array_Var aHSFOvDf
+Array_Var aHSFOvP
+String_Var sHSFOvK
+String_Var sHSFOvV
+String_Var sHSFOvSf
+Ref rHSFOvPal
+Int iHSFOvI
+Int iHSFOvN
+Float fHSFOvA
+
+Begin Function {}
+
+	; 0.32 O.V.U.M. GEAR (Bald: "inv block look stuff use same rule as sack and bank"): the item cells' colours are
+	; S.A.C.K.'s category colours [Palette] SackCatDefault .. SackCatRed (R,G,B,A; 0 default, 1 blue, 2 yellow,
+	; 3 black, 4 grey, 5 orange, 6 violet, 7 green, 8 red), looked up as S.A.C.K. / B.A.N.K. do (FORESKIN Pal.gek: the
+	; skin's [Palette] first, then S.A.C.K.'s addon.ini). Read at each GEAR list read, so a colour changed in S.A.C.K.
+	; shows here too. Left on the player: *OVUMCc n = R * 65536 + G * 256 + B, *OVUMCa n = alpha. A missing key keeps
+	; S.A.C.K.'s default. The cells are see-through over the glass like S.A.C.K.'s (no mixing as B.A.N.K. does).
+	Let aHSFOvKn := Ar_List "SackCatDefault", "SackCatBlue", "SackCatYellow", "SackCatBlack", "SackCatGrey", "SackCatOrange", "SackCatViolet", "SackCatGreen", "SackCatRed"
+	Let aHSFOvDf := Ar_List "60,62,61,200", "22,38,52,200", "54,50,22,200", "4,4,4,215", "40,40,40,200", "66,40,20,200", "46,28,62,200", "24,48,28,200", "62,22,22,200"
+	Let rHSFOvPal := CompileScript "FORESKIN\Pal.gek"
+	If Eval IsFormValid rHSFOvPal
+		Let sHSFOvSf := GetUIString "HUDMainMenu/HSF_Root/HSF_Skin/HSFEd/_sf"
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" (sHSFOvSf)
+	EndIf
+	Let iHSFOvN := 0
+	Let iHSFOvI := 0
+	While iHSFOvI < 9
+		Let sHSFOvV := aHSFOvDf[iHSFOvI]
+		If Eval IsFormValid rHSFOvPal
+			Let sHSFOvK := aHSFOvKn[iHSFOvI]
+			Let sHSFOvK := Call rHSFOvPal sHSFOvK "FORESKIN/Addons/SACK/addon"
+			If Eval (Sv_Length sHSFOvK) >= 5
+				Let sHSFOvV := sHSFOvK
+				Let iHSFOvN += 1
+			EndIf
+		EndIf
+		Let aHSFOvP := Sv_Split (sHSFOvV) ", "
+		If Eval (Ar_Size aHSFOvP) < 3
+			Let sHSFOvV := aHSFOvDf[iHSFOvI]
+			Let aHSFOvP := Sv_Split (sHSFOvV) ", "
+		EndIf
+		Let fHSFOvA := (ToNumber (aHSFOvP[0])) * 65536 + (ToNumber (aHSFOvP[1])) * 256 + (ToNumber (aHSFOvP[2]))
+		PlayerRef.AuxVarSetFlt "*OVUMCc" fHSFOvA iHSFOvI
+		Let fHSFOvA := 255
+		If Eval (Ar_Size aHSFOvP) >= 4
+			Let fHSFOvA := ToNumber (aHSFOvP[3])
+		EndIf
+		PlayerRef.AuxVarSetFlt "*OVUMCa" fHSFOvA iHSFOvI
+		Let iHSFOvI += 1
+	Loop
+	If Eval IsFormValid rHSFOvPal
+		SetUIString "HUDMainMenu/HSF_Root/HSF_Skin/_pf" "."
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: GEAR cell colours - %g of 9 from S.A.C.K.'s palette (the rest its defaults)" iHSFOvN
+	EndIf
+	Let aHSFOvKn := Ar_Null
+	Let aHSFOvDf := Ar_Null
+	Let aHSFOvP := Ar_Null
+	Sv_Destruct sHSFOvK, sHSFOvV, sHSFOvSf
+
+End

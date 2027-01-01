@@ -1,0 +1,267 @@
+Int iHSFOvFull
+
+Begin Function { iHSFOvFull }
+
+	; O.V.U.M. M2: show the GEAR list (GearList.gek) in the grid window Gi. 0.33 (Bald: "remove page stuff, add scroll bar,
+	; use smooth scroll"): the long grid slides under the clip window Gi - Gi _gs = how far it is scrolled (units,
+	; GearWheel.gek glides it), every tile sits at y = its _ry - _gs. Each item with a cell in rows r0 .. r0 + _rows
+	; (r0 = the row at the top of the view, plus the row coming in) has a tile C<k> (G _pool of them), at its own place
+	; and size in the long grid; an item that leaves those rows gives its tile back, one coming in takes a free one, the
+	; others are not touched (iHSFOvFull 1 = the list is new: all tiles again). Per tile: place, size, S.A.C.K.'s
+	; category colour (GearCol.gek), picture, short name (S.A.C.K.'s ShortName.gek when S.A.C.K. is there), count.
+	; *OVUMK n = the tile item n shows on (0 - 1 = none). G _gb = the r0 the tiles are for. Then the scroll bar
+	; (GearBar.gek) and the selection frame (GearSel.gek).
+	Ref rHSFOvB
+	Ref rHSFOvPut
+	Ref rHSFOvSh
+	Ref rHSFOvFn
+	Int iHSFOvN
+	Int iHSFOvJ
+	Int iHSFOvK
+	Int iHSFOvI
+	Int iHSFOvPg
+	Int iHSFOvR1
+	Int iHSFOvPool
+	Int iHSFOvKf
+	Int iHSFOvIn
+	Int iHSFOvX
+	Int iHSFOvY
+	Int iHSFOvW
+	Int iHSFOvH
+	Int iHSFOvCt
+	Int iHSFOvRows
+	Int iHSFOvCut
+	Float fHSFOvCs
+	Float fHSFOvCols
+	Float fHSFOvA
+	Float fHSFOvTw
+	Float fHSFOvTh
+	String_Var sHSFOvT
+	String_Var sHSFOvI
+	String_Var sHSFOvS
+	Int iHSFOvMf
+	Int iHSFOvMn
+	Array_Var aHSFOvUs
+	Array_Var aHSFOvR
+	Array_Var aHSFOvG
+	Array_Var aHSFOvB
+	Array_Var aHSFOvA
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C0") != 1
+		Return
+	EndIf
+	Let iHSFOvN := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gn"
+	Let iHSFOvPool := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_pool"
+	Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cs"
+	Let fHSFOvCols := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cols"
+	Let iHSFOvRows := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rows"
+	If fHSFOvCs < 1
+		Return
+	EndIf
+	; r0 .. r1 - 1: the rows that need tiles
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_gs"
+	Let iHSFOvPg := Floor (fHSFOvA / fHSFOvCs)
+	Let iHSFOvR1 := iHSFOvPg + iHSFOvRows + 1
+	Let rHSFOvPut := CompileScript "OVUM\PicPut.gek"
+	Let rHSFOvSh := CompileScript "SACK\ShortName.gek"
+	; 0.32: the cell colour of each S.A.C.K. category 0..8 (GearCol.gek read them from S.A.C.K.'s palette; its defaults
+	; until it has run)
+	Let aHSFOvR := Ar_List 60, 22, 54, 4, 40, 66, 46, 24, 62
+	Let aHSFOvG := Ar_List 62, 38, 50, 4, 40, 40, 28, 48, 22
+	Let aHSFOvB := Ar_List 61, 52, 22, 4, 40, 20, 62, 28, 22
+	Let aHSFOvA := Ar_List 200, 200, 200, 215, 200, 200, 200, 200, 200
+	If Eval (PlayerRef.AuxVarGetFlt "*OVUMCa" 0) > 0
+		Let iHSFOvI := 0
+		While iHSFOvI < 9
+			Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMCc" iHSFOvI
+			Let aHSFOvR[iHSFOvI] := Floor (fHSFOvA / 65536)
+			Let fHSFOvA -= aHSFOvR[iHSFOvI] * 65536
+			Let aHSFOvG[iHSFOvI] := Floor (fHSFOvA / 256)
+			Let aHSFOvB[iHSFOvI] := fHSFOvA - aHSFOvG[iHSFOvI] * 256
+			Let aHSFOvA[iHSFOvI] := PlayerRef.AuxVarGetFlt "*OVUMCa" iHSFOvI
+			Let iHSFOvI += 1
+		Loop
+	EndIf
+	; which tiles stay: pass 1 frees the tiles of items no longer in rows r0 .. r1 - 1
+	Let aHSFOvUs := Ar_Construct "array"
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvPool
+		Ar_Append aHSFOvUs 0
+		Let iHSFOvI += 1
+	Loop
+	Let iHSFOvJ := 0
+	While iHSFOvJ < iHSFOvN
+		Let iHSFOvK := PlayerRef.AuxVarGetFlt "*OVUMK" iHSFOvJ
+		If iHSFOvFull == 1
+			Let iHSFOvK := 0 - 1
+			PlayerRef.AuxVarSetFlt "*OVUMK" iHSFOvK iHSFOvJ
+		ElseIf iHSFOvK >= 0 && iHSFOvK < iHSFOvPool
+			Let iHSFOvY := PlayerRef.AuxVarGetFlt "*OVUMY" iHSFOvJ
+			Let iHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMH" iHSFOvJ
+			If iHSFOvY < iHSFOvR1 && iHSFOvY + iHSFOvH > iHSFOvPg
+				Let aHSFOvUs[iHSFOvK] := 1
+			Else
+				SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C" + $iHSFOvK + "/_has") 0
+				Let iHSFOvK := 0 - 1
+				PlayerRef.AuxVarSetFlt "*OVUMK" iHSFOvK iHSFOvJ
+			EndIf
+		EndIf
+		Let iHSFOvJ += 1
+	Loop
+	; pass 2: an item in those rows without a tile takes the next free one
+	Let iHSFOvKf := 0
+	Let iHSFOvCut := 0
+	Let iHSFOvJ := 0
+	While iHSFOvJ < iHSFOvN
+		Let iHSFOvY := PlayerRef.AuxVarGetFlt "*OVUMY" iHSFOvJ
+		Let iHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMH" iHSFOvJ
+		Let iHSFOvIn := 0
+		If iHSFOvY < iHSFOvR1 && iHSFOvY + iHSFOvH > iHSFOvPg
+			Let iHSFOvIn := 1
+		EndIf
+		If iHSFOvIn == 1
+			Let iHSFOvK := PlayerRef.AuxVarGetFlt "*OVUMK" iHSFOvJ
+			If iHSFOvK >= 0
+				Let iHSFOvIn := 0
+			EndIf
+		EndIf
+		If iHSFOvIn == 1
+			While iHSFOvKf < iHSFOvPool
+				If Eval (aHSFOvUs[iHSFOvKf] == 0)
+					Break
+				EndIf
+				Let iHSFOvKf += 1
+			Loop
+			If iHSFOvKf >= iHSFOvPool
+				Let iHSFOvCut += 1
+				Let iHSFOvIn := 0
+			EndIf
+		EndIf
+		If iHSFOvIn == 1
+			Let iHSFOvK := iHSFOvKf
+			PlayerRef.AuxVarSetFlt "*OVUMK" iHSFOvK iHSFOvJ
+			Let aHSFOvUs[iHSFOvK] := 1
+			Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C" + $iHSFOvK
+			Let iHSFOvX := PlayerRef.AuxVarGetFlt "*OVUMX" iHSFOvJ
+			Let iHSFOvW := PlayerRef.AuxVarGetFlt "*OVUMW" iHSFOvJ
+			Let fHSFOvA := iHSFOvX * fHSFOvCs + 1
+			SetUIFloat (sHSFOvT + "/x") fHSFOvA
+			Let fHSFOvA := iHSFOvY * fHSFOvCs + 1
+			SetUIFloat (sHSFOvT + "/_ry") fHSFOvA
+			Let fHSFOvTw := iHSFOvW * fHSFOvCs - 1
+			Let fHSFOvTh := iHSFOvH * fHSFOvCs - 1
+			SetUIFloat (sHSFOvT + "/_w") fHSFOvTw
+			SetUIFloat (sHSFOvT + "/_h") fHSFOvTh
+			Let iHSFOvCt := PlayerRef.AuxVarGetFlt "*OVUMCk" iHSFOvJ
+			If iHSFOvCt < 0 || iHSFOvCt > 8
+				Let iHSFOvCt := 0
+			EndIf
+			Let fHSFOvA := aHSFOvR[iHSFOvCt]
+			SetUIFloat (sHSFOvT + "/_r") fHSFOvA
+			Let fHSFOvA := aHSFOvG[iHSFOvCt]
+			SetUIFloat (sHSFOvT + "/_g") fHSFOvA
+			Let fHSFOvA := aHSFOvB[iHSFOvCt]
+			SetUIFloat (sHSFOvT + "/_b") fHSFOvA
+			Let fHSFOvA := aHSFOvA[iHSFOvCt]
+			SetUIFloat (sHSFOvT + "/_a") fHSFOvA
+			; the picture (PicPut reads what Pic.gek would have left)
+			Let sHSFOvS := PlayerRef.AuxVarGetStr "*OVUMPc" iHSFOvJ
+			PlayerRef.AuxVarSetStr "*OVUMPq" (sHSFOvS)
+			Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMPm" iHSFOvJ
+			PlayerRef.AuxVarSetFlt "*OVUMPm" fHSFOvA
+			Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMOw" iHSFOvJ
+			PlayerRef.AuxVarSetFlt "*OVUMPw" fHSFOvA
+			Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMOh" iHSFOvJ
+			PlayerRef.AuxVarSetFlt "*OVUMPh" fHSFOvA
+			Let sHSFOvI := sHSFOvT + "/I"
+			Call rHSFOvPut sHSFOvI 0 0 fHSFOvTw fHSFOvTh 4
+			; short name top right, count bottom right
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMIt" iHSFOvJ
+			Let sHSFOvS := " "
+			; the short name, kept on the base form for the session (ShortName.gek reads up to four INI files)
+			If Eval (AuxVarGetFlt "*OVUMsk" 0 rHSFOvB) == 1
+				Let sHSFOvS := AuxVarGetStr "*OVUMsn" 0 rHSFOvB
+			ElseIf Eval IsFormValid rHSFOvSh
+				Let sHSFOvS := Call rHSFOvSh rHSFOvB iHSFOvW
+				AuxVarSetStr "*OVUMsn" (sHSFOvS) 0 rHSFOvB
+				AuxVarSetFlt "*OVUMsk" 1 0 rHSFOvB
+			EndIf
+			If Eval (Sv_Length sHSFOvS) < 1
+				Let sHSFOvS := " "
+			EndIf
+			; 1.0.0 rc2: a weapon with mods - "+" after its short name, as the game writes it (the cached name stays without),
+			; and the mark bottom left: mods_1..3.dds = how many of its three mods are fitted (flags 1 / 2 / 4), none without
+			Let iHSFOvMf := PlayerRef.AuxVarGetFlt "*OVUMMf" iHSFOvJ
+			Let iHSFOvMn := 0
+			If iHSFOvMf >= 4
+				Let iHSFOvMn += 1
+				Let iHSFOvMf -= 4
+			EndIf
+			If iHSFOvMf >= 2
+				Let iHSFOvMn += 1
+				Let iHSFOvMf -= 2
+			EndIf
+			If iHSFOvMf >= 1
+				Let iHSFOvMn += 1
+			EndIf
+			If iHSFOvMn > 0
+				If Eval (Sv_Length sHSFOvS) > 1
+					Let sHSFOvS += "+"
+				EndIf
+			EndIf
+			SetUIString (sHSFOvT + "/K/string") (sHSFOvS)
+			Let sHSFOvI := "FORESKIN\Prompt\none.dds"
+			If iHSFOvMn > 0
+				Let sHSFOvI := Sv_Construct "FORESKIN\Addons\OVUM\mods_%g.dds" iHSFOvMn
+			EndIf
+			SetUIString (sHSFOvT + "/Mm/filename") (sHSFOvI)
+			Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMCn" iHSFOvJ
+			Let sHSFOvS := Sv_Construct "%g" fHSFOvA
+			SetUIString (sHSFOvT + "/N/string") (sHSFOvS)
+			Let iHSFOvI := 0
+			If fHSFOvA > 1
+				Let iHSFOvI := 1
+			EndIf
+			SetUIFloat (sHSFOvT + "/_cv") iHSFOvI
+			SetUIFloat (sHSFOvT + "/_has") 1
+		EndIf
+		Let iHSFOvJ += 1
+	Loop
+	If iHSFOvFull == 1
+		Let iHSFOvK := 0
+		While iHSFOvK < iHSFOvPool
+			If Eval (aHSFOvUs[iHSFOvK] == 0)
+				SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C" + $iHSFOvK + "/_has") 0
+			EndIf
+			Let iHSFOvK += 1
+		Loop
+	EndIf
+	; the grid picture under the first row in view
+	Let fHSFOvA := iHSFOvPg * fHSFOvCs
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Gg/_ry" fHSFOvA
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gb" iHSFOvPg
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gp" iHSFOvPg
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	If iHSFOvCut > 0 && fHSFOvA == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: GEAR rows %g.. - %g items in view had no tile left (%g tiles)" iHSFOvPg iHSFOvCut iHSFOvPool
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\GearBar.gek"
+	Call rHSFOvFn
+	; the cursor frame is found again next frame (Tick.gek - a tile may show another item now)
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Hf/_on" 0
+	Let fHSFOvA := 0 - 99
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_hv" fHSFOvA
+	; 0.33b: GearSel writes no dev snapshot from here (G _snq 1) - with Snapshot=1 every scrolled row rewrote the
+	; whole gear_snapshot.ini (about 5000 lines)
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_snq" 1
+	Let rHSFOvFn := CompileScript "OVUM\GearSel.gek"
+	Call rHSFOvFn
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_snq" 0
+	Let aHSFOvUs := Ar_Null
+	Let aHSFOvR := Ar_Null
+	Let aHSFOvG := Ar_Null
+	Let aHSFOvB := Ar_Null
+	Let aHSFOvA := Ar_Null
+	Sv_Destruct sHSFOvT, sHSFOvI, sHSFOvS
+
+End

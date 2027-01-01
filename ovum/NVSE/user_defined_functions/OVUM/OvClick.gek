@@ -1,0 +1,19 @@
+Int iHSFOvH
+Int iHSFOvS
+Ref rHSFOvFn
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. OVERALL: a left click on a sub-tab (OvHit.gek's 20..24) shows its 14 tiles or, 0.57,
+	; RECORDS / REPUTATION (OvMisc.gek).
+	If iHSFOvH < 20 || iHSFOvH > 24
+		Return
+	EndIf
+	Let iHSFOvS := iHSFOvH - 20
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/_sub" iHSFOvS
+	Let rHSFOvFn := CompileScript "OVUM\OvMisc.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	EndIf
+
+End

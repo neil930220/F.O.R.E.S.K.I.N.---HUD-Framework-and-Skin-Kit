@@ -1,0 +1,83 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvH
+Int iHSFOvK
+Int iHSFOvI
+Int iHSFOvN
+Float fHSFOvA
+Ref rHSFOvB
+Ref rHSFOvFn
+String_Var sHSFOvT
+
+Begin Function { fHSFOvMx, fHSFOvMy, iHSFOvH }
+
+	; O.V.U.M. 0.59: every frame while a bench window is open (Tick.gek, GEAR, in place of INSPECT's / the grid's wheel and
+	; drag): the light on what the cursor is over (iHSFOvH, BnHit.gek's code), the wheel on REPAIR's list, the amount
+	; window's slider, wheel and keys (BnAmt.gek op 3). The item gone from the bag closes the window.
+	Let rHSFOvFn := CompileScript "OVUM\BnOn.gek"
+	Let iHSFOvK := Call rHSFOvFn
+	If iHSFOvK == 0
+		Return
+	EndIf
+	If iHSFOvK == 3
+		Let rHSFOvFn := CompileScript "OVUM\BnAmt.gek"
+		Call rHSFOvFn 3 fHSFOvMx fHSFOvMy
+		Let iHSFOvI := 0
+		While iHSFOvI < 6
+			Let fHSFOvA := 0
+			If iHSFOvH == 220 + iHSFOvI
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Qty/B" + $iHSFOvI + "/_hov") fHSFOvA
+			Let iHSFOvI += 1
+		Loop
+		Return
+	EndIf
+	Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMBr"
+	If Eval (PlayerRef.GetItemCount rHSFOvB) < 1
+		Let rHSFOvFn := CompileScript "OVUM\BnClose.gek"
+		Call rHSFOvFn 0
+		Return
+	EndIf
+	If iHSFOvK == 1
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Rpr"
+		Let iHSFOvN := 7
+		; the wheel: a row a notch (the list shows 7)
+		If IsKeyPressed 264 2
+			Let rHSFOvFn := CompileScript "OVUM\BnRpr.gek"
+			Let iHSFOvI := 0 - 1
+			Call rHSFOvFn 5 iHSFOvI
+		ElseIf IsKeyPressed 265 2
+			Let rHSFOvFn := CompileScript "OVUM\BnRpr.gek"
+			Call rHSFOvFn 5 1
+		EndIf
+	Else
+		Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Mdf"
+		Let iHSFOvN := 3
+	EndIf
+	Let fHSFOvA := 0
+	If iHSFOvH == 201
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat (sHSFOvT + "/Cls/_hov") fHSFOvA
+	Let fHSFOvA := 0
+	If iHSFOvH == 202
+		Let fHSFOvA := GetUIFloat (sHSFOvT + "/Go/_act")
+	EndIf
+	SetUIFloat (sHSFOvT + "/Go/_hov") fHSFOvA
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let fHSFOvA := 0
+		If iHSFOvH == 210 + iHSFOvI
+			Let fHSFOvA := 1
+		EndIf
+		If iHSFOvK == 1
+			SetUIFloat (sHSFOvT + "/R" + $iHSFOvI + "/_hov") fHSFOvA
+		Else
+			SetUIFloat (sHSFOvT + "/C" + $iHSFOvI + "/_hov") fHSFOvA
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	Sv_Destruct sHSFOvT
+
+End

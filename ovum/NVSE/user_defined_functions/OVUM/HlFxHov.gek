@@ -1,0 +1,100 @@
+Float fHSFOvMx
+Float fHSFOvMy
+Int iHSFOvI
+Int iHSFOvH
+Int iHSFOvOld
+Int iHSFOvW
+Int iHSFOvR
+Int iHSFOvN
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvD
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvFn
+String_Var sHSFOvP
+
+Begin Function { fHSFOvMx, fHSFOvMy }
+
+	; O.V.U.M. 0.42: every frame on HEALTH (Tick.gek; cursor in panel units) - the ACTIVE EFFECTS list: the hovered row
+	; opens its card Ed (OVUM.dll OVUM:Fx fills it from H _ehov), the wheel over the list scrolls it a row a notch
+	; (H _etop, the DLL clamps it). The card sits beside the hovered row, kept above the list's bottom; its height
+	; follows its lines and its description (D is laid out a frame after its text changes). 0.46: the rows' width for
+	; the cursor is the look's (E0 _hw).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Ed/L9") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/H"
+	Let iHSFOvR := GetUIFloat (sHSFOvP + "/_erows")
+	Let fHSFOvX := GetUIFloat (sHSFOvP + "/E0/x")
+	Let fHSFOvY := GetUIFloat (sHSFOvP + "/E0/y")
+	Let fHSFOvD := (GetUIFloat (sHSFOvP + "/E1/y")) - fHSFOvY
+	Let iHSFOvH := (0 - 1)
+	Let iHSFOvW := 0
+	Let fHSFOvA := GetUIFloat (sHSFOvP + "/E0/_hw")
+	If fHSFOvD > 0 && iHSFOvR > 0
+		If fHSFOvMx >= fHSFOvX && fHSFOvMx < fHSFOvX + fHSFOvA && fHSFOvMy >= fHSFOvY && fHSFOvMy < fHSFOvY + fHSFOvD * iHSFOvR
+			Let iHSFOvI := Floor ((fHSFOvMy - fHSFOvY) / fHSFOvD)
+			If Eval (GetUIFloat (sHSFOvP + "/E" + $iHSFOvI + "/_has")) == 1
+				Let iHSFOvH := iHSFOvI
+			EndIf
+			; the wheel: up = earlier rows
+			Let iHSFOvW := 0
+			If IsKeyPressed 264 2
+				Let iHSFOvW := (0 - 1)
+			ElseIf IsKeyPressed 265 2
+				Let iHSFOvW := 1
+			EndIf
+			Let iHSFOvN := GetUIFloat (sHSFOvP + "/_ecnt")
+			If iHSFOvW != 0 && iHSFOvN > iHSFOvR
+				Let fHSFOvB := GetUIFloat (sHSFOvP + "/_etop")
+			Let fHSFOvA := fHSFOvB + iHSFOvW
+				SetUIFloat (sHSFOvP + "/_etop") fHSFOvA
+				SetUIFloat (sHSFOvP + "/_ehov") iHSFOvH
+				DispatchEventAlt "OVUM:Fx"
+				Let rHSFOvFn := CompileScript "OVUM\HlFxIc.gek"
+				Call rHSFOvFn
+				Let iHSFOvOld := iHSFOvH
+			; 0.48: the scroll tick when the list moved (the DLL keeps _etop inside it)
+			If Eval (GetUIFloat (sHSFOvP + "/_etop")) != fHSFOvB
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 4
+			EndIf
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvW == 0
+		Let iHSFOvOld := GetUIFloat (sHSFOvP + "/_ehov")
+		If iHSFOvH != iHSFOvOld
+			If iHSFOvH >= 0
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 3
+			EndIf
+			SetUIFloat (sHSFOvP + "/_ehov") iHSFOvH
+			DispatchEventAlt "OVUM:Fx"
+			Let rHSFOvFn := CompileScript "OVUM\HlFxIc.gek"
+			Call rHSFOvFn
+		EndIf
+	EndIf
+	; the card: height from its lines and description, placed by the hovered row
+	If iHSFOvH >= 0
+		If Eval (GetUIFloat (sHSFOvP + "/Ed/_on")) == 1
+			Let fHSFOvA := 40 + 20 * (GetUIFloat (sHSFOvP + "/Ed/_n"))
+			If Eval (GetUIFloat (sHSFOvP + "/Ed/_ds")) == 1
+				Let fHSFOvA += 12 + (GetUIFloat (sHSFOvP + "/Ed/D/height"))
+			EndIf
+			Let fHSFOvA += 10
+			SetUIFloat (sHSFOvP + "/Ed/_h") fHSFOvA
+			Let fHSFOvB := fHSFOvY + fHSFOvD * iHSFOvH
+			If fHSFOvB + fHSFOvA > fHSFOvY + fHSFOvD * iHSFOvR
+				Let fHSFOvB := fHSFOvY + fHSFOvD * iHSFOvR - fHSFOvA
+			EndIf
+			If fHSFOvB < fHSFOvY
+				Let fHSFOvB := fHSFOvY
+			EndIf
+			SetUIFloat (sHSFOvP + "/Ed/y") fHSFOvB
+		EndIf
+	EndIf
+	Sv_Destruct sHSFOvP
+
+End

@@ -1,0 +1,268 @@
+Ref rHSFOvR
+Array_Var aHSFOvNm
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvN
+Int iHSFOvI
+Int iHSFOvK
+Int iHSFOvJ
+String_Var sHSFOvP
+String_Var sHSFOvT
+String_Var sHSFOvS
+String_Var sHSFOvK
+String_Var sHSFOvF
+
+Begin Function {}
+
+	; O.V.U.M. HEALTH: fill the page (HlBuild.gek) - shown by Tabs.gek, again every 30 frames while HEALTH is open
+	; (Tick.gek, H/_sf). HP / AP, the six limbs (0 .. 100: crippled at 0, hurt below 67 - the figure part and the
+	; label turn amber / red), the needs (0 .. 1000, the stage the way OVERALL counts it), the active effects (0.42: the
+	; Pip-Boy's EFFECTS list, OVUM.dll OVUM:Fx), the Stimpak / Doctor's Bag counts (HlUse.gek).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/E11") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/H"
+
+	; HP / AP
+	Let fHSFOvA := PlayerRef.GetAV Health
+	Let fHSFOvB := PlayerRef.GetPermAV Health
+	Let sHSFOvS := Sv_Construct "%.0f / %.0f" fHSFOvA fHSFOvB
+	SetUIString (sHSFOvP + "/HpV/string") (sHSFOvS)
+	Let fHSFOvA := PlayerRef.GetAV ActionPoints
+	Let fHSFOvB := PlayerRef.GetPermAV ActionPoints
+	Let sHSFOvS := Sv_Construct "%.0f / %.0f" fHSFOvA fHSFOvB
+	SetUIString (sHSFOvP + "/ApV/string") (sHSFOvS)
+
+	; ---- limbs: head, torso, left arm, right arm, left leg, right leg
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		If iHSFOvI == 0
+			Let fHSFOvA := PlayerRef.GetAV PerceptionCondition
+		ElseIf iHSFOvI == 1
+			Let fHSFOvA := PlayerRef.GetAV EnduranceCondition
+		ElseIf iHSFOvI == 2
+			Let fHSFOvA := PlayerRef.GetAV LeftAttackCondition
+		ElseIf iHSFOvI == 3
+			Let fHSFOvA := PlayerRef.GetAV RightAttackCondition
+		ElseIf iHSFOvI == 4
+			Let fHSFOvA := PlayerRef.GetAV LeftMobilityCondition
+		Else
+			Let fHSFOvA := PlayerRef.GetAV RightMobilityCondition
+		EndIf
+		Let iHSFOvK := 0
+		If fHSFOvA <= 0
+			Let iHSFOvK := 2
+		ElseIf fHSFOvA < 67
+			Let iHSFOvK := 1
+		EndIf
+		Let sHSFOvT := sHSFOvP + "/L" + $iHSFOvI
+		Let fHSFOvC := fHSFOvA / 100
+		If fHSFOvC > 1
+			Let fHSFOvC := 1
+		ElseIf fHSFOvC < 0
+			Let fHSFOvC := 0
+		EndIf
+		SetUIFloat (sHSFOvT + "/_fr") fHSFOvC
+		Let fHSFOvC := 0
+		If iHSFOvK == 2
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvT + "/_cr") fHSFOvC
+		Let fHSFOvC := 0
+		If iHSFOvK == 1
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvT + "/_hu") fHSFOvC
+		If iHSFOvK == 2
+			Let sHSFOvS := "CRIPPLED"
+		Else
+			Let sHSFOvS := Sv_Construct "%.0f / 100" fHSFOvA
+		EndIf
+		SetUIString (sHSFOvT + "/V/string") (sHSFOvS)
+		Let sHSFOvT := sHSFOvP + "/Q" + $iHSFOvI
+		Let fHSFOvC := 0
+		If iHSFOvK == 0
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvT + "/_s0") fHSFOvC
+		Let fHSFOvC := 0
+		If iHSFOvK == 1
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvT + "/_s1") fHSFOvC
+		Let fHSFOvC := 0
+		If iHSFOvK == 2
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvT + "/_s2") fHSFOvC
+		; 0.61: the limb picked for the Doctor's Bag (HlClick.gek)
+		Let fHSFOvC := 0
+		If Eval (GetUIFloat (sHSFOvP + "/_lp")) == iHSFOvI + 1
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvP + "/L" + $iHSFOvI + "/_pk") fHSFOvC
+		Let iHSFOvI += 1
+	Loop
+
+	; ---- needs 0 .. 1000
+	Let sHSFOvS := "0 - 1000"
+	Let iHSFOvJ := Player.IsHardcore
+	If iHSFOvJ != 1
+		Let sHSFOvS := "HARDCORE OFF"
+	EndIf
+	SetUIString (sHSFOvP + "/NdR/string") (sHSFOvS)
+	Let aHSFOvNm := Ar_List "RADS", "H2O", "FOOD", "SLEEP"
+	Let iHSFOvI := 0
+	While iHSFOvI < 4
+		If iHSFOvI == 0
+			Let fHSFOvA := PlayerRef.GetAV RadiationRads
+		ElseIf iHSFOvI == 1
+			Let fHSFOvA := PlayerRef.GetAV Dehydration
+		ElseIf iHSFOvI == 2
+			Let fHSFOvA := PlayerRef.GetAV Hunger
+		Else
+			Let fHSFOvA := PlayerRef.GetAV SleepDeprevation
+		EndIf
+		Let sHSFOvK := "fine"
+		If iHSFOvI > 0 && iHSFOvJ != 1
+			; thirst, hunger and sleep count in Hardcore mode only
+			Let fHSFOvA := 0
+			Let sHSFOvK := "off"
+		EndIf
+		If fHSFOvA >= 800
+			Let sHSFOvK := "deadly"
+		ElseIf fHSFOvA >= 600
+			Let sHSFOvK := "critical"
+		ElseIf fHSFOvA >= 400
+			Let sHSFOvK := "advanced"
+		ElseIf fHSFOvA >= 200
+			Let sHSFOvK := "minor"
+		EndIf
+		Let sHSFOvT := sHSFOvP + "/N" + $iHSFOvI
+		SetUIString (sHSFOvT + "/St/string") (sHSFOvK)
+		Let sHSFOvK := aHSFOvNm[iHSFOvI]
+		SetUIString (sHSFOvT + "/Nm/string") (sHSFOvK)
+		Let sHSFOvS := Sv_Construct "%.0f" fHSFOvA
+		SetUIString (sHSFOvT + "/V/string") (sHSFOvS)
+		Let fHSFOvC := fHSFOvA / 1000
+		If fHSFOvC > 1
+			Let fHSFOvC := 1
+		ElseIf fHSFOvC < 0
+			Let fHSFOvC := 0
+		EndIf
+		SetUIFloat (sHSFOvT + "/_fr") fHSFOvC
+		Let fHSFOvC := 0
+		If fHSFOvA >= 200
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvT + "/_bad") fHSFOvC
+		Let iHSFOvI += 1
+	Loop
+
+	; ---- active effects: 0.42 the Pip-Boy's own EFFECTS list (OVUM.dll OVUM:Fx: one row per source, what it does, the
+	; kind, the time left; Bald 12-20 20:00 / 20:01), then the icons / count / scroll bar (HlFxIc.gek). Before 0.42 the
+	; rows were FORESKIN's Fx channels (12 sources, name / icon / time only). The DLL list is logged once per game
+	; session when Debug is on (OVUM_dll.log "effects:").
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+		If Eval (PlayerRef.AuxVarGetFlt "*OVUMFxLg") != 1
+			PlayerRef.AuxVarSetFlt "*OVUMFxLg" 1
+			SetUIFloat (sHSFOvP + "/_elg") 1
+		EndIf
+	EndIf
+	DispatchEventAlt "OVUM:Fx"
+	Let rHSFOvR := CompileScript "OVUM\HlFxIc.gek"
+	If Eval IsFormValid rHSFOvR
+		Call rHSFOvR
+	EndIf
+
+	; ---- buttons
+	Let rHSFOvR := CompileScript "OVUM\HlUse.gek"
+	Let fHSFOvA := 0
+	Let fHSFOvB := 0
+	Let iHSFOvK := 0
+	Let iHSFOvJ := 0
+	If Eval IsFormValid rHSFOvR
+		Let fHSFOvA := Call rHSFOvR 0
+		Let fHSFOvB := Call rHSFOvR 1
+		; 0.48: lit only while it would heal something
+		Let iHSFOvK := Call rHSFOvR 20
+		Let iHSFOvJ := Call rHSFOvR 21
+	EndIf
+	Let sHSFOvS := Sv_Construct "STIMPAK   %.0f" fHSFOvA
+	; 0.61, without Aid Addon: the picked limb when the Stimpak takes it (the game's one-limb treatment, HlLs.gek)
+	Let iHSFOvI := GetUIFloat (sHSFOvP + "/_lp")
+	If iHSFOvI > 0
+		Let rHSFOvR := CompileScript "OVUM\HlLs.gek"
+		If Eval (Call rHSFOvR 1 1 0) == 1
+			Let sHSFOvK := GetUIString (sHSFOvP + "/L" + $(iHSFOvI - 1) + "/N/string")
+			Let sHSFOvS := "STIM > " + sHSFOvK + (Sv_Construct "   %.0f" fHSFOvA)
+		EndIf
+	EndIf
+	SetUIString (sHSFOvP + "/Bs/L/string") (sHSFOvS)
+	Let fHSFOvC := 0
+	If fHSFOvA > 0 && iHSFOvK == 1
+		Let fHSFOvC := 1
+	EndIf
+	SetUIFloat (sHSFOvP + "/Bs/_has") fHSFOvC
+	Let sHSFOvS := Sv_Construct "DOCTOR'S BAG   %.0f" fHSFOvB
+	; 0.61: the picked limb as the target (short: the box is 178 wide) - with Aid Addon, or without it while the
+	; game's own one-limb treatment takes it (Hardcore: else the game's bag mends every limb, no limb named)
+	Let iHSFOvI := GetUIFloat (sHSFOvP + "/_lp")
+	If iHSFOvI > 0
+		If Eval (IsModLoaded "Aid Addon.esp") != 1
+			Let rHSFOvR := CompileScript "OVUM\HlLs.gek"
+			If Eval (Call rHSFOvR 1 2 0) != 1
+				Let iHSFOvI := 0
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvI > 0
+		Let sHSFOvK := GetUIString (sHSFOvP + "/L" + $(iHSFOvI - 1) + "/N/string")
+		Let sHSFOvS := "BAG > " + sHSFOvK + (Sv_Construct "   %.0f" fHSFOvB)
+	EndIf
+	SetUIString (sHSFOvP + "/Bd/L/string") (sHSFOvS)
+	Let fHSFOvC := 0
+	If fHSFOvB > 0 && iHSFOvJ == 1
+		Let fHSFOvC := 1
+	EndIf
+	SetUIFloat (sHSFOvP + "/Bd/_has") fHSFOvC
+	; 0.62: RadAway / Rad-X - lit while carried and (RadAway) rads are 1 or more
+	If Eval (IsComponentLoaded (sHSFOvP + "/Bx")) == 1
+		Let rHSFOvR := CompileScript "OVUM\HlUse.gek"
+		Let fHSFOvA := Call rHSFOvR 2
+		Let iHSFOvK := Call rHSFOvR 22
+		Let sHSFOvS := Sv_Construct "RADAWAY   %.0f" fHSFOvA
+		SetUIString (sHSFOvP + "/Br/L/string") (sHSFOvS)
+		Let fHSFOvC := 0
+		If fHSFOvA > 0 && iHSFOvK == 1
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvP + "/Br/_has") fHSFOvC
+		Let fHSFOvA := Call rHSFOvR 3
+		Let sHSFOvS := Sv_Construct "RAD-X   %.0f" fHSFOvA
+		SetUIString (sHSFOvP + "/Bx/L/string") (sHSFOvS)
+		Let fHSFOvC := 0
+		If fHSFOvA > 0
+			Let fHSFOvC := 1
+		EndIf
+		SetUIFloat (sHSFOvP + "/Bx/_has") fHSFOvC
+	EndIf
+	; 0.32: the cards' pictures from S.P.E.R.M. / S.A.C.K. (HlPic.gek)
+	Let rHSFOvR := CompileScript "OVUM\HlPic.gek"
+	If Eval IsFormValid rHSFOvR
+		Call rHSFOvR
+	EndIf
+
+	; 0.26 (dev): addon.ini Snapshot=1 writes the page for the look tools' preview (HlSnap.gek)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snap") == 1
+		Let rHSFOvR := CompileScript "OVUM\HlSnap.gek"
+		If Eval IsFormValid rHSFOvR
+			Call rHSFOvR
+		EndIf
+	EndIf
+
+	Let aHSFOvNm := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvT, sHSFOvS, sHSFOvK, sHSFOvF
+
+End

@@ -1,0 +1,80 @@
+Begin Function {}
+
+	; O.V.U.M. M2: show the selection - the slot's accent frame (_sel) or the grid frame Sf round the item when it has
+	; a tile (0.33: in view or the row coming in) - then the card (GearCard.gek).
+	Float fHSFOvK
+	Float fHSFOvS
+	Float fHSFOvI
+	Float fHSFOvA
+	Float fHSFOvCs
+	Int iHSFOvN
+	Int iHSFOvTk
+	String_Var sHSFOvT
+	Ref rHSFOvFn
+
+	Let fHSFOvK := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk"
+	Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gss"
+	Let fHSFOvI := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsi"
+	Let iHSFOvN := 0
+	While iHSFOvN < 11
+		Let fHSFOvA := 0
+		If fHSFOvK == 1 && fHSFOvS == iHSFOvN
+			Let fHSFOvA := 1
+		EndIf
+		If iHSFOvN < 7
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvN + "/_sel") fHSFOvA
+		ElseIf Eval (IsComponentLoaded ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvN)) == 1
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/S" + $iHSFOvN + "/_sel") fHSFOvA
+		EndIf
+		Let iHSFOvN += 1
+	Loop
+	; 0.40: the OTHER list rows (W _sel = the selected slot 11 + _top + row)
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W0") == 1
+		Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Ow/_top"
+		Let iHSFOvN := 0
+		While iHSFOvN < 12
+			Let fHSFOvA := 0
+			If fHSFOvK == 1 && fHSFOvS == 11 + fHSFOvCs + iHSFOvN
+				Let fHSFOvA := 1
+			EndIf
+			SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/Ow/W" + $iHSFOvN + "/_sel") fHSFOvA
+			Let iHSFOvN += 1
+		Loop
+	EndIf
+	Let fHSFOvA := 0
+	If fHSFOvK == 2
+		; on the tile GearPage.gek gave it (0.33: Sf follows the scroll by its _ry like the tile)
+		Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_pool"
+		Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMK" fHSFOvI
+		If fHSFOvA >= 0 && fHSFOvA < fHSFOvCs
+			Let iHSFOvTk := fHSFOvA
+			Let sHSFOvT := "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/C" + $iHSFOvTk
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/x")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Sf/x" fHSFOvA
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/_ry")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Sf/_ry" fHSFOvA
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/_w")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Sf/_w" fHSFOvA
+			Let fHSFOvA := GetUIFloat (sHSFOvT + "/_h")
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Sf/_h" fHSFOvA
+			Sv_Destruct sHSFOvT
+			Let fHSFOvA := 1
+		Else
+			Let fHSFOvA := 0
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/Sf/_on" fHSFOvA
+	Let rHSFOvFn := CompileScript "OVUM\GearCard.gek"
+	Call rHSFOvFn
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snap"
+	Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_snq"
+	If fHSFOvA == 1 && fHSFOvCs == 0
+		; 0.25 (dev): addon.ini Snapshot=1 writes the page for the look tools' preview (GearSnap.gek). 0.33b: not when
+		; GearPage.gek redraws the selection (G _snq 1, scrolling / a new list)
+		Let rHSFOvFn := CompileScript "OVUM\GearSnap.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+	EndIf
+
+End

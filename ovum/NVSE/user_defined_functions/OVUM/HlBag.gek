@@ -1,0 +1,285 @@
+Int iHSFOvOp
+Int iHSFOvL
+Int iHSFOvI
+Int iHSFOvK
+Int iHSFOvN
+Int iHSFOvB
+Int iHSFOvJ
+Int iHSFOvM
+Int iHSFOvF
+Int iHSFOvR
+Int iHSFOvC
+Int iHSFOvG
+Int iHSFOvW
+Float fHSFOvS
+Float fHSFOvNow
+Float fHSFOvT
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvLg
+String_Var sHSFOvP
+String_Var sHSFOvT
+String_Var sHSFOvS
+String_Var sHSFOvX
+Ref rHSFOvFn
+Ref rHSFOvI
+
+Begin Function { iHSFOvOp }
+
+	; O.V.U.M. 0.61 (Claude, Bald 01-01 "like Tarkov: click the part on the figure first, the Doctor's Bag heals only
+	; that one"): the HEALTH Doctor's Bag button while Aid Addon is loaded. Aid Addon heals the bag itself: its use
+	; handler (SCPTDocBagMenuUDF) opens a box HEAD / CHEST / LEFT ARM / RIGHT ARM / LEFT LEG / RIGHT LEG / CANCEL,
+	; fades to black, takes the controls and passes an hour - so O.V.U.M. closes first, uses the bag once the panel is
+	; gone and the controls are back, and answers that box with the limb picked on the figure (P/H/_lp, 1..6, 0 = none:
+	; then the player answers the box). Nothing of Aid Addon is called or changed - only its box's button is clicked.
+	; iHSFOvOp 1 = start (HlClick.gek), 2 = every frame while _bgs is not 0 (Tick.gek, also in menu mode).
+	; OVUM traits: _bgs the step (1 wait to use, 2 wait for the box, 3 wait for the heal), _bgl the limb (1..6, 0 none),
+	; _bgt when the step began (ms), _bgc the limb's condition and _bgn the bags before (for the log line).
+	; Our box only: while step 2 runs (3 s at most), the first message box after the use, its title holding
+	; Doctor's Bag and its seven buttons with Aid Addon's words, in either order (0.62.2). Anything else is left alone,
+	; and a box that is not answered stays for the player - the fallback.
+	Let fHSFOvLg := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	Let fHSFOvNow := GetTimePlayed 0
+	If iHSFOvOp == 1
+		Let iHSFOvL := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_lp"
+		Let fHSFOvA := 0 - 1
+		If iHSFOvL > 0
+			Let rHSFOvFn := CompileScript "OVUM\HlLimb.gek"
+			Let iHSFOvI := iHSFOvL - 1
+			Let fHSFOvA := Call rHSFOvFn iHSFOvI
+		EndIf
+		Let rHSFOvI := NVDoctorBag
+		Let fHSFOvB := 0
+		If Eval IsFormValid rHSFOvI
+			Let fHSFOvB := PlayerRef.GetItemCount rHSFOvI
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgl" iHSFOvL
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgc" fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgn" fHSFOvB
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt" fHSFOvNow
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" 1
+		Let rHSFOvFn := CompileScript "OVUM\Open.gek"
+		Call rHSFOvFn 0
+		Return
+	EndIf
+	Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs"
+	Let fHSFOvT := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt"
+	Let iHSFOvL := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgl"
+	Let iHSFOvK := MenuMode
+	If fHSFOvS == 1
+		; the panel gone, game mode, the controls back: use it as the Pip-Boy does (EquipItem)
+		Let iHSFOvN := 0
+		If iHSFOvK == 0
+			If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_on") == 0
+				Let iHSFOvB := GetPlayerControlsDisabled
+				If iHSFOvB == 0
+					Let iHSFOvN := 1
+				EndIf
+			EndIf
+		EndIf
+		If iHSFOvN == 1
+			Let rHSFOvI := NVDoctorBag
+			If Eval IsFormValid rHSFOvI
+				PlayerRef.EquipItem rHSFOvI 0 1
+			EndIf
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" 2
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt" fHSFOvNow
+			If fHSFOvLg == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DOCTOR'S BAG - used for limb %g (0 = none picked), Aid Addon asks" iHSFOvL
+			EndIf
+		ElseIf fHSFOvNow - fHSFOvT > 5000
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DOCTOR'S BAG - not used: the panel or a menu was still there after 5 s"
+		EndIf
+		Return
+	EndIf
+	If fHSFOvS == 2
+		If iHSFOvL == 0
+			; nothing picked: the player answers Aid Addon's box
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" 3
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt" fHSFOvNow
+			Return
+		EndIf
+		Let iHSFOvB := MenuMode 1001
+		If iHSFOvB == 1
+			; 0.62.1 (game run 01-01: "ours 0" twice, button -1 and 3, the box as the picture showed it): the title and the seven
+			; buttons are read again EVERY frame until all of them are there, for 3 s at most. The buttons are found by their
+			; words in Aid Addon's order among MM_Button:0 .. 15 (not by a fixed index), the title in MM_Title or the text.
+			; When it gives up, the texts it read go to the log line.
+			Let sHSFOvP := "MessageMenu/NOGLOW_BRANCH/MM_MainRect/"
+			Let iHSFOvN := 0
+			Let sHSFOvT := GetUIString (sHSFOvP + "MM_Title/string")
+			Let sHSFOvX := GetUIString (sHSFOvP + "MM_MessageText/string")
+			If Eval (Sv_Find "Doctor's Bag" sHSFOvT) >= 0
+				Let iHSFOvN := 1
+			ElseIf Eval (Sv_Find "Doctor's Bag" sHSFOvX) >= 0
+				Let iHSFOvN := 1
+			EndIf
+			Let sHSFOvP := sHSFOvP + "MM_ButtonList/MM_Button:"
+			Let sHSFOvS := "title [" + sHSFOvT + "] text [" + sHSFOvX + "] buttons"
+			; 0.62.2 (game run 01-01 18:11: the tiles hold Aid Addon's buttons the other way round, MM_Button:0 = Cancel ..
+			; :6 = Head, while the screen shows Head on top): the seven may come in either order, Head .. Cancel or Cancel .. Head,
+			; all seven next to each other and no other button. Each button's word is found by its own text (which carries the
+			; condition, Left Arm:40), the click goes to the one whose word is the picked limb's.
+			; iHSFOvF / iHSFOvR = how many matched so far Head first / Cancel first (100 = broken), iHSFOvC = buttons with a text,
+			; iHSFOvG = the last such index (a gap breaks both), iHSFOvW = this button's word (0 Head .. 6 Cancel, 0 - 1 none).
+			Let iHSFOvF := 0
+			Let iHSFOvR := 0
+			Let iHSFOvC := 0
+			Let iHSFOvG := 0 - 1
+			Let iHSFOvB := 0 - 1
+			Let iHSFOvI := 0
+			While iHSFOvI < 16
+				Let sHSFOvT := GetUIString (sHSFOvP + $iHSFOvI + "/ListItemText/string")
+				If Eval (Sv_Length sHSFOvT) > 0
+					Let sHSFOvS := sHSFOvS + " " + $iHSFOvI + " [" + sHSFOvT + "]"
+					Let iHSFOvW := 0 - 1
+					If Eval (Sv_Find "Head:" sHSFOvT) == 0
+						Let iHSFOvW := 0
+					ElseIf Eval (Sv_Find "Chest:" sHSFOvT) == 0
+						Let iHSFOvW := 1
+					ElseIf Eval (Sv_Find "Left Arm:" sHSFOvT) == 0
+						Let iHSFOvW := 2
+					ElseIf Eval (Sv_Find "Right Arm:" sHSFOvT) == 0
+						Let iHSFOvW := 3
+					ElseIf Eval (Sv_Find "Left Leg:" sHSFOvT) == 0
+						Let iHSFOvW := 4
+					ElseIf Eval (Sv_Find "Right Leg:" sHSFOvT) == 0
+						Let iHSFOvW := 5
+					ElseIf Eval (Sv_Find "Cancel" sHSFOvT) == 0
+						Let iHSFOvW := 6
+					EndIf
+					If iHSFOvG >= 0 && iHSFOvI != iHSFOvG + 1
+						Let iHSFOvF := 100
+						Let iHSFOvR := 100
+					EndIf
+					If iHSFOvW == iHSFOvF
+						Let iHSFOvF += 1
+					Else
+						Let iHSFOvF := 100
+					EndIf
+					If iHSFOvW == 6 - iHSFOvR
+						Let iHSFOvR += 1
+					Else
+						Let iHSFOvR := 100
+					EndIf
+					If iHSFOvW == iHSFOvL - 1
+						Let iHSFOvB := iHSFOvI
+					EndIf
+					Let iHSFOvC += 1
+					Let iHSFOvG := iHSFOvI
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+			; iHSFOvJ = the order found: 1 Head first, 2 Cancel first, 0 none
+			Let iHSFOvJ := 0
+			If iHSFOvC == 7
+				If iHSFOvF == 7
+					Let iHSFOvJ := 1
+				ElseIf iHSFOvR == 7
+					Let iHSFOvJ := 2
+				EndIf
+			EndIf
+			If iHSFOvN == 1 && iHSFOvJ > 0 && iHSFOvB >= 0
+				Let sHSFOvX := sHSFOvP + $iHSFOvB
+				ClickMenuButton (sHSFOvX)
+				Let fHSFOvA := fHSFOvNow - fHSFOvT
+				If fHSFOvLg == 1
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DOCTOR'S BAG - Aid Addon's box: ours 1, button %g clicked (ClickMenuButton, %.0f ms after the use, order %g: 1 Head first 2 Cancel first)" iHSFOvB fHSFOvA iHSFOvJ
+				EndIf
+				; 100 + button: is the box gone half a second later? (else a second way, below)
+				Let fHSFOvA := iHSFOvB + 100
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" fHSFOvA
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt" fHSFOvNow
+			ElseIf fHSFOvNow - fHSFOvT < 3000
+				Sv_Destruct sHSFOvP, sHSFOvT, sHSFOvS, sHSFOvX
+				Return
+			Else
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DOCTOR'S BAG - Aid Addon's box: ours %g, %g buttons (7 wanted), order %g (1 Head first 2 Cancel first 0 none), button -1 (left to the player) - read:" iHSFOvN iHSFOvC iHSFOvJ
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFOvS
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" 3
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt" fHSFOvNow
+			EndIf
+		ElseIf fHSFOvNow - fHSFOvT > 3000
+			; no box (in combat Aid Addon only gives the bag back with a message)
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" 3
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt" fHSFOvNow
+			If fHSFOvLg == 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DOCTOR'S BAG - no box within 3 s, nothing clicked"
+			EndIf
+		EndIf
+		Sv_Destruct sHSFOvP, sHSFOvT, sHSFOvS, sHSFOvX
+		Return
+	EndIf
+	If fHSFOvS >= 100
+		; 0.62.1: the click checked half a second later - 100 + button after ClickMenuButton, 200 + button after ClickMenuTile
+		If fHSFOvNow - fHSFOvT < 500
+			Return
+		EndIf
+		Let iHSFOvB := fHSFOvS - 100
+		Let iHSFOvM := 1
+		If fHSFOvS >= 200
+			Let iHSFOvB := fHSFOvS - 200
+			Let iHSFOvM := 2
+		EndIf
+		Let iHSFOvN := 0
+		Let iHSFOvK := MenuMode 1001
+		If iHSFOvK == 1
+			Let sHSFOvT := GetUIString "MessageMenu/NOGLOW_BRANCH/MM_MainRect/MM_Title/string"
+			Let sHSFOvX := GetUIString "MessageMenu/NOGLOW_BRANCH/MM_MainRect/MM_MessageText/string"
+			If Eval (Sv_Find "Doctor's Bag" sHSFOvT) >= 0
+				Let iHSFOvN := 1
+			ElseIf Eval (Sv_Find "Doctor's Bag" sHSFOvX) >= 0
+				Let iHSFOvN := 1
+			EndIf
+		EndIf
+		If iHSFOvN == 1 && iHSFOvM == 1
+			Let sHSFOvX := "MessageMenu/NOGLOW_BRANCH/MM_MainRect/MM_ButtonList/MM_Button:" + $iHSFOvB
+			ClickMenuTile (sHSFOvX)
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DOCTOR'S BAG - the box still open 0.5 s after ClickMenuButton: ClickMenuTile on button %g" iHSFOvB
+			Let fHSFOvA := iHSFOvB + 200
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" fHSFOvA
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt" fHSFOvNow
+			Sv_Destruct sHSFOvT, sHSFOvX
+			Return
+		EndIf
+		If fHSFOvLg == 1
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DOCTOR'S BAG - 0.5 s after click %g (1 ClickMenuButton 2 ClickMenuTile): the box %g (0 gone, 1 still open - left to the player)" iHSFOvM iHSFOvN
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" 3
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgt" fHSFOvNow
+		Sv_Destruct sHSFOvT, sHSFOvX
+		Return
+	EndIf
+	; step 3: Aid Addon's fade, the hour and its heal 3 s later - then one line: limb, condition, bags
+	Let iHSFOvN := 0
+	If fHSFOvNow - fHSFOvT > 20000
+		Let iHSFOvN := 1
+	ElseIf fHSFOvNow - fHSFOvT > 6000
+		If iHSFOvK == 0
+			Let iHSFOvB := GetPlayerControlsDisabled
+			If iHSFOvB == 0
+				Let iHSFOvN := 1
+			EndIf
+		EndIf
+	EndIf
+	If iHSFOvN == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgs" 0
+		Let fHSFOvA := 0 - 1
+		If iHSFOvL > 0
+			Let rHSFOvFn := CompileScript "OVUM\HlLimb.gek"
+			Let iHSFOvI := iHSFOvL - 1
+			Let fHSFOvA := Call rHSFOvFn iHSFOvI
+		EndIf
+		Let rHSFOvI := NVDoctorBag
+		Let fHSFOvB := 0
+		If Eval IsFormValid rHSFOvI
+			Let fHSFOvB := PlayerRef.GetItemCount rHSFOvI
+		EndIf
+		Let fHSFOvC := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgc"
+		Let fHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_bgn"
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: DOCTOR'S BAG - limb %g (1 head 2 torso 3 left arm 4 right arm 5 left leg 6 right leg, 0 none): %.0f -> %.0f, bags %.0f -> %.0f" iHSFOvL fHSFOvC fHSFOvA fHSFOvS fHSFOvB
+	EndIf
+
+End

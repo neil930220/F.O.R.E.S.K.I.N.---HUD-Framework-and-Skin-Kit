@@ -1,0 +1,41 @@
+Float fHSFOvA
+Float fHSFOvH
+Float fHSFOvT
+Float fHSFOvMax
+Float fHSFOvCs
+Float fHSFOvR
+Float fHSFOvGr
+
+Begin Function {}
+
+	; 0.33 O.V.U.M. GEAR (Bald: "remove page stuff, add scroll bar"): the grid's scroll bar Sb - shown while the long
+	; grid has more rows (G _gr) than the view (_rows), the thumb as tall as the part shown (24 at least), at the place
+	; the grid is scrolled to (Gi _gs of 0 .. (_gr - _rows) x _cs).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Sb") != 1
+		Return
+	EndIf
+	Let fHSFOvCs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cs"
+	Let fHSFOvR := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rows"
+	Let fHSFOvGr := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gr"
+	Let fHSFOvA := 0
+	If fHSFOvGr > fHSFOvR
+		Let fHSFOvA := 1
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_on") != fHSFOvA
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_on" fHSFOvA
+	EndIf
+	If fHSFOvA != 1
+		Return
+	EndIf
+	Let fHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_hh"
+	Let fHSFOvT := Floor (fHSFOvH * fHSFOvR / fHSFOvGr)
+	If fHSFOvT < 24
+		Let fHSFOvT := 24
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_th" fHSFOvT
+	Let fHSFOvMax := (fHSFOvGr - fHSFOvR) * fHSFOvCs
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_gs"
+	Let fHSFOvA := (fHSFOvH - fHSFOvT) * fHSFOvA / fHSFOvMax
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Sb/_ty" fHSFOvA
+
+End

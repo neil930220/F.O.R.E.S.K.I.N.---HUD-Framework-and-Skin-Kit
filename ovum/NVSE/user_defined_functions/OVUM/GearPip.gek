@@ -1,0 +1,28 @@
+Ref rHSFOvB
+Float fHSFOvM
+Int iHSFOvR
+Ref rHSFOvFn
+
+Begin Function { rHSFOvB }
+
+	; O.V.U.M. 0.41: 1 = a part of the Pip-Boy, never shown in a slot or the OTHER list, never a drop target. Data
+	; (FalloutNV.esm = TaleOfTwoWastelands.esm, ARMO BMDT): PipBoy 00015038 biped flags 0x40 (6 Pip-Boy), PipBoyGlove
+	; 00025B83 biped flags 0x08 (3 left hand) - both general flag 0x40 non-playable. The glove has no bit 6, so it is
+	; named here (Bald's 0.40 shot: GLOVES showed "Pip-Bo..").
+	Let iHSFOvR := 0
+	If Eval IsFormValid rHSFOvB
+		If Eval (rHSFOvB == PipBoyGlove)
+			Let iHSFOvR := 1
+		ElseIf Eval (GetType rHSFOvB) == 24
+			Let fHSFOvM := GetEquipmentSlotsMask rHSFOvB
+			Let rHSFOvFn := CompileScript "OVUM\GearBit.gek"
+			Let iHSFOvR := Call rHSFOvFn fHSFOvM 6
+			If Eval (LNIsPlayable rHSFOvB) == 0
+				; 0.48: a piece the game keeps out of the Pip-Boy: once taken off here nothing could put it back
+				Let iHSFOvR := 1
+			EndIf
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvR
+
+End

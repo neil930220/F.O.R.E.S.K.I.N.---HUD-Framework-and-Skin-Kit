@@ -1,0 +1,43 @@
+Ref rHSFOvC
+Int iHSFOvI
+Int iHSFOvJ
+Float fHSFOvA
+Float fHSFOvB
+Array_Var aHSFOvCd
+
+Begin Function {}
+
+	; O.V.U.M. SKILLS: mark the tagged skills (_tg of Kv/K0..K12). The player's tags live in the player's class
+	; (JIP GetClassTraitNumeric class 0..3 = actor value codes). On its own so that a failure here costs only the TAG marks.
+	; Actor value codes in the Pip-Boy order of SkAv.gek: Barter 32, Energy Weapons 34, Explosives 35, Guns 41,
+	; Lockpick 36, Medicine 37, Melee 38, Repair 39, Science 40, Sneak 42, Speech 43, Survival 44, Unarmed 45.
+	; 0.45: K13 = Big Guns 33 (its card shows only while Big Guns is on).
+	Let aHSFOvCd := Ar_List 32, 34, 35, 41, 36, 37, 38, 39, 40, 42
+	Ar_Append aHSFOvCd 43
+	Ar_Append aHSFOvCd 44
+	Ar_Append aHSFOvCd 45
+	Ar_Append aHSFOvCd 33
+	Let iHSFOvI := 0
+	While iHSFOvI < 14
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/S/Kv/K" + $iHSFOvI + "/_tg") 0
+		Let iHSFOvI += 1
+	Loop
+	Let rHSFOvC := PlayerRef.GetClass
+	If Eval IsFormValid rHSFOvC
+		Let iHSFOvJ := 0
+		While iHSFOvJ < 4
+			Let fHSFOvA := GetClassTraitNumeric rHSFOvC iHSFOvJ
+			Let iHSFOvI := 0
+			While iHSFOvI < 14
+				Let fHSFOvB := aHSFOvCd[iHSFOvI]
+				If fHSFOvB == fHSFOvA
+					SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/S/Kv/K" + $iHSFOvI + "/_tg") 1
+				EndIf
+				Let iHSFOvI += 1
+			Loop
+			Let iHSFOvJ += 1
+		Loop
+	EndIf
+	Let aHSFOvCd := Ar_Null
+
+End

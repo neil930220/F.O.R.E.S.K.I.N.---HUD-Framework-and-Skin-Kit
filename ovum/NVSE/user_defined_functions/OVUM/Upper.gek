@@ -1,0 +1,29 @@
+String_Var sHSFOvT
+Int iHSFOvI
+Int iHSFOvN
+Int iHSFOvC
+Int iHSFOvK
+
+; (O.V.U.M.'s own copy of FORESKIN\Upper.gek) Upper { text }: the text in capitals, or as it is when a letter of it is not plain English. The game turns every byte
+; alone into a capital: in Chinese and Japanese games the second half of a letter became another one.
+Begin Function { sHSFOvT }
+
+	Let iHSFOvN := Sv_Length sHSFOvT
+	Let iHSFOvK := 0
+	Let iHSFOvI := 0
+	; 0.51: no Return out of the While (xNVSE keeps one loop stack for all scripts): a flag ends it
+	While iHSFOvI < iHSFOvN
+		; (a signed byte: from 128 on it is negative)
+		Let iHSFOvC := Sv_GetChar sHSFOvT iHSFOvI
+		If iHSFOvC < 0 || iHSFOvC > 127
+			Let iHSFOvK := 1
+			Let iHSFOvI := iHSFOvN
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+	If iHSFOvN > 0 && iHSFOvK == 0
+		Let sHSFOvT := Sv_ToUpper sHSFOvT
+	EndIf
+	SetFunctionValue sHSFOvT
+
+End

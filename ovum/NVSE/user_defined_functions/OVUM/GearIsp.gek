@@ -1,0 +1,446 @@
+Int iHSFOvOp
+Float fHSFOvA
+Float fHSFOvB
+Ref rHSFOvB
+Int iHSFOvTy
+Int iHSFOvN
+Int iHSFOvI
+Int iHSFOvK
+Int iHSFOvIn
+Int iHSFOvHv
+Int iHSFOvOld
+Int iHSFOvDn
+Int iHSFOvWas
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+Float fHSFOvT
+Float fHSFOvS
+Float fHSFOvM
+Int iHSFOvPc
+Int iHSFOvRs
+Float fHSFOvDx
+Float fHSFOvDy
+Float fHSFOvPx
+Float fHSFOvPy
+Float fHSFOvZw
+Float fHSFOvQ
+Float fHSFOvR
+Ref rHSFOvFn
+String_Var sHSFOvT
+String_Var sHSFOvP
+
+String_Var sHSFOvLn
+Begin Function { iHSFOvOp, fHSFOvA, fHSFOvB, rHSFOvB }
+
+	; O.V.U.M. 0.41b (Bald 12-20 19:24 "click menu and inspect can see how bank do, just copy it"): the GEAR INSPECT
+	; window Isp, B.A.N.K.'s INSPECT window (BANK\Isp.gek, the flat-picture version): 480 wide, title 20, the path /
+	; weight line, the picture area 1, 40, 478 x 230, stat rows from y 278 in two columns 227 wide at x 8 / 243, 21
+	; apart, a description. One at a time; opened from the right-click menu's INSPECT row (GearUp.gek), as in B.A.N.K.
+	; Closed by its X, Esc (GearUp.gek), a page switch / O.V.U.M. closing (Tabs.gek). Dragged by its title bar.
+	; State *OVUMIw (player AuxVar): 0 dragging, 1 / 2 the grab point in the window, 3 X hovered, 4 the left button last
+	; frame, 0.41c: 5 turning the model, 6 / 7 the cursor last frame, 8 the last press in the picture (ms), 9 the 3D
+	; model is shown, 10 panning, 11 / 12 the cursor last frame.
+	; Ops: 1 every frame on GEAR (Tick.gek: fA / fB the cursor, panel units) - returns 1 while the cursor is over the
+	; window or it is being dragged; 2 open on the item base rHSFOvB; 3 close (fA 1 = with UIMenuCancel).
+	; 0.41c (Bald 12-20 19:47 "3D model not moved over: do that too"): B.A.N.K.'s turnable 3D model over the picture
+	; area (GearI3d.gek, S.A.C.K.'s copy of Isp3d.gek): a left drag in the picture turns it, the wheel there zooms, a
+	; double click puts it back, a middle drag pans; the flat picture stays when there is no model / overlay. The
+	; camera cut to the picture is OVUM.dll's OVUM:IspPort (FORESKIN.dll's reads B.A.N.K.'s and S.A.C.K.'s windows only).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/Rows/K15") != 1
+		SetFunctionValue 0
+		Return
+	EndIf
+
+	; ---- 3: close
+	If iHSFOvOp == 3
+		; the 3D model off first (GearI3d.gek op 4, also when the window is already hidden)
+		Let rHSFOvFn := CompileScript "OVUM\GearI3d.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn 4 PlayerRef 0 0 0 0 0 0 0 0
+		EndIf
+		PlayerRef.AuxVarSetFlt "*OVUMIw" 0 9
+		PlayerRef.AuxVarSetFlt "*OVUMIw" 0 5
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_on") == 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_on" 0
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/Cls/_hov" 0
+			PlayerRef.AuxVarSetFlt "*OVUMIw" 0 0
+			If fHSFOvA == 1
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 1
+			EndIf
+		EndIf
+		Return
+	EndIf
+
+	; ---- 1: every frame - the X, the title drag
+	If iHSFOvOp == 1
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_on") != 1
+			SetFunctionValue 0
+			Return
+		EndIf
+		Let fHSFOvX := fHSFOvA - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/x")
+		Let fHSFOvY := fHSFOvB - (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/y")
+		Let fHSFOvH := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_h"
+		; the window fits the description's real height (laid out a frame after the open)
+		If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_ds") == 1
+			Let fHSFOvW := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/D/y") + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/D/height") + 10
+			If fHSFOvW > 300 && (fHSFOvW - fHSFOvH > 0.5 || fHSFOvH - fHSFOvW > 0.5)
+				Let fHSFOvH := fHSFOvW
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_h" fHSFOvH
+			EndIf
+		EndIf
+		Let iHSFOvIn := 0
+		If fHSFOvX >= 0 && fHSFOvY >= 0 && fHSFOvX < 480 && fHSFOvY < fHSFOvH
+			Let iHSFOvIn := 1
+		EndIf
+		; the picture area (1, 40, 478 x 230) - where the 3D model turns and zooms
+		Let iHSFOvPc := 0
+		If fHSFOvX >= 1 && fHSFOvX < 479 && fHSFOvY >= 40 && fHSFOvY < 270
+			Let iHSFOvPc := 1
+		EndIf
+		Let iHSFOvRs := 0
+		; the X: 16 x 16 at 461, 2
+		Let iHSFOvHv := 0
+		If fHSFOvX >= 461 && fHSFOvX < 477 && fHSFOvY >= 2 && fHSFOvY < 18
+			Let iHSFOvHv := 1
+		EndIf
+		Let iHSFOvOld := PlayerRef.AuxVarGetFlt "*OVUMIw" 3
+		If iHSFOvHv != iHSFOvOld
+			PlayerRef.AuxVarSetFlt "*OVUMIw" iHSFOvHv 3
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/Cls/_hov" iHSFOvHv
+			If iHSFOvHv == 1
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 3
+			EndIf
+		EndIf
+		; the left button's press (its own edge: Tick.gek acts on the button-up)
+		Let iHSFOvDn := IsKeyPressed 256 2
+		Let iHSFOvWas := PlayerRef.AuxVarGetFlt "*OVUMIw" 4
+		If iHSFOvDn != iHSFOvWas
+			PlayerRef.AuxVarSetFlt "*OVUMIw" iHSFOvDn 4
+			If iHSFOvDn == 1 && iHSFOvIn == 1
+				If iHSFOvHv == 1
+					Let rHSFOvFn := CompileScript "OVUM\GearIsp.gek"
+					Call rHSFOvFn 3 1 0 PlayerRef
+					SetFunctionValue 1
+					Return
+				ElseIf fHSFOvY < 20
+					PlayerRef.AuxVarSetFlt "*OVUMIw" 1 0
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvX 1
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvY 2
+				ElseIf iHSFOvPc == 1
+					; a press on the model starts turning it; a second press within 350 ms puts it back to the start
+					PlayerRef.AuxVarSetFlt "*OVUMIw" 1 5
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvA 6
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvB 7
+					Let fHSFOvT := GetTimePlayed 0
+					If Eval (fHSFOvT - (PlayerRef.AuxVarGetFlt "*OVUMIw" 8)) < 350
+						Let iHSFOvRs := 1
+					EndIf
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvT 8
+				EndIf
+			EndIf
+		EndIf
+		If Eval (PlayerRef.AuxVarGetFlt "*OVUMIw" 0) == 1
+			If iHSFOvDn == 1
+				Let iHSFOvIn := 1
+				Let fHSFOvX := fHSFOvA - (PlayerRef.AuxVarGetFlt "*OVUMIw" 1)
+				Let fHSFOvY := fHSFOvB - (PlayerRef.AuxVarGetFlt "*OVUMIw" 2)
+				; kept inside the page (OVUM _w x _h, 0.46)
+				Let fHSFOvW := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_w") - 480
+				If fHSFOvX > fHSFOvW
+					Let fHSFOvX := fHSFOvW
+				EndIf
+				If fHSFOvX < 0
+					Let fHSFOvX := 0
+				EndIf
+				Let fHSFOvW := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_h") - fHSFOvH
+				If fHSFOvY > fHSFOvW
+					Let fHSFOvY := fHSFOvW
+				EndIf
+				If fHSFOvY < 0
+					Let fHSFOvY := 0
+				EndIf
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/x" fHSFOvX
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/y" fHSFOvY
+			Else
+				PlayerRef.AuxVarSetFlt "*OVUMIw" 0 0
+			EndIf
+		EndIf
+		; ---- the 3D model (GearI3d.gek op 3): turned by a left drag in the picture, zoomed by the wheel there, double
+		; click = back to the start, middle drag = pan; placed on the picture's middle every frame (it follows the window)
+		If Eval (PlayerRef.AuxVarGetFlt "*OVUMIw" 9) == 1
+			Let fHSFOvDx := 0
+			Let fHSFOvDy := 0
+			If Eval (PlayerRef.AuxVarGetFlt "*OVUMIw" 5) == 1
+				If iHSFOvDn == 1
+					Let fHSFOvDx := fHSFOvA - (PlayerRef.AuxVarGetFlt "*OVUMIw" 6)
+					Let fHSFOvDy := fHSFOvB - (PlayerRef.AuxVarGetFlt "*OVUMIw" 7)
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvA 6
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvB 7
+					Let iHSFOvIn := 1
+				Else
+					PlayerRef.AuxVarSetFlt "*OVUMIw" 0 5
+				EndIf
+			EndIf
+			Let fHSFOvPx := 0
+			Let fHSFOvPy := 0
+			If IsKeyPressed 258 2
+				If Eval (PlayerRef.AuxVarGetFlt "*OVUMIw" 10) == 1
+					Let fHSFOvPx := fHSFOvA - (PlayerRef.AuxVarGetFlt "*OVUMIw" 11)
+					Let fHSFOvPy := fHSFOvB - (PlayerRef.AuxVarGetFlt "*OVUMIw" 12)
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvA 11
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvB 12
+					Let iHSFOvIn := 1
+				ElseIf iHSFOvPc == 1
+					PlayerRef.AuxVarSetFlt "*OVUMIw" 1 10
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvA 11
+					PlayerRef.AuxVarSetFlt "*OVUMIw" fHSFOvB 12
+				EndIf
+			Else
+				PlayerRef.AuxVarSetFlt "*OVUMIw" 0 10
+			EndIf
+			; the wheel (read raw, as GearWheel.gek): up = nearer
+			Let fHSFOvZw := 0
+			If iHSFOvPc == 1
+				If IsKeyPressed 264 2
+					Let fHSFOvZw := 1
+				ElseIf IsKeyPressed 265 2
+					Let fHSFOvZw := (0 - 1)
+				EndIf
+			EndIf
+			; the picture's middle on the screen (menu units): the page's place + the window's + 240, 40 + 115
+			Let fHSFOvQ := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_px") + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/x") + 240
+			Let fHSFOvR := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_py") + (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/y") + 155
+			Let iHSFOvK := 0
+			Let rHSFOvFn := CompileScript "OVUM\GearI3d.gek"
+			If Eval IsFormValid rHSFOvFn
+				Let iHSFOvK := Call rHSFOvFn 3 PlayerRef fHSFOvQ fHSFOvR fHSFOvDx fHSFOvDy fHSFOvZw iHSFOvRs fHSFOvPx fHSFOvPy
+			EndIf
+			If iHSFOvK == 0
+				; the model is gone (the overlay reset) - the flat picture back
+				PlayerRef.AuxVarSetFlt "*OVUMIw" 0 9
+				PlayerRef.AuxVarSetFlt "*OVUMIw" 0 5
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/I/visible" 1
+				WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: inspect 3D - the model is gone, the flat picture back"
+			EndIf
+		EndIf
+		SetFunctionValue iHSFOvIn
+		Return
+	EndIf
+
+	; ---- 2: open on an item
+	If iHSFOvOp != 2
+		Return
+	EndIf
+	If Eval (IsFormValid rHSFOvB) == 0
+		Return
+	EndIf
+	If Eval (rHSFOvB == PlayerRef)
+		Return
+	EndIf
+	PlayerRef.AuxVarErase "*OVUMIw"
+	Let iHSFOvI := 0
+	While iHSFOvI < 13
+		PlayerRef.AuxVarSetFlt "*OVUMIw" 0 iHSFOvI
+		Let iHSFOvI += 1
+	Loop
+	Let iHSFOvDn := IsKeyPressed 256 2
+	PlayerRef.AuxVarSetFlt "*OVUMIw" iHSFOvDn 4
+	; a model of an earlier inspect off
+	Let rHSFOvFn := CompileScript "OVUM\GearI3d.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn 4 PlayerRef 0 0 0 0 0 0 0 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/Cls/_hov" 0
+
+	; the name, the weight
+	Let sHSFOvT := GetName rHSFOvB
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/N/string" (sHSFOvT)
+	Let fHSFOvW := GetWeight rHSFOvB
+	Let sHSFOvT := Sv_Construct "%.2f" fHSFOvW
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/Wg/string" (sHSFOvT)
+
+	; the path: the kind, then what it is (weapon type / the apparel's slots / the aid's equip type) - B.A.N.K.'s words
+	Let iHSFOvTy := GetType rHSFOvB
+	Let sHSFOvP := "Misc"
+	If iHSFOvTy == 40
+		Let iHSFOvK := GetWeaponType rHSFOvB
+		Let sHSFOvP := "Weapons"
+		If iHSFOvK == 0
+			Let sHSFOvP := "Weapons > Unarmed"
+		ElseIf iHSFOvK <= 2
+			Let sHSFOvP := "Weapons > Melee"
+		ElseIf iHSFOvK == 3
+			Let sHSFOvP := "Weapons > Pistols"
+		ElseIf iHSFOvK == 4
+			Let sHSFOvP := "Weapons > Energy pistols"
+		ElseIf iHSFOvK == 5
+			Let sHSFOvP := "Weapons > Rifles"
+		ElseIf iHSFOvK == 6
+			Let sHSFOvP := "Weapons > Automatic rifles"
+		ElseIf iHSFOvK == 7
+			Let sHSFOvP := "Weapons > Energy rifles"
+		ElseIf iHSFOvK == 8
+			Let sHSFOvP := "Weapons > Big guns"
+		ElseIf iHSFOvK == 9
+			Let sHSFOvP := "Weapons > Launchers"
+		ElseIf iHSFOvK == 13
+			Let sHSFOvP := "Weapons > Throwing"
+		ElseIf iHSFOvK >= 10
+			Let sHSFOvP := "Weapons > Explosives"
+		EndIf
+	ElseIf iHSFOvTy == 24
+		Let fHSFOvM := GetEquipmentSlotsMask rHSFOvB
+		Let sHSFOvP := "Apparel > Accessories"
+		If Eval ((Floor (fHSFOvM / 4)) % 2) == 1
+			Let sHSFOvP := "Apparel > Body"
+		ElseIf Eval ((Floor fHSFOvM) % 2) == 1
+			Let sHSFOvP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFOvM / 1024)) % 2) == 1
+			Let sHSFOvP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFOvM / 512)) % 2) == 1
+			Let sHSFOvP := "Apparel > Headgear"
+		ElseIf Eval ((Floor (fHSFOvM / 2048)) % 2) == 1
+			Let sHSFOvP := "Apparel > Eyewear"
+		ElseIf Eval ((Floor (fHSFOvM / 16384)) % 2) == 1
+			Let sHSFOvP := "Apparel > Masks"
+		EndIf
+	ElseIf iHSFOvTy == 41
+		Let sHSFOvP := "Ammo"
+	ElseIf iHSFOvTy == 47
+		Let iHSFOvK := GetEquipType rHSFOvB
+		Let sHSFOvP := "Aid"
+		If iHSFOvK == 10
+			Let sHSFOvP := "Aid > Chems"
+		ElseIf iHSFOvK == 11
+			Let sHSFOvP := "Aid > Stimpaks"
+		ElseIf iHSFOvK == 12
+			Let sHSFOvP := "Aid > Food"
+		ElseIf iHSFOvK == 13
+			Let sHSFOvP := "Aid > Alcohol"
+		EndIf
+	ElseIf iHSFOvTy == 25
+		Let sHSFOvP := "Misc > Books"
+	ElseIf iHSFOvTy == 46
+		Let sHSFOvP := "Misc > Keys"
+	ElseIf iHSFOvTy == 49
+		Let sHSFOvP := "Misc > Notes"
+	EndIf
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/Pa/string" (sHSFOvP)
+
+	; the picture (Pic.gek, S.A.C.K.'s / S.P.E.R.M.'s): a made picture keeps its cells' shape, at most 85 % of the area
+	; and 110 units a cell; a plain icon 120 x 120 - centred in the picture area
+	Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+	Call rHSFOvFn rHSFOvB
+	Let sHSFOvT := PlayerRef.AuxVarGetStr "*OVUMPq"
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/I/filename" (sHSFOvT)
+	If Eval (PlayerRef.AuxVarGetFlt "*OVUMPm") == 1
+		Let fHSFOvW := PlayerRef.AuxVarGetFlt "*OVUMPw"
+		Let fHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMPh"
+		If fHSFOvW < 1
+			Let fHSFOvW := 1
+		EndIf
+		If fHSFOvH < 1
+			Let fHSFOvH := 1
+		EndIf
+		Let fHSFOvS := 406 / fHSFOvW
+		Let fHSFOvT := 195 / fHSFOvH
+		If fHSFOvT < fHSFOvS
+			Let fHSFOvS := fHSFOvT
+		EndIf
+		If fHSFOvS > 110
+			Let fHSFOvS := 110
+		EndIf
+		Let fHSFOvW := Floor (fHSFOvW * fHSFOvS)
+		Let fHSFOvH := Floor (fHSFOvH * fHSFOvS)
+	Else
+		Let fHSFOvW := 120
+		Let fHSFOvH := 120
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/I/width" fHSFOvW
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/I/height" fHSFOvH
+	Let fHSFOvT := 1 + Floor ((478 - fHSFOvW) / 2)
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/I/x" fHSFOvT
+	Let fHSFOvT := 40 + Floor ((230 - fHSFOvH) / 2)
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/I/y" fHSFOvT
+
+	; the stat rows (GearInf.gek = B.A.N.K.'s Info.gek, panel 1), the first half left, the rest right
+	Let iHSFOvN := 0
+	Let rHSFOvFn := CompileScript "OVUM\GearInf.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let iHSFOvN := Call rHSFOvFn rHSFOvB
+	EndIf
+	Let iHSFOvK := Floor ((iHSFOvN + 1) / 2)
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let sHSFOvT := Sv_Construct "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/Rows/K%g/" iHSFOvI
+		If iHSFOvI < iHSFOvK
+			Let fHSFOvX := 8
+			Let fHSFOvY := 278 + 21 * iHSFOvI
+		Else
+			Let fHSFOvX := 243
+			Let fHSFOvY := 278 + 21 * (iHSFOvI - iHSFOvK)
+		EndIf
+		SetUIFloat (sHSFOvT + "x") fHSFOvX
+		SetUIFloat (sHSFOvT + "y") fHSFOvY
+		Let iHSFOvI += 1
+	Loop
+	Let fHSFOvH := 278 + 21 * iHSFOvK + 4
+
+	; the description (GearDsc.gek = B.A.N.K.'s IspDsc.gek: table ini, B42 Descriptions, form text or an auto line)
+	Let sHSFOvT := ""
+	Let rHSFOvFn := CompileScript "OVUM\GearDsc.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let sHSFOvT := Call rHSFOvFn rHSFOvB
+	EndIf
+	If Eval (Sv_Length sHSFOvT) > 0
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/DR/y" fHSFOvH
+		Let fHSFOvY := fHSFOvH + 6
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/D/y" fHSFOvY
+		SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/D/string" (sHSFOvT)
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_ds" 1
+		; D/height is laid out a frame later: a wide guess here, op 1 fits it
+		Let fHSFOvW := 17 * (Floor (((Sv_Length sHSFOvT) + 59) / 60))
+		Let fHSFOvH += fHSFOvW + 12
+	Else
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_ds" 0
+	EndIf
+	Let fHSFOvH += 4
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_h" fHSFOvH
+
+	; near the middle of the page (a little up), shown
+	Let fHSFOvW := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_w"
+	Let fHSFOvX := Floor ((fHSFOvW - 480) / 2)
+	Let fHSFOvW := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_h"
+	Let fHSFOvY := Floor ((fHSFOvW - fHSFOvH) / 2) - 20
+	If fHSFOvY < 0
+		Let fHSFOvY := 0
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/x" fHSFOvX
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/y" fHSFOvY
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/_on" 1
+	; 0.41c: the item's 3D model over the picture area (GearI3d.gek); the flat picture stays when there is no model, no
+	; JohnnyGuitar overlay or the load fails
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/I/visible" 1
+	Let fHSFOvQ := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_px") + fHSFOvX + 240
+	Let fHSFOvR := (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_py") + fHSFOvY + 155
+	Let iHSFOvK := 0
+	Let rHSFOvFn := CompileScript "OVUM\GearI3d.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let iHSFOvK := Call rHSFOvFn 1 rHSFOvB fHSFOvQ fHSFOvR 0 0 0 0 0 0
+	EndIf
+	If iHSFOvK == 1
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Isp/I/visible" 0
+		PlayerRef.AuxVarSetFlt "*OVUMIw" 1 9
+	EndIf
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg") == 1
+		Let sHSFOvLn := "ovum: GEAR inspect " + (GetName rHSFOvB) + (Sv_Construct " - %g rows, height %g, 3D %g" iHSFOvN fHSFOvH iHSFOvK)
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "%z" sHSFOvLn
+		Sv_Destruct sHSFOvLn
+	EndIf
+	Sv_Destruct sHSFOvT, sHSFOvP
+
+End

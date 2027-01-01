@@ -1,0 +1,37 @@
+Int iHSFOvV
+Int iHSFOvR
+Float fHSFOvK
+Ref rHSFOvFn
+
+Begin Function { iHSFOvV }
+
+	; O.V.U.M. 0.57: show a view of DATA (0 NOTES, 1 CHALLENGES, 2 RADIO) or of OVERALL (3 RECORDS, 4 REPUTATION):
+	; built the first time (SubBuild.gek), then filled by OVUM.dll from the game's own lists (OVUM:Data, _dop 4).
+	; RECORDS first gets the counters mods add (DtXs.gek: JohnnyGuitar's GetExtraMiscStat; without it none).
+	If iHSFOvV < 0 || iHSFOvV > 4
+		Return
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\SubBuild.gek"
+	If Eval IsFormValid rHSFOvFn
+		Let iHSFOvR := Call rHSFOvFn iHSFOvV
+	EndIf
+	If iHSFOvR != 1
+		Return
+	EndIf
+	If iHSFOvV == 3
+		; the karma number the way OVERALL's KARMA takes it (OvFill.gek): the plugin reads it from Rc _karma
+		Let fHSFOvK := PlayerRef.GetAV Karma
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/Rc/_karma" fHSFOvK
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/O/Rc/_xjg" 0
+		If IsPluginInstalled "JohnnyGuitarNVSE"
+			Let rHSFOvFn := CompileScript "OVUM\DtXs.gek"
+			If Eval IsFormValid rHSFOvFn
+				Call rHSFOvFn
+			EndIf
+		EndIf
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dview" iHSFOvV
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/_dop" 4
+	DispatchEventAlt "OVUM:Data"
+
+End

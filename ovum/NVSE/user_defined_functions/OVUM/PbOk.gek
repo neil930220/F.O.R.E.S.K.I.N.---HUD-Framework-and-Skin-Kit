@@ -1,0 +1,17 @@
+Int iHSFOvD
+Begin Function {}
+
+	; O.V.U.M. 0.48: may the player have the Pip-Boy now? 0 when dead or when the game (a scripted scene, the time before
+	; the player owns one) has switched the Pip-Boy control off - DisablePlayerControls or its xNVSE Alt version, by any mod.
+	; O.V.U.M. itself uses DisableControl, which this does not see.
+	Let iHSFOvD := PlayerRef.GetDead
+	If iHSFOvD == 0
+		Let iHSFOvD := GetPlayerControlsDisabledAlt 2 0 1 0 0 0 0 0
+	EndIf
+	If iHSFOvD == 0
+		SetFunctionValue 1
+	Else
+		SetFunctionValue 0
+	EndIf
+
+End

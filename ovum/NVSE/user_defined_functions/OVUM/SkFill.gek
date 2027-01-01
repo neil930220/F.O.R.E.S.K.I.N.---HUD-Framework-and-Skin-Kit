@@ -1,0 +1,470 @@
+Int iHSFOvR
+Ref rHSFOvR
+Ref rHSFOvAv
+Ref rHSFOvBd
+String_Var sHSFOvBd
+Array_Var aHSFOvNm
+Array_Var aHSFOvAb
+Array_Var aHSFOvGv
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvC
+Float fHSFOvL
+Float fHSFOvXb
+Float fHSFOvX0
+Float fHSFOvX1
+Float fHSFOvEg
+Float fHSFOvEc
+Float fHSFOvEo
+Float fHSFOvEn
+Float fHSFOvRm
+Float fHSFOvMx
+Float fHSFOvMs
+Float fHSFOvLg
+Float fHSFOvPk
+Int iHSFOvI
+Int iHSFOvJ
+Int iHSFOvS
+Int iHSFOvN
+Int iHSFOvBg
+Int iHSFOvSl
+String_Var sHSFOvP
+String_Var sHSFOvT
+String_Var sHSFOvS
+String_Var sHSFOvK
+
+Begin Function { iHSFOvR }
+
+	; O.V.U.M. SKILLS: fill the page (SkBuild.gek) for the sub-tab in S/_sub - 0 SKILLS, 1 PERKS, 2 S.P.E.C.I.A.L.
+	; Shown by Tabs.gek and a sub-tab click (iHSFOvR 0), again every 60 frames while SKILLS is open (Tick.gek, iHSFOvR 1:
+	; skills and S.P.E.C.I.A.L. follow chems and gear, the perk list is not read again then).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/S/Sv/Q6") != 1
+		Return
+	EndIf
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/S"
+	Let iHSFOvS := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/S/_sub"
+	If iHSFOvS < 0 || iHSFOvS > 2
+		Let iHSFOvS := 0
+	EndIf
+
+	; ---- level and XP (FNV: level n needs 25 x (3n + 2) x (n - 1) XP in all, as OvFill.gek)
+	Let fHSFOvL := PlayerRef.GetLevel
+	Let fHSFOvA := 0
+	Let rHSFOvR := CompileScript "OVUM\OvXP.gek"
+	If Eval IsFormValid rHSFOvR
+		Let fHSFOvA := Call rHSFOvR
+	EndIf
+	Let fHSFOvXb := fHSFOvL + 1
+	Let fHSFOvX0 := 25 * (3 * fHSFOvL + 2) * (fHSFOvL - 1)
+	Let fHSFOvX1 := 25 * (3 * fHSFOvXb + 2) * (fHSFOvXb - 1)
+	Let fHSFOvC := 0
+	If fHSFOvX1 > fHSFOvX0
+		Let fHSFOvC := (fHSFOvA - fHSFOvX0) / (fHSFOvX1 - fHSFOvX0)
+	EndIf
+	If fHSFOvC > 1
+		Let fHSFOvC := 1
+	ElseIf fHSFOvC < 0
+		Let fHSFOvC := 0
+	EndIf
+	Let iHSFOvI := 0
+	; 0.48: at the game's highest level (iMaxCharacterLevel, the add-ons raise it) there is no next one
+	Let fHSFOvB := GetNumericGameSetting "iMaxCharacterLevel"
+	If fHSFOvB >= 1 && fHSFOvL >= fHSFOvB
+		Let iHSFOvI := 1
+		Let fHSFOvC := 1
+	EndIf
+	SetUIFloat (sHSFOvP + "/XB/_fr") fHSFOvC
+	Let sHSFOvS := Sv_Construct "%g" fHSFOvL
+	SetUIString (sHSFOvP + "/XL/string") (sHSFOvS)
+	Let sHSFOvS := Sv_Construct "%g" fHSFOvXb
+	If iHSFOvI == 1
+		Let sHSFOvS := "MAX"
+	EndIf
+	SetUIString (sHSFOvP + "/XN/string") (sHSFOvS)
+	; 0.56: the badges (LvBadge.gek: level\<1..50>.dds); at the highest level XN says MAX and keeps this level's badge
+	Let rHSFOvBd := CompileScript "OVUM\LvBadge.gek"
+	If Eval IsFormValid rHSFOvBd
+		Let sHSFOvBd := sHSFOvP + "/XLBadge"
+		Call rHSFOvBd sHSFOvBd fHSFOvL
+		Let sHSFOvBd := sHSFOvP + "/XNBadge"
+		If iHSFOvI == 1
+			Call rHSFOvBd sHSFOvBd fHSFOvL
+		Else
+			Call rHSFOvBd sHSFOvBd fHSFOvXb
+		EndIf
+	EndIf
+	Let sHSFOvS := Sv_Construct "LEVEL %g    %.0f XP" fHSFOvL fHSFOvA
+	SetUIString (sHSFOvP + "/XC/string") (sHSFOvS)
+	Let fHSFOvB := fHSFOvX1 - fHSFOvA
+	If fHSFOvB < 0
+		Let fHSFOvB := 0
+	EndIf
+	Let sHSFOvS := Sv_Construct "%.0f XP TO LEVEL %g" fHSFOvB fHSFOvXb
+	If iHSFOvI == 1
+		Let sHSFOvS := "MAX LEVEL"
+	EndIf
+	SetUIString (sHSFOvP + "/XR/string") (sHSFOvS)
+
+	; ---- sub-tabs and views
+	Let iHSFOvI := 0
+	While iHSFOvI < 3
+		Let fHSFOvA := 0
+		If iHSFOvI == iHSFOvS
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat (sHSFOvP + "/Ks" + $iHSFOvI + "/_act") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	Let fHSFOvA := 0
+	If iHSFOvS == 0
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat (sHSFOvP + "/Kv/_on") fHSFOvA
+	Let fHSFOvA := 0
+	If iHSFOvS == 1
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat (sHSFOvP + "/Pv/_on") fHSFOvA
+	Let fHSFOvA := 0
+	If iHSFOvS == 2
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat (sHSFOvP + "/Sv/_on") fHSFOvA
+
+	Let rHSFOvAv := CompileScript "OVUM\SkAv.gek"
+	If iHSFOvS == 0
+		; ---- SKILLS: value now / 100, what chems / gear / perks add, the governing S.P.E.C.I.A.L., TAG, maxed (gold)
+		Let aHSFOvNm := Ar_List "Barter", "Energy Weapons", "Explosives", "Guns", "Lockpick", "Medicine", "Melee Weapons", "Repair", "Science", "Sneak"
+		Ar_Append aHSFOvNm "Speech"
+		Ar_Append aHSFOvNm "Survival"
+		Ar_Append aHSFOvNm "Unarmed"
+		Let aHSFOvAb := Ar_List "BA", "EW", "EX", "GU", "LP", "ME", "MW", "RE", "SC", "SN"
+		Ar_Append aHSFOvAb "SP"
+		Ar_Append aHSFOvAb "SU"
+		Ar_Append aHSFOvAb "UN"
+		Let aHSFOvGv := Ar_List "CHR", "PER", "PER", "AGI", "PER", "INT", "STR", "INT", "INT", "AGI"
+		Ar_Append aHSFOvGv "CHR"
+		Ar_Append aHSFOvGv "END"
+		Ar_Append aHSFOvGv "END"
+		; 0.45: Big Guns = the 14th card K13, only while the game has the skill on (JIP LN bEnableBigGunsSkill: the
+		; flag OVUM.dll OVUM:BigGuns reads, the same one the Pip-Boy list and level up test). Without OVUM.dll 0.45
+		; _bg stays 0 = the 13 cards of 0.44. Places: card slot s = column s mod 2 (_col), row s / 2 (_row), the
+		; Pip-Boy's order - with Big Guns: Barter, Big Guns, Energy Weapons .. Unarmed (K1..K12 one slot later).
+		; Governing S.P.E.C.I.A.L. = the game's own table (_bgv 5..11), else END.
+		SetUIFloat (sHSFOvP + "/Kv/_bg") 0
+		SetUIFloat (sHSFOvP + "/Kv/_bgv") 0
+		DispatchEventAlt "OVUM:BigGuns"
+		Let iHSFOvBg := GetUIFloat (sHSFOvP + "/Kv/_bg")
+		Let iHSFOvN := 13
+		If iHSFOvBg == 1
+			Let iHSFOvN := 14
+		EndIf
+		Ar_Append aHSFOvNm "Big Guns"
+		Ar_Append aHSFOvAb "BG"
+		Let iHSFOvJ := GetUIFloat (sHSFOvP + "/Kv/_bgv")
+		Let sHSFOvK := "END"
+		If iHSFOvJ == 5
+			Let sHSFOvK := "STR"
+		ElseIf iHSFOvJ == 6
+			Let sHSFOvK := "PER"
+		ElseIf iHSFOvJ == 8
+			Let sHSFOvK := "CHR"
+		ElseIf iHSFOvJ == 9
+			Let sHSFOvK := "INT"
+		ElseIf iHSFOvJ == 10
+			Let sHSFOvK := "AGI"
+		ElseIf iHSFOvJ == 11
+			Let sHSFOvK := "LCK"
+		EndIf
+		Ar_Append aHSFOvGv (sHSFOvK)
+		SetUIFloat (sHSFOvP + "/Kv/K13/_on") iHSFOvBg
+		Let iHSFOvI := 0
+		While iHSFOvI < 14
+			Let iHSFOvSl := iHSFOvI
+			If iHSFOvBg == 1
+				If iHSFOvI == 13
+					Let iHSFOvSl := 1
+				ElseIf iHSFOvI >= 1
+					Let iHSFOvSl := iHSFOvI + 1
+				EndIf
+			EndIf
+			Let iHSFOvJ := Floor (iHSFOvSl / 2)
+			SetUIFloat (sHSFOvP + "/Kv/K" + $iHSFOvI + "/_row") iHSFOvJ
+			SetUIFloat (sHSFOvP + "/Kv/K" + $iHSFOvI + "/_col") (iHSFOvSl - iHSFOvJ * 2)
+			Let iHSFOvI += 1
+		Loop
+		; 0.46 (Bald 12-22 "add skill src like you did for point"): the cards' sources - OVUM.dll OVUM:SkillFx sums the
+		; player's active effects per skill (_eg gear _ec chems _eo other _en penalties), zero first (no DLL = all base)
+		Let fHSFOvLg := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+		Let iHSFOvI := 0
+		While iHSFOvI < 14
+			Let sHSFOvT := sHSFOvP + "/Kv/K" + $iHSFOvI
+			SetUIFloat (sHSFOvT + "/_eg") 0
+			SetUIFloat (sHSFOvT + "/_ec") 0
+			SetUIFloat (sHSFOvT + "/_eo") 0
+			SetUIFloat (sHSFOvT + "/_en") 0
+			SetUIFloat (sHSFOvT + "/_ok") 0
+			Let iHSFOvI += 1
+		Loop
+		If iHSFOvR == 0
+			SetUIFloat (sHSFOvP + "/Kv/_elg") fHSFOvLg
+		EndIf
+		DispatchEventAlt "OVUM:SkillFx"
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvN
+			Let sHSFOvT := sHSFOvP + "/Kv/K" + $iHSFOvI
+			Let fHSFOvA := 0
+			Let fHSFOvB := 0
+			If Eval IsFormValid rHSFOvAv
+				Let fHSFOvA := Call rHSFOvAv iHSFOvI 0
+				Let fHSFOvB := Call rHSFOvAv iHSFOvI 1
+			EndIf
+			Let sHSFOvK := aHSFOvNm[iHSFOvI]
+			SetUIString (sHSFOvT + "/N/string") (sHSFOvK)
+			Let sHSFOvK := aHSFOvAb[iHSFOvI]
+			SetUIString (sHSFOvT + "/Ab/string") (sHSFOvK)
+			Let sHSFOvK := aHSFOvGv[iHSFOvI]
+			SetUIString (sHSFOvT + "/Gv/string") (sHSFOvK)
+			Let sHSFOvS := Sv_Construct "%.0f / 100" fHSFOvA
+			SetUIString (sHSFOvT + "/V/string") (sHSFOvS)
+			; 0.46: base = GetBaseAV (points, tag, S.P.E.C.I.A.L.), the effects by source, and what they do not explain
+			; into other (more) or penalty (less) - except below a total of 100 cut by the game's cap
+			; 0.46b (coordinator STEP 3): with OVUM.dll (_ok 1) the total is the Pip-Boy's own number (_shw,
+			; GetActorValueAsInteger, 0..100) and the base what perk requirements read (_pk, GetPermanentActorValue: points,
+			; tag, S.P.E.C.I.A.L. with traits / implants, permanent skill abilities) + the permanent penalties (_enp, also in
+			; _en). An attribute raised by gear / chems is in _eg / _ec (OVUM:SkillFx, _ea / _ein).
+			If Eval (GetUIFloat (sHSFOvT + "/_ok")) == 1
+				Let fHSFOvA := GetUIFloat (sHSFOvT + "/_shw")
+				Let fHSFOvPk := GetUIFloat (sHSFOvT + "/_pk")
+				If fHSFOvPk >= 0
+					Let fHSFOvB := fHSFOvPk + GetUIFloat (sHSFOvT + "/_enp")
+				EndIf
+				Let sHSFOvS := Sv_Construct "%.0f / 100" fHSFOvA
+				SetUIString (sHSFOvT + "/V/string") (sHSFOvS)
+			EndIf
+			Let fHSFOvEg := GetUIFloat (sHSFOvT + "/_eg")
+			Let fHSFOvEc := GetUIFloat (sHSFOvT + "/_ec")
+			Let fHSFOvEo := GetUIFloat (sHSFOvT + "/_eo")
+			Let fHSFOvEn := GetUIFloat (sHSFOvT + "/_en")
+			Let fHSFOvRm := fHSFOvA - fHSFOvB - fHSFOvEg - fHSFOvEc - fHSFOvEo + fHSFOvEn
+			If fHSFOvRm > 0
+				Let fHSFOvEo += fHSFOvRm
+			ElseIf fHSFOvRm < 0 && fHSFOvA < 100
+				Let fHSFOvEn -= fHSFOvRm
+			EndIf
+			; 0.46b: logged whenever it changes (also on the 60-frame refresh), capped at 100 included
+			If fHSFOvRm >= 0.5 || fHSFOvRm <= (0 - 0.5)
+				Let fHSFOvC := GetUIFloat (sHSFOvT + "/_rm")
+				If fHSFOvC != fHSFOvRm
+					WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: skill K%g remainder %g (total %g, base %g, effects gear %g chem %g other %g penalty %g)" iHSFOvI fHSFOvRm fHSFOvA fHSFOvB fHSFOvEg fHSFOvEc fHSFOvEo fHSFOvEn
+				EndIf
+			EndIf
+			SetUIFloat (sHSFOvT + "/_rm") fHSFOvRm
+			SetUIFloat (sHSFOvT + "/_base") fHSFOvB
+			SetUIFloat (sHSFOvT + "/_gear") fHSFOvEg
+			SetUIFloat (sHSFOvT + "/_chem") fHSFOvEc
+			SetUIFloat (sHSFOvT + "/_other") fHSFOvEo
+			SetUIFloat (sHSFOvT + "/_pen") fHSFOvEn
+			SetUIFloat (sHSFOvT + "/_total") fHSFOvA
+			Let sHSFOvS := Sv_Construct "Base %.0f" fHSFOvB
+			SetUIString (sHSFOvT + "/Src/Sb/string") (sHSFOvS)
+			Let sHSFOvS := Sv_Construct "+%.0f" fHSFOvEg
+			SetUIString (sHSFOvT + "/Src/Sg/string") (sHSFOvS)
+			Let sHSFOvS := Sv_Construct "+%.0f" fHSFOvEc
+			SetUIString (sHSFOvT + "/Src/Sc/string") (sHSFOvS)
+			Let sHSFOvS := Sv_Construct "+%.0f" fHSFOvEo
+			SetUIString (sHSFOvT + "/Src/So/string") (sHSFOvS)
+			Let sHSFOvS := Sv_Construct "-%.0f" fHSFOvEn
+			SetUIString (sHSFOvT + "/Src/Sp/string") (sHSFOvS)
+			Let fHSFOvC := fHSFOvA / 100
+			If fHSFOvC > 1
+				Let fHSFOvC := 1
+			ElseIf fHSFOvC < 0
+				Let fHSFOvC := 0
+			EndIf
+			SetUIFloat (sHSFOvT + "/_fr") fHSFOvC
+			Let fHSFOvC := 0
+			If fHSFOvA >= 100
+				Let fHSFOvC := 1
+			EndIf
+			SetUIFloat (sHSFOvT + "/_mx") fHSFOvC
+			Let iHSFOvI += 1
+		Loop
+		Let rHSFOvR := CompileScript "OVUM\SkTag.gek"
+		If Eval IsFormValid rHSFOvR
+			Call rHSFOvR
+		EndIf
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvN
+			Let sHSFOvT := sHSFOvP + "/Kv/K" + $iHSFOvI
+			Let sHSFOvK := " "
+			If Eval (GetUIFloat (sHSFOvT + "/_tg")) == 1
+				Let sHSFOvK := "TAG"
+			EndIf
+			SetUIString (sHSFOvT + "/Tg/string") (sHSFOvK)
+			Let iHSFOvI += 1
+		Loop
+		; 0.46: the source colours sit left of it (the look's legend), TAG explains itself
+		Let sHSFOvS := "GOLD = 100"
+		SetUIString (sHSFOvP + "/Kn/string") (sHSFOvS)
+	ElseIf iHSFOvS == 2
+		; ---- S.P.E.C.I.A.L.: value now / 10, the base and what chems / gear / implants add
+		; 0.38 (Bald 12-20 17:25, ChatGPT's spec): per row _base (0.38b: the points + traits / implants, as perk requirements count them) _gear _chem _other (bonuses)
+		; _pen (penalties, positive) _total (GetAV), base + gear + chem + other - pen = total. OVUM.dll OVUM:Special
+		; walks the player's active effects by source (_eg _ec _eo _en); what it does not explain goes to _other
+		; (more) or _pen (less), logged. Sv/_scale = the largest of total and base + bonuses, up to a multiple of 5,
+		; at least 10 - shared by the seven rows. Read again every 60 frames while SKILLS is open (Tick.gek).
+		Let fHSFOvMs := GetTimePlayed 0
+		Let fHSFOvLg := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+		Let iHSFOvJ := 0
+		While iHSFOvJ < 7
+			Let sHSFOvT := sHSFOvP + "/Sv/Q" + $iHSFOvJ
+			SetUIFloat (sHSFOvT + "/_eg") 0
+			SetUIFloat (sHSFOvT + "/_ec") 0
+			SetUIFloat (sHSFOvT + "/_eo") 0
+			SetUIFloat (sHSFOvT + "/_en") 0
+			SetUIFloat (sHSFOvT + "/_ep") 0
+			SetUIFloat (sHSFOvT + "/_enp") 0
+			SetUIFloat (sHSFOvT + "/_ok") 0
+			Let iHSFOvJ += 1
+		Loop
+		Let fHSFOvA := GetUIFloat (sHSFOvP + "/Sv/_sdone")
+		If fHSFOvA == 0
+			SetUIFloat (sHSFOvP + "/Sv/_elg") fHSFOvLg
+		EndIf
+		DispatchEventAlt "OVUM:Special"
+		Let fHSFOvMx := 10
+		Let aHSFOvNm := Ar_List "Strength", "Perception", "Endurance", "Charisma", "Intelligence", "Agility", "Luck"
+		Let iHSFOvI := 0
+		While iHSFOvI < 7
+			Let sHSFOvT := sHSFOvP + "/Sv/Q" + $iHSFOvI
+			Let iHSFOvJ := 14 + iHSFOvI
+			Let fHSFOvA := 0
+			Let fHSFOvB := 0
+			If Eval IsFormValid rHSFOvAv
+				Let fHSFOvA := Call rHSFOvAv iHSFOvJ 0
+				Let fHSFOvB := Call rHSFOvAv iHSFOvJ 1
+			EndIf
+			; 0.48: OVUM.dll gives the Pip-Boy's own number (_shw, GetActorValueAsInteger: never above the game's cap)
+			Let iHSFOvN := 0
+			If Eval (GetUIFloat (sHSFOvT + "/_ok")) == 1
+				Let fHSFOvC := GetUIFloat (sHSFOvT + "/_shw")
+				If fHSFOvC >= 10
+					; cut by the cap: what is missing to the sum of the parts is no penalty
+					Let iHSFOvN := 1
+				EndIf
+				Let fHSFOvA := fHSFOvC
+			EndIf
+			Let sHSFOvK := aHSFOvNm[iHSFOvI]
+			SetUIString (sHSFOvT + "/N/string") (sHSFOvK)
+			Let sHSFOvS := Sv_Construct "%.0f" fHSFOvA
+			SetUIString (sHSFOvT + "/V/string") (sHSFOvS)
+			Let sHSFOvS := Sv_Construct "base %.0f" fHSFOvB
+			Let fHSFOvC := fHSFOvA - fHSFOvB
+			If fHSFOvC >= 1
+				Let sHSFOvS := sHSFOvS + (Sv_Construct "  +%.0f" fHSFOvC)
+			ElseIf fHSFOvC <= (0 - 1)
+				Let fHSFOvC := 0 - fHSFOvC
+				Let sHSFOvS := sHSFOvS + (Sv_Construct "  -%.0f" fHSFOvC)
+			EndIf
+			SetUIString (sHSFOvT + "/Nt/string") (sHSFOvS)
+			Let fHSFOvC := fHSFOvA / 10
+			If fHSFOvC > 1
+				Let fHSFOvC := 1
+			ElseIf fHSFOvC < 0
+				Let fHSFOvC := 0
+			EndIf
+			SetUIFloat (sHSFOvT + "/_fr") fHSFOvC
+			; 0.38: the parts
+			Let fHSFOvEg := GetUIFloat (sHSFOvT + "/_eg")
+			Let fHSFOvEc := GetUIFloat (sHSFOvT + "/_ec")
+			Let fHSFOvEo := GetUIFloat (sHSFOvT + "/_eo")
+			Let fHSFOvEn := GetUIFloat (sHSFOvT + "/_en")
+			; 0.38b (Bald 12-20 17:39): perk requirements read GetPermanentActorValue = the points + abilities with no
+			; conditions (traits, implants, perk abilities - OVUM.dll _ep / _enp), so those are base. A permanent
+			; penalty (_enp) stays a penalty: base = the perk value + _enp, and the perk value itself is _perk.
+			Let fHSFOvPk := fHSFOvB
+			If Eval IsFormValid rHSFOvAv
+				Let fHSFOvPk := Call rHSFOvAv iHSFOvJ 2
+			EndIf
+			Let fHSFOvC := GetUIFloat (sHSFOvT + "/_enp")
+			Let fHSFOvB := fHSFOvPk + fHSFOvC
+			Let fHSFOvRm := fHSFOvA - fHSFOvB - fHSFOvEg - fHSFOvEc - fHSFOvEo + fHSFOvEn
+			If fHSFOvRm > 0
+				Let fHSFOvEo += fHSFOvRm
+			ElseIf fHSFOvRm < 0 && iHSFOvN == 0
+				Let fHSFOvEn -= fHSFOvRm
+			EndIf
+			If fHSFOvLg == 1
+				If fHSFOvRm >= 0.5 || fHSFOvRm <= (0 - 0.5)
+					Let fHSFOvC := GetUIFloat (sHSFOvT + "/_rm")
+					If fHSFOvC != fHSFOvRm
+						WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: SPECIAL %z remainder %g (total %g, base %g, perk value %g, active effects gear %g chem %g other %g penalty %g)" sHSFOvK fHSFOvRm fHSFOvA fHSFOvB fHSFOvPk fHSFOvEg fHSFOvEc fHSFOvEo fHSFOvEn
+					EndIf
+				EndIf
+			EndIf
+			SetUIFloat (sHSFOvT + "/_rm") fHSFOvRm
+			SetUIFloat (sHSFOvT + "/_base") fHSFOvB
+			; 0.38b: the note under the value uses the same base (traits / implants included)
+			Let sHSFOvS := Sv_Construct "base %.0f" fHSFOvB
+			Let fHSFOvC := fHSFOvA - fHSFOvB
+			If fHSFOvC >= 1
+				Let sHSFOvS := sHSFOvS + (Sv_Construct "  +%.0f" fHSFOvC)
+			ElseIf fHSFOvC <= (0 - 1)
+				Let fHSFOvC := 0 - fHSFOvC
+				Let sHSFOvS := sHSFOvS + (Sv_Construct "  -%.0f" fHSFOvC)
+			EndIf
+			SetUIString (sHSFOvT + "/Nt/string") (sHSFOvS)
+			SetUIFloat (sHSFOvT + "/_gear") fHSFOvEg
+			SetUIFloat (sHSFOvT + "/_chem") fHSFOvEc
+			SetUIFloat (sHSFOvT + "/_other") fHSFOvEo
+			SetUIFloat (sHSFOvT + "/_pen") fHSFOvEn
+			SetUIFloat (sHSFOvT + "/_total") fHSFOvA
+			SetUIFloat (sHSFOvT + "/_perk") fHSFOvPk
+			Let fHSFOvC := fHSFOvB + fHSFOvEg + fHSFOvEc + fHSFOvEo
+			If fHSFOvA > fHSFOvC
+				Let fHSFOvC := fHSFOvA
+			EndIf
+			If fHSFOvC > fHSFOvMx
+				Let fHSFOvMx := fHSFOvC
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		; the shared scale: up to a multiple of 5, at least 10, no cap
+		Let fHSFOvMx := Ceil (fHSFOvMx / 5)
+		Let fHSFOvMx := fHSFOvMx * 5
+		If fHSFOvMx < 10
+			Let fHSFOvMx := 10
+		EndIf
+		SetUIFloat (sHSFOvP + "/Sv/_scale") fHSFOvMx
+		Let fHSFOvA := GetUIFloat (sHSFOvP + "/Sv/_sdone")
+		If fHSFOvA == 0 && fHSFOvLg == 1
+			SetUIFloat (sHSFOvP + "/Sv/_sdone") 1
+			Let fHSFOvMs := (GetTimePlayed 0) - fHSFOvMs
+			Let fHSFOvA := GetUIFloat (sHSFOvP + "/Sv/_ecnt")
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: SPECIAL filled - scale %g, %g active effects on S.P.E.C.I.A.L. (OVUM.dll), %.1f ms" fHSFOvMx fHSFOvA fHSFOvMs
+		EndIf
+	ElseIf iHSFOvR == 0
+		; ---- PERKS: read the list (SkList.gek, which shows the page and the picked one)
+		Let rHSFOvR := CompileScript "OVUM\SkList.gek"
+		If Eval IsFormValid rHSFOvR
+			Call rHSFOvR
+		EndIf
+	EndIf
+
+	; 0.60: F11 "Stat pictures: Vault Boy" - OVUM.dll puts the game's pictures on the cards and rows (vbicons.h)
+	DispatchEventAlt "OVUM:Icons"
+	; 0.27 (dev): addon.ini Snapshot=1 writes the page for the look tools' preview (SkSnap.gek)
+	If Eval (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snap") == 1
+		Let rHSFOvR := CompileScript "OVUM\SkSnap.gek"
+		If Eval IsFormValid rHSFOvR
+			Call rHSFOvR
+		EndIf
+	EndIf
+
+	Let aHSFOvNm := Ar_Null
+	Let aHSFOvAb := Ar_Null
+	Let aHSFOvGv := Ar_Null
+	Sv_Destruct sHSFOvP, sHSFOvT, sHSFOvS, sHSFOvK, sHSFOvBd
+
+End

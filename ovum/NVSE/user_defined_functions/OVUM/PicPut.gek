@@ -1,0 +1,73 @@
+String_Var sHSFOvImg
+Float fHSFOvX
+Float fHSFOvY
+Float fHSFOvW
+Float fHSFOvH
+Float fHSFOvIn
+String_Var sHSFOvPic
+Float fHSFOvMd
+Float fHSFOvOw
+Float fHSFOvOh
+Float fHSFOvQ
+Float fHSFOvIw
+Float fHSFOvIh
+Float fHSFOvA
+
+Begin Function { sHSFOvImg, fHSFOvX, fHSFOvY, fHSFOvW, fHSFOvH, fHSFOvIn }
+
+	; O.V.U.M. M2: put the picture Pic.gek found (*OVUMPq / Pm / Pw / Ph on the player) on the image tile sHSFOvImg,
+	; inside the box x / y / w / h (parent units). A made picture keeps its shape, as big as fits; a Pip-Boy picture is
+	; a square, a FORESKIN weapon icon 252 x 96, both fIn units in from the box edge. Centred in the box.
+	Let sHSFOvPic := PlayerRef.AuxVarGetStr "*OVUMPq"
+	Let fHSFOvMd := PlayerRef.AuxVarGetFlt "*OVUMPm"
+	Let fHSFOvOw := PlayerRef.AuxVarGetFlt "*OVUMPw"
+	Let fHSFOvOh := PlayerRef.AuxVarGetFlt "*OVUMPh"
+	If fHSFOvOw < 1
+		Let fHSFOvOw := 1
+	EndIf
+	If fHSFOvOh < 1
+		Let fHSFOvOh := 1
+	EndIf
+	If fHSFOvMd == 1
+		Let fHSFOvQ := fHSFOvW / fHSFOvOw
+		If fHSFOvH / fHSFOvOh < fHSFOvQ
+			Let fHSFOvQ := fHSFOvH / fHSFOvOh
+		EndIf
+		Let fHSFOvIw := fHSFOvOw * fHSFOvQ
+		Let fHSFOvIh := fHSFOvOh * fHSFOvQ
+	Else
+		Let fHSFOvW := fHSFOvW - 2 * fHSFOvIn
+		Let fHSFOvH := fHSFOvH - 2 * fHSFOvIn
+		Let fHSFOvX := fHSFOvX + fHSFOvIn
+		Let fHSFOvY := fHSFOvY + fHSFOvIn
+		If Eval (Sv_Find "\Weapon\Right" sHSFOvPic) >= 0
+			Let fHSFOvQ := fHSFOvW / 252
+			If fHSFOvH / 96 < fHSFOvQ
+				Let fHSFOvQ := fHSFOvH / 96
+			EndIf
+			Let fHSFOvIw := 252 * fHSFOvQ
+			Let fHSFOvIh := 96 * fHSFOvQ
+		Else
+			Let fHSFOvIw := fHSFOvW
+			If fHSFOvH < fHSFOvIw
+				Let fHSFOvIw := fHSFOvH
+			EndIf
+			Let fHSFOvIh := fHSFOvIw
+		EndIf
+	EndIf
+	If fHSFOvIw < 1
+		Let fHSFOvIw := 1
+	EndIf
+	If fHSFOvIh < 1
+		Let fHSFOvIh := 1
+	EndIf
+	SetUIString (sHSFOvImg + "/filename") (sHSFOvPic)
+	Let fHSFOvA := fHSFOvX + (fHSFOvW - fHSFOvIw) / 2
+	SetUIFloat (sHSFOvImg + "/x") fHSFOvA
+	Let fHSFOvA := fHSFOvY + (fHSFOvH - fHSFOvIh) / 2
+	SetUIFloat (sHSFOvImg + "/y") fHSFOvA
+	SetUIFloat (sHSFOvImg + "/width") fHSFOvIw
+	SetUIFloat (sHSFOvImg + "/height") fHSFOvIh
+	Sv_Destruct sHSFOvPic
+
+End

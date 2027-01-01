@@ -1,0 +1,120 @@
+Int iHSFOvI
+Int iHSFOvB
+Float fHSFOvA
+
+Begin Function { iHSFOvI, iHSFOvB }
+
+	; O.V.U.M. SKILLS: skill iHSFOvI of the 13 in the Pip-Boy's order (Barter, Energy Weapons, Explosives, Guns,
+	; Lockpick, Medicine, Melee Weapons, Repair, Science, Sneak, Speech, Survival, Unarmed). iHSFOvB 1 = the base value
+	; (GetBaseAV: points + tag, no chems / gear / perks), 0 = the value now (GetAV). 14 .. 20 = S.P.E.C.I.A.L. 0 .. 6.
+	; 0.38b: 2 = S.P.E.C.I.A.L. as perk requirements read it (GetPermanentActorValue: base + traits / implants).
+	; 0.45: 13 = Big Guns (the 14th card, only while JIP's Big Guns skill is on - SkFill.gek / OVUM.dll OVUM:BigGuns).
+	Let fHSFOvA := 0
+	If iHSFOvB == 2
+		If iHSFOvI == 14
+			Let fHSFOvA := PlayerRef.GetPermanentActorValue Strength
+		ElseIf iHSFOvI == 15
+			Let fHSFOvA := PlayerRef.GetPermanentActorValue Perception
+		ElseIf iHSFOvI == 16
+			Let fHSFOvA := PlayerRef.GetPermanentActorValue Endurance
+		ElseIf iHSFOvI == 17
+			Let fHSFOvA := PlayerRef.GetPermanentActorValue Charisma
+		ElseIf iHSFOvI == 18
+			Let fHSFOvA := PlayerRef.GetPermanentActorValue Intelligence
+		ElseIf iHSFOvI == 19
+			Let fHSFOvA := PlayerRef.GetPermanentActorValue Agility
+		ElseIf iHSFOvI == 20
+			Let fHSFOvA := PlayerRef.GetPermanentActorValue Luck
+		EndIf
+	ElseIf iHSFOvB == 1
+		If iHSFOvI == 0
+			Let fHSFOvA := PlayerRef.GetBaseAV Barter
+		ElseIf iHSFOvI == 1
+			Let fHSFOvA := PlayerRef.GetBaseAV EnergyWeapons
+		ElseIf iHSFOvI == 2
+			Let fHSFOvA := PlayerRef.GetBaseAV Explosives
+		ElseIf iHSFOvI == 3
+			Let fHSFOvA := PlayerRef.GetBaseAV Guns
+		ElseIf iHSFOvI == 4
+			Let fHSFOvA := PlayerRef.GetBaseAV Lockpick
+		ElseIf iHSFOvI == 5
+			Let fHSFOvA := PlayerRef.GetBaseAV Medicine
+		ElseIf iHSFOvI == 6
+			Let fHSFOvA := PlayerRef.GetBaseAV MeleeWeapons
+		ElseIf iHSFOvI == 7
+			Let fHSFOvA := PlayerRef.GetBaseAV Repair
+		ElseIf iHSFOvI == 8
+			Let fHSFOvA := PlayerRef.GetBaseAV Science
+		ElseIf iHSFOvI == 9
+			Let fHSFOvA := PlayerRef.GetBaseAV Sneak
+		ElseIf iHSFOvI == 10
+			Let fHSFOvA := PlayerRef.GetBaseAV Speech
+		ElseIf iHSFOvI == 11
+			Let fHSFOvA := PlayerRef.GetBaseAV Survival
+		ElseIf iHSFOvI == 12
+			Let fHSFOvA := PlayerRef.GetBaseAV Unarmed
+		ElseIf iHSFOvI == 13
+			Let fHSFOvA := PlayerRef.GetBaseAV BigGuns
+		ElseIf iHSFOvI == 14
+			Let fHSFOvA := PlayerRef.GetBaseAV Strength
+		ElseIf iHSFOvI == 15
+			Let fHSFOvA := PlayerRef.GetBaseAV Perception
+		ElseIf iHSFOvI == 16
+			Let fHSFOvA := PlayerRef.GetBaseAV Endurance
+		ElseIf iHSFOvI == 17
+			Let fHSFOvA := PlayerRef.GetBaseAV Charisma
+		ElseIf iHSFOvI == 18
+			Let fHSFOvA := PlayerRef.GetBaseAV Intelligence
+		ElseIf iHSFOvI == 19
+			Let fHSFOvA := PlayerRef.GetBaseAV Agility
+		ElseIf iHSFOvI == 20
+			Let fHSFOvA := PlayerRef.GetBaseAV Luck
+		EndIf
+	Else
+		If iHSFOvI == 0
+			Let fHSFOvA := PlayerRef.GetAV Barter
+		ElseIf iHSFOvI == 1
+			Let fHSFOvA := PlayerRef.GetAV EnergyWeapons
+		ElseIf iHSFOvI == 2
+			Let fHSFOvA := PlayerRef.GetAV Explosives
+		ElseIf iHSFOvI == 3
+			Let fHSFOvA := PlayerRef.GetAV Guns
+		ElseIf iHSFOvI == 4
+			Let fHSFOvA := PlayerRef.GetAV Lockpick
+		ElseIf iHSFOvI == 5
+			Let fHSFOvA := PlayerRef.GetAV Medicine
+		ElseIf iHSFOvI == 6
+			Let fHSFOvA := PlayerRef.GetAV MeleeWeapons
+		ElseIf iHSFOvI == 7
+			Let fHSFOvA := PlayerRef.GetAV Repair
+		ElseIf iHSFOvI == 8
+			Let fHSFOvA := PlayerRef.GetAV Science
+		ElseIf iHSFOvI == 9
+			Let fHSFOvA := PlayerRef.GetAV Sneak
+		ElseIf iHSFOvI == 10
+			Let fHSFOvA := PlayerRef.GetAV Speech
+		ElseIf iHSFOvI == 11
+			Let fHSFOvA := PlayerRef.GetAV Survival
+		ElseIf iHSFOvI == 12
+			Let fHSFOvA := PlayerRef.GetAV Unarmed
+		ElseIf iHSFOvI == 13
+			Let fHSFOvA := PlayerRef.GetAV BigGuns
+		ElseIf iHSFOvI == 14
+			Let fHSFOvA := PlayerRef.GetAV Strength
+		ElseIf iHSFOvI == 15
+			Let fHSFOvA := PlayerRef.GetAV Perception
+		ElseIf iHSFOvI == 16
+			Let fHSFOvA := PlayerRef.GetAV Endurance
+		ElseIf iHSFOvI == 17
+			Let fHSFOvA := PlayerRef.GetAV Charisma
+		ElseIf iHSFOvI == 18
+			Let fHSFOvA := PlayerRef.GetAV Intelligence
+		ElseIf iHSFOvI == 19
+			Let fHSFOvA := PlayerRef.GetAV Agility
+		ElseIf iHSFOvI == 20
+			Let fHSFOvA := PlayerRef.GetAV Luck
+		EndIf
+	EndIf
+	SetFunctionValue fHSFOvA
+
+End

@@ -1,0 +1,21 @@
+Int iHSFOvK
+Int iHSFOvP
+Begin Function {}
+
+	; O.V.U.M. 0.48: 1 while the player holds the Pip-Boy key or the mouse button bound to it (control 14), read raw: also
+	; when it is switched off for the game. GetControl / GetAltControl give -1 when nothing is bound.
+	Let iHSFOvP := 0
+	Let iHSFOvK := GetControl 14
+	If iHSFOvK >= 0
+		Let iHSFOvP := IsKeyPressed iHSFOvK 2
+	EndIf
+	If iHSFOvP == 0
+		Let iHSFOvK := GetAltControl 14
+		If iHSFOvK >= 0
+			Let iHSFOvK += 256
+			Let iHSFOvP := IsKeyPressed iHSFOvK 2
+		EndIf
+	EndIf
+	SetFunctionValue iHSFOvP
+
+End

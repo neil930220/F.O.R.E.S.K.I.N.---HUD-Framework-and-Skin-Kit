@@ -1,0 +1,15 @@
+Float fHSFOvA
+Float fHSFOvB
+Float fHSFOvCx
+Float fHSFOvCy
+
+Begin Function {}
+
+	; O.V.U.M. MAP (log only): JIP's own map position of the player next to OVUM.dll's (Map/_px _py) - they must match.
+	; The output variables in parentheses, as Modern Minimap writes them (bare ones failed to precompile, 2026-12-18).
+	PlayerRef.GetWorldMapPosMults (fHSFOvA) (fHSFOvB)
+	Let fHSFOvCx := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_px"
+	Let fHSFOvCy := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/_py"
+	WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: MAP player dll %.4f %.4f, JIP %.4f %.4f" fHSFOvCx fHSFOvCy fHSFOvA fHSFOvB
+
+End

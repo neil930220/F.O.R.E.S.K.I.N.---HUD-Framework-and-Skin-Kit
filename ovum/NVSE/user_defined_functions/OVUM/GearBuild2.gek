@@ -1,0 +1,145 @@
+Begin Function {}
+
+	; O.V.U.M. M2 step 2, called by GearBuild.gek: the middle column's pouches - AMMO A0..A6 at y 150 and AID D0..D6 at
+	; y 248 (55 x 55 tiles, 59 apart, from x 430) - and the footer of the GEAR page: stats St0..St5 (WEIGHT HP RADS
+	; H2O FOOD SLEEP, 96 apart from x 24, y 798) and QUICK USE Q0..Q7 (50 x 50, 54 apart from x 680, y 800) = the
+	; game's hotkeys 1-8. Tiles: _has an item, _hov cursor on it, _cv count shown. Filled by GearPouch / GearStats.
+	Float fHSFOvF
+	Float fHSFOvB
+	Float fHSFOvX
+	Float fHSFOvY
+	Float fHSFOvS
+	Int iHSFOvI
+	Int iHSFOvJ
+	Int iHSFOvK
+	Ref rHSFOvPal
+	Ref rHSFOvTxt
+	Ref rHSFOvImg
+	String_Var sHSFOvXml
+	String_Var sHSFOvP
+	String_Var sHSFOvN
+	String_Var sHSFOvC
+	String_Var cHSFOvHd
+	String_Var cHSFOvAc
+	String_Var cHSFOvTx
+	String_Var cHSFOvTd
+	String_Var cHSFOvSl
+	String_Var cHSFOvSh
+	String_Var cHSFOvBr
+	Array_Var aHSFOvNm
+	Array_Var aHSFOvCl
+
+	Let fHSFOvF := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_fn"
+	Let fHSFOvB := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_fb"
+	If fHSFOvF < 1
+		Let fHSFOvF := 3
+	EndIf
+	If fHSFOvB < 1
+		Let fHSFOvB := fHSFOvF
+	EndIf
+	Let rHSFOvPal := CompileScript "FORESKIN\LibPalXml.gek"
+	Let cHSFOvHd := Call rHSFOvPal "OvumHeader" "FORESKIN/Addons/OVUM/addon" "20,21,22,245"
+	Let cHSFOvAc := Call rHSFOvPal "OvumAccent" "FORESKIN/Addons/OVUM/addon" "170,210,60,255"
+	Let cHSFOvTx := Call rHSFOvPal "OvumText" "FORESKIN/Addons/OVUM/addon" "208,214,220,255"
+	Let cHSFOvTd := Call rHSFOvPal "OvumTextDim" "FORESKIN/Addons/OVUM/addon" "130,134,138,255"
+	Let cHSFOvSl := Call rHSFOvPal "OvumSlot" "FORESKIN/Addons/OVUM/addon" "22,24,26,240"
+	Let cHSFOvSh := Call rHSFOvPal "OvumSlotHover" "FORESKIN/Addons/OVUM/addon" "40,44,47,255"
+	Let cHSFOvBr := Call rHSFOvPal "OvumBar" "FORESKIN/Addons/OVUM/addon" "48,50,49,255"
+	Let sHSFOvP := "HUDMainMenu/HSF_Root/OVUM/P/G"
+	Let rHSFOvImg := CompileScript "OVUM\Img.gek"
+	Let rHSFOvTxt := CompileScript "OVUM\Txt.gek"
+
+	; ---- the pouches: headers, then 7 tiles each (A = ammo, D = aid), the cell colours of the grid's categories
+	Call rHSFOvImg sHSFOvP "AmB" 430 116 414 28 cHSFOvHd 2 "-"
+	Call rHSFOvTxt sHSFOvP "AmT" 440 120 "AMMO" fHSFOvB 1 cHSFOvTx 72
+	Call rHSFOvTxt sHSFOvP "AmW" 834 121 "MOST FIRST" fHSFOvF 4 cHSFOvTd 60
+	Call rHSFOvImg sHSFOvP "AdB" 430 214 414 28 cHSFOvHd 2 "-"
+	Call rHSFOvTxt sHSFOvP "AdT" 440 218 "AID" fHSFOvB 1 cHSFOvTx 72
+	Call rHSFOvTxt sHSFOvP "AdW" 834 219 "MEDS AND CHEMS FIRST" fHSFOvF 4 cHSFOvTd 60
+	Let iHSFOvJ := 0
+	While iHSFOvJ < 3
+		; 0 ammo pouch, 1 aid pouch, 2 QUICK USE
+		Let iHSFOvK := 7
+		Let fHSFOvS := 55
+		If iHSFOvJ == 0
+			Let sHSFOvN := "A"
+			Let fHSFOvY := 150
+			Let sHSFOvC := "<red>54</red><green>50</green><blue>22</blue><alpha>200</alpha>"
+		ElseIf iHSFOvJ == 1
+			Let sHSFOvN := "D"
+			Let fHSFOvY := 248
+			Let sHSFOvC := "<red>66</red><green>40</green><blue>20</blue><alpha>200</alpha>"
+		Else
+			Let sHSFOvN := "Q"
+			Let fHSFOvY := 800
+			Let iHSFOvK := 8
+			Let fHSFOvS := 50
+			Let sHSFOvC := cHSFOvSl
+		EndIf
+		Let iHSFOvI := 0
+		While iHSFOvI < iHSFOvK
+			If iHSFOvJ == 2
+				Let fHSFOvX := 680 + iHSFOvI * 54
+			Else
+				Let fHSFOvX := 430 + iHSFOvI * 59
+			EndIf
+			Let sHSFOvXml := Sv_Construct "<rect name=%q%z%g%q><locus>1</locus><x>%g</x><y>%g</y><depth>8</depth><_has>0</_has><_hov>0</_hov><_cv>0</_cv>" sHSFOvN iHSFOvI fHSFOvX fHSFOvY
+			Let sHSFOvXml += Sv_Construct "<image name=%qE%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>1</depth></image>" cHSFOvSl fHSFOvS fHSFOvS
+			Let sHSFOvXml += Sv_Construct "<image name=%qB%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>2</depth><visible><copy src=%qparent()%q trait=%q_has%q/></visible></image>" sHSFOvC fHSFOvS fHSFOvS
+			Let sHSFOvXml += Sv_Construct "<image name=%qH%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha>28</alpha><x>0</x><y>0</y><width>%g</width><height>%g</height><zoom>-1</zoom><depth>6</depth><visible><copy src=%qparent()%q trait=%q_hov%q/></visible></image>" fHSFOvS fHSFOvS
+			Let sHSFOvXml += Sv_Construct "<image name=%qI%q><filename>FORESKIN\Prompt\none.dds</filename><systemcolor>0</systemcolor><red>255</red><green>255</green><blue>255</blue><alpha>255</alpha><x>0</x><y>0</y><width>1</width><height>1</height><zoom>-1</zoom><depth>3</depth><visible><copy src=%qparent()%q trait=%q_has%q/></visible></image>"
+			Let fHSFOvX := fHSFOvS - 4
+			Let sHSFOvXml += Sv_Construct "<text name=%qK%q><string> </string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<x>%g</x><y>2</y><zoom>40</zoom><depth>5</depth><visible><copy src=%qparent()%q trait=%q_has%q/></visible></text>" fHSFOvF cHSFOvTx fHSFOvX
+			Let fHSFOvY := fHSFOvS - 14
+			Let sHSFOvXml += Sv_Construct "<text name=%qN%q><string> </string><font>%g</font><justify>4</justify><systemcolor>0</systemcolor>%z<x>%g</x><y>%g</y><zoom>44</zoom><depth>5</depth><visible><copy src=%qparent()%q trait=%q_cv%q/></visible></text>" fHSFOvF cHSFOvTx fHSFOvX fHSFOvY
+			If iHSFOvJ == 2
+				Let sHSFOvXml += Sv_Construct "<text name=%qKy%q><string> </string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>4</x><y>1</y><zoom>54</zoom><depth>5</depth></text>" fHSFOvB cHSFOvAc
+			EndIf
+			Let sHSFOvXml += "</rect>"
+			InjectUIComponent (sHSFOvP) "%z " sHSFOvXml
+			If iHSFOvJ == 2
+				; the key digit set as a string after the inject - a number in the XML's string is not drawn
+				Let iHSFOvK := iHSFOvI + 1
+				Let sHSFOvXml := Sv_Construct "%g" iHSFOvK
+				SetUIString (sHSFOvP + "/Q" + $iHSFOvI + "/Ky/string") (sHSFOvXml)
+				Let iHSFOvK := 8
+			EndIf
+			; the row's y again (the count's y used it)
+			If iHSFOvJ == 0
+				Let fHSFOvY := 150
+			ElseIf iHSFOvJ == 1
+				Let fHSFOvY := 248
+			Else
+				Let fHSFOvY := 800
+			EndIf
+			Let iHSFOvI += 1
+		Loop
+		Let iHSFOvJ += 1
+	Loop
+	Call rHSFOvTxt sHSFOvP "QuT" 670 816 "QUICK USE" fHSFOvF 4 cHSFOvTd 56
+
+	; ---- the stats: label, value, bar (_fr 0..1, its own colour)
+	Let aHSFOvNm := Ar_List "WEIGHT", "HP", "RADS", "H2O", "FOOD", "SLEEP"
+	Let aHSFOvCl := Ar_List "<red>170</red><green>210</green><blue>60</blue><alpha>255</alpha>", "<red>170</red><green>210</green><blue>60</blue><alpha>255</alpha>", "<red>224</red><green>160</green><blue>58</blue><alpha>255</alpha>"
+	Ar_Append aHSFOvCl "<red>111</red><green>176</green><blue>224</blue><alpha>255</alpha>"
+	Ar_Append aHSFOvCl "<red>224</red><green>160</green><blue>58</blue><alpha>255</alpha>"
+	Ar_Append aHSFOvCl "<red>160</red><green>142</green><blue>224</blue><alpha>255</alpha>"
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let fHSFOvX := 24 + iHSFOvI * 96
+		Let sHSFOvN := aHSFOvNm[iHSFOvI]
+		Let sHSFOvC := aHSFOvCl[iHSFOvI]
+		Let sHSFOvXml := Sv_Construct "<rect name=%qSt%g%q><locus>1</locus><x>%g</x><y>798</y><depth>8</depth><_fr>0</_fr>" iHSFOvI fHSFOvX
+		Let sHSFOvXml += Sv_Construct "<text name=%qL%q><string>%z</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>0</x><y>0</y><zoom>54</zoom><depth>5</depth></text>" sHSFOvN fHSFOvF cHSFOvTd
+		Let sHSFOvXml += Sv_Construct "<text name=%qV%q><string>...</string><font>%g</font><justify>1</justify><systemcolor>0</systemcolor>%z<x>0</x><y>16</y><zoom>72</zoom><depth>5</depth></text>" fHSFOvB cHSFOvTx
+		Let sHSFOvXml += Sv_Construct "<image name=%qK%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>44</y><width>84</width><height>3</height><zoom>-1</zoom><depth>4</depth></image>" cHSFOvBr
+		Let sHSFOvXml += Sv_Construct "<image name=%qF%q><filename>FORESKIN\white.dds</filename><systemcolor>0</systemcolor>%z<x>0</x><y>44</y><width><copy src=%qparent()%q trait=%q_fr%q/><mul>84</mul></width><height>3</height><zoom>-1</zoom><depth>5</depth></image></rect>" sHSFOvC
+		InjectUIComponent (sHSFOvP) "%z " sHSFOvXml
+		Let iHSFOvI += 1
+	Loop
+	Let aHSFOvNm := Ar_Null
+	Let aHSFOvCl := Ar_Null
+	Sv_Destruct sHSFOvXml, sHSFOvP, sHSFOvN, sHSFOvC, cHSFOvHd, cHSFOvAc, cHSFOvTx, cHSFOvTd, cHSFOvSl
+	Sv_Destruct cHSFOvSh, cHSFOvBr
+
+End

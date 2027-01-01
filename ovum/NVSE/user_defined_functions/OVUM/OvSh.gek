@@ -1,0 +1,28 @@
+String_Var sHSFOvP
+String_Var sHSFOvN
+Float fHSFOvX
+Float fHSFOvY
+String_Var sHSFOvS
+Float fHSFOvF
+Float fHSFOvJ
+String_Var sHSFOvC
+Float fHSFOvZ
+String_Var sHSFOvX
+Float fHSFOvA
+Float fHSFOvB
+
+Begin Function { sHSFOvP, sHSFOvN, fHSFOvX, fHSFOvY, sHSFOvS, fHSFOvF, fHSFOvJ, sHSFOvC, fHSFOvZ }
+
+	; O.V.U.M. 0.14: a text with a soft shadow (text straight on the player picture). As Txt.gek, plus a black copy
+	; named sHSFOvN + "s" 1.5 units right / down under it (depth 29). The caller sets both strings (OvFill.gek).
+	Let fHSFOvA := fHSFOvX + 1.5
+	Let fHSFOvB := fHSFOvY + 1.5
+	Let sHSFOvX := Sv_Construct "<text name=%q%zs%q><string>%z</string><font>%g</font><justify>%g</justify><systemcolor>0</systemcolor>" sHSFOvN sHSFOvS fHSFOvF fHSFOvJ
+	Let sHSFOvX += Sv_Construct "<red>0</red><green>0</green><blue>0</blue><alpha>170</alpha><x>%g</x><y>%g</y><zoom>%g</zoom><depth>29</depth></text>" fHSFOvA fHSFOvB fHSFOvZ
+	InjectUIComponent (sHSFOvP) "%z " sHSFOvX
+	Let sHSFOvX := Sv_Construct "<text name=%q%z%q><string>%z</string><font>%g</font><justify>%g</justify><systemcolor>0</systemcolor>%z" sHSFOvN sHSFOvS fHSFOvF fHSFOvJ sHSFOvC
+	Let sHSFOvX += Sv_Construct "<x>%g</x><y>%g</y><zoom>%g</zoom><depth>30</depth></text>" fHSFOvX fHSFOvY fHSFOvZ
+	InjectUIComponent (sHSFOvP) "%z " sHSFOvX
+	Sv_Destruct sHSFOvX
+
+End

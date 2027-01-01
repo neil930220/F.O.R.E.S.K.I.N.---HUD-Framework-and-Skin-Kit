@@ -1,0 +1,22 @@
+Float fHSFOvZ
+Float fHSFOvCx
+Float fHSFOvCy
+Int iHSFOvAn
+Float fHSFOvSz
+Float fHSFOvOx
+Float fHSFOvOy
+Float fHSFOvWs
+Ref rHSFOvFn
+
+Begin Function { fHSFOvZ, fHSFOvCx, fHSFOvCy, iHSFOvAn }
+
+	; O.V.U.M. MAP: zoom fHSFOvZ (1 .. 8) with the map point fHSFOvCx / fHSFOvCy (0..1 of the picture) in the middle
+	; of the window; iHSFOvAn as MpGo.gek (0 at once, 1 glide). 0.46: the window's side = the look's Mw width.
+	Let fHSFOvWs := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/Map/Mw/width"
+	Let fHSFOvSz := 1.25 * fHSFOvWs * fHSFOvZ
+	Let fHSFOvOx := fHSFOvWs / 2 - fHSFOvCx * fHSFOvSz
+	Let fHSFOvOy := fHSFOvWs / 2 - fHSFOvCy * fHSFOvSz
+	Let rHSFOvFn := CompileScript "OVUM\MpGo.gek"
+	Call rHSFOvFn fHSFOvSz fHSFOvOx fHSFOvOy iHSFOvAn
+
+End

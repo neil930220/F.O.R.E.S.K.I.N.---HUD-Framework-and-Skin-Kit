@@ -1,0 +1,45 @@
+Int iHSFOvH
+Int iHSFOvI
+Float fHSFOvA
+
+Begin Function { iHSFOvH }
+
+	; O.V.U.M. HEALTH: light the button the cursor is over (HlHit.gek's code).
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Bd") != 1
+		Return
+	EndIf
+	Let fHSFOvA := 0
+	If iHSFOvH == 300
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/Bs/_hov" fHSFOvA
+	Let fHSFOvA := 0
+	If iHSFOvH == 301
+		Let fHSFOvA := 1
+	EndIf
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/Bd/_hov" fHSFOvA
+	; 0.62: RadAway / Rad-X
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/H/Bx") == 1
+		Let fHSFOvA := 0
+		If iHSFOvH == 302
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/Br/_hov" fHSFOvA
+		Let fHSFOvA := 0
+		If iHSFOvH == 303
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/Bx/_hov" fHSFOvA
+	EndIf
+	; 0.61: the limb rows (310 + limb, also when the cursor is on its figure area)
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let fHSFOvA := 0
+		If iHSFOvH == 310 + iHSFOvI
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/H/L" + $iHSFOvI + "/_hov") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+
+End

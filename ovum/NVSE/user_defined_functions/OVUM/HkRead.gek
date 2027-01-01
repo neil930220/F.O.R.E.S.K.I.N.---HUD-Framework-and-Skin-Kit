@@ -1,0 +1,47 @@
+Begin Function {}
+
+	; O.V.U.M. 0.37 (Bald: "there still few hotkey like m or i that point to pipboy"): lStewieAl's Tweaks [Hotkeys]
+	; open Pip-Boy pages in game mode (on Bald's setup, Keybinder's zzzzKeybinder.ini: iOpenMapKey 50 M,
+	; iOpenLocalMapKey 51, iPipboyItemsKey 23 I, iOpenQuestsKey 36 J, iOpenRadioKey 25 P; iPipboyStatsKey /
+	; iPipboyDataKey 0). Their live values (StewVal, as Keybinder's SetTweak.gek reads them) go to OVUM/Hk _k0.._k5,
+	; the page each opens to _t0.._t5 (0 GEAR 3 TASKS 4 MAP 5 OVERALL; the radio has no O.V.U.M. page and stays the
+	; Pip-Boy's). Tick.gek takes those keys from the game (HkGrab.gek, DisableKey) and reads them raw.
+	; This file only compiles with lStewieAl's Tweaks installed (StewVal): without it Boot.gek leaves the keys alone.
+	Float fHSFOvA
+	Float fHSFOvLg
+	Float fHSFOvK0
+	Float fHSFOvK1
+	Float fHSFOvK2
+	Float fHSFOvK3
+	Float fHSFOvK4
+	Float fHSFOvK5
+	Float fHSFOvKr
+
+	Let fHSFOvLg := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	Let fHSFOvK0 := StewVal "iOpenMapKey:Hotkeys"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k0" fHSFOvK0
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_t0" 4
+	Let fHSFOvK1 := StewVal "iOpenLocalMapKey:Hotkeys"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k1" fHSFOvK1
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_t1" 4
+	Let fHSFOvK2 := StewVal "iPipboyItemsKey:Hotkeys"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k2" fHSFOvK2
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_t2" 0
+	Let fHSFOvK3 := StewVal "iOpenQuestsKey:Hotkeys"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k3" fHSFOvK3
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_t3" 3
+	Let fHSFOvK4 := StewVal "iPipboyStatsKey:Hotkeys"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k4" fHSFOvK4
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_t4" 5
+	Let fHSFOvK5 := StewVal "iPipboyDataKey:Hotkeys"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_k5" fHSFOvK5
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_t5" 3
+	; the radio key stays the game's, Stock.gek only watches it (it closes the Pip-Boy as well)
+	Let fHSFOvKr := StewVal "iOpenRadioKey:Hotkeys"
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_kr" fHSFOvKr
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/Hk/_on" 1
+	If fHSFOvLg == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: Pip-Boy hotkeys from lStewieAl's Tweaks taken over - map %g, local map %g, items %g, quests %g, stats %g, data %g (0 = none)" fHSFOvK0 fHSFOvK1 fHSFOvK2 fHSFOvK3 fHSFOvK4 fHSFOvK5
+	EndIf
+
+End

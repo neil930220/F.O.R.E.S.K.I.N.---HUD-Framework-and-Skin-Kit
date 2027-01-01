@@ -1,0 +1,143 @@
+Int iHSFOvK
+Float fHSFOvA
+Float fHSFOvB
+Int iHSFOvL
+Int iHSFOvM
+Ref rHSFOvI
+Ref rHSFOvFn
+
+Begin Function { iHSFOvK }
+
+	; O.V.U.M. HEALTH: the Stimpak (iHSFOvK even: 0 / 10 / 20) and the Doctor's Bag (1 / 11 / 21). 0 / 1 = how many the
+	; player carries, 10 / 11 = use one (EquipItem, as the Pip-Boy does), 20 / 21 = 1 while it would heal something
+	; (0.48: at full health nothing is used up). A Stimpak heals HP and, not in Hardcore mode, every limb a little; the
+	; Doctor's Bag mends limbs. By editor ID (Stimpak, NVDoctorBag = FalloutNV.esm 000CB05C), on its own: if a load order
+	; lacks them only this fails.
+	; 0.62: RadAway (2 / 12 / 22: helps while rads are 1 or more) and Rad-X (3 / 13 / 23: always helps), by editor ID
+	; (RadAway, RadX = FalloutNV.esm 00015167 / 00015168). No mod in the load order of 2027-01-01 opens a box for them.
+	If iHSFOvK == 2 || iHSFOvK == 12 || iHSFOvK == 22 || iHSFOvK == 3 || iHSFOvK == 13 || iHSFOvK == 23
+		Let fHSFOvB := 1
+		If iHSFOvK == 2 || iHSFOvK == 12 || iHSFOvK == 22
+			Let rHSFOvI := RadAway
+			If Eval (PlayerRef.GetAV RadiationRads) < 1
+				Let fHSFOvB := 0
+			EndIf
+		Else
+			Let rHSFOvI := RadX
+		EndIf
+		If iHSFOvK >= 20
+			SetFunctionValue fHSFOvB
+			Return
+		EndIf
+		Let fHSFOvA := 0
+		If Eval IsFormValid rHSFOvI
+			Let fHSFOvA := PlayerRef.GetItemCount rHSFOvI
+		EndIf
+		If iHSFOvK >= 10
+			If fHSFOvA > 0 && fHSFOvB == 1
+				PlayerRef.EquipItem rHSFOvI 0 1
+				Let fHSFOvA -= 1
+			Else
+				Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+				Call rHSFOvFn 7
+			EndIf
+		EndIf
+		SetFunctionValue fHSFOvA
+		Return
+	EndIf
+	If iHSFOvK == 0 || iHSFOvK == 10 || iHSFOvK == 20
+		Let rHSFOvI := Stimpak
+		Let iHSFOvL := 0
+	Else
+		Let rHSFOvI := NVDoctorBag
+		Let iHSFOvL := 1
+	EndIf
+	Let fHSFOvA := 0
+	If iHSFOvK >= 10
+		If iHSFOvL == 0
+			Let fHSFOvA := PlayerRef.GetAV Health
+			Let fHSFOvB := PlayerRef.GetPermAV Health
+			If fHSFOvB - fHSFOvA >= 1
+				Let fHSFOvA := 1
+			Else
+				Let fHSFOvA := 0
+				Let fHSFOvB := Player.IsHardcore
+				If fHSFOvB != 1
+					Let iHSFOvL := 1
+					; 0.61, without Aid Addon: a limb picked on the figure that the Stimpak takes (the game's own
+					; one-limb treatment, HlLs.gek) is the only limb that counts
+					Let iHSFOvM := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_lp"
+					If iHSFOvM > 0
+						Let rHSFOvFn := CompileScript "OVUM\HlLs.gek"
+						If Eval (Call rHSFOvFn 1 1 0) == 1
+							Let iHSFOvM -= 1
+							Let rHSFOvFn := CompileScript "OVUM\HlLimb.gek"
+							If Eval (Call rHSFOvFn iHSFOvM) < 100
+								Let fHSFOvA := 1
+							EndIf
+							Let iHSFOvL := 0
+						EndIf
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+		; 0.61: a limb picked on the figure (P/H/_lp 1..6): only that one counts for the Doctor's Bag (with Aid Addon)
+		If iHSFOvL == 1 && iHSFOvK == 21
+			Let iHSFOvL := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/H/_lp"
+			; without Aid Addon only while the game's own one-limb treatment takes it (Hardcore, HlLs.gek): else the
+			; game's Doctor's Bag mends every limb and any hurt limb counts
+			If iHSFOvL > 0
+				If Eval (IsModLoaded "Aid Addon.esp") != 1
+					Let rHSFOvFn := CompileScript "OVUM\HlLs.gek"
+					If Eval (Call rHSFOvFn 1 2 0) != 1
+						Let iHSFOvL := 0
+					EndIf
+				EndIf
+			EndIf
+			If iHSFOvL > 0
+				Let rHSFOvFn := CompileScript "OVUM\HlLimb.gek"
+				Let iHSFOvL -= 1
+				If Eval (Call rHSFOvFn iHSFOvL) < 100
+					Let fHSFOvA := 1
+				EndIf
+				Let iHSFOvL := 0
+			Else
+				Let iHSFOvL := 1
+			EndIf
+		EndIf
+		If iHSFOvL == 1
+			If Eval (PlayerRef.GetAV PerceptionCondition) < 100
+				Let fHSFOvA := 1
+			ElseIf Eval (PlayerRef.GetAV EnduranceCondition) < 100
+				Let fHSFOvA := 1
+			ElseIf Eval (PlayerRef.GetAV LeftAttackCondition) < 100
+				Let fHSFOvA := 1
+			ElseIf Eval (PlayerRef.GetAV RightAttackCondition) < 100
+				Let fHSFOvA := 1
+			ElseIf Eval (PlayerRef.GetAV LeftMobilityCondition) < 100
+				Let fHSFOvA := 1
+			ElseIf Eval (PlayerRef.GetAV RightMobilityCondition) < 100
+				Let fHSFOvA := 1
+			EndIf
+		EndIf
+		If iHSFOvK >= 20
+			SetFunctionValue fHSFOvA
+			Return
+		EndIf
+	EndIf
+	Let fHSFOvB := fHSFOvA
+	Let fHSFOvA := 0
+	If Eval IsFormValid rHSFOvI
+		Let fHSFOvA := PlayerRef.GetItemCount rHSFOvI
+		If iHSFOvK >= 10 && fHSFOvA > 0 && fHSFOvB == 1
+			PlayerRef.EquipItem rHSFOvI 0 1
+			Let fHSFOvA -= 1
+		ElseIf iHSFOvK >= 10
+			; 0.48: none left (using one plays the item's own sound)
+			Let rHSFOvFn := CompileScript "OVUM\Snd.gek"
+			Call rHSFOvFn 7
+		EndIf
+	EndIf
+	SetFunctionValue fHSFOvA
+
+End

@@ -1,0 +1,536 @@
+Begin Function {}
+
+	; O.V.U.M. M2: read the player's inventory for the GEAR grid and lay it out in one long grid, then fill the worn slots
+	; (GearSlots.gek) and the page shown (GearPage.gek). Left out: caps (shown in the header), things with no name,
+	; the one of a kind the player wears or holds (Bald 2026-12-17: worn things only in their slots, like EFT).
+	; Order: category (WPN APP AID AMMO MISC), the biggest first, the game's order among the same size. Each item at the
+	; first free place of one long grid (0.32 - was pages of 80 tiles; GearPage.gek shows the rows the grid is scrolled
+	; to). Kept as temporary AuxVars on the player, index = place in the list: *OVUMIt base form, *OVUMCn count,
+	; *OVUMCt category, *OVUMPg page (0), *OVUMX / *OVUMY
+	; first cell, *OVUMW / *OVUMH cells, *OVUMK its tile C<k>, *OVUMPc picture, *OVUMPm made picture, *OVUMOw / *OVUMOh
+	; the picture's own cells, *OVUMHp / *OVUMMf (0.48) condition and weapon mods of a weapon or apparel (-1 / 0 else):
+	; copies that differ in them are tiles of their own, *OVUMCk (0.32) its S.A.C.K. colour category 0..8 (Pic.gek).
+	Ref rHSFOvB
+	Ref rHSFOvFn
+	Ref rHSFOvSel
+	Ref rHSFOvX
+	Array_Var aHSFOvHp
+	Array_Var aHSFOvMf
+	Array_Var aHSFOvSn
+	String_Var sHSFOvKy
+	Float fHSFOvHp
+	Int iHSFOvMf
+	Int iHSFOvNe
+	Array_Var aHSFOvIt
+	Array_Var aHSFOvB
+	Array_Var aHSFOvCn
+	Array_Var aHSFOvCt
+	Array_Var aHSFOvW
+	Array_Var aHSFOvH
+	Array_Var aHSFOvPc
+	Array_Var aHSFOvMd
+	Array_Var aHSFOvOw
+	Array_Var aHSFOvOh
+	Array_Var aHSFOvOrd
+	Array_Var aHSFOvOcc
+	Array_Var aHSFOvBk
+	Array_Var aHSFOvKy
+	Array_Var aHSFOvTmp
+	Array_Var aHSFOvCc
+	String_Var sHSFOvNm
+	String_Var sHSFOvPic
+	Int iHSFOvN
+	Int iHSFOvI
+	Int iHSFOvJ
+	Int iHSFOvL
+	Int iHSFOvCn
+	Int iHSFOvTy
+	Int iHSFOvCt
+	Int iHSFOvW
+	Int iHSFOvH
+	Int iHSFOvX
+	Int iHSFOvY
+	Int iHSFOvR
+	Int iHSFOvC
+	Int iHSFOvAr
+	Int iHSFOvMx
+	Int iHSFOvPg
+	Int iHSFOvK
+	Int iHSFOvOn
+	Int iHSFOvFree
+	Int iHSFOvTry
+	Int iHSFOvPer
+	Int iHSFOvPool
+	Int iHSFOvFst
+	Int iHSFOvNk
+	Int iHSFOvSz
+	Int iHSFOvRw
+	Int iHSFOvH0
+	Int iHSFOvH1
+	Int iHSFOvH2
+	Int iHSFOvH3
+	Int iHSFOvH4
+	Int iHSFOvH5
+	Float fHSFOvCat
+	Float fHSFOvCols
+	Float fHSFOvRows
+	Float fHSFOvA
+	Float fHSFOvGm
+	Float fHSFOvT
+	Float fHSFOvWg
+	Float fHSFOvCw
+	Float fHSFOvCaps
+	Float fHSFOvCk
+
+	If Eval (IsComponentLoaded "HUDMainMenu/HSF_Root/OVUM/P/G") != 1
+		Return
+	EndIf
+	Let fHSFOvT := GetTimePlayed 0
+	Let fHSFOvCat := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gc"
+	Let fHSFOvCols := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cols"
+	Let fHSFOvRows := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_rows"
+	Let iHSFOvPer := fHSFOvCols * fHSFOvRows
+	Let iHSFOvPool := 80
+	PlayerRef.AuxVarErase "*OVUMIt"
+	PlayerRef.AuxVarErase "*OVUMCn"
+	PlayerRef.AuxVarErase "*OVUMCt"
+	PlayerRef.AuxVarErase "*OVUMPg"
+	PlayerRef.AuxVarErase "*OVUMX"
+	PlayerRef.AuxVarErase "*OVUMY"
+	PlayerRef.AuxVarErase "*OVUMW"
+	PlayerRef.AuxVarErase "*OVUMH"
+	PlayerRef.AuxVarErase "*OVUMK"
+	PlayerRef.AuxVarErase "*OVUMPc"
+	PlayerRef.AuxVarErase "*OVUMPm"
+	PlayerRef.AuxVarErase "*OVUMOw"
+	PlayerRef.AuxVarErase "*OVUMOh"
+	PlayerRef.AuxVarErase "*OVUMCk"
+	PlayerRef.AuxVarErase "*OVUMHp"
+	PlayerRef.AuxVarErase "*OVUMMf"
+	Let aHSFOvB := Ar_Construct "array"
+	Let aHSFOvCn := Ar_Construct "array"
+	Let aHSFOvCt := Ar_Construct "array"
+	Let aHSFOvW := Ar_Construct "array"
+	Let aHSFOvH := Ar_Construct "array"
+	Let aHSFOvPc := Ar_Construct "array"
+	Let aHSFOvMd := Ar_Construct "array"
+	Let aHSFOvOw := Ar_Construct "array"
+	Let aHSFOvOh := Ar_Construct "array"
+	Let aHSFOvCc := Ar_Construct "array"
+	Let aHSFOvHp := Ar_Construct "array"
+	Let aHSFOvMf := Ar_Construct "array"
+	Let aHSFOvSn := Ar_Construct "StringMap"
+	Let rHSFOvFn := CompileScript "OVUM\GearCol.gek"
+	If Eval IsFormValid rHSFOvFn
+		Call rHSFOvFn
+	EndIf
+	Let rHSFOvFn := CompileScript "OVUM\Pic.gek"
+
+	; ---- the candidates
+	Let iHSFOvN := 0
+	; 0.36: iHSFOvH<c> = 1 when the player carries something of category c (F<c>/_has, the B.A.N.K. filter look)
+	Let iHSFOvH0 := 0
+	Let iHSFOvH1 := 0
+	Let iHSFOvH2 := 0
+	Let iHSFOvH3 := 0
+	Let iHSFOvH4 := 0
+	Let iHSFOvH5 := 0
+	; 0.48: stack by stack (JIP GetAllItemRefs, as S.A.C.K. reads a container)
+	Let aHSFOvIt := PlayerRef.GetAllItemRefs 0 1 0 0
+	Let iHSFOvL := Ar_Size aHSFOvIt
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvL
+		Let rHSFOvX := aHSFOvIt[iHSFOvI]
+		Let rHSFOvB := rHSFOvX.GetBaseObject
+		Let iHSFOvOn := 0
+		If Eval IsFormValid rHSFOvB
+			Let iHSFOvOn := 1
+			If Eval (rHSFOvB == Caps001)
+				Let iHSFOvOn := 0
+			EndIf
+		EndIf
+		If iHSFOvOn == 1
+			Let sHSFOvNm := GetName rHSFOvB
+			If Eval (Sv_Find "<" sHSFOvNm) == 0 || (Sv_Length sHSFOvNm) < 1
+				; ("<no name>": what xNVSE writes for a thing without a name)
+				Let iHSFOvOn := 0
+			EndIf
+		EndIf
+		If iHSFOvOn == 1
+			Let iHSFOvTy := GetType rHSFOvB
+			Let fHSFOvHp := 0 - 1
+			Let iHSFOvMf := 0
+			If iHSFOvTy == 24 || iHSFOvTy == 40
+				Let iHSFOvCn := rHSFOvX.GetRefCount
+				Let iHSFOvNe := rHSFOvX.IsEquipped
+				If iHSFOvNe == 1
+					Let iHSFOvCn -= 1
+				EndIf
+				Let fHSFOvHp := rHSFOvX.GetItemRefCurrentHealth 0
+				Let iHSFOvMf := rHSFOvX.GetWeaponRefModFlags
+			Else
+				Let iHSFOvCn := PlayerRef.GetItemCount rHSFOvB
+			EndIf
+			Let iHSFOvCt := 5
+			If iHSFOvTy == 40
+				Let iHSFOvCt := 1
+			ElseIf iHSFOvTy == 24
+				Let iHSFOvCt := 2
+			ElseIf iHSFOvTy == 47
+				Let iHSFOvCt := 3
+			ElseIf iHSFOvTy == 41
+				Let iHSFOvCt := 4
+			EndIf
+			If iHSFOvCn > 0
+				Let iHSFOvH0 := 1
+				If iHSFOvCt == 1
+					Let iHSFOvH1 := 1
+				ElseIf iHSFOvCt == 2
+					Let iHSFOvH2 := 1
+				ElseIf iHSFOvCt == 3
+					Let iHSFOvH3 := 1
+				ElseIf iHSFOvCt == 4
+					Let iHSFOvH4 := 1
+				Else
+					Let iHSFOvH5 := 1
+				EndIf
+			EndIf
+			If iHSFOvCn < 1
+				Let iHSFOvOn := 0
+			ElseIf fHSFOvCat > 0 && fHSFOvCat != iHSFOvCt
+				Let iHSFOvOn := 0
+			EndIf
+		EndIf
+		If iHSFOvOn == 1
+			; one tile for all copies in the same state; the stacks of any other thing are one tile, its count is the whole
+			Let sHSFOvKy := Sv_Construct "%i|%.1f|%g" rHSFOvB fHSFOvHp iHSFOvMf
+			If Eval (Ar_HasKey aHSFOvSn sHSFOvKy) == 1
+				Let iHSFOvOn := 0
+				If fHSFOvHp >= 0
+					Let iHSFOvC := aHSFOvSn[sHSFOvKy]
+					Let aHSFOvCn[iHSFOvC] := aHSFOvCn[iHSFOvC] + iHSFOvCn
+				EndIf
+			Else
+				Let aHSFOvSn[sHSFOvKy] := iHSFOvN
+			EndIf
+		EndIf
+		If iHSFOvOn == 1
+			Ar_Append aHSFOvHp fHSFOvHp
+			Ar_Append aHSFOvMf iHSFOvMf
+			Call rHSFOvFn rHSFOvB
+			Let sHSFOvPic := PlayerRef.AuxVarGetStr "*OVUMPq"
+			Let fHSFOvA := PlayerRef.AuxVarGetFlt "*OVUMPm"
+			Let iHSFOvW := PlayerRef.AuxVarGetFlt "*OVUMPw"
+			Let iHSFOvH := PlayerRef.AuxVarGetFlt "*OVUMPh"
+			Let fHSFOvCk := PlayerRef.AuxVarGetFlt "*OVUMPy"
+			Ar_Append aHSFOvCc fHSFOvCk
+			Ar_Append aHSFOvOw iHSFOvW
+			Ar_Append aHSFOvOh iHSFOvH
+			If iHSFOvW > fHSFOvCols
+				Let iHSFOvW := fHSFOvCols
+			EndIf
+			If iHSFOvH > fHSFOvRows
+				Let iHSFOvH := fHSFOvRows
+			EndIf
+			If iHSFOvW < 1
+				Let iHSFOvW := 1
+			EndIf
+			If iHSFOvH < 1
+				Let iHSFOvH := 1
+			EndIf
+			Ar_Append aHSFOvB rHSFOvB
+			Ar_Append aHSFOvCn iHSFOvCn
+			Ar_Append aHSFOvCt iHSFOvCt
+			Ar_Append aHSFOvW iHSFOvW
+			Ar_Append aHSFOvH iHSFOvH
+			Ar_Append aHSFOvPc sHSFOvPic
+			Ar_Append aHSFOvMd fHSFOvA
+			Let iHSFOvN += 1
+		EndIf
+		Let iHSFOvI += 1
+	Loop
+
+	; ---- the order: category, then the biggest first - one pass into buckets of a map keyed category * 1000 + (999 -
+	; cells), read back in key order (a map keeps its number keys sorted)
+	Let aHSFOvBk := Ar_Construct "map"
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvN
+		Let iHSFOvAr := aHSFOvW[iHSFOvI] * aHSFOvH[iHSFOvI]
+		Let iHSFOvAr := aHSFOvCt[iHSFOvI] * 1000 + 999 - iHSFOvAr
+		If Eval (Ar_HasKey aHSFOvBk iHSFOvAr) == 0
+			Let aHSFOvBk[iHSFOvAr] := Ar_Construct "array"
+		EndIf
+		Let aHSFOvTmp := aHSFOvBk[iHSFOvAr]
+		Ar_Append aHSFOvTmp iHSFOvI
+		Let iHSFOvI += 1
+	Loop
+	Let aHSFOvOrd := Ar_Construct "array"
+	Let aHSFOvKy := Ar_Keys aHSFOvBk
+	Let iHSFOvNk := Ar_Size aHSFOvKy
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvNk
+		Let iHSFOvAr := aHSFOvKy[iHSFOvI]
+		Let aHSFOvTmp := aHSFOvBk[iHSFOvAr]
+		Let iHSFOvMx := Ar_Size aHSFOvTmp
+		Let iHSFOvJ := 0
+		While iHSFOvJ < iHSFOvMx
+			Let iHSFOvC := aHSFOvTmp[iHSFOvJ]
+			Ar_Append aHSFOvOrd iHSFOvC
+			Let iHSFOvJ += 1
+		Loop
+		Let iHSFOvI += 1
+	Loop
+
+	; ---- 0.32 (Bald: "gear inv will use scroll"): one long grid, _cols wide, as many rows as it takes - the wheel scrolls
+	; it (GearWheel.gek). Each item at the first free place (rows top down), rows added as needed. aHSFOvOcc = the
+	; cells (row * cols + column), iHSFOvSz of them so far; cells before iHSFOvFst are all taken.
+	Let aHSFOvOcc := Ar_Construct "array"
+	Let iHSFOvSz := 0
+	Let iHSFOvRw := 0
+	Let iHSFOvFst := 0
+	Let iHSFOvJ := 0
+	While iHSFOvJ < iHSFOvN
+		Let iHSFOvI := aHSFOvOrd[iHSFOvJ]
+		Let iHSFOvW := aHSFOvW[iHSFOvI]
+		Let iHSFOvH := aHSFOvH[iHSFOvI]
+		Let iHSFOvOn := 0
+		Let iHSFOvY := Floor (iHSFOvFst / fHSFOvCols)
+		Let iHSFOvTry := 0
+		While iHSFOvOn == 0 && iHSFOvTry < 4000
+			Let iHSFOvTry += 1
+			; the rows down to this place's foot exist (empty)
+			While iHSFOvSz < (iHSFOvY + iHSFOvH) * fHSFOvCols
+				Ar_Append aHSFOvOcc 0
+				Let iHSFOvSz += 1
+			Loop
+			If iHSFOvW == 1 && iHSFOvH == 1
+				; one cell: the first free one
+				Let iHSFOvY := Floor (iHSFOvFst / fHSFOvCols)
+				Let iHSFOvX := iHSFOvFst - iHSFOvY * fHSFOvCols
+				Let iHSFOvOn := 1
+			Else
+				Let iHSFOvX := 0
+				While iHSFOvX <= fHSFOvCols - iHSFOvW && iHSFOvOn == 0
+					Let iHSFOvFree := 1
+					Let iHSFOvR := iHSFOvY
+					While iHSFOvR < iHSFOvY + iHSFOvH && iHSFOvFree == 1
+						Let iHSFOvC := iHSFOvX
+						While iHSFOvC < iHSFOvX + iHSFOvW && iHSFOvFree == 1
+							If Eval (aHSFOvOcc[iHSFOvR * fHSFOvCols + iHSFOvC] != 0)
+								Let iHSFOvFree := 0
+							EndIf
+							Let iHSFOvC += 1
+						Loop
+						Let iHSFOvR += 1
+					Loop
+					If iHSFOvFree == 1
+						Let iHSFOvOn := 1
+					Else
+						Let iHSFOvX += 1
+					EndIf
+				Loop
+				If iHSFOvOn == 0
+					Let iHSFOvY += 1
+				EndIf
+			EndIf
+		Loop
+		If iHSFOvOn == 0
+			WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: GEAR list - no place found for item %g (looked 4000 rows) - left out" iHSFOvJ
+			Let iHSFOvX := 0
+			Let iHSFOvY := 0
+		Else
+			Let iHSFOvR := iHSFOvY
+			While iHSFOvR < iHSFOvY + iHSFOvH
+				Let iHSFOvC := iHSFOvX
+				While iHSFOvC < iHSFOvX + iHSFOvW
+					Let aHSFOvOcc[iHSFOvR * fHSFOvCols + iHSFOvC] := iHSFOvJ + 1
+					Let iHSFOvC += 1
+				Loop
+				Let iHSFOvR += 1
+			Loop
+			If iHSFOvY + iHSFOvH > iHSFOvRw
+				Let iHSFOvRw := iHSFOvY + iHSFOvH
+			EndIf
+		EndIf
+		While iHSFOvFst < iHSFOvSz
+			If Eval (aHSFOvOcc[iHSFOvFst] == 0)
+				Break
+			EndIf
+			Let iHSFOvFst += 1
+		Loop
+		Let rHSFOvB := aHSFOvB[iHSFOvI]
+		PlayerRef.AuxVarSetRef "*OVUMIt" rHSFOvB iHSFOvJ
+		Let fHSFOvA := aHSFOvCn[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMCn" fHSFOvA iHSFOvJ
+		Let fHSFOvA := aHSFOvHp[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMHp" fHSFOvA iHSFOvJ
+		Let fHSFOvA := aHSFOvMf[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMMf" fHSFOvA iHSFOvJ
+		Let fHSFOvA := aHSFOvCt[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMCt" fHSFOvA iHSFOvJ
+		PlayerRef.AuxVarSetFlt "*OVUMPg" 0 iHSFOvJ
+		PlayerRef.AuxVarSetFlt "*OVUMX" iHSFOvX iHSFOvJ
+		PlayerRef.AuxVarSetFlt "*OVUMY" iHSFOvY iHSFOvJ
+		PlayerRef.AuxVarSetFlt "*OVUMW" iHSFOvW iHSFOvJ
+		PlayerRef.AuxVarSetFlt "*OVUMH" iHSFOvH iHSFOvJ
+		Let fHSFOvA := aHSFOvCc[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMCk" fHSFOvA iHSFOvJ
+		Let sHSFOvPic := aHSFOvPc[iHSFOvI]
+		PlayerRef.AuxVarSetStr "*OVUMPc" (sHSFOvPic) iHSFOvJ
+		Let fHSFOvA := aHSFOvMd[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMPm" fHSFOvA iHSFOvJ
+		Let fHSFOvA := aHSFOvOw[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMOw" fHSFOvA iHSFOvJ
+		Let fHSFOvA := aHSFOvOh[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMOh" fHSFOvA iHSFOvJ
+		Let iHSFOvJ += 1
+	Loop
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gn" iHSFOvN
+	; 0.32: _gr rows in all. 0.33: the long grid's cells for the cursor (GearHit.gek) - *OVUMOg n = the place in the
+	; list + 1 of the item on cell n (row * cols + column), 0 = empty; and the scroll place (Gi _gs) and where it glides
+	; to (G _gt) kept inside 0 .. (_gr - _rows) x _cs (the list may have got shorter)
+	SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gr" iHSFOvRw
+	PlayerRef.AuxVarErase "*OVUMOg"
+	Let iHSFOvI := 0
+	While iHSFOvI < iHSFOvSz
+		Let fHSFOvA := aHSFOvOcc[iHSFOvI]
+		PlayerRef.AuxVarSetFlt "*OVUMOg" fHSFOvA iHSFOvI
+		Let iHSFOvI += 1
+	Loop
+	Let fHSFOvGm := (iHSFOvRw - fHSFOvRows) * (GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_cs")
+	If fHSFOvGm < 0
+		Let fHSFOvGm := 0
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gt"
+	If fHSFOvA > fHSFOvGm
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gt" fHSFOvGm
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_gs"
+	If fHSFOvA > fHSFOvGm
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/Gi/_gs" fHSFOvGm
+	EndIf
+
+	; ---- the selection follows its item (base form, 0.48: the same condition and mods first) to its new place, or goes when the item is gone
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk"
+	If fHSFOvA == 3
+		; a pouch / quick use pick (GearClick.gek) stays while the player still has one
+		Let rHSFOvSel := PlayerRef.AuxVarGetRef "*OVUMSel"
+		If Eval (rHSFOvSel == PlayerRef)
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 0
+		ElseIf Eval (PlayerRef.GetItemCount rHSFOvSel) < 1
+			SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 0
+		EndIf
+	EndIf
+	If fHSFOvA == 2
+		Let rHSFOvSel := PlayerRef.AuxVarGetRef "*OVUMSel"
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 0
+		Let fHSFOvHp := PlayerRef.AuxVarGetFlt "*OVUMSh1"
+		Let iHSFOvMf := PlayerRef.AuxVarGetFlt "*OVUMSh2"
+		Let iHSFOvNe := 0
+		Let iHSFOvJ := 0
+		While iHSFOvJ < iHSFOvN
+			Let rHSFOvB := PlayerRef.AuxVarGetRef "*OVUMIt" iHSFOvJ
+			If Eval (rHSFOvB == rHSFOvSel)
+				SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsk" 2
+				Let fHSFOvA := (PlayerRef.AuxVarGetFlt "*OVUMHp" iHSFOvJ) - fHSFOvHp
+				Let iHSFOvK := PlayerRef.AuxVarGetFlt "*OVUMMf" iHSFOvJ
+				If fHSFOvA < 0
+					Let fHSFOvA := 0 - fHSFOvA
+				EndIf
+				If fHSFOvA < 0.06 && iHSFOvK == iHSFOvMf
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsi" iHSFOvJ
+					Let iHSFOvJ := iHSFOvN
+				ElseIf iHSFOvNe == 0
+					Let iHSFOvNe := 1
+					SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_gsi" iHSFOvJ
+				EndIf
+			EndIf
+			Let iHSFOvJ += 1
+		Loop
+	EndIf
+
+	; ---- the category column, the header: weight and caps
+	Let iHSFOvI := 0
+	While iHSFOvI < 6
+		Let fHSFOvA := 0
+		If iHSFOvI == fHSFOvCat
+			Let fHSFOvA := 1
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/F" + $iHSFOvI + "/_act") fHSFOvA
+		Let fHSFOvA := iHSFOvH0
+		If iHSFOvI == 1
+			Let fHSFOvA := iHSFOvH1
+		ElseIf iHSFOvI == 2
+			Let fHSFOvA := iHSFOvH2
+		ElseIf iHSFOvI == 3
+			Let fHSFOvA := iHSFOvH3
+		ElseIf iHSFOvI == 4
+			Let fHSFOvA := iHSFOvH4
+		ElseIf iHSFOvI == 5
+			Let fHSFOvA := iHSFOvH5
+		EndIf
+		SetUIFloat ("HUDMainMenu/HSF_Root/OVUM/P/G/F" + $iHSFOvI + "/_has") fHSFOvA
+		Let iHSFOvI += 1
+	Loop
+	; 0.37e (Bald 17:12: O.V.U.M. "450 / 297" beside the game's "449/411"): the game's Pip-Boy (fnv_decomp
+	; InventoryMenu, "%d/%d") shows (int) InventoryWeight and (int) Actor_GetMaxCarryWeight 0x8A0C20 = CarryWeight run
+	; through the perk entry point 0x16 (ApplyPerkModifiers) - JIP GetPerkModifier 22 does the same; both cut, not round.
+	Let fHSFOvWg := PlayerRef.GetActorValue InventoryWeight
+	Let fHSFOvWg := Floor fHSFOvWg
+	Let fHSFOvCw := PlayerRef.GetActorValue CarryWeight
+	Let fHSFOvCw := PlayerRef.GetPerkModifier 22 fHSFOvCw
+	Let fHSFOvCw := Floor fHSFOvCw
+	Let fHSFOvCaps := PlayerRef.GetItemCount Caps001
+	; 0.36b: weight and caps are two texts now (IvW, IvC), B.A.N.K.'s cap glyph Cu between them
+	Let sHSFOvNm := Sv_Construct "WEIGHT %.0f / %.0f" fHSFOvWg fHSFOvCw
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/IvW/string" (sHSFOvNm)
+	Let sHSFOvNm := Sv_Construct "CAPS %g" fHSFOvCaps
+	SetUIString "HUDMainMenu/HSF_Root/OVUM/P/G/IvC/string" (sHSFOvNm)
+
+	Let rHSFOvFn := CompileScript "OVUM\GearSlots.gek"
+	Call rHSFOvFn
+	Let rHSFOvFn := CompileScript "OVUM\GearPouch.gek"
+	Call rHSFOvFn
+	Let rHSFOvFn := CompileScript "OVUM\GearStats.gek"
+	Call rHSFOvFn
+	Let rHSFOvFn := CompileScript "OVUM\GearPage.gek"
+	Call rHSFOvFn 1
+	; 0.33b: the time without the dev snapshot (fHSFOvT), then the snapshot's own time (fHSFOvWg)
+	Let fHSFOvT := (GetTimePlayed 0) - fHSFOvT
+	Let fHSFOvWg := 0
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_snap"
+	Let fHSFOvCk := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_snd"
+	If fHSFOvA == 1 && fHSFOvCk == 0
+		; 0.25 (dev): addon.ini Snapshot=1 writes the page for the look tools' preview (GearSnap.gek). 0.33b: once per
+		; page build (G _snd), not on every category switch (Bald's log: each list took 355 - 569 ms, also with 0 items)
+		SetUIFloat "HUDMainMenu/HSF_Root/OVUM/P/G/_snd" 1
+		Let fHSFOvWg := GetTimePlayed 0
+		Let rHSFOvFn := CompileScript "OVUM\GearSnap.gek"
+		If Eval IsFormValid rHSFOvFn
+			Call rHSFOvFn
+		EndIf
+		Let fHSFOvWg := (GetTimePlayed 0) - fHSFOvWg
+	EndIf
+	Let fHSFOvA := GetUIFloat "HUDMainMenu/HSF_Root/OVUM/_lg"
+	If fHSFOvA == 1
+		WriteStringToFile "Data/Config/FORESKIN/FORESKIN.log" 1 "ovum: GEAR list - %g stacks carried, %g in the grid (category %g), %g rows, %.0f ms (+ %.0f ms dev snapshot)" iHSFOvL iHSFOvN fHSFOvCat iHSFOvRw fHSFOvT fHSFOvWg
+	EndIf
+	Let aHSFOvIt := Ar_Null
+	Let aHSFOvB := Ar_Null
+	Let aHSFOvCn := Ar_Null
+	Let aHSFOvCt := Ar_Null
+	Let aHSFOvW := Ar_Null
+	Let aHSFOvH := Ar_Null
+	Let aHSFOvPc := Ar_Null
+	Let aHSFOvMd := Ar_Null
+	Let aHSFOvOw := Ar_Null
+	Let aHSFOvOh := Ar_Null
+	Let aHSFOvOrd := Ar_Null
+	Let aHSFOvOcc := Ar_Null
+	Let aHSFOvBk := Ar_Null
+	Let aHSFOvKy := Ar_Null
+	Let aHSFOvCc := Ar_Null
+	Let aHSFOvTmp := Ar_Null
+	Sv_Destruct sHSFOvNm, sHSFOvPic
+
+End
