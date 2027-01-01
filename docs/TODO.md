@@ -3,6 +3,11 @@
 Start here in a new chat: read CLAUDE.md, then this file. Work in your own worktree (`FORESKIN-wt/<topic>`, branch
 `chat/<topic>`), never switch branches in `FORESKIN-source`. Run git through `sh tools/sgit.sh`.
 
+## S.P.E.R.M. 1.5 - merged into main and packed 2027-01-02 (owner: "併", "pack release"), NOT released
+- GitHub release with the tag sperm-v1.5, text: nexus/SPERM_github_release.txt. SPERM-1.5.zip sha256 e7c4e14cc0bff256; python\ is the one of 1.4, byte for byte.
+- After the release: the S.A.C.K., B.A.N.K. and O.V.U.M. page texts still link to sperm-v1.4.
+- The packed app ran through on a made-up load order under Linux (question, 168, 336, Enter). Not run: the 1.5 zip on Windows / Wine; 84 and 336 in the game.
+
 ## FORESKIN 1.4.5 (hotfix, the marks on the compass) - merged into main and packed 2026-12-26 (owner's card: "合併並打包 1.4.5"), NOT pushed, NOT uploaded
 - HSF_dev_attic/release/1.4.5 ("READ ME FIRST.txt"). Cause and checks: NOTES 2026-12-26, "no marks on the compass" and "FORESKIN 1.4.5 packed".
 - The scripts were tested in the game (self test start 9: Vanilla and EFT). Start 10 (ShowOff's list not to be asked) passed as well, with the 1.4.5 scripts.
